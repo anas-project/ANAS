@@ -8,7 +8,7 @@ only from `ALLOW_GROUPS`. Directory groups must already exist, and user-reported
 Names containing comma, slash, or control characters fail before rendering because current IDs/watchers cannot represent them.
 
 <!-- generated:module-identity:start -->
-> Status: current implementation; based on `3.143.0-r12` / `anas.module/v1`.
+> Status: current implementation; based on `3.143.0-r13` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 ## Compose topology
@@ -16,8 +16,8 @@ Names containing comma, slash, or control characters fail before rendering becau
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_casdoor` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-casdoor:3.143.0-r12` | `traefik, db, casdoor` | 7 |
-| `anas_casdoor_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-casdoor:3.143.0-r12` | `casdoor` | 3 |
+| `anas_casdoor` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-casdoor:3.143.0-r13` | `traefik, db, casdoor` | 7 |
+| `anas_casdoor_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-casdoor:3.143.0-r13` | `casdoor` | 3 |
 <!-- generated:compose-topology:end -->
 
 ## Configuration contract
@@ -59,7 +59,7 @@ The LDAP connection uses trusted LDAPS and a filter that excludes disabled accou
 
 Because upstream preserves existing groups, the subscriber queries the declared `ALLOW_GROUPS` with the same restricted bind over trusted LDAPS. It uses AD matching rule `1.2.840.113556.1.4.1941` for direct and recursive membership, then authoritatively replaces managed user groups. Missing groups, duplicate or missing anchors, or any failed Casdoor patch fail the batch and preserve the cursor for retry. Casdoor's default five-minute automatic sync remains enabled, so the subscriber is still a low-latency accelerator. Upstream import looks up existing users by LDAP UUID and then inserts the missing ones. When automatic sync and the subscriber's `sync-ldap-users` call overlap in the one Casdoor process, both see a new user as missing; the second insert takes `<uid>_` with the same anchor, and the subscriber then refuses to sync because of the anchor conflict. `0009-ldap-user-sync-serialization.patch` serializes every LDAP user import (automatic sync, the API and the admin UI share that entry point) with an in-process mutex, so a later import sees the users an earlier one created.
 
-The integration imports users and verifies passwords remotely but does not enable password writeback. Delete events forbid and soft-delete the shadow record, deactivation events forbid it, and both clear its groups; re-enable or a rename with the same anchor reuses and restores the record. Formal r10 builds for both architectures, OIDC subjects and revocation, real Nextcloud integration, backup restoration, credential rotation, and lifecycle acceptance pass; see the [2026-10-06 acceptance](../dev-docs/plans/archived/casdoor-iam.md). ARM64 validation runs the target helper under QEMU. SAML application sessions and SLO remain future work.
+The integration imports users and verifies passwords remotely but does not enable password writeback. Delete events forbid and soft-delete the shadow record, deactivation events forbid it, and both clear its groups; re-enable or a rename with the same anchor reuses and restores the record. Formal r10 builds for both architectures, OIDC subjects and revocation, real Nextcloud integration, backup restoration, credential rotation, and lifecycle acceptance pass; see the [2026-10-06 acceptance](../dev-docs/plans/casdoor-iam.md). ARM64 validation runs the target helper under QEMU. SAML application sessions and SLO remain future work.
 
 ## IAM boundaries
 
@@ -100,7 +100,7 @@ AD) and a Provider (to the applications).
   administrators retain their internal ID.
 - **SAML**: NameID in both versions uses `ExternalId`; 2.0 uses persistent format. Explicit anchor
   attributes remain available.
-- **Build**: the Dockerfile applies nine pinned-source patches. The source probe first reproduces
+- **Build**: the Dockerfile applies eleven pinned-source patches. The source probe first reproduces
   the historical configuration boundary, then checks the runtime subject and revocation patches.
   Deployment acceptance is recorded separately.
 
@@ -255,4 +255,32 @@ OIDC bindings optionally publish `OIDC_END_SESSION_URL` for consumers that confi
 ### Application logos, color mode and password entry
 
 Native Application.logo uses the frozen catalog's 512px rounded PNG. Square marks display at 80px on sign-in pages. Module applications, hidden portal branding, reauthentication and provider directory/recovery applications all receive local logos. The hidden portal entry enriches an existing client without creating a self-link card or changing admission.
-Casdoor v3.143.0 natively supports `theme=dark/default`, which the portal resolves on sign-in navigation. ANAS organization applications use native `forgetUrl` and signinItems for a “首次／到期改密 · Set new password” link to portal `/#/recover`; local recovery administration keeps its native flow. Samba mandatory password change rejects LDAP login first, so the post-login needUpdatePassword flow is not enabled, the IAM binding receives no password-reset authority, and no new source patch is added for this feature.
+Casdoor v3.143.0 natively supports `theme=dark/default`, which the portal resolves on sign-in navigation. ANAS organization applications use native `forgetUrl` and signinItems for a localized first-use/expired-password link to portal `/#/recover`; local recovery administration keeps its native flow. Samba mandatory password change rejects LDAP login first, so the post-login needUpdatePassword flow is not enabled, the IAM binding receives no password-reset authority, and r13 adds only failed-login AD state recognition and restricted recovery guidance.
+
+
+## Ordinary sign-in and recovery
+
+The default application remains `app-anas-directory`. Patch `0013-portal-entry.patch` redirects ordinary GET/HEAD `/`, `/login` and `/login/anas` requests before emitting SPA HTML; an ANAS session at `/apps` follows the same route. The destination is `/login` on the HTTPS homepageUrl of `admin/app-anas-user-portal`, validated against its registered callback. Request Host, Referer and returnUrl cannot select the destination. Responses are no-store and pass only allowlisted language/theme values. The portal validates an existing session or starts standard OIDC, completing its own session before rendering home. This avoids painting the Casdoor management page and a second silent check.
+
+Explicit `/login/built-in`, recovery-administrator management/root pages, named management routes, `/account`, and OAuth/SAML/CAS/password paths retain native behavior. Without registered portal metadata, entry remains native. pageHtml no longer polls get-account or redirects after login; it retains localized recovery links and AD 532/773 failure guidance. See the [current implementation and acceptance plan](../../../dev-docs/plans/auth-entry-and-signout.md).
+
+
+### Passing language with the portal
+
+Portal sign-in, silent checks and reauthentication carry the current language. Casdoor uses native en/zh/ja/fr/de/es: zh-TW falls back to zh, ko to en, and unsupported languages to English. No upstream translation resources are added. Standard ui_locales retains the portal selection so recovery hints support all eight portal languages. The pageHtml adapter changes only the text and lang query of the frozen portal /#/recover link; native language changes update both. Native recovery-administrator links, OAuth/SAML destinations and fixed-portal redirect guards retain their rules. The fixed portal redirect carries lang. Anonymous portal pages accept it; authenticated account preferences retain priority.
+
+Casdoor forces its default application’s recovery link to `/forget`, ignoring forgetUrl. Only ordinary directory sign-in entries adapt this link to the fixed portal recovery page and handle React Router retaining the old click target. Explicit `/login/built-in`, native administrator recovery and other protocol/password paths are not intercepted. Hint updates preserve the original Text node across native React language changes.
+
+
+### Mandatory or expired AD passwords (r13)
+
+Only ANAS AD user-bind InvalidCredentials diagnostics 532/773 map to expired/change_required. Existing CAPTCHA and attempt checks remain before the bind; unrelated LDAP servers, organizations, result codes, lockout, disablement and wrong passwords do not map. A later successful LDAP bind still wins. Before MFA or authorization issuance, the controller keeps status=error and returns data2 with protocol anas.ldap-password/v1 and a reason. No authentication, authorization code, JWT or SAML assertion is granted; raw diagnostics and credentials are not returned.
+
+The existing top-level pageHtml adapter observes only same-origin POST /api/login responses without copying the submitted password. A valid hint on the unchanged login route opens the frozen portal /?lang=...&reason=...#/recover. Arbitrary redirect URLs and late/unrelated responses are ignored, and manual recovery remains available. Reasons are display hints: the portal rereads AD state and requires the old or temporary password. No directory write permission or duplicated needUpdatePassword state is added to IAM. Existing IAM sessions that perform no new bind receive no new immediate expiry check. Acceptance and deployment belong to the root topic plan.
+
+Automatic recovery forwards only the submitted username as a `username` query parameter to the frozen portal (up to 64 characters, without control characters); it never forwards the password. This editable hint grants no authentication, and the portal still requires the old password again.
+
+
+
+
+Native Casdoor Home links, application-list navigation and browser history delegate entry routing to the same-origin server policy, so React navigation cannot bypass the portal handoff. The HTML bootstrap reads no identity, cookies or external destination; HTML is not cached across upgrades. Native application cards omit ANAS `app-anas-*-reauth` clients, while their registrations, protocol endpoints and management APIs remain available.

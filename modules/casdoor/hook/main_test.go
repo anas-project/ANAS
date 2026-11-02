@@ -44,6 +44,9 @@ func TestCalculatePublishesCasdoorAndLDAPConfiguration(t *testing.T) {
 	if got, want := e["CASDOOR_DOMAIN_FULL"], "https://auth.example.test:443"; got != want {
 		t.Fatalf("domain = %q, want %q", got, want)
 	}
+	if got := e["CASDOOR_LOCAL_RECOVERY_URL"]; got != "https://auth.example.test:443/login/built-in" {
+		t.Fatalf("recovery entry uses the directory default: %q", got)
+	}
 	if got := e["CASDOOR_LDAP_HOST"]; got != "samba_dc" {
 		t.Fatalf("LDAP host = %q", got)
 	}

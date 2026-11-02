@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/anas-project/ANAS/internal/appcatalog"
+
 	"github.com/anas-project/ANAS/modules/user_portal/browserlogout"
 )
 
@@ -52,9 +54,11 @@ func (s *Store) verifyLogout(purpose, value string, now time.Time) (logoutTicket
 }
 
 type browserLogoutTarget struct {
-	Origin string `json:"origin"`
-	URL    string `json:"url"`
-	Nonce  string `json:"nonce"`
+	ID     string          `json:"id"`
+	Name   appcatalog.Text `json:"name"`
+	Origin string          `json:"origin"`
+	URL    string          `json:"url"`
+	Nonce  string          `json:"nonce"`
 }
 
 // These tickets permit only native sign-out. They carry no identity or IAM token
@@ -69,7 +73,7 @@ func (s *Server) logoutResponse(w http.ResponseWriter, session Session, publish 
 		}
 		for _, target := range native {
 			ticket := logoutTicket{target.Origin, randomID(), time.Now().Add(2 * time.Minute).Unix()}
-			targets = append(targets, browserLogoutTarget{target.Origin, target.Origin + browserlogout.Path + "?ticket=" + url.QueryEscape(s.store.signLogout("bridge", ticket)), ticket.Nonce})
+			targets = append(targets, browserLogoutTarget{ID: target.Adapter, Name: appcatalog.Text{"en": map[string]string{"immich": "Immich", "nextcloud": "Nextcloud"}[target.Adapter]}, Origin: target.Origin, URL: target.Origin + browserlogout.Path + "?ticket=" + url.QueryEscape(s.store.signLogout("bridge", ticket)), Nonce: ticket.Nonce})
 		}
 	}
 	response := map[string]any{"iam_endpoint": s.oidc.logout, "local": "logged_out", "targets": targets}

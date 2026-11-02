@@ -167,9 +167,6 @@ func applyClientRegistrations(e map[string]string) error {
 				return fmt.Errorf("invalid public reauthentication registration for %s", app)
 			}
 			clientIDs[id] = true
-			if e[src+"OIDC_LOGOUT_SESSION_REQUIRED"] == "true" {
-				return fmt.Errorf("reauthentication client %s requires subject-scoped parent logout", app)
-			}
 			reauthParents[id] = e[src+"CLIENT_ID"]
 			e["LLNG_REAUTH_CLIENT_IDS"] = addCSV(e["LLNG_REAUTH_CLIENT_IDS"], id)
 			name := app + "_reauth"

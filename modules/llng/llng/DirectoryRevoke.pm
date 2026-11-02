@@ -89,17 +89,21 @@ sub notification {
     my $oidc = $self->{portal}->loadedModules->{'Lemonldap::NG::Portal::Issuer::OpenIDConnect'};
     my $options = $self->{portal}->conf->{oidcRPMetaDataOptions}->{$rp};
     my $parents = decode_json($self->{portal}->conf->{customPluginsParams}->{anasReauthParents} // '{}');
+    my $subjectScoped = 0;
     if (my $parent = $parents->{$options->{oidcRPMetaDataOptionsClientID}}) {
         $rp = $oidc->getRP($parent);
         die "reauthentication parent unavailable\n" unless $rp;
         $options = $self->{portal}->conf->{oidcRPMetaDataOptions}->{$rp};
-        die "reauthentication parent requires unsupported session logout\n"
-            if $options->{oidcRPMetaDataOptionsLogoutSessionRequired};
+        # A renewed/offline reauthentication grant cannot identify the old
+        # parent session. Directory security revocation must reach all of
+        # this subject's parent sessions; ordinary browser logout keeps sid.
+        $subjectScoped = 1;
     }
     my $info = {anasIdentityAnchor => $data->{anasIdentityAnchor},
         _oidc_logout_sub => $data->{anasIdentityAnchor},
         _oidc_sid => $oidc->getSidFromSession($rp, $data)};
-    return {rp => $rp, client => $options->{oidcRPMetaDataOptionsClientID}, session => $info};
+    return {rp => $rp, client => $options->{oidcRPMetaDataOptionsClientID}, session => $info,
+        subject_scoped => $subjectScoped};
 }
 
 # Produce a durable plan before touching any grant. No directory shadow state is
@@ -202,7 +206,13 @@ sub apply {
             # application logout. Native grants were removed before callbacks.
             return {limitation => $action->{client}};
         }
-        # Preserve the native signature, audience, issuer and sid construction.
+        # Only a directory revocation forwarded from a reauthentication
+        # client is subject-scoped. Perl local restores the native RP setting
+        # after success or failure; ordinary browser logout remains scoped
+        # to its own sid. Keep native signing, audience and issuer handling.
+        my $nativeOptions = $oidc->rpOptions->{$action->{rp}};
+        local $nativeOptions->{oidcRPMetaDataOptionsLogoutSessionRequired} =
+            $action->{subject_scoped} ? 0 : $nativeOptions->{oidcRPMetaDataOptionsLogoutSessionRequired};
         die "application logout pending\n" if $oidc->_backChannelLogout(
             $self->request($action->{session}), $action->{rp}, $action->{session});
         return;

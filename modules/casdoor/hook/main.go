@@ -156,7 +156,7 @@ func calcCasdoor(e map[string]string, secrets *secretStore) error {
 	e["CASDOOR_DOMAIN"] = e["CASDOOR_DOMAIN_PREFIX"] + "." + e["BASE_DOMAIN"]
 	e["CASDOOR_DOMAIN_PORT"] = e["CASDOOR_DOMAIN"] + ":" + e["TRAEFIK_BASE_PORT"]
 	e["CASDOOR_DOMAIN_FULL"] = "https://" + e["CASDOOR_DOMAIN_PORT"]
-	e["CASDOOR_LOCAL_RECOVERY_URL"] = e["CASDOOR_DOMAIN_FULL"] + "/login"
+	e["CASDOOR_LOCAL_RECOVERY_URL"] = e["CASDOOR_DOMAIN_FULL"] + "/login/built-in"
 
 	if e["CASDOOR_DB_TYPE"] != "postgres" {
 		return fmt.Errorf("CASDOOR_DB_TYPE must be resolved to postgres")
@@ -388,7 +388,7 @@ func renderAppConf(e map[string]string) (string, error) {
 		"showSql = false",
 		"origin = " + strconv.Quote(e["CASDOOR_DOMAIN_FULL"]),
 		"originFrontend = " + strconv.Quote(e["CASDOOR_DOMAIN_FULL"]),
-		"defaultApplication = \"app-built-in\"",
+		"defaultApplication = \"app-anas-directory\"",
 		"defaultLanguage = " + strconv.Quote(e["CASDOOR_DEFAULT_LANGUAGE"]),
 		"showGithubCorner = false",
 		"isDemoMode = false",

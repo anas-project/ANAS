@@ -27,6 +27,9 @@ COPY patches/0007-trusted-role-policy-revocation.patch /tmp/0007-trusted-role-po
 COPY patches/0008-oidc-authentication-time.patch /tmp/0008-oidc-authentication-time.patch
 COPY patches/0009-ldap-user-sync-serialization.patch /tmp/0009-ldap-user-sync-serialization.patch
 COPY patches/0010-oidc-silent-authorization.patch /tmp/0010-oidc-silent-authorization.patch
+COPY patches/0011-ldap-password-state.patch /tmp/0011-ldap-password-state.patch
+COPY patches/0013-portal-entry.patch /tmp/0013-portal-entry.patch
+COPY patches/0014-portal-navigation-and-cards.patch /tmp/0014-portal-navigation-and-cards.patch
 RUN patch -p1 < /tmp/0001-saml-directory-attributes.patch && \
     patch -p1 < /tmp/0002-oidc-session-logout.patch && \
     patch -p1 < /tmp/0003-oidc-logout-delivery-logging.patch && \
@@ -37,10 +40,15 @@ RUN patch -p1 < /tmp/0001-saml-directory-attributes.patch && \
     patch -p1 < /tmp/0008-oidc-authentication-time.patch && \
     patch -p1 < /tmp/0009-ldap-user-sync-serialization.patch && \
     patch -p1 < /tmp/0010-oidc-silent-authorization.patch && \
+    patch -p1 < /tmp/0011-ldap-password-state.patch && \
+    patch -p1 < /tmp/0013-portal-entry.patch && \
+    patch -p1 < /tmp/0014-portal-navigation-and-cards.patch && \
     if [ -n "$GOPROXY_URL" ]; then go env -w GOPROXY="$GOPROXY_URL"; fi && \
     go mod download && \
-    CGO_ENABLED=0 go test ./object -run 'TestAnasAuthenticationTime|TestAnasLdapUserSync' -count=1 && \
-    CGO_ENABLED=0 go test ./routers -run '^TestAnasSilentAuthorization$' -count=1 && \
+    CGO_ENABLED=0 go test ./object -run 'TestAnasAuthenticationTime|TestAnasLdapUserSync|TestAnasLdapPasswordState' -count=1 && \
+    CGO_ENABLED=0 go test ./routers -run 'TestAnasSilentAuthorization|TestAnasPortalEntry|TestAnasPortalNavigationHTML' -count=1 && \
+    CGO_ENABLED=0 go test ./object -run '^TestAnasApplicationCards$' -count=1 && \
+    CGO_ENABLED=0 go test ./controllers -run '^TestAnasDirectoryPasswordResponse$' -count=1 && \
     CGO_ENABLED=0 GOOS="$TARGETOS" GOARCH="$TARGETARCH" \
       go build -trimpath -ldflags='-s -w' -o /out/server .
 

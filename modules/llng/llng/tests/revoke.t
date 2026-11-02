@@ -11,15 +11,17 @@ require DirectoryRevoke;
 }
 { package TestPortal;
   sub conf { $_[0]->{conf} }
-  sub loadedModules { {'Lemonldap::NG::Portal::Issuer::OpenIDConnect' => bless({}, 'TestOIDC')} }
+  sub loadedModules { {'Lemonldap::NG::Portal::Issuer::OpenIDConnect' => bless({options => $_[0]->{conf}->{oidcRPMetaDataOptions}}, 'TestOIDC')} }
   sub buildRule { my ($self, $group) = @_; return sub {$_[1]->{hGroups}->{$group}} }
   sub setMacros { }
 }
 { package TestOIDC;
   sub getRP { $_[1] }
   sub getSidFromSession { $_[2]->{_oidc_sid} // $_[2]->{_session_storage_id} }
+  sub rpOptions { $_[0]->{options} }
   our $callback_failure = 0;
-  sub _backChannelLogout { $callback_failure }
+  our @scopes;
+  sub _backChannelLogout { push @scopes, $_[0]->rpOptions->{$_[2]}->{oidcRPMetaDataOptionsLogoutSessionRequired}; $callback_failure }
 }
 { package TestRequest;
   sub sessionInfo { $_[0]->{data} }
@@ -88,4 +90,21 @@ eval {$revoker->apply($notification)};
 like($@, qr/application logout pending/, 'accepted limitation never suppresses an actual callback failure');
 $TestOIDC::callback_failure = 0;
 ok(!defined($revoker->apply($notification)), 'upgraded client uses its real receiver even while listed as an exception');
+$portal->{conf}->{customPluginsParams}->{anasReauthParents} = '{"reauth":"a"}';
+$portal->{conf}->{oidcRPMetaDataOptions}->{reauth} = {oidcRPMetaDataOptionsClientID => 'reauth'};
+my $options = $portal->{conf}->{oidcRPMetaDataOptions}->{a};
+$options->{oidcRPMetaDataOptionsLogoutSessionRequired} = 1;
+my $parent = {type => 'notify', %{$revoker->notification('reauth', {%$old, _oidc_sid => 'reauth-only-sid'})}};
+is($parent->{client}, 'a', 'reauthentication directory event targets registered parent');
+ok($parent->{subject_scoped}, 'reauthentication directory event explicitly revokes the subject');
+$revoker->apply($parent);
+is($TestOIDC::scopes[-1], 0, 'native directory callback omits a misleading child sid');
+is($options->{oidcRPMetaDataOptionsLogoutSessionRequired}, 1, 'ordinary RP logout setting survives the directory callback');
+$TestOIDC::callback_failure = 1;
+eval {$revoker->apply($parent)};
+like($@, qr/application logout pending/, 'failed directory callback remains pending');
+is($options->{oidcRPMetaDataOptionsLogoutSessionRequired}, 1, 'failed callback also restores the native logout setting');
+$TestOIDC::callback_failure = 0;
+$revoker->apply({type => 'notify', %{$revoker->notification('a', {%$old, _session_storage_id => 'browser-a'})}});
+is($TestOIDC::scopes[-1], 1, 'ordinary session notification continues to carry its own sid');
 done_testing;

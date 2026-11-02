@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/anas-project/ANAS/internal/appcatalog"
@@ -86,6 +87,9 @@ func TestThemeNativeBrandingIncludesHiddenPortalAndRecovery(t *testing.T) {
 			t.Fatal("missing native logo", a["name"])
 		}
 		if a["name"] == "app-built-in" {
+			if !strings.Contains(a["pageHtml"].(string), "pathname==='/login/built-in'") || strings.Contains(a["pageHtml"].(string), "fetch('/api/get-account'") {
+				t.Fatal("recovery extension must preserve the explicit recovery entry without account polling")
+			}
 			if a["forgetUrl"] != "/forget" {
 				t.Fatal("local recovery overwritten")
 			}
@@ -96,6 +100,9 @@ func TestThemeNativeBrandingIncludesHiddenPortalAndRecovery(t *testing.T) {
 		}
 		if a["forgetUrl"] != "https://portal.example/#/recover" {
 			t.Fatal("bad recovery URL", a["name"])
+		}
+		if a["name"] == "app-anas-directory" && !strings.Contains(a["pageHtml"].(string), `"https://portal.example/"`) {
+			t.Fatal("directory sign-in does not return to the frozen portal")
 		}
 		items := a["signinItems"].([]any)
 		if len(items) != 12 {

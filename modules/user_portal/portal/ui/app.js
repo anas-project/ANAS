@@ -4,6 +4,8 @@
 const I18N=window.ANAS_I18N;
 let categoryNames={};
 let language='en', csrf='', me=null, prefs=null, catalog=null, iconThemeCatalog=null, logoutState=null, logoutRunning=false, revision=0, content=null;
+let iamCheckState='',iamCheck=null;
+let authenticationRevision=0;
 const app=document.getElementById('app'), noticeNode=document.getElementById('notice');
 const t=(key,vars)=>{
   let text=I18N.words[language]?.[key]??I18N.words.en[key]??key;
@@ -27,10 +29,12 @@ function button(text,fn,variant='') {
 function loginLink(text,attrs={}) {
   const a=el('a',text,{href:'/login',...attrs});
   // Resolve system mode at navigation time, including a live OS theme change.
-  a.addEventListener('click',()=>{
+  a.addEventListener('click',event=>{
+    if(logoutRunning){event.preventDefault();return;}
+    preference('anas.portal.signed-out','');
     const mode=document.documentElement.dataset.theme;
     const dark=mode==='dark'||mode==='system'&&matchMedia('(prefers-color-scheme: dark)').matches;
-    a.href='/login?theme='+(dark?'dark':'default');
+    a.href='/login?theme='+(dark?'dark':'default')+'&lang='+encodeURIComponent(language);
   });
   return a;
 }
@@ -72,6 +76,7 @@ function safeLink(url,text,attrs={}) {
 function initial(person) {return [...(person?.display_name||person?.username||'?').trim()][0]?.toUpperCase()||'?';}
 function avatar(person,size='') {return el('span',initial(person),{class:'avatar'+(size?' '+size:''),'aria-hidden':'true'});}
 async function api(path,body,retry=true,active=()=>true) {
+  const authentication=authenticationRevision;
   let response,data;
   try {
     response=await fetch(path+(path.includes('?')?'&':'?')+'lang='+encodeURIComponent(language), {
@@ -81,12 +86,12 @@ async function api(path,body,retry=true,active=()=>true) {
     });
     data=await response.json();
   } catch { throw new Error(t('request_failed')); }
-  if(!active())throw new Error('');
-  if(response.status===401) { me=null;csrf='';loginEntry(); }
+  if(authentication!==authenticationRevision||!active())throw new Error('');
+  if(response.status===401) { csrf='';loginEntry();throw new Error(''); }
   // An expired recent authentication asks for the person's own password in
   // the page, then repeats this request once.
   if(response.status===403&&data.error==='recent_authentication_required'&&retry&&me&&await reauthDialog()){
-    if(!active())throw new Error('');
+    if(authentication!==authenticationRevision||!active())throw new Error('');
     return api(path,body,false,active);
   }
   if(!response.ok&&!data.directory) {
@@ -114,14 +119,15 @@ function adoptPreferences(next) {
   preference('anas.portal.language',prefs.language);
 }
 async function savePreferences(changes) {
+  const authentication=authenticationRevision;
   const previous=prefs;
   prefs={...(prefs||localPreferences()),...changes};
   if('theme' in changes)applyTheme(prefs.theme);
   if('show_categories' in changes)preference('anas.portal.showCategories',String(prefs.show_categories));
   if('language' in changes)preference('anas.portal.language',prefs.language);
   if(!me)return true;
-  try{const data=await api('/api/me/preferences',prefs);prefs=data.preferences;applyIconThemeColors();return true;}
-  catch(error){if('icon_theme' in changes){prefs=previous;applyIconThemeColors();}notice(error.message,true);return false;}
+  try{const data=await api('/api/me/preferences',prefs);prefs=data.preferences;applyIconThemeColors();if('pinned' in changes)syncPinButtons();return true;}
+  catch(error){if(authentication!==authenticationRevision)return false;if('icon_theme' in changes||'pinned' in changes){prefs=previous;applyIconThemeColors();}notice(error.message,true);return false;}
 }
 function cycleTheme() {
   const order=['system','light','dark'],next=order[(order.indexOf(document.documentElement.dataset.theme)+1)%3];
@@ -271,7 +277,7 @@ function adminSidebar(active) {
 }
 function rerender() {
   if(me)return render();
-  if(location.pathname==='/signed-out'&&logoutState)return renderLogout();
+  if(logoutState){loginPage();renderLogout();return;}
   if(document.body.dataset.page==='native-logout')return nativeLogoutPage();
   if(route()[0]==='recover')return recoverPage();
   return loginPage();
@@ -289,10 +295,11 @@ async function render() {
   const parts=route();
   try {
     const fresh=await api('/api/me');if(current!==revision)return;
+    if(me&&me.person.anchor!==fresh.person.anchor)clearAuthenticatedView();
     const first=!prefs;me=fresh;csrf=me.csrf;
     if(first){adoptPreferences(me.preferences||localPreferences());if(prefs.language&&prefs.language!==language){language=prefs.language;me=await api('/api/me');csrf=me.csrf;if(current!==revision)return;}}
     else if(me.preferences)prefs={...prefs,pinned:me.preferences.pinned};
-    if(!catalog)await loadCatalog().catch(()=>{catalog=[];});
+    if(!catalog)await loadCatalog().catch(()=>{if(current===revision)catalog=[];});
     if(!iconThemeCatalog)await loadIconThemes().catch(()=>{});
     applyIconThemeColors();
     if(current!==revision)return;
@@ -311,18 +318,35 @@ async function render() {
 }
 window.addEventListener('hashchange',()=>{
   if(me)render();
-  else if(route()[0]==='recover')recoverPage();
+  else if(route()[0]==='recover'){cancelIAMCheck();iamCheckState='';recoverPage();}
   else if(document.body.dataset.page==='recover')loginEntry();
 });
 
 // --- anonymous pages -------------------------------------------------------------
+function clearAuthenticatedView() {
+  ++authenticationRevision;me=null;prefs=null;catalog=null;iconThemeCatalog=null;categoryNames={};
+  clearCredentialDialog();cancelReauth?.();
+  for(const dialog of document.querySelectorAll('dialog')){
+    for(const input of dialog.querySelectorAll('input'))input.value='';
+    dialog.dispatchEvent(new Event('cancel',{cancelable:true}));
+    if(dialog.open)dialog.close();dialog.replaceChildren();dialog.remove();
+  }
+}
 function loginPage() {
-  ++revision;document.body.dataset.page='login';renderShell('guest');
+  ++revision;clearAuthenticatedView();document.body.dataset.page='login';renderShell('guest');
   const box=el('section',null,{class:'card hero'});
   box.append(brand('/'),el('h1',t('loginTitle')),el('p',t('loginIntro'),{class:'muted'}));
   box.append(withIcon(loginLink(t('login'),{class:'button primary large'}),'arrow'));
   const recovery=button(t('recover'),()=>{location.hash='#/recover';},'text-button');
-  box.append(recovery);content.append(box);
+  box.append(recovery,el('div',null,{id:'iam-check-status',class:'login-status muted',role:'status','aria-live':'polite'}));content.append(box);
+  renderIAMCheckStatus();
+}
+function renderIAMCheckStatus() {
+  const status=document.getElementById('iam-check-status');if(!status)return;
+  status.replaceChildren();status.hidden=!iamCheckState;
+  if(!iamCheckState)return;
+  status.append(el('p',t(iamCheckState==='failed'?'iamCheckFailed':'iamChecking')));
+  if(iamCheckState==='failed')status.append(button(t('iamCheckRetry'),()=>checkIAM(),'text-button'));
 }
 async function recoverPage() {
   const current=++revision;document.body.dataset.page='recover';renderShell('guest');
@@ -356,13 +380,35 @@ function appIcon(a,size=44,theme=effectiveIconTheme()) {
   }
   return el('span',[...(a.display_name||a.name)][0]||'?',{class:'app-icon monogram','aria-hidden':'true'});
 }
+function updatePinButton(b,a) {
+  const pinned=prefs.pinned.includes(a.name);
+  b.classList.toggle('active',pinned);b.setAttribute('aria-pressed',String(pinned));
+  b.setAttribute('aria-label',t(pinned?'unpin':'pin')+': '+a.display_name);b.title=t(pinned?'unpin':'pin');
+  b.disabled=!pinned&&prefs.pinned.length>=24;
+}
+function syncPinButtons() {
+  for(const b of document.querySelectorAll('button[data-pin-app]')){
+    const a=catalog?.find(a=>a.name===b.dataset.pinApp);if(a)updatePinButton(b,a);
+  }
+}
+function refreshPinnedSection() {
+  if(document.body.dataset.page!=='home')return;
+  const section=document.getElementById('pinned-title')?.closest('section');
+  if(!section)return;
+  const anchor=document.activeElement?.closest('.app-card'),top=anchor?.getBoundingClientRect().top;
+  section.replaceWith(pinnedSection());
+  // Keep the focused application in place when the section above it grows.
+  if(anchor?.isConnected)window.scrollBy(0,anchor.getBoundingClientRect().top-top);
+}
 function pinButton(a) {
-  const pinned=prefs.pinned.includes(a.name),b=withIcon(button('',async()=>{
-    const list=pinned?prefs.pinned.filter(n=>n!==a.name):[...prefs.pinned,a.name].slice(0,24);
-    if(await savePreferences({pinned:list}))homePage(revision);
-  },'icon-button pin'+(pinned?' active':'')),'pin',16);
-  b.setAttribute('aria-pressed',String(pinned));b.setAttribute('aria-label',t(pinned?'unpin':'pin')+': '+a.display_name);b.title=t(pinned?'unpin':'pin');
-  b.disabled=!pinned&&prefs.pinned.length>=24;return b;
+  let saving=false;
+  const b=withIcon(button('',async()=>{
+    if(saving)return;saving=true;b.setAttribute('aria-busy','true');
+    const list=prefs.pinned.includes(a.name)?prefs.pinned.filter(n=>n!==a.name):[...prefs.pinned,a.name].slice(0,24);
+    if(await savePreferences({pinned:list}))refreshPinnedSection();
+    saving=false;b.removeAttribute('aria-busy');syncPinButtons();
+  },'icon-button pin'),'pin',16);
+  b.dataset.pinApp=a.name;updatePinButton(b,a);return b;
 }
 function infoButton(a) {
   const b=withIcon(button('',()=>appInfo(a),'icon-button info'),'info',16);
@@ -395,7 +441,7 @@ function appInfo(a) {
   if(a.documentation_url)foot.append(withIcon(safeLink(a.documentation_url,t('docs'),{class:'button'}),'external',14));
   const pinned=prefs.pinned.includes(a.name),pin=withIcon(button(t(pinned?'unpin':'pin'),async()=>{
     const list=pinned?prefs.pinned.filter(n=>n!==a.name):[...prefs.pinned,a.name].slice(0,24);
-    if(await savePreferences({pinned:list})){finish();if(document.body.dataset.page==='home')homePage(revision);}
+    if(await savePreferences({pinned:list})){finish();refreshPinnedSection();syncPinButtons();}
   }),'pin',16);
   pin.disabled=!pinned&&prefs.pinned.length>=24;foot.append(pin);
   const open=safeLink(a.url,t('openApp'),{class:'button primary'});open.append(icon('external',14));foot.append(open);
@@ -461,7 +507,7 @@ function pinnedSection() {
     if(!list.length){grid.append(el('p',t('pinnedEmpty'),{class:'muted empty-inline'}));return;}
     list.forEach((a,index)=>{
       const tile=el('div',null,{class:'pin-tile'+(editing?' editing':''),draggable:'true','data-index':String(index)});
-      const link=safeLink(a.url,null,{class:'pin-main'});link.append(appIcon(a,48),el('span',a.display_name,{class:'app-name'}),el('span',a.categoryName||'',{class:'app-summary'}));
+      const link=safeLink(a.url,null,{class:'pin-main'});link.append(appIcon(a,36),el('span',a.display_name,{class:'app-name'}));
       tile.append(link);
       if(editing) {
         const tools=el('div',null,{class:'pin-tools'});
@@ -630,7 +676,16 @@ function profileForm(person,version,admin=false,requiresDomain=false) {
 function passwordForm(recover) {
   if(recover)heading(t('recover'),t('recoverIntro'));
   const form=el('form',null,{class:'card form-card narrow'});if(!recover)form.append(el('h2',t('password')));
-  if(recover)field(form,'username');field(form,'old_password','password');field(form,'new_password','password');field(form,'confirm_password','password');
+  if(recover){
+    const reason=new URLSearchParams(location.search).get('reason');
+    if(reason==='expired'||reason==='change_required')form.append(el('p',t(reason==='expired'?'passwordExpiredHint':'passwordChangeRequiredHint'),{class:'muted',role:'status'}));
+  }
+  if(recover){
+    const username=new URLSearchParams(location.search).get('username')||'';
+    // A navigation hint only: editable and still verified with the old password.
+    field(form,'username','text',true,username.length<=64&&!/[\u0000-\u001f\u007f]/.test(username)?username:'');
+  }
+  field(form,'old_password','password');field(form,'new_password','password');field(form,'confirm_password','password');
   const submit=el('button',t('submit'),{type:'submit',class:'primary'});form.append(submit);const slot=resultSlot(form);content.append(form);
   form.addEventListener('submit',async event=>{
     event.preventDefault();submit.disabled=true;
@@ -817,8 +872,10 @@ async function operationDialog(op,domain,context={}) {
 }
 async function executeAdmin(op,domain,context={},confirm=true) {
   if(!me.administration)return null;
+  const authentication=authenticationRevision;
   try {
     if((confirm||domain)&&!await operationDialog(op,domain,context))return null;
+    if(authentication!==authenticationRevision)return null;
     return await api('/api/administration/execute',op);
   }finally{op.actor_password='';op.proof='';}
 }
@@ -903,7 +960,7 @@ function nativeReauthDialog() {
     const dialog=el('dialog',null,{class:'operation-dialog reauth-dialog','aria-labelledby':'reauth-title'});
     const mode=document.documentElement.dataset.theme;
     const dark=mode==='dark'||mode==='system'&&matchMedia('(prefers-color-scheme: dark)').matches;
-    const form=el('form',null,{method:'POST',action:'/api/reauth?theme='+(dark?'dark':'default')});
+    const form=el('form',null,{method:'POST',action:'/api/reauth?theme='+(dark?'dark':'default')+'&lang='+encodeURIComponent(language)});
     form.append(el('h2',t('reauthTitle'),{id:'reauth-title'}),el('p',t('reauthPasskeyIntro'),{class:'muted'}));
     form.append(el('input',null,{type:'hidden',name:'csrf',value:csrf}));
     const row=el('div',null,{class:'row dialog-actions'});
@@ -1007,100 +1064,187 @@ document.addEventListener('keydown',event=>{
 });
 
 // --- sign-out ---------------------------------------------------------------------------
+const logoutStorage='anas.portal.logout',logoutIntent='anas.portal.signed-out';
+const logoutStatusKeys={pending:'logoutStatus_pending',working:'logoutStatus_working',signed_out:'logoutStatus_signed_out',failed:'logoutStatus_failed',unknown:'logoutStatus_unknown',unsupported:'logoutStatus_unsupported'};
+const logoutStatuses=Object.keys(logoutStatusKeys);
+let silentLogin=true,loginGeneration='',logoutCard=null,logoutTimer=null,logoutExpiry=null;
+function suppressLogin(){return !silentLogin||!!preference(logoutIntent);}
+function pendingLogout(){try{const intent=JSON.parse(preference(logoutIntent));return intent?.pending===true&&(!loginGeneration||intent.generation===loginGeneration);}catch{return false;}}
 function saveLogout() {
-  try{sessionStorage.setItem('anas.portal.logout',JSON.stringify(logoutState));}catch{}
+  try{sessionStorage.setItem(logoutStorage,JSON.stringify(logoutState));}catch{}
 }
+function loadLogout() {
+  try{
+    const saved=JSON.parse(sessionStorage.getItem(logoutStorage));
+    if(typeof saved?.id!=='string'||!Number.isFinite(saved.expires)||saved.expires<=Date.now()||saved.expires>Date.now()+10*60*1000||!Array.isArray(saved.results)||saved.results.length>64)return null;
+    return {id:saved.id,expires:saved.expires,dismissed:!!saved.dismissed,results:saved.results.map(item=>({id:String(item.id).slice(0,128),name:typeof item.name==='object'&&item.name?Object.fromEntries(Object.entries(item.name).filter(([key,value])=>I18N.words[key]&&typeof value==='string').map(([key,value])=>[key,value.slice(0,100)])):{},status:logoutStatuses.includes(item.status)?item.status:'unknown'}))};
+  }catch{return null;}
+}
+function logoutName(item){return item.id==='portal'?t('portal'):item.id==='iam'?t('logoutIdentity'):item.name?.[language]||item.name?.en||({immich:'Immich',nextcloud:'Nextcloud'}[item.id])||t('logoutApplication');}
 function renderLogout() {
-  me=null;csrf='';document.body.dataset.page='signed-out';renderShell('guest');
-  const box=el('section',null,{class:'card hero'});content.append(box);
-  const outer=content;content=box;heading(t('logout'));content=outer;
-  box.append(el('a',t('home'),{href:'/',class:'button primary'}));
-  const list=el('ul',null,{class:'logout-results'});
-  for(const item of logoutState.results){const li=el('li',null,{class:'step '+(item.status==='signed_out'?'done':item.status==='working'?'pending':'unknown')});li.append(icon(item.status==='signed_out'?'check':item.status==='working'?'sync':'alert',16),el('span',item.origin+': '+t(item.status)));list.append(li);}
-  box.append(list);
-  const complete=logoutState.results.every(item=>item.status==='signed_out');
-  notice(t(logoutRunning?'logoutWorking':complete?'logoutComplete':'logoutPartial'),!logoutRunning&&!complete);
-  if(!logoutRunning&&!complete){const retry=button(t('logoutRetry'),retryLogout);retry.id='iam-retry';box.append(retry);}
+  if(!logoutState||logoutState.dismissed||logoutState.expires<=Date.now()){logoutCard?.remove();logoutCard=null;return;}
+  if(!logoutCard||logoutCard.dataset.operation!==logoutState.id){
+    logoutCard?.remove();clearTimeout(logoutExpiry);const state=logoutState;logoutExpiry=setTimeout(()=>{if(logoutState===state)renderLogout();},Math.max(0,state.expires-Date.now()));
+    logoutCard=el('aside',null,{id:'logout-feedback',class:'operation-feedback','aria-label':t('logout'),'data-operation':logoutState.id});
+    const summary=el('p',null,{class:'operation-summary',role:'status','aria-live':'polite','aria-atomic':'true'});
+    const close=button(t('logoutDismiss'),()=>{logoutState.dismissed=true;saveLogout();renderLogout();},'text-button');close.classList.add('operation-close');
+    const details=el('details');details.append(el('summary',t('details')),el('ul',null,{class:'logout-results'}));
+    const retry=button(t('logoutRetry'),retryLogout);retry.id='iam-retry';
+    logoutCard.append(summary,close,details,retry);document.body.append(logoutCard);
+  }
+  const complete=logoutState.results.length>0&&logoutState.results.every(item=>item.status==='signed_out');
+  logoutCard.querySelector('.operation-summary').textContent=t(logoutRunning?'logoutWorking':complete?'logoutComplete':'logoutPartial');
+  logoutCard.setAttribute('aria-label',t('logout'));logoutCard.querySelector('.operation-close').textContent=t('logoutDismiss');logoutCard.querySelector('summary').textContent=t('details');
+  const results=logoutCard.querySelector('.logout-results');results.replaceChildren();
+  for(const item of logoutState.results){const row=el('li');row.append(el('span',logoutName(item)),el('span',t(logoutStatusKeys[item.status]),{'data-status':item.status}));results.append(row);}
+  const retry=logoutCard.querySelector('#iam-retry');retry.textContent=t('logoutRetry');retry.hidden=logoutRunning||complete;
+  if(complete&&!logoutRunning&&!logoutTimer){const state=logoutState;logoutTimer=setTimeout(()=>{logoutTimer=null;if(logoutState===state){state.dismissed=true;saveLogout();renderLogout();}},8000);}
 }
+function showLogoutHome(){history.replaceState(null,'','/');iamCheckState='';loginPage();notice('');renderLogout();}
 async function logoutBridge(target) {
   const url=new URL(target.url),site=location.hostname.slice(location.hostname.indexOf('.')+1);
-  if(url.protocol!=='https:'||url.username||url.password||url.origin!==target.origin||url.pathname!=='/.well-known/anas/browser-logout'||!url.hostname.endsWith('.'+site)||(url.port||'443')!==(location.port||'443')||!/^[A-Za-z0-9_-]{43}$/.test(target.nonce))return false;
+  if(url.protocol!=='https:'||url.username||url.password||url.origin!==target.origin||url.pathname!=='/.well-known/anas/browser-logout'||!url.hostname.endsWith('.'+site)||(url.port||'443')!==(location.port||'443')||!/^[A-Za-z0-9_-]{43}$/.test(target.nonce))return 'failed';
   return new Promise(resolve=>{
-    const frame=el('iframe',null,{hidden:'',title:'Sign out '+url.host,referrerpolicy:'no-referrer'});
+    const frame=el('iframe',null,{hidden:'',title:'Application sign-out',referrerpolicy:'no-referrer'});
     const finish=value=>{clearTimeout(timer);window.removeEventListener('message',receive);frame.remove();resolve(value);};
     const receive=event=>{
       const d=event.data;
       if(event.origin!==target.origin||event.source!==frame.contentWindow||d?.protocol!=='anas.browser-logout/v1'||d.nonce!==target.nonce)return;
       if(d.type==='ready')frame.contentWindow.postMessage({protocol:d.protocol,type:'start',nonce:target.nonce},target.origin);
-      else if(d.type==='result')finish(d.status==='signed_out');
+      else if(d.type==='result')finish(['signed_out','failed','unknown','unsupported'].includes(d.status)?d.status:'unknown');
     };
-    const timer=setTimeout(()=>finish(false),70000);
+    const timer=setTimeout(()=>finish('unknown'),70000);
     window.addEventListener('message',receive);frame.src=target.url;document.body.append(frame);
   });
 }
 async function runLogout(data) {
-  logoutRunning=true;
-  logoutState={results:[{origin:new URL(data.iam_endpoint).host,status:'working'},...(data.targets||[]).map(t=>({origin:new URL(t.origin).host,status:'working'}))]};
-  saveLogout();renderLogout();
-  if(!data.iam_redirect)try{
-    const r=await fetch(data.iam_endpoint,{method:'POST',credentials:'include',headers:{'Accept-Language':'en'},signal:AbortSignal.timeout(15000)}),j=await r.json();
-    if(!r.ok||j.status!=='ok'&&!(j.status==='error'&&j.msg==='Please login first'))throw Error();
-    const check=await fetch(new URL('/api/get-account',data.iam_endpoint),{credentials:'include',headers:{'Accept-Language':'en'},cache:'no-store',signal:AbortSignal.timeout(15000)}),identity=await check.json();
-    if(!check.ok||identity.status!=='error'||identity.msg!=='Please login first')throw Error();
-    logoutState.results[0].status='signed_out';
-  }catch{logoutState.results[0].status='failed';}
-  saveLogout();renderLogout();
-  await Promise.all((data.targets||[]).map(async(target,index)=>{
-    try{logoutState.results[index+1].status=await logoutBridge(target)?'signed_out':'failed';}catch{logoutState.results[index+1].status='failed';}
-    saveLogout();renderLogout();
+  const state=logoutState,targets=data.targets||[],previous=new Map(state.results.map(item=>[item.id,item]));
+  state.results=[{id:'portal',name:{},status:'signed_out'},previous.get('iam')||{id:'iam',name:{},status:'pending'},...targets.map((target,index)=>previous.get(target.id)||{id:target.id||'application-'+index,name:target.name||{},status:'pending'})];
+  const update=()=>{saveLogout();renderLogout();};update();
+  const central=state.results[1];
+  if(central.status!=='signed_out'){
+    central.status='working';update();
+    if(!data.iam_redirect)try{
+      const r=await fetch(data.iam_endpoint,{method:'POST',credentials:'include',headers:{'Accept-Language':'en'},signal:AbortSignal.timeout(15000)}),j=await r.json();
+      if(!r.ok||j.status!=='ok'&&!(j.status==='error'&&j.msg==='Please login first')){central.status='failed';}
+      else{
+        const check=await fetch(new URL('/api/get-account',data.iam_endpoint),{credentials:'include',headers:{'Accept-Language':'en'},cache:'no-store',signal:AbortSignal.timeout(15000)}),identity=await check.json();
+        central.status=check.ok&&identity.status==='error'&&identity.msg==='Please login first'?'signed_out':identity.status==='ok'?'failed':'unknown';
+      }
+    }catch{central.status='unknown';}
+    update();
+  }
+  await Promise.all(targets.map(async(target,index)=>{
+    const result=state.results[index+2];if(result.status==='signed_out')return;
+    result.status='working';update();
+    try{result.status=await logoutBridge(target);}catch{result.status='unknown';}update();
   }));
-  if(data.iam_redirect){
+  if(data.iam_redirect&&central.status!=='signed_out'){
     const destination=new URL(data.iam_redirect);
     if(destination.protocol!=='https:'||destination.origin!==new URL(data.iam_endpoint).origin||destination.username||destination.password)throw Error(t('logoutPartial'));
     saveLogout();location.assign(destination.href);return;
   }
-  logoutRunning=false;saveLogout();renderLogout();
+  logoutRunning=false;update();
 }
-async function completeNativeLogout() {
-  clearCredentialDialog();
+async function completeNativeLogout(retry=false) {
   if(logoutRunning)return;
-  logoutRunning=true;me=null;prefs=null;catalog=null;++revision;nativeLogoutPage();notice(t('logoutWorking'));
+  cancelIAMCheck();clearCredentialDialog();clearTimeout(logoutTimer);logoutTimer=null;
+  silentLogin=false;preference(logoutIntent,JSON.stringify({id:crypto.randomUUID(),generation:loginGeneration,pending:true}));
+  logoutRunning=true;clearAuthenticatedView();++revision;
+  if(retry!==true||!logoutState||logoutState.expires<=Date.now())logoutState={id:crypto.randomUUID(),expires:Date.now()+10*60*1000,results:[{id:'portal',name:{},status:'working'}]};
+  logoutState.dismissed=false;saveLogout();showLogoutHome();
   try{
     let data;
     for(let attempt=0;attempt<2;attempt++){
       const bootstrap=await api('/api/bootstrap');csrf=bootstrap.csrf;
       try{data=await api('/api/logout/complete',{});break;}
-      catch(error){
-        // A native IAM backchannel can revoke the session after bootstrap.
-        // Only this explicit rejection is known to precede all logout effects.
-        if(attempt!==0||error.status!==403||error.code!=='csrf_rejected')throw error;
-      }
+      catch(error){if(attempt!==0||error.status!==403||error.code!=='csrf_rejected')throw error;}
     }
-    csrf='';history.replaceState(null,'','/signed-out');await runLogout(data);
-  }catch(error){logoutRunning=false;nativeLogoutPage();notice(error.message,true);}
+    if(data.local!=='logged_out')throw Error();
+    preference(logoutIntent,JSON.stringify({id:logoutState.id,pending:false}));
+    csrf='';await runLogout(data);
+  }catch(error){logoutRunning=false;for(const result of logoutState.results)if(['pending','working'].includes(result.status))result.status='unknown';saveLogout();renderLogout();}
 }
 function nativeLogoutPage() {
   me=null;document.body.dataset.page='native-logout';renderShell('guest');
   const box=el('section',null,{class:'card hero'});content.append(box);
   const outer=content;content=box;heading(t('logout'));content=outer;
-  const proceed=button(t('nativeLogout'),completeNativeLogout,'primary');proceed.disabled=logoutRunning;
+  const proceed=button(t('nativeLogout'),()=>completeNativeLogout(),'primary');proceed.disabled=logoutRunning;
   box.append(proceed,el('a',t('home'),{href:'/',class:'button'}));
 }
-function retryLogout(){return completeNativeLogout();}
+function retryLogout(){return completeNativeLogout(true);}
+window.addEventListener('storage',event=>{
+  if(event.key!==logoutIntent||!event.newValue)return;
+  silentLogin=false;cancelIAMCheck();clearAuthenticatedView();++revision;showLogoutHome();
+});
+window.addEventListener('pageshow',event=>{
+  if(!event.persisted)return;
+  // A BFcache page can contain stale personal DOM even after a later manual login.
+  cancelIAMCheck();clearAuthenticatedView();++revision;loginPage();start();
+});
 
+function cancelIAMCheck() {
+  if(!iamCheck)return;
+  const check=iamCheck;iamCheck=null;
+  clearTimeout(check.timer);window.removeEventListener('message',check.receive);
+  check.controller.abort();check.frame.remove();
+}
+window.addEventListener('pagehide',()=>{
+  if(iamCheck){cancelIAMCheck();iamCheckState='failed';renderIAMCheckStatus();}
+  if(logoutRunning&&logoutState){for(const item of logoutState.results)if(['pending','working'].includes(item.status))item.status='unknown';saveLogout();}
+});
+document.addEventListener('click',event=>{
+  if(event.target.closest('a[href^="/login"]')){cancelIAMCheck();iamCheckState='';renderIAMCheckStatus();}
+},true);
 function checkIAM() {
-  try {
-    sessionStorage.setItem('anas.portal.iam-check','pending');
-    if(location.hash)sessionStorage.setItem('anas.portal.return',location.hash);
-  } catch {}
-  notice(t('iamChecking'));
-  const dark=document.documentElement.dataset.theme==='dark'||document.documentElement.classList.contains('dark');
-  location.replace('/login?check=1&theme='+(dark?'dark':'default'));
+  if(iamCheck||suppressLogin())return;
+  iamCheckState='checking';renderIAMCheckStatus();
+  const bytes=crypto.getRandomValues(new Uint8Array(32));
+  const nonce=btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+  const frame=el('iframe',null,{hidden:'',title:'IAM sign-in check',referrerpolicy:'no-referrer'});
+  const check={frame,nonce,controller:new AbortController()};iamCheck=check;
+  const active=()=>!suppressLogin()&&iamCheck===check&&document.body.dataset.page==='login'&&route()[0]!=='recover';
+  const finish=status=>{
+    if(!active())return;
+    cancelIAMCheck();iamCheckState=status==='required'?'':'failed';renderIAMCheckStatus();
+  };
+  check.receive=async event=>{
+    const data=event.data;
+    if(!active()||check.received||event.origin!==location.origin||event.source!==frame.contentWindow||data?.protocol!=='anas.iam-check/v1'||data.nonce!==nonce||!['required','failed','authorized','current'].includes(data.status))return;
+    check.received=true;
+    if(data.status==='required'||data.status==='failed'){finish(data.status);return;}
+    frame.remove();window.removeEventListener('message',check.receive);
+    try{
+      if(data.status==='authorized'){
+        const response=await fetch('/api/login-check/complete',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({nonce}),signal:check.controller.signal});
+        if(!response.ok||(await response.json()).authenticated!==true)throw Error();
+      }
+      const response=await fetch('/api/bootstrap',{credentials:'same-origin',cache:'no-store',signal:check.controller.signal}),bootstrap=await response.json();
+      if(!response.ok||bootstrap.authenticated!==true||typeof bootstrap.csrf!=='string')throw Error();
+      if(!active())return;
+      csrf=bootstrap.csrf;cancelIAMCheck();iamCheckState='';await render();
+    }catch{finish('failed');}
+  };
+  check.timer=setTimeout(()=>finish('failed'),20000);
+  frame.addEventListener('error',()=>finish('failed'));
+  window.addEventListener('message',check.receive);
+  (async()=>{
+    // A 401 may have invalidated the previous portal session. Obtain a fresh
+    // anonymous binding before the iframe, without navigating this document.
+    const response=await fetch('/api/bootstrap',{credentials:'same-origin',cache:'no-store',signal:check.controller.signal}),bootstrap=await response.json();
+    if(!response.ok||typeof bootstrap.csrf!=='string')throw Error();
+    if(!active())return;
+    csrf=bootstrap.csrf;
+    if(bootstrap.silent_login_allowed===false){silentLogin=false;cancelIAMCheck();iamCheckState='';renderIAMCheckStatus();return;}
+    if(bootstrap.authenticated===true){cancelIAMCheck();iamCheckState='';await render();return;}
+    const dark=document.documentElement.dataset.theme==='dark'||document.documentElement.classList.contains('dark');
+    frame.src='/login?check=1&frame='+nonce+'&theme='+(dark?'dark':'default')+'&lang='+encodeURIComponent(language);document.body.append(frame);
+  })().catch(()=>finish('failed'));
 }
 
 function loginEntry() {
   loginPage();
-  if(location.pathname==='/signed-out'||route()[0]==='recover')return;
+  if(suppressLogin()||location.pathname==='/signed-out'||route()[0]==='recover')return;
   const result=new URLSearchParams(location.search).get('iam_check');
   let pending=false;try{pending=sessionStorage.getItem('anas.portal.iam-check')==='pending';}catch{}
   if(result){
@@ -1108,8 +1252,7 @@ function loginEntry() {
     const url=new URL(location.href);url.searchParams.delete('iam_check');history.replaceState(null,'',url.pathname+url.search+url.hash);
   }
   if(result==='failed'||(!result&&pending)){
-    notice(t('iamCheckFailed'),true);
-    content.append(button(t('iamCheckRetry'),()=>checkIAM(),'secondary'));return;
+    iamCheckState='failed';renderIAMCheckStatus();return;
   }
   if(result)return;
   checkIAM();return;
@@ -1117,24 +1260,30 @@ function loginEntry() {
 
 // --- start ----------------------------------------------------------------------------
 async function start() {
+  const generation=authenticationRevision;
   try {
     const selected=new URLSearchParams(location.search).get('lang')||preference('anas.portal.language')||'';
     const bootstrap=await fetch('/api/bootstrap'+(selected?'?lang='+encodeURIComponent(selected):''),{cache:'no-store'}).then(r=>r.json());
-    language=bootstrap.language;csrf=bootstrap.csrf;
+    if(generation!==authenticationRevision)return;
+    language=bootstrap.language;csrf=bootstrap.csrf;loginGeneration=bootstrap.login_generation||'';silentLogin=bootstrap.silent_login_allowed!==false;
+    // A successful explicit login clears the server marker. Stale tabs must not
+    // clear the cross-tab intent merely because bootstrap still sees a session.
+    if(bootstrap.authenticated&&silentLogin&&!pendingLogout()){preference(logoutIntent,'');logoutState=null;logoutCard?.remove();logoutCard=null;}
     const oidcLogout=document.querySelector('meta[name=anas-oidc-logout]')?.content;
     if(oidcLogout){
-      history.replaceState(null,'','/signed-out');
-      try{logoutState=JSON.parse(sessionStorage.getItem('anas.portal.logout'));}catch{}
-      if(!Array.isArray(logoutState?.results)||!logoutState.results.length){nativeLogoutPage();notice(t('logoutPartial'),true);return;}
-      logoutState.results[0].status=oidcLogout==='confirmed'?'signed_out':'failed';
-      logoutRunning=false;saveLogout();renderLogout();return;
+      silentLogin=false;preference(logoutIntent,crypto.randomUUID());
+      logoutState=loadLogout()||{id:crypto.randomUUID(),expires:Date.now()+10*60*1000,results:[{id:'portal',name:{},status:'unknown'},{id:'iam',name:{},status:'unknown'}]};
+      const central=logoutState.results.find(item=>item.id==='iam');if(central)central.status=oidcLogout==='confirmed'?'signed_out':'failed';
+      logoutRunning=false;saveLogout();showLogoutHome();return;
     }
     if(location.pathname==='/signed-out'&&new URLSearchParams(location.search).get('native')==='1'){
       const mode=document.querySelector('meta[name=anas-native-logout]')?.content;
       nativeLogoutPage();if(mode==='automatic')await completeNativeLogout();return;
     }
-    if(location.pathname==='/signed-out'&&!bootstrap.authenticated){
-      try{const saved=JSON.parse(sessionStorage.getItem('anas.portal.logout'));if(saved&&Array.isArray(saved.results)&&saved.results.length){logoutState=saved;for(const item of logoutState.results)if(item.status==='working')item.status='failed';saveLogout();renderLogout();return;}}catch{}
+    if(suppressLogin()||location.pathname==='/signed-out'&&!bootstrap.authenticated){
+      silentLogin=false;logoutState=loadLogout();
+      if(logoutState){for(const item of logoutState.results)if(['pending','working'].includes(item.status))item.status='unknown';saveLogout();}
+      showLogoutHome();return;
     }
     if(!bootstrap.authenticated){
       if(route()[0]==='recover'){recoverPage();return;}

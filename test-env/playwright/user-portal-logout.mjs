@@ -255,26 +255,26 @@ try{
      }
      check('logout is triggered through the native visible user menu',true);
     }else await logoutPage.evaluate(path=>location.assign(path),native==='nextcloud'?'/apps/user_oidc/sls':'/auth/logout');
-    await logoutPage.waitForURL(u=>u.origin===origins.portal&&u.pathname==='/signed-out',{waitUntil:'domcontentloaded',timeout:120000});
+    await logoutPage.waitForURL(u=>u.origin===origins.portal&&['/signed-out','/'].includes(u.pathname),{waitUntil:'domcontentloaded',timeout:120000});
     check('native app returns automatically to the anonymous-capable portal callback',await logoutPage.locator('meta[name=anas-native-logout]').getAttribute('content')==='automatic');
    }
-   await expect(logoutPage.locator('#notice')).toContainText(/This browser has signed out|Some sign-outs could not be confirmed/,{timeout:120000});
+   await expect(logoutPage.locator('.operation-summary')).toContainText(/This browser has signed out|Some sign-outs could not be confirmed/,{timeout:120000});
    if(source==='portal-partial'){
-    check('unavailable app is partial rather than complete',await logoutPage.getByRole('alert').isVisible()&&await logoutPage.getByRole('button',{name:'Retry sign-out',exact:true}).isVisible());
+    check('unavailable app is partial rather than complete',await logoutPage.locator('.operation-summary').isVisible()&&await logoutPage.getByRole('button',{name:'Retry sign-out',exact:true}).isVisible());
     row.partial=await state(context);check('local portal session ends despite an unavailable app',row.partial.portal.signed_out);
     check('unavailable old Immich session is not mistaken for signed out',row.partial.immich.authenticated&&row.partial.immich.identity_matches);
     await logoutPage.reload({waitUntil:'domcontentloaded'});await logoutPage.getByRole('button',{name:'Retry sign-out',exact:true}).waitFor();
-    check('partial result and retry survive page reload',await logoutPage.getByRole('alert').isVisible());
+    check('partial result and retry survive page reload',await logoutPage.locator('.operation-summary').isVisible());
     await context.unroute(origins.immich+'/.well-known/anas/browser-logout?*');
     await logoutPage.getByRole('button',{name:'Retry sign-out',exact:true}).click();
     await expect(logoutPage.getByText('This browser has signed out of IAM and the connected applications.',{exact:true})).toBeVisible({timeout:120000});
     check('fresh logout-only retry completes after the app recovers',true);
    }
-   row.logout_notice=await logoutPage.locator('#notice').innerText();
-   row.logout_results=await logoutPage.locator('.logout-results li').allTextContents();save();
-   check('logout offers a homepage button',await logoutPage.getByRole('link',{name:'Return to homepage',exact:true}).getAttribute('href')==='/');
-   await logoutPage.getByRole('link',{name:'Return to homepage',exact:true}).click();await logoutPage.getByRole('link',{name:'Sign in',exact:true}).waitFor();
-   check('homepage button returns to the anonymous portal',new URL(logoutPage.url()).pathname==='/'&&(await browserGet(context,'portal','/api/me')).status===401);
+   row.logout_notice=await logoutPage.locator('.operation-summary').innerText();
+   row.logout_results=await logoutPage.evaluate(()=>JSON.parse(sessionStorage.getItem('anas.portal.logout')||'{}').results||[]);save();
+   check('details are collapsed by default',!await logoutPage.locator('.logout-results').isVisible());
+   await expect(logoutPage.locator('body[data-page=login]')).toHaveCount(1);
+   check('logout shows the anonymous homepage directly',new URL(logoutPage.url()).pathname==='/'&&(await browserGet(context,'portal','/api/me')).status===401);
 
    row.observations=[];
    stage('observe current-browser sessions after logout');
@@ -299,7 +299,7 @@ try{
     await logoutPage.goto(origins.portal+'/signed-out',{waitUntil:'domcontentloaded'});
     // Preserve the measured result, including an honest partial result after
     // a network timeout. A new authenticated bootstrap must override either.
-    await expect(logoutPage.locator('#notice')).toHaveText(row.logout_notice);
+    await expect(logoutPage.locator('.operation-summary')).toHaveText(row.logout_notice);
     await pageSession(context,'portal');
     const fresh=await browserGet(context,'portal','/api/me');row.explicit_new_login={status:fresh.status,identity_matches:fresh.body.person?.anchor===f.users.manager.anchor};
     check('explicit native login creates a new portal session',fresh.status===200&&row.explicit_new_login.identity_matches);

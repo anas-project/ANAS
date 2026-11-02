@@ -25,13 +25,13 @@
       if(!tokenResponse.ok||typeof token.token!=='string'||!token.token)throw Error('No CSRF token');
       await request('/logout?requesttoken='+encodeURIComponent(token.token),{redirect:'manual'});
     }
-    if(await authenticated())throw Error('Session remains active');
+    if(await authenticated())throw Object.assign(Error('Session remains active'),{confirmedActive:true});
   }
   window.addEventListener('message',async event=>{
     const d=event.data;
     if(started||event.source!==window.parent||event.origin!==config.parent||d?.protocol!==protocol||d.type!=='start'||d.nonce!==config.nonce)return;
     started=true;
-    try{await logout();send('result','signed_out');}catch{send('result','failed');}
+    try{await logout();send('result','signed_out');}catch(error){send('result',error.confirmedActive?'failed':'unknown');}
   });
   send('ready');
 })();

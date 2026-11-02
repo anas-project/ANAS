@@ -22,7 +22,7 @@
 - 级别：`unit`
 - 覆盖需求：`PORTALUX-R-001`、`PORTALUX-R-002`
 - 需求复核摘要：`sha256:0ed6fe37bb039a35de2b3bdad27943d183c6e731cab623580aa185c61756cc93`
-- 实现复核摘要：`sha256:2930f93d915002185eb88c93a4da77a5d92b5397db229491f7e6240756cc4a19`
+- 实现复核摘要：`sha256:ebf0e28e28a9dfa515ecd3bdc5e397f7c987f968d890454ce9b3dc7258a87f61`
 - Fixture：Go 语言匹配表与生产语言包、前端源码；无网络
 - 目标能力：`go`、`node`
 - Oracle 来源：`return-value`
@@ -117,7 +117,7 @@ go test -race ./modules/user_portal/portal -run Preference
 - 级别：`unit`
 - 覆盖需求：`PORTALUX-R-003`、`PORTALUX-R-004`、`PORTALUX-R-005`、`PORTALUX-R-011`、`PORTALUX-R-012`、`PORTALUX-R-014`、`PORTALUX-R-015`、`PORTALUX-R-016`、`PORTALUX-R-018`、`PORTALUX-R-020`、`PORTALUX-R-021`、`PORTALUX-R-023`、`PORTALUX-R-024`、`PORTALUX-R-025`、`PORTALUX-R-028`、`PORTALUX-R-029`、`PORTALUX-R-030`、`PORTALUX-R-032`
 - 需求复核摘要：`sha256:edace9fb42fe6e194c9f5359318c36c774a5ead75e751d9fa87605322208c405`
-- 实现复核摘要：`sha256:bde4d5333edd0822af4b0644a1b0a8eb2bf46bd2610e080b488c654df138bbe6`
+- 实现复核摘要：`sha256:c64aadf35e13d22b2cbece3542eb383420f8b9538f17a047d22d670928d51ae3`
 - Fixture：生产静态资源配模拟 API；不使用真实账号
 - 目标能力：`playwright-chromium`
 - Oracle 来源：`ui`
@@ -208,7 +208,7 @@ node test-env/playwright/user-portal-account-management.mjs
 
 - 级别：`e2e`
 - 覆盖需求：`PORTALUX-R-032`、`PORTALUX-R-033`
-- 需求复核摘要：`sha256:6ea34060cc9f4f8ba9fe83b7ed52fd8043e6cdfe967f527acc13755da00ab3eb`
+- 需求复核摘要：`sha256:ea7ee83cfb9e2e26f1578ce9ddf11de73eaebf2b08647251c2cb0057c648a71d`
 - 实现复核摘要：`sha256:b7b9c2465d1a408d1b4902d6e12d88fd02bc0b70687b5f7d3e89fbb3036f9356`
 - Fixture：finance原生IAM与门户、同主机专用临时账号
 - 目标能力：`ssh`、`node`、`browser`、`docker`、`native-oidc`、`samba-ad`

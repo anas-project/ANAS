@@ -3,7 +3,7 @@ topic: "user-portal"
 title: "独立用户门户验收用例"
 requirement_document: "modules/user_portal/dev-docs/requirements/user-portal.md"
 plan_document: "modules/user_portal/dev-docs/plans/archived/user-portal.md"
-requirement_scope: ["PORTAL-R-001", "PORTAL-R-002", "PORTAL-R-003", "PORTAL-R-004", "PORTAL-R-005", "PORTAL-R-007", "PORTAL-R-008", "PORTAL-R-010", "PORTAL-R-011", "PORTAL-R-012", "PORTAL-R-016", "PORTAL-R-018", "PORTAL-R-019", "PORTAL-R-020", "PORTAL-R-021", "PORTAL-R-022", "PORTAL-R-023", "PORTAL-R-024", "PORTAL-R-025", "PORTAL-R-026", "PORTAL-R-027", "PORTAL-R-028", "PORTAL-R-029", "PORTAL-R-030", "PORTAL-R-031", "PORTAL-R-032", "PORTAL-R-033", "PORTAL-R-034", "PORTAL-R-035", "PORTAL-R-036", "PORTAL-R-037", "PORTAL-R-038", "PORTAL-R-039", "PORTAL-R-041", "PORTAL-R-042", "PORTAL-R-077", "PORTAL-R-044", "PORTAL-R-045", "PORTAL-R-046", "PORTAL-R-047", "PORTAL-R-048", "PORTAL-R-049", "PORTAL-R-050", "PORTAL-R-051", "PORTAL-R-052", "PORTAL-R-053", "PORTAL-R-054", "PORTAL-R-055", "PORTAL-R-056", "PORTAL-R-057", "PORTAL-R-058", "PORTAL-R-059", "PORTAL-R-060", "PORTAL-R-062", "PORTAL-R-063", "PORTAL-R-064", "PORTAL-R-065", "PORTAL-R-066", "PORTAL-R-067", "PORTAL-R-068", "PORTAL-R-069", "PORTAL-R-073", "PORTAL-R-071", "PORTAL-R-072", "PORTAL-R-075", "PORTAL-R-076", "PORTAL-R-078", "PORTAL-R-079", "PORTAL-R-080", "PORTAL-R-081", "PORTAL-R-082"]
+requirement_scope: ["PORTAL-R-001", "PORTAL-R-002", "PORTAL-R-003", "PORTAL-R-004", "PORTAL-R-005", "PORTAL-R-007", "PORTAL-R-008", "PORTAL-R-010", "PORTAL-R-011", "PORTAL-R-012", "PORTAL-R-016", "PORTAL-R-018", "PORTAL-R-019", "PORTAL-R-020", "PORTAL-R-021", "PORTAL-R-022", "PORTAL-R-023", "PORTAL-R-024", "PORTAL-R-025", "PORTAL-R-026", "PORTAL-R-027", "PORTAL-R-028", "PORTAL-R-029", "PORTAL-R-030", "PORTAL-R-031", "PORTAL-R-032", "PORTAL-R-033", "PORTAL-R-034", "PORTAL-R-035", "PORTAL-R-036", "PORTAL-R-037", "PORTAL-R-038", "PORTAL-R-039", "PORTAL-R-041", "PORTAL-R-042", "PORTAL-R-077", "PORTAL-R-044", "PORTAL-R-045", "PORTAL-R-046", "PORTAL-R-047", "PORTAL-R-048", "PORTAL-R-049", "PORTAL-R-050", "PORTAL-R-051", "PORTAL-R-052", "PORTAL-R-053", "PORTAL-R-054", "PORTAL-R-055", "PORTAL-R-056", "PORTAL-R-057", "PORTAL-R-058", "PORTAL-R-059", "PORTAL-R-060", "PORTAL-R-062", "PORTAL-R-063", "PORTAL-R-064", "PORTAL-R-065", "PORTAL-R-066", "PORTAL-R-067", "PORTAL-R-068", "PORTAL-R-069", "PORTAL-R-073", "PORTAL-R-071", "PORTAL-R-072", "PORTAL-R-075", "PORTAL-R-078", "PORTAL-R-079", "PORTAL-R-080", "PORTAL-R-081", "PORTAL-R-082"]
 cases:
   - id: "PORTAL-T-001"
     title: "协议、授权和失败关闭单元/契约"
@@ -11,7 +11,7 @@ cases:
     level: "unit"
     requirements: ["PORTAL-R-002", "PORTAL-R-003", "PORTAL-R-004", "PORTAL-R-005", "PORTAL-R-007", "PORTAL-R-012", "PORTAL-R-016", "PORTAL-R-018", "PORTAL-R-025", "PORTAL-R-035", "PORTAL-R-037", "PORTAL-R-038", "PORTAL-R-039", "PORTAL-R-032", "PORTAL-R-034", "PORTAL-R-041", "PORTAL-R-080", "PORTAL-R-082"]
     requirement_digest: "sha256:79fc78a28bd813c6dfe9cd6d5d1ece80353008a137a1631b53422eb4826038f0"
-    implementation_digest: "sha256:3f81cabb74ea8f4b4f57c2f7bd89e8a138d0be4440fcf42da73316d061f48b64"
+    implementation_digest: "sha256:aa9ad3146638400220e1f697db2823517cb411062e3526d003759c60d4b6b216"
     fixture: "固定候选；e2e 使用用户确认的测试主机独立 namespace、Docker endpoint、Samba/Casdoor/Traefik 和随机测试账号"
     capabilities: ["go", "https-test-server"]
     preconditions: []
@@ -134,9 +134,9 @@ cases:
     title: "资料、平台管理员与域级确认反例"
     status: "active"
     level: "unit"
-    requirements: ["PORTAL-R-045", "PORTAL-R-046", "PORTAL-R-048", "PORTAL-R-049", "PORTAL-R-050", "PORTAL-R-051", "PORTAL-R-052", "PORTAL-R-053", "PORTAL-R-055", "PORTAL-R-056", "PORTAL-R-057", "PORTAL-R-058", "PORTAL-R-059", "PORTAL-R-062", "PORTAL-R-063", "PORTAL-R-064", "PORTAL-R-065", "PORTAL-R-066", "PORTAL-R-067", "PORTAL-R-069", "PORTAL-R-073", "PORTAL-R-071", "PORTAL-R-072", "PORTAL-R-075", "PORTAL-R-076", "PORTAL-R-077", "PORTAL-R-081"]
-    requirement_digest: "sha256:92dfd8f76d9f7e9fdfb575194893bf68123072c7001d13e1b23b999c8cc8919a"
-    implementation_digest: "sha256:245d1159f0737379f289f815f42615d88dafe598a20dbc38d4ce78e09f62eafc"
+    requirements: ["PORTAL-R-045", "PORTAL-R-046", "PORTAL-R-048", "PORTAL-R-049", "PORTAL-R-050", "PORTAL-R-051", "PORTAL-R-052", "PORTAL-R-053", "PORTAL-R-055", "PORTAL-R-056", "PORTAL-R-057", "PORTAL-R-058", "PORTAL-R-059", "PORTAL-R-062", "PORTAL-R-063", "PORTAL-R-064", "PORTAL-R-065", "PORTAL-R-066", "PORTAL-R-067", "PORTAL-R-069", "PORTAL-R-073", "PORTAL-R-071", "PORTAL-R-072", "PORTAL-R-075", "PORTAL-R-077", "PORTAL-R-081"]
+    requirement_digest: "sha256:57066333bf972c91ff1797b9be69b6ab32546f405299661c7a67f6edd9d377f9"
+    implementation_digest: "sha256:76a26870c43bf444f8890bc79fa1f0698d832cde21cade83384d7b40bee2ba92"
     fixture: "内存目录与 HTTPS 服务、无 Samba 写入的配置守卫和生产静态资源配模拟 API；不使用真实账号"
     capabilities: ["go", "https-test-server", "python3", "playwright-chromium"]
     preconditions: ["安装锁定的 Playwright；浏览器使用默认 Chromium 或 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH 指定的独立测试进程"]
@@ -159,8 +159,8 @@ cases:
     title: "finance 真实目录、界面与平台管理验收"
     status: "active"
     level: "e2e"
-    requirements: ["PORTAL-R-042", "PORTAL-R-077", "PORTAL-R-044", "PORTAL-R-045", "PORTAL-R-046", "PORTAL-R-047", "PORTAL-R-048", "PORTAL-R-049", "PORTAL-R-050", "PORTAL-R-051", "PORTAL-R-052", "PORTAL-R-053", "PORTAL-R-054", "PORTAL-R-055", "PORTAL-R-056", "PORTAL-R-057", "PORTAL-R-058", "PORTAL-R-059", "PORTAL-R-060", "PORTAL-R-062", "PORTAL-R-063", "PORTAL-R-064", "PORTAL-R-065", "PORTAL-R-066", "PORTAL-R-067", "PORTAL-R-069", "PORTAL-R-073", "PORTAL-R-071", "PORTAL-R-072", "PORTAL-R-075", "PORTAL-R-076"]
-    requirement_digest: "sha256:34f48dfb6867e20c12750f4d1f7f86756462509462843d61038b06c02e1fa301"
+    requirements: ["PORTAL-R-042", "PORTAL-R-077", "PORTAL-R-044", "PORTAL-R-045", "PORTAL-R-046", "PORTAL-R-047", "PORTAL-R-048", "PORTAL-R-049", "PORTAL-R-050", "PORTAL-R-051", "PORTAL-R-052", "PORTAL-R-053", "PORTAL-R-054", "PORTAL-R-055", "PORTAL-R-056", "PORTAL-R-057", "PORTAL-R-058", "PORTAL-R-059", "PORTAL-R-060", "PORTAL-R-062", "PORTAL-R-063", "PORTAL-R-064", "PORTAL-R-065", "PORTAL-R-066", "PORTAL-R-067", "PORTAL-R-069", "PORTAL-R-073", "PORTAL-R-071", "PORTAL-R-072", "PORTAL-R-075"]
+    requirement_digest: "sha256:58272a367aaedf58a0b2ff9c7d27a3549e380f6ecbb85171b938d52f33a13b39"
     implementation_digest: "sha256:6ac8e144aa317ed88c67926dccaacc06b61df31a397901be14d6bf8e2be93063"
     fixture: "本轮固定候选；finance 仅使用带专属标记和稳定标识的测试人员/组，不修改已有人员密码或成员关系"
     capabilities: ["oidc", "ldaps", "casdoor", "private-browser"]
@@ -187,7 +187,7 @@ cases:
     level: "e2e"
     requirements: ["PORTAL-R-055", "PORTAL-R-057", "PORTAL-R-068"]
     requirement_digest: "sha256:343b85b4a48ed846aa64633ed4c545a54ac6fedae2b5b8d1cd50742d5d518b03"
-    implementation_digest: "sha256:50a38c4b29ea9d439fa23ba23cc1ab9bda1a2de379af5bda5d454253ed7532d9"
+    implementation_digest: "sha256:90126e3b5eb4157fd57894474a132ca54920ef51de9a2d245034a0ee9ed28893"
     fixture: "完全断网的 owner.test 假域，无生产信任或现有目录凭据；使用本轮生产 Go 适配器"
     capabilities: ["go", "docker", "openssl", "python3", "ldaps"]
     preconditions: ["本地已有候选 Samba 镜像；PORTAL_OWNER_IMAGE、PORTAL_OWNER_BINARY、PORTAL_OWNER_EVIDENCE 指向专用输入/结果目录；测试二进制使用 portal_native 构建"]
@@ -211,9 +211,9 @@ cases:
     title: "页内确认、无操作理由与高级区域"
     status: "active"
     level: "contract"
-    requirements: ["PORTAL-R-069", "PORTAL-R-073", "PORTAL-R-071", "PORTAL-R-072", "PORTAL-R-075", "PORTAL-R-076"]
-    requirement_digest: "sha256:7ef1fe16a6ee2f6c67f4aeef704c6b6f1f2d2d2fba2ebacd870111a909717de2"
-    implementation_digest: "sha256:ba7dda0dbbfa864c668356c36a391c5edcf5aa63be302b255c145eb8bab373b8"
+    requirements: ["PORTAL-R-069", "PORTAL-R-073", "PORTAL-R-071", "PORTAL-R-072", "PORTAL-R-075"]
+    requirement_digest: "sha256:bb64be25264c4ab7aaf1a7157482eb6c68898247fe5d89e8104a36985a083bbc"
+    implementation_digest: "sha256:4b3aa724a9a014e6a5007b16dd262a5e553ef4463e7917ef9f15bde06944d5a4"
     fixture: "生产前端加隔离模拟 API 和 Go 目录替身"
     capabilities: ["go", "playwright"]
     preconditions: ["本机 Chrome 或 Playwright Chromium"]
@@ -237,9 +237,9 @@ cases:
     title: "真实网页跨应用退出、旧会话与分类开关"
     status: "active"
     level: "e2e"
-    requirements: ["PORTAL-R-041", "PORTAL-R-076", "PORTAL-R-077", "PORTAL-R-078", "PORTAL-R-079", "PORTAL-R-081", "PORTAL-R-082"]
-    requirement_digest: "sha256:053624282c344e97349ee104d7e8fa3497eacb04e6243bda42adda146c31d029"
-    implementation_digest: "sha256:1cace75951256f5177cbc1188bba7f0513163939234e8d75e0b1fbe89eaec1db"
+    requirements: ["PORTAL-R-041", "PORTAL-R-077", "PORTAL-R-078", "PORTAL-R-079", "PORTAL-R-081", "PORTAL-R-082"]
+    requirement_digest: "sha256:a9f8b7de1b9e5d00d99eb544c7689a46fd621e5cbb64b4cd006af990757a1649"
+    implementation_digest: "sha256:5c62e82a936ad4352bd26591cecf59234b3acc667afb6c509919cb8e3ce0589b"
     fixture: "finance 已授权测试栈的新前缀人员；独立 Chromium/Chrome 上下文和显式记录的正常域名/SSH 入口；浏览器可为本机或已授权 LN 临时工具容器，服务目标始终是 finance，不使用真实账号或注入认证状态"
     capabilities: ["playwright-chromium", "casdoor", "nextcloud", "immich", "private-input"]
     preconditions: ["匿名竞态入口仅需 PORTAL_NATIVE_LOGOUT_ROOT 指向本轮 /tmp/anas-portal-browser-logout-* 证据目录和 PORTAL_NATIVE_LOGOUT_JS_SHA256 指定已部署静态资源摘要；不读取账号密码；它不能替代下面的认证会话全套", "PORTAL_LOGOUT_ROOT 指向专用夹具私有输入；候选镜像与 baseline 一致；近期目录同步已就绪；entry_mode=direct 使用正常域名路由，默认 forward 使用专用 SSH 入口；PORTAL_LOGOUT_HTTP1_ONLY=1 仅为传输诊断显式禁用浏览器 HTTP/2；报告记录模式、选项和实际 Chrome 版本", "使用正常网页 OIDC 登录；浏览器自身请求检查 Cookie，原 Cookie 值只在内存用于旧 Bearer 反例；不输出令牌", "--native-menu 默认只运行 Nextcloud/Immich 两个菜单点击场景；PORTAL_LOGOUT_NATIVE_MENU=1 也可对指定原生来源实际打开用户菜单并点击退出，保存菜单截图与失败控件；默认仍使用原生退出路由，报告记录 native_menu；PORTAL_LOGOUT_SCENARIOS 可选定向运行；独立对照浏览器跨场景保留且每次回读身份，不重新登录掩盖会话撤销；默认包含分类、三种退出来源、三种 IAM Cookie 丢失后的旧会话来源、门户部分失败重试、两种从未打开门户的原生来源，共十个场景；每轮保存独立证据目录，部分运行不代表全套通过"]
@@ -247,7 +247,7 @@ cases:
     implementation:
       files: ["test-env/playwright/user-portal-logout.mjs", "test-env/playwright/user-portal-native-logout.mjs"]
       commands: ["node test-env/playwright/user-portal-logout.mjs", "node test-env/playwright/user-portal-logout.mjs --native-menu", "node test-env/playwright/user-portal-native-logout.mjs"]
-    assertions: ["匿名原生回调使用真实退出请求使待处理会话失效，浏览器实际收到 403 后仅一次新 CSRF 请求成功；三目标明确退出、业务目录 401 和返回主页均须通过；不伪造认证响应或注入 Cookie", "前置身份必须相同且真实认证；5xx、超时或无身份字段不能算退出", "后台与用户小分类同时开关，保留大组及卡片顺序", "一个入口退出后逐应用核验旧会话，保留另一浏览器会话", "刷新不得静默恢复，旧 Bearer 必须拒绝，门户按钮返回匿名主页"]
+    assertions: ["匿名原生回调使用真实退出请求使待处理会话失效，浏览器实际收到 403 后仅一次新 CSRF 请求成功；门户及三目标明确退出、业务目录 401 和匿名首页均须通过；不伪造认证响应或注入 Cookie", "前置身份必须相同且真实认证；5xx、超时或无身份字段不能算退出", "后台与用户小分类同时开关，保留大组及卡片顺序", "一个入口退出后逐应用核验旧会话，保留另一浏览器会话", "刷新不得静默恢复，旧 Bearer 必须拒绝，门户直接显示匿名主页"]
     oracle:
       sources: ["ui", "api", "runtime", "report"]
     negative_cases: ["IAM Cookie 丢失后旧 RP 会话不因新 IAM 登录而自动刷新", "另一浏览器会话不得被误撤销", "缺少前置认证、同名身份不匹配或服务不可用一律不算退出通过"]

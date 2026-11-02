@@ -14,7 +14,7 @@ const directory=new URL('../../modules/user_portal/portal/ui/',import.meta.url);
 const app=(name,kind='user')=>({name,display_name:name.toUpperCase(),summary:name+' summary',description:name+' description',url:'https://'+name+'.example.test/start?x=1#frag',documentation_url:'https://docs.example.test/'+name,categories:['files'],icons:{}});
 const groups=[{kind:'user',id:'user',display_name:'User applications',categories:[{id:'files',display_name:'Files',applications:['alpha','beta','gamma'].map(n=>app(n))}]},{kind:'admin',id:'admin',display_name:'Administration',categories:[{id:'identity',display_name:'Identity',applications:[app('console','admin')]}]}];
 
-async function portal({admin=false,authenticated=true,scheme='light',preferences={language:'',theme:'system',show_categories:true,pinned:[]},width=1280,height=900,storage,stale=false,passkey=false}={}) {
+async function portal({admin=false,authenticated=true,scheme='light',preferences={language:'',theme:'system',show_categories:true,pinned:[]},width=1280,height=900,storage,stale=false,passkey=false,applications=groups}={}) {
   const context=await browser.newContext({colorScheme:scheme,viewport:{width,height}}),page=await context.newPage();
   const saved=[],reauth=[],writes=[];let prefs={...preferences},fresh=!stale;
   const person={anchor:'actor',username:'alice',display_name:'Alice Wang',email:'alice@example.test',groups:[],password_state_known:true};
@@ -23,10 +23,10 @@ async function portal({admin=false,authenticated=true,scheme='light',preferences
     const r=route.request(),u=new URL(r.url()),p=u.pathname,json=(d,s=200)=>route.fulfill({status:s,contentType:'application/json',body:JSON.stringify(d)});
     if(p==='/')return route.fulfill({contentType:'text/html',body:await readFile(new URL('index.html',directory),'utf8')});
     if(p.startsWith('/static/'))return route.fulfill({contentType:p.endsWith('.js')?'text/javascript':p.endsWith('.svg')?'image/svg+xml':'text/css',body:await readFile(new URL(p.slice(8),directory),'utf8')});
-    if(p==='/login'&&u.searchParams.get('check')==='1')return route.fulfill({status:303,headers:{location:origin+'/?iam_check=required'},body:''});
+    if(p==='/login'&&u.searchParams.get('check')==='1')return route.fulfill({contentType:'text/html',body:'<script>parent.postMessage('+JSON.stringify({protocol:'anas.iam-check/v1',nonce:u.searchParams.get('frame'),status:'required'})+','+JSON.stringify(origin)+');</script>'});
     if(p==='/api/bootstrap')return json({language:u.searchParams.get('lang')||'en',authenticated,csrf:'csrf'});
     if(p==='/api/me')return authenticated?json(me()):json({error:'authentication_required'},401);
-    if(p==='/api/apps')return json({groups});
+    if(p==='/api/apps')return json({groups:applications});
     if(p==='/api/me/preferences'){const body=r.postDataJSON();saved.push(body);prefs=body;return json({preferences:body});}
     if(p==='/api/users'&&r.method()==='POST')return json({directory:'saved',audit:'saved',request_id:'cid',target:'new-anchor',temporary_password:'Temp-Fixture-Only1!'});
     if(p==='/api/users')return json({users:[{...person,anchor:'bob',username:'bob',display_name:'Bob Lee'}],count:1});
@@ -43,7 +43,10 @@ async function portal({admin=false,authenticated=true,scheme='light',preferences
   return {context,page,saved,reauth,writes};
 }
 const background=page=>page.evaluate(()=>getComputedStyle(document.body).backgroundColor);
-const ready=(page,name)=>expect(page.locator('body[data-page='+name+']')).toHaveCount(1);
+const ready=async(page,name)=>{
+  if(name==='login')await page.waitForLoadState('networkidle');
+  await expect(page.locator('body[data-page='+name+']')).toHaveCount(1);
+};
 
 // TEST_CASES: PORTALUX-T-001
 test('every interface key exists in all eight languages and every referenced key is defined',async()=>{
@@ -245,15 +248,18 @@ test('reset and unlock live in the danger zone and still require page confirmati
   }finally{await context.close();}
 });
 
-test('no page scrolls horizontally at 390px and navigation sits at the bottom',async()=>{
-  for(const language of ['en','de','ja']){
+test('pages fit narrow screens and mobile navigation sits at the bottom',async()=>{
+  for(const language of ['zh-CN','en','de','ja']){
     const {context,page}=await portal({admin:true,width:390,height:844,preferences:{language,theme:'system',show_categories:true,pinned:['alpha']}});
     try{
-      for(const [hash,name] of [['#/apps','home'],['#/account/profile','account-profile'],['#/account/security','account-security'],['#/admin/users','admin-users'],['#/admin/users/bob','admin-user']]){
-        await page.goto(origin+'/'+hash);await ready(page,name);
-        if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error(language+' '+hash+' scrolls horizontally');
-        const nav=await page.locator('.bottom-nav').boundingBox();
-        if(!nav||Math.abs(nav.y+nav.height-844)>1)throw Error('bottom navigation not at the bottom on '+hash);
+      for(const width of [320,390,768]){
+        await page.setViewportSize({width,height:844});
+        for(const [hash,name] of [['#/apps','home'],['#/account/profile','account-profile'],['#/account/security','account-security'],['#/account/groups','account-groups'],['#/account/log','account-log'],['#/admin/users/new','admin-new-user'],['#/admin/users','admin-users'],['#/admin/users/bob','admin-user']]){
+          await page.goto(origin+'/'+hash);await ready(page,name);
+          if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error(language+' '+width+' '+hash+' scrolls horizontally: '+await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>e.className||e.tagName).join(', ')));
+          const nav=await page.locator('.bottom-nav').boundingBox();
+          if(width<=720&&(!nav||Math.abs(nav.y+nav.height-844)>1))throw Error('bottom navigation not at the bottom on '+hash);
+        }
       }
     }finally{await context.close();}
   }
@@ -340,9 +346,9 @@ test('Passkey sessions use native recent authentication without replaying a pend
     await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
     if(writes.length||reauth.length)throw Error('cancel performed authentication or write');
     let handoff;
-    await page.route('**/api/reauth?theme=dark',route=>{handoff=route.request();return route.fulfill({contentType:'text/html',body:'native authentication'});});
+    await page.route('**/api/reauth?theme=dark&lang=en',route=>{handoff=route.request();return route.fulfill({contentType:'text/html',body:'native authentication'});});
     await unlock();await dialog.getByRole('button',{name:'Verify with passkey',exact:true}).click();
-    await expect(page).toHaveURL(origin+'/api/reauth?theme=dark');
+    await expect(page).toHaveURL(origin+'/api/reauth?theme=dark&lang=en');
     if(handoff.method()!=='POST'||handoff.postData()!=='csrf=csrf'||writes.length||reauth.length)throw Error('native authentication lost CSRF or replayed a write');
   }finally{await context.close();}
 });
@@ -355,7 +361,7 @@ test('sign-in passes the current resolved color mode to the native IAM page',asy
    await page.goto(origin);await ready(page,'login');
    await page.route('**/login?theme=*',route=>route.fulfill({contentType:'text/html',body:'native login handoff'}));
    await page.getByRole('link',{name:'Sign in',exact:true}).click();
-   await expect(page).toHaveURL(origin+'/login?theme='+want);
+   await expect(page).toHaveURL(origin+'/login?theme='+want+'&lang=en');
   }finally{await context.close();}
  }
 });
@@ -371,5 +377,113 @@ test('password success removes unobserved status rows and keeps a sign-in action
   await expect(page.locator('.form-result .steps')).toHaveCount(0);
   await expect(page.locator('.form-result')).not.toContainText('IAM');
   await expect(page.locator('.form-result a')).toHaveAttribute('href','/login');
+ }finally{await context.close();}
+});
+
+// Regression: corner controls used to reserve most of a narrow card's text width.
+test('application names, full summaries and details remain readable across screen sizes',async()=>{
+  const applications=[{...groups[0],categories:[{...groups[0].categories[0],applications:[
+    {...app('nextcloud'),display_name:'Nextcloud',summary:'文件共享与协作。完整介绍应换行显示，不因窄屏被截断。'.repeat(4),description:'详细使用说明。'.repeat(100)},
+    {...app('mail'),display_name:'ANAS 邮件',summary:'管理邮箱和邮件地址'},
+    {...app('credentials'),display_name:'AdministrationWithAnUnusuallyLongName',summary:'Long description with important information. '.repeat(5),credentials_available:true}
+  ]}]}];
+  for(const language of ['zh-CN','zh-TW','en','ja','ko','fr','de','es']){
+    const {context,page}=await portal({admin:true,applications,preferences:{language,theme:'dark',show_categories:true,pinned:[]}});
+    try{
+      await page.goto(origin+'/#/apps');await ready(page,'home');
+      await expect(page.locator('.app-card')).toHaveCount(3);
+      for(const width of [320,390,600,720,768,980,1280]){
+        await page.setViewportSize({width,height:844});
+        const problems=await page.evaluate(()=>{
+          const failures=[];
+          if(document.documentElement.scrollWidth>innerWidth)failures.push('page overflow');
+          for(const card of document.querySelectorAll('.app-card')){
+            const text=card.querySelector('.app-text'),summary=card.querySelector('.app-summary');
+            const main=card.querySelector('.app-main').getBoundingClientRect(),actions=card.querySelector('.app-actions').getBoundingClientRect();
+            const textBox=text.getBoundingClientRect(),iconBox=card.querySelector('.app-icon').getBoundingClientRect(),box=card.getBoundingClientRect();
+            if(actions.left<textBox.right-1)failures.push('actions overlap content');
+            if(Math.abs((textBox.top+textBox.bottom-box.top-box.bottom)/2)>1)failures.push('text not vertically centered in card');
+            if(Math.abs((iconBox.top+iconBox.bottom-box.top-box.bottom)/2)>1)failures.push('icon not vertically centered in card');
+            if(text.getBoundingClientRect().width<140)failures.push('text squeezed');
+            if(summary.scrollHeight>summary.clientHeight+1)failures.push('summary clipped');
+            const name=card.querySelector('.app-name>span');
+            if(name.textContent==='Nextcloud'&&name.getBoundingClientRect().height>parseFloat(getComputedStyle(name).lineHeight)+1)failures.push('Nextcloud split');
+          }
+          return failures;
+        });
+        if(problems.length)throw Error(language+' '+width+': '+problems.join(', '));
+      }
+      await page.setViewportSize({width:320,height:568});
+      await page.locator('.app-card .info').first().click();
+      const dialog=page.locator('.app-info');await expect(dialog).toBeVisible();
+      if(await dialog.evaluate(d=>d.scrollWidth>d.clientWidth||d.getBoundingClientRect().bottom>innerHeight))throw Error(language+' detail overflow');
+      await dialog.locator('.app-info-actions .primary').scrollIntoViewIfNeeded();
+      await expect(dialog.locator('.app-info-actions .primary')).toBeVisible();
+      await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);
+      if(language==='zh-CN'){
+        await page.setViewportSize({width:640,height:844});
+        await page.evaluate(()=>window.scrollTo(0,0));
+        await page.screenshot({path:'/tmp/anas-portal-responsive-600.png',fullPage:true});
+      }
+    }finally{await context.close();}
+  }
+});
+
+test('pinning updates only favorites and star buttons, preserving filters, focus and page nodes',async()=>{
+  const {context,page}=await portal();
+  try{
+    let documents=0,appRequests=0;
+    page.on('request',r=>{if(r.isNavigationRequest()&&r.frame()===page.mainFrame())documents++;if(new URL(r.url()).pathname==='/api/apps')appRequests++;});
+    await page.goto(origin);await ready(page,'home');await expect(page.locator('.app-card')).toHaveCount(4);
+    // Use the actual interface input rather than relying on translated wording.
+    const input=page.locator('.controls input[type=search]');
+    await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/apps'&&new URL(r.url()).searchParams.get('q')==='alpha'),input.fill('alpha')]);
+    await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/apps'&&new URL(r.url()).searchParams.get('category')==='files'),page.getByRole('button',{name:'Files',exact:true}).click()]);
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    await expect(page.getByRole('button',{name:'Files',exact:true})).toHaveAttribute('aria-pressed','true');
+    await page.evaluate(()=>{window.__pinNodes={search:document.querySelector('.controls input[type=search]'),card:document.querySelector('.app-card'),header:document.querySelector('.topbar')};});
+    const requests=appRequests;
+    const pin=page.getByRole('button',{name:'Pin: ALPHA',exact:true});await pin.click();
+    await expect(page.getByRole('button',{name:'Unpin: ALPHA',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('.pin-tile')).toHaveCount(1);
+    await expect(input).toHaveValue('alpha');await expect(page.getByRole('button',{name:'Files',exact:true})).toHaveAttribute('aria-pressed','true');
+    if(documents!==1||appRequests!==requests)throw Error('pinning reloaded the document or application catalog');
+    const same=await page.evaluate(()=>window.__pinNodes.search===document.querySelector('.controls input[type=search]')&&window.__pinNodes.card===document.querySelector('.app-card')&&window.__pinNodes.header===document.querySelector('.topbar')&&document.activeElement===document.querySelector('.app-card .pin'));
+    if(!same)throw Error('pinning replaced page nodes or lost focus');
+    await page.getByRole('button',{name:'Unpin: ALPHA',exact:true}).click();await expect(page.locator('.pin-tile')).toHaveCount(0);
+    await expect(page.getByRole('button',{name:'Pin: ALPHA',exact:true})).toHaveAttribute('aria-pressed','false');
+  }finally{await context.close();}
+});
+
+test('a rejected pin save keeps the existing page and restores the star state',async()=>{
+ const {context,page}=await portal();
+ try{
+  await page.goto(origin);await ready(page,'home');await expect(page.locator('.app-card')).toHaveCount(4);
+  await page.route('**/api/me/preferences*',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'request_failed'})}));
+  await page.getByRole('button',{name:'Pin: ALPHA',exact:true}).click();
+  await expect(page.locator('#notice')).toBeVisible();await expect(page.getByRole('button',{name:'Pin: ALPHA',exact:true})).toHaveAttribute('aria-pressed','false');await expect(page.locator('.pin-tile')).toHaveCount(0);
+ }finally{await context.close();}
+});
+
+test('compact layout matches the approved preview with horizontal shortcuts and separate action columns',async()=>{
+ const {context,page}=await portal({preferences:{language:'zh-CN',theme:'dark',show_categories:false,pinned:['alpha','gamma']}});
+ try{
+  await page.goto(origin);await ready(page,'home');await expect(page.locator('.app-card')).toHaveCount(4);
+  for(const width of [1280,768,390,320]){
+   await page.setViewportSize({width,height:980});
+   const compact=await page.evaluate(()=>{
+    for(const card of document.querySelectorAll('.app-card')){
+     const box=card.getBoundingClientRect(),actions=card.querySelector('.app-actions').getBoundingClientRect(),text=card.querySelector('.app-text').getBoundingClientRect();
+     if(box.height<99||box.height>112||actions.left<text.right)return false;
+    }
+    for(const tile of document.querySelectorAll('.pin-tile')){
+     const box=tile.getBoundingClientRect(),icon=tile.querySelector('.app-icon').getBoundingClientRect(),name=tile.querySelector('.app-name').getBoundingClientRect();
+     if(box.height>75||name.left<icon.right||tile.querySelector('.app-summary'))return false;
+    }
+    return document.documentElement.scrollWidth<=innerWidth;
+   });
+   if(!compact)throw Error('compact card dimensions or shortcut alignment differ from preview at '+width);
+   if(width<=390){const boxes=await page.locator('.app-card').evaluateAll(cards=>cards.map(c=>c.getBoundingClientRect().x));if(new Set(boxes).size!==1)throw Error('narrow applications are not a single column');}
+  }
  }finally{await context.close();}
 });

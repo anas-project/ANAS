@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 // TEST_CASES: PORTAL-T-006
 // Production UI with isolated mock APIs; no IAM credentials or real LDAP writes.
 import {after, before, test} from 'node:test';
@@ -28,7 +29,7 @@ async function fixture(admin=false,delayRefresh=false,creation=false) {
     if(path==='/api/me/profile'||path==='/api/administration/execute'){
       saved=true;return json({directory:'saved',audit:'saved',request_id:'saved-write-id'});
     }
-    if(path==='/api/logout'||path==='/api/logout/complete')return json({iam_endpoint:origin+'/mock-iam-logout'});
+    if(path==='/api/logout'||path==='/api/logout/complete')return json({local:'logged_out',iam_endpoint:origin+'/mock-iam-logout'});
     if(path==='/mock-iam-logout')return json({status:'ok'});
     if(path==='/api/get-account')return json({status:'error',msg:'Please login first'});
     if(path==='/api/users'){if(request.method()==='POST'){creationWrites++;return json({directory:'saved',audit:'saved',request_id:'created-write-id',target:'created-anchor',temporary_password:'OneTime-Fixture-Only9!'});}return json({users:[person],count:1});}
@@ -70,15 +71,15 @@ test('a late profile refresh cannot restore the browser account after sign-out',
   try{
     await page.getByRole('button',{name:'Save',exact:true}).click();await waiting;
     await page.getByRole('button',{name:'Sign out',exact:true}).click();
-    await expect(page.getByText('The sign-outs listed above are confirmed.',{exact:true})).toBeVisible();
+    await expect(page.getByText('This browser has signed out of IAM and the connected applications.',{exact:true})).toBeVisible();
     const refreshed=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/me');
     releaseRefresh();await (await refreshed).finished();
     // Let the fetch/json handler finish before the language control reads me.
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     await expect(page.locator('.bottom-nav')).toHaveCount(0);
     await page.locator('#language').selectOption('zh-CN');
-    await expect(page.getByRole('heading',{name:'退出登录',exact:true})).toBeVisible();
-    await expect(page.getByRole('link',{name:'返回主页',exact:true})).toBeVisible();
+    await expect(page.locator('body[data-page=login]')).toHaveCount(1);
+    assert.equal(new URL(page.url()).pathname,'/');
     await expect(page.locator('#logout')).toBeHidden();
   }finally{releaseRefresh();await context.close();}
 });
@@ -204,16 +205,15 @@ for(const language of ['en','zh-CN'])test(`administrator role add needs page con
  }finally{await context.close();}
 });
 
-for(const language of ['en','zh-CN'])for(const failed of [false,true])test(`${language}: sign-out offers a homepage link when IAM logout ${failed?'fails':'succeeds'}`,async()=>{
+for(const language of ['en','zh-CN'])for(const failed of [false,true])test(`${language}: sign-out stays on homepage when IAM logout ${failed?'fails':'succeeds'}`,async()=>{
  const {context,page}=await fixture();
  try{
   await page.locator('#language').selectOption(language);
   if(failed)await page.route('**/mock-iam-logout',route=>route.fulfill({status:503,contentType:'application/json',body:'{}'}));
   await page.getByRole('button',{name:language==='en'?'Sign out':'退出登录',exact:true}).click();
-  const home=page.getByRole('link',{name:language==='en'?'Return to homepage':'返回主页',exact:true});
-  await expect(home).toBeVisible();await expect(home).toHaveAttribute('href','/');
+  await expect(page.locator('body[data-page=login]')).toHaveCount(1);assert.equal(new URL(page.url()).pathname,'/');
   if(failed)await expect(page.getByRole('button',{name:language==='en'?'Retry sign-out':'重试退出'})).toBeVisible();
-  else await expect(page.getByText(language==='en'?'The sign-outs listed above are confirmed.':'以上退出操作均已确认。',{exact:true})).toBeVisible();
+  else await expect(page.getByText(language==='en'?'This browser has signed out of IAM and the connected applications.':'当前浏览器已退出 IAM 和已连接的应用。',{exact:true})).toBeVisible();
  }finally{await context.close();}
 });
 
@@ -262,20 +262,20 @@ for(const adapter of ['immich','nextcloud'])test(`${adapter}: native bridge revo
   }
   return route.abort();
  });
- await page.route('**/api/logout/complete?*',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({iam_endpoint:origin+'/mock-iam-logout',targets:[target],flow:'fixture-flow'})}));
+ await page.route('**/api/logout/complete?*',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({local:'logged_out',iam_endpoint:origin+'/mock-iam-logout',targets:[target],flow:'fixture-flow'})}));
  try{
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
-  await expect(page.getByText('The sign-outs listed above are confirmed.',{exact:true})).toBeVisible();
+  await expect(page.getByText('This browser has signed out of IAM and the connected applications.',{exact:true})).toBeVisible();
   if(active||writes!==1)throw Error('Native session was not revoked exactly once');
   if(JSON.stringify(messages).includes('private-native-token')||JSON.stringify(messages).includes('native-user-id'))throw Error('Native credential or identity leaked');
   await page.locator('#language').selectOption('zh-CN');
-  await expect(page.getByText('以上退出操作均已确认。',{exact:true})).toBeVisible();
+  await expect(page.getByText('当前浏览器已退出 IAM 和已连接的应用。',{exact:true})).toBeVisible();
  }finally{await context.close();}
 });
 
 test('unavailable bridge is partial; same-origin fresh tickets allow retry after local logout and language change',async()=>{
  const {context,page}=await fixture();const appOrigin='https://photos.example.test',nonce='r'.repeat(43);let failed=true,retries=0;
- const data={iam_endpoint:origin+'/mock-iam-logout',flow:'fixture-flow',targets:[{origin:appOrigin,url:appOrigin+'/.well-known/anas/browser-logout?ticket=fixture',nonce}]};
+ const data={local:'logged_out',iam_endpoint:origin+'/mock-iam-logout',flow:'fixture-flow',targets:[{origin:appOrigin,url:appOrigin+'/.well-known/anas/browser-logout?ticket=fixture',nonce}]};
  await context.route(appOrigin+'/**',async route=>{
   if(new URL(route.request().url()).pathname==='/.well-known/anas/browser-logout')return route.fulfill({contentType:'text/html',body:'<script>const config='+JSON.stringify({parent:origin,nonce,adapter:'immich'})+';'+await readFile(new URL('logout-bridge.js',directory),'utf8')+'</script>'});
   return route.fulfill({status:failed?503:401,contentType:'application/json',body:'{}'});
@@ -283,12 +283,12 @@ test('unavailable bridge is partial; same-origin fresh tickets allow retry after
  await context.route('**/api/logout/complete?*',route=>{retries++;if(route.request().headers()['x-csrf-token']!=='fixture-csrf')throw Error('Retry omitted refreshed CSRF');return route.fulfill({contentType:'application/json',body:JSON.stringify(data)});});
  try{
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
-  await expect(page.getByRole('alert')).toContainText('Some sign-outs could not be confirmed.');
+  await expect(page.locator('.operation-summary')).toContainText('Some sign-outs could not be confirmed.');
   await expect(page.getByRole('button',{name:'Retry sign-out'})).toBeVisible();
   await page.locator('#language').selectOption('zh-CN');
   await expect(page.getByRole('button',{name:'重试退出'})).toBeVisible();
   failed=false;await page.getByRole('button',{name:'重试退出'}).click();
-  await expect(page.getByText('以上退出操作均已确认。',{exact:true})).toBeVisible();
+  await expect(page.getByText('当前浏览器已退出 IAM 和已连接的应用。',{exact:true})).toBeVisible();
   if(retries!==2)throw Error('Initial completion and retry did not each execute once');
  }finally{await context.close();}
 });
@@ -297,7 +297,7 @@ test('unavailable bridge is partial; same-origin fresh tickets allow retry after
 test('forged bridge messages cannot report completion and a silent bridge times out',async()=>{
  const {context,page}=await fixture();const appOrigin='https://photos.example.test',nonce='s'.repeat(43);
  await page.clock.install();
- await page.route('**/api/logout/complete?*',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({iam_endpoint:origin+'/mock-iam-logout',flow:'fixture-flow',targets:[{origin:appOrigin,url:appOrigin+'/.well-known/anas/browser-logout?ticket=fixture',nonce}]})}));
+ await page.route('**/api/logout/complete?*',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({local:'logged_out',iam_endpoint:origin+'/mock-iam-logout',flow:'fixture-flow',targets:[{origin:appOrigin,url:appOrigin+'/.well-known/anas/browser-logout?ticket=fixture',nonce}]})}));
  await context.route(appOrigin+'/**',route=>route.fulfill({contentType:'text/html',body:'<title>Silent bridge</title>'}));
  try{
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
@@ -306,11 +306,12 @@ test('forged bridge messages cannot report completion and a silent bridge times 
   await expect.poll(()=>page.frames().some(frame=>frame.url().startsWith(appOrigin))).toBe(true);
   const frame=page.frames().find(f=>f.url().startsWith(appOrigin));
   await frame.evaluate(parent=>window.parent.postMessage({protocol:'anas.browser-logout/v1',type:'result',nonce:'wrong-nonce',status:'signed_out'},parent),origin);
-  await expect(page.locator('#notice')).toHaveText('Signing out of this browser’s applications…');
+  await expect(page.locator('#notice')).toBeHidden();
+  await expect(page.locator('.logout-results')).toBeHidden();
   await page.clock.fastForward(71000);
-  await expect(page.getByRole('alert')).toContainText('Some sign-outs could not be confirmed.');
+  await expect(page.locator('.operation-summary')).toContainText('Some sign-outs could not be confirmed.');
   await expect(page.locator('iframe')).toHaveCount(0);
-  await expect(page.getByRole('link',{name:'Return to homepage',exact:true})).toBeVisible();
+  await expect(page.locator('body[data-page=login]')).toHaveCount(1);assert.equal(new URL(page.url()).pathname,'/');
  }finally{await context.close();}
 });
 
@@ -324,7 +325,7 @@ for(const mode of ['manual','automatic'])test(`anonymous native callback: ${mode
   if(path==='/api/bootstrap')return json({language:'en',authenticated:false,csrf:'anonymous-native-csrf'});
   if(path==='/api/logout/complete'){
    if(route.request().headers()['x-csrf-token']!=='anonymous-native-csrf')throw Error('Native callback omitted CSRF');
-   completions++;return json({iam_endpoint:origin+'/mock-iam-logout',targets:[],flow:'native-flow'});
+   completions++;return json({local:'logged_out',iam_endpoint:origin+'/mock-iam-logout',targets:[],flow:'native-flow'});
   }
   if(path==='/mock-iam-logout')return json({status:'ok'});
   if(path==='/api/get-account')return json({status:'error',msg:'Please login first'});
@@ -337,9 +338,9 @@ for(const mode of ['manual','automatic'])test(`anonymous native callback: ${mode
    if(completions!==0)throw Error('A manual callback ran automatically');
    await page.getByRole('button',{name:'Finish signing out of this browser',exact:true}).click();
   }
-  await expect(page.getByText('The sign-outs listed above are confirmed.',{exact:true})).toBeVisible();
+  await expect(page.getByText('This browser has signed out of IAM and the connected applications.',{exact:true})).toBeVisible();
   if(completions!==1)throw Error('Native callback was repeated');
-  await expect(page.getByRole('link',{name:'Return to homepage',exact:true})).toBeVisible();
+  await expect(page.locator('body[data-page=login]')).toHaveCount(1);assert.equal(new URL(page.url()).pathname,'/');
  }finally{await context.close();}
 });
 
@@ -356,7 +357,7 @@ for(const outcome of ['revoked','repeated-csrf','server-csrf','unavailable'])tes
    if(outcome==='unavailable')return json({error:'identity_unavailable'},503);
    if(outcome==='server-csrf')return json({error:'csrf_rejected'},500);
    if(outcome==='repeated-csrf'||tokens.length===1)return json({error:'csrf_rejected'},403);
-   accepted++;return json({iam_endpoint:origin+'/mock-iam-logout',targets:[]});
+   accepted++;return json({local:'logged_out',iam_endpoint:origin+'/mock-iam-logout',targets:[]});
   }
   if(path==='/mock-iam-logout'){iamWrites++;return json({status:'ok'});}
   if(path==='/api/get-account')return json({status:'error',msg:'Please login first'});
@@ -364,15 +365,15 @@ for(const outcome of ['revoked','repeated-csrf','server-csrf','unavailable'])tes
  });
  try{
   await page.goto(origin+'/signed-out?native=1');
-  if(outcome==='revoked')await expect(page.getByText('The sign-outs listed above are confirmed.',{exact:true})).toBeVisible();
+  if(outcome==='revoked')await expect(page.getByText('This browser has signed out of IAM and the connected applications.',{exact:true})).toBeVisible();
   else{
-   await expect(page.getByRole('alert')).toBeVisible();
-   await expect(page.getByRole('button',{name:'Finish signing out of this browser',exact:true})).toBeEnabled();
+   await expect(page.locator('.operation-summary')).toBeVisible();
+   await expect(page.getByRole('button',{name:'Retry sign-out',exact:true})).toBeEnabled();
   }
   const expected=['revoked','repeated-csrf'].includes(outcome)?['revoked-session-csrf','fresh-anonymous-csrf']:['revoked-session-csrf'];
   if(JSON.stringify(tokens)!==JSON.stringify(expected))throw Error('Sign-out did not limit recovery to one refreshed CSRF attempt');
   if(accepted!==(outcome==='revoked'?1:0)||iamWrites!==accepted)throw Error('Rejected completion triggered a sign-out write');
-  await expect(page.getByRole('link',{name:'Return to homepage',exact:true})).toBeVisible();
+  await expect(page.locator('body[data-page=login]')).toHaveCount(1);assert.equal(new URL(page.url()).pathname,'/');
  }finally{await context.close();}
 });
 
@@ -381,17 +382,17 @@ for(const authenticated of [true,false])test(`cached sign-out results respect a 
  try{
   await page.route(origin+'/signed-out',async route=>route.fulfill({contentType:'text/html',body:await readFile(new URL('index.html',directory),'utf8')}));
   await page.route(origin+'/api/bootstrap*',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({language:'en',authenticated,csrf:'fixture-csrf'})}));
-  await page.evaluate(status=>sessionStorage.setItem('anas.portal.logout',JSON.stringify({results:[{origin:'iam.example.test',status}]})),authenticated?'signed_out':'failed');
+  await page.evaluate(status=>sessionStorage.setItem('anas.portal.logout',JSON.stringify({id:'fixture-operation',expires:Date.now()+60000,results:[{id:'iam',name:{},status}]})),authenticated?'signed_out':'failed');
   await page.goto(origin+'/signed-out');
   if(authenticated){
    await expect(page.locator('body[data-page=home]')).toHaveCount(1);
    await expect(page.locator('#logout')).toBeVisible();
-   await expect(page.getByText('The sign-outs listed above are confirmed.',{exact:true})).toHaveCount(0);
+   await expect(page.getByText('This browser has signed out of IAM and the connected applications.',{exact:true})).toHaveCount(0);
    if(new URL(page.url()).pathname!=='/')throw Error('An authenticated session retained the stale result URL');
   }else{
-   await expect(page.getByRole('alert')).toContainText('Some sign-outs could not be confirmed.');
+   await expect(page.locator('.operation-summary')).toContainText('Some sign-outs could not be confirmed.');
    await expect(page.getByRole('button',{name:'Retry sign-out',exact:true})).toBeVisible();
-   await expect(page.getByRole('link',{name:'Return to homepage',exact:true})).toBeVisible();
+   await expect(page.locator('body[data-page=login]')).toHaveCount(1);assert.equal(new URL(page.url()).pathname,'/');
    await expect(page.locator('#logout')).toBeHidden();
   }
  }finally{await context.close();}

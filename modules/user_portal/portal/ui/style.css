@@ -129,6 +129,7 @@ label.check{display:flex;font-weight:500}
 .empty-inline{padding:12px 0}
 .hero{max-width:520px;margin:48px auto;display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:36px}
 .hero h1{font-size:30px}
+.login-status{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .alert-strip{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 18px;border-radius:12px;background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn);text-decoration:none}
 .alert-strip span{flex:1 1 280px}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--surface-2);color:var(--text-2);border:1px solid var(--line);margin:4px 6px 0 0;width:fit-content}
@@ -138,7 +139,7 @@ label.check{display:flex;font-weight:500}
 .badge.accent{background:var(--accent-soft);color:var(--accent-text);border-color:transparent}
 
 /* applications */
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}
 .app-group{display:flex;flex-direction:column;gap:12px;margin-top:8px}
 .group-title{font-size:15px;font-weight:650;color:var(--text-2)}
 .category-heading{font-size:13px;font-weight:600;color:var(--text-3);margin-top:6px;text-transform:none}
@@ -158,12 +159,13 @@ label.check{display:flex;font-weight:500}
 .pin{color:var(--text-3);border-color:transparent;background:transparent}
 .pin.active{color:#E0A100}
 .pin.active svg{fill:currentColor}
-.pinned-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.pin-tile{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.pinned-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:12px}
+.pin-tile{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
 .pin-tile.dragging{opacity:.5}
-.pin-main{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:16px;min-height:128px;color:var(--text);text-decoration:none}
-.pin-main .app-icon{width:48px;height:48px;flex-basis:48px;border-radius:12px}
-.pin-tools{display:flex;gap:4px;padding:0 10px 10px}
+.pin-main{display:flex;flex-direction:row;align-items:center;gap:10px;padding:12px;min-height:72px;color:var(--text);text-decoration:none}
+.pin-main .app-icon{width:36px;height:36px;flex-basis:36px;border-radius:9px}
+.pin-main .app-name{font-size:14px;min-width:0;line-height:1.4}
+.pin-tools{display:flex;gap:4px;padding:0 12px 10px;justify-content:center}
 .pin-tools .icon-button{width:36px;height:36px;min-height:36px}
 .pin-tile.editing{border-style:dashed}
 
@@ -174,7 +176,7 @@ label.check{display:flex;font-weight:500}
 .identity-line h1,.identity-line h2{margin:0;font-size:24px}
 .identity-line .badge{margin:0}
 .identity-text p{margin-top:4px;overflow-wrap:anywhere}
-.person-details dl,.operation-summary{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px 16px;margin:0}
+.person-details dl,dl.operation-summary{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px 16px;margin:0}
 dt{color:var(--text-3)}
 dd{margin:0;overflow-wrap:anywhere}
 .settings{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
@@ -290,7 +292,7 @@ dialog::backdrop{background:var(--backdrop)}
   .settings-nav .nav-link span{flex:none}
   .card{padding:18px}
   .hero{margin:20px auto;padding:24px}
-  .person-details dl,.operation-summary{grid-template-columns:110px minmax(0,1fr)}
+  .person-details dl,dl.operation-summary{grid-template-columns:110px minmax(0,1fr)}
   .bottom-nav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
   .bottom-nav .nav-link{flex-direction:column;gap:2px;justify-content:center;font-size:12px;min-height:52px;text-align:center}
   .bottom-nav .nav-link span{flex:none}
@@ -319,17 +321,18 @@ button.nav-link{justify-content:flex-start;border:0;background:none;font-weight:
 .secret-row{display:flex;gap:8px;align-items:center}
 .secret-row input{flex:1}
 
-/* application card: whole card is the entry; info and pin sit in the corner */
-.app-card{position:relative}
-.app-card .app-main{padding:18px 92px 18px 18px;align-items:center}
-.app-card.has-credentials .app-main{padding-right:130px}
+/* Compact application row; independent actions cannot squeeze or obscure text. */
+.app-card{display:grid;grid-template-columns:minmax(0,1fr) 32px;gap:12px;align-items:center;min-height:100px;padding:14px 16px}
+.app-card .app-main{padding:0;gap:12px;align-items:center;min-width:0}
+.app-card .app-icon{width:40px;height:40px;flex-basis:40px;border-radius:10px}
 .app-name{display:inline-flex;align-items:center;gap:6px}
+.app-name>span{min-width:0}
 .app-name svg{color:var(--text-3);flex:0 0 auto}
-.app-actions{position:absolute;top:10px;right:10px;display:flex;gap:2px}
-.app-actions .icon-button{width:36px;height:36px;min-height:36px;border-color:transparent;background:transparent;color:var(--text-3)}
+.app-actions{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.app-actions .icon-button{width:32px;height:32px;min-height:32px;border-radius:8px;border-color:transparent;background:transparent;color:var(--text-3)}
 .app-actions .icon-button:hover{background:var(--surface-2);color:var(--text)}
-.app-summary{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.app-info{width:min(520px,calc(100vw - 32px));padding:24px;display:none;flex-direction:column;gap:16px}
+.app-summary{display:block;line-height:1.5}
+.app-info{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:24px;display:none;flex-direction:column;gap:16px}
 .app-info[open]{display:flex}
 .app-info-head{display:flex;gap:14px;align-items:flex-start}
 .app-info-head>div{flex:1;min-width:0}
@@ -351,3 +354,40 @@ button.nav-link{justify-content:flex-start;border:0;background:none;font-weight:
 .theme-library pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;max-width:100%}
 .icon-theme-settings input[type=file]{max-width:100%;white-space:normal}
 .theme-preview{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0}
+
+/* Keep long names and explanations readable without widening the page. */
+.page-content,.section,.app-group,.settings-nav,.controls>*{min-width:0}
+h1,h2,h3,h4,.pin-main,.app-info,.identity-line,.badge,.app-chip,.who,.group-description{overflow-wrap:anywhere}
+button,.button{white-space:normal;overflow-wrap:anywhere}
+button>svg,.button>svg,.app-info-head>button{flex-shrink:0}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.form-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.settings-nav{max-width:100%}
+.app-info-head{flex-wrap:wrap}
+.app-info-head>div{flex-basis:160px}
+@media (max-width:380px){
+  .person-details dl,dl.operation-summary{grid-template-columns:minmax(0,1fr);gap:4px}
+  .person-details dd,dl.operation-summary dd{margin-bottom:10px}
+  .secret-row{flex-wrap:wrap}
+  .credentials-dialog .secret-row input{flex-basis:100%}
+  .group-table tr{grid-template-columns:minmax(0,1fr)}
+  .group-table td:last-child{text-align:left}
+}
+
+@media (max-width:980px){
+  .topbar-inner{flex-wrap:wrap}
+  .topbar-actions{flex-wrap:wrap;max-width:100%}
+}
+
+@media(max-width:720px){.pinned-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:360px){.pinned-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Transient operation feedback stays outside the page flow and never takes focus. */
+.operation-feedback{position:fixed;right:1rem;bottom:1rem;z-index:90;width:min(25rem,calc(100vw - 2rem));max-height:45dvh;overflow:auto;padding:1rem;background:var(--surface);border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--shadow);display:grid;grid-template-columns:minmax(0,1fr) fit-content(40%);gap:.5rem .75rem}
+.operation-feedback .operation-summary{margin:0;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.operation-feedback .operation-close{align-self:start;padding:0;min-height:0;font-size:.85rem;overflow-wrap:anywhere}
+.operation-feedback details{grid-column:1/-1;min-width:0;margin:0}.operation-feedback summary{cursor:pointer;color:var(--text-2)}
+.operation-feedback #iam-retry{grid-column:1/-1;justify-self:start;max-width:100%;white-space:normal}
+.logout-results{list-style:none;padding:0;margin:.75rem 0 0}.logout-results li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:.75rem}.logout-results li span{overflow-wrap:anywhere}.logout-results li span:last-child{text-align:right}
+.logout-results [data-status=signed_out]{color:var(--ok)}.logout-results [data-status=failed],.logout-results [data-status=unknown]{color:var(--warn)}
+@media(max-width:600px){.operation-feedback{bottom:.5rem;right:.5rem;width:calc(100vw - 1rem);max-height:35dvh}}

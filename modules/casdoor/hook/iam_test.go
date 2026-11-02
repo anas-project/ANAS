@@ -106,7 +106,7 @@ func TestRenderInitDataRegistersDirectoryAndClients(t *testing.T) {
 	if len(doc.Applications) != 4 {
 		t.Fatalf("applications = %d, want 4", len(doc.Applications))
 	}
-	if len(doc.Organizations) != 2 || doc.Organizations[0]["name"] != "built-in" || doc.Organizations[0]["hasPrivilegeConsent"] != true {
+	if len(doc.Organizations) != 2 || doc.Organizations[0]["name"] != "built-in" || doc.Organizations[0]["hasPrivilegeConsent"] != true || doc.Organizations[0]["defaultApplication"] != "app-built-in" {
 		t.Fatalf("built-in organization does not consent to the managed recovery administrator: %#v", doc.Organizations)
 	}
 	if doc.Organizations[1]["name"] != "anas" || doc.Organizations[1]["defaultApplication"] != "app-anas-directory" {

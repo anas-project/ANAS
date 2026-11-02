@@ -43,7 +43,7 @@ updated: 2026-10-20
 | M7：限定人员 OU 的系统邮箱与建号 | R-062—R-068 | 已完成；R7最终复验见 §15.4 |
 | M8：页内确认与高级分组 | R-069、R-071、R-072 | 已完成；最终镜像89项实机、清理与保全通过，见 §16 |
 | M9：移除操作理由 | R-073 | 已完成；3937镜像页面/API/审计通过，见 §17 |
-| M11：退出主页与分级验证 | R-075—R-076 | 已完成；当前制品完整账号107项通过，见 §21.11 |
+| M11：退出主页与分级验证（退出展示已由 AUTHUX 接续） | R-075 | 已完成；当前制品完整账号107项通过，见 §21.11 |
 | M12：两大组分类显示 | R-077 | 已完成；双语 UI 与 finance 真实页面通过，见 §20 |
 | M13：当前浏览器旧应用会话清理 | R-078—R-082 | 已完成；完整148项、真实菜单30项、匿名竞态7项及清理/保全通过，见 §21.10—21.13 |
 
@@ -1694,3 +1694,28 @@ finance `evidence/finance-account-tool-cleanup.json`：一次性容器、此次�
 稳定行为已归入模块中英文技术文档和门户设计；本计划完成后移入archived，需求保留为回归判据。历史按时点记录的失败、未执行和待授权状态保留，由本节最终结论收口；不把这些旧时点文字当成当前阻塞。所有适用PORTAL条目已通过；原APPCAT、全Provider/Module双向登出和邮件后端PoC保持各自计划状态，未被本次归档关闭。本轮未执行Git提交或推送。
 
 最终门禁日志、精简回执、实际三份浏览器驱动和归档计划副本封存于同一finance证据根的 `final-closeout/`；逐文件摘要在 `final-closeout/manifest.json`。最终九个检查均退出0：`docs:check-requirements`（含71个活动用例溯源）、`docs:check-requirement-status`、`docs:check-plan-status`、`docs:check-status`、`docs:build`、三份浏览器驱动的`node --check`及`git diff --check`。根索引已通过两条生成命令再生；门户私有需求索引用同一`documentStatus/renderIndex`生成库计算为72/72，门户计划索引为已归档。没有因本轮收口扩张其他在研主题的完成状态。此前六包Go测试、门户race及29项UI通过后未再修改生产代码，不重复以本机测试冒充实机验收。
+
+
+## 2026-11-02 发布标准复核
+
+评审基线：`master` `6e6a777ed6e9765ad2aca4222851b7a5ed1dd4ac` 加本轮评审工作树，user_portal `0.1.0-r1`；目标为 manifest 既有范围的 release、linux/amd64 与 linux/arm64。
+
+当前发布判断：正式发布评审不通过；本计划及后续 portal-experience、iam-session-check、AUTHUX 的已确认功能通过基线保留，不因本轮未跑完整发布流程而重开已通过功能。
+
+PORTAL-R-075—R-082 以 §21.10/21.11 的 148 联动、107 账号、30 原生菜单及匿名反例为后续有效通过记录，不能继续引用 §20 失败作为当前未修复问题。后续语言/受限改密采用冻结输入定向构建部署，明确没有完整执行正式 Dockerfile；这些结果不能覆盖当前整个共享工作树。
+
+本轮门户 Go 全包及 race 通过，相关模块与 helper vet 通过；六组受控 UI 共 127/127，在本机已有 Chrome 执行。首轮缺 Playwright 自带浏览器而无法启动的日志保留，不能当作产品断言失败。双架构 hook bundle 与静态 Compose 通过，不代表门户运行镜像已经双架构构建或启动。下一步固定正式候选、补完整 Dockerfile/双平台健康及适用发布生命周期与共享 Linux 门禁。未在本轮登录真实用户或执行任何远程部署。
+
+本轮未发布 bundle 的源码上下文 `sha256:b38315447003aa8fd718b7e28c075d0d622e6e6d059c626ba44abb59b3528409`，内容 `sha256:e6678393178bcc9c32990ce898fa5d0523740d09d4754c7fa9503fc819f2344d`，tar SHA-256 `fad2a16ae5bd591cd1a9c7d5f7bcd316bbc8a7f9dc9fa01d7b71faa96f8bf097`。由 `package-module --platform all` 生成；内容包含双平台 hook，不代表容器构建/运行验收。该输入基线不含随后本轮计划及链接整理。
+
+审查发现与后续顺序见[七模块发布评审](../../../../../dev-docs/reviews/2026-11-02-seven-modules-release-readiness.md)。本轮原始日志、反例及包保存在 `/tmp/anas-release-review-20261102/`；它是本地临时证据，不是共享耐久归档。关键撤权及传密代码清单 `reviewed-source-sha256.json` 的 SHA-256 为 `e0dd189514427f3378318ccec68393c8c92a6656668a92203f90358f0955c8c2`。未执行本轮真实服务器 E2E，也未将历史通过自动计给当前候选。
+
+### 2026-11-02 退出展示迁移
+
+R-076 的独立结果页/返回按钮要求已被用户确认的 AUTHUX-R-003 替代；本计划保留历史通过基线。直接回首页、临时结果与主动退出抑制的实施及新验收统一记录于[根专项计划](../../../../../dev-docs/plans/auth-entry-and-signout.md)，不从历史结果推断本轮通过。
+
+### 2026-11-02 当前候选正式 Dockerfile 构建
+
+finance 专属 Docker 已按 `portal/Dockerfile` 与声明的 `shared` context 构建 amd64 镜像，ID `sha256:f9dd163e2fb1862dd22b908406021369b0b893907dddb3b912054697d637607a`，日志 `/home/whl/anas-release-test-20261102/build-user-portal.log`。它关闭当前候选 amd64 正式构建缺口；当前镜像真实启动/健康、LLNG 联动及 ARM 验证仍待执行。既有 §21.10/21.11 功能基线保留，不能将构建成功记作实机联动通过。
+
+2026-11-03 当前本地工作树的 portal Go 包重新通过；首轮受沙箱禁止回环监听影响，允许本地 httptest 监听后通过（18.757s）。三个 UI 套件 71/71、凭据/LLNG 退出 UI 两套 11/11 在已有 Chrome 中通过；初次未指定已有 Chrome 而缺 Playwright 自带浏览器的尝试保留，不视为产品断言失败。原始日志 `/tmp/anas-release-fixes-20261102/user-portal-ui-current.log`、`user-portal-credentials-logout-current.log`。它们使用模拟 API，不替代当前正式镜像的真实 LLNG 联动；finance 浏览器驱动已改为凭据留在 finance 内的路线，实际矩阵继续执行。

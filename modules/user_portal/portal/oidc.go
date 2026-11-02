@@ -60,9 +60,11 @@ func newOIDC(ctx context.Context, c Config, client *http.Client) (*OIDC, error) 
 
 type Flow struct {
 	State, Nonce, Verifier, Cookie, Session, Subject string
-	Theme                                            string
+	Theme, Language                                  string
 	Reauth                                           bool
 	Silent                                           bool
+	FrameNonce                                       string
+	Pending                                          *Session
 	Logout                                           bool
 	Expires                                          time.Time
 }
@@ -87,6 +89,19 @@ func (o *OIDC) authorizeURL(f Flow) string {
 	}
 	if f.Theme == "dark" || f.Theme == "default" {
 		q.Set("theme", f.Theme)
+	}
+	if appcatalog.SupportedKey(f.Language) {
+		q.Set("ui_locales", f.Language)
+		if o.config.AccountSchema == "casdoor-account/v1" {
+			language := f.Language
+			switch language {
+			case "zh-CN", "zh-TW":
+				language = "zh"
+			case "ko":
+				language = "en"
+			}
+			q.Set("language", language)
+		}
 	}
 	u.RawQuery = q.Encode()
 	return u.String()

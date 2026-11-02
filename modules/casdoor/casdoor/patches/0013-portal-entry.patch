@@ -1,0 +1,179 @@
+diff --git a/routers/static_filter.go b/routers/static_filter.go
+--- a/routers/static_filter.go
++++ b/routers/static_filter.go
+@@ -139,6 +139,7 @@
+ 
+ func StaticFilter(ctx *context.Context) {
+ 	urlPath := ctx.Request.URL.Path
++	if handleAnasPortalEntry(ctx) { return }
+ 
+ 	if urlPath == "/.well-known/acme-challenge/filename" {
+ 		http.ServeContent(ctx.ResponseWriter, ctx.Request, "acme-challenge", time.Now(), strings.NewReader("content"))
+diff --git a/routers/anas_portal_entry.go b/routers/anas_portal_entry.go
+--- /dev/null
++++ b/routers/anas_portal_entry.go
+@@ -0,0 +1,92 @@
++package routers
++
++import (
++	"net/http"
++	"net/url"
++	"strings"
++
++	"github.com/beego/beego/v2/server/web/context"
++	"github.com/casdoor/casdoor/conf"
++	"github.com/casdoor/casdoor/object"
++)
++
++var anasEntryApplication = object.GetApplication
++var anasEntryUser = getSessionUser
++var anasEntryOrigin = func() string { return conf.GetConfigString("origin") }
++
++// Ordinary entry points start the RP's authorization flow before any SPA HTML
++// is emitted. Only registered application metadata can select the destination.
++func handleAnasPortalEntry(ctx *context.Context) bool {
++	r := ctx.Request
++	if r.Method != http.MethodGet && r.Method != http.MethodHead {
++		return false
++	}
++	switch r.URL.Path {
++	case "/", "/apps", "/login", "/login/anas":
++	default:
++		return false
++	}
++	q, err := url.ParseQuery(r.URL.RawQuery)
++	if err != nil {
++		return false
++	}
++	// Preserve legacy protocol entry URLs, including CAS and SAML bindings.
++	for _, key := range []string{"client_id", "redirect_uri", "response_type", "SAMLRequest", "SAMLResponse", "RelayState", "service", "ticket", "code", "state"} {
++		if _, ok := q[key]; ok {
++			return false
++		}
++	}
++	user := anasEntryUser(ctx)
++	if (r.URL.Path == "/" || r.URL.Path == "/apps") && strings.HasPrefix(user, "built-in/") {
++		return false
++	}
++	if r.URL.Path == "/apps" && !strings.HasPrefix(user, "anas/") {
++		return false
++	}
++	app, err := anasEntryApplication("admin/app-anas-user-portal")
++	if err != nil || app == nil || app.Organization != "anas" {
++		return false
++	}
++	target, err := url.Parse(app.HomepageUrl)
++	if err != nil || target.Scheme != "https" || target.Host == "" || target.User != nil || target.RawQuery != "" || target.Fragment != "" || (target.Path != "" && target.Path != "/") {
++		return false
++	}
++	issuer, err := url.Parse(anasEntryOrigin())
++	if err != nil || issuer.Host == "" || strings.EqualFold(issuer.Host, target.Host) {
++		return false
++	}
++	callback := "https://" + target.Host + "/oidc/callback"
++	registered := false
++	for _, uri := range app.RedirectUris {
++		registered = registered || uri == callback
++	}
++	if !registered {
++		return false
++	}
++	target.Path = "/login"
++	out := url.Values{}
++	for _, key := range []string{"ui_locales", "language", "lang"} {
++		if len(q[key]) != 1 {
++			continue
++		}
++		value := q.Get(key)
++		if value == "zh" {
++			value = "zh-CN"
++		}
++		switch value {
++		case "zh-CN", "zh-TW", "en", "ja", "ko", "fr", "de", "es":
++			out.Set("lang", value)
++		}
++		if out.Get("lang") != "" {
++			break
++		}
++	}
++	if len(q["theme"]) == 1 && (q.Get("theme") == "dark" || q.Get("theme") == "default") {
++		out.Set("theme", q.Get("theme"))
++	}
++	target.RawQuery = out.Encode()
++	ctx.Output.Header("Cache-Control", "no-store")
++	ctx.Output.Header("Referrer-Policy", "no-referrer")
++	http.Redirect(ctx.ResponseWriter, r, target.String(), http.StatusSeeOther)
++	return true
++}
+diff --git a/routers/anas_portal_entry_test.go b/routers/anas_portal_entry_test.go
+--- /dev/null
++++ b/routers/anas_portal_entry_test.go
+@@ -0,0 +1,68 @@
++package routers
++
++import (
++	"github.com/beego/beego/v2/server/web/context"
++	"github.com/casdoor/casdoor/object"
++	"net/http/httptest"
++	"net/url"
++	"strings"
++	"testing"
++)
++
++func TestAnasPortalEntry(t *testing.T) {
++	oldApp, oldUser, oldOrigin := anasEntryApplication, anasEntryUser, anasEntryOrigin
++	defer func() { anasEntryApplication, anasEntryUser, anasEntryOrigin = oldApp, oldUser, oldOrigin }()
++	anasEntryOrigin = func() string { return "https://auth.example.test:10000" }
++	for _, tc := range []struct {
++		path, user, method, home string
++		redirect                 bool
++	}{
++		{"/", "", "GET", "", true}, {"/login", "", "GET", "", true}, {"/login/anas", "anas/alice", "HEAD", "", true},
++		{"/", "anas/alice", "GET", "", true}, {"/apps", "anas/alice", "GET", "", true},
++		{"/", "built-in/admin", "GET", "", false}, {"/apps", "built-in/admin", "GET", "", false},
++		{"/apps", "", "GET", "", false}, {"/login/built-in", "", "GET", "", false},
++		{"/account", "anas/alice", "GET", "", false}, {"/users", "anas/alice", "GET", "", false},
++		{"/login/oauth/authorize?client_id=public", "anas/alice", "GET", "", false},
++		{"/login/saml/authorize/admin/app-anas-user-portal", "", "GET", "", false},
++		{"/login?SAMLRequest=fixture", "", "GET", "", false}, {"/login?service=https://app.example.test", "", "GET", "", false},
++		{"/login?client_id=public", "", "GET", "", false}, {"/api/login", "", "POST", "", false},
++		{"/login", "", "POST", "", false}, {"/", "", "GET", "http://portal.example.test:10000/", false},
++		{"/", "", "GET", "https://evil.example.test/", false}, {"/", "", "GET", "https://auth.example.test:10000/", false},
++		{"/?returnUrl=https://evil.example&theme=dark&ui_locales=zh-TW&language=en", "", "GET", "", true},
++		{"/?theme=evil&language=xx", "", "GET", "", true},
++	} {
++		t.Run(tc.method+tc.path+tc.user+tc.home, func(t *testing.T) {
++			app := &object.Application{Organization: "anas", HomepageUrl: "https://portal.example.test:10000/", RedirectUris: []string{"https://portal.example.test:10000/oidc/callback"}}
++			if tc.home != "" {
++				app.HomepageUrl = tc.home
++			}
++			anasEntryApplication = func(id string) (*object.Application, error) {
++				if id != "admin/app-anas-user-portal" {
++					t.Fatal(id)
++				}
++				return app, nil
++			}
++			anasEntryUser = func(*context.Context) string { return tc.user }
++			r := httptest.NewRequest(tc.method, "https://untrusted-host.invalid"+tc.path, nil)
++			w := httptest.NewRecorder()
++			ctx := context.NewContext()
++			ctx.Reset(w, r)
++			if handled := handleAnasPortalEntry(ctx); handled != tc.redirect {
++				t.Fatalf("handled=%v want=%v", handled, tc.redirect)
++			}
++			if !tc.redirect {
++				return
++			}
++			target, _ := url.Parse(w.Header().Get("Location"))
++			if w.Code != 303 || w.Header().Get("Cache-Control") != "no-store" || target.Host != "portal.example.test:10000" || target.Path != "/login" || strings.Contains(target.RawQuery, "evil") {
++				t.Fatalf("unsafe redirect: %d %s", w.Code, target)
++			}
++			if strings.Contains(tc.path, "ui_locales") && (target.Query().Get("lang") != "zh-TW" || target.Query().Get("theme") != "dark") {
++				t.Fatal(target)
++			}
++			if tc.method == "HEAD" && w.Body.Len() != 0 {
++				t.Fatal("HEAD body")
++			}
++		})
++	}
++}

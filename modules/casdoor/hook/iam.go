@@ -85,6 +85,7 @@ func renderInitData(e map[string]string) (string, error) {
 	applications := []any{map[string]any{
 		"owner": "admin", "name": "app-built-in", "displayName": "Casdoor",
 		"organization": "built-in", "cert": "anas-signing", "enablePassword": true,
+		"pageHtml": "",
 		"enableSignUp": false, "clientId": e["CASDOOR_PORTAL_CLIENT_ID"],
 		"clientSecret": e["CASDOOR_PORTAL_CLIENT_SECRET"], "tokenFormat": "JWT",
 		"grantTypes":    []string{"authorization_code", "refresh_token"},
@@ -94,7 +95,7 @@ func renderInitData(e map[string]string) (string, error) {
 	}, map[string]any{
 		"owner": "admin", "name": "app-anas-directory", "displayName": "ANAS Directory",
 		"organization": "anas", "cert": "anas-signing", "enablePassword": true,
-		"enableSignUp":  false,
+		"enableSignUp": false, "pageHtml": "",
 		"signinMethods": []any{map[string]any{"name": "Password", "displayName": "Password", "rule": "All"}},
 	}}
 	for _, app := range splitCSV(e["ANAS_IDENTITY_OIDC_CLIENTS"]) {
@@ -135,6 +136,7 @@ func renderInitData(e map[string]string) (string, error) {
 	// Casdoor rejects managed users in its built-in organization unless the
 	// organization explicitly consents to privileged accounts.
 	builtInOrganization["hasPrivilegeConsent"] = true
+	builtInOrganization["defaultApplication"] = "app-built-in"
 	anasOrganization := organization("anas", "ANAS")
 	anasOrganization["defaultApplication"] = "app-anas-directory"
 	doc := map[string]any{
@@ -186,7 +188,7 @@ func validateSubjectConsumers(e map[string]string) error {
 func organization(name, displayName string) map[string]any {
 	return map[string]any{
 		"owner": "admin", "name": name, "displayName": displayName, "passwordType": "bcrypt",
-		"passwordOptions": []string{"AtLeast8"}, "languages": []string{"en", "zh"},
+		"passwordOptions": []string{"AtLeast8"}, "languages": []string{"en", "zh", "ja", "fr", "de", "es"},
 		"enableSoftDeletion": true, "isProfilePublic": false, "disableSignin": false,
 	}
 }

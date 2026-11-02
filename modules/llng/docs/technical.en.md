@@ -409,3 +409,6 @@ The PostgreSQL session backend explicitly depends on `libdbd-pg-perl`. Before Fa
 ### Application icon provenance
 
 `applications.icons.source` declares the 512px PNG. `assets/icon-source.json` records the official URL, original digest, redraw status and generation inputs; original artwork is retained alongside it. `node scripts/application-themes.mjs --check` verifies provenance and the original/minimal packages. Use `--render` after changing vector artwork; runtime code never loads SVG or downloads remote images. The global theme uses the shared catalog; personal themes affect the portal only.
+
+
+Portal logout targets the current OIDC session, preserving independent browsers for the same user. Directory policy revocation remains user-wide. Acceptance is recorded in the root authentication entry and sign-out plan.

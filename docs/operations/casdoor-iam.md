@@ -10,12 +10,14 @@
 禁用状态或密码。
 
 IAM 登录不可用时，使用本地恢复入口（Module 导出的 `CASDOOR_LOCAL_RECOVERY_URL`，默认是 Casdoor
-HTTPS 地址的 `/login`）和账号 `admin_casdoor`。密码只在受控终端读取，不写入命令参数、工单或日志：
+HTTPS 地址的 `/login/built-in`）和账号 `admin_casdoor`。密码只在受控终端读取，不写入命令参数、工单或日志：
 
 ```bash
 anas admin local credential casdoor break_glass -w /srv/anas
 anas admin local rotate casdoor break_glass -w /srv/anas
 ```
+
+已有 IAM 登录时先退出，或在私密窗口打开恢复入口，避免原生界面复用当前目录身份。
 
 轮换成功后立即用新密码登录并确认旧密码被拒绝。命令失败时 ANAS 会恢复旧 bcrypt 值并保持 Secret
 Store 不变；先验证旧密码仍可登录，再调查 Hook、容器和 PostgreSQL，不要连续盲目轮换。

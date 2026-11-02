@@ -8,8 +8,12 @@ import (
 type Session struct {
 	ID, CSRF, DirectoryGUID string
 	Authentication
-	Anonymous bool
-	Expires   time.Time
+	// Replaced sessions authorize only an in-flight logout, never API access.
+	Family          string
+	LoginGeneration string
+	Replaced        bool
+	Anonymous       bool
+	Expires         time.Time
 	// VerifiedAt is the last portal-side directory password check.
 	VerifiedAt time.Time
 }
@@ -69,22 +73,70 @@ func (s *Store) get(id string) (Session, bool) {
 		delete(s.sessions, id)
 		ok = false
 	}
-	return v, ok
+	return v, ok && !v.Replaced
 }
 func (s *Store) delete(id string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	delete(s.sessions, id)
+	family := id
+	if v, ok := s.sessions[id]; ok && v.Family != "" {
+		family = v.Family
+	}
+	removed := map[string]bool{id: true}
+	for key, v := range s.sessions {
+		if key == id || v.Family == family {
+			removed[key] = true
+			delete(s.sessions, key)
+		}
+	}
 	for k, v := range s.confirmations {
-		if v.Session == id {
+		if removed[v.Session] {
 			delete(s.confirmations, k)
 		}
 	}
 	for k, v := range s.flows {
-		if v.Session == id {
+		if removed[v.Session] {
 			delete(s.flows, k)
 		}
 	}
+}
+
+func (s *Store) logoutSession(id string) (Session, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.prune()
+	v, ok := s.sessions[id]
+	return v, ok
+}
+
+func (s *Store) completeLoginLocked(id string, next Session) bool {
+	old, ok := s.sessions[id]
+	if !ok || old.Replaced || !old.Expires.After(time.Now()) || len(s.sessions) >= 4096 {
+		return false
+	}
+	if old.Family == "" {
+		old.Family = old.ID
+	}
+	next.Family = old.Family
+	if next.LoginGeneration == "" {
+		next.LoginGeneration = old.LoginGeneration
+	}
+	old.Replaced = true
+	s.sessions[id] = old
+	s.sessions[next.ID] = next
+	for key, flow := range s.flows {
+		if flow.Session == id {
+			delete(s.flows, key)
+		}
+	}
+	return true
+}
+
+func (s *Store) completeLogin(id string, next Session) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.prune()
+	return s.completeLoginLocked(id, next)
 }
 
 func (s *Store) addConfirmation(key string, v Confirmation) bool {
@@ -125,7 +177,7 @@ func (s *Store) verified(id, subject string, at time.Time) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	v, ok := s.sessions[id]
-	if !ok || v.Anonymous || !v.Expires.After(time.Now()) || v.Subject != subject {
+	if !ok || v.Replaced || v.Anonymous || !v.Expires.After(time.Now()) || v.Subject != subject {
 		return false
 	}
 	v.VerifiedAt = at
@@ -136,7 +188,7 @@ func (s *Store) reauthenticate(id string, a Authentication) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	v, ok := s.sessions[id]
-	if !ok || !v.Expires.After(time.Now()) || v.Subject != a.Subject {
+	if !ok || v.Replaced || !v.Expires.After(time.Now()) || v.Subject != a.Subject {
 		return false
 	}
 	v.AuthTime = a.AuthTime
@@ -165,6 +217,11 @@ func (s *Store) revoke(subject, sid, jti string, expiry time.Time) bool {
 			continue
 		}
 		delete(s.sessions, k)
+	}
+	for key, flow := range s.flows {
+		if flow.Pending != nil && (subject == "" || flow.Pending.Subject == subject) && (sid == "" || flow.Pending.SID == sid) {
+			delete(s.flows, key)
+		}
 	}
 	return true
 }
@@ -223,5 +280,19 @@ func (l *Limiter) take(limits []struct {
 		b.count++
 		l.buckets[v.key] = b
 	}
+	return true
+}
+
+// Explicit navigation may clear a pending browser intent after an interrupted
+// logout. Silent checks never advance this non-authenticating generation.
+func (s *Store) markExplicitLogin(id string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	v, ok := s.sessions[id]
+	if !ok || v.Replaced || !v.Expires.After(time.Now()) {
+		return false
+	}
+	v.LoginGeneration = randomID()
+	s.sessions[id] = v
 	return true
 }

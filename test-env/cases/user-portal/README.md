@@ -16,18 +16,18 @@
 | `PORTAL-T-003` | e2e | `PORTAL-R-007`、`PORTAL-R-020`、`PORTAL-R-025`、`PORTAL-R-026`、`PORTAL-R-032`、`PORTAL-R-034`、`PORTAL-R-035`、`PORTAL-R-036`、`PORTAL-R-037`、`PORTAL-R-038`、`PORTAL-R-039` | test-env/scripts/user-portal-server-browser.py<br>test-env/scripts/user-portal-prepare-directory.py<br>test-env/playwright/user-portal-e2e.mjs<br>test-env/scripts/user-portal-fixture-control.py<br>test-env/scripts/user-portal-runtime-fault.py<br>test-env/scripts/user-portal-ldap-reply-proxy.py<br>test-env/scripts/user-portal-audit-fault.py |
 | `PORTAL-T-004` | e2e | `PORTAL-R-002`、`PORTAL-R-003`、`PORTAL-R-030` | test-env/scripts/user-portal-server-browser.py<br>test-env/scripts/user-portal-prepare-directory.py<br>test-env/playwright/user-portal-e2e.mjs<br>test-env/scripts/user-portal-fixture-control.py |
 | `PORTAL-T-005` | e2e | `PORTAL-R-016` | test-env/scripts/user-portal-prepare-directory.py<br>modules/user_portal/portal/native_test.go |
-| `PORTAL-T-006` | unit | `PORTAL-R-045`、`PORTAL-R-046`、`PORTAL-R-048`、`PORTAL-R-049`、`PORTAL-R-050`、`PORTAL-R-051`、`PORTAL-R-052`、`PORTAL-R-053`、`PORTAL-R-055`、`PORTAL-R-056`、`PORTAL-R-057`、`PORTAL-R-058`、`PORTAL-R-059`、`PORTAL-R-062`、`PORTAL-R-063`、`PORTAL-R-064`、`PORTAL-R-065`、`PORTAL-R-066`、`PORTAL-R-067`、`PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075`、`PORTAL-R-076`、`PORTAL-R-077`、`PORTAL-R-081` | modules/user_portal/portal/administration_test.go<br>modules/user_portal/portal/create_test.go<br>modules/user_portal/tools/test_provision_directory.py<br>test-env/playwright/user-portal-ui.test.mjs |
-| `PORTAL-T-007` | e2e | `PORTAL-R-042`、`PORTAL-R-077`、`PORTAL-R-044`、`PORTAL-R-045`、`PORTAL-R-046`、`PORTAL-R-047`、`PORTAL-R-048`、`PORTAL-R-049`、`PORTAL-R-050`、`PORTAL-R-051`、`PORTAL-R-052`、`PORTAL-R-053`、`PORTAL-R-054`、`PORTAL-R-055`、`PORTAL-R-056`、`PORTAL-R-057`、`PORTAL-R-058`、`PORTAL-R-059`、`PORTAL-R-060`、`PORTAL-R-062`、`PORTAL-R-063`、`PORTAL-R-064`、`PORTAL-R-065`、`PORTAL-R-066`、`PORTAL-R-067`、`PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075`、`PORTAL-R-076` | test-env/playwright/user-portal-account-management.mjs<br>test-env/scripts/user-portal-account-fixture.py<br>modules/user_portal/portal/account_native_test.go<br>modules/user_portal/tools/provision-directory.py |
+| `PORTAL-T-006` | unit | `PORTAL-R-045`、`PORTAL-R-046`、`PORTAL-R-048`、`PORTAL-R-049`、`PORTAL-R-050`、`PORTAL-R-051`、`PORTAL-R-052`、`PORTAL-R-053`、`PORTAL-R-055`、`PORTAL-R-056`、`PORTAL-R-057`、`PORTAL-R-058`、`PORTAL-R-059`、`PORTAL-R-062`、`PORTAL-R-063`、`PORTAL-R-064`、`PORTAL-R-065`、`PORTAL-R-066`、`PORTAL-R-067`、`PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075`、`PORTAL-R-077`、`PORTAL-R-081` | modules/user_portal/portal/administration_test.go<br>modules/user_portal/portal/create_test.go<br>modules/user_portal/tools/test_provision_directory.py<br>test-env/playwright/user-portal-ui.test.mjs |
+| `PORTAL-T-007` | e2e | `PORTAL-R-042`、`PORTAL-R-077`、`PORTAL-R-044`、`PORTAL-R-045`、`PORTAL-R-046`、`PORTAL-R-047`、`PORTAL-R-048`、`PORTAL-R-049`、`PORTAL-R-050`、`PORTAL-R-051`、`PORTAL-R-052`、`PORTAL-R-053`、`PORTAL-R-054`、`PORTAL-R-055`、`PORTAL-R-056`、`PORTAL-R-057`、`PORTAL-R-058`、`PORTAL-R-059`、`PORTAL-R-060`、`PORTAL-R-062`、`PORTAL-R-063`、`PORTAL-R-064`、`PORTAL-R-065`、`PORTAL-R-066`、`PORTAL-R-067`、`PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075` | test-env/playwright/user-portal-account-management.mjs<br>test-env/scripts/user-portal-account-fixture.py<br>modules/user_portal/portal/account_native_test.go<br>modules/user_portal/tools/provision-directory.py |
 | `PORTAL-T-008` | e2e | `PORTAL-R-055`、`PORTAL-R-057`、`PORTAL-R-068` | modules/user_portal/portal/directory_owner_test.go<br>modules/user_portal/portal/owner_native_test.go<br>test-env/scripts/user-portal-owner-isolated.py<br>test-env/playwright/user-portal-ui.test.mjs |
-| `PORTAL-T-009` | contract | `PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075`、`PORTAL-R-076` | test-env/playwright/user-portal-ui.test.mjs<br>modules/user_portal/portal/administration_test.go |
-| `PORTAL-T-010` | e2e | `PORTAL-R-041`、`PORTAL-R-076`、`PORTAL-R-077`、`PORTAL-R-078`、`PORTAL-R-079`、`PORTAL-R-081`、`PORTAL-R-082` | test-env/playwright/user-portal-logout.mjs<br>test-env/playwright/user-portal-native-logout.mjs |
+| `PORTAL-T-009` | contract | `PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075` | test-env/playwright/user-portal-ui.test.mjs<br>modules/user_portal/portal/administration_test.go |
+| `PORTAL-T-010` | e2e | `PORTAL-R-041`、`PORTAL-R-077`、`PORTAL-R-078`、`PORTAL-R-079`、`PORTAL-R-081`、`PORTAL-R-082` | test-env/playwright/user-portal-logout.mjs<br>test-env/playwright/user-portal-native-logout.mjs |
 
 ## `PORTAL-T-001` 协议、授权和失败关闭单元/契约
 
 - 级别：`unit`
 - 覆盖需求：`PORTAL-R-002`、`PORTAL-R-003`、`PORTAL-R-004`、`PORTAL-R-005`、`PORTAL-R-007`、`PORTAL-R-012`、`PORTAL-R-016`、`PORTAL-R-018`、`PORTAL-R-025`、`PORTAL-R-035`、`PORTAL-R-037`、`PORTAL-R-038`、`PORTAL-R-039`、`PORTAL-R-032`、`PORTAL-R-034`、`PORTAL-R-041`、`PORTAL-R-080`、`PORTAL-R-082`
 - 需求复核摘要：`sha256:79fc78a28bd813c6dfe9cd6d5d1ece80353008a137a1631b53422eb4826038f0`
-- 实现复核摘要：`sha256:3f81cabb74ea8f4b4f57c2f7bd89e8a138d0be4440fcf42da73316d061f48b64`
+- 实现复核摘要：`sha256:aa9ad3146638400220e1f697db2823517cb411062e3526d003759c60d4b6b216`
 - Fixture：固定候选；e2e 使用用户确认的测试主机独立 namespace、Docker endpoint、Samba/Casdoor/Traefik 和随机测试账号
 - 目标能力：`go`、`https-test-server`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
@@ -282,9 +282,9 @@ go test ./modules/user_portal/portal -tags portal_native -run TestNativeDirector
 ## `PORTAL-T-006` 资料、平台管理员与域级确认反例
 
 - 级别：`unit`
-- 覆盖需求：`PORTAL-R-045`、`PORTAL-R-046`、`PORTAL-R-048`、`PORTAL-R-049`、`PORTAL-R-050`、`PORTAL-R-051`、`PORTAL-R-052`、`PORTAL-R-053`、`PORTAL-R-055`、`PORTAL-R-056`、`PORTAL-R-057`、`PORTAL-R-058`、`PORTAL-R-059`、`PORTAL-R-062`、`PORTAL-R-063`、`PORTAL-R-064`、`PORTAL-R-065`、`PORTAL-R-066`、`PORTAL-R-067`、`PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075`、`PORTAL-R-076`、`PORTAL-R-077`、`PORTAL-R-081`
-- 需求复核摘要：`sha256:92dfd8f76d9f7e9fdfb575194893bf68123072c7001d13e1b23b999c8cc8919a`
-- 实现复核摘要：`sha256:245d1159f0737379f289f815f42615d88dafe598a20dbc38d4ce78e09f62eafc`
+- 覆盖需求：`PORTAL-R-045`、`PORTAL-R-046`、`PORTAL-R-048`、`PORTAL-R-049`、`PORTAL-R-050`、`PORTAL-R-051`、`PORTAL-R-052`、`PORTAL-R-053`、`PORTAL-R-055`、`PORTAL-R-056`、`PORTAL-R-057`、`PORTAL-R-058`、`PORTAL-R-059`、`PORTAL-R-062`、`PORTAL-R-063`、`PORTAL-R-064`、`PORTAL-R-065`、`PORTAL-R-066`、`PORTAL-R-067`、`PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075`、`PORTAL-R-077`、`PORTAL-R-081`
+- 需求复核摘要：`sha256:57066333bf972c91ff1797b9be69b6ab32546f405299661c7a67f6edd9d377f9`
+- 实现复核摘要：`sha256:76a26870c43bf444f8890bc79fa1f0698d832cde21cade83384d7b40bee2ba92`
 - Fixture：内存目录与 HTTPS 服务、无 Samba 写入的配置守卫和生产静态资源配模拟 API；不使用真实账号
 - 目标能力：`go`、`https-test-server`、`python3`、`playwright-chromium`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
@@ -334,8 +334,8 @@ node test-env/playwright/user-portal-ui.test.mjs
 ## `PORTAL-T-007` finance 真实目录、界面与平台管理验收
 
 - 级别：`e2e`
-- 覆盖需求：`PORTAL-R-042`、`PORTAL-R-077`、`PORTAL-R-044`、`PORTAL-R-045`、`PORTAL-R-046`、`PORTAL-R-047`、`PORTAL-R-048`、`PORTAL-R-049`、`PORTAL-R-050`、`PORTAL-R-051`、`PORTAL-R-052`、`PORTAL-R-053`、`PORTAL-R-054`、`PORTAL-R-055`、`PORTAL-R-056`、`PORTAL-R-057`、`PORTAL-R-058`、`PORTAL-R-059`、`PORTAL-R-060`、`PORTAL-R-062`、`PORTAL-R-063`、`PORTAL-R-064`、`PORTAL-R-065`、`PORTAL-R-066`、`PORTAL-R-067`、`PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075`、`PORTAL-R-076`
-- 需求复核摘要：`sha256:34f48dfb6867e20c12750f4d1f7f86756462509462843d61038b06c02e1fa301`
+- 覆盖需求：`PORTAL-R-042`、`PORTAL-R-077`、`PORTAL-R-044`、`PORTAL-R-045`、`PORTAL-R-046`、`PORTAL-R-047`、`PORTAL-R-048`、`PORTAL-R-049`、`PORTAL-R-050`、`PORTAL-R-051`、`PORTAL-R-052`、`PORTAL-R-053`、`PORTAL-R-054`、`PORTAL-R-055`、`PORTAL-R-056`、`PORTAL-R-057`、`PORTAL-R-058`、`PORTAL-R-059`、`PORTAL-R-060`、`PORTAL-R-062`、`PORTAL-R-063`、`PORTAL-R-064`、`PORTAL-R-065`、`PORTAL-R-066`、`PORTAL-R-067`、`PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075`
+- 需求复核摘要：`sha256:58272a367aaedf58a0b2ff9c7d27a3549e380f6ecbb85171b938d52f33a13b39`
 - 实现复核摘要：`sha256:6ac8e144aa317ed88c67926dccaacc06b61df31a397901be14d6bf8e2be93063`
 - Fixture：本轮固定候选；finance 仅使用带专属标记和稳定标识的测试人员/组，不修改已有人员密码或成员关系
 - 目标能力：`oidc`、`ldaps`、`casdoor`、`private-browser`
@@ -389,7 +389,7 @@ node test-env/playwright/user-portal-account-management.mjs
 - 级别：`e2e`
 - 覆盖需求：`PORTAL-R-055`、`PORTAL-R-057`、`PORTAL-R-068`
 - 需求复核摘要：`sha256:343b85b4a48ed846aa64633ed4c545a54ac6fedae2b5b8d1cd50742d5d518b03`
-- 实现复核摘要：`sha256:50a38c4b29ea9d439fa23ba23cc1ab9bda1a2de379af5bda5d454253ed7532d9`
+- 实现复核摘要：`sha256:90126e3b5eb4157fd57894474a132ca54920ef51de9a2d245034a0ee9ed28893`
 - Fixture：完全断网的 owner.test 假域，无生产信任或现有目录凭据；使用本轮生产 Go 适配器
 - 目标能力：`go`、`docker`、`openssl`、`python3`、`ldaps`
 - Oracle 来源：`return-value`、`api`、`runtime`、`report`
@@ -445,9 +445,9 @@ go test ./modules/user_portal/portal -run 'TestDomainOwnershipSteps|TestOwnerDes
 ## `PORTAL-T-009` 页内确认、无操作理由与高级区域
 
 - 级别：`contract`
-- 覆盖需求：`PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075`、`PORTAL-R-076`
-- 需求复核摘要：`sha256:7ef1fe16a6ee2f6c67f4aeef704c6b6f1f2d2d2fba2ebacd870111a909717de2`
-- 实现复核摘要：`sha256:ba7dda0dbbfa864c668356c36a391c5edcf5aa63be302b255c145eb8bab373b8`
+- 覆盖需求：`PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075`
+- 需求复核摘要：`sha256:bb64be25264c4ab7aaf1a7157482eb6c68898247fe5d89e8104a36985a083bbc`
+- 实现复核摘要：`sha256:4b3aa724a9a014e6a5007b16dd262a5e553ef4463e7917ef9f15bde06944d5a4`
 - Fixture：生产前端加隔离模拟 API 和 Go 目录替身
 - 目标能力：`go`、`playwright`
 - Oracle 来源：`ui`、`api`、`error-contract`
@@ -492,9 +492,9 @@ node test-env/playwright/user-portal-ui.test.mjs
 ## `PORTAL-T-010` 真实网页跨应用退出、旧会话与分类开关
 
 - 级别：`e2e`
-- 覆盖需求：`PORTAL-R-041`、`PORTAL-R-076`、`PORTAL-R-077`、`PORTAL-R-078`、`PORTAL-R-079`、`PORTAL-R-081`、`PORTAL-R-082`
-- 需求复核摘要：`sha256:053624282c344e97349ee104d7e8fa3497eacb04e6243bda42adda146c31d029`
-- 实现复核摘要：`sha256:1cace75951256f5177cbc1188bba7f0513163939234e8d75e0b1fbe89eaec1db`
+- 覆盖需求：`PORTAL-R-041`、`PORTAL-R-077`、`PORTAL-R-078`、`PORTAL-R-079`、`PORTAL-R-081`、`PORTAL-R-082`
+- 需求复核摘要：`sha256:a9f8b7de1b9e5d00d99eb544c7689a46fd621e5cbb64b4cd006af990757a1649`
+- 实现复核摘要：`sha256:5c62e82a936ad4352bd26591cecf59234b3acc667afb6c509919cb8e3ce0589b`
 - Fixture：finance 已授权测试栈的新前缀人员；独立 Chromium/Chrome 上下文和显式记录的正常域名/SSH 入口；浏览器可为本机或已授权 LN 临时工具容器，服务目标始终是 finance，不使用真实账号或注入认证状态
 - 目标能力：`playwright-chromium`、`casdoor`、`nextcloud`、`immich`、`private-input`
 - Oracle 来源：`ui`、`api`、`runtime`、`report`
@@ -521,11 +521,11 @@ node test-env/playwright/user-portal-ui.test.mjs
 
 可观察断言：
 
-- 匿名原生回调使用真实退出请求使待处理会话失效，浏览器实际收到 403 后仅一次新 CSRF 请求成功；三目标明确退出、业务目录 401 和返回主页均须通过；不伪造认证响应或注入 Cookie
+- 匿名原生回调使用真实退出请求使待处理会话失效，浏览器实际收到 403 后仅一次新 CSRF 请求成功；门户及三目标明确退出、业务目录 401 和匿名首页均须通过；不伪造认证响应或注入 Cookie
 - 前置身份必须相同且真实认证；5xx、超时或无身份字段不能算退出
 - 后台与用户小分类同时开关，保留大组及卡片顺序
 - 一个入口退出后逐应用核验旧会话，保留另一浏览器会话
-- 刷新不得静默恢复，旧 Bearer 必须拒绝，门户按钮返回匿名主页
+- 刷新不得静默恢复，旧 Bearer 必须拒绝，门户直接显示匿名主页
 
 反例与故障路径：
 

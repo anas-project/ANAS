@@ -7,7 +7,7 @@ Consumer 可用通用 `CLAIM_GROUPS` JSON 数组请求目录组成员资格 clai
 不接受用户自报成员关系；逗号、斜线和控制字符等当前对象 ID/watcher 不能表示的组名在 render 前拒绝。
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `3.143.0-r12` / `anas.module/v1`.
+> 状态：当前实现；对应 `3.143.0-r13` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 ## Compose 拓扑
@@ -15,8 +15,8 @@ Consumer 可用通用 `CLAIM_GROUPS` JSON 数组请求目录组成员资格 clai
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_casdoor` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-casdoor:3.143.0-r12` | `traefik, db, casdoor` | 7 |
-| `anas_casdoor_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-casdoor:3.143.0-r12` | `casdoor` | 3 |
+| `anas_casdoor` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-casdoor:3.143.0-r13` | `traefik, db, casdoor` | 7 |
+| `anas_casdoor_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-casdoor:3.143.0-r13` | `casdoor` | 3 |
 <!-- generated:compose-topology:end -->
 
 ## 配置契约
@@ -53,7 +53,7 @@ LDAP 连接固定使用受信任 LDAPS，过滤禁用账号并要求 Samba 永�
 
 由于上游会保留既有 Group，订阅器使用同一受限 Bind 经受信任 LDAPS 查询 `ALLOW_GROUPS`，以 AD matching rule `1.2.840.113556.1.4.1941` 计算直接和递归成员，再权威覆盖受管用户 Group。缺失组、重复/缺失锚点或任何 Casdoor 补丁失败都会使整批失败并保留游标重试。默认 5 分钟的上游自动同步不关闭，因此订阅器仍是低延迟加速器。上游导入先按 LDAP UUID 查已有用户、再插入缺失用户；自动同步与订阅器触发的 `sync-ldap-users` 在同一进程内并发时，两边都会判定新用户缺失，后插入者因重名得到 `<uid>_` 且锚点相同，订阅器随后因锚点冲突拒绝同步。`0009-ldap-user-sync-serialization.patch` 用进程内互斥锁串行化每次 LDAP 用户导入（自动同步、API 和管理界面共用该入口），后一次导入会看到已创建的用户。
 
-当前仅导入和远程认证，不启用密码写回。删除事件把影子记录标为禁止和删除，停用事件标为禁止，两者都清空 Group；重新启用或同锚点改名会复用并恢复原记录。r10 正式双架构构建、OIDC 主体与撤权、真实 Nextcloud、备份恢复、密钥轮换及生命周期通过，见 [2026-10-06 发布验收](../dev-docs/plans/archived/casdoor-iam.md)。ARM64 验证为 QEMU 下的目标 helper 执行；SAML 应用会话与 SLO 仍待实现。
+当前仅导入和远程认证，不启用密码写回。删除事件把影子记录标为禁止和删除，停用事件标为禁止，两者都清空 Group；重新启用或同锚点改名会复用并恢复原记录。r10 正式双架构构建、OIDC 主体与撤权、真实 Nextcloud、备份恢复、密钥轮换及生命周期通过，见 [2026-10-06 发布验收](../dev-docs/plans/casdoor-iam.md)。ARM64 验证为 QEMU 下的目标 helper 执行；SAML 应用会话与 SLO 仍待实现。
 
 ## IAM 契约
 
@@ -91,7 +91,7 @@ LDAP 连接固定使用受信任 LDAPS，过滤禁用账号并要求 Samba 永�
 - **OIDC**：四种 JWT 格式、UserInfo 和 Logout Token 的 `sub` 都取 `ExternalId`，与目录 anchor
   逐字节一致；自定义 `sub` 配置不能覆盖该校验。恢复管理员 OIDC 保留内部 ID。
 - **SAML**：1.1/2.0 NameID 同取 `ExternalId`，2.0 使用 persistent 格式；显式锚点属性继续提供。
-- **构建**：Dockerfile 应用九个固定源码补丁。`test-casdoor-identity-source.sh` 先复现 r8/r9
+- **构建**：Dockerfile 应用十一个固定源码补丁。`test-casdoor-identity-source.sh` 先复现 r8/r9
   配置边界，再应用生产主体与撤权补丁验证签名、缺锚点拒绝和重放范围。实机证据单独记录。
 
 **目录事件撤权（r10）**：沿用现有 helper，没有新增服务、数据库或消息总线。
@@ -174,7 +174,7 @@ token/会话记录。该接口只接受 `admin/app-built-in` 的 Basic Auth 服�
 
 规范性要求、稳定需求 ID、里程碑归属和逐项执行记录见
 [Casdoor IAM Provider 集成要求](../dev-docs/requirements/casdoor-iam.md)与
-[Casdoor IAM Provider 实施计划](../dev-docs/plans/archived/casdoor-iam.md)。本节只保留面向 Module 维护者的
+[Casdoor IAM Provider 实施计划](../dev-docs/plans/casdoor-iam.md)。本节只保留面向 Module 维护者的
 限制摘要，不作为完成状态的来源。
 
 ## 受信 OIDC 应用角色来源
@@ -232,4 +232,32 @@ OIDC Binding 可选发布 `OIDC_END_SESSION_URL`，值为当前原生 discovery 
 ### 应用 logo、明暗参数和改密入口
 
 原生 Application.logo 统一使用冻结目录的512px圆角PNG。平方logo在登录页显示80px；所有Module原生应用、隐藏门户、再次验证及Provider目录/恢复应用都有本地logo，不使用运行时外链。门户隐藏品牌条目只补齐已有IAM对象，不生成自链卡片或改变准入权限。
-Casdoor v3.143.0原生支持 `theme=dark/default`；门户在登录导航时传当前模式。ANAS组织的登录应用通过原生 `forgetUrl` 和 signinItems 配置“首次／到期改密 · Set new password”入口到门户 `/#/recover`；本地恢复管理员仍使用原生找回。Samba强制改密无法先通过LDAP登录，因此不启用仅登录后可用的needUpdatePassword流程，不授予IAM服务绑定重置密码权限，也不为此新增源码补丁。
+Casdoor v3.143.0原生支持 `theme=dark/default`；门户在登录导航时传当前模式。ANAS组织的登录应用通过原生 `forgetUrl` 和 signinItems 配置按当前语言显示的首次／到期改密入口到门户 `/#/recover`；本地恢复管理员仍使用原生找回。Samba强制改密无法先通过LDAP登录，因此不启用仅登录后可用的needUpdatePassword流程，不授予IAM服务绑定重置密码权限，r13 仅在登录失败阶段增加 AD 状态识别与受限引导补丁。
+
+
+## 普通登录与恢复入口
+
+默认 Application 保留 `app-anas-directory`；补丁 `0013-portal-entry.patch` 在普通 `/`、`/login`、`/login/anas` 的 HTML 输出前跳到门户 `/login`，ANAS 已登录 `/apps` 也走同一路径。目标只来自 `admin/app-anas-user-portal` 的 HTTPS homepageUrl，并核对同源已登记 callback；不使用请求 Host、Referer 或 returnUrl。仅接受 GET/HEAD，no-store，语言/主题白名单传递。门户已有有效会话直接回首页，否则先发起标准 OIDC 并在回调建立门户会话，避免 Casdoor 管理首页绘制及第二轮静默检查。
+
+恢复入口 `/login/built-in`、恢复管理员的根/管理页、明确管理路径、`/account` 和 OAuth/SAML/CAS/改密路径保留原生行为；未登记门户时保持原生入口。pageHtml 不再轮询 get-account 或承担登录后的跳转，只保留八语改密提示和 AD 532/773 失败引导。实现及本轮验收见[专项计划](../../../dev-docs/plans/auth-entry-and-signout.md)。
+
+
+### 与门户传递语言
+
+门户登录、静默检查与重新认证传递当前语言；Casdoor 原生 `language` 使用 en/zh/ja/fr/de/es，zh-TW 回退 zh、ko 回退 en，未支持语言回退英文，不新增上游翻译资源。标准 `ui_locales` 保留门户原选项，让改密提示仍覆盖 zh-CN、zh-TW、en、ja、ko、fr、de、es 八语。pageHtml 仅更新指向冻结门户 `/#/recover` 的链接文字与 lang，Casdoor 切换原生语言后随之更新。恢复管理员的原生找回、OAuth/SAML 目标与原固定门户跳转保护保持原规则；固定门户跳转附带 lang。门户匿名页面采用传入语言，登录后仍由既有账号偏好决定。
+
+Casdoor 原生默认应用会把改密链接指向 `/forget`，忽略该应用的 forgetUrl；适配器只在普通目录登录入口将这条链接改为固定门户改密页，并处理 React Router 仍持有旧目标的点击。显式 `/login/built-in`、恢复管理员原生找回及其他协议/密码路径不接管。提示更新保留原 Text 节点，兼容原生切换语言后的 React 渲染。
+
+
+### AD 强制改密与密码到期（r13）
+
+ANAS AD 用户绑定返回 InvalidCredentials 时，仅将诊断 data 532/773 分类为 expired/change_required。原有 CAPTCHA/错误次数检查仍在绑定前执行；其他 LDAP 源、组织、结果码、账户锁定/禁用及普通密码错误不转换。任一后续 LDAP 绑定成功仍按正常成功处理。控制器在认证失败分支、MFA 与授权签发前返回 error 和 `data2={protocol:"anas.ldap-password/v1",reason:...}`，无会话认证、授权码、JWT 或 SAML 断言；不返回原始 AD 诊断或身份/密码。
+
+现有 pageHtml 扩展仅观察顶层同源 POST /api/login 的响应，不读取或复制请求密码；匹配协议/原因并确认仍在原登录路径后进入冻结门户 `/?lang=...&reason=...#/recover`，忽略请求或响应中任意跳转 URL。旧响应、其他路径或错误状态不导航，手动改密入口仍可用。原因只是展示提示；门户改密 API 重新检查 AD 状态并要求旧/临时密码。Casdoor 不获得目录写权限，也不把 AD 状态复制为原生 needUpdatePassword。既有无需重新绑定的 IAM 会话没有本次新增的即时到期检测。执行及部署状态见根专项计划。
+
+自动改密引导仅从本次登录提交取用户名，作为 `username` 查询参数传给固定门户（最多64字符且不含控制字符）；不转发密码。用户名只是可编辑的提示，不构成认证；门户仍要求重新输入旧密码。
+
+
+
+
+原生 Casdoor 页面中的首页链接、应用列表和浏览器历史导航会交回同源服务端入口策略，避免 React 内部路由绕过门户跳转。引导脚本随 HTML 输出，不读取身份、Cookie 或外部跳转地址；HTML 禁用缓存，避免升级后复用未包含引导的旧内容。原生应用卡片接口排除 ANAS 的 `app-anas-*-reauth` 内部再次验证客户端；客户端本身及协议、管理 API 保留。

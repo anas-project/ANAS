@@ -13,13 +13,15 @@ is authoritative for business users and groups; do not repair their profile,
 group, disabled state, or password directly in Casdoor.
 
 If federated login is unavailable, use the local recovery surface exported as
-`CASDOOR_LOCAL_RECOVERY_URL` (normally `/login` on the Casdoor HTTPS origin) and
+`CASDOOR_LOCAL_RECOVERY_URL` (normally `/login/built-in` on the Casdoor HTTPS origin) and
 the `admin_casdoor` account. Read its password only in a controlled terminal:
 
 ```bash
 anas admin local credential casdoor break_glass -w /srv/anas
 anas admin local rotate casdoor break_glass -w /srv/anas
 ```
+
+If an IAM session is already active, sign out first or open recovery in a private window so the native UI does not reuse the current directory identity.
 
 After a successful rotation, verify that the new password works and the old
 one is rejected. A failed command restores the old bcrypt value and leaves the

@@ -11,7 +11,7 @@ cases:
     level: "unit"
     requirements: ["PORTALUX-R-001", "PORTALUX-R-002"]
     requirement_digest: "sha256:0ed6fe37bb039a35de2b3bdad27943d183c6e731cab623580aa185c61756cc93"
-    implementation_digest: "sha256:2930f93d915002185eb88c93a4da77a5d92b5397db229491f7e6240756cc4a19"
+    implementation_digest: "sha256:ebf0e28e28a9dfa515ecd3bdc5e397f7c987f968d890454ce9b3dc7258a87f61"
     fixture: "Go 语言匹配表与生产语言包、前端源码；无网络"
     capabilities: ["go", "node"]
     preconditions: ["安装锁定的 Node 依赖"]
@@ -63,7 +63,7 @@ cases:
     level: "unit"
     requirements: ["PORTALUX-R-003", "PORTALUX-R-004", "PORTALUX-R-005", "PORTALUX-R-011", "PORTALUX-R-012", "PORTALUX-R-014", "PORTALUX-R-015", "PORTALUX-R-016", "PORTALUX-R-018", "PORTALUX-R-020", "PORTALUX-R-021", "PORTALUX-R-023", "PORTALUX-R-024", "PORTALUX-R-025", "PORTALUX-R-028", "PORTALUX-R-029", "PORTALUX-R-030", "PORTALUX-R-032"]
     requirement_digest: "sha256:edace9fb42fe6e194c9f5359318c36c774a5ead75e751d9fa87605322208c405"
-    implementation_digest: "sha256:bde4d5333edd0822af4b0644a1b0a8eb2bf46bd2610e080b488c654df138bbe6"
+    implementation_digest: "sha256:c64aadf35e13d22b2cbece3542eb383420f8b9538f17a047d22d670928d51ae3"
     fixture: "生产静态资源配模拟 API；不使用真实账号"
     capabilities: ["playwright-chromium"]
     preconditions: ["安装锁定的 Playwright；浏览器使用默认 Chromium 或 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH 指定的独立测试进程"]
@@ -109,4 +109,4 @@ cases:
     timeout: "30m"
     sensitive_data: "测试密码只在主机内处理，不进入报告"
 
-  - {"id": "PORTALUX-T-006", "title": "finance原生改密入口及清晰结果", "status": "active", "level": "e2e", "requirements": ["PORTALUX-R-032", "PORTALUX-R-033"], "fixture": "finance原生IAM与门户、同主机专用临时账号", "capabilities": ["ssh", "node", "browser", "docker", "native-oidc", "samba-ad"], "preconditions": ["本轮候选已原生部署，同主机临时normal用户标记pwdLastSet=0"], "steps": ["创建专属普通账号与ANAS管理员，标记普通账号需改密", "执行原生IAM外观与密码流程", "保留无密证据并清理专属账号"], "implementation": {"files": ["test-env/playwright/iam-appearance-finance.mjs", "test-env/scripts/application-themes-directory-fixture.py"], "commands": ["node test-env/playwright/iam-appearance-finance.mjs"]}, "assertions": ["ANAS原生IAM登录恢复入口可用、本地恢复管理员保持原生流程", "普通账号pwdLastSet=0，错误临时密码可见失败，正确密码恢复成功，随后原生OIDC新密码登录通过", "资料和密码结果没有未跟踪的IAM或会话状态"], "oracle": {"sources": ["ui", "filesystem", "return-value"]}, "negative_cases": ["匿名、CSRF缺失、普通用户导入、隐藏应用图片和损坏主题"], "validity": {"method": "counterexample", "commands": ["node test-env/playwright/iam-appearance-finance.mjs"], "evidence": "移除恢复入口或仍展示未跟踪的状态时断言失败"}, "cleanup": ["按标记和GUID删除两临时账号及OU，清理IAM软删除用户和私有凭据；保留无密报告和截图"], "timeout": "15m", "sensitive_data": "临时密码仅留finance的0700/0600私有目录；不转移到工作站或其他服务器", "requirement_digest": "sha256:6ea34060cc9f4f8ba9fe83b7ed52fd8043e6cdfe967f527acc13755da00ab3eb", "implementation_digest": "sha256:b7b9c2465d1a408d1b4902d6e12d88fd02bc0b70687b5f7d3e89fbb3036f9356"}
+  - {"id": "PORTALUX-T-006", "title": "finance原生改密入口及清晰结果", "status": "active", "level": "e2e", "requirements": ["PORTALUX-R-032", "PORTALUX-R-033"], "fixture": "finance原生IAM与门户、同主机专用临时账号", "capabilities": ["ssh", "node", "browser", "docker", "native-oidc", "samba-ad"], "preconditions": ["本轮候选已原生部署，同主机临时normal用户标记pwdLastSet=0"], "steps": ["创建专属普通账号与ANAS管理员，标记普通账号需改密", "执行原生IAM外观与密码流程", "保留无密证据并清理专属账号"], "implementation": {"files": ["test-env/playwright/iam-appearance-finance.mjs", "test-env/scripts/application-themes-directory-fixture.py"], "commands": ["node test-env/playwright/iam-appearance-finance.mjs"]}, "assertions": ["ANAS原生IAM登录恢复入口可用、本地恢复管理员保持原生流程", "普通账号pwdLastSet=0，错误临时密码可见失败，正确密码恢复成功，随后原生OIDC新密码登录通过", "资料和密码结果没有未跟踪的IAM或会话状态"], "oracle": {"sources": ["ui", "filesystem", "return-value"]}, "negative_cases": ["匿名、CSRF缺失、普通用户导入、隐藏应用图片和损坏主题"], "validity": {"method": "counterexample", "commands": ["node test-env/playwright/iam-appearance-finance.mjs"], "evidence": "移除恢复入口或仍展示未跟踪的状态时断言失败"}, "cleanup": ["按标记和GUID删除两临时账号及OU，清理IAM软删除用户和私有凭据；保留无密报告和截图"], "timeout": "15m", "sensitive_data": "临时密码仅留finance的0700/0600私有目录；不转移到工作站或其他服务器", "requirement_digest": "sha256:ea7ee83cfb9e2e26f1578ce9ddf11de73eaebf2b08647251c2cb0057c648a71d", "implementation_digest": "sha256:b7b9c2465d1a408d1b4902d6e12d88fd02bc0b70687b5f7d3e89fbb3036f9356"}

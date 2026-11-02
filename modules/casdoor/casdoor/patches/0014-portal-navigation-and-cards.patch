@@ -1,0 +1,195 @@
+--- a/routers/static_filter.go
++++ b/routers/static_filter.go
+@@ -139,7 +139,9 @@
+ 
+ func StaticFilter(ctx *context.Context) {
+ 	urlPath := ctx.Request.URL.Path
+-	if handleAnasPortalEntry(ctx) { return }
++	if handleAnasPortalEntry(ctx) {
++		return
++	}
+ 
+ 	if urlPath == "/.well-known/acme-challenge/filename" {
+ 		http.ServeContent(ctx.ResponseWriter, ctx.Request, "acme-challenge", time.Now(), strings.NewReader("content"))
+@@ -162,7 +164,9 @@
+ 	}
+ 
+ 	if urlPath == "/login/oauth/authorize" {
+-		if handleAnasSilentAuthorization(ctx) { return }
++		if handleAnasSilentAuthorization(ctx) {
++			return
++		}
+ 		redirectUrl, err := fastAutoSignin(ctx)
+ 		if err != nil {
+ 			responseError(ctx, err.Error())
+@@ -252,11 +256,17 @@
+ 	if strings.HasSuffix(name, "index.html") {
+ 		lang := getIndexHtmlLanguage(r)
+ 		newContent = strings.ReplaceAll(newContent, `<html lang="en">`, fmt.Sprintf(`<html lang="%s">`, lang))
++		newContent = anasPortalNavigationHTML(newContent)
++		w.Header().Set("Cache-Control", "no-store")
+ 	}
+ 
+ 	newContent = strings.ReplaceAll(newContent, oldStaticBaseUrl, newStaticBaseUrl)
+ 
+-	http.ServeContent(w, r, d.Name(), d.ModTime(), strings.NewReader(newContent))
++	modified := d.ModTime()
++	if strings.HasSuffix(name, "index.html") {
++		modified = time.Time{}
++	}
++	http.ServeContent(w, r, d.Name(), modified, strings.NewReader(newContent))
+ }
+ 
+ type gzipResponseWriter struct {
+--- /dev/null
++++ b/routers/anas_portal_navigation.go
+@@ -0,0 +1,47 @@
++package routers
++
++import "strings"
++
++// The script delegates navigation to the existing server-side policy. It never
++// reads identity, credentials, storage or a caller-provided external target.
++const anasPortalNavigation = `// Native React navigation must go through the same server entry policy.
++(()=>{
++ 'use strict';
++ if(window.top!==window.self)return;
++ const paths=new Set(['/','/apps','/login','/login/anas']);
++ const protocolKeys=['client_id','redirect_uri','response_type','SAMLRequest','SAMLResponse','RelayState','service','ticket','code','state'];
++ let leaving=false;
++ function destination(value){
++  if(value==null)return null;
++  let next;try{next=new URL(value,location.href);}catch{return null;}
++  if(next.origin!==location.origin||!paths.has(next.pathname)||protocolKeys.some(key=>next.searchParams.has(key)))return null;
++  // Ignore router initialization and fragment-only changes on the current page.
++  if(next.pathname===location.pathname&&next.search===location.search)return null;
++  return next.href;
++ }
++ function navigate(value,replace){
++  const next=destination(value);if(!next)return false;
++  if(!leaving){leaving=true;replace?location.replace(next):location.assign(next);}
++  return true;
++ }
++ document.addEventListener('click',event=>{
++  if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
++  const link=event.target.closest?.('a[href]');
++  if(!link||link.hasAttribute('download')||(link.target&&link.target!=='_self'))return;
++  if(navigate(link.href,false)){event.preventDefault();event.stopImmediatePropagation();}
++ },true);
++ for(const name of ['pushState','replaceState']){
++  const native=history[name];
++  history[name]=function(state,title,url){if(navigate(url,name==='replaceState'))return;return Reflect.apply(native,this,arguments);};
++ }
++ window.addEventListener('popstate',()=>{
++  // At popstate the URL has already changed; reload only ordinary entry routes.
++  const url=new URL(location.href);
++  if(!leaving&&paths.has(url.pathname)&&!protocolKeys.some(key=>url.searchParams.has(key))){leaving=true;location.reload();}
++ });
++ window.addEventListener('pageshow',()=>{leaving=false;});
++})();`
++
++func anasPortalNavigationHTML(content string) string {
++	return strings.Replace(content, "</head>", "<script data-anas-portal-navigation>"+anasPortalNavigation+"</script></head>", 1)
++}
+--- /dev/null
++++ b/routers/anas_portal_navigation_test.go
+@@ -0,0 +1,46 @@
++package routers
++
++import (
++	"compress/gzip"
++	"io"
++	"net/http/httptest"
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++	"time"
++)
++
++func TestAnasPortalNavigationHTML(t *testing.T) {
++	oldGzip := enableGzip
++	defer func() { enableGzip = oldGzip }()
++	enableGzip = true
++	dir := t.TempDir()
++	path := filepath.Join(dir, "index.html")
++	body := `<html lang="en"><head></head><body>native</body></html>`
++	if err := os.WriteFile(path, []byte(body), 0600); err != nil {
++		t.Fatal(err)
++	}
++	for _, encoding := range []string{"", "gzip"} {
++		r := httptest.NewRequest("GET", "https://auth.example/account", nil)
++		r.Header.Set("Accept-Encoding", encoding)
++		r.Header.Set("If-Modified-Since", time.Now().Add(time.Hour).UTC().Format("Mon, 02 Jan 2006 15:04:05 GMT"))
++		w := httptest.NewRecorder()
++		makeGzipResponse(w, r, path, nil)
++		content := w.Body.Bytes()
++		if encoding == "gzip" {
++			z, err := gzip.NewReader(w.Body)
++			if err != nil {
++				t.Fatal(err)
++			}
++			content, err = io.ReadAll(z)
++			z.Close()
++			if err != nil {
++				t.Fatal(err)
++			}
++		}
++		if w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" || strings.Count(string(content), "data-anas-portal-navigation") != 1 || !strings.Contains(string(content), "<body>native</body>") {
++			t.Fatalf("unexpected response: %d %s", w.Code, content)
++		}
++	}
++}
+--- a/object/application_util.go
++++ b/object/application_util.go
+@@ -329,6 +329,7 @@
+ }
+ 
+ func GetAllowedApplications(applications []*Application, userId string, lang string) ([]*Application, error) {
++	applications = anasApplicationCards(applications)
+ 	if userId == "" {
+ 		return nil, errors.New(i18n.Translate(lang, "auth:Unauthorized operation"))
+ 	}
+--- /dev/null
++++ b/object/anas_application_cards.go
+@@ -0,0 +1,16 @@
++package object
++
++import "strings"
++
++// Reauthentication clients remain usable by protocol and management APIs, but
++// do not represent a second human-facing application in the native card list.
++func anasApplicationCards(applications []*Application) []*Application {
++	result := make([]*Application, 0, len(applications))
++	for _, app := range applications {
++		if app.Organization == "anas" && strings.HasPrefix(app.Name, "app-anas-") && strings.HasSuffix(app.Name, "-reauth") {
++			continue
++		}
++		result = append(result, app)
++	}
++	return result
++}
+--- /dev/null
++++ b/object/anas_application_cards_test.go
+@@ -0,0 +1,21 @@
++package object
++
++import "testing"
++
++func TestAnasApplicationCards(t *testing.T) {
++	apps := []*Application{
++		{Name: "app-anas-mail", Organization: "anas", HomepageUrl: "https://mail.example/"},
++		{Name: "app-anas-mail-reauth", Organization: "anas"},
++		{Name: "app-anas-user-portal", Organization: "anas", HomepageUrl: "https://portal.example/"},
++		{Name: "app-anas-user-portal-reauth", Organization: "anas"},
++		{Name: "custom-reauth", Organization: "anas"},
++		{Name: "app-anas-other-reauth", Organization: "other"},
++	}
++	got := anasApplicationCards(apps)
++	if len(got) != 4 || got[0] != apps[0] || got[1] != apps[2] || got[2] != apps[4] || got[3] != apps[5] {
++		t.Fatalf("unexpected cards: %#v", got)
++	}
++	if len(apps) != 6 || apps[1].Name != "app-anas-mail-reauth" {
++		t.Fatal("modified application registry")
++	}
++}

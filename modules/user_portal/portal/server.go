@@ -61,6 +61,12 @@ func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 const sessionCookie = "__Host-anas_portal"
 const flowCookie = "__Host-anas_portal_flow"
 const logoutCookie = "__Host-anas_portal_logout"
+const signedOutCookie = "__Host-anas_portal_signed_out"
+
+func silentLoginAllowed(r *http.Request) bool {
+	_, err := r.Cookie(signedOutCookie)
+	return err != nil
+}
 
 type Server struct {
 	config    Config
@@ -148,6 +154,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /oidc/logout-callback", s.oidcLogoutCallback)
 	m.HandleFunc("POST /oidc/backchannel-logout", s.backchannel)
 	m.HandleFunc("GET /api/bootstrap", s.bootstrap)
+	m.HandleFunc("POST /api/login-check/complete", s.completeIAMCheck)
 	m.HandleFunc("GET /api/me", s.me)
 	m.HandleFunc("POST /api/me/preferences", s.updatePreferences)
 	m.HandleFunc("GET /api/themes", s.themesList)
@@ -181,9 +188,11 @@ func (s *Server) Handler() http.Handler {
 		// Cross-origin IAM and application links still receive no Referer.
 		w.Header().Set("Referrer-Policy", "same-origin")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		frameSources := ""
+		issuer, _ := url.Parse(s.config.Issuer)
+		frameSources := " " + issuer.Scheme + "://" + issuer.Host
+		// Signed-out homes retain the fixed bridge origins for cleanup retries.
 		session, hasSession := s.session(r)
-		if hasSession && !session.Anonymous || r.URL.Path == "/signed-out" {
+		if hasSession && !session.Anonymous || !silentLoginAllowed(r) || r.URL.Path == "/signed-out" {
 			if targets, err := browserlogout.Targets(s.catalog, s.config.URL); err == nil {
 				for _, target := range targets {
 					frameSources += " " + target.Origin
@@ -226,11 +235,26 @@ func (s *Server) bootstrap(w http.ResponseWriter, r *http.Request) {
 		}
 		cookie(w, sessionCookie, v.ID, 600)
 	}
-	respond(w, 200, map[string]any{"csrf": v.CSRF, "language": appcatalog.SelectLanguage(r.URL.Query().Get("lang"), r.Header.Get("Accept-Language"), s.config.Language), "authenticated": !v.Anonymous})
+	respond(w, 200, map[string]any{"csrf": v.CSRF, "language": appcatalog.SelectLanguage(r.URL.Query().Get("lang"), r.Header.Get("Accept-Language"), s.config.Language), "authenticated": !v.Anonymous, "silent_login_allowed": silentLoginAllowed(r), "login_generation": v.LoginGeneration})
 }
 
 func (s *Server) begin(w http.ResponseWriter, r *http.Request, v Session, reauth bool) {
+	if v.ID == "" {
+		v = Session{ID: randomID(), CSRF: randomID(), Anonymous: true, Expires: time.Now().Add(10 * time.Minute)}
+		if !s.store.add(v) {
+			failure(w, 503, "capacity_reached")
+			return
+		}
+		cookie(w, sessionCookie, v.ID, 600)
+	}
 	f := Flow{State: randomID(), Nonce: randomID(), Verifier: randomID(), Cookie: randomID(), Reauth: reauth, Silent: !reauth && r.URL.Query().Get("check") == "1", Expires: time.Now().Add(5 * time.Minute)}
+	f.Session = v.ID
+	f.Language = appcatalog.SelectLanguage(r.URL.Query().Get("lang"), r.Header.Get("Accept-Language"), s.config.Language)
+	if f.Silent && r.URL.Query().Get("frame") != "" {
+		f.FrameNonce = r.URL.Query().Get("frame")
+		f.Session = v.ID
+		f.Expires = time.Now().Add(time.Minute)
+	}
 	if theme := r.URL.Query().Get("theme"); theme == "dark" || theme == "default" {
 		f.Theme = theme
 	}
@@ -242,16 +266,56 @@ func (s *Server) begin(w http.ResponseWriter, r *http.Request, v Session, reauth
 		failure(w, 503, "capacity_reached")
 		return
 	}
-	cookie(w, flowCookie, f.Cookie, 300)
+	cookie(w, checkFlowCookie(f), f.Cookie, 300)
 	http.Redirect(w, r, s.oidc.authorizeURL(f), http.StatusSeeOther)
 }
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
-	if v, ok := s.session(r); r.URL.Query().Get("check") == "1" && ok && !v.Anonymous {
+	if values, present := r.URL.Query()["frame"]; present {
+		frame := r.URL.Query().Get("frame")
+		if len(values) != 1 || len(r.URL.Query()["check"]) != 1 || r.URL.Query().Get("check") != "1" || !validCheckNonce(frame) {
+			failure(w, 400, "invalid_request")
+			return
+		}
+		v, ok := s.session(r)
+		if !ok || !silentLoginAllowed(r) {
+			s.iamCheckResult(w, frame, "failed")
+		} else if !v.Anonymous {
+			s.iamCheckResult(w, frame, "current")
+		} else {
+			s.begin(w, r, v, false)
+		}
+		return
+	}
+	if r.URL.Query().Get("check") == "1" && !silentLoginAllowed(r) {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
-	s.begin(w, r, Session{}, false)
+	v, ok := s.session(r)
+	if ok && !v.Anonymous {
+		// Revalidate without emitting an API error into this navigation.
+		_, accountErr := s.oidc.account(r.Context(), v.Authentication)
+		person, directoryErr := s.directory.Person(v.Subject)
+		if accountErr == nil && directoryErr == nil && person.Anchor == v.Subject && person.GUID == v.DirectoryGUID && person.canAuthenticate(v.Authentication) {
+			if r.URL.Query().Get("check") != "1" && !s.store.markExplicitLogin(v.ID) {
+				failure(w, 401, "authentication_rejected")
+				return
+			}
+			cookie(w, signedOutCookie, "", -1)
+			http.Redirect(w, r, "/", http.StatusSeeOther)
+			return
+		}
+		if accountErr != nil && !errors.Is(accountErr, errDenied) || directoryErr != nil && !errors.Is(directoryErr, errDenied) {
+			failure(w, 503, "identity_unavailable")
+			return
+		}
+		s.store.delete(v.ID)
+		v = Session{}
+	}
+	if r.URL.Query().Get("check") != "1" {
+		cookie(w, signedOutCookie, "", -1)
+	}
+	s.begin(w, r, v, false)
 }
 func (s *Server) reauth(w http.ResponseWriter, r *http.Request) {
 	v, _, _, ok := s.current(w, r)
@@ -273,14 +337,23 @@ func (s *Server) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f, ok := s.store.consumeFlow(query.Get("state"))
-	c, err := r.Cookie(flowCookie)
+	c, err := r.Cookie(checkFlowCookie(f))
 	if !ok || f.Logout || err != nil || subtle.ConstantTimeCompare([]byte(c.Value), []byte(f.Cookie)) != 1 || f.Reauth != (r.URL.Path == "/oidc/reauth-callback") {
 		failure(w, 401, "authentication_rejected")
 		return
 	}
-	cookie(w, flowCookie, "", -1)
+	cookie(w, checkFlowCookie(f), "", -1)
+	if f.FrameNonce != "" {
+		v, valid := s.session(r)
+		if !valid || v.ID != f.Session || !v.Anonymous {
+			s.iamCheckResult(w, f.FrameNonce, "failed")
+			return
+		}
+	}
 	reject := func() {
-		if f.Silent {
+		if f.FrameNonce != "" {
+			s.iamCheckResult(w, f.FrameNonce, "failed")
+		} else if f.Silent {
 			http.Redirect(w, r, "/?iam_check=failed", http.StatusSeeOther)
 		} else {
 			failure(w, 401, "authentication_rejected")
@@ -290,7 +363,11 @@ func (s *Server) callback(w http.ResponseWriter, r *http.Request) {
 		if f.Silent && query.Get("code") == "" {
 			switch query.Get("error") {
 			case "login_required", "interaction_required", "consent_required", "account_selection_required":
-				http.Redirect(w, r, "/?iam_check=required", http.StatusSeeOther)
+				if f.FrameNonce != "" {
+					s.iamCheckResult(w, f.FrameNonce, "required")
+				} else {
+					http.Redirect(w, r, "/?iam_check=required", http.StatusSeeOther)
+				}
 				return
 			}
 		}
@@ -318,16 +395,30 @@ func (s *Server) callback(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else {
-		if old, valid := s.session(r); valid {
-			s.store.delete(old.ID)
-		}
 		expires := time.Now().Add(s.config.SessionTTL)
 		if a.Expires.Before(expires) {
 			expires = a.Expires
 		}
 		v := Session{ID: randomID(), CSRF: randomID(), DirectoryGUID: p.GUID, Authentication: a, Expires: expires}
-		if !s.store.add(v) {
-			failure(w, 503, "capacity_reached")
+		if !f.Silent {
+			v.LoginGeneration = randomID()
+		}
+		if f.FrameNonce != "" {
+			// A late iframe must not sign the browser in after timeout or
+			// navigation. The still-active parent confirms this result with
+			// its original anonymous session and CSRF token first.
+			f.State = "check:" + f.FrameNonce
+			f.Expires = time.Now().Add(30 * time.Second)
+			f.Pending = &v
+			if !s.store.addFlow(f) {
+				reject()
+				return
+			}
+			s.iamCheckResult(w, f.FrameNonce, "authorized")
+			return
+		}
+		if !s.store.completeLogin(f.Session, v) {
+			reject()
 			return
 		}
 		cookie(w, sessionCookie, v.ID, int(time.Until(expires).Seconds()))
@@ -367,13 +458,20 @@ func (s *Server) current(w http.ResponseWriter, r *http.Request) (Session, Perso
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
-	v, ok := s.session(r)
+	// A callback may have rotated this browser's session while the request
+	// was in flight. Its old CSRF binding can only revoke that same family.
+	c, err := r.Cookie(sessionCookie)
+	v, ok := Session{}, false
+	if err == nil {
+		v, ok = s.store.logoutSession(c.Value)
+	}
 	if !ok || !s.csrf(r, v) {
 		failure(w, 403, "csrf_rejected")
 		return
 	}
 	s.store.delete(v.ID)
 	cookie(w, sessionCookie, "", -1)
+	cookie(w, signedOutCookie, "1", 30*24*60*60)
 	s.logoutResponse(w, v, !v.Anonymous || r.URL.Path == "/api/logout/complete")
 }
 

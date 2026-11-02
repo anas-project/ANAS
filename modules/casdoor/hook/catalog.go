@@ -80,11 +80,20 @@ func projectCatalogApplications(e map[string]string, c appcatalog.Catalog, appli
 		}
 		for _, raw := range *applications {
 			candidate := raw.(map[string]any)
+			// Casdoor can restore Built-in before loading the directory app.
+			// Both entry apps therefore need the guarded adapter; explicit
+			// recovery and built-in identities still keep their native routing.
+			if candidate["name"] == "app-anas-directory" || candidate["name"] == "app-built-in" {
+				candidate["pageHtml"] = portalEntryHTML(entry.URL)
+			}
 			if candidate["organization"] != "anas" || candidate["disableSignin"] == true {
 				continue
 			}
 			candidate["forgetUrl"] = strings.TrimRight(entry.URL, "/") + "/#/recover"
 			candidate["signinItems"] = directorySigninItems()
+			if candidate["name"] != "app-anas-directory" {
+				candidate["pageHtml"] = portalSigninHTML(entry.URL, false)
+			}
 		}
 	}
 	return nil
@@ -110,7 +119,7 @@ func directorySigninItems() []any {
 		case "Providers":
 			item["customCss"] = ".provider-img{width:30px;margin:5px}.provider-big-img{margin-bottom:10px}"
 		case "Forgot password?":
-			item["label"] = "首次／到期改密 · Set new password"
+			item["label"] = "Set a first or expired password"
 			item["customCss"] = ".login-forget-password{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-bottom:20px}"
 		}
 		items = append(items, item)

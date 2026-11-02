@@ -1,3 +1,4 @@
+// TEST_CASES: PORTALSSO-T-001
 package main
 
 import (
@@ -82,7 +83,7 @@ func TestIAMCheckRejectsUnboundAndAmbiguousCallbacks(t *testing.T) {
 func TestIAMCheckCreatesSessionWithoutFresheningAuthentication(t *testing.T) {
 	f := newFixture(t)
 	at := time.Now().Add(-20 * time.Minute).Unix()
-	flow := Flow{State: "state", Cookie: "browser", Nonce: "nonce", Verifier: "verifier", Silent: true, Expires: time.Now().Add(time.Minute)}
+	flow := Flow{State: "state", Cookie: "browser", Session: f.session.ID, Nonce: "nonce", Verifier: "verifier", Silent: true, Expires: time.Now().Add(time.Minute)}
 	f.server.store.addFlow(flow)
 	f.claims = map[string]any{"iss": f.iam.URL, "sub": f.person.Anchor, "aud": "portal", "nonce": "nonce", "iat": time.Now().Unix(), "exp": time.Now().Add(time.Hour).Unix(), "auth_time": at}
 	w := silentRequest(f, "/oidc/callback?state=state&code=code", &http.Cookie{Name: flowCookie, Value: "browser"})

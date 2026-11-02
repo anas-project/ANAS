@@ -349,3 +349,6 @@ PostgreSQL 会话后端显式依赖 `libdbd-pg-perl`。入口在启动 FastCGI �
 ### 应用图标来源
 
 应用入口的512px PNG由 `applications.icons.source` 声明。`assets/icon-source.json` 保存官方出处、原件摘要、是否重绘及生成输入；官方原件一同保留。`node scripts/application-themes.mjs --check` 校验来源与原始/简约两套包；修改矢量后用 `--render` 重新生成，不在运行时加载SVG或下载外部图片。全站主题沿用共享应用目录，个人主题只影响门户。
+
+
+门户注销按当前 OIDC 会话执行；主动注销一个浏览器不会撤销同一用户的其他浏览器会话。目录撤权仍按用户范围执行。验收见根目录 IAM 登录入口与后台登出计划。
