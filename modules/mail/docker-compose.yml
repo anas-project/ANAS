@@ -69,6 +69,30 @@ services:
       - "traefik.http.routers.mail.tls=true"
       - "traefik.http.services.mail.loadbalancer.server.port=8080"
 
+  anas_mail_access_provision:
+    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail:0.1.0-r1
+    profiles: [provision]
+    user: "0:0"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      MAIL_IDENTITY_CONFIG: /run/anas/mail-identity/config.json
+      MAIL_DB_HOST: ${MAIL_DB_HOST}
+      MAIL_DB_PORT: ${MAIL_DB_PORT}
+      MAIL_DB_NAME: ${MAIL_DB_NAME}
+      MAIL_DB_USERNAME: ${MAIL_DB_USERNAME}
+      MAIL_DB_PASSWORD: ${MAIL_DB_PASSWORD}
+      ANAS_MAIL_ACCESS_REQUEST: ${ANAS_MAIL_ACCESS_REQUEST:-}
+    volumes:
+      - type: bind
+        source: ${ANAS_MODULE_RUNTIME_STATE_PATH}/identity
+        target: /run/anas/mail-identity
+        read_only: true
+        bind: {create_host_path: false}
+    entrypoint: [/anas-mail, mail-access-provider]
+    networks: [database]
+
   anas_mail_dms:
     image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail-dms:0.1.0-r1
     build:

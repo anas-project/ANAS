@@ -576,3 +576,11 @@ Modules with multiple public Web names may declare features.domain: true and fea
 platforms. Files elsewhere in a shared local build context do not become inputs merely by being in that context.
 Compose entries are matched by both context and Dockerfile; a second image built from the same context may have
 different shared inputs. This is a static gate and does not substitute for building the image.
+
+## Mail Access Webhook integration
+
+Status: approved target integration rules as of 2026-11-02; the formal Contract and subscription APIs are not fully implemented. Mail consumers must follow the [Chinese Mail Webhook and Module integration specification](/architecture/mail-access-webhooks). Its illustrative fields are not existing manifest capabilities.
+
+Register the consumer endpoint, protocol version, and required/supported notification, full-body, subscription-pagination and attachment/raw MIME retrieval interfaces. Registration grants no user access. The Module's mail settings must link to the Provider's published `configuration_url`; users select the receiving Module, their mailboxes, filters, delivery mode and optional history in mail. Capability declarations cannot automatically authorize history.
+
+Bind configuration and events to the same verified person anchor in a trusted identity domain. Validate signatures, audience bindings and current permissions; do not route by email address, arbitrary ledger IDs or the current browser account. Persist event receipt and process push, history, retries, overlapping subscriptions and pages idempotently using the local user and stable message ID. Acknowledge only after durable receipt; notification acknowledgement does not mean the complete original has been saved. Follow the specification for attachment/raw MIME access, revocation, expired cursors and recovery, and record real consumer acceptance in the Module's paired plan.

@@ -18,20 +18,23 @@ import (
 const resourceStateAPIVersion = "anas.resource-state/v1"
 
 type resourceActual struct {
-	ComputeIngress        *computeingress.Authorization `yaml:"compute_ingress,omitempty"`
-	ComputeImages         *computeimage.Snapshot        `yaml:"compute_images,omitempty"`
-	Host                  string                        `yaml:"host,omitempty"`
-	Port                  string                        `yaml:"port,omitempty"`
-	Database              string                        `yaml:"database,omitempty"`
-	Username              string                        `yaml:"username,omitempty"`
-	PasswordSecret        string                        `yaml:"password_secret,omitempty"`
-	Network               string                        `yaml:"network,omitempty"`
-	Endpoint              string                        `yaml:"endpoint,omitempty"`
-	Region                string                        `yaml:"region,omitempty"`
-	Bucket                string                        `yaml:"bucket,omitempty"`
-	AccessKeyID           string                        `yaml:"access_key_id,omitempty"`
-	SecretAccessKeySecret string                        `yaml:"secret_access_key_secret,omitempty"`
-	PathStyle             bool                          `yaml:"path_style,omitempty"`
+	ApplicationID               string                        `yaml:"application_id,omitempty"`
+	ApplicationCredentialSecret string                        `yaml:"application_credential_secret,omitempty"`
+	IdentityDomain              string                        `yaml:"identity_domain,omitempty"`
+	ComputeIngress              *computeingress.Authorization `yaml:"compute_ingress,omitempty"`
+	ComputeImages               *computeimage.Snapshot        `yaml:"compute_images,omitempty"`
+	Host                        string                        `yaml:"host,omitempty"`
+	Port                        string                        `yaml:"port,omitempty"`
+	Database                    string                        `yaml:"database,omitempty"`
+	Username                    string                        `yaml:"username,omitempty"`
+	PasswordSecret              string                        `yaml:"password_secret,omitempty"`
+	Network                     string                        `yaml:"network,omitempty"`
+	Endpoint                    string                        `yaml:"endpoint,omitempty"`
+	Region                      string                        `yaml:"region,omitempty"`
+	Bucket                      string                        `yaml:"bucket,omitempty"`
+	AccessKeyID                 string                        `yaml:"access_key_id,omitempty"`
+	SecretAccessKeySecret       string                        `yaml:"secret_access_key_secret,omitempty"`
+	PathStyle                   bool                          `yaml:"path_style,omitempty"`
 
 	// compute records the fence, never the key material inside it.
 	Sandbox                      string `yaml:"sandbox,omitempty"`
@@ -98,6 +101,13 @@ func (a *app) ensureResourcesFor(consumer, modulesRoot string) error {
 		}
 		env := a.moduleEnv(providerDir)
 		switch request.Contract {
+		case "mail_access":
+			if err := a.validateMailAccessBinding(request); err != nil {
+				return err
+			}
+			if err := a.projectMailAccessProviderEnv(env, request); err != nil {
+				return err
+			}
 		case "relational_database":
 			if err := projectRelationalDatabaseProviderEnv(env, request); err != nil {
 				return err
@@ -241,6 +251,12 @@ func (a *app) saveResourceReady(request ResourceRequest, providerEnv map[string]
 		ProvisionedAt: created, ReconciledAt: now,
 	}
 	switch request.Contract {
+	case "mail_access":
+		v, err := a.mailAccessValues(request)
+		if err != nil {
+			return err
+		}
+		state.Actual = resourceActual{Endpoint: v["BASE_URL"], IdentityDomain: v["IDENTITY_DOMAIN"], ApplicationID: v["APPLICATION_ID"], ApplicationCredentialSecret: request.SecretKey}
 	case "relational_database":
 		prefix := defaultEnvPrefix(request.Interface)
 		state.Actual = resourceActual{

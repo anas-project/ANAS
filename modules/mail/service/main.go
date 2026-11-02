@@ -199,6 +199,13 @@ func run() error {
 	return err
 }
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "mail-access-provider" {
+		if err := mailAccessProvider(os.Args[2:], os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "healthcheck" {
 		client := &http.Client{Timeout: 3 * time.Second}
 		r, err := client.Get("http://127.0.0.1:8080/healthz")
@@ -207,6 +214,20 @@ func main() {
 		}
 		r.Body.Close()
 		if r.StatusCode != 200 {
+			os.Exit(1)
+		}
+		return
+	}
+	if len(os.Args) == 4 && strings.HasPrefix(os.Args[1], "mail-access-") {
+		if err := mailWebhookCommand(os.Args[1:]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+	if len(os.Args) == 4 && (os.Args[1] == "mail-api-register" || os.Args[1] == "mail-api-rotate") {
+		if err := mailAPICommand(os.Args[1:]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
 		return

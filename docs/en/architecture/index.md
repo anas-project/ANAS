@@ -1,5 +1,19 @@
 # Architecture
 
+## Mail Access Webhook API (approved design; not fully implemented)
+
+The [Chinese contract design](/architecture/mail-access-contract) now scopes `mail_access` to Webhooks and subscription-scoped retrieval. Application IMAP and general whole-mailbox reading remain separate interfaces deferred until consumers need them. Existing internal IMAP and Webmail retain their roles.
+
+The [Chinese Webhook and Module integration specification](/architecture/mail-access-webhooks) defines notification/body modes, a published configuration URL, stable globally unique message and event IDs, verified user routing, durable idempotency, subscription pagination, optional historical backfill, attachment/raw MIME retrieval, revocation and missing-event recovery. Full-body delivery means complete text/HTML and attachment metadata; attachments and raw MIME use authenticated URLs. History is disabled by default and requires the user's selection in mail. Module capability declarations never enable it automatically.
+
+Registration and old whole-mailbox grant foundations have partial historical test evidence. Managed installation, the new identity/consent flow, subscriptions, content, pagination and outbound delivery remain incomplete. Provider results belong to the [mail plan](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/mail-access.md); real bookkeeping integration retains separate acceptance criteria. Retention, capacity and backend identity mapping remain implementation blockers.
+
+The [Chinese fixed-DMS prototype design](/architecture/mail-access-dms-readonly) records the completed
+M0 backend experiment: real TLS/IMAP permission checks, per-delegation connection termination and unaffected
+normal read/write controls. Synthetic introspection does not establish real user delegation or a
+released mail-access contract.
+The [Chinese subscription authorization design](/architecture/mail-access-delegation) describes authenticated application registration, configuration links and matching the same verified directory identity in the consumer and mail. Registration grants no mailbox access. Users choose recipients, their mailboxes, filters, delivery mode and optional history in mail. Long-lived subscriptions survive ordinary logout and remain revocable.
+
 ## anasd service APIs
 
 [Service API authentication and portal credentials](service-api.md) describes independent service

@@ -10,7 +10,7 @@ import (
 	"github.com/anas-project/ANAS/modules/mail/store"
 )
 
-//go:embed ui/index.html ui/mail.js ui/mail.css ui/setup.html ui/setup.js ui/addresses.html ui/addresses.js ui/address-words.js
+//go:embed ui/mail-access.html ui/mail-access.js ui/mail-access-words.js ui/index.html ui/mail.js ui/mail.css ui/setup.html ui/setup.js ui/addresses.html ui/addresses.js ui/address-words.js
 var mailUI embed.FS
 var uiLanguages = map[string]bool{"en": true, "zh-CN": true, "zh-TW": true, "de": true, "es": true, "fr": true, "ja": true, "ko": true}
 
@@ -50,7 +50,7 @@ func (s *loginHandler) asset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	path := strings.TrimPrefix(r.URL.Path, "/assets/")
-	if path != "mail.js" && path != "mail.css" && path != "setup.js" && path != "addresses.js" && path != "address-words.js" {
+	if path != "mail-access.js" && path != "mail-access-words.js" && path != "mail.js" && path != "mail.css" && path != "setup.js" && path != "addresses.js" && path != "address-words.js" {
 		loginError(w, 404, "not-found")
 		return
 	}

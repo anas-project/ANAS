@@ -517,3 +517,11 @@ README 和技术说明写明实际认证方式及原因，不得用 `access.mode
 `go run ./cmd/check-shared-build` 按每个 Dockerfile 实际 COPY 的源码跨平台检查依赖；同一个本地
 构建 context 内未复制的其他程序不算该镜像输入。Compose 按 context 与 Dockerfile 一起匹配，允许
 同一 context 的不同镜像有不同共享输入。这是静态门禁，不能替代镜像构建。
+
+## Mail Access Webhook 接入
+
+状态：2026-11-02 已确认的目标接入规范，正式 Contract／订阅接口尚未完整实现。接入邮件的 Module 必须遵守 [Mail Webhook 与 Module 接入规范](/architecture/mail-access-webhooks)，不能将本文示意字段直接写作已有 manifest 能力。
+
+Module 登记自己的接收端点、协议版本及必需／支持的通知、完整正文、订阅分页和附件／原文取件能力；登记不授权。邮件配置页使用 Provider 发布的 `configuration_url`，用户在 mail 选择接收模块、本人邮箱、过滤条件、实际模式及历史范围，模块声明不能自动开启历史读取。
+
+配置与事件按同一可信身份域的人员 anchor 绑定本地用户，验证签名、目标和当前权限；不能按邮件地址、任意账本 ID 或当前浏览器账号分派内容。持久保存事件接收状态，按用户和稳定邮件 ID 幂等处理推送、历史、重试、重叠订阅及分页；持久接收后才确认，通知确认不能当作完整原件已保存。附件／MIME 取件、撤销、游标失效和遗漏恢复遵循该规范，并在 Module 配套计划进行真实消费验收。

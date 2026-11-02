@@ -112,6 +112,11 @@ func deploymentSettings(e map[string]string, final bool) (settings, error) {
 	}
 	host, webmail, storage := e["MAIL_DOMAIN_PREFIX"]+"."+base, e["MAIL_WEBMAIL_DOMAIN_PREFIX"]+"."+base, "mailstore."+base
 	s.env["MAIL_DOMAIN"], s.env["MAIL_URL"] = host, origin(host)
+	dn, domainErr := ldap.ParseDN(e["SAMBA_DC_BASE_DN"])
+	if domainErr != nil || len(dn.RDNs) == 0 {
+		return s, errors.New("mail access identity domain unavailable")
+	}
+	s.env["ANAS_MAIL_ACCESS_WEBHOOK_IDENTITY_DOMAIN"] = "ldap-dn:" + strings.ToLower(dn.String())
 	s.env["MAIL_WEBMAIL_DOMAIN"], s.env["MAIL_WEBMAIL_URL"] = webmail, origin(webmail)
 	s.env["MAIL_DMS_HOST"] = storage
 	s.env["MAIL_LANGUAGE"] = appcatalog.SelectLanguage(e["MAIL_LANGUAGE"], "", e["DEFAULT_LANGUAGE"])

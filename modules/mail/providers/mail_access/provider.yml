@@ -1,0 +1,18 @@
+api_version: anas.provider/v1
+kind: ContractProvider
+contract: mail_access
+contract_version: 1.0.0
+interface: webhook
+operations:
+  ensure:
+    runtime: compose_run
+    service: anas_mail_access_provision
+    command: [ensure]
+  inspect:
+    runtime: compose_run
+    service: anas_mail_access_provision
+    command: [inspect]
+  revoke:
+    runtime: compose_run
+    service: anas_mail_access_provision
+    command: [revoke]

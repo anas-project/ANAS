@@ -2,6 +2,8 @@
 
 This section contains external investigation, candidate comparison, and technical selection only. Requirements, architecture, implementation plans, dated reviews, operating procedures, and development standards live in their own sections.
 
+- [Mail access Webhooks and polling](/research/mail-access-webhooks) — Chinese research, evidence as of 2026-11-01. Separates bookkeeping primary/additional mailbox reads from independent mail Webhooks, whose address filters can include aliases. Compares direct body delivery, attachments, original MIME and recovery; content delivery is not yet selected or implemented. Existing cloud-to-mail notifications do not establish mail-to-application support.
+
 - [Mail servers and ANAS integration](/research/mail-server-anas-integration-research) — Chinese original, evidence as of 2026-10-16. Compares ten mail servers/stacks for one primary address plus personal aliases sharing one inbox, AD/OIDC, self-service address management, stable identity, licensing, deployment and recovery. DMS and Stalwart are suggested for initial PoCs; no image pull, interoperability, resource or real-host acceptance is claimed.
 
 - [Casdoor application catalog and filtering](/research/casdoor-app-catalog) — Chinese original. Twelve isolated tests execute the pinned source's permission/list functions: user/group/role filtering, OR groups, policy defaults, admin bypass and membership removal. This is source evidence, not HTTP/browser or deployment acceptance. The proposed full catalog needs API/UI work beyond native Application fields.

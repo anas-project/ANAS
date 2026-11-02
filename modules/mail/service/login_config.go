@@ -148,6 +148,10 @@ func loginFromPrepared(ctx context.Context, cfg loginConfig, data loginStore, tr
 	if err != nil {
 		return nil, err
 	}
+	h.mailIdentityDomain, err = mailAccessIdentityDomain(cfg.Directory.BaseDN)
+	if err != nil {
+		return nil, err
+	}
 	h.language, h.portalURL = cfg.Language, cfg.PortalURL
 	if cfg.Addresses != nil {
 		h.addresses, err = identity.NewAddressManager(cfg.Directory, *cfg.Addresses, trust)

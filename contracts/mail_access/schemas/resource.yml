@@ -1,0 +1,26 @@
+type: object
+additional_properties: false
+required: [display_name, webhook_path, configuration_path, event_version, delivery_modes, interfaces, required_interfaces, supports_history, credential, deletion_policy]
+properties:
+  display_name: {type: string}
+  webhook_path: {type: string}
+  configuration_path: {type: string}
+  event_version: {enum: [anas.mail.event/v1]}
+  delivery_modes:
+    type: array
+    items: {enum: [notification, body]}
+  required_delivery_mode: {enum: [notification, body]}
+  interfaces:
+    type: array
+    items: {enum: [message_content, attachments, raw_mime, pagination]}
+  required_interfaces:
+    type: array
+    items: {enum: [message_content, attachments, raw_mime, pagination]}
+  supports_history: {type: boolean}
+  credential:
+    type: object
+    additional_properties: false
+    required: [policy]
+    properties:
+      policy: {enum: [generated]}
+  deletion_policy: {enum: [retain]}

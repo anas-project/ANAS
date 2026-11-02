@@ -490,6 +490,9 @@ func (a *app) resolveContractDependency(consumer string, module Module, dep Cont
 
 func resourceSecretKey(consumer, id, contract string) string {
 	suffix := "PASSWORD"
+	if contract == "mail_access" {
+		suffix = "APPLICATION_CREDENTIAL"
+	}
 	if contract == "object_storage" {
 		suffix = "SECRET_ACCESS_KEY"
 	}
@@ -626,7 +629,7 @@ func (m *resourceMaterializer) materialize(consumer string) error {
 				return err
 			}
 		}
-		if required.Contract == "relational_database" || required.Contract == "object_storage" || required.Contract == "compute" {
+		if required.Contract == "relational_database" || required.Contract == "object_storage" || required.Contract == "compute" || required.Contract == "mail_access" {
 			credential, ok := spec["credential"].(map[string]any)
 			policy, _ := credential["policy"].(string)
 			if !ok || policy != "generated" {
@@ -681,6 +684,14 @@ func (m *resourceMaterializer) materialize(consumer string) error {
 			}
 			objectBuckets[bucket], objectAccessKeys[accessKey] = identity, identity
 		}
+		if required.Contract == "mail_access" {
+			if err := validateMailAccessSpec(spec); err != nil {
+				return err
+			}
+			if err := a.validateMailAccessBinding(ResourceRequest{Consumer: consumer, ID: required.ID, Contract: required.Contract, Provider: provider, Interface: iface}); err != nil {
+				return err
+			}
+		}
 		var leaseSecretKey, leaseSecret string
 		if required.Contract == "compute" {
 			var err error
@@ -701,6 +712,9 @@ func (m *resourceMaterializer) materialize(consumer string) error {
 		generate := func() (string, error) { return randomPassword(credentialLength) }
 		if required.Contract == "compute" {
 			generate = func() (string, error) { return generateComputeClientCredential(consumer, required.ID) }
+		}
+		if required.Contract == "mail_access" {
+			generate = generateMailAccessCredential
 		}
 		credential, err := a.secrets.Ensure(secretKey, generate)
 		if err != nil {
@@ -751,6 +765,16 @@ func (a *app) publishModuleResources(consumer string) error {
 		values := map[string]string{}
 		sensitive := ""
 		switch request.Contract {
+		case "mail_access":
+			v, err := a.mailAccessValues(request)
+			if err != nil {
+				return err
+			}
+			prefix := mailAccessResourcePrefix(consumer, request.ID)
+			for k, value := range v {
+				values[prefix+k] = value
+			}
+			sensitive = prefix + "APPLICATION_SECRET"
 		case "relational_database":
 			name, _ := request.Spec["name"].(string)
 			principal, _ := request.Spec["principal"].(string)

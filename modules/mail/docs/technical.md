@@ -145,6 +145,7 @@ v9 用同一数据库事务内的触发器，将会话撤销和邮箱授权版�
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
 | `anas_mail` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail:0.1.0-r1` | `proxy, database, mail` | 6 |
+| `anas_mail_access_provision` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail:0.1.0-r1` | `database` | 1 |
 | `anas_mail_dms` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail-dms:0.1.0-r1` | `mail` | 6 |
 | `anas_mail_webmail` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail-webmail:0.1.0-r1` | `proxy, mail, webmail_database` | 3 |
 <!-- generated:compose-topology:end -->
@@ -522,3 +523,31 @@ Worker 和 VPS 通知只接受包含各协议字段一次的明确 JSON 回执�
 AD 的受限写身份从 Samba 提供，只进入私有 `identity/config.json` 的 `Addresses`；原 reader 继续用于认证、目录与运行投影。PostgreSQL v26 的 `mail.address_audit` 在目录写入前持久记录操作者、目标及操作意图，再写结果；中断保持 unknown，审计失败不报告完整成功。原生目录占用仍是权威，不把审计表变成地址副本。目录保存不表示 DMS 或公网收发就绪。
 
 本轮为本地代码、Go 与浏览器候选验证。真实 AD 写身份 ACL、v25→v26 数据库升级、Casdoor/LLNG 再认证及正式部署仍需按根计划验收。
+
+## 旧 Mail API 基础（历史候选）
+
+当前服务增加 `/api/mail/v1/discovery`、`authorizations`、`token`、`grants`、`grants/revoke` 和只返回当前授权的 `grant`。v27 `mail_api.sql` 追加应用登记、长期整箱委托、一次性代码和短期 token；历史 SQL 保持原文。授权入口要求现有已验证会话、近期认证、固定 Origin、明确同意、精确回调及 S256；兑换和续取只接受服务端应用身份，不接受 Cookie／Origin。目录故障拒绝且不在预检时消费授权码，响应前再次检查本地授权。普通退出不取消长期委托，明确失权永久撤销；普通地址配置变化使旧 token 失效，确认投影后可按原整箱同意续取。
+
+服务端 `mail-api-register PRIVATE_REQUEST PRIVATE_RESULT` 和 `mail-api-rotate PRIVATE_REQUEST PRIVATE_RESULT` 是安装接线前的受控基础入口，使用已有 MAIL_DB_* 配置。输入为 0600／0400 普通 JSON；输出必须不存在，创建为 0600，不向日志输出秘密。登记输入为 instance_key、display_name、redirect_uri，轮换输入为 application_id。重复登记只返回原元数据；秘密丢失可显式轮换。应用秘密／代码／token 分别使用 map_／mac_／mat_ 前缀并仅存摘要；代码有效 2 分钟、token 有效 5 分钟，长期委托不固定到期。轮换终止旧代码和 token，保留用户委托。
+
+这还不是完整 Mail API 交付：该历史阶段的正式 Provider、用户配置与客户端缺口已由下文配置候选推进；HTTPS 内容适配和邮件投递仍未接通。发现只报告实际能力，content、webhooks 为 false；不能据本阶段推断真实 IAM／DMS 内容或最终邮件投递通过。旧授权不转换为新版订阅。完整设计见根 docs/architecture/mail-access-contract.md，验收记录见根 dev-docs/plans/mail-access.md。
+
+
+## Mail Access Webhook 配置（2026-11-02 候选）
+
+`mail_access` 现在专注 Webhook；应用 IMAP 和通用整箱主动读取独立延后。v28 追加 `mail_webhooks.sql`，保留 v1—v27 原文；新表保存 Provider ID、应用声明、短期绑定、人员映射和有版本的订阅，旧整箱授权不迁移。
+
+`GET /api/mail/v1/discovery` 发布固定 HTTPS `configuration_url`、Provider ID、目录身份域与实际能力。身份域由私有 `Directory.BaseDN` 规范化成 `ldap-dn:<DN>`；anchor 来自已验证目录人员。模块可经服务端 Basic 身份发起 `POST /api/mail/v1/link-requests`，随后用户在 `/mail-access/settings` 保存本人订阅。两端 anchor 相同用于校验同一人，点击保存表达所选邮箱／过滤／权限范围的授权，无额外授权确认页。
+
+私有命令 `mail-access-register|inspect|rotate|revoke PRIVATE_REQUEST PRIVATE_RESULT` 读取既有 `MAIL_DB_*` 和 `MAIL_IDENTITY_CONFIG`。登记输入为 `declaration`，含 `instance_key`、`display_name`、`identity_domain`、同一固定 HTTPS origin 下的 `webhook_uri`／`configuration_entry_uri`、`event_version=anas.mail.event/v1`、`delivery_modes`、可选 `required_delivery_mode`、`interfaces`／`required_interfaces` 和 `supports_history`。模式为 notification/body；接口为 message_content/attachments/raw_mime/pagination。其他操作只传 application_id。输入为私有普通 JSON 文件；输出必须不存在，创建为 0600。应用秘密使用 mwa_ 前缀且仅存摘要，登记重试不回显原秘密；mwl_ 绑定请求有效 5 分钟且仅一次保存可消费。轮换作废未使用的绑定请求；注销永久撤销应用的绑定和订阅，不能原实例重登复活。
+
+配置 API 只接受 mail 会话与同源、无查询参数、无重复／大小写别名字段的 JSON。保存一箱一订阅，选择 mailbox/addresses 范围、通知／完整正文、独立内容权限和 none/since/all 历史；默认不导入历史。地址过滤仅可选择当前邮箱的活动地址。版本冲突返回 409；人员／应用／邮箱不能借编辑改变。`subscriptions/revoke` 只撤销本人的指定版本；普通退出不影响长期订阅，目录停用／邮箱停用或归属改变永久撤销。临时目录错误拒绝保存，不误记永久撤权。配置页支持八种界面语言。
+
+当前交付登记、Core 凭据和配置能力：`installation_contract` 为 true；`webhooks`、`content`、`pagination` 为 false，订阅为 pending_implementation。真实消费 Module 包装／IAM 验收、签名发送、授权取件与历史补漏仍待完成。全局邮件／事件 ID 的规范已经声明，尚无生成实现，不能将配置行 ID 当成邮件 ID。测试范围与证据见根 dev-docs/plans/mail-access.md。
+
+
+### 正式 Contract Provider 与 Core 凭据（2026-11-02）
+
+`contracts/mail_access` 与 `providers/mail_access/provider.yml` 已声明 `webhook` 接口；Core 在 Secret Store 为资源生成固定应用 UUID／密钥，只向所属消费方投影。Provider 作业 `mail-access-provider ensure|inspect|revoke` 读取私有作业环境，返回非秘密元数据；登记只存摘要，安装重试不能覆盖地址、轮换或撤销。`installation_contract=true` 只表示该登记协议可用，不表示投递/内容能力可用。
+
+移除消费资源先在旧 Mail／数据库运行时撤销应用，失败阻止移除；元数据保留，旧安装回滚不会恢复订阅。重新接入须使用新资源身份并重新保存订阅。Core 自动轮换仍未实现。消费资源字段、Secret 投影名及操作边界见 `contracts/mail_access/docs/technical.md`。记账已接入服务端配置跳转和本地人员绑定，正式记账 Module 包装仍由记账 M7 跟踪。

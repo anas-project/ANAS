@@ -1184,6 +1184,7 @@ func activateDeployment(base, id string, opts activateOptions) error {
 		return nil
 	}
 	var oldApp *app
+	mailRevocations := map[string]string{}
 	var oldRoot string
 	quiesced := false
 	if active.ActiveDeployment != "" {
@@ -1233,6 +1234,9 @@ func activateDeployment(base, id string, opts activateOptions) error {
 				Detail: map[string]any{"blocked": blockers},
 				Exit:   exitPrecondition,
 			}
+		}
+		if mailRevocations, err = revokeRemovedMailApplications(oldApp, current, target); err != nil {
+			return err
 		}
 		if tempSwitch {
 			if err := newApp.beginTemporaryTransition(id, desiredRoot); err != nil {
@@ -1321,6 +1325,9 @@ func activateDeployment(base, id string, opts activateOptions) error {
 	revocations, err := revokeRemovedComputeLeases(oldApp, current, target, opts.allowRisky)
 	if err != nil {
 		return failTemporaryActivation(base, id, "resource_revoke_failed", err, newApp, newRoot, oldApp, oldRoot, opts.json)
+	}
+	for identity, outcome := range mailRevocations {
+		revocations[identity] = outcome
 	}
 	if err := retainRemovedResources(base, current, target, revocations); err != nil {
 		return failTemporaryActivation(base, id, "resource_state_failed", err, newApp, newRoot, oldApp, oldRoot, opts.json)

@@ -41,6 +41,7 @@ type directoryReader interface {
 type loginHandler struct {
 	origin              *url.URL
 	issuer              string
+	mailIdentityDomain  string
 	store               loginStore
 	iam                 authenticator
 	reauthIAM           authenticator
@@ -115,6 +116,10 @@ func (s *loginHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), timeout)
 	defer cancel()
 	r = r.WithContext(ctx)
+	if isMailAPIPath(r.URL.Path) {
+		s.mailAPI(w, r)
+		return
+	}
 	switch r.Method + " " + r.URL.Path {
 	case "GET /api/addresses/people":
 		s.addressPeople(w, r)
@@ -122,9 +127,11 @@ func (s *loginHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.addressPage(w, r)
 	case "GET /api/addresses", "POST /api/addresses":
 		s.addressAPI(w, r)
+	case "GET /mail-access/settings":
+		s.webhookPage(w, r)
 	case "GET /":
 		s.home(w, r)
-	case "GET /assets/mail.js", "GET /assets/mail.css", "GET /assets/setup.js", "GET /assets/addresses.js", "GET /assets/address-words.js":
+	case "GET /assets/mail-access.js", "GET /assets/mail-access-words.js", "GET /assets/mail.js", "GET /assets/mail.css", "GET /assets/setup.js", "GET /assets/addresses.js", "GET /assets/address-words.js":
 		s.asset(w, r)
 	case "GET /setup":
 		s.setupPage(w, r)
@@ -283,7 +290,10 @@ func (s *loginHandler) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setLoginCookie(w, sessionCookie, secret, max(1, int(time.Until(expires).Seconds())))
-	if target, ok := uniqueCookie(r, addressReturnCookie); ok && (target == "self" || addressOwner.MatchString(target)) {
+	if target, ok := uniqueCookie(r, webhookReturnCookie); ok && target == "settings" {
+		setLoginCookie(w, webhookReturnCookie, "", -1)
+		http.Redirect(w, r, "/mail-access/settings", http.StatusSeeOther)
+	} else if target, ok := uniqueCookie(r, addressReturnCookie); ok && (target == "self" || addressOwner.MatchString(target)) {
 		setLoginCookie(w, addressReturnCookie, "", -1)
 		path := "/addresses"
 		if target != "self" {

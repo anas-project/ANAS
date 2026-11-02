@@ -41,6 +41,12 @@ dependencies:
       selected_by: db_type
       interfaces: [postgres]
       default: postgres
+contracts:
+  provides:
+    - name: mail_access
+      version: 1.0.0
+      interface: webhook
+      implementation: providers/mail_access/provider.yml
 resources:
   requires:
     - id: primary_database
@@ -84,6 +90,7 @@ config:
     service_api_socket_dir: ""
   must_resolve: [language]
   exports:
+    - ANAS_MAIL_ACCESS_WEBHOOK_IDENTITY_DOMAIN
     - ANAS_IAM_CLIENT__MAIL__*
   consumes:
     - ANAS_IAM_BINDING__MAIL__*

@@ -29,6 +29,7 @@
 
 | 文档 | 范围 | 创建 | 证据截至 |
 | --- | --- | --- | --- |
+| [邮箱应用 Webhook 与主动读取](./mail-access-webhooks.md) | 长期关联与独立 Webhook；正文直推、附件、地址／别名筛选及恢复成本比较 | 2026-11-01 | 2026-11-01 |
 | [Docker 与 Podman 双环境兼容性](./docker-podman-compatibility.md) | Compose/API 复用、rootful 范围、引擎身份与网络阻碍及 PoC 边界 | 2026-10-03 | 2026-10-03 |
 | [Casdoor 应用目录与权限过滤](./casdoor-app-catalog.md) | 固定源码 12 场景实验、默认允许/管理员绕过、元数据与页面缺口 | 2026-10-03 | 2026-10-03 |
 | [用户门户的身份与目录能力](./user-portal-identity-capabilities.md) | Casdoor 当前本人权限、原生配置再认证与联合登出，Samba 改密/最小 ACL/稳定成员操作；门户未实现 | 2026-10-12 | 2026-10-12 |

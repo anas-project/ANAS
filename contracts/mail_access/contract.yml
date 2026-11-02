@@ -1,0 +1,21 @@
+api_version: anas.contract/v1
+kind: Contract
+name: mail_access
+version: 1.0.0
+interfaces: [webhook]
+resource:
+  schema: schemas/resource.yml
+  identity: [consumer, resource_id]
+operations:
+  ensure:
+    request_schema: schemas/request.yml
+    result_schema: schemas/result.yml
+    required: true
+  inspect:
+    request_schema: schemas/request.yml
+    result_schema: schemas/result.yml
+    required: true
+  revoke:
+    request_schema: schemas/request.yml
+    result_schema: schemas/result.yml
+    required: true

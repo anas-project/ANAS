@@ -1,0 +1,8 @@
+type: object
+additional_properties: false
+required: [application_id, application_credential_secret, endpoint, identity_domain]
+properties:
+  application_id: {type: string}
+  application_credential_secret: {type: string}
+  endpoint: {type: string}
+  identity_domain: {type: string}

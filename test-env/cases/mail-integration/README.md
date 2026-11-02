@@ -840,7 +840,7 @@ python3 test-env/scripts/server-mail-store-runtime-e2e.py
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-033`、`MAILMOD-R-052`、`MAILMOD-R-058`、`MAILMOD-R-041`、`MAILMOD-R-054`、`MAILMOD-R-048`、`MAILMOD-R-040`、`MAILMOD-R-036`、`MAILMOD-R-062`、`MAILMOD-R-066`
 - 需求复核摘要：`sha256:6960133b1f4cfe6a8dc0941edbf3d5d6ab44ce43b8808c9a722205baa8da38b0`
-- 实现复核摘要：`sha256:28fcd6a6edec657c934708f465e174d3b67d0dd86d83eb1a072a2494edc89167`
+- 实现复核摘要：`sha256:ff5ddbfd60d50720ba59740d8a8522888ea857e288e85f64b7e13eb3a666d1cf`
 - Fixture：finance 专用 PostgreSQL、正式 RouteSync、受控 TLS 云源和 DMS 回读；不是真实 Cloudflare 或完整地址移交验收
 - 目标能力：`ssh`、`private-docker`、`postgres`、`https`
 - Oracle 来源：`database`、`api`、`network`
@@ -967,7 +967,7 @@ node test-env/scripts/mail-cloudflare-rules-e2e.mjs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-015`、`MAILMOD-R-014`
 - 需求复核摘要：`sha256:36ee31ff91a14ac471df01c0968f8d2d77a3ca86157b635b7f64e1737abcbeff`
-- 实现复核摘要：`sha256:3f0504637b3a826b32fb5f698104b3ecbe3145ce196a2fd52deb13aaf809cd07`
+- 实现复核摘要：`sha256:80cf0c5bd48e87b4128068797b88fba5b7b5d64f6dcdbb797e7a0c906e3cc33f`
 - Fixture：本机受控 IAM/目录 HTTP、正式邮件和门户 UI；专用 Docker 中的真实 PostgreSQL 与新建 MAILSCHEMA.INVALID 目录。真实 IAM 和完整邮件下游另验
 - 目标能力：`https`、`browser`、`ssh`、`docker`
 - Oracle 来源：`api`、`ui`、`database`
