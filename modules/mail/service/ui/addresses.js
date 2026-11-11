@@ -6,9 +6,11 @@ const t=(key,args={})=>{let text=(words[language]||words.en)[key]||key;for(const
 function el(tag,text,attrs={}){const node=document.createElement(tag);if(text!=null)node.textContent=text;for(const [key,value]of Object.entries(attrs))node.setAttribute(key,value);return node;}
 function button(text,run,style=''){const node=el('button',text,{type:'button',class:style});node.addEventListener('click',run);return node;}
 function notice(text,bad=false){const node=document.getElementById('notice');node.textContent=text;node.className=bad?'notice error':'notice';}
+const withLanguage=path=>{const url=new URL(path,location.origin);url.searchParams.set('lang',language);return url.pathname+url.search;};
 async function api(path,data){
- const response=await fetch(path,{credentials:'same-origin',cache:'no-store',...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})});
- const result=await response.json();
+ let response;
+ try{response=await fetch(path,{credentials:'same-origin',cache:'no-store',...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})});}catch{throw Error(t('mail_management_unavailable'));}
+ const result=await response.json().catch(()=>({}));
  if(!response.ok){
   if(response.status===401){location.assign('/addresses'+location.search);throw Error(t('authentication_required'));}
   if(result.error==='recent-authentication-required'){const link=document.getElementById('reauth');link.hidden=false;throw Error(t('recent_authentication_required'));}
@@ -47,7 +49,7 @@ async function mailManagement(parent,owner,current) {
   }
   function addressForm(action,box) {
     const form=el('form',null,{class:'profile-form'}),label=el('label',t('email'));
-    const input=el('input',null,{type:'email',name:'address',required:true,maxlength:254,placeholder:'name@'+view.policy.domains[0]});
+    const input=el('input',null,{type:'email',name:'address',required:true,maxlength:254,placeholder:'name@'+(view.policy.domains?.[0]||'example.org')});
     input.disabled=!!view.pending;label.append(input);
     const save=el('button',t(action==='additional.create'?'mailNewBox':'mailNewAlias'),{type:'submit',class:'primary'});save.disabled=!!view.pending;
     form.append(label,save);form.addEventListener('submit',event=>{event.preventDefault();if(form.reportValidity())submit(request(action,box,input.value));});return form;
@@ -55,13 +57,13 @@ async function mailManagement(parent,owner,current) {
   async function load() {
     try {view=(await api(path)).view;}catch(error){if(active())panel.replaceChildren(el('p',error.message,{class:'notice error'}));return;}
     if(!active())return;
-    panel.replaceChildren(el('h2',t('mailManageTitle')),el('p',t('mailDirectoryOnly'),{class:'muted'}),el('p',t('mailLimits',{boxes:view.policy.max_additional,aliases:view.policy.max_aliases}),{class:'muted'}));
+    panel.replaceChildren(el('h2',t('mailCurrent')),el('p',t('mailDirectoryOnly'),{class:'muted'}),el('p',t('mailLimits',{boxes:view.policy.max_additional,aliases:view.policy.max_aliases}),{class:'muted'}));
     
     const pending=view.pending||lastRequest;
-    if(pending)panel.append(el('p',t('mailPendingOperation'),{class:'notice warning'}),button(t('mailRetry'),()=>submit(pending),'secondary'));
+    if(pending){const row=el('div',null,{class:'notice warning'});row.append(el('span',t('mailPendingOperation')),button(t('mailRetry'),()=>submit(pending),'secondary'));panel.append(row);}
     for(const box of view.mailboxes) {
-      const card=el('section',null,{class:'card'});card.append(el('h3',box.default_address),el('p',t(box.kind==='primary'?'primaryAddress':'mailIndependent'),{class:'muted'}));
-      if(box.state!=='active')card.append(el('p',box.state==='pending'?t('mailPendingOperation'):t('disabled'),{class:'muted'}));
+      const card=el('section',null,{class:'card'});card.append(el('p',t(box.kind==='primary'?'primaryAddress':'mailIndependent'),{class:box.kind==='primary'?'kind':'kind additional'}),el('h3',box.default_address));
+      if(box.state!=='active')card.append(el('p',box.state==='pending'?t('mailPendingOperation'):t('disabled'),{class:'state','data-status':box.state==='pending'?'pending':'disabled'}));
       for(const address of view.addresses.filter(item=>item.mailbox_id===box.id)) {
         const row=el('div',null,{class:'mail-row'});row.append(el('span',address.address,{class:'mono'}));
         if(address.state==='retained')row.append(el('span',t('mailRetained'),{class:'badge'}));
@@ -84,8 +86,8 @@ async function startAddresses(){
  document.getElementById('title').textContent=t('mailManageTitle');
  document.getElementById('person').textContent=[response.display_name,response.username].filter(Boolean).join(' · ');
  document.getElementById('reauth').href='/reauth'+(owner?'?owner='+encodeURIComponent(owner):'');
- if(response.can_manage_others){const form=document.getElementById('people-search');form.hidden=false;form.querySelector('label span').textContent=t('users');form.querySelector('button').textContent=t('search');form.onsubmit=async event=>{event.preventDefault();try{const result=await api('/api/addresses/people?q='+encodeURIComponent(form.querySelector('input').value));const list=document.getElementById('people');list.replaceChildren();for(const person of result.people)list.append(el('a',person.display_name||person.username,{href:'/addresses?owner='+encodeURIComponent(person.anchor)+'&lang='+encodeURIComponent(language)}));}catch(error){notice(error.message,true);}};}
- document.getElementById('home').textContent=t('mailOpenService');
+ if(response.can_manage_others){const form=document.getElementById('people-search');form.hidden=false;form.querySelector('label span').textContent=t('peopleLabel');form.querySelector('input').placeholder=t('peoplePlaceholder');form.querySelector('button').textContent=t('peopleSearch');form.onsubmit=async event=>{event.preventDefault();const list=document.getElementById('people'),submitButton=form.querySelector('button');submitButton.disabled=true;try{const result=await api('/api/addresses/people?q='+encodeURIComponent(form.querySelector('input').value));list.replaceChildren();for(const person of result.people)list.append(el('a',person.display_name||person.username,{href:'/addresses?owner='+encodeURIComponent(person.anchor)+'&lang='+encodeURIComponent(language)}));if(!result.people.length)list.append(el('p',t('noPeople'),{class:'muted'}));}catch(error){notice(error.message,true);}finally{submitButton.disabled=false;}};}
+ const home=document.getElementById('home');home.textContent=t('mailOpenService');home.href=withLanguage('/');
  document.getElementById('reauth').textContent=t('login');
  const select=document.getElementById('language');select.value=language;
  select.onchange=()=>{const url=new URL(location.href);url.searchParams.set('lang',select.value);location.assign(url.pathname+url.search);};

@@ -86,3 +86,18 @@ test('a delayed mailbox response cannot restore data after logout',async()=>{
   await page.waitForTimeout(100);await expect(page.locator('.mailbox')).toHaveCount(0);await expect(page.locator('#person')).toBeEmpty();
  }finally{release();await context.close();}
 });
+test('chosen language travels to the other management pages and open failures say so',async()=>{
+ const {context,page}=await fixture('en');try{
+  await context.route(origin+'/api/webmail/start',route=>route.fulfill({status:503,contentType:'application/json',body:'{"error":"unavailable"}'}));
+  await expect(page.locator('.mailbox')).toHaveCount(3);
+  await page.locator('#language').selectOption('de');
+  await expect(page).toHaveURL(origin+'/?lang=de');
+  await expect(page.locator('#addresses')).toHaveAttribute('href','/addresses?lang=de');
+  await expect(page.locator('#mail-access')).toHaveAttribute('href','/mail-access/settings?lang=de');
+  await expect(page.locator('#mail-access')).toHaveText('E-Mail-Webhooks');
+  await page.locator('.mailbox').first().getByRole('button').click();
+  await expect(page.locator('#status')).toHaveText('Postfach konnte nicht geöffnet werden. Bitte erneut versuchen.');
+  await expect(page.locator('.mailbox').first().getByRole('button')).toBeEnabled();
+  await page.goto(origin+'/?lang=ja');await expect(page.getByRole('heading',{level:1})).toHaveText('自分のメールボックス');
+ }finally{await context.close();}
+});

@@ -546,6 +546,12 @@ AD 的受限写身份从 Samba 提供，只进入私有 `identity/config.json` �
 当前交付登记、Core 凭据和配置能力：`installation_contract` 为 true；`webhooks`、`content`、`pagination` 为 false，订阅为 pending_implementation。真实消费 Module 包装／IAM 验收、签名发送、授权取件与历史补漏仍待完成。全局邮件／事件 ID 的规范已经声明，尚无生成实现，不能将配置行 ID 当成邮件 ID。测试范围与证据见根 dev-docs/plans/mail-access.md。
 
 
+### 管理页面界面（2026-11-11）
+
+首页、`/addresses`、`/setup` 和 `/mail-access/settings` 共用 `mail.css` 中的同一套亮/暗配色、顶部导航、卡片和状态标记；样式只来自同源样式表，不放宽 CSP。界面语言优先取地址中的 `?lang=`，其次为服务默认语言；首页切换语言后，跳转其他管理页的链接带上同一 `lang`，不写入浏览器存储。Webhook 页仅在查询只含一个已知 `lang` 时正常显示，与 `link_request` 混用或取值未知仍返回 400。
+
+首页打开邮箱或退出失败时显示对应错误，而非“无法读取邮箱”。地址管理页对非 JSON 错误显示本地化提示，人员搜索使用正确标签并在无结果时说明。上述为浏览器受控接口测试结果，不代表真实主机验收。
+
 ### 正式 Contract Provider 与 Core 凭据（2026-11-02）
 
 `contracts/mail_access` 与 `providers/mail_access/provider.yml` 已声明 `webhook` 接口；Core 在 Secret Store 为资源生成固定应用 UUID／密钥，只向所属消费方投影。Provider 作业 `mail-access-provider ensure|inspect|revoke` 读取私有作业环境，返回非秘密元数据；登记只存摘要，安装重试不能覆盖地址、轮换或撤销。`installation_contract=true` 只表示该登记协议可用，不表示投递/内容能力可用。

@@ -552,6 +552,12 @@ Configuration APIs require a mail session and same-origin JSON, with no query pa
 Registration, Core credential delivery and configuration are implemented: webhooks, content and pagination remain false; subscriptions report pending_implementation. Production consumer packaging/IAM acceptance, signed delivery, authorized retrieval and historical recovery remain unfinished. Stable mail/event IDs are specified but not generated yet; subscription IDs are not message IDs. See the root mail-access plan for test boundaries and evidence.
 
 
+### Management page interface (2026-11-11)
+
+The home page, `/addresses`, `/setup` and `/mail-access/settings` share one light/dark palette, top navigation, cards and status markers from `mail.css`; styling comes only from the same-origin stylesheet and CSP is unchanged. The interface language comes from `?lang=` first, then the service default. After a language change on the home page, links to the other management pages carry the same `lang`; nothing is written to browser storage. The Webhook page renders normally only when the query holds a single known `lang`; mixing it with `link_request` or an unknown value still returns 400.
+
+The home page reports mailbox-open and sign-out failures as such instead of "unable to load mailboxes". Address management shows a localized message for non-JSON errors, labels the people search correctly and states when no person matches. These are controlled-API browser test results, not real-host acceptance.
+
 ### Contract Provider and Core credentials (2026-11-02)
 
 The `mail_access/webhook` contract and Mail Provider now define `ensure`, `inspect` and `revoke`. Core owns a stable application UUID/secret in Secret Store and projects it only to the consuming resource. The private `mail-access-provider` Compose job stores a hash and returns metadata only. Retries cannot overwrite destinations, undo rotation or revive revoked subscriptions. Discovery advertises `installation_contract=true`; delivery/content capabilities remain false. Earlier notes about missing installation support describe the historical baseline.

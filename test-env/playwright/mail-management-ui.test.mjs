@@ -154,3 +154,15 @@ test('mail administrators search personnel and keep the displayed owner in write
   if(writes.length!==1||writes[0]!=='33333333-3333-4333-8333-333333333333')throw Error('Administrator wrote the wrong owner');
  }finally{await context.close();}
 });
+test('non-JSON failures show the localized message and people search labels are correct',async()=>{
+ let fail=true;
+ const {context,page}=await fixture('en',(route,json)=>{if(route.request().method()==='GET')return json(initialView());if(fail)return route.fulfill({status:502,contentType:'text/html',body:'<html>Bad gateway</html>'});return json({directory:'saved',audit:'saved'});},undefined,true);
+ try{
+  await context.route(origin+'/api/addresses/people?*',route=>route.fulfill({contentType:'application/json',body:'{"people":[]}'}));
+  const search=page.locator('#people-search');await expect(search.locator('label span')).toHaveText('Manage another person');await expect(search.locator('button')).toHaveText('Search people');
+  await search.locator('input').fill('nobody');await search.locator('button').click();await expect(page.locator('#people')).toHaveText('No matching people found.');
+  const form=page.locator('.mail-management form').last();await form.locator('input').fill('project@example.test');await form.locator('button').click();
+  await expect(page.locator('#notice')).toHaveText('Mailbox management is unavailable. Please retry later.');
+  await expect(page.locator('#home')).toHaveAttribute('href','/?lang=en');
+ }finally{await context.close();}
+});

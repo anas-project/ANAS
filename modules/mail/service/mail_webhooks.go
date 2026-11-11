@@ -240,7 +240,13 @@ func (s *loginHandler) webhookPage(w http.ResponseWriter, r *http.Request) {
 	if _, ok := s.webhookData(w); !ok {
 		return
 	}
-	if r.URL.RawQuery != "" || r.URL.ForceQuery {
+	// A single known lang only selects the interface language and carries no
+	// authority, so the page renders it like the plain address.
+	languageOnly := false
+	if q, err := url.ParseQuery(r.URL.RawQuery); err == nil && len(q) == 1 && len(q["lang"]) == 1 && uiLanguages[q.Get("lang")] {
+		languageOnly = true
+	}
+	if !languageOnly && (r.URL.RawQuery != "" || r.URL.ForceQuery) {
 		q, err := url.ParseQuery(r.URL.RawQuery)
 		// Link IDs confer no mailbox permission and are removed before rendering.
 		value := q.Get("link_request")

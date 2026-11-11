@@ -186,6 +186,14 @@ func TestPostgreSQLWebhookHTTP(t *testing.T) {
 	if status != 303 || len(cookies) != 1 || !cookies[0].HttpOnly || !cookies[0].Secure {
 		t.Fatal("clean link URL", status)
 	}
+	if status, _, _ = call("GET", "/mail-access/settings?lang=zh-CN", nil, "cookie", ""); status != 200 {
+		t.Fatal("language-only settings URL", status)
+	}
+	for _, query := range []string{"lang=xx", "lang=en&lang=de", "lang=en&link_request=" + link} {
+		if status, _, _ = call("GET", "/mail-access/settings?"+query, nil, "cookie", ""); status != 400 {
+			t.Fatal("ambiguous settings query", query, status)
+		}
+	}
 	status, raw, _ = call("POST", "/api/mail/v1/configuration", map[string]any{}, "cookie", server.URL)
 	if status != 200 || !strings.Contains(string(raw), `"linked_application_id":"`+app.Application.ID+`"`) || strings.Contains(string(raw), app.Secret) {
 		t.Fatal("configuration identity", status, string(raw))

@@ -29,7 +29,12 @@ window.ANAS_ADDRESS_WORDS={
   "login": "登录",
   "users": "用户管理",
   "search": "搜索应用名称或简介",
-  "access_denied": "这项操作不在你的权限范围内。"
+  "access_denied": "这项操作不在你的权限范围内。",
+  "peopleLabel": "代管其他人员",
+  "peopleSearch": "搜索人员",
+  "peoplePlaceholder": "姓名或用户名",
+  "noPeople": "没有找到匹配的人员。",
+  "mailCurrent": "当前邮箱"
  },
  "zh-TW": {
   "mailOutcomeSaved": "目錄已儲存，郵件服務狀態待確認。",
@@ -61,7 +66,12 @@ window.ANAS_ADDRESS_WORDS={
   "login": "登入",
   "users": "使用者管理",
   "search": "搜尋應用程式名稱或簡介",
-  "access_denied": "這項操作不在你的權限範圍內。"
+  "access_denied": "這項操作不在你的權限範圍內。",
+  "peopleLabel": "代管其他人員",
+  "peopleSearch": "搜尋人員",
+  "peoplePlaceholder": "姓名或使用者名稱",
+  "noPeople": "找不到相符的人員。",
+  "mailCurrent": "目前信箱"
  },
  "en": {
   "mailOutcomeSaved": "Directory saved. Mail service readiness awaits confirmation.",
@@ -93,7 +103,12 @@ window.ANAS_ADDRESS_WORDS={
   "login": "Sign in",
   "users": "User management",
   "search": "Search name or summary",
-  "access_denied": "This operation is outside your permissions."
+  "access_denied": "This operation is outside your permissions.",
+  "peopleLabel": "Manage another person",
+  "peopleSearch": "Search people",
+  "peoplePlaceholder": "Name or username",
+  "noPeople": "No matching people found.",
+  "mailCurrent": "Current mailboxes"
  },
  "ja": {
   "mailOutcomeSaved": "ディレクトリに保存しました。メールサービスの準備は確認待ちです。",
@@ -125,7 +140,12 @@ window.ANAS_ADDRESS_WORDS={
   "login": "サインイン",
   "users": "ユーザー管理",
   "search": "アプリ名または概要を検索",
-  "access_denied": "この操作を行う権限がありません。"
+  "access_denied": "この操作を行う権限がありません。",
+  "peopleLabel": "他のユーザーを管理",
+  "peopleSearch": "ユーザーを検索",
+  "peoplePlaceholder": "名前またはユーザー名",
+  "noPeople": "一致するユーザーが見つかりません。",
+  "mailCurrent": "現在のメールボックス"
  },
  "ko": {
   "mailOutcomeSaved": "디렉터리에 저장했습니다. 메일 서비스 준비 상태는 확인 대기 중입니다.",
@@ -157,7 +177,12 @@ window.ANAS_ADDRESS_WORDS={
   "login": "로그인",
   "users": "사용자 관리",
   "search": "앱 이름 또는 요약 검색",
-  "access_denied": "이 작업에 대한 권한이 없습니다."
+  "access_denied": "이 작업에 대한 권한이 없습니다.",
+  "peopleLabel": "다른 사용자 관리",
+  "peopleSearch": "사용자 검색",
+  "peoplePlaceholder": "이름 또는 사용자 이름",
+  "noPeople": "일치하는 사용자가 없습니다.",
+  "mailCurrent": "현재 메일함"
  },
  "fr": {
   "mailOutcomeSaved": "Annuaire enregistré. La disponibilité du courrier reste à confirmer.",
@@ -189,7 +214,12 @@ window.ANAS_ADDRESS_WORDS={
   "login": "Se connecter",
   "users": "Gestion des utilisateurs",
   "search": "Rechercher un nom ou un résumé",
-  "access_denied": "Cette opération dépasse vos autorisations."
+  "access_denied": "Cette opération dépasse vos autorisations.",
+  "peopleLabel": "Gérer une autre personne",
+  "peopleSearch": "Rechercher des personnes",
+  "peoplePlaceholder": "Nom ou identifiant",
+  "noPeople": "Aucune personne correspondante.",
+  "mailCurrent": "Boîtes actuelles"
  },
  "de": {
   "mailOutcomeSaved": "Verzeichnis gespeichert. Die Mail-Bereitschaft muss noch bestätigt werden.",
@@ -221,7 +251,12 @@ window.ANAS_ADDRESS_WORDS={
   "login": "Anmelden",
   "users": "Benutzerverwaltung",
   "search": "Name oder Beschreibung suchen",
-  "access_denied": "Dieser Vorgang liegt außerhalb Ihrer Berechtigungen."
+  "access_denied": "Dieser Vorgang liegt außerhalb Ihrer Berechtigungen.",
+  "peopleLabel": "Andere Person verwalten",
+  "peopleSearch": "Personen suchen",
+  "peoplePlaceholder": "Name oder Benutzername",
+  "noPeople": "Keine passende Person gefunden.",
+  "mailCurrent": "Aktuelle Postfächer"
  },
  "es": {
   "mailOutcomeSaved": "Directorio guardado. Falta confirmar la disponibilidad del correo.",
@@ -253,6 +288,11 @@ window.ANAS_ADDRESS_WORDS={
   "login": "Iniciar sesión",
   "users": "Gestión de usuarios",
   "search": "Buscar nombre o resumen",
-  "access_denied": "Esta operación está fuera de tus permisos."
+  "access_denied": "Esta operación está fuera de tus permisos.",
+  "peopleLabel": "Gestionar a otra persona",
+  "peopleSearch": "Buscar personas",
+  "peoplePlaceholder": "Nombre o usuario",
+  "noPeople": "No se encontraron personas.",
+  "mailCurrent": "Buzones actuales"
  }
 };
