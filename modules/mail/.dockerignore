@@ -1,4 +1,10 @@
 **
+!access/
+!access/**
+!smtpconfig/
+!smtpconfig/**
+!ingress/
+!ingress/**
 !store/
 !store/**
 !identity/

@@ -28,7 +28,7 @@ func TestPostgreSQLSubmissionUpgradeFromV24(t *testing.T) {
 	if _, err = tx.ExecContext(ctx, `CREATE SCHEMA mail; CREATE TABLE mail.schema_migration(version integer PRIMARY KEY, checksum text NOT NULL)`); err != nil {
 		t.Fatal(err)
 	}
-	if len(migrations) != 28 {
+	if len(migrations) != 29 {
 		t.Fatal("update the explicit upgrade fixture for a new schema")
 	}
 	for i, m := range migrations[:24] {

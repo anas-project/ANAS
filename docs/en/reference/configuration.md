@@ -5,11 +5,11 @@ This reference distinguishes settings with a structured `config.yml` entry from 
 ## Summary
 
 <!-- generated:configuration-summary:start -->
-- Built-in Modules: `26`
-- Declared parameters: `241` total (`18` global and `223` Module-owned; `219` structured Module parameters and `4` bare `env.*` parameters)
+- Built-in Modules: `27`
+- Declared parameters: `247` total (`18` global and `229` Module-owned; `225` structured Module parameters and `4` bare `env.*` parameters)
 - Resolution phases: `input_required` `2`, `must_resolve` `36`, unknown types `0`
-- Type distribution: `bool` `29`, `enum` `31`, `int` `36`, `string` `145`
-- Default-source distribution: `generated` `12`, `host` `8`, `inherited` `11`, `none` `9`, `runtime` `5`, `static` `196`
+- Type distribution: `bool` `29`, `enum` `34`, `int` `37`, `string` `147`
+- Default-source distribution: `generated` `12`, `host` `8`, `inherited` `11`, `none` `9`, `runtime` `5`, `static` `202`
 <!-- generated:configuration-summary:end -->
 - Control fields under `modules`, `administration`, `identity`, `dynamic_dns`, `rollback`, and `secrets` are structured but are not parameter-to-environment mappings, so they are not included in the parameter inventory.
 - Top-level `env:` is an intentionally open escape hatch for valid environment keys. Input is canonicalized to uppercase and must match `[A-Z_][A-Z0-9_]*`. The raw-only inventory below covers keys explicitly consumed by this repository, not every possible environment key.
@@ -199,7 +199,7 @@ configuration API, and Web forms must consume the same application-layer schema.
 only when that resolver cannot supply the value.
 
 <!-- generated:configuration-constraints:start -->
-Current explicit portable constraints: `42`.
+Current explicit portable constraints: `44`.
 
 | Parameter path | Portable constraints |
 | --- | --- |
@@ -211,6 +211,8 @@ Current explicit portable constraints: `42`.
 | `ai_agent.job_wallclock_minutes` | <code>minimum=1; maximum=1440</code> |
 | `ai_agent.reconcile_interval_seconds` | <code>minimum=30; maximum=86400</code> |
 | `ai_agent.repository_allowlist` | <code>pattern=&#34;^(?:[A-Za-z0-9._-]{1,64}/[A-Za-z0-9._-]{1,100}(?:,[A-Za-z0-9._-]{1,64}/[A-Za-z0-9._-]{1,100})*)?$&#34;</code> |
+| `bookkeeping.domain_prefix` | <code>min_length=1; max_length=63; pattern=&#34;^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$&#34;</code> |
+| `bookkeeping.max_original_bytes` | <code>minimum=1; maximum=1073740800</code> |
 | `casdoor.ldap_auto_sync_minutes` | <code>minimum=1</code> |
 | `eturnal.port` | <code>minimum=1; maximum=65535</code> |
 | `forgejo.actions_runner_image` | <code>format=&#34;json_object&#34;</code> |
@@ -252,6 +254,7 @@ Current explicit portable constraints: `42`.
 | --- | ---: | --- |
 | `global` | 18 | `global.base_domain`<br>`global.chinese_build_speedup`<br>`global.chinese_speedup`<br>`global.container_prefix`<br>`global.default_language`<br>`global.default_locale`<br>`global.dns_server`<br>`global.email`<br>`global.host_ip`<br>`global.host_lan_arp_check`<br>`global.host_lan_bridge_ip`<br>`global.host_lan_ip`<br>`global.ipv4`<br>`global.ipv6`<br>`global.network_prefix`<br>`global.temp_path`<br>`global.timezone`<br>`global.virtual_domain` |
 | `ai_agent` | 14 | `ai_agent.agent_runtime_images`<br>`ai_agent.agent_runtimes`<br>`ai_agent.daily_budget_usd`<br>`ai_agent.db_name`<br>`ai_agent.db_type`<br>`ai_agent.domain_prefix`<br>`ai_agent.egress_allowlist`<br>`ai_agent.enabled`<br>`ai_agent.execution_isolation`<br>`ai_agent.job_wallclock_minutes`<br>`ai_agent.language`<br>`ai_agent.reconcile_interval_seconds`<br>`ai_agent.repository_allowlist`<br>`ai_agent.workspace_scope` |
+| `bookkeeping` | 5 | `bookkeeping.db_type`<br>`bookkeeping.domain_prefix`<br>`bookkeeping.iam_protocol`<br>`bookkeeping.mail_interface`<br>`bookkeeping.max_original_bytes` |
 | `casdoor` | 4 | `casdoor.db_name`<br>`casdoor.db_type`<br>`casdoor.domain_prefix`<br>`casdoor.ldap_auto_sync_minutes` |
 | `collabora` | 5 | `collabora.admin_password`<br>`collabora.admin_username`<br>`collabora.auto_save`<br>`collabora.domain_prefix`<br>`collabora.log_level` |
 | `ddns_go` | 10 | `ddns_go.dns_provider`<br>`ddns_go.domain_prefix`<br>`ddns_go.interval`<br>`ddns_go.ipv4_gettype`<br>`ddns_go.ipv4_interface`<br>`ddns_go.ipv4_urls`<br>`ddns_go.ipv6_gettype`<br>`ddns_go.ipv6_interface`<br>`ddns_go.ipv6_urls`<br>`ddns_go.web_enabled` |
@@ -263,7 +266,7 @@ Current explicit portable constraints: `42`.
 | `lam` | 3 | `lam.admin_password`<br>`lam.domain_prefix`<br>`lam.language` |
 | `lego` | 2 | `lego.dns_provider`<br>`lego.dns_server` |
 | `llng` | 9 | `llng.background_logout_exceptions`<br>`llng.db_name`<br>`llng.db_type`<br>`llng.domain_prefix`<br>`llng.enable_test`<br>`llng.log_level`<br>`llng.manager_domain_prefix`<br>`llng.test_domain_prefix`<br>`llng.workers` |
-| `mail` | 14 | `mail.db_type`<br>`mail.domain_prefix`<br>`mail.iam_protocol`<br>`mail.ingress_capacity_bytes`<br>`mail.ingress_credentials`<br>`mail.ingress_sources`<br>`mail.language`<br>`mail.outbound_passwords`<br>`mail.outbound_routing`<br>`mail.service_api_credentials_dir`<br>`mail.service_api_socket_dir`<br>`mail.service_api_url`<br>`mail.service_api_workspace`<br>`mail.webmail_domain_prefix` |
+| `mail` | 15 | `mail.access_limits`<br>`mail.db_type`<br>`mail.domain_prefix`<br>`mail.iam_protocol`<br>`mail.ingress_capacity_bytes`<br>`mail.ingress_credentials`<br>`mail.ingress_sources`<br>`mail.language`<br>`mail.outbound_passwords`<br>`mail.outbound_routing`<br>`mail.service_api_credentials_dir`<br>`mail.service_api_socket_dir`<br>`mail.service_api_url`<br>`mail.service_api_workspace`<br>`mail.webmail_domain_prefix` |
 | `mariadb` | 3 | `mariadb.adminer_enabled`<br>`mariadb.forward_auth_interface`<br>`mariadb.root_password` |
 | `meshcentral` | 5 | `meshcentral.db_name`<br>`meshcentral.db_type`<br>`meshcentral.domain_prefix`<br>`meshcentral.iam_protocol`<br>`meshcentral.mps_port` |
 | `netbird` | 2 | `netbird.domain_prefix`<br>`netbird.iam_protocol` |
@@ -309,7 +312,7 @@ For example, `anas config set samba_fs.share_guest_read_only Yes` accepts the lo
 <!-- generated:configuration-effects:start -->
 | Module parameter effect | Parameters | Change outcome |
 | --- | ---: | --- |
-| `container_recreate` | 150 | Re-render and recreate the affected container or Compose project |
+| `container_recreate` | 156 | Re-render and recreate the affected container or Compose project |
 | `credential_rotate` | 11 | Use a credential-rotation transaction to update application state and the Secret Store together |
 | `data_migrate` | 22 | Migrate persistent data, a database, or membership before activation |
 | `hot_reload` | 16 | Apply through the declared management command; the current executor may conservatively recreate the container |

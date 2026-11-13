@@ -1,0 +1,121 @@
+api_version: anas.module/v1
+kind: Module
+name: bookkeeping
+version: 0.1.0
+revision: 1
+app_version: 0.1.0
+abi:
+  supports: [anas.module-hook/v1]
+title: ANAS Bookkeeping
+description: Personal bookkeeping with OIDC, PostgreSQL originals and signed Mail subscriptions.
+category: app
+status: developing
+applications:
+  - name: bookkeeping
+    display_name: {en: "ANAS Bookkeeping", zh-CN: "ANAS 记账", zh-TW: "ANAS 記帳", ja: "ANAS 経理", ko: "ANAS 장부", fr: "ANAS Comptabilité", de: "ANAS Buchhaltung", es: "ANAS Contabilidad"}
+    summary: {en: "Personal books and original documents", zh-CN: "个人账本与凭证原件", zh-TW: "個人帳本與憑證原件", ja: "個人の帳簿と証憑の原本", ko: "개인 장부와 증빙 원본", fr: "Comptes personnels et pièces justificatives", de: "Persönliche Bücher und Originalbelege", es: "Libros personales y justificantes originales"}
+    description: {en: "Manage your personal books, upload documents and receive authorized Mail originals.", zh-CN: "管理个人账本、上传凭证并接收已授权的邮件原文。"}
+    documentation_url:
+      en: https://github.com/anas-project/ANAS/tree/master/modules/bookkeeping
+      zh-CN: https://github.com/anas-project/ANAS/tree/master/modules/bookkeeping
+    url_from: BOOKKEEPING_URL
+    kind: user
+    categories: [other]
+    access: {mode: iam, client: bookkeeping}
+    visibility: {mode: access}
+runtime:
+  type: compose
+  compose_file: docker-compose.yml
+dependencies:
+  requires: [traefik]
+  requires_capabilities:
+    - name: iam
+      interface_selected_by: iam_protocol
+      interfaces:
+        any_of: [oidc]
+        prefer: [oidc]
+  contracts:
+    - name: relational_database
+      version: ">=1.0.0 <2.0.0"
+      selected_by: db_type
+      interfaces: [postgres]
+      default: postgres
+    - name: mail_access
+      version: ">=1.0.0 <2.0.0"
+      selected_by: mail_interface
+      interfaces: [webhook]
+      default: webhook
+resources:
+  requires:
+    - id: primary_database
+      contract: relational_database
+      binding: db_type
+      spec:
+        name: bookkeeping
+        principal: bookkeeping
+        credential: {policy: generated}
+        deletion_policy: retain
+    - id: mail
+      contract: mail_access
+      binding: mail_interface
+      spec:
+        display_name: ANAS Bookkeeping
+        webhook_path: /api/mail/webhook
+        configuration_path: /settings/mail
+        event_version: anas.mail.event/v1
+        delivery_modes: [body]
+        required_delivery_mode: body
+        interfaces: [message_content, attachments, raw_mime, pagination]
+        required_interfaces: [message_content, attachments, raw_mime, pagination]
+        supports_history: true
+        credential: {policy: generated}
+        deletion_policy: retain
+identity:
+  authentication:
+    capability: iam
+    selected_by: iam_protocol
+    interfaces:
+      any_of: [oidc]
+      prefer: [oidc]
+  application_group: true
+features:
+  domain: true
+upgrade:
+  data_breaking: []
+config:
+  defaults:
+    domain_prefix: bookkeeping
+    db_type: postgres
+    iam_protocol: oidc
+    mail_interface: webhook
+    max_original_bytes: 20971520
+  types:
+    domain_prefix:
+      kind: string
+      constraints:
+        min_length: 1
+        max_length: 63
+        pattern: '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$'
+    db_type: {enum: [postgres]}
+    iam_protocol: {enum: [oidc]}
+    mail_interface: {enum: [webhook]}
+    max_original_bytes:
+      kind: int
+      constraints: {minimum: 1, maximum: 1073740800}
+  exports:
+    - ANAS_IAM_CLIENT__BOOKKEEPING__*
+  consumes:
+    - ANAS_IAM_BINDING__BOOKKEEPING__*
+    - ANAS_TLS_CERTS_DIR
+    - ANAS_TLS_TRUST_BUNDLE_NAME
+    - SAMBA_DC_APP_FILTER
+    - SAMBA_DC_ADMIN_GROUP_NAME
+    - TRAEFIK_BASE_PORT
+  changes:
+    max_original_bytes:
+      effect: container_recreate
+      description: Sets the maximum size of a newly uploaded original; existing originals remain readable.
+logic:
+  hook:
+    command: [go, run, ./hook]
+    phases: [calculate, validate, render_env, runtime_restore]

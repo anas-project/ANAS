@@ -3535,3 +3535,54 @@ SMTP 来源使用随机 main/alias/extra 三地址，一封合成 MIME、main �
 验证通过：Mail 全部 Go 包、门户及 Hook、Casdoor/Samba Hook、目录地址、服务 API、控制台配置、Module 打包与共享构建检查；`cmd/anasd` 在仓库内同内容的独立副本通过（其 socket 安全测试按设计拒绝 `/tmp` 的公共可写祖先）。五份门户/IAM/邮件 UI 测试共 87 项通过；旧主题测试夹具补齐匿名 IAM 检查重定向后，该文件 21 项复跑通过。控制台类型检查与生产构建通过。需求覆盖 28 份/806 项、14 主题/184 活跃用例、需求与计划状态、文档状态、Module 生成检查及文档构建通过。
 
 Core 全量回归仍有三个已知 macOS 限制：`TestCLIApplyRetriesFailedFrozenMaintenanceCandidateAfterHookFailure`、`TestCLIApplyCannotReaddHistoricalPostgresOverRetainedData`、`TestCLIApplyAllowsFirstPostgresWithNoPriorPostgresRecords` 需要 Linux 本地文件系统，不能记作通过。本轮仅核验提交能独立构建与回归，不重跑远程部署或扩大 Mail 完整验收；IAM 五项要求沿用门户配对计划的原生验收证据，邮件各需求仍保留本计划的失败、阻塞与未执行状态。原始本地检查日志在 `/tmp/anas-git-portal-mail-20261030/`，不是共享耐久档案。
+
+
+### 4.225 Mail Access 地址事实前置修复（2026-11-03，实施中）
+
+用户确认在本次 Mail Access 实施中一并完成 §15.2 投递证明前置修复，允许完成剩余原生矩阵并在通过后接入产品；不再停留于原型。沿用高复杂度、同一 DMS 控制进程、现有私有持久目录和固定版本的设计，不新增部署服务或第三方依赖。旧 stored 回执、邮件头和队列号均不能成为可信地址授权；历史无法证明的消息继续明确 unknown／gap。
+
+当前仅扩充隔离原型：以真实 Rspamd 已验证副本，对原生 LMTP 证明进程的 21 个持久化／响应边界进行实际 SIGKILL、重启及四路并发重放；另经真实 Postfix 验证修改／删除／增加头、替换正文和 Sieve 分箱。执行在用户指定 ln 主机本轮新建 DMS 夹具内，结果尚未核定。完整可信产品回执和 Mail Access 地址筛选仍未通过。原始证据暂位于 `/data/anas-mail-delivery-test-20261103-a9f2b6` 及本机 `/private/tmp/anas-mail-delivery-20261103`，不是最终共享档案；最终制品、失败重试、门禁和清理待完成后记入本节。
+
+
+§4.225 增量：原型第二轮已在本轮新建 `dms-access-proofSecond` 容器通过全部新增边界。实际21处SIGKILL／重启及四路并发LMTP重放均无重复；64KiB专用tmpfs真实ENOSPC无完成，释放空间后同意图仅入箱一次；真实Postfix修改／删除／增加头与替换正文、Sieve分箱／丢弃、GTUBE及未知插入操作临时拒绝均通过。原型程序及结果仍是隔离验证，不冒充产品。
+
+Go 产品首候选未进入邮件测试：固定镜像在有首个邮箱后才建立Postfix private套接字目录，导致控制进程无法监听；已在已有prepare步骤提前创建正确Postfix归属目录。首候选114项源码冻结重建与实测ELF一致，程序SHA-256 `71752afaafb056d5d3da21745e448f9e155663428eb320668d92350802138798`。第二候选修正目录后进入测试，但未被引用的自定义Postfix参数无法按预期回读，保护检查保持unknown，未确认邮件；使用实际被全局过滤列表引用的固定变量后，可回读原端点，配置修复已纳入源码。手工修正第二夹具的诊断另保留，不当作正式启动验收；一次诊断Docker argv组装错误125也保留。第二候选ELF `0a2292abca4dfbcf110222adb10b1df9cc3509096a51b456d621663fc8b15deb`，114项冻结源码重建一致。后续增加严格完整输入／过滤副本、原生逐目标结果与持久尝试状态，只有DATA前明确未发送的拒绝可由原生队列重试，DATA后未知不重投；可信GUID事实同时封存实际内容摘要，PG旧无摘要事实不能授予地址范围。完整Mail／记账本地race回归退出0，真实依赖守卫未在本机执行；第三产品候选正在重新验证。
+
+
+第三候选仍在MAIL阶段451，进一步实际探测：Postfix Milter对端UID/GID为105/105，Rspamd协议6／actions511／flags1044608；两个路径虽有socket文件，却连接拒绝，其属主已被上游改为105/0。结合固定DMS首次启动的队列目录初始化，提前绑定会留下陈旧socket。第四候选改为HTTP先服务首箱配置，待Postfix、Dovecot与Rspamd就绪、固定过滤配置核验后再绑定；应用就绪还比较绑定文件inode，失配拒绝继续。早期prepare目录修正不构成最终修复，已从最终实现移除，原失败基线不改写。正在全新容器复验；实际产品投递仍未记录通过。
+
+
+第五产品候选已在全新独立容器通过首个真实正常投递闭环：冷启动／读回、原生Postfix→Rspamd→私有证明LMTP→Dovecot、完整MIME、并发重复、实际控制进程重启、来源ACK后冗余原文清理，以及清理前后可信GUID／收件地址／完整原文SHA核验。程序SHA-256 `6df00f3f9f06c53842f87c0ce3a8fc7927a8e715143e3bebc5be257feefc4dff`，114项源码冻结前后一致且重建字节一致；原始证据在本轮远端 `dms-access-productFifth/results`。第四候选冷启动通过，正常DATA因Rspamd实际使用CHGHEADER添加不存在的X-Spam头而451；依据固定Postfix的添加及零索引语义修复后第五候选才通过，不改写失败基线。第四容器曾替换诊断ELF，不作为不可变镜像验收。第六独立候选继续完整Sieve、原生拒绝、同UID伪造和实际Go进程SIGKILL矩阵；地址筛选能力声明仍未开启，正式组合尚需重打包复验。
+
+
+正式组合协议拒绝补验通过：`core-content-after-revoke.json` 为true，脚本SHA-256 `1013481ebf9a0e25a640715a3afddd7d4263987296237ba2d8719569940f888a`；新鲜真实Webmail登录后，实际应用凭据的IMAP XOAUTH2／OAUTHBEARER和SMTP两机制均明确拒绝，撤销内容接口403、清理完成。合成全零token诊断两机制也均535。测试改为在本专用DMS内分别绑定独立loopback来源，未改变产品认证策略。原454原因尚未直接证明；固定Postfix SASL读取超时10秒，而Dovecot连续错误认证的IP惩罚可达15秒，独立连接用于避免把该延迟当作凭据类型判定失败（[Dovecot说明](https://doc.dovecot.org/2.4.0/core/config/auth/penalty.html)）。旧失败保留，不据此推断其他网络／压力场景通过。
+
+第六／第七产品候选中的Sieve分箱、discard、GTUBE拒收、超过20MiB完整内容摘要及正常重复／重启／清理均通过；整组因缺失保护时客户端状态断言失败而未计通过。进一步核实：DMS先保留完整原文和私有retryable状态，保护缺失禁止准备证明或SMTP提交，公开观察临时降为unknown；不是未留存intake。夹具现核对完整原文、retryable／空queue ID及无证明目录，先前“尚未建立投递尝试”的描述应以此为准。第七候选真实同Postfix UID读取排队token并伪造内容的回归通过；强杀矩阵首轮因夹具RoundcubeKey与原读回用例冲突而未进入杀进程，已改为独立标识，不计产品恢复通过。第八候选正在以完整矩阵和专用64KiB proof tmpfs继续验收；新增恢复已持久原生250但未发布completed的路径，不再发送DATA；实际容量不足、尚未发布intent的空目录可安全清理重试，任何started／未知事实仍禁止自动重投。
+
+
+第八Go产品候选原生验收通过的范围：`dms-access-productEighth/results/intake-full.log`整组退出0，包含缺失保护、真实过滤连接故障及恢复、外部伪造、正常并发／重启／清理、GTUBE拒收、超过20MiB完整原文、真实Postfix加／改／删头及替换正文进入Sieve、未支持插入操作拒绝、Sieve分箱和discard。实际同UID读取队列token后修改内容的回归退出0。ELF SHA-256 `c55ea9f4399500f6275a52cabddd15877118352afcfa54d77a32e7d8ac0f38bd`，114项源码冻结及重建一致；运行镜像未替换程序。
+
+`process-crash-bounded.log`实际33个Go进程SIGKILL边界全部通过，每项重启正式监督程序并四路Postfix UID LMTP重放，核对副本最多一份、完整保存字节、未确认原文保留及未知不报成功。先前缺少Apply原生就绪重试、未等待重启监听，以及把两连接容量限制下的临时连接关闭当成测试程序失败的夹具问题均保留；失败后遗留队列先按私有来源／邮箱／消息前缀／token精确识别，保存合成内容证据后清理。此前“RoundcubeKey冲突”是未经证实的猜测，实际生成器并不以该字段拒绝；以Apply异步变更检测确认及本次等待后结果为准。
+
+独立`dms-access-productQuotaEighth/results/enospc.log`通过真实HTTP路径：专用64KiB proof tmpfs实际ENOSPC，没有完成／入箱、原文保留；释放后同一来源恢复并重复请求仍只有一份。随后错误复用该64KiB夹具做第二种Provider测试，空间不足使新原生任务保持queued，未报成功；此失败不当作地址筛选产品缺陷。改为正常容量的独立`dms-access-productAddressEighth`，`provider-address.log`退出0：实际Go原生证明→GUID／地址／内容摘要→PG扫描→地址订阅、签名完整正文、完整原文取件及跨应用拒绝通过，To命中另一自有别名不授予该别名范围，手工追加的未证明来源保留持久可见gap。目录／IAM在此测试仍为受控事实；正式组合另行重打包复验。
+
+自动审批曾将远端内部测试DSN接线识别为本地凭据外传并拒绝；只读核验远端0700根／0600文件、两个专用标签容器、相同内部网络且无发布端口后，审批允许继续。仅在同一远端隔离网络复用测试角色凭据，不输出或向外传输秘密。首次把该PG的密码文件配置误作密码环境变量导致KeyError，纠正为角色／库／目标校验后实际连接测试通过。六组本地Go race回归退出0（原生／PG环境守卫跳过），Python运行器8项通过；不以此替代真实主机覆盖。正式更新前快照首轮传入未支持reason而usage退出2，未发生快照；改用manual重试，旧失败保留。
+
+
+正式候选构建已完成：Mail镜像`sha256:44a5e965c3d6bc3741d1fb1c5217baf9be9cedbbd4249cef0a21cbacae9a2e80`，程序SHA-256 `46e2dd2c16ef0759355729c9d78edde74d55f0ac818ca138eb1f3bde54f59166`；DMS镜像`sha256:71299bd8095567992057dd626ed472a46d9e668024eb0334e0b0b5902f380a50`，程序仍为`c55ea9f4399500f6275a52cabddd15877118352afcfa54d77a32e7d8ac0f38bd`，与33边界通过程序字节摘要相同。正式DMS 114项编译源码与已测清单没有差异。Mail模块包SHA-256 `aff81cb181a2b1869d3214d9b083f03b611fedf8ff21315417a2f53d885246f7`；共享公开源码包`e35f2d36ed42e54c7095bc226e881b5b94468f81773d47546956030f15b22c72`。其他模块保持前一冻结源码，不携入当前工作区无关修改；当前尚未正式apply该候选。
+
+更新前快照第二轮因Lego停止状态确认失败而拒绝捕获，随后正式补偿恢复原服务。实际旧Core代码诊断再次复现：Compose已报告Stopped，紧接ps返回running，200毫秒后为exited；同环境原生Docker也为exited（`core-frozen-stop-diagnostic-second.log`）。修复只对有效待停止状态最多复查三次、间隔250毫秒，持续运行、异常、查询失败及无法确认仍不备份；未放宽所有写入者停止要求。单元回归`TestBackupStop*`通过28.47秒，新增真实可见性反例。正式Core候选从先前311项冻结源码仅替换该确认函数，重建字节一致，程序SHA-256 `d77d6f57c248cdea0fb3dc48a085979dfdaa99f74025e372660b77e233bb3d03`，旧`a5bc...`基线保留。当前工作区同期受管实例启动改动没有带入此制品；新的正式快照创建／验证仍在执行。诊断初次对root构建目录做非root摘要读取得到PermissionError，后用原构建权限核验，未修改权限或绕开来源检查。
+
+
+快照／制品补记：新Core程序SHA-256 `ff0f4731f6f6f9425b1a5628a68ebe76d51cb595a2497f63eb5c83110cfc5ade`，从原311项冻结源码只改停止确认与镜像收集两处，重建字节一致。未启用profile的`anas_mail_access_provision`未被默认Compose config纳入，导致第三次快照`20261103T053432Z-c9ffd987`和旧自动undo `20261103T000211Z-39ae0f52`有images_incomplete，均不作为合格恢复点；旧失败保留。修复对镜像清单解析启用全部profile，不启动这些服务；未运行初始化服务复用同配置运行服务实际旧镜像ID。新增含停用profile及移动标签的完整保存／verify反例，SnapshotImage／BackupStop本地回归及race通过。第四次正式快照`20261103T055605Z-aad2e105`已独立verify：checked1、ok true、无problems，同时包含data和userdata，停止后服务已恢复。
+
+工作区同期IAM公共代码迁移曾使UI重打包产物`3df697bc...`需要未冻结的internal/iamoidc而构建失败，未接入运行；未回退或改写该工作。改从已测包`aff81cb...`只叠加八语地址筛选提示，经正式package-module重建校验包`13a8e8ab6fb1a144bc7498750939c34516d297dec1c00f7fd8cd4da0b1be7868`。与父包仅三项差异：界面提示、由相同源码去VCS标记重建的Hook和package.yml；生产Go源码不变。独立私有临时Git索引仅供打包，没有创建提交或改变真实仓库索引；source commit记录unknown，精确源码／包摘要为权威基线。正式构建使用同一共享源码包，DMS保持已测程序。导入首轮被“bundle digest does not match config lock”正确拒绝，包与展开内容／权限无差异；按CLI要求先显式lock更新后重试。一次私有日志原文输出被自动审批拒绝，改为固定错误码／模块名／源码常量比对完成诊断，没有打印配置或凭据。
+
+
+### 4.226 Mail Access 前置修复最终组合验收（2026-11-04）
+
+§4.225是实施期间的历史记录；当前结果以[专项计划§15](archived/mail-access.md#15-完整矩阵缺口审计与后续执行2026-11-03)为准。正式DMS71299bd8与原生证明程序c55ea9f4保持，完整过滤链、33个实际强杀、ENOSPC、真实可信A/B地址筛选与稍迟证明补扫均已通过；unknown/gap不扩大成头部推断。正式Core ff0f4731实际完整冷备第二轮通过，data/userdata、原生GUID、稳定邮件／事件ID、授权和记账副本精确恢复。最终Mail5ec仅修复语言切换草稿，279项后端源与冷备通过11e一致。
+
+最终正常协议回归通过：实际Roundcube只向本轮合成Bob自发自收，独立IAM／IMAP会话打开精确正文；Alice在旧应用许可全部撤销后仍可新登录正常Webmail。原生账号停用、实际21MiB在途取消、清理完成故障跨重启pending及解除后自动完成通过；账号恢复不复活旧许可。精准制品／证据、失败重试、最后门禁和本轮环境清理统一记在专项计划，不把该专项69项通过自动当作MAILMOD全部72项完成；外部实际代发等主计划条件保持原范围。
+
+专项收尾补记：第五批源码／镜像／证据耐久校验后已清理本轮独立环境，清理前后50个其他容器无差异；唯一全仓门禁阻塞仍为无关gopeed缺升级条目。详见专项§15.11，不把部分实施计划标完成。

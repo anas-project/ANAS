@@ -9,7 +9,7 @@ const origin='https://mail.example.test';
 const source=new URL('../../modules/mail/service/ui/',import.meta.url);
 const executable=process.env.MAIL_UI_BROWSER||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const id='11111111-1111-1111-1111-111111111111', box='22222222-2222-2222-2222-222222222222';
-async function fixture(t,{bound=true,linked=false,mismatch=false,required=false}={}){
+async function fixture(t,{bound=true,linked=false,mismatch=false,required=false,delivery,language,path='/mail-access/settings'}={}){
  const browser=await chromium.launch({headless:true,executablePath:executable});t.after(()=>browser.close());
  const context=await browser.newContext({locale:'zh-CN'}),page=await context.newPage();
  const application={id,bound,declaration:{display_name:'Receiver <script>',configuration_entry_uri:'https://receiver.example.test/settings/mail',delivery_modes:['notification','body'],required_delivery_mode:required?'body':'',interfaces:['message_content','attachments','raw_mime','pagination'],required_interfaces:required?['raw_mime']:[],supports_history:true}};
@@ -21,14 +21,14 @@ async function fixture(t,{bound=true,linked=false,mismatch=false,required=false}
   const body=request.postDataJSON();
   switch(u.pathname){
    case '/api/mailboxes':result={display_name:'Alice',mailboxes:[{id:box,status:'ready',address:'alice@example.test',addresses:['alice@example.test','alias@example.test']}]};break;
-   case '/api/mail/v1/configuration':if(body.discard_link)pending=false;if(pending)return route.fulfill({status:403,contentType:'application/json',body:'{"error":"mail-api-denied"}'});result={applications:[application],linked_application_id:linked?id:'',subscriptions:subs};break;
+   case '/api/mail/v1/configuration':if(body.discard_link)pending=false;if(pending)return route.fulfill({status:403,contentType:'application/json',body:'{"error":"mail-api-denied"}'});result={applications:[application],linked_application_id:linked?id:'',subscriptions:subs,...(delivery?{delivery_status:delivery}:{}),...(language?{language}:{})};break;
    case '/api/mail/v1/subscriptions':saves.push(body);subs=[{id:'subscription',application_id:id,mailbox_id:box,version:(body.version||0)+1,configuration:body.configuration,revoked:false}];linked=false;application.bound=true;result={subscription:subs[0],return_url:'https://receiver.example.test/settings/mail?state=fixed'};break;
    case '/api/mail/v1/subscriptions/revoke':revokes.push(body);subs[0].revoked=true;subs[0].version++;result={status:'revoked'};break;
    default:throw Error('Unexpected request '+u.pathname);
   }
   return route.fulfill({contentType:'application/json',body:JSON.stringify(result)});
  });
- await page.goto(origin+'/mail-access/settings');return {page,saves,revokes};
+ await page.goto(origin+path);return {page,saves,revokes};
 }
 test('save chooses scope and history explicitly; update and revoke use the current version',async t=>{
  const {page,saves,revokes}=await fixture(t,{bound:false,linked:true});
@@ -39,7 +39,8 @@ test('save chooses scope and history explicitly; update and revoke use the curre
  assert.equal(await page.locator('#return').getAttribute('href'),'https://receiver.example.test/settings/mail?state=fixed');
  await page.getByRole('button',{name:'编辑',exact:true}).click();assert.equal(await page.locator('#mailbox').isDisabled(),true);await page.selectOption('#history','none');await page.click('#save');await page.waitForFunction(()=>document.querySelector('#subscriptions').textContent.includes('仅新邮件'));
  assert.equal(saves[1].version,1);assert.equal(saves[1].id,'subscription');
- await page.getByRole('button',{name:'撤销',exact:true}).click();await page.getByText('已撤销',{exact:true}).waitFor();assert.deepEqual(revokes,[{id:'subscription',version:2}]);
+ await page.locator('#subscriptions').getByRole('button',{name:'撤销',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'保留订阅',exact:true}).click();assert.equal(revokes.length,0);
+ await page.locator('#subscriptions').getByRole('button',{name:'撤销',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'撤销',exact:true}).click();await page.locator('#subscriptions').getByText('已撤销',{exact:true}).waitFor();assert.deepEqual(revokes,[{id:'subscription',version:2}]);
  assert.equal(await page.locator('script:not([src])').count(),0);
 });
 test('unbound module requires its fixed entry; required mode and permissions cannot be dropped',async t=>{
@@ -50,4 +51,15 @@ test('wrong-account link blocks configuration until the user discards it',async 
 });
 test('every control has complete text in all eight languages',async()=>{
  const text=await readFile(new URL('mail-access-words.js',source),'utf8');const words=vm.runInNewContext(text+';mailAccessWords');assert.equal(Object.keys(words).length,8);for(const [language,entries]of Object.entries(words))for(const [key,value]of Object.entries(entries))assert.ok(typeof value==='string'&&value.length>0,language+':'+key);
+});
+test('selected-address scope needs an address; delivery status and language follow the service',async t=>{
+ const {page,saves}=await fixture(t,{delivery:'available',language:'en'});await page.locator('#subscription-form').waitFor({state:'visible'});
+ await page.getByText('Delivery is available.',{exact:false}).waitFor();
+ await page.selectOption('#scope','addresses');await page.click('#save');
+ await page.getByText('Select at least one address, or choose all addresses in this mailbox.',{exact:true}).waitFor();assert.equal(saves.length,0);
+ await page.locator('#address-options input[value="alias@example.test"]').check();await page.click('#save');await page.getByText('Subscription saved.',{exact:true}).waitFor();assert.equal(saves.length,1);
+});
+test('lang in the address overrides the service default',async t=>{
+ const {page}=await fixture(t,{language:'en',path:'/mail-access/settings?lang=fr'});await page.locator('#subscription-form').waitFor({state:'visible'});
+ assert.equal(await page.locator('h1').textContent(),'Webhooks mail');assert.equal(await page.locator('#back').getAttribute('href'),'/?lang=fr');
 });

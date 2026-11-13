@@ -28,6 +28,8 @@ func RuntimeFiles(cfg RuntimeConfig) ([]byte, []byte, error) {
 	dovecot := fmt.Sprintf(`ssl_client_ca_file = %s
 auth_mechanisms = oauthbearer xoauth2
 auth_cache_size = 0
+# Match the existing 25 MiB intake plus transport headers; DMS defaults to 10M.
+quota_mail_size = 26M
 oauth2 {
   introspection_url = %s
   introspection_mode = post

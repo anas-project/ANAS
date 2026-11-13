@@ -389,16 +389,26 @@ func TestSnapshotImagesUseServerBinaryForUnstartedProvisionWithMovedTag(t *testi
 			}
 			return nil
 		}
+		if args[0] == "image" && args[1] == "save" {
+			writeUntaggedRecoveryArchive(t, args[3])
+			return nil
+		}
 		if args[0] == "container" {
 			_, err := fmt.Fprintln(out, oldID)
 			return err
 		}
 		return fmt.Errorf("unexpected cached tag lookup; provision must inherit the server image")
 	}
-	artifact, _ := recoveryImageFixture(t, t.TempDir(), "moved-tag")
+	artifact, dir := recoveryImageFixture(t, t.TempDir(), "moved-tag")
+	if err := os.WriteFile(filepath.Join(dir, "docker-compose.yml"), []byte("services:\n  a_provision:\n    image: moved-tag\n    profiles: [provision]\n  z_server:\n    image: moved-tag\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
 	script := filepath.Join(t.TempDir(), "compose")
 	if err := os.WriteFile(script, []byte(`#!/bin/sh
-printf '%s' '{"services":{"a_provision":{"image":"moved-tag"},"z_server":{"image":"moved-tag"}}}'
+case "$*" in
+ *"--profile * config --format json"*) printf '%s' '{"services":{"a_provision":{"image":"moved-tag"},"z_server":{"image":"moved-tag"}}}';;
+ *) printf '%s' '{"services":{"z_server":{"image":"moved-tag"}}}';;
+esac
 `), 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -410,6 +420,17 @@ printf '%s' '{"services":{"a_provision":{"image":"moved-tag"},"z_server":{"image
 		if service.ID != oldID {
 			t.Fatal("provision and server recovery images differ")
 		}
+	}
+
+	root := t.TempDir()
+	if _, err := copyDeploymentTree(artifact, snapshotArtifactDir(root)); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveSnapshotImages(root, artifact, inventory); err != nil {
+		t.Fatal(err)
+	}
+	if err := verifySnapshotImages(root); err != nil {
+		t.Fatal("inactive provision profile missing from verifiable recovery", err)
 	}
 }
 

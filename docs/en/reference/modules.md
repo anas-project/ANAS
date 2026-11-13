@@ -10,7 +10,8 @@ This page is generated from the current Module manifests. The checked-in page an
 | Module | Version | Status | Category | Description |
 | --- | --- | --- | --- | --- |
 | [AI Agent orchestration](/en/reference/modules/ai_agent/) | `0.1.0-r3` | `developing` | `app` | Runs AI agents inside Forgejo issues, freezes approved documents as the execution basis, and drives isolated work instances through the compute contract. |
-| [Casdoor](/en/reference/modules/casdoor/) | `3.143.0-r12` | `developing` | `identity` | IAM provider serving OIDC and SAML with Samba AD-backed sign-in. |
+| [ANAS Bookkeeping](/en/reference/modules/bookkeeping/) | `0.1.0-r1` | `developing` | `app` | Personal bookkeeping with OIDC, PostgreSQL originals and signed Mail subscriptions. |
+| [Casdoor](/en/reference/modules/casdoor/) | `3.143.0-r13` | `developing` | `identity` | IAM provider serving OIDC and SAML with Samba AD-backed sign-in. |
 | [Collabora Online](/en/reference/modules/collabora/) | `26.4.2-r7` | `release` | `app` | Online document editing backend for Nextcloud. |
 | [DDNS-GO](/en/reference/modules/ddns_go/) | `6.17.4-r7` | `release` | `network` | Dynamic DNS updater with first-class IPv6 and Chinese DNS vendor coverage. |
 | [DDNS Updater](/en/reference/modules/ddns_updater/) | `2.10.0-r5` | `release` | `network` | Dynamic DNS updater for the base domain and wildcard host. |

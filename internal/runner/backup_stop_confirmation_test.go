@@ -19,6 +19,7 @@ func TestBackupStopRequiresConfirmedStoppedContainers(t *testing.T) {
 		{"exited and created", `printf '%s\n' '{"Service":"mail","State":"exited"}' '{"Service":"unused","State":"created"}'`, "exit 0", false},
 		{"JSON array", `printf '%s\n' '[{"Service":"mail","State":"exited"}]'`, "exit 0", false},
 		{"no remaining containers", "exit 0", "exit 0", false},
+		{"transient running after successful stop", `if [ -f stop-observed ]; then printf '%s\n' '{"Service":"mail","State":"exited"}'; else : > stop-observed; printf '%s\n' '{"Service":"mail","State":"running"}'; fi`, "exit 0", false},
 		{"running", `printf '%s\n' '{"Service":"mail","State":"running"}'`, "exit 0", true},
 		{"restarting", `printf '%s\n' '{"Service":"mail","State":"restarting"}'`, "exit 0", true},
 		{"paused", `printf '%s\n' '{"Service":"mail","State":"paused"}'`, "exit 0", true},

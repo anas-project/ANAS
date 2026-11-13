@@ -28,7 +28,7 @@ func TestPostgreSQLForwardDestinationUpgradeFromV22(t *testing.T) {
 	if _, err = tx.ExecContext(ctx, `CREATE SCHEMA mail; CREATE TABLE mail.schema_migration(version integer PRIMARY KEY,checksum text NOT NULL)`); err != nil {
 		t.Fatal(err)
 	}
-	if len(migrations) != 28 {
+	if len(migrations) != 29 {
 		t.Fatal("update the explicit upgrade fixture for a new schema")
 	}
 	for i, migration := range migrations[:22] {
@@ -55,7 +55,7 @@ func TestPostgreSQLForwardDestinationUpgradeFromV22(t *testing.T) {
 	if err = db.QueryRowContext(ctx, `SELECT generation,revision,fingerprint,sequence,reserved_capacity_bytes,source_identity_fingerprint FROM mail.ingress_route_state WHERE source_id=$1`, source).Scan(&gotGeneration, &revision, &gotFingerprint, &sequence, &capacity, &identity); err != nil || gotGeneration != generation || revision != 3 || sequence != 7 || capacity != 1024 || gotFingerprint != fingerprint || identity != strings.Repeat("b", 64) {
 		t.Fatal("upgrade changed source history", err)
 	}
-	if err = db.QueryRowContext(ctx, `SELECT max(version) FROM mail.schema_migration`).Scan(&version); err != nil || version != 28 {
+	if err = db.QueryRowContext(ctx, `SELECT max(version) FROM mail.schema_migration`).Scan(&version); err != nil || version != 29 {
 		t.Fatal("new schema absent", err)
 	}
 	if err = (Store{DB: db}).Migrate(ctx); err != nil {

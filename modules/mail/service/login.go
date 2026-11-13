@@ -50,6 +50,7 @@ type loginHandler struct {
 	webmail             *webmailBinding
 	protocol            *protocolBinding
 	dms                 *dms.Client
+	delivery            *mailDelivery
 	coordinator         *mailCoordinator
 	language, portalURL string
 	directoryEvents     bool
@@ -109,11 +110,24 @@ func (s *loginHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	timeout := 20 * time.Second
+	streaming := r.Method == "GET" && s.delivery != nil && strings.HasPrefix(r.URL.Path, "/api/mail/v1/subscriptions/") && (strings.HasSuffix(r.URL.Path, "/raw") || strings.HasSuffix(r.URL.Path, "/body") || strings.Contains(r.URL.Path, "/attachments/"))
+	if r.Method == "POST" && s.delivery != nil && r.URL.Path == "/api/mail/v1/subscriptions" {
+		timeout = 3*time.Minute + 30*time.Second
+		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(timeout))
+	}
+	if r.Method == "POST" && s.delivery != nil && strings.HasPrefix(r.URL.Path, "/api/mail/v1/subscriptions/") && strings.HasSuffix(r.URL.Path, "/revoke") {
+		timeout = time.Duration(s.delivery.limits.RevocationSeconds+5) * time.Second
+		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(timeout))
+	}
 	if r.Method == "POST" && (r.URL.Path == "/api/setup/worker-install" || r.URL.Path == "/api/setup/relay-install" || r.URL.Path == "/api/setup/vps-install") {
 		timeout = 3*time.Minute + 30*time.Second
 		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(4 * time.Minute))
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), timeout)
+	ctx, cancel := context.WithCancel(r.Context())
+	if !streaming {
+		cancel()
+		ctx, cancel = context.WithTimeout(r.Context(), timeout)
+	}
 	defer cancel()
 	r = r.WithContext(ctx)
 	if isMailAPIPath(r.URL.Path) {
@@ -127,6 +141,12 @@ func (s *loginHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.addressPage(w, r)
 	case "GET /api/addresses", "POST /api/addresses":
 		s.addressAPI(w, r)
+	case "GET /mail-access/original":
+		if s.delivery == nil {
+			loginError(w, 503, "content-unavailable")
+			return
+		}
+		s.delivery.original(w, r)
 	case "GET /mail-access/settings":
 		s.webhookPage(w, r)
 	case "GET /":

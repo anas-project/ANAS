@@ -197,24 +197,51 @@ func confirmBackupModulesStopped(a *app, modulesRoot string, expected []string) 
 	}
 	for _, name := range names {
 		dir := filepath.Join(modulesRoot, name)
-		out, err := backupComposeObservation(a, dir, name, "ps", "--all", "--format", "json")
-		if err != nil {
-			return fmt.Errorf("confirm stopped containers for %s: %w", name, err)
-		}
-		body := strings.TrimSpace(out)
-		if strings.HasPrefix(body, "[") && !json.Valid([]byte(body)) {
-			return fmt.Errorf("parse stopped container status for %s: invalid JSON", name)
-		}
-		records, err := parseComposePSRecords([]byte(body))
-		if err != nil {
-			return fmt.Errorf("parse stopped container status for %s: %w", name, err)
-		}
-		for _, record := range records {
-			if strings.TrimSpace(record.Service) == "" || (record.State != "exited" && record.State != "created") {
+		// Compose stop may return before its next ps observes the daemon's final
+		// state. Real DMS installation observed running followed by exited 200ms
+		// later. Recheck a bounded number of times; never accept an active writer.
+		for attempt := 0; attempt < 3; attempt++ {
+			out, err := backupComposeObservation(a, dir, name, "ps", "--all", "--format", "json")
+			if err != nil {
+				return fmt.Errorf("confirm stopped containers for %s: %w", name, err)
+			}
+			body := strings.TrimSpace(out)
+			if strings.HasPrefix(body, "[") && !json.Valid([]byte(body)) {
+				return fmt.Errorf("parse stopped container status for %s: invalid JSON", name)
+			}
+			records, err := parseComposePSRecords([]byte(body))
+			if err != nil {
+				return fmt.Errorf("parse stopped container status for %s: %w", name, err)
+			}
+			pending := false
+			for _, record := range records {
+				if strings.TrimSpace(record.Service) == "" {
+					return fmt.Errorf("containers for %s are not confirmed stopped", name)
+				}
+				switch record.State {
+				case "exited", "created":
+				case "running", "restarting", "stopping", "removing":
+					pending = true
+				default:
+					return fmt.Errorf("containers for %s are not confirmed stopped", name)
+				}
+			}
+			if !pending {
+				break
+			}
+			if attempt == 2 {
 				return fmt.Errorf("containers for %s are not confirmed stopped", name)
+			}
+			timer := time.NewTimer(250 * time.Millisecond)
+			select {
+			case <-a.subprocessContext().Done():
+				timer.Stop()
+				return fmt.Errorf("confirm stopped containers for %s: %w", name, a.subprocessContext().Err())
+			case <-timer.C:
 			}
 		}
 	}
+
 	return nil
 }
 

@@ -1,7 +1,7 @@
 api_version: anas.contract-documentation/v1
 contract: mail_access
 status: partial
-reviewed_at: 2026-11-02
+reviewed_at: 2026-11-03
 summary:
-  zh: 登记 Webhook 接收模块并交付应用凭据；用户在 Mail 配置订阅，邮件投递和取件仍待实现。
-  en: Registers Webhook consumers and delivers application credentials; users configure subscriptions in Mail. Delivery and content retrieval remain pending.
+  zh: 登记 Webhook 接收模块、用户订阅及签名交付、完整取件和恢复已接线；完整需求矩阵仍在验收。
+  en: Webhook registration, user subscriptions, signed delivery, full retrieval and recovery are wired; full-matrix acceptance remains in progress.

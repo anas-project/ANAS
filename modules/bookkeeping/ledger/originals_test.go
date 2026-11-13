@@ -142,7 +142,7 @@ func TestPostgresOriginalMigration(t *testing.T) {
 	if err := s.RegisterMaterial(ctx, a.LedgerID, m); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.pool.Exec(ctx, `DROP TABLE bk_original,bk_mail_flow,bk_mail_binding; DELETE FROM bk_schema WHERE version>=2`); err != nil {
+	if _, err := s.pool.Exec(ctx, `DROP TABLE bk_mail_inbox,bk_mail_source,bk_mail_progress,bk_original,bk_mail_flow,bk_mail_binding; DELETE FROM bk_schema WHERE version>=2`); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.migrate(ctx); err != nil {
@@ -157,7 +157,7 @@ func TestPostgresOriginalMigration(t *testing.T) {
 	if err := s.migrate(ctx); err != nil {
 		t.Fatal("repeat upgrade failed", err)
 	}
-	for _, sql := range []string{`UPDATE bk_schema SET version=4 WHERE version=2`, `DELETE FROM bk_schema WHERE version=1`} {
+	for _, sql := range []string{`UPDATE bk_schema SET version=5 WHERE version=2`, `DELETE FROM bk_schema WHERE version=1`} {
 		tx, err := s.pool.Begin(ctx)
 		if err != nil {
 			t.Fatal(err)
@@ -167,7 +167,7 @@ func TestPostgresOriginalMigration(t *testing.T) {
 			tx.Rollback(ctx)
 			t.Fatal(err)
 		}
-		if _, err = tx.Exec(ctx, `INSERT INTO bk_schema VALUES(1,$1),(2,$2),(3,$3)`, digest(schema), digest(originalSchema), digest(mailSchema)); err != nil {
+		if _, err = tx.Exec(ctx, `INSERT INTO bk_schema VALUES(1,$1),(2,$2),(3,$3),(4,$4)`, digest(schema), digest(originalSchema), digest(mailSchema), digest(mailDeliverySchema)); err != nil {
 			tx.Rollback(ctx)
 			t.Fatal(err)
 		}

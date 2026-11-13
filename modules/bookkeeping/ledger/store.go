@@ -21,6 +21,9 @@ var originalSchema string
 //go:embed mail.sql
 var mailSchema string
 
+//go:embed mail_delivery.sql
+var mailDeliverySchema string
+
 type Store struct{ pool *pgxpool.Pool }
 
 func Open(ctx context.Context, dsn string) (*Store, error) {
@@ -52,7 +55,7 @@ func (s *Store) migrate(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	migrations := []string{schema, originalSchema, mailSchema}
+	migrations := []string{schema, originalSchema, mailSchema, mailDeliverySchema}
 	applied := 0
 	for rows.Next() {
 		var version int

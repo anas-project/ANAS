@@ -3,7 +3,7 @@
 状态：设计评审与建议，尚未采纳为新需求；未修改需求、计划、产品代码或部署。
 日期：2026-11-02（Asia/Singapore）。
 基线：HEAD `311362ee95983fd4296568c662be96b015963e82` 加当前工作树；相关 Mail API 文件及需求仍含未提交内容，HEAD 不能代表本轮完整源码。
-范围：[Mail Access 需求](../requirements/mail-access.md)、[配套计划](../plans/mail-access.md)、四份 Mail Access 架构文档及登记／授权当前调用路径；不是功能验收或完整代码安全审计。
+范围：[Mail Access 需求](../requirements/mail-access.md)、[配套计划](../plans/archived/mail-access.md)、四份 Mail Access 架构文档及登记／授权当前调用路径；不是功能验收或完整代码安全审计。
 
 ## 1. 结论
 

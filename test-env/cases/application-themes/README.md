@@ -163,7 +163,7 @@ go test ./modules/user_portal/portal -run Theme
 - 级别：`contract`
 - 覆盖需求：`APPTHEME-R-009`、`APPTHEME-R-011`、`APPTHEME-R-012`、`APPTHEME-R-015`
 - 需求复核摘要：`sha256:ebef4ad37ef89f42a7a85be5b88f06e69e051e03471b4225c3f5e87289a5a855`
-- 实现复核摘要：`sha256:d9514683e8f585c2ab2eabf76ebc4fbba398836ff7b1be914cc6bc183e495227`
+- 实现复核摘要：`sha256:398f12497df84cb0367a789f6bd29c53f26a96da1ff6f50a4f2817ba1d0f39c9`
 - Fixture：生产代码、内置主题及隔离临时目录/模拟API；不修改线上数据
 - 目标能力：`go`
 - Oracle 来源：`return-value`、`filesystem`
@@ -307,7 +307,7 @@ node test-env/playwright/application-themes-finance.mjs
 - 级别：`unit`
 - 覆盖需求：`APPTHEME-R-016`
 - 需求复核摘要：`sha256:56a68813510fb96b5fdb7740585ced0e17baad531ad14e74c7cc071ceca4f444`
-- 实现复核摘要：`sha256:5e7cd9a248ac337a060c044f2654da048f8b9e6873d317cc6560ef6a46911067`
+- 实现复核摘要：`sha256:5d945e6c80b3a7cfef904bded1d55ef38bf3c03bcc7d5b4b9ef89549ab14481d`
 - Fixture：生产代码、内置主题及隔离临时目录/模拟API；不修改线上数据
 - 目标能力：`node`、`browser`
 - Oracle 来源：`ui`

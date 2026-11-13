@@ -5,6 +5,7 @@ COPY --from=shared go.mod go.sum ./
 COPY --from=shared internal/directorymail ./internal/directorymail
 COPY --from=shared internal/configschema ./internal/configschema
 COPY --from=shared internal/localization ./internal/localization
+COPY access ./modules/mail/access
 COPY store ./modules/mail/store
 COPY identity ./modules/mail/identity
 COPY dms ./modules/mail/dms

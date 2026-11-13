@@ -17,7 +17,7 @@
 | `MAILMOD-T-004` | e2e | `MAILMOD-R-034` | test-env/playwright/mail-formal-sso.mjs<br>test-env/scripts/server-mail-revocation-fault-e2e.py<br>test-env/scripts/run-mail-revocation-fault-e2e.py<br>modules/samba_dc/hook/structure_script_test.go |
 | `MAILMOD-T-005` | e2e | `MAILMOD-R-063`、`MAILMOD-R-064`、`MAILMOD-R-065`、`MAILMOD-R-066`、`MAILMOD-R-054` | test-env/playwright/mail-formal-sso.mjs<br>test-env/playwright/mail-setup-ui.test.mjs<br>modules/mail/service/setup_test.go<br>modules/mail/store/setup_test.go<br>modules/mail/service/ingress_status_test.go |
 | `MAILMOD-T-006` | e2e | `MAILMOD-R-045` | modules/mail/dms/outbound_live_test.go<br>test-env/scripts/server-mail-dms-runtime-e2e.py<br>modules/mail/service/ingress_native_test.go |
-| `MAILMOD-T-007` | e2e | `MAILMOD-R-052`、`MAILMOD-R-058`、`MAILMOD-R-057` | modules/mail/dms/intake_live_test.go<br>modules/mail/dms/intake_forgery_live_test.go<br>modules/mail/dms/intake_trace_counterexample_live_test.go<br>modules/mail/dms/intake_test.go<br>test-env/fixtures/mail-filter-probe/experiment.py<br>test-env/fixtures/mail-filter-probe/milter_observation.py<br>test-env/fixtures/mail-filter-probe/copy_binding.py<br>test-env/fixtures/mail-filter-probe/test_copy_binding.py<br>test-env/scripts/server-mail-dms-runtime-e2e.py<br>modules/mail/service/ingress_native_test.go<br>test-env/fixtures/mail-filter-probe/copy_store.py<br>test-env/fixtures/mail-filter-probe/test_copy_store.py<br>test-env/scripts/test_mail_runtime_runners.py |
+| `MAILMOD-T-007` | e2e | `MAILMOD-R-052`、`MAILMOD-R-058`、`MAILMOD-R-057` | modules/mail/dms/intake_live_test.go<br>modules/mail/dms/intake_forgery_live_test.go<br>modules/mail/dms/intake_trace_counterexample_live_test.go<br>modules/mail/dms/intake_test.go<br>test-env/fixtures/mail-filter-probe/experiment.py<br>test-env/fixtures/mail-filter-probe/milter_observation.py<br>test-env/fixtures/mail-filter-probe/copy_binding.py<br>test-env/fixtures/mail-filter-probe/test_copy_binding.py<br>test-env/scripts/server-mail-dms-runtime-e2e.py<br>modules/mail/service/ingress_native_test.go<br>test-env/fixtures/mail-filter-probe/copy_store.py<br>test-env/fixtures/mail-filter-probe/test_copy_store.py<br>test-env/scripts/test_mail_runtime_runners.py<br>modules/mail/dms/proof_crash_live_test.go<br>modules/mail/dms/proof_message_test.go<br>modules/mail/dms/proof_store_test.go<br>modules/mail/service/mail_delivery_address_native_test.go<br>test-env/fixtures/mail-filter-probe/filter_edits.py<br>test-env/fixtures/mail-filter-probe/native_copy_matrix.py |
 | `MAILMOD-T-008` | e2e | `MAILMOD-R-052`、`MAILMOD-R-058` | modules/mail/store/ingress_test.go<br>modules/mail/store/ingress_consumer_test.go<br>modules/mail/ingress/source_test.go<br>test-env/scripts/server-mail-store-runtime-e2e.py<br>test-env/scripts/test_mail_runtime_runners.py |
 | `MAILMOD-T-009` | unit | `MAILMOD-R-040`、`MAILMOD-R-041`、`MAILMOD-R-046`、`MAILMOD-R-048`、`MAILMOD-R-052`、`MAILMOD-R-057`、`MAILMOD-R-058`、`MAILMOD-R-054`、`MAILMOD-R-062` | modules/mail/cloudflare/worker.test.mjs<br>modules/mail/ingress/routes_test.go<br>modules/mail/ingress/status_test.go<br>modules/mail/ingress/config_test.go<br>modules/mail/hook/main_test.go<br>modules/mail/ingress/cloudflare_rules_test.go<br>modules/mail/ingress/cloudflare_forward_test.go<br>modules/mail/ingress/cloudflare_forward_live_test.go<br>modules/mail/ingress/forward_destination_sync_test.go<br>modules/mail/ingress/forward_rule_sync_test.go<br>modules/mail/ingress/forward_sync_test.go<br>modules/mail/ingress/forward_cutover_test.go<br>modules/mail/ingress/consumer_test.go<br>modules/mail/ingress/preflight_test.go<br>modules/mail/service/ingress_test.go<br>modules/mail/service/config_finance_readonly_test.go<br>modules/mail/ingress/cloudflare_vps_live_test.go<br>test-env/fixtures/mail-cloudflare-vps-forward-live/remote.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/prepare.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/dns.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/dns.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/destination-cleanup.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/destination-cleanup.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-probe.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-meta.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-meta-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-await.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/native-signal.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/native-signal.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/quick-tunnel.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/quick-tunnel.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/remote-tunnel.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/phase-diagnostic.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/phase-diagnostic.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/dns-readiness.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/dns-readiness.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-public.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-public-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-direct.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-direct-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-resend.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-resend-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verify-public.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verify-public-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-auth.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-auth-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/wait-user.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/wait-user.test.mjs |
 | `MAILMOD-T-010` | e2e | `MAILMOD-R-041`、`MAILMOD-R-048`、`MAILMOD-R-052`、`MAILMOD-R-057`、`MAILMOD-R-058` | test-env/scripts/mail-cloudflare-runtime-e2e.mjs<br>test-env/fixtures/mail-cloudflare-runtime/fixture.mjs<br>modules/mail/ingress/cloudflare_smtp_live_test.go<br>modules/mail/service/ingress_worker_native_test.go<br>modules/mail/service/ingress_worker_tunnel_test.go<br>modules/mail/service/ingress_worker_tunnel_unit_test.go<br>test-env/fixtures/mail-cloudflare-native/worker-proxy.mjs<br>test-env/fixtures/mail-cloudflare-native/worker-proxy.test.mjs<br>test-env/fixtures/mail-cloudflare-native/socks-fetch.mjs<br>test-env/scripts/mail-cloudflare-native-e2e.mjs<br>test-env/scripts/mail-cloudflare-rcpt-check.py<br>test-env/scripts/mail-cloudflare-rcpt-check_test.py<br>test-env/scripts/mail-cloudflare-smtp-e2e.mjs<br>test-env/scripts/mail-cloudflare-smtp-send.py<br>test-env/scripts/mail-cloudflare-smtp-send_test.py<br>test-env/scripts/mail-cloudflare-direct-smtp-send.py<br>test-env/scripts/mail-cloudflare-direct-smtp-send_test.py |
@@ -455,7 +455,7 @@ python3 test-env/scripts/server-mail-dms-runtime-e2e.py
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-052`、`MAILMOD-R-058`、`MAILMOD-R-057`
 - 需求复核摘要：`sha256:10583448c0d854a489230c9deb2e7e3c43d54ea633aedaa1251350e4666b7a42`
-- 实现复核摘要：`sha256:931436c230ea33c6be5e82d7085711b98babf41c5420d5ff840ba4af1b5581f3`
+- 实现复核摘要：`sha256:8ff6e61bf8c9dc5a9b788c611cc5526a7109147d38ebd0b3e1dedbbc6343838f`
 - Fixture：固定 DMS 内的实际私有 TLS 接口、原生 Postfix/Dovecot，专用 daemon；云来源/IAM 仍是受控输入，不代替实际云端组合
 - 目标能力：`ssh`、`private-docker`、`tls`、`smtp`
 - Oracle 来源：`api`、`runtime`、`network`
@@ -840,7 +840,7 @@ python3 test-env/scripts/server-mail-store-runtime-e2e.py
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-033`、`MAILMOD-R-052`、`MAILMOD-R-058`、`MAILMOD-R-041`、`MAILMOD-R-054`、`MAILMOD-R-048`、`MAILMOD-R-040`、`MAILMOD-R-036`、`MAILMOD-R-062`、`MAILMOD-R-066`
 - 需求复核摘要：`sha256:6960133b1f4cfe6a8dc0941edbf3d5d6ab44ce43b8808c9a722205baa8da38b0`
-- 实现复核摘要：`sha256:ff5ddbfd60d50720ba59740d8a8522888ea857e288e85f64b7e13eb3a666d1cf`
+- 实现复核摘要：`sha256:f6334f5a49f5e73c401d0c86f7a58dfbc6f164bd96fc6374d98a359327e6f353`
 - Fixture：finance 专用 PostgreSQL、正式 RouteSync、受控 TLS 云源和 DMS 回读；不是真实 Cloudflare 或完整地址移交验收
 - 目标能力：`ssh`、`private-docker`、`postgres`、`https`
 - Oracle 来源：`database`、`api`、`network`
@@ -967,7 +967,7 @@ node test-env/scripts/mail-cloudflare-rules-e2e.mjs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-015`、`MAILMOD-R-014`
 - 需求复核摘要：`sha256:36ee31ff91a14ac471df01c0968f8d2d77a3ca86157b635b7f64e1737abcbeff`
-- 实现复核摘要：`sha256:80cf0c5bd48e87b4128068797b88fba5b7b5d64f6dcdbb797e7a0c906e3cc33f`
+- 实现复核摘要：`sha256:4b7cba222cabb90dc6583fefdf4411f39955b7d2cb3eb13b4caae67386cdfcc8`
 - Fixture：本机受控 IAM/目录 HTTP、正式邮件和门户 UI；专用 Docker 中的真实 PostgreSQL 与新建 MAILSCHEMA.INVALID 目录。真实 IAM 和完整邮件下游另验
 - 目标能力：`https`、`browser`、`ssh`、`docker`
 - Oracle 来源：`api`、`ui`、`database`
@@ -1221,7 +1221,7 @@ go test ./modules/mail/smtpconfig ./modules/mail/dms -run "TestDirect|TestUnconf
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-071`
 - 需求复核摘要：`sha256:18fad132435a98155759f6a92675ae7a193ad0f55e7e1dc8247f9bbc2f458dd1`
-- 实现复核摘要：`sha256:daa47ba3330f2b6aaada9dd541357f474dc8a3d000fbd6e8d1c934725e941029`
+- 实现复核摘要：`sha256:a4b9701997552192ac7dac6a5382ea93c84495a3844d0815ab6b1deb9ef86f7a`
 - Fixture：受控目录、会话和浏览器，显示本人邮箱的本地状态及当前未验证提示
 - 目标能力：`browser`
 - Oracle 来源：`ui`、`api`
@@ -1379,7 +1379,7 @@ go test ./modules/mail/store ./modules/mail/service -run "TestDirectReceiving"
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-073`、`MAILMOD-R-057`、`MAILMOD-R-058`
 - 需求复核摘要：`sha256:f73c9d8baa55402222e14f35ef30b72e397c83493c0e928255cfb6b35c8add75`
-- 实现复核摘要：`sha256:b6a242c557637048dfae35a1429ed59d32915ab930b3137aeebe9d46fddba4fb`
+- 实现复核摘要：`sha256:0367e4db163c59acc38932e3dbca405c68569a3485bc47ab7864302fa69a4827`
 - Fixture：隔离 DMS/Postfix/Dovecot 与合成用户和邮件，外部 SMTP 伪造内部跟踪头
 - 目标能力：`private-docker`、`smtp`、`tls`
 - Oracle 来源：`runtime`、`network`
@@ -4695,7 +4695,7 @@ go test ./modules/mail/service -run ^TestRoundcubeNativeMailProtocol$
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-035`
 - 需求复核摘要：`sha256:240cfe87748bc9f1110006dc5e0deb5688eab68d7225c55abcdf999f8c45e122`
-- 实现复核摘要：`sha256:acb8f64243910db3ae7d73f9ab775b683dbcc2bc040f314bfb4c06c197041040`
+- 实现复核摘要：`sha256:0e1198f0e0266fc4c806740c6b0ca5de9ea393680ac5ef6cde454669ba849151`
 - Fixture：独立模拟 Compose 停机事务；明确启用时在 finance 专用 Docker daemon 的无网络临时容器验证
 - 目标能力：`filesystem`、`docker`、`ssh`
 - Oracle 来源：`filesystem`、`runtime`

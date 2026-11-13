@@ -47,6 +47,7 @@ modules:
 
 | 路径 | 类型 | 约束 | 默认值 | 默认来源 | 环境变量 | 输入必填 | 必须解析 | 敏感 | 可编辑性 | 影响 | 作用 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `mail.access_limits` | string | — | `{}` | `static` | `MAIL_ACCESS_LIMITS` | 否 | 否 | 否 | 是 | `container_recreate` | 分页、正文推送、临时快照、重试和撤销清理的 JSON 局部覆盖；空对象使用已确认默认值。 |
 | `mail.db_type` | enum (`postgres`) | — | `postgres` | `static` | `MAIL_DB_TYPE` | 否 | 否 | 否 | 是 | `container_recreate` | 固定使用 PostgreSQL 数据库接口。 |
 | `mail.domain_prefix` | string | — | `mail` | `static` | `MAIL_DOMAIN_PREFIX` | 否 | 否 | 否 | 是 | `container_recreate` | Go 邮件管理页的 HTTPS 子域前缀 |
 | `mail.iam_protocol` | enum (`oidc`) | — | `oidc` | `static` | `MAIL_IAM_PROTOCOL` | 否 | 否 | 否 | 是 | `container_recreate` | 使用通用 OIDC 绑定，支持的两个 Provider 仍须分别实测 |
@@ -99,3 +100,5 @@ Evidence / 证据：
 
 - [0.1.0 — modules/mail/service/ui/mail.js](https://github.com/anas-project/ANAS/blob/master/modules/mail/service/ui/mail.js)
 <!-- generated:localization:end -->
+
+Mail Access 内容交付候选已接入稳定 ID、完整 MIME／附件流式取件、Ed25519 签名与持久恢复。具体默认值和接口见技术说明，真实验收基线见配对专项计划；不据配置成功宣称交付完成。

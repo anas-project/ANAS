@@ -7,7 +7,8 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 | Module | Version | Timezone | Language | Selection | Global language | Global locale | Count |
 | --- | --- | --- | --- | --- | --- | --- | ---: |
 | [ai_agent](#ai_agent) | 0.1.0-r3 | configured | supported | deployment_default | applied | not_consumed | 2 |
-| [casdoor](#casdoor) | 3.143.0-r12 | container | supported | application | applied | not_consumed | 2 |
+| [bookkeeping](#bookkeeping) | 0.1.0-r1 | configured | fixed | none | not_consumed | not_consumed | 1 |
+| [casdoor](#casdoor) | 3.143.0-r13 | container | supported | application | applied | not_consumed | 2 |
 | [collabora](#collabora) | 26.4.2-r7 | container | supported | integration | not_consumed | not_consumed | 43 |
 | [ddns_go](#ddns_go) | 6.17.4-r7 | container | supported | application | not_consumed | not_consumed | 2 |
 | [ddns_updater](#ddns_updater) | 2.10.0-r5 | application | fixed | fixed | not_consumed | not_consumed | 1 |
@@ -44,9 +45,20 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 - **Notes / 说明：** The two values are the languages the orchestrator's own strings exist in. Agent replies are model output and are not translated by this module.
 - **Evidence / 证据：** [0.1.0 — agentLanguages](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/hook/main.go)
 
+## bookkeeping
+
+- **Version / 版本：** `0.1.0-r1`; reviewed 2026-11-14
+- **Timezone / 时区：** `configured` — Inherits TZ; PostgreSQL stores persistent timestamps with timezone information.
+- **Language / 语言：** `fixed`, `none` — Minimal application HTML pages; JSON APIs use stable error codes
+- **ANAS globals / 全局默认：** `default_language=not_consumed`; `default_locale=not_consumed`
+- **Fallback / 回退：** The minimal application pages use Simplified Chinese; later page-localization work is not included in this Mail Access commit.
+- **Supported / 支持语言：** `zh-CN`
+- **Notes / 说明：** Module catalog labels are multilingual; that does not establish multilingual application pages.
+- **Evidence / 证据：** [0.1.0 — modules/bookkeeping/service/mail.go](https://github.com/anas-project/ANAS/blob/master/modules/bookkeeping/service/mail.go)
+
 ## casdoor
 
-- **Version / 版本：** `3.143.0-r12`; reviewed 2026-08-27
+- **Version / 版本：** `3.143.0-r13`; reviewed 2026-08-27
 - **Timezone / 时区：** `container` — Casdoor receives TZ through the module environment; no separate application timezone is forced.
 - **Language / 语言：** `supported`, `application` — Casdoor Web UI default
 - **ANAS globals / 全局默认：** `default_language=applied`; `default_locale=not_consumed`

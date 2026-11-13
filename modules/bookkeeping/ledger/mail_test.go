@@ -63,7 +63,7 @@ func TestPostgresMailMigration(t *testing.T) {
 	s := testStore(t)
 	ctx := context.Background()
 	token, a := authenticated(t, s, mailTestID())
-	if _, err := s.pool.Exec(ctx, `DROP TABLE bk_mail_flow,bk_mail_binding; DELETE FROM bk_schema WHERE version=3`); err != nil {
+	if _, err := s.pool.Exec(ctx, `DROP TABLE bk_mail_inbox,bk_mail_source,bk_mail_progress,bk_mail_flow,bk_mail_binding; DELETE FROM bk_schema WHERE version>=3`); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.migrate(ctx); err != nil {

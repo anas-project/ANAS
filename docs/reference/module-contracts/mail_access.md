@@ -4,7 +4,7 @@
 
 `mail_access/webhook` 登记接收模块、交付应用凭据，并提供发现与用户订阅配置。登记不授予邮箱访问：两端的可信身份域与 anchor 相同只说明是同一人，用户在 Mail 保存邮箱和过滤条件才建立订阅；不另弹出授权页面。
 
-当前实现登记、配置与撤销。邮件投递、正文、附件和 MIME 取件、分页与历史恢复仍待实现。IMAP 和通用整箱主动读取独立延后。
+当前候选已实现登记、用户订阅、签名投递、完整正文／附件／MIME 取件、分页、遗漏恢复与撤销，正式安装和记账集成已有部分实测。完整需求矩阵仍在验收，不据局部结果视为已发布。IMAP 和通用整箱主动读取独立延后。
 
 <!-- generated:contract-reference:start -->
 ## 生成的 Contract 参考
@@ -12,7 +12,7 @@
 > 本节由 `contract.yml`、schemas、Module manifests 与 `documentation.yml` 生成，请勿手工编辑。
 
 - Version / 版本：`1.0.0`
-- Status / 状态：`partial`（reviewed 2026-11-02）
+- Status / 状态：`partial`（reviewed 2026-11-03）
 - Interfaces / 接口：`webhook`
 - Resource identity / 资源标识：`consumer`, `resource_id`
 - Resource schema / 资源 Schema：`schemas/resource.yml`
@@ -38,5 +38,6 @@
 | Role | Module | Version constraint | Interface | Implementation |
 | --- | --- | --- | --- | --- |
 | provider | `mail` | `1.0.0` | `webhook` | `providers/mail_access/provider.yml` |
+| consumer | `bookkeeping` | `>=1.0.0 <2.0.0` | `webhook` | - |
 <!-- generated:contract-reference:end -->
 见[技术说明](./mail_access-technical.md)和[强制接入规范](https://github.com/anas-project/ANAS/blob/master/docs/architecture/mail-access-webhooks.md)。

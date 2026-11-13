@@ -1,6 +1,6 @@
 # 固定 DMS 的应用只读与撤销验证设计
 
-状态：固定后端原型已验证，正式授权接口仍待实施。原型结果记录在[邮件访问专项计划](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/mail-access.md)，不据此关闭记账邮件接入要求。
+状态：本文保留2026-11-01固定后端原型设计；正式Webhook订阅、内容与撤销接口已另行实现并于2026-11-04验收，本页不作为当前应用IMAP接口。原型结果记录在[邮件访问专项计划](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/archived/mail-access.md)，不据此关闭记账邮件接入要求。
 日期：2026-11-01
 
 ## 1. 本轮边界

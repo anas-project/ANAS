@@ -17,6 +17,20 @@
     ]
   },
   {
+    "module": "bookkeeping",
+    "repository": "anas-module-bookkeeping",
+    "platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "shared_contexts": [
+      "go.mod",
+      "go.sum",
+      "contracts",
+      "modules/mail/access"
+    ]
+  },
+  {
     "module": "casdoor",
     "repository": "anas-module-casdoor",
     "platforms": [

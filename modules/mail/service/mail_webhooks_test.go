@@ -134,7 +134,7 @@ func TestPostgreSQLWebhookHTTP(t *testing.T) {
 		return res.StatusCode, out, res.Cookies()
 	}
 	status, raw, _ := call("GET", "/api/mail/v1/discovery", nil, "", "")
-	if status != 200 || !strings.Contains(string(raw), `"subscription_configuration":true`) || !strings.Contains(string(raw), `"webhooks":false`) || !strings.Contains(string(raw), server.URL+"/mail-access/settings") {
+	if status != 200 || !strings.Contains(string(raw), `"subscription_configuration":true`) || !strings.Contains(string(raw), `"webhooks":false`) || !strings.Contains(string(raw), `"address_filtering":false`) || !strings.Contains(string(raw), server.URL+"/mail-access/settings") {
 		t.Fatal("discovery", status, string(raw))
 	}
 	status, _, _ = call("GET", "/mail-access/settings", nil, "", "")

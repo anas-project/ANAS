@@ -69,8 +69,14 @@ type WebhookSubscription struct {
 	Version        int64                `json:"version"`
 	Created        time.Time            `json:"created_at"`
 	Revoked        bool                 `json:"revoked"`
-	// No sender or content backend exists yet. Saving configuration never implies delivery.
+	// Saving configuration alone never implies that delivery or content saving completed.
 	DeliveryStatus string `json:"delivery_status"`
+	BackfillStatus string `json:"backfill_status,omitempty"`
+	BackfillError  string `json:"backfill_error,omitempty"`
+	PendingEvents  int64  `json:"pending_events,omitempty"`
+	StoppedEvents  int64  `json:"stopped_events,omitempty"`
+	DeliveryError  string `json:"delivery_error,omitempty"`
+	CleanupStatus  string `json:"cleanup_status,omitempty"`
 }
 type SaveWebhookSubscription struct {
 	ID            string               `json:"id,omitempty"`
@@ -78,6 +84,7 @@ type SaveWebhookSubscription struct {
 	ApplicationID string               `json:"application_id"`
 	MailboxID     string               `json:"mailbox_id"`
 	Configuration WebhookConfiguration `json:"configuration"`
+	Boundary      json.RawMessage      `json:"-"` // private DMS observation, never browser input
 }
 
 var webhookInterfaces = []string{"message_content", "attachments", "raw_mime", "pagination"}
@@ -292,7 +299,7 @@ func (s Store) RotateWebhookApplicationSecret(ctx context.Context, id string) (W
 	}
 	defer tx.Rollback()
 	var found string
-	err = tx.QueryRowContext(ctx, `UPDATE mail.webhook_application SET secret_hash=$2 WHERE id=$1 AND revoked_at IS NULL RETURNING id`, id, hash).Scan(&found)
+	err = tx.QueryRowContext(ctx, `UPDATE mail.webhook_application SET secret_hash=$2,previous_signing_seed=signing_seed,previous_signing_until=clock_timestamp()+interval '5 minutes',signing_seed=uuid_send(gen_random_uuid())||uuid_send(gen_random_uuid()) WHERE id=$1 AND revoked_at IS NULL RETURNING id`, id, hash).Scan(&found)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = ErrMailAPIDenied
 	}
@@ -510,10 +517,10 @@ func (s Store) SaveWebhookSubscription(ctx context.Context, g MailboxGrant, doma
 			return deny(err)
 		}
 		var inserted string
-		err = tx.QueryRowContext(ctx, `INSERT INTO mail.webhook_subscription(id,application_id,identity_domain,owner_anchor,mailbox_id,configuration) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(application_id,owner_anchor,mailbox_id) WHERE revoked_at IS NULL DO NOTHING RETURNING id`, id, a.ID, domain, g.OwnerAnchor, g.MailboxID, raw).Scan(&inserted)
+		err = tx.QueryRowContext(ctx, `INSERT INTO mail.webhook_subscription(id,application_id,identity_domain,owner_anchor,mailbox_id,configuration,source_boundary,scan_status) VALUES($1,$2,$3,$4,$5,$6,$7,CASE WHEN $7::jsonb IS NULL THEN 'needs_boundary' ELSE 'scanning' END) ON CONFLICT(application_id,owner_anchor,mailbox_id) WHERE revoked_at IS NULL DO NOTHING RETURNING id`, id, a.ID, domain, g.OwnerAnchor, g.MailboxID, raw, []byte(req.Boundary)).Scan(&inserted)
 	} else {
 		var updated string
-		err = tx.QueryRowContext(ctx, `UPDATE mail.webhook_subscription SET configuration=$6,version=version+1,updated_at=clock_timestamp() WHERE id=$1 AND application_id=$2 AND identity_domain=$3 AND owner_anchor=$4 AND mailbox_id=$5 AND version=$7 AND revoked_at IS NULL RETURNING id`, id, a.ID, domain, g.OwnerAnchor, g.MailboxID, raw, req.Version).Scan(&updated)
+		err = tx.QueryRowContext(ctx, `UPDATE mail.webhook_subscription SET configuration=$6,version=version+1,updated_at=clock_timestamp(),source_boundary=CASE WHEN configuration->>'history'=($6::jsonb)->>'history' AND configuration->'history_since' IS NOT DISTINCT FROM ($6::jsonb)->'history_since' AND source_boundary IS NOT NULL AND (configuration->>'history'<>'none' OR jsonb_typeof(source_boundary->'existing_guids')='array') THEN source_boundary ELSE $8 END,scan_status=CASE WHEN $8::jsonb IS NULL THEN 'needs_boundary' ELSE 'scanning' END,scan_error='' WHERE id=$1 AND application_id=$2 AND identity_domain=$3 AND owner_anchor=$4 AND mailbox_id=$5 AND version=$7 AND revoked_at IS NULL RETURNING id`, id, a.ID, domain, g.OwnerAnchor, g.MailboxID, raw, req.Version, []byte(req.Boundary)).Scan(&updated)
 	}
 	if errors.Is(err, sql.ErrNoRows) {
 		err = ErrMailAPIConflict
@@ -523,6 +530,12 @@ func (s Store) SaveWebhookSubscription(ctx context.Context, g MailboxGrant, doma
 	}
 	out, err := scanWebhookSubscription(tx.QueryRowContext(ctx, webhookSubscriptionSelect+` WHERE s.id=$1`, id))
 	if err != nil {
+		return deny(err)
+	}
+	if _, err = tx.ExecContext(ctx, `DELETE FROM mail.access_scan WHERE subscription_id=$1`, id); err != nil {
+		return deny(err)
+	}
+	if _, err = tx.ExecContext(ctx, `DELETE FROM mail.access_scan_gap WHERE subscription_id=$1`, id); err != nil {
 		return deny(err)
 	}
 	return out, state, tx.Commit()

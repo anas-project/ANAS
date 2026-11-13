@@ -23,7 +23,8 @@ func TestNativeIntakeRequiresEffectiveFilterAndTemporaryFailure(t *testing.T) {
 	const filters = "inet:localhost:11332"
 	const prefix = "127.0.0.1:2525/inet/"
 	base := prefix + "cleanup_service_name=anas_intake_cleanup\n" +
-		prefix + "smtpd_milters=" + filters + "\n" +
+		prefix + "smtpd_milters=unix:" + proofMilterSocket + "\n" +
+		prefix + "milter_protocol=6\n" +
 		prefix + "milter_default_action=tempfail\n" +
 		prefix + "receive_override_options=\n" +
 		"anas_intake_cleanup/unix/header_checks=$anas_intake_header_checks\n" +
@@ -54,6 +55,12 @@ func TestNativeIntakeRequiresEffectiveFilterAndTemporaryFailure(t *testing.T) {
 					return "", errors.New("read failed")
 				}
 				if args[0] == "-xh" {
+					if args[1] == "content_filter" {
+						return "", nil
+					}
+					if args[1] == "anas_intake_native_milters" {
+						return filters, nil
+					}
 					return tc.global, nil
 				}
 				return tc.overrides, nil
@@ -128,7 +135,7 @@ func TestNativeIntakeQueueReuseNeverProvesDelivery(t *testing.T) {
 				}
 			}
 			state, _ := observeNativeIntake(t.Context(), intakeRecord{Metadata: m}, user, run, func() string { return trace })
-			want := map[string]string{"matching-queue": "queued", "different-queue": "unknown", "stored": "stored"}[mode]
+			want := map[string]string{"matching-queue": "queued", "different-queue": "unknown", "stored": "queued"}[mode]
 			if state != want {
 				t.Fatal("wrong native evidence state", state, want)
 			}

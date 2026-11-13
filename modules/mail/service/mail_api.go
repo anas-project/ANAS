@@ -53,6 +53,14 @@ func decodeMailAPI(w http.ResponseWriter, r *http.Request, v any) bool {
 	return true
 }
 func (s *loginHandler) mailAPI(w http.ResponseWriter, r *http.Request) {
+	if strings.HasPrefix(r.URL.Path, "/api/mail/v1/subscriptions/") && r.URL.Path != "/api/mail/v1/subscriptions/revoke" && r.URL.Path != "/api/mail/v1/subscriptions/retry" || r.URL.Path == "/api/mail/v1/application/signing-keys" {
+		if s.delivery == nil {
+			loginError(w, 503, "content-unavailable")
+			return
+		}
+		s.delivery.serve(w, r)
+		return
+	}
 	if r.URL.RawQuery != "" || r.URL.ForceQuery {
 		loginError(w, 400, "invalid-request")
 		return
@@ -61,7 +69,7 @@ func (s *loginHandler) mailAPI(w http.ResponseWriter, r *http.Request) {
 		s.webhookDiscovery(w, r)
 		return
 	}
-	if r.URL.Path == "/api/mail/v1/link-requests" || r.URL.Path == "/api/mail/v1/configuration" || r.URL.Path == "/api/mail/v1/subscriptions" || r.URL.Path == "/api/mail/v1/subscriptions/revoke" || r.URL.Path == "/api/mail/v1/application/subscriptions" {
+	if r.URL.Path == "/api/mail/v1/link-requests" || r.URL.Path == "/api/mail/v1/configuration" || r.URL.Path == "/api/mail/v1/subscriptions" || r.URL.Path == "/api/mail/v1/subscriptions/revoke" || r.URL.Path == "/api/mail/v1/subscriptions/retry" || r.URL.Path == "/api/mail/v1/application/subscriptions" {
 		s.webhookAPI(w, r)
 		return
 	}

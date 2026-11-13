@@ -18,6 +18,7 @@ type projectionStore interface {
 	ConfirmMailbox(context.Context, string, string, string) (store.Projection, error)
 	ProjectionFailed(context.Context, string, string, string) error
 	WithholdMailbox(context.Context, string) error
+	InvalidateMailboxProjection(context.Context, string) error
 	DenyPerson(context.Context, string) error
 	KnownPersons(context.Context) ([]string, error)
 	MailboxReferences(context.Context) ([]identity.MailboxReference, error)
@@ -106,6 +107,17 @@ func (c *mailCoordinator) reconcileMailbox(ctx context.Context, ref identity.Mai
 	if err != nil || resource.ID != ref.ID || resource.OwnerAnchor != ref.OwnerAnchor {
 		return reconciliationError("directory-config-invalid")
 	}
+	if previous.Mailbox.ID != "" && previous.Mailbox.OwnerAnchor != resource.OwnerAnchor {
+		// A valid authoritative ownership change ends old grants even when
+		// staging the new owner cannot reuse this mailbox's retained storage.
+		if err := c.store.WithholdMailbox(ctx, ref.ID); err != nil {
+			return err
+		}
+		if err := c.store.ProjectionFailed(ctx, ref.ID, previous.Revision, "directory-owner-changed"); err != nil {
+			return err
+		}
+		return reconciliationError("directory-owner-changed")
+	}
 	readback, readErr := c.dms.Read(ctx, ref.ID)
 	if previous.Mailbox.ID != "" && previous.Applied && previous.Fingerprint == fingerprint && previous.Mailbox.State == resource.State {
 		if readErr == nil && readback.Applied && readback.MailboxID == ref.ID && readback.Revision == previous.Revision && readback.Fingerprint == fingerprint {
@@ -134,7 +146,10 @@ func (c *mailCoordinator) reconcileMailbox(ctx context.Context, ref identity.Mai
 			}
 			return reconciliationError("directory-config-changed")
 		}
-		if err = c.store.WithholdMailbox(ctx, ref.ID); err != nil {
+		// Lost DMS readback during restart/recovery is not an authoritative
+		// directory disable. Deny use until re-confirmed and withdraw old
+		// protocol grants, while retaining explicit application consent.
+		if err = c.store.InvalidateMailboxProjection(ctx, ref.ID); err != nil {
 			return err
 		}
 	}

@@ -19,7 +19,7 @@
 
 - 级别：`unit`
 - 覆盖需求：`PORTALSSO-R-001`、`PORTALSSO-R-002`、`PORTALSSO-R-003`、`PORTALSSO-R-004`、`PORTALSSO-R-005`、`PORTALSSO-R-006`
-- 需求复核摘要：`sha256:4a22bc025d966b1578c78bb53a7a55ffe8c7a63f74a3939eb81e5eac151ad78b`
+- 需求复核摘要：`sha256:600dd41fe685dff96c012f0ef3c19692336f8c2d2c517696ef7567727fbe05bd`
 - 实现复核摘要：`sha256:3bff82fc2d51234563f606cb1caab6ed370d916a6c192d25d3a36f4f05311293`
 - Fixture：本地 HTTPS IAM、内存目录与临时审计目录
 - 目标能力：`go`
@@ -69,7 +69,7 @@ go test ./modules/user_portal/portal -run TestIAM
 
 - 级别：`unit`
 - 覆盖需求：`PORTALSSO-R-001`、`PORTALSSO-R-002`、`PORTALSSO-R-003`、`PORTALSSO-R-004`、`PORTALSSO-R-006`
-- 需求复核摘要：`sha256:07e35700e7faffeb4801ad6054d953d288a1cf1cb50d0401708d8eeeab4c70b5`
+- 需求复核摘要：`sha256:70154b544847c20996a96a2d6fc87f690d643bba42968b05f6a3056077d389f9`
 - 实现复核摘要：`sha256:e977604ca78f9e5cd0e2d9432be3a55f6c18bafcff4c2003d1cd5aafcb32e93a`
 - Fixture：Chrome 加载生产静态资源、拦截接口与原生脚本结果消息
 - 目标能力：`node`、`playwright-chromium`
@@ -121,7 +121,7 @@ node test-env/playwright/portal-iam-session-check.test.mjs
 
 - 级别：`e2e`
 - 覆盖需求：`PORTALSSO-R-001`、`PORTALSSO-R-002`、`PORTALSSO-R-003`、`PORTALSSO-R-004`、`PORTALSSO-R-006`
-- 需求复核摘要：`sha256:07e35700e7faffeb4801ad6054d953d288a1cf1cb50d0401708d8eeeab4c70b5`
+- 需求复核摘要：`sha256:70154b544847c20996a96a2d6fc87f690d643bba42968b05f6a3056077d389f9`
 - 实现复核摘要：`sha256:cc0a97a2e38d3bfb267d8459a38809c1106cae43bed876d9b5ddd538ea53141a`
 - Fixture：ln 的专属 Docker socket/root/netns、全新 mailschema.invalid AD、固定 Casdoor 与 LLNG 2.23.4
 - 目标能力：`node`、`playwright-chromium`、`ssh`、`isolated-docker`、`native-oidc`、`samba`

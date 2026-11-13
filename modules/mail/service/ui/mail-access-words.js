@@ -10,3 +10,37 @@ const mailAccessWords = Object.fromEntries(Object.entries({
  ja:['メールボックス','メール Webhook','受信モジュールと範囲を選択します。保存すると選択したアクセス権が付与されます。','設定は保存できます。配信とメール取得はまだ利用できません。','再読み込み','連携要求を取り消す','モジュールに戻る','受信モジュール','メールボックス','配信モード','アドレス条件','このボックスの全アドレス','選択したアドレスのみ','アドレスと別名','コンテンツのアクセス権','履歴の取り込み','新着メールのみ','指定日時以降','取得可能な全履歴','開始日時','このモジュールはアカウントをまだ確認していません。','モジュールで連携する','購読を保存','編集を中止','購読一覧','通知のみ','完全な本文と添付メタデータ','本文を取得','添付を取得','元の MIME を取得','購読メールを一覧取得','編集','取り消す','取り消し済み','保存しました。配信はまだ利用できません。','読み込みまたは保存に失敗しました。再読み込みして選択を確認してください。','連携が期限切れ、使用済み、または別アカウントです。両アプリで同じアカウントを使用し、モジュールから再開してください。','購読はありません。'],
  ko:['메일함','메일 Webhook','수신 모듈과 범위를 선택하세요. 저장하면 선택한 접근 권한이 부여됩니다.','설정을 저장할 수 있습니다. 메일 전달과 가져오기는 아직 사용할 수 없습니다.','새로 고침','연결 요청 취소','모듈로 돌아가기','수신 모듈','메일함','전달 모드','주소 필터','이 메일함의 모든 주소','선택한 주소만','주소 및 별칭','콘텐츠 접근 권한','이전 메일 가져오기','새 메일만','지정 날짜부터','사용 가능한 전체 내역','시작 날짜','이 모듈은 아직 계정을 확인하지 않았습니다.','모듈에서 연결','구독 저장','편집 취소','구독 목록','알림만','전체 본문 및 첨부 메타데이터','메일 본문 가져오기','첨부 파일 가져오기','원본 MIME 가져오기','구독 메일 목록 가져오기','편집','취소','취소됨','저장되었습니다. 전달은 아직 사용할 수 없습니다.','불러오기 또는 저장에 실패했습니다. 새로 고침 후 선택을 확인하세요.','연결이 만료되었거나 사용되었거나 다른 계정에 속합니다. 두 앱에서 같은 계정으로 로그인하고 모듈에서 다시 시작하세요.','구독이 없습니다.']
 }).map(([language,values])=>[language,Object.fromEntries(mailAccessKeys.map((key,index)=>[key,values[index]]))]));
+
+// Delivery status comes from durable provider state. A saved configuration alone
+// does not mean that the receiving application has saved the content.
+const deliveryWords = {
+ en: ['Delivery is available. Oversized bodies are retrieved in full; incomplete items remain visible.', 'Subscription saved.', 'Retry pending delivery', 'Pending', 'Stopped', 'Cleanup', 'scanning', 'complete', 'gap', 'needs_boundary'],
+ 'zh-CN':['已提供投递和完整取件。超限正文改为补取，未完成项目保留进度。','订阅已保存。','重试待投递项目','待处理','已停止自动重试','撤销清理','扫描中','扫描完成','存在缺口','需要重新保存历史范围'],
+ 'zh-TW':['已提供投遞與完整取件。過大內文改為補取，未完成項目保留進度。','訂閱已儲存。','重試待投遞項目','待處理','已停止自動重試','撤銷清理','掃描中','掃描完成','存在缺口','需要重新儲存歷史範圍'],
+ de:['Zustellung und vollständiger Abruf sind verfügbar. Unvollständige Abrufe bleiben sichtbar.','Abonnement gespeichert.','Ausstehende Zustellung wiederholen','Ausstehend','Automatische Versuche gestoppt','Widerrufsbereinigung','Suche läuft','Suche abgeschlossen','Lücke','Verlauf erneut speichern'],
+ es:['Entrega y descarga completa disponibles. Los elementos incompletos conservan su progreso.','Suscripción guardada.','Reintentar pendientes','Pendientes','Reintentos detenidos','Limpieza de revocación','Explorando','Exploración completa','Faltantes','Guardar de nuevo el historial'],
+ fr:['Livraison et récupération complète disponibles. Les éléments incomplets restent visibles.','Abonnement enregistré.','Réessayer la livraison','En attente','Tentatives arrêtées','Nettoyage de révocation','Analyse en cours','Analyse terminée','Lacune','Enregistrer à nouveau l’historique'],
+ ja:['配信と完全な取得を利用できます。未完了の取得は進捗を保持します。','購読を保存しました。','未配信を再試行','未処理','自動再試行停止','取り消し後の処理','走査中','走査完了','欠落あり','履歴範囲を再保存してください'],
+ ko:['전달과 전체 가져오기를 사용할 수 있습니다. 미완료 항목의 진행 상태를 보존합니다.','구독을 저장했습니다.','미전달 항목 재시도','대기','자동 재시도 중지','취소 정리','검색 중','검색 완료','누락 있음','이전 메일 범위를 다시 저장하세요']
+};
+// 'pending' and 'saved' keep the texts for a provider without delivery; the
+// page picks the delivery-available variants from the configuration response.
+for(const [lang, values] of Object.entries(deliveryWords)) ['deliveryAvailable','savedAvailable','retryDelivery','pendingEvents','stoppedEvents','cleanup','scanning','complete','gap','needs_boundary'].forEach((key,i)=>{mailAccessWords[lang][key]=values[i];});
+
+const addressProofWords={en:'Only messages with a verified delivery to a selected address are delivered. Messages without that record remain pending for recovery.', 'zh-CN':'仅交付已确认投递到所选地址的邮件。缺少投递记录的邮件会保持待核实，恢复记录后可补取。', 'zh-TW':'僅交付已確認投遞至所選地址的郵件。缺少投遞記錄的郵件會保持待核實，恢復記錄後可補取。',de:'Nur Nachrichten mit bestätigter Zustellung an eine ausgewählte Adresse werden übermittelt. Ohne diesen Nachweis bleiben sie zur Wiederherstellung ausstehend.',es:'Solo se entregan mensajes cuya entrega a una dirección seleccionada está verificada. Los mensajes sin ese registro quedan pendientes de recuperación.',fr:'Seuls les messages dont la remise à une adresse sélectionnée est vérifiée sont transmis. Sans ce justificatif, ils restent en attente de récupération.',ja:'選択したアドレスへの配信を確認できたメールのみを送信します。配信記録のないメールは確認待ちとなり、記録の復元後に取得できます。',ko:'선택한 주소로 배달된 사실이 확인된 메일만 전달합니다. 기록이 없는 메일은 확인 대기 상태로 유지되며 기록 복구 후 가져올 수 있습니다.'};
+for(const [lang,value] of Object.entries(addressProofWords))mailAccessWords[lang].addressProofPending=value;
+
+const receiptNotice={en:'Saved settings do not mean content has been saved. Check delivery and recovery status below.','zh-CN':'保存配置不代表内容已保存；请查看下方投递与补取状态。','zh-TW':'儲存設定不代表內容已儲存；請查看下方投遞與補取狀態。',de:'Gespeicherte Einstellungen bedeuten nicht, dass Inhalte gespeichert wurden. Zustellung und Wiederherstellung stehen unten.',es:'Guardar la configuración no significa guardar el contenido. Consulta la entrega y recuperación abajo.',fr:'Enregistrer la configuration ne signifie pas que le contenu est enregistré. Consultez la livraison et la récupération ci-dessous.',ja:'設定の保存はコンテンツの保存完了を意味しません。配信と再取得の状態を確認してください。',ko:'설정을 저장해도 콘텐츠 저장이 완료된 것은 아닙니다. 아래에서 전달과 복구 상태를 확인하세요.'};
+for(const [lang,value] of Object.entries(receiptNotice))mailAccessWords[lang].deliveryAvailable+=' '+value;
+
+const confirmWords={
+ en:['Revoke this subscription?','The module immediately loses access to this mailbox. A revoked subscription cannot be restored; save a new one to grant access again.','Keep subscription','Select at least one address, or choose all addresses in this mailbox.','Sign in again to continue.','Mail service status'],
+ 'zh-CN':['撤销此订阅？','模块将立即失去对此邮箱的访问权限。撤销后不能恢复，如需继续使用请重新保存订阅。','保留订阅','请至少选择一个地址，或改为此邮箱的全部地址。','请重新登录后继续。','邮件服务状态'],
+ 'zh-TW':['撤銷此訂閱？','模組將立即失去對此信箱的存取權限。撤銷後無法恢復，如需繼續使用請重新儲存訂閱。','保留訂閱','請至少選擇一個地址，或改為此信箱的全部地址。','請重新登入後繼續。','郵件服務狀態'],
+ de:['Dieses Abonnement widerrufen?','Das Modul verliert sofort den Zugriff auf dieses Postfach. Ein widerrufenes Abonnement lässt sich nicht wiederherstellen; speichern Sie für erneuten Zugriff ein neues.','Abonnement behalten','Wählen Sie mindestens eine Adresse oder alle Adressen dieses Postfachs.','Bitte erneut anmelden.','Status des Maildienstes'],
+ es:['¿Revocar esta suscripción?','El módulo pierde de inmediato el acceso a este buzón. Una suscripción revocada no se puede restaurar; guarda una nueva para volver a conceder acceso.','Conservar suscripción','Selecciona al menos una dirección o elige todas las del buzón.','Vuelve a iniciar sesión para continuar.','Estado del servicio de correo'],
+ fr:['Révoquer cet abonnement ?','Le module perd immédiatement l’accès à cette boîte. Un abonnement révoqué ne peut pas être restauré ; enregistrez-en un nouveau pour accorder à nouveau l’accès.','Conserver l’abonnement','Sélectionnez au moins une adresse ou choisissez toutes les adresses de la boîte.','Reconnectez-vous pour continuer.','État du service de messagerie'],
+ ja:['この購読を取り消しますか？','モジュールはこのメールボックスへのアクセスを直ちに失います。取り消した購読は復元できません。再び許可するには新しく保存してください。','購読を残す','アドレスを1つ以上選択するか、このボックスの全アドレスを選んでください。','続行するには再度ログインしてください。','メールサービスの状態'],
+ ko:['이 구독을 취소할까요?','모듈은 즉시 이 메일함에 접근할 수 없게 됩니다. 취소한 구독은 복원할 수 없으며, 다시 허용하려면 새로 저장하세요.','구독 유지','주소를 하나 이상 선택하거나 이 메일함의 모든 주소를 선택하세요.','계속하려면 다시 로그인하세요.','메일 서비스 상태']
+};
+for(const [lang,values] of Object.entries(confirmWords))['revokeTitle','revokeConfirm','keep','addressRequired','session','serviceStatus'].forEach((key,i)=>{mailAccessWords[lang][key]=values[i];});

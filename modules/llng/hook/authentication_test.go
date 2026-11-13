@@ -1,3 +1,4 @@
+// TEST_CASES: AUTHUX-T-010
 package main
 
 import (

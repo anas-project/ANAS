@@ -25,6 +25,7 @@ func NewClient(cfg ClientConfig, trust *tls.Config) (*Client, error) {
 	}
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.TLSClientConfig = trust.Clone()
+	transport.ResponseHeaderTimeout = 15 * time.Second
 	if transport.TLSClientConfig.MinVersion < tls.VersionTLS12 {
 		transport.TLSClientConfig.MinVersion = tls.VersionTLS12
 	}

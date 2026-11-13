@@ -1,6 +1,6 @@
 # Mail Access Webhook API 设计
 
-状态：提案；2026-11-02 用户已确认 Webhook 专项边界及本文流程，尚未实现完整接口。对应 MAILACCESS-R-001—R-070（R-040 已废弃）；验收与旧制品证据见[专项计划](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/mail-access.md)。
+状态：2026-11-04已实现并完成69项适用要求验收的Webhook接口；正式资源与运行字段以Contract／Module技术说明为准。对应 MAILACCESS-R-001—R-070（R-040 已废弃）；验收与旧制品证据见[专项计划](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/archived/mail-access.md)。
 
 ## 1. 职责与复杂度
 
@@ -63,6 +63,8 @@ flowchart LR
 
 正文为完整文本／HTML 和附件元数据；附件／MIME 通过授权 URL 获取。分页、实时和历史回补共用同一邮件 ID；通知确认与完整材料保存分开。精确字段与行为见[Webhook 设计与 Module 接入规范](mail-access-webhooks.md)。
 
+2026-11-03 已确认首版可配置默认值：正文推送超过 1 MiB 改为通知补取，保留持久进度；原文／附件完整流式下载，不新增固定 20 MiB 取件上限。取件复用应用凭据并逐次核验授权。分页默认 50／最多 200 条；原始 MIME 快照保留 7 天、每应用最多 1 GiB；重试从 30 秒退避到 1 小时，7 天后停止自动重试并保留恢复入口；撤销清理目标 30 秒，超时保持未完成。容量不足和未补取必须可见、可恢复。快照属于 Mail 的临时保障，消费应用已保存的业务副本独立保留。这些数值是目标设计，具体实施状态见专项计划。
+
 ## 6. 只读、撤销和原文定位
 
 内部适配使用不会改已读状态的受控读取；应用凭据不能进入 IMAP／SMTP。订阅收窄或撤销后，在发送／重试、分页、附件及原文交付前重新核验，失效游标明确拒绝。已经交付的内容不可追回；在途请求取消失败保留清理状态，不能伪称撤销全部完成。
@@ -71,8 +73,6 @@ flowchart LR
 
 ## 7. 当前状态与交付顺序
 
-旧登记、授权码和整箱委托存储基础保留历史局部验证。当前已实现 Core/Provider 登记、配置页、订阅和记账服务端身份绑定；正式 Module 包装／真实 IAM 联调、分页、内容及出站 Webhook 尚未完成。后续接内容与稳定 ID、历史／实时统一事件流、持久派发和真实记账联调。旧 DMS 原型及 `mailbox.read` 测试保留历史结果，不代替新版验收。
+2026-11-03候选已接通Core／Provider登记、Secret交付、用户订阅、稳定ID、签名派发、完整流式取件、分页及遗漏恢复，记账通过正式HTTP保存业务副本。私有内容后端配置存在时，发现声明`webhooks/content/pagination=true`；无绑定时不发布可用内容能力。正式Core／AD／Casdoor／DMS组合已有真实配置、主箱／附加箱内容和故障恢复实测。
 
-## 当前施工边界（2026-11-02）
-
-v28 已新增私有模块登记、发现、5 分钟身份绑定及订阅配置接口，具体字段／路径见[登记与订阅](mail-access-delegation.md)。用户保存订阅即授权，无额外授权页。发现区分配置字段与可执行能力：`subscription_configuration` 表示可以配置，`webhooks/content/pagination/installation_contract` 仍为 false；当前配置返回 `pending_implementation`。正式 Contract 调度、Secret 注入、消费 Module 页面及内容投递按计划后续实施，不能据此启用自动收件。
+完整矩阵仍在验收。真实改密及归属变化测试暴露的缺陷已形成修复候选，复验结果、历史扫描交接、完整冷恢复及其他剩余门禁见专项计划。精确原文跳转当前明确不支持（501），不能猜测Roundcube地址；不影响已授权原文流式下载。旧`mailbox.read`和DMS原型只保留历史结论，不自动作为新版通过。

@@ -37,6 +37,8 @@ func (c MailAccessConfig) validate() error {
 
 type mailDiscovery struct {
 	Version          string          `json:"api_version"`
+	EventVersion     string          `json:"event_version"`
+	Interfaces       []string        `json:"configuration_interfaces"`
 	Contract         string          `json:"contract"`
 	ProviderID       string          `json:"provider_id"`
 	Domain           string          `json:"identity_domain"`
@@ -49,6 +51,9 @@ type mailSubscription struct {
 	ledger.MailBinding
 	Revoked        bool   `json:"revoked"`
 	DeliveryStatus string `json:"delivery_status"`
+	BackfillStatus string `json:"backfill_status"`
+	Pending        int64  `json:"pending_events"`
+	LastError      string `json:"delivery_error"`
 }
 type mailFlows interface {
 	BeginMailFlow(context.Context, string, ledger.MailBinding) (string, error)
@@ -215,12 +220,23 @@ func (h *handler) mailRoutes(w http.ResponseWriter, r *http.Request, s ledger.Se
 		http.Redirect(w, r, "/settings/mail", http.StatusSeeOther)
 		return true
 	}
+	var receipts []ledger.MailReceipt
+	if data, ok := h.store.(deliveryRepository); ok {
+		receipts, err = data.MailReceipts(r.Context(), s.LedgerID)
+		if err != nil {
+			fail(w, err)
+			return true
+		}
+	}
+	ready := mailDeliverySupported(d)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_ = mailSettings.Execute(w, struct {
-		CSRF          string
+		CSRF string
 		Subscriptions []mailSubscription
-	}{ledger.CSRF(token), subs})
+		Receipts []ledger.MailReceipt
+		Ready bool
+	}{ledger.CSRF(token), subs, receipts, ready})
 	return true
 }
 
-var mailSettings = template.Must(template.New("mail").Parse(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/bookkeeping.css"><title>邮件配置</title><main><h1>邮件配置</h1><p>在 Mail 中选择邮箱、过滤条件、正文模式和历史范围，保存后生效。无需额外授权弹窗。</p><p>当前可保存订阅配置；邮件投递和账单导入尚未启用。</p><form method="post" action="/settings/mail/connect"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>前往 Mail 配置</button></form><ul>{{range .Subscriptions}}<li>订阅 {{.ID}}：{{if .Revoked}}已撤销{{else}}配置已保存，等待投递能力{{end}}</li>{{else}}<li>尚未配置订阅</li>{{end}}</ul><a href="/">返回账本</a></main></html>`))
+var mailSettings = template.Must(template.New("mail").Parse(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/bookkeeping.css"><title>邮件配置</title><main><h1>邮件配置</h1><p>在 Mail 中选择邮箱、过滤条件、正文模式和历史范围，保存后生效。无需额外授权弹窗。</p><p>{{if .Ready}}当前支持签名邮件接收、完整原文保存与遗漏恢复。{{else}}Provider 内容能力尚未就绪，投递尚未启用。{{end}}</p><form method="post" action="/settings/mail/connect"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>前往 Mail 配置</button></form><ul>{{range .Subscriptions}}<li>订阅 {{.ID}}：{{if .Revoked}}已撤销{{else}}{{.DeliveryStatus}}，历史：{{.BackfillStatus}}，待处理：{{.Pending}} {{.LastError}}{{end}}</li>{{else}}<li>尚未配置订阅</li>{{end}}</ul><h2>邮件接收记录</h2><ul>{{range .Receipts}}<li>{{.Event.MessageID}}：{{.Status}} {{.Error}} <a href="/api/mail/received/{{.Event.ProviderID}}/{{.Event.MessageID}}/raw">下载已保存原文</a><form method="post" action="/api/mail/received/{{.Event.ProviderID}}/{{.Event.MessageID}}/retry"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button>重新补取</button></form></li>{{else}}<li>暂无接收记录</li>{{end}}</ul><a href="/">返回账本</a></main></html>`))

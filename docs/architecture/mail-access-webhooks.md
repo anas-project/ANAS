@@ -1,10 +1,10 @@
 # Mail Webhook 设计与 Module 接入规范
 
-状态：提案；2026-11-02 用户确认，本文是接入 Module 必须遵守的目标规范，尚非已上线接口。对应 MAILACCESS-R-023—R-070（R-040 已废弃）及身份／撤销要求；总边界见[契约设计](mail-access-contract.md)，用户绑定见[授权设计](mail-access-delegation.md)。
+状态：2026-11-04已实现并通过专项验收的接入规范；正式Contract和运行接口已接线，发布仍按独立发布流程执行。对应 MAILACCESS-R-023—R-070（R-040 已废弃）及身份／撤销要求；总边界见[契约设计](mail-access-contract.md)，用户绑定见[授权设计](mail-access-delegation.md)。
 
 ## 1. 登记与选择
 
-Module 登记事件版本、固定接收端点、`notification`／`body` 支持集、`required_interfaces` 与 `supported_interfaces`，以及分页、附件／MIME 和历史处理支持。字段是待正式 schema 接线的逻辑名称，当前不可直接写作既有 manifest 能力。
+Module 通过 `mail_access` Contract 的 `webhook` 接口登记 `event_version`、固定 `webhook_path`／`configuration_path`、`delivery_modes`、可选 `required_delivery_mode`、支持的 `interfaces`、`required_interfaces` 和 `supports_history`。Core 从消费 Module 的可信 HTTPS origin 组合端点并交付应用凭据；资源 schema 见[正式资源声明](../reference/module-contracts/mail_access.md)，运行端点和字段以[技术说明](../reference/module-contracts/mail_access-technical.md)及公开 `anas.mail.event/v1` 格式为准。
 
 | 组合 | 实际使用 |
 | --- | --- |
@@ -25,18 +25,18 @@ Webhook 签名保护的公共字段至少包含下表；分页／单件结果也
 
 | 字段 | 含义 |
 | --- | --- |
-| `schema_version`、`provider_id`、`application_id` | 协议与发送／接收实例，应用核对预期值 |
+| `version`、`provider_id`、`application_id` | 协议与发送／接收实例，应用核对预期值 |
 | `subscription_id`、`authorization_version` | 哪个同意记录产生本事件；变更后不能按旧权限继续交付 |
 | `identity_domain`、`owner_anchor`、`mailbox_id` | 受信任身份域、稳定人员和来源邮箱；不按邮件头映射用户 |
 | `message_id`、`event_id`、`sequence` | 稳定邮件身份、订阅事件身份及分页顺序 |
-| `mode`、`content_status`、`content_expires_at` | 实际模式、可取／待处理／不可用状态及有限取件期限 |
-| `message_url`、`attachments`、`raw_url` | 仅在获准内容范围内提供，URL 不带 bearer 权限 |
+| `mode`、`content_status`、`expires_at` | 实际模式、可取／待处理／不可用状态及有限取件期限 |
+| `content_url`、`body_url`、`attachments`、`raw_url` | 仅在获准内容范围内提供，URL 不带 bearer 权限 |
 
-`body` 另含完整可用文本／HTML、邮件头及附件元数据；HTML 为不可信输入，呈现前净化，不自动加载外部资源。`notification` 不附带主题、邮件头、正文或附件元数据，仅保留必要标识与授权入口。附件／MIME 的 SHA-256 和大小用于核验完整性，不能作为邮件身份。
+`body` 另含 `body.text`／`body.html` 完整可用正文及附件元数据；HTML 为不可信输入，呈现前净化，不自动加载外部资源。`notification` 不附带主题、邮件头、正文或附件元数据，仅保留必要标识与授权入口。附件／MIME 的 SHA-256 和大小用于核验完整性，不能作为邮件身份。
 
 ## 3. 全局唯一 ID 与幂等义务
 
-`message_id` 是 mail 分配的全局唯一不透明标识（目标使用随机 UUID 并持久化唯一约束），不是 RFC 邮件头 `Message-ID`。创建一次后，实时捕获、历史扫描、分页、重试与重启恢复都引用同一值。数据库保存原始投递实例与后端定位的映射，不能每次扫描随机生成。备份恢复保留映射；无法证明同一来源时报告恢复限制，不能宣称已满足稳定性要求。
+`message_id` 是 mail 分配的全局唯一不透明标识（随机 UUID 并持久化唯一约束），不是 RFC 邮件头 `Message-ID`。创建一次后，实时捕获、历史扫描、分页、重试与重启恢复都引用同一值。数据库保存原始投递实例与后端定位的映射，不能每次扫描随机生成。备份恢复保留映射；无法证明同一来源时报告恢复限制，不能宣称已满足稳定性要求。
 
 独立投递／复制进不同邮箱的邮件保留不同 ID；同一实际投递经多个别名或同箱重叠订阅观察不重复建邮件。准确识别的移动更新定位而保留 ID；UID 有效期变化和无法准确关联的移动是正式后端验证阻塞，不能仅凭 RFC Message-ID 或哈希猜测。
 
@@ -53,7 +53,7 @@ Webhook 签名保护的公共字段至少包含下表；分页／单件结果也
 
 ## 4. 历史与实时交接
 
-用户确认订阅时记录生效边界，先保证实时捕获可持续恢复，再扫描选择的历史范围。`none` 不读取该边界前的邮件；`since` 使用用户选定时区解释起点并持久化统一时间；`all_available` 包含源中仍存在且满足条件的历史，不能表示恢复已经删除的所有邮件。
+用户确认订阅时记录生效边界，先保证实时捕获可持续恢复，再扫描选择的历史范围。`none` 不读取该边界前的邮件；`since` 使用用户选定时区解释起点并持久化统一时间；`all` 包含源中仍存在且满足条件的历史，不能表示恢复已经删除的所有邮件。
 
 扫描只读 DMS，逐条落入与实时相同的身份／事件链，事件及断点可靠提交后才推进。历史扫描期间的新邮件走同一路径，重复由唯一约束合并。回补状态包含进行中、完成或存在缺口；多箱配置按各订阅分别显示。邮件源不可达、可信地址缺失等不能被当成“扫描完成但无邮件”。
 
@@ -61,7 +61,7 @@ Webhook 签名保护的公共字段至少包含下表；分页／单件结果也
 
 ## 5. URL 分页与断点
 
-目标接口 `GET /api/mail/v1/subscriptions/{id}/messages?cursor=...&limit=...` 列举该订阅获准的全部邮件事件，不开放通用 IMAP 文件夹或整箱搜索。调用必须同时满足应用认证和订阅分页／内容权限。页中正文是否可见遵循内容权限；仅分页能力不自动增加原文权。
+当前接口 `GET /api/mail/v1/subscriptions/{id}/messages?cursor=...&limit=...` 列举该订阅获准的全部邮件事件，不开放通用 IMAP 文件夹或整箱搜索。调用必须同时满足应用认证和订阅分页／内容权限。页中正文是否可见遵循内容权限；仅分页能力不自动增加原文权。
 
 第一页固定已提交事件的遍历上界，游标绑定应用、人员、订阅、授权版本、最后序号和上界，不能篡改或用于其他订阅。返回 `items`、`next_cursor`、`through_sequence`、`backfill_status` 与 `complete`；`complete` 只表示当前窗口已遍历，并且历史回补状态另行明确。有迟到历史事件时进入后续窗口，不能将当前空页当作所有历史已完成。
 
@@ -75,13 +75,34 @@ Webhook 签名保护的公共字段至少包含下表；分页／单件结果也
 
 接收端验证后将事件与必要补取任务持久入库才返回 2xx，业务解析可以异步进行；网络断开导致 mail 重投时幂等确认。Webhook 成功只结束该通知的自动重试，不表示附件已下载，也不提前结束内容取件期限。
 
-mail 公布并实际执行最大正文／附件大小、页面大小、有限快照容量与保留期限。超出正文推送限额时返回明确待取件事件，只在已声明且用户授权的取件能力下转 URL；不能静默截断或隐式扩权。仅支持推正文的模块遇到超限应显示交付失败／待处理。
+mail 公布并实际执行正文推送上限、页面大小、有限快照容量与保留期限；完整原文／附件流式取件不新增固定20 MiB上限。超出正文推送限额时返回明确待取件事件，只在已声明且用户授权的取件能力下转 URL；不能静默截断或隐式扩权。仅支持推正文的模块遇到超限应显示交付失败／待处理。
 
-源删除后在快照期限内按许可取件；到期后返回明确 `content_expired`，不能伪称完整交付。源仍存在时允许恢复内容；容量不足保留可重试／可见失败状态，不丢失任务却报告成功。记账自行保存的原件沿用既有留存规则。具体容量、时限和终止参数是未冻结的实施阻塞，不在本文虚构数值。
+源删除后在快照期限内按许可取件；到期且源已不可取时返回 HTTP 410 与 `content-expired-source-unavailable`，不能伪称完整交付。源仍存在时允许恢复内容；容量不足保留可重试／可见失败状态，不丢失任务却报告成功。记账自行保存的原件沿用既有留存规则。首版可配置默认值已经用户确认，规范来源为需求 §8；实现参数和实际验收见 Mail 技术说明及配对计划。
 
 ## 7. 签名、派发、变更与撤销
 
 按可信登记的 HTTPS 端点派发，验证证书并限制实际目的地，禁止通过任意 URL、跨目标重定向或 DNS 变化突破部署绑定。ANAS 受管内网服务按绑定允许，不采用一律禁止私网的规则。签名材料按接收实例隔离，覆盖原始请求体、事件 ID、时间和目标信息；接收端校验密钥版本与时间窗口、目标绑定，用稳定 ID 判重。重试生成新的尝试时间／签名但保留事件身份；密钥轮换有明确过渡及旧密钥终止规则。
+
+接收接口使用登记的固定 HTTPS URL，方法为`POST`，`Content-Type: application/json`，正文`version`为`anas.mail.event/v1`。签名针对收到的原始JSON字节，不能先解析再重新序列化。四个签名头必须各出现一次：
+
+| HTTP头 | v1编码 |
+| --- | --- |
+| `X-ANAS-Mail-Key` | Ed25519原始32字节公钥的SHA-256，小写十六进制 |
+| `X-ANAS-Mail-Time` | 规范十进制Unix秒；最多过去5分钟或未来1分钟 |
+| `X-ANAS-Mail-Attempt` | 本次尝试UUID；重试可改变，但正文事件ID不变 |
+| `X-ANAS-Mail-Signature` | Ed25519签名的无padding base64url |
+
+待签名UTF-8字节如下，各行以单个LF分隔，最后一行后无换行：
+
+```text
+anas.mail.signature/v1
+<完整固定接收URL>
+<X-ANAS-Mail-Time原值>
+<X-ANAS-Mail-Attempt原值>
+<原始JSON字节的SHA-256小写十六进制>
+```
+
+消费端以应用Basic凭据请求`GET /api/mail/v1/application/signing-keys`，核对响应`provider_id`／`application_id`。`keys`是键ID到原始32字节公钥无padding base64url的映射。验签、时间和全部目标绑定通过后，仍须回读该事件`/status`，核对当前Provider／应用／身份域／人员／邮箱／订阅／授权版本／邮件／事件／序号，再持久入库确认。Go接入方可复用`modules/mail/access`的严格JSON、`Verify`和`Event.Validate`；其他语言按同一格式实现，重复头、错误密钥、篡改目标／正文和超时不能确认成功。合法重试仍以稳定事件／邮件ID幂等确认。
 
 mail 在现有 PostgreSQL 持久化投递状态和重试进度，异步发送，不阻塞 SMTP，也不因一个模块故障停止其他订阅。失败退避、人工重放和持久错误可见；超过自动重试上限不等于邮件已成功处理，分页／重建仍受相同授权约束。
 
@@ -91,4 +112,4 @@ mail 在现有 PostgreSQL 持久化投递状态和重试进度，异步发送，
 
 接入 Module 须在其配套计划中验证：真实双用户配置跳转及账号切换拒绝、通知／正文及分页组合、推拉重复与并发幂等、持久接收确认、附件完整保存、历史与实时交接、断线／游标过期恢复、跨用户／应用取件拒绝、签名篡改与重放、收窄／撤销及目的地变更。业务是否完成由真实消费应用验证，邮件侧测试不能替代。
 
-当前 discovery 仍声明 `webhooks=false`，正式分页和订阅尚未接线；旧整箱委托测试不是上述验收。规范接入后由 Module 的开发和评审流程检查，不额外创建通用注册／消息平台。
+当前候选在配置内容后端时声明已实现的 Webhook、分页和内容能力，订阅配置与正式 Contract／Secret 已接线；实际安装及逐项通过结果见配对计划，旧整箱委托测试不能替代。规范接入后由 Module 的开发和评审流程检查，不额外创建通用注册／消息平台。

@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/anas-project/ANAS/modules/mail/access"
 	"github.com/anas-project/ANAS/modules/mail/dms"
 	"github.com/anas-project/ANAS/modules/mail/identity"
 	"github.com/anas-project/ANAS/modules/mail/ingress"
@@ -31,6 +32,7 @@ type loginConfig struct {
 	Webmail              *webmailConfig
 	Protocol             *protocolConfig
 	DMS                  *dms.ClientConfig
+	MailAccessLimits     *access.Limits
 	Language, PortalURL  string
 	DirectoryEvents      bool
 	CompanyDirectory     bool
@@ -197,6 +199,12 @@ func loginFromPrepared(ctx context.Context, cfg loginConfig, data loginStore, tr
 			return nil, errors.New("mail projection storage binding invalid")
 		}
 		h.coordinator = &mailCoordinator{store: projections, directory: directory, dms: h.dms}
+		if actual, ok := data.(store.Store); ok {
+			h.delivery, err = newMailDelivery(h, actual, trust, cfg.MailAccessLimits)
+			if err != nil {
+				return nil, err
+			}
+		}
 	}
 	if cfg.CompanyDirectory {
 		if h.coordinator == nil || cfg.Directory.GroupsDN == "" {

@@ -47,6 +47,7 @@ There is no local administrator or independent mailbox password. Go and the port
 
 | Path | Type | Constraints | Default | Default source | Environment | Input required | Must resolve | Sensitive | Editability | Effect | Purpose |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `mail.access_limits` | string | — | `{}` | `static` | `MAIL_ACCESS_LIMITS` | no | no | no | yes | `container_recreate` | Partial JSON overrides for pagination, body push, temporary snapshots, retries and revocation cleanup; empty object uses the confirmed defaults. |
 | `mail.db_type` | enum (`postgres`) | — | `postgres` | `static` | `MAIL_DB_TYPE` | no | no | no | yes | `container_recreate` | Uses the PostgreSQL database interface. |
 | `mail.domain_prefix` | string | — | `mail` | `static` | `MAIL_DOMAIN_PREFIX` | no | no | no | yes | `container_recreate` | HTTPS subdomain prefix for Go mail management |
 | `mail.iam_protocol` | enum (`oidc`) | — | `oidc` | `static` | `MAIL_IAM_PROTOCOL` | no | no | no | yes | `container_recreate` | Generic OIDC binding; both supported providers still require actual acceptance |
@@ -82,3 +83,5 @@ Run go test ./modules/mail/...; actual checks require explicit isolated bindings
 
 <!-- generated:localization:start -->
 <!-- generated:localization:end -->
+
+Mail Access content delivery now has a stable-ID, streaming MIME/attachment, Ed25519 delivery and persistent recovery candidate. See the technical guide for limits and exact interfaces, and the paired Mail Access plan for the actual acceptance baseline.

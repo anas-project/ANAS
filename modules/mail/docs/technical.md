@@ -154,6 +154,7 @@ v9 用同一数据库事务内的触发器，将会话撤销和邮箱授权版�
 
 | 路径 | 类型 | 约束 | 默认值 | 默认来源 | 环境变量 | 输入必填 | 必须解析 | 敏感 | 可编辑性 | 影响 | 作用 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `mail.access_limits` | string | — | `{}` | `static` | `MAIL_ACCESS_LIMITS` | 否 | 否 | 否 | 是 | `container_recreate` | 分页、正文推送、临时快照、重试和撤销清理的 JSON 局部覆盖；空对象使用已确认默认值。 |
 | `mail.db_type` | enum (`postgres`) | — | `postgres` | `static` | `MAIL_DB_TYPE` | 否 | 否 | 否 | 是 | `container_recreate` | 使用受管 PostgreSQL Resource；接口固定。 |
 | `mail.domain_prefix` | string | — | `mail` | `static` | `MAIL_DOMAIN_PREFIX` | 否 | 否 | 否 | 是 | `container_recreate` | Go 邮件管理页的 HTTPS 子域前缀 |
 | `mail.iam_protocol` | enum (`oidc`) | — | `oidc` | `static` | `MAIL_IAM_PROTOCOL` | 否 | 否 | 否 | 是 | `container_recreate` | 使用通用 OIDC 绑定，支持的两个 Provider 仍须分别实测 |
@@ -314,6 +315,8 @@ Cloudflare 安装器新增只读预检候选 `modules/mail/cloudflare/install-pr
 
 草稿读写请求在浏览器端设十五秒期限。保存后响应丢失或其他未知结果可能已经提交；页面标明未确认，禁止继续保存及基于旧草稿安装，并要求重新读取。明确版本冲突同样要求重新读取；读取本身失败不会解除限制。此约束不自动重发或证明下游配置生效。
 
+`/setup` 页面为分步向导（2026-11-11 候选）：收件方案、域名与前置材料、限额与通知、部署收件、出站服务、核验与启用六步，一次显示一步，步骤条可随时重新进入，地址栏 `#step-<名称>` 保留当前步。每步状态只取服务端 `checks`，显示未配置、待验证、通过、失败、未知或不适用，以及状态读取时间；有未保存修改时提示先保存。草稿仍为同一份全站草稿，保存按钮在各步共用。安装操作 ID 由页面生成并隐藏保存，结果未知时随提示显示以便核对；接入已有 VPS 时可从运行状态中已观察到的来源选择来源 ID 与代次，未观察到时才展开手动输入。SSH/TLS 私钥及各安装令牌只留在本页输入框，同一次向导内后续步骤不再要求粘贴；最后一步成功、点击清除或离开页面（pagehide）时清空，从不写入草稿或浏览器存储。页面文案改为具名键，八种语言键集合一致。收件方案和发件方式选定后，对应步骤显示邮件流向图示（直接收件、Worker+R2、Cloudflare 转发至 VPS、VPS 直接收件；直接发送、Resend、通用 SMTP），标明各段协议、MX 指向及 NAS 主动拉取；图示只说明流向，不表示该路径已配置或已验证。启用按钮仍固定禁用，公网收发启用闭环未实现。
+
 若管理员在保存请求进行时继续编辑，成功响应不会覆盖当前输入；页面提示提交的版本已保存、当前修改尚未保存，要求先复制修改并重新读取，再继续保存或安装。
 
 ### 云邮件持久交接候选
@@ -322,7 +325,13 @@ Cloudflare 安装器新增只读预检候选 `modules/mail/cloudflare/install-pr
 
 直接收件隔离反例证实，普通 SMTP 可伪造云导入追踪头并误导本机回执。修复候选为普通 SMTP 清除该保留头，云导入使用容器回环上的独立 Postfix SMTP 和 cleanup 服务，并保留其他原生头检查；归档原文不变。由于上游容器可能在启动脚本失败后继续运行，提交及未决回执观察前均核对规则文件和 Postfix 服务配置，无法确认时保持待重试或未知，不报告成功。修复仍需真实 DMS 伪造、原有过滤与恢复回归验收，不能据此开放公网 25；旧版本和测试结果见根计划。
 
-提交前持久记录 submitting。重放必须匹配同一元数据与摘要；prepared/已明确未接受的 retryable 可继续，提交结果未知不再盲目提交。`stored` 需要实际 Dovecot 邮箱中查到私有追踪头；Postfix 队列需回读该头才能报告 `queued`。队列 ID 可复用，日志只用来寻找队列候选，不能单凭同 ID 的日志推断处理或拒收。旧版保存的 `processed` 回执保留原记录，但当前不再用它确认云交付或释放本机原文；对旧版依据日志判断的拒收只重新核对，不重新投递；已经完成的历史云确认和删除不能自动撤销。由于尚无安全关联，实际 Sieve 丢弃或原生拒收且没有邮箱副本的结果暂保持未知，原文保留并待恢复，完整交付验收未通过。API 不提供邮箱删除、任意命令/路径或把未知改成功的接口。
+2026-11-03 的原生投递证明候选已接入同一个 Go DMS 控制进程，不新增部署服务或第三方库。配置 HTTP 先提供首个邮箱引导；待原生进程及 Postfix 持久队列初始化完成后才绑定私有套接字，就绪检查核对其实际 inode，避免上游迁移目录后留下陈旧套接字；云导入专用 Milter 代理只连接固定单一 Rspamd，回读其实际端点、专用服务、协议版本、临时拒绝策略和空 content_filter，配置漂移拒绝确认。源原文不变；私有传输副本将换行规范为 SMTP CRLF、替换全部保留追踪头，缺少 Date／Message-ID 时由私有意图补齐。代理要求完整输入逐字节匹配，再见证并重建已支持的加头、修改／删除头及正文替换；涉及隐藏头索引的插入、信封修改或其他未验证操作拒绝。
+
+私有 LMTP 监听核对 Postfix 对端 UID、唯一目标、单次随机意图及完整过滤副本。调用者增加的唯一前导本机 Received 不进入 Dovecot；由私有事实及独立随机 nonce 构造、持久保存的 Received 替换它，其他头顺序、折叠和正文不能忽略或改写。Sieve 若匹配这一条本机追踪头，会看到新的控制进程记录；归档原文及其他头保持其既定语义。所有处理文件在 `/var/mail-state/anas-control/delivery-proof/`，与 intake 原文一起纳入 DATA_PATH 恢复。
+
+发送前持久保存开始状态；实际 Dovecot 逐目标结果和完成事实持久后才响应 Postfix。`processed` 只表示原生处理完成，可涵盖合法 Sieve 丢弃；`stored` 另需在目标箱找到唯一 GUID，其完整保存字节在仅处理固定 Dovecot 前缀和换行后与私有投递副本一致。封存 GUID、实际保存摘要及可信信封地址，读取时核对摘要；追踪头只定位候选。旧 stored／processed、队列号或日志不能代替新证明，无法核验时保持未知并保留原文。DATA 前明确拒绝且已持久记录的尝试可由原生队列重试；已开始 DATA 后没有可靠完成、连接丢失或持久化失败均不自动重复投递。原生250尝试结果已持久而completed尚未发布时，只修复完成事实，不再次发送DATA；准备intent之前容量失败留下的空目录或未发布临时文件可清理重试，发现任何已开始或意外文件保持未知。配额拒绝保留固定错误分类和原生状态码，不回显服务器原始响应。
+
+暂存容量同时计入 intake 原文及证明文件，预算为已有 DMS 容量与四份 26 MiB 传输副本所需空间的较大值；这一最低暂存空间不增加邮箱硬配额。新原文预留空间不足、磁盘满或 fsync 失败不得确认，原文留在上游。只有源确认后，固定 release 接口才按持久清理意图释放冗余原文和三份私有内容；完整回执与 GUID／地址／摘要事实保留。完整Go原生过滤链、33个实际进程SIGKILL边界与并发重放、专用64KiB文件系统ENOSPC恢复已通过隔离验收；正式安装仍需使用最终源码重打包复验，不据此发布业务服务。
 
 DMS 官方 pre-daemon Hook 追加固定 header_checks 追踪表，保留既有检查；常规原生投递仍执行过滤及硬配额。当前仅候选，云消费账本、源回执和管理核验尚未接线，不能把内部 HTTP 成功当成完整 R-052/R-058 通过。
 
@@ -511,12 +520,13 @@ Worker 和 VPS 通知只接受包含各协议字段一次的明确 JSON 回执�
 
 从 Cloudflare 来源切换到不经 Cloudflare 的 VPS 时，协调器先检查新 VPS 并为当前主地址和别名准备、回读独立来源路由；同时保留旧来源上仍有效且已开放的路由和公开规则。此阶段返回直接 VPS 的 MX 切换未确认，不关闭旧来源，也不表示公网可用。实际 MX 切换、确认与旧来源退出尚未接通。
 
-云邮件每次明确可重试的本地提交在 SMTP 前先生成并持久保存独立随机投递意图，私有文件绑定原始来源、邮箱、地址版本及原文摘要；结果未知或已经排队时不重新生成或提交。该文件不改变既有 intake 状态格式，旧记录可以没有此文件；内容不进入 API 回执或日志。它目前只是可信原生处理证明的准备，监听器、消息绑定和 LMTP 持久结果尚未接通，不能据此确认 processed 或删除原文。
+云邮件每次明确可重试的本地提交在 SMTP 前先生成并持久保存独立随机投递意图，私有文件绑定原始来源、邮箱、地址版本及原文摘要；结果未知或已经排队时不重新生成或提交。保留既有 intake 状态名，另加私有 delivery_proof 标记；旧记录可以没有该意图或证明；内容不进入 API 回执或日志。2026-11-03 候选已连接同进程的私有 Milter／LMTP 证明与持久结果；只有完整新证明才可确认 processed，删除还须满足云确认和持久清理意图，不能仅凭这一份投递意图。
 
 
 ### 邮件内的地址管理（2026-10-30 候选）
 
 `/addresses` 和 `GET/POST /api/addresses` 管理本人独立附加箱及同箱别名；管理员可按姓名/用户名搜索人员并代办，目标人员在页面中明确展示。普通用户不能通过 owner 参数管理他人；服务端复查当前会话、目录准入、稳定管理员组及目标 objectGUID，受保护人员限制沿用目录检查。主地址仍为只读，删除别名仍保留占用，完整地址移交 R-068 继续未完成。
+
 
 写操作复用 `internal/directorymail` 的全局占用、版本、幂等 ID、配额和中断恢复，每个写边界重新检查会话与目标。只接受同源 JSON 请求及精确字段；重复字段、null、未知字段和其他 owner 注入拒绝。最近真实认证超过 5 分钟时通过独立 `anas-mail-reauth` 客户端重新验证，同一人员与真实 `auth_time` 校验后方可重试；不会自动重放之前的写入。正常登录和再次认证都可返回原地址管理目标。
 
@@ -530,7 +540,7 @@ AD 的受限写身份从 Samba 提供，只进入私有 `identity/config.json` �
 
 服务端 `mail-api-register PRIVATE_REQUEST PRIVATE_RESULT` 和 `mail-api-rotate PRIVATE_REQUEST PRIVATE_RESULT` 是安装接线前的受控基础入口，使用已有 MAIL_DB_* 配置。输入为 0600／0400 普通 JSON；输出必须不存在，创建为 0600，不向日志输出秘密。登记输入为 instance_key、display_name、redirect_uri，轮换输入为 application_id。重复登记只返回原元数据；秘密丢失可显式轮换。应用秘密／代码／token 分别使用 map_／mac_／mat_ 前缀并仅存摘要；代码有效 2 分钟、token 有效 5 分钟，长期委托不固定到期。轮换终止旧代码和 token，保留用户委托。
 
-这还不是完整 Mail API 交付：该历史阶段的正式 Provider、用户配置与客户端缺口已由下文配置候选推进；HTTPS 内容适配和邮件投递仍未接通。发现只报告实际能力，content、webhooks 为 false；不能据本阶段推断真实 IAM／DMS 内容或最终邮件投递通过。旧授权不转换为新版订阅。完整设计见根 docs/architecture/mail-access-contract.md，验收记录见根 dev-docs/plans/mail-access.md。
+这还不是完整 Mail API 交付：该历史阶段的正式 Provider、用户配置与客户端缺口已由下文配置候选推进；HTTPS 内容适配和邮件投递仍未接通。发现只报告实际能力，content、webhooks 为 false；不能据本阶段推断真实 IAM／DMS 内容或最终邮件投递通过。旧授权不转换为新版订阅。完整设计见根 docs/architecture/mail-access-contract.md，验收记录见根 dev-docs/plans/archived/mail-access.md。
 
 
 ## Mail Access Webhook 配置（2026-11-02 候选）
@@ -541,9 +551,9 @@ AD 的受限写身份从 Samba 提供，只进入私有 `identity/config.json` �
 
 私有命令 `mail-access-register|inspect|rotate|revoke PRIVATE_REQUEST PRIVATE_RESULT` 读取既有 `MAIL_DB_*` 和 `MAIL_IDENTITY_CONFIG`。登记输入为 `declaration`，含 `instance_key`、`display_name`、`identity_domain`、同一固定 HTTPS origin 下的 `webhook_uri`／`configuration_entry_uri`、`event_version=anas.mail.event/v1`、`delivery_modes`、可选 `required_delivery_mode`、`interfaces`／`required_interfaces` 和 `supports_history`。模式为 notification/body；接口为 message_content/attachments/raw_mime/pagination。其他操作只传 application_id。输入为私有普通 JSON 文件；输出必须不存在，创建为 0600。应用秘密使用 mwa_ 前缀且仅存摘要，登记重试不回显原秘密；mwl_ 绑定请求有效 5 分钟且仅一次保存可消费。轮换作废未使用的绑定请求；注销永久撤销应用的绑定和订阅，不能原实例重登复活。
 
-配置 API 只接受 mail 会话与同源、无查询参数、无重复／大小写别名字段的 JSON。保存一箱一订阅，选择 mailbox/addresses 范围、通知／完整正文、独立内容权限和 none/since/all 历史；默认不导入历史。地址过滤仅可选择当前邮箱的活动地址。版本冲突返回 409；人员／应用／邮箱不能借编辑改变。`subscriptions/revoke` 只撤销本人的指定版本；普通退出不影响长期订阅，目录停用／邮箱停用或归属改变永久撤销。临时目录错误拒绝保存，不误记永久撤权。配置页支持八种界面语言。
+配置 API 只接受 mail 会话与同源、无查询参数、无重复／大小写别名字段的 JSON。保存一箱一订阅，选择 mailbox/addresses 范围、通知／完整正文、独立内容权限和 none/since/all 历史；默认不导入历史。地址过滤仅可选择当前邮箱的活动地址。版本冲突返回 409；人员／应用／邮箱不能借编辑改变。`subscriptions/revoke` 只撤销本人的指定版本；普通退出不影响长期订阅，目录停用／邮箱停用或归属改变永久撤销。临时目录错误拒绝保存，不误记永久撤权。配置页支持八种界面语言。切换语言保留尚未保存的应用、邮箱、地址条件、模式、接口和历史起点，避免改动待授权的目标或范围。
 
-当前交付登记、Core 凭据和配置能力：`installation_contract` 为 true；`webhooks`、`content`、`pagination` 为 false，订阅为 pending_implementation。真实消费 Module 包装／IAM 验收、签名发送、授权取件与历史补漏仍待完成。全局邮件／事件 ID 的规范已经声明，尚无生成实现，不能将配置行 ID 当成邮件 ID。测试范围与证据见根 dev-docs/plans/mail-access.md。
+登记、Core 凭据和配置能力保留；内容后端绑定后，发现按下方 2026-11-03 候选规则声明 `webhooks`、`content` 与 `pagination`。没有内容后端时仍为 pending_implementation。邮件／事件 ID、签名、授权取件及遗漏恢复已经接入，真实正式安装、地址事实与完整验收范围见根 dev-docs/plans/archived/mail-access.md。
 
 
 ### 管理页面界面（2026-11-11）
@@ -557,3 +567,33 @@ AD 的受限写身份从 Samba 提供，只进入私有 `identity/config.json` �
 `contracts/mail_access` 与 `providers/mail_access/provider.yml` 已声明 `webhook` 接口；Core 在 Secret Store 为资源生成固定应用 UUID／密钥，只向所属消费方投影。Provider 作业 `mail-access-provider ensure|inspect|revoke` 读取私有作业环境，返回非秘密元数据；登记只存摘要，安装重试不能覆盖地址、轮换或撤销。`installation_contract=true` 只表示该登记协议可用，不表示投递/内容能力可用。
 
 移除消费资源先在旧 Mail／数据库运行时撤销应用，失败阻止移除；元数据保留，旧安装回滚不会恢复订阅。重新接入须使用新资源身份并重新保存订阅。Core 自动轮换仍未实现。消费资源字段、Secret 投影名及操作边界见 `contracts/mail_access/docs/technical.md`。记账已接入服务端配置跳转和本地人员绑定，正式记账 Module 包装仍由记账 M7 跟踪。
+
+
+### Mail Access 内容交付候选（2026-11-03）
+
+候选复用同一个 Mail Go 服务、现有 PostgreSQL 和 DMS 私有适配器，不增加消息中间件或独立服务。需求及验收进度见 `dev-docs/requirements/mail-access.md` 与配对计划；以下是实现规则，不能代替正式安装或双端 IAM 通过结论。
+
+- 对外 `message_id` 是数据库持久 UUID，唯一键为资源邮箱 UUID 与原生 Dovecot GUID；Message-ID、内容摘要、可读地址和 UID 均不作身份。移动及同箱副本沿用原生 GUID；跨资源复制仍得到独立 UUID。源定位单独更新。必须同时备份 PostgreSQL、Maildir 和 DMS 私有状态，不能只恢复邮件文件而宣称标识连续。
+- `MAIL_ACCESS_LIMITS`／Module `access_limits` 接受 JSON 局部覆盖，空对象使用默认值：`page_size=50`、`max_page_size=200`、`body_push_bytes=1048576`、`snapshot_bytes=1073741824`、`snapshot_seconds=604800`、`retry_initial_seconds=30`、`retry_max_seconds=3600`、`retry_stop_seconds=604800`、`revocation_seconds=30`。非法字段和值拒绝。
+- 应用以安装生成的 Basic 凭据访问 HTTPS API，每次请求检查当前授权、人员准入、邮箱归属及已应用投影；不新增内容 token 的五分钟续期。GET `/api/mail/v1/subscriptions/{subscription}/messages` 接受 `limit` 与 `cursor`。第一页冻结已提交序号上界；`next_cursor` 遍历该窗口，`resume_cursor` 开启后续窗口。游标绑定应用、人员、订阅与授权版本，24 小时过期或授权版本不符返回 409，需要重新分页。`complete` 仅表示当前窗口遍历完，须另查 `backfill_status`／`backfill_error`，不能据空页认定历史完成。
+- GET `/subscriptions/{subscription}/events/{event}`（以下均相对 API base）交付允许的正文／附件元数据；`/status` 返回轻量身份和当前取件入口；`/raw`、`/body`、`/attachments/{part}` 流式交付完整 MIME、完整 JSON 正文和解码附件。没有新增固定 20 MiB 取件上限；原文不先完整装入内存。MIME 解析拒绝过大头、过深嵌套或不可解析内容，原始 MIME 仍可独立取得。新收件沿用原有 25 MiB 入站规则，Dovecot `quota_mail_size=26M` 对齐 Postfix 的传输余量；收件限制与读取既有原文的范围独立。
+- 正文模式的最终 JSON 超过推送上限时，只发送无正文／附件内容的补取通知。事件持久存在，不能截断报成功。Ed25519 签名独立于应用访问秘密，覆盖固定目标 HTTPS URL、UTC 时间、每次尝试 UUID 和原始 JSON 摘要；接收端核对五分钟时效和当前授权版本。`/application/signing-keys` 提供公钥；轮换保留上一把公钥五分钟，连续轮换会替换更早一把。发送验证系统或私有绑定 CA，不跟随重定向。
+- 原始 MIME 快照以 PostgreSQL large object 分块存取，按应用计量；中断／超额事务回滚，临时内容不会被当成完整快照。默认七天到期，释放内容但保留期限／大小／摘要元数据。ACK 不清理快照。容量不足保留可见 `capacity_exceeded`，源仍在且授权有效时可直接补取；恢复容量后显式重试可重新缓存。消费端业务副本独立保留。
+- 仅新邮件保存前以两次一致的文件夹 GUID／UID 有效期／UIDNext 目录夹住全箱原生 GUID 和已知缓存身份清单；变化重试，失败不授予订阅，不根据可回填的邮件时间猜测新旧。此保存最多等待三分半钟，旧的无 GUID 基线配置需明确重新保存。每个订阅持久保存文件夹／UID 有效期与扫描进度，事件和连续序号同事务提交；周期性重新观察源邮件以补建遗漏事件。地址过滤必须使用可信最终投递证明绑定的 GUID／信封收件地址；To/Cc 和追踪头都不构成权限。新候选仅使用完整原生证明封存的 GUID、实际内容摘要和可信信封地址；旧 stored 回执、普通 SMTP／手工追加等未证明来源仍返回 unknown，地址筛选记录 gap。PG 历史事实没有摘要见证时不授予地址范围；后续可靠观察可补齐，已有见证不能被不可靠观察改写。快照及源补取都必须符合保存的内容摘要；真实PG／DMS地址筛选、可见未知缺口、签名正文及完整取件已通过隔离验收；内容后端就绪时discovery声明地址筛选，正式组合仍待复验。停止自动重试后仍保留事件和显式恢复入口。撤销先失效权限并取消在途操作；只有操作退出及快照清理成功才标记清理完成，故障／超时持久保留 pending。
+- `/source` 提供经当前权限检查的来源标识及地址事实。事件的人工原文入口 `/mail-access/original` 再检查当前登录人员与授权；当前 Roundcube 集成尚无无歧义的 GUID 定位能力，因此明确返回 501 `source-navigation-unsupported`，不猜 UID、不跳邮箱首页。完整 MIME 仍由授权取件接口提供。
+
+
+修改密码只终止相关登录会话，既有长期邮件订阅保留；普通退出同样保留。停用账号、失去Mail准入或注销应用仍永久撤销，条件恢复不自动复活（2026-11-03用户确认）。
+
+
+指定起点历史与地址筛选取交集：早于起点的邮件先排除，其缺少地址证明不应使本订阅持续报告 gap；位于起点及之后的邮件仍须验证可信地址事实，起点时刻本身包含在所选范围内。
+
+旧v28订阅可能没有source_boundary。读取此空值必须保留needs_boundary状态，要求用户明确重新保存；不能因此中断其他有效订阅的扫描，也不能自动猜测历史授权边界。
+
+### 目录邮箱归属改变的旧授权终止
+
+确认完整的权威目录邮箱资源归属改变后，协调器先持久禁用旧箱授权并记录directory-owner-changed，再返回不一致状态。新归属无法复用旧存储／投影的失败不能使旧订阅继续有效。恢复原归属也不复活旧订阅，必须重新显式同意。该规则不将目录暂时不可用当作归属改变；读取失败仍拒绝当前访问但不永久终止。
+
+DMS在重启或完整恢复期间尚未确认配置时，先使本地投影失去就绪并推进协议授权epoch，持久撤下旧协议连接；不将此暂态写为目录邮箱停用。投影、来源路由和当前目录资源重新确认前拒绝内容访问；确认后沿用同一显式应用订阅及版本。仅目录权威停用／保留、归属改变、人员失权或应用注销永久终止同意。此修复针对完整冷备暴露的错误撤销；完整恢复验收以根计划中的实际结果为准。
+
+投影暂未确认的应用取件返回503，和真实失权的403分开；后台调度略过该暂不可用邮箱，继续处理其他有效订阅。消费端据503保留可自动重试的待取原件，不应将其记作永久权限阻断；重新确认后恢复完整保存。

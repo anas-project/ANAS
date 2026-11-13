@@ -8,10 +8,9 @@ import (
 	"testing"
 )
 
-// This is a counterexample, not a passing security acceptance: it records
-// whether the current observer accepts a forged mailbox trace. The caller is
-// the explicit disposable fixed-DMS experiment and supplies only a synthetic
-// message identifier; the observer itself performs no mail delivery here.
+// Regression for the historical counterexample: a mailbox trace alone cannot
+// establish final processing. The disposable experiment has already delivered
+// a changed synthetic message through its deliberately token-only listener.
 func TestNativeStoredTraceForgeryObservation(t *testing.T) {
 	if os.Getenv("MAIL_DMS_FORGERY_OBSERVE") != "1" || os.Getenv("MAIL_DMS_NATIVE_CONFIG") != "/input/native.json" {
 		t.Skip("explicit isolated DMS forgery fixture required")
@@ -25,8 +24,8 @@ func TestNativeStoredTraceForgeryObservation(t *testing.T) {
 	if !nativeIntakeProtected(t.Context()) {
 		t.Fatal("native protections unavailable")
 	}
-	if state, _ := nativeIntakeObserve(t.Context(), intakeRecord{Metadata: m, State: "queued"}, user); state != "stored" {
-		t.Fatal("forged mailbox trace was not accepted by the current observer", state)
+	if state, _ := nativeIntakeObserve(t.Context(), intakeRecord{Metadata: m, State: "queued"}, user); state == "stored" || state == "processed" {
+		t.Fatal("forged mailbox trace was accepted as a final result", state)
 	}
-	t.Log("OBSERVATION: current observer accepted forged mailbox trace as stored")
+	t.Log("PASS: mailbox trace alone cannot establish a final result")
 }

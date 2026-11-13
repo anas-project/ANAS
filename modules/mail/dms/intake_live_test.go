@@ -2,6 +2,7 @@
 package dms
 
 import (
+	"bufio"
 	"context"
 	"crypto/sha256"
 	"crypto/tls"
@@ -15,9 +16,12 @@ import (
 	"net/mail"
 	"net/smtp"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -105,12 +109,83 @@ func TestDMSNativeIntake(t *testing.T) {
 	}
 	fetch := func(t *testing.T, m IntakeMetadata) []struct{ Mailbox, Text string } {
 		t.Helper()
-		out, err := command(t.Context(), "/usr/bin/doveadm", "-f", "json", "fetch", "-u", user, "mailbox text", "HEADER", intakeHeader, m.Key())
+		record, e := loadIntake(filepath.Join("/var/mail-state/anas-control/intake", m.Key()))
+		if e != nil || !intakeID.MatchString(record.DeliveryToken) {
+			return nil
+		}
+		out, err := command(t.Context(), "/usr/bin/doveadm", "-f", "json", "fetch", "-u", user, "mailbox text", "HEADER", intakeHeader, record.DeliveryToken)
 		var messages []struct{ Mailbox, Text string }
 		if err != nil || json.Unmarshal([]byte(out), &messages) != nil {
 			t.Fatal("native intake mailbox readback unavailable", err)
 		}
 		return messages
+	}
+	if os.Getenv("MAIL_DMS_PROOF_ENOSPC") == "1" {
+		t.Run("full proof filesystem recovers without losing or duplicating source", func(t *testing.T) {
+			const proofRoot = "/var/mail-state/anas-control/delivery-proof"
+			kind, e := command(t.Context(), "/usr/bin/stat", "-f", "-c", "%T", proofRoot)
+			geometry, e2 := command(t.Context(), "/usr/bin/stat", "-f", "-c", "%b:%S", proofRoot)
+			if e != nil || e2 != nil || strings.TrimSpace(kind) != "tmpfs" || strings.TrimSpace(geometry) != "16:4096" {
+				t.Fatal("explicit isolated 64 KiB proof tmpfs required")
+			}
+			fill := filepath.Join(proofRoot, ".capacity-fixture")
+			f, e := os.OpenFile(fill, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+			if e != nil {
+				t.Fatal(e)
+			}
+			defer os.Remove(fill)
+			exhausted := false
+			for range 32 {
+				_, e = f.Write(make([]byte, 4096))
+				if errors.Is(e, syscall.ENOSPC) {
+					exhausted = true
+					break
+				}
+				if e != nil {
+					t.Fatal(e)
+				}
+			}
+			f.Close()
+			if !exhausted {
+				t.Fatal("actual proof filesystem did not report ENOSPC")
+			}
+			body := message("native proof filesystem full")
+			m := metadata("proof-enospc", body)
+			result, e := client.Intake(t.Context(), m, strings.NewReader(body))
+			if e == nil || result.State == "stored" || result.State == "processed" {
+				t.Fatal("full proof filesystem falsely completed")
+			}
+			record, e := loadIntake(filepath.Join("/var/mail-state/anas-control/intake", m.Key()))
+			if e != nil || record.State != "retryable" || record.QueueID != "" {
+				t.Fatal("proof filesystem failure not recoverable before submission", e)
+			}
+			if len(fetch(t, m)) != 0 {
+				t.Fatal("unproven mail reached native storage")
+			}
+			if _, e = os.Lstat(filepath.Join(proofRoot, record.DeliveryToken, "ready.json")); !errors.Is(e, os.ErrNotExist) {
+				t.Fatal("ENOSPC published filter readiness", e)
+			}
+			if saved, e := os.ReadFile(filepath.Join("/var/mail-state/anas-control/intake", m.Key(), "raw.eml")); e != nil || string(saved) != body {
+				t.Fatal("ENOSPC lost original")
+			}
+			if e = os.Remove(fill); e != nil {
+				t.Fatal(e)
+			}
+			if _, e = client.Intake(t.Context(), m, strings.NewReader(body)); e != nil && !errors.Is(e, ErrUnavailable) {
+				t.Fatal(e)
+			}
+			if got := wait(t, m); got.State != "stored" {
+				t.Fatal("same source did not recover after freeing capacity", got.State)
+			}
+			for range 4 {
+				if _, e = client.Intake(t.Context(), m, strings.NewReader(body)); e != nil {
+					t.Fatal(e)
+				}
+			}
+			if len(fetch(t, m)) != 1 {
+				t.Fatal("capacity recovery lost or duplicated source")
+			}
+		})
 	}
 	t.Run("missing protection blocks submission and receipt confirmation", func(t *testing.T) {
 		if !nativeIntakeProtected(t.Context()) {
@@ -131,9 +206,21 @@ func TestDMSNativeIntake(t *testing.T) {
 		}()
 		m := metadata("missing-protection", message("missing protection"))
 		r := intakeRecord{Metadata: m, State: "queued"}
-		if got := nativeIntakeSubmit(t.Context(), r, user, strings.NewReader(message("missing protection"))); got.State != "retryable" {
+		got, e := client.Intake(t.Context(), m, strings.NewReader(message("missing protection")))
+		if !errors.Is(e, ErrUnavailable) || got.State == "stored" || got.State == "processed" {
 			t.Fatal("missing protection allowed cloud submission", got.State)
 		}
+		record, e := loadIntake(filepath.Join("/var/mail-state/anas-control/intake", m.Key()))
+		if e != nil || record.State != "retryable" || record.QueueID != "" || record.Check != "native-delivery" {
+			t.Fatal("missing protection did not retain a known unsubmitted retry", e)
+		}
+		if _, e = os.Lstat(filepath.Join("/var/mail-state/anas-control/delivery-proof", record.DeliveryToken)); !errors.Is(e, os.ErrNotExist) {
+			t.Fatal("missing protection reached native proof preparation", e)
+		}
+		if saved, e := os.ReadFile(filepath.Join("/var/mail-state/anas-control/intake", m.Key(), "raw.eml")); e != nil || string(saved) != message("missing protection") {
+			t.Fatal("unsubmitted source original lost")
+		}
+
 		if state, _ := nativeIntakeObserve(t.Context(), r, user); state != "unknown" {
 			t.Fatal("missing protection allowed a receipt confirmation", state)
 		}
@@ -168,21 +255,21 @@ func TestDMSNativeIntake(t *testing.T) {
 		restore := func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 			defer cancel()
-			for _, args := range [][]string{{"/usr/sbin/postconf", "-e", "smtpd_milters=" + strings.TrimSpace(original)}, {"/usr/sbin/postconf", "-P", key + "=" + strings.TrimSpace(expanded)}, {"/usr/sbin/postfix", "reload"}} {
+			for _, args := range [][]string{{"/usr/sbin/postconf", "-e", "smtpd_milters=" + strings.TrimSpace(original)}, {"/usr/sbin/postconf", "-e", "anas_intake_native_milters=" + strings.TrimSpace(expanded)}, {"/usr/sbin/postconf", "-P", key + "=unix:" + proofMilterSocket}, {"/usr/sbin/postfix", "reload"}} {
 				if _, err := command(ctx, args[0], args[1:]...); err != nil {
 					t.Error("filter restoration failed", err)
 				}
 			}
 		}
 		defer restore()
-		for _, args := range [][]string{{"/usr/sbin/postconf", "-e", "smtpd_milters=" + endpoint}, {"/usr/sbin/postconf", "-P", key + "=" + endpoint}, {"/usr/sbin/postfix", "reload"}} {
+		for _, args := range [][]string{{"/usr/sbin/postconf", "-e", "smtpd_milters=$anas_intake_native_milters"}, {"/usr/sbin/postconf", "-e", "anas_intake_native_milters=" + endpoint}, {"/usr/sbin/postfix", "reload"}} {
 			if _, err := command(t.Context(), args[0], args[1:]...); err != nil {
 				t.Fatal("cannot inject isolated filter failure", err)
 			}
 		}
 		raw := message("temporary filter failure")
 		m := metadata("native-filter-outage", raw)
-		result := nativeIntakeSubmit(t.Context(), intakeRecord{Metadata: m}, user, strings.NewReader(raw))
+		result, _ := client.Intake(t.Context(), m, strings.NewReader(raw))
 		if result.State != "retryable" || result.SMTPCode < 400 || result.SMTPCode >= 500 {
 			t.Fatal("filter outage did not produce an explicit temporary refusal", result.State, result.Check, result.SMTPCode)
 		}
@@ -263,8 +350,8 @@ func TestDMSNativeIntake(t *testing.T) {
 		if _, err := client.Intake(t.Context(), m, strings.NewReader(body)); err != nil && !errors.Is(err, ErrUnavailable) {
 			t.Fatal(err)
 		}
-		if r := wait(t, m); r.State != "stored" && r.State != "processed" {
-			t.Fatal("invalid actual receipt")
+		if r := wait(t, m); r.State != "stored" {
+			t.Fatal("ordinary native delivery lacks stored proof", r.State)
 		}
 		messages := fetch(t, m)
 		if len(messages) != 1 || messages[0].Mailbox != "INBOX" && messages[0].Mailbox != "Junk" {
@@ -278,7 +365,8 @@ func TestDMSNativeIntake(t *testing.T) {
 		left, _ := io.ReadAll(original.Body)
 		right, _ := io.ReadAll(delivered.Body)
 		normalize := func(b []byte) string { return strings.ReplaceAll(string(b), "\r\n", "\n") }
-		if normalize(left) != normalize(right) || delivered.Header.Get(intakeHeader) != m.Key() || strings.Contains(messages[0].Text, "folded-forgery") {
+		journal, e := loadIntake(filepath.Join("/var/mail-state/anas-control/intake", m.Key()))
+		if e != nil || normalize(left) != normalize(right) || delivered.Header.Get(intakeHeader) != journal.DeliveryToken || strings.Contains(messages[0].Text, "folded-forgery") {
 			t.Fatal("payload or trusted trace changed")
 		}
 		saved, err := os.ReadFile(filepath.Join("/var/mail-state/anas-control/intake", m.Key(), "raw.eml"))
@@ -286,11 +374,12 @@ func TestDMSNativeIntake(t *testing.T) {
 			t.Fatal("archived original was modified")
 		}
 		intentDir := filepath.Join("/var/mail-state/anas-control/intake", m.Key())
-		journal, err := loadIntake(intentDir)
+		journal, err = loadIntake(intentDir)
 		if err != nil || journal.Metadata != m || !intakeID.MatchString(journal.DeliveryToken) {
 			t.Fatal("native delivery intent not persisted", err)
 		}
 		token := journal.DeliveryToken
+		assertNativeProofAddressFact(t, client, m, token)
 		intentInfo, err := os.Lstat(filepath.Join(intentDir, "delivery-intent.json"))
 		if err != nil || !intentInfo.Mode().IsRegular() || intentInfo.Mode().Perm() != 0600 {
 			t.Fatal("native delivery intent is not private", err)
@@ -347,6 +436,52 @@ func TestDMSNativeIntake(t *testing.T) {
 		if _, e := client.Intake(t.Context(), m, strings.NewReader(body)); e != nil || len(fetch(t, m)) != 1 {
 			t.Fatal("cleanup changed mailbox or deduplication", e)
 		}
+		assertNativeProofAddressFact(t, client, m, token)
+	})
+	t.Run("native filter rejects GTUBE without final receipt", func(t *testing.T) {
+		body := "From: sender@mail.mailtest.invalid\r\nTo: forged@foreign.example\r\nSubject: native GTUBE rejection\r\n\r\nXJS*C4JDBQADN1.NSBN3*2IDNEN*GTUBE-STANDARD-ANTI-UBE-TEST-EMAIL*C.34X\r\n"
+		m := metadata("native-gtube", body)
+		result, e := client.Intake(t.Context(), m, strings.NewReader(body))
+		if e == nil || result.State == "stored" || result.State == "processed" || result.SMTPCode < 400 {
+			t.Fatal("native GTUBE filter did not reject before delivery", result.State, result.Check, result.SMTPCode)
+		}
+		if len(fetch(t, m)) != 0 {
+			t.Fatal("rejected GTUBE reached a native mailbox")
+		}
+		record, e := loadIntake(filepath.Join("/var/mail-state/anas-control/intake", m.Key()))
+		if e != nil {
+			t.Fatal(e)
+		}
+		if _, e = os.Lstat(filepath.Join("/var/mail-state/anas-control/delivery-proof", record.DeliveryToken, "ready.json")); !errors.Is(e, os.ErrNotExist) {
+			t.Fatal("rejected GTUBE created final filter proof")
+		}
+		if saved, e := os.ReadFile(filepath.Join("/var/mail-state/anas-control/intake", m.Key(), "raw.eml")); e != nil || string(saved) != body {
+			t.Fatal("rejected original lost")
+		}
+	})
+	t.Run("full native proof above twenty MiB", func(t *testing.T) {
+		if cfg.IntakeQuota || os.Getenv("MAIL_DMS_PROOF_LARGE") != "1" {
+			t.Skip("explicit full-size native proof fixture required")
+		}
+		body := "From: sender@mail.mailtest.invalid\r\nTo: forged@foreign.example\r\nSubject: full native proof large\r\nContent-Type: text/plain\r\n\r\n" + strings.Repeat(strings.Repeat("x", 70)+"\r\n", 300000)
+		m := metadata("native-large-proof", body)
+		if len(body) <= 20<<20 {
+			t.Fatal("large native fixture too small")
+		}
+		if _, e := client.Intake(t.Context(), m, strings.NewReader(body)); e != nil && !errors.Is(e, ErrUnavailable) {
+			t.Fatal(e)
+		}
+		if r := wait(t, m); r.State != "stored" {
+			t.Fatal("large native proof did not establish full stored receipt", r.State)
+		}
+		record, e := loadIntake(filepath.Join("/var/mail-state/anas-control/intake", m.Key()))
+		if e != nil {
+			t.Fatal(e)
+		}
+		assertNativeProofAddressFact(t, client, m, record.DeliveryToken)
+		if saved, e := os.ReadFile(filepath.Join("/var/mail-state/anas-control/intake", m.Key(), "raw.eml")); e != nil || string(saved) != body {
+			t.Fatal("large native original was truncated")
+		}
 	})
 	const config = "/etc/dovecot/conf.d/98-anas-intake-test.conf"
 	const script = "/var/mail-state/anas-intake-test.sieve"
@@ -375,6 +510,90 @@ func TestDMSNativeIntake(t *testing.T) {
 		}
 	}
 	time.Sleep(500 * time.Millisecond)
+	if os.Getenv("MAIL_DMS_FILTER_EDITS") == "1" {
+		t.Run("real filter edits remain bound through Postfix and Sieve", func(t *testing.T) {
+			originalFilter, e := command(t.Context(), "/usr/sbin/postconf", "-xh", "smtpd_milters")
+			if e != nil || !nativeRspamdEndpoint.MatchString(strings.TrimSpace(originalFilter)) {
+				t.Fatal("fixed original filter unavailable")
+			}
+			restore := func() {
+				ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+				defer cancel()
+				command(ctx, "/usr/sbin/postconf", "-e", "anas_intake_native_milters="+strings.TrimSpace(originalFilter))
+				command(ctx, "/usr/sbin/postfix", "reload")
+			}
+			defer restore()
+			for _, mode := range []string{"modify", "unsupported"} {
+				t.Run(mode, func(t *testing.T) {
+					proxy := exec.CommandContext(t.Context(), "python3", "/input/filter_edits.py", mode)
+					stdout, e := proxy.StdoutPipe()
+					if e != nil {
+						t.Fatal(e)
+					}
+					if e = proxy.Start(); e != nil {
+						t.Fatal(e)
+					}
+					defer func() { proxy.Process.Kill(); proxy.Wait() }()
+					portText, e := bufio.NewReader(stdout).ReadString('\n')
+					port, e2 := strconv.Atoi(strings.TrimSpace(portText))
+					if e != nil || e2 != nil || port < 1 || port > 65535 {
+						t.Fatal("isolated filter edit fixture did not start")
+					}
+					if _, e = command(t.Context(), "/usr/sbin/postconf", "-e", "anas_intake_native_milters=inet:127.0.0.1:"+strconv.Itoa(port)); e != nil {
+						t.Fatal(e)
+					}
+					if _, e = command(t.Context(), "/usr/sbin/postfix", "reload"); e != nil {
+						t.Fatal(e)
+					}
+					body := "From: sender@mail.mailtest.invalid\r\nTo: forged@foreign.example\r\nSubject: before filter change\r\nX-Repeat: first\r\n folded first\r\nX-Repeat: second\r\n\r\nOriginal body\r\n"
+					m := metadata("actual-product-filter-"+mode, body)
+					result, e := client.Intake(t.Context(), m, strings.NewReader(body))
+					if mode == "unsupported" {
+						if e == nil || result.SMTPCode < 400 || result.SMTPCode >= 500 || len(fetch(t, m)) != 0 {
+							t.Fatal("unsupported filter operation did not defer before delivery", result.State, result.SMTPCode)
+						}
+						record, e := loadIntake(filepath.Join("/var/mail-state/anas-control/intake", m.Key()))
+						if e != nil {
+							t.Fatal(e)
+						}
+						if _, e = os.Lstat(filepath.Join("/var/mail-state/anas-control/delivery-proof", record.DeliveryToken, "ready.json")); !errors.Is(e, os.ErrNotExist) {
+							t.Fatal("unsupported filter operation published proof")
+						}
+						return
+					}
+					if e != nil && !errors.Is(e, ErrUnavailable) {
+						t.Fatal(e)
+					}
+					if result := wait(t, m); result.State != "stored" {
+						t.Fatal("actual filter transformation lost exact proof", result.State)
+					}
+					rows := fetch(t, m)
+					if len(rows) != 1 || rows[0].Mailbox != "IngressFiltered" {
+						t.Fatal("filtered subject did not reach actual Sieve")
+					}
+					parsed, e := mail.ReadMessage(strings.NewReader(rows[0].Text))
+					if e != nil {
+						t.Fatal(e)
+					}
+					if parsed.Header.Get("Subject") != "ANAS filter intake" || parsed.Header.Get("X-Proof-Filtered") != "yes" || len(parsed.Header["X-Repeat"]) != 1 || parsed.Header.Get("X-Repeat") != "second" {
+						t.Fatal("native header edits differ from expected full proof")
+					}
+					filteredBody, e := io.ReadAll(parsed.Body)
+					if e != nil || strings.ReplaceAll(string(filteredBody), "\r\n", "\n") != "Complete replacement body\n.dot after filtering\n" {
+						t.Fatal("native body replacement differs from full proof")
+					}
+					record, e := loadIntake(filepath.Join("/var/mail-state/anas-control/intake", m.Key()))
+					if e != nil {
+						t.Fatal(e)
+					}
+					assertNativeProofAddressFact(t, client, m, record.DeliveryToken)
+					if saved, e := os.ReadFile(filepath.Join("/var/mail-state/anas-control/intake", m.Key(), "raw.eml")); e != nil || string(saved) != body {
+						t.Fatal("filter edits changed archived original")
+					}
+				})
+			}
+		})
+	}
 	t.Run("native Sieve stores in selected folder", func(t *testing.T) {
 		body := message("ANAS filter intake")
 		m := metadata("filter-1", body)
@@ -432,5 +651,58 @@ func TestDMSNativeIntake(t *testing.T) {
 				t.Fatal("quota failed to prevent storage")
 			}
 		})
+	}
+}
+
+func assertNativeProofAddressFact(t *testing.T, client *Client, m IntakeMetadata, token string) {
+	t.Helper()
+	var stored proofStored
+	if readProofJSON(filepath.Join("/var/mail-state/anas-control/delivery-proof", token), "stored.json", &stored) != nil {
+		t.Fatal("actual GUID/content proof was not sealed")
+	}
+	in := AccessRequest{MailboxID: m.MailboxID, OwnerAnchor: m.OwnerAnchor}
+	folders, err := client.AccessFolders(t.Context(), in)
+	if err != nil {
+		t.Fatal("native proof folder observation failed", err)
+	}
+	found := false
+	for _, folder := range folders {
+		for first := uint64(1); first < folder.UIDNext; first += 200 {
+			in.FolderGUID, in.FirstUID, in.LastUID = folder.GUID, first, min(first+199, folder.UIDNext-1)
+			messages, err := client.AccessMessages(t.Context(), in)
+			if err != nil {
+				t.Fatal("native proof message observation failed", err)
+			}
+			for _, message := range messages {
+				if message.GUID != stored.GUID {
+					continue
+				}
+				if !message.AddressFactsKnown || len(message.Addresses) != 1 || message.Addresses[0] != m.AcceptedAddress || message.SHA256 != stored.NativeSHA256 {
+					t.Fatal("trusted envelope fact or content witness missing")
+				}
+				found = true
+			}
+		}
+	}
+	if !found {
+		t.Fatal("sealed native GUID not observed")
+	}
+	in.GUID, in.ExpectedSHA256 = stored.GUID, stored.NativeSHA256
+	raw, err := client.OpenAccessMessage(t.Context(), in)
+	if err != nil {
+		t.Fatal("sealed full original unavailable", err)
+	}
+	h := sha256.New()
+	size, err := io.Copy(h, raw)
+	raw.Close()
+	if err != nil || size != stored.NativeSize || hex.EncodeToString(h.Sum(nil)) != stored.NativeSHA256 {
+		t.Fatal("actual original does not match the sealed native digest")
+	}
+	in.ExpectedSHA256 = strings.Repeat("f", 64)
+	if raw, err := client.OpenAccessMessage(t.Context(), in); !errors.Is(err, ErrConflict) {
+		if raw != nil {
+			raw.Close()
+		}
+		t.Fatal("wrong source witness was accepted", err)
 	}
 }

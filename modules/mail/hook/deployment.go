@@ -13,6 +13,7 @@ import (
 
 	"github.com/anas-project/ANAS/internal/appcatalog"
 	"github.com/anas-project/ANAS/internal/directorymail"
+	"github.com/anas-project/ANAS/modules/mail/access"
 	"github.com/anas-project/ANAS/modules/mail/ingress"
 	"github.com/anas-project/ANAS/modules/mail/smtpconfig"
 	"github.com/go-ldap/ldap/v3"
@@ -43,6 +44,9 @@ func cloudCapacity(e map[string]string, sources []ingress.RuntimeSource) (int64,
 // Lock/config validation precedes provider calculate and resource projection.
 // Only operator configuration is available at that point.
 func validateConfiguration(e map[string]string) error {
+	if _, err := access.ParseLimits(e["MAIL_ACCESS_LIMITS"]); err != nil {
+		return errors.New("mail access limits invalid")
+	}
 	if _, err := smtpconfig.Parse(e["MAIL_OUTBOUND_ROUTING"], e["MAIL_OUTBOUND_PASSWORDS"]); err != nil {
 		return err
 	}
@@ -76,6 +80,9 @@ func validateConfiguration(e map[string]string) error {
 
 func deploymentSettings(e map[string]string, final bool) (settings, error) {
 	s := settings{input: e, env: map[string]string{}}
+	if _, err := access.ParseLimits(e["MAIL_ACCESS_LIMITS"]); err != nil {
+		return s, errors.New("mail access limits invalid")
+	}
 	if _, err := smtpconfig.Parse(e["MAIL_OUTBOUND_ROUTING"], e["MAIL_OUTBOUND_PASSWORDS"]); err != nil {
 		return s, err
 	}
@@ -251,6 +258,11 @@ func (s settings) runtimeFiles(secrets map[string]string) (map[string]string, er
 	identity["Sources"] = s.sources
 	identity["IngressCapacityBytes"] = s.cloudCapacity
 	identity["AllowedDomains"] = s.policy.Domains
+	limits, err := access.ParseLimits(e["MAIL_ACCESS_LIMITS"])
+	if err != nil {
+		return nil, errors.New("mail access limits invalid")
+	}
+	identity["MailAccessLimits"] = limits
 	outbound, err := smtpconfig.Parse(e["MAIL_OUTBOUND_ROUTING"], e["MAIL_OUTBOUND_PASSWORDS"])
 	if err != nil {
 		return nil, err

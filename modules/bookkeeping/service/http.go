@@ -92,8 +92,8 @@ func fail(w http.ResponseWriter, err error) {
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Referrer-Policy", "no-referrer")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+	w.Header().Set("Referrer-Policy", "same-origin")
+	w.Header().Set("Content-Security-Policy", h.contentSecurityPolicy())
 	if !strings.EqualFold(r.Host, h.host) {
 		fail(w, ledger.ErrInvalid)
 		return
@@ -104,7 +104,11 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(timeout))
 		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(timeout))
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), timeout)
+	ctx, cancel := context.WithCancel(r.Context())
+	if !(r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/api/mail/received/") && strings.HasSuffix(r.URL.Path, "/raw")) {
+		cancel()
+		ctx, cancel = context.WithTimeout(r.Context(), timeout)
+	}
 	defer cancel()
 	r = r.WithContext(ctx)
 	switch r.Method + " " + r.URL.Path {
@@ -113,7 +117,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(materialCSS))
 		return
 	case "POST /api/mail/webhook":
-		fail(w, errors.New("mail delivery pending"))
+		h.receiveMail(w, r)
 		return
 	case "GET /health":
 		if err := h.store.Ping(ctx); err != nil {
@@ -183,6 +187,9 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.Issuer != h.config.Issuer {
 		fail(w, ledger.ErrUnauthorized)
+		return
+	}
+	if h.receivedMailRoutes(w, r, s, token) {
 		return
 	}
 	if h.mailRoutes(w, r, s, token) {
@@ -262,6 +269,22 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	fail(w, ledger.ErrNotFound)
+}
+func (h *handler) contentSecurityPolicy() string {
+	actions := "'self'"
+	endpoints := []string{h.config.Issuer}
+	if h.config.MailAccess != nil {
+		endpoints = append(endpoints, h.config.MailAccess.BaseURL)
+	}
+	for _, endpoint := range endpoints {
+		u, ok := secureURL(endpoint)
+		if ok && !strings.ContainsAny(u.Host, " \t;'\"\\*") {
+			// Form redirects need both the fixed Mail configuration origin and
+			// its verified IAM origin. Paths/query parameters never become CSP.
+			actions += " " + u.Scheme + "://" + u.Host
+		}
+	}
+	return "default-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action " + actions
 }
 func (h *handler) callback(w http.ResponseWriter, r *http.Request) {
 	q, err := url.ParseQuery(r.URL.RawQuery)

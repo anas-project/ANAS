@@ -1,0 +1,22 @@
+api_version: anas.module-localization/v1
+module: bookkeeping
+module_version: 0.1.0
+module_revision: 1
+reviewed_at: 2026-11-14
+timezone:
+  status: configured
+  mechanism: Inherits TZ; PostgreSQL stores persistent timestamps with timezone information.
+language:
+  status: fixed
+  scope: Minimal application HTML pages; JSON APIs use stable error codes
+  selection: none
+  global_default: not_consumed
+  global_locale: not_consumed
+  upstream_format: none
+  fallback: The minimal application pages use Simplified Chinese; later page-localization work is not included in this Mail Access commit.
+  supported: [zh-CN]
+  evidence:
+    - version: 0.1.0
+      url: https://github.com/anas-project/ANAS/blob/master/modules/bookkeeping/service/mail.go
+      path: modules/bookkeeping/service/mail.go
+  notes: Module catalog labels are multilingual; that does not establish multilingual application pages.

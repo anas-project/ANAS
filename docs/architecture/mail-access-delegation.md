@@ -1,6 +1,6 @@
 # Mail Access 模块登记、用户绑定与订阅授权
 
-状态：2026-11-02 用户确认集中在 mail 配置订阅；配置层候选已实现，当前接口见 §7。本文同时保留尚未完成的内容投递与真实消费者目标流程。对应 MAILACCESS-R-004—R-022、R-033、R-043—R-046、R-050—R-057、R-061—R-062；总边界见[契约设计](mail-access-contract.md)，结果见[专项计划](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/mail-access.md)。
+状态：2026-11-04配置、内容投递与真实消费者绑定均已实现并验收；当前配置接口见§7，准确测试制品与UI延续边界保留在专项计划。对应 MAILACCESS-R-004—R-022、R-033、R-043—R-046、R-050—R-057、R-061—R-062；总边界见[契约设计](mail-access-contract.md)，结果见[专项计划](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/archived/mail-access.md)。
 
 ## 1. 三种不同的证明
 
@@ -20,7 +20,7 @@
 4. mail 展示本人可用邮箱、目标应用、模式、内容权限和历史选择。当前用户点击“保存订阅”即表达所选范围的同意，无须额外授权弹窗；保存时创建订阅并原子消费绑定请求；请求过期、重复使用、错应用、错人员均失败。订阅记录授权者与接收人员，本轮两者相同。
 5. 完成后可返回固定登记的应用页面。应用核对自己的 state，并通过已认证服务端接口读取属于本应用、本地当前用户的结果；不信浏览器自带的 owner／成功标志。即使回跳丢失，也可以按当前本地用户查询绑定状态；不能据当前浏览器切换去修改已有订阅接收人。
 
-这里不签发整箱读取授权码，不复制 Roundcube 刷新凭据；配置绑定请求不能兑换任何内容凭据。应用凭据只能调用被授予的服务接口，具体内容仍须订阅／事件检查。当前配置绑定请求有效期为 5 分钟；保存使用 mail 当前有效会话与实时目录／邮箱核验，不新增第二次同意流程。事件访问凭据及在途清理时限仍待相应阶段确定。
+这里不签发整箱读取授权码，不复制 Roundcube 刷新凭据；配置绑定请求不能兑换任何内容凭据。应用凭据只能调用被授予的服务接口，具体内容仍须订阅／事件检查。当前配置绑定请求有效期为 5 分钟；保存使用 mail 当前有效会话与实时目录／邮箱核验，不新增第二次同意流程。内容取件复用应用凭据并逐次核验当前授权；撤销清理目标30秒，依赖失败或超时保持未完成。
 
 ## 3. 用户直接进入 mail
 
@@ -48,11 +48,11 @@ mail 展示已登记且可选的接收 Module。选择后检查是否有来自�
 
 现有 `api_application`、`api_grant(scope=mailbox.read)`、授权码和 `/token` 是 2026-11-01 的候选基础。应用实例／Secret 可以复用，旧整箱委托不自动转换为订阅，也不能直接复用为 Webhook 内容授权。正式接线通过追加迁移完成，不改历史 SQL；通用整箱主动读取接口等待消费者再实现。历史测试结论保留，新版双用户流程、应用注销、分页／在途撤销须重新验证。
 
-## 7. 已实现的配置接口（2026-11-02 候选）
+## 7. 当前候选配置接口（2026-11-03）
 
 新版配置存储使用 v28 `webhook_*` 表，与旧 `api_grant` 分开。Provider ID 持久生成一次；`identity_domain` 从私有目录绑定的 BaseDN 解析、规范化为小写 `ldap-dn:<DN>`，例如 `ldap-dn:dc=example,dc=test`，不使用客户端邮箱或各 RP 的 issuer。应用登记必须与 mail 的目录域一致；消费者从登记结果取得这个受信任域，并仅提交自己已验证的目录 anchor。
 
-- 安装入口为 `mail-access-register|inspect|rotate|revoke PRIVATE_REQUEST PRIVATE_RESULT`。这是私有原生命令，尚未接入 Core 的 `mail_access` Contract 调度与 Secret 注入；发现里的 `installation_contract` 仍为 false。
+- 安装入口为 `mail-access-register|inspect|rotate|revoke PRIVATE_REQUEST PRIVATE_RESULT`。这些旧私有原生命令保留；正式 Core `mail_access` Contract 调度与 Secret 注入已接入 `mail-access-provider ensure|inspect|revoke`，发现里的 `installation_contract` 为 true。完整安装／移除验收见专项计划。
 - `POST /api/mail/v1/link-requests`：仅应用 Basic 身份，JSON 为 `identity_domain`、`owner_anchor`、43—128 字符随机 `state`。返回 5 分钟的 `configuration_url`；它不授予邮件读取权。应用负责将 state 与发起的本地用户绑定。
 - `/mail-access/settings?link_request=…` 将随机请求 ID 放入 Secure、HttpOnly、SameSite=Lax Cookie，立刻跳到无查询参数页面；登录后只返回固定设置页。数据库只保留请求摘要，GET 不消费请求；错误账号或错误应用不能烧掉请求。
 - `POST /api/mail/v1/configuration` 使用 mail 会话与同源 JSON，返回模块、本人绑定及订阅。未绑定的模块提供固定登记的模块设置入口；用户需在模块中发起绑定。错误／过期请求保持阻断，可显式取消本次绑定后管理已有订阅。
@@ -60,11 +60,11 @@ mail 展示已登记且可选的接收 Module。选择后检查是否有来自�
 - `POST /api/mail/v1/application/subscriptions` 由应用身份查询其当前本地人员的订阅配置；返回链接上的 state、subscription_id 只是提示，消费者必须以服务端查询结果核验。它不返回邮件内容，也不授予内容权。
 - `POST /api/mail/v1/subscriptions/revoke` 按本人、ID 和版本撤销；旧版本返回 409。普通退出保留订阅，人员／邮箱失权与应用注销由数据库撤销标记永久终止旧订阅。重新获得准入后须新的绑定／保存，不复活原 ID。
 
-配置目前保存为 `delivery_status=pending_implementation`，不是可运行的投递订阅；尚无事件发送、内容令牌、分页或历史扫描。模块必需能力可用于校验配置声明，但只有发现中实际启用的能力才能用于正式接入；正式能力交集和首个消费者验收仍未完成。端点不跟随用户指定的返回 URL，不接受 Basic 身份替用户保存或浏览器自报 owner。注册声明变更返回冲突，目的地迁移不被当作登记重试。
+配置有私有内容后端绑定时启用交付能力，事件发送、内容流式取件、订阅分页、历史扫描及遗漏补建均已接线；没有内容后端时明确不可用。取件复用应用凭据并逐次查授权，不引入每5分钟刷新的内容token。只有发现中实际启用且声明／用户同意交集内的能力才能使用；完整矩阵及首个消费者最终验收仍未完成。端点不跟随用户指定的返回 URL，不接受 Basic 身份替用户保存或浏览器自报 owner。注册声明变更返回冲突，目的地迁移不被当作登记重试。
 
 
 ## 8. Core 与消费端配置候选（2026-11-02）
 
 正式 `mail_access/webhook` Contract 的 ensure/inspect/revoke 已落地到 Mail 私有 Provider 作业，Core Secret Store 保存稳定的应用凭据；具体行为见 [Contract 技术说明](../reference/module-contracts/mail_access-technical.md)。声明、应用身份或密钥不匹配时拒绝安装重试，移除先撤销，旧实例不能自动复活。
 
-记账服务端从可信 ANAS 会话取 anchor，发现并跳转 Mail 配置页。回跳由原会话的单次 state 与服务端订阅回读共同验证，再写入当前账本绑定。尚不接受投递事件；签名、幂等、取件及遗漏恢复未实现，不能将此配置候选当作完整邮件接入验收。
+记账服务端从可信 ANAS 会话取 anchor，发现并跳转 Mail 配置页。回跳由原会话的单次 state 与服务端订阅回读共同验证，再写入当前账本绑定。已接收签名事件、持久记录待补取义务，通过正式HTTP完整取件及分页恢复，并以本地用户／稳定消息ID幂等保存。正式安装实测已有部分结果，完整矩阵仍开放，不能将配置成功或局部内容通过当作整项完成。

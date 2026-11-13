@@ -84,6 +84,7 @@ config:
     ingress_sources: ""
     ingress_credentials: ""
     ingress_capacity_bytes: "0"
+    access_limits: "{}"
     service_api_url: ""
     service_api_workspace: ""
     service_api_credentials_dir: ""
@@ -127,6 +128,7 @@ config:
     outbound_routing: string
     outbound_passwords: string
     ingress_sources: string
+    access_limits: string
     ingress_credentials: string
     ingress_capacity_bytes:
       kind: int
@@ -143,6 +145,9 @@ config:
     db_type:
       enum: [postgres]
   changes:
+    access_limits:
+      effect: container_recreate
+      description: Partial JSON overrides for Mail Access paging, body push size, snapshot quota and retention, retries and revocation cleanup; no raw or attachment download size cap.
     outbound_routing:
       effect: container_recreate
       description: Generate native DMS relay routes; queued mail blocks a route change until the old queue finishes.

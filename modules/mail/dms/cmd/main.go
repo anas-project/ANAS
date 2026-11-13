@@ -89,6 +89,11 @@ func run() error {
 	server := &http.Server{Addr: ":9443", Handler: dms.Handler{Adapter: a, Token: cfg.Token, Host: cfg.Host}, TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{certificate}}, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 25 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer cancel()
+	closeProof, err := a.StartNativeProof(ctx)
+	if err != nil {
+		return errors.New("DMS native proof unavailable")
+	}
+	defer closeProof()
 	go func() {
 		<-ctx.Done()
 		shutdown, done := context.WithTimeout(context.Background(), 5*time.Second)

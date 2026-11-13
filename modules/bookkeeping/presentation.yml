@@ -1,0 +1,128 @@
+# Console names, help and settings layout for this Module's parameters
+# (CONSOLEUX-R-030). Every built-in parameter needs all eight languages.
+
+# Module name and one-line summary for the console (CONSOLEUX-R-060).
+module:
+  title:
+    zh-CN: "ANAS 记账"
+    zh-TW: "ANAS 記帳"
+    en: "ANAS Bookkeeping"
+    ja: "ANAS 家計簿"
+    ko: "ANAS 가계부"
+    fr: "ANAS Comptabilité"
+    de: "ANAS Buchhaltung"
+    es: "ANAS Contabilidad"
+  summary:
+    zh-CN: "个人记账，保存票据原件，可从邮件自动导入。"
+    zh-TW: "個人記帳，保存票據原件，可從郵件自動匯入。"
+    en: "Personal bookkeeping that keeps original receipts and can import them from mail."
+    ja: "領収書の原本を保管し、メールから取り込める個人向け家計簿です。"
+    ko: "영수증 원본을 보관하고 메일에서 가져올 수 있는 개인 가계부입니다."
+    fr: "Comptabilité personnelle qui conserve les justificatifs et peut les importer depuis la messagerie."
+    de: "Persönliche Buchhaltung, die Originalbelege aufbewahrt und aus E-Mails importieren kann."
+    es: "Contabilidad personal que guarda los justificantes originales y puede importarlos desde el correo."
+
+parameters:
+  db_type:
+    group: storage
+    label:
+      zh-CN: "数据库类型"
+      zh-TW: "資料庫類型"
+      en: "Database type"
+      ja: "データベースの種類"
+      ko: "데이터베이스 종류"
+      fr: "Type de base de données"
+      de: "Datenbanktyp"
+      es: "Tipo de base de datos"
+    help:
+      zh-CN: "自动时使用已启用的数据库服务；切换不会迁移已有数据。"
+      zh-TW: "自動時使用已啟用的資料庫服務；切換不會遷移既有資料。"
+      en: "Automatic uses the database service that is enabled; switching does not migrate existing data."
+      ja: "自動では有効なデータベースサービスを使います。切り替えても既存データは移行されません。"
+      ko: "자동이면 활성화된 데이터베이스 서비스를 씁니다. 바꿔도 기존 데이터는 옮겨지지 않습니다."
+      fr: "Automatique utilise le service de base de données activé ; changer ne migre pas les données existantes."
+      de: "Automatisch nutzt den aktivierten Datenbankdienst; ein Wechsel migriert vorhandene Daten nicht."
+      es: "Automático usa el servicio de base de datos activado; cambiarlo no migra los datos existentes."
+  domain_prefix:
+    group: access
+    label:
+      zh-CN: "子域名前缀"
+      zh-TW: "子網域前綴"
+      en: "Subdomain prefix"
+      ja: "サブドメインの接頭辞"
+      ko: "하위 도메인 접두사"
+      fr: "Préfixe de sous-domaine"
+      de: "Subdomain-Präfix"
+      es: "Prefijo de subdominio"
+    help:
+      zh-CN: "与应用基础域名拼成访问地址，例如 nc 对应 nc.example.com；修改会改变访问地址。"
+      zh-TW: "與應用基礎網域組成存取位址，例如 nc 對應 nc.example.com；修改會改變存取位址。"
+      en: "Combined with the application base domain to form the address, so nc gives nc.example.com; changing it changes the address."
+      ja: "アプリのベースドメインと組み合わせてアドレスになります（例：nc なら nc.example.com）。変更するとアドレスが変わります。"
+      ko: "애플리케이션 기본 도메인과 합쳐 접속 주소가 됩니다(예: nc → nc.example.com). 바꾸면 주소가 바뀝니다."
+      fr: "Combiné au domaine de base pour former l’adresse : nc donne nc.example.com ; le modifier change l’adresse."
+      de: "Ergibt zusammen mit der Basisdomäne die Adresse, etwa nc → nc.example.com; eine Änderung ändert die Adresse."
+      es: "Se combina con el dominio base para formar la dirección: nc da nc.example.com; cambiarlo cambia la dirección."
+  iam_protocol:
+    group: identity
+    label:
+      zh-CN: "单点登录协议"
+      zh-TW: "單一登入協定"
+      en: "Single sign-on protocol"
+      ja: "シングルサインオンのプロトコル"
+      ko: "통합 로그인 프로토콜"
+      fr: "Protocole d’authentification unique"
+      de: "Single-Sign-on-Protokoll"
+      es: "Protocolo de inicio de sesión único"
+    help:
+      zh-CN: "应用通过身份服务登录时使用的协议；自动时按身份服务和应用都支持的方式选择。"
+      zh-TW: "應用透過身分服務登入時使用的協定；自動時依身分服務與應用都支援的方式選擇。"
+      en: "Protocol the application uses to sign in through the identity service; automatic picks one both sides support."
+      ja: "アプリが ID サービスでサインインするときのプロトコルです。自動では双方が対応する方式を選びます。"
+      ko: "애플리케이션이 ID 서비스로 로그인할 때 쓰는 프로토콜입니다. 자동이면 양쪽이 지원하는 방식을 고릅니다."
+      fr: "Protocole utilisé par l’application pour se connecter via le service d’identité ; automatique choisit celui que les deux prennent en charge."
+      de: "Protokoll, mit dem sich die Anwendung über den Identitätsdienst anmeldet; automatisch wählt eines, das beide unterstützen."
+      es: "Protocolo con el que la aplicación inicia sesión mediante el servicio de identidad; automático elige uno compatible con ambos."
+  mail_interface:
+    group: integration
+    advanced: true
+    label:
+      zh-CN: "邮件接入方式"
+      zh-TW: "郵件接入方式"
+      en: "Mail interface"
+      ja: "メールの連携方式"
+      ko: "메일 연동 방식"
+      fr: "Interface de messagerie"
+      de: "Mail-Schnittstelle"
+      es: "Interfaz de correo"
+    help:
+      zh-CN: "记账服务接收邮件附件的方式；目前只支持 Webhook 推送。"
+      zh-TW: "記帳服務接收郵件附件的方式；目前只支援 Webhook 推送。"
+      en: "How bookkeeping receives mail attachments; only Webhook delivery is supported today."
+      ja: "経理サービスがメールの添付ファイルを受け取る方式です。現在は Webhook 配信のみ対応しています。"
+      ko: "장부 서비스가 메일 첨부 파일을 받는 방식입니다. 현재는 Webhook 전달만 지원합니다."
+      fr: "Mode de réception des pièces jointes par la comptabilité ; seule la livraison par Webhook est prise en charge."
+      de: "Wie die Buchhaltung Mail-Anhänge empfängt; derzeit nur per Webhook."
+      es: "Cómo recibe la contabilidad los adjuntos de correo; por ahora solo por Webhook."
+  max_original_bytes:
+    group: resources
+    format: size
+    units: [B, M, G]
+    label:
+      zh-CN: "原始凭证大小上限"
+      zh-TW: "原始憑證大小上限"
+      en: "Maximum original size"
+      ja: "原本ファイルの最大サイズ"
+      ko: "원본 파일 최대 크기"
+      fr: "Taille maximale d’un original"
+      de: "Maximale Größe eines Originals"
+      es: "Tamaño máximo de un original"
+    help:
+      zh-CN: "新上传原始凭证文件的最大大小；已上传的文件不受影响。"
+      zh-TW: "新上傳原始憑證檔案的最大大小；已上傳的檔案不受影響。"
+      en: "Largest original file accepted on upload; files already stored stay readable."
+      ja: "新しくアップロードする原本ファイルの最大サイズです。保存済みのファイルには影響しません。"
+      ko: "새로 올리는 원본 파일의 최대 크기입니다. 이미 저장된 파일에는 영향이 없습니다."
+      fr: "Taille maximale d’un original téléversé ; les fichiers déjà stockés restent lisibles."
+      de: "Größte beim Hochladen akzeptierte Originaldatei; bereits gespeicherte bleiben lesbar."
+      es: "Tamaño máximo de un original al subirlo; los archivos ya guardados siguen siendo legibles."

@@ -4,7 +4,7 @@
 
 `mail_access/webhook` registers consumers, delivers application credentials, and exposes discovery and user subscription configuration. Matching trusted identity domains and anchors identifies a person. Saving a mailbox and filters in Mail grants the subscription, without an additional consent popup.
 
-Registration, configuration and revocation are implemented. Delivery, body/attachment/MIME retrieval, pagination and history recovery remain pending. IMAP and general whole-mailbox reads are separate, deferred interfaces.
+The current candidate implements registration, user subscriptions, signed delivery, complete body/attachment/MIME retrieval, pagination, missing-event recovery and revocation. Formal installation and bookkeeping integration have partial live evidence. The full requirement matrix remains under acceptance; partial results do not establish a release. IMAP and general whole-mailbox reads are separate, deferred interfaces.
 
 <!-- generated:contract-reference:start -->
 ## Generated contract reference
@@ -12,7 +12,7 @@ Registration, configuration and revocation are implemented. Delivery, body/attac
 > Generated from `contract.yml`, schemas, Module manifests, and `documentation.yml`; do not edit this block manually.
 
 - Version / 版本：`1.0.0`
-- Status / 状态：`partial`（reviewed 2026-11-02）
+- Status / 状态：`partial`（reviewed 2026-11-03）
 - Interfaces / 接口：`webhook`
 - Resource identity / 资源标识：`consumer`, `resource_id`
 - Resource schema / 资源 Schema：`schemas/resource.yml`
@@ -38,5 +38,6 @@ Registration, configuration and revocation are implemented. Delivery, body/attac
 | Role | Module | Version constraint | Interface | Implementation |
 | --- | --- | --- | --- | --- |
 | provider | `mail` | `1.0.0` | `webhook` | `providers/mail_access/provider.yml` |
+| consumer | `bookkeeping` | `>=1.0.0 <2.0.0` | `webhook` | - |
 <!-- generated:contract-reference:end -->
 See the [technical guide](./mail_access-technical.md) and [mandatory consumer rules](https://github.com/anas-project/ANAS/blob/master/docs/architecture/mail-access-webhooks.md).

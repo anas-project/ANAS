@@ -103,7 +103,10 @@ var mailAPISchema string
 //go:embed mail_webhooks.sql
 var mailWebhookSchema string
 
-var migrations = []string{schema, sessionSchema, loginFlowSchema, iamLogoutSchema, webmailHandoffSchema, mailboxProjectionSchema, protocolCredentialSchema, submissionSchema, revocationTaskSchema, submissionIdentitySchema, logoutFlowSchema, directoryCursorSchema, companySchema, admissionGroupSchema, runtimeStartSchema, setupSchema, ingressSchema, ingressNotificationSchema, ingressRouteSchema, cloudflareRuleSchema, ingressReservationSchema, addressTransferSchema, forwardDestinationSchema, forwardRuleSchema, submissionRequestSchema, addressAuditSchema, mailAPISchema, mailWebhookSchema}
+//go:embed mail_delivery.sql
+var mailDeliverySchema string
+
+var migrations = []string{schema, sessionSchema, loginFlowSchema, iamLogoutSchema, webmailHandoffSchema, mailboxProjectionSchema, protocolCredentialSchema, submissionSchema, revocationTaskSchema, submissionIdentitySchema, logoutFlowSchema, directoryCursorSchema, companySchema, admissionGroupSchema, runtimeStartSchema, setupSchema, ingressSchema, ingressNotificationSchema, ingressRouteSchema, cloudflareRuleSchema, ingressReservationSchema, addressTransferSchema, forwardDestinationSchema, forwardRuleSchema, submissionRequestSchema, addressAuditSchema, mailAPISchema, mailWebhookSchema, mailDeliverySchema}
 
 var (
 	ErrAddressUnavailable    = errors.New("mail address is unavailable")

@@ -159,6 +159,9 @@ func run() error {
 		internal = &http.Server{Addr: ":8443", Handler: h.internalHandler(), TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{certificate}}, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	}
 	if h, ok := login.(*loginHandler); ok && h.dms != nil {
+		if h.delivery != nil {
+			go h.delivery.loop(ctx)
+		}
 		if h.coordinator != nil {
 			if h.directoryEvents {
 				go h.coordinator.eventLoop(ctx, store.Store{DB: db}, "/run/anas/directory-events/events.jsonl")

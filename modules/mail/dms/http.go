@@ -43,6 +43,10 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.serveIntake(w, r)
 		return
 	}
+	if strings.HasPrefix(r.URL.Path, "/v1/access/") {
+		h.serveAccess(w, r)
+		return
+	}
 	if r.Method == "GET" && r.URL.Path == "/v1/outbound/status" {
 		reply(w, 200, map[string]string{"status": outboundStatus(r.Context())})
 		return

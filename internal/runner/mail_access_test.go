@@ -85,6 +85,51 @@ func TestMailAccessRejectsUntrustedEndpoints(t *testing.T) {
 	}
 }
 
+func TestMailAccessFrozenEndpointsIgnoreCurrentGlobalEnvironment(t *testing.T) {
+	a := mailAccessApp(t)
+	if err := a.materializeResourceSecrets(); err != nil {
+		t.Fatal(err)
+	}
+	r := a.resourceRequests[0]
+	a.useFrozenHooks = true
+	a.artifactRoot = t.TempDir()
+	a.reg["mail"] = Module{Name: "mail"}
+	for name, env := range map[string]map[string]string{
+		"mail":        {"MAIL_URL": "https://frozen-mail.example.test", "ANAS_MAIL_ACCESS_WEBHOOK_IDENTITY_DOMAIN": "ldap-dn:dc=frozen,dc=test", "MAIL_DB_PASSWORD": "provider-private"},
+		"bookkeeping": {"BOOKKEEPING_URL": "https://frozen-books.example.test", "BOOKKEEPING_DB_PASSWORD": "consumer-private"},
+	} {
+		dir := filepath.Join(a.artifactRoot, name)
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := writeEnv(filepath.Join(dir, ".env"), env); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a.env["MAIL_URL"] = "https://changed-mail.example.test"
+	a.env["BOOKKEEPING_URL"] = "https://changed-books.example.test"
+	values, err := a.mailAccessValues(r)
+	if err != nil || values["BASE_URL"] != "https://frozen-mail.example.test/api/mail/v1" || values["IDENTITY_DOMAIN"] != "ldap-dn:dc=frozen,dc=test" {
+		t.Fatal("frozen Provider binding lost", err)
+	}
+	env := map[string]string{}
+	if err := a.projectMailAccessProviderEnv(env, r); err != nil {
+		t.Fatal(err)
+	}
+	var req struct {
+		Declaration map[string]any `json:"declaration"`
+	}
+	if json.Unmarshal([]byte(env["ANAS_MAIL_ACCESS_REQUEST"]), &req) != nil || req.Declaration["webhook_uri"] != "https://frozen-books.example.test/api/mail/webhook" || len(env) != 1 || strings.Contains(env["ANAS_MAIL_ACCESS_REQUEST"], "private") {
+		t.Fatal("frozen consumer target or private scope changed")
+	}
+	if err := os.Remove(filepath.Join(a.artifactRoot, "bookkeeping", ".env")); err != nil {
+		t.Fatal(err)
+	}
+	if a.projectMailAccessProviderEnv(map[string]string{}, r) == nil {
+		t.Fatal("missing frozen environment fell back to current configuration")
+	}
+}
+
 func TestMailAccessRemovedRegistrationRevokesAndFailsClosed(t *testing.T) {
 	for _, exitCode := range []string{"0", "1"} {
 		t.Run(exitCode, func(t *testing.T) {

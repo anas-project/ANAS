@@ -284,7 +284,7 @@
         "BOOK-R-082"
       ],
       "requirement_digest": "sha256:b6ba530d204edc04b700e61637951798d3a391b0268526c8f6002d25af3d984c",
-      "implementation_digest": "sha256:2eb41aa787be7547f49de8998c186664bfe093942763d61064acdcb4da8e9d1f",
+      "implementation_digest": "sha256:e3ab5474db13c208d916a953417bc8490e01ea3aca1cd77340708c92ec2613dd",
       "fixture": "合成 XLSX／PDF／JPEG／PNG 及独立 PostgreSQL 随机 schema；不包含真实银行或商家样本",
       "capabilities": [
         "go",
@@ -483,7 +483,7 @@
         "BOOK-R-076"
       ],
       "requirement_digest": "sha256:76995ff041b1900efc4355b4757dbdfe92e07dd9fbf52ffcae461d78eb960bbf",
-      "implementation_digest": "sha256:de42c4e785c4f31cdb29e61ebb3b94672146cf4e0db15601318394cf53be4140",
+      "implementation_digest": "sha256:7ee3ae0147309ce0896f562cc65c723c71870f7efd092f7f6a744d9c1eb87ffd",
       "fixture": "隔离 PostgreSQL 与受控 HTTPS Mail 响应，非真实 IAM/投递 e2e",
       "capabilities": [
         "go",

@@ -11,7 +11,7 @@ cases:
     level: "unit"
     requirements: ["PORTAL-R-002", "PORTAL-R-003", "PORTAL-R-004", "PORTAL-R-005", "PORTAL-R-007", "PORTAL-R-012", "PORTAL-R-016", "PORTAL-R-018", "PORTAL-R-025", "PORTAL-R-035", "PORTAL-R-037", "PORTAL-R-038", "PORTAL-R-039", "PORTAL-R-032", "PORTAL-R-034", "PORTAL-R-041", "PORTAL-R-080", "PORTAL-R-082"]
     requirement_digest: "sha256:79fc78a28bd813c6dfe9cd6d5d1ece80353008a137a1631b53422eb4826038f0"
-    implementation_digest: "sha256:aa9ad3146638400220e1f697db2823517cb411062e3526d003759c60d4b6b216"
+    implementation_digest: "sha256:b145dae9e797698cb6cd33934425a8d6fba7ecb6ced5d731b6fa7e8db8fee561"
     fixture: "固定候选；e2e 使用用户确认的测试主机独立 namespace、Docker endpoint、Samba/Casdoor/Traefik 和随机测试账号"
     capabilities: ["go", "https-test-server"]
     preconditions: []

@@ -1,0 +1,54 @@
+services:
+  anas_bookkeeping:
+    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-bookkeeping:0.1.0-r1
+    build:
+      context: .
+      dockerfile: service/Dockerfile
+      additional_contexts:
+        shared: ${ANAS_SHARED_BUILD_CONTEXT:-../..}
+      args:
+        DOCKER_HUB_REGISTRY: ${DOCKER_HUB_REGISTRY:-docker.io}
+        GO_MODULE_PROXY: ${GO_MODULE_PROXY:-${GOPROXY_URL:-https://proxy.golang.org,direct}}
+    container_name: ${CONTAINER_PREFIX}${MODULE_NAME}
+    restart: unless-stopped
+    user: "${BOOKKEEPING_RUNTIME_UID}:${BOOKKEEPING_RUNTIME_GID}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    dns: ["${LOCAL_DNS_SERVER}"]
+    environment:
+      TZ: ${TZ}
+    volumes:
+      - type: bind
+        source: ${ANAS_MODULE_RUNTIME_STATE_PATH}/config
+        target: /run/anas/bookkeeping
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${ANAS_TLS_CERTS_DIR}/${ANAS_TLS_TRUST_BUNDLE_NAME}
+        target: /certs/${ANAS_TLS_TRUST_BUNDLE_NAME}
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: [CMD, /anas-bookkeeping, healthcheck, /run/anas/bookkeeping/config.json]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+    networks: [proxy, database]
+    labels:
+      - "traefik.enable=true"
+      - "anas.client-ip.mode=edge"
+      - "anas.traefik.instance=${NETWORK_PREFIX}traefik"
+      - "traefik.docker.network=${NETWORK_PREFIX}traefik"
+      - "traefik.http.routers.bookkeeping.entrypoints=https"
+      - "traefik.http.routers.bookkeeping.rule=Host(`${BOOKKEEPING_DOMAIN}`)"
+      - "traefik.http.routers.bookkeeping.tls=true"
+      - "traefik.http.services.bookkeeping.loadbalancer.server.port=8080"
+networks:
+  proxy:
+    external: true
+    name: ${NETWORK_PREFIX}traefik
+  database:
+    external: true
+    name: ${BOOKKEEPING_NETWORK_DB}

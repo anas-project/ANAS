@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/anas-project/ANAS/modules/mail/store"
 	"github.com/go-ldap/ldap/v3"
@@ -58,7 +59,12 @@ func (s *loginHandler) webhookDiscovery(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	configured := s.protocol != nil && s.mailIdentityDomain != ""
-	reply(w, 200, map[string]any{"api_version": "anas.mail/v1", "contract": "mail_access", "provider_id": id, "identity_domain": s.mailIdentityDomain, "base_url": s.origin.String() + "/api/mail/v1", "configuration_url": s.origin.String() + "/mail-access/settings", "authentication": "application-secret-and-mail-session", "event_version": "anas.mail.event/v1", "capabilities": map[string]bool{"application_registry": true, "identity_binding": configured, "subscription_configuration": configured, "mailbox_delegation": false, "content": false, "webhooks": false, "pagination": false, "imap": false, "installation_contract": true}, "configuration_delivery_modes": []string{"notification", "body"}, "configuration_interfaces": []string{"message_content", "attachments", "raw_mime", "pagination"}, "delivery_status": "pending_implementation"})
+	delivering := s.delivery != nil
+	status := "pending_implementation"
+	if delivering {
+		status = "available"
+	}
+	reply(w, 200, map[string]any{"api_version": "anas.mail/v1", "contract": "mail_access", "provider_id": id, "identity_domain": s.mailIdentityDomain, "base_url": s.origin.String() + "/api/mail/v1", "configuration_url": s.origin.String() + "/mail-access/settings", "authentication": "application-secret-and-mail-session", "event_version": "anas.mail.event/v1", "capabilities": map[string]bool{"application_registry": true, "identity_binding": configured, "subscription_configuration": configured, "mailbox_delegation": false, "content": delivering, "webhooks": delivering, "pagination": delivering, "imap": false, "installation_contract": true, "address_filtering": delivering, "source_navigation": false}, "configuration_delivery_modes": []string{"notification", "body"}, "configuration_interfaces": []string{"message_content", "attachments", "raw_mime", "pagination"}, "delivery_status": status})
 }
 func (s *loginHandler) webhookAPI(w http.ResponseWriter, r *http.Request) {
 	data, ok := s.webhookData(w)
@@ -128,6 +134,9 @@ func (s *loginHandler) webhookAPI(w http.ResponseWriter, r *http.Request) {
 			mailAPIError(w, err)
 			return
 		}
+		if !s.describeSubscriptions(w, r, subs) {
+			return
+		}
 		reply(w, 200, map[string]any{"subscriptions": subs})
 		return
 	}
@@ -169,7 +178,14 @@ func (s *loginHandler) webhookAPI(w http.ResponseWriter, r *http.Request) {
 			mailAPIError(w, err)
 			return
 		}
-		reply(w, 200, map[string]any{"applications": apps, "linked_application_id": linked, "subscriptions": subs, "identity_domain": s.mailIdentityDomain, "owner_anchor": actor.Anchor, "language": s.language, "delivery_status": "pending_implementation"})
+		if !s.describeSubscriptions(w, r, subs) {
+			return
+		}
+		status := "pending_implementation"
+		if s.delivery != nil {
+			status = "available"
+		}
+		reply(w, 200, map[string]any{"applications": apps, "linked_application_id": linked, "subscriptions": subs, "identity_domain": s.mailIdentityDomain, "owner_anchor": actor.Anchor, "language": s.language, "delivery_status": status})
 	case "POST /api/mail/v1/subscriptions":
 		var req store.SaveWebhookSubscription
 		if !decodeWebhook(w, r, &req) {
@@ -197,6 +213,13 @@ func (s *loginHandler) webhookAPI(w http.ResponseWriter, r *http.Request) {
 			}
 			entry = a.Declaration.ConfigurationEntryURI
 		}
+		if s.delivery != nil {
+			req.Boundary, err = s.delivery.boundary(r.Context(), g.OwnerAnchor, g.MailboxID, req.Configuration.History)
+			if err != nil {
+				loginError(w, 503, "source-boundary-unavailable")
+				return
+			}
+		}
 		sub, state, err := data.SaveWebhookSubscription(r.Context(), g, s.mailIdentityDomain, link, req)
 		if err != nil {
 			mailAPIError(w, err)
@@ -211,6 +234,12 @@ func (s *loginHandler) webhookAPI(w http.ResponseWriter, r *http.Request) {
 			callback = u.String()
 			setLoginCookie(w, webhookLinkCookie, "", -1)
 		}
+		if s.delivery != nil {
+			if err = s.delivery.store.DescribeDelivery(r.Context(), &sub); err != nil {
+				mailAPIError(w, err)
+				return
+			}
+		}
 		reply(w, 200, map[string]any{"subscription": sub, "return_url": callback})
 	case "GET /api/mail/v1/subscriptions":
 		subs, err := data.WebhookSubscriptions(r.Context(), s.mailIdentityDomain, actor.Anchor, "")
@@ -218,7 +247,27 @@ func (s *loginHandler) webhookAPI(w http.ResponseWriter, r *http.Request) {
 			mailAPIError(w, err)
 			return
 		}
+		if !s.describeSubscriptions(w, r, subs) {
+			return
+		}
 		reply(w, 200, map[string]any{"subscriptions": subs})
+	case "POST /api/mail/v1/subscriptions/retry":
+		var req struct {
+			ID      string `json:"id"`
+			Version int64  `json:"version"`
+		}
+		if !decodeWebhook(w, r, &req) {
+			return
+		}
+		if s.delivery == nil {
+			loginError(w, 503, "content-unavailable")
+			return
+		}
+		if err := s.delivery.store.RetryDelivery(r.Context(), actor.Anchor, req.ID, req.Version); err != nil {
+			mailAPIError(w, err)
+			return
+		}
+		reply(w, 200, map[string]string{"status": "pending"})
 	case "POST /api/mail/v1/subscriptions/revoke":
 		var req struct {
 			ID      string `json:"id"`
@@ -229,6 +278,24 @@ func (s *loginHandler) webhookAPI(w http.ResponseWriter, r *http.Request) {
 		}
 		if err := data.RevokeWebhookSubscription(r.Context(), actor.Anchor, req.ID, req.Version); err != nil {
 			mailAPIError(w, err)
+			return
+		}
+		if s.delivery != nil {
+			cleanup, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), time.Duration(s.delivery.limits.RevocationSeconds)*time.Second)
+			defer cancel()
+			if !s.delivery.cancelSubscription(cleanup, req.ID) {
+				reply(w, 202, map[string]string{"status": "revoked", "cleanup_status": "pending"})
+				return
+			}
+			if err := s.delivery.store.CleanupDeliverySnapshots(cleanup); err != nil {
+				reply(w, 202, map[string]string{"status": "revoked", "cleanup_status": "pending"})
+				return
+			}
+			if err := s.delivery.store.CompleteDeliveryCleanup(cleanup, req.ID, req.Version+1); err != nil {
+				reply(w, 202, map[string]string{"status": "revoked", "cleanup_status": "pending"})
+				return
+			}
+			reply(w, 200, map[string]string{"status": "revoked", "cleanup_status": "complete"})
 			return
 		}
 		reply(w, 200, map[string]string{"status": "revoked", "delivery_status": "not_started"})
@@ -295,6 +362,7 @@ func decodeWebhook(w http.ResponseWriter, r *http.Request, v any) bool {
 		"/api/mail/v1/configuration":             "discard_link",
 		"/api/mail/v1/subscriptions":             "id version application_id mailbox_id configuration",
 		"/api/mail/v1/subscriptions/revoke":      "id version",
+		"/api/mail/v1/subscriptions/retry":       "id version",
 	}[r.URL.Path]
 	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 8192))
 	valid := err == nil && allowed != "" && uniqueInstallJSON(raw, allowed)
@@ -329,4 +397,16 @@ func decodeWebhook(w http.ResponseWriter, r *http.Request, v any) bool {
 	}
 	r.Body = io.NopCloser(bytes.NewReader(raw))
 	return decodeMailAPI(w, r, v)
+}
+
+func (s *loginHandler) describeSubscriptions(w http.ResponseWriter, r *http.Request, subs []store.WebhookSubscription) bool {
+	if s.delivery != nil {
+		for i := range subs {
+			if err := s.delivery.store.DescribeDelivery(r.Context(), &subs[i]); err != nil {
+				mailAPIError(w, err)
+				return false
+			}
+		}
+	}
+	return true
 }

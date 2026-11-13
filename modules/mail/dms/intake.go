@@ -60,6 +60,7 @@ type intakeRecord struct {
 	SMTPCode         int            `json:"smtp_code,omitempty"`
 	ReleaseRequested bool           `json:"release_requested,omitempty"`
 	RawReleased      bool           `json:"raw_released,omitempty"`
+	DeliveryProof    string         `json:"delivery_proof,omitempty"`
 }
 
 // Delivery tokens are private local intent material, never part of a receipt.
@@ -164,7 +165,7 @@ func intakeState(value string) bool {
 }
 func intakeCheck(value string) bool {
 	switch value {
-	case "", "smtp-submission", "message-headers", "smtp-connect", "smtp-greeting", "smtp-hello", "smtp-sender", "smtp-recipient", "smtp-data", "smtp-body", "smtp-ack", "native-delivery":
+	case "", "smtp-submission", "message-headers", "smtp-connect", "smtp-greeting", "smtp-hello", "smtp-sender", "smtp-recipient", "smtp-data", "smtp-body", "smtp-ack", "native-delivery", "native-quota", "native-proof-capacity":
 		return true
 	}
 	return false
@@ -212,7 +213,7 @@ func loadIntake(dir string) (intakeRecord, error) {
 	if err != nil {
 		return intakeRecord{}, err
 	}
-	if (result.ReleaseRequested || result.RawReleased) && result.State != "stored" && result.State != "processed" || result.RawReleased && !result.ReleaseRequested {
+	if (result.ReleaseRequested || result.RawReleased) && result.State != "stored" && result.State != "processed" || result.RawReleased && !result.ReleaseRequested || result.DeliveryProof != "" && result.DeliveryProof != deliveryProofSchema {
 		return intakeRecord{}, ErrUnavailable
 	}
 	return result, nil
@@ -227,10 +228,10 @@ func (a *Adapter) ReleaseIntake(ctx context.Context, expected IntakeReceipt, ack
 	defer a.mu.Unlock()
 	// Older versions could infer processed from a reused Postfix queue ID.
 	// Do not release an original based on that historical receipt.
-	if expected.State == "processed" {
+	if expected.State == "processed" && a.nativeProof == nil {
 		return IntakeReceipt{}, ErrUnavailable
 	}
-	if !acknowledged || !intakeID.MatchString(expected.ID) || !uuid.MatchString(expected.MailboxID) || !intakeID.MatchString(expected.SHA256) || expected.State != "stored" {
+	if !acknowledged || !intakeID.MatchString(expected.ID) || !uuid.MatchString(expected.MailboxID) || !intakeID.MatchString(expected.SHA256) || expected.State != "stored" && expected.State != "processed" {
 		return IntakeReceipt{}, ErrConflict
 	}
 	if ctx.Err() != nil {
@@ -244,12 +245,31 @@ func (a *Adapter) ReleaseIntake(ctx context.Context, expected IntakeReceipt, ack
 	if r.Metadata.MailboxID != expected.MailboxID || r.Metadata.SHA256 != expected.SHA256 || r.State != expected.State {
 		return IntakeReceipt{}, ErrConflict
 	}
+	if a.intakeObserve == nil {
+		if r.DeliveryProof != deliveryProofSchema {
+			return IntakeReceipt{}, ErrUnavailable
+		}
+		user, err := a.intakeBox(ctx, r.Metadata)
+		if err != nil {
+			return IntakeReceipt{}, ErrUnavailable
+		}
+		if _, err = a.provenIntakeState(ctx, r, user); err != nil {
+			return IntakeReceipt{}, ErrUnavailable
+		}
+	}
 	if r.RawReleased {
 		return intakeResult(r), nil
 	}
 	r.ReleaseRequested = true
 	if saveIntake(dir, r) != nil {
 		return intakeResult(r), ErrUnavailable
+	}
+	if a.intakeObserve == nil {
+		state, err := a.load()
+		box, ok := state.Boxes[r.Metadata.MailboxID]
+		if err != nil || !ok || a.nativeProof.release(r, box.Projection.Mailbox.ProtocolLogin+"@"+ProtocolRealm) != nil {
+			return intakeResult(r), ErrUnavailable
+		}
 	}
 	path := filepath.Join(dir, "raw.eml")
 	info, err := os.Lstat(path)
@@ -365,7 +385,17 @@ func (a *Adapter) Intake(ctx context.Context, id string, m IntakeMetadata, body 
 	dir := filepath.Join(root, id)
 	record, err := loadIntake(dir)
 	if errors.Is(err, os.ErrNotExist) {
-		record, err = publishIntake(root, m, body)
+		if a.nativeProof != nil {
+			a.nativeProof.mu.Lock()
+			if a.nativeProof.room(IntakeMaxBytes+8192) != nil {
+				a.nativeProof.mu.Unlock()
+				return IntakeReceipt{ID: id, MailboxID: m.MailboxID, SHA256: m.SHA256, State: "retryable", Check: "native-proof-capacity"}, ErrUnavailable
+			}
+			record, err = publishIntake(root, m, body)
+			a.nativeProof.mu.Unlock()
+		} else {
+			record, err = publishIntake(root, m, body)
+		}
 	} else if err == nil {
 		if record.Metadata != m {
 			return IntakeReceipt{}, ErrConflict
@@ -376,6 +406,13 @@ func (a *Adapter) Intake(ctx context.Context, id string, m IntakeMetadata, body 
 		return IntakeReceipt{}, err
 	}
 	if record.State == "prepared" || record.State == "retryable" {
+		if a.nativeProof != nil && intakeID.MatchString(record.DeliveryToken) && a.nativeProof.discardUnsubmitted(record, user) != nil {
+			record.State = "unknown"
+			if saveIntake(dir, record) != nil {
+				return intakeResult(record), ErrUnavailable
+			}
+			return a.observeIntake(ctx, dir, record, user)
+		}
 		path := filepath.Join(dir, "raw.eml")
 		info, err := os.Lstat(path)
 		if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0077 != 0 || info.Size() > IntakeMaxBytes {
@@ -409,7 +446,7 @@ func (a *Adapter) Intake(ctx context.Context, id string, m IntakeMetadata, body 
 		}
 		submit := a.intakeSubmit
 		if submit == nil {
-			submit = nativeIntakeSubmit
+			submit = a.nativeIntakeSubmit
 		}
 		result := submit(ctx, record, user, f)
 		record.State, record.QueueID, record.Check, record.SMTPCode = result.State, result.QueueID, result.Check, result.SMTPCode
@@ -440,6 +477,38 @@ func (a *Adapter) IntakeStatus(ctx context.Context, id string) (IntakeReceipt, e
 	return a.observeIntake(ctx, dir, record, user)
 }
 func (a *Adapter) observeIntake(ctx context.Context, dir string, record intakeRecord, user string) (IntakeReceipt, error) {
+	if a.intakeObserve == nil {
+		if !nativeIntakeProtected(ctx) {
+			out := intakeResult(record)
+			out.State = "unknown"
+			return out, ErrUnavailable
+		}
+		state, err := a.provenIntakeState(ctx, record, user)
+		if err == nil {
+			record.State, record.DeliveryProof = state, deliveryProofSchema
+			record.Check, record.SMTPCode = "", 0
+			if saveIntake(dir, record) != nil {
+				return intakeResult(record), ErrUnavailable
+			}
+			return intakeResult(record), nil
+		}
+		// Preserve useful submission failures and the queue as operational
+		// status. Neither logs, a reused queue ID nor mailbox headers can
+		// promote this intake to a final completion.
+		out := intakeResult(record)
+		if a.nativeProof != nil {
+			failure := a.nativeProof.nativeFailure(record, user)
+			if failure.Kind == "quota" {
+				out.Check, out.SMTPCode = "native-quota", failure.SMTPCode
+			}
+		}
+		if record.State == "stored" || record.State == "processed" {
+			out.State = "unknown"
+		} else if record.State == "submitting" || record.State == "unknown" || record.State == "queued" {
+			out.State, _ = nativeIntakeObserve(ctx, record, user)
+		}
+		return out, ErrUnavailable
+	}
 	if record.State == "processed" {
 		// Preserve the old record and its release state for recovery. It is not
 		// evidence that this particular message was delivered or discarded.

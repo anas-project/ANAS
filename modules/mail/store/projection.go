@@ -122,6 +122,32 @@ func (s Store) MailboxProjection(ctx context.Context, id string) (Projection, er
 	return p, err
 }
 
+// InvalidateMailboxProjection suspends readiness when downstream state cannot
+// be confirmed. It fences protocol grants without recording an authoritative
+// mailbox disable, which would permanently revoke application subscriptions.
+func (s Store) InvalidateMailboxProjection(ctx context.Context, id string) error {
+	if !anchorPattern.MatchString(id) {
+		return ErrProjectionConflict
+	}
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var locked string
+	if err = tx.QueryRowContext(ctx, `SELECT id FROM mail.mailbox WHERE id=$1 FOR UPDATE`, id).Scan(&locked); err != nil {
+		return projectionError(err)
+	}
+	if _, err = tx.ExecContext(ctx, `UPDATE mail.mailbox SET authorization_epoch=authorization_epoch+1
+ WHERE id=$1 AND EXISTS(SELECT 1 FROM mail.mailbox_projection WHERE mailbox_id=$1 AND applied_revision IS NOT NULL)`, id); err != nil {
+		return err
+	}
+	if _, err = tx.ExecContext(ctx, `UPDATE mail.mailbox_projection SET applied_revision=NULL,applied_at=NULL,last_error='downstream-unconfirmed' WHERE mailbox_id=$1`, id); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 // StageMailbox preserves stable mailbox identities and mail files. Old address
 // ownership changes only through an exact durable withdrawal proof. Directory
 // changes close login/sending readiness and advance the epoch in the same

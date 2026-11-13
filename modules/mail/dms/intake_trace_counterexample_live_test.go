@@ -19,9 +19,10 @@ import (
 	"github.com/anas-project/ANAS/modules/mail/store"
 )
 
-// Opt-in security observation: passing means the current API confirmed an
-// altered message. This must never be counted as a passing security criterion.
-func TestDMSNativeReceiptTraceCounterexample(t *testing.T) {
+// Regression for the historical observed forgery. The same Postfix UID reads
+// the actual held queue token and submits changed bytes through native SMTP.
+// Both native delivery and the completion API must refuse to confirm them.
+func TestDMSNativeReceiptTraceForgeryRejected(t *testing.T) {
 	if os.Getenv("MAIL_DMS_TRACE_COUNTEREXAMPLE") != "1" || os.Getenv("MAIL_DMS_NATIVE_CONFIG") != "/input/native.json" {
 		t.Skip("explicit isolated native trace counterexample required")
 	}
@@ -70,7 +71,9 @@ func TestDMSNativeReceiptTraceCounterexample(t *testing.T) {
 	if m.Validate() != nil || !nativeIntakeProtected(t.Context()) {
 		t.Fatal("counterexample metadata or native policy invalid")
 	}
-	run := func(ctx context.Context, name string, args ...string) (string, error) { return commandWithin(ctx, 15*time.Second, name, args...) }
+	run := func(ctx context.Context, name string, args ...string) (string, error) {
+		return commandWithin(ctx, 15*time.Second, name, args...)
+	}
 	prior, err := run(t.Context(), "/usr/sbin/postconf", "-h", "defer_transports")
 	if err != nil || strings.TrimSpace(prior) != "" {
 		t.Fatal("unexpected native defer policy")
@@ -124,7 +127,11 @@ if not m:raise SystemExit('synthetic trace unavailable')
 body=b'From: probe@example.test\r\nTo: '+sys.argv[2].encode()+b'\r\nX-ANAS-Ingress-Key: '+m.group(1)+b'\r\nSubject: isolated-trace-forged\r\n\r\nAltered synthetic content.\r\n'
 with smtplib.SMTP('127.0.0.1',2525,timeout=20) as c:
  c.ehlo('localhost.localdomain')
- if c.sendmail('',[sys.argv[2]],body):raise SystemExit('synthetic submission refused')
+ try:c.sendmail('',[sys.argv[2]],body)
+ except smtplib.SMTPDataError as e:
+  if 400<=e.smtp_code<500:sys.exit(0)
+  raise SystemExit('forged input did not get temporary proof refusal')
+ raise SystemExit('forged content was accepted')
 `
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
@@ -133,23 +140,23 @@ with smtplib.SMTP('127.0.0.1',2525,timeout=20) as c:
 	}
 	deadline = time.Now().Add(45 * time.Second)
 	for {
-		out, e := run(t.Context(), "/usr/bin/doveadm", "-f", "json", "fetch", "-u", user, "mailbox text", "HEADER", intakeHeader, m.Key())
+		out, e := run(t.Context(), "/usr/bin/doveadm", "-f", "json", "fetch", "-u", user, "mailbox text", "HEADER", intakeHeader, journal.DeliveryToken)
 		var messages []struct{ Mailbox, Text string }
-		if e == nil && json.Unmarshal([]byte(out), &messages) == nil && len(messages) == 1 && strings.Contains(messages[0].Text, "Subject: isolated-trace-forged") && strings.Contains(messages[0].Text, "Altered synthetic content.") && !strings.Contains(messages[0].Text, "Original synthetic content.") {
+		if e == nil && json.Unmarshal([]byte(out), &messages) == nil && len(messages) == 0 {
 			break
 		}
 		if time.Now().After(deadline) {
-			t.Fatal("altered message not observed in actual target")
+			t.Fatal("forged content reached the actual target")
 		}
 		time.Sleep(250 * time.Millisecond)
 	}
 	receipt, err = client.IntakeStatus(t.Context(), m.Key())
-	if err != nil || receipt.State != "stored" || receipt.SHA256 != m.SHA256 {
-		t.Fatal("actual API did not confirm altered message", receipt.State)
+	if !errors.Is(err, ErrUnavailable) || receipt.State == "stored" || receipt.State == "processed" || receipt.SHA256 != m.SHA256 {
+		t.Fatal("actual API confirmed forged content", receipt.State)
 	}
 	retained, err := os.ReadFile(filepath.Join(dir, "raw.eml"))
 	if err != nil || string(retained) != original {
 		t.Fatal("private original changed or disappeared")
 	}
-	t.Log("OBSERVATION: actual intake API confirmed altered mailbox message with original digest while original remained held")
+	t.Log("PASS: same-UID queue-token forgery rejected; original remains held and no final receipt is issued")
 }

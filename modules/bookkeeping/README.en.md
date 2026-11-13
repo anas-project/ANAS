@@ -1,6 +1,16 @@
 # Personal bookkeeping
 
-Status: M1 foundation and the M2 original-upload subset verified; the product remains in development. Go entry point, data models, PostgreSQL storage and OIDC code exist; an isolated Linux/amd64 HTTP combination passed with PostgreSQL 18.6 and a real Dex v2.43.1 process. ANAS Provider combinations and browser UI acceptance remain pending. There is no Module manifest, release image or ANAS installation entry yet.
+Status: M1 foundation and the M2 original-upload subset verified; the product remains in development. Go entry point, data models, PostgreSQL storage and OIDC code exist; an isolated Linux/amd64 HTTP combination passed with PostgreSQL 18.6 and a real Dex v2.43.1 process. The isolated AD/Casdoor mail-configuration browser flow has also passed; complete business UI acceptance remains pending. A developing Module manifest, Hook, Compose entry and image build recipe now exist. A release image and real ANAS installation are not yet verified.
+
+<!-- generated:module-facts:start -->
+| Item | Value |
+| --- | --- |
+| Module | `bookkeeping` |
+| Version / revision | `0.1.0-r1` |
+| Status | `developing` |
+| Category | `app` |
+| Runtime | `compose` |
+<!-- generated:module-facts:end -->
 
 ## Current scope
 
@@ -42,7 +52,7 @@ Register `/oidc/callback` and the logout redirect `/oidc/logout-callback`. `anas
 
 After signing in, use the originals page to save XLSX statements or PDF/JPEG/PNG receipts. Upload saves an unrecognized original without creating a transaction; bank-template parsing and OCR are not implemented. PostgreSQL retains exact bytes; downloads verify SHA-256. The default per-file limit is 20 MiB. Set `max_original_bytes` in bytes: omitted or zero selects the default; a positive value cannot exceed 1073740800. Proxy upload limits must also allow form overhead. The application upload deadline is two minutes.
 
-Deletion displays the file and reference count. Evidence or attachment references block deletion and preserve both bytes and references. Explicit confirmation deletes an unreferenced original and its metadata. The list currently shows at most 100 recent originals. Mail ingestion and source-mail deletion retention still await integration. See the [Chinese ingestion design](docs/architecture/material-ingestion.md).
+Deletion displays the file and reference count. Evidence or attachment references block deletion and preserve both bytes and references. Explicit confirmation deletes an unreferenced original and its metadata. The list currently shows at most 100 recent originals. Mail-subscription preservation and recovery follow the technical notes; complete real-host acceptance remains in the paired plan. See the [Chinese ingestion design](docs/architecture/material-ingestion.md).
 
 ## Sessions and logout
 
@@ -63,4 +73,52 @@ The real two-user entry is `bash test-env/scripts/bookkeeping-iam-test.sh`. `BOO
 
 The M2 remote run on 2026-11-01 passed 20 top-level tests with no failures or skips. These are standalone Dex/PostgreSQL protocol and API results; browser UI, ANAS installation and Casdoor/LLNG combinations remain unverified.
 
-Mail-original ingestion, backup/recovery, full upgrade and real deployment acceptance remain pending. Do not use this candidate for real accounts. All confirmed requirements remain in scope; see the [implementation plan](dev-docs/plans/bookkeeping.md), [technical notes](docs/technical.en.md) and [Chinese foundation design](docs/architecture/bookkeeping.md).
+Mail-original ingestion and persistent recovery have an implementation candidate; complete backup/recovery, upgrade and real deployment acceptance remain pending. Do not use this candidate for real accounts. All confirmed requirements remain in scope; see the [implementation plan](dev-docs/plans/bookkeeping.md), [technical notes](docs/technical.en.md) and [Chinese foundation design](docs/architecture/bookkeeping.md).
+
+## ANAS installation candidate
+
+The Module uses one Go service, a dedicated PostgreSQL Resource, an OIDC Capability and the `mail_access/webhook` Contract. `traefik` is the HTTPS entry. Providers and per-instance credentials are resolved by ANAS; do not copy Mail or database credentials into configuration. Mail configuration is available at `/settings/mail`. Signed webhooks commit pending receipts before complete MIME retrieval; pagination recovers missed events. Configuration and receipt ACKs do not mean content is saved or a bill is created.
+
+```yaml
+modules:
+  bookkeeping: {}
+```
+
+The private runtime file is reconstructed by `render_env`/`runtime_restore` in `state/runtime/<module>/config/config.json` (the actual root is supplied by Runner). It is mounted read-only, with mode 0600; only this Module's Mail Resource is projected. No mail database, Maildir, IMAP or SMTP credential is mounted. The Hook publishes its UID/GID as the container identity, matching the Runner user that writes the private file. All Linux capabilities are dropped and the filesystem is read-only. The managed PostgreSQL connection uses a dedicated internal Provider network with `sslmode=disable`; standalone DSNs may use verified TLS. Database removal retains the Resource. Backup/restore and a real Compose build remain acceptance gates.
+
+## Identity and user management
+
+PKCE uses a public OIDC client `anas-bookkeeping`. ANAS registers fixed login, logout and back-channel callbacks and requests `sub:anasIdentityAnchor:1`. With directory application filtering enabled, admission is restricted to `APP_bookkeeping`, `APP_all` and the configured administrator group. This does not authorize access to another person's ledger. Names and email do not determine ownership. There is no LDAP password writeback or local password store.
+
+| Directory change | Candidate behavior and evidence level |
+| --- | --- |
+| `sAMAccountName` changes | Inferred from the identity key: unchanged issuer/anchor retains the ledger; no username field is stored. Real directory E2E pending. |
+| `mail` changes | Inferred: ignored for account binding; no email uniqueness constraint. Real directory E2E pending. |
+| `displayName` or profile changes | Inferred: no profile copy is stored or refreshed. |
+| Direct/recursive group membership changes | Inferred: new-login admission is enforced by IAM; existing application sessions have no directory event integration yet. |
+| Account disabled | Inferred: existing sessions need verified back-channel logout or expire within one hour/token expiry. No application API keys or SSH/deploy keys exist. |
+| Account deleted | Inferred: same session limitation; ledger and originals remain attached to the previous anchor. |
+| Identifier reused | Synthetic protocol tests verify subject binding: a different anchor receives a different ledger; real directory E2E pending. |
+
+The persistent identity key is `(issuer, sub)`; ANAS requires the stable directory anchor as `sub`. Real group-disable/delete revocation is unverified. The operational fallback is to stop `anas_bookkeeping` through the workspace's Compose runtime, disable the person in IAM, and keep the service stopped until affected sessions expire or verified revocation is completed; do not delete ledger data to revoke login. There is no per-user administrative revocation CLI yet.
+
+## Administrator access and IAM recovery
+
+Use IAM for daily and administrator login; administrators have their own personal ledger. There is no emergency local administrator or independent password. When IAM fails, restore IAM and its TLS trust before retrying. Application sign-out first revokes the local session and then uses the discovered IAM logout endpoint. The registered `POST /oidc/backchannel-logout` checks signed logout tokens and revokes by issuer plus sid/sub. Real IAM-initiated and administrator session revocation remain unverified; the logout redirect is navigation only.
+
+## Management commands
+
+Use `anas config list bookkeeping -w /srv/anas --json` to inspect configuration and `anas config set bookkeeping.max_original_bytes 20971520 -w /srv/anas --defer` to change the upload limit. Review the normal workspace plan before applying. `anas-bookkeeping healthcheck PRIVATE_CONFIG_JSON` probes the running local HTTP server and database without re-registering IAM. There is no local-user, password lookup or dedicated credential-rotation command. Resource secrets remain in the ANAS Secret Store.
+
+## All configuration parameters
+
+| Path | Type | Constraints | Default | Default source | Environment | Input required | Must resolve | Sensitive | Editability | Effect | Purpose |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `bookkeeping.db_type` | enum (`postgres`) | — | `postgres` | `static` | `BOOKKEEPING_DB_TYPE` | no | no | no | yes | `container_recreate` | Managed PostgreSQL Provider. |
+| `bookkeeping.domain_prefix` | string | `length: 1..63`; `pattern: ^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$` | `bookkeeping` | `static` | `BOOKKEEPING_DOMAIN_PREFIX` | no | no | no | yes | `container_recreate` | Public HTTPS hostname prefix. |
+| `bookkeeping.iam_protocol` | enum (`oidc`) | — | `oidc` | `static` | `BOOKKEEPING_IAM_PROTOCOL` | no | no | no | yes | `container_recreate` | OIDC authentication Capability. |
+| `bookkeeping.mail_interface` | enum (`webhook`) | — | `webhook` | `static` | `BOOKKEEPING_MAIL_INTERFACE` | no | no | no | yes | `container_recreate` | Webhook interface for the Mail subscription Contract. |
+| `bookkeeping.max_original_bytes` | int | `1..1073740800` | `20971520` | `static` | `BOOKKEEPING_MAX_ORIGINAL_BYTES` | no | no | no | yes | `container_recreate` | Maximum size of a newly uploaded original in bytes. |
+
+<!-- generated:localization:start -->
+<!-- generated:localization:end -->

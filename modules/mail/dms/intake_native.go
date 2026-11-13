@@ -19,7 +19,7 @@ import (
 const intakeHeader = "X-ANAS-Ingress-Key"
 const intakeHeaderChecks = `/^X-ANAS-Ingress-Key:/ IGNORE
 `
-const intakeTrustedHeaderChecks = `/^X-ANAS-Ingress-Key: [a-f0-9]{64}$/ WARN ANAS ingress trace
+const intakeTrustedHeaderChecks = `/^X-ANAS-Ingress-Key: [a-f0-9]{64}$/ FILTER lmtp:unix:private/anas-intake-lmtp.sock
 `
 
 // Ordinary SMTP must never supply a trusted cloud intake trace. The cloud
@@ -41,7 +41,10 @@ esac
 # defer delivery; inheriting the image's default "accept" bypasses filtering.
 anas_intake_milters=$(/usr/sbin/postconf -xh smtpd_milters)
 test -n "$anas_intake_milters" || exit 1
-/usr/sbin/postconf -P "127.0.0.1:2525/inet/smtpd_milters=$anas_intake_milters"
+/usr/sbin/postconf -e "anas_intake_native_milters = $anas_intake_milters"
+/usr/sbin/postconf -e 'smtpd_milters=$anas_intake_native_milters'
+/usr/sbin/postconf -P '127.0.0.1:2525/inet/smtpd_milters=unix:/var/spool/postfix/private/anas-intake-milter.sock'
+/usr/sbin/postconf -P '127.0.0.1:2525/inet/milter_protocol=6'
 /usr/sbin/postconf -P '127.0.0.1:2525/inet/milter_default_action=tempfail'
 /usr/sbin/postconf -P '127.0.0.1:2525/inet/receive_override_options='
 /usr/sbin/postconf -e "anas_intake_header_checks = regexp:/etc/postfix/anas-intake-trusted-headers${anas_intake_checks:+, $anas_intake_checks}"
@@ -89,27 +92,27 @@ func nativeIntakeProtected(ctx context.Context) bool {
 func nativeIntakeFilterProtected(ctx context.Context, run func(context.Context, string, ...string) (string, error)) bool {
 	filters, err := run(ctx, "/usr/sbin/postconf", "-xh", "smtpd_milters")
 	filters = strings.TrimSpace(filters)
-	if err != nil || filters == "" || strings.ContainsAny(filters, "{}$\r\n") {
+	if err != nil || !nativeRspamdEndpoint.MatchString(filters) {
 		return false
 	}
-	endpoints := strings.FieldsFunc(filters, func(r rune) bool { return r == ',' || r == ' ' || r == '\t' })
-	if len(endpoints) == 0 {
+	pinned, err := run(ctx, "/usr/sbin/postconf", "-xh", "anas_intake_native_milters")
+	if err != nil || strings.TrimSpace(pinned) != filters {
 		return false
 	}
-	for _, endpoint := range endpoints {
-		if len(endpoint) <= 5 || !strings.HasPrefix(endpoint, "inet:") && !strings.HasPrefix(endpoint, "unix:") || strings.Contains(endpoint, "=") {
-			return false
-		}
+	contentFilter, err := run(ctx, "/usr/sbin/postconf", "-xh", "content_filter")
+	if err != nil || strings.TrimSpace(contentFilter) != "" {
+		return false
 	}
 	want := map[string]string{
 		"127.0.0.1:2525/inet/cleanup_service_name":     "anas_intake_cleanup",
-		"127.0.0.1:2525/inet/smtpd_milters":            filters,
+		"127.0.0.1:2525/inet/smtpd_milters":            "unix:" + proofMilterSocket,
+		"127.0.0.1:2525/inet/milter_protocol":          "6",
 		"127.0.0.1:2525/inet/milter_default_action":    "tempfail",
 		"127.0.0.1:2525/inet/receive_override_options": "",
 		"anas_intake_cleanup/unix/header_checks":       "$anas_intake_header_checks",
 		"anas_intake_cleanup/unix/syslog_name":         "postfix",
 	}
-	out, err := run(ctx, "/usr/sbin/postconf", "-P", "127.0.0.1:2525/inet/cleanup_service_name", "anas_intake_cleanup/unix/header_checks", "anas_intake_cleanup/unix/syslog_name", "127.0.0.1:2525/inet/smtpd_milters", "127.0.0.1:2525/inet/milter_default_action", "127.0.0.1:2525/inet/receive_override_options")
+	out, err := run(ctx, "/usr/sbin/postconf", "-P", "127.0.0.1:2525/inet/cleanup_service_name", "anas_intake_cleanup/unix/header_checks", "anas_intake_cleanup/unix/syslog_name", "127.0.0.1:2525/inet/smtpd_milters", "127.0.0.1:2525/inet/milter_protocol", "127.0.0.1:2525/inet/milter_default_action", "127.0.0.1:2525/inet/receive_override_options")
 	if err != nil {
 		return false
 	}
@@ -170,14 +173,21 @@ func nativeIntakeFailure(check string, err error, uncertain bool) intakeSubmissi
 	}
 	return result
 }
-func nativeIntakeSubmit(ctx context.Context, r intakeRecord, user string, raw io.Reader) intakeSubmission {
-	if !nativeIntakeProtected(ctx) {
+func (a *Adapter) nativeIntakeSubmit(ctx context.Context, r intakeRecord, user string, raw io.Reader) intakeSubmission {
+	if a.nativeProof == nil || !a.nativeProof.ready() || !nativeIntakeProtected(ctx) {
 		return intakeSubmission{State: "retryable", Check: "native-delivery"}
 	}
-	body, err := intakeTransport(raw, r.Metadata.Key())
-	if err != nil {
+	original, err := io.ReadAll(io.LimitReader(raw, IntakeMaxBytes+1))
+	if err != nil || len(original) > IntakeMaxBytes {
+		clear(original)
 		return intakeSubmission{State: "rejected", Check: "message-headers"}
 	}
+	defer clear(original)
+	body, err := a.nativeProof.prepare(r, user, original)
+	if err != nil {
+		return intakeSubmission{State: "retryable", Check: "native-delivery"}
+	}
+	defer clear(body)
 	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
 	defer cancel()
 	conn, err := (&net.Dialer{}).DialContext(ctx, "tcp", "127.0.0.1:2525")
@@ -214,7 +224,7 @@ func nativeIntakeSubmit(ctx context.Context, r intakeRecord, user string, raw io
 		return nativeIntakeFailure("smtp-data", err, false)
 	}
 	writer := client.Text.DotWriter()
-	if _, err = io.Copy(writer, body); err != nil {
+	if _, err = io.Copy(writer, bytes.NewReader(body)); err != nil {
 		return nativeIntakeFailure("smtp-body", err, false)
 	}
 	// After the terminator may have reached Postfix, a transport failure is
@@ -250,15 +260,8 @@ func nativeIntakeObserve(ctx context.Context, r intakeRecord, user string) (stri
 // therefore stays unknown until a trustworthy per-message result is available.
 func observeNativeIntake(ctx context.Context, r intakeRecord, user string, run func(context.Context, string, ...string) (string, error), logs func() string) (string, string) {
 	id := r.Metadata.Key()
-	mail, err := run(ctx, "/usr/bin/doveadm", "search", "-u", user, "HEADER", intakeHeader, id)
-	if err == nil {
-		lines := strings.FieldsFunc(strings.TrimSpace(mail), func(c rune) bool { return c == '\n' || c == '\r' })
-		if len(lines) == 1 && storedMailLine.MatchString(lines[0]) {
-			return "stored", r.QueueID
-		}
-		if len(lines) > 1 {
-			return "unknown", r.QueueID
-		}
+	if intakeID.MatchString(r.DeliveryToken) {
+		id = r.DeliveryToken
 	}
 	// A trace is only a lookup hint: historical or later entries may use the
 	// same queue ID for an unrelated message.

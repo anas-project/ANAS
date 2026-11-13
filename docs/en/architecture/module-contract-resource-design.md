@@ -221,6 +221,7 @@ a placeholder contract that has not been migrated.
 | Name | Category | Status | Description |
 | --- | --- | --- | --- |
 | [`ai_agent`](/en/reference/modules/ai_agent/) | `app` | `developing` | Runs AI agents inside Forgejo issues, freezes approved documents as the execution basis, and drives isolated work instances through the compute contract. |
+| [`bookkeeping`](/en/reference/modules/bookkeeping/) | `app` | `developing` | Personal bookkeeping with OIDC, PostgreSQL originals and signed Mail subscriptions. |
 | [`casdoor`](/en/reference/modules/casdoor/) | `identity` | `developing` | IAM provider serving OIDC and SAML with Samba AD-backed sign-in. |
 | [`collabora`](/en/reference/modules/collabora/) | `app` | `release` | Online document editing backend for Nextcloud. |
 | [`ddns_go`](/en/reference/modules/ddns_go/) | `network` | `release` | Dynamic DNS updater with first-class IPv6 and Chinese DNS vendor coverage. |

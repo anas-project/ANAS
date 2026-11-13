@@ -3,10 +3,12 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -98,6 +100,18 @@ func planDirectoryRevocations(directory []casdoorDirectoryUser, managed []casdoo
 		anchor := managedUserAnchor(user, settings.identityAnchor)
 		current, exists := byAnchor[anchor]
 		all := !exists || anchor == "" || user.Name != directoryUsername(current) || user.ExternalID != anchor
+		if exists && (settings.attributes["pwdlastset"] || current.Attributes["pwdLastSet"] != "" || user.Properties["pwdLastSet"] != "") {
+			stamp := current.Attributes["pwdLastSet"]
+			value, err := strconv.ParseUint(stamp, 10, 63)
+			if err != nil || value == 0 {
+				return nil, errors.New("directory password version unavailable")
+			}
+			// Properties are synchronized only after the durable logout intent is
+			// prepared. A first observation also retires sessions whose password
+			// baseline predates this check. This is session logout, not loss of
+			// application admission; long-lived Mail subscriptions remain intact.
+			all = all || user.Properties["pwdLastSet"] != stamp
+		}
 		request := directorySessionSnapshot{Owner: "anas", UserID: user.ID, Name: user.Name, All: all}
 		for _, app := range settings.applications {
 			allowed := len(app.Groups) == 0

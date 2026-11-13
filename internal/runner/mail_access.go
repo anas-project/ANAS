@@ -61,13 +61,37 @@ func validateMailAccessSpec(spec map[string]any) error {
 	}
 	return nil
 }
+
+func (a *app) mailAccessModuleEnv(name string) (map[string]string, error) {
+	if !a.useFrozenHooks {
+		return a.env, nil
+	}
+	mod, ok := a.reg[name]
+	if !ok {
+		return nil, errors.New("mail access frozen module is unavailable")
+	}
+	dir := mod.SourceDir
+	if dir == "" {
+		dir = filepath.Join(a.artifactRoot, name)
+	}
+	env, err := parseEnvFile(filepath.Join(dir, ".env"))
+	if err != nil {
+		return nil, errors.New("mail access frozen module environment is unavailable")
+	}
+	return a.relocateDeploymentEnv(env), nil
+}
+
 func (a *app) mailAccessValues(r ResourceRequest) (map[string]string, error) {
 	c, e := parseMailAccessCredential(r.Credential)
 	if e != nil {
 		return nil, e
 	}
-	origin := a.env[defaultEnvPrefix(r.Provider)+"_URL"]
-	domain := a.env["ANAS_MAIL_ACCESS_WEBHOOK_IDENTITY_DOMAIN"]
+	env, err := a.mailAccessModuleEnv(r.Provider)
+	if err != nil {
+		return nil, err
+	}
+	origin := env[defaultEnvPrefix(r.Provider)+"_URL"]
+	domain := env["ANAS_MAIL_ACCESS_WEBHOOK_IDENTITY_DOMAIN"]
 	if !mailAccessOrigin(origin) || !strings.HasPrefix(domain, "ldap-dn:") || len(domain) <= 8 {
 		return nil, errors.New("mail access provider has no trusted HTTPS/identity binding")
 	}
@@ -85,7 +109,11 @@ func (a *app) projectMailAccessProviderEnv(env map[string]string, r ResourceRequ
 	if err != nil {
 		return err
 	}
-	origin := a.env[defaultEnvPrefix(r.Consumer)+"_URL"]
+	consumer, err := a.mailAccessModuleEnv(r.Consumer)
+	if err != nil {
+		return err
+	}
+	origin := consumer[defaultEnvPrefix(r.Consumer)+"_URL"]
 	if !mailAccessOrigin(origin) {
 		return errors.New("mail access consumer must publish its fixed HTTPS origin before ensure")
 	}

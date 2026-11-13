@@ -70,6 +70,9 @@ type Adapter struct {
 	probe               func(context.Context, map[string]entry) error
 	intakeSubmit        func(context.Context, intakeRecord, string, io.Reader) intakeSubmission
 	intakeObserve       func(context.Context, intakeRecord, string) (string, string)
+	accessMailRoot      string // fixed /var/mail in production; isolated test root only
+	accessCommand       func(context.Context, string, ...string) (string, error)
+	nativeProof         *nativeProof
 }
 
 func canonicalProjection(p store.Projection) bool {
@@ -376,6 +379,9 @@ func commandWithin(ctx context.Context, limit time.Duration, name string, args .
 	return output.String(), nil
 }
 func (a *Adapter) liveProbe(ctx context.Context, boxes map[string]entry) error {
+	if a.nativeProof != nil && !a.nativeProof.ready() {
+		return &checkFailure{"native-proof"}
+	}
 	mechanisms, err := command(ctx, "/usr/bin/doveconf", "-h", "auth_mechanisms")
 	if err != nil {
 		return &checkFailure{"authentication-config"}

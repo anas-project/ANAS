@@ -143,7 +143,7 @@ func prepareSnapshotImageInventory(artifact string, cli compose.CLI, ctx context
 			return nil, err
 		}
 		commandEnv := (&app{restrictedProcessEnvironment: restricted}).commandEnvironment(env)
-		configJSON, err := cli.OutputFileContext(ctx, dir, project, file, commandEnv, true, "config", "--format", "json")
+		configJSON, err := cli.OutputFileContext(ctx, dir, project, file, commandEnv, true, "--profile", "*", "config", "--format", "json")
 		if err != nil {
 			return nil, fmt.Errorf("resolve recovery Compose images for %s: %w", name, err)
 		}

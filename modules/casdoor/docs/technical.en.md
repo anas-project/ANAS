@@ -284,3 +284,10 @@ Automatic recovery forwards only the submitted username as a `username` query pa
 
 
 Native Casdoor Home links, application-list navigation and browser history delegate entry routing to the same-origin server policy, so React navigation cannot bypass the portal handoff. The HTML bootstrap reads no identity, cookies or external destination; HTML is not cached across upgrades. Native application cards omit ANAS `app-anas-*-reauth` clients, while their registrations, protocol endpoints and management APIs remain available.
+
+
+### Directory password changes and established login sessions
+
+The directory binding always reads and projects the non-secret `pwdLastSet` attribute, which is included in the default event filter. Before synchronization it compares the current value with the saved projection. A change, or the first established version baseline, persists logout intent for existing sessions before updating the projection and reuses the existing revocation and retry queue. A configured password version that is missing, zero or malformed aborts synchronization instead of being treated as unchanged. Narrowing the event filter does not disable comparison of an already projected version; periodic authoritative scans remain the fallback.
+
+This ends login sessions without sending an application admission-loss policy event or revoking long-lived Mail subscriptions. Establishing the first password-version baseline requires existing sessions to authenticate again once. The patch addresses a failure observed in the real Mail Access password-change test. Execution and installation results remain in the root `dev-docs/plans/archived/mail-access.md`; unit regression results do not establish host acceptance.

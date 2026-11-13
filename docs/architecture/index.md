@@ -7,9 +7,9 @@
 | 文档 | 类型 | 范围 |
 | --- | --- | --- |
 | [Core 实现标准](core-implementation-standard.md) | 强制架构标准 | Core/Module 参数所有权、禁止特判和通用扩展路径 |
-| [固定 DMS 的应用只读与撤销验证](mail-access-dms-readonly.md) | M0 后端原型已验证，正式委托未交付 | 真实 TLS／IMAP 拒写、逐委托断开连接及正常读写对照 |
-| [Mail Access 登记与订阅授权](mail-access-delegation.md) | 2026-11-02 目标设计，未完整实现 | Module 配置跳转、同一人员绑定、用户在 mail 确认范围及长期订阅撤销 |
-| [Mail Webhook 与 Module 接入规范](mail-access-webhooks.md) | 2026-11-02 目标设计，未完整实现 | 通知／正文、全局邮件与事件 ID、持久幂等、订阅分页、历史交接与受控取件 |
+| [固定 DMS 的应用只读与撤销验证](mail-access-dms-readonly.md) | M0历史原型，正式Webhook接口已另行交付 | 真实 TLS／IMAP 拒写、逐委托断开连接及正常读写对照 |
+| [Mail Access 登记与订阅授权](mail-access-delegation.md) | 2026-11-04已实现并验收 | Module 配置跳转、同一人员绑定、用户在 mail 确认范围及长期订阅撤销 |
+| [Mail Webhook 与 Module 接入规范](mail-access-webhooks.md) | 2026-11-04已实现并验收的接入规范 | 正式字段、通知／正文、稳定ID、持久幂等、订阅分页、历史交接与受控取件 |
 | [Module、Contract 与 Resource](module-contract-resource-design.md) | 当前模型 | 独立发布单元、跨模块协议、持久资源及 Provider operation |
 | [Mail Access Webhook API](mail-access-contract.md) | 用户已确认职责拆分，实施未完成 | 现有 mail 内的登记／订阅／交付／恢复；应用 IMAP 与通用整箱读取独立延后 |
 | [relational_database 扩展生命周期](relational-database-extension-lifecycle.md) | 当前代码模型；最新 master 主机扩展、失败/中断与全工作区恢复复验通过 | 最小扩展名称声明、PG 固定版本管理、共享实例升级与 ANAS 恢复 |
