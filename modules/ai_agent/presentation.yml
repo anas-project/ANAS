@@ -1,0 +1,297 @@
+# Console names, help and settings layout for this Module's parameters
+# (CONSOLEUX-R-030). Every built-in parameter needs all eight languages.
+
+# Module name and one-line summary for the console (CONSOLEUX-R-060).
+module:
+  title:
+    zh-CN: "AI 智能体编排"
+    zh-TW: "AI 智慧體編排"
+    en: "AI agent orchestration"
+    ja: "AI エージェント連携"
+    ko: "AI 에이전트 오케스트레이션"
+    fr: "Orchestration d’agents IA"
+    de: "KI-Agenten-Orchestrierung"
+    es: "Orquestación de agentes de IA"
+  summary:
+    zh-CN: "在 Forgejo 工单中运行 AI 智能体，按批准的文档在隔离环境中执行。"
+    zh-TW: "在 Forgejo 議題中執行 AI 智慧體，依核准的文件在隔離環境中執行。"
+    en: "Runs AI agents in Forgejo issues and carries out approved documents in isolated environments."
+    ja: "Forgejo のイシューで AI エージェントを動かし、承認済みの文書に沿って隔離環境で実行します。"
+    ko: "Forgejo 이슈에서 AI 에이전트를 실행하고 승인된 문서에 따라 격리된 환경에서 작업합니다."
+    fr: "Exécute des agents IA dans les tickets Forgejo et réalise les documents approuvés dans des environnements isolés."
+    de: "Führt KI-Agenten in Forgejo-Issues aus und setzt freigegebene Dokumente in isolierten Umgebungen um."
+    es: "Ejecuta agentes de IA en incidencias de Forgejo y realiza los documentos aprobados en entornos aislados."
+
+parameters:
+  agent_runtime_images:
+    group: integration
+    format: json_object
+    advanced: true
+    label:
+      zh-CN: "运行时镜像固定指纹"
+      zh-TW: "執行環境映像檔固定指紋"
+      en: "Pinned runtime images"
+      ja: "ランタイムイメージの固定指紋"
+      ko: "런타임 이미지 고정 지문"
+      fr: "Images d’exécution épinglées"
+      de: "Fixierte Laufzeit-Images"
+      es: "Imágenes de ejecución fijadas"
+    help:
+      zh-CN: "每个启用的 Agent 运行时对应一个镜像 SHA-256 指纹；没有指纹的运行时不能启用。"
+      zh-TW: "每個啟用的 Agent 執行環境對應一個映像檔 SHA-256 指紋；沒有指紋的執行環境不能啟用。"
+      en: "One image SHA-256 fingerprint per enabled agent runtime; a runtime without one cannot be enabled."
+      ja: "有効にする Agent ランタイムごとにイメージの SHA-256 指紋を指定します。指紋のないランタイムは有効にできません。"
+      ko: "활성화할 Agent 런타임마다 이미지 SHA-256 지문을 지정합니다. 지문이 없는 런타임은 활성화할 수 없습니다."
+      fr: "Une empreinte SHA-256 d’image par environnement d’agent activé ; un environnement sans empreinte ne peut pas être activé."
+      de: "Je aktivierter Agent-Laufzeit ein SHA-256-Fingerabdruck des Images; ohne ihn lässt sich die Laufzeit nicht aktivieren."
+      es: "Una huella SHA-256 de imagen por cada entorno de agente activado; sin ella no se puede activar."
+  agent_runtimes:
+    group: features
+    format: list
+    label:
+      zh-CN: "启用的 Agent 运行时"
+      zh-TW: "啟用的 Agent 執行環境"
+      en: "Enabled agent runtimes"
+      ja: "有効な Agent ランタイム"
+      ko: "활성화된 Agent 런타임"
+      fr: "Environnements d’agent activés"
+      de: "Aktivierte Agent-Laufzeiten"
+      es: "Entornos de agente activados"
+    help:
+      zh-CN: "可以处理任务的 Agent 运行时；修改后会重新生成标签和 issue 模板。"
+      zh-TW: "可以處理任務的 Agent 執行環境；修改後會重新產生標籤與 issue 範本。"
+      en: "Agent runtimes that may take jobs; changing the list regenerates labels and issue templates."
+      ja: "ジョブを処理できる Agent ランタイムです。変更するとラベルと issue テンプレートが作り直されます。"
+      ko: "작업을 처리할 수 있는 Agent 런타임입니다. 바꾸면 라벨과 issue 템플릿이 다시 만들어집니다."
+      fr: "Environnements d’agent autorisés à traiter des tâches ; modifier la liste régénère les étiquettes et modèles d’issue."
+      de: "Agent-Laufzeiten, die Aufträge übernehmen dürfen; eine Änderung erzeugt Labels und Issue-Vorlagen neu."
+      es: "Entornos de agente que pueden atender trabajos; cambiar la lista regenera etiquetas y plantillas de issue."
+  daily_budget_usd:
+    group: resources
+    label:
+      zh-CN: "每日费用上限（美元）"
+      zh-TW: "每日費用上限（美元）"
+      en: "Daily spending limit (USD)"
+      ja: "1 日の費用上限（米ドル）"
+      ko: "일일 비용 한도(USD)"
+      fr: "Plafond de dépense quotidien (USD)"
+      de: "Tägliches Ausgabenlimit (USD)"
+      es: "Límite de gasto diario (USD)"
+    help:
+      zh-CN: "整个部署每天的模型费用上限；超出时中断任务并写明原因。"
+      zh-TW: "整個部署每天的模型費用上限；超出時中斷任務並寫明原因。"
+      en: "Daily model spending ceiling for the whole deployment; a job that would exceed it is stopped with the reason written back."
+      ja: "デプロイ全体の 1 日のモデル費用の上限です。超えるジョブは中断され、理由が書き戻されます。"
+      ko: "배포 전체의 하루 모델 비용 한도입니다. 초과할 작업은 중단되고 이유가 기록됩니다."
+      fr: "Plafond quotidien des coûts de modèles pour tout le déploiement ; une tâche qui le dépasserait est arrêtée et la raison indiquée."
+      de: "Tägliche Obergrenze der Modellkosten für die ganze Bereitstellung; ein Auftrag, der sie überschreiten würde, wird mit Begründung gestoppt."
+      es: "Tope diario de gasto en modelos de todo el despliegue; el trabajo que lo superaría se detiene y se indica el motivo."
+  db_name:
+    group: storage
+    advanced: true
+    label:
+      zh-CN: "数据库名"
+      zh-TW: "資料庫名稱"
+      en: "Database name"
+      ja: "データベース名"
+      ko: "데이터베이스 이름"
+      fr: "Nom de la base de données"
+      de: "Datenbankname"
+      es: "Nombre de la base de datos"
+    help:
+      zh-CN: "初始化时创建的数据库名称；初始化后修改不会重命名已有数据库。"
+      zh-TW: "初始化時建立的資料庫名稱；初始化後修改不會重新命名既有資料庫。"
+      en: "Name of the database created at initialization; changing it later does not rename the existing database."
+      ja: "初期化時に作るデータベースの名前です。後から変更しても既存のデータベース名は変わりません。"
+      ko: "초기화할 때 만드는 데이터베이스 이름입니다. 나중에 바꿔도 기존 데이터베이스 이름은 바뀌지 않습니다."
+      fr: "Nom de la base créée à l’initialisation ; le modifier ensuite ne renomme pas la base existante."
+      de: "Name der bei der Initialisierung angelegten Datenbank; spätere Änderungen benennen die vorhandene nicht um."
+      es: "Nombre de la base creada al inicializar; cambiarlo después no renombra la base existente."
+  db_type:
+    group: storage
+    label:
+      zh-CN: "数据库类型"
+      zh-TW: "資料庫類型"
+      en: "Database type"
+      ja: "データベースの種類"
+      ko: "데이터베이스 종류"
+      fr: "Type de base de données"
+      de: "Datenbanktyp"
+      es: "Tipo de base de datos"
+    help:
+      zh-CN: "自动时使用已启用的数据库服务；切换不会迁移已有数据。"
+      zh-TW: "自動時使用已啟用的資料庫服務；切換不會遷移既有資料。"
+      en: "Automatic uses the database service that is enabled; switching does not migrate existing data."
+      ja: "自動では有効なデータベースサービスを使います。切り替えても既存データは移行されません。"
+      ko: "자동이면 활성화된 데이터베이스 서비스를 씁니다. 바꿔도 기존 데이터는 옮겨지지 않습니다."
+      fr: "Automatique utilise le service de base de données activé ; changer ne migre pas les données existantes."
+      de: "Automatisch nutzt den aktivierten Datenbankdienst; ein Wechsel migriert vorhandene Daten nicht."
+      es: "Automático usa el servicio de base de datos activado; cambiarlo no migra los datos existentes."
+  domain_prefix:
+    group: access
+    label:
+      zh-CN: "子域名前缀"
+      zh-TW: "子網域前綴"
+      en: "Subdomain prefix"
+      ja: "サブドメインの接頭辞"
+      ko: "하위 도메인 접두사"
+      fr: "Préfixe de sous-domaine"
+      de: "Subdomain-Präfix"
+      es: "Prefijo de subdominio"
+    help:
+      zh-CN: "与应用基础域名拼成访问地址，例如 nc 对应 nc.example.com；修改会改变访问地址。"
+      zh-TW: "與應用基礎網域組成存取位址，例如 nc 對應 nc.example.com；修改會改變存取位址。"
+      en: "Combined with the application base domain to form the address, so nc gives nc.example.com; changing it changes the address."
+      ja: "アプリのベースドメインと組み合わせてアドレスになります（例：nc なら nc.example.com）。変更するとアドレスが変わります。"
+      ko: "애플리케이션 기본 도메인과 합쳐 접속 주소가 됩니다(예: nc → nc.example.com). 바꾸면 주소가 바뀝니다."
+      fr: "Combiné au domaine de base pour former l’adresse : nc donne nc.example.com ; le modifier change l’adresse."
+      de: "Ergibt zusammen mit der Basisdomäne die Adresse, etwa nc → nc.example.com; eine Änderung ändert die Adresse."
+      es: "Se combina con el dominio base para formar la dirección: nc da nc.example.com; cambiarlo cambia la dirección."
+  egress_allowlist:
+    group: access
+    format: list
+    label:
+      zh-CN: "出站允许列表"
+      zh-TW: "連出允許清單"
+      en: "Outbound allowlist"
+      ja: "送信許可リスト"
+      ko: "아웃바운드 허용 목록"
+      fr: "Liste d’autorisation sortante"
+      de: "Ausgehende Freigabeliste"
+      es: "Lista de salida permitida"
+    help:
+      zh-CN: "除 ANAS 模块外，工作实例可以访问的目标（主机名或 主机名:端口）。尚未生效：目前工作实例只能访问 ANAS 模块。"
+      zh-TW: "除 ANAS 模組外，工作實例可以存取的目標（主機名稱或 主機名稱:連接埠）。尚未生效：目前工作實例只能存取 ANAS 模組。"
+      en: "Destinations (host or host:port) work instances may reach besides ANAS modules. Not enforced yet: instances currently reach ANAS modules only."
+      ja: "ANAS モジュール以外に作業インスタンスが接続できる宛先（ホスト名またはホスト名:ポート）です。まだ適用されず、現在は ANAS モジュールにのみ接続できます。"
+      ko: "ANAS 모듈 외에 작업 인스턴스가 접속할 수 있는 대상(호스트 또는 호스트:포트)입니다. 아직 적용되지 않아 현재는 ANAS 모듈에만 접속할 수 있습니다."
+      fr: "Destinations (hôte ou hôte:port) que les instances de travail peuvent joindre en plus des modules ANAS. Pas encore appliqué : les instances ne joignent actuellement que les modules ANAS."
+      de: "Ziele (Host oder Host:Port), die Arbeitsinstanzen zusätzlich zu ANAS-Modulen erreichen dürfen. Noch nicht wirksam: Instanzen erreichen derzeit nur ANAS-Module."
+      es: "Destinos (host o host:puerto) a los que pueden llegar las instancias de trabajo además de los módulos de ANAS. Aún no se aplica: las instancias solo llegan a los módulos de ANAS."
+  enabled:
+    group: features
+    label:
+      zh-CN: "启用 AI Agent"
+      zh-TW: "啟用 AI Agent"
+      en: "Enable AI Agent"
+      ja: "AI Agent を有効にする"
+      ko: "AI Agent 사용"
+      fr: "Activer AI Agent"
+      de: "AI Agent aktivieren"
+      es: "Activar AI Agent"
+    help:
+      zh-CN: "总开关；开启前需要 Forgejo 管理员凭据、仓库允许列表，以及每个运行时的固定镜像。"
+      zh-TW: "總開關；開啟前需要 Forgejo 管理員憑據、儲存庫允許清單，以及每個執行環境的固定映像檔。"
+      en: "Master switch; turning it on needs the Forgejo administrator credential, a repository allowlist and a pinned image for each runtime."
+      ja: "全体のスイッチです。有効にするには Forgejo 管理者の資格情報、リポジトリ許可リスト、各ランタイムの固定イメージが必要です。"
+      ko: "전체 스위치입니다. 켜려면 Forgejo 관리자 자격 증명, 저장소 허용 목록, 런타임별 고정 이미지가 필요합니다."
+      fr: "Interrupteur général ; l’activer exige l’identifiant administrateur Forgejo, une liste de dépôts autorisés et une image épinglée par environnement."
+      de: "Hauptschalter; zum Einschalten sind Forgejo-Administratorzugang, eine Repository-Freigabeliste und je Laufzeit ein fixiertes Image nötig."
+      es: "Interruptor general; activarlo requiere la credencial de administrador de Forgejo, una lista de repositorios permitidos y una imagen fijada por entorno."
+  execution_isolation:
+    group: resources
+    label:
+      zh-CN: "执行隔离方式"
+      zh-TW: "執行隔離方式"
+      en: "Execution isolation"
+      ja: "実行の分離方式"
+      ko: "실행 격리 방식"
+      fr: "Isolation de l’exécution"
+      de: "Ausführungsisolierung"
+      es: "Aislamiento de la ejecución"
+    help:
+      zh-CN: "任务运行在系统容器还是虚拟机中；虚拟机有独立内核，隔离更强但需要 KVM。"
+      zh-TW: "任務執行於系統容器還是虛擬機器；虛擬機器有獨立核心，隔離更強但需要 KVM。"
+      en: "Whether jobs run in a system container or a virtual machine; a VM has its own kernel and stronger isolation but needs KVM."
+      ja: "ジョブをシステムコンテナーと仮想マシンのどちらで動かすかです。仮想マシンは独自のカーネルを持ち分離が強い一方、KVM が必要です。"
+      ko: "작업을 시스템 컨테이너와 가상 머신 중 어디서 실행할지 정합니다. 가상 머신은 자체 커널로 격리가 강하지만 KVM이 필요합니다."
+      fr: "Exécution des tâches dans un conteneur système ou une machine virtuelle ; la VM a son propre noyau, isole mieux mais requiert KVM."
+      de: "Ob Aufträge in einem Systemcontainer oder einer VM laufen; eine VM hat einen eigenen Kernel und isoliert stärker, braucht aber KVM."
+      es: "Si los trabajos se ejecutan en un contenedor de sistema o en una máquina virtual; la VM tiene su propio núcleo y aísla más, pero requiere KVM."
+  job_wallclock_minutes:
+    group: resources
+    format: duration
+    units: [minutes, hours]
+    label:
+      zh-CN: "单个任务时长上限"
+      zh-TW: "單一任務時長上限"
+      en: "Maximum job duration"
+      ja: "1 ジョブの最大時間"
+      ko: "작업당 최대 시간"
+      fr: "Durée maximale d’une tâche"
+      de: "Maximale Auftragsdauer"
+      es: "Duración máxima de un trabajo"
+    help:
+      zh-CN: "单个任务允许运行的最长时间；超时会中断 Agent 并写明原因。"
+      zh-TW: "單一任務允許執行的最長時間；逾時會中斷 Agent 並寫明原因。"
+      en: "Longest a single job may run; on timeout the agent is stopped and the reason written back."
+      ja: "1 つのジョブが動ける最長時間です。超えると Agent を中断し、理由を書き戻します。"
+      ko: "작업 하나가 실행될 수 있는 최대 시간입니다. 초과하면 Agent를 중단하고 이유를 기록합니다."
+      fr: "Durée maximale d’exécution d’une tâche ; au-delà, l’agent est arrêté et la raison indiquée."
+      de: "Längste Laufzeit eines Auftrags; bei Überschreitung wird der Agent mit Begründung gestoppt."
+      es: "Tiempo máximo que puede durar un trabajo; al superarlo se detiene el agente y se indica el motivo."
+  language:
+    group: localization
+    format: language_tag
+    label:
+      zh-CN: "界面语言"
+      zh-TW: "介面語言"
+      en: "Interface language"
+      ja: "表示言語"
+      ko: "인터페이스 언어"
+      fr: "Langue de l’interface"
+      de: "Oberflächensprache"
+      es: "Idioma de la interfaz"
+    help:
+      zh-CN: "此应用的默认界面语言；留空时沿用全局默认语言，不覆盖用户自己的选择。"
+      zh-TW: "此應用的預設介面語言；留空時沿用全域預設語言，不覆蓋使用者自己的選擇。"
+      en: "Default interface language for this application; empty follows the global default and never overrides a user's own choice."
+      ja: "このアプリの既定の表示言語です。空欄なら全体の既定に従い、ユーザー自身の選択は上書きしません。"
+      ko: "이 애플리케이션의 기본 인터페이스 언어입니다. 비워 두면 전체 기본값을 따르며 사용자의 선택은 덮어쓰지 않습니다."
+      fr: "Langue d’interface par défaut de cette application ; vide, elle suit la valeur globale sans écraser le choix de l’utilisateur."
+      de: "Standardsprache dieser Anwendung; leer folgt sie der globalen Vorgabe und überschreibt nie die Wahl des Benutzers."
+      es: "Idioma predeterminado de esta aplicación; vacío sigue el valor global y nunca sustituye la elección del usuario."
+  reconcile_interval_seconds:
+    group: schedule
+    format: duration
+    units: [seconds, minutes, hours]
+    advanced: true
+    label:
+      zh-CN: "补偿扫描间隔"
+      zh-TW: "補償掃描間隔"
+      en: "Reconciliation interval"
+      ja: "補完スキャンの間隔"
+      ko: "보정 스캔 간격"
+      fr: "Intervalle de rapprochement"
+      de: "Abgleichintervall"
+      es: "Intervalo de conciliación"
+    help:
+      zh-CN: "定期扫描 Forgejo、补处理入口漏收事件的间隔。"
+      zh-TW: "定期掃描 Forgejo、補處理入口漏收事件的間隔。"
+      en: "How often Forgejo is swept for events the entry point missed."
+      ja: "入口で受け取り損ねたイベントを補うために Forgejo を走査する間隔です。"
+      ko: "입구에서 놓친 이벤트를 보완하려고 Forgejo를 훑는 간격입니다."
+      fr: "Fréquence à laquelle Forgejo est parcouru pour rattraper les événements manqués."
+      de: "Wie oft Forgejo nach am Eingang verpassten Ereignissen durchsucht wird."
+      es: "Cada cuánto se revisa Forgejo para recuperar eventos que la entrada no recibió."
+  repository_allowlist:
+    group: access
+    format: list
+    label:
+      zh-CN: "仓库允许列表"
+      zh-TW: "儲存庫允許清單"
+      en: "Repository allowlist"
+      ja: "リポジトリ許可リスト"
+      ko: "저장소 허용 목록"
+      fr: "Liste des dépôts autorisés"
+      de: "Repository-Freigabeliste"
+      es: "Lista de repositorios permitidos"
+    help:
+      zh-CN: "只接受这些仓库（所有者/仓库名）的事件，其他仓库的事件在入口直接丢弃。"
+      zh-TW: "只接受這些儲存庫（擁有者/儲存庫名稱）的事件，其他儲存庫的事件在入口直接捨棄。"
+      en: "Only events from these repositories (owner/name) are accepted; all others are dropped at the entry point."
+      ja: "これらのリポジトリ（所有者/名前）のイベントだけを受け付け、ほかは入口で破棄します。"
+      ko: "이 저장소(소유자/이름)의 이벤트만 받고 나머지는 입구에서 버립니다."
+      fr: "Seuls les événements de ces dépôts (propriétaire/nom) sont acceptés ; les autres sont rejetés à l’entrée."
+      de: "Nur Ereignisse dieser Repositories (Besitzer/Name) werden angenommen; alle anderen am Eingang verworfen."
+      es: "Solo se aceptan eventos de estos repositorios (propietario/nombre); el resto se descarta en la entrada."

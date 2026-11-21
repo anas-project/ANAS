@@ -256,14 +256,10 @@ func TestEffortUsesNativeValuesAndExplainsRejections(t *testing.T) {
 	}
 }
 
-func TestRegistryDerivesCapabilityGroupsAndAccounts(t *testing.T) {
+func TestRegistryDerivesAccounts(t *testing.T) {
 	registry, err := NewRegistry([]string{"codex"}, map[string]string{"codex": strings.Repeat("a", 64)})
 	if err != nil {
 		t.Fatalf("NewRegistry: %v", err)
-	}
-	groups := registry.CapabilityGroups()
-	if len(groups) != 1 || !strings.HasPrefix(groups[0], "CAP_ai_agent_") {
-		t.Fatalf("capability groups = %v, want one generated CAP_ai_agent_* group", groups)
 	}
 	if _, ok := registry.ByAccount(registry.Accounts()[0]); !ok {
 		t.Fatal("the registry cannot find a runtime by its own account name")

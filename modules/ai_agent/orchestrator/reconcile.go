@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -55,7 +56,13 @@ func (r *Reconciler) sweepRepo(ctx context.Context, repo Repo) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	issues, err := r.Admin.IssuesUpdatedSince(ctx, repo, since)
+	querySince := since
+	if !querySince.IsZero() {
+		// Re-read the cursor's timestamp bucket: multiple issues can share an
+		// updated_at second. Inbox delivery IDs deduplicate the overlap.
+		querySince = querySince.Add(-time.Second)
+	}
+	issues, err := r.Admin.IssuesUpdatedSince(ctx, repo, querySince)
 	if err != nil {
 		return 0, err
 	}
@@ -127,9 +134,23 @@ type Outbox struct {
 	Now   func() time.Time
 }
 
-// Do runs the write only if the key has not been claimed. It returns whether
-// the write actually happened, so a caller can tell "done" from "already done"
-// without inferring it from an error.
+// WriteNotApplied marks a failure known to have made no external change.
+// Never wrap a timeout, an ambiguous server error, or a partially completed
+// sequence of writes. Those need reconciliation before retrying.
+func WriteNotApplied(err error) error {
+	if err == nil {
+		return nil
+	}
+	return &writeNotAppliedError{err: err}
+}
+
+type writeNotAppliedError struct{ err error }
+
+func (e *writeNotAppliedError) Error() string { return e.err.Error() }
+func (e *writeNotAppliedError) Unwrap() error { return e.err }
+
+// Do protects a single external write. Only a completed duplicate returns
+// (false, nil); unresolved writes remain visible errors, including after restart.
 func (o *Outbox) Do(ctx context.Context, key, runID, kind, target string, write func(context.Context) error) (bool, error) {
 	createdAt := time.Now().UTC()
 	if o.Now != nil {
@@ -145,9 +166,16 @@ func (o *Outbox) Do(ctx context.Context, key, runID, kind, target string, write 
 		return false, nil
 	}
 	if err := write(ctx); err != nil {
-		return false, err
+		var unapplied *writeNotAppliedError
+		if errors.As(err, &unapplied) {
+			return false, errors.Join(err, o.Store.RetryWrite(ctx, key))
+		}
+		return false, errors.Join(ErrWriteUnresolved, err)
 	}
-	return true, o.Store.CompleteWrite(ctx, key)
+	if err := o.Store.CompleteWrite(ctx, key); err != nil {
+		return true, errors.Join(ErrWriteUnresolved, err)
+	}
+	return true, nil
 }
 
 // WriteKey builds the idempotency key for one intent.

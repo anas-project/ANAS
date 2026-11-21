@@ -32,7 +32,7 @@
 | [日志与可观测性](observability-and-logs.md) | 研讨中 | 事件日志、审计日志、容器日志与 CLI 输出的关系、保留期、脱敏与关联标识 |
 | [统一动作 ABI](action-abi.md) | 内部实现中，未验收、未接入生产入口 | job 模型、事件重放、断连不中止、取消语义与大块数据的处置；Module Command 与宿主特权动作共用 |
 | [宿主特权动作通道](host-action-channel.md) | 2026-09-30 身份链简化：对端只认 root，调用记录取代 broker 与 systemd 退出观察；共享队列及计划/确认/执行已编码，新实现实机待验收 | 同版本安装器、CLI/Web、调用记录与共享终态；保留 root-only TLS，原生与实机验收待完成 |
-| [AI Agent 编排](ai-agent-orchestration-design.md) | 已迁移至 `modules/ai_agent/` | Forgejo issue/label 事件接入、独立编排 Module、Agent 账号与受限 token、一次性实例执行面 |
+| [AI Agent 编排](ai-agent-orchestration-design.md) | 已迁移至 `modules/ai_agent/`；目标 Forgejo 17.0.1 | CLI + 账号实例，每 Agent 一个容器、同 Agent 多项目并发；单一 Samba AD 使用组，保留仓库访问与任务批准；控制面发布 PR/条件直推、验证与 DATA_PATH 恢复待实施，自主圆桌二期 |
 | [凭据轮换](credential-rotation.md) | 目标方案与实施基线 | deployment 驱动的凭据协调、轮换和回滚 |
 | [运行时与发布状态](runtime-release-state-design.md) | 已实施设计记录 | deployment 制品、锁和持久状态 |
 | [配置状态生命周期](config-state-lifecycle.md) | 审计与路线图 | desired、applied、observed state 的边界 |

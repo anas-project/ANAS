@@ -1,7 +1,7 @@
 // Command anas-ai-agent is the AI Agent orchestration control plane. It accepts
 // signed Forgejo deliveries, keeps the agents' identities and the system
-// webhook in the state configuration asks for, and reconciles what the webhook
-// missed. It holds no host privilege, no Docker socket and no host mount: every
+// webhook in the state configuration asks for, reconciles what the webhook
+// missed, and consumes the inbox for the minimal @-mention reply path. It holds no host privilege, no Docker socket and no host mount: every
 // piece of model-generated code runs in a work instance leased through the
 // compute contract, never here (AGENT-R-002).
 package main
@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -71,7 +72,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	redactor := NewRedactor(cfg.AdminPassword, cfg.WebhookSecret, cfg.DatabaseURL)
+	redactor := NewRedactor(cfg.AdminPassword, cfg.WebhookSecret, cfg.DatabaseURL, cfg.Directory.Password)
 	logf := func(line string) { fmt.Fprintln(os.Stderr, "anas-ai-agent:", redactor.String(line)) }
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -96,11 +97,31 @@ func run() error {
 
 	admin := NewForgejoAdmin(cfg.ForgejoURL, cfg.AdminUsername, cfg.AdminPassword, redactor)
 	ingress := &Ingress{Config: cfg, Store: store, Redactor: redactor, Log: logf}
+	permissions, directory, missing, err := IdentityReaders(cfg, redactor)
+	if err != nil {
+		return err
+	}
+	if len(missing) > 0 {
+		logf("agent requests will be refused: " + strings.Join(missing, ", "))
+	}
+	tokens := &TokenHolder{ForgejoURL: cfg.ForgejoURL, Redactor: redactor}
 	bootstrapper := &Bootstrapper{
 		Config: cfg, Admin: admin, Store: store, Redactor: redactor,
-		Scoping: ScopingRepositories, Log: logf,
+		Scoping: ScopingRepositories, Log: logf, TokenSink: tokens.Accept,
 	}
 	reconciler := &Reconciler{Config: cfg, Admin: admin, Store: store, Ingress: ingress, Log: logf}
+	consumer := &Consumer{
+		Config: cfg, Store: store, Outbox: &Outbox{Store: store}, Clients: tokens, Log: logf,
+		// A missing identity reader leaves its field nil, so every request is
+		// refused, audited and answered with that reason rather than allowed
+		// on a guess.
+		Policy: &PolicyEngine{
+			Store: store, Registry: cfg.Runtimes, Permissions: permissions, Directory: directory,
+			Settings: func(repo Repo) RepoSettings { return RepoSettings{Enabled: cfg.AllowsRepo(repo)} },
+		},
+		// Model turns need compute's persistent CLI channel; see ErrModelUnavailable.
+		Responder: UnavailableResponder{},
+	}
 
 	// The first pass runs before the listener opens. A webhook that arrives
 	// before the accounts exist is recorded and handled later, but registering
@@ -109,11 +130,17 @@ func run() error {
 	if err := bootstrapper.Reconcile(ctx); err != nil {
 		return err
 	}
+	// Tokens live only in memory, so identities that survived a restart are
+	// rotated once to obtain a usable credential.
+	if err := tokens.Recover(ctx, store, bootstrapper, cfg.Runtimes); err != nil {
+		return err
+	}
 	if err := bootstrapper.EnsureWebhook(ctx); err != nil {
 		return err
 	}
 
 	go sweepLoop(ctx, cfg, reconciler, bootstrapper, logf)
+	go consumeLoop(ctx, consumer, logf)
 	return serve(ctx, cfg, ingress.Handler(), logf)
 }
 
@@ -137,6 +164,21 @@ func sweepLoop(ctx context.Context, cfg Config, reconciler *Reconciler, bootstra
 			logf("event reconciliation: " + err.Error())
 		}
 		cancel()
+	}
+}
+
+func consumeLoop(ctx context.Context, consumer *Consumer, logf func(string)) {
+	ticker := time.NewTicker(consumeEvery)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+		if _, err := consumer.Drain(ctx); err != nil && ctx.Err() == nil {
+			logf("inbox consumption: " + err.Error())
+		}
 	}
 }
 

@@ -7,10 +7,10 @@
 
 <!-- generated:configuration-summary:start -->
 - 内置 Module：`27`
-- 已声明参数：共 `247` 个（全局 `18` 个、Module 所有 `229` 个；结构化 Module 参数 `225` 个、裸 `env.*` 参数 `4` 个）
+- 已声明参数：共 `246` 个（全局 `18` 个、Module 所有 `228` 个；结构化 Module 参数 `224` 个、裸 `env.*` 参数 `4` 个）
 - 解析阶段：`input_required` `2` 个、`must_resolve` `36` 个、未知类型 `0` 个
-- 类型分布：`bool` `29`、`enum` `34`、`int` `37`、`string` `147`
-- 默认值来源分布：`generated` `12`、`host` `8`、`inherited` `11`、`none` `9`、`runtime` `5`、`static` `202`
+- 类型分布：`bool` `29`、`enum` `33`、`int` `37`、`string` `147`
+- 默认值来源分布：`generated` `12`、`host` `8`、`inherited` `11`、`none` `9`、`runtime` `5`、`static` `201`
 <!-- generated:configuration-summary:end -->
 - `modules`、`administration`、`identity`、`dynamic_dns`、`rollback` 的控制字段
   和 `secrets` 也有结构化 schema，但它们不是“参数到环境变量”的映射，因此不计入
@@ -233,7 +233,7 @@ JSON 清单中的 `type` 取 `string`、`bool`、`int` 或 `enum`；`enum` 同�
 | Owner | 参数数 | 参数路径 |
 | --- | ---: | --- |
 | `global` | 18 | `global.base_domain`<br>`global.chinese_build_speedup`<br>`global.chinese_speedup`<br>`global.container_prefix`<br>`global.default_language`<br>`global.default_locale`<br>`global.dns_server`<br>`global.email`<br>`global.host_ip`<br>`global.host_lan_arp_check`<br>`global.host_lan_bridge_ip`<br>`global.host_lan_ip`<br>`global.ipv4`<br>`global.ipv6`<br>`global.network_prefix`<br>`global.temp_path`<br>`global.timezone`<br>`global.virtual_domain` |
-| `ai_agent` | 14 | `ai_agent.agent_runtime_images`<br>`ai_agent.agent_runtimes`<br>`ai_agent.daily_budget_usd`<br>`ai_agent.db_name`<br>`ai_agent.db_type`<br>`ai_agent.domain_prefix`<br>`ai_agent.egress_allowlist`<br>`ai_agent.enabled`<br>`ai_agent.execution_isolation`<br>`ai_agent.job_wallclock_minutes`<br>`ai_agent.language`<br>`ai_agent.reconcile_interval_seconds`<br>`ai_agent.repository_allowlist`<br>`ai_agent.workspace_scope` |
+| `ai_agent` | 13 | `ai_agent.agent_runtime_images`<br>`ai_agent.agent_runtimes`<br>`ai_agent.daily_budget_usd`<br>`ai_agent.db_name`<br>`ai_agent.db_type`<br>`ai_agent.domain_prefix`<br>`ai_agent.egress_allowlist`<br>`ai_agent.enabled`<br>`ai_agent.execution_isolation`<br>`ai_agent.job_wallclock_minutes`<br>`ai_agent.language`<br>`ai_agent.reconcile_interval_seconds`<br>`ai_agent.repository_allowlist` |
 | `bookkeeping` | 5 | `bookkeeping.db_type`<br>`bookkeeping.domain_prefix`<br>`bookkeeping.iam_protocol`<br>`bookkeeping.mail_interface`<br>`bookkeeping.max_original_bytes` |
 | `casdoor` | 4 | `casdoor.db_name`<br>`casdoor.db_type`<br>`casdoor.domain_prefix`<br>`casdoor.ldap_auto_sync_minutes` |
 | `collabora` | 5 | `collabora.admin_password`<br>`collabora.admin_username`<br>`collabora.auto_save`<br>`collabora.domain_prefix`<br>`collabora.log_level` |
@@ -290,7 +290,7 @@ Nextcloud 管理员密码不属于配置参数，必须通过托管 `break_glass
 <!-- generated:configuration-effects:start -->
 | Module 参数 effect | 参数数 | 修改结果 |
 | --- | ---: | --- |
-| `container_recreate` | 156 | 重新渲染，并重建受影响容器或 Compose project |
+| `container_recreate` | 155 | 重新渲染，并重建受影响容器或 Compose project |
 | `credential_rotate` | 11 | 通过凭据轮换事务同步应用状态与 Secret Store |
 | `data_migrate` | 22 | 激活前迁移持久数据、数据库或成员身份 |
 | `hot_reload` | 16 | 通过声明的管理命令应用；当前执行器可能保守地重建容器 |

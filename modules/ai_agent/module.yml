@@ -2,7 +2,7 @@ api_version: anas.module/v1
 kind: Module
 name: ai_agent
 version: 0.1.0
-revision: 3
+revision: 4
 app_version: 0.1.0
 abi:
   supports:
@@ -29,18 +29,20 @@ identity:
       risk: resource
       display_name: {en: "{name}", zh-CN: "{name}"}
       description:
-        en: "Grants the named AI Agent capability: execute approves execution, terminal allows terminal attachment, and a runtime name allows that runtime. Requires separate application access and resource authorization."
-        zh-CN: "授予名称所示的 AI Agent 能力：execute 允许批准执行，terminal 允许连接终端，运行时名称允许使用该运行时；仍需另行具有应用访问和资源权限。"
+        en: "Allows use of all enabled AI Agents, including execution approval and terminal access. Repository access and task approval remain required; administrators must also join this group."
+        zh-CN: "允许使用全部启用的 AI Agent，包括批准执行和终端访问；仍须具备仓库访问权并满足任务批准条件，管理员也必须加入此组。"
 runtime:
   type: compose
   compose_file: docker-compose.yml
 dependencies:
   requires:
     # The collaboration surface. Issues, labels, comments, repositories and the
-    # identities the agents act as all live in this one application, which is
-    # why the orchestrator needs no cross-application identity mapping.
+    # identities the agents act as all live in this application. Human users
+    # must additionally be mapped to the stable directory identity.
     - forgejo
     - traefik
+    # Usage is CAP_ai_agent_use membership, read from the directory over LDAPS.
+    - samba_dc
   contracts:
     - name: relational_database
       version: ">=1.0.0 <2.0.0"
@@ -110,12 +112,13 @@ resources:
       spec:
         sandbox: anas-ai-agent
         instance_prefix: anas-agent-
-        # Jobs reach the public internet and, through Traefik, this
-        # deployment's Modules -- the forge they clone from. Never the LAN, the
-        # host, other leases or each other (INCUS-R-112, R-117, R-123).
+        # Deny by default (AGENT-R-042): instances reach only this deployment's
+        # Modules through Traefik -- the forge they clone from -- never the
+        # internet, the LAN, the host, other leases or each other. Destinations
+        # in egress_allowlist are not opened yet; that needs an enforcement path
+        # the compute contract does not offer (it has no per-host allowlist).
         network:
-          egress: internet
-          module_access: true
+          egress: modules_only
         quota:
           max_instances: 8
           cpu: 4
@@ -145,7 +148,6 @@ config:
     job_wallclock_minutes: "60"
     reconcile_interval_seconds: "300"
     repository_allowlist: ""
-    workspace_scope: repo
   types:
     agent_runtimes:
       # Comma-separated registry ids. The control plane never branches on these
@@ -198,13 +200,9 @@ config:
       kind: string
       constraints:
         pattern: '^(?:[A-Za-z0-9._-]{1,64}/[A-Za-z0-9._-]{1,100}(?:,[A-Za-z0-9._-]{1,64}/[A-Za-z0-9._-]{1,100})*)?$'
-    workspace_scope:
-      enum: [repo, job]
   exports:
-    # The capability groups this module needs in the directory. The directory
-    # module creates them under OU=Cap; the identity provider projects them into
-    # the collaboration surface, where the orchestrator reads them back as the
-    # ceiling on what a person may ask an agent to do.
+    # The single usage group is created under OU=Cap. Forgejo teams do not
+    # grant AI Agent access; authorization reads the directory itself.
     - ANAS_IDENTITY_CAPABILITY_GROUPS
   consumes:
     - ANAS_COMPUTE_RESOURCE__AI_AGENT__*
@@ -213,12 +211,19 @@ config:
     - ANAS_TLS_INTERNAL_CA_NAME
     - FORGEJO_DOMAIN_FULL
     - SAMBA_DC_ADMIN_GROUP_NAME
+    - SAMBA_DC_BASE_CAP_DN
+    - SAMBA_DC_BASE_GROUPS_DN
+    - SAMBA_DC_BASE_USERS_DN
+    - SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE
+    - SAMBA_DC_LDAPS_SERVER_URL_PORT
+    - SAMBA_DC_LDAP_BIND_DN
+    - SAMBA_DC_LDAP_BIND_PASSWORD
     - TRAEFIK_BASE_PORT
   changes:
     agent_runtimes:
       effect: container_recreate
       apply: reconcile-ai-agent-runtimes
-      description: Selects which registry entries are enabled; labels, issue form templates and capability groups are regenerated from the result.
+      description: Selects enabled registry entries and regenerates labels and issue templates; all entries share one usage group.
     agent_runtime_images:
       effect: container_recreate
       apply: reconcile-ai-agent-runtimes
@@ -242,7 +247,7 @@ config:
     egress_allowlist:
       effect: reconcile
       apply: reconcile-ai-agent-limits
-      description: The only destinations a work instance may reach; everything else is denied.
+      description: Extra destinations work instances may reach besides ANAS Modules; not enforced yet, so instances currently reach ANAS Modules only.
     enabled:
       effect: container_recreate
       apply: recreate-ai-agent
@@ -267,10 +272,6 @@ config:
       effect: container_recreate
       apply: reconcile-ai-agent-runtimes
       description: Repositories the orchestrator accepts events for; every other delivery is dropped at ingress.
-    workspace_scope:
-      effect: container_recreate
-      apply: recreate-ai-agent
-      description: One long-lived work instance per repository, or one disposable instance per job.
 features:
   generated_secrets: true
   domain: true

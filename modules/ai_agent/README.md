@@ -9,7 +9,7 @@
 | 项目 | 值 |
 | --- | --- |
 | Module | `ai_agent` |
-| 版本 / revision | `0.1.0-r3` |
+| 版本 / revision | `0.1.0-r4` |
 | 状态 | `developing` |
 | 类别 | `app` |
 | 运行时 | `compose` |
@@ -24,32 +24,65 @@
 | [编排设计](docs/architecture/orchestration-design.md) | 交互模型、身份与凭据、架构、权限、安全边界、演进路线 |
 | [技术实现](docs/technical.md) | 控制面结构与安全边界 |
 | [与 Forgejo 互操作的规则](docs/forgejo-interop.md) | 改 `orchestrator` 代码前要遵守的边界与约定 |
-| [要求](dev-docs/requirements/ai-agent.md) | 需求矩阵与固定 `forgejo 15.0.7` 的上游事实复核 |
+| [要求](dev-docs/requirements/ai-agent.md) | 需求矩阵、17.0.1 目标基线与旧版历史实测 |
 | [实施计划](dev-docs/plans/ai-agent.md) | 里程碑、检查表与 e2e 记录 |
+| [2026-10-13 持久存储评审](https://github.com/anas-project/ANAS/blob/master/dev-docs/reviews/2026-10-13-persistent-storage-contract-review.md) | 目录字段、卷归档和原地恢复的 8 项问题及简化建议 |
+| [持久目录与备份恢复](docs/architecture/persistence-and-recovery.md) | 已选同宿主池、Module 目录声明、登录卷与临时代码、契约调整和恢复顺序 |
+| [DATA_PATH 存储方案](docs/research/data-path-storage-options.md) | 同宿主受管池的选择依据；跨机方式留作历史比较 |
+| [集中账号与 CLIProxyAPI](docs/research/central-accounts-and-cliproxyapi.md) | 管理员配置、多项目并发、原生登录/取消与代理比较；未选定代理 |
 | [看板应用接入 AI Agent](docs/research/kanban-integration.md) | 候选运行时与看板集成的原始调研 |
+| [2026-10-16 需求复评](dev-docs/reviews/2026-10-16-requirements-review.md) | 需求与当前设计的矛盾、一期范围简化与补充建议 |
+| [2026-10-13 编排设计审查](dev-docs/reviews/2026-10-13-orchestration-design-review.md) | 讨论实例、并行凭据、预算单位、结果移交与目录授权 |
+| [2026-10-09 实例模型复核](dev-docs/reviews/2026-10-09-agent-instance-design-review.md) | 同 CLI 多账号、当前调用路径与未解决问题 |
 | [设计评审](dev-docs/reviews/2026-09-05-orchestration-design-review.md) | 2026-09-05 基线的评审快照 |
 
-## 当前实现到哪一步
+## 当前实现状态
 
-本 Module 按[实施计划](dev-docs/plans/ai-agent.md)分里程碑落地，**M1、M2、M3、M5 已完成**：
+Module 保持 `developing`。运行服务接通身份引导、webhook 入库、周期对账，以及 2026-11-11 加入的
+最小 inbox 消费：issue 评论中显式 `@` Agent 账号时，经单组策略判定后由该 Agent 在 issue 回复一条评论。
+模型执行尚未接通（compute 缺双向持久 CLI 通道和作业退出确认），回复只如实说明“未生成回答”；
+Forgejo 身份读取（信任任一外部认证源，拒绝本地账号）与只读 LDAPS 目录读取均已接入，真实 IAM、Samba 链路未验证。
+目前**不能自动讨论、生成文档或执行代码**。历史组件和真实依赖测试结果保留在[计划](dev-docs/plans/ai-agent.md)。
 
-- M1 Module 骨架、Compose 拓扑、Hook 与配置契约；Agent 的 Forgejo 账号、token 与 SSH key 的无人值守
-  发放与轮换；系统 webhook 注册、入站验签、inbox 落库、202 快返、周期对账与自触发过滤；
-- M2 issue 表单模板的生成与解析、状态评论与命令、reaction 确认、回合串行、文档经 contents API 入库
-  与执行依据冻结、引导 issue；
-- M3 仓库权限推导、`CAP_ai_agent_*` 目录组投影、即时否决表、判定审计与作业前二次判定；
-- M5 执行前预估与 `due_date` 校验、队列排序、`now`/`at`/`on`/`hold` 四种时机、工时回写、置顶队列 issue。
+目标模型为 **一种 CLI + 一个模型账号 = 一个可控制 Agent**，例如 `codex(xx@gmail.com)`、
+`codex(work.api)`、`pi(test.api)`。每个实例有稳定 `agent_id`、独立认证与工作上下文及 Forgejo 机器人
+身份。当前 `agent_runtimes` 注册表仍限制每种 CLI 一条，设计中的多账号示例**还不能用于配置部署**。
 
-**尚未实现**：M4 执行面（工作实例、分支与 PR、执行 issue、取消与幂等）、M6 记录与会话视图、
-M7 真实部署验收、M8 补充的交互与安全约束。M4 阻塞于 `compute` Provider 的真实宿主验收，因此本
-Module 目前会讨论、出文档、判权限、排队，但**不会执行任何代码作业**。状态保持 `developing`。
+执行面、凭据恢复、目录投影和完整服务链路仍有阻塞或缺口，见
+[2026-10-09 复核](dev-docs/reviews/2026-10-09-agent-instance-design-review.md)。
+
+当前设计已确认（2026-10-15）：**每 Agent 一个容器，同一 Agent 支持多个项目并发，一期不做项目安全隔离**。
+讨论、计划与执行共用容器，但每个作业保留独立工作目录、明确会话和任务分支。不同 Agent、宿主与控制面边界
+保留；同容器项目代码可能互相访问。控制面统一发布任务分支 + PR，CLI 不持有 Git 写凭据。
+
+模式 1 优先原生登录与刷新：固定设计版本 Codex `0.162.1` 使用一个 app-server、多 thread；Claude Code
+官方 stable `2.1.287` 使用原生缓存、多作业进程，并发刷新仍需真实验证；Pi
+`@earendil-works/pi-coding-agent@1.2.0` 复用原生文件锁。管理员每个 Agent 登录一次，项目无需重复登录；
+正常刷新由 CLI 处理，失效后管理员重登。模式 2（CLIProxyAPI）仍是提案，不新增 token 分发或同步服务。
+详见[编排设计 §5.5—5.6](docs/architecture/orchestration-design.md)及[固定版本研究 §9](docs/research/central-accounts-and-cliproxyapi.md)。
+
+`/stop` 丢弃全部尾文、整条评论不进模型上下文、不调用模型，只取消指定任务；需要确认该任务的工具退出，
+不能靠停共享容器完成。其他控制命令同样仅消费声明参数。状态评论由程序维护；当前取消、RPC 与上下文排除
+尚未接通，不能据设计声称已可用。
+
+DATA_PATH 与 Incus 同宿主，受管池位于 DATA_PATH 下；Module 声明持久目录，每 Agent 容器仅挂对应认证卷，
+不备份整个 HOME、完整 clone 或 CLI session 缓存；必要未发布变更另存结果包。数据库、必要产物和登录卷纳入一致恢复点；备份须停止该 Agent
+全部任务与刷新。恢复以能继续正确工作为准，不要求 CLI 内部状态。模板可通过 issue 请求修改，经 PR 合并生效。
+目前只有 webhook 原文入库，没有完整 issue/评论同步。
+
+容器停止后的进度恢复属于一期要求：正常停机前须保存所有任务的未发布改动、Git 基线和进度，保存失败阻止
+正常停止/重建；启动后先对账提交/PR、授权与预算，再续接或重建上下文。异常退出只保证最近已确认检查点，
+未保存增量可能丢失。用户 `/stop` 的任务不会因重启自动继续。详见[进度恢复设计](docs/architecture/persistence-and-recovery.md)，尚未实现。
+
+设计基线为 Forgejo 17.0.1（与 `forgejo` Module 一致）与上述固定 CLI 版本，运行时注册表/镜像未升级。持久目录、Provider
+备份恢复、登录并发和任务级取消均未完成验收；这些执行面部分仍未实现。单组权限组件进度见下文。
 
 ## 边界
 
 它**不**做这些事：
 
-- 不获得宿主 Docker socket、宿主目录挂载或任何特权；
-- 不在 ANAS 核心宿主上执行模型生成的代码——那只发生在经 `compute` Contract 租用的一次性实例里；
+- 不获得宿主 Docker socket、任意宿主目录或特权；仅挂载声明的本模块受管数据与配置；
+- 模型生成代码只在经 `compute` Contract 管理的 Agent 容器内执行，不能在控制面进程或宿主 shell 执行；
 - 不把管理凭据、Agent token 或 SSH 私钥写进 issue、评论、日志、镜像或 deployment manifest；
 - 不自动合并 PR，也不自动批准高风险变更。
 
@@ -94,77 +127,50 @@ modules:
 ## 身份与凭据
 
 每个 Agent 一个独立 Forgejo 账号（`agent-<id>`），由管理端 API 无人值守创建，不用于交互登录。
-token 同时限定 scope 与目标仓库，讨论期只有 `read:repository`、`write:issue`、`read:user`，写权限
-只在执行阶段追加。
+目标按 Forgejo **17.0.1**：控制面以专用管理员账号调用 `/admin/users/{u}/tokens` 发放每个 Agent 的
+仓库限定 token，不再用 `Sudo` 代发。协作 token 使用 issue/repository 允许的 scope；文档发布
+由控制面持有仓库写权限并检查目录，非文档变更仍需执行批准。Token scope 不提供目录级隔离。
 
-固定 `forgejo 15.0.7` 已复核**支持按仓库限定**，因此走原设计，不启用退化。复核同时钉死了三条边界：
+`forgejo.go` 已改用管理端路径（管理员口令认证），TokenSink/模型调用未接通；
+17.0.1 的 scope/仓库隔离与轮换未实测。15.0.7、16.0.5 历史结果见要求 §15 与计划，不能当成 17.0.1 通过证据。
+轮换保持代次名称及“发新、保存、吊销旧”的顺序；失败补偿与重启恢复仍须按对应基线验收。
 
-- 发 token 的端点是 `POST /users/{u}/tokens`（不是 `/admin/users/{u}/tokens`，那个返回 404），
-  只接受管理员 **basic auth** 加 `Sudo: <账号>` 头；
-- 带仓库限定的 token 只能携带 `read:issue`、`write:issue`、`read:repository`、`write:repository`，
-  多加一个 scope 就会 400，因此讨论期的 scope 集合不能再扩；
-- 发 token 前 Agent 必须已是该仓库 collaborator（`read`），否则上游报"仓库不存在"。
+### 单一使用组（组件已实现，运行接入待验收）
 
-限定作用于**仓库内容与写操作**：越界仓库的 contents 403、开 issue 404，但仓库**元数据仍可读**
-（`GET /repos/{o}/{r}` 返回 200）。它是最小权限手段，不是把仓库藏起来的手段。
+仅使用 Samba AD 的 `CAP_ai_agent_use`：有效成员可操作全部启用 Agent，管理员也须入组。
+Hook 已只声明 `ai_agent_use`；不再生成动作、运行时或终端组，不自动迁移旧组成员。
+`PolicyEngine` 已取消角色分层、个人覆盖和独立否决，仓库角色只用于判断可访问性；组内 read 用户
+可请求执行和终端操作。机器人仓库限定凭据、任务批准、预算与分支保护仍须保留。
 
-退化路径（"每 Agent 每仓库一个独立账号"，`agent-<id>-<仓库摘要>`）保留在 `TokenScoping` 后面，
-只在未来版本回退这项能力时启用。
-
-轮换是"先发新的、确认落库、再吊销旧的"。任何一步失败都会把刚发的凭据吊销掉，因此失败的轮换只会
-留下一个可用凭据，绝不会留下双活。轮换由**凭据年龄**驱动，不靠人记得：周期对账扫到超过 30 天的
-token 与 SSH key 就直接换掉。名称带代次（`anas-ai-agent-g<N>`）——上游要求 token 名与 key 标题按用户
-唯一，而"先发后吊销"必然让新旧短暂共存，复用名字会让轮换在第一步就失败。
+每次判定都重新读取 Forgejo 仓库访问与目录成员资格；身份、目录、仓库或审计不可用时拒绝。
+`Recheck` 要求传入批准时冻结的身份，再重新检查。服务入口只在 `@` 回复路径调用 `Decide`；两个身份读取器均已接入；目录事件订阅、
+批准持久化、撤权停止任务及发布前复核尚未接通；重新入组不得恢复旧批准的完整行为尚未实现。
+详见[设计 §6](docs/architecture/orchestration-design.md#6-权限模型)及[计划 §34](dev-docs/plans/ai-agent.md#34-单组权限组件迁移2026-10-23)。
 
 ### 目录属性变更说明
 
-本 Module 的用户分两类，义务不同：
+Agent 机器人是 Forgejo 本地机器账号；以下规则适用于人类操作者。
 
-- **Agent 账号**（`agent-<id>`）是机器账号，由编排器在 Forgejo 里无人值守创建，**不来自目录**，
-  本章对它们不适用；
-- **人**——提问题、下指令、附着终端的那些人——**来自目录**，经 Forgejo 的 OIDC 登录到达。本章
-  讲的是他们。
+**身份键为 Forgejo 固定用户 ID、外部认证源与目录稳定标识的组合，用户名仅用于 API 定位。**
+`RequestForEvent` 从已验签、落库的原始 webhook 读取 `sender.id`，不把 issue 作者或对账事件当作批准人。
+仓库权限接口的同一响应必须返回匹配的固定 ID、外部认证源（`source_id > 0`）、有效账号状态和 `login_name`；
+本地账号一律拒绝。ANAS 自动配置的 Forgejo 只有 IAM OIDC 一个外部认证源，因此不核对具体源 ID；手动添加第二个外部源
+会使该前提失效。只在 IAM 以目录稳定标识作为 OIDC `sub` 的前提下，`login_name` 才可用作目录查询键（未实测）。
 
-**匹配键：Forgejo 用户名（`login`）。** 编排器不直接接目录，也不读 OIDC `sub`；它认识的人就是
-Forgejo webhook 里的 `sender.login`。授权状态全部以这个字符串为键：`agent_grant.username`
-（PRIMARY KEY）、`agent_grant_deny.username`、`policy_override.username`、`audit_record.subject`。
+`DIRKEY-R-004` 的剩余缺口是**真实 IAM → Forgejo 的对应关系和部署接线尚未验证**；不能只凭字段存在
+就认定身份可靠，也没有按用户名、邮箱或人工成员表回退授权。组件通过不代表这条链路已可用。
 
-**这是一个标签，不是永久身份键，按 `DIRKEY-R-004` 在此声明缺口。** 它今天之所以能用，是因为
-Forgejo 的用户名在建号时写一次、之后冻结（见 [`forgejo` README](/reference/modules/forgejo/) 的
-同名章节），所以目录改名不会改变它——**这是从上游实现继承来的性质，本 Module 无法保证，而且
-`forgejo` 那一条本身还是 `推断`。**
-
-缺口的两个真实后果：
-
-1. **Provider 的 `sub` 取自登录名时（`llng`），目录改名会在 Forgejo 里建出第二个账号，新账号的
-   用户名是新名**——于是针对旧名的 `agent_grant_deny` 否决条目**不再命中**。一个被否决的人只要
-   改个名就绕过了否决，这是 fail-open；
-2. 用户名回收再分配时，`agent_grant` 的快照在其 TTL 内仍可能把旧人的上限套给新人。
-
-| 目录侧变更 | 编排器的行为 | 证据 |
+| 目录侧变更 | 当前组件行为 | 验证范围 |
 | --- | --- | --- |
-| `sAMAccountName` 改变 | Forgejo 用户名冻结时（`authentik`/`casdoor`）无影响，所有授权状态继续命中。`llng` 部署下等同于换人：新账号没有旧的 grant 快照、**也没有旧的否决条目** | Forgejo 用户名冻结：`推断`（见 `forgejo` 的同名章节，未探针）；键就是用户名：`已验证`（`orchestrator/postgres.go` 的四张表 DDL） |
-| `mail` 改变 | 完全不参与；编排器不读邮箱 | `已验证`（四张表与 `ingress.go` 的 envelope 均无 email 字段） |
-| `displayName` 与其他 profile 属性 | 不参与，不保存 | `已验证`（同上） |
-| 直接或递归组成员变更 | **按 TTL 重新派生，不是实时**：`PolicyEngine.grant` 的快照过期后经 `UserTeams` 重读 Forgejo team 名，再由 `GrantFromTeams` 只识别 `CAP_ai_agent_*` 前缀的组。目录组 → Forgejo team 的投影本身发生在该用户**下次 OIDC 登录**时，因此完整链路的时延是"目录事件 → 下次登录 → 快照 TTL 过期" | 投影只认 `CAP_` 前缀且一路只减不增：`已验证`，入口 `modules/ai_agent/orchestrator/policy_test.go`；端到端时延：`推断` |
-| 账号停用 | 该用户无法再登录 Forgejo（由 `forgejo` 与 IAM 裁决），因此不能再发评论触发作业。**但 grant 快照在 TTL 内仍然存在**，且**已经排队或运行中的作业不会因此取消** | `推断` |
-| 账号删除 | 同上。编排器内没有该用户"拥有"的资产；`audit_record` 按设计保留其历史记录，这是审计要求，不是残留授权 | `推断` |
-| 标识符回收再分配 | 新人拿到回收的用户名后：`agent_grant` 快照在 TTL 内可能仍是旧人的上限（**fail-open 窗口**）；`agent_grant_deny` 的否决条目会**错误地落到新人头上**（fail-closed，吵闹但安全）。两者都在快照过期后由 `GrantFromTeams` 按新人的真实 team 纠正 | `推断` |
+| 登录名、邮箱、显示名改变 | 不作为授权键；API 定位找不到人或固定 ID 不匹配则拒绝 | 本地组件测试；真实改名/OIDC 绑定待验 |
+| 直接、递归或主组成员变化 | 每次通过只读 LDAPS 查询 `CAP_ai_agent_use`，不依赖下次 OIDC 登录或 team 快照 | 查询与失败分支单测；真实 Samba 递归/主组语义待验 |
+| 停用、到期、删除 | 拒绝停用/到期账号；找不到唯一稳定标识就拒绝 | 组件已测；运行任务取消和目录事件未接 |
+| 用户名或目录路径被他人占用 | 固定 ID、稳定标识不匹配即拒绝；组查询重新按稳定标识定位 | 身份替换、查询期间变化反向测试通过 |
+| 移组后重新加入 | 新请求重新查询；旧批准不得自动恢复 | 批准失效持久化尚未实现，不能验收通过 |
 
-**兜底路径**——上表每一行"无自动路径"对应的运维动作：
-
-1. 目录里停用或删除一个人时，除了 `forgejo` 的撤权动作外，还要**在编排器里对该用户名写一条
-   `agent-grant deny` 否决**，并确认其没有排队中或运行中的作业（必要时取消）；
-2. **改名必须人工搬迁授权状态**：改名前记录该用户在 `agent_grant_deny` 与 `policy_override` 里
-   的条目，改名后按新用户名重建。没有自动路径；
-3. **目录侧流程约束**：用户名不得回收再分配。在 `DIRKEY-R-008` 落地、编排器改用 anchor 作为
-   授权键之前，这是纪律而非技术保障。
-
-**`DIRKEY-R-006` 适用性**：`agent_grant_deny`（即时否决表）与 `policy_override`（只能收窄的
-覆盖表）都是**只减权、不授权**的机制，因此按 `DIRKEY-R-006` 允许在拿不到 anchor 时按标签匹配。
-误判的后果是误撤权——吵闹、可恢复。恢复走人工：管理员按新用户名重新写条目，**不存在自动恢复
-路径**。`agent_grant` 不适用该例外，它是授权方向；它靠"每次过期都从当前 team 重新派生"把风险
-压到一个 TTL 窗口，而不是靠标签本身可信。
+新代码不再读写 `agent_grant`、`agent_grant_deny`、`policy_override`；已有表保留历史数据，既不自动迁移授权，
+也不删除数据。新审计记录固定用户 ID、认证源、目录标识、Agent 和来源事件；旧审计的新增身份字段保留未知值，
+不根据旧用户名补造身份。原 `DIRKEY-R-006` 用户名撤权例外已不再使用。
 
 ## 事件入站
 
@@ -180,7 +186,13 @@ Forgejo 的系统 webhook 一次注册覆盖全实例。入站按这个顺序处
 业务处理不在请求路径内。**重复投递只产生一次外部副作用**有两道保证：投递 ID 的主键管"同一条投递
 送了多次"，outbox 的幂等键管"同一件事经 webhook 和对账两条路各来一次"。
 
-对账按仓库游标周期扫描 `updated_at`，把 webhook 漏掉的事件补回来，走的是同一条过滤与去重路径。
+对账按仓库游标周期扫描 `updated_at`，读取全部分页后入库，成功后推进游标；下次回读前一秒，
+按投递 ID 去重。固定 Forgejo 17.0.1 的单 issue 评论接口一次返回全部评论，忽略 `page/limit`（16.0.5 实测，17.0.1 源码一致）；
+客户端按此读取，响应不完整或超过既有 4 MiB 限额时报错，不把部分评论交给上下文。
+
+2026-10-23 已修复组件的失败重试与依赖判断：明确未写入的 outbox 操作可再次认领，结果未知必须先查证，
+不会被静默当成成功或自动重发；依赖只接受已确认成功的 `JobDone`，未知/取消/失败保持阻塞。
+这些本地组件修复不代表自动消费、真实交付核验或完整运行恢复已经接通，详见[技术实现](docs/technical.md)。
 
 ## 配置
 
@@ -200,14 +212,13 @@ Forgejo 的系统 webhook 一次注册覆盖全实例。入站按这个顺序处
 | `ai_agent.db_name` | string | — | `ai_agent` | `static` | `AI_AGENT_DB_NAME` | 否 | 否 | 否 | 否：`migrate-ai-agent-database` | `data_migrate` | 编排状态所在的数据库名 |
 | `ai_agent.db_type` | enum (`auto`, `postgres`) | — | `auto` | `static` | `AI_AGENT_DB_TYPE` | 否 | 否 | 否 | 否：`migrate-ai-agent-database` | `data_migrate` | 编排状态的数据库接口，只支持 postgres |
 | `ai_agent.domain_prefix` | string | `length: 1..63`; `pattern: ^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$` | `agent` | `static` | `AI_AGENT_DOMAIN_PREFIX` | 否 | 否 | 否 | 是 | `container_recreate` | webhook 入站地址的主机名前缀；改它需要重新登记 webhook |
-| `ai_agent.egress_allowlist` | string | `pattern: ^(?:[a-z0-9.*-]{1,253}(?::[0-9]{1,5})?(?:,[a-z0-9.*-]{1,253}(?::[0-9]{1,5})?)*)?$` | `""` | `static` | `AI_AGENT_EGRESS_ALLOWLIST` | 否 | 否 | 否 | 是 | `reconcile` | 工作实例唯一可以访问的出网目的地，其余一律拒绝 |
+| `ai_agent.egress_allowlist` | string | `pattern: ^(?:[a-z0-9.*-]{1,253}(?::[0-9]{1,5})?(?:,[a-z0-9.*-]{1,253}(?::[0-9]{1,5})?)*)?$` | `""` | `static` | `AI_AGENT_EGRESS_ALLOWLIST` | 否 | 否 | 否 | 是 | `reconcile` | 除 ANAS 模块外工作实例可访问的目的地；尚未生效，目前只能访问 ANAS 模块 |
 | `ai_agent.enabled` | bool | — | `false` | `static` | `AI_AGENT_ENABLED` | 否 | 否 | 否 | 是 | `container_recreate` | 唯一功能开关；打开需要管理凭据、仓库白名单、固定镜像与 compute 绑定同时就位 |
 | `ai_agent.execution_isolation` | enum (`auto`, `incus_container`, `incus_vm`) | — | `auto` | `static` | `AI_AGENT_EXECUTION_ISOLATION` | 否 | 否 | 否 | 是 | `container_recreate` | 向 compute Provider 申请的隔离档：系统容器共享宿主内核，VM 有独立 guest kernel |
 | `ai_agent.job_wallclock_minutes` | int | `1..1440` | `60` | `static` | `AI_AGENT_JOB_WALLCLOCK_MINUTES` | 否 | 否 | 否 | 是 | `reconcile` | 单个作业的墙钟硬上限；超限中断 |
 | `ai_agent.language` | string | — | — | `inherited` | `AI_AGENT_LANGUAGE` | 否 | 是 | 否 | 是 | `reconcile` | 编排器写入 issue 的状态评论与说明所用的语言 |
 | `ai_agent.reconcile_interval_seconds` | int | `30..86400` | `300` | `static` | `AI_AGENT_RECONCILE_INTERVAL_SECONDS` | 否 | 否 | 否 | 是 | `reconcile` | 对账扫描的间隔，用来补回 webhook 漏掉的事件 |
 | `ai_agent.repository_allowlist` | string | `pattern: ^(?:[A-Za-z0-9._-]{1,64}/[A-Za-z0-9._-]{1,100}(?:,[A-Za-z0-9._-]{1,64}/[A-Za-z0-9._-]{1,100})*)?$` | `""` | `static` | `AI_AGENT_REPOSITORY_ALLOWLIST` | 否 | 否 | 否 | 是 | `container_recreate` | 参与编排的仓库；不在名单上的事件在入站处直接丢弃 |
-| `ai_agent.workspace_scope` | enum (`repo`, `job`) | — | `repo` | `static` | `AI_AGENT_WORKSPACE_SCOPE` | 否 | 否 | 否 | 是 | `container_recreate` | 每仓库一个常驻工作实例，或每作业一个一次性实例 |
 
 ### 查询和修改
 
@@ -226,7 +237,7 @@ anas config set ai_agent.repository_allowlist "anas-project/ANAS" -w /srv/anas
 
 > 本节由 `localization.yml` 生成；请勿手工编辑。 / Generated from `localization.yml`; do not edit manually.
 
-- Module version / 版本：`0.1.0-r3`（reviewed 2026-09-05）
+- Module version / 版本：`0.1.0-r4`（reviewed 2026-09-05）
 - Timezone / 时区：`configured` — The orchestrator inherits ANAS TZ and renders every timestamp it writes into a status comment, a schedule or an audit record in that zone; the database stores UTC.
 - Language scope / 语言范围：the orchestrator's own writing -- status comments, refusal and downgrade explanations, and generated issue form templates
 - Selection / 选择方式：`deployment_default`

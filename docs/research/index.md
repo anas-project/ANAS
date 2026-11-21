@@ -30,6 +30,7 @@
 | 文档 | 范围 | 创建 | 证据截至 |
 | --- | --- | --- | --- |
 | [邮箱应用 Webhook 与主动读取](./mail-access-webhooks.md) | 长期关联与独立 Webhook；正文直推、附件、地址／别名筛选及恢复成本比较 | 2026-11-01 | 2026-11-01 |
+| [AI Agent 集中账号与 CLIProxyAPI](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/docs/research/central-accounts-and-cliproxyapi.md) | 管理员账号配置、项目隔离、订阅使用范围、原生/代理风险与持久化归属；代理未选定 | 2026-10-14 | 2026-10-14 |
 | [Docker 与 Podman 双环境兼容性](./docker-podman-compatibility.md) | Compose/API 复用、rootful 范围、引擎身份与网络阻碍及 PoC 边界 | 2026-10-03 | 2026-10-03 |
 | [Casdoor 应用目录与权限过滤](./casdoor-app-catalog.md) | 固定源码 12 场景实验、默认允许/管理员绕过、元数据与页面缺口 | 2026-10-03 | 2026-10-03 |
 | [用户门户的身份与目录能力](./user-portal-identity-capabilities.md) | Casdoor 当前本人权限、原生配置再认证与联合登出，Samba 改密/最小 ACL/稳定成员操作；门户未实现 | 2026-10-12 | 2026-10-12 |
@@ -62,3 +63,5 @@
 | [LLNG 与 Samba AD 原生强制改密](./llng-samba-password-change.md) | 2.23.2 原生改密、Module 两开关接入、持久配置收敛及真实 Vikunja OIDC 回跳 | 2026-10-22 | 2026-10-23 |
 | [邮件托管接入、个人别名与 Module 读取](./mail-routing-alias-and-module-access.md) | 收敛为 Worker/R2 与自管云持久中转；配置 Tutorial、双确认/去重与 60 秒拉取；已开始隔离验证，正式 Module 未实现 | 2026-10-23 | 2026-10-24 |
 | [邮件管理中间层与门户集成](./mail-management-layer-feasibility.md) | Go 统一认证与 Web 管理，主箱别名/独立附加箱并存；Roundcube 登录交接、DMS 单箱凭据及发件授权 | 2026-10-23 | 2026-10-24 |
+- [Forgejo API 与 AI Agent 编排兼容性](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/docs/research/forgejo-api-compatibility.md)：现为 17.0.1 设计基线，含 16.0.5 与 15.0.7 比较；覆盖管理员 token、hook 分页、标签、模板与 OIDC 组映射，未升级部署或完成新版实机验收。
+- [AI Agent 数据保存到 DATA_PATH 的方案比较](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/docs/research/data-path-storage-options.md)：同宿主受管池与直接挂载的区别、历史跨机比较；10-13 已选同宿主池，持久目录及备份流程见[设计](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/docs/architecture/persistence-and-recovery.md)。

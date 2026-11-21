@@ -218,37 +218,18 @@ func calculate(e map[string]string, secrets *secretStore) ([]string, error) {
 	return warnings, nil
 }
 
-// capabilityGroups are the directory groups that grant use of this module.
-// They are appended to the deployment-wide list the directory module reads
-// through its declared aggregate export -- so enabling a runtime
-// creates its group and no group is written down twice.
-//
-// Two of them are properties of the module: `execute` gates approving an
-// execution, `terminal` lets a non-administrator attach to a running agent.
-// The rest are one per enabled runtime, taken from configuration rather than
-// from a list here, so this file names no runtime (AGENT-R-059, AGENT-R-060).
+// Publish only the confirmed usage group. Remove this module's obsolete
+// declarations from the aggregate; this does not delete AD groups or migrate
+// their members. Other modules' declarations are preserved.
 func publishCapabilityGroups(e map[string]string) {
-	groups := splitCSV(e["ANAS_IDENTITY_CAPABILITY_GROUPS"])
-	add := func(capability string) {
-		name := "ai_agent_" + capability
-		for _, existing := range groups {
-			if existing == name {
-				return
-			}
+	var groups []string
+	for _, name := range splitCSV(e["ANAS_IDENTITY_CAPABILITY_GROUPS"]) {
+		if !strings.HasPrefix(name, "ai_agent_") {
+			groups = append(groups, name)
 		}
-		groups = append(groups, name)
 	}
-	// A disabled deployment publishes nothing: a group nobody can use is a
-	// group an administrator has to wonder about.
-	if e["AI_AGENT_ENABLED"] != "true" {
-		return
-	}
-	add("execute")
-	add("terminal")
-	for _, runtime := range splitCSV(e["AI_AGENT_AGENT_RUNTIMES"]) {
-		if runtimeIDPattern.MatchString(runtime) {
-			add(runtime)
-		}
+	if e["AI_AGENT_ENABLED"] == "true" {
+		groups = append(groups, "ai_agent_use")
 	}
 	sort.Strings(groups)
 	e["ANAS_IDENTITY_CAPABILITY_GROUPS"] = strings.Join(groups, ",")

@@ -12,6 +12,9 @@ import (
 // can tell "no row yet" from "the store is broken".
 var ErrNotFound = errors.New("not found")
 
+var ErrWriteUnresolved = errors.New("external write is in progress or its outcome needs reconciliation")
+var ErrWriteConflict = errors.New("idempotency key reused for a different write")
+
 // InboxEvent is one Forgejo delivery, exactly as it arrived. It is written
 // before any handler runs and never rewritten, so a redelivery can be
 // recognised and a lost delivery can be replayed (AGENT-R-011, AGENT-R-012).
@@ -39,6 +42,7 @@ type OutboxWrite struct {
 	Kind      string
 	Target    string
 	Completed bool
+	Retryable bool // Only set after establishing that no external change occurred.
 	CreatedAt time.Time
 }
 
@@ -73,14 +77,19 @@ type WebhookRegistration struct {
 // only kept the approvals would be useless for the question audits actually
 // ask, which is who was told no and why (AGENT-R-034).
 type AuditRecord struct {
-	At       time.Time
-	Subject  string
-	Source   string
-	Action   string
-	Decision string
-	Reason   string
-	Repo     string
-	Issue    int
+	ForgejoUserID   int64
+	AuthSourceID    int64
+	DirectoryAnchor string
+	Agent           string
+	EventID         string
+	At              time.Time
+	Subject         string
+	Source          string
+	Action          string
+	Decision        string
+	Reason          string
+	Repo            string
+	Issue           int
 }
 
 // Store is the durable orchestration state. Nothing authoritative lives in
@@ -96,8 +105,10 @@ type Store interface {
 	MarkProcessed(ctx context.Context, deliveryID string) error
 
 	// ReserveWrite claims an idempotency key. It returns false when the key is
-	// already held, which is the signal to skip the external call entirely.
+	// completed. An incomplete claim returns ErrWriteUnresolved; only a
+	// definitively unapplied write can be claimed again.
 	ReserveWrite(ctx context.Context, write OutboxWrite) (bool, error)
+	RetryWrite(ctx context.Context, key string) error
 	CompleteWrite(ctx context.Context, key string) error
 	// WriteByRunID reports whether a run id belongs to this orchestrator's own
 	// outbox. It is the second self-trigger guard behind the sender check.
@@ -136,17 +147,12 @@ type MemoryStore struct {
 	hook       *WebhookRegistration
 	cursors    map[string]time.Time
 	audit      []AuditRecord
-	grants     map[string]Grant
-	overrides  []Override
-	denies     []Deny
-	nextID     int64
 }
 
 func NewMemoryStore() *MemoryStore {
 	return &MemoryStore{
 		events: map[string]InboxEvent{}, writes: map[string]OutboxWrite{},
 		identities: map[string]AgentIdentity{}, cursors: map[string]time.Time{},
-		grants: map[string]Grant{},
 	}
 }
 
@@ -196,14 +202,39 @@ func (s *MemoryStore) MarkProcessed(_ context.Context, deliveryID string) error 
 func (s *MemoryStore) ReserveWrite(_ context.Context, write OutboxWrite) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, exists := s.writes[write.Key]; exists {
-		return false, nil
+	if previous, exists := s.writes[write.Key]; exists {
+		if previous.Kind != write.Kind || previous.Target != write.Target {
+			return false, ErrWriteConflict
+		}
+		if previous.Completed {
+			return false, nil
+		}
+		if !previous.Retryable {
+			return false, ErrWriteUnresolved
+		}
+		write.CreatedAt = previous.CreatedAt
 	}
 	if write.CreatedAt.IsZero() {
 		write.CreatedAt = time.Now().UTC()
 	}
+	write.Completed, write.Retryable = false, false
 	s.writes[write.Key] = write
 	return true, nil
+}
+
+func (s *MemoryStore) RetryWrite(_ context.Context, key string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	write, ok := s.writes[key]
+	if !ok {
+		return ErrNotFound
+	}
+	if write.Completed {
+		return ErrWriteConflict
+	}
+	write.Retryable = true
+	s.writes[key] = write
+	return nil
 }
 
 func (s *MemoryStore) CompleteWrite(_ context.Context, key string) error {
@@ -214,6 +245,7 @@ func (s *MemoryStore) CompleteWrite(_ context.Context, key string) error {
 		return ErrNotFound
 	}
 	write.Completed = true
+	write.Retryable = false
 	s.writes[key] = write
 	return nil
 }
@@ -301,85 +333,4 @@ func (s *MemoryStore) Audit(_ context.Context, limit int) ([]AuditRecord, error)
 	out := make([]AuditRecord, limit)
 	copy(out, s.audit[len(s.audit)-limit:])
 	return out, nil
-}
-
-func (s *MemoryStore) Grants(context.Context) ([]Grant, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	out := make([]Grant, 0, len(s.grants))
-	for _, grant := range s.grants {
-		out = append(out, grant)
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].User < out[j].User })
-	return out, nil
-}
-
-func (s *MemoryStore) SaveGrant(_ context.Context, grant Grant) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.grants[grant.User] = grant
-	return nil
-}
-
-func (s *MemoryStore) Overrides(_ context.Context, repo Repo) ([]Override, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	var out []Override
-	for _, override := range s.overrides {
-		if override.Repo == "" || override.Repo == repo.String() {
-			out = append(out, override)
-		}
-	}
-	return out, nil
-}
-
-func (s *MemoryStore) SaveOverride(_ context.Context, override Override) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.nextID++
-	override.ID = s.nextID
-	if override.At.IsZero() {
-		override.At = time.Now().UTC()
-	}
-	s.overrides = append(s.overrides, override)
-	return nil
-}
-
-func (s *MemoryStore) Denies(context.Context) ([]Deny, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	out := make([]Deny, len(s.denies))
-	copy(out, s.denies)
-	return out, nil
-}
-
-func (s *MemoryStore) SaveDeny(_ context.Context, deny Deny) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for index, existing := range s.denies {
-		if existing.User == deny.User && existing.Agent == deny.Agent {
-			deny.ID = existing.ID
-			s.denies[index] = deny
-			return nil
-		}
-	}
-	s.nextID++
-	deny.ID = s.nextID
-	if deny.At.IsZero() {
-		deny.At = time.Now().UTC()
-	}
-	s.denies = append(s.denies, deny)
-	return nil
-}
-
-func (s *MemoryStore) RemoveDeny(_ context.Context, user, agent string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for index, existing := range s.denies {
-		if existing.User == user && existing.Agent == agent {
-			s.denies = append(s.denies[:index], s.denies[index+1:]...)
-			return nil
-		}
-	}
-	return ErrNotFound
 }

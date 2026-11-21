@@ -6,7 +6,7 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 
 | Module | Version | Timezone | Language | Selection | Global language | Global locale | Count |
 | --- | --- | --- | --- | --- | --- | --- | ---: |
-| [ai_agent](#ai_agent) | 0.1.0-r3 | configured | supported | deployment_default | applied | not_consumed | 2 |
+| [ai_agent](#ai_agent) | 0.1.0-r4 | configured | supported | deployment_default | applied | not_consumed | 2 |
 | [bookkeeping](#bookkeeping) | 0.1.0-r1 | configured | fixed | none | not_consumed | not_consumed | 1 |
 | [casdoor](#casdoor) | 3.143.0-r13 | container | supported | application | applied | not_consumed | 2 |
 | [collabora](#collabora) | 26.4.2-r7 | container | supported | integration | not_consumed | not_consumed | 43 |
@@ -36,7 +36,7 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 
 ## ai_agent
 
-- **Version / 版本：** `0.1.0-r3`; reviewed 2026-09-05
+- **Version / 版本：** `0.1.0-r4`; reviewed 2026-09-05
 - **Timezone / 时区：** `configured` — The orchestrator inherits ANAS TZ and renders every timestamp it writes into a status comment, a schedule or an audit record in that zone; the database stores UTC.
 - **Language / 语言：** `supported`, `deployment_default` — the orchestrator's own writing -- status comments, refusal and downgrade explanations, and generated issue form templates
 - **ANAS globals / 全局默认：** `default_language=applied`; `default_locale=not_consumed`

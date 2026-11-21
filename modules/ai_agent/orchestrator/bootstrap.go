@@ -55,9 +55,10 @@ const credentialMaxAge = 30 * 24 * time.Hour
 // job (AGENT-R-006).
 //
 // The set is not free to grow. A token limited to repositories may carry only
-// read:issue, write:issue, read:repository and write:repository -- 15.0.7
-// refuses the combination with a 400 -- so adding a scope such as read:user
-// would silently trade the repository restriction away for it.
+// read:issue, write:issue, read:repository and write:repository -- measured on
+// 15.0.7 (a 400 otherwise); 17.0.1 still runs authz.ValidateAccessToken on
+// repository-limited tokens -- so adding a scope such as read:user would
+// silently trade the repository restriction away for it.
 var discussionScopes = []string{"read:repository", "read:issue", "write:issue"}
 
 // repositoryScopedScopes is the whole set a repository-limited token may carry
@@ -69,8 +70,8 @@ var repositoryScopedScopes = []string{
 
 // TokenScoping records whether this Forgejo can limit a token to specific
 // repositories. It is discovered rather than assumed, because the answer
-// decides the shape of the identity model and the fixed 15.0.7 baseline has
-// not been probed yet (AGENT-R-006).
+// decides the shape of the identity model and the 17.0.1 baseline has not been
+// verified against a live instance yet (AGENT-R-006).
 type TokenScoping string
 
 const (

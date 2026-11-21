@@ -114,11 +114,9 @@ func TestEnsureUserReturnsAnExistingAccountUnchanged(t *testing.T) {
 	}
 }
 
-// AGENT-R-006: the token request goes to the only endpoint the pinned 15.0.7
-// has, names the agent through `Sudo`, and carries `repositories` as objects.
-// Every one of those three was wrong before the probe against the real image:
-// `/admin/users/{u}/tokens` is a 404, token auth is refused, and an
-// `owner/name` string fails to unmarshal.
+// AGENT-R-006: on the Forgejo 17.0.1 baseline the token is minted through the
+// administrator endpoint for the agent, without impersonation, and carries
+// `repositories` as objects; an `owner/name` string fails to unmarshal.
 func TestCreateTokenSendsScopesAndRepositories(t *testing.T) {
 	client, stub, redactor := newStubClient(t, func(recordedRequest) (int, string) {
 		return http.StatusCreated, `{"id":9,"name":"anas-ai-agent","sha1":"a-freshly-minted-token","scopes":["read:repository"]}`
@@ -131,15 +129,12 @@ func TestCreateTokenSendsScopesAndRepositories(t *testing.T) {
 	if token.ID != 9 || token.Token != "a-freshly-minted-token" {
 		t.Fatalf("token = %+v", token)
 	}
-	if stub.requests[0].Path != "/api/v1/users/agent-x/tokens" {
-		t.Fatalf("path = %q; /api/v1/admin/users/{u}/tokens does not exist on 15.0.7", stub.requests[0].Path)
+	if stub.requests[0].Path != "/api/v1/admin/users/agent-x/tokens" {
+		t.Fatalf("path = %q, want the administrator token endpoint", stub.requests[0].Path)
 	}
-	if stub.requests[0].Sudo != "agent-x" {
-		t.Fatal("the request did not act as the agent, so the token would be minted for the administrator")
+	if stub.requests[0].Sudo != "" {
+		t.Fatalf("Sudo = %q; the admin endpoint names the account in its path", stub.requests[0].Sudo)
 	}
-	// Token creation is the one call that must present the administrator's
-	// password: 15.0.7 answers token authentication with "auth method not
-	// allowed".
 	if stub.requests[0].Auth != "anas_ai_agent:an-administrator-password" {
 		t.Fatalf("auth = %q, want basic auth", stub.requests[0].Auth)
 	}
@@ -185,15 +180,21 @@ func TestEnsureCollaboratorGrantsReadAccess(t *testing.T) {
 	}
 }
 
-func TestDeleteTokenUsesTheUserScopedPath(t *testing.T) {
+func TestTokenListAndDeleteUseTheAdminPath(t *testing.T) {
 	client, stub, _ := newStubClient(t, func(recordedRequest) (int, string) {
 		return http.StatusNoContent, ""
 	})
 	if err := client.DeleteToken(context.Background(), "agent-x", 9); err != nil {
 		t.Fatalf("DeleteToken: %v", err)
 	}
-	if stub.requests[0].Path != "/api/v1/users/agent-x/tokens/9" || stub.requests[0].Sudo != "agent-x" {
+	if stub.requests[0].Path != "/api/v1/admin/users/agent-x/tokens/9" || stub.requests[0].Sudo != "" {
 		t.Fatalf("request = %s (Sudo %q)", stub.requests[0].Path, stub.requests[0].Sudo)
+	}
+	stub.requests = nil
+	// The stub answers 204 with no body; only the request shape matters here.
+	_, _ = client.ListTokens(context.Background(), "agent-x")
+	if stub.requests[0].Method != http.MethodGet || stub.requests[0].Path != "/api/v1/admin/users/agent-x/tokens" || stub.requests[0].Sudo != "" {
+		t.Fatalf("list request = %s %s (Sudo %q)", stub.requests[0].Method, stub.requests[0].Path, stub.requests[0].Sudo)
 	}
 }
 
@@ -258,7 +259,10 @@ func TestDeletesTolerateAnAlreadyAbsentObject(t *testing.T) {
 // AGENT-R-013: the reconciliation read asks Forgejo for what changed, with the
 // cursor expressed the way the API expects it.
 func TestIssuesUpdatedSinceSendsTheCursor(t *testing.T) {
-	client, stub, _ := newStubClient(t, func(recordedRequest) (int, string) {
+	client, stub, _ := newStubClient(t, func(req recordedRequest) (int, string) {
+		if !strings.Contains(req.Query, "page=1&") {
+			return http.StatusOK, `[]`
+		}
 		return http.StatusOK, `[{"number":12,"updated_at":"2026-09-05T10:00:00Z","state":"open","user":{"login":"alice"}}]`
 	})
 	since := time.Date(2026, 9, 5, 9, 0, 0, 0, time.UTC)

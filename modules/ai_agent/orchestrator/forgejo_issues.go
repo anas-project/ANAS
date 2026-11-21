@@ -327,6 +327,10 @@ func (c issuesClient) RemoveLabel(ctx context.Context, repo Repo, number int, la
 func (c issuesClient) Comments(ctx context.Context, repo Repo, number int) ([]Comment, error) {
 	var comments []Comment
 	path := c.repoPath(repo, "/issues/"+strconv.Itoa(number)+"/comments")
+	// Forgejo 16.0.5 returns all issue comments here; unlike the repository
+	// issue list and timeline endpoints, it ignores page/limit. Looping on
+	// page would request the same comments repeatedly. See issueGetComments
+	// in the fixed version's OpenAPI and reliability_live_test.go.
 	if err := c.do(ctx, http.MethodGet, path, nil, &comments, nil, http.StatusOK); err != nil {
 		return nil, fmt.Errorf("read comments on %s#%d: %w", repo, number, err)
 	}

@@ -43,7 +43,6 @@
     "ai_agent.language",
     "ai_agent.reconcile_interval_seconds",
     "ai_agent.repository_allowlist",
-    "ai_agent.workspace_scope",
     "bookkeeping.db_type",
     "bookkeeping.domain_prefix",
     "bookkeeping.iam_protocol",

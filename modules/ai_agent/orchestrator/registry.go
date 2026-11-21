@@ -6,16 +6,15 @@ import (
 	"strings"
 )
 
-// Action is one class of thing an agent may be asked to do. The three values
-// are the whole vocabulary: the permission model (AGENT-R-031) derives a set of
-// them from a Forgejo repository permission, and every command and label maps
-// onto one of them.
+// Action describes work, not a hierarchy of human permissions. All usage
+// group members share the same authorization checks (AGENT-R-032).
 type Action string
 
 const (
-	ActionReply   Action = "reply"
-	ActionPlan    Action = "plan"
-	ActionExecute Action = "execute"
+	ActionReply    Action = "reply"
+	ActionPlan     Action = "plan"
+	ActionExecute  Action = "execute"
+	ActionTerminal Action = "terminal"
 	// ActionHost is not a permission; it records that a runtime is able to
 	// chair a multi-agent round table. It lives here because the registry is
 	// the only place allowed to describe what a runtime can do.
@@ -106,11 +105,6 @@ func (r Runtime) ValidateModel(value string) error {
 	return fmt.Errorf("runtime %q rejects model %q; allowed values are %s",
 		r.ID, value, strings.Join(r.Models, ", "))
 }
-
-// CapabilityGroup is the directory group that grants deployment-level use of
-// this runtime. It is generated, never written by hand, so a new registry entry
-// cannot be forgotten in the directory (AGENT-R-032, AGENT-R-059).
-func (r Runtime) CapabilityGroup() string { return "CAP_ai_agent_" + r.ID }
 
 // Registry is the set of runtimes a deployment has turned on.
 type Registry struct {
@@ -236,16 +230,6 @@ func (r *Registry) Accounts() []string {
 		accounts = append(accounts, entry.Account)
 	}
 	return accounts
-}
-
-// CapabilityGroups lists the directory groups that grant use of the enabled
-// runtimes.
-func (r *Registry) CapabilityGroups() []string {
-	groups := make([]string, 0, len(r.entries))
-	for _, entry := range r.entries {
-		groups = append(groups, entry.CapabilityGroup())
-	}
-	return groups
 }
 
 // Hosts lists the runtimes allowed to chair a round table.

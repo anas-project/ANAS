@@ -54,7 +54,6 @@ type Config struct {
 	WebhookURL       string
 	RepositoryAllow  []Repo
 	Runtimes         *Registry
-	WorkspaceScope   string
 	EgressAllowlist  []string
 	DailyBudgetUSD   int
 	JobWallclock     time.Duration
@@ -68,6 +67,12 @@ type Config struct {
 	// the module is switched off.
 	Lease      computeclient.Lease
 	LeaseError error
+
+	// Directory is the read-only LDAPS binding the policy engine checks
+	// CAP_ai_agent_use against. It is empty when the deployment delivers none,
+	// and then every request is refused. DirectoryCAFile verifies the server.
+	Directory       DirectoryConfig
+	DirectoryCAFile string
 }
 
 // AllowsRepo reports whether events for a repository may be processed at all.
@@ -95,16 +100,15 @@ func loadConfig(lookup func(string) string) (Config, error) {
 	get := func(key string) string { return strings.TrimSpace(lookup(key)) }
 
 	cfg := Config{
-		Enabled:        get("AI_AGENT_ENABLED") == "true",
-		Listen:         valueOr(get("AI_AGENT_LISTEN"), ":8130"),
-		Language:       valueOr(get("AI_AGENT_LANGUAGE"), "en"),
-		ForgejoURL:     strings.TrimRight(get("AI_AGENT_FORGEJO_URL"), "/"),
-		AdminUsername:  get("AI_AGENT_FORGEJO_ADMIN_USERNAME"),
-		AdminPassword:  lookup("AI_AGENT_FORGEJO_ADMIN_PASSWORD"),
-		WebhookSecret:  lookup("AI_AGENT_WEBHOOK_SECRET"),
-		WebhookURL:     get("AI_AGENT_WEBHOOK_URL"),
-		WorkspaceScope: valueOr(get("AI_AGENT_WORKSPACE_SCOPE"), "repo"),
-		SessionRoot:    valueOr(get("AI_AGENT_SESSION_ROOT"), "/var/lib/anas-ai-agent/sessions"),
+		Enabled:       get("AI_AGENT_ENABLED") == "true",
+		Listen:        valueOr(get("AI_AGENT_LISTEN"), ":8130"),
+		Language:      valueOr(get("AI_AGENT_LANGUAGE"), "en"),
+		ForgejoURL:    strings.TrimRight(get("AI_AGENT_FORGEJO_URL"), "/"),
+		AdminUsername: get("AI_AGENT_FORGEJO_ADMIN_USERNAME"),
+		AdminPassword: lookup("AI_AGENT_FORGEJO_ADMIN_PASSWORD"),
+		WebhookSecret: lookup("AI_AGENT_WEBHOOK_SECRET"),
+		WebhookURL:    get("AI_AGENT_WEBHOOK_URL"),
+		SessionRoot:   valueOr(get("AI_AGENT_SESSION_ROOT"), "/var/lib/anas-ai-agent/sessions"),
 	}
 
 	var err error
@@ -121,12 +125,6 @@ func loadConfig(lookup func(string) string) (Config, error) {
 		return Config{}, fmt.Errorf("AI_AGENT_RECONCILE_INTERVAL_SECONDS: %w", err)
 	}
 	cfg.ReconcileEvery = time.Duration(reconcile) * time.Second
-
-	switch cfg.WorkspaceScope {
-	case "repo", "job":
-	default:
-		return Config{}, fmt.Errorf("AI_AGENT_WORKSPACE_SCOPE must be repo or job, got %q", cfg.WorkspaceScope)
-	}
 
 	for _, entry := range splitList(get("AI_AGENT_REPOSITORY_ALLOWLIST")) {
 		repo, err := ParseRepo(entry)
@@ -156,6 +154,16 @@ func loadConfig(lookup func(string) string) (Config, error) {
 	}
 
 	cfg.Lease, cfg.LeaseError = computeclient.LeaseFromLookup(lookup, "ai_agent", "work_instances")
+
+	cfg.Directory = DirectoryConfig{
+		URL: get("AI_AGENT_LDAP_URL"), BindDN: get("AI_AGENT_LDAP_BIND_DN"),
+		Password: lookup("AI_AGENT_LDAP_BIND_PASSWORD"), UsersDN: get("AI_AGENT_LDAP_USERS_DN"),
+		GroupsDN: get("AI_AGENT_LDAP_GROUPS_DN"), AnchorAttribute: get("AI_AGENT_LDAP_ANCHOR_ATTRIBUTE"),
+	}
+	if capDN := get("AI_AGENT_LDAP_CAP_DN"); capDN != "" {
+		cfg.Directory.UsageGroupDN = "CN=" + UsageGroup + "," + capDN
+	}
+	cfg.DirectoryCAFile = valueOr(get("AI_AGENT_LDAP_CA_FILE"), "/etc/ssl/certs/anas-internal-ca.crt")
 
 	if !cfg.Enabled {
 		return cfg, nil

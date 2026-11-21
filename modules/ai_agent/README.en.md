@@ -10,7 +10,7 @@ pull request from an isolated instance. Every step is authorized, audited, inter
 | Item | Value |
 | --- | --- |
 | Module | `ai_agent` |
-| Version / revision | `0.1.0-r3` |
+| Version / revision | `0.1.0-r4` |
 | Status | `developing` |
 | Category | `app` |
 | Runtime | `compose` |
@@ -26,40 +26,82 @@ documentation lives in this directory and moves with it when it is split out:
 | [Orchestration design](docs/architecture/orchestration-design.md) | Interaction model, identity and credentials, architecture, permissions, security boundaries, roadmap |
 | [Technical implementation](docs/technical.md) | Control-plane structure and security boundaries |
 | [Forgejo interoperation rules](docs/forgejo-interop.md) | Boundaries and conventions to follow before changing `orchestrator` code |
-| [Requirements](dev-docs/requirements/ai-agent.md) | Requirement matrix and the upstream facts verified against the pinned `forgejo 15.0.7` |
+| [Requirements](dev-docs/requirements/ai-agent.md) | Requirement matrix, the 17.0.1 target, and historical tests of older versions |
 | [Implementation plan](dev-docs/plans/ai-agent.md) | Milestones, checklists and e2e records |
+| [2026-10-13 persistence review](https://github.com/anas-project/ANAS/blob/master/dev-docs/reviews/2026-10-13-persistent-storage-contract-review.md) | Chinese review: eight findings on directory fields, volume archives and in-place recovery |
+| [Persistence and recovery](docs/architecture/persistence-and-recovery.md) | Chinese design: selected same-host pool, Module directory declarations, authentication volumes, contract changes and recovery |
+| [DATA_PATH storage options](docs/research/data-path-storage-options.md) | Selection rationale; remote transfer remains historical comparison |
+| [Central accounts and CLIProxyAPI](docs/research/central-accounts-and-cliproxyapi.md) | Chinese research: admin-managed accounts, concurrent projects, native login/cancellation and proxy comparison; proxy not selected |
 | [Kanban integration research](docs/research/kanban-integration.md) | Original research on candidate runtimes and kanban integration |
+| [2026-10-16 requirements review](dev-docs/reviews/2026-10-16-requirements-review.md) | Chinese review: conflicts with the current design, phase-one scope cuts and additions |
+| [2026-10-13 orchestration review](dev-docs/reviews/2026-10-13-orchestration-design-review.md) | Chinese review: discussion containers, parallel credentials, budget units, result handoff and directory authorization |
+| [2026-10-09 instance review](dev-docs/reviews/2026-10-09-agent-instance-design-review.md) | Multi-account instances, current call paths and unresolved design findings |
 | [Design review](dev-docs/reviews/2026-09-05-orchestration-design-review.md) | Review snapshot of the 2026-09-05 baseline |
 
 ## How far the implementation has got
 
-The module lands milestone by milestone against its [plan](dev-docs/plans/ai-agent.md).
-**M1, M2, M3 and M5 are complete**:
+The module remains `developing`. The running service wires identity bootstrap, webhook persistence,
+periodic reconciliation and, since 2026-11-11, a minimal inbox consumer: when an issue comment explicitly
+`@`-mentions an agent account, the single-group policy decides and that agent posts one reply in the issue.
+Model execution is not connected (compute lacks a bidirectional persistent CLI channel and job exit
+confirmation), so the reply only states that no answer was generated; the Forgejo identity reader (any external
+authentication source, local accounts refused) and the read-only LDAPS directory reader are wired; the live IAM
+and Samba path is unverified. It does not yet provide automatic discussion, document generation or code execution. Historical component
+and live-dependency results remain in the [plan](dev-docs/plans/ai-agent.md).
 
-- M1: the module skeleton, Compose topology, hook and configuration contract; unattended issue and
-  rotation of each agent's Forgejo account, token and SSH key; system webhook registration,
-  signature-checked ingress, an inbox, a fast `202`, periodic reconciliation and self-trigger filtering;
-- M2: issue form template generation and answer parsing, status comments and commands, reaction
-  acknowledgements, serialized turns, documents committed through the contents API, frozen execution
-  inputs and the onboarding issue;
-- M3: repository-permission derivation, `CAP_ai_agent_*` directory-group projection, the immediate
-  veto table, decision auditing and the re-check before a job starts;
-- M5: pre-execution estimates and `due_date` checks, queue ordering, the `now`/`at`/`on`/`hold`
-  timings, tracked-time write-back and the pinned queue issue.
+The target model is **one CLI + one model account per controllable Agent**, for example
+`codex(xx@gmail.com)`, `codex(work.api)` and `pi(test.api)`. These instances have stable `agent_id`
+values, separate authentication and work context and their own Forgejo bot identities. The current
+`agent_runtimes` registry still permits only one entry per CLI; the multi-account configuration in
+the [design](docs/architecture/orchestration-design.md) is a proposal, not a usable config.
 
-**Not yet implemented**: M4 (execution instances, branches and pull requests, execution issues,
-cancellation and idempotency), M6 (records and session views), M7 (real deployment acceptance) and
-M8 (the added interaction and safety constraints). M4 is blocked on real-host acceptance of the
-`compute` provider, so today the module discusses, produces documents, decides permissions and
-queues work, but **never runs a code job**. Its status therefore stays `developing`.
+Execution, credential recovery, directory projection and the complete service loop remain blocked
+or incomplete. See the [2026-10-09 review](dev-docs/reviews/2026-10-09-agent-instance-design-review.md).
+
+The confirmed phase-one design (2026-10-15) uses **one container per Agent, with concurrent projects and no project
+security isolation**. Discussion, planning and execution share that container. Each job still has its own working directory,
+explicit session binding and task branch. Different Agents and the host/control plane retain their boundaries; projects
+inside one Agent container can access each other. The control plane publishes task branches and PRs without giving Git write
+credentials to the CLI.
+
+Mode 1 prioritizes native login and refresh. The design pins Codex `0.162.1` to one app-server with multiple threads,
+Claude Code stable `2.1.287` to native credentials and separate job processes (concurrent refresh still needs live validation),
+and `@earendil-works/pi-coding-agent@1.2.0` to its native file lock. The administrator signs in each Agent once; projects need
+no separate login. Native refresh handles normal expiry; invalid credentials require administrator reauthentication.
+Mode 2 (CLIProxyAPI) remains a proposal. No token distribution or synchronization service is added. See
+[design §5.5–5.6](docs/architecture/orchestration-design.md) and [fixed-version research §9](docs/research/central-accounts-and-cliproxyapi.md).
+
+`/stop` discards all trailing text, excludes the entire command comment from model context, and makes no model call.
+It cancels only the selected task and must confirm its tools have stopped; stopping the shared container is not a task-level
+fallback. Other controls consume only declared arguments. Status comments are program-owned. Cancellation, RPC transport
+and context exclusion are not yet wired, so this describes the target rather than available behavior.
+
+Incus and DATA_PATH share a host, with the managed pool below DATA_PATH. Modules declare persistence; each Agent container
+mounts only its authentication volume. Whole homes, full clones and CLI session caches are not backed up; necessary
+unpublished changes are saved separately as result artifacts.
+Database records, required unpublished artifacts and auth volumes form one recovery point. Backup must stop every task and
+refresh writer in that Agent. Recovery must continue correct work without restoring CLI internals. Template changes can be
+requested through issues and take effect after a PR merges. The database currently retains webhook payloads, not a complete
+issue/comment mirror.
+
+Recovering progress after a container stops is required in phase one. Before a normal stop, every task must save its necessary
+unpublished changes, Git baseline and progress; failure blocks normal shutdown or rebuild. On startup, reconcile commits/PRs,
+authorization and budgets before resuming a session or rebuilding context. Abnormal termination only guarantees recovery from
+the last confirmed checkpoint; later unsaved progress may be lost. Tasks stopped by a user with `/stop` do not restart
+automatically. See the [progress recovery design](docs/architecture/persistence-and-recovery.md).
+This functionality is not implemented.
+
+Forgejo 17.0.1 (matching the `forgejo` Module) and the CLI versions above are design baselines. Runtime registrations and images have
+not been upgraded. Persistence, Provider backup/restore, login concurrency and task-level cancellation remain unaccepted.
+Those execution paths remain unimplemented. Single-group policy component progress is described below.
 
 ## Boundaries
 
 It does **not**:
 
-- take the host Docker socket, a host directory mount, or any privilege;
-- run model-generated code on the ANAS core host -- that only happens inside a disposable instance
-  leased through the `compute` contract;
+- take the host Docker socket, arbitrary host directories, or privileges; only declared module data/config mounts are allowed;
+- run model-generated code in the control-plane process or host shell; code runs only inside Agent containers
+  managed through the `compute` contract;
 - write the administrative credential, an agent token or an SSH private key into an issue, a comment,
   a log, an image or a deployment manifest;
 - merge pull requests or approve high-risk changes on its own.
@@ -109,92 +151,60 @@ modules:
 ## Identity and credentials
 
 Every agent gets its own Forgejo account (`agent-<id>`), created unattended through the admin API and
-never used to sign in. Its token is limited by scope and by repository: during discussion it holds
-only `read:repository`, `write:issue` and `read:user`, and write access to a repository is added for
-the duration of an execution job.
+never used for interactive sign-in. Tokens are limited to the repositories and operations they need;
+discussion can also publish allowed documents and therefore needs a controlled repository write path.
 
-The pinned `forgejo 15.0.7` was probed and **does support repository limiting**, so the intended model
-applies and the degradation is not in use. The same probe pinned down three boundaries:
+The target is **Forgejo 17.0.1**: the control plane uses its dedicated administrator account with
+`/admin/users/{u}/tokens`, without `Sudo` impersonation. Each agent receives repository-limited credentials;
+document publishing uses repository write access in the control plane plus explicit path checks. Non-document changes
+still require execution approval. Token scopes do not enforce directory restrictions.
 
-- tokens are minted at `POST /users/{u}/tokens` -- `/admin/users/{u}/tokens` is a 404 -- and only with
-  the administrator's **basic auth** plus a `Sudo: <account>` header;
-- a repository-limited token may carry only `read:issue`, `write:issue`, `read:repository` and
-  `write:repository`; one more scope makes it a 400, so the discussion scope set cannot grow;
-- the agent has to be a `read` collaborator before the token can name the repository, or upstream
-  reports the repository as non-existent.
+The client now uses the administrator endpoint with password authentication. TokenSink and model execution are
+not fully wired. New-version scopes, repository isolation and rotation have not been tested against a live deployment.
+Historical 15.0.7 results remain in requirement section 15 and do not count as 17.0.1 acceptance. Rotation retains
+generation names and the issue-new, persist, revoke-old sequence; compensation and restart recovery need verification.
 
-The limit applies to repository **content and writes**: an out-of-scope repository answers 403 on
-contents and 404 on opening an issue, but its **metadata still reads** (`GET /repos/{o}/{r}` is 200).
-It is a least-privilege mechanism, not a way to hide a repository.
+### Single usage group (components implemented; runtime integration pending)
 
-The degradation (one account per agent per repository, `agent-<id>-<repo digest>`) stays behind
-`TokenScoping` for a future version that withdraws the capability.
+Only Samba AD group `CAP_ai_agent_use` grants usage. Active members may operate every enabled Agent;
+administrators must join too. The Hook declares only `ai_agent_use` and does not migrate legacy members.
+`PolicyEngine` no longer derives action tiers from repository roles or reads personal overrides/vetoes.
+Repository roles establish visibility; members with read access may request execution and terminal operations.
+Repository-scoped bot credentials, task approvals, budgets and branch protection remain required.
 
-Rotation issues the replacement, confirms it is stored, and only then revokes the predecessor. A
-failure at any step revokes the credential just issued, so a failed rotation leaves exactly one live
-credential and never two. It is driven by **credential age**, not by anyone remembering: the periodic
-reconciliation replaces any token or SSH key older than 30 days. Names carry the generation
-(`anas-ai-agent-g<N>`): upstream requires a token name and a key title to be unique per user, and
-issuing before revoking necessarily makes the two coexist, so reusing the name fails at the first step.
+Every decision reads current Forgejo access and directory membership; identity, query or audit failures deny access.
+`Recheck` requires the identity frozen at approval. The entrypoint calls `Decide` only on the `@` reply path; both identity readers are wired;
+directory events, durable approvals, task cancellation and publication checks remain unwired.
+Revocation followed by rejoining must not revive old approvals, but that complete behavior is not implemented.
+See [design section 6](docs/architecture/orchestration-design.md#6-权限模型) and the implementation plan.
 
 ### Directory attribute changes
 
-This Module has two kinds of user, with different obligations:
+Agent bots are local Forgejo machine accounts. The following applies to human operators.
 
-- **Agent accounts** (`agent-<id>`) are machine accounts the orchestrator creates unattended in
-  Forgejo. They **do not come from the directory** and this section does not apply to them;
-- **People** — those who raise issues, give instructions, and attach to terminals — **do come from the
-  directory**, arriving through Forgejo's OIDC login. This section is about them.
+**The identity is the combination of fixed Forgejo user ID, an external authentication source and stable directory
+anchor.** A username only locates the API resource. `RequestForEvent` takes `sender.id` from the original verified,
+stored webhook; issue authors and reconciliation hints cannot supply approval identity. The repository-permission
+response must contain the matching user ID, an external source (`source_id > 0`), active account and `login_name`;
+local accounts are refused. The Forgejo that ANAS configures has only the IAM OIDC source, so the exact source ID is
+not checked; adding a second external source by hand breaks that premise. `login_name` identifies the directory
+account only if IAM uses the directory anchor as its OIDC `sub` (not yet verified live).
 
-**Matching key: the Forgejo username (`login`).** The orchestrator attaches to no directory and never
-reads the OIDC `sub`; the person it knows is the `sender.login` in a Forgejo webhook. Every piece of
-authorization state is keyed on that string: `agent_grant.username` (PRIMARY KEY),
-`agent_grant_deny.username`, `policy_override.username`, and `audit_record.subject`.
+The remaining `DIRKEY-R-004` gap is **verification and deployment wiring of the real IAM → Forgejo binding**.
+Field presence alone does not prove this binding. There is no fallback through usernames, email or a manual member map.
 
-**That is a label, not a permanent identity key, and the gap is declared here per `DIRKEY-R-004`.**
-It works today only because a Forgejo username is written once at account creation and frozen
-thereafter (see the section of the same name in the [`forgejo` README](/reference/modules/forgejo/)),
-so a directory rename does not change it — **a property inherited from an upstream implementation that
-this Module cannot guarantee, and one that is itself still `inferred` over in `forgejo`.**
-
-The gap has two real consequences:
-
-1. **Where the Provider's `sub` is the login name (`llng`), a directory rename creates a second
-   Forgejo account whose username is the new name** — and the `agent_grant_deny` veto entry aimed at
-   the old name **no longer matches**. A vetoed person escapes their veto simply by being renamed,
-   which is fail-open;
-2. When a username is recycled, the `agent_grant` snapshot may still apply the previous holder's
-   ceiling to the newcomer for the length of its TTL.
-
-| Directory change | What the orchestrator does | Evidence |
+| Directory change | Current component behavior | Evidence boundary |
 | --- | --- | --- |
-| `sAMAccountName` changes | No effect where the Forgejo username is frozen (`authentik`/`casdoor`) and all authorization state keeps matching. On an `llng` deployment it is equivalent to replacing the person: the new account has no old grant snapshot **and no old veto entry** | the Forgejo username being frozen: `inferred` (see the section of the same name in `forgejo`; not probed); the key being the username: `verified` (the four table DDLs in `orchestrator/postgres.go`) |
-| `mail` changes | Takes no part whatsoever; the orchestrator never reads email | `verified` (neither the four tables nor the envelope in `ingress.go` carries an email field) |
-| `displayName` and other profile attributes | Take no part and are not stored | `verified` (same) |
-| Direct or recursive group membership changes | **Re-derived on a TTL, not in real time**: once `PolicyEngine.grant`'s snapshot expires it re-reads Forgejo team names through `UserTeams`, and `GrantFromTeams` recognizes only groups with the `CAP_ai_agent_*` prefix. The directory-group→Forgejo-team projection itself happens at that user's **next OIDC login**, so the full-chain latency is "directory event → next login → snapshot TTL expiry" | the projection recognizing only the `CAP_` prefix and only ever subtracting: `verified`, entry `modules/ai_agent/orchestrator/policy_test.go`; end-to-end latency: `inferred` |
-| Account disabled | The user can no longer sign in to Forgejo (adjudicated by `forgejo` and the IAM) and therefore cannot trigger jobs by commenting. **But the grant snapshot survives for its TTL**, and **jobs already queued or running are not cancelled** | `inferred` |
-| Account deleted | As above. The orchestrator holds no assets the user "owns"; `audit_record` retains their history by design, which is an audit requirement rather than residual authorization | `inferred` |
-| Identifier recycled and reassigned | Once a newcomer receives the recycled username: the `agent_grant` snapshot may still hold the previous holder's ceiling for its TTL (**a fail-open window**), while the `agent_grant_deny` veto entry **lands wrongly on the newcomer** (fail-closed — noisy but safe). Both are corrected by `GrantFromTeams` from the newcomer's real teams once the snapshot expires | `inferred` |
+| Login, email or display-name change | None is an authorization key; missing API lookup or changed fixed ID denies | Component tests; real rename/OIDC binding pending |
+| Direct, nested or primary-group membership change | Fresh read-only LDAPS lookup; no next-login or team snapshot dependency | Query/failure unit tests; real Samba semantics pending |
+| Disabled, expired or deleted account | Deny inactive accounts or missing/ambiguous anchors | Components tested; directory events and running-task cancellation pending |
+| Reused username or directory path | Verify fixed identity and resolve the anchor again during membership lookup | Identity replacement and in-flight account changes tested |
+| Rejoin after removal | New requests reread membership; old approvals must stay invalid | Durable approval invalidation is not implemented |
 
-**Fallback path** — what operations must do for every "no automatic path" row above:
-
-1. When a person is disabled or deleted in the directory, in addition to `forgejo`'s revocation
-   actions, **write an `agent-grant deny` veto against that username in the orchestrator** and confirm
-   they have no queued or running jobs (cancel them if they do);
-2. **A rename requires migrating authorization state by hand**: record that user's entries in
-   `agent_grant_deny` and `policy_override` before the rename and recreate them under the new username
-   afterwards. There is no automatic path;
-3. **Directory-side process constraint**: usernames must never be recycled. Until `DIRKEY-R-008` lands
-   and the orchestrator keys authorization on the anchor, this is discipline, not a technical
-   guarantee.
-
-**`DIRKEY-R-006` applicability**: `agent_grant_deny` (the immediate veto table) and `policy_override`
-(an overrides table that can only narrow) are both **revoke-only, never-grant** mechanisms, so
-`DIRKEY-R-006` permits them to match by label when no anchor is available. The cost of a misjudgment
-is an erroneous revocation — noisy and recoverable. Recovery is manual: an administrator rewrites the
-entry under the new username, and **there is no automatic restoration path**. `agent_grant` does not
-fall under that exception, because it is the granting direction; it keeps the risk to a single TTL
-window by re-deriving from the current teams on every expiry, not by trusting the label itself.
+The code no longer reads or writes `agent_grant`, `agent_grant_deny` or `policy_override`. Existing tables retain
+history without importing authorization or deleting data. New audits include fixed user ID, source, anchor,
+Agent and event ID; legacy audit identities remain unknown rather than being inferred from old usernames.
+The former `DIRKEY-R-006` username-based revocation exception is no longer used.
 
 ## Event ingress
 
@@ -213,8 +223,15 @@ No business logic runs on the request path. **A repeated delivery producing one 
 rests on two things: the delivery-id primary key covers "the same delivery arrived twice", and the
 outbox idempotency key covers "the same change arrived once by webhook and once by reconciliation".
 
-Reconciliation sweeps `updated_at` per repository behind a cursor to recover deliveries the webhook
-never made, through the same filtering and dedupe path.
+Reconciliation reads all issue pages and persists the scan before advancing its per-repository `updated_at` cursor.
+The next scan overlaps by one second and deduplicates by delivery ID. Forgejo 17.0.1 returns all comments on one
+issue in a single response and ignores `page/limit` (measured on 16.0.5, same in 17.0.1 source). The client follows that contract and rejects incomplete
+responses or those beyond the existing 4 MiB response limit instead of using partial context.
+
+The 2026-10-23 component fixes allow outbox retry only when no external write occurred; unknown outcomes require
+reconciliation instead of silent success or blind replay. Only confirmed-success `JobDone` dependencies release
+downstream jobs; missing/canceled/failed predecessors remain blocking. These local fixes do not establish a wired
+event consumer, real delivery verification or complete runtime recovery. See the [technical notes](docs/technical.en.md).
 
 ## Configuration
 
@@ -234,14 +251,13 @@ rendered module-private key; it is not the preferred configuration interface.
 | `ai_agent.db_name` | string | — | `ai_agent` | `static` | `AI_AGENT_DB_NAME` | no | no | no | no: `migrate-ai-agent-database` | `data_migrate` | Name of the database holding the orchestration state |
 | `ai_agent.db_type` | enum (`auto`, `postgres`) | — | `auto` | `static` | `AI_AGENT_DB_TYPE` | no | no | no | no: `migrate-ai-agent-database` | `data_migrate` | Database interface for the orchestration state; postgres only |
 | `ai_agent.domain_prefix` | string | `length: 1..63`; `pattern: ^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$` | `agent` | `static` | `AI_AGENT_DOMAIN_PREFIX` | no | no | no | yes | `container_recreate` | Hostname prefix of the webhook ingress; changing it re-registers the webhook |
-| `ai_agent.egress_allowlist` | string | `pattern: ^(?:[a-z0-9.*-]{1,253}(?::[0-9]{1,5})?(?:,[a-z0-9.*-]{1,253}(?::[0-9]{1,5})?)*)?$` | `""` | `static` | `AI_AGENT_EGRESS_ALLOWLIST` | no | no | no | yes | `reconcile` | The only destinations a work instance may reach; everything else is denied |
+| `ai_agent.egress_allowlist` | string | `pattern: ^(?:[a-z0-9.*-]{1,253}(?::[0-9]{1,5})?(?:,[a-z0-9.*-]{1,253}(?::[0-9]{1,5})?)*)?$` | `""` | `static` | `AI_AGENT_EGRESS_ALLOWLIST` | no | no | no | yes | `reconcile` | Extra destinations work instances may reach besides ANAS Modules; not enforced yet, so instances currently reach ANAS Modules only |
 | `ai_agent.enabled` | bool | — | `false` | `static` | `AI_AGENT_ENABLED` | no | no | no | yes | `container_recreate` | The single feature switch; turning it on requires the administrative credential, the repository allowlist, pinned images and a compute binding together |
 | `ai_agent.execution_isolation` | enum (`auto`, `incus_container`, `incus_vm`) | — | `auto` | `static` | `AI_AGENT_EXECUTION_ISOLATION` | no | no | no | yes | `container_recreate` | Isolation tier requested from the compute provider: a system container shares the host kernel, a VM has its own |
 | `ai_agent.job_wallclock_minutes` | int | `1..1440` | `60` | `static` | `AI_AGENT_JOB_WALLCLOCK_MINUTES` | no | no | no | yes | `reconcile` | Hard wall-clock ceiling for one job; exceeding it interrupts the job |
 | `ai_agent.language` | string | — | — | `inherited` | `AI_AGENT_LANGUAGE` | no | yes | no | yes | `reconcile` | Language of the status comments and explanations the orchestrator writes into issues |
 | `ai_agent.reconcile_interval_seconds` | int | `30..86400` | `300` | `static` | `AI_AGENT_RECONCILE_INTERVAL_SECONDS` | no | no | no | yes | `reconcile` | How often the reconciliation sweep runs to recover deliveries the webhook missed |
 | `ai_agent.repository_allowlist` | string | `pattern: ^(?:[A-Za-z0-9._-]{1,64}/[A-Za-z0-9._-]{1,100}(?:,[A-Za-z0-9._-]{1,64}/[A-Za-z0-9._-]{1,100})*)?$` | `""` | `static` | `AI_AGENT_REPOSITORY_ALLOWLIST` | no | no | no | yes | `container_recreate` | Repositories that participate; deliveries for anything else are dropped at ingress |
-| `ai_agent.workspace_scope` | enum (`repo`, `job`) | — | `repo` | `static` | `AI_AGENT_WORKSPACE_SCOPE` | no | no | no | yes | `container_recreate` | One long-lived work instance per repository, or one disposable instance per job |
 
 ### Inspecting and changing
 

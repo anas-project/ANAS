@@ -39,6 +39,7 @@ type deliveryEnvelope struct {
 		FullName string `json:"full_name"`
 	} `json:"repository"`
 	Sender struct {
+		ID    int64  `json:"id"`
 		Login string `json:"login"`
 	} `json:"sender"`
 }

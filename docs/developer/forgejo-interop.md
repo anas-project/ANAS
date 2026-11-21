@@ -1,6 +1,6 @@
 # 与 Forgejo 互操作基线
 
-> 状态：**17.0.1 Module 探针、16.0.5 AI Agent 设计与 15.0.7 历史实测分列**。§1.1 是本轮 Module 实测，不能替代 AI Agent 全套验收。
+> 状态：**17.0.1 Module 探针与 AI Agent 基线、16.0.5 与 15.0.7 历史记录分列**。§1.1 是本轮 Module 实测，不能替代 AI Agent 全套验收。
 > §1—§2 的历史事实由 `test-env/scripts/forgejo-agent-api-probe.sh` 对固定
 > `codeberg.org/forgejo/forgejo:15.0.7-rootless`（`15.0.7+gitea-1.22.0`）实测得出，逐条结论与通过
 > 数记录在 [`ai_agent` 要求 §15](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/dev-docs/requirements/ai-agent.md)。
@@ -19,21 +19,21 @@ ANAS 里有两块代码跟 Forgejo 说话：[`forgejo` Module](/architecture/for
 各自的内部纪律不在这里：编排器的 outbox、评论纪律与授权判定见
 [编排器与 Forgejo 互操作的规则](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/docs/forgejo-interop.md)。
 
-## 0. Forgejo 16.0.5 的新设计基线（2026-10-12）
+## 0. AI Agent 的 Forgejo 17.0.1 基线（2026-11-22）
 
-AI Agent 本节设计/验收基线为 **16.0.5**。Module manifest 当前为 17.0.1；以下
+AI Agent 设计/验收基线于 2026-10-12 定为 16.0.5，2026-11-22 改为与 Module manifest 一致的 **17.0.1**；以下
 §1—§2 的探针事实与旧客户端规则保留其原版本归属，尤其不能把“管理员 token 端点不存在”继续用于新版。
 
-| 调用面 | 16.0.5 规则与证据边界 |
+| 调用面 | 17.0.1 规则与证据边界 |
 | --- | --- |
-| 管理用户 token | `GET/POST /admin/users/{u}/tokens`、`DELETE .../{token}`；管理员 API token 可调用，不要求 basic auth + Sudo；路由/handler 已核验，真实最小 scope 未验收 |
+| 管理用户 token | `GET/POST /admin/users/{u}/tokens`、`DELETE .../{id}`；站点管理员口令或 admin scope token 均可调用，不需 Sudo；17.0.1 路由/handler 已核验，客户端已迁移，真实实例未验收 |
 | 仓库限定 | token payload 保留 repositories 对象数组与 scopes；需要重做真实跨仓库访问和 scope 组合测试 |
 | 系统 hook | 固定 handler 提供分页列表，不把旧版“恒空”现象推广为新版事实；已有 hook id 可继续用于精确查证 |
 | 文件发布 | contents 新增 force_overwrite_new_branch；本设计不启用，冲突用最新 SHA 和隔离工作区处理，不用强推覆盖 |
-| 标签 / 评论 | 保留 color 和 page/limit；语义颜色规范化，重建上下文必须读取全部评论页 |
-| 真实验收 | 旧版 token、表单、hook、OIDC 实测不自动覆盖 16.0.5；后续在选定镜像重跑 |
+| 标签 / 评论 | 保留 color；单 issue 评论接口一次返回全部、不分页（16.0.5 实测，17.0.1 源码一致），重建上下文必须完整读取 |
+| 真实验收 | 旧版 token、表单、hook、OIDC 实测不自动覆盖 17.0.1；后续在该镜像重跑 |
 
-固定来源与摘要见[16.0.5 API 兼容性研究](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/docs/research/forgejo-api-compatibility.md)。
+固定来源与摘要见[Forgejo API 兼容性研究](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/docs/research/forgejo-api-compatibility.md)。
 源码检查只证明对应实现/定义存在，未将历史失败假设改成新版实机通过。
 
 ## 1. 历史实测事实（15.0.7）

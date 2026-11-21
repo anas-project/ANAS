@@ -193,22 +193,22 @@ func TestRunnableRespectsEverythingAtOnce(t *testing.T) {
 	}
 }
 
-// A dependency on an issue outside this queue is not a permanent block: it is
-// somebody else's issue, and treating it as unfinished would stop the work
-// forever.
-func TestDependencyOutsideTheQueueDoesNotBlock(t *testing.T) {
-	runnable := numbers(Runnable([]QueueEntry{entry(2, after(999))}, scheduleNow, Concurrency{Parallel: 1}))
-	if !sameOrder(runnable, 2) {
-		t.Fatalf("runnable = %v; a dependency the queue does not know about blocked the job", runnable)
+// AGENT-R-041/R-047: only a positively confirmed success satisfies a dependency.
+func TestDependenciesRequireConfirmedSuccess(t *testing.T) {
+	for _, predecessor := range []JobState{"missing", JobWaiting, JobQueued, JobRunning, JobBlocked, JobFailed, JobCanceled, JobDone} {
+		t.Run(string(predecessor), func(t *testing.T) {
+			entries := []QueueEntry{entry(2, after(1))}
+			if predecessor != "missing" {
+				entries = append(entries, entry(1, state(predecessor)))
+			}
+			got := numbers(Runnable(entries, scheduleNow, Concurrency{Parallel: 10}))
+			if containsInt(got, 2) != (predecessor == JobDone) {
+				t.Fatalf("predecessor %s: runnable = %v", predecessor, got)
+			}
+		})
 	}
-}
-
-// A cancelled blocker unblocks: waiting for work that will never happen is a
-// deadlock, not an ordering.
-func TestCancelledBlockerUnblocks(t *testing.T) {
-	entries := []QueueEntry{entry(1, state(JobCanceled)), entry(2, after(1))}
-	if got := numbers(Runnable(entries, scheduleNow, Concurrency{Parallel: 2})); !containsInt(got, 2) {
-		t.Fatalf("runnable = %v; a cancelled blocker still blocks", got)
+	if got := numbers(Runnable([]QueueEntry{entry(1, after(2)), entry(2, after(1))}, scheduleNow, Concurrency{Parallel: 2})); len(got) != 0 {
+		t.Fatalf("dependency cycle became runnable: %v", got)
 	}
 }
 

@@ -196,7 +196,7 @@ func Runnable(entries []QueueEntry, now time.Time, concurrency Concurrency) []Qu
 		if !entry.Timing.Ready(now) {
 			continue
 		}
-		if blockedBy(entry, finished, ordered) {
+		if blockedBy(entry, finished) {
 			continue
 		}
 		runnable = append(runnable, entry)
@@ -205,21 +205,12 @@ func Runnable(entries []QueueEntry, now time.Time, concurrency Concurrency) []Qu
 	return runnable
 }
 
-// blockedBy reports whether a job still waits on something. A dependency on an
-// issue the queue does not know about is treated as satisfied: it is an issue
-// outside this queue, and refusing to run because of one would make an
-// unrelated closed issue block work forever.
-func blockedBy(entry QueueEntry, finished map[int]bool, all []QueueEntry) bool {
-	known := map[int]JobState{}
-	for _, candidate := range all {
-		known[candidate.Issue] = candidate.State
-	}
+// blockedBy accepts only a positively confirmed successful dependency.
+// Missing, failed and canceled predecessors remain blocking. The caller must
+// reconcile external dependencies before representing them as JobDone.
+func blockedBy(entry QueueEntry, finished map[int]bool) bool {
 	for _, blocker := range entry.DependsOn {
-		state, present := known[blocker]
-		if !present {
-			continue
-		}
-		if !finished[blocker] && state != JobCanceled {
+		if !finished[blocker] {
 			return true
 		}
 	}

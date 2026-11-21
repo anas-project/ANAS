@@ -342,57 +342,26 @@ func TestOtherModulesAreIgnored(t *testing.T) {
 	}
 }
 
-// The capability groups the directory has to create are published from the
-// enabled runtimes, not written down here, so enabling a runtime creates its
-// group and this file names none of them.
-func TestCapabilityGroupsFollowTheEnabledRuntimes(t *testing.T) {
+// AGENT-R-032: the group set is independent of runtime/operation selection.
+func TestSingleUsageGroupReplacesLegacyDeclarations(t *testing.T) {
 	env := baseEnv()
-	env["AI_AGENT_AGENT_RUNTIMES"] = "codex,claude_code"
-	env[computeLeasePrefix+"IMAGE_BINDINGS"] = `{"codex":"` + strings.Repeat("a", 64) + `","claude_code":"` + strings.Repeat("b", 64) + `"}`
-	resp, err := runHook(t, "calculate", env, nil)
-	if err != nil {
-		t.Fatalf("calculate: %v", err)
+	env["ANAS_IDENTITY_CAPABILITY_GROUPS"] = "nextcloud_admin,ai_agent_execute,ai_agent_terminal,ai_agent_codex,ai_agent_use,ai_agent_use"
+	publishCapabilityGroups(env)
+	if got := env["ANAS_IDENTITY_CAPABILITY_GROUPS"]; got != "ai_agent_use,nextcloud_admin" {
+		t.Fatalf("groups=%q", got)
 	}
-	groups := splitCSV(resp.Env["ANAS_IDENTITY_CAPABILITY_GROUPS"])
-	for _, want := range []string{
-		"ai_agent_execute", "ai_agent_terminal", "ai_agent_codex", "ai_agent_claude_code",
-	} {
-		if !containsString(groups, want) {
-			t.Errorf("groups = %v, missing %q", groups, want)
-		}
+	env["AI_AGENT_AGENT_RUNTIMES"] = "pi,claude_code"
+	publishCapabilityGroups(env)
+	if got := env["ANAS_IDENTITY_CAPABILITY_GROUPS"]; got != "ai_agent_use,nextcloud_admin" {
+		t.Fatalf("runtime change changed groups: %q", got)
 	}
-	if containsString(groups, "ai_agent_pi") {
-		t.Fatalf("groups = %v; a runtime that is not enabled got a group", groups)
+	env["AI_AGENT_ENABLED"] = "false"
+	publishCapabilityGroups(env)
+	if got := env["ANAS_IDENTITY_CAPABILITY_GROUPS"]; got != "nextcloud_admin" {
+		t.Fatalf("disabled declarations=%q", got)
 	}
 }
 
-// The module appends to the deployment-wide list instead of replacing it
-// through its declared aggregate export.
-func TestCapabilityGroupsAppendToWhatOtherModulesPublished(t *testing.T) {
-	env := baseEnv()
-	env["ANAS_IDENTITY_CAPABILITY_GROUPS"] = "nextcloud_admin,ai_agent_execute"
-	resp, err := runHook(t, "calculate", env, nil)
-	if err != nil {
-		t.Fatalf("calculate: %v", err)
-	}
-	groups := splitCSV(resp.Env["ANAS_IDENTITY_CAPABILITY_GROUPS"])
-	if !containsString(groups, "nextcloud_admin") {
-		t.Fatalf("groups = %v; another module's entry was dropped", groups)
-	}
-	// An entry already present is not repeated.
-	count := 0
-	for _, group := range groups {
-		if group == "ai_agent_execute" {
-			count++
-		}
-	}
-	if count != 1 {
-		t.Fatalf("groups = %v; ai_agent_execute appears %d times", groups, count)
-	}
-}
-
-// A disabled deployment publishes no groups: a group nobody can use is one an
-// administrator has to wonder about.
 func TestDisabledDeploymentPublishesNoCapabilityGroups(t *testing.T) {
 	env := baseEnv()
 	env["AI_AGENT_ENABLED"] = "false"

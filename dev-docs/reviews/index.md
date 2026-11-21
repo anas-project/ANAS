@@ -6,8 +6,10 @@
 
 | 文档 | 基线 | 类型 |
 | --- | --- | --- |
+| [AI Agent Module 发布标准审计](../../modules/ai_agent/dev-docs/reviews/2026-11-22-ai-agent-release-readiness.md) | 2026-11-22，`79ec664f` 加当前工作树，本机单元与文档门禁 | 不达发布标准：执行面与模型调用未实现，预算/出网仅解析未生效，manifest 拓扑与 Forgejo 基线漂移；仅审计，未改实现 |
 | [Mail Access 职责边界与 Webhook 授权设计评审](2026-11-02-mail-access-design-review.md) | 2026-11-02，`311362ee` 加当前工作树 | 能力拆分、登记授权、用户归属与恢复；建议随后已纳入需求／设计，运行期验证待完成 |
 | [Forgejo 与 Incus 代码及发布状态复核](2026-10-30-forgejo-incus-release-readiness.md) | 2026-10-30，`a9242c2a` 加当前工作树 | 复现 Actions 状态丢失回收缺口，核对 team 映射、镜像校验与实机证据边界；本机结果见两份配套计划，均不批准发布 |
+| [AI Agent 方案复核与实施前问题](../../modules/ai_agent/dev-docs/reviews/2026-10-23-ai-agent-design-review.md) | 2026-10-23，`058d5c2ce872` 加工作树 | 停止/发布、基线批准、审核执行权限与验证入口冲突；复现 outbox 重试与依赖放行，未改实现；检查记录见配套计划 §30 |
 | [门户后台账号复制与 anasd 服务授权方案](2026-10-23-portal-backend-credentials.md) | 2026-10-23，`058d5c2ce872` 加工作树 | 调查方案已采纳；5 分钟本人认证、宿主服务授权与自动令牌交付，当前实现和验收结果转入 service-api 配套计划 |
 | [Immich 初始接入评审与修正](2026-10-02-immich-integration-plan-review.md) | 固定 v3.2.4 与用户确认边界 | 设计评审；末尾修正早期方案，执行结果见私有计划 |
 | [Immich master 整合评估](2026-10-07-immich-master-integration.md) | 9fc699c 与未提交工作树 | 基线差异与验证限制；最新 aa1944a 回归见私有计划 |
@@ -37,6 +39,9 @@
 | [ln 根盘评估与清理](2026-10-14-ln-root-disk.md) | 2026-10-14—15，ln 评估及授权执行 | 旧 Incus 完整迁到 /data、日志归档后缩减；根盘约 48 GiB 可用，容器并发清理差异与证据见正文 |
 | [用户门户设计问题、控制台联动与视觉重设计](2026-10-18-user-portal-ux-and-console-linkage.md) | 2026-10-18，`0889af2e` 加工作树 | 一次点击授予 Admins（宿主级）缺陷、入口割裂与无路由；联动方案与重设计要点；未改实现 |
 | [用户门户提交前审查](2026-10-14-user-portal-review.md) | 2026-10-14，`ad1e0b98` 加本任务工作树 | 公开改密限流隐私、无效成员请求审计身份和文档状态修正；实机新制品复验见配套计划 |
+| [AI Agent 需求复评（2026-10-16）](../../modules/ai_agent/dev-docs/reviews/2026-10-16-requirements-review.md) | 2026-10-16 工作树 | 10 项矛盾修正、7 项一期范围简化、5 项补充；均未应用 |
+| [AI Agent 编排设计审查（2026-10-13）](../../modules/ai_agent/dev-docs/reviews/2026-10-13-orchestration-design-review.md) | 2026-10-13，`ad1e0b98` 加工作树 | G1—G8 与文档矛盾；用户决定已同步设计与需求，代理/验证实例待确认 |
+| [AI Agent 实例模型与编排复核](../../modules/ai_agent/dev-docs/reviews/2026-10-09-agent-instance-design-review.md) | 2026-10-09 工作树，HEAD `aa1944a0` | CLI + 模型账号实例、服务接线、凭据与失败恢复；逐项复核旧评审 |
 | [AI Agent 编排设计审查](../../modules/ai_agent/dev-docs/reviews/2026-09-05-orchestration-design-review.md) | 2026-09-05 工作树，HEAD `455770b` | 编排设计、凭据边界与事件状态审查（随组件迁至 `modules/ai_agent/`） |
 
 

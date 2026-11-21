@@ -19,7 +19,7 @@ build-only staging 分别实构并比较最终二进制。镜像可编译不代�
 验收依据见[需求矩阵](../dev-docs/requirements/ai-agent.md)。
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `0.1.0-r3` / `anas.module/v1`.
+> 状态：当前实现；对应 `0.1.0-r4` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 ## Compose 拓扑
@@ -31,12 +31,63 @@ Docker socket 或宿主服务权限。数据库连接仍独立，`traefik` 网�
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_ai_agent` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-ai-agent:0.1.0-r3` | `db, traefik, compute-control` | 2 |
+| `anas_ai_agent` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-ai-agent:0.1.0-r4` | `db, traefik, compute-control` | 2 |
 <!-- generated:compose-topology:end -->
 
 只有一个常驻服务。它 `read_only`、`cap_drop: ALL`、`no-new-privileges`、以 `65532` 运行，
-没有宿主 Docker socket、没有 ANAS 数据树以外的挂载。唯一的可写路径是会话持久卷，用来让容器重建后
-还能续接会话。Forgejo 走它自己发布的 HTTPS 地址，用挂进来的内部 CA 校验——两个容器之间没有私网旁路。
+没有宿主 Docker socket、没有 ANAS 数据树以外的挂载。持久可写路径是会话卷，保留控制面数据；另有短期 tmpfs。远端 CLI 会话的持久卷接入尚未实现，
+不能据此推断 CLI 已可续接。Forgejo 走它发布的 HTTPS 地址，用内部 CA 校验。
+
+## 服务接线与目标实例模型
+
+2026-11-11：`main.go` 在引导、webhook 入库和对账之外接入 `consumer.go` 的 inbox 消费（每 2 秒一批），
+只实现最小回复路径：已验签 webhook 的 `issue_comment`（`created`、非 PR）中显式 `@` Agent 账号 →
+`RequestForEvent` + `PolicyEngine.Decide`（含拒绝审计）→ 以该 Agent 的 token 经 `Conversation.Say`
+在同一 issue 新建一条评论，outbox 键为投递 ID，重投或重启不重复。拒绝时评论说明原因，不调用模型。
+模型回答由 `Responder` 接口提供；部署实现 `UnavailableResponder` 返回 `ErrModelUnavailable`
+（compute 尚无双向持久 CLI 通道和 guest 作业退出确认），评论如实说明“未生成回答”，不伪造结果。
+2026-11-12：`IdentityReaders` 按交付的配置构建两个读取器。Compose 把 samba_dc 的共享只读 bind、
+用户/组 DN、`OU=Cap` DN 和锚点属性传为 `AI_AGENT_LDAP_*`，使用组 DN 固定为 `CN=CAP_ai_agent_use,<Cap DN>`，
+证书用已挂载的内部 CA（`AI_AGENT_LDAP_CA_FILE` 可改）校验；配置存在但无效时启动失败。
+2026-11-13 经用户确认，Forgejo 读取器不再要求交付具体认证源 ID，而是信任任一外部认证源（`source_id > 0`）：
+ANAS 自动配置的 Forgejo 只有 IAM OIDC 一个外部认证源；本地账号（Forgejo 管理员、Agent 账号，`source_id = 0`）
+一律拒绝。前提是没有人手动添加第二个外部认证源，否则该前提会无声失效。未交付 LDAPS 绑定时目录读取器为 nil，
+每次 `@` 都被拒绝并审计，回复“identity checks are unavailable”，启动日志列出缺失项。
+token 只在内存：`TokenHolder` 接收 `TokenSink`，启动时对没有内存 token 的已登记身份执行一次 `Rotate`。
+交互模板、排程、队列、串行回合与中断仍未接入；组件测试不代表自动讨论、文档生成或作业执行已可用。
+
+当前 `Runtime` 混合 CLI 能力、Forgejo 账号和凭据引用，`NewRegistry` 拒绝重复 CLI id。目标模型
+是每个 CLI + 模型账号对应一个稳定 `agent_id`，认证与工作上下文独立；见[设计](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/docs/architecture/orchestration-design.md)，
+该配置尚未实现。
+
+2026-10-12：`RenderStatus` / `UpdateStatus` 是程序逻辑；`ParseCommands` 清空无参数命令的 value，
+但 `Invocation.Line` 保留原文，尚无统一的参数语法、按需模型调用和上下文排除流程。模板尚未支持 issue 配置请求。控制命令尾文丢弃符合新目标的一部分，不能继续将它单独列为缺陷。
+
+目标基线已改为 Forgejo 17.0.1；客户端已改用管理端 token API（管理员口令认证，无 Sudo），未对真实实例验收。
+目标要求业务文件与受管池在 DATA_PATH；现有 sessions 挂载与 Incus 卷不等于已实现该布局和备份。
+已确认的统一任务分支/PR 发布及冲突处理见[设计](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/docs/architecture/orchestration-design.md) §5.6.1，
+上游接口证据见[兼容性研究](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/docs/research/forgejo-api-compatibility.md)。
+
+2026-10-12 后续核对：`inbox_event.payload` 保存已接受 webhook 的原始内容，不是完整 issue 镜像；
+`reconcilePayload` 仅合成编号、状态与更新时间。2026-10-23 为 `IssuesUpdatedSince` 补齐分页：
+逐页读到空页，按编号去重；请求失败或重复页没有进展时返回错误，不返回部分上下文。
+同日实测纠正了 `Comments` 的接口假设：固定 16.0.5 单 issue 评论接口一次返回全部评论，不使用 `page/limit`；
+已撤回错误的翻页循环。响应不完整或超过既有 4 MiB 限额时拒绝，正常消息持久保存仍未接。
+对账完整入库后才推进游标，下次回读游标前一秒，避免漏掉同秒更新；多页读取仍不是原子快照。
+没有 issue/评论快照消费闭环。目标复用现有数据库保存每轮实际正常输入与恢复摘要。
+恢复标准已改为能继续正确工作，不强制保存/恢复 CLI 私有 session。2026-10-13 已选择同宿主受管池
+落在 DATA_PATH 下，Module 显式声明持久目录：登录认证卷保留，代码和 CLI 缓存临时保存；API key
+沿用 Secret Store，数据库和必要成果仍保留。卷导出须进入一致恢复点并停止 Incus 写入者，不能只备份
+父目录或停止 Compose。详见[持久化设计](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/docs/architecture/persistence-and-recovery.md)，这部分仍为设计，schema/备份接口未实施。
+
+同日后续评审收敛为目录清单、现有卷接口与 meta 归档通道，复用停止事务/恢复保护记录；原地保池恢复
+仍待定稿，恢复保持停止。详见[评审](https://github.com/anas-project/ANAS/blob/master/dev-docs/reviews/2026-10-13-persistent-storage-contract-review.md)。
+
+2026-10-15 目标拓扑改为每 Agent 一个容器，讨论/执行共用，同 Agent 多项目并发、一期不做项目安全隔离。
+Codex `0.162.1` 建议单 app-server 多 thread，Claude `2.1.287` 原生缓存并发需实测，Pi `1.2.0` 复用文件锁。
+`/stop` 只取消目标任务并确认工具退出，不停止共享容器；`TurnQueue.Interrupt` 取消 context、宿主 `incus exec`
+客户端退出都不能证明 guest 工具停止。`ExecStdin` 丢弃输出，也不能承载原生双向 RPC。认证白名单挂载与
+备份全 Agent 停写仍待接入。旧的 `workspace_scope: repo|job` 配置已于 2026-11-22 删除，容器归属尚未实现。
 
 ## 配置契约
 
@@ -48,14 +99,13 @@ Docker socket 或宿主服务权限。数据库连接仍独立，`traefik` 网�
 | `ai_agent.db_name` | string | — | `ai_agent` | `static` | `AI_AGENT_DB_NAME` | 否 | 否 | 否 | 否：`migrate-ai-agent-database` | `data_migrate` | 编排状态所在的数据库名 |
 | `ai_agent.db_type` | enum (`auto`, `postgres`) | — | `auto` | `static` | `AI_AGENT_DB_TYPE` | 否 | 否 | 否 | 否：`migrate-ai-agent-database` | `data_migrate` | 编排状态的数据库接口，只支持 postgres |
 | `ai_agent.domain_prefix` | string | `length: 1..63`; `pattern: ^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$` | `agent` | `static` | `AI_AGENT_DOMAIN_PREFIX` | 否 | 否 | 否 | 是 | `container_recreate` | webhook 入站地址的主机名前缀；改它需要重新登记 webhook |
-| `ai_agent.egress_allowlist` | string | `pattern: ^(?:[a-z0-9.*-]{1,253}(?::[0-9]{1,5})?(?:,[a-z0-9.*-]{1,253}(?::[0-9]{1,5})?)*)?$` | `""` | `static` | `AI_AGENT_EGRESS_ALLOWLIST` | 否 | 否 | 否 | 是 | `reconcile` | 工作实例唯一可以访问的出网目的地，其余一律拒绝 |
+| `ai_agent.egress_allowlist` | string | `pattern: ^(?:[a-z0-9.*-]{1,253}(?::[0-9]{1,5})?(?:,[a-z0-9.*-]{1,253}(?::[0-9]{1,5})?)*)?$` | `""` | `static` | `AI_AGENT_EGRESS_ALLOWLIST` | 否 | 否 | 否 | 是 | `reconcile` | 除 ANAS 模块外工作实例可访问的目的地；尚未生效，目前只能访问 ANAS 模块 |
 | `ai_agent.enabled` | bool | — | `false` | `static` | `AI_AGENT_ENABLED` | 否 | 否 | 否 | 是 | `container_recreate` | 唯一功能开关；打开需要管理凭据、仓库白名单、固定镜像与 compute 绑定同时就位 |
 | `ai_agent.execution_isolation` | enum (`auto`, `incus_container`, `incus_vm`) | — | `auto` | `static` | `AI_AGENT_EXECUTION_ISOLATION` | 否 | 否 | 否 | 是 | `container_recreate` | 向 compute Provider 申请的隔离档：系统容器共享宿主内核，VM 有独立 guest kernel |
 | `ai_agent.job_wallclock_minutes` | int | `1..1440` | `60` | `static` | `AI_AGENT_JOB_WALLCLOCK_MINUTES` | 否 | 否 | 否 | 是 | `reconcile` | 单个作业的墙钟硬上限；超限中断 |
 | `ai_agent.language` | string | — | — | `inherited` | `AI_AGENT_LANGUAGE` | 否 | 是 | 否 | 是 | `reconcile` | 编排器写入 issue 的状态评论与说明所用的语言 |
 | `ai_agent.reconcile_interval_seconds` | int | `30..86400` | `300` | `static` | `AI_AGENT_RECONCILE_INTERVAL_SECONDS` | 否 | 否 | 否 | 是 | `reconcile` | 对账扫描的间隔，用来补回 webhook 漏掉的事件 |
 | `ai_agent.repository_allowlist` | string | `pattern: ^(?:[A-Za-z0-9._-]{1,64}/[A-Za-z0-9._-]{1,100}(?:,[A-Za-z0-9._-]{1,64}/[A-Za-z0-9._-]{1,100})*)?$` | `""` | `static` | `AI_AGENT_REPOSITORY_ALLOWLIST` | 否 | 否 | 否 | 是 | `container_recreate` | 参与编排的仓库；不在名单上的事件在入站处直接丢弃 |
-| `ai_agent.workspace_scope` | enum (`repo`, `job`) | — | `repo` | `static` | `AI_AGENT_WORKSPACE_SCOPE` | 否 | 否 | 否 | 是 | `container_recreate` | 每仓库一个常驻工作实例，或每作业一个一次性实例 |
 
 十四项全部经 `.env` 进入控制面容器。`enabled` 是唯一功能开关，Hook 在 apply 早期就把它的四个前置
 条件判掉；其余参数要么是入站与执行的边界（白名单、镜像指纹、隔离档），要么是硬上限（预算、墙钟）。
@@ -65,9 +115,10 @@ Docker socket 或宿主服务权限。数据库连接仍独立，`traefik` 网�
 | 文件 | 职责 |
 | --- | --- |
 | `config.go` | 读环境、解析仓库与镜像指纹、失败即拒；`enabled` 的全部前置条件都在这里判 |
-| `registry.go` | Agent 运行时注册表：模型、原生思考强度、能力、镜像、能力组名 |
+| `registry.go` | Agent 运行时注册表：模型、原生思考强度、能力、镜像 |
 | `forgejo.go` | 管理端 API：建账号、发 token、加 SSH key、注册系统 webhook、对账读取 |
 | `ingress.go` | 验签、白名单、自触发过滤、落 inbox、返回 202 |
+| `consumer.go` | inbox 消费：`@` 回复路径、策略判定、模型边界 `Responder`、内存 token 持有与重启轮换 |
 | `reconcile.go` | 周期对账与 outbox 幂等键 |
 | `bootstrap.go` | 身份发放与轮换、webhook 登记 |
 | `postgres.go` / `store.go` | 权威状态：inbox、outbox、身份、webhook、游标、审计 |
@@ -77,18 +128,19 @@ Docker socket 或宿主服务权限。数据库连接仍独立，`traefik` 网�
 
 `registry.go` 是唯一写着 `codex`、`claude_code`、`pi` 的文件，其他文件一律通过 `Runtime` 结构体
 取值。新增一个运行时只需要三件事：加一条注册表条目、实现适配器、提供固定 fingerprint 的镜像；
-标签、issue 模板、能力组名（`CAP_ai_agent_<id>`）都由注册表生成。
+标签与 issue 模板由注册表生成；使用组固定为 `CAP_ai_agent_use`，不按运行时或实例生成权限组。
 
 思考强度**不做统一词表**。各运行时的档位名称与档数不同，强行映射会造出某个运行时上不存在的档位，
 也会让人以为跨 Agent 的 "high" 是同一件事。因此 `EffortLevels` 存的是运行时自己的原生取值，非法
-取值被拒绝时会把可选项列出来。不分级的运行时（`pi`）把这个字段留空，模板就不显示该项。
+取值被拒绝时会把可选项列出来。当前 Pi 条目将此字段留空，但这不是经验证的上游能力；模型、强度、认证与续接须按所选 CLI 版本和
+provider 实测，不能据当前内置目录宣称支持范围。
 
 单元测试 `TestControlPlaneDoesNotBranchOnRuntimeName` 直接扫描包内源码，任何在 `registry.go` 之外
 出现的运行时 id 都会让测试失败。
 
 ## 从固定版本上学到的、写进代码的五条
 
-这些不是设计推导出来的，是对 `forgejo 15.0.7` 实测出来的（结论见
+下表仅解释**旧 15.0.7 客户端**的历史约束，不适用于 17.0.1 基线；它们来自旧版实测（结论见
 [要求文档 §15](../dev-docs/requirements/ai-agent.md)）。每一条都推翻了实现里的一个假设：
 
 | 上游事实 | 代码里的落点 |
@@ -118,6 +170,34 @@ Docker socket 或宿主服务权限。数据库连接仍独立，`traefik` 网�
 对账的投递 ID 由 `仓库 + issue 号 + updated_at` 推出，因此对同一个没变化的 issue 扫两遍产生的是
 同一个 ID，会被 inbox 去重；用随机 ID 会让每次扫描都变成一场事件风暴。
 
+2026-10-23：`Outbox.Do` 每次只保护一个外部写操作。已完成的同键调用返回 `false, nil`；
+只有明确没有外部改动的 `WriteNotApplied` 错误，才将记录标为 `retryable`，下次同键调用原子认领重试。
+客户端将发送前编码/请求构造失败及 HTTP 401/403/429 拒绝标为未写入；超时、5xx、回执解析失败均保留
+`ErrWriteUnresolved`，不能盲目重放。成功后本地完成记录失败也保留该错误；相同键但不同种类/目标返回
+`ErrWriteConflict`。PostgreSQL 迁移为旧记录补 `retryable=false`，不会自动释放历史未完成预约。
+结果未知须先查远端并确认没有活跃写入者；通用自动对账/恢复及状态评论等全部写路径接入仍未实现。
+
+队列现在只把 `JobDone` 当作依赖满足；不存在、取消、失败、阻塞或仍运行的前置均阻塞下游。真实消费者
+仍需核验交付后才设置 `JobDone`：代码等待合并/直接提交，文档等待约定的固定产物可读，不能仅凭 issue 关闭放行。
+
+## 隔离数据库与 Forgejo 组件回归
+
+`reliability_live_test.go` 新增两个 opt-in 用例：`TestPostgresOutboxMigrationAndRecovery` 从旧 outbox
+表结构迁移，验证重复迁移、并发重试及重新连接后的状态；`TestForgejoReliabilityAgainstLiveDependencies`
+在固定 Forgejo 16.0.5 创建 105 个 issue 和 105 条评论，验证 issue 全分页、评论完整读取和对账去重，并在真实写入成功后注入
+响应丢失，重新连接数据库后确认没有第二条评论。测试默认跳过，不把 HTTP stub 当成这些检查的通过证据。
+
+仅向专用测试数据库提供 `AI_AGENT_TEST_DSN`，向专用 Forgejo 提供 `AI_AGENT_TEST_FORGEJO_URL` 和
+`AI_AGENT_TEST_FORGEJO_TOKEN`；凭据从受限文件加载，不写进命令参数或报告。用例创建独立 schema 和随机命名
+仓库，结束时仅清理自己创建的对象；异常退出仍需按测试记录核对残留。可用以下选择器运行：
+
+```sh
+go test ./modules/ai_agent/orchestrator -run '^(TestPostgresOutboxMigrationAndRecovery|TestForgejoReliabilityAgainstLiveDependencies)$' -count=1 -v
+```
+
+这验证数据库与协作 API 组件，不等于完整 daemon 重启、授权撤销或 CLI 作业恢复通过。受测版本、镜像/源码摘要
+及真实结果记录在配套计划；不能把其他 PostgreSQL 版本的兼容结果转记为当前 Module 镜像验收。
+
 ## 轮换为什么是"先发后吊销"
 
 顺序是：发新凭据 → 确认落库 → 吊销旧凭据。任何一步失败都会把刚发的那个吊销掉。
@@ -138,50 +218,39 @@ Docker socket 或宿主服务权限。数据库连接仍独立，`traefik` 网�
 
 ## 目录属性变更的实现侧
 
-与 README 的《目录属性变更说明》一一对应。只讲**人**；Agent 机器账号不来自目录。
+2026-10-23 已替换单组权限组件，完整业务链路尚未接通：
 
-- **身份存在哪张表/哪个字段**：`orchestrator/postgres.go` 的四处，键都是 Forgejo 用户名字符串：
-  `agent_grant.username`（PRIMARY KEY）、`agent_grant_deny.username`（与 `agent` 组成唯一索引
-  `agent_grant_deny_subject`）、`policy_override.username`、`audit_record.subject`。
-- **匹配键是怎么来的**：`orchestrator/ingress.go` 的 webhook envelope 只解出 `sender.login`。
-  编排器不解析 ID Token，也不接 IAM binding——它对人的全部认知经由 Forgejo 转手。
-- **什么时候重新派生**：`PolicyEngine.grant` 保存内存快照，超过 TTL 后调用
-  `Permissions.UserTeams(ctx, user)` 重读 Forgejo team 名，交给 `GrantFromTeams` 重新计算上限并
-  `SaveGrant` 回写。`agent_grant` 因此是**派生快照，不是事实来源**——`Grant.Source` 字面写着
-  `"directory groups projected into Forgejo teams"`。
-- **撤权经哪个接口**：`PolicyEngine.Veto` 写 `agent_grant_deny` 并丢弃与之矛盾的缓存上限，
-  对应 `agent-grant deny` 命令。没有任何目录侧接口能直接触发它。
-- **对账或事件订阅路径**：编排器**需要**目录事件即时性（组撤权秒级生效，见
-  `docs/architecture/orchestration-design.md` §6.2），但 `forgejo` 是 OIDC-only、不持有目录副本，
-  组只能在登录时经 claim 到达 team。即时否决表就是为填这个洞而存在的**人工快路径**。
-- **技术阻碍**：**缺一个能到达编排器的不可变人员标识符**。Forgejo 的 OAuth2 source 把 OIDC
-  `sub` 存进 `login_name`，但 webhook payload 里没有这个字段，管理端 API 才回显它；因此要让
-  编排器按 anchor 认人，需要在收到 webhook 后额外调一次管理端用户查询把 `login` 换成
-  `login_name`。这条路在 `DIRKEY-R-008` 落地后才有意义——在那之前 `login_name` 里装的是
-  Provider 内部 id，同样不能直接与目录对账。
+- `hook/main.go` 清理本 Module 的旧能力声明，仅输出 `ai_agent_use`，保留其他 Module 的声明。
+  `identity.groups` 仍按通用规范选择 `ai_agent_` 前缀；不修改目录成员，不导入旧组授权。
+- `RequestForEvent` 只接受已验签落库 webhook 的真实 `sender.id` 和来源事件，不接受对账合成作者。
+  `NewPermissionReader` 在同一次仓库权限响应中核对固定 ID、外部认证源（`source_id > 0`，拒绝本地账号）、
+  `active`、`prohibit_login` 和 `login_name`。不再请求 `/user/teams` 或使用 Sudo 读取使用权。
+  信任任一外部认证源的前提是 Forgejo 只配置了 IAM OIDC 一个外部源；`login_name` 作为 anchor 的前提是
+  IAM 的 OIDC `sub` 即目录稳定标识，两者都未在真实环境验证。
+- `directory.go` 复用已有 `go-ldap/v3` 依赖，只接受验证证书的 LDAPS 与只读 bind 凭据。按稳定属性唯一查询账号，
+  检查停用/到期状态，以 AD 递归匹配及完整 SID 主组查询检查使用组。查询错误或歧义拒绝；查询期间再次核对
+  稳定身份/有效状态，避免沿用被回收的 DN 或已改变的主组。真实 Samba 查询仍待验。
+- `PolicyEngine` 每次读取目录与仓库，不保存授权缓存；只要求人的仓库可访问性，不由角色派生动作等级。
+  `Recheck` 要求批准时的 `Principal` 三元组，身份变化即拒绝；审计失败不会返回放行结果。
+- 审计新增 `forgejo_user_id`、`auth_source_id`、`directory_anchor`、`agent`、`event_id`。
+  迁移为旧行保留 0/空值，不从用户名补身份；旧 grant/override/deny 表不删除、也不再读写。
+  `TestPostgresPolicyAuditMigration` 覆盖旧表重复迁移和重连，需 `AI_AGENT_TEST_DSN` 才实际运行。
 
-**`DIRKEY-R-002` 符合性：不符合，缺口已按 `DIRKEY-R-004` 声明。** 持久授权键是 Forgejo 用户名，
-一个目录标签。本 Module **没有**用"按用户名回退匹配"冒充满足要求，而是显式记录了后果与兜底
-（见 README）。整改归[目录身份键实施计划](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/directory-identity-key.md)
-M2 之后：`sub` 变成 anchor、`login_name` 里装的就是 anchor 之后，编排器才可能把授权键换掉。
-按 `DIRKEY-R-005`，每次变更 `forgejo` 固定版本时复核 webhook 是否开始携带稳定标识符。
+本地测试覆盖组内 read 用户、管理员未入组、账号停用/到期、同名身份替换、目录故障、证书拒绝及审计失败；
+测试替身不证明真实 OIDC 和 Samba 语义。`DIRKEY-R-004` 的生产身份绑定缺口继续保留；
+`DIRKEY-R-006` 的用户名撤权例外不再使用。
 
-**`DIRKEY-R-006` 例外的适用范围**：`agent_grant_deny` 与 `policy_override` 只走撤权方向
-（`Override` 的注释写明"final action set is an intersection"，`AGENT-R-031`/`R-036`），因此允许
-按标签匹配；误判后果是误撤权，恢复由管理员人工重建条目，**代码里没有自动恢复路径**。
-`agent_grant` 是授权方向，不适用该例外，它靠 TTL 过期后从当前 team 重新派生来限制暴露窗口。
-
-**`DIRKEY-R-013` 投影结论：不适用（本 Module 不是 OIDC/SAML Consumer）。** `module.yml` 不声明
-`iam`，编排器不消费任何主体标识符，M2 切换不会让 UUID 出现在它的任何界面或路径里。它受 M2 影响
-的方式是间接的：切换会改变 `forgejo` 的 `login_name` 内容，从而**打开**上面那条目前走不通的
-"按 anchor 认人"路径。
+**尚未接通**：目录事件订阅、
+批准保存及永久失效、运行任务/终端停止、开始/恢复/发布前实际调用。inbox 消费已对 `@` 回复调用
+`PolicyEngine.Decide`，Forgejo 与 LDAPS 读取器均已接入，但真实 IAM、Samba 链路未验证；
+不能通过创建使用组就宣称可用，更不能将重新入组理解为恢复旧批准。
 
 ## 与需求矩阵的对应
 
 | 需求 | 落点 |
 | --- | --- |
 | `AGENT-R-001` | `module.yml` 固定 `0.1.0-r1` 镜像 tag，`status: developing` |
-| `AGENT-R-002` | `docker-compose.yml`：无 socket、无宿主挂载、`cap_drop: ALL`、非 root |
+| `AGENT-R-002` | `docker-compose.yml`：无 socket、仅受管数据/配置挂载、`cap_drop: ALL`、非 root |
 | `AGENT-R-003` | `postgres.go` 的 schema 与 `store.go` 的 `Store` 接口；进程内不留权威状态 |
 | `AGENT-R-004` | `hook/main.go` 的 `validateEnabled` 与 `config.go` 的 `requireEnabledPreconditions` |
 | `AGENT-R-005` | `bootstrap.go` `EnsureUser` |
@@ -212,3 +281,10 @@ Core 已接入独立的 32 字节 compute `LEASE_SECRET`，与客户端证书分
 resource state 只保存引用；消费者接收敏感 base64 投影，备份恢复保留同一密钥，不参与凭据轮换。
 详见 [compute 生命周期契约](../../../contracts/compute/docs/technical.md#独立租约命名密钥)。
 专属轮换命令和生产 HTTP 发布仍待实现。
+
+## 应用目录
+
+不发布独立人员卡片；原因声明在 module.yml 的 applications_not_published。该 Module 的服务协议或管理入口由现有集成方使用。
+
+
+AI Agent 的 `identity.groups` 声明从现有能力列表选取 `ai_agent_` 前缀名称及中英文介绍，Core 合并到部署共享分组清单。Hook 仅声明 `ai_agent_use`；清单保留通用 `ai_agent_` 前缀规则。不自动迁移旧组成员，也不增加能力开关。

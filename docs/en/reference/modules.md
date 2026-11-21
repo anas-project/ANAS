@@ -9,7 +9,7 @@ This page is generated from the current Module manifests. The checked-in page an
 
 | Module | Version | Status | Category | Description |
 | --- | --- | --- | --- | --- |
-| [AI Agent orchestration](/en/reference/modules/ai_agent/) | `0.1.0-r3` | `developing` | `app` | Runs AI agents inside Forgejo issues, freezes approved documents as the execution basis, and drives isolated work instances through the compute contract. |
+| [AI Agent orchestration](/en/reference/modules/ai_agent/) | `0.1.0-r4` | `developing` | `app` | Runs AI agents inside Forgejo issues, freezes approved documents as the execution basis, and drives isolated work instances through the compute contract. |
 | [ANAS Bookkeeping](/en/reference/modules/bookkeeping/) | `0.1.0-r1` | `developing` | `app` | Personal bookkeeping with OIDC, PostgreSQL originals and signed Mail subscriptions. |
 | [Casdoor](/en/reference/modules/casdoor/) | `3.143.0-r13` | `developing` | `identity` | IAM provider serving OIDC and SAML with Samba AD-backed sign-in. |
 | [Collabora Online](/en/reference/modules/collabora/) | `26.4.2-r7` | `release` | `app` | Online document editing backend for Nextcloud. |

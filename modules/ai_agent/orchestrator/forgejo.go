@@ -160,13 +160,14 @@ func (c *forgejoClient) EnsureUser(ctx context.Context, account, email string) (
 	return created, nil
 }
 
-// tokenPath is the only token endpoint 15.0.7 has. There is deliberately no
-// `/admin/users/{u}/tokens`: the probe against the pinned image returns 404 for
-// it, and minting for another account is expressed with the `Sudo` header
-// instead. Token authentication is refused here ("auth method not allowed"), so
-// this is also the one call that must use the administrator's password.
+// tokenPath is the administrator endpoint for another account's tokens.
+// Forgejo 17.0.1 routes it under /admin with only reqToken + reqSiteAdmin, so
+// the administrator's password authenticates it directly and no `Sudo` header
+// is needed. The older `/users/{u}/tokens` path still rejects token auth and
+// acts on the signed-in account unless impersonated, which is why it is no
+// longer used.
 func tokenPath(account string) string {
-	return "/api/v1/users/" + url.PathEscape(account) + "/tokens"
+	return "/api/v1/admin/users/" + url.PathEscape(account) + "/tokens"
 }
 
 func (c *forgejoClient) CreateToken(ctx context.Context, account, name string, scopes, repositories []string) (ForgejoToken, error) {
@@ -187,7 +188,7 @@ func (c *forgejoClient) CreateToken(ctx context.Context, account, name string, s
 		body["repositories"] = targets
 	}
 	var token ForgejoToken
-	if err := c.do(ctx, http.MethodPost, tokenPath(account), body, &token, sudo(account), http.StatusCreated, http.StatusOK); err != nil {
+	if err := c.do(ctx, http.MethodPost, tokenPath(account), body, &token, nil, http.StatusCreated, http.StatusOK); err != nil {
 		return ForgejoToken{}, fmt.Errorf("mint token for %q: %w", account, err)
 	}
 	if token.Token == "" {
@@ -199,7 +200,7 @@ func (c *forgejoClient) CreateToken(ctx context.Context, account, name string, s
 
 func (c *forgejoClient) ListTokens(ctx context.Context, account string) ([]ForgejoToken, error) {
 	var tokens []ForgejoToken
-	if err := c.do(ctx, http.MethodGet, tokenPath(account), nil, &tokens, sudo(account), http.StatusOK); err != nil {
+	if err := c.do(ctx, http.MethodGet, tokenPath(account), nil, &tokens, nil, http.StatusOK); err != nil {
 		return nil, fmt.Errorf("list tokens for %q: %w", account, err)
 	}
 	return tokens, nil
@@ -207,7 +208,7 @@ func (c *forgejoClient) ListTokens(ctx context.Context, account string) ([]Forge
 
 func (c *forgejoClient) DeleteToken(ctx context.Context, account string, id int64) error {
 	path := tokenPath(account) + "/" + strconv.FormatInt(id, 10)
-	return c.do(ctx, http.MethodDelete, path, nil, nil, sudo(account),
+	return c.do(ctx, http.MethodDelete, path, nil, nil, nil,
 		http.StatusNoContent, http.StatusOK, http.StatusNotFound)
 }
 
@@ -287,13 +288,31 @@ func (c *forgejoClient) IssuesUpdatedSince(ctx context.Context, repo Repo, since
 	if !since.IsZero() {
 		query.Set("since", since.UTC().Format(time.RFC3339))
 	}
-	path := "/api/v1/repos/" + url.PathEscape(repo.Owner) + "/" + url.PathEscape(repo.Name) +
-		"/issues?" + query.Encode()
+	path := "/api/v1/repos/" + url.PathEscape(repo.Owner) + "/" + url.PathEscape(repo.Name) + "/issues?"
 	var issues []ForgejoIssue
-	if err := c.do(ctx, http.MethodGet, path, nil, &issues, nil, http.StatusOK); err != nil {
-		return nil, fmt.Errorf("read issues updated since for %s: %w", repo, err)
+	seen := make(map[int]bool)
+	for page := 1; ; page++ {
+		query.Set("page", strconv.Itoa(page))
+		var batch []ForgejoIssue
+		if err := c.do(ctx, http.MethodGet, path+query.Encode(), nil, &batch, nil, http.StatusOK); err != nil {
+			return nil, fmt.Errorf("read issues for %s page %d: %w", repo, page, err)
+		}
+		// An empty page ends the scan. A short page need not be the last one:
+		// the server may cap page size below our requested limit.
+		if len(batch) == 0 {
+			return issues, nil
+		}
+		before := len(issues)
+		for _, issue := range batch {
+			if !seen[issue.Number] {
+				seen[issue.Number] = true
+				issues = append(issues, issue)
+			}
+		}
+		if len(issues) == before {
+			return nil, fmt.Errorf("issue pagination made no progress for %s at page %d", repo, page)
+		}
 	}
-	return issues, nil
 }
 
 func hookBody(hook ForgejoHookSpec) map[string]any {
@@ -341,24 +360,18 @@ func asStatusError(err error, target **statusError) bool {
 	return false
 }
 
-// sudo builds the header that makes an administrative call act as another
-// account.
-func sudo(account string) http.Header {
-	return http.Header{"Sudo": []string{account}}
-}
-
 func (c *forgejoClient) do(ctx context.Context, method, path string, body any, output any, headers http.Header, accepted ...int) error {
 	var reader io.Reader
 	if body != nil {
 		encoded, err := json.Marshal(body)
 		if err != nil {
-			return err
+			return WriteNotApplied(err)
 		}
 		reader = bytes.NewReader(encoded)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, reader)
 	if err != nil {
-		return err
+		return WriteNotApplied(err)
 	}
 	if c.token != "" {
 		req.Header.Set("Authorization", "token "+c.token)
@@ -397,7 +410,15 @@ func (c *forgejoClient) do(ctx context.Context, method, path string, body any, o
 		}
 		return nil
 	}
-	return &statusError{status: resp.StatusCode, body: c.redactor.String(strings.TrimSpace(string(payload)))}
+	statusErr := &statusError{status: resp.StatusCode, body: c.redactor.String(strings.TrimSpace(string(payload)))}
+	// Authentication/authorization and rate-limit refusals occur before the
+	// operation. Other errors, including 5xx and decoding a successful reply,
+	// do not establish whether a write reached Forgejo.
+	switch resp.StatusCode {
+	case http.StatusUnauthorized, http.StatusForbidden, http.StatusTooManyRequests:
+		return WriteNotApplied(statusErr)
+	}
+	return statusErr
 }
 
 // fingerprint is how a secret is recorded without being stored. Comparing
