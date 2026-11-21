@@ -223,8 +223,8 @@ go test ./modules/ai_agent/orchestrator -run '^(TestPostgresOutboxMigrationAndRe
 - `hook/main.go` 清理本 Module 的旧能力声明，仅输出 `ai_agent_use`，保留其他 Module 的声明。
   `identity.groups` 仍按通用规范选择 `ai_agent_` 前缀；不修改目录成员，不导入旧组授权。
 - `RequestForEvent` 只接受已验签落库 webhook 的真实 `sender.id` 和来源事件，不接受对账合成作者。
-  `NewPermissionReader` 在同一次仓库权限响应中核对固定 ID、外部认证源（`source_id > 0`，拒绝本地账号）、
-  `active`、`prohibit_login` 和 `login_name`。不再请求 `/user/teams` 或使用 Sudo 读取使用权。
+  `NewPermissionReader` 先以管理员读取 `/users/{login}` 核对固定 ID、外部认证源（`source_id > 0`，拒绝本地账号）、
+  `active`、`prohibit_login` 和 `login_name`，再读仓库权限并要求同一固定 ID；17.0.1 的权限响应不含这些身份字段。不再请求 `/user/teams` 或使用 Sudo 读取使用权。
   信任任一外部认证源的前提是 Forgejo 只配置了 IAM OIDC 一个外部源；`login_name` 作为 anchor 的前提是
   IAM 的 OIDC `sub` 即目录稳定标识，两者都未在真实环境验证。
 - `directory.go` 复用已有 `go-ldap/v3` 依赖，只接受验证证书的 LDAPS 与只读 bind 凭据。按稳定属性唯一查询账号，

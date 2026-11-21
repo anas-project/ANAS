@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"testing"
 )
@@ -177,43 +178,59 @@ func TestRequestForEventRejectsSyntheticApprovers(t *testing.T) {
 	}
 }
 
-func TestForgejoPermissionReaderChecksIdentityInPermissionResponse(t *testing.T) {
-	for name, body := range map[string]string{
-		"member":              `{"permission":"read","user":{"id":42,"source_id":7,"login_name":"anchor-1","active":true}}`,
-		"reused name":         `{"permission":"admin","user":{"id":43,"source_id":7,"login_name":"anchor-1","active":true}}`,
-		"local administrator": `{"permission":"owner","user":{"id":42,"source_id":0,"login_name":"anchor-1","active":true,"is_admin":true}}`,
-		"other external":      `{"permission":"write","user":{"id":42,"source_id":8,"login_name":"anchor-1","active":true}}`,
-		"agent account":       `{"permission":"write","user":{"id":42,"source_id":0,"login_name":"codex","active":true}}`,
-		"disabled":            `{"permission":"read","user":{"id":42,"source_id":7,"login_name":"anchor-1","active":false}}`,
-		"prohibited":          `{"permission":"read","user":{"id":42,"source_id":7,"login_name":"anchor-1","active":true,"prohibit_login":true}}`,
-		"hidden user":         `{"permission":"read"}`,
+func TestForgejoPermissionReaderChecksIdentityAndAccess(t *testing.T) {
+	// The permission response embeds a user without source_id, login_name or
+	// active, exactly as Forgejo 17.0.1 returns it; the binding comes from
+	// /users/{login}.
+	permission := func(id int, level string) string {
+		return fmt.Sprintf(`{"permission":%q,"user":{"id":%d,"source_id":0,"login_name":"","active":false}}`, level, id)
+	}
+	for name, c := range map[string]struct{ user, access string }{
+		"member":              {`{"id":42,"source_id":7,"login_name":"anchor-1","active":true}`, permission(42, "read")},
+		"reused name":         {`{"id":43,"source_id":7,"login_name":"anchor-1","active":true}`, permission(43, "admin")},
+		"renamed between":     {`{"id":42,"source_id":7,"login_name":"anchor-1","active":true}`, permission(43, "admin")},
+		"local administrator": {`{"id":42,"source_id":0,"login_name":"anchor-1","active":true,"is_admin":true}`, permission(42, "owner")},
+		"other external":      {`{"id":42,"source_id":8,"login_name":"anchor-1","active":true}`, permission(42, "write")},
+		"agent account":       {`{"id":42,"source_id":0,"login_name":"codex","active":true}`, permission(42, "write")},
+		"disabled":            {`{"id":42,"source_id":7,"login_name":"anchor-1","active":false}`, permission(42, "read")},
+		"prohibited":          {`{"id":42,"source_id":7,"login_name":"anchor-1","active":true,"prohibit_login":true}`, permission(42, "read")},
+		"hidden user":         {"", permission(42, "read")},
 	} {
 		t.Run(name, func(t *testing.T) {
 			base, stub, _ := newStubClient(t, func(req recordedRequest) (int, string) {
-				if req.Path != "/api/v1/repos/anas-project/ANAS/collaborators/alice/permission" {
-					t.Errorf("unexpected path=%s", req.Path)
+				switch req.Path {
+				case "/api/v1/users/alice":
+					if c.user == "" {
+						return http.StatusNotFound, `{"message":"user does not exist"}`
+					}
+					return http.StatusOK, c.user
+				case "/api/v1/repos/anas-project/ANAS/collaborators/alice/permission":
+					return http.StatusOK, c.access
 				}
-				return http.StatusOK, body
+				t.Errorf("unexpected path=%s", req.Path)
+				return http.StatusNotFound, ""
 			})
 			reader := forgejoPermissions{base.(*forgejoClient)}
-			identity, permission, err := reader.Access(context.Background(), testRepo(t), 42, "alice")
+			identity, level, err := reader.Access(context.Background(), testRepo(t), 42, "alice")
 			switch name {
 			case "member":
-				if err != nil || identity != (Principal{42, 7, "anchor-1"}) || permission != PermissionRead {
-					t.Fatal(identity, permission, err)
+				if err != nil || identity != (Principal{42, 7, "anchor-1"}) || level != PermissionRead {
+					t.Fatal(identity, level, err)
 				}
 			case "other external":
 				// Any external source is trusted: ANAS configures exactly one.
-				if err != nil || identity != (Principal{42, 8, "anchor-1"}) || permission != PermissionWrite {
-					t.Fatal(identity, permission, err)
+				if err != nil || identity != (Principal{42, 8, "anchor-1"}) || level != PermissionWrite {
+					t.Fatal(identity, level, err)
 				}
 			default:
 				if err == nil {
 					t.Fatal("untrusted identity accepted")
 				}
 			}
-			if len(stub.requests) != 1 {
-				t.Fatalf("requests=%d", len(stub.requests))
+			for _, r := range stub.requests {
+				if r.Sudo != "" {
+					t.Fatal("identity reads must not impersonate")
+				}
 			}
 			if _, _, err := reader.Access(context.Background(), testRepo(t), 0, "alice"); err == nil {
 				t.Fatal("missing fixed user ID trusted")

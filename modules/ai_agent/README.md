@@ -153,7 +153,8 @@ Agent 机器人是 Forgejo 本地机器账号；以下规则适用于人类操�
 
 **身份键为 Forgejo 固定用户 ID、外部认证源与目录稳定标识的组合，用户名仅用于 API 定位。**
 `RequestForEvent` 从已验签、落库的原始 webhook 读取 `sender.id`，不把 issue 作者或对账事件当作批准人。
-仓库权限接口的同一响应必须返回匹配的固定 ID、外部认证源（`source_id > 0`）、有效账号状态和 `login_name`；
+管理员读取 `/users/{login}` 必须返回匹配的固定 ID、外部认证源（`source_id > 0`）、有效账号状态和 `login_name`，仓库权限响应也须是同一固定 ID
+（17.0.1 的权限响应不含认证源与状态字段）；
 本地账号一律拒绝。ANAS 自动配置的 Forgejo 只有 IAM OIDC 一个外部认证源，因此不核对具体源 ID；手动添加第二个外部源
 会使该前提失效。只在 IAM 以目录稳定标识作为 OIDC `sub` 的前提下，`login_name` 才可用作目录查询键（未实测）。
 

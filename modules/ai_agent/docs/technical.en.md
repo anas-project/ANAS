@@ -265,8 +265,9 @@ The single-group components were replaced on 2026-10-23; runtime integration rem
 - The Hook replaces this Module's legacy capability declarations with `ai_agent_use`, preserving other Modules.
   `identity.groups` retains the standard `ai_agent_` selector. Directory membership is not changed or migrated.
 - `RequestForEvent` accepts the real sender ID and event from a verified stored webhook, never reconciliation authors.
-  One repository-permission response must match user ID, an external source (`source_id > 0`, local accounts refused),
-  active status and `login_name`. There is no `/user/teams` request or Sudo-based usage check. Trusting any external
+  An administrator read of `/users/{login}` must match user ID, an external source (`source_id > 0`, local accounts refused),
+  active status and `login_name`, and the repository-permission response must carry the same user ID; 17.0.1 omits the
+  binding fields from the permission response. There is no `/user/teams` request or Sudo-based usage check. Trusting any external
   source assumes Forgejo has only the IAM OIDC source; treating `login_name` as the anchor assumes the IAM OIDC
   subject is the stable directory identifier. Neither is verified on a real deployment.
 - `directory.go` reuses the existing `go-ldap/v3` dependency, verified LDAPS and read-only bind credentials.

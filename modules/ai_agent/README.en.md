@@ -184,8 +184,9 @@ Agent bots are local Forgejo machine accounts. The following applies to human op
 
 **The identity is the combination of fixed Forgejo user ID, an external authentication source and stable directory
 anchor.** A username only locates the API resource. `RequestForEvent` takes `sender.id` from the original verified,
-stored webhook; issue authors and reconciliation hints cannot supply approval identity. The repository-permission
-response must contain the matching user ID, an external source (`source_id > 0`), active account and `login_name`;
+stored webhook; issue authors and reconciliation hints cannot supply approval identity. An administrator read of
+`/users/{login}` must return the matching user ID, an external source (`source_id > 0`), active account and `login_name`,
+and the repository-permission response must carry the same user ID (17.0.1 omits the binding fields there);
 local accounts are refused. The Forgejo that ANAS configures has only the IAM OIDC source, so the exact source ID is
 not checked; adding a second external source by hand breaks that premise. `login_name` identifies the directory
 account only if IAM uses the directory anchor as its OIDC `sub` (not yet verified live).

@@ -26,31 +26,42 @@ func NewPermissionReader(baseURL, username, password string, redactor *Redactor)
 	}}
 }
 
-// Validate the fixed ID and authentication binding in the same response as
-// repository access, avoiding a username-reuse race between separate lookups.
+// Forgejo 17.0.1 omits source_id, login_name and active from the user embedded
+// in the collaborator permission response, so the binding is read from
+// /users/{login}, where an administrator sees those fields. Both responses must
+// carry the same fixed user ID; a login reassigned between the two reads
+// therefore fails instead of inheriting the other account's access.
 // There is no Sudo or team-membership request.
 func (p forgejoPermissions) Access(ctx context.Context, repo Repo, userID int64, login string) (Principal, RepoPermission, error) {
 	if userID <= 0 || login == "" {
 		return Principal{}, PermissionNone, fmt.Errorf("a fixed user ID and login are required")
 	}
+	var u struct {
+		ID            int64  `json:"id"`
+		SourceID      int64  `json:"source_id"`
+		LoginName     string `json:"login_name"`
+		Active        bool   `json:"active"`
+		ProhibitLogin bool   `json:"prohibit_login"`
+	}
+	if err := p.do(ctx, http.MethodGet, "/api/v1/users/"+url.PathEscape(login), nil, &u, nil, http.StatusOK); err != nil {
+		return Principal{}, PermissionNone, fmt.Errorf("read identity: %w", err)
+	}
+	if u.ID != userID || u.SourceID <= 0 || !u.Active || u.ProhibitLogin || !anchorPattern.MatchString(u.LoginName) {
+		return Principal{}, PermissionNone, fmt.Errorf("Forgejo user does not have the expected active authentication binding")
+	}
 	var answer struct {
 		Permission RepoPermission `json:"permission"`
 		User       struct {
-			ID            int64  `json:"id"`
-			SourceID      int64  `json:"source_id"`
-			LoginName     string `json:"login_name"`
-			Active        bool   `json:"active"`
-			ProhibitLogin bool   `json:"prohibit_login"`
+			ID int64 `json:"id"`
 		} `json:"user"`
 	}
 	path := "/api/v1/repos/" + url.PathEscape(repo.Owner) + "/" + url.PathEscape(repo.Name) +
 		"/collaborators/" + url.PathEscape(login) + "/permission"
 	if err := p.do(ctx, http.MethodGet, path, nil, &answer, nil, http.StatusOK); err != nil {
-		return Principal{}, PermissionNone, fmt.Errorf("read identity and repository access: %w", err)
+		return Principal{}, PermissionNone, fmt.Errorf("read repository access: %w", err)
 	}
-	u := answer.User
-	if u.ID != userID || u.SourceID <= 0 || !u.Active || u.ProhibitLogin || !anchorPattern.MatchString(u.LoginName) {
-		return Principal{}, PermissionNone, fmt.Errorf("Forgejo user does not have the expected active authentication binding")
+	if answer.User.ID != userID {
+		return Principal{}, PermissionNone, fmt.Errorf("Forgejo user changed while reading repository access")
 	}
 	return Principal{ForgejoUserID: u.ID, AuthSourceID: u.SourceID, DirectoryAnchor: u.LoginName}, answer.Permission, nil
 }
