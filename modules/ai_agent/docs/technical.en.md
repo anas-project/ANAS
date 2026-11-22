@@ -175,7 +175,7 @@ that was already written:
 | `repositories` is a list of `{owner,name}` objects; a string fails to unmarshal | `ForgejoTarget` |
 | A repository-limited token may only carry issue and repository scopes | the consistency test between `discussionScopes` and `repositoryScopedScopes` |
 | Token names and key titles are unique per user | `tokenNameFor` / `keyTitleFor` carry the generation |
-| `GET /admin/hooks` answers empty while the id lookup works, and the server expands event families | `SystemHook(id)` for existence, URL and fingerprint for drift |
+| `GET /admin/hooks` lists system webhooks only; the old client omitted `is_system_webhook` and so created a default-webhook template that never fires for existing repositories, which was misread as "the listing is always empty" (corrected 2026-11-22); the server expands event families | Create with `is_system_webhook: "true"`, judge existence by the system-hook listing and replace a recorded id missing from it; URL and fingerprint for drift |
 
 `fakeAdmin` reproduces the last three (name uniqueness, empty listing, event expansion), so these are
 not "only findable against a real server" any more -- they fail locally now.

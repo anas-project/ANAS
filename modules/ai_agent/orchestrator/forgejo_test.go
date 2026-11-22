@@ -354,3 +354,21 @@ func TestFingerprintIsStableAndNotReversible(t *testing.T) {
 		t.Fatal("two different values share a fingerprint")
 	}
 }
+
+// A system webhook has to be requested as one: without is_system_webhook,
+// POST /admin/hooks creates a default-webhook template that never fires for
+// existing repositories (observed on Forgejo 17.0.1).
+func TestCreateSystemHookRequestsASystemWebhook(t *testing.T) {
+	client, stub, _ := newStubClient(t, func(recordedRequest) (int, string) {
+		return http.StatusCreated, `{"id":3,"type":"forgejo","active":true,"config":{"url":"https://agent.example/forgejo/webhook"}}`
+	})
+	if _, err := client.CreateSystemHook(context.Background(), ForgejoHookSpec{
+		URL: "https://agent.example/forgejo/webhook", Secret: "s", Events: subscribedEvents, Active: true,
+	}); err != nil {
+		t.Fatalf("CreateSystemHook: %v", err)
+	}
+	config, _ := stub.requests[0].Body["config"].(map[string]any)
+	if stub.requests[0].Path != "/api/v1/admin/hooks" || config["is_system_webhook"] != "true" {
+		t.Fatalf("request %s config %v; want is_system_webhook=true", stub.requests[0].Path, config)
+	}
+}

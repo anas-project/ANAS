@@ -343,22 +343,53 @@ func TestDiscussionScopesStayCompatibleWithRepositoryLimiting(t *testing.T) {
 	}
 }
 
-// The pinned Forgejo answers GET /admin/hooks with an empty array even when
-// hooks exist, so a reconciliation that judged existence by listing would
-// register a new hook on every sweep. Existence is an id lookup instead.
-func TestWebhookSurvivesAnEmptyHookListing(t *testing.T) {
+// Repeated sweeps keep exactly one system hook and change nothing.
+func TestWebhookSweepsAreIdempotent(t *testing.T) {
 	bootstrapper, admin, _ := testBootstrapper(t, ScopingRepositories)
 	ctx := context.Background()
 	if err := bootstrapper.EnsureWebhook(ctx); err != nil {
 		t.Fatalf("EnsureWebhook: %v", err)
 	}
+	admin.calls = nil
 	for sweep := 0; sweep < 5; sweep++ {
 		if err := bootstrapper.EnsureWebhook(ctx); err != nil {
 			t.Fatalf("sweep %d: %v", sweep, err)
 		}
 	}
 	if len(admin.hooks) != 1 {
-		t.Fatalf("hooks = %d after five sweeps against an empty listing, want 1", len(admin.hooks))
+		t.Fatalf("hooks = %d after five sweeps, want 1", len(admin.hooks))
+	}
+	for _, call := range admin.calls {
+		if call != "ListSystemHooks" {
+			t.Fatalf("an unchanged configuration triggered %s", call)
+		}
+	}
+}
+
+// Earlier releases registered a default-webhook template (no
+// is_system_webhook), which Forgejo 17.0.1 never fires for existing
+// repositories and does not list as a system hook. A recorded hook that is not
+// a system hook is removed and replaced.
+func TestRecordedDefaultHookIsReplacedBySystemHook(t *testing.T) {
+	bootstrapper, admin, store := testBootstrapper(t, ScopingRepositories)
+	ctx := context.Background()
+	if err := bootstrapper.EnsureWebhook(ctx); err != nil {
+		t.Fatalf("EnsureWebhook: %v", err)
+	}
+	legacy, err := store.Webhook(ctx)
+	if err != nil {
+		t.Fatalf("Webhook: %v", err)
+	}
+	admin.defaultHooks[legacy.HookID] = true
+	if err := bootstrapper.EnsureWebhook(ctx); err != nil {
+		t.Fatalf("EnsureWebhook over a default hook: %v", err)
+	}
+	if _, left := admin.hooks[legacy.HookID]; left || len(admin.hooks) != 1 {
+		t.Fatalf("hooks = %v; want the default hook %d removed and one system hook", admin.hooks, legacy.HookID)
+	}
+	current, _ := store.Webhook(ctx)
+	if current.HookID == legacy.HookID || admin.defaultHooks[current.HookID] {
+		t.Fatalf("recorded hook %d is not a fresh system hook", current.HookID)
 	}
 }
 
@@ -394,7 +425,6 @@ func TestExpandedEventListIsNotTreatedAsDrift(t *testing.T) {
 func TestWebhookIsAdoptedFromTheListingWhenRecordIsLost(t *testing.T) {
 	bootstrapper, admin, store := testBootstrapper(t, ScopingRepositories)
 	ctx := context.Background()
-	admin.listHooks = true
 	if _, err := admin.CreateSystemHook(ctx, ForgejoHookSpec{
 		URL: bootstrapper.Config.WebhookURL, Secret: "an-older-secret", Events: subscribedEvents, Active: true,
 	}); err != nil {

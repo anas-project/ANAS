@@ -149,7 +149,7 @@ provider 实测，不能据当前内置目录宣称支持范围。
 | `repositories` 是 `[{owner,name}]` 对象数组，字符串会 unmarshal 失败 | `ForgejoTarget` |
 | 带仓库限定的 token 只能配 issue/repository 两族 scope | `discussionScopes` 与 `repositoryScopedScopes` 的一致性测试 |
 | token 名与 key 标题按用户唯一 | `tokenNameFor` / `keyTitleFor` 带代次 |
-| `GET /admin/hooks` 返回空数组，但按 id 取得到；服务端还会展开事件族 | `SystemHook(id)` 判存在，只按 URL 与指纹判漂移 |
+| `GET /admin/hooks` 只列系统 webhook；旧客户端未带 `is_system_webhook` 建成的是默认 webhook 模板（不对已有仓库投递），所以曾被误读为“列表恒空”（2026-11-22 纠正）；服务端还会展开事件族 | 创建时带 `is_system_webhook: "true"`，以系统 hook 列表判存在，记录的 id 不在列表即删除重建；只按 URL 与指纹判漂移 |
 
 单元测试里的 `fakeAdmin` 复现了后三条（名称唯一、空列表、事件展开），所以这些不是"跑真实环境才发现
 得了"的问题——现在本地就会红。

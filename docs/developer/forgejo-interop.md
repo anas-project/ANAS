@@ -28,7 +28,7 @@ AI Agent 设计/验收基线于 2026-10-12 定为 16.0.5，2026-11-22 改为与 
 | --- | --- |
 | 管理用户 token | `GET/POST /admin/users/{u}/tokens`、`DELETE .../{id}`；站点管理员口令或 admin scope token 均可调用，不需 Sudo；17.0.1 路由/handler 已核验，客户端已迁移，真实实例未验收 |
 | 仓库限定 | token payload 保留 repositories 对象数组与 scopes；需要重做真实跨仓库访问和 scope 组合测试 |
-| 系统 hook | 固定 handler 提供分页列表，不把旧版“恒空”现象推广为新版事实；已有 hook id 可继续用于精确查证 |
+| 系统 hook | `POST /admin/hooks` 必须带 `config.is_system_webhook: "true"`，否则建成默认 webhook 模板，不对已有仓库投递；列表只含系统 hook，可用于判存在（2026-11-22 隔离实测） |
 | 文件发布 | contents 新增 force_overwrite_new_branch；本设计不启用，冲突用最新 SHA 和隔离工作区处理，不用强推覆盖 |
 | 标签 / 评论 | 保留 color；单 issue 评论接口一次返回全部、不分页（16.0.5 实测，17.0.1 源码一致），重建上下文必须完整读取 |
 | 真实验收 | 旧版 token、表单、hook、OIDC 实测不自动覆盖 17.0.1；后续在该镜像重跑 |
@@ -120,10 +120,11 @@ Forgejo 在**发起账号自己的上下文里**解析 `repositories`，因此�
 先发新凭据、确认落库、再吊销旧的——这个顺序意味着新旧必然短暂并存，而名称按用户唯一，所以名字
 里必须带代次。复用同一个名字会在第一步就 400，失败的轮换反而只剩一份凭据。
 
-### 2.3 webhook 存在性用 id 判断，漂移只比对 URL 与密钥
+### 2.3 webhook 必须声明为系统级，漂移只比对 URL 与密钥
 
-列表端点不可信（恒空），事件列表也不可信（服务端会展开）。因此：存在性走
-`GET /admin/hooks/{id}`，漂移判断只比对 URL 与密钥指纹。
+旧结论“列表端点恒空”是误读：列表只含系统 webhook，而旧探针与客户端没传 `is_system_webhook`，建成的是
+默认 webhook 模板（只复制到之后新建的仓库，不对已有仓库投递）。17.0.1 起：创建时带 `is_system_webhook: "true"`，
+以系统 hook 列表判存在，记录的 id 不在列表即删除重建；事件列表仍不可信（服务端会展开），漂移只比对 URL 与密钥指纹。
 
 ### 2.4 签名先于一切
 

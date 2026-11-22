@@ -320,8 +320,11 @@ func hookBody(hook ForgejoHookSpec) map[string]any {
 		"type":   "forgejo",
 		"active": hook.Active,
 		"events": hook.Events,
+		// Without is_system_webhook, POST /admin/hooks creates a default
+		// webhook: a template copied only into repositories created later,
+		// which never fires for the repositories that already exist.
 		"config": map[string]string{
-			"url": hook.URL, "content_type": "json", "secret": hook.Secret,
+			"url": hook.URL, "content_type": "json", "secret": hook.Secret, "is_system_webhook": "true",
 		},
 	}
 }

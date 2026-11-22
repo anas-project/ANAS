@@ -23,14 +23,14 @@ type fakeAdmin struct {
 	nextID        int64
 	failOn        map[string]error
 	scopeOff      bool
-	listHooks     bool
+	defaultHooks  map[int64]bool
 	collaborators map[string]string
 }
 
 func newFakeAdmin() *fakeAdmin {
 	return &fakeAdmin{
 		users: map[string]ForgejoUser{}, tokens: map[string]map[int64]ForgejoToken{},
-		keys: map[string]map[int64]ForgejoKey{}, hooks: map[int64]ForgejoHook{},
+		keys: map[string]map[int64]ForgejoKey{}, hooks: map[int64]ForgejoHook{}, defaultHooks: map[int64]bool{},
 		issues: map[string][]ForgejoIssue{}, failOn: map[string]error{},
 	}
 }
@@ -162,19 +162,17 @@ func (f *fakeAdmin) DeleteKey(_ context.Context, account string, id int64) error
 	return nil
 }
 
-// ListSystemHooks reproduces the pinned Forgejo's behaviour by default: it
-// answers with an empty array even when hooks exist. Setting listHooks makes it
-// report them, which is how the adoption path is exercised.
+// ListSystemHooks reproduces Forgejo 17.0.1: the listing reports system
+// webhooks only, never the default-webhook templates in defaultHooks.
 func (f *fakeAdmin) ListSystemHooks(context.Context) ([]ForgejoHook, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.record("ListSystemHooks")
-	if !f.listHooks {
-		return nil, nil
-	}
 	var out []ForgejoHook
-	for _, hook := range f.hooks {
-		out = append(out, hook)
+	for id, hook := range f.hooks {
+		if !f.defaultHooks[id] {
+			out = append(out, hook)
+		}
 	}
 	return out, nil
 }
@@ -219,7 +217,9 @@ func (f *fakeAdmin) UpdateSystemHook(_ context.Context, id int64, spec ForgejoHo
 func (f *fakeAdmin) DeleteSystemHook(_ context.Context, id int64) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.record("DeleteSystemHook:" + strconv.FormatInt(id, 10))
 	delete(f.hooks, id)
+	delete(f.defaultHooks, id)
 	return nil
 }
 

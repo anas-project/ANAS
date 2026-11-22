@@ -428,7 +428,7 @@ Agent 指一个确定的 **CLI 类型 + 模型账号配置**，不是 CLI 类型
 | 仓库限定在**内容与写操作**上生效（越界仓库 contents 403、开 issue 404），但**仓库元数据仍可读**（`GET /repos/{o}/{r}` 200） | 限定是最小权限手段，不是仓库存在性的隐藏手段；文档需据实说明 |
 | 发 token 前 Agent **必须已是该仓库 collaborator**，否则报“repository does not exist” | 引导顺序固定为：建账号 → 授 collaborator → 发 token |
 | **access token 名称按用户唯一**，SSH key 标题同理 | 轮换必须用带代次的名称，否则“先发后吊销”在发新的那一步就 400 |
-| **`GET /admin/hooks` 返回空数组**，即使 hook 刚建好；`GET /admin/hooks/{id}` 正常返回 | webhook 存在性判断必须走 id，走列表会导致每轮对账都重复注册 |
+| **`GET /admin/hooks` 返回空数组**，即使 hook 刚建好；`GET /admin/hooks/{id}` 正常返回（2026-11-22 纠正：列表只含系统 webhook，探针与客户端未传 `is_system_webhook`，建成的是不对已有仓库投递的默认 webhook 模板） | 现以系统 hook 列表判存在，创建时显式声明系统 webhook |
 | 服务端会**展开事件族**：请求 8 个事件、存下 17 个 | 不能用事件列表判断 hook 漂移；只比对 URL 与密钥指纹 |
 | `forgejo admin auth add-oauth` 具备 `--group-team-map`（`JSON mapping between groups and org teams`）与 `--group-team-map-removal`（2026-09-20 CLI 实测） | 设计 §6.2 的目录组→team 投影链路成立，`FORGEJO-R-060` 可实现 |
 | 同一版本的 `admin auth add-ldap` **没有任何组选项**，`admin user` 也**没有 `prohibit_login` 子命令**（2026-09-20 CLI 实测） | 组只能经 OIDC 在登录时到达 team——这正是 §6.2 的撤销延迟由本 Module 自己消除的原因；停用账号必须走管理端 API，没有 CLI 捷径 |

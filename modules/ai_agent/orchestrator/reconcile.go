@@ -97,7 +97,7 @@ func (r *Reconciler) sweepRepo(ctx context.Context, repo Repo) (int, error) {
 		}
 	}
 	if recovered > 0 {
-		r.log("reconciliation recovered %d event(s) for %s that the webhook never delivered", recovered, repo)
+		r.log("reconciliation recorded %d new issue update(s) for %s as hints", recovered, repo)
 	}
 	return recovered, nil
 }

@@ -8,7 +8,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"net/http"
 	"sort"
 	"strconv"
 	"strings"
@@ -400,8 +399,18 @@ func (b *Bootstrapper) EnsureWebhook(ctx context.Context) error {
 	if err != nil && !errors.Is(err, ErrNotFound) {
 		return err
 	}
-	if err == nil && recorded.HookID != 0 {
-		if _, lookupErr := b.Admin.SystemHook(ctx, recorded.HookID); lookupErr == nil {
+	// The listing holds system webhooks only, which is exactly what has to
+	// exist: a hook found by id alone may be a default-webhook template (as
+	// earlier releases created) that never fires for existing repositories.
+	hooks, err := b.Admin.ListSystemHooks(ctx)
+	if err != nil {
+		return err
+	}
+	if recorded.HookID != 0 {
+		for _, hook := range hooks {
+			if hook.ID != recorded.HookID {
+				continue
+			}
 			if recorded.URL == desired.URL && recorded.SecretFingerprint == wanted {
 				return nil
 			}
@@ -410,20 +419,16 @@ func (b *Bootstrapper) EnsureWebhook(ctx context.Context) error {
 				return updateErr
 			}
 			return b.recordWebhook(ctx, updated.ID, desired, wanted)
-		} else if !isStatus(lookupErr, http.StatusNotFound) {
-			return lookupErr
 		}
-		// The hook is gone upstream -- deleted in the UI, or the instance was
-		// rebuilt. Fall through and register a new one.
+		// Deleted upstream, or the recorded hook is not a system webhook.
+		// Remove whatever is left under that id (it is ours) and register anew.
+		if err := b.Admin.DeleteSystemHook(ctx, recorded.HookID); err != nil {
+			return err
+		}
 	}
 
-	// No usable record. Adopt a hook already pointing at this ingress if the
-	// listing happens to report one, so a lost record does not leave two hooks
-	// delivering to the same URL.
-	hooks, err := b.Admin.ListSystemHooks(ctx)
-	if err != nil {
-		return err
-	}
+	// Adopt a system hook already pointing at this ingress, so a lost record
+	// does not leave two hooks delivering to the same URL.
 	for _, hook := range hooks {
 		if hook.Config["url"] != desired.URL {
 			continue
