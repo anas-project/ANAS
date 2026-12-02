@@ -3,6 +3,7 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 fixture="$(mktemp -d)"
+fixture="$(cd "$fixture" && pwd -P)"
 trap 'rm -rf "$fixture"' EXIT
 
 release_root="$fixture/releases"
@@ -157,8 +158,15 @@ fi
 # the same flow against real systemd as root.
 cat >"$fixture/bin/id" <<'EOF'
 #!/usr/bin/env sh
-[ "${1:-}" = -u ] || exit 2
-printf '0\n'
+case "${1:-}:${2:-}" in
+  -u:) printf '0\n' ;;
+  -u:anas-runtime-fixture|-u:12345) printf '12345\n' ;;
+  -g:anas-runtime-fixture|-g:12345) printf '12346\n' ;;
+  -u:root) printf '0\n' ;;
+  -u:nan) printf '1000\n' ;;
+  -g:root) printf '0\n' ;;
+  *) exit 2 ;;
+esac
 EOF
 cat >"$fixture/bin/chown" <<'EOF'
 #!/usr/bin/env sh
@@ -176,7 +184,11 @@ cat >"$fixture/bin/setcap" <<'EOF'
 #!/usr/bin/env sh
 printf 'setcap %s\n' "$*" >>"${ANAS_INSTALL_SYSTEMCTL_LOG:-/dev/null}"
 EOF
-chmod 0755 "$fixture/bin/id" "$fixture/bin/chown" "$fixture/bin/systemctl" "$fixture/bin/setcap"
+cat >"$fixture/bin/groupadd" <<'EOF'
+#!/usr/bin/env sh
+printf 'groupadd %s\n' "$*" >>"${ANAS_INSTALL_SYSTEMCTL_LOG:-/dev/null}"
+EOF
+chmod 0755 "$fixture/bin/id" "$fixture/bin/chown" "$fixture/bin/systemctl" "$fixture/bin/setcap" "$fixture/bin/groupadd"
 
 # A service install that would end up without anasd, anas-helper, anas-hostd or
 # the means to grant the helper its capability is refused before any installed
@@ -248,24 +260,29 @@ service_install() {
     ANAS_CONSOLE_STORE="$console_store" \
     ANAS_HELPER_DIR="$fixture/service/helper" \
     ANAS_SOURCE_CONFIG="$service_preference" \
+    SUDO_USER="${FIXTURE_SUDO_USER:-}" \
     sh "$repo_root/install.sh" "$@" >/dev/null
 }
-service_install
+FIXTURE_SUDO_USER=nan service_install
 [[ -x "$service_target/anas" && -x "$service_target/anasd" && -x "$fixture/service/helper/anas-helper" && -x "$fixture/service/helper/anas-hostd" ]]
 [[ ! -e "$relay_service_unit" && ! -e "$fixture/service/helper/anas-incus-control-relay" ]]
 grep -qx 'disable --now anas-incus-control-relay-fixture.service' "$systemctl_log"
 grep -Fqx "setcap cap_net_admin+ep $fixture/service/helper/anas-helper" "$systemctl_log"
+grep -q '^anas:' /etc/group 2>/dev/null || grep -qx 'groupadd --system anas' "$systemctl_log"
 [[ "$(stat -c '%a' "$service_config" 2>/dev/null || stat -f '%Lp' "$service_config")" == 600 ]]
 [[ "$(stat -c '%a' "$hostd_config" 2>/dev/null || stat -f '%Lp' "$hostd_config")" == 600 ]]
 grep -qx 'port: 7788' "$service_config"
 grep -Fqx "console_store: $console_store" "$service_config"
 grep -Fqx "ExecStart=$service_target/anasd --config $service_config" "$service_unit"
-grep -Fqx "ReadWritePaths=-$console_store -/srv/anas -/srv/anas-backups" "$service_unit"
+grep -Fqx "ReadWritePaths=-/var/lib/anas -$console_store -/srv/anas -/srv/anas-backups" "$service_unit"
+grep -Fqx "CacheDirectory=anas" "$service_unit"
+grep -Fqx "Environment=ANAS_MODULE_CACHE=/var/cache/anas/modules" "$service_unit"
 # Reboot recovery is installed without restarting Docker.
 grep -Fqx "ExecStartPost=-$fixture/service/helper/anas-helper restore-macvlan" "$fixture/service/systemd/docker.service.d/anas-macvlan.conf"
 grep -qx 'User=root' "$service_unit"
 grep -qx 'ProtectSystem=strict' "$service_unit"
 grep -qx 'RuntimeDirectory=anas/confirmations' "$service_unit"
+grep -qx 'RuntimeDirectory=anas/cli' "$service_unit"
 grep -qx 'RuntimeDirectoryPreserve=yes' "$service_unit"
 grep -qx 'ReadWritePaths=/etc /usr /var /run /tmp -/boot -/opt' "$hostd_service_unit"
 grep -qx 'NoNewPrivileges=true' "$hostd_service_unit"
@@ -273,7 +290,21 @@ grep -Fqx "ExecStart=$fixture/service/helper/anas-hostd --serve" "$hostd_service
 grep -qx 'SocketUser=root' "$hostd_socket_unit"
 grep -qx 'SocketGroup=root' "$hostd_socket_unit"
 grep -qx 'SocketMode=0600' "$hostd_socket_unit"
-grep -Fqx '{"schema":"anas.host-action-installation/v3","release":{"version":"0.1.0","commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}' "$hostd_config"
+# First-time web setup is on by default; the sudo user is the default owner
+# and a fresh configuration without workspaces gets host actions.
+setup_policy_prefix='{"schema":"anas.host-action-installation/v3","release":{"version":"0.1.0","commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}'
+grep -Fqx "$setup_policy_prefix"',"setup":{"enabled":true,"owner_uid":1000,"cli":"'"$service_target/anas"'"}}' "$hostd_config"
+grep -qx 'host_actions: true' "$service_config"
+# An upgrade without a sudo user keeps the recorded owner; switching setup
+# off is kept by later upgrades that do not choose again.
+service_install
+grep -Fqx "$setup_policy_prefix"',"setup":{"enabled":true,"owner_uid":1000,"cli":"'"$service_target/anas"'"}}' "$hostd_config"
+ANAS_WEB_SETUP=0 service_install
+grep -Fqx "$setup_policy_prefix"',"setup":{"enabled":false}}' "$hostd_config"
+service_install
+grep -Fqx "$setup_policy_prefix"',"setup":{"enabled":false}}' "$hostd_config"
+[[ "$(grep -c '^host_actions:' "$service_config")" == 1 ]]
+ANAS_WEB_SETUP=1 service_install
 touch "$console_store/preserve-me"
 
 # Upgrade must replace binaries/unit but preserve the administrator's config.
@@ -309,6 +340,57 @@ service_install --uninstall --purge
 [[ ! -e "$service_config" && -e "$console_store/preserve-me" ]]
 grep -qx 'existing installation' "$bad_target/anas"
 grep -qx 'existing-source' "$bad_preference"
+
+# Non-root enrollment renders only a fixed UID/GID runtime profile. Existing
+# root data is not recursively reassigned; rejection precedes binary writes.
+export ANAS_RUNTIME_SERVICE_USER=anas-runtime-fixture
+printf '# preserve-before-enrollment\n' >"$service_target/anas"
+if service_install 2>/dev/null; then echo 'nonempty root state migrated implicitly' >&2; exit 1; fi
+grep -qx '# preserve-before-enrollment' "$service_target/anas"
+rm "$console_store/preserve-me"
+# Model privileged ownership metadata without requiring root in this shell
+# contract test. Actual SO_PEERCRED and path checks have a Linux native fixture.
+real_stat="$(command -v stat)"
+export ANAS_FIXTURE_STAT="$real_stat" ANAS_FIXTURE_STATE="$console_store" ANAS_FIXTURE_POLICY="$hostd_config" ANAS_FIXTURE_OWNED="$fixture/runtime-owned"
+cat >"$fixture/bin/stat" <<'EOF'
+#!/usr/bin/env sh
+if [ "${1:-}" = -c ] && [ "${2:-}" = '%u:%g:%a:%h' ]; then
+  if [ "$3" = "$ANAS_FIXTURE_POLICY" ]; then printf '0:12346:640:1\n'
+  elif [ "$3" = "$ANAS_FIXTURE_STATE" ]; then
+    if [ -e "$ANAS_FIXTURE_OWNED" ]; then printf '12345:12346:700:2\n'; else printf '0:0:700:2\n'; fi
+  else printf '0:0:755:2\n'; fi
+else exec "$ANAS_FIXTURE_STAT" "$@"; fi
+EOF
+cat >"$fixture/bin/chown" <<'EOF'
+#!/usr/bin/env sh
+printf 'chown %s\n' "$*" >>"$ANAS_INSTALL_SYSTEMCTL_LOG"
+if [ "$1" = 12345:12346 ] && [ "$2" = "$ANAS_FIXTURE_STATE" ]; then touch "$ANAS_FIXTURE_OWNED"; fi
+EOF
+chmod 0755 "$fixture/bin/stat" "$fixture/bin/chown"
+service_install
+grep -qx 'User=12345' "$service_unit"
+grep -qx 'Group=12346' "$service_unit"
+if grep -q '^RuntimeDirectory' "$service_unit"; then echo 'non-root service inherited root confirmation directory' >&2; exit 1; fi
+grep -qx 'SocketUser=root' "$hostd_socket_unit"
+grep -qx 'SocketGroup=12346' "$hostd_socket_unit"
+grep -qx 'SocketMode=0660' "$hostd_socket_unit"
+grep -Fq '"runtime_peer":{"uid":12345,"gid":12346}' "$hostd_config"
+[[ "$(stat -c '%a' "$hostd_config" 2>/dev/null || stat -f '%Lp' "$hostd_config")" == 640 ]]
+[[ "$(stat -c '%a' "$service_config" 2>/dev/null || stat -f '%Lp' "$service_config")" == 640 ]]
+touch "$console_store/runtime-preserve"
+unset ANAS_RUNTIME_SERVICE_USER
+service_install
+grep -qx 'User=12345' "$service_unit"
+[[ -e "$console_store/runtime-preserve" ]]
+export ANAS_RUNTIME_SERVICE_USER=root
+if service_install 2>/dev/null; then echo 'runtime identity reverted to root' >&2; exit 1; fi
+unset ANAS_RUNTIME_SERVICE_USER
+# Corrupt/unsupported enrollment cannot silently fall back to root.
+printf '{"schema":"anas.host-action-installation/v99"}' >"$hostd_config"
+printf '# preserve-unknown-policy\n' >"$service_target/anas"
+if service_install 2>/dev/null; then echo 'unknown policy overwritten' >&2; exit 1; fi
+grep -qx '# preserve-unknown-policy' "$service_target/anas"
+rm "$fixture/bin/stat"
 
 if PATH="$fixture/bin:$PATH" \
   ANAS_INSTALL_FIXTURE_ARCH=riscv64 \

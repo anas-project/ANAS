@@ -30,7 +30,7 @@ updated: 2026-10-04
   控制台必须看得到，否则会被重复触发。
 - [宿主特权动作通道](../../docs/architecture/host-action-channel.md) §3.1 与
   [特权操作草案](../../docs/architecture/privilege-helper-draft.md)：btrfs 和备份的特权操作归 `anas-hostd`。
-- [workspace 与备份体系（已归档）](../plans/archived/workspace-backup.md)：守护进程不在时，CLI 仍然必须能
+- [workspace 与备份体系（已归档）](../plans/workspace-backup.md)：守护进程不在时，CLI 仍然必须能
   独立工作。
 - [备份契约](../../docs/reference/contracts/backup.md)：目的地不设索引文件，每份备份自己的 `backup.yml` 是
   唯一权威。

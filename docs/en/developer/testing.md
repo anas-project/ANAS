@@ -81,7 +81,7 @@ Three hard rules govern this:
 - **A passing happy path does not prove a security, rollback, rejection, or degradation
   requirement.** Those need a negative case or fault injection as well.
 
-`implementation.files` accepts Go, JavaScript, TypeScript, Python, and Shell files,
+`implementation.files` accepts Go, JavaScript, TypeScript, Python, Shell, and Perl `.t` tests,
 plus `.in` configuration templates and `.txt` fixed input lists, each with a
 `TEST_CASES:` comment. Templates and image lists contribute to the implementation
 digest, so input changes require review and a digest update. Missing reverse

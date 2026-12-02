@@ -3,6 +3,7 @@
 import argparse
 import base64
 import concurrent.futures
+import contextlib
 import hashlib
 import importlib.util
 import json
@@ -21,7 +22,7 @@ import zlib
 spec = importlib.util.spec_from_file_location("immich_workspace", pathlib.Path(__file__).with_name("immich-workspace-e2e.py"))
 base = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(base)
-base.FIXED_MODULES = {"postgres": ("18.4.0", 5), "immich": ("3.2.4", 2), "casdoor": ("3.143.0", 12)}
+base.FIXED_MODULES = {"postgres": ("18.4.0", 5), "immich": ("3.2.4", 2), "casdoor": ("3.143.0", 13)}
 
 
 class CasdoorSuite(base.Suite):
@@ -34,6 +35,16 @@ class CasdoorSuite(base.Suite):
         # Use the actual watcher; no manual API synchronization hides delivery failures.
         return None
 
+    def load_envs(self):
+        super().load_envs()
+        artifact = self.workspace / ".anas/deployments" / self.active()
+        manifest = base.read_yaml(artifact / "deployment.yml")
+        source = manifest["modules"]["samba_dc"].get("artifact_deployment") or manifest["id"]
+        directory = self.workspace / ".anas/deployments" / source / "modules/samba_dc"
+        self.mail_domain = base.env_file(directory / ".env")["SAMBA_DC_MAIL_DOMAIN"]
+        assert self.mail_domain and all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+                                        for label in self.mail_domain.split("."))
+
     def directory_ready(self, name, anchor, groups):
         row = self.sql("casdoor", 'SELECT external_id||\':\'||is_forbidden::int||\':\'||is_deleted::int FROM "user" WHERE owner=\'anas\' AND name=\'' + name + "';")
         if row != anchor + ":0:0":
@@ -45,6 +56,8 @@ class CasdoorSuite(base.Suite):
         verifier, state = secrets.token_urlsafe(32), secrets.token_urlsafe(24)
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
         status, body, _ = self.http(self.app + "/api/oauth/authorize", {"redirectUri": self.app + "/auth/login", "state": state, "codeChallenge": challenge})
+        if status not in (200, 201):
+            self.report["native_authorize_failure"] = {"http_status": status, "json_object": isinstance(body, dict)}
         assert status in (200, 201), "Immich native authorize failed"
         query = urllib.parse.parse_qs(urllib.parse.urlsplit(body["url"]).query)
         parameters = {key: values[0] for key, values in query.items()}
@@ -73,7 +86,7 @@ class CasdoorSuite(base.Suite):
                 cookie.unlink(missing_ok=True)
 
     def create_user(self, name, password, *, admin=False, email=None):
-        self.samba("user", "add", name, password, "--userou=OU=People", "--mail-address=" + (email or name + "@" + self.domain))
+        self.samba("user", "add", name, password, "--userou=OU=People", "--mail-address=" + (email or name + "@" + self.mail_domain))
         self.samba("group", "addmembers", "APP_immich", name)
         if admin:
             self.samba("group", "addmembers", "Admins", name)
@@ -112,19 +125,81 @@ class CasdoorSuite(base.Suite):
         finally:
             cookie.unlink(missing_ok=True)
 
+    @contextlib.contextmanager
+    def primary_mail_test_input(self):
+        # All test identities already have their native directory anchors.
+        # The normal worker restores username-derived primary mail, so pause
+        # only that owned sidecar while testing deliberately changed/colliding
+        # email claims. Samba audit and the real Casdoor watcher remain active.
+        name = self.prefix + "samba_dc_anchor"
+        def inspect():
+            row = json.loads(self.docker("inspect", name))[0]
+            assert row["Name"] == "/" + name
+            assert pathlib.Path(row["Config"]["Labels"]["com.docker.compose.project.working_dir"]).is_relative_to(self.workspace / ".anas/deployments")
+            return row
+        before = inspect()
+        assert before["State"]["Running"] and not before["State"]["Paused"]
+        evidence = self.report["identity_mail_fixture"] = {"anchor_worker_image": before["Image"], "worker_paused": False, "worker_resumed": False}
+        failure = None
+        try:
+            self.docker("pause", name)
+            paused = inspect()
+            assert paused["Id"] == before["Id"] and paused["State"]["Paused"]
+            evidence["worker_paused"] = True
+            yield
+        except BaseException as error:
+            failure = error
+            raise
+        finally:
+            try:
+                current = inspect()
+                assert current["Id"] == before["Id"]
+                if current["State"]["Paused"]:
+                    self.docker("unpause", name)
+                resumed = inspect()
+                assert resumed["Id"] == before["Id"] and resumed["State"]["Running"] and not resumed["State"]["Paused"]
+                evidence["worker_resumed"] = True
+            except BaseException as error:
+                evidence["resume_error_type"] = type(error).__name__
+                if failure is None:
+                    raise
+
     def identity_cases(self, state):
         self.phase = "identity-cases"
         names = {case: "ic" + case[:2] + secrets.token_hex(4) for case in ("email", "conflict", "parallel", "deleted")}
         anchors = {case: self.create_user(name, state["password"]) for case, name in names.items()}
+        with self.primary_mail_test_input():
+            failure = None
+            try:
+                self.identity_mail_cases(state, names, anchors)
+            except BaseException as error:
+                failure = error
+                raise
+            finally:
+                # Restore deliberately invalid directory inputs before the
+                # primary-mail worker resumes and validates the namespace.
+                restored, first_error = 0, None
+                for name in names.values():
+                    try:
+                        self.samba("user", "rename", name, "--mail-address=" + name + "@" + self.mail_domain)
+                        restored += 1
+                    except BaseException as error:
+                        first_error = first_error or error
+                evidence = {"restored_count": restored, "completed": restored == len(names)}
+                if first_error is not None:
+                    evidence["error_type"] = type(first_error).__name__
+                self.report["identity_mail_input_cleanup"] = evidence
+                if first_error is not None and failure is None:
+                    raise first_error
+
+    def identity_mail_cases(self, state, names, anchors):
         status, owner = self.login(names["email"], state["password"])
         assert status in (200, 201)
-        self.samba("user", "rename", names["email"], "--mail-address=changed-" + names["email"] + "@" + self.domain)
-        self.wait(lambda: self.sql("casdoor", 'SELECT email FROM "user" WHERE owner=\'anas\' AND name=\'' + names["email"] + "';") == "changed-" + names["email"] + "@" + self.domain)
+        self.samba("user", "rename", names["email"], "--mail-address=changed-" + names["email"] + "@" + self.mail_domain)
+        self.wait(lambda: self.sql("casdoor", 'SELECT email FROM "user" WHERE owner=\'anas\' AND name=\'' + names["email"] + "';") == "changed-" + names["email"] + "@" + self.mail_domain)
         status, updated = self.login(names["email"], state["password"])
         assert status in (200, 201) and updated["userId"] == owner["userId"]
-        self.samba("user", "rename", names["conflict"], "--mail-address=" + names["email"] + "@" + self.domain)
-        self.wait(lambda: self.sql("casdoor", 'SELECT email FROM "user" WHERE owner=\'anas\' AND name=\'' + names["conflict"] + "';") == names["email"] + "@" + self.domain)
-        assert self.login(names["conflict"], state["password"])[0] == 400
+        self.verify_email_conflict(state, names, anchors, owner)
         barrier = threading.Barrier(4, timeout=180)
         native_http = self.http
         def simultaneous_callback(url, *args, **kwargs):
@@ -154,11 +229,27 @@ class CasdoorSuite(base.Suite):
         self.verify_deleted_binding(names["deleted"], state["password"], anchors["deleted"], deleted)
         self.mark("real Casdoor email continuity/conflict, concurrent JIT and soft-deleted binding guard")
 
+    def verify_email_conflict(self, state, names, anchors, owner):
+        # Native OAuth login can refresh the existing account's email. A
+        # collision must use the address it owns now, rather than the old claim.
+        occupied = self.sql("immich", 'SELECT email FROM "user" WHERE id=\'' + owner["userId"] + "';")
+        original = names["email"] + "@" + self.mail_domain
+        assert occupied in (original, "changed-" + original)
+        binding = 'SELECT count(*) FROM "user" WHERE "oauthId"=\'' + anchors["conflict"] + "';"
+        assert self.sql("immich", binding) == "0"
+        self.samba("user", "rename", names["conflict"], "--mail-address=" + occupied)
+        self.wait(lambda: self.sql("casdoor", 'SELECT email FROM "user" WHERE owner=\'anas\' AND name=\'' + names["conflict"] + "';") == occupied)
+        status, denied = self.login(names["conflict"], state["password"])
+        unchanged = self.sql("immich", binding) == "0"
+        self.report["email_conflict"] = {"native_occupied_email_verified": True, "callback_status": status,
+                                         "no_conflicting_binding": unchanged}
+        assert status == 400 and "accessToken" not in denied and unchanged
+
     def verify_deleted_binding(self, name, password, anchor, account):
         statement = 'SELECT id||\':\'||"deletedAt"::text FROM "user" WHERE "oauthId"=\'' + anchor + "';"
         before = self.sql("immich", statement)
         assert before.startswith(account["userId"] + ":") and len(before.splitlines()) == 1
-        email = "after-delete-" + name + "@" + self.domain
+        email = "after-delete-" + name + "@" + self.mail_domain
         self.samba("user", "rename", name, "--mail-address=" + email)
         self.wait(lambda: self.sql("casdoor", 'SELECT email FROM "user" WHERE owner=\'anas\' AND name=\'' + name + "';") == email)
         status, denied = self.login(name, password)
@@ -333,6 +424,11 @@ def main():
         except BaseException:
             result = 1
             suite.report["cleanup"] = {"error": "scoped cleanup failed; workspace retained"}
+        cleanup = suite.report.get("cleanup", {})
+        if cleanup.get("error") or not cleanup.get("containers_stopped"):
+            if not result:
+                suite.report["failed_phase"] = "cleanup"
+            result = 1
         if result:
             suite.report["status"] = "failed"
         if suite.reports.exists():

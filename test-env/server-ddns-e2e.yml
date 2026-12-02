@@ -29,8 +29,8 @@ env:
   NETWORK_PREFIX: anas_ddnse2e_
   CHINESE_SPEEDUP: "true"
   CHINESE_BUILD_SPEEDUP: "true"
-  APT_MIRROR_URL: https://mirrors.aliyun.com
-  APK_MIRROR_URL: https://mirrors.aliyun.com
+  APT_MIRROR_URL: https://mirrors.tuna.tsinghua.edu.cn
+  APK_MIRROR_URL: https://mirrors.tuna.tsinghua.edu.cn
   NPM_REGISTRY_URL: https://registry.npmmirror.com
   GOPROXY_URL: https://goproxy.cn,direct
   DOCKER_SOCKET_PATH: /run/anas-docker-test.sock

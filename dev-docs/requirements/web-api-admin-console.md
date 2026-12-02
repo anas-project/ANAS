@@ -2,7 +2,7 @@
 doc_type: requirement
 status: current
 created: 2026-08-16
-updated: 2026-09-03
+updated: 2026-11-11
 ---
 
 # ANAS Web API 与管理前端要求
@@ -35,7 +35,7 @@ updated: 2026-09-03
 以下是经过评估后明确不做的，理由见 §9：
 
 - `anasd` **不得**以反复执行 `anas ... --json` 子进程作为正式服务层（早期原型的只读命令除外）。
-- **不**从 Web 创建 workspace；`anas init` 保持为终端操作。
+- **不**从 Web 创建 workspace；`anas init` 保持为终端操作。2026-11-27 修订：尚无任何工作区时的首次初始化例外，见[控制台首次初始化要求](console-initial-setup.md)。
 - **不**做角色分层，MVP 只有一个角色。
 - **不**拆分为「应急系统 + 完整系统」两个独立系统。
 - **不**把控制台的前端或后端的任何部分容器化。
@@ -312,7 +312,10 @@ owner role 与非空 identity source；响应只投影 writer 已脱敏的 seque
 
 1. `bootstrap`：尚无可信证书，也无持久管理员；默认经 LAN 明文 HTTP 完成首次配置与 apply。
 2. `enrollment`：已发现并验证 lego 的内部 CA 或 ACME 证书；HTTP 只保留状态、内部 CA 下载、
-   一次性 HTTPS handoff 与跳转指引，配置写入和 apply 不再接受。
+   一次性 HTTPS handoff 与跳转指引，配置写入和 apply 不再接受。明文根路径此后只跳转 HTTPS，且忽略
+   浏览器仍持有的 bootstrap Cookie（只跳转、不读取），因此首次 apply 成功后，仍在明文页面上的控制台
+   提示证书已就绪及签发方，由操作员点击后在该页签发 handoff 转入 HTTPS；签发方仍是内部 CA 时提示可
+   等待公共证书或先信任内部 CA。
 3. `full`：管理员在 HTTPS 源上使用 handoff 创建首个持久 `owner`；只有这一步成功后才永久关闭
    bootstrap token、session、handoff 与引导端点。
 
@@ -325,7 +328,7 @@ owner role 与非空 identity source；响应只投影 writer 已脱敏的 seque
 | --- | --- | --- | --- |
 | 通道 | LAN 明文 HTTP（默认）；可选临时自签 HTTPS | lego HTTPS；同一固定端口的明文侧只做过渡 allowlist | lego HTTPS；明文侧只可无凭据健康检查或跳转 |
 | 认证 | 一次性 token 兑换的短时 bootstrap session | bootstrap session 兑换的一次性 HTTPS handoff | 持久本地账户，或经 Traefik 的 OIDC（§5.5） |
-| 可做 | `GET /system`；选择 Module；初始配置 GET/validate/save；首次 plan/apply；SSE 进度 | 证书状态、内部 CA 下载、handoff、跳转、首个 owner 创建 | 全部首版已实现能力 |
+| 可做 | `GET /system`；选择 Module（含读取 Module 列表与图标）；初始配置 GET/validate/save；刷新 Module 锁（`update-modules` 的 update 模式，同一 transaction，2026-11-13 补充）；首次 plan/apply；SSE 进度 | 证书状态、内部 CA 下载、handoff、跳转、首个 owner 创建 | 全部首版已实现能力 |
 | 不可做 | reveal、凭据轮换、快照/备份写操作与 restore、审计查询、日常配置改写、第二次 apply | HTTP 上的配置与任务写操作 | 未实现或被特权模型排除的能力 |
 
 **单向棘轮**：首个 `owner` 原子创建成功后进入 `full`，所有 bootstrap token、session 与 handoff
@@ -341,12 +344,12 @@ origin 的跳转外全部返回 404，不接受 Cookie、Authorization 或请求
 
 **引导期默认 LAN 明文 HTTP，并在 `lan` 模式监听全部本机地址。** 这是 NAS 首次启动后让同一局域网
 设备立即访问和配置的产品决策，不尝试猜测“用户最常用”的某个 IP。升级判断是纯本地的：只有
-检测并验证 lego 的 `ANAS_TLS_*` 才进入 `enrollment`，并在 HTTP 侧提供 handoff 与跳转。手动生成
+检测并验证 lego 的 `ANAS_TLS_*`，且已有 workspace 完成部署（存在 active deployment）时才进入 `enrollment`，并在 HTTP 侧提供 handoff 与跳转。lego 在首次 apply 中途就会写入内部 CA 证书；若此时切换，apply 失败后 enrollment 无法重新 apply，用户只能在不受信任的证书下继续，因此必须等部署成功（2026-11-12 改措辞）。手动生成
 的临时证书只把当前 `bootstrap` 通道改成 HTTPS，不改变能力状态。没有任何证书时要开 HTTPS，必须
 显式执行 `anas console tls --self-signed`（生成临时自签证书并在当前 SSH 会话打印 SHA-256 指纹供
 带外核对）；这是可选项，不是默认流程。`ssh -L` + `loopback` 监听始终是等价可用的替代路径。
 
-bootstrap token 只能由 CLI 生成，至少 256 bit、服务端只存摘要，默认 TTL 20 分钟且可配置范围为
+bootstrap token 只能由 CLI 生成，至少 256 bit、只用去掉易混字符的字母数字（不含 `-`、`_`，双击即可整段选中）、服务端只存摘要，默认 TTL 20 分钟且可配置范围为
 15—30 分钟；它只能原子地成功兑换一次，并发兑换最多一个成功。兑换结果是服务端随机、可跨刷新与
 `anasd` 重启、绑定当前 origin、bootstrap transaction 与引导端点 allowlist 的 bootstrap session；
 session 默认绝对期限 2 小时、空闲期限 30 分钟，多次 validate、首次 apply 与 SSE 使用该 session，
@@ -369,8 +372,10 @@ CSRF Cookie 与请求头精确相等，并继续由服务端校验该值绑定�
 与旧 bootstrap session；token、handoff 与 session 的绝对期限不得自动续期。普通已认证请求可以在绝对期限内
 滑动 session 的 idle expiry，但 SSE 的周期存续校验不得把“持续连着”当成用户活动。
 
-`POST /api/v1/auth/enrollment/exchange` 是唯一允许跨源的写请求：它不接受 Cookie、`Authorization`
-或普通 CSRF 凭据，只以一次性 handoff 授权；请求必须带非 `null` 的 `Origin`，且精确等于 handoff
+`POST /api/v1/auth/enrollment/exchange` 是唯一允许跨源的写请求：它不接受 `Authorization`
+或普通 CSRF 凭据，跨源提交也不接受 Cookie，只以一次性 handoff 授权。证书就绪后明文侧只做跳转，
+token 常在 HTTPS 目标源上兑换，handoff 随后同源提交并带着该源的 bootstrap Cookie；此时忽略这些
+Cookie 并在成功响应中删除 bootstrap session Cookie；请求必须带非 `null` 的 `Origin`，且精确等于 handoff
 绑定的源 bootstrap origin，同时请求的 Host/规范目标 origin 与当前 TLS 连接证书的 SPKI 必须分别
 匹配 handoff 绑定值，否则在消费 handoff 前拒绝。其成功响应只设置上述两个目标源 Cookie 并 `303`
 回到目标根路径，不在响应 JSON、Location 或其他 URL 部分返回 CSRF。除该端点外，所有浏览器写请求
@@ -469,6 +474,9 @@ OIDC 会话必须提交由受信 forward-auth 路径产生、绑定同一稳定 
 
 ### 6.1 页面
 
+> 2026-11-11：页面划分与交互已由[管理控制台界面改版](console-redesign.md)（`CONSOLEUX-R-*`）取代，现行页面见
+> [改版设计](../../docs/architecture/console-redesign.md) §2、§5；下表保留首版范围记录。本节与 §6.2 中的安全约束仍然有效。
+
 | 页面 | 主要内容 | 优先级 |
 | --- | --- | --- |
 | 引导 | token 输入、未加密提示、Module 选择、初始配置、首次 apply、证书就绪后的跳转指引 | P0 |
@@ -501,6 +509,7 @@ OIDC 会话必须提交由受信 forward-auth 路径产生、绑定同一稳定 
 ### 6.3 双语（P0，不是加固期工作）
 
 [CLI 契约索引](../../docs/reference/contracts/index.md)规定“CLI 自己持有一张枚举 → 中文的映射表；**web 层持有自己的映射表**”。前端**必须**自带 `code → 文案` 映射，不得直接显示 API 返回的英文 `message`。仓库对面向用户的内容强制中英双语（CONTRIBUTING 与[文档写作标准](../../docs/developer/documentation-standard.md)），`web/src/i18n/` 从第一天就要有 zh 与 en 两套；映射表完整性要有测试，缺一个 code 就回退到裸枚举值。
+改版后界面与错误码说明扩展为八种语言（`CONSOLEUX-R-042`—`R-044`），zh 与 en 仍是其中必备的两种。
 
 ## 7. 安全
 
@@ -513,7 +522,7 @@ OIDC 会话必须提交由受信 forward-auth 路径产生、绑定同一稳定 
 - 密码使用 Argon2id；持久会话 token 至少 256 bit、服务端只存摘要，登录成功后轮换；默认空闲期限 30 分钟、绝对期限 12 小时。退出、密码轮换、管理员删除或权限来源撤销立即使相关会话失效。enrollment/full **session** Cookie 设 `Secure`、`HttpOnly`、`SameSite=Strict`、`Path=/` 且不设 `Domain`；enrollment 的独立 double-submit CSRF Cookie 属性相同但刻意不设 `HttpOnly`，只供同源 SPA 复制到请求头。明文 bootstrap session 是唯一可不带 `Secure` 的例外，但仍须 `HttpOnly`、`SameSite=Strict`、严格 Host/Origin、CSRF 与状态 allowlist。进入 `enrollment` 后 bootstrap session Cookie 只在同一 transaction 的 job/events、CA、handoff 过渡端点接受，进入 `full` 后完全拒绝。
 - bootstrap token/session/handoff 遵循 §5.2 的单次兑换与绝对 TTL；走可选的 `anas console tls --self-signed` 时，CLI 与临时证书指纹一同打印 token。
 - 限制请求体大小、登录频率、并发任务数与 SSE 连接数；设置 HTTP header/read/write/idle timeout。SSE 建连后还必须在每个 replay batch、poll 与 heartbeat 边界以当前 capability state 重新执行同一路由策略、实时 session 校验与 job 对象授权；这种周期观察不得续期 bootstrap/local session 的 idle TTL。session 撤销或过期、密码轮换、capability state 改变或对象权限丢失后，已建立的流立即静默关闭，不发送可能泄露认证状态的 SSE 错误载荷。
-- 浏览器入口只接受服务配置允许的 Host/Origin，默认不开放 CORS；除 §5.2 明确定义且绑定源/目标/SPKI 的 enrollment exchange 外，写请求必须严格同源并校验 CSRF。HTTPS 响应设置 CSP（至少 `default-src 'self'`、`frame-ancestors 'none'`）、`X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin` 与 HSTS；该策略只发送 origin、不发送路径或查询，并保证 HTTPS→HTTPS 顶层 handoff POST 保留精确非 `null` Origin。任务日志按不可信文本渲染，不得以 HTML 注入页面。SSE 使用独立于普通响应的写入期限、周期 heartbeat 与显式连接上限，不能被普通 `WriteTimeout` 静默截断。
+- 浏览器入口只接受服务配置允许的 Host/Origin，默认不开放 CORS；除 §5.2 明确定义且绑定源/目标/SPKI 的 enrollment exchange 外，写请求必须严格同源并校验 CSRF。HTTPS 响应设置 CSP（至少 `default-src 'self'`、`frame-ancestors 'none'`）、`X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin`，并只在当前提供公共 CA（ACME）证书时设置 HSTS——内部 CA 与临时证书下不设，避免浏览器记住 HSTS 后在重装或回退到内部 CA 时无法继续访问（2026-11-12 改措辞）；该策略只发送 origin、不发送路径或查询，并保证 HTTPS→HTTPS 顶层 handoff POST 保留精确非 `null` Origin。任务日志按不可信文本渲染，不得以 HTML 注入页面。浏览器直接打开页面出错时显示本地化的 HTML 错误页而不是 problem JSON（`CONSOLEUX-R-052`）。SSE 使用独立于普通响应的写入期限、周期 heartbeat 与显式连接上限，不能被普通 `WriteTimeout` 静默截断。
 
 ### 7.2 输入边界
 
@@ -610,7 +619,7 @@ ID 一经分配即固定，章节重排、措辞修改都不改动它；废弃�
 | `CONSOLE-R-001` | CLI 与 HTTP 共享同一 `internal/application` 服务层，不各自维护部署逻辑 | 审阅 |
 | `CONSOLE-R-002` | `anasd` 不得以反复执行 `anas ... --json` 子进程作为正式服务层 | 审阅 |
 | `CONSOLE-R-003` | 抽取服务层后 CLI 的 `anas.dev/cli/v1` 输出零变化 | 契约 |
-| `CONSOLE-R-004` | Web 不提供 workspace 创建；`anas init` 保持为终端操作 | 审阅 |
+| `CONSOLE-R-004` | Web 不提供 workspace 创建；`anas init` 保持为终端操作。首次初始化例外由 `SETUP-R-001` 规定 | 审阅 |
 | `CONSOLE-R-005` | 控制台的前端与后端均不得容器化，不得拆分为两个独立系统 | 审阅 |
 | `CONSOLE-R-006` | 第一条切片的同一 PR 修正 [CLI 契约索引](../../docs/reference/contracts/index.md)中“面向……将来的 web 服务”的措辞 | 审阅 |
 | `CONSOLE-R-007` | `cmd/anasd` 不得属于被 ANAS 管理的 Compose 部署 | 审阅 |
@@ -702,11 +711,11 @@ ID 一经分配即固定，章节重排、措辞修改都不改动它；废弃�
 | `CONSOLE-R-086` | 无任何证书时启用 HTTPS 必须经显式 `anas console tls --self-signed` | 审阅 |
 | `CONSOLE-R-087` | 明文引导页持续显示不可关闭的风险横幅，明确 wildcard 可能含非 LAN 接口且主动攻击者可劫持首次配置，并提供防火墙责任、`ssh -L` 与临时自签 TLS 替代路径 | 单元 |
 | `CONSOLE-R-088` | 到达完整级后提示管理员轮换引导期输入过的 DNS 凭据 | 审阅 |
-| `CONSOLE-R-089` | lego 的 ACME 或内部 CA 证书校验通过时进入 `enrollment`，临时自签证书只改变传输方式；首个 owner 创建后才进入 `full` | 单元 |
+| `CONSOLE-R-089` | lego 的 ACME 或内部 CA 证书校验通过且已有 workspace 完成部署（active deployment 存在；首次 apply 失败或进行中不算）时进入 `enrollment`（2026-11-12 改措辞），临时自签证书只改变传输方式；首个 owner 创建后才进入 `full` | 单元 |
 | `CONSOLE-R-090` | CLI 生成至少 256-bit、只存摘要、默认 20 分钟且限制在 15–30 分钟的 bootstrap token；token 原子单次兑换 session，并发最多一个成功 | 单元 |
 | `CONSOLE-R-091` | `anasd` 持久化 `bootstrap → enrollment → full` 单向状态机；自动事件不得触发逆向转换 | 单元 |
 | `CONSOLE-R-092` | bootstrap/enrollment 路由采用显式状态 allowlist并限定同一 transaction；enrollment 重新兑换 token 只恢复 job/events、CA、handoff，不恢复 config/apply；未声明路由在非 full 状态返回 `404` | 契约 |
-| `CONSOLE-R-093` | bootstrap session 经一次性、短时、绑定 transaction/源 bootstrap origin/目标 HTTPS origin/证书 SPKI 的 handoff 换取 Secure enrollment session；exchange 是唯一跨源写例外，不接受 Cookie/Authorization/普通 CSRF，只接受精确匹配绑定源的非 null Origin，并在消费前校验目标 Host/origin/该连接实际选中证书的 SPKI，直连 TLS 禁用 session resumption 以保证每条连接都执行选证书与 SPKI 记录；源顶层表单响应使用 `Referrer-Policy: strict-origin`，使 HTTPS→HTTPS POST 保留精确 Origin 且不泄露路径/查询；原值只由顶层 form POST body 传递且不进入 URL、日志或持久存储；成功时设置 HttpOnly session Cookie 与同源 SPA 可读的独立 CSRF Cookie，以 `303` 跳转目标根路径且不在 URL/JSON 返回 CSRF；owner POST 要求 CSRF Cookie 与请求头精确相等并通过服务端 session digest 校验 | e2e |
+| `CONSOLE-R-093` | bootstrap session 经一次性、短时、绑定 transaction/源 bootstrap origin/目标 HTTPS origin/证书 SPKI 的 handoff 换取 Secure enrollment session；exchange 是唯一跨源写例外，不接受 Authorization/普通 CSRF，跨源提交不接受 Cookie，源与目标同源时忽略该源 Cookie 并删除 bootstrap session Cookie，只接受精确匹配绑定源的非 null Origin，并在消费前校验目标 Host/origin/该连接实际选中证书的 SPKI，直连 TLS 禁用 session resumption 以保证每条连接都执行选证书与 SPKI 记录；源顶层表单响应使用 `Referrer-Policy: strict-origin`，使 HTTPS→HTTPS POST 保留精确 Origin 且不泄露路径/查询；原值只由顶层 form POST body 传递且不进入 URL、日志或持久存储；成功时设置 HttpOnly session Cookie 与同源 SPA 可读的独立 CSRF Cookie，以 `303` 跳转目标根路径且不在 URL/JSON 返回 CSRF；owner POST 要求 CSRF Cookie 与请求头精确相等并通过服务端 session digest 校验 | e2e |
 
 ### 10.6 认证与角色
 
@@ -737,7 +746,7 @@ ID 一经分配即固定，章节重排、措辞修改都不改动它；废弃�
 
 | ID | 要求 | 验证 |
 | --- | --- | --- |
-| `CONSOLE-R-120` | 配置编辑按服务端 `available_modules`/`document_path` 走 Module 选择与内存草稿 → validate → 展示变更计划 → 保存；任意后续编辑使旧验证结果失效，保存只提交最近验证通过的规范化候选并使用 GET 强 ETag/首次 `If-None-Match: *`；改输入框不得即时改变运行环境 | e2e |
+| `CONSOLE-R-120` | 配置编辑按服务端 `document_path` 走内存草稿 → validate → 展示变更计划 → 保存（2026-11-11 改措辞：Module 的选择由 Module 页的启用/停用承担，见 `CONSOLE-R-032`、`CONSOLEUX-R-008`）；任意后续编辑使旧验证结果失效，保存只提交最近验证通过的规范化候选并使用 GET 强 ETag/首次 `If-None-Match: *`；改输入框不得即时改变运行环境 | e2e |
 | `CONSOLE-R-121` | `credential_rotate`/`data_migrate`/`immutable` 三类字段在 Web 上只读，不可写入 | 单元 |
 | `CONSOLE-R-122` | `allow_risky` 需认证来源感知 step-up、确认词与服务端 confirmation，并原样展示 `error.detail.blocked` 每一项 | e2e |
 | `CONSOLE-R-123` | 快照/备份恢复与删除前展示 workspace、目标 ID、是否触碰 `data/`、是否触碰 `userdata/`、是否可撤销 | 审阅 |
@@ -772,7 +781,7 @@ ID 一经分配即固定，章节重排、措辞修改都不改动它；废弃�
 | `CONSOLE-R-153` | 审计与任务记录中的请求体先脱敏 | 单元 |
 | `CONSOLE-R-154` | 首版 systemd unit 明确以 root 运行并限制可写路径；部署文档说明 TLS 私钥、workspace 与 Docker socket 权限近似 root | 审阅 |
 | `CONSOLE-R-155` | `userdata/` 默认不恢复的既有语义保持不变 | e2e |
-| `CONSOLE-R-156` | 浏览器入口校验 Host/Origin、默认禁 CORS并设置 CSP/frame-ancestors/nosniff/`Referrer-Policy: strict-origin`/HSTS；该 referrer 策略不得泄露路径/查询，且须为 HTTPS→HTTPS 顶层 handoff POST 保留精确非 `null` Origin；任务日志只按不可信文本渲染 | 单元 |
+| `CONSOLE-R-156` | 浏览器入口校验 Host/Origin、默认禁 CORS并设置 CSP/frame-ancestors/nosniff/`Referrer-Policy: strict-origin`，仅在提供 ACME 证书时设置 HSTS（2026-11-12 改措辞）；该 referrer 策略不得泄露路径/查询，且须为 HTTPS→HTTPS 顶层 handoff POST 保留精确非 `null` Origin；任务日志只按不可信文本渲染 | 单元 |
 | `CONSOLE-R-157` | `anasd` 服务配置与认证密钥由 root 管理且不受请求/环境覆盖；root-managed `console_store` 位于所有注册 workspace 外并明确排除于 snapshot/backup/restore | 审阅 |
 | `CONSOLE-R-158` | LAN wildcard 开放前认证事件与后续状态转换的复合审计要求；由 R-166、R-167 取代（已废弃） | 单元 |
 | `CONSOLE-R-159` | 首次 config/plan/apply 开放前覆盖配置、confirmation 与 job 全流程的复合审计要求；由 R-170—R-174 取代（已废弃） | 单元 |
@@ -793,7 +802,7 @@ ID 一经分配即固定，章节重排、措辞修改都不改动它；废弃�
 | `CONSOLE-R-179` | 每个实际配置 generation（含 Secret Store-only 提交、CLI 写入和 snapshot/backup restore）轮换随机 validator，零变更 PUT 保持不变；validate 不生成候选 validator；缺少 validator 的旧 managed state 只可在 workspace 排他运行时锁内校验内部 digest 后原子迁移，迁移前不得把旧 digest 暴露给客户端 | 单元 |
 | `CONSOLE-R-180` | `GET /api/v1/audit-events` 只在 full+TLS 对带非空 identity source 的 owner 开放，经 `audit.Writer` 持锁刷新后的 verified state 查询；服务事件和已注册 workspace 事件在分页前做对象过滤，按 sequence 倒序支持 `limit`/opaque cursor，保留独立 attempt/authorized/terminal/indeterminate 且不从 terminal 缺失推断 outcome | 单元 |
 | `CONSOLE-R-181` | Module Command invoke 以类型化应用服务与持久 job 开放；请求必须携带命令端点返回的 `command_digest`，描述符漂移返回 `412`；`risk: destructive` 要求动作/工作区/目标/部署/digest 绑定的单次 step-up，其余命令拒绝多余 proof；执行器不可用时该路由不注册 | 契约 + e2e |
-| `CONSOLE-R-182` | 控制台提供分区导航与「系统与审计」页；审计页只读 `GET /api/v1/audit-events`，按序号倒序分页，记录只作为不可信文本渲染；当前会话不可达的分区不出现在导航中 | 单元 |
+| `CONSOLE-R-182` | 控制台提供分区导航与审计页（2026-11-11 改措辞：分组与页面集合见 `CONSOLEUX-R-008`，筛选见 `CONSOLEUX-R-029`）；审计页只读 `GET /api/v1/audit-events`，按序号倒序分页，记录只作为不可信文本渲染；当前会话不可达的分区不出现在导航中 | 单元 |
 | `CONSOLE-R-183` | `writeProblem` 可发出的每个错误码在前端 `problems.ts` 中都有 zh 与 en 文案；该覆盖由测试门禁，不依赖 R-128 的裸枚举回退 | 单元 |
 | `CONSOLE-R-184` | `internal/application`、`internal/api/httpapi`、`internal/jobexecutor` 及其余共享包不得导入 `internal/runner`；CLI 必须经 `internal/application` 消费共享服务 | 单元 |
 | `CONSOLE-R-185` | 前端在任意路由（含 SSE）收到 `unauthenticated` 时统一结束本地会话：清空 session CSRF 与密码/令牌输入，按当前 `console_state` 与 listener 回到对应入口页并提示重新登录；`invalid_credentials`、`invalid_bootstrap_token`、`enrollment_unauthorized` 等其他 401 不触发该处理 | 单元 |

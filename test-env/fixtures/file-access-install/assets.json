@@ -1,0 +1,30 @@
+{
+  "vfkit": {
+    "bytes": 66431936,
+    "sha256": "0ed83fc8ca7aa708598835480dba1362406aa7cd1dab3b27464eb76327d9652d"
+  },
+  "Image": {
+    "bytes": 34734080,
+    "sha256": "ee66670649107e2efe319a436c9b9caf84b093d471f73577d54292e5c081b80b"
+  },
+  "initramfs-virt": {
+    "bytes": 8922335,
+    "sha256": "0f7da92ca19e6b87b8f0a250e3ce84cc8335c16b2369b18d96f68cc486d638b8"
+  },
+  "samba-dc-rootfs.tgz": {
+    "bytes": 132477302,
+    "sha256": "744fc16d95889c876d86c9dbd436e0fdef4e16671eb5c26ef8de7096ac42da6c"
+  },
+  "docker-28.5.1.tgz": {
+    "bytes": 75485311,
+    "sha256": "de54e37157f45a43f42f6271302372d95c0eb992cc35ecaee74989bb14058c94"
+  },
+  "docker-compose": {
+    "bytes": 73740771,
+    "sha256": "d26373b19e89160546d15407516cc59f453030d9bc5b43ba7faf16f7b4980137"
+  },
+  "modloop-virt": {
+    "bytes": 16412672,
+    "sha256": "fb554a7704d5abbb7a8f2dcd8d6b09f67ceaef86a1ffa5576a9dc6a1a65ec320"
+  }
+}

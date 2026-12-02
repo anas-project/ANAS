@@ -7,6 +7,7 @@ script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 export ANAS_TEST_CONTAINER_PREFIX=${ANAS_TEST_CONTAINER_PREFIX:-anas_casdoor_}
 # shellcheck source=server-iam-matrix-common.sh
 source "$script_dir/server-iam-matrix-common.sh"
+source "$script_dir/server-casdoor-rotation-checks.sh"
 
 workspace=${ANAS_TEST_WORKSPACE:?ANAS_TEST_WORKSPACE is required}
 consumer_module=${ANAS_TEST_OIDC_CONSUMER_MODULE:-oauth2_proxy}
@@ -137,7 +138,7 @@ expect_portal_secret_rejected() {
     return 1
   fi
   grep -Fq 'authorization code exchange failed' "$run_root/rejected-portal.stderr"
-  ! grep -Fq -f "$run_root/$secret_file" "$run_root/rejected-portal.stderr"
+  expect_no_match grep -Fq -f "$run_root/$secret_file" "$run_root/rejected-portal.stderr"
 }
 
 cleanup_user() {
@@ -207,10 +208,10 @@ verify_saved_token old-id-token overlap-verify.json
 jq -e --arg kid "$old_kid" '.verification == "accepted" and .kid == $kid' \
   "$run_root/overlap-verify.json" >/dev/null
 "$real_docker" exec "$casdoor" printenv CASDOOR_SIGNING_CERT >"$run_root/new-signing-cert"
-! cmp -s "$run_root/old-signing-cert" "$run_root/new-signing-cert"
+expect_no_match cmp -s "$run_root/old-signing-cert" "$run_root/new-signing-cert"
 active_env="$workspace/.anas/deployments/$(workspace_active)/modules/casdoor/.env"
 grep -q '^CASDOOR_SIGNING_CERT=' "$active_env"
-! grep -Fq 'PRIVATE KEY' "$workspace/.anas/deployments/$(workspace_active)/deployment.yml"
+expect_no_match grep -Fq 'PRIVATE KEY' "$workspace/.anas/deployments/$(workspace_active)/deployment.yml"
 printf 'signing_rotation=pass old_kid=%s new_kid=%s new_login=true old_token_overlap=true public_projection_changed=true\n' \
   "$old_kid" "$new_kid"
 
@@ -232,7 +233,7 @@ wait_healthy
 portal_client_id=$("$real_docker" exec "$casdoor" printenv CASDOOR_PORTAL_CLIENT_ID)
 "$real_docker" exec "$casdoor" printenv CASDOOR_PORTAL_CLIENT_SECRET >"$run_root/current-portal-secret"
 chmod 0600 "$run_root/current-portal-secret"
-! cmp -s "$run_root/old-portal-secret" "$run_root/current-portal-secret"
+expect_no_match cmp -s "$run_root/old-portal-secret" "$run_root/current-portal-secret"
 portal_login current-portal-secret portal-after.json
 expect_portal_secret_rejected old-portal-secret
 printf 'client_credential_rotation=pass real_oauth_before=true new_secret=true old_secret=rejected\n'
@@ -267,8 +268,8 @@ test "$(sha256sum "$run_root/after-failure-portal-secret" | awk '{print $1}')" =
 portal_login current-portal-secret portal-after-failure.json
 verify_saved_token old-id-token overlap-after-failure.json
 for secret_file in old-portal-secret current-portal-secret; do
-  ! grep -Fq -f "$run_root/$secret_file" "$report_dir/casdoor-credential-rotation-failure.log"
-  ! grep -Fq -f "$run_root/$secret_file" "$report_dir/casdoor-credential-rotation-failure.json"
+  expect_no_match grep -Fq -f "$run_root/$secret_file" "$report_dir/casdoor-credential-rotation-failure.log"
+  expect_no_match grep -Fq -f "$run_root/$secret_file" "$report_dir/casdoor-credential-rotation-failure.json"
 done
 printf 'rotation_failure_recovery=pass previous_restored=true store_unchanged=true live_credential_unchanged=true\n'
 

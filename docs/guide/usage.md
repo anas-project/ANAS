@@ -55,6 +55,99 @@
 
 ## 二、第一次运行
 
+### 在控制台中初始化
+
+用 `install.sh` 安装了控制台（anasd）时，可以不进终端，直接在浏览器中创建第一个 workspace。
+在服务器上运行 `sudo anas console token` 生成一次性令牌，打开管理端口并输入令牌，还没有
+workspace 时总览页会显示「首次初始化」：
+
+1. **检查环境**：先选择属主，即之后拥有工作区目录、在终端运行 `anas` 命令的普通登录账号（默认是
+   安装时执行 `sudo` 的用户）。检查项与 `anas doctor` 相同，并检查这个账号是否在 `docker` 组中。
+   缺少 Docker、Docker Compose v2、btrfs-progs，或属主不在 `docker` 组时，这些项目列在「需要修复」中：
+   可以选择 Docker 来源（发行版软件包或 docker-ce）、是否从清华 TUNA 镜像下载，然后生成修复计划。
+   计划列出要装的包、要写入的文件和要执行的命令（包括 `usermod -aG docker 用户名`；docker 组成员
+   等同于 root），确认后才执行，页面显示当前步骤和服务器输出，完成后重新检查。加入 docker 组后，
+   属主要重新登录服务器，终端中的新权限才生效。
+2. **创建工作区**：选择目录。页面列出服务器上的磁盘及可用空间，规则与终端相同：系统目录被拒绝；目录不为空时列出
+   其中内容，需要勾选「仍然使用」；不在 Btrfs 上时列出不可用的功能，需要勾选接受。确认计划后，
+   控制台创建目录并交给属主，以属主身份运行 `anas init`，再登记到 `/etc/anas/anasd.yml` 并补上写权限，
+   结果与终端 `anas init` 加 `anas console register` 相同。
+3. **完成**：控制台重启一次以加载新 workspace，页面在重启后自动刷新。新 workspace 还没有 Module 定义，
+   第一次打开 Module 页时会自动从 Module 源下载，页面显示进度和执行记录，完成后即可选择 Module、
+   继续配置和部署。
+
+只在还没有登记任何 workspace 时可用；之后再建 workspace 用终端。安装时设 `ANAS_WEB_SETUP=0`、
+控制台以非 root 身份运行或服务配置没有开启 `host_actions` 时，页面显示终端步骤并说明原因。
+每一步都作为任务记录在审计日志中。撤销方法：软件用 `sudo apt remove` 卸载；docker 组用 `sudo gpasswd -d 用户名 docker` 移出；workspace 从
+`/etc/anas/anasd.yml` 删除登记后运行一次 `sudo anas console register` 登记其余 workspace（或删除
+`/etc/systemd/system/anasd.service.d/50-anas-workspaces.conf`），再重启 anasd。
+
+### 引导式初始化
+
+在终端里以平时登录的普通用户直接输入 `anas init`（不带路径和其他参数），会进入引导：
+
+1. **检查环境**：与 `anas doctor` 相同，检查系统、Docker、Docker Compose v2、当前用户能否使用
+   Docker、btrfs-progs 和 anasd。缺少可安装的软件时询问是否安装：Docker 可选发行版自带的包
+   或 Docker 官方 docker-ce 源，也可选择从清华 TUNA 镜像下载。安装前列出全部包、要写的文件和
+   要执行的命令，确认后才执行。
+2. **选择目录**：默认 `/srv/anas`。目录已是 workspace 或已有 `config.yml` 时要求换一个；目录
+   非空时列出其中内容，默认要求换一个空目录，明确选择“仍然使用”才继续；目录不存在时询问是否
+   创建。上级目录属于 root（例如 `/srv`）时用 sudo 只创建这一个目录并交给当前用户，可能要求
+   输入密码；workspace 内的内容都由当前用户创建。
+3. **文件系统**：在 Btrfs 上说明可用的能力；不在 Btrfs 上时列出不可用的功能（快照与数据恢复、
+   升级前自动快照、增量备份、每个用户 Home 的磁盘用量上限），确认后才继续，否则重新选择目录。
+4. **配置**：输入已有外部配置文件的路径导入，或留空写出配置骨架；可选择把 `ANAS_WORKSPACE`
+   写进 shell 配置。
+5. **登记到控制台**：已安装 anasd 时询问是否登记。登记通过 sudo 执行
+   `anas console register`，见下文。
+
+带路径、`-y`、`--json` 或 stdin 不是终端时不进入引导，行为与下文的脚本用法相同。
+
+### 检查环境：`anas doctor`
+
+```bash
+anas doctor                                    # 只检查
+anas doctor --install                          # 安装缺少的软件并加入 docker 组（Debian、Ubuntu）
+anas doctor --install --docker-source docker-ce --chinese-speedup
+```
+
+每项结果标为 ok、note（提示）、warning（需要注意）或 error（缺少必需软件）。自动安装只支持
+Debian 和 Ubuntu，其他发行版只检查并说明要装什么。`--docker-source` 取 `distro`（默认，
+`docker.io` 与 Compose v2 包，随系统更新）或 `docker-ce`（Docker 官方源，ANAS 内置并校验
+Docker 的签名公钥，写入 `/etc/apt/sources.list.d/docker.sources`）。`--chinese-speedup` 从
+`https://mirrors.tuna.tsinghua.edu.cn` 下载：发行版的包通过 `/etc/anas/apt-mirror/` 下的独立
+apt 配置读取，不修改系统原有的 apt 源；选 docker-ce 时其源地址也指向 TUNA。
+
+doctor 检查运行命令的账号（经 `sudo` 运行时是执行 `sudo` 的用户）是否在 `docker` 组中。不在时列为
+warning，`--install` 的计划中包含 `usermod -aG docker 用户名`，与其他步骤一起列出、确认后执行。
+docker 组成员等同于 root，所以计划会写明；加入后要重新登录，新权限才生效。
+
+装有以 root 运行的 anasd 时，`install.sh` 会创建 `anas` 组，doctor 和初始化向导还检查属主是否在这个组中
+（检查项 `anas_access`），修复计划包含 `usermod -aG anas 用户名`；初始化完成后属主仍不在组内时，控制台顶部会显示提示和加入命令。`anas` 组成员可以通过 anasd 的终端
+socket（`/run/anas/cli/anasd.sock`）以 root 身份执行任意 anas 操作，所以计划同样会写明。终端里的
+`anas` 命令会交给 anasd 执行（见[命令行经 anasd 执行](/architecture/cli-via-anasd)）：输出、确认提示和退出码
+与直接执行相同，每条命令在控制台任务列表中记为 `terminal.command`，会修改工作区的命令排在控制台的修改任务
+之后。这样工作区里新建的文件都归 root，属主之后再运行命令也不会遇到权限错误。没有登记到 anasd 的工作区
+仍以当前用户直接执行。`-c` 和路径参数必须在工作区内，`--root`、`--module-root`、`--cache-dir` 只能用
+`sudo anas`。anasd 不应答时，普通用户的命令被拒绝，`sudo anas` 会提示后直接执行。`anas console ping`
+检查这条路径：anasd 是否应答、当前账号能否使用、已登记的 workspace。撤销：`sudo gpasswd -d 用户名 anas`。
+
+### 登记到控制台：`anas console register`
+
+控制台（anasd）只显示 `/etc/anas/anasd.yml` 中登记的 workspace。在终端运行 `anas init`（不论是否带路径，未加 `-y` 或 `--json`）且已安装 anasd 时，结束前会询问是否登记；也可单独执行：
+
+```bash
+sudo anas console register /srv/anas           # ID 默认取目录名，可用 --id 指定
+```
+
+它把 workspace 写入 `anasd.yml`（保留文件原有内容和权限），并在 workspace 不在
+`/srv/anas`、`/srv/anas-backups` 之下时，按 `anasd.yml` 中全部 workspace 与备份目标重新生成
+`/etc/systemd/system/anasd.service.d/50-anas-workspaces.conf`。anasd 服务启用了
+`ProtectSystem=strict`，只有列出的目录可写，安装时只能预先列出默认路径。最后重启 anasd
+（会中断正在运行的控制台任务，需确认或 `-y`）。重复登记同一目录不做任何修改。
+
+### 脚本用法
+
 准备 workspace 外部的配置文件后，在初始化时导入：
 
 ```bash
@@ -65,7 +158,7 @@ anas init /srv/anas --config ./anas.yml
 `--config`，则写出配置骨架。已有 workspace 使用
 `anas config import ./anas.yml -w /srv/anas`。在 Btrfs 上还会把 `data/` 和
 `userdata/` 建成独立 subvolume。普通快照默认只包含 `data/`；备份默认同时包含
-`userdata/`。不在 Btrfs 上时会说明哪些能力将不可用，并等你确认。
+`userdata/`。不在 Btrfs 上时会说明哪些能力将不可用（快照、数据恢复、升级前自动快照，以及每个用户 Home 的磁盘用量上限），并等你确认。
 
 当外部配置写 `module_source: cn` 且没有 `global.chinese_speedup` 时，受管配置会自动写入
 `module_source: official-cn` 和 `global.chinese_speedup: true`，渲染后即
@@ -351,7 +444,9 @@ anas start -w /srv/anas
 
 ## 八、哪些操作需要 root，以及为什么
 
-`anas` 以普通用户身份运行。有三类操作不行，它会如实报告而不是自行提权：
+`anas` 以普通用户身份运行。引导式 `anas init` 和 `anas doctor --install` 只在你确认后，为
+安装软件、在 root 所有的目录下创建 workspace 目录、登记到 anasd 这几步调用 sudo，并先列出
+要执行的内容。除此之外，有三类操作不行，它会如实报告而不是自行提权：
 
 | 操作 | 原因 |
 | --- | --- |
@@ -382,8 +477,29 @@ ExecStart=/usr/local/bin/anas backup create -w /srv/anas --to /mnt/backup -y
 - 没有 `snapshot` 系列命令，也没有升级前的自动快照
 - 没有"数据可回退"这层保护——但 `rollback` 本身照常工作
 - 备份只有 `copy` 模式，而服务跑起来之后它需要特权
+- 不能限制每个用户 Home 和公共目录的磁盘用量
 
 `anas init` 会在你还来得及换一块盘的时候把这些讲清楚。
+
+### 每个用户 Home 的磁盘用量上限
+
+在 Btrfs 上，Samba FS 把每个用户的 Home 和公共目录各建成一个子卷，管理员在门户里给每个人（以及公共目录）设上限。用量限制默认关闭，由管理员在门户“用户”页的“磁盘用量限制”里开启或关闭：
+
+- 开启就是打开 Btrfs 配额统计（`btrfs quota enable`）。已有大量数据时第一次统计要花一段时间，统计完成后已设定的上限自动生效。
+- 关闭就是 `btrfs quota disable`：所有上限立即失效、不再统计用量；已设定的上限由 Core 保留，再次开启后自动恢复。配额统计对整个文件系统生效，开启会带来少量写入开销。
+
+门户通过 Core 的服务接口读写用量与上限，宿主需要先由 root 做一次配置，否则页面只显示“暂时无法获取存储用量”：
+
+1. 在 `/etc/anas/anasd.yml` 打开 `host_actions`，为该工作区登记 `runtime_file_access_root: <工作区>/userdata`，并按[服务 API](/architecture/service-api)登记门户客户端及 `userdata.limits.read`、`userdata.limits.write` 授权（资源只能是 `userdata`），重启 anasd。
+2. 运行 `sudo /usr/local/lib/anas/anas-hostd --runtime-write-profile`，审阅输出后保存为 `/etc/systemd/system/anas-hostd@.service.d/` 下的 drop-in，执行 `systemctl daemon-reload`。开关配额和写入上限都要对 `<工作区>/userdata` 有写权限，宿主动作服务默认没有。
+3. 在门户参数中设置 `service_api_url`、`service_api_workspace` 和 `service_api_credentials_dir`，然后 apply。门户服务端要能解析 anasd 的域名并用部署 CA 验证其证书。
+
+开启后：
+
+- 门户“账户”页显示本人已用空间和上限；管理员在用户详情页修改某人的上限，在用户列表页修改公共目录的上限。0 表示不限，不能低于已用空间。
+- 上限由内核执行：经 SMB 或任何模块写满时都会提示空间不足。
+- 文件在本人 Home 内移动是瞬间完成的；移到公共目录跨了子卷，Samba 会用快速复制，用量改计入公共目录。
+- 快照和备份会逐个保存这些子卷。恢复后上限需要重新生效：门户会提示“设定的上限尚未生效”，管理员再保存一次即可。
 
 ---
 

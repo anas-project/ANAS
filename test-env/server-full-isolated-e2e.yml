@@ -35,8 +35,8 @@ global:
   timezone: Asia/Shanghai
   virtual_domain: true
 env:
-  APT_MIRROR_URL: https://mirrors.aliyun.com
-  APK_MIRROR_URL: https://mirrors.aliyun.com
+  APT_MIRROR_URL: https://mirrors.tuna.tsinghua.edu.cn
+  APK_MIRROR_URL: https://mirrors.tuna.tsinghua.edu.cn
   CONTAINER_PREFIX: anas_
   NETWORK_PREFIX: anas_
   DOCKER_SOCKET_PATH: /run/anas-anchor-docker.sock

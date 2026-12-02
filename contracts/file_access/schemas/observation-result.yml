@@ -1,0 +1,4 @@
+type: object
+one_of:
+  - $ref: identity-result.yml
+  - $ref: prepared-result.yml

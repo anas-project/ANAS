@@ -1,6 +1,8 @@
 # Module IAM / OIDC 支持清单
 
-2026-10-10 按用户要求移除 Authentik，当前保留 Casdoor（主力）与 LLNG。下文 Authentik 结果仅是旧版本历史，已移除的脚本不可执行，其通过结论不适用于 Casdoor。
+2026-11-03 发布范围：全部现有 OIDC Consumer 均纳入首批；MeshCentral、Forgejo、NetBird、oauth2_proxy 须补齐会话/撤权适配，表中历史“无接收端”不作为本轮验收豁免。仅 Vikunja 沿用用户已接受的应用后台退出限制。网关与 MeshCentral 修复仍是候选，旧应用版本表项不代表当前源码已验收；应用侧 SAML/SLO 后置，IAM SAML 提供能力仍须验证。
+
+2026-10-10 按用户要求移除 Authentik，当时保留 Casdoor（主力）与 LLNG。2026-12-02 增加开发中的 Authelia OIDC。下文 Authentik 结果仅是旧版本历史，已移除的脚本不可执行，其通过结论不适用于 Casdoor。
 
 
 OIDC 是 ANAS 当前默认 IAM 接入协议，但只对声明消费 `iam` capability 且支持 OIDC 的 Module 生效。不支持 OIDC 的 Module 不会被强制改用 OIDC；它按 Manifest 支持范围回退或继续使用自己的认证方式。
@@ -46,12 +48,13 @@ Casdoor r10 已统一取 anchor，其他 Provider 的签发侧仍待整改与验
 | `netbird` | 是 | 直接消费 IAM/OIDC | 已实现 OIDC；Casdoor/LLNG anchor-sub 组合拒绝当前投影 | OIDC `sub`（`AuthUserIDClaim` 可配置）；随 Provider 而稳定 |
 | `oauth2_proxy` | 是 | 直接消费 IAM/OIDC，并为 ForwardAuth consumer 提供门禁 | 已实现 | 无持久键；透传 `sub`，控制台取 `sha256(issuer‖sub)` |
 | `ddns_updater` | 间接 | 经 `oauth2_proxy` + Traefik ForwardAuth | 已实现 | 无持久键；跟随网关 |
-| `nextcloud` | 是 | 官方 `user_oidc 8.11.0`；LDAPS provision 用户/组；`user_saml` 保留为显式 fallback | developing；Casdoor 真实改名、原文件与 OIDC Cookie 撤权通过，其他 Provider、客户端和完整发布生命周期待验收 | 身份锚点同时作为 LDAP UUID 和新账号 UID；OIDC 按 `sub` 直接匹配 |
+| `nextcloud` | 是 | 官方 `user_oidc 8.11.0`；LDAPS provision 用户/组；SAML 已移除 | developing；Casdoor 真实改名、原文件与 OIDC Cookie 撤权通过，其他 Provider、客户端和完整发布生命周期待验收 | 身份锚点同时作为 LDAP UUID 和新账号 UID；OIDC 按 `sub` 直接匹配 |
 | `meshcentral` | 是 | IAM/OIDC 认证；LDAPS 同步用户/组；OIDC group 映射应用访问和 site-admin | 已实现 | 身份锚点，**直接作为用户 id**（OIDC `uuid` claim / `ldapUserKey`） |
 | `forgejo` | 是 | IAM/OIDC JIT 建号；`APP_forgejo`/`APP_all` 门禁；管理员组映射 site-admin；保留托管 break-glass | developing；Manifest、Provider 注册、Hook 和应用配置已实现，真实浏览器/数据库 E2E 待验收 | OIDC `sub`（存入 `login_name`）；随 Provider 而稳定 |
 | `immich` | 是 | 共享 PostgreSQL；OIDC JIT；受信管理员 roleClaim | developing；固定镜像、注册、入口限制与 Authentik 目录撤权已实现并本机验证；真实 IAM/移动端/目录链待验收 | anchor → OIDC `sub` → `user.oauthId`；内部 `user.id` 保留上游生成值 |
 | `vikunja` | 是 | IAM/OIDC JIT 建号；`APP_vikunja`/`APP_all` 门禁；本地认证和注册关闭 | developing；Manifest、Provider 注册、Secret、Hook 和应用配置已实现，真实浏览器/数据库 E2E 待验收 | OIDC `(issuer, sub)`；不可配置，随 Provider 而稳定 |
 | `lam` | 否 | LDAPS 目录管理登录 | 不属于当前 IAM consumer | 无持久键；每次登录按 `sAMAccountName` 检索后 bind DN |
+| `authelia` | 不适用 | 开发中，仅提供 OIDC，目录来自 Samba AD | 固定版补丁按目录锚点签发公共主体。目录事件撤权、双向登出尚待实现和验收。 | 相同 issuer 下已隔离验证普通 Forgejo 用户改名后保留账号、私有仓库及内容。 |
 | `casdoor` | 不适用 | release IAM provider；使用默认模板 `admin_casdoor` break-glass | OIDC/SAML 登录、Samba 目录收敛、永久 anchor、`ALLOW_GROUPS` 门禁、OIDC exact-`sid` 会话撤销、空 workspace 恢复、多架构生命周期及受管凭据轮换已有真实 E2E；固定版本不发布 SAML SLO | 消费侧：身份锚点（`externalId`）。r10 签发侧：OIDC `sub`、UserInfo、Logout Token 与 SAML `NameID` 统一取 anchor；签名协议、OIDC 故障矩阵和真实 Nextcloud 归属通过；2026-10-06 正式发布验收通过，已标 release |
 | `llng` | 不适用 | IAM provider | r12 developing；提供 OIDC/SAML，不把自身当普通 consumer | 消费侧：无用户副本，session 保存 anchor；签发侧：r12 OIDC `sub` = anchor；SAML NameID 待实现 |
 | `ddns_go` | 否 | ANAS 托管 local emergency account | 不支持 OIDC | 不适用（本地账号） |
@@ -68,7 +71,6 @@ Casdoor r10 已统一取 anchor，其他 Provider 的签发侧仍待整改与验
 | Consumer 固定版本 | endpoint / binding | Module→IAM | IAM→Module | session 粒度 | 浏览器 | 故障/降级结果 | 验收状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Nextcloud `user_oidc 8.11.0` | RP logout + `/index.php/apps/user_oidc/backchannel-logout/anas` | RP-Initiated Logout | `sid` back-channel | 单个 OIDC session；同用户多 session/client 属安全矩阵必测项 | RP logout 需要；back-channel 不需要 | IAM 不可用时本地 session 必须先失效；Provider 不通知时标受限 | Authentik 浏览器/管理员删 session 已有 E2E；LLNG 浏览器已有 E2E；Casdoor Provider 已通过真实标准 Consumer 的用户/管理员 exact-`sid`、多会话隔离和重放矩阵，r11 真实 Nextcloud 改名/组撤权旧 Cookie 通过；完整统一浏览器矩阵仍待复验 |
-| Nextcloud `user_saml 8.2.0` | `/index.php/apps/user_saml/saml/sls`, Redirect | SP-Initiated SLO | IdP-Initiated SLO | NameID + SessionIndex | 必须 | 无 SLO 时只本地登出 | Authentik Redirect 已有 E2E；LLNG Redirect 入口已实现待隔离 fixture；Casdoor 明确无 SLO |
 | MeshCentral `1.2.4` | discovery/provider RP logout + post-logout URI | 上游支持 | 无标准 receiver | 应用 Cookie/session | 必须 | 本地 session 先失效；IAM 不可用不得卡住本地退出 | 统一 Playwright 矩阵已实现；`state`、中央 session 结果未在当前主机 fixture 验收，故为“上游支持、待接入” |
 | Forgejo `15.0.7` | `/user/logout` | 仅清应用 session | 无标准 receiver | Forgejo database session | 否 | 本地 session 清除；不声明 IAM session 同步失效 | Hook/容器 helper 单元测试与固定版本文档审查已完成；真实浏览器 E2E 待验收 |
 | Immich `3.2.4` | discovery RP logout + `/api/oauth/backchannel-logout` | 原生路径与服务端断连，本机通过 | Authentik r15；标准 logout + 协商的 CAEP policy session-revoked | 普通退出为 session；策略事件撤旧 grant 的 session/key/share/WS | RP logout 需要 | 原事件时间重试保留新凭据；旧回调与凭据竞态拒绝 | developing；本机通过，真实 IAM/目录链/移动端待验收 |
@@ -76,13 +78,13 @@ Casdoor r10 已统一取 anchor，其他 Provider 的签发侧仍待整改与验
 | NetBird Dashboard `2.90.9` | discovery `end_session_endpoint` + post-logout URI | 上游支持 | 无标准 receiver | Dashboard 本地认证状态 | 必须 | 本地状态先失效；无通知不声明 IAM→Module | 统一 Playwright 矩阵已实现；`state`、中央 session 结果未在当前主机 fixture 验收，故为“上游支持、待接入” |
 | oauth2-proxy `7.15.3` | `/oauth2/sign_out` | 仅清网关 Cookie | 无 | oauth2-proxy Cookie；不含 IAM/后端 session | 否 | IAM 停止仍清 Cookie，受保护服务重新认证 | 不发布 `OIDC_LOGOUT_*`，不配置 `backend-logout-url`；IAM 不可用 Playwright case 已实现待隔离 fixture |
 
-Provider 固定为 Authentik `2026.5.6`、LLNG `2.23.2`、Casdoor `3.143.0`。SAML HTTP-POST 与 Redirect 都是浏览器 binding，不能由 `post` 字面值推断为后台撤销。Casdoor 只登记显式 OIDC back-channel URI，并在声明消失/协议切换时清理旧值；用户/管理员 exact-`sid` 通知已通过真实标准 Consumer E2E。固定版本没有 SAML SLO 消费路径，因此不发布 SLO。
+Provider 固定为 Authentik `2026.5.6`、LLNG `2.23.4`、Casdoor `3.143.0`。SAML HTTP-POST 与 Redirect 都是浏览器 binding，不能由 `post` 字面值推断为后台撤销。Casdoor 只登记显式 OIDC back-channel URI，并在声明消失/协议切换时清理旧值；用户/管理员 exact-`sid` 通知已通过真实标准 Consumer E2E。固定版本没有 SAML SLO 消费路径，因此不发布 SLO。
 
 新增 Authentik r15 的 canonical-sub/策略事件补丁尚未重验表中其他历史 Consumer 组合；它们的既有验收记录不等同 r15 放行。
 
 ## 默认解析规则
 
-协议优先级为：Module 显式 `iam_protocol` > 部署 `identity.iam.default_protocol`（仅当 Module 支持）> Module Manifest preference。Nextcloud、MeshCentral、Forgejo、Vikunja、NetBird 和 OAuth2 Proxy 当前都默认选择 OIDC；Nextcloud 可显式切换回 SAML，MeshCentral、Forgejo 和 Vikunja 只声明 OIDC。
+协议优先级为：Module 显式 `iam_protocol` > 部署 `identity.iam.default_protocol`（仅当 Module 支持）> Module Manifest preference。Nextcloud、MeshCentral、Forgejo、Vikunja、NetBird 和 OAuth2 Proxy 当前都默认选择 OIDC；所有消费方都只声明 OIDC（Nextcloud 的 SAML 已于 2026-11-29 移除）。IAM 可通过 `identity.iam.provider` 统一指定，或用 `identity.iam.oidc_provider`、`identity.iam.saml_provider` 按协议分开指定，见 [IAM 多实现与协议能力设计](/architecture/iam-capability-design)。
 
 ## Samba 目录密码接入规范
 
@@ -109,11 +111,10 @@ OIDC/SAML Module 的本地登出、应用发起登出、浏览器双向登出和
 把一个 Module 标为“OIDC 已实现”至少需要：Manifest OIDC interface、provider client registration、redirect URI/scope/claim/group 映射、Secret 传递、应用内验证和真实浏览器/HTTP 登录 E2E。Nextcloud 与 MeshCentral 由 `server-authentik-oidc-login-e2e.sh` 覆盖完整授权码登录、应用 session、目录身份和管理员组映射。Samba 密码接入分别由 `server-authentik-password-policy-e2e.sh` 和 `server-llng-password-policy-e2e.sh` 覆盖 Provider 页面预检、目录最终裁决、写回、错误映射和凭据切换。仅因为上游软件声称支持 OIDC 或改密，不能修改本表的实现状态。
 
 Nextcloud 的 IAM 发起登出由两套 OIDC matrix 保留原 Cookie 验证并阻止静默恢复：Authentik 覆盖浏览器
-登出和管理员删除 session，LLNG 覆盖浏览器登出；SAML fallback 的 Authentik E2E 覆盖
-Redirect SLO。Casdoor 的标准 Consumer fixture 另行覆盖用户退出、管理员删 session、同用户双 session、
+登出和管理员删除 session，LLNG 覆盖浏览器登出；历史上 SAML fallback 的 Authentik E2E 覆盖 Redirect SLO（SAML 已移除）。Casdoor 的标准 Consumer fixture 另行覆盖用户退出、管理员删 session、同用户双 session、
 其他用户隔离和 Logout Token 重放。2026-10-04 的真实 Nextcloud r11 HTTP 验收补充改名与直接组撤权
 后的原 Cookie 失效、其他用户隔离和原文件归属；完整统一浏览器矩阵仍需另行复验。
 现有 Redirect/POST SLS 都按浏览器 binding 处理；没有单独通过无浏览器 E2E 的正式服务端撤销能力时，
 SAML 后台撤销不属于支持范围。
-Provider 没有发布可选 `SAML_SLO_URL`（例如当前 Casdoor 集成）时，Nextcloud 只配置
-SSO 与签名证书，并执行应用本地登出，不得把普通退出页猜成标准 SLO endpoint。
+Provider 没有发布可选 `SAML_SLO_URL`（例如当前 Casdoor 集成）时，SAML 消费方只执行应用本地登出，
+不得把普通退出页猜成标准 SLO endpoint。

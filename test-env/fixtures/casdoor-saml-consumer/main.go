@@ -1,8 +1,7 @@
+// TEST_CASES: LLNG-READY-T-010
 package main
 
 import (
-	"bytes"
-	"compress/flate"
 	"encoding/base64"
 	"encoding/json"
 	"encoding/xml"
@@ -81,7 +80,7 @@ func serviceProvider(metadataFile, entityID, acsURL string) (*saml.ServiceProvid
 		MetadataURL:       *metadataURL,
 		AcsURL:            *acs,
 		IDPMetadata:       idpMetadata,
-		AuthnNameIDFormat: saml.UnspecifiedNameIDFormat,
+		AuthnNameIDFormat: saml.PersistentNameIDFormat,
 	}, nil
 }
 
@@ -105,23 +104,14 @@ func makeRequest(args []string) error {
 	if err != nil {
 		return fmt.Errorf("make AuthnRequest: %w", err)
 	}
-	raw, err := xml.Marshal(request)
+	// Use the library's wire serializer: encoding/xml emits empty optional
+	// indexes alongside the ACS URL, which native Lasso rejects as invalid.
+	redirect, err := request.Redirect("", sp)
 	if err != nil {
-		return err
-	}
-	var compressed bytes.Buffer
-	deflater, err := flate.NewWriter(&compressed, flate.DefaultCompression)
-	if err != nil {
-		return err
-	}
-	if _, err := deflater.Write(raw); err != nil {
-		return err
-	}
-	if err := deflater.Close(); err != nil {
 		return err
 	}
 	return json.NewEncoder(os.Stdout).Encode(requestOutput{
-		ID: request.ID, Request: base64.StdEncoding.EncodeToString(compressed.Bytes()),
+		ID: request.ID, Request: redirect.Query().Get("SAMLRequest"),
 	})
 }
 

@@ -96,7 +96,7 @@ curl -fsS "http://127.0.0.1:$port/healthz" | grep -q '"status":"ok"'
 file "$install_dir/anasd" | grep -q 'statically linked'
 sudo grep -qx "port: $port" "$service_config"
 grep -Fqx "ExecStart=$install_dir/anasd --config $service_config" "$systemd_unit"
-grep -Fqx "ReadWritePaths=-$console_store -/srv/anas -/srv/anas-backups" "$systemd_unit"
+grep -Fqx "ReadWritePaths=-/var/lib/anas -$console_store -/srv/anas -/srv/anas-backups" "$systemd_unit"
 grep -qx 'User=root' "$systemd_unit"
 grep -qx 'Group=root' "$systemd_unit"
 grep -qx 'ProtectSystem=strict' "$systemd_unit"

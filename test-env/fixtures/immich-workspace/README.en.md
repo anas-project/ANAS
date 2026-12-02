@@ -2,14 +2,14 @@
 
 [`server-immich-workspace-e2e.sh`](../../scripts/server-immich-workspace-e2e.sh)
 deploys repository Modules through the real `anas init/apply/restart/backup` commands.
-It uses Samba AD and native Authentik OIDC. Authentik is also a second consumer of shared PostgreSQL.
+The current entry uses Samba AD and native Casdoor OIDC. Casdoor is also a second consumer of shared PostgreSQL.
 The existing direct-Docker `server-immich-e2e.sh` remains a separate upstream behavior test.
 
 An operator must explicitly select the host and prepare its isolated Docker/containerd and ANAS test netns
 using the existing test-environment workflow. This entry point performs no SSH, namespace provisioning,
 host DNS or firewall mutation. It reuses the daemon, netns and proxy guards and rejects a default socket,
 production data root, nonempty daemon, existing workspace, symlink path or non-Btrfs filesystem.
-The fixed target Module tuple is PostgreSQL `18.4.0-r4`, Immich `3.2.4-r1`, Authentik `2026.5.6-r15`.
+The fixed target Module tuple is PostgreSQL `18.4.0-r5`, Immich `3.2.4-r2`, Casdoor `3.143.0-r13`.
 It requires `vector=0.8.2`, `cube=1.5`, `earthdistance=1.2` and empty preload.
 Changing versions requires another upstream and harness review. ML is disabled; this does not validate
 4GB hosts or mobile clients.
@@ -17,12 +17,11 @@ Changing versions requires another upstream and harness review. ML is disabled; 
 Required host tools are root, Btrfs tools, findmnt, ACL/xattr-capable rsync, Docker Compose, curl, Go,
 Python 3.9+ and python3-pyyaml. Build `anas` and the adjacent `anas-helper` from the same source.
 Python assertions must stay enabled; `python -O` and `PYTHONOPTIMIZE` cannot bypass acceptance checks.
-`--modules` must point to the same-source checkout's modules with the existing go.mod/go.sum and contracts/ beside it.
+`--modules` must point to the same-source checkout's modules with the existing go.mod/go.sum, contracts/ and internal/ beside it.
 The suite copies these into the private fixture root for current Contract validation and source Hook compilation without adding Go dependencies.
-Repeated fixture creation checks the shared Contract contents and rejects catalog drift.
+Repeated fixture creation checks shared Contract and internal source contents and rejects drift.
 Allow sufficient storage for the cold build, complete shared database/media copies and full image archives for multiple recovery points.
 Missing Btrfs, namespace, DNS or source-network access blocks execution instead of selecting a fake boundary.
-The pinned Authentik shell still emits two banner lines. The suite uses verbosity 0, strictly checks and removes only those lines, and preserves the remaining stdout for JSON, integer and Task ID checks. A changed banner fails the suite and requires upstream review.
 Before the first apply, the suite prepares Immich mirrors from the current `.github/mirrors.json` upstream digests and tags their target names only inside the isolated daemon. Unpublished Module mirrors need not exist in the registry; the suite never pushes them.
 The suite explicitly caches inactive Compose service images because the recovery archive includes them.
 
@@ -54,11 +53,14 @@ Remaining workspace containers after a successful stop also retain the workspace
 
 Runtime assertions include:
 
-- New ANAS apply, empty repeat apply, and repeat apply after media/account/album/Valkey state has been seeded.
-- Real AD anchor and Authentik native authorization-code login; first ordinary visitor rejection and trusted-role administrator/user creation.
+- New ANAS apply and repeat apply after media/account/album/Valkey state has been seeded.
+- Real AD anchor and Casdoor native authorization-code login; first ordinary visitor rejection and trusted-role administrator/user creation.
 - Separate AD users for changed email, same-email/different-anchor conflict, concurrent first callbacks for the same sub, and native soft deletion followed by login.
   Use actual LDAP synchronization, distinct authorization codes and the administrator HTTP delete endpoint; SQL only asserts identity and never creates or rebinds accounts.
-- Actual ordinary-role TCP connections for Immich and Authentik, wrong-password rejection, extension versions and PG 18.4.
+  Once all four disposable users have native anchors, pause only this workspace's `samba_dc_anchor` during deliberately changed/colliding email and soft-delete cases. This prevents the normal primary-mail policy from restoring the test input. Samba audit, Casdoor synchronization and native OIDC remain active. This sidecar also publishes normalized events, so the email checks use Casdoor's five-minute periodic reconciliation while it is paused; they do not establish real-time event latency. The later five automatic revocation cases run after the sidecar resumes. Success, failure and interruption restore the same container; the report records pause/resume results.
+  User creation and email cases read `SAMBA_DC_MAIL_DOMAIN` from the frozen Samba artifact. Application, AD and mail domains can differ; the photo application's domain does not determine the primary email suffix. The collision still uses this case's address currently owned by the native account.
+  Before resuming the worker, restore the four users created by this run to their system primary addresses while it is still paused. Deliberate collisions must not contaminate subsequent directory synchronization. Attempt each restoration; a restoration failure fails the run while preserving an earlier business exception.
+- Actual ordinary-role TCP connections for Immich and Casdoor, wrong-password rejection, extension versions and PG 18.4.
   The Provider administrator separately reads restricted preload settings over private TCP; application roles receive no settings grant.
 - Photo and real H.264 video uploads, original hashes, thumbnail jobs and albums, followed by real ANAS restart.
 - Full workspace `backup create --mode copy` and `verify`, with captured service image IDs and archive checksum.
@@ -84,18 +86,26 @@ Runtime assertions include:
   Recheck media, HNSW, the shared database and guard removal. Only the test copy contains pause markers; production Hooks and the request ABI remain unchanged.
   This step becomes acceptance evidence only after execution on the selected host.
 - Separate users for real AD disable, APP_immich removal, account deletion, native RP/IAM logout before removal, and Admins loss while retaining APP_immich admission.
-  Wait for existing LDAP sync and directory delivery tasks to reach DONE, then require old Bearer/Cookie/API key/share HTTP access to fail.
+  Rely on the native automatic Casdoor watcher and delivery; old Bearer/Cookie/API key/share HTTP access must fail.
   Managed originals/anchors stay intact and another user's session/API key/share must remain valid.
 - After Admins loss, wait for a PG second later than the signed cutoff before native OIDC login: the same internal ID becomes an ordinary user, fresh credentials work, and old administrator credentials remain invalid.
-- Re-admit the removed user and retain the internal ID on native login. Invoke the native signing sender again with the frozen Provider, issuer, anchor and original receiver-ledger cutoff;
-  old credentials must stay invalid while new session/API key/share and unrelated users survive.
-  Ordinary logout separately retains API keys/shares; directory delivery must revoke them even after the active Immich OAuth grant is gone.
+- Ordinary logout first proves session invalidation while API keys/shares survive; later admission loss must invalidate all old credentials.
 
-The fixed Authentik worker clears task messages after DONE; the suite never decodes completed messages.
-The report's `sender_tasks_done_window` contains only message_id, retries and mtime for tasks in the time window,
-without assigning a recipient or event epoch. `receiver_signed_cutoff` reads the anchor/epoch written by Immich's
-native signed-event receiver and pairs it with HTTP assertions as target evidence. A retry waits for its exact
-returned message_id to reach DONE, then rechecks fresh and old credentials. No production task-retention protocol is added.
+The five directory cases run again after full recovery, without manual synchronization or queue clearing.
+Wrong signatures, replay, original policy cutoffs/new authorization, WebSocket disconnection, credential
+races and the 4 MiB full queue are tested separately by `modules/immich/tests/container-e2e.sh` and
+`credential-races-e2e.sh`. Their existence or a workspace pass cannot establish those separate results.
+Historical Authentik/DONE-task evidence remains in the paired plan and is not a current Casdoor step.
+
+The credential-race fixture uses its test password, TCP `127.0.0.1` and `psql -w` for both
+readiness and database creation. This supports managed local/network SCRAM and excludes the
+temporary initialization socket server. `pg_isready` alone does not prove authentication, and
+an interactive password prompt must never consume database-creation SQL from standard input.
+Cross-process cases wait up to 60 seconds for the child to load the pinned native services and
+complete a real PG query. A built-in Node IPC notification then starts the unchanged eight-second
+database-lock observation window. The actual lock wait, post-revocation 403 and rollback assertions
+remain unchanged. At most the last 8 KiB of child stderr is retained in private logs; a child that
+has not loaded yet does not establish a credential-race failure.
 
 This covers the entry-point portions of `IMMI-R-001/002/003/005/007/008/010/011/012` and the existing RDBEXT/ALOG/backup requirements.
 It does not complete rows that also require mobile clients, disk-full, every credential race or the full logout-security negative matrix.
@@ -137,13 +147,24 @@ fields, synthetic media, and a separate output directory; mount neither Docker s
 store. Chromium's 127.0.0.1 belongs to the dedicated namespace. This mode needs no private fixture export.
 The native UI test selects en-US and retains the existing sanitized report format.
 
+Preserve the standard dependency layout inside the container: mount the dependency parent at `/deps`,
+keep packages under `/deps/node_modules`, and point the test directory's `node_modules` link there.
+Use `/deps/node_modules/@playwright/test/cli.js`. Verify pinned Playwright dependencies resolve in a
+network-disabled container before reading login inputs. After application startup, use the existing
+90-second page preparation window to require HTTP200 from ping, the login page and IAM discovery,
+with TLS verification retained. Keep the original UI actions, deadlines and assertions unchanged.
+
 When the large official image cannot be downloaded promptly, reuse an existing Node image in the same
 dedicated container with Playwright 1.62.1’s official Chromium headless shell 151.0.7922.34/linux64. Install
 its system libraries and select its absolute path with `ANAS_TEST_BROWSER_EXECUTABLE`. Verify the public
 runtime checksum first; credentials/media stay on the original host and the same mount boundaries apply.
 
 
-Automatic directory-event acceptance uses `verify_directory_event_delivery`: fixture preparation may request a sync, but removing `APP_immich` membership must not manually trigger one. It checks the new `Modify/member` event, the managed subscriber cursor/trigger time, native LDAP/signed-delivery DONE tasks, the verified receiver cutoff and real old Bearer/Cookie/API-key/share denial, preserving media/bindings and unrelated credentials. It records elapsed time against a 300-second host acceptance bound for this healthy fixed combination. Real-host evidence is required; unit tests do not establish the bound, 4GB support or general capacity guarantees.
+Automatic directory acceptance uses `CasdoorSuite.directory_cases`: the native watcher consumes real
+Samba changes without manual synchronization. Old Bearer/Cookie/API-key/share access must fail while
+the anchor/media and another user's access survive. Each of the five cases has a 300-second propagation
+bound for this healthy fixed combination, with elapsed time recorded. Unit tests do not establish that
+bound, 4GB support or general capacity guarantees.
 
 Extension upgrades use ordinary `apply` with prepared images checked against their fixed sources;
 this data lifecycle step does not force rebuilding every module. Image builds are accepted separately.
@@ -153,8 +174,17 @@ independent grants meet before concurrent callbacks, which must retain one activ
 registration after soft deletion must issue no credentials and preserve the full tombstone; upstream
 rejection is not restricted to HTTP 400.
 
-Set `ANAS_TEST_IAM_PROVIDER=casdoor` to select the fixed Casdoor native login form and `/api/logout`; the default remains `authentik`. Both providers share media, album and old-session rejection assertions. The new Casdoor branch requires real browser acceptance; syntax checks do not count as acceptance.
+The current browser entry requires Casdoor. `ANAS_TEST_IAM_PROVIDER` defaults to `casdoor`; it tests the native login form and `/api/logout`. Actual browser acceptance remains mandatory; syntax checks do not count.
 
 Browser tests map the isolated domain to `127.0.0.1` by default. When Docker host networking does not enter the test host's separate network namespace, set `ANAS_TEST_HOST_ADDRESS` to its isolated IPv4 address (loopback or `10.0.0.0/8` only). Check the entry response first to avoid connecting to a different proxy.
 
 Official-source preflight uses HEAD to verify HTTPS/HTTP reachability without downloading the GitHub landing page. Actual build inputs retain independent fixed-digest verification. The 2026-10-08 user-authorized finance workload suspension, full suite and original-service restoration are recorded in modules/immich/dev-docs/plans/immich-module.md.
+
+The Casdoor entry also checks cleanup: failed stops, remaining test containers or missing stop
+confirmation must produce a nonzero exit and a failed report even after business checks pass.
+The workspace is retained for inspection; business success cannot hide cleanup failure.
+
+On failure, the independent signed-IdP HTTP/WS fixture keeps at most the last
+120 lines of each container's stdout and stderr in host-local 0600 logs. Application
+errors on stderr must survive too. These logs may contain test session data and
+must stay out of Git and public archives.

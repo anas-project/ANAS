@@ -4,7 +4,7 @@
 # fixed mainland mirror because the lab host reaches deb.debian.org slowly over
 # IPv4; apt still verifies every Release file against Debian's own keyring.
 source "$(dirname "$0")/install-common.sh" "$1"
-mirror=https://mirrors.aliyun.com
+mirror=https://mirrors.tuna.tsinghua.edu.cn
 install -d -m 0755 /root/apt-sources-original
 find /etc/apt/sources.list.d -maxdepth 1 -name '*.sources' -exec mv {} /root/apt-sources-original/ \;
 [ -f /etc/apt/sources.list ] && mv /etc/apt/sources.list /root/apt-sources-original/

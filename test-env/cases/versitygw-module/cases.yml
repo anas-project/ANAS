@@ -1,0 +1,90 @@
+{
+  "api_version": "anas.test-cases/v2",
+  "topic": "versitygw-module",
+  "title": "VersityGW S3 真实协议与恢复验收用例",
+  "requirement_document": "dev-docs/requirements/versitygw-module.md",
+  "plan_document": "dev-docs/plans/versitygw-module.md",
+  "requirement_scope": [
+    "S3-R-014",
+    "S3-R-015",
+    "S3-R-029"
+  ],
+  "cases": [
+    {
+      "id": "S3-T-001",
+      "title": "真实 SDK、两个 Resource、轮换重启与空 workspace 恢复",
+      "status": "active",
+      "level": "e2e",
+      "requirements": [
+        "S3-R-014",
+        "S3-R-015",
+        "S3-R-029"
+      ],
+      "requirement_digest": "sha256:1e4daec377d94aababa969f109d8e41f643958da6a2967867b255f75414f9809",
+      "implementation_digest": "sha256:320faa751e3764aa5942065c5bcf2d3ea58356d5d9d0d3d10fd0fc523b9f0a91",
+      "fixture": "用户指定 Linux/Btrfs 主机的专属 netns、空隔离 Docker、固定 VersityGW 1.7.0 候选与两个私有 Resource Consumer；官方 AWS SDK for Go v2",
+      "capabilities": [
+        "linux",
+        "btrfs",
+        "isolated-docker",
+        "native-s3",
+        "go",
+        "python3",
+        "bash"
+      ],
+      "preconditions": [
+        "用户明确指定测试主机；进入 ANAS_UPGRADE_NETNS_PATH，DOCKER_HOST 指向任务专属 socket/data-root",
+        "显式设置 wrapper 所需 ANAS_TEST_* 路径、三个已分配私网地址、HTTPS端口与已构建候选镜像不可变 ID",
+        "ANAS_TEST_S3_CLIENT 从列出的固定 Go module 构建；新 workspace /data/anas-s3-workspace-<hex>、报告和备份路径均不存在"
+      ],
+      "steps": [
+        "原生 ANAS init/apply 创建两个真实 Resource，核对候选镜像 ID 与 CA",
+        "官方 SDK 验证 bucket/object CRUD、list、range、multipart、presigned URL、错误凭据与跨账号拒绝",
+        "执行 ensure/inspect、owner冲突、单 principal 轮换及恢复受管Secret；重复apply和重启后复核对象",
+        "创建一致备份，原 workspace 改名保留；空初始化后恢复、启动并以原Resource客户端读取原对象"
+      ],
+      "implementation": {
+        "files": [
+          "test-env/scripts/server-versitygw-s3-e2e.sh",
+          "test-env/scripts/server-versitygw-s3-e2e.py",
+          "test-env/scripts/immich-workspace-e2e.py",
+          "test-env/fixtures/versitygw-s3-consumer/main.go"
+        ],
+        "commands": [
+          "bash test-env/scripts/server-versitygw-s3-e2e.sh"
+        ]
+      },
+      "assertions": [
+        "客户端25项协议断言通过，TLS验证测试CA/SNI，对象SHA-256一致",
+        "owner冲突明确失败且对照账号仍有效，轮换旧值拒绝，新值及另一账号保持有效",
+        "重复apply、重启及空workspace恢复后数据、internal IAM、Resource凭据、配置/Secret和deployment metadata一致，运行镜像ID匹配"
+      ],
+      "oracle": {
+        "sources": [
+          "api",
+          "return-value",
+          "error-contract",
+          "filesystem"
+        ]
+      },
+      "negative_cases": [
+        "错误SK、跨principal读取与错误bucket owner均拒绝，保留同轮正确账号正例",
+        "恢复后不能以新建对象或重新生成Resource凭据冒充恢复原对象",
+        "非Linux/Btrfs、错误netns/默认Docker、非空daemon、非驱动标记路径或候选ID不符，在变更前拒绝"
+      ],
+      "validity": {
+        "method": "counterexample",
+        "commands": [
+          "bash test-env/scripts/server-versitygw-s3-e2e.sh"
+        ],
+        "evidence": "真实签名S3请求使用错误和退役Secret、另一principal与冲突owner，须失败且正确对照仍可用；恢复只读取备份前已存在的固定hash对象，不接受匿名健康或新建替身对象"
+      },
+      "cleanup": [
+        "驱动保留明确标记的测试workspace、原副本、备份和0600私有报告供核验；后续仅按该前缀和Compose working_dir停止/回收，不删除其他容器",
+        "凭据经stdin传给SDK，完整CLI/HTTP输出仅留0700证据目录，不进入Git或普通输出"
+      ],
+      "timeout": "2h",
+      "sensitive_data": "不打印密码、AK/SK、Cookie或完整配置；stdout只含检查名、对象摘要及有限结果"
+    }
+  ]
+}

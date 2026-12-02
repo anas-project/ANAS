@@ -1,0 +1,10 @@
+type: object
+additional_properties: false
+required: [api_version, context, spec]
+properties:
+  api_version:
+    enum: [anas.file-access/v1]
+  context:
+    $ref: context.yml
+  spec:
+    $ref: resource.yml

@@ -44,9 +44,11 @@ digest；普通 `plan`、`render` 和 `apply` 不会自动升级。新主机可�
 
 已有活跃部署时，`config set` 默认立即生成并激活新 deployment；失败会恢复旧受管配置与旧运行态。使用 `--defer` 可只保存 desired state。尚未部署或已显式停止时，命令分别返回 pending 状态，不会擅自启动服务。`config plan` 用于查看 deferred/initial 待应用变更。
 
-`credential_rotate`、`data_migrate` 和 `immutable` 参数会在 `config set` 写入前拒绝，必须走声明的轮换、迁移或替换流程。`apply --allow-risky` 只用于已在外部完成并验证迁移后的显式接管，不会代替数据库迁移或凭据轮换。
+结构化字段没有 `config set` 入口，需修改外部 YAML 后重新 `config import`。其中改变 IAM Provider、快照策略或 Module 集合与版本的字段记录在 `config.lock.yml`，导入后先执行 `anas module update` 再 apply，否则 plan/apply 报 `lock_stale`；清单见[配置结构参考](/reference/configuration#原生结构化字段)。
 
-OIDC 是 `identity.iam.default_protocol` 的默认值，只对声明支持 OIDC 的 IAM consumer 生效。Nextcloud 与 MeshCentral 当前默认使用 OIDC；Nextcloud 仍可通过 Module 参数显式选择 SAML。完整清单见 [Module IAM / OIDC 支持](/reference/module-iam-support)。
+`credential_rotate`、`data_migrate` 和 `immutable` 参数会在 `config set` 写入前拒绝，必须走声明的轮换、迁移或替换流程。例外：工作区第一次部署成功之前，这些值还没有被使用过，`data_migrate` 和 `immutable` 参数（例如 `global.base_domain`、`samba_dc.domain`、`samba_dc.netbios_name`）可以像普通参数一样在 `config set` 和控制台设置页中修改；`credential_rotate` 仍要通过 `config import` 提供初始值。`apply --allow-risky` 只用于已在外部完成并验证迁移后的显式接管，不会代替数据库迁移或凭据轮换。
+
+OIDC 是 `identity.iam.default_protocol` 的默认值，只对声明支持 OIDC 的 IAM consumer 生效。所有 IAM 消费方当前只支持 OIDC。IAM 用 `identity.iam.provider` 统一指定，也可用 `identity.iam.oidc_provider` 与 `identity.iam.saml_provider` 按协议分开指定。完整清单见 [Module IAM / OIDC 支持](/reference/module-iam-support)。
 
 ## 应用域与 Samba AD 域
 

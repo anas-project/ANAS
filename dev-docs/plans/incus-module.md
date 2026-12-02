@@ -11,7 +11,7 @@ updated: 2026-10-30
 设计依据是 [Forgejo Module 设计](../../docs/architecture/forgejo-module-design.md) §4 与
 [AI Agent 编排设计](../../modules/ai_agent/docs/architecture/orchestration-design.md) §5.2。
 
-本计划把原属 [Forgejo Module 实施计划](../../modules/forgejo/dev-docs/plans/forgejo-module.md) M2 的“Incus compute contract 与
+本计划把原属 [Forgejo Module 实施计划](../../modules/forgejo/dev-docs/plans/archived/forgejo-module.md) M2 的“Incus compute contract 与
 Provider”拆出来独立跟踪。Forgejo 计划 M2 只保留“作为消费者接入”的部分。
 
 **已落地和剩余范围以 §1 里程碑表为准。真实宿主验收、共享构建校验以及宿主供给、动作通道、入站和镜像烘焙分别跟踪，不以单元层完成代替端到端验收。**
@@ -1136,6 +1136,14 @@ VM 档产品镜像的真实烘焙、ARM64 与正式签名分发不在退出条�
 
 ### 8.10 M15：租约持久卷
 
+> **2026-10-13 后续设计**：AI Agent 已选择同宿主 DATA_PATH 池及 Module 持久目录声明，拟将 Provider 卷导出/导入
+> 纳入 ANAS 一致恢复点，见[设计](../../modules/ai_agent/docs/architecture/persistence-and-recovery.md)与
+> [AI Agent 计划 §17](../../modules/ai_agent/dev-docs/plans/ai-agent.md)。
+> 这是 AGENT-R-095/R-096 的新范围，未修改当前 schema/操作或 M15 的历史验收结论。M15 下述“运维负责备份”
+> 仍是当前实现边界；后续实施需另行定义 Incus/快照契约验收，不能沿用本次容器 Btrfs 结果宣称新备份已完成。
+> 同日[后续评审](../reviews/2026-10-13-persistent-storage-contract-review.md)收敛为现有卷 API、meta 归档和停止事务，
+> 确认固定池 source/归属、宿主互斥及原地恢复仍有缺口；保池恢复候选未定稿，结果见 AI Agent 计划 §18。
+
 依据需求 §7octies（R-165—R-172）。复杂度评估为**中**：Contract resource schema 加一个可选字段，Provider 多写一个
 restricted 键并调整 `limits.disk`，共享客户端加卷的增删挂卸与前缀校验，宿主卸载盘点已有卷检查（R-048 的保留卷
 拒绝）需要核对覆盖租约卷；不新增服务、不跨主机同步、不新增 Contract operation。
@@ -1310,7 +1318,7 @@ restricted 键并调整 `limits.disk`，共享客户端加卷的增删挂卸与�
 | `contracts/compute` README 与技术文档（中英文） | 改为租约语义，去掉单消费者假设 | 已完成 |
 | `modules/incus` README 与技术文档（中英文） | 新建 | 已完成 |
 | [Forgejo Module 设计](../../docs/architecture/forgejo-module-design.md) §4 | Incus 控制面归属改为 `incus` Module + 共享客户端 | 已完成（2026-09-26，§4.2 分 daemon/围栏/实例生命周期三处归属） |
-| [Forgejo Module 实施计划](../../modules/forgejo/dev-docs/plans/forgejo-module.md) M2 | 只保留“作为消费者接入”，Provider 工作引用本计划 | 已完成（2026-09-26） |
+| [Forgejo Module 实施计划](../../modules/forgejo/dev-docs/plans/archived/forgejo-module.md) M2 | 只保留“作为消费者接入”，Provider 工作引用本计划 | 已完成（2026-09-26） |
 | [Module 专属命令能力](module-command-capability.md) M4 | `incus-doctor` / `incus-runner-reconcile` 的归属确认 | 已完成（2026-09-26）：二者为 Forgejo 消费者命令、只用租约；daemon 启停归宿主特权动作通道 |
 | compute Contract 与 `incus` Module 技术文档（中英文）、使用指南 | 租约结束路径（`INCUS-R-111`）、`deletion_policy` 只收 `retain`、结果 schema 描述 Core 记录的租约 | 已完成（2026-09-26） |
 | [宿主供给设计](../../docs/architecture/incus-host-provisioning.md) §5、§7 | 入站改为 `none`、`published` 两档，经 Traefik 的 HTTP 发布（anasd 内的中介）与 Docker 式端口绑定（hostd 同步端口表）分开；§7.5—§7.14 标为已取代；中英文架构索引同步 | 已完成（2026-09-29，设计）；compute Contract、`incus` 与 Traefik Module 文档待实现时同步 |
@@ -1686,7 +1694,7 @@ Runner 三个顶层失败是 `TestCLIApplyRetriesFailedFrozenMaintenanceCandidat
 Linux build-tag 测试在 macOS 不进入执行。必须在 Linux 补验，不能把交叉编译作为替代。
 
 本轮未执行全仓 `go test ./...`、完整 CI、VitePress 构建、Docker 渲染/镜像构建或真实 Incus/浏览器业务。
-证据路径与完整摘要统一记在 [Forgejo 计划 §13](../../modules/forgejo/dev-docs/plans/forgejo-module.md#13-2026-10-30-代码与本机回归复核)，
+证据路径与完整摘要统一记在 [Forgejo 计划 §13](../../modules/forgejo/dev-docs/plans/archived/forgejo-module.md#13-2026-10-30-代码与本机回归复核)，
 包含相关源码清单和两组 Go JSON 输出；只是本机临时证据，不是共享持久验收库。
 
 结论：保持 `developing`。下一步先处理候选版本门禁与同步竞争验证，再按既有要求补完整发布范围内的宿主、
@@ -1753,7 +1761,7 @@ daemon 正常退出。没有运行 guest，也不据此结算 R-030—R-034 的�
 原始失败、固定文件权限/匹配布尔值、修复后的原生 JSONL 全部保留；不保存私钥正文到诊断输出。
 
 共享客户端/controller 全包、vet、race 通过。正式 controller 镜像、ELF 与源码摘要及全仓门禁
-统一记录在 [Forgejo §17](../../modules/forgejo/dev-docs/plans/forgejo-module.md)，收尾归档前仍以
+统一记录在 [Forgejo §17](../../modules/forgejo/dev-docs/plans/archived/forgejo-module.md)，收尾归档前仍以
 本机 `/tmp/anas-amd64-*.log` 和 finance `/home/whl/anas-amd64-gates-20261030/` 为工作证据目录。
 
 

@@ -43,9 +43,11 @@ an immutable OCI digest; ordinary plan, render, and apply operations never upgra
 
 With an active running deployment, `config set` immediately materializes and activates a new deployment; failure restores the prior managed configuration and runtime. `--defer` stores desired state only. An undeployed or explicitly stopped workspace reports a pending status and is never started implicitly.
 
-`credential_rotate`, `data_migrate`, and `immutable` parameters are rejected before `config set` writes them and require their declared lifecycle, migration, or replacement workflow. `apply --allow-risky` is only an explicit takeover after an external migration has been completed and verified.
+Structured fields have no `config set` entry; edit the external YAML and run `config import` again. Fields that change the IAM provider, snapshot policy, or module set and versions are recorded in `config.lock.yml`, so run `anas module update` after the import and before apply, or plan and apply report `lock_stale`. See the list in the [configuration reference](/en/reference/configuration#native-structured-fields).
 
-OIDC is the default `identity.iam.default_protocol` only for IAM consumers that declare OIDC support. Nextcloud and MeshCentral now use OIDC by default; Nextcloud can still select SAML explicitly through its module parameter. See [Module IAM and OIDC support](/en/reference/module-iam-support).
+`credential_rotate`, `data_migrate`, and `immutable` parameters are rejected before `config set` writes them and require their declared lifecycle, migration, or replacement workflow. The exception is a workspace that has never been deployed: those values have not been used yet, so `data_migrate` and `immutable` parameters (such as `global.base_domain`, `samba_dc.domain` and `samba_dc.netbios_name`) can be changed like any other in `config set` and the console settings; `credential_rotate` still takes its initial value through `config import`. `apply --allow-risky` is only an explicit takeover after an external migration has been completed and verified.
+
+OIDC is the default `identity.iam.default_protocol` only for IAM consumers that declare OIDC support. Every IAM consumer currently supports OIDC only. Select the IAM with `identity.iam.provider`, or per protocol with `identity.iam.oidc_provider` and `identity.iam.saml_provider`. See [Module IAM and OIDC support](/en/reference/module-iam-support).
 
 ## Application and Samba AD domains
 

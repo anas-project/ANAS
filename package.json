@@ -2,6 +2,7 @@
   "name": "anas-documentation",
   "private": true,
   "scripts": {
+    "test:mail-verification-checks-ui": "node --test --test-concurrency=1 test-env/playwright/mail-verification-checks-ui.test.mjs",
     "docs:dev": "node scripts/ci/dev-docs.mjs",
     "docs:build": "node scripts/ci/build-versioned-docs.mjs",
     "docs:test-versions": "node scripts/ci/docs-version-test.mjs",
@@ -54,7 +55,17 @@
     "e2e:llng-upgrade": "playwright test --config=test-env/playwright/llng-upgrade.config.mjs",
     "e2e:llng-service-rotation": "playwright test --config=test-env/playwright/llng-service-rotation.config.mjs",
     "e2e:llng-recovery-failure": "playwright test --config=test-env/playwright/llng-recovery-failure.config.mjs",
-    "test:mail-relay-setup-ui": "node --test test-env/playwright/mail-relay-setup-ui.test.mjs"
+    "test:mail-relay-setup-ui": "node --test test-env/playwright/mail-relay-setup-ui.test.mjs",
+    "test:mail-source-history-worker": "node --test --test-name-pattern='^R054 durable retirement' modules/mail/cloudflare/worker.test.mjs",
+    "test:mail-source-history-ui": "node --test test-env/playwright/mail-source-history-ui.test.mjs",
+    "test:mail-outbound-results-ui": "node --test test-env/playwright/mail-outbound-results-ui.test.mjs",
+    "test:mail-outbound-delivery-ui": "node --test test-env/playwright/mail-outbound-delivery-ui.test.mjs",
+    "test:mail-verification-canary-ui": "node --test --test-concurrency=1 test-env/playwright/mail-verification-canary-ui.test.mjs",
+    "test:mail-address-transfer-ui": "node --test --test-concurrency=1 test-env/playwright/mail-address-transfer-ui.test.mjs",
+    "test:mail-source-activation-worker": "node --test modules/mail/cloudflare/worker-origin.test.mjs",
+    "test:mail-verification-inbound-ui": "node --test --test-concurrency=1 test-env/playwright/mail-verification-inbound-ui.test.mjs",
+    "test:mail-ingress-switch-ui": "node --test --test-concurrency=1 test-env/playwright/mail-ingress-switch-ui.test.mjs",
+    "test:mail-verification-checks-contract": "node --test --test-concurrency=1 test-env/playwright/mail-verification-checks-capture-contract.test.mjs test-env/playwright/mail-verification-checks-observer-contract.test.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.62.1",

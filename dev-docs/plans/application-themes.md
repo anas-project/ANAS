@@ -1,16 +1,16 @@
 ---
 doc_type: plan
-status: done
+status: implementing
 created: 2026-10-20
-updated: 2026-10-22
+updated: 2026-11-03
 ---
 
 # 应用图标与可导入主题实施计划
 
-范围与验收依据见[要求](../../requirements/application-themes.md)，机制见[设计](../../../docs/architecture/application-themes.md)。
+范围与验收依据见[要求](../requirements/application-themes.md)，机制见[设计](../../docs/architecture/application-themes.md)。
 不重新声明既有 PORTALUX 主题能力完成度；它的 22/22 与 finance 115 项历史通过基线保留在原归档计划。
 
-2026-10-22 因用户反馈原生 IAM 图标模糊及门户缺标识重开。历史通过基线保留；本轮已通过并收口，以 §7 为准。
+2026-10-22 的通过与发布基线保留在 §7—§8。2026-11-03 因当前工作树新增应用入口的来源检查失败而重开，见 §9；当前不再视为全部验收通过。
 
 ## 1. 当前基线与确认
 
@@ -26,7 +26,7 @@ Casdoor 沿用 ANAS 配置与 apply，不给门户新增 IAM 管理写凭据。
 
 | 里程碑 | 需求 ID | 状态 |
 | --- | --- | --- |
-| M1：应用图标与内置主题 | R-001—R-003 | 已完成；15入口两套图标、来源与七档生成检查通过 |
+| M1：应用图标与内置主题 | R-001—R-003 | 实施中；重开，历史基线通过，当前全库入口来源检查失败，见 §9 |
 | M2：主题导入与个人选择 | R-004—R-010、R-013—R-014 | 已完成；单元/界面和finance原生持久化/权限验证通过 |
 | M3：全站默认与 Casdoor 原生投射 | R-011—R-012 | 已完成；历史通过基线保留，本轮回归见 M4 |
 | M4：原生 IAM 高清标识与明暗衔接 | R-015—R-016 | 已完成；本地55项及finance41项检查通过，见 §7 |
@@ -171,3 +171,19 @@ Casdoor 沿用 ANAS 配置与 apply，不给门户新增 IAM 管理写凭据。
 独立提交验证：52/52真实静态页面浏览器回归、相关Go包、Runner目录/隐藏品牌测试和全仓库编译通过；图标16声明、两套主题与来源摘要通过。隔离过程首轮主题测试引用了并行M6的VerifiedAt字段而编译失败，移除此测试夹具依赖后门户包通过，日志保留。需求/用例门禁通过（25份活动文档、719项需求，10主题84用例）；状态索引、118份文档状态、Module文档及空白检查通过；文档站20.67秒构建成功，仅既有chunk大小提示。独立验证无密日志存finance同目录`isolated-commit-validation.tar.gz`（4798 bytes，SHA256 `9b178ed2e297ea629129bdbeb38d961fcfc871aab7ccd9b095732654971fd1e6`）；不是独立Git树已重新部署的实机证明。
 
 首次暂存检查发现Immich官方SVG使用CRLF。该来源文件需保留原始摘要，现以单文件Git属性保留原始字节并将CRLF视为合法行尾；图标来源与差异检查再次通过。
+
+## 9. 新增入口回归重开（2026-11-03）
+
+Gopeed 接线新增了官方 v1.9.3 图标原件、512px 原始/简约图标、来源与两套内置主题条目。仅 Gopeed 的隔离来源快照运行 `application-themes.mjs --render`/`--check` 通过；本轮未修改其他应用素材。原始素材固定 Gopeed commit `a5cd53f94c18ac65add684b1113fa5f0b47cc4da`，出处/摘要在 `modules/gopeed/assets/icon-source.json`。
+
+全库 `node scripts/application-themes.mjs --check` **失败**：当前工作树 `modules/bookkeeping/module.yml` 声明了人员入口，但缺少 `modules/bookkeeping/assets/icon-source.json`。此为实际门禁失败，按仓库规则重开计划，保留 §7—§8 历史通过基线；不能因 Gopeed 隔离检查通过而维持当前全部完成结论。未给该入口添加占位图或绕过检查，也未覆盖其他正在进行的 Module 改动。
+
+| 需求 ID | 当前结果 | 后续动作 |
+| --- | --- | --- |
+| APPTHEME-R-001、R-002 | 失败：全库图标/来源缺失；先在 bookkeeping 失败，不能推断其他入口全部通过 | 补齐当前新增入口的专属素材和来源，重跑全库检查 |
+| APPTHEME-R-003 | Gopeed 两套新增条目已生成；当前全库来源一致性仍被阻塞 | 全库检查及相关包、七档生成通过后复核 |
+| 其余历史判据 | 历史通过基线保留，本轮没有复测真实 Provider/门户 | 不以本轮单元/素材检查重签真实环境结论 |
+
+`internal/apptheme`/`internal/appcatalog` 全包 race 回归通过；最终内置主题导出重入定向复核通过。没有据此宣称全库来源检查通过。
+
+开发日志 `/tmp/gopeed-m1-themes-render.log`、`gopeed-m1-themes-check.log`、`gopeed-m1-themes-unit.log`；只在本机临时保存，不是新发布的耐久验收证据。下一步补齐这些新增入口后重新验收 M1；当前计划保持实施中，不归档。

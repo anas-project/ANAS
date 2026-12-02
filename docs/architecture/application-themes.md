@@ -9,7 +9,7 @@ updated: 2026-10-22
 
 本文说明已确认的图标来源、主题导入和 Casdoor 投射边界。要求与执行结果分别维护在
 [需求矩阵](https://github.com/anas-project/ANAS/blob/master/dev-docs/requirements/application-themes.md)及
-[实施计划](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/archived/application-themes.md)。当前模型已实现；最终制品与finance验收结果以配套计划为准。
+[实施计划](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/application-themes.md)。当前模型已实现；最终制品与finance验收结果以配套计划为准。
 
 ## 图标与主题包
 

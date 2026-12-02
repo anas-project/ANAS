@@ -23,6 +23,8 @@ trap cleanup EXIT HUP INT TERM
 issuer=$(docker exec "$casdoor" printenv CASDOOR_DOMAIN_FULL)
 client_id=$(docker exec "$casdoor" printenv ANAS_IAM_CLIENT__NEXTCLOUD__CLIENT_ID)
 redirects=$(docker exec "$casdoor" printenv ANAS_IAM_CLIENT__NEXTCLOUD__REDIRECT_URIS)
+post_logout_redirects=$(docker exec "$casdoor" printenv ANAS_IAM_CLIENT__NEXTCLOUD__POST_LOGOUT_REDIRECT_URIS)
+redirects="${redirects}${post_logout_redirects:+,$post_logout_redirects}"
 backchannel=$(docker exec "$casdoor" printenv ANAS_IAM_CLIENT__NEXTCLOUD__OIDC_LOGOUT_URI)
 nextcloud_url=$(docker exec "$nextcloud" printenv NEXTCLOUD_DOMAIN_FULL)
 image=$(docker inspect --format '{{.Config.Image}}' "$casdoor")

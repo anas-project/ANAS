@@ -2,6 +2,8 @@
 
 > Current scope (2026-10-10): Authentik has been removed. Casdoor is primary and LLNG remains available. Authentik comparisons, commands and acceptance records below describe historical baselines; removed commands are not executable and do not demonstrate Casdoor acceptance.
 
+> 2026-12-02. Authelia is a developing OIDC-only provider. All built-in IAM consumers declare OIDC only. Historical Nextcloud SAML examples below apply to test fixtures and extensions declaring SAML.
+
 
 ## 1. Goals and hard constraints
 
@@ -16,10 +18,13 @@ without branching on the IAM's name inside an application hook.
 
 The design follows four hard constraints, which determine every trade-off below:
 
-1. **Only an IAM providing both OIDC and SAML is accepted.** An implementation
-   offering only one of the two is not eligible as an IAM provider.
-2. **One deployment starts exactly one IAM.** Several simultaneously active IAMs
-   are not supported.
+1. **Each protocol is served by one IAM.** An IAM may offer only OIDC or only
+   SAML; the deployment selects one provider per protocol, and the selected IAM
+   must offer that protocol.
+2. **A deployment starts at most two IAMs, one per protocol.**
+   `identity.iam.provider` makes one IAM serve every protocol;
+   `identity.iam.oidc_provider` and `identity.iam.saml_provider` select one each.
+   An IAM that identity.iam does not select cannot be active.
 3. **The provider can only be named explicitly by the user.** There is no
    default, no priority list, and no automatic inference.
 4. **A module cannot choose the provider.** An application module can choose a
@@ -38,22 +43,20 @@ On top of that, the design must satisfy:
 - the selection enters the lock file, stays stable across restarts, and produces
   an explicit change prompt when the IAM is switched.
 
-Constraints 1 and 2 together guarantee single sign-on semantics: every
-application logs into the same session domain of the same IAM, and the user logs
-in once. That is also the fundamental reason several IAMs are not allowed — two
-IAMs maintain separate sessions and the user would be asked to log in twice,
-unless IAM federation were introduced, and federation is out of scope here.
+With one IAM, every application logs into the same session domain and the user
+logs in once. When protocols are split (user decision, 2026-11-29), the two IAMs
+keep separate sessions: OIDC and SAML applications need separate sign-ins, and
+unified sign-out and the user portal cover only the OIDC IAM (see §3.2). IAM
+federation is out of scope here.
 
-Constraint 1 also eliminates the entire class of failure where "the application
-needs SAML but the provider only has OIDC": since any qualifying provider offers
-both protocols, the protocol intersection is never empty.
+"The application needs SAML but the selected IAM has none" fails at resolution,
+and the error names the `identity.iam.*_provider` to set and the eligible IAMs.
 
 ### 1.1 Direct consequences of the eligibility condition
 
-Authelia currently offers only OIDC and no SAML IdP, so under this design it is
-**not eligible as an IAM provider** and is not on the migration path. Should it
-offer a SAML IdP in future, it can be reassessed against §4.1's eligibility
-condition, and no application module would need changing at that point.
+An OIDC-only implementation (Authelia, for example) can now register as an IAM
+provider and serve as `identity.iam.oidc_provider`; the repository has no such
+module today.
 
 The dual-protocol providers already implemented are LLNG, Authentik, and the
 `developing` Casdoor. Keycloak also meets the eligibility condition, but the
@@ -137,10 +140,22 @@ The rules:
   default for applications that do not name a protocol explicitly.
 - `modules.<app>.config.iam_protocol` is an optional application-level override
   taking `oidc`, `saml`, or `auto`.
-- **There is no application-level provider override.** Neither an application
-  module nor the user configuration can make one application use an IAM other
-  than `identity.iam.provider`.
-- If `modules` also lists another IAM module explicitly, the runner errors.
+- `identity.iam.oidc_provider` and `identity.iam.saml_provider` are optional and
+  select the IAM per protocol; a protocol without one falls back to
+  `identity.iam.provider`. Setting `provider` together with a different
+  per-protocol value fails at config load. With per-protocol providers,
+  `provider` may be omitted:
+
+  ```yaml
+  identity:
+    iam:
+      oidc_provider: casdoor
+      saml_provider: llng
+  ```
+- **There is no application-level provider override.** An application chooses
+  only the protocol, and the protocol decides the IAM.
+- If `modules` explicitly lists an IAM module that identity.iam does not select,
+  the runner errors.
 - With no IAM consumer, `identity.iam.provider` is not started automatically. A
   user who really wants to start only the IAM can list that IAM in `modules` as
   well.
@@ -163,6 +178,32 @@ the first rule that matches wins:
 
 Whichever rule applies, the result must fall inside that application's `any_of`,
 or it is an error.
+
+With `auto`, the runner takes the first protocol in that order that has a
+configured IAM. For example, with only `saml_provider` set, an application with
+`prefer: [oidc, saml]` resolves to SAML. An explicit protocol without a
+configured IAM, or with an IAM that does not offer it, is an error.
+
+### 3.2 Behavior when protocols are split
+
+- Each consumer binds to the IAM of its protocol, which publishes its
+  `ANAS_IAM_BINDING__<APP>__*`.
+- Each IAM reads `ANAS_IDENTITY_OIDC_CLIENTS` / `ANAS_IDENTITY_SAML_CLIENTS` with
+  only the protocols it serves; the other list is empty, so an IAM never
+  registers the other side's applications. An IAM listed in `modules` that no
+  consumer binds sees both lists empty. An IAM also never receives the
+  `ANAS_IAM_CLIENT__<APP>__*` (client secret included) or `ANAS_IAM_BINDING__<APP>__*`
+  of a consumer bound to the other IAM.
+- The deployment-wide `ANAS_IAM_PROVIDER` and `ANAS_IAM_PORTAL_URL` belong to the
+  primary IAM: the OIDC IAM when any consumer binds OIDC, otherwise the SAML IAM.
+  An `ANAS_IAM_PORTAL_URL` written by the other IAM is discarded.
+- The lock keeps writing `iam.provider` when one IAM is bound; when both IAMs have
+  consumers it writes `iam.oidc_provider` and `iam.saml_provider` instead. The
+  `plan` `iam.provider` is then `null`, `iam.providers` lists the IAM per
+  protocol, and each consumer carries `provider`.
+- With split providers, the console selection page no longer replaces IAMs and
+  does not write `identity.iam.provider`; selecting an IAM outside the pair
+  blocks saving. The pair is changed in the configuration file.
 
 ## 4. The module manifest capability model
 
@@ -193,13 +234,8 @@ The eligibility condition:
 - `interfaces` must use lowercase protocol identifiers the runner knows; the
   first version recognizes only `oidc` and `saml`, and an unknown identifier
   fails at manifest load rather than being ignored silently.
-- `interfaces` **must contain both `oidc` and `saml`**. A module declaring only
-  one is rejected at manifest load, cannot register as an IAM provider, and
-  cannot be selected by `iam.provider`.
-
-The eligibility check sits at manifest load rather than at resolution so that
-"this IAM is not eligible" is independent of the user's particular
-configuration, and so the error message is more direct.
+- `interfaces` contains at least one protocol. An IAM declaring only one can be
+  selected only as that protocol's provider, which is checked at resolution.
 
 ### 4.2 IAM consumers
 
@@ -610,7 +646,7 @@ Runner unit tests:
   automatically just because there is one candidate;
 - failing when the named module does not exist, is disabled, or does not provide
   the IAM capability;
-- an IAM module declaring only `oidc` is rejected at manifest load;
+- an IAM declaring only `oidc` can serve OIDC clients; a SAML consumer needs a compatible SAML provider;
 - failing when the provider hook did not publish
   `ANAS_IAM_BINDING__<APP>__SAML_METADATA_URL` for a SAML-bound consumer;
 - the inverse case: with no SAML consumer in this deployment,
@@ -701,7 +737,7 @@ so they are not reintroduced later as oversights:
 Implementation found three places where the body disagreed with reality; the
 conclusions and the reasons are recorded here.
 
-### 12.1 Nextcloud gained OIDC, with SAML kept as a fallback
+### 12.1 Historical Nextcloud migration to OIDC
 
 Nextcloud is now integrated with the official `user_oidc` and actually declares
 `any_of: [oidc, saml]`, preferring OIDC. OIDC uses the authorization code flow,

@@ -13,6 +13,7 @@
 - [Casdoor IAM](casdoor-iam.md)：恢复管理员、密钥轮换、备份恢复、Provider 切换与弃用边界。
 - Runbook：需要谨慎执行的主机级操作步骤，包括
   [挂载与格式化](runbooks/mount.md)、[特权 helper](runbooks/privileged-helper.md)和
-  [`samba-tool` 用户与组管理](runbooks/samba-tool-user-management.md)。
+  [`samba-tool` 用户与组管理](runbooks/samba-tool-user-management.md)，以及
+  [Nextcloud 旧 LDAP UID 迁移](runbooks/nextcloud-legacy-uid-migration.md)。
 
 测试服务器地址、SSH 命令和阶段性回归报告不属于公开操作指南，应保存在受控的 Issue、CI artifact 或外部私有系统中。

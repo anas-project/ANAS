@@ -61,6 +61,8 @@ See the [AI Agent persistence design](https://github.com/anas-project/ANAS/blob/
 The current manifest does not support these fields. Existing `temporary_directories` apply only to Compose and cannot
 be reused across Incus. This is a future contract, not usable module.yml configuration or implemented pool backup.
 
+For local reuse of Samba FS personal/public purpose directories, see the [Samba FS file-access standard](/en/developer/samba-fs-file-access). It separates filesystem permissions from SMB share restrictions, covers Module eligibility and all four shared configurations. Home/Share priority, collaborative editing/overwriting/deletion by public writers and initial basic-mode support are confirmed; consumer wiring still requires implementation and validation, and no generic mount API is established.
+
 ## Version and revision ownership
 
 `version` follows the normalized upstream application version. `revision`
@@ -74,8 +76,11 @@ documentation before the release result returns to Git.
 The sole reason to change `revision` temporarily in a local branch is an E2E
 run that must build an image distinct from the published image. Keep every
 revision projection consistent during that test; ordinary feature branches
-restore the published revision before commit and let `image-release` choose the
-next formal number. Hook, configuration-rendering, and other tests that need no
+normally restore the published revision before commit and let `image-release` choose the
+next formal number. A release candidate already accepted under its declared
+revision keeps that number and all projections. The [release rules](release.md)
+preserve a higher declared revision, allow gaps, and keep repeated calculation
+stable. Hook, configuration-rendering, and other tests that need no
 new image do not change the revision.
 
 ## Changing Module parameters
@@ -486,6 +491,51 @@ Design a new Module's initialization, migration, and reconciliation to be idempo
 
 A later release may stop accepting sources from before the adaptation and remove the old script, preferably with an upstream major-version upgrade. Raise the `upgrade.from` lower bound in the same release. If the new release also writes disk data that older releases cannot read, list the breaking version in `upgrade.data_breaking`. Follow the [Module upstream upgrade SOP](/en/developer/module-upgrade-sop) for the decision and tests.
 
+### How parameters appear in the console
+
+Names, help text and layout of parameters in the console settings page live in
+`modules/<name>/presentation.yml`, which ships in the Module package. It only affects display; types,
+constraints and validation still come from `module.yml`. One entry per parameter:
+
+```yaml
+module:                     # the Module's own console name and one-line summary, eight languages
+  title: {zh-CN: …, zh-TW: …, en: …, ja: …, ko: …, fr: …, de: …, es: …}
+  summary: {zh-CN: …, zh-TW: …, en: …, ja: …, ko: …, fr: …, de: …, es: …}
+parameters:
+  memory_limit:
+    group: resources        # access identity storage features resources schedule logging localization credentials integration other
+    format: size            # optional: list size duration url port pair, or a validation format from module.yml
+    units: [M, G]           # only for size (B K M G T) and duration (seconds minutes hours days)
+    advanced: true          # optional: folded by default
+    label: {zh-CN: …, zh-TW: …, en: …, ja: …, ko: …, fr: …, de: …, es: …}
+    help: {zh-CN: …, zh-TW: …, en: …, ja: …, ko: …, fr: …, de: …, es: …}
+    values:                 # optional: display names of enum values, e.g. url → "Query an external URL"
+      url: {zh-CN: …, en: …}
+```
+
+Unknown keys, a group or format outside the vocabulary, undeclared parameters, non-interface languages and
+empty text all make the Module fail to load. Every built-in parameter needs a `group` and `label` and `help`
+in all eight languages (`TestBuiltinParametersHaveCompletePresentation`); third-party Modules may omit them,
+and missing languages fall back as in the application catalog. `help` says what the parameter does;
+`config.changes.*.description` keeps describing what a change causes. The deployment's own global
+parameters use `internal/runner/globals.presentation.yml`.
+The console shows enum choices by their `values` names, or by the stored value when there is none. A
+`dns_provider` parameter of a DNS engine Module (lego, ddns_go, ddns_updater) needs no `values`: the console
+lists the providers `internal/dns/providers.yml` maps for that engine by name.
+
+Built-in Modules must give a complete `module` title and summary (same test). The selection card's icon is the
+portal's site-wide icon theme picture of the Module's application first, matching the portal, then the
+package's `assets/icon.svg` (preferred) or `assets/icon.png`, at most 1 MiB, is the Module's icon on the
+first-run selection cards; without one the card shows the name's first letter.
+
+Sizes in `units` are binary multiples. For an `int` parameter the first unit is the stored unit, and the
+console converts the chosen unit back to it: `max_original_bytes` declares `[B, M, G]`, so "20 MB" is saved
+as `20971520`. Built-in `int` size and duration parameters must declare `units`
+(`TestBuiltinIntSizesAndDurationsDeclareStoredUnit`). A `string` parameter stores the number followed by the
+unit letter, such as `512M`. Use `json_object` only for parameters whose value is a JSON object, which the
+console edits as key-value rows; declare no display format for JSON arrays. When a value does not fit its
+control, the console falls back to editing the raw value.
+
 ## Documentation, timezone, and language
 
 Every module must maintain `README.md` and `localization.yml` matching the current `module.yml` version. Derive supported languages from pinned source, official documentation, or the exact image, record canonical BCP 47 values, and distinguish browser negotiation, deployment defaults, fixed language, and services without a UI.
@@ -505,7 +555,8 @@ Unknown projection names, malformed JSON and empty source values fail before res
 ## Application entries and catalog consumers
 
 A Module publishes personnel URLs through applications in module.yml, separate from IAM client registrations.
-Declare bilingual text, kind: user/admin, primary category first, url or an owned url_from, and an explicit
+Declare bilingual text (built-in entries need display_name and summary in all eight languages: zh-CN,
+zh-TW, en, ja, ko, fr, de, es), kind: user/admin, primary category first, url or an owned url_from, and an explicit
 access/visibility rule. UI-less Modules declare applications_not_published with a reason.
 An existing execution point uses visibility.mode: access; local URLs use subjects and administrative
 entries must resolve solely to platform_admin. A conditional UI uses enabled_by referencing a declared bool.
@@ -569,6 +620,68 @@ An IAM client without a catalog card still declares hidden branding (see `user_p
 Update both built-in themes and attribution for a new entry, run `node scripts/application-themes.mjs --render` / `--check`, and verify native IAM application, sign-in and reauthentication logos. See the [theme guide](/en/guide/application-themes).
 
 Modules with multiple public Web names may declare features.domain: true and features.additional_domains containing up to eight of their own non-sensitive *_DOMAIN hostname keys. Other-module references, URLs, ports and secrets are rejected. After calculate, Root validates and appends the names with the same module owner to the existing DOMAINS protocol. Additional names are also reserved against compute-lease ingress overlap. Existing modules retain their single-domain behavior when the feature is absent.
+
+## Registered on-demand Compose instances
+
+Status: internal candidate with local contracts and an isolated actual Docker/Core/hostd startup subset. Formal service installation and full product acceptance remain pending. Modules without this declaration retain their existing behavior.
+
+A Compose Module may declare `runtime.instances_file: managed-instances.json`. Source or the existing render_env files output provides a canonical Module-relative file. Symlinks and paths outside the Module are rejected. Administrator apply reads strict JSON up to 64 KiB and freezes the mapping into deployment managed_instances; service requests never register instances or consult mutable Module source. Opt-in deployments use anas.deployment/v2 so older executors reject them instead of starting every user. Private-file declarations raise the version to v3; undeclared Modules retain v1. Current readers support v1/v2/v3/v4/v5.
+
+```json
+{"schema":"anas.managed-instances/v1","controller_service":"gateway","instances":{"opaque_a":"worker_a"}}
+```
+
+The Module owns permanent user bindings; instance IDs contain neither usernames nor identity anchors. Core knows opaque IDs and exact Compose services only. Controller and instance services must exist and be distinct. Instances reject automatic restart, deploy overrides and scaling. Managed Compose files reject extends, merge and include. Ordinary services cannot implicitly depend on instances through depends_on, links, volumes_from or a service namespace.
+
+Administrator startup creates instance containers without starting them, then starts ordinary services only. Service calls use existing instances' start/stop, never create/up/remove or arbitrary exec, caller-provided Docker IDs, images, host paths or commands. Current file-binding checks may invoke the platform's frozen read-only Provider inspect operation; callers cannot select a command. Changed instance configuration may recreate the affected object during administrator create; the Module still owns persistent-data and upgrade safety. Backup resumption starts the controller only; the consumer must recheck authorization and recover intended background work without waking every stopped user.
+
+The endpoint is POST /api/v1/service/workspaces/{ws}/applications/{application}/instances/{instance}/actions/{action}, available only on full-state direct TLS with a service token. Its exact grant is runtime.instances.control for the workspace and Module resource; existing host-controlled credential delivery remains the only source. Actions are inspect/start/stop. The body contains deployment_id, audit-correlation request_id and timeout_seconds from 1 to 300. Changes also require expected_generation from inspect. Recreation or a new start changes generation, preventing late old stop requests. request_id is not durable idempotency.
+
+Operations check the frozen deployment and artifact digest, Compose endpoint/project/workspace ownership, a unique service container and its configuration hash. Current service grants and durable audit are checked around writes. Unknown outcomes fail; consumers retain capacity and inspect again rather than treating timeout as exit. Maintenance or incomplete transactions block calls without automatically recovering other Modules. Start also requires a running Module controller. Response state and health are separate; running does not mean application readiness.
+
+After a start attempt, uncertain command outcomes, mismatched observations, grant withdrawal or audit failure trigger bounded cleanup before releasing the lifecycle lock. Core stops the original verified container ID and reads back that exact ID's PID and state. It must not reselect a target through changed Compose configuration or treat command success as proof of exit. Unconfirmed cleanup returns outcome_unknown; files and other containers are untouched. Docker's optional Health field is safely indexed, with absence meaning none.
+
+This endpoint does not implement user admission, quotas, shaping, background-task detection or download recovery, and adds no host action authority. See [OpenAPI](https://github.com/anas-project/ANAS/blob/master/api/openapi.yaml), Docker [create](https://docs.docker.com/reference/cli/docker/compose/create/) and [start](https://docs.docker.com/reference/cli/docker/compose/start/).
+
+## Unified userdata file-access declarations
+
+This is an implemented candidate, not complete installation acceptance. A Compose Module may declare runtime.file_access_file: file-access.json, mutually exclusive with private_files_file, using strict anas.file-access-declaration/v1 JSON. Registered instances provide id, service, ipc_targets and resource id/spec. Spec names stable actor, purpose, access and container target, never UID, host source, command or credential. Core cross-checks managed instances, Provider and the exact Resource set and freezes anas.deployment/v5; old readers cannot ignore these fields and start a consumer.
+
+After Provider readiness, Core confirms engines are stopped, invokes trusted ensure, prepares platform-derived state/config/IPC and writes actual UID/GID/groups plus exact bind overrides. The fixed /file-access-prepare one-shot has no network, whole DATA_PATH, user root or Docker socket; it receives only exact /state, /config and /ipc objects. The application first runs /file-access-guard with read-only root, no-new-privileges, cap_drop ALL and disabled image healthchecks. Includes, inherited mounts and other authority shortcuts are rejected.
+
+Runtime restore supplies private RuntimeFiles at `applications/<instance>/<config-file>`; Hooks do not create/chown engine state themselves. Root-owned configuration/receipts grant exact engine/controller read access, state is engine-owned, and IPC uses precise ACLs with transient-only regeneration. The payload runs only after actual credentials and mounted objects are verified. Prepared alone does not release it.
+
+The Samba Provider and Gopeed Hook have candidate wiring and isolated Linux kernel evidence. Shared scope, real AD/SMB/Compose, complete event revocation/recovery and Gopeed's independent host-resource admission remain unfinished. See the [file_access Contract](/en/reference/module-contracts/file_access) and [technical guide](/en/reference/module-contracts/file_access-technical). No automatic old-Home adoption, directory conversion or positive-quota downgrade occurs.
+
+## Frozen private-file declarations
+
+Status: retained independent private-area candidate. Current Gopeed does not consume this interface, and no migration or fallback into file_access is provided.
+
+A Compose Module may declare `runtime.private_files_file: private-files.json`, using the same canonical relative-path and 64 KiB strict JSON bounds. Core freezes `private_files` into `anas.deployment/v3`; older executors must reject it. Example:
+
+```json
+{"schema":"anas.private-files/v1","grants":[{"owner_anchor":"11111111-1111-4111-8111-111111111111","storage_id":"0123456789abcdef0123456789abcdef","directory":"downloads","access":"write","service":"worker_a","target":"/downloads"}]}
+```
+
+The authoritative ownership and Module/purpose grants live at `${USER_DATA_PATH}/private/.anas/registry.json`, with 0600 files and 0700 directories. Render calls `internal/privatefiles.Propose` without mutating ownership, reusing a registered ID or proposing a random one. Administrator apply validates the actual Compose source/service/target/access, records ownership before preparing directories, and reconciles old grants only after activation succeeds. Interrupted preparation repairs directories under the same record. Compensation retains old grants; ordinary start and service calls only verify existing ownership. Removing enrollment retains owners and files, and must first stop actual consumers: deleting a grant does not unmount a running container.
+
+The initial Compose profile requires explicit bind mounts with `bind.create_host_path: false`, exposing only `private/<storage_id>/<directory>`. Reject private roots, another owner's directories, overlapping targets, named volumes or uninspectable sources, include/extends/merge, volumes_from, devices, privileged and host PID. Reject missing/conflicting ownership, unknown existing directories, symlinks, wrong ownership/modes and multi-link metadata files. Trusted processes using the executor's UID remain inside the trust boundary; declarations do not prove container/network isolation, account admission or hard quotas.
+
+Opt-in Hooks receive the read-only binding `ANAS_MODULE_SHARED_RUNTIME_STATE_PATH`, pointing to workspace `.anas/runtime-state/shared/<module>` for transient shared communication. Hooks cannot overwrite it or treat it as backed-up user data. runtime_restore must project the current deployment ID, including retained consumers, rather than continuing to submit an old ID.
+
+Restore both ownership records and user files; never infer ownership from usernames, anchor paths or matching directory names. Current Gopeed does not consume this separate private-area interface; it uses file_access and actual personal identities instead. See the [private-file design](/architecture/user-private-files).
+
+## Frozen runtime resource limits
+
+Status: confirmed internal candidate with an actual Core/job-queue/hostd/kernel-limits subset. Formal service installation, complete resource measurement and recovery acceptance remain outstanding.
+
+runtime.limits_file selects a Module-relative strict JSON file up to 64 KiB, frozen into the current v5 deployment. Managed instances must match the current file_access personal read-write intent by instance ID, service and file_target. Private-grant alternatives are no longer accepted. Requests cannot select devices, interfaces, paths or commands. A positive quota in the example is an intention and is refused without a Provider hard-limit capability:
+
+```json
+{"schema":"anas.runtime-limits/v1","download_bps":8388608,"upload_bps":2097152,"min_free_bytes":1073741824,"instances":{"opaque_a":{"service":"worker_a","file_target":"/downloads","quota_bytes":10737418240,"download_bps":4194304,"upload_bps":1048576}}}
+```
+
+Host actions now directly match protected runtime receipts against the deployment, Provider, actor, actual directory, and runtime credentials/mounts. Guard release additionally verifies the real kernel process. Missing preparation or network/space/startup proofs fail, without private-grant fallback. Unsupported positive quotas fail explicitly; zero still verifies the actual backend without directory mutation or subvolume conversion. Real installation and complete network/recovery acceptance remain separate.
 
 ## Shared Go image build checks
 

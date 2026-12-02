@@ -60,7 +60,7 @@ root-owned 只读祖先、普通单链接文件、执行权限和有界大小；
 默认验收上游发行版源。验收国内加速时，在另一台全新实验 VM 上追加 `--chinese-speedup`；
 入口不继承物理宿主或调用进程的 `CHINESE_SPEEDUP`。该布尔值固定在 root-only 身份标记、
 `environment.json` 和 `summary.json` 中，并传入实际后端的确认请求。安装门禁独立读回
-`/etc/anas/incus-apt`：发行版依赖须来自 `mirrors.aliyun.com`，Incus 仍固定 Zabbly 源与
+`/etc/anas/incus-apt`：发行版依赖须来自 `mirrors.tuna.tsinghua.edu.cn`，Incus 仍固定 Zabbly 源与
 995 优先级，且国内源中的 Incus 包优先级为 -1；原有逐字节源与签名策略校验仍执行。
 安装子项另用固定的 `dpkg-query` 和私有 `APT_CONFIG` 下的 `apt-cache policy` 独立核对
 `incus`、`incus-base`、`incus-client`：包状态须健康，实际安装版本属于 7.0 系列，且与

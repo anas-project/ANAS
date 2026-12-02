@@ -1,10 +1,12 @@
+# Keep the same published IAM dependency at both endpoints. Casdoor's first
+# installation and candidate transitions have their own fixture.
 modules:
   traefik: {}
   lego: {}
   oauth2_proxy: {}
   samba_dc: {}
   postgres: {}
-  casdoor: {}
+  llng: {}
   ddns_updater:
     config:
       dns_provider: cloudflare
@@ -14,7 +16,7 @@ modules:
       dns_provider: tencentcloud
 identity:
   iam:
-    provider: casdoor
+    provider: llng
 global:
   base_domain: nas.test
   email: admin@nas.test

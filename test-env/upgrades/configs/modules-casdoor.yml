@@ -1,11 +1,9 @@
-# NetBird remains an upgrade target; DIRKEY-R-013 blocks render with Casdoor.
-# The fixed image-release/46-2 fixture gate also lacks the Casdoor Module.
+# Casdoor candidate transitions remain independent of the released LLNG-based
+# NetBird/Eturnal topology. No old endpoint exists in image-release/46-2.
 modules:
   samba_dc: {}
   postgres: {}
   casdoor: {}
-  eturnal: {}
-  netbird: {}
 identity:
   iam:
     provider: casdoor

@@ -27,8 +27,8 @@ CNB 不从源码重复构建镜像。
 
 | 变量 | 默认值 | 覆盖范围 |
 | --- | --- | --- |
-| `APT_MIRROR_URL` | `https://mirrors.aliyun.com` | Debian、Ubuntu 构建依赖 |
-| `APK_MIRROR_URL` | `https://mirrors.aliyun.com` | Alpine 构建依赖 |
+| `APT_MIRROR_URL` | `https://mirrors.tuna.tsinghua.edu.cn` | Debian、Ubuntu 构建依赖 |
+| `APK_MIRROR_URL` | `https://mirrors.tuna.tsinghua.edu.cn` | Alpine 构建依赖 |
 | `NPM_REGISTRY_URL` | `https://registry.npmmirror.com` | MeshCentral npm 依赖 |
 | `GOPROXY_URL` | `https://goproxy.cn,direct` | module hook、ddns-go、AI Agent 第三方模块与独立固定的 Incus CLI |
 | `BUILD_GITHUB_DOWNLOAD_PROXY_PREFIX` | `https://files.m.daocloud.io/` | LAM 构建下载 |
@@ -73,8 +73,8 @@ manifest/blob 的 SHA-256；但公共服务存在白名单、限流、缓存保�
 
 软件包镜像参考：
 
-- 阿里云 Debian：<https://developer.aliyun.com/mirror/debian>
-- 阿里云 Ubuntu：<https://developer.aliyun.com/mirror/ubuntu>
+- 清华 TUNA Debian：<https://mirrors.tuna.tsinghua.edu.cn/help/debian/>
+- 清华 TUNA Ubuntu：<https://mirrors.tuna.tsinghua.edu.cn/help/ubuntu/>
 - 清华 Alpine：<https://mirrors.tuna.tsinghua.edu.cn/help/alpine/>
 - goproxy.cn：<https://github.com/goproxy/goproxy.cn>
 

@@ -2,7 +2,7 @@
 doc_type: plan
 status: implementing
 created: 2026-08-27
-updated: 2026-10-04
+updated: 2026-12-02
 updated: 2026-10-03
 ---
 
@@ -133,3 +133,12 @@ Authentik→Immich 的真实链和全 workspace 灾备需明确授权的专用 L
 本机 signed IdP + 普通 PG + HTTP/WebSocket 和固定 Authentik 原生方法通过，不代表真正 LDAP/任务重启/浏览器
 最大传播时间验收。发送端和接收端范围及本机证据见 Immich 私有计划与
 [实施核对记录](../../modules/immich/dev-docs/plans/immich-module.md#执行记录归并)。M3 总表与全消费者检查表保持未完成。
+
+
+## 2026-11-02 Casdoor 故障路径复核
+
+当前源码 HEAD `6e6a777ed6e9765ad2aca4222851b7a5ed1dd4ac` 加工作树。DIRSYNC-R-009/013 的 Casdoor 失败重试路径不通过：临时 overlay 在相同准入撤销后令 LDAP 同步连续失败，三次 sync 得到三条不同时间的策略任务；首个已删除用户错误又阻止后续独立用户 revoke。M1/M3 保持实施中，r10 健康固定组合历史通过保留。源码及本机反例结果、证据路径和下一步由[重开的 Casdoor 计划](../../modules/casdoor/dev-docs/plans/casdoor-iam.md)维护；本轮没有修改产品代码或执行真实目录事件。
+
+## 2026-12-02 Authelia OIDC 候选
+
+DIRSYNC-R-013 本次未通过。专属 Samba 中移除普通用户的嵌套准入组后，新的授权请求被拒，另一名获准用户保持通过。两分钟后原 Forgejo 会话仍能访问同一私有仓库。已恢复测试目录成员关系。实现与证据位置见[Authelia 计划](../../modules/authelia/dev-docs/plans/authelia-oidc.md)。

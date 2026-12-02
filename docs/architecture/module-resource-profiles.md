@@ -2,14 +2,14 @@
 doc_type: architecture
 status: proposed
 created: 2026-10-02
-updated: 2026-10-02
+updated: 2026-11-21
 target_release: next
 ---
 
 # Module 资源运行方式设计
 
 **状态：下一版本提案，尚未实施。** 本文解释如何用一条公共路径，根据内存等资源推荐、选择和应用
-Module 配置组合。覆盖 `MODRES-R-001`—`MODRES-R-028`，规范来源为
+Module 配置组合。覆盖 `MODRES-R-001`—`MODRES-R-034`，规范来源为
 [需求矩阵](https://github.com/anas-project/ANAS/blob/master/dev-docs/requirements/module-resource-profiles.md)，
 里程碑及未执行的验收项目见 [实施计划](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/module-resource-profiles.md)。
 本文不定义当前可执行命令或已经存在的 schema 字段。
@@ -124,3 +124,17 @@ Redis 仍专属、数据库仍共享、登录仍 OIDC-only，不随内存方式�
 首批导入、持续上传、重任务和备份重叠都要测；用健康检查通过代替业务和数据完整性验收不成立。
 未执行项目在 [计划](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/module-resource-profiles.md) 中保持未开始，
 文档校验通过不能使这些运行能力提前变成已实施。
+
+## 8. 服务资源限额
+
+2026-11-21 确认的设计，尚未实施。内存、CPU 和进程数限额由 Core 统一处理，各 Module 不再自己写一套：
+
+| 层次 | 保存位置 | 内容 |
+| --- | --- | --- |
+| 声明 | Module 的 `module.yml` | 每个服务三项的默认值和允许上限 |
+| 覆盖 | 工作区配置 `modules.<id>.resources.<服务>` | 管理员设定的值，不能超过声明上限 |
+| 档位 | 工作区配置中该 Module 的命名档位 | 每人一个的受管实例可用的几组限额 |
+
+Core 把有效值写进 Compose；修改后 plan 列出要重建的服务，apply 生效。受管实例启动时，Module 只告诉 Core
+用哪个档位，由 Core 取限额、检查总内存预算后创建容器；运行中的实例在下次启动时才换成新档位。
+限额需要重建容器才能生效，所以留在 Core 配置；能直接生效的运行时策略（如 Gopeed 的限速、并发任务数）由 Module 自己保存。

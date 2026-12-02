@@ -21,7 +21,7 @@ documentation-only correction may record `N/A`. The SOP remains normative.
 
 ## 2. Manifest, packaging, and contracts
 
-- [ ] An upstream version change updates `version` and resets `revision` to `1`; packaging-only revisions are calculated by the release workflow.
+- [ ] An upstream version change updates `version` and preserves a tested candidate's declared revision (new versions usually start at `1`); packaging-only revisions follow the [release rules](release.md).
 - [ ] Manifest, Compose image tags, localization manifest, generated docs, and bundled-component versions agree.
 - [ ] Recheck ABI, Module/Capability/Contract dependencies, Contract ranges, Resources, and provider interfaces.
 - [ ] `upgrade.from` accepts only verified sources; `upgrade.data_breaking` records every on-disk break or explicitly remains `[]`.

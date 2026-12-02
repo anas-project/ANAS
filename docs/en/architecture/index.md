@@ -1,18 +1,63 @@
 # Architecture
 
-## Mail Access Webhook API (approved design; not fully implemented)
+## Unified userdata access (personal preparation and runtime candidates)
 
-The [Chinese contract design](/architecture/mail-access-contract) now scopes `mail_access` to Webhooks and subscription-scoped retrieval. Application IMAP and general whole-mailbox reading remain separate interfaces deferred until consumers need them. Existing internal IMAP and Webmail retain their roles.
+The [shared architecture](/architecture/userdata-file-access) now has a registered Samba personal-directory Provider, one Home core for SMB/Consumers, v5 frozen intent and platform UID/group/bind projection. A narrow one-shot task prepares state/config/IPC, and a pre-exec guard checks actual Linux credentials and mounted object identity. A fresh RAM-only Linux ARM64 VM, without host shares/disks/network, passed directory/ACL, distinct-UID, RO/RW mount and guard observer tests. Prepared observations alone grant no access; Provider revocation acknowledgement is not proof of process/mount withdrawal.
 
-The [Chinese Webhook and Module integration specification](/architecture/mail-access-webhooks) defines notification/body modes, a published configuration URL, stable globally unique message and event IDs, verified user routing, durable idempotency, subscription pagination, optional historical backfill, attachment/raw MIME retrieval, revocation and missing-event recovery. Full-body delivery means complete text/HTML and attachment metadata; attachments and raw MIME use authenticated URLs. History is disabled by default and requires the user's selection in mail. Module capability declarations never enable it automatically.
+Real AD/Winbind/SMB/Compose integration, shared directories, complete event revocation and recovery remain unaccepted; formal status is still 0/30. Existing unclaimed Homes fail without automatic import. The default remains on-demand Home/purpose creation, not bulk creation or application enrollment. Basic preparation does not require hostd. See the [plan](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/userdata-file-access.md) for exact baselines, failures and limits.
 
-Registration and old whole-mailbox grant foundations have partial historical test evidence. Managed installation, the new identity/consent flow, subscriptions, content, pagination and outbound delivery remain incomplete. Provider results belong to the [mail plan](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/mail-access.md); real bookkeeping integration retains separate acceptance criteria. Retention, capacity and backend identity mapping remain implementation blockers.
+## Gopeed per-user integration (proposed implementation)
+
+Host veth, tc and IFB shaping/isolation belong to Gopeed's requirements and architecture, not to the common file-access requirements. Section 23 of the Gopeed plan records that ownership and the initial shared-layer implementation. Gopeed still needs its own network, guard and positive-quota acceptance after the common filesystem dependency is ready.
+
+The user selected the official Web UI, ANAS sign-in and one independent container per user, preprovisioned by an administrator and started on demand. The [Chinese design](/architecture/gopeed-integration), [Module requirements](https://github.com/anas-project/ANAS/blob/master/modules/gopeed/dev-docs/requirements/gopeed-module.md) and [implementation plan](https://github.com/anas-project/ANAS/blob/master/modules/gopeed/dev-docs/plans/gopeed-module.md) retain 54 acceptance items and seven phases. Existing manifest/Hook, OIDC, instance control, private-file and resource-enforcement code remains an unpublished candidate with bounded local and isolated tests; formal acceptance is still 0/54. On 2026-11-07, the target was aligned with Samba Home/Share and the user confirmed the shared userdata layer described above. Gopeed will be its first Consumer. The Hook now declares file_access intent instead of private grants. Platform projection and cross-UID application preparation have candidates and isolated native evidence; the old Gopeed host runtime-limits/guard admission still needs adaptation, so full startup remains blocked. Plan section 22 records the confirmed revision to section 21: restricted rootful/one-shot preparation replaces hostd as a mandatory basic-directory backend, while existing Gopeed network, guard and positive-quota obligations remain. No repeated approval of the same middleware direction is pending.
+
+One shared OIDC/proxy/controller routes validated directory anchors to opaque instance bindings. An authorized request may wake only its existing instance; container creation remains an administrator-managed action. Idle shutdown requires request inactivity, no in-flight response, no pending/background work and no intended seeding. Browser closure and ordinary logout retain background downloads and seeding. Account disablement, deletion or loss of admission revokes access and stops that user's instance while retaining files and progress. Stopped containers and persistent directories remain available for reuse. A shared container with per-user processes is an excluded alternative; equivalent filesystem, network and resource isolation would require additional work.
+
+Configuration has module-wide caps, user defaults and per-user overrides. Provisioned users and concurrently running users are separate limits. Engine download/seeding bandwidth and browser file retrieval have distinct shared pools and user limits; rates use bytes per second. Positive personal-download-directory quotas require a real filesystem hard limit and fail closed when unsupported; shared files use shared capacity and must not be reported as covered by a personal-directory quota. An explicit zero means no limit at that layer, not inheritance. Capacity values must be chosen by the administrator; sample values are not production defaults. The developer CLI and Hook reuse the Module-owned parser; formal deployment acceptance remains pending. The new file-access direction does not authorize converting existing Samba directories to subvolumes or enabling filesystem quotas.
+
+The Go REST library supports Unix HTTP listening, but the released v1.9.3 Web entry point hardcodes TCP: native sockets require a patched build; the tested original-binary alternative uses a private-loopback relay. The native file-authentication gap requires full-path authorization and unreachable backends. File-area allocation, restricted lifecycle actions, IAM revocation, quota and traffic enforcement remain unimplemented or unverified for this Module.
+
+Historical experiments remain bounded evidence: peak per-instance RSS was about 166 MiB and pair cgroup memory about 825 MiB at 2 MiB/s per protocol. A later equal-budget ABBA experiment compared four independent instances with one BT task each against one instance with four torrents: peak aggregate PSS was about 536–570 versus 534–549 MiB, with close equal-work CPU and disk costs. These process-namespace tests exclude Docker runtime overhead, production OIDC, idle shutdown, hard quotas and shared traffic enforcement. The 512 MiB-per-instance and 256 MiB-controller figures remain trial budgets. Full setup and source evidence are in [research sections 12–13](/research/web-downloader-anas-integration). No existing service was deployed; the later file-layer tests used a new disposable RAM-only VM.
+
+## User private files (proposed implementation)
+
+On 2026-11-03, the user selected a separate private file area for Modules that cannot use Samba FS personal directories. The [Chinese design](/architecture/user-private-files) proposes `${USER_DATA_PATH}/private/`, stable per-user directory allocation, scoped Module access and read-only Jellyfin media consumption. Directory numbers map internally to the permanent identity anchor; neither mutable usernames nor the anchor itself become the directory path. This area holds independently usable files, while database-coupled application assets retain their existing `DATA_PATH` recovery boundary. Core ownership/grant wiring and isolated quota/backup subsets have internal candidates; full installation, import paths and automatic private-library provisioning remain unaccepted. The managed integration has medium complexity and proposes reusing existing ANAS lifecycle facilities without a new file service or synchronized file copies.
+
+The [Samba FS file-access standard](/en/developer/samba-fs-file-access) covers purpose directories, the four shared-mode/guest combinations, filesystem identities and Module eligibility. The user confirmed Home/Share priority for eligible Modules; unpublished Gopeed needs no migration from its old candidate layout. On 2026-11-06, the user confirmed collaborative editing/overwriting/deletion by authorized public writers and initial basic-mode support; complex Windows ACLs are outside the local-mount scope. No files were moved, published Modules changed or generic mount API implemented.
+
+## Portal session feedback and user notifications (separate proposals)
+
+The previous combined design was replaced on 2026-11-01. [Portal session and transient feedback](/architecture/portal-session-feedback) covers the login handoff, anonymous home after logout, named application results and suppression of late automatic sign-in. It has no notification database or external-delivery dependency. [User notifications and portal announcements](/architecture/portal-notifications) separately covers authenticated inboxes, groups, deployment-scoped announcements and an explicitly public projection. The user selected the existing portal backend for the first version; Module-owned adapters, persistence, narrowly scoped publication credentials and delivery remain proposals. Apprise is a candidate gateway for broader IM coverage; direct SMTP/Telegram is the simpler limited-channel option. Neither an additional gateway nor deeper application extensions have been approved. Full cross-Module notification delivery has high complexity. Session feedback has been approved and is under implementation and isolated acceptance. The user notification system remains a separate proposal; neither document establishes production acceptance.
+
+The 2026-11-02 [Apprise and per-user binding research](/research/portal-apprise-integration) records the user's requirement that each person manage their own IM destination. The notification proposal now describes a shared Telegram Bot with verified private-chat bindings, distinct shared-group destinations and portal-owned binding records. It recommends evaluating a single internal stateless Apprise API container for multiple channels, without synchronizing per-user configurations into Apprise. The container, database and binding/delivery implementation remain unapproved proposals; no deployment or real delivery acceptance is claimed. This limited integration has medium complexity; full cross-Module notifications remain high complexity.
+
+## Bookkeeping foundation
+
+The [Chinese Module-private design](https://github.com/anas-project/ANAS/blob/master/modules/bookkeeping/docs/architecture/bookkeeping.md)
+records the confirmed M1 approach: one Go application, PostgreSQL and existing OIDC dependencies.
+Internal candidate code covers personal ledgers, funds, evidence and sessions; an isolated PostgreSQL 18.6 / Dex v2.43.1 HTTP combination passed. ANAS Provider combinations and
+browser UI acceptance remain pending. Mail delegation is not yet available, and later plugin, monetary and file
+rules remain separate decisions. There is no installable bookkeeping Module yet.
+
+The [Chinese material ingestion design](https://github.com/anas-project/ANAS/blob/master/modules/bookkeeping/docs/architecture/material-ingestion.md)
+records the approved M2 upload subset: PostgreSQL original bytes, XLSX/PDF/JPEG/PNG, a configurable
+20 MiB default limit and deletion blocked by references. The upload subset passed isolated PostgreSQL/Dex HTTP acceptance; mail-access
+integration has separate acceptance criteria and its completed integration baseline is recorded in the Mail Access plan.
 
 The [Chinese fixed-DMS prototype design](/architecture/mail-access-dms-readonly) records the completed
 M0 backend experiment: real TLS/IMAP permission checks, per-delegation connection termination and unaffected
 normal read/write controls. Synthetic introspection does not establish real user delegation or a
 released mail-access contract.
 The [Chinese subscription authorization design](/architecture/mail-access-delegation) describes authenticated application registration, configuration links and matching the same verified directory identity in the consumer and mail. Registration grants no mailbox access. Users choose recipients, their mailboxes, filters, delivery mode and optional history in mail. Long-lived subscriptions survive ordinary logout and remain revocable.
+
+## Mail Access Webhook API (implemented and accepted)
+
+The [Chinese contract design](/architecture/mail-access-contract) now scopes `mail_access` to Webhooks and subscription-scoped retrieval. Application IMAP and general whole-mailbox reading remain separate interfaces deferred until consumers need them. Existing internal IMAP and Webmail retain their roles.
+
+The [Chinese Webhook and Module integration specification](/architecture/mail-access-webhooks) defines notification/body modes, a published configuration URL, stable globally unique message and event IDs, verified user routing, durable idempotency, subscription pagination, optional historical backfill, attachment/raw MIME retrieval, revocation and missing-event recovery. Full-body delivery means complete text/HTML and attachment metadata; attachments and raw MIME use authenticated URLs. History is disabled by default and requires the user's selection in mail. Module capability declarations never enable it automatically.
+
+The current candidate wires managed installation, verified user consent, subscriptions, stable IDs, signed delivery, complete retrieval, pagination and recovery. Live Core/AD/Casdoor/DMS and bookkeeping tests passed all 69 applicable Mail Access criteria; M5 is closed and its plan is archived. The integration specification now uses the implemented Contract and event fields. Provider results belong to the [mail plan](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/archived/mail-access.md); real bookkeeping integration retains separate acceptance criteria. Confirmed retention and capacity defaults are configurable. The plan preserves exact artifact boundaries, historical failures, lifecycle, history handoff and full restore results; acceptance does not substitute for a release workflow.
 
 ## anasd service APIs
 
@@ -25,17 +70,58 @@ or target-application login acceptance.
 ## Portal account administration and mail ownership
 
 The [Chinese extension design](/architecture/portal-account-mail-administration) separates AD-owned
-identity/profile/password fields from mail-module-owned addresses. It specifies one primary address,
-multiple personal aliases and one inbox, including self-service alias addition/removal, protected names,
-address retention and partial failures. ANAS administrators manage personnel with self-protection and
+identity/profile/password fields from mail management responsibilities. Its updated mail model supports
+a primary mailbox with personal aliases and independent additional mailboxes, including self-service
+alias management, protected names, address retention and partial failures. On 2026-10-25 the user also confirmed self-service creation of their own additional mailboxes, with administrator-assisted creation; ownership checks remain mandatory and quantity/capacity policies are still deployment decisions. ANAS administrators manage personnel with self-protection and
 explicit group risk handling. Domain-level actions use the operator's own AD rights and per-operation
 credential verification; no permanent domain-wide service credential is added to the ordinary portal.
 The domain authorization model and personal alias self-service were confirmed on 2026-10-16.
 Portal UI, profile editing and user administration were implemented and verified on finance;
 the paired portal plan records exact artifacts, scope and subsequent review checks. The mail backend
-and personal alias writes remain proposed work and are not part of that acceptance baseline.
+and mail-directory writes are not part of that acceptance baseline. A separate development candidate now provides scoped portal APIs and eight-language pages for additional mailbox creation and personal alias changes. It uses Samba claims and a bounded primary-mailbox operation receipt for quotas and recovery; successful directory writes remain explicitly unready until downstream confirmation. Formal Secret provisioning, DMS/Roundcube projection and production deployment remain unfinished; see [design sections 14.10–14.11](/architecture/portal-account-mail-administration#_14-10-系统主地址的持久协调候选).
+The user has also approved an isolated delivery-copy experiment in section 15.2 of the Chinese design. It validates the original and filter edits, retains a private filtered copy and replaces the single unverifiable local Received header before Dovecot. This is a high-complexity candidate, with no additional deployment service; it must pass content, forgery and recovery checks before product integration. Private-intake filter failures now have a temporary-refusal code change, pending native acceptance.
 The separate [mail-server research](/research/mail-server-anas-integration-research) compares native
-capabilities, licenses, identity integration and operational fit; no mail deployment was tested.
+capabilities, licenses, identity integration and operational fit; that initial comparison did not test a mail deployment.
+On 2026-10-23, all persisted mail content was confirmed to belong in the mail Module's `DATA_PATH`,
+including queued messages and the metadata needed for recovery. The [integration follow-up](/research/mail-routing-alias-and-module-access)
+evaluates hosted routing, AD aliases, Webmail sign-in and external Module access. On 2026-10-24,
+the user specified AD as the persistent home for personal aliases and Go with the existing PostgreSQL
+Provider for management. The latest clarification keeps primary addresses system-derived and only
+reserves for future `sAMAccountName` changes, which must retain the previous address as an alias.
+No rename, independent primary-address edit or alias promotion is implemented in this scope.
+The [revised proposal](/research/mail-management-layer-feasibility) places the management UI/service,
+DMS and Roundcube in one mail Module, with portal launch links. The user now selects Go as the unified
+mail authentication and authorization entry, supporting primary-mailbox aliases and independent
+additional mailboxes. Only Go connects to the upstream IAM/AD; Roundcube exchanges a browser login
+handoff, while DMS validates mailbox-scoped credentials and receives sender authorization from Go.
+PostgreSQL stores mailbox ownership, address mappings, reservations, execution state and mail sessions;
+active personal addresses remain authoritative in AD. Its physical files remain with the PostgreSQL
+Provider, so recovery includes that Provider and AD as well as mail files. The directory worker continues
+generating the person's primary address. The isolated Go-based PoC now passes its 20 confirmed criteria,
+including company-directory queries/autocomplete, live-session revocation, actual UI sending and stopped
+recovery with a retained queue. Shared group/global contacts remain phase two; phase one only reserves
+source/query/authorization interfaces. Healthy-dependency measurements do not establish outage guarantees.
+The [formal mail requirements](https://github.com/anas-project/ANAS/blob/master/dev-docs/requirements/mail-integration.md)
+and [implementation plan](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/mail-integration.md)
+separate the completed experiment from the developing M1 Module. The foundation now has database bindings, checked migrations and local session persistence, while no personnel login or Webmail entry is published. Configuration acknowledgement and
+partial-failure recovery, least privilege, lifecycle and ANAS backup integration remain production work.
+The historical native rename failure is preserved; later controlled address provisioning demonstrated
+stable identity, not an implemented automatic rename workflow.
+
+On 2026-10-24, the user confirmed durable cloud staging as normal ingress after adding Cloudflare
+receiving and SMTP2GO/Resend sending. Cloudflare + Gmail IMAP and direct SMTP, custom-port or
+full-message webhook delivery to NAS are removed. Worker/R2 and a self-managed relay both support
+HTTPS retrieval, optional notification-only webhooks and 60-second polling. External TCP 25 checks apply
+only to the cloud relay. Go retains identity, address and authorization control; cloud staging works
+independently of NAS availability.
+
+Sections 11–13 of the [Chinese design](/architecture/portal-account-mail-administration) define receiving
+choices and the in-service administrator Tutorial: account/domain/resource prerequisites, scoped
+credentials, independent SMTP, quotas/retention/costs, drafts and readiness checks. This is planned UI,
+not a production feature. Three fallback requirements are deprecated; seven additions bring the active
+matrix to 63. The user authorized Worker/R2 verification first, then cloud-relay reuse. Local Miniflare
+tests do not establish real Cloudflare, Go/DMS integration or formal acceptance. Existing-VPS installation
+is proposed before billable provisioning; actual resources and retention policies remain in the paired plan.
 
 ## Independent user portal: confirmed first version
 
@@ -185,7 +271,7 @@ ingress, port isolation, slot addresses and the Docker-style port table; see sec
 design and the [lease network probe](https://github.com/anas-project/ANAS/blob/master/dev-docs/reviews/2026-09-30-incus-lease-network-probe.md).
 
 Incus host install plans now freeze the managed workspace's effective `CHINESE_SPEEDUP` in their
-confirmation parameters. Enabled plans use fixed Aliyun distribution mirrors while preserving archive
+confirmation parameters. Enabled plans use fixed TUNA (Tsinghua University) distribution mirrors while preserving archive
 signatures and the pinned Zabbly `lts-7.0` Incus source. Guest release baking separately accepts
 `CHINESE_BUILD_SPEEDUP`, freezing bootstrap and pre-package APT mirror selection into the recipe.
 Neither setting rebakes an existing revision; native mirror installation/baking remains unverified.
@@ -1013,7 +1099,6 @@ The user_portal release Dockerfile built successfully and its historical Linux/a
 
 Primary addresses are now designed as Samba-managed `username@mail_domain` values, with an independent mail suffix and no manual primary-address input. Portal creation and management are restricted to the provider user OU and descendants; the mail backend will consume AD addresses later. See the [confirmed account/mail design](../../architecture/portal-account-mail-administration.md); new artifact acceptance remains recorded in the paired plans.
 
-
 ## Application icon themes
 
 The [Chinese icon theme design](/architecture/application-themes) defines original/minimal artwork,
@@ -1021,3 +1106,18 @@ data-only theme packages, account selections and the shared global Casdoor defau
 portal process/data volume and frozen application catalog. Administrator import does not deploy
 configuration or require IAM write credentials. Implementation and real-host acceptance remain
 tracked in the paired cross-module plan.
+
+## Admin console redesign (proposal)
+
+The [Chinese admin console redesign](/architecture/console-redesign) is partly implemented: the
+shell, themes and eight interface languages are in place; Module settings and page rework are not. It groups navigation into overview, workspace, operations and security; adds
+follow-system, light and dark themes; brings the console and recovery page to the portal's eight
+languages; and designs Module settings from each parameter's value shape, default source, change
+effect and importance, backed by new eight-language manifest labels and help text.
+
+The [host action channel design](/architecture/host-action-channel) now records the
+approved fixed non-root runtime peer candidate (2026-11-04). Installation policy
+v4 enrolls an exact service UID and primary GID for runtime actions and scoped
+result queries; Incus actions remain root-only. The existing service, queue and
+ledger are reused. Native peer tests do not establish installed systemd or
+complete Gopeed acceptance.

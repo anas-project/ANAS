@@ -2,12 +2,13 @@
 
 本页记录按各 Module 当前上游版本核实的行为，由 `modules/*/localization.yml` 生成。修改清单后运行 `go run ./cmd/gen-module-docs`，不要直接编辑本页。
 
-未填写时，时区和语言继承宿主机；locale 依次采用带明确地区的显式语言、宿主 locale、CLDR 推断，最后回退 `en-US`。`TZ` 是应用广泛消费的运行时约定；`DEFAULT_LANGUAGE` 和 `DEFAULT_LOCALE` 只有在表中标为 `applied` 或 `fallback` 时才真正影响应用。标记为浏览器选择的 Module 仍优先采用用户或浏览器语言。
+未填写时，时区和语言继承宿主机；locale 依次采用带明确地区的显式语言、宿主 locale、CLDR 推断，最后回退 `en-US`。`TZ` 是应用广泛消费的运行时约定；`DEFAULT_LANGUAGE` 和 `DEFAULT_LOCALE` 只有在表中标为 `applied` 或 `fallback` 时才真正影响应用。标记为浏览器选择的 Module 仍优先采用用户或浏览器语言。ANAS 自身界面（控制台、门户、应用目录）的语言见[界面语言支持](./interface-languages)。
 
 | Module | Version | Timezone | Language | Selection | Global language | Global locale | Count |
 | --- | --- | --- | --- | --- | --- | --- | ---: |
 | [ai_agent](#ai_agent) | 0.1.0-r4 | configured | supported | deployment_default | applied | not_consumed | 2 |
-| [bookkeeping](#bookkeeping) | 0.1.0-r1 | configured | fixed | none | not_consumed | not_consumed | 1 |
+| [authelia](#authelia) | 4.39.28-r1 | container | supported | browser | not_consumed | not_consumed | 58 |
+| [bookkeeping](#bookkeeping) | 0.1.0-r1 | configured | supported | application | applied | not_consumed | 8 |
 | [casdoor](#casdoor) | 3.143.0-r13 | container | supported | application | applied | not_consumed | 2 |
 | [collabora](#collabora) | 26.4.2-r7 | container | supported | integration | not_consumed | not_consumed | 43 |
 | [ddns_go](#ddns_go) | 6.17.4-r7 | container | supported | application | not_consumed | not_consumed | 2 |
@@ -15,6 +16,7 @@
 | [eturnal](#eturnal) | 1.12.2-r7 | container | not_applicable | none | not_applicable | not_applicable | 0 |
 | [forgejo](#forgejo) | 17.0.1-r1 | configured | supported | application | fallback | not_consumed | 31 |
 | [freeradius](#freeradius) | 3.2.10-r5 | container | not_applicable | none | not_applicable | not_applicable | 0 |
+| [gopeed](#gopeed) | 0.1.0-r1 | utc | supported | application | not_consumed | not_consumed | 3 |
 | [immich](#immich) | 3.2.4-r2 | container | supported | browser | not_consumed | not_consumed | 88 |
 | [incus](#incus) | 7.3.0-r4 | not_applicable | not_applicable | none | not_consumed | not_consumed | 0 |
 | [lam](#lam) | 9.6.0-r9 | application | supported | deployment_default | applied | not_consumed | 15 |
@@ -28,7 +30,7 @@
 | [oauth2_proxy](#oauth2_proxy) | 7.15.3-r6 | container | fixed | fixed | not_consumed | not_consumed | 1 |
 | [postgres](#postgres) | 18.4.0-r5 | container | supported | browser | not_consumed | not_consumed | 47 |
 | [samba_dc](#samba_dc) | 4.23.6-r13 | system | not_applicable | none | not_applicable | not_applicable | 0 |
-| [samba_fs](#samba_fs) | 4.23.6-r7 | container | not_applicable | client | not_applicable | not_applicable | 0 |
+| [samba_fs](#samba_fs) | 4.23.6-r8 | container | not_applicable | client | not_applicable | not_applicable | 0 |
 | [traefik](#traefik) | 3.7.10-r8 | container | fixed | fixed | not_consumed | not_consumed | 1 |
 | [user_portal](#user_portal) | 0.1.0-r1 | container | supported | application | applied | not_consumed | 2 |
 | [versitygw](#versitygw) | 1.7.0-r4 | container | not_applicable | none | not_consumed | not_consumed | 0 |
@@ -45,16 +47,27 @@
 - **Notes / 说明：** The two values are the languages the orchestrator's own strings exist in. Agent replies are model output and are not translated by this module.
 - **Evidence / 证据：** [0.1.0 — agentLanguages](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/hook/main.go)
 
+## authelia
+
+- **Version / 版本：** `4.39.28-r1`; reviewed 2026-12-02
+- **Timezone / 时区：** `container` — The Compose service consumes TZ.
+- **Language / 语言：** `supported`, `browser` — Authelia sign-in portal
+- **ANAS globals / 全局默认：** `default_language=not_consumed`; `default_locale=not_consumed`
+- **Fallback / 回退：** Upstream browser language selection with English fallback.
+- **Supported / 支持语言：** `af-ZA`, `ar-SA`, `bg-BG`, `cs-CZ`, `cy-GB`, `da-DK`, `de-DE`, `el-GR`, `en`, `es-ES`, `et-EE`, `eu-ES`, `fi-FI`, `fil-PH`, `fr-FR`, `ga-IE`, `hi-IN`, `hr-HR`, `hu-HU`, `id-ID`, `it-IT`, `ja-JP`, `ko-KR`, `ku-TR`, `lt-LT`, `lv-LV`, `ms-MY`, `mt-MT`, `nb-NO`, `ne-NP`, `nl-NL`, `no-NO`, `pl-PL`, `pt-BR`, `pt-PT`, `ro-RO`, `ru-RU`, `sc-IT`, `sk-SK`, `sl-SI`, `so-SO`, `sr`, `ss-ZA`, `su-ID`, `sv-SE`, `sw-KE`, `ta-IN`, `th-TH`, `tr-TR`, `ty-PF`, `uk-UA`, `vec-IT`, `vi-VN`, `yi-DE`, `zh-CN`, `zh-HK`, `zh-SG`, `zh-TW`
+- **Notes / 说明：** Upstream locale aliases srp and tl-PH are recorded under sr and fil-PH.
+- **Evidence / 证据：** [v4.39.28 — internal/server/locales](https://github.com/authelia/authelia/tree/v4.39.28/internal/server/locales)
+
 ## bookkeeping
 
-- **Version / 版本：** `0.1.0-r1`; reviewed 2026-11-14
-- **Timezone / 时区：** `configured` — Inherits TZ; PostgreSQL stores persistent timestamps with timezone information.
-- **Language / 语言：** `fixed`, `none` — Minimal application HTML pages; JSON APIs use stable error codes
-- **ANAS globals / 全局默认：** `default_language=not_consumed`; `default_locale=not_consumed`
-- **Fallback / 回退：** The minimal application pages use Simplified Chinese; later page-localization work is not included in this Mail Access commit.
-- **Supported / 支持语言：** `zh-CN`
-- **Notes / 说明：** Module catalog labels are multilingual; that does not establish multilingual application pages.
-- **Evidence / 证据：** [0.1.0 — modules/bookkeeping/service/mail.go](https://github.com/anas-project/ANAS/blob/master/modules/bookkeeping/service/mail.go)
+- **Version / 版本：** `0.1.0-r1`; reviewed 2026-11-11
+- **Timezone / 时区：** `configured` — Inherits TZ; persistent timestamps use PostgreSQL timestamptz and UTC. No user timezone selector exists yet.
+- **Language / 语言：** `supported`, `application` — Bookkeeping pages (sign-in, home, originals, Mail settings and error pages); JSON API error codes stay language-neutral
+- **ANAS globals / 全局默认：** `default_language=applied`; `default_locale=not_consumed`
+- **Fallback / 回退：** Order: in-app choice (page switcher, kept only in this application), portal language (?lang on launch, remembered), Accept-Language, DEFAULT_LANGUAGE, then English; an unsupported explicit choice resolves to English. All eight dictionaries use the same named keys.
+- **Supported / 支持语言：** `zh-CN`, `zh-TW`, `en`, `ja`, `ko`, `fr`, `de`, `es`
+- **Notes / 说明：** Unit tests cover selection, fallback and dictionary completeness; real ANAS installation and IAM browser acceptance remain pending. Portal launch links carrying lang are an uncommitted candidate not yet tested end to end with this application; the IAM sign-in page language is not passed through yet.
+- **Evidence / 证据：** [0.1.0 — modules/bookkeeping/service/i18n.go](https://github.com/anas-project/ANAS/blob/master/modules/bookkeeping/service/i18n.go)
 
 ## casdoor
 
@@ -129,6 +142,17 @@
 - **Fallback / 回退：** No user-facing language exists.
 - **Supported / 支持语言：** not applicable / 不适用
 - **Evidence / 证据：** [3.2.10 — protocol service without a localized UI](https://github.com/FreeRADIUS/freeradius-server/tree/release_3_2_10)
+
+## gopeed
+
+- **Version / 版本：** `0.1.0-r1`; reviewed 2026-11-15
+- **Timezone / 时区：** `utc` — Controller revocation timestamps use absolute time. Engine timezone integration has not been accepted.
+- **Language / 语言：** `supported`, `application` — ANAS recovery confirmation and seeding control pages only; generic API diagnostics and upstream Flutter language selection remain independent
+- **ANAS globals / 全局默认：** `default_language=not_consumed`; `default_locale=not_consumed`
+- **Fallback / 回退：** Recovery and seeding pages choose an explicit language or Accept-Language, then English. Other controller diagnostics remain English; no global language configuration is consumed.
+- **Supported / 支持语言：** `en`, `zh-CN`, `zh-TW`
+- **Notes / 说明：** Recovery and seeding text covers English and simplified/traditional Chinese, not every official Flutter page. Eight-language administrator metadata is separate.
+- **Evidence / 证据：** [0.1.0 — modules/gopeed/auth/recovery.go](https://github.com/anas-project/ANAS/blob/master/modules/gopeed/auth/recovery.go); [0.1.0 — modules/gopeed/gateway/seeding.go](https://github.com/anas-project/ANAS/blob/master/modules/gopeed/gateway/seeding.go)
 
 ## immich
 
@@ -269,7 +293,7 @@
 
 ## samba_fs
 
-- **Version / 版本：** `4.23.6-r7`; reviewed 2026-08-13
+- **Version / 版本：** `4.23.6-r8`; reviewed 2026-08-13
 - **Timezone / 时区：** `container` — The file server receives TZ and includes tzdata; client-visible timestamps are also affected by SMB client behavior.
 - **Language / 语言：** `not_applicable`, `client` — SMB protocol service
 - **ANAS globals / 全局默认：** `default_language=not_applicable`; `default_locale=not_applicable`

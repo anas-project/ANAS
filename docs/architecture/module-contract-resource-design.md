@@ -198,6 +198,7 @@ Contract 声明虚假兼容性。
 | Name | 类别 | 状态 | 描述 |
 | --- | --- | --- | --- |
 | [`ai_agent`](/reference/modules/ai_agent/) | `app` | `developing` | Runs AI agents inside Forgejo issues, freezes approved documents as the execution basis, and drives isolated work instances through the compute contract. |
+| [`authelia`](/reference/modules/authelia/) | `identity` | `developing` | OpenID Connect provider backed by Samba AD. |
 | [`bookkeeping`](/reference/modules/bookkeeping/) | `app` | `developing` | Personal bookkeeping with OIDC, PostgreSQL originals and signed Mail subscriptions. |
 | [`casdoor`](/reference/modules/casdoor/) | `identity` | `developing` | IAM provider serving OIDC and SAML with Samba AD-backed sign-in. |
 | [`collabora`](/reference/modules/collabora/) | `app` | `release` | Online document editing backend for Nextcloud. |
@@ -206,6 +207,7 @@ Contract 声明虚假兼容性。
 | [`eturnal`](/reference/modules/eturnal/) | `communication` | `release` | TURN service used by realtime communication modules. |
 | [`forgejo`](/reference/modules/forgejo/) | `app` | `developing` | Self-hosted Git collaboration with HTTP/SSH access, Git LFS, packages, and OIDC authentication. |
 | [`freeradius`](/reference/modules/freeradius/) | `network` | `developing` | RADIUS server module scaffold. |
+| [`gopeed`](/reference/modules/gopeed/) | `app` | `developing` | Gopeed candidate with ANAS OIDC and on-demand per-user containers. Engines start only after host-verified limit, network and space checks; formal release acceptance is pending. |
 | [`immich`](/reference/modules/immich/) | `app` | `developing` | Photo and video upload, mobile backup, albums, and search with OIDC-only accounts. |
 | [`incus`](/reference/modules/incus/) | `compute` | `developing` | Provisions restricted Incus projects, quotas and per-consumer certificates for the compute contract. |
 | [`lam`](/reference/modules/lam/) | `identity` | `release` | Web UI for LDAP account administration. |

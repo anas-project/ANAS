@@ -4,10 +4,11 @@ Authentik was removed on 2026-10-10. Current executable fixtures use Casdoor (pr
 
 Fixtures retaining NetBird are currently blocked at render: both remaining IAM
 providers reject its ordinary-user URL projection of the directory identity anchor
-(`DIRKEY-R-013`). Coverage and the rejection remain in place. The fixed
-`image-release/46-2` upgrade-fixture gate also cannot import a Casdoor configuration
-because that source baseline has no Casdoor Module. These are failures, not waived
-or passing suites; see the [application catalog plan](../dev-docs/plans/app-catalog.md).
+(`DIRKEY-R-013`). Coverage and the rejection remain in place; see the
+[application catalog plan](../dev-docs/plans/app-catalog.md). Upgrade configs keep
+NetBird/Eturnal and the DDNS group's existing IAM dependency on LLNG, which exists
+at both release endpoints. Casdoor has a separate first-install/candidate fixture;
+this does not establish its pending candidate-upgrade or Consumer session results.
 
 
 This directory defines an isolated test environment for validating the Go
@@ -78,6 +79,114 @@ test-env/
 source snapshots in this ignored directory stay available at their original
 paths and are excluded from the application's `go test ./...` package scan.
 Current test programs belong under `helpers/`, `fixtures/`, or `scripts/`.
+
+### Mail native receiving migration fixtures (T015/T116)
+
+The schema40 Union migration selector uses a historical source fixture. It seeds
+the actual schema37 route state, runs the real migrations through schema40, and
+requires the resulting activation gate to remain `legacy-unverified` with
+source-chain, public-path and publication confirmation all false. It then records
+the controlled deployed source/domain binding needed for ordinary source
+operations. This fixture does not create a newly activated source or establish a
+real public delivery path.
+
+The existing withdrawal and transfer fixture entry points keep their original
+initializers. Only
+`TestPostgreSQLNativeReceivingUnionMigrationCASAndRecovery` selects the historical
+initializer; the already completed history-migration function and the original
+Union CAS/recovery assertions are unchanged. The isolated owner removes the
+dedicated database and role after the test and checks the complete inventory;
+the fixture must not reuse older row-deletion cleanup across newer restrictive
+foreign keys. Reuse an existing passing selector's evidence when only the other
+selector requires a repair and retest. A private Store test result does not prove
+the full AD, Mail/Portal, Roundcube or accepted-message transfer flow.
+
+### Mail configuration verification (T122)
+
+The Mail configuration-verification runner preserves the already validated
+fixture `entry_ip` as `ANAS_RUNTIME_ENTRY_IP` for both Core commands and its
+Full Console process. The fixture filters inherited `ANAS_*` variables; losing
+this one would change the rendered PostgreSQL environment during an otherwise
+unchanged apply and correctly trigger Core's recovery-point protection. Keep
+that protection and the runner's original apply/restore assertions intact.
+
+The guest evidence validator accepts the explicit RFC3339 offsets returned by
+the Mail API's Go `time.Time` fields, including `+08:00`, as well as browser `Z`
+timestamps. It compares exact UTC instants with up to nine fractional digits;
+normalizing an offset does not extend the original run, request or admission
+window. Naive dates, invalid calendar values, malformed or out-of-range offsets,
+non-finite values and excess fractional digits are refused. Database and browser
+history content comparisons retain their original assertions. Run only the new
+timestamp regression with:
+
+```bash
+python3 test-env/scripts/mail-verification-checks-timestamp-contract-test.py
+```
+
+This regression uses the original failing API timestamp strings and controlled
+response records. It performs no runtime operation and does not turn the retained
+failed U result into a pass. A successor still needs a newly bound runner, its
+own complete U case, normal closure and qualification.
+
+The role-denial observer reads both rejected history responses and the ordinary
+user's mailbox list through real navigation in their original browser contexts.
+The two rejected page GETs also record actual response-body and request
+completion. Each replacement JSON GET rejects a redirect at the response stage
+before a second request and shares the original 30-second window with CDP
+attachment and teardown. Request routing, certificate SPKI pinning, cookies,
+roles, GET counts and the full observer budget remain unchanged. Product CSP
+remains enforced; the observer does not bypass it.
+
+The complete private export recognizes only the exact
+`cui/r1/private/full/credentials/mail-cui/token` service credential as
+UID/GID `65532:65532`, mode `0400`. This matches Full's service-auth delivery
+contract. Every file must remain regular, private and single-linked; all other
+files must be root-owned. The same read also verifies unchanged owner, group,
+mode and link count alongside the original identity, size and timestamp checks.
+
+The normal pre-stop evidence verifier applies the same credential exception
+only when validating the original complete-export inventory. Its ordinary
+proof, journal and staged-source readers still require root ownership and
+mode `0600`. The inventory reader checks the complete fixed token path again;
+each read verifies that device, inode, size, modification and change times,
+owner, group, mode and link count stay stable.
+
+The added owner selector
+`Controls.test_export_accepts_only_exact_owned_service_token` in
+`scripts/mail-verification-checks-owner-contract-test.py` exercises the actual
+generated export policy across eight ownership, mode and link boundaries.
+The added normal pre-stop selector
+`GeneratedPrestopServiceTokenContract.test_exact_inventory_service_token_and_stable_private_reads`
+in `scripts/mail-verification-checks-prestop-contract-test.py` has 24 boundary
+subcases. It evaluates the selected helper's actual `regular` and `sha`
+functions and original inventory loop with synthetic local bytes and controlled
+ownership metadata. It accepts the exact service token and ordinary root
+evidence, rejects use of the credential through the default reader, a root-owned
+token, adjacent paths, wrong permissions, links and file types, and detects
+changes to all nine metadata fields during a read. Select the reviewed helper
+and its exact digest:
+
+```bash
+python3 test-env/scripts/mail-verification-checks-prestop-contract-test.py \
+  --helper-source "$MAIL_CHECKS_PRESTOP_HELPER_SOURCE" \
+  --sha256 "$MAIL_CHECKS_PRESTOP_HELPER_SHA256"
+```
+
+This local regression does not execute the helper's top level or open a real
+service credential. The helper source and its runtime manifest still require
+their actual scope bindings before normal closure.
+
+The added browser top test
+`T122 CSP denial navigation keeps browser GET completion and no redirects` in
+`playwright/mail-verification-checks-observer-contract.test.mjs` has three local
+HTTPS/Chromium subcases: real CSP denial with five same-context GETs, incomplete
+body versus actual completion, and refusal of a redirect's second request while
+retaining the original route. Set `T122_CSP_CHROME_EXECUTABLE` to the existing
+Chromium executable and put `--test` and `--test-name-pattern` before the script
+path to select only this new top test. A missing executable variable skips this
+test and supplies no passing evidence. These targeted regressions retain the
+original failed U evidence; actual U acceptance still requires its own complete
+case, normal closure and qualification.
 
 ### Forgejo PostgreSQL and real IAM
 
@@ -205,7 +314,7 @@ or assertion failure. A failed cleanup fails the suite. Credentials travel on
 stdin and are excluded from reports, which are written with mode `0600` under
 `test-env/reports/nextcloud-trashbin-*.json`. Real-host acceptance is pending; see
 the [requirements](../modules/nextcloud/dev-docs/requirements/nextcloud-trashbin.md),
-[plan](../modules/nextcloud/dev-docs/plans/nextcloud-trashbin.md) and generated
+[plan](../modules/nextcloud/dev-docs/plans/archived/nextcloud-trashbin.md) and generated
 [test cases](cases/nextcloud-trashbin/README.md).
 
 Run the local E2E oracle and cleanup counterexamples without Docker:
@@ -405,6 +514,11 @@ Do not commit `.anas-test/` or generated secrets.
     trust, request ID, Destination, Issuer, Audience, NameID, time conditions,
     directory attributes, groups, permanent anchor, and final application
     permission against the same Samba lifecycle matrix.
+
+    Email assertions use the current Samba `mail` value, including after a
+    rename. HTTPS verifies the Consumer's mounted CA; `CASDOOR_SAML_CA_FILE`
+    overrides its container path when needed. Temporary OIDC/SAML registrations
+    restore both login and post-logout redirects from the managed declaration.
 
     ```sh
     DOCKER_HOST=unix:///run/anas-casdoor-docker.sock \
@@ -984,6 +1098,16 @@ it; the runner rejects either endpoint before image builds when that pair is abs
 The runner must share the explicitly selected ANAS test network namespace with
 that daemon. It leaves mode-`0600` JSON, JUnit, and Markdown evidence beside the
 removed workspace at `${workspace}.reports`.
+
+`scripts/ci/module-upgrade-fixture-compatibility.sh REF` validates the catalog
+against that exact release before testing CLI config imports. It always tests
+the new endpoint. Only a suite whose entire target list is absent from `REF`
+and has validated current `no_prior_release` entries reports the old endpoint
+as `not_applicable`; it never reports an old upgrade pass. Any existing target
+requires the old CLI import too, so a mixed first-release/existing suite cannot
+bypass that check. `module-upgrade-fixture-compatibility-test.sh` covers endpoint
+selection and catalog failure after partial output. These checks do not replace
+real installation, data upgrade, rollback, recovery or IAM session acceptance.
 
 If the dedicated Docker client config declares a build proxy, its `noProxy`
 must include `localhost`, `127.0.0.1`, `10.0.0.0/8`, `172.16.0.0/12`, and

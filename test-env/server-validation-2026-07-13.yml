@@ -24,8 +24,8 @@ env:
   NETWORK_PREFIX: anas_test_
   CHINESE_SPEEDUP: "true"
   CHINESE_BUILD_SPEEDUP: "true"
-  APT_MIRROR_URL: https://mirrors.aliyun.com
-  APK_MIRROR_URL: https://mirrors.aliyun.com
+  APT_MIRROR_URL: https://mirrors.tuna.tsinghua.edu.cn
+  APK_MIRROR_URL: https://mirrors.tuna.tsinghua.edu.cn
   NPM_REGISTRY_URL: https://registry.npmmirror.com
   NEXTCLOUD_NOTIFY_PUSH_ALLOW_SELF_SIGNED: "true"
   LDAPTLS_REQCERT: never

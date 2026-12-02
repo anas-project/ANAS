@@ -1,0 +1,16 @@
+type: object
+additional_properties: false
+required: [api_version, context, spec_digest, stage]
+properties:
+  api_version:
+    enum: [anas.file-access/v1]
+  context:
+    $ref: context.yml
+  spec_digest:
+    type: string
+    pattern: '^sha256:[a-f0-9]{64}$'
+  # This only reports the Provider's part. Core must additionally remove the
+  # actual consumer access, including read-only mounts, before revoke succeeds.
+  # Runtime revoke dispatch is not enabled in the current implementation.
+  stage:
+    enum: [provider_revoked]

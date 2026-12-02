@@ -14,6 +14,14 @@ anas status -w /srv/anas
 `apply` uses that lock and never upgrades a Module. Only source development with a local Module
 override normally adds `--build --update-lock`.
 
+## Protecting on-demand instances during updates
+
+A Module declaring managed on-demand instances exposes `managed_update_mode=explicit_stop_before_changed_module`, its current registered instance scope and a predecessor digest in deployment `module_plans`. This is a conditional notice: if the final candidate changes or removes that Module, the administrator must explicitly stop its registered instances first. The plan itself does not establish that processes have exited.
+
+Before automatic snapshots, stop Hooks or container teardown, apply reads actual container identity, configuration hash, state and PID. Running, paused, restarting or unconfirmed instances block the update instead of being stopped automatically. Neither `--allow-risky` nor requesting a snapshot bypasses this condition. An entirely unchanged Module is not stopped for another Module's update, but a whole-deployment quiescent snapshot requires all managed writers to have been explicitly stopped. Configuration and confirmation retain their existing entry points; changing the current deployment or configuration requires a new plan.
+
+This protection is not automatic fine-grained per-user policy updating. Passing the stopped-instance prerequisite only permits the existing deployment flow to continue; it does not establish successful publication, limit preparation or recovery. It never wakes on-demand instances by itself.
+
 ## Normal operation
 
 ```bash
@@ -36,10 +44,11 @@ deleting the marker or rewriting state to turn a failed operation into a success
 Backup cleanup begins only after both the journal data and its published directory entry have been synced.
 A storage sync failure blocks further execution rather than treating an undurable record as recovery authority.
 
-The full administration console can also run `start`, `stop`, and `restart`. After a named Module is selected,
-the browser requests a server preview and displays the complete ordered chain expanded by the Runner from the
-active deployment. A durable job is created only after that exact chain is confirmed. An empty selection means
-the whole active deployment. If the deployment, digest, or dependency graph changes before confirmation, the
+In the full administration console, each row of the Modules list offers `start`, `stop`, and `restart`, and the
+Module lifecycle section below the list selects several Modules at once. The browser requests a server preview, and
+the confirmation dialog displays the complete ordered chain expanded by the Runner from the active deployment. A
+durable job is created only after that exact chain is confirmed. An empty selection in that section means the
+whole active deployment. If the deployment, digest, or dependency graph changes before confirmation, the
 server rejects the stale preview. Runtime and health shown by the console come from a live Compose probe rather
 than deployment state files.
 
@@ -49,7 +58,7 @@ already entered an unsafe stage rejects cancellation instead of pretending that 
 
 ## Module management
 
-The full administration console combines four kinds of Module state: selection in desired configuration, the
+The full administration console’s Modules list and Module detail page (`#/w/<workspace>/modules/<module>`) combine four kinds of Module state: selection in desired configuration, the
 installed release in the immutable Module view, the release and entry points frozen in the active deployment,
 and live Compose runtime, health, and container counts. Entry points are public HTTP(S) addresses frozen while
 the deployment is materialized; the page does not re-derive them from current configuration or expose host paths.
@@ -94,7 +103,7 @@ anas temp gc -w /srv/anas
 
 GC requires explicit `-w`. Both running and stopped containers retain their bind directories, and failed Docker observations preserve them. Reconcile an interrupted switch with `apply` or `start`; GC never implicitly starts services. Runtime `temp_storage` reports unavailable storage or low capacity and overrides a successful health probe. Recovery refreshes status without restarting containers. Btrfs has no fixed inode pool, so inode capacity is not applicable.
 
-The console’s “Refresh runtime status” queries the selected workspace again and clears the previous request error after recovery. Earlier responses cannot replace the current view after switching workspaces.
+The console’s “Refresh runtime status” queries the selected workspace again and clears the previous request error after recovery. Earlier responses cannot replace the current view after switching workspaces in the top bar.
 
 A historical rollback to a different temporary root creates a new deployment from the frozen historical configuration, lock, and Module artifacts and follows the same switch process. It never restores temporary contents or rewrites historical artifacts.
 

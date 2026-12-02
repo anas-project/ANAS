@@ -4,7 +4,7 @@
 
 > 需求来源：[`nextcloud-trashbin.md`](../../../modules/nextcloud/dev-docs/requirements/nextcloud-trashbin.md)
 >
-> 实施计划：[`nextcloud-trashbin.md`](../../../modules/nextcloud/dev-docs/plans/nextcloud-trashbin.md)
+> 实施计划：[`nextcloud-trashbin.md`](../../../modules/nextcloud/dev-docs/plans/archived/nextcloud-trashbin.md)
 > 本文由同目录 `cases.yml` 生成；修改用例后运行 `go run ./cmd/gen-test-case-docs`。
 
 ## 覆盖总览
@@ -20,7 +20,7 @@
 - 级别：`unit`
 - 覆盖需求：`NCT-R-001`、`NCT-R-002`
 - 需求复核摘要：`sha256:a7dc6092fb1ecfb9f3442e553d4f6770dde6124ed25d7d0a81b6f34e32968cd1`
-- 实现复核摘要：`sha256:da80c703e1653896f3c8a838a0ace2ef1c4228aee5b3f7ccf6245bdf558a8626`
+- 实现复核摘要：`sha256:6a8defb70237d1d220d3089c2f0aa108e25935ec55e2635aefd01e3cbb3e78ae`
 - Fixture：Hook 输入和真实 task.sh 回收站配置块；occ 替身只记录调用与注入失败
 - 目标能力：`go`、`bash`
 - Oracle 来源：`return-value`、`error-contract`
@@ -70,7 +70,7 @@ go test ./modules/nextcloud/hook -run TestTrashbin -count=1
 - 级别：`e2e`
 - 覆盖需求：`NCT-R-001`、`NCT-R-003`、`NCT-R-004`、`NCT-R-005`、`NCT-R-006`、`NCT-R-007`、`NCT-R-008`、`NCT-R-009`
 - 需求复核摘要：`sha256:655c6e744a8e971840d492bdabd9b90fd8cc7327ccec92c8f05554e3303baddb`
-- 实现复核摘要：`sha256:4b9c89de84c7799e196ddcd65c5dc65e6fafcc09a5b746128a922d570fcc8804`
+- 实现复核摘要：`sha256:0803235d868ee007ca2cc0145e8521e3e6f5dba469b49fdc01e35c14703ad973`
 - Fixture：已应用的 domain-separation Authentik 或 LLNG fixture，包含固定 Nextcloud 34.0.2 镜像
 - 目标能力：`docker`、`nextcloud`、`webdav`、`curl`、`python`
 - Oracle 来源：`api`、`runtime`、`filesystem`、`report`

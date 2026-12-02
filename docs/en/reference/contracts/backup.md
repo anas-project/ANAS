@@ -20,6 +20,14 @@
 > produced, respectively, a **silently incomplete backup** and a snapshot mode
 > that **could never be selected**.
 
+## Managed Incus volume extension (not implemented)
+
+**Current backups do not cover managed Incus volumes.** Existing JSON and behavior below are unchanged. Directory
+fields, meta-channel volume archives, format compatibility and in-place recovery proposals live in the
+[persistence design](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/docs/architecture/persistence-and-recovery.md) rather than being duplicated here.
+The [follow-up review](https://github.com/anas-project/ANAS/blob/master/dev-docs/reviews/2026-10-13-persistent-storage-contract-review.md) found that whole-data replacement cannot directly handle a pool beneath data;
+keeping that pool in place remains a proposal. Restore leaves services stopped; ordinary deployment rollback keeps data. Those boundaries remain.
+
 ## Where the concepts divide
 
 - **snapshot** = local, instantaneous, in service of rollback. See
@@ -30,6 +38,20 @@ The `snapshots/` directory therefore **is not part of a backup by default** — 
 is a CoW reference on the same disk, and copying it elsewhere is both enormous
 and pointless. When a backup should carry a particular snapshot, it `send`s it
 explicitly.
+
+## Quiescence and user-file coverage
+
+A copy without snapshot capability keeps previously running services stopped for the entire source transfer. Returning from source preparation no longer releases the stop transaction. Transfer completion or destination/transfer failure resumes those services; process interruption still uses the existing durable stop transaction. Snapshot-backed transfers continue to resume after capture and before transfer.
+
+On Btrfs, copy can also read from a parent snapshot. New captures reject unregistered nested userdata subvolumes, descendant mounts and uncovered links rather than report a complete backup with missing files. Selecting copy does not bypass this check. Registered purpose volumes have per-volume capture/transfer/restore candidates. Production provisioning and formal acceptance remain pending; the system does not silently switch to partial backups.
+
+## Managed user-volume channels (internal candidate)
+
+Backups with managed purpose volumes use `anas.dev/backup/v2`; others remain v1. v2 copies the snapshot's `user_volumes` coverage and requires both userdata and user-volumes channels. snapshot/send/copy carry payloads at `user-volumes/<id>`. send-file uses `<id>.stream` with transfer_digest and transfer_bytes, checks streams before receiving, and verifies original content digests afterward. Child streams are full and do not reuse data's incremental parent chain.
+
+A live copy remains stopped, writes empty purpose-directory placeholders into the parent tree, and transfers their contents separately. Where available, rsync retains its existing ACL/xattr/owner preservation; the built-in fallback retains its prior ownership/attribute limits. Live managed volumes reject `--no-stop`; an existing complete snapshot can transfer directly. Excluding userdata also excludes purpose volumes and projects metadata without changing the source snapshot.
+
+Restore compares backup/snapshot coverage, platform ownership and content before staging child volumes and checking/applying their original quotas. Other filesystems support explicit zero quotas through ordinary directories; unsupported positive quotas fail. Restore never enables filesystem-wide quotas or revives revoked grants. Existing stop/restore guards and startup authorization still apply.
 
 ## The unit of backup is a snapshot
 
@@ -476,7 +498,7 @@ anas backup plan --to <dest> --mode <mode> [--snapshot <id>] [--parent <id>]
   "includes": ["config", "lock", "secrets", "state", "deployment", "data"],
   "excludes": ["history_deployments", "caches"],
   "stop_containers": true,
-  "containers_to_stop": ["anas_traefik", "anas_authentik", "anas_nextcloud"],
+  "containers_to_stop": ["anas_traefik", "anas_casdoor", "anas_nextcloud"],
   "estimated_downtime_seconds": 240,
   "warnings": [
     { "code": "plaintext_secrets_leaving_host", "message": "…" }
@@ -612,7 +634,7 @@ anas backup list --to <dest> [--json]
       "size_bytes": 204010496,
       "deployment_id": "20260728T131040Z-cd6fc061",
       "config_digest": "sha256:…",
-      "modules": { "nextcloud": "30.0.1", "authentik": "2024.10.5" },
+      "modules": { "nextcloud": "30.0.1", "casdoor": "3.143.0" },
       "complete": true
     }
   ]
@@ -714,3 +736,5 @@ there is not".
 
 `stream_missing`, `metadata_stream_missing` (one of the two channels is missing),
 `parent_missing`, `size_mismatch`, `metadata_unreadable`, `incomplete_backup`
+
+Recovery artifacts include inherited Module files, `.env` and frozen hooks, with references pointing to the captured deployment ID. This also applies to workspaces without PostgreSQL or an image archive; omitted historical deployment directories must not be needed.

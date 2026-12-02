@@ -9,7 +9,11 @@ export default defineConfig({
   use: {
     browserName: 'chromium', ignoreHTTPSErrors: true,
     screenshot: 'off', trace: 'off', video: 'off',
-    launchOptions: { args: ['--host-resolver-rules=MAP *.llngtest.invalid 127.0.0.1'] },
+    ...(process.env.ANAS_TEST_BROWSER_WS_ENDPOINT ? {connectOptions: {wsEndpoint: process.env.ANAS_TEST_BROWSER_WS_ENDPOINT}} : {}),
+    launchOptions: {
+      executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
+      args: [`--host-resolver-rules=MAP *.llngtest.invalid ${process.env.ANAS_TEST_ENTRY_IP || '127.0.0.1'}`, '--no-proxy-server'],
+    },
   },
-  outputDir: '/private/tmp/anas-llng-passkey',
+  outputDir: process.env.ANAS_TEST_BROWSER_OUTPUT_DIR || '/private/tmp/anas-llng-passkey',
 });

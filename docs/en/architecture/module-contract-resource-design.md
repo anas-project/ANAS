@@ -221,6 +221,7 @@ a placeholder contract that has not been migrated.
 | Name | Category | Status | Description |
 | --- | --- | --- | --- |
 | [`ai_agent`](/en/reference/modules/ai_agent/) | `app` | `developing` | Runs AI agents inside Forgejo issues, freezes approved documents as the execution basis, and drives isolated work instances through the compute contract. |
+| [`authelia`](/en/reference/modules/authelia/) | `identity` | `developing` | OpenID Connect provider backed by Samba AD. |
 | [`bookkeeping`](/en/reference/modules/bookkeeping/) | `app` | `developing` | Personal bookkeeping with OIDC, PostgreSQL originals and signed Mail subscriptions. |
 | [`casdoor`](/en/reference/modules/casdoor/) | `identity` | `developing` | IAM provider serving OIDC and SAML with Samba AD-backed sign-in. |
 | [`collabora`](/en/reference/modules/collabora/) | `app` | `release` | Online document editing backend for Nextcloud. |
@@ -229,6 +230,7 @@ a placeholder contract that has not been migrated.
 | [`eturnal`](/en/reference/modules/eturnal/) | `communication` | `release` | TURN service used by realtime communication modules. |
 | [`forgejo`](/en/reference/modules/forgejo/) | `app` | `developing` | Self-hosted Git collaboration with HTTP/SSH access, Git LFS, packages, and OIDC authentication. |
 | [`freeradius`](/en/reference/modules/freeradius/) | `network` | `developing` | RADIUS server module scaffold. |
+| [`gopeed`](/en/reference/modules/gopeed/) | `app` | `developing` | Gopeed candidate with ANAS OIDC and on-demand per-user containers. Engines start only after host-verified limit, network and space checks; formal release acceptance is pending. |
 | [`immich`](/en/reference/modules/immich/) | `app` | `developing` | Photo and video upload, mobile backup, albums, and search with OIDC-only accounts. |
 | [`incus`](/en/reference/modules/incus/) | `compute` | `developing` | Provisions restricted Incus projects, quotas and per-consumer certificates for the compute contract. |
 | [`lam`](/en/reference/modules/lam/) | `identity` | `release` | Web UI for LDAP account administration. |

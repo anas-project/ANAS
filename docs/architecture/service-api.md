@@ -48,6 +48,12 @@ service_api:
             - traefik-admin
             - ddns-go-admin
             - collabora-admin
+        - permission: userdata.limits.read
+          workspace: main
+          resources: [userdata]
+        - permission: userdata.limits.write
+          workspace: main
+          resources: [userdata]
 ```
 
 | 字段 | 含义 |
@@ -57,7 +63,7 @@ service_api:
 | `enabled` | 显式启用；未设置或为 `false` 时不签发、不续期且拒绝鉴权。 |
 | `uid` / `gid` | 令牌交付文件的宿主 UID/GID；门户进程默认使用 `65532:65532`。 |
 | `grants` | 同一条记录必须同时匹配 `permission`、`workspace` 和 `resources` 中的一个对象，不跨记录拼接授权。 |
-| `permission` | 支持 `application.credentials.read`；邮件候选另支持 `mail.ingress.install` 和独立的 `mail.outbound.configure`，这两个权限的资源均只能是 `mail`。 |
+| `permission` | 支持 `application.credentials.read` 与精确实例控制 `runtime.instances.control`；后者仅限冻结对象的 inspect/start/stop，不授予任意Docker/宿主命令。邮件另支持 `mail.ingress.install` 和独立的 `mail.outbound.configure`，其资源只能是 `mail`。门户读取和修改 Home、公共目录用量上限使用 `userdata.limits.read`、`userdata.limits.write`，资源只能是 `userdata`。 |
 | `workspace` / `resources` | 精确工作区 ID 和明确应用 ID；不接受通配范围。 |
 
 anasd 每次服务鉴权和维护周期都通过 `LoadService` 重新读取、校验宿主配置。停用、删除客户端或移除 grant 随下一次请求生效；配置读取或校验失败时拒绝鉴权，不沿用旧授权。工作区注册和交付目录在进程启动时固定，修改它们需要重启。首次增加整个 `service_api` 配置块也需要重启以装配 API。

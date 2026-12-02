@@ -45,7 +45,7 @@ env:
   # existing repository lines, which already carry their own path -- so a value
   # ending in /alpine produces .../alpine/alpine/v3.x/main and apk then reports
   # "unable to select packages".
-  APT_MIRROR_URL: https://mirrors.aliyun.com
-  APK_MIRROR_URL: https://mirrors.aliyun.com
+  APT_MIRROR_URL: https://mirrors.tuna.tsinghua.edu.cn
+  APK_MIRROR_URL: https://mirrors.tuna.tsinghua.edu.cn
 secrets:
   cloudflare_dns_api_token: test-token-not-a-real-credential

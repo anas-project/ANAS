@@ -24,7 +24,10 @@ NoNewPrivileges=true
 # disable APT's sandbox or NoNewPrivileges.
 AmbientCapabilities=CAP_SETUID
 PrivateTmp=true
-ProtectHome=true
+# First-time setup inspects a candidate workspace directory, which may be in
+# a home directory; it never writes there itself (directory creation and
+# `anas init` run in transient units as the chosen owner).
+ProtectHome=read-only
 ProtectSystem=strict
 # Package installation and its maintainer scripts, system-account creation,
 # the root-only confirmation claim and Incus state need these system trees.

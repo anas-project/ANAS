@@ -36,7 +36,7 @@ container_env() {
 }
 
 consumer_curl() {
-  "$docker_cmd" exec "$consumer" curl -skS --connect-timeout 10 --max-time 90 "$@"
+  "$docker_cmd" exec "$consumer" curl -sS --cacert "$consumer_ca" --connect-timeout 10 --max-time 90 "$@"
 }
 
 casdoor_user() {
@@ -74,7 +74,7 @@ login_response() {
     '{application:$application,organization:"anas",username:$username,password:$password,
       autoSignin:false,type:"saml",signinMethod:"Password",samlRequest:$request,relayState:$relay}')
   printf '%s' "$payload" | "$docker_cmd" exec -i "$consumer" \
-    curl -skS --connect-timeout 10 --max-time 90 \
+    curl -sS --cacert "$consumer_ca" --connect-timeout 10 --max-time 90 \
       -H 'Content-Type: application/json' --data-binary @- "$issuer/api/login"
 }
 
@@ -116,6 +116,10 @@ PY
 login_allowed() {
   local username=$1 expected_group=$2 expected_permission=$3 expected_anchor=$4
   local profile_username=${5:-$username}
+  local expected_email
+  expected_email=$(samba_tool user show "$username" --attributes=mail | sed -n 's/^mail: //p')
+  test -n "$expected_email"
+  wait_for_user_state "$username" ".email == $(jq -cn --arg email "$expected_email" '$email')" 'directory email'
   local request request_id encoded response response_file assertion_file relay_state
   request=$(new_request)
   request_id=$(printf '%s' "$request" | jq -er '.id')
@@ -139,7 +143,7 @@ login_allowed() {
     --name-id "$expected_anchor" --name-id-format urn:oasis:names:tc:SAML:2.0:nameid-format:persistent \
     --attribute "preferred_username=$username" \
     --attribute "name=IAM E2E $profile_username" \
-    --attribute "email=$profile_username@$matrix_email_domain" \
+    --attribute "email=$expected_email" \
     --attribute "$anchor_claim=$expected_anchor" --attribute "groups=$expected_group" \
     >"$assertion_file"
   chmod 0600 "$assertion_file"
@@ -159,6 +163,7 @@ if [ -z "${CASDOOR_SAML_CONSUMER_BIN:-}" ]; then
 fi
 container_env "$dirwatch" CASDOOR_DIRWATCH_MANAGED_GROUPS | grep -Eq '(^|,)APP_nextcloud(,|$)'
 issuer=$(container_env "$casdoor" CASDOOR_DOMAIN_FULL)
+consumer_ca=${CASDOOR_SAML_CA_FILE:-/certs/$(container_env "$consumer" ANAS_TLS_INTERNAL_CA_NAME)}
 application=app-anas-nextcloud
 if [ "${CASDOOR_SAML_PROTOCOL_FIXTURE:-0}" = 1 ]; then
   # A temporary API registration validates the live signed assertion only.

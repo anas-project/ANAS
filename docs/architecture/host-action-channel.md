@@ -301,6 +301,48 @@ incus.status       # 只读：装没装、版本、监听地址、存储池
 incus.uninstall    # 移除 ANAS 建立的信任条目与 project/network/profile
 ```
 
+### 5.0 首次初始化动作（2026-11-27）
+
+还没有登记任何 workspace 时，控制台经本通道完成初始化（需求见仓库 `dev-docs/requirements/console-initial-setup.md`，
+用法见[使用指南](../guide/usage.md#在控制台中初始化)）：
+
+```text
+setup.check            # 只读：doctor 检查（含所选属主是否在 docker 组）、可选属主账号、磁盘、候选目录状态
+setup.packages.plan    # 只读：修复计划——缺少的软件包与把属主加入 docker 组（与 anas doctor --install 同一代码）
+setup.packages         # 二段确认：以 root 执行该计划
+setup.workspace.plan   # 只读：建目录、初始化、登记的计划
+setup.workspace        # 二段确认：建目录并交给属主，以属主身份 anas init，登记并生成写权限 drop-in
+```
+
+这些任务记在保留的作用域 `host:setup` 下（不可能是合法 workspace ID）。首次运行时还没有 Owner，
+引导令牌会话和 Owner 都可以发起；hostd 在每个动作执行前自己读取 `anasd.yml`，一旦已有 workspace
+就拒绝，因此这组动作在首次初始化之后不能再用于任何事。开关记在 hostd 安装策略
+`setup` 字段（`enabled`、默认属主 `owner_uid`、`anas` 的路径 `cli`），由 `install.sh` 写入；
+只有 root 策略（v3）可以携带，非 root 运行身份（v4）不提供。
+
+hostd 的 unit 是 `ProtectSystem=strict`，不能写 `/srv`、`/data` 这类 workspace 路径，所以建目录与
+`anas init` 用 `systemd-run` 在一次性的临时 unit 中执行；`anas init` 以所选属主身份运行，workspace
+内容与终端初始化一样归属主。为了检查位于 home 下的候选目录，hostd 的 `ProtectHome` 由 `true`
+改为 `read-only`，hostd 自己仍不写 home。登记完成后 anasd 需要重启才能加载 workspace；如果在任务
+执行中重启，任务会被记为中断并阻塞整个宿主动作队列，所以重启由 anasd 在任务终态记录之后自己
+发起（`POST /api/v1/setup/restart`，只在磁盘上的配置已有、运行中的配置没有 workspace 时接受）。
+
+公开结果只允许固定的失败消息和固定的步骤名，命令输出写入
+`/var/lib/anas/setup-logs/<job>.log`（root 0600），由 anasd 经 `GET /api/v1/setup/jobs/{id}/log` 提供给页面。
+
+按下文五问：
+
+1. **能否不用 root**：不能。安装软件包、在 root 所有的目录下建目录、写 `/etc/anas/anasd.yml` 与
+   systemd drop-in 都需要 root；终端流程同样经 sudo 完成。
+2. **最小权限**：动作只接受类型化参数（Docker 来源二选一、是否加速、路径、属主 UID、workspace ID），
+   不接受包名、命令或脚本；路径按终端同一规则校验，属主限定为 UID 1000–59999 的登录账号。
+   加入 docker 组的账号名由 hostd 按 UID 从 `/etc/passwd` 查出，不来自请求；该组等同 root，计划会写明。
+3. **留下的特权产物**：已装的软件包、属主的 docker 组成员身份、加速时的 `/etc/anas/apt-mirror/` 与 `/var/lib/anas/apt-mirror/`、
+   docker-ce 的 apt 源与密钥、`anasd.yml` 中的登记和写权限 drop-in、setup 日志。
+4. **撤销**：在终端执行（docker 组用 `sudo gpasswd -d 用户名 docker`），见使用指南；不提供网页撤销动作，因为首次初始化之后这组动作不再可用。
+5. **中途失败**：安装失败时 apt 可重跑；建目录或初始化失败时计划会因状态变化而失效，重新生成计划后
+   收敛（已建的空目录只会被重新交给属主）；登记与 `anas console register` 一样幂等。
+
 ### 5.1 新增动作的评审
 
 清单会**默认增长**——每次有人需要一个新的宿主操作，最省事的做法就是往里加一条。没有显式闸门，
@@ -793,3 +835,29 @@ anasd 用共享 recorder 记录事件流；流在终态前中断时，查询只�
   任务以 anasd 系统身份（`SystemSyncActor`）发起，挂在第一个登记工作区下，因为两份产物都是宿主级的。
 - **撤销。** `incus.uninstall` 删除 address set、端口表、全部占位单元与模板；部署不再声明的绑定在下一次同步时
   移除。
+
+## 2026-11-04：固定服务账号的 runtime 权限候选
+
+本节在 runtime 动作范围内扩展 §14 的 root-only 安装边界，保留既有 v3 默认。
+用户已明确确认高复杂度有限扩展；代码已接线，正式 systemd 安装验收待完成。
+安装器 `ANAS_RUNTIME_SERVICE_USER` 选择已存在的专用账号，生成 v4 策略绑定固定
+UID/主 GID 与 release。策略 root:登记组 0640、socket root:登记组 0660；连接认证仍
+来自内核 SO_PEERCRED，附加组或请求 UID 不授予权限。客户端仍核验 PID 1 的固定 socket。
+
+登记非 root 身份仅允许 runtime.limits.prepare、runtime.quota.apply、runtime.limits.check、
+内部 runtime.instance.guard、userdata.limit.apply、userdata.limit.read 和本人 runtime invocation 查询；Incus/计划/确认/同步继续 root-only。工作区须在 root
+配置登记、实际目录属主匹配，执行检查点复核登记和固定安装策略。队列、恢复后的任务
+匹配、管理路由和入口能力也按 runtime-only 收紧，不打开 root confirmation store。
+结果沿用既有 root 私有 ledger，增加可选 workspace 范围，其他账号、root 动作或撤销
+登记后的查询拒绝；旧无范围记录不给非 root 查询。没有新增数据库或守护服务。
+
+`userdata.limit.apply`/`userdata.limit.read`（2026-11-22）按 samba_fs 的 Home 归属记录定位本人 Home（或按名称定位公共目录），核对设备号、inode 和子卷后只写入或读取该子卷的 Btrfs 配额；`kind: quota` 只开启或关闭整个 userdata 文件系统的配额统计并报告是否正在统计。不创建或删除目录。为执行配额 ioctl，hostd 的 systemd 沙箱以 `BindPaths=` 可写绑定 userdata 根（只读绑定会返回 EROFS），工作区仍为 `BindReadOnlyPaths=`；因此 hostd 进程对 userdata 有写权限，限制来自动作白名单与路径核对，而不是挂载只读。
+
+升级保留服务身份，拒绝未知策略、身份变化与非空状态目录隐式迁移；默认安装仍 root/root。
+该服务账号内的进程共享权限，不声称验证 systemd 单元身份。Gopeed 容器不接触 socket。
+2026-11-05 已补精确宿主写路径、空目录子卷开通、启动证明和本地连续空间保护候选。
+启动/放行沿用冻结对象与原有任务队列，内部守护不提供浏览器直接调用入口；同日精简已删除逐用户定时
+巡检，内核规则和本地空间保护不依赖续期。用户确认的有界保留只清理完成至少一小时的
+已确认终态内部守护任务，普通任务、未知结果、待补偿与安全审计保留；删除前审计并
+沿用原 journal/原子压缩恢复。完整安装升级、最终网络策略及真实 Gopeed/Docker 验收
+仍待完成，不能从临时 UID/GID 夹具推导正式服务已可用。具体证据见 Gopeed 配套计划 §16。

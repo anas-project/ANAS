@@ -6,11 +6,11 @@
 ## 结论
 
 <!-- generated:configuration-summary:start -->
-- 内置 Module：`27`
-- 已声明参数：共 `246` 个（全局 `18` 个、Module 所有 `228` 个；结构化 Module 参数 `224` 个、裸 `env.*` 参数 `4` 个）
-- 解析阶段：`input_required` `2` 个、`must_resolve` `36` 个、未知类型 `0` 个
-- 类型分布：`bool` `29`、`enum` `33`、`int` `37`、`string` `147`
-- 默认值来源分布：`generated` `12`、`host` `8`、`inherited` `11`、`none` `9`、`runtime` `5`、`static` `201`
+- 内置 Module：`29`
+- 已声明参数：共 `266` 个（全局 `18` 个、Module 所有 `248` 个；结构化 Module 参数 `244` 个、裸 `env.*` 参数 `4` 个）
+- 解析阶段：`input_required` `14` 个、`must_resolve` `48` 个、未知类型 `0` 个
+- 类型分布：`bool` `29`、`enum` `35`、`int` `47`、`string` `155`
+- 默认值来源分布：`generated` `12`、`host` `8`、`inherited` `11`、`none` `22`、`runtime` `5`、`static` `208`
 <!-- generated:configuration-summary:end -->
 - `modules`、`administration`、`identity`、`dynamic_dns`、`rollback` 的控制字段
   和 `secrets` 也有结构化 schema，但它们不是“参数到环境变量”的映射，因此不计入
@@ -36,7 +36,9 @@
 | `administration.local_accounts.username_template` | 本地管理员全局用户名模板 | 非法；用户名由 ANAS 管理 |
 | `administration.local_accounts.password_length` | 生成密码长度，最小 16 | 已使用 |
 | `identity.directory.provider` | 目录 Provider；当前只接受 `samba_dc` | 已使用 |
-| `identity.iam.provider` | IAM Provider | 已使用 |
+| `identity.iam.provider` | 服务所有协议的 IAM Provider | 已使用 |
+| `identity.iam.oidc_provider` | OIDC 的 IAM Provider；未设置时回退到 `identity.iam.provider` | 已使用 |
+| `identity.iam.saml_provider` | SAML 的 IAM Provider；未设置时回退到 `identity.iam.provider` | 已使用 |
 | `identity.iam.default_protocol` | IAM 默认协议；省略时为 `oidc`，不支持的 Module 按 manifest 回退 | 已使用 |
 | `dynamic_dns.provider` | 管理部署自身 DNS 记录的 module 或 `auto` | 已使用 |
 | `dynamic_dns.dns_provider` | DNS 厂商 | 已使用 |
@@ -52,6 +54,16 @@
 | `modules.<module>.administration.local_accounts.<id>.username` | 覆盖 Module 本地账户用户名 | 非法；`fixed_username` 优先，否则使用固定 `admin_{module}` |
 | `modules.<module>.config.<parameter>` | manifest 声明的 module 参数 | 已使用，见下一节 |
 | `env.<KEY>` | 原始环境变量逃生口 | 开放 map；不限制键集合，但键必须匹配 `[A-Z_][A-Z0-9_]*` |
+
+表中 `identity.directory.provider`、`identity.iam.provider`、`identity.iam.oidc_provider`、`identity.iam.saml_provider`、`dynamic_dns.provider`、
+`rollback.snapshot.backend`、`rollback.snapshot.keep_auto`，以及 `modules.<module>` 的
+`version`、`enabled`、`depends_on` 和新增 Module，会改变 `config.lock.yml` 记录的 IAM、快照策略或
+Module 集合。修改后普通 plan/apply 会报 `lock_stale`，必须先执行 `anas module update`（控制台为
+“更新 Module”）再 apply；变更计划把这类修改的执行方式标为 `update-modules-then-apply`。控制台配置
+接口只接受上述字段及 `module_source`、`administration.bootstrap.username`、
+`administration.local_accounts.password_length`、`identity.iam.default_protocol`、
+`dynamic_dns.dns_provider` 的修改，其余结构化字段（如 `rollback.snapshot.root`）只能通过
+`config import` 修改。
 
 `config.Load` 使用 `KnownFields(true)`：除 `secrets`、`modules` 和 `env` 这些有意开放的
 map 外，拼错结构化字段会直接报错，不会静默忽略。`modules.<module>.config` 虽在 YAML
@@ -174,12 +186,24 @@ JSON 清单中的 `type` 取 `string`、`bool`、`int` 或 `enum`；`enum` 同�
 只是注解；`constraints` 也只是统一配置 schema 的稳定投影，不承诺接受任意 JSON Schema
 关键字。CLI、未来的 `anasd` 配置 API 和 Web 表单必须消费同一份应用层 schema。
 
+`anasd` 配置 API 的字段还带有控制台展示信息：`label`、`help` 按请求的 `Accept-Language`
+选一种语言（八种界面语言，其他回退英文），`group`、`format_hint`、`units`、`advanced` 决定设置页的
+分组、控件与折叠。它们来自各 Module 的 `presentation.yml` 和全局的 `globals.presentation.yml`，
+只影响显示，不改变上面的类型、约束和校验；写法见[Module 开发规范](/developer/module-development#参数在控制台中的展示)。
+
 `ddns_go.dns_provider` 与 `ddns_updater.dns_provider` 可由 deployment
 `dynamic_dns.dns_provider` 条件注入，因此表现为 `input_required: false`、
 `must_resolve: true`、`default_source: none`；只有 resolver 未能注入时才需要 Module 侧输入。
+`dynamic_dns.dns_provider` 也是部署的“域名 DNS 服务商”：lego、ddns_go、ddns_updater 自己没有设置
+`dns_provider` 时一律继承它（只要该引擎支持这个服务商），凭据写在共享的 `secrets.<KEY>` 中，填一次即可；
+控制台在全局设置中提供该字段及其凭据输入，Module 的 `dns_provider` 显示为“继承全局”。
+
+`dynamic_dns.provider` 可以先于 `dynamic_dns.dns_provider` 写入：控制台选择页选了 ddns_go 或 ddns_updater 时写入
+`provider: auto`，下一步在全局设置中选择“域名 DNS 服务商”（此时该字段显示为必填）。只有 `provider` 时配置可以保存，
+但 `anas plan` 会拒绝并指出缺少 `dynamic_dns.dns_provider`。
 
 <!-- generated:configuration-constraints:start -->
-当前显式可移植约束：`44` 项。
+当前显式可移植约束：`60` 项。
 
 | 参数路径 | 可移植约束 |
 | --- | --- |
@@ -207,6 +231,22 @@ JSON 清单中的 `type` 取 `string`、`bool`、`int` 或 `enum`；`enum` 同�
 | `global.host_lan_ip` | <code>format=&#34;ipv4&#34;</code> |
 | `global.temp_path` | <code>pattern=&#34;^/&#34;</code> |
 | `global.timezone` | <code>format=&#34;iana_timezone&#34;</code> |
+| `gopeed.controller_memory_limit_bytes` | <code>minimum=1</code> |
+| `gopeed.default_user_policy` | <code>max_length=1048576; format=&#34;json_object&#34;</code> |
+| `gopeed.domain_prefix` | <code>min_length=1; max_length=63; pattern=&#34;^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$&#34;</code> |
+| `gopeed.global_file_serve_bps` | <code>minimum=0</code> |
+| `gopeed.idle_timeout_seconds` | <code>minimum=1</code> |
+| `gopeed.max_running_users` | <code>minimum=1</code> |
+| `gopeed.max_users` | <code>minimum=1</code> |
+| `gopeed.min_free_bytes` | <code>minimum=1</code> |
+| `gopeed.revocation_max_seconds` | <code>minimum=1</code> |
+| `gopeed.runtime_memory_budget_bytes` | <code>minimum=1</code> |
+| `gopeed.service_api_credentials_dir` | <code>max_length=4096; pattern=&#34;^/[^\\r\\n]*$&#34;</code> |
+| `gopeed.service_api_url` | <code>max_length=2048; pattern=&#34;^https://[^/?#]+/?$&#34;</code> |
+| `gopeed.service_api_workspace` | <code>pattern=&#34;^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$&#34;</code> |
+| `gopeed.startup_timeout_seconds` | <code>minimum=1; maximum=300</code> |
+| `gopeed.stop_timeout_seconds` | <code>minimum=1; maximum=300</code> |
+| `gopeed.users` | <code>max_length=1048576; format=&#34;json_object&#34;</code> |
 | `immich.domain_prefix` | <code>min_length=1; max_length=63; pattern=&#34;^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$&#34;</code> |
 | `immich.job_concurrency` | <code>minimum=1; maximum=16</code> |
 | `immich.video_concurrency` | <code>minimum=1; maximum=8</code> |
@@ -234,6 +274,7 @@ JSON 清单中的 `type` 取 `string`、`bool`、`int` 或 `enum`；`enum` 同�
 | --- | ---: | --- |
 | `global` | 18 | `global.base_domain`<br>`global.chinese_build_speedup`<br>`global.chinese_speedup`<br>`global.container_prefix`<br>`global.default_language`<br>`global.default_locale`<br>`global.dns_server`<br>`global.email`<br>`global.host_ip`<br>`global.host_lan_arp_check`<br>`global.host_lan_bridge_ip`<br>`global.host_lan_ip`<br>`global.ipv4`<br>`global.ipv6`<br>`global.network_prefix`<br>`global.temp_path`<br>`global.timezone`<br>`global.virtual_domain` |
 | `ai_agent` | 13 | `ai_agent.agent_runtime_images`<br>`ai_agent.agent_runtimes`<br>`ai_agent.daily_budget_usd`<br>`ai_agent.db_name`<br>`ai_agent.db_type`<br>`ai_agent.domain_prefix`<br>`ai_agent.egress_allowlist`<br>`ai_agent.enabled`<br>`ai_agent.execution_isolation`<br>`ai_agent.job_wallclock_minutes`<br>`ai_agent.language`<br>`ai_agent.reconcile_interval_seconds`<br>`ai_agent.repository_allowlist` |
+| `authelia` | 1 | `authelia.domain_prefix` |
 | `bookkeeping` | 5 | `bookkeeping.db_type`<br>`bookkeeping.domain_prefix`<br>`bookkeeping.iam_protocol`<br>`bookkeeping.mail_interface`<br>`bookkeeping.max_original_bytes` |
 | `casdoor` | 4 | `casdoor.db_name`<br>`casdoor.db_type`<br>`casdoor.domain_prefix`<br>`casdoor.ldap_auto_sync_minutes` |
 | `collabora` | 5 | `collabora.admin_password`<br>`collabora.admin_username`<br>`collabora.auto_save`<br>`collabora.domain_prefix`<br>`collabora.log_level` |
@@ -241,12 +282,13 @@ JSON 清单中的 `type` 取 `string`、`bool`、`int` 或 `enum`；`enum` 同�
 | `ddns_updater` | 10 | `ddns_updater.dns_provider`<br>`ddns_updater.domain_prefix`<br>`ddns_updater.forward_auth_interface`<br>`ddns_updater.publicip_dns_providers`<br>`ddns_updater.publicip_fetchers`<br>`ddns_updater.publicip_ipv4_providers`<br>`ddns_updater.publicip_ipv6_providers`<br>`ddns_updater.publicip_providers`<br>`ddns_updater.ttl`<br>`ddns_updater.zone_identifier` |
 | `eturnal` | 2 | `eturnal.domain_prefix`<br>`eturnal.port` |
 | `forgejo` | 13 | `forgejo.actions_allowed_scopes`<br>`forgejo.actions_enabled`<br>`forgejo.actions_isolation`<br>`forgejo.actions_runner_image`<br>`forgejo.custom_git_hooks_enabled`<br>`forgejo.db_name`<br>`forgejo.db_type`<br>`forgejo.domain_prefix`<br>`forgejo.iam_protocol`<br>`forgejo.language`<br>`forgejo.local_path_import_enabled`<br>`forgejo.oidc_group_team_map`<br>`forgejo.ssh_port` |
+| `gopeed` | 18 | `gopeed.controller_memory_limit_bytes`<br>`gopeed.default_user_policy`<br>`gopeed.domain_prefix`<br>`gopeed.file_access_interface`<br>`gopeed.global_file_serve_bps`<br>`gopeed.iam_protocol`<br>`gopeed.idle_timeout_seconds`<br>`gopeed.max_running_users`<br>`gopeed.max_users`<br>`gopeed.min_free_bytes`<br>`gopeed.revocation_max_seconds`<br>`gopeed.runtime_memory_budget_bytes`<br>`gopeed.service_api_credentials_dir`<br>`gopeed.service_api_url`<br>`gopeed.service_api_workspace`<br>`gopeed.startup_timeout_seconds`<br>`gopeed.stop_timeout_seconds`<br>`gopeed.users` |
 | `immich` | 8 | `immich.browser_logout_return_url`<br>`immich.db_name`<br>`immich.db_type`<br>`immich.domain_prefix`<br>`immich.iam_protocol`<br>`immich.job_concurrency`<br>`immich.machine_learning`<br>`immich.video_concurrency` |
 | `incus` | 7 | `incus.admin_certificate_b64`<br>`incus.admin_key_b64`<br>`incus.endpoint`<br>`incus.image_architecture`<br>`incus.lan_extra_subnets`<br>`incus.server_certificate_b64`<br>`incus.storage_pool` |
 | `lam` | 3 | `lam.admin_password`<br>`lam.domain_prefix`<br>`lam.language` |
 | `lego` | 2 | `lego.dns_provider`<br>`lego.dns_server` |
 | `llng` | 9 | `llng.background_logout_exceptions`<br>`llng.db_name`<br>`llng.db_type`<br>`llng.domain_prefix`<br>`llng.enable_test`<br>`llng.log_level`<br>`llng.manager_domain_prefix`<br>`llng.test_domain_prefix`<br>`llng.workers` |
-| `mail` | 15 | `mail.access_limits`<br>`mail.db_type`<br>`mail.domain_prefix`<br>`mail.iam_protocol`<br>`mail.ingress_capacity_bytes`<br>`mail.ingress_credentials`<br>`mail.ingress_sources`<br>`mail.language`<br>`mail.outbound_passwords`<br>`mail.outbound_routing`<br>`mail.service_api_credentials_dir`<br>`mail.service_api_socket_dir`<br>`mail.service_api_url`<br>`mail.service_api_workspace`<br>`mail.webmail_domain_prefix` |
+| `mail` | 16 | `mail.access_limits`<br>`mail.db_type`<br>`mail.domain_prefix`<br>`mail.iam_protocol`<br>`mail.ingress_capacity_bytes`<br>`mail.ingress_credentials`<br>`mail.ingress_sources`<br>`mail.language`<br>`mail.native_inbound`<br>`mail.outbound_passwords`<br>`mail.outbound_routing`<br>`mail.service_api_credentials_dir`<br>`mail.service_api_socket_dir`<br>`mail.service_api_url`<br>`mail.service_api_workspace`<br>`mail.webmail_domain_prefix` |
 | `mariadb` | 3 | `mariadb.adminer_enabled`<br>`mariadb.forward_auth_interface`<br>`mariadb.root_password` |
 | `meshcentral` | 5 | `meshcentral.db_name`<br>`meshcentral.db_type`<br>`meshcentral.domain_prefix`<br>`meshcentral.iam_protocol`<br>`meshcentral.mps_port` |
 | `netbird` | 2 | `netbird.domain_prefix`<br>`netbird.iam_protocol` |
@@ -290,11 +332,11 @@ Nextcloud 管理员密码不属于配置参数，必须通过托管 `break_glass
 <!-- generated:configuration-effects:start -->
 | Module 参数 effect | 参数数 | 修改结果 |
 | --- | ---: | --- |
-| `container_recreate` | 155 | 重新渲染，并重建受影响容器或 Compose project |
+| `container_recreate` | 174 | 重新渲染，并重建受影响容器或 Compose project |
 | `credential_rotate` | 11 | 通过凭据轮换事务同步应用状态与 Secret Store |
 | `data_migrate` | 22 | 激活前迁移持久数据、数据库或成员身份 |
 | `hot_reload` | 16 | 通过声明的管理命令应用；当前执行器可能保守地重建容器 |
-| `immutable` | 3 | 使用替换或专用迁移流程 |
+| `immutable` | 4 | 使用替换或专用迁移流程 |
 | `reconcile` | 21 | 通过 Module 生命周期调和应用、API 或文件状态 |
 <!-- generated:configuration-effects:end -->
 
@@ -434,7 +476,7 @@ Collabora、Nextcloud 和数据库镜像的保留设置都在 Hook、容器脚�
 顶层 `env:` 中的显式值始终优先。
 
 Incus 宿主的 `install.plan` 还会从工作区受管配置读取有效的 `CHINESE_SPEEDUP`：开启时，
-发行版依赖包改用阿里云的 Debian（含安全更新）、Ubuntu 或 Ubuntu Ports 镜像；Incus 本身
+发行版依赖包改用清华 TUNA的 Debian（含安全更新）、Ubuntu 或 Ubuntu Ports 镜像；Incus 本身
 仍来自固定的 Zabbly `lts-7.0`，签名校验和钉包不变。源选择冻结在返回的 `chinese_speedup`
 参数与确认摘要中；修改配置后要生成新计划，执行既有计划不会重新读取环境。明确跳过安装、
 配置、登记和卸载不依赖这次配置读取。宿主私有 APT 策略不接受任意 `APT_MIRROR_URL`。

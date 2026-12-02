@@ -7,6 +7,26 @@
 > The common conventions are in the [contract index](index.md) and are not
 > repeated here. The dividing line against backup is in [backup.md](backup.md).
 
+## Managed pools beneath DATA_PATH (future design)
+
+Parent Btrfs snapshots omit nested subvolumes; current PostgreSQL preflight still rejects that layout. Volume archives
+in meta, format versions and quiescing proposals are maintained in the [persistence design](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/docs/architecture/persistence-and-recovery.md).
+Whole-data replacement cannot directly handle a managed pool beneath data. The [follow-up review](https://github.com/anas-project/ANAS/blob/master/dev-docs/reviews/2026-10-13-persistent-storage-contract-review.md)
+recommends evaluating recovery that keeps the pool in place; this is not finalized or implemented. Restore still leaves
+services stopped, and ordinary deployment rollback keeps data. The format and operations below describe current behavior.
+
+## User-file coverage checks
+
+When a capture includes `userdata/` and it is a Btrfs subvolume, creation checks the mount inventory and actual directory tree first. Unregistered nested subvolumes, descendant mounts, escaping or broken symlinks, and unverifiable directories fail with `userdata_snapshot_coverage_incomplete`. This needs no privileged subvolume-list command and does not adopt or migrate unknown nested subvolumes. Deployment-only snapshots can still explicitly exclude userdata.
+
+The check prevents new snapshots from claiming complete coverage while omitting data; it cannot retroactively qualify old snapshots. Purpose volumes registered in the existing platform ownership record can be captured separately. Unknown subvolumes remain rejected. See the [Gopeed backup design](https://github.com/anas-project/ANAS/blob/master/modules/gopeed/docs/architecture/backup.md); production provisioning and formal acceptance remain pending.
+
+## Managed user-volume format (internal candidate)
+
+Ordinary directory snapshots still use `anas.dev/snapshot/v1`. Managed purpose volumes opt into `anas.dev/snapshot/v2`; older executors reject it and current readers still accept v1. `user_volumes` records each fixed ID, owner_anchor, storage_id, purpose directory, originating module, quota_bytes and content digest. Ownership must match the same platform registry inside the parent userdata capture. Each payload lives in `user-volumes/<id>`; the parent snapshot contains empty placeholders.
+
+Registry v2 retains volume recovery policies in the existing ownership records when consumer access is revoked. Verification rejects missing/extra volumes, conflicting records and content checksum mismatches. Manual captures with managed volumes reuse the workspace stop transaction. Writers resume once all parent/child trees are frozen; content hashing then reads the immutable captures. Verification and explicit restore include these volumes. Restore stages them beside userdata and checks actual quotas before replacing userdata; failures retain the existing restore guard. These are wired candidates, not production hostd provisioning or formal Gopeed acceptance.
+
 ## Storage layout
 
 ```text
@@ -531,7 +551,7 @@ to_deployment: 20260728T131040Z-cd6fc061     # same
 deployment_id: 20260728T131040Z-cd6fc061
 config_digest: sha256:…
 lock_digest: sha256:…
-modules: { nextcloud: "30.0.1", authentik: "2024.10.5" }
+modules: { nextcloud: "30.0.1", casdoor: "2024.10.5" }
 artifact_copy: hardlink  # reflink | hardlink | copy, the degradation step actually used
 complete: true           # written last; its absence marks an interrupted product that cannot be restored
 ```

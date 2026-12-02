@@ -1,0 +1,17 @@
+type: object
+additional_properties: false
+required: [api_version, stage, spec_digest, context, identity, mapping]
+properties:
+  api_version:
+    enum: [anas.file-access/v1]
+  stage:
+    enum: [identity_resolved]
+  spec_digest:
+    type: string
+    pattern: '^sha256:[a-f0-9]{64}$'
+  context:
+    $ref: context.yml
+  identity:
+    $ref: identity.yml
+  mapping:
+    $ref: mapping-observation.yml

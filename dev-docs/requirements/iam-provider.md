@@ -41,7 +41,7 @@ Provider 与 Module 两侧必须同时通过，组合能力才能标为双向登
 
 ## 2. 协议和应用注册能力
 
-新 IAM 必须同时提供 OIDC 和 SAML IdP 能力，并实现通用 IAM capability：
+新 IAM 至少提供 OIDC 或 SAML IdP 能力中的一种（只提供一种时只能被选为该协议的提供者，2026-11-29 用户决定），并实现通用 IAM capability：
 
 - 按应用接收客户端 ID/Secret、redirect URI、logout URI、scope、claim 和允许组声明；
 - 按消费方发布 issuer/discovery 或 SAML metadata/entity/SSO/SLO/证书，不假定所有应用
@@ -110,8 +110,10 @@ Adapter 必须幂等：重复执行会收敛到声明状态；修改 redirect UR
 
 ## 4. Runner 必须校验的内容
 
-- 只能选择一个 IAM Provider，并且必须由用户显式选择；
-- Provider 同时声明 OIDC、SAML，应用所选协议存在于双方交集；
+- IAM Provider 必须由用户显式选择：`identity.iam.provider` 服务所有协议，或
+  `identity.iam.oidc_provider`、`identity.iam.saml_provider` 按协议各选一个；`identity.iam` 未选中的
+  IAM 不得同时活动；
+- 应用所选协议必须由该协议的 Provider 声明提供；按协议分开时每个 Provider 只注册自己协议的应用；
 - client ID、redirect/logout URI、issuer/metadata 和必需 claim 非空；
 - OIDC logout method 只能是 `backchannel`/`frontchannel` 且与 endpoint 成对；SAML SLS
   binding 只能是 `redirect`/`post` 且与 SLS URL 成对；

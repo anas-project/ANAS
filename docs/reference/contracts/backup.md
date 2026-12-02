@@ -15,6 +15,13 @@
 > 其中「copy 模式也需要权限」与「f_fsid 不是文件系统标识」两条，按初稿实现会分别
 > 产出**静默残缺的备份**和**永远选不中 snapshot 模式**。
 
+## 受管 Incus 卷的扩展设计（未实施）
+
+**现有备份不覆盖 Incus 受管卷**，下面 JSON/行为未改变。DATA_PATH 同宿主池的目录声明、meta 卷归档、
+版本兼容和原地恢复建议统一见[持久化设计](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/docs/architecture/persistence-and-recovery.md)，避免在参考页复制未定稿字段。
+[后续评审](https://github.com/anas-project/ANAS/blob/master/dev-docs/reviews/2026-10-13-persistent-storage-contract-review.md)确认现有 data 整体替换不能直接处理其中的池，原地保池恢复仍待定稿。
+现有恢复完成后保持停止，普通部署 rollback 保留数据；新设计也应复用这两个边界。
+
 ## 概念分界
 
 - **snapshot** = 本机、瞬时、为回滚服务。见 [snapshot.md](snapshot.md)。
@@ -22,6 +29,20 @@
 
 因此 `snapshots/` 目录**默认不进 backup**——它是同一块盘上的 CoW 引用，复制到别处
 既巨大又无意义。备份要带走某个快照时是显式地 `send` 它。
+
+## 停写与用户文件覆盖
+
+没有可用快照的复制备份在整个源文件传输期间保持原服务停止，源准备函数返回不再提前释放停写事务。传输完成或目标登记/传输失败时恢复原来运行的服务；进程中断继续由既有持久停止事务处理。快照路径仍在捕获完成后、传输开始前恢复服务。
+
+Btrfs 上的 copy 也可能读取父快照。新快照发现 userdata 下存在未登记的嵌套子卷、外部挂载或不受覆盖的链接时明确拒绝，不把缺失内容报告为完整备份；选择 copy 不会绕过该检查。已登记的用途卷有逐卷捕获/传输/恢复候选，未完成生产开通和正式验收，不自动切换为部分备份。
+
+## 受管用户卷通道（内部候选）
+
+有受管用途卷的备份写 `anas.dev/backup/v2`，其他备份仍为 v1。v2 复制快照的 `user_volumes` 覆盖记录，并要求 userdata 与 user-volumes 两个附加通道。snapshot/send/copy 在 `user-volumes/<id>` 存放逐卷内容；send-file 使用 `<id>.stream`，附加 transfer_digest 与 transfer_bytes，接收前检查流摘要与大小，接收后再按原内容摘要核验。附加卷均全量，不复用 data 的增量父链。
+
+无快照 copy 保持停写，将登记用途目录的内容单独传输，父树只写空占位；rsync 可用时继续保存其既有 ACL/扩展属性/属主能力，内置复制仍具有原来的属主/属性限制。`--no-stop` 对活的受管用户卷拒绝，已有完整快照可直接传输。排除 userdata 时同时排除用途卷并投影元数据，不修改原快照。
+
+恢复先比较备份与快照覆盖、平台归属及内容，暂存重建子卷，再核验/设置原额度。其他文件系统明确额度 0 时可用目录恢复；正数额度无法执行时拒绝。恢复不启用全盘 quota，也不恢复已撤销的 grant；仍须通过已有停止/restore guard 与后续启动授权。
 
 ## 备份单元就是快照
 
@@ -395,7 +416,7 @@ anas backup plan --to <dest> --mode <mode> [--snapshot <id>] [--parent <id>]
   "includes": ["config", "lock", "secrets", "state", "deployment", "data"],
   "excludes": ["history_deployments", "caches"],
   "stop_containers": true,
-  "containers_to_stop": ["anas_traefik", "anas_authentik", "anas_nextcloud"],
+  "containers_to_stop": ["anas_traefik", "anas_casdoor", "anas_nextcloud"],
   "estimated_downtime_seconds": 240,
   "warnings": [
     { "code": "plaintext_secrets_leaving_host", "message": "…" }
@@ -514,7 +535,7 @@ anas backup list --to <dest> [--json]
       "size_bytes": 204010496,
       "deployment_id": "20260728T131040Z-cd6fc061",
       "config_digest": "sha256:…",
-      "modules": { "nextcloud": "30.0.1", "authentik": "2024.10.5" },
+      "modules": { "nextcloud": "30.0.1", "casdoor": "3.143.0" },
       "complete": true
     }
   ]
@@ -599,3 +620,5 @@ anas backup verify --to <dest> [--backup-id <id>] [--json]
 
 `stream_missing`、`metadata_stream_missing`（两条通道之一缺失）、`parent_missing`、
 `size_mismatch`、`metadata_unreadable`、`incomplete_backup`
+
+恢复制品必须包含当前部署继承的 Module 文件、`.env` 和冻结 Hook，引用统一指向备份中的部署 ID；即使没有 PostgreSQL、没有附带镜像归档，也不能依赖未备份的历史部署目录。

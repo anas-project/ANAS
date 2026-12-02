@@ -1,0 +1,7 @@
+api_version: anas.contract-documentation/v1
+contract: file_access
+status: partial
+reviewed_at: 2026-11-08
+summary:
+  zh: 统一个人目录准备、SMB 适配与受管身份/挂载候选；共享、完整撤权恢复和 Gopeed 宿主启动仍待验收。
+  en: Personal-directory preparation, SMB adaptation and managed identity/mount candidates; sharing, complete revocation/recovery and Gopeed host admission remain unaccepted.

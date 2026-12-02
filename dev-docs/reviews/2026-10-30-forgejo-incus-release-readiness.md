@@ -1,10 +1,10 @@
 # Forgejo 与 Incus 代码及发布状态复核
 
-> 本文保留修复前的时点评审。后续实现与验证以 [Forgejo 计划 §14](../../modules/forgejo/dev-docs/plans/forgejo-module.md) 和 [Incus 计划 §17](../plans/incus-module.md) 为准；不把历史失败描述当作修复后代码结论。
+> 本文保留修复前的时点评审。后续实现与验证以 [Forgejo 计划 §14](../../modules/forgejo/dev-docs/plans/archived/forgejo-module.md) 和 [Incus 计划 §17](../plans/incus-module.md) 为准；不把历史失败描述当作修复后代码结论。
 
 状态：2026-10-30 的代码评审；两者继续保持 `developing`，不构成实机发布验收。
 
-基线：`master` 的 `a9242c2acef71e14a1a3097c3fb59bf5fc1a9d59` 加当前工作树。只修改评审和计划，没有修复产品代码、提交或发布。相关源码摘要和本机测试结果分别记录在 [Forgejo 计划 §13](../../modules/forgejo/dev-docs/plans/forgejo-module.md#13-2026-10-30-代码与本机回归复核) 与 [Incus 计划 §16](../plans/incus-module.md#16-2026-10-30-代码与本机回归复核)；这里不重复建立验收矩阵。
+基线：`master` 的 `a9242c2acef71e14a1a3097c3fb59bf5fc1a9d59` 加当前工作树。只修改评审和计划，没有修复产品代码、提交或发布。相关源码摘要和本机测试结果分别记录在 [Forgejo 计划 §13](../../modules/forgejo/dev-docs/plans/archived/forgejo-module.md#13-2026-10-30-代码与本机回归复核) 与 [Incus 计划 §16](../plans/incus-module.md#16-2026-10-30-代码与本机回归复核)；这里不重复建立验收矩阵。
 
 ## 发布判断
 

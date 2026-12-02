@@ -167,7 +167,11 @@ echo json_encode(['enabled'=>$e->isEnabled(), 'day59'=>$e->isExpired($now-59*864
         require_status(status, (403,), "empty trash disabled")
         check(self.list_trash().get("restore.txt") == entry, "rejected empty operation removed the fixture")
         destination = self.url + entry.replace("/trash/", "/restore/", 1)
-        status, _ = self.http("MOVE", entry, headers=["Destination: " + destination, "Overwrite: F"])
+        # RestoreFolder::getChild returns null rather than throwing NotFound.
+        # SabreDAV consequently rejects Overwrite:F before calling restore().
+        # This is a special restore endpoint, not a destination in active files;
+        # seed_trash has already proved the original active path is absent.
+        status, _ = self.http("MOVE", entry, headers=["Destination: " + destination, "Overwrite: T"])
         require_status(status, (201, 204), "restore fixture")
         status, restored = self.http("GET", self.files + "restore.txt")
         require_status(status, (200,), "read restored file")

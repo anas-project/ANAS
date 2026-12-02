@@ -22,7 +22,7 @@
 
 ## 2. Manifest、打包与契约
 
-- [ ] 上游版本变化时 `version` 更新且 `revision` 重置为 `1`；只改 ANAS 打包时由发布流程计算 revision。
+- [ ] 上游版本变化时更新 `version`，保留已验收候选的声明 revision（新版本通常从 `1` 开始）；只改 ANAS 打包时按[发布规则](release.md)计算 revision。
 - [ ] `module.yml`、Compose image tag、`localization.yml`、生成文档和附带组件版本一致。
 - [ ] ABI、Module/Capability/Contract 依赖、Contract 版本范围、Resource spec 和 Provider interface 已复核。
 - [ ] `upgrade.from` 接受已验证的来源范围并拒绝其他版本。

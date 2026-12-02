@@ -1,19 +1,19 @@
 ---
 doc_type: plan
-status: done
+status: implementing
 created: 2026-08-16
-updated: 2026-08-21
+updated: 2026-11-03
 ---
 
 # workspace 与备份体系：实施计划
 
 > [!NOTE]
-> 这是已实施功能的设计与迁移记录，正文中的“当前”指制定计划时的历史基线。现行目录、命令和恢复语义以[备份与恢复指南](../../../docs/guide/backup-and-restore.md)及[备份契约](../../../docs/reference/contracts/backup.md)为准。
+> 这是已实施功能的设计与迁移记录，正文中的“当前”指制定计划时的历史基线。现行目录、命令和恢复语义以[备份与恢复指南](../../docs/guide/backup-and-restore.md)及[备份契约](../../docs/reference/contracts/backup.md)为准。
 
 > 状态：一（workspace 语义）、二（`anas init`）、三（snapshot 体系）、
 > 四（breaking 升级自动快照）、五（backup 体系）已落地。本文是总纲，JSON 契约见
-> [CLI 契约](../../../docs/reference/contracts/index.md)，module 分发见
-> [module-distribution-draft.md](../../../docs/architecture/module-distribution-draft.md)（草案，不在本计划内）。
+> [CLI 契约](../../docs/reference/contracts/index.md)，module 分发见
+> [module-distribution-draft.md](../../docs/architecture/module-distribution-draft.md)（草案，不在本计划内）。
 
 ## 目标
 
@@ -81,7 +81,7 @@ workspace 自身与 `.anas/` **保持普通目录，不做 subvolume**。理由�
 | [deployment.go:423](https://github.com/anas-project/ANAS/blob/master/internal/runner/deployment.go) | `DataRoot` 不再需要存储，由 workspace 推导 |
 | [runner.go:86-98](https://github.com/anas-project/ANAS/blob/master/internal/runner/runner.go) | `usage()` 十三行帮助文本全部写着 `[-b ~/.anas]`，逐行改为 `[-w <workspace>]` |
 | [deployment.go:1111](https://github.com/anas-project/ANAS/blob/master/internal/runner/deployment.go) | `ensureRuntimeLayout` 现在把 `snapshots` 建在 `base` 内。**目录布局属于一期**：`snapshots/` 移到 `<workspace>/snapshots`，与 `.anas` 平级。留到二期做等于让用户迁移两次目录 |
-| [runtime-release-state-design.md:134](../../../docs/architecture/runtime-release-state-design.md)、§13 | §4「推荐运行目录」画的仍是 `~/.anas/` 树，§13 备份单元仍是五项清单，两处均与本计划冲突，随代码同步更新 |
+| [runtime-release-state-design.md:134](../../docs/architecture/runtime-release-state-design.md)、§13 | §4「推荐运行目录」画的仍是 `~/.anas/` 树，§13 备份单元仍是五项清单，两处均与本计划冲突，随代码同步更新 |
 
 ## 二、`anas init`
 
@@ -133,7 +133,7 @@ workspace 目录，解析结果都固定——正好重新引入 cwd 解析要�
 
 ## 三、snapshot 体系（已落地）
 
-完整契约见 [snapshot 契约](../../../docs/reference/contracts/snapshot.md)，实现见
+完整契约见 [snapshot 契约](../../docs/reference/contracts/snapshot.md)，实现见
 [snapshot.go](https://github.com/anas-project/ANAS/blob/master/internal/runner/snapshot.go)、
 [snapshot_restore.go](https://github.com/anas-project/ANAS/blob/master/internal/runner/snapshot_restore.go)、
 [snapshot_cli.go](https://github.com/anas-project/ANAS/blob/master/internal/runner/snapshot_cli.go)。要点：
@@ -218,7 +218,7 @@ upgrade:
 
 ## 五、backup 体系（已落地）
 
-完整契约见 [backup 契约](../../../docs/reference/contracts/backup.md)，实现见
+完整契约见 [backup 契约](../../docs/reference/contracts/backup.md)，实现见
 [backup.go](https://github.com/anas-project/ANAS/blob/master/internal/runner/backup.go) 及同前缀的各文件，端到端测试见
 [test-backup.sh](https://github.com/anas-project/ANAS/blob/master/test-env/scripts/test-backup.sh)。要点：
 
@@ -249,7 +249,7 @@ upgrade:
 
 ## 六、非交互契约收口
 
-见 [CLI 契约](../../../docs/reference/contracts/index.md)：结构化结果走 stdout 且只有一个 JSON
+见 [CLI 契约](../../docs/reference/contracts/index.md)：结构化结果走 stdout 且只有一个 JSON
 文档；进度与日志走 stderr（JSON Lines）；`-y` 是唯一确认绕过方式，**未给 `-y` 且
 stdin 非 tty 时以退出码 3 立即失败，绝不阻塞等待**；退出码 0/1/2/3/4 分级；所有
 `code` / `reason` 是固定枚举而非文案；时间 RFC3339 UTC、大小一律字节整数。
@@ -307,13 +307,13 @@ anas-backup.timer  → 以 root 执行 anas backup create
 - **但它独有的价值只剩一条。** 定时用 systemd timer；容器拉起用 Docker 的 restart policy；
   证书续期 lego 容器里的 cron 已在做。剩下无可替代的只有"给 web 服务提供实时状态与 API"。
 - **代价是状态权威分裂。** 本设计建立在"磁盘文件是唯一权威"之上（见
-  [runtime-release-state-design.md](../../../docs/architecture/runtime-release-state-design.md) §3），常驻进程天然
+  [runtime-release-state-design.md](../../docs/architecture/runtime-release-state-design.md) §3），常驻进程天然
   倾向于在内存里攒状态并与磁盘漂移。
 - **业界在往反方向走**：Docker 的 root 守护进程是长期被批评的设计，podman 正是为去掉它
   而生。"docker 组等于 root"是公认的坑，本项目刚刚验证过。
 
 **方向**：等 web 服务落地时，**让 web 服务本身充当那个常驻进程**，而不是在它下面再垫一层
-守护进程。它以 root 运行、持有同一把 `state/lock`、读写同一批文件；[CLI 契约](../../../docs/reference/contracts/index.md)
+守护进程。它以 root 运行、持有同一把 `state/lock`、读写同一批文件；[CLI 契约](../../docs/reference/contracts/index.md)
 的 JSON 契约就是它的调用接口。少一层，少一个需要保持同步的真相源。
 
 若日后仍决定单独做守护进程，两条约束不可放弃：它不得成为第二个真相源（决策必须重读磁盘、
@@ -330,7 +330,7 @@ anas-backup.timer  → 以 root 执行 anas backup create
 | 四 | 第五节：backup 四种模式、停机事务、交互式 | 异地灾难恢复 |
 | 五 | 第六节：`--json` / 退出码 / 进度输出统一收口 | web 服务可直接调用 |
 
-第五期可与第四期合并。[module 分发](../../../docs/architecture/module-distribution-draft.md)不在本计划内。
+第五期可与第四期合并。[module 分发](../../docs/architecture/module-distribution-draft.md)不在本计划内。
 
 ## 回退与快照测试
 
@@ -432,3 +432,24 @@ mv <workspace>/runtime <workspace>/.anas
 
 `config.yml` 与 `config.lock.yml` 本就在根上，`data/` 也在。之后 workspace 即
 `<workspace>`，所有脚本里的 `-b` 参数删除。
+
+## 2026-11-02 空 workspace 恢复复核重开
+
+历史通过基线保留。本轮 VersityGW 的重复 apply 产生继承 Module，完整备份与校验通过，但新初始化空 workspace 恢复后启动失败：备份 manifest 中 lego 的 `artifact_deployment` 仍指向未备份的旧部署，找不到 `.env`。实际数据和 Secret/配置恢复一致，不等于服务恢复成功。
+
+- [x] 修复不含 PostgreSQL／镜像清单时的继承制品自包含处理；覆盖快照及无快照复制备份两条路径。
+- [x] 通过不含 PostgreSQL 的反例与既有镜像恢复回归。
+- [x] 在 finance 重新创建修复后的备份并完成空初始化、恢复、启动及原 Resource 对象读取；不得通过手工补旧目录豁免。
+
+执行证据及 S3-R-015 结果归[VersityGW 计划](versitygw-module.md)。当前计划已重开并移回活动计划目录，原历史通过基线继续保留。
+
+回归测试已确认有效：`TestSnapshotWithoutImageArchiveIncludesInheritedArtifacts` 在旧实现的 Go overlay 下因“依赖未备份的历史部署”失败；同一测试与既有 PostgreSQL 继承制品测试在修复后通过。修复将继承 Module 捕获与是否保存镜像清单解耦，普通快照及无快照复制备份都执行自包含处理，不扩大镜像归档范围。当前正在 finance 构建修复 CLI 并重新创建备份；原缺陷备份保留，不能通过手工修改备份 manifest 代替新备份验证。
+
+本地相关回归 `TestSnapshotImages*`、无镜像继承反例及备份 Transfer/Copy/Restore 子集通过（`backup-snapshot-regression.log`，5.713s）。已将仅为包测试创建的临时 Git 元数据移出 finance 候选源码，避免 root 的 Git 所有权保护影响构建；没有修改宿主 Git 全局信任设置。修复 CLI 已在 finance 以 Go 1.26.10 和公开离线依赖构建，实机正使用新 CLI 重新创建备份；原有备份不修改。
+
+finance 实机重新建备份、空初始化恢复及原 Resource 对象读取已通过，证据归 VersityGW 计划的 `verification-47996c60`。验证保持旧缺陷备份不变，没有手工补历史目录。当前修复相关单元/反例及 amd64 实机均通过；其他模块的当前候选恢复与最终门禁仍随本轮继续验收。
+
+
+## 2026-11-03：受管私有用途卷接线
+
+作为 Gopeed 已确认的 Btrfs 接入依赖，普通 snapshot/backup 保留 v1，登记用途卷使用 v2 的独立捕获/传输/恢复通道；同一平台 registry 保留已取消消费者的恢复策略。没有新增服务，未知拓扑仍拒绝。语义已同步到中英文契约；范围、选定源码/制品、真实四模式临时镜像结果与正式限制统一记录在[Gopeed 配套计划 §13](../../modules/gopeed/dev-docs/plans/gopeed-module.md#13-受管用途卷备份恢复候选与-linux-四模式实测)，本计划不重复保存验收记录。完整 Gopeed/中断/hostd/实例恢复未验，不作为 workspace 备份体系全部交付的证明。

@@ -26,7 +26,7 @@ The VM also needs `docker-buildx`, Compose v2 (`docker-compose-v2` on Ubuntu,
 `docker-compose` on Debian, where the CLI is the separate `docker-cli`
 package), `nftables`, `iptables`, `squashfs-tools` and
 `xz-utils`, and outbound access to the
-mainland Docker Hub mirror `m.daocloud.io` and `mirrors.aliyun.com`: the real
+mainland Docker Hub mirror `m.daocloud.io` and `mirrors.tuna.tsinghua.edu.cn`: the real
 Traefik and lego Modules are built from their own Dockerfiles inside the VM.
 
 VM tier: when `/opt/anas-core-inputs/lease-tiers.json` names consumers

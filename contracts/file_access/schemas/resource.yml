@@ -1,0 +1,24 @@
+type: object
+additional_properties: false
+required: [actor, scope, purpose, access, service, target, deletion_policy]
+properties:
+  # A stable authenticated identity anchor, never a login name or numeric UID.
+  actor:
+    type: string
+    pattern: '^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$'
+  scope:
+    enum: [personal, shared]
+  # These purposes describe independent user files, not state or credentials.
+  purpose:
+    enum: [downloads, documents, media]
+  access:
+    enum: [read_only, read_write]
+  service:
+    type: string
+    pattern: '^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$'
+  # Canonical absolute POSIX child path; Core additionally rejects root,
+  # traversal, interpolation, separators and control characters.
+  target:
+    type: string
+  deletion_policy:
+    enum: [retain]

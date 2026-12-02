@@ -14,6 +14,7 @@ consumer="${prefix}nextcloud"
 fixture_container="${prefix}casdoor_oidc_logout_consumer"
 fixture_bin=${CASDOOR_LOGOUT_FIXTURE_BIN:-/home/whl/anas-casdoor-m3-e2e/casdoor-oidc-logout-consumer}
 protocol_timeout=${CASDOOR_PROTOCOL_E2E_TIMEOUT:-420}
+password_user="ipw${matrix_suffix}"
 
 workdir=$(mktemp -d)
 chmod 0700 "$workdir"
@@ -32,6 +33,7 @@ cleanup() {
   fi
   "$docker_cmd" rm -f "$fixture_container" >/dev/null 2>&1 || true
   samba_tool user delete "irl${matrix_suffix}" >/dev/null 2>&1 || true
+  samba_tool user delete "$password_user" >/dev/null 2>&1 || true
   cleanup_matrix_users
   rm -rf "$workdir"
 }
@@ -100,6 +102,8 @@ test "$("$docker_cmd" exec "$casdoor" printenv ANAS_IAM_CLIENT__NEXTCLOUD__INTER
 issuer=$("$docker_cmd" exec "$casdoor" printenv CASDOOR_DOMAIN_FULL)
 client_id=$("$docker_cmd" exec "$casdoor" printenv ANAS_IAM_CLIENT__NEXTCLOUD__CLIENT_ID)
 managed_redirect_uris=$("$docker_cmd" exec "$casdoor" printenv ANAS_IAM_CLIENT__NEXTCLOUD__REDIRECT_URIS)
+managed_post_logout_uris=$("$docker_cmd" exec "$casdoor" printenv ANAS_IAM_CLIENT__NEXTCLOUD__POST_LOGOUT_REDIRECT_URIS)
+managed_redirect_uris="${managed_redirect_uris}${managed_post_logout_uris:+,$managed_post_logout_uris}"
 managed_backchannel_uri=$("$docker_cmd" exec "$casdoor" printenv ANAS_IAM_CLIENT__NEXTCLOUD__OIDC_LOGOUT_URI)
 "$docker_cmd" exec "$consumer" printenv NEXTCLOUD_OIDC_CLIENT_SECRET >"$workdir/client-secret"
 printf '%s\n' "$matrix_password" >"$workdir/user-password"
@@ -197,6 +201,62 @@ if [ "${CASDOOR_DIRECTORY_LOGOUT_E2E:-0}" = 1 ]; then
   fixture refresh --state-file /state/same-user-1.json --expect accepted
   test "$(jq -r '.sub' "$workdir/same-user-1.json")" = "$(casdoor_user "$direct_user" | jq -r '.externalId')"
   fixture login --username "$all_user" --password-file /state/user-password --state-file /state/unaffected.json
+
+  if [ "${CASDOOR_PASSWORD_LOGOUT_E2E:-0}" = 1 ]; then
+    section "native directory password reset revokes old login grants only"
+    samba_tool user add "$password_user" "$matrix_password" --userou='OU=People' \
+      --mail-address="${password_user}@${matrix_email_domain}" >/dev/null
+    samba_tool group addmembers APP_nextcloud "$password_user" >/dev/null
+    wait_anchor "$password_user"
+    wait_for_user_state "$password_user" \
+      '.isForbidden == false and (.groups | index("anas/APP_nextcloud")) != null and (.properties.pwdLastSet | length) > 0'
+    fixture login --username "$password_user" --password-file /state/user-password --state-file /state/password-before.json
+    before_sub=$(jq -er '.sub' "$workdir/password-before.json")
+    before_password_version=$(samba_tool user show "$password_user" --attributes=pwdLastSet | sed -n 's/^pwdLastSet: //p')
+    before_password_seq=$("$docker_cmd" exec "$dirwatch" tail -n 1 /var/lib/anas-directory-events/events.jsonl | jq -er '.seq')
+    changed_password="Qz7!Ocean-Changed-${matrix_suffix}"
+    printf '%s\n' "$changed_password" >"$workdir/changed-password"
+    chmod 0600 "$workdir/changed-password"
+    # Interactive Samba input keeps the new password out of argv. LDAP makes
+    # this reset enter the same audited event stream as other native writes.
+    printf '%s\n%s\n' "$changed_password" "$changed_password" |
+      timeout 90 "$docker_cmd" exec -i "$dc" bash -lc '
+        auth_file=$(mktemp)
+        trap '\''rm -f "$auth_file"'\'' EXIT HUP INT TERM
+        chmod 0600 "$auth_file"
+        printf "username = %s\npassword = %s\n" "$SAMBA_DC_ADMIN_NAME" "$SAMBA_DC_ADMIN_PASSWORD" >"$auth_file"
+        samba-tool user setpassword "$1" -H ldap://127.0.0.1 -A "$auth_file"
+      ' password-reset-e2e "$password_user" >/dev/null
+    after_password_version=$(samba_tool user show "$password_user" --attributes=pwdLastSet | sed -n 's/^pwdLastSet: //p')
+    test -n "$before_password_version" && test -n "$after_password_version"
+    test "$before_password_version" != "$after_password_version"
+    password_event_seen=false
+    password_event_deadline=$(( $(date +%s) + 120 ))
+    while [ "$(date +%s)" -lt "$password_event_deadline" ]; do
+      if "$docker_cmd" exec "$dirwatch" cat /var/lib/anas-directory-events/events.jsonl |
+        jq -e --argjson before "$before_password_seq" --arg name "$password_user" \
+          'select(.seq > $before and .op == "Modify" and any(.attributes[]?; ascii_downcase == "unicodepwd") and (.dn | ascii_downcase | startswith("cn=" + ($name | ascii_downcase) + ","))) | true' >/dev/null; then
+        password_event_seen=true
+        break
+      fi
+      sleep 1
+    done
+    test "$password_event_seen" = true
+    wait_probe /state/password-before.json revoked
+    fixture refresh --state-file /state/password-before.json --expect rejected
+    wait_probe /state/same-user-1.json active
+    wait_probe /state/unaffected.json active
+    if fixture login --username "$password_user" --password-file /state/user-password --state-file /state/password-old-denied.json >/dev/null 2>&1; then
+      printf 'old directory password unexpectedly authenticated\n' >&2
+      exit 1
+    fi
+    fixture login --username "$password_user" --password-file /state/changed-password --state-file /state/password-after.json
+    test "$(jq -er '.sub' "$workdir/password-after.json")" = "$before_sub"
+    wait_probe /state/password-after.json active
+    fixture refresh --state-file /state/password-after.json --expect accepted
+    printf 'directory_password_reset=passed old_cookie_refresh_password=rejected new_login_anchor=preserved unrelated_sessions=active\n'
+    samba_tool user delete "$password_user" >/dev/null
+  fi
 
   section "group removal revokes existing cookies and refresh grants"
   samba_tool group removemembers APP_nextcloud "$direct_user" >/dev/null

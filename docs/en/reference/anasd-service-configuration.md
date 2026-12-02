@@ -59,10 +59,11 @@ Certificate, issuer, trust-bundle and internal-CA PEM blocks may be separated by
 | `api_version` | Must be `anas.console-config/v1`. |
 | `mode` | `lan` (default) or `loopback`. This is static and never depends on administrators, certificates, IAM, Traefik, interfaces, or workspace state. |
 | `port` | Fixed management port, default `8080`, range `1..65535`; state-gated HTTP and TLS share it. |
-| `host_actions` | Defaults to `false`. Connects the installed root/root Linux anasd service, fixed host socket and same-release action registry. Requires a workspace, management port at least 1024 and release version/commit. It provides no identity, socket or handler override and is not compute acceptance. |
+| `host_actions` | Defaults to `false`. Connects installed Linux anasd, the fixed host socket and same-release registry; root/root by default, with a v4 fixed non-root enrollment for runtime actions. Requires a workspace, management port at least 1024 and release version/commit. It provides no identity, socket or handler override and is not compute acceptance. |
 | `allowed_dns_hosts` | Exact additional ASCII DNS Hosts; IPs, ports, and wildcards are rejected. A numeric Host must still equal the local address actually reached by that connection. |
 | `console_store` | Absolute audit, monotonic capability-state, authentication, and job-event state path. The directory is `0700`, private state files are `0600`, and it must be outside every workspace so snapshot/backup/restore cannot overwrite control-plane state. |
 | `workspaces` | Server-owned `id -> absolute path` registrations. API clients submit IDs only. Each workspace must exist and contain `.anas/`. |
+| `workspaces[].runtime_file_access_root` | Optional root-admin registration of exactly `<workspace>/userdata`. Host resource actions match current frozen file declarations, protected receipts and actual objects/identities. The current profile binds workspace/userdata read-only and does not modify user files. The removed field is rejected; browser/service requests cannot choose paths. |
 | `backup_targets` | Root-owned `id -> absolute path` backup-destination allowlist. Browsers and API clients select an ID and cannot submit or replace its host path. IDs and paths are unique, and no target may overlap the console store, a workspace, or another target. |
 | `tls.lego` | Long-lived certificate, key, issuer, trust bundle, independent `anas-internal-ca.crt`, and `.issuer` marker published by lego. `anasd` consumes and validates them; it does not issue long-lived certificates. |
 | `tls.temporary` | Optional temporary self-signed leaf paths and explicit SANs. At least one `dns_names` or concrete `ip_addresses` entry is required; no host, interface, or environment discovery occurs. Filenames must be the fixed names shown above for explicit CLI generation. |
@@ -73,6 +74,10 @@ Certificate, issuer, trust-bundle and internal-CA PEM blocks may be separated by
 | `trusted_proxy.client_ca` / `client_spki_sha256` | Root-owned CA file for the Traefik client certificate and allowed leaf-public-key SPKI SHA-256 values (64 lowercase hex characters). Both CA validation and the SPKI allowlist must pass. |
 
 When both sources are configured, a valid lego certificate takes priority. Every handshake uses dynamic `GetCertificate` state. A new pair is published atomically only after its key match, validity, ServerAuth usage, SANs, chain, and issuer marker validate. A failed update keeps the last-known-good pair; it never downgrades to the temporary certificate or expands plaintext capabilities.
+
+A service may explicitly receive `runtime.instances.control` for an already registered workspace and exact Module name. It permits only inspect/start/stop of that Module's frozen instances, not Docker exec/create, arbitrary host commands or pool preparation. Disablement and reduced grants are still rechecked for each request and around mutations; this does not grant console-owner authority.
+
+For file instances prepared by a non-root controller, root management reads existing private workspace runtime state and locks the same lifecycle file. Ownership, private directories, single-link 0600 files and actual path objects must match; missing or changed state is rejected. No second state tree, ownership rewrite or root application identity is created. The workspace is selected by root-managed registration, never by a service request. TLS private keys remain root-only 0600.
 
 The port, mode, Hosts, workspaces, store, trusted proxy, TLS paths and service credential directory are fixed at startup; changing them requires a restart. Service API authentication and token maintenance reload client enablement and grants from the host configuration, so revocation or reduced grants apply to the next request. Configuration read failures deny service requests. Direct serving-certificate artifacts are another exception: later TLS handshakes revalidate and hot-swap them without restarting the daemon.
 
@@ -94,13 +99,15 @@ Last-known-good state exists only in memory in the current `anasd` process. Afte
 ### Host action queue (wired in code; native acceptance pending)
 
 The new `host_actions` boolean defaults to `false`: no host action queue or host-action HTTP route is
-opened, and existing root deployments keep their behavior. Explicit opt-in requires the installed root/root Linux
-daemon, a release version/commit, at least one registered workspace and a management port of 1024 or
+opened, and existing root deployments keep their behavior. Explicit opt-in requires the installed Linux
+daemon with an enrolled identity, a release version/commit, at least one registered workspace and a management port of 1024 or
 above. It provides no identity, socket-path or action-parameter override. Before HTTP listening,
 `anasd` starts `HostActionService` in the same process and shares the existing console store, execution
 lease, authorization and audit. Missing installed sockets, other platforms and development builds fail
-closed. The hostd socket is root:root 0600 and admits only a root/root peer; since the 2026-09-30
-simplification it no longer checks which systemd unit the caller belongs to. The flag is not package
+closed. The v3 hostd socket is root:root 0600. V4 enrolls one exact service UID/primary GID
+with a root:enrolled-group 0660 socket; non-root peers can only invoke runtime actions
+for registered workspaces they own and query their own runtime results. Incus actions
+remain root-only. Neither profile identifies the caller by systemd unit. The flag is not package
 installation or compute readiness.
 
 `POST /api/v1/workspaces/{ws}/host/actions/incus.status` accepts only an empty JSON object `{}`
@@ -142,9 +149,18 @@ the flag and passing local tests do not establish production support.
 The release `anasd.service` explicitly uses `User=root` and `Group=root`, sets `UMask=0077`,
 `NoNewPrivileges=true`, and `ProtectSystem=strict`, and limits its default writable paths to the
 control-plane state and standard workspace/backup roots: `/var/lib/anas`, `/srv/anas`, and
-`/srv/anas-backups`. If service configuration uses another workspace, backup target, or console
-store, add those exact directories to `ReadWritePaths` in a systemd drop-in. Do not remove
-`ProtectSystem` and make the whole host writable again.
+`/srv/anas-backups`. Registering another workspace or backup target with
+`sudo anas console register WORKSPACE` regenerates
+`/etc/systemd/system/anasd.service.d/50-anas-workspaces.conf` from `workspaces` and
+`backup_targets`, extending `ReadWritePaths` with exactly those directories, and restarts anasd; the
+file is generated, so do not edit it. When you register other paths by editing `anasd.yml`, or use
+another console store, write the drop-in yourself. Do not remove `ProtectSystem` and make the whole
+host writable again.
+
+Home directories are read-only inside the service (`ProtectHome=read-only`), so Module update and
+sync jobs started from the console write the package cache to the systemd-managed
+`/var/cache/anas/modules` (`CacheDirectory=anas` with `ANAS_MODULE_CACHE`). The CLI running as root
+keeps using `~/.cache/anas/modules`; the service can read Module views from both.
 
 `RuntimeDirectory` prepares the confirmation ledger at `/run/anas/confirmations` with mode `0700`;
 approval consumption survives daemon restarts within the same boot. hostd keeps its invocation records in

@@ -1,0 +1,20 @@
+type: object
+additional_properties: false
+required: [deployment_id, consumer, resource_id, provider, binding_version]
+properties:
+  deployment_id:
+    type: string
+    pattern: '^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$'
+  consumer:
+    type: string
+    pattern: '^[a-z][a-z0-9_]{0,62}$'
+  resource_id:
+    type: string
+    pattern: '^[a-z][a-z0-9_]{0,62}$'
+  provider:
+    type: string
+    pattern: '^[a-z][a-z0-9_]{0,62}$'
+  # Core selects this version. A spec digest is not an AD revision or a lease.
+  binding_version:
+    type: string
+    pattern: '^sha256:[a-f0-9]{64}$'

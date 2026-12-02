@@ -2,7 +2,7 @@
 doc_type: plan
 status: implementing
 created: 2026-08-25
-updated: 2026-09-13
+updated: 2026-11-03
 ---
 
 # 文档驱动测试自动化实施计划
@@ -174,3 +174,6 @@ M2 本地契约于 2026-08-29 通过：
 - 已有服务器脚本的环境变量、部署准备和报告格式不完全一致，尚不能由一个入口可靠编排。
 - 私有测试服务器若已有 SSH 和隔离 Docker，仍需按 `test-env/remote/README.md` 创建 mode `0600` 的
   本地 profile、安装受约束 helper 并完成权限审计；现有 root 脚本不能直接暴露给自动运行器。
+### 2026-11-03 LLNG 原生 Perl 用例追溯
+
+按既有 M1 文件/反向标记标准补识别 Perl `.t`，与 Shell 入口共同纳入 LLNG-READY-T-009 的实现摘要。新增扩展名沿用已有 `# TEST_CASES:` 解析，不增加文件格式或运行器；模板/输入清单的 marker 和摘要反例测试同时覆盖 `.t`，`go test ./internal/testcasecatalog` 通过。未改变原需求或本主题其他里程碑状态。

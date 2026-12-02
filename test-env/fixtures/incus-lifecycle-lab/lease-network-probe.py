@@ -481,7 +481,7 @@ def stage_acl(state, report):
     report['deny_new_instance'] = lease_launch(state, 'probe-a', PREFIX + 'a3')
     report['deny_new_instance_address'] = wait_address('probe-a', PREFIX + 'a3', v6=True, timeout=90)
     report['deny_dns_local'] = getent('probe-a', PREFIX + 'a1', PREFIX + 'a3.incus')
-    report['deny_dns_forwarded'] = getent('probe-a', PREFIX + 'a1', 'mirrors.aliyun.com')
+    report['deny_dns_forwarded'] = getent('probe-a', PREFIX + 'a1', 'mirrors.tuna.tsinghua.edu.cn')
     report['deny_lan_to_guest'] = probe('ns:' + LAN_NS, a1ip, HTTP_PORT)
     report['deny_container_to_guest'] = probe(other, a1ip, HTTP_PORT)
     report['deny_other_lease_to_guest'] = probe(b1, a1ip, HTTP_PORT)
@@ -832,14 +832,14 @@ def stage_control(state, report):
 def stage_dockerce(state, report):
     env = dict(os.environ, DEBIAN_FRONTEND='noninteractive')
     key = WORK/'docker.asc'
-    sh('curl', '-fsSL', '--max-time', '60', 'https://mirrors.aliyun.com/docker-ce/linux/debian/gpg', '-o', key, timeout=90)
+    sh('curl', '-fsSL', '--max-time', '60', 'https://mirrors.tuna.tsinghua.edu.cn/docker-ce/linux/debian/gpg', '-o', key, timeout=90)
     fingerprint = [line.split(':')[9] for line in out('gpg', '--show-keys', '--with-colons', key).splitlines() if line.startswith('fpr:')]
     if not fingerprint or fingerprint[0] != DOCKER_KEY_FPR:
         raise RuntimeError('unexpected Docker repository key')
     Path('/etc/apt/keyrings').mkdir(exist_ok=True)
     shutil.copy(key, '/etc/apt/keyrings/docker.asc')
     Path('/etc/apt/sources.list.d/docker-ce.sources').write_text(
-        'Types: deb\nURIs: https://mirrors.aliyun.com/docker-ce/linux/debian\nSuites: trixie\nComponents: stable\n'
+        'Types: deb\nURIs: https://mirrors.tuna.tsinghua.edu.cn/docker-ce/linux/debian\nSuites: trixie\nComponents: stable\n'
         'Signed-By: /etc/apt/keyrings/docker.asc\n')
     for name in ('traefik-sim', 'other-sim', 'control-sim', 'conflict-sim'):
         docker('rm', '-f', name, check=False)

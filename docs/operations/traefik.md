@@ -39,6 +39,8 @@ secrets:
 
 `lego` 通过 DNS-01 获取通配符证书，并将证书目录只读挂载给 Traefik。DNS 厂商凭据属于 Secret，不应提交到仓库。修改 `base_port` 或 `domain_prefix` 会重建 Traefik 容器及相关路由。
 
+Traefik 容器每 5 秒检查证书变化，校验新证书与私钥匹配后自动更新并重载 TLS 配置；还需等待 file provider 的配置处理时间。首次签发较慢、内部证书切换到公网证书或后续续签时，无需手工重启 Traefik。证书缺失、过期或更新尚未写完整时保留上一次可用配置。升级旧部署时需同时部署 Lego 的有效公网证书保留修复和 Traefik 的自动重载修复。
+
 Dashboard 使用托管的 `primary` BasicAuth 账号，固定实际用户名为 `admin_traefik`。
 用户名由 ANAS 管理，不能通过全局模板、Module override、`config.yml` 或命令修改；
 `primary` 是 CLI 使用的逻辑账号 ID，不是用户名。密码由 Secret Store 生成，不能通过
@@ -91,3 +93,5 @@ docker logs anas_traefik
 5. 改端口后，防火墙与其他服务是否存在端口冲突。
 
 通用网络检查见[网络运维](networking.md)，Module 参数见[配置结构参考](/reference/configuration)。
+
+若磁盘已是公网证书但浏览器仍看到内部证书，应比较实际 TLS 握手的 issuer/指纹与 Lego 输出，并检查 Traefik 镜像是否包含自动重载修复。`dynamic/cert.yml` 含私钥且权限为 `0600`，不要直接打印或上传该文件。

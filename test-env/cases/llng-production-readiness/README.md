@@ -19,13 +19,21 @@
 | `LLNG-READY-T-006` | e2e | `LLNG-READY-R-003`、`LLNG-READY-R-010` | test-env/playwright/llng-nextcloud.spec.mjs<br>test-env/playwright/llng-nextcloud.config.mjs<br>test-env/scripts/llng-directory-fixture.py<br>test-env/scripts/llng-event-status.py |
 | `LLNG-READY-T-007` | e2e | `LLNG-READY-R-009` | test-env/scripts/llng-resource-benchmark.py<br>test-env/scripts/llng-resource-comparison.py |
 | `LLNG-READY-T-008` | e2e | `LLNG-READY-R-001` | test-env/scripts/llng-upgrade-fixture.py<br>test-env/playwright/llng-upgrade.spec.mjs<br>test-env/playwright/llng-upgrade.config.mjs |
+| `LLNG-READY-T-009` | unit | `LLNG-READY-R-001`、`LLNG-READY-R-002`、`LLNG-READY-R-003`、`LLNG-READY-R-010` | modules/llng/llng/tests/native-perl-e2e.sh<br>modules/llng/llng/tests/policy.t<br>modules/llng/llng/tests/watch.t<br>modules/llng/llng/tests/health.t |
+| `LLNG-READY-T-010` | e2e | `LLNG-READY-R-006` | test-env/playwright/llng-saml-native.mjs<br>test-env/fixtures/casdoor-saml-consumer/main.go<br>test-env/fixtures/casdoor-saml-consumer/main_test.go<br>test-env/scripts/saml-consumer-unit.sh |
+| `LLNG-READY-T-011` | unit | `LLNG-READY-R-003`、`LLNG-READY-R-010` | modules/oauth2_proxy/hook/main_test.go<br>modules/oauth2_proxy/oauth2_proxy/logout_test.go<br>modules/oauth2_proxy/oauth2_proxy/revocations_test.go<br>test-env/scripts/oauth2-proxy-revocation-unit.sh |
+| `LLNG-READY-T-012` | unit | `LLNG-READY-R-003`、`LLNG-READY-R-010` | modules/meshcentral/meshcentral/protect-oidc-logout.test.js |
+| `LLNG-READY-T-013` | unit | `LLNG-READY-R-003`、`LLNG-READY-R-010` | modules/meshcentral/meshcentral/oidc-state.test.js |
+| `LLNG-READY-T-014` | unit | `LLNG-READY-R-003`、`LLNG-READY-R-010` | test-env/scripts/meshcentral-oidc-revocation-unit.sh<br>modules/meshcentral/meshcentral/oidc-verifier.test.js<br>modules/meshcentral/meshcentral/oidc-session.test.js<br>modules/meshcentral/hook/main_test.go |
+| `LLNG-READY-T-015` | unit | `LLNG-READY-R-006` | modules/llng/hook/iam_test.go |
+| `LLNG-READY-T-016` | e2e | `LLNG-READY-R-003`、`LLNG-READY-R-010` | test-env/scripts/llng-meshcentral-native.py<br>test-env/scripts/llng-meshcentral-native-ws.js<br>test-env/scripts/llng-meshcentral-native-fixture.py |
 
 ## `LLNG-READY-T-001` 目录事件与实际门户会话
 
 - 级别：`e2e`
 - 覆盖需求：`LLNG-READY-R-002`、`LLNG-READY-R-003`、`LLNG-READY-R-005`
 - 需求复核摘要：`sha256:260280b30597eb0bfe09c4de8bf328439c51cd293ce6d6a86474882904acad0f`
-- 实现复核摘要：`sha256:473a5043644591a37eab26cbca5a51e3a064b97fbffcb571081a34484ad11cb0`
+- 实现复核摘要：`sha256:99dd6cb6d5979ce4fe959ad13b5a80eee358c4056a3f79dc58721d251cffaaa9`
 - Fixture：finance 独立 Docker、独立 LLNGTEST.INVALID Samba 域、实际 LLNG 2.23.4 与 user_portal/Vikunja，Chromium 虚拟认证器
 - 目标能力：`docker`、`ssh`、`browser`、`samba`、`llng`
 - Oracle 来源：`api`、`ui`、`filesystem`、`return-value`
@@ -101,7 +109,7 @@ npm run e2e:llng-portal
 - 级别：`e2e`
 - 覆盖需求：`LLNG-READY-R-004`、`LLNG-READY-R-005`
 - 需求复核摘要：`sha256:5ba1a1538fd71d31e01ad4dbcd895412d4c27e5cf0fa919440d30358c78ff9d4`
-- 实现复核摘要：`sha256:8278b927c847d4823e31a858d676fc120c7893e82b7a8bd97085e2efa96531cb`
+- 实现复核摘要：`sha256:64ba7c1e1d7f97908e66f3225ca541a528030760dacda66367f3ac14af617842`
 - Fixture：finance 独立 Docker、独立 LLNGTEST.INVALID Samba 域、实际 LLNG 2.23.4 与 user_portal/Vikunja，Chromium 虚拟认证器
 - 目标能力：`docker`、`ssh`、`browser`、`samba`、`llng`
 - Oracle 来源：`api`、`ui`、`filesystem`、`return-value`
@@ -361,8 +369,8 @@ npm run e2e:llng-recovery
 
 - 级别：`e2e`
 - 覆盖需求：`LLNG-READY-R-003`、`LLNG-READY-R-010`
-- 需求复核摘要：`sha256:5e7ff4b5d31c8a34ece16635a9377574a4314763ad45636d7973ea15cd16ff28`
-- 实现复核摘要：`sha256:1dab06dc4f7f6bac287da7ff9a7750a2f85ab6a774369655fa656632095202f8`
+- 需求复核摘要：`sha256:256a75726d3037a83980aa24be0413bee17e6ae5f6bcfda30b094a4da7856838`
+- 实现复核摘要：`sha256:de03583129cdfaa2ae38073c497622d8e6a9d653cd4327810b0f1e0cd07f9beb`
 - Fixture：finance 独立 Docker 与 Samba 域；LLNG 2.23.4；实际 Nextcloud 34.0.2-r12 / user_oidc 8.11.0 / user_ldap
 - 目标能力：`docker`、`ssh`、`browser`、`samba`、`llng`
 - Oracle 来源：`api`、`ui`、`filesystem`、`return-value`
@@ -383,6 +391,8 @@ npm run e2e:llng-recovery
 - 分别从应用和 LLNG 发起 OIDC 退出
 - 经 LDAPS 停用用户，等待原生授权撤销及 Nextcloud 回调确认，再启用 AD
 - 使用实际旧 Cookie 调用 Nextcloud OCS 用户 API
+- 在本任务隔离环境暂停 IAM 并清理 discovery 缓存，验证本地退出、恢复后的限时重试
+- 验证浏览器 cookie 属性、错误 state、跨浏览器、HMAC 篡改、重放以及新登录后旧回调拒绝
 
 可观察断言：
 
@@ -390,12 +400,18 @@ npm run e2e:llng-recovery
 - 用户退出只撤销对应 session，其他 session/用户保留
 - 停用事件撤销该用户旧应用会话，重新启用 AD 后旧 Cookie 仍拒绝
 - 其他应用不支持通知时，Nextcloud 的通知仍执行且未删除原失败队列
+- 受管 Nextcloud RP 退出携带非空一次性 state；Secure/HttpOnly/SameSite cookie 与服务端 nonce 共同绑定回跳
+- IAM 不可达时先撤销本地旧会话，其他用户保持；IAM 恢复后可限时重试
+- 错误 state、跨浏览器、篡改、重放及新登录后的旧流程均拒绝，且不撤销新登录
 
 反例与故障路径：
 
 - 已退出旧 Cookie 重用
 - 账号重新启用后旧 Cookie 重用
 - 其他客户端无后台接收端
+- IAM 故障后的旧 cookie
+- 错误 state/跨浏览器/HMAC 篡改/重放
+- 新登录后旧退出回调
 
 清理：
 
@@ -523,4 +539,440 @@ npm run e2e:llng-upgrade
 
 ```bash
 npm run e2e:llng-upgrade
+```
+
+## `LLNG-READY-T-009` 策略撤权接收对象、会话隔离与失败重试
+
+- 级别：`unit`
+- 覆盖需求：`LLNG-READY-R-001`、`LLNG-READY-R-002`、`LLNG-READY-R-003`、`LLNG-READY-R-010`
+- 需求复核摘要：`sha256:aad94cd6dc77e21d551b6bdcf93f48ae37dc7b7055131eec24ae50a22a5a6ea3`
+- 实现复核摘要：`sha256:c7da9fabfb9c6affc310a8e723a2a609650c87c5515cd2ea1ef75029dcf10b36`
+- Fixture：固定 LLNG 镜像的原生 Perl；无网络、只读根目录、独立 tmpfs，全部身份和 token 均为公开合成值
+- 目标能力：`docker`、`linux`、`llng`
+- Oracle 来源：`return-value`、`filesystem`
+- 有效性证明：`counterexample`
+- 有效性证据：以变更前 DirectoryRevoke 覆盖公开无网络测试夹具时，必须在无中央 grant 的实际撤权规划断言失败；同套保留接收端和状态损坏负例。此单元证据不替代真实应用旧 Cookie/key/share 验收。
+- 超时：`15m`
+- 敏感数据：只使用公开合成值，不挂载运行 .env、数据库或目录，不记录真实密码/Cookie/JWT。
+
+前置条件：
+
+- 显式选择隔离 Docker socket 与候选镜像
+- 镜像包含当前 PolicyRecipients 和 DirectoryRevoke，不挂载真实运行配置
+
+执行步骤：
+
+- 原生 Perl 执行持久接收对象、普通目录撤权和队列回归
+- 在 SSO/access/refresh grant 全空时撤销管理员角色
+- 阻断接收端、重复 reconcile 并重启消费者，再确认原始截止时间
+- 验证重新授予后再次撤销的版本及损坏状态失败
+
+可观察断言：
+
+- UID33 可加载镜像中的实际插件及接收对象模块，公开代码父目录可以遍历
+- 普通通知保留原生 sid；策略事件不带 sid/nonce，issuer/sub_id/audience 一致
+- 所有中央 grant 消失后仍规划受影响应用的策略通知
+- 新登录不覆盖未处理策略；无变化不产生版本或通知
+- 每次投递使用新 jti，但原截止时间跨重试和重启不变
+- 仅接收端 200/204 确认；错误目标、未来截止时间和损坏状态均拒绝
+- 目录健康探针仅读取原状态，禁止初始化 Portal；pending、过期、缺失与损坏仍拒绝健康
+
+反例与故障路径：
+
+- 中央会话结束后的孤立长期凭据
+- 301/500 接收端响应
+- 原生 subject 不匹配
+- 未来截止时间
+- 接收对象文件损坏
+- 重新登录覆盖待处理策略
+- 无变化却重复推进状态
+- root 可读而 UID33 不可遍历的代码父目录
+
+清理：
+
+- 测试容器 --rm，tmpfs 自动释放；File::Temp 清理合成状态
+- 原始 TAP 与反例输出保存在 Git 外的私有证据目录
+
+执行入口：
+
+```bash
+bash modules/llng/llng/tests/native-perl-e2e.sh --isolated-server "$ANAS_TEST_LLNG_IMAGE"
+```
+
+有效性验证入口：
+
+```bash
+bash modules/llng/llng/tests/native-perl-e2e.sh --isolated-server "$ANAS_TEST_LLNG_IMAGE"
+```
+
+## `LLNG-READY-T-010` 真实 SAML 提供能力、签名与目录身份
+
+- 级别：`e2e`
+- 覆盖需求：`LLNG-READY-R-006`
+- 需求复核摘要：`sha256:277a61c85c146e5b6e265db3786e97c45a70dcafced96a63dc65a94247470fd3`
+- 实现复核摘要：`sha256:daf29b14895921d7c5fdce6d56c6b84d67028f305ec5a6a048c018ad921cad43`
+- Fixture：finance 隔离 LLNG 2.23.4、Samba 假域、固定 crewjam SAML 验证器与同机浏览器
+- 目标能力：`node`、`playwright-chromium`、`native-saml`、`isolated-docker`
+- Oracle 来源：`return-value`、`api`
+- 有效性证明：`counterexample`
+- 有效性证据：实际已签断言的 anchor 被替换后，固定 crewjam 验证器必须返回非零。
+- 超时：`30m`
+- 敏感数据：输入、断言和错误留在 finance 私有目录；只导出布尔结果、数量和摘要，不导出密码、Cookie、JWT 或控制端点
+
+前置条件：
+
+- ANAS_SAML_BROWSER_INPUT 为同机 0600 输入，包含已注册测试 SP、metadata 路径、固定 crewjam 验证器及标记用户；不得使用生产身份
+- ANAS_TEST_BROWSER_WS_ENDPOINT 仅在 finance 内连接隔离浏览器；先暂停测试目录生产者/消费者，完成后恢复；应用侧 SAML/SLO 后置
+- 测试专用目录变更器只接受标记用户、固定假域和本任务 Docker socket，结束恢复目录并删除本协议夹具的 SSO
+
+执行步骤：
+
+- 从真实 SP AuthnRequest 开始完成目录登录，截获实际 ACS POST 并验证签名、issuer、request ID、audience 和永久 NameID
+- 逐项验证直接组、嵌套组、APP_all、Admins、改名；缺少准入和 anchor 时不能获得成功断言
+
+可观察断言：
+
+- 真实签名断言的 NameID 与 anchor 属性相同，格式为 persistent；改名不换号
+- 直接/嵌套/APP_all 准入通过，Admins 准入并投影 admin，其他用户投影 user
+- 缺少 anchor 或不在允许组不能获得成功断言；篡改已签断言被验证器拒绝
+
+反例与故障路径：
+
+- 无准入、缺 anchor、已签断言篡改均拒绝
+
+清理：
+
+- 关闭浏览器；恢复标记用户名字、anchor 和原始组成员，移除专用嵌套组、SP 登记及本协议 SSO；恢复两个目录进程
+
+执行入口：
+
+```bash
+bash test-env/scripts/saml-consumer-unit.sh
+node test-env/playwright/llng-saml-native.mjs
+```
+
+有效性验证入口：
+
+```bash
+node test-env/playwright/llng-saml-native.mjs
+```
+
+## `LLNG-READY-T-011` 网关持久撤权、签名后台通知与本地优先退出
+
+- 级别：`unit`
+- 覆盖需求：`LLNG-READY-R-003`、`LLNG-READY-R-010`
+- 需求复核摘要：`sha256:256a75726d3037a83980aa24be0413bee17e6ae5f6bcfda30b094a4da7856838`
+- 实现复核摘要：`sha256:147034efd7d4233bdd6f0bcba0d2b13015131547c9bdb8b4adc936115a5d890d`
+- Fixture：固定 go-oidc 3.21.0、真实 RSA/JWKS HTTP/TLS 夹具、私有临时状态文件及现有网关 bridge
+- 目标能力：`docker`、`linux`、`llng`
+- Oracle 来源：`return-value`、`api`、`filesystem`
+- 有效性证明：`counterexample`
+- 有效性证据：改为对 Cookie 原始列表取摘要会被额外/重组分片绕过；删除 bridge 撤权检查会让已验证但已撤销的旧 Cookie 返回202而非401。
+- 超时：`5m`
+- 敏感数据：所有密钥、JWT 和 Cookie 均为单测随机夹具，不读实际凭据或生产配置
+
+前置条件：
+
+- 允许临时回环监听，不使用实际用户或生产 IAM
+- 使用固定 Go 依赖和当前 gateway 候选源码
+
+执行步骤：
+
+- 原生 Perl 执行持久接收对象、普通目录撤权和队列回归
+- 在 SSO/access/refresh grant 全空时撤销管理员角色
+- 阻断接收端、重复 reconcile 并重启消费者，再确认原始截止时间
+- 验证重新授予后再次撤销的版本及损坏状态失败
+
+可观察断言：
+
+- 正常 sid 通知精确撤权、保留独立会话，原生验证后的旧 Cookie 不能通过实际 bridge
+- 真实签名及 issuer/audience/expiry/nonce/事件/subject 负例；CAEP 重试保留原截止点与新授权
+- 持久化失败不确认，损坏状态拒绝启动；重启保留撤权；本地撤权先于上游、回跳状态一次性且保留新登录
+- Cookie 原生分片重组、重复名字和未使用分片不改变实际凭据的撤权摘要
+
+反例与故障路径：
+
+- 错误签名/issuer/audience/事件/nonce/过期或未来签发/错误 CAEP subject
+- 旧 Cookie 分片或附加重复名字重放、重复/外来回跳、磁盘写失败、状态损坏
+
+清理：
+
+- 自动关闭回环服务器并删除临时状态文件
+
+执行入口：
+
+```bash
+bash test-env/scripts/oauth2-proxy-revocation-unit.sh
+```
+
+有效性验证入口：
+
+```bash
+bash test-env/scripts/oauth2-proxy-revocation-unit.sh -run TestGatewayCookieCanonicalizationCannotEvadeLocalRevocation
+bash test-env/scripts/oauth2-proxy-revocation-unit.sh -run TestGatewayRejectsPreviouslyValidCookieAtProtectedBridge
+```
+
+## `LLNG-READY-T-012` MeshCentral 共享退出地址与敏感日志保护
+
+- 级别：`unit`
+- 覆盖需求：`LLNG-READY-R-003`、`LLNG-READY-R-010`
+- 需求复核摘要：`sha256:256a75726d3037a83980aa24be0413bee17e6ae5f6bcfda30b094a4da7856838`
+- 实现复核摘要：`sha256:762c3b60cd1b7bc2b49415a13ceef17056ed4cecb360f4d64e2ffa80c6ffdb17`
+- Fixture：固定 1.2.4 共享策略的双登录反例，公开合成令牌和客户端秘密
+- 目标能力：`docker`、`linux`、`llng`
+- Oracle 来源：`return-value`、`error-contract`
+- 有效性证明：`counterexample`
+- 有效性证据：同一用例先执行旧实现并确认端点改写和敏感日志，再执行补丁验证修复；主动破坏三个源码锚点必须失败
+- 超时：`5m`
+- 敏感数据：只使用合成值；不读取真实 Cookie、TokenSet 或配置
+
+前置条件：
+
+- 无。
+
+执行步骤：
+
+- 用两个不同登录提示执行旧共享策略，确认原实现改写端点且记录敏感值
+- 应用固定源码补丁，核对端点不变及日志中无令牌/客户端秘密
+- 注入源码锚点漂移和重复补丁并要求失败关闭
+
+可观察断言：
+
+- 两个登录不改写 discovery 退出端点
+- 原生退出地址和完整配置不进入日志
+- 锚点漂移和重复应用拒绝
+
+反例与故障路径：
+
+- 旧实现记录两个合成用户提示及客户端秘密
+- 改动原生配置/退出日志锚点或重复打补丁被拒绝
+
+清理：
+
+- 仅使用内存 VM 和公开合成值
+
+执行入口：
+
+```bash
+node modules/meshcentral/meshcentral/protect-oidc-logout.test.js
+```
+
+有效性验证入口：
+
+```bash
+node modules/meshcentral/meshcentral/protect-oidc-logout.test.js
+```
+
+## `LLNG-READY-T-013` MeshCentral 持久原生会话撤权候选
+
+- 级别：`unit`
+- 覆盖需求：`LLNG-READY-R-003`、`LLNG-READY-R-010`
+- 需求复核摘要：`sha256:256a75726d3037a83980aa24be0413bee17e6ae5f6bcfda30b094a4da7856838`
+- 实现复核摘要：`sha256:be1c2d1c055df6fd7d692469e96987958282dccdd5d53fd314e8d9540951da26`
+- Fixture：Node 原生私有临时目录与合成原生会话/subject/sid/事件时钟
+- 目标能力：`docker`、`linux`、`llng`
+- Oracle 来源：`return-value`、`error-contract`、`filesystem`
+- 有效性证明：`counterexample`
+- 有效性证据：写入/替换故障直接注入；移除SID或截止时间检查的公开合成源码反例均被检测，证据位置见配套计划
+- 超时：`5m`
+- 敏感数据：仅使用合成标识符；磁盘只存引用摘要，无真实凭据
+
+前置条件：
+
+- 无。
+
+执行步骤：
+
+- 建立同用户独立会话及另一用户会话，按sid/sub撤权并重开状态文件
+- 投递含小数的策略截止时间并以新jti重试，核对旧/新授权与分享凭据时间
+- 验证本地退出和浏览器绑定的一次性flow
+- 注入原子改名失败、存储损坏、外部替换和错误issuer/client命名空间
+
+可观察断言：
+
+- 精确sid/sub隔离和跨重启撤权
+- 策略重试保留原截止时间，新授权保留
+- 旧回跳与错误/跨浏览器/到期state拒绝
+- 写入失败不确认，损坏/替换失败关闭，私有文件只存摘要
+
+反例与故障路径：
+
+- 主动注入rename失败和外部状态替换
+- 错误命名空间、未知原生Cookie和过期/错误回跳拒绝
+
+清理：
+
+- 删除测试私有临时目录
+
+执行入口：
+
+```bash
+node modules/meshcentral/meshcentral/oidc-state.test.js
+```
+
+有效性验证入口：
+
+```bash
+node modules/meshcentral/meshcentral/oidc-state.test.js
+```
+
+## `LLNG-READY-T-014` MeshCentral 签名通知与原生会话适配候选
+
+- 级别：`unit`
+- 覆盖需求：`LLNG-READY-R-003`、`LLNG-READY-R-010`
+- 需求复核摘要：`sha256:256a75726d3037a83980aa24be0413bee17e6ae5f6bcfda30b094a4da7856838`
+- 实现复核摘要：`sha256:a10f87b214b80926da095243ecc6510a677ff5cff1ec5e56c9a0edb8d3ecf195`
+- Fixture：固定 JOSE 真实 RSA/EC 签名、临时私有状态、合成原生 Cookie/中继和连接
+- 目标能力：`node`、`npm`、`go`
+- Oracle 来源：`return-value`、`error-contract`、`filesystem`
+- 有效性证明：`counterexample`
+- 有效性证据：真实签名反例和存储损坏直接注入；原生函数测试核对实际拒绝、连接状态和新会话保留，不以源码字符串替代安全结果
+- 超时：`5m`
+- 敏感数据：只使用临时合成密钥、JWT 和身份；不读取实际服务凭据
+
+前置条件：
+
+- 无。
+
+执行步骤：
+
+- 验证真实 RSA/EC 签名、issuer/client、SID/sub、CAEP 截止时间及签名/声明负例
+- 核对旧原生 Cookie、中继凭据、已建立连接和独立会话，重开私有状态
+- 验证本地优先退出、双 Cookie 浏览器绑定、重放/旧回跳与新登录
+- 注入状态损坏，后台接收端必须拒绝确认
+
+可观察断言：
+
+- 真实签名通知在落盘和关闭目标连接后才确认，其他会话保留
+- 原始小数截止时间重试不移动，新授权保留
+- 回跳同时绑定浏览器与原生匿名会话，只能消费一次，旧回跳保留新登录
+- 错误签名/声明、跨浏览器/重放和损坏存储拒绝
+
+反例与故障路径：
+
+- 篡改 JWT、外来签名、错误 issuer/audience/azp/nonce/时间/事件/sub_id
+- 旧原生 Cookie、错浏览器/重复 state 与损坏存储
+
+清理：
+
+- 删除测试私有临时目录
+
+执行入口：
+
+```bash
+bash test-env/scripts/meshcentral-oidc-revocation-unit.sh
+```
+
+有效性验证入口：
+
+```bash
+bash test-env/scripts/meshcentral-oidc-revocation-unit.sh
+```
+
+## `LLNG-READY-T-015` LLNG 通用 SAML 属性别名与角色注册
+
+- 级别：`unit`
+- 覆盖需求：`LLNG-READY-R-006`
+- 需求复核摘要：`sha256:277a61c85c146e5b6e265db3786e97c45a70dcafced96a63dc65a94247470fd3`
+- 实现复核摘要：`sha256:0ba9b3fcbe94bcdaafc15162436d3c57acacdaefc7042e741134683db789fcfc`
+- Fixture：Linux Bash4+ 执行实际 SAML/OIDC 注册脚本片段并捕获原生 CLI 参数
+- 目标能力：`linux`、`go`、`bash4`
+- Oracle 来源：`return-value`、`error-contract`
+- 有效性证明：`counterexample`
+- 有效性证据：finance在独立源码根先替换旧公开脚本，捕获指定SAML子测试失败，再恢复候选并执行；不以Bash3跳过作为通过
+- 超时：`10m`
+- 敏感数据：只用公开合成属性名及组名，不读取真实配置或密钥
+
+前置条件：
+
+- 必须在 Linux Bash4+ 执行，Mac Bash3 的跳过不计为验收
+
+执行步骤：
+
+- 执行实际 SAML 属性循环，输入角色、邮件和组的不同客户端属性别名
+- 核对 native session source→SP attribute 的方向、原生per-SP角色宏和OIDC不变
+- 以旧脚本在隔离源码根运行同一测试，必须检出指定SAML反例
+
+可观察断言：
+
+- SAML从目录session字段读取并以声明属性名发送
+- 角色仅由目录组计算，SAML用原生per-SP宏，OIDC原有导出保留
+
+反例与故障路径：
+
+- 旧脚本写反属性方向或把SAML角色仅放全局宏时测试失败
+
+清理：
+
+- 只在Go临时目录保存参数日志，反例仅修改隔离源码副本并恢复
+
+执行入口：
+
+```bash
+go test ./modules/llng/hook -run TestTrustedOIDCRoleAttributeLoop
+```
+
+有效性验证入口：
+
+```bash
+go test ./modules/llng/hook -run TestTrustedOIDCRoleAttributeLoop
+```
+
+## `LLNG-READY-T-016` MeshCentral真实Cookie、控制与中继的双向退出和独立会话
+
+- 级别：`e2e`
+- 覆盖需求：`LLNG-READY-R-003`、`LLNG-READY-R-010`
+- 需求复核摘要：`sha256:256a75726d3037a83980aa24be0413bee17e6ae5f6bcfda30b094a4da7856838`
+- 实现复核摘要：`sha256:5534ff42e713f1acea2e2e48d5eed7b8d9969b8ad5228407cb4af61e748d6bad`
+- Fixture：finance任务隔离f工作区正常apply的固定LLNG/MeshCentral镜像、已标记Samba测试身份、原生ws控制及中继
+- 目标能力：`ssh`、`docker`、`samba`、`llng`、`meshcentral`、`node`、`python3`
+- Oracle 来源：`api`、`runtime`、`filesystem`、`error-contract`
+- 有效性证明：`counterexample`
+- 有效性证据：先用每份原生凭据完成实际认证/中继传输，再使用同一凭据重放；同时保留同用户独立SID和另一用户正例，防止用服务不可用冒充撤权。
+- 超时：`30m`
+- 敏感数据：原生Cookie、控制/中继凭据、口令、HTML与日志仅在finance私有目录；本机只读布尔/数值/公开镜像摘要。
+
+前置条件：
+
+- 只连任务socket、网络namespace及Docker data root；测试身份有固定标记
+- 正常apply产生mesh-f-source-baseline.json且两服务健康
+- finance本地私有fixture保存测试口令，固定Node22与公开原生ws库可用
+- 同一隔离目录的原生/目录/故障用例须串行
+
+执行步骤：
+
+- 实际密码表单、OIDC回调及原生主页建立两个同用户和一个其他用户会话
+- 核对HTTPS CA验证及Secure/HttpOnly/Lax原生签名Cookie，使用原生控制协议验证anchor与普通角色
+- 请求实际原生控制/中继凭据，完成三组原生中继配对和随机负载传输
+- 分别从应用与Provider退出；检查目标连接关闭及独立会话连接保留
+- 重放原浏览器Cookie、原生控制和中继凭据，要求原生明确拒绝，不把网络错误或超时当成成功
+
+可观察断言：
+
+- 真实原生认证与中继随机负载在退出前可用，身份等于anchor且普通用户无管理员权限
+- 两个退出方向均关闭目标控制/中继且两独立会话保持
+- 三类原凭据均收到明确拒绝消息或关闭帧，握手错误与超时不算通过
+- 恢复测试目录原始成员列表，凭据和原始HTML/控制输出只留finance私有证据
+
+反例与故障路径：
+
+- 原生旧Cookie、控制和中继凭据重放
+- 同用户另一SID和其他用户不得被误撤
+- 错误socket/namespace/data root/镜像基线立即拒绝
+
+清理：
+
+- 关闭测试控制/中继，逐个退出测试中央会话，按原始快照恢复APP_meshcentral成员
+- 保留0600原始证据及被测镜像/源码摘要，不导出凭据
+
+执行入口：
+
+```bash
+python3 test-env/scripts/llng-meshcentral-native.py
+```
+
+有效性验证入口：
+
+```bash
+python3 test-env/scripts/llng-meshcentral-native.py
 ```

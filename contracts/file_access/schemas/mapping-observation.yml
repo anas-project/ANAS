@@ -1,0 +1,11 @@
+type: object
+additional_properties: false
+required: [uid_map, gid_map]
+properties:
+  # Actual /proc/self/{uid,gid}_map text from the Provider process. Only the
+  # full identity-map baseline is currently accepted. This is an observation,
+  # not proof of the Consumer's actual namespace or filesystem authority.
+  uid_map:
+    type: string
+  gid_map:
+    type: string

@@ -39,6 +39,8 @@ secrets:
 
 `lego` obtains a wildcard certificate through DNS-01. Its certificate directory is mounted read-only into Traefik. Keep DNS-provider credentials out of version control. Changing `base_port` or `domain_prefix` recreates the Traefik container and affected routes.
 
+The Traefik container checks for certificate changes every 5 seconds, verifies that the new certificate and private key match, and automatically updates and reloads the TLS configuration; allow additional time for file-provider processing. Delayed initial issuance, internal-to-public transitions, and later renewals do not require a manual Traefik restart. Missing, expired, or incomplete updates retain the last usable configuration. Upgrading an older deployment requires both Lego's valid-public-certificate preservation fix and Traefik's automatic reload fix.
+
 The dashboard uses the managed `primary` BasicAuth account with the fixed
 physical username `admin_traefik`. ANAS owns that username: no global template,
 module override, `config.yml` value, or command can change it. `primary` is the
@@ -84,3 +86,5 @@ docker logs anas_traefik
 ```
 
 Check DNS and the non-standard port first, then certificate generation, current-instance labels and network membership, upstream reachability, and host port conflicts. See [Networking](networking.md) for general checks.
+
+If Lego's files contain a public certificate but the browser still sees an internal certificate, compare the live TLS issuer/fingerprint with Lego's output and check that the Traefik image includes the reload fix. `dynamic/cert.yml` contains a private key and has mode `0600`; do not print or upload it.

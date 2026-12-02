@@ -56,9 +56,24 @@ explicit `module_source` in the external configuration always wins.
 
 The initial service configuration uses `lan`, management port `8080`, `/var/lib/anas/console`, and an
 empty workspace registry. Set `ANAS_MANAGEMENT_PORT` during the first installation to select another
-port. Register a workspace created by `anas init` in `/etc/anas/anasd.yml`, then restart the service.
-Running the same installer upgrades the CLI, daemon, and unit without replacing an existing service
-configuration.
+port. Running the same installer upgrades the CLI, daemon, and unit without replacing an existing
+service configuration.
+
+After installation, create the first workspace in one of two ways:
+
+- **In the console**: create a one-time token with `sudo anas console token`, open the management
+  port in a browser and enter the token. The console walks you through checking the server,
+  installing missing software, and creating and registering the workspace; see
+  [First-time setup in the console](../guide/usage.md#first-time-setup-in-the-console).
+- **In a terminal**: run `anas init`; see [Guided setup](../guide/usage.md#guided-setup).
+
+Console setup is on by default. Set `ANAS_WEB_SETUP=0` during installation to switch it off; later
+upgrades keep that choice until `ANAS_WEB_SETUP=1` turns it back on. The installer records the user
+who ran `sudo` as the default workspace owner; a direct root installation has none, and the owner is
+chosen in the console. While the service configuration is still the packaged one (no workspace and no
+`host_actions` line), the installer adds `host_actions: true`, because console setup runs through the
+host action channel. A console running as a non-root account (`ANAS_RUNTIME_SERVICE_USER`) cannot run
+setup.
 
 To avoid `sudo`, install into a writable directory already present in `PATH`. A custom install
 directory installs the binaries without creating a systemd service by default:
@@ -95,7 +110,7 @@ does not remove workspaces or control-plane state under `/var/lib/anas`.
 The development release and installer include same-release `anas-hostd`, fixed socket/service units,
 and root-owned installation policy. Incus serves the control connection directly on the control bridge
 gateway, so there is no separate relay; upgrades remove the relay unit and binary older releases left.
-`anasd` remains root/root with its existing TLS and state-file permissions; no ownership migration or
+By default, `anasd` remains root/root with its existing TLS and state-file permissions; no ownership migration or
 Docker-group membership is required. `host_actions` defaults to false.
 Plan/confirmation/execution entries are implemented, but real Linux/systemd/Incus installation, upgrade
 and removal have not passed native acceptance. This is not a production-enablement runbook. See the
@@ -105,6 +120,20 @@ Upgrade or removal refuses to overwrite programs while a host action is active r
 a package operation. Approval consumption survives daemon restarts within the same boot; workspace and
 control-state retention are unchanged. The control-network `gw_priority` declaration requires Compose
 **2.33.1 or newer** and keeps the consumer's business network as its default gateway.
+
+The development source also wires a limited non-root profile. Set
+`ANAS_RUNTIME_SERVICE_USER` during installation to select an existing dedicated
+non-root account. It can only invoke runtime limits for registered workspaces it
+owns and query its own runtime results; Incus actions remain root-only. The
+installer neither creates accounts nor adds Docker groups. The v4 policy and
+service configuration are root:primary-group 0640, the socket is root:primary-group
+0660, and kernel authentication matches both UID and primary GID. Upgrades retain
+enrollment when the variable is omitted and refuse identity changes or implicit
+recursive migration of nonempty state. Existing `console_store` must match the
+installer setting; state migration requires offline preparation. Service installs
+also use system `id`, `stat` and `find`, with no new service or third-party
+dependency. Installed upgrade acceptance and complete Gopeed startup enforcement
+remain pending; this profile is not an accepted download service.
 
 ## Select a Module source
 

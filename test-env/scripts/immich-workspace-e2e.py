@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# TEST_CASES: S3-T-001
 """Shared guarded Linux workspace helpers for native Casdoor/Immich acceptance.
 
 No SSH targets, host provisioning, hand-written Compose, fake IAM, or SQL-created
@@ -29,6 +30,13 @@ import zlib
 FIXED_MODULES = {"postgres": ("18.4.0", 5), "immich": ("3.2.4", 2), "casdoor": ("3.143.0", 12)}
 EXTENSIONS = {"cube": "1.5", "earthdistance": "1.2", "vector": "0.8.2"}
 OLD_VECTOR_SOURCE = "a9094dfb85ccdde3cbb295f1086d4c71a20db1d26bf1d6c39f07a7d164033eb4"
+
+
+def curl_option(name, value):
+    # curl config accepts quoted strings with backslash escapes. Unlike argv,
+    # stdin keeps session headers and signed URLs out of process listings.
+    quoted = str(value).replace("\\", "\\\\").replace('"', '\\"').replace("\r", "\\r").replace("\n", "\\n")
+    return f'{name} = "{quoted}"\n'
 
 
 def native_policy_denied_page(url, body, authorize, state):
@@ -118,7 +126,10 @@ def postgres_fixture_sources(modules, *, fail_after_maintenance=False, pause_aft
     if old_fixture.count(old_add) != 1:
         raise Blocked("audited real pgvector 0.8.1 fixture source checksum changed")
     replacements = {
-        "postgres/postgres/Dockerfile": [("ADD --checksum=sha256:69f4019389af05dc1c9548deb8628e62878e6e207c03907f2b8af2016472cdaa https://github.com/pgvector/pgvector/archive/refs/tags/v0.8.2.tar.gz /tmp/vector.tar.gz", old_add)],
+        "postgres/postgres/Dockerfile": [
+            ("ARG PGVECTOR_SOURCE_URL=https://github.com/pgvector/pgvector/archive/refs/tags/v0.8.2.tar.gz", "ARG PGVECTOR_SOURCE_URL=https://github.com/pgvector/pgvector/archive/refs/tags/v0.8.1.tar.gz"),
+            ("ADD --checksum=sha256:69f4019389af05dc1c9548deb8628e62878e6e207c03907f2b8af2016472cdaa ${PGVECTOR_SOURCE_URL} /tmp/vector.tar.gz", old_add.replace("https://github.com/pgvector/pgvector/archive/refs/tags/v0.8.1.tar.gz", "${PGVECTOR_SOURCE_URL}")),
+        ],
         "postgres/module.yml": [("\nrevision: 5\n", "\nrevision: 3\n")],
         "postgres/localization.yml": [("\nmodule_revision: 5\n", "\nmodule_revision: 3\n")],
         "postgres/postgres/extensions.sh": [
@@ -405,17 +416,20 @@ class Suite:
                 raise RuntimeError("private fixture Go module metadata changed")
             if not target.exists():
                 shutil.copyfile(original, target)
-        # Core resolves the existing Contract catalog beside the Module root.
-        # A private root must carry that same catalog, not just Go metadata.
-        contracts = self.modules.parent / "contracts"
-        copied_contracts = destination.parent / "contracts"
-        if not copied_contracts.exists():
-            shutil.copytree(contracts, copied_contracts)
-        else:
-            original_files = {path.relative_to(contracts): path.read_bytes() for path in contracts.rglob("*") if path.is_file()}
-            copied_files = {path.relative_to(copied_contracts): path.read_bytes() for path in copied_contracts.rglob("*") if path.is_file()}
-            if original_files != copied_files:
-                raise RuntimeError("private fixture Contract catalog changed")
+        # Keep the same Contract catalog and shared Go source beside the
+        # private Module root. Samba's Hook imports internal/directorymail;
+        # go.mod alone cannot make that repository-local package available.
+        for shared_name in ("contracts", "internal"):
+            original = self.modules.parent / shared_name
+            copied = destination.parent / shared_name
+            if not copied.exists():
+                shutil.copytree(original, copied)
+            else:
+                original_files = {path.relative_to(original): path.read_bytes() for path in original.rglob("*") if path.is_file()}
+                copied_files = {path.relative_to(copied): path.read_bytes() for path in copied.rglob("*") if path.is_file()}
+                if original_files != copied_files:
+                    label = "Contract catalog" if shared_name == "contracts" else "shared internal source"
+                    raise RuntimeError("private fixture " + label + " changed")
         shutil.copytree(self.modules, destination, ignore=shutil.ignore_patterns(".git", "node_modules", "__pycache__"))
         # ensureHookBinary prefers prebuilt binaries over source. Remove only
         # the private PG copy so no cached release binary hides this fault point.
@@ -789,22 +803,28 @@ class Suite:
             argv += ["--location"]
         if cookie:
             argv += ["--cookie", cookie, "--cookie-jar", cookie]
+        config = curl_option("url", url)
         if token:
-            argv += ["--header", "Authorization: Bearer " + token]
+            config += curl_option("header", "Authorization: Bearer " + token)
         for key, value in (headers or {}).items():
-            argv += ["--header", key + ": " + value]
+            config += curl_option("header", key + ": " + value)
         if method:
             argv += ["--request", method]
-        data = None
-        if body is not None:
-            if isinstance(body, (dict, list)):
-                body = json.dumps(body).encode()
-                argv += ["--header", "Content-Type: application/json"]
-            data = body
-            argv += ["--data-binary", "@-"]
-        result = command([*argv, url], data=data, timeout=100).decode().splitlines()
-        payload = output.read_bytes()
-        output.unlink()
+        request_body = self.reports / (name + ".request")
+        try:
+            if body is not None:
+                if isinstance(body, (dict, list)):
+                    body = json.dumps(body).encode()
+                    config += curl_option("header", "Content-Type: application/json")
+                if isinstance(body, str):
+                    body = body.encode()
+                write_private_bytes(request_body, body)
+                argv += ["--data-binary", "@" + str(request_body)]
+            result = command([*argv, "--config", "-"], data=config.encode(), timeout=100).decode().splitlines()
+            payload = output.read_bytes()
+        finally:
+            request_body.unlink(missing_ok=True)
+            output.unlink(missing_ok=True)
         if not raw:
             try:
                 payload = json.loads(payload) if payload else None
@@ -826,17 +846,23 @@ class Suite:
     def sql(self, consumer, statement, password=None):
         e, prefix = self.envs[consumer], consumer.upper()
         value = password if password is not None else e[prefix + "_DB_PASSWORD"]
-        return self.docker("exec", "-i", "-e", "PGPASSWORD=" + value, self.prefix + "postgres", "psql", "-X", "-h", "127.0.0.1",
-                           "-U", e[prefix + "_DB_USERNAME"], "-d", e[prefix + "_DB_NAME"], "-At", "-v", "ON_ERROR_STOP=1",
-                           data=statement.encode()).decode().strip()
+        return self.password_sql(value, e[prefix + "_DB_USERNAME"], e[prefix + "_DB_NAME"], statement)
+
+    def password_sql(self, password, user, database, statement):
+        # The test driver follows the same argv boundary as the real provider.
+        # psql consumes the remaining stdin after the shell reads one secret.
+        if not password or "\n" in password or "\r" in password:
+            raise ValueError("expected a generated single-line database credential")
+        script = 'IFS= read -r PGPASSWORD; export PGPASSWORD PGPASSFILE=/dev/null; exec psql -X -w -h 127.0.0.1 -U "$1" -d "$2" -At -v ON_ERROR_STOP=1'
+        return self.docker("exec", "-i", self.prefix + "postgres", "sh", "-c", script,
+                           "immich-workspace-sql", user, database,
+                           data=(password + "\n" + statement).encode()).decode().strip()
 
     def provider_sql(self, statement):
         e = self.envs["postgres"]
         # Restricted settings are checked as the Provider administrator over
         # private TCP. Application roles receive no monitoring/settings grant.
-        return self.docker("exec", "-i", "-e", "PGPASSWORD=" + e["POSTGRES_PASSWORD"], self.prefix + "postgres", "psql", "-X", "-h", "127.0.0.1",
-                           "-U", e["POSTGRES_USER"], "-d", "postgres", "-At", "-v", "ON_ERROR_STOP=1",
-                           data=statement.encode()).decode().strip()
+        return self.password_sql(e["POSTGRES_PASSWORD"], e["POSTGRES_USER"], "postgres", statement)
 
     def samba(self, *args):
         # Match the existing IAM-matrix LDAP/audit helper; no DSDB bypass.
@@ -844,7 +870,17 @@ class Suite:
 chmod 0600 "$auth_file"
 printf "username = %s\\npassword = %s\\n" "$SAMBA_DC_ADMIN_NAME" "$SAMBA_DC_ADMIN_PASSWORD" >"$auth_file"
 samba-tool "$@" -H ldap://127.0.0.1 -A "$auth_file"'''
-        return self.docker("exec", self.prefix + "samba_dc", "bash", "-lc", script, "immich-workspace-e2e", *args).decode()
+        data = None
+        if args[:2] == ("user", "add") and len(args) >= 4 and not args[3].startswith("--"):
+            password = args[3]
+            if not password or "\n" in password or "\r" in password:
+                raise ValueError("expected a generated single-line directory credential")
+            # Native samba-tool prompts twice when its positional password is
+            # absent. Without a tty getpass reads the attached stdin securely.
+            args = (*args[:3], *args[4:])
+            data = (password + "\n" + password + "\n").encode()
+        return self.docker("exec", "-i", self.prefix + "samba_dc", "bash", "-lc", script,
+                           "immich-workspace-e2e", *args, data=data).decode()
 
     def directory_sync(self, *args, **kwargs):
         raise NotImplementedError("use immich-casdoor-workspace-e2e.py and its native provider checks")
@@ -934,13 +970,13 @@ samba-tool "$@" -H ldap://127.0.0.1 -A "$auth_file"'''
         path = self.reports / name
         path.write_bytes(content)
         # curl -F supplies the real multipart upload shape used by the client.
-        argv = ["curl", "--silent", "--show-error", "--noproxy", "*", "--cacert", self.ca, "--fail-with-body",
-                "--header", "Authorization: Bearer " + token]
+        argv = ["curl", "--silent", "--show-error", "--noproxy", "*", "--cacert", self.ca, "--fail-with-body"]
         p = urllib.parse.urlsplit(self.app)
         argv += ["--resolve", f"{p.hostname}:{p.port}:{self.args.host_ip}"]
         for key, value in {"deviceAssetId": name, "deviceId": self.prefix, "fileCreatedAt": "2026-10-03T00:00:00Z", "fileModifiedAt": "2026-10-03T00:00:00Z"}.items():
             argv += ["--form-string", key + "=" + value]
-        result = json.loads(command([*argv, "--form", f"assetData=@{path};type={mime}", self.app + "/api/assets"]))
+        config = curl_option("url", self.app + "/api/assets") + curl_option("header", "Authorization: Bearer " + token)
+        result = json.loads(command([*argv, "--form", f"assetData=@{path};type={mime}", "--config", "-"], data=config.encode()))
         return result["id"]
 
     def runtime(self, *, allow_empty=False):

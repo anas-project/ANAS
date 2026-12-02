@@ -14,7 +14,7 @@
 拥有的 guest helper、systemd unit 和 runner 配置；发布流水线只需提供已单独固定摘要的
 `forgejo-runner` 二进制文件。消费者不能传入脚本路径、URL、alias 或 root hook。
 
-recipe 可加 `--chinese-build-speedup`，将 Debian bootstrap URL 固定为阿里云镜像，并在
+recipe 可加 `--chinese-build-speedup`，将 Debian bootstrap URL 固定为清华 TUNA镜像，并在
 `post-unpack`、软件包安装之前转换 Debian `.list`/`.sources` 主源与安全源，保留签名配置、
 suites 和 components。该执行顺序对应 [distrobuilder 的包管理流程](https://github.com/lxc/distrobuilder/blob/main/distrobuilder/main_incus.go)。
 发布脚本读取 `CHINESE_BUILD_SPEEDUP=true` 后传递此参数，手工 guest `provision.sh` 使用同一

@@ -30,6 +30,8 @@ on a code exactly nothing.
 - [admin local](#admin-local)
 - [module](#module)
 - [host actions](#host-actions)
+- [doctor](#doctor)
+- [console register](#console-register)
 - [help](#help)
 
 ---
@@ -84,6 +86,11 @@ whole-directory copying as its only mode.
 was treated as `write`, which made `--shell-init=yes` silently taking effect
 indistinguishable from silently not taking effect.
 
+With no path, no `-y`, `--json`, `--config` or `--shell-init`, and a terminal on stdin, `anas init`
+runs the guided setup (see the usage guide) and prints no JSON; everything else behaves as above.
+The note that Btrfs quotas start switched off is now a `notice` (`home_limits_need_quota`), not a
+`warning`.
+
 | code | Exit code | When |
 | --- | --- | --- |
 | `workspace_exists` | 4 | The target is already a workspace |
@@ -113,10 +120,11 @@ and sensitivity taint. Secret plaintext enters neither the output nor a module
   "api_version": "anas.dev/cli/v1", "ok": true,
   "config": "/data/ws/config.yml",
   "module_root": "/srv/anas/modules",
-  "modules": ["samba_dc", "postgres", "authentik", "nextcloud"],
+  "modules": ["samba_dc", "postgres", "casdoor", "nextcloud"],
   "iam": {
-    "provider": "authentik",
-    "consumers": [{ "module": "nextcloud", "interface": "oidc" }]
+    "provider": "casdoor",
+    "providers": { "oidc": "casdoor" },
+    "consumers": [{ "module": "nextcloud", "interface": "oidc", "provider": "casdoor" }]
   },
   "capability_bindings": { "nextcloud": { "relational_database": "postgres" } },
   "module_plans": {
@@ -133,7 +141,9 @@ and sensitivity taint. Secret plaintext enters neither the output nor a module
 
 `iam.provider` is `null` rather than absent when nobody consumes the capability —
 a caller always gets the key and never has to tell "there is no IAM" apart from
-"this version does not report IAM".
+"this version does not report IAM". It is also `null` when `identity.iam` splits
+protocols and both IAMs have consumers; `iam.providers` always maps each bound
+protocol to its IAM, and each consumer's `provider` names the IAM it binds.
 
 `module_plans` likewise always exists and is an object; it is `{}` when no module
 returned plan metadata. Its first-level keys are module names, and the second
@@ -171,7 +181,7 @@ Pins the resolution result and writes `<config>.lock.yml`.
   "workspace": "/data/ws", "config": "/data/ws/config.yml",
   "lock_path": "/data/ws/config.lock.yml",
   "modules": [{ "name": "postgres", "version": "16.4.0", "revision": 1, "app_version": "16.4", "digest": "sha256:…" }],
-  "iam": { "provider": null, "consumers": [] },
+  "iam": { "provider": null, "providers": {}, "consumers": [] },
   "capability_bindings": {},
   "snapshot": { "backend": "btrfs", "keep_auto": 5 }
 }
@@ -322,7 +332,7 @@ outside the chain are not using it.
   "api_version": "anas.dev/cli/v1", "ok": true,
   "workspace": "/data/ws", "action": "stop",
   "deployment_id": "20260731T101500Z-a1b2c3d4",
-  "modules": ["postgres", "authentik", "traefik"]
+  "modules": ["postgres", "casdoor", "traefik"]
 }
 ```
 
@@ -1091,6 +1101,68 @@ duplicate fields, case aliases, trailing objects and oversized input. The server
 the completed plan; the executor independently claims it and reobserves host impact before effects.
 Expired or drifted plans must be displayed and approved again. No automatic apply/retry or root-password
 channel is introduced. Raw tokens never enter the job or audit journal.
+
+## doctor
+
+```
+anas doctor [--install [--docker-source distro|docker-ce] [--chinese-speedup] [-y]] [--json]
+```
+
+Checks whether the host meets ANAS's requirements. With `--install`, installs a missing Docker
+Engine, Docker Compose v2 and btrfs-progs on Debian and Ubuntu. It lists packages, files and
+commands and asks for confirmation first (`-y` without a terminal), using sudo when not root.
+
+```json
+{
+  "api_version": "anas.dev/cli/v1", "ok": true,
+  "checks": [
+    {"id": "platform", "level": "ok", "summary": "Ubuntu 26.04 LTS, amd64"},
+    {"id": "docker_access", "level": "warning", "summary": "…", "fix": "sudo usermod -aG docker nan   (…)"}
+  ],
+  "installed": []
+}
+```
+
+`level` is `ok` / `note` / `warning` / `error`; an `install` field means `--install` can fix the
+check. `id` is one of `platform`, `docker`, `docker_access`, `compose`, `btrfs`, `sudo`, `anasd`.
+
+| code | Exit code | When |
+| --- | --- | --- |
+| `environment_incomplete` | 4 | Some check is still at `error`; under `--json`, `detail.checks` carries every result |
+| `install_unsupported` | 4 | Not Debian/Ubuntu, or the release codename is unknown |
+| `confirmation_required` | 3 | Installation needs confirmation, no `-y`, stdin not a terminal, or it was declined |
+| `install_failed` | 1 | Writing a file or running an install command failed |
+
+## console register
+
+```
+anas console register WORKSPACE [--id ID] [--config /etc/anas/anasd.yml] [-y] [--json]
+```
+
+Runs as root. Registers an existing workspace in the anasd configuration, regenerates
+`ReadWritePaths` in `anasd.service.d/50-anas-workspaces.conf` from every workspace and backup target
+(paths under `/var/lib/anas`, `/srv/anas` and `/srv/anas-backups` need none), runs
+`systemctl daemon-reload` when that file changed, and restarts a running anasd after confirmation.
+`--id` defaults to the directory name (lower-cased, invalid characters replaced with `-`).
+
+```json
+{
+  "api_version": "anas.dev/cli/v1", "ok": true,
+  "workspace_id": "data", "workspace": "/data", "config_path": "/etc/anas/anasd.yml",
+  "changed": true, "write_paths_drop_in": "/etc/systemd/system/anasd.service.d/50-anas-workspaces.conf",
+  "extra_write_paths": ["/data"], "restarted": true
+}
+```
+
+| code | Exit code | When |
+| --- | --- | --- |
+| `root_required` | 4 | Not root; retry with sudo |
+| `workspace_missing` | 4 | The path has no `.anas/` |
+| `workspace_id_taken` / `workspace_already_registered` | 4 | The ID points elsewhere, or the directory is registered under another ID |
+| `workspace_path_unsupported` | 4 | The path contains whitespace, quotes or backslashes, which a systemd unit cannot list |
+| `console_config_unavailable` / `console_config_invalid` | 4 | The anasd configuration cannot be read, or would be invalid after registering |
+| `confirmation_required` | 3 | anasd must restart, no `-y`, stdin not a terminal |
+| `write_failed` / `systemd_reload_failed` / `anasd_restart_failed` | 1 | A write or systemd operation failed |
 
 ## help
 

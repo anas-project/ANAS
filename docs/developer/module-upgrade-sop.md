@@ -12,7 +12,7 @@
 - 是否有安全修复、弃用项或必须按顺序经过的中间版本；
 - 语言、locale、时区和日期格式是否变化。
 
-任何运行时上游或附带组件变化都必须提升 Module `version` 或 `revision`。上游版本变化时更新 `version` 并把 `revision` 重置为 `1`；仅 ANAS 打包变化时递增 `revision`。上游版本无法规范化为 SemVer 时同步维护 `app_version`。
+任何运行时上游或附带组件变化都必须提升 Module `version` 或 `revision`。上游版本变化时更新 `version`，新版本通常从 `revision: 1` 开始；已验收候选保留其声明号。仅 ANAS 打包变化时，发布流程取当前声明号与上次成功发布号加一的较大值；具体规则见[发布流程](release.md)。上游版本无法规范化为 SemVer 时同步维护 `app_version`。
 
 ## 2. 优先使用幂等升级
 

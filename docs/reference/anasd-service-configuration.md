@@ -60,11 +60,12 @@ trusted_proxy:
 | `api_version` | 必须是 `anas.console-config/v1`。 |
 | `mode` | `lan`（默认）或 `loopback`。这是静态策略，不随管理员、证书、IAM、Traefik、网卡或 workspace 状态变化。 |
 | `port` | 固定管理端口，默认 `8080`，范围 `1..65535`；同一端口承载受状态限制的 HTTP 与 TLS。 |
-| `host_actions` | 默认 `false`。显式连接已安装的 root/root Linux anasd 服务、固定宿主 socket 和同版本动作注册表；要求至少一个 workspace、管理端口不低于 1024 和正式 version/commit 构建。不接受身份、socket 路径或处理器覆盖，也不代表 compute 已验收。 |
+| `host_actions` | 默认 `false`。显式连接已安装的 Linux anasd、固定宿主 socket 和同版本动作注册表；默认 root/root，v4 可登记固定非 root 账号用于 runtime 动作；要求至少一个 workspace、管理端口不低于 1024 和正式 version/commit 构建。不接受身份、socket 路径或处理器覆盖，也不代表 compute 已验收。 |
 | `allowed_dns_hosts` | 额外允许的精确 ASCII DNS Host；不接受 IP、端口或 wildcard。数值 Host 仍必须等于该连接实际命中的本机地址。 |
 | `console_store` | 审计、单向 capability state、认证与任务事件状态的绝对路径；目录为 `0700`、私有状态文件为 `0600`，且必须在所有注册 workspace 之外，避免 snapshot/backup/restore 覆盖控制面状态。 |
 | `workspaces` | 服务端注册的 `id -> absolute path`；客户端 API 只提交 ID。workspace 必须已存在并包含 `.anas/`。 |
 | `service_api` | 可选的服务身份授权与私有令牌文件交付配置，包含 `credentials_dir` 和 `clients`。令牌只授权显式服务 API，不映射控制台 owner；完整配置见[服务 API](/architecture/service-api)。目录必须在 workspace、备份目标之外，建议 `/var/lib/anas/service-clients`。 |
+| `workspaces[].runtime_file_access_root` | 可选，由 root 管理员准确登记 `<workspace>/userdata`；宿主资源动作读取当前冻结文件声明及 root-owned receipt 后核验实际目录/身份。当前 profile 仅只读绑定 workspace/userdata，不写用户文件。旧字段不接受；浏览器/服务请求不能指定路径。 |
 | `backup_targets` | root 注册的 `id -> absolute path` 备份目的地 allowlist；浏览器和 API 只能选择 ID，不能提交或覆盖宿主路径。ID 与路径都必须唯一，目标不得与 `console_store`、任何 workspace 或其他目标重叠。 |
 | `tls.lego` | lego 发布的长期证书、私钥、issuer、trust bundle、独立 `anas-internal-ca.crt` 和 `.issuer` marker。`anasd` 只消费并验证这些文件，不签发长期证书。 |
 | `tls.temporary` | 可选的临时自签叶证书路径和显式 SAN；至少给出一个 `dns_names` 或具体 `ip_addresses`，不做主机名、网卡或环境变量发现。文件名必须是示例中的固定名称，供显式 CLI 生成。 |
@@ -75,6 +76,10 @@ trusted_proxy:
 | `trusted_proxy.client_ca` / `client_spki_sha256` | 验证 Traefik 客户端证书的 root-owned CA 文件，以及允许的叶公钥 SPKI SHA-256（64 位小写 hex）。CA 验证与 SPKI allowlist 必须同时通过。 |
 
 `tls.lego` 与 `tls.temporary` 都配置时，验证通过的 lego 证书优先。每次 TLS 握手都经动态 `GetCertificate` 读取当前验证快照；新 pair 只有在私钥匹配、有效期、ServerAuth、SAN、链和 issuer marker 全部通过后才原子切换。更新失败会继续使用 last-known-good，不会回退到临时证书或扩大明文能力。
+
+服务身份可显式登记 `runtime.instances.control`，范围必须是已有 workspace 与准确 Module 名，只授权该 Module 已冻结实例的 inspect/start/stop；不授予 Docker exec/create、宿主命令或限流池准备权限。已注册服务的停用和缩权继续在每次请求及写操作前后重查，不扩大控制台 owner 权限。
+
+对于已由非 root 控制面准备的文件实例，root 管理进程读取当前工作区已有的私有运行状态，并锁定同一生命周期文件；目录、属主、0600 单链接文件与路径对象均需匹配，缺失或变化则拒绝。它不会创建另一套状态、自动改属主，或把实际应用 UID 改成 root。工作区路径仍来自 root 管理的注册，不由服务请求提供；这不改变 TLS 私钥必须由 root 保持0600的要求。
 
 端口、模式、Host、workspace、store、受信代理、TLS 路径和服务凭据目录在 `anasd` 启动时固定，修改后必须重启。服务 API 每次鉴权与令牌维护会重新读取宿主配置中的客户端启用状态与授权范围，缩权或停用立即用于下一次请求；配置读取失败拒绝服务请求。证书路径指向的直连服务证书制品也是例外：进程会在后续 TLS 握手重新校验并热切换，无需重启。
 
@@ -93,8 +98,9 @@ last-known-good 只保存在当前 `anasd` 进程内；服务重启后仍必须�
 `host_actions: false` 时不启动宿主动作队列、不暴露宿主动作 HTTP 路由，现有 root 部署保持原行为。
 显式开启后，`anasd` 在 HTTP 监听前启动同进程的 `HostActionService`，复用原 `console_store`、
 执行租约、授权存储与审计；队列就绪后才装配接口。固定宿主 socket 缺失、
-非 root/root 进程、非 Linux 或开发版本均不能开启这条路径。hostd 的 socket 为 root:root 0600，
-只接受 root/root 对端，不再核验调用方属于哪个 systemd 单元（2026-09-30 身份链简化）。配置开关不证明
+非 Linux、开发版本或未登记身份均不能开启这条路径。v3 为 root:root 0600；v4 显式登记
+服务 UID/主 GID，socket 为 root:登记组 0660，非 root 仅能使用 runtime 动作及本人结果查询，
+工作区必须登记且归服务 UID 所有。Incus 仍 root-only，不核验调用方属于哪个 systemd 单元。配置开关不证明
 Incus 或 compute ready。
 
 新增接口为 `POST /api/v1/workspaces/{ws}/host/actions/incus.status`，只接受空 JSON 对象 `{}`
@@ -129,9 +135,16 @@ TLS、已认证 owner 下可见，直连与受信代理使用同一队列；沿�
 
 正式 Release 的 `anasd.service` 显式使用 `User=root`/`Group=root`，设置 `UMask=0077`、
 `NoNewPrivileges=true`、`ProtectSystem=strict`，并把默认可写范围限制为控制面状态、标准
-workspace 与备份根：`/var/lib/anas`、`/srv/anas`、`/srv/anas-backups`。如果服务配置使用
-其他 workspace、backup target 或 console store，管理员必须用 systemd drop-in 为精确目录
-扩展 `ReadWritePaths`；不能通过移除 `ProtectSystem` 把整台主机重新变为可写。
+workspace 与备份根：`/var/lib/anas`、`/srv/anas`、`/srv/anas-backups`。其他 workspace 或
+backup target 用 `sudo anas console register WORKSPACE` 登记时，ANAS 按 `workspaces` 与
+`backup_targets` 重新生成 `/etc/systemd/system/anasd.service.d/50-anas-workspaces.conf`，只为
+这些精确目录扩展 `ReadWritePaths`，然后重启 anasd；该文件由命令生成，不要手改。手工编辑
+`anasd.yml` 登记其他路径或改用其他 console store 时，管理员须自行写 drop-in。不能通过移除
+`ProtectSystem` 把整台主机重新变为可写。
+
+主目录在服务内只读（`ProtectHome=read-only`），因此控制台发起的 Module 更新/同步任务把包缓存写到
+systemd 管理的 `/var/cache/anas/modules`（`CacheDirectory=anas`，并设置 `ANAS_MODULE_CACHE`）。
+命令行以 root 运行时仍使用 `~/.cache/anas/modules`；两处缓存的 Module 视图对服务都可读。
 
 确认 ledger 由 `RuntimeDirectory` 在 `/run/anas/confirmations` 准备，权限 `0700`，同一次开机内重启
 保留确认消费记录。hostd 的调用记录在它自己的 `/var/lib/anas-hostd/invocations`，保留 30 天。执行实际软件包

@@ -62,6 +62,125 @@ shell profile is the easiest way to point one at the wrong deployment.
 
 ## 2. First run
 
+### First-time setup in the console
+
+When the console (anasd) was installed with `install.sh`, the first workspace can be created in the
+browser without a terminal. Run `sudo anas console token` on the server to create a one-time token,
+open the management port and enter it. While there is no workspace, the overview shows
+**First-time setup**:
+
+1. **Check the server**: first choose the owner, the ordinary login account that will own the
+   workspace directory and run `anas` commands in a terminal (by default the user who ran `sudo`
+   during installation). The checks are those of `anas doctor`, plus whether that account is in the
+   `docker` group. Missing Docker, Docker Compose v2 or btrfs-progs, and an owner outside the
+   `docker` group, are listed under **Needs fixing**: choose where Docker comes from (distribution
+   packages or docker-ce) and whether to download from the Tsinghua TUNA mirror, then plan the
+   fixes. The plan lists the packages, files and commands (including `usermod -aG docker USER`;
+   docker group members are effectively root); nothing runs until you confirm, the page shows the
+   current step and the server's output, and the server is checked again afterwards. After joining
+   the docker group the owner has to log in to the server again before it applies in a terminal.
+2. **Create the workspace**: choose the directory. The page lists the
+   server's disks and free space, and applies the terminal's rules: system directories are refused,
+   a non-empty directory shows its content and needs **Use this directory anyway**, and a directory
+   outside Btrfs lists the features that will be missing and needs to be accepted. After you confirm
+   the plan, the console creates the directory for the owner, runs `anas init` as the owner, then
+   registers it in `/etc/anas/anasd.yml` and grants write access, with the same result as
+   `anas init` plus `anas console register` in a terminal.
+3. **Finish**: the console restarts once to load the workspace and the page reloads. A new workspace
+   has no Module definitions yet; the first visit to the Modules page downloads them from the Module
+   source, showing progress and activity, and then you choose Modules and continue with
+   configuration and deployment.
+
+Setup is available only while no workspace is registered; later workspaces are created in a
+terminal. With `ANAS_WEB_SETUP=0` at installation, a console running as a non-root account, or a
+service configuration without `host_actions`, the page shows the terminal steps and why. Every step
+is recorded as a job in the audit log. To undo: remove software with `sudo apt remove` and the docker group membership with `sudo gpasswd -d USER docker`; to remove the
+workspace registration, delete it from `/etc/anas/anasd.yml`, run `sudo anas console register` for a
+remaining workspace (or delete `/etc/systemd/system/anasd.service.d/50-anas-workspaces.conf`), and
+restart anasd.
+
+### Guided setup
+
+Typing plain `anas init` (no path, no other arguments) in a terminal, as your usual non-root user,
+starts a guided setup:
+
+1. **Check the host**: the same checks as `anas doctor` — system, Docker, Docker Compose v2,
+   whether the current user can use Docker, btrfs-progs and anasd. When installable software is
+   missing it offers to install it: Docker from the distribution's packages or from Docker's
+   docker-ce repository, optionally downloaded from the TUNA mirror in mainland China. It lists
+   every package, file and command first and runs them only after you confirm.
+2. **Choose the directory**: `/srv/anas` by default. A directory that is already a workspace or
+   already contains `config.yml` must be replaced by another. A non-empty directory is listed and
+   you are asked for another one unless you explicitly choose to use it anyway. A missing
+   directory is created after you agree; when its parent belongs to root (such as `/srv`), sudo
+   creates just that directory and hands it to you, which may ask for your password. Everything
+   inside the workspace is created by you.
+3. **Filesystem**: on Btrfs it says what is available. Off Btrfs it lists what will not be
+   (snapshots and data restore, automatic pre-upgrade snapshots, incremental backups, per-user
+   Home disk usage limits) and continues only if you confirm; otherwise you choose another
+   directory.
+4. **Configuration**: give the path of an existing external configuration to import, or leave it
+   empty for a skeleton; optionally write `ANAS_WORKSPACE` into your shell profile.
+5. **Register with the console**: when anasd is installed it offers to register the workspace,
+   running `anas console register` through sudo (below).
+
+A path, `-y`, `--json` or a non-terminal stdin skips the guide and keeps the scriptable behaviour
+described below.
+
+### Checking the host: `anas doctor`
+
+```bash
+anas doctor                                    # check only
+anas doctor --install                          # install missing software, join the docker group (Debian, Ubuntu)
+anas doctor --install --docker-source docker-ce --chinese-speedup
+```
+
+Each result is ok, note, warning (needs attention) or error (required software missing).
+Automatic installation supports Debian and Ubuntu; elsewhere doctor only checks and says what to
+install. `--docker-source` is `distro` (default: `docker.io` and the Compose v2 package, updated
+with the system) or `docker-ce` (Docker's repository; ANAS ships and verifies Docker's signing key
+and writes `/etc/apt/sources.list.d/docker.sources`). `--chinese-speedup` downloads from
+`https://mirrors.tuna.tsinghua.edu.cn`: distribution packages are read through a separate apt
+configuration under `/etc/anas/apt-mirror/`, leaving the host's apt sources unchanged, and a
+docker-ce source points at TUNA too.
+
+doctor checks whether the account that runs the command (the user behind `sudo`, when run through
+it) is in the `docker` group. If not, that is a warning, and the `--install` plan includes
+`usermod -aG docker USER`, listed with the other steps and run only after you confirm. Docker group
+members are effectively root, which the plan says; the membership applies after logging in again.
+
+With anasd running as root, `install.sh` creates an `anas` group, and doctor and the setup wizard also
+check that the owner is in it (check `anas_access`); the fix plan includes `usermod -aG anas USER`. After setup, the console shows a banner with the command while the owner is still outside the group.
+Members of the `anas` group can run any anas operation as root through anasd's terminal socket
+(`/run/anas/cli/anasd.sock`), which the plan says as well. Terminal `anas` commands
+are handed to anasd (see [Command line through anasd](/architecture/cli-via-anasd)): output, confirmation
+prompts and exit codes are the same as a direct run, each command shows up in the console job list as
+`terminal.command`, and commands that change the workspace queue behind the console's changes. Files
+created in the workspace therefore all belong to root, and the owner hits no permission errors later.
+A workspace not registered with anasd still runs directly as the current user. `-c` and path arguments
+must stay inside the workspace; `--root`, `--module-root` and `--cache-dir` need `sudo anas`. When anasd
+does not answer, ordinary users' commands are refused and `sudo anas` runs them directly after a notice.
+`anas console ping` checks the path: whether anasd answers, whether this account may use it, and which
+workspaces are registered. To undo: `sudo gpasswd -d USER anas`.
+
+### Registering with the console: `anas console register`
+
+The console (anasd) shows only the workspaces registered in `/etc/anas/anasd.yml`. When `anas init` runs in a terminal (with or without a path, and without `-y` or `--json`) and anasd is installed, it offers to register before it exits; you can also run:
+
+```bash
+sudo anas console register /srv/anas           # the ID defaults to the directory name; use --id to choose
+```
+
+It adds the workspace to `anasd.yml` (keeping the file's other content and permissions). When the
+workspace is outside `/srv/anas` and `/srv/anas-backups`, it regenerates
+`/etc/systemd/system/anasd.service.d/50-anas-workspaces.conf` from every workspace and backup
+target in `anasd.yml`: the anasd service runs with `ProtectSystem=strict`, so only listed
+directories are writable, and the installer can list only the default paths. Finally it restarts
+anasd, which interrupts running console jobs (confirm, or pass `-y`). Registering the same
+directory again changes nothing.
+
+### Scripted use
+
 Prepare an external configuration outside the workspace and import it during initialization:
 
 ```bash
@@ -73,7 +192,9 @@ source. Without `--config`, it writes a skeleton instead. For an existing worksp
 `anas config import ./anas.yml -w /srv/anas`. On Btrfs it makes
 `data/` and `userdata/` separate subvolumes. Ordinary snapshots include only
 `data/`; backups include `userdata/` by default. Off Btrfs it says which
-capabilities will be unavailable and asks before continuing.
+capabilities will be unavailable (snapshots, data restore, automatic
+pre-upgrade snapshots, and per-user Home disk usage limits) and asks before
+continuing.
 
 When the external file selects `module_source: cn` and omits `global.chinese_speedup`, managed state
 persists `module_source: official-cn` and `global.chinese_speedup: true`, which renders as
@@ -381,8 +502,10 @@ images referenced by the frozen Compose files unless they are already local.
 
 ## 8. What needs root, and why
 
-`anas` runs as an ordinary user. Three operations do not, and it says so rather
-than escalating by itself:
+`anas` runs as an ordinary user. The guided `anas init` and `anas doctor --install` call sudo
+only after you confirm, and only to install software, create the workspace directory under a
+root-owned parent and register it with anasd; they list what will run first. Beyond that, three
+operations do not work without root, and it says so rather than escalating by itself:
 
 | Operation | Why |
 | --- | --- |
@@ -416,8 +539,29 @@ Everything works except the snapshot-dependent parts:
 - no `snapshot` commands, and no automatic pre-upgrade snapshot
 - no `rollback` protection from data restore — `rollback` itself still works
 - backups run in `copy` mode only, which needs privilege once services have run
+- no disk usage limits for each user's Home or the shared directory
 
 `anas init` says this at the point where you can still choose a different disk.
+
+### Disk usage limits for each user's Home
+
+On Btrfs, Samba FS makes each user's Home and the shared directory separate subvolumes, and an administrator sets a limit for each person (and the shared directory) in the portal. Usage limits start off; an administrator turns them on or off under "Disk usage limits" on the portal's Users page:
+
+- On enables Btrfs quota accounting (`btrfs quota enable`). With a lot of existing data the first count takes a while; recorded limits take effect once it finishes.
+- Off is `btrfs quota disable`: every limit stops at once and usage is no longer counted. Core keeps the recorded limits and they come back when limits are turned on again. Quota accounting applies to the whole filesystem and adds a little write overhead.
+
+The portal reads and writes usage and limits through Core's service API. root has to set this up once on the host; until then the page only says storage usage is unavailable:
+
+1. In `/etc/anas/anasd.yml`, turn on `host_actions`, register `runtime_file_access_root: <workspace>/userdata` for the workspace, and register the portal client with the `userdata.limits.read` and `userdata.limits.write` grants (resource `userdata` only) as described in [Service API](/en/architecture/service-api). Restart anasd.
+2. Run `sudo /usr/local/lib/anas/anas-hostd --runtime-write-profile`, review the output, save it as a drop-in under `/etc/systemd/system/anas-hostd@.service.d/`, and run `systemctl daemon-reload`. Turning quotas on or off and writing a limit need write access to `<workspace>/userdata`, which the host action service does not have by default.
+3. Set the portal's `service_api_url`, `service_api_workspace` and `service_api_credentials_dir`, then apply. The portal server must resolve anasd's name and verify its certificate with the deployment CA.
+
+Once on:
+
+- The portal's Account page shows a person's own usage and limit. Administrators change a person's limit on the user's detail page and the shared directory's limit on the user list. 0 means no limit; a limit cannot be below current usage.
+- The kernel enforces the limit: writes through SMB or any module report the disk as full.
+- Moving a file within one's own Home is instant; moving it to the shared directory crosses subvolumes, so Samba clones it and the usage counts against the shared directory.
+- Snapshots and backups save each of these subvolumes separately. After a restore the limits must take effect again: the portal shows "The configured limit is not in effect", and an administrator saves it once more.
 
 ---
 

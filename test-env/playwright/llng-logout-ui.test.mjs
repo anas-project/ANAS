@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {chromium, expect} from '@playwright/test';
 
 let browser;
-before(async () => {browser = await chromium.launch({headless: true});});
+before(async () => {browser = await chromium.launch({headless: true, ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} : {})});});
 after(async () => {await browser?.close();});
 const portal = 'https://portal.example.test', iam = 'https://auth.example.test';
 const source = new URL('../../modules/user_portal/portal/ui/', import.meta.url);
@@ -46,11 +46,11 @@ for (const outcome of ['confirmed', 'failed', 'unavailable']) {
         await expect(page.getByText('Provider unavailable')).toBeVisible();
         await page.goto(portal + '/signed-out');
       }
-      await expect(page.locator('body[data-page=signed-out]')).toHaveCount(1);
-      if (outcome === 'confirmed') await expect(page.getByText('The sign-outs listed above are confirmed.', {exact: true})).toBeVisible();
+      await expect(page.locator('body[data-page=login]')).toHaveCount(1);
+      if (outcome === 'confirmed') await expect(page.getByText('This browser has signed out of IAM and the connected applications.', {exact: true})).toBeVisible();
       else await expect(page.getByRole('button', {name: 'Retry sign-out', exact: true})).toBeVisible();
       expect(privateCalls).toBe(0);
-      expect(new URL(page.url()).pathname).toBe('/signed-out');
+      expect(new URL(page.url()).pathname).toBe('/');
     } finally {await context.close();}
   });
 }

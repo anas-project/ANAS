@@ -32,7 +32,7 @@
 - 级别：`unit`
 - 覆盖需求：`TESTAUTO-R-002`、`TESTAUTO-R-003`、`TESTAUTO-R-004`
 - 需求复核摘要：`sha256:cddf7bd5e986bd30b8cd12b0345a9539abadf5177a057bccacf032e10840ea0c`
-- 实现复核摘要：`sha256:5ba6ec10b3e03aac7e2f9ecb0e8c9a56c9d2877c6d87c881da60351bd1265f7c`
+- 实现复核摘要：`sha256:53d9c9c970337534881357846ce3d421ef42bc8b1c69079ed699a6385a646c54`
 - Fixture：临时仓库中的需求矩阵、计划和 cases.yml
 - 目标能力：`go`、`filesystem`
 - Oracle 来源：`error-contract`、`filesystem`
@@ -80,7 +80,7 @@ go test ./internal/testcasecatalog
 - 级别：`unit`
 - 覆盖需求：`TESTAUTO-R-005`、`TESTAUTO-R-006`
 - 需求复核摘要：`sha256:76f8dc8d79ef0f639a6e5c925c2ee276edc8024aa39d72dbae6eb5686b5b39d3`
-- 实现复核摘要：`sha256:5ba6ec10b3e03aac7e2f9ecb0e8c9a56c9d2877c6d87c881da60351bd1265f7c`
+- 实现复核摘要：`sha256:53d9c9c970337534881357846ce3d421ef42bc8b1c69079ed699a6385a646c54`
 - Fixture：带 TEST_CASES 标记和可发现命令的临时仓库
 - 目标能力：`go`、`filesystem`
 - Oracle 来源：`error-contract`、`filesystem`
@@ -130,7 +130,7 @@ go test ./internal/testcasecatalog
 - 级别：`unit`
 - 覆盖需求：`TESTAUTO-R-007`
 - 需求复核摘要：`sha256:cd6c1645cdf9ea27694d84edbb6c906a466bd3acc7adb963147a89f99f7da09f`
-- 实现复核摘要：`sha256:5ba6ec10b3e03aac7e2f9ecb0e8c9a56c9d2877c6d87c881da60351bd1265f7c`
+- 实现复核摘要：`sha256:53d9c9c970337534881357846ce3d421ef42bc8b1c69079ed699a6385a646c54`
 - Fixture：可生成 README 的临时用例 catalog
 - 目标能力：`go`、`filesystem`
 - Oracle 来源：`filesystem`、`error-contract`
@@ -177,7 +177,7 @@ go test ./internal/testcasecatalog
 - 级别：`unit`
 - 覆盖需求：`TESTAUTO-R-008`
 - 需求复核摘要：`sha256:5ac5cd27bd4e9a3828c722a52a56590588a2249ced5fb1164ed01496bf649d07`
-- 实现复核摘要：`sha256:5ba6ec10b3e03aac7e2f9ecb0e8c9a56c9d2877c6d87c881da60351bd1265f7c`
+- 实现复核摘要：`sha256:53d9c9c970337534881357846ce3d421ef42bc8b1c69079ed699a6385a646c54`
 - Fixture：已记录逐用例需求摘要的临时 catalog
 - 目标能力：`go`、`sha256`、`filesystem`
 - Oracle 来源：`return-value`、`error-contract`
@@ -224,7 +224,7 @@ go test ./internal/testcasecatalog
 - 级别：`ci`
 - 覆盖需求：`TESTAUTO-R-009`、`TESTAUTO-R-010`
 - 需求复核摘要：`sha256:9026ea47af3e93372dc297407d2bd96e86c807a87cd59d2ea005cf089011cb56`
-- 实现复核摘要：`sha256:c7c96f3f633ff21ace9de85866d10bf5394a4b01c32e861276f1aba60503616f`
+- 实现复核摘要：`sha256:6c22265d484fcb8b8838404c0b30d786f1d006a00915372b404fb2598d144f91`
 - Fixture：Agent 提交的完整 Go、Shell、Python 或 Playwright 测试补丁
 - 目标能力：`go`、`git`、`ci`
 - Oracle 来源：`error-contract`、`report`
@@ -273,7 +273,7 @@ go test ./internal/testcasecatalog
 - 级别：`unit`
 - 覆盖需求：`TESTAUTO-R-011`
 - 需求复核摘要：`sha256:d8c3c1304989f5b959a601b87abf4d18a3f7674e5495efc71d099b2534f5def2`
-- 实现复核摘要：`sha256:5ba6ec10b3e03aac7e2f9ecb0e8c9a56c9d2877c6d87c881da60351bd1265f7c`
+- 实现复核摘要：`sha256:53d9c9c970337534881357846ce3d421ef42bc8b1c69079ed699a6385a646c54`
 - Fixture：已提交基线以及分别修改过的需求、cases.yml 和测试实现
 - 目标能力：`go`、`git`、`sha256`、`filesystem`
 - Oracle 来源：`filesystem`、`error-contract`、`report`
@@ -322,7 +322,7 @@ go test ./internal/testcasecatalog
 - 级别：`unit`
 - 覆盖需求：`TESTAUTO-R-012`
 - 需求复核摘要：`sha256:f0ea19e1a1c398a054387067f67e82288a86e52f9217fd94d17990026fb0e87f`
-- 实现复核摘要：`sha256:5ba6ec10b3e03aac7e2f9ecb0e8c9a56c9d2877c6d87c881da60351bd1265f7c`
+- 实现复核摘要：`sha256:53d9c9c970337534881357846ce3d421ef42bc8b1c69079ed699a6385a646c54`
 - Fixture：分别声明强 oracle 和仅退出码/日志 oracle 的临时 catalog
 - 目标能力：`go`
 - Oracle 来源：`error-contract`
@@ -369,7 +369,7 @@ go test ./internal/testcasecatalog
 - 级别：`unit`
 - 覆盖需求：`TESTAUTO-R-013`
 - 需求复核摘要：`sha256:bfbaf16ebef3200e3e60e5fce7b474ad9e8fdabdce30ad52e9d7548e252c02f2`
-- 实现复核摘要：`sha256:5ba6ec10b3e03aac7e2f9ecb0e8c9a56c9d2877c6d87c881da60351bd1265f7c`
+- 实现复核摘要：`sha256:53d9c9c970337534881357846ce3d421ef42bc8b1c69079ed699a6385a646c54`
 - Fixture：包含拒绝、安全、回滚、故障降级和恢复措辞的需求矩阵
 - 目标能力：`go`
 - Oracle 来源：`error-contract`
@@ -415,7 +415,7 @@ go test ./internal/testcasecatalog
 - 级别：`unit`
 - 覆盖需求：`TESTAUTO-R-014`
 - 需求复核摘要：`sha256:2a3feb7cf8e5e66226cf78b720309288cc005fcecba0cfbd3dda865a9889f7f0`
-- 实现复核摘要：`sha256:5ba6ec10b3e03aac7e2f9ecb0e8c9a56c9d2877c6d87c881da60351bd1265f7c`
+- 实现复核摘要：`sha256:53d9c9c970337534881357846ce3d421ef42bc8b1c69079ed699a6385a646c54`
 - Fixture：使用四种 validity method 的临时 catalog
 - 目标能力：`go`
 - Oracle 来源：`error-contract`

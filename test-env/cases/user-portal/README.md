@@ -27,7 +27,7 @@
 - 级别：`unit`
 - 覆盖需求：`PORTAL-R-002`、`PORTAL-R-003`、`PORTAL-R-004`、`PORTAL-R-005`、`PORTAL-R-007`、`PORTAL-R-012`、`PORTAL-R-016`、`PORTAL-R-018`、`PORTAL-R-025`、`PORTAL-R-035`、`PORTAL-R-037`、`PORTAL-R-038`、`PORTAL-R-039`、`PORTAL-R-032`、`PORTAL-R-034`、`PORTAL-R-041`、`PORTAL-R-080`、`PORTAL-R-082`
 - 需求复核摘要：`sha256:79fc78a28bd813c6dfe9cd6d5d1ece80353008a137a1631b53422eb4826038f0`
-- 实现复核摘要：`sha256:b145dae9e797698cb6cd33934425a8d6fba7ecb6ced5d731b6fa7e8db8fee561`
+- 实现复核摘要：`sha256:1e3a445a7dcba969fa15e544023a079a3fa04eae4eb0c801b333dccc1e6c7348`
 - Fixture：固定候选；e2e 使用用户确认的测试主机独立 namespace、Docker endpoint、Samba/Casdoor/Traefik 和随机测试账号
 - 目标能力：`go`、`https-test-server`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
@@ -284,7 +284,7 @@ go test ./modules/user_portal/portal -tags portal_native -run TestNativeDirector
 - 级别：`unit`
 - 覆盖需求：`PORTAL-R-045`、`PORTAL-R-046`、`PORTAL-R-048`、`PORTAL-R-049`、`PORTAL-R-050`、`PORTAL-R-051`、`PORTAL-R-052`、`PORTAL-R-053`、`PORTAL-R-055`、`PORTAL-R-056`、`PORTAL-R-057`、`PORTAL-R-058`、`PORTAL-R-059`、`PORTAL-R-062`、`PORTAL-R-063`、`PORTAL-R-064`、`PORTAL-R-065`、`PORTAL-R-066`、`PORTAL-R-067`、`PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075`、`PORTAL-R-077`、`PORTAL-R-081`
 - 需求复核摘要：`sha256:57066333bf972c91ff1797b9be69b6ab32546f405299661c7a67f6edd9d377f9`
-- 实现复核摘要：`sha256:76a26870c43bf444f8890bc79fa1f0698d832cde21cade83384d7b40bee2ba92`
+- 实现复核摘要：`sha256:269d4e646707cd856208f5a57b418709f9b341110cd9baccec6776b409294def`
 - Fixture：内存目录与 HTTPS 服务、无 Samba 写入的配置守卫和生产静态资源配模拟 API；不使用真实账号
 - 目标能力：`go`、`https-test-server`、`python3`、`playwright-chromium`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
@@ -389,7 +389,7 @@ node test-env/playwright/user-portal-account-management.mjs
 - 级别：`e2e`
 - 覆盖需求：`PORTAL-R-055`、`PORTAL-R-057`、`PORTAL-R-068`
 - 需求复核摘要：`sha256:343b85b4a48ed846aa64633ed4c545a54ac6fedae2b5b8d1cd50742d5d518b03`
-- 实现复核摘要：`sha256:90126e3b5eb4157fd57894474a132ca54920ef51de9a2d245034a0ee9ed28893`
+- 实现复核摘要：`sha256:804365fa63bf0ae76ae7fce4a04be7aca49ac0447e5fca25dfeb2ccb0ac959af`
 - Fixture：完全断网的 owner.test 假域，无生产信任或现有目录凭据；使用本轮生产 Go 适配器
 - 目标能力：`go`、`docker`、`openssl`、`python3`、`ldaps`
 - Oracle 来源：`return-value`、`api`、`runtime`、`report`
@@ -447,7 +447,7 @@ go test ./modules/user_portal/portal -run 'TestDomainOwnershipSteps|TestOwnerDes
 - 级别：`contract`
 - 覆盖需求：`PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075`
 - 需求复核摘要：`sha256:bb64be25264c4ab7aaf1a7157482eb6c68898247fe5d89e8104a36985a083bbc`
-- 实现复核摘要：`sha256:4b3aa724a9a014e6a5007b16dd262a5e553ef4463e7917ef9f15bde06944d5a4`
+- 实现复核摘要：`sha256:b5e9fee8c388942753479575a5e7a88ed4c6ceffa6005e9c095caca681eedb2e`
 - Fixture：生产前端加隔离模拟 API 和 Go 目录替身
 - 目标能力：`go`、`playwright`
 - Oracle 来源：`ui`、`api`、`error-contract`

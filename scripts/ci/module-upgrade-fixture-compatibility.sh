@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Prove every Module upgrade suite config is accepted by both exact release
-# endpoints. This is a fast fixture gate; the Docker runner remains the E2E.
+# Prove Module suite configs at their applicable exact release endpoints.
+# First-release-only targets have no old endpoint; mixed suites still need both.
+# This is a fast fixture gate; the Docker runner remains the E2E.
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then
@@ -42,12 +43,16 @@ git -C "$repo_root" archive "$from_commit" | tar -x -C "$old_source"
 )
 
 configs=()
+# Capture before reading so a validator that fails after partial output cannot
+# be hidden by process substitution. Base validation proves no_prior_release
+# for every target absent from this exact successful release.
+(
+  cd "$repo_root"
+  go run ./cmd/check-upgrade-tests --base-ref "$from_commit" --scope modules --print-module-configs
+) >"$work_dir/configs.list"
 while IFS= read -r config; do
   configs+=("$config")
-done < <(
-  cd "$repo_root"
-  go run ./cmd/check-upgrade-tests --print-module-configs
-)
+done <"$work_dir/configs.list"
 [[ ${#configs[@]} -gt 0 ]] || {
   echo "catalog contains no Module suite configs" >&2
   exit 1
@@ -70,7 +75,17 @@ run_init() {
 }
 
 for config in "${configs[@]}"; do
-  run_init old "$old_bin" "$old_source/modules" "$config"
+  old_required=false
+  while IFS= read -r module; do
+    if git -C "$repo_root" cat-file -e "${from_commit}:modules/${module}/module.yml" 2>/dev/null; then
+      old_required=true
+    fi
+  done <"$repo_root/${config%.*}.targets"
+  if [[ "$old_required" == true ]]; then
+    run_init old "$old_bin" "$old_source/modules" "$config"
+  else
+    printf 'module_upgrade_fixture=not_applicable endpoint=old config=%s reason=no_prior_release_targets\n' "$config"
+  fi
   run_init new "$new_bin" "$repo_root/modules" "$config"
 done
 

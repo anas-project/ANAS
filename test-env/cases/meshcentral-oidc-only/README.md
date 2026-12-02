@@ -20,7 +20,7 @@
 - 级别：`unit`
 - 覆盖需求：`MCO-R-001`、`MCO-R-005`
 - 需求复核摘要：`sha256:07df139e12a9f44b5bce801538a3a15f6be83e388a5fc248ac4d3cf36f24b0e5`
-- 实现复核摘要：`sha256:6563a89a3134c9520a28762cd7b5bc70a5e1da86d7b6bc0378472b4d881b38d1`
+- 实现复核摘要：`sha256:be956dcffe17122e30d50a1f228b7c5c1cdf8b0f232d70a304d7880e850e2efe`
 - Fixture：固定 MeshCentral 上游登录处理器片段与仓库双 Provider YAML fixture
 - 目标能力：`node`、`go`、`module-manifest`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`

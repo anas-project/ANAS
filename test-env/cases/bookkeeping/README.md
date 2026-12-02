@@ -392,7 +392,7 @@ bash test-env/scripts/bookkeeping-originals-test.sh
 - 级别：`contract`
 - 覆盖需求：`BOOK-R-076`
 - 需求复核摘要：`sha256:76995ff041b1900efc4355b4757dbdfe92e07dd9fbf52ffcae461d78eb960bbf`
-- 实现复核摘要：`sha256:7ee3ae0147309ce0896f562cc65c723c71870f7efd092f7f6a744d9c1eb87ffd`
+- 实现复核摘要：`sha256:b725ab1232d421cc32c19d698544bdd18aea7f4ee001c7b966196c40b22eca3e`
 - Fixture：隔离 PostgreSQL 与受控 HTTPS Mail 响应，非真实 IAM/投递 e2e
 - 目标能力：`go`、`postgresql`
 - Oracle 来源：`database`、`return-value`、`error-contract`

@@ -18,3 +18,5 @@ Read [repository layout](repository-layout.md), [module development](module-deve
 requirement matrix is produced, what makes a statement a requirement, and how verification methods
 are chosen — and the [architecture overview](/en/architecture/). The detailed Chinese design documents remain normative
 while English translations are completed.
+
+Modules that access personal or public files should read the [Samba FS file-access standard](samba-fs-file-access.md).

@@ -2,14 +2,14 @@
 doc_type: requirement
 status: current
 created: 2026-10-20
-updated: 2026-10-22
+updated: 2026-11-03
 ---
 
 # 应用图标与可导入主题要求
 
 2026-10-20 用户确认补齐应用图标、提供原始与统一风格两套内置主题，并支持管理员导入、全站可选。
 门户的浅色、深色、跟随系统及账号偏好已经实现，本主题在其上扩展，不重做既有能力。
-实现取舍见[设计](../../docs/architecture/application-themes.md)，执行与证据见[计划](../plans/archived/application-themes.md)。
+实现取舍见[设计](../../docs/architecture/application-themes.md)，执行与证据见[计划](../plans/application-themes.md)。
 
 ## 范围与事实来源
 

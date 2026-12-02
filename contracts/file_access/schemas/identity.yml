@@ -1,0 +1,33 @@
+type: object
+additional_properties: false
+required: [anchor, authority, principal, uid, gid, groups]
+properties:
+  anchor:
+    type: string
+    pattern: '^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$'
+  # Stable opaque Provider identifiers. Samba uses domain/account SID here;
+  # neither the Consumer nor Core derives UID/GID from these identifiers.
+  authority:
+    type: string
+    min_length: 1
+    max_length: 512
+  principal:
+    type: string
+    min_length: 1
+    max_length: 512
+  uid:
+    type: integer
+    minimum: 1
+    maximum: 4294967294
+  gid:
+    type: integer
+    minimum: 1
+    maximum: 4294967294
+  # The primary GID may appear once. An empty explicit list is valid.
+  groups:
+    type: array
+    unique_items: true
+    items:
+      type: integer
+      minimum: 1
+      maximum: 4294967294

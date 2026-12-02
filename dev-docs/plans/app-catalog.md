@@ -2,7 +2,7 @@
 doc_type: plan
 status: implementing
 created: 2026-10-03
-updated: 2026-10-19
+updated: 2026-10-30
 ---
 
 # 应用目录实施计划
@@ -744,8 +744,23 @@ Casdoor 首次/过期认证与敏感操作 MFA 接线仍须隔离主机实验。
 历史原生通过范围及先前失败记录保留，不计为新账号功能通过。
 
 
+## 8. 2026-10-30：配置反例与现行语言范围对齐
+
+`APPCAT-R-032/R-040`：`internal/config/TestExternalCatalogConfigurationIsStrict` 仍把 `fr` 当作未知
+语言，但 R-040 已明确接受法语。复跑确认这是过时测试，未发现配置解析器放过未知语言。
+反例改用未支持的 `it`，并增加法语条目可解析的正例；config/appcatalog 两包回归通过。
+原始失败和修复后日志为 `/tmp/anas-continue-config-before.log`、`/tmp/anas-continue-config-after.log`。
+本项仅纠正单元门禁，不改变目录协议或本计划的真实 Provider/浏览器未验收状态。
+
+
 ### 2026-11-03 原生卡片重复问题
 
 用户指出 auth 应用页出现重复的 ANAS 门户和 ANAS 邮件。核对运行登记：两个多余卡片来自 `-reauth` 内部客户端；正常主入口及认证用途都应保留。本轮局部修复与结果记录在[入口计划](auth-entry-and-signout.md#2026-11-03-内部导航未跳转重新打开-m2)，关联 APPCAT-R-001、R-007 的人员入口与不重复展示，不能替代本计划完整矩阵验收。
 
 本子范围已于 2026-11-03 随 Casdoor 定向部署到 finance:10000；ln 原生 API 验证主入口各一个、内部重新认证登记保留。生产源码/二进制摘要及验证边界见上述入口计划，完整应用目录矩阵状态不变。
+
+### 2026-11-12 门户语言随 Module 入口传递
+
+用户确认界面语言由门户统一设置，Module 接受门户语言、在 Module 内另选的语言只保存在该 Module 且优先。独立门户打开 Module 条目（卡片、详情“打开”、常用入口、快速搜索、Mail 地址维护按钮）时在 http/https 链接追加 `lang=<八种语言代码之一>`，保留原有 query 与 fragment（已有 `lang` 时替换）；`GET /api/apps` 以 `language_links` 列出当前已授权 Module 条目名，不暴露来源。外部条目是第三方地址，按 `APPCAT-R-005` 保持声明原样。`lang` 不是登录参数，不改变 R-005 的“不自动追加登录参数”约束。
+
+证据：`modules/user_portal/portal` 的 `TestAppsMarkOnlyModuleEntriesForPortalLanguage`；`test-env/playwright/user-portal-ui.test.mjs` 的 module launch links 用例（zh-TW→fr 切换、保留 query/fragment、外部不变、详情“打开”）。本项尚无独立验收 ID，未改变本计划矩阵状态；finance/ln 实机未部署验证。

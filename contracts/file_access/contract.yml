@@ -1,0 +1,24 @@
+api_version: anas.contract/v1
+kind: Contract
+name: file_access
+version: 1.0.0
+interfaces:
+  - local_posix
+resource:
+  schema: schemas/resource.yml
+  identity:
+    - consumer
+    - resource_id
+operations:
+  ensure:
+    request_schema: schemas/request.yml
+    result_schema: schemas/observation-result.yml
+    required: true
+  inspect:
+    request_schema: schemas/request.yml
+    result_schema: schemas/observation-result.yml
+    required: true
+  revoke:
+    request_schema: schemas/request.yml
+    result_schema: schemas/revoke-result.yml
+    required: true

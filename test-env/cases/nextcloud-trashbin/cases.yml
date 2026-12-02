@@ -2,7 +2,7 @@ api_version: anas.test-cases/v2
 topic: nextcloud-trashbin
 title: Nextcloud 官方回收站配置验收用例
 requirement_document: modules/nextcloud/dev-docs/requirements/nextcloud-trashbin.md
-plan_document: modules/nextcloud/dev-docs/plans/nextcloud-trashbin.md
+plan_document: modules/nextcloud/dev-docs/plans/archived/nextcloud-trashbin.md
 requirement_scope: [NCT-R-001, NCT-R-002, NCT-R-003, NCT-R-004, NCT-R-005, NCT-R-006, NCT-R-007, NCT-R-008, NCT-R-009]
 cases:
   - id: NCT-T-001
@@ -11,7 +11,7 @@ cases:
     level: unit
     requirements: [NCT-R-001, NCT-R-002]
     requirement_digest: sha256:a7dc6092fb1ecfb9f3442e553d4f6770dde6124ed25d7d0a81b6f34e32968cd1
-    implementation_digest: sha256:da80c703e1653896f3c8a838a0ace2ef1c4228aee5b3f7ccf6245bdf558a8626
+    implementation_digest: sha256:6a8defb70237d1d220d3089c2f0aa108e25935ec55e2635aefd01e3cbb3e78ae
     fixture: Hook 输入和真实 task.sh 回收站配置块；occ 替身只记录调用与注入失败
     capabilities: [go, bash]
     preconditions: []
@@ -36,7 +36,7 @@ cases:
     level: e2e
     requirements: [NCT-R-001, NCT-R-003, NCT-R-004, NCT-R-005, NCT-R-006, NCT-R-007, NCT-R-008, NCT-R-009]
     requirement_digest: sha256:655c6e744a8e971840d492bdabd9b90fd8cc7327ccec92c8f05554e3303baddb
-    implementation_digest: sha256:4b9c89de84c7799e196ddcd65c5dc65e6fafcc09a5b746128a922d570fcc8804
+    implementation_digest: sha256:0803235d868ee007ca2cc0145e8521e3e6f5dba469b49fdc01e35c14703ad973
     fixture: 已应用的 domain-separation Authentik 或 LLNG fixture，包含固定 Nextcloud 34.0.2 镜像
     capabilities: [docker, nextcloud, webdav, curl, python]
     preconditions: [显式指定专用测试 Docker socket和workspace和container_prefix和入口IP, 已构建并应用包含本次 startup task 的测试镜像, 两项回收站配置使用模块默认值]

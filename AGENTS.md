@@ -2,6 +2,13 @@
 
 ## Scope and execution
 
+- Server roles: `nans.lan` (SSH `nan@nans.lan`) is the test server; the user
+  authorizes the server operations needed for end-to-end testing. `ln` is a
+  production server running real workloads. Run Mail Module acceptance on
+  `nans.lan`; this test authorization does not extend to changes on `ln`.
+  Record test-server host snapshots for diagnosis, but do not block Mail
+  acceptance merely because unrelated host services restart or change PID.
+  Keep actual business assertions, failure evidence, and test-resource cleanup.
 - Execute clear implementation requests directly. Resolve routine, reversible
   implementation details using repository conventions. Ask when missing
   information materially changes scope, product behavior, or external effects,
@@ -25,6 +32,14 @@
   keeping data in multiple places synchronized, or multi-stage execution with
   failure recovery. Continue independent work while awaiting confirmation. Do
   not ask again for an explicitly confirmed design whose scope has not changed.
+- If the current or proposed design is highly complex, obtain user confirmation
+  before implementing it, even when no additional complexity is introduced.
+  State the complexity level (low, medium, or high) and explain the assessment
+  using concrete factors such as component count, dependencies, data flow,
+  failure handling, and maintenance effort. For a highly complex design, explain
+  the main sources of complexity and any feasible simpler alternative so the
+  user can make an informed choice. Do not ask again if the user has explicitly
+  confirmed the design and its scope and complexity have not materially changed.
 
 ## Requirements and documentation
 

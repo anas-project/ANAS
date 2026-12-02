@@ -56,7 +56,13 @@ for a closing bracket that only arrives at the end:
 {"type":"progress","phase":"send-data","current":734003200,"total":1395864371,"unit":"bytes"}
 {"type":"progress","phase":"stop-containers","current":8,"total":13,"unit":"modules"}
 {"type":"warning","code":"plaintext_secrets_leaving_host","message":"..."}
+{"type":"notice","code":"home_limits_need_quota","message":"..."}
 ```
+
+`warning` means something needs attention or a capability is lost; `notice` is information that
+needs no action. Without `--json` they start with `warning:` and `note:`; they are coloured only
+when stderr is a terminal, `NO_COLOR` is unset and `TERM` is not `dumb`, and plain text otherwise.
+A failed command's stderr starts with `error:`.
 
 The values of `phase` are defined by each command's document, as is which
 commands emit progress at all; no list is maintained here that would go stale.

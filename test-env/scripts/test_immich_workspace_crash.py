@@ -69,6 +69,7 @@ class CrashTests(unittest.TestCase):
             for name in ("go.mod", "go.sum"):
                 (modules.parent / name).write_text("private-fixture-metadata")
             (modules.parent / "contracts").mkdir()
+            (modules.parent / "internal").mkdir()
             reports = root / "reports"
             reports.mkdir()
             with mock.patch.dict(os.environ, {"DOCKER_HOST": "unix:///run/anas-crash-test.sock"}):
@@ -93,6 +94,7 @@ class CrashTests(unittest.TestCase):
             resource = modules.parent / "contracts/relational_database/schemas/resource.yml"
             resource.parent.mkdir(parents=True)
             resource.write_text("postgres.extensions: current names-only contract\n")
+            (modules.parent / "internal").mkdir()
             reports = root / "reports"
             reports.mkdir()
             with mock.patch.dict(os.environ, {"DOCKER_HOST": "unix:///run/anas-crash-test.sock"}):
@@ -164,11 +166,20 @@ class CrashTests(unittest.TestCase):
                 "pause": harness.postgres_fixture_sources(MODULES, pause_after_maintenance=reports)["postgres/hook/main.go"],
             }
             binaries = {}
+            # Compile the actual companion sources too. The Hook now keeps its
+            # credential lifecycle in a separate file rather than main.go.
+            companions = []
+            for source in (MODULES / "postgres/hook").glob("*.go"):
+                if source.name == "main.go" or source.name.endswith("_test.go"):
+                    continue
+                target = root / source.name
+                shutil.copyfile(source, target)
+                companions.append(str(target))
             for name, source in variants.items():
                 file = root / (name + ".go")
                 file.write_text(source)
                 binary = root / (name + "-hook")
-                built = subprocess.run([shutil.which("go"), "build", "-o", str(binary), str(file)], cwd=root, capture_output=True, timeout=120)
+                built = subprocess.run([shutil.which("go"), "build", "-o", str(binary), str(file), *companions], cwd=root, capture_output=True, timeout=120)
                 self.assertEqual(built.returncode, 0, built.stderr.decode())
                 binaries[name] = binary
             # This double qualifies the Go fault-point driver only; actual

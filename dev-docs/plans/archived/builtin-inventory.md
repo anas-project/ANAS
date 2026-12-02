@@ -2,7 +2,7 @@
 doc_type: plan
 status: done
 created: 2026-08-29
-updated: 2026-08-29
+updated: 2026-10-30
 ---
 
 # 内置 Module 与配置 Inventory 实施计划
@@ -104,3 +104,12 @@ M4 增量验收：
 | `/reference/modules`、`/en/reference/modules` | 已生成化 | 普通生成与 `--check` 一致 |
 | `/reference/configuration`、`/en/reference/configuration` | 已生成化 | 可变统计全部来自 inventory |
 | `/architecture/module-contract-resource-design` | 已生成化 | 当前 Module 表与目录使用同一 inventory |
+
+
+## 2026-10-30 后续修复与回归
+
+门户/Mail 联测的全站文档构建暴露 INVENTORY-R-001、R-004 的新工作树失败：加载器把尚无 manifest 的记账开发目录当成 Module。已按原要求的 manifest 事实来源修复发现过程；未声明目录被忽略，存在但无效的 manifest 仍报错，发布清单引用缺失 manifest 也仍被拒绝（R-003）。新增 discovery 反例，三处 Module 元数据测试使用相同声明边界；历史通过基线保留。
+
+修复 Forgejo 开发计划的站内死链后，完整 `docs:build` 通过；discovery、schema、inventory surface、modulepackage 与文档生成器回归及相关 vet 通过。该次完整 Runner macOS 运行发现三项依赖 Linux 临时文件系统的 CLI 用例失败，在 ln 的断网、只读根且无宿主 socket 的容器中使用同一 Linux ELF 单独运行这三项均通过；保留原 macOS 非零结果，不称全包在 macOS 成功。
+
+记录与相关源/制品摘要见[邮件计划的当前版本复测](../mail-integration.md#ln-当前版本与配置重生成复测2026-10-30)。本修复恢复上述已有标准；未把开发目录当作已安装或可发布 Module，也没有变更记账应用的部署范围。

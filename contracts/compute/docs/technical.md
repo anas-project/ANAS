@@ -310,6 +310,13 @@ Core 在新 apply 为每个 compute Resource 生成独立的 32 字节随机 `le
 - **撤销与卸载**：撤销或移除消费者时卷随 project 保留；同一消费者以同一 sandbox 重新加入后可继续使用。
   宿主卸载在存储池上还有任何 project 的卷时拒绝删除该池。
 
+### 同宿主 DATA_PATH 池的后续设计（未实施）
+
+AI Agent 已选择同宿主 DATA_PATH 受管池；上节位置/备份限制仍是当前实现事实。后续评审推荐保持现有
+配额、卷名/guest 路径及租约结果；Module 冻结目录清单，Provider 在内部验证池归属/source 并接入恢复点。
+无需给消费者 result/env 增加池位置、备份能力 token 或导出权限。静态声明、保留卷映射和固定捕获/导入
+操作尚未实现，详见[持久化设计](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/docs/architecture/persistence-and-recovery.md)。原地恢复是未定稿的高复杂度候选。
+
 ## 租约网络
 
 租约声明里的 `network` 决定实例能连到哪里、谁能连进来，随部署冻结进 `deployment.yml` 的

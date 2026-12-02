@@ -127,7 +127,7 @@ GitHub 是代码真相源，GHCR 是制品首发源，CNB 是国内代码与制�
 每个 `module.yml` 声明：
 
 - `version`：规范化 SemVer；
-- `revision`：同一版本的 ANAS 打包修订号，从 `1` 开始；
+- `revision`：同一版本的 ANAS 打包修订号，新版本通常从 `1` 开始；
 - `app_version`：上游原始展示版本。
 
 固定发布身份为 `<version>-r<revision>`。固定 tag 不覆盖，也不发布 `latest`。
@@ -138,8 +138,11 @@ GitHub 是代码真相源，GHCR 是制品首发源，CNB 是国内代码与制�
 bash scripts/ci/module-revisions.sh --base "$LAST_SUCCESSFUL_RELEASE_SHA" --write
 ```
 
-同一上游版本的发布上下文变化时 revision 恰好增加一次；`version` 变化或新增 Module 时
-revision 为 `1`。生成值由 `github-actions[bot]` 同步写入 `module.yml`、存在时的
+同一上游版本的发布上下文变化时，revision 取当前声明值与上次成功发布值加一的较大值；
+`version` 变化或新增 Module 时沿用当前声明值。新版本通常从 `1` 开始，但已验收候选可以
+保留更高修订号，允许跳号，重复计算不会继续递增。例如已发布 r7、候选已验收 r12 时仍发布
+r12；候选仍为 r7 时则生成 r8。运行上下文未变时沿用成功基线值，单改修订号不触发发布。
+生成值由 `github-actions[bot]` 同步写入 `module.yml`、存在时的
 `localization.yml` 和 Compose 中的派生镜像 tag。随后生成器刷新参数表机器列、四份双语 Module
 文档、全局 Module 目录、配置统计、架构表、localization 汇总和 inventory golden；工作流按生成器
 输出的完整文件清单提交并推回 `image-release`，制品都从该提交构建。
@@ -211,6 +214,10 @@ manifest 与 Compose 同步全部持久输出。普通模式可在保留人工�
 `--check`。YAML service 视图还会逐一核对所有 catalog 自有镜像引用；注释中的 tag 不能代替活动
 service。
 
+版本字符串读取支持 YAML 的单引号、双引号和未加引号形式；引号不是版本身份或镜像 tag
+的一部分，修订号仍须为正整数。当前文件与成功发布基线使用相同解析规则，正确的现有
+投影不会因此被重写。
+
 本地预览和校验：
 
 ```bash
@@ -265,6 +272,16 @@ Module 的 Compose 活动 service 直接引用，或作为该 Module 已登记�
 - `master` 独立前进、无法 fast-forward：停止同步，不强推。
 
 ## 首次发布
+
+升级目录按成功发布基线校验 `no_prior_release`。配置夹具门禁始终执行当前端；仅当一组
+全部升级目标均不存在于该精确基线、且首发登记已通过校验时，旧端标为不适用，不计升级通过。
+混合新旧目标的组仍须通过旧端配置导入；应把已有模块保留在两端均支持的 IAM 拓扑中，
+不能为引入新 IAM 而跳过已有模块。此检查不替代真实安装、数据升级、回滚、恢复或会话验收。
+
+```bash
+bash scripts/ci/module-upgrade-fixture-compatibility-test.sh
+bash scripts/ci/module-upgrade-fixture-compatibility.sh image-release/46-2
+```
 
 从当前 `master` 创建 `image-release`：
 

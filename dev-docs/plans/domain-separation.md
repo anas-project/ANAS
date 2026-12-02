@@ -1089,6 +1089,30 @@ WP1-WP4 完成后可以支持全新分离部署，包括父子域的 `ad_zone` �
 | 升级说明与不支持拓扑（WP7） | 正式发布说明，等 WP4 真实运行与 WP5/WP6 范围决策后写 | 未开始 |
 | `samba_dc` 技术文档（中英文） | WP6 的 canonical DC 独立证书 | 未开始 |
 
+## 19. 2026-10-30 Forgejo 联调发现的首次 provision 身份偏差
+
+finance 独立 namespace `anas-fj-iam-1030` 中，配置 `netbios_name=FJIAM`、AD 域 `fj-iam.test`，
+连续三次正常 apply 在 Samba health 阶段失败。克隆失败数据诊断显示计算机对象为 `FENGOFFICE`、
+`dNSHostName=fengoffice.fj-iam.test`，而 Hook/健康检查使用 `fjiam.fj-iam.test`；后者为 NXDOMAIN。
+目录结构维护已完成，失败点为 `anas_zone.sh:591` 的 canonical DC 精确地址检查，未放宽该检查。
+
+首次 provision 现在显式传入 `--host-name=$SAMBA_DC_DC_NAME --host-ip=$SAMBA_DC_HOST_IP`。
+`TestProvisionUsesConfiguredDCIdentityAndAddress` 修复前失败、修复后通过，Samba Hook 全包回归与 vet 通过。
+已有目录不自动改名；原失败数据和诊断克隆保留，使用新隔离 workspace 验证修复。
+正式 Dockerfile 构建成功，镜像摘要 `deb2d9c936cf23da2568237c1cdce2a0014683e387b70c5ec80f4c4a8605771b`。
+v3 冷启动确认计算机对象与原生 DNS 均为 FJIAM，解析到配置 IP、DNS ready 标记存在；但目录结构
+仍正常写入密码策略时 health 窗口耗尽，apply 失败补偿。候选启动宽限期从 90 秒调为 180 秒，
+保留健康检查内容/间隔/失败次数；以新工作区验证，原失败目录保留。
+v4 新目录的 Samba、anchor、Traefik、PostgreSQL、Casdoor health 均通过，冷启动窗口检查通过。
+整栈在后续 Forgejo controller 未发布候选镜像的供给阶段失败；真实 IAM/业务矩阵仍待执行，
+不能据此认定 WP4 完成。
+
+后续 v9/v14 已分别通过 Casdoor/LLNG 的普通完整 apply、真实目录浏览器矩阵和普通 stop，
+新目录的 DC 身份、地址与扩大后的完整健康检查预算均通过。源码/镜像、全部重试及清理证据见
+[Forgejo 配对计划 §16](../../modules/forgejo/dev-docs/plans/archived/forgejo-module.md)。本次局部回归不结算
+域分离计划其余拓扑、迁移和 canonical DC 独立证书门禁，WP4/整体状态保持原范围。
+
+
 ## 2026-10-31：WP3 Samba FS 宿主桥重启恢复修复
 
 本节记录 WP3 既有 Samba FS 可用性路径的缺陷修复，不变更域分离验收范围。

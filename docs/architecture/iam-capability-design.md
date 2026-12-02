@@ -2,6 +2,8 @@
 
 > 当前范围（2026-10-10）：Authentik 已移除，Casdoor 为主力，保留 LLNG。文中 Authentik 对比、命令及验收记录属于历史基线；移除的命令不可执行，也不代表 Casdoor 已通过相同验收。
 
+> 2026-12-02：Authelia 是仅提供 OIDC 的开发中实现。当前所有内置 IAM 消费方只声明 OIDC。本文早期以 Nextcloud 演示的 SAML 分支仅适用于测试替身或另行声明 SAML 的扩展 Module。
+
 
 > 状态：**当前模型**。阶段 A–D 已全部落地，详见下方实现状态说明。
 
@@ -16,9 +18,11 @@ ANAS 应允许应用 Module 对接不同 IAM 实现，例如 LemonLDAP::NG（LLN
 
 本设计遵循四条硬约束，它们决定了后面所有取舍：
 
-1. **只接受同时提供 OIDC 和 SAML 的 IAM。** 只提供其中一种协议的实现不具备
-   IAM provider 准入资格。
-2. **一个部署只启动一个 IAM。** 不支持多个 IAM 同时活动。
+1. **每种协议只由一个 IAM 提供。** IAM 可以只提供 OIDC 或 SAML 中的一种；
+   部署为每种协议选定一个提供者，被选中的 IAM 必须提供该协议。
+2. **一个部署最多启动两个 IAM，每种协议一个。** `identity.iam.provider` 让一个 IAM
+   服务所有协议；`identity.iam.oidc_provider` 与 `identity.iam.saml_provider` 则分别指定。
+   identity.iam 没有选中的 IAM 不能同时活动。
 3. **provider 只能由用户显式指定。** 没有默认值、没有优先级列表、没有自动
    推断。
 4. **Module 不能选择 provider。** 应用 Module 只能选择协议，不能选择由哪个 IAM
@@ -34,18 +38,17 @@ ANAS 应允许应用 Module 对接不同 IAM 实现，例如 LemonLDAP::NG（LLN
   变量；
 - 选择结果进入锁文件，重启时保持稳定，切换 IAM 时给出明确的变更提示。
 
-约束 1 和 2 共同保证了单点登录语义：所有应用登录到同一个 IAM 的同一个会话域，
-用户只登录一次。这也是不允许多 IAM 的根本原因——两个 IAM 各自维护独立会话，
-用户会被要求登录两次，除非引入 IAM 联邦，而联邦不在本设计范围内。
+只指定一个 IAM 时，所有应用登录到同一个会话域，用户只登录一次。按协议分开指定
+（2026-11-29 用户决定）时，两个 IAM 各自维护独立会话：OIDC 应用与 SAML 应用之间
+需要分别登录，统一退出和用户门户只覆盖 OIDC IAM（见 §3.2）。IAM 联邦不在本设计范围内。
 
-约束 1 还消除了"应用需要 SAML 但 provider 只有 OIDC"这一整类失败：既然任何
-合格 provider 都同时提供两种协议，协议交集永远非空。
+"应用需要 SAML 但所选 IAM 没有 SAML"在解析阶段报错，错误会指出要设置的
+`identity.iam.*_provider` 和可选的 IAM。
 
 ### 1.1 准入条件的直接后果
 
-Authelia 当前只提供 OIDC，没有 SAML IdP，因此在本设计下**不具备 IAM provider
-资格**，不进入迁移路径。若其未来提供 SAML IdP，可按 §4.1 的准入条件重新评估，
-届时无需修改任何应用 Module。
+只提供 OIDC 的实现（例如 Authelia）现在可以作为 IAM provider 注册，用作
+`identity.iam.oidc_provider`；仓库当前没有这样的 Module。
 
 已实现的双协议提供方是 LLNG、Authentik 和处于 `developing` 的 Casdoor。Keycloak
 虽然也满足准入条件，但仓库中原有的 scaffold 已删除，不在支持范围内。
@@ -110,9 +113,18 @@ identity:
 - `identity.iam.default_protocol` 可选，是应用未显式指定协议时的部署级默认值。
 - `modules.<app>.config.iam_protocol` 是可选的应用级覆盖，取值为 `oidc`、`saml`
   或 `auto`。
-- **不存在应用级 provider 覆盖。** 应用 Module 与用户配置都不能让某个应用使用
-  `identity.iam.provider` 以外的 IAM。
-- 如果 `modules` 同时显式列出另一个 IAM Module，Runner 报错。
+- `identity.iam.oidc_provider`、`identity.iam.saml_provider` 可选，按协议指定 IAM；未设置的
+  协议回退到 `identity.iam.provider`。`provider` 与某个按协议的值同时设置且不相同时，
+  配置加载失败。只按协议指定时 `provider` 可以不写：
+
+  ```yaml
+  identity:
+    iam:
+      oidc_provider: casdoor
+      saml_provider: llng
+  ```
+- **不存在应用级 provider 覆盖。** 应用只选择协议，由协议决定 IAM。
+- 如果 `modules` 显式列出 identity.iam 没有选中的 IAM Module，Runner 报错。
 - 没有 IAM 消费方时不自动启动 `identity.iam.provider`。如果用户确实只想启动 IAM，可把
   该 IAM 同时列入 `modules`。
 
@@ -129,6 +141,25 @@ identity:
 3. 该应用清单 `prefer` 列表中的第一项。
 
 无论走哪条规则，结果都必须落在该应用的 `any_of` 内，否则报错。
+
+协议为 `auto` 时，Runner 按上述顺序取第一个配置了 IAM 的协议。例如只设置
+`saml_provider` 时，`prefer: [oidc, saml]` 的应用会解析为 SAML。显式协议没有配置 IAM，
+或配置的 IAM 不提供该协议时报错。
+
+### 3.2 按协议分开指定时的行为
+
+- 每个消费方绑定到其协议的 IAM，`ANAS_IAM_BINDING__<APP>__*` 由该 IAM 发布。
+- 每个 IAM 读取的 `ANAS_IDENTITY_OIDC_CLIENTS` / `ANAS_IDENTITY_SAML_CLIENTS` 只含自己
+  服务的协议，另一个协议的列表为空，所以 IAM 不会注册另一边的应用。只列在 `modules` 里、
+  没有消费方绑定的 IAM 看到的两个列表都为空。IAM 也看不到绑定到另一个 IAM 的消费方的
+  `ANAS_IAM_CLIENT__<APP>__*`（含 client secret）和 `ANAS_IAM_BINDING__<APP>__*`。
+- 部署级的 `ANAS_IAM_PROVIDER` 与 `ANAS_IAM_PORTAL_URL` 属于主 IAM：有 OIDC 消费方时
+  是 OIDC IAM，否则是 SAML IAM。另一个 IAM 写入的 `ANAS_IAM_PORTAL_URL` 会被丢弃。
+- 锁文件在只有一个 IAM 绑定时仍写 `iam.provider`；两个 IAM 都有消费方时改写
+  `iam.oidc_provider` 与 `iam.saml_provider`。`plan` 的 `iam.provider` 此时为 `null`，
+  `iam.providers` 按协议列出 IAM，每个消费方带 `provider`。
+- 控制台选择页在按协议分开指定时不再替换 IAM，也不写 `identity.iam.provider`；
+  选中这两个以外的 IAM 时禁止保存。修改这对 IAM 需在配置文件中进行。
 
 ## 4. Module 清单能力模型
 
@@ -156,11 +187,8 @@ capabilities:
 
 - `interfaces` 必须使用 Runner 已知的小写协议标识；第一版只认识 `oidc` 和
   `saml`，未知标识在加载清单时失败，不能静默忽略。
-- `interfaces` **必须同时包含 `oidc` 和 `saml`**。只声明其中一个的 Module 在清单
-  加载阶段就被拒绝，不能作为 IAM provider 注册，也不能被 `iam.provider` 选中。
-
-把准入检查放在清单加载阶段而不是解析阶段，是为了让"某个 IAM 不合格"这件事与
-用户的具体配置无关，错误信息也更直接。
+- `interfaces` 至少包含一个协议。只声明一种协议的 IAM 只能被选为该协议的提供者，
+  在解析阶段检查。
 
 ### 4.2 IAM 消费方
 
@@ -495,7 +523,7 @@ Runner 单元测试：
 - `netbird(saml)` 因越出自身 `any_of` 在 `plan` 阶段失败；
 - 未设置 `iam.provider` 且存在消费者时失败，且不因候选唯一而自动选择；
 - 指定不存在、被禁用或不提供 IAM 能力的 Module 时失败；
-- 只声明 `oidc` 的 IAM Module 在清单加载阶段被拒绝；
+- 只声明 `oidc` 的 IAM Module 可用作 OIDC Provider；要求 SAML 的消费者须有有效 SAML Provider；
 - Provider Hook 未为某个 SAML 绑定的消费方发布
   `ANAS_IAM_BINDING__<APP>__SAML_METADATA_URL` 时失败；
 - 反向用例：本次部署没有 SAML 消费方时，`ANAS_IDENTITY_SAML_CLIENTS` 为空，Provider
@@ -563,7 +591,7 @@ Runner 单元测试：
 
 实现过程中发现三处正文与现实不符，这里记录结论和原因。
 
-### 12.1 Nextcloud 已增加 OIDC，SAML 保留为 fallback
+### 12.1 Nextcloud 增加 OIDC 的历史迁移
 
 Nextcloud 现已接入官方 `user_oidc`，实际声明为 `any_of: [oidc, saml]`，并优先
 OIDC。OIDC 使用授权码流，`preferred_username` 对齐 LDAP 的 `sAMAccountName`

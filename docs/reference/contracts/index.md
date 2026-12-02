@@ -45,7 +45,12 @@
 {"type":"progress","phase":"send-data","current":734003200,"total":1395864371,"unit":"bytes"}
 {"type":"progress","phase":"stop-containers","current":8,"total":13,"unit":"modules"}
 {"type":"warning","code":"plaintext_secrets_leaving_host","message":"..."}
+{"type":"notice","code":"home_limits_need_quota","message":"..."}
 ```
+
+`warning` 表示需要注意或会失去某项能力；`notice` 只是告知，不需要处理。未加 `--json` 时两者
+分别以 `warning:` 和 `note:` 开头；stderr 是终端、未设置 `NO_COLOR` 且 `TERM` 不是 `dumb` 时
+带颜色，否则为纯文本。命令失败时 stderr 以 `error:` 开头。
 
 `phase` 取值由各命令文档定义；哪些命令输出进度也由各命令文档定义，此处不再维护
 一份会过时的清单。`total` 未知时**省略**该字段，不要写 `0` 或 `-1`——两者调用方

@@ -48,6 +48,12 @@ service_api:
             - traefik-admin
             - ddns-go-admin
             - collabora-admin
+        - permission: userdata.limits.read
+          workspace: main
+          resources: [userdata]
+        - permission: userdata.limits.write
+          workspace: main
+          resources: [userdata]
 ```
 
 | Field | Meaning |
@@ -57,7 +63,7 @@ service_api:
 | `enabled` | Explicit enablement. Missing or `false` means no issuance, renewal or authentication. |
 | `uid` / `gid` | Host ownership of the delivered token file. The portal process defaults to `65532:65532`. |
 | `grants` | A single grant must match the permission, workspace and one resource; scopes cannot be combined across separate grants. |
-| `permission` | `application.credentials.read` is supported. The mail candidate also accepts `mail.ingress.install` and a separate `mail.outbound.configure`, each scoped only to the `mail` resource. |
+| `permission` | Supports `application.credentials.read` and exact `runtime.instances.control` for frozen-instance inspect/start/stop, not arbitrary Docker or host commands. Mail additionally supports `mail.ingress.install` and independent `mail.outbound.configure`, both scoped only to `mail`. The portal reads and changes Home and shared-directory usage limits with `userdata.limits.read` and `userdata.limits.write`, scoped only to `userdata`. |
 | `workspace` / `resources` | Exact workspace ID and explicit application IDs; wildcard scopes are rejected. |
 
 Every service authentication and maintenance cycle reloads and validates host configuration through `LoadService`. Disabling or deleting a client, or removing a grant, takes effect on the next request. Invalid or unreadable configuration fails authentication instead of retaining stale grants. Workspace registration and the delivery directory are fixed at process start; changes require a restart. Adding the entire `service_api` block for the first time also requires a restart to install the API surface.

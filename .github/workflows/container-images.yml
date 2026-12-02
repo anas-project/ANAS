@@ -27,6 +27,7 @@ on:
       - "scripts/ci/module-revisions.sh"
       - "scripts/ci/module-revisions-test.sh"
       - "scripts/ci/module-upgrade-fixture-compatibility.sh"
+      - "scripts/ci/module-upgrade-fixture-compatibility-test.sh"
       - "test-env/upgrades/**"
       - "modules/**"
   push:
@@ -55,6 +56,7 @@ on:
       - "scripts/ci/module-revisions.sh"
       - "scripts/ci/module-revisions-test.sh"
       - "scripts/ci/module-upgrade-fixture-compatibility.sh"
+      - "scripts/ci/module-upgrade-fixture-compatibility-test.sh"
       - "test-env/upgrades/**"
       - "modules/**"
   workflow_dispatch:
@@ -99,6 +101,7 @@ jobs:
       - name: Test revision calculator
         run: |
           bash scripts/ci/module-revisions-test.sh
+          bash scripts/ci/module-upgrade-fixture-compatibility-test.sh
           go test ./internal/modulepackage ./cmd/gen-module-docs ./cmd/materialize-module-docs
 
       - name: Calculate and commit release revisions

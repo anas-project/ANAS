@@ -19,7 +19,7 @@ mkdir -p "$report_dir"
 umask 077
 
 case "$provider" in
-  llng) provider_version=2.23.2 ;;
+  llng) provider_version=2.23.4 ;;
   casdoor) provider_version=3.143.0 ;;
   *) printf 'unsupported IAM provider: %s\n' "$provider" >&2; exit 2 ;;
 esac
@@ -50,7 +50,7 @@ IFS=',' read -r -a app_list <<<"$apps"
 for app in "${app_list[@]}"; do
   case "$app" in
     nextcloud)
-      app_version='34.0.2 / user_oidc 8.10.1 / user_saml 8.2.0'
+      app_version='34.0.2 / user_oidc 8.11.0 / user_saml 8.2.0'
       run_case "$app" module "$app_version"
       if [ "$provider" != casdoor ]; then
         run_case "$app" iam "$app_version"

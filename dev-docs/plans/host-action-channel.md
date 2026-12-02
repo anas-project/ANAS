@@ -2,10 +2,16 @@
 doc_type: plan
 status: implementing
 created: 2026-09-04
-updated: 2026-10-10
+updated: 2026-11-04
 ---
 
 # 宿主特权动作通道实施计划
+
+2026-11-04：用户已确认固定非 root 服务账号的有限 runtime 权限扩展。v3 与 Incus root
+边界保留；v4 安装策略、按动作 peer 授权、工作区属主约束、本人结果查询及受限队列/路由
+已接线。原生子集、制品基线、安装升级待办与证据统一记在
+[Gopeed 配套计划 §15](../../modules/gopeed/dev-docs/plans/gopeed-module.md#15-固定非-root-服务账号接线与内核身份验证)，
+不把临时目录测试计为已安装 systemd 验收。下文保留历史基线。
 
 2026-09-23 最新：Ubuntu 26.04 amd64 的实际已安装 CLI/HTTPS→共享 job→systemd hostd
 已通过完整 23 项门禁，含真实确认后安装/配置/登记/卸载、跨工作区拒绝、重放拒绝、真实

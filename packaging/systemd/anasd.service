@@ -17,6 +17,11 @@ PrivateTmp=true
 ProtectHome=read-only
 ProtectSystem=strict
 ReadWritePaths=-/var/lib/anas -/srv/anas -/srv/anas-backups
+# Module packages fetched by console jobs (update/sync) need a writable cache;
+# the home directory is read-only here, so the daemon keeps its own.
+CacheDirectory=anas
+CacheDirectoryMode=0700
+Environment=ANAS_MODULE_CACHE=/var/cache/anas/modules
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 SystemCallArchitectures=native
 RuntimeDirectory=anas/confirmations
@@ -25,6 +30,9 @@ RuntimeDirectoryMode=0700
 # A crash leaving an unconfirmed host job is recovered fail-closed, not by
 # deleting its approval ledger and permitting an implicit replay.
 RuntimeDirectoryPreserve=yes
+# The terminal anas command talks to anasd through /run/anas/cli/anasd.sock;
+# anasd opens the directory to the anas group at start.
+RuntimeDirectory=anas/cli
 
 [Install]
 WantedBy=multi-user.target

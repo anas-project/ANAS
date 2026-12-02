@@ -111,9 +111,14 @@ commit to `master` only after every required artifact succeeds.
 
 ## Release identity and context
 
-Each Module release is `<version>-r<revision>`. A version change resets revision to `1`; a change to
+Each Module release is `<version>-r<revision>`. New Modules and version changes keep the declared
+revision. New versions usually start at `1`, but tested candidates may retain a higher revision;
+gaps are allowed. For the same version, a change to
 the Module runtime directory, its declared shared contexts, its modules/images/mirrors catalog
-entries, or the established packager implementation increments the revision once. README files,
+entries, or the established packager implementation uses the greater of the declared revision and
+the last successful revision plus one. Repeated calculation keeps that result: a tested r12 after
+released r7 stays r12, while a declaration still at r7 advances to r8. With unchanged runtime context,
+the successful baseline revision is retained; editing only the revision does not trigger a release. README files,
 Module/Contract technical documentation, Contract `documentation.yml`, localization inventory,
 tests, caches, and local build residue do not increment it. The calculator normalizes the top-level
 manifest revision and catalog-owned Compose image tags because they are generated results, then
@@ -124,6 +129,10 @@ automation never invents that meaning. The workflow stages the generator's compl
 `--print-managed-files` set, commits it with manifest/Compose/localization revision projections, then
 requires a clean worktree and a second `--check`. A YAML service-level check verifies every reference
 to a catalog-owned image; a tag in a comment cannot satisfy an active service reference.
+
+Version strings accept unquoted, single-quoted, and double-quoted YAML forms. Quotes are not part
+of the release identity or image tag; revisions must remain positive integers. Current files and
+the successful baseline use the same parsing rule, leaving correct existing projections unchanged.
 
 The Bot pushes this prepared commit to `image-release` before artifacts are built, and every build
 uses that exact commit. A failed build therefore leaves the candidate commit available for an
@@ -199,6 +208,20 @@ defaults. The CLI lists Registry tags, installs verified bundles into the conten
 and records OCI/content digests in the lock. Local Module roots remain development overrides.
 
 ## First publication
+
+The upgrade catalog validates `no_prior_release` against the successful release
+baseline. The config fixture gate always tests the current endpoint. It marks
+the old endpoint as not applicable only when every target in a suite is absent
+from that exact baseline and its first-release entry validates; this is never
+an upgrade pass. Mixed new/existing targets still require the old CLI import.
+Keep existing modules on an IAM topology supported at both endpoints rather
+than skipping them to introduce a new IAM. This check does not replace real
+installation, data upgrade, rollback, recovery or session acceptance.
+
+```bash
+bash scripts/ci/module-upgrade-fixture-compatibility-test.sh
+bash scripts/ci/module-upgrade-fixture-compatibility.sh image-release/46-2
+```
 
 Create `image-release` once from `master`, then dispatch **Module and container artifacts** from that
 ref with `module=all`. Later releases merge the intended `master` state into `image-release`.

@@ -27,6 +27,8 @@ Environment:
   ANAS_SETCAP               setcap executable (default: setcap)
   ANAS_MANAGEMENT_PORT      initial management port (default: 8080)
   ANAS_CONSOLE_STORE        initial console state directory (default: /var/lib/anas/console)
+  ANAS_RUNTIME_SERVICE_USER existing dedicated non-root account; runtime host actions only
+  ANAS_WEB_SETUP            1 or 0: allow first-time setup from the web console (default: keep, else 1)
 EOF
 }
 
@@ -66,6 +68,90 @@ validate_service_path() {
   case "$value" in
     *[!A-Za-z0-9_./@-]*) fail "$label contains characters unsupported by the systemd installer" ;;
   esac
+}
+
+# No account creation, supplementary group changes, or recursive state chown.
+# Existing v4 enrollment is preserved on upgrade. Unknown enrollment is never
+# silently replaced with the default root policy.
+file_identity() {
+  stat -c '%u:%g:%a:%h' "$1" 2>/dev/null || stat -f '%u:%g:%Lp:%l' "$1"
+}
+
+validate_runtime_identity() {
+  runtime_uid=0
+  runtime_gid=0
+  policy_mode=0600
+  old_runtime_uid=
+  old_runtime_gid=
+  old_setup_enabled=
+  old_setup_owner=
+  if [ -e "$hostd_config" ] || [ -L "$hostd_config" ]; then
+    [ -f "$hostd_config" ] && [ ! -L "$hostd_config" ] || fail "host policy must be a regular file"
+    old_policy="$(run_as_root cat "$hostd_config")"
+    # Strictly recognize only installer-produced canonical policies. hostd
+    # independently decodes and pins these files before accepting any action.
+    old_v3="$(printf '%s' "$old_policy" | sed -n 's/^\({"schema":"anas.host-action-installation\/v3","release":{"version":"[0-9A-Za-z.+-]*","commit":"[0-9a-f]\{40\}"}\(,"setup":{"enabled":[a-z]*\(,"owner_uid":[1-9][0-9]*\)\{0,1\}\(,"cli":"[A-Za-z0-9_.\/@-]*"\)\{0,1\}}\)\{0,1\}}\)$/\1/p')"
+    old_setup_enabled="$(printf '%s' "$old_v3" | sed -n 's/.*,"setup":{"enabled":\([a-z]*\).*/\1/p')"
+    old_setup_owner="$(printf '%s' "$old_v3" | sed -n 's/.*,"setup":{"enabled":true,"owner_uid":\([0-9]*\).*/\1/p')"
+    if [ -z "$old_v3" ]; then
+      old_peer="$(printf '%s' "$old_policy" | sed -n 's/^{"schema":"anas.host-action-installation\/v4","release":{"version":"[0-9A-Za-z.+-]*","commit":"[0-9a-f]\{40\}"},"runtime_peer":{"uid":\([1-9][0-9]*\),"gid":\([1-9][0-9]*\)}}$/\1:\2/p')"
+      [ -n "$old_peer" ] || fail "unrecognized host policy; installation unchanged"
+      old_runtime_uid="${old_peer%:*}"
+      old_runtime_gid="${old_peer#*:}"
+      [ "${#old_runtime_uid}" -le 10 ] && [ "${#old_runtime_gid}" -le 10 ] &&
+        [ "$old_runtime_uid" -lt 4294967295 ] && [ "$old_runtime_gid" -lt 4294967295 ] || fail "invalid enrolled identity"
+      [ "$(run_as_root stat -c '%u:%g:%a:%h' "$hostd_config")" = "0:$old_runtime_gid:640:1" ] || fail "untrusted runtime host policy"
+      # Check every ancestor: an unprivileged account must not replace policy.
+      policy_parent="$(dirname "$hostd_config")"
+      while :; do
+        [ -d "$policy_parent" ] && [ ! -L "$policy_parent" ] || fail "untrusted host policy ancestor"
+        parent_stat="$(file_identity "$policy_parent")"
+        parent_uid="${parent_stat%%:*}"
+        parent_mode="${parent_stat#*:*:}"; parent_mode="${parent_mode%:*}"
+        [ "$parent_uid" = 0 ] && [ "$((0$parent_mode & 0022))" -eq 0 ] || fail "writable host policy ancestor"
+        [ "$policy_parent" != / ] || break
+        policy_parent="$(dirname "$policy_parent")"
+      done
+      runtime_uid="$old_runtime_uid"
+      runtime_gid="$old_runtime_gid"
+    fi
+  fi
+  if [ -n "${ANAS_RUNTIME_SERVICE_USER:-}" ]; then
+    case "$ANAS_RUNTIME_SERVICE_USER" in -*|*[!A-Za-z0-9_-]*|'') fail "invalid runtime service account" ;; esac
+    runtime_uid="$(id -u "$ANAS_RUNTIME_SERVICE_USER")" || fail "runtime service account does not exist"
+    runtime_gid="$(id -g "$ANAS_RUNTIME_SERVICE_USER")" || fail "runtime service account has no primary group"
+  fi
+  if [ "$runtime_uid" != 0 ]; then
+    case "$runtime_uid:$runtime_gid" in *[!0-9:]*|:*) fail "invalid runtime identity" ;; esac
+    [ "${#runtime_uid}" -le 10 ] && [ "${#runtime_gid}" -le 10 ] &&
+      [ "$runtime_uid" -gt 0 ] && [ "$runtime_uid" -lt 4294967295 ] &&
+      [ "$runtime_gid" -gt 0 ] && [ "$runtime_gid" -lt 4294967295 ] || fail "runtime account must be non-root"
+    [ "$(id -u "$runtime_uid")" = "$runtime_uid" ] && [ "$(id -g "$runtime_uid")" = "$runtime_gid" ] || fail "enrolled account or primary group changed"
+    [ -z "$old_runtime_uid" ] || { [ "$runtime_uid:$runtime_gid" = "$old_runtime_uid:$old_runtime_gid" ] || fail "runtime account changes require offline migration"; }
+    policy_mode=0640
+    # Preserve an existing configuration only if its state path is the one we
+    # have checked. Do not rewrite an administrator's YAML or guess its owner.
+    if [ -e "$service_config" ]; then
+      [ ! -L "$service_config" ] || fail "service configuration must not be a symlink"
+      configured_store="$(sed -n 's/^console_store: \([A-Za-z0-9_./@-]*\)$/\1/p' "$service_config")"
+      [ "$configured_store" = "$console_store" ] || fail "set ANAS_CONSOLE_STORE to the existing configuration path"
+    fi
+    state_parent="$console_store"
+    while [ "$state_parent" != / ]; do
+      [ ! -L "$state_parent" ] || fail "console state path must not contain symlinks"
+      state_parent="$(dirname "$state_parent")"
+    done
+    if [ -e "$console_store" ]; then
+      [ -d "$console_store" ] || fail "console state must be a directory"
+      state_stat="$(file_identity "$console_store")"
+      state_owner="${state_stat%:*:*}"
+      if [ "$state_owner" != "$runtime_uid:$runtime_gid" ] && [ -n "$(run_as_root find "$console_store" -mindepth 1 -maxdepth 1 -print -quit)" ]; then
+        fail "nonempty console state belongs to another identity; offline migration required"
+      fi
+    fi
+  elif [ -n "${ANAS_RUNTIME_SERVICE_USER:-}" ]; then
+    fail "runtime service account must be non-root"
+  fi
 }
 
 # Stop admission before changing a single executable or installation policy.
@@ -335,6 +421,7 @@ main() {
     hostd_commit="$(printf '%s\n' "$hostd_version_output" | sed -n 's/.*"commit":"\([0-9a-f]\{40\}\)".*/\1/p')"
     [ "$hostd_version" = "$version" ] || fail "release tag $tag contains anas-hostd ${hostd_version:-<unknown>}"
     [ "$hostd_commit" = "$release_commit" ] || fail "release archive contains mismatched anas-hostd commit"
+    validate_runtime_identity
   fi
 
   quiesce_host_actions
@@ -371,21 +458,61 @@ main() {
       { print }
     ' "$packaged_config" >"$rendered_config"
     rendered_unit="$work_dir/anasd.service"
-    awk -v binary="$daemon_target" -v config="$service_config" -v store="$console_store" '
+    awk -v binary="$daemon_target" -v config="$service_config" -v store="$console_store" -v uid="$runtime_uid" -v gid="$runtime_gid" '
+      /^User=/ && uid != 0 { print "User=" uid; next }
+      /^Group=/ && uid != 0 { print "Group=" gid; next }
+      /^RuntimeDirectory/ && uid != 0 { next }
       /^ExecStart=/ { print "ExecStart=" binary " --config " config; next }
-      /^ReadWritePaths=/ { print "ReadWritePaths=-" store " -/srv/anas -/srv/anas-backups"; next }
+      # /var/lib/anas stays writable for documented siblings of the console
+      # store, such as the service API token directory.
+      /^ReadWritePaths=/ {
+        extra = (store == "/var/lib/anas" || index(store, "/var/lib/anas/") == 1) ? "" : " -" store
+        print "ReadWritePaths=-/var/lib/anas" extra " -/srv/anas -/srv/anas-backups"; next
+      }
       { print }
     ' "$packaged_unit" >"$rendered_unit"
     rendered_hostd_socket="$work_dir/anas-hostd.socket"
-    cp "$packaged_hostd_socket" "$rendered_hostd_socket"
+    awk -v uid="$runtime_uid" -v gid="$runtime_gid" '
+      /^SocketGroup=/ && uid != 0 { print "SocketGroup=" gid; next }
+      /^SocketMode=/ && uid != 0 { print "SocketMode=0660"; next }
+      { print }
+    ' "$packaged_hostd_socket" >"$rendered_hostd_socket"
     rendered_hostd_service="$work_dir/anas-hostd@.service"
     awk -v binary="$hostd_target" '
       /^ExecStart=/ { print "ExecStart=" binary " --serve"; next }
       { print }
     ' "$packaged_hostd_service" >"$rendered_hostd_service"
     rendered_hostd_config="$work_dir/hostd.json"
-    printf '{"schema":"anas.host-action-installation/v3","release":{"version":"%s","commit":"%s"}}' \
-      "$version" "$release_commit" >"$rendered_hostd_config"
+    # First-time web setup (SETUP-R-002): on by default, an earlier choice is
+    # kept, ANAS_WEB_SETUP overrides. The account that ran the installer is
+    # offered as the default workspace owner; a direct root install has none.
+    web_setup="${ANAS_WEB_SETUP:-}"
+    case "$web_setup" in
+      '') if [ "$old_setup_enabled" = false ]; then web_setup=0; else web_setup=1; fi ;;
+      0|1) ;;
+      *) fail "ANAS_WEB_SETUP must be 1 or 0" ;;
+    esac
+    setup_owner=
+    if [ "$(id -u)" -ne 0 ]; then
+      setup_owner="$(id -u)"
+    elif [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
+      setup_owner="$(id -u "$SUDO_USER" 2>/dev/null || true)"
+    fi
+    case "$setup_owner" in ''|*[!0-9]*) setup_owner= ;; esac
+    if [ -n "$setup_owner" ] && { [ "$setup_owner" -lt 1000 ] || [ "$setup_owner" -gt 59999 ]; }; then setup_owner=; fi
+    [ -n "$setup_owner" ] || setup_owner="$old_setup_owner"
+    if [ "$web_setup" = 1 ]; then
+      setup_policy=",\"setup\":{\"enabled\":true${setup_owner:+,\"owner_uid\":$setup_owner},\"cli\":\"$install_target\"}"
+    else
+      setup_policy=',"setup":{"enabled":false}'
+    fi
+    if [ "$runtime_uid" != 0 ]; then
+      printf '{"schema":"anas.host-action-installation/v4","release":{"version":"%s","commit":"%s"},"runtime_peer":{"uid":%s,"gid":%s}}' \
+        "$version" "$release_commit" "$runtime_uid" "$runtime_gid" >"$rendered_hostd_config"
+    else
+      printf '{"schema":"anas.host-action-installation/v3","release":{"version":"%s","commit":"%s"}%s}' \
+        "$version" "$release_commit" "$setup_policy" >"$rendered_hostd_config"
+    fi
 
     run_as_root install -d -m 0755 "$(dirname "$service_config")"
     run_as_root install -d -m 0755 "$(dirname "$systemd_unit")"
@@ -394,14 +521,43 @@ main() {
     run_as_root install -d -m 0755 "$(dirname "$hostd_service_unit")"
     run_as_root install -d -m 0755 "$helper_dir"
     run_as_root install -d -m 0700 "$console_store"
-    run_as_root install -m 0755 "$hostd" "$hostd_target"
-    if [ ! -e "$service_config" ]; then
-      run_as_root install -m 0600 "$rendered_config" "$service_config"
-    else
-      run_as_root chown root:root "$service_config"
-      run_as_root chmod 0600 "$service_config"
+    if [ "$runtime_uid" != 0 ]; then run_as_root chown "$runtime_uid:$runtime_gid" "$console_store"; fi
+    # Members of the anas group run terminal anas commands through a root
+    # anasd's socket (docs/architecture/cli-via-anasd.md). The web setup and
+    # `anas doctor --install` add the workspace owner, after asking.
+    if [ "$runtime_uid" = 0 ] && ! grep -q '^anas:' /etc/group 2>/dev/null; then
+      if command -v groupadd >/dev/null 2>&1; then
+        run_as_root groupadd --system anas
+      else
+        printf 'Skipped the anas group: groupadd is unavailable, so only root can use the anasd terminal socket.\n' >&2
+      fi
     fi
-    run_as_root install -m 0600 "$rendered_hostd_config" "$hostd_config"
+    run_as_root install -m 0755 "$hostd" "$hostd_target"
+    # Web setup runs through host actions. Turn them on for a configuration
+    # that is still the packaged one without workspaces; an operator's
+    # configuration with workspaces or its own host_actions line is left alone.
+    if [ "$web_setup" = 1 ] && [ "$runtime_uid" = 0 ]; then
+      setup_config="$rendered_config"
+      [ ! -e "$service_config" ] || setup_config="$service_config"
+      setup_port="$(run_as_root sed -n 's/^port: \([0-9]*\)$/\1/p' "$setup_config")"
+      if run_as_root grep -qx 'workspaces: \[\]' "$setup_config" && ! run_as_root grep -q '^host_actions:' "$setup_config" &&
+        [ -n "$setup_port" ] && [ "$setup_port" -ge 1024 ]; then
+        if [ "$setup_config" = "$rendered_config" ]; then
+          printf 'host_actions: true\n' >>"$rendered_config"
+        else
+          run_as_root sh -c 'printf "host_actions: true\n" >>"$1"' sh "$service_config"
+        fi
+      fi
+    fi
+    if [ ! -e "$service_config" ]; then
+      run_as_root install -m "$policy_mode" "$rendered_config" "$service_config"
+    else
+      run_as_root chown "0:$runtime_gid" "$service_config"
+      run_as_root chmod "$policy_mode" "$service_config"
+    fi
+    run_as_root chown "0:$runtime_gid" "$service_config"
+    run_as_root install -m "$policy_mode" "$rendered_hostd_config" "$hostd_config"
+    run_as_root chown "0:$runtime_gid" "$hostd_config"
     run_as_root install -m 0644 "$rendered_unit" "$systemd_unit"
     run_as_root install -m 0644 "$rendered_hostd_socket" "$hostd_socket_unit"
     run_as_root install -m 0644 "$rendered_hostd_service" "$hostd_service_unit"
@@ -420,6 +576,7 @@ main() {
     run_as_root "$systemctl_command" enable "$service_name" >/dev/null
     run_as_root "$systemctl_command" restart "$service_name"
     printf 'Installed and started %s on management port %s.\n' "$service_name" "$management_port"
+    printf 'Next: open http://<this host>:%s/ and sign in with the one-time token from: sudo anas console token\n' "$management_port"
   elif [ -f "$daemon" ]; then
     printf 'Installed %s without a system service.\n' "$daemon_target"
   fi

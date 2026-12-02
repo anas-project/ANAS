@@ -10,8 +10,8 @@ env:
   NETWORK_PREFIX: anas_anchor_
   CHINESE_SPEEDUP: "true"
   CHINESE_BUILD_SPEEDUP: "true"
-  APT_MIRROR_URL: https://mirrors.aliyun.com
-  APK_MIRROR_URL: https://mirrors.aliyun.com
+  APT_MIRROR_URL: https://mirrors.tuna.tsinghua.edu.cn
+  APK_MIRROR_URL: https://mirrors.tuna.tsinghua.edu.cn
   DOCKER_SOCKET_PATH: /run/anas-anchor-docker.sock
   NETWORK_NAMESPACE_PATH: /run/netns/anas-anchor
   HOST_IP: 10.252.0.2

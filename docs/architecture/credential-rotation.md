@@ -254,6 +254,11 @@ Runner 只有在当前 Module 通过 ready barrier 后才启动下游。Module �
 例如 MariaDB 先启动数据库、完成账号协调后再启动 Adminer；Samba DC 先完成 AD 账号协调，再启动
 Anchor Worker。
 
+authority 明确返回 `unavailable` 时，Runner 按经过时间提供最多五分钟的启动窗口，
+不因连接快速拒绝而提前耗尽次数；每次 Hook 调用仍受自身期限及作业取消约束。
+服务可达但凭据为 `missing` 时保留原有二十次短重试，再按 authority 决定是否 reconcile。
+这些等待不写入凭据，且只有实际 probe/verify 匹配后才允许启动下游。
+
 ### 5.3 本地管理通道是硬条件
 
 回滚时实际系统可能使用 candidate 密码，而 previous deployment 只携带旧期望值。协调器必须

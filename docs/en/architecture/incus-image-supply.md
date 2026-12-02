@@ -17,7 +17,7 @@ systemd unit, and runner config are embedded in the recipe; the release pipeline
 supplies only an independently pinned `forgejo-runner` binary. Consumers cannot
 provide script paths, URLs, aliases, or root hooks.
 
-The recipe command accepts `--chinese-build-speedup` to freeze the Aliyun Debian bootstrap URL and
+The recipe command accepts `--chinese-build-speedup` to freeze the TUNA (Tsinghua University) Debian bootstrap URL and
 rewrite Debian main/security URLs in `.list`/`.sources` files during `post-unpack`, before package
 installation, preserving signature configuration, suites and components. This ordering follows
 [distrobuilder's package workflow](https://github.com/lxc/distrobuilder/blob/main/distrobuilder/main_incus.go).

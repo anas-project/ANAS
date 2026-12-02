@@ -27,3 +27,5 @@
 16. [CLI JSON 契约](/reference/contracts/)
 
 旧的 [AI Design Guide](/architecture/ai-design)仍包含大量实现入口，但新增设计应进入具体架构文档，而不是继续扩充一份总览。
+
+需要使用个人或公共文件目录的 Module，先阅读[Samba FS 用户文件接入规范](samba-fs-file-access.md)。

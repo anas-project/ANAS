@@ -13,6 +13,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"math"
 	"math/big"
 	"net/http"
 	"net/http/cookiejar"
@@ -25,6 +26,7 @@ import (
 )
 
 const logoutEvent = "http://schemas.openid.net/event/backchannel-logout"
+const policyLogoutEvent = "https://schemas.openid.net/secevent/caep/event-type/session-revoked"
 
 type config struct {
 	issuer                string
@@ -63,6 +65,7 @@ type appSession struct {
 	SID          string `json:"sid"`
 	Active       bool   `json:"active"`
 	RefreshToken string `json:"-"`
+	IssuedAt     int64  `json:"-"`
 }
 
 type savedCookie struct {
@@ -79,15 +82,16 @@ type loginState struct {
 }
 
 type logoutEvidence struct {
-	Issuer   string   `json:"iss"`
-	Subject  string   `json:"sub"`
-	Audience []string `json:"aud"`
-	IssuedAt int64    `json:"iat"`
-	Expires  int64    `json:"exp"`
-	JTI      string   `json:"jti"`
-	SID      string   `json:"sid"`
-	Event    bool     `json:"logout_event"`
-	Raw      string   `json:"-"`
+	Issuer       string   `json:"iss"`
+	Subject      string   `json:"sub"`
+	Audience     []string `json:"aud"`
+	IssuedAt     int64    `json:"iat"`
+	Expires      int64    `json:"exp"`
+	JTI          string   `json:"jti"`
+	SID          string   `json:"sid"`
+	Event        bool     `json:"logout_event"`
+	Raw          string   `json:"-"`
+	PolicyCutoff float64  `json:"-"`
 }
 
 type fixture struct {
@@ -303,7 +307,7 @@ func (fixture *fixture) callback(writer http.ResponseWriter, request *http.Reque
 		http.Error(writer, err.Error(), http.StatusUnauthorized)
 		return
 	}
-	if claimString(claims, "nonce") != nonce || claimString(claims, "sid") == "" || claimString(claims, "sub") == "" {
+	if claimString(claims, "nonce") != nonce || claimString(claims, "sid") == "" || claimString(claims, "sub") == "" || claimInt64(claims, "iat") <= 0 {
 		http.Error(writer, "ID token nonce/sid/sub invalid", http.StatusUnauthorized)
 		return
 	}
@@ -312,7 +316,7 @@ func (fixture *fixture) callback(writer http.ResponseWriter, request *http.Reque
 		http.Error(writer, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	session := &appSession{ID: sessionID, Sub: claimString(claims, "sub"), SID: claimString(claims, "sid"), Active: true, RefreshToken: tokenResponse.RefreshToken}
+	session := &appSession{ID: sessionID, Sub: claimString(claims, "sub"), SID: claimString(claims, "sid"), Active: true, RefreshToken: tokenResponse.RefreshToken, IssuedAt: claimInt64(claims, "iat")}
 	fixture.mu.Lock()
 	fixture.sessions[sessionID] = session
 	fixture.mu.Unlock()
@@ -373,7 +377,7 @@ func (fixture *fixture) backchannel(writer http.ResponseWriter, request *http.Re
 	}
 	fixture.seenJTI[evidence.JTI] = struct{}{}
 	for _, session := range fixture.sessions {
-		if (evidence.SID != "" && session.SID == evidence.SID) || (evidence.SID == "" && session.Sub == evidence.Subject) {
+		if evidence.revokes(session) {
 			session.Active = false
 		}
 	}
@@ -1053,7 +1057,27 @@ func validateLogoutClaims(claims map[string]interface{}, raw string) (logoutEvid
 	if !event || evidence.JTI == "" || evidence.IssuedAt > now+30 || evidence.IssuedAt < now-300 || evidence.Expires <= now || evidence.Expires-evidence.IssuedAt != 120 || (evidence.SID == "" && evidence.Subject == "") || claims["nonce"] != nil {
 		return evidence, errors.New("logout token event, time, jti, sid/sub or nonce invalid")
 	}
+	if value, present := events[policyLogoutEvent]; present {
+		policy, ok := value.(map[string]interface{})
+		if !ok || policy["initiating_entity"] != "policy" || evidence.SID != "" {
+			return evidence, errors.New("policy logout shape or target invalid")
+		}
+		cutoff, ok := policy["event_timestamp"].(float64)
+		if !ok || math.IsNaN(cutoff) || math.IsInf(cutoff, 0) || cutoff <= 0 || cutoff > float64(now)+5 {
+			return evidence, errors.New("policy logout cutoff invalid")
+		}
+		evidence.PolicyCutoff = cutoff
+	}
 	return evidence, nil
+}
+
+// The protocol fixture must honor a Consumer's declared policy cutoff: a
+// delayed retry may revoke old authorization, never a newly granted session.
+func (e logoutEvidence) revokes(session *appSession) bool {
+	if e.SID != "" {
+		return session.SID == e.SID
+	}
+	return session.Sub == e.Subject && (e.PolicyCutoff == 0 || float64(session.IssuedAt) <= e.PolicyCutoff)
 }
 
 func doJSON(client *http.Client, method, endpoint string, input interface{}, output interface{}) (*http.Response, error) {

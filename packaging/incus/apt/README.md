@@ -15,12 +15,12 @@ install`.
 The checked-in fixtures are generated with `CompiledAPTConfigFiles(recipe,
 false)` and retain the upstream distribution archives. The confirmed request's
 `chinese_speedup` boolean selects the alternate compiled policy: Debian main,
-updates and security use `https://mirrors.aliyun.com/debian` and
-`https://mirrors.aliyun.com/debian-security`; Ubuntu amd64 uses
-`https://mirrors.aliyun.com/ubuntu` and arm64 uses
-`https://mirrors.aliyun.com/ubuntu-ports`. Source suites, architectures and
+updates and security use `https://mirrors.tuna.tsinghua.edu.cn/debian` and
+`https://mirrors.tuna.tsinghua.edu.cn/debian-security`; Ubuntu amd64 uses
+`https://mirrors.tuna.tsinghua.edu.cn/ubuntu` and arm64 uses
+`https://mirrors.tuna.tsinghua.edu.cn/ubuntu-ports`. Source suites, architectures and
 archive signing keys are unchanged, and origin pins switch to
-`mirrors.aliyun.com`. Compilation, installation and verification use the same
+`mirrors.tuna.tsinghua.edu.cn`. Compilation, installation and verification use the same
 explicit preference, never the process environment or caller-provided URLs.
 The installer can replace either exact compiled variant of a recipe, allowing
 the preference to be toggled in a fresh confirmed installation plan. It still

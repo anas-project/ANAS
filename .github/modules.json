@@ -17,6 +17,19 @@
     ]
   },
   {
+    "module": "authelia",
+    "repository": "anas-module-authelia",
+    "platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "shared_contexts": [
+      "go.mod",
+      "go.sum",
+      "contracts"
+    ]
+  },
+  {
     "module": "bookkeeping",
     "repository": "anas-module-bookkeeping",
     "platforms": [
@@ -124,6 +137,36 @@
     ]
   },
   {
+    "module": "gopeed",
+    "repository": "anas-module-gopeed",
+    "platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "shared_contexts": [
+      "go.mod",
+      "go.sum",
+      "internal/actionabi",
+      "internal/iamoidc",
+      "internal/securefs",
+      "internal/deployment",
+      "internal/privatefiles",
+      "internal/runtimequota",
+      "internal/runtimeguard",
+      "internal/appcatalog",
+      "internal/apptheme",
+      "internal/computeimage",
+      "internal/computeingress",
+      "internal/computeclient",
+      "internal/computenet",
+      "internal/configschema",
+      "internal/localization",
+      "internal/fileaccess",
+      "cmd/anas-file-access-prepare",
+      "cmd/anas-file-access-guard"
+    ]
+  },
+  {
     "module": "immich",
     "repository": "anas-module-immich",
     "platforms": [
@@ -205,6 +248,7 @@
       "go.mod",
       "go.sum",
       "internal/directorymail",
+      "internal/iamoidc",
       "internal/configschema",
       "internal/localization",
       "internal/appcatalog",
@@ -314,7 +358,11 @@
     "shared_contexts": [
       "go.mod",
       "go.sum",
-      "contracts"
+      "contracts",
+      "internal/actionabi",
+      "internal/fileaccess",
+      "internal/securefs",
+      "modules/samba_fs/fileaccess"
     ]
   },
   {

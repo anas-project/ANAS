@@ -124,8 +124,8 @@ node test-env/playwright/auth-entry-and-signout.test.mjs
 - 级别：`e2e`
 - 覆盖需求：`AUTHUX-R-001`、`AUTHUX-R-002`、`AUTHUX-R-003`、`AUTHUX-R-006`、`AUTHUX-R-007`
 - 需求复核摘要：`sha256:706486b2f0f53d52a39da984e688a20111aabe4aba5eb1b7ec280dd6ecc22af6`
-- 实现复核摘要：`sha256:106c11e6e1f46f69581a3dec9bcc74b403c34486693921dad30f5925201c71d6`
-- Fixture：固定Casdoor 3.143.0、专属假域Samba与候选门户；本地页面使用生产源和受控API
+- 实现复核摘要：`sha256:2918325ee73000eed1be22137c4499b3f1b2745d4c1919c1ea24565665108b46`
+- Fixture：固定 Casdoor 3.143.0 或 LLNG 2.23.4、专属假域 Samba 与候选门户；本地页面使用生产源和受控 API
 - 目标能力：`node`、`playwright-chromium`、`ssh`、`isolated-docker`、`native-oidc`
 - Oracle 来源：`return-value`、`ui`、`api`
 - 有效性证明：`counterexample`
@@ -137,6 +137,7 @@ node test-env/playwright/auth-entry-and-signout.test.mjs
 
 - 原生用例的 ANAS_AUTH_BROWSER_INPUT 为本轮0600假域输入，ANAS_AUTH_BROWSER_REPORT 指向非Git报告；不得使用生产账号
 - PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH 可指定本机Chrome
+- finance 可通过 ANAS_TEST_BROWSER_WS_ENDPOINT 使用同机隔离浏览器；未获明确授权时测试凭据留在主机，不导出管理员凭据或远端浏览器控制端点；本轮两个普通测试账号已获本机 Chrome 授权
 
 执行步骤：
 
@@ -472,7 +473,7 @@ sh test-env/scripts/casdoor-portal-entry-test.sh
 - 级别：`unit`
 - 覆盖需求：`AUTHUX-R-003`、`AUTHUX-R-007`
 - 需求复核摘要：`sha256:bafcec330b09ed8bc01821cde027b18914fbf17d84df440efdfe8c16779d6768`
-- 实现复核摘要：`sha256:204132c4d1677ae0d1995359c83f80a3a0e6ee0b8ee14ce6ae7f5ea7c22a5bb7`
+- 实现复核摘要：`sha256:cb249418dbcf7b9ad63a0cf7ad4d1884db05c6ee812c552ed40e8c5cb231a062`
 - Fixture：固定 LLNG 2.23.4、真实 Hook 渲染与 Perl 原生扩展测试
 - 目标能力：`go`、`docker`
 - Oracle 来源：`return-value`

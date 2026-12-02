@@ -27,6 +27,8 @@
 - [admin local](#admin-local)
 - [module](#module)
 - [host actions](#host-actions)
+- [doctor](#doctor)
+- [console register](#console-register)
 - [help](#help)
 
 ---
@@ -74,6 +76,10 @@ anas init [PATH] [-c CONFIG] [--module-root DIR] [--shell-init write|remove] [-y
 `--shell-init` 只接受 `write` 与 `remove`。此前任何非空取值都当 `write`，
 `--shell-init=yes` 静默生效与静默不生效无从分辨。
 
+不带路径、不带 `-y`、`--json`、`--config`、`--shell-init` 且 stdin 是终端时，`anas init` 进入
+引导式初始化（见使用指南），此时不输出 JSON；其余情况与上述脚本行为相同。Btrfs 上配额默认关闭
+的说明现在是 `notice`（`home_limits_need_quota`），不再是 `warning`。
+
 | code | 退出码 | 何时 |
 | --- | --- | --- |
 | `workspace_exists` | 4 | 目标已经是 workspace |
@@ -100,10 +106,11 @@ input 与敏感 taint。Secret 明文不会进入输出，也不会进入 Module
   "api_version": "anas.dev/cli/v1", "ok": true,
   "config": "/data/ws/config.yml",
   "module_root": "/srv/anas/modules",
-  "modules": ["samba_dc", "postgres", "authentik", "nextcloud"],
+  "modules": ["samba_dc", "postgres", "casdoor", "nextcloud"],
   "iam": {
-    "provider": "authentik",
-    "consumers": [{ "module": "nextcloud", "interface": "oidc" }]
+    "provider": "casdoor",
+    "providers": { "oidc": "casdoor" },
+    "consumers": [{ "module": "nextcloud", "interface": "oidc", "provider": "casdoor" }]
   },
   "capability_bindings": { "nextcloud": { "relational_database": "postgres" } },
   "module_plans": {
@@ -119,7 +126,9 @@ input 与敏感 taint。Secret 明文不会进入输出，也不会进入 Module
 `modules` 是启动顺序，不是集合，顺序有意义。
 
 `iam.provider` 在无人消费该能力时为 `null` 而不是缺席——调用方总能拿到这个键，
-不必去分辨"没有 IAM"和"这个版本不报告 IAM"。
+不必去分辨"没有 IAM"和"这个版本不报告 IAM"。`identity.iam` 按协议分开指定且两个 IAM
+都有消费方时，`iam.provider` 也为 `null`；`iam.providers` 始终按协议列出 IAM，每个消费方的
+`provider` 给出它绑定的 IAM。
 
 `module_plans` 也始终存在且为对象；没有 Module 返回 plan metadata 时为 `{}`。其第一层 key
 是 Module 名，第二层是该 Module 的 `validate` Hook 返回并经 Core 接纳的只读、非敏感
@@ -153,7 +162,7 @@ anas lock [-w WORKSPACE] [-c config.yml] [--json]
   "workspace": "/data/ws", "config": "/data/ws/config.yml",
   "lock_path": "/data/ws/config.lock.yml",
   "modules": [{ "name": "postgres", "version": "16.4.0", "revision": 1, "app_version": "16.4", "digest": "sha256:…" }],
-  "iam": { "provider": null, "consumers": [] },
+  "iam": { "provider": null, "providers": {}, "consumers": [] },
   "capability_bindings": {},
   "snapshot": { "backend": "btrfs", "keep_auto": 5 }
 }
@@ -272,7 +281,7 @@ anas start|restart|stop [MODULE...] [-w WORKSPACE] [--json]
   "api_version": "anas.dev/cli/v1", "ok": true,
   "workspace": "/data/ws", "action": "stop",
   "deployment_id": "20260731T101500Z-a1b2c3d4",
-  "modules": ["postgres", "authentik", "traefik"]
+  "modules": ["postgres", "casdoor", "traefik"]
 }
 ```
 
@@ -921,6 +930,67 @@ idempotency key 手动重发。
 会话和确认信封均拒绝未知字段、重复字段、大小写别名、尾随对象和超限输入。服务端从同一个
 已完成 plan 重建绑定，在执行端独立 Claim 并重算宿主影响；原始 token 不进入 job/审计。
 过期或漂移需要重新计划和展示，不自动 apply。CLI 不创建浏览器以外的 root 密码通道。
+
+## doctor
+
+```
+anas doctor [--install [--docker-source distro|docker-ce] [--chinese-speedup] [-y]] [--json]
+```
+
+检查宿主是否满足 ANAS 的运行条件，`--install` 时在 Debian、Ubuntu 上安装缺少的 Docker
+Engine、Docker Compose v2 和 btrfs-progs。安装前列出包、文件与命令并需要确认（非终端须 `-y`），
+非 root 时通过 sudo 执行。
+
+```json
+{
+  "api_version": "anas.dev/cli/v1", "ok": true,
+  "checks": [
+    {"id": "platform", "level": "ok", "summary": "Ubuntu 26.04 LTS, amd64"},
+    {"id": "docker_access", "level": "warning", "summary": "…", "fix": "sudo usermod -aG docker nan   (…)"}
+  ],
+  "installed": []
+}
+```
+
+`level` 取 `ok` / `note` / `warning` / `error`；`install` 字段出现时表示 `--install` 能修复该项。
+`id` 取 `platform`、`docker`、`docker_access`、`compose`、`btrfs`、`sudo`、`anasd`。
+
+| code | 退出码 | 何时 |
+| --- | --- | --- |
+| `environment_incomplete` | 4 | 仍有 `error` 级别的检查；`--json` 时 `detail.checks` 带全部结果 |
+| `install_unsupported` | 4 | 不是 Debian/Ubuntu，或无法确定发行版代号 |
+| `confirmation_required` | 3 | 需要安装、未给 `-y` 且 stdin 不是终端，或安装被拒绝 |
+| `install_failed` | 1 | 写文件或执行安装命令失败 |
+
+## console register
+
+```
+anas console register WORKSPACE [--id ID] [--config /etc/anas/anasd.yml] [-y] [--json]
+```
+
+以 root 运行。把已存在的 workspace 登记到 anasd 配置，按全部 workspace 与备份目标重新生成
+`anasd.service.d/50-anas-workspaces.conf` 中的 `ReadWritePaths`（`/var/lib/anas`、`/srv/anas`、
+`/srv/anas-backups` 之下的路径不需要），必要时执行 `systemctl daemon-reload`；anasd 正在运行时
+确认后重启它。`--id` 默认取目录名（转为小写，非法字符换成 `-`）。
+
+```json
+{
+  "api_version": "anas.dev/cli/v1", "ok": true,
+  "workspace_id": "data", "workspace": "/data", "config_path": "/etc/anas/anasd.yml",
+  "changed": true, "write_paths_drop_in": "/etc/systemd/system/anasd.service.d/50-anas-workspaces.conf",
+  "extra_write_paths": ["/data"], "restarted": true
+}
+```
+
+| code | 退出码 | 何时 |
+| --- | --- | --- |
+| `root_required` | 4 | 不是 root；提示用 sudo 重试 |
+| `workspace_missing` | 4 | 路径下没有 `.anas/` |
+| `workspace_id_taken` / `workspace_already_registered` | 4 | ID 已指向别的目录，或目录已用别的 ID 登记 |
+| `workspace_path_unsupported` | 4 | 路径含空白、引号或反斜杠，systemd 单元无法列出 |
+| `console_config_unavailable` / `console_config_invalid` | 4 | anasd 配置读不到，或登记后不合法 |
+| `confirmation_required` | 3 | 需要重启 anasd、未给 `-y` 且 stdin 不是终端 |
+| `write_failed` / `systemd_reload_failed` / `anasd_restart_failed` | 1 | 写入或 systemd 操作失败 |
 
 ## help
 

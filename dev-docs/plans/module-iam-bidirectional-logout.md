@@ -2,7 +2,7 @@
 doc_type: plan
 status: implementing
 created: 2026-08-28
-updated: 2026-10-19
+updated: 2026-11-05
 ---
 
 # Module IAM 双向登出实施计划
@@ -17,9 +17,9 @@ updated: 2026-10-19
 
 | 里程碑 | 需求 ID | 状态 |
 | --- | --- | --- |
-| M0：已知不支持方向与降级边界 | R-020—R-022、R-024、R-026、R-028、R-031—R-032、R-034—R-036、R-038、R-040、R-042 | 已完成 |
-| M1：Nextcloud OIDC/SAML 双向登出复验 | R-015—R-018、R-029—R-030 | 实施中；历史路径已有证据，统一固定版本矩阵待重跑 |
-| M2：只有应用发起或本地登出的 Consumer | R-019、R-023、R-025、R-027、R-033、R-037、R-039、R-041 | 实施中；保留的 Provider 统一矩阵待跑；旧 Authentik 证据只保留历史边界 |
+| M0：已确认的例外与 SAML 降级边界 | R-024、R-038 | 已完成；历史不支持记录保留，全部 OIDC Consumer 新范围另归 M2；R-031—R-032 随 Nextcloud 移除 SAML 废弃 |
+| M1：Nextcloud OIDC 双向登出复验 | R-015—R-016、R-029—R-030 | 实施中；R-017—R-018 随 Nextcloud 移除 SAML 废弃；历史路径已有证据，统一固定版本矩阵待重跑 |
+| M2：全部适用应用的双向 OIDC | R-019—R-023、R-025—R-028、R-033—R-037、R-039—R-042 | 实施中；保留的 Provider 统一矩阵待跑；旧 Authentik 证据只保留历史边界 |
 
 ## 2. 实施检查表
 
@@ -50,18 +50,26 @@ updated: 2026-10-19
 | --- | --- | --- | --- | --- |
 | R-015 | `server-iam-logout-matrix-e2e.sh` | LLNG + Nextcloud OIDC + Chromium | — | 待重跑：Module→IAM、原 Cookie 与静默恢复 |
 | R-016 | `server-llng-oidc-login-e2e.sh`、统一 logout matrix | LLNG + Nextcloud OIDC | 历史已通过；本轮待重跑 | 历史 Portal 浏览器登出已有会话断言；管理员无浏览器结果待明确 |
-| R-017 | `server-iam-logout-matrix-e2e.sh` | LLNG + Nextcloud SAML Redirect | — | 待执行：SP-Initiated SLO |
-| R-018 | `server-iam-logout-matrix-e2e.sh` | LLNG + Nextcloud SAML Redirect + Chromium | — | 待执行：IdP-Initiated SLO；不覆盖管理员无浏览器撤销 |
 | R-019 | `server-iam-logout-matrix-e2e.sh` | LLNG + MeshCentral `1.2.4` | — | 待执行：通过前保持“上游支持、待接入” |
+| R-020 | 原生会话矩阵（待实现/执行） | LLNG + MeshCentral 1.2.4 候选 | — | 待执行：真实旧 Cookie/控制与中继凭据、精确 sid、已建立连接、独立会话和跨重启 |
+| R-021 | 原生会话矩阵（待实现/执行） | LLNG + 当前固定 Forgejo 候选 | — | 待执行：原生本地优先、标准 IAM 退出、一次性 state 与原会话拒绝 |
+| R-022 | 原生会话矩阵（待实现/执行） | LLNG + 当前固定 Forgejo 候选 | — | 待执行：原生接收端、精确 sid、独立会话及目录角色收敛 |
 | R-023 | `server-iam-logout-matrix-e2e.sh` | LLNG + Vikunja `2.4.0` | — | 待执行：RP logout 与 IAM-down 本地优先失效 |
 | R-025 | `server-iam-logout-matrix-e2e.sh` | LLNG + NetBird Dashboard `2.90.9` | — | 待执行：通过前保持“上游支持、待接入” |
+| R-026 | 原生会话矩阵（待实现/执行） | LLNG + NetBird 候选 | — | 待执行：Dashboard/API sid、目录策略对 peer/长期凭据/角色的截止时间及跨重启 |
 | R-027 | `server-iam-logout-matrix-e2e.sh` | LLNG + oauth2-proxy `7.15.3` | — | 待执行：暂停 IAM 后验证网关 Cookie 清理 |
+| R-028 | 网关原生会话矩阵（待执行） | LLNG + oauth2-proxy 7.15.3 候选 | — | 待执行：真实旧 Cookie、精确 sid、跨重启及策略截止时间；本轮单元/JWKS 结果不替代 |
 | R-029 | `server-iam-logout-matrix-e2e.sh` | Casdoor + Nextcloud OIDC + Chromium | — | 待执行：Provider Consumer fixture 不能替代本组合 |
 | R-030 | `server-casdoor-oidc-logout-e2e.sh`、统一 logout matrix | Casdoor + 标准 Consumer / Nextcloud receiver | 2026-08-27；Nextcloud 待重跑 | Provider exact-`sid`、多会话隔离和重放已通过；固定 Nextcloud receiver 待复验 |
 | R-033 | `server-iam-logout-matrix-e2e.sh` | Casdoor + MeshCentral `1.2.4` | — | 待执行：通过前保持“上游支持、待接入” |
+| R-034 | 原生会话矩阵（待实现/执行） | Casdoor + MeshCentral 1.2.4 候选 | — | 待执行：真实旧 Cookie/控制与中继凭据、精确 sid、已建立连接、独立会话和跨重启 |
+| R-035 | 原生会话矩阵（待实现/执行） | Casdoor + 当前固定 Forgejo 候选 | — | 待执行：原生本地优先、标准 IAM 退出、一次性 state 与原会话拒绝 |
+| R-036 | 原生会话矩阵（待实现/执行） | Casdoor + 当前固定 Forgejo 候选 | — | 待执行：原生接收端、精确 sid、独立会话及目录角色收敛 |
 | R-037 | `server-iam-logout-matrix-e2e.sh` | Casdoor + Vikunja `2.4.0` | — | 待执行：RP logout 与 IAM-down 本地优先失效 |
 | R-039 | `server-iam-logout-matrix-e2e.sh` | Casdoor + NetBird Dashboard `2.90.9` | — | 待执行：通过前保持“上游支持、待接入” |
+| R-040 | 原生会话矩阵（待实现/执行） | Casdoor + NetBird 候选 | — | 待执行：Dashboard/API sid、目录策略对 peer/长期凭据/角色的截止时间及跨重启 |
 | R-041 | `server-iam-logout-matrix-e2e.sh` | Casdoor + oauth2-proxy `7.15.3` | — | 待执行：暂停 IAM 后验证网关 Cookie 清理 |
+| R-042 | 网关原生会话矩阵（待执行） | Casdoor + oauth2-proxy 7.15.3 候选 | — | 待执行：真实旧 Cookie、精确 sid、跨重启及策略截止时间；本轮单元/JWKS 结果不替代 |
 
 ## 5. 文档同步
 
@@ -141,3 +149,268 @@ Authentik 的专属需求与用例已经废弃，原脚本已移除、不可执�
 当前结果与失败明细统一记录在[门户计划 §20](../../modules/user_portal/dev-docs/plans/archived/user-portal.md#20-2026-10-19-e2e-覆盖核查分类范围调整与旧会话反例)。M1/M2 继续实施中，完整固定 Provider 矩阵和真实移动端未因此完成。本轮未新增 Casdoor 源码补丁。
 
 最终定向驱动已通过原凭据 200、仅 IAM 站点数据丢失、旧 RP Cookie 保留及 IAM 正常重新认证的前置对照；门户退出后观测到门户 401、IAM 明确未登录，Nextcloud/Immich 仍 200。这是可重复的 IAM 会话变化后的联动缺口；有效 Logout Token 的签名及接收端处理仍按既有矩阵独立验收。还需按确认后的范围补齐流程，不能用撤销其他设备来规避隔离要求。最终结果、刷新和旧凭据状态继续由门户计划收口。
+
+## 2026-11-03 全 OIDC 范围的网关适配候选
+
+用户已确认全部现有 OIDC Consumer 和高复杂度适配；旧的“不支持”格保留历史版本边界。oauth2_proxy 候选复用同一 bootstrap，增加持久摘要撤权、精确 sid 通知、协商 CAEP、旧 Cookie 拒绝和本地优先/一次性回跳。依赖复用仓库固定 go-oidc 3.21.0；JSON 为撤权状态而非目录身份副本。相关 Hook、bootstrap 与真实签名/JWKS 合成回归通过。LOGOUT-R-027/028/041/042 的真实 Provider/会话矩阵仍未执行，M2 保持实施中；LLNG 当前整栈健康失败记录归其配套计划，不以本地单测代替。
+
+
+### 2026-11-03 全部现有 OIDC Consumer 的确认范围
+
+用户明确确认首批覆盖全部现有 OIDC 应用并接受高复杂度。原稳定 R-020—R-022、R-026、R-034—R-036、R-040 从“上游不支持即可完成”更新为实际适配及会话验收，移入 M2 实施中；保留旧固定版本限制和通过历史，不把旧单元检查算为新标准通过。Vikunja 的后台退出例外及本轮应用侧 SAML/SLO 后置边界不变。NetBird 的 anchor 公共 API 投影守卫继续阻止未经证明的接入。
+
+本轮当前结果归 LLNG [配套计划](../../modules/llng/dev-docs/plans/llng-production-readiness.md) 的 2026-11-03 执行记录：Nextcloud 双向退出三会话 HTTP 检查通过，但故障重试/state 完整检查尚未完成；网关正式 amd64 镜像及非 root 私有写入检查通过，真实用户/业务路由、ARM64 和 Provider 矩阵待验收；MeshCentral 共享退出端点和敏感日志路径候选修复通过反例，接收端和持久连接撤权仍待完成；Forgejo、NetBird 尚无本轮实现通过结论。全部适用标准通过前本计划保持 implementing。
+
+
+### 2026-11-03 MeshCentral 同进程会话适配候选
+
+LOGOUT-R-019/020/033/034继续未验收。r10候选已有原生SID/anchor会话绑定、签名后台接收端、持久撤权、旧Cookie/中继检查、连接关闭及本地优先/一次性state；固定新增依赖jose6.2.4，无新增服务。21项Node测试（含真实RSA/EC）和Hook测试通过，对完整公开1.2.4源码应用五文件补丁并通过语法检查。尚未构建正式镜像或完成LLNG/Casdoor真实登录、设备连接、角色变化、重启及架构矩阵；完整测试与历史失败记录归LLNG配套计划，不能以这些函数级结果关闭里程碑。
+
+
+MeshCentral补充：正式amd64测试镜像构建及镜像内21项测试通过，已在finance隔离f工作区正常apply，LLNG与MeshCentral健康；原生会话矩阵仍在执行，不能以健康和函数级结果关闭上述条目。正式源码revision保持9，测试副本临时r10。Nextcloud故障/state的13项原生HTTP补验已通过，目录事件和浏览器完整矩阵仍未通过。当前精确镜像、证据归档与失败重试归LLNG配套计划，保留历史边界。
+
+
+MeshCentral当前原生补验：LLNG95e820b0 / MeshCentral bc87d65f 上双向退出4项、目录/角色/重启7项通过，原生Cookie/控制/中继有退出前真实认证/随机传输正例和退出后明确拒绝，独立SID与另一用户保留。原始基线、各阶段限制与私有归档校验和归LLNG配套计划；Casdoor、实际Agent、完整目录事件和state/故障及架构矩阵未完成，LOGOUT-R-019/020/033/034保持未闭合。
+
+后续补验：T-016 跟踪源码入口的4项双向退出再次通过，另有14项真实 state/IAM 故障
+边界通过，含本地优先、原凭据拒绝、错误/跨浏览器/篡改/重放/服务端过期拒绝、延迟
+回调409保留新会话及独立用户保持；基线未变。证据位置与两份归档校验和见 LLNG
+配套计划“MeshCentral 跟踪入口与退出边界补验”。剩余应用组撤销、锁定/删除、实际
+设备 Agent、Casdoor 和当前双架构矩阵尚未通过，相关要求与 M2 继续实施中。
+
+
+### 2026-11-03 Forgejo 原生适配的隔离源码候选（未交付）
+
+LOGOUT-R-021/022/035/036 继续未验收。固定17.0.1的隔离源码中，候选复用原生
+login_source 和 session 表，新增一张摘要撤权表；原生 Source 行事务串行化授权写入与
+后台通知，保存精确 sid、签发时间/认证时间、JTI 和原策略截止时间。会话换 ID 时留下
+旧键撤销记录，原生 UpdateSession 拒绝把缓存 uid 写回已撤会话；原生认证方法额外验证
+受管来源的数据库绑定。明确的受管 Source 标志默认关闭，避免把本地自动化账号或
+普通上游 OAuth Source 隐式接入。候选还移除上游 Trace 的 RawData/IDToken 输出，
+并增加原生 CLI 客户端 secret 的 stdin 输入。
+
+这是仍位于本机 `/tmp/anas-release-fixes-20261102/forgejo-native-adapter-1103/` 的候选源码，
+尚未接入 Module Dockerfile、Hook 或正式镜像，不代表已实现的产品能力。
+候选复用固定 go-oidc/v3 3.21.0；没有新增服务或目录身份副本。此前真实 RSA/TLS 签名
+验证原型通过，当前原生 CLI/SQLite 模型回归仍在下载锁定依赖并构建，新增认证调用链用例尚未执行；
+未把准备或中止记作通过。完整原生登录/新 nonce、接收端路由、一次性退出回跳、
+目录角色与长期凭据截止时间处理、正式构建以及 LLNG/Casdoor 真实矩阵均待完成。
+这些未完成项继续阻止 M2 完成。
+
+
+2026-11-04 原生候选四包回归通过：cmd 3.845秒、models/auth 3.701秒、
+services/auth/method 2.378秒、签名验证 modules/anasoidc 0.502秒。
+测试实际覆盖精确sid/独立会话、重放、原截止时间/新授权保留、事务失败整体回滚、
+换ID旧键拒绝、旧缓存uid认证拒绝、stdin秘密精确字节及受管标志默认关闭。
+首轮因固定公开依赖下载 EOF/HTTP2错误未进入测试；B轮发现原生最小 SessionStore
+接口不含ID，已改为对实际存储作接口断言，受管来源缺ID时拒绝，C轮通过。
+日志 `/tmp/anas-release-fixes-20261102/forgejo-native-combined-c-1104.log` 和
+`forgejo-native-unit-passing-1104-manifest.json` 保留准确源码摘要。
+候选尚未安装到Module，真实OIDC回调、通知路由、退出state、角色/长期凭据及
+双Provider E2E继续未完成，不能以这四包通过关闭LOGOUT-R-021/022/035/036。
+
+随后隔离候选补充原生Source组件的ManagedCallout/ManagedCallback，复用现有Goth会话
+存储与固定OpenID Connect Provider；保存一次性state/nonce/S256挑战和五分钟时限，
+每次实际交换新授权码，不使用上游的缓存FetchUser捷径。真实RSA/TLS回归覆盖旧缓存
+token仍须交换、错误state/nonce/PKCE、重复state、超期、停用Source、重放授权码和
+回调参数不能覆盖redirect_uri/code_verifier。没有新增服务或依赖。
+
+五包组合D轮通过：cmd4.891秒、models/auth1.853秒、认证method1.732秒、
+oauth2 Source0.888秒、anasoidc0.775秒；原始日志在本机任务目录
+`forgejo-native-combined-d-1104.log`。15文件候选补丁对固定上游执行apply --check通过。
+公开源码及摘要保全于finance
+`/home/whl/anas-release-test-20261102/archives/forgejo-native-wip-source-1104.tar.gz`，
+18629字节、SHA-256 `982bc565cb9d3dc9f307559ef1f3d69bbc628b7f83d3e9dde6da39a793b1c3fd`。
+包不含运行配置、凭据、会话、二进制或原始报告。新增Source方法尚未接入Web登录回调
+及原生uid/session绑定，实际持久会话消费、通知路由、退出state、角色/长期凭据、
+正式构建和双Provider E2E仍未完成；不把组件回归扩大为产品已交付。
+
+2026-11-05 E轮接续：隔离Forgejo候选的原生公开Source.Callout/Callback现实际分派到
+上述新授权码流程，避免新增安全方法存在却未被原生入口调用。回调仅在内存携带不可由
+JSON声明/缓存Goth用户伪造的已验证身份，绑定source ID、issuer/client namespace、subject
+及有效期；source停用、切换、主体替换及序列化后重用均拒绝。保留普通非受管Source路径，
+没有新服务或依赖。10个RSA/TLS子场景已改为经真实公开入口执行，新增伪造/缓存及来源
+变更反例；五包E轮通过：cmd4.083秒、models/auth2.433秒、method2.042秒、oauth2Source0.983秒、
+anasoidc0.776秒。日志 `forgejo-native-public-callout-e-1105.log` 留本机任务目录。
+
+16文件补丁对同一固定17.0.1 pristine清单执行apply --check通过。公开源码归档已在finance
+`/home/whl/anas-release-test-20261102/archives/forgejo-native-wip-source-1105.tar.gz`，19847字节，
+SHA-256 `5cc366dffdeb6411c10622b16582a0aaf09667967eb7e38264ab318a2955ecbd`；不含配置、
+凭据、会话、二进制、Git历史或原始报告。尚未接入Web完成登录和原生uid/session绑定，
+也未安装Module；通知/退出路由、一次性state、角色/长期凭据、正式镜像和真实双Provider
+矩阵仍阻止LOGOUT-R-021/022/035/036关闭。
+
+F轮继续补齐原生模型边界：绑定与每次授权均只读核对原生user表的login_type/source/subject，
+拒绝给另一个uid或Source绑定已验证身份；已过期身份不得完成绑定。原账号改成本地/其他来源
+后，带受管标记的旧会话仍必须拒绝，不能借缓存uid降级为普通本地会话；真正未受管的原生
+认证路径保留。模型层用原表查询避免import cycle，无身份副本或新增服务。
+五包F轮通过：cmd1.975秒、auth模型1.542秒、method1.603秒、oauth2Source0.889秒、anasoidc0.562秒。
+另补两包全量回归：auth模型2.301秒、method4.713秒通过。首轮全量method因固定上游
+`TestFlexibleClaimsUnmarshal` 使用time.Local而出现8小时时区差异失败；查明固定Makefile
+明确要求TZ=UTC，补齐同一环境后通过，未改断言或生产代码，失败日志保留。
+
+澄清依赖范围：固定Forgejo隔离候选新增go-oidc/v3 v3.21.0及其go-jose/v4 v4.1.4，分别
+承担标准OIDC/JWT验证与JOSE签名处理，避免手写协议校验；只链接进候选Go程序，不新增
+运行服务，ANAS根go.mod未改变。代价是后续固定Forgejo升级须一起重验这些依赖和协议边界。
+
+16文件F补丁对固定17.0.1执行apply --check通过，公开包保全于finance
+`/home/whl/anas-release-test-20261102/archives/forgejo-native-user-binding-f-1105.tar.gz`，
+20851字节、SHA-256 `4f16dfe6ed57c2a8de23b18023d0f3004f5ecf4637db29ad2d7f04916ff8348a`。
+没有配置、凭据、会话、二进制或原始报告。此轮仍未接入Web完成登录/真实会话绑定或安装
+Module，原有路由、角色/长期凭据、镜像及双Provider实机验收待办保持，不晋级产品能力。
+
+2026-11-05 G隔离原型继续补原生Web身份查找入口：Managed source先验证fresh callback
+的私有类型证明，再查原生`login_type/login_source/login_name`，跳过remote用户提升及
+external-linked-user fallback。新增反例证明：即使原生三元组已有匹配账号，缓存Goth或
+仿造JSON proof也不能成为登录身份；非Managed原生查找保留。定向Web包2.784秒通过，
+`routers/web/auth`完整包2.065秒通过（固定上游要求的TZ=UTC及sqlite标签），日志为本机
+任务目录`forgejo-native-web-primary{-full,}-g-1105.log`，未把单元结果计为真实登录通过。
+17文件累积补丁对固定17.0.1的apply --check通过，公开归档
+`/home/whl/anas-release-test-20261102/archives/forgejo-native-web-primary-g-1105.tar.gz`，
+21188字节，SHA-256 `9d27756aed908ca51e333dc96aa18e146b56bbabc4ecf3d772de6babc8894966`。
+此原型仍未安装进Module；Web完成登录/新SID绑定、JIT及已登录账号link分支、角色和
+长期凭据、通知接收/原生退出仍未接齐，NetBird与双Provider完整实机矩阵待办不变。
+
+2026-11-05 H原型补全通用external-account写入口的拒绝边界：显式Managed标志即使
+provider/client配置不完整也不得退回旧绑定逻辑。直接link与原生Store缓存重放均拒绝，
+不改原账号或新增外部绑定；Managed登录更新不把Goth access/refresh token另存外部账号表，
+非Managed原生绑定继续工作。原生回调的已登录账号attach、缺claim/关闭自动注册时的
+link页面fallback及注册冲突自动绑定也已禁用；缓存注册表单在创建用户前拒绝Managed来源。
+该修正不声称已清除历史外部token副本，旧数据迁移与完整JIT/session/权限事务仍待处理。
+
+完整五包通过：auth模型3.534秒、method4.684秒、oauth2Source0.895秒、externalaccount1.535秒、
+Web auth1.871秒；TZ=UTC、sqlite标签，纯本机临时数据库/回环TLS。新增回归覆盖配置不完整
+但Managed=true的直接/缓存绑定拒绝、无token副本/无账号转换及原生非Managed对照。
+日志`forgejo-native-link-h-1105.log`留本机任务目录，不替代真实IAM会话或已安装模块验收。
+20文件累积补丁对固定17.0.1的apply --check通过，公开归档finance任务根
+`archives/forgejo-native-link-h-1105.tar.gz`，22868字节，SHA-256
+`633b1429742f3506842eed5305a8ecdd952de95f65261041d89494e5b35f9177`，无配置、凭据、会话、
+二进制或原始报告。仍未安装进Module，不晋级产品能力或关闭完整Consumer矩阵。
+
+I轮发现并复现H隔离原型中的另一条降级路径：`VerifyAnasOIDCUserSession`以namespace
+为空判断是否普通Source，显式Managed=true但provider/client/discovery配置损坏时，
+未绑定元数据的缓存uid会返回nil。三个真实临时数据库反例在修复前均失败；现以明确
+Managed标志决定是否必须核验原生会话，非法配置继续拒绝，非Managed原生路径保留，
+已受管session row仍不能因配置变化降级。没有新增服务、依赖或身份副本。
+
+完整auth模型包4.251秒通过；完整method包首次因本机受限环境禁止回环监听而中止，
+原生回环重验6.936秒通过。随后补实际`Session.Verify`缓存uid入口的配置缺失断言，
+定向包2.063秒通过。日志`forgejo-native-invalid-source-i-{before,after,method-native,method-entry}-1105.log`
+留本机临时目录；不能据此声称Web登录或真实Provider已验收。
+20文件累积补丁对固定17.0.1的apply --check通过，公开补丁/摘要/说明归档finance任务根
+`archives/forgejo-native-invalid-source-i-1105.tar.gz`，23518字节，SHA-256
+`ace7461aec86f86f64e040a76fdf9c67afb84ce614f32f9b49bed8775a7cce0c`；
+原H归档摘要也已在远端复核一致。原型仍未安装，完整原生会话完成、角色/长期凭据、
+通知/退出、正式制品及双Provider实机矩阵继续待完成。
+
+J轮进一步实测：删除Goth flow并保存响应不足以使旧状态全局一次性。重放原保存Cookie、
+使用相同state但另一枚真实签名流程的新授权码，修复前第二次仍成功；旧授权码重放此前
+只是被token endpoint拒绝，不能证明state已消费。反例日志`forgejo-native-flow-j-before-1105.log`保留。
+现复用候选已有`AnasOIDCRevocation`表的flow种类，只存带Source namespace的state摘要与
+过期时间，在原Source行锁内原子消费，之后才交换授权码；未增加表、运行服务或依赖。
+flow年龄及待绑定身份的有效期在取得行锁后再次核对，防止等待跨越期限。
+
+临时SQLite实测覆盖8路同state仅一次消费、错authority/停用来源拒绝、事务回滚、过期/
+未来flow拒绝；真实RSA/TLS公开Callback覆盖保存Cookie、旧码重放及新码重用旧state，
+重放均在第二次token交换前拒绝。三个完整包首次通过auth模型4.120秒、Source3.398秒、
+method5.765秒；锁后复核补全后auth模型3.855秒、Web auth2.428秒、externalaccount1.972秒
+完整通过，实际Source完整包最终1.944秒通过。日志为本机任务目录
+`forgejo-native-flow-j-{after,native-entry,final-source}-1105.log`；不声明已实测PostgreSQL
+长时间锁等待、已安装模块或真实Provider浏览器会话。
+
+21文件累积补丁对固定17.0.1的apply --check通过；公开补丁/摘要/说明归档finance任务根
+`archives/forgejo-native-flow-j-1105.tar.gz`，24509字节，SHA-256
+`24fcd71a46be6a51944cb3152c83b3c743cd4990642b1063189a31cdd7574af6`。
+原型继续未安装；完整原生Web登录/新SID绑定、JIT/角色及长期凭据事务、通知/退出、
+正式镜像与双Provider实机矩阵仍未完成，不关闭LOGOUT-R-021/022/035/036。
+
+K轮补核通知事务的当前权限边界：两个真实临时SQLite反例在验证方仍持有active快照、
+但数据库Source已停用时，调用正常session通知和policy通知均未被拒绝，期望ErrDenied却
+返回nil。该检查在模型入口提供已验证事件，不声称执行了HTTP接收端或本轮真实签名流程。
+现于原Source行锁内补查当前IsActive，拒绝发生在消费JTI、改原生session及运行policy
+回调之前；没有新服务、依赖或表。完整models/auth包2.329秒通过，反例及修复日志
+`forgejo-native-authority-k-{before,after}-1105.log`留本机任务目录。
+
+21文件累积补丁对固定17.0.1的apply --check通过；公开补丁/摘要/说明保全于finance任务根
+`archives/forgejo-native-authority-k-1105.tar.gz`，25727字节，SHA-256
+`ba9aa0ddaa42c9b3a4ea5fe29f9b39d2603b0f33f26119e14ebac9c070fab6fd`。
+原J及更早通过基线保留；原型仍未安装，Web完成/JIT/角色与长期凭据、通知/退出路由、
+正式镜像及真实双Provider矩阵继续待完成，不将模型回归计为整体Consumer通过。
+
+L轮将固定Source的受信发现/签名校验接到原生撤权事务入口。调用者不能传入issuer/JWKS，
+policy回调只接收校验后的事件；未配置policy回调时不确认策略事件。真实回环RSA/TLS及
+临时SQLite联动验证错误audience/token类型/nonce/过期拒绝、数据库来源停用、输入大小、
+精确sid及重放、缺policy处理、原生权限写入失败的整体回滚和同事件重试，以及另一用户/
+截止时间后新会话保留。权限回调仅为测试中的原生管理员字段写入，不等于完整生产凭据
+及角色处理；本轮仍未安装HTTP接收路由。
+
+首次测试因受限环境禁止回环监听而中止，原日志保留；本机原生回环完整Source包1.611秒
+通过，`forgejo-native-source-logout-l-native-1105.log`留本机任务目录。22文件累积补丁对
+固定17.0.1的apply --check通过；finance公开归档
+`archives/forgejo-native-source-logout-l-1105.tar.gz`，27530字节，SHA-256
+`f741f655e6dbef0ba66d0c249b072272f2a9cd0f82dd9a1d7584dc1bde99f7f9`。
+无配置、凭据、会话、二进制或原始报告；完整原生Web登录/JIT/角色和长期凭据、通知与
+本地优先退出路由、正式制品及真实双Provider矩阵仍待完成，不关闭完整需求。
+
+M轮候选新增原生POST `/user/oauth2/{provider}/backchannel_logout`及HTTP处理入口，以配置
+来源的签名令牌认证，明确从浏览器CSRF检查中排除该后台通知路由。Cookie/Origin/CSRF或
+URL token不能代替签名认证；限制form/body/token大小，拒绝重复/额外字段，不回显输入，
+响应为空且no-store、不发新Cookie。正常签名通知及重放均204，持久撤销精确SID并保留
+独立会话。完整原生凭据/角色policy回调尚未接入，CAEP仍拒绝而非只确认会话部分。
+
+本机回环TLS/临时SQLite直接调用真实HTTP handler→Source→模型，覆盖上述输入拒绝、
+未知来源、签名通知/重放、独立session保留及policy拒绝。首轮受限回环失败、第二轮未知
+来源误分503的中间失败保留；改用原生DB查询明确区分不存在与DB错误后，完整Web auth包
+2.899秒通过，原生router包编译通过。日志`forgejo-native-http-logout-m{,2}-native-1105.log`。
+这些是HTTP handler测试，尚未通过部署后的完整中间件栈、真实Cookie/Provider或浏览器。
+
+25文件累积补丁对固定17.0.1的apply --check通过；finance公开归档
+`archives/forgejo-native-http-logout-m-1105.tar.gz`，29635字节，SHA-256
+`98ed849123ff803f2000ff1d6bf39fc1b81b47cfba2011cf10c399f9d37fbb5a`。
+原型仍未安装进Module；完整Web登录/JIT/角色与长期凭据、本地优先退出及state、正式镜像
+和真实双Provider矩阵继续待完成，不关闭完整Consumer要求。
+
+N轮真实签名反例进一步发现：同一subject的签名ID token声明role=user、groups=Users，
+Goth随后读取的未签名UserInfo可把RawData替换为role=admin、groups=Admins。修复前反例
+实际读到admin而失败，日志`forgejo-native-signed-claims-n-before-1105.log`保留。现仅在
+受管provider私有副本启用上游已有SkipUserInfoRequest，签名/nonce校验后从同一ID token
+取角色和身份属性；必需属性必须由ID token携带。未增加声明解析器、依赖、表或服务，
+普通非受管来源行为保持。
+
+真实回环RSA/TLS完整Source包2.762秒、完整Web auth包2.376秒通过，日志
+`forgejo-native-signed-claims-n-after-1105.log`留本机任务目录。25文件累积补丁对固定17.0.1
+的apply --check通过；finance公开归档
+`archives/forgejo-native-signed-claims-n-1105.tar.gz`，29599字节，SHA-256
+`2bf7cac0a33f10ac7efe43b9e93ffee4232b57625077b3fd325f6461902bbf3e`。
+仍为未安装候选，全部Web完成/长期凭据/真实Provider矩阵待办保持，不能计为发布通过。
+
+O轮新增原生登录事务helper：只接收fresh callback证明和已存在的匿名原生DB session，
+在原Source行锁中串行JIT，原生账号、受信角色/团队/配额映射、uid Gob数据及OIDC绑定
+同事务提交或回滚；不以邮箱/link回退，不自动提升首个普通用户，并允许受信目录移除
+最后一个受管管理员。它尚未接入Web完成入口或新SID生成；不能把该helper当作真实登录
+已完成，迟到回调/退出并发边界仍待接齐。
+
+真实回环授权码/RSA签名及临时SQLite七场景通过：首个individual用户不升管理员、最后
+管理员降权、撤权后新账号/旧角色写入回滚、8路并发JIT只创建一个账号、重复anchor拒绝、
+序列化缓存证明拒绝。首轮夹具删除被外键拦截的失败保留；最终保留外键和被引用记录，
+以原生CountUsers所用individual计数构造首用户条件，未关闭约束。完整Web auth包3.017秒
+通过，日志`forgejo-native-login-o{,2-native}-1105.log`留本机任务目录。
+
+27文件累积补丁对固定17.0.1的apply --check通过；finance公开归档
+`archives/forgejo-native-login-o-1105.tar.gz`，32928字节，SHA-256
+`6ea23d65fc62617963183561e646e45cbda45e82c6e04e941621f300d84f73fb`。
+原型继续未安装，完整Web会话生命周期、生产凭据policy、本地优先退出/state、正式制品
+和真实Provider矩阵仍阻止LOGOUT-R-021/022/035/036关闭。
+
+### 2026-11-04 Nextcloud ARM64 正式构建与原生 PHP 检查
+
+冻结公开源码 `935a7cda36b252db1a1e4defb755acb8ca4cb7b693b7335ffe726b169ba7f5a0`
+的34.0.2-r12正式ARM64镜像构建通过，manifest
+`75c6936d6248c25e62b0dd98375a21ea4cf7f2653714a2a83063e6b2d60d5ad4`；
+原机归档 `nextcloud-current-arm64-1104.tar`，692481536字节，SHA-256
+`f929b87582a4f31a7b1822f9f90f50a0fce8897b5ced1fb94f5fa89915626c03`。
+实际aarch64 PHP执行及退出扩展全部PHP语法检查通过，日志摘要
+`4c9faf4e2e1c01afa277112ff58c2b1d7461c12430e0393433118c105d5292dd`。
+结果 `nextcloud-arm-build-1104-result.json`，1941.12秒，均在finance本任务目录。
+这关闭ARM64构建/PHP执行缺口；实际ARM64登录、退出、目录事件、升级恢复尚未完成，
+不能据此将LOGOUT-R-015/016/029/030或整体发布计为通过。

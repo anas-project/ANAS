@@ -5,11 +5,11 @@ This reference distinguishes settings with a structured `config.yml` entry from 
 ## Summary
 
 <!-- generated:configuration-summary:start -->
-- Built-in Modules: `27`
-- Declared parameters: `246` total (`18` global and `228` Module-owned; `224` structured Module parameters and `4` bare `env.*` parameters)
-- Resolution phases: `input_required` `2`, `must_resolve` `36`, unknown types `0`
-- Type distribution: `bool` `29`, `enum` `33`, `int` `37`, `string` `147`
-- Default-source distribution: `generated` `12`, `host` `8`, `inherited` `11`, `none` `9`, `runtime` `5`, `static` `201`
+- Built-in Modules: `29`
+- Declared parameters: `266` total (`18` global and `248` Module-owned; `244` structured Module parameters and `4` bare `env.*` parameters)
+- Resolution phases: `input_required` `14`, `must_resolve` `48`, unknown types `0`
+- Type distribution: `bool` `29`, `enum` `35`, `int` `47`, `string` `155`
+- Default-source distribution: `generated` `12`, `host` `8`, `inherited` `11`, `none` `22`, `runtime` `5`, `static` `208`
 <!-- generated:configuration-summary:end -->
 - Control fields under `modules`, `administration`, `identity`, `dynamic_dns`, `rollback`, and `secrets` are structured but are not parameter-to-environment mappings, so they are not included in the parameter inventory.
 - Top-level `env:` is an intentionally open escape hatch for valid environment keys. Input is canonicalized to uppercase and must match `[A-Z_][A-Z0-9_]*`. The raw-only inventory below covers keys explicitly consumed by this repository, not every possible environment key.
@@ -30,7 +30,9 @@ This reference distinguishes settings with a structured `config.yml` entry from 
 | `administration.local_accounts.username_template` | Global local-administrator username template | invalid; usernames are ANAS-managed |
 | `administration.local_accounts.password_length` | Generated length, minimum 16 | used |
 | `identity.directory.provider` | Directory provider; currently `samba_dc` | used |
-| `identity.iam.provider` | IAM provider | used |
+| `identity.iam.provider` | IAM provider for every protocol | used |
+| `identity.iam.oidc_provider` | IAM provider for OIDC; falls back to `identity.iam.provider` | used |
+| `identity.iam.saml_provider` | IAM provider for SAML; falls back to `identity.iam.provider` | used |
 | `identity.iam.default_protocol` | Default IAM protocol; omitted means `oidc`, with per-module manifest fallback | used |
 | `dynamic_dns.provider` | Module maintaining deployment DNS records, or `auto` | used |
 | `dynamic_dns.dns_provider` | DNS vendor | used |
@@ -46,6 +48,17 @@ This reference distinguishes settings with a structured `config.yml` entry from 
 | `modules.<module>.administration.local_accounts.<id>.username` | Module-local username override | invalid; usernames are ANAS-managed |
 | `modules.<module>.config.<parameter>` | Manifest-declared module parameter | used |
 | `env.<KEY>` | Raw environment escape hatch | open map; keys must match `[A-Z_][A-Z0-9_]*` |
+
+Changing `identity.directory.provider`, `identity.iam.provider`, `identity.iam.oidc_provider`,
+`identity.iam.saml_provider`, `dynamic_dns.provider`,
+`rollback.snapshot.backend`, `rollback.snapshot.keep_auto`, or a module's `version`, `enabled`, or
+`depends_on`, or adding a module, alters the IAM provider, snapshot policy, or module set recorded in
+`config.lock.yml`. Ordinary plan and apply then report `lock_stale`; run `anas module update` (in the
+console, "Update Modules") before applying. Change plans mark such changes with the apply method
+`update-modules-then-apply`. The console configuration API accepts changes only to those fields and to
+`module_source`, `administration.bootstrap.username`, `administration.local_accounts.password_length`,
+`identity.iam.default_protocol`, and `dynamic_dns.dns_provider`; other structured fields, such as
+`rollback.snapshot.root`, change only through `config import`.
 
 `config.Load` uses `KnownFields(true)`. Misspelled structured fields fail instead of being silently ignored, except inside the intentionally open `secrets`, `modules`, and `env` maps. Although `modules.<module>.config` is a map at YAML decode time, `config import` and deployment resolution now validate every key and value type against the manifest; hand-written YAML cannot bypass the declaration checks used by `config set`.
 
@@ -192,14 +205,31 @@ an annotation. `constraints` is a stable projection of the shared ANAS schema,
 not support for arbitrary JSON Schema keywords. The CLI, future `anasd`
 configuration API, and Web forms must consume the same application-layer schema.
 
+Fields from the `anasd` configuration API also carry console presentation: `label` and `help` in one
+language picked from the request's `Accept-Language` (eight interface languages, others read English), and
+`group`, `format_hint`, `units` and `advanced` for the settings layout, controls and folding. They come from
+each Module's `presentation.yml` and the global `globals.presentation.yml`, affect display only, and never
+change the types, constraints or validation above; see
+[Module development](/en/developer/module-development#how-parameters-appear-in-the-console).
+
 `ddns_go.dns_provider` and
 `ddns_updater.dns_provider` can be injected conditionally from deployment
 `dynamic_dns.dns_provider`, so each reports `input_required: false`,
 `must_resolve: true`, and `default_source: none`. Module-local input is needed
 only when that resolver cannot supply the value.
+`dynamic_dns.dns_provider` is also the deployment's domain DNS provider: lego,
+ddns_go and ddns_updater inherit it whenever they set no `dns_provider` of their
+own and support that provider. Its credentials live once in the shared
+`secrets.<KEY>`; the console offers the field and its credential inputs in the
+global settings and shows Module `dns_provider` values as inherited.
+
+`dynamic_dns.provider` may be written before `dynamic_dns.dns_provider`: when ddns_go or ddns_updater is
+selected on the console's selection page it writes `provider: auto`, and the next step asks for the
+**Domain DNS provider** in the global settings (the field then shows as required). A config with only
+`provider` can be saved, but `anas plan` refuses it and names the missing `dynamic_dns.dns_provider`.
 
 <!-- generated:configuration-constraints:start -->
-Current explicit portable constraints: `44`.
+Current explicit portable constraints: `60`.
 
 | Parameter path | Portable constraints |
 | --- | --- |
@@ -227,6 +257,22 @@ Current explicit portable constraints: `44`.
 | `global.host_lan_ip` | <code>format=&#34;ipv4&#34;</code> |
 | `global.temp_path` | <code>pattern=&#34;^/&#34;</code> |
 | `global.timezone` | <code>format=&#34;iana_timezone&#34;</code> |
+| `gopeed.controller_memory_limit_bytes` | <code>minimum=1</code> |
+| `gopeed.default_user_policy` | <code>max_length=1048576; format=&#34;json_object&#34;</code> |
+| `gopeed.domain_prefix` | <code>min_length=1; max_length=63; pattern=&#34;^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$&#34;</code> |
+| `gopeed.global_file_serve_bps` | <code>minimum=0</code> |
+| `gopeed.idle_timeout_seconds` | <code>minimum=1</code> |
+| `gopeed.max_running_users` | <code>minimum=1</code> |
+| `gopeed.max_users` | <code>minimum=1</code> |
+| `gopeed.min_free_bytes` | <code>minimum=1</code> |
+| `gopeed.revocation_max_seconds` | <code>minimum=1</code> |
+| `gopeed.runtime_memory_budget_bytes` | <code>minimum=1</code> |
+| `gopeed.service_api_credentials_dir` | <code>max_length=4096; pattern=&#34;^/[^\\r\\n]*$&#34;</code> |
+| `gopeed.service_api_url` | <code>max_length=2048; pattern=&#34;^https://[^/?#]+/?$&#34;</code> |
+| `gopeed.service_api_workspace` | <code>pattern=&#34;^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$&#34;</code> |
+| `gopeed.startup_timeout_seconds` | <code>minimum=1; maximum=300</code> |
+| `gopeed.stop_timeout_seconds` | <code>minimum=1; maximum=300</code> |
+| `gopeed.users` | <code>max_length=1048576; format=&#34;json_object&#34;</code> |
 | `immich.domain_prefix` | <code>min_length=1; max_length=63; pattern=&#34;^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$&#34;</code> |
 | `immich.job_concurrency` | <code>minimum=1; maximum=16</code> |
 | `immich.video_concurrency` | <code>minimum=1; maximum=8</code> |
@@ -254,6 +300,7 @@ Current explicit portable constraints: `44`.
 | --- | ---: | --- |
 | `global` | 18 | `global.base_domain`<br>`global.chinese_build_speedup`<br>`global.chinese_speedup`<br>`global.container_prefix`<br>`global.default_language`<br>`global.default_locale`<br>`global.dns_server`<br>`global.email`<br>`global.host_ip`<br>`global.host_lan_arp_check`<br>`global.host_lan_bridge_ip`<br>`global.host_lan_ip`<br>`global.ipv4`<br>`global.ipv6`<br>`global.network_prefix`<br>`global.temp_path`<br>`global.timezone`<br>`global.virtual_domain` |
 | `ai_agent` | 13 | `ai_agent.agent_runtime_images`<br>`ai_agent.agent_runtimes`<br>`ai_agent.daily_budget_usd`<br>`ai_agent.db_name`<br>`ai_agent.db_type`<br>`ai_agent.domain_prefix`<br>`ai_agent.egress_allowlist`<br>`ai_agent.enabled`<br>`ai_agent.execution_isolation`<br>`ai_agent.job_wallclock_minutes`<br>`ai_agent.language`<br>`ai_agent.reconcile_interval_seconds`<br>`ai_agent.repository_allowlist` |
+| `authelia` | 1 | `authelia.domain_prefix` |
 | `bookkeeping` | 5 | `bookkeeping.db_type`<br>`bookkeeping.domain_prefix`<br>`bookkeeping.iam_protocol`<br>`bookkeeping.mail_interface`<br>`bookkeeping.max_original_bytes` |
 | `casdoor` | 4 | `casdoor.db_name`<br>`casdoor.db_type`<br>`casdoor.domain_prefix`<br>`casdoor.ldap_auto_sync_minutes` |
 | `collabora` | 5 | `collabora.admin_password`<br>`collabora.admin_username`<br>`collabora.auto_save`<br>`collabora.domain_prefix`<br>`collabora.log_level` |
@@ -261,12 +308,13 @@ Current explicit portable constraints: `44`.
 | `ddns_updater` | 10 | `ddns_updater.dns_provider`<br>`ddns_updater.domain_prefix`<br>`ddns_updater.forward_auth_interface`<br>`ddns_updater.publicip_dns_providers`<br>`ddns_updater.publicip_fetchers`<br>`ddns_updater.publicip_ipv4_providers`<br>`ddns_updater.publicip_ipv6_providers`<br>`ddns_updater.publicip_providers`<br>`ddns_updater.ttl`<br>`ddns_updater.zone_identifier` |
 | `eturnal` | 2 | `eturnal.domain_prefix`<br>`eturnal.port` |
 | `forgejo` | 13 | `forgejo.actions_allowed_scopes`<br>`forgejo.actions_enabled`<br>`forgejo.actions_isolation`<br>`forgejo.actions_runner_image`<br>`forgejo.custom_git_hooks_enabled`<br>`forgejo.db_name`<br>`forgejo.db_type`<br>`forgejo.domain_prefix`<br>`forgejo.iam_protocol`<br>`forgejo.language`<br>`forgejo.local_path_import_enabled`<br>`forgejo.oidc_group_team_map`<br>`forgejo.ssh_port` |
+| `gopeed` | 18 | `gopeed.controller_memory_limit_bytes`<br>`gopeed.default_user_policy`<br>`gopeed.domain_prefix`<br>`gopeed.file_access_interface`<br>`gopeed.global_file_serve_bps`<br>`gopeed.iam_protocol`<br>`gopeed.idle_timeout_seconds`<br>`gopeed.max_running_users`<br>`gopeed.max_users`<br>`gopeed.min_free_bytes`<br>`gopeed.revocation_max_seconds`<br>`gopeed.runtime_memory_budget_bytes`<br>`gopeed.service_api_credentials_dir`<br>`gopeed.service_api_url`<br>`gopeed.service_api_workspace`<br>`gopeed.startup_timeout_seconds`<br>`gopeed.stop_timeout_seconds`<br>`gopeed.users` |
 | `immich` | 8 | `immich.browser_logout_return_url`<br>`immich.db_name`<br>`immich.db_type`<br>`immich.domain_prefix`<br>`immich.iam_protocol`<br>`immich.job_concurrency`<br>`immich.machine_learning`<br>`immich.video_concurrency` |
 | `incus` | 7 | `incus.admin_certificate_b64`<br>`incus.admin_key_b64`<br>`incus.endpoint`<br>`incus.image_architecture`<br>`incus.lan_extra_subnets`<br>`incus.server_certificate_b64`<br>`incus.storage_pool` |
 | `lam` | 3 | `lam.admin_password`<br>`lam.domain_prefix`<br>`lam.language` |
 | `lego` | 2 | `lego.dns_provider`<br>`lego.dns_server` |
 | `llng` | 9 | `llng.background_logout_exceptions`<br>`llng.db_name`<br>`llng.db_type`<br>`llng.domain_prefix`<br>`llng.enable_test`<br>`llng.log_level`<br>`llng.manager_domain_prefix`<br>`llng.test_domain_prefix`<br>`llng.workers` |
-| `mail` | 15 | `mail.access_limits`<br>`mail.db_type`<br>`mail.domain_prefix`<br>`mail.iam_protocol`<br>`mail.ingress_capacity_bytes`<br>`mail.ingress_credentials`<br>`mail.ingress_sources`<br>`mail.language`<br>`mail.outbound_passwords`<br>`mail.outbound_routing`<br>`mail.service_api_credentials_dir`<br>`mail.service_api_socket_dir`<br>`mail.service_api_url`<br>`mail.service_api_workspace`<br>`mail.webmail_domain_prefix` |
+| `mail` | 16 | `mail.access_limits`<br>`mail.db_type`<br>`mail.domain_prefix`<br>`mail.iam_protocol`<br>`mail.ingress_capacity_bytes`<br>`mail.ingress_credentials`<br>`mail.ingress_sources`<br>`mail.language`<br>`mail.native_inbound`<br>`mail.outbound_passwords`<br>`mail.outbound_routing`<br>`mail.service_api_credentials_dir`<br>`mail.service_api_socket_dir`<br>`mail.service_api_url`<br>`mail.service_api_workspace`<br>`mail.webmail_domain_prefix` |
 | `mariadb` | 3 | `mariadb.adminer_enabled`<br>`mariadb.forward_auth_interface`<br>`mariadb.root_password` |
 | `meshcentral` | 5 | `meshcentral.db_name`<br>`meshcentral.db_type`<br>`meshcentral.domain_prefix`<br>`meshcentral.iam_protocol`<br>`meshcentral.mps_port` |
 | `netbird` | 2 | `netbird.domain_prefix`<br>`netbird.iam_protocol` |
@@ -312,11 +360,11 @@ For example, `anas config set samba_fs.share_guest_read_only Yes` accepts the lo
 <!-- generated:configuration-effects:start -->
 | Module parameter effect | Parameters | Change outcome |
 | --- | ---: | --- |
-| `container_recreate` | 155 | Re-render and recreate the affected container or Compose project |
+| `container_recreate` | 174 | Re-render and recreate the affected container or Compose project |
 | `credential_rotate` | 11 | Use a credential-rotation transaction to update application state and the Secret Store together |
 | `data_migrate` | 22 | Migrate persistent data, a database, or membership before activation |
 | `hot_reload` | 16 | Apply through the declared management command; the current executor may conservatively recreate the container |
-| `immutable` | 3 | Use a replacement or dedicated migration workflow |
+| `immutable` | 4 | Use a replacement or dedicated migration workflow |
 | `reconcile` | 21 | Reconcile application, API, or file state through the Module lifecycle |
 <!-- generated:configuration-effects:end -->
 
@@ -438,7 +486,7 @@ These repository-consumed keys have no global field or module-manifest parameter
 `global.chinese_speedup: true` supplies runtime defaults for `ANAS_IMAGE_REGISTRY`, `NEXTCLOUD_APPSTORE_URL`, and `GITHUB_DOWNLOAD_PROXY_PREFIX`. `global.chinese_build_speedup: true` supplies APT, APK, npm, Go, Docker Hub, GHCR, LLNG, and build-time GitHub defaults; changing it or another build input requires `anas apply --build`. Explicit top-level `env:` values win.
 
 Incus host `install.plan` also resolves effective `CHINESE_SPEEDUP` from the managed workspace
-configuration. When enabled, distribution dependencies use the fixed Aliyun Debian (including security),
+configuration. When enabled, distribution dependencies use the fixed TUNA (Tsinghua University) Debian (including security),
 Ubuntu, or Ubuntu Ports mirror. Incus retains the pinned Zabbly `lts-7.0` source and signature checks.
 The returned `chinese_speedup` parameter and confirmation digest freeze this selection. A configuration
 change requires a new plan; execution does not reread the environment. Explicit skip, configure, enroll,

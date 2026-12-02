@@ -83,15 +83,32 @@ base="$(git rev-parse --verify "${base}^{commit}" 2>/dev/null)" || {
   exit 2
 }
 
+read_scalar_stream() {
+  local key="$1"
+  # Version strings may have matching YAML quotes in current and baseline
+  # files. Revision fields retain the manifest's positive-integer contract.
+  awk -v key="$key" '$1 == key ":" {
+    value = $2
+    quote = substr(value, 1, 1)
+    if ((key == "version" || key == "module_version") &&
+        (quote == "\"" || quote == "\047") &&
+        substr(value, length(value), 1) == quote) {
+      value = substr(value, 2, length(value) - 2)
+    }
+    print value
+    exit
+  }'
+}
+
 read_scalar() {
   local file="$1" key="$2"
-  awk -v key="$key" '$1 == key ":" { print $2; exit }' "$file"
+  read_scalar_stream "$key" <"$file"
 }
 
 read_base_scalar() {
   local file="$1" key="$2"
   git show "${base}:${file}" 2>/dev/null |
-    awk -v key="$key" '$1 == key ":" { print $2; exit }'
+    read_scalar_stream "$key"
 }
 
 file_mode() {
@@ -438,16 +455,21 @@ while IFS= read -r module; do
   old_revision="$(read_base_scalar "$manifest" revision || true)"
   reason=unchanged
   if [[ -z "$old_version" ]]; then
-    expected_revision=1
+    expected_revision="$current_revision"
     reason=new-module
   elif [[ ! "$old_revision" =~ ^[1-9][0-9]*$ ]]; then
     echo "${base}:${manifest} has an invalid revision: ${old_revision:-<missing>}" >&2
     exit 2
   elif [[ "$version" != "$old_version" ]]; then
-    expected_revision=1
+    expected_revision="$current_revision"
     reason=version-changed
   elif module_context_changed "$module"; then
     expected_revision=$((old_revision + 1))
+    # A tested candidate may already have advanced beyond the last release.
+    # Keep its identity; repeated --write must not renumber it or bump again.
+    if (( current_revision > expected_revision )); then
+      expected_revision="$current_revision"
+    fi
     reason=context-changed
   else
     expected_revision="$old_revision"

@@ -4,7 +4,7 @@
 
 > 需求来源：[`application-themes.md`](../../../dev-docs/requirements/application-themes.md)
 >
-> 实施计划：[`application-themes.md`](../../../dev-docs/plans/archived/application-themes.md)
+> 实施计划：[`application-themes.md`](../../../dev-docs/plans/application-themes.md)
 > 本文由同目录 `cases.yml` 生成；修改用例后运行 `go run ./cmd/gen-test-case-docs`。
 
 ## 覆盖总览
@@ -25,7 +25,7 @@
 - 级别：`unit`
 - 覆盖需求：`APPTHEME-R-002`、`APPTHEME-R-003`、`APPTHEME-R-005`、`APPTHEME-R-015`
 - 需求复核摘要：`sha256:0d7e94b9b64d787ba0d3d0aa8fffcb19aef26376823f51b64e4a5386c496bf43`
-- 实现复核摘要：`sha256:cce0c24cd5cc8db478b94ff72674336dee8dff3c6f5eca8932882232c02b0332`
+- 实现复核摘要：`sha256:b036fb950821547c9b1ba68330db12bf9cf7e89d7b33432a9635f13750212137`
 - Fixture：生产代码、内置主题及隔离临时目录/模拟API；不修改线上数据
 - 目标能力：`go`
 - Oracle 来源：`return-value`、`filesystem`

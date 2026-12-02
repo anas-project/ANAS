@@ -5,6 +5,7 @@ umask 077
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 source "$script_dir/server-require-isolated-docker.sh"
+source "$script_dir/server-casdoor-rotation-checks.sh"
 
 workspace=${ANAS_TEST_WORKSPACE:?ANAS_TEST_WORKSPACE is required}
 anas_cmd=${ANAS_TEST_ANAS_CMD:-anas}
@@ -51,7 +52,7 @@ expect_login_rejected() {
     return 1
   fi
   grep -Fq 'admin login was rejected' "$run_dir/rejected.err"
-  ! grep -Fq -f "$password_file" "$run_dir/rejected.err"
+  expect_no_match grep -Fq -f "$password_file" "$run_dir/rejected.err"
 }
 
 store_digest() {
@@ -79,7 +80,7 @@ jq -e '.login == "accepted" and .username == "admin_casdoor" and .is_admin == tr
 printf 'break_glass_login=pass username=admin_casdoor source=managed_inventory\n'
 
 env_file="$workspace/.anas/deployments/$(active_deployment)/modules/casdoor/.env"
-! grep -Eq '^CASDOOR_(LOCAL_ADMIN__BREAK_GLASS_PASSWORD|BREAK_GLASS_PASSWORD)=' "$env_file"
+expect_no_match grep -Eq '^CASDOOR_(LOCAL_ADMIN__BREAK_GLASS_PASSWORD|BREAK_GLASS_PASSWORD)=' "$env_file"
 
 "$anas_cmd" admin local rotate casdoor break_glass -w "$workspace" --json \
   >"$run_dir/rotate-success.json"
@@ -87,7 +88,7 @@ jq -e '.ok == true and .rotated == true and .account.username == "admin_casdoor"
   "$run_dir/rotate-success.json" >/dev/null
 credential >"$run_dir/after.json"
 extract_credential "$run_dir/after.json" "$run_dir/current.password"
-! cmp -s "$run_dir/old.password" "$run_dir/current.password"
+expect_no_match cmp -s "$run_dir/old.password" "$run_dir/current.password"
 expect_login_rejected "$run_dir/old.password"
 admin_login "$run_dir/current.password" >"$run_dir/login-after.json"
 printf 'break_glass_rotation=pass new_password=accepted old_password=rejected\n'

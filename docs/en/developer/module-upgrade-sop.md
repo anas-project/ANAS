@@ -13,7 +13,7 @@ Record the application version, image tag/digest, Module `version`/`revision`, b
 - security fixes, deprecations, and required intermediate versions;
 - languages, locales, timezones, and date formats.
 
-Every runtime upstream or bundled-component change must increase the Module `version` or `revision`. An upstream version change updates `version` and resets `revision` to `1`; an ANAS-only packaging change increments `revision`. Keep `app_version` in sync when the upstream version cannot be normalized as SemVer.
+Every runtime upstream or bundled-component change must increase the Module `version` or `revision`. An upstream version change updates `version`; new versions usually start at `revision: 1`, while tested candidates retain their declared revision. For an ANAS-only packaging change, the release workflow takes the greater of the declared revision and the last successful revision plus one; see the [release workflow](release.md). Keep `app_version` in sync when the upstream version cannot be normalized as SemVer.
 
 ## 2. Prefer idempotent upgrades
 

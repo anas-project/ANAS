@@ -3,7 +3,7 @@
   "topic": "application-themes",
   "title": "应用图标与可导入主题验收用例",
   "requirement_document": "dev-docs/requirements/application-themes.md",
-  "plan_document": "dev-docs/plans/archived/application-themes.md",
+  "plan_document": "dev-docs/plans/application-themes.md",
   "requirement_scope": [
     "APPTHEME-R-001",
     "APPTHEME-R-002",
@@ -77,7 +77,7 @@
       "timeout": "5m",
       "sensitive_data": "仅内存测试身份；无真实目录凭据",
       "requirement_digest": "sha256:0d7e94b9b64d787ba0d3d0aa8fffcb19aef26376823f51b64e4a5386c496bf43",
-      "implementation_digest": "sha256:cce0c24cd5cc8db478b94ff72674336dee8dff3c6f5eca8932882232c02b0332"
+      "implementation_digest": "sha256:b036fb950821547c9b1ba68330db12bf9cf7e89d7b33432a9635f13750212137"
     },
     {
       "id": "APPTHEME-T-002",

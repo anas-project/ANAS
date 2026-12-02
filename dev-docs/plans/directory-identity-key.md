@@ -2,7 +2,7 @@
 doc_type: plan
 status: implementing
 created: 2026-09-20
-updated: 2026-10-07
+updated: 2026-12-02
 ---
 
 # 目录身份键实施计划
@@ -11,8 +11,9 @@ updated: 2026-10-07
 2026-09-20 成文,触发它的是 Forgejo 身份收敛为 OIDC-only 时发现的一件事:改名之后按用户名对账
 会误杀在职者,而这个坑在每一个"按标签认人"的 Module 里都存在,只是还没有人逐个看过。
 
-产品尚未上线,**没有历史账号需要兼容**,因此直接取最优形态:主体标识符本身就是 anchor,不建
-`sub ↔ anchor` 映射层。
+本阶段原先以全新部署、没有历史账号为前提，主体标识符直接取 anchor，不建
+`sub ↔ anchor` 映射层。该前提不能套用于已保留数据的工作区；finance 旧 UID 账号的
+单实例手工迁移见 §10，通用旧账号升级兼容仍未实现。
 
 ## 1. 里程碑
 
@@ -111,7 +112,7 @@ updated: 2026-10-07
 [固定源码可行性核实](../../docs/research/casdoor-directory-subject.md)。两份生产补丁已接入 r10 Dockerfile；源码测试仍**不记为 `R-008` 的实机通过**。独立实机结果见
 [2026-10-04 验收记录](../reviews/2026-10-04-casdoor-directory-identity-acceptance.md)。
 2026-10-06：Casdoor r10 正式双架构构建、OIDC/真实 Nextcloud、轮换、恢复和生命周期验收通过，
-已标为 `release`，见 [发布验收](../../modules/casdoor/dev-docs/plans/archived/casdoor-iam.md)。
+已标为 `release`，见 [发布验收](../../modules/casdoor/dev-docs/plans/casdoor-iam.md)。
 SAML 应用会话/SLO 仍待实现；其他 Provider、Consumer 和客户端的待办不因此变为完成。
 产品尚未发版，无需迁移或兼容映射。
 
@@ -283,7 +284,15 @@ Authentik 已过时，不纳入当前发布整改；客户端体验、独立 LDA
 ## 8. 当前阻塞
 
 - Authentik 已标记为过时，不再作为当前发布整改的阻塞项；Casdoor r10 与 LLNG r12 的 OIDC anchor 已完成本轮真实协议及 Nextcloud 账号归属验证。LLNG SAML NameID 待实现。
-- `netbird` 固定源码已验证主体标识符进入普通用户 PAT API URL，违反 `R-013`；Casdoor 与 LLNG 均已拒绝该组合。恢复支持需要先改变 Netbird 的用户 URL 设计。
+- `netbird` 固定源码已验证主体标识符进入普通用户 PAT API URL，违反 `R-013`；Casdoor 与 LLNG 均已拒绝该组合。恢复支持需要先改变 NetBird 的用户 URL 设计。
+
+### 2026-12-02 NetBird 固定版本的公开标识边界
+
+在 nans 对 Management `v0.76.1` 及 Dashboard `v2.90.9` 的固定源码复核。后端以 `User.Id` 为持久主键，并通过当前用户、用户列表及设备归属字段将它用于 HTTP API。Dashboard 使用返回的 ID 构造个人令牌和用户操作 URL，也用它和设备的 `user_id` 关联。增加个人令牌的别名路由只覆盖其中一条路径，尚不能关闭 DIRKEY-R-010/013。
+
+候选方案是在现有 NetBird 数据库中加入独立的公开用户 ID，由 HTTP API 使用公开 ID，认证和归属检查沿用目录锚点。此方案涉及数据库迁移、多组 API 及双用户隔离验收，复杂度高。用户决定暂缓 NetBird，继续其他验收。Casdoor 和 LLNG 的注册限制继续生效，完整 `modules-app` 往返仍缺 NetBird 的验收证据。
+
+公开源码归档位于 nans 的 `/srv/anas-release-test-nans-1113/private/resume-1202b/netbird-projection-review/`。Management 归档 SHA-256 为 `5c6fd84e19e751f1450aa9110b7819c89f7d6ed3ce3768f50379755df37c49c9`，Dashboard 为 `1af82fd2f2fba5ed22cdaf93f157427542819318882996d703bd712b5dd48472`。
 - `forgejo`、`vikunja` 等其他 Consumer 的主体稳定性及账号归属仍需实机验证；LLNG 已有独立协议与 Nextcloud 探针，不再属于未核实链路。
 - M3 的 Casdoor / LLNG + Nextcloud 改名及标签回收已通过；其他 Provider、Consumer、桌面/移动客户端仍待完成。
 - LLNG 的 Samba AD 事件监听与实时会话撤销待实现；现有会话可能保留旧目录属性。
@@ -303,3 +312,130 @@ LLNG 镜像摘要：`2df0357521b47b31a9df85bfb218c17fe71225e1deee05fea73cd93643b
 执行入口为 `test-env/scripts/server-llng-nextcloud-identity-e2e.py` 与 `server-casdoor-nextcloud-identity-e2e.py`。远端材料保留于 finance `/home/whl/anas-casdoor-test-20261003/`（LLNG 位于 `llng-anchor/`）。本地原报告与脱敏 evidence、源码/夹具摘要已迁入 Git 忽略的 `test-env/reports/2026-10-07-review-consolidation/`；这是本机副本，未发布共享归档。完整材料可按本地 manifest 逐文件校验。
 
 下一步：完成现有矩阵的其他 Consumer 和协议；新增验收条件先确认再更新需求，既有未通过项继续修复。
+
+## 10. 2026-10-23 finance 旧 admin 的一次性手工迁移
+
+后续主机操作方法见[Nextcloud 旧 LDAP UID 迁移手册](../../docs/operations/runbooks/nextcloud-legacy-uid-migration.md)。
+每台目标机重新进行只读预检，历史脚本中的 UUID、存储编号、文件 ID、路径和行数不作为默认值。
+
+### 范围与基线
+
+用户明确确认迁移 finance 的旧 `admin` 到目录 anchor，保留数据和权限，并接受短暂维护、
+备份与失败恢复的高复杂度操作。本次是已部署实例的运维修复，没有实现通用迁移器、
+更换 IAM Provider、修改 OIDC 插件或增加兼容登录入口。
+
+故障账号在 Nextcloud 的旧内部 UID 为 `admin`，而目录 anchor 与 Casdoor ExternalId 均为
+`e06acc02-a557-47ec-94e8-0afa3afc6099`。`9fc699cb` 将 Nextcloud 的 OIDC UID 来源从
+`preferred_username` 改为 `sub`，同时改变新 LDAP 账号的 UID 来源；配置更新不会改写既有
+`owncloud_name`。实机复现为 LDAP 可以把 anchor 解析成 `admin`，但 OIDC 继续以 anchor
+直接查内部 UID，得到空账号。此前全新部署与改名测试不覆盖这一旧 UID 升级场景。
+
+操作目标是 `/home/whl/anas-finance`，仅处理其 Nextcloud 数据。运行制品为 Nextcloud
+`34.0.2`、`user_oidc 8.11.0`，镜像 ID 为
+`sha256:e9bb49d4defe7dabb41d72a886b1ec039f844fce5da028f5ebddc9a88878b5e0`。
+
+### 已执行与验证结果
+
+- 在维护模式、cron 停止后备份整个 Nextcloud 数据库、配置、原用户目录、头像与 Office
+  用户配置；事务回滚演练通过后提交 UID 引用调整，并重命名三个对应目录。
+- 保留 home storage 编号 `3`、原文件 ID 与 `files` 根目录 ID `117`。用户目录的 68 个文件，
+  共 `64,951,245` 字节，以及 6 个头像文件、1 个 Office 配置文件，其内容 SHA-256、
+  属主、属组、权限、大小和修改时间在最终核验中全部一致。
+- home storage 的完整 `oc_filecache` 行摘要在提交前后及最终 HTTP 验证后均为
+  `adec599a09f166b2ba92eeea1b1ce72908ed92fe7a3c29a43edb376dbeb5448e`。
+  其他 LDAP 用户映射和组身份在事务内分别核验未变，没有把名为 `admin` 的组当作用户改名。
+- 账号、偏好、活动中的用户引用、通知、回收站、挂载、圈子、LDAP 组成员、两步认证记录、
+  日历和通讯录 principal 随 UID 调整；仅该用户的系统联系人通过原生 DAV API 更新。
+- 正常模式下，OIDC subject 的 LDAP 解析和用户查找均返回目标 UID；账号仍启用，
+  显示名为 `Administrator`，组为 `Admins`，原生 `isAdmin` 为 true。邮箱、配额、
+  首次使用时间及已用容量与操作前一致，目录登录名仍为 `admin`。
+- 使用临时应用凭据实测 OCS 用户 API 200、原文件 GET 200 且内容摘要匹配，WebDAV、
+  CalDAV、CardDAV 均 207；原有两个个人日历和一个个人通讯录的 URI 全部可访问。
+  通讯录列表另含系统虚拟集合，没有将其计作新增个人数据；临时凭据均已撤销。
+- 重启后的 Nextcloud healthy、维护模式关闭、cron 恢复运行；主机 loopback 连接使用
+  系统信任根验证 TLS，`/status.php` 为 200，`/login` 为 302 到原 OIDC provider 1。
+  本次没有验证公网转发链路。
+
+| 相关需求 ID | 本次结果与限制 |
+| --- | --- |
+| `DIRKEY-R-013` | 已验证当前实例内部 UID 等于 anchor、显示名保持可读、原文件及 DAV 集合保留；本次不包含目录改名和桌面/移动客户端验收，不扩大既有通过范围 |
+| `DIRKEY-R-003` | 已消除本实例旧 UID 与 OIDC subject 的不一致；未重跑目录改名与标签回收，不计为新增的完整 R-003 验收 |
+| `DIRKEY-R-008` | 保留原 Provider 与 `mapping-uid=sub` 配置；未重跑签发协议和当前用户密码的浏览器 SSO，不新增该项协议验收结论 |
+
+### 证据、重试与下一步
+
+备份和执行证据保存在 finance 的 root 私有目录
+`/home/whl/anas-finance-runtime/manual-nextcloud-admin-uid-20261023`（目录 0700、文件 0600）。
+其中包含 `final-summary.json`、前后文件清单、`applied.json`、原生及 HTTP 验证结果、
+最终脚本、恢复说明和制品校验清单。它是服务器同机恢复副本，没有宣称异地备份或恢复演练通过。
+
+| 备份制品 | SHA-256 |
+| --- | --- |
+| `nextcloud-before.dump` | `b88bbbba7dd7eaa1cfd222c2db7c9c17f88d3b0da99f62c50a9d6d7b22d041fe` |
+| `admin-files-and-config-before.tgz` | `6b9b4c941951043dbc7ef8cd65949747c6246301bc8b019921895d7847ae0412` |
+| `file-manifests-before.json` | `6b1b3d1c18b05f95f648be7300f9d235eda8039c8706949b4ac31b24a69283f5` |
+
+初次事务演练在挂载路径哈希守卫处回滚，按运行版本改为 `xxh128` 后通过，文件缓存路径仍按
+原生 `md5` 处理。维护模式下的初次控制台核验因 LDAP backend 未加载而未通过；正常模式
+复验通过。重启的初次 90 秒观察窗口到期后，同一启动继续完成并恢复健康。两次 HTTP 验证
+重试分别修正原生命令的 72 字符凭据解析和系统虚拟通讯录计数，三次临时凭据均已清理；
+这些结果保存在 `retry-notes.json` 与 `http-verification-attempt-*.json`，没有改写为首次即通过。
+
+当前 admin 密码没有用于浏览器登录验证，服务端身份关联及应用 HTTP 访问通过不能替代完整
+浏览器 SSO。下一步：用户从门户以 `admin` 重新登录 Nextcloud，完成该项实用复验；本计划的
+跨 Provider、Consumer、协议及升级矩阵仍保持实施中。
+
+## 11. 2026-10-23 ln 旧 UID 迁移只读预检
+
+用户提供 `whl@ln.hlong.wang:2200` 后，已定位工作区 `/data/anas`。发现该机仍使用旧版
+LLNG，且有 9 个旧 UID 的 LDAP 映射，范围与 finance 单账号修复不同。说明全账号迁移及
+认证配置联动的高复杂度后，用户明确选择“只做预检，暂不变更”。因此本次没有迁移、
+进入维护、停止 cron、重启容器、修改配置或签发临时凭据；没有安排后续自动执行。
+
+### 当前基线与结论
+
+- Nextcloud 为 `34.0.2`、镜像 `34.0.2-r7`，镜像 ID 为
+  `sha256:cae8cadea77988b3a3bdec7cb81ca60622ab5c575b08fc7a6058f32a88cae0df`；
+  `user_oidc` 为 `8.10.1`，不同于 finance 已验证的 `8.11.0`。
+- IAM 为 LLNG `2.23.2-r9`，镜像 ID 为
+  `sha256:efc7aa27b499d37e145efc98c901f170b4a2184055b842e26380d337e8f257b7`。
+  当前 Nextcloud RP 没有显式配置 `oidcRPMetaDataOptionsUserIDAttr`，
+  `whatToTrace=_whatToTrace` 的宏仍按登录标签派生；这是配置事实，未签发实际 token 验证 `sub`。
+- Nextcloud LDAP 的 `ldap_expert_username_attr=sAMAccountName`，目录 UUID 属性已取
+  `anasIdentityAnchor`；OIDC `mappingUid=preferred_username`，LLNG 对应 claim 来自
+  `sAMAccountName`。现有用户名 UID 与该登录配置对应，没有观察到 finance 的
+  “已切到 anchor 登录、内部 UID 仍是旧用户名”这一配置组合；不能据此宣称浏览器登录已通过。
+- 9 个映射的 anchor 均与当前 Samba 同名对象一致，对象均启用。没有发现目标 UUID 与
+  现有 LDAP UID、本地 UID、home storage 或用户根目录冲突。`admin` 的 anchor 为
+  `f4ed3e30-a6f1-424b-9782-16a4c342a8e5`，当前 home storage 编号为 `3`。
+- 4 个 LDAP 账号已有 home storage，各有 2 个日历及 1 个个人通讯录。`admin`、
+  `tianfeng`、`wangdanyi` 的文件缓存容量分别为 `65,539,400`、`64,942,006`、
+  `70,401,582` 字节；`wanghailong` 为 `222,581,440,109` 字节（约 207 GiB），
+  home storage 编号 `5`，包含 `53,029` 条文件缓存记录。其余 5 个映射没有 home storage。
+  这些数字来自现有数据库缓存，没有扫描全部文件或校验内容摘要。
+- 当前文件缓存的加密标志均为零，未启用服务端文件加密；存在 1 条用户直接共享，
+  `share_external` 为空。额外发现 Talk 的 `actor_id` 及房间 `object_id` 引用旧 `admin`，
+  包含 `note_to_self` 和 `sample` 类型，不能套用 finance 的单账号引用清单或全局替换文本。
+- 预检结束时 Nextcloud 与 LLNG healthy、cron 运行，Nextcloud 维护模式关闭。
+  用户选择只读预检后，没有开展完整插件引用迁移设计、数据库备份、恢复演练、
+  大文件内容校验或浏览器 SSO；不新增 `DIRKEY-R-003`、`R-008`、`R-013` 的验收通过结论。
+
+### 证据与下一步
+
+脱敏预检 JSON 仅保存在操作者本机
+`/private/tmp/anas-ln-nextcloud-preflight-20261023/`（目录 0700、文件 0600），
+这是临时证据副本，不是服务器恢复材料或共享持久归档：
+
+| 文件 | SHA-256 |
+| --- | --- |
+| `preflight.json` | `bdad01b2f534e9ae4321890a0064c9dbb03b548fdcb01f20682b7d9cebc93816` |
+| `auth-config.json` | `51a91bc7ab76f6177fd9e8346cbf3c6ab5ac9eeeec5a7cb0bf06f177993eb24c` |
+
+配置读取接口第一次返回 UID 映射默认值，随后直接只读查询 `oc_appconfig`，确认实际值为
+`preferred_username`，证据保留实际来源。下一步维持服务器现状；若用户以后重启迁移任务，
+先确认账号范围和维护窗口，复核全部受影响账号及 Talk 等插件引用，并按实际数据量准备
+一致备份与恢复方案。未经新指示，不执行升级或身份配置切换。
+
+## 2026-12-02 Authelia OIDC 候选
+
+DIRKEY-R-008 的隔离对照验证了原版、新用户补丁和官方 CLI 预设映射三种路径。候选签名令牌和 UserInfo 的公共主体与单独读取的 Samba 二进制、文本锚点一致。Forgejo 同 issuer 下的原账号及私有仓库经 AD 改名保持归属。DIRKEY-R-010、R-013 仍有迁移限制：原版先前把锚点写入仓库 URL 的账号会保留原路径；补丁下新注册的 Forgejo 用户使用 AD 登录名。测试范围、制品与证据定位见[Authelia 计划](../../modules/authelia/dev-docs/plans/authelia-oidc.md)。

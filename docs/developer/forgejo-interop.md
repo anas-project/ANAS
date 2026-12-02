@@ -80,7 +80,7 @@ AI Agent 设计/验收基线于 2026-10-12 定为 16.0.5，2026-11-22 改为与 
 
 finance 的独立 Docker/netns、PostgreSQL 和测试 OIDC Provider 上执行
 `server-forgejo-postgres-upgrade-e2e.py`、`server-forgejo-oidc-e2e.py`（含 `--session-only`）。
-证据、镜像摘要与限制见 [Forgejo 配对计划 §14](https://github.com/anas-project/ANAS/blob/master/modules/forgejo/dev-docs/plans/forgejo-module.md)。
+证据、镜像摘要与限制见 [Forgejo 配对计划 §14](https://github.com/anas-project/ANAS/blob/master/modules/forgejo/dev-docs/plans/archived/forgejo-module.md)。
 
 | 检查 | 17.0.1 结果与边界 |
 | --- | --- |
@@ -100,7 +100,7 @@ finance 的独立 Docker/netns、PostgreSQL 和测试 OIDC Provider 上执行
 后续在正式 Dockerfile 构建的 amd64 镜像上，普通 ANAS apply 和真实 Samba AD + Casdoor/LLNG
 浏览器矩阵均通过：包括 group→team 加入/登录移除、管理员降权、独立准入拒绝、手工 team 保留、
 IAM 停机拒绝新会话及恢复保持用户 ID。此矩阵没有执行真实目录改名，不能补记上表的改名边界。
-实际制品、源码和私有证据摘要见 [Forgejo 配对计划 §16](https://github.com/anas-project/ANAS/blob/master/modules/forgejo/dev-docs/plans/forgejo-module.md)。
+实际制品、源码和私有证据摘要见 [Forgejo 配对计划 §16](https://github.com/anas-project/ANAS/blob/master/modules/forgejo/dev-docs/plans/archived/forgejo-module.md)。
 
 ## 2. 旧客户端规则（15.0.7）
 

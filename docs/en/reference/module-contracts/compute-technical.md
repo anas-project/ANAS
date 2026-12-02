@@ -372,6 +372,14 @@ without the declaration has no volume capability and cannot attach any disk besi
   the same consumer re-added with the same sandbox uses them again. Host uninstall refuses to delete
   the storage pool while any project still has a volume on it.
 
+### Same-host DATA_PATH pool design (not implemented)
+
+AI Agent selected a same-host pool beneath DATA_PATH; the implementation limitations above still apply. The follow-up
+review recommends retaining quotas, volume names/guest targets and lease results. Modules freeze directory declarations;
+the Provider checks pool ownership/source and participates in recovery internally. Consumer result/env fields need no
+pool location, backup-capability token or export authority. Declarations, retained-volume bindings and fixed capture/import
+operations remain unimplemented. See the [persistence design](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/docs/architecture/persistence-and-recovery.md); in-place recovery remains a complex proposal.
+
 ## Lease network
 
 The lease declaration's `network` decides where instances may connect and who may connect to them. It is

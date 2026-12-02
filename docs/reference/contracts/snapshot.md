@@ -6,6 +6,25 @@
 > 通用约定见 [契约索引](index.md)，本文不再重复。
 > 与 backup 的分界见 [backup.md](backup.md)。
 
+## DATA_PATH 内受管池的后续设计（未实施）
+
+父 Btrfs 快照不递归包含嵌套子卷，现有 PG 预检仍拒绝这类布局。受管卷 meta 归档、格式版本及停写建议见
+[持久化设计](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/docs/architecture/persistence-and-recovery.md)。现有原地恢复会整体替换 data，不能直接用于其下存在受管池的情况；
+[后续评审](https://github.com/anas-project/ANAS/blob/master/dev-docs/reviews/2026-10-13-persistent-storage-contract-review.md)推荐验证保留池、单独恢复卷的路径，尚未定稿或实现。
+恢复继续保持停止；普通部署回滚不回退数据。下面仍是现有 snapshot.yml 和操作，不是新流程。
+
+## 用户文件覆盖检查
+
+当请求包含 `userdata/` 且其为 Btrfs 子卷时，捕获前核对挂载表和实际目录。未登记的嵌套子卷、其下外部挂载、逃出该树或失效的符号链接，以及无法确认覆盖的目录会使创建失败，代码为 `userdata_snapshot_coverage_incomplete`。检查不依赖需特权的子卷列表命令，不自动认领或迁移未知嵌套子卷。部署专用快照仍可明确排除 userdata。
+
+该检查防止新快照把遗漏的用户文件报告为完整捕获，不能追认既有快照。平台已有归属记录中登记的受管用途卷可分别捕获；未知子卷仍拒绝。具体接线见[Gopeed 备份设计](https://github.com/anas-project/ANAS/blob/master/modules/gopeed/docs/architecture/backup.md)，生产开通与正式验收尚未完成。
+
+## 受管用户子卷格式（内部候选）
+
+普通目录快照继续写 `anas.dev/snapshot/v1`；有受管用途卷才写 `anas.dev/snapshot/v2`，旧执行器拒绝，新读取器兼容 v1。v2 的 `user_volumes` 记录固定编号、owner_anchor、storage_id、用途 directory、来源 module、quota_bytes 与内容 digest；人员归属必须与父 userdata 捕获内的同一平台 registry 一致，不能按目录猜测。私有卷位于 `user-volumes/<id>`，userdata 中只保留父快照的空占位。
+
+registry v2 在原所有者记录内保留用途卷的恢复策略，移除消费者授权不移除文件/策略。核验会拒绝缺失/额外卷、清单冲突和内容摘要不符。涉及这些卷的手工快照复用 workspace 停写事务；全部父/子树冻结后恢复原来运行的服务，再从只读捕获计算文件摘要。快照校验与显式恢复包含这些卷；恢复在旁边暂存、核实当前实际配额后替换 userdata，失败保持原有 restore guard。此处描述已接线候选，不表示生产 hostd 开通或完整 Gopeed 已验收。
+
 ## 存储布局
 
 ```text
@@ -432,7 +451,7 @@ to_deployment: 20260728T131040Z-cd6fc061     # 同上
 deployment_id: 20260728T131040Z-cd6fc061
 config_digest: sha256:…
 lock_digest: sha256:…
-modules: { nextcloud: "30.0.1", authentik: "2024.10.5" }
+modules: { nextcloud: "30.0.1", casdoor: "2024.10.5" }
 artifact_copy: hardlink  # reflink | hardlink | copy，实际用到的降级档位
 complete: true           # 最后写入；缺失即中断产物，不可恢复
 ```

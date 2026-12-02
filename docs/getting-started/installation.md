@@ -51,9 +51,21 @@ global:
 `module_source` 始终优先。
 
 默认服务配置使用 `lan`、管理端口 `8080`、`/var/lib/anas/console`，且初始 workspace 清单为空。
-首次安装时可用 `ANAS_MANAGEMENT_PORT` 选择其他端口；随后通过
-`/etc/anas/anasd.yml` 注册 `anas init` 创建的 workspace 并重启服务。同一安装命令可升级
-CLI、daemon 和 unit，但不会覆盖已有服务配置。
+首次安装时可用 `ANAS_MANAGEMENT_PORT` 选择其他端口。同一安装命令可升级 CLI、daemon 和 unit，
+但不会覆盖已有服务配置。
+
+安装完成后有两种方式创建第一个 workspace：
+
+- **在控制台中**：用 `sudo anas console token` 生成一次性令牌，在浏览器打开管理端口并输入令牌，
+  控制台会引导你检查环境、安装缺少的软件、创建并登记 workspace，见
+  [控制台首次初始化](../guide/usage.md#在控制台中初始化)。
+- **在终端中**：运行 `anas init`，见[引导式初始化](../guide/usage.md#引导式初始化)。
+
+控制台初始化默认开启。安装时设置 `ANAS_WEB_SETUP=0` 可以关闭，之后升级沿用这个选择，再设
+`ANAS_WEB_SETUP=1` 可重新开启。安装器把执行 `sudo` 的用户记为 workspace 的默认属主；直接以 root
+安装时没有默认属主，需要在控制台中选择。服务配置仍是安装包自带的版本（没有 workspace，也没有
+`host_actions` 行）时，安装器会为它加上 `host_actions: true`，因为控制台初始化经宿主动作通道执行；
+以非 root 身份运行控制台（`ANAS_RUNTIME_SERVICE_USER`）时不能在控制台中初始化。
 
 无权使用 `/usr/local/bin` 或不希望调用 `sudo` 时，可以安装到用户目录（并确保该目录在
 `PATH` 中）。自定义安装目录默认只安装二进制，不创建 systemd 服务：
@@ -86,9 +98,19 @@ workspace 或 `/var/lib/anas` 中的控制面状态。
 
 当前开发源码的发行归档及安装器包含同版本的 `anas-hostd`、固定 socket/service 与 root-owned
 安装策略。Incus 控制连接由 Incus 直接监听控制网桥网关，不再有单独的转发程序；升级时安装器会删除
-旧版留下的转发单元与程序。`anasd` 保留 root/root 身份与原有 TLS、状态文件权限；不要求迁移属主或
+旧版留下的转发单元与程序。默认 `anasd` 保留 root/root 身份与原有 TLS、状态文件权限；不要求迁移属主或
 加入 Docker 组。`host_actions` 默认关闭。计划、确认与执行入口已编码，但真实 Linux/systemd/Incus 安装、升级与卸载尚未
 验收，不能把本节作为已验证的生产启用步骤。详见[宿主动作通道设计](/architecture/host-action-channel)。
+
+
+开发源码另有已接线的有限非 root 模式：安装时设置 `ANAS_RUNTIME_SERVICE_USER`，选择
+已存在的专用非 root 账号。它只获得已登记且归本人所有工作区的 runtime 限额动作及本人
+结果查询；Incus 动作仍要求 root。安装器不创建账号或添加 Docker 组。v4 安装策略和
+服务配置为 root:主组 0640，socket 为 root:主组 0660；内核认证同时匹配 UID/主 GID。
+升级不设置该变量时保留原登记身份，拒绝换身份或隐式递归迁移非空状态。已有服务配置
+的 `console_store` 必须与安装参数一致；迁移旧状态需离线安排。Linux 服务安装还使用
+系统的 `id`、`stat` 和 `find`，没有新增服务或第三方依赖。该模式的正式安装、升级与
+Gopeed 完整启动约束仍待验收，不应视为当前可用下载服务。
 
 升级或卸载发现仍有宿主动作运行时会拒绝覆盖程序；不会为了升级强行中断正在执行的软件包操作。
 同一开机周期内的确认消费记录保留，工作区和控制面数据仍遵循原来的保留规则。新控制网络的

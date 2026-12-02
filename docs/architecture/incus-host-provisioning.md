@@ -314,7 +314,7 @@ Ubuntu 22.04 LTS 不在支持范围内：它的官方源没有 incus，只能加
 「不得按产品名写业务分支」是同一条规则：新增一个发行版应当是加一行数据。
 
 `install.plan` 读取受管工作区有效 `CHINESE_SPEEDUP`，将固定源选择冻结到
-`request.chinese_speedup` 与确认摘要。开启时，发行版依赖源使用阿里云的 `debian`、
+`request.chinese_speedup` 与确认摘要。开启时，发行版依赖源使用清华 TUNA的 `debian`、
 `debian-security`、`ubuntu` 或 `ubuntu-ports`，APT origin pin 同步替换；Zabbly `lts-7.0`
 及嵌入密钥、发行版 keyring 均保持。只在实际需安装包时写专用 APT 配置，可替换同一配方的
 另一个编译版本，未知字节漂移仍失败。卸载接受任一完整编译版本，不依赖当前工作区开关。

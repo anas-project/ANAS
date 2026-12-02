@@ -47,7 +47,7 @@ context（必要时）、daemon 身份和全量容器清单检查后再查询 Co
   文件与命令；Agent 必须通过三层 review diff 提交补丁，不能静默覆盖已审阅断言。
 - **成功路径不足以证明安全、回滚、拒绝和故障降级类要求**，必须另有反例或故障注入。
 
-`implementation.files` 可列出带 `TEST_CASES:` 注释的 Go、JavaScript、TypeScript、Python、Shell 文件，以及 `.in` 配置模板和 `.txt` 固定输入清单。模板和镜像清单参与同一实现摘要，修改输入后也必须审阅并更新摘要；缺少反向标记仍会被拒绝。
+`implementation.files` 可列出带 `TEST_CASES:` 注释的 Go、JavaScript、TypeScript、Python、Shell 文件、Perl `.t` 测试，以及 `.in` 配置模板和 `.txt` 固定输入清单。模板和镜像清单参与同一实现摘要，修改输入后也必须审阅并更新摘要；缺少反向标记仍会被拒绝。
 
 规范来源是[文档驱动测试生成与远程执行要求](https://github.com/anas-project/ANAS/blob/master/dev-docs/requirements/document-driven-test-automation.md)，
 落地顺序见[实施计划](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/document-driven-test-automation.md)；两份都在仓库

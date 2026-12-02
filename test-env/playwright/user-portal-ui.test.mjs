@@ -243,6 +243,24 @@ for(const language of ['en','zh-CN'])test(`${language}: category switch flattens
  }finally{await context.close();}
 });
 
+test('module launch links carry the current portal language while external links stay unchanged',async()=>{
+ const {context,page}=await fixture();
+ const card=(name,url)=>({name,display_name:name,summary:'Summary',description:'Description',url,icons:{'48':{path:'/static/chevron-down.svg'},'128':{path:'/static/chevron-down.svg'}}});
+ const apps=[card('bookkeeping','https://books.example.test/app?a=1&b=x%20y#/ledger'),card('mail','https://mail.example.test/?lang=en'),card('outside','https://outside.example.test/?a=1#top')];
+ const body={groups:[{id:'user',kind:'user',display_name:'user',categories:[{id:'c',display_name:'c',applications:apps}]}],language_links:['bookkeeping','mail']};
+ try{
+  await page.route('**/api/apps?*',route=>route.fulfill({contentType:'application/json',body:JSON.stringify(body)}));
+  await page.evaluate(()=>{location.hash='#/apps';});
+  for(const language of ['zh-TW','fr']){
+   await page.locator('#language').selectOption(language);
+   await expect(page.locator('html')).toHaveAttribute('lang',language);
+   await expect.poll(()=>page.locator('.app-card .app-main').evaluateAll(links=>links.map(a=>a.getAttribute('href')))).toEqual(['https://books.example.test/app?a=1&b=x%20y&lang='+language+'#/ledger','https://mail.example.test/?lang='+language,'https://outside.example.test/?a=1#top']);
+  }
+  await page.locator('.app-card .info').first().click();
+  assert.equal(await page.locator('dialog.app-info a.button.primary').getAttribute('href'),'https://books.example.test/app?a=1&b=x%20y&lang=fr#/ledger');
+ }finally{await context.close();}
+});
+
 for(const adapter of ['immich','nextcloud'])test(`${adapter}: native bridge revokes an old session and keeps credentials off the parent`,async()=>{
  const {context,page}=await fixture();
  const appOrigin='https://'+(adapter==='immich'?'photos':'nc')+'.example.test',nonce='n'.repeat(43);

@@ -32,10 +32,11 @@ modules:
     baseline: {id: ai-agent-first-release-r2, version: 0.1.0-r3, reason: no_prior_release}
   - name: bookkeeping
     current: 0.1.0-r1
-    # First ANAS packaging candidate; not installation or upgrade evidence.
+    # First ANAS packaging candidate; this is not an installation/upgrade pass.
     baseline: {id: bookkeeping-first-release-r1, version: 0.1.0-r1, reason: no_prior_release}
   - name: casdoor
     current: 3.143.0-r13
+    baseline: {id: casdoor-first-release-r13, version: 3.143.0-r13, reason: no_prior_release}
     transitions:
       - {id: casdoor-r8-r11, from: 3.143.0-r8, to: 3.143.0-r13, suite: modules-casdoor}
       - {id: casdoor-r10-r11, from: 3.143.0-r10, to: 3.143.0-r13, suite: modules-casdoor}
@@ -54,7 +55,7 @@ modules:
   - name: eturnal
     current: 1.12.2-r7
     transitions:
-      - {id: eturnal-r5-r6, from: 1.12.2-r5, to: 1.12.2-r7, suite: modules-casdoor}
+      - {id: eturnal-r5-r6, from: 1.12.2-r5, to: 1.12.2-r7, suite: modules-app}
   - name: forgejo
     current: 17.0.1-r1
     # Still developing: this records the next first-release baseline, not a
@@ -64,6 +65,11 @@ modules:
     current: 3.2.10-r5
     transitions:
       - {id: freeradius-r3-r4, from: 3.2.10-r3, to: 3.2.10-r5, suite: modules-base}
+  - name: gopeed
+    current: 0.1.0-r1
+    # Unreleased first-installation candidate, absent from image-release/46-2.
+    # Catalog coverage only; not successful installation or upgrade evidence.
+    baseline: {id: gopeed-first-release-r1, version: 0.1.0-r1, reason: no_prior_release}
   - name: immich
     current: 3.2.4-r2
     # Developing first installation; no older ANAS Immich release exists.
@@ -101,7 +107,7 @@ modules:
   - name: netbird
     current: 0.76.1-r6
     transitions:
-      - {id: netbird-r4-r5, from: 0.76.1-r4, to: 0.76.1-r6, suite: modules-casdoor}
+      - {id: netbird-r4-r5, from: 0.76.1-r4, to: 0.76.1-r6, suite: modules-app}
   - name: nextcloud
     current: 34.0.2-r12
     transitions:
@@ -120,9 +126,9 @@ modules:
       - {id: samba-dc-r7-r12, from: 4.23.6-r7, to: 4.23.6-r13, suite: modules-app}
       - {id: samba-dc-r11-r12, from: 4.23.6-r11, to: 4.23.6-r13, suite: modules-app}
   - name: samba_fs
-    current: 4.23.6-r7
+    current: 4.23.6-r8
     transitions:
-      - {id: samba-fs-r5-r6, from: 4.23.6-r5, to: 4.23.6-r7, suite: modules-base}
+      - {id: samba-fs-r5-r6, from: 4.23.6-r5, to: 4.23.6-r8, suite: modules-base}
   - name: traefik
     current: 3.7.10-r8
     transitions:
@@ -162,7 +168,7 @@ suites:
     seed: test-env/scripts/server-upgrade-seed-markers.sh
     verify: test-env/scripts/server-upgrade-verify-app.sh
     report: test-env/scripts/server-upgrade-write-report.sh
-    modules: [collabora, lam, llng, meshcentral, nextcloud, postgres, samba_dc, traefik]
+    modules: [collabora, eturnal, lam, llng, meshcentral, netbird, nextcloud, postgres, samba_dc, traefik]
   - id: modules-casdoor
     kind: module
     runner: test-env/scripts/server-module-upgrade-e2e.sh
@@ -171,7 +177,7 @@ suites:
     seed: test-env/scripts/server-upgrade-seed-markers.sh
     verify: test-env/scripts/server-upgrade-verify-casdoor.sh
     report: test-env/scripts/server-upgrade-write-report.sh
-    modules: [casdoor, eturnal, netbird]
+    modules: [casdoor]
   - id: modules-ddns
     kind: module
     runner: test-env/scripts/server-module-upgrade-e2e.sh

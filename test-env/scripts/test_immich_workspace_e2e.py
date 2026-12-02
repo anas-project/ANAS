@@ -25,6 +25,326 @@ spec.loader.exec_module(harness)
 
 
 class HarnessTests(unittest.TestCase):
+    def test_casdoor_fixture_reads_mail_domain_from_frozen_samba_artifact(self):
+        module_spec = importlib.util.spec_from_file_location("casdoor_mail_domain", path.with_name("immich-casdoor-workspace-e2e.py"))
+        casdoor = importlib.util.module_from_spec(module_spec)
+        module_spec.loader.exec_module(casdoor)
+        with tempfile.TemporaryDirectory() as directory:
+            suite = object.__new__(casdoor.CasdoorSuite)
+            suite.workspace = pathlib.Path(directory)
+            suite.active = mock.Mock(return_value="current")
+            artifact = suite.workspace / ".anas/deployments/current"
+            artifact.mkdir(parents=True)
+            (artifact / "deployment.yml").write_text(json.dumps({"id": "current", "modules": {"samba_dc": {"artifact_deployment": "frozen"}}}))
+            env = suite.workspace / ".anas/deployments/frozen/modules/samba_dc/.env"
+            env.parent.mkdir(parents=True)
+            env.write_text("SAMBA_DC_MAIL_DOMAIN=mail.directory.test\nUNRELATED_SECRET=fixture-secret\n")
+            with mock.patch.object(casdoor.base.Suite, "load_envs") as parent, \
+                 mock.patch.object(casdoor.base, "read_yaml", side_effect=lambda file: json.loads(file.read_text())):
+                suite.load_envs()
+                parent.assert_called_once()
+                self.assertEqual(suite.mail_domain, "mail.directory.test")
+                self.assertNotIn("fixture-secret", repr(suite.__dict__))
+                for invalid in ("", "https://mail.directory.test", "mail..test", "mail.test@other.test"):
+                    env.write_text("SAMBA_DC_MAIL_DOMAIN=" + invalid + "\n")
+                    with self.assertRaises(AssertionError):
+                        suite.load_envs()
+
+    def test_casdoor_email_collision_uses_the_address_the_native_account_owns(self):
+        module_spec = importlib.util.spec_from_file_location("casdoor_email_collision", path.with_name("immich-casdoor-workspace-e2e.py"))
+        casdoor = importlib.util.module_from_spec(module_spec)
+        module_spec.loader.exec_module(casdoor)
+        for mail_domain, prefix in (("fixture.test", ""), ("fixture.test", "changed-"),
+                                    ("ad.fixture.test", ""), ("ad.fixture.test", "changed-"),
+                                    ("mail.directory.test", ""), ("mail.directory.test", "changed-")):
+            with self.subTest(mail_domain=mail_domain, native_email_prefix=prefix):
+                suite = object.__new__(casdoor.CasdoorSuite)
+                suite.domain, suite.mail_domain, suite.report = "apps.fixture.test", mail_domain, {}
+                occupied = prefix + "icem12345678@" + mail_domain
+                names, anchors = {"email": "icem12345678", "conflict": "icco12345678"}, {"conflict": "different-anchor"}
+                bindings = ["0"]
+                def sql(consumer, query):
+                    if consumer == "casdoor":
+                        return occupied
+                    return occupied if query.startswith("SELECT email ") else bindings[0]
+                suite.sql = sql
+                suite.wait = lambda check: self.assertTrue(check())
+                suite.samba = mock.Mock()
+                suite.login = mock.Mock(return_value=(400, {"message": "denied"}))
+                suite.verify_email_conflict({"password": "disposable"}, names, anchors, {"userId": "native-owner"})
+                suite.samba.assert_called_once_with("user", "rename", names["conflict"], "--mail-address=" + occupied)
+                self.assertTrue(suite.report["email_conflict"]["no_conflicting_binding"])
+                for status, reply, count in ((201, {"accessToken": "invalid-grant"}, "0"),
+                                             (400, {"accessToken": "invalid-grant"}, "0"),
+                                             (400, {}, "1")):
+                    bindings[0] = "0"
+                    def login(*args):
+                        bindings[0] = count
+                        return status, reply
+                    suite.login = login
+                    with self.assertRaises(AssertionError):
+                        suite.verify_email_conflict({"password": "disposable"}, names, anchors, {"userId": "native-owner"})
+
+    def test_private_module_fixture_compiles_with_repository_internal_import(self):
+        go = harness.shutil.which("go")
+        if not go:
+            self.skipTest("Go compiler unavailable")
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            source = root / "source"
+            modules = source / "modules"
+            hook = modules / "samba_dc/hook"
+            hook.mkdir(parents=True)
+            (source / "go.mod").write_text("module fixture.test/source\n\ngo 1.22\n")
+            (source / "go.sum").write_text("")
+            (hook / "main.go").write_text('package main\nimport "fixture.test/source/internal/shared"\nfunc main(){println(shared.Value)}\n')
+            internal = source / "internal/shared"
+            internal.mkdir(parents=True)
+            shared = internal / "value.go"
+            shared.write_text("package shared\nconst Value=42\n")
+            contracts = source / "contracts"
+            contracts.mkdir()
+            (contracts / "schema.json").write_text("{}")
+            suite = object.__new__(harness.Suite)
+            suite.modules, suite.reports = modules, root / "reports"
+            suite.reports.mkdir()
+            with mock.patch.object(harness, "postgres_fixture_sources", return_value={}):
+                fixture = suite.module_fixture("first")
+                result = harness.subprocess.run([go, "build", "-o", str(root / "hook"), "./hook"],
+                                                cwd=fixture / "samba_dc", capture_output=True,
+                                                env=dict(harness.os.environ, GOPROXY="off", GOWORK="off"), timeout=120)
+                self.assertEqual(result.returncode, 0, result.stderr.decode())
+                shared.write_text("package shared\nconst Value=43\n")
+                with self.assertRaisesRegex(RuntimeError, "shared internal source changed"):
+                    suite.module_fixture("second")
+                self.assertFalse((fixture.parent / "second").exists())
+
+    def test_casdoor_authorize_failure_records_only_status_and_shape(self):
+        module_spec = importlib.util.spec_from_file_location("casdoor_authorize_failure", path.with_name("immich-casdoor-workspace-e2e.py"))
+        casdoor = importlib.util.module_from_spec(module_spec)
+        module_spec.loader.exec_module(casdoor)
+        suite = object.__new__(casdoor.CasdoorSuite)
+        suite.app, suite.report = "https://photos.invalid", {}
+        suite.http = mock.Mock(return_value=(503, {"message": "private-provider-detail", "token": "private-token"}, "private-url"))
+        with self.assertRaisesRegex(AssertionError, "Immich native authorize failed"):
+            suite.login("fake-user", "fake-password")
+        self.assertEqual(suite.report, {"native_authorize_failure": {"http_status": 503, "json_object": True}})
+
+    def test_casdoor_mail_fixture_restores_worker_and_preserves_business_failure(self):
+        module_spec = importlib.util.spec_from_file_location("casdoor_mail_fixture", path.with_name("immich-casdoor-workspace-e2e.py"))
+        casdoor = importlib.util.module_from_spec(module_spec)
+        module_spec.loader.exec_module(casdoor)
+        for body_failure, resume_failure in ((False, False), (True, False), (False, True), (True, True)):
+            with self.subTest(body_failure=body_failure, resume_failure=resume_failure), tempfile.TemporaryDirectory() as directory:
+                suite = object.__new__(casdoor.CasdoorSuite)
+                suite.workspace, suite.prefix, suite.report = pathlib.Path(directory), "owned_", {}
+                state = {"paused": False}
+                def docker(action, name):
+                    self.assertEqual(name, "owned_samba_dc_anchor")
+                    if action == "inspect":
+                        return json.dumps([{"Id": "owned-id", "Name": "/" + name, "Image": "sha256:anchor", "State": {"Running": True, "Paused": state["paused"]}, "Config": {"Labels": {"com.docker.compose.project.working_dir": str(suite.workspace / ".anas/deployments/frozen/modules/samba_dc")}}}]).encode()
+                    if action == "pause":
+                        state["paused"] = True
+                    elif action == "unpause":
+                        if resume_failure:
+                            raise OSError("resume-failure")
+                        state["paused"] = False
+                    else:
+                        self.fail("unexpected Docker action")
+                    return b""
+                suite.docker = mock.Mock(side_effect=docker)
+                def exercise():
+                    with suite.primary_mail_test_input():
+                        self.assertTrue(state["paused"])
+                        if body_failure:
+                            raise ValueError("business-failure")
+                if body_failure:
+                    with self.assertRaisesRegex(ValueError, "business-failure"):
+                        exercise()
+                elif resume_failure:
+                    with self.assertRaisesRegex(OSError, "resume-failure"):
+                        exercise()
+                else:
+                    exercise()
+                self.assertEqual(state["paused"], resume_failure)
+                self.assertEqual(suite.report["identity_mail_fixture"]["worker_resumed"], not resume_failure)
+                self.assertEqual(suite.docker.call_args_list.count(mock.call("unpause", "owned_samba_dc_anchor")), 1)
+                if resume_failure:
+                    self.assertEqual(suite.report["identity_mail_fixture"]["resume_error_type"], "OSError")
+
+    def test_casdoor_mail_fixture_rejects_foreign_or_already_paused_worker(self):
+        module_spec = importlib.util.spec_from_file_location("casdoor_mail_scope", path.with_name("immich-casdoor-workspace-e2e.py"))
+        casdoor = importlib.util.module_from_spec(module_spec)
+        module_spec.loader.exec_module(casdoor)
+        for foreign, paused in ((True, False), (False, True)):
+            with self.subTest(foreign=foreign, paused=paused), tempfile.TemporaryDirectory() as directory:
+                suite = object.__new__(casdoor.CasdoorSuite)
+                suite.workspace, suite.prefix, suite.report = pathlib.Path(directory), "owned_", {}
+                row = {"Id": "id", "Name": "/owned_samba_dc_anchor", "Image": "image", "State": {"Running": True, "Paused": paused}, "Config": {"Labels": {"com.docker.compose.project.working_dir": "/another-workspace" if foreign else str(suite.workspace / ".anas/deployments/frozen")}}}
+                suite.docker = mock.Mock(return_value=json.dumps([row]).encode())
+                with self.assertRaises(AssertionError):
+                    with suite.primary_mail_test_input():
+                        self.fail("unsafe worker entered fixture")
+                self.assertEqual(suite.docker.call_args_list, [mock.call("inspect", "owned_samba_dc_anchor")])
+
+    def test_casdoor_identity_mail_mutation_starts_after_all_four_anchors(self):
+        module_spec = importlib.util.spec_from_file_location("casdoor_mail_order", path.with_name("immich-casdoor-workspace-e2e.py"))
+        casdoor = importlib.util.module_from_spec(module_spec)
+        module_spec.loader.exec_module(casdoor)
+        suite = object.__new__(casdoor.CasdoorSuite)
+        created, entered = [], []
+        def create(name, password):
+            created.append(name)
+            return "anchor-" + name
+        @contextlib.contextmanager
+        def fixed_mail():
+            self.assertEqual(len(created), 4)
+            entered.append(True)
+            yield
+        suite.create_user = mock.Mock(side_effect=create)
+        suite.primary_mail_test_input = fixed_mail
+        suite.identity_mail_cases = mock.Mock()
+        suite.mail_domain, suite.report = "mail.fixture.test", {}
+        suite.samba = mock.Mock()
+        suite.identity_cases({"password": "disposable"})
+        self.assertEqual(entered, [True])
+        _, names, anchors = suite.identity_mail_cases.call_args.args
+        self.assertEqual(list(names.values()), created)
+        self.assertEqual(anchors, {case: "anchor-" + name for case, name in names.items()})
+        entered.clear()
+        suite.create_user.side_effect = RuntimeError("anchor-not-ready")
+        with self.assertRaisesRegex(RuntimeError, "anchor-not-ready"):
+            suite.identity_cases({"password": "disposable"})
+        self.assertEqual(entered, [])
+
+    def test_casdoor_mail_inputs_restore_before_worker_resume_and_keep_first_failure(self):
+        module_spec = importlib.util.spec_from_file_location("casdoor_mail_restore", path.with_name("immich-casdoor-workspace-e2e.py"))
+        casdoor = importlib.util.module_from_spec(module_spec)
+        module_spec.loader.exec_module(casdoor)
+        for business_failure, restore_failure in ((False, False), (True, False), (False, True), (True, True)):
+            with self.subTest(business_failure=business_failure, restore_failure=restore_failure):
+                suite = object.__new__(casdoor.CasdoorSuite)
+                suite.mail_domain, suite.report = "mail.fixture.test", {}
+                suite.create_user = mock.Mock(return_value="fixture-anchor")
+                suite.identity_mail_cases = mock.Mock(side_effect=AssertionError("business-first") if business_failure else None)
+                suite.samba = mock.Mock(side_effect=[OSError("restore-second"), None, None, None] if restore_failure else None)
+                resumed = []
+                @contextlib.contextmanager
+                def paused():
+                    try:
+                        yield
+                    finally:
+                        self.assertEqual(suite.samba.call_count, 4)
+                        resumed.append(True)
+                suite.primary_mail_test_input = paused
+                if business_failure:
+                    with self.assertRaisesRegex(AssertionError, "business-first"):
+                        suite.identity_cases({"password": "disposable"})
+                elif restore_failure:
+                    with self.assertRaisesRegex(OSError, "restore-second"):
+                        suite.identity_cases({"password": "disposable"})
+                else:
+                    suite.identity_cases({"password": "disposable"})
+                self.assertEqual(resumed, [True])
+                self.assertEqual(suite.report["identity_mail_input_cleanup"]["completed"], not restore_failure)
+                for call in suite.samba.call_args_list:
+                    _, _, name, address = call.args
+                    self.assertEqual(address, "--mail-address=" + name + "@mail.fixture.test")
+
+    def test_casdoor_entrypoint_rejects_silent_cleanup_failure(self):
+        script = path.with_name("immich-casdoor-workspace-e2e.py")
+        spec = importlib.util.spec_from_file_location("casdoor_cleanup_entrypoint", script)
+        casdoor = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(casdoor)
+        for cleanup, expected in (({"containers_stopped": True, "retained_by_request": True}, 0),
+                                  ({"containers_stopped": False, "error": "workspace containers remain"}, 1),
+                                  ({"containers_stopped": False}, 1)):
+            with self.subTest(cleanup=cleanup), tempfile.TemporaryDirectory() as directory:
+                root = pathlib.Path(directory)
+                suite = types.SimpleNamespace(report={"status": "passed"}, reports=root,
+                                              run=mock.Mock(), cleanup=mock.Mock(), phase="complete")
+                suite.cleanup.side_effect = lambda: suite.report.update(cleanup=cleanup)
+                argv = [str(script)]
+                for name in ("anas", "modules", "workspace", "host-ip", "host-lan-ip", "host-lan-bridge-ip"):
+                    argv.extend(["--" + name, directory])
+                argv.extend(["--port", "18443", "--keep-workspace"])
+                with mock.patch.object(sys, "argv", argv), \
+                     mock.patch.object(casdoor.base, "preflight", return_value=(root, root)), \
+                     mock.patch.object(casdoor, "CasdoorSuite", return_value=suite), \
+                     contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(casdoor.main(), expected)
+                saved = json.loads((root / "report.json").read_text())
+                self.assertEqual(saved["status"], "passed" if expected == 0 else "failed")
+                if expected:
+                    self.assertEqual(saved["failed_phase"], "cleanup")
+
+    def test_http_secrets_stay_out_of_argv_and_request_files_are_removed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            suite = object.__new__(harness.Suite)
+            suite.reports, suite.ca = pathlib.Path(directory), '/fixture/ca.pem'
+            suite.app, suite.idp = 'https://app.test:18443', 'https://iam.test:18443'
+            suite.args = argparse.Namespace(host_ip='127.0.0.1')
+            body = {'password': 'virtual-body-password'}
+            endpoint = suite.app + '/api/probe?key=virtual-signed-key'
+            def transport(argv, *, data, timeout):
+                for secret in ['virtual-bearer', 'virtual-cookie', 'virtual-api-key', 'virtual-body-password', 'virtual-signed-key']:
+                    self.assertNotIn(secret, ' '.join(map(str, argv)))
+                self.assertEqual(argv[-2:], ['--config', '-'])
+                self.assertIn(b'Authorization: Bearer virtual-bearer', data)
+                self.assertIn(b'Cookie: virtual-cookie', data)
+                self.assertIn(b'x-api-key: virtual-api-key', data)
+                self.assertIn(b'virtual-signed-key', data)
+                request = pathlib.Path(argv[argv.index('--data-binary') + 1][1:])
+                self.assertEqual(request.stat().st_mode & 0o777, 0o600)
+                self.assertEqual(json.loads(request.read_bytes()), body)
+                pathlib.Path(argv[argv.index('--output') + 1]).write_bytes(b'{"ok":true}')
+                return b'200\nhttps://app.test:18443/api/probe'
+            with mock.patch.object(harness, 'command', side_effect=transport):
+                self.assertEqual(suite.http(endpoint, body, token='virtual-bearer',
+                                           headers={'Cookie': 'virtual-cookie', 'x-api-key': 'virtual-api-key'})[:2], (200, {'ok': True}))
+            self.assertEqual(list(suite.reports.iterdir()), [])
+            with mock.patch.object(harness, 'command', side_effect=RuntimeError('injected transport failure')):
+                with self.assertRaisesRegex(RuntimeError, 'injected transport failure'):
+                    suite.http(endpoint, body, token='virtual-bearer')
+            self.assertEqual(list(suite.reports.iterdir()), [])
+
+    def test_multipart_upload_token_uses_stdin(self):
+        with tempfile.TemporaryDirectory() as directory:
+            suite = object.__new__(harness.Suite)
+            suite.reports, suite.ca, suite.prefix = pathlib.Path(directory), '/fixture/ca.pem', 'fixture'
+            suite.app, suite.args = 'https://app.test:18443', argparse.Namespace(host_ip='127.0.0.1')
+            with mock.patch.object(harness, 'command', return_value=b'{"id":"asset"}') as command:
+                self.assertEqual(suite.upload('virtual-upload-token', 'probe.png', b'photo', 'image/png'), 'asset')
+            self.assertNotIn('virtual-upload-token', ' '.join(map(str, command.call_args.args[0])))
+            self.assertIn(b'Authorization: Bearer virtual-upload-token', command.call_args.kwargs['data'])
+
+    def test_database_credentials_only_travel_through_stdin(self):
+        suite = object.__new__(harness.Suite)
+        suite.prefix = 'anas_immich_test_'
+        suite.envs = {'immich': {'IMMICH_DB_PASSWORD': 'virtual-app-password', 'IMMICH_DB_USERNAME': 'app', 'IMMICH_DB_NAME': 'media'},
+                      'postgres': {'POSTGRES_PASSWORD': 'virtual-provider-password', 'POSTGRES_USER': 'postgres'}}
+        suite.docker = mock.Mock(return_value=b'1\n')
+        self.assertEqual(suite.sql('immich', 'SELECT 1;'), '1')
+        self.assertEqual(suite.provider_sql('SELECT 1;'), '1')
+        for call, password in zip(suite.docker.call_args_list, ['virtual-app-password', 'virtual-provider-password']):
+            self.assertNotIn(password, ' '.join(call.args))
+            self.assertNotIn('-e', call.args)
+            self.assertEqual(call.kwargs['data'], (password + '\nSELECT 1;').encode())
+        with self.assertRaises(ValueError):
+            suite.password_sql('broken\nsecret', 'app', 'media', 'SELECT 1;')
+
+    def test_native_directory_password_prompt_is_fed_without_secret_argv(self):
+        suite = object.__new__(harness.Suite)
+        suite.prefix = 'anas_immich_test_'
+        suite.docker = mock.Mock(return_value=b'')
+        suite.samba('user', 'add', 'fixture', 'virtual-directory-password', '--userou=OU=People')
+        call = suite.docker.call_args
+        self.assertNotIn('virtual-directory-password', ' '.join(call.args))
+        self.assertEqual(call.kwargs['data'], b'virtual-directory-password\nvirtual-directory-password\n')
+        self.assertIn('--userou=OU=People', call.args)
+        suite.samba('user', 'disable', 'fixture')
+        self.assertIsNone(suite.docker.call_args.kwargs['data'])
+
     def test_casdoor_restored_workspace_uses_its_native_directory_checks(self):
         module_spec = importlib.util.spec_from_file_location("casdoor_workspace", path.with_name("immich-casdoor-workspace-e2e.py"))
         casdoor = importlib.util.module_from_spec(module_spec)

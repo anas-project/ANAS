@@ -10,6 +10,7 @@ lastUpdated: false
 | Module | Version | Status | Category | Description |
 | --- | --- | --- | --- | --- |
 | [AI Agent orchestration](/reference/modules/ai_agent/) | `0.1.0-r4` | `developing` | `app` | Runs AI agents inside Forgejo issues, freezes approved documents as the execution basis, and drives isolated work instances through the compute contract. |
+| [Authelia](/reference/modules/authelia/) | `4.39.28-r1` | `developing` | `identity` | OpenID Connect provider backed by Samba AD. |
 | [ANAS Bookkeeping](/reference/modules/bookkeeping/) | `0.1.0-r1` | `developing` | `app` | Personal bookkeeping with OIDC, PostgreSQL originals and signed Mail subscriptions. |
 | [Casdoor](/reference/modules/casdoor/) | `3.143.0-r13` | `developing` | `identity` | IAM provider serving OIDC and SAML with Samba AD-backed sign-in. |
 | [Collabora Online](/reference/modules/collabora/) | `26.4.2-r7` | `release` | `app` | Online document editing backend for Nextcloud. |
@@ -18,6 +19,7 @@ lastUpdated: false
 | [Eturnal TURN](/reference/modules/eturnal/) | `1.12.2-r7` | `release` | `communication` | TURN service used by realtime communication modules. |
 | [Forgejo](/reference/modules/forgejo/) | `17.0.1-r1` | `developing` | `app` | Self-hosted Git collaboration with HTTP/SSH access, Git LFS, packages, and OIDC authentication. |
 | [FreeRADIUS](/reference/modules/freeradius/) | `3.2.10-r5` | `developing` | `network` | RADIUS server module scaffold. |
+| [Gopeed](/reference/modules/gopeed/) | `0.1.0-r1` | `developing` | `app` | Gopeed candidate with ANAS OIDC and on-demand per-user containers. Engines start only after host-verified limit, network and space checks; formal release acceptance is pending. |
 | [Immich](/reference/modules/immich/) | `3.2.4-r2` | `developing` | `app` | Photo and video upload, mobile backup, albums, and search with OIDC-only accounts. |
 | [Incus compute provider](/reference/modules/incus/) | `7.3.0-r4` | `developing` | `compute` | Provisions restricted Incus projects, quotas and per-consumer certificates for the compute contract. |
 | [LDAP Account Manager](/reference/modules/lam/) | `9.6.0-r9` | `release` | `identity` | Web UI for LDAP account administration. |
@@ -31,7 +33,7 @@ lastUpdated: false
 | [OAuth2 Proxy](/reference/modules/oauth2_proxy/) | `7.15.3-r6` | `release` | `identity` | Authenticated gate in front of services that have no login of their own. |
 | [PostgreSQL](/reference/modules/postgres/) | `18.4.0-r5` | `developing` | `database` | PostgreSQL database service with optional Adminer UI. |
 | [Samba domain controller and DNS](/reference/modules/samba_dc/) | `4.23.6-r13` | `release` | `identity` | Active Directory compatible domain controller, LDAP source, and BIND9-DLZ DNS server. |
-| [Samba file server](/reference/modules/samba_fs/) | `4.23.6-r7` | `release` | `storage` | File sharing service joined to the Samba domain. |
+| [Samba file server](/reference/modules/samba_fs/) | `4.23.6-r8` | `release` | `storage` | File sharing service joined to the Samba domain. |
 | [Traefik reverse proxy](/reference/modules/traefik/) | `3.7.10-r8` | `release` | `network` | HTTPS reverse proxy and dashboard for all web-facing services. |
 | [ANAS User Portal](/reference/modules/user_portal/) | `0.1.0-r1` | `developing` | `identity` | Authorized applications, personal accounts and delegated directory administration. |
 | [VersityGW S3 gateway](/reference/modules/versitygw/) | `1.7.0-r4` | `developing` | `storage` | S3-compatible API backed by a dedicated POSIX directory. |

@@ -145,8 +145,10 @@ for (const origin of ['application', 'provider', 'unavailable-provider']) {
           await affected.page.goto(portal + '/signed-out');
           await expect(affected.page.locator('#iam-retry')).toBeVisible();
         } else {
-          await expect(affected.page.locator('body[data-page=signed-out]')).toHaveCount(1);
-          await expect(affected.page.locator('.logout-results .step').first()).toHaveClass(/done/);
+          await expect(affected.page.locator('body[data-page=login]')).toBeVisible();
+          const logoutResults = affected.page.locator('#logout-feedback .logout-results li');
+          await expect(logoutResults.first().locator('[data-status]')).toHaveAttribute('data-status', 'signed_out');
+          await expect(logoutResults.nth(1).locator('[data-status]')).toHaveAttribute('data-status', 'signed_out');
         }
         expect(statePresent).toBe(true);
       }

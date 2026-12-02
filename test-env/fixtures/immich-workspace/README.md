@@ -2,25 +2,24 @@
 
 [`server-immich-workspace-e2e.sh`](../../scripts/server-immich-workspace-e2e.sh)
 通过真实 `anas init/apply/restart/backup` 调用部署仓库 Module。
-它使用 Samba AD 和 Authentik 原生 OIDC；Authentik 同时作为另一共享 PostgreSQL Consumer。
+当前入口使用 Samba AD 和 Casdoor 原生 OIDC；Casdoor 同时作为另一共享 PostgreSQL Consumer。
 现有 `server-immich-e2e.sh` 的手写 Docker fixture 是独立上游行为测试，不能替代本入口。
 
 必须先由操作者明确选定测试主机并通过既有流程准备独立 Docker/containerd 和 ANAS test netns。
 脚本不 SSH、不准备 namespace、不修改宿主 DNS/firewall，不连接历史测试主机。
 它复用现有 daemon、netns 和 proxy guards，并拒绝默认 socket、生产 data root、非空 daemon、
-已有 workspace、symlink 路径及非 Btrfs。升级目标 PG/Immich/Authentik 固定 Module 组合为
-`18.4.0-r4 / 3.2.4-r1 / 2026.5.6-r15`；PG `vector=0.8.2`、`cube=1.5`、`earthdistance=1.2`，preload 为空。
+已有 workspace、symlink 路径及非 Btrfs。升级目标 PG/Immich/Casdoor 固定 Module 组合为
+`18.4.0-r5 / 3.2.4-r2 / 3.143.0-r13`；PG `vector=0.8.2`、`cube=1.5`、`earthdistance=1.2`，preload 为空。
 版本变化必须先复核脚本与上游行为。测试关闭 ML，不验证 4GB 或移动端。
 
 主机需要 root、Btrfs 工具、findmnt、支持 ACL/xattr 的 rsync、Docker Compose、curl、Go、
 Python 3.9+ 和 python3-pyyaml；`anas` 与旁边的 `anas-helper` 必须来自同一源码。
 Python 断言必须启用；禁止 `python -O` 或 `PYTHONOPTIMIZE` 跳过验收断言。
-`--modules` 必须指向同一源码 checkout 的 modules，旁边保留现有 go.mod/go.sum 与 contracts/；
+`--modules` 必须指向同一源码 checkout 的 modules，旁边保留现有 go.mod/go.sum、contracts/ 与 internal/；
 脚本将它们复制到私有 fixture 根，供当前 Contract 校验及源 Hook 编译使用，不增加 Go 依赖。
-重复创建 fixture 时核对共享 Contract 内容，拒绝目录漂移。
+重复创建 fixture 时核对共享 Contract 和 internal 源码内容，拒绝目录漂移。
 为整个 cold build、完整媒体/共享数据库副本及多个恢复点的全服务镜像归档留足磁盘空间。
 缺少真实 Btrfs、namespace、DNS 或构建源网络时退出，不使用 fake Docker、普通目录或 fixture 替代。
-固定 Authentik 原生 shell 仍输出两行横幅；驱动使用 verbosity 0 后严格核对并移除这两行，保留其余 stdout 供 JSON/整数/Task ID 校验。横幅变化时拒绝继续，需重新核对上游。
 首次 apply 前，脚本按当前 `.github/mirrors.json` 的固定上游摘要准备 Immich mirrors，并仅在隔离 daemon 内标记目标名称；不要求尚未发布的 Module 镜像已存在 registry，不执行推送。
 首次备份覆盖 inactive Compose 服务，因此测试显式缓存它们的固定镜像。
 
@@ -51,11 +50,20 @@ stop 返回成功但仍有此次 workspace 容器时也保留现场，防止删�
 
 入口覆盖以下检查，但只有主机执行报告才是验收证据：
 
-- 空库新 apply、空库重复 apply，以及上传后重复 apply 的容器/Secret/媒体/相册/身份/Valkey 保留。
-- 真实 AD anchor 经 Authentik 的 native OIDC code flow；首个普通访客拒绝建号，roleClaim 管理员和普通用户建号。
+- 空库新 apply，以及上传后重复 apply 的容器/Secret/媒体/相册/身份/Valkey 保留。
+- 真实 AD anchor 经 Casdoor 的 native OIDC code flow；首个普通访客拒绝建号，roleClaim 管理员和普通用户建号。
 - 独立 AD 用户的邮箱修改、同邮箱不同 anchor 冲突、同 sub 并发首次 callback 和原生软删除后重新登录；
-  使用实际 LDAP 同步、两个不同授权码及管理员 HTTP 删除入口，读取数据库仅作身份断言，不直接建号或修改绑定。
-- Immich 和 Authentik 实际普通角色 TCP 登录及错误密码拒绝，普通角色校验精确扩展版本和 PG 18.4；
+  使用实际 LDAP 同步、独立授权码及管理员 HTTP 删除入口，读取数据库仅作身份断言，不直接建号或修改绑定。
+  四个假账号锚点就绪后，仅在邮箱连续性/冲突/软删除负例期间暂停此 workspace 的
+  `samba_dc_anchor`，避免系统主邮箱规则恢复故意设置的测试输入；Samba 审计、Casdoor同步和
+  原生OIDC保持运行。该 sidecar 同时发布标准化事件，暂停期间邮箱检查依靠 Casdoor 的
+  五分钟周期同步，不据此验收实时事件时延；后续五类自动撤权在 sidecar 恢复后执行。
+  通过、失败和中断均恢复同一容器，报告记录暂停及恢复结果。
+  建号和邮箱案例读取冻结 Samba 制品的 `SAMBA_DC_MAIL_DOMAIN`；应用域、AD 域与邮件域
+  可以不同，不根据照片应用的域猜测系统主邮箱后缀。冲突地址仍须是原生账号当前占用的本案例地址。
+  案例结束后先在暂停窗口内恢复四个本轮假账号的系统主邮箱，再恢复 worker，避免故意构造的
+  地址冲突污染后续目录同步。逐个尝试恢复；恢复失败使整轮失败，同时保留先前业务异常。
+- Immich 和 Casdoor 实际普通角色 TCP 登录及错误密码拒绝，普通角色校验精确扩展版本和 PG 18.4；
   受限 preload 设置由 Provider 管理员通过私有 TCP 独立读取，不给应用角色添加 settings 权限。
 - 照片、真实 H.264 视频上传、原件 hash、thumbnail 作业及相册；真实 `anas restart` 后复核。
 - 全 workspace `backup create --mode copy` 与 `verify`；按实际服务 image ID 校验归档。
@@ -77,17 +85,23 @@ stop 返回成功但仍有此次 workspace 容器时也保留现场，防止删�
   原恢复点仍须完整，重试须先停止已失败候选再恢复消费者；之后复核媒体、HNSW、共享数据库及保护清除。
   仅测试副本含暂停标记，生产 Hook 和请求 ABI 不变；本步骤只能在专用主机运行后作为验收证据。
 - 真实 AD 停用、移出 APP_immich、删除账号、先普通 RP/IAM 登出再移组，以及保留 APP_immich 准入但失去 Admins 的独立用户矩阵；
-  等待既有 LDAP sync 和目录通知任务 DONE，并以旧 Bearer/Cookie/API key/分享 HTTP 失效为准。
+  依靠既有Casdoor目录watcher自动同步/通知，以旧 Bearer/Cookie/API key/分享 HTTP 失效为准。
   复核媒体原件和 anchor 保留、其他用户的 session/API key/分享仍有效。
 - Admins 降权后，等到晚于撤权截止的 PG 秒再走原生 OIDC 登录；同一内部 id 变为普通用户，新的凭据有效，旧管理员凭据保持失效。
-- 重新恢复许可组后原生登录仍使用同一内部 id；使用冻结的原生 Provider、issuer、anchor 和接收表原截止时间重新调用原生签名发送器，
-  验证旧凭据不恢复、新建 session/API key/分享与其他用户不被撤销。普通登出单独验证 API key/分享保留，
-  再在无活跃 Immich OAuth grant 的情况下验证目录通知仍能撤销它们。
+- 普通登出先验证对应会话失效而API key/分享仍有效，再验证失去准入后旧凭据全部失效。
 
-固定 Authentik worker 在 DONE 后清空任务消息，脚本不解码已完成任务。报告中的
-`sender_tasks_done_window` 只记录时间窗口内任务的 message_id、retries 和 mtime，不推断其目标或事件时间；
-`receiver_signed_cutoff` 只读 Immich 原生签名接收路径写入的 anchor/epoch，结合 HTTP 断言作为目标撤权证据。
-重试按返回的精确 message_id 等待 DONE，再复查新旧凭据，未增加生产任务消息保留协议。
+目录五场景在完整恢复后再次执行；未手工触发同步或清空通知队列。签名错误、重放、原策略
+截止时间/新授权保留、WebSocket断开、凭据竞态及4MiB队列满盘另由
+`modules/immich/tests/container-e2e.sh` 和 `credential-races-e2e.sh` 验证，不能据整栈脚本
+存在或通过而宣称这些独立测试也通过。历史Authentik组合及任务DONE证据保留于配套计划，
+不作为当前Casdoor入口的运行步骤。
+
+凭据竞争夹具的 PostgreSQL 就绪检查和建库均使用测试口令、TCP `127.0.0.1` 与
+`psql -w`，兼容受管镜像的本地/网络 SCRAM，且不把初始化期间的临时 socket 服务当作就绪。
+不能依靠 `pg_isready` 证明认证已成功，也不允许交互式口令提示读取建库 SQL 的标准输入。
+跨进程竞争先等待子进程加载固定原生服务并成功查询PG（准备上限60秒），经Node内置IPC
+通知后才开始原有8秒数据库锁观察窗口；锁确实阻塞、撤权后403及失败回滚断言不变。
+子进程stderr最多保留末8KiB于私有日志，不能据子进程尚未载入就判定凭据竞争失败。
 
 对应 `IMMI-R-001/002/003/005/007/008/010/011/012` 及已有 RDBEXT/ALOG/备份要求的本入口范围；
 不代表这些含移动端、满盘、全部凭据竞态或完整登出安全负例的整行要求均完成。
@@ -126,12 +140,21 @@ SHA256/缩略图、UI 创建/改名相册、原生RP退出与直接IAM退出、�
 不挂载 Docker socket 或整个 Secret store。Chromium 的 127.0.0.1 是专用 namespace 的入口。
 该执行方式无需导出私有测试夹具；本次原生 UI 选择 en-US，报告仍复用脱敏格式。
 
+容器内保留标准依赖层级：将依赖父目录挂载到 `/deps`，确保包位于 `/deps/node_modules`，
+测试目录的 `node_modules` 链接也指向该位置；入口为 `/deps/node_modules/@playwright/test/cli.js`。
+先以无网络容器验证固定 Playwright 依赖可解析，再读取测试登录输入。应用启动后，在现有
+90秒页面准备窗口内等待 ping、登录页和 IAM discovery 均返回200，并保留 TLS 校验；
+原 UI 用例的操作、时限和断言保持不变。
+
 官方大镜像下载受限时，可在同一专用容器内复用既有 Node 镜像和对应 Playwright 1.62.1 的官方
 Chromium headless shell 151.0.7922.34/linux64；安装所需系统库，以 `ANAS_TEST_BROWSER_EXECUTABLE`
 指定其绝对路径。执行前核对公开运行时摘要，仍保持凭据/媒体在原主机及上述挂载边界。
 
 
-自动目录事件验收使用 `verify_directory_event_delivery`：准备测试账号时可显式同步，移出 `APP_immich` 后不允许手工同步。核对本次新 `Modify/member` 事件、受管监听器的持久游标与触发时间、原生 LDAP/签名通知 DONE 任务、已验签接收截止以及真实旧 Bearer/Cookie/API key/分享失效；保留媒体/绑定与无关用户凭据。记录实际耗时，并以300秒作为本次健康固定组合的主机验收上限。该时限需要真实主机结果，不由单元测试推定，不声明4GB整机或普遍容量保证。
+自动目录事件验收使用 `CasdoorSuite.directory_cases`：由原生watcher消费真实Samba变更，
+不手工同步；核对旧Bearer/Cookie/API key/分享失效、同一anchor及媒体保留，另一个用户仍有效。
+五个场景分别以300秒为该健康固定组合的传播上限，报告记录实际耗时；单元测试不证明此上限，
+也不声明4GB整机或普遍容量保证。
 
 扩展升级使用常规 `apply`，复用已准备且核对固定源的镜像；不在该数据生命周期步骤
 强制重建所有模块。固定镜像构建单独验收。仍必须在真实应用角色下核对升级后的扩展
@@ -139,8 +162,14 @@ Chromium headless shell 151.0.7922.34/linux64；安装所需系统库，以 `ANA
 Casdoor 入口复用同一隔离驱动；并发首次回调在授权完成后会合，验证单一有效绑定。
 软删除后以新邮箱重登必须无凭据并保留完整 tombstone，不限定上游拒绝为 HTTP 400。
 
-网页入口使用 `ANAS_TEST_IAM_PROVIDER=casdoor` 选择固定 Casdoor 的原生登录表单和 `/api/logout`，默认仍为 `authentik`。两种 Provider 共用媒体、相册及旧会话失效断言；新增 Casdoor 分支必须完成真实浏览器验收，语法检查不能计为通过。
+当前网页入口固定使用Casdoor，`ANAS_TEST_IAM_PROVIDER` 默认值为 `casdoor`，并验证原生登录表单与 `/api/logout`。必须完成真实浏览器验收，语法检查不能计为通过。
 
 浏览器默认将隔离域名映射到 `127.0.0.1`。Docker 的 host 网络没有进入测试主机的独立网络命名空间时，使用 `ANAS_TEST_HOST_ADDRESS` 指定该空间的隔离 IPv4 地址（仅允许回环或 `10.0.0.0/8`）；先核对入口响应，避免连接另一套代理。
 
 源站预检查使用 HEAD 验证 HTTPS/HTTP 可达性，避免下载 GitHub 首页占用网络检查时间；真实构建输入仍独立下载并校验固定摘要。2026-10-08 用户授权临时暂停 finance 负载后的完整套件与原服务恢复记录见 modules/immich/dev-docs/plans/immich-module.md。
+
+Casdoor 入口同时核对清理结果：即使业务断言通过，停止失败、仍有测试容器或缺少停止确认，
+也必须返回非零并把整轮报告记为失败；保留工作区供检查，不能以业务通过掩盖清理失败。
+
+独立签名 IdP 的 HTTP/WS 夹具失败时，最多保存每容器最后120行stdout及stderr到原机
+0600日志；stderr中的应用错误也必须保留。日志可能包含测试会话数据，不纳入Git或公开归档。

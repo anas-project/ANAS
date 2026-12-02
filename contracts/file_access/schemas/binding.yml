@@ -1,0 +1,23 @@
+type: object
+additional_properties: false
+required: [source, read_only, device, inode, acl_profile, acl_digest]
+properties:
+  # Exact prepared directory. Core also checks its approved root and must
+  # verify the current object at the real filesystem/mount operation boundary.
+  source:
+    type: string
+  read_only:
+    type: boolean
+  device:
+    type: integer
+    minimum: 0
+  inode:
+    type: integer
+    minimum: 1
+  acl_profile:
+    enum: [posix_basic]
+  # Digest of the Provider's actual permission observation. It is not an
+  # administrator's unchecked "ACL compatible" setting.
+  acl_digest:
+    type: string
+    pattern: '^sha256:[a-f0-9]{64}$'

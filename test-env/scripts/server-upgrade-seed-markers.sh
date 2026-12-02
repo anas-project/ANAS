@@ -19,20 +19,26 @@ while IFS= read -r container; do
     *samba_dc) path=/var/lib/samba/anas-upgrade-e2e-marker ;;
     *samba_fs) path=/var/lib/samba/anas-upgrade-e2e-marker ;;
     *nextcloud) path=/var/www/html/anas-upgrade-e2e-marker ;;
-    *llng) path=/var/lib/lemonldap-ng/anas-upgrade-e2e-marker ;;
-    *lam) path=/var/lib/ldap-account-manager/anas-upgrade-e2e-marker ;;
+    *llng) path=/var/lib/lemonldap-ng/conf/anas-upgrade-e2e-marker ;;
     *meshcentral) path=/opt/meshcentral/meshcentral-data/anas-upgrade-e2e-marker ;;
     *netbird_management) path=/var/lib/netbird/anas-upgrade-e2e-marker ;;
-    *eturnal) path=/var/lib/eturnal/anas-upgrade-e2e-marker ;;
     *ddns-go|*ddns_go) path=/root/anas-upgrade-e2e-marker ;;
     *lego) path=/certs/anas-upgrade-e2e-marker ;;
   esac
   [[ -n "$path" ]] || continue
   parent=${path%/*}
-  if docker exec "$container" test -d "$parent" >/dev/null 2>&1; then
-    printf '%s' "$marker" | docker exec -i "$container" sh -ceu 'cat >"$1"' sh "$path"
-    printf '%s\t%s\t%s\n' "$container" "$path" "$marker" >>"$marker_file"
+  mounts=$(docker inspect --format '{{range .Mounts}}{{if and (eq .Type "bind") .RW}}{{println .Destination}}{{end}}{{end}}' "$container")
+  persistent=false
+  while IFS= read -r mount; do
+    [[ -n "$mount" ]] || continue
+    case "$path" in "${mount%/}"/*) persistent=true; break ;; esac
+  done <<<"$mounts"
+  if [[ "$persistent" != true ]] || ! docker exec "$container" test -d "$parent"; then
+    printf 'upgrade marker path is outside a writable data mount: %s:%s\n' "$container" "$path" >&2
+    exit 1
   fi
+  printf '%s' "$marker" | docker exec -i "$container" sh -ceu 'cat >"$1"' sh "$path"
+  printf '%s\t%s\t%s\n' "$container" "$path" "$marker" >>"$marker_file"
 done < <(docker ps --format '{{.Names}}')
 
 [[ -s "$marker_file" ]] || {

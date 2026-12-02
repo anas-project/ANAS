@@ -61,6 +61,8 @@ Module 名称分支或直接改写私有参数。完整边界见 [Core 实现标
 当前 manifest 尚未支持该声明，现有 `temporary_directories` 仅用于 Compose 临时目录，不能跨用于 Incus。
 本段是后续契约设计，不能据此修改现有 module.yml 或宣称受管池已加入备份。
 
+同机复用 Samba FS 的个人/公共用途目录时，参见[Samba FS 用户文件接入规范](/developer/samba-fs-file-access)。它区分文件系统权限与 SMB 共享限制，列出适合的 Module 和四种共享配置；Home/Share 优先、公共写入者共同编辑/覆盖/删除和首期基础权限范围已确认，具体 Module 接线仍须实施与验证，不表示当前通用挂载接口已可用。
+
 ## 版本与 revision 所有权
 
 `version` 跟随规范化的上游应用版本；`revision` 表示同一上游版本下已经发布的 ANAS 镜像
@@ -69,9 +71,12 @@ Module 名称分支或直接改写私有参数。完整边界见 [Core 实现标
 标签和生成文档，再随发布结果回到 Git。
 
 本地唯一需要临时修改 `revision` 的场景，是 E2E 必须编译一个不同于已发布镜像的测试版本。
-此时所有 revision 投影必须保持一致；普通功能分支在提交前恢复已发布 revision，由
+此时所有 revision 投影必须保持一致；普通功能分支通常在提交前恢复已发布 revision，由
 `image-release` 决定下一个正式编号。只测试 Hook、配置生成或不需要新镜像的用例，不应修改
 revision。
+
+发布候选已按声明修订号完成验收时，保留该编号及全部投影，避免发布时更换制品身份。
+发布流程按[发布规则](release.md)保留较高的已声明编号；允许跳号，不因重复计算继续加号。
 
 ## 修改 Module 参数
 
@@ -435,6 +440,44 @@ config:
 
 后续 release 可以停止兼容适配前的来源版本并删除旧脚本，优先与上游 major 版本升级合并。删除时必须在同一 release 提高 `upgrade.from` 下界；若新版本还改写了旧版本不能读取的磁盘数据，同时在 `upgrade.data_breaking` 标出断代版本。两者的判断和测试按 [Module 上游升级 SOP](/developer/module-upgrade-sop)执行。
 
+### 参数在控制台中的展示
+
+控制台设置页的参数名称、说明和排布写在 `modules/<name>/presentation.yml`，随 Module 包发布；
+它只影响显示，参数类型、约束和校验仍以 `module.yml` 为准。每个参数一项：
+
+```yaml
+module:                     # Module 自身在控制台的名称与一句话简介，八种语言
+  title: {zh-CN: …, zh-TW: …, en: …, ja: …, ko: …, fr: …, de: …, es: …}
+  summary: {zh-CN: …, zh-TW: …, en: …, ja: …, ko: …, fr: …, de: …, es: …}
+parameters:
+  memory_limit:
+    group: resources        # access identity storage features resources schedule logging localization credentials integration other
+    format: size            # 可选：list size duration url port pair，或 module.yml 已有的校验格式
+    units: [M, G]           # 仅 size（B K M G T）和 duration（seconds minutes hours days）
+    advanced: true          # 可选：默认折叠
+    label: {zh-CN: …, zh-TW: …, en: …, ja: …, ko: …, fr: …, de: …, es: …}
+    help: {zh-CN: …, zh-TW: …, en: …, ja: …, ko: …, fr: …, de: …, es: …}
+    values:                 # 可选：enum 各取值的显示名，例如 url → “查询外部网址”
+      url: {zh-CN: …, en: …}
+```
+
+未知键、词表外的分组或格式、未声明的参数、非界面语言和空文本都会使 Module 加载失败。内置 Module
+的每个参数都必须有 `group`，`label` 与 `help` 八种语言齐全（`TestBuiltinParametersHaveCompletePresentation`）；
+第三方 Module 可以缺省，缺少的语言按应用目录相同规则回退。`help` 写参数做什么，`config.changes.*.description`
+继续写修改带来的影响。部署自身的全局参数写在 `internal/runner/globals.presentation.yml`。
+控制台用 `values` 显示 enum 选项；没有译文时显示存储值。名为 `dns_provider` 的参数在 DNS 引擎 Module
+（lego、ddns_go、ddns_updater）中不用写 `values`：控制台按 `internal/dns/providers.yml` 列出该引擎支持的服务商名称。
+
+内置 Module 必须提供完整的 `module` 名称与简介（同一测试检查）。选择页卡片的图标先取门户全站图标主题中该 Module
+应用的图片（与门户一致），没有时再用 Module 包里的 `assets/icon.svg`（优先）或 `assets/icon.png` 是首次部署选择页卡片上的图标，不超过 1 MiB；
+没有图标时卡片显示名称首字母。
+
+`units` 按 1024 进位。`int` 参数以 `units` 第一项为存储单位，控制台把用户选的单位换算回它，例如
+`max_original_bytes` 写 `[B, M, G]`，选「20 MB」保存为 `20971520`；内置 `int` 的 size/duration 参数必须声明
+`units`（`TestBuiltinIntSizesAndDurationsDeclareStoredUnit`）。`string` 参数保存为数字加单位字母，例如 `512M`。
+`json_object` 只用于值为 JSON 对象的参数，控制台按键值行编辑；JSON 数组不要声明展示格式。值无法用对应控件
+表示时，控制台退回原文编辑。
+
 ## 文档、时区与语言
 
 每个 Module 必须维护 `README.md` 和与当前 `module.yml` 版本一致的 `localization.yml`。支持语言必须从当前固定版本的源码、官方文档或精确镜像中取证，并以规范 BCP 47 记录；浏览器协商、部署默认、固定语言和无 UI 必须明确区分。
@@ -452,7 +495,8 @@ config:
 
 ## 应用入口与目录消费者
 
-Module 在 module.yml 的 applications 发布人员入口，独立于 IAM client 注册。声明双语文案、
+Module 在 module.yml 的 applications 发布人员入口，独立于 IAM client 注册。声明双语文案（内置条目的
+display_name 与 summary 须补齐 zh-CN、zh-TW、en、ja、ko、fr、de、es 八种语言）、
 kind: user/admin、第一项为主分类的 categories、url 或自身 url_from，以及明确的 access/visibility。
 没有人员 UI 的 Module 用 applications_not_published 说明原因。已有执行点使用 visibility.mode: access，
 本地 URL 使用 subjects，管理条目必须只解析到 platform_admin。条件 UI 的 enabled_by 引用已声明 bool。
@@ -511,6 +555,68 @@ README 和技术说明写明实际认证方式及原因，不得用 `access.mode
 新增入口时同时更新两套内置主题和来源记录，运行 `node scripts/application-themes.mjs --render` / `--check`，并验证原生IAM应用列表、登录及再次验证logo。主题来源与导入边界见[主题指南](/guide/application-themes)。
 
 公开多个 Web 名称的 Module 可声明 `features.domain: true` 和 `features.additional_domains: [<本模块的附加_DOMAIN键>]`。列表最多八项，只能引用本 Module 自己的非敏感 `*_DOMAIN` 主机名键，不能引用其他 Module、URL、端口或秘密。Root 在 calculate 后核验并以相同 Module owner 追加至既有 DOMAINS 协议；附加名称同样保留给该 Module，不能与计算租约发布范围重叠。未声明此特性的旧 Module 保持单域行为。
+
+## 已登记的 Compose 按需实例
+
+状态：内部候选，已完成本机契约及隔离Docker/Core/hostd按需启动子集，正式服务安装与完整产品验收待执行。普通 Module 无此声明时行为不变。
+
+Compose Module 可声明 `runtime.instances_file: managed-instances.json`。文件由源码或现有 `render_env.files` 产生；路径须为 Module 内规范相对路径，不能是符号链接或越出 Module。Core 在管理员 apply 时读取最多 64 KiB 的严格 JSON，将映射冻结到 deployment 的 `managed_instances`，以后不读可变 Module 源来认领实例。启用该能力的部署使用 `anas.deployment/v2`，旧执行器会拒绝加载，避免忽略按需语义后启动全部实例；同时声明私有文件时使用 v3；未声明者继续使用 v1，当前读取器支持 v1/v2/v3/v4/v5。
+
+```json
+{"schema":"anas.managed-instances/v1","controller_service":"gateway","instances":{"opaque_a":"worker_a"}}
+```
+
+实例编号不承载用户名或人员 anchor；Module 负责持久人员绑定，Core 只认识不透明编号与精确 Compose 服务。controller 和实例必须存在且互不重复；按需实例不能配置自动 restart、deploy 覆盖或多副本。受管 Compose 文件不接受 extends/merge/include；普通服务不能通过 depends_on、links、volumes_from 或 service namespace 依赖按需实例，防止常驻启动隐式拉起全部用户。
+
+管理员启动先对按需服务执行 Compose create（不启动），再只对普通服务执行 up。服务请求对既有实例仅执行 start/stop，不允许 create/up/remove 或任意 exec，不接受 Docker ID、镜像、宿主路径、命令或新登记。当前文件绑定的只读复核可调用平台已冻结的 Provider inspect，不向服务请求开放命令选择。实例配置变化可能在管理员 create 阶段重建对应对象，持久数据归属和升级前置校验仍由 Module 承担。备份后的普通恢复只启动控制服务，由消费者在复核授权后恢复需要后台工作的实例；不能把所有停止实例都当成应恢复用户。
+
+服务入口为 `POST /api/v1/service/workspaces/{ws}/applications/{application}/instances/{instance}/actions/{action}`，仅 full 状态、direct TLS 与服务 token；精确授权为 `runtime.instances.control`、workspace 和 Module resource，管理员配置的现有服务凭据交付机制保持唯一来源。动作仅 inspect/start/stop；body 含 deployment_id、用于审计关联的 request_id 和 1—300 秒 timeout_seconds。start/stop 还须提交 inspect 返回的 expected_generation；容器重建或新一轮启动会改变 generation，旧停止请求被拒绝。request_id 不是持久幂等承诺。
+
+每次操作检查当前冻结部署、制品摘要、Compose endpoint/项目/workspace 归属、唯一服务容器和配置 hash，写前后重新核对服务 grant 并审计。不确定结果返回失败，消费者须保留运行名额并重新 inspect；不能假定超时代表进程已退出。维护、事务或恢复未完成时拒绝请求，不在服务凭据权限下自动恢复其他 Module。start 还要求该 Module 的 controller 正在运行，避免越过显式 Module 停止。后端健康由返回的 state/health 分别表示，running 不等于下载器就绪。
+
+一旦尝试start，随后命令返回不明、观测不一致、grant失效或审计失败时，Core在释放生命周期锁之前以原始已核验容器ID执行有限停止，并再次读取同ID的PID及状态。不得依赖已改变的Compose配置重新选择目标，也不将stop返回成功当作进程已退出。无法确认则返回outcome_unknown；文件与其他容器不受补偿影响。读取Docker可选Health字段使用安全索引，缺失仅表示none。
+
+此通用入口不实现用户准入、配额、限速、后台任务识别或下载进度恢复，也不扩大宿主特权动作范围。详见 [OpenAPI](https://github.com/anas-project/ANAS/blob/master/api/openapi.yaml)；Compose [create](https://docs.docker.com/reference/cli/docker/compose/create/) 与 [start](https://docs.docker.com/reference/cli/docker/compose/start/) 是不同操作。
+
+## 统一 userdata 文件访问声明
+
+当前为已实现候选，不能把源码注册等同完整安装验收。Compose Module 可声明 `runtime.file_access_file: file-access.json`，与 `private_files_file` 互斥，采用 `anas.file-access-declaration/v1` 严格 JSON。每个已登记实例只提交 `id`、`service`、`ipc_targets` 和资源 `id/spec`；Spec 使用稳定主体、用途、访问方式与容器目标，不接收 UID、宿主 source、命令或凭据。Core 将声明与受管实例、Provider、准确 Resource 集合冻结到 `anas.deployment/v5`；旧版本不能忽略新字段后启动。
+
+Provider 就绪后，Core 先确认引擎停止，调用受信 ensure，准备平台推导的 state/config/IPC，最后生成真实 UID/GID/附加组及准确 bind 的运行 override。一次性准备服务固定入口 `/file-access-prepare`，无网络、无 DATA_PATH 全树/用户根/Docker socket；只接受 `/state`、`/config`、`/ipc` 三个准确对象。应用入口先执行 `/file-access-guard`，根只读、no-new-privileges、cap_drop ALL，禁用镜像健康检查，不能通过 includes/继承/其他挂载绕过。
+
+Hook 的 runtime_restore 以私有 `RuntimeFiles` 提供 `applications/<instance>/<config-file>`，不自行创建或 chown 引擎状态。root-owned 配置和运行 receipt 只给本人引擎、控制面精确读取权限；状态归引擎，IPC 使用精确 ACL 并允许仅重建瞬时目录。应用在 bind 已建立后验证实际进程和目录对象，再执行负载；prepared 单独不构成运行放行。
+
+当前 Samba Provider 和 Gopeed Hook 已有接线及独立 Linux 内核子集证据，但共享 scope、实际 AD/SMB/Compose 组合、完整事件撤权及恢复尚未验收；Gopeed 独立宿主资源门禁仍待适配。详见 [file_access Contract](/reference/module-contracts/file_access) 和[技术说明](/reference/module-contracts/file_access-technical)。不自动认领已有 Home，不转换目录或将正数硬配额降为零。
+
+## 用户私有文件冻结声明
+
+状态：保留的独立私有区候选，Gopeed 已改为上节 file_access 声明；这里不是它当前接线的授权来源。真实 Docker、完整备份恢复和硬配额仍按原计划验收。
+
+Compose Module 可声明 `runtime.private_files_file: private-files.json`，沿用受管相对路径与 64 KiB 严格 JSON 边界。Core 冻结到 `anas.deployment/v3` 的 `private_files`，旧执行器必须拒绝，不能忽略后启动。示例：
+
+```json
+{"schema":"anas.private-files/v1","grants":[{"owner_anchor":"11111111-1111-4111-8111-111111111111","storage_id":"0123456789abcdef0123456789abcdef","directory":"downloads","access":"write","service":"worker_a","target":"/downloads"}]}
+```
+
+平台唯一归属与 Module/用途授权记录位于 `${USER_DATA_PATH}/private/.anas/registry.json`，文件 0600、目录 0700。`internal/privatefiles.Propose` 在 render 只读复用已有归属或提出随机编号；不能把 render 变成持久目录分配。管理员 apply 先核验真实 Compose 的 source/service/target/读写关系，再持久登记、幂等准备目录；激活成功后收敛旧授权。准备中断按同一记录修复，失败补偿保留旧授权，普通 start 和服务请求只校验，不补建归属。取消开通保留所有者和文件，先停止实际消费者，不能把删除授权记录当作卸载容器。
+
+首个支持的 Compose 形态必须显式 bind 且 `bind.create_host_path: false`；精确挂载本人 `private/<storage_id>/<directory>`，禁止私有根、其他人的目录、重叠 target、named volume/uninspectable source、include/extends/merge、volumes_from、devices、privileged 和宿主 PID。路径、权限、所有者、单链接文件、符号链接、未知现有目录或记录缺失/冲突均按拒绝处理。拥有同一执行器 UID 的受信进程仍属于信任边界；声明本身不替代容器/网络、账号准入或硬配额验证。
+
+此能力的 Hook 可使用 Core 注入的只读绑定 `ANAS_MODULE_SHARED_RUNTIME_STATE_PATH` 放置共享瞬时通信目录；路径指向 workspace 的 `.anas/runtime-state/shared/<module>`，不能覆盖、持久保存为用户文件或依赖其参与数据备份。runtime_restore 必须使用当前激活 deployment ID；保留的消费者也需刷新该投影，不能继续提交旧部署 ID。
+
+恢复须同时恢复用户文件和归属记录，不能凭用户名、anchor 路径或同名目录重新认领。旧 Gopeed 候选曾沿用执行器 UID/GID；现有 Hook 已转向上节 Provider 身份，不能把此旧规则当作新接法。其他执行器形态不得通过放宽文件权限接入。详见[用户私有文件区](/architecture/user-private-files)。
+
+## 受管资源限制冻结声明
+
+状态：已确认的内部候选；实际Core/任务队列/hostd及内核限制子集已验证，正式服务安装、全部资源计量与恢复仍待验收。
+
+`runtime.limits_file: limits.json` 使用 Module 相对路径、64 KiB 严格 JSON 并冻结到当前 v5 部署。它要求 managed instances 与 file_access 个人写用途精确匹配实例 ID、service、file_target；不再接受 private grant 双轨分支。请求不能选择设备、接口、目录或命令。示例中的正数额度只是管理员意图，当前 Provider 没有硬限能力时拒绝：
+
+```json
+{"schema":"anas.runtime-limits/v1","download_bps":8388608,"upload_bps":2097152,"min_free_bytes":1073741824,"instances":{"opaque_a":{"service":"worker_a","file_target":"/downloads","quota_bytes":10737418240,"download_bps":4194304,"upload_bps":1048576}}}
+```
+
+当前宿主动作直接读取受保护运行 receipt，与部署、Provider、主体、实际目录和容器身份/挂载逐项匹配；guard 放行前还核验真实内核进程。未完成准备或缺少网络/空间/启动证明均拒绝，没有旧 private 授权回退。正数硬限不受支持时明确报错；显式零仍检查实际后端，不修改目录或自动转换子卷。真实安装与完整网络/恢复仍须独立验收。
 
 ## Go 镜像共享构建检查
 

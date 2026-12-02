@@ -30,7 +30,7 @@ global:
   host_ip: 10.253.20.2
   virtual_domain: true
 env:
-  APT_MIRROR_URL: https://mirrors.aliyun.com
-  APK_MIRROR_URL: https://mirrors.aliyun.com
+  APT_MIRROR_URL: https://mirrors.tuna.tsinghua.edu.cn
+  APK_MIRROR_URL: https://mirrors.tuna.tsinghua.edu.cn
   NPM_REGISTRY_URL: https://registry.npmmirror.com
   DOCKER_HUB_REGISTRY: dockerproxy.net

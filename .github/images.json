@@ -14,6 +14,13 @@
     ]
   },
   {
+    "module": "authelia",
+    "image": "anas-authelia",
+    "context": "modules/authelia/authelia",
+    "dockerfile": "modules/authelia/authelia/Dockerfile",
+    "platforms": "linux/amd64,linux/arm64"
+  },
+  {
     "module": "casdoor",
     "image": "anas-casdoor",
     "context": "modules/casdoor/casdoor",
@@ -53,6 +60,35 @@
       "internal/computeclient",
       "internal/computeingress",
       "internal/securefs"
+    ]
+  },
+  {
+    "module": "gopeed",
+    "image": "anas-gopeed",
+    "context": "modules/gopeed",
+    "dockerfile": "modules/gopeed/service/Dockerfile",
+    "platforms": "linux/amd64,linux/arm64",
+    "shared_paths": [
+      "go.mod",
+      "go.sum",
+      "internal/actionabi",
+      "internal/iamoidc",
+      "internal/securefs",
+      "internal/deployment",
+      "internal/privatefiles",
+      "internal/runtimequota",
+      "internal/runtimeguard",
+      "internal/appcatalog",
+      "internal/apptheme",
+      "internal/computeimage",
+      "internal/computeingress",
+      "internal/computeclient",
+      "internal/computenet",
+      "internal/configschema",
+      "internal/localization",
+      "internal/fileaccess",
+      "cmd/anas-file-access-prepare",
+      "cmd/anas-file-access-guard"
     ]
   },
   {
@@ -109,7 +145,10 @@
       "go.mod",
       "go.sum",
       "internal/directorymail",
+      "internal/iamoidc",
       "internal/configschema",
+      "internal/appcatalog",
+      "internal/apptheme",
       "internal/localization"
     ]
   },
@@ -123,7 +162,10 @@
       "go.mod",
       "go.sum",
       "internal/directorymail",
+      "internal/iamoidc",
       "internal/configschema",
+      "internal/appcatalog",
+      "internal/apptheme",
       "internal/localization"
     ]
   },
@@ -188,7 +230,16 @@
     "image": "anas-samba-fs",
     "context": "modules/samba_fs/samba_fs",
     "dockerfile": "modules/samba_fs/samba_fs/Dockerfile",
-    "platforms": "linux/amd64,linux/arm64"
+    "platforms": "linux/amd64,linux/arm64",
+    "shared_paths": [
+      "go.mod",
+      "go.sum",
+      "internal/actionabi",
+      "internal/fileaccess",
+      "internal/runtimequota",
+      "internal/securefs",
+      "modules/samba_fs/fileaccess"
+    ]
   },
   {
     "module": "traefik",
@@ -213,6 +264,7 @@
       "internal/directorymail",
       "internal/configschema",
       "internal/localization",
+      "internal/serviceauth",
       "modules/user_portal/browserlogout"
     ]
   },
