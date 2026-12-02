@@ -488,8 +488,8 @@ func TestChineseBuildSpeedupEnablesBuildDefaults(t *testing.T) {
 	cfg := &File{Env: map[string]any{"CHINESE_BUILD_SPEEDUP": true}}
 	env, owners := cfg.BaseEnvWithOwners()
 	want := map[string]string{
-		"APT_MIRROR_URL":                     "https://mirrors.aliyun.com",
-		"APK_MIRROR_URL":                     "https://mirrors.aliyun.com",
+		"APT_MIRROR_URL":                     "https://mirrors.tuna.tsinghua.edu.cn",
+		"APK_MIRROR_URL":                     "https://mirrors.tuna.tsinghua.edu.cn",
 		"NPM_REGISTRY_URL":                   "https://registry.npmmirror.com",
 		"GOPROXY_URL":                        "https://goproxy.cn,direct",
 		"BUILD_GITHUB_DOWNLOAD_PROXY_PREFIX": "https://files.m.daocloud.io/",
@@ -946,5 +946,51 @@ func TestBoolRejectsAnythingThatIsNotABoolean(t *testing.T) {
 	}
 	if err := yaml.Unmarshal([]byte("other: 1\n"), &g); err != nil || g.IPv6.Set() {
 		t.Fatalf("an absent setting was not unset: %q %v", g.IPv6, err)
+	}
+}
+
+// The console selects a DDNS Module (dynamic_dns.provider: auto) before it
+// asks for the DNS provider, so a config with only the provider loads;
+// planning refuses the deployment until dns_provider is set.
+func TestLoadAcceptsDynamicDNSProviderBeforeDNSProvider(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yml")
+	body := "modules:\n  ddns_go: {}\nglobal:\n  base_domain: nas.test\n  email: admin@nas.test\ndynamic_dns:\n  provider: auto\n"
+	if err := os.WriteFile(path, []byte(body), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.DynamicDNS.Provider != "auto" || cfg.DynamicDNS.DNSProvider != "" {
+		t.Fatalf("dynamic_dns = %+v", cfg.DynamicDNS)
+	}
+}
+
+func TestIAMProvidersCanBeSplitPerProtocol(t *testing.T) {
+	load := func(t *testing.T, iam string) (*File, error) {
+		t.Helper()
+		path := filepath.Join(t.TempDir(), "config.yml")
+		if err := os.WriteFile(path, []byte("identity:\n  iam:\n"+iam+"modules:\n  demo: {}\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		return Load(path)
+	}
+	cfg, err := load(t, "    oidc_provider: \" LLNG \"\n    saml_provider: casdoor\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.IAM.ProviderFor("oidc") != "llng" || cfg.IAM.ProviderFor("saml") != "casdoor" || strings.Join(cfg.IAM.Providers(), ",") != "llng,casdoor" {
+		t.Fatalf("iam = %+v", cfg.IAM)
+	}
+	cfg, err = load(t, "    provider: llng\n    oidc_provider: llng\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.IAM.ProviderFor("saml") != "llng" || strings.Join(cfg.IAM.Providers(), ",") != "llng" {
+		t.Fatalf("iam = %+v, want one IAM for both protocols", cfg.IAM)
+	}
+	if _, err := load(t, "    provider: llng\n    saml_provider: casdoor\n"); err == nil || !strings.Contains(err.Error(), "identity.iam.saml_provider") {
+		t.Fatalf("error = %v, want provider/saml_provider conflict", err)
 	}
 }

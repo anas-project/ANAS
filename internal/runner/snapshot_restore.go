@@ -19,6 +19,7 @@ package runner
 // keeping the current data.
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -62,6 +63,9 @@ func restoreTargets(workspace string, meta *snapshotMeta, restoreUserData bool) 
 // restoreSnapshot puts the workspace back to the moment the snapshot captured.
 // The caller must already hold the exclusive runtime lock.
 func restoreSnapshot(workspace string, meta *snapshotMeta, restoreUserData, jsonMode bool) (*restoreOutcome, error) {
+	if restoreUserData && len(meta.UserVolumes) > 0 {
+		return nil, preconditionErrorf("userdata_restore_coverage_unavailable", "managed volume restore is not yet available")
+	}
 	base := stateDir(workspace)
 	root := snapshotRoot(workspace, meta.ID)
 	if !meta.Complete {
@@ -179,10 +183,19 @@ func restoreSnapshot(workspace string, meta *snapshotMeta, restoreUserData, json
 	// requested. The caller has already established consent by this point.
 	if restoreUserData {
 		emitProgress(jsonMode, "restore-userdata", 0, 0, "bytes")
-		if err := restoreDataSubvolume(snapshotUserDataPath(root), userDataDir(workspace), meta.ID); err != nil {
+		var err error
+		if len(meta.UserVolumes) > 0 {
+			err = restoreUserVolumes(root, workspace, userDataDir(workspace), meta.UserVolumes)
+		} else {
+			err = restoreDataSubvolume(snapshotUserDataPath(root), userDataDir(workspace), meta.ID)
+		}
+		if err != nil {
 			return nil, failuref("restore_failed", "restore user data: %s", err.Error())
 		}
 		restored = append(restored, "userdata")
+	}
+	if err := rebindRestoredFileOwnership(context.Background(), workspace); err != nil {
+		return nil, failuref("restore_failed", "%s", err.Error())
 	}
 
 	if err := rebuildSnapshotIndex(workspace); err != nil {

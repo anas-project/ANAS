@@ -29,6 +29,7 @@ import (
 	"github.com/anas-project/ANAS/internal/deploymentaudit"
 	"github.com/anas-project/ANAS/internal/jobexecutor"
 	"github.com/anas-project/ANAS/internal/runner"
+	"github.com/anas-project/ANAS/internal/terminalrelay"
 )
 
 const defaultServiceConfigPath = "/etc/anas/anasd.yml"
@@ -188,7 +189,7 @@ func runConfiguredWithServiceReload(ctx context.Context, config consoleconfig.Co
 	if config.TrustedProxy != nil {
 		jobIssuer, jobGroup = config.TrustedProxy.OIDCIssuer, config.TrustedProxy.PlatformAdminGroup
 	}
-	hostService, stopHostService, err := configureHostActions(ctx, config, jobStore, executionLease, auditWriter, authStore)
+	hostService, stopHostService, err := configureHostActions(ctx, config, jobStore, executionLease, auditWriter, authStore, currentAuthState)
 	if err != nil {
 		return fmt.Errorf("configure host action service: %w", err)
 	}
@@ -197,7 +198,16 @@ func runConfiguredWithServiceReload(ctx context.Context, config consoleconfig.Co
 			result = errors.Join(result, err)
 		}
 	}()
-	if hostService != nil && len(config.Workspaces) > 0 {
+	bindRuntimeLimitsChecks(serviceAPI, config, hostService)
+	bindUserdataLimits(serviceAPI, config, hostService, auditWriter)
+	if _, ok := hostService.(runtimeLimitsGuard); ok {
+		guardContext, cancelGuards := context.WithCancel(ctx)
+		guardsDone := make(chan struct{})
+		go func() { defer close(guardsDone); runRuntimeGuardHistory(guardContext, hostService) }()
+		defer func() { cancelGuards(); <-guardsDone }()
+	}
+
+	if hostService != nil && !hostRuntimeOnly(hostService) && len(config.Workspaces) > 0 {
 		// The Traefik address set is host-wide; one registered workspace
 		// scopes the daemon-owned sync job.
 		syncContext, cancelSync := context.WithCancel(ctx)
@@ -244,8 +254,21 @@ func runConfiguredWithServiceReload(ctx context.Context, config consoleconfig.Co
 		}()
 		defer func() { cancelMediator(); <-mediatorDone }()
 	}
+	// Terminal anas commands (docs/architecture/cli-via-anasd.md) run as jobs;
+	// the queued ones are handed to the executor below.
+	terminal := &terminalService{
+		store: jobStore, audit: deploymentAudit, logger: logger, sessions: map[string]*terminalSession{},
+		backupTargets: make([]string, len(config.BackupTargets)),
+	}
+	for _, workspace := range config.Workspaces {
+		terminal.workspaces = append(terminal.workspaces, terminalrelay.Workspace{ID: workspace.ID, Path: workspace.Path})
+	}
+	for index, target := range config.BackupTargets {
+		terminal.backupTargets[index] = target.Path
+	}
 	executor, err := jobexecutor.New(jobexecutor.Options{
-		Store: jobStore, Audit: deploymentAudit, Workspaces: executorWorkspaces,
+		Terminal: terminal.Run,
+		Store:    jobStore, Audit: deploymentAudit, Workspaces: executorWorkspaces,
 		DeploymentFactory:    runner.NewWorkspaceDeploymentServiceWithEvents,
 		ModuleFactory:        runner.NewWorkspaceModuleManagementService,
 		MaintenanceFactory:   maintenanceFactory,
@@ -260,6 +283,7 @@ func runConfiguredWithServiceReload(ctx context.Context, config consoleconfig.Co
 	if err != nil {
 		return fmt.Errorf("configure console job executor: %w", err)
 	}
+	terminal.notify = executor.Notify
 	executorContext, cancelExecutor := context.WithCancel(ctx)
 	executorDone := make(chan error, 1)
 	go func() { executorDone <- executor.Run(executorContext) }()
@@ -281,8 +305,17 @@ func runConfiguredWithServiceReload(ctx context.Context, config consoleconfig.Co
 		}
 		return currentLegoEnrollmentTarget(ctx, tlsManager, enrollmentOrigin)
 	}
+	// lego writes its internal CA certificate early in the first apply. Leaving
+	// bootstrap then would strand a failed apply: enrollment cannot re-run it.
+	// Enrollment therefore also waits for a deployment that finished activating.
+	enrollmentTarget := func(ctx context.Context) (httpapi.EnrollmentTarget, error) {
+		if !anyWorkspaceDeployed(registry) {
+			return httpapi.EnrollmentTarget{}, errNoActiveDeployment
+		}
+		return currentEnrollmentTarget(ctx)
+	}
 	if enrollmentOriginErr == nil {
-		advanced, err := advanceToEnrollmentIfReady(ctx, stateStore, authStore, currentEnrollmentTarget)
+		advanced, err := advanceToEnrollmentIfReady(ctx, stateStore, authStore, enrollmentTarget)
 		if err != nil {
 			return fmt.Errorf("advance console to enrollment: %w", err)
 		}
@@ -352,6 +385,9 @@ func runConfiguredWithServiceReload(ctx context.Context, config consoleconfig.Co
 		ProxyURL:           consoleStatus.ProxyURL,
 		BackupTargetIDs:    backupTargetIDs,
 	}
+	if localSocketDirectoryFromEnv(os.Getenv("RUNTIME_DIRECTORY")) != "" {
+		systemOptions.TerminalOwner = workspaceTerminalOwner
+	}
 	// The direct and trusted-proxy listeners differ only in their security
 	// options; every surface below is identical, which is what keeps
 	// CONSOLE-R-100 (same capabilities at both gates) true by construction.
@@ -369,6 +405,8 @@ func runConfiguredWithServiceReload(ctx context.Context, config consoleconfig.Co
 			InvokeConfirmed:           hostService.InvokeConfirmed,
 			InvokeImagePruneConfirmed: hostService.InvokeImagePruneConfirmed,
 		}
+		bindRuntimeLimitsAdmission(consoleSurfaces.HostActions, hostService)
+		consoleSurfaces.Setup = setupOptions(config, reload, hostService, logger)
 	}
 	directOptions := consoleSurfaces
 	directOptions.ServiceAPI = serviceAPI
@@ -423,7 +461,7 @@ func runConfiguredWithServiceReload(ctx context.Context, config consoleconfig.Co
 		}
 	}
 	if enrollmentOriginErr == nil {
-		go monitorEnrollmentCertificate(ctx, stateStore, authStore, currentEnrollmentTarget, logger)
+		go monitorEnrollmentCertificate(ctx, stateStore, authStore, enrollmentTarget, logger)
 	}
 	serveManagement := func(ctx context.Context) error {
 		if config.TrustedProxy == nil {
@@ -458,6 +496,50 @@ func runConfiguredWithServiceReload(ctx context.Context, config consoleconfig.Co
 			return first
 		}
 		return second
+	}
+	if dir := localSocketDirectoryFromEnv(os.Getenv("RUNTIME_DIRECTORY")); dir != "" {
+		localOptions := consoleSurfaces
+		localOptions.Security = httpapi.SecurityOptions{
+			State: stateProvider, HostAllowed: httpapi.LocalSocketHostPolicy,
+			Listener: httpapi.ListenerLocal, Authorize: httpapi.LocalPeerAuthorizer(),
+		}
+		apiHandler, err := httpapi.New(localOptions)
+		if err != nil {
+			closeRootListeners(listeners)
+			return fmt.Errorf("configure terminal socket routes: %w", err)
+		}
+		localMux := http.NewServeMux()
+		localMux.Handle("/", apiHandler)
+		if executable, err := terminalExecutable(); err != nil {
+			if logger != nil {
+				logger.Printf("terminal commands unavailable: %v", err)
+			}
+		} else {
+			terminal.executable = executable
+			localMux.Handle(terminalrelay.Path, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if !httpapi.LocalSocketHostPolicy(r) {
+					writeTerminalProblem(w, http.StatusBadRequest, "invalid_host", "request Host is not allowed")
+					return
+				}
+				terminal.ServeHTTP(w, r)
+			}))
+		}
+		var localHandler http.Handler = localMux
+		// The console keeps working without the socket; the terminal then
+		// falls back to `sudo anas` (direct mode).
+		if localListener, anasGID, err := listenLocalSocket(dir); err != nil {
+			if logger != nil {
+				logger.Printf("terminal socket unavailable: %v", err)
+			}
+		} else {
+			defer localListener.Close()
+			serveConsole := serveManagement
+			serveManagement = func(ctx context.Context) error {
+				return runTogether(ctx, serveConsole, func(ctx context.Context) error {
+					return serveLocalSocket(ctx, localListener, anasGID, localHandler, logger)
+				})
+			}
+		}
 	}
 	if config.MailInstallSocket == nil {
 		return serveManagement(ctx)
@@ -527,6 +609,23 @@ func advanceToEnrollmentIfReady(
 		return err
 	})
 	return err == nil, err
+}
+
+var errNoActiveDeployment = errors.New("no workspace has finished a deployment")
+
+// anyWorkspaceDeployed reports whether a registered workspace has an active
+// deployment; an unreadable state counts as not deployed.
+func anyWorkspaceDeployed(registry *httpapi.Registry) bool {
+	for _, id := range registry.IDs() {
+		path, ok := registry.Resolve(id)
+		if !ok {
+			continue
+		}
+		if deployed, err := runner.WorkspaceHasActiveDeployment(path); err == nil && deployed {
+			return true
+		}
+	}
+	return false
 }
 
 func monitorEnrollmentCertificate(
@@ -695,7 +794,7 @@ func currentConsoleCertificate(ctx context.Context, manager *consoletls.Manager)
 	if !ok {
 		return httpapi.CertificateMaterial{Issuer: httpapi.CertificateIssuerNone}, nil
 	}
-	material := httpapi.CertificateMaterial{InternalCAPEM: snapshot.InternalCAPEM()}
+	material := httpapi.CertificateMaterial{InternalCAPEM: snapshot.InternalCAPEM(), NotAfter: snapshot.NotAfter()}
 	switch snapshot.Source() {
 	case consoletls.SourceInternal:
 		material.Issuer = httpapi.CertificateIssuerInternal

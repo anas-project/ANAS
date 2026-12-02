@@ -8,7 +8,9 @@ import (
 	"github.com/anas-project/ANAS/internal/appcatalog"
 	"github.com/anas-project/ANAS/internal/configschema"
 	"github.com/anas-project/ANAS/internal/deployment"
+	"github.com/anas-project/ANAS/internal/fileaccess"
 	"github.com/anas-project/ANAS/internal/groupcatalog"
+	"github.com/anas-project/ANAS/internal/privatefiles"
 )
 
 type Module struct {
@@ -46,7 +48,12 @@ type Module struct {
 	Exports    []string
 	Changes    map[string]ChangePolicy
 	// Types is what each parameter accepts, by config name.
-	Types                  map[string]ParamType
+	Types map[string]ParamType
+	// Presentation is how consoles show each parameter, from presentation.yml.
+	Presentation           map[string]configschema.Presentation
+	// Display is the Module's own title and summary in every interface
+	// language, from presentation.yml; nil when the package has none.
+	Display *configschema.ModulePresentation
 	Requires               []Dependency
 	RequiresOne            []AlternativeDependency
 	RequiresContracts      []ContractDependency
@@ -75,6 +82,15 @@ type Module struct {
 	Hook                   HookConfig
 	RuntimeType            string
 	ComposeFile            string
+	RuntimeLimitsFile      string
+	RuntimeLimits          *deployment.RuntimeLimits
+	PrivateFilesFile       string
+	PrivateFiles           *privatefiles.Declaration
+	FileAccessFile         string
+	FileAccess             *fileaccess.Declaration
+	InstancesFile          string
+	ManagedInstances       *deployment.ManagedInstances
+	InstanceOrigins        map[string]deployment.InstanceOrigin
 	TemporaryDirectories   []TemporaryDirectory
 }
 

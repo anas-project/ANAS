@@ -79,6 +79,64 @@ type ConfigField struct {
 	Effect         string                   `json:"effect"`
 	Apply          string                   `json:"apply,omitempty"`
 	Description    string                   `json:"description,omitempty"`
+	// Console presentation. Label and Help carry one language chosen per
+	// request by LocalizeConfigFields; Labels and Helps keep every language and
+	// never leave the process.
+	Label      string            `json:"label,omitempty"`
+	Help       string            `json:"help,omitempty"`
+	Labels     map[string]string `json:"-"`
+	Helps      map[string]string `json:"-"`
+	Group      string            `json:"group"`
+	FormatHint string            `json:"format_hint,omitempty"`
+	Units      []string          `json:"units,omitempty"`
+	Advanced   bool              `json:"advanced"`
+	// Options names choices for people. For an enum they label the allowed
+	// values; for a DNS provider they are the providers ANAS knows, which the
+	// console offers as a list.
+	Options []ConfigOption `json:"options,omitempty"`
+}
+
+// ConfigOption is one choice: the stored value and its display name in the
+// request language (Labels keeps every language and never leaves the process).
+type ConfigOption struct {
+	Value  string            `json:"value"`
+	Label  string            `json:"label"`
+	Labels map[string]string `json:"-"`
+	// Credentials are the workspace secrets a DNS provider needs for this
+	// engine. The console writes them through the sensitive operation map
+	// under secrets.<KEY>; values never leave the server.
+	Credentials []ConfigCredential `json:"credentials,omitempty"`
+}
+
+// ConfigCredential is one secret a choice needs and whether it is stored.
+type ConfigCredential struct {
+	Key      string `json:"key"`
+	Path     string `json:"path"`
+	Optional bool   `json:"optional"`
+	State    string `json:"state"`
+}
+
+// LocalizeConfigFields picks each field's label and help for one interface
+// language, with the application catalog's fallback order.
+func LocalizeConfigFields(fields []ConfigField, language string) []ConfigField {
+	out := make([]ConfigField, len(fields))
+	for i, field := range fields {
+		field.Label = configschema.Text(field.Labels, language)
+		field.Help = configschema.Text(field.Helps, language)
+		if len(field.Options) > 0 {
+			options := make([]ConfigOption, len(field.Options))
+			for j, option := range field.Options {
+				option.Label = configschema.Text(option.Labels, language)
+				if option.Label == "" {
+					option.Label = option.Value
+				}
+				options[j] = option
+			}
+			field.Options = options
+		}
+		out[i] = field
+	}
+	return out
 }
 
 type ConfigSnapshot struct {

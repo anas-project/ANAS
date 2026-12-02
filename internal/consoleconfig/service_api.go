@@ -45,7 +45,7 @@ func validateServiceAPI(config *Config) error {
 		found := false
 		for _, c := range config.ServiceAPI.Clients {
 			for _, g := range c.Grants {
-				if c.Enabled && c.GID == socket.GroupID && (g.Permission == "mail.ingress.install" || g.Permission == "mail.outbound.configure") {
+				if c.Enabled && c.GID == socket.GroupID && (g.Permission == "mail.ingress.install" || g.Permission == "mail.outbound.configure" || g.Permission == "mail.verification.read" || g.Permission == serviceauth.MailTransferIssuePermission) {
 					found = true
 				}
 			}
@@ -63,6 +63,9 @@ func validateServiceAPI(config *Config) error {
 	if err := serviceauth.ValidateConfig(*config.ServiceAPI); err != nil {
 		return fmt.Errorf("service_api: %w", err)
 	}
+	if err := serviceauth.ValidateMailTransferConfig(*config.ServiceAPI); err != nil {
+		return fmt.Errorf("mail address transfer requires separate exact source and target service grants")
+	}
 	workspaces := make(map[string]bool, len(config.Workspaces))
 	for _, workspace := range config.Workspaces {
 		workspaces[workspace.ID] = true
@@ -77,13 +80,20 @@ func validateServiceAPI(config *Config) error {
 	}
 	for _, client := range config.ServiceAPI.Clients {
 		for _, grant := range client.Grants {
+			if client.Enabled && (grant.Permission == serviceauth.MailTransferIssuePermission || grant.Permission == serviceauth.MailTransferAuthorityConsumePermission) && (config.MailInstallSocket == nil || config.MailInstallSocket.GroupID != client.GID) {
+				return fmt.Errorf("mail transfer service requires its dedicated socket group")
+			}
 			if !workspaces[grant.Workspace] {
 				return fmt.Errorf("service_api client %q grants an unregistered workspace %q", client.ID, grant.Workspace)
 			}
-			if grant.Permission != "application.credentials.read" && grant.Permission != "mail.ingress.install" && grant.Permission != "mail.outbound.configure" {
+			userdata := grant.Permission == "userdata.limits.read" || grant.Permission == "userdata.limits.write"
+			if userdata && (len(grant.Resources) != 1 || grant.Resources[0] != "userdata") {
+				return fmt.Errorf("service_api client %q userdata permissions are scoped to the userdata resource", client.ID)
+			}
+			if !userdata && grant.Permission != "application.credentials.read" && grant.Permission != "runtime.instances.control" && grant.Permission != "mail.ingress.install" && grant.Permission != "mail.outbound.configure" && grant.Permission != "mail.verification.read" && grant.Permission != serviceauth.MailTransferIssuePermission && grant.Permission != serviceauth.MailTransferConsumePermission && grant.Permission != serviceauth.MailTransferAuthorityIssuePermission && grant.Permission != serviceauth.MailTransferAuthorityConsumePermission {
 				return fmt.Errorf("service_api client %q grants an unsupported API permission", client.ID)
 			}
-			if (grant.Permission == "mail.ingress.install" || grant.Permission == "mail.outbound.configure") && (len(grant.Resources) != 1 || grant.Resources[0] != "mail") {
+			if (grant.Permission == "mail.ingress.install" || grant.Permission == "mail.outbound.configure" || grant.Permission == "mail.verification.read" || grant.Permission == serviceauth.MailTransferIssuePermission || grant.Permission == serviceauth.MailTransferConsumePermission || grant.Permission == serviceauth.MailTransferAuthorityIssuePermission || grant.Permission == serviceauth.MailTransferAuthorityConsumePermission) && (len(grant.Resources) != 1 || grant.Resources[0] != "mail") {
 				return fmt.Errorf("service_api client %q mail installation grant must address only mail", client.ID)
 			}
 		}
@@ -113,7 +123,7 @@ func hasMailInstallGrant(service *serviceauth.Config) bool {
 	}
 	for _, client := range service.Clients {
 		for _, grant := range client.Grants {
-			if grant.Permission == "mail.ingress.install" || grant.Permission == "mail.outbound.configure" {
+			if grant.Permission == "mail.ingress.install" || grant.Permission == "mail.outbound.configure" || grant.Permission == "mail.verification.read" || grant.Permission == serviceauth.MailTransferIssuePermission {
 				return true
 			}
 		}

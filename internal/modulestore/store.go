@@ -156,6 +156,11 @@ func NewClient() *Client {
 type Store struct {
 	CacheRoot string
 	Client    *Client
+
+	// One operation (an update of every Module) asks for the catalog once
+	// per Module; it is fetched once per Store.
+	catalogMu sync.Mutex
+	catalogs  map[string]CatalogResult
 }
 
 func New(cacheRoot string) (*Store, error) {
@@ -479,6 +484,23 @@ func sha256Digest(body []byte) string {
 }
 
 func (s *Store) FetchCatalog(ctx context.Context, profile modulesource.Profile) (CatalogResult, error) {
+	key := strings.Join(append([]string{profile.Catalog}, profile.CatalogMirrors...), "\x00")
+	s.catalogMu.Lock()
+	defer s.catalogMu.Unlock()
+	if cached, ok := s.catalogs[key]; ok {
+		return cached, nil
+	}
+	result, err := s.fetchCatalog(ctx, profile)
+	if err == nil {
+		if s.catalogs == nil {
+			s.catalogs = map[string]CatalogResult{}
+		}
+		s.catalogs[key] = result
+	}
+	return result, err
+}
+
+func (s *Store) fetchCatalog(ctx context.Context, profile modulesource.Profile) (CatalogResult, error) {
 	client := s.Client
 	if client == nil {
 		client = NewClient()
@@ -792,6 +814,13 @@ func (s *Store) installFrom(ctx context.Context, raw string, catalog CatalogModu
 	if manifest.ArtifactType != moduleArtifactType || len(manifest.Layers) != 1 || manifest.Layers[0].MediaType != moduleLayerType {
 		return Installation{}, fmt.Errorf("unexpected Module artifact or layer type")
 	}
+	// The cache is addressed by the manifest digest and verified on read, so
+	// a package already installed is not downloaded again.
+	if cached, ok, cacheErr := s.Cached(manifestDigest); cacheErr == nil && ok &&
+		cached.Name == catalog.Module && cached.Repository == catalog.Repository && cached.Release == expectedRelease &&
+		cached.LayerDigest == manifest.Layers[0].Digest {
+		return cached, nil
+	}
 	bundle, err := client.blob(ctx, ref, manifest.Layers[0], maxBundleBytes)
 	if err != nil {
 		return Installation{}, err
@@ -974,10 +1003,20 @@ func (s *Store) BuildView(installations map[string]Installation) (View, error) {
 		}
 	}
 	if info, err := os.Stat(moduleRoot); err == nil && info.IsDir() {
-		if err := verifyExistingView(target, view, names, contractSources); err != nil {
+		if verifyExistingView(target, view, names, contractSources) == nil {
+			return view, nil
+		}
+		// A view is only links to verified trees plus its record, so one that
+		// no longer matches (written by an older release, or damaged) is
+		// moved aside and built again rather than blocking every update.
+		stale, err := os.MkdirTemp(viewsRoot, ".stale-*")
+		if err != nil {
 			return View{}, err
 		}
-		return view, nil
+		defer os.RemoveAll(stale)
+		if err := os.Rename(target, filepath.Join(stale, "view")); err != nil {
+			return View{}, err
+		}
 	}
 	temp, err := os.MkdirTemp(viewsRoot, ".view-*")
 	if err != nil {
@@ -1161,6 +1200,9 @@ func extractBundle(body []byte, root string) error {
 			if err := os.MkdirAll(target, mode); err != nil {
 				return err
 			}
+			if err := os.Chmod(target, mode); err != nil {
+				return err
+			}
 		case tar.TypeReg, tar.TypeRegA:
 			if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
 				return err
@@ -1171,6 +1213,12 @@ func extractBundle(body []byte, root string) error {
 			}
 			file, err := os.OpenFile(target, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
 			if err != nil {
+				return err
+			}
+			// The content digest covers permission bits. anasd runs with
+			// UMask=0077, which would narrow the mode OpenFile applies.
+			if err := file.Chmod(mode); err != nil {
+				file.Close()
 				return err
 			}
 			written, copyErr := io.CopyN(file, reader, header.Size)

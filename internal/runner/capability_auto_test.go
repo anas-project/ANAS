@@ -126,8 +126,8 @@ func TestAutoSelectionBindsTheOnlyProvider(t *testing.T) {
 		t.Fatalf("interface = %q, want http", got)
 	}
 	// Auto-selecting forward_auth must not disturb the IAM bookkeeping.
-	if a.iamProvider != "" {
-		t.Fatalf("iamProvider = %q, want empty", a.iamProvider)
+	if len(a.iamProviders) != 0 {
+		t.Fatalf("iamProviders = %v, want empty", a.iamProviders)
 	}
 }
 

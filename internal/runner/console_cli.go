@@ -37,14 +37,26 @@ func consoleBootstrapRoutePatterns() []string {
 		"/api/v1/workspaces",
 		"/api/v1/catalog/modules",
 		"/api/v1/workspaces/{ws}/modules",
+		"/api/v1/workspaces/{ws}/modules/{module}/icon",
 		"/api/v1/workspaces/{ws}/config",
 		"/api/v1/workspaces/{ws}/config/validate",
 		"/api/v1/workspaces/{ws}/plans",
 		"/api/v1/workspaces/{ws}/actions/apply",
+		"/api/v1/workspaces/{ws}/actions/update-modules",
 		"/api/v1/jobs",
 		"/api/v1/jobs/{id}",
 		"/api/v1/jobs/{id}/events",
+		"/api/v1/jobs/{id}/cancel",
 		"/api/v1/auth/enrollment/handoffs",
+		// First-time setup, while no workspace is registered (SETUP-R-001).
+		"/api/v1/setup",
+		"/api/v1/setup/check",
+		"/api/v1/setup/packages/plan",
+		"/api/v1/setup/workspace/plan",
+		"/api/v1/setup/{step}/confirm",
+		"/api/v1/setup/{step}/apply",
+		"/api/v1/setup/jobs/{id}/log",
+		"/api/v1/setup/restart",
 	}
 }
 
@@ -54,17 +66,21 @@ func runConsole(args []string, jsonMode bool) error {
 
 func runConsoleWithPolicy(args []string, jsonMode bool, policy consoleconfig.FileSecurityPolicy) error {
 	if len(args) == 0 {
-		return usageErrorf("usage: anas console status | token | tls --self-signed [--config PATH] [--ttl DURATION]")
+		return usageErrorf("usage: anas console status | ping | token | tls --self-signed | register WORKSPACE [--config PATH] [--ttl DURATION]")
 	}
 	switch args[0] {
 	case "status":
 		return runConsoleStatus(args[1:], jsonMode, policy)
+	case "ping":
+		return runConsolePing(args[1:], jsonMode)
 	case "token":
 		return runConsoleToken(args[1:], jsonMode, policy)
 	case "tls":
 		return runConsoleTLS(args[1:], jsonMode, policy)
+	case "register":
+		return runConsoleRegister(args[1:], jsonMode, policy)
 	default:
-		return usageErrorf("usage: anas console status | token | tls --self-signed [--config PATH] [--ttl DURATION]")
+		return usageErrorf("usage: anas console status | ping | token | tls --self-signed | register WORKSPACE [--config PATH] [--ttl DURATION]")
 	}
 }
 

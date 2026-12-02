@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/anas-project/ANAS/internal/appcatalog"
 	"github.com/anas-project/ANAS/internal/application"
 )
 
@@ -145,7 +146,7 @@ func (h *handler) getConfig(w http.ResponseWriter, r *http.Request, params map[s
 	writeJSON(w, http.StatusOK, configSnapshotResponse{
 		APIVersion: APIVersion, WorkspaceID: params["ws"], Managed: result.Managed,
 		Config: nonNilConfigDocument(result.Config), AvailableModules: nonNilConfigModules(result.AvailableModules),
-		Fields: nonNilConfigFields(result.Fields),
+		Fields: localizedConfigFields(r, result.Fields),
 	})
 }
 
@@ -264,7 +265,7 @@ func (h *handler) putConfig(w http.ResponseWriter, r *http.Request, params map[s
 		APIVersion: APIVersion, WorkspaceID: params["ws"], PreviousValidator: result.PreviousValidator,
 		Validator: result.Validator, Config: nonNilConfigDocument(result.Config),
 		AvailableModules: nonNilConfigModules(result.AvailableModules),
-		Fields:           nonNilConfigFields(result.Fields), Changes: nonNilConfigChanges(result.Changes),
+		Fields:           localizedConfigFields(r, result.Fields), Changes: nonNilConfigChanges(result.Changes),
 	})
 }
 
@@ -618,6 +619,14 @@ func nonNilConfigFields(fields []application.ConfigField) []application.ConfigFi
 		return []application.ConfigField{}
 	}
 	return fields
+}
+
+// localizedConfigFields picks parameter labels and help in the language the
+// console asked for through Accept-Language (CONSOLEUX-R-034), matched the
+// same way as the user portal; anything unsupported reads English.
+func localizedConfigFields(r *http.Request, fields []application.ConfigField) []application.ConfigField {
+	language := appcatalog.SelectLanguage("", r.Header.Get("Accept-Language"), "")
+	return application.LocalizeConfigFields(nonNilConfigFields(fields), language)
 }
 
 func nonNilConfigModules(modules []string) []string {

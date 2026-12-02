@@ -11,12 +11,17 @@
   <body>
     <main data-emergency-ui>
       <p class="eyebrow">ANAS RECOVERY</p>
-      <h1>应急恢复 / Recovery</h1>
-      <p>此界面不依赖主 SPA，可用于确认守护进程是否仍可达。</p>
-      <p>This interface is independent from the main SPA and can verify that the daemon is reachable.</p>
-      <button id="health-check" type="button">检查 / Check</button>
-      <output id="health-result" aria-live="polite">—</output>
-      <p><a href="/">返回主控制台 / Return to console</a></p>
+      <h1 id="text-title">应急恢复 / Recovery</h1>
+      <p id="text-intro">此界面不依赖主控制台，可用于确认守护进程是否仍可访问。 This page does not depend on the main console.</p>
+      <div class="actions">
+        <button id="health-check" type="button"><span id="text-check">检查 / Check</span></button>
+        <output id="health-result" aria-live="polite">—</output>
+      </div>
+      <p><a href="/" id="text-back">返回主控制台 / Return to console</a></p>
+      <footer class="preferences">
+        <label><span id="text-language">语言 / Language</span> <select id="language-select"></select></label>
+        <label><span id="text-theme">主题 / Theme</span> <select id="theme-select"></select></label>
+      </footer>
     </main>
   </body>
 </html>

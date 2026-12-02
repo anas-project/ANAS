@@ -114,7 +114,14 @@ type JobError struct {
 // can carry richer local metadata, but durable jobs expose only fields that
 // have an explicit browser use case and sanitization boundary.
 type JobErrorDetail struct {
-	Blocked []string `json:"blocked"`
+	Blocked []string `json:"blocked,omitempty"`
+	// Module and Step say where a deployment activation failed: the Module
+	// and the Compose step (for example up). Command output stays private.
+	Module string `json:"module,omitempty"`
+	Step   string `json:"step,omitempty"`
+	// Reason is the failure's own explanation for operations whose cause the
+	// operator needs to act on (Module update/sync, dependency resolution).
+	Reason string `json:"reason,omitempty"`
 }
 
 type Job struct {

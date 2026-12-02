@@ -1,6 +1,7 @@
 package runner
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -14,6 +15,11 @@ import (
 // what the subsystem does with the results.
 func fakeBtrfs(t *testing.T) {
 	t.Helper()
+	// This fixture copies all descendant files instead of making a real parent
+	// Btrfs snapshot. Native coverage has separate kernel integration tests.
+	originalCoverage := snapshotUserDataCoverageCheck
+	snapshotUserDataCoverageCheck = func(context.Context, string) error { return nil }
+	t.Cleanup(func() { snapshotUserDataCoverageCheck = originalCoverage })
 	originalCheck := btrfsSubvolumeCheck
 	btrfsSubvolumeCheck = func(path string) error {
 		if !exists(path) {

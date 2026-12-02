@@ -587,3 +587,44 @@ func TestPutConfigCancellationUsesSameResponseAndAuditFailureCode(t *testing.T) 
 		t.Fatalf("response=%d body=%s audit=%#v", response.Code, response.Body.String(), auditSink.events)
 	}
 }
+
+// REQUIREMENTS: CONSOLEUX-R-034
+func TestGetConfigLocalizesFieldPresentationFromAcceptLanguage(t *testing.T) {
+	service := &fakeConfigService{snapshot: application.ConfigSnapshot{
+		Managed: true, Validator: testManagedConfigValidator, Config: application.ConfigDocument{},
+		Fields: []application.ConfigField{{
+			Path: "nextcloud.memory_limit", DocumentPath: []string{"modules", "nextcloud", "config", "memory_limit"},
+			Editable: true, Group: "resources", FormatHint: "size", Units: []string{"M", "G"},
+			Labels: map[string]string{"zh-CN": "内存上限", "en": "Memory limit", "ja": "メモリ上限"},
+			Helps:  map[string]string{"zh-CN": "PHP 可用的最大内存。", "en": "Maximum memory for PHP."},
+		}},
+	}}
+	handler := newConfigRouteHandler(t, StateBootstrap, ListenerDirect, service, &recordingConfigAuditSink{}, 0)
+	for _, test := range []struct{ header, label, help string }{
+		{"ja,en;q=0.5", "メモリ上限", "Maximum memory for PHP."},
+		{"zh-HK", "内存上限", "PHP 可用的最大内存。"},
+		{"pt-BR", "Memory limit", "Maximum memory for PHP."},
+		{"", "Memory limit", "Maximum memory for PHP."},
+	} {
+		request := httptest.NewRequest(http.MethodGet, "/api/v1/workspaces/main/config", nil)
+		if test.header != "" {
+			request.Header.Set("Accept-Language", test.header)
+		}
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != http.StatusOK {
+			t.Fatalf("%q: status %d body=%s", test.header, response.Code, response.Body.String())
+		}
+		var raw struct {
+			Fields []map[string]any `json:"fields"`
+		}
+		decodeResponse(t, response, &raw)
+		field := raw.Fields[0]
+		if field["label"] != test.label || field["help"] != test.help || field["group"] != "resources" || field["format_hint"] != "size" {
+			t.Fatalf("%q: field = %#v", test.header, field)
+		}
+		if _, leaked := field["labels"]; leaked {
+			t.Fatalf("all-language maps leaked: %#v", field)
+		}
+	}
+}

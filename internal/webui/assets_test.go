@@ -14,10 +14,10 @@ func TestEmbeddedBundlesAreClosedAndIndependent(t *testing.T) {
 	}{
 		{MainIndex, "text/html; charset=utf-8", []byte(`src="/assets/main.js"`)},
 		{MainJavaScript, "text/javascript; charset=utf-8", []byte("ANAS")},
-		{MainStyles, "text/css; charset=utf-8", []byte("lan-warning")},
+		{MainStyles, "text/css; charset=utf-8", []byte("data-theme=dark")},
 		{RecoveryIndex, "text/html; charset=utf-8", []byte("data-emergency-ui")},
 		{RecoveryScript, "text/javascript; charset=utf-8", []byte("/healthz")},
-		{RecoveryStyles, "text/css; charset=utf-8", []byte("ui-monospace")},
+		{RecoveryStyles, "text/css; charset=utf-8", []byte("data-theme=dark")},
 	}
 	for _, test := range tests {
 		content, err := Read(test.name)

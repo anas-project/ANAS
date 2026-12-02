@@ -164,16 +164,7 @@ func absolutePaths(paths []string) []string {
 // prose otherwise. The code is the enumeration a caller branches on; the
 // message is only ever shown to a human.
 func emitWarning(jsonMode bool, code, format string, args ...any) {
-	message := fmt.Sprintf(format, args...)
-	if !jsonMode {
-		fmt.Fprintf(os.Stderr, "warning: %s\n", message)
-		return
-	}
-	b, err := json.Marshal(map[string]any{"type": "warning", "code": code, "message": message})
-	if err != nil {
-		return
-	}
-	fmt.Fprintf(os.Stderr, "%s\n", b)
+	emitLevel(jsonMode, levelWarning, "warning", code, fmt.Sprintf(format, args...))
 }
 
 // emitJSONError writes the failure document and marks the error as reported so

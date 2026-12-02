@@ -49,12 +49,94 @@ tags:
   - name: Console
   - name: Authentication
   - name: Jobs
+  - name: Setup
   - name: Workspace
   - name: Configuration
   - name: Deployments
   - name: Modules
   - name: Maintenance
 paths:
+  /api/v1/service/workspaces/{ws}/applications/{application}/instances/{instance}/actions/{action}:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceID"
+      - {name: application, in: path, required: true, schema: {type: string}}
+      - {name: instance, in: path, required: true, schema: {type: string, pattern: '^[a-z0-9][a-z0-9_-]{0,63}$'}}
+      - {name: action, in: path, required: true, schema: {type: string, enum: [inspect, start, stop]}}
+    post:
+      operationId: controlServiceManagedInstance
+      summary: Inspect, start or stop a registered Compose instance
+      description: |
+        Full-state direct TLS only. Requires runtime.instances.control for the
+        exact workspace and Module resource. The current frozen deployment
+        selects the service; callers cannot register instances or supply Docker
+        IDs, paths, images or commands. Runtime/ownership/config mismatch refuses
+        execution. Unknown outcomes require inspection before deciding to retry.
+        request_id is audit correlation, not a durable idempotency promise.
+        start/stop require expected_generation from an inspect response; a new
+        container or start invalidates old actions, preventing late old stops.
+      tags: [Service]
+      security:
+        - serviceBearer: []
+      x-anas-permission: runtime.instances.control
+      x-anas-scope: workspace
+      x-anas-listeners: [direct]
+      x-anas-state-access:
+        full: {authentication: service, transports: [tls]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [deployment_id, request_id, timeout_seconds]
+              properties:
+                deployment_id: {type: string, minLength: 1}
+                request_id: {type: string, pattern: '^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$'}
+                timeout_seconds: {type: integer, minimum: 1, maximum: 300}
+                expected_generation: {type: string, pattern: '^[0-9a-f]{64}$', description: Required for start/stop; obtained from inspect.}
+      responses:
+        "200":
+          description: Runtime observation confirmed after current-grant and audit checks.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [deployment_id, instance, state, health, generation]
+                properties:
+                  deployment_id: {type: string}
+                  instance: {type: string}
+                  state: {type: string, enum: [created, running, paused, restarting, removing, exited, dead]}
+                  health: {type: string, enum: [none, starting, healthy, unhealthy]}
+                  generation: {type: string, pattern: '^[0-9a-f]{64}$'}
+                  limits_prepared: {type: boolean, description: Frozen host limits and current filesystem space are ready for a fenced start.}
+                  limits_ready: {type: boolean, description: Running generation has a verified startup proof and current local space protection.}
+                  limits_problem: {type: string, enum: [space_low, limits_unavailable]}
+        "400":
+          $ref: "#/components/responses/BadRequestProblem"
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+        "404":
+          $ref: "#/components/responses/NotFoundProblem"
+        "405":
+          $ref: "#/components/responses/PostMethodNotAllowedProblem"
+        "408":
+          $ref: "#/components/responses/RequestCanceledProblem"
+        "409":
+          $ref: "#/components/responses/ConflictProblem"
+        "413":
+          $ref: "#/components/responses/PayloadTooLargeProblem"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaTypeProblem"
+        "500":
+          $ref: "#/components/responses/InternalProblem"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailableProblem"
+        "504":
+          $ref: "#/components/responses/DeadlineProblem"
   /api/v1/service/workspaces/{ws}/applications/{application}/credentials:
     parameters:
       - $ref: "#/components/parameters/WorkspaceID"
@@ -246,6 +328,312 @@ paths:
         "500": {$ref: "#/components/responses/InternalProblem"}
         "503": {$ref: "#/components/responses/ServiceUnavailableProblem"}
         "504": {$ref: "#/components/responses/DeadlineProblem"}
+  /api/v1/service/workspaces/{ws}/userdata-limits/read:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceID"
+    post:
+      operationId: readServiceUserdataLimit
+      summary: Read one Home or shared-directory usage and limit
+      description: |
+        Full-state direct TLS only, with a userdata.limits.read grant scoped to this workspace and
+        the userdata resource. The calling service (the user portal) authenticates
+        its administrator; actor is declared audit context. kind home names one
+        Samba Home by directory anchor; kind share names the shared directory.
+        Core keeps the intended limits; hostd writes one Btrfs quota limit and
+        reads it back. Supported false means limits are unavailable on this host,
+        not unlimited. A positive limit below current usage or without quota
+        support is refused; nothing is recorded unless the kernel confirms it.
+      tags: [Service]
+      security:
+        - serviceBearer: []
+      x-anas-permission: userdata.limits.read
+      x-anas-scope: workspace
+      x-anas-listeners: [direct]
+      x-anas-state-access:
+        full: {authentication: service, transports: [tls]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [actor, kind]
+              properties:
+                actor: {type: string, minLength: 1, maxLength: 256}
+                kind: {type: string, enum: [home, share, quota]}
+                anchor: {type: string, format: uuid, description: Required for home; absent for share and quota.}
+      responses:
+        "200":
+          description: Current configured limit and kernel readback.
+          headers:
+            Cache-Control: {schema: {type: string, const: no-store}}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [kind, configured_bytes, supported, btrfs, quota_enabled, rescanning, usage_known, used_bytes, has_limit, enforced_bytes]
+                properties:
+                  kind: {type: string, enum: [home, share, quota]}
+                  btrfs: {type: boolean}
+                  quota_enabled: {type: boolean}
+                  rescanning: {type: boolean}
+                  anchor: {type: string, format: uuid}
+                  configured_bytes: {type: integer, minimum: 0}
+                  supported: {type: boolean}
+                  usage_known: {type: boolean}
+                  used_bytes: {type: integer, minimum: 0}
+                  has_limit: {type: boolean}
+                  enforced_bytes: {type: integer, minimum: 0}
+        "400": {$ref: "#/components/responses/BadRequestProblem"}
+        "401": {$ref: "#/components/responses/UnauthorizedProblem"}
+        "403": {$ref: "#/components/responses/ForbiddenProblem"}
+        "404": {$ref: "#/components/responses/NotFoundProblem"}
+        "405": {$ref: "#/components/responses/PostMethodNotAllowedProblem"}
+        "408": {$ref: "#/components/responses/RequestCanceledProblem"}
+        "409": {$ref: "#/components/responses/ConflictProblem"}
+        "413": {$ref: "#/components/responses/PayloadTooLargeProblem"}
+        "415": {$ref: "#/components/responses/UnsupportedMediaTypeProblem"}
+        "500": {$ref: "#/components/responses/InternalProblem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailableProblem"}
+        "504": {$ref: "#/components/responses/DeadlineProblem"}
+  /api/v1/service/workspaces/{ws}/userdata-limits/apply:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceID"
+    post:
+      operationId: applyServiceUserdataLimit
+      summary: Set one Home or shared-directory usage limit
+      description: |
+        Full-state direct TLS only, with a userdata.limits.write grant scoped to this workspace and
+        the userdata resource. The calling service (the user portal) authenticates
+        its administrator; actor is declared audit context. kind home names one
+        Samba Home by directory anchor; kind share names the shared directory.
+        Core keeps the intended limits; hostd writes one Btrfs quota limit and
+        reads it back. Supported false means limits are unavailable on this host,
+        not unlimited. A positive limit below current usage or without quota
+        support is refused; nothing is recorded unless the kernel confirms it.
+      tags: [Service]
+      security:
+        - serviceBearer: []
+      x-anas-permission: userdata.limits.write
+      x-anas-scope: workspace
+      x-anas-listeners: [direct]
+      x-anas-state-access:
+        full: {authentication: service, transports: [tls]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [actor, kind]
+              properties:
+                actor: {type: string, minLength: 1, maxLength: 256}
+                kind: {type: string, enum: [home, share, quota]}
+                anchor: {type: string, format: uuid, description: Required for home; absent for share and quota.}
+                limit_bytes: {type: integer, minimum: 0, description: Bytes for home or share; 0 removes the limit.}
+                enabled: {type: boolean, description: For kind quota only. False turns Btrfs quota accounting off and drops every kernel limit; Core keeps its record and writes the limits again after quotas are back on.}
+      responses:
+        "200":
+          description: Current configured limit and kernel readback.
+          headers:
+            Cache-Control: {schema: {type: string, const: no-store}}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [kind, configured_bytes, supported, btrfs, quota_enabled, rescanning, usage_known, used_bytes, has_limit, enforced_bytes]
+                properties:
+                  kind: {type: string, enum: [home, share, quota]}
+                  btrfs: {type: boolean}
+                  quota_enabled: {type: boolean}
+                  rescanning: {type: boolean}
+                  anchor: {type: string, format: uuid}
+                  configured_bytes: {type: integer, minimum: 0}
+                  supported: {type: boolean}
+                  usage_known: {type: boolean}
+                  used_bytes: {type: integer, minimum: 0}
+                  has_limit: {type: boolean}
+                  enforced_bytes: {type: integer, minimum: 0}
+        "400": {$ref: "#/components/responses/BadRequestProblem"}
+        "401": {$ref: "#/components/responses/UnauthorizedProblem"}
+        "403": {$ref: "#/components/responses/ForbiddenProblem"}
+        "404": {$ref: "#/components/responses/NotFoundProblem"}
+        "405": {$ref: "#/components/responses/PostMethodNotAllowedProblem"}
+        "408": {$ref: "#/components/responses/RequestCanceledProblem"}
+        "409": {$ref: "#/components/responses/ConflictProblem"}
+        "413": {$ref: "#/components/responses/PayloadTooLargeProblem"}
+        "415": {$ref: "#/components/responses/UnsupportedMediaTypeProblem"}
+        "500": {$ref: "#/components/responses/InternalProblem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailableProblem"}
+        "504": {$ref: "#/components/responses/DeadlineProblem"}
+  /api/v1/service/workspaces/{ws}/applications/{application}/mail-verification-binding:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceID"
+      - name: application
+        in: path
+        required: true
+        schema: {type: string, const: mail}
+    post:
+      operationId: observeServiceMailVerificationBinding
+      summary: Capture or revalidate a private current-runtime binding receipt
+      description: |
+        Full-state direct TLS only, with a separate mail.verification.read grant
+        scoped to this workspace and mail. The calling service authenticates its
+        administrator; actor is declared audit context. This read-only operation
+        compares managed desired config and private current credentials with the
+        retained frozen Mail artifact, private runtime files and actual Mail/DMS
+        instances. Host runtime locks are released during bounded Docker reads.
+        It never applies configuration, runs recovery, polls a source, enables a
+        provider, or sends a message. Complete is a binding observation, never
+        readiness, successful delivery, or a verified ELF provenance claim.
+        Receipts are random, scoped, process-local, at most 15 minutes old and
+        bounded to 128 entries. Revalidation does not extend their lifetime.
+        Expiry, daemon restart, changed input/instance or failed revalidation
+        invalidates the old receipt. Persisted history cannot revive it.
+        The receipt is private service input/output; the Mail application must
+        not copy it to browser responses or logs. No credential value/digest,
+        ConfigFingerprint, RenderDigest or host filesystem path is returned.
+        Private file rewrites after container startup are unknown even when
+        their current bytes agree, because the process loads them only once.
+      tags: [Service]
+      security:
+        - serviceBearer: []
+      x-anas-permission: mail.verification.read
+      x-anas-scope: workspace
+      x-anas-listeners: [direct]
+      x-anas-state-access:
+        full: {authentication: service, transports: [tls]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action, actor, operation_id]
+              properties:
+                action: {type: string, enum: [capture, revalidate]}
+                actor: {type: string, minLength: 1, maxLength: 256}
+                operation_id: {type: string, pattern: '^verify-[a-f0-9]{32}$'}
+                receipt: {type: string, pattern: '^mvr-[a-f0-9]{64}$', description: Private receipt; required only for revalidate.}
+              oneOf:
+                - properties:
+                    action: {const: capture}
+                  not: {required: [receipt]}
+                - properties:
+                    action: {const: revalidate}
+                  required: [receipt]
+      responses:
+        "200":
+          description: Binding observation; mismatch and unknown never contain a usable receipt or binding.
+          headers:
+            Cache-Control: {schema: {type: string, const: no-store}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MailVerificationBindingResult"}
+        "400": {$ref: "#/components/responses/BadRequestProblem"}
+        "401": {$ref: "#/components/responses/UnauthorizedProblem"}
+        "403": {$ref: "#/components/responses/ForbiddenProblem"}
+        "404": {$ref: "#/components/responses/NotFoundProblem"}
+        "405": {$ref: "#/components/responses/PostMethodNotAllowedProblem"}
+        "408": {$ref: "#/components/responses/RequestCanceledProblem"}
+        "413": {$ref: "#/components/responses/PayloadTooLargeProblem"}
+        "415": {$ref: "#/components/responses/UnsupportedMediaTypeProblem"}
+        "500": {$ref: "#/components/responses/InternalProblem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailableProblem"}
+        "504": {$ref: "#/components/responses/DeadlineProblem"}
+  /api/v1/service/workspaces/{ws}/applications/{application}/mail-publication-binding:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceID"
+      - name: application
+        in: path
+        required: true
+        schema: {type: string, const: mail}
+    post:
+      operationId: observeServiceMailPublicationBinding
+      summary: Bind or observe the original runtime baseline of a Mail source
+      description: |
+        Full-state direct TLS only, with the mail.verification.read grant scoped
+        to this workspace and mail. Bind continues one live verification receipt
+        without renewing it and returns a private process-local handle. Observe
+        compares that handle's original baseline with the current managed input
+        and runtime. Cloud requests bind one source UUID and generation UUID.
+        nas-direct requests bind the native direct runtime and require both
+        values to be empty. Each observation is valid for 60 seconds. Drift, an
+        unknown result, lost authorization or a daemon restart ends the handle.
+        This operation neither publishes or activates a source, nor proves
+        public reachability or delivery. Receipts and handles must not be copied
+        to browser responses, public ledgers or logs.
+      tags: [Service]
+      security:
+        - serviceBearer: []
+      x-anas-permission: mail.verification.read
+      x-anas-scope: workspace
+      x-anas-listeners: [direct]
+      x-anas-state-access:
+        full: {authentication: service, transports: [tls]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action, operation_id, source_id, generation]
+              properties:
+                action: {type: string, enum: [bind, observe]}
+                operation_id: {type: string, pattern: '^verify-[a-f0-9]{32}$'}
+                source_id: {type: string}
+                generation: {type: string}
+                mode: {type: string, const: nas-direct}
+                actor: {type: string, pattern: '^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$'}
+                receipt: {type: string, pattern: '^mvr-[a-f0-9]{64}$', description: Private receipt; required only for bind.}
+                handle: {type: string, pattern: '^mpb-[a-f0-9]{64}$', description: Private handle; required only for observe.}
+              allOf:
+                - oneOf:
+                    - properties:
+                        action: {const: bind}
+                      required: [actor, receipt]
+                      not: {required: [handle]}
+                    - properties:
+                        action: {const: observe}
+                      required: [handle]
+                      not:
+                        anyOf:
+                          - required: [actor]
+                          - required: [receipt]
+                - oneOf:
+                    - properties:
+                        source_id: {pattern: '^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$'}
+                        generation: {pattern: '^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$'}
+                      not: {required: [mode]}
+                    - properties:
+                        source_id: {const: ""}
+                        generation: {const: ""}
+                      required: [mode]
+      responses:
+        "200":
+          description: Publication observation; mismatch and unknown never contain a handle, binding or verification.
+          headers:
+            Cache-Control: {schema: {type: string, const: no-store}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MailPublicationBindingResult"}
+        "400": {$ref: "#/components/responses/BadRequestProblem"}
+        "401": {$ref: "#/components/responses/UnauthorizedProblem"}
+        "403": {$ref: "#/components/responses/ForbiddenProblem"}
+        "404": {$ref: "#/components/responses/NotFoundProblem"}
+        "405": {$ref: "#/components/responses/PostMethodNotAllowedProblem"}
+        "408": {$ref: "#/components/responses/RequestCanceledProblem"}
+        "413": {$ref: "#/components/responses/PayloadTooLargeProblem"}
+        "415": {$ref: "#/components/responses/UnsupportedMediaTypeProblem"}
+        "500": {$ref: "#/components/responses/InternalProblem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailableProblem"}
+        "504": {$ref: "#/components/responses/DeadlineProblem"}
   /api/v1/service/workspaces/{ws}/applications/{application}/mail-outbound-configure:
     parameters:
       - $ref: "#/components/parameters/WorkspaceID"
@@ -313,6 +701,461 @@ paths:
         "500": {$ref: "#/components/responses/InternalProblem"}
         "503": {$ref: "#/components/responses/ServiceUnavailableProblem"}
         "504": {$ref: "#/components/responses/DeadlineProblem"}
+  /api/v1/setup:
+    get:
+      operationId: getSetupStatus
+      summary: Report whether first-time setup can run on this host
+      description: |
+        First-time setup creates and registers the first workspace from the
+        console (SETUP-R-001). It is available only while no workspace is
+        registered, the hostd installation policy allows it and anasd runs as
+        root with host actions on. `restart_required` means setup registered a
+        workspace and anasd must restart to load it.
+      tags: [Setup]
+      security:
+        - bootstrapSessionCookie: []
+        - localSessionCookie: []
+          csrfHeader: []
+      x-anas-permission: host.setup
+      x-anas-scope: service
+      x-anas-listeners: [direct]
+      x-anas-state-access:
+        bootstrap: {authentication: bootstrap, transports: [plaintext, tls]}
+        full: {authentication: owner, transports: [tls]}
+      responses:
+        "200":
+          description: Setup availability.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [api_version, available]
+                additionalProperties: false
+                properties:
+                  api_version: {$ref: "#/components/schemas/APIVersion"}
+                  available: {type: boolean}
+                  reason: {type: string, enum: [setup_disabled, host_actions_off, runtime_identity, workspace_registered, restart_required]}
+        "400": {$ref: "#/components/responses/BadRequestProblem"}
+        "401": {$ref: "#/components/responses/UnauthorizedProblem"}
+        "403": {$ref: "#/components/responses/ForbiddenProblem"}
+        "404": {$ref: "#/components/responses/NotFoundProblem"}
+        "405": {$ref: "#/components/responses/GetMethodNotAllowedProblem"}
+        "500": {$ref: "#/components/responses/InternalProblem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailableProblem"}
+  /api/v1/setup/check:
+    post:
+      operationId: checkSetupHost
+      summary: Enqueue the read-only host check for first-time setup
+      description: Lists the environment checks, login accounts, disk filesystems and, when `path` is set, the state of that candidate workspace directory.
+      tags: [Setup]
+      parameters:
+        - $ref: "#/components/parameters/Origin"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      security:
+        - bootstrapSessionCookie: []
+        - localSessionCookie: []
+          csrfHeader: []
+      x-anas-permission: host.setup
+      x-anas-scope: service
+      x-anas-listeners: [direct]
+      x-anas-state-access:
+        bootstrap: {authentication: bootstrap, transports: [plaintext, tls]}
+        full: {authentication: owner, transports: [tls]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                path: {type: string, maxLength: 1024}
+                owner_uid: {type: integer, minimum: 1000, maximum: 59999, description: "Account whose docker group membership is checked; defaults to the installation's default owner."}
+      responses:
+        "202": {$ref: "#/components/responses/AcceptedHostActionJob"}
+        "400": {$ref: "#/components/responses/BadRequestProblem"}
+        "401": {$ref: "#/components/responses/UnauthorizedProblem"}
+        "403": {$ref: "#/components/responses/ForbiddenProblem"}
+        "404": {$ref: "#/components/responses/NotFoundProblem"}
+        "405": {$ref: "#/components/responses/PostMethodNotAllowedProblem"}
+        "408": {$ref: "#/components/responses/RequestCanceledProblem"}
+        "409": {$ref: "#/components/responses/ConflictProblem"}
+        "413": {$ref: "#/components/responses/PayloadTooLargeProblem"}
+        "415": {$ref: "#/components/responses/UnsupportedMediaTypeProblem"}
+        "429": {$ref: "#/components/responses/TooManyRequestsProblem"}
+        "500": {$ref: "#/components/responses/InternalProblem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailableProblem"}
+        "504": {$ref: "#/components/responses/DeadlineProblem"}
+  /api/v1/setup/packages/plan:
+    post:
+      operationId: planSetupPackages
+      summary: Enqueue the plan for installing the software ANAS needs
+      tags: [Setup]
+      parameters:
+        - $ref: "#/components/parameters/Origin"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      security:
+        - bootstrapSessionCookie: []
+        - localSessionCookie: []
+          csrfHeader: []
+      x-anas-permission: host.setup
+      x-anas-scope: service
+      x-anas-listeners: [direct]
+      x-anas-state-access:
+        bootstrap: {authentication: bootstrap, transports: [plaintext, tls]}
+        full: {authentication: owner, transports: [tls]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [docker_source]
+              properties:
+                docker_source: {type: string, enum: [distro, docker-ce]}
+                chinese_speedup: {type: boolean}
+                owner_uid: {type: integer, minimum: 1000, maximum: 59999, description: "Account added to the docker group when it is not a member; defaults to the installation's default owner."}
+      responses:
+        "202": {$ref: "#/components/responses/AcceptedHostActionJob"}
+        "400": {$ref: "#/components/responses/BadRequestProblem"}
+        "401": {$ref: "#/components/responses/UnauthorizedProblem"}
+        "403": {$ref: "#/components/responses/ForbiddenProblem"}
+        "404": {$ref: "#/components/responses/NotFoundProblem"}
+        "405": {$ref: "#/components/responses/PostMethodNotAllowedProblem"}
+        "408": {$ref: "#/components/responses/RequestCanceledProblem"}
+        "409": {$ref: "#/components/responses/ConflictProblem"}
+        "413": {$ref: "#/components/responses/PayloadTooLargeProblem"}
+        "415": {$ref: "#/components/responses/UnsupportedMediaTypeProblem"}
+        "429": {$ref: "#/components/responses/TooManyRequestsProblem"}
+        "500": {$ref: "#/components/responses/InternalProblem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailableProblem"}
+        "504": {$ref: "#/components/responses/DeadlineProblem"}
+  /api/v1/setup/workspace/plan:
+    post:
+      operationId: planSetupWorkspace
+      summary: Enqueue the plan for creating and registering the first workspace
+      tags: [Setup]
+      parameters:
+        - $ref: "#/components/parameters/Origin"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      security:
+        - bootstrapSessionCookie: []
+        - localSessionCookie: []
+          csrfHeader: []
+      x-anas-permission: host.setup
+      x-anas-scope: service
+      x-anas-listeners: [direct]
+      x-anas-state-access:
+        bootstrap: {authentication: bootstrap, transports: [plaintext, tls]}
+        full: {authentication: owner, transports: [tls]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [path, owner_uid, workspace_id]
+              properties:
+                path: {type: string, maxLength: 1024}
+                owner_uid: {type: integer, minimum: 1000, maximum: 59999}
+                workspace_id: {type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"}
+                use_nonempty: {type: boolean}
+                accept_non_btrfs: {type: boolean}
+      responses:
+        "202": {$ref: "#/components/responses/AcceptedHostActionJob"}
+        "400": {$ref: "#/components/responses/BadRequestProblem"}
+        "401": {$ref: "#/components/responses/UnauthorizedProblem"}
+        "403": {$ref: "#/components/responses/ForbiddenProblem"}
+        "404": {$ref: "#/components/responses/NotFoundProblem"}
+        "405": {$ref: "#/components/responses/PostMethodNotAllowedProblem"}
+        "408": {$ref: "#/components/responses/RequestCanceledProblem"}
+        "409": {$ref: "#/components/responses/ConflictProblem"}
+        "413": {$ref: "#/components/responses/PayloadTooLargeProblem"}
+        "415": {$ref: "#/components/responses/UnsupportedMediaTypeProblem"}
+        "429": {$ref: "#/components/responses/TooManyRequestsProblem"}
+        "500": {$ref: "#/components/responses/InternalProblem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailableProblem"}
+        "504": {$ref: "#/components/responses/DeadlineProblem"}
+  /api/v1/setup/{step}/confirm:
+    parameters:
+      - $ref: "#/components/parameters/SetupStep"
+    post:
+      operationId: confirmSetupStep
+      summary: Issue a five-minute one-time confirmation for a setup plan
+      tags: [Setup]
+      parameters:
+        - $ref: "#/components/parameters/Origin"
+      security:
+        - bootstrapSessionCookie: []
+        - localSessionCookie: []
+          csrfHeader: []
+      x-anas-permission: host.setup
+      x-anas-scope: service
+      x-anas-listeners: [direct]
+      x-anas-state-access:
+        bootstrap: {authentication: bootstrap, transports: [plaintext, tls]}
+        full: {authentication: owner, transports: [tls]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [plan_job_id]
+              properties:
+                plan_job_id: {type: string}
+      responses:
+        "201":
+          description: Confirmation token returned once; plaintext is not persisted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [api_version, token, binding_digest, expires_at]
+                properties:
+                  api_version: {type: string}
+                  token: {type: string}
+                  binding_digest: {type: string, pattern: "^[0-9a-f]{64}$"}
+                  expires_at: {type: string, format: date-time}
+        "400": {$ref: "#/components/responses/BadRequestProblem"}
+        "401": {$ref: "#/components/responses/UnauthorizedProblem"}
+        "403": {$ref: "#/components/responses/ForbiddenProblem"}
+        "404": {$ref: "#/components/responses/NotFoundProblem"}
+        "405": {$ref: "#/components/responses/PostMethodNotAllowedProblem"}
+        "408": {$ref: "#/components/responses/RequestCanceledProblem"}
+        "409": {$ref: "#/components/responses/ConflictProblem"}
+        "413": {$ref: "#/components/responses/PayloadTooLargeProblem"}
+        "415": {$ref: "#/components/responses/UnsupportedMediaTypeProblem"}
+        "429": {$ref: "#/components/responses/TooManyRequestsProblem"}
+        "500": {$ref: "#/components/responses/InternalProblem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailableProblem"}
+        "504": {$ref: "#/components/responses/DeadlineProblem"}
+  /api/v1/setup/{step}/apply:
+    parameters:
+      - $ref: "#/components/parameters/SetupStep"
+    post:
+      operationId: applySetupStep
+      summary: Enqueue a confirmed setup step exactly as its plan described
+      tags: [Setup]
+      parameters:
+        - $ref: "#/components/parameters/Origin"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      security:
+        - bootstrapSessionCookie: []
+        - localSessionCookie: []
+          csrfHeader: []
+      x-anas-permission: host.setup
+      x-anas-scope: service
+      x-anas-listeners: [direct]
+      x-anas-state-access:
+        bootstrap: {authentication: bootstrap, transports: [plaintext, tls]}
+        full: {authentication: owner, transports: [tls]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [plan_job_id, confirmation_token]
+              properties:
+                plan_job_id: {type: string}
+                confirmation_token: {type: string}
+      responses:
+        "202": {$ref: "#/components/responses/AcceptedHostActionJob"}
+        "400": {$ref: "#/components/responses/BadRequestProblem"}
+        "401": {$ref: "#/components/responses/UnauthorizedProblem"}
+        "403": {$ref: "#/components/responses/ForbiddenProblem"}
+        "404": {$ref: "#/components/responses/NotFoundProblem"}
+        "405": {$ref: "#/components/responses/PostMethodNotAllowedProblem"}
+        "408": {$ref: "#/components/responses/RequestCanceledProblem"}
+        "409": {$ref: "#/components/responses/ConflictProblem"}
+        "413": {$ref: "#/components/responses/PayloadTooLargeProblem"}
+        "415": {$ref: "#/components/responses/UnsupportedMediaTypeProblem"}
+        "429": {$ref: "#/components/responses/TooManyRequestsProblem"}
+        "500": {$ref: "#/components/responses/InternalProblem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailableProblem"}
+        "504": {$ref: "#/components/responses/DeadlineProblem"}
+  /api/v1/setup/jobs/{id}/log:
+    parameters:
+      - $ref: "#/components/parameters/JobID"
+    get:
+      operationId: getSetupJobLog
+      summary: Read the end of a setup job's command output
+      tags: [Setup]
+      security:
+        - bootstrapSessionCookie: []
+        - localSessionCookie: []
+          csrfHeader: []
+      x-anas-permission: host.setup
+      x-anas-scope: service
+      x-anas-listeners: [direct]
+      x-anas-state-access:
+        bootstrap: {authentication: bootstrap, transports: [plaintext, tls]}
+        full: {authentication: owner, transports: [tls]}
+      responses:
+        "200":
+          description: The last 256 KiB of the job's output; empty before the job writes any.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [api_version, log]
+                additionalProperties: false
+                properties:
+                  api_version: {$ref: "#/components/schemas/APIVersion"}
+                  log: {type: string}
+        "400": {$ref: "#/components/responses/BadRequestProblem"}
+        "401": {$ref: "#/components/responses/UnauthorizedProblem"}
+        "403": {$ref: "#/components/responses/ForbiddenProblem"}
+        "404": {$ref: "#/components/responses/NotFoundProblem"}
+        "405": {$ref: "#/components/responses/GetMethodNotAllowedProblem"}
+        "500": {$ref: "#/components/responses/InternalProblem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailableProblem"}
+  /api/v1/setup/restart:
+    post:
+      operationId: restartAfterSetup
+      summary: Restart anasd so it loads the workspace setup registered
+      tags: [Setup]
+      parameters:
+        - $ref: "#/components/parameters/Origin"
+      security:
+        - bootstrapSessionCookie: []
+        - localSessionCookie: []
+          csrfHeader: []
+      x-anas-permission: host.setup
+      x-anas-scope: service
+      x-anas-listeners: [direct]
+      x-anas-state-access:
+        bootstrap: {authentication: bootstrap, transports: [plaintext, tls]}
+        full: {authentication: owner, transports: [tls]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              maxProperties: 0
+      responses:
+        "202":
+          description: anasd restarts about one second later.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [api_version, restart_after]
+                properties:
+                  api_version: {type: string}
+                  restart_after: {type: string}
+        "400": {$ref: "#/components/responses/BadRequestProblem"}
+        "401": {$ref: "#/components/responses/UnauthorizedProblem"}
+        "403": {$ref: "#/components/responses/ForbiddenProblem"}
+        "404": {$ref: "#/components/responses/NotFoundProblem"}
+        "405": {$ref: "#/components/responses/PostMethodNotAllowedProblem"}
+        "408": {$ref: "#/components/responses/RequestCanceledProblem"}
+        "409": {$ref: "#/components/responses/ConflictProblem"}
+        "413": {$ref: "#/components/responses/PayloadTooLargeProblem"}
+        "415": {$ref: "#/components/responses/UnsupportedMediaTypeProblem"}
+        "500": {$ref: "#/components/responses/InternalProblem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailableProblem"}
+        "504": {$ref: "#/components/responses/DeadlineProblem"}
+  /api/v1/workspaces/{ws}/host/actions/runtime/{operation}:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceID"
+      - name: operation
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [limits.prepare, quota.apply, limits.check]
+    post:
+      operationId: invokeHostRuntimeLimits
+      summary: Enqueue a registered instance resource preparation or check
+      description: |
+        Optional installed host_actions surface. Owner TLS and normal session
+        CSRF/Origin checks are required. Only registered workspace, deployment,
+        module and instance identities plus expected generation/policy digests
+        are accepted. hostd reads paths, quotas and container observations itself.
+        limits.prepare may load the fixed IFB kernel module; check never loads
+        modules. Mutations require all registered writers stopped and take the
+        existing workspace lifecycle lock. A managed private volume recovery
+        policy must already exist. No automatic quota-on/rescan, filesystem
+        migration, Docker reconfiguration or arbitrary command is accepted.
+        A 202 response is durable admission, not enforcement readiness.
+        Missing network/space protections continue to block instance startup.
+      tags: [Jobs]
+      parameters:
+        - $ref: "#/components/parameters/Origin"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      security:
+        - localSessionCookie: []
+          csrfHeader: []
+        - proxySessionCookie: []
+          csrfHeader: []
+      x-anas-permission: host.preflight
+      x-anas-scope: workspace
+      x-anas-listeners: [direct, trusted_proxy]
+      x-anas-state-access:
+        full: {authentication: owner, transports: [tls]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [schema, workspace_id, deployment_id, module, instance, generation, limits_digest]
+              properties:
+                schema: {type: string, const: anas.host-action.runtime-limits/v1}
+                workspace_id: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$'}
+                deployment_id: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$'}
+                module: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$'}
+                instance: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$'}
+                generation: {type: string, pattern: '^[0-9a-f]{64}$'}
+                limits_digest: {type: string, pattern: '^[0-9a-f]{64}$'}
+      responses:
+        "202":
+          description: Durable new or reused job; this is not a completion receipt.
+          headers:
+            Location:
+              required: true
+              schema:
+                type: string
+                pattern: '^/api/v1/jobs/[A-Za-z0-9._-]+$'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobDetailResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestProblem"
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+        "404":
+          $ref: "#/components/responses/NotFoundProblem"
+        "405":
+          $ref: "#/components/responses/PostMethodNotAllowedProblem"
+        "408":
+          $ref: "#/components/responses/RequestCanceledProblem"
+        "409":
+          $ref: "#/components/responses/ConflictProblem"
+        "413":
+          $ref: "#/components/responses/PayloadTooLargeProblem"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaTypeProblem"
+        "429":
+          $ref: "#/components/responses/TooManyRequestsProblem"
+        "500":
+          $ref: "#/components/responses/InternalProblem"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailableProblem"
+        "504":
+          $ref: "#/components/responses/DeadlineProblem"
   /api/v1/workspaces/{ws}/host/actions/incus.status:
     parameters:
       - $ref: "#/components/parameters/WorkspaceID"
@@ -1127,8 +1970,12 @@ paths:
       summary: Exchange a certificate-bound handoff for an enrollment session
       description: |
         Accepts only a form-encoded handoff and an exact canonical source Origin.
-        Cookies, Authorization headers, query parameters, target-origin input,
-        and SPKI input are rejected. The request must arrive at the validated TLS
+        Authorization headers, query parameters, target-origin input, and SPKI
+        input are rejected. Cookies are rejected on a cross-origin post; when the
+        source origin is the target origin itself (the token was exchanged on the
+        HTTPS origin because the plaintext side only redirects), that origin's
+        bootstrap cookies are ignored and the bootstrap session cookie is
+        cleared. The request must arrive at the validated TLS
         origin to which the handoff was bound. Success sets both an HttpOnly
         enrollment session cookie and a separate same-origin SPA-readable CSRF
         cookie, then redirects to the target origin root. No credential is
@@ -1156,7 +2003,8 @@ paths:
               description: >-
                 Two host-only cookies: HttpOnly `__Host-anas_enrollment_session`
                 and SPA-readable `__Host-anas_enrollment_csrf`; both Secure;
-                SameSite=Strict; Path=/; no Domain.
+                SameSite=Strict; Path=/; no Domain. A same-origin exchange also
+                deletes the bootstrap session cookie.
               schema:
                 type: string
             Location:
@@ -1409,8 +2257,10 @@ paths:
         Returns retained events newest first from the verified audit store.
         Service-wide events and events for currently registered workspaces are
         visible to a full-state owner; events naming an unregistered workspace
-        are filtered before pagination. The opaque cursor continues after the
-        last event in the preceding page. Configuration attempt, authorized,
+        are filtered before pagination, as are the optional `type`, `actor`,
+        `outcome`, `since`, and `until` filters. The opaque cursor continues
+        after the last event in the preceding page and is valid only with the
+        same filters. Configuration attempt, authorized,
         and terminal records remain separate evidence; a missing terminal is
         never interpreted as success or failure, and `indeterminate` remains a
         distinct recorded outcome.
@@ -1425,6 +2275,11 @@ paths:
       parameters:
         - $ref: "#/components/parameters/Limit"
         - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/AuditTypeFilter"
+        - $ref: "#/components/parameters/AuditActorFilter"
+        - $ref: "#/components/parameters/AuditOutcomeFilter"
+        - $ref: "#/components/parameters/AuditSinceFilter"
+        - $ref: "#/components/parameters/AuditUntilFilter"
       responses:
         "200":
           description: One authorization-filtered page of retained audit events.
@@ -1930,18 +2785,22 @@ paths:
         Combines the managed configuration, immutable Module view, active
         deployment manifest, and live container status without exposing host
         paths. The strong ETag is the current managed-config generation and is
-        required by Module enable and disable actions.
+        required by Module enable and disable actions. Also readable in
+        bootstrap, where the first-run Module selection page uses each
+        Module's title, requirements, and icon flag.
       tags: [Modules]
       parameters:
         - $ref: "#/components/parameters/Limit"
         - $ref: "#/components/parameters/Cursor"
       security:
+        - bootstrapSessionCookie: []
         - localSessionCookie: []
         - proxySessionCookie: []
       x-anas-permission: module.read
       x-anas-scope: workspace
       x-anas-listeners: [direct, trusted_proxy]
       x-anas-state-access:
+        bootstrap: {authentication: bootstrap, transports: [plaintext, tls]}
         full: {authentication: owner, transports: [tls]}
       responses:
         "200":
@@ -1953,6 +2812,67 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ModuleListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestProblem"
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+        "404":
+          $ref: "#/components/responses/NotFoundProblem"
+        "405":
+          $ref: "#/components/responses/GetMethodNotAllowedProblem"
+        "408":
+          $ref: "#/components/responses/RequestCanceledProblem"
+        "412":
+          $ref: "#/components/responses/PreconditionProblem"
+        "500":
+          $ref: "#/components/responses/InternalProblem"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailableProblem"
+        "504":
+          $ref: "#/components/responses/DeadlineProblem"
+  /api/v1/workspaces/{ws}/modules/{module}/icon:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceID"
+      - name: module
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: "^[a-z][a-z0-9_]{0,63}$"
+    get:
+      operationId: getWorkspaceModuleIcon
+      summary: Read a Module package's icon
+      description: |
+        Returns the Module's logo for the selection page: the portal's site-wide
+        built-in icon theme picture of the Module's application (128px PNG)
+        first, so the console and the portal agree, then the icon shipped in the
+        Module package (SVG preferred, then PNG). SVG is served with a
+        sandboxing Content-Security-Policy so it can only render as an image.
+      tags: [Modules]
+      security:
+        - bootstrapSessionCookie: []
+        - localSessionCookie: []
+        - proxySessionCookie: []
+      x-anas-permission: module.read
+      x-anas-scope: workspace
+      x-anas-listeners: [direct, trusted_proxy]
+      x-anas-state-access:
+        bootstrap: {authentication: bootstrap, transports: [plaintext, tls]}
+        full: {authentication: owner, transports: [tls]}
+      responses:
+        "200":
+          description: The icon file.
+          content:
+            image/svg+xml:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
         "400":
           $ref: "#/components/responses/BadRequestProblem"
         "401":
@@ -2095,6 +3015,7 @@ paths:
         - $ref: "#/components/parameters/Origin"
         - $ref: "#/components/parameters/IdempotencyKey"
       security:
+        - bootstrapSessionCookie: []
         - localSessionCookie: []
           csrfHeader: []
         - proxySessionCookie: []
@@ -2103,6 +3024,7 @@ paths:
       x-anas-scope: workspace
       x-anas-listeners: [direct, trusted_proxy]
       x-anas-state-access:
+        bootstrap: {authentication: bootstrap, transports: [plaintext, tls]}
         full: {authentication: owner, transports: [tls]}
       requestBody:
         required: true
@@ -2327,7 +3249,8 @@ paths:
         `set` or `unset` state in the field metadata. When the configuration is
         already managed, the response carries the strong ETag that a subsequent
         PUT must copy byte-for-byte into If-Match. A first, unmanaged workspace
-        has no ETag. The response is never cacheable.
+        has no ETag. The response is never cacheable. Field `label` and `help`
+        follow the request's Accept-Language.
       tags: [Configuration]
       security:
         - bootstrapSessionCookie: []
@@ -3218,6 +4141,266 @@ paths:
         "500": { $ref: "#/components/responses/InternalProblem" }
         "503": { $ref: "#/components/responses/ServiceUnavailableProblem" }
         "504": { $ref: "#/components/responses/DeadlineProblem" }
+  /api/v1/service/workspaces/{ws}/applications/{application}/mail-address-transfer-ticket:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceID"
+      - name: application
+        in: path
+        required: true
+        schema: {type: string, const: mail}
+    post:
+      operationId: issueMailAddressTransferTicket
+      summary: Issue a random one-use ticket, valid for at most fifteen seconds.
+      description: |
+        Full state and direct TLS are required. Only the dedicated Mail Unix TLS listener admits this direction.
+        Registration fixes one Mail and one Portal service identity for the exact
+        workspace and resource mail. Reverse authority grants must use the same
+        identity pair in reverse. This proves machines only, never a person,
+        browser consent, address ownership, or authorization to create an account.
+        The ticket binds the exact direction, action, workspace and request bytes.
+        Each receiver authenticates separately with its own token. A token from
+        the other service is never forwarded. A correctly scoped consume is
+        terminal, including mismatch, expiry or revoked-source failure. Restart
+        loses all tickets. Capacity is 128; there is no unbounded token history.
+        Reverse authority expires no later than the original operation expiry.
+        The Mail callback must reread the original server-held session and tuple.
+        Tickets and original request body digests are private and are not audited.
+      tags: [Service]
+      security: [{serviceBearer: []}]
+      x-anas-permission: mail.address-transfer.issue
+      x-anas-scope: workspace
+      x-anas-listeners: [direct]
+      x-anas-mail-socket: true
+      x-anas-state-access:
+        full: {authentication: service, transports: [tls]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [source, target, action, body_sha256]
+              properties:
+                source: {type: string, const: mail}
+                target: {type: string, const: user_portal}
+                action: {type: string, enum: [inspect, review, authorize, commit, recover]}
+                body_sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+      responses:
+        "200":
+          description: Private machine binding; never a personnel or delivery result.
+          headers:
+            Cache-Control: {schema: {type: string, const: no-store}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MailAddressTransferTicket"}
+        "400": {$ref: "#/components/responses/BadRequestProblem"}
+        "401": {$ref: "#/components/responses/UnauthorizedProblem"}
+        "403": {$ref: "#/components/responses/ForbiddenProblem"}
+        "404": {$ref: "#/components/responses/NotFoundProblem"}
+        "405": {$ref: "#/components/responses/PostMethodNotAllowedProblem"}
+        "408": {$ref: "#/components/responses/RequestCanceledProblem"}
+        "413": {$ref: "#/components/responses/PayloadTooLargeProblem"}
+        "415": {$ref: "#/components/responses/UnsupportedMediaTypeProblem"}
+        "500": {$ref: "#/components/responses/InternalProblem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailableProblem"}
+        "504": {$ref: "#/components/responses/DeadlineProblem"}
+  /api/v1/service/workspaces/{ws}/applications/{application}/mail-address-transfer-ticket/consume:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceID"
+      - name: application
+        in: path
+        required: true
+        schema: {type: string, const: mail}
+    post:
+      operationId: consumeMailAddressTransferTicket
+      summary: Consume once and independently revalidate both current service grants.
+      description: |
+        Full state and direct TLS are required. Only the normal direct HTTPS listener admits this Portal direction.
+        Registration fixes one Mail and one Portal service identity for the exact
+        workspace and resource mail. Reverse authority grants must use the same
+        identity pair in reverse. This proves machines only, never a person,
+        browser consent, address ownership, or authorization to create an account.
+        The ticket binds the exact direction, action, workspace and request bytes.
+        Each receiver authenticates separately with its own token. A token from
+        the other service is never forwarded. A correctly scoped consume is
+        terminal, including mismatch, expiry or revoked-source failure. Restart
+        loses all tickets. Capacity is 128; there is no unbounded token history.
+        Reverse authority expires no later than the original operation expiry.
+        The Mail callback must reread the original server-held session and tuple.
+        Tickets and original request body digests are private and are not audited.
+      tags: [Service]
+      security: [{serviceBearer: []}]
+      x-anas-permission: mail.address-transfer.consume
+      x-anas-scope: workspace
+      x-anas-listeners: [direct]
+      x-anas-mail-socket: false
+      x-anas-state-access:
+        full: {authentication: service, transports: [tls]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [source, target, action, body_sha256, ticket]
+              properties:
+                source: {type: string, const: mail}
+                target: {type: string, const: user_portal}
+                action: {type: string, enum: [inspect, review, authorize, commit, recover]}
+                body_sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+                ticket: {type: string, pattern: '^mat1-[a-f0-9]{64}$', writeOnly: true}
+      responses:
+        "200":
+          description: Private machine binding; never a personnel or delivery result.
+          headers:
+            Cache-Control: {schema: {type: string, const: no-store}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MailAddressTransferMachine"}
+        "400": {$ref: "#/components/responses/BadRequestProblem"}
+        "401": {$ref: "#/components/responses/UnauthorizedProblem"}
+        "403": {$ref: "#/components/responses/ForbiddenProblem"}
+        "404": {$ref: "#/components/responses/NotFoundProblem"}
+        "405": {$ref: "#/components/responses/PostMethodNotAllowedProblem"}
+        "408": {$ref: "#/components/responses/RequestCanceledProblem"}
+        "413": {$ref: "#/components/responses/PayloadTooLargeProblem"}
+        "415": {$ref: "#/components/responses/UnsupportedMediaTypeProblem"}
+        "500": {$ref: "#/components/responses/InternalProblem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailableProblem"}
+        "504": {$ref: "#/components/responses/DeadlineProblem"}
+  /api/v1/service/workspaces/{ws}/applications/{application}/mail-address-transfer-authority-ticket:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceID"
+      - name: application
+        in: path
+        required: true
+        schema: {type: string, const: mail}
+    post:
+      operationId: issueMailAddressTransferAuthorityTicket
+      summary: Issue a random one-use ticket, valid for at most fifteen seconds.
+      description: |
+        Full state and direct TLS are required. Only the normal direct HTTPS listener admits this Portal direction.
+        Registration fixes one Mail and one Portal service identity for the exact
+        workspace and resource mail. Reverse authority grants must use the same
+        identity pair in reverse. This proves machines only, never a person,
+        browser consent, address ownership, or authorization to create an account.
+        The ticket binds the exact direction, action, workspace and request bytes.
+        Each receiver authenticates separately with its own token. A token from
+        the other service is never forwarded. A correctly scoped consume is
+        terminal, including mismatch, expiry or revoked-source failure. Restart
+        loses all tickets. Capacity is 128; there is no unbounded token history.
+        Reverse authority expires no later than the original operation expiry.
+        The Mail callback must reread the original server-held session and tuple.
+        Tickets and original request body digests are private and are not audited.
+      tags: [Service]
+      security: [{serviceBearer: []}]
+      x-anas-permission: mail.address-transfer.authority.issue
+      x-anas-scope: workspace
+      x-anas-listeners: [direct]
+      x-anas-mail-socket: false
+      x-anas-state-access:
+        full: {authentication: service, transports: [tls]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [source, target, action, body_sha256, not_after]
+              properties:
+                source: {type: string, const: user_portal}
+                target: {type: string, const: mail}
+                action: {type: string, const: authority}
+                body_sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+                not_after: {type: string, format: date-time, description: Original operation authority expiry; never renewed by the callback.}
+      responses:
+        "200":
+          description: Private machine binding; never a personnel or delivery result.
+          headers:
+            Cache-Control: {schema: {type: string, const: no-store}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MailAddressTransferTicket"}
+        "400": {$ref: "#/components/responses/BadRequestProblem"}
+        "401": {$ref: "#/components/responses/UnauthorizedProblem"}
+        "403": {$ref: "#/components/responses/ForbiddenProblem"}
+        "404": {$ref: "#/components/responses/NotFoundProblem"}
+        "405": {$ref: "#/components/responses/PostMethodNotAllowedProblem"}
+        "408": {$ref: "#/components/responses/RequestCanceledProblem"}
+        "413": {$ref: "#/components/responses/PayloadTooLargeProblem"}
+        "415": {$ref: "#/components/responses/UnsupportedMediaTypeProblem"}
+        "500": {$ref: "#/components/responses/InternalProblem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailableProblem"}
+        "504": {$ref: "#/components/responses/DeadlineProblem"}
+  /api/v1/service/workspaces/{ws}/applications/{application}/mail-address-transfer-authority-ticket/consume:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceID"
+      - name: application
+        in: path
+        required: true
+        schema: {type: string, const: mail}
+    post:
+      operationId: consumeMailAddressTransferAuthorityTicket
+      summary: Consume once and independently revalidate both current service grants.
+      description: |
+        Full state and direct TLS are required. Only the dedicated Mail Unix TLS listener admits this direction.
+        Registration fixes one Mail and one Portal service identity for the exact
+        workspace and resource mail. Reverse authority grants must use the same
+        identity pair in reverse. This proves machines only, never a person,
+        browser consent, address ownership, or authorization to create an account.
+        The ticket binds the exact direction, action, workspace and request bytes.
+        Each receiver authenticates separately with its own token. A token from
+        the other service is never forwarded. A correctly scoped consume is
+        terminal, including mismatch, expiry or revoked-source failure. Restart
+        loses all tickets. Capacity is 128; there is no unbounded token history.
+        Reverse authority expires no later than the original operation expiry.
+        The Mail callback must reread the original server-held session and tuple.
+        Tickets and original request body digests are private and are not audited.
+      tags: [Service]
+      security: [{serviceBearer: []}]
+      x-anas-permission: mail.address-transfer.authority.consume
+      x-anas-scope: workspace
+      x-anas-listeners: [direct]
+      x-anas-mail-socket: true
+      x-anas-state-access:
+        full: {authentication: service, transports: [tls]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [source, target, action, body_sha256, not_after, ticket]
+              properties:
+                source: {type: string, const: user_portal}
+                target: {type: string, const: mail}
+                action: {type: string, const: authority}
+                body_sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+                not_after: {type: string, format: date-time, description: Original operation authority expiry; never renewed by the callback.}
+                ticket: {type: string, pattern: '^mat1-[a-f0-9]{64}$', writeOnly: true}
+      responses:
+        "200":
+          description: Private machine binding; never a personnel or delivery result.
+          headers:
+            Cache-Control: {schema: {type: string, const: no-store}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MailAddressTransferMachine"}
+        "400": {$ref: "#/components/responses/BadRequestProblem"}
+        "401": {$ref: "#/components/responses/UnauthorizedProblem"}
+        "403": {$ref: "#/components/responses/ForbiddenProblem"}
+        "404": {$ref: "#/components/responses/NotFoundProblem"}
+        "405": {$ref: "#/components/responses/PostMethodNotAllowedProblem"}
+        "408": {$ref: "#/components/responses/RequestCanceledProblem"}
+        "413": {$ref: "#/components/responses/PayloadTooLargeProblem"}
+        "415": {$ref: "#/components/responses/UnsupportedMediaTypeProblem"}
+        "500": {$ref: "#/components/responses/InternalProblem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailableProblem"}
+        "504": {$ref: "#/components/responses/DeadlineProblem"}
 components:
   securitySchemes:
     serviceBearer:
@@ -3328,6 +4511,41 @@ components:
         type: string
         pattern: '^"cfgv-[0-9a-f]{64}"$'
   parameters:
+    SetupStep:
+      name: step
+      in: path
+      required: true
+      schema: {type: string, enum: [packages, workspace]}
+    AuditTypeFilter:
+      name: type
+      in: query
+      required: false
+      description: Keep only events whose type starts with this prefix, for example `config.` or `deployment.apply`.
+      schema: {type: string, minLength: 1, maxLength: 128}
+    AuditActorFilter:
+      name: actor
+      in: query
+      required: false
+      description: Keep only events whose actor contains this text, ignoring case.
+      schema: {type: string, minLength: 1, maxLength: 256}
+    AuditOutcomeFilter:
+      name: outcome
+      in: query
+      required: false
+      description: Keep only events with exactly this outcome.
+      schema: {type: string, minLength: 1, maxLength: 64}
+    AuditSinceFilter:
+      name: since
+      in: query
+      required: false
+      description: Keep only events at or after this instant.
+      schema: {type: string, format: date-time}
+    AuditUntilFilter:
+      name: until
+      in: query
+      required: false
+      description: Keep only events before this instant.
+      schema: {type: string, format: date-time}
     Origin:
       name: Origin
       in: header
@@ -3678,6 +4896,163 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
   schemas:
+    MailVerificationPublicBinding:
+      type: object
+      additionalProperties: false
+      required: [desired_config_version, deployment_id, mail_artifact_id, mail_version, mail_revision, mail_origin, webmail_origin, limits, ingress_capacity_bytes, sources, outbound]
+      properties:
+        desired_config_version: {type: string}
+        deployment_id: {type: string}
+        mail_artifact_id: {type: string}
+        mail_version: {type: string}
+        mail_revision: {type: integer, minimum: 1}
+        mail_origin: {type: string, format: uri}
+        webmail_origin: {type: string, format: uri}
+        ingress_capacity_bytes: {type: integer, minimum: 0}
+        limits:
+          type: object
+          additionalProperties: false
+          required: [domains, max_additional, max_aliases, capacity_bytes, send_per_minute]
+          properties:
+            domains: {type: array, items: {type: string}}
+            max_additional: {type: integer, minimum: 0}
+            max_aliases: {type: integer, minimum: 0}
+            capacity_bytes: {type: integer, minimum: 1048576}
+            send_per_minute: {type: integer, minimum: 1}
+        sources:
+          type: array
+          maxItems: 8
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, generation, provider, mode, origin, domains, capacity_bytes, delivered_days, notifications]
+            properties:
+              id: {type: string}
+              generation: {type: string}
+              provider: {type: string, enum: [worker-r2, cloud-relay]}
+              mode: {type: string, enum: [active, draining]}
+              origin: {type: string, format: uri}
+              domains: {type: array, items: {type: string}}
+              capacity_bytes: {type: integer, minimum: 1}
+              delivered_days: {type: integer, minimum: 1}
+              notifications: {type: boolean}
+        native_direct:
+          type: object
+          description: Present only for a managed direct receiving runtime without cloud sources; not public reachability.
+          additionalProperties: false
+          required: [generation, smtp_host]
+          properties:
+            generation: {type: string}
+            smtp_host: {type: string}
+        outbound:
+          type: object
+          additionalProperties: false
+          required: [default, domains, profiles]
+          properties:
+            default: {type: string}
+            domains: {type: object, additionalProperties: {type: string}}
+            profiles:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, provider, host, port, tls, uses_authentication]
+                properties:
+                  id: {type: string}
+                  provider: {type: string, enum: [direct, resend, smtp]}
+                  host: {type: string}
+                  port: {type: integer, minimum: 0, maximum: 65535}
+                  tls: {type: string, enum: ['', starttls, tls]}
+                  uses_authentication: {type: boolean}
+    MailVerificationBindingResult:
+      type: object
+      additionalProperties: false
+      required: [schema, state, reason, checked_at, expires_at]
+      properties:
+        schema: {type: string, const: anas.mail-runtime-binding/v1}
+        state: {type: string, enum: [complete, mismatch, unknown]}
+        reason:
+          type: string
+          enum: [bound, workspace_unavailable, workspace_busy, configuration_transaction, runtime_transition, credential_rotation, managed_configuration_unavailable, frozen_artifact_unavailable, desired_not_applied, secret_not_applied, runtime_binding_unavailable, policy_not_applied, runtime_not_observed, runtime_ambiguous, runtime_not_healthy, runtime_binding_mismatch, configuration_changed, secret_changed, deployment_changed, artifact_changed, policy_changed, runtime_binding_changed, runtime_changed, receipt_unknown, receipt_expired, receipt_scope_mismatch, receipt_capacity, observation_unavailable, authorization_changed]
+        checked_at: {type: string, format: date-time}
+        expires_at: {type: [string, "null"], format: date-time}
+        receipt: {type: string, pattern: '^mvr-[a-f0-9]{64}$', description: Private service transport only.}
+        binding: {$ref: "#/components/schemas/MailVerificationPublicBinding"}
+      oneOf:
+        - properties:
+            state: {const: complete}
+            reason: {const: bound}
+            expires_at: {type: string, format: date-time}
+          required: [receipt, binding]
+        - properties:
+            state: {enum: [mismatch, unknown]}
+            expires_at: {type: "null"}
+          not:
+            anyOf:
+              - required: [receipt]
+              - required: [binding]
+    MailPublicationBindingResult:
+      type: object
+      additionalProperties: false
+      required: [schema, state, reason, checked_at]
+      properties:
+        schema: {type: string, const: anas.mail-publication-binding/v1}
+        state: {type: string, enum: [complete, mismatch, unknown]}
+        reason:
+          type: string
+          enum: [bound, workspace_unavailable, workspace_busy, configuration_transaction, runtime_transition, credential_rotation, managed_configuration_unavailable, frozen_artifact_unavailable, desired_not_applied, secret_not_applied, runtime_binding_unavailable, policy_not_applied, runtime_not_observed, runtime_ambiguous, runtime_not_healthy, runtime_binding_mismatch, configuration_changed, secret_changed, deployment_changed, artifact_changed, policy_changed, runtime_binding_changed, runtime_changed, receipt_unknown, receipt_expired, receipt_scope_mismatch, receipt_capacity, observation_unavailable, authorization_changed, publication_binding_unknown, publication_binding_scope_mismatch, publication_binding_capacity, publication_binding_changed, publication_binding_revoked]
+        checked_at: {type: string, format: date-time}
+        expires_at: {type: string, format: date-time, description: Exactly 60 seconds after checked_at.}
+        handle: {type: string, pattern: '^mpb-[a-f0-9]{64}$', description: Private service transport only.}
+        binding: {$ref: "#/components/schemas/MailVerificationPublicBinding"}
+        verification:
+          description: The unchanged complete verification result; present only for bind.
+          allOf:
+            - $ref: "#/components/schemas/MailVerificationBindingResult"
+      oneOf:
+        - properties:
+            state: {const: complete}
+            reason: {const: bound}
+          required: [expires_at, handle, binding]
+        - properties:
+            state: {enum: [mismatch, unknown]}
+            reason: {not: {const: bound}}
+          not:
+            anyOf:
+              - required: [expires_at]
+              - required: [handle]
+              - required: [binding]
+              - required: [verification]
+    MailAddressTransferTicket:
+      type: object
+      additionalProperties: false
+      required: [schema, source, target, action, body_sha256, workspace, ticket, issued_at, expires_at]
+      properties:
+        schema: {type: string, const: anas.mail-address-transfer-ticket/v1}
+        source: {type: string, enum: [mail, user_portal]}
+        target: {type: string, enum: [mail, user_portal]}
+        action: {type: string, enum: [inspect, review, authorize, commit, recover, authority]}
+        body_sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+        not_after: {type: string, format: date-time}
+        workspace: {type: string}
+        ticket: {type: string, pattern: '^mat1-[a-f0-9]{64}$', description: Private one-use service transport only.}
+        issued_at: {type: string, format: date-time}
+        expires_at: {type: string, format: date-time}
+    MailAddressTransferMachine:
+      type: object
+      additionalProperties: false
+      required: [schema, source, target, action, body_sha256, workspace, source_client_id, target_client_id, checked_at]
+      properties:
+        schema: {type: string, const: anas.mail-address-transfer-machine/v1}
+        source: {type: string, enum: [mail, user_portal]}
+        target: {type: string, enum: [mail, user_portal]}
+        action: {type: string, enum: [inspect, review, authorize, commit, recover, authority]}
+        body_sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+        not_after: {type: string, format: date-time}
+        workspace: {type: string}
+        source_client_id: {type: string}
+        target_client_id: {type: string}
+        checked_at: {type: string, format: date-time}
     IncusHostRequest:
       type: object
       additionalProperties: false
@@ -4315,10 +5690,16 @@ components:
     DeploymentPlanIAM:
       type: object
       additionalProperties: false
-      required: [provider, consumers]
+      required: [provider, providers, consumers]
       properties:
         provider:
           type: [string, "null"]
+          description: The IAM when one serves every bound protocol; null when identity.iam splits protocols across two IAMs.
+        providers:
+          type: object
+          description: The IAM serving each bound protocol, keyed by oidc or saml.
+          additionalProperties:
+            type: string
         consumers:
           type: array
           items:
@@ -4326,11 +5707,13 @@ components:
     DeploymentPlanIAMConsumer:
       type: object
       additionalProperties: false
-      required: [module, interface]
+      required: [module, interface, provider]
       properties:
         module:
           type: string
         interface:
+          type: string
+        provider:
           type: string
     DeploymentDNSCredentialCompatibility:
       type: object
@@ -4784,7 +6167,7 @@ components:
     SystemResponse:
       type: object
       additionalProperties: false
-      required: [api_version, build, capabilities, workspace_ids, backup_target_ids, certificate_issuer, console_state, listener, direct_recovery_urls, proxy_url]
+      required: [api_version, build, capabilities, workspace_ids, backup_target_ids, certificate_issuer, certificate_expires_at, console_state, listener, direct_recovery_urls, proxy_url]
       properties:
         api_version:
           $ref: "#/components/schemas/APIVersion"
@@ -4807,12 +6190,15 @@ components:
           type: string
           enum: [none, temporary, internal, acme]
           description: Current validated serving-certificate source; `internal` is a supported trusted mode, not an error state.
+        certificate_expires_at:
+          $ref: "#/components/schemas/NullableTimestamp"
+          description: Expiry (NotAfter) of the serving certificate, or null when no certificate is served.
         console_state:
           $ref: "#/components/schemas/ConsoleRuntimeState"
         listener:
           type: string
-          enum: [direct, trusted_proxy]
-          description: Physical listener that served this representation; the SPA uses it to avoid publishing local-login UI on the proxy entry.
+          enum: [direct, trusted_proxy, local]
+          description: Physical listener that served this representation; the SPA uses it to avoid publishing local-login UI on the proxy entry. `local` is anasd's unix socket for the terminal `anas` command, which serves the direct route set.
         direct_recovery_urls:
           type: array
           uniqueItems: true
@@ -4919,9 +6305,11 @@ components:
         sensitive:
           type: object
           description: |
-            Map keyed only by schema-declared sensitive field path. Omission of
-            a path is treated as unchanged; supplied values must use exactly one
-            tagged operation.
+            Map keyed by schema-declared sensitive field path, or by
+            `secrets.<KEY>` for a DNS provider credential the DNS registry names
+            (see ConfigField options credentials); such a value is stored as a
+            shared workspace secret. Omission of a path is treated as unchanged;
+            supplied values must use exactly one tagged operation.
           propertyNames:
             type: string
             minLength: 1
@@ -4975,6 +6363,8 @@ components:
         - sensitive
         - editable
         - effect
+        - group
+        - advanced
       properties:
         path:
           type: string
@@ -5033,6 +6423,67 @@ components:
           type: string
         description:
           type: string
+          description: Change-effect note for reviewers, not the parameter's meaning.
+        label:
+          type: string
+          description: Parameter name in the language chosen from Accept-Language (zh-CN, zh-TW, en, ja, ko, fr, de, es; others read English). Omitted when the Module declares none.
+        help:
+          type: string
+          description: What the parameter does, in the same language as label. Omitted when the Module declares none.
+        group:
+          type: string
+          enum: [access, identity, storage, features, resources, schedule, logging, localization, credentials, integration, other]
+          description: Settings section; `other` when undeclared.
+        format_hint:
+          type: string
+          enum: [list, size, duration, url, port, pair, json_object, iana_timezone, language_tag, locale, ipv4, dns_name]
+          description: Display shape only. Validation still follows type and constraints.
+        units:
+          type: array
+          items:
+            type: string
+            enum: [B, K, M, G, T, seconds, minutes, hours, days]
+          description: Units offered for a size or duration field, sizes in binary multiples. An int field stores its value in the first unit; a string size stores the number followed by the size letter.
+        advanced:
+          type: boolean
+          description: Folded away by default in the settings form.
+        options:
+          type: array
+          description: |
+            Display names for choices, in the request language. For an enum they
+            label allowed_values; for a DNS engine's dns_provider they list the
+            providers the DNS registry maps for that engine. Absent when the
+            field has no named choices.
+          items:
+            type: object
+            additionalProperties: false
+            required: [value, label]
+            properties:
+              value:
+                type: string
+              label:
+                type: string
+              credentials:
+                type: array
+                description: |
+                  Workspace secrets this DNS provider needs for the engine, with
+                  whether each is stored. Write one through the candidate's
+                  sensitive map at `path` (`secrets.<KEY>`); values are never returned.
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [key, path, optional, state]
+                  properties:
+                    key:
+                      type: string
+                    path:
+                      type: string
+                      pattern: "^secrets\\.[A-Z0-9_]+$"
+                    optional:
+                      type: boolean
+                    state:
+                      type: string
+                      enum: [set, unset]
     ConfigChange:
       type: object
       additionalProperties: false
@@ -5297,8 +6748,21 @@ components:
     JobErrorDetail:
       type: object
       additionalProperties: false
-      required: [blocked]
+      description: Either the guarded changes that blocked an apply, or where a deployment activation failed (Module and Compose step). Command output is never included. Failures whose cause the operator must act on (Module update or sync, dependency resolution, a stale lock) also carry that cause as reason.
+      minProperties: 1
       properties:
+        module:
+          type: string
+          pattern: "^[a-z][a-z0-9_]{0,63}$"
+          description: Module whose activation failed.
+        step:
+          type: string
+          enum: [up, create, start, restart, run, exec, pull, build, stop, down, rm]
+          description: Compose step that failed for that Module, when known.
+        reason:
+          type: string
+          maxLength: 1024
+          description: The failure's own explanation, for module_update_failed, module_sync_failed, module_cache_unavailable, resolution_failed, lock_stale and version_conflict.
         blocked:
           type: array
           minItems: 1
@@ -5396,6 +6860,17 @@ components:
           minLength: 1
           maxLength: 64
           pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+        terminal_owner:
+          type: object
+          additionalProperties: false
+          required: [account, in_anas_group]
+          description: >-
+            Present when anasd offers its terminal socket. The account that owns the workspace
+            directory and whether it is in the anas group, so the console can tell the owner to
+            join it before terminal anas commands can run through anasd.
+          properties:
+            account: {type: string, minLength: 1}
+            in_anas_group: {type: boolean}
     WorkspaceStatusResponse:
       type: object
       additionalProperties: false
@@ -5546,7 +7021,7 @@ components:
     Deployment:
       type: object
       additionalProperties: false
-      description: Safe, path-free projection of an `anas.deployment/v1` manifest.
+      description: Safe, path-free projection of an anas.deployment/v1 or v2 manifest.
       required:
         - api_version
         - id
@@ -5562,7 +7037,7 @@ components:
       properties:
         api_version:
           type: string
-          const: anas.deployment/v1
+          enum: [anas.deployment/v1, anas.deployment/v2, anas.deployment/v3, anas.deployment/v4]
         id:
           type: string
         created_at:
@@ -5701,7 +7176,7 @@ components:
     ModuleListResponse:
       type: object
       additionalProperties: false
-      required: [api_version, workspace_id, active_deployment, modules, next_cursor]
+      required: [api_version, workspace_id, active_deployment, modules, capabilities, next_cursor]
       properties:
         api_version:
           $ref: "#/components/schemas/APIVersion"
@@ -5710,6 +7185,33 @@ components:
           minLength: 1
         active_deployment:
           $ref: "#/components/schemas/NullableString"
+        capabilities:
+          type: array
+          description: The runner's provider-selection rules. An exclusive capability has exactly one provider, written at config_path.
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, selection, exclusive, config_path, providers]
+            properties:
+              name:
+                type: string
+              selection:
+                type: string
+                enum: [explicit, auto]
+              exclusive:
+                type: boolean
+              config_path:
+                type: array
+                items:
+                  type: string
+              providers:
+                type: array
+                description: Modules serving a deployment-level capability no Module consumes (dynamic DNS); empty when providers declare the capability.
+                items:
+                  type: string
+              auto_value:
+                type: string
+                description: Written at config_path when one of providers is selected and the value is unset.
         modules:
           type: array
           items:
@@ -5830,7 +7332,7 @@ components:
     ModuleState:
       type: object
       additionalProperties: false
-      required: [name, configuration_state, installed_release, desired_release, deployed_release, runtime, health, containers, dependencies, entry_points]
+      required: [name, configuration_state, installed_release, desired_release, deployed_release, runtime, health, containers, dependencies, entry_points, applications, title, description, category, requires, required_capabilities, provides, has_icon, contracts, provides_contracts, lifecycle]
       properties:
         name:
           type: string
@@ -5862,6 +7364,82 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ModuleManagementSurface"
+        applications:
+          type: array
+          description: |
+            The Module's application-catalog entries with display name and
+            summary resolved for Accept-Language, using the catalog fallback
+            order. Empty when the Module declares no application.
+          items:
+            $ref: "#/components/schemas/ModuleApplication"
+        title:
+          type: string
+          description: The Module's title in the request language from presentation.yml, else module.yml's.
+        description:
+          type: string
+        category:
+          type: string
+        requires:
+          type: array
+          description: Modules this one cannot run without (declared requires plus the default provider of a requires-one choice).
+          items:
+            type: string
+          uniqueItems: true
+        required_capabilities:
+          type: array
+          description: Capabilities, such as iam, that another selected Module has to provide.
+          items:
+            type: string
+        provides:
+          type: array
+          items:
+            type: string
+        has_icon:
+          type: boolean
+          description: Whether GET .../modules/{module}/icon returns an icon.
+        contracts:
+          type: array
+          description: Interchangeable dependencies such as relational_database, met by any Module that provides one of the interfaces; optional ones are switched on by a Module parameter.
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, interfaces, default, optional]
+            properties:
+              name:
+                type: string
+              interfaces:
+                type: array
+                items:
+                  type: string
+              default:
+                type: string
+              optional:
+                type: boolean
+        lifecycle:
+          type: string
+          description: Package release quality; anything but release is not ready for production.
+        provides_contracts:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, interface]
+            properties:
+              name:
+                type: string
+              interface:
+                type: string
+    ModuleApplication:
+      type: object
+      additionalProperties: false
+      required: [name, display_name, summary]
+      properties:
+        name:
+          type: string
+        display_name:
+          type: string
+        summary:
+          type: string
     ModuleManagementSurface:
       type: object
       additionalProperties: false

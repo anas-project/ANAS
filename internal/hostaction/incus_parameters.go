@@ -54,6 +54,23 @@ func CanonicalParameters(action string, body []byte) (json.RawMessage, error) {
 	if !ok || len(body) == 0 || len(body) > 32<<10 {
 		return nil, ErrRequest
 	}
+	if isRuntimeLimitsAction(action) {
+		p, err := DecodeRuntimeLimitsParameters(body)
+		if err != nil {
+			return nil, err
+		}
+		return marshalCanonical(p)
+	}
+	if isSetupAction(action) {
+		return canonicalSetupParameters(action, body)
+	}
+	if isUserdataLimitAction(action) {
+		p, err := DecodeUserdataLimitParameters(action, body)
+		if err != nil {
+			return nil, err
+		}
+		return marshalCanonical(p)
+	}
 	if action == ActionStatus || action == ActionInvocationStatus || spec.Sync {
 		// A sync action takes no input: hostd reads what it writes from the
 		// host itself (INCUS-R-119, HOSTACT-R-015).
@@ -222,6 +239,9 @@ func DecodeImagePruneApplyParameters(action string, body json.RawMessage) (Incus
 }
 
 func CanonicalWireParameters(action string, body []byte) (json.RawMessage, error) {
+	if isWorkspaceAction(action) {
+		return CanonicalParameters(action, body)
+	}
 	spec, ok := LookupAction(action)
 	if !ok || !spec.Mutating || spec.Sync {
 		return CanonicalParameters(action, body)
@@ -292,6 +312,10 @@ func encodePublicParameterObject(action string, fields map[string]json.RawMessag
 	spec, ok := LookupAction(action)
 	if !ok {
 		return nil, ErrRequest
+	}
+	if isSetupAction(action) {
+		// CanonicalParameters checks the exact shape afterwards.
+		return json.Marshal(fields)
 	}
 	switch {
 	case action == ActionStatus || action == ActionInvocationStatus || spec.Sync:

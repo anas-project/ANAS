@@ -53,7 +53,7 @@ func openActivationAt(ctx context.Context, root int, file *os.File, release Rele
 	if ctx == nil || ctx.Err() != nil || file == nil {
 		return nil, ErrUnavailable
 	}
-	config, err := openPinnedInstallationPath(root, configPath, uid, false)
+	config, err := openPinnedPolicyPath(root, configPath, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -71,7 +71,10 @@ func openActivationAt(ctx context.Context, root int, file *os.File, release Rele
 	if err != nil {
 		return nil, err
 	}
-	socket, err := openPinnedInstallationPath(root, socketPath, uid, true)
+	if config.last().stat.Mode&0777 != policy.fileMode() || policy.RuntimePeer != nil && config.last().stat.Gid != policy.socketGroup() {
+		return nil, ErrUnavailable
+	}
+	socket, err := openPinnedInstallationPathMode(root, socketPath, uid, true, policy.socketMode())
 	if err != nil {
 		return nil, err
 	}
@@ -138,6 +141,7 @@ type pinnedInstallationPath struct {
 	nodes  []pinnedInstallationNode
 	socket bool
 	uid    uint32
+	mode   uint32
 }
 
 func (p *pinnedInstallationPath) last() *pinnedInstallationNode { return &p.nodes[len(p.nodes)-1] }
@@ -155,6 +159,18 @@ func (p *pinnedInstallationPath) close() error {
 }
 
 func openPinnedInstallationPath(root int, path string, uid uint32, socket bool) (*pinnedInstallationPath, error) {
+	return openPinnedInstallationPathMode(root, path, uid, socket, 0600)
+}
+
+func openPinnedPolicyPath(root int, path string, uid uint32) (*pinnedInstallationPath, error) {
+	p, err := openPinnedInstallationPathMode(root, path, uid, false, 0600)
+	if err == nil {
+		return p, nil
+	}
+	return openPinnedInstallationPathMode(root, path, uid, false, 0640)
+}
+
+func openPinnedInstallationPathMode(root int, path string, uid uint32, socket bool, mode uint32) (*pinnedInstallationPath, error) {
 	parts := strings.Split(strings.TrimPrefix(path, "/"), "/")
 	if !strings.HasPrefix(path, "/") || len(parts) > 8 {
 		return nil, ErrUnavailable
@@ -168,7 +184,7 @@ func openPinnedInstallationPath(root int, path string, uid uint32, socket bool) 
 	if err != nil {
 		return nil, ErrUnavailable
 	}
-	p := &pinnedInstallationPath{socket: socket, uid: uid}
+	p := &pinnedInstallationPath{socket: socket, uid: uid, mode: mode}
 	keep := false
 	defer func() {
 		if !keep {
@@ -219,9 +235,9 @@ func (p *pinnedInstallationPath) validStat(s unix.Stat_t, leaf bool) bool {
 		return s.Mode&unix.S_IFMT == unix.S_IFDIR && s.Mode&0022 == 0
 	}
 	if p.socket {
-		return s.Mode&unix.S_IFMT == unix.S_IFSOCK && s.Mode&0777 == 0600 && s.Nlink == 1
+		return s.Mode&unix.S_IFMT == unix.S_IFSOCK && s.Mode&0777 == p.mode && s.Nlink == 1
 	}
-	return s.Mode&unix.S_IFMT == unix.S_IFREG && s.Mode&0777 == 0600 && s.Nlink == 1 && s.Size > 0 && s.Size <= maxInstallationBytes
+	return s.Mode&unix.S_IFMT == unix.S_IFREG && s.Mode&0777 == p.mode && s.Nlink == 1 && s.Size > 0 && s.Size <= maxInstallationBytes
 }
 
 func (p *pinnedInstallationPath) check() error {

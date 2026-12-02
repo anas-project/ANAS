@@ -202,3 +202,29 @@ func TestHostRouteDenialAndFailuresNeverEchoInternals(t *testing.T) {
 		}
 	}
 }
+
+func TestRuntimeOnlyHostProfileOmitsRootRoutes(t *testing.T) {
+	registry, _ := testRegistry(t, "main")
+	store := openHTTPJobStore(t, consolejobs.Options{})
+	opts := Options{Registry: registry, Jobs: &JobQueryOptions{Store: store}, Security: SecurityOptions{InitialState: StateFull, Listener: ListenerDirect, HostAllowed: func(*http.Request) bool { return true }, Authorize: func(*http.Request, AuthorizationRequest) (Principal, error) {
+		return Principal{ID: "owner", Role: "owner", Source: "local"}, nil
+	}}, HostActions: &HostActionOptions{RuntimeOnly: true, InvokeRuntimeLimits: func(context.Context, string, string, string, hostaction.RuntimeLimitsParameters, string) (consolejobs.CreateResult, error) {
+		return consolejobs.CreateResult{}, hostaction.ErrUnavailable
+	}}}
+	h, err := New(opts)
+	if err != nil {
+		t.Fatal("limited service required root confirmation callbacks", err)
+	}
+	for _, path := range []string{hostInvokePath, "/api/v1/workspaces/main/host/actions/incus/install/plan", "/api/v1/workspaces/main/host/actions/confirm"} {
+		if response := hostRouteRequest(h, http.MethodPost, path, `{}`, "key", true); response.Code != http.StatusNotFound {
+			t.Fatal("root route exposed", path, response.Code, response.Body.String())
+		}
+	}
+	if response := hostRouteRequest(h, http.MethodPost, "/api/v1/workspaces/main/host/actions/runtime/limits.check", `{}`, "key", true); response.Code != http.StatusBadRequest {
+		t.Fatal("runtime route absent", response.Code, response.Body.String())
+	}
+	opts.HostActions.InvokeRuntimeLimits = nil
+	if _, err := New(opts); err == nil {
+		t.Fatal("incomplete runtime-only surface accepted")
+	}
+}

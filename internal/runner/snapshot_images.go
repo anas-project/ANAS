@@ -257,14 +257,11 @@ func retainSnapshotImageInventory(base string, inventory *snapshotImageInventory
 }
 
 func saveSnapshotImages(root, sourceArtifact string, inventory *snapshotImageInventory) error {
-	if inventory == nil {
-		return nil
-	}
 	manifest, err := loadDeploymentManifest(sourceArtifact)
 	if err != nil {
 		return err
 	}
-	if manifest.ID != inventory.metadata.DeploymentID {
+	if inventory != nil && manifest.ID != inventory.metadata.DeploymentID {
 		return fmt.Errorf("recovery image inventory belongs to a different deployment")
 	}
 	// Inherited runtime modules must become self-contained in this recovery
@@ -295,6 +292,12 @@ func saveSnapshotImages(root, sourceArtifact string, inventory *snapshotImageInv
 	}
 	if err := writeYAMLAtomic(filepath.Join(snapshotArtifactDir(root), "deployment.yml"), manifest, 0600); err != nil {
 		return err
+	}
+	// Every recovery artifact must include inherited modules, including .env
+	// and frozen hooks. Image archives are required only for their established
+	// recovery scope; absence of that inventory must not skip artifact capture.
+	if inventory == nil {
+		return nil
 	}
 	if err := os.MkdirAll(snapshotMetaDir(root), 0700); err != nil {
 		return err
@@ -373,7 +376,7 @@ func loadSnapshotImageMetadata(root string) (*snapshotImageMetadata, error) {
 	if err := readYAML(snapshotMetaEntry(root, snapshotImagesIndex), &metadata); err != nil {
 		return nil, fmt.Errorf("recovery image metadata is missing or unreadable: %w", err)
 	}
-	if manifest.APIVersion != deploymentAPIVersion || validateDeploymentID(manifest.ID) != nil || metadata.DeploymentID != manifest.ID || len(metadata.Services) == 0 || !recoveryImageIDPattern.MatchString(metadata.ArchiveSHA256) {
+	if !supportedDeploymentVersion(manifest.APIVersion) || validateDeploymentID(manifest.ID) != nil || metadata.DeploymentID != manifest.ID || len(metadata.Services) == 0 || !recoveryImageIDPattern.MatchString(metadata.ArchiveSHA256) {
 		return nil, fmt.Errorf("invalid recovery image metadata")
 	}
 	seen := map[string]bool{}

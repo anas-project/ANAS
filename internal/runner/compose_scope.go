@@ -37,7 +37,7 @@ func composeCommandMutates(args []string) bool {
 		return false
 	}
 	switch args[0] {
-	case "up", "down", "start", "stop", "restart", "rm", "run":
+	case "up", "down", "start", "stop", "restart", "rm", "run", "create", "exec":
 		return true
 	default:
 		return false
@@ -57,6 +57,10 @@ func (a *app) runCompose(dir, module, composeFile string, env map[string]string,
 		if err := a.ensureComposeProjectOwner(project); err != nil {
 			return err
 		}
+	}
+	args, err = a.fileAccessComposeArguments(module, args)
+	if err != nil {
+		return err
 	}
 	if a.suppressSensitiveOutput {
 		if a.restrictedProcessEnvironment {
@@ -89,6 +93,10 @@ func (a *app) runComposeOutput(dir, module, composeFile string, env map[string]s
 			return "", err
 		}
 	}
+	args, err = a.fileAccessComposeArguments(module, args)
+	if err != nil {
+		return "", err
+	}
 	quiet := a.suppressSensitiveOutput || a.restrictedProcessEnvironment
 	if a.restrictedProcessEnvironment {
 		return a.compose.OutputFileContext(a.subprocessContext(), dir, project, composeFile, a.commandEnvironment(env), quiet, args...)
@@ -105,6 +113,10 @@ func (a *app) outputCompose(dir, module, composeFile string, env map[string]stri
 		return "", err
 	}
 	project, err := composeProjectName(module, env)
+	if err != nil {
+		return "", err
+	}
+	args, err = a.fileAccessComposeArguments(module, args)
 	if err != nil {
 		return "", err
 	}

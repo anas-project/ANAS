@@ -18,6 +18,14 @@ type fakeModuleManagementService struct {
 	catalogResult application.ModuleCatalogResult
 	listErr       error
 	catalogErr    error
+	icon          application.ModuleIcon
+}
+
+func (service *fakeModuleManagementService) ModuleIcon(_ context.Context, name string) (application.ModuleIcon, error) {
+	if name != "demo" || service.icon.Body == nil {
+		return application.ModuleIcon{}, &application.Error{Kind: application.ErrorKindNotFound, Code: "module_icon_not_found", Message: "Module has no icon"}
+	}
+	return service.icon, nil
 }
 
 func (service *fakeModuleManagementService) ListModules(context.Context) (application.ModuleListResult, error) {
@@ -49,6 +57,9 @@ func TestModuleReadRoutesExposePublicStateAndConfigETag(t *testing.T) {
 			Workspace: paths[0], ConfigValidator: validator, Modules: []application.ModuleState{{
 				Name: "demo", ConfigurationState: "selected", Runtime: "running", Health: "healthy", Containers: 2,
 				Dependencies: []string{}, EntryPoints: []application.ModuleManagementSurface{{ID: "admin", URI: "https://demo.example.test/", Authentication: "owner"}},
+				Applications: []application.ModuleApplication{{
+					Name: "demo", DisplayNames: map[string]string{"zh-CN": "演示", "en": "Demo"}, Summaries: map[string]string{"zh-CN": "仅中文简介"},
+				}},
 			}},
 		},
 		catalogResult: application.ModuleCatalogResult{
@@ -65,6 +76,11 @@ func TestModuleReadRoutesExposePublicStateAndConfigETag(t *testing.T) {
 	}
 	if strings.Contains(listed.Body.String(), paths[0]) || !strings.Contains(listed.Body.String(), `"workspace_id":"main"`) || !strings.Contains(listed.Body.String(), `"uri":"https://demo.example.test/"`) {
 		t.Fatalf("module list public projection = %s", listed.Body.String())
+	}
+	// CONSOLEUX-R-051: catalog text resolves for the request language with the
+	// catalog fallback order, and only the resolved text is serialized.
+	if !strings.Contains(listed.Body.String(), `"applications":[{"name":"demo","display_name":"Demo","summary":"仅中文简介"}]`) {
+		t.Fatalf("module list applications = %s", listed.Body.String())
 	}
 
 	catalog := fullDeploymentRequest(handler, http.MethodGet, "/api/v1/catalog/modules?workspace_id=main", "", "")
@@ -133,6 +149,56 @@ func TestModuleMutationRoutesCreateIdempotentDurableJobs(t *testing.T) {
 	}
 	if len(auditSink.events) != 2 || auditSink.events[1].TargetID != "demo" || auditSink.events[1].OperationID == "" {
 		t.Fatalf("module audit events = %#v", auditSink.events)
+	}
+}
+
+// The first-run selection page reads the Module list and icons in bootstrap;
+// mutations stay full-only.
+func TestModuleSelectionReadsAreOpenInBootstrap(t *testing.T) {
+	registry, paths := testRegistry(t, "main")
+	store := openHTTPJobStore(t, consolejobs.Options{})
+	service := &fakeModuleManagementService{
+		listResult: application.ModuleListResult{
+			Workspace: paths[0], ConfigValidator: "cfgv-" + strings.Repeat("a", 64), Modules: []application.ModuleState{{
+				Name: "demo", ConfigurationState: "available", Runtime: "not_deployed", Health: "unknown",
+				Title: "Demo", Description: "Demo Module", Category: "apps", Requires: []string{"traefik"}, HasIcon: true,
+			}},
+		},
+		icon: application.ModuleIcon{MediaType: "image/svg+xml", Body: []byte("<svg xmlns='http://www.w3.org/2000/svg'/>")},
+	}
+	handler, err := NewHandlerWithDeployment(registry, func(string) QueryService { return &fakeQueryService{} }, SecurityOptions{
+		InitialState: StateBootstrap, HostAllowed: func(*http.Request) bool { return true }, Listener: ListenerDirect,
+		Authorize: func(*http.Request, AuthorizationRequest) (Principal, error) {
+			return Principal{ID: "bootstrap:transaction-a", Role: "bootstrap", Source: "bootstrap", TransactionID: "transaction-a"}, nil
+		},
+	}, DeploymentOptions{
+		PlanFactory:   func(string) application.DeploymentPlanService { return &fakeDeploymentPlanService{} },
+		ModuleFactory: func(string, application.EventSink) application.ModuleManagementService { return service },
+		Store:         store, Audit: &recordingDeploymentAuditSink{}, Notify: func(string) {},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed := deploymentRequest(handler, http.MethodGet, "/api/v1/workspaces/main/modules", "", "")
+	if listed.Code != http.StatusOK {
+		t.Fatalf("bootstrap module list = %d %s", listed.Code, listed.Body.String())
+	}
+	for _, want := range []string{`"requires":["traefik"]`, `"required_capabilities":[]`, `"provides":[]`, `"has_icon":true`, `"title":"Demo"`} {
+		if !strings.Contains(listed.Body.String(), want) {
+			t.Fatalf("module list omitted %s: %s", want, listed.Body.String())
+		}
+	}
+	icon := deploymentRequest(handler, http.MethodGet, "/api/v1/workspaces/main/modules/demo/icon", "", "")
+	if icon.Code != http.StatusOK || icon.Header().Get("Content-Type") != "image/svg+xml" || !strings.Contains(icon.Header().Get("Content-Security-Policy"), "sandbox") {
+		t.Fatalf("icon = %d %q %q", icon.Code, icon.Header().Get("Content-Type"), icon.Header().Get("Content-Security-Policy"))
+	}
+	for _, path := range []string{"/api/v1/workspaces/main/modules/other/icon", "/api/v1/workspaces/main/modules/Bad%2Fname/icon"} {
+		if missing := deploymentRequest(handler, http.MethodGet, path, "", ""); missing.Code != http.StatusNotFound {
+			t.Fatalf("%s = %d", path, missing.Code)
+		}
+	}
+	if catalog := deploymentRequest(handler, http.MethodGet, "/api/v1/catalog/modules?workspace_id=main", "", ""); catalog.Code != http.StatusNotFound {
+		t.Fatalf("bootstrap catalog = %d, want hidden", catalog.Code)
 	}
 }
 

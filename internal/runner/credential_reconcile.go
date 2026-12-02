@@ -7,8 +7,10 @@ import (
 )
 
 const credentialBarrierProbeAttempts = 20
+const credentialBarrierStartupTimeout = 5 * time.Minute
 
 var credentialBarrierRetryPause = func() { time.Sleep(250 * time.Millisecond) }
+var credentialBarrierNow = time.Now
 
 func credentialStoreBlocker(store *secretStore, credential deploymentCredential) string {
 	if store == nil {
@@ -132,18 +134,32 @@ func (a *app) coordinateModuleCredentials(mod Module, workdir string, env map[st
 // hard ready-barrier failure.
 func (a *app) runCredentialHookEventually(mod Module, phase, workdir string, env map[string]string, credential deploymentCredential) (credentialHookResult, error) {
 	var result credentialHookResult
-	for attempt := 0; attempt < credentialBarrierProbeAttempts; attempt++ {
+	deadline := credentialBarrierNow().Add(credentialBarrierStartupTimeout)
+	for attempt := 0; ; attempt++ {
+		if err := a.subprocessContext().Err(); err != nil {
+			return credentialHookResult{}, err
+		}
 		var err error
 		result, err = a.runCredentialHook(mod, phase, workdir, env, credential)
 		if err != nil {
 			return credentialHookResult{}, err
 		}
-		if result.Status != "missing" && result.Status != "unavailable" {
+		switch result.Status {
+		case "unavailable":
+			// A refused connection can return immediately. Counting those calls
+			// must not consume the authority's cold-start window in a few seconds.
+			if !credentialBarrierNow().Before(deadline) {
+				return result, nil
+			}
+		case "missing":
+			// Once reachable, an absent credential can need reconciliation.
+			// Keep its existing short materialization retry before that decision.
+			if attempt+1 >= credentialBarrierProbeAttempts {
+				return result, nil
+			}
+		default:
 			return result, nil
 		}
-		if attempt+1 < credentialBarrierProbeAttempts {
-			credentialBarrierRetryPause()
-		}
+		credentialBarrierRetryPause()
 	}
-	return result, nil
 }

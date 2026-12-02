@@ -22,6 +22,13 @@ func ProjectActionEvent(action string, e actionabi.Event) (actionabi.Event, erro
 	if _, err := actionabi.EncodeExecutorEvent(e); err != nil {
 		return actionabi.Event{}, ErrRequest
 	}
+	if isSetupAction(action) {
+		if e.Type == "error" && e.Error != nil && ((e.Error.Outcome == actionabi.Failed && e.Error.Code == "host_action_not_started" && e.Error.Message == "Host action was not started") ||
+			(e.Error.Outcome == actionabi.Unknown && e.Error.Code == "host_audit_unconfirmed" && e.Error.Message == "Host action audit completion could not be confirmed")) {
+			return e, nil
+		}
+		return projectSetupEvent(action, spec, e)
+	}
 	if e.Type == "progress" && spec.Mutating && e.Progress != nil {
 		p := e.Progress
 		if p.Phase == string(spec.Phase) && p.Current == nil && p.Total == nil && p.TotalEstimated == nil && p.Unit == "" {
@@ -30,6 +37,12 @@ func ProjectActionEvent(action string, e actionabi.Event) (actionabi.Event, erro
 		return actionabi.Event{}, ErrRequest
 	}
 	if e.Type == "error" && e.Error != nil {
+		if isRuntimeLimitsAction(action) && e.Error.Outcome == actionabi.Failed && e.Error.Code == "runtime_limits_failed" && e.Error.Message == "Runtime limits could not be confirmed" {
+			return e, nil
+		}
+		if isUserdataLimitAction(action) && e.Error.Outcome == actionabi.Failed && e.Error.Code == "userdata_limit_failed" && e.Error.Message == "Usage limit could not be confirmed" {
+			return e, nil
+		}
 		if (e.Error.Outcome == actionabi.Failed && e.Error.Code == "incus_host_action_failed" && e.Error.Message == "Incus host action could not be completed") ||
 			// hostd's own record of an admitted request it did not start.
 			(e.Error.Outcome == actionabi.Failed && e.Error.Code == "host_action_not_started" && e.Error.Message == "Host action was not started") ||
@@ -40,6 +53,30 @@ func ProjectActionEvent(action string, e actionabi.Event) (actionabi.Event, erro
 	}
 	if e.Type != "result" || e.Result == nil || e.Result.Outcome != actionabi.Succeeded || e.Result.Changed == nil || *e.Result.Changed != spec.Mutating {
 		return actionabi.Event{}, ErrRequest
+	}
+	if isRuntimeLimitsAction(action) {
+		var r RuntimeLimitsResult
+		if decodePublicActionValue(e.Result.Value, &r) != nil || r.Validate() != nil {
+			return actionabi.Event{}, ErrRequest
+		}
+		body, err := json.Marshal(r)
+		if err != nil {
+			return actionabi.Event{}, ErrRequest
+		}
+		e.Result.Value = body
+		return e, nil
+	}
+	if isUserdataLimitAction(action) {
+		var r UserdataLimitResult
+		if decodePublicActionValue(e.Result.Value, &r) != nil || r.Validate() != nil {
+			return actionabi.Event{}, ErrRequest
+		}
+		body, err := json.Marshal(r)
+		if err != nil {
+			return actionabi.Event{}, ErrRequest
+		}
+		e.Result.Value = body
+		return e, nil
 	}
 	if spec.PlanFor != "" {
 		if action == ActionImagePrunePlan {

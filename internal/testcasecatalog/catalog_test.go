@@ -98,7 +98,7 @@ func TestRunRejectsStaleImplementationDigest(t *testing.T) {
 
 func TestImplementationMarkersIncludeFixtureTemplatesAndImageLists(t *testing.T) {
 	root := t.TempDir()
-	names := []string{"editing.yml.in", "editing-images.txt"}
+	names := []string{"editing.yml.in", "editing-images.txt", "policy.t"}
 	for _, name := range names {
 		if err := os.WriteFile(filepath.Join(root, name), []byte("# TEST_CASES: DEMO-T-001\nsynthetic input\n"), 0o600); err != nil {
 			t.Fatal(err)

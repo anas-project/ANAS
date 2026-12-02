@@ -100,7 +100,7 @@ func TestHostPackageTriggersCanWriteBootWithoutBlanketMountAccess(t *testing.T) 
 	if !slices.Equal(paths, want) {
 		t.Fatal("package-trigger repair broadened unrelated writable trees or reset path restrictions")
 	}
-	for _, line := range []string{"ProtectSystem=strict", "ProtectHome=true", "NoNewPrivileges=true"} {
+	for _, line := range []string{"ProtectSystem=strict", "ProtectHome=read-only", "NoNewPrivileges=true"} {
 		if !strings.Contains("\n"+string(body), "\n"+line+"\n") {
 			t.Errorf("package-trigger repair lost %s", line)
 		}
@@ -155,7 +155,7 @@ func TestHostPackageSandboxCanDropUIDWithoutDisablingHardening(t *testing.T) {
 	unit := "\n" + string(body)
 	for _, required := range []string{
 		"User=root", "Group=root", "NoNewPrivileges=true", "PrivateTmp=true",
-		"ProtectHome=true", "ProtectSystem=strict", "AmbientCapabilities=CAP_SETUID",
+		"ProtectHome=read-only", "ProtectSystem=strict", "AmbientCapabilities=CAP_SETUID",
 	} {
 		if !strings.Contains(unit, "\n"+required+"\n") {
 			t.Errorf("fixed root executor lost package sandbox prerequisite %q", required)

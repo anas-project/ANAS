@@ -531,3 +531,34 @@ type testAddr string
 
 func (address testAddr) Network() string { return "tcp" }
 func (address testAddr) String() string  { return string(address) }
+
+func TestEnrollmentWaitsForAFinishedDeployment(t *testing.T) {
+	workspace := t.TempDir()
+	stateDir := filepath.Join(workspace, ".anas", "state")
+	if err := os.MkdirAll(stateDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(filepath.Join(workspace, ".anas"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	registry, err := httpapi.NewRegistry([]httpapi.Workspace{{ID: "main", Path: workspace}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if anyWorkspaceDeployed(registry) {
+		t.Fatal("workspace without an active deployment counted as deployed")
+	}
+	// A failed first apply leaves no active pointer.
+	if err := os.WriteFile(filepath.Join(stateDir, "active.yml"), []byte("api_version: anas.state/v2\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if anyWorkspaceDeployed(registry) {
+		t.Fatal("empty active pointer counted as deployed")
+	}
+	if err := os.WriteFile(filepath.Join(stateDir, "active.yml"), []byte("api_version: anas.state/v2\nactive_deployment: 20261112T125237Z-1a9c24ba\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !anyWorkspaceDeployed(registry) {
+		t.Fatal("finished deployment did not count")
+	}
+}

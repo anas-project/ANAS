@@ -3,8 +3,10 @@ package httpapi
 import (
 	"encoding/json"
 	"net/http"
+	"regexp"
 	"strings"
 
+	"github.com/anas-project/ANAS/internal/appcatalog"
 	"github.com/anas-project/ANAS/internal/application"
 	"github.com/anas-project/ANAS/internal/consolejobs"
 	"github.com/anas-project/ANAS/internal/deploymentaudit"
@@ -15,7 +17,9 @@ type moduleListResponse struct {
 	WorkspaceID      string                    `json:"workspace_id"`
 	ActiveDeployment *string                   `json:"active_deployment"`
 	Modules          []application.ModuleState `json:"modules"`
-	NextCursor       *string                   `json:"next_cursor"`
+	// Capabilities are the runner's provider-selection rules (CONSOLEUX-R-065).
+	Capabilities []application.ModuleCapabilityRule `json:"capabilities"`
+	NextCursor   *string                            `json:"next_cursor"`
 }
 
 type moduleCatalogResponse struct {
@@ -58,15 +62,58 @@ func (h *handler) listModules(w http.ResponseWriter, r *http.Request, params map
 		if result.Modules[index].EntryPoints == nil {
 			result.Modules[index].EntryPoints = []application.ModuleManagementSurface{}
 		}
+		result.Modules[index].Requires = nonNilStrings(result.Modules[index].Requires)
+		result.Modules[index].RequiredCapabilities = nonNilStrings(result.Modules[index].RequiredCapabilities)
+		result.Modules[index].Provides = nonNilStrings(result.Modules[index].Provides)
+		if result.Modules[index].Contracts == nil {
+			result.Modules[index].Contracts = []application.ModuleContract{}
+		}
+		for contract := range result.Modules[index].Contracts {
+			result.Modules[index].Contracts[contract].Interfaces = nonNilStrings(result.Modules[index].Contracts[contract].Interfaces)
+		}
+		if result.Modules[index].ProvidesContracts == nil {
+			result.Modules[index].ProvidesContracts = []application.ModuleContractProvider{}
+		}
 	}
+	application.LocalizeModuleApplications(result.Modules, appcatalog.SelectLanguage("", r.Header.Get("Accept-Language"), ""))
 	modules, next, err := paginateList(result.Modules, pagination, "modules\x00"+params["ws"], func(module application.ModuleState) string { return module.Name })
 	if err != nil {
 		writePaginatedListError(w)
 		return
 	}
 	writeJSON(w, http.StatusOK, moduleListResponse{
-		APIVersion: APIVersion, WorkspaceID: params["ws"], ActiveDeployment: result.ActiveDeployment, Modules: modules, NextCursor: next,
+		APIVersion: APIVersion, WorkspaceID: params["ws"], ActiveDeployment: result.ActiveDeployment, Modules: modules,
+		Capabilities: capabilityRules(result.Capabilities), NextCursor: next,
 	})
+}
+
+var publicModuleNamePattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
+
+// moduleIcon serves a Module package's icon for the selection page. SVG is
+// sent with a sandboxing policy so it can only ever render as an image.
+func (h *handler) moduleIcon(w http.ResponseWriter, r *http.Request, params map[string]string) {
+	if _, ok := supportedQuery(w, r); !ok {
+		return
+	}
+	if !publicModuleNamePattern.MatchString(params["module"]) {
+		writeProblem(w, http.StatusNotFound, "module_icon_not_found", "Module has no icon")
+		return
+	}
+	service, ok := h.workspaceModuleService(w, params["ws"], application.NopEventSink{})
+	if !ok {
+		return
+	}
+	icon, err := service.ModuleIcon(r.Context(), params["module"])
+	if err != nil {
+		writeApplicationError(w, err)
+		return
+	}
+	header := w.Header()
+	header.Set("Content-Type", icon.MediaType)
+	header.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+	header.Set("Cache-Control", "private, max-age=3600")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(icon.Body)
 }
 
 func (h *handler) catalogModules(w http.ResponseWriter, r *http.Request, _ map[string]string) {
@@ -270,4 +317,14 @@ func (h *handler) workspaceModuleService(w http.ResponseWriter, workspaceID stri
 		return nil, false
 	}
 	return service, true
+}
+
+func capabilityRules(rules []application.ModuleCapabilityRule) []application.ModuleCapabilityRule {
+	out := make([]application.ModuleCapabilityRule, 0, len(rules))
+	for _, rule := range rules {
+		rule.ConfigPath = nonNilStrings(rule.ConfigPath)
+		rule.Providers = nonNilStrings(rule.Providers)
+		out = append(out, rule)
+	}
+	return out
 }

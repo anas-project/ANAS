@@ -625,8 +625,33 @@ func TestWorkspaceConfigPutSensitiveOperations(t *testing.T) {
 	}
 }
 
+// Before the first deployment a guarded value has not been used yet, so the
+// console may set it like any other input.
+func TestWorkspaceConfigAllowsGuardedFieldsBeforeFirstDeployment(t *testing.T) {
+	service, _ := newConfigApplicationTestService(t, configApplicationTestBody, false)
+	snapshot, err := service.GetConfig(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"demo.migrate", "demo.fixed"} {
+		candidate := candidateFromConfigSnapshot(t, snapshot)
+		candidate.Sensitive[path] = application.ConfigSensitiveMutation{Operation: application.ConfigSensitiveSet, Value: stringPointer("new")}
+		if _, err := service.ValidateConfig(context.Background(), candidate); err != nil {
+			t.Fatalf("%s: %v", path, err)
+		}
+	}
+	candidate := candidateFromConfigSnapshot(t, snapshot)
+	candidate.Sensitive["demo.rotate"] = application.ConfigSensitiveMutation{Operation: application.ConfigSensitiveSet, Value: stringPointer("new")}
+	_, err = service.ValidateConfig(context.Background(), candidate)
+	requireConfigApplicationError(t, err, application.ErrorKindInvalidArgument, "config_field_read_only")
+}
+
 func TestWorkspaceConfigRejectsGuardedSensitiveAndRawOperations(t *testing.T) {
 	service, workspace := newConfigApplicationTestService(t, configApplicationTestBody, false)
+	// Guarded fields lock once a deployment has enacted the settings.
+	if err := saveAppliedConfig(stateDir(workspace), workspaceConfigPath(workspace)); err != nil {
+		t.Fatal(err)
+	}
 	snapshot, err := service.GetConfig(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -815,7 +840,7 @@ func TestWorkspaceConfigRejectsRemovalOfReadOnlyLocalAccount(t *testing.T) {
 }
 
 func TestWorkspaceConfigReportsEmptyModuleSelectionChanges(t *testing.T) {
-	assertChange := func(t *testing.T, service *workspaceConfigApplication, mutate func(application.ConfigCandidate), path, wantChange string) {
+	assertChange := func(t *testing.T, service *workspaceConfigApplication, mutate func(application.ConfigCandidate), path, wantChange, wantApply string) {
 		t.Helper()
 		snapshot, err := service.GetConfig(context.Background())
 		if err != nil {
@@ -828,7 +853,7 @@ func TestWorkspaceConfigReportsEmptyModuleSelectionChanges(t *testing.T) {
 			t.Fatal(err)
 		}
 		change := configChangeByPath(t, validation.Changes, path)
-		if change.Change != wantChange || change.Effect != "container_recreate" || change.Apply != "render-and-recreate" || change.Sensitive || !change.Editable {
+		if change.Change != wantChange || change.Effect != "container_recreate" || change.Apply != wantApply || change.Sensitive || !change.Editable {
 			t.Fatalf("validation change = %+v", change)
 		}
 		observer := &configApplicationTestObserver{}
@@ -855,7 +880,7 @@ func TestWorkspaceConfigReportsEmptyModuleSelectionChanges(t *testing.T) {
 		assertChange(t, service, func(candidate application.ConfigCandidate) {
 			modules := candidate.Document["modules"].(map[string]any)
 			modules["extra"] = map[string]any{}
-		}, "modules.extra", "add")
+		}, "modules.extra", "add", "update-modules-then-apply")
 	})
 
 	t.Run("remove", func(t *testing.T) {
@@ -874,7 +899,7 @@ global:
 		assertChange(t, service, func(candidate application.ConfigCandidate) {
 			modules := candidate.Document["modules"].(map[string]any)
 			delete(modules, "demo")
-		}, "modules.demo", "remove")
+		}, "modules.demo", "remove", "render-and-recreate")
 	})
 }
 

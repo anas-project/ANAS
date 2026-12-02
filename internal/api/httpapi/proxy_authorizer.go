@@ -82,7 +82,9 @@ func TrustedProxyAuthorizer(options TrustedProxyOptions) (func(*http.Request, Au
 			Identity: identity, RequireCSRF: requireCSRF, ObserveOnly: authorization.ObserveOnly,
 		})
 		switch {
-		case errors.Is(err, consoleauth.ErrCSRFMismatch), errors.Is(err, consoleauth.ErrOriginMismatch):
+		case errors.Is(err, consoleauth.ErrCSRFMismatch):
+			return Principal{}, ErrCSRFStale
+		case errors.Is(err, consoleauth.ErrOriginMismatch):
 			return Principal{}, ErrForbidden
 		case errors.Is(err, consoleauth.ErrSessionUnauthorized), errors.Is(err, consoleauth.ErrCredentialExpired):
 			return Principal{}, ErrUnauthenticated

@@ -72,8 +72,9 @@ type MailInstallSocketConfig struct {
 }
 
 type Workspace struct {
-	ID   string `yaml:"id"`
-	Path string `yaml:"path"`
+	ID                    string `yaml:"id"`
+	Path                  string `yaml:"path"`
+	RuntimeFileAccessRoot string `yaml:"runtime_file_access_root,omitempty"`
 }
 
 // BackupTarget registers a public ID to a root-selected destination path.
@@ -151,8 +152,9 @@ func Parse(source []byte) (Config, error) {
 }
 
 func (config *Config) validateAndNormalize() error {
-	if config.HostActions && (len(config.Workspaces) == 0 || config.Port < 1024) {
-		return errors.New("host_actions requires a registered workspace and an unprivileged management port")
+	// Without a workspace, host actions serve only first-time setup.
+	if config.HostActions && config.Port < 1024 {
+		return errors.New("host_actions requires an unprivileged management port")
 	}
 	if config.APIVersion != APIVersion {
 		return fmt.Errorf("api_version must be %q", APIVersion)
@@ -202,6 +204,13 @@ func (config *Config) validateAndNormalize() error {
 		}
 		if previousID, exists := seenWorkspacePaths[path]; exists {
 			return fmt.Errorf("workspaces %q and %q use the same path", previousID, workspace.ID)
+		}
+		if workspace.RuntimeFileAccessRoot != "" {
+			target, err := normalizeAbsolutePath("runtime_file_access_root", workspace.RuntimeFileAccessRoot)
+			if err != nil || target != filepath.Join(path, "userdata") {
+				return fmt.Errorf("invalid runtime_file_access_root for workspace %q", workspace.ID)
+			}
+			workspace.RuntimeFileAccessRoot = target
 		}
 		workspace.Path = path
 		seenWorkspaceIDs[workspace.ID] = struct{}{}

@@ -76,6 +76,18 @@ func (h *handler) routeSpecs() []routeSpec {
 	lifecycleAccess := map[ConsoleState]RouteAccess{
 		StateFull: {Authentication: AuthenticationOwner, Transports: []RequestTransport{TransportTLS}},
 	}
+	// Module list and icons are read in bootstrap too: the first-run Module
+	// selection page chooses what the first apply deploys.
+	// Refreshing the Module lock is part of the first apply: choosing Modules
+	// in bootstrap changes the lock-bound selection (CONSOLEUX-R-066).
+	moduleUpdateAccess := map[ConsoleState]RouteAccess{
+		StateBootstrap: {Authentication: AuthenticationBootstrap, Transports: []RequestTransport{TransportPlaintext, TransportTLS}},
+		StateFull:      {Authentication: AuthenticationOwner, Transports: []RequestTransport{TransportTLS}},
+	}
+	moduleReadAccess := map[ConsoleState]RouteAccess{
+		StateBootstrap: {Authentication: AuthenticationBootstrap, Transports: []RequestTransport{TransportPlaintext, TransportTLS}},
+		StateFull:      {Authentication: AuthenticationOwner, Transports: []RequestTransport{TransportTLS}},
+	}
 	if h.deploymentHTTP != nil && h.deploymentHTTP.stepUp != nil {
 		planAccess[StateFull] = RouteAccess{Authentication: AuthenticationOwner, Transports: []RequestTransport{TransportTLS}}
 		applyAccess[StateFull] = RouteAccess{Authentication: AuthenticationOwner, Transports: []RequestTransport{TransportTLS}}
@@ -326,15 +338,19 @@ func (h *handler) routeSpecs() []routeSpec {
 		if h.deploymentHTTP.moduleFactory != nil {
 			routes = append(routes,
 				routeSpec{
-					policy:  RoutePolicy{Method: http.MethodGet, Pattern: "/api/v1/workspaces/{ws}/modules", Permission: PermissionModuleRead, Scope: ScopeWorkspace, Listeners: allListeners, Access: lifecycleAccess},
+					policy:  RoutePolicy{Method: http.MethodGet, Pattern: "/api/v1/workspaces/{ws}/modules", Permission: PermissionModuleRead, Scope: ScopeWorkspace, Listeners: allListeners, Access: moduleReadAccess},
 					handler: h.listModules,
+				},
+				routeSpec{
+					policy:  RoutePolicy{Method: http.MethodGet, Pattern: "/api/v1/workspaces/{ws}/modules/{module}/icon", Permission: PermissionModuleRead, Scope: ScopeWorkspace, Listeners: allListeners, Access: moduleReadAccess},
+					handler: h.moduleIcon,
 				},
 				routeSpec{
 					policy:  RoutePolicy{Method: http.MethodGet, Pattern: "/api/v1/catalog/modules", Permission: PermissionModuleCatalogRead, Scope: ScopeService, Listeners: allListeners, Access: lifecycleAccess},
 					handler: h.catalogModules,
 				},
 				routeSpec{
-					policy:  RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/workspaces/{ws}/actions/update-modules", Permission: PermissionModuleUpdate, Scope: ScopeWorkspace, Listeners: allListeners, Access: lifecycleAccess},
+					policy:  RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/workspaces/{ws}/actions/update-modules", Permission: PermissionModuleUpdate, Scope: ScopeWorkspace, Listeners: allListeners, Access: moduleUpdateAccess},
 					handler: h.updateModules,
 				},
 				routeSpec{
@@ -376,6 +392,9 @@ func (h *handler) routeSpecs() []routeSpec {
 		}
 	}
 	if h.hostActions != nil {
+		routes = append(routes, routeSpec{policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/workspaces/{ws}/host/actions/runtime/{operation}", Permission: PermissionHostPreflight, Scope: ScopeWorkspace, Listeners: allListeners, Access: lifecycleAccess}, handler: h.invokeRuntimeLimits})
+	}
+	if h.hostActions != nil && !h.hostActions.RuntimeOnly {
 		routes = append(routes,
 			routeSpec{policy: RoutePolicy{Method: http.MethodPost, Pattern: hostPreflightRoute, Permission: PermissionHostPreflight, Scope: ScopeWorkspace, Listeners: allListeners, Access: lifecycleAccess}, handler: h.invokeHostPreflight},
 			routeSpec{policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/workspaces/{ws}/host/actions/incus/image-prune/plan", Permission: PermissionHostPreflight, Scope: ScopeWorkspace, Listeners: allListeners, Access: lifecycleAccess}, handler: h.invokeHostImagePrunePlan},
@@ -385,7 +404,33 @@ func (h *handler) routeSpecs() []routeSpec {
 			routeSpec{policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/workspaces/{ws}/host/actions/incus/{phase}/apply", Permission: PermissionHostPreflight, Scope: ScopeWorkspace, Listeners: allListeners, Access: lifecycleAccess}, handler: h.invokeHostActionApply},
 		)
 	}
+	if h.setup != nil {
+		// First run happens under the bootstrap token, before an Owner
+		// exists; the Owner can use it too while no workspace is registered.
+		setupAccess := map[ConsoleState]RouteAccess{
+			StateBootstrap: {Authentication: AuthenticationBootstrap, Transports: []RequestTransport{TransportPlaintext, TransportTLS}},
+			StateFull:      {Authentication: AuthenticationOwner, Transports: []RequestTransport{TransportTLS}},
+		}
+		setupRoute := func(method, pattern string, handler routeHandler) routeSpec {
+			return routeSpec{policy: RoutePolicy{Method: method, Pattern: pattern, Permission: PermissionHostSetup, Scope: ScopeService, Listeners: directOnly, Access: setupAccess}, handler: handler}
+		}
+		routes = append(routes,
+			setupRoute(http.MethodGet, "/api/v1/setup", h.getSetupStatus),
+			setupRoute(http.MethodPost, "/api/v1/setup/check", h.invokeSetupCheck),
+			setupRoute(http.MethodPost, "/api/v1/setup/packages/plan", h.invokeSetupPackagesPlan),
+			setupRoute(http.MethodPost, "/api/v1/setup/workspace/plan", h.invokeSetupWorkspacePlan),
+			setupRoute(http.MethodPost, "/api/v1/setup/{step}/confirm", h.confirmSetupStep),
+			setupRoute(http.MethodPost, "/api/v1/setup/{step}/apply", h.applySetupStep),
+			setupRoute(http.MethodGet, "/api/v1/setup/jobs/{id}/log", h.getSetupJobLog),
+			setupRoute(http.MethodPost, "/api/v1/setup/restart", h.restartForSetup),
+		)
+	}
 	if h.serviceAPI != nil {
+		routes = append(routes, routeSpec{
+			policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/service/workspaces/{ws}/applications/{application}/instances/{instance}/actions/{action}", Permission: PermissionManagedInstanceControl, Scope: ScopeWorkspace, Listeners: directOnly,
+				Access: map[ConsoleState]RouteAccess{StateFull: {Authentication: AuthenticationService, Transports: []RequestTransport{TransportTLS}}}},
+			handler: h.controlServiceManagedInstance,
+		})
 		routes = append(routes, routeSpec{
 			policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/service/workspaces/{ws}/applications/{application}/credentials", Permission: PermissionApplicationCredentialRead, Scope: ScopeWorkspace, Listeners: directOnly,
 				Access: map[ConsoleState]RouteAccess{StateFull: {Authentication: AuthenticationService, Transports: []RequestTransport{TransportTLS}}}},
@@ -400,6 +445,46 @@ func (h *handler) routeSpecs() []routeSpec {
 			policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/service/workspaces/{ws}/applications/{application}/mail-outbound-configure", Permission: PermissionMailOutboundConfigure, Scope: ScopeWorkspace, Listeners: directOnly,
 				Access: map[ConsoleState]RouteAccess{StateFull: {Authentication: AuthenticationService, Transports: []RequestTransport{TransportTLS}}}},
 			handler: h.invokeServiceMailOutbound,
+		})
+		routes = append(routes, routeSpec{
+			policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/service/workspaces/{ws}/userdata-limits/read", Permission: PermissionUserdataLimitRead, Scope: ScopeWorkspace, Listeners: directOnly,
+				Access: map[ConsoleState]RouteAccess{StateFull: {Authentication: AuthenticationService, Transports: []RequestTransport{TransportTLS}}}},
+			handler: h.invokeServiceUserdataLimitRead,
+		})
+		routes = append(routes, routeSpec{
+			policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/service/workspaces/{ws}/userdata-limits/apply", Permission: PermissionUserdataLimitWrite, Scope: ScopeWorkspace, Listeners: directOnly,
+				Access: map[ConsoleState]RouteAccess{StateFull: {Authentication: AuthenticationService, Transports: []RequestTransport{TransportTLS}}}},
+			handler: h.invokeServiceUserdataLimitApply,
+		})
+		routes = append(routes, routeSpec{
+			policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/service/workspaces/{ws}/applications/{application}/mail-verification-binding", Permission: PermissionMailVerificationRead, Scope: ScopeWorkspace, Listeners: directOnly,
+				Access: map[ConsoleState]RouteAccess{StateFull: {Authentication: AuthenticationService, Transports: []RequestTransport{TransportTLS}}}},
+			handler: h.invokeServiceMailVerification,
+		})
+		routes = append(routes, routeSpec{
+			policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/service/workspaces/{ws}/applications/{application}/mail-publication-binding", Permission: PermissionMailVerificationRead, Scope: ScopeWorkspace, Listeners: directOnly,
+				Access: map[ConsoleState]RouteAccess{StateFull: {Authentication: AuthenticationService, Transports: []RequestTransport{TransportTLS}}}},
+			handler: h.invokeServiceMailPublication,
+		})
+		routes = append(routes, routeSpec{
+			policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/service/workspaces/{ws}/applications/{application}/mail-address-transfer-ticket", Permission: PermissionMailTransferIssue, Scope: ScopeWorkspace, Listeners: directOnly,
+				Access: map[ConsoleState]RouteAccess{StateFull: {Authentication: AuthenticationService, Transports: []RequestTransport{TransportTLS}}}},
+			handler: h.issueServiceMailTransfer,
+		})
+		routes = append(routes, routeSpec{
+			policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/service/workspaces/{ws}/applications/{application}/mail-address-transfer-ticket/consume", Permission: PermissionMailTransferConsume, Scope: ScopeWorkspace, Listeners: directOnly,
+				Access: map[ConsoleState]RouteAccess{StateFull: {Authentication: AuthenticationService, Transports: []RequestTransport{TransportTLS}}}},
+			handler: h.consumeServiceMailTransfer,
+		})
+		routes = append(routes, routeSpec{
+			policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/service/workspaces/{ws}/applications/{application}/mail-address-transfer-authority-ticket", Permission: PermissionMailTransferAuthorityIssue, Scope: ScopeWorkspace, Listeners: directOnly,
+				Access: map[ConsoleState]RouteAccess{StateFull: {Authentication: AuthenticationService, Transports: []RequestTransport{TransportTLS}}}},
+			handler: h.issueServiceMailTransfer,
+		})
+		routes = append(routes, routeSpec{
+			policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/service/workspaces/{ws}/applications/{application}/mail-address-transfer-authority-ticket/consume", Permission: PermissionMailTransferAuthorityConsume, Scope: ScopeWorkspace, Listeners: directOnly,
+				Access: map[ConsoleState]RouteAccess{StateFull: {Authentication: AuthenticationService, Transports: []RequestTransport{TransportTLS}}}},
+			handler: h.consumeServiceMailTransfer,
 		})
 	}
 	return routes
@@ -463,7 +548,7 @@ func (h *handler) dispatch(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusNotFound, "not_found", "resource was not found")
 		return
 	}
-	transport := requestTransport(r)
+	transport := h.security.transport(r)
 	if state == StateFull && transport == TransportPlaintext && plaintextCarriesCredentialOrBody(r) {
 		writeProblem(w, http.StatusNotFound, "not_found", "resource was not found")
 		return
@@ -471,7 +556,7 @@ func (h *handler) dispatch(w http.ResponseWriter, r *http.Request) {
 	eligible := matches[:0]
 	for _, match := range matches {
 		access, allowed := match.route.policy.Access[state]
-		if allowed && allowsTransport(access, transport) && allowsListener(match.route.policy.Listeners, h.security.Listener) {
+		if allowed && allowsTransport(access, transport) && allowsListener(match.route.policy.Listeners, h.security.routeListener()) {
 			eligible = append(eligible, match)
 		}
 	}
@@ -494,6 +579,9 @@ func (h *handler) dispatch(w http.ResponseWriter, r *http.Request) {
 			switch {
 			case errors.Is(err, ErrUnauthenticated):
 				writeProblem(w, http.StatusUnauthorized, "unauthenticated", "authentication is required")
+				return
+			case errors.Is(err, ErrCSRFStale):
+				writeProblem(w, http.StatusForbidden, "csrf_mismatch", "request CSRF or origin validation failed")
 				return
 			case errors.Is(err, ErrForbidden):
 				writeProblem(w, http.StatusForbidden, "forbidden", "request is not permitted")
@@ -593,7 +681,7 @@ func uniqueStrings(values []string) []string {
 func RouteInventory(registry *Registry, factory ServiceFactory) ([]RoutePolicy, error) {
 	// Inventory describes the complete production contract. Runtime handlers
 	// still omit deployment routes unless their audited dependencies validate.
-	h := &handler{registry: registry, factory: factory, serviceAPI: &ServiceAPIOptions{}, hostActions: &HostActionOptions{}, jobs: &jobHTTPState{
+	h := &handler{registry: registry, factory: factory, serviceAPI: &ServiceAPIOptions{}, hostActions: &HostActionOptions{}, setup: &SetupOptions{}, jobs: &jobHTTPState{
 		cancel: func(context.Context, string) (consolejobs.Job, error) { return consolejobs.Job{}, nil },
 	}, deploymentHTTP: &deploymentHTTPState{
 		stepUp:                routeInventoryStepUp{},

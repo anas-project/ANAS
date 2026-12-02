@@ -3,6 +3,7 @@ package httpapi
 import (
 	"github.com/anas-project/ANAS/internal/application"
 	"github.com/anas-project/ANAS/internal/deployment"
+	"time"
 )
 
 const APIVersion = "anas.dev/api/v1"
@@ -12,16 +13,19 @@ type healthResponse struct {
 }
 
 type systemResponse struct {
-	APIVersion         string             `json:"api_version"`
-	Build              systemBuild        `json:"build"`
-	Capabilities       systemCapabilities `json:"capabilities"`
-	WorkspaceIDs       []string           `json:"workspace_ids"`
-	BackupTargetIDs    []string           `json:"backup_target_ids"`
-	CertificateIssuer  CertificateIssuer  `json:"certificate_issuer"`
-	ConsoleState       ConsoleState       `json:"console_state"`
-	Listener           ListenerIdentity   `json:"listener"`
-	DirectRecoveryURLs []string           `json:"direct_recovery_urls"`
-	ProxyURL           *string            `json:"proxy_url"`
+	APIVersion        string             `json:"api_version"`
+	Build             systemBuild        `json:"build"`
+	Capabilities      systemCapabilities `json:"capabilities"`
+	WorkspaceIDs      []string           `json:"workspace_ids"`
+	BackupTargetIDs   []string           `json:"backup_target_ids"`
+	CertificateIssuer CertificateIssuer  `json:"certificate_issuer"`
+	// CertificateExpiresAt is the serving certificate's NotAfter, public TLS
+	// metadata shown on the console overview (CONSOLEUX-R-014).
+	CertificateExpiresAt *time.Time       `json:"certificate_expires_at"`
+	ConsoleState         ConsoleState     `json:"console_state"`
+	Listener             ListenerIdentity `json:"listener"`
+	DirectRecoveryURLs   []string         `json:"direct_recovery_urls"`
+	ProxyURL             *string          `json:"proxy_url"`
 }
 
 type systemBuild struct {
@@ -42,7 +46,8 @@ type systemHostActionCapabilities struct {
 }
 
 type workspaceListItem struct {
-	ID string `json:"id"`
+	ID            string         `json:"id"`
+	TerminalOwner *TerminalOwner `json:"terminal_owner,omitempty"`
 }
 
 type workspaceListResponse struct {

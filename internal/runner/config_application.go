@@ -10,14 +10,17 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 
 	"github.com/anas-project/ANAS/internal/application"
 	"github.com/anas-project/ANAS/internal/config"
+	"github.com/anas-project/ANAS/internal/dns"
 	"gopkg.in/yaml.v3"
 )
 
@@ -37,6 +40,11 @@ func NewWorkspaceConfigService(workspace string) application.ConfigService {
 	service := &workspaceConfigApplication{workspace: workspace}
 	service.registryLoader = func() (map[string]Module, error) {
 		view, err := loadWorkspaceModuleView(workspace)
+		if errors.Is(err, fs.ErrNotExist) {
+			// A new workspace has no Modules until the first Module update.
+			return nil, &application.Error{Kind: application.ErrorKindFailedPrecondition, Code: "module_view_missing",
+				Message: "the workspace has no Modules yet; update Modules first", Cause: err}
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -63,6 +71,9 @@ type managedConfigSnapshot struct {
 	configBytes   []byte
 	stateBytes    []byte
 	state         managedConfigState
+	// applied: a deployment has already enacted this workspace's settings.
+	// Until then guarded fields (domain, data paths) are ordinary input.
+	applied bool
 }
 
 type preparedConfigCandidate struct {
@@ -86,7 +97,7 @@ func (service *workspaceConfigApplication) GetConfig(ctx context.Context) (appli
 	defer unlock()
 	reg, err := service.registry()
 	if err != nil {
-		return application.ConfigSnapshot{}, configInternalError("config_schema_unavailable", err)
+		return application.ConfigSnapshot{}, configServiceBoundaryError("config_schema_unavailable", err)
 	}
 	current, err := readManagedConfigSnapshot(service.workspace)
 	if err != nil {
@@ -107,7 +118,7 @@ func (service *workspaceConfigApplication) ValidateConfig(ctx context.Context, c
 	defer unlock()
 	reg, err := service.registry()
 	if err != nil {
-		return application.ConfigValidationResult{}, configInternalError("config_schema_unavailable", err)
+		return application.ConfigValidationResult{}, configServiceBoundaryError("config_schema_unavailable", err)
 	}
 	current, err := readManagedConfigSnapshot(service.workspace)
 	if err != nil {
@@ -144,7 +155,7 @@ func (service *workspaceConfigApplication) PutConfig(ctx context.Context, reques
 	}
 	reg, err := service.registry()
 	if err != nil {
-		return application.ConfigPutResult{}, configInternalError("config_schema_unavailable", err)
+		return application.ConfigPutResult{}, configServiceBoundaryError("config_schema_unavailable", err)
 	}
 	prepared, err := service.prepareCandidate(ctx, request.Candidate, current, reg)
 	if err != nil {
@@ -373,6 +384,25 @@ func ensureManagedConfigValidator(workspace string) error {
 	return writeYAMLAtomic(statePath, &state, 0600)
 }
 
+// workspaceSettingsApplied reports whether a deployment has enacted the
+// workspace's settings, the same baseline the deployment guards compare
+// against. An unreadable record counts as applied, so guarded fields stay
+// locked when in doubt.
+func workspaceSettingsApplied(workspace string) bool {
+	state, err := loadAppliedConfig(stateDir(workspace))
+	return err != nil || state.AppliedAt != ""
+}
+
+// fieldEditability is configEditability for a workspace: before the first
+// deployment a domain or other guarded value has not been used yet, so it can
+// still be chosen freely.
+func fieldEditability(policy ChangePolicy, applied bool) (bool, string) {
+	if !applied && (policy.Effect == "data_migrate" || policy.Effect == "immutable") {
+		return true, "anas config set"
+	}
+	return configEditability(policy)
+}
+
 func readManagedConfigSnapshot(workspace string) (managedConfigSnapshot, error) {
 	configPath := workspaceConfigPath(workspace)
 	statePath := managedConfigStatePath(stateDir(workspace))
@@ -406,7 +436,7 @@ func readManagedConfigSnapshot(workspace string) (managedConfigSnapshot, error) 
 	}
 	return managedConfigSnapshot{
 		managed: true, contentDigest: state.ContentDigest, validator: state.Validator,
-		configBytes: configBytes, stateBytes: stateBytes, state: state,
+		configBytes: configBytes, stateBytes: stateBytes, state: state, applied: workspaceSettingsApplied(workspace),
 	}, nil
 }
 
@@ -449,7 +479,7 @@ func (service *workspaceConfigApplication) prepareCandidate(ctx context.Context,
 	}
 	entries, err := collectConfigParameters(reg, nil)
 	if err != nil {
-		return preparedConfigCandidate{}, configInternalError("config_schema_unavailable", err)
+		return preparedConfigCandidate{}, configServiceBoundaryError("config_schema_unavailable", err)
 	}
 	if err := validateHTTPConfigSurface(candidateRoot, currentRoot, reg, entries, effectiveSensitivePaths); err != nil {
 		return preparedConfigCandidate{}, configInvalidError("config_candidate_invalid", "candidate config contains an unsupported field", err)
@@ -457,7 +487,7 @@ func (service *workspaceConfigApplication) prepareCandidate(ctx context.Context,
 	if err := restoreEffectiveSensitiveAliases(candidateRoot, currentRoot, effectiveSensitivePaths, reg); err != nil {
 		return preparedConfigCandidate{}, configInvalidError("config_candidate_invalid", "candidate config is invalid", err)
 	}
-	if err := applySensitiveCandidateOperations(candidateRoot, currentRoot, candidate.Sensitive, reg, entries); err != nil {
+	if err := applySensitiveCandidateOperations(candidateRoot, currentRoot, candidate.Sensitive, reg, entries, current.applied); err != nil {
 		return preparedConfigCandidate{}, err
 	}
 	// Stored inputs have an explicit lifecycle distinct from rotating service
@@ -497,6 +527,13 @@ func (service *workspaceConfigApplication) prepareCandidate(ctx context.Context,
 	candidateBytes, err := encodeYAMLDocument(candidateRoot)
 	if err != nil {
 		return preparedConfigCandidate{}, configInvalidError("config_candidate_invalid", "candidate config could not be normalized", err)
+	}
+	// The import validation below rejects extra IAM providers too, but only
+	// with a generic error; checking first names the conflict for the console.
+	if selected, err := configModuleSelection(candidateBytes); err == nil {
+		if err := checkIAMProviderSelection(selected, configIAMProviders(candidateBytes), reg); err != nil {
+			return preparedConfigCandidate{}, err
+		}
 	}
 	tempPath, cleanup, err := writeConfigValidationTemp(stateDir(service.workspace), candidateBytes)
 	if err != nil {
@@ -549,7 +586,7 @@ func (service *workspaceConfigApplication) prepareCandidate(ctx context.Context,
 	if store.dirty || !currentStoreExists {
 		secretBytes = marshalSecretStore(store)
 	}
-	changes, err := buildCandidateChanges(current.configBytes, result.Normalized, reg, entries, effectiveSensitivePaths)
+	changes, err := buildCandidateChanges(current.configBytes, result.Normalized, reg, entries, effectiveSensitivePaths, current.applied)
 	if err != nil {
 		return preparedConfigCandidate{}, err
 	}
@@ -591,7 +628,7 @@ func (service *workspaceConfigApplication) prepareCandidate(ctx context.Context,
 	if err != nil {
 		return preparedConfigCandidate{}, err
 	}
-	fields, err := buildConfigFieldsFromBytes(result.Normalized, reg, store)
+	fields, err := buildConfigFieldsFromBytes(result.Normalized, reg, store, current.applied)
 	if err != nil {
 		return preparedConfigCandidate{}, err
 	}
@@ -667,7 +704,7 @@ func buildConfigSnapshot(current managedConfigSnapshot, reg map[string]Module, s
 	if err != nil {
 		return application.ConfigSnapshot{}, err
 	}
-	fields, err := buildConfigFieldsFromBytes(current.configBytes, reg, store)
+	fields, err := buildConfigFieldsFromBytes(current.configBytes, reg, store, current.applied)
 	if err != nil {
 		return application.ConfigSnapshot{}, err
 	}
@@ -686,9 +723,11 @@ func configAvailableModuleNames(reg map[string]Module) []string {
 	return names
 }
 
-func buildConfigFieldsFromBytes(body []byte, reg map[string]Module, store *secretStore) ([]application.ConfigField, error) {
+func buildConfigFieldsFromBytes(body []byte, reg map[string]Module, store *secretStore, applied bool) ([]application.ConfigField, error) {
 	settings := map[string]string{}
 	view := configParameterValueView{Values: map[string]string{}, Present: map[string]bool{}, Sensitive: map[string]bool{}}
+	storedSecrets := map[string]bool{}
+	deploymentDNSProvider, dynamicDNSProvider := "", ""
 	if len(body) > 0 {
 		path, cleanup, err := writeConfigValidationTemp(filepath.Dir(store.path), body)
 		if err != nil {
@@ -705,7 +744,9 @@ func buildConfigFieldsFromBytes(body []byte, reg map[string]Module, store *secre
 		}
 		for key := range loaded.Secrets {
 			view.Sensitive[config.EnvKey(key)] = true
+			storedSecrets[config.EnvKey(key)] = true
 		}
+		deploymentDNSProvider, dynamicDNSProvider = loaded.DynamicDNS.DNSProvider, loaded.DynamicDNS.Provider
 		markDeclaredSensitiveEnvKeys(view.Sensitive, reg)
 		markSensitiveValueAliases(view.Values, view.Sensitive)
 		settings, err = config.Settings(path)
@@ -732,17 +773,17 @@ func buildConfigFieldsFromBytes(body []byte, reg map[string]Module, store *secre
 	}
 	entries, err := collectConfigParameters(reg, settings, view)
 	if err != nil {
-		return nil, configInternalError("config_schema_unavailable", err)
+		return nil, configServiceBoundaryError("config_schema_unavailable", err)
 	}
 	fields := make([]application.ConfigField, 0, len(entries))
 	for _, entry := range entries {
 		target, err := resolveConfigTarget(entry.Path, reg)
 		if err != nil {
-			return nil, configInternalError("config_schema_unavailable", err)
+			return nil, configServiceBoundaryError("config_schema_unavailable", err)
 		}
 		spec := targetParamType(target, reg)
 		kind, allowed := paramTypeDocument(spec)
-		editable, editCommand := configEditability(entry.Policy)
+		editable, editCommand := fieldEditability(entry.Policy, applied)
 		effectiveSensitive := entry.Policy.Sensitive || entry.ValueSensitive
 		field := application.ConfigField{
 			Path: entry.Path, DocumentPath: append([]string{}, target.YAMLPath...),
@@ -759,6 +800,17 @@ func buildConfigFieldsFromBytes(body []byte, reg map[string]Module, store *secre
 			Editable: editable && !(entry.ValueSensitive && !entry.Policy.Sensitive), EditCommand: editCommand,
 			Effect: entry.Policy.Effect, Apply: entry.Policy.Apply, Description: entry.Policy.Description,
 		}
+		presentation := parameterPresentation(target.Module, target.Parameter, reg)
+		field.Labels, field.Helps = presentation.Label, presentation.Help
+		field.Group, field.FormatHint, field.Advanced = presentation.GroupOrDefault(), presentation.Format, presentation.Advanced
+		field.Units = append([]string(nil), presentation.Units...)
+		field.Options = configFieldOptions(target.Module, target.Parameter, allowed, presentation, reg[target.Module].EnvPrefix,
+			func(key string) bool { return storedSecrets[config.EnvKey(key)] })
+		// A DNS engine's provider inherits the deployment's domain DNS
+		// provider when it has none of its own (CONSOLEUX-R-061).
+		if target.Parameter == dnsProviderParameter && slices.Contains(dns.Engines(), target.Module) && deploymentDNSProvider != "" && !entry.Set {
+			field.Default, field.DefaultSource = deploymentDNSProvider, "inherited"
+		}
 		if effectiveSensitive {
 			field.Default = ""
 			if entry.Set {
@@ -769,6 +821,10 @@ func buildConfigFieldsFromBytes(body []byte, reg map[string]Module, store *secre
 		}
 		fields = append(fields, field)
 	}
+	dnsField := deploymentDNSProviderField(func(key string) bool { return storedSecrets[config.EnvKey(key)] })
+	// A selected dynamic DNS Module needs to know where the records live.
+	dnsField.InputRequired = dynamicDNSProvider != ""
+	fields = append(fields, dnsField)
 	return fields, nil
 }
 
@@ -810,7 +866,7 @@ func privateConfigDocument(body []byte, reg map[string]Module, store *secretStor
 	effectivePaths := map[string]bool{}
 	entries, err := collectConfigParameters(reg, nil)
 	if err != nil {
-		return nil, nil, nil, configInternalError("config_schema_unavailable", err)
+		return nil, nil, nil, configServiceBoundaryError("config_schema_unavailable", err)
 	}
 	// A sensitive declaration is private regardless of which supported YAML
 	// spelling currently carries it. Collect every declared value before
@@ -1152,14 +1208,22 @@ func validateClosedHTTPMapping(node *yaml.Node, path string, allowed map[string]
 	return nil
 }
 
-func applySensitiveCandidateOperations(candidate, current *yaml.Node, mutations map[string]application.ConfigSensitiveMutation, reg map[string]Module, entries []configListEntry) error {
+func applySensitiveCandidateOperations(candidate, current *yaml.Node, mutations map[string]application.ConfigSensitiveMutation, reg map[string]Module, entries []configListEntry, applied bool) error {
 	byPath := map[string]configListEntry{}
 	for _, entry := range entries {
 		if entry.Policy.Sensitive {
 			byPath[entry.Path] = entry
 		}
 	}
-	for path := range mutations {
+	credentials := map[string]application.ConfigSensitiveMutation{}
+	for path, mutation := range mutations {
+		if key, ok := strings.CutPrefix(path, dnsCredentialPathPrefix); ok {
+			if !knownDNSCredentialKey(key) {
+				return configInvalidError("config_sensitive_operation_invalid", "sensitive operation names an unknown DNS credential", nil)
+			}
+			credentials[key] = mutation
+			continue
+		}
 		if _, ok := byPath[path]; !ok {
 			return configInvalidError("config_sensitive_operation_invalid", "sensitive operation names an unknown field", nil)
 		}
@@ -1170,6 +1234,9 @@ func applySensitiveCandidateOperations(candidate, current *yaml.Node, mutations 
 	if currentSecrets := mappingValue(current, "secrets"); currentSecrets != nil {
 		candidate.Content = append(candidate.Content,
 			&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "secrets"}, cloneExpandedYAMLNode(currentSecrets))
+	}
+	if err := applyDNSCredentialOperations(candidate, credentials); err != nil {
+		return err
 	}
 	for _, entry := range entries {
 		if !entry.Policy.Sensitive {
@@ -1196,13 +1263,13 @@ func applySensitiveCandidateOperations(candidate, current *yaml.Node, mutations 
 			return configInvalidError("config_sensitive_operation_invalid", "sensitive operation is invalid", nil)
 		}
 		if mutation.Operation != application.ConfigSensitiveUnchanged {
-			if editable, _ := configEditability(entry.Policy); !editable {
+			if editable, _ := fieldEditability(entry.Policy, applied); !editable {
 				return configInvalidError("config_field_read_only", "guarded configuration fields are read-only", nil)
 			}
 		}
 		target, err := resolveConfigTarget(entry.Path, reg)
 		if err != nil {
-			return configInternalError("config_schema_unavailable", err)
+			return configServiceBoundaryError("config_schema_unavailable", err)
 		}
 		switch mutation.Operation {
 		case application.ConfigSensitiveUnchanged:
@@ -1238,7 +1305,7 @@ func applySensitiveCandidateOperations(candidate, current *yaml.Node, mutations 
 	return nil
 }
 
-func buildCandidateChanges(currentBytes, candidateBytes []byte, reg map[string]Module, entries []configListEntry, effectiveSensitive map[string]bool) ([]application.ConfigChange, error) {
+func buildCandidateChanges(currentBytes, candidateBytes []byte, reg map[string]Module, entries []configListEntry, effectiveSensitive map[string]bool, applied bool) ([]application.ConfigChange, error) {
 	current, cleanupCurrent, err := settingsFromConfigBytes(currentBytes)
 	if err != nil {
 		return nil, configInternalError("config_state_invalid", err)
@@ -1299,10 +1366,13 @@ func buildCandidateChanges(currentBytes, candidateBytes []byte, reg map[string]M
 	sort.Strings(orderedModules)
 	changes := make([]application.ConfigChange, 0, len(ordered)+len(orderedModules))
 	for _, name := range orderedModules {
-		policy := policyForTarget(configTarget{Module: name}, reg)
+		// Adding a Module changes the selected set the lock records; removing
+		// one leaves only an unused lock entry behind.
+		policy := lockRefreshPolicy
 		change := "add"
 		if currentModules[name] {
 			change = "remove"
+			policy = policyForTarget(configTarget{Module: name}, reg)
 		}
 		changes = append(changes, application.ConfigChange{
 			Path: "modules." + name, Change: change, Effect: policy.Effect, Apply: policy.Apply,
@@ -1319,7 +1389,7 @@ func buildCandidateChanges(currentBytes, candidateBytes []byte, reg map[string]M
 		if !declared && !allowedHTTPStructuralSetting(key, reg) {
 			return nil, configInvalidError("config_field_read_only", "candidate changes a field that is not writable through the console", nil)
 		}
-		editable, _ := configEditability(policy)
+		editable, _ := fieldEditability(policy, applied)
 		if !editable {
 			return nil, configInvalidError("config_field_read_only", "guarded configuration fields are read-only", nil)
 		}
@@ -1369,20 +1439,20 @@ func configModuleSelection(body []byte) (map[string]bool, error) {
 }
 
 func allowedHTTPStructuralSetting(path string, reg map[string]Module) bool {
-	switch path {
-	case "module_source", "administration.bootstrap.username", "administration.local_accounts.password_length",
-		"identity.directory.provider", "identity.iam.provider", "identity.iam.default_protocol",
-		"dynamic_dns.provider", "dynamic_dns.dns_provider", "rollback.snapshot.backend", "rollback.snapshot.keep_auto":
-		return true
+	// DNS provider credentials arrive through the sensitive operation map and
+	// are the only raw secrets the console may change.
+	if key, ok := strings.CutPrefix(path, dnsCredentialPathPrefix); ok {
+		return knownDNSCredentialKey(config.EnvKey(key))
+	}
+	if _, ok := structuralSettingLockBound(path); !ok {
+		return false
 	}
 	parts := strings.Split(path, ".")
 	if len(parts) == 3 && parts[0] == "modules" {
-		if _, ok := reg[parts[1]]; !ok {
-			return false
-		}
-		return parts[2] == "version" || parts[2] == "enabled" || parts[2] == "depends_on"
+		_, known := reg[parts[1]]
+		return known
 	}
-	return false
+	return true
 }
 
 func settingsFromConfigBytes(body []byte) (map[string]string, func(), error) {
@@ -1618,4 +1688,110 @@ func configRequiredError(code, message string) error {
 
 func configInternalError(code string, cause error) error {
 	return &application.Error{Kind: application.ErrorKindInternal, Code: code, Message: "workspace configuration is unavailable", Cause: cause}
+}
+
+// knownDNSCredentialKey accepts only credential keys the DNS registry names,
+// so the console cannot write arbitrary workspace secrets.
+func knownDNSCredentialKey(key string) bool {
+	if key == "" || key != strings.ToUpper(key) {
+		return false
+	}
+	registry, err := dns.Load()
+	return err == nil && registry.IsCredentialKey(key)
+}
+
+// applyDNSCredentialOperations sets or clears shared DNS credentials in the
+// candidate's raw secrets mapping. Every spelling of the same key is replaced,
+// so a set leaves exactly one value and an unset leaves none.
+func applyDNSCredentialOperations(candidate *yaml.Node, credentials map[string]application.ConfigSensitiveMutation) error {
+	keys := make([]string, 0, len(credentials))
+	for key := range credentials {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		mutation := credentials[key]
+		switch mutation.Operation {
+		case application.ConfigSensitiveUnchanged:
+			if mutation.Value != nil {
+				return configInvalidError("config_sensitive_operation_invalid", "unchanged must not include a value", nil)
+			}
+			continue
+		case application.ConfigSensitiveSet:
+			if mutation.Value == nil || strings.TrimSpace(*mutation.Value) == "" {
+				return configInvalidError("config_sensitive_operation_invalid", "set requires a value", nil)
+			}
+		case application.ConfigSensitiveUnset:
+			if mutation.Value != nil {
+				return configInvalidError("config_sensitive_operation_invalid", "unset must not include a value", nil)
+			}
+		default:
+			return configInvalidError("config_sensitive_operation_invalid", "sensitive operation is invalid", nil)
+		}
+		secrets := mappingValue(candidate, "secrets")
+		if secrets != nil {
+			for i := 0; i+1 < len(secrets.Content); {
+				if config.EnvKey(secrets.Content[i].Value) == key {
+					secrets.Content = append(secrets.Content[:i], secrets.Content[i+2:]...)
+					continue
+				}
+				i += 2
+			}
+		}
+		if mutation.Operation == application.ConfigSensitiveSet {
+			secrets = ensureMappingValue(candidate, "secrets")
+			secrets.Content = append(secrets.Content,
+				&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key},
+				&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: *mutation.Value})
+		}
+	}
+	return nil
+}
+
+// checkIAMProviderSelection rejects a selection with an IAM provider that
+// identity.iam does not account for: one IAM signs everyone in, or
+// identity.iam.oidc_provider and saml_provider name one each
+// (CONSOLEUX-R-064). The import validation enforces the same rule; this names
+// it for the console.
+func checkIAMProviderSelection(selected map[string]bool, configured []string, reg map[string]Module) error {
+	providers := []string{}
+	for name := range selected {
+		if _, ok := reg[name].providedCapability(capabilityIAM); ok {
+			providers = append(providers, name)
+		}
+	}
+	sort.Strings(providers)
+	if len(configured) < 2 {
+		if len(providers) <= 1 {
+			return nil
+		}
+	} else {
+		extra := false
+		for _, name := range providers {
+			extra = extra || !contains(configured, name)
+		}
+		if !extra {
+			return nil
+		}
+	}
+	return configInvalidError("config_iam_provider_conflict",
+		"selected single sign-on (IAM) providers must be one IAM, or the identity.iam.oidc_provider and saml_provider pair; selected: "+strings.Join(providers, ", "), nil)
+}
+
+// configIAMProviders reads the IAM modules named under identity.iam, without
+// validating them; the full import validation does that.
+func configIAMProviders(body []byte) []string {
+	var document struct {
+		Identity struct {
+			IAM config.IAM `yaml:"iam"`
+		} `yaml:"identity"`
+	}
+	if err := yaml.Unmarshal(body, &document); err != nil {
+		return nil
+	}
+	iam := document.Identity.IAM
+	for _, value := range []*string{&iam.Provider, &iam.OIDCProvider, &iam.SAMLProvider} {
+		*value = strings.ToLower(strings.TrimSpace(*value))
+	}
+	return iam.Providers()
 }

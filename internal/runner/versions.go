@@ -60,8 +60,13 @@ type moduleLockSnapshot struct {
 	KeepAuto int    `yaml:"keep_auto,omitempty"`
 }
 
+// moduleLockIAM records the bound IAM. Provider is used when one IAM serves
+// every bound protocol, which keeps single-IAM locks unchanged; a split
+// deployment records one provider per protocol instead.
 type moduleLockIAM struct {
-	Provider string `yaml:"provider"`
+	Provider     string `yaml:"provider,omitempty"`
+	OIDCProvider string `yaml:"oidc_provider,omitempty"`
+	SAMLProvider string `yaml:"saml_provider,omitempty"`
 }
 
 type moduleLockRecord struct {
@@ -305,9 +310,7 @@ func (a *app) updateModuleLock(lock *moduleLock, persistBindings bool) error {
 	}
 	lock.IAM = nil
 	lock.Bindings = map[string]map[string]string{}
-	if a.iamProvider != "" {
-		lock.IAM = &moduleLockIAM{Provider: a.iamProvider}
-	}
+	lock.IAM = a.iamLockRecord()
 	for module, bindings := range a.resolvedBindings {
 		if lock.Bindings[module] == nil {
 			lock.Bindings[module] = map[string]string{}
@@ -382,4 +385,24 @@ func moduleBundleDigest(root string) (string, error) {
 		}
 	}
 	return fmt.Sprintf("sha256:%x", h.Sum(nil)), nil
+}
+
+// iamLockRecord is the lock form of the bound IAM providers, or nil when no
+// consumer binds an IAM.
+func (a *app) iamLockRecord() *moduleLockIAM {
+	providers := a.activeIAMProviders()
+	switch len(providers) {
+	case 0:
+		return nil
+	case 1:
+		return &moduleLockIAM{Provider: providers[0]}
+	}
+	return &moduleLockIAM{OIDCProvider: a.iamProviders[interfaceOIDC], SAMLProvider: a.iamProviders[interfaceSAML]}
+}
+
+func (r moduleLockIAM) describe() string {
+	if r.OIDCProvider == "" && r.SAMLProvider == "" {
+		return fmt.Sprintf("%q", r.Provider)
+	}
+	return fmt.Sprintf("oidc=%q, saml=%q", r.OIDCProvider, r.SAMLProvider)
 }

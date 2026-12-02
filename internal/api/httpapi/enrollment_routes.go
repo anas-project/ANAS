@@ -94,7 +94,7 @@ func (h *handler) exchangeEnrollmentHandoff(w http.ResponseWriter, r *http.Reque
 		writeProblem(w, http.StatusServiceUnavailable, "enrollment_unavailable", "enrollment is unavailable")
 		return
 	}
-	if len(r.Header.Values("Cookie")) != 0 || len(r.Header.Values("Authorization")) != 0 {
+	if len(r.Header.Values("Authorization")) != 0 {
 		writeProblem(w, http.StatusBadRequest, "handoff_credentials_forbidden", "handoff exchange does not accept cookies or authorization headers")
 		return
 	}
@@ -105,6 +105,17 @@ func (h *handler) exchangeEnrollmentHandoff(w http.ResponseWriter, r *http.Reque
 	}
 	target, ok := h.currentEnrollmentConnectionTarget(w, r)
 	if !ok {
+		return
+	}
+	// Once a certificate exists the plaintext side only redirects, so the
+	// bootstrap token is often exchanged on the HTTPS origin itself and the
+	// handoff then posts back to that same origin, carrying its bootstrap
+	// cookies. They are ignored and cleared: the one-time handoff, bound to both
+	// origins and the certificate key, is the only credential accepted here. A
+	// cross-origin post must still arrive without cookies.
+	sameOrigin := sourceOrigin == target.Origin
+	if len(r.Header.Values("Cookie")) != 0 && !sameOrigin {
+		writeProblem(w, http.StatusBadRequest, "handoff_credentials_forbidden", "handoff exchange does not accept cookies or authorization headers")
 		return
 	}
 	requestOrigin, err := canonicalRequestOrigin(r)
@@ -136,6 +147,13 @@ func (h *handler) exchangeEnrollmentHandoff(w http.ResponseWriter, r *http.Reque
 	}
 	http.SetCookie(w, cookie)
 	http.SetCookie(w, csrfCookie)
+	if sameOrigin {
+		// A live bootstrap cookie would make the reloaded page ask for a
+		// second handoff instead of showing the owner form.
+		if expired, err := consoleauth.ExpiredSessionCookie(consoleauth.BootstrapSessionCookieName, consoleauth.StateEnrollment); err == nil {
+			http.SetCookie(w, expired)
+		}
+	}
 	w.Header().Set("Location", target.Origin+"/")
 	w.WriteHeader(http.StatusSeeOther)
 }

@@ -35,19 +35,20 @@ type journalSnapshot struct {
 type recordKind string
 
 const (
-	recordStoreInitialized recordKind = "store_initialized"
-	recordJobCreated       recordKind = "job_created"
-	recordJobUpdated       recordKind = "job_updated"
-	recordEventAdded       recordKind = "event_added"
-	recordActionEvent      recordKind = "action_event"
-	recordActionKeyBound   recordKind = "action_key_bound"
-	recordEventsPruned     recordKind = "events_pruned"
-	recordSnapshotBegin    recordKind = "snapshot_begin"
-	recordJobSnapshot      recordKind = "job_state"
-	recordIdempotencyState recordKind = "idempotency_state"
-	recordEventCursor      recordKind = "event_cursor"
-	recordEventSnapshot    recordKind = "event_state"
-	recordSnapshotEnd      recordKind = "snapshot_end"
+	recordStoreInitialized     recordKind = "store_initialized"
+	recordJobCreated           recordKind = "job_created"
+	recordJobUpdated           recordKind = "job_updated"
+	recordEventAdded           recordKind = "event_added"
+	recordActionEvent          recordKind = "action_event"
+	recordActionKeyBound       recordKind = "action_key_bound"
+	recordEventsPruned         recordKind = "events_pruned"
+	recordRuntimeGuardsExpired recordKind = "runtime_guards_expired"
+	recordSnapshotBegin        recordKind = "snapshot_begin"
+	recordJobSnapshot          recordKind = "job_state"
+	recordIdempotencyState     recordKind = "idempotency_state"
+	recordEventCursor          recordKind = "event_cursor"
+	recordEventSnapshot        recordKind = "event_state"
+	recordSnapshotEnd          recordKind = "snapshot_end"
 )
 
 type journalRecord struct {
@@ -63,6 +64,7 @@ type journalRecord struct {
 	Cursor        *eventCursor          `json:"cursor,omitempty"`
 	Snapshot      *snapshotBoundary     `json:"snapshot,omitempty"`
 	ActionEvents  []Event               `json:"action_events,omitempty"`
+	RuntimePrune  []string              `json:"runtime_prune,omitempty"`
 }
 
 type persistedIdempotency struct {
@@ -92,13 +94,15 @@ type eventCursor struct {
 // of a compacted generation. Digest is empty in snapshot_begin and contains
 // the chained semantic digest in snapshot_end.
 type snapshotBoundary struct {
-	Generation       uint64 `json:"generation"`
-	SourceSequence   uint64 `json:"source_sequence"`
-	LastEventID      uint64 `json:"last_event_id"`
-	JobCount         uint64 `json:"job_count"`
-	IdempotencyCount uint64 `json:"idempotency_count"`
-	EventCount       uint64 `json:"event_count"`
-	Digest           string `json:"digest,omitempty"`
+	RuntimePrunedAt    int64  `json:"runtime_pruned_at,omitempty"`
+	RuntimePrunedEvent uint64 `json:"runtime_pruned_event,omitempty"`
+	Generation         uint64 `json:"generation"`
+	SourceSequence     uint64 `json:"source_sequence"`
+	LastEventID        uint64 `json:"last_event_id"`
+	JobCount           uint64 `json:"job_count"`
+	IdempotencyCount   uint64 `json:"idempotency_count"`
+	EventCount         uint64 `json:"event_count"`
+	Digest             string `json:"digest,omitempty"`
 }
 
 type snapshotProgress struct {
@@ -113,6 +117,8 @@ type snapshotProgress struct {
 }
 
 type storeState struct {
+	runtimePrunedAt    int64
+	runtimePrunedEvent uint64
 	initialized        bool
 	compacted          bool
 	hasObsoleteHistory bool
@@ -149,6 +155,8 @@ func (state *storeState) clone() *storeState {
 	result.generation = state.generation
 	result.lastRecordSequence = state.lastRecordSequence
 	result.lastEventID = state.lastEventID
+	result.runtimePrunedAt = state.runtimePrunedAt
+	result.runtimePrunedEvent = state.runtimePrunedEvent
 	for id, job := range state.jobs {
 		result.jobs[id] = cloneJob(job)
 	}
@@ -386,6 +394,9 @@ func decodeJournalRecord(line []byte) (journalRecord, error) {
 }
 
 func (state *storeState) apply(record journalRecord) error {
+	if len(record.RuntimePrune) != 0 && record.Kind != recordRuntimeGuardsExpired {
+		return errors.New("runtime expiry fields on another record kind")
+	}
 	if record.Kind != recordActionEvent && record.ActionEvents != nil {
 		return errors.New("only action_event may contain action_events")
 	}
@@ -426,6 +437,8 @@ func (state *storeState) apply(record journalRecord) error {
 		err = state.applyActionKeyBound(record)
 	case recordEventsPruned:
 		err = state.applyPrune(record)
+	case recordRuntimeGuardsExpired:
+		err = state.applyRuntimeGuardExpiry(record)
 	case recordSnapshotBegin:
 		err = state.applySnapshotBegin(record)
 	case recordJobSnapshot:
@@ -480,6 +493,9 @@ func (state *storeState) applyJobCreated(record journalRecord) error {
 	job := cloneJob(*record.Job)
 	if err := validatePersistedJob(job); err != nil {
 		return err
+	}
+	if isInternalRuntimeGuard(job) && job.CreatedAt.UnixNano() < state.runtimePrunedAt {
+		return errors.New("internal guard creation precedes expired history watermark")
 	}
 	if job.Status != StatusQueued || job.Revision != 1 {
 		return errors.New("new job must be queued at revision 1")
@@ -749,7 +765,7 @@ func (state *storeState) applySnapshotEnd(record journalRecord) error {
 	completed := *record.Snapshot
 	started := state.snapshot.boundary
 	wantDigest := hex.EncodeToString(state.snapshot.digest[:])
-	if completed.Generation != started.Generation || completed.SourceSequence != started.SourceSequence ||
+	if completed.RuntimePrunedAt != started.RuntimePrunedAt || completed.RuntimePrunedEvent != started.RuntimePrunedEvent || completed.Generation != started.Generation || completed.SourceSequence != started.SourceSequence ||
 		completed.LastEventID != started.LastEventID || completed.JobCount != started.JobCount ||
 		completed.IdempotencyCount != started.IdempotencyCount || completed.EventCount != started.EventCount ||
 		!hexDigestPattern.MatchString(completed.Digest) || completed.Digest != wantDigest {
@@ -778,6 +794,12 @@ func (state *storeState) applySnapshotEnd(record journalRecord) error {
 			return fmt.Errorf("snapshot job %s latest event does not match its cursor", jobID)
 		}
 	}
+	if started.RuntimePrunedAt < 0 || started.RuntimePrunedEvent > started.LastEventID || started.RuntimePrunedAt == 0 && started.RuntimePrunedEvent != 0 {
+		return errors.New("invalid runtime expiry watermark")
+	}
+	if started.RuntimePrunedEvent > latestGlobal {
+		latestGlobal = started.RuntimePrunedEvent
+	}
 	if latestGlobal != started.LastEventID {
 		return fmt.Errorf("snapshot global event watermark is %d, want %d", latestGlobal, started.LastEventID)
 	}
@@ -785,6 +807,8 @@ func (state *storeState) applySnapshotEnd(record journalRecord) error {
 		return err
 	}
 	state.lastEventID = started.LastEventID
+	state.runtimePrunedAt = started.RuntimePrunedAt
+	state.runtimePrunedEvent = started.RuntimePrunedEvent
 	state.generation = started.Generation
 	state.compacted = true
 	state.hasObsoleteHistory = false

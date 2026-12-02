@@ -304,7 +304,7 @@ func (a *app) scopedEnv(name string) map[string]string {
 			out[k] = v
 		}
 	}
-	return out
+	return a.iamProviderView(name, out)
 }
 
 // scopedSecrets filters generated secrets with the same scope rules.
@@ -326,7 +326,7 @@ func (a *app) scopedSecrets(name string) map[string]string {
 			out[k] = v
 		}
 	}
-	return out
+	return a.iamProviderView(name, out)
 }
 
 // moduleHookMayWriteKey is the common declaration-side authorization for all
@@ -412,13 +412,13 @@ func (a *app) applyCalculatePatch(mod Module, patch map[string]string) error {
 		}
 	}
 	if invalid := invalidHookEnvKeys(patch); len(invalid) > 0 {
-		return fmt.Errorf("module %q calculate hook returned invalid env keys: %s", mod.Name, strings.Join(invalid, ", "))
+		return &hookEnvContractError{fmt.Sprintf("module %q calculate hook returned invalid env keys: %s", mod.Name, strings.Join(invalid, ", "))}
 	}
 	if len(violations) > 0 {
-		return fmt.Errorf("module %q calculate hook writes undeclared env keys: %s (declare them in module.yml config.exports)", mod.Name, strings.Join(violations, ", "))
+		return &hookEnvContractError{fmt.Sprintf("module %q calculate hook writes undeclared env keys: %s (declare them in module.yml config.exports)", mod.Name, strings.Join(violations, ", "))}
 	}
 	if len(conflicts) > 0 {
-		return fmt.Errorf("module %q calculate hook tries to overwrite env keys owned by another source: %s", mod.Name, strings.Join(conflicts, ", "))
+		return &hookEnvContractError{fmt.Sprintf("module %q calculate hook tries to overwrite env keys owned by another source: %s", mod.Name, strings.Join(conflicts, ", "))}
 	}
 	for _, k := range keys {
 		a.env[k] = patch[k]
@@ -431,3 +431,11 @@ func (a *app) applyCalculatePatch(mod Module, patch map[string]string) error {
 	}
 	return nil
 }
+
+// hookEnvContractError is a calculate Hook breaking the env ownership
+// contract. Its text names the Module and env keys only, never values, so the
+// console may show it: the usual cause is a Module package older or newer
+// than this core (CONSOLEUX-R-067).
+type hookEnvContractError struct{ message string }
+
+func (e *hookEnvContractError) Error() string { return e.message }

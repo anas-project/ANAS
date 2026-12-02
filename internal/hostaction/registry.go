@@ -63,6 +63,7 @@ const (
 	prunePlanScope  = "image-prune-plan"
 	pruneApplyScope = "image-prune-apply"
 	syncScope       = "approved-sync"
+	setupScope      = "first-time-setup"
 )
 
 type ActionSpec struct {
@@ -118,7 +119,7 @@ func IsSyncAction(name string) bool {
 }
 
 func IsApplyAction(name string) bool {
-	return slices.Contains(ApplyActionNames(), name) || name == ActionImagePrune
+	return slices.Contains(ApplyActionNames(), name) || name == ActionImagePrune || name == ActionSetupPackages || name == ActionSetupWorkspace
 }
 
 func actionSpecs() []ActionSpec {
@@ -139,20 +140,36 @@ func actionSpecs() []ActionSpec {
 		{Descriptor: Descriptor{Name: ActionTraefikSync, Scope: syncScope, ReadOnly: false, RequiresRoot: true, RequiresConfirm: false, Implementation: "compiled-hostd", RequirementIDs: []string{"INCUS-R-118", "INCUS-R-119", "HOSTACT-R-001", "HOSTACT-R-013", "HOSTACT-R-014", "HOSTACT-R-015"}}, Mutating: true, Sync: true, Phase: incusprovision.Phase("traefik-sync"), Policy: consolejobs.ActionQueue, Timeout: 60},
 		{Descriptor: Descriptor{Name: ActionPortsSync, Scope: syncScope, ReadOnly: false, RequiresRoot: true, RequiresConfirm: false, Implementation: "compiled-hostd", RequirementIDs: []string{"INCUS-R-152", "INCUS-R-158", "INCUS-R-160", "INCUS-R-161", "HOSTACT-R-001", "HOSTACT-R-013", "HOSTACT-R-014", "HOSTACT-R-015"}}, Mutating: true, Sync: true, Phase: incusprovision.Phase("ports-sync"), Policy: consolejobs.ActionQueue, Timeout: 120},
 		{Descriptor: Descriptor{Name: ActionImagePrune, Scope: pruneApplyScope, ReadOnly: false, RequiresRoot: true, RequiresConfirm: true, Implementation: "compiled-hostd", RequirementIDs: pruneReqs}, Mutating: true, Phase: incusprovision.Phase("image-prune"), Policy: consolejobs.ActionReject, Timeout: 600},
+		{Descriptor: Descriptor{Name: ActionRuntimeGuard, Scope: "registered-runtime", RequiresRoot: true, Implementation: "compiled-hostd", RequirementIDs: []string{"GPD-R-020", "GPD-R-035", "GPD-R-044"}}, Mutating: true, Policy: consolejobs.ActionCoalesce, Phase: "runtime-guard", Timeout: 30},
+		{Descriptor: Descriptor{Name: ActionRuntimePrepare, Scope: "registered-runtime", RequiresRoot: true, Implementation: "compiled-hostd", RequirementIDs: []string{"GPD-R-020", "GPD-R-035", "HOSTACT-R-015"}}, Mutating: true, Policy: consolejobs.ActionQueue, Phase: "runtime-prepare", Timeout: 60},
+		{Descriptor: Descriptor{Name: ActionRuntimeQuotaApply, Scope: "registered-runtime", RequiresRoot: true, Implementation: "compiled-hostd", RequirementIDs: []string{"GPD-R-020", "GPD-R-038", "GPD-R-041"}}, Mutating: true, Policy: consolejobs.ActionQueue, Phase: "runtime-quota", Timeout: 60},
+		{Descriptor: Descriptor{Name: ActionUserdataLimitApply, Scope: "registered-userdata", RequiresRoot: true, Implementation: "compiled-hostd", RequirementIDs: []string{"FILEACCESS-R-032", "FILEACCESS-R-033"}}, Mutating: true, Policy: consolejobs.ActionQueue, Phase: "userdata-limit", Timeout: 30},
+		{Descriptor: Descriptor{Name: ActionUserdataLimitRead, Scope: "registered-userdata", ReadOnly: true, RequiresRoot: true, Implementation: "compiled-hostd", RequirementIDs: []string{"FILEACCESS-R-034"}}, Policy: consolejobs.ActionCoalesce, Timeout: 30},
+		{Descriptor: Descriptor{Name: ActionSetupCheck, Scope: setupScope, ReadOnly: true, RequiresRoot: true, Implementation: "compiled-hostd", RequirementIDs: []string{"SETUP-R-001", "SETUP-R-004", "SETUP-R-007", "SETUP-R-008", "SETUP-R-014"}}, Policy: consolejobs.ActionCoalesce, Timeout: 60},
+		{Descriptor: Descriptor{Name: ActionSetupPackagesPlan, Scope: setupScope, ReadOnly: true, RequiresRoot: true, Implementation: "compiled-hostd", RequirementIDs: []string{"SETUP-R-001", "SETUP-R-005", "SETUP-R-014"}}, Policy: consolejobs.ActionCoalesce, PlanFor: ActionSetupPackages, Timeout: 60},
+		{Descriptor: Descriptor{Name: ActionSetupPackages, Scope: setupScope, RequiresRoot: true, RequiresConfirm: true, Implementation: "compiled-hostd", RequirementIDs: []string{"SETUP-R-001", "SETUP-R-005", "SETUP-R-006", "SETUP-R-014", "SETUP-R-015"}}, Mutating: true, Policy: consolejobs.ActionReject, Phase: "setup-packages", Timeout: 1800},
+		{Descriptor: Descriptor{Name: ActionSetupWorkspacePlan, Scope: setupScope, ReadOnly: true, RequiresRoot: true, Implementation: "compiled-hostd", RequirementIDs: []string{"SETUP-R-001", "SETUP-R-007", "SETUP-R-008", "SETUP-R-009", "SETUP-R-014"}}, Policy: consolejobs.ActionCoalesce, PlanFor: ActionSetupWorkspace, Timeout: 60},
+		{Descriptor: Descriptor{Name: ActionSetupWorkspace, Scope: setupScope, RequiresRoot: true, RequiresConfirm: true, Implementation: "compiled-hostd", RequirementIDs: []string{"SETUP-R-001", "SETUP-R-009", "SETUP-R-010", "SETUP-R-011", "SETUP-R-014", "SETUP-R-015"}}, Mutating: true, Policy: consolejobs.ActionReject, Phase: "setup-workspace", Timeout: 600},
+		{Descriptor: Descriptor{Name: ActionRuntimeLimitsCheck, Scope: "registered-runtime", ReadOnly: true, RequiresRoot: true, Implementation: "compiled-hostd", RequirementIDs: []string{"GPD-R-020", "GPD-R-035", "GPD-R-039"}}, Policy: consolejobs.ActionCoalesce, Timeout: 60},
 	}
 }
 
-// PeerPolicy admits a root/root peer only. The socket itself is root:root
-// 0600, so this restates the file permission against the kernel credentials.
-// anasd runs as root; proving which root process connected would not be a
-// security boundary (simplification review item 4, 2026-09-30).
-type PeerPolicy struct{}
+// PeerPolicy admits root/root and, only for a v4 installation, one exact
+// non-root service UID/primary GID for runtime actions. Group membership alone
+// grants no authority; processes sharing the enrolled UID share its authority.
+type PeerPolicy struct{ runtime *RuntimePeerIdentity }
 
-// admittedPeer is a private fixture seam; production admits root/root only.
+// admittedPeer is a private fixture seam for the root identity (production 0/0).
 var admittedPeer = struct{ uid, gid uint32 }{0, 0}
 
-func (PeerPolicy) authorizes(ctx context.Context, peer Peer) bool {
-	return ctx != nil && ctx.Err() == nil && peer.pid > 1 && peer.uid == admittedPeer.uid && peer.gid == admittedPeer.gid
+func rootPeer(peer Peer) bool { return peer.uid == admittedPeer.uid && peer.gid == admittedPeer.gid }
+
+func (p PeerPolicy) authorizes(ctx context.Context, peer Peer) bool {
+	return ctx != nil && ctx.Err() == nil && peer.pid > 1 && (rootPeer(peer) || p.runtime.valid() && peer.uid == p.runtime.UID && peer.gid == p.runtime.GID)
+}
+
+func (p PeerPolicy) authorizesAction(ctx context.Context, peer Peer, action string) bool {
+	return p.authorizes(ctx, peer) && (rootPeer(peer) || isWorkspaceAction(action) || action == ActionInvocationStatus)
 }
 
 type Peer struct {
@@ -166,9 +183,10 @@ type Peer struct {
 // identity. A zero value cannot execute; callers cannot supply pid/uid/gid.
 // Its single-use guard is not durable idempotency: the shared job store owns it.
 type Invocation struct {
-	request actionabi.Request
-	peer    Peer
-	used    atomic.Bool
+	request     actionabi.Request
+	peer        Peer
+	runtimeOnly bool
+	used        atomic.Bool
 }
 
 func (*Invocation) String() string     { return "[host action invocation: redacted]" }

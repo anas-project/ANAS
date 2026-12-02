@@ -11,31 +11,36 @@ import (
 )
 
 // writeProblem literals are the console's user-facing error vocabulary. The
-// frontend holds its own zh/en table (CONSOLE-R-128) and falls back to the bare
-// enum when a code is missing, so a new route can silently ship an untranslated
-// English identifier into a P0 confirmation flow. This gate keeps the two sides
-// in step instead of relying on that fallback.
-func TestProblemCodesHaveBilingualConsoleMessages(t *testing.T) {
+// frontend holds its own table per interface language (CONSOLE-R-128,
+// CONSOLEUX-R-044) and falls back to the bare enum when a code is missing, so a
+// new route can silently ship an untranslated English identifier into a P0
+// confirmation flow. This gate keeps the two sides in step instead of relying
+// on that fallback.
+func TestProblemCodesHaveConsoleMessagesInEveryLanguage(t *testing.T) {
 	emitted := emittedProblemCodes(t)
 	if len(emitted) < 50 {
 		t.Fatalf("scanned %d problem codes, want the full handler vocabulary", len(emitted))
 	}
-	zh, en := consoleProblemMessageTables(t)
-	if len(zh) == 0 || len(en) == 0 {
-		t.Fatal("console problem message tables are empty")
-	}
-	var missing []string
-	for _, code := range emitted {
-		_, hasZH := zh[code]
-		_, hasEN := en[code]
-		if !hasZH || !hasEN {
-			missing = append(missing, code)
+	tables := consoleProblemMessageTables(t)
+	for _, language := range consoleLanguages {
+		table := tables[language]
+		if len(table) == 0 {
+			t.Fatalf("console problem message table %s is empty", language)
+		}
+		var missing []string
+		for _, code := range emitted {
+			if _, ok := table[code]; !ok {
+				missing = append(missing, code)
+			}
+		}
+		if len(missing) != 0 {
+			t.Fatalf("web/src/api/problems.ts has no %s message for: %s", language, strings.Join(missing, ", "))
 		}
 	}
-	if len(missing) != 0 {
-		t.Fatalf("web/src/api/problems.ts has no zh/en message for: %s", strings.Join(missing, ", "))
-	}
 }
+
+// The console's interface languages, matching web/src/i18n/locales.ts.
+var consoleLanguages = []string{"zh-CN", "zh-TW", "en", "ja", "ko", "fr", "de", "es"}
 
 var problemCodeLiteral = regexp.MustCompile(`writeProblem\((?:[^,]+,){2}\s*"([a-z][a-z0-9_]*)"`)
 
@@ -69,21 +74,17 @@ func emittedProblemCodes(t *testing.T) []string {
 
 var consoleMessageEntry = regexp.MustCompile(`(?m)^[ \t]+([a-z][a-z0-9_]*):\s*"`)
 
-// consoleProblemMessageTables reads the two locale objects without a Node
+// consoleProblemMessageTables reads the per-language objects without a Node
 // toolchain so the gate runs in the same `go test ./...` pass as the routes it
-// guards.
-func consoleProblemMessageTables(t *testing.T) (map[string]struct{}, map[string]struct{}) {
+// guards. The simplified-Chinese source block is `const zhCN = {...}`; every
+// other language is a `  <key>: {...},` entry of problemMessages.
+func consoleProblemMessageTables(t *testing.T) map[string]map[string]struct{} {
 	t.Helper()
 	body, err := os.ReadFile(filepath.Clean(filepath.Join(packageDirectory(t), "..", "..", "..", "web", "src", "api", "problems.ts")))
 	if err != nil {
 		t.Fatal(err)
 	}
 	source := string(body)
-	zhStart := strings.Index(source, "\n  zh: {")
-	enStart := strings.Index(source, "\n  en: {")
-	if zhStart < 0 || enStart < 0 || enStart < zhStart {
-		t.Fatal("problems.ts does not declare zh and en message tables in that order")
-	}
 	collect := func(section string) map[string]struct{} {
 		codes := map[string]struct{}{}
 		for _, match := range consoleMessageEntry.FindAllStringSubmatch(section, -1) {
@@ -91,7 +92,26 @@ func consoleProblemMessageTables(t *testing.T) (map[string]struct{}, map[string]
 		}
 		return codes
 	}
-	return collect(source[zhStart:enStart]), collect(source[enStart:])
+	section := func(open, close string) string {
+		start := strings.Index(source, open)
+		if start < 0 {
+			t.Fatalf("problems.ts does not declare %q", strings.TrimSpace(open))
+		}
+		end := strings.Index(source[start:], close)
+		if end < 0 {
+			t.Fatalf("problems.ts table %q is not closed", strings.TrimSpace(open))
+		}
+		return source[start : start+end]
+	}
+	tables := map[string]map[string]struct{}{"zh-CN": collect(section("\nconst zhCN = {", "\n}\n"))}
+	for _, language := range consoleLanguages[1:] {
+		key := language
+		if strings.Contains(language, "-") {
+			key = `"` + language + `"`
+		}
+		tables[language] = collect(section("\n  "+key+": {", "\n  },"))
+	}
+	return tables
 }
 
 func packageDirectory(t *testing.T) string {

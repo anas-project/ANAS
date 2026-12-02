@@ -34,7 +34,7 @@ func TestForgejoRecipeFreezesMirrorsForEveryTarget(t *testing.T) {
 			if err := yaml.Unmarshal(body, &recipe); err != nil {
 				t.Fatal(err)
 			}
-			if bytes.Equal(body, ordinary) || recipe.Source.URL != "https://mirrors.aliyun.com/debian" || recipe.Source.SkipVerification {
+			if bytes.Equal(body, ordinary) || recipe.Source.URL != "https://mirrors.tuna.tsinghua.edu.cn/debian" || recipe.Source.SkipVerification {
 				t.Fatal("source choice not frozen with signature verification")
 			}
 			if len(recipe.Actions) < 2 || recipe.Actions[0].Trigger != "post-unpack" {
@@ -44,7 +44,7 @@ func TestForgejoRecipeFreezesMirrorsForEveryTarget(t *testing.T) {
 			if err != nil || strings.TrimSpace(recipe.Actions[0].Action) != strings.TrimSpace(string(script)) {
 				t.Fatal("mirror script differs from release input", err)
 			}
-			if bytes.Contains(ordinary, []byte("mirrors.aliyun.com")) {
+			if bytes.Contains(ordinary, []byte("mirrors.tuna.tsinghua.edu.cn")) {
 				t.Fatal("default recipe changed mirror")
 			}
 		}
@@ -85,7 +85,7 @@ func TestForgejoMirrorsRewriteAPTFormatsWithoutChangingTrust(t *testing.T) {
 		}
 		for name, original := range files {
 			body, err := os.ReadFile(filepath.Join(apt, name))
-			want := strings.NewReplacer("http://deb.debian.org/", "https://mirrors.aliyun.com/", "https://deb.debian.org/", "https://mirrors.aliyun.com/", "https://security.debian.org/", "https://mirrors.aliyun.com/", "http://security.debian.org/", "https://mirrors.aliyun.com/").Replace(original)
+			want := strings.NewReplacer("http://deb.debian.org/", "https://mirrors.tuna.tsinghua.edu.cn/", "https://deb.debian.org/", "https://mirrors.tuna.tsinghua.edu.cn/", "https://security.debian.org/", "https://mirrors.tuna.tsinghua.edu.cn/", "http://security.debian.org/", "https://mirrors.tuna.tsinghua.edu.cn/").Replace(original)
 			if err != nil || string(body) != want {
 				t.Fatalf("source trust/suites drifted: %s", name)
 			}

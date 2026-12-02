@@ -35,7 +35,7 @@ func TestChineseAPTSourcesPreserveTrustAndCanSwitchBack(t *testing.T) {
 						if !bytes.Contains(body, zabblySource(recipe.Codename)) || !strings.Contains(text, "Signed-By: /usr/share/keyrings/") || !strings.Contains(text, recipe.Codename+"-security") {
 							t.Fatal("signatures or security suite lost")
 						}
-						if strings.Contains(text, "https://mirrors.aliyun.com/") != speedup {
+						if strings.Contains(text, "https://mirrors.tuna.tsinghua.edu.cn/") != speedup {
 							t.Fatal("wrong mirror policy")
 						}
 						if speedup {
@@ -44,14 +44,14 @@ func TestChineseAPTSourcesPreserveTrustAndCanSwitchBack(t *testing.T) {
 								paths = []string{"ubuntu", "ubuntu-ports"}
 							}
 							for _, path := range paths {
-								if !strings.Contains(text, "URIs: https://mirrors.aliyun.com/"+path+"\n") {
+								if !strings.Contains(text, "URIs: https://mirrors.tuna.tsinghua.edu.cn/"+path+"\n") {
 									t.Fatalf("missing mirror %s", path)
 								}
 							}
 						}
 					}
 					if strings.HasSuffix(file.Path, "anas.pref") && speedup {
-						for _, expected := range []string{"Package: incus incus-base incus-client\nPin: origin \"mirrors.aliyun.com\"\nPin-Priority: -1", "Package: *\nPin: origin \"mirrors.aliyun.com\"\nPin-Priority: 990", "Pin: origin \"pkgs.zabbly.com\"\nPin-Priority: 995"} {
+						for _, expected := range []string{"Package: incus incus-base incus-client\nPin: origin \"mirrors.tuna.tsinghua.edu.cn\"\nPin-Priority: -1", "Package: *\nPin: origin \"mirrors.tuna.tsinghua.edu.cn\"\nPin-Priority: 990", "Pin: origin \"pkgs.zabbly.com\"\nPin-Priority: 995"} {
 							if !strings.Contains(string(body), expected) {
 								t.Fatalf("pin missing: %s", expected)
 							}

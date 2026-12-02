@@ -1230,7 +1230,7 @@ func TestNativeLeaseNetworkDeploy(t *testing.T) {
 			args            []string
 		}{
 			{"traefik", "traefik", nil},
-			{"lego", "lego", []string{"--build-arg", "CHINESE_BUILD_SPEEDUP=true", "--build-arg", "APK_MIRROR_URL=https://mirrors.aliyun.com"}},
+			{"lego", "lego", []string{"--build-arg", "CHINESE_BUILD_SPEEDUP=true", "--build-arg", "APK_MIRROR_URL=https://mirrors.tuna.tsinghua.edu.cn"}},
 		} {
 			image := coreNativeComposeImage(t, filepath.Join(moduleRoot, build.module), "anas-"+build.module)
 			args := append([]string{"/usr/bin/docker", "build", "--build-arg", "DOCKER_HUB_REGISTRY=" + lnetMirror}, build.args...)

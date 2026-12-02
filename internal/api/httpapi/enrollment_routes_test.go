@@ -128,6 +128,59 @@ func TestEnrollmentHTTPFlowBindsServerTargetAndCreatesOwner(t *testing.T) {
 	}
 }
 
+// Once a certificate exists the plaintext side only redirects, so the token is
+// exchanged on the HTTPS origin itself and the handoff posts back there with
+// that origin's bootstrap cookies.
+func TestEnrollmentSameOriginExchangeIgnoresAndClearsBootstrapCookies(t *testing.T) {
+	store := openDirectAuthorizerStore(t)
+	origin := "https://anas.example"
+	bootstrap := prepareHTTPEnrollmentBootstrapAt(t, store, "txn-same-origin", origin)
+	state := StateEnrollment
+	handler := newEnrollmentTestHandler(t, store, &state, EnrollmentTarget{Origin: origin, SPKISHA256: enrollmentRouteTestSPKI})
+
+	issue := httptest.NewRequest(http.MethodPost, origin+consoleauth.EnrollmentHandoffRoute, nil)
+	issue.Header.Set("Origin", origin)
+	issue.Header.Set(csrfHeaderName, bootstrap.CSRFToken)
+	issue.AddCookie(&http.Cookie{Name: consoleauth.BootstrapSessionCookieName, Value: bootstrap.Token})
+	issueRecorder := httptest.NewRecorder()
+	handler.ServeHTTP(issueRecorder, issue)
+	if issueRecorder.Code != http.StatusCreated {
+		t.Fatalf("issue status = %d body=%s", issueRecorder.Code, issueRecorder.Body.String())
+	}
+	var handoff enrollmentHandoffResponse
+	if err := json.Unmarshal(issueRecorder.Body.Bytes(), &handoff); err != nil {
+		t.Fatal(err)
+	}
+
+	exchange := httptest.NewRequest(http.MethodPost, handoff.FormAction,
+		strings.NewReader(url.Values{"handoff": []string{handoff.Handoff}}.Encode()))
+	exchange.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	exchange.Header.Set("Origin", origin)
+	exchange.AddCookie(&http.Cookie{Name: consoleauth.BootstrapSessionCookieName, Value: bootstrap.Token})
+	exchange.AddCookie(&http.Cookie{Name: preAuthCSRFCookieName, Value: "ambient"})
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, exchange)
+	if recorder.Code != http.StatusSeeOther {
+		t.Fatalf("same-origin exchange status = %d body=%s", recorder.Code, recorder.Body.String())
+	}
+	findResponseCookie(t, recorder.Result(), consoleauth.EnrollmentSessionCookieName)
+	if expired := findResponseCookie(t, recorder.Result(), consoleauth.BootstrapSessionCookieName); expired.MaxAge != -1 || expired.Value != "" {
+		t.Fatalf("bootstrap cookie not cleared: %#v", expired)
+	}
+
+	// Authorization stays forbidden on the same origin.
+	authorized := httptest.NewRequest(http.MethodPost, handoff.FormAction,
+		strings.NewReader(url.Values{"handoff": []string{"unused"}}.Encode()))
+	authorized.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	authorized.Header.Set("Origin", origin)
+	authorized.Header.Set("Authorization", "Bearer ambient")
+	authorizedRecorder := httptest.NewRecorder()
+	handler.ServeHTTP(authorizedRecorder, authorized)
+	if authorizedRecorder.Code != http.StatusBadRequest {
+		t.Fatalf("same-origin Authorization status = %d body=%s", authorizedRecorder.Code, authorizedRecorder.Body.String())
+	}
+}
+
 func TestEnrollmentExchangeRejectsAmbientCredentialsAndMalformedFormWithoutConsumption(t *testing.T) {
 	for _, mutate := range []func(*http.Request){
 		func(request *http.Request) { request.Header.Set("Cookie", "unrelated=value") },
@@ -283,6 +336,11 @@ func TestEnrollmentOwnerRequiresCookieHeaderMatchAndServerBoundCSRF(t *testing.T
 
 func prepareHTTPEnrollmentBootstrap(t *testing.T, store *consoleauth.Store, transactionID string) consoleauth.BootstrapSessionCredential {
 	t.Helper()
+	return prepareHTTPEnrollmentBootstrapAt(t, store, transactionID, "http://nas.example")
+}
+
+func prepareHTTPEnrollmentBootstrapAt(t *testing.T, store *consoleauth.Store, transactionID, origin string) consoleauth.BootstrapSessionCredential {
+	t.Helper()
 	issued, err := store.IssueBootstrapToken(context.Background(), consoleauth.IssueBootstrapTokenRequest{
 		TransactionID: transactionID, State: consoleauth.StateBootstrap,
 		AllowedRoutes: []string{consoleauth.EnrollmentHandoffRoute},
@@ -291,7 +349,7 @@ func prepareHTTPEnrollmentBootstrap(t *testing.T, store *consoleauth.Store, tran
 		t.Fatal(err)
 	}
 	session, err := store.ExchangeBootstrapToken(context.Background(), consoleauth.ExchangeBootstrapTokenRequest{
-		Token: issued.Token, Origin: "http://nas.example",
+		Token: issued.Token, Origin: origin,
 	})
 	if err != nil {
 		t.Fatal(err)

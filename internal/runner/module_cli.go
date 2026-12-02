@@ -510,6 +510,11 @@ func resolveRemoteModuleLock(workspace, configPath, moduleRoot string, lock *mod
 		workspace: workspace, base: stateDir(workspace), cfgPath: configPath,
 		cfg: cfg, reg: reg, contracts: contracts, lock: lock,
 		resolvedBindings: map[string]map[string]string{},
+		// The lock records which Module releases the selection needs. It is
+		// refreshed right after Module selection, before the next step
+		// chooses providers such as the DNS provider; those choices are
+		// checked when planning.
+		allowUnresolvedInputBindings: true,
 	}
 	a.env, a.envOwner = configBaseEnvWithRegistry(cfg, reg)
 	if err := a.loadImportedSecrets(); err != nil {

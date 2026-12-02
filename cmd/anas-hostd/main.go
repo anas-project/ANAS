@@ -12,6 +12,7 @@ import (
 	"syscall"
 
 	"github.com/anas-project/ANAS/internal/buildinfo"
+	"github.com/anas-project/ANAS/internal/consoleconfig"
 	"github.com/anas-project/ANAS/internal/hostaction"
 	"github.com/anas-project/ANAS/internal/incusprovision"
 )
@@ -31,12 +32,12 @@ var restoreNetwork = func(ctx context.Context) error {
 
 func run(ctx context.Context, args []string, out, diagnostic io.Writer, serve func(context.Context) error) int {
 	if len(args) != 1 {
-		fmt.Fprintln(diagnostic, "usage: anas-hostd --serve | --actions | --version | --restore-network")
+		fmt.Fprintln(diagnostic, "usage: anas-hostd --serve | --actions | --version | --restore-network | --runtime-write-profile")
 		return 2
 	}
 	switch args[0] {
 	case "--help", "-h":
-		fmt.Fprintln(out, "usage: anas-hostd --serve | --actions | --version | --restore-network")
+		fmt.Fprintln(out, "usage: anas-hostd --serve | --actions | --version | --restore-network | --runtime-write-profile")
 		return 0
 	case "--version":
 		if json.NewEncoder(out).Encode(map[string]string{"version": buildinfo.Version, "commit": buildinfo.Commit}) != nil {
@@ -45,6 +46,24 @@ func run(ctx context.Context, args []string, out, diagnostic io.Writer, serve fu
 		return 0
 	case "--actions":
 		if json.NewEncoder(out).Encode(map[string]any{"source": "compiled-host", "installation_verified": false, "version": buildinfo.Version, "commit": buildinfo.Commit, "actions": hostaction.Catalog()}) != nil {
+			return 1
+		}
+		return 0
+	case "--runtime-write-profile":
+		if os.Getuid() != 0 || os.Geteuid() != 0 {
+			return 1
+		}
+		config, err := consoleconfig.LoadService("/etc/anas/anasd.yml")
+		if err != nil {
+			fmt.Fprintln(diagnostic, "runtime write profile unavailable")
+			return 1
+		}
+		profile, err := hostaction.RuntimeWriteProfile(config)
+		if err != nil {
+			fmt.Fprintln(diagnostic, "runtime write profile unavailable")
+			return 1
+		}
+		if _, err := io.WriteString(out, profile); err != nil {
 			return 1
 		}
 		return 0

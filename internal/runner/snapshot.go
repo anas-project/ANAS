@@ -116,7 +116,8 @@ type snapshotMeta struct {
 	// userdata and a snapshot that does not say so is claiming more than it
 	// has: a restore would report success while leaving the largest tree in
 	// the workspace untouched, and nothing on disk would record that.
-	Coverage []snapshotCoverage `yaml:"coverage,omitempty" json:"coverage,omitempty"`
+	Coverage    []snapshotCoverage   `yaml:"coverage,omitempty" json:"coverage,omitempty"`
+	UserVolumes []snapshotUserVolume `yaml:"user_volumes,omitempty" json:"user_volumes,omitempty"`
 	// Complete is written last. Anything without it is the debris of an
 	// interrupted create and must never be restored.
 	Complete bool `yaml:"complete" json:"complete"`
@@ -202,7 +203,7 @@ func loadSnapshotAt(root string) (*snapshotMeta, error) {
 	if err := readYAML(snapshotMetaFile(root), &meta); err != nil {
 		return nil, err
 	}
-	if meta.APIVersion != snapshotAPIVersion {
+	if err := validateSnapshotVolumeVersion(meta); err != nil {
 		return nil, fmt.Errorf("unsupported snapshot api_version %q", meta.APIVersion)
 	}
 	return &meta, nil
@@ -283,6 +284,9 @@ type snapshotOptions struct {
 	// Prepared before compose down, while old containers still prove their
 	// actual image IDs. Manual snapshots can collect it while containers exist.
 	imageInventory *snapshotImageInventory
+	// Called only after all included parent and managed child trees are frozen.
+	// The existing stop owner can resume writers before content hashing.
+	afterCapture func() error
 }
 
 func snapshotProgress(opts snapshotOptions, phase string, current, total int64, unit string) {
@@ -302,6 +306,26 @@ func createSnapshot(workspace string, opts snapshotOptions) (*snapshotMeta, erro
 	if err := btrfsSubvolumeShow(source); err != nil {
 		return nil, preconditionErrorf("not_btrfs",
 			"%s is not a Btrfs subvolume, so no snapshot can be taken from it: %v", source, err)
+	}
+	userSource := userDataDir(workspace)
+	var userVolumes []snapshotUserVolume
+	if opts.includeUserData {
+		var err error
+		userVolumes, err = snapshotVolumes(opts.ctx, userSource)
+		if err != nil {
+			if opts.ctx != nil && opts.ctx.Err() != nil {
+				return nil, opts.ctx.Err()
+			}
+			return nil, preconditionErrorf("userdata_snapshot_coverage_incomplete", "%v", err)
+		}
+	}
+	if opts.includeUserData && exists(userSource) && btrfsSubvolumeShow(userSource) == nil {
+		if err := snapshotUserDataCoverageCheck(opts.ctx, userSource); err != nil {
+			if opts.ctx != nil && opts.ctx.Err() != nil {
+				return nil, opts.ctx.Err()
+			}
+			return nil, preconditionErrorf("userdata_snapshot_coverage_incomplete", "%v", err)
+		}
 	}
 	active, err := loadActiveState(base)
 	if err != nil {
@@ -405,7 +429,6 @@ func createSnapshot(workspace string, opts snapshotOptions) (*snapshotMeta, erro
 	}
 	coverage := []snapshotCoverage{{Tree: snapshotTreeData, Path: source, Captured: true}}
 
-	userSource := userDataDir(workspace)
 	userEntry := snapshotCoverage{Tree: snapshotTreeUserData, Path: userSource}
 	switch {
 	case !opts.includeUserData:
@@ -426,6 +449,20 @@ func createSnapshot(workspace string, opts snapshotOptions) (*snapshotMeta, erro
 		userEntry.Captured = true
 	}
 	coverage = append(coverage, userEntry)
+	if len(userVolumes) > 0 {
+		if !userEntry.Captured {
+			cleanup()
+			return nil, preconditionErrorf("userdata_snapshot_coverage_incomplete", "managed user volumes require their parent capture")
+		}
+		userVolumes, err = captureUserVolumes(opts, tmp, userSource, userVolumes)
+		if err != nil {
+			cleanup()
+			if opts.ctx != nil && opts.ctx.Err() != nil {
+				return nil, opts.ctx.Err()
+			}
+			return nil, failuref("userdata_snapshot_failed", "%v", err)
+		}
+	}
 
 	manifest, err := loadDeploymentManifest(artifact)
 	if err != nil {
@@ -455,6 +492,10 @@ func createSnapshot(workspace string, opts snapshotOptions) (*snapshotMeta, erro
 		FromDeployment: opts.from, ToDeployment: opts.to,
 		DeploymentID: deploymentID, ConfigDigest: configDigest, LockDigest: lockDigest,
 		Modules: modules, ArtifactCopy: method, Coverage: coverage, Complete: false,
+		UserVolumes: userVolumes,
+	}
+	if len(userVolumes) > 0 {
+		meta.APIVersion = snapshotVolumesAPIVersion
 	}
 	if err := writeYAMLAtomic(snapshotMetaFile(tmp), &meta, 0600); err != nil {
 		cleanup()
@@ -610,7 +651,7 @@ func fsyncTree(root string) error {
 		}
 		// The data subvolume is a read-only Btrfs snapshot; it is durable by
 		// construction and its files cannot be opened for the sync anyway.
-		if path == snapshotDataPath(root) {
+		if path == snapshotDataPath(root) || path == snapshotUserDataPath(root) || filepath.Dir(path) == userVolumesPath(root) {
 			return filepath.SkipDir
 		}
 		if !d.IsDir() && !d.Type().IsRegular() {
@@ -651,6 +692,9 @@ func removeSnapshotTree(root string) error {
 }
 
 func removeSnapshotTreeWithOptions(root string, opts snapshotOptions) error {
+	if err := removeUserVolumeCaptures(root, opts); err != nil {
+		return err
+	}
 	// Every captured tree, not just data: a received or snapshotted subvolume
 	// is read-only, so os.RemoveAll cannot touch what is inside it and the
 	// delete fails with a bare "Read-only file system". Missing userdata here
@@ -887,9 +931,19 @@ func verifySnapshot(workspace string, meta snapshotMeta) []snapshotProblem {
 	add := func(code, format string, args ...any) {
 		problems = append(problems, snapshotProblem{ID: meta.ID, Code: code, Message: fmt.Sprintf(format, args...)})
 	}
-	if meta.APIVersion != snapshotAPIVersion {
+	if validateSnapshotVolumeVersion(meta) != nil {
 		add("metadata_unreadable", "%s has no readable snapshot.yml", root)
 		return problems
+	}
+	if meta.capturedTree(snapshotTreeUserData) {
+		if info, err := os.Lstat(snapshotUserDataPath(root)); err != nil || !info.IsDir() {
+			add("userdata_incomplete", "captured userdata directory missing")
+		}
+		if err := verifyCapturedUserVolumes(context.Background(), root, meta.UserVolumes); err != nil {
+			add("user_volumes_incomplete", "%v", err)
+		}
+	} else if exists(userVolumesPath(root)) {
+		add("user_volumes_incomplete", "unlisted managed volume payload")
 	}
 	if !meta.Complete {
 		add("snapshot_incomplete", "%s is the debris of an interrupted create and cannot be restored", meta.ID)

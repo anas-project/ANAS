@@ -1,0 +1,385 @@
+# Console names, help and settings layout for the deployment's own parameters
+# (CONSOLEUX-R-030). Every built-in parameter needs all eight languages.
+
+parameters:
+  base_domain:
+    group: access
+    format: dns_name
+    label:
+      zh-CN: "应用基础域名"
+      zh-TW: "應用基礎網域"
+      en: "Application base domain"
+      ja: "アプリケーションのベースドメイン"
+      ko: "애플리케이션 기본 도메인"
+      fr: "Domaine de base des applications"
+      de: "Basisdomäne der Anwendungen"
+      es: "Dominio base de las aplicaciones"
+    help:
+      zh-CN: "所有应用网址、单点登录地址、证书和公网 DNS 都基于此域名；Samba 目录域名单独配置。"
+      zh-TW: "所有應用網址、單一登入位址、憑證與公開 DNS 都以此網域為基礎；Samba 目錄網域另行設定。"
+      en: "Every application URL, single sign-on address, certificate and public DNS record is built on this domain; the Samba directory domain is set separately."
+      ja: "すべてのアプリの URL、シングルサインオンのアドレス、証明書、公開 DNS はこのドメインを基にします。Samba ディレクトリのドメインは別に設定します。"
+      ko: "모든 애플리케이션 URL, 통합 로그인 주소, 인증서와 공개 DNS가 이 도메인을 기준으로 합니다. Samba 디렉터리 도메인은 따로 설정합니다."
+      fr: "Toutes les URL d’application, adresses d’authentification unique, certificats et enregistrements DNS publics reposent sur ce domaine ; le domaine d’annuaire Samba se règle à part."
+      de: "Alle Anwendungs-URLs, Single-Sign-on-Adressen, Zertifikate und öffentlichen DNS-Einträge bauen auf dieser Domäne auf; die Samba-Verzeichnisdomäne wird getrennt eingestellt."
+      es: "Todas las URL de aplicaciones, direcciones de inicio de sesión único, certificados y registros DNS públicos se basan en este dominio; el dominio del directorio Samba se configura aparte."
+  chinese_build_speedup:
+    group: features
+    advanced: true
+    label:
+      zh-CN: "本地构建使用国内镜像"
+      zh-TW: "本機建置使用中國鏡像"
+      en: "Use China mirrors for local builds"
+      ja: "ローカルビルドに中国のミラーを使う"
+      ko: "로컬 빌드에 중국 미러 사용"
+      fr: "Miroirs chinois pour les compilations locales"
+      de: "Chinesische Spiegel für lokale Builds"
+      es: "Réplicas chinas para compilaciones locales"
+    help:
+      zh-CN: "本机构建镜像时改用国内软件源；修改后需执行 anas apply --build 重新构建。"
+      zh-TW: "本機建置映像檔時改用中國的軟體來源；修改後需執行 anas apply --build 重新建置。"
+      en: "Uses mirrors in mainland China when images are built on this host; run anas apply --build after changing it."
+      ja: "このホストでイメージをビルドするときに中国本土のミラーを使います。変更後は anas apply --build を実行してください。"
+      ko: "이 호스트에서 이미지를 빌드할 때 중국 본토 미러를 사용합니다. 변경 후 anas apply --build를 실행하세요."
+      fr: "Utilise des miroirs en Chine continentale pour les images compilées sur cet hôte ; exécutez anas apply --build après modification."
+      de: "Verwendet Spiegel in Festlandchina, wenn Images auf diesem Host gebaut werden; führen Sie danach anas apply --build aus."
+      es: "Usa réplicas de China continental al compilar imágenes en este host; ejecute anas apply --build tras cambiarlo."
+  chinese_speedup:
+    group: features
+    label:
+      zh-CN: "使用国内镜像加速"
+      zh-TW: "使用中國鏡像加速"
+      en: "Use China mirrors"
+      ja: "中国のミラーで高速化"
+      ko: "중국 미러로 가속"
+      fr: "Accélérer avec des miroirs chinois"
+      de: "Chinesische Spiegel verwenden"
+      es: "Acelerar con réplicas chinas"
+    help:
+      zh-CN: "改用国内发布的镜像和下载源，适合中国大陆网络；无需本地构建。"
+      zh-TW: "改用中國發布的映像檔與下載來源，適合中國大陸網路；不需要本機建置。"
+      en: "Switches to images and download sources published in China for networks in mainland China; no local build is needed."
+      ja: "中国本土のネットワーク向けに、中国で公開されたイメージとダウンロード元に切り替えます。ローカルビルドは不要です。"
+      ko: "중국 본토 네트워크를 위해 중국에 게시된 이미지와 다운로드 소스로 전환합니다. 로컬 빌드는 필요 없습니다."
+      fr: "Bascule vers les images et sources de téléchargement publiées en Chine, pour les réseaux de Chine continentale ; aucune compilation locale n’est nécessaire."
+      de: "Wechselt für Netze in Festlandchina auf in China veröffentlichte Images und Downloadquellen; kein lokaler Build nötig."
+      es: "Cambia a imágenes y fuentes de descarga publicadas en China, para redes de China continental; no requiere compilación local."
+  container_prefix:
+    group: other
+    advanced: true
+    label:
+      zh-CN: "容器名前缀"
+      zh-TW: "容器名稱前綴"
+      en: "Container name prefix"
+      ja: "コンテナー名の接頭辞"
+      ko: "컨테이너 이름 접두사"
+      fr: "Préfixe des noms de conteneurs"
+      de: "Präfix der Containernamen"
+      es: "Prefijo de nombres de contenedores"
+    help:
+      zh-CN: "用于 Compose 项目名和容器名；同一台 Docker 上的不同 workspace 必须不同。修改会生成另一组容器。"
+      zh-TW: "用於 Compose 專案名稱與容器名稱；同一台 Docker 上的不同 workspace 必須不同。修改會產生另一組容器。"
+      en: "Used for Compose project and container names; each workspace on one Docker host needs its own. Changing it creates a separate set of containers."
+      ja: "Compose のプロジェクト名とコンテナー名に使われます。同じ Docker 上の workspace ごとに異なる値が必要です。変更すると別のコンテナー群が作られます。"
+      ko: "Compose 프로젝트 이름과 컨테이너 이름에 쓰입니다. 같은 Docker의 workspace마다 달라야 하며, 바꾸면 별도의 컨테이너 묶음이 만들어집니다."
+      fr: "Sert aux noms de projets Compose et de conteneurs ; chaque workspace d’un même hôte Docker a besoin du sien. Le modifier crée un autre ensemble de conteneurs."
+      de: "Für Compose-Projekt- und Containernamen; jeder Workspace auf demselben Docker-Host braucht ein eigenes. Eine Änderung erzeugt einen neuen Satz Container."
+      es: "Se usa en los nombres de proyecto de Compose y de contenedores; cada workspace del mismo Docker necesita uno distinto. Cambiarlo crea otro conjunto de contenedores."
+  default_language:
+    group: localization
+    advanced: true
+    format: language_tag
+    label:
+      zh-CN: "默认界面语言"
+      zh-TW: "預設介面語言"
+      en: "Default interface language"
+      ja: "既定の表示言語"
+      ko: "기본 인터페이스 언어"
+      fr: "Langue d’interface par défaut"
+      de: "Standardsprache der Oberfläche"
+      es: "Idioma predeterminado de la interfaz"
+    help:
+      zh-CN: "支持的应用默认使用的界面语言；只认浏览器语言或固定语言的应用不受影响。"
+      zh-TW: "支援的應用預設使用的介面語言；只依瀏覽器語言或固定語言的應用不受影響。"
+      en: "Interface language applications use by default where supported; applications that follow only the browser or a fixed language ignore it."
+      ja: "対応するアプリが既定で使う表示言語です。ブラウザーの言語や固定言語だけに従うアプリには影響しません。"
+      ko: "지원하는 애플리케이션이 기본으로 쓰는 인터페이스 언어입니다. 브라우저 언어나 고정 언어만 따르는 앱에는 영향이 없습니다."
+      fr: "Langue d’interface utilisée par défaut par les applications compatibles ; celles qui suivent seulement le navigateur ou une langue fixe l’ignorent."
+      de: "Oberflächensprache, die unterstützte Anwendungen standardmäßig verwenden; Anwendungen mit Browser- oder fester Sprache ignorieren sie."
+      es: "Idioma de interfaz que usan por defecto las aplicaciones compatibles; las que siguen solo al navegador o un idioma fijo lo ignoran."
+  default_locale:
+    group: localization
+    advanced: true
+    format: locale
+    label:
+      zh-CN: "默认地区格式"
+      zh-TW: "預設地區格式"
+      en: "Default regional format"
+      ja: "既定の地域形式"
+      ko: "기본 지역 형식"
+      fr: "Format régional par défaut"
+      de: "Standard-Regionalformat"
+      es: "Formato regional predeterminado"
+    help:
+      zh-CN: "日期、数字等区域格式的默认值，与界面语言分开设置。"
+      zh-TW: "日期、數字等地區格式的預設值，與介面語言分開設定。"
+      en: "Default for dates, numbers and other regional formats, set separately from the interface language."
+      ja: "日付や数値などの地域形式の既定値です。表示言語とは別に設定します。"
+      ko: "날짜, 숫자 등 지역 형식의 기본값으로, 인터페이스 언어와 별도로 설정합니다."
+      fr: "Valeur par défaut des dates, nombres et autres formats régionaux, distincte de la langue d’interface."
+      de: "Standard für Datums-, Zahlen- und andere Regionalformate, getrennt von der Oberflächensprache."
+      es: "Valor predeterminado de fechas, números y otros formatos regionales, independiente del idioma de la interfaz."
+  dns_server:
+    group: access
+    advanced: true
+    label:
+      zh-CN: "容器 DNS 服务器"
+      zh-TW: "容器 DNS 伺服器"
+      en: "Container DNS server"
+      ja: "コンテナーの DNS サーバー"
+      ko: "컨테이너 DNS 서버"
+      fr: "Serveur DNS des conteneurs"
+      de: "DNS-Server der Container"
+      es: "Servidor DNS de los contenedores"
+    help:
+      zh-CN: "容器解析外部域名时使用的上游 DNS 地址，在容器创建时写入。"
+      zh-TW: "容器解析外部網域時使用的上游 DNS 位址，在容器建立時寫入。"
+      en: "Upstream DNS address containers use for outside names; applied when containers are created."
+      ja: "コンテナーが外部の名前を解決するときに使う上流 DNS のアドレスです。コンテナー作成時に反映されます。"
+      ko: "컨테이너가 외부 이름을 조회할 때 쓰는 상위 DNS 주소로, 컨테이너를 만들 때 적용됩니다."
+      fr: "Adresse DNS amont utilisée par les conteneurs pour les noms externes ; appliquée à leur création."
+      de: "Upstream-DNS-Adresse, mit der Container externe Namen auflösen; wird beim Anlegen der Container gesetzt."
+      es: "Dirección DNS ascendente que usan los contenedores para nombres externos; se aplica al crearlos."
+  email:
+    group: identity
+    label:
+      zh-CN: "管理员邮箱"
+      zh-TW: "管理員電子郵件"
+      en: "Administrator email"
+      ja: "管理者のメールアドレス"
+      ko: "관리자 이메일"
+      fr: "E-mail de l’administrateur"
+      de: "Administrator-E-Mail"
+      es: "Correo del administrador"
+    help:
+      zh-CN: "用于证书申请等通知的联系邮箱。"
+      zh-TW: "用於憑證申請等通知的聯絡信箱。"
+      en: "Contact address for notices such as certificate registration."
+      ja: "証明書の申請などの通知に使う連絡先アドレスです。"
+      ko: "인증서 신청 등 알림에 쓰는 연락처 주소입니다."
+      fr: "Adresse de contact pour les avis, par exemple l’inscription des certificats."
+      de: "Kontaktadresse für Hinweise, etwa bei der Zertifikatsregistrierung."
+      es: "Dirección de contacto para avisos como el registro de certificados."
+  host_ip:
+    group: access
+    format: ipv4
+    advanced: true
+    label:
+      zh-CN: "宿主机 IP"
+      zh-TW: "主機 IP"
+      en: "Host IP address"
+      ja: "ホストの IP アドレス"
+      ko: "호스트 IP 주소"
+      fr: "Adresse IP de l’hôte"
+      de: "IP-Adresse des Hosts"
+      es: "Dirección IP del host"
+    help:
+      zh-CN: "本机在局域网中的 IPv4 地址；留空时自动探测。"
+      zh-TW: "本機在區域網路中的 IPv4 位址；留空時自動偵測。"
+      en: "This host's IPv4 address on the LAN; detected automatically when left empty."
+      ja: "LAN でのこのホストの IPv4 アドレスです。空欄なら自動検出します。"
+      ko: "LAN에서 이 호스트의 IPv4 주소입니다. 비워 두면 자동으로 감지합니다."
+      fr: "Adresse IPv4 de cet hôte sur le réseau local ; détectée automatiquement si vide."
+      de: "IPv4-Adresse dieses Hosts im LAN; wird automatisch ermittelt, wenn leer."
+      es: "Dirección IPv4 de este host en la LAN; se detecta automáticamente si se deja vacía."
+  host_lan_arp_check:
+    group: access
+    advanced: true
+    label:
+      zh-CN: "占用前检查局域网地址"
+      zh-TW: "佔用前檢查區域網路位址"
+      en: "Check LAN address before use"
+      ja: "使用前に LAN アドレスを確認"
+      ko: "사용 전 LAN 주소 확인"
+      fr: "Vérifier l’adresse LAN avant usage"
+      de: "LAN-Adresse vor Nutzung prüfen"
+      es: "Comprobar la dirección LAN antes de usarla"
+    help:
+      zh-CN: "占用局域网地址前先探测是否已有设备在用；未设置时默认探测。"
+      zh-TW: "佔用區域網路位址前先偵測是否已有裝置使用；未設定時預設偵測。"
+      en: "Probes whether a device already uses a LAN address before taking it; probing is on when unset."
+      ja: "LAN アドレスを使う前に、ほかの機器が使用中かどうかを確認します。未設定なら確認します。"
+      ko: "LAN 주소를 쓰기 전에 다른 장치가 사용 중인지 확인합니다. 설정하지 않으면 확인합니다."
+      fr: "Vérifie qu’aucun appareil n’utilise déjà une adresse LAN avant de la prendre ; activé si non défini."
+      de: "Prüft vor der Übernahme einer LAN-Adresse, ob ein Gerät sie bereits nutzt; ohne Angabe aktiv."
+      es: "Comprueba si algún dispositivo ya usa una dirección LAN antes de tomarla; activado si no se define."
+  host_lan_bridge_ip:
+    group: access
+    format: ipv4
+    advanced: true
+    label:
+      zh-CN: "宿主机局域网桥接地址"
+      zh-TW: "主機區域網路橋接位址"
+      en: "Host LAN bridge address"
+      ja: "ホスト側 LAN ブリッジのアドレス"
+      ko: "호스트 LAN 브리지 주소"
+      fr: "Adresse du pont LAN de l’hôte"
+      de: "LAN-Bridge-Adresse des Hosts"
+      es: "Dirección del puente LAN del host"
+    help:
+      zh-CN: "宿主机与直连局域网的容器通信时使用的桥接地址，创建桥接时生效。"
+      zh-TW: "主機與直連區域網路的容器通訊時使用的橋接位址，建立橋接時生效。"
+      en: "Address the host uses to reach containers attached directly to the LAN; applied when the bridge is created."
+      ja: "LAN に直接つながるコンテナーとホストが通信するときに使うブリッジのアドレスです。ブリッジ作成時に反映されます。"
+      ko: "LAN에 직접 연결된 컨테이너와 호스트가 통신할 때 쓰는 브리지 주소로, 브리지를 만들 때 적용됩니다."
+      fr: "Adresse par laquelle l’hôte joint les conteneurs reliés directement au LAN ; appliquée à la création du pont."
+      de: "Adresse, über die der Host direkt ans LAN angebundene Container erreicht; wird beim Anlegen der Bridge gesetzt."
+      es: "Dirección con la que el host alcanza los contenedores conectados directamente a la LAN; se aplica al crear el puente."
+  host_lan_ip:
+    group: access
+    format: ipv4
+    advanced: true
+    label:
+      zh-CN: "直连局域网的容器地址"
+      zh-TW: "直連區域網路的容器位址"
+      en: "LAN address for directly attached containers"
+      ja: "LAN に直結するコンテナーのアドレス"
+      ko: "LAN 직결 컨테이너 주소"
+      fr: "Adresse LAN des conteneurs reliés directement"
+      de: "LAN-Adresse direkt angebundener Container"
+      es: "Dirección LAN de los contenedores conectados directamente"
+    help:
+      zh-CN: "需要直连局域网的容器使用的固定地址；修改后需重新登记目录中的 DNS 记录。"
+      zh-TW: "需要直連區域網路的容器使用的固定位址；修改後需重新登記目錄中的 DNS 紀錄。"
+      en: "Fixed address for containers that sit directly on the LAN; the directory's DNS record must be registered again after a change."
+      ja: "LAN に直接置くコンテナーの固定アドレスです。変更後はディレクトリの DNS レコードを登録し直す必要があります。"
+      ko: "LAN에 직접 연결되는 컨테이너의 고정 주소입니다. 변경하면 디렉터리의 DNS 레코드를 다시 등록해야 합니다."
+      fr: "Adresse fixe des conteneurs placés directement sur le LAN ; l’enregistrement DNS de l’annuaire doit être refait après modification."
+      de: "Feste Adresse für Container direkt im LAN; nach einer Änderung muss der DNS-Eintrag des Verzeichnisses neu registriert werden."
+      es: "Dirección fija de los contenedores situados directamente en la LAN; tras cambiarla hay que volver a registrar el DNS del directorio."
+  ipv4:
+    group: access
+    advanced: true
+    label:
+      zh-CN: "启用 IPv4"
+      zh-TW: "啟用 IPv4"
+      en: "Enable IPv4"
+      ja: "IPv4 を有効にする"
+      ko: "IPv4 사용"
+      fr: "Activer IPv4"
+      de: "IPv4 aktivieren"
+      es: "Activar IPv4"
+    help:
+      zh-CN: "为容器网络分配 IPv4 地址。"
+      zh-TW: "為容器網路分配 IPv4 位址。"
+      en: "Gives container networks IPv4 addresses."
+      ja: "コンテナーのネットワークに IPv4 アドレスを割り当てます。"
+      ko: "컨테이너 네트워크에 IPv4 주소를 할당합니다."
+      fr: "Attribue des adresses IPv4 aux réseaux de conteneurs."
+      de: "Vergibt IPv4-Adressen an Containernetze."
+      es: "Asigna direcciones IPv4 a las redes de contenedores."
+  ipv6:
+    group: access
+    advanced: true
+    label:
+      zh-CN: "启用 IPv6"
+      zh-TW: "啟用 IPv6"
+      en: "Enable IPv6"
+      ja: "IPv6 を有効にする"
+      ko: "IPv6 사용"
+      fr: "Activer IPv6"
+      de: "IPv6 aktivieren"
+      es: "Activar IPv6"
+    help:
+      zh-CN: "为容器网络分配 IPv6 地址。"
+      zh-TW: "為容器網路分配 IPv6 位址。"
+      en: "Gives container networks IPv6 addresses."
+      ja: "コンテナーのネットワークに IPv6 アドレスを割り当てます。"
+      ko: "컨테이너 네트워크에 IPv6 주소를 할당합니다."
+      fr: "Attribue des adresses IPv6 aux réseaux de conteneurs."
+      de: "Vergibt IPv6-Adressen an Containernetze."
+      es: "Asigna direcciones IPv6 a las redes de contenedores."
+  network_prefix:
+    group: other
+    advanced: true
+    label:
+      zh-CN: "Docker 网络名前缀"
+      zh-TW: "Docker 網路名稱前綴"
+      en: "Docker network name prefix"
+      ja: "Docker ネットワーク名の接頭辞"
+      ko: "Docker 네트워크 이름 접두사"
+      fr: "Préfixe des réseaux Docker"
+      de: "Präfix der Docker-Netze"
+      es: "Prefijo de las redes de Docker"
+    help:
+      zh-CN: "本 workspace 创建的 Docker 网络名称前缀；同一台 Docker 上的不同 workspace 应各不相同。"
+      zh-TW: "本 workspace 建立的 Docker 網路名稱前綴；同一台 Docker 上的不同 workspace 應各不相同。"
+      en: "Prefix for Docker networks this workspace creates; workspaces on one Docker host should each use their own."
+      ja: "この workspace が作る Docker ネットワーク名の接頭辞です。同じ Docker 上の workspace ごとに変えてください。"
+      ko: "이 workspace가 만드는 Docker 네트워크 이름의 접두사입니다. 같은 Docker의 workspace마다 달라야 합니다."
+      fr: "Préfixe des réseaux Docker créés par ce workspace ; chaque workspace d’un même hôte Docker doit avoir le sien."
+      de: "Präfix der von diesem Workspace angelegten Docker-Netze; jeder Workspace auf einem Docker-Host sollte ein eigenes haben."
+      es: "Prefijo de las redes de Docker que crea este workspace; cada workspace del mismo Docker debe usar uno propio."
+  temp_path:
+    group: storage
+    advanced: true
+    label:
+      zh-CN: "临时文件根目录"
+      zh-TW: "暫存檔根目錄"
+      en: "Temporary files root"
+      ja: "一時ファイルのルート"
+      ko: "임시 파일 루트"
+      fr: "Racine des fichiers temporaires"
+      de: "Stammverzeichnis für temporäre Dateien"
+      es: "Raíz de archivos temporales"
+    help:
+      zh-CN: "各 Module 临时文件所在的宿主机目录；修改会依次重启所有已启用的 Module 并中断会话。默认是 workspace 下的 tmp 目录。"
+      zh-TW: "各 Module 暫存檔所在的主機目錄；修改會依序重新啟動所有已啟用的 Module 並中斷工作階段。預設為 workspace 下的 tmp 目錄。"
+      en: "Host directory for every Module's temporary files; changing it restarts all enabled Modules in turn and interrupts sessions. Defaults to tmp inside the workspace."
+      ja: "各 Module の一時ファイルを置くホストのディレクトリです。変更すると有効なすべての Module が順に再起動し、セッションが中断されます。既定は workspace 内の tmp です。"
+      ko: "각 Module의 임시 파일이 놓이는 호스트 디렉터리입니다. 바꾸면 활성화된 모든 Module이 차례로 다시 시작되고 세션이 끊깁니다. 기본값은 workspace 안의 tmp입니다."
+      fr: "Répertoire de l’hôte pour les fichiers temporaires des Modules ; le changer redémarre tour à tour tous les Modules actifs et interrompt les sessions. Par défaut, tmp dans le workspace."
+      de: "Host-Verzeichnis für die temporären Dateien aller Module; eine Änderung startet alle aktiven Module nacheinander neu und unterbricht Sitzungen. Standard ist tmp im Workspace."
+      es: "Directorio del host para los archivos temporales de cada Module; cambiarlo reinicia por turnos todos los Modules activos e interrumpe las sesiones. Por defecto, tmp dentro del workspace."
+  timezone:
+    group: localization
+    advanced: true
+    format: iana_timezone
+    label:
+      zh-CN: "时区"
+      zh-TW: "時區"
+      en: "Time zone"
+      ja: "タイムゾーン"
+      ko: "시간대"
+      fr: "Fuseau horaire"
+      de: "Zeitzone"
+      es: "Zona horaria"
+    help:
+      zh-CN: "所有容器使用的时区，例如 Asia/Shanghai；默认取宿主机时区。"
+      zh-TW: "所有容器使用的時區，例如 Asia/Taipei；預設採用主機時區。"
+      en: "Time zone for all containers, such as Europe/Berlin; defaults to the host's."
+      ja: "すべてのコンテナーが使うタイムゾーン（例：Asia/Tokyo）です。既定はホストのものです。"
+      ko: "모든 컨테이너가 쓰는 시간대(예: Asia/Seoul)입니다. 기본값은 호스트의 시간대입니다."
+      fr: "Fuseau horaire de tous les conteneurs, par exemple Europe/Paris ; par défaut celui de l’hôte."
+      de: "Zeitzone aller Container, etwa Europe/Berlin; standardmäßig die des Hosts."
+      es: "Zona horaria de todos los contenedores, por ejemplo Europe/Madrid; por defecto, la del host."
+  virtual_domain:
+    group: access
+    label:
+      zh-CN: "使用内部证书（虚拟域名）"
+      zh-TW: "使用內部憑證（虛擬網域）"
+      en: "Use internal certificates (virtual domain)"
+      ja: "内部証明書を使う（仮想ドメイン）"
+      ko: "내부 인증서 사용(가상 도메인)"
+      fr: "Certificats internes (domaine virtuel)"
+      de: "Interne Zertifikate (virtuelle Domäne)"
+      es: "Certificados internos (dominio virtual)"
+    help:
+      zh-CN: "域名不对公网解析时，改用内部 CA 签发证书；切换后客户端需重新信任证书。"
+      zh-TW: "網域不對公開網路解析時，改用內部 CA 簽發憑證；切換後用戶端需重新信任憑證。"
+      en: "For a domain not resolvable on the internet, certificates come from the internal CA instead of ACME; clients must trust the new certificate after switching."
+      ja: "インターネットで解決できないドメインでは、ACME の代わりに内部 CA が証明書を発行します。切り替え後はクライアントで証明書を信頼し直す必要があります。"
+      ko: "인터넷에서 조회되지 않는 도메인이면 ACME 대신 내부 CA가 인증서를 발급합니다. 전환 후 클라이언트에서 인증서를 다시 신뢰해야 합니다."
+      fr: "Pour un domaine non résolu sur Internet, les certificats viennent de l’autorité interne au lieu d’ACME ; les clients doivent ensuite faire confiance au nouveau certificat."
+      de: "Bei einer im Internet nicht auflösbaren Domäne stellt die interne CA statt ACME die Zertifikate aus; Clients müssen danach dem neuen Zertifikat vertrauen."
+      es: "Para un dominio que no se resuelve en Internet, los certificados los emite la CA interna en lugar de ACME; tras el cambio, los clientes deben confiar en el nuevo certificado."

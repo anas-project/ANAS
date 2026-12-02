@@ -53,6 +53,13 @@ func (a *app) resolveDynamicDNS() (string, error) {
 		return "", err
 	}
 	vendor := a.cfg.DynamicDNS.DNSProvider
+	if vendor == "" {
+		// A draft may name the implementation before the DNS provider: the
+		// console asks for it in the step after Module selection. Config
+		// validation defers this; planning refuses it.
+		return "", unresolvedBindingErrorf("dynamic_dns.provider is %q but dynamic_dns.dns_provider is not set;\nname the DNS provider the records live at (the console's \"Domain DNS provider\"), one of: %s",
+			a.cfg.DynamicDNS.Provider, strings.Join(registry.Names(), ", "))
+	}
 	platform, ok := registry.Lookup(vendor)
 	if !ok {
 		return "", fmt.Errorf("dynamic_dns.dns_provider %q is not a known DNS platform;\nset it to one of: %s",

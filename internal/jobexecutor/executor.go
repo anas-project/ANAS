@@ -11,10 +11,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/anas-project/ANAS/internal/application"
+	"github.com/anas-project/ANAS/internal/compose"
 	"github.com/anas-project/ANAS/internal/consolejobs"
 	"github.com/anas-project/ANAS/internal/deploymentaudit"
 )
@@ -35,8 +38,11 @@ const (
 	KindSnapshotVerify      = "snapshot.verify"
 	KindLocalAdminRotate    = "local_admin.rotate"
 	KindModuleCommandInvoke = "module_command.invoke"
-	defaultPollInterval     = 250 * time.Millisecond
-	terminalWriteTimeout    = 10 * time.Second
+	// KindTerminalCommand is a terminal `anas` command anasd runs for an
+	// anas group member (docs/architecture/cli-via-anasd.md).
+	KindTerminalCommand  = "terminal.command"
+	defaultPollInterval  = 250 * time.Millisecond
+	terminalWriteTimeout = 10 * time.Second
 )
 
 type Store interface {
@@ -72,6 +78,9 @@ type Options struct {
 	// Optional revalidation of the persisted actor. Called under jobs.lock;
 	// it must not reenter Store or invoke an application/host operation.
 	Authorize func(context.Context, consolejobs.Job) error
+	// Terminal runs a queued terminal command with its still-connected
+	// caller. Without it such jobs fail.
+	Terminal func(ctx context.Context, job consolejobs.Job, workspacePath string) (map[string]any, error)
 }
 
 type Executor struct {
@@ -89,6 +98,7 @@ type Executor struct {
 	runningMu            sync.Mutex
 	running              map[string]context.CancelFunc
 	authorize            func(context.Context, consolejobs.Job) error
+	terminal             func(context.Context, consolejobs.Job, string) (map[string]any, error)
 }
 
 func New(options Options) (*Executor, error) {
@@ -126,6 +136,7 @@ func New(options Options) (*Executor, error) {
 		pollInterval:         options.PollInterval, onError: options.OnError, wake: wake,
 		running:   make(map[string]context.CancelFunc),
 		authorize: options.Authorize,
+		terminal:  options.Terminal,
 	}, nil
 }
 
@@ -465,6 +476,12 @@ func (executor *Executor) execute(daemonContext context.Context, workspacePath s
 			break
 		}
 		result, operationErr = maintenanceJobResult(job.WorkspaceID, rotated)
+	case KindTerminalCommand:
+		if executor.terminal == nil {
+			operationErr = errors.New("terminal commands are unavailable")
+			break
+		}
+		result, operationErr = executor.terminal(jobContext, job, workspacePath)
 	default:
 		operationErr = fmt.Errorf("unsupported durable job kind %q", job.Kind)
 	}
@@ -867,6 +884,8 @@ func publicJobError(err error, kind string) *consolejobs.JobError {
 		fallbackCode, message = "local_admin_rotate_failed", "local administrator rotation failed"
 	case KindModuleCommandInvoke:
 		fallbackCode, message = "module_command_failed", "Module command failed"
+	case KindTerminalCommand:
+		fallbackCode, message = "terminal_command_failed", "terminal command failed"
 	}
 	if applicationError, ok := application.ErrorOf(err); ok && applicationError.Code != "" {
 		jobError := &consolejobs.JobError{Code: applicationError.Code, Message: message}
@@ -874,10 +893,70 @@ func publicJobError(err error, kind string) *consolejobs.JobError {
 			if blocked := publicBlockedChanges(applicationError.Detail["blocked"]); len(blocked) > 0 {
 				jobError.Detail = &consolejobs.JobErrorDetail{Blocked: blocked}
 			}
+		} else if module, step := publicFailureLocation(applicationError.Detail); module != "" {
+			jobError.Detail = &consolejobs.JobErrorDetail{Module: module, Step: step}
+		}
+		if reason := publicFailureReason(applicationError); reason != "" {
+			if jobError.Detail == nil {
+				jobError.Detail = &consolejobs.JobErrorDetail{}
+			}
+			jobError.Detail.Reason = reason
 		}
 		return jobError
 	}
 	return &consolejobs.JobError{Code: fallbackCode, Message: message}
+}
+
+// explainedFailures are job error codes whose cause the operator must see to
+// act (a registry or cache problem during a Module update, a dependency the
+// selection misses). Their causes name Modules, registries and paths, not
+// secrets; other failures keep only their code (CONSOLEUX-R-067).
+var explainedFailures = map[string]bool{
+	"module_update_failed": true, "module_sync_failed": true, "module_cache_unavailable": true,
+	"resolution_failed": true, "lock_stale": true, "version_conflict": true,
+}
+
+func publicFailureReason(applicationError *application.Error) string {
+	if reason, ok := applicationError.Detail[application.PublicReasonDetailKey].(string); ok && strings.TrimSpace(reason) != "" {
+		return boundedReason(reason)
+	}
+	if !explainedFailures[applicationError.Code] {
+		return ""
+	}
+	reason := applicationError.Message
+	if applicationError.Cause != nil {
+		reason = applicationError.Cause.Error()
+	}
+	return boundedReason(reason)
+}
+
+func boundedReason(reason string) string {
+	reason = strings.TrimSpace(reason)
+	if len(reason) > 1024 {
+		reason = strings.ToValidUTF8(reason[:1024], "")
+	}
+	return reason
+}
+
+var publicModuleName = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
+
+// publicFailureLocation keeps only the Module name and the Compose step of an
+// activation failure; the message and command output may carry local paths
+// or rendered values and stay out of the job.
+func publicFailureLocation(detail map[string]any) (string, string) {
+	primary, _ := detail["primary"].(map[string]any)
+	module, _ := primary["module"].(string)
+	if !publicModuleName.MatchString(module) {
+		return "", ""
+	}
+	step := ""
+	if command, ok := primary["command"].(*compose.CommandFailure); ok && command != nil {
+		switch command.Phase {
+		case "up", "create", "start", "restart", "run", "exec", "pull", "build", "stop", "down", "rm":
+			step = command.Phase
+		}
+	}
+	return module, step
 }
 
 func publicBlockedChanges(value any) []string {

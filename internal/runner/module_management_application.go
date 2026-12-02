@@ -5,11 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/anas-project/ANAS/internal/application"
+	"github.com/anas-project/ANAS/internal/apptheme"
 	"github.com/anas-project/ANAS/internal/config"
 	"github.com/anas-project/ANAS/internal/deployment"
 	"github.com/anas-project/ANAS/internal/modulesource"
@@ -63,6 +66,7 @@ func (service *workspaceModuleManagementApplication) ListModules(ctx context.Con
 	}
 
 	configured, desiredRelease := configuredModuleState(configSnapshot.Config)
+	iconTheme := workspaceIconTheme(configSnapshot.Config)
 	names := make(map[string]bool, len(configSnapshot.AvailableModules)+len(view.Installations))
 	for _, name := range configSnapshot.AvailableModules {
 		names[name] = true
@@ -85,6 +89,10 @@ func (service *workspaceModuleManagementApplication) ListModules(ctx context.Con
 			names[name] = true
 		}
 	}
+
+	// Catalog text is presentation only; a registry that cannot be read leaves
+	// the list without it rather than hiding the Module state.
+	reg, _ := loadRegistryDir(filepath.Clean(view.ModuleRoot))
 
 	runtimeByModule := map[string]application.ModuleRuntimeStatus{}
 	if active.ActiveDeployment != "" {
@@ -112,7 +120,9 @@ func (service *workspaceModuleManagementApplication) ListModules(ctx context.Con
 		item := application.ModuleState{
 			Name: name, ConfigurationState: configurationState,
 			Runtime: "not_deployed", Health: "unknown", Dependencies: []string{}, EntryPoints: []application.ModuleManagementSurface{},
+			Applications: moduleApplications(reg[name]),
 		}
+		describeModule(&item, reg[name], iconTheme)
 		if release := desiredRelease[name]; release != "" {
 			item.DesiredRelease = applicationString(release)
 		}
@@ -137,7 +147,127 @@ func (service *workspaceModuleManagementApplication) ListModules(ctx context.Con
 	return application.ModuleListResult{
 		Workspace: service.workspace, ConfigValidator: configSnapshot.Validator,
 		ActiveDeployment: applicationString(active.ActiveDeployment), Modules: items,
+		Capabilities: CapabilityRules(),
 	}, nil
+}
+
+// moduleIconFiles are the package icons in preference order.
+var moduleIconFiles = []struct{ name, mediaType string }{
+	{"assets/icon.svg", "image/svg+xml"},
+	{"assets/icon.png", "image/png"},
+}
+
+const maximumModuleIconBytes = 1 << 20
+
+func moduleIconPath(module Module) (string, string) {
+	if module.SourceDir == "" {
+		return "", ""
+	}
+	for _, candidate := range moduleIconFiles {
+		path := filepath.Join(module.SourceDir, filepath.FromSlash(candidate.name))
+		if info, err := os.Lstat(path); err == nil && info.Mode().IsRegular() && info.Size() <= maximumModuleIconBytes {
+			return path, candidate.mediaType
+		}
+	}
+	return "", ""
+}
+
+// describeModule copies what a person needs to choose a Module from its
+// package: title, description, what it requires and provides, and whether it
+// ships an icon.
+func describeModule(item *application.ModuleState, module Module, iconTheme string) {
+	item.Title, item.Description, item.Category = module.Title, module.Description, module.Category
+	item.Lifecycle = module.Lifecycle
+	if module.Display != nil {
+		item.Titles, item.Summaries = module.Display.Title, module.Display.Summary
+	}
+	requires := []string{}
+	seen := map[string]bool{item.Name: true}
+	add := func(name string) {
+		if name != "" && !seen[name] {
+			seen[name] = true
+			requires = append(requires, name)
+		}
+	}
+	for _, dependency := range module.Requires {
+		if !dependency.Optional {
+			add(dependency.Name)
+		}
+	}
+	for _, choice := range module.RequiresOne {
+		add(choice.Default)
+	}
+	item.Requires = requires
+	item.RequiredCapabilities = []string{}
+	for _, capability := range module.RequiresCapabilities {
+		item.RequiredCapabilities = append(item.RequiredCapabilities, capability.Name)
+	}
+	item.Contracts = []application.ModuleContract{}
+	for _, contract := range module.RequiresContracts {
+		item.Contracts = append(item.Contracts, application.ModuleContract{
+			Name: contract.Name, Interfaces: append([]string{}, contract.Interfaces...), Default: contract.Default, Optional: contract.EnabledBy != "",
+		})
+	}
+	item.ProvidesContracts = []application.ModuleContractProvider{}
+	for _, provider := range module.ContractProviders {
+		item.ProvidesContracts = append(item.ProvidesContracts, application.ModuleContractProvider{Name: provider.Name, Interface: provider.Interface})
+	}
+	item.Provides = []string{}
+	for _, capability := range module.Provides {
+		item.Provides = append(item.Provides, capability.Name)
+	}
+	path, _ := moduleIconPath(module)
+	item.HasIcon = path != "" || moduleThemeIconSource(module, iconTheme) != nil
+}
+
+func (service *workspaceModuleManagementApplication) ModuleIcon(ctx context.Context, name string) (application.ModuleIcon, error) {
+	notFound := moduleApplicationError(application.ErrorKindNotFound, "module_icon_not_found", "Module has no icon", nil)
+	if service == nil || strings.TrimSpace(service.workspace) == "" {
+		return application.ModuleIcon{}, moduleApplicationError(application.ErrorKindInvalidArgument, "workspace_required", "workspace is required", nil)
+	}
+	if err := ctx.Err(); err != nil {
+		return application.ModuleIcon{}, err
+	}
+	view, err := loadWorkspaceModuleView(service.workspace)
+	if err != nil {
+		return application.ModuleIcon{}, moduleApplicationError(application.ErrorKindFailedPrecondition, "module_view_unavailable", "workspace Module view is unavailable", err)
+	}
+	reg, err := loadRegistryDir(filepath.Clean(view.ModuleRoot))
+	if err != nil {
+		return application.ModuleIcon{}, notFound
+	}
+	module, ok := reg[name]
+	if !ok {
+		return application.ModuleIcon{}, notFound
+	}
+	// The portal's icon theme comes first so the console and the portal show
+	// the same logo; the package icon covers Modules the theme lacks.
+	iconTheme := "original"
+	if snapshot, err := NewWorkspaceConfigService(service.workspace).GetConfig(ctx); err == nil {
+		iconTheme = workspaceIconTheme(snapshot.Config)
+	}
+	if icon, ok := renderedThemeIcon(module, iconTheme); ok {
+		return application.ModuleIcon{MediaType: "image/png", Body: icon}, nil
+	}
+	path, mediaType := moduleIconPath(module)
+	if path == "" {
+		return application.ModuleIcon{}, notFound
+	}
+	body, err := os.ReadFile(path)
+	if err != nil || len(body) > maximumModuleIconBytes {
+		return application.ModuleIcon{}, notFound
+	}
+	return application.ModuleIcon{MediaType: mediaType, Body: body}, nil
+}
+
+func moduleApplications(module Module) []application.ModuleApplication {
+	out := make([]application.ModuleApplication, 0, len(module.Applications))
+	for _, declaration := range module.Applications {
+		out = append(out, application.ModuleApplication{
+			Name: declaration.Name, DisplayNames: declaration.DisplayName, Summaries: declaration.Summary,
+		})
+	}
+	return out
 }
 
 func configuredModuleState(document application.ConfigDocument) (map[string]bool, map[string]string) {
@@ -315,7 +445,9 @@ func (service *workspaceModuleManagementApplication) UpdateModules(ctx context.C
 				return application.ModuleUpdateResult{}, deploymentApplicationErrorFromCLI(preconditionErrorf("config_invalid", "modules.%s.version: %s", catalogModule.Module, parseErr.Error()))
 			}
 		}
-		service.progress("module-update", int64(index), int64(len(catalogResult.Catalog.Modules)))
+		service.events.Progress(application.ProgressEvent{
+			Phase: "module-update", Current: int64(index), Total: int64(len(catalogResult.Catalog.Modules)), Unit: "modules", Item: catalogModule.Module,
+		})
 		if expectedDigest != "" {
 			if cached, ok, cacheErr := store.Cached(expectedDigest); cacheErr != nil {
 				return application.ModuleUpdateResult{}, moduleApplicationError(application.ErrorKindInternal, "module_cache_corrupt", "Module cache is corrupt", cacheErr)
@@ -544,4 +676,57 @@ func applicationString(value string) *string {
 	}
 	copy := value
 	return &copy
+}
+
+// workspaceIconTheme is the site-wide portal icon theme when it is a built-in
+// one; a custom theme file is not read here, so it falls back to original.
+func workspaceIconTheme(document application.ConfigDocument) string {
+	catalog, _ := document["application_catalog"].(map[string]any)
+	if theme, _ := catalog["icon_theme"].(string); theme == "soft" {
+		return theme
+	}
+	return "original"
+}
+
+// moduleThemeIconSource is the theme artwork for the Module's first
+// application that the theme has a picture for.
+func moduleThemeIconSource(module Module, themeID string) []byte {
+	theme, err := apptheme.Builtin(themeID)
+	if err != nil {
+		return nil
+	}
+	for _, declaration := range module.Applications {
+		if raw := theme.Icons[declaration.Name]; len(raw) > 0 {
+			return raw
+		}
+	}
+	// Older packages declare no application entries; the theme names an
+	// application after its Module or its Module's admin page.
+	for _, name := range []string{module.Name, module.Name + "-admin", strings.ReplaceAll(module.Name, "_", "-")} {
+		if raw := theme.Icons[name]; len(raw) > 0 {
+			return raw
+		}
+	}
+	return nil
+}
+
+var themeIconCache sync.Map
+
+// renderedThemeIcon scales theme artwork (up to 2048px) to a 128px card icon
+// once per process.
+func renderedThemeIcon(module Module, themeID string) ([]byte, bool) {
+	raw := moduleThemeIconSource(module, themeID)
+	if raw == nil {
+		return nil, false
+	}
+	key := themeID + "\x00" + module.Name
+	if cached, ok := themeIconCache.Load(key); ok {
+		return cached.([]byte), true
+	}
+	icon, err := apptheme.RenderSquare(raw, 128)
+	if err != nil {
+		return nil, false
+	}
+	themeIconCache.Store(key, icon)
+	return icon, true
 }

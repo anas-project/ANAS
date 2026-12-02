@@ -89,7 +89,7 @@ func (a *Activation) Serve(owner context.Context, journal AuditJournal, ledger I
 	if call.request.Action == ActionInvocationStatus {
 		event, err = queryInvocation(owner, call, journal, ledger, a.guard.check)
 	} else {
-		event, err = executeRecorded(owner, call, journal, ledger, a.policy.Release, a.guard.check, func(progress actionabi.Event) error {
+		event, err = executeRecorded(context.WithValue(owner, setupPolicyContextKey{}, a.policy.setup()), call, journal, ledger, a.policy.Release, a.guard.check, func(progress actionabi.Event) error {
 			frame, err := actionabi.EncodeExecutorEvent(progress)
 			if err != nil || a.guard.check() != nil || a.connection.SetWriteDeadline(time.Now().Add(ioTimeout)) != nil {
 				return ErrUnavailable

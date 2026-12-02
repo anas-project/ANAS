@@ -39,3 +39,15 @@ func TestFailedCandidateCleanupCannotActivatePreviousDeployment(t *testing.T) {
 		t.Fatal("an unconfirmed candidate was replaced by an automatic recovery activation", err.Detail)
 	}
 }
+
+func TestActivationFailureNamesTheFailedModule(t *testing.T) {
+	cause := &moduleActivationError{module: "samba_dc", err: errors.New("exit status 1")}
+	failure := recordActivationFailure(t.TempDir(), "missing", "start_failed", cause, func() []map[string]any { return nil })
+	primary, _ := failure.Detail["primary"].(map[string]any)
+	if primary["module"] != "samba_dc" {
+		t.Fatalf("primary = %#v", primary)
+	}
+	if cause.Error() != cause.err.Error() || !errors.Is(cause, cause.err) {
+		t.Fatal("Module wrapper changed the error text or chain")
+	}
+}

@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"crypto/tls"
 	"errors"
 	"net/http"
@@ -14,8 +15,8 @@ func TestEveryRouteDeclaresSecurityMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(inventory) != 60 {
-		t.Fatalf("route inventory contains %d routes, want 60", len(inventory))
+	if len(inventory) != 79 {
+		t.Fatalf("route inventory contains %d routes, want 79", len(inventory))
 	}
 	for _, policy := range inventory {
 		if err := validateRoutePolicy(policy); err != nil {
@@ -65,15 +66,40 @@ func TestSecurityHeadersDistinguishPlaintextAndTLS(t *testing.T) {
 		t.Fatalf("Referrer-Policy = %q, want strict-origin so the HTTPS enrollment handoff keeps an exact Origin without leaking a path", policy)
 	}
 
-	tlsRequest := httptest.NewRequest(http.MethodGet, "/healthz", nil)
-	tlsRequest.TLS = &tls.ConnectionState{}
-	tlsResponse := httptest.NewRecorder()
-	handler.ServeHTTP(tlsResponse, tlsRequest)
-	if tlsResponse.Header().Get("Strict-Transport-Security") == "" {
-		t.Fatal("TLS response omitted HSTS")
-	}
-	if policy := tlsResponse.Header().Get("Referrer-Policy"); policy != "strict-origin" {
-		t.Fatalf("TLS Referrer-Policy = %q, want strict-origin", policy)
+	// HSTS follows the serving certificate: only a publicly trusted (ACME)
+	// certificate earns it, so a browser that cached it is never locked out of
+	// the internal CA or temporary certificate a fresh install serves.
+	for _, test := range []struct {
+		issuer CertificateIssuer
+		want   bool
+	}{
+		{CertificateIssuerNone, false},
+		{CertificateIssuerTemporary, false},
+		{CertificateIssuerInternal, false},
+		{CertificateIssuerACME, true},
+	} {
+		material := CertificateMaterial{Issuer: test.issuer}
+		if test.issuer == CertificateIssuerInternal || test.issuer == CertificateIssuerACME {
+			material.InternalCAPEM = []byte("ca")
+		}
+		systemState, err := newSystemHTTPState(SystemOptions{CurrentCertificate: func(context.Context) (CertificateMaterial, error) { return material, nil }})
+		if err != nil {
+			t.Fatal(err)
+		}
+		handler, err := newHandler(nil, nil, SecurityOptions{InitialState: StateFull, HostAllowed: func(*http.Request) bool { return true }}, nil, nil, nil, nil, nil, nil, systemState)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tlsRequest := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+		tlsRequest.TLS = &tls.ConnectionState{}
+		tlsResponse := httptest.NewRecorder()
+		handler.ServeHTTP(tlsResponse, tlsRequest)
+		if got := tlsResponse.Header().Get("Strict-Transport-Security") != ""; got != test.want {
+			t.Fatalf("%s certificate: HSTS sent = %v, want %v", test.issuer, got, test.want)
+		}
+		if policy := tlsResponse.Header().Get("Referrer-Policy"); policy != "strict-origin" {
+			t.Fatalf("TLS Referrer-Policy = %q, want strict-origin", policy)
+		}
 	}
 }
 

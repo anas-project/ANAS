@@ -284,6 +284,17 @@ func openNamedFile(path, name string, appendWrites bool) (*os.File, bool, error)
 // OpenExistingNamedFile refuses to create the file, so a caller that requires
 // an existing journal cannot quietly start a new one.
 func OpenExistingNamedFile(path, name string) (*os.File, error) {
+	return openExistingNamedFile(path, name, os.O_RDWR|os.O_APPEND)
+}
+
+// OpenExistingNamedFileReadOnly applies the same owner, single-link and path
+// checks without requesting write access. Immutable recovery captures and
+// read-only renderers must not need a writable journal descriptor.
+func OpenExistingNamedFileReadOnly(path, name string) (*os.File, error) {
+	return openExistingNamedFile(path, name, os.O_RDONLY)
+}
+
+func openExistingNamedFile(path, name string, flags int) (*os.File, error) {
 	info, err := os.Lstat(path)
 	if err != nil {
 		return nil, fmt.Errorf("inspect %s: %w", name, err)
@@ -291,7 +302,7 @@ func OpenExistingNamedFile(path, name string) (*os.File, error) {
 	if err := ValidateFileInfo(info, name); err != nil {
 		return nil, err
 	}
-	file, err := os.OpenFile(path, os.O_RDWR|os.O_APPEND, 0)
+	file, err := os.OpenFile(path, flags, 0)
 	if err != nil {
 		return nil, fmt.Errorf("open %s: %w", name, err)
 	}

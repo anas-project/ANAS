@@ -106,8 +106,11 @@ func (r *Reader) Manifest(ctx context.Context, id string) (*Manifest, []byte, er
 	if err := yaml.Unmarshal(body, &manifest); err != nil {
 		return nil, body, err
 	}
-	if manifest.APIVersion != ManifestAPIVersion {
+	if !SupportedManifestVersion(manifest.APIVersion) {
 		return nil, body, fmt.Errorf("unsupported deployment api_version %q", manifest.APIVersion)
+	}
+	if err := ValidateFileAccessManifest(&manifest); err != nil {
+		return nil, body, err
 	}
 	if manifest.ID != id {
 		return nil, body, fmt.Errorf("deployment manifest id %q does not match directory %s", manifest.ID, filepath.Dir(path))

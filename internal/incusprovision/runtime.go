@@ -1038,7 +1038,7 @@ const (
 	zabblyKeyFingerprint = "4EFC590696CB15B87C73A3AD82CC8797C838DCFD"
 	zabblyOrigin         = "pkgs.zabbly.com"
 	zabblyLTS70URI       = "https://" + zabblyOrigin + "/incus/lts-7.0"
-	chineseAPTOrigin     = "mirrors.aliyun.com"
+	chineseAPTOrigin     = "mirrors.tuna.tsinghua.edu.cn"
 )
 
 // incusPackages come only from the pinned Incus source; the distribution's

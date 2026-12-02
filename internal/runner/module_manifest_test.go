@@ -246,8 +246,8 @@ func TestNextcloudDeclaresProvisioningSeparatelyFromAuthentication(t *testing.T)
 	if mod.IdentityProvisioning == nil || !contains(mod.IdentityProvisioning.AnyOf, "ldaps") {
 		t.Fatalf("provisioning = %+v, want required LDAPS", mod.IdentityProvisioning)
 	}
-	if mod.IdentityAuthentication == nil || !contains(mod.IdentityAuthentication.AnyOf, "oidc") || !contains(mod.IdentityAuthentication.AnyOf, "saml") {
-		t.Fatalf("authentication = %+v, want OIDC and SAML", mod.IdentityAuthentication)
+	if mod.IdentityAuthentication == nil || !contains(mod.IdentityAuthentication.AnyOf, "oidc") || contains(mod.IdentityAuthentication.AnyOf, "saml") {
+		t.Fatalf("authentication = %+v, want OIDC only", mod.IdentityAuthentication)
 	}
 	if len(mod.IdentityAuthentication.Prefer) == 0 || mod.IdentityAuthentication.Prefer[0] != "oidc" {
 		t.Fatalf("authentication preference = %+v, want OIDC first", mod.IdentityAuthentication.Prefer)

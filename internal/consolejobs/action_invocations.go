@@ -138,6 +138,11 @@ func (store *Store) CreateActionWithPolicyObserved(ctx context.Context, spec Cre
 	var result CreateResult
 	err = store.withState(ctx, func() error {
 		now := store.now().UTC()
+		// Expired internal history cannot be resurrected after wall-clock rollback.
+		if name == InternalRuntimeGuardAction && now.UnixNano() < store.state.runtimePrunedAt {
+			return ErrConflict
+		}
+
 		if keyDigest != "" {
 			retry, _, err := store.state.latestActionRetry(name, keyDigest)
 			if err != nil {

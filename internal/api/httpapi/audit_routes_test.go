@@ -153,3 +153,69 @@ func newAuditTestHandler(t *testing.T, registry *Registry, store AuditQueryStore
 	}
 	return handler
 }
+
+// REQUIREMENTS: CONSOLEUX-R-029
+func TestAuditListFiltersByTypeActorOutcomeAndTimeBeforePagination(t *testing.T) {
+	registry, _ := testRegistry(t, "main")
+	base := time.Date(2026, 8, 31, 1, 0, 0, 0, time.UTC)
+	store := &fakeAuditQueryStore{events: []audit.Event{
+		{Sequence: 1, Timestamp: base, Type: "local_owner.login", Actor: "owner", Outcome: "success"},
+		{Sequence: 2, Timestamp: base.Add(time.Minute), Type: "workspace.config.put", Actor: "Owner", WorkspaceID: "main", Outcome: "failure"},
+		{Sequence: 3, Timestamp: base.Add(2 * time.Minute), Type: "workspace.config.put", Actor: "owner", WorkspaceID: "main", Outcome: "success"},
+		{Sequence: 4, Timestamp: base.Add(3 * time.Minute), Type: "workspace.config.put", Actor: "proxy:alice", WorkspaceID: "main", Outcome: "success"},
+		{Sequence: 5, Timestamp: base.Add(4 * time.Minute), Type: "deployment.apply", Actor: "owner", WorkspaceID: "main", Outcome: "success"},
+	}}
+	handler := newAuditTestHandler(t, registry, store, StateFull, Principal{ID: "local-owner", Role: "owner", Source: "local"}, ListenerDirect)
+	sequences := func(path string) []uint64 {
+		t.Helper()
+		response := serveTLSRequest(handler, path)
+		if response.Code != http.StatusOK {
+			t.Fatalf("%s = %d, %s", path, response.Code, response.Body.String())
+		}
+		var page auditEventListResponse
+		decodeResponse(t, response, &page)
+		out := []uint64{}
+		for _, item := range page.Items {
+			out = append(out, item.Sequence)
+		}
+		return out
+	}
+	cases := map[string][]uint64{
+		"/api/v1/audit-events?type=workspace.config.":                                            {4, 3, 2},
+		"/api/v1/audit-events?type=workspace.config.&actor=OWNER":                                {3, 2},
+		"/api/v1/audit-events?outcome=success&actor=alice":                                       {4},
+		"/api/v1/audit-events?since=2026-08-31T01:01:00Z&until=2026-08-31T01:03:00Z":             {3, 2},
+		"/api/v1/audit-events?type=workspace.config.&outcome=success&until=2026-09-01T00:00:00Z": {4, 3},
+	}
+	for path, want := range cases {
+		got := sequences(path)
+		if len(got) != len(want) {
+			t.Fatalf("%s = %v, want %v", path, got, want)
+		}
+		for i := range want {
+			if got[i] != want[i] {
+				t.Fatalf("%s = %v, want %v", path, got, want)
+			}
+		}
+	}
+
+	first := serveTLSRequest(handler, "/api/v1/audit-events?type=workspace.config.&limit=2")
+	var page auditEventListResponse
+	decodeResponse(t, first, &page)
+	if page.NextCursor == nil {
+		t.Fatalf("filtered first page has no cursor: %#v", page)
+	}
+	if got := sequences("/api/v1/audit-events?type=workspace.config.&limit=2&cursor=" + *page.NextCursor); len(got) != 1 || got[0] != 2 {
+		t.Fatalf("filtered second page = %v", got)
+	}
+
+	for _, path := range []string{
+		"/api/v1/audit-events?since=yesterday",
+		"/api/v1/audit-events?outcome=",
+		"/api/v1/audit-events?actor=a&actor=b",
+	} {
+		if response := serveTLSRequest(handler, path); response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), "invalid_audit_filter") {
+			t.Fatalf("%s = %d, %s", path, response.Code, response.Body.String())
+		}
+	}
+}

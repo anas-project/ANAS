@@ -45,6 +45,18 @@ global:
 	if err != nil {
 		t.Fatal(err)
 	}
+	// CONSOLEUX-R-051: catalog entries come from the workspace Module view.
+	foundCatalogText := false
+	for _, module := range listed.Modules {
+		if module.Name == "nextcloud" {
+			for _, app := range module.Applications {
+				foundCatalogText = foundCatalogText || (app.Name == "nextcloud" && app.DisplayNames["ja"] != "" && app.Summaries["de"] != "")
+			}
+		}
+	}
+	if !foundCatalogText {
+		t.Fatalf("nextcloud catalog text missing from Module list: %#v", listed.Modules)
+	}
 	observer := &configApplicationTestObserver{}
 	enabled, err := service.SetModuleEnabled(context.Background(), application.ModuleEnabledRequest{
 		Module: "lego", Enabled: true, ExpectedConfigValidator: listed.ConfigValidator,

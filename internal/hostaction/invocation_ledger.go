@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"regexp"
 	"time"
@@ -78,6 +80,7 @@ type invocationRecord struct {
 	StartedAt        time.Time        `json:"started_at"`
 	FinishedAt       *time.Time       `json:"finished_at,omitempty"`
 	Terminal         *actionabi.Event `json:"terminal,omitempty"`
+	RuntimeWorkspace string           `json:"runtime_workspace,omitempty"`
 }
 
 var invocationName = regexp.MustCompile(`^[0-9a-f]{32}$`)
@@ -98,6 +101,9 @@ func decodeInvocationRecord(body []byte, jobID, invocationID string) (invocation
 			return invocationRecord{}, ErrUnavailable
 		}
 	}
+	if record.RuntimeWorkspace != "" && (!isWorkspaceAction(record.Action) || !runtimeWorkspaceID.MatchString(record.RuntimeWorkspace)) {
+		return invocationRecord{}, ErrUnavailable
+	}
 	return record, nil
 }
 
@@ -114,6 +120,10 @@ type InvocationEntry interface {
 	Finish(actionabi.Event) error
 }
 
+type runtimeInvocationLedger interface {
+	RuntimeStatus(context.Context, string, string, PeerIdentity) (InvocationStatus, error)
+}
+
 // queryInvocation answers ActionInvocationStatus. It never starts, retries or
 // finishes an action; it only reports the ledger.
 func queryInvocation(ctx context.Context, call *Invocation, journal AuditJournal, ledger InvocationLedger, check func() error) (actionabi.Event, error) {
@@ -127,11 +137,28 @@ func queryInvocation(ctx context.Context, call *Invocation, journal AuditJournal
 	if check() != nil {
 		return actionabi.Event{}, rejectAdmission(ctx, journal, call.peer, "installation_changed", ErrDenied)
 	}
-	status, err := ledger.Status(ctx, call.request.JobID, call.request.InvocationID)
-	if err != nil {
-		return actionabi.Event{}, ErrUnavailable
+	var status InvocationStatus
+	var err error
+	if call.runtimeOnly {
+		scoped, ok := ledger.(runtimeInvocationLedger)
+		if !ok {
+			return actionabi.Event{}, rejectAdmission(ctx, journal, call.peer, "invocation_scope_denied", ErrDenied)
+		}
+		status, err = scoped.RuntimeStatus(ctx, call.request.JobID, call.request.InvocationID, PeerIdentity{call.peer.pid, call.peer.uid, call.peer.gid})
+	} else {
+		status, err = ledger.Status(ctx, call.request.JobID, call.request.InvocationID)
 	}
-	if _, err := journal.AppendContext(ctx, audit.Event{Type: "host_invocation_status", Actor: "uid:0", Outcome: string(status.State),
+	if err != nil {
+		failure := ErrUnavailable
+		if errors.Is(err, ErrDenied) {
+			failure = ErrDenied
+		}
+		return actionabi.Event{}, rejectAdmission(ctx, journal, call.peer, "invocation_scope_denied", failure)
+	}
+	if check() != nil {
+		return actionabi.Event{}, rejectAdmission(ctx, journal, call.peer, "installation_changed", ErrDenied)
+	}
+	if _, err := journal.AppendContext(ctx, audit.Event{Type: "host_invocation_status", Actor: fmt.Sprintf("uid:%d", call.peer.uid), Outcome: string(status.State),
 		Details: map[string]any{"job_id": call.request.JobID, "invocation_id": call.request.InvocationID, "peer_pid": call.peer.pid}}); err != nil {
 		return actionabi.Event{}, ErrAudit
 	}

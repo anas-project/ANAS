@@ -1,8 +1,6 @@
 package main
 
 import (
-	"fmt"
-	"log"
 	"os"
 
 	"github.com/anas-project/ANAS/internal/runner"
@@ -15,10 +13,8 @@ func main() {
 		// would be harmless but repeating it here would also mean the exit
 		// code came from log.Fatal rather than from the contract's table.
 		if !runner.Reported(err) {
-			log.SetFlags(0)
-			log.Printf("anas: %v", err)
+			runner.PrintError(err)
 		}
 		os.Exit(runner.ExitCode(err))
 	}
-	fmt.Fprintln(os.Stderr, "done")
 }

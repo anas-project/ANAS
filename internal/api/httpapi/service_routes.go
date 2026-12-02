@@ -15,11 +15,18 @@ import (
 // ServiceAPIOptions is independent of console user sessions. The calling
 // server enforces user authorization; anasd bounds its service grant.
 type ServiceAPIOptions struct {
-	Authenticate func(context.Context, string, string, string, string) (string, error)
-	Factory      func(string) application.ApplicationCredentialService
-	Audit        func(context.Context, ServiceCredentialAuditEvent) error
-	MailInstall  func(context.Context, ServiceMailInstallCall) (ServiceMailInstallResult, error)
-	MailOutbound func(context.Context, ServiceMailOutboundCall) (ServiceMailOutboundResult, error)
+	Authenticate         func(context.Context, string, string, string, string) (string, error)
+	Factory              func(string) application.ApplicationCredentialService
+	Audit                func(context.Context, ServiceCredentialAuditEvent) error
+	MailInstall          func(context.Context, ServiceMailInstallCall) (ServiceMailInstallResult, error)
+	MailOutbound         func(context.Context, ServiceMailOutboundCall) (ServiceMailOutboundResult, error)
+	MailVerification     func(context.Context, ServiceMailVerificationCall) (ServiceMailVerificationResult, error)
+	MailPublication      func(context.Context, ServiceMailPublicationCall) (ServiceMailPublicationResult, error)
+	MailTransferIssue    func(context.Context, ServiceMailTransferCall) (serviceauth.MailTransferTicketResult, func(), error)
+	MailTransferConsume  func(context.Context, ServiceMailTransferCall) (serviceauth.MailTransferMachineBinding, error)
+	ManagedInstances     func(string) application.ManagedInstanceService
+	ManagedInstanceAudit func(context.Context, ManagedInstanceAuditEvent) error
+	UserdataLimit        func(context.Context, ServiceUserdataLimitCall) (ServiceUserdataUsage, error)
 }
 
 // The declared actor is untrusted audit context, never an authorization input.
@@ -49,7 +56,13 @@ func (h *handler) authorizeService(r *http.Request, request AuthorizationRequest
 	if !ok || !strings.EqualFold(scheme, "Bearer") || token == "" || strings.ContainsAny(token, " \t\r\n,") {
 		return Principal{}, ErrUnauthenticated
 	}
-	id, err := h.serviceAPI.Authenticate(r.Context(), token, string(request.Policy.Permission), request.Params["ws"], request.Params["application"])
+	// Usage-limit routes name no application; their grant resource is the
+	// fixed userdata area.
+	resource := request.Params["application"]
+	if request.Policy.Permission == PermissionUserdataLimitRead || request.Policy.Permission == PermissionUserdataLimitWrite {
+		resource = "userdata"
+	}
+	id, err := h.serviceAPI.Authenticate(r.Context(), token, string(request.Policy.Permission), request.Params["ws"], resource)
 	switch {
 	case errors.Is(err, serviceauth.ErrUnauthenticated):
 		return Principal{}, ErrUnauthenticated

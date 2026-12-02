@@ -231,7 +231,7 @@ func buildPlan(request Request, obs Observation, state State) (Plan, error) {
 	if !obs.PackageInstalled {
 		dependencies := "distribution archives"
 		if request.ChineseSpeedup {
-			dependencies = "mirrors.aliyun.com"
+			dependencies = "mirrors.tuna.tsinghua.edu.cn"
 		}
 		plan.Steps = append(plan.Steps, Step{Phase: PhaseInstall, ID: "packages", Effect: "install Incus from Zabbly lts-7.0 and dependencies from " + dependencies, Owned: true, Destructive: true})
 	}

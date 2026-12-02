@@ -362,7 +362,24 @@ func startModules(a *app, modulesRoot string, modules []string) error {
 			}
 			continue
 		}
-		if err := a.runCompose(dir, name, a.releaseComposeFile(name), a.moduleEnv(dir), "start"); err != nil {
+		args := []string{"start"}
+		if declaration, err := readManagedInstances(a.reg[name], dir); err != nil {
+			failures = append(failures, fmt.Sprintf("%s managed instances: %v", name, err))
+			continue
+		} else if declaration != nil {
+			services, err := a.services(a.reg[name], dir, a.moduleEnv(dir))
+			if err != nil {
+				failures = append(failures, fmt.Sprintf("%s services: %v", name, err))
+				continue
+			}
+			ordinary, _, err := managedServiceSelection(services, declaration)
+			if err != nil || len(ordinary) == 0 {
+				failures = append(failures, fmt.Sprintf("%s managed instance selection failed", name))
+				continue
+			}
+			args = append(args, ordinary...)
+		}
+		if err := a.runCompose(dir, name, a.releaseComposeFile(name), a.moduleEnv(dir), args...); err != nil {
 			failures = append(failures, fmt.Sprintf("%s: %v", name, err))
 			if postgres {
 				return fmt.Errorf("start containers: %s", strings.Join(failures, "; "))

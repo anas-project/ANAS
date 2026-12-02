@@ -29,14 +29,20 @@ func TestComputeConsumersBuildFromDeclaredSharedPathsOffline(t *testing.T) {
 	if err := json.Unmarshal(data, &images); err != nil {
 		t.Fatal(err)
 	}
-	count := 0
+	tested := map[string]bool{}
 	for _, image := range images {
 		if !covers(image.Shared, "internal/computeclient") {
 			continue
 		}
-		count++
+		tested[image.Module] = true
 		t.Run(image.Module, func(t *testing.T) {
 			tree := t.TempDir()
+			target := "./" + image.Context
+			// Gopeed's context also contains the engine and controller helpers;
+			// its Dockerfile compiles the controller from the service package.
+			if image.Module == "gopeed" {
+				target += "/service"
+			}
 			for _, path := range append(append([]string(nil), image.Shared...), image.Context) {
 				source := filepath.Join(root, path)
 				err := filepath.WalkDir(source, func(current string, entry fs.DirEntry, err error) error {
@@ -68,7 +74,7 @@ func TestComputeConsumersBuildFromDeclaredSharedPathsOffline(t *testing.T) {
 				t.Run(arch, func(t *testing.T) {
 					ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 					defer cancel()
-					command := exec.CommandContext(ctx, "go", "build", "-trimpath", "-o", filepath.Join(tree, "consumer-"+arch), "./"+image.Context)
+					command := exec.CommandContext(ctx, "go", "build", "-trimpath", "-o", filepath.Join(tree, "consumer-"+arch), target)
 					command.Dir = tree
 					command.Env = append(os.Environ(), "GOPROXY=off", "GOSUMDB=off", "GOWORK=off", "GOFLAGS=-mod=readonly", "CGO_ENABLED=0", "GOOS=linux", "GOARCH="+arch)
 					if output, err := command.CombinedOutput(); err != nil {
@@ -78,7 +84,9 @@ func TestComputeConsumersBuildFromDeclaredSharedPathsOffline(t *testing.T) {
 			}
 		})
 	}
-	if count != 3 {
-		t.Fatalf("expected the three compute consumers, found %d", count)
+	for _, module := range []string{"ai_agent", "forgejo", "gopeed"} {
+		if !tested[module] {
+			t.Errorf("compute consumer %s was not compiled", module)
+		}
 	}
 }

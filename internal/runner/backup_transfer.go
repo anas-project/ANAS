@@ -36,6 +36,8 @@ import (
 // individually out of the live workspace instead — which is the same list, just
 // not yet gathered in one place.
 type backupSource struct {
+	userVolumes      []snapshotUserVolume
+	snapshotOverride *snapshotMeta
 	// root is the snapshot directory, or "" when assembling from the workspace.
 	root string
 	// snapshotID is the snapshot this backup came from, or "" when there was
@@ -73,7 +75,8 @@ type backupPart struct {
 func snapshotBackupSource(workspace string, meta *snapshotMeta) *backupSource {
 	root := snapshotRoot(workspace, meta.ID)
 	return &backupSource{
-		root: root, snapshotID: meta.ID, deploymentID: meta.DeploymentID,
+		userVolumes: append([]snapshotUserVolume{}, meta.UserVolumes...),
+		root:        root, snapshotID: meta.ID, deploymentID: meta.DeploymentID,
 		configDigest: meta.ConfigDigest, modules: meta.Modules,
 		dataPath:     snapshotDataPath(root),
 		userDataPath: capturedUserDataPath(root, meta),
@@ -116,6 +119,9 @@ func capturedUserDataPath(root string, meta *snapshotMeta) string {
 // pattern — and impossible to get wrong in the direction that silently drops
 // the data.
 func workspaceBackupSource(workspace string, preparedImages ...*snapshotImageInventory) (*backupSource, error) {
+	return workspaceBackupSourceWithUserData(workspace, true, preparedImages...)
+}
+func workspaceBackupSourceWithUserData(workspace string, includeUserData bool, preparedImages ...*snapshotImageInventory) (*backupSource, error) {
 	base := stateDir(workspace)
 	active, err := loadActiveState(base)
 	if err != nil {
@@ -184,6 +190,12 @@ func workspaceBackupSource(workspace string, preparedImages ...*snapshotImageInv
 			ArtifactCopy: "copy", Complete: true,
 		},
 	}
+	if !includeUserData {
+		source.userDataPath = ""
+	}
+	if err := prepareLiveUserVolumes(source); err != nil {
+		return nil, err
+	}
 	return source, nil
 }
 
@@ -231,24 +243,35 @@ type transferRequest struct {
 }
 
 type transferResult struct {
-	bytes    int64
-	channels []string
+	bytes       int64
+	channels    []string
+	userVolumes []snapshotUserVolume
 }
 
 // transferBackup writes one backup into destRoot, which is a temporary
 // directory the caller renames into place only after the manifest is complete.
 func transferBackup(req transferRequest) (*transferResult, error) {
+	var result *transferResult
+	var err error
 	switch req.mode {
 	case backupModeSnapshot:
-		return transferBySnapshot(req)
+		result, err = transferBySnapshot(req)
 	case backupModeSend:
-		return transferBySend(req)
+		result, err = transferBySend(req)
 	case backupModeSendFile:
-		return transferBySendFile(req)
+		result, err = transferBySendFile(req)
 	case backupModeCopy:
-		return transferByCopy(req)
+		result, err = transferByCopy(req)
+	default:
+		return nil, usageErrorf("unknown backup mode %q", req.mode)
 	}
-	return nil, usageErrorf("unknown backup mode %q", req.mode)
+	if err != nil {
+		return nil, err
+	}
+	if err := transferUserVolumes(req, result); err != nil {
+		return nil, err
+	}
+	return result, nil
 }
 
 // transferBySnapshot puts a second reference on the same filesystem. Cheap and
@@ -483,7 +506,7 @@ func transferByCopy(req transferRequest) (*transferResult, error) {
 	emitProgress(req.json, "copy_files", 0, 0, "bytes")
 	if req.source.userDataPath != "" {
 		emitProgress(req.json, "copy_userdata", 0, 0, "bytes")
-		if err := copyDirectory(req.source.userDataPath, backupUserDataPath(req.destRoot)); err != nil {
+		if err := copyUserDataParent(req.source, backupUserDataPath(req.destRoot)); err != nil {
 			return nil, failuref("userdata_transfer_failed", "copy the user data into %s: %v", req.destRoot, err)
 		}
 	}
@@ -536,7 +559,14 @@ func writeMetadataTar(req transferRequest) error {
 	}
 	staged := []backupPart{}
 	staged = append(staged, req.source.parts...)
-	if req.source.imageInventory != nil {
+	if req.source.snapshotOverride != nil {
+		for i := range staged {
+			if staged[i].rel == "snapshot.yml" {
+				staged[i].src = snapshotMetaFile(req.destRoot)
+			}
+		}
+	}
+	if req.source.sourceArtifact != "" {
 		for i := range staged {
 			if staged[i].rel == "deployment" {
 				staged[i].src = snapshotArtifactDir(req.destRoot)
@@ -600,6 +630,11 @@ func writeMetadataTar(req transferRequest) error {
 // finishSynthesizedMetadata writes the pieces that only exist when the backup
 // was assembled from a live workspace rather than from a snapshot.
 func finishSynthesizedMetadata(req transferRequest) error {
+	if req.source.snapshotOverride != nil {
+		if err := writeYAMLAtomic(snapshotMetaFile(req.destRoot), req.source.snapshotOverride, 0600); err != nil {
+			return err
+		}
+	}
 	if req.source.synthesizedSnapshot == nil {
 		return nil
 	}

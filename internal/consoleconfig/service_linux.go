@@ -20,7 +20,23 @@ var errServiceConfig = errors.New("service configuration requires a root-owned, 
 // changes ownership/modes, or selects an identity from file contents.
 func LoadService(path string) (Config, error) {
 	if os.Getuid() == 0 && os.Geteuid() == 0 {
-		return Load(path, RootOwnedFilePolicy())
+		info, err := os.Lstat(path)
+		if err != nil {
+			return Config{}, err
+		}
+		if info.Mode().Perm() != 0640 {
+			return Load(path, RootOwnedFilePolicy())
+		}
+		root, err := unix.Open("/", unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0)
+		if err != nil {
+			return Config{}, errServiceConfig
+		}
+		defer unix.Close(root)
+		var st unix.Stat_t
+		if unix.Lstat(path, &st) != nil {
+			return Config{}, errServiceConfig
+		}
+		return loadServiceAt(root, path, 0, st.Gid)
 	}
 	if os.Getuid() != os.Geteuid() || os.Getgid() != os.Getegid() || os.Geteuid() == 0 || os.Getegid() == 0 {
 		return Config{}, errServiceConfig

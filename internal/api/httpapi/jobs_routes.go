@@ -456,8 +456,8 @@ func (h *handler) reauthorizeJobStream(r *http.Request, authorization Authorizat
 	access, allowed := authorization.Policy.Access[currentState]
 	if !allowed || access.Authentication == AuthenticationNone ||
 		authorization.Policy.Method != r.Method ||
-		!allowsTransport(access, requestTransport(r)) ||
-		!allowsListener(authorization.Policy.Listeners, h.security.Listener) {
+		!allowsTransport(access, h.security.transport(r)) ||
+		!allowsListener(authorization.Policy.Listeners, h.security.routeListener()) {
 		return consolejobs.Job{}, false, nil
 	}
 	currentRequest := withConsoleState(r, currentState)
@@ -527,7 +527,8 @@ func (h *handler) canReadJob(state ConsoleState, principal Principal, job consol
 	if h == nil || h.registry == nil || job.WorkspaceID == "" || job.CreatedBy == "" {
 		return false
 	}
-	if _, registered := h.registry.Resolve(job.WorkspaceID); !registered {
+	// First-time setup jobs belong to no workspace (SETUP-R-001).
+	if _, registered := h.registry.Resolve(job.WorkspaceID); !registered && job.WorkspaceID != hostaction.SetupWorkspaceID {
 		return false
 	}
 	switch state {

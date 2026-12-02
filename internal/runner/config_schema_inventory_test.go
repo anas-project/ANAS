@@ -26,6 +26,10 @@ func TestBundledParameterSchemaEvidenceInventory(t *testing.T) {
 	inventory := loadBundledParameterMetadata(t)
 
 	minimumOne := 1
+	maximumGopeedJSON := 1048576
+	maximumGopeedURL := 2048
+	maximumGopeedPath := 4096
+	maximumGopeedTimeout := 300
 	maximumPort := 65535
 	minimumDNSLabelLength := 1
 	maximumDNSLabelLength := 63
@@ -45,10 +49,28 @@ func TestBundledParameterSchemaEvidenceInventory(t *testing.T) {
 	maximumAuditCapacityMB := 1024
 	maximumJSONInteger := 9007199254740991
 	maximumGroupTeamMapBytes := 65536
+	maximumBookkeepingOriginalBytes := 1073740800 // ledger.OriginalByteaLimit, enforced by the bookkeeping Hook and service.
 	runtimeListPattern := `^(?:[a-z][a-z0-9_-]{0,31}(?:,[a-z][a-z0-9_-]{0,31})*)?$`
 	egressPattern := `^(?:[a-z0-9.*-]{1,253}(?::[0-9]{1,5})?(?:,[a-z0-9.*-]{1,253}(?::[0-9]{1,5})?)*)?$`
 	repositoryListPattern := `^(?:[A-Za-z0-9._-]{1,64}/[A-Za-z0-9._-]{1,100}(?:,[A-Za-z0-9._-]{1,64}/[A-Za-z0-9._-]{1,100})*)?$`
 	wantConstraints := map[string]configschema.Constraints{
+		"gopeed.domain_prefix":                 {MinLength: &minimumDNSLabelLength, MaxLength: &maximumDNSLabelLength, Pattern: `^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`},
+		"gopeed.default_user_policy":           {Format: configschema.FormatJSONObject, MaxLength: &maximumGopeedJSON},
+		"gopeed.users":                         {Format: configschema.FormatJSONObject, MaxLength: &maximumGopeedJSON},
+		"gopeed.service_api_url":               {Pattern: `^https://[^/?#]+/?$`, MaxLength: &maximumGopeedURL},
+		"gopeed.service_api_workspace":         {Pattern: `^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$`},
+		"gopeed.service_api_credentials_dir":   {Pattern: `^/[^\r\n]*$`, MaxLength: &maximumGopeedPath},
+		"gopeed.max_users":                     {Minimum: &minimumOne},
+		"gopeed.max_running_users":             {Minimum: &minimumOne},
+		"gopeed.idle_timeout_seconds":          {Minimum: &minimumOne},
+		"gopeed.startup_timeout_seconds":       {Minimum: &minimumOne, Maximum: &maximumGopeedTimeout},
+		"gopeed.stop_timeout_seconds":          {Minimum: &minimumOne, Maximum: &maximumGopeedTimeout},
+		"gopeed.revocation_max_seconds":        {Minimum: &minimumOne},
+		"gopeed.runtime_memory_budget_bytes":   {Minimum: &minimumOne},
+		"gopeed.controller_memory_limit_bytes": {Minimum: &minimumOne},
+		"gopeed.global_file_serve_bps":         {Minimum: &zero},
+		"gopeed.min_free_bytes":                {Minimum: &minimumOne},
+
 		"global.temp_path": {Pattern: `^/`},
 		// Every one of these lists is empty by default and only has to be
 		// populated once ai_agent.enabled is on; the hook is what refuses to
@@ -61,6 +83,8 @@ func TestBundledParameterSchemaEvidenceInventory(t *testing.T) {
 		"ai_agent.job_wallclock_minutes":      {Minimum: &minimumOne, Maximum: &maximumJobMinutes},
 		"ai_agent.reconcile_interval_seconds": {Minimum: &minimumSweepSeconds, Maximum: &maximumSweepSeconds},
 		"ai_agent.repository_allowlist":       {Pattern: repositoryListPattern},
+		"bookkeeping.domain_prefix":           {MinLength: &minimumDNSLabelLength, MaxLength: &maximumDNSLabelLength, Pattern: `^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`},
+		"bookkeeping.max_original_bytes":      {Minimum: &minimumOne, Maximum: &maximumBookkeepingOriginalBytes},
 		"casdoor.ldap_auto_sync_minutes":      {Minimum: &minimumOne},
 		"forgejo.actions_runner_image":        {Format: configschema.FormatJSONObject},
 		"forgejo.oidc_group_team_map":         {Format: configschema.FormatJSONObject, MaxLength: &maximumGroupTeamMapBytes},
@@ -181,6 +205,19 @@ func TestBundledParameterSchemaEvidenceInventory(t *testing.T) {
 	}
 
 	wantInputRequired := map[string]bool{
+		"gopeed.max_users":                     true,
+		"gopeed.max_running_users":             true,
+		"gopeed.revocation_max_seconds":        true,
+		"gopeed.runtime_memory_budget_bytes":   true,
+		"gopeed.controller_memory_limit_bytes": true,
+		"gopeed.global_file_serve_bps":         true,
+		"gopeed.min_free_bytes":                true,
+		"gopeed.default_user_policy":           true,
+		"gopeed.users":                         true,
+		"gopeed.service_api_url":               true,
+		"gopeed.service_api_workspace":         true,
+		"gopeed.service_api_credentials_dir":   true,
+
 		"global.base_domain": true,
 		"global.email":       true,
 	}

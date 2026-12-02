@@ -142,9 +142,9 @@ func nativeHostPackagePolicy(body []byte, name, version, architecture string, re
 			origins = []string{"https://archive.ubuntu.com/ubuntu", "https://security.ubuntu.com/ubuntu", "https://ports.ubuntu.com/ubuntu-ports"}
 		}
 		if chineseSpeedup {
-			origins = []string{"https://mirrors.aliyun.com/debian", "https://mirrors.aliyun.com/debian-security"}
+			origins = []string{"https://mirrors.tuna.tsinghua.edu.cn/debian", "https://mirrors.tuna.tsinghua.edu.cn/debian-security"}
 			if recipe.Distribution == "ubuntu" {
-				origins = []string{"https://mirrors.aliyun.com/ubuntu", "https://mirrors.aliyun.com/ubuntu-ports"}
+				origins = []string{"https://mirrors.tuna.tsinghua.edu.cn/ubuntu", "https://mirrors.tuna.tsinghua.edu.cn/ubuntu-ports"}
 			}
 		}
 		if currentPriority != -1 || !slices.Contains(origins, fields[1]) {
@@ -161,7 +161,7 @@ func nativeHostPackagePolicy(body []byte, name, version, architecture string, re
 func TestNativeHostPackagePolicyReadback(t *testing.T) {
 	const version = "1:7.0.1-ubuntu24.04-202609250206"
 	const policy = "incus-base:\n  Installed: " + version + "\n  Candidate: " + version + "\n  Version table:\n *** " + version + " 995\n        500 https://pkgs.zabbly.com/incus/lts-7.0 noble/main amd64 Packages\n        100 /var/lib/dpkg/status\n"
-	const mirror = "     6.0.0-1 -1\n        990 https://mirrors.aliyun.com/ubuntu noble/universe amd64 Packages\n"
+	const mirror = "     6.0.0-1 -1\n        990 https://mirrors.tuna.tsinghua.edu.cn/ubuntu noble/universe amd64 Packages\n"
 	recipe := incushost.Recipe{Distribution: "ubuntu", Codename: "noble"}
 	for _, test := range []struct {
 		name, body   string
@@ -175,7 +175,7 @@ func TestNativeHostPackagePolicyReadback(t *testing.T) {
 		{"installed_differs", strings.Replace(policy, "Installed: "+version, "Installed: 6.0.0-1", 1), false, 0},
 		{"wrong_candidate_pin", strings.Replace(policy, version+" 995", version+" 500", 1), false, 0},
 		{"wrong_distribution_pin", policy + strings.Replace(mirror, " -1\n", " 990\n", 1), false, 0},
-		{"wrong_distribution_source", policy + strings.Replace(mirror, "mirrors.aliyun.com", "archive.ubuntu.com", 1), false, 0},
+		{"wrong_distribution_source", policy + strings.Replace(mirror, "mirrors.tuna.tsinghua.edu.cn", "archive.ubuntu.com", 1), false, 0},
 		{"no_candidate_repository", strings.ReplaceAll(policy, "        500 https://pkgs.zabbly.com/incus/lts-7.0 noble/main amd64 Packages\n", ""), false, 0},
 		{"wrong_candidate_suite", strings.Replace(policy, "noble/main", "trixie/main", 1), false, 0},
 	} {
@@ -405,7 +405,7 @@ func TestNativeHostProvisionLifecycle(t *testing.T) {
 		}
 		recipe := got.Plan.Preflight.Recipe
 		sources, err := readRootOwnedPublicFile(aptSourcesDir+"/"+recipe.ID+"/anas.sources", 64<<10)
-		if err != nil || bytes.Contains(sources, []byte("https://mirrors.aliyun.com/")) != request.ChineseSpeedup || !bytes.Contains(sources, zabblySource(recipe.Codename)) {
+		if err != nil || bytes.Contains(sources, []byte("https://mirrors.tuna.tsinghua.edu.cn/")) != request.ChineseSpeedup || !bytes.Contains(sources, zabblySource(recipe.Codename)) {
 			t.Fatal("native install did not retain the selected mirror and signed Zabbly source", err)
 		}
 		preferences, err := readRootOwnedPublicFile(aptPrefsDir+"/"+recipe.ID+"/anas.pref", 64<<10)
@@ -414,7 +414,7 @@ func TestNativeHostProvisionLifecycle(t *testing.T) {
 		}
 		pins := []string{"Package: incus incus-base incus-client\nPin: origin \"pkgs.zabbly.com\"\nPin-Priority: 995"}
 		if request.ChineseSpeedup {
-			pins = append(pins, "Package: incus incus-base incus-client\nPin: origin \"mirrors.aliyun.com\"\nPin-Priority: -1", "Package: *\nPin: origin \"mirrors.aliyun.com\"\nPin-Priority: 990")
+			pins = append(pins, "Package: incus incus-base incus-client\nPin: origin \"mirrors.tuna.tsinghua.edu.cn\"\nPin-Priority: -1", "Package: *\nPin: origin \"mirrors.tuna.tsinghua.edu.cn\"\nPin-Priority: 990")
 		}
 		for _, pin := range pins {
 			if !bytes.Contains(preferences, []byte(pin)) {

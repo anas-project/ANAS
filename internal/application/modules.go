@@ -1,6 +1,10 @@
 package application
 
-import "context"
+import (
+	"context"
+
+	"github.com/anas-project/ANAS/internal/appcatalog"
+)
 
 // ModuleManagementService is the transport-neutral boundary shared by the
 // CLI, the console HTTP adapter, and durable job execution. Requests name
@@ -11,6 +15,15 @@ type ModuleManagementService interface {
 	SyncModules(context.Context, ModuleSyncRequest) (ModuleSyncResult, error)
 	UpdateModules(context.Context, ModuleUpdateRequest) (ModuleUpdateResult, error)
 	SetModuleEnabled(context.Context, ModuleEnabledRequest, ConfigCommitObserver) (ModuleEnabledResult, error)
+	// ModuleIcon returns the Module's packaged icon, or a not_found error
+	// when the package has none.
+	ModuleIcon(context.Context, string) (ModuleIcon, error)
+}
+
+// ModuleIcon is a Module package's icon file.
+type ModuleIcon struct {
+	MediaType string
+	Body      []byte
 }
 
 type ModuleManagementServiceFactory func(workspacePath string, events EventSink) ModuleManagementService
@@ -32,6 +45,78 @@ type ModuleState struct {
 	Containers         int                       `json:"containers"`
 	Dependencies       []string                  `json:"dependencies"`
 	EntryPoints        []ModuleManagementSurface `json:"entry_points"`
+	// Applications are the Module's application-catalog entries. Only the
+	// text resolved for the console language is serialized (CONSOLEUX-R-051).
+	Applications []ModuleApplication `json:"applications"`
+	// Title and Description come from module.yml; the selection page shows
+	// them when the Module publishes no application entry.
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	// Titles and Summaries hold every language from presentation.yml; the
+	// request language replaces Title and Description (CONSOLEUX-R-060).
+	Titles    appcatalog.Text `json:"-"`
+	Summaries appcatalog.Text `json:"-"`
+	Category  string          `json:"category"`
+	// Requires lists the Modules this one cannot run without (declared
+	// requires plus the default provider of a requires-one choice), so a
+	// selection can add them. RequiredCapabilities and Provides name
+	// capabilities such as iam that a deployment-level choice satisfies.
+	Requires             []string `json:"requires"`
+	RequiredCapabilities []string `json:"required_capabilities"`
+	Provides             []string `json:"provides"`
+	HasIcon              bool     `json:"has_icon"`
+	// Lifecycle is the package's release quality: release, or developing
+	// and similar for Modules not ready for production.
+	Lifecycle string `json:"lifecycle"`
+	// Contracts are interchangeable dependencies such as relational_database,
+	// met by any Module providing one of the interfaces; ProvidesContracts
+	// lists what this Module offers. The selection page picks the default
+	// provider unless another selected Module already offers one.
+	Contracts         []ModuleContract         `json:"contracts"`
+	ProvidesContracts []ModuleContractProvider `json:"provides_contracts"`
+}
+
+type ModuleContract struct {
+	Name       string   `json:"name"`
+	Interfaces []string `json:"interfaces"`
+	Default    string   `json:"default"`
+	// Optional is true when a parameter of the Module switches the contract
+	// on (enabled_by), so it is not needed by default.
+	Optional bool `json:"optional"`
+}
+
+type ModuleContractProvider struct {
+	Name      string `json:"name"`
+	Interface string `json:"interface"`
+}
+
+type ModuleApplication struct {
+	Name         string          `json:"name"`
+	DisplayName  string          `json:"display_name"`
+	Summary      string          `json:"summary"`
+	DisplayNames appcatalog.Text `json:"-"`
+	Summaries    appcatalog.Text `json:"-"`
+}
+
+// LocalizeModuleApplications resolves catalog text with the catalog's own
+// fallback order (APPCAT-R-041), so the console keeps no text of its own.
+func LocalizeModuleApplications(modules []ModuleState, language string) {
+	for i := range modules {
+		if title := modules[i].Titles.Resolve(language); title != "" {
+			modules[i].Title = title
+		}
+		if summary := modules[i].Summaries.Resolve(language); summary != "" {
+			modules[i].Description = summary
+		}
+		if modules[i].Applications == nil {
+			modules[i].Applications = []ModuleApplication{}
+		}
+		for j := range modules[i].Applications {
+			app := &modules[i].Applications[j]
+			app.DisplayName = app.DisplayNames.Resolve(language)
+			app.Summary = app.Summaries.Resolve(language)
+		}
+	}
 }
 
 type ModuleListResult struct {
@@ -39,6 +124,25 @@ type ModuleListResult struct {
 	ConfigValidator  string        `json:"-"`
 	ActiveDeployment *string       `json:"active_deployment"`
 	Modules          []ModuleState `json:"modules"`
+	// Capabilities are the runner's provider-selection rules.
+	Capabilities []ModuleCapabilityRule `json:"capabilities"`
+}
+
+// ModuleCapabilityRule says how a capability's provider is chosen.
+type ModuleCapabilityRule struct {
+	Name string `json:"name"`
+	// Selection is "explicit" (named in config) or "auto" (resolved).
+	Selection string `json:"selection"`
+	// Exclusive: a deployment has exactly one provider.
+	Exclusive bool `json:"exclusive"`
+	// ConfigPath is where an explicit provider is written.
+	ConfigPath []string `json:"config_path"`
+	// Providers lists the Modules that can serve a deployment-level capability
+	// no Module consumes (dynamic DNS); empty when providers declare it.
+	Providers []string `json:"providers"`
+	// AutoValue is written at ConfigPath when one of Providers is selected
+	// and the value is unset, letting the runner pick among them.
+	AutoValue string `json:"auto_value,omitempty"`
 }
 
 type ModuleCatalogRequest struct {

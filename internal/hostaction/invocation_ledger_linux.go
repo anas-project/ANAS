@@ -86,6 +86,14 @@ func (l *fileLedger) Begin(ctx context.Context, request actionabi.Request, relea
 	if l == nil || l.dir == nil || ctx == nil || ctx.Err() != nil || !invocationName.MatchString(request.InvocationID) || request.JobID == "" {
 		return nil, ErrUnavailable
 	}
+	workspace := ""
+	if isWorkspaceAction(request.Action) {
+		id, err := workspaceOfAction(request.Action, request.Parameters)
+		if err != nil {
+			return nil, ErrRequest
+		}
+		workspace = id
+	}
 	l.prune()
 	dir := int(l.dir.Fd())
 	fd, err := unix.Openat(dir, request.InvocationID+".lock", unix.O_CREAT|unix.O_EXCL|unix.O_RDWR|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0600)
@@ -104,6 +112,7 @@ func (l *fileLedger) Begin(ctx context.Context, request actionabi.Request, relea
 		Schema: invocationRecordSchema, InvocationID: request.InvocationID, JobID: request.JobID, Action: request.Action,
 		ParametersDigest: consolejobs.DigestRequest(request.Parameters), Release: release, Peer: peer, StartedAt: l.now().UTC(),
 	}}
+	entry.record.RuntimeWorkspace = workspace
 	if err := l.write(entry.record); err != nil {
 		_ = lock.Close()
 		return nil, ErrUnavailable
@@ -193,6 +202,23 @@ func (l *fileLedger) Status(ctx context.Context, jobID, invocationID string) (In
 		}
 	}
 	return status, nil
+}
+
+func (l *fileLedger) RuntimeStatus(ctx context.Context, jobID, invocationID string, peer PeerIdentity) (InvocationStatus, error) {
+	if l == nil || l.dir == nil || !invocationName.MatchString(invocationID) || jobID == "" || ctx == nil || ctx.Err() != nil || peer.UID == 0 || peer.GID == 0 {
+		return InvocationStatus{}, ErrDenied
+	}
+	record, found, err := l.read(jobID, invocationID)
+	if err != nil {
+		return InvocationStatus{}, err
+	}
+	if !found {
+		return InvocationStatus{Schema: InvocationStatusSchema, State: InvocationAbsent}, nil
+	}
+	if record.Peer.UID != peer.UID || record.Peer.GID != peer.GID || !isWorkspaceAction(record.Action) || record.RuntimeWorkspace == "" || authorizeRuntimeWorkspace(record.RuntimeWorkspace, peer.UID) != nil {
+		return InvocationStatus{}, ErrDenied
+	}
+	return l.Status(ctx, jobID, invocationID)
 }
 
 func (l *fileLedger) read(jobID, invocationID string) (invocationRecord, bool, error) {

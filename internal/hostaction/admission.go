@@ -46,6 +46,10 @@ func executeRecorded(ctx context.Context, call *Invocation, journal AuditJournal
 	if !call.peer.verified || check() != nil {
 		return actionabi.Event{}, rejectAdmission(ctx, journal, call.peer, "installation_changed", ErrDenied)
 	}
+	if call.runtimeOnly && !isWorkspaceAction(call.request.Action) {
+		return actionabi.Event{}, rejectAdmission(ctx, journal, call.peer, "action_denied", ErrDenied)
+	}
+	ctx = context.WithValue(ctx, runtimeGuardContextKey{}, check)
 	entry, err := ledger.Begin(ctx, call.request, release, PeerIdentity{call.peer.pid, call.peer.uid, call.peer.gid})
 	if errors.Is(err, ErrDenied) {
 		return actionabi.Event{}, rejectAdmission(ctx, journal, call.peer, "invocation_replayed", ErrDenied)
@@ -69,6 +73,12 @@ func executeRecorded(ctx context.Context, call *Invocation, journal AuditJournal
 	var executionErr error
 	if call.request.Action == ActionStatus {
 		event, executionErr = executePreflight(ctx, call, journal)
+	} else if isRuntimeLimitsAction(call.request.Action) {
+		event, executionErr = executeRuntimeLimits(ctx, call, journal)
+	} else if isUserdataLimitAction(call.request.Action) {
+		event, executionErr = executeUserdataLimit(ctx, call, journal)
+	} else if isSetupAction(call.request.Action) {
+		event, executionErr = executeSetup(ctx, call, journal, release, progress)
 	} else {
 		event, executionErr = executeIncusProvision(ctx, call, journal, release)
 	}

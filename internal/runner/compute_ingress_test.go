@@ -210,14 +210,20 @@ func TestComputeIngressNamespacesCannotShadowDeploymentDomains(t *testing.T) {
 		t.Fatal("a random namespace was allowed to contain another lease's names")
 	}
 	for name, env := range map[string]map[string]string{
-		"module domain":     {"VIKUNJA_DOMAIN": "ci.example.test"},
-		"literal route":     {"ANAS_TRAEFIK_ROUTE__GRAFANA__RULE": "Host(`ci-7f3a.example.test`)"},
-		"opaque route":      {"ANAS_TRAEFIK_ROUTE__GRAFANA__RULE": "HostRegexp(`.+`)"},
-		"uppercase literal": {"ANAS_TRAEFIK_ROUTE__GRAFANA__RULE": "Host(`CI.example.test`)"},
+		"module domain":           {"VIKUNJA_DOMAIN": "ci.example.test"},
+		"secondary module domain": {"VIKUNJA_EXTRA_DOMAIN": "ci.example.test"},
+		"literal route":           {"ANAS_TRAEFIK_ROUTE__GRAFANA__RULE": "Host(`ci-7f3a.example.test`)"},
+		"opaque route":            {"ANAS_TRAEFIK_ROUTE__GRAFANA__RULE": "HostRegexp(`.+`)"},
+		"uppercase literal":       {"ANAS_TRAEFIK_ROUTE__GRAFANA__RULE": "Host(`CI.example.test`)"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			a := ingressApp(t, map[string]map[string]any{"forgejo": httpIngress("random", "ci", 80)})
 			a.reg["vikunja"] = Module{Name: "vikunja", PublishesDomain: true}
+			if name == "secondary module domain" {
+				m := a.reg["vikunja"]
+				m.AdditionalDomains = []string{"VIKUNJA_EXTRA_DOMAIN"}
+				a.reg["vikunja"] = m
+			}
 			a.order = append(a.order, "vikunja")
 			for key, value := range env {
 				a.env[key] = value

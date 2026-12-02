@@ -91,3 +91,28 @@ func TestWorkspaceJobAuthorityRejectsCancellationAndStateDrift(t *testing.T) {
 		t.Fatal("state transition during auth accepted")
 	}
 }
+
+// CONSOLEUX-R-066: a bootstrap transaction may refresh the Module lock for its
+// first apply; enrollment and other kinds may not.
+func TestBootstrapTransactionMayRefreshTheModuleLock(t *testing.T) {
+	state := consoleauth.StateBootstrap
+	authority := &workspaceAuthorityFixture{transaction: "txn"}
+	check := workspaceJobAuthorizer(authority, func(context.Context) (consoleauth.ConsoleState, error) { return state, nil }, "", "")
+	actor, _ := consolejobs.TransactionPrincipal(consolejobs.PrincipalBootstrap, "txn")
+	job := consolejobs.Job{CreatedBy: actor, Kind: jobexecutor.KindModuleUpdate, Mutating: true}
+	if err := check(context.Background(), job); err != nil {
+		t.Fatal("bootstrap lock refresh rejected:", err)
+	}
+	job.Kind = jobexecutor.KindModuleSync
+	if check(context.Background(), job) == nil {
+		t.Fatal("bootstrap escalated to module sync")
+	}
+	enrollment, _ := consolejobs.TransactionPrincipal(consolejobs.PrincipalEnrollment, "txn")
+	state = consoleauth.StateEnrollment
+	if check(context.Background(), consolejobs.Job{CreatedBy: enrollment, Kind: jobexecutor.KindModuleUpdate, Mutating: true}) == nil {
+		t.Fatal("enrollment refreshed the lock")
+	}
+	if authority.owners != 0 {
+		t.Fatal("transaction used owner authority")
+	}
+}

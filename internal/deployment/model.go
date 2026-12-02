@@ -10,11 +10,22 @@ import (
 	"github.com/anas-project/ANAS/internal/computeingress"
 	"github.com/anas-project/ANAS/internal/computenet"
 	"github.com/anas-project/ANAS/internal/configschema"
+	"github.com/anas-project/ANAS/internal/fileaccess"
+	"github.com/anas-project/ANAS/internal/privatefiles"
 )
 
 const (
 	ManifestAPIVersion = "anas.deployment/v1"
-	StateAPIVersion    = "anas.state/v2"
+	// V2 prevents older executors from ignoring managed_instances and starting
+	// every on-demand service through the legacy whole-Module lifecycle.
+	ManagedInstancesManifestAPIVersion = "anas.deployment/v2"
+	PrivateFilesManifestAPIVersion     = "anas.deployment/v3"
+	RuntimeLimitsManifestAPIVersion    = "anas.deployment/v4"
+	FileAccessManifestAPIVersion       = "anas.deployment/v5"
+	// V6 records exact retained instance authority. Older executors must not
+	// silently reprepare an unchanged running instance against a new receipt.
+	SelectiveManagedManifestAPIVersion = "anas.deployment/v6"
+	StateAPIVersion                    = "anas.state/v2"
 )
 
 type Manifest struct {
@@ -92,6 +103,11 @@ type Module struct {
 	RuntimeType            string                                    `yaml:"runtime" json:"runtime"`
 	TemporaryDirectories   []TemporaryDirectory                      `yaml:"temporary_directories,omitempty" json:"temporary_directories,omitempty"`
 	ComposeFile            string                                    `yaml:"compose_file,omitempty" json:"compose_file,omitempty"`
+	RuntimeLimits          *RuntimeLimits                            `yaml:"runtime_limits,omitempty" json:"runtime_limits,omitempty"`
+	PrivateFiles           *privatefiles.Declaration                 `yaml:"private_files,omitempty" json:"private_files,omitempty"`
+	FileAccess             *fileaccess.Declaration                   `yaml:"file_access,omitempty" json:"file_access,omitempty"`
+	ManagedInstances       *ManagedInstances                         `yaml:"managed_instances,omitempty" json:"managed_instances,omitempty"`
+	InstanceOrigins        map[string]InstanceOrigin                 `yaml:"instance_origins,omitempty" json:"instance_origins,omitempty"`
 	Hook                   HookConfig                                `yaml:"hook,omitempty" json:"hook,omitempty"`
 	ValidationPlan         map[string]string                         `yaml:"validation_plan,omitempty" json:"validation_plan,omitempty"`
 	EnvPrefix              string                                    `yaml:"env_prefix,omitempty" json:"env_prefix,omitempty"`

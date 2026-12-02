@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"net"
 	"net/http"
 	"strconv"
@@ -33,9 +34,12 @@ func (p MailInstallSocketHostPolicy) Allowed(r *http.Request) bool {
 }
 
 // MailInstallOnly restricts a physically separate listener to the existing
-// mail installation and outbound configuration routes. The wrapped handler still enforces TLS, console
+// mail installation, outbound configuration and read-only verification binding routes.
+// The wrapped handler still enforces TLS, console
 // state, Host policy, service grants, request validation and audit. It must not
 // be used as a substitute for a protected listener or for authentication.
+type mailInstallListenerContextKey struct{}
+
 func MailInstallOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		const prefix = "/api/v1/service/workspaces/{ws}/applications/{application}/"
@@ -43,10 +47,22 @@ func MailInstallOnly(next http.Handler) http.Handler {
 		if !ok {
 			params, ok = matchRoutePattern(prefix+"mail-outbound-configure", r.URL.Path)
 		}
+		if !ok {
+			params, ok = matchRoutePattern(prefix+"mail-verification-binding", r.URL.Path)
+		}
+		if !ok {
+			params, ok = matchRoutePattern(prefix+"mail-publication-binding", r.URL.Path)
+		}
+		if !ok {
+			params, ok = matchRoutePattern(prefix+"mail-address-transfer-ticket", r.URL.Path)
+		}
+		if !ok {
+			params, ok = matchRoutePattern(prefix+"mail-address-transfer-authority-ticket/consume", r.URL.Path)
+		}
 		if next == nil || r.Method != http.MethodPost || r.URL.RawPath != "" || !ok || params["application"] != "mail" {
 			http.NotFound(w, r)
 			return
 		}
-		next.ServeHTTP(w, r)
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), mailInstallListenerContextKey{}, true)))
 	})
 }

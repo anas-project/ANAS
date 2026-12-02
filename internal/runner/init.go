@@ -6,7 +6,6 @@ package runner
 // and happens exactly here.
 
 import (
-	"bufio"
 	"flag"
 	"fmt"
 	"os"
@@ -54,6 +53,21 @@ func runInit(args []string, jsonMode bool) error {
 	target := "."
 	if len(positional) == 1 {
 		target = positional[0]
+	}
+	// A bare `anas init` typed at a terminal is someone setting ANAS up, not
+	// a script; it gets the guided form. Any argument, -y, --json or a
+	// non-terminal stdin keeps the scriptable behaviour unchanged.
+	var guide *guidedInit
+	if len(positional) == 0 && *shellInit == "" && strings.TrimSpace(*configSource) == "" && !*yes && !jsonMode && isTerminal(os.Stdin.Fd()) {
+		guide = &guidedInit{}
+		if err := guide.ask(); err != nil {
+			return err
+		}
+		target, *configSource = guide.workspace, guide.config
+		if guide.shellInit {
+			*shellInit = shellInitWrite
+		}
+		*yes = true
 	}
 	workspace, err := filepath.Abs(target)
 	if err != nil {
@@ -106,7 +120,7 @@ func runInit(args []string, jsonMode bool) error {
 		}
 	}
 
-	created, err := createWorkspace(workspace, *yes, jsonMode)
+	created, err := createWorkspace(workspace, *yes, jsonMode, guide != nil)
 	if err != nil {
 		return err
 	}
@@ -152,9 +166,25 @@ func runInit(args []string, jsonMode bool) error {
 			"shell_init":             shellInitResult,
 		})
 	}
-	fmt.Println(workspace)
+	if guide == nil {
+		fmt.Println(workspace)
+	}
 	if source != "" {
 		fmt.Printf("imported config: %s\nnormalized config: %s\nsecrets imported: %d\n", source, workspaceConfigPath(workspace), secretsImported)
+	}
+	if guide != nil {
+		return guide.finish(workspace)
+	}
+	// An interactive run with a path still offers what the guided form does
+	// last: registering with anasd, so the console can see and write to it.
+	if !*yes && isTerminal(os.Stdin.Fd()) {
+		registered, err := (&guidedInit{}).offerRegistration(workspace)
+		if err != nil {
+			return err
+		}
+		if registered {
+			fmt.Fprintln(os.Stderr, "Open the console and finish setup there: sudo anas console token")
+		}
 	}
 	if *shellInit == "" {
 		printShellInitHint(workspace)
@@ -176,7 +206,9 @@ type workspaceCreation struct {
 	UserDataIsSubvolume bool
 }
 
-func createWorkspace(workspace string, yes, jsonMode bool) (workspaceCreation, error) {
+// fsAcknowledged means the guided flow has already explained the filesystem
+// consequences and the operator accepted them, so they are not repeated.
+func createWorkspace(workspace string, yes, jsonMode, fsAcknowledged bool) (workspaceCreation, error) {
 	var created workspaceCreation
 	if exists(filepath.Join(workspace, workspaceStateDir)) {
 		return created, preconditionErrorf("workspace_exists", "%s is already a workspace", workspace)
@@ -193,11 +225,18 @@ func createWorkspace(workspace string, yes, jsonMode bool) (workspaceCreation, e
 		return created, failuref("fstype_unknown", "determine filesystem of %s: %v", workspace, err)
 	}
 	created.Btrfs = btrfs
-	if !btrfs {
+	if btrfs && !fsAcknowledged {
+		// ANAS never enables quota accounting itself: it adds write overhead and
+		// starts a rescan, which is the administrator's decision.
+		emitNotice(jsonMode, "home_limits_need_quota",
+			"%s is on Btrfs. Per-user Home disk usage limits start switched off; an administrator can turn them on later in the user portal (this enables Btrfs quotas, and the first count can take a while on existing data).",
+			workspace)
+	}
+	if !btrfs && !fsAcknowledged {
 		// Saying "snapshots may not work" would leave the user to discover the
 		// real cost on the day an upgrade goes wrong, so spell out what is lost.
 		emitWarning(jsonMode, "workspace_not_btrfs",
-			"%s is not on Btrfs: snapshots and data restore will be unavailable, module upgrades will not create an automatic pre-upgrade data snapshot, and backups can only run in whole-directory copy mode",
+			"%s is not on Btrfs: snapshots and data restore will be unavailable, module upgrades will not create an automatic pre-upgrade data snapshot, backups can only run in whole-directory copy mode, and per-user Home disk usage limits will not be available",
 			workspace)
 		if err := confirmDestructive("Create a workspace with no snapshot capability", yes); err != nil {
 			return created, err
@@ -366,8 +405,8 @@ func confirm(prompt string, yes bool) (bool, error) {
 	if !isTerminal(os.Stdin.Fd()) {
 		return false, fmt.Errorf("%s requires -y when stdin is not a terminal", prompt)
 	}
-	fmt.Fprintf(os.Stderr, "%s [y/N] ", prompt)
-	line, err := bufio.NewReader(os.Stdin).ReadString('\n')
+	fmt.Fprintf(os.Stderr, "%s [y/N] ", emphasize(os.Stderr, prompt))
+	line, err := sharedStdin().ReadString('\n')
 	if err != nil {
 		return false, err
 	}

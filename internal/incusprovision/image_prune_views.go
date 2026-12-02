@@ -248,7 +248,7 @@ func collectVerifiedPruneHistory(ctx context.Context, reads *pruneReadSet, works
 			}
 			continue
 		}
-		if manifest.ID != id || manifest.APIVersion != deployment.ManifestAPIVersion {
+		if manifest.ID != id || !deployment.SupportedManifestVersion(manifest.APIVersion) {
 			return active, nil, nil, nil, ErrBlocked
 		}
 		for _, resource := range manifest.Resources {

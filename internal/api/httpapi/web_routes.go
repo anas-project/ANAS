@@ -25,7 +25,14 @@ func (h *handler) consoleRoot(w http.ResponseWriter, r *http.Request, params map
 		writeProblem(w, http.StatusInternalServerError, "state_unavailable", "control-plane state is unavailable")
 		return
 	}
-	if r.TLS == nil && (state == StateEnrollment || state == StateFull) {
+	if r.TLS == nil && state == StateEnrollment {
+		// The browser still holds the plaintext bootstrap cookie it used for the
+		// first apply. Only the redirect is served here, so the cookie is not
+		// read; refusing it would strand that browser on a 404.
+		h.redirectToCanonicalHTTPSIgnoringCookies(w, r)
+		return
+	}
+	if r.TLS == nil && state == StateFull {
 		h.redirectToCanonicalHTTPS(w, r, params)
 		return
 	}

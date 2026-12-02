@@ -2,6 +2,7 @@ package runner
 
 import (
 	"fmt"
+	"github.com/anas-project/ANAS/internal/application"
 	"net/url"
 	"sort"
 	"strings"
@@ -59,16 +60,17 @@ type capabilityDefinition struct {
 	// a provider when it serves all of these. Checking at manifest load means
 	// whether a module qualifies never depends on the user's configuration.
 	RequireAll []string
-	// Selection is how the provider is chosen.
+	// Selection is how the provider is chosen. selectionExplicit is only used
+	// by IAM, whose provider is chosen per protocol by resolveIAMDependency.
 	Selection string
-	// ConfiguredProvider reads the explicitly selected provider from config.
-	// Only meaningful for selectionExplicit.
-	ConfiguredProvider func(a *app) string
 	// DefaultInterface reads the deployment-wide protocol preference, which
 	// applies to consumers that left their own choice on "auto".
 	DefaultInterface func(a *app) string
 	// ConfigKey names the config field in error messages.
 	ConfigKey string
+	// ConfigPath is where an explicit selection is written in config.yml,
+	// for consoles that set it (identity.iam.provider).
+	ConfigPath []string
 	// ImplicitInterface permits the shortest consumer declaration (`name`
 	// only) for a capability whose data ABI has exactly one stable interface.
 	// Existing multi-interface capabilities keep requiring an explicit
@@ -89,16 +91,16 @@ type capabilityOutputDefinition struct {
 }
 
 var capabilityDefinitions = map[string]capabilityDefinition{
-	// Requiring every IAM provider to serve both protocols removes the whole
-	// "consumer wants SAML but the provider only speaks OIDC" failure class
-	// before any resolution happens.
+	// IAM is chosen per protocol: identity.iam.provider serves every
+	// protocol, or identity.iam.oidc_provider and saml_provider name one IAM
+	// each. A provider may therefore serve only some protocols; the resolver
+	// checks the protocol a consumer actually binds.
 	capabilityIAM: {
-		Interfaces:         []string{interfaceOIDC, interfaceSAML},
-		RequireAll:         []string{interfaceOIDC, interfaceSAML},
-		Selection:          selectionExplicit,
-		ConfigKey:          "iam.provider",
-		ConfiguredProvider: func(a *app) string { return a.cfg.IAM.Provider },
-		DefaultInterface:   func(a *app) string { return a.cfg.IAM.DefaultProtocol },
+		Interfaces:       []string{interfaceOIDC, interfaceSAML},
+		Selection:        selectionExplicit,
+		ConfigKey:        "iam.provider",
+		ConfigPath:       []string{"identity", "iam", "provider"},
+		DefaultInterface: func(a *app) string { return a.cfg.IAM.DefaultProtocol },
 	},
 	// Forward auth puts an authenticated gate in front of a service that has
 	// no login of its own. There is one exchange to speak and, today, one
@@ -150,6 +152,9 @@ func (a *app) resolveCapabilityDependency(moduleName string, mod Module, dep Req
 	if !ok {
 		return "", fmt.Errorf("module %q requires capability %q which the runner cannot bind", moduleName, dep.Name)
 	}
+	if dep.Name == capabilityIAM {
+		return a.resolveIAMDependency(moduleName, mod, dep)
+	}
 	provider, err := a.selectCapabilityProvider(moduleName, dep.Name, definition)
 	if err != nil {
 		return "", err
@@ -171,13 +176,12 @@ func (a *app) resolveCapabilityDependency(moduleName string, mod Module, dep Req
 	if err != nil {
 		return "", err
 	}
-	if dep.Name == capabilityIAM {
-		a.iamProvider = provider
-		if a.iamBindings == nil {
-			a.iamBindings = map[string]string{}
-		}
-		a.iamBindings[moduleName] = iface
-	}
+	a.recordCapabilityBinding(moduleName, dep, provider, iface)
+	return provider, nil
+}
+
+// recordCapabilityBinding stores one resolved consumer binding.
+func (a *app) recordCapabilityBinding(moduleName string, dep RequiredCapability, provider, iface string) {
 	if a.capabilityProviders == nil {
 		a.capabilityProviders = map[string]string{}
 	}
@@ -201,7 +205,147 @@ func (a *app) resolveCapabilityDependency(moduleName string, mod Module, dep Req
 	if dep.EnabledBy != "" {
 		a.resolvedBindings[moduleName][dep.Name+".enabled_by"] = dep.EnabledBy
 	}
+}
+
+// resolveIAMDependency binds one IAM consumer. The protocol is chosen first
+// and the provider second, because identity.iam may name a different IAM for
+// each protocol. An explicit module protocol must have a configured provider;
+// "auto" takes the first candidate protocol (deployment default, then the
+// module's preference order) that has one.
+func (a *app) resolveIAMDependency(moduleName string, mod Module, dep RequiredCapability) (string, error) {
+	key := ""
+	if dep.InterfaceSelectedBy != "" {
+		key = paramEnvKey(moduleName, mod.EnvPrefix, dep.InterfaceSelectedBy)
+		if err := a.rejectSourceSensitiveSelector(key, moduleName+"."+dep.InterfaceSelectedBy); err != nil {
+			return "", err
+		}
+	}
+	requested := strings.ToLower(strings.TrimSpace(a.env[key]))
+	candidates := []string{}
+	if requested != "" && requested != "auto" {
+		if !contains(dep.AnyOf, requested) {
+			return "", fmt.Errorf("%s.%s is %q, but %s supports [%s];\nset %s.%s to one of: %s, auto",
+				moduleName, dep.InterfaceSelectedBy, a.resolvedValueForError(key, requested), moduleName, strings.Join(dep.AnyOf, ","),
+				moduleName, dep.InterfaceSelectedBy, strings.Join(dep.AnyOf, ", "))
+		}
+		candidates = []string{requested}
+	} else {
+		if fallback := a.cfg.IAM.DefaultProtocol; fallback != "" {
+			known, _ := knownCapabilityInterfaces(capabilityIAM)
+			if !contains(known, fallback) {
+				return "", fmt.Errorf("iam.default_protocol %q is not a known protocol;\nset iam.default_protocol to one of: %s",
+					fallback, strings.Join(known, ", "))
+			}
+			if contains(dep.AnyOf, fallback) {
+				candidates = append(candidates, fallback)
+			}
+		}
+		for _, candidate := range append(append([]string{}, dep.Prefer...), dep.AnyOf...) {
+			if contains(dep.AnyOf, candidate) {
+				candidates = appendUnique(candidates, candidate)
+			}
+		}
+	}
+	if len(candidates) == 0 {
+		return "", fmt.Errorf("%s has no usable %s protocol", moduleName, dep.Name)
+	}
+	iface, provider := "", ""
+	for _, candidate := range candidates {
+		if configured := a.cfg.IAM.ProviderFor(candidate); configured != "" {
+			iface, provider = candidate, configured
+			break
+		}
+	}
+	if provider == "" {
+		return "", unresolvedBindingErrorf("%s requires %s capability over %s, but no IAM is configured for it;\nset identity.iam.provider or identity.iam.%s_provider to one of: %s",
+			moduleName, dep.Name, strings.Join(candidates, " or "), candidates[0], a.listIAMProvidersFor(candidates[0]))
+	}
+	configKey := "identity.iam.provider"
+	if a.cfg.IAM.Provider != provider {
+		configKey = "identity.iam." + iface + "_provider"
+	}
+	providerMod, ok := a.reg[provider]
+	if !ok {
+		return "", fmt.Errorf("%s %q is not a known module;\navailable providers: %s",
+			configKey, provider, a.describeCapabilityProviders(dep.Name))
+	}
+	capability, ok := providerMod.providedCapability(dep.Name)
+	if !ok {
+		return "", fmt.Errorf("%s %q does not provide capability %q;\navailable providers: %s",
+			configKey, provider, dep.Name, a.describeCapabilityProviders(dep.Name))
+	}
+	if !contains(capability.Interfaces, iface) {
+		return "", fmt.Errorf("%s requires %s protocol %q, but %s %s offers [%s];\navailable providers: %s",
+			moduleName, dep.Name, a.resolvedValueForError(key, iface), configKey, provider, strings.Join(capability.Interfaces, ","),
+			a.describeCapabilityProviders(dep.Name))
+	}
+	if !a.moduleEnabled(provider) {
+		return "", fmt.Errorf("%s %q is disabled but required by %s", configKey, provider, moduleName)
+	}
+	if key != "" {
+		a.env[key] = iface
+	}
+	if a.iamProviders == nil {
+		a.iamProviders = map[string]string{}
+	}
+	a.iamProviders[iface] = provider
+	if a.iamBindings == nil {
+		a.iamBindings = map[string]string{}
+	}
+	a.iamBindings[moduleName] = iface
+	a.recordCapabilityBinding(moduleName, dep, provider, iface)
 	return provider, nil
+}
+
+// listIAMProvidersFor names the IAM modules that serve one protocol.
+func (a *app) listIAMProvidersFor(iface string) string {
+	names := []string{}
+	for _, name := range a.capabilityProviderNames(capabilityIAM) {
+		if provided, _ := a.reg[name].providedCapability(capabilityIAM); contains(provided.Interfaces, iface) {
+			names = append(names, name)
+		}
+	}
+	if len(names) == 0 {
+		return "(no module provides iam over " + iface + ")"
+	}
+	return strings.Join(names, ", ")
+}
+
+// iamProviderFor returns the IAM a consumer is bound to.
+func (a *app) iamProviderFor(consumer string) string {
+	return a.iamProviders[a.iamBindings[consumer]]
+}
+
+// primaryIAMProvider is the IAM that owns deployment-wide sign-in values such
+// as ANAS_IAM_PORTAL_URL: the OIDC provider, or the SAML provider when no
+// consumer binds OIDC.
+func (a *app) primaryIAMProvider() string {
+	if provider := a.iamProviders[interfaceOIDC]; provider != "" {
+		return provider
+	}
+	return a.iamProviders[interfaceSAML]
+}
+
+// activeIAMProviders lists every IAM bound by at least one consumer.
+func (a *app) activeIAMProviders() []string {
+	names := []string{}
+	for _, provider := range a.iamProviders {
+		names = appendUnique(names, provider)
+	}
+	sort.Strings(names)
+	return names
+}
+
+// iamProtocolsServedBy lists the bound protocols one IAM serves.
+func (a *app) iamProtocolsServedBy(provider string) []string {
+	out := []string{}
+	for iface, name := range a.iamProviders {
+		if name == provider {
+			out = append(out, iface)
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 // calculateEnvFor is the environment a module's calculate Hook may read.
@@ -224,7 +368,7 @@ func (a *app) resolveCapabilityDependency(moduleName string, mod Module, dep Req
 func (a *app) calculateEnvFor(name string) map[string]string {
 	providers := a.unorderedProvidersFor(name)
 	if len(providers) == 0 {
-		return a.env
+		return a.iamProviderView(name, a.env)
 	}
 	out := make(map[string]string, len(a.env))
 	for key, value := range a.env {
@@ -233,7 +377,64 @@ func (a *app) calculateEnvFor(name string) map[string]string {
 		}
 		out[key] = value
 	}
+	return a.iamProviderView(name, out)
+}
+
+// iamProviderView narrows the per-protocol consumer lists an IAM reads to the
+// protocols it is bound for, so it never registers an application that signs
+// in through another IAM. The IAM serving every bound protocol sees the lists
+// unchanged.
+func (a *app) iamProviderView(name string, env map[string]string) map[string]string {
+	// Every IAM module is narrowed, including one listed in modules that no
+	// consumer binds: it must not register the bound IAM's applications.
+	if _, ok := a.reg[name].providedCapability(capabilityIAM); !ok || a.isSoleIAMProvider(name) {
+		return env
+	}
+	served := a.iamProtocolsServedBy(name)
+	known, _ := knownCapabilityInterfaces(capabilityIAM)
+	out := cloneMap(env)
+	for _, iface := range known {
+		key := fmt.Sprintf(envIdentityClientsTmpl, strings.ToUpper(iface))
+		if _, ok := out[key]; ok && !contains(served, iface) {
+			out[key] = ""
+		}
+	}
+	// Another IAM's consumers keep their registration, client secret included,
+	// and their binding away from this IAM.
+	foreign := []string{}
+	for _, consumer := range a.iamConsumers() {
+		if a.iamProviderFor(consumer) != name {
+			upper := strings.ToUpper(strings.ReplaceAll(consumer, "-", "_"))
+			foreign = append(foreign, "ANAS_IAM_CLIENT__"+upper+"__", envIAMBindingPfx+upper+"__")
+		}
+	}
+	for key := range out {
+		for _, prefix := range foreign {
+			if strings.HasPrefix(key, prefix) {
+				delete(out, key)
+				break
+			}
+		}
+	}
 	return out
+}
+
+// dropSecondaryIAMPortal keeps ANAS_IAM_PORTAL_URL owned by the primary IAM
+// when another IAM module also runs. Every IAM publishes its own portal there,
+// but the value is deployment-wide: the user portal and unified sign-out go
+// through the OIDC IAM.
+func (a *app) dropSecondaryIAMPortal(name string, patch map[string]string) {
+	if primary := a.primaryIAMProvider(); primary != "" && name != primary {
+		if _, ok := a.reg[name].providedCapability(capabilityIAM); ok {
+			delete(patch, envIAMPortalURL)
+		}
+	}
+}
+
+// isSoleIAMProvider reports whether name serves every bound IAM protocol.
+func (a *app) isSoleIAMProvider(name string) bool {
+	providers := a.activeIAMProviders()
+	return len(providers) == 1 && providers[0] == name
 }
 
 // unorderedProvidersFor names the modules this one depends on without requiring
@@ -294,17 +495,6 @@ func (a *app) conditionalPullReason(provider string) string {
 // policy binds a lone provider and refuses to guess between several, which is
 // the point at which a deployment does have to choose.
 func (a *app) selectCapabilityProvider(moduleName, capability string, definition capabilityDefinition) (string, error) {
-	if definition.Selection == selectionExplicit {
-		provider := ""
-		if a.cfg != nil && definition.ConfiguredProvider != nil {
-			provider = definition.ConfiguredProvider(a)
-		}
-		if provider == "" {
-			return "", unresolvedBindingErrorf("%s requires %s capability, but %s is not set;\nset %s to one of: %s",
-				moduleName, capability, definition.ConfigKey, definition.ConfigKey, a.listCapabilityProviders(capability))
-		}
-		return provider, nil
-	}
 	candidates := []string{}
 	for _, name := range a.capabilityProviderNames(capability) {
 		if a.moduleEnabled(name) {
@@ -390,9 +580,6 @@ func (a *app) resolveCapabilityInterface(moduleName string, mod Module, dep Requ
 	if iface == "" {
 		return "", fmt.Errorf("%s has no usable %s protocol", moduleName, dep.Name)
 	}
-	// Admission guarantees a qualified provider serves every known protocol,
-	// so this only trips on a malformed provider manifest. Keep it as an
-	// invariant rather than trusting the admission rule from a distance.
 	if !contains(capability.Interfaces, iface) {
 		return "", fmt.Errorf("%s requires %s protocol %q, but provider %s offers [%s]",
 			moduleName, dep.Name, a.resolvedValueForError(key, iface), provider, strings.Join(capability.Interfaces, ","))
@@ -515,39 +702,48 @@ func (a *app) publishCapabilityOutputs(provider string) error {
 	return nil
 }
 
-// checkSingleIAM rejects a config that would start two IAMs at once. Listing an
-// IAM in modules is how a user starts one without any consumer, so the check is
-// over explicitly listed modules plus the selected provider.
+// checkIAMProviders rejects a config that would start an IAM the identity
+// settings do not select. Listing an IAM in modules is how a user starts one
+// without any consumer, so the check is over explicitly listed modules plus
+// the configured providers.
 //
-// The restriction is specific to IAM rather than general to capabilities: two
-// identity providers would both claim to be the deployment's source of truth
-// for accounts. Two forward-auth gateways in front of different services are
-// merely redundant, so nothing rejects them.
-func (a *app) checkSingleIAM() error {
+// identity.iam may name one IAM for all protocols or one per protocol, so at
+// most two IAMs run, each serving its own protocol. Any other active IAM would
+// claim to be a source of truth for accounts that nothing signs in through.
+// The restriction is specific to IAM: two forward-auth gateways in front of
+// different services are merely redundant, so nothing rejects them.
+func (a *app) checkIAMProviders() error {
 	if a.cfg == nil {
 		return nil
 	}
+	configured := a.cfg.IAM.Providers()
 	active := []string{}
-	for _, name := range a.cfg.Modules.Order {
+	for _, name := range append(append([]string{}, a.cfg.Modules.Order...), configured...) {
 		mod, ok := a.reg[name]
-		if !ok || !a.moduleEnabled(name) {
+		if !ok || (contains(a.cfg.Modules.Order, name) && !a.moduleEnabled(name)) {
 			continue
 		}
-		if _, ok := mod.providedCapability(capabilityIAM); ok && !contains(active, name) {
-			active = append(active, name)
+		if _, ok := mod.providedCapability(capabilityIAM); ok {
+			active = appendUnique(active, name)
 		}
 	}
-	if provider := a.cfg.IAM.Provider; provider != "" {
-		if mod, ok := a.reg[provider]; ok {
-			if _, ok := mod.providedCapability(capabilityIAM); ok && !contains(active, provider) {
-				active = append(active, provider)
-			}
+	sort.Strings(active)
+	if len(configured) == 0 {
+		if len(active) > 1 {
+			return fmt.Errorf("a deployment may run only the IAMs selected by identity.iam, but these are all active: %s;\nset identity.iam.provider, or identity.iam.oidc_provider and identity.iam.saml_provider, and remove the others from modules",
+				strings.Join(active, ", "))
+		}
+		return nil
+	}
+	extra := []string{}
+	for _, name := range active {
+		if !contains(configured, name) {
+			extra = append(extra, name)
 		}
 	}
-	if len(active) > 1 {
-		sort.Strings(active)
-		return fmt.Errorf("a deployment may run only one IAM, but these are all active: %s;\nremove the extra ones from modules and keep iam.provider as the single choice",
-			strings.Join(active, ", "))
+	if len(extra) > 0 {
+		return fmt.Errorf("IAM %s is active but not selected by identity.iam (selected: %s);\nremove it from modules or select it as identity.iam.provider, oidc_provider or saml_provider",
+			strings.Join(extra, ", "), strings.Join(configured, ", "))
 	}
 	return nil
 }
@@ -560,6 +756,7 @@ func (a *app) checkSingleIAM() error {
 // case of the per-consumer one, not the other way round.
 const (
 	envIAMProvider         = "ANAS_IAM_PROVIDER"
+	envIAMPortalURL        = "ANAS_IAM_PORTAL_URL"
 	envIAMInterfaces       = "ANAS_IAM_INTERFACES"
 	envIAMBindingPfx       = "ANAS_IAM_BINDING__"
 	envIdentityClients     = "ANAS_IDENTITY_CLIENTS"
@@ -631,13 +828,13 @@ func (a *app) publishIAMEnv(selected []string) {
 		a.env[key] = value
 		a.setEnvOwner(key, owner)
 	}
-	if a.iamProvider != "" {
-		capability, _ := a.reg[a.iamProvider].providedCapability(capabilityIAM)
-		set(envIAMProvider, a.iamProvider, a.iamProvider)
-		set(envIAMInterfaces, strings.Join(capability.Interfaces, ","), a.iamProvider)
+	if primary := a.primaryIAMProvider(); primary != "" {
+		capability, _ := a.reg[primary].providedCapability(capabilityIAM)
+		set(envIAMProvider, primary, primary)
+		set(envIAMInterfaces, strings.Join(capability.Interfaces, ","), primary)
 	}
 	for _, consumer := range a.iamConsumers() {
-		set(iamBindingKey(consumer, "INTERFACE"), a.iamBindings[consumer], a.iamProvider)
+		set(iamBindingKey(consumer, "INTERFACE"), a.iamBindings[consumer], a.iamProviderFor(consumer))
 	}
 
 	// Identity topology covers every direct and federated authentication
@@ -696,13 +893,17 @@ func appendUnique(in []string, value string) []string {
 // answers "which IAM, which protocol" and not only the start order. It returns
 // an empty string when nothing consumes the capability.
 func (a *app) iamPlanSummary() string {
-	if a.iamProvider == "" || len(a.iamBindings) == 0 {
+	if len(a.iamProviders) == 0 || len(a.iamBindings) == 0 {
 		return ""
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "\niam provider: %s\n", a.iamProvider)
+	if providers := a.activeIAMProviders(); len(providers) == 1 {
+		fmt.Fprintf(&b, "\niam provider: %s\n", providers[0])
+	} else {
+		fmt.Fprintf(&b, "\niam providers: oidc=%s, saml=%s\n", a.iamProviders[interfaceOIDC], a.iamProviders[interfaceSAML])
+	}
 	for _, consumer := range a.iamConsumers() {
-		fmt.Fprintf(&b, "  %s -> %s/%s\n", consumer, a.iamProvider, a.iamBindings[consumer])
+		fmt.Fprintf(&b, "  %s -> %s/%s\n", consumer, a.iamProviderFor(consumer), a.iamBindings[consumer])
 	}
 	return b.String()
 }
@@ -712,15 +913,20 @@ func (a *app) iamPlanSummary() string {
 // always finds the key and never has to distinguish "no IAM" from "this
 // version of anas does not report one".
 func (a *app) iamPlanDocument() map[string]any {
-	document := map[string]any{"provider": nil, "consumers": []map[string]string{}}
-	if a.iamProvider == "" || len(a.iamBindings) == 0 {
+	document := map[string]any{"provider": nil, "providers": map[string]string{}, "consumers": []map[string]string{}}
+	if len(a.iamProviders) == 0 || len(a.iamBindings) == 0 {
 		return document
 	}
-	document["provider"] = a.iamProvider
+	// provider stays the single IAM when one serves every bound protocol; a
+	// split deployment reports null there and names each in providers.
+	if providers := a.activeIAMProviders(); len(providers) == 1 {
+		document["provider"] = providers[0]
+	}
+	document["providers"] = cloneMap(a.iamProviders)
 	consumers := make([]map[string]string, 0, len(a.iamBindings))
 	for _, consumer := range a.iamConsumers() {
 		consumers = append(consumers, map[string]string{
-			"module": consumer, "interface": a.iamBindings[consumer],
+			"module": consumer, "interface": a.iamBindings[consumer], "provider": a.iamProviderFor(consumer),
 		})
 	}
 	document["consumers"] = consumers
@@ -733,22 +939,22 @@ func (a *app) iamPlanDocument() map[string]any {
 // demanding unconditional endpoints would be unsatisfiable. Manifest admission
 // covers "this IAM can serve any protocol"; this covers "this deployment
 // actually works".
-func (a *app) validateIAMEndpoints() error {
-	if a.iamProvider == "" {
-		return nil
-	}
+func (a *app) validateIAMEndpoints(provider string) error {
 	missing := []string{}
 	for _, consumer := range a.iamConsumers() {
+		if a.iamProviderFor(consumer) != provider {
+			continue
+		}
 		caepKey := iamBindingKey(consumer, "OIDC_CAEP_EVENTS")
 		caep := splitIAMLogoutList(a.env[caepKey])
 		if len(caep) > 0 && a.iamBindings[consumer] != interfaceOIDC {
-			return fmt.Errorf("iam provider %s publishes %s for active %s interface", a.iamProvider, caepKey, a.iamBindings[consumer])
+			return fmt.Errorf("iam provider %s publishes %s for active %s interface", provider, caepKey, a.iamBindings[consumer])
 		}
 		if err := validateIAMLogoutValues(consumer, caepKey, "OIDC_CAEP_EVENTS", caep); err != nil {
 			return err
 		}
-		if len(caep) > 0 && a.envOwner[caepKey] != a.iamProvider {
-			return fmt.Errorf("iam event capability %s was not published by selected provider %s", caepKey, a.iamProvider)
+		if len(caep) > 0 && a.envOwner[caepKey] != provider {
+			return fmt.Errorf("iam event capability %s was not published by selected provider %s", caepKey, provider)
 		}
 		for _, suffix := range requiredEndpointSuffixes[a.iamBindings[consumer]] {
 			key := iamBindingKey(consumer, suffix)
@@ -759,7 +965,7 @@ func (a *app) validateIAMEndpoints() error {
 	}
 	if len(missing) > 0 {
 		return fmt.Errorf("iam provider %s did not publish required endpoint variables: %s",
-			a.iamProvider, strings.Join(missing, ", "))
+			provider, strings.Join(missing, ", "))
 	}
 	return nil
 }
@@ -771,10 +977,8 @@ func (a *app) validateIAMEndpoints() error {
 // silently dropping an incomplete declaration would leave an IAM logout with
 // a live application session.
 func (a *app) validateIAMClientRegistrations() error {
-	if a.iamProvider == "" {
-		return nil
-	}
 	for _, consumer := range a.iamConsumers() {
+		provider := a.iamProviderFor(consumer)
 		prefix := "ANAS_IAM_CLIENT__" + strings.ToUpper(strings.ReplaceAll(consumer, "-", "_")) + "__"
 		switch a.iamBindings[consumer] {
 		case interfaceOIDC:
@@ -827,12 +1031,12 @@ func (a *app) validateIAMClientRegistrations() error {
 				if err := validateIAMLogoutValues(consumer, iamBindingKey(consumer, "OIDC_CAEP_EVENTS"), "OIDC_CAEP_EVENTS", supported); err != nil {
 					return err
 				}
-				if len(supported) > 0 && a.envOwner[iamBindingKey(consumer, "OIDC_CAEP_EVENTS")] != a.iamProvider {
-					return fmt.Errorf("iam event capability %s was not published by selected provider %s", iamBindingKey(consumer, "OIDC_CAEP_EVENTS"), a.iamProvider)
+				if len(supported) > 0 && a.envOwner[iamBindingKey(consumer, "OIDC_CAEP_EVENTS")] != provider {
+					return fmt.Errorf("iam event capability %s was not published by selected provider %s", iamBindingKey(consumer, "OIDC_CAEP_EVENTS"), provider)
 				}
 				for _, event := range caep {
 					if !contains(supported, event) {
-						return fmt.Errorf("iam provider %s does not support requested %s event %q for %s", a.iamProvider, caepKey, event, consumer)
+						return fmt.Errorf("iam provider %s does not support requested %s event %q for %s", provider, caepKey, event, consumer)
 					}
 				}
 			}
@@ -1148,4 +1352,32 @@ func knownCapabilityNames() []string {
 	}
 	sort.Strings(names)
 	return names
+}
+
+// CapabilityRules describes how each capability's provider is chosen, so a
+// console applies the runner's rules instead of copying them
+// (CONSOLEUX-R-065). An explicit capability has exactly one provider, named at
+// ConfigPath; an automatic one is resolved from the selected Modules.
+func CapabilityRules() []application.ModuleCapabilityRule {
+	names := make([]string, 0, len(capabilityDefinitions))
+	for name := range capabilityDefinitions {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	rules := make([]application.ModuleCapabilityRule, 0, len(names))
+	for _, name := range names {
+		definition := capabilityDefinitions[name]
+		rules = append(rules, application.ModuleCapabilityRule{
+			Name: name, Selection: definition.Selection, Exclusive: definition.Selection == selectionExplicit,
+			ConfigPath: append([]string{}, definition.ConfigPath...), Providers: []string{},
+		})
+	}
+	// Dynamic DNS belongs to the deployment, not to a consumer: selecting an
+	// updater only runs it, dynamic_dns.provider decides which one holds the
+	// deployment's own records (see dynamicdns.go).
+	rules = append(rules, application.ModuleCapabilityRule{
+		Name: capabilityDynamicDNS, Selection: selectionExplicit, ConfigPath: []string{"dynamic_dns", "provider"},
+		Providers: append([]string{}, dynamicDNSPreference...), AutoValue: dynamicDNSAuto,
+	})
+	return rules
 }

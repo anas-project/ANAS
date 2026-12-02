@@ -402,6 +402,33 @@ func TestJobStateTransitions(t *testing.T) {
 	}
 }
 
+func TestFailedJobKeepsActivationFailureLocation(t *testing.T) {
+	store, _ := openStoreForTest(t, Options{})
+	ctx := context.Background()
+	job := createJobForTest(t, store, testCreateSpec("activation-failed", "workspace-a", true))
+	if _, err := store.Start(ctx, job.ID); err != nil {
+		t.Fatal(err)
+	}
+	for _, detail := range []*JobErrorDetail{
+		{},
+		{Module: "samba_dc", Blocked: []string{"global.base_domain"}},
+		{Step: "up"},
+	} {
+		if _, err := store.Transition(ctx, job.ID, StatusFailed, TransitionInput{Error: &JobError{Code: "start_failed", Detail: detail}}); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("detail %+v accepted: %v", detail, err)
+		}
+	}
+	failed, err := store.Transition(ctx, job.ID, StatusFailed, TransitionInput{
+		Error: &JobError{Code: "start_failed", Message: "deployment apply failed", Detail: &JobErrorDetail{Module: "samba_dc", Step: "up"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if failed.Error.Detail == nil || failed.Error.Detail.Module != "samba_dc" || failed.Error.Detail.Step != "up" || failed.Error.Detail.Blocked != nil {
+		t.Fatalf("failure location = %+v", failed.Error.Detail)
+	}
+}
+
 func TestCancelQueuedObservedCommitsEventAndTerminalStateAtomically(t *testing.T) {
 	store, _ := openStoreForTest(t, Options{})
 	ctx := context.Background()

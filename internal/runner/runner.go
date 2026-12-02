@@ -3,6 +3,7 @@ package runner
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -99,12 +100,12 @@ type app struct {
 	// suppressSensitiveOutput is enabled while credential candidate values are
 	// present. Compose and general Hook output are not trusted to redact them.
 	suppressSensitiveOutput bool
-	// iamProvider is the single IAM module serving this deployment, and
+	// iamProviders maps each bound protocol to the IAM module serving it, and
 	// iamBindings maps each consumer to its resolved protocol. Both are empty
 	// until a consumer is actually reached during ordering, so an unused
-	// iam.provider never starts an IAM.
-	iamProvider string
-	iamBindings map[string]string
+	// identity.iam provider never starts an IAM.
+	iamProviders map[string]string
+	iamBindings  map[string]string
 	// capabilityProviders records the module bound for each capability this
 	// deployment actually resolved, keyed by capability name.
 	capabilityProviders map[string]string
@@ -126,6 +127,11 @@ type app struct {
 	// A path transition retains old leases until the candidate mounts have
 	// been verified, so compensation can restart the previous containers.
 	retainTemporaryLeases bool
+	// Set only by an activation's verified old/new comparison. Ordinary explicit
+	// Module stop/start never inherits this exclusion list.
+	managedPreserve            map[string]map[string]bool
+	managedActivationSelection []string
+	managedRefreshOnly         map[string]bool
 }
 
 func (a *app) warning(code, format string, args ...any) {
@@ -155,7 +161,12 @@ func Main(args []string) error {
 	}
 	command, rest := args[0], args[1:]
 	jsonMode := wantsJSON(rest)
-	err := dispatch(command, rest, jsonMode)
+	// With a root anasd on this host, workspace commands run there so the
+	// workspace has a single writer (docs/architecture/cli-via-anasd.md).
+	forwarded, err := forwardToAnasd(args)
+	if !forwarded {
+		err = dispatch(command, rest, jsonMode)
+	}
 	// A command that already emitted its own failure document is left alone.
 	// Emitting a second one here would put two JSON values on stdout, which is
 	// exactly what the "exactly one document" rule exists to prevent.
@@ -205,6 +216,8 @@ func dispatch(command string, args []string, jsonMode bool) error {
 		return runModule(args, jsonMode)
 	case "host":
 		return runHost(args, jsonMode)
+	case "doctor":
+		return runDoctor(args, jsonMode)
 	case "version":
 		return runVersion(args, jsonMode)
 	case "help", "-h", "--help":
@@ -222,7 +235,7 @@ func dispatch(command string, args []string, jsonMode bool) error {
 var commandNames = []string{
 	"init", "plan", "lock", "render", "build", "apply", "start", "restart",
 	"stop", "rollback", "status", "temp", "deployments", "issues", "snapshot", "backup", "config", "admin", "console", "module",
-	"credential", "host", "version",
+	"credential", "host", "doctor", "version",
 }
 
 func runVersion(args []string, jsonMode bool) error {
@@ -297,6 +310,7 @@ Usage:
   anas console status [--config /etc/anas/anasd.yml]
   anas console token [--config /etc/anas/anasd.yml] [--ttl 20m]
   anas console tls --self-signed [--config /etc/anas/anasd.yml] [--ttl 20m]
+  anas console register WORKSPACE [--id ID] [--config /etc/anas/anasd.yml] [-y]   # as root
   anas credential list [-w WORKSPACE]
   anas credential rotate CREDENTIAL_ID|--module MODULE|--all [-w WORKSPACE] [--force] [--dry-run] [-y]
   anas module list [--source NAME] [-w WORKSPACE]
@@ -308,6 +322,7 @@ Usage:
   anas module invoke MODULE COMMAND [-w WORKSPACE] [--param NAME=VALUE]... [-y]
   anas host actions [--json]                 # local compiled inventory; not installed readiness
   anas host incus-prune-plan|incus-prune-apply ...
+  anas doctor [--install [--docker-source distro|docker-ce] [--chinese-speedup] [-y]] [--json]
   anas version [--json]
 
 Workspace:
@@ -616,6 +631,9 @@ func (a *app) stopRelease(release string, jsonMode bool) error {
 	if !exists(release) {
 		return nil
 	}
+	if len(a.managedPreserve) > 0 {
+		return a.stopModules(release, a.managedActivationSelection, jsonMode)
+	}
 	modules := a.releaseModules(release)
 	total := int64(len(modules))
 	var stopErrors []error
@@ -737,7 +755,7 @@ func (a *app) resolveOrder(mods []string) ([]string, error) {
 	if err := normalizeConfiguredParameterEnvWithSensitive(a.env, a.reg, a.sensitiveEnvKeySet()); err != nil {
 		return nil, err
 	}
-	if err := a.checkSingleIAM(); err != nil {
+	if err := a.checkIAMProviders(); err != nil {
 		return nil, err
 	}
 	// Dynamic DNS belongs to the deployment rather than to any module, so no
@@ -1126,6 +1144,7 @@ func (a *app) calculate() error {
 		if err := a.validateCalculateSecretPatch(mod, secretPatch); err != nil {
 			return fmt.Errorf("%s calculate secrets: %w", name, err)
 		}
+		a.dropSecondaryIAMPortal(name, resp.Env)
 		if err := a.applyCalculatePatch(mod, resp.Env); err != nil {
 			return err
 		}
@@ -1151,8 +1170,8 @@ func (a *app) calculate() error {
 		// The committed secret patch becomes a new source for later Hook and
 		// render aliases; force the next scope calculation to include it.
 		a.sensitiveKeys = nil
-		if name == a.iamProvider {
-			if err := a.validateIAMEndpoints(); err != nil {
+		if contains(a.activeIAMProviders(), name) {
+			if err := a.validateIAMEndpoints(name); err != nil {
 				return err
 			}
 		}
@@ -1197,6 +1216,9 @@ func (a *app) renderAll(work string) error {
 		env := a.scopedEnv(name)
 		env["MODULE_NAME"] = name
 		env["ANAS_MODULE_RUNTIME_STATE_PATH"] = a.moduleRuntimeStatePath(name)
+		if mod.PrivateFilesFile != "" || mod.PrivateFiles != nil || mod.FileAccessFile != "" || mod.FileAccess != nil {
+			env["ANAS_MODULE_SHARED_RUNTIME_STATE_PATH"] = a.moduleSharedRuntimeStatePath(name)
+		}
 		a.catalogRenderEnvironment(mod, work, env)
 		a.identityGroupRenderEnvironment(mod, work, env)
 		resp, err := a.runHook(mod, "render_env", a.releaseDirFor(name), a.localAdminHookEnv(name, env))
@@ -1277,6 +1299,17 @@ func (a *app) moduleRuntimeStatePath(name string) string {
 	return filepath.ToSlash(rel)
 }
 
+// Shared transient communication survives artifact changes but never enters
+// data snapshots. Only opted-in private-file consumers receive this binding.
+func (a *app) moduleSharedRuntimeStatePath(name string) string {
+	target := filepath.Join(a.base, "runtime-state", "shared", name)
+	rel, err := filepath.Rel(a.releaseDirFor(name), target)
+	if err != nil {
+		return target
+	}
+	return filepath.ToSlash(rel)
+}
+
 func (a *app) resolveModuleRuntimeStatePath(name string, env map[string]string) string {
 	path := strings.TrimSpace(env["ANAS_MODULE_RUNTIME_STATE_PATH"])
 	if path == "" {
@@ -1292,7 +1325,18 @@ func (a *app) resolveModuleRuntimeStatePath(name string, env map[string]string) 
 // container is started. Runtime state is intentionally excluded from sealed
 // artifacts and backups; the generated Secret Store remains authoritative.
 func (a *app) restoreModuleRuntimeState(mod Module, dir string, env map[string]string) error {
-	resp, err := a.runHook(mod, "runtime_restore", dir, a.localAdminHookEnv(mod.Name, env))
+	hookEnv := cloneMap(env)
+	if a.useFrozenHooks && a.artifactRoot != "" {
+		hookEnv["ANAS_DEPLOYMENT_ID"] = filepath.Base(filepath.Dir(a.artifactRoot))
+	}
+	if contains(mod.Consumes, managedOriginsEnv) {
+		body, err := json.Marshal(mod.InstanceOrigins)
+		if err != nil {
+			return err
+		}
+		hookEnv[managedOriginsEnv] = string(body)
+	}
+	resp, err := a.runHook(mod, "runtime_restore", dir, a.localAdminHookEnv(mod.Name, hookEnv))
 	if err != nil {
 		return err
 	}
@@ -1314,6 +1358,16 @@ type moduleRun struct {
 }
 
 func (a *app) startModuleContainers(run moduleRun) error {
+	if err := verifyPrivateFiles(run.mod, run.dir, run.env, ""); err != nil {
+		return err
+	}
+	if run.mod.RuntimeType == "compose" {
+		var err error
+		run, err = a.prepareManagedInstanceContainers(run)
+		if err != nil {
+			return err
+		}
+	}
 	// services() excludes Contract operation containers and disabled runtime
 	// services. An empty selection means NONE, not Compose's default ALL.
 	// Keep the module's resource/credential/ready barriers in the caller;
@@ -1322,6 +1376,9 @@ func (a *app) startModuleContainers(run moduleRun) error {
 		return nil
 	}
 	args := append([]string{"up", "-d", "--remove-orphans"}, run.services...)
+	if len(a.managedPreserve[run.mod.Name]) > 0 {
+		args = append([]string{"up", "-d", "--no-deps"}, run.services...)
+	}
 	return a.runCompose(run.dir, run.mod.Name, run.mod.ComposeFile, run.env, args...)
 }
 
@@ -1424,6 +1481,15 @@ func (a *app) services(mod Module, dir string, env map[string]string) ([]string,
 	}
 	for _, provider := range mod.ContractProviders {
 		services = remove(services, provider.OperationSvcs...)
+	}
+	if mod.FileAccess != nil {
+		services = remove(services, mod.FileAccess.PreparationService)
+	} else if mod.FileAccessFile != "" {
+		declaration, err := readFileAccessDeclaration(mod, dir, nil)
+		if err != nil {
+			return nil, err
+		}
+		services = remove(services, declaration.PreparationService)
 	}
 	sort.Strings(services)
 	return services, nil

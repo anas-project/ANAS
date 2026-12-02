@@ -45,8 +45,9 @@ type backupManifest struct {
 	// Channels records which transfer channels finished. Both have to be
 	// present for the backup to be complete, and naming them individually is
 	// what lets `verify` say which one is missing.
-	Channels []string `yaml:"channels,omitempty" json:"channels,omitempty"`
-	Complete bool     `yaml:"complete" json:"complete"`
+	Channels    []string             `yaml:"channels,omitempty" json:"channels,omitempty"`
+	UserVolumes []snapshotUserVolume `yaml:"user_volumes,omitempty" json:"user_volumes,omitempty"`
+	Complete    bool                 `yaml:"complete" json:"complete"`
 	// ChainBroken is computed when listing rather than stored: whether an
 	// ancestor is still present is a property of the destination now, not of
 	// the moment this backup was written.
@@ -84,7 +85,7 @@ func loadBackupManifestAt(root string) (*backupManifest, error) {
 	if err := readYAML(backupManifestPath(root), &manifest); err != nil {
 		return nil, err
 	}
-	if manifest.APIVersion != backupAPIVersion {
+	if err := validateBackupVolumeVersion(manifest); err != nil {
 		return nil, fmt.Errorf("unsupported backup api_version %q", manifest.APIVersion)
 	}
 	return &manifest, nil
@@ -238,6 +239,17 @@ func verifyBackup(dest string, manifest backupManifest, present map[string]bool)
 	if !manifest.Complete {
 		add("incomplete_backup", "backup %s was interrupted and cannot be restored", manifest.BackupID)
 	}
+	if len(manifest.UserVolumes) > 0 || manifest.APIVersion == backupVolumesAPIVersion || exists(userVolumesPath(root)) || exists(snapshotUserDataPath(root)) {
+		checked := manifest
+		if checked.APIVersion == "" && len(checked.UserVolumes) == 0 {
+			checked.APIVersion = backupAPIVersion
+		}
+		if err := verifyBackupUserVolumes(root, checked); err != nil {
+			add("user_volumes_incomplete", "%v", err)
+			// Do not construct stream paths from a rejected coverage record.
+			return problems
+		}
+	}
 	// A backup that recorded a user-content channel must still have it. The
 	// channel list is what the manifest promises; checking the promise against
 	// the disk is the whole point of verify, and user content is the part whose
@@ -255,6 +267,9 @@ func verifyBackup(dest string, manifest backupManifest, present map[string]bool)
 		streamPaths := []string{backupStreamPath(root)}
 		if contains(manifest.Channels, backupChannelUserData) {
 			streamPaths = append(streamPaths, backupUserStreamPath(root))
+		}
+		for _, v := range manifest.UserVolumes {
+			streamPaths = append(streamPaths, userVolumeStreamPath(root, v.ID))
 		}
 		checkStreamsSize(add, streamPaths, manifest.SizeBytes)
 		checkPresent(add, backupMetaTarPath(root), "metadata_stream_missing", "metadata archive")
@@ -320,6 +335,12 @@ func checkStreamsSize(add func(string, string, ...any), paths []string, want int
 
 func writeBackupManifest(root string, manifest *backupManifest) error {
 	manifest.APIVersion = backupAPIVersion
+	if len(manifest.UserVolumes) > 0 {
+		manifest.APIVersion = backupVolumesAPIVersion
+	}
+	if err := validateBackupVolumeVersion(*manifest); err != nil {
+		return err
+	}
 	return writeYAMLAtomic(backupManifestPath(root), manifest, 0600)
 }
 
@@ -331,6 +352,9 @@ func nowUTC() string { return time.Now().UTC().Format(time.RFC3339) }
 // through btrfs first when there is one. A received subvolume is read-only, so
 // an ordinary recursive delete fails on every file inside it.
 func removeBackupTree(root string) error {
+	if err := removeUserVolumeCaptures(root, snapshotOptions{}); err != nil {
+		return err
+	}
 	for _, path := range []string{backupDataPath(root), backupUserDataPath(root)} {
 		if exists(path) && btrfsSubvolumeShow(path) == nil {
 			if err := runBtrfs("subvolume", "delete", path); err != nil {

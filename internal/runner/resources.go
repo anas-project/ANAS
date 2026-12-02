@@ -12,12 +12,15 @@ import (
 
 	"github.com/anas-project/ANAS/internal/computeimage"
 	"github.com/anas-project/ANAS/internal/computeingress"
+	"github.com/anas-project/ANAS/internal/fileaccess"
 	"gopkg.in/yaml.v3"
 )
 
 const resourceStateAPIVersion = "anas.resource-state/v1"
 
 type resourceActual struct {
+	// FileAccess is a verified Provider observation, never a runtime grant.
+	FileAccess                  *fileaccess.Result            `yaml:"file_access,omitempty"`
 	ApplicationID               string                        `yaml:"application_id,omitempty"`
 	ApplicationCredentialSecret string                        `yaml:"application_credential_secret,omitempty"`
 	IdentityDomain              string                        `yaml:"identity_domain,omitempty"`
@@ -72,9 +75,25 @@ type resourceState struct {
 }
 
 func (a *app) ensureResourcesFor(consumer, modulesRoot string) error {
+	if mod, ok := a.reg[consumer]; ok && mod.FileAccess != nil {
+		if err := a.prepareFileAccessModule(mod, modulesRoot); err != nil {
+			return err
+		}
+	}
 	for _, request := range a.resourceRequests {
 		if request.Consumer != consumer {
 			continue
+		}
+		if request.Contract == fileaccess.Contract {
+			if mod, ok := a.reg[consumer]; ok && mod.FileAccess != nil {
+				continue
+			}
+			if _, err := a.inspectFileAccessResource(request, modulesRoot); err != nil {
+				return err
+			}
+			// Even a prepared Provider directory does not prove the consuming
+			// process credentials or mount. Never let observation start it.
+			return fileAccessRuntimePending(request)
 		}
 		// Frozen deployments can bypass fresh configuration materialization.
 		// Recheck the durable engine binding before any Provider write.

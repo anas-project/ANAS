@@ -115,6 +115,7 @@ func TestAuditAllowlistAcceptsEveryDeclaredAction(t *testing.T) {
 		deploymentaudit.ActionLocalAdminRotate,
 		deploymentaudit.ActionLocalAdminReveal,
 		deploymentaudit.ActionModuleCommandInvoke,
+		deploymentaudit.ActionTerminalCommand,
 	}
 	for _, action := range declared {
 		if !validDeploymentAuditAction(action) {

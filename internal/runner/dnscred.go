@@ -78,6 +78,16 @@ func (a *app) materializeEngineCredentials(registry *dns.Registry, engine string
 	prefix := a.envPrefixFor(engine)
 	providerKey := prefix + "_DNS_PROVIDER"
 	configured := strings.TrimSpace(a.env[providerKey])
+	// An engine without its own provider uses the deployment's domain DNS
+	// provider (dynamic_dns.dns_provider), so lego and the DDNS updaters are
+	// configured in one place (CONSOLEUX-R-061).
+	if configured == "" && a.cfg != nil && strings.TrimSpace(a.cfg.DynamicDNS.DNSProvider) != "" {
+		if platform, ok := registry.Lookup(a.cfg.DynamicDNS.DNSProvider); ok && platform.Supports(engine) {
+			configured = platform.Name
+			a.env[providerKey] = configured
+			a.setEnvOwner(providerKey, engine)
+		}
+	}
 	if configured == "" {
 		// Whether a platform is mandatory is the module's own business, declared
 		// through its generic config requirement metadata and enforced at the

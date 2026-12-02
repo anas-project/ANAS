@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -19,7 +20,7 @@ func TestBootstrapCredentialLifecycleStoresOnlyDigests(t *testing.T) {
 	clock := newTestClock()
 	store := openTestStore(t, directory, audit, clock)
 	issued := issueTestBootstrap(t, store, "txn-one")
-	assertCredentialEntropy(t, issued.Token)
+	assertTypedCredential(t, issued.Token)
 	if issued.ExpiresAt.Sub(issued.IssuedAt) != DefaultBootstrapTokenTTL {
 		t.Fatalf("token TTL = %s", issued.ExpiresAt.Sub(issued.IssuedAt))
 	}
@@ -355,6 +356,18 @@ func TestBootstrapAuthenticationFailureRequiresAudit(t *testing.T) {
 	})
 	if !errors.Is(err, ErrAuditUnavailable) {
 		t.Fatalf("authentication audit error = %v", err)
+	}
+}
+
+// A person copies the bootstrap token from a terminal: it must stay one
+// double-click word (no `-` or `_`) and keep at least 256 bits.
+func assertTypedCredential(t *testing.T, value string) {
+	t.Helper()
+	if len(value) != typedCredentialLength || strings.Trim(value, typedCredentialAlphabet) != "" {
+		t.Fatalf("typed credential %d chars outside alphabet", len(value))
+	}
+	if bits := float64(len(value)) * math.Log2(float64(len(typedCredentialAlphabet))); bits < 8*credentialRandomBytes {
+		t.Fatalf("typed credential carries %.1f bits", bits)
 	}
 }
 

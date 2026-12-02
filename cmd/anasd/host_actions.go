@@ -37,14 +37,14 @@ func validateHostActionDaemon(config consoleconfig.Config) error {
 	if !config.HostActions {
 		return nil
 	}
-	if runtime.GOOS != "linux" || os.Getuid() != 0 || os.Getgid() != 0 || os.Getuid() != os.Geteuid() || os.Getgid() != os.Getegid() ||
+	if runtime.GOOS != "linux" || (os.Getuid() == 0) != (os.Getgid() == 0) || os.Getuid() != os.Geteuid() || os.Getgid() != os.Getegid() ||
 		(hostaction.ReleaseIdentity{Version: buildinfo.Version, Commit: buildinfo.Commit}).Validate() != nil {
-		return errors.New("host_actions requires the installed root/root Linux anasd systemd service and a versioned release build")
+		return errors.New("host_actions requires an enrolled Linux anasd service identity and a versioned release build")
 	}
 	return nil
 }
 
-func configureHostActions(ctx context.Context, config consoleconfig.Config, store *consolejobs.Store, lease *consolejobs.ExecutionLease, journal hostaction.AuditJournal, auth *consoleauth.Store) (daemonHostActions, func() error, error) {
+func configureHostActions(ctx context.Context, config consoleconfig.Config, store *consolejobs.Store, lease *consolejobs.ExecutionLease, journal hostaction.AuditJournal, auth *consoleauth.Store, authState func(context.Context) (consoleauth.ConsoleState, error)) (daemonHostActions, func() error, error) {
 	if !config.HostActions {
 		return nil, func() error { return nil }, nil
 	}
@@ -68,20 +68,30 @@ func configureHostActions(ctx context.Context, config consoleconfig.Config, stor
 	if config.TrustedProxy != nil {
 		issuer, group = config.TrustedProxy.OIDCIssuer, config.TrustedProxy.PlatformAdminGroup
 	}
-	confirmations, err := hostconfirmation.OpenProduction(ctx, journal)
-	if err != nil {
-		return nil, nil, err
+	runtimeOnly := os.Getuid() != 0
+	var confirmations *hostconfirmation.Store
+	if !runtimeOnly {
+		confirmations, err = hostconfirmation.OpenProduction(ctx, journal)
+		if err != nil {
+			return nil, nil, err
+		}
+	}
+	closeConfirmations := func() error {
+		if confirmations != nil {
+			return confirmations.Close()
+		}
+		return nil
 	}
 	keepConfirmations := false
 	defer func() {
 		if !keepConfirmations {
-			_ = confirmations.Close()
+			_ = closeConfirmations()
 		}
 	}()
 	s, err := jobexecutor.NewHostActionService(jobexecutor.HostActionServiceOptions{
-		Store: store, Lease: lease, Confirmations: confirmations, Journal: journal, Workspaces: ids,
+		Store: store, Lease: lease, Confirmations: confirmations, Journal: journal, Workspaces: ids, RuntimeOnly: runtimeOnly,
 		Release:   hostaction.ReleaseIdentity{Version: buildinfo.Version, Commit: buildinfo.Commit},
-		Authorize: func(ctx context.Context, actor, _ string) error { return auth.CheckJobOwner(ctx, actor, issuer, group) },
+		Authorize: setupJobAuthorizer(auth, authState, issuer, group),
 		ChineseSpeedup: func(ctx context.Context, id string) (bool, error) {
 			path, ok := registry.Resolve(id)
 			if !ok {
@@ -98,7 +108,7 @@ func configureHostActions(ctx context.Context, config consoleconfig.Config, stor
 		return nil, nil, err
 	}
 	keepConfirmations = true
-	return s, func() error { return errors.Join(stop(), confirmations.Close()) }, nil
+	return s, func() error { return errors.Join(stop(), closeConfirmations()) }, nil
 }
 
 // Start and drain are owned by the SAME daemon as its existing job lease. A

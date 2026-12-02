@@ -231,6 +231,21 @@ func (p *Platform) AllKeys(engine string) []string {
 	return out
 }
 
+// IsCredentialKey reports whether any engine of any platform reads this
+// credential key, so a console may accept it as a workspace secret.
+func (r *Registry) IsCredentialKey(key string) bool {
+	for _, platform := range r.Platforms {
+		for _, support := range platform.Engines {
+			for _, cred := range support.Credentials {
+				if cred.Key == key {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
 // Compatibility reports whether two engines can be driven from one set of
 // secrets for this platform. It is derived from the credential keys rather
 // than declared, so it cannot fall out of step with the keys it describes.

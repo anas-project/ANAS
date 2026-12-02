@@ -1,3 +1,4 @@
+// TEST_CASES: MAILMOD-T-111 MAILMOD-T-116
 package httpapi
 
 import (
@@ -54,15 +55,33 @@ func TestOpenAPITracksImplementedSurface(t *testing.T) {
 		t.Fatalf("OpenAPI routes = %v, handler routes = %v", gotRoutes, wantRoutes)
 	}
 	wantResponses := map[string][]string{
-		"POST /api/v1/service/workspaces/{ws}/applications/{application}/mail-outbound-configure": {"200", "400", "401", "403", "404", "405", "408", "409", "413", "415", "500", "503", "504"},
-		"POST /api/v1/service/workspaces/{ws}/applications/{application}/mail-ingress-install":    {"200", "400", "401", "403", "404", "405", "408", "409", "413", "415", "500", "503", "504"},
-		"POST /api/v1/service/workspaces/{ws}/applications/{application}/credentials":             {"200", "400", "401", "403", "404", "405", "408", "412", "413", "415", "428", "500", "503", "504"},
-		"POST /api/v1/workspaces/{ws}/host/actions/incus.status":                                  {"202", "400", "401", "403", "404", "405", "408", "409", "413", "415", "429", "500", "503", "504"},
-		"POST /api/v1/workspaces/{ws}/host/actions/incus/{phase}/plan":                            {"202", "400", "401", "403", "404", "405", "408", "409", "413", "415", "429", "500", "503", "504"},
-		"POST /api/v1/workspaces/{ws}/host/actions/incus/image-prune/plan":                        {"202", "400", "401", "403", "404", "405", "408", "409", "413", "415", "429", "500", "503", "504"},
-		"POST /api/v1/workspaces/{ws}/host/actions/confirm":                                       {"201", "400", "401", "403", "404", "405", "408", "409", "413", "415", "429", "500", "503", "504"},
-		"POST /api/v1/workspaces/{ws}/host/actions/incus/{phase}/apply":                           {"202", "400", "401", "403", "404", "405", "408", "409", "413", "415", "429", "500", "503", "504"},
-		"POST /api/v1/workspaces/{ws}/host/actions/incus/image-prune/apply":                       {"202", "400", "401", "403", "404", "405", "408", "409", "413", "415", "429", "500", "503", "504"},
+		"POST /api/v1/service/workspaces/{ws}/applications/{application}/mail-address-transfer-ticket":                   {"200", "400", "401", "403", "404", "405", "408", "413", "415", "500", "503", "504"},
+		"POST /api/v1/service/workspaces/{ws}/applications/{application}/mail-address-transfer-ticket/consume":           {"200", "400", "401", "403", "404", "405", "408", "413", "415", "500", "503", "504"},
+		"POST /api/v1/service/workspaces/{ws}/applications/{application}/mail-address-transfer-authority-ticket":         {"200", "400", "401", "403", "404", "405", "408", "413", "415", "500", "503", "504"},
+		"POST /api/v1/service/workspaces/{ws}/applications/{application}/mail-address-transfer-authority-ticket/consume": {"200", "400", "401", "403", "404", "405", "408", "413", "415", "500", "503", "504"},
+		"POST /api/v1/workspaces/{ws}/host/actions/runtime/{operation}":                                                  {"202", "400", "401", "403", "404", "405", "408", "409", "413", "415", "429", "500", "503", "504"},
+		"POST /api/v1/service/workspaces/{ws}/applications/{application}/instances/{instance}/actions/{action}":          {"200", "400", "401", "403", "404", "405", "408", "409", "413", "415", "500", "503", "504"},
+		"POST /api/v1/service/workspaces/{ws}/userdata-limits/read":                                                      {"200", "400", "401", "403", "404", "405", "408", "409", "413", "415", "500", "503", "504"},
+		"POST /api/v1/service/workspaces/{ws}/userdata-limits/apply":                                                     {"200", "400", "401", "403", "404", "405", "408", "409", "413", "415", "500", "503", "504"},
+		"POST /api/v1/service/workspaces/{ws}/applications/{application}/mail-verification-binding":                      {"200", "400", "401", "403", "404", "405", "408", "413", "415", "500", "503", "504"},
+		"POST /api/v1/service/workspaces/{ws}/applications/{application}/mail-publication-binding":                       {"200", "400", "401", "403", "404", "405", "408", "413", "415", "500", "503", "504"},
+		"POST /api/v1/service/workspaces/{ws}/applications/{application}/mail-outbound-configure":                        {"200", "400", "401", "403", "404", "405", "408", "409", "413", "415", "500", "503", "504"},
+		"POST /api/v1/service/workspaces/{ws}/applications/{application}/mail-ingress-install":                           {"200", "400", "401", "403", "404", "405", "408", "409", "413", "415", "500", "503", "504"},
+		"POST /api/v1/service/workspaces/{ws}/applications/{application}/credentials":                                    {"200", "400", "401", "403", "404", "405", "408", "412", "413", "415", "428", "500", "503", "504"},
+		"POST /api/v1/workspaces/{ws}/host/actions/incus.status":                                                         {"202", "400", "401", "403", "404", "405", "408", "409", "413", "415", "429", "500", "503", "504"},
+		"POST /api/v1/workspaces/{ws}/host/actions/incus/{phase}/plan":                                                   {"202", "400", "401", "403", "404", "405", "408", "409", "413", "415", "429", "500", "503", "504"},
+		"POST /api/v1/workspaces/{ws}/host/actions/incus/image-prune/plan":                                               {"202", "400", "401", "403", "404", "405", "408", "409", "413", "415", "429", "500", "503", "504"},
+		"POST /api/v1/workspaces/{ws}/host/actions/confirm":                                                              {"201", "400", "401", "403", "404", "405", "408", "409", "413", "415", "429", "500", "503", "504"},
+		"POST /api/v1/workspaces/{ws}/host/actions/incus/{phase}/apply":                                                  {"202", "400", "401", "403", "404", "405", "408", "409", "413", "415", "429", "500", "503", "504"},
+		"POST /api/v1/workspaces/{ws}/host/actions/incus/image-prune/apply":                                              {"202", "400", "401", "403", "404", "405", "408", "409", "413", "415", "429", "500", "503", "504"},
+		"GET /api/v1/setup":                                               {"200", "400", "401", "403", "404", "405", "500", "503"},
+		"POST /api/v1/setup/check":                                        {"202", "400", "401", "403", "404", "405", "408", "409", "413", "415", "429", "500", "503", "504"},
+		"POST /api/v1/setup/packages/plan":                                {"202", "400", "401", "403", "404", "405", "408", "409", "413", "415", "429", "500", "503", "504"},
+		"POST /api/v1/setup/workspace/plan":                               {"202", "400", "401", "403", "404", "405", "408", "409", "413", "415", "429", "500", "503", "504"},
+		"POST /api/v1/setup/{step}/confirm":                               {"201", "400", "401", "403", "404", "405", "408", "409", "413", "415", "429", "500", "503", "504"},
+		"POST /api/v1/setup/{step}/apply":                                 {"202", "400", "401", "403", "404", "405", "408", "409", "413", "415", "429", "500", "503", "504"},
+		"GET /api/v1/setup/jobs/{id}/log":                                 {"200", "400", "401", "403", "404", "405", "500", "503"},
+		"POST /api/v1/setup/restart":                                      {"202", "400", "401", "403", "404", "405", "408", "409", "413", "415", "500", "503", "504"},
 		"GET /":                                                           {"200", "308", "400", "404", "405", "500"},
 		"GET /assets/emergency.css":                                       {"200", "400", "404", "405", "500"},
 		"GET /assets/emergency.js":                                        {"200", "400", "404", "405", "500"},
@@ -92,6 +111,7 @@ func TestOpenAPITracksImplementedSurface(t *testing.T) {
 		"POST /api/v1/workspaces/{ws}/actions/rollback":                   {"200", "202", "400", "401", "403", "404", "405", "408", "409", "413", "415", "428", "429", "500", "503", "504"},
 		"POST /api/v1/workspaces/{ws}/modules/actions/{action}":           {"200", "202", "400", "401", "403", "404", "405", "408", "409", "413", "415", "428", "429", "500", "503", "504"},
 		"GET /api/v1/workspaces/{ws}/modules":                             {"200", "400", "401", "403", "404", "405", "408", "412", "500", "503", "504"},
+		"GET /api/v1/workspaces/{ws}/modules/{module}/icon":               {"200", "400", "401", "403", "404", "405", "408", "412", "500", "503", "504"},
 		"GET /api/v1/catalog/modules":                                     {"200", "400", "401", "403", "404", "405", "408", "412", "500", "503", "504"},
 		"GET /api/v1/workspaces/{ws}/compute/leases":                      {"200", "400", "401", "403", "404", "405", "408", "500", "503", "504"},
 		"POST /api/v1/workspaces/{ws}/actions/update-modules":             {"202", "400", "401", "403", "404", "405", "408", "409", "413", "415", "429", "500", "503", "504"},
@@ -390,7 +410,7 @@ func TestOpenAPISystemCertificateAccessContract(t *testing.T) {
 	system := objectAt(t, objectAt(t, paths, "/api/v1/system"), "get")
 	assertJSONResponseSchema(t, system, "200", "#/components/schemas/SystemResponse")
 	systemResponse := objectAt(t, schemas, "SystemResponse")
-	assertRequiredNames(t, systemResponse, "api_version", "build", "capabilities", "workspace_ids", "backup_target_ids", "certificate_issuer", "console_state", "listener", "direct_recovery_urls", "proxy_url")
+	assertRequiredNames(t, systemResponse, "api_version", "build", "capabilities", "workspace_ids", "backup_target_ids", "certificate_issuer", "certificate_expires_at", "console_state", "listener", "direct_recovery_urls", "proxy_url")
 	issuer := objectAt(t, objectAt(t, systemResponse, "properties"), "certificate_issuer")
 	if got := stringSliceAt(t, issuer, "enum"); !reflect.DeepEqual(got, []string{"none", "temporary", "internal", "acme"}) {
 		t.Fatalf("certificate issuer enum = %v", got)
@@ -520,7 +540,9 @@ func TestOpenAPIDeploymentContractBindsOneTimeConfirmationAndBootstrapApply(t *t
 	if got := objectAt(t, jobErrorProperties, "detail")["$ref"]; got != "#/components/schemas/JobErrorDetail" {
 		t.Errorf("job error detail schema = %v", got)
 	}
-	assertRequiredNames(t, objectAt(t, schemas, "JobErrorDetail"), "blocked")
+	if objectAt(t, schemas, "JobErrorDetail")["minProperties"] != 1 {
+		t.Error("job error detail must carry blocked changes or a failure location")
+	}
 	for _, responseSchema := range []string{"DeploymentPlanResponse", "DeploymentApplyResponse"} {
 		reachable := reachableOpenAPISchemas(t, schemas, responseSchema)
 		if reachable["DeploymentApplyRequest"] {
@@ -549,7 +571,7 @@ func TestOpenAPIAuditContractIsOwnerOnlyPaginatedAndValueSafe(t *testing.T) {
 	list := objectAt(t, objectAt(t, paths, "/api/v1/audit-events"), "get")
 	assertSecurityRequirement(t, list, "localSessionCookie")
 	assertJSONResponseSchema(t, list, "200", "#/components/schemas/AuditEventListResponse")
-	assertOperationParameterRefs(t, list, "#/components/parameters/Limit", "#/components/parameters/Cursor")
+	assertOperationParameterRefs(t, list, "#/components/parameters/Limit", "#/components/parameters/Cursor", "#/components/parameters/AuditTypeFilter", "#/components/parameters/AuditActorFilter", "#/components/parameters/AuditOutcomeFilter", "#/components/parameters/AuditSinceFilter", "#/components/parameters/AuditUntilFilter")
 	stateAccess := objectAt(t, list, "x-anas-state-access")
 	if len(stateAccess) != 1 {
 		t.Fatalf("audit state access = %#v", stateAccess)

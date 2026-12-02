@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/anas-project/ANAS/internal/audit"
@@ -62,7 +63,7 @@ func (h *handler) listAuditEvents(w http.ResponseWriter, r *http.Request, _ map[
 		writeProblem(w, http.StatusServiceUnavailable, "audit_unavailable", "audit history is unavailable")
 		return
 	}
-	limit, cursor, ok := parseAuditPagination(w, r)
+	limit, cursor, filter, ok := parseAuditQuery(w, r)
 	if !ok {
 		return
 	}
@@ -77,7 +78,7 @@ func (h *handler) listAuditEvents(w http.ResponseWriter, r *http.Request, _ map[
 	}
 	visible := make([]audit.Event, 0, len(events))
 	for _, event := range events {
-		if h.canReadAuditEvent(state, principal, event) {
+		if h.canReadAuditEvent(state, principal, event) && filter.matches(event) {
 			visible = append(visible, event)
 		}
 	}
@@ -146,8 +147,87 @@ func (h *handler) canReadAuditEvent(state ConsoleState, principal Principal, eve
 	return registered
 }
 
+// auditFilter narrows the visible events before pagination (CONSOLEUX-R-029),
+// so a page and its cursor mean the same thing for the same filters.
+type auditFilter struct {
+	typePrefix string
+	actor      string
+	outcome    string
+	since      time.Time
+	until      time.Time
+}
+
+func (f auditFilter) matches(event audit.Event) bool {
+	if f.typePrefix != "" && !strings.HasPrefix(event.Type, f.typePrefix) {
+		return false
+	}
+	if f.actor != "" && !strings.Contains(strings.ToLower(event.Actor), f.actor) {
+		return false
+	}
+	if f.outcome != "" && event.Outcome != f.outcome {
+		return false
+	}
+	if !f.since.IsZero() && event.Timestamp.Before(f.since) {
+		return false
+	}
+	if !f.until.IsZero() && !event.Timestamp.Before(f.until) {
+		return false
+	}
+	return true
+}
+
+func parseAuditQuery(w http.ResponseWriter, r *http.Request) (int, *auditCursor, auditFilter, bool) {
+	limit, cursor, ok := parseAuditPagination(w, r)
+	if !ok {
+		return 0, nil, auditFilter{}, false
+	}
+	query := r.URL.Query()
+	single := func(name string, maxLen int) (string, bool) {
+		values, present := query[name]
+		if !present {
+			return "", true
+		}
+		if len(values) != 1 || values[0] == "" || len(values[0]) > maxLen {
+			writeProblem(w, http.StatusBadRequest, "invalid_audit_filter", name+" must be a single non-empty value")
+			return "", false
+		}
+		return values[0], true
+	}
+	instant := func(name string) (time.Time, bool) {
+		value, ok := single(name, 64)
+		if !ok || value == "" {
+			return time.Time{}, ok
+		}
+		parsed, err := time.Parse(time.RFC3339, value)
+		if err != nil {
+			writeProblem(w, http.StatusBadRequest, "invalid_audit_filter", name+" must be an RFC 3339 timestamp")
+			return time.Time{}, false
+		}
+		return parsed, true
+	}
+	var filter auditFilter
+	if filter.typePrefix, ok = single("type", 128); !ok {
+		return 0, nil, auditFilter{}, false
+	}
+	actor, ok := single("actor", 256)
+	if !ok {
+		return 0, nil, auditFilter{}, false
+	}
+	filter.actor = strings.ToLower(actor)
+	if filter.outcome, ok = single("outcome", 64); !ok {
+		return 0, nil, auditFilter{}, false
+	}
+	if filter.since, ok = instant("since"); !ok {
+		return 0, nil, auditFilter{}, false
+	}
+	if filter.until, ok = instant("until"); !ok {
+		return 0, nil, auditFilter{}, false
+	}
+	return limit, cursor, filter, true
+}
+
 func parseAuditPagination(w http.ResponseWriter, r *http.Request) (int, *auditCursor, bool) {
-	query, ok := supportedQuery(w, r, "limit", "cursor")
+	query, ok := supportedQuery(w, r, "limit", "cursor", "type", "actor", "outcome", "since", "until")
 	if !ok {
 		return 0, nil, false
 	}

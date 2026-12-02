@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/anas-project/ANAS/internal/application"
+	"github.com/anas-project/ANAS/internal/compose"
 	"github.com/anas-project/ANAS/internal/consolejobs"
 	"github.com/anas-project/ANAS/internal/deploymentaudit"
 )
@@ -83,6 +84,10 @@ func (*fakeModuleService) SyncModules(context.Context, application.ModuleSyncReq
 
 func (service *fakeModuleService) UpdateModules(ctx context.Context, request application.ModuleUpdateRequest) (application.ModuleUpdateResult, error) {
 	return service.update(ctx, request)
+}
+
+func (*fakeModuleService) ModuleIcon(context.Context, string) (application.ModuleIcon, error) {
+	return application.ModuleIcon{}, nil
 }
 
 func (service *fakeModuleService) SetModuleEnabled(ctx context.Context, request application.ModuleEnabledRequest, observer application.ConfigCommitObserver) (application.ModuleEnabledResult, error) {
@@ -664,6 +669,33 @@ func TestPublicJobErrorProjectsOnlyGuardedChangeBlockers(t *testing.T) {
 	}
 }
 
+func TestPublicJobErrorNamesFailedModuleAndStepOnly(t *testing.T) {
+	projected := publicJobError(&application.Error{
+		Kind: application.ErrorKindInternal, Code: "start_failed", Message: "exit status 1: /srv/anas private",
+		Detail: map[string]any{"primary": map[string]any{
+			"code": "start_failed", "message": "exit status 1", "module": "samba_dc",
+			"command": &compose.CommandFailure{Project: "anas_samba_dc", Phase: "up", ExitCode: 1, Summary: "PASSWORD=secret"},
+		}},
+	}, KindDeploymentApply)
+	if projected.Code != "start_failed" || projected.Detail == nil || projected.Detail.Module != "samba_dc" || projected.Detail.Step != "up" {
+		t.Fatalf("projected job error = %#v", projected)
+	}
+	body, err := json.Marshal(projected)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(body, []byte("secret")) || bytes.Contains(body, []byte("/srv/anas")) || bytes.Contains(body, []byte("anas_samba_dc")) {
+		t.Fatalf("projected job error leaked command detail: %s", body)
+	}
+	invalid := publicJobError(&application.Error{
+		Kind: application.ErrorKindInternal, Code: "start_failed",
+		Detail: map[string]any{"primary": map[string]any{"module": "../etc"}},
+	}, KindDeploymentApply)
+	if invalid.Detail != nil {
+		t.Fatalf("invalid Module name was exposed: %#v", invalid)
+	}
+}
+
 func TestExecutorSerializesWorkspaceMutations(t *testing.T) {
 	store := openExecutorStore(t)
 	first := createApplyJob(t, store, "main", "first", application.ApplyRequest{})
@@ -934,5 +966,30 @@ func TestFailedCompensationKeepsWorkspaceBlocked(t *testing.T) {
 	createApplyJob(t, store, "main", "after-failed-recovery", application.ApplyRequest{})
 	if _, _, err := store.ClaimNextObserved(ctx, "main", executor.jobAuditObserver(deploymentaudit.StageJobStartAuthorized, "")); !errors.Is(err, consolejobs.ErrCompensationRequired) {
 		t.Fatalf("queue not blocked: %v", err)
+	}
+}
+
+// CONSOLEUX-R-067: a failed Module update says why.
+func TestPublicJobErrorExplainsModuleUpdateFailures(t *testing.T) {
+	projected := publicJobError(&application.Error{
+		Kind: application.ErrorKindFailedPrecondition, Code: "module_update_failed", Message: "Module update failed",
+		Cause: errors.New("mkdir /root/.cache/anas/modules: read-only file system"),
+	}, KindModuleUpdate)
+	if projected.Detail == nil || !strings.Contains(projected.Detail.Reason, "read-only file system") {
+		t.Fatalf("module update failure = %#v", projected)
+	}
+	other := publicJobError(&application.Error{Kind: application.ErrorKindInternal, Code: "start_failed", Message: "x", Cause: errors.New("PASSWORD=secret")}, KindDeploymentApply)
+	if other.Detail != nil && other.Detail.Reason != "" {
+		t.Fatalf("start failure exposed its cause: %#v", other)
+	}
+}
+
+func TestPublicJobErrorShowsPublicReasonDetail(t *testing.T) {
+	projected := publicJobError(&application.Error{
+		Kind: application.ErrorKindInternal, Code: "calculate_failed", Message: "private",
+		Detail: map[string]any{application.PublicReasonDetailKey: `module "nextcloud" calculate hook tries to overwrite env keys owned by another source: APPS_LIST`},
+	}, KindDeploymentApply)
+	if projected.Detail == nil || !strings.Contains(projected.Detail.Reason, "APPS_LIST") {
+		t.Fatalf("calculate failure = %#v", projected)
 	}
 }

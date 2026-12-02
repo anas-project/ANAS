@@ -687,7 +687,14 @@ func TestBundledInputRequiredNeverClaimsADefault(t *testing.T) {
 		}
 	}
 	sort.Strings(required)
-	want := []string{"global.base_domain", "global.email"}
+	want := []string{
+		"global.base_domain", "global.email",
+		"gopeed.controller_memory_limit_bytes", "gopeed.default_user_policy",
+		"gopeed.global_file_serve_bps",
+		"gopeed.max_running_users", "gopeed.max_users", "gopeed.min_free_bytes",
+		"gopeed.revocation_max_seconds", "gopeed.runtime_memory_budget_bytes",
+		"gopeed.service_api_credentials_dir", "gopeed.service_api_url", "gopeed.service_api_workspace", "gopeed.users",
+	}
 	if !reflect.DeepEqual(required, want) {
 		t.Fatalf("input-required paths = %v, want %v", required, want)
 	}

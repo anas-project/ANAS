@@ -99,9 +99,13 @@ type manifestCredentialConsumer struct {
 }
 
 type manifestRuntime struct {
-	Type        string `yaml:"type"`
-	Compose     string `yaml:"compose"`
-	ComposeFile string `yaml:"compose_file"`
+	Type              string `yaml:"type"`
+	Compose           string `yaml:"compose"`
+	ComposeFile       string `yaml:"compose_file"`
+	InstancesFile     string `yaml:"instances_file"`
+	PrivateFilesFile  string `yaml:"private_files_file"`
+	FileAccessFile    string `yaml:"file_access_file"`
+	RuntimeLimitsFile string `yaml:"limits_file"`
 }
 
 type manifestDependencies struct {
@@ -704,7 +708,7 @@ func registryReservedNamespaceKeys() []string {
 	keys := []string{
 		"ALL_MODS_NAME", "USE_HOST_LAN_REQUIRED_MODS_NAME", "USE_HOST_LAN_OPTIONAL_MODS_NAME", "DOMAINS",
 		"DATA_PATH", "USER_DATA_PATH", "DOCKER_SOCKET_PATH", "ANAS_RUNTIME_ENTRY_IP",
-		"MODULE_NAME", "ANAS_MODULE_RUNTIME_STATE_PATH", "ANAS_DEPLOYMENT_ID",
+		"MODULE_NAME", "ANAS_MODULE_RUNTIME_STATE_PATH", "ANAS_MODULE_SHARED_RUNTIME_STATE_PATH", "ANAS_DEPLOYMENT_ID",
 		"ANAS_RESOURCE_DATABASE", "ANAS_RESOURCE_USERNAME", "ANAS_RESOURCE_PASSWORD",
 		"ANAS_RESOURCE_BUCKET", "ANAS_RESOURCE_ACCESS_KEY_ID", "ANAS_RESOURCE_SECRET_ACCESS_KEY",
 		localAdminCandidateSecretKey, credentialDesiredSecretKey,
@@ -940,6 +944,22 @@ func loadModuleManifest(dir, dirname string) (Module, error) {
 		return Module{}, err
 	}
 	composeFile := strings.TrimSpace(manifest.Runtime.ComposeFile)
+	limitsFile, err := normalizeInstancesFile(manifest.Runtime.Type, manifest.Runtime.RuntimeLimitsFile)
+	if err != nil {
+		return Module{}, fmt.Errorf("module %q limits_file: %w", dirname, err)
+	}
+	privateFilesFile, err := normalizeInstancesFile(manifest.Runtime.Type, manifest.Runtime.PrivateFilesFile)
+	if err != nil {
+		return Module{}, fmt.Errorf("module %q private_files_file: %w", dirname, err)
+	}
+	fileAccessFile, err := normalizeInstancesFile(manifest.Runtime.Type, manifest.Runtime.FileAccessFile)
+	if err != nil || (fileAccessFile != "" && privateFilesFile != "") {
+		return Module{}, fmt.Errorf("module %q file_access_file: invalid or conflicting file ownership declarations", dirname)
+	}
+	instancesFile, err := normalizeInstancesFile(manifest.Runtime.Type, manifest.Runtime.InstancesFile)
+	if err != nil {
+		return Module{}, fmt.Errorf("module %q: %w", dirname, err)
+	}
 	if manifest.Runtime.Type == "compose" {
 		if composeFile == "" {
 			composeFile = "docker-compose.yml"
@@ -1052,6 +1072,10 @@ func loadModuleManifest(dir, dirname string) (Module, error) {
 	if err := validateDeclaredParameterRuntimeKeys(dirname, manifest.Name, envPrefix, exports, parameters); err != nil {
 		return Module{}, err
 	}
+	presentation, err := loadModulePresentation(dir, manifest.Name, parameters)
+	if err != nil {
+		return Module{}, err
+	}
 	mod := Module{
 		APIVersion:               manifest.APIVersion,
 		Name:                     manifest.Name,
@@ -1075,6 +1099,8 @@ func loadModuleManifest(dir, dirname string) (Module, error) {
 		MustResolve:              requirements.MustResolve,
 		Parameters:               parameters,
 		Types:                    types,
+		Presentation:             presentation.Parameters,
+		Display:                  presentation.Module,
 		Consumes:                 consumes,
 		Exports:                  exports,
 		Changes:                  changes,
@@ -1106,6 +1132,10 @@ func loadModuleManifest(dir, dirname string) (Module, error) {
 		Hook:                     hook,
 		RuntimeType:              manifest.Runtime.Type,
 		ComposeFile:              composeFile,
+		InstancesFile:            instancesFile,
+		PrivateFilesFile:         privateFilesFile,
+		FileAccessFile:           fileAccessFile,
+		RuntimeLimitsFile:        limitsFile,
 		TemporaryDirectories:     temporaryDirectories,
 	}
 	if err := validateAdditionalDomains(mod); err != nil {

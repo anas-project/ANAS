@@ -382,6 +382,7 @@ func streamCompactedRecords(ctx context.Context, writer io.Writer, source *store
 		eventCount += uint64(len(events))
 	}
 	boundary := snapshotBoundary{
+		RuntimePrunedAt: source.runtimePrunedAt, RuntimePrunedEvent: source.runtimePrunedEvent,
 		Generation:       source.generation + 1,
 		SourceSequence:   source.lastRecordSequence,
 		LastEventID:      source.lastEventID,
@@ -508,7 +509,7 @@ func (items *retainedEventHeap) Pop() any {
 }
 
 func semanticStateEqual(left, right *storeState) bool {
-	if left == nil || right == nil || left.initialized != right.initialized || left.storeID != right.storeID || left.lastEventID != right.lastEventID {
+	if left == nil || right == nil || left.initialized != right.initialized || left.storeID != right.storeID || left.lastEventID != right.lastEventID || left.runtimePrunedAt != right.runtimePrunedAt || left.runtimePrunedEvent != right.runtimePrunedEvent {
 		return false
 	}
 	if !reflect.DeepEqual(left.jobs, right.jobs) || !reflect.DeepEqual(left.idempotency, right.idempotency) {
@@ -541,13 +542,22 @@ func stateAdvances(previous, next *storeState) error {
 	if next.lastEventID < previous.lastEventID {
 		return errors.New("replacement journal rolls back the global event watermark")
 	}
+	if next.runtimePrunedAt < previous.runtimePrunedAt || next.runtimePrunedEvent < previous.runtimePrunedEvent {
+		return errors.New("replacement journal rolls back runtime expiry watermark")
+	}
 	for identity, item := range previous.idempotency {
 		if replacement, exists := next.idempotency[identity]; !exists || replacement != item {
-			return fmt.Errorf("replacement journal changes idempotency identity %s", identity)
+			old, known := previous.jobs[item.JobID]
+			if _, kept := next.jobs[item.JobID]; exists || !known || kept || !runtimeGuardMayBeAbsent(old, next) {
+				return fmt.Errorf("replacement journal changes idempotency identity %s", identity)
+			}
 		}
 	}
 	for jobID, oldJob := range previous.jobs {
 		newJob, exists := next.jobs[jobID]
+		if !exists && runtimeGuardMayBeAbsent(oldJob, next) && next.runtimePrunedEvent >= previous.latestEventByJob[jobID] {
+			continue
+		}
 		if !exists || newJob.Revision < oldJob.Revision {
 			return fmt.Errorf("replacement journal rolls back job %s", jobID)
 		}

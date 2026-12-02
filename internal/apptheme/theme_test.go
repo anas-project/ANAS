@@ -106,7 +106,7 @@ func TestThemeRejectsExecutableUnknownAndOversizedInputs(t *testing.T) {
 func TestBuiltinsAreCompleteAndUseThePortableProtocol(t *testing.T) {
 	for _, id := range []string{"original", "soft"} {
 		v, err := Builtin(id)
-		if err != nil || len(v.Icons) != 16 || len(v.Sources) != len(v.Icons) {
+		if err != nil || len(v.Icons) != 17 || len(v.Icons["gopeed"]) == 0 || len(v.Sources) != len(v.Icons) {
 			t.Fatalf("incomplete built-in %s: %v", id, err)
 		}
 		raw, err := BuiltinPackage(id)

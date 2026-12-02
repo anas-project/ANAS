@@ -75,6 +75,36 @@ func (store *Store) newCredential() (string, error) {
 	return base64.RawURLEncoding.EncodeToString(raw), nil
 }
 
+// typedCredentialAlphabet drops look-alike characters and, unlike base64url,
+// `-` and `_`, which end a double-click word selection: a person copies the
+// bootstrap token from a terminal and pastes it into the browser.
+const typedCredentialAlphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+// typedCredentialLength keeps at least the 256 bits of newCredential:
+// 45 × log2(56) ≈ 261 bits.
+const typedCredentialLength = 45
+
+// newTypedCredential returns a credential a person copies by hand. Bytes are
+// drawn uniformly by rejection sampling, so every character is equally likely.
+func (store *Store) newTypedCredential() (string, error) {
+	const limit = 256 - 256%len(typedCredentialAlphabet)
+	out := make([]byte, 0, typedCredentialLength)
+	buffer := make([]byte, typedCredentialLength)
+	store.randomMu.Lock()
+	defer store.randomMu.Unlock()
+	for len(out) < typedCredentialLength {
+		if _, err := io.ReadFull(store.random, buffer); err != nil {
+			return "", fmt.Errorf("generate credential: %w", err)
+		}
+		for _, value := range buffer {
+			if int(value) < limit && len(out) < typedCredentialLength {
+				out = append(out, typedCredentialAlphabet[int(value)%len(typedCredentialAlphabet)])
+			}
+		}
+	}
+	return string(out), nil
+}
+
 func (store *Store) hashOwnerPassword(password string) (string, error) {
 	store.randomMu.Lock()
 	hash, err := hashPassword(store.random, password)

@@ -17,3 +17,6 @@ func DialHostAction(context.Context, actionabi.Request) (*net.UnixConn, error) {
 func QueryHostInvocation(context.Context, string, string) (InvocationStatus, error) {
 	return InvocationStatus{}, ErrUnavailable
 }
+
+// InstalledSetupPolicy is Linux-only; elsewhere setup is never offered.
+func InstalledSetupPolicy() (SetupPolicy, error) { return SetupPolicy{}, ErrUnavailable }

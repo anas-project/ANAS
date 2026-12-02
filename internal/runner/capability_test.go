@@ -248,8 +248,8 @@ func TestIAMProviderRequiredAndNeverAutoSelected(t *testing.T) {
 	// pick it on the user's behalf.
 	a := newIAMApp(reg, iamConfig([]string{"nextcloud"}, "", "", nil))
 	_, err := a.resolveOrder(a.cfg.Modules.Order)
-	if err == nil || !strings.Contains(err.Error(), "iam.provider is not set") {
-		t.Fatalf("error = %v, want a missing iam.provider error", err)
+	if err == nil || !strings.Contains(err.Error(), "no IAM is configured") || !strings.Contains(err.Error(), "identity.iam.provider") {
+		t.Fatalf("error = %v, want a missing identity.iam.provider error", err)
 	}
 	if !strings.Contains(err.Error(), "llng") {
 		t.Fatalf("error = %v, want the message to list llng as a choice", err)
@@ -298,8 +298,8 @@ func TestTwoActiveIAMsFail(t *testing.T) {
 	})
 	a := newIAMApp(reg, iamConfig([]string{"nextcloud", "other_iam"}, "llng", "", nil))
 	_, err := a.resolveOrder(a.cfg.Modules.Order)
-	if err == nil || !strings.Contains(err.Error(), "only one IAM") {
-		t.Fatalf("error = %v, want two active IAMs to be rejected", err)
+	if err == nil || !strings.Contains(err.Error(), "other_iam is active but not selected by identity.iam") {
+		t.Fatalf("error = %v, want an unselected second IAM to be rejected", err)
 	}
 }
 
@@ -388,7 +388,7 @@ func TestIAMEndpointValidationCoversBoundProtocolsOnly(t *testing.T) {
 	if _, err := a.resolveOrder(a.cfg.Modules.Order); err != nil {
 		t.Fatal(err)
 	}
-	if err := a.validateIAMEndpoints(); err == nil ||
+	if err := a.validateIAMEndpoints("llng"); err == nil ||
 		!strings.Contains(err.Error(), iamBindingKey("netbird", "OIDC_DISCOVERY_URL")) {
 		t.Fatalf("error = %v, want the missing OIDC endpoint reported", err)
 	}
@@ -396,15 +396,15 @@ func TestIAMEndpointValidationCoversBoundProtocolsOnly(t *testing.T) {
 	a.env[iamBindingKey("netbird", "OIDC_DISCOVERY_URL")] = "https://auth.example/.well-known/openid-configuration"
 	// No consumer is bound to SAML, so a provider that publishes no SAML
 	// endpoint at all must still pass.
-	if err := a.validateIAMEndpoints(); err != nil {
+	if err := a.validateIAMEndpoints("llng"); err != nil {
 		t.Fatalf("validate = %v, want SAML endpoints not required without a SAML consumer", err)
 	}
 }
 
 func TestIAMLogoutClientContractRejectsIncompleteAndUnknownDeclarations(t *testing.T) {
 	a := &app{
-		iamProvider: "llng",
-		iamBindings: map[string]string{"nextcloud": interfaceOIDC},
+		iamProviders: map[string]string{interfaceOIDC: "llng", interfaceSAML: "llng"},
+		iamBindings:  map[string]string{"nextcloud": interfaceOIDC},
 		env: map[string]string{
 			"ANAS_IAM_CLIENT__NEXTCLOUD__OIDC_LOGOUT_METHODS": "backchannel",
 		},
@@ -426,8 +426,8 @@ func TestIAMLogoutClientContractRejectsIncompleteAndUnknownDeclarations(t *testi
 
 func TestIAMSAMLLogoutClientContractRequiresEndpointAndBinding(t *testing.T) {
 	a := &app{
-		iamProvider: "other_iam",
-		iamBindings: map[string]string{"nextcloud": interfaceSAML},
+		iamProviders: map[string]string{interfaceOIDC: "other_iam", interfaceSAML: "other_iam"},
+		iamBindings:  map[string]string{"nextcloud": interfaceSAML},
 		env: map[string]string{
 			"ANAS_IAM_CLIENT__NEXTCLOUD__SAML_SLS_URL":      "https://nc.example/sls",
 			"ANAS_IAM_CLIENT__NEXTCLOUD__SAML_SLS_BINDINGS": "redirect",
@@ -445,8 +445,8 @@ func TestIAMSAMLLogoutClientContractRequiresEndpointAndBinding(t *testing.T) {
 func TestIAMLogoutClientContractRequiresAbsoluteHTTPSURLs(t *testing.T) {
 	prefix := "ANAS_IAM_CLIENT__NEXTCLOUD__"
 	a := &app{
-		iamProvider: "llng",
-		iamBindings: map[string]string{"nextcloud": interfaceOIDC},
+		iamProviders: map[string]string{interfaceOIDC: "llng", interfaceSAML: "llng"},
+		iamBindings:  map[string]string{"nextcloud": interfaceOIDC},
 		env: map[string]string{
 			prefix + "POST_LOGOUT_REDIRECT_URIS": "https://nc.example/logout, /relative",
 		},
@@ -473,8 +473,8 @@ func TestIAMLogoutClientContractRequiresAbsoluteHTTPSURLs(t *testing.T) {
 func TestIAMLogoutClientContractRejectsOppositeProtocolFields(t *testing.T) {
 	prefix := "ANAS_IAM_CLIENT__NEXTCLOUD__"
 	a := &app{
-		iamProvider: "other_iam",
-		iamBindings: map[string]string{"nextcloud": interfaceOIDC},
+		iamProviders: map[string]string{interfaceOIDC: "other_iam", interfaceSAML: "other_iam"},
+		iamBindings:  map[string]string{"nextcloud": interfaceOIDC},
 		env: map[string]string{
 			prefix + "SAML_SLS_URL":      "https://nc.example/sls",
 			prefix + "SAML_SLS_BINDINGS": "redirect",
@@ -505,7 +505,7 @@ func TestIAMEndpointsAreResolvedPerConsumer(t *testing.T) {
 		a.env[iamBindingKey(name, "OIDC_ISSUER_URL")] = "https://auth.example/application/o/" + name + "/"
 		a.env[iamBindingKey(name, "OIDC_DISCOVERY_URL")] = "https://auth.example/application/o/" + name + "/.well-known/openid-configuration"
 	}
-	if err := a.validateIAMEndpoints(); err != nil {
+	if err := a.validateIAMEndpoints("llng"); err != nil {
 		t.Fatal(err)
 	}
 	netbird := a.env[iamBindingKey("netbird", "OIDC_ISSUER_URL")]
@@ -545,7 +545,7 @@ func TestIAMBindingIsRecordedInLock(t *testing.T) {
 	}
 }
 
-func TestIAMProviderMustDeclareBothProtocols(t *testing.T) {
+func TestIAMProviderMayServeOneProtocol(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "authelia")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
@@ -568,9 +568,12 @@ capabilities:
 	if err := os.WriteFile(filepath.Join(dir, "module.yml"), []byte(manifest), 0600); err != nil {
 		t.Fatal(err)
 	}
-	_, err := loadModuleManifest(dir, "authelia")
-	if err == nil || !strings.Contains(err.Error(), "must declare all of: oidc, saml") {
-		t.Fatalf("error = %v, want an OIDC-only IAM to be rejected at manifest load", err)
+	mod, err := loadModuleManifest(dir, "authelia")
+	if err != nil {
+		t.Fatalf("OIDC-only IAM rejected: %v", err)
+	}
+	if provided, ok := mod.providedCapability(capabilityIAM); !ok || strings.Join(provided.Interfaces, ",") != "oidc" {
+		t.Fatalf("provided = %+v, want iam over oidc only", provided)
 	}
 }
 

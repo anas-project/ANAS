@@ -151,6 +151,12 @@ func (a *app) stopModules(release string, names []string, jsonMode bool) error {
 	for i := len(ordered) - 1; i >= 0; i-- {
 		name := ordered[i]
 		emitProgress(jsonMode, "stop-containers", int64(len(ordered)-i), total, "modules")
+		if selected, err := a.stopManagedSelection(name); selected {
+			if err != nil {
+				return err
+			}
+			continue
+		}
 		if err := a.beforeStopModule(release, name); err != nil {
 			return errors.Join(append(stopErrors, fmt.Errorf("before stopping %s: %w", name, err))...)
 		}

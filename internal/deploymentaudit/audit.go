@@ -44,6 +44,7 @@ const (
 	ActionLocalAdminRotate    = "local_admin.rotate"
 	ActionLocalAdminReveal    = "local_admin.reveal"
 	ActionModuleCommandInvoke = "module_command.invoke"
+	ActionTerminalCommand     = "terminal.command"
 )
 
 // Event contains bindings and digests only. Raw confirmation proofs, request

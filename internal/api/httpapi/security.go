@@ -26,7 +26,30 @@ type ListenerIdentity string
 const (
 	ListenerDirect       ListenerIdentity = "direct"
 	ListenerTrustedProxy ListenerIdentity = "trusted_proxy"
+	// ListenerLocal is anasd's unix socket for the terminal anas command
+	// (docs/architecture/cli-via-anasd.md). It serves the direct route set;
+	// the kernel authenticates the peer, so it counts as a protected transport.
+	ListenerLocal ListenerIdentity = "local"
 )
+
+// routeListener is the identity route policies are matched against. Route
+// policies name only direct and trusted_proxy; the local socket shares the
+// direct set so the terminal and the console keep the same capabilities.
+func (options SecurityOptions) routeListener() ListenerIdentity {
+	if options.Listener == ListenerLocal {
+		return ListenerDirect
+	}
+	return options.Listener
+}
+
+// transport reports the request transport used by route policy. A unix
+// socket carries no TLS, but nothing off the host can reach or read it.
+func (options SecurityOptions) transport(r *http.Request) RequestTransport {
+	if options.Listener == ListenerLocal {
+		return TransportTLS
+	}
+	return requestTransport(r)
+}
 
 type RequestTransport string
 
@@ -77,11 +100,18 @@ const (
 	PermissionLocalAdminReveal    Permission = "local_admin.reveal"
 	PermissionTerminalPreview     Permission = "terminal_action.preview"
 	PermissionHostPreflight       Permission = "host.preflight"
+	PermissionHostSetup           Permission = "host.setup"
 )
 
 const PermissionApplicationCredentialRead Permission = "application.credentials.read"
 const PermissionMailIngressInstall Permission = "mail.ingress.install"
 const PermissionMailOutboundConfigure Permission = "mail.outbound.configure"
+
+const PermissionMailVerificationRead Permission = "mail.verification.read"
+const PermissionMailTransferIssue Permission = "mail.address-transfer.issue"
+const PermissionMailTransferConsume Permission = "mail.address-transfer.consume"
+const PermissionMailTransferAuthorityIssue Permission = "mail.address-transfer.authority.issue"
+const PermissionMailTransferAuthorityConsume Permission = "mail.address-transfer.authority.consume"
 
 type ObjectScope string
 
@@ -141,6 +171,10 @@ type Principal struct {
 var (
 	ErrUnauthenticated = errors.New("request is unauthenticated")
 	ErrForbidden       = errors.New("request is forbidden")
+	// ErrCSRFStale is a forbidden write whose session is valid but whose CSRF
+	// token is not the current one: another tab or a reload rotated it. The
+	// console refreshes its token and asks for the action again.
+	ErrCSRFStale = fmt.Errorf("%w: CSRF token is not current", ErrForbidden)
 )
 
 type SecurityOptions struct {
@@ -178,7 +212,7 @@ func normalizeSecurityOptions(options SecurityOptions) (SecurityOptions, error) 
 	if options.Listener == "" {
 		options.Listener = ListenerDirect
 	}
-	if options.Listener != ListenerDirect && options.Listener != ListenerTrustedProxy {
+	if options.Listener != ListenerDirect && options.Listener != ListenerTrustedProxy && options.Listener != ListenerLocal {
 		return SecurityOptions{}, fmt.Errorf("unsupported listener identity %q", options.Listener)
 	}
 	if options.Authorize == nil {

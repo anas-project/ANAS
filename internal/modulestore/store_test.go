@@ -111,8 +111,23 @@ func TestCatalogVersionsAndVerifiedInstall(t *testing.T) {
 	if err := os.Remove(filepath.Join(viewRoot, "contracts", "identity")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.BuildView(map[string]Installation{"alpha": installed}); err == nil || !strings.Contains(err.Error(), "corrupt") {
-		t.Fatalf("corrupt view error = %v", err)
+	// A damaged or outdated cached view is derived data: it is rebuilt from
+	// the verified trees instead of blocking every later update.
+	if _, err := store.BuildView(map[string]Installation{"alpha": installed}); err != nil {
+		t.Fatalf("rebuild damaged view: %v", err)
+	}
+	if _, err := os.Lstat(filepath.Join(viewRoot, "contracts", "identity")); err != nil {
+		t.Fatalf("rebuilt view lacks its contract link: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(viewRoot, "view.json"), []byte("{}\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.BuildView(map[string]Installation{"alpha": installed}); err != nil {
+		t.Fatalf("rebuild view with outdated metadata: %v", err)
+	}
+	stale, _ := filepath.Glob(filepath.Join(filepath.Dir(viewRoot), ".stale-*"))
+	if len(stale) != 0 {
+		t.Fatalf("stale views left behind: %v", stale)
 	}
 }
 
@@ -410,5 +425,44 @@ func TestNextLinkRejectsCrossHost(t *testing.T) {
 	u, _ := url.Parse(resolved)
 	if u.Host != "registry.test" || u.Query().Get("last") != "x" {
 		t.Fatalf("next link = %s", resolved)
+	}
+}
+
+// An update of every Module asks for the catalog per Module and installs
+// packages that are often cached already: the catalog is fetched once per
+// Store and a cached package is not downloaded again.
+func TestInstallReusesCatalogAndCachedPackage(t *testing.T) {
+	fixture := newRegistryFixture(t)
+	counts := map[string]int{}
+	inner := fixture.client.Transport
+	fixture.client = &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+		counts[request.URL.Path]++
+		return inner.RoundTrip(request)
+	})}
+	root := t.TempDir()
+	for round := 0; round < 2; round++ {
+		store, err := New(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		store.Client.HTTPClient = fixture.client
+		store.Client.Credentials = nil
+		for i := 0; i < 2; i++ {
+			if _, err := store.Install(context.Background(), fixture.profile, "alpha", "1.2.3-r2", ""); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	catalogFetches, bundleFetches := 0, 0
+	for path, n := range counts {
+		if strings.HasPrefix(path, "/v2/test/catalog/manifests/") {
+			catalogFetches += n
+		}
+		if strings.HasPrefix(path, "/v2/test/anas-module-alpha/blobs/") {
+			bundleFetches += n
+		}
+	}
+	if catalogFetches != 2 || bundleFetches != 1 {
+		t.Fatalf("catalog fetched %d times (want once per Store), bundle %d times (want once): %v", catalogFetches, bundleFetches, counts)
 	}
 }

@@ -168,7 +168,12 @@ func runConfig(args []string, jsonMode bool) error {
 		if err != nil {
 			return usageErrorf("%s", err.Error())
 		}
-		switch policy.Effect {
+		// Before the first deployment a guarded value has not been used yet.
+		effect := policy.Effect
+		if workspace != "" && !workspaceSettingsApplied(workspace) && (effect == "data_migrate" || effect == "immutable") {
+			effect = ""
+		}
+		switch effect {
 		case "credential_rotate":
 			return usageErrorf("%s is lifecycle-managed; provide its initial value through `anas config import SOURCE` and use the declared credential rotation command afterwards", target.Display)
 		case "data_migrate":
@@ -745,6 +750,11 @@ func policyForTarget(target configTarget, reg map[string]Module) ChangePolicy {
 			return policy
 		}
 	}
+	if target.Module == globalModuleName {
+		if lockBound, ok := structuralSettingLockBound(target.Parameter); ok && lockBound {
+			return lockRefreshPolicy
+		}
+	}
 	if imageBuildEnvKeys[config.EnvKey(target.Parameter)] {
 		return ChangePolicy{
 			Effect: "image_rebuild", Apply: "apply-with-build",
@@ -755,6 +765,56 @@ func policyForTarget(target configTarget, reg map[string]Module) ChangePolicy {
 		Effect: "container_recreate", Apply: "render-and-recreate",
 		Description: "No specialized reconciler is declared; recreate the affected container to apply rendered configuration.",
 	}
+}
+
+// structuralSettings are the native config fields outside the parameter
+// inventory that the console may change, mapped to whether they are lock-bound.
+// A lock-bound value is frozen in config.lock.yml (IAM provider, snapshot
+// policy, Module versions and the selected Module set), so ordinary plan and
+// apply report lock_stale until the lock is refreshed with anas module update
+// or the console's update-modules action. The change then takes effect through
+// the normal render-and-recreate path.
+var structuralSettings = map[string]bool{
+	"module_source":                                 false,
+	"administration.bootstrap.username":             false,
+	"administration.local_accounts.password_length": false,
+	"identity.directory.provider":                   true,
+	"identity.iam.provider":                         true,
+	"identity.iam.oidc_provider":                    true,
+	"identity.iam.saml_provider":                    true,
+	"identity.iam.default_protocol":                 false,
+	"dynamic_dns.provider":                          true,
+	"dynamic_dns.dns_provider":                      false,
+	"rollback.snapshot.backend":                     true,
+	"rollback.snapshot.keep_auto":                   true,
+}
+
+// structuralModuleSettings are the per-Module structural fields, keyed by the
+// last component of modules.<module>.<field>.
+var structuralModuleSettings = map[string]bool{
+	"version":    true,
+	"enabled":    true,
+	"depends_on": true,
+}
+
+// structuralSettingLockBound reports whether path is a structural setting and,
+// if so, whether changing it needs a lock refresh. Module names are not checked
+// here; callers that accept writes verify them against the registry.
+func structuralSettingLockBound(path string) (lockBound, ok bool) {
+	if lockBound, ok := structuralSettings[path]; ok {
+		return lockBound, true
+	}
+	parts := strings.Split(path, ".")
+	if len(parts) == 3 && parts[0] == "modules" {
+		lockBound, ok := structuralModuleSettings[parts[2]]
+		return lockBound, ok
+	}
+	return false, false
+}
+
+var lockRefreshPolicy = ChangePolicy{
+	Effect: "container_recreate", Apply: "update-modules-then-apply",
+	Description: "This value is recorded in config.lock.yml; run anas module update (console: Update Modules) before applying, after which affected containers are recreated.",
 }
 
 var imageBuildEnvKeys = map[string]bool{

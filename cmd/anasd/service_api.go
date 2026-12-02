@@ -53,9 +53,24 @@ func configureServiceAPI(ctx context.Context, config consoleconfig.Config, reloa
 	runCtx, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
 	go func() { defer close(done); _ = manager.Run(runCtx) }()
+	tickets := serviceauth.NewMailTransferTickets(manager)
+	mailBindings := runner.NewMailVerificationBindingService()
+	mailPublications := runner.NewMailPublicationBindingService(mailBindings)
 	return &httpapi.ServiceAPIOptions{Authenticate: manager.Authenticate, Factory: runner.NewWorkspaceApplicationCredentialService,
-		MailInstall:  newMailInstallHandler(filepath.Join(filepath.Dir(config.ServiceAPI.Directory), "mail-installations"), writer),
-		MailOutbound: newMailOutboundHandler(writer),
+		ManagedInstances: runner.NewWorkspaceManagedInstanceService,
+		ManagedInstanceAudit: func(ctx context.Context, event httpapi.ManagedInstanceAuditEvent) error {
+			if writer == nil {
+				return audit.ErrUnavailable
+			}
+			_, err := writer.AppendContext(ctx, audit.Event{Type: "service.runtime.instance." + event.Action, Actor: "service:" + event.ClientID, WorkspaceID: event.WorkspaceID, Outcome: event.Outcome, Details: map[string]any{"module": event.Module, "instance": event.Instance, "deployment_id": event.DeploymentID, "request_id": event.RequestID}})
+			return err
+		},
+		MailInstall:         newMailInstallHandler(filepath.Join(filepath.Dir(config.ServiceAPI.Directory), "mail-installations"), writer),
+		MailOutbound:        newMailOutboundHandler(writer),
+		MailVerification:    mailVerificationHandler(writer, mailBindings),
+		MailPublication:     mailPublicationHandler(writer, mailPublications),
+		MailTransferIssue:   mailTransferIssueHandler(writer, tickets),
+		MailTransferConsume: mailTransferConsumeHandler(writer, tickets),
 		Audit: func(ctx context.Context, event httpapi.ServiceCredentialAuditEvent) error {
 			if writer == nil {
 				return audit.ErrUnavailable

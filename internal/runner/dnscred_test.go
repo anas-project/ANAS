@@ -273,3 +273,26 @@ func TestAliasResolvesToCanonicalPlatform(t *testing.T) {
 		t.Errorf("plan summary does not report shared credentials:\n%s", summary)
 	}
 }
+
+// CONSOLEUX-R-061: the domain DNS provider set once for the deployment
+// reaches every engine that names none, while an engine's own choice wins.
+func TestEnginesInheritTheDeploymentDNSProvider(t *testing.T) {
+	a := dnsCredApp(map[string]string{
+		"DDNS_UPDATER_DNS_PROVIDER": "alidns",
+		"CLOUDFLARE_DNS_API_TOKEN":  "cf-token",
+		"ALICLOUD_ACCESS_KEY":       "ak",
+		"ALICLOUD_SECRET_KEY":       "sk",
+	})
+	a.cfg = &config.File{DynamicDNS: config.DynamicDNS{DNSProvider: "cloudflare"}}
+	if err := a.materializeDNSCredentials(); err != nil {
+		t.Fatal(err)
+	}
+	for key, want := range map[string]string{
+		"LEGO_DNS_PROVIDER": "cloudflare", "DDNS_GO_DNS_PROVIDER": "cloudflare", "DDNS_UPDATER_DNS_PROVIDER": "alidns",
+		"LEGO_CLOUDFLARE_DNS_API_TOKEN": "cf-token", "DDNS_GO_CLOUDFLARE_DNS_API_TOKEN": "cf-token",
+	} {
+		if got := a.env[key]; got != want {
+			t.Errorf("%s = %q, want %q", key, got, want)
+		}
+	}
+}

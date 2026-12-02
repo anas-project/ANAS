@@ -240,6 +240,9 @@ func (service *workspaceDeploymentPlanApplication) planLocked(ctx context.Contex
 	result.ConfigValidator = current.validator
 	result.ConfigPath = service.configPath
 	result.ModuleRoot = moduleRoot
+	if err := addManagedApplyPlans(base, &result); err != nil {
+		return application.PlanResult{}, deploymentApplicationErrorFromCLI(err)
+	}
 	result.Digest, err = deploymentPlanDigest(result)
 	if err != nil {
 		return application.PlanResult{}, deploymentApplicationError("plan_digest_failed", err)
@@ -868,7 +871,7 @@ func planResultCLIMap(result application.PlanResult) map[string]any {
 func deploymentPlanResult(a *app) application.PlanResult {
 	result := application.PlanResult{
 		Modules:            append([]string(nil), a.order...),
-		IAM:                application.PlanIAM{Consumers: []application.PlanIAMConsumer{}},
+		IAM:                application.PlanIAM{Providers: map[string]string{}, Consumers: []application.PlanIAMConsumer{}},
 		ModulePlans:        a.moduleValidationPlanDocument(),
 		CapabilityBindings: cloneNestedMap(a.resolvedBindings),
 		DNSPlatforms:       map[string]string{},
@@ -876,12 +879,15 @@ func deploymentPlanResult(a *app) application.PlanResult {
 		ModuleLifecycles:   []application.PlanModuleLifecycle{},
 	}
 	a.addPostgresMaintenancePlan(result.ModulePlans)
-	if a.iamProvider != "" && len(a.iamBindings) != 0 {
-		provider := a.iamProvider
-		result.IAM.Provider = &provider
+	if len(a.iamProviders) != 0 && len(a.iamBindings) != 0 {
+		if providers := a.activeIAMProviders(); len(providers) == 1 {
+			provider := providers[0]
+			result.IAM.Provider = &provider
+		}
+		result.IAM.Providers = cloneMap(a.iamProviders)
 		for _, consumer := range a.iamConsumers() {
 			result.IAM.Consumers = append(result.IAM.Consumers, application.PlanIAMConsumer{
-				Module: consumer, Interface: a.iamBindings[consumer],
+				Module: consumer, Interface: a.iamBindings[consumer], Provider: a.iamProviderFor(consumer),
 			})
 		}
 	}
@@ -949,10 +955,18 @@ func planResultCLIText(result application.PlanResult) string {
 	if result.TempSwitch != nil && result.TempSwitch.Required {
 		fmt.Fprintf(&out, "\ntemporary storage switch: stop %s; start %s\nactive sessions will be interrupted\n", strings.Join(result.TempSwitch.StopModules, ", "), strings.Join(result.TempSwitch.StartModules, ", "))
 	}
-	if result.IAM.Provider != nil && len(result.IAM.Consumers) != 0 {
-		fmt.Fprintf(&out, "\niam provider: %s\n", *result.IAM.Provider)
+	if len(result.IAM.Consumers) != 0 {
+		if result.IAM.Provider != nil {
+			fmt.Fprintf(&out, "\niam provider: %s\n", *result.IAM.Provider)
+		} else {
+			fmt.Fprintf(&out, "\niam providers: oidc=%s, saml=%s\n", result.IAM.Providers["oidc"], result.IAM.Providers["saml"])
+		}
 		for _, consumer := range result.IAM.Consumers {
-			fmt.Fprintf(&out, "  %s -> %s/%s\n", consumer.Module, *result.IAM.Provider, consumer.Interface)
+			provider := consumer.Provider
+			if provider == "" && result.IAM.Provider != nil {
+				provider = *result.IAM.Provider
+			}
+			fmt.Fprintf(&out, "  %s -> %s/%s\n", consumer.Module, provider, consumer.Interface)
 		}
 	}
 	if len(result.DNSPlatforms) != 0 {

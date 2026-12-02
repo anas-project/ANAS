@@ -1,0 +1,187 @@
+package runner
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/anas-project/ANAS/internal/application"
+)
+
+// The console writes DNS provider credentials as shared workspace secrets
+// through the sensitive operation map (CONSOLEUX-R-056).
+func TestWorkspaceConfigDNSCredentials(t *testing.T) {
+	modules, err := loadRegistryDir(filepath.Join("..", "..", "modules"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg := map[string]Module{"lego": modules["lego"]}
+	body := "module_source: official\nmodules:\n  lego:\n    config:\n      dns_provider: cloudflare\nglobal:\n  base_domain: nas.test\n  email: admin@nas.test\n"
+	service, workspace := newConfigApplicationTestServiceWithRegistry(t, body, false, reg)
+
+	credential := func(fields []application.ConfigField) application.ConfigCredential {
+		t.Helper()
+		field := fieldByPath(t, fields, "lego.dns_provider")
+		for _, option := range field.Options {
+			if option.Value == "cloudflare" {
+				if len(option.Credentials) != 1 {
+					t.Fatalf("cloudflare credentials = %+v", option.Credentials)
+				}
+				return option.Credentials[0]
+			}
+		}
+		t.Fatalf("cloudflare is not offered: %+v", field.Options)
+		return application.ConfigCredential{}
+	}
+	put := func(path string, mutation application.ConfigSensitiveMutation) (application.ConfigPutResult, error) {
+		snapshot, err := service.GetConfig(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		candidate := publicCandidateFromConfigSnapshot(t, snapshot)
+		candidate.Sensitive = map[string]application.ConfigSensitiveMutation{path: mutation}
+		return service.PutConfig(context.Background(), application.ConfigPutRequest{
+			OperationID: configTransactionTestOperationID, Candidate: candidate,
+			Precondition: application.ConfigPreconditionMatch, ExpectedValidator: snapshot.Validator,
+		}, &configApplicationTestObserver{})
+	}
+
+	snapshot, err := service.GetConfig(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := credential(snapshot.Fields); got.Key != "CLOUDFLARE_DNS_API_TOKEN" || got.Path != "secrets.CLOUDFLARE_DNS_API_TOKEN" || got.Optional || got.State != "unset" {
+		t.Fatalf("credential before = %+v", got)
+	}
+
+	result, err := put("secrets.CLOUDFLARE_DNS_API_TOKEN", application.ConfigSensitiveMutation{Operation: application.ConfigSensitiveSet, Value: stringPointer("cf-private-token")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := credential(result.Fields); got.State != "set" {
+		t.Fatalf("credential after set = %+v", got)
+	}
+	saved := mustReadConfigApplicationFile(t, workspaceConfigPath(workspace))
+	if !bytes.Contains(saved, []byte("CLOUDFLARE_DNS_API_TOKEN")) || !bytes.Contains(saved, []byte("cf-private-token")) {
+		t.Fatalf("saved config lacks the credential:\n%s", saved)
+	}
+	response, err := json.Marshal(result)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(response, []byte("cf-private-token")) {
+		t.Fatalf("PUT response leaked the credential: %s", response)
+	}
+
+	if _, err := put("secrets.UNRELATED_SECRET", application.ConfigSensitiveMutation{Operation: application.ConfigSensitiveSet, Value: stringPointer("x")}); err == nil || !strings.Contains(err.Error(), "DNS credential") {
+		t.Fatalf("unknown secret accepted: %v", err)
+	}
+
+	result, err = put("secrets.CLOUDFLARE_DNS_API_TOKEN", application.ConfigSensitiveMutation{Operation: application.ConfigSensitiveUnset})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := credential(result.Fields); got.State != "unset" {
+		t.Fatalf("credential after unset = %+v", got)
+	}
+	if saved := mustReadConfigApplicationFile(t, workspaceConfigPath(workspace)); bytes.Contains(saved, []byte("cf-private-token")) {
+		t.Fatalf("unset left the credential:\n%s", saved)
+	}
+}
+
+// CONSOLEUX-R-061: the deployment's domain DNS provider is a global field,
+// editable from the console, and engine providers inherit it.
+func TestWorkspaceConfigDomainDNSProvider(t *testing.T) {
+	modules, err := loadRegistryDir(filepath.Join("..", "..", "modules"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg := map[string]Module{"lego": modules["lego"]}
+	body := "module_source: official\nmodules:\n  lego: {}\nglobal:\n  base_domain: nas.test\n  email: admin@nas.test\n"
+	service, _ := newConfigApplicationTestServiceWithRegistry(t, body, false, reg)
+	snapshot, err := service.GetConfig(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	domain := fieldByPath(t, snapshot.Fields, "dynamic_dns.dns_provider")
+	if domain.Module != "global" || len(domain.Options) == 0 || !domain.Editable {
+		t.Fatalf("domain DNS field = %+v", domain)
+	}
+	candidate := publicCandidateFromConfigSnapshot(t, snapshot)
+	candidate.Document["dynamic_dns"] = map[string]any{"dns_provider": "cloudflare"}
+	candidate.Sensitive = map[string]application.ConfigSensitiveMutation{}
+	result, err := service.PutConfig(context.Background(), application.ConfigPutRequest{
+		OperationID: configTransactionTestOperationID, Candidate: candidate,
+		Precondition: application.ConfigPreconditionMatch, ExpectedValidator: snapshot.Validator,
+	}, &configApplicationTestObserver{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lego := fieldByPath(t, result.Fields, "lego.dns_provider")
+	if lego.DefaultSource != "inherited" || lego.Default != "cloudflare" {
+		t.Fatalf("lego provider = %q from %q, want inherited cloudflare", lego.Default, lego.DefaultSource)
+	}
+}
+
+// CONSOLEUX-R-064: a deployment has exactly one IAM provider; saving two is
+// rejected with both names.
+func TestWorkspaceConfigRejectsTwoIAMProviders(t *testing.T) {
+	modules, err := loadRegistryDir(filepath.Join("..", "..", "modules"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg := map[string]Module{}
+	for _, name := range []string{"lego", "traefik", "samba_dc", "llng", "casdoor"} {
+		reg[name] = modules[name]
+	}
+	body := "module_source: official\nmodules:\n  lego: {}\nglobal:\n  base_domain: nas.test\n  email: admin@nas.test\n"
+	service, _ := newConfigApplicationTestServiceWithRegistry(t, body, false, reg)
+	snapshot, err := service.GetConfig(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate := publicCandidateFromConfigSnapshot(t, snapshot)
+	candidate.Document["modules"] = map[string]any{"lego": map[string]any{}, "traefik": map[string]any{}, "samba_dc": map[string]any{"config": map[string]any{"domain": "nas.test"}}, "llng": map[string]any{}, "casdoor": map[string]any{}}
+	candidate.Sensitive = map[string]application.ConfigSensitiveMutation{}
+	_, err = service.ValidateConfig(context.Background(), candidate)
+	if applicationError, ok := application.ErrorOf(err); !ok || applicationError.Code != "config_iam_provider_conflict" || !strings.Contains(err.Error(), "casdoor, llng") {
+		t.Fatalf("two IAM providers = %v", err)
+	}
+}
+
+// The selection page writes identity.iam.provider with the provider Module.
+func TestWorkspaceConfigAcceptsIAMProviderFromConsole(t *testing.T) {
+	modules, err := loadRegistryDir(filepath.Join("..", "..", "modules"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg := map[string]Module{}
+	for _, name := range []string{"lego", "traefik", "samba_dc", "llng", "postgres"} {
+		reg[name] = modules[name]
+	}
+	body := "module_source: official\nmodules:\n  lego: {}\nglobal:\n  base_domain: nas.test\n  email: admin@nas.test\n"
+	service, _ := newConfigApplicationTestServiceWithRegistry(t, body, false, reg)
+	snapshot, err := service.GetConfig(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate := publicCandidateFromConfigSnapshot(t, snapshot)
+	candidate.Document["modules"] = map[string]any{"lego": map[string]any{}, "traefik": map[string]any{}, "samba_dc": map[string]any{}, "llng": map[string]any{}, "postgres": map[string]any{}}
+	candidate.Document["identity"] = map[string]any{"iam": map[string]any{"provider": "llng"}}
+	candidate.Sensitive = map[string]application.ConfigSensitiveMutation{}
+	result, err := service.PutConfig(context.Background(), application.ConfigPutRequest{
+		OperationID: configTransactionTestOperationID, Candidate: candidate,
+		Precondition: application.ConfigPreconditionMatch, ExpectedValidator: snapshot.Validator,
+	}, &configApplicationTestObserver{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	identity, _ := result.Config["identity"].(map[string]any)
+	iam, _ := identity["iam"].(map[string]any)
+	if iam["provider"] != "llng" {
+		t.Fatalf("identity = %#v", result.Config["identity"])
+	}
+}

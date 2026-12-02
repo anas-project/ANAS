@@ -72,6 +72,11 @@ func (a *app) computeIngressReservedHosts() ([]string, error) {
 			if host != "" {
 				hosts = append(hosts, strings.ToLower(strings.TrimSuffix(host, ".")))
 			}
+			for _, key := range a.reg[name].AdditionalDomains {
+				if extra := a.env[key]; extra != "" {
+					hosts = append(hosts, strings.ToLower(strings.TrimSuffix(extra, ".")))
+				}
+			}
 		}
 	}
 	for key, rule := range a.env {

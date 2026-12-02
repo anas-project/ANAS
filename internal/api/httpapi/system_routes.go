@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/anas-project/ANAS/internal/consoleauth"
 )
@@ -16,7 +17,13 @@ func (h *handler) listWorkspaces(w http.ResponseWriter, r *http.Request, _ map[s
 	ids := h.registry.IDs()
 	items := make([]workspaceListItem, 0, len(ids))
 	for _, id := range ids {
-		items = append(items, workspaceListItem{ID: id})
+		item := workspaceListItem{ID: id}
+		if h.systemHTTP != nil && h.systemHTTP.terminalOwner != nil {
+			if path, ok := h.registry.Resolve(id); ok {
+				item.TerminalOwner = h.systemHTTP.terminalOwner(path)
+			}
+		}
+		items = append(items, item)
 	}
 	items, next, err := paginateList(items, pagination, "workspaces", func(item workspaceListItem) string { return item.ID })
 	if err != nil {
@@ -43,6 +50,8 @@ const (
 type CertificateMaterial struct {
 	Issuer        CertificateIssuer
 	InternalCAPEM []byte
+	// NotAfter is the serving certificate's expiry; zero when none is served.
+	NotAfter time.Time
 }
 
 // SystemOptions binds public certificate status and the canonical HTTPS
@@ -54,6 +63,16 @@ type SystemOptions struct {
 	DirectRecoveryURLs   []string
 	ProxyURL             string
 	BackupTargetIDs      []string
+	// TerminalOwner reports whether a workspace owner can run terminal anas
+	// commands through anasd (TERMINAL-R-022); nil when the host has no
+	// terminal socket.
+	TerminalOwner func(workspacePath string) *TerminalOwner
+}
+
+// TerminalOwner is the workspace owner's access to anasd's terminal socket.
+type TerminalOwner struct {
+	Account     string `json:"account"`
+	InAnasGroup bool   `json:"in_anas_group"`
 }
 
 type systemHTTPState struct {
@@ -62,10 +81,11 @@ type systemHTTPState struct {
 	directRecoveryURLs   []string
 	proxyURL             string
 	backupTargetIDs      []string
+	terminalOwner        func(string) *TerminalOwner
 }
 
 func newSystemHTTPState(options SystemOptions) (*systemHTTPState, error) {
-	state := &systemHTTPState{currentCertificate: options.CurrentCertificate}
+	state := &systemHTTPState{currentCertificate: options.CurrentCertificate, terminalOwner: options.TerminalOwner}
 	if options.CanonicalHTTPSOrigin != "" {
 		origin, err := consoleauth.NormalizeOrigin(options.CanonicalHTTPSOrigin)
 		if err != nil || origin != options.CanonicalHTTPSOrigin || len(origin) < len("https://") || origin[:len("https://")] != "https://" {
@@ -160,7 +180,25 @@ func (h *handler) redirectToCanonicalHTTPS(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusPermanentRedirect)
 }
 
+func (h *handler) redirectToCanonicalHTTPSIgnoringCookies(w http.ResponseWriter, r *http.Request) {
+	if h.systemHTTP == nil || h.systemHTTP.canonicalHTTPSOrigin == "" || r.URL.RawQuery != "" ||
+		len(r.Header.Values("Authorization")) != 0 || r.ContentLength != 0 || len(r.TransferEncoding) != 0 {
+		writeProblem(w, http.StatusNotFound, "not_found", "resource was not found")
+		return
+	}
+	w.Header().Set("Location", h.systemHTTP.canonicalHTTPSOrigin+"/")
+	w.WriteHeader(http.StatusPermanentRedirect)
+}
+
 func plaintextCarriesCredentialOrBody(r *http.Request) bool {
 	return r != nil && (len(r.Header.Values("Cookie")) != 0 || len(r.Header.Values("Authorization")) != 0 ||
 		r.ContentLength != 0 || len(r.TransferEncoding) != 0)
+}
+
+func certificateExpiry(notAfter time.Time) *time.Time {
+	if notAfter.IsZero() || notAfter.Year() >= 9999 {
+		return nil
+	}
+	value := notAfter.UTC()
+	return &value
 }

@@ -11,7 +11,8 @@ import (
 // opaque binary payload. The single non-JSON attachment is the small public
 // internal CA certificate; anything else needs the section 13 decision in the
 // action ABI design (lifetime, reuse, non-browser clients) before this list
-// may grow.
+// may grow. Module icons are small package images for the selection page,
+// not artifacts, so image/svg+xml and image/png are allowed on that one route.
 func TestNoArtifactDownloadResponseMediaTypes(t *testing.T) {
 	document := readOpenAPIDocument(t)
 	allowed := map[string]bool{
@@ -36,6 +37,9 @@ func TestNoArtifactDownloadResponseMediaTypes(t *testing.T) {
 				content, _ := response["content"].(map[string]any)
 				for media := range content {
 					route := strings.ToUpper(method) + " " + path
+					if (media == "image/svg+xml" || media == "image/png") && route == "GET /api/v1/workspaces/{ws}/modules/{module}/icon" {
+						continue
+					}
 					if media == "application/pem-certificate-chain" {
 						attachments = append(attachments, route)
 						continue

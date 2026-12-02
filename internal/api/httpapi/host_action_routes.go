@@ -22,12 +22,45 @@ const hostPreflightRoute = "/api/v1/workspaces/{ws}/host/actions/incus.status"
 // HostActionOptions exposes only queue admission. The callback must belong to
 // the daemon-lifetime service; no executor or socket is owned by an HTTP request.
 type HostActionOptions struct {
+	RuntimeOnly               bool
+	InvokeRuntimeLimits       func(context.Context, string, string, string, hostaction.RuntimeLimitsParameters, string) (consolejobs.CreateResult, error)
 	InvokePreflight           func(context.Context, string, string, string) (consolejobs.CreateResult, error)
 	InvokePlan                func(context.Context, string, string, string, json.RawMessage, string) (consolejobs.CreateResult, error)
 	InvokeImagePrunePlan      func(context.Context, string, string, string) (consolejobs.CreateResult, error)
 	IssueConfirmation         func(context.Context, string, string, string, string) (hostconfirmation.IssueResult, error)
 	InvokeConfirmed           func(context.Context, string, string, string, string, json.RawMessage, hostconfirmation.RawToken, string) (consolejobs.CreateResult, error)
 	InvokeImagePruneConfirmed func(context.Context, string, string, string, hostconfirmation.RawToken, string) (consolejobs.CreateResult, error)
+}
+
+func (h *handler) invokeRuntimeLimits(w http.ResponseWriter, r *http.Request, params map[string]string) {
+	principal, workspace, ok := h.hostActionPrincipal(w, r, params)
+	if !ok {
+		return
+	}
+	action := "runtime." + params["operation"]
+	if action != hostaction.ActionRuntimePrepare && action != hostaction.ActionRuntimeQuotaApply && action != hostaction.ActionRuntimeLimitsCheck {
+		writeProblem(w, http.StatusNotFound, "not_found", "action was not found")
+		return
+	}
+	if h.hostActions == nil || h.hostActions.InvokeRuntimeLimits == nil {
+		writeProblem(w, http.StatusServiceUnavailable, "host_actions_unavailable", "host action admission is unavailable")
+		return
+	}
+	var p hostaction.RuntimeLimitsParameters
+	if !decodeStrictHostActionJSON(w, r, &p) {
+		return
+	}
+	raw, _ := json.Marshal(p)
+	if _, err := hostaction.DecodeRuntimeLimitsParameters(raw); err != nil || p.WorkspaceID != workspace {
+		writeProblem(w, http.StatusBadRequest, "invalid_json", "host action request is invalid")
+		return
+	}
+	key, ok := deploymentIdempotencyKey(w, r)
+	if !ok {
+		return
+	}
+	created, err := h.hostActions.InvokeRuntimeLimits(r.Context(), principal.ID, workspace, action, p, key)
+	h.writeHostActionCreate(w, r, created, err)
 }
 
 type hostActionPlanHTTPRequest struct {

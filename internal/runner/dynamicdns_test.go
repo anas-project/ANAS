@@ -212,3 +212,16 @@ func TestDynamicDNSAllowsTwoUpdatersAtDifferentVendors(t *testing.T) {
 		t.Fatalf("two vendors were treated as an overlap: %v", overlaps)
 	}
 }
+
+// The console saves dynamic_dns.provider when a DDNS Module is selected and
+// asks for the DNS provider in the parameter step; planning before that says
+// what is missing.
+func TestDynamicDNSWithoutDNSProviderNamesTheMissingSetting(t *testing.T) {
+	_, err := dynamicDNSApp(dynamicDNSConfig("auto", "", "ddns_go"), nil).resolveDynamicDNS()
+	if err == nil || !strings.Contains(err.Error(), "dynamic_dns.dns_provider is not set") {
+		t.Fatalf("error = %v", err)
+	}
+	if !canDeferUnresolvedBinding(true, err) || canDeferUnresolvedBinding(false, err) {
+		t.Fatal("config validation defers a missing DNS provider; planning does not")
+	}
+}

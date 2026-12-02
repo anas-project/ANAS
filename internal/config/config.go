@@ -128,19 +128,63 @@ type DynamicDNS struct {
 	DNSProvider string `yaml:"dns_provider"`
 }
 
-// IAM selects the single identity provider for the deployment. Provider has no
-// default: when an IAM consumer is enabled the runner fails rather than picking
-// one, even if only one candidate exists. These values are deliberately absent
-// from BaseEnv so a host environment variable cannot make the same config file
-// produce a different deployment.
+// IAM selects the identity provider for each sign-in protocol. Provider names
+// one IAM for every protocol; OIDCProvider and SAMLProvider name one per
+// protocol instead. There is no default: when an IAM consumer is enabled the
+// runner fails rather than picking one, even if only one candidate exists.
+// These values are deliberately absent from BaseEnv so a host environment
+// variable cannot make the same config file produce a different deployment.
 type IAM struct {
-	// Provider is the IAM module name. Required whenever an enabled module
-	// consumes the iam capability.
+	// Provider is the IAM module used for every protocol that has no
+	// per-protocol provider.
 	Provider string `yaml:"provider"`
+	// OIDCProvider and SAMLProvider select the IAM for one protocol. Setting
+	// one of them together with a different Provider is rejected as ambiguous.
+	OIDCProvider string `yaml:"oidc_provider"`
+	SAMLProvider string `yaml:"saml_provider"`
 	// DefaultProtocol is the deployment-wide fallback for modules that leave
 	// their protocol on "auto". It only applies to modules that actually
 	// support it; others fall back to their manifest preference order.
 	DefaultProtocol string `yaml:"default_protocol"`
+}
+
+// ProviderFor returns the IAM module configured for one protocol, or "".
+func (i IAM) ProviderFor(protocol string) string {
+	switch protocol {
+	case "oidc":
+		if i.OIDCProvider != "" {
+			return i.OIDCProvider
+		}
+	case "saml":
+		if i.SAMLProvider != "" {
+			return i.SAMLProvider
+		}
+	}
+	return i.Provider
+}
+
+// Providers lists every configured IAM module once, in a stable order.
+func (i IAM) Providers() []string {
+	out := []string{}
+	for _, name := range []string{i.ProviderFor("oidc"), i.ProviderFor("saml")} {
+		if name != "" && (len(out) == 0 || out[0] != name) {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
+func (i IAM) validateProviders() error {
+	for _, field := range []struct{ key, value string }{
+		{"identity.iam.oidc_provider", i.OIDCProvider},
+		{"identity.iam.saml_provider", i.SAMLProvider},
+	} {
+		if i.Provider != "" && field.value != "" && field.value != i.Provider {
+			return fmt.Errorf("identity.iam.provider %q conflicts with %s %q; set either provider or the per-protocol providers",
+				i.Provider, field.key, field.value)
+		}
+	}
+	return nil
 }
 
 // Rollback configures an optional persistent-data snapshot backend. Runtime
@@ -412,6 +456,11 @@ func Parse(b []byte) (*File, error) {
 	}
 	cfg.Identity.Directory.Provider = strings.ToLower(strings.TrimSpace(cfg.Identity.Directory.Provider))
 	cfg.Identity.IAM.Provider = strings.ToLower(strings.TrimSpace(cfg.Identity.IAM.Provider))
+	cfg.Identity.IAM.OIDCProvider = strings.ToLower(strings.TrimSpace(cfg.Identity.IAM.OIDCProvider))
+	cfg.Identity.IAM.SAMLProvider = strings.ToLower(strings.TrimSpace(cfg.Identity.IAM.SAMLProvider))
+	if err := cfg.Identity.IAM.validateProviders(); err != nil {
+		return nil, err
+	}
 	if err := normalizeTopologyParameters(&cfg); err != nil {
 		return nil, err
 	}
@@ -431,9 +480,9 @@ func Parse(b []byte) (*File, error) {
 	if cfg.Administration.LocalAccounts.PasswordLength < 16 {
 		return nil, fmt.Errorf("administration.local_accounts.password_length must be at least 16")
 	}
-	if cfg.DynamicDNS.Provider != "" && cfg.DynamicDNS.DNSProvider == "" {
-		return nil, fmt.Errorf("dynamic_dns.provider is set but dynamic_dns.dns_provider is not; name the DNS vendor the records live at")
-	}
+	// dynamic_dns.provider may be set before dns_provider: the console
+	// selects a DDNS Module first and asks for the DNS provider in the next
+	// step. Planning refuses the deployment until both are set.
 	if cfg.Global.TempPath != "" {
 		if !filepath.IsAbs(cfg.Global.TempPath) || strings.ContainsAny(cfg.Global.TempPath, "\x00\r\n") {
 			return nil, fmt.Errorf("global.temp_path must be an absolute path")
@@ -478,8 +527,8 @@ var chineseSpeedupDefaults = map[string]string{
 // changing them requires rebuilding images, whereas CHINESE_SPEEDUP selects
 // published runtime artifacts, runtime downloads and planned host package mirrors.
 var chineseBuildSpeedupDefaults = map[string]string{
-	"APT_MIRROR_URL":                     "https://mirrors.aliyun.com",
-	"APK_MIRROR_URL":                     "https://mirrors.aliyun.com",
+	"APT_MIRROR_URL":                     "https://mirrors.tuna.tsinghua.edu.cn",
+	"APK_MIRROR_URL":                     "https://mirrors.tuna.tsinghua.edu.cn",
 	"NPM_REGISTRY_URL":                   "https://registry.npmmirror.com",
 	"GOPROXY_URL":                        "https://goproxy.cn,direct",
 	"BUILD_GITHUB_DOWNLOAD_PROXY_PREFIX": "https://files.m.daocloud.io/",

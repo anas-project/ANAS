@@ -18,6 +18,7 @@ package runner
 // restore that cannot be inspected.
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -115,6 +116,12 @@ func restoreBackup(workspace, dest string, manifest *backupManifest, all []backu
 		return nil, preconditionErrorf(problems[0].Code,
 			"backup %s is not restorable: %s", manifest.BackupID, problems[0].Message)
 	}
+	if err := verifyMaterializedUserVolumes(source.root, manifest); err != nil {
+		return nil, preconditionErrorf("user_volumes_incomplete", "%v", err)
+	}
+	if err := preflightUserVolumeRestore(workspace, manifest.UserVolumes); err != nil {
+		return nil, preconditionErrorf("userdata_restore_limits_unavailable", "%v", err)
+	}
 	active, err := loadActiveState(base)
 	if err != nil {
 		return nil, err
@@ -202,10 +209,19 @@ func restoreBackup(workspace, dest string, manifest *backupManifest, all []backu
 	// holds it out.
 	if userSource := filepath.Join(source.root, workspaceUserDataDir); exists(userSource) {
 		emitProgress(jsonMode, "restore-userdata", 0, 0, "bytes")
-		if err := installBackupData(userSource, workspace, userDataDir(workspace)); err != nil {
+		var err error
+		if len(manifest.UserVolumes) > 0 {
+			err = restoreUserVolumes(source.root, workspace, userDataDir(workspace), manifest.UserVolumes)
+		} else {
+			err = installBackupData(userSource, workspace, userDataDir(workspace))
+		}
+		if err != nil {
 			return nil, failuref("restore_failed", "restore user data: %s", err.Error())
 		}
 		restored = append(restored, workspaceUserDataDir)
+	}
+	if err := rebindRestoredFileOwnership(context.Background(), workspace); err != nil {
+		return nil, failuref("restore_failed", "%s", err.Error())
 	}
 
 	if err := rebuildSnapshotIndex(workspace); err != nil {
@@ -278,6 +294,12 @@ func materializeFromTree(workspace, root string, manifest *backupManifest) (*mat
 			return nil, failuref("restore_failed", "copy the backed-up user data: %v", err)
 		}
 	}
+	if len(manifest.UserVolumes) > 0 {
+		if err := copyDirectory(userVolumesPath(root), userVolumesPath(staging)); err != nil {
+			cleanup()
+			return nil, err
+		}
+	}
 	return &materialized{root: staging, cleanup: cleanup}, nil
 }
 
@@ -343,6 +365,10 @@ func materializeFromStream(workspace, dest string, manifest *backupManifest, all
 	if err := extractTar(backupMetaTarPath(backupRoot(dest, manifest.BackupID)), staging); err != nil {
 		cleanup()
 		return nil, failuref("restore_failed", "read the metadata archive: %v", err)
+	}
+	if err := materializeUserVolumeStreams(backupRoot(dest, manifest.BackupID), staging, manifest); err != nil {
+		cleanup()
+		return nil, err
 	}
 	return &materialized{root: staging, cleanup: cleanup}, nil
 }

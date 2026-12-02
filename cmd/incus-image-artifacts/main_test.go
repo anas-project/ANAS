@@ -139,7 +139,7 @@ func TestRecipeCLIFreezesExplicitChineseBuildSpeedup(t *testing.T) {
 			t.Fatalf("recipe: %s", diagnostic.String())
 		}
 		wantMirror := option == "--chinese-build-speedup"
-		if strings.Contains(output.String(), "url: https://mirrors.aliyun.com/debian") != wantMirror {
+		if strings.Contains(output.String(), "url: https://mirrors.tuna.tsinghua.edu.cn/debian") != wantMirror {
 			t.Fatal("recipe ignored explicit source choice or inherited process environment")
 		}
 	}

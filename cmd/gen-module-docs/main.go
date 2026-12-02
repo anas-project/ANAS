@@ -955,11 +955,11 @@ func renderReference(modules []moduleDoc, english bool) []byte {
 	if english {
 		out.WriteString("# Module timezone and language matrix\n\n")
 		out.WriteString("This generated reference records the behavior verified against each current upstream version. Edit `modules/*/localization.yml`, then run `go run ./cmd/gen-module-docs`; do not edit this page directly.\n\n")
-		out.WriteString("When omitted, timezone and language inherit the host. Locale uses an explicit region-bearing language first, then host locale, CLDR inference, and finally `en-US`. `TZ` is a widely consumed runtime convention, but `DEFAULT_LANGUAGE` and `DEFAULT_LOCALE` affect an application only when the matrix marks them `applied` or `fallback`. Browser-selected modules continue to prefer the user's or browser's language.\n\n")
+		out.WriteString("When omitted, timezone and language inherit the host. Locale uses an explicit region-bearing language first, then host locale, CLDR inference, and finally `en-US`. `TZ` is a widely consumed runtime convention, but `DEFAULT_LANGUAGE` and `DEFAULT_LOCALE` affect an application only when the matrix marks them `applied` or `fallback`. Browser-selected modules continue to prefer the user's or browser's language. The languages of ANAS's own interfaces (console, portal, application catalog) are listed in [Interface languages](./interface-languages).\n\n")
 	} else {
 		out.WriteString("# Module 时区与语言支持矩阵\n\n")
 		out.WriteString("本页记录按各 Module 当前上游版本核实的行为，由 `modules/*/localization.yml` 生成。修改清单后运行 `go run ./cmd/gen-module-docs`，不要直接编辑本页。\n\n")
-		out.WriteString("未填写时，时区和语言继承宿主机；locale 依次采用带明确地区的显式语言、宿主 locale、CLDR 推断，最后回退 `en-US`。`TZ` 是应用广泛消费的运行时约定；`DEFAULT_LANGUAGE` 和 `DEFAULT_LOCALE` 只有在表中标为 `applied` 或 `fallback` 时才真正影响应用。标记为浏览器选择的 Module 仍优先采用用户或浏览器语言。\n\n")
+		out.WriteString("未填写时，时区和语言继承宿主机；locale 依次采用带明确地区的显式语言、宿主 locale、CLDR 推断，最后回退 `en-US`。`TZ` 是应用广泛消费的运行时约定；`DEFAULT_LANGUAGE` 和 `DEFAULT_LOCALE` 只有在表中标为 `applied` 或 `fallback` 时才真正影响应用。标记为浏览器选择的 Module 仍优先采用用户或浏览器语言。ANAS 自身界面（控制台、门户、应用目录）的语言见[界面语言支持](./interface-languages)。\n\n")
 	}
 	out.WriteString("| Module | Version | Timezone | Language | Selection | Global language | Global locale | Count |\n| --- | --- | --- | --- | --- | --- | --- | ---: |\n")
 	for _, module := range modules {

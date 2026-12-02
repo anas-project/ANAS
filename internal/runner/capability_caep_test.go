@@ -20,7 +20,7 @@ func TestIAMCAEPRegistrationRequiresNegotiatedOIDCBackchannel(t *testing.T) {
 		{name: "SAML stale event", iface: interfaceSAML, requested: "session-revoked", want: "stale"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			a := &app{iamProvider: "test-provider", iamBindings: map[string]string{"immich": tc.iface}, envOwner: map[string]string{prefix + "OIDC_CAEP_EVENTS": "immich", iamBindingKey("immich", "OIDC_CAEP_EVENTS"): "test-provider"}, env: map[string]string{
+			a := &app{iamProviders: map[string]string{interfaceOIDC: "test-provider", interfaceSAML: "test-provider"}, iamBindings: map[string]string{"immich": tc.iface}, envOwner: map[string]string{prefix + "OIDC_CAEP_EVENTS": "immich", iamBindingKey("immich", "OIDC_CAEP_EVENTS"): "test-provider"}, env: map[string]string{
 				prefix + "OIDC_CAEP_EVENTS":                 tc.requested,
 				iamBindingKey("immich", "OIDC_CAEP_EVENTS"): tc.supported,
 			}}
@@ -46,13 +46,13 @@ func TestIAMCAEPCapabilityRejectsUnknownOrWrongProtocol(t *testing.T) {
 		{interfaceOIDC, "token-magic", "unsupported"},
 		{interfaceSAML, "session-revoked", "active saml"},
 	} {
-		a := &app{iamProvider: "test-provider", iamBindings: map[string]string{"immich": tc.iface}, envOwner: map[string]string{iamBindingKey("immich", "OIDC_CAEP_EVENTS"): "test-provider"}, env: map[string]string{
+		a := &app{iamProviders: map[string]string{interfaceOIDC: "test-provider", interfaceSAML: "test-provider"}, iamBindings: map[string]string{"immich": tc.iface}, envOwner: map[string]string{iamBindingKey("immich", "OIDC_CAEP_EVENTS"): "test-provider"}, env: map[string]string{
 			iamBindingKey("immich", "OIDC_CAEP_EVENTS"): tc.supported,
 		}}
 		for _, suffix := range requiredEndpointSuffixes[tc.iface] {
 			a.env[iamBindingKey("immich", suffix)] = "https://auth.example/endpoint"
 		}
-		err := a.validateIAMEndpoints()
+		err := a.validateIAMEndpoints("test-provider")
 		if tc.want == "" && err != nil {
 			t.Fatal(err)
 		}
@@ -70,7 +70,7 @@ func TestIAMCAEPCapabilitiesCannotBeInheritedOrForged(t *testing.T) {
 	if a.env[request] != "" || a.env[capability] != "" || a.env["KEEP"] != "value" {
 		t.Fatalf("inherited event declarations survived: %v", a.env)
 	}
-	a.iamProvider = "test-provider"
+	a.iamProviders = map[string]string{interfaceOIDC: "test-provider", interfaceSAML: "test-provider"}
 	a.iamBindings = map[string]string{"immich": interfaceOIDC}
 	a.env[request], a.env[capability] = "session-revoked", "session-revoked"
 	a.env["ANAS_IAM_CLIENT__IMMICH__OIDC_LOGOUT_METHODS"] = "backchannel"

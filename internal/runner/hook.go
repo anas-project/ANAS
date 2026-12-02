@@ -676,6 +676,9 @@ func applyHookEnv(env map[string]string, patch map[string]string) error {
 		return fmt.Errorf("hook returned invalid env keys: %s", strings.Join(invalid, ", "))
 	}
 	for key, value := range patch {
+		if key == "ANAS_MODULE_SHARED_RUNTIME_STATE_PATH" && env[key] != value {
+			return fmt.Errorf("hook cannot change runner-owned shared runtime binding")
+		}
 		if strings.HasPrefix(key, "ANAS_TEMP_") {
 			return fmt.Errorf("hook cannot write runner-owned temporary storage key %s", key)
 		}

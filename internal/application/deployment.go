@@ -47,10 +47,15 @@ type PlanRequest struct{}
 type PlanIAMConsumer struct {
 	Module    string `json:"module"`
 	Interface string `json:"interface"`
+	Provider  string `json:"provider"`
 }
 
+// PlanIAM reports the IAM bindings. Provider is the IAM when one serves every
+// bound protocol and null otherwise; Providers maps each bound protocol to its
+// IAM in both cases.
 type PlanIAM struct {
 	Provider  *string           `json:"provider"`
+	Providers map[string]string `json:"providers"`
 	Consumers []PlanIAMConsumer `json:"consumers"`
 }
 

@@ -625,7 +625,9 @@ func LocalOwnerAuthorizer(auth ConsoleAuthenticator) func(*http.Request, Authori
 			ObserveOnly:  authorization.ObserveOnly,
 		})
 		switch {
-		case errors.Is(err, consoleauth.ErrCSRFMismatch), errors.Is(err, consoleauth.ErrOriginMismatch):
+		case errors.Is(err, consoleauth.ErrCSRFMismatch):
+			return Principal{}, ErrCSRFStale
+		case errors.Is(err, consoleauth.ErrOriginMismatch):
 			return Principal{}, ErrForbidden
 		case errors.Is(err, consoleauth.ErrSessionUnauthorized), errors.Is(err, consoleauth.ErrCredentialExpired):
 			return Principal{}, ErrUnauthenticated
@@ -764,8 +766,9 @@ func enrollmentDoubleSubmitCSRF(request *http.Request) (string, bool) {
 
 func mapBootstrapAuthorizationError(err error) error {
 	switch {
-	case errors.Is(err, consoleauth.ErrCSRFMismatch),
-		errors.Is(err, consoleauth.ErrOriginMismatch),
+	case errors.Is(err, consoleauth.ErrCSRFMismatch):
+		return ErrCSRFStale
+	case errors.Is(err, consoleauth.ErrOriginMismatch),
 		errors.Is(err, consoleauth.ErrRouteNotAllowed),
 		errors.Is(err, consoleauth.ErrTransactionMismatch),
 		errors.Is(err, consoleauth.ErrStateMismatch):

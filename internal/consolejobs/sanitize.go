@@ -207,17 +207,41 @@ func sanitizeJobError(input *JobError) (*JobError, error) {
 	}
 	var detail *JobErrorDetail
 	if input.Detail != nil {
-		if len(input.Detail.Blocked) == 0 || len(input.Detail.Blocked) > 256 {
-			return nil, invalidError("job error blocked detail must contain between 1 and 256 items")
+		location := input.Detail.Module != "" || input.Detail.Step != ""
+		if location && len(input.Detail.Blocked) != 0 {
+			return nil, invalidError("job error detail must carry either blocked changes or a failure location")
 		}
-		blocked := make([]string, len(input.Detail.Blocked))
-		for index, item := range input.Detail.Blocked {
-			if len(item) == 0 || len(item) > 4096 {
-				return nil, invalidError("job error blocked detail item has an invalid length")
+		if len(input.Detail.Reason) > 1024 {
+			return nil, invalidError("job error reason is too long")
+		}
+		if !location && len(input.Detail.Blocked) == 0 {
+			if input.Detail.Reason == "" {
+				return nil, invalidError("job error detail must carry either blocked changes or a failure location")
 			}
-			blocked[index] = sanitizeText(item)
+			detail = &JobErrorDetail{Reason: sanitizeText(input.Detail.Reason)}
+		} else if location {
+			if err := validateIdentifier("job error Module", input.Detail.Module, 64); err != nil {
+				return nil, err
+			}
+			if input.Detail.Step != "" {
+				if err := validateIdentifier("job error step", input.Detail.Step, 32); err != nil {
+					return nil, err
+				}
+			}
+			detail = &JobErrorDetail{Module: input.Detail.Module, Step: input.Detail.Step, Reason: sanitizeText(input.Detail.Reason)}
+		} else {
+			if len(input.Detail.Blocked) > 256 {
+				return nil, invalidError("job error blocked detail must contain between 1 and 256 items")
+			}
+			blocked := make([]string, len(input.Detail.Blocked))
+			for index, item := range input.Detail.Blocked {
+				if len(item) == 0 || len(item) > 4096 {
+					return nil, invalidError("job error blocked detail item has an invalid length")
+				}
+				blocked[index] = sanitizeText(item)
+			}
+			detail = &JobErrorDetail{Blocked: blocked, Reason: sanitizeText(input.Detail.Reason)}
 		}
-		detail = &JobErrorDetail{Blocked: blocked}
 	}
 	return &JobError{Code: input.Code, Message: sanitizeText(input.Message), Detail: detail}, nil
 }

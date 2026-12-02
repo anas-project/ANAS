@@ -358,7 +358,7 @@ identity:
 					"provider_b": iamProvider("provider_b"),
 				}
 			},
-			want: `may run only one IAM`,
+			want: `may run only the IAMs selected by identity.iam`,
 		},
 		{
 			name: "dynamic DNS invalid implementation",

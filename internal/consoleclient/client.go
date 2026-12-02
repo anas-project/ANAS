@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -51,6 +52,43 @@ type Client struct {
 	origin     string
 	session    SessionEnvelope
 	httpClient *http.Client
+	// local marks a client of anasd's unix socket: the kernel identifies the
+	// caller, so requests carry no session cookie, CSRF token or Origin.
+	local bool
+}
+
+// DefaultLocalSocket is anasd's terminal socket (docs/architecture/cli-via-anasd.md).
+const DefaultLocalSocket = "/run/anas/cli/anasd.sock"
+
+// localOrigin carries the fixed Host anasd expects on its terminal socket.
+const localOrigin = "http://anasd"
+
+// NewLocal returns a client of anasd's terminal socket at socketPath.
+func NewLocal(socketPath string) *Client {
+	transport := &http.Transport{
+		Proxy: nil,
+		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+			var dialer net.Dialer
+			return dialer.DialContext(ctx, "unix", socketPath)
+		},
+		DisableKeepAlives: true,
+	}
+	return &Client{
+		origin: localOrigin, local: true,
+		httpClient: &http.Client{
+			Timeout: defaultHTTPTimeout, Transport: transport,
+			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		},
+	}
+}
+
+// Get reads one JSON resource, such as /api/v1/workspaces.
+func (c *Client) Get(ctx context.Context, path string) (map[string]any, error) {
+	if c == nil || !strings.HasPrefix(path, "/api/v1/") {
+		return nil, errors.New("invalid console request path")
+	}
+	body, _, err := c.doJSON(ctx, http.MethodGet, path, nil, nil)
+	return body, err
 }
 
 type ProblemError struct {
@@ -219,8 +257,12 @@ func (c *Client) GetJob(ctx context.Context, jobID string) (map[string]any, erro
 }
 
 func (c *Client) doJSON(ctx context.Context, method, path string, body []byte, headers map[string]string) (map[string]any, string, error) {
+	wantScheme := "https"
+	if c.local {
+		wantScheme = "http"
+	}
 	u, err := url.Parse(c.origin + path)
-	if err != nil || u.Scheme != "https" || u.RawQuery != "" {
+	if err != nil || u.Scheme != wantScheme || u.RawQuery != "" {
 		return nil, "", errors.New("invalid console request path")
 	}
 	var reader io.Reader
@@ -232,15 +274,19 @@ func (c *Client) doJSON(ctx context.Context, method, path string, body []byte, h
 		return nil, "", err
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("Origin", c.origin)
-	req.Header.Set("X-CSRF-Token", c.session.CSRFToken)
+	if !c.local {
+		req.Header.Set("Origin", c.origin)
+		req.Header.Set("X-CSRF-Token", c.session.CSRFToken)
+	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
 	for key, value := range headers {
 		req.Header.Set(key, value)
 	}
-	req.AddCookie(&http.Cookie{Name: cookieName(c.session.Source), Value: c.session.SessionToken, Path: "/"})
+	if !c.local {
+		req.AddCookie(&http.Cookie{Name: cookieName(c.session.Source), Value: c.session.SessionToken, Path: "/"})
+	}
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		return nil, "", err

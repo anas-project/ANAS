@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"strings"
 
 	"github.com/anas-project/ANAS/internal/consoleauth"
 	"github.com/anas-project/ANAS/internal/consolejobs"
@@ -26,6 +27,14 @@ func workspaceJobAuthorizer(authority workspaceJobAuthority, current func(contex
 		if err != nil {
 			return consoleauth.ErrSessionUnauthorized
 		}
+		// A terminal command was authorized by the kernel-reported peer when it
+		// was queued, and runs only while that terminal is still connected.
+		if job.Kind == jobexecutor.KindTerminalCommand {
+			if job.Action == nil && strings.HasPrefix(job.CreatedBy, "local:") {
+				return ctx.Err()
+			}
+			return consoleauth.ErrSessionUnauthorized
+		}
 		kind, transaction, scoped := consolejobs.ParseTransactionPrincipal(job.CreatedBy)
 		if !scoped {
 			return authority.CheckJobOwner(ctx, job.CreatedBy, issuer, group)
@@ -34,10 +43,16 @@ func workspaceJobAuthorizer(authority workspaceJobAuthority, current func(contex
 		if kind == consolejobs.PrincipalEnrollment {
 			expected = consoleauth.StateEnrollment
 		}
-		if state != expected || job.Kind != jobexecutor.KindDeploymentApply || job.Action != nil || !job.Mutating ||
-			job.Request[consolejobs.ConfirmationTransactionRequestKey] != transaction ||
-			job.Request[consolejobs.ConfirmationIdentitySourceRequestKey] != string(kind) ||
-			job.Request[consolejobs.ConfirmationActionRequestKey] != jobexecutor.KindDeploymentApply {
+		// Besides its confirmed apply, a bootstrap transaction may refresh the
+		// Module lock: choosing Modules in first run changes the lock-bound
+		// selection, and apply refuses a stale lock (CONSOLEUX-R-066). The
+		// job only resolves and installs the configured Module packages.
+		lockRefresh := kind == consolejobs.PrincipalBootstrap && job.Kind == jobexecutor.KindModuleUpdate && job.Action == nil
+		confirmedApply := job.Kind == jobexecutor.KindDeploymentApply && job.Action == nil && job.Mutating &&
+			job.Request[consolejobs.ConfirmationTransactionRequestKey] == transaction &&
+			job.Request[consolejobs.ConfirmationIdentitySourceRequestKey] == string(kind) &&
+			job.Request[consolejobs.ConfirmationActionRequestKey] == jobexecutor.KindDeploymentApply
+		if state != expected || !(lockRefresh || confirmedApply) {
 			return consoleauth.ErrSessionUnauthorized
 		}
 		active, err := authority.CurrentBootstrapTransaction(ctx, expected)

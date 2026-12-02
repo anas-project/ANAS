@@ -22,7 +22,7 @@ func (store *Store) IssueBootstrapToken(ctx context.Context, request IssueBootst
 			Reason: "invalid_request",
 		}, err)
 	}
-	token, err := store.newCredential()
+	token, err := store.newTypedCredential()
 	if err != nil {
 		return IssuedBootstrapToken{}, store.failWithAudit(ctx, AuditEvent{Action: AuditBootstrapIssue, Reason: "random_failed"}, err)
 	}

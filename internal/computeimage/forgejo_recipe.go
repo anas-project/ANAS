@@ -42,7 +42,7 @@ func ForgejoRunnerRecipeWithOptions(target Target, options ForgejoRunnerRecipeOp
 	bootstrapURL := "https://deb.debian.org/debian"
 	buildMirrorAction := ""
 	if options.ChineseBuildSpeedup {
-		bootstrapURL = "https://mirrors.aliyun.com/debian"
+		bootstrapURL = "https://mirrors.tuna.tsinghua.edu.cn/debian"
 		body, err := os.ReadFile(filepath.Join(sources.sourceDir, "configure-build-mirrors"))
 		if err != nil || len(body) == 0 || len(body) > 64<<10 {
 			return nil, ErrArtifactUnavailable

@@ -756,7 +756,7 @@ func newDeploymentPlanDTO(plan application.PlanResult) deploymentPlanDTO {
 	return deploymentPlanDTO{
 		ConfigValidator: plan.ConfigValidator, Digest: plan.Digest,
 		Modules: nonNilStrings(plan.Modules), IAM: application.PlanIAM{
-			Provider: plan.IAM.Provider, Consumers: nonNilPlanIAMConsumers(plan.IAM.Consumers),
+			Provider: plan.IAM.Provider, Providers: nonNilStringMap(plan.IAM.Providers), Consumers: nonNilPlanIAMConsumers(plan.IAM.Consumers),
 		},
 		ModulePlans: nonNilNestedStringMap(plan.ModulePlans), CapabilityBindings: nonNilNestedStringMap(plan.CapabilityBindings),
 		DNSPlatforms: nonNilStringMap(plan.DNSPlatforms), DNSCredentialCompatibility: nonNilDNSCompatibility(plan.DNSCredentialCompatibility),
@@ -780,11 +780,10 @@ func deploymentJSONMap(value any) (map[string]any, error) {
 	return result, nil
 }
 
+// nonNilStrings copies values and never returns nil: appending an empty
+// slice to nil stays nil, which would serialize a required array as null.
 func nonNilStrings(values []string) []string {
-	if values == nil {
-		return []string{}
-	}
-	return append([]string(nil), values...)
+	return append([]string{}, values...)
 }
 
 func nonNilStringMap(values map[string]string) map[string]string {

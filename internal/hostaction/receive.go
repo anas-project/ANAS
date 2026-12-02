@@ -53,9 +53,13 @@ func receive(ctx context.Context, connection *net.UnixConn, policy PeerPolicy, j
 	if err != nil {
 		return nil, rejectAdmission(ctx, journal, peer, "invalid_request", ErrRequest)
 	}
+	if !policy.authorizesAction(ctx, peer, request.Action) {
+		return nil, rejectAdmission(ctx, journal, peer, "action_denied", ErrDenied)
+	}
 	call, err := prepare(request, peer)
 	if err != nil {
 		return nil, rejectAdmission(ctx, journal, peer, "invalid_request", err)
 	}
+	call.runtimeOnly = !rootPeer(peer)
 	return call, nil
 }

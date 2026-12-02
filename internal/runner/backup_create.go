@@ -141,6 +141,15 @@ func buildBackupPlan(workspace string, opts backupOptions) (*backupPlan, error) 
 		}
 		plan.existingSnapshot = meta
 	}
+	if opts.noStop && plan.existingSnapshot == nil && !opts.skipUserData {
+		volumes, err := registeredSnapshotVolumes(userDataDir(workspace))
+		if err != nil {
+			return nil, err
+		}
+		if len(volumes) > 0 {
+			return nil, preconditionErrorf("userdata_backup_quiesce_required", "managed user-volume backups must stop writers or use an existing snapshot")
+		}
+	}
 	if opts.noStop && plan.existingSnapshot == nil {
 		active, err := loadActiveState(stateDir(workspace))
 		if err != nil {
@@ -380,10 +389,13 @@ func createBackup(workspace string, plan *backupPlan, opts backupOptions) (*back
 		emitWarning(opts.json, warning.Code, "%s", warning.Message)
 	}
 
-	source, snapshotID, downtime, err := prepareBackupSource(workspace, base, plan, opts)
+	source, snapshotID, resume, err := prepareBackupSource(workspace, base, plan, opts)
 	if err != nil {
 		return nil, err
 	}
+	// A live copy owns the stop transaction until its last source read. Every
+	// later failure (including destination admission) must resume it as well.
+	defer resume()
 
 	// The claim records who is writing the temporary tree, so that a create
 	// starting elsewhere against the same destination leaves it alone.
@@ -405,6 +417,7 @@ func createBackup(workspace string, plan *backupPlan, opts backupOptions) (*back
 		claim.discard()
 		return nil, err
 	}
+	downtime := resume()
 
 	emitProgress(opts.json, "finalize", 0, 0, "files")
 	manifest := &backupManifest{
@@ -413,6 +426,7 @@ func createBackup(workspace string, plan *backupPlan, opts backupOptions) (*back
 		SizeBytes: result.bytes, DeploymentID: source.deploymentID,
 		ConfigDigest: source.configDigest, Modules: source.modules,
 		Channels: result.channels, Complete: true,
+		UserVolumes: result.userVolumes,
 	}
 	// The rename inside publish is what makes this a backup. Until it happens
 	// the directory carries the temporary prefix and no listing will show it,
@@ -432,38 +446,45 @@ func createBackup(workspace string, plan *backupPlan, opts backupOptions) (*back
 	}, nil
 }
 
-// prepareBackupSource stops the services, freezes the source, and starts them
-// again — in that order, and with the restart guaranteed by both a deferred
-// call and an on-disk transaction.
-func prepareBackupSource(workspace, base string, plan *backupPlan, opts backupOptions) (*backupSource, string, int, error) {
+// prepareBackupSource resumes immediately only after a snapshot freezes the
+// source. For live copies the caller owns the returned, idempotent resume
+// callback through transfer completion. Preparation failures resume locally;
+// process crashes still use the existing on-disk stop transaction.
+func prepareBackupSource(workspace, base string, plan *backupPlan, opts backupOptions) (*backupSource, string, func() int, error) {
 	if plan.existingSnapshot != nil {
-		return snapshotBackupSource(workspace, plan.existingSnapshot), plan.existingSnapshot.ID, 0, nil
+		source := snapshotBackupSource(workspace, plan.existingSnapshot)
+		if opts.skipUserData {
+			if err := excludeBackupUserData(source); err != nil {
+				return nil, "", nil, err
+			}
+		}
+		return source, plan.existingSnapshot.ID, func() int { return 0 }, nil
 	}
 
 	var txn *containerTransaction
 	var a *app
 	var modulesRoot string
 	var images *snapshotImageInventory
-	downtimeStart := time.Now()
+	var downtimeStart time.Time
 	downtime := 0
 
 	if plan.StopContainers {
 		active, err := loadActiveState(base)
 		if err != nil {
-			return nil, "", 0, err
+			return nil, "", nil, err
 		}
 		if active.ActiveDeployment != "" {
 			cli, err := compose.Detect()
 			if err != nil {
-				return nil, "", 0, failuref("compose_missing", "%v", err)
+				return nil, "", nil, failuref("compose_missing", "%v", err)
 			}
 			a, modulesRoot, _, err = loadDeploymentApp(base, active.ActiveDeployment, cli)
 			if err != nil {
-				return nil, "", 0, err
+				return nil, "", nil, err
 			}
 			images, err = prepareSnapshotImageInventory(deploymentArtifactDir(base, active.ActiveDeployment), cli, nil, false)
 			if err != nil {
-				return nil, "", 0, failuref("image_capture_failed", "capture pre-stop backup images: %v", err)
+				return nil, "", nil, failuref("image_capture_failed", "capture pre-stop backup images: %v", err)
 			}
 			if images != nil {
 				var coverageErr error
@@ -475,49 +496,57 @@ func prepareBackupSource(workspace, base string, plan *backupPlan, opts backupOp
 					coverageErr = validateRecoverySymlinks(dataDir(workspace))
 				}
 				if coverageErr != nil {
-					return nil, "", 0, preconditionErrorf("postgres_recovery_coverage_incomplete", "%v", coverageErr)
+					return nil, "", nil, preconditionErrorf("postgres_recovery_coverage_incomplete", "%v", coverageErr)
 				}
 			}
 			emitProgress(opts.json, "stop_containers", 0, 0, "containers")
+			downtimeStart = time.Now()
 			txn, err = beginContainerTransaction(base, a, modulesRoot, active.ActiveDeployment)
 			if err != nil {
 				// The transaction record already exists, so the restart below
 				// still runs and the compensation still applies if this process
 				// dies first.
 				restartAfterBackup(base, a, modulesRoot, txn, opts.json)
-				return nil, "", 0, failuref("stop_failed", "%v", err)
+				return nil, "", nil, failuref("stop_failed", "%v", err)
 			}
 		}
 	}
 
-	// The restart is deferred rather than written once at the end, so that
-	// every error path below goes back through it.
+	// Until a successful handoff, every preparation failure owns its restart.
 	restarted := false
-	restart := func() {
+	restart := func() int {
 		if restarted {
-			return
+			return downtime
 		}
 		restarted = true
-		downtime = int(time.Since(downtimeStart).Seconds())
 		restartAfterBackup(base, a, modulesRoot, txn, opts.json)
+		if txn != nil {
+			downtime = int(time.Since(downtimeStart).Seconds())
+		}
+		return downtime
 	}
-	defer restart()
+	handedOff := false
+	defer func() {
+		if !handedOff {
+			restart()
+		}
+	}()
 
 	if !plan.useSnapshot {
 		// No snapshot means the copy reads live files, so the services have to
-		// stay down until the transfer finishes. The restart still happens, on
-		// the deferred path, after transferBackup returns.
+		// stay down until the transfer finishes. The caller now owns restart.
 		var source *backupSource
 		var err error
 		if plan.StopContainers {
-			source, err = workspaceBackupSource(workspace, images)
+			source, err = workspaceBackupSourceWithUserData(workspace, !opts.skipUserData, images)
 		} else {
-			source, err = workspaceBackupSource(workspace)
+			source, err = workspaceBackupSourceWithUserData(workspace, !opts.skipUserData)
 		}
 		if err != nil {
-			return nil, "", 0, err
+			return nil, "", nil, err
 		}
-		return source, "", downtime, nil
+		handedOff = true
+		return source, "", restart, nil
 	}
 
 	emitProgress(opts.json, "snapshot_data", 0, 0, "bytes")
@@ -529,12 +558,14 @@ func prepareBackupSource(workspace, base string, plan *backupPlan, opts backupOp
 		// deployment rather than failing outright.
 		includeUserData: !opts.skipUserData,
 		imageInventory:  images,
+		afterCapture:    func() error { restart(); return nil },
 	})
 	if err != nil {
-		return nil, "", 0, err
+		return nil, "", nil, err
 	}
 	restart()
-	return snapshotBackupSource(workspace, meta), meta.ID, downtime, nil
+	handedOff = true
+	return snapshotBackupSource(workspace, meta), meta.ID, restart, nil
 }
 
 // restartAfterBackup puts back exactly what was stopped. A failure here is

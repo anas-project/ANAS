@@ -39,6 +39,10 @@ func recoveryResult(phase string, err error) map[string]any {
 }
 func recordActivationFailure(base, id, code string, cause error, recover func() []map[string]any) *CLIError {
 	primary := map[string]any{"code": code, "message": cause.Error()}
+	var failedModule *moduleActivationError
+	if errors.As(cause, &failedModule) {
+		primary["module"] = failedModule.module
+	}
 	var command *compose.CommandFailure
 	if errors.As(cause, &command) {
 		primary["command"] = command
@@ -71,3 +75,14 @@ func recordActivationFailure(base, id, code string, cause error, recover func() 
 	}
 	return &CLIError{Code: code, Message: strings.Join(parts, "; "), Detail: detail, Exit: exitFailure}
 }
+
+// moduleActivationError names the Module whose activation failed so the
+// console can say which one, without exposing the command output. Its text
+// is the cause's, unchanged.
+type moduleActivationError struct {
+	module string
+	err    error
+}
+
+func (e *moduleActivationError) Error() string { return e.err.Error() }
+func (e *moduleActivationError) Unwrap() error { return e.err }

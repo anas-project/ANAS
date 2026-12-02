@@ -291,7 +291,15 @@ func createManualSnapshot(workspace string, opts snapshotOptions) (meta *snapsho
 	if err != nil {
 		return nil, err
 	}
-	if !deploymentNeedsImageRecovery(manifest) {
+	needsStop := deploymentNeedsImageRecovery(manifest)
+	if opts.includeUserData {
+		volumes, err := registeredSnapshotVolumes(userDataDir(workspace))
+		if err != nil {
+			return nil, err
+		}
+		needsStop = needsStop || len(volumes) > 0
+	}
+	if !needsStop {
 		return createSnapshot(workspace, opts)
 	}
 	cli, err := detectComposeForExecution(opts.ctx, opts.restrictedProcessEnvironment)
@@ -312,8 +320,18 @@ func createManualSnapshot(workspace string, opts snapshotOptions) (meta *snapsho
 	}
 	emitProgress(opts.json, "stop-containers", 0, 0, "containers")
 	txn, stopErr := beginContainerTransaction(base, a, modulesRoot, active.ActiveDeployment)
+	resumed := false
+	var resumeErr error
+	resume := func() error {
+		if !resumed {
+			resumed = true
+			resumeErr = finishContainerTransaction(base, a, modulesRoot, txn)
+		}
+		return resumeErr
+	}
+	opts.afterCapture = resume
 	defer func() {
-		if err := finishContainerTransaction(base, a, modulesRoot, txn); err != nil {
+		if err := resume(); err != nil {
 			if resultErr == nil {
 				resultErr = failuref("start_failed", "restart containers after snapshot: %v", err)
 			} else {

@@ -95,7 +95,7 @@ func (r *Reader) readActiveAuthorizations(ctx context.Context, selectResources f
 	if err != nil {
 		return nil, err
 	}
-	if manifest.APIVersion != ManifestAPIVersion || manifest.ID != active.ActiveDeployment {
+	if !SupportedManifestVersion(manifest.APIVersion) || manifest.ID != active.ActiveDeployment {
 		return nil, fmt.Errorf("HTTP authorization manifest identity is inconsistent")
 	}
 	workspace, err := filepath.EvalSymlinks(r.workspace)

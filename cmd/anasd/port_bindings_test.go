@@ -63,6 +63,30 @@ func TestPortSyncFollowsActivations(t *testing.T) {
 	}
 }
 
+// An activation observed while its sync cannot be admitted stays pending:
+// the watch keeps the old identity and retries, so the new deployment is not
+// dropped. Merging into a running job is excluded one layer down: ports sync
+// uses ActionQueue (TestSyncTriggeredAfterOldReadRunsAgain in jobexecutor).
+func TestPortActivationIsNotLostWhenItsSyncIsRejected(t *testing.T) {
+	host := &recordingSync{}
+	w, identities, path := testPortWatch(t, host)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { w.Run(ctx); close(done) }()
+	waitFor(t, func() bool { return host.count() == 1 })
+	host.mu.Lock()
+	host.failures = 2
+	host.mu.Unlock()
+	identities.Store(path, "b")
+	waitFor(t, func() bool { return host.count() == 4 })
+	time.Sleep(30 * time.Millisecond)
+	cancel()
+	<-done
+	if host.count() != 4 {
+		t.Fatalf("activation b: want 2 rejected + 1 admitted sync, got actions %v", host.actions)
+	}
+}
+
 // INCUS-R-162: findings become the workspace's runtime issues, one record
 // per binding, and resolve when a later check no longer finds them. A check
 // that fails leaves the records alone.

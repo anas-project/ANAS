@@ -17,6 +17,7 @@ import (
 	"github.com/anas-project/ANAS/internal/computeimage"
 	"github.com/anas-project/ANAS/internal/computeingress"
 	"github.com/anas-project/ANAS/internal/computenet"
+	"github.com/anas-project/ANAS/internal/fileaccess"
 	"gopkg.in/yaml.v3"
 )
 
@@ -261,11 +262,18 @@ func loadContractProviders(moduleDir, module string, in []manifestContractProvid
 		operations := map[string]ProviderOperation{}
 		services := []string{}
 		for opName, op := range manifest.Operations {
-			if op.Runtime != "compose_run" || strings.TrimSpace(op.Service) == "" {
-				return nil, fmt.Errorf("module %q provider operation %s must use compose_run with a service", module, opName)
+			if (op.Runtime != "compose_run" && !(name == fileaccess.Contract && op.Runtime == "compose_exec")) || strings.TrimSpace(op.Service) == "" {
+				return nil, fmt.Errorf("module %q provider operation %s must use compose_run with a service (file_access also supports compose_exec)", module, opName)
+			}
+			if name == fileaccess.Contract {
+				if _, err := fileAccessOperationComposeArgs(ProviderOperation{Runtime: op.Runtime, Service: op.Service, Command: op.Command}); err != nil {
+					return nil, fmt.Errorf("module %q provider operation %s: %w", module, opName, err)
+				}
 			}
 			operations[opName] = ProviderOperation{Runtime: op.Runtime, Service: op.Service, Command: append([]string{}, op.Command...)}
-			if !contains(services, op.Service) {
+			// Only one-shot services are omitted from normal Module startup.
+			// An exec operation needs its existing service to remain running.
+			if op.Runtime == "compose_run" && !contains(services, op.Service) {
 				services = append(services, op.Service)
 			}
 		}
@@ -621,6 +629,19 @@ func (m *resourceMaterializer) materialize(consumer string) error {
 		if provider == "" || iface == "" {
 			return fmt.Errorf("resource %s.%s has no resolved %s provider", consumer, required.ID, required.Contract)
 		}
+		if required.Contract == fileaccess.Contract {
+			request := ResourceRequest{
+				Consumer: consumer, ID: required.ID, Contract: required.Contract, ContractVersion: contract.Version,
+				Provider: provider, Interface: iface, Spec: spec,
+			}
+			if _, err := validateFileAccessResourceRequest(request); err != nil {
+				return err
+			}
+			// Local file identity is not a resource password. Do not create an
+			// unused credential or a second account for this binding.
+			a.resourceRequests = append(a.resourceRequests, request)
+			continue
+		}
 		if required.Contract == "relational_database" {
 			if _, err := validateRelationalDatabaseSpec(consumer, required.ID, iface, spec); err != nil {
 				return err
@@ -765,6 +786,14 @@ func (a *app) publishModuleResources(consumer string) error {
 		values := map[string]string{}
 		sensitive := ""
 		switch request.Contract {
+		case fileaccess.Contract:
+			if _, err := validateFileAccessResourceRequest(request); err != nil {
+				return err
+			}
+			// Identity observations cannot safely supply UID/mount values to a
+			// frozen Compose file. M3 must implement the observed-to-runtime
+			// boundary before any Consumer is admitted here.
+			return fileAccessRuntimePending(request)
 		case "mail_access":
 			v, err := a.mailAccessValues(request)
 			if err != nil {

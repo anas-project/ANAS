@@ -53,6 +53,7 @@ type handler struct {
 	systemHTTP     *systemHTTPState
 	serviceAPI     *ServiceAPIOptions
 	hostActions    *HostActionOptions
+	setup          *SetupOptions
 	authHTTP       authHTTPState
 	routes         []routeSpec
 }
@@ -77,7 +78,9 @@ type Options struct {
 	Audit       *AuditQueryOptions
 	System      *SystemOptions
 	HostActions *HostActionOptions
-	ServiceAPI  *ServiceAPIOptions
+	// Setup is first-time web setup (SETUP-R-001); nil hides its routes.
+	Setup      *SetupOptions
+	ServiceAPI *ServiceAPIOptions
 }
 
 // New builds a console handler from Options. Every other constructor in this
@@ -128,8 +131,10 @@ func New(options Options) (http.Handler, error) {
 			return nil, err
 		}
 	}
-	if options.HostActions != nil && (options.HostActions.InvokePreflight == nil || options.HostActions.InvokePlan == nil ||
-		options.HostActions.IssueConfirmation == nil || options.HostActions.InvokeConfirmed == nil || options.Jobs == nil) {
+	if options.HostActions != nil && (options.Jobs == nil ||
+		options.HostActions.RuntimeOnly && options.HostActions.InvokeRuntimeLimits == nil ||
+		!options.HostActions.RuntimeOnly && (options.HostActions.InvokePreflight == nil || options.HostActions.InvokePlan == nil ||
+			options.HostActions.IssueConfirmation == nil || options.HostActions.InvokeConfirmed == nil)) {
 		return nil, errors.New("host actions require admission and shared job queries")
 	}
 	h, err := newHandler(options.Registry, options.Factory, options.Security, options.Auth,
@@ -151,6 +156,17 @@ func New(options Options) (http.Handler, error) {
 	if options.HostActions != nil {
 		copy := *options.HostActions
 		h.hostActions = &copy
+		h.routes = h.routeSpecs()
+		if err := validateRouteSpecs(h.routes); err != nil {
+			return nil, err
+		}
+	}
+	if options.Setup != nil {
+		if options.Jobs == nil || options.Setup.Status == nil || options.Setup.Invoke == nil || options.Setup.Confirm == nil || options.Setup.InvokeApproved == nil {
+			return nil, errors.New("first-time setup requires jobs, status, invoke and confirmation")
+		}
+		copy := *options.Setup
+		h.setup = &copy
 		h.routes = h.routeSpecs()
 		if err := validateRouteSpecs(h.routes); err != nil {
 			return nil, err
@@ -241,8 +257,13 @@ func newHandler(registry *Registry, factory ServiceFactory, security SecurityOpt
 }
 
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	setSecurityHeaders(w.Header(), r.TLS != nil)
-	if h.security.Listener == ListenerDirect {
+	setSecurityHeaders(w.Header(), r.TLS != nil && h.servesPublicCertificate(r.Context()))
+	if browserNavigation(r) {
+		page := &problemPageWriter{ResponseWriter: w, request: r}
+		defer page.finish()
+		w = page
+	}
+	if h.security.Listener != ListenerTrustedProxy {
 		stripDirectProxyHeaders(r.Header)
 	}
 	if !h.security.HostAllowed(r) {
@@ -252,14 +273,23 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.dispatch(w, r)
 }
 
-func setSecurityHeaders(header http.Header, isTLS bool) {
+// servesPublicCertificate reports whether HTTPS currently uses a publicly
+// trusted (ACME) certificate. HSTS is sent only then: a browser that cached
+// it would otherwise refuse the internal CA or temporary certificate a fresh
+// install or fallback serves under the same name, with no way to continue.
+func (h *handler) servesPublicCertificate(ctx context.Context) bool {
+	material, err := h.systemHTTP.certificate(ctx)
+	return err == nil && material.Issuer == CertificateIssuerACME
+}
+
+func setSecurityHeaders(header http.Header, strictTransport bool) {
 	header.Set("Cache-Control", "no-store")
 	header.Set("Content-Security-Policy", "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'")
 	header.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
 	header.Set("Referrer-Policy", "strict-origin")
 	header.Set("X-Content-Type-Options", "nosniff")
 	header.Set("X-Frame-Options", "DENY")
-	if isTLS {
+	if strictTransport {
 		header.Set("Strict-Transport-Security", "max-age=31536000")
 	}
 }
@@ -396,21 +426,22 @@ func (h *handler) system(w http.ResponseWriter, r *http.Request) {
 	}
 	capabilities := systemCapabilities{ReadOnly: h.config == nil}
 	if h.hostActions != nil {
-		capabilities.HostActions = &systemHostActionCapabilities{IncusStatus: true,
-			IncusProvision:  h.hostActions.InvokePlan != nil && h.hostActions.IssueConfirmation != nil && h.hostActions.InvokeConfirmed != nil,
-			IncusImagePrune: h.hostActions.InvokeImagePrunePlan != nil && h.hostActions.IssueConfirmation != nil && h.hostActions.InvokeImagePruneConfirmed != nil}
+		capabilities.HostActions = &systemHostActionCapabilities{IncusStatus: !h.hostActions.RuntimeOnly,
+			IncusProvision:  !h.hostActions.RuntimeOnly && h.hostActions.InvokePlan != nil && h.hostActions.IssueConfirmation != nil && h.hostActions.InvokeConfirmed != nil,
+			IncusImagePrune: !h.hostActions.RuntimeOnly && h.hostActions.InvokeImagePrunePlan != nil && h.hostActions.IssueConfirmation != nil && h.hostActions.InvokeImagePruneConfirmed != nil}
 	}
 	writeJSON(w, http.StatusOK, systemResponse{
-		APIVersion:         APIVersion,
-		Build:              systemBuild{Version: result.Version, Commit: result.Commit, Date: result.Date},
-		Capabilities:       capabilities,
-		WorkspaceIDs:       h.registry.IDs(),
-		BackupTargetIDs:    backupTargetIDs,
-		CertificateIssuer:  material.Issuer,
-		ConsoleState:       state,
-		Listener:           h.security.Listener,
-		DirectRecoveryURLs: directRecoveryURLs,
-		ProxyURL:           proxyURL,
+		APIVersion:           APIVersion,
+		Build:                systemBuild{Version: result.Version, Commit: result.Commit, Date: result.Date},
+		Capabilities:         capabilities,
+		WorkspaceIDs:         h.registry.IDs(),
+		BackupTargetIDs:      backupTargetIDs,
+		CertificateIssuer:    material.Issuer,
+		CertificateExpiresAt: certificateExpiry(material.NotAfter),
+		ConsoleState:         state,
+		Listener:             h.security.Listener,
+		DirectRecoveryURLs:   directRecoveryURLs,
+		ProxyURL:             proxyURL,
 	})
 }
 
@@ -547,6 +578,11 @@ func writeApplicationError(w http.ResponseWriter, err error) {
 
 func publicErrorDetail(err *application.Error, status int) string {
 	switch err.Code {
+	case "resolution_failed", "config_iam_provider_conflict":
+		// Dependency resolution names Modules, capabilities and config keys
+		// only (sensitive selector values are redacted by the runner), and the
+		// owner needs it to fix the selection (CONSOLEUX-R-063).
+		return boundedPublicText(err.Message, 1024)
 	case "invalid_deployment_id":
 		return "deployment ID is invalid"
 	case "invalid_cursor":
@@ -598,4 +634,20 @@ func writeJSONWithType(w http.ResponseWriter, status int, value any) {
 	}
 	w.WriteHeader(status)
 	_, _ = w.Write(append(body, '\n'))
+}
+
+// boundedPublicText keeps printable text and newlines, cut to limit bytes on a
+// rune boundary.
+func boundedPublicText(value string, limit int) string {
+	var out strings.Builder
+	for _, r := range value {
+		if r != '\n' && (r < 0x20 || r == 0x7f) {
+			continue
+		}
+		if out.Len()+utf8.RuneLen(r) > limit {
+			break
+		}
+		out.WriteRune(r)
+	}
+	return strings.TrimSpace(out.String())
 }

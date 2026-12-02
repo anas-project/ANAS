@@ -22,6 +22,7 @@ import (
 	"github.com/anas-project/ANAS/internal/compose"
 	"github.com/anas-project/ANAS/internal/config"
 	"github.com/anas-project/ANAS/internal/deployment"
+	"github.com/anas-project/ANAS/internal/fileaccess"
 	"github.com/anas-project/ANAS/internal/securefs"
 	"gopkg.in/yaml.v3"
 )
@@ -463,7 +464,12 @@ func materializeDeployment(opts prepareOptions, build, jsonMode bool) (string, e
 		if errors.As(err, &resourceError) && resourceError.Code == "resource_invalid" {
 			return "", resourceError
 		}
-		return "", failuref("calculate_failed", "%s", err.Error())
+		failure := failuref("calculate_failed", "%s", err.Error())
+		var contract *hookEnvContractError
+		if errors.As(err, &contract) {
+			failure.Detail = map[string]any{application.PublicReasonDetailKey: contract.Error()}
+		}
+		return "", failure
 	}
 	if err := a.prepareComputeIngress(id); err != nil {
 		return "", preconditionErrorf("compute_ingress_invalid", "%s", err.Error())
@@ -580,13 +586,13 @@ func validateLockedResolution(a *app, lock *moduleLock) error {
 	// Switching IAM or protocol rewrites client registrations and callback
 	// URLs, so it must go through an explicit lock update rather than being
 	// applied silently by an ordinary start.
-	if a.iamProvider != "" {
-		locked := ""
+	if current := a.iamLockRecord(); current != nil {
+		locked := moduleLockIAM{}
 		if lock.IAM != nil {
-			locked = lock.IAM.Provider
+			locked = *lock.IAM
 		}
-		if locked != a.iamProvider {
-			return fmt.Errorf("iam.provider resolved to %s but lock records %q; run anas lock", a.iamProvider, locked)
+		if locked != *current {
+			return fmt.Errorf("identity.iam resolved to %s but lock records %s; run anas lock", current.describe(), locked.describe())
 		}
 	}
 	for module, bindings := range a.resolvedBindings {
@@ -693,6 +699,41 @@ func buildDeploymentManifest(a *app, id, cfgPath string, imagesBuilt bool) (*dep
 		if err != nil {
 			return nil, err
 		}
+		instances, err := readManagedInstances(mod, filepath.Join(a.base, "staging", id, "modules", name))
+		if err != nil {
+			return nil, err
+		}
+		if instances != nil && manifest.APIVersion == deployment.ManifestAPIVersion {
+			manifest.APIVersion = deployment.ManagedInstancesManifestAPIVersion
+		}
+		privateBindings, err := readPrivateFiles(mod, filepath.Join(a.base, "staging", id, "modules", name), a.env)
+		if err != nil {
+			return nil, err
+		}
+		if privateBindings != nil && manifest.APIVersion != deployment.RuntimeLimitsManifestAPIVersion && manifest.APIVersion != deployment.FileAccessManifestAPIVersion {
+			manifest.APIVersion = deployment.PrivateFilesManifestAPIVersion
+		}
+
+		fileAccess, err := readFileAccessDeclaration(mod, filepath.Join(a.base, "staging", id, "modules", name), instances)
+		if err != nil {
+			return nil, err
+		}
+		mod.FileAccess = fileAccess
+		if fileAccess != nil {
+			manifest.APIVersion = deployment.FileAccessManifestAPIVersion
+			requests, err := a.fileAccessDeclaredRequests(mod, id)
+			if err != nil {
+				return nil, err
+			}
+			a.resourceRequests = append(a.resourceRequests, requests...)
+		}
+		limits, err := readRuntimeLimits(mod, filepath.Join(a.base, "staging", id, "modules", name), instances)
+		if err != nil {
+			return nil, err
+		}
+		if limits != nil && manifest.APIVersion != deployment.FileAccessManifestAPIVersion {
+			manifest.APIVersion = deployment.RuntimeLimitsManifestAPIVersion
+		}
 		digest, err := normalizedModuleDigest(
 			filepath.Join(a.base, "staging", id, "modules", name),
 			filepath.Join(a.base, "deployments", id),
@@ -706,6 +747,10 @@ func buildDeploymentManifest(a *app, id, cfgPath string, imagesBuilt bool) (*dep
 			ArtifactDeployment: id, RenderDigest: digest,
 			DataBreaking: cloneStringListPointer(mod.DataBreaking),
 			RuntimeType:  mod.RuntimeType, ComposeFile: mod.ComposeFile,
+			ManagedInstances:     instances.Clone(),
+			PrivateFiles:         privateBindings.Clone(),
+			FileAccess:           fileAccess.Clone(),
+			RuntimeLimits:        limits.Clone(),
 			TemporaryDirectories: cloneTemporaryDirectories(mod.TemporaryDirectories),
 			Hook:                 mod.Hook,
 			ValidationPlan:       cloneMap(a.modulePlans[name]),
@@ -753,6 +798,9 @@ func buildDeploymentManifest(a *app, id, cfgPath string, imagesBuilt bool) (*dep
 		}
 	}
 	inheritUnchangedModuleArtifacts(a.base, manifest)
+	if err := a.freezeManagedInstanceOrigins(manifest); err != nil {
+		return nil, err
+	}
 	return manifest, nil
 }
 
@@ -1013,6 +1061,15 @@ func runActive(action string, args []string, jsonMode bool) error {
 }
 
 func startDeployment(a *app, modulesRoot string, selection []string, jsonMode bool) error {
+	if a.managedActivationSelection != nil {
+		filtered := []string{}
+		for _, name := range selection {
+			if contains(a.managedActivationSelection, name) {
+				filtered = append(filtered, name)
+			}
+		}
+		selection = filtered
+	}
 	if a.base != "" && len(a.postgresMaintenance) == 0 {
 		active, err := loadActiveState(a.base)
 		if err != nil {
@@ -1063,9 +1120,14 @@ func startDeployment(a *app, modulesRoot string, selection []string, jsonMode bo
 	}
 	total := int64(len(selection))
 	done := int64(0)
-	if err := a.eachOf(modulesRoot, selection, func(run moduleRun) error {
+	if err := a.eachOf(modulesRoot, selection, func(run moduleRun) (err error) {
 		done++
 		a.progress(jsonMode, "activate-modules", done, total, "modules")
+		defer func() {
+			if err != nil {
+				err = &moduleActivationError{module: run.mod.Name, err: err}
+			}
+		}()
 		if err := a.ensureResourcesFor(run.mod.Name, modulesRoot); err != nil {
 			return err
 		}
@@ -1195,6 +1257,14 @@ func activateDeployment(base, id string, opts activateOptions) error {
 		oldApp.commandContext, oldApp.events = opts.ctx, opts.events
 		oldApp.restrictedProcessEnvironment = opts.restrictedProcessEnvironment
 		oldApp.retainTemporaryLeases = true
+		if !tempSwitch && !opts.snapshot && active.RuntimeStatus == "running" {
+			if err := oldApp.configureManagedPreservation(current, target, newApp); err != nil {
+				return err
+			}
+		}
+		if err := oldApp.requireManagedApplyStopped(current, target, tempSwitch); err != nil {
+			return err
+		}
 		newApp.postgresMaintenance = postgresMaintenanceProviders(current, target)
 		if err := postgresMaintenanceTransitionAllowed(current, target, newApp.postgresMaintenance); err != nil {
 			return err
@@ -1285,6 +1355,11 @@ func activateDeployment(base, id string, opts activateOptions) error {
 		runtimeStatus = "stopped"
 	}
 	selection := activationStartModules(current, target, runtimeStatus)
+	for _, name := range target.ModuleOrder {
+		if newApp.managedRefreshOnly[name] && !contains(selection, name) {
+			selection = append(selection, name)
+		}
+	}
 	if tempSwitch {
 		selection = append([]string{}, target.ModuleOrder...)
 	}
@@ -1295,6 +1370,9 @@ func activateDeployment(base, id string, opts activateOptions) error {
 			if err := newApp.recordTemporaryTransitionPhase("stopping"); err != nil {
 				return failuref("temp_state_failed", "%s", err.Error())
 			}
+		}
+		if err := oldApp.requireManagedApplyStopped(current, target, tempSwitch); err != nil {
+			return err
 		}
 		if err := oldApp.stopModules(oldRoot, stopSelection, opts.json); err != nil {
 			failure := recordStopFailure(base, id, err, func() error {
@@ -1313,6 +1391,12 @@ func activateDeployment(base, id string, opts activateOptions) error {
 		if err := newApp.recordTemporaryTransitionPhase("starting"); err != nil {
 			return failTemporaryActivation(base, id, "temp_state_failed", err, newApp, newRoot, oldApp, oldRoot, opts.json)
 		}
+	}
+	if err := newApp.registerPrivateFiles(current); err != nil {
+		return failTemporaryActivation(base, id, "private_files_prepare_failed", err, newApp, newRoot, oldApp, oldRoot, opts.json)
+	}
+	if err := newApp.refreshPrivateFileProjections(selection); err != nil {
+		return failTemporaryActivation(base, id, "private_files_projection_failed", err, newApp, newRoot, oldApp, oldRoot, opts.json)
 	}
 	if len(selection) > 0 {
 		if err := startDeployment(newApp, newRoot, selection, opts.json); err != nil {
@@ -1379,6 +1463,9 @@ func activateDeployment(base, id string, opts activateOptions) error {
 	}
 	if err := newApp.cleanupCommittedTemporaryStorage(previousID, opts.json); err != nil {
 		return failuref("temp_state_failed", "deployment is running; recording deferred temporary cleanup failed: %s", err.Error())
+	}
+	if err := newApp.reconcilePrivateFiles(oldApp); err != nil {
+		return failuref("private_files_reconcile_failed", "deployment is active; private-file grant reconciliation failed")
 	}
 	// Retention runs only after active is committed, so a failed apply never
 	// spends a keep_auto slot and never reclaims the snapshot that would have
@@ -1448,6 +1535,9 @@ func snapshotBeforeApply(base string, opts activateOptions, oldApp *app, oldRoot
 	}
 	// Quiescing first: a snapshot taken while services are mid-write captures a
 	// crash-consistent database rather than a clean one.
+	if err := oldApp.requireManagedApplyStopped(current, target, true); err != nil {
+		return false, err
+	}
 	images, err := prepareSnapshotImageInventory(deploymentArtifactDir(base, current.ID), oldApp.compose, oldApp.subprocessContext(), oldApp.restrictedProcessEnvironment, len(postgresMaintenanceProviders(current, target)) > 0)
 	if err != nil {
 		return false, preconditionErrorf("postgres_recovery_images_missing", "cannot capture the active deployment's exact images: %v", err)
@@ -1922,6 +2012,11 @@ func loadDeploymentApp(base, id string, cli compose.CLI) (*app, string, *deploym
 			Consumes: append([]string{}, module.Consumes...), Changes: module.Changes,
 			UseHostLAN: module.UseHostLAN, Hook: module.Hook,
 			RuntimeType: module.RuntimeType, ComposeFile: module.ComposeFile,
+			ManagedInstances:     module.ManagedInstances.Clone(),
+			InstanceOrigins:      deployment.CloneInstanceOrigins(module.InstanceOrigins),
+			PrivateFiles:         module.PrivateFiles.Clone(),
+			FileAccess:           module.FileAccess.Clone(),
+			RuntimeLimits:        module.RuntimeLimits.Clone(),
 			TemporaryDirectories: cloneTemporaryDirectories(module.TemporaryDirectories),
 			ContractProviders:    cloneContractProviders(module.Providers),
 			LocalAccounts:        append([]LocalAccount{}, module.LocalAccounts...),
@@ -1958,7 +2053,11 @@ func loadDeploymentApp(base, id string, cli compose.CLI) (*app, string, *deploym
 			secretKey = resource.SecretKey
 		}
 		credential := secrets.values[secretKey]
-		if credential == "" {
+		if resource.Contract == fileaccess.Contract {
+			if secretKey != "" || resource.SecretKey != "" || resource.CredentialSecretKey != "" {
+				return nil, "", nil, fmt.Errorf("resource %s.%s file_access must not carry a credential", resource.Consumer, resource.ID)
+			}
+		} else if credential == "" {
 			return nil, "", nil, fmt.Errorf("resource %s.%s secret %s is missing", resource.Consumer, resource.ID, secretKey)
 		}
 		if resource.Contract == "compute" && resource.ComputeImages != nil {
@@ -1984,6 +2083,15 @@ func loadDeploymentApp(base, id string, cli compose.CLI) (*app, string, *deploym
 			LeaseSecretKey: resource.LeaseSecretKey, LeaseSecret: leaseSecret,
 			ComputeIngress: resource.ComputeIngress.Clone(), ComputeNetwork: resource.ComputeNetwork.Clone(),
 			HTTPRequestOwner: resource.HTTPRequestOwner,
+		}
+		if request.Contract == fileaccess.Contract {
+			if _, err := fileAccessRequest(request, manifest.ID); err != nil {
+				return nil, "", nil, err
+			}
+			binding := manifest.Bindings[request.Consumer]
+			if binding[fileaccess.Contract] != request.Provider || binding[fileaccess.Contract+".interface"] != request.Interface {
+				return nil, "", nil, fmt.Errorf("resource %s.%s frozen file_access provider binding is invalid", request.Consumer, request.ID)
+			}
 		}
 		if err := validateFrozenComputeIngress(request, manifest.ID); err != nil {
 			return nil, "", nil, fmt.Errorf("resource %s.%s: %w", resource.Consumer, resource.ID, err)
@@ -2016,13 +2124,20 @@ func loadDeploymentManifest(root string) (*deploymentManifest, error) {
 	if err := readYAML(filepath.Join(root, "deployment.yml"), &manifest); err != nil {
 		return nil, err
 	}
-	if manifest.APIVersion != deploymentAPIVersion {
+	if !supportedDeploymentVersion(manifest.APIVersion) {
 		return nil, fmt.Errorf("unsupported deployment api_version %q", manifest.APIVersion)
+	}
+	if err := deployment.ValidateFileAccessManifest(&manifest); err != nil {
+		return nil, err
 	}
 	if manifest.ID == "" || filepath.Base(root) != manifest.ID {
 		return nil, fmt.Errorf("deployment manifest id %q does not match directory %s", manifest.ID, root)
 	}
 	return &manifest, nil
+}
+
+func supportedDeploymentVersion(version string) bool {
+	return deployment.SupportedManifestVersion(version)
 }
 
 // ensureRuntimeLayout creates the state directory tree. snapshots/ is not part
@@ -2310,4 +2425,15 @@ func removeString(items []string, target string) []string {
 		}
 	}
 	return out
+}
+
+// WorkspaceHasActiveDeployment reports whether a deployment of the workspace
+// has finished activating. The active pointer is written only after an apply
+// succeeds, so a failed or still-running first apply reports false.
+func WorkspaceHasActiveDeployment(workspace string) (bool, error) {
+	state, err := loadActiveState(filepath.Join(workspace, ".anas"))
+	if err != nil {
+		return false, err
+	}
+	return state.ActiveDeployment != "", nil
 }

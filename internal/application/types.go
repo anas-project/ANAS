@@ -57,6 +57,11 @@ func (e *Error) Unwrap() error {
 	return e.Cause
 }
 
+// PublicReasonDetailKey marks an Error.Detail entry written for the operator:
+// text that names Modules, keys or registries but no values, which a console
+// may show for any failure code.
+const PublicReasonDetailKey = "public_reason"
+
 func ErrorOf(err error) (*Error, bool) {
 	var target *Error
 	ok := errors.As(err, &target)
@@ -75,6 +80,9 @@ type ProgressEvent struct {
 	Current int64  `json:"current"`
 	Total   int64  `json:"total,omitempty"`
 	Unit    string `json:"unit"`
+	// Item names what the step works on, such as the Module being fetched,
+	// so a job's event list reads as a log (CONSOLEUX-R-067).
+	Item string `json:"item,omitempty"`
 }
 
 type WarningEvent struct {

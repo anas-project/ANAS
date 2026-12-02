@@ -53,6 +53,16 @@ var daemonReachableSubprocessInventory = map[string][]string{
 	// Reads the operator's macOS locale for CLI text. Never reached by a
 	// request: the daemon resolves locale from its own service configuration.
 	"internal/localization/localization.go": {"appleLocale exec.Command"},
+	// A terminal anas command is the CLI run for an anas group member, the same
+	// as `sudo anas` inside anasd's sandbox. It deliberately gets anasd's own
+	// service environment (PATH, ANAS_MODULE_CACHE) filtered by terminalEnv;
+	// the caller contributes only locale and terminal variables
+	// (TERMINAL-R-015). The process group is stopped explicitly on cancel and
+	// disconnect, which exec.CommandContext would not do.
+	"cmd/anasd/terminal.go": {"(*terminalService).run exec.Command", "(*terminalService).run os.Environ"},
+	// The terminal side of that relay: it reads the caller's locale variables
+	// to send them. Only runner.Main calls it, and anasd never calls Main.
+	"internal/runner/anasd_forward_linux.go": {"relayCommand os.Environ"},
 	// Module packaging shells out to go and git. It is a developer and release
 	// tool invoked from the CLI; no HTTP route builds a module package.
 	"internal/modulepackage/package.go": {
@@ -66,6 +76,19 @@ var daemonReachableSubprocessInventory = map[string][]string{
 	// stty needs a real controlling TTY, which a daemon does not have. The
 	// rotate API only ever generates a random password (CONSOLE-R-047).
 	"internal/runner/admin_cli.go": {"newLocalAdminPassword exec.Command"},
+	// Host checks, package installation and workspace registration. The
+	// terminal runs them through `anas doctor`, guided `anas init` and
+	// `anas console register`; the console's first-time setup runs them only
+	// inside anas-hostd (SETUP-R-004, R-005, R-011). anasd links the package
+	// for no route of its own and never calls these functions itself.
+	"internal/hostsetup/doctor.go":   {"HostEnv exec.Command", "RunInstallPlan exec.Command"},
+	"internal/hostsetup/register.go": {"Systemctl exec.Command"},
+	"internal/runner/init_guided.go": {"sudoRun exec.Command"},
+	// After first-time setup registered the first workspace, anasd asks
+	// systemd to restart it so it loads that workspace. The fixed argv names
+	// anasd's own unit; the route requires the on-disk configuration to hold a
+	// workspace the running daemon does not have (SETUP-R-012).
+	"cmd/anasd/setup.go": {"setupOptions exec.Command"},
 	// Backup execution is terminal-only: §4.2 registers no backup create,
 	// restore, or verify write route, and MaintenanceService exposes none.
 	"internal/runner/backup_transfer.go": {
@@ -74,6 +97,10 @@ var daemonReachableSubprocessInventory = map[string][]string{
 		"sendSubvolumeToFile exec.Command",
 		"var btrfsStdinCommand exec.Command",
 	},
+	// Managed-volume live copying is reached only by transferByCopy from
+	// createBackup (backup_cli / backup_interactive), like copyDirectory above.
+	// The daemon's backup plan/query service never executes a transfer.
+	"internal/runner/backup_user_volumes.go": {"copyUserDataParent exec.Command"},
 	// The CLI half of the ownership probe. Daemon callers use
 	// dockerComposeProjectOwnersContext.
 	"internal/runner/compose_scope.go": {

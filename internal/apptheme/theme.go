@@ -161,6 +161,12 @@ func Render(raw []byte, size int) ([]byte, error) {
 	return render(raw, size, true)
 }
 
+// RenderSquare scales without rounding the corners, for surfaces that clip
+// the picture to their own shape (the console's Module cards).
+func RenderSquare(raw []byte, size int) ([]byte, error) {
+	return render(raw, size, false)
+}
+
 func render(raw []byte, size int, rounded bool) ([]byte, error) {
 	if size != 16 && size != 32 && size != 48 && size != 64 && size != 128 && size != 256 && size != 512 {
 		return nil, fmt.Errorf("invalid icon size")

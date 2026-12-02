@@ -20,6 +20,8 @@ import (
 )
 
 type HostActionServiceOptions struct {
+	// RuntimeOnly matches the fixed non-root installation peer profile.
+	RuntimeOnly   bool
 	Store         *consolejobs.Store
 	Lease         *consolejobs.ExecutionLease
 	Confirmations *hostconfirmation.Store
@@ -59,15 +61,21 @@ type HostActionService struct {
 }
 
 func NewHostActionService(o HostActionServiceOptions) (*HostActionService, error) {
-	if o.Store == nil || o.Lease == nil || o.Journal == nil || o.Authorize == nil || o.Release.Validate() != nil || len(o.Workspaces) == 0 || len(o.Workspaces) > 1024 {
+	if o.Store == nil || o.Lease == nil || o.Journal == nil || o.Authorize == nil || o.Release.Validate() != nil || len(o.Workspaces) == 0 && o.RuntimeOnly || len(o.Workspaces) > 1024 {
 		return nil, hostaction.ErrUnavailable
 	}
 	s := &HostActionService{options: o, workspaces: map[string]bool{}, ready: make(chan struct{}), wake: make(chan struct{}, 1)}
 	for _, id := range o.Workspaces {
-		if id == "" || len(id) > 64 || strings.TrimSpace(id) != id || s.workspaces[id] {
+		if id == "" || len(id) > 64 || strings.TrimSpace(id) != id || s.workspaces[id] || id == hostaction.SetupWorkspaceID {
 			return nil, hostaction.ErrUnavailable
 		}
 		s.workspaces[id] = true
+	}
+	// First-time setup jobs live in their own reserved scope. A root daemon
+	// always keeps it, so a setup job left over from before the first
+	// workspace still settles; hostd refuses new setup once one exists.
+	if !o.RuntimeOnly {
+		s.workspaces[hostaction.SetupWorkspaceID] = true
 	}
 	runner, err := newHostActionRunner(o.Store, o.Lease, o.Release, func(ctx context.Context, job consolejobs.Job) error {
 		return s.authorizeAction(ctx, job.CreatedBy, job.WorkspaceID, actionName(job))
@@ -78,6 +86,8 @@ func NewHostActionService(o HostActionServiceOptions) (*HostActionService, error
 	s.runtime = runner
 	return s, nil
 }
+
+func (s *HostActionService) RuntimeOnly() bool { return s != nil && s.options.RuntimeOnly }
 
 func (s *HostActionService) Ready() <-chan struct{} {
 	if s == nil {
@@ -147,13 +157,16 @@ func (s *HostActionService) authorize(ctx context.Context, actor, workspace stri
 // SystemSyncActor owns the sync jobs anasd starts on its own (after Traefik
 // starts, on daemon start). No console principal can carry this id, and it
 // authorizes nothing but a bounded sync action (HOSTACT-R-014).
-const SystemSyncActor = "system:anasd"
+const SystemSyncActor = consolejobs.InternalSystemActor
 
 // authorizeAction is authorize for a known action: the system actor may own a
 // sync action and nothing else; every other actor goes through authorize.
 func (s *HostActionService) authorizeAction(ctx context.Context, actor, workspace, action string) error {
+	if s.options.RuntimeOnly && !hostaction.IsWorkspaceAction(action) {
+		return hostaction.ErrDenied
+	}
 	if actor == SystemSyncActor {
-		if ctx == nil || ctx.Err() != nil || !s.workspaces[workspace] || !hostaction.IsSyncAction(action) {
+		if ctx == nil || ctx.Err() != nil || !s.workspaces[workspace] || (!hostaction.IsSyncAction(action) && action != hostaction.ActionRuntimeLimitsCheck && action != hostaction.ActionRuntimeGuard && !hostaction.IsUserdataLimitAction(action)) {
 			return hostaction.ErrDenied
 		}
 		return nil
@@ -222,7 +235,7 @@ func (s *HostActionService) actionAdmission(action string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	closing := s.closing || s.owner != nil && s.owner.Err() != nil
-	return s.available && !s.stopped && (!closing || action == hostaction.ActionStatus)
+	return s.available && !s.stopped && (!s.options.RuntimeOnly || hostaction.IsWorkspaceAction(action)) && (!closing || action == hostaction.ActionStatus)
 }
 
 func (s *HostActionService) shutdownRequested() bool {
@@ -252,6 +265,62 @@ func (s *HostActionService) InvokeImagePrunePlan(ctx context.Context, actor, wor
 		return consolejobs.CreateResult{}, err
 	}
 	return s.Invoke(ctx, actor, workspace, hostaction.ActionImagePrunePlan, parameters, key)
+}
+
+// InvokeSetup queues a read-only first-time setup action: the host check or
+// a plan. Its scope is the reserved setup workspace, never a registered one.
+func (s *HostActionService) InvokeSetup(ctx context.Context, actor, action string, parameters json.RawMessage, key string) (consolejobs.CreateResult, error) {
+	spec, ok := hostaction.LookupAction(action)
+	if !ok || !hostaction.IsSetupAction(action) || spec.Mutating {
+		return consolejobs.CreateResult{}, hostaction.ErrRequest
+	}
+	return s.Invoke(ctx, actor, hostaction.SetupWorkspaceID, action, parameters, key)
+}
+
+// IssueSetupConfirmation is IssueConfirmation for a setup plan.
+func (s *HostActionService) IssueSetupConfirmation(ctx context.Context, actor, planJobID, action string) (hostconfirmation.IssueResult, error) {
+	if !hostaction.IsSetupAction(action) {
+		return hostconfirmation.IssueResult{}, hostaction.ErrRequest
+	}
+	return s.IssueConfirmation(ctx, actor, hostaction.SetupWorkspaceID, planJobID, action)
+}
+
+// InvokeSetupConfirmed queues a confirmed setup apply with exactly the
+// parameters its plan produced; the caller supplies none of its own.
+func (s *HostActionService) InvokeSetupConfirmed(ctx context.Context, actor, action, planJobID string, token hostconfirmation.RawToken, key string) (consolejobs.CreateResult, error) {
+	planAction, ok := hostaction.PlanActionFor(action)
+	if !ok || !hostaction.IsSetupAction(action) {
+		return consolejobs.CreateResult{}, hostaction.ErrRequest
+	}
+	parameters, err := s.parametersFromPlan(ctx, actor, hostaction.SetupWorkspaceID, planAction, action, planJobID)
+	if err != nil {
+		return consolejobs.CreateResult{}, err
+	}
+	return s.InvokeConfirmed(ctx, actor, hostaction.SetupWorkspaceID, action, planJobID, parameters, token, key)
+}
+
+func (s *HostActionService) parametersFromPlan(ctx context.Context, actor, workspace, planAction, action, planJobID string) (json.RawMessage, error) {
+	plan, err := s.options.Store.Get(ctx, planJobID)
+	if err != nil {
+		return nil, err
+	}
+	if plan.Status != consolejobs.StatusSucceeded || plan.Action == nil || plan.Action.Name != planAction ||
+		plan.CreatedBy != actor || plan.WorkspaceID != workspace {
+		return nil, consolejobs.ErrConfirmationInvalid
+	}
+	value := plan.Result
+	if nested, ok := value["value"].(map[string]any); ok {
+		value = nested
+	}
+	raw, ok := value["parameters"]
+	if !ok {
+		return nil, consolejobs.ErrConfirmationInvalid
+	}
+	body, err := json.Marshal(raw)
+	if err != nil {
+		return nil, consolejobs.ErrConfirmationInvalid
+	}
+	return hostaction.CanonicalParameters(action, body)
 }
 
 func (s *HostActionService) IssueConfirmation(ctx context.Context, actor, workspace, planJobID, action string) (hostconfirmation.IssueResult, error) {
@@ -444,7 +513,7 @@ func (s *HostActionService) finishInvoke(ctx context.Context, actor string, resu
 	case s.wake <- struct{}{}:
 	default:
 	}
-	if s.authorize(ctx, actor, result.Job.WorkspaceID) != nil {
+	if s.authorizeAction(ctx, actor, result.Job.WorkspaceID, actionName(result.Job)) != nil {
 		return consolejobs.CreateResult{}, hostaction.ErrDenied
 	}
 	return result, nil
@@ -477,7 +546,7 @@ func (s *HostActionService) observer() consolejobs.JobCommitObserver {
 }
 
 func (s *HostActionService) requestMatches(job consolejobs.Job) bool {
-	if job.Action == nil || job.Action.ABI != actionabi.Version || !s.workspaces[job.WorkspaceID] {
+	if job.Action == nil || job.Action.ABI != actionabi.Version || !s.workspaces[job.WorkspaceID] || s.options.RuntimeOnly && !hostaction.IsWorkspaceAction(job.Action.Name) {
 		return false
 	}
 	spec, ok := hostaction.LookupAction(job.Action.Name)

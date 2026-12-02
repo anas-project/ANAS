@@ -129,7 +129,8 @@ func validDeploymentAuditAction(action string) bool {
 		deploymentaudit.ActionSnapshotVerify,
 		deploymentaudit.ActionLocalAdminRotate,
 		deploymentaudit.ActionLocalAdminReveal,
-		deploymentaudit.ActionModuleCommandInvoke:
+		deploymentaudit.ActionModuleCommandInvoke,
+		deploymentaudit.ActionTerminalCommand:
 		return true
 	default:
 		return false

@@ -1,3 +1,4 @@
+// TEST_CASES: MAILMOD-T-083
 package runner
 
 import (
@@ -157,6 +158,56 @@ func TestSnapshotImagesUseContainerIDAndDoNotMutateSavedArtifacts(t *testing.T) 
 	}
 	if err := verifySnapshotImages(root); err == nil {
 		t.Fatal("accepted a missing image archive")
+	}
+}
+
+func TestSnapshotWithoutImageArchiveIncludesInheritedArtifacts(t *testing.T) {
+	workspace := t.TempDir()
+	artifact, dir := recoveryImageFixture(t, workspace, "fixed-s3-image")
+	previousID := "20251231T000000Z-deadbeef"
+	previousDir := filepath.Join(deploymentArtifactDir(stateDir(workspace), previousID), "modules", "photos")
+	if _, err := copyDeploymentTree(dir, previousDir); err != nil {
+		t.Fatal(err)
+	}
+	before := []byte("CONTAINER_PREFIX=anas_recovery_test_\nCONFIG=" + previousDir + "/config.yml\n")
+	if err := os.WriteFile(filepath.Join(previousDir, ".env"), before, 0600); err != nil {
+		t.Fatal(err)
+	}
+	manifest, err := loadDeploymentManifest(artifact)
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest.Resources = nil // A non-PostgreSQL workspace has no image inventory.
+	module := manifest.Modules["photos"]
+	module.ArtifactDeployment = previousID
+	manifest.Modules["photos"] = module
+	if err := writeYAMLAtomic(filepath.Join(artifact, "deployment.yml"), manifest, 0600); err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	if _, err := copyDeploymentTree(artifact, snapshotArtifactDir(root)); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveSnapshotImages(root, artifact, nil); err != nil {
+		t.Fatal(err)
+	}
+	var saved deploymentManifest
+	if err := readYAML(filepath.Join(snapshotArtifactDir(root), "deployment.yml"), &saved); err != nil {
+		t.Fatal(err)
+	}
+	if saved.Modules["photos"].ArtifactDeployment != manifest.ID {
+		t.Fatal("recovery depends on an omitted historical deployment")
+	}
+	env, err := parseEnvFile(filepath.Join(snapshotArtifactDir(root), "modules", "photos", ".env"))
+	if err != nil || env["ANAS_DEPLOYMENT_ID"] != manifest.ID || strings.Contains(env["CONFIG"], previousID) {
+		t.Fatal("inherited runtime environment was not made self-contained", err)
+	}
+	if exists(filepath.Join(snapshotMetaDir(root), snapshotImagesIndex)) {
+		t.Fatal("non-PostgreSQL capture unexpectedly requires an image archive")
+	}
+	unchanged, err := os.ReadFile(filepath.Join(previousDir, ".env"))
+	if err != nil || string(unchanged) != string(before) {
+		t.Fatal("capture changed the historical environment", err)
 	}
 }
 
