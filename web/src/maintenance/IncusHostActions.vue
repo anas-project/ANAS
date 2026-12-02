@@ -5,6 +5,7 @@ import { getHostActionJob, invokeIncusHostApply, invokeIncusHostPlan, invokeIncu
 import { problemMessage } from "../api/problems"
 import { clockSkewMs } from "../api/session"
 import { messages, type Locale } from "../i18n/messages"
+import ConfirmDialog from "../components/ConfirmDialog.vue"
 import { IncusApprovalFlow, type IncusFlowState, type IncusInput } from "./incus-flow"
 import { IncusPruneFlow, type PruneState } from "./incus-prune-flow"
 
@@ -16,6 +17,20 @@ const storageGiB = ref(64)
 const approved = ref(false)
 const state = shallowRef<IncusFlowState>({ status: "idle", plan: null, jobID: "", errorCode: null })
 const pruneApproved = ref(false)
+// Host actions are high risk: the reviewed plan is confirmed in a dialog that
+// lists its effects and asks for the workspace name (CONSOLEUX-R-018/R-028).
+const confirming = ref<"provision" | "prune" | null>(null)
+function confirmed(): void {
+  const which = confirming.value
+  confirming.value = null
+  if (which === "provision") {
+    approved.value = true
+    void apply()
+  } else if (which === "prune") {
+    pruneApproved.value = true
+    void applyPrune()
+  }
+}
 const pruneState = shallowRef<PruneState>({ status: "idle", plan: null, errorCode: null, jobID: "" })
 const pruneBusy = computed(() => pruneState.value.status === "planning" || pruneState.value.status === "applying")
 const prunePlan = computed(() => pruneState.value.plan)
@@ -78,8 +93,7 @@ onBeforeUnmount(() => { flow.dispose(); pruneFlow.dispose() })
       <p v-if="state.plan.steps.length === 0">{{ text.incusNoChanges }}</p>
       <ul v-if="state.plan.blockers.length" class="error-message"><li v-for="blocker in state.plan.blockers" :key="blocker">{{ blocker }}</li></ul>
       <p class="muted">{{ text.incusRefreshNotice }}</p>
-      <label class="checkbox-line"><input v-model="approved" type="checkbox" :disabled="busy || state.plan.blockers.length !== 0" />{{ text.incusApproveDisplayed }}</label>
-      <button type="button" class="primary-button" :disabled="disabled || busy || !approved || state.plan.blockers.length !== 0" @click="apply">{{ text.incusApplyRun }}</button>
+      <button type="button" class="primary-button" :disabled="disabled || busy || state.plan.blockers.length !== 0" @click="confirming = 'provision'">{{ text.incusApplyRun }}</button>
     </div>
     <p v-if="state.status === 'submitted'" role="status">{{ text.maintenanceJobQueued }} <code>{{ state.jobID }}</code></p>
     </template>
@@ -98,10 +112,23 @@ onBeforeUnmount(() => { flow.dispose(); pruneFlow.dispose() })
         </details>
         <p v-if="prunePlan.blockers.length" class="error-message">{{ text.incusImagePruneStopConsumers }}</p>
         <p class="muted">{{ text.incusRefreshNotice }}</p>
-        <label class="checkbox-line"><input v-model="pruneApproved" type="checkbox" :disabled="pruneBusy || prunePlan.blockers.length !== 0 || prunePlan.delete.length === 0" />{{ text.incusApproveDisplayed }}</label>
-        <button type="button" class="primary-button" :disabled="disabled || pruneBusy || !pruneApproved || prunePlan.blockers.length !== 0 || prunePlan.delete.length === 0" @click="applyPrune">{{ text.incusApplyRun }}</button>
+        <button type="button" class="primary-button" :disabled="disabled || pruneBusy || prunePlan.blockers.length !== 0 || prunePlan.delete.length === 0" @click="confirming = 'prune'">{{ text.incusApplyRun }}</button>
       </div>
       <p v-if="pruneState.status === 'submitted'" role="status">{{ text.maintenanceJobQueued }} <code>{{ pruneState.jobID }}</code></p>
     </div>
+    <ConfirmDialog
+      :open="confirming !== null"
+      :title="confirming === 'prune' ? text.incusImagePruneTitle : text.incusApplyRun"
+      :help="text.incusApproveDisplayed"
+      :impact-label="text.hostConfirmEffects"
+      :impact="confirming === 'prune' ? (prunePlan?.delete ?? []).map((target) => `${target.project} ${target.fingerprint}`) : (state.plan?.steps ?? []).map((step) => step.effect)"
+      :typed-name="workspace"
+      :typed-name-label="text.typedNameLabel"
+      :confirm-label="text.incusApplyRun"
+      :cancel-label="text.cancel"
+      danger
+      @confirm="confirmed"
+      @cancel="confirming = null"
+    />
   </div>
 </template>

@@ -27,7 +27,7 @@ export interface SessionLifetime {
   lastActivityAt: number
 }
 
-export type SessionSignal = { kind: "unauthenticated" } | { kind: "activity"; at: number }
+export type SessionSignal = { kind: "unauthenticated" } | { kind: "activity"; at: number } | { kind: "csrf-stale" }
 
 type SessionObserver = (signal: SessionSignal) => void
 

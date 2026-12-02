@@ -1,22 +1,40 @@
 <script setup lang="ts">
-// REQUIREMENTS: INCUS-R-128 INCUS-R-129
-import { computed, onMounted, ref, watch } from "vue"
+// REQUIREMENTS: INCUS-R-128 INCUS-R-129 CONSOLEUX-R-021
+import { computed, onMounted, ref, watch, toRef } from "vue"
 
 import { getWorkspaceLeaseNetworks, type LeaseNetwork, type LeaseNetworkResponse } from "../api/network"
 import { APIProblemError, problemMessage } from "../api/problems"
 import { messages, type Locale, type MessageKey } from "../i18n/messages"
 import { leaseDiagram } from "./model"
+import EmptyState from "../components/EmptyState.vue"
+import SkeletonList from "../components/SkeletonList.vue"
 
 const props = defineProps<{
-  workspaceIds: string[]
+  workspaceId: string
   locale: Locale
+  // A Module detail page shows only the leases that Module consumes.
+  consumer?: string
 }>()
 
-const selectedWorkspace = ref(props.workspaceIds[0] ?? "")
+const selectedWorkspace = toRef(props, "workspaceId")
 const snapshot = ref<LeaseNetworkResponse | null>(null)
 const loading = ref(false)
 const errorCode = ref<string | null>(null)
 const text = computed(() => messages[props.locale])
+// Lease network, addresses and rules are separate views of the same leases.
+const view = ref<"network" | "addresses" | "rules">("network")
+const query = ref("")
+const leases = computed(() => {
+  const all = (snapshot.value?.leases ?? []).filter((lease) => props.consumer === undefined || lease.consumer === props.consumer)
+  const needle = query.value.trim().toLowerCase()
+  if (needle === "") return all
+  return all.filter((lease) => [
+    leaseKey(lease), lease.bridge, lease.ipv4_subnet, lease.ipv6_subnet ?? "",
+    ...lease.instances.flatMap((instance) => [instance.name, ...instance.addresses]),
+    ...lease.http_publications.map((publication) => publication.host),
+    ...lease.port_bindings.map((binding) => `${binding.protocol}/${binding.host_port}`),
+  ].some((value) => (value ?? "").toLowerCase().includes(needle)))
+})
 
 function peerLabel(peer: string): string {
   const key = `networkPeer_${peer}` as MessageKey
@@ -58,12 +76,6 @@ onMounted(() => void load())
         <p>{{ text.networkHelp }}</p>
       </div>
       <div class="network-controls">
-        <label v-if="props.workspaceIds.length > 1">
-          {{ text.networkWorkspace }}
-          <select v-model="selectedWorkspace">
-            <option v-for="id in props.workspaceIds" :key="id" :value="id">{{ id }}</option>
-          </select>
-        </label>
         <button type="button" class="secondary-button" :disabled="loading" @click="load">{{ text.networkReload }}</button>
       </div>
     </div>
@@ -71,14 +83,31 @@ onMounted(() => void load())
     <p v-if="errorCode" class="error-message" role="alert">
       <strong>{{ text.errorTitle }}</strong> {{ problemMessage(props.locale, errorCode) }}
     </p>
-    <p v-if="loading" class="muted">{{ text.networkLoading }}</p>
-    <p v-else-if="snapshot && snapshot.active_deployment === null" class="muted">{{ text.networkNoDeployment }}</p>
-    <p v-else-if="snapshot && snapshot.leases.length === 0" class="muted">{{ text.networkEmpty }}</p>
+    <SkeletonList v-if="loading && snapshot === null" :label="text.networkLoading" />
+    <EmptyState v-else-if="snapshot && snapshot.active_deployment === null" :title="text.networkNoDeployment" />
+    <EmptyState v-else-if="snapshot && snapshot.leases.length === 0" :title="text.networkEmpty" />
+    <template v-else-if="snapshot">
+      <div class="toolbar">
+        <div class="segmented" role="tablist" :aria-label="text.networkTitle">
+          <button
+            v-for="choice in (['network', 'addresses', 'rules'] as const)"
+            :key="choice"
+            type="button"
+            role="tab"
+            :aria-selected="view === choice"
+            :class="{ selected: view === choice }"
+            @click="view = choice"
+          >{{ text[`networkView_${choice}`] }}</button>
+        </div>
+        <input v-model="query" type="search" :placeholder="text.networkSearch" :aria-label="text.networkSearch" />
+      </div>
+      <EmptyState v-if="leases.length === 0" :title="text.searchNoMatch" />
+    </template>
 
     <!-- Every value is interpolated text; nothing from the server is rendered as markup. -->
-    <article v-for="lease in snapshot?.leases ?? []" :key="leaseKey(lease)" class="network-lease" :data-lease="leaseKey(lease)">
+    <article v-for="lease in leases" :key="leaseKey(lease)" class="network-lease" :data-lease="leaseKey(lease)">
       <h3>{{ text.networkLease }} <code>{{ leaseKey(lease) }}</code> <span class="muted">{{ lease.interface }}</span></h3>
-      <dl class="network-facts">
+      <dl v-if="view === 'network'" class="network-facts">
         <div><dt>{{ text.networkBridge }}</dt><dd><code>{{ lease.bridge || "—" }}</code></dd></div>
         <div><dt>{{ text.networkSubnet }}</dt><dd><code>{{ lease.ipv4_subnet || "—" }}</code><template v-if="lease.ipv6_subnet"> · <code>{{ lease.ipv6_subnet }}</code></template></dd></div>
         <div><dt>{{ text.networkGateway }}</dt><dd><code>{{ lease.ipv4_gateway || "—" }}</code></dd></div>
@@ -89,7 +118,7 @@ onMounted(() => void load())
         <div><dt>{{ text.networkStatus }}</dt><dd>{{ lease.status }}</dd></div>
       </dl>
 
-      <div class="network-diagram-scroll">
+      <div v-if="view === 'network'" class="network-diagram-scroll">
         <svg
           v-for="diagram in [leaseDiagram(lease)]"
           :key="'diagram'"
@@ -149,6 +178,7 @@ onMounted(() => void load())
         </svg>
       </div>
 
+      <template v-if="view === 'addresses'">
       <h4>{{ text.networkInstances }}</h4>
       <p v-if="lease.instances_error" class="error-message" role="status">{{ text.networkInstancesError }}</p>
       <p v-else-if="lease.instances.length === 0" class="muted">{{ text.networkNoInstances }}</p>
@@ -164,6 +194,9 @@ onMounted(() => void load())
         </tbody>
       </table>
 
+      </template>
+
+      <template v-if="view === 'rules'">
       <h4>{{ text.networkHTTP }}</h4>
       <p class="muted">{{ text.networkHTTPPorts }}: {{ lease.http_ports.join(", ") || "—" }}</p>
       <p v-if="lease.http_publications.length === 0" class="muted">{{ text.networkNoHTTP }}</p>
@@ -192,6 +225,7 @@ onMounted(() => void load())
           </tr>
         </tbody>
       </table>
+      </template>
     </article>
   </section>
 </template>

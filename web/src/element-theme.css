@@ -1,0 +1,141 @@
+/* REQUIREMENTS: CONSOLEUX-R-002 CONSOLEUX-R-005
+ * Element Plus reads its colours from --el-* variables. They are mapped here
+ * to the console's semantic tokens (theme.css), so its components follow the
+ * light, dark and system themes and no colour value is written twice. */
+:root {
+  --el-font-family: inherit;
+  --el-color-white: var(--on-accent);
+  --el-color-black: var(--text);
+
+  --el-color-primary: var(--accent);
+  --el-color-primary-light-3: color-mix(in srgb, var(--accent) 70%, var(--surface));
+  --el-color-primary-light-5: color-mix(in srgb, var(--accent) 50%, var(--surface));
+  --el-color-primary-light-7: color-mix(in srgb, var(--accent) 30%, var(--surface));
+  --el-color-primary-light-8: color-mix(in srgb, var(--accent) 20%, var(--surface));
+  --el-color-primary-light-9: var(--accent-soft);
+  --el-color-primary-dark-2: color-mix(in srgb, var(--accent) 80%, var(--text));
+
+  --el-color-success: var(--ok);
+  --el-color-success-light-3: color-mix(in srgb, var(--ok) 70%, var(--surface));
+  --el-color-success-light-5: color-mix(in srgb, var(--ok) 50%, var(--surface));
+  --el-color-success-light-7: color-mix(in srgb, var(--ok) 30%, var(--surface));
+  --el-color-success-light-8: color-mix(in srgb, var(--ok) 20%, var(--surface));
+  --el-color-success-light-9: var(--ok-bg);
+  --el-color-success-dark-2: color-mix(in srgb, var(--ok) 80%, var(--text));
+
+  --el-color-warning: var(--warn-border);
+  --el-color-warning-light-3: color-mix(in srgb, var(--warn-border) 70%, var(--surface));
+  --el-color-warning-light-5: color-mix(in srgb, var(--warn-border) 50%, var(--surface));
+  --el-color-warning-light-7: color-mix(in srgb, var(--warn-border) 30%, var(--surface));
+  --el-color-warning-light-8: color-mix(in srgb, var(--warn-border) 20%, var(--surface));
+  --el-color-warning-light-9: var(--warn-bg);
+  --el-color-warning-dark-2: color-mix(in srgb, var(--warn-border) 80%, var(--text));
+
+  --el-color-danger: var(--danger);
+  --el-color-danger-light-3: color-mix(in srgb, var(--danger) 70%, var(--surface));
+  --el-color-danger-light-5: color-mix(in srgb, var(--danger) 50%, var(--surface));
+  --el-color-danger-light-7: color-mix(in srgb, var(--danger) 30%, var(--surface));
+  --el-color-danger-light-8: color-mix(in srgb, var(--danger) 20%, var(--surface));
+  --el-color-danger-light-9: var(--danger-bg);
+  --el-color-danger-dark-2: color-mix(in srgb, var(--danger) 80%, var(--text));
+  --el-color-error: var(--el-color-danger);
+  --el-color-error-light-3: var(--el-color-danger-light-3);
+  --el-color-error-light-5: var(--el-color-danger-light-5);
+  --el-color-error-light-7: var(--el-color-danger-light-7);
+  --el-color-error-light-8: var(--el-color-danger-light-8);
+  --el-color-error-light-9: var(--el-color-danger-light-9);
+  --el-color-error-dark-2: var(--el-color-danger-dark-2);
+
+  --el-color-info: var(--text-muted);
+  --el-color-info-light-3: color-mix(in srgb, var(--text-muted) 70%, var(--surface));
+  --el-color-info-light-5: color-mix(in srgb, var(--text-muted) 50%, var(--surface));
+  --el-color-info-light-7: color-mix(in srgb, var(--text-muted) 30%, var(--surface));
+  --el-color-info-light-8: color-mix(in srgb, var(--text-muted) 20%, var(--surface));
+  --el-color-info-light-9: var(--surface-sunken);
+  --el-color-info-dark-2: color-mix(in srgb, var(--text-muted) 80%, var(--text));
+
+  --el-bg-color: var(--surface);
+  --el-bg-color-page: var(--bg);
+  --el-bg-color-overlay: var(--surface);
+  --el-text-color-primary: var(--text);
+  --el-text-color-regular: var(--text);
+  --el-text-color-secondary: var(--text-muted);
+  --el-text-color-placeholder: var(--text-muted);
+  --el-text-color-disabled: color-mix(in srgb, var(--text-muted) 70%, var(--surface));
+  --el-border-color: var(--border);
+  --el-border-color-hover: var(--border-strong);
+  --el-border-color-light: var(--border-subtle);
+  --el-border-color-lighter: var(--border-subtle);
+  --el-border-color-extra-light: var(--border-subtle);
+  --el-border-color-dark: var(--border-strong);
+  --el-border-color-darker: var(--border-strong);
+  --el-fill-color: var(--surface-sunken);
+  --el-fill-color-light: var(--surface-sunken);
+  --el-fill-color-lighter: var(--surface-sunken);
+  --el-fill-color-extra-light: var(--surface);
+  --el-fill-color-dark: var(--surface-selected);
+  --el-fill-color-darker: var(--surface-selected);
+  --el-fill-color-blank: var(--surface);
+  --el-disabled-bg-color: var(--surface-sunken);
+  --el-disabled-text-color: var(--el-text-color-disabled);
+  --el-disabled-border-color: var(--border-subtle);
+  --el-mask-color: color-mix(in srgb, var(--surface) 80%, transparent);
+  --el-mask-color-extra-light: color-mix(in srgb, var(--surface) 30%, transparent);
+  --el-overlay-color: var(--overlay);
+  --el-overlay-color-light: var(--overlay);
+  --el-overlay-color-lighter: var(--overlay);
+  --el-box-shadow: 0 12px 32px 4px var(--shadow), 0 8px 20px var(--shadow);
+  --el-box-shadow-light: 0 0 12px var(--shadow);
+  --el-box-shadow-lighter: 0 0 6px var(--shadow);
+  --el-box-shadow-dark: 0 16px 48px 16px var(--shadow), 0 12px 32px var(--shadow), 0 8px 16px -8px var(--shadow);
+}
+
+/* Text on the tinted alert and tag backgrounds uses the matching text token,
+ * which the contrast check covers, instead of the bright status colour. */
+.el-alert.is-light.el-alert--success,
+.el-tag--success.el-tag--light {
+  --el-alert-title-color: var(--ok-text);
+  --el-tag-text-color: var(--ok-text);
+  color: var(--ok-text);
+}
+
+.el-alert.is-light.el-alert--warning,
+.el-tag--warning.el-tag--light {
+  --el-tag-text-color: var(--warn-text);
+  color: var(--warn-text);
+}
+
+.el-alert.is-light.el-alert--error,
+.el-tag--danger.el-tag--light {
+  --el-tag-text-color: var(--danger-text);
+  color: var(--danger-text);
+}
+
+.el-alert.is-light.el-alert--info,
+.el-tag--info.el-tag--light {
+  --el-tag-text-color: var(--text);
+  color: var(--text);
+}
+
+.el-tag--primary.el-tag--plain,
+.el-tag--primary.el-tag--light {
+  --el-tag-text-color: var(--accent-soft-text);
+}
+
+.el-alert .el-alert__description,
+.el-alert .el-alert__title {
+  color: inherit;
+}
+
+.el-button--primary {
+  --el-button-text-color: var(--on-accent);
+  --el-button-hover-text-color: var(--on-accent);
+  --el-button-active-text-color: var(--on-accent);
+}
+
+.el-button:focus-visible,
+.el-select__wrapper.is-focused,
+.el-input__wrapper.is-focus {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}

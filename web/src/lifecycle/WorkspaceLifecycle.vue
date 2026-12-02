@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // REQUIREMENTS: CONSOLE-R-034 CONSOLE-R-054 CONSOLE-R-124
 import TemporaryStorageStatus from "./TemporaryStorageStatus.vue"
-import { computed, onMounted, ref, watch } from "vue"
+import { computed, onMounted, ref, watch, toRef } from "vue"
 
 import {
   executeModuleLifecycle,
@@ -17,13 +17,13 @@ type LifecyclePreview = components["schemas"]["LifecyclePreviewResponse"]
 type LifecycleAction = components["schemas"]["LifecyclePreview"]["action"]
 
 const props = defineProps<{
-  workspaceIds: string[]
+  workspaceId: string
   csrf: string
   locale: Locale
 }>()
 const emit = defineEmits<{ jobCreated: [jobID: string] }>()
 
-const selectedWorkspace = ref(props.workspaceIds[0] ?? "")
+const selectedWorkspace = toRef(props, "workspaceId")
 const action = ref<LifecycleAction>("restart")
 const availableModules = ref<string[]>([])
 const runtimeModules = ref<components["schemas"]["ModuleRuntimeStatus"][]>([])
@@ -127,9 +127,6 @@ async function confirmLifecycle(): Promise<void> {
   }
 }
 
-watch(() => props.workspaceIds, (ids) => {
-  if (!ids.includes(selectedWorkspace.value)) selectedWorkspace.value = ids[0] ?? ""
-})
 watch(selectedWorkspace, () => void loadModules())
 watch(action, invalidatePreview)
 watch(selectedModules, invalidatePreview, { deep: true })
@@ -140,16 +137,9 @@ onMounted(() => void loadModules())
   <section class="deployment-card" aria-live="polite" data-module-lifecycle>
     <div class="config-heading">
       <div>
-        <p class="eyebrow">M2</p>
         <h2>{{ text.lifecycleTitle }}</h2>
         <p>{{ text.lifecycleHelp }}</p>
       </div>
-      <label class="workspace-picker">
-        <span>{{ text.workspace }}</span>
-        <select v-model="selectedWorkspace" :disabled="busy">
-          <option v-for="workspace in workspaceIds" :key="workspace" :value="workspace">{{ workspace }}</option>
-        </select>
-      </label>
     </div>
 
     <button type="button" class="secondary-button" :disabled="busy || loadingStatus" @click="loadModules(false)">

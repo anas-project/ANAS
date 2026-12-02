@@ -1,4 +1,4 @@
-// REQUIREMENTS: CONSOLE-R-032
+// REQUIREMENTS: CONSOLE-R-032 CONSOLEUX-R-051
 import { api } from "./client"
 import { APIProblemError } from "./problems"
 import type { components } from "./schema"
@@ -22,9 +22,11 @@ function requireData<T>(data: T | undefined, error: unknown): T {
   return data
 }
 
-export async function getWorkspaceModules(workspace: string): Promise<ModuleListResult> {
+// The language selects the application-catalog text (CONSOLEUX-R-051).
+export async function getWorkspaceModules(workspace: string, language = "en"): Promise<ModuleListResult> {
   const { data, error, response } = await api.GET("/api/v1/workspaces/{ws}/modules", {
     params: { path: { ws: workspace } },
+    headers: { "Accept-Language": language },
   })
   const modules = requireData(data, error)
   const etag = response.headers.get("ETag")

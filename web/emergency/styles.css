@@ -1,39 +1,94 @@
+/* Colours come from ../src/theme.css, bundled into this page's own stylesheet. */
 :root {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  color: #e9f4ed;
-  background: #101713;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--text);
+  background: var(--bg);
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  background: var(--bg);
 }
 
 main {
-  width: min(680px, calc(100% - 2rem));
-  margin: 12vh auto 0;
-  padding: clamp(1.25rem, 5vw, 3rem);
-  border: 1px solid #486154;
+  display: grid;
+  gap: 1rem;
+  width: min(40rem, calc(100% - 2rem));
+  margin: 10vh auto 2rem;
+  border: 1px solid var(--border);
   border-radius: 1rem;
-  background: #17231d;
+  padding: clamp(1.25rem, 5vw, 2.5rem);
+  background: var(--surface);
+  box-shadow: 0 1rem 3rem var(--shadow);
+}
+
+main > * {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.5rem;
 }
 
 .eyebrow {
-  color: #8ed5b4;
+  color: var(--accent);
   font-size: 0.8rem;
+  font-weight: 800;
   letter-spacing: 0.16em;
 }
 
-button,
-a {
-  color: #d4f8e7;
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
 }
 
 button {
-  margin-right: 1rem;
-  padding: 0.6rem 0.9rem;
-  border: 1px solid #6b8e7c;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.65rem 1.1rem;
+  color: var(--on-accent);
+  background: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+output[data-state="ok"] {
+  color: var(--ok-text);
+}
+
+output[data-state="error"] {
+  color: var(--danger-text);
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.preferences {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 1rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+select {
+  border: 1px solid var(--border-strong);
   border-radius: 0.5rem;
-  background: #20372c;
+  padding: 0.3rem 0.45rem;
+  color: var(--text);
+  background: var(--surface);
+  font: inherit;
 }

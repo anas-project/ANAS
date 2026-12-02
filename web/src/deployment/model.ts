@@ -1,13 +1,13 @@
-// REQUIREMENTS: CONSOLE-R-122 CONSOLE-R-131
+// REQUIREMENTS: CONSOLE-R-122 CONSOLE-R-131 CONSOLEUX-R-018
 import type { components } from "../api/schema"
 
 type JobDetail = components["schemas"]["JobDetail"]
 type JobStatus = components["schemas"]["JobStatus"]
 
-export const riskyConfirmationWord = "APPLY"
-
-export function confirmsRiskyApply(value: string): boolean {
-  return value.trim() === riskyConfirmationWord
+// Risky changes are confirmed by typing the workspace name, the same rule as
+// every other high-risk console action (CONSOLEUX-R-018).
+export function confirmsRiskyApply(value: string, workspace: string): boolean {
+  return workspace !== "" && value.trim() === workspace
 }
 
 export function terminalJobStatus(status: JobStatus): boolean {

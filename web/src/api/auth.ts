@@ -123,3 +123,12 @@ export function submitEnrollmentHandoff(document: Document, response: Enrollment
   document.body.append(form)
   form.submit()
 }
+
+// Revokes the local-owner session (direct listener only). A 204 has no body.
+export async function logoutLocalOwner(csrf: string): Promise<void> {
+  const { error, response } = await api.POST("/api/v1/auth/logout", {
+    params: { header: { Origin: requestOrigin() } },
+    headers: { "X-CSRF-Token": csrf },
+  })
+  if (error !== undefined || !response.ok) throw new APIProblemError(error ?? { code: "request_failed" })
+}

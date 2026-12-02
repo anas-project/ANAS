@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { reactive } from "vue"
+import { computed, reactive } from "vue"
 
 import type { ConfigField } from "./model"
 import {
@@ -30,12 +30,23 @@ function field(overrides: Partial<ConfigField> = {}): ConfigField {
     constraints: {},
     sensitive: false,
     editable: true,
+    group: "other",
+    advanced: false,
     effect: "reconcile",
     ...overrides,
   }
 }
 
 describe("configuration draft model", () => {
+  // REQUIREMENTS: CONSOLEUX-R-041
+  it("lets a computed read notice a value added at a previously absent path", () => {
+    const draft = reactive<Record<string, unknown>>({ modules: { demo: {} } })
+    const present = computed(() => documentValue(draft, ["modules", "demo", "config", "port"]).present)
+    expect(present.value).toBe(false)
+    setDocumentValue(draft, ["modules", "demo", "config", "port"], 8080)
+    expect(present.value).toBe(true)
+  })
+
   it("clones a Vue reactive JSON draft into a plain transport document", () => {
     const draft = reactive({ modules: { demo: { config: { port: 80 } } } })
     const cloned = cloneConfig(draft)

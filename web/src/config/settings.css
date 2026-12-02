@@ -1,0 +1,393 @@
+/* Global and Module settings forms. Colours come from theme.css tokens only. */
+
+.settings {
+  margin-top: 1.25rem;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  padding-bottom: 0;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: 0 1rem 3rem var(--shadow);
+}
+
+.settings-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+}
+
+.settings-header p {
+  max-width: 44rem;
+  color: var(--text-muted);
+}
+
+.settings-module {
+  flex: 0 0 min(16rem, 100%);
+}
+
+.settings input[type="text"],
+.settings input[type="search"],
+.settings input[type="url"],
+.settings input[type="number"],
+.settings input[type="password"],
+.settings select,
+.settings textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.7rem;
+  padding: 0.6rem 0.75rem;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+
+.settings-search {
+  margin: 1.25rem 0 0.5rem;
+}
+
+.callout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+  margin: 1rem 0;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.8rem 0.9rem;
+}
+
+.callout-warning {
+  border-color: var(--warn-border);
+  color: var(--warn-text);
+  background: var(--warn-bg);
+}
+
+.empty-state {
+  margin: 1.5rem 0;
+  color: var(--text-muted);
+}
+
+.settings-section {
+  margin-top: 1.5rem;
+}
+
+.settings-section > h3,
+.settings-section > h4 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.setting {
+  display: grid;
+  gap: 0.4rem;
+  border-top: 1px solid var(--border-subtle);
+  padding: 1rem 0;
+}
+
+.setting-conflict {
+  border-left: 3px solid var(--warn-border);
+  padding-left: 0.75rem;
+}
+
+.setting-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+
+.setting-label {
+  font-weight: 700;
+}
+
+.setting-help,
+.setting-hint,
+.setting-readonly {
+  margin: 0;
+  max-width: 48rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.setting-readonly {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.setting-key {
+  justify-self: start;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+  background: transparent;
+  font-size: 0.75rem;
+}
+
+.setting > input,
+.setting > select,
+.setting > textarea,
+.unit-input,
+.list-input,
+.pair-input,
+.json-input,
+.segmented {
+  max-width: 32rem;
+}
+
+.setting-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.9rem;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.setting-source code {
+  overflow-wrap: anywhere;
+}
+
+.setting-secret {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+}
+
+.setting-secret input {
+  flex: 1 1 14rem;
+}
+
+.badge {
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+  color: var(--text-muted);
+  background: var(--surface-sunken);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.badge-required {
+  color: var(--accent-soft-text);
+  background: var(--accent-soft);
+}
+
+.badge-migrate,
+.badge-rotate,
+.badge-locked {
+  color: var(--warn-text);
+  background: var(--warn-bg);
+}
+
+.warning-text {
+  color: var(--danger-text);
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  justify-self: start;
+}
+
+.switch input {
+  width: 2.5rem;
+  height: 1.4rem;
+  accent-color: var(--accent);
+}
+
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.7rem;
+  overflow: clip;
+  justify-self: start;
+}
+
+.segmented button {
+  border: 0;
+  border-right: 1px solid var(--border);
+  padding: 0.5rem 0.9rem;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.segmented button:last-child {
+  border-right: 0;
+}
+
+.segmented button.selected {
+  color: var(--on-accent);
+  background: var(--accent-strong);
+}
+
+.unit-input,
+.pair-input,
+.list-add,
+.json-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.unit-input input {
+  flex: 1 1 8rem;
+}
+
+.unit-input select {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.pair-input input {
+  flex: 1 1 6rem;
+}
+
+.list-input,
+.json-input {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.list-add input,
+.json-row input {
+  flex: 1 1 0;
+}
+
+.json-input > button {
+  justify-self: start;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  border-radius: 999px;
+  padding: 0.2rem 0.3rem 0.2rem 0.7rem;
+  background: var(--surface-selected);
+  font-size: 0.85rem;
+}
+
+.chips li span {
+  overflow-wrap: anywhere;
+}
+
+.chip-remove {
+  border: 0;
+  border-radius: 999px;
+  padding: 0 0.4rem;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.setting-raw {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+}
+
+.settings-advanced {
+  margin-top: 0.25rem;
+}
+
+.settings-advanced > summary {
+  cursor: pointer;
+  padding: 0.6rem 0;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin: 1.5rem calc(-1 * clamp(1.25rem, 4vw, 2.5rem)) 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 1.25rem 1.25rem;
+  padding: 0.9rem clamp(1.25rem, 4vw, 2.5rem);
+  background: var(--surface);
+}
+
+.save-bar p {
+  margin: 0;
+}
+
+.save-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.review-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.review-table th,
+.review-table td {
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0.55rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.review-table code {
+  color: var(--text-muted);
+  background: transparent;
+  font-size: 0.75rem;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+/* Wide screens read a setting as a row: name and help on the left, the
+   control and its default on the right, so a long form scans quickly. */
+.setting-text,
+.setting-control {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.setting-control > input,
+.setting-control > select,
+.setting-control > textarea {
+  max-width: 32rem;
+}
+
+@media (min-width: 60rem) {
+  .setting {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    column-gap: 2rem;
+  }
+}
+
+.settings-advanced > .settings-section > h4 {
+  margin: 0 0 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}

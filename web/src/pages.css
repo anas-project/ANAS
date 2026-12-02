@@ -1,0 +1,804 @@
+/* Overview, Module list and detail, deployment steps and shared page parts.
+   Colours come from theme.css tokens only. */
+
+.page-card,
+.overview {
+  margin-top: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  background: var(--surface);
+  box-shadow: 0 1rem 3rem var(--shadow);
+}
+
+.page-header,
+.section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.page-header h2,
+.section-header h3 {
+  margin: 0 0 0.25rem;
+}
+
+.page-header p {
+  max-width: 48rem;
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.page-actions,
+.row-actions,
+.filter-actions,
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dialog-actions {
+  justify-content: end;
+  margin-top: 0.5rem;
+}
+
+.toolbar,
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin: 1.25rem 0 0.75rem;
+}
+
+.toolbar input[type="search"],
+.filter-bar input,
+.filter-bar select {
+  min-width: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.7rem;
+  padding: 0.55rem 0.75rem;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+
+.toolbar input[type="search"] {
+  flex: 1 1 14rem;
+}
+
+.filter-bar .field {
+  flex: 1 1 10rem;
+}
+
+/* Status: a mark and a word, never colour alone (CONSOLEUX-R-004). */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.tone-ok { color: var(--ok-text); background: var(--ok-bg); }
+.tone-warn { color: var(--warn-text); background: var(--warn-bg); }
+.tone-danger { color: var(--danger-text); background: var(--danger-bg); }
+.tone-info { color: var(--accent-soft-text); background: var(--accent-soft); }
+.tone-muted { color: var(--text-muted); background: var(--surface-sunken); }
+
+.badge-stack {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.count-badge {
+  display: inline-block;
+  min-width: 1.4em;
+  margin-left: 0.35rem;
+  border-radius: 999px;
+  padding: 0 0.4rem;
+  color: var(--on-accent);
+  background: var(--accent-strong);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+/* Tables become labelled cards below 768px. */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.data-table th,
+.data-table td {
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0.7rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.data-table th {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+
+.data-table tr.row-risky td {
+  background: var(--danger-bg);
+}
+
+.row-title {
+  color: inherit;
+  font-weight: 700;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 0.2em;
+}
+
+.row-sub {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 767px) {
+  .data-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .data-table tr {
+    display: block;
+    border-bottom: 1px solid var(--border);
+    padding: 0.5rem 0;
+  }
+
+  .data-table td {
+    display: block;
+    border: 0;
+    padding: 0.3rem 0;
+  }
+
+  .data-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+  }
+}
+
+/* Loading and empty states (CONSOLEUX-R-021). */
+.skeleton-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.skeleton-row {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.skeleton-bar {
+  display: block;
+  width: 40%;
+  height: 0.8rem;
+  border-radius: 0.4rem;
+  background: var(--surface-sunken);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton-bar.wide {
+  width: 75%;
+}
+
+@keyframes skeleton-pulse {
+  50% { opacity: 0.45; }
+}
+
+.empty-block {
+  display: grid;
+  gap: 0.35rem;
+  margin: 1.25rem 0;
+  border: 1px dashed var(--border-strong);
+  border-radius: 0.9rem;
+  padding: 1.1rem 1.2rem;
+}
+
+.empty-block p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* Overview */
+.attention {
+  margin: 1.25rem 0;
+}
+
+.attention h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.attention-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attention-list .status-badge {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.88rem;
+  white-space: normal;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+
+.summary-card {
+  display: grid;
+  align-content: start;
+  gap: 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1rem 1.1rem;
+  color: inherit;
+  background: var(--surface);
+  text-decoration: none;
+}
+
+.summary-card:hover {
+  border-color: var(--border-strong);
+}
+
+.summary-card h3,
+.summary-card p {
+  margin: 0;
+}
+
+.summary-card h3 {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.summary-figure {
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* Module detail */
+.breadcrumb a {
+  color: inherit;
+}
+
+.breadcrumb {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.detail-panel {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1rem 1.1rem;
+}
+
+.detail-panel h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.facts {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+}
+
+.facts div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 40%) 1fr;
+  gap: 0.75rem;
+}
+
+.facts dt {
+  color: var(--text-muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.command-list {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.command-item {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 1rem;
+}
+
+.command-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.command-heading h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.command-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* Deployment steps */
+.stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 1.25rem 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+}
+
+.stepper li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.step-number {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+.stepper li.current {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.stepper li.current .step-number {
+  border-color: var(--accent-strong);
+  color: var(--on-accent);
+  background: var(--accent-strong);
+}
+
+.stepper li.done .step-number {
+  border-color: var(--ok);
+  color: var(--ok-text);
+  background: var(--ok-bg);
+}
+
+.history {
+  margin-top: 2rem;
+}
+
+.install-steps {
+  border-top: 1px solid var(--border-subtle);
+  padding: 0.6rem 0;
+}
+
+.install-steps summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* The settings form inside a Module page is not a second card. */
+.page-card .settings {
+  margin-top: 1rem;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.page-card .settings .save-bar {
+  margin-inline: 0;
+  border-radius: 0;
+  padding-inline: 0;
+}
+
+/* Page sections are grid items; without this a long unbroken value (an audit
+   detail, a digest) widens the section past the viewport. */
+main.page > * {
+  min-width: 0;
+}
+
+.command-item {
+  min-width: 0;
+}
+
+.command-item pre,
+.command-item pre code {
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* First-run Module selection (CONSOLEUX-R-053): one card per Module. */
+.module-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.75rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.module-card {
+  display: grid;
+  grid-template-columns: 3rem 1fr auto;
+  align-items: start;
+  gap: 0.85rem;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 0.9rem 1rem;
+  color: var(--text);
+  background: var(--surface);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.module-card:hover {
+  border-color: var(--border-strong);
+}
+
+.module-card:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.module-card.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.module-card.locked {
+  cursor: default;
+}
+
+.module-card-icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: var(--surface-sunken);
+}
+
+/* A logo fills the tile and is clipped to its rounded corners, with no frame;
+   a light underlay shows through transparent parts so dark artwork stays
+   readable in dark mode. */
+.module-card-icon:has(img) {
+  background: var(--logo-underlay);
+}
+
+.module-card-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.module-card-initial {
+  color: var(--accent-soft-text);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.module-card-body {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.module-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+}
+
+.module-card-title code {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.module-card-summary {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.module-card-meta {
+  color: var(--accent-soft-text);
+  font-size: 0.82rem;
+}
+
+.module-card-check {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  color: var(--on-accent);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.module-card.selected .module-card-check {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.module-selection-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  padding: 0.9rem 0 0.25rem;
+  background: var(--surface);
+}
+
+.module-selection-summary {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.module-selection-summary strong {
+  color: var(--text);
+}
+
+.module-selection-bar .config-actions {
+  margin-top: 0;
+}
+
+a.secondary-button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+/* First-run configuration tabs: global, then each selected Module. */
+.config-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.config-tabs a {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.45rem 0.95rem;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.config-tabs a:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.config-tabs a[aria-current="page"] {
+  border-color: var(--accent);
+  color: var(--accent-soft-text);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.module-components {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+
+.module-components > summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.module-components > p {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+}
+
+/* First deployment guide on the overview (CONSOLEUX-R-057). */
+.first-run .page-header > a.primary-button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.first-run-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.first-run-steps li {
+  display: grid;
+  gap: 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 0.9rem 1rem;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.first-run-steps li a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.first-run-steps li.current {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.first-run-steps li.done strong::after {
+  content: " ✓";
+  color: var(--ok);
+}
+
+/* Add-ons on their parent's card, capability tags and the missing-provider
+   notice (CONSOLEUX-R-059). */
+.module-cards > li {
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+}
+
+.module-addons {
+  display: grid;
+  gap: 0.35rem;
+  border: 1px dashed var(--border);
+  border-radius: 0.75rem;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.88rem;
+}
+
+.module-addons-title {
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.module-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.badge-need {
+  border: 1px solid var(--warn-border);
+  color: var(--warn-text);
+  background: var(--warn-bg);
+}
+
+.badge-provide {
+  border: 1px solid var(--accent);
+  color: var(--accent-soft-text);
+  background: var(--accent-soft);
+}
+
+.module-selection-missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  color: var(--warn-text);
+  background: var(--warn-bg);
+  border-radius: 0.5rem;
+  padding: 0.3rem 0.6rem;
+}
+
+.module-provider-cards {
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+}
+
+.module-category > h3 {
+  margin: 1.25rem 0 0;
+  font-size: 1rem;
+}
+
+.module-category > .module-cards {
+  margin-top: 0.6rem;
+}
+
+.module-components .module-category > h4 {
+  margin: 1rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+/* First Module download of a new workspace (CONSOLEUX-R-053). */
+.module-fetch {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--surface-sunken);
+}
+
+.module-fetch h3,
+.module-fetch p {
+  margin: 0;
+}
+
+.module-fetch .el-button {
+  justify-self: start;
+}
+
+.module-fetch-log {
+  max-height: 14rem;
+  margin: 0;
+  overflow: auto;
+  padding-left: 1.4rem;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.85rem;
+}

@@ -1,5 +1,6 @@
 // REQUIREMENTS: CONSOLE-R-008 CONSOLE-R-010
 // TEST_CASES: TEMP-T-010
+/// <reference types="vitest/config" />
 import { fileURLToPath, URL } from "node:url"
 
 import vue from "@vitejs/plugin-vue"
@@ -7,6 +8,10 @@ import { defineConfig } from "vite"
 
 export default defineConfig({
   plugins: [vue()],
+  // style-contract.test.ts reads stylesheets as ?raw text.
+  // Element Plus ships its styles as .css imports, which Node cannot load;
+  // inlining lets Vite handle them in tests as in the build.
+  test: { css: { include: [/.+/] }, server: { deps: { inline: ["element-plus"] } } },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

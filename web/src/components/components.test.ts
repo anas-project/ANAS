@@ -1,0 +1,80 @@
+// @vitest-environment vue-host
+// REQUIREMENTS: CONSOLEUX-R-004 CONSOLEUX-R-016 CONSOLEUX-R-017 CONSOLEUX-R-018 CONSOLEUX-R-021
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { createSSRApp } from "vue"
+import { renderToString } from "vue/server-renderer"
+
+import { dismissNotice, notices, notify } from "../shell/notify"
+import { stateTone, toneMarks } from "../shell/status"
+import ConfirmDialog from "./ConfirmDialog.vue"
+import EmptyState from "./EmptyState.vue"
+import StatusBadge from "./StatusBadge.vue"
+
+afterEach(() => {
+  vi.useRealTimers()
+  for (const notice of [...notices]) dismissNotice(notice.id)
+})
+
+describe("status badges", () => {
+  it("print a mark and a word for every state, never colour alone", async () => {
+    const html = await renderToString(createSSRApp(StatusBadge, { state: "unhealthy", text: { state_unhealthy: "Unhealthy" } }))
+    expect(html).toContain("tone-danger")
+    expect(html).toContain(toneMarks.danger)
+    expect(html).toContain("Unhealthy")
+    // A state a newer server sends is shown as sent, not hidden.
+    expect(await renderToString(createSSRApp(StatusBadge, { state: "paused", text: {} }))).toContain("paused")
+    expect(new Set(Object.values(toneMarks)).size).toBe(Object.keys(toneMarks).length)
+    expect(stateTone("running")).toBe("ok")
+    expect(stateTone("failed")).toBe("danger")
+  })
+})
+
+// Element Plus renders a dialog's content only after it opens in a browser;
+// the confirmation content is checked through a plain stand-in frame.
+vi.mock("./ModalDialog.vue", async () => {
+  const { defineComponent, h } = await import("vue")
+  return {
+    default: defineComponent({
+      props: { open: Boolean, title: String },
+      setup: (props, { slots }) => () => (props.open ? h("div", { role: "dialog" }, [h("h2", props.title), slots.default?.(), slots.actions?.()]) : null),
+    }),
+  }
+})
+
+async function renderDialog(component: Parameters<typeof createSSRApp>[0], props: Record<string, unknown>): Promise<string> {
+  return renderToString(createSSRApp(component, props))
+}
+
+describe("confirmation levels", () => {
+  const base = { open: true, title: "Stop · demo", confirmLabel: "Stop", cancelLabel: "Cancel", impactLabel: "Affected" }
+
+  it("lists what an impact-level action affects", async () => {
+    const html = await renderDialog(ConfirmDialog, { ...base, impact: ["demo", "demo-worker"] })
+    expect(html).toContain("Affected")
+    expect(html).toContain("<code>demo</code>")
+    expect(html).toContain("<code>demo-worker</code>")
+    expect(html).not.toMatch(/<button[^>]*disabled[^>]*>\s*Stop/)
+  })
+
+  it("keeps a danger-level action disabled until the target name is typed", async () => {
+    const html = await renderDialog(ConfirmDialog, { ...base, impact: ["demo"], typedName: "main", typedNameLabel: "Type", danger: true })
+    expect(html).toContain("<code>main</code>")
+    expect(html).toMatch(/<button[^>]*el-button--danger[^>]*disabled/)
+  })
+})
+
+describe("notices and empty states", () => {
+  it("keeps failures until dismissed and fades the rest", () => {
+    vi.useFakeTimers()
+    notify("success", "done")
+    notify("error", "failed")
+    vi.advanceTimersByTime(60_000)
+    expect(notices.map((notice) => notice.kind)).toEqual(["error"])
+  })
+
+  it("says what to do next", async () => {
+    const html = await renderToString(createSSRApp(EmptyState, { title: "No snapshots yet.", help: "Create one at the top right." }))
+    expect(html).toContain("No snapshots yet.")
+    expect(html).toContain("Create one at the top right.")
+  })
+})

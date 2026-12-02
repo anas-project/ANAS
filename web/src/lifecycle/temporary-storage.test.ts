@@ -2,7 +2,7 @@
 // TEST_CASES: TEMP-T-010
 // REQUIREMENTS: TEMP-R-024 TEMP-R-025 TEMP-R-038
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { createRenderer, createSSRApp, nextTick } from "vue"
+import { createRenderer, createSSRApp, h, nextTick, reactive } from "vue"
 import { renderToString } from "vue/server-renderer"
 import { getWorkspaceRuntime } from "../api/lifecycle"
 import type { components } from "../api/schema"
@@ -96,7 +96,7 @@ describe("temporary storage presentation", () => {
       module: "office", runtime: "running", health: "unhealthy", containers: 1,
       temp_storage: { state: "low_space", issues: [{ code: "temp_low_space", name: "runtime" }] },
     }
-    const failed = await renderToString(createSSRApp(TemporaryStorageStatus, { modules: [module], locale: "zh" }))
+    const failed = await renderToString(createSSRApp(TemporaryStorageStatus, { modules: [module], locale: "zh-CN" }))
     expect(failed).toContain("可用空间不足")
     expect(failed).toContain('role="alert"')
     expect(failed).toContain("temp_low_space")
@@ -124,7 +124,7 @@ describe("temporary storage presentation", () => {
   it("clears a failed runtime query after the user refreshes successfully", async () => {
     vi.mocked(getWorkspaceRuntime).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(runtime("office"))
     const root = new HostNode("root")
-    const app = renderer.createApp(WorkspaceLifecycle, { workspaceIds: ["main"], csrf: "csrf", locale: "en" })
+    const app = renderer.createApp(WorkspaceLifecycle, { workspaceId: "main", csrf: "csrf", locale: "en" })
     app.mount(root)
     try {
       await flushRequests()
@@ -145,13 +145,14 @@ describe("temporary storage presentation", () => {
       .mockImplementationOnce(() => new Promise((_resolve, reject) => { second = reject }))
       .mockImplementationOnce(() => new Promise((resolve) => { current = resolve }))
     const root = new HostNode("root")
-    const app = renderer.createApp(WorkspaceLifecycle, { workspaceIds: ["a", "b"], csrf: "csrf", locale: "en" })
+    // The shell's workspace switcher changes the page's workspace prop.
+    const props = reactive({ workspaceId: "a", csrf: "csrf", locale: "en" as const })
+    const app = renderer.createApp({ render: () => h(WorkspaceLifecycle, props) })
     app.mount(root)
     try {
-      const select = findNode(root, (node) => node.tag === "select")!
-      ;(select.props["onUpdate:modelValue"] as (workspace: string) => void)("b")
+      props.workspaceId = "b"
       await nextTick()
-      ;(select.props["onUpdate:modelValue"] as (workspace: string) => void)("a")
+      props.workspaceId = "a"
       await nextTick()
       first(runtime("stale-office"))
       second(new Error("stale failure"))

@@ -7,8 +7,9 @@ import type { components } from "../api/schema"
 import { messages, type Locale } from "../i18n/messages"
 import TempSwitchNotice from "./TempSwitchNotice.vue"
 
-const props = defineProps<{ workspace: string; csrf: string; locale: Locale }>()
-const target = ref("")
+// The deployment history list picks the target; this panel previews it.
+const props = defineProps<{ workspace: string; target: string; csrf: string; locale: Locale }>()
+const target = ref(props.target)
 const preview = ref<components["schemas"]["RollbackPreview"] | null>(null)
 const busy = ref(false)
 const errorCode = ref<string | null>(null)
@@ -43,20 +44,17 @@ async function loadPreview(): Promise<void> {
 }
 
 watch(() => props.workspace, () => { target.value = ""; invalidate() })
-watch(target, invalidate)
+watch(() => props.target, (value) => {
+  target.value = value
+  void loadPreview()
+}, { immediate: true })
 </script>
 
 <template>
   <section class="plan-preview" data-rollback-preview>
     <h3>{{ text.rollbackPreviewTitle }}</h3>
     <p>{{ text.rollbackPreviewHelp }}</p>
-    <label>
-      <span>{{ text.rollbackTarget }}</span>
-      <input v-model="target" type="text" autocomplete="off" spellcheck="false" :disabled="busy" />
-    </label>
-    <button type="button" class="secondary-button" :disabled="busy || target.trim() === ''" @click="loadPreview">
-      {{ text.rollbackPreviewAction }}
-    </button>
+    <p v-if="busy" class="muted">{{ text.working }}</p>
     <p v-if="errorCode" class="error-message" role="alert">{{ errorText }}</p>
     <div v-if="preview">
       <p>{{ text.lifecycleDeployment }} <code>{{ preview.active_deployment }}</code></p>

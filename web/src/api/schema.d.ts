@@ -4,6 +4,39 @@
  */
 
 export interface paths {
+    "/api/v1/service/workspaces/{ws}/applications/{application}/instances/{instance}/actions/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+                application: string;
+                instance: string;
+                action: "inspect" | "start" | "stop";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inspect, start or stop a registered Compose instance
+         * @description Full-state direct TLS only. Requires runtime.instances.control for the
+         *     exact workspace and Module resource. The current frozen deployment
+         *     selects the service; callers cannot register instances or supply Docker
+         *     IDs, paths, images or commands. Runtime/ownership/config mismatch refuses
+         *     execution. Unknown outcomes require inspection before deciding to retry.
+         *     request_id is audit correlation, not a durable idempotency promise.
+         *     start/stop require expected_generation from an inspect response; a new
+         *     container or start invalidates old actions, preventing late old stops.
+         */
+        post: operations["controlServiceManagedInstance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/service/workspaces/{ws}/applications/{application}/credentials": {
         parameters: {
             query?: never;
@@ -66,6 +99,141 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/service/workspaces/{ws}/userdata-limits/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read one Home or shared-directory usage and limit
+         * @description Full-state direct TLS only, with a userdata.limits.read grant scoped to this workspace and
+         *     the userdata resource. The calling service (the user portal) authenticates
+         *     its administrator; actor is declared audit context. kind home names one
+         *     Samba Home by directory anchor; kind share names the shared directory.
+         *     Core keeps the intended limits; hostd writes one Btrfs quota limit and
+         *     reads it back. Supported false means limits are unavailable on this host,
+         *     not unlimited. A positive limit below current usage or without quota
+         *     support is refused; nothing is recorded unless the kernel confirms it.
+         */
+        post: operations["readServiceUserdataLimit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service/workspaces/{ws}/userdata-limits/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set one Home or shared-directory usage limit
+         * @description Full-state direct TLS only, with a userdata.limits.write grant scoped to this workspace and
+         *     the userdata resource. The calling service (the user portal) authenticates
+         *     its administrator; actor is declared audit context. kind home names one
+         *     Samba Home by directory anchor; kind share names the shared directory.
+         *     Core keeps the intended limits; hostd writes one Btrfs quota limit and
+         *     reads it back. Supported false means limits are unavailable on this host,
+         *     not unlimited. A positive limit below current usage or without quota
+         *     support is refused; nothing is recorded unless the kernel confirms it.
+         */
+        post: operations["applyServiceUserdataLimit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service/workspaces/{ws}/applications/{application}/mail-verification-binding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+                application: "mail";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Capture or revalidate a private current-runtime binding receipt
+         * @description Full-state direct TLS only, with a separate mail.verification.read grant
+         *     scoped to this workspace and mail. The calling service authenticates its
+         *     administrator; actor is declared audit context. This read-only operation
+         *     compares managed desired config and private current credentials with the
+         *     retained frozen Mail artifact, private runtime files and actual Mail/DMS
+         *     instances. Host runtime locks are released during bounded Docker reads.
+         *     It never applies configuration, runs recovery, polls a source, enables a
+         *     provider, or sends a message. Complete is a binding observation, never
+         *     readiness, successful delivery, or a verified ELF provenance claim.
+         *     Receipts are random, scoped, process-local, at most 15 minutes old and
+         *     bounded to 128 entries. Revalidation does not extend their lifetime.
+         *     Expiry, daemon restart, changed input/instance or failed revalidation
+         *     invalidates the old receipt. Persisted history cannot revive it.
+         *     The receipt is private service input/output; the Mail application must
+         *     not copy it to browser responses or logs. No credential value/digest,
+         *     ConfigFingerprint, RenderDigest or host filesystem path is returned.
+         *     Private file rewrites after container startup are unknown even when
+         *     their current bytes agree, because the process loads them only once.
+         */
+        post: operations["observeServiceMailVerificationBinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service/workspaces/{ws}/applications/{application}/mail-publication-binding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+                application: "mail";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bind or observe the original runtime baseline of a Mail source
+         * @description Full-state direct TLS only, with the mail.verification.read grant scoped
+         *     to this workspace and mail. Bind continues one live verification receipt
+         *     without renewing it and returns a private process-local handle. Observe
+         *     compares that handle's original baseline with the current managed input
+         *     and runtime. Cloud requests bind one source UUID and generation UUID.
+         *     nas-direct requests bind the native direct runtime and require both
+         *     values to be empty. Each observation is valid for 60 seconds. Drift, an
+         *     unknown result, lost authorization or a daemon restart ends the handle.
+         *     This operation neither publishes or activates a source, nor proves
+         *     public reachability or delivery. Receipts and handles must not be copied
+         *     to browser responses, public ledgers or logs.
+         */
+        post: operations["observeServiceMailPublicationBinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/service/workspaces/{ws}/applications/{application}/mail-outbound-configure": {
         parameters: {
             query?: never;
@@ -91,6 +259,193 @@ export interface paths {
          *     response must not be treated as a failed commit or blindly retried.
          */
         post: operations["configureServiceMailOutbound"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report whether first-time setup can run on this host
+         * @description First-time setup creates and registers the first workspace from the
+         *     console (SETUP-R-001). It is available only while no workspace is
+         *     registered, the hostd installation policy allows it and anasd runs as
+         *     root with host actions on. `restart_required` means setup registered a
+         *     workspace and anasd must restart to load it.
+         */
+        get: operations["getSetupStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/setup/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enqueue the read-only host check for first-time setup
+         * @description Lists the environment checks, login accounts, disk filesystems and, when `path` is set, the state of that candidate workspace directory.
+         */
+        post: operations["checkSetupHost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/setup/packages/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enqueue the plan for installing the software ANAS needs */
+        post: operations["planSetupPackages"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/setup/workspace/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enqueue the plan for creating and registering the first workspace */
+        post: operations["planSetupWorkspace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/setup/{step}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step: components["parameters"]["SetupStep"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a five-minute one-time confirmation for a setup plan */
+        post: operations["confirmSetupStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/setup/{step}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step: components["parameters"]["SetupStep"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enqueue a confirmed setup step exactly as its plan described */
+        post: operations["applySetupStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/setup/jobs/{id}/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque durable job ID, never a workspace path or command argument. */
+                id: components["parameters"]["JobID"];
+            };
+            cookie?: never;
+        };
+        /** Read the end of a setup job's command output */
+        get: operations["getSetupJobLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/setup/restart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restart anasd so it loads the workspace setup registered */
+        post: operations["restartAfterSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{ws}/host/actions/runtime/{operation}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+                operation: "limits.prepare" | "quota.apply" | "limits.check";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enqueue a registered instance resource preparation or check
+         * @description Optional installed host_actions surface. Owner TLS and normal session
+         *     CSRF/Origin checks are required. Only registered workspace, deployment,
+         *     module and instance identities plus expected generation/policy digests
+         *     are accepted. hostd reads paths, quotas and container observations itself.
+         *     limits.prepare may load the fixed IFB kernel module; check never loads
+         *     modules. Mutations require all registered writers stopped and take the
+         *     existing workspace lifecycle lock. A managed private volume recovery
+         *     policy must already exist. No automatic quota-on/rescan, filesystem
+         *     migration, Docker reconfiguration or arbitrary command is accepted.
+         *     A 202 response is durable admission, not enforcement readiness.
+         *     Missing network/space protections continue to block instance startup.
+         */
+        post: operations["invokeHostRuntimeLimits"];
         delete?: never;
         options?: never;
         head?: never;
@@ -514,8 +869,12 @@ export interface paths {
         /**
          * Exchange a certificate-bound handoff for an enrollment session
          * @description Accepts only a form-encoded handoff and an exact canonical source Origin.
-         *     Cookies, Authorization headers, query parameters, target-origin input,
-         *     and SPKI input are rejected. The request must arrive at the validated TLS
+         *     Authorization headers, query parameters, target-origin input, and SPKI
+         *     input are rejected. Cookies are rejected on a cross-origin post; when the
+         *     source origin is the target origin itself (the token was exchanged on the
+         *     HTTPS origin because the plaintext side only redirects), that origin's
+         *     bootstrap cookies are ignored and the bootstrap session cookie is
+         *     cleared. The request must arrive at the validated TLS
          *     origin to which the handoff was bound. Success sets both an HttpOnly
          *     enrollment session cookie and a separate same-origin SPA-readable CSRF
          *     cookie, then redirects to the target origin root. No credential is
@@ -635,8 +994,10 @@ export interface paths {
          * @description Returns retained events newest first from the verified audit store.
          *     Service-wide events and events for currently registered workspaces are
          *     visible to a full-state owner; events naming an unregistered workspace
-         *     are filtered before pagination. The opaque cursor continues after the
-         *     last event in the preceding page. Configuration attempt, authorized,
+         *     are filtered before pagination, as are the optional `type`, `actor`,
+         *     `outcome`, `since`, and `until` filters. The opaque cursor continues
+         *     after the last event in the preceding page and is valid only with the
+         *     same filters. Configuration attempt, authorized,
          *     and terminal records remain separate evidence; a missing terminal is
          *     never interpreted as success or failure, and `indeterminate` remains a
          *     distinct recorded outcome.
@@ -866,9 +1227,39 @@ export interface paths {
          * @description Combines the managed configuration, immutable Module view, active
          *     deployment manifest, and live container status without exposing host
          *     paths. The strong ETag is the current managed-config generation and is
-         *     required by Module enable and disable actions.
+         *     required by Module enable and disable actions. Also readable in
+         *     bootstrap, where the first-run Module selection page uses each
+         *     Module's title, requirements, and icon flag.
          */
         get: operations["listWorkspaceModules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{ws}/modules/{module}/icon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+                module: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read a Module package's icon
+         * @description Returns the Module's logo for the selection page: the portal's site-wide
+         *     built-in icon theme picture of the Module's application (128px PNG)
+         *     first, so the console and the portal agree, then the icon shipped in the
+         *     Module package (SVG preferred, then PNG). SVG is served with a
+         *     sandboxing Content-Security-Policy so it can only render as an image.
+         */
+        get: operations["getWorkspaceModuleIcon"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1031,7 +1422,8 @@ export interface paths {
          *     `set` or `unset` state in the field metadata. When the configuration is
          *     already managed, the response carries the strong ETag that a subsequent
          *     PUT must copy byte-for-byte into If-Match. A first, unmanaged workspace
-         *     has no ETag. The response is never cacheable.
+         *     has no ETag. The response is never cacheable. Field `label` and `help`
+         *     follow the request's Accept-Language.
          */
         get: operations["getWorkspaceConfig"];
         /**
@@ -1432,10 +1824,301 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/service/workspaces/{ws}/applications/{application}/mail-address-transfer-ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+                application: "mail";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue a random one-use ticket, valid for at most fifteen seconds.
+         * @description Full state and direct TLS are required. Only the dedicated Mail Unix TLS listener admits this direction.
+         *     Registration fixes one Mail and one Portal service identity for the exact
+         *     workspace and resource mail. Reverse authority grants must use the same
+         *     identity pair in reverse. This proves machines only, never a person,
+         *     browser consent, address ownership, or authorization to create an account.
+         *     The ticket binds the exact direction, action, workspace and request bytes.
+         *     Each receiver authenticates separately with its own token. A token from
+         *     the other service is never forwarded. A correctly scoped consume is
+         *     terminal, including mismatch, expiry or revoked-source failure. Restart
+         *     loses all tickets. Capacity is 128; there is no unbounded token history.
+         *     Reverse authority expires no later than the original operation expiry.
+         *     The Mail callback must reread the original server-held session and tuple.
+         *     Tickets and original request body digests are private and are not audited.
+         */
+        post: operations["issueMailAddressTransferTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service/workspaces/{ws}/applications/{application}/mail-address-transfer-ticket/consume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+                application: "mail";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Consume once and independently revalidate both current service grants.
+         * @description Full state and direct TLS are required. Only the normal direct HTTPS listener admits this Portal direction.
+         *     Registration fixes one Mail and one Portal service identity for the exact
+         *     workspace and resource mail. Reverse authority grants must use the same
+         *     identity pair in reverse. This proves machines only, never a person,
+         *     browser consent, address ownership, or authorization to create an account.
+         *     The ticket binds the exact direction, action, workspace and request bytes.
+         *     Each receiver authenticates separately with its own token. A token from
+         *     the other service is never forwarded. A correctly scoped consume is
+         *     terminal, including mismatch, expiry or revoked-source failure. Restart
+         *     loses all tickets. Capacity is 128; there is no unbounded token history.
+         *     Reverse authority expires no later than the original operation expiry.
+         *     The Mail callback must reread the original server-held session and tuple.
+         *     Tickets and original request body digests are private and are not audited.
+         */
+        post: operations["consumeMailAddressTransferTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service/workspaces/{ws}/applications/{application}/mail-address-transfer-authority-ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+                application: "mail";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue a random one-use ticket, valid for at most fifteen seconds.
+         * @description Full state and direct TLS are required. Only the normal direct HTTPS listener admits this Portal direction.
+         *     Registration fixes one Mail and one Portal service identity for the exact
+         *     workspace and resource mail. Reverse authority grants must use the same
+         *     identity pair in reverse. This proves machines only, never a person,
+         *     browser consent, address ownership, or authorization to create an account.
+         *     The ticket binds the exact direction, action, workspace and request bytes.
+         *     Each receiver authenticates separately with its own token. A token from
+         *     the other service is never forwarded. A correctly scoped consume is
+         *     terminal, including mismatch, expiry or revoked-source failure. Restart
+         *     loses all tickets. Capacity is 128; there is no unbounded token history.
+         *     Reverse authority expires no later than the original operation expiry.
+         *     The Mail callback must reread the original server-held session and tuple.
+         *     Tickets and original request body digests are private and are not audited.
+         */
+        post: operations["issueMailAddressTransferAuthorityTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service/workspaces/{ws}/applications/{application}/mail-address-transfer-authority-ticket/consume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+                application: "mail";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Consume once and independently revalidate both current service grants.
+         * @description Full state and direct TLS are required. Only the dedicated Mail Unix TLS listener admits this direction.
+         *     Registration fixes one Mail and one Portal service identity for the exact
+         *     workspace and resource mail. Reverse authority grants must use the same
+         *     identity pair in reverse. This proves machines only, never a person,
+         *     browser consent, address ownership, or authorization to create an account.
+         *     The ticket binds the exact direction, action, workspace and request bytes.
+         *     Each receiver authenticates separately with its own token. A token from
+         *     the other service is never forwarded. A correctly scoped consume is
+         *     terminal, including mismatch, expiry or revoked-source failure. Restart
+         *     loses all tickets. Capacity is 128; there is no unbounded token history.
+         *     Reverse authority expires no later than the original operation expiry.
+         *     The Mail callback must reread the original server-held session and tuple.
+         *     Tickets and original request body digests are private and are not audited.
+         */
+        post: operations["consumeMailAddressTransferAuthorityTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        MailVerificationPublicBinding: {
+            desired_config_version: string;
+            deployment_id: string;
+            mail_artifact_id: string;
+            mail_version: string;
+            mail_revision: number;
+            /** Format: uri */
+            mail_origin: string;
+            /** Format: uri */
+            webmail_origin: string;
+            ingress_capacity_bytes: number;
+            limits: {
+                domains: string[];
+                max_additional: number;
+                max_aliases: number;
+                capacity_bytes: number;
+                send_per_minute: number;
+            };
+            sources: {
+                id: string;
+                generation: string;
+                /** @enum {string} */
+                provider: "worker-r2" | "cloud-relay";
+                /** @enum {string} */
+                mode: "active" | "draining";
+                /** Format: uri */
+                origin: string;
+                domains: string[];
+                capacity_bytes: number;
+                delivered_days: number;
+                notifications: boolean;
+            }[];
+            /** @description Present only for a managed direct receiving runtime without cloud sources; not public reachability. */
+            native_direct?: {
+                generation: string;
+                smtp_host: string;
+            };
+            outbound: {
+                default: string;
+                domains: {
+                    [key: string]: string;
+                };
+                profiles: {
+                    id: string;
+                    /** @enum {string} */
+                    provider: "direct" | "resend" | "smtp";
+                    host: string;
+                    port: number;
+                    /** @enum {string} */
+                    tls: "" | "starttls" | "tls";
+                    uses_authentication: boolean;
+                }[];
+            };
+        };
+        MailVerificationBindingResult: {
+            /** @constant */
+            schema: "anas.mail-runtime-binding/v1";
+            /** @enum {string} */
+            state: "complete" | "mismatch" | "unknown";
+            /** @enum {string} */
+            reason: "bound" | "workspace_unavailable" | "workspace_busy" | "configuration_transaction" | "runtime_transition" | "credential_rotation" | "managed_configuration_unavailable" | "frozen_artifact_unavailable" | "desired_not_applied" | "secret_not_applied" | "runtime_binding_unavailable" | "policy_not_applied" | "runtime_not_observed" | "runtime_ambiguous" | "runtime_not_healthy" | "runtime_binding_mismatch" | "configuration_changed" | "secret_changed" | "deployment_changed" | "artifact_changed" | "policy_changed" | "runtime_binding_changed" | "runtime_changed" | "receipt_unknown" | "receipt_expired" | "receipt_scope_mismatch" | "receipt_capacity" | "observation_unavailable" | "authorization_changed";
+            /** Format: date-time */
+            checked_at: string;
+            /** Format: date-time */
+            expires_at: string | null;
+            /** @description Private service transport only. */
+            receipt?: string;
+            binding?: components["schemas"]["MailVerificationPublicBinding"];
+        } & ({
+            /** @constant */
+            state?: "complete";
+            /** @constant */
+            reason?: "bound";
+            /** Format: date-time */
+            expires_at?: string;
+        } | {
+            /** @enum {unknown} */
+            state?: "mismatch" | "unknown";
+            expires_at?: null;
+        });
+        MailPublicationBindingResult: {
+            /** @constant */
+            schema: "anas.mail-publication-binding/v1";
+            /** @enum {string} */
+            state: "complete" | "mismatch" | "unknown";
+            /** @enum {string} */
+            reason: "bound" | "workspace_unavailable" | "workspace_busy" | "configuration_transaction" | "runtime_transition" | "credential_rotation" | "managed_configuration_unavailable" | "frozen_artifact_unavailable" | "desired_not_applied" | "secret_not_applied" | "runtime_binding_unavailable" | "policy_not_applied" | "runtime_not_observed" | "runtime_ambiguous" | "runtime_not_healthy" | "runtime_binding_mismatch" | "configuration_changed" | "secret_changed" | "deployment_changed" | "artifact_changed" | "policy_changed" | "runtime_binding_changed" | "runtime_changed" | "receipt_unknown" | "receipt_expired" | "receipt_scope_mismatch" | "receipt_capacity" | "observation_unavailable" | "authorization_changed" | "publication_binding_unknown" | "publication_binding_scope_mismatch" | "publication_binding_capacity" | "publication_binding_changed" | "publication_binding_revoked";
+            /** Format: date-time */
+            checked_at: string;
+            /**
+             * Format: date-time
+             * @description Exactly 60 seconds after checked_at.
+             */
+            expires_at?: string;
+            /** @description Private service transport only. */
+            handle?: string;
+            binding?: components["schemas"]["MailVerificationPublicBinding"];
+            /** @description The unchanged complete verification result; present only for bind. */
+            verification?: components["schemas"]["MailVerificationBindingResult"];
+        } & ({
+            /** @constant */
+            state?: "complete";
+            /** @constant */
+            reason?: "bound";
+        } | {
+            /** @enum {unknown} */
+            state?: "mismatch" | "unknown";
+            reason?: unknown;
+        });
+        MailAddressTransferTicket: {
+            /** @constant */
+            schema: "anas.mail-address-transfer-ticket/v1";
+            /** @enum {string} */
+            source: "mail" | "user_portal";
+            /** @enum {string} */
+            target: "mail" | "user_portal";
+            /** @enum {string} */
+            action: "inspect" | "review" | "authorize" | "commit" | "recover" | "authority";
+            body_sha256: string;
+            /** Format: date-time */
+            not_after?: string;
+            workspace: string;
+            /** @description Private one-use service transport only. */
+            ticket: string;
+            /** Format: date-time */
+            issued_at: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        MailAddressTransferMachine: {
+            /** @constant */
+            schema: "anas.mail-address-transfer-machine/v1";
+            /** @enum {string} */
+            source: "mail" | "user_portal";
+            /** @enum {string} */
+            target: "mail" | "user_portal";
+            /** @enum {string} */
+            action: "inspect" | "review" | "authorize" | "commit" | "recover" | "authority";
+            body_sha256: string;
+            /** Format: date-time */
+            not_after?: string;
+            workspace: string;
+            source_client_id: string;
+            target_client_id: string;
+            /** Format: date-time */
+            checked_at: string;
+        };
         IncusHostRequest: {
             /** @description Omission means false. Only accepted for the install plan/action; it never authorizes configure, enroll or uninstall effects. */
             skip?: boolean;
@@ -1762,12 +2445,18 @@ export interface components {
             session_interruption: boolean;
         };
         DeploymentPlanIAM: {
+            /** @description The IAM when one serves every bound protocol; null when identity.iam splits protocols across two IAMs. */
             provider: string | null;
+            /** @description The IAM serving each bound protocol, keyed by oidc or saml. */
+            providers: {
+                [key: string]: string;
+            };
             consumers: components["schemas"]["DeploymentPlanIAMConsumer"][];
         };
         DeploymentPlanIAMConsumer: {
             module: string;
             interface: string;
+            provider: string;
         };
         DeploymentDNSCredentialCompatibility: {
             left: string;
@@ -1983,12 +2672,14 @@ export interface components {
              * @enum {string}
              */
             certificate_issuer: "none" | "temporary" | "internal" | "acme";
+            /** @description Expiry (NotAfter) of the serving certificate, or null when no certificate is served. */
+            certificate_expires_at: components["schemas"]["NullableTimestamp"];
             console_state: components["schemas"]["ConsoleRuntimeState"];
             /**
-             * @description Physical listener that served this representation; the SPA uses it to avoid publishing local-login UI on the proxy entry.
+             * @description Physical listener that served this representation; the SPA uses it to avoid publishing local-login UI on the proxy entry. `local` is anasd's unix socket for the terminal `anas` command, which serves the direct route set.
              * @enum {string}
              */
-            listener: "direct" | "trusted_proxy";
+            listener: "direct" | "trusted_proxy" | "local";
             /** @description Server-derived direct-listener origins shown as plain recovery references, never as a local-login fallback link on the trusted-proxy origin. */
             direct_recovery_urls: string[];
             /**
@@ -2045,9 +2736,11 @@ export interface components {
         ConfigCandidate: {
             config: components["schemas"]["ConfigPublicDocument"];
             /**
-             * @description Map keyed only by schema-declared sensitive field path. Omission of
-             *     a path is treated as unchanged; supplied values must use exactly one
-             *     tagged operation.
+             * @description Map keyed by schema-declared sensitive field path, or by
+             *     `secrets.<KEY>` for a DNS provider credential the DNS registry names
+             *     (see ConfigField options credentials); such a value is stored as a
+             *     shared workspace secret. Omission of a path is treated as unchanged;
+             *     supplied values must use exactly one tagged operation.
              */
             sensitive?: {
                 [key: string]: components["schemas"]["ConfigSensitiveMutation"];
@@ -2091,7 +2784,48 @@ export interface components {
             edit_command?: string;
             effect: string;
             apply?: string;
+            /** @description Change-effect note for reviewers, not the parameter's meaning. */
             description?: string;
+            /** @description Parameter name in the language chosen from Accept-Language (zh-CN, zh-TW, en, ja, ko, fr, de, es; others read English). Omitted when the Module declares none. */
+            label?: string;
+            /** @description What the parameter does, in the same language as label. Omitted when the Module declares none. */
+            help?: string;
+            /**
+             * @description Settings section; `other` when undeclared.
+             * @enum {string}
+             */
+            group: "access" | "identity" | "storage" | "features" | "resources" | "schedule" | "logging" | "localization" | "credentials" | "integration" | "other";
+            /**
+             * @description Display shape only. Validation still follows type and constraints.
+             * @enum {string}
+             */
+            format_hint?: "list" | "size" | "duration" | "url" | "port" | "pair" | "json_object" | "iana_timezone" | "language_tag" | "locale" | "ipv4" | "dns_name";
+            /** @description Units offered for a size or duration field, sizes in binary multiples. An int field stores its value in the first unit; a string size stores the number followed by the size letter. */
+            units?: ("B" | "K" | "M" | "G" | "T" | "seconds" | "minutes" | "hours" | "days")[];
+            /** @description Folded away by default in the settings form. */
+            advanced: boolean;
+            /**
+             * @description Display names for choices, in the request language. For an enum they
+             *     label allowed_values; for a DNS engine's dns_provider they list the
+             *     providers the DNS registry maps for that engine. Absent when the
+             *     field has no named choices.
+             */
+            options?: {
+                value: string;
+                label: string;
+                /**
+                 * @description Workspace secrets this DNS provider needs for the engine, with
+                 *     whether each is stored. Write one through the candidate's
+                 *     sensitive map at `path` (`secrets.<KEY>`); values are never returned.
+                 */
+                credentials?: {
+                    key: string;
+                    path: string;
+                    optional: boolean;
+                    /** @enum {string} */
+                    state: "set" | "unset";
+                }[];
+            }[];
         } & unknown;
         ConfigChange: {
             path: string;
@@ -2201,8 +2935,18 @@ export interface components {
             message: string;
             detail?: components["schemas"]["JobErrorDetail"];
         };
+        /** @description Either the guarded changes that blocked an apply, or where a deployment activation failed (Module and Compose step). Command output is never included. Failures whose cause the operator must act on (Module update or sync, dependency resolution, a stale lock) also carry that cause as reason. */
         JobErrorDetail: {
-            blocked: string[];
+            /** @description Module whose activation failed. */
+            module?: string;
+            /**
+             * @description Compose step that failed for that Module, when known.
+             * @enum {string}
+             */
+            step?: "up" | "create" | "start" | "restart" | "run" | "exec" | "pull" | "build" | "stop" | "down" | "rm";
+            /** @description The failure's own explanation, for module_update_failed, module_sync_failed, module_cache_unavailable, resolution_failed, lock_stale and version_conflict. */
+            reason?: string;
+            blocked?: string[];
         };
         /** @description JSON object serialized in each SSE `job` event's data field. */
         JobEvent: {
@@ -2239,6 +2983,11 @@ export interface components {
         };
         WorkspaceListItem: {
             id: string;
+            /** @description Present when anasd offers its terminal socket. The account that owns the workspace directory and whether it is in the anas group, so the console can tell the owner to join it before terminal anas commands can run through anasd. */
+            terminal_owner?: {
+                account: string;
+                in_anas_group: boolean;
+            };
         };
         WorkspaceStatusResponse: {
             api_version: components["schemas"]["APIVersion"];
@@ -2302,10 +3051,10 @@ export interface components {
             predecessor: components["schemas"]["NullableString"];
             failure: components["schemas"]["NullableString"];
         };
-        /** @description Safe, path-free projection of an `anas.deployment/v1` manifest. */
+        /** @description Safe, path-free projection of an anas.deployment/v1 or v2 manifest. */
         Deployment: {
-            /** @constant */
-            api_version: "anas.deployment/v1";
+            /** @enum {string} */
+            api_version: "anas.deployment/v1" | "anas.deployment/v2" | "anas.deployment/v3" | "anas.deployment/v4";
             id: string;
             created_at: string;
             images_built: boolean;
@@ -2368,6 +3117,18 @@ export interface components {
             api_version: components["schemas"]["APIVersion"];
             workspace_id: string;
             active_deployment: components["schemas"]["NullableString"];
+            /** @description The runner's provider-selection rules. An exclusive capability has exactly one provider, written at config_path. */
+            capabilities: {
+                name: string;
+                /** @enum {string} */
+                selection: "explicit" | "auto";
+                exclusive: boolean;
+                config_path: string[];
+                /** @description Modules serving a deployment-level capability no Module consumes (dynamic DNS); empty when providers declare the capability. */
+                providers: string[];
+                /** @description Written at config_path when one of providers is selected and the value is unset. */
+                auto_value?: string;
+            }[];
             modules: components["schemas"]["ModuleState"][];
             next_cursor: components["schemas"]["NextCursor"];
         };
@@ -2446,6 +3207,41 @@ export interface components {
             containers: number;
             dependencies: string[];
             entry_points: components["schemas"]["ModuleManagementSurface"][];
+            /**
+             * @description The Module's application-catalog entries with display name and
+             *     summary resolved for Accept-Language, using the catalog fallback
+             *     order. Empty when the Module declares no application.
+             */
+            applications: components["schemas"]["ModuleApplication"][];
+            /** @description The Module's title in the request language from presentation.yml, else module.yml's. */
+            title: string;
+            description: string;
+            category: string;
+            /** @description Modules this one cannot run without (declared requires plus the default provider of a requires-one choice). */
+            requires: string[];
+            /** @description Capabilities, such as iam, that another selected Module has to provide. */
+            required_capabilities: string[];
+            provides: string[];
+            /** @description Whether GET .../modules/{module}/icon returns an icon. */
+            has_icon: boolean;
+            /** @description Interchangeable dependencies such as relational_database, met by any Module that provides one of the interfaces; optional ones are switched on by a Module parameter. */
+            contracts: {
+                name: string;
+                interfaces: string[];
+                default: string;
+                optional: boolean;
+            }[];
+            /** @description Package release quality; anything but release is not ready for production. */
+            lifecycle: string;
+            provides_contracts: {
+                name: string;
+                interface: string;
+            }[];
+        };
+        ModuleApplication: {
+            name: string;
+            display_name: string;
+            summary: string;
         };
         ModuleManagementSurface: {
             id: string;
@@ -2786,6 +3582,17 @@ export interface components {
         };
     };
     parameters: {
+        SetupStep: "packages" | "workspace";
+        /** @description Keep only events whose type starts with this prefix, for example `config.` or `deployment.apply`. */
+        AuditTypeFilter: string;
+        /** @description Keep only events whose actor contains this text, ignoring case. */
+        AuditActorFilter: string;
+        /** @description Keep only events with exactly this outcome. */
+        AuditOutcomeFilter: string;
+        /** @description Keep only events at or after this instant. */
+        AuditSinceFilter: string;
+        /** @description Keep only events before this instant. */
+        AuditUntilFilter: string;
         /** @description Exactly one canonical origin equal to the current request scheme and Host. */
         Origin: string;
         /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
@@ -2845,6 +3652,68 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    controlServiceManagedInstance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+                application: string;
+                instance: string;
+                action: "inspect" | "start" | "stop";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    deployment_id: string;
+                    request_id: string;
+                    timeout_seconds: number;
+                    /** @description Required for start/stop; obtained from inspect. */
+                    expected_generation?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Runtime observation confirmed after current-grant and audit checks. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deployment_id: string;
+                        instance: string;
+                        /** @enum {string} */
+                        state: "created" | "running" | "paused" | "restarting" | "removing" | "exited" | "dead";
+                        /** @enum {string} */
+                        health: "none" | "starting" | "healthy" | "unhealthy";
+                        generation: string;
+                        /** @description Frozen host limits and current filesystem space are ready for a fenced start. */
+                        limits_prepared?: boolean;
+                        /** @description Running generation has a verified startup proof and current local space protection. */
+                        limits_ready?: boolean;
+                        /** @enum {string} */
+                        limits_problem?: "space_low" | "limits_unavailable";
+                    };
+                };
+            };
+            400: components["responses"]["BadRequestProblem"];
+            401: components["responses"]["UnauthorizedProblem"];
+            403: components["responses"]["ForbiddenProblem"];
+            404: components["responses"]["NotFoundProblem"];
+            405: components["responses"]["PostMethodNotAllowedProblem"];
+            408: components["responses"]["RequestCanceledProblem"];
+            409: components["responses"]["ConflictProblem"];
+            413: components["responses"]["PayloadTooLargeProblem"];
+            415: components["responses"]["UnsupportedMediaTypeProblem"];
+            500: components["responses"]["InternalProblem"];
+            503: components["responses"]["ServiceUnavailableProblem"];
+            504: components["responses"]["DeadlineProblem"];
+        };
+    };
     readServiceApplicationCredential: {
         parameters: {
             query?: never;
@@ -2995,6 +3864,256 @@ export interface operations {
             504: components["responses"]["DeadlineProblem"];
         };
     };
+    readServiceUserdataLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    actor: string;
+                    /** @enum {string} */
+                    kind: "home" | "share" | "quota";
+                    /**
+                     * Format: uuid
+                     * @description Required for home; absent for share and quota.
+                     */
+                    anchor?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Current configured limit and kernel readback. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "home" | "share" | "quota";
+                        btrfs: boolean;
+                        quota_enabled: boolean;
+                        rescanning: boolean;
+                        /** Format: uuid */
+                        anchor?: string;
+                        configured_bytes: number;
+                        supported: boolean;
+                        usage_known: boolean;
+                        used_bytes: number;
+                        has_limit: boolean;
+                        enforced_bytes: number;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequestProblem"];
+            401: components["responses"]["UnauthorizedProblem"];
+            403: components["responses"]["ForbiddenProblem"];
+            404: components["responses"]["NotFoundProblem"];
+            405: components["responses"]["PostMethodNotAllowedProblem"];
+            408: components["responses"]["RequestCanceledProblem"];
+            409: components["responses"]["ConflictProblem"];
+            413: components["responses"]["PayloadTooLargeProblem"];
+            415: components["responses"]["UnsupportedMediaTypeProblem"];
+            500: components["responses"]["InternalProblem"];
+            503: components["responses"]["ServiceUnavailableProblem"];
+            504: components["responses"]["DeadlineProblem"];
+        };
+    };
+    applyServiceUserdataLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    actor: string;
+                    /** @enum {string} */
+                    kind: "home" | "share" | "quota";
+                    /**
+                     * Format: uuid
+                     * @description Required for home; absent for share and quota.
+                     */
+                    anchor?: string;
+                    /** @description Bytes for home or share; 0 removes the limit. */
+                    limit_bytes?: number;
+                    /** @description For kind quota only. False turns Btrfs quota accounting off and drops every kernel limit; Core keeps its record and writes the limits again after quotas are back on. */
+                    enabled?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Current configured limit and kernel readback. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "home" | "share" | "quota";
+                        btrfs: boolean;
+                        quota_enabled: boolean;
+                        rescanning: boolean;
+                        /** Format: uuid */
+                        anchor?: string;
+                        configured_bytes: number;
+                        supported: boolean;
+                        usage_known: boolean;
+                        used_bytes: number;
+                        has_limit: boolean;
+                        enforced_bytes: number;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequestProblem"];
+            401: components["responses"]["UnauthorizedProblem"];
+            403: components["responses"]["ForbiddenProblem"];
+            404: components["responses"]["NotFoundProblem"];
+            405: components["responses"]["PostMethodNotAllowedProblem"];
+            408: components["responses"]["RequestCanceledProblem"];
+            409: components["responses"]["ConflictProblem"];
+            413: components["responses"]["PayloadTooLargeProblem"];
+            415: components["responses"]["UnsupportedMediaTypeProblem"];
+            500: components["responses"]["InternalProblem"];
+            503: components["responses"]["ServiceUnavailableProblem"];
+            504: components["responses"]["DeadlineProblem"];
+        };
+    };
+    observeServiceMailVerificationBinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+                application: "mail";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "capture" | "revalidate";
+                    actor: string;
+                    operation_id: string;
+                    /** @description Private receipt; required only for revalidate. */
+                    receipt?: string;
+                } & ({
+                    /** @constant */
+                    action?: "capture";
+                } | {
+                    /** @constant */
+                    action?: "revalidate";
+                });
+            };
+        };
+        responses: {
+            /** @description Binding observation; mismatch and unknown never contain a usable receipt or binding. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailVerificationBindingResult"];
+                };
+            };
+            400: components["responses"]["BadRequestProblem"];
+            401: components["responses"]["UnauthorizedProblem"];
+            403: components["responses"]["ForbiddenProblem"];
+            404: components["responses"]["NotFoundProblem"];
+            405: components["responses"]["PostMethodNotAllowedProblem"];
+            408: components["responses"]["RequestCanceledProblem"];
+            413: components["responses"]["PayloadTooLargeProblem"];
+            415: components["responses"]["UnsupportedMediaTypeProblem"];
+            500: components["responses"]["InternalProblem"];
+            503: components["responses"]["ServiceUnavailableProblem"];
+            504: components["responses"]["DeadlineProblem"];
+        };
+    };
+    observeServiceMailPublicationBinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+                application: "mail";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "bind" | "observe";
+                    operation_id: string;
+                    source_id: string;
+                    generation: string;
+                    /** @constant */
+                    mode?: "nas-direct";
+                    actor?: string;
+                    /** @description Private receipt; required only for bind. */
+                    receipt?: string;
+                    /** @description Private handle; required only for observe. */
+                    handle?: string;
+                } & (({
+                    /** @constant */
+                    action?: "bind";
+                } | {
+                    /** @constant */
+                    action?: "observe";
+                }) & ({
+                    source_id?: unknown;
+                    generation?: unknown;
+                } | {
+                    /** @constant */
+                    source_id?: "";
+                    /** @constant */
+                    generation?: "";
+                }));
+            };
+        };
+        responses: {
+            /** @description Publication observation; mismatch and unknown never contain a handle, binding or verification. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailPublicationBindingResult"];
+                };
+            };
+            400: components["responses"]["BadRequestProblem"];
+            401: components["responses"]["UnauthorizedProblem"];
+            403: components["responses"]["ForbiddenProblem"];
+            404: components["responses"]["NotFoundProblem"];
+            405: components["responses"]["PostMethodNotAllowedProblem"];
+            408: components["responses"]["RequestCanceledProblem"];
+            413: components["responses"]["PayloadTooLargeProblem"];
+            415: components["responses"]["UnsupportedMediaTypeProblem"];
+            500: components["responses"]["InternalProblem"];
+            503: components["responses"]["ServiceUnavailableProblem"];
+            504: components["responses"]["DeadlineProblem"];
+        };
+    };
     configureServiceMailOutbound: {
         parameters: {
             query?: never;
@@ -3044,6 +4163,376 @@ export interface operations {
             409: components["responses"]["ConflictProblem"];
             413: components["responses"]["PayloadTooLargeProblem"];
             415: components["responses"]["UnsupportedMediaTypeProblem"];
+            500: components["responses"]["InternalProblem"];
+            503: components["responses"]["ServiceUnavailableProblem"];
+            504: components["responses"]["DeadlineProblem"];
+        };
+    };
+    getSetupStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Setup availability. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        api_version: components["schemas"]["APIVersion"];
+                        available: boolean;
+                        /** @enum {string} */
+                        reason?: "setup_disabled" | "host_actions_off" | "runtime_identity" | "workspace_registered" | "restart_required";
+                    };
+                };
+            };
+            400: components["responses"]["BadRequestProblem"];
+            401: components["responses"]["UnauthorizedProblem"];
+            403: components["responses"]["ForbiddenProblem"];
+            404: components["responses"]["NotFoundProblem"];
+            405: components["responses"]["GetMethodNotAllowedProblem"];
+            500: components["responses"]["InternalProblem"];
+            503: components["responses"]["ServiceUnavailableProblem"];
+        };
+    };
+    checkSetupHost: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Exactly one canonical origin equal to the current request scheme and Host. */
+                Origin: components["parameters"]["Origin"];
+                /** @description Opaque caller-selected key scoped to principal, method, canonical path, and workspace. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    path?: string;
+                    /** @description Account whose docker group membership is checked; defaults to the installation's default owner. */
+                    owner_uid?: number;
+                };
+            };
+        };
+        responses: {
+            202: components["responses"]["AcceptedHostActionJob"];
+            400: components["responses"]["BadRequestProblem"];
+            401: components["responses"]["UnauthorizedProblem"];
+            403: components["responses"]["ForbiddenProblem"];
+            404: components["responses"]["NotFoundProblem"];
+            405: components["responses"]["PostMethodNotAllowedProblem"];
+            408: components["responses"]["RequestCanceledProblem"];
+            409: components["responses"]["ConflictProblem"];
+            413: components["responses"]["PayloadTooLargeProblem"];
+            415: components["responses"]["UnsupportedMediaTypeProblem"];
+            429: components["responses"]["TooManyRequestsProblem"];
+            500: components["responses"]["InternalProblem"];
+            503: components["responses"]["ServiceUnavailableProblem"];
+            504: components["responses"]["DeadlineProblem"];
+        };
+    };
+    planSetupPackages: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Exactly one canonical origin equal to the current request scheme and Host. */
+                Origin: components["parameters"]["Origin"];
+                /** @description Opaque caller-selected key scoped to principal, method, canonical path, and workspace. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    docker_source: "distro" | "docker-ce";
+                    chinese_speedup?: boolean;
+                    /** @description Account added to the docker group when it is not a member; defaults to the installation's default owner. */
+                    owner_uid?: number;
+                };
+            };
+        };
+        responses: {
+            202: components["responses"]["AcceptedHostActionJob"];
+            400: components["responses"]["BadRequestProblem"];
+            401: components["responses"]["UnauthorizedProblem"];
+            403: components["responses"]["ForbiddenProblem"];
+            404: components["responses"]["NotFoundProblem"];
+            405: components["responses"]["PostMethodNotAllowedProblem"];
+            408: components["responses"]["RequestCanceledProblem"];
+            409: components["responses"]["ConflictProblem"];
+            413: components["responses"]["PayloadTooLargeProblem"];
+            415: components["responses"]["UnsupportedMediaTypeProblem"];
+            429: components["responses"]["TooManyRequestsProblem"];
+            500: components["responses"]["InternalProblem"];
+            503: components["responses"]["ServiceUnavailableProblem"];
+            504: components["responses"]["DeadlineProblem"];
+        };
+    };
+    planSetupWorkspace: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Exactly one canonical origin equal to the current request scheme and Host. */
+                Origin: components["parameters"]["Origin"];
+                /** @description Opaque caller-selected key scoped to principal, method, canonical path, and workspace. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    path: string;
+                    owner_uid: number;
+                    workspace_id: string;
+                    use_nonempty?: boolean;
+                    accept_non_btrfs?: boolean;
+                };
+            };
+        };
+        responses: {
+            202: components["responses"]["AcceptedHostActionJob"];
+            400: components["responses"]["BadRequestProblem"];
+            401: components["responses"]["UnauthorizedProblem"];
+            403: components["responses"]["ForbiddenProblem"];
+            404: components["responses"]["NotFoundProblem"];
+            405: components["responses"]["PostMethodNotAllowedProblem"];
+            408: components["responses"]["RequestCanceledProblem"];
+            409: components["responses"]["ConflictProblem"];
+            413: components["responses"]["PayloadTooLargeProblem"];
+            415: components["responses"]["UnsupportedMediaTypeProblem"];
+            429: components["responses"]["TooManyRequestsProblem"];
+            500: components["responses"]["InternalProblem"];
+            503: components["responses"]["ServiceUnavailableProblem"];
+            504: components["responses"]["DeadlineProblem"];
+        };
+    };
+    confirmSetupStep: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Exactly one canonical origin equal to the current request scheme and Host. */
+                Origin: components["parameters"]["Origin"];
+            };
+            path: {
+                step: components["parameters"]["SetupStep"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    plan_job_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Confirmation token returned once; plaintext is not persisted. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        api_version: string;
+                        token: string;
+                        binding_digest: string;
+                        /** Format: date-time */
+                        expires_at: string;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequestProblem"];
+            401: components["responses"]["UnauthorizedProblem"];
+            403: components["responses"]["ForbiddenProblem"];
+            404: components["responses"]["NotFoundProblem"];
+            405: components["responses"]["PostMethodNotAllowedProblem"];
+            408: components["responses"]["RequestCanceledProblem"];
+            409: components["responses"]["ConflictProblem"];
+            413: components["responses"]["PayloadTooLargeProblem"];
+            415: components["responses"]["UnsupportedMediaTypeProblem"];
+            429: components["responses"]["TooManyRequestsProblem"];
+            500: components["responses"]["InternalProblem"];
+            503: components["responses"]["ServiceUnavailableProblem"];
+            504: components["responses"]["DeadlineProblem"];
+        };
+    };
+    applySetupStep: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Exactly one canonical origin equal to the current request scheme and Host. */
+                Origin: components["parameters"]["Origin"];
+                /** @description Opaque caller-selected key scoped to principal, method, canonical path, and workspace. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                step: components["parameters"]["SetupStep"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    plan_job_id: string;
+                    confirmation_token: string;
+                };
+            };
+        };
+        responses: {
+            202: components["responses"]["AcceptedHostActionJob"];
+            400: components["responses"]["BadRequestProblem"];
+            401: components["responses"]["UnauthorizedProblem"];
+            403: components["responses"]["ForbiddenProblem"];
+            404: components["responses"]["NotFoundProblem"];
+            405: components["responses"]["PostMethodNotAllowedProblem"];
+            408: components["responses"]["RequestCanceledProblem"];
+            409: components["responses"]["ConflictProblem"];
+            413: components["responses"]["PayloadTooLargeProblem"];
+            415: components["responses"]["UnsupportedMediaTypeProblem"];
+            429: components["responses"]["TooManyRequestsProblem"];
+            500: components["responses"]["InternalProblem"];
+            503: components["responses"]["ServiceUnavailableProblem"];
+            504: components["responses"]["DeadlineProblem"];
+        };
+    };
+    getSetupJobLog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque durable job ID, never a workspace path or command argument. */
+                id: components["parameters"]["JobID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The last 256 KiB of the job's output; empty before the job writes any. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        api_version: components["schemas"]["APIVersion"];
+                        log: string;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequestProblem"];
+            401: components["responses"]["UnauthorizedProblem"];
+            403: components["responses"]["ForbiddenProblem"];
+            404: components["responses"]["NotFoundProblem"];
+            405: components["responses"]["GetMethodNotAllowedProblem"];
+            500: components["responses"]["InternalProblem"];
+            503: components["responses"]["ServiceUnavailableProblem"];
+        };
+    };
+    restartAfterSetup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Exactly one canonical origin equal to the current request scheme and Host. */
+                Origin: components["parameters"]["Origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description anasd restarts about one second later. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        api_version: string;
+                        restart_after: string;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequestProblem"];
+            401: components["responses"]["UnauthorizedProblem"];
+            403: components["responses"]["ForbiddenProblem"];
+            404: components["responses"]["NotFoundProblem"];
+            405: components["responses"]["PostMethodNotAllowedProblem"];
+            408: components["responses"]["RequestCanceledProblem"];
+            409: components["responses"]["ConflictProblem"];
+            413: components["responses"]["PayloadTooLargeProblem"];
+            415: components["responses"]["UnsupportedMediaTypeProblem"];
+            500: components["responses"]["InternalProblem"];
+            503: components["responses"]["ServiceUnavailableProblem"];
+            504: components["responses"]["DeadlineProblem"];
+        };
+    };
+    invokeHostRuntimeLimits: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Exactly one canonical origin equal to the current request scheme and Host. */
+                Origin: components["parameters"]["Origin"];
+                /** @description Opaque caller-selected key scoped to principal, method, canonical path, and workspace. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+                operation: "limits.prepare" | "quota.apply" | "limits.check";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @constant */
+                    schema: "anas.host-action.runtime-limits/v1";
+                    workspace_id: string;
+                    deployment_id: string;
+                    module: string;
+                    instance: string;
+                    generation: string;
+                    limits_digest: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Durable new or reused job; this is not a completion receipt. */
+            202: {
+                headers: {
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequestProblem"];
+            401: components["responses"]["UnauthorizedProblem"];
+            403: components["responses"]["ForbiddenProblem"];
+            404: components["responses"]["NotFoundProblem"];
+            405: components["responses"]["PostMethodNotAllowedProblem"];
+            408: components["responses"]["RequestCanceledProblem"];
+            409: components["responses"]["ConflictProblem"];
+            413: components["responses"]["PayloadTooLargeProblem"];
+            415: components["responses"]["UnsupportedMediaTypeProblem"];
+            429: components["responses"]["TooManyRequestsProblem"];
             500: components["responses"]["InternalProblem"];
             503: components["responses"]["ServiceUnavailableProblem"];
             504: components["responses"]["DeadlineProblem"];
@@ -3680,7 +5169,7 @@ export interface operations {
             /** @description The handoff was consumed, a TLS-only enrollment session was created, and the browser is redirected to the target origin root. */
             303: {
                 headers: {
-                    /** @description Two host-only cookies: HttpOnly `__Host-anas_enrollment_session` and SPA-readable `__Host-anas_enrollment_csrf`; both Secure; SameSite=Strict; Path=/; no Domain. */
+                    /** @description Two host-only cookies: HttpOnly `__Host-anas_enrollment_session` and SPA-readable `__Host-anas_enrollment_csrf`; both Secure; SameSite=Strict; Path=/; no Domain. A same-origin exchange also deletes the bootstrap session cookie. */
                     "Set-Cookie"?: string;
                     /** @description Absolute URL of the validated target origin root. */
                     Location?: string;
@@ -3853,6 +5342,16 @@ export interface operations {
                 limit?: components["parameters"]["Limit"];
                 /** @description Opaque cursor returned as `next_cursor` by the preceding page. */
                 cursor?: components["parameters"]["Cursor"];
+                /** @description Keep only events whose type starts with this prefix, for example `config.` or `deployment.apply`. */
+                type?: components["parameters"]["AuditTypeFilter"];
+                /** @description Keep only events whose actor contains this text, ignoring case. */
+                actor?: components["parameters"]["AuditActorFilter"];
+                /** @description Keep only events with exactly this outcome. */
+                outcome?: components["parameters"]["AuditOutcomeFilter"];
+                /** @description Keep only events at or after this instant. */
+                since?: components["parameters"]["AuditSinceFilter"];
+                /** @description Keep only events before this instant. */
+                until?: components["parameters"]["AuditUntilFilter"];
             };
             header?: never;
             path?: never;
@@ -4209,6 +5708,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModuleListResponse"];
+                };
+            };
+            400: components["responses"]["BadRequestProblem"];
+            401: components["responses"]["UnauthorizedProblem"];
+            403: components["responses"]["ForbiddenProblem"];
+            404: components["responses"]["NotFoundProblem"];
+            405: components["responses"]["GetMethodNotAllowedProblem"];
+            408: components["responses"]["RequestCanceledProblem"];
+            412: components["responses"]["PreconditionProblem"];
+            500: components["responses"]["InternalProblem"];
+            503: components["responses"]["ServiceUnavailableProblem"];
+            504: components["responses"]["DeadlineProblem"];
+        };
+    };
+    getWorkspaceModuleIcon: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+                module: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The icon file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/svg+xml": string;
+                    "image/png": string;
                 };
             };
             400: components["responses"]["BadRequestProblem"];
@@ -5207,6 +6741,210 @@ export interface operations {
             413: components["responses"]["PayloadTooLargeProblem"];
             415: components["responses"]["UnsupportedMediaTypeProblem"];
             429: components["responses"]["TooManyRequestsProblem"];
+            500: components["responses"]["InternalProblem"];
+            503: components["responses"]["ServiceUnavailableProblem"];
+            504: components["responses"]["DeadlineProblem"];
+        };
+    };
+    issueMailAddressTransferTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+                application: "mail";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @constant */
+                    source: "mail";
+                    /** @constant */
+                    target: "user_portal";
+                    /** @enum {string} */
+                    action: "inspect" | "review" | "authorize" | "commit" | "recover";
+                    body_sha256: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Private machine binding; never a personnel or delivery result. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailAddressTransferTicket"];
+                };
+            };
+            400: components["responses"]["BadRequestProblem"];
+            401: components["responses"]["UnauthorizedProblem"];
+            403: components["responses"]["ForbiddenProblem"];
+            404: components["responses"]["NotFoundProblem"];
+            405: components["responses"]["PostMethodNotAllowedProblem"];
+            408: components["responses"]["RequestCanceledProblem"];
+            413: components["responses"]["PayloadTooLargeProblem"];
+            415: components["responses"]["UnsupportedMediaTypeProblem"];
+            500: components["responses"]["InternalProblem"];
+            503: components["responses"]["ServiceUnavailableProblem"];
+            504: components["responses"]["DeadlineProblem"];
+        };
+    };
+    consumeMailAddressTransferTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+                application: "mail";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @constant */
+                    source: "mail";
+                    /** @constant */
+                    target: "user_portal";
+                    /** @enum {string} */
+                    action: "inspect" | "review" | "authorize" | "commit" | "recover";
+                    body_sha256: string;
+                    ticket: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Private machine binding; never a personnel or delivery result. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailAddressTransferMachine"];
+                };
+            };
+            400: components["responses"]["BadRequestProblem"];
+            401: components["responses"]["UnauthorizedProblem"];
+            403: components["responses"]["ForbiddenProblem"];
+            404: components["responses"]["NotFoundProblem"];
+            405: components["responses"]["PostMethodNotAllowedProblem"];
+            408: components["responses"]["RequestCanceledProblem"];
+            413: components["responses"]["PayloadTooLargeProblem"];
+            415: components["responses"]["UnsupportedMediaTypeProblem"];
+            500: components["responses"]["InternalProblem"];
+            503: components["responses"]["ServiceUnavailableProblem"];
+            504: components["responses"]["DeadlineProblem"];
+        };
+    };
+    issueMailAddressTransferAuthorityTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+                application: "mail";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @constant */
+                    source: "user_portal";
+                    /** @constant */
+                    target: "mail";
+                    /** @constant */
+                    action: "authority";
+                    body_sha256: string;
+                    /**
+                     * Format: date-time
+                     * @description Original operation authority expiry; never renewed by the callback.
+                     */
+                    not_after: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Private machine binding; never a personnel or delivery result. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailAddressTransferTicket"];
+                };
+            };
+            400: components["responses"]["BadRequestProblem"];
+            401: components["responses"]["UnauthorizedProblem"];
+            403: components["responses"]["ForbiddenProblem"];
+            404: components["responses"]["NotFoundProblem"];
+            405: components["responses"]["PostMethodNotAllowedProblem"];
+            408: components["responses"]["RequestCanceledProblem"];
+            413: components["responses"]["PayloadTooLargeProblem"];
+            415: components["responses"]["UnsupportedMediaTypeProblem"];
+            500: components["responses"]["InternalProblem"];
+            503: components["responses"]["ServiceUnavailableProblem"];
+            504: components["responses"]["DeadlineProblem"];
+        };
+    };
+    consumeMailAddressTransferAuthorityTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque ID of a workspace registered when the daemon started; never a filesystem path. */
+                ws: components["parameters"]["WorkspaceID"];
+                application: "mail";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @constant */
+                    source: "user_portal";
+                    /** @constant */
+                    target: "mail";
+                    /** @constant */
+                    action: "authority";
+                    body_sha256: string;
+                    /**
+                     * Format: date-time
+                     * @description Original operation authority expiry; never renewed by the callback.
+                     */
+                    not_after: string;
+                    ticket: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Private machine binding; never a personnel or delivery result. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailAddressTransferMachine"];
+                };
+            };
+            400: components["responses"]["BadRequestProblem"];
+            401: components["responses"]["UnauthorizedProblem"];
+            403: components["responses"]["ForbiddenProblem"];
+            404: components["responses"]["NotFoundProblem"];
+            405: components["responses"]["PostMethodNotAllowedProblem"];
+            408: components["responses"]["RequestCanceledProblem"];
+            413: components["responses"]["PayloadTooLargeProblem"];
+            415: components["responses"]["UnsupportedMediaTypeProblem"];
             500: components["responses"]["InternalProblem"];
             503: components["responses"]["ServiceUnavailableProblem"];
             504: components["responses"]["DeadlineProblem"];

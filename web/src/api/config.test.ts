@@ -31,9 +31,11 @@ describe("configuration API", () => {
       ),
     )
     vi.stubGlobal("fetch", fetch)
-    const result = await getWorkspaceConfig("main")
+    const result = await getWorkspaceConfig("main", "ja")
     expect(result.etag).toBe(`"${validator}"`)
     expect(fetch).toHaveBeenCalledOnce()
+    // Field labels come back in the console language (CONSOLEUX-R-034).
+    expect((fetch.mock.calls[0]?.[0] as Request).headers.get("Accept-Language")).toBe("ja")
   })
 
   it("sends same-origin CSRF for validation", async () => {
@@ -63,12 +65,13 @@ describe("configuration API", () => {
     vi.stubGlobal("window", { location: { origin: "https://nas.example" } })
     vi.stubGlobal("fetch", fetch)
 
-    await putWorkspaceConfig("main", { config: {} }, "csrf", true, `"${validator}"`)
+    await putWorkspaceConfig("main", { config: {} }, "csrf", true, `"${validator}"`, "de")
     let request = fetch.mock.calls[0]?.[0] as Request
     expect(request.headers.get("If-Match")).toBe(`"${validator}"`)
     expect(request.headers.has("If-None-Match")).toBe(false)
+    expect(request.headers.get("Accept-Language")).toBe("de")
 
-    await putWorkspaceConfig("main", { config: {} }, "csrf", false, null)
+    await putWorkspaceConfig("main", { config: {} }, "csrf", false, null, "de")
     request = fetch.mock.calls[1]?.[0] as Request
     expect(request.headers.get("If-None-Match")).toBe("*")
     expect(request.headers.has("If-Match")).toBe(false)

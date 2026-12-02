@@ -35,3 +35,6 @@ export function beginCredentialExposure(
   timer = environment.setTimer(expire, milliseconds)
   return stop
 }
+
+// Sections of the maintenance view; the shell shows them on separate pages.
+export type MaintenancePart = "host" | "snapshots" | "backups" | "localAdmins"

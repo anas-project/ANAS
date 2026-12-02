@@ -1,95 +1,119 @@
+// REQUIREMENTS: CONSOLEUX-R-006 CONSOLEUX-R-007 CONSOLEUX-R-008 CONSOLEUX-R-009 CONSOLEUX-R-010
 import { describe, expect, it } from "vitest"
 import { computed, effectScope, nextTick, ref } from "vue"
 
-import { consoleSections, guardSectionAccess, parseSection, sectionFromLocation, sectionHref, visibleSections, type ConsoleSection } from "./nav"
+import {
+  consolePages,
+  guardPageAccess,
+  pageGroups,
+  parseRoute,
+  resolveWorkspace,
+  routeHref,
+  visiblePages,
+  type ConsolePage,
+} from "./nav"
 
-describe("console navigation", () => {
-  it("accepts only known sections", () => {
-    expect(parseSection("#/audit")).toBe("audit")
-    expect(parseSection("audit")).toBe("audit")
-    expect(parseSection("#/does-not-exist")).toBeNull()
-    expect(parseSection("")).toBeNull()
-  })
-
-  it("falls back to the overview instead of rendering nothing", () => {
-    expect(sectionFromLocation("#/nope")).toBe("overview")
-    expect(sectionFromLocation("")).toBe("overview")
-    expect(sectionFromLocation("#/jobs")).toBe("jobs")
-  })
-
-  it("round-trips every section through its href", () => {
-    for (const section of consoleSections) {
-      expect(parseSection(sectionHref(section))).toBe(section)
+describe("console addresses", () => {
+  it("puts the workspace into the address and round-trips every page", () => {
+    for (const page of consolePages) {
+      expect(parseRoute(routeHref({ page, workspace: "main" }))).toEqual(page === "modules" ? { page, workspace: "main", tab: null, sub: null } : { page, workspace: "main", tab: null })
     }
+    expect(parseRoute("#/w/main/modules/lifecycle")).toEqual({ page: "modules", workspace: "main", tab: null, sub: null })
+    expect(parseRoute("#/w/main/modules/nextcloud")).toEqual({ page: "modules", workspace: "main", tab: "nextcloud", sub: null })
+    expect(parseRoute("#/w/main/modules/nextcloud/settings")).toEqual({ page: "modules", workspace: "main", tab: "nextcloud", sub: "settings" })
+    expect(parseRoute("#/w/main/modules/nextcloud/unknown")).toBeNull()
+    expect(parseRoute("#/w/main/modules/Bad-Name")).toBeNull()
+    expect(parseRoute("#/w/main/audit/a/b")).toBeNull()
+    expect(routeHref({ page: "modules", workspace: "main", tab: "nextcloud", sub: "commands" })).toBe("#/w/main/modules/nextcloud/commands")
+    expect(routeHref({ page: "modules", workspace: "main", tab: "nextcloud", sub: "overview" })).toBe("#/w/main/modules/nextcloud")
   })
 
-  it("hides sections whose routes the current session cannot reach", () => {
-    const anonymous = visibleSections({ canConfigure: false, authenticated: false, canRecoverJobs: false })
-    expect(anonymous).toEqual(["overview", "access"])
+  it("still opens older single-page addresses", () => {
+    expect(parseRoute("#/audit")).toEqual({ page: "audit", workspace: null, tab: null })
+    expect(parseRoute("#/maintenance")).toEqual({ page: "backups", workspace: null, tab: null })
+    expect(parseRoute("#/lifecycle")).toEqual({ page: "modules", workspace: null, tab: null })
+  })
 
-    const bootstrap = visibleSections({ canConfigure: true, authenticated: false, canRecoverJobs: true })
-    expect(bootstrap).toContain("config")
-    expect(bootstrap).not.toContain("audit")
-    expect(bootstrap).not.toContain("maintenance")
+  it("rejects unknown pages and malformed segments so the shell can fall back to the overview", () => {
+    expect(parseRoute("")).toBeNull()
+    expect(parseRoute("#/does-not-exist")).toBeNull()
+    expect(parseRoute("#/w/main/nope")).toBeNull()
+    expect(parseRoute("#/w/../config")).toBeNull()
+    expect(parseRoute("#/w/main/config/a/b")).toBeNull()
+  })
 
-    const owner = visibleSections({ canConfigure: true, authenticated: true, canRecoverJobs: true })
-    expect(owner).toEqual([...consoleSections])
+  it("keeps a requested workspace only when the daemon knows it", () => {
+    expect(resolveWorkspace("b", ["a", "b"])).toBe("b")
+    expect(resolveWorkspace("gone", ["a", "b"])).toBe("a")
+    expect(resolveWorkspace(null, [])).toBeNull()
+  })
+})
+
+describe("visible pages", () => {
+  it("shows no navigation without a session: the entry card is the whole console", () => {
+    expect(visiblePages({ session: "none", hasWorkspace: true, canRecoverJobs: true, hostActions: true })).toEqual([])
+  })
+
+  it("limits a bootstrap session to Module selection, configuration, deployment, jobs and access", () => {
+    expect(visiblePages({ session: "bootstrap", hasWorkspace: true, canRecoverJobs: true, hostActions: true }))
+      .toEqual(["overview", "modules", "config", "deployment", "jobs", "access"])
+  })
+
+  it("groups every page of a full session, with the host page only when host actions exist", () => {
+    const full = visiblePages({ session: "full", hasWorkspace: true, canRecoverJobs: true, hostActions: true })
+    expect(full).toEqual([...consolePages])
+    expect(visiblePages({ session: "full", hasWorkspace: true, canRecoverJobs: true, hostActions: false })).toContain("host")
+    expect(full.map((page) => pageGroups[page])).toEqual([
+      "none", "workspace", "workspace", "workspace", "workspace", "operations", "operations", "operations", "security", "security",
+    ])
   })
 })
 
 describe("navigation while restoring an existing owner session", () => {
   function fixture() {
     const scope = effectScope()
-    const section = ref<ConsoleSection>("maintenance")
+    const page = ref<ConsolePage>("backups")
     const recovering = ref(true)
     const owner = ref(false)
-    const workspacesKnown = ref(false)
-    const available = computed(() => visibleSections({ canConfigure: owner.value,
-      authenticated: owner.value, canRecoverJobs: workspacesKnown.value }))
-    scope.run(() => guardSectionAccess(section, available, recovering))
-    return { scope, section, recovering, owner, workspacesKnown }
+    const denied: ConsolePage[] = []
+    const available = computed(() =>
+      visiblePages({ session: owner.value ? "full" : "bootstrap", hasWorkspace: true, canRecoverJobs: true, hostActions: false }))
+    scope.run(() => guardPageAccess(page, available, recovering, (target) => denied.push(target)))
+    return { scope, page, recovering, owner, denied }
   }
 
-  it("keeps a deep link across system discovery until the actual session is restored", async () => {
+  it("keeps a deep link until the actual session is restored", async () => {
     const f = fixture()
     try {
-      f.workspacesKnown.value = true
       await nextTick()
-      expect(f.section.value).toBe("maintenance")
+      expect(f.page.value).toBe("backups")
       f.owner.value = true
       f.recovering.value = false
       await nextTick()
-      expect(f.section.value).toBe("maintenance")
+      expect(f.page.value).toBe("backups")
+      expect(f.denied).toEqual([])
     } finally { f.scope.stop() }
   })
 
-  it("rejects a private deep link when session recovery finishes unauthenticated", async () => {
+  it("redirects to the overview and reports the denied page once recovery settles without access", async () => {
     const f = fixture()
     try {
       f.recovering.value = false
       await nextTick()
-      expect(f.section.value).toBe("overview")
-      f.section.value = "maintenance"
-      await nextTick()
-      expect(f.section.value).toBe("overview")
+      expect(f.page.value).toBe("overview")
+      expect(f.denied).toEqual(["backups"])
     } finally { f.scope.stop() }
   })
 
-  it("leaves public navigation intact and still redirects after owner access is lost", async () => {
+  it("redirects after owner access is lost", async () => {
     const f = fixture()
     try {
-      f.section.value = "access"
-      f.recovering.value = false
-      await nextTick()
-      expect(f.section.value).toBe("access")
       f.owner.value = true
+      f.recovering.value = false
       await nextTick()
-      f.section.value = "maintenance"
-      await nextTick()
-      expect(f.section.value).toBe("maintenance")
       f.owner.value = false
       await nextTick()
-      expect(f.section.value).toBe("overview")
+      expect(f.page.value).toBe("overview")
     } finally { f.scope.stop() }
   })
 })

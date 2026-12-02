@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// REQUIREMENTS: CONSOLE-R-047 CONSOLE-R-123 CONSOLE-R-127 CONSOLE-R-132 CONSOLE-R-133 CONSOLE-R-144 CONSOLE-R-149 CONSOLE-R-150
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
+// REQUIREMENTS: CONSOLEUX-R-019 CONSOLEUX-R-021 CONSOLE-R-047 CONSOLE-R-123 CONSOLE-R-127 CONSOLE-R-132 CONSOLE-R-133 CONSOLE-R-144 CONSOLE-R-149 CONSOLE-R-150
+import { computed, onBeforeUnmount, onMounted, ref, watch, toRef } from "vue"
 
 import { newIdempotencyKey } from "../api/deployment"
 import {
@@ -25,14 +25,21 @@ import {
   type TerminalActionRequest,
 } from "../api/maintenance"
 import { APIProblemError, problemMessage } from "../api/problems"
+import { formatBytes } from "../i18n/format"
 import { messages, type Locale } from "../i18n/messages"
-import { beginCredentialExposure } from "./model"
+import { beginCredentialExposure, type MaintenancePart } from "./model"
 import IncusHostActions from "./IncusHostActions.vue"
+import StepUpDialog from "../components/StepUpDialog.vue"
+import ModalDialog from "../components/ModalDialog.vue"
+import StatusBadge from "../components/StatusBadge.vue"
+import { formatDateTime } from "../i18n/format"
+import EmptyState from "../components/EmptyState.vue"
+import SkeletonList from "../components/SkeletonList.vue"
 
 type BackupMode = NonNullable<BackupPlanRequest["mode"]>
 
 const props = defineProps<{
-  workspaceIds: string[]
+  workspaceId: string
   backupTargetIds: string[]
   csrf: string
   locale: Locale
@@ -40,10 +47,15 @@ const props = defineProps<{
   hostActionsAvailable: boolean
   hostProvisionAvailable: boolean
   hostImagePruneAvailable: boolean
+  // Which sections this page shows; the shell splits maintenance across the
+  // backups, host and Module administrator pages.
+  parts: readonly MaintenancePart[]
+  // A Module detail page shows only that Module's administrators.
+  module?: string
 }>()
 const emit = defineEmits<{ jobCreated: [jobID: string] }>()
 
-const selectedWorkspace = ref(props.workspaceIds[0] ?? "")
+const selectedWorkspace = toRef(props, "workspaceId")
 const selectedBackupTarget = ref(props.backupTargetIds[0] ?? "")
 const snapshots = ref<SnapshotRecord[]>([])
 const backups = ref<BackupRecord[]>([])
@@ -57,7 +69,9 @@ const backupNoStop = ref(false)
 const backupSkipUserData = ref(false)
 const backupPlan = ref<BackupPlanResponse | null>(null)
 const descriptor = ref<TerminalActionDescriptor | null>(null)
-const ownerPassword = ref("")
+const revealTarget = ref<LocalAdminRecord | null>(null)
+const snapshotDialogOpen = ref(false)
+const loaded = ref(false)
 const revealed = ref<LocalAdminReveal | null>(null)
 const queuedJobID = ref("")
 const busy = ref(false)
@@ -74,6 +88,10 @@ const descriptorTarget = computed(() => {
   return target.snapshot_id ?? target.backup_id ?? target.backup_plan_id ?? target.backup_target_id ?? "—"
 })
 
+function shows(part: MaintenancePart): boolean {
+  return props.parts.includes(part)
+}
+
 function showError(error: unknown): void {
   errorCode.value = error instanceof APIProblemError ? error.code : "request_failed"
 }
@@ -81,7 +99,6 @@ function showError(error: unknown): void {
 function clearCredential(): void {
   if (revealed.value !== null) revealed.value.password = ""
   revealed.value = null
-  ownerPassword.value = ""
   stopCredentialExposure?.()
   stopCredentialExposure = null
 }
@@ -97,16 +114,18 @@ async function load(): Promise<void> {
   loading.value = true
   errorCode.value = null
   try {
-    const [snapshotResult, adminResult] = await Promise.all([
-      listSnapshots(selectedWorkspace.value),
-      listLocalAdmins(selectedWorkspace.value),
-    ])
-    if (snapshotResult.workspace_id !== selectedWorkspace.value || adminResult.workspace_id !== selectedWorkspace.value) {
-      throw new APIProblemError({ code: "maintenance_response_invalid" })
+    if (shows("snapshots")) {
+      const snapshotResult = await listSnapshots(selectedWorkspace.value)
+      if (snapshotResult.workspace_id !== selectedWorkspace.value) throw new APIProblemError({ code: "maintenance_response_invalid" })
+      snapshots.value = snapshotResult.snapshots
     }
-    snapshots.value = snapshotResult.snapshots
-    admins.value = adminResult.accounts
-    await loadBackupList()
+    if (shows("localAdmins")) {
+      const adminResult = await listLocalAdmins(selectedWorkspace.value)
+      if (adminResult.workspace_id !== selectedWorkspace.value) throw new APIProblemError({ code: "maintenance_response_invalid" })
+      admins.value = props.module === undefined ? adminResult.accounts : adminResult.accounts.filter((account) => account.module === props.module)
+    }
+    if (shows("backups")) await loadBackupList()
+    loaded.value = true
   } catch (error) {
     snapshots.value = []
     admins.value = []
@@ -140,6 +159,7 @@ async function queueSnapshotCreate(): Promise<void> {
     const response = await createSnapshot(selectedWorkspace.value, snapshotLabel.value, includeSnapshotUserData.value, props.csrf, newIdempotencyKey())
     snapshotLabel.value = ""
     includeSnapshotUserData.value = false
+    snapshotDialogOpen.value = false
     recordJob(response.job.id)
   } catch (error) {
     showError(error)
@@ -261,10 +281,24 @@ async function rotate(account: LocalAdminRecord): Promise<void> {
   }
 }
 
-async function reveal(account: LocalAdminRecord): Promise<void> {
-  if (busy.value || (localAuthentication.value && ownerPassword.value === "")) return
-  const password = ownerPassword.value
-  ownerPassword.value = ""
+// With a local owner the password is asked for in a dialog right when it is
+// needed (CONSOLEUX-R-019); a proxy identity proves recent sign-in itself.
+function askReveal(account: LocalAdminRecord): void {
+  if (busy.value) return
+  errorCode.value = null
+  if (localAuthentication.value) revealTarget.value = account
+  else void reveal(account, "")
+}
+
+async function revealWithPassword(password: string): Promise<void> {
+  const account = revealTarget.value
+  if (account === null) return
+  await reveal(account, password)
+  if (errorCode.value === null) revealTarget.value = null
+}
+
+async function reveal(account: LocalAdminRecord, password: string): Promise<void> {
+  if (busy.value) return
   clearCredential()
   busy.value = true
   errorCode.value = null
@@ -289,9 +323,6 @@ async function reveal(account: LocalAdminRecord): Promise<void> {
   }
 }
 
-watch(() => props.workspaceIds, (ids) => {
-  if (!ids.includes(selectedWorkspace.value)) selectedWorkspace.value = ids[0] ?? ""
-})
 watch(() => props.backupTargetIds, (ids) => {
   if (!ids.includes(selectedBackupTarget.value)) selectedBackupTarget.value = ids[0] ?? ""
 })
@@ -310,21 +341,14 @@ onBeforeUnmount(clearCredential)
 
 <template>
   <section class="deployment-card maintenance-card" aria-live="polite" data-workspace-maintenance>
-    <div class="config-heading">
+    <div v-if="shows('snapshots') || shows('backups')" class="config-heading">
       <div>
-        <p class="eyebrow">M4</p>
         <h2>{{ text.maintenanceTitle }}</h2>
         <p>{{ text.maintenanceHelp }}</p>
       </div>
-      <label class="workspace-picker">
-        <span>{{ text.workspace }}</span>
-        <select v-model="selectedWorkspace" :disabled="busy || loading">
-          <option v-for="workspace in workspaceIds" :key="workspace" :value="workspace">{{ workspace }}</option>
-        </select>
-      </label>
     </div>
 
-    <div class="config-actions">
+    <div v-if="!shows('host')" class="config-actions">
       <button type="button" class="secondary-button" :disabled="busy || loading" @click="load">
         {{ loading ? text.maintenanceLoading : text.reloadConfig }}
       </button>
@@ -332,7 +356,7 @@ onBeforeUnmount(clearCredential)
     <p v-if="errorCode" class="error-message" role="alert"><strong>{{ text.errorTitle }}</strong> {{ errorText }}</p>
     <p v-if="queuedJobID" role="status">{{ text.maintenanceJobQueued }} <code>{{ queuedJobID }}</code></p>
 
-    <section v-if="hostActionsAvailable" class="maintenance-section">
+    <section v-if="shows('host') && hostActionsAvailable" class="maintenance-section">
       <h3>{{ text.incusPreflightTitle }}</h3>
       <p class="muted">{{ text.incusPreflightHelp }}</p>
       <div class="maintenance-form-row">
@@ -343,21 +367,42 @@ onBeforeUnmount(clearCredential)
       <IncusHostActions v-if="hostProvisionAvailable || hostImagePruneAvailable" :workspace="selectedWorkspace" :csrf="csrf" :locale="locale" :disabled="busy || loading" :provision-available="hostProvisionAvailable" :image-prune-available="hostImagePruneAvailable" @job-created="recordJob" />
     </section>
 
-    <section class="maintenance-section">
-      <h3>{{ text.snapshotTitle }}</h3>
-      <p class="muted">{{ text.snapshotHelp }}</p>
-      <div class="maintenance-form-row">
-        <label>{{ text.snapshotLabel }}<input v-model="snapshotLabel" type="text" :disabled="busy" /></label>
-        <label class="checkbox-line"><input v-model="includeSnapshotUserData" type="checkbox" :disabled="busy" /> {{ text.snapshotIncludeUserData }}</label>
-        <button type="button" class="primary-button" :disabled="busy" @click="queueSnapshotCreate">{{ text.snapshotCreate }}</button>
-      </div>
-      <div class="maintenance-form-row">
+    <section v-if="shows('snapshots')" class="maintenance-section">
+      <header class="section-header">
+        <div>
+          <h3>{{ text.snapshotTitle }}</h3>
+          <p class="muted">{{ text.snapshotHelp }}</p>
+        </div>
+        <button type="button" class="primary-button" :disabled="busy" @click="snapshotDialogOpen = true">{{ text.snapshotCreate }}</button>
+      </header>
+      <ModalDialog :open="snapshotDialogOpen" :title="text.snapshotCreate" :close-label="text.cancel" @close="snapshotDialogOpen = false">
+        <form class="auth-form" @submit.prevent="queueSnapshotCreate">
+          <label class="field"><span>{{ text.snapshotLabel }}</span><input v-model="snapshotLabel" type="text" :disabled="busy" /></label>
+          <label class="checkbox-line"><input v-model="includeSnapshotUserData" type="checkbox" :disabled="busy" /> {{ text.snapshotIncludeUserData }}</label>
+          <p v-if="errorCode" class="error-message" role="alert">{{ errorText }}</p>
+          <div class="dialog-actions">
+            <button type="button" class="secondary-button" @click="snapshotDialogOpen = false">{{ text.cancel }}</button>
+            <button type="submit" class="primary-button" :disabled="busy">{{ text.snapshotCreate }}</button>
+          </div>
+        </form>
+      </ModalDialog>
+      <SkeletonList v-if="loading && !loaded" :label="text.maintenanceLoading" />
+      <EmptyState v-else-if="loaded && snapshots.length === 0" :title="text.snapshotEmpty" :help="text.snapshotEmptyHelp" />
+      <div v-else class="maintenance-form-row">
         <label class="checkbox-line"><input v-model="restoreSnapshotUserData" type="checkbox" /> {{ text.snapshotRestoreUserData }}</label>
         <label class="checkbox-line"><input v-model="forceSnapshotDelete" type="checkbox" /> {{ text.snapshotForceDelete }}</label>
       </div>
       <ul class="maintenance-list">
         <li v-for="snapshot in snapshots" :key="snapshot.id">
-          <div><strong>{{ snapshot.id }}</strong> · {{ snapshot.kind }} · {{ snapshot.healthy ? text.healthy : text.unhealthy }} · {{ snapshot.includes_userdata ? text.userdataIncluded : text.userdataExcluded }}</div>
+          <div>
+            <strong>{{ snapshot.label || snapshot.id }}</strong>
+            <span class="row-sub"><code>{{ snapshot.id }}</code> · {{ snapshot.kind }} · <time :datetime="snapshot.created_at">{{ formatDateTime(locale, snapshot.created_at) }}</time></span>
+            <span class="badge-stack">
+              <StatusBadge :state="snapshot.healthy ? 'healthy' : 'unhealthy'" :text="text" />
+              <span class="status-badge tone-muted">{{ snapshot.includes_userdata ? text.userdataIncluded : text.userdataExcluded }}</span>
+              <span v-if="snapshot.pinned" class="status-badge tone-info"><span aria-hidden="true">◆</span> {{ text.snapshotPinned }}</span>
+            </span>
+          </div>
           <div class="config-actions">
             <button type="button" class="text-button" :disabled="busy" @click="queueSnapshotAction(snapshot, snapshot.pinned ? 'unpin' : 'pin')">{{ snapshot.pinned ? text.snapshotUnpin : text.snapshotPin }}</button>
             <button type="button" class="text-button" :disabled="busy" @click="queueSnapshotAction(snapshot, 'verify')">{{ text.verify }}</button>
@@ -368,10 +413,10 @@ onBeforeUnmount(clearCredential)
       </ul>
     </section>
 
-    <section class="maintenance-section">
+    <section v-if="shows('backups')" class="maintenance-section">
       <h3>{{ text.backupTitle }}</h3>
       <p class="muted">{{ text.backupHelp }}</p>
-      <p v-if="backupTargetIds.length === 0" class="draft-notice">{{ text.backupNoTargets }}</p>
+      <EmptyState v-if="backupTargetIds.length === 0" :title="text.backupNoTargets" :help="text.backupNoTargetsHelp" />
       <div v-else class="maintenance-form-row">
         <label>{{ text.backupTarget }}
           <select v-model="selectedBackupTarget" :disabled="busy">
@@ -389,13 +434,21 @@ onBeforeUnmount(clearCredential)
       </div>
       <article v-if="backupPlan" class="plan-preview">
         <h4>{{ text.backupPlanResult }}</h4>
-        <p>{{ text.backupRecommended }} <strong>{{ backupPlan.capabilities.recommended || text.none }}</strong> · {{ text.backupTransfer }} {{ backupPlan.plan.transfer_bytes }}</p>
+        <p>{{ text.backupRecommended }} <strong>{{ backupPlan.capabilities.recommended || text.none }}</strong> · {{ text.backupTransfer }} {{ formatBytes(props.locale, backupPlan.plan.transfer_bytes) }}</p>
         <p>{{ text.backupIncludes }} {{ backupPlan.plan.includes.join(", ") }}</p>
         <button type="button" class="secondary-button" :disabled="busy" @click="showBackupCreate">{{ text.showBackupCreateCommand }}</button>
       </article>
+      <EmptyState v-if="loaded && backupTargetIds.length && backups.length === 0" :title="text.backupEmpty" :help="text.backupEmptyHelp" />
       <ul class="maintenance-list">
         <li v-for="backup in backups" :key="backup.id">
-          <div><strong>{{ backup.id }}</strong> · {{ backup.mode }} · {{ backup.complete ? text.complete : text.incomplete }} · {{ backup.includes_userdata ? text.userdataIncluded : text.userdataExcluded }}</div>
+          <div>
+            <strong><time :datetime="backup.created_at">{{ formatDateTime(locale, backup.created_at) }}</time></strong>
+            <span class="row-sub"><code>{{ backup.id }}</code> · {{ backup.mode }} · {{ formatBytes(locale, backup.size_bytes) }}</span>
+            <span class="badge-stack">
+              <StatusBadge :state="backup.complete && !backup.chain_broken ? 'succeeded' : 'failed'" :text="text" />
+              <span class="status-badge tone-muted">{{ backup.includes_userdata ? text.userdataIncluded : text.userdataExcluded }}</span>
+            </span>
+          </div>
           <div class="config-actions">
             <button type="button" class="text-button" :disabled="busy" @click="showBackupAction(backup, 'backup.restore')">{{ text.showRestoreCommand }}</button>
             <button type="button" class="text-button" :disabled="busy" @click="showBackupAction(backup, 'backup.verify')">{{ text.showVerifyCommand }}</button>
@@ -404,19 +457,18 @@ onBeforeUnmount(clearCredential)
       </ul>
     </section>
 
-    <section class="maintenance-section">
+    <section v-if="shows('localAdmins')" class="maintenance-section">
       <h3>{{ text.localAdminTitle }}</h3>
       <p class="muted">{{ text.localAdminHelp }}</p>
-      <label v-if="localAuthentication" class="step-up-form">{{ text.stepUpPassword }}
-        <input v-model="ownerPassword" type="password" autocomplete="current-password" :disabled="busy" />
-      </label>
-      <p v-else class="muted">{{ text.proxyStepUpHelp }}</p>
+      <p v-if="!localAuthentication" class="muted">{{ text.proxyStepUpHelp }}</p>
+      <SkeletonList v-if="loading && !loaded" :label="text.maintenanceLoading" />
+      <EmptyState v-else-if="loaded && admins.length === 0" :title="text.localAdminEmpty" />
       <ul class="maintenance-list">
         <li v-for="account in admins" :key="account.target_id">
           <div><strong>{{ account.module }} / {{ account.account }}</strong> · {{ account.username }} · {{ account.purpose }}</div>
           <div class="config-actions">
             <button type="button" class="text-button" :disabled="busy" @click="rotate(account)">{{ text.localAdminRotate }}</button>
-            <button type="button" class="text-button" :disabled="busy || (localAuthentication && ownerPassword === '')" @click="reveal(account)">{{ text.localAdminReveal }}</button>
+            <button type="button" class="text-button" :disabled="busy" @click="askReveal(account)">{{ text.localAdminReveal }}</button>
           </div>
         </li>
       </ul>
@@ -426,6 +478,18 @@ onBeforeUnmount(clearCredential)
         <span>{{ text.password }} <code>{{ revealed.password }}</code></span>
         <button type="button" class="text-button" @click="clearCredential">{{ text.clearCredential }}</button>
       </aside>
+      <StepUpDialog
+        :open="revealTarget !== null"
+        :title="revealTarget ? `${text.localAdminReveal} · ${revealTarget.module} / ${revealTarget.account}` : ''"
+        :help="text.stepUpDialogHelp"
+        :password-label="text.stepUpPassword"
+        :confirm-label="text.localAdminReveal"
+        :cancel-label="text.cancel"
+        :busy="busy"
+        :error="revealTarget && errorCode ? errorText : ''"
+        @submit="revealWithPassword"
+        @cancel="revealTarget = null"
+      />
     </section>
 
     <section v-if="descriptor" class="terminal-descriptor" data-terminal-descriptor>

@@ -4,7 +4,6 @@ import type { components } from "../api/schema"
 import {
   confirmsRiskyApply,
   guardedChangeBlockers,
-  riskyConfirmationWord,
   sortedNestedEntries,
   terminalJobStatus,
 } from "./model"
@@ -29,10 +28,11 @@ function job(error?: JobDetail["error"]): JobDetail {
 
 describe("deployment UI model", () => {
   it("requires the exact short risky confirmation word", () => {
-    expect(confirmsRiskyApply(riskyConfirmationWord)).toBe(true)
-    expect(confirmsRiskyApply(` ${riskyConfirmationWord} `)).toBe(true)
-    expect(confirmsRiskyApply("apply")).toBe(false)
-    expect(confirmsRiskyApply("")).toBe(false)
+    expect(confirmsRiskyApply("main", "main")).toBe(true)
+    expect(confirmsRiskyApply(" main ", "main")).toBe(true)
+    expect(confirmsRiskyApply("Main", "main")).toBe(false)
+    expect(confirmsRiskyApply("APPLY", "main")).toBe(false)
+    expect(confirmsRiskyApply("", "")).toBe(false)
   })
 
   it("projects every guarded-change blocker without rewriting it", () => {

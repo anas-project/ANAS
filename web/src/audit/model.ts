@@ -1,4 +1,4 @@
-// REQUIREMENTS: CONSOLE-R-128 CONSOLE-R-153 CONSOLE-R-180
+// REQUIREMENTS: CONSOLE-R-128 CONSOLE-R-153 CONSOLE-R-180 CONSOLEUX-R-029
 import type { AuditEvent } from "../api/audit"
 
 export interface VisibleAuditEvent {
@@ -58,4 +58,16 @@ export function appendAuditPage(
     merged.push(visibleAuditEvent(event))
   }
   return merged.sort((left, right) => right.sequence - left.sequence)
+}
+
+// Date inputs give local calendar days; the range covers both whole days in
+// the browser's time zone and is sent to the server as UTC instants.
+export function auditDateRange(from: string, to: string): { since?: string; until?: string } {
+  const range: { since?: string; until?: string } = {}
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/
+  const start = day.exec(from)
+  if (start) range.since = new Date(Number(start[1]), Number(start[2]) - 1, Number(start[3])).toISOString()
+  const end = day.exec(to)
+  if (end) range.until = new Date(Number(end[1]), Number(end[2]) - 1, Number(end[3]) + 1).toISOString()
+  return range
 }

@@ -47,6 +47,12 @@ export function visibleJobEvent(event: JobEvent): VisibleJobEvent {
       const current = typeof data.current === "number" ? data.current : null
       const total = typeof data.total === "number" ? data.total : null
       text = current !== null && total !== null ? `${data.phase} ${current}/${total}` : data.phase
+      // The item (the Module being fetched) makes the list read as a log.
+      if (typeof data.item === "string" && data.item !== "") text = `${text} · ${data.item}`
+    } else if (event.kind === "failed" && typeof data.error === "object" && data.error !== null) {
+      const error = data.error as { code?: unknown; detail?: { reason?: unknown } }
+      const reason = typeof error.detail?.reason === "string" ? error.detail.reason : ""
+      text = [typeof error.code === "string" ? error.code : "failed", reason].filter((part) => part !== "").join(" · ")
     }
   }
   return { id: event.id, kind: event.kind, text }

@@ -19,8 +19,10 @@ describe("Module management API", () => {
       api_version: "anas.dev/api/v1", workspace_id: "main", active_deployment: null, modules: [],
     }, 200, { ETag: `"${validator}"` }))
     vi.stubGlobal("fetch", fetch)
-    const result = await getWorkspaceModules("main")
+    const result = await getWorkspaceModules("main", "ja")
     expect(result.etag).toBe(`"${validator}"`)
+    // CONSOLEUX-R-051: catalog text is chosen by the console language.
+    expect((fetch.mock.calls[0]?.[0] as Request).headers.get("Accept-Language")).toBe("ja")
   })
 
   it("queues source updates with CSRF and idempotency", async () => {

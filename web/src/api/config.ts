@@ -31,9 +31,11 @@ function validatorETag(validator: string): string {
   return `"${validator}"`
 }
 
-export async function getWorkspaceConfig(workspace: string): Promise<ConfigSnapshotResult> {
+// Field labels and help come back in this language (CONSOLEUX-R-034).
+export async function getWorkspaceConfig(workspace: string, language: string): Promise<ConfigSnapshotResult> {
   const { data, error, response } = await api.GET("/api/v1/workspaces/{ws}/config", {
     params: { path: { ws: workspace } },
+    headers: { "Accept-Language": language },
   })
   const snapshot = requireData(data, error)
   const etag = response.headers.get("ETag")
@@ -60,6 +62,7 @@ export async function putWorkspaceConfig(
   csrf: string,
   managed: boolean,
   etag: string | null,
+  language: string,
 ): Promise<ConfigPutResult> {
   const header: {
     Origin: string
@@ -74,7 +77,7 @@ export async function putWorkspaceConfig(
   }
   const { data, error, response } = await api.PUT("/api/v1/workspaces/{ws}/config", {
     params: { path: { ws: workspace }, header },
-    headers: { "X-CSRF-Token": csrf },
+    headers: { "X-CSRF-Token": csrf, "Accept-Language": language },
     body: candidate,
   })
   const saved = requireData(data, error)

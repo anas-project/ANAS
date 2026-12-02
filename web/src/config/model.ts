@@ -34,7 +34,11 @@ export function documentValue(
   let current: unknown = document
   for (let index = 0; index < path.length; index += 1) {
     const segment = path[index] as string
-    if (!isRecord(current) || !Object.prototype.hasOwnProperty.call(current, segment)) {
+    // `in` goes through the reactive proxy's tracked `has` trap, so a computed
+    // that reads an absent key re-runs once the key is added; hasOwnProperty
+    // alone is not tracked by Vue. The own-property check still excludes
+    // inherited keys.
+    if (!isRecord(current) || !(segment in current) || !Object.prototype.hasOwnProperty.call(current, segment)) {
       return { present: false, value: undefined }
     }
     current = current[segment]

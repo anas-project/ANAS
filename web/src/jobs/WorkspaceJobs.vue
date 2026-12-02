@@ -1,14 +1,20 @@
 <script setup lang="ts">
-// REQUIREMENTS: CONSOLE-R-125 CONSOLE-R-126 CONSOLE-R-128 CONSOLE-R-185
-import { onBeforeUnmount, onMounted, ref, watch } from "vue"
+// REQUIREMENTS: CONSOLE-R-125 CONSOLE-R-126 CONSOLE-R-128 CONSOLE-R-185 CONSOLEUX-R-004 CONSOLEUX-R-021
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
+
+import EmptyState from "../components/EmptyState.vue"
+import SkeletonList from "../components/SkeletonList.vue"
+import StatusBadge from "../components/StatusBadge.vue"
+import { formatDateTime } from "../i18n/format"
 
 import { getJob, listJobs } from "../api/deployment"
 import { openJobEventStream, type JobEvent } from "../api/job-events"
-import { APIProblemError, problemMessage } from "../api/problems"
+import { APIProblemError, jobFailureMessage, problemMessage } from "../api/problems"
 import type { components } from "../api/schema"
 import { reportSession } from "../api/session"
 import { terminalJobStatus } from "../deployment/model"
 import { messages, type Locale } from "../i18n/messages"
+import { ElAlert, ElButton, ElCollapse, ElCollapseItem, ElDescriptions, ElDescriptionsItem, ElRadioButton, ElRadioGroup } from "../ui"
 import {
   appendVisibleJobEvent,
   replaceJobSummary,
@@ -22,7 +28,18 @@ type JobDetail = components["schemas"]["JobDetail"]
 const props = defineProps<{
   locale: Locale
   refreshRevision: number
+  // Status filter from the address (#/w/<ws>/jobs/failed); the drawer has none.
+  filter?: string | null
 }>()
+
+const statusFilters = ["all", "active", "failed", "succeeded"] as const
+type StatusFilter = (typeof statusFilters)[number]
+const statusFilter = ref<StatusFilter>(
+  (statusFilters as readonly string[]).includes(props.filter ?? "") ? (props.filter as StatusFilter) : "all",
+)
+watch(() => props.filter, (value) => {
+  statusFilter.value = (statusFilters as readonly string[]).includes(value ?? "") ? (value as StatusFilter) : "all"
+})
 
 const jobs = ref<JobSummary[]>([])
 const selected = ref<JobDetail | null>(null)
@@ -32,6 +49,12 @@ const activity = ref<"load" | "more" | null>(null)
 const followingJobID = ref<string | null>(null)
 const errorCode = ref<string | null>(null)
 const events = ref<VisibleJobEvent[]>([])
+const shownJobs = computed(() => jobs.value.filter((job) => {
+  if (statusFilter.value === "active") return !terminalJobStatus(job.status)
+  if (statusFilter.value === "failed") return job.status === "failed" || job.status === "interrupted"
+  if (statusFilter.value === "succeeded") return job.status === "succeeded"
+  return true
+}))
 let followGeneration = 0
 let eventStream: { close(): void } | null = null
 let detailRefreshRunning = false
@@ -159,6 +182,20 @@ async function loadMore(): Promise<void> {
   }
 }
 
+// The job list is an accordion: opening a job shows its details right under
+// it and closes the one open before; closing it stops following.
+function toggleJob(value: string | number | (string | number)[]): void {
+  const jobID = Array.isArray(value) ? value[0] : value
+  if (typeof jobID !== "string" || jobID === "") {
+    followGeneration += 1
+    closeEventStream()
+    selected.value = null
+    followingJobID.value = null
+    return
+  }
+  void selectJob(jobID)
+}
+
 async function selectJob(jobID: string): Promise<void> {
   if (followingJobID.value === jobID) return
   const generation = ++followGeneration
@@ -179,72 +216,85 @@ onBeforeUnmount(() => {
   <section v-if="available" class="config-card job-drawer" aria-live="polite">
     <div class="config-heading">
       <div>
-        <p class="eyebrow">M1C</p>
         <h2>{{ messages[locale].jobsTitle }}</h2>
         <p>{{ messages[locale].jobsHelp }}</p>
       </div>
-      <button type="button" class="secondary-button" :disabled="activity !== null" @click="reloadJobs">
-        {{ messages[locale].jobsReload }}
-      </button>
+      <ElButton :disabled="activity !== null" @click="reloadJobs">{{ messages[locale].jobsReload }}</ElButton>
     </div>
 
-    <p v-if="errorCode" class="error-message" role="alert">
-      <strong>{{ messages[locale].errorTitle }}</strong> {{ problemMessage(locale, errorCode) }}
-    </p>
-    <p v-if="activity === 'load'" class="muted">{{ messages[locale].jobsLoading }}</p>
-    <p v-else-if="jobs.length === 0" class="muted">{{ messages[locale].jobsEmpty }}</p>
+    <ElAlert v-if="errorCode" type="error" :title="messages[locale].errorTitle" :description="problemMessage(locale, errorCode)" :closable="false" show-icon role="alert" />
+    <ElRadioGroup v-if="filter !== undefined" v-model="statusFilter" size="small" :aria-label="messages[locale].jobsFilter">
+      <ElRadioButton v-for="choice in statusFilters" :key="choice" :value="choice">{{ messages[locale][`jobsFilter_${choice}`] }}</ElRadioButton>
+    </ElRadioGroup>
 
-    <ul v-else class="job-list">
-      <li v-for="job in jobs" :key="job.id">
-        <button
-          type="button"
-          :aria-current="selected?.id === job.id ? 'true' : undefined"
-          @click="selectJob(job.id)"
-        >
-          <span><strong>{{ job.kind }}</strong> · {{ job.workspace_id }}</span>
-          <span>{{ job.status }} · {{ job.progress }}%</span>
-          <code>{{ job.id }}</code>
-        </button>
-      </li>
-    </ul>
+    <SkeletonList v-if="activity === 'load' && jobs.length === 0" :label="messages[locale].jobsLoading" />
+    <EmptyState v-else-if="shownJobs.length === 0" :title="jobs.length === 0 ? messages[locale].jobsEmpty : messages[locale].searchNoMatch" :help="jobs.length === 0 ? messages[locale].jobsEmptyHelp : undefined" />
 
-    <button
-      v-if="nextCursor !== null"
-      type="button"
-      class="secondary-button"
-      :disabled="activity !== null"
-      @click="loadMore"
-    >
+    <ElCollapse v-else class="job-list" accordion :model-value="selected?.id ?? ''" @update:model-value="toggleJob">
+      <ElCollapseItem v-for="job in shownJobs" :key="job.id" :name="job.id" :data-job="job.id">
+        <template #title>
+          <div class="job-summary" :aria-current="selected?.id === job.id ? 'true' : undefined">
+            <span><strong>{{ job.kind }}</strong> · {{ job.workspace_id }}</span>
+            <span><StatusBadge :state="job.status" :text="messages[locale]" /> · {{ job.progress }}% · <time :datetime="job.created_at">{{ formatDateTime(locale, job.created_at) }}</time></span>
+          </div>
+        </template>
+        <div v-if="selected?.id === job.id" class="job-status" role="status">
+          <ElDescriptions :column="2" size="small" border>
+            <ElDescriptionsItem :label="messages[locale].jobID"><code>{{ selected.id }}</code></ElDescriptionsItem>
+            <ElDescriptionsItem :label="messages[locale].jobStatus"><StatusBadge :state="selected.status" :text="messages[locale]" /></ElDescriptionsItem>
+            <ElDescriptionsItem :label="messages[locale].jobProgress">{{ selected.progress }}%</ElDescriptionsItem>
+            <ElDescriptionsItem :label="messages[locale].jobWorkspace">{{ selected.workspace_id }}</ElDescriptionsItem>
+          </ElDescriptions>
+          <p v-if="followingJobID === selected.id" class="muted">{{ messages[locale].followingJob }}</p>
+          <ElAlert v-if="selected.error" type="error" :title="messages[locale].jobError" :description="jobFailureMessage(locale, selected.error)" :closable="false" show-icon />
+          <ElAlert v-if="selected.needs_compensation_check" type="warning" :title="messages[locale].jobCompensation" :closable="false" show-icon />
+          <div v-if="selected.warnings.length" class="job-warnings">
+            <strong>{{ messages[locale].jobWarnings }}</strong>
+            <ul><li v-for="warning in selected.warnings" :key="warning">{{ warning }}</li></ul>
+          </div>
+          <div v-if="events.length" class="job-warnings">
+            <strong>{{ messages[locale].jobEvents }}</strong>
+            <ol>
+              <li v-for="event in events" :key="event.id">
+                <code>{{ event.kind }}</code> <span class="job-event-text">{{ event.text }}</span>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </ElCollapseItem>
+    </ElCollapse>
+
+    <ElButton v-if="nextCursor !== null" :loading="activity === 'more'" :disabled="activity !== null" @click="loadMore">
       {{ activity === "more" ? messages[locale].jobsLoading : messages[locale].jobsLoadMore }}
-    </button>
-
-    <section v-if="selected" class="job-status" role="status">
-      <h3>{{ messages[locale].jobDetails }}</h3>
-      <dl>
-        <div><dt>{{ messages[locale].jobID }}</dt><dd><code>{{ selected.id }}</code></dd></div>
-        <div><dt>{{ messages[locale].jobStatus }}</dt><dd>{{ selected.status }}</dd></div>
-        <div><dt>{{ messages[locale].jobProgress }}</dt><dd>{{ selected.progress }}%</dd></div>
-        <div><dt>{{ messages[locale].jobWorkspace }}</dt><dd>{{ selected.workspace_id }}</dd></div>
-      </dl>
-      <p v-if="followingJobID === selected.id" class="muted">{{ messages[locale].followingJob }}</p>
-      <p v-if="selected.error" class="error-message">
-        <strong>{{ messages[locale].jobError }}</strong> {{ problemMessage(locale, selected.error.code) }}
-      </p>
-      <p v-if="selected.needs_compensation_check" class="error-message">
-        {{ messages[locale].jobCompensation }}
-      </p>
-      <div v-if="selected.warnings.length" class="job-warnings">
-        <strong>{{ messages[locale].jobWarnings }}</strong>
-        <ul><li v-for="warning in selected.warnings" :key="warning">{{ warning }}</li></ul>
-      </div>
-      <div v-if="events.length" class="job-warnings">
-        <strong>{{ messages[locale].jobEvents }}</strong>
-        <ol>
-          <li v-for="event in events" :key="event.id">
-            <code>{{ event.kind }}</code> {{ event.text }}
-          </li>
-        </ol>
-      </div>
-    </section>
+    </ElButton>
   </section>
 </template>
+
+<style scoped>
+.job-list {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.job-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  line-height: 1.4;
+  padding: 0.35rem 0;
+}
+
+.job-list :deep(.el-collapse-item__header) {
+  height: auto;
+  min-height: 3rem;
+}
+
+.job-status {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.job-status p {
+  margin: 0;
+}
+</style>

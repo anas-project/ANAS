@@ -53,3 +53,13 @@ describe("durable job drawer model", () => {
     expect(appendVisibleJobEvent(events, { ...hostile, id: 3 }, 2).map((event) => event.id)).toEqual([2, 3])
   })
 })
+
+describe("job events as a log", () => {
+  // REQUIREMENTS: CONSOLEUX-R-067
+  it("names the Module a progress step works on and the reason of a failure", () => {
+    expect(visibleJobEvent({ api_version: "anas.dev/api/v1", id: 1, job_id: "j", timestamp: "t", kind: "progress", data: { phase: "module-update", current: 2, total: 18, unit: "modules", item: "nextcloud" } } as never).text)
+      .toBe("module-update 2/18 · nextcloud")
+    expect(visibleJobEvent({ api_version: "anas.dev/api/v1", id: 2, job_id: "j", timestamp: "t", kind: "failed", data: { error: { code: "module_update_failed", message: "x", detail: { reason: "read-only file system" } } } } as never).text)
+      .toBe("module_update_failed · read-only file system")
+  })
+})

@@ -1,0 +1,128 @@
+/* REQUIREMENTS: CONSOLEUX-R-001 CONSOLEUX-R-002 CONSOLEUX-R-003 CONSOLEUX-R-024
+ * The only place colours are written. Components use these semantic tokens, so
+ * follow-system, light and dark differ only here. Dark values are declared for
+ * the system preference unless light is forced, and again for a forced dark
+ * choice; check-styles.mjs verifies contrast for both palettes. */
+:root {
+  color-scheme: light;
+  --bg: #edf2ee;
+  --surface: #ffffff;
+  --surface-sunken: #f4f8f5;
+  --logo-underlay: #ffffff;
+  --surface-selected: #dbe7e0;
+  --border: #cad7d0;
+  --border-subtle: #dce5e0;
+  --border-strong: #7f998c;
+  --text: #15221d;
+  --text-muted: #50655b;
+  --accent: #167050;
+  --accent-strong: #167050;
+  --on-accent: #ffffff;
+  --accent-soft: #e6f5ed;
+  --accent-soft-text: #164f3d;
+  --accent-ring: rgb(22 122 91 / 18%);
+  --focus-ring: #2f8f68;
+  --warn-text: #3b2100;
+  --warn-bg: #fff0c8;
+  --warn-border: #b8761b;
+  --banner-bg: #ffd787;
+  --danger: #b2433b;
+  --danger-text: #7c1d1d;
+  --danger-bg: #ffe7e7;
+  --danger-strong: #a3322b;
+  --on-danger: #ffffff;
+  --ok: #2f8a4c;
+  --ok-bg: #e3f3e8;
+  --ok-text: #1b5a2f;
+  --code-bg: #111a15;
+  --code-text: #e8f1ec;
+  --shadow: rgb(34 65 52 / 8%);
+  --overlay: rgb(10 20 15 / 45%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f1512;
+    --surface: #17201b;
+    --surface-sunken: #121a16;
+    --logo-underlay: #e9eeeb;
+    --surface-selected: #24372d;
+    --border: #2f4238;
+    --border-subtle: #26362e;
+    --border-strong: #5a7a6b;
+    --text: #e6efe9;
+    --text-muted: #a3b8ad;
+    --accent: #6fd0a6;
+    --accent-strong: #3fa57e;
+    --on-accent: #06140d;
+    --accent-soft: #1c3a2d;
+    --accent-soft-text: #bfeed8;
+    --accent-ring: rgb(111 208 166 / 25%);
+    --focus-ring: #6fd0a6;
+    --warn-text: #ffe6aa;
+    --warn-bg: #45370f;
+    --warn-border: #a37c25;
+    --banner-bg: #5a4510;
+    --danger: #f08a80;
+    --danger-text: #ffc3c3;
+    --danger-bg: #4a1f1f;
+    --danger-strong: #e0675c;
+    --on-danger: #1d0605;
+    --ok: #5fc27e;
+    --ok-bg: #183823;
+    --ok-text: #b9ecc8;
+    --code-bg: #0a0f0c;
+    --code-text: #e8f1ec;
+    --shadow: rgb(0 0 0 / 35%);
+    --overlay: rgb(0 0 0 / 60%);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1512;
+  --surface: #17201b;
+  --surface-sunken: #121a16;
+  --logo-underlay: #e9eeeb;
+  --surface-selected: #24372d;
+  --border: #2f4238;
+  --border-subtle: #26362e;
+  --border-strong: #5a7a6b;
+  --text: #e6efe9;
+  --text-muted: #a3b8ad;
+  --accent: #6fd0a6;
+  --accent-strong: #3fa57e;
+  --on-accent: #06140d;
+  --accent-soft: #1c3a2d;
+  --accent-soft-text: #bfeed8;
+  --accent-ring: rgb(111 208 166 / 25%);
+  --focus-ring: #6fd0a6;
+  --warn-text: #ffe6aa;
+  --warn-bg: #45370f;
+  --warn-border: #a37c25;
+  --banner-bg: #5a4510;
+  --danger: #f08a80;
+  --danger-text: #ffc3c3;
+  --danger-bg: #4a1f1f;
+  --danger-strong: #e0675c;
+  --on-danger: #1d0605;
+  --ok: #5fc27e;
+  --ok-bg: #183823;
+  --ok-text: #b9ecc8;
+  --code-bg: #0a0f0c;
+  --code-text: #e8f1ec;
+  --shadow: rgb(0 0 0 / 35%);
+  --overlay: rgb(0 0 0 / 60%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

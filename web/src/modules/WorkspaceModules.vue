@@ -1,212 +1,189 @@
 <script setup lang="ts">
-// REQUIREMENTS: CONSOLE-R-032
-import { computed, onMounted, ref, watch } from "vue"
+// REQUIREMENTS: CONSOLE-R-032 CONSOLEUX-R-004 CONSOLEUX-R-021 CONSOLEUX-R-051
+// Module list: name from the application catalog, versions, live state and
+// what the next apply would change. Start/stop/restart are row actions; every
+// other Module operation lives on the Module's own page.
+import { computed, onMounted, ref, toRef, watch } from "vue"
 
 import { newIdempotencyKey } from "../api/deployment"
-import {
-  configureWorkspaceModule,
-  getModuleCatalog,
-  getWorkspaceModules,
-  updateWorkspaceModules,
-} from "../api/modules"
+import { getModuleCatalog, getWorkspaceModules, updateWorkspaceModules } from "../api/modules"
 import { APIProblemError, problemMessage } from "../api/problems"
 import type { components } from "../api/schema"
+import EmptyState from "../components/EmptyState.vue"
+import SkeletonList from "../components/SkeletonList.vue"
+import StatusBadge from "../components/StatusBadge.vue"
 import { messages, type Locale } from "../i18n/messages"
+import { routeHref } from "../nav"
+import WorkspaceLifecycle from "../lifecycle/WorkspaceLifecycle.vue"
+import ModuleLifecycleActions from "./ModuleLifecycleActions.vue"
+import { moduleSummary, moduleTitle, pendingModuleChange } from "./model"
 
 type ModuleList = components["schemas"]["ModuleListResponse"]
 type ModuleCatalog = components["schemas"]["ModuleCatalogResponse"]
 type ModuleState = components["schemas"]["ModuleState"]
 
 const props = defineProps<{
-  workspaceIds: string[]
+  workspaceId: string
   csrf: string
   locale: Locale
   refreshRevision: number
 }>()
 const emit = defineEmits<{ jobCreated: [jobID: string] }>()
 
-const selectedWorkspace = ref(props.workspaceIds[0] ?? "")
+const workspace = toRef(props, "workspaceId")
 const snapshot = ref<ModuleList | null>(null)
 const catalog = ref<ModuleCatalog | null>(null)
-const etag = ref("")
-const busy = ref(false)
 const loading = ref(false)
-const queuedJobID = ref("")
+const busy = ref(false)
+const query = ref("")
+const showAvailable = ref(false)
 const errorCode = ref<string | null>(null)
 
 const text = computed(() => messages[props.locale])
-const errorText = computed(() => errorCode.value === null ? "" : problemMessage(props.locale, errorCode.value))
 const catalogReleases = computed(() => new Map((catalog.value?.catalog.modules ?? []).map((item) => [item.module, item.release])))
 
-function showError(error: unknown): void {
-  errorCode.value = error instanceof APIProblemError ? error.code : "request_failed"
+// Configured or deployed Modules come first; the rest of the catalog is behind
+// a toggle so the list shows what this workspace actually runs.
+const rows = computed(() => {
+  const needle = query.value.trim().toLowerCase()
+  return (snapshot.value?.modules ?? []).filter((module) => {
+    const inUse = module.configuration_state !== "available" || module.deployed_release !== null
+    if (!inUse && !showAvailable.value && needle === "") return false
+    if (needle === "") return true
+    return [module.name, moduleTitle(module), moduleSummary(module)].some((value) => value.toLowerCase().includes(needle))
+  })
+})
+const hiddenCount = computed(() =>
+  (snapshot.value?.modules ?? []).filter((module) => module.configuration_state === "available" && module.deployed_release === null).length,
+)
+
+function detailHref(module: ModuleState): string {
+  return routeHref({ page: "modules", workspace: workspace.value, tab: module.name })
 }
 
-function release(value: string | null | undefined): string {
-  return value ?? "—"
+function updateAvailable(module: ModuleState): boolean {
+  const release = catalogReleases.value.get(module.name)
+  return module.configuration_state === "selected" && release !== undefined && module.installed_release !== null && release !== module.installed_release
 }
 
-function catalogRelease(module: string): string {
-  return catalogReleases.value.get(module) ?? "—"
-}
-
-function configurationStateLabel(state: ModuleState["configuration_state"]): string {
-  if (state === "selected") return text.value.moduleConfigStateSelected
-  if (state === "dependency") return text.value.moduleConfigStateDependency
-  return text.value.moduleConfigStateAvailable
+function changeLabel(module: ModuleState): string {
+  const change = pendingModuleChange(module)
+  return change === null ? "" : text.value[`change_${change}`]
 }
 
 async function load(): Promise<void> {
-  if (selectedWorkspace.value === "" || loading.value) return
+  if (workspace.value === "" || loading.value) return
   loading.value = true
   errorCode.value = null
-  queuedJobID.value = ""
   try {
     const [modules, catalogResult] = await Promise.all([
-      getWorkspaceModules(selectedWorkspace.value),
-      getModuleCatalog(selectedWorkspace.value),
+      getWorkspaceModules(workspace.value, props.locale),
+      getModuleCatalog(workspace.value).catch(() => null),
     ])
-    if (modules.data.workspace_id !== selectedWorkspace.value || catalogResult.workspace_id !== selectedWorkspace.value) {
-      throw new APIProblemError({ code: "module_response_invalid" })
-    }
+    if (modules.data.workspace_id !== workspace.value) throw new APIProblemError({ code: "module_response_invalid" })
     snapshot.value = modules.data
     catalog.value = catalogResult
-    etag.value = modules.etag
   } catch (error) {
     snapshot.value = null
-    catalog.value = null
-    etag.value = ""
-    showError(error)
+    errorCode.value = error instanceof APIProblemError ? error.code : "request_failed"
   } finally {
     loading.value = false
   }
 }
 
 async function queueRefresh(mode: "sync" | "update"): Promise<void> {
-  if (busy.value || selectedWorkspace.value === "") return
+  if (busy.value) return
   busy.value = true
   errorCode.value = null
   try {
-    const result = await updateWorkspaceModules(
-      selectedWorkspace.value,
-      { mode },
-      props.csrf,
-      newIdempotencyKey(),
-    )
-    queuedJobID.value = result.job.id
+    const result = await updateWorkspaceModules(workspace.value, { mode }, props.csrf, newIdempotencyKey())
     emit("jobCreated", result.job.id)
   } catch (error) {
-    showError(error)
+    errorCode.value = error instanceof APIProblemError ? error.code : "request_failed"
   } finally {
     busy.value = false
   }
 }
 
-async function configure(module: ModuleState): Promise<void> {
-  if (busy.value || etag.value === "") return
-  busy.value = true
-  errorCode.value = null
-  const action = module.configuration_state === "selected" ? "disable" : "enable"
-  try {
-    const result = await configureWorkspaceModule(
-      selectedWorkspace.value,
-      module.name,
-      action,
-      etag.value,
-      props.csrf,
-      newIdempotencyKey(),
-    )
-    queuedJobID.value = result.job.id
-    emit("jobCreated", result.job.id)
-  } catch (error) {
-    showError(error)
-  } finally {
-    busy.value = false
-  }
-}
-
-watch(() => props.workspaceIds, (ids) => {
-  if (!ids.includes(selectedWorkspace.value)) selectedWorkspace.value = ids[0] ?? ""
-})
-watch(selectedWorkspace, () => void load())
-watch(() => props.refreshRevision, () => void load())
+watch(workspace, () => void load())
+watch(() => [props.refreshRevision, props.locale], () => void load())
 onMounted(() => void load())
 </script>
 
 <template>
-  <section class="deployment-card" aria-live="polite" data-workspace-modules>
-    <div class="config-heading">
+  <section class="page-card" aria-labelledby="modules-title" data-workspace-modules>
+    <header class="page-header">
       <div>
-        <p class="eyebrow">M3</p>
-        <h2>{{ text.moduleManagementTitle }}</h2>
-        <p>{{ text.moduleManagementHelp }}</p>
+        <h2 id="modules-title">{{ text.modulesTitle }}</h2>
+        <p>{{ text.modulesHelp }}</p>
       </div>
-      <label class="workspace-picker">
-        <span>{{ text.workspace }}</span>
-        <select v-model="selectedWorkspace" :disabled="busy || loading">
-          <option v-for="workspace in workspaceIds" :key="workspace" :value="workspace">{{ workspace }}</option>
-        </select>
+      <div class="page-actions">
+        <button type="button" class="secondary-button" :disabled="busy || loading" @click="queueRefresh('sync')">{{ text.moduleSync }}</button>
+        <button type="button" class="primary-button" :disabled="busy || loading" @click="queueRefresh('update')">{{ text.moduleUpdate }}</button>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <input v-model="query" type="search" :placeholder="text.modulesSearch" :aria-label="text.modulesSearch" />
+      <label v-if="hiddenCount" class="checkbox-line">
+        <input v-model="showAvailable" type="checkbox" /> {{ text.modulesShowAvailable }} ({{ hiddenCount }})
       </label>
+      <button type="button" class="text-button" :disabled="loading" @click="load">{{ text.refresh }}</button>
     </div>
 
-    <div class="config-actions">
-      <button type="button" class="secondary-button" :disabled="busy || loading" @click="load">
-        {{ loading ? text.moduleLoading : text.reloadConfig }}
-      </button>
-      <button type="button" class="secondary-button" :disabled="busy || loading" @click="queueRefresh('sync')">
-        {{ text.moduleSync }}
-      </button>
-      <button type="button" class="primary-button" :disabled="busy || loading" @click="queueRefresh('update')">
-        {{ text.moduleUpdate }}
-      </button>
+    <p v-if="errorCode" class="error-message" role="alert"><strong>{{ text.errorTitle }}</strong> {{ problemMessage(locale, errorCode) }}</p>
+
+    <SkeletonList v-if="loading && snapshot === null" :label="text.moduleLoading" :rows="4" />
+    <EmptyState v-else-if="snapshot && rows.length === 0" :title="text.modulesEmpty" :help="text.modulesEmptyHelp" />
+
+    <div v-else-if="snapshot" class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ text.modulesColumnModule }}</th>
+            <th scope="col">{{ text.modulesColumnVersion }}</th>
+            <th scope="col">{{ text.modulesColumnStatus }}</th>
+            <th scope="col">{{ text.modulesColumnPending }}</th>
+            <th scope="col"><span class="visually-hidden">{{ text.modulesColumnActions }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="module in rows" :key="module.name" :data-module="module.name">
+            <td :data-label="text.modulesColumnModule">
+              <a :href="detailHref(module)" class="row-title">{{ moduleTitle(module) }}</a>
+              <span class="row-sub"><code>{{ module.name }}</code><template v-if="moduleSummary(module)"> · {{ moduleSummary(module) }}</template></span>
+            </td>
+            <td :data-label="text.modulesColumnVersion">
+              <span>{{ module.deployed_release ?? module.installed_release ?? "—" }}</span>
+              <span v-if="updateAvailable(module)" class="row-sub">{{ text.modulesCatalogNewer }} {{ catalogReleases.get(module.name) }}</span>
+            </td>
+            <td :data-label="text.modulesColumnStatus">
+              <span class="badge-stack">
+                <StatusBadge :state="module.runtime" :text="text" />
+                <StatusBadge v-if="module.deployed_release !== null" :state="module.health" :text="text" />
+              </span>
+            </td>
+            <td :data-label="text.modulesColumnPending">
+              <span v-if="changeLabel(module)" class="status-badge tone-warn"><span aria-hidden="true">▲</span> {{ changeLabel(module) }}</span>
+              <span v-else class="muted">{{ module.configuration_state === "available" ? text.moduleConfigStateAvailable : "—" }}</span>
+            </td>
+            <td>
+              <ModuleLifecycleActions :workspace-id="workspaceId" :csrf="csrf" :locale="locale" :module="module" @job-created="emit('jobCreated', $event)" />
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
     <p v-if="snapshot" class="muted">
       {{ text.moduleActiveDeployment }} <code>{{ snapshot.active_deployment ?? text.none }}</code>
-      · {{ text.moduleCatalogSource }} <code>{{ catalog?.catalog.source ?? "—" }}</code>
+      <template v-if="catalog"> · {{ text.moduleCatalogSource }} <code>{{ catalog.catalog.source }}</code></template>
     </p>
 
-    <p v-if="errorCode" class="error-message" role="alert">
-      <strong>{{ text.errorTitle }}</strong> {{ errorText }}
-    </p>
-
-    <div v-if="snapshot" class="module-grid">
-      <article v-for="module in snapshot.modules" :key="module.name" class="module-card">
-        <div class="module-card-heading">
-          <div>
-            <h3>{{ module.name }}</h3>
-            <span class="effect-badge">{{ configurationStateLabel(module.configuration_state) }}</span>
-          </div>
-          <button type="button" class="text-button" :disabled="busy || etag === ''" @click="configure(module)">
-            {{ module.configuration_state === "selected" ? text.moduleDisable : text.moduleEnable }}
-          </button>
-        </div>
-
-        <dl class="module-state-list">
-          <div><dt>{{ text.moduleInstalled }}</dt><dd>{{ release(module.installed_release) }}</dd></div>
-          <div><dt>{{ text.moduleDesired }}</dt><dd>{{ release(module.desired_release) }}</dd></div>
-          <div><dt>{{ text.moduleDeployed }}</dt><dd>{{ release(module.deployed_release) }}</dd></div>
-          <div><dt>{{ text.moduleCatalog }}</dt><dd>{{ catalogRelease(module.name) }}</dd></div>
-          <div><dt>{{ text.moduleRuntime }}</dt><dd>{{ module.runtime }}</dd></div>
-          <div><dt>{{ text.moduleHealth }}</dt><dd>{{ module.health }}</dd></div>
-          <div><dt>{{ text.moduleContainers }}</dt><dd>{{ module.containers }}</dd></div>
-        </dl>
-
-        <p class="muted">
-          {{ text.moduleDependencies }}
-          <span v-if="module.dependencies.length">{{ module.dependencies.join(", ") }}</span>
-          <span v-else>{{ text.none }}</span>
-        </p>
-        <nav v-if="module.entry_points.length" class="module-entry-points" :aria-label="text.moduleEntryPoints">
-          <a v-for="entry in module.entry_points" :key="entry.id" :href="entry.uri" target="_blank" rel="noopener noreferrer">
-            {{ entry.id }}
-          </a>
-        </nav>
-      </article>
-    </div>
-
-    <p v-if="queuedJobID" role="status">
-      {{ text.moduleJobQueued }} <code>{{ queuedJobID }}</code>
-    </p>
+    <!-- Several Modules at once, with temporary-storage status per Module. -->
+    <details v-if="snapshot?.active_deployment" class="plan-details">
+      <summary>{{ text.lifecycleTitle }}</summary>
+      <WorkspaceLifecycle :workspace-id="workspaceId" :csrf="csrf" :locale="locale" @job-created="emit('jobCreated', $event)" />
+    </details>
   </section>
 </template>
