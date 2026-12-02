@@ -61,7 +61,7 @@ type MailRequest struct {
 }
 
 func (r MailRequest) Valid() bool {
-	return resourceUUID.MatchString(r.ID) && resourceUUID.MatchString(r.Version) && (r.Action == "additional.create" && r.MailboxID == "" || (r.Action == "alias.add" || r.Action == "alias.remove") && resourceUUID.MatchString(r.MailboxID))
+	return resourceUUID.MatchString(r.ID) && resourceUUID.MatchString(r.Version) && (r.Action == "additional.create" && r.MailboxID == "" || (r.Action == "alias.add" || r.Action == "alias.remove" || r.Action == "additional.default") && resourceUUID.MatchString(r.MailboxID))
 }
 
 type MailboxFact struct {
@@ -97,6 +97,9 @@ type mailIntent struct {
 	PersonGUID string      `json:"person_guid"`
 	BoxID      string      `json:"box_id"`
 	Policy     Policy      `json:"policy"`
+	// Replaced is the old default of an additional.default intent. The server
+	// fills it from the directory; the browser never supplies it.
+	Replaced string `json:"replaced,omitempty"`
 }
 type managementState struct {
 	Schema     string      `json:"schema"`
@@ -218,7 +221,7 @@ func (d *ManagementDirectory) primary(owner, guid string) (*ldap.Entry, manageme
 		}
 	}
 	for _, intent := range []*mailIntent{state.Pending, state.Last} {
-		if intent != nil && (!intent.Request.Valid() || intent.PersonGUID != guid || !resourceUUID.MatchString(intent.Actor) || !resourceUUID.MatchString(intent.BoxID) || intent.Policy.Validate() != nil || intent.Request.Action != "additional.create" && intent.Request.MailboxID != intent.BoxID) {
+		if intent != nil && (!intent.Request.Valid() || intent.PersonGUID != guid || !resourceUUID.MatchString(intent.Actor) || !resourceUUID.MatchString(intent.BoxID) || intent.Policy.Validate() != nil || intent.Request.Action != "additional.create" && intent.Request.MailboxID != intent.BoxID || !validReplaced(*intent)) {
 			return nil, state, ErrConflict
 		}
 	}
@@ -260,7 +263,14 @@ func smtpValues(e *ldap.Entry, address string) []string {
 }
 func personalAlias(e *ldap.Entry) bool {
 	var i mailIntent
-	return strictJSON(singleton(e, "anasMailOperationData"), &i) == nil && i.Request.Valid() && (i.Request.Action == "alias.add" || i.Request.Action == "alias.remove") && i.Request.Address == singleton(e, "anasMailAddress") && i.Request.ID == singleton(e, "anasMailOperationID") && i.Request.MailboxID == i.BoxID && i.BoxID == singleton(e, MailboxIDAttribute) && resourceUUID.MatchString(i.PersonGUID) && resourceUUID.MatchString(i.Actor) && i.Policy.Validate() == nil
+	address := singleton(e, "anasMailAddress")
+	// A former independent-box default demoted by additional.default becomes a
+	// personal alias of the same box; its intent names it as Replaced.
+	if strictJSON(singleton(e, "anasMailOperationData"), &i) != nil {
+		return false
+	}
+	named := (i.Request.Action == "alias.add" || i.Request.Action == "alias.remove") && i.Request.Address == address || i.Request.Action == "additional.default" && i.Replaced == address
+	return i.Request.Valid() && validReplaced(i) && named && i.Request.ID == singleton(e, "anasMailOperationID") && i.Request.MailboxID == i.BoxID && i.BoxID == singleton(e, MailboxIDAttribute) && resourceUUID.MatchString(i.PersonGUID) && resourceUUID.MatchString(i.Actor) && i.Policy.Validate() == nil
 }
 
 func (d *ManagementDirectory) inventory(owner string, person *ldap.Entry, primary *ldap.Entry, state managementState) (ManagementView, error) {
@@ -314,16 +324,19 @@ func (d *ManagementDirectory) inventory(owner string, person *ldap.Entry, primar
 			}
 			continue
 		}
+		// While an additional.default intent is pending, its two addresses may
+		// be on either side of the swap; the box default still decides delivery.
+		swapping := state.Pending != nil && state.Pending.Request.Action == "additional.default" && state.Pending.BoxID == box.ID && (email == state.Pending.Request.Address || email == state.Pending.Replaced) && (f.Kind == "alias" || f.Kind == "additional")
 		if email == box.DefaultAddress {
 			expected := "primary"
 			if box.Kind == "additional" {
 				expected = "additional"
 			}
-			if f.Kind != expected {
+			if f.Kind != expected && !swapping {
 				return view, ErrConflict
 			}
 			defaults[box.ID] = f.State == "active"
-		} else if f.Kind != "alias" {
+		} else if f.Kind != "alias" && !swapping {
 			return view, ErrConflict
 		}
 		if f.State == "active" && email != singleton(person, "mail") && len(smtpValues(person, email)) == 0 {
@@ -517,6 +530,9 @@ func (d *ManagementDirectory) Apply(owner, guid, actor string, request MailReque
 		if protected == email {
 			return ManagementResult{}, ErrProtected
 		}
+	}
+	if request.Action == "additional.default" {
+		return d.applyDefault(owner, guid, actor, request)
 	}
 	person, err := d.person(owner, guid)
 	if err != nil {

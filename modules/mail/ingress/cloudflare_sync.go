@@ -31,6 +31,7 @@ type CloudflareRuleSync struct {
 	fingerprint              string
 	lastSuccess, timeAttempt time.Time
 	lastFailure              error
+	publication              store.IngressPublicationStamp
 }
 
 func ruleFact(r CloudflareRule) store.CloudflareRuleFact {
@@ -248,7 +249,11 @@ func (s *CloudflareRuleSync) Synchronize(ctx context.Context, routes []Route) (r
 	if e != nil {
 		return e
 	}
-	if s.fingerprint == fingerprint {
+	stamp, e := ingressCacheStamp(ctx, s.Ledger, source, generation)
+	if e != nil {
+		return e
+	}
+	if s.fingerprint == fingerprint && stamp == s.publication {
 		if s.lastFailure != nil && time.Since(s.timeAttempt) < 5*time.Second {
 			record, done := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 			_ = s.Ledger.CloudflareRuleFailure(record, source, generation, cloudflareErrorCode(s.lastFailure))
@@ -270,6 +275,7 @@ func (s *CloudflareRuleSync) Synchronize(ctx context.Context, routes []Route) (r
 			result = e
 		}
 		s.fingerprint = fingerprint
+		s.publication = stamp
 		s.timeAttempt = time.Now()
 		s.lastFailure = result
 		if result == nil {

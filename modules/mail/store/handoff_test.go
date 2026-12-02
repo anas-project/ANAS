@@ -96,6 +96,9 @@ func newHandoffFixture(t *testing.T, db *sql.DB, ctx context.Context) *handoffFi
 		t.Fatal(err)
 	}
 	s := Store{DB: db}
+	if err = s.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
 	box, err := s.EnsurePrimary(ctx, owner, "m-"+owner+"@example.test")
 	if err != nil {
 		t.Fatal(err)

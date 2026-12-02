@@ -84,6 +84,7 @@ func TestPostgreSQLCloudflareRuleOperationsKeepLateResultsAndExactLease(t *testi
 	}
 	// The address is removed while this old create is uncertain. The source
 	// fence closes first. A late result records configuration history only.
+	markRouteClaimMissing(t, s, ctx, p)
 	remove, e := s.StageSourceRoutes(ctx, source, generation, nil, nil)
 	if e != nil {
 		t.Fatal(e)
@@ -162,6 +163,7 @@ func TestPostgreSQLCloudflareCancelledCreateRemainsDiscoverableBehindExactSource
 	if e = s.CancelSupersededCloudflareCreate(ctx, create); !errors.Is(e, ErrIngressChanged) {
 		t.Fatal("live source permission permitted cancellation", e)
 	}
+	markRouteClaimMissing(t, s, ctx, p)
 	remove, e := s.StageSourceRoutes(ctx, source, generation, nil, nil)
 	if e != nil {
 		t.Fatal(e)

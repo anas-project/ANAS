@@ -27,6 +27,7 @@ type config struct {
 	CapacityBytes                  int64
 	Runtime                        dms.RuntimeConfig
 	Outbound                       smtpconfig.Config
+	NativeInbound                  *dms.NativeInboundConfig
 }
 
 var hostPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]*:9443$`)
@@ -54,13 +55,16 @@ func load(path string) (config, error) {
 	if _, _, err := dms.RuntimeFiles(cfg.Runtime); err != nil || cfg.Token == cfg.Runtime.DovecotToken || cfg.Token == cfg.Runtime.SenderToken {
 		return config{}, errors.New("DMS runtime configuration invalid")
 	}
+	if err := cfg.NativeInbound.Validate(); err != nil {
+		return config{}, errors.New("DMS native admission configuration invalid")
+	}
 	if err := cfg.Outbound.Validate(); err != nil {
 		return config{}, errors.New("DMS outbound configuration invalid")
 	}
 	return cfg, nil
 }
 func run() error {
-	if len(os.Args) > 2 || len(os.Args) == 2 && os.Args[1] != "prepare" {
+	if len(os.Args) > 2 || len(os.Args) == 2 && os.Args[1] != "prepare" && os.Args[1] != "install-native-admission" {
 		return errors.New("DMS adapter command invalid")
 	}
 	path := os.Getenv("MAIL_DMS_CONFIG")
@@ -72,6 +76,11 @@ func run() error {
 		return err
 	}
 	if len(os.Args) == 2 {
+		if os.Args[1] == "install-native-admission" {
+			ctx, done := context.WithTimeout(context.Background(), 60*time.Second)
+			defer done()
+			return dms.ConfigureNativeAdmission(ctx, cfg.NativeInbound)
+		}
 		return prepare(cfg)
 	}
 	certificate, err := tls.LoadX509KeyPair(cfg.CertFile, cfg.KeyFile)
@@ -85,10 +94,21 @@ func run() error {
 	if err = os.Chmod(stateDir, 0700); err != nil {
 		return errors.New("DMS state unavailable")
 	}
-	a := &dms.Adapter{StateDir: stateDir, ConfigDir: "/tmp/docker-mailserver", CapacityBytes: cfg.CapacityBytes}
-	server := &http.Server{Addr: ":9443", Handler: dms.Handler{Adapter: a, Token: cfg.Token, Host: cfg.Host}, TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{certificate}}, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 25 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
+	a := &dms.Adapter{StateDir: stateDir, ConfigDir: "/tmp/docker-mailserver", CapacityBytes: cfg.CapacityBytes, NativeInbound: cfg.NativeInbound}
+	observer, err := dms.NewOutboundObserver(stateDir)
+	if err != nil {
+		return errors.New("DMS outbound observation unavailable")
+	}
+	deliveryObserver, err := dms.NewOutboundDeliveryObserver()
+	if err != nil {
+		return errors.New("DMS delivery observation unavailable")
+	}
+	server := &http.Server{Addr: ":9443", Handler: dms.Handler{Adapter: a, Token: cfg.Token, Host: cfg.Host, OutboundObserver: observer, DeliveryObserver: deliveryObserver}, TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{certificate}}, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 25 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer cancel()
+	// A missing log does not initialize a fake history. Bind/read remain
+	// unavailable until the actual regular native log can be observed.
+	_ = deliveryObserver.Initialize(ctx)
 	closeProof, err := a.StartNativeProof(ctx)
 	if err != nil {
 		return errors.New("DMS native proof unavailable")
@@ -131,7 +151,13 @@ func prepare(cfg config) error {
 	if err := dms.PrepareOutbound(cfg.Outbound); err != nil {
 		return err
 	}
-	a := &dms.Adapter{StateDir: "/var/mail-state/anas-control", ConfigDir: "/tmp/docker-mailserver", CapacityBytes: cfg.CapacityBytes}
+	a := &dms.Adapter{StateDir: "/var/mail-state/anas-control", ConfigDir: "/tmp/docker-mailserver", CapacityBytes: cfg.CapacityBytes, NativeInbound: cfg.NativeInbound}
+	if err := a.PrepareNativeAdmission(); err != nil {
+		return err
+	}
+	if err := a.PrepareNativeStartup(); err != nil {
+		return err
+	}
 	return a.PrepareInputs()
 }
 func main() {

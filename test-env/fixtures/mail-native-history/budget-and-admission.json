@@ -1,0 +1,122 @@
+{
+  "schema": "anas.mail-native-history-candidate-budget/v3",
+  "status": "CANDIDATE_DESIGN_NOT_RUNTIME_ADMISSION",
+  "previous7435": {
+    "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r062/explicit-switch-candidate-r1/normal-coordinator-candidate-r1/native-historical-fixture-design-r1/budget-and-admission-r1.json",
+    "sha256": "a40656f91c42dc4b9d4991b1e3431aaf2627647ce72aed487c4a855bec074a49",
+    "bytes": 8513
+  },
+  "certificate_addendum": {
+    "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r062/explicit-switch-candidate-r1/normal-coordinator-candidate-r1/native-historical-fixture-design-r1/historical-certificates-budget-addendum-r1.json",
+    "sha256": "434defa1ca1f22c2e566175a8193e044b3711dbd43a5ad36dbe1e06fd5890e12",
+    "bytes": 6796
+  },
+  "original7715_protocol": {
+    "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r062/explicit-switch-candidate-r1/normal-coordinator-candidate-r1/native-historical-fixture-candidate-r1/protocol-r2/input-output-contract-r2.json",
+    "sha256": "e3b32801ad8777abd430e1af9a0751d06791368c558661f8d6add2e74f019d94",
+    "bytes": 16416
+  },
+  "phases": [
+    {
+      "phase": "input stage/strict local-to-guest identity",
+      "seconds": 180,
+      "basis": "120 stage +60 exact input/ownership verification; future sole-owner implementation required"
+    },
+    {
+      "phase": "foundation DMS",
+      "seconds": 700,
+      "basis": "proposed independent aggregate hard cap; exact original inner call limits/assertions retained; not a claim full literal loop envelope fits"
+    },
+    {
+      "phase": "foundation PG/RC",
+      "seconds": 600,
+      "basis": "proposed independent aggregate hard cap; original90/10/60loops remain; not permission to shorten a call"
+    },
+    {
+      "phase": "separate fixed source+notify certificates",
+      "seconds": 280,
+      "basis": "2 original OpenSSL120 +private seal10 +transport30; approved separate addendum, DMS certificate unchanged"
+    },
+    {
+      "phase": "old37 preparation",
+      "seconds": 1030,
+      "basis": "1000 explicit new calls +30 transport"
+    },
+    {
+      "phase": "normal current Migrate39 / exact old-column proof / whole-source config",
+      "seconds": 230,
+      "basis": "20 quiescence identity +90 actual Migrate +30 old-column comparison +10 new gate proof +5 Reserve +3 Configure +10 private config comparison +12 sealing +20 margin =200; transport30"
+    },
+    {
+      "phase": "separate actual pre-native39 readonly PG identity/schema/epoch check",
+      "seconds": 70,
+      "basis": "Go40=original newPG identity30+readonly schema+epoch10; transport30; after completed migration, before full native420/450/600/700; fixed result→native≤60s"
+    },
+    {
+      "phase": "whole original native chain",
+      "seconds": 700,
+      "nested": {
+        "go": 420,
+        "docker_exec": 450,
+        "combined": 600,
+        "outer": 700
+      },
+      "basis": "full parent selector; no newly inserted old prepare/migrate inside any four windows"
+    },
+    {
+      "phase": "case evidence export while owned fixture retained",
+      "seconds": 300,
+      "basis": "separate original-byte/source-ledger/DB/command/MIME seal, no live copy described as cold backup"
+    },
+    {
+      "phase": "owned test/helper birth fence",
+      "seconds": 45,
+      "basis": "known-exit only; failure here keeps unknown, no generic cleanup"
+    },
+    {
+      "phase": "native fixture exact normal stop and original teardown assertions",
+      "seconds": 1605,
+      "basis": "normalTERM/exit3*(20+45)=195 +RC/PG old inspect/log/remove2*270=540 +DMS old inspect/log/state/supervisor/remove600 +network240 +private cleanup/JSON30; no forced removal"
+    },
+    {
+      "phase": "owner evidence bookkeeping",
+      "seconds": 100,
+      "basis": "explicit independent margin"
+    },
+    {
+      "phase": "established normal scope close",
+      "seconds": 1945,
+      "basis": "all original Core240/pre300/stop-controller300/Btrfs300/export300/tunnel60/release30/wait55/all7baseline60/reserve300; no double stop"
+    }
+  ],
+  "total_after_bootstrap_seconds": 7785,
+  "post_release_seconds": 450,
+  "core_close_total_seconds": 1945,
+  "writer_fence_seconds": 45,
+  "writer_fence_order": "after all selected Go jobs terminal; before first fixture TERM, independent of fixture1605; no input bool replaces the original job/ELF/PID/PG evidence",
+  "native_windows_unchanged": {
+    "Go": 420,
+    "DockerExec": 450,
+    "combined": 600,
+    "outer": 700,
+    "source_stop": 15,
+    "consumer_stop": 15
+  },
+  "pre_native_handoff": {
+    "maximum_seconds": 60,
+    "start": "immutable pre-native39-result.finished_at",
+    "end": "native guard completes its private artifact/ref validation, before loginTestDatabase/native effects",
+    "owner_before_launch": "known exit0, exact one top PASS, zero SKIP, result and birth reference sealed; if full eligible freshness unavailable, native action NOT_STARTED and stop automatic dispatch.",
+    "native_guard": "same input, currentELF, actualPGidentity/epoch/schema and old/migration result digests; performs no newPG/network/source/DMS query, no recapture/retimestamp/renewal. A late/invalid Go guard fails before native phase intent or effects.",
+    "on_expired_or_unknown": "no automatic precheck rerun and no native retry. Preserve original result/job/evidence; independently review exact state before any later attempt.",
+    "not_authorization": "This is a private fixture freshness/provenance guard, not a public route activation or human permission."
+  },
+  "per_call_admission": "every started call retains its entire original timeout and normal tails; if remaining phase/full scope budget cannot cover the next call plus required tails, do not start. No timeout truncation, hidden budget borrowing, forced cleanup, or unknown replay.",
+  "original_literal_setup_envelope_seconds": 51865,
+  "guarantee": "7785 caps permitted phase work, it does not promise the original all-loop literal maximum completes. Future owner must freeze concrete runtime identities, artifacts and complete lifecycle.",
+  "execution": {
+    "PG": 0,
+    "native": 0,
+    "remote": 0
+  }
+}

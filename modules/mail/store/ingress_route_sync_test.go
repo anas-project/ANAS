@@ -32,12 +32,13 @@ func sourceRouteTLSOutcome(t *testing.T, mode string) {
 	}
 	source, generation, box, owner := fixtureUUID(t), fixtureUUID(t), fixtureUUID(t), fixtureUUID(t)
 	version := fixtureUUID(t)
+	store.SeedUpgradedIngressSource(t, data, ctx, source, generation)
 	address := "route-" + box + "@example.test"
 	resource := identity.MailboxResource{ID: box, OwnerAnchor: owner, Kind: "primary", DefaultAddress: address, State: "active", Version: version, OperationID: version, OperationState: "complete", Addresses: []identity.AddressResource{{Address: address, Kind: "primary", State: "active", Version: version, OperationID: version, OperationState: "complete"}}}
 	t.Cleanup(func() {
 		clean, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		for _, q := range []string{`DELETE FROM mail.ingress_binding WHERE source_id=$1`, `DELETE FROM mail.ingress_route_operation WHERE source_id=$1`, `DELETE FROM mail.ingress_route_state WHERE source_id=$1`} {
+		for _, q := range []string{`DELETE FROM mail.ingress_binding WHERE source_id=$1`, `DELETE FROM mail.ingress_route_operation WHERE source_id=$1`} {
 			if _, e := db.ExecContext(clean, q, source); e != nil {
 				t.Error(e)
 			}

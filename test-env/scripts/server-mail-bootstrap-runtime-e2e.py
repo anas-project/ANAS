@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# TEST_CASES: MAILMOD-T-084
 """Actual offline mail bootstrap and read-only company LDAP, isolated Docker only."""
 import hashlib
 import json
@@ -16,6 +17,10 @@ docker=os.environ['DOCKER_CMD']
 subprocess.run(['bash','-c','source "$1"','mail-bootstrap-guard',str(source/'test-env/scripts/server-require-isolated-docker.sh')],check=True)
 image='ghcr.io/anas-project/anas-samba-dc:4.23.6-r13'
 expected='sha256:1d110032df763dd0ba7d1dbe233f4b4f40468322eb49f779677bbfa89a62333e'
+# The verified offline archive's original OCI manifest directly references this
+# linux/amd64 config; classic Docker reports the config ID after docker load.
+# Archive SHA256: 49173f7da1bb3828a06f1885670de3abe5136ac85b805d49d8093df6e59870e8.
+offline_config='sha256:c89323fcdfd63312bf2429a973e990b7eb780278740f28abb75d2ccad371077f'
 name='anas_mail_bootstrap_'+secrets.token_hex(6)
 root.mkdir(mode=0o700)
 for part in ['input','evidence','data','candidate']:(root/part).mkdir(mode=0o700)
@@ -33,7 +38,8 @@ def d(*args,**kwargs):return run([docker,*args],**kwargs)
 
 failure=None;cleanup=[];created=False
 try:
-    assert d('image','inspect',image,'--format','{{.Id}}').stdout.decode().strip()==expected
+    image_id=d('image','inspect',image,'--format','{{.Id}}').stdout.decode().strip()
+    if image_id not in {expected,offline_config}:raise RuntimeError('fixed Samba image identity mismatch')
     target=root/'candidate/modules/samba_dc/samba_dc/root'
     shutil.copytree(source/'modules/samba_dc/samba_dc/root',target)
     shutil.copy2(source/'modules/samba_dc/anchor_worker/mail_policy.py',target/'usr/local/share/anas/mail_policy.py')
@@ -63,7 +69,7 @@ exec samba -i --no-process-group --option='tls enabled=yes' --option='tls cafile
     for phase in ['initial','changed']:
         if phase=='changed':d('exec',name,'python3','/candidate/test-env/scripts/mail-bootstrap-fixture.py','change',log='actual-change.log')
         d('exec','-e','MAIL_COMPANY_TEST_CONFIG=/evidence/company-live.json',name,'/input/company.test','-test.v','-test.run','^TestLiveIsolatedSambaCompanyDirectory$','-test.timeout','60s',log='company-'+phase+'.log')
-    result={'passed':True,'image_id':expected,'identity_test_sha256':hashlib.sha256(binary.read_bytes()).hexdigest(),'company_phases':['initial','changed']}
+    result={'passed':True,'image_id':image_id,'fixed_manifest':expected,'identity_test_sha256':hashlib.sha256(binary.read_bytes()).hexdigest(),'company_phases':['initial','changed']}
     (root/'evidence/results.json').write_text(json.dumps(result,indent=2));print(json.dumps(result),flush=True)
 except BaseException as exc:
     failure=str(exc)

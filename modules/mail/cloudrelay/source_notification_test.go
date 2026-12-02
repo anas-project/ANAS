@@ -88,6 +88,7 @@ func TestSourceNotificationRetryAndSeparateDelivery(t *testing.T) {
 		}
 		handler.ServeHTTP(w, r)
 	}))
+	handler.Origin = server.URL
 	defer server.Close()
 	n := notifierForServer(t, server)
 	client, _, _ := sourceHTTPFixture(t, source)

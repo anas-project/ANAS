@@ -171,7 +171,7 @@ func TestDMSNativeIntake(t *testing.T) {
 			if e = os.Remove(fill); e != nil {
 				t.Fatal(e)
 			}
-			if _, e = client.Intake(t.Context(), m, strings.NewReader(body)); e != nil && !errors.Is(e, ErrUnavailable) {
+			if _, e = client.Intake(t.Context(), m, strings.NewReader(body)); e != nil && !errors.Is(e, ErrUnavailable) && !errors.Is(e, ErrIntakePending) {
 				t.Fatal(e)
 			}
 			if got := wait(t, m); got.State != "stored" {
@@ -281,7 +281,7 @@ func TestDMSNativeIntake(t *testing.T) {
 			t.Fatal("filter protection not restored")
 		}
 		m = metadata("native-filter-recovered", raw)
-		if _, err := client.Intake(t.Context(), m, strings.NewReader(raw)); err != nil && !errors.Is(err, ErrUnavailable) {
+		if _, err := client.Intake(t.Context(), m, strings.NewReader(raw)); err != nil && !errors.Is(err, ErrUnavailable) && !errors.Is(err, ErrIntakePending) {
 			t.Fatal(err)
 		}
 		if receipt := wait(t, m); receipt.State != "stored" {
@@ -347,7 +347,7 @@ func TestDMSNativeIntake(t *testing.T) {
 	t.Run("normal delivery keeps trusted target original MIME and attachment", func(t *testing.T) {
 		body := message("ANAS normal intake")
 		m := metadata("normal-1", body)
-		if _, err := client.Intake(t.Context(), m, strings.NewReader(body)); err != nil && !errors.Is(err, ErrUnavailable) {
+		if _, err := client.Intake(t.Context(), m, strings.NewReader(body)); err != nil && !errors.Is(err, ErrUnavailable) && !errors.Is(err, ErrIntakePending) {
 			t.Fatal(err)
 		}
 		if r := wait(t, m); r.State != "stored" {
@@ -468,7 +468,7 @@ func TestDMSNativeIntake(t *testing.T) {
 		if len(body) <= 20<<20 {
 			t.Fatal("large native fixture too small")
 		}
-		if _, e := client.Intake(t.Context(), m, strings.NewReader(body)); e != nil && !errors.Is(e, ErrUnavailable) {
+		if _, e := client.Intake(t.Context(), m, strings.NewReader(body)); e != nil && !errors.Is(e, ErrUnavailable) && !errors.Is(e, ErrIntakePending) {
 			t.Fatal(e)
 		}
 		if r := wait(t, m); r.State != "stored" {
@@ -617,7 +617,10 @@ func TestDMSNativeIntake(t *testing.T) {
 	})
 	if cfg.IntakeQuota {
 		t.Run("native hard quota preserves source as unconfirmed", func(t *testing.T) {
-			body := "From: sender@mail.mailtest.invalid\r\nTo: forged@foreign.example\r\nSubject: ANAS over quota\r\n\r\n" + strings.Repeat("quota-test-body ", 140000)
+			// Keep SMTP lines below 998 bytes. A multi-megabyte single line is
+			// folded by Postfix and rejected by the content proof before the
+			// native mailbox quota can be exercised.
+			body := "From: sender@mail.mailtest.invalid\r\nTo: forged@foreign.example\r\nSubject: ANAS over quota\r\n\r\n" + strings.Repeat("quota-test-body \r\n", 140000)
 			m := metadata("quota-1", body)
 			receipt, err := client.Intake(t.Context(), m, strings.NewReader(body))
 			if err == nil || receipt.State == "stored" || receipt.State == "processed" {
@@ -646,6 +649,15 @@ func TestDMSNativeIntake(t *testing.T) {
 			}
 			if !found {
 				t.Fatal("native quota failure not observed in the managed queue")
+			}
+			// IntakeStatus derives native-quota from the durable nativeFailure
+			// record bound to this exact intake and target, not from queue text.
+			final, statusErr := client.IntakeStatus(t.Context(), m.Key())
+			if statusErr == nil || final.Check != "native-quota" || final.SMTPCode < 400 || final.SMTPCode > 599 || final.State == "stored" || final.State == "processed" {
+				t.Fatal("durable native quota refusal missing", final.State, final.Check, final.SMTPCode)
+			}
+			if saved, err := os.ReadFile(filepath.Join("/var/mail-state/anas-control/intake", m.Key(), "raw.eml")); err != nil || string(saved) != body {
+				t.Fatal("quota refusal lost or changed the source original")
 			}
 			if len(fetch(t, m)) != 0 {
 				t.Fatal("quota failed to prevent storage")

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TEST_CASES: MAILMOD-T-014
+# TEST_CASES: MAILMOD-T-014 MAILMOD-T-084
 # Internal M3 subset; not the formal mail Module's full acceptance suite.
 set -euo pipefail
 
@@ -21,8 +21,18 @@ case "$root" in
   *) echo 'refusing an unscoped mail schema test directory' >&2; exit 2 ;;
 esac
 test ! -e "$root"
+# Validate before the context build, fixture copies or secret generation. The
+# original OCI manifest in the verified offline archive directly references the
+# linux/amd64 config ID reported by classic Docker after loading that archive.
+# Archive SHA256: 49173f7da1bb3828a06f1885670de3abe5136ac85b805d49d8093df6e59870e8.
+image_id=$("$docker_cmd" image inspect --format '{{.Id}}' "$image")
+case "$image_id" in
+  sha256:1d110032df763dd0ba7d1dbe233f4b4f40468322eb49f779677bbfa89a62333e|sha256:c89323fcdfd63312bf2429a973e990b7eb780278740f28abb75d2ccad371077f) ;;
+  *) echo 'fixed Samba image identity mismatch' >&2; exit 2 ;;
+esac
 umask 077
 mkdir -p "$root/candidate" "$root/data/samba" "$root/data/etc" "$root/evidence" "$root/input"
+printf '%s\n' "$image_id" >"$root/evidence/image-id"
 container="anas_mail_schema_${BASHPID}"
 probe_container="${container}_context"
 probe_image="anas-mail-context-test:${BASHPID}"
@@ -117,7 +127,6 @@ exec samba -i --no-process-group --option='tls enabled=yes' \
   --option='tls certfile=/var/lib/samba/private/tls/cert.pem' \
   --option='tls keyfile=/var/lib/samba/private/tls/key.pem'
 SH
-"$docker_cmd" image inspect --format '{{.Id}}' "$image" >"$root/evidence/image-id"
 "$docker_cmd" run -d --name "$container" --label anas.mail-schema-test=true \
   --hostname dc.mailschema.invalid --memory 768m --cpus 2 --pids-limit 256 \
   --network bridge --entrypoint /bin/bash \

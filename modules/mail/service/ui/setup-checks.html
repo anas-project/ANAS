@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>ANAS Mail</title><link rel="stylesheet" href="/assets/mail.css"><script src="/assets/setup-checks-words.js" defer></script><script src="/assets/setup-checks.js" defer></script></head>
+<body><header><h1 id="title"></h1><label><span data-word="language">Language</span><select id="language" aria-label="Language"><option value="en">English</option><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="ja">日本語</option><option value="ko">한국어</option></select></label><a id="back" href="/setup" data-word="back"></a></header>
+<main><p data-word="intro"></p><p data-word="boundary"></p><p id="status" role="status" aria-live="polite"></p>
+<section class="mailbox"><h2 data-word="newTitle"></h2><button id="load" type="button" data-word="load"></button><p id="draft"></p><p data-word="metadataNote"></p>
+<form id="start-form" autocomplete="off"><label for="source" data-word="source"></label><select id="source"></select><label for="mailbox" data-word="mailbox"></label><select id="mailbox"></select><label><input id="start-consent" type="checkbox"><span data-word="startConsent"></span></label><button id="start" type="button" disabled data-word="start"></button></form><button id="new" type="button" data-word="new"></button></section>
+<section class="mailbox"><h2 data-word="historyTitle"></h2><label for="operation" data-word="operation"></label><input id="operation" type="text" autocomplete="off" maxlength="39" spellcheck="false"><button id="read" type="button" disabled data-word="read"></button><p data-word="historyNote"></p><dl id="run"></dl><p id="target-note"></p><p id="revalidation"></p>
+<label><input id="confirm" type="checkbox" disabled><span id="confirmation"></span></label><div><button id="recheck" type="button" disabled data-word="recheck"></button><button id="checks" type="button" disabled data-word="checks"></button><button id="cancel" type="button" disabled data-word="cancel"></button></div><p data-word="operationNote"></p></section>
+<section class="mailbox"><h2 data-word="attemptTitle"></h2><p id="attempt-note"></p><dl id="attempt"></dl><div id="observations"></div></section>
+<section class="mailbox"><h2 data-word="stagesTitle"></h2><p data-word="stagesNote"></p><div id="stages"></div></section>
+<p><a id="canary-link" href="/setup/canary" data-word="canaryLink"></a> · <a id="inbound-link" href="/setup/inbound" data-word="inboundLink"></a></p>
+</main></body></html>

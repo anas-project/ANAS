@@ -15,6 +15,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/anas-project/ANAS/modules/mail/sourceproof"
 )
 
 // The controller owns the remote relay and both restricted SSH tunnels. This
@@ -47,7 +49,7 @@ func nativeVPSCrossHostConfig(t *testing.T) *nativeVPSCrossHostInput {
 	if decoder.Decode(&input) != nil || !webmailKeyPattern.MatchString(input.Reader) || !webmailKeyPattern.MatchString(input.Control) || !webmailKeyPattern.MatchString(input.Notification) || input.Reader == input.Control || input.Reader == input.Notification || input.Control == input.Notification || input.RelayCA == "" {
 		t.Fatal("invalid cross-host fixture input")
 	}
-	for _, name := range []string{"notify.sock", "notify-cert.pem", "relay-ready", "abort"} {
+	for _, name := range []string{"notify.sock", "notify-cert.pem", "notify-origin", "relay-ready", "abort"} {
 		if _, err = os.Lstat(filepath.Join("/bridge", name)); !os.IsNotExist(err) {
 			t.Fatal("stale cross-host fixture state")
 		}
@@ -72,6 +74,19 @@ func nativeVPSWaitSignal(t *testing.T, name string) {
 		case <-time.After(200 * time.Millisecond):
 		}
 	}
+}
+
+// The public tunnel exists only after this receiver starts. Its controller
+// publishes the exact relay-configured origin before signaling relay-ready.
+func nativeVPSNotifyOrigin(t *testing.T) string {
+	t.Helper()
+	raw, err := os.ReadFile("/bridge/notify-origin")
+	origin := string(raw)
+	endpoint, endpointErr := sourceproof.NotificationEndpoint(origin)
+	if err != nil || endpointErr != nil || endpoint != origin+"/api/ingress/notify" {
+		t.Fatal("cross-host notification origin unavailable or not canonical")
+	}
+	return origin
 }
 
 func nativeVPSBridge(t *testing.T, name string) string {

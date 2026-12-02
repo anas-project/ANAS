@@ -40,6 +40,11 @@ milter_probe = os.environ.get('MAIL_DMS_MILTER_PROBE') == '1'
 bound_copy_probe = os.environ.get('MAIL_DMS_BOUND_COPY_PROBE') == '1'
 assert not bound_copy_probe or milter_probe
 intake_normal_only = os.environ.get('MAIL_DMS_INTAKE_NORMAL_ONLY') == '1'
+proof_crash = os.environ.get('MAIL_DMS_NATIVE_PROOF_CRASH') == '1'
+proof_enospc = os.environ.get('MAIL_DMS_NATIVE_PROOF_ENOSPC') == '1'
+proof_edits = os.environ.get('MAIL_DMS_NATIVE_FILTER_EDITS') == '1'
+proof_mode = proof_crash or proof_enospc or proof_edits
+assert sum([proof_crash, proof_enospc, proof_edits]) <= 1
 resend_live = os.environ.get('MAIL_NATIVE_RESEND_PUBLIC') == '1'
 worker_input = os.environ.get('MAIL_NATIVE_WORKER_INPUT', '')
 worker_bridge = os.environ.get('MAIL_NATIVE_WORKER_BRIDGE', '')
@@ -68,6 +73,7 @@ assert not milter_probe or not (filter_probe or combined_only or outbound_native
 assert not intake_normal_only or not (combined_only or outbound_native or intake_quota or transfer_reject or resend_live or worker_input or vps_input or crosshost_skip_intake or worker_skip_intake or domain_skip_intake)
 assert not resend_live or not (combined_only or outbound_native or intake_quota or transfer_reject or worker_input or vps_input)
 assert not resend_live or re.fullmatch(r'[a-f0-9]{32}', os.environ.get('MAIL_NATIVE_RESEND_NONCE', ''))
+assert not proof_mode or not any([combined_only, outbound_native, intake_quota, transfer_reject, filter_probe, milter_probe, intake_normal_only, resend_live, worker_input, vps_input, public_input, crosshost_skip_intake, guard_skip_intake, public_skip_intake, worker_skip_intake, domain_skip_intake])
 base = 'ghcr.io/docker-mailserver/docker-mailserver:16.0.1'
 base_id = 'sha256:d0fe7668defe157aad57ea31b1707ad1e2fb57d7a91bdf17cbdf876549946c86'
 # The exact amd64 config from that pinned manifest also identifies an offline
@@ -119,6 +125,8 @@ try:
         assert header[:6] == b'\x7fELF\x02\x01' and header[18:20] == b'\x3e\x00', 'Linux amd64 executable artifact required'
     write('build/anas-mail-dms', binary.read_bytes(), 0o755)
     write('input/dms.test', test_binary.read_bytes(), 0o700)
+    if proof_edits:
+        write('input/filter_edits.py', (source/'test-env/fixtures/mail-filter-probe/filter_edits.py').read_bytes(), 0o600)
     write('build/supervisor.conf', (source/'modules/mail/dms/supervisor.conf').read_bytes())
     write('build/entrypoint.sh', (source/'modules/mail/dms/entrypoint.sh').read_bytes(), 0o755)
     runtime = (source/'modules/mail/dms/Dockerfile').read_text().split('FROM '+base+'\n', 1)[1]
@@ -203,7 +211,7 @@ try:
             '--add-host', 'webmail.mailtest.invalid:127.0.0.1',
             '--label', 'anas.mail-runtime-test='+str(root), '--network', network,
             '--network-alias', 'mail.mailtest.invalid', '--network-alias', 'manage.mailtest.invalid',
-            '--network-alias', 'direct.mailtest.invalid', '--memory', '512m',
+            '--network-alias', 'direct.mailtest.invalid', '--memory', '768m' if proof_mode else '512m',
             '--env-file', str(root/'input/dms.env')]
     block=(source/'modules/mail/docker-compose.yml').read_text().split('  anas_mail_dms:\n',1)[1].split('  anas_mail_webmail:\n',1)[0]
     match=re.search(r'^    cap_add: \[([A-Z_, ]+)\]$',block,re.M)
@@ -219,6 +227,10 @@ try:
         args += ['-v', vps_bridge+':/bridge']
     if public_input:
         args += ['-v', public_bridge+':/bridge']
+    if proof_enospc:
+        args += ['--tmpfs', '/var/mail-state/anas-control/delivery-proof:rw,size=65536,mode=0700']
+    if bound_copy_probe:
+        args += ['--tmpfs', '/proof-quota:rw,size=65536,mode=0700']
     d(*args, image)
     if public_input:
         signal = Path(public_bridge)/'fixture-mounted'
@@ -266,8 +278,9 @@ connection.close()
         if bound_copy_probe:
             write('input/copy_binding.py', (source/'test-env/fixtures/mail-filter-probe/copy_binding.py').read_bytes(), 0o700)
             write('input/copy_store.py', (source/'test-env/fixtures/mail-filter-probe/copy_store.py').read_bytes(), 0o700)
+            write('input/native_copy_matrix.py', (source/'test-env/fixtures/mail-filter-probe/native_copy_matrix.py').read_bytes(), 0o700)
             extra = ['-e', 'MAIL_DMS_BOUND_COPY_PROBE=1']
-        probe = d('exec', '-e', 'MAIL_DMS_MILTER_PROBE=1', *extra, name, 'python3', '/input/milter-observation.py', timeout=240, check=False)
+        probe = d('exec', '-e', 'MAIL_DMS_MILTER_PROBE=1', *extra, name, 'python3', '/input/milter-observation.py', timeout=600, check=False)
         (root/'evidence/milter-observation.log').write_bytes(probe.stdout)
         required = [b'OBSERVATION: '+label+b' ' for label in (b'normal', b'folded', b'discard', b'mime')]
         required += [b'PASS: original Rspamd rejected GTUBE before LMTP']
@@ -289,13 +302,23 @@ connection.close()
             raise RuntimeError('isolated filter transformation probe failed')
         if b'OBSERVATION: same_postfix_uid_reads_queue_marker true' in probe.stdout and b'PASS: token-only test listener accepted a changed same-UID message; content binding is required' not in probe.stdout:
             raise RuntimeError('same-UID queue forgery counterexample was not observed')
-        if b'OBSERVATION: same_postfix_uid_reads_queue_marker true' in probe.stdout and b'OBSERVATION: native observer accepted altered mailbox message as stored' not in probe.stdout:
-            raise RuntimeError('native observer forgery counterexample was not observed')
+        if b'OBSERVATION: same_postfix_uid_reads_queue_marker true' in probe.stdout and b'PASS: native observer refused altered mailbox trace as final evidence' not in probe.stdout:
+            raise RuntimeError('native observer forgery regression failed')
     else:
         pattern = '^TestDMSNativeOutbound$' if outbound_only else ('^TestDMSNativeTransferredAddressRejectKeepsOldContentPrivate$' if transfer_reject else ('^TestDMSNativeIntake$/^normal_delivery_keeps_trusted_target_original_MIME_and_attachment$' if intake_normal_only else ('^$' if combined_only or crosshost_skip_intake or worker_skip_intake or domain_skip_intake or guard_skip_intake or public_skip_intake or resend_live else '^TestDMSNative(Outbound|Intake)$')))
         extra = ['-e', 'MAIL_DMS_TRANSFER_REJECT_TEST=1'] if transfer_reject else []
+        if proof_crash:
+            pattern = '^TestDMSNativeProofProcessCrash$'
+            extra += ['-e', 'MAIL_DMS_PROOF_CRASH=1']
+        if proof_enospc:
+            pattern = '^TestDMSNativeIntake$/^full_proof_filesystem'
+            extra += ['-e', 'MAIL_DMS_PROOF_ENOSPC=1']
+        if proof_edits:
+            pattern = '^TestDMSNativeIntake$'
+            extra += ['-e', 'MAIL_DMS_FILTER_EDITS=1', '-e', 'MAIL_DMS_PROOF_LARGE=1']
+        limit = 900 if proof_crash else 360
         result = d('exec', '-e', 'MAIL_DMS_NATIVE_CONFIG=/input/native.json', *extra, name,
-                   '/input/dms.test', '-test.v', '-test.run', pattern, '-test.timeout', '360s', timeout=390, check=False)
+                   '/input/dms.test', '-test.v', '-test.run', pattern, '-test.timeout', str(limit)+'s', timeout=limit+30, check=False)
         (root/'evidence/native.log').write_bytes(result.stdout)
         if result.returncode:
             diagnostic = '''import json,smtplib,time
@@ -312,12 +335,14 @@ print(json.dumps(out))
             probe = d('exec', '-i', name, 'python3', '-', data=diagnostic.encode(), check=False, timeout=25)
             (root/'evidence/smtp-diagnostic.json').write_bytes(probe.stdout)
             raise RuntimeError('DMS native readback tests failed')
+        if proof_crash and (b'--- PASS: TestDMSNativeProofProcessCrash ' not in result.stdout or result.stdout.count(b'SIGKILL old_pid=') != 33):
+            raise RuntimeError('actual native proof crash matrix did not execute all 33 boundaries')
         if intake_normal_only and b'--- PASS: TestDMSNativeIntake/normal_delivery_keeps_trusted_target_original_MIME_and_attachment ' not in result.stdout:
             raise RuntimeError('normal native intake subtest did not pass')
         if outbound_only and b'--- PASS: TestDMSNativeOutbound ' not in result.stdout:
             raise RuntimeError('native outbound subtest did not pass')
     combined = source/'test-env/scripts/server-mail-roundcube-runtime-e2e.py'
-    if combined.is_file() and not transfer_reject and not filter_probe and not milter_probe and not intake_normal_only and not outbound_only:
+    if combined.is_file() and not transfer_reject and not filter_probe and not milter_probe and not intake_normal_only and not outbound_only and not proof_mode:
         environment = dict(os.environ, MAIL_DMS_FIXTURE_ROOT=str(root), MAIL_DMS_FIXTURE_CONTAINER=name, MAIL_DMS_FIXTURE_NETWORK=network)
         native_timeout = 2050 if os.environ.get('MAIL_NATIVE_WORKER_RETRY_TEST') == '1' else 1580 if public_input else 700 if vps_input else 600 if os.environ.get('MAIL_NATIVE_VPS_TEST') == '1' or worker_input else 480
         native = subprocess.run(['python3', str(combined)], env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=native_timeout)
@@ -346,12 +371,13 @@ print(json.dumps(out))
         write('evidence/resend-result.json', json.dumps({'nonce':os.environ['MAIL_NATIVE_RESEND_NONCE'], 'postfix_status':outcome, 'external_inbox_confirmed':False}, indent=2))
         if outcome != 'provider-accepted': raise RuntimeError('Resend result not confirmed; do not resend without reconciliation')
     summary = {'passed': True, 'native_readback_executed': not (combined_only or transfer_reject),
-               'native_intake_executed': not (combined_only or crosshost_skip_intake or worker_skip_intake or domain_skip_intake or guard_skip_intake or public_skip_intake or transfer_reject or resend_live or filter_probe or milter_probe or outbound_only),
+               'native_intake_executed': not (combined_only or crosshost_skip_intake or worker_skip_intake or domain_skip_intake or guard_skip_intake or public_skip_intake or transfer_reject or resend_live or filter_probe or milter_probe or outbound_only or proof_crash),
                'native_outbound_enabled': outbound_native, 'native_intake_quota_enabled': intake_quota,
                'native_transfer_reject_executed': transfer_reject,
-               'combined_roundcube_executed': combined.is_file() and not (transfer_reject or filter_probe or milter_probe or intake_normal_only or outbound_only),
+               'combined_roundcube_executed': combined.is_file() and not (transfer_reject or filter_probe or milter_probe or intake_normal_only or outbound_only or proof_mode),
                'base_image_id': base_runtime_id, 'base_repository_digest': base_id,
                'milter_observation_only': milter_probe, 'bound_copy_experiment': bound_copy_probe,
+               'native_proof_crash': proof_crash, 'native_proof_enospc': proof_enospc, 'native_filter_edits': proof_edits,
                'runtime_image_id': d('image', 'inspect', image, '--format', '{{.Id}}').stdout.decode().strip(),
                'binary_sha256': hashlib.sha256(binary.read_bytes()).hexdigest(),
                'test_binary_sha256': hashlib.sha256(test_binary.read_bytes()).hexdigest()}

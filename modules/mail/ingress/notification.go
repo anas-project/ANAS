@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/anas-project/ANAS/modules/mail/sourceproof"
 	"github.com/anas-project/ANAS/modules/mail/store"
 )
 
@@ -26,8 +27,10 @@ type notificationRecorder interface {
 type NotificationHandler struct {
 	Store   notificationRecorder
 	Sources map[string]NotificationSource
-	Wake    func(string)
-	Now     func() time.Time
+	// Origin is protected deployment configuration, never a request header.
+	Origin string
+	Wake   func(string)
+	Now    func() time.Time
 }
 type notificationInput struct {
 	Schema     string `json:"schema"`
@@ -36,6 +39,7 @@ type notificationInput struct {
 	ID         string `json:"notification_id"`
 	MessageID  string `json:"message_id"`
 	MailboxID  string `json:"mailbox_id"`
+	Endpoint   string `json:"endpoint,omitempty"`
 }
 
 func notificationReply(w http.ResponseWriter, status int, value any) {
@@ -101,7 +105,10 @@ func (h NotificationHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.DisallowUnknownFields()
 	var extra any
-	if !notificationFields(raw) || d.Decode(&input) != nil || d.Decode(&extra) != io.EOF || input.Schema != notificationSchema || !idPattern.MatchString(input.SourceID) || !idPattern.MatchString(input.Generation) || !idPattern.MatchString(input.ID) || !idPattern.MatchString(input.MailboxID) || !messagePattern.MatchString(input.MessageID) {
+	if d.Decode(&input) != nil || d.Decode(&extra) != io.EOF ||
+		input.Schema != notificationSchema && input.Schema != sourceproof.NotificationSchemaV2 ||
+		input.Schema == notificationSchema && (!notificationFields(raw) || input.Endpoint != "") ||
+		!idPattern.MatchString(input.SourceID) || !idPattern.MatchString(input.Generation) || !idPattern.MatchString(input.ID) || !idPattern.MatchString(input.MailboxID) || !messagePattern.MatchString(input.MessageID) {
 		notificationReply(w, 400, map[string]string{"error": "invalid-notification"})
 		return
 	}
@@ -126,6 +133,15 @@ func (h NotificationHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	sum := sha256.Sum256(raw)
 	n := store.IngressNotice{SourceID: input.SourceID, Generation: input.Generation, ID: input.ID, MessageID: input.MessageID, MailboxID: input.MailboxID, BodySHA256: hex.EncodeToString(sum[:])}
+	if input.Schema == sourceproof.NotificationSchemaV2 {
+		endpoint, endpointErr := sourceproof.NotificationEndpoint(h.Origin)
+		proof, proofErr := sourceproof.AuthenticateNotificationV2(raw, r.Header.Get("X-ANAS-Mail-Time"), r.Header.Get("X-ANAS-Mail-Signature"), source.Secret, endpoint, now)
+		if endpointErr != nil || proofErr != nil {
+			notificationReply(w, 401, map[string]string{"error": "notification-denied"})
+			return
+		}
+		n.Receipt = &proof
+	}
 	if h.Store == nil {
 		notificationReply(w, 503, map[string]string{"error": "notification-not-recorded"})
 		return
@@ -143,6 +159,8 @@ func (h NotificationHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if h.Wake != nil {
 		h.Wake(input.SourceID)
 	}
+	// The unchanged v1 ACK acknowledges a durable hint only. It is not an
+	// endpoint/readiness grant, even when the request carries a v2 receipt.
 	notificationReply(w, 202, struct {
 		Schema     string `json:"schema"`
 		SourceID   string `json:"source_id"`

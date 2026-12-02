@@ -13,6 +13,17 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+// retirementDecision is part of the first durable purge intent. A missing
+// decision is a legacy unknown cause, never inferred from later clocks/pressure.
+type retirementDecision struct {
+	Reason     string    `json:"reason"`
+	OccurredAt time.Time `json:"occurred_at"`
+}
+
+func (d *retirementDecision) valid() bool {
+	return d != nil && !d.OccurredAt.IsZero() && (d.Reason == "retention-window-elapsed" || d.Reason == "capacity-pressure")
+}
+
 // A retained receipt proves each target was already confirmed. It does not
 // contain the original body and must outlive retries of the same transaction.
 type retiredEnvelope struct {
@@ -135,7 +146,7 @@ func (s *OriginalStore) purgeLocked(dir, raw int, disk routeDisk, index int) (ro
 	}
 	_, rawErr := readOriginal(raw, e.ID, e.Bytes, e.SHA256)
 	if e.State == "ready" {
-		if rawErr != nil {
+		if rawErr != nil || !e.Retirement.valid() {
 			return routeDisk{}, ErrOriginalState
 		}
 		e.State = "purging"
@@ -210,6 +221,13 @@ func (s *OriginalStore) maintainLocked(dir, raw int, disk routeDisk, now time.Ti
 	if index < 0 {
 		return disk, false, nil
 	}
+	reason := "capacity-pressure"
+	if !now.Before(oldest.Add(time.Duration(s.deliveredDays) * 24 * time.Hour)) {
+		reason = "retention-window-elapsed"
+	}
+	// This field and ready->purging are persisted in the same original ledger
+	// write. Recovery of an existing purge never supplies/replaces a decision.
+	disk.Reservations[index].Retirement = &retirementDecision{Reason: reason, OccurredAt: now.UTC()}
 	updated, err := s.purgeLocked(dir, raw, disk, index)
 	if err != nil {
 		return routeDisk{}, false, err
@@ -270,6 +288,59 @@ func (s *OriginalStore) RunRetention(ctx context.Context, onError func(error)) e
 		case <-timer.C:
 		}
 	}
+}
+
+// sourceCopyExpired is produced only for an exact authenticated metadata/raw
+// target whose delivered purge intent or retained receipt is actually present.
+type sourceCopyExpired struct {
+	SourceID, Generation, MessageID, MailboxID string
+	Decision                                   *retirementDecision
+}
+
+func (e *sourceCopyExpired) Error() string { return ErrEnvelopeExpired.Error() }
+func (e *sourceCopyExpired) Unwrap() error { return ErrEnvelopeExpired }
+
+func (s *OriginalStore) expiredMessageError(raw int, disk routeDisk, id, target string, original error) error {
+	if !errors.Is(original, os.ErrNotExist) && !errors.Is(original, ErrOriginalPending) {
+		return original
+	}
+	if len(id) != 53 || id[16] != '-' || !identifier.MatchString(id[17:]) {
+		return original
+	}
+	transaction := id[17:]
+	var reservation EnvelopeReservation
+	found := false
+	for _, item := range disk.Reservations {
+		if item.ID == transaction && item.State == "purging" {
+			reservation, found = item, true
+			break
+		}
+	}
+	if !found {
+		indexed := false
+		for _, key := range disk.Tombstones {
+			if key == transaction {
+				indexed = true
+				break
+			}
+		}
+		if !indexed {
+			return original
+		}
+		var err error
+		reservation, err = s.readRetired(raw, disk, transaction)
+		if err != nil {
+			return ErrOriginalState
+		}
+	}
+	for _, recipient := range reservation.Recipients {
+		meta := s.ledger.envelopeMetadata(reservation, recipient)
+		if meta.MessageID == id && meta.MailboxID == target && recipient.Delivery != nil {
+			return &sourceCopyExpired{SourceID: s.ledger.source, Generation: s.ledger.generation,
+				MessageID: id, MailboxID: target, Decision: reservation.Retirement}
+		}
+	}
+	return original
 }
 
 // retiredAck repeats only a previously recorded final receipt. It never creates

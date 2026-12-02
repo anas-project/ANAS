@@ -50,6 +50,7 @@ func (c *Consumer) Notices(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
+		started := time.Now().UTC()
 		state, code := "pending", "source-unavailable"
 		if t.SourceID != c.SourceID || t.Generation != c.Generation {
 			err = ErrIdentity
@@ -67,7 +68,7 @@ func (c *Consumer) Notices(ctx context.Context) error {
 				}
 				if err == nil {
 					state, code = "accepted", ""
-				} else if errors.Is(err, ErrGone) {
+				} else if errors.Is(err, ErrGone) && !errors.Is(err, ErrMissing) {
 					state, code = "expired", "source-copy-expired"
 				} else {
 					code = sourceErrorCode(err)
@@ -75,6 +76,7 @@ func (c *Consumer) Notices(ctx context.Context) error {
 			}
 		}
 		finish, done := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+		t.Failure = FailureDetails(err, started)
 		finished := c.Ledger.FinishIngressNotice(finish, t, state, code)
 		done()
 		if finished != nil {
@@ -115,7 +117,7 @@ func observation(m SourceMessage, generation string) store.IngressObservation {
 	if m.Delivery != nil {
 		digest = m.Delivery.SHA256
 	}
-	return store.IngressObservation{SourceID: v.SourceID, Generation: generation, MessageID: v.MessageID, MailboxID: v.MailboxID, OwnerAnchor: v.OwnerAnchor, AcceptedAddress: v.AcceptedAddress, ClaimVersion: v.ClaimVersion, EnvelopeFrom: v.EnvelopeFrom, Sequence: m.Sequence, Bytes: m.Bytes, ETag: m.ETag, ReceivedAt: m.ReceivedAt.UTC(), ExpectedSHA256: digest}
+	return store.IngressObservation{SourceID: v.SourceID, Generation: generation, MessageID: v.MessageID, MailboxID: v.MailboxID, OwnerAnchor: v.OwnerAnchor, AcceptedAddress: v.AcceptedAddress, ClaimVersion: v.ClaimVersion, EnvelopeFrom: v.EnvelopeFrom, Sequence: m.Sequence, Bytes: m.Bytes, ETag: m.ETag, ReceivedAt: m.ReceivedAt.UTC(), ExpectedSHA256: digest, Origin: m.Origin}
 }
 func taskMessage(t store.IngressTask) SourceMessage {
 	o := t.Observation
@@ -123,12 +125,16 @@ func taskMessage(t store.IngressTask) SourceMessage {
 	if digest == "" {
 		digest = o.ExpectedSHA256
 	}
-	return SourceMessage{Metadata: dms.IntakeMetadata{SourceID: o.SourceID, MessageID: o.MessageID, MailboxID: o.MailboxID, OwnerAnchor: o.OwnerAnchor, AcceptedAddress: o.AcceptedAddress, ClaimVersion: o.ClaimVersion, EnvelopeFrom: o.EnvelopeFrom, SHA256: digest}, Sequence: o.Sequence, Bytes: o.Bytes, ETag: o.ETag, ReceivedAt: o.ReceivedAt}
+	return SourceMessage{Metadata: dms.IntakeMetadata{SourceID: o.SourceID, MessageID: o.MessageID, MailboxID: o.MailboxID, OwnerAnchor: o.OwnerAnchor, AcceptedAddress: o.AcceptedAddress, ClaimVersion: o.ClaimVersion, EnvelopeFrom: o.EnvelopeFrom, SHA256: digest}, Sequence: o.Sequence, Bytes: o.Bytes, ETag: o.ETag, ReceivedAt: o.ReceivedAt, Origin: o.Origin}
 }
 func sourceErrorCode(err error) string {
 	switch {
 	case errors.Is(err, ErrAuthentication):
 		return "source-authentication"
+	case errors.Is(err, ErrRateLimited):
+		return "source-rate-limited"
+	case errors.Is(err, ErrMissing):
+		return "source-missing"
 	case errors.Is(err, ErrGone):
 		return "source-copy-expired"
 	case errors.Is(err, ErrIntegrity):
@@ -160,14 +166,25 @@ func (c *Consumer) Poll(ctx context.Context) (result error) {
 	defer cancel()
 	p, err := c.Ledger.ClaimIngressPoll(ctx, c.SourceID, c.Generation)
 	if err != nil {
+		if errors.Is(err, store.ErrIngressIdle) && p.NextAttempt != nil {
+			return &pollRetry{Until: *p.NextAttempt, Cause: err}
+		}
 		return err
 	}
 	code := "source-unavailable"
 	defer func() {
 		release, done := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 		defer done()
-		if e := c.Ledger.ReleaseIngressPoll(release, p, code); result == nil && e != nil {
-			result = e
+		p.Failure = FailureDetails(result, time.Time{})
+		if e := c.Ledger.ReleaseIngressPoll(release, p, code); e != nil {
+			result = errors.Join(result, e)
+		} else if result != nil {
+			until := time.Now().Add(store.IngressPollBackoff(p.Failures + 1))
+			var limited *SourceRateLimit
+			if errors.As(result, &limited) && limited.Until.After(until) {
+				until = limited.Until
+			}
+			result = &pollRetry{Until: until, Cause: result}
 		}
 	}()
 	for pageNumber := 0; pageNumber < 10; pageNumber++ {
@@ -308,7 +325,23 @@ func (c *Consumer) nativeResult(ctx context.Context, t store.IngressTask) (dms.I
 		if err != nil {
 			return r, err
 		}
-		r, e = c.Native.Intake(ctx, taskMessage(t).Metadata, f)
+		intakeCtx := ctx
+		var done context.CancelFunc
+		if ledger, ok := c.Ledger.(canaryAdmissionLedger); ok {
+			until, permitErr := ledger.BeginIngressCanaryNative(ctx, t)
+			if permitErr != nil {
+				f.Close()
+				return r, permitErr
+			}
+			if !until.IsZero() {
+				intakeCtx, done = context.WithDeadline(ctx, until)
+			}
+		}
+		r, e = c.Native.Intake(intakeCtx, taskMessage(t).Metadata, f)
+		if done != nil {
+			done()
+		}
+
 		f.Close()
 	}
 	if !receiptMatches(t, r) {
@@ -318,10 +351,37 @@ func (c *Consumer) nativeResult(ctx context.Context, t store.IngressTask) (dms.I
 }
 func (c *Consumer) runTask(ctx context.Context, t store.IngressTask) (store.IngressTask, string, error) {
 	var err error
+	admission, e := c.taskAdmission(ctx, t)
+	if e != nil {
+		return t, "ledger-unavailable", e
+	}
+	if admission.DiscardRaw {
+		if e = c.discardHeldRaw(ctx, t, admission); e != nil {
+			return t, "local-cleanup-unconfirmed", e
+		}
+		return t, "", nil
+	}
+	if t.Phase == "download" && !admission.Download || t.Phase == "native" && !admission.Native {
+		return t, "", nil
+	}
 	if t.Phase == "download" {
 		digest, e := c.stageRaw(ctx, t)
 		if e != nil {
 			return t, sourceErrorCode(e), e
+		}
+		if admission.State == "candidate" || admission.State == "chosen" {
+			chosen, e := c.chooseCanary(ctx, t, digest)
+			if e != nil {
+				return t, "ledger-unavailable", e
+			}
+			if !chosen.Native {
+				if chosen.DiscardRaw {
+					if e = c.discardHeldRaw(ctx, t, chosen); e != nil {
+						return t, "local-cleanup-unconfirmed", e
+					}
+				}
+				return t, "", nil
+			}
 		}
 		t, err = c.Ledger.AdvanceIngress(ctx, t, "native", digest, "")
 		if err != nil {
@@ -329,7 +389,11 @@ func (c *Consumer) runTask(ctx context.Context, t store.IngressTask) (store.Ingr
 		}
 	}
 	if t.Phase == "native" {
+		started := time.Now().UTC()
 		r, e := c.nativeResult(ctx, t)
+		if errors.Is(e, store.ErrIngressHeld) {
+			return t, "", nil
+		}
 		if !receiptMatches(t, r) {
 			return t, "native-unconfirmed", ErrUnavailable
 		}
@@ -337,7 +401,16 @@ func (c *Consumer) runTask(ctx context.Context, t store.IngressTask) (store.Ingr
 			if _, err = c.Ledger.AdvanceIngress(ctx, t, "native", t.SHA256, r.State); err != nil {
 				return t, "ledger-unavailable", err
 			}
+			// Verified asynchronous work remains in the same native phase. Release
+			// retains its existing lease/retry schedule without inventing a failure.
+			// A pending receipt never authorizes ACK or another native submission.
+			if e == dms.ErrIntakePending && r.State == "queued" && r.Check == "native-delivery" && r.SMTPCode == 250 && !r.RawReleased || e == nil && !r.RawReleased && (r.State == "prepared" || r.State == "submitting" || r.State == "queued") {
+				return t, "", nil
+			}
 			return t, "native-" + r.State, ErrUnavailable
+		}
+		if e = c.recordCanaryNative(ctx, t, r, started); e != nil {
+			return t, "ledger-unavailable", e
 		}
 		t, err = c.Ledger.AdvanceIngress(ctx, t, "ack", t.SHA256, r.State)
 		if err != nil {
@@ -349,6 +422,7 @@ func (c *Consumer) runTask(ctx context.Context, t store.IngressTask) (store.Ingr
 		// A restored NAS ledger must recheck the current native receipt before
 		// confirming cloud delivery. If that native snapshot predates the mail,
 		// the retained source copy is imported through the same deterministic key.
+		started := time.Now().UTC()
 		confirmed, e := c.nativeResult(ctx, t)
 		if e != nil || !receiptMatches(t, confirmed) || confirmed.State != "stored" && confirmed.State != "processed" {
 			return t, "native-unconfirmed", ErrUnavailable
@@ -359,6 +433,9 @@ func (c *Consumer) runTask(ctx context.Context, t store.IngressTask) (store.Ingr
 				return t, "ledger-unavailable", err
 			}
 			r.State = t.NativeState
+		}
+		if e = c.recordCanaryNative(ctx, t, confirmed, started); e != nil {
+			return t, "ledger-unavailable", e
 		}
 		if err = c.Source.Acknowledge(ctx, taskMessage(t), r); err != nil {
 			return t, sourceErrorCode(err), err
@@ -412,7 +489,10 @@ func (c *Consumer) Work(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
+		started := time.Now().UTC()
+		t.Failure = FailureDetails(nil, started)
 		if t.Observation.SourceID != c.SourceID || t.Observation.Generation != c.Generation {
+			t.Failure = FailureDetails(ErrIdentity, started)
 			_ = c.Ledger.ReleaseIngress(ctx, t, "source-generation-changed")
 			return ErrIdentity
 		}
@@ -423,6 +503,7 @@ func (c *Consumer) Work(ctx context.Context) error {
 		if updated.ID != "" {
 			t = updated
 		}
+		t.Failure = FailureDetails(workErr, started)
 		release, done := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 		err = c.Ledger.ReleaseIngress(release, t, code)
 		done()

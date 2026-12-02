@@ -116,7 +116,9 @@ func TestRoundcubeNativeMailProtocol(t *testing.T) {
 	if json.Unmarshal(raw, &cfg) != nil || !webmailKeyPattern.MatchString(cfg.Roundcube) {
 		t.Fatal("invalid native binding")
 	}
+	history := nativeHistoricalGuard(t)
 	db := loginTestDatabase(t)
+	history.attach(db)
 	data := store.Store{DB: db}
 	worker := nativeWorkerConfig(t)
 	publicVPS := nativePublicVPSConfig(t)
@@ -129,6 +131,10 @@ func TestRoundcubeNativeMailProtocol(t *testing.T) {
 		owner = handoffPersonWithAnchor(t, db, worker.Routes[0].OwnerAnchor)
 	} else if publicVPS != nil {
 		owner = handoffPersonWithAnchor(t, db, publicVPS.OwnerAnchor)
+	} else if history != nil {
+		// The actual schema37 writer already created this precise owner.
+		// Whole fresh-DB cleanup replaces the shared partial-row cleanup.
+		owner = history.h.Input.Owner
 	} else {
 		owner = handoffPerson(t, db)
 	}

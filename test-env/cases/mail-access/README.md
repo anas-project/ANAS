@@ -55,7 +55,7 @@
 - 级别：`contract`
 - 覆盖需求：`MAILACCESS-R-004`
 - 需求复核摘要：`sha256:0ef82afb09f128ee117d1242d6556a75bdb03e934a5da3a986df2a06395ee12e`
-- 实现复核摘要：`sha256:2ca6dda143d535de94d885dd9c965dc09b7b98bba49fe2c9ff30f674251aad3a`
+- 实现复核摘要：`sha256:d36615539726a2460a303c4edfb6e58f0c890e2b9f7dff2a3fe16bea705474c9`
 - Fixture：finance 专用网络和 PostgreSQL；仅合成人员及邮箱；HTTP 的目录为受控夹具，不是真实 IAM／DMS 内容验收
 - 目标能力：`go`、`postgresql`、`ssh`
 - Oracle 来源：`database`、`api`、`error-contract`
@@ -105,7 +105,7 @@ go test ./modules/mail/store -run TestPostgreSQLMailAPIRegistration -count=1
 - 级别：`unit`
 - 覆盖需求：`MAILACCESS-R-008`
 - 需求复核摘要：`sha256:be7d91c76a14db6c1ad6ea0b153480e66fb97f8800f923bfdfa1d5d6b60619e6`
-- 实现复核摘要：`sha256:881b5a59246782bc3968134abe2b59761a53eaf743396f66ac1efa332f3851e3`
+- 实现复核摘要：`sha256:d4fe8ee3e12c7ec70906da0ba042c8d659cefafec7d9621fb5a1b7fa8e4bf735`
 - Fixture：finance 专用网络和 PostgreSQL；仅合成人员及邮箱；HTTP 的目录为受控夹具，不是真实 IAM／DMS 内容验收
 - 目标能力：`go`、`postgresql`、`ssh`
 - Oracle 来源：`database`、`api`、`error-contract`
@@ -205,7 +205,7 @@ go test ./modules/mail/service -run TestMailAPI -count=1
 - 级别：`contract`
 - 覆盖需求：`MAILACCESS-R-004`、`MAILACCESS-R-008`、`MAILACCESS-R-051`
 - 需求复核摘要：`sha256:4bac6c414b4c5c64a235d08872a4ad19afc0174a6b12bc785bfe62c2865dea64`
-- 实现复核摘要：`sha256:914397b16bfac16ea2723003009dcad78905cbbb4df60b441105e16a8947f589`
+- 实现复核摘要：`sha256:255693b97b5ef89b7defe77e5f7d117e2bbec8d73c0a8ad970bcddc9a14587f5`
 - Fixture：隔离 PostgreSQL／真实 HTTPS／原生 Mail 命令；IAM 与目录为受控事实；页面使用合成 API，不代表真实消费者或邮件内容验收
 - 目标能力：`go`、`postgresql`、`ssh`
 - Oracle 来源：`database`、`api`、`error-contract`
@@ -361,7 +361,7 @@ node test-env/playwright/mail-webhook-settings.test.mjs
 - 级别：`contract`
 - 覆盖需求：`MAILACCESS-R-004`
 - 需求复核摘要：`sha256:0ef82afb09f128ee117d1242d6556a75bdb03e934a5da3a986df2a06395ee12e`
-- 实现复核摘要：`sha256:a0484f963ffd24db7fbba5e0c1378caf690fb758380f5946d56ea74a52d921ad`
+- 实现复核摘要：`sha256:56ce083f103aaec2c2dafcc8693d50ab3efc84900a97ec472fd8ff7ab8fb0314`
 - Fixture：隔离 PostgreSQL／真实 HTTPS／原生 Mail 命令；IAM 与目录为受控事实；页面使用合成 API，不代表真实消费者或邮件内容验收
 - 目标能力：`go`、`postgresql`、`ssh`
 - Oracle 来源：`database`、`api`、`error-contract`
@@ -459,7 +459,7 @@ go test ./internal/runner -run '^TestMailAccess' -count=1
 - 级别：`contract`
 - 覆盖需求：`MAILACCESS-R-004`、`MAILACCESS-R-045`
 - 需求复核摘要：`sha256:9d5000c8d0abcf8ae9a852c57abf791ba0c962cda58f8796f4fcd5af7fbeacaf`
-- 实现复核摘要：`sha256:9874ac33efbf4a8c66d0222e0d40693a73cafb2ddd741197bc72db087e95a61e`
+- 实现复核摘要：`sha256:fc49e328631813736108265480f86e6beeb48fa8b082e0a09e06709edf1b304c`
 - Fixture：真实记账 manifest、Core 临时 Secret Store 和合成 Provider 端点；Hook 输出由真实配置读取器验证；无真实 PG、Compose 或 IAM 验收
 - 目标能力：`go`
 - Oracle 来源：`api`、`error-contract`
@@ -621,7 +621,7 @@ go test ./modules/mail/access ./modules/mail/dms -run "Test(Signature|Limits|MIM
 - 级别：`e2e`
 - 覆盖需求：`MAILACCESS-R-019`、`MAILACCESS-R-029`、`MAILACCESS-R-030`、`MAILACCESS-R-053`、`MAILACCESS-R-058`、`MAILACCESS-R-059`
 - 需求复核摘要：`sha256:fa76d2dc24b5e558987ff2a785aa3230b1f62da0337949e8e6ea9b4aec19d62a`
-- 实现复核摘要：`sha256:844ac5e7ea115af96bf29cfd11cd6f602f577c0bc2656413ea7329d43814d8e5`
+- 实现复核摘要：`sha256:4be8e7a725bb0bffbb112a1e82bb24c7e7d0083d99cb9dd117349c394a6061c8`
 - Fixture：本机协议单元或用户授权 ln 全新隔离目录／标签容器／PG；仅合成人员和邮件；依赖就绪和实际结果见配对计划
 - 目标能力：`go`、`postgresql`、`docker`、`ssh`
 - Oracle 来源：`api`、`database`、`error-contract`
@@ -947,7 +947,7 @@ python3 test-env/scripts/server-mail-access-installed-content.py --phase after-r
 - 级别：`unit`
 - 覆盖需求：`MAILACCESS-R-035`、`MAILACCESS-R-050`
 - 需求复核摘要：`sha256:c03fda93de77229e00e8b1534d5341a905d2c3d7cdcf42edb5d95bb9a6ebee2c`
-- 实现复核摘要：`sha256:b74492802e290791bdc5c520dacd508e519e8c35eb0883e090df071449582a25`
+- 实现复核摘要：`sha256:457ad3b8dc72ef124e0a4d98ad8799282c4f0b4f9d74e62a89939445c614a6af`
 - Fixture：无需外部服务的时间与可信投递事实边界
 - 目标能力：`go`
 - Oracle 来源：`error-contract`
@@ -997,7 +997,7 @@ go test ./modules/mail/store -run TestDeliveryHistoryAndAddressIntersection -cou
 - 级别：`e2e`
 - 覆盖需求：`MAILACCESS-R-013`、`MAILACCESS-R-048`、`MAILACCESS-R-061`、`MAILACCESS-R-070`
 - 需求复核摘要：`sha256:6ce88eba8bcc68aa00ef716cb4bc9c800996729a087a10518e6005a4e5789841`
-- 实现复核摘要：`sha256:12d82a64e2da41f4f22c81f305f9f66eafabe2fa6d2a8859a1681ee8f129ded1`
+- 实现复核摘要：`sha256:7d8bde83a16dbfd1727ee3fa163a3ea738be215e377212f04fd98082da6dff79`
 - Fixture：全新专用PostgreSQL；MAIL_STORE_TEST_CONFIG私有配置
 - 目标能力：`go`、`postgresql`、`ssh`
 - Oracle 来源：`database`、`error-contract`

@@ -13,36 +13,55 @@ import (
 	"strings"
 )
 
+func decodeConfiguration(raw string, value any) bool {
+	d := json.NewDecoder(strings.NewReader(raw))
+	d.DisallowUnknownFields()
+	if d.Decode(value) != nil {
+		return false
+	}
+	var extra any
+	return d.Decode(&extra) == io.EOF
+}
+
+// ParseRouting validates only public routing. Core's validate Hook deliberately
+// receives no managed Secret inputs. This result cannot configure delivery:
+// Parse and Validate still require every non-direct profile's real password.
+func ParseRouting(routing string) (Config, error) {
+	var c Config
+	bad := errors.New("outbound SMTP routing or credentials invalid")
+	if len(routing) > 32768 || routing != "" && !decodeConfiguration(routing, &c) {
+		return Config{}, bad
+	}
+	for _, p := range c.Profiles {
+		if p.Password != "" {
+			return Config{}, bad
+		}
+	}
+	if c.validateRouting() != nil {
+		return Config{}, bad
+	}
+	encoded, err := json.Marshal(c)
+	if err != nil || len(encoded) > 8192 {
+		return Config{}, bad
+	}
+	return c, nil
+}
+
 // Parse keeps non-secret routing separate from the existing managed Secret
 // input. Errors deliberately omit the supplied JSON and credential values.
 func Parse(routing, passwords string) (Config, error) {
-	var c Config
+	c, err := ParseRouting(routing)
 	bad := errors.New("outbound SMTP routing or credentials invalid")
-	if len(routing) > 32768 || len(passwords) > 8192 {
-		return c, bad
-	}
-	decode := func(raw string, value any) bool {
-		d := json.NewDecoder(strings.NewReader(raw))
-		d.DisallowUnknownFields()
-		if d.Decode(value) != nil {
-			return false
-		}
-		var extra any
-		return d.Decode(&extra) == io.EOF
-	}
-	if routing != "" && !decode(routing, &c) {
+	if err != nil || len(passwords) > 8192 {
 		return Config{}, bad
 	}
 	secrets := map[string]string{}
-	if passwords != "" && !decode(passwords, &secrets) {
+	if passwords != "" && !decodeConfiguration(passwords, &secrets) {
 		return Config{}, bad
 	}
 	used := 0
 	for i := range c.Profiles {
 		p := &c.Profiles[i]
-		if p.Password != "" {
-			return Config{}, bad
-		}
 		if p.Provider == "direct" {
 			if _, exists := secrets[p.ID]; exists {
 				return Config{}, bad
@@ -113,6 +132,23 @@ func credential(s string, username bool) bool {
 
 func (c Config) Validate() error {
 	bad := errors.New("outbound SMTP configuration invalid")
+	if c.validateRouting() != nil {
+		return bad
+	}
+	for _, p := range c.Profiles {
+		if p.Provider == "direct" {
+			if p.Password != "" {
+				return bad
+			}
+		} else if !credential(p.Password, false) {
+			return bad
+		}
+	}
+	return nil
+}
+
+func (c Config) validateRouting() error {
+	bad := errors.New("outbound SMTP configuration invalid")
 	if len(c.Profiles) == 0 {
 		if c.Default != "" || len(c.Domains) != 0 {
 			return bad
@@ -128,13 +164,13 @@ func (c Config) Validate() error {
 			return bad
 		}
 		if p.Provider == "direct" {
-			if p.Host != "" || p.Port != 0 || p.TLS != "" || p.Username != "" || p.Password != "" {
+			if p.Host != "" || p.Port != 0 || p.TLS != "" || p.Username != "" {
 				return bad
 			}
 			profiles[p.ID] = true
 			continue
 		}
-		if !domain(p.Host) || p.Port < 1 || p.Port > 65535 || !credential(p.Username, true) || !credential(p.Password, false) || p.TLS != "starttls" && p.TLS != "tls" {
+		if !domain(p.Host) || p.Port < 1 || p.Port > 65535 || !credential(p.Username, true) || p.TLS != "starttls" && p.TLS != "tls" {
 			return bad
 		}
 		switch p.Provider {

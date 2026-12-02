@@ -2,7 +2,7 @@
 doc_type: plan
 status: done
 created: 2026-10-11
-updated: 2026-10-20
+updated: 2026-12-02
 ---
 
 # 独立用户门户实施计划
@@ -1719,3 +1719,91 @@ R-076 的独立结果页/返回按钮要求已被用户确认的 AUTHUX-R-003 �
 finance 专属 Docker 已按 `portal/Dockerfile` 与声明的 `shared` context 构建 amd64 镜像，ID `sha256:f9dd163e2fb1862dd22b908406021369b0b893907dddb3b912054697d637607a`，日志 `/home/whl/anas-release-test-20261102/build-user-portal.log`。它关闭当前候选 amd64 正式构建缺口；当前镜像真实启动/健康、LLNG 联动及 ARM 验证仍待执行。既有 §21.10/21.11 功能基线保留，不能将构建成功记作实机联动通过。
 
 2026-11-03 当前本地工作树的 portal Go 包重新通过；首轮受沙箱禁止回环监听影响，允许本地 httptest 监听后通过（18.757s）。三个 UI 套件 71/71、凭据/LLNG 退出 UI 两套 11/11 在已有 Chrome 中通过；初次未指定已有 Chrome 而缺 Playwright 自带浏览器的尝试保留，不视为产品断言失败。原始日志 `/tmp/anas-release-fixes-20261102/user-portal-ui-current.log`、`user-portal-credentials-logout-current.log`。它们使用模拟 API，不替代当前正式镜像的真实 LLNG 联动；finance 浏览器驱动已改为凭据留在 finance 内的路线，实际矩阵继续执行。
+
+
+### 2026-11-04 当前候选双架构构建与目标测试进展
+
+保留历史功能完成结论；本段仅记录11月2日复核后的新制品。冻结公开源码
+`cd2f8ec8f508a96e5f1a3ee35a9c1d3345a177d3e1c8eaec613c5b7c57f47a77` 的
+正式双架构镜像均构建通过：amd64 manifest
+`7b3f20dd30db2ab23d64e72e9e973daf48717e3a8264177af993cc8425ac067a`，归档SHA-256
+`450f882bebe2c459a7df15bbfcadd51ad4dcadce49db40b402d5977bd9c67218`；arm64 manifest
+`0b21c062ee349dfd1205a4ec138be26ec34db4cffa5821a5f058d24178f06edd`，归档SHA-256
+`1cc5a202d0e5a7200262cb70d571758c892f4d7319be8eaf9ac7caeb76c06597`。
+
+A轮测试配方漏复制已有邮件测试依赖，未执行测试；B轮补齐仅测试阶段的依赖，amd64
+238项（含子用例）通过，真实 Samba 环境项跳过，原生 root bootstrap 通过。
+ARM64 900秒整套预算在 RSA 测试密钥生成中超时，尚无失败断言，不能算通过。
+C轮仅把整套目标测试预算改为5400秒，源码、断言和正式镜像不变，最终238项通过；
+目标执行日志 SHA-256 `62ef7b903c210f4d6826d91b076c7cb12d1e2dd845b0042746a8d9cd40690094`，
+整轮3597.57秒。真实 Samba 环境项仍跳过，不冒充目录实机验收。
+原机记录 `portal-ci-current-b-dualarch-1103-result.json`、
+`portal-ci-current-native-b-{amd64,arm64}-1103.log`；C轮为
+`portal-arm-retry-1104-result.json`。新镜像仍需真实浏览器/Provider/生命周期验收，
+不能继承旧 ac94662e 的六项浏览器通过结果。
+
+随后通过同源 h CLI 的 `start user_portal nextcloud` 在保留的 f 工作区启动必要依赖，
+实测新版 amd64 `7b3f20dd…` 与12个所需容器均healthy（595.22秒）。
+结果 `portal-current-start-1104-result.json`；其他镜像与排序后的挂载未变，MeshCentral
+保持停止。这里验证的是新运行镜像与历史冻结部署的具名生命周期启动，不是新 Module
+源码的完整 apply/升级验收。
+
+当前镜像随后在本机Chrome通过同一冻结脚本的六项真实LLNG会话检查：顶层退出回到
+匿名首页、当前会话撤销且独立浏览器保留、刷新不静默登录、真实新OIDC再认证、
+目录禁用后的后台撤权及另一用户保留。驱动
+`portal-local-current-1104-driver-result.json` SHA-256
+`32bdda97acd8f33df3925f9507443ec7ace2c9c5aeafa1eebb7d23e512b3cb95`，
+无凭据的六项报告SHA-256 `1ddaa36da8c2eded444717a49d5d2915a75d902345e5061b0743c5d4e899361b`。
+报告仅包含固定检查名称，摘要与旧轮相同；本轮新镜像和清理状态由不同驱动结果分别绑定。
+全部测试会话撤销、两个普通假账号恢复启用、本机0600临时口令删除通过。
+后续停止本任务14个运行容器，保留全部16个容器、镜像和数据挂载。
+
+finance共享证据归档
+`/home/whl/anas-release-test-20261102/archives/20261104-portal-current-nextcloud-arm-managed-vector.tar.gz`，
+41276字节、17项，SHA-256 `50984ac505cae024fed003378b7786f596ab7a85beb0a7d15b180ff29c4530a8`。
+含门户双架构目标测试、当前实际启动/六项浏览器及清理结果、Nextcloud ARM构建/PHP检查、
+受管旧vector夹具证明；不含运行配置、口令、Cookie、token或业务数据。
+当前全功能账号、Casdoor Provider与完整升级/备份恢复矩阵仍需各自实机证据，
+不将本次六项通过扩展为全部发布标准已通过。
+
+### 2026-12-02 当前门户源码的 Linux 定向复验
+
+本轮使用 nans 专用命名空间和普通用户，对当前工作树的门户主包和浏览器退出包执行
+Go 测试。编译及测试所需的 127 个输入逐项核验，文件清单 SHA-256 为
+`029b1fbb628c10c2921e0697519c9488c49fb229154ca327554f4fbe4756bf4d`；
+其中 34 个文件来自本轮源码增量，其余与冻结输入相同。增量包含已变化的存储、邮件交接
+及对应测试代码，归档 SHA-256 为 `e2f60203b53dc6d245dc2fbe7988332243e73a569e15f0396af14cc62aa962c7`。
+
+首轮 `browserlogout` 的 2 项通过，门户主包在编译前因离线缓存缺少锁定的公开依赖而停止。
+第二轮补入 x/net 后仍缺 go-oidc。第三轮按现有 go.mod/go.sum 解析实际导入依赖，核对两份
+依赖文件未变，再离线运行主包。主包通过 279 项、跳过 94 项，含子用例，耗时 56.30 秒
+（包括准备）；没有将跳过项计入通过。原始日志和三轮回执在 nans
+`/srv/anas-release-test-nans-1113/private/resume-1202b/`，其中 `portal3.json` SHA-256 为
+`a98cb2413658649d0fa908e72b14ac561b85bbd9dad27f3fe39c11d09e06f83d`。
+上述结果覆盖普通用户 Linux 包级测试。当前源码的正式镜像、真实目录和完整发布组合仍需独立验证。
+
+同一份 127 文件清单和当前 Dockerfile 在 nans 构建了两个正式配方镜像。
+amd64 的 OCI manifest 为 `1909234624a2e5dba0bda7b79bfeb123d190a7609567c9515d147171a74dfb55`，
+tar SHA-256 为 `2eef5acde5668200ed20e890987c8668d93cfc2cde2eedfb9d62ccd5ab05e454`。
+arm64 首次拉取公开 Go 依赖时连接断开；重试沿用同一 Dockerfile，通过其 GO_MODULE_PROXY
+参数复用校验过的依赖，构建成功。OCI manifest 为
+`0fc3c2e5957105b017bedee815f1406389bf7cb28035e5ad8d8a5f7f6df35354`，tar SHA-256
+为 `0e573564d4aa9043c78d2b87bc4405bc3bf7ce79a772a48ca6bd3095557da91b`。
+原机回执为 `portal-build.json` 和 `portal-arm2.json`，临时构建器已退出。
+
+nans 上的 ARM64 目标测试以普通账号运行。首轮通过 280 项，跳过 94 项，五分钟认证窗口
+用例失败。测试宿主的空挂载目录为 0700，普通用户无法判断可选邮件配置文件是否存在。
+在同一源码、普通账号及 QEMU 下给该用例提供可遍历的空挂载后，定向复验通过。两轮
+回执为 `portal-arm-test.json` 和 `portal-arm-one.json`。共 281 个不同用例通过，
+首轮整包非零的记录保留。
+
+当前 amd64 正式门户镜像与 Casdoor R 完成 nans 实际 Chromium 回归。两个独立普通目录
+用户从匿名首页经 IAM 登录，各自的 `/api/me` 与目录锚点一致；资料页刷新后身份保持。
+两人先后执行原生退出、检查本地与 IAM 反馈并刷新，已退出身份返回 401，首位用户退出后
+同伴仍能查看自身资料。8 项通过，25.17 秒；两名临时目录用户已清理，测试前后任务容器
+集合一致。原机 `portal-live2.json` SHA-256
+`dbf9226bd6b29780df3aac5bb11dc36b00ecc7f899c281bd03edb6bed74ad14c`。
+首轮使用过时的独立退出页选择器，未完成退出断言，两名用户也已清理。此处覆盖普通门户
+和真实目录、Casdoor 组合；邮件管理和全部 Consumer 的业务边界各归其配套计划。
+
+同一正式门户与 LLNG 也通过两普通用户的八项浏览器断言。备份并恢复到空工作区后，备份前登记的虚拟 Passkey 可在门户完成登录，`/api/me` 返回同一身份锚点并确认本次使用了 Passkey。登录、签名公钥和测试账号清理结果见 [LLNG 配套计划](../../../../llng/dev-docs/plans/llng-production-readiness.md)。

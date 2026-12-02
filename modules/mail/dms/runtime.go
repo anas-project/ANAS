@@ -74,11 +74,19 @@ rspamd_config:register_symbol({
       task:set_pre_result('soft reject', 'Mail authorization unavailable', 'anas_mail')
       return
     end
+    local recipients = {}
+    for _, item in ipairs(task:get_recipients('smtp') or {}) do
+      table.insert(recipients, item.addr or '')
+    end
+    if #recipients < 1 or #recipients > 1000 then
+      task:set_pre_result('soft reject', 'Mail authorization unavailable', 'anas_mail')
+      return
+    end
     local queued = http.request({task = task, url = %s,
       method = 'POST', timeout = 5, max_size = 4096, no_ssl_verify = false,
       mime_type = 'application/json', headers = {Authorization = %s},
       body = ucl.to_format({login=login, request_id=request_id, queue_id=queue,
-        envelope=addresses('smtp'), from=addresses('mime'),
+        envelope=addresses('smtp'), from=addresses('mime'), recipients=recipients,
         from_count=#(task:get_header_full('From') or {})}, 'json-compact'),
       callback = function(err, code)
         if err or (code ~= 204 and code ~= 403) then

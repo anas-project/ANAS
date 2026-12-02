@@ -39,7 +39,7 @@ func (s *Server) page(w http.ResponseWriter, r *http.Request) {
 }
 func (s *Server) static(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimPrefix(r.URL.Path, "/static/")
-	if name != "app.js" && name != "i18n.js" && name != "theme.js" && name != "style.css" && name != "chevron-down.svg" {
+	if name != "mail-transfer.js" && name != "mail-transfer-words.js" && name != "app.js" && name != "i18n.js" && name != "theme.js" && name != "style.css" && name != "chevron-down.svg" {
 		failure(w, 404, "not_found")
 		return
 	}

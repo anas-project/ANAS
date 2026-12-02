@@ -195,8 +195,10 @@ func setupChecks(d store.SetupDraft) map[string]string {
 	checks := map[string]string{"source": "missing", "limits": "missing", "cloud_storage": "unknown", "routing": "unknown", "local_delivery": "unknown", "outbound": "missing", "notification": "not-configured", "account_quota": "unknown"}
 	if d.Inbound == "direct" {
 		checks["cloud_storage"] = "not-applicable"
-		checks["account_quota"] = "not-applicable"
 		checks["notification"] = "not-applicable"
+	}
+	if d.Inbound == "direct" && d.Outbound.Provider == "direct" {
+		checks["account_quota"] = "not-applicable"
 	}
 	if d.Inbound == "direct" && d.Domain != "" || d.Inbound != "" && d.Inbound != "direct" && d.Domain != "" && d.SourceURL != "" && d.IngressSecretRef != "" {
 		checks["source"] = "pending"

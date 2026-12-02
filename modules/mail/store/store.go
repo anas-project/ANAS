@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/anas-project/ANAS/internal/directorymail"
+	"github.com/anas-project/ANAS/modules/mail/sourceproof"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -106,7 +107,16 @@ var mailWebhookSchema string
 //go:embed mail_delivery.sql
 var mailDeliverySchema string
 
-var migrations = []string{schema, sessionSchema, loginFlowSchema, iamLogoutSchema, webmailHandoffSchema, mailboxProjectionSchema, protocolCredentialSchema, submissionSchema, revocationTaskSchema, submissionIdentitySchema, logoutFlowSchema, directoryCursorSchema, companySchema, admissionGroupSchema, runtimeStartSchema, setupSchema, ingressSchema, ingressNotificationSchema, ingressRouteSchema, cloudflareRuleSchema, ingressReservationSchema, addressTransferSchema, forwardDestinationSchema, forwardRuleSchema, submissionRequestSchema, addressAuditSchema, mailAPISchema, mailWebhookSchema, mailDeliverySchema}
+//go:embed ingress_poll_backoff.sql
+var ingressPollBackoffSchema string
+
+//go:embed ingress_observation.sql
+var ingressObservationSchema string
+
+//go:embed address_transfer_receiving.sql
+var addressTransferReceivingSchema string
+
+var migrations = []string{schema, sessionSchema, loginFlowSchema, iamLogoutSchema, webmailHandoffSchema, mailboxProjectionSchema, protocolCredentialSchema, submissionSchema, revocationTaskSchema, submissionIdentitySchema, logoutFlowSchema, directoryCursorSchema, companySchema, admissionGroupSchema, runtimeStartSchema, setupSchema, ingressSchema, ingressNotificationSchema, ingressRouteSchema, cloudflareRuleSchema, ingressReservationSchema, addressTransferSchema, forwardDestinationSchema, forwardRuleSchema, submissionRequestSchema, addressAuditSchema, mailAPISchema, mailWebhookSchema, mailDeliverySchema, ingressPollBackoffSchema, ingressObservationSchema, outboundObservationSchema, setupVerificationSchema, setupVerificationChecksSchema, outboundDeliverySchema, setupVerificationCanarySchema, addressTransferOperationSchema, ingressActivationSchema, ingressSwitchSchema, addressTransferReceivingSchema, setupReceiverSchema, setupNotificationSchema, setupDirectSchema}
 
 var (
 	ErrAddressUnavailable    = errors.New("mail address is unavailable")
@@ -115,7 +125,11 @@ var (
 	anchorPattern            = regexp.MustCompile(`^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$`)
 )
 
-type Store struct{ DB *sql.DB }
+type Store struct {
+	DB                                               *sql.DB
+	receivingPolicy                                  *sourceproof.NativeReceivingPolicy
+	transferConfigVersion, transferBaseConfigVersion string
+}
 type Mailbox struct {
 	ID             string `json:"id"`
 	OwnerAnchor    string `json:"owner_anchor"`

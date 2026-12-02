@@ -1,0 +1,479 @@
+{
+  "schema": "anas.mail-T122-complete-owner-call-budget-proposal/v1",
+  "status": "LOCAL_CONTROLLED_OWNER_FROZEN_NOT_RUNTIME_ADMISSION",
+  "case_id": "MAILMOD-T-122",
+  "historical_revisions": [
+    {
+      "seconds": 12175,
+      "artifact": {
+        "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r039/checks-ui-candidate-r1/actual-runtime-subset-candidate-r1/input-output-budget-r1.json",
+        "sha256": "bd913f8c454fccc57f3564b7ff89439a562f099c17887b8628a79e2d927c3b66",
+        "bytes": 8815
+      },
+      "unchanged": true
+    },
+    {
+      "seconds": 12225,
+      "basis": "Recorded design addition: observer process cleanup30 and return20. Preserved in candidate source comments; not a formal admission."
+    },
+    {
+      "seconds": 12300,
+      "artifact": {
+        "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r039/checks-ui-candidate-r1/actual-runtime-subset-candidate-r1/implementation-r1/validation-r1/source-manifest-r1.json",
+        "sha256": "557a558473c2becfa118be4223f707428508f0e99d43715d915b5fc4eeeadcf4",
+        "bytes": 1222
+      },
+      "basis": "Added real origin navigation30 and Start controls3*15; r1/r2 immutable."
+    },
+    {
+      "seconds": 12540,
+      "artifact": {
+        "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r039/checks-ui-candidate-r1/actual-runtime-subset-candidate-r1/implementation-r1/validation-r3/source-manifest-r3.json",
+        "sha256": "86a32d41cd58d713b50ad590c07ed4dfe74436fa7295f0cd6100ef463245b203",
+        "bytes": 1509
+      },
+      "basis": "Actual LocalSessionIdleTTL30m requires normal restoration csrf/login2*H120. Does not renew B900/A."
+    }
+  ],
+  "whole_case_seconds": 12590,
+  "post_release_separate_seconds": 450,
+  "arithmetic_total_with_post_release": 13040,
+  "maximum_lease_reference_seconds": 14400,
+  "arithmetic_space_before_case_in_same_lease": 1810,
+  "foundation_fits_not_asserted": true,
+  "stage": {
+    "seconds": 180,
+    "bookkeeping": 5,
+    "scope": "Actual source/private input staging and all hashes/identity checks; original stage_started fixed. Extra5 is allocated from100, not a new scope window.",
+    "actual_calls": [
+      {
+        "name": "normal-derived binding/product/input read/hash + supervisor dispatch",
+        "scope": "same original180+stagebook5"
+      },
+      {
+        "name": "one private guest stage transport",
+        "seconds": 120
+      },
+      {
+        "name": "one bridge start and real ready",
+        "seconds": 5
+      },
+      {
+        "name": "original common job one launch",
+        "seconds": 30
+      }
+    ],
+    "actual_admission": "Entry requires full12590 from actual stage_started and enough stage to retain120+5+30; hash/metadata/return overhead uses remaining original stage, late fails. No guaranteed fit."
+  },
+  "phases": [
+    {
+      "name": "fixture",
+      "seconds": 520,
+      "bookkeeping_from100": 5,
+      "basis": "Original Fixture info20 + guard15*20 + health10*20. Ten actual images/eight dependencies exact, no changed-cardinality assumption."
+    },
+    {
+      "name": "initial",
+      "seconds": 565,
+      "bookkeeping_from100": 5,
+      "basis": "Original full healthy500 plus actual DMS queue65 (inspect20 + postqueue30 +15 original command return tail)."
+    },
+    {
+      "name": "full",
+      "seconds": 1430,
+      "bookkeeping_from100": 10,
+      "basis": "DMS20 + openssl60+15 + conservative inherited25 accounting reserve + original Full35 + final readiness H120 + token180+15 + eight normal enrollment/auth H120. The25 is not a second launch or a shortened Full35."
+    },
+    {
+      "name": "baseline",
+      "seconds": 120,
+      "bookkeeping_from100": 5,
+      "basis": "One normal Config GET, absolute H120 including full body, validation, durable record."
+    },
+    {
+      "name": "attach",
+      "seconds": 360,
+      "bookkeeping_from100": 5,
+      "basis": "Owned Config pre-GET, one If-Match PUT of actual service read integration/Secret unset, exact GET readback:3*H120."
+    },
+    {
+      "name": "apply",
+      "seconds": 1645,
+      "bookkeeping_from100": 10,
+      "basis": "Queue65 + lock/plan/render3*(180+15) + apply300+15 + original health180 + full final healthy500."
+    },
+    {
+      "name": "mounts",
+      "seconds": 40,
+      "bookkeeping_from100": 5,
+      "basis": "Two original20 owned Mail/DMS inspect calls; verify actual mount/client UID/GID/socket."
+    },
+    {
+      "name": "pg-before",
+      "seconds": 60,
+      "bookkeeping_from100": 5,
+      "basis": "Actual PG inspect20 plus original private psql8, fixed RR READ ONLY snapshot/validation and actual return within60; no SQL write."
+    },
+    {
+      "name": "browser",
+      "seconds": 2235,
+      "bookkeeping_from100": 10,
+      "basis": "Original two captures2*(140+30+20) and observer1775+cleanup30+return20, plus one CASE4 shared30 for imports/actual fixed tool gates; never per-job reset."
+    },
+    {
+      "name": "pg-after",
+      "seconds": 60,
+      "bookkeeping_from100": 5,
+      "basis": "Same actual PG/schema/runtime epoch snapshot for the actual page-created operation; fixed RR READ ONLY; same original psql8."
+    },
+    {
+      "name": "restore",
+      "seconds": 3010,
+      "bookkeeping_from100": 10,
+      "basis": "Before queue65 + normal fresh csrf/login2*H120 + owned Config pre-GET/PUT/readback3*H120 + apply1645 + final Config GET H120 + healthy500 + after queue65 + normal Full SIGTERM/child wait15."
+    }
+  ],
+  "management_H": {
+    "seconds": 120,
+    "socket_seconds": 20,
+    "absolute_span": "Before durable intent through single dispatch, full bounded response/body, validation and fsync; alarm retains original20 socket; no retries.",
+    "fixed_max_H_terms": 19,
+    "counts": {
+      "readiness_last_H": 1,
+      "initial_enrollment_and_auth_H": 8,
+      "baseline_Config_H": 1,
+      "attach_Config_H": 3,
+      "restore_fresh_auth_H": 2,
+      "restore_Config_H": 4
+    },
+    "all19_H_total": 2280,
+    "readiness_rule": "Earlier failed readiness attempts are within the original shared35, not extra independent H allowances. The last H is conservatively budgeted; actual35 postcheck still rejects late readiness.",
+    "mutation_unknown": "Any submitted write with response/validation/fsync uncertain marks unknown before further mutation; no apply/restore/replay."
+  },
+  "browser_table": [
+    {
+      "name": "launch",
+      "seconds": 60,
+      "basis": "One normal Chrome launch; actual binary/tool identities must be bound by owner."
+    },
+    {
+      "name": "tls",
+      "seconds": 20,
+      "basis": "Two actual TLS health reads10 each with CA and exact leaf."
+    },
+    {
+      "name": "contexts",
+      "seconds": 30,
+      "basis": "One aggregate budget across private capture checks and real3contexts/4pages. No renewed30 per call."
+    },
+    {
+      "name": "denials",
+      "seconds": 120,
+      "basis": "Ordinary and anonymous each actual page GET30 + history GET/body30; actual403/401."
+    },
+    {
+      "name": "identity",
+      "seconds": 60,
+      "basis": "Two actual Mail mailbox/current-identity GET/body30 each; distinct current LDAP-backed roles."
+    },
+    {
+      "name": "origin",
+      "seconds": 30,
+      "basis": "One actual same-origin health navigation before administrator API calls."
+    },
+    {
+      "name": "draft",
+      "seconds": 90,
+      "basis": "Actual normal draft GET30, one CAS PUT30, exact GET/body readback30."
+    },
+    {
+      "name": "pages",
+      "seconds": 120,
+      "basis": "Two actual checks pages, each navigation30 + parallel real metadata/body/DOM30."
+    },
+    {
+      "name": "startControls",
+      "seconds": 45,
+      "basis": "Three original15 controls before the run: select actual target, explicit Start consent, one Start click. This45 is not inside server900."
+    },
+    {
+      "name": "active",
+      "seconds": 900,
+      "basis": "Fixed865 action table plus35 actual bookkeeping; every next full suffix must fit original expiry; no renewal."
+    },
+    {
+      "name": "history",
+      "seconds": 105,
+      "basis": "Original reload navigation30 + metadata30 + terminal history GET30 + DOM15; no history mutation."
+    },
+    {
+      "name": "back",
+      "seconds": 75,
+      "basis": "Actual click/navigation/verify DOM and original setup/runtime response read within the fixed75; actual#step-verify."
+    },
+    {
+      "name": "restore",
+      "seconds": 90,
+      "basis": "Actual owned draft pre-GET30/one CAS restore PUT30/exact readback30. Content restored at forward revision; no SQL rollback."
+    },
+    {
+      "name": "cleanup",
+      "seconds": 30,
+      "basis": "Normal browser.close and observer private terminal output; original outer transport cleanup30 is separate."
+    }
+  ],
+  "browser_active": [
+    {
+      "name": "start",
+      "seconds": 55,
+      "calls": {
+        "POST_response_body": 40,
+        "DOM": 15
+      }
+    },
+    {
+      "name": "checks-one",
+      "seconds": 220,
+      "calls": {
+        "confirm_click": 30,
+        "pre_GET": 30,
+        "C_POST": 145,
+        "DOM": 15
+      }
+    },
+    {
+      "name": "import",
+      "seconds": 75,
+      "calls": {
+        "input_click": 30,
+        "GET": 30,
+        "DOM": 15
+      }
+    },
+    {
+      "name": "confirm-original",
+      "seconds": 15,
+      "calls": {
+        "explicit_control": 15
+      }
+    },
+    {
+      "name": "recheck",
+      "seconds": 115,
+      "calls": {
+        "confirm_click": 30,
+        "pre_GET": 30,
+        "B_POST": 40,
+        "DOM": 15
+      }
+    },
+    {
+      "name": "stale-checks",
+      "seconds": 60,
+      "calls": {
+        "click": 15,
+        "GET": 30,
+        "DOM": 15
+      }
+    },
+    {
+      "name": "checks-two",
+      "seconds": 220,
+      "calls": {
+        "confirm_click": 30,
+        "pre_GET": 30,
+        "C_POST": 145,
+        "DOM": 15
+      }
+    },
+    {
+      "name": "cancel",
+      "seconds": 105,
+      "calls": {
+        "confirm_click": 30,
+        "pre_GET": 30,
+        "POST": 30,
+        "DOM": 15
+      }
+    }
+  ],
+  "browser_active_rules": {
+    "five_verification_POSTs": 5,
+    "ordered_verification_GETs": 6,
+    "all_step_seconds": 865,
+    "active_bookkeeping_seconds": 35,
+    "original_max_run": 900,
+    "Start_before_response": "Only case900 is knowable before actual Start; operation is generated by the actual page and fixed from real response. No synthetic server expiry.",
+    "later_admission": "Every complete remaining step suffix plus unused35 must fit the same original real expires_at, with checked_at original timestamp and no reset.",
+    "capture_age_seconds": 240,
+    "capture_age_is_extra_guard_not_budget": "Unchanged strict<240s when reading actual capture; elapsed budget cannot widen freshness."
+  },
+  "normal_restore": {
+    "known_before_login": [
+      "All actually started browser jobs have original675 terminal and precise owned cleanup",
+      "Draft is unchanged without any dispatched write OR actual normal CAS saved/restored with original confirmed responses",
+      "Original Core/config write has known terminal and last-owned config/ETag; no pending or unknown"
+    ],
+    "new_auth": [
+      "Normal GET /api/v1/auth/csrf H120",
+      "Normal POST /api/v1/auth/login H120 with original private normal owner password"
+    ],
+    "Config_relation": "Login writes console auth state/audit, not managed Config. Preserve original last-owned config/ETag across login; subsequent actual pre-GET must exactly match both before one restore PUT. No earlier human session is evidence for new mutation.",
+    "run_relation": "Fresh Full session is used only for normal owned CAS restoration after browser terminal. Never extend Mail B900, A receipt, C claim or old LDAP authorization.",
+    "failure": "csrf failure has no restore PUT; submitted login/response/fsync unknown blocks all further mutation. A confirmed login followed by changed Config also blocks PUT. Known clean failure remains FAIL."
+  },
+  "actual_elapsed": {
+    "bookkeeping100_allocations": {
+      "stage": 5,
+      "fixture": 5,
+      "initial": 5,
+      "full": 10,
+      "baseline": 5,
+      "attach": 5,
+      "apply": 10,
+      "mounts": 5,
+      "pg-before": 5,
+      "browser": 10,
+      "pg-after": 5,
+      "restore": 10,
+      "export": 5,
+      "completion": 15
+    },
+    "fsync": "Phase result fsync included in actual phase elapsed; late completion rejects. Stage/return/export/final-summary bookkeeping must be carried by the actual owner in the same100 and original deadlines.",
+    "child": "Original CLI timeout plus15 required both before intent and before Popen. Unknown terminal never auto-killed/replayed by case adapter.",
+    "whole_owner_still_required": false,
+    "whole_owner_actual_binding_still_required": true,
+    "all_owner_metadata_and_hashes_charged": true
+  },
+  "export": {
+    "seconds": 300,
+    "bookkeeping_from100": 5,
+    "required": "Complete private regular-member archive and byte/hash inventory/ACK; no partial glob or invented empty evidence.",
+    "transport": "One Popen with file-backed stdin, actual675c PID/UID/microsecond birth and original300 absolute end; timeout leaves original process untouched and unknown; no replay or signal.",
+    "within300": [
+      "intent/source fsync",
+      "Popen and original birth receipt",
+      "full private tar transport and original process wait",
+      "all-member extraction/hash/inventory comparison",
+      "one original5 ACK and its full response/body"
+    ],
+    "separate_Mac_archive": "Original normal-close pre300 seals complete Mac owner/bridge/675/tool/profile evidence."
+  },
+  "normal_close": {
+    "seconds": 1945,
+    "breakdown": [
+      {
+        "name": "private_pre_stop_complete_export",
+        "seconds": 300
+      },
+      {
+        "name": "normal_Core_stop",
+        "seconds": 240
+      },
+      {
+        "name": "stop_evidence_export",
+        "seconds": 300
+      },
+      {
+        "name": "normal_Btrfs_cleanup",
+        "seconds": 300
+      },
+      {
+        "name": "Btrfs_evidence_export",
+        "seconds": 300
+      },
+      {
+        "name": "normal_tunnel_close",
+        "seconds": 60
+      },
+      {
+        "name": "normal_scope_release",
+        "seconds": 30
+      },
+      {
+        "name": "original_wait",
+        "seconds": 55
+      },
+      {
+        "name": "full_host_baseline_and_holders",
+        "seconds": 60
+      },
+      {
+        "name": "original_close_reserve",
+        "seconds": 300
+      }
+    ],
+    "reference": {
+      "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r039/checks-ui-candidate-r1/actual-runtime-subset-candidate-r1/implementation-r1/candidate-freeze-r3/dependencies/normal_close_reference/close-T118-runtime-template-r1.py",
+      "sha256": "351cf84372e03f0c42736ef7b24dac2f2ce871b010b05ce464358842196c3fb3",
+      "bytes": 25061
+    },
+    "case_adapter_status": "Concrete T122 started and actually-never-dispatched branches; original seven helpers byteexact, Core stop only private proof basename, exact new prestop; full parent lifecycle tail inverse retained."
+  },
+  "post_release": {
+    "seconds": 450,
+    "separate": true,
+    "meaning": "Original post-release evidence/normal all-seven closure; no addition to application verification lease."
+  },
+  "normal_foundation": {
+    "reference": {
+      "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r039/checks-ui-candidate-r1/actual-runtime-subset-candidate-r1/implementation-r1/candidate-freeze-r3/dependencies/normal_foundation_reference/run-initial-build-r1.py",
+      "sha256": "78b30ef8ffaa8e15b18f466333ae051cc4e63e944c63d888e1bdf68045189fec",
+      "bytes": 2168
+    },
+    "original_initial_calls_seconds": [
+      300,
+      3900,
+      2700
+    ],
+    "additional_calls": "Normal Core base/Mail applies1200 each, health600 each, user seed/projections/module preparation/fullinventory/transport must remain full and separately bound.",
+    "admission": "Only after complete actual normal39 foundation, measure actual remaining hard deadline; require full12590 before starting case stage. Original foundation calls unchanged; insufficient means NOT_STARTED, never forecast or shorten."
+  },
+  "execution": {
+    "new_source_controlled_groups_only": true,
+    "actual_case": 0,
+    "remote": 0,
+    "browser": 0,
+    "PG": 0,
+    "build": 0,
+    "formal_admission": false
+  },
+  "parent_budget": {
+    "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r039/checks-ui-candidate-r1/actual-runtime-subset-candidate-r1/implementation-r1/candidate-freeze-r3/input-output-budget-r4.json",
+    "sha256": "c0aee10c9754877001de43982c2056a968a8e84fb8d47fc286456b9299d490c0",
+    "bytes": 15017
+  },
+  "owner_final_poll": {
+    "seconds": 20,
+    "parent": "original common.Owner.job poll20",
+    "begin": "last original poll is dispatched before fixed work_end",
+    "end": "full response/body plus parsing return at or before fixed work_end+20",
+    "absolute_end_not_reset_after_launch": true,
+    "original_launch30_charged_to_stage180": true
+  },
+  "completion": {
+    "seconds_from_original100": 15,
+    "segments": [
+      "actual bridge wait at most5 and complete original3job/worker return proof",
+      "after export: worker final record, actual parent OS wait, stdout/summary/identity hashes, fsync, validation and final tool return"
+    ],
+    "one_aggregate_not_per_segment": true,
+    "late": "original actual terminal retained; inspection/no close",
+    "mandatory_outer_tool_gate": "Sole executor must observe the actual default supervisor tool terminal, exact argv/source, real exit0or1 AND stdout normal_close_ready=true before separately invoking closer. Worker summary/result or absence of inspection never replaces this external tool receipt."
+  },
+  "whole_equation": {
+    "stage_with_bookkeeping": 185,
+    "guest_work_and_allocated_phase_bookkeeping": 10120,
+    "original_final_poll": 20,
+    "original_private_export_with_bookkeeping": 305,
+    "completion_from100": 15,
+    "original_normal_close": 1945,
+    "sum": 12590,
+    "post_separate": 450
+  },
+  "parent_owner_budget": {
+    "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r039/checks-ui-candidate-r1/actual-runtime-subset-candidate-r1/browser-owner-candidate-r1/input-output-budget-r1.json",
+    "sha256": "be1379eacbb2c34b29f6734f96d1f5ae3faaa645a732cd300cca53d99b3b0b71",
+    "bytes": 18258
+  }
+}

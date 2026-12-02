@@ -83,7 +83,7 @@ Hook 仅发布自己的 ANAS_IAM_CLIENT__USER_PORTAL__ 注册，PUBLIC_CLIENT �
 
 ## 界面、语言与账号偏好
 
-前端是无构建步骤的原生 JavaScript：`theme.js` 在样式之前同步执行，先套用本浏览器上次的主题；`i18n.js` 保存 zh-CN、zh-TW、en、ja、ko、fr、de、es 八种界面文字；`app.js` 按 `#/apps`、`#/account/<profile|security|groups|mail|log>`、`#/admin/users[/<anchor>|/new]`、`#/admin/audit` 渲染页面，未知地址回到 `#/apps`。全部文本以 textContent 写入，CSP 仍只允许同源脚本和样式。语言匹配与目录文本回退由 internal/appcatalog 统一完成：繁体地区归 zh-TW 并先回退简体中文，其他新增语言回退英文；内置条目的名称与简介八种语言齐全，其余目录文本仍只要求中英文完整。
+前端是无构建步骤的原生 JavaScript：`theme.js` 在样式之前同步执行，先套用本浏览器上次的主题；`i18n.js` 保存 zh-CN、zh-TW、en、ja、ko、fr、de、es 八种界面文字；`app.js` 按 `#/apps`、`#/account/<profile|security|groups|mail|log>`、`#/admin/users[/<anchor>|/new]`、`#/admin/audit` 渲染页面，未知地址回到 `#/apps`。全部文本以 textContent 写入，CSP 仍只允许同源脚本和样式。语言匹配与目录文本回退由 internal/appcatalog 统一完成：繁体地区归 zh-TW 并先回退简体中文，其他新增语言回退英文；内置条目的名称与简介八种语言齐全，其余目录文本仍只要求中英文完整。打开 Module 提供的应用入口（应用卡片、详情“打开”、常用入口、快速搜索、Mail 地址维护按钮）时，链接追加门户当前语言 `lang=<八种语言代码之一>`，已有查询参数与 `#` 片段原样保留，已有 `lang` 则替换；`GET /api/apps` 以 `language_links` 列出这些当前已授权 Module 条目的名称，不暴露来源路径。外部条目是第三方地址，链接保持配置原样。Module 收到后作为“门户语言”，在 Module 内另选的语言仍优先。
 
 主题有跟随系统、浅色、深色三种，颜色全部是 CSS 变量，跟随系统时由 `prefers-color-scheme` 实时切换。工作台与管理模式分开；只有拥有人员查询动作的用户看到“管理”，管理侧栏只有人员与安全记录，不列应用（后台应用在工作台中）。应用卡片整块打开入口，右上角 ⓘ 打开页内详情（描述、分类、文档、加入常用）。⌘K / Ctrl+K 打开快速搜索：应用来自当前授权目录，页面按权限列出，人员结果只调用现有 `/api/users`。写操作只显示可确认的结果；改密成功提示使用新密码登录，不显示未跟踪的 IAM 同步和应用会话状态。内部 API/审计仍保留状态，失败和所有者移交的部分结果仍明确展示。重置密码与解锁位于危险操作区，确认与本人验证不变。
 
@@ -255,7 +255,7 @@ iframe 回调只暂存验证结果 30 秒，不直接建立门户登录；结果
 
 已有门户会话、退出结果页和密码恢复页不自动发起检查。隐藏检查直接保留父页面当前路由；旧式顶层流程沿用当前标签页内已有安全的 hash 恢复规则。2026-10-30 已在 ln 隔离环境通过 Casdoor 固定源及当前 LLNG 2.23.4 的真实浏览器会话验证；[配套验收计划](../dev-docs/plans/archived/iam-session-check.md)记录源码、重试和边界，完整邮件下游及 Core 部署验收仍归邮件计划。
 
-地址管理已迁至邮件服务。门户不再暴露 `GET/POST /api/mail` 与 `GET/POST /api/users/{anchor}/mail`，账号页面不提供邮箱管理页签。保留人员资料中的只读主地址及建号冲突查询；创建提交仍由目录原子占用检查决定能否建号，门户不执行地址移交。升级时应一起重新生成门户和邮件 Module 的 runtime binding，旧版门户地址写凭据配置会被拒绝。
+地址管理已迁至邮件服务。门户不再暴露 `GET/POST /api/mail` 与 `GET/POST /api/users/{anchor}/mail`，账号页面不提供邮箱管理页签。保留人员资料中的只读主地址及建号冲突查询；普通创建提交仍由目录原子占用检查决定能否建号；独立移交协调器仅在 Mail 完成旧归属撤销与声明移交后，才分段执行明确授权的建号。升级时应一起重新生成门户和邮件 Module 的 runtime binding，旧版门户地址写凭据配置会被拒绝。
 
 
 ## 后台退出展示
@@ -279,3 +279,17 @@ Casdoor r13 的受限登录错误可带 expired/change_required 引导到门户�
 收藏仅通过现有偏好接口保存，成功后更新星标和常用区域，不重新构建工作台或请求应用目录；搜索文字、分类选择、现有卡片、焦点与滚动位置保留。保存失败恢复星标状态并显示错误。
 
 LLNG 普通门户退出登记按会话 `sid` 通知，保留其他独立浏览器。目录安全事件经重新认证客户端转交父应用时仍按用户撤销；不把重新认证客户端的 sid 当作父应用会话。Casdoor 保持已有注册契约。
+
+## 专用地址移交建号协调
+
+独立 `/mail-transfer` 页面与 `POST /api/mail-transfers`、`POST /api/mail-transfers/{id}/authorize`、`GET /api/mail-transfers/{id}` 只管理本端持久准备和明确确认；普通 `/api/users` 不新增释放地址或越过冲突的选项。PrepareAccount 只准备精确新 owner 的待建 mailbox/creation operation，不能占用原地址。固定机器入口 `/internal/mail-address-transfer/{action}` 仅接受 Core 目的专属一次票据和规范请求体，不接受浏览器 cookie、Origin 或被转发的 Authorization。
+
+浏览器 `authorize` 接口的 `confirmed:false` 仅在审阅为空时更新最长 90 秒的会话授权，用于授权过期、门户重启或准备结果未知后的恢复，不算确认。`confirmed:true` 必须已有审阅，并绑定其完整摘要；审阅绑定后不能再用 `confirmed:false` 替换授权。两种请求都检查当前会话、CSRF、人员权限、配置和操作版本。页面在绑定前显示“继续授权”，绑定后显示完整内容和确认按钮；旧页面版本冲突时，须重新读取并勾选确认。服务间 `review` 负责绑定，`authorize` 只核对。
+
+Portal 使用自身当前服务 grant 通过正常 HTTPS Core 消费 Mail 的前向票据；每个实际 LDAP 写入前，另用自身反向 grant 领取精确 `authority` 票据并回调固定受信 Mail origin。票据绑定双方服务、workspace、action、body digest 和原有效期，不能提供人员权限。Portal 自己重新检查真实 session/family/generation、IAM 身份、目录稳定 GUID、当前管理/创建权限与近期认证；Mail 回调只按原 operation/effect 的服务器保存会话重读当前权限、配置、epoch 和明确确认。两边证明最多 5 秒、原确认最多 90 秒，慢请求不能延长它们。
+
+`CreateBind` 只存在 Portal 私有配置。新 journal 使用已有 securefs 私有目录/文件、排他锁及 fsync 的规范 append 记录，最多 1024 个操作、每操作 64 个 revision、32 MiB 文件；外部 I/O 不持 journal 锁。记录保存非密码 intent、完整 review、目录对象和阶段，不记录随机初始密码或服务 token。开始阶段先持久化；只有原子 `StartCreation` 的唯一赢家可执行一次 User Add。丢失 Add 回复或进程重启进入未知，仅精确读取 intent、owner、binary anchor、GUID、mailbox、creation operation 和原 transfer history 才能继续确认；不会再次 Add。
+
+真实 LDAP 使用原十秒 dial/bind/每操作 timeout，并由请求/原授权截止关闭连接。Prepare 的专属请求/写截止为 260/265 秒；browser read/authorize 为 65/70；peer inspect/recover 为 180/185，authorize 为 85/90，commit 为 540/545。实际效果还受原 90 秒确认截止约束。OIDC 每次十秒、当前权限复核最多 60 秒，反向 Core issue 十秒、Mail callback 45 秒；每个写操作独立复核，外层长窗口不是权限续期。其他原 60 秒端点不变。
+
+公开页面八语言展示精确服务器 tuple 和各步结果，不提供 proof/pass 字段。无效或不明确的写回应禁用继续写，先读取保存状态。目录完成不代表 Mail readiness、首次启用或公网验证。新 T116 的组件、受控 UI 与真实 PG/跨服务/AD 验收分别记录，不能将候选实现或旧创建成功当作 R068 已验收。

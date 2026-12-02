@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>ANAS Mail</title><link rel="stylesheet" href="/assets/mail.css"><script src="/assets/setup-canary-words.js" defer></script><script src="/assets/setup-canary.js" defer></script></head>
+<body><header><h1 id="title"></h1><label><span id="language-label">Language</span><select id="language" aria-label="Language"><option value="en">English</option><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="ja">日本語</option><option value="ko">한국어</option></select></label><a id="back" href="/setup"></a></header>
+<main><p id="intro"></p><p id="boundary"></p><p id="status" role="status" aria-live="polite"></p>
+<section class="mailbox"><button id="load" type="button"></button><p id="draft"></p><form id="canary-form" autocomplete="off">
+<label for="source" id="source-label"></label><select id="source"></select>
+<label for="sender" id="sender-label"></label><select id="sender"></select>
+<label for="recipient" id="recipient-label"></label><input id="recipient" type="email" autocomplete="off" maxlength="254" spellcheck="false">
+<label><input id="consent" type="checkbox"><span id="consent-label"></span></label><p id="target"></p>
+<button id="prepare" type="button" disabled></button><button id="send" type="button" disabled></button><button id="new" type="button"></button>
+</form></section>
+<section class="mailbox"><h2 id="history-title"></h2><label for="operation" id="operation-label"></label><input id="operation" type="text" autocomplete="off" maxlength="39" spellcheck="false"><button id="read" type="button" disabled></button><p id="history-note"></p><dl id="result"></dl><a id="results" href="/outbound-delivery" hidden></a></section>
+</main></body></html>

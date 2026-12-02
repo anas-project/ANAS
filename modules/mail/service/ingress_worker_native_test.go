@@ -27,6 +27,7 @@ import (
 
 	"github.com/anas-project/ANAS/modules/mail/dms"
 	"github.com/anas-project/ANAS/modules/mail/ingress"
+	"github.com/anas-project/ANAS/modules/mail/sourceproof"
 	"github.com/anas-project/ANAS/modules/mail/store"
 )
 
@@ -36,6 +37,7 @@ type nativeWorkerInput struct {
 	Subject        string
 	VisibleTo      string
 	NotifyToken    string
+	NotifyOrigin   string
 	NotifyCert     string
 	NotifyKey      string
 	RuleToken      string
@@ -199,7 +201,13 @@ func nativeWorkerConfig(t *testing.T) *nativeWorkerInput {
 	if cfg.NotifyToken != "" && (!regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(cfg.NotifyToken) || cfg.NotifyToken == cfg.Source.Token || cfg.NotifyToken == cfg.Source.ControlToken || cfg.NotifyCert == "" || cfg.NotifyKey == "") {
 		t.Fatal("invalid isolated notification credentials")
 	}
-	if cfg.NotifyToken == "" && (cfg.NotifyCert != "" || cfg.NotifyKey != "") {
+	if cfg.NotifyToken != "" {
+		endpoint, endpointErr := sourceproof.NotificationEndpoint(cfg.NotifyOrigin)
+		if endpointErr != nil || endpoint != cfg.NotifyOrigin+"/api/ingress/notify" {
+			t.Fatal("invalid Worker notification origin")
+		}
+	}
+	if cfg.NotifyToken == "" && (cfg.NotifyOrigin != "" || cfg.NotifyCert != "" || cfg.NotifyKey != "") {
 		t.Fatal("unused notification TLS credentials")
 	}
 	if cfg.Offline && cfg.NotifyToken == "" {
@@ -232,10 +240,11 @@ func nativeWorkerIngressRoundTrip(t *testing.T, cfg *nativeWorkerInput, data sto
 		t.Fatal("isolated Worker source invalid", err)
 	}
 	t.Cleanup(client.Close)
+	seedUpgradedIngressSource(t, data, ingress.SourceSpec{ID: source.ID, Generation: source.Generation, Provider: "worker-r2", Mode: "active", Domains: source.Domains})
 	t.Cleanup(func() {
 		cleanup, done := context.WithTimeout(context.Background(), 10*time.Second)
 		defer done()
-		for _, query := range []string{`DELETE FROM mail.cloudflare_rule_operation WHERE source_id=$1`, `DELETE FROM mail.cloudflare_rule WHERE source_id=$1`, `DELETE FROM mail.ingress_notice WHERE source_id=$1`, `DELETE FROM mail.ingress_message WHERE source_id=$1`, `DELETE FROM mail.ingress_poll WHERE source_id=$1`, `DELETE FROM mail.ingress_binding WHERE source_id=$1`, `DELETE FROM mail.ingress_route_operation WHERE source_id=$1`, `DELETE FROM mail.ingress_route_state WHERE source_id=$1`} {
+		for _, query := range []string{`DELETE FROM mail.cloudflare_rule_operation WHERE source_id=$1`, `DELETE FROM mail.cloudflare_rule WHERE source_id=$1`, `DELETE FROM mail.ingress_notice WHERE source_id=$1`, `DELETE FROM mail.ingress_message WHERE source_id=$1`, `DELETE FROM mail.ingress_poll WHERE source_id=$1`, `DELETE FROM mail.ingress_binding WHERE source_id=$1`, `DELETE FROM mail.ingress_route_operation WHERE source_id=$1`} {
 			if _, e := data.DB.ExecContext(cleanup, query, source.ID); e != nil {
 				t.Error("isolated Worker ledger cleanup", e)
 			}
@@ -374,7 +383,7 @@ func nativeWorkerNotificationRoundTrip(t *testing.T, ctx context.Context, cfg *n
 	} // Parent is private to the fixture owner.
 	wake := make(chan struct{}, 1)
 	var wakes atomic.Int32
-	handler := ingress.NotificationHandler{Store: data, Sources: map[string]ingress.NotificationSource{cfg.Source.ID: {Generation: cfg.Source.Generation, Secret: cfg.NotifyToken}}, Wake: func(string) {
+	handler := ingress.NotificationHandler{Store: data, Origin: cfg.NotifyOrigin, Sources: map[string]ingress.NotificationSource{cfg.Source.ID: {Generation: cfg.Source.Generation, Secret: cfg.NotifyToken}}, Wake: func(string) {
 		wakes.Add(1)
 		select {
 		case wake <- struct{}{}:
@@ -537,7 +546,7 @@ func nativeWorkerOfflineRoundTrip(t *testing.T, ctx context.Context, cfg *native
 		t.Fatal("isolated socket permissions", err)
 	}
 	wake := make(chan struct{}, 1)
-	handler := ingress.NotificationHandler{Store: data, Sources: map[string]ingress.NotificationSource{cfg.Source.ID: {Generation: cfg.Source.Generation, Secret: cfg.NotifyToken}}, Wake: func(string) {
+	handler := ingress.NotificationHandler{Store: data, Origin: cfg.NotifyOrigin, Sources: map[string]ingress.NotificationSource{cfg.Source.ID: {Generation: cfg.Source.Generation, Secret: cfg.NotifyToken}}, Wake: func(string) {
 		select {
 		case wake <- struct{}{}:
 		default:

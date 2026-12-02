@@ -583,3 +583,28 @@ func TestDirectoryTLSRejectsWrongTrustAndName(t *testing.T) {
 		t.Fatal("plaintext directory fallback")
 	}
 }
+
+func TestAppsMarkOnlyModuleEntriesForPortalLanguage(t *testing.T) {
+	f := newFixture(t)
+	module := f.server.catalog.Applications[0]
+	module.Source = appcatalog.Source{Kind: "module", Module: "tool", Path: "module.yml"}
+	external := f.server.catalog.Applications[0]
+	external.Name = "outside"
+	external.Source = appcatalog.Source{Kind: "external", Path: "workspace.yml"}
+	f.server.catalog.Applications = []appcatalog.Application{module, external}
+	w := f.request("GET", "/api/apps?lang=de", "")
+	var view struct {
+		Language      string   `json:"language"`
+		Groups        []any    `json:"groups"`
+		LanguageLinks []string `json:"language_links"`
+	}
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &view) != nil {
+		t.Fatalf("apps response %d %s", w.Code, w.Body)
+	}
+	if view.Language != "de" || len(view.Groups) == 0 || strings.Join(view.LanguageLinks, ",") != "tool" {
+		t.Fatalf("only the module entry may carry the portal language: %+v", view)
+	}
+	if strings.Contains(w.Body.String(), `"source"`) || strings.Contains(w.Body.String(), "workspace.yml") {
+		t.Fatal("catalog view must not expose provenance")
+	}
+}

@@ -29,6 +29,7 @@ type RouteSync struct {
 	mu             sync.Mutex
 	confirmed      string
 	checked        time.Time
+	publication    store.IngressPublicationStamp
 }
 
 func routeResult(s RouteState) store.IngressRouteResult {
@@ -56,7 +57,16 @@ func (s *RouteSync) synchronize(ctx context.Context, routes []Route, ready map[s
 	if e != nil {
 		return e
 	}
-	if !fresh && s.confirmed == fp && time.Since(s.checked) < time.Minute {
+	var stamp store.IngressPublicationStamp
+	if gate, ok := s.Ledger.(interface {
+		IngressPublicationStamp(context.Context, string, string) (store.IngressPublicationStamp, error)
+	}); ok {
+		stamp, e = gate.IngressPublicationStamp(ctx, s.ID, s.Generation)
+		if e != nil {
+			return e
+		}
+	}
+	if !fresh && s.confirmed == fp && time.Since(s.checked) < time.Minute && stamp == s.publication {
 		return nil
 	}
 	// Persist before even observing the network, so a fresh source is expected
@@ -103,6 +113,6 @@ func (s *RouteSync) synchronize(ctx context.Context, routes []Route, ready map[s
 			return e
 		}
 	}
-	s.confirmed, s.checked = fp, time.Now()
+	s.confirmed, s.checked, s.publication = fp, time.Now(), stamp
 	return nil
 }

@@ -1,4 +1,4 @@
-// TEST_CASES: MAILMOD-T-009
+// TEST_CASES: MAILMOD-T-009, MAILMOD-T-106
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, createHmac } from 'node:crypto';
@@ -554,7 +554,10 @@ test('authenticated notification contains no original and persists success indep
       .digest('hex');
     assert.equal(options.headers['X-ANAS-Mail-Signature'], expected);
     last = JSON.parse(options.body);
+    assert.equal(last.schema, 'anas.mail-notification/v2');
+    assert.equal(last.endpoint, url);
     assert.deepEqual(Object.keys(last).sort(), [
+      'endpoint',
       'generation',
       'mailbox_id',
       'message_id',
@@ -771,4 +774,189 @@ test('an earlier slow publication cannot fall behind a later saved pagination cu
   const first = await held;
   assert.equal(messages.length, 26);
   assert.ok(messages.some((value) => value.metadata.message_id === first.metadata.message_id));
+});
+
+
+// T106: only the new durable decision/response boundary; the original T009
+// cleanup/ACK/capacity matrix above remains unchanged and is not implied rerun.
+async function retirementControl(env, message) {
+  const key = `source/${source}/control/${message.metadata.message_id}/${message.metadata.mailbox_id}`;
+  const row = env.MAIL.rows.get(key);
+  assert.ok(row);
+  return { key, row, value: JSON.parse(new TextDecoder().decode(row.bytes)) };
+}
+async function replaceRetirementFixture(env, message, change) {
+  const { key, row, value } = await retirementControl(env, message);
+  change(value);
+  assert.ok(await env.MAIL.put(key, JSON.stringify(value), { onlyIf: { etagMatches: row.etag } }));
+}
+async function assertRetirementWire(env, message, reason, occurredAt) {
+  const id = message.metadata.message_id,
+    target = message.metadata.mailbox_id;
+  for (const suffix of ['', '/raw']) {
+    const path = `/v1/messages/${id}${suffix}?target=${target}`;
+    const answer = await call(env, path);
+    assert.equal(answer.status, 410);
+    assert.deepEqual(await answer.json(), {
+      schema: 'anas.mail-source-error/v1',
+      source_id: source,
+      generation,
+      message_id: id,
+      mailbox_id: target,
+      error: 'copy-expired',
+      reason,
+      occurred_at: occurredAt,
+    });
+    const unauthorized = await call(env, path, undefined, true);
+    assert.equal(unauthorized.status, 401);
+    assert.deepEqual(await unauthorized.json(), { error: 'unauthorized' });
+    const otherTarget = await call(env, `/v1/messages/${id}${suffix}?target=${owner}`);
+    assert.equal(otherTarget.status, 404);
+    assert.deepEqual(await otherTarget.json(), { error: 'copy-not-found' });
+  }
+}
+
+test('R054 durable retirement binds the first retention decision to authenticated metadata and raw', async () => {
+  const env = fixture();
+  await update(env, [route]);
+  const message = await receive(mail(original), env);
+  assert.equal((await confirm(env, message)).status, 200);
+  const firstDecision = Date.now() + 8 * 86400000;
+  await maintain(env, firstDecision);
+  const before = await retirementControl(env, message);
+  assert.equal(before.value.state, 'tombstone');
+  assert.deepEqual(before.value.cleanup.retirement, {
+    reason: 'retention-window-elapsed',
+    occurred_at: new Date(firstDecision).toISOString(),
+  });
+  assert.ok(before.row.bytes.byteLength <= 1024);
+  await assertRetirementWire(env, message, 'retention-window-elapsed', new Date(firstDecision).toISOString());
+  // Fetching through a fresh environment and running later maintenance cannot
+  // reclassify or advance the persisted first decision.
+  const reopened = { ...env, MAIL: env.MAIL };
+  await maintain(reopened, firstDecision + 3 * 86400000);
+  await assertRetirementWire(reopened, message, 'retention-window-elapsed', new Date(firstDecision).toISOString());
+  assert.deepEqual((await retirementControl(env, message)).row.bytes, before.row.bytes);
+  assert.equal((await rootState(env)).used_bytes, 4 * 1024 ** 2 + 2048);
+  // The existing ACK endpoint deliberately retains its previous generic 410;
+  // retirement details are added only to authenticated metadata/raw reads.
+  const ack = await confirm(env, message);
+  assert.equal(ack.status, 410);
+  assert.deepEqual(await ack.json(), { error: 'copy-expired' });
+});
+
+test('R054 durable retirement records actual capacity pressure without relabeling it as retention', async () => {
+  const capacity = 4 * 1024 ** 2 + 3 * (4096 + original.byteLength) + 2048;
+  const env = fixture(capacity);
+  await update(env, [route]);
+  const delivered = await receive(mail(original), env);
+  await receive(mail(original), env);
+  await receive(mail(original), env);
+  assert.equal((await confirm(env, delivered)).status, 200);
+  const before = Date.now();
+  const replacement = await receive(mail(original), env);
+  const after = Date.now();
+  assert.ok(replacement.metadata.message_id);
+  const retired = await retirementControl(env, delivered),
+    decision = retired.value.cleanup.retirement;
+  assert.equal(retired.value.state, 'tombstone');
+  assert.equal(decision.reason, 'capacity-pressure');
+  assert.ok(Date.parse(decision.occurred_at) >= before && Date.parse(decision.occurred_at) <= after);
+  await assertRetirementWire(env, delivered, 'capacity-pressure', decision.occurred_at);
+  assert.equal((await rootState(env)).used_bytes, capacity);
+});
+
+test('R054 durable retirement survives the first intent lost acknowledgement and preserves legacy unknown', async () => {
+  for (const legacy of [false, true]) {
+    const env = fixture();
+    await update(env, [route]);
+    const message = await receive(mail(original), env);
+    assert.equal((await confirm(env, message)).status, 200);
+    const firstDecision = Date.now() + 8 * 86400000;
+    let injected = false;
+    env.MAIL.afterPut = (key, bytes) => {
+      if (injected || !key.includes('/control/')) return;
+      const value = JSON.parse(new TextDecoder().decode(bytes));
+      if (value.state === 'deleting' && value.message.metadata.owner_anchor) {
+        assert.deepEqual(value.cleanup.retirement, {
+          reason: 'retention-window-elapsed',
+          occurred_at: new Date(firstDecision).toISOString(),
+        });
+        injected = true;
+        throw new Error('lost-after-first-durable-cleanup-intent');
+      }
+    };
+    await assert.rejects(() => maintain(env, firstDecision), /storage-unavailable/);
+    assert.equal(injected, true);
+    env.MAIL.afterPut = null;
+    assert.equal((await retirementControl(env, message)).value.state, 'deleting');
+    const rawKey = `source/${source}/raw/${message.metadata.message_id}/${box}`;
+    assert.equal((await env.MAIL.head(rawKey)).customMetadata.kind, 'raw');
+    if (legacy) {
+      // This one fixture transformation represents a valid old on-disk intent.
+      // The production recovery code must never invent its missing reason/time.
+      await replaceRetirementFixture(env, message, (value) => { delete value.cleanup.retirement; });
+    }
+    const reason = legacy ? 'unknown' : 'retention-window-elapsed',
+      occurredAt = legacy ? null : new Date(firstDecision).toISOString();
+    await assertRetirementWire(env, message, reason, occurredAt);
+    await maintain({ ...env }, firstDecision + 4 * 86400000);
+    await assertRetirementWire(env, message, reason, occurredAt);
+    const final = await retirementControl(env, message);
+    assert.equal(final.value.state, 'tombstone');
+    assert.equal(final.value.cleanup.root_released, true);
+    assert.equal(Object.hasOwn(final.value.cleanup, 'retirement'), !legacy);
+    assert.equal((await rootState(env)).used_bytes, 4 * 1024 ** 2 + 2048);
+  }
+});
+
+test('R054 durable retirement rejects unsupported or inconsistent stored reasons without echoing them', async () => {
+  const cases = [
+    (value) => { value.cleanup.retirement.reason = 'arbitrary-private-provider-text'; },
+    (value) => { value.cleanup.retirement.reason = 'unknown'; },
+    (value) => { value.cleanup.retirement.extra = 'not-in-protocol'; },
+    (value) => { value.cleanup.retirement.occurred_at = null; },
+    (value) => { value.cleanup.retirement.occurred_at = new Date(Date.parse(value.message.delivery.acknowledged_at) - 1).toISOString(); },
+    (value) => { value.state = 'aborted'; },
+  ];
+  for (const mutate of cases) {
+    const env = fixture();
+    await update(env, [route]);
+    const message = await receive(mail(original), env);
+    await confirm(env, message);
+    await maintain(env, Date.now() + 8 * 86400000);
+    await replaceRetirementFixture(env, message, mutate);
+    const response = await call(env, `/v1/messages/${message.metadata.message_id}/raw?target=${box}`);
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: 'source-record-invalid' });
+  }
+});
+
+test('R054 durable retirement never creates a delivered-expiry reason for unconfirmed or aborted admissions', async () => {
+  const env = fixture();
+  await update(env, [route]);
+  const undelivered = await receive(mail(original), env);
+  await maintain(env, Date.now() + 8 * 86400000);
+  const raw = await call(env, `/v1/messages/${undelivered.metadata.message_id}/raw?target=${box}`);
+  assert.equal(raw.status, 200);
+  assert.deepEqual(new Uint8Array(await raw.arrayBuffer()), new Uint8Array(original));
+
+  let release, started;
+  env.MAIL.rawGate = new Promise((resolve) => { release = resolve; });
+  const waiting = new Promise((resolve) => { started = resolve; });
+  env.MAIL.rawStarted = started;
+  const pending = receive(mail(original), env);
+  await waiting;
+  const pendingRecord = (await rootState(env)).pending[0];
+  await maintain(env, Date.now() + 301000);
+  release();
+  await assert.rejects(() => pending, /raw-not-confirmed/);
+  for (const suffix of ['', '/raw']) {
+    const response = await call(env, `/v1/messages/${pendingRecord.metadata.message_id}${suffix}?target=${box}`);
+    assert.equal(response.status, 410);
+    assert.deepEqual(await response.json(), { error: 'copy-expired' });
+  }
+  const control = await retirementControl(env, pendingRecord);
+  assert.equal(control.value.state, 'aborted');
+  assert.equal(Object.hasOwn(control.value.cleanup, 'retirement'), false);
 });

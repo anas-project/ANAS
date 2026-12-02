@@ -61,23 +61,50 @@ func (s *loginHandler) setupDNS(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	result := s.observeSetupDNS(r.Context(), domain, input.ExpectedMX)
+	current, currentGroup, ok := s.setupAccess(w, r)
+	if !ok {
+		return
+	}
+	if current.Anchor != person.Anchor || currentGroup != group {
+		loginError(w, 403, "administrator-required")
+		return
+	}
+	reply(w, 200, result)
+}
+
+type setupMXRecord struct {
+	Host       string   `json:"host"`
+	Preference uint16   `json:"preference"`
+	A          []string `json:"a,omitempty"`
+	AAAA       []string `json:"aaaa,omitempty"`
+	AStatus    string   `json:"a_status,omitempty"`
+	AAAAStatus string   `json:"aaaa_status,omitempty"`
+}
+
+type setupDNSObservation struct {
+	Domain         string          `json:"domain"`
+	Status         string          `json:"status"`
+	Records        []setupMXRecord `json:"records"`
+	ExpectedMX     string          `json:"expected_mx"`
+	ExpectedStatus string          `json:"expected_status"`
+	CheckedAt      time.Time       `json:"checked_at"`
+}
+
+// The same bounded, read-only resolver is used by the individual DNS check
+// and the final saved-draft verification. Neither path connects to an MX.
+func (s *loginHandler) observeSetupDNS(parent context.Context, domain, expectedMX string) setupDNSObservation {
 	lookup := s.lookupMX
 	if lookup == nil {
 		lookup = net.DefaultResolver.LookupMX
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(parent, 5*time.Second)
 	defer cancel()
-	values, err := lookup(ctx, domain)
+	// Absolute DNS names avoid resolver search suffixes changing the domain
+	// being checked. Responses retain the canonical names entered by the user.
+	values, err := lookup(ctx, domain+".")
 	status := "unknown"
-	type mxRecord struct {
-		Host       string   `json:"host"`
-		Preference uint16   `json:"preference"`
-		A          []string `json:"a,omitempty"`
-		AAAA       []string `json:"aaaa,omitempty"`
-		AStatus    string   `json:"a_status,omitempty"`
-		AAAAStatus string   `json:"aaaa_status,omitempty"`
-	}
-	records := []mxRecord{}
+	records := []setupMXRecord{}
 	if err == nil && len(values) > 0 && len(values) <= 20 {
 		status = "observed"
 		for _, value := range values {
@@ -92,7 +119,7 @@ func (s *loginHandler) setupDNS(w http.ResponseWriter, r *http.Request) {
 				status = "unknown"
 				break
 			}
-			records = append(records, mxRecord{Host: host, Preference: value.Pref})
+			records = append(records, setupMXRecord{Host: host, Preference: value.Pref})
 		}
 		if status == "observed" {
 			for _, record := range records {
@@ -115,7 +142,7 @@ func (s *loginHandler) setupDNS(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if status != "observed" && status != "null-mx" && status != "invalid-mx" {
-		records = []mxRecord{}
+		records = []setupMXRecord{}
 	}
 	if status == "observed" {
 		lookupIP := s.lookupIP
@@ -126,7 +153,7 @@ func (s *loginHandler) setupDNS(w http.ResponseWriter, r *http.Request) {
 		// and per-host A/AAAA results separate so a partial resolver failure
 		// cannot be interpreted as public SMTP reachability.
 		resolve := func(host, family string) ([]string, string) {
-			ips, e := lookupIP(ctx, family, host)
+			ips, e := lookupIP(ctx, family, host+".")
 			if e != nil {
 				var dnsErr *net.DNSError
 				if errors.As(e, &dnsErr) && dnsErr.IsNotFound && !dnsErr.IsTimeout && !dnsErr.IsTemporary {
@@ -152,7 +179,7 @@ func (s *loginHandler) setupDNS(w http.ResponseWriter, r *http.Request) {
 			sort.Strings(addresses)
 			return addresses, "observed"
 		}
-		cache := map[string]mxRecord{}
+		cache := map[string]setupMXRecord{}
 		for i := range records {
 			record := &records[i]
 			if previous, exists := cache[record.Host]; exists {
@@ -166,12 +193,12 @@ func (s *loginHandler) setupDNS(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	expectedStatus := "not-configured"
-	if input.ExpectedMX != "" {
+	if expectedMX != "" {
 		expectedStatus = "unknown"
 		if status == "observed" || status == "not-found" || status == "null-mx" {
 			expectedStatus = "not-observed"
 			for _, record := range records {
-				if record.Host == input.ExpectedMX {
+				if record.Host == expectedMX {
 					expectedStatus = "observed"
 					break
 				}
@@ -184,13 +211,5 @@ func (s *loginHandler) setupDNS(w http.ResponseWriter, r *http.Request) {
 		}
 		return records[i].Host < records[j].Host
 	})
-	current, currentGroup, ok := s.setupAccess(w, r)
-	if !ok {
-		return
-	}
-	if current.Anchor != person.Anchor || currentGroup != group {
-		loginError(w, 403, "administrator-required")
-		return
-	}
-	reply(w, 200, map[string]any{"domain": domain, "status": status, "records": records, "expected_mx": input.ExpectedMX, "expected_status": expectedStatus, "checked_at": time.Now().UTC().Format(time.RFC3339)})
+	return setupDNSObservation{Domain: domain, Status: status, Records: records, ExpectedMX: expectedMX, ExpectedStatus: expectedStatus, CheckedAt: time.Now().UTC()}
 }

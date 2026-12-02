@@ -162,21 +162,25 @@ func (s journalState) pending(cursor int64) (next int64, refresh bool) {
 }
 
 func (c *mailCoordinator) consumeJournal(ctx context.Context, data directoryCursorStore, state journalState, cursor int64, force bool) (bool, error) {
+	return c.consumeJournalContexts(ctx, ctx, data, state, cursor, force)
+}
+
+// eventLoop keeps cursor-only work in its original45s context. A full cycle
+// instead starts from the real parent after cursor/journal observation, so that
+// prior reads cannot spend the publication31 or reconciliation45 windows.
+func (c *mailCoordinator) consumeJournalContexts(parent, cursorWork context.Context, data directoryCursorStore, state journalState, cursor int64, force bool) (bool, error) {
 	next, refresh := state.pending(cursor)
 	full := force || refresh
+	commit := func(work context.Context) error {
+		if next != cursor {
+			return data.SaveDirectoryCursor(work, cursor, next)
+		}
+		return nil
+	}
 	if full {
-		err := c.reconcile(ctx)
-		c.recordResult(err)
-		if err != nil {
-			return true, err
-		}
+		return true, c.reconcilePublicationCycle(parent, commit)
 	}
-	if next != cursor {
-		if err := data.SaveDirectoryCursor(ctx, cursor, next); err != nil {
-			return full, err
-		}
-	}
-	return full, nil
+	return false, commit(cursorWork)
 }
 func (c *mailCoordinator) eventLoop(ctx context.Context, data directoryCursorStore, path string) {
 	ticker := time.NewTicker(time.Second)
@@ -204,13 +208,12 @@ func (c *mailCoordinator) eventLoop(ctx context.Context, data directoryCursorSto
 		var err error
 		if storeErr == nil && journalErr == nil {
 			var full bool
-			full, err = c.consumeJournal(work, data, state, cursor, due)
+			full, err = c.consumeJournalContexts(ctx, work, data, state, cursor, due)
 			if full && err == nil {
 				lastFull = time.Now()
 			}
 		} else if due {
-			err = c.reconcile(work)
-			c.recordResult(err)
+			err = c.reconcilePublicationCycle(ctx, nil)
 			if err == nil {
 				lastFull = time.Now()
 			}

@@ -70,8 +70,10 @@ func (a *Adapter) StartNativeProof(ctx context.Context) (func(), error) {
 	var workers sync.WaitGroup
 	var once sync.Once
 	a.nativeProof = p
+	closeNativeAdmission := a.startNativeAdmission(ctx, uid, gid)
 	closeAll := func() {
 		once.Do(func() {
+			closeNativeAdmission()
 			cancel()
 			p.protocolReady.Store(false)
 			listenerMu.Lock()

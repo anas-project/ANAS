@@ -68,7 +68,9 @@ func TestRuntimeTLSWorkersRestartAndExclusiveLock(t *testing.T) {
 	}
 	var count atomic.Int32
 	registrar := &recordedNotices{notices: map[string]store.IngressNotice{}}
-	nas := httptest.NewTLSServer(ingress.NotificationHandler{Store: registrar, Sources: map[string]ingress.NotificationSource{routeSource: {Generation: routeGeneration, Secret: strings.Repeat("c", 64)}}, Wake: func(id string) { registrar.wake(id); count.Add(1) }})
+	handler := &ingress.NotificationHandler{Store: registrar, Sources: map[string]ingress.NotificationSource{routeSource: {Generation: routeGeneration, Secret: strings.Repeat("c", 64)}}, Wake: func(id string) { registrar.wake(id); count.Add(1) }}
+	nas := httptest.NewTLSServer(handler)
+	handler.Origin = nas.URL
 	defer nas.Close()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -191,7 +193,7 @@ func TestRuntimeConfigRejectsUnsafeInputs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, mode := range []string{"permissions", "symlink", "duplicate", "wrong-host", "wrong-key", "missing-source", "shared-secret", "listen-name", "bad-notify-ca", "smtp-missing-host", "smtp-bad-listen", "smtp-wrong-cert"} {
+	for _, mode := range []string{"permissions", "group-readonly", "symlink", "duplicate", "wrong-host", "wrong-key", "missing-source", "shared-secret", "listen-name", "bad-notify-ca", "smtp-missing-host", "smtp-bad-listen", "smtp-wrong-cert"} {
 		t.Run(mode, func(t *testing.T) {
 			bad := loaded
 			file := path
@@ -199,6 +201,11 @@ func TestRuntimeConfigRejectsUnsafeInputs(t *testing.T) {
 			case "permissions":
 				file = writeRuntimeConfig(t, bad)
 				if err := os.Chmod(file, 0644); err != nil {
+					t.Fatal(err)
+				}
+			case "group-readonly":
+				file = writeRuntimeConfig(t, bad)
+				if err := os.Chmod(file, 0440); err != nil {
 					t.Fatal(err)
 				}
 			case "symlink":

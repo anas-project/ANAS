@@ -1,0 +1,137 @@
+{
+  "schema": "anas.mail-T122-owner-input-output/v1",
+  "status": "DEFAULT_FALSE_FINAL_OWNER_LOCAL_CONTROLS_COMPLETE_NOT_ADMITTED",
+  "parent_six_source_contract": {
+    "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r039/checks-ui-candidate-r1/actual-runtime-subset-candidate-r1/implementation-r1/candidate-freeze-r3/input-output-contract-r1.json",
+    "sha256": "13a728740f6ad5fd03624886ead7700ff4222144b4c69b96cb5a03303bde9ab5",
+    "bytes": 14943
+  },
+  "parent_source_manifest": {
+    "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r039/checks-ui-candidate-r1/actual-runtime-subset-candidate-r1/browser-owner-candidate-r1/parent-source-manifest-r1.json",
+    "sha256": "6e03699a64e2ee042c4813c20116b5ed8799d7fe988bdef81de94b8d996c5b0e",
+    "bytes": 11794
+  },
+  "source_review": {
+    "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r039/checks-ui-candidate-r1/actual-runtime-subset-candidate-r1/browser-owner-candidate-r1/code-review-r1/source-manifest-r1.json",
+    "sha256": "6dd84c162da8302e5172bd4e8b74c72580392800f27dc571763c83142bfe17c9",
+    "bytes": 2657
+  },
+  "budget": {
+    "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r039/checks-ui-candidate-r1/actual-runtime-subset-candidate-r1/browser-owner-candidate-r1/candidate-freeze-r2/input-output-budget-r1.json",
+    "sha256": "984cdcd839e53956d94b36e34528cc07d16e991585dce269cb4855b5902efecf",
+    "bytes": 18588
+  },
+  "actual_products": "UNBOUND actual normal39 official fiveELF/package/image/source/selected/tool/baseline/current-role artifacts required",
+  "test_case": "MAILMOD-T-122",
+  "requirements": [
+    "MAILMOD-R-065 applicable checks/history/permissions clauses",
+    "MAILMOD-R-070 applicable checks/history/explicit reentry clauses"
+  ],
+  "excludes": [
+    "public inbound",
+    "canary final delivery",
+    "R039 activation",
+    "whole R065/R070 acceptance"
+  ],
+  "fixed_jobs": [
+    {
+      "label": "ordinary-capture",
+      "capture_role": "ordinary",
+      "wire_role": "owner",
+      "process_seconds": 140,
+      "cleanup_seconds": 30,
+      "return_seconds": 20
+    },
+    {
+      "label": "administrator-capture",
+      "capture_role": "administrator",
+      "wire_role": "admin",
+      "process_seconds": 140,
+      "cleanup_seconds": 30,
+      "return_seconds": 20
+    },
+    {
+      "label": "actual-checks",
+      "capture_role": null,
+      "wire_role": null,
+      "process_seconds": 1775,
+      "cleanup_seconds": 30,
+      "return_seconds": 20
+    }
+  ],
+  "shared_tool_seconds": 30,
+  "completion_outer_receipt_gate": "Sole executor must observe the actual default supervisor tool terminal, exact argv/source, real exit0or1 AND stdout normal_close_ready=true before separately invoking closer. Worker summary/result or absence of inspection never replaces this external tool receipt.",
+  "known_failure": {
+    "early_capture1": "Preserve original exit1/675 cleanup facts. Missing remaining jobs means inspection/no response protocol/no auto restore or close. Never relabel observed exit1 as an unknown process.",
+    "observer1": "Only all3jobs/3tool receipts and actual known draft restore/original guest restore/Fullstop/complete export allow normal close; retain caseFAIL.",
+    "guest1_after_observer0": "Allowed complete known-clean terminal with caseFAIL. Browser PASS cannot erase later PG/API assertion FAIL.",
+    "unknown": "Missing process/birth/result, tool UNKNOWN, write/ACK/body/fsync unknown, incomplete restore or missed absolute deadline: no replay/signal/autoclose."
+  },
+  "zero_case": {
+    "required": "Actual never dispatched: no owner/bridge/dispatch/tool/export trees or intents and exact ps absence including fixed tools helper; no empty report means clean.",
+    "scope": "Normal39 bootstrap may be closed without running T122 only if all original baseline/holder/Core lifecycle guards remain valid."
+  },
+  "normal_close_sequence": [
+    "sole executor verifies actual supervisor terminal and stdout",
+    "normal private pre300 including full local+guest proof",
+    "Core stop240",
+    "stop evidence300",
+    "Btrfs300",
+    "Btrfs evidence300",
+    "tunnel60",
+    "release30",
+    "wait55",
+    "full baseline60",
+    "original reserve300",
+    "post-release evidence450 separately"
+  ],
+  "binding_source": "Concrete exact schema validated by bridge.load_binding; source/fixture/roles/products/build-review/prelease-review/actual-input-approval derive from real new scope; no placeholders may become actual values.",
+  "files_and_paths": {
+    "guest_job": "<scope>/t122-owner-r1",
+    "guest_result": "<scope>/cui/r1",
+    "guest_staging": "<inputs>/t122-runner-r1 (exact18)",
+    "Mac_owner": "<formal>/owned-checks/t122-r1",
+    "Mac_bridge": "<formal>/owned-checks/t122-r1-browser-handoff",
+    "Mac_supervisor": "<formal>/owned-checks/t122-r1-dispatch",
+    "shared_tool_account": "<formal>/private/t122-tool-gates-checks-r1",
+    "normal_closer": "<formal>/close-T122-runtime-r1.py",
+    "guest_prestop_proof": "<inputs>/normal-t122-pre-stop-r1"
+  },
+  "automatic_tails": "No automatic closer call by worker/bridge/supervisor. Explicit sole executor invocation requires original external tool receipt; complete private result files alone are insufficient.",
+  "original_close_timeout_exception": "Unchanged parent normal-close transport may terminate only its local SSH client on timeout, records remote outcome unknown and refuses later lifecycle stages. New case export has no such signal permission and uses Popen wait only.",
+  "execution": {
+    "remote": 0,
+    "browser": 0,
+    "PG": 0,
+    "Docker": 0,
+    "product_build": 0,
+    "old_six_source_groups_rerun": 0,
+    "shared_tool_groups_rerun": 0
+  },
+  "parent_owner_contract": {
+    "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r039/checks-ui-candidate-r1/actual-runtime-subset-candidate-r1/browser-owner-candidate-r1/input-output-contract-r1.json",
+    "sha256": "2bcb4982b9c52da1211c86f96b8bfd442f01e50aebfab2909b5a86e566960d32",
+    "bytes": 5781
+  },
+  "source_manifest": {
+    "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r039/checks-ui-candidate-r1/actual-runtime-subset-candidate-r1/browser-owner-candidate-r1/candidate-freeze-r2/source-manifest-r1.json",
+    "sha256": "a294934235a1ab8c702187c9bd9bdd83ac81fe441595e99e66f9508b9da44fb6",
+    "bytes": 15047
+  },
+  "validation": {
+    "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r039/checks-ui-candidate-r1/actual-runtime-subset-candidate-r1/browser-owner-candidate-r1/candidate-freeze-r2/validation-matrix-r1.json",
+    "sha256": "ccef97ac06db3fcbbb46c269d890825bf44bca1595d22059c0abd17a3e646204",
+    "bytes": 10102
+  },
+  "new_controlled_unique": {
+    "top": 5,
+    "sub": 29,
+    "incremental_not_all_final_rerun": true
+  },
+  "shared_tool_module": {
+    "repository_target": "test-env/scripts/mail-outbound-browser-tools.py",
+    "sha256": "ed304e3d41dea4c852f0717017ad4d67f7821376bd3b699fca530bfe10779abe",
+    "duplicated_by_T122": false
+  },
+  "final_scope_source_correction": "Use the original common.Owner validated self.context[scope], not nonexistent self.S; original launch30/poll20 and fixed absolute end remain."
+}

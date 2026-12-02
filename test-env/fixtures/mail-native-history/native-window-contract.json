@@ -1,0 +1,183 @@
+{
+  "schema": "anas.mail-native-history-native-window-contract/v1",
+  "status": "FROZEN_REVIEWABLE_FALSE_NOT_RUNTIME_ADMITTED",
+  "canonical_protocol": {
+    "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r062/explicit-switch-candidate-r1/normal-coordinator-candidate-r1/native-historical-fixture-candidate-r1/protocol-r3/correction-r1/input-output-contract-r3.json",
+    "sha256": "d87902919e1e9afb2524b42fcfbd8fcc40ce81daf12013e8c14f6b0ae19f8d09",
+    "bytes": 24396
+  },
+  "canonical_budget": {
+    "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r062/explicit-switch-candidate-r1/normal-coordinator-candidate-r1/native-historical-fixture-candidate-r1/protocol-r3/correction-r1/budget-and-admission-r3.json",
+    "sha256": "06bd378050c4a68a1ac6c301594b6170df0360dd7b3be8ff94be081d8c35663a",
+    "bytes": 6259
+  },
+  "selected_native_boundary": {
+    "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r062/explicit-switch-candidate-r1/normal-coordinator-candidate-r1/native-historical-fixture-candidate-r1/go-candidate-freeze-r2/selected-native-boundary-addendum-r1.json",
+    "sha256": "c72e0f4b7c81ea439fac885457f835ef50d18f2113120ecd53452574d075d154",
+    "bytes": 5031
+  },
+  "source_manifest": {
+    "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r062/explicit-switch-candidate-r1/normal-coordinator-candidate-r1/native-historical-fixture-candidate-r1/native-window-candidate-r1/candidate-freeze-r1/source-manifest-r1.json",
+    "sha256": "b66ca4432ef100401d83568f858158c945317c9b803c57c129eed439627071b8",
+    "bytes": 4241
+  },
+  "scope": "Complete original TestRoundcubeNativeMailProtocol parent with selected local VPS/direct historical-source opt-in. Whole T080 and unselected forward/offline/crosshost/public/Worker/Resend branches are not claimed.",
+  "CLI": [
+    "python3",
+    "test-env/fixtures/mail-native-history/native_run.py",
+    "--plan",
+    "<actual-owned-case>/private/foundation-plan.json"
+  ],
+  "execution_guard": {
+    "reviewed_FINAL_INPUTS_FROZEN": false,
+    "runtime": false,
+    "linux_required": true,
+    "runtime_preparer_unimplemented": true,
+    "future_binding": "Create separate reviewed runtime copies. Exact sole change False→True in foundation.py, teardown.py, native_run.py; fixture_contract.py unchanged. Dependency reviewed/runtime digests are already explicit. Never modify frozen reviewed source or public source inventory in place."
+  },
+  "dependencies": {
+    "foundation_r2": {
+      "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r062/explicit-switch-candidate-r1/normal-coordinator-candidate-r1/native-historical-fixture-candidate-r1/foundation-candidate-r1/persistent-create-candidate-r2/candidate-freeze-r2/input-output-contract-r2.json",
+      "sha256": "71f9f535e9e3d5b9d2c8b27cb29cef675f8e5aa69775a00dd0b42415e04b111e",
+      "bytes": 1790
+    },
+    "foundation_root_review": {
+      "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r062/explicit-switch-candidate-r1/normal-coordinator-candidate-r1/native-historical-fixture-candidate-r1/root-foundation-review-r2.json",
+      "sha256": "4d5677f64a685ffb8b1685b4bf1b7d3c6b6537d474cacd80050882a0d1a1e180",
+      "bytes": 3113
+    },
+    "Go_root_review": {
+      "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r062/explicit-switch-candidate-r1/normal-coordinator-candidate-r1/native-historical-fixture-candidate-r1/root-Go-candidate-review-r2.json",
+      "sha256": "0139297e67eb2a3a58eacca5318dbdd4edb3b632513d875efe8cfd5238e9e70b",
+      "bytes": 9439
+    },
+    "Go_index": {
+      "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r062/explicit-switch-candidate-r1/normal-coordinator-candidate-r1/native-historical-fixture-candidate-r1/native-go-review-index-r2.json",
+      "sha256": "c420f9c4763089bc7383eee77fef5de7badf45d5f8fd8b0ba266629a2c954225",
+      "bytes": 3168
+    },
+    "no_source_ELF_product_autoselection": true
+  },
+  "input_preconditions": [
+    "Exact actual owned plan and full immutable source/9artifact roles; no placeholder VM/ELF or early32/35 product dependency.",
+    "Three known HELD foundation phases with exact command raw/identity and confirmed persistent resource IDs. r2 refuses nonzero or unbound create as UNKNOWN.",
+    "Immutable O_EXCL go-pre-native-executions.json contains exact successful old37/migrate39/pre-native39 original CLI/Go intent/result/raw refs. Each1topPASS0skip; no extra dispatch folder.",
+    "Same current ELF/input and immutable pre-native39 result with actual DB read/Close. Original fixed15-field pre-native39-terminal.json points to real command and fixed exact readonly birth result. No separate fakePG0 bool.",
+    "One fixed pre-native birth Dockerexec read timeout15 fits INSIDE existing aggregate transport30; wrapper reads its original stdin/raw/terminal and never executes it. Owner still implements actual producer and30 aggregate guard.",
+    "Fixed pre-native finished_at→native guard<=60s, no renewal/recheck or replaced timestamp. Wrapper checks before intent and before dispatch; Go checks again before native effects.",
+    "No native wrapper result, final ledger, native command/Go phase files, or postcondition result exists before entry."
+  ],
+  "time_windows": {
+    "whole_design_after_bootstrap": 7785,
+    "post_release": 450,
+    "lease": 14400,
+    "runtime_gate_approved": false,
+    "native_wrapper": 700,
+    "Go_timeout": 420,
+    "Docker_exec": 450,
+    "same_combined_RC": 600,
+    "postchecks": [
+      {
+        "operation": "RC SMTP25 reachable /2525 isolated",
+        "original_timeout": 90
+      },
+      {
+        "operation": "RC actual image inspect",
+        "original_timeout": 90
+      },
+      {
+        "operation": "DMS final actual image inspect",
+        "original_timeout": 120
+      }
+    ],
+    "clock_start": "First main statement, before private input validation. RC600 and outer700 share this entry. No setup, certificate, new PG precheck, teardown or Coreclose hidden inside them.",
+    "tail_reserved_after_native": 3995,
+    "tail_items": {
+      "raw_export": 300,
+      "writer_fence": 45,
+      "fixture_teardown": 1605,
+      "bookkeeping": 100,
+      "normal_Core_close": 1945
+    },
+    "call_guard": "Before every call retain its full original timeout and exact future tail. If it cannot fit, do not start it. Never shorten450/90/90/120 or kill a started unknown command.",
+    "not_worst_case_guarantee": "450+90+90=630 exceeds RC600; +120=750 exceeds outer700. These are phase scheduling caps preserving each call, not a guarantee all calls can simultaneously take their maxima.7785 does not override any inner guard.",
+    "original_all_in_one700_executed": false,
+    "original_nested600_setup_wrapper_executed": false
+  },
+  "pass_gate": {
+    "required_native_raw": "exact1top+9sub=10PASS/0FAIL/0SKIP and exactly corresponding RUN set plus final PASS; original rc0 and real closed Go result required",
+    "postchecks": "Both original RC checks must complete inside same600, then original DMS image within700; missing or failed read never counts as native parent completion.",
+    "wrapper_output_status": "HELD only after all checks and original phase still within700; case_passed alwaysFalse; whole_T080_passedFalse. Outer owner lifecycle/scopeclose not implemented here."
+  },
+  "output_timing": [
+    {
+      "file": "private/go-pre-native-executions.json",
+      "producer": "future sole owner",
+      "write": "Exactly3 original successful preconditions before native; immutable; wrapper never overwrites."
+    },
+    {
+      "file": "private/go-commands/native39/{intent.json,stdout-stderr.bin,execution.json}",
+      "producer": "wrapper",
+      "write": "Own command intent before dispatch; raw and execution only after actual known original job terminal. Actual Phase terminal is separately retained."
+    },
+    {
+      "file": "private/go-executions.json",
+      "producer": "wrapper",
+      "write": "O_EXCL final4 only after known actual native terminal/raw/execution sealed, including rc1. Final3 only if native command intent never created and dispatch was refused. Never overwrite or silently remove actual dispatch."
+    },
+    {
+      "file": "private/native-window-postconditions.json",
+      "producer": "wrapper",
+      "write": "O_EXCL only after raw native exact set and all actual RC/DMS postchecks. No inferred PASS."
+    },
+    {
+      "file": "private/foundation/native-window/result.json",
+      "producer": "wrapper",
+      "write": "One known status HELD/FAIL/INCOMPLETE/UNKNOWN with original command refs; case_passedFalse."
+    }
+  ],
+  "failure_branches": [
+    {
+      "branch": "known refusal before native command intent",
+      "evidence": "Final3 retains already completed preconditions; no actual native row/phase fabricated; INCOMPLETE orFAIL as observed.",
+      "automatic_fixture_fence": "Only existing frozen3 validator, exact raw export and original45 actual birth/PG fence may authorize normal teardown."
+    },
+    {
+      "branch": "local intent written but second freshness/fullcall guard refuses before subprocess",
+      "evidence": "Partial original intent stays; no execution or Go result fabricated; no final ledger written.",
+      "automatic_fixture_fence": "unsupported; sole owner exact readonly diagnosis required, do not erase intent or retry."
+    },
+    {
+      "branch": "actual known native exit1 before Go intent/result (including60s Go guard)",
+      "evidence": "Final4 and full actual command/raw retained; no fake fourth Go phase; FAIL with requires_specific_readonly_recovery.",
+      "automatic_fixture_fence": "Frozen3 intentionally rejects execution4/Goresults3. If actually encountered, sole owner examines original known exit/raw plus exact birth/ELF/PG0 and proposes specific normal recovery descriptor; not implemented as generic replayable recovery."
+    },
+    {
+      "branch": "actual known FAIL with real Go FAIL result and normal source/consumer joins,DBclose",
+      "evidence": "Final4 retained; actualFAIL remainsFAIL; no RC/DMS positive postchecks.",
+      "automatic_fixture_fence": "Existing original45 live birth/PG0+export proof required; normal teardown permitted only after true clean terminal."
+    },
+    {
+      "branch": "unknown command/Go status/missing join or DBclose",
+      "evidence": "Preserve intent/partialraw/actualterminal where available; no fabricated completion, no postchecks.",
+      "automatic_fixture_fence": "Refused; no TERM, force, replay or replacement prefix."
+    },
+    {
+      "branch": "native Go succeeds but any postcheck/window fails",
+      "evidence": "Full4 ledger/raw stay; missing postcondition object or actualFAIL/INCOMPLETE; no parentPASS.",
+      "automatic_fixture_fence": "Same original complete fence, never infer scope success."
+    }
+  ],
+  "no_new_external_calls": "Wrapper adds no new external call beyond original nativeexec/RCphp/RCimage/DMSimage. The fixed birth read is in already allocated pre-native transport30, not performed here.",
+  "local_test_boundary": "Actual local private FS and simulated commands/clocks only; 11 newtop16sub. No Docker/native/PG/Linux syscall/remote or prior test group execution.",
+  "not_implemented": [
+    "whole owner/lifecycle/controller",
+    "actual input/private proof producer",
+    "actual archive300 transport+extraction+members audit",
+    "normal Coreclose1945+post450",
+    "generic failed native guard recovery",
+    "final39 normal products/images build or runtime manifest",
+    "actual VM/bootstrap/runtime admission"
+  ],
+  "whole_T080_passed": false
+}

@@ -30,7 +30,9 @@ func TestSMTPRuntimeDeliveryNotificationAndRestart(t *testing.T) {
 	_, _, dir := originalFixture(t, routeMax+1000)
 	registrar := &recordedNotices{notices: map[string]store.IngressNotice{}}
 	var wake atomic.Int32
-	nas := httptest.NewTLSServer(ingress.NotificationHandler{Store: registrar, Sources: map[string]ingress.NotificationSource{routeSource: {Generation: routeGeneration, Secret: strings.Repeat("c", 64)}}, Wake: func(id string) { registrar.wake(id); wake.Add(1) }})
+	handler := &ingress.NotificationHandler{Store: registrar, Sources: map[string]ingress.NotificationSource{routeSource: {Generation: routeGeneration, Secret: strings.Repeat("c", 64)}}, Wake: func(id string) { registrar.wake(id); wake.Add(1) }}
+	nas := httptest.NewTLSServer(handler)
+	handler.Origin = nas.URL
 	defer nas.Close()
 	httpsListener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -327,8 +329,13 @@ func TestSMTPRuntimeLimitsConnectionsAndReleasesSlot(t *testing.T) {
 func TestSMTPRuntimeBoundsDataAndWaitsOnShutdown(t *testing.T) {
 	_, source, _ := originalFixture(t, routeMax+1000)
 	gate := &smtpDataGate{slots: make(chan struct{}, 1)}
-	first := &smtpSession{store: source, dataGate: gate, recipients: []string{"alice@example.test"}}
-	second := &smtpSession{store: source, dataGate: gate, recipients: []string{"alice@example.test"}}
+	first := &smtpSession{store: source, dataGate: gate}
+	second := &smtpSession{store: source, dataGate: gate}
+	for _, session := range []*smtpSession{first, second} {
+		if err := session.Rcpt("alice@example.test", nil); err != nil {
+			t.Fatal(err)
+		}
+	}
 	reader, writer := io.Pipe()
 	done := make(chan error, 1)
 	go func() { done <- first.Data(reader) }()

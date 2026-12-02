@@ -25,7 +25,8 @@ func (s Store) PrepareForwardRule(ctx context.Context, destination ForwardDestin
 		return v, err
 	}
 	defer tx.Rollback()
-	if err = checkForwardCurrent(ctx, tx, destination); err != nil {
+	permission, err := forwardPermission(ctx, tx, destination, "public")
+	if err != nil {
 		return v, err
 	}
 	var exists bool
@@ -36,9 +37,12 @@ func (s Store) PrepareForwardRule(ctx context.Context, destination ForwardDestin
 	if !exists {
 		return v, ErrIngressChanged
 	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO mail.forward_rule(binding_id,source_id,address) VALUES($1,$2,$3) ON CONFLICT(binding_id) DO NOTHING`, destination.BindingID, destination.Source, destination.Route.Address)
+	_, err = tx.ExecContext(ctx, `INSERT INTO mail.forward_rule(binding_id,source_id,address,gate_version,activation_step_id,publication_probe_version,cutover_step_id) VALUES($1,$2,$3,$4,NULLIF($5,'')::uuid,$6,NULLIF($7,'')::uuid) ON CONFLICT(binding_id) DO NOTHING`, destination.BindingID, destination.Source, destination.Route.Address, permission.GateVersion, permission.StepID, permission.ProbeVersion, permission.CutoverStepID)
 	if err != nil {
 		return v, ingressError(err)
+	}
+	if _, err = tx.ExecContext(ctx, `UPDATE mail.forward_rule SET gate_version=$2,activation_step_id=NULLIF($3,'')::uuid,publication_probe_version=$4,cutover_step_id=NULLIF($5,'')::uuid WHERE binding_id=$1 AND state='prepared'`, destination.BindingID, permission.GateVersion, permission.StepID, permission.ProbeVersion, permission.CutoverStepID); err != nil {
+		return v, err
 	}
 	err = tx.QueryRowContext(ctx, `SELECT state,COALESCE(rule_id,''),COALESCE(fingerprint,'') FROM mail.forward_rule WHERE binding_id=$1 AND source_id=$2 AND address=$3`, destination.BindingID, destination.Source, destination.Route.Address).Scan(&v.State, &v.Fact.ID, &v.Fact.Fingerprint)
 	if err != nil {
@@ -46,6 +50,9 @@ func (s Store) PrepareForwardRule(ctx context.Context, destination ForwardDestin
 	}
 	if v.State == "removed" || v.State == "cancelled" || !v.Fact.valid() {
 		return v, ErrIngressChanged
+	}
+	if err = ingressMutationPermissionCurrent(ctx, tx, permission); err != nil {
+		return v, err
 	}
 	return v, tx.Commit()
 }
@@ -60,7 +67,11 @@ func (s Store) IssueForwardRuleCreate(ctx context.Context, v ForwardRuleIntent) 
 		return err
 	}
 	defer tx.Rollback()
-	if err = checkForwardCurrent(ctx, tx, d); err != nil {
+	permission, err := forwardPermission(ctx, tx, d, "public")
+	if err != nil {
+		return err
+	}
+	if err = storedProviderPermission(ctx, tx, "forward_rule", d.BindingID, permission); err != nil {
 		return err
 	}
 	result, err := tx.ExecContext(ctx, `UPDATE mail.forward_rule r SET state='create_issued',issued_at=clock_timestamp(),updated_at=clock_timestamp() FROM mail.forward_destination d,mail.forward_source s WHERE r.binding_id=$1 AND r.source_id=$2 AND r.address=$3 AND r.state='prepared' AND d.binding_id=r.binding_id AND d.source_id=r.source_id AND d.target=$4 AND d.state='created' AND d.destination_id=$5 AND s.source_id=r.source_id AND s.generation=$6 AND s.account_id=$7 AND s.zone_id=$8 AND s.delivery_domain=$9`, d.BindingID, d.Source, d.Route.Address, d.Target, d.DestinationID, d.Generation, d.Account, d.Zone, d.Domain)
@@ -69,6 +80,9 @@ func (s Store) IssueForwardRuleCreate(ctx context.Context, v ForwardRuleIntent) 
 	}
 	if n, _ := result.RowsAffected(); n != 1 {
 		return ErrIngressChanged
+	}
+	if err = issueIngressPermission(ctx, tx, permission, ingressPermissionOperation(permission)); err != nil {
+		return err
 	}
 	return tx.Commit()
 }
@@ -118,22 +132,42 @@ func (s Store) IssueForwardRuleDelete(ctx context.Context, v ForwardRuleIntent) 
 		return err
 	}
 	defer tx.Rollback()
-	if err = sourceRouteLock(ctx, tx, d.Source); err != nil {
+	g, err := lockIngressMutationGate(ctx, tx, d.Source, d.Generation)
+	if err != nil {
+		return err
+	}
+	permission, err := providerBindingPermission(ctx, tx, g, d.Route.Address, "delete", "public", d.BindingID)
+	if err != nil {
 		return err
 	}
 	var closed sql.NullInt64
 	if err = tx.QueryRowContext(ctx, `SELECT closed_sequence FROM mail.ingress_binding WHERE id=$1 AND source_id=$2 AND generation=$3 FOR SHARE`, d.BindingID, d.Source, d.Generation).Scan(&closed); err != nil {
 		return ingressError(err)
 	}
-	if !closed.Valid {
-		return ErrIngressChanged
+	if !closed.Valid && permission.Purpose != "withdraw-cutover" {
+		// A current E shrink may remove only the public rule it introduced while
+		// retaining a source binding that predated this canary. Other callers keep
+		// the original strict closed-source requirement.
+		var retained bool
+		if permission.Purpose != "withdraw-canary" {
+			return ErrIngressChanged
+		}
+		if err = tx.QueryRowContext(ctx, `SELECT NOT source_introduced AND public_introduced FROM mail.setup_verification_inbound WHERE id=$1 AND binding_id=$2`, permission.CanaryID, d.BindingID).Scan(&retained); err != nil {
+			return err
+		}
+		if !retained {
+			return ErrIngressChanged
+		}
 	}
-	result, err := tx.ExecContext(ctx, `UPDATE mail.forward_rule r SET state='delete_issued',updated_at=clock_timestamp() FROM mail.forward_source s WHERE r.binding_id=$1 AND r.source_id=$2 AND r.address=$3 AND r.state='created' AND r.rule_id=$4 AND r.fingerprint=$5 AND s.source_id=r.source_id AND s.generation=$6 AND s.account_id=$7 AND s.zone_id=$8 AND s.delivery_domain=$9`, d.BindingID, d.Source, d.Route.Address, v.Fact.ID, v.Fact.Fingerprint, d.Generation, d.Account, d.Zone, d.Domain)
+	result, err := tx.ExecContext(ctx, `UPDATE mail.forward_rule r SET state='delete_issued',updated_at=clock_timestamp(),gate_version=$10,activation_step_id=NULLIF($11,'')::uuid,publication_probe_version=$12,cutover_step_id=NULLIF($13,'')::uuid FROM mail.forward_source s WHERE r.binding_id=$1 AND r.source_id=$2 AND r.address=$3 AND r.state='created' AND r.rule_id=$4 AND r.fingerprint=$5 AND s.source_id=r.source_id AND s.generation=$6 AND s.account_id=$7 AND s.zone_id=$8 AND s.delivery_domain=$9`, d.BindingID, d.Source, d.Route.Address, v.Fact.ID, v.Fact.Fingerprint, d.Generation, d.Account, d.Zone, d.Domain, permission.GateVersion, permission.StepID, permission.ProbeVersion, permission.CutoverStepID)
 	if err != nil {
 		return ingressError(err)
 	}
 	if n, _ := result.RowsAffected(); n != 1 {
 		return ErrIngressChanged
+	}
+	if err = issueIngressPermission(ctx, tx, permission, ingressPermissionOperation(permission)); err != nil {
+		return err
 	}
 	return tx.Commit()
 }

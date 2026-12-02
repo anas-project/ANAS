@@ -36,12 +36,14 @@ func TestVPSNotificationUsesRealNASHandler(t *testing.T) {
 	secret := strings.Repeat("c", 64)
 	store := &testRecorder{}
 	wakes := 0
-	server := httptest.NewTLSServer(ingress.NotificationHandler{Store: store, Sources: map[string]ingress.NotificationSource{source: {Generation: generation, Secret: secret}}, Wake: func(id string) {
+	handler := &ingress.NotificationHandler{Store: store, Sources: map[string]ingress.NotificationSource{source: {Generation: generation, Secret: secret}}, Wake: func(id string) {
 		if !store.saved || id != source {
 			t.Error("wake preceded durable record")
 		}
 		wakes++
-	}})
+	}}
+	server := httptest.NewTLSServer(handler)
+	handler.Origin = server.URL
 	defer server.Close()
 	cfg := NotificationConfig{Origin: server.URL, SourceID: source, Generation: generation, Secret: secret, Reader: strings.Repeat("a", 64), Control: strings.Repeat("b", 64)}
 	n, err := newNotifier(cfg, server.Client().Transport)

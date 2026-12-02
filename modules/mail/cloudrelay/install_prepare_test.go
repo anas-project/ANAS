@@ -135,3 +135,38 @@ func TestPrepareInstallRejectsUnsafeFreshAndDriftedState(t *testing.T) {
 		}
 	})
 }
+
+func TestPrepareInstallUsesSameLoaderBeforeAndAfterInitialization(t *testing.T) {
+	for _, driftAt := range []int{0, 1, 2} {
+		t.Run(string(rune('0'+driftAt)), func(t *testing.T) {
+			cfg, _, pool := prepareFixture(t)
+			reads := 0
+			load := func() (RuntimeConfig, error) {
+				reads++
+				current := cfg
+				if reads == driftAt {
+					current.Reader = current.Control
+				}
+				return current, nil
+			}
+			_, err := prepareInstallRuntimeWithLoader(cfg, pool, load)
+			switch driftAt {
+			case 0:
+				if err != nil || reads != 2 {
+					t.Fatalf("stable reader: reads=%d err=%v", reads, err)
+				}
+			case 1:
+				if !errors.Is(err, ErrInstallPreflight) || reads != 1 {
+					t.Fatalf("pre-initialization drift: reads=%d err=%v", reads, err)
+				}
+				if _, err = os.Lstat(cfg.Directory); !errors.Is(err, os.ErrNotExist) {
+					t.Fatal("source created after known configuration drift")
+				}
+			case 2:
+				if !errors.Is(err, ErrInstallOutcomeUnknown) || reads != 2 {
+					t.Fatalf("post-initialization drift: reads=%d err=%v", reads, err)
+				}
+			}
+		})
+	}
+}

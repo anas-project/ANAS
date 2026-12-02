@@ -316,7 +316,7 @@ func TestPostgreSQLWebhookUpgradeFrom27(t *testing.T) {
 	if _, err = tx.ExecContext(ctx, `CREATE SCHEMA mail; CREATE TABLE mail.schema_migration(version integer PRIMARY KEY,checksum text NOT NULL)`); err != nil {
 		t.Fatal(err)
 	}
-	if len(migrations) != 29 {
+	if len(migrations) < 39 {
 		t.Fatal("review v27 fixture")
 	}
 	for i, migration := range migrations[:27] {

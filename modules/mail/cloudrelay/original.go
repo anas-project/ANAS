@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/anas-project/ANAS/modules/mail/dms"
+	"github.com/anas-project/ANAS/modules/mail/ingress"
 	"golang.org/x/sys/unix"
 )
 
@@ -293,6 +294,16 @@ func (s *OriginalStore) Store(id, from string, recipients []string, original []b
 
 // checkpoint is only used by process-crash tests; production passes nil.
 func (s *OriginalStore) storeWithCheckpoint(id, from string, recipients []string, original []byte, checkpoint func(string)) (EnvelopeReservation, error) {
+	return s.storeWithOriginCheckpoint(id, from, recipients, original, nil, checkpoint)
+}
+
+func (s *OriginalStore) storeWithOriginCheckpoint(id, from string, recipients []string, original []byte, entry *smtpOriginEntry, checkpoint func(string)) (EnvelopeReservation, error) {
+	return s.storeWithBindingsCheckpoint(id, from, recipients, original, entry, nil, checkpoint)
+}
+
+// expected is the immutable RCPT snapshot for SMTP transactions. Ordinary
+// Store/recovery callers retain their existing address-only retry contract.
+func (s *OriginalStore) storeWithBindingsCheckpoint(id, from string, recipients []string, original []byte, entry *smtpOriginEntry, expected []ingress.RouteBinding, checkpoint func(string)) (EnvelopeReservation, error) {
 	if s == nil || s.ledger == nil || len(original) < 1 || len(original) > dms.IntakeMaxBytes {
 		return EnvelopeReservation{}, ErrConfiguration
 	}
@@ -323,7 +334,7 @@ func (s *OriginalStore) storeWithCheckpoint(id, from string, recipients []string
 		} else if !errors.Is(retiredErr, os.ErrNotExist) {
 			return routeDisk{}, retiredErr
 		}
-		updated, reservation, existing, e := s.ledger.reserveLocked(disk, id, from, digest, size, addresses)
+		updated, reservation, existing, e := s.ledger.reserveWithOriginLocked(disk, id, from, digest, size, addresses, entry, expected)
 		if e != nil {
 			if errors.Is(e, ErrEnvelopeCapacity) {
 				if reportErr := s.recordPressure(dir, size); reportErr != nil {
@@ -375,7 +386,7 @@ func (s *OriginalStore) storeWithCheckpoint(id, from string, recipients []string
 				}
 				return routeDisk{}, ErrOriginalCapacity
 			}
-			updated, reservation, existing, e = s.ledger.reserveLocked(disk, id, from, digest, size, addresses)
+			updated, reservation, existing, e = s.ledger.reserveWithOriginLocked(disk, id, from, digest, size, addresses, entry, expected)
 			if e != nil {
 				return routeDisk{}, e
 			}

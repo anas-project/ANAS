@@ -85,11 +85,12 @@ def reconstruct(original, frames, body, changes, *, upstream_leading_space=False
                 index = 1
             positions = [i for i, h in enumerate(headers) if h.partition(b':')[0].lower() == name.lower()]
             if index > len(positions):
-                # Postfix ignores deletion of an absent header. Adding through
-                # CHGHEADER is deliberately unsupported in this first stage.
+                # The fixed Postfix ignores absent deletion and appends an
+                # absent nonempty CHGHEADER (cleanup_upd_header).
                 if field == b'\0':
                     continue
-                raise ValueError('change targets absent header')
+                headers.append(value)
+                continue
             if field == b'\0':
                 del headers[positions[index - 1]]
             else:

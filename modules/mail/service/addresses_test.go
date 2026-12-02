@@ -253,3 +253,16 @@ func TestAddressPageAcceptsLanguageAndRejectsAmbiguousOwner(t *testing.T) {
 		t.Fatal("ambiguous owner accepted", w.Code)
 	}
 }
+
+func TestAddressRequestDefaultChangeNeedsMailboxAndCannotNameReplacedAddress(t *testing.T) {
+	id := "11111111-2222-4333-8444-555555555555"
+	base := `"operation_id":"` + id + `","version":"` + id + `","action":"additional.default","address":"team@example.test"`
+	if _, ok := decodeAddressRequest(strings.NewReader(`{` + base + `,"mailbox_id":"` + id + `"}`)); !ok {
+		t.Fatal("default change rejected")
+	}
+	for _, body := range []string{`{` + base + `}`, `{` + base + `,"mailbox_id":"` + id + `","replaced":"project@example.test"}`} {
+		if _, ok := decodeAddressRequest(strings.NewReader(body)); ok {
+			t.Fatal("unsafe default change accepted", body)
+		}
+	}
+}

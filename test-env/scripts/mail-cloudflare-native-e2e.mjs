@@ -195,7 +195,7 @@ try {
         Routes: routes,
         Subject: 'ANAS cloud SMTP ' + source,
         VisibleTo: visibleTo === 'main' ? routes[0].address : visibleTo === 'foreign' ? 'forged@foreign.example' : externalTo,
-        ...(withNotification ? {NotifyToken:notify,NotifyCert:notifyCert,NotifyKey:notifyKey} : {}),
+        ...(withNotification ? {NotifyToken:notify,NotifyOrigin:notifyOrigin,NotifyCert:notifyCert,NotifyKey:notifyKey} : {}),
         ...(withProductRules ? {RuleToken:routing.token} : {}),
         ...(withOffline ? {Offline:true} : {}),
         ...(withScheduledRetry ? {ScheduledRetry:true} : {}),

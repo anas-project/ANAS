@@ -15,23 +15,23 @@
 | `MAILMOD-T-002` | e2e | `MAILMOD-R-024` | test-env/playwright/mail-formal-sso.mjs |
 | `MAILMOD-T-003` | e2e | `MAILMOD-R-019`、`MAILMOD-R-020` | test-env/playwright/mail-formal-sso.mjs |
 | `MAILMOD-T-004` | e2e | `MAILMOD-R-034` | test-env/playwright/mail-formal-sso.mjs<br>test-env/scripts/server-mail-revocation-fault-e2e.py<br>test-env/scripts/run-mail-revocation-fault-e2e.py<br>modules/samba_dc/hook/structure_script_test.go |
-| `MAILMOD-T-005` | e2e | `MAILMOD-R-063`、`MAILMOD-R-064`、`MAILMOD-R-065`、`MAILMOD-R-066`、`MAILMOD-R-054` | test-env/playwright/mail-formal-sso.mjs<br>test-env/playwright/mail-setup-ui.test.mjs<br>modules/mail/service/setup_test.go<br>modules/mail/store/setup_test.go<br>modules/mail/service/ingress_status_test.go |
+| `MAILMOD-T-005` | e2e | `MAILMOD-R-063`、`MAILMOD-R-064`、`MAILMOD-R-065`、`MAILMOD-R-066`、`MAILMOD-R-054`、`MAILMOD-R-070`、`MAILMOD-R-076` | test-env/playwright/mail-formal-sso.mjs<br>test-env/playwright/mail-setup-ui.test.mjs<br>modules/mail/service/setup_test.go<br>modules/mail/store/setup_test.go<br>modules/mail/service/ingress_status_test.go<br>modules/mail/service/setup_verify_test.go<br>modules/mail/store/setup_receiver_postgres_test.go<br>modules/mail/service/setup_readiness_test.go<br>modules/mail/service/setup_receiver_test.go<br>modules/mail/store/setup_readiness_test.go<br>modules/mail/store/setup_receiver_test.go<br>modules/mail/service/setup_notification_observation_test.go<br>modules/mail/service/setup_notification_test.go<br>modules/mail/service/setup_notification_ui_test.mjs<br>modules/mail/store/setup_notification_postgres_test.go<br>modules/mail/store/setup_direct_postgres_test.go<br>modules/mail/store/setup_direct_test.go |
 | `MAILMOD-T-006` | e2e | `MAILMOD-R-045` | modules/mail/dms/outbound_live_test.go<br>test-env/scripts/server-mail-dms-runtime-e2e.py<br>modules/mail/service/ingress_native_test.go |
-| `MAILMOD-T-007` | e2e | `MAILMOD-R-052`、`MAILMOD-R-058`、`MAILMOD-R-057` | modules/mail/dms/intake_live_test.go<br>modules/mail/dms/intake_forgery_live_test.go<br>modules/mail/dms/intake_trace_counterexample_live_test.go<br>modules/mail/dms/intake_test.go<br>test-env/fixtures/mail-filter-probe/experiment.py<br>test-env/fixtures/mail-filter-probe/milter_observation.py<br>test-env/fixtures/mail-filter-probe/copy_binding.py<br>test-env/fixtures/mail-filter-probe/test_copy_binding.py<br>test-env/scripts/server-mail-dms-runtime-e2e.py<br>modules/mail/service/ingress_native_test.go<br>test-env/fixtures/mail-filter-probe/copy_store.py<br>test-env/fixtures/mail-filter-probe/test_copy_store.py<br>test-env/scripts/test_mail_runtime_runners.py<br>modules/mail/dms/proof_crash_live_test.go<br>modules/mail/dms/proof_message_test.go<br>modules/mail/dms/proof_store_test.go<br>modules/mail/service/mail_delivery_address_native_test.go<br>test-env/fixtures/mail-filter-probe/filter_edits.py<br>test-env/fixtures/mail-filter-probe/native_copy_matrix.py |
+| `MAILMOD-T-007` | e2e | `MAILMOD-R-052`、`MAILMOD-R-058`、`MAILMOD-R-057` | modules/mail/dms/intake_live_test.go<br>modules/mail/dms/intake_forgery_live_test.go<br>modules/mail/dms/intake_trace_counterexample_live_test.go<br>modules/mail/dms/intake_test.go<br>test-env/fixtures/mail-filter-probe/experiment.py<br>test-env/fixtures/mail-filter-probe/milter_observation.py<br>test-env/fixtures/mail-filter-probe/copy_binding.py<br>test-env/fixtures/mail-filter-probe/test_copy_binding.py<br>test-env/scripts/server-mail-dms-runtime-e2e.py<br>modules/mail/service/ingress_native_test.go<br>test-env/fixtures/mail-filter-probe/copy_store.py<br>test-env/fixtures/mail-filter-probe/test_copy_store.py<br>test-env/scripts/test_mail_runtime_runners.py<br>modules/mail/dms/proof_message_test.go<br>modules/mail/dms/proof_store_test.go<br>modules/mail/dms/proof_crash_live_test.go<br>modules/mail/service/mail_delivery_address_native_test.go<br>test-env/fixtures/mail-filter-probe/native_copy_matrix.py<br>test-env/fixtures/mail-filter-probe/filter_edits.py |
 | `MAILMOD-T-008` | e2e | `MAILMOD-R-052`、`MAILMOD-R-058` | modules/mail/store/ingress_test.go<br>modules/mail/store/ingress_consumer_test.go<br>modules/mail/ingress/source_test.go<br>test-env/scripts/server-mail-store-runtime-e2e.py<br>test-env/scripts/test_mail_runtime_runners.py |
-| `MAILMOD-T-009` | unit | `MAILMOD-R-040`、`MAILMOD-R-041`、`MAILMOD-R-046`、`MAILMOD-R-048`、`MAILMOD-R-052`、`MAILMOD-R-057`、`MAILMOD-R-058`、`MAILMOD-R-054`、`MAILMOD-R-062` | modules/mail/cloudflare/worker.test.mjs<br>modules/mail/ingress/routes_test.go<br>modules/mail/ingress/status_test.go<br>modules/mail/ingress/config_test.go<br>modules/mail/hook/main_test.go<br>modules/mail/ingress/cloudflare_rules_test.go<br>modules/mail/ingress/cloudflare_forward_test.go<br>modules/mail/ingress/cloudflare_forward_live_test.go<br>modules/mail/ingress/forward_destination_sync_test.go<br>modules/mail/ingress/forward_rule_sync_test.go<br>modules/mail/ingress/forward_sync_test.go<br>modules/mail/ingress/forward_cutover_test.go<br>modules/mail/ingress/consumer_test.go<br>modules/mail/ingress/preflight_test.go<br>modules/mail/service/ingress_test.go<br>modules/mail/service/config_finance_readonly_test.go<br>modules/mail/ingress/cloudflare_vps_live_test.go<br>test-env/fixtures/mail-cloudflare-vps-forward-live/remote.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/prepare.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/dns.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/dns.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/destination-cleanup.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/destination-cleanup.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-probe.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-meta.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-meta-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-await.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/native-signal.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/native-signal.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/quick-tunnel.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/quick-tunnel.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/remote-tunnel.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/phase-diagnostic.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/phase-diagnostic.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/dns-readiness.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/dns-readiness.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-public.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-public-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-direct.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-direct-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-resend.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-resend-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verify-public.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verify-public-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-auth.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-auth-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/wait-user.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/wait-user.test.mjs |
+| `MAILMOD-T-009` | unit | `MAILMOD-R-040`、`MAILMOD-R-041`、`MAILMOD-R-046`、`MAILMOD-R-048`、`MAILMOD-R-052`、`MAILMOD-R-057`、`MAILMOD-R-058`、`MAILMOD-R-054`、`MAILMOD-R-062` | modules/mail/cloudflare/worker.test.mjs<br>modules/mail/ingress/routes_test.go<br>modules/mail/ingress/status_test.go<br>modules/mail/ingress/config_test.go<br>modules/mail/hook/main_test.go<br>modules/mail/ingress/cloudflare_rules_test.go<br>modules/mail/ingress/cloudflare_forward_test.go<br>modules/mail/ingress/cloudflare_forward_live_test.go<br>modules/mail/ingress/forward_destination_sync_test.go<br>modules/mail/ingress/forward_rule_sync_test.go<br>modules/mail/ingress/forward_sync_test.go<br>modules/mail/ingress/forward_cutover_test.go<br>modules/mail/ingress/consumer_test.go<br>modules/mail/ingress/preflight_test.go<br>modules/mail/service/ingress_test.go<br>modules/mail/service/config_finance_readonly_test.go<br>modules/mail/ingress/cloudflare_vps_live_test.go<br>test-env/fixtures/mail-cloudflare-vps-forward-live/remote.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/prepare.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/dns.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/dns.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/destination-cleanup.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/destination-cleanup.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-probe.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-meta.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-meta-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-await.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/native-signal.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/native-signal.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/quick-tunnel.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/quick-tunnel.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/remote-tunnel.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/phase-diagnostic.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/phase-diagnostic.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/dns-readiness.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/dns-readiness.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-public.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-public-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-direct.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-direct-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-resend.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-resend-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verify-public.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verify-public-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-auth.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-auth-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/wait-user.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/wait-user.test.mjs<br>modules/mail/service/ingress_switch_normal_test.go |
 | `MAILMOD-T-010` | e2e | `MAILMOD-R-041`、`MAILMOD-R-048`、`MAILMOD-R-052`、`MAILMOD-R-057`、`MAILMOD-R-058` | test-env/scripts/mail-cloudflare-runtime-e2e.mjs<br>test-env/fixtures/mail-cloudflare-runtime/fixture.mjs<br>modules/mail/ingress/cloudflare_smtp_live_test.go<br>modules/mail/service/ingress_worker_native_test.go<br>modules/mail/service/ingress_worker_tunnel_test.go<br>modules/mail/service/ingress_worker_tunnel_unit_test.go<br>test-env/fixtures/mail-cloudflare-native/worker-proxy.mjs<br>test-env/fixtures/mail-cloudflare-native/worker-proxy.test.mjs<br>test-env/fixtures/mail-cloudflare-native/socks-fetch.mjs<br>test-env/scripts/mail-cloudflare-native-e2e.mjs<br>test-env/scripts/mail-cloudflare-rcpt-check.py<br>test-env/scripts/mail-cloudflare-rcpt-check_test.py<br>test-env/scripts/mail-cloudflare-smtp-e2e.mjs<br>test-env/scripts/mail-cloudflare-smtp-send.py<br>test-env/scripts/mail-cloudflare-smtp-send_test.py<br>test-env/scripts/mail-cloudflare-direct-smtp-send.py<br>test-env/scripts/mail-cloudflare-direct-smtp-send_test.py |
 | `MAILMOD-T-011` | e2e | `MAILMOD-R-061` | modules/mail/store/ingress_schedule_test.go<br>test-env/scripts/server-mail-store-runtime-e2e.py |
-| `MAILMOD-T-012` | e2e | `MAILMOD-R-033`、`MAILMOD-R-052`、`MAILMOD-R-058`、`MAILMOD-R-041`、`MAILMOD-R-054`、`MAILMOD-R-048`、`MAILMOD-R-040`、`MAILMOD-R-036`、`MAILMOD-R-062`、`MAILMOD-R-066` | modules/mail/store/ingress_routes_test.go<br>modules/mail/store/forward_destinations_test.go<br>modules/mail/store/forward_rules_test.go<br>modules/mail/ingress/forward_destination_postgres_test.go<br>modules/mail/ingress/forward_sync_postgres_test.go<br>modules/mail/store/ingress_route_sync_test.go<br>modules/mail/service/reconcile_postgres_test.go<br>test-env/scripts/server-mail-store-runtime-e2e.py<br>modules/mail/store/cloudflare_rules_test.go<br>modules/mail/ingress/cloudflare_sync_postgres_test.go<br>modules/mail/store/ingress_reservations_test.go<br>modules/mail/ingress/reservation_test.go |
+| `MAILMOD-T-012` | e2e | `MAILMOD-R-033`、`MAILMOD-R-052`、`MAILMOD-R-058`、`MAILMOD-R-041`、`MAILMOD-R-054`、`MAILMOD-R-048`、`MAILMOD-R-040`、`MAILMOD-R-036`、`MAILMOD-R-062`、`MAILMOD-R-066` | modules/mail/store/migration_fixture_test.go<br>modules/mail/store/ingress_routes_test.go<br>modules/mail/store/forward_destinations_test.go<br>modules/mail/store/forward_rules_test.go<br>modules/mail/ingress/forward_destination_postgres_test.go<br>modules/mail/ingress/forward_sync_postgres_test.go<br>modules/mail/store/ingress_route_sync_test.go<br>modules/mail/service/reconcile_postgres_test.go<br>test-env/scripts/server-mail-store-runtime-e2e.py<br>modules/mail/store/cloudflare_rules_test.go<br>modules/mail/ingress/cloudflare_sync_postgres_test.go<br>modules/mail/store/ingress_reservations_test.go<br>modules/mail/ingress/reservation_test.go |
 | `MAILMOD-T-013` | e2e | `MAILMOD-R-040` | modules/mail/ingress/cloudflare_live_test.go<br>test-env/scripts/mail-cloudflare-rules-e2e.mjs |
-| `MAILMOD-T-014` | e2e | `MAILMOD-R-015`、`MAILMOD-R-014` | modules/user_portal/portal/mail_test.go<br>test-env/playwright/mail-management-ui.test.mjs<br>modules/mail/service/addresses_test.go<br>modules/mail/identity/addresses_test.go<br>modules/mail/store/address_audit_test.go<br>test-env/scripts/server-mail-store-runtime-e2e.py<br>modules/user_portal/portal/mail_management_live_test.go<br>test-env/scripts/server-mail-directory-schema-e2e.sh |
-| `MAILMOD-T-015` | e2e | `MAILMOD-R-068` | internal/directorymail/preparation_test.go<br>internal/directorymail/transfer_record_test.go<br>modules/mail/identity/transfer_record_test.go<br>modules/mail/store/transfer_record_test.go<br>modules/mail/store/address_transfer_test.go<br>modules/mail/dms/intake_transfer_live_test.go<br>test-env/scripts/server-mail-dms-runtime-e2e.py |
+| `MAILMOD-T-014` | e2e | `MAILMOD-R-015`、`MAILMOD-R-014` | modules/user_portal/portal/mail_test.go<br>test-env/playwright/mail-management-ui.test.mjs<br>modules/mail/service/addresses_test.go<br>modules/mail/identity/addresses_test.go<br>modules/mail/store/address_audit_test.go<br>test-env/scripts/server-mail-store-runtime-e2e.py<br>modules/user_portal/portal/mail_management_live_test.go<br>test-env/scripts/server-mail-directory-schema-e2e.sh<br>test-env/scripts/test_mail_runtime_runners.py |
+| `MAILMOD-T-015` | e2e | `MAILMOD-R-068` | internal/directorymail/preparation_test.go<br>internal/directorymail/transfer_record_test.go<br>modules/mail/identity/transfer_record_test.go<br>modules/mail/store/transfer_record_test.go<br>modules/mail/store/address_transfer_test.go<br>modules/mail/store/address_transfer_receiving_test.go<br>modules/mail/dms/intake_transfer_live_test.go<br>modules/mail/dms/native_generation_test.go<br>modules/mail/dms/native_postfix_version_test.go<br>modules/mail/dms/native_queue_test.go<br>modules/mail/sourceproof/native_receiving_test.go<br>test-env/scripts/server-mail-dms-runtime-e2e.py<br>modules/mail/sourceproof/native_receiving_direct_test.go<br>modules/mail/store/address_transfer_direct_postgres_test.go |
 | `MAILMOD-T-016` | e2e | `MAILMOD-R-017`、`MAILMOD-R-033` | modules/mail/dms/live_test.go<br>modules/mail/dms/startup_test.go<br>test-env/scripts/server-mail-dms-runtime-e2e.py |
 | `MAILMOD-T-017` | e2e | `MAILMOD-R-069`、`MAILMOD-R-038`、`MAILMOD-R-047` | modules/mail/smtpconfig/config_test.go<br>modules/mail/outbound/commit_test.go<br>modules/mail/outbound/default_test.go<br>cmd/anasd/mail_outbound_test.go<br>cmd/anasd/mail_outbound_admin_socket_linux_test.go<br>modules/mail/service/setup_outbound_socket_live_linux_test.go<br>test-env/fixtures/mail-outbound-admin/run.py<br>internal/api/httpapi/service_mail_outbound_test.go<br>internal/runner/mail_outbound_snapshot_test.go<br>modules/mail/dms/outbound_test.go<br>modules/mail/dms/outbound_live_test.go<br>modules/mail/dms/outbound_queue_test.go<br>modules/mail/service/setup_outbound_queue_test.go<br>modules/mail/service/setup_outbound_apply_test.go<br>test-env/fixtures/mail-vps-native/run.py<br>modules/mail/store/setup_test.go<br>modules/mail/service/setup_test.go<br>test-env/playwright/mail-setup-ui.test.mjs<br>test-env/scripts/server-mail-dms-runtime-e2e.py |
 | `MAILMOD-T-018` | e2e | `MAILMOD-R-071` | modules/mail/service/ui_test.go<br>test-env/playwright/mail-home-ui.test.mjs |
 | `MAILMOD-T-019` | e2e | `MAILMOD-R-070`、`MAILMOD-R-071` | modules/mail/dms/outbound_status_test.go<br>modules/mail/dms/outbound_queue_test.go<br>modules/mail/service/setup_outbound_queue_test.go<br>modules/mail/dms/live_test.go<br>test-env/scripts/server-mail-dms-runtime-e2e.py<br>test-env/playwright/mail-setup-ui.test.mjs |
-| `MAILMOD-T-020` | e2e | `MAILMOD-R-073` | modules/mail/store/setup_test.go<br>modules/mail/service/setup_test.go<br>test-env/playwright/mail-setup-ui.test.mjs |
-| `MAILMOD-T-021` | e2e | `MAILMOD-R-073`、`MAILMOD-R-057`、`MAILMOD-R-058` | modules/mail/dms/intake_live_test.go<br>test-env/scripts/server-mail-dms-runtime-e2e.py<br>test-env/scripts/server-mail-roundcube-runtime-e2e.py |
+| `MAILMOD-T-020` | e2e | `MAILMOD-R-073` | modules/mail/store/setup_test.go<br>modules/mail/service/setup_test.go<br>test-env/playwright/mail-setup-ui.test.mjs<br>internal/api/httpapi/service_mail_direct_publication_test.go<br>internal/runner/mail_direct_publication_test.go<br>internal/runner/mail_direct_snapshot_test.go<br>modules/mail/dms/native_direct_test.go<br>modules/mail/hook/native_direct_test.go<br>modules/mail/service/setup_direct_test.go<br>modules/mail/service/setup_direct_ui_test.mjs<br>modules/mail/sourceproof/direct_test.go<br>modules/mail/store/setup_direct_postgres_test.go<br>modules/mail/store/setup_direct_test.go<br>modules/mail/dms/native_direct_services_test.go<br>modules/mail/dms/native_listener_unix_test.go<br>modules/mail/dms/native_milter_daemon_test.go<br>modules/mail/dms/native_rspamd_noreply_test.go<br>modules/mail/dms/native_service_parameter_test.go |
+| `MAILMOD-T-021` | e2e | `MAILMOD-R-073`、`MAILMOD-R-057`、`MAILMOD-R-058` | modules/mail/dms/intake_live_test.go<br>test-env/scripts/server-mail-dms-runtime-e2e.py<br>test-env/scripts/server-mail-roundcube-runtime-e2e.py<br>modules/mail/dms/native_direct_test.go<br>modules/mail/hook/native_direct_test.go<br>modules/mail/service/setup_direct_test.go<br>modules/mail/dms/native_direct_services_test.go<br>modules/mail/dms/native_listener_unix_test.go<br>modules/mail/dms/native_milter_daemon_test.go<br>modules/mail/dms/native_rspamd_noreply_test.go<br>modules/mail/dms/native_service_parameter_test.go |
 | `MAILMOD-T-022` | unit | `MAILMOD-R-071` | modules/mail/service/protocol_test.go<br>test-env/scripts/mail-roundcube-status-test.sh<br>test-env/scripts/server-mail-roundcube-runtime-e2e.py<br>modules/mail/service/roundcube_native_test.go |
 | `MAILMOD-T-023` | unit | `MAILMOD-R-072` | modules/mail/cloudflare/install-preflight.test.mjs |
 | `MAILMOD-T-024` | e2e | `MAILMOD-R-072` | test-env/scripts/mail-cloudflare-preflight-e2e.mjs |
@@ -47,9 +47,9 @@
 | `MAILMOD-T-034` | unit | `MAILMOD-R-072` | modules/mail/cloudflare/installer/version_secrets_test.go |
 | `MAILMOD-T-035` | unit | `MAILMOD-R-072` | modules/mail/cloudflare/installer/schedule_test.go |
 | `MAILMOD-T-036` | e2e | `MAILMOD-R-072` | modules/mail/cloudflare/installer/cloudflare_live_test.go |
-| `MAILMOD-T-037` | e2e | `MAILMOD-R-070`、`MAILMOD-R-073`、`MAILMOD-R-076`、`MAILMOD-R-050` | modules/mail/service/setup_dns_test.go<br>modules/mail/service/setup_outbound_dns_test.go<br>modules/mail/service/setup_vps_smtp_probe_test.go<br>modules/mail/service/setup_outbound_smtp_probe_test.go<br>modules/mail/service/setup_dns_live_linux_test.go<br>test-env/playwright/mail-setup-ui.test.mjs |
+| `MAILMOD-T-037` | e2e | `MAILMOD-R-070`、`MAILMOD-R-073`、`MAILMOD-R-076`、`MAILMOD-R-050` | modules/mail/service/setup_dns_test.go<br>modules/mail/service/setup_outbound_dns_test.go<br>modules/mail/service/setup_vps_smtp_probe_test.go<br>modules/mail/service/setup_outbound_smtp_probe_test.go<br>modules/mail/service/setup_dns_live_linux_test.go<br>test-env/playwright/mail-setup-ui.test.mjs<br>modules/mail/dms/native_direct_test.go<br>modules/mail/service/setup_direct_test.go<br>modules/mail/service/setup_direct_ui_test.mjs<br>modules/mail/sourceproof/direct_test.go<br>modules/mail/store/setup_direct_postgres_test.go<br>modules/mail/store/setup_direct_test.go<br>modules/mail/dms/native_direct_services_test.go<br>modules/mail/dms/native_listener_unix_test.go<br>modules/mail/dms/native_milter_daemon_test.go<br>modules/mail/dms/native_rspamd_noreply_test.go<br>modules/mail/dms/native_service_parameter_test.go<br>modules/mail/service/setup_smtp_probe_reasons_test.go |
 | `MAILMOD-T-038` | e2e | `MAILMOD-R-075` | modules/mail/store/setup_test.go<br>test-env/playwright/mail-setup-ui.test.mjs |
-| `MAILMOD-T-039` | e2e | `MAILMOD-R-056`、`MAILMOD-R-057`、`MAILMOD-R-059` | modules/mail/cloudrelay/notification_test.go<br>modules/mail/cloudrelay/notification_task_test.go |
+| `MAILMOD-T-039` | e2e | `MAILMOD-R-056`、`MAILMOD-R-057`、`MAILMOD-R-059` | modules/mail/cloudrelay/notification_test.go<br>modules/mail/cloudrelay/notification_task_test.go<br>modules/mail/cloudflare/notification_v2_test.mjs<br>modules/mail/cloudrelay/notification_v2_test.go<br>modules/mail/sourceproof/notification_v2_test.go<br>modules/mail/store/setup_notification_postgres_test.go<br>modules/mail/store/setup_notification_test.go |
 | `MAILMOD-T-040` | e2e | `MAILMOD-R-072`、`MAILMOD-R-046` | modules/mail/cloudflare/installer/endpoint_test.go |
 | `MAILMOD-T-041` | e2e | `MAILMOD-R-072`、`MAILMOD-R-046` | modules/mail/cloudflare/installer/cloudflare_live_test.go |
 | `MAILMOD-T-042` | e2e | `MAILMOD-R-072`、`MAILMOD-R-046` | modules/mail/cloudflare/installer/provision_test.go<br>modules/mail/cloudflare/installer/handoff_test.go<br>modules/mail/cloudflare/installer/config_commit_test.go<br>modules/mail/cloudflare/installer/routing_preflight_test.go<br>modules/mail/cloudflare/installer/install_test.go<br>internal/api/httpapi/service_mail_install_test.go<br>cmd/anasd/mail_install_test.go<br>internal/consoleconfig/service_api_test.go<br>modules/mail/cloudflare/installer/cloudflare_test.go<br>modules/mail/service/setup_worker_install_test.go<br>modules/mail/hook/service_api_test.go<br>test-env/playwright/mail-setup-ui.test.mjs<br>modules/mail/service/setup_install_fields_test.go |
@@ -72,7 +72,7 @@
 | `MAILMOD-T-059` | unit | `MAILMOD-R-046`、`MAILMOD-R-048`、`MAILMOD-R-062`、`MAILMOD-R-072`、`MAILMOD-R-075` | internal/api/httpapi/service_mail_relay_test.go<br>cmd/anasd/mail_relay_install_test.go<br>modules/mail/service/setup_relay_install_test.go<br>test-env/playwright/mail-relay-setup-ui.test.mjs<br>modules/mail/service/setup_install_fields_test.go |
 | `MAILMOD-T-060` | unit | `MAILMOD-R-072`、`MAILMOD-R-075` | modules/mail/cloudrelay/preflight_test.go |
 | `MAILMOD-T-061` | unit | `MAILMOD-R-072`、`MAILMOD-R-075` | modules/mail/cloudrelay/install_prepare_test.go |
-| `MAILMOD-T-062` | contract | `MAILMOD-R-072`、`MAILMOD-R-075` | modules/mail/cloudrelay/systemd_test.go<br>test-env/scripts/mail-relay-systemd-isolated.sh<br>test-env/scripts/mail-incus-systemd-isolated.sh |
+| `MAILMOD-T-062` | contract | `MAILMOD-R-072`、`MAILMOD-R-075` | modules/mail/cloudrelay/systemd_test.go<br>modules/mail/cloudrelay/systemd_credentials_linux_test.go<br>test-env/scripts/mail-relay-systemd-isolated.sh<br>test-env/scripts/mail-incus-systemd-isolated.sh |
 | `MAILMOD-T-063` | unit | `MAILMOD-R-072`、`MAILMOD-R-075` | modules/mail/cloudrelay/systemd_publish_test.go<br>test-env/scripts/mail-incus-systemd-isolated.sh<br>modules/mail/cloudrelay/bootstrap_libexec_test.go |
 | `MAILMOD-T-064` | contract | `MAILMOD-R-072`、`MAILMOD-R-075` | modules/mail/cloudrelay/systemd_inspect_test.go<br>modules/mail/cloudrelay/systemd_probe_test.go<br>test-env/scripts/mail-relay-systemd-isolated.sh<br>test-env/scripts/mail-incus-systemd-isolated.sh |
 | `MAILMOD-T-065` | contract | `MAILMOD-R-072`、`MAILMOD-R-075` | modules/mail/cloudrelay/systemd_activate_test.go<br>modules/mail/cloudrelay/systemd_activate_live_test.go<br>test-env/scripts/mail-relay-systemd-isolated.sh<br>test-env/scripts/mail-incus-systemd-isolated.sh |
@@ -90,17 +90,55 @@
 | `MAILMOD-T-077` | contract | `MAILMOD-R-056`、`MAILMOD-R-058` | modules/mail/ingress/notification_strict_test.go<br>modules/mail/store/ingress_notify_strict_test.go |
 | `MAILMOD-T-078` | e2e | `MAILMOD-R-056`、`MAILMOD-R-057`、`MAILMOD-R-058` | test-env/fixtures/mail-notification-live/main.go<br>test-env/fixtures/mail-notification-live/server.py<br>test-env/fixtures/mail-notification-live/fixture.mjs<br>test-env/fixtures/mail-notification-live/run.mjs |
 | `MAILMOD-T-079` | e2e | `MAILMOD-R-041`、`MAILMOD-R-056`、`MAILMOD-R-057`、`MAILMOD-R-058` | test-env/fixtures/mail-notification-live/main.go<br>test-env/fixtures/mail-notification-live/server.py<br>test-env/fixtures/mail-vps-notification-live/remote.py<br>test-env/fixtures/mail-vps-notification-live/send.py<br>test-env/fixtures/mail-vps-notification-live/run.mjs |
-| `MAILMOD-T-080` | e2e | `MAILMOD-R-041`、`MAILMOD-R-052`、`MAILMOD-R-056`、`MAILMOD-R-057`、`MAILMOD-R-058`、`MAILMOD-R-059`、`MAILMOD-R-062`、`MAILMOD-R-075` | modules/mail/service/ingress_direct_postgres_test.go<br>modules/mail/service/ingress_cutover_postgres_test.go<br>modules/mail/service/ingress_vps_native_test.go<br>modules/mail/service/ingress_vps_crosshost_test.go<br>modules/mail/service/ingress_cloudflare_vps_guard_test.go<br>modules/mail/service/ingress_cloudflare_vps_guard_contract_test.go<br>modules/mail/service/ingress_cloudflare_vps_guard_postgres_test.go<br>modules/mail/service/ingress_cloudflare_vps_guard_native_test.go<br>modules/mail/service/ingress_cloudflare_vps_public_test.go<br>modules/mail/service/ingress_native_test.go<br>modules/mail/service/ingress_worker_native_test.go<br>modules/mail/service/roundcube_native_test.go<br>test-env/scripts/server-mail-dms-runtime-e2e.py<br>test-env/scripts/server-mail-roundcube-runtime-e2e.py<br>test-env/fixtures/mail-vps-native/run.py<br>test-env/fixtures/mail-vps-crosshost/run.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-await.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/remote.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/native-signal.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/native-signal.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/quick-tunnel.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/quick-tunnel.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/remote-tunnel.py |
+| `MAILMOD-T-080` | e2e | `MAILMOD-R-041`、`MAILMOD-R-052`、`MAILMOD-R-056`、`MAILMOD-R-057`、`MAILMOD-R-058`、`MAILMOD-R-059`、`MAILMOD-R-062`、`MAILMOD-R-075` | modules/mail/service/ingress_direct_postgres_test.go<br>modules/mail/service/ingress_cutover_postgres_test.go<br>modules/mail/service/ingress_source_fixture_test.go<br>modules/mail/service/ingress_vps_native_test.go<br>modules/mail/service/ingress_vps_crosshost_test.go<br>modules/mail/service/ingress_cloudflare_vps_guard_test.go<br>modules/mail/service/ingress_cloudflare_vps_guard_contract_test.go<br>modules/mail/service/ingress_cloudflare_vps_guard_postgres_test.go<br>modules/mail/service/ingress_cloudflare_vps_guard_native_test.go<br>modules/mail/service/ingress_cloudflare_vps_public_test.go<br>modules/mail/service/ingress_native_test.go<br>modules/mail/service/ingress_worker_native_test.go<br>modules/mail/service/roundcube_native_test.go<br>test-env/scripts/server-mail-dms-runtime-e2e.py<br>test-env/scripts/server-mail-roundcube-runtime-e2e.py<br>test-env/fixtures/mail-vps-native/run.py<br>test-env/fixtures/mail-vps-crosshost/run.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-await.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/remote.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/native-signal.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/native-signal.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/quick-tunnel.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/quick-tunnel.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/remote-tunnel.py<br>modules/mail/service/ingress_direct_explicit_fixture_test.go<br>test-env/fixtures/mail-native-history/owner_orchestration.py<br>test-env/fixtures/mail-native-history/owner_host.py |
 | `MAILMOD-T-081` | contract | `MAILMOD-R-046`、`MAILMOD-R-072`、`MAILMOD-R-075` | cmd/anasd/mail_install_socket_test.go<br>internal/api/httpapi/mail_install_socket_test.go<br>internal/consoleconfig/mail_install_socket_test.go<br>modules/mail/service/setup_socket_test.go<br>modules/mail/hook/service_socket_test.go<br>cmd/anasd/mail_install_socket_container_linux_test.go<br>cmd/anasd/mail_install_daemon_linux_test.go<br>cmd/anasd/mail_worker_cloud_socket_test.go<br>modules/mail/cloudflare/installer/install_cloudflare_live_test.go<br>modules/mail/service/setup_socket_live_linux_test.go<br>modules/mail/service/setup_worker_cloud_live_test.go<br>test-env/playwright/mail-worker-admin-cloud.mjs<br>cmd/anasd/mail_vps_admin_socket_linux_test.go<br>cmd/anasd/mail_outbound_admin_socket_linux_test.go<br>modules/mail/service/setup_outbound_socket_live_linux_test.go<br>test-env/fixtures/mail-outbound-admin/run.py<br>modules/mail/service/setup_vps_socket_live_linux_test.go<br>test-env/scripts/mail-vps-access-crosshost.py |
 | `MAILMOD-T-082` | e2e | `MAILMOD-R-043` | modules/mail/service/roundcube_native_test.go<br>test-env/scripts/server-mail-dms-runtime-e2e.py<br>test-env/scripts/server-mail-roundcube-runtime-e2e.py<br>test-env/fixtures/mail-vps-native/run.py |
-| `MAILMOD-T-083` | e2e | `MAILMOD-R-035` | internal/runner/runner.go<br>internal/runner/backup_txn.go<br>internal/runner/backup_stop_confirmation_test.go<br>internal/runner/backup_stop_native_linux_test.go<br>test-env/fixtures/mail-vps-native/backup_stop.py |
+| `MAILMOD-T-083` | e2e | `MAILMOD-R-035` | internal/runner/runner.go<br>internal/runner/backup_txn.go<br>internal/runner/backup_stop_confirmation_test.go<br>internal/runner/backup_stop_native_linux_test.go<br>test-env/fixtures/mail-vps-native/backup_stop.py<br>internal/runner/snapshot_images_test.go |
+| `MAILMOD-T-084` | e2e | `MAILMOD-R-003`、`MAILMOD-R-004`、`MAILMOD-R-007`、`MAILMOD-R-014`、`MAILMOD-R-016`、`MAILMOD-R-033`、`MAILMOD-R-068` | modules/user_portal/portal/mail_management_default_live_test.go<br>test-env/scripts/server-mail-directory-schema-e2e.sh<br>test-env/scripts/server-mail-bootstrap-runtime-e2e.py<br>test-env/scripts/test_mail_runtime_runners.py |
+| `MAILMOD-T-085` | e2e | `MAILMOD-R-035` | test-env/scripts/server-mail-backup-stop-faults-e2e.py |
+| `MAILMOD-T-086` | e2e | `MAILMOD-R-036` | test-env/scripts/server-mail-restore-faults-e2e.py<br>test-env/scripts/server-mail-restore-replay-e2e.py |
+| `MAILMOD-T-087` | e2e | `MAILMOD-R-037` | test-env/playwright/mail-restore-replay.mjs<br>test-env/scripts/server-mail-restore-replay-e2e.py |
+| `MAILMOD-T-088` | e2e | `MAILMOD-R-024`、`MAILMOD-R-025`、`MAILMOD-R-032` | test-env/playwright/mail-formal-sso.mjs |
+| `MAILMOD-T-089` | e2e | `MAILMOD-R-003`、`MAILMOD-R-005`、`MAILMOD-R-006`、`MAILMOD-R-014`、`MAILMOD-R-015`、`MAILMOD-R-017` | test-env/playwright/mail-formal-sso.mjs<br>test-env/playwright/mail-home-ui.test.mjs |
+| `MAILMOD-T-090` | e2e | `MAILMOD-R-011`、`MAILMOD-R-012`、`MAILMOD-R-013`、`MAILMOD-R-016`、`MAILMOD-R-023`、`MAILMOD-R-025` | test-env/scripts/server-mail-native-authorization-e2e.py<br>test-env/scripts/server-mail-sender-policy-e2e.py<br>test-env/scripts/server-mail-directory-revocation-e2e.py<br>test-env/playwright/mail-owned-additional-create.mjs |
+| `MAILMOD-T-091` | e2e | `MAILMOD-R-002`、`MAILMOD-R-003`、`MAILMOD-R-004`、`MAILMOD-R-005`、`MAILMOD-R-006`、`MAILMOD-R-007`、`MAILMOD-R-014`、`MAILMOD-R-016`、`MAILMOD-R-017`、`MAILMOD-R-033`、`MAILMOD-R-067` | test-env/playwright/mail-address-acceptance.mjs<br>test-env/playwright/mail-portal-address-conflict.mjs<br>test-env/playwright/mail-recycled-identity.mjs<br>test-env/scripts/server-mail-address-e2e.py<br>test-env/scripts/server-mail-address-history-e2e.py<br>test-env/scripts/server-mail-address-recovery-e2e.py<br>test-env/scripts/server-mail-recycled-identity-e2e.py |
+| `MAILMOD-T-092` | e2e | `MAILMOD-R-019`、`MAILMOD-R-020`、`MAILMOD-R-022`、`MAILMOD-R-026` | test-env/playwright/mail-formal-sso.mjs<br>test-env/scripts/server-mail-directory-evolution-e2e.py<br>test-env/scripts/server-mail-company-group-routing-e2e.py |
+| `MAILMOD-T-093` | e2e | `MAILMOD-R-026`、`MAILMOD-R-027` | test-env/scripts/server-mail-journal-recovery-e2e.py |
+| `MAILMOD-T-094` | e2e | `MAILMOD-R-018`、`MAILMOD-R-028` | test-env/playwright/mail-temp-attachment.mjs<br>test-env/scripts/server-mail-runtime-audit-e2e.py<br>test-env/scripts/server-mail-temp-attachment-e2e.py |
+| `MAILMOD-T-095` | e2e | `MAILMOD-R-071` | test-env/playwright/mail-formal-sso.mjs |
+| `MAILMOD-T-096` | e2e | `MAILMOD-R-047` | test-env/scripts/server-mail-outbound-queue-e2e.py<br>test-env/scripts/server-mail-outbound-delivery-observe-e2e.py |
+| `MAILMOD-T-097` | e2e | `MAILMOD-R-038`、`MAILMOD-R-063`、`MAILMOD-R-064`、`MAILMOD-R-065`、`MAILMOD-R-066`、`MAILMOD-R-076` | test-env/playwright/mail-setup-options.mjs |
+| `MAILMOD-T-098` | e2e | `MAILMOD-R-038`、`MAILMOD-R-046`、`MAILMOD-R-064`、`MAILMOD-R-069` | test-env/scripts/server-mail-outbound-core-e2e.py |
+| `MAILMOD-T-099` | e2e | `MAILMOD-R-046`、`MAILMOD-R-064` | test-env/scripts/server-mail-setup-host-e2e.py<br>test-env/playwright/mail-setup-secret-submit.mjs |
+| `MAILMOD-T-100` | e2e | `MAILMOD-R-048`、`MAILMOD-R-054`、`MAILMOD-R-058`、`MAILMOD-R-061`、`MAILMOD-R-062` | test-env/scripts/server-mail-source-restore-e2e.py<br>test-env/scripts/mail-core-config-fixture.py<br>test-env/scripts/server-mail-source-cold-e2e.py<br>test-env/playwright/mail-source-status-observe.mjs<br>test-env/playwright/mail-source-status-r061-observe.mjs<br>test-env/playwright/mail-source-status-r061-admin-capture.mjs |
+| `MAILMOD-T-101` | e2e | `MAILMOD-R-069` | test-env/scripts/server-mail-direct-mx-e2e.py |
+| `MAILMOD-T-102` | e2e | `MAILMOD-R-054`、`MAILMOD-R-061` | modules/mail/ingress/source_retry_test.go<br>modules/mail/store/ingress_retry_test.go<br>modules/mail/store/ingress_retry_process_test.go<br>modules/mail/store/ingress_retry_upgrade_test.go<br>modules/mail/service/ingress_retry_status_test.go<br>test-env/playwright/mail-setup-ui.test.mjs |
+| `MAILMOD-T-103` | unit | `MAILMOD-R-038`、`MAILMOD-R-046`、`MAILMOD-R-064` | modules/mail/smtpconfig/public_validation_test.go<br>modules/mail/ingress/public_validation_test.go<br>modules/mail/hook/public_validation_test.go |
+| `MAILMOD-T-104` | unit | `MAILMOD-R-038`、`MAILMOD-R-047` | modules/mail/dms/outbound_recreate_test.go |
+| `MAILMOD-T-105` | e2e | `MAILMOD-R-046` | test-env/scripts/server-mail-secret-observation-e2e.py<br>test-env/scripts/server-mail-secret-observation-peer.py |
+| `MAILMOD-T-106` | e2e | `MAILMOD-R-054` | modules/mail/store/ingress_observation_test.go<br>modules/mail/ingress/source_failure_test.go<br>modules/mail/service/ingress_history_test.go<br>modules/mail/cloudrelay/source_retirement_test.go<br>modules/mail/cloudflare/worker.test.mjs<br>test-env/playwright/mail-source-history-ui.test.mjs |
+| `MAILMOD-T-109` | unit | `MAILMOD-R-048`、`MAILMOD-R-058`、`MAILMOD-R-062` | modules/mail/service/bootstrap_storage_linux_test.go |
+| `MAILMOD-T-108` | e2e | `MAILMOD-R-054` | test-env/scripts/server-mail-source-history-e2e.py<br>test-env/scripts/server-mail-source-history-cold-e2e.py<br>test-env/playwright/mail-source-history-admin-capture.mjs<br>test-env/playwright/mail-source-history-actual-observe.mjs |
+| `MAILMOD-T-107` | e2e | `MAILMOD-R-045` | modules/mail/dms/outbound_observation_parse_test.go<br>modules/mail/dms/outbound_observation_test.go<br>modules/mail/store/outbound_observation_test.go<br>modules/mail/service/outbound_observation_test.go<br>modules/mail/service/setup_outbound_results_test.go<br>test-env/playwright/mail-outbound-results-ui.test.mjs<br>modules/mail/store/ingress_observation_test.go |
+| `MAILMOD-T-111` | unit | `MAILMOD-R-065`、`MAILMOD-R-070` | internal/runner/mail_verification_binding_test.go<br>internal/runner/mail_verification_snapshot_test.go<br>internal/runner/mail_verification_docker_test.go<br>internal/runner/mail_verification_lock_test.go<br>internal/consoleconfig/mail_verification_test.go<br>internal/api/httpapi/service_mail_verification_test.go<br>internal/api/httpapi/openapi_test.go<br>cmd/anasd/mail_verification_test.go |
+| `MAILMOD-T-112` | contract | `MAILMOD-R-065`、`MAILMOD-R-070` | modules/mail/store/setup_verification_test.go<br>modules/mail/service/setup_verification_host_test.go<br>modules/mail/service/setup_verification_ledger_test.go |
+| `MAILMOD-T-113` | contract | `MAILMOD-R-065`、`MAILMOD-R-070` | modules/mail/store/setup_verification_checks_test.go<br>modules/mail/ingress/verification_checks_test.go<br>modules/mail/service/setup_verification_checks_test.go<br>modules/mail/store/setup_verification_live_epoch_test.go<br>modules/mail/service/setup_checks_page_test.go<br>test-env/playwright/mail-verification-checks-ui.test.mjs |
+| `MAILMOD-T-115` | contract | `MAILMOD-R-065`、`MAILMOD-R-070` | modules/mail/service/setup_verification_canary_smtp_test.go<br>modules/mail/service/setup_verification_canary_test.go<br>modules/mail/store/setup_verification_canary_test.go<br>modules/mail/service/setup_verification_canary_integration_test.go<br>modules/mail/store/setup_verification_canary_integration_test.go<br>modules/mail/service/outbound_delivery_test.go<br>test-env/playwright/mail-verification-canary-ui.test.mjs<br>modules/mail/store/setup_receiver_postgres_test.go<br>modules/mail/service/setup_receiver_test.go<br>modules/mail/store/setup_receiver_test.go<br>modules/mail/store/setup_notification_postgres_test.go |
+| `MAILMOD-T-117` | contract | `MAILMOD-R-054` | modules/mail/dms/intake_pending_fixture_test.go<br>modules/mail/dms/intake_pending_chain_test.go<br>modules/mail/dms/intake_pending_test.go<br>modules/mail/ingress/native_pending_test.go<br>modules/mail/dms/intake_test.go<br>modules/mail/dms/client_test.go<br>modules/mail/ingress/source_failure_test.go |
+| `MAILMOD-T-110` | e2e | `MAILMOD-R-045` | test-env/scripts/server-mail-outbound-results-e2e.py<br>test-env/scripts/mail-outbound-results-core-primitives.py<br>test-env/scripts/mail-outbound-results-oracle.py<br>test-env/scripts/server-mail-outbound-results-peer.py<br>test-env/playwright/mail-outbound-results-admin-capture.mjs<br>test-env/playwright/mail-outbound-results-actual-observe.mjs<br>test-env/scripts/mail-outbound-results-browser-handoff.py |
+| `MAILMOD-T-116` | contract | `MAILMOD-R-068` | internal/api/httpapi/openapi_test.go<br>internal/api/httpapi/service_mail_transfer_test.go<br>internal/consoleconfig/mail_transfer_test.go<br>internal/directorymail/management_transfer_test.go<br>internal/serviceauth/mail_transfer_ticket_test.go<br>modules/mail/ingress/address_transfer_observation_test.go<br>modules/mail/service/address_transfer_test.go<br>modules/mail/service/address_transfer_receiving_test.go<br>modules/mail/service/address_transfer_review_test.go<br>modules/mail/store/address_transfer_claim_postgres_test.go<br>modules/mail/store/address_transfer_operation_test.go<br>modules/mail/store/address_transfer_receiving_test.go<br>modules/user_portal/portal/mail_transfer_authority_test.go<br>modules/user_portal/portal/mail_transfer_review_test.go<br>modules/user_portal/portal/mail_transfer_test.go<br>test-env/playwright/mail-address-transfer-ui.test.mjs<br>modules/mail/sourceproof/native_receiving_direct_test.go<br>modules/mail/service/address_transfer_direct_receiving_test.go<br>modules/mail/store/address_transfer_direct_receiving_test.go<br>modules/mail/store/address_transfer_direct_postgres_test.go |
+| `MAILMOD-T-114` | contract | `MAILMOD-R-074` | modules/mail/dms/outbound_delivery_test.go<br>modules/mail/store/outbound_delivery_test.go<br>modules/mail/service/outbound_delivery_test.go<br>test-env/playwright/mail-outbound-delivery-ui.test.mjs |
+| `MAILMOD-T-118` | e2e | `MAILMOD-R-074` | test-env/playwright/mail-outbound-delivery-actual-observe.mjs<br>test-env/playwright/mail-outbound-delivery-role-capture.mjs<br>test-env/scripts/mail-delivery-core-primitives.py<br>test-env/scripts/mail-delivery-native-read-primitives.py<br>test-env/scripts/mail-outbound-browser-tools.py<br>test-env/scripts/mail-outbound-delivery-browser-handoff.py<br>test-env/scripts/mail-outbound-delivery-oracle.py<br>test-env/scripts/server-mail-outbound-delivery-e2e.py<br>test-env/scripts/server-mail-outbound-delivery-peer.py |
+| `MAILMOD-T-119` | contract | `MAILMOD-R-065`、`MAILMOD-R-070` | internal/api/httpapi/service_mail_publication_test.go<br>internal/runner/mail_publication_binding_test.go<br>internal/runner/mail_verification_public_ingress_drift_test.go<br>cmd/anasd/mail_publication_test.go<br>modules/mail/cloudflare/worker-origin.test.mjs<br>modules/mail/cloudrelay/source_origin_test.go<br>modules/mail/ingress/activation_bounds_test.go<br>modules/mail/ingress/activation_steps_test.go<br>modules/mail/ingress/public_dns_expiry_test.go<br>modules/mail/ingress/public_dns_test.go<br>modules/mail/ingress/public_observation_test.go<br>modules/mail/ingress/public_provider_subdomain_mx_test.go<br>modules/mail/ingress/public_worker_metadata_test.go<br>modules/mail/ingress/source_origin_test.go<br>modules/mail/service/ingress_event_publication_test.go<br>modules/mail/service/setup_ingress_pages_integration_test.go<br>modules/mail/service/setup_publication_host_test.go<br>modules/mail/service/setup_verification_inbound_cancel_budget_test.go<br>modules/mail/service/setup_verification_inbound_test.go<br>modules/mail/service/setup_verification_public_smtp_test.go<br>modules/mail/sourceproof/origin_test.go<br>modules/mail/store/ingress_activation_clock_postgres_test.go<br>modules/mail/store/ingress_activation_clock_test.go<br>modules/mail/store/ingress_activation_postgres_test.go<br>modules/mail/store/ingress_activation_test.go<br>modules/mail/store/ingress_activation_view_test.go<br>modules/mail/store/ingress_forward_target_order_postgres_test.go<br>modules/mail/store/ingress_forward_target_order_test.go<br>test-env/playwright/mail-verification-inbound-ui.test.mjs<br>modules/mail/store/setup_receiver_postgres_test.go<br>internal/api/httpapi/service_mail_direct_publication_test.go<br>internal/runner/mail_direct_publication_test.go<br>internal/runner/mail_direct_snapshot_test.go |
+| `MAILMOD-T-120` | contract | `MAILMOD-R-062` | modules/mail/service/ingress_switch_http_test.go<br>modules/mail/service/ingress_switch_readback_test.go<br>modules/mail/service/ingress_switch_runtime_test.go<br>modules/mail/service/setup_ingress_pages_integration_test.go<br>modules/mail/store/ingress_switch_contract_test.go<br>modules/mail/store/ingress_switch_existing_test.go<br>modules/mail/store/ingress_switch_locks_test.go<br>modules/mail/store/ingress_switch_observation_test.go<br>test-env/playwright/mail-ingress-switch-ui.test.mjs<br>modules/mail/service/ingress_switch_normal_test.go<br>modules/mail/store/ingress_switch_postgres_test.go |
+| `MAILMOD-T-122` | e2e | `MAILMOD-R-065`、`MAILMOD-R-070` | test-env/playwright/mail-verification-checks-actual-observe.mjs<br>test-env/scripts/mail-outbound-browser-tools.py<br>test-env/scripts/mail-verification-checks-browser-handoff.py<br>test-env/scripts/mail-verification-checks-core-adapter.py<br>test-env/scripts/server-mail-verification-checks-e2e.py<br>test-env/scripts/server-mail-verification-checks-owner.py<br>test-env/fixtures/mail-verification-checks/close_runtime.py<br>test-env/playwright/mail-verification-checks-capture-contract.test.mjs<br>test-env/playwright/mail-verification-checks-observer-contract.test.mjs<br>test-env/scripts/mail-verification-checks-owner-contract-test.py<br>test-env/scripts/mail-verification-checks-runner-contract-test.py<br>test-env/scripts/mail-verification-checks-prestop-contract-test.py<br>test-env/scripts/mail-verification-checks-timestamp-contract-test.py |
 
 ## `MAILMOD-T-001` 真实门户登录、IAM 会话自动复用与 Roundcube 交接
 
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-001`、`MAILMOD-R-008`
 - 需求复核摘要：`sha256:1c1b185b19946c3aea699623c494a2ffea2119be5f43678757680d012e014b99`
-- 实现复核摘要：`sha256:43ad606c05a8e32cbf67221f0756e62cf962354210728ab17ab189eb4174327c`
+- 实现复核摘要：`sha256:ca63c54f6b25ea0a30fa12aa865f24319400a945f7605fb51791ffaaeb029f15`
 - Fixture：正式 ANAS lock/render/apply 的独立邮件工作区，固定 Go/DMS/Roundcube 和实际 AD；Casdoor、LLNG 分别运行，不使用 PoC 身份服务
 - 目标能力：`browser`、`ssh`、`oidc`、`ldaps`、`private-docker`、`https`
 - Oracle 来源：`ui`、`network`、`api`
@@ -158,7 +196,7 @@ node test-env/playwright/mail-formal-sso.mjs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-024`
 - 需求复核摘要：`sha256:f5a3d737e54615b454d7f51fdf63cd0d683f37b395353421221b60293a28e45a`
-- 实现复核摘要：`sha256:8440642564e6028c968a8d30bcdc470e97bbbade2a2678fbac101a4624ffcbbe`
+- 实现复核摘要：`sha256:32a829ca6e22ef710e468c7de0f37679701e7ea613f29d48e74c59de1645d75d`
 - Fixture：正式 ANAS lock/render/apply 的独立邮件工作区，固定 Go/DMS/Roundcube 和实际 AD；Casdoor、LLNG 分别运行，不使用 PoC 身份服务
 - 目标能力：`browser`、`ssh`、`oidc`、`ldaps`、`private-docker`、`https`
 - Oracle 来源：`ui`、`network`、`api`
@@ -217,7 +255,7 @@ node test-env/playwright/mail-formal-sso.mjs --central-logout
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-019`、`MAILMOD-R-020`
 - 需求复核摘要：`sha256:e41003c324c506aad021e686f0781a18e1f9c7b67504c5d02758fdb43b5155aa`
-- 实现复核摘要：`sha256:0e04d81ac9d55aaeb9469383f93e3260a891495ef4ee9f383a68552cda6adb1a`
+- 实现复核摘要：`sha256:fbc1b097842616d97e27e0c32cb6c71b2d00a3c8b0996dd8dbfd4ca5e8739512`
 - Fixture：正式 ANAS lock/render/apply 的独立邮件工作区，固定 Go/DMS/Roundcube 和实际 AD；Casdoor、LLNG 分别运行，不使用 PoC 身份服务
 - 目标能力：`browser`、`ssh`、`oidc`、`ldaps`、`private-docker`、`https`
 - Oracle 来源：`ui`、`network`、`api`
@@ -274,7 +312,7 @@ node test-env/playwright/mail-formal-sso.mjs --company-directory
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-034`
 - 需求复核摘要：`sha256:84ee4db268f110e81c0001484e497032379276fbbcff9db1be817105a718fde8`
-- 实现复核摘要：`sha256:2d84402c41bcb6f51189cbc8cce655a14fa5196b8f9541e4be2731f1175dd7db`
+- 实现复核摘要：`sha256:ddb97a0b1fda1b4aca547d2bcea9f94362d1ddd3c56cfe11006fc84a1ff4ee92`
 - Fixture：finance formal-runtime-26 正式隔离工作区、独立 Docker socket/data-root；当前运行制品须包含撤权先于在线授权初始化的修复
 - 目标能力：`browser`、`ssh`、`oidc`、`ldaps`、`private-docker`、`https`
 - Oracle 来源：`ui`、`network`、`database`、`runtime`
@@ -333,17 +371,17 @@ go test ./modules/samba_dc/hook
 python3 test-env/scripts/run-mail-revocation-fault-e2e.py 38 44
 ```
 
-## `MAILMOD-T-005` 真实管理员配置向导与非秘密草稿子集
+## `MAILMOD-T-005` 真实管理员配置草稿、分步导航与分层只读核验子集
 
 - 级别：`e2e`
-- 覆盖需求：`MAILMOD-R-063`、`MAILMOD-R-064`、`MAILMOD-R-065`、`MAILMOD-R-066`、`MAILMOD-R-054`
-- 需求复核摘要：`sha256:2175d360e5c461178806e50e6031c0b4c0a3cf926148d3de179b412a50d33881`
-- 实现复核摘要：`sha256:f810f96a73eca3e0373fdb2e4a83e6436248f107122a1959166afb387c31144a`
-- Fixture：正式隔离 IAM/AD/Go/PostgreSQL/DMS/Roundcube；向导实际持久草稿子集，云部署、真实核验和启用另按配套计划验收
+- 覆盖需求：`MAILMOD-R-063`、`MAILMOD-R-064`、`MAILMOD-R-065`、`MAILMOD-R-066`、`MAILMOD-R-054`、`MAILMOD-R-070`、`MAILMOD-R-076`
+- 需求复核摘要：`sha256:fa9068d18a09b57d3d6770d5cecbe549bd54306cc9214d5381e99d4d1b9e0f66`
+- 实现复核摘要：`sha256:abd7da687ca2ffb028d64f0483e6b5b7fa750031cf3425929a017334beeb10f6`
+- Fixture：正式隔离Core/IAM/AD/Go/PostgreSQL/DMS/Roundcube；六步向导、实际草稿与分层只读核验子集，完整云部署、配置绑定端到端验证和最终启用另按配套计划验收
 - 目标能力：`browser`、`ssh`、`oidc`、`ldaps`、`private-docker`、`https`
 - Oracle 来源：`ui`、`network`、`api`、`database`
 - 有效性证明：`counterexample`
-- 有效性证据：初始受控浏览器的保存/冲突提示索引错误导致 22/24 失败，修复后通过；真实目录/数据库结果记录于计划 §4.31
+- 有效性证据：初始受控浏览器的保存/冲突提示索引错误导致 22/24 失败，修复后通过；真实目录/数据库结果记录于计划 §4.31；2026-11-14续轮增加实际只读核验与六步导航，原hidden/#enable/凭据生命周期夹具首轮失败保留；完整激活仍无生产端到端证明，详见§4.229。
 - 超时：`6m`
 - 敏感数据：只填合成域、来源与 Secret 引用；不提交真实密钥；输入和结果均留私有证据目录
 
@@ -351,15 +389,15 @@ python3 test-env/scripts/run-mail-revocation-fault-e2e.py 38 44
 
 - 沿用 MAILMOD-T-001 的正式私有输入、证书核验和隔离 SSH 转发
 - 当前制品包含 v16，输入人员是真实钉住管理员组成员
-- 使用 --setup；仅保存合成来源和 Secret 引用，不调用真实云端或 SMTP
+- 使用 --setup，按真实步骤导航；仅保存合成来源和Secret引用，核验执行只读DNS/运行观察，不发送测试邮件或修改云资源
 
 执行步骤：
 
 - 通过真实 IAM 登录门户并从实际卡片进入 Go
-- 从管理员入口打开中文 Tutorial，选择 Worker/R2，明确设置已确认限额并保存
-- 重新进入读取实际 PG 草稿；直接 PUT 旧版本及未知密码字段；受控 HTTP 验证嵌套重复字段及保存后管理员组变化
+- 从管理员入口打开中文六步Tutorial，逐步选择方案并设置显式限额，保存后在最后一步执行已保存修订的只读核验
+- 重新进入读取实际PG草稿；核验来源/依赖/DNS/权限与端到端未验证分层；编辑、重新读取、部署或403/409使旧核验结果失效；直接PUT旧版本及未知密码字段，受控HTTP验证重复字段及观察后管理员/会话变化
 - 返回邮箱并完成既有 Roundcube 交接
-- 补充受控八语言、手机暗色布局和 HTTP 撤权/角色移除检查；真实 PG 验证并发版本及撤销后的拒绝
+- 补充八语言、手机暗色布局和HTTP撤权/角色移除检查；实际PG并发版本及撤销后的拒绝与受控HTTP反例分别记录，不把观察成功当最终启用
 
 可观察断言：
 
@@ -367,14 +405,18 @@ python3 test-env/scripts/run-mail-revocation-fault-e2e.py 38 44
 - 服务端拒绝陈旧版本、未知秘密字段、非管理员、写前角色撤销与无效会话
 - 草稿保存已提交但响应丢失时显示未确认并禁止继续保存或基于旧草稿安装；重新读取成功后恢复操作
 - 保存进行中修改草稿时保留页面未保存输入，明确提示旧版本已保存并要求重新读取后再操作
-- 仅两种已确认收件选择；Resend/兼容 SMTP 与服务限制、日期、官方链接可见，SMTP2GO 不可选
-- 保存不宣称云就绪，实际账号额度及本地交付未知且启用禁用；本用例只认草稿子集，不代替完整云启用验收
+- 已确认的直接收件、Worker/R2、Cloudflare转发至VPS、VPS直接收件四种显式选择；Resend/兼容 SMTP 与服务限制、日期、官方链接可见，SMTP2GO 不可选
+- 保存不宣称云就绪；最后一步可实际核验但不存在无实现的启用入口，enabled/can_enable保持false；本用例只认草稿与只读观察子集，不代替完整云启用验收
 - 运行状态分别显示云观测、本地待办/错误、通知配置及未知账号额度；读取失败或浏览器超时清空陈旧卡片并允许重试，不自动启用；只读 API 在观测后重验管理员角色
+- 只读核验绑定修订与当前管理员，在网络观察后重新核验会话、角色和草稿；陈旧修订、角色撤销、会话撤销和歧义输入均不得返回旧通过状态
+- 草稿完整、来源读取认证或历史投递计数不提升为当前配置端到端通过；公开readyz仅返回安全分层概要且保持503，healthz存活独立
+- 来源公开绑定比对通知选择，DNS使用精确完整域名；向导状态聚合不能把未知枚举、DNS/依赖失败或部分通过误显示为全步通过
 
 反例与故障路径：
 
 - 旧版本覆盖、秘密字段被保存/回显、撤权后写入、误显示就绪或自动发信均失败
 - 仅受控 API 的 UI 通过不能代替真实 IAM/PG 子集
+- 只删旧禁用按钮断言、跳过隐藏向导步骤或强制可见性不能代替真实导航；任意观察成功导致整体已启用均失败
 
 清理：
 
@@ -386,6 +428,7 @@ python3 test-env/scripts/run-mail-revocation-fault-e2e.py 38 44
 node test-env/playwright/mail-formal-sso.mjs --setup
 node test-env/playwright/mail-setup-ui.test.mjs
 go test ./modules/mail/service ./modules/mail/store
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLSetupReceiverSchema40To41Readiness$'
 ```
 
 有效性验证入口：
@@ -399,7 +442,7 @@ node test-env/playwright/mail-formal-sso.mjs --setup
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-045`
 - 需求复核摘要：`sha256:a7f03c86e714b636fa7511e863a2248f386eaf215c1ab62a3981a2e2fd03403c`
-- 实现复核摘要：`sha256:38bac98b9bacf96030f4d323fcdd9b6cfa8ffd288fc5cdc3b2f810b722869a90`
+- 实现复核摘要：`sha256:53db63947a680f9ebc677ea5ada89ea5cdf4bba03b729b49e5532a1ca508b7e0`
 - Fixture：固定 DMS 16.0.1 原生 Postfix，专用 Docker daemon 内部网络的受控 STARTTLS/隐式 TLS SMTP；不暴露宿主端口或连接真实供应商
 - 目标能力：`ssh`、`private-docker`、`tls`、`smtp`、`postgres`
 - Oracle 来源：`runtime`、`network`、`database`
@@ -455,13 +498,13 @@ python3 test-env/scripts/server-mail-dms-runtime-e2e.py
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-052`、`MAILMOD-R-058`、`MAILMOD-R-057`
 - 需求复核摘要：`sha256:10583448c0d854a489230c9deb2e7e3c43d54ea633aedaa1251350e4666b7a42`
-- 实现复核摘要：`sha256:8ff6e61bf8c9dc5a9b788c611cc5526a7109147d38ebd0b3e1dedbbc6343838f`
+- 实现复核摘要：`sha256:8f2f6f3ad25bfead288aaf0d506acbe91c29530d8ae53cb7b684a64979f4fffa`
 - Fixture：固定 DMS 内的实际私有 TLS 接口、原生 Postfix/Dovecot，专用 daemon；云来源/IAM 仍是受控输入，不代替实际云端组合
 - 目标能力：`ssh`、`private-docker`、`tls`、`smtp`
 - Oracle 来源：`api`、`runtime`、`network`
 - 有效性证明：`counterexample`
-- 有效性证据：显式区分 queued/unknown/stored/processed，并以原生 mailbox readback、Sieve 丢弃无副本及配额失败构成反例；真实执行结果见配套计划 §4.33
-- 超时：`15m`
+- 有效性证据：显式区分 queued/unknown/stored/processed，并以原生 mailbox readback、Sieve 丢弃无副本及配额失败构成反例；真实执行结果见配套计划 §4.33 配额夹具使用超过 1 MiB 且每行小于 998 字节的 CRLF 原文；必须同时观察原生队列配额拒绝、绑定该投递的 native-quota 持久结果、完整保留原文及无邮箱副本。SMTP 自动折行后的内容证明拒绝不能代替配额验收。
+- 超时：`25m`
 - 敏感数据：不使用真实云端/供应商密钥，不在输出中记录原文、Token 或 AUTH；证据保存在私有忽略目录
 
 前置条件：
@@ -469,6 +512,8 @@ python3 test-env/scripts/server-mail-dms-runtime-e2e.py
 - 沿用 MAILMOD-T-006 的专用父目录/daemon/固定镜像及冻结 ELF 条件
 - MAIL_DMS_NATIVE_INTAKE_QUOTA=1 只将本轮隔离 DMS 每箱降为 1 MiB，finance 正式已确认的 2 GiB 不变
 - 仅合成邮件及固定测试过滤脚本，不能对业务 DMS 执行
+- MAIL_DMS_NATIVE_PROOF_CRASH=1／MAIL_DMS_NATIVE_PROOF_ENOSPC=1／MAIL_DMS_NATIVE_FILTER_EDITS=1分别独立执行，不混用旧云端／发件模式；均由运行器创建新夹具
+- ENOSPC模式只挂载专用64KiB证明tmpfs；过滤修改模式在真实Rspamd判定后注入确定性测试操作，不宣称是Rspamd自行生成
 
 执行步骤：
 
@@ -481,6 +526,9 @@ python3 test-env/scripts/server-mail-dms-runtime-e2e.py
 - 中断隔离过滤器连接，核对 SMTP 临时拒绝且不入箱；恢复过滤器后确认正常投递
 - 显式开启投递副本原型，核对完整原文、过滤变换、私有副本、本机 Received 替换及同 UID 篡改/重放；不把该观察当成产品回执或完整恢复验收
 - 使用受控投递端，验证投递副本在 21 个持久化/响应边界实际 SIGKILL 后恢复、4 进程争用及容量上限；不得外推为真实 LMTP 崩溃验收
+- 现有Go控制进程的私有证明监听接入真实过滤与LMTP；按完整私有副本、最终原生逐目标结果和实际GUID封存事实，旧头部回执不授权
+- 在33个Go持久化／原生调用／响应边界实际SIGKILL，重启产品控制程序，四路实际Postfix UID LMTP重放；记录两连接容量拒绝，核对副本最多一份、完整内容及不确定时不报成功
+- 专用64KiB证明文件系统实际ENOSPC，不产生完成，原文保持；释放后同一来源恢复且只入箱一次
 
 可观察断言：
 
@@ -493,6 +541,9 @@ python3 test-env/scripts/server-mail-dms-runtime-e2e.py
 - 清理要求最终原生结果及云确认；保留真实箱和永久回执，未确认或符号链接不可释放
 - 受控 TLS 来源经正式 Consumer/PG 进入真实 DMS 两箱并在 Roundcube 显示；相同来源消息 ID 与不同目标不合并，伪造 To/Received 不改变目标；源回执成功后 503 只补回执，重复拉取不重投、确认后冗余原文释放。此项不是真实 Cloudflare SMTP 验收
 - 显式隔离 Milter 原型仅观察现有 Rspamd 协议和最终 LMTP 字节；正常、折叠头、附件、Sieve 丢弃和 GTUBE 拒绝有实际证据。协议中缺失的最终头字段须记为内容绑定阻塞，不能将原型观察完成算成可信投递验收。
+- 产品Go证明链真实支持增加／修改／删除邮件头、正文替换并由Sieve按修改后内容处理；未支持操作在完成前临时拒绝
+- 原生250结果已持久但completed发布中断时只修复回执；DATA后结果未知禁止再次发送，不猜测成功；开始前未发布intent的容量失败可恢复
+- 原生GUID事实绑定可信历史收件地址与完整内容摘要；PG筛选不使用To/Cc，未知事实保持持久可见gap
 
 反例与故障路径：
 
@@ -525,7 +576,7 @@ python3 test-env/scripts/server-mail-dms-runtime-e2e.py
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-052`、`MAILMOD-R-058`
 - 需求复核摘要：`sha256:ffe2c2cab0c79e18001e6570f5bc075ae5f32c97575211cbbe249b9771c085be`
-- 实现复核摘要：`sha256:43a7680125b4a4a7c8a39771581ffb00412cb2bc83c4672bccc19c464218ea38`
+- 实现复核摘要：`sha256:5169a439dd29d3079e9ee06700fb57e8c7efd6de8cf57862a493626e27c8c1aa`
 - Fixture：finance 专用无网 PostgreSQL、受控本机 TLS 来源和受控 Native 接口；不冒充真实 Worker/R2 或原生 DMS 完整组合
 - 目标能力：`ssh`、`private-docker`、`postgres`、`https`
 - Oracle 来源：`database`、`api`、`network`、`filesystem`
@@ -585,7 +636,7 @@ python3 test-env/scripts/server-mail-store-runtime-e2e.py
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-040`、`MAILMOD-R-041`、`MAILMOD-R-046`、`MAILMOD-R-048`、`MAILMOD-R-052`、`MAILMOD-R-057`、`MAILMOD-R-058`、`MAILMOD-R-054`、`MAILMOD-R-062`
 - 需求复核摘要：`sha256:8e1bc661defa34035f46457b342483f6d57b8e703b9184354ad613f6405fd3c6`
-- 实现复核摘要：`sha256:22d1dc4c5a95a96430cf2c464898b4847153925b050748a15cdc29bc802bd568`
+- 实现复核摘要：`sha256:8d0a9984ecc858cb9564571a3bb4a69951e615443a0a9ca026cf2536be1867a0`
 - Fixture：Node 内置测试及条件写语义的 R2 替身；Go 路由默认使用受控 RoundTripper，另有显式启用的 Cloudflare 账号目标只读子例
 - 目标能力：`node`、`go`
 - Oracle 来源：`runtime`、`api`
@@ -611,7 +662,7 @@ python3 test-env/scripts/server-mail-store-runtime-e2e.py
 - 让旧上传在过期占位及释放预算后完成，并验证不能复活
 - 模拟同对象每秒一次写入并验证有界退避和最终回执
 - 通知返回重复、大小写变体或额外字段时不得确认通知，原文仍可取
-- 新来源不可达、容量/留存/通知不符时阻止撤下旧入口；直接 VPS 不可达也在旧来源操作前失败；核验暖缓存不能代替来源独立回读，公开预检只读取受管且精确已知的旧规则
+- 在只读 CheckReady 阶段核对新来源不可达、容量/留存/通知不符及直接 VPS 不可达；普通 Synchronize 只维护已明确选择且已准入的旧入口，未经明确许可不撤旧、不准备或创建新入口。核验暖缓存不能代替来源独立回读，公开预检只读取受管且精确已知的旧规则
 - 核验 Cloudflare 目标 status 字段及其与 verified 时间的矛盾；显式启用时以受限账号令牌只读实际目标列表
 - 显式隔离条件下先验证 OSA IPv6 转发目标路由、合成 SMTP 与来源读取；真实 Cloudflare 目标创建和验证仍待实施
 - 以隔离 DNS 和目标替身检查记录身份、持久意图、响应丢失及安全清理；显式启用时另核对真实 Cloudflare 测试子域临时 DNS 的创建与删除
@@ -639,7 +690,7 @@ python3 test-env/scripts/server-mail-store-runtime-e2e.py
 - 同步单轮最多处理 20 个地址或清理任务，使用固定失败退避及短时成功观察，分页工作未全部确认时不能报告完成；缓存失效和重建后重新观察
 - 转发账号目标和区域规则凭据分离且仅进入 Go 私有绑定；来源状态必须与实际 VPS 投递域完全一致，含糊字段拒绝
 - 本地暂存目录不私有时，在下载和 DMS 提交前拒绝并登记本地暂存错误，不误报为云不可达；生产权限要求不放宽
-- 新源失败前不接触旧源；公开预检不修改提供商规则，不能采纳漂移/未知 ID；仅协议子集，不代替正式逐地址切换
+- 未经明确许可不撤下旧入口、不准备或创建新入口；已准入且仍被选择的旧入口允许正常维护，旧收件绑定保持。公开 CheckReady 只读预检不修改提供商规则，不能采纳漂移或未知 ID；仅协议与协调器组件子集，不代替正式逐地址切换
 - 转发规则删除兼容完整规则或 ID 回执；完整回执必须匹配原规则，仍需独立读回；测试域 DNS 与账号目标清理只使用已记录身份，结果未知不得盲目重试或认领
 - 验证邮件元数据只输出未经认证的发件域和 HTTPS 主机名，不输出邮箱、正文或一次性链接；发件头不能单独证明真实身份
 - 目标必须由提供商独立读回已验证才能创建规则；规则及其来源归属须回读，真实 SMTP 提交不能代替下游取回或 DMS 入箱；测试邮件正文与附件必须匹配
@@ -696,7 +747,7 @@ node modules/mail/cloudflare/worker.test.mjs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-041`、`MAILMOD-R-048`、`MAILMOD-R-052`、`MAILMOD-R-057`、`MAILMOD-R-058`
 - 需求复核摘要：`sha256:77b07918058da35452368f93873150c5f535fbc7d94c279cc7c4156c1ee6ad4a`
-- 实现复核摘要：`sha256:39e7e243b0ae444f3f83a0f67550ff6d32504d2b879daf573e2616a86483806e`
+- 实现复核摘要：`sha256:e016c67f215de3674fd65a7bf26157084df9160923cd23ff6b7bee9822df49ff`
 - Fixture：独立运行覆盖到期 HTTP 夹具及真实 SMTP/来源读取；另有显式开启的真实 Worker 到 finance 隔离 PostgreSQL、DMS 与 Roundcube 组合，结果逐次记录
 - 目标能力：`https`、`cloudflare`、`r2`、`ssh`、`smtp`、`database`、`docker`
 - Oracle 来源：`api`、`runtime`、`network`
@@ -787,7 +838,7 @@ node test-env/scripts/mail-cloudflare-runtime-e2e.mjs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-061`
 - 需求复核摘要：`sha256:1bfb6103c3b89670fbd87213995099b32edda6967d4061d280972ee8e5764e16`
-- 实现复核摘要：`sha256:63a95af29dec570f23eabb663411705911d83bed7eaac91f854f16716edb984c`
+- 实现复核摘要：`sha256:7ebb473103d938c499f0f13f39852080e8b95a3e2e612579ab8e37d2b02c9824`
 - Fixture：finance 专用 PostgreSQL、实际 Go Consumer.Run 与受控 TLS 来源；等待真实一分钟，不推进虚拟时钟
 - 目标能力：`ssh`、`private-docker`、`postgres`、`https`
 - Oracle 来源：`database`、`api`、`network`、`filesystem`
@@ -840,7 +891,7 @@ python3 test-env/scripts/server-mail-store-runtime-e2e.py
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-033`、`MAILMOD-R-052`、`MAILMOD-R-058`、`MAILMOD-R-041`、`MAILMOD-R-054`、`MAILMOD-R-048`、`MAILMOD-R-040`、`MAILMOD-R-036`、`MAILMOD-R-062`、`MAILMOD-R-066`
 - 需求复核摘要：`sha256:6960133b1f4cfe6a8dc0941edbf3d5d6ab44ce43b8808c9a722205baa8da38b0`
-- 实现复核摘要：`sha256:f6334f5a49f5e73c401d0c86f7a58dfbc6f164bd96fc6374d98a359327e6f353`
+- 实现复核摘要：`sha256:912584cc78eb37f2aa638062f4a61c2a3a0bf33d3c393db404544135b9fb9e38`
 - Fixture：finance 专用 PostgreSQL、正式 RouteSync、受控 TLS 云源和 DMS 回读；不是真实 Cloudflare 或完整地址移交验收
 - 目标能力：`ssh`、`private-docker`、`postgres`、`https`
 - Oracle 来源：`database`、`api`、`network`
@@ -967,7 +1018,7 @@ node test-env/scripts/mail-cloudflare-rules-e2e.mjs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-015`、`MAILMOD-R-014`
 - 需求复核摘要：`sha256:36ee31ff91a14ac471df01c0968f8d2d77a3ca86157b635b7f64e1737abcbeff`
-- 实现复核摘要：`sha256:4b7cba222cabb90dc6583fefdf4411f39955b7d2cb3eb13b4caae67386cdfcc8`
+- 实现复核摘要：`sha256:7214acfa47235a7df680a5ffc34dd240681253ebc5b60d9dd6c12ddb97d2d743`
 - Fixture：本机受控 IAM/目录 HTTP、正式邮件和门户 UI；专用 Docker 中的真实 PostgreSQL 与新建 MAILSCHEMA.INVALID 目录。真实 IAM 和完整邮件下游另验
 - 目标能力：`https`、`browser`、`ssh`、`docker`
 - Oracle 来源：`api`、`ui`、`database`
@@ -1015,6 +1066,7 @@ node test-env/playwright/mail-management-ui.test.mjs
 go test ./modules/mail/store -run ^TestPostgreSQLAddressAudit
 python3 test-env/scripts/server-mail-store-runtime-e2e.py
 bash test-env/scripts/server-mail-directory-schema-e2e.sh addresses
+python3 test-env/scripts/test_mail_runtime_runners.py
 ```
 
 有效性验证入口：
@@ -1031,8 +1083,8 @@ bash test-env/scripts/server-mail-directory-schema-e2e.sh addresses
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-068`
 - 需求复核摘要：`sha256:b47d081a1cb29f4e1110ebd339b5dccf7d3ed4cceb9ac2b02a87c1f1a225e65c`
-- 实现复核摘要：`sha256:ad309986306cd01bb8b892b5f3077ac638f366d677237f81d9d44eb13827aa9c`
-- Fixture：目录模型、正式读取/投影、finance 专用 PG 和实际 DMS；目录授权及供应商事实受控，不代表完整管理员移交；覆盖 Cloudflare→VPS 未完成规则阻止移交，及剩余默认地址已确认转发规则的严格匹配；2026-10-30 管理入口改归邮件，本用例仍只验内部移交子集，不证明新增管理员页面已完成
+- 实现复核摘要：`sha256:b8c157af792c6e6113db01cf775737f02e3ceb923ef1e7a0af5087a7f798fc0f`
+- Fixture：目录模型、正式读取/投影、finance 专用 PG 和实际 DMS；目录授权及供应商事实受控，不代表完整管理员移交；覆盖 Cloudflare→VPS 未完成规则阻止移交，及剩余默认地址已确认转发规则的严格匹配；2026-10-30 管理入口改归邮件，本用例仍只验内部移交子集，不证明新增管理员页面已完成；共享withdrawal夹具保留原入口和业务断言；schema40 Union独立使用SQL37历史source经正常迁移建立legacy-unverified，再登记受控deployment facts，不作为新来源E activation。 另登记schema43 NativeDirect零来源受控PG契约：fresh anas_mail_model_1025，管理员/Directory/Portal/Native为明确受控typed输入，仅验证实际PG持久化、当前策略/成员/epoch/CAS、原reservation fence和首次消费；不证明实际DMS、AD、Full、内容迁移或公网最终投递，执行状态由配对计划单列。
 - 目标能力：`go`、`postgres`、`ssh`、`private-docker`
 - Oracle 来源：`database`、`return-value`、`error-contract`、`api`、`runtime`、`network`
 - 有效性证明：`counterexample`
@@ -1044,6 +1096,7 @@ bash test-env/scripts/server-mail-directory-schema-e2e.sh addresses
 
 - 只使用合成身份与专用数据库，真实 PG 阶段由既有服务器脚本驱动；普通本机跳过不计实机成功
 - 原生拒收分支显式设 MAIL_DMS_TRANSFER_REJECT_TEST=1，其他原生模式均关闭
+- 新增schema43 Direct零来源PG入口须先显式设置MAIL_DIRECT_TRANSFER_TEST=1，并通过原MAIL_STORE_TEST_CONFIG提供0600私有配置和fresh anas_mail_model_1025；下列go test命令与必需环境前提共同使用，未设置开关导致的SKIP不计验收通过。
 
 执行步骤：
 
@@ -1080,6 +1133,7 @@ bash test-env/scripts/server-mail-directory-schema-e2e.sh addresses
 go test ./internal/directorymail ./modules/mail/identity ./modules/mail/store
 python3 test-env/scripts/server-mail-store-runtime-e2e.py
 python3 test-env/scripts/server-mail-dms-runtime-e2e.py
+go test ./modules/mail/store -run '^TestPostgreSQLDirectAddressTransferZeroSources$' -count=1 -timeout=120s
 ```
 
 有效性验证入口：
@@ -1094,7 +1148,7 @@ python3 test-env/scripts/server-mail-store-runtime-e2e.py
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-017`、`MAILMOD-R-033`
 - 需求复核摘要：`sha256:142bb0db1bf66b5c14050eb4b88c3f8b6cffd078cec39895dfd43a308f2745c9`
-- 实现复核摘要：`sha256:827141af655af9ccaf1a130b10fab98b3555070fbce857f2556b23a3ed3e443f`
+- 实现复核摘要：`sha256:577c342264e6408cce6135e8cfdfc2e90b387c384b80dcb66e0fd179da5d4fec`
 - Fixture：固定 DMS 16.0.1 的全新私有容器；先三邮箱冷启动回读，再执行收信和 Roundcube 组合，禁止复用业务数据
 - 目标能力：`ssh`、`private-docker`、`tls`、`smtp`
 - Oracle 来源：`api`、`runtime`、`network`
@@ -1153,7 +1207,7 @@ go test -race ./modules/mail/dms/...
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-069`、`MAILMOD-R-038`、`MAILMOD-R-047`
 - 需求复核摘要：`sha256:22e787e02888d69a86e169e42268dbb151d1ea5c79348180e494cf1e67ce081e`
-- 实现复核摘要：`sha256:6af1cce016850493fe5c2f6cc56d55f9ae9f45778bb1d3538b7be6f0c0424ff7`
+- 实现复核摘要：`sha256:fb03b2d258a3c7d391bded537cd07dbfcf9fadaed04c4c904bae416cf500345a`
 - Fixture：受控浏览器和固定 DMS/Postfix，使用独立 Docker daemon、合成 SMTP 服务器与合成 DNS/域名；不连接业务队列
 - 目标能力：`ssh`、`private-docker`、`tls`、`smtp`、`postgres`
 - Oracle 来源：`runtime`、`network`、`database`
@@ -1221,7 +1275,7 @@ go test ./modules/mail/smtpconfig ./modules/mail/dms -run "TestDirect|TestUnconf
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-071`
 - 需求复核摘要：`sha256:18fad132435a98155759f6a92675ae7a193ad0f55e7e1dc8247f9bbc2f458dd1`
-- 实现复核摘要：`sha256:a4b9701997552192ac7dac6a5382ea93c84495a3844d0815ab6b1deb9ef86f7a`
+- 实现复核摘要：`sha256:7c1663e712cf9571b3485b1e90c9dd8fe1b5de2111052c9ce57326b6b3bbcff3`
 - Fixture：受控目录、会话和浏览器，显示本人邮箱的本地状态及当前未验证提示
 - 目标能力：`browser`
 - Oracle 来源：`ui`、`api`
@@ -1273,7 +1327,7 @@ go test ./modules/mail/service -run TestMailboxPageRequiresCurrentPersonnelAndRe
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-070`、`MAILMOD-R-071`
 - 需求复核摘要：`sha256:9a1c49e16d9b83e7e7088af47f7790f44e9ed8bee82926e7f4a55be2512fc55d`
-- 实现复核摘要：`sha256:e9f577970e68e8a709f4283d3554fdd0de7d397eb8e21eeda597f302489e7e48`
+- 实现复核摘要：`sha256:20b196839ae1375f667c3e2a24da56b2c7efe380ca8298a3672ad24e9a855518`
 - Fixture：受控管理员及用户页面与独立 DMS/Postfix，使用合成邮箱和专用 Docker daemon
 - 目标能力：`browser`、`private-docker`、`tls`
 - Oracle 来源：`runtime`、`api`、`ui`
@@ -1327,7 +1381,7 @@ go test ./modules/mail/dms -run TestOutboundStatus
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-073`
 - 需求复核摘要：`sha256:62c831cb00a33b8d26c61126c09ca2b55016dcd891393760176a75e2b637ca12`
-- 实现复核摘要：`sha256:9630a13d457ff78229bff39a4945f3c7b38212c73f81593d3ee24c8586370b0d`
+- 实现复核摘要：`sha256:08192a13c4c667c3408bad47caae6fbc0b99e195c218a474d3682df7570565e1`
 - Fixture：受控管理员页面和合成草稿，公网监听与 DNS 不发生变更
 - 目标能力：`browser`
 - Oracle 来源：`api`、`ui`
@@ -1379,7 +1433,7 @@ go test ./modules/mail/store ./modules/mail/service -run "TestDirectReceiving"
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-073`、`MAILMOD-R-057`、`MAILMOD-R-058`
 - 需求复核摘要：`sha256:f73c9d8baa55402222e14f35ef30b72e397c83493c0e928255cfb6b35c8add75`
-- 实现复核摘要：`sha256:0367e4db163c59acc38932e3dbca405c68569a3485bc47ab7864302fa69a4827`
+- 实现复核摘要：`sha256:d521d7ac16c85757b1517003edc78e325d592b9015795de7af0a70db3c3debba`
 - Fixture：隔离 DMS/Postfix/Dovecot 与合成用户和邮件，外部 SMTP 伪造内部跟踪头
 - 目标能力：`private-docker`、`smtp`、`tls`
 - Oracle 来源：`runtime`、`network`
@@ -1432,7 +1486,7 @@ python3 test-env/scripts/server-mail-dms-runtime-e2e.py
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-071`
 - 需求复核摘要：`sha256:18fad132435a98155759f6a92675ae7a193ad0f55e7e1dc8247f9bbc2f458dd1`
-- 实现复核摘要：`sha256:5ef9a2f3115393af3762aa33b262d664d7b52054dc33724cb41e670610a4a99e`
+- 实现复核摘要：`sha256:36aea04d4f7063b7f045ae8cdb9ae49351c2bac4875e744e27b3bb364fd9868f`
 - Fixture：合成 Roundcube 登录会话、受控 Go 身份和 PHP 渲染，不接触业务邮箱
 - 目标能力：`http`、`php`
 - Oracle 来源：`api`、`ui`
@@ -2204,7 +2258,7 @@ go test -run TestCloudflareScheduleReal ./modules/mail/cloudflare/installer
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-070`、`MAILMOD-R-073`、`MAILMOD-R-076`、`MAILMOD-R-050`
 - 需求复核摘要：`sha256:97a94d5c18768c8cd33224050d9082c59e253e3c97a5b01cb23cff5dd254683f`
-- 实现复核摘要：`sha256:102494b6e554e65f635e6cae38a980f2bc489a0a030b849cb49f2596581255b1`
+- 实现复核摘要：`sha256:c1970e34e36398aa03c38d0c626422a611e1a12b25fd588883e5b7984f154a20`
 - Fixture：受控身份目录、DNS 和 SMTP 响应与隔离浏览器；另有显式启用的 finance 测试域 DNS 和已授权 OSA 的 SMTP 观察
 - 目标能力：`filesystem`、`browser`、`network`
 - Oracle 来源：`api`
@@ -2267,7 +2321,7 @@ node test-env/playwright/mail-setup-ui.test.mjs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-075`
 - 需求复核摘要：`sha256:876e6784a8bbc02a14ad7204da054fbcb6741f159a153909b04b57d3be06d9f9`
-- 实现复核摘要：`sha256:64f6d27ff319a12a54d13c67ce0c14bd320a2c67e53b926b96a5765df0640736`
+- 实现复核摘要：`sha256:e63ead09bc86e251c04fe7014780482a21d4e71f33fb234620112f5ef994b3bc`
 - Fixture：受控门户草稿与八语言浏览器
 - 目标能力：`filesystem`、`browser`
 - Oracle 来源：`api`
@@ -2318,7 +2372,7 @@ node test-env/playwright/mail-setup-ui.test.mjs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-056`、`MAILMOD-R-057`、`MAILMOD-R-059`
 - 需求复核摘要：`sha256:a0d728d41e60d2563ee47709a1d7c1c61f9c31bc7f7b14226a00c00ea7ac6c04`
-- 实现复核摘要：`sha256:1ba53cc1997a2741d508e07a7c4ee2a39d64a1aa24469ecb81cf97a90bfda723`
+- 实现复核摘要：`sha256:804ed8df99e8a1419cd27ea282956d4aebaaa222f33f506c3a19521d23322e0d`
 - Fixture：受控 TLS 及真实 NAS 通知处理器
 - 目标能力：`filesystem`
 - Oracle 来源：`api`
@@ -2471,7 +2525,7 @@ go test -run TestCloudflareEndpointReal ./modules/mail/cloudflare/installer
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-072`、`MAILMOD-R-046`
 - 需求复核摘要：`sha256:3359bbe8d7d6dd0c5271918e59c1f5f971860598629e9d6bfdd197aa21606a60`
-- 实现复核摘要：`sha256:8aa5b3aa5aae933034d555e68c58a084845dae89307d2893eea5b97f491540d2`
+- 实现复核摘要：`sha256:f2419a23a75f613d56eab40821f5bd79e974cb37df89844d9c24c4e4e175dbe7`
 - Fixture：受控资源、定时和入口客户端
 - 目标能力：`filesystem`
 - Oracle 来源：`api`
@@ -2854,7 +2908,7 @@ go test -race -run '^TestSourceHTTP' ./modules/mail/cloudrelay
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-056`、`MAILMOD-R-057`、`MAILMOD-R-058`、`MAILMOD-R-059`
 - 需求复核摘要：`sha256:e2bb4ae069b8fc3eae0d9a0a4722b0c3947ce8500d718773f7e633e99dc465da`
-- 实现复核摘要：`sha256:106106ca8b615786d928911d258bbb1407843747e647373cc6e3849407669fe9`
+- 实现复核摘要：`sha256:8dfce8f62db35ce88603836b45d56964077424ebe4a9f0dbdc373a7feb94971d`
 - Fixture：候选 VPS 暂存、受控 TLS 与正式 NAS 通知处理器及替身登记器
 - 目标能力：`filesystem`、`https`
 - Oracle 来源：`api`、`filesystem`
@@ -3008,7 +3062,7 @@ go test -race -run '^TestSourceStatus' ./modules/mail/cloudrelay
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-046`、`MAILMOD-R-048`、`MAILMOD-R-056`、`MAILMOD-R-059`、`MAILMOD-R-072`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:406d4e2da09b8f428f82f02f038ce6c7900bc0e432766388daa1b4dfb6a0b7da`
-- 实现复核摘要：`sha256:56808cde13db09c44d3727ad06184dcc6c6aec126e81c75b9805bb75978a9c63`
+- 实现复核摘要：`sha256:09963c4c976a488f83e98211b23e0ec772108f2e9c7fb5442104be08cef73f33`
 - Fixture：私有配置、隔离来源目录、受控 TLS 与 NAS 通知处理器
 - 目标能力：`filesystem`、`https`
 - Oracle 来源：`api`、`filesystem`
@@ -3059,7 +3113,7 @@ go test -race -run '^TestRuntime|^TestRunRuntimeFile' ./modules/mail/cloudrelay
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-041`、`MAILMOD-R-052`、`MAILMOD-R-062`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:9c1ecccb5a5a508ca6ad58637770caa1eb386f36414bd72a061d6774408782fd`
-- 实现复核摘要：`sha256:46ed85d0d3af89330c2606514d613c5b1f675364ad3cfc01827186367659b626`
+- 实现复核摘要：`sha256:215dbe24a624123df56ac8737f73da9f3c1620430560815e4da16ddecfcaa620`
 - Fixture：隔离来源目录、本机 SMTP 和合成 TLS 证书
 - 目标能力：`filesystem`、`smtp`
 - Oracle 来源：`api`、`filesystem`
@@ -3163,7 +3217,7 @@ go test -race -run '^TestPendingRecovery' ./modules/mail/cloudrelay
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-041`、`MAILMOD-R-052`、`MAILMOD-R-056`、`MAILMOD-R-058`、`MAILMOD-R-059`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:a5aef58bd91cc51c4d62caddd80c55d3a1b873a63c02701bfbb0587d63b1e1c4`
-- 实现复核摘要：`sha256:77ef7ab02191c47c7c6878452b56453e2a24523a293f67082b041f4a51a90ce8`
+- 实现复核摘要：`sha256:2f916df75d96083544a72acfe372653c02fd2128e06f7c55fab5c36c26b11c34`
 - Fixture：隔离来源账本、SMTP 和 HTTPS 回环监听、通知登记替身
 - 目标能力：`filesystem`、`smtp`、`https`
 - Oracle 来源：`api`、`filesystem`
@@ -3369,7 +3423,7 @@ go test -race -run '^TestRelayInstall' ./modules/mail/cloudflare/installer
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-046`、`MAILMOD-R-048`、`MAILMOD-R-062`、`MAILMOD-R-072`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:ee969a5ce53ac46d45cdf1fae8bf8c8f918dc430e5dc504f2365651c204114da`
-- 实现复核摘要：`sha256:4f5773db7529114c6b349593c417e6b973de1870b37b914e53d6ea8f65f577fa`
+- 实现复核摘要：`sha256:62f54ea98b7c2ac6f1bc0f3a83bbd504b9435c403b8b3ecb7583daae67e3995d`
 - Fixture：合成凭据、受控 TLS 来源、管理员会话和隔离工作区
 - 目标能力：`filesystem`、`https`
 - Oracle 来源：`filesystem`、`api`
@@ -3476,7 +3530,7 @@ go test -race -run '^TestInstallPreflight' ./modules/mail/cloudrelay
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-072`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:6b5aa12519479d68b368a59cc71934d417185eb093f3e5ceb24216321d8cdc5a`
-- 实现复核摘要：`sha256:f2a1c8dbab89a04b3fbd15d3bc43cbefe95fb42839590a57ee46ae2ea8faea7d`
+- 实现复核摘要：`sha256:5dfb0ebc7ebdb4718b3074ce372e5942082234d9d03305a3129496c0db1686cc`
 - Fixture：合成私有配置、回环端口、自签证书及临时目录
 - 目标能力：`filesystem`、`network`
 - Oracle 来源：`filesystem`、`api`
@@ -3527,7 +3581,7 @@ go test -race -run '^TestPrepareInstall' ./modules/mail/cloudrelay
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-072`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:6b5aa12519479d68b368a59cc71934d417185eb093f3e5ceb24216321d8cdc5a`
-- 实现复核摘要：`sha256:37ffe20ae68797040529a63aaf578098721df43c359ef3810b175b1ef40856c9`
+- 实现复核摘要：`sha256:584d18e5bb599d8e8baf092a2bf4655ae4c8583837c9c86287a39e80535e4a5a`
 - Fixture：Linux systemd 临时单元、动态用户、合成凭据和回环 SMTP/HTTPS
 - 目标能力：`filesystem`、`network`
 - Oracle 来源：`filesystem`、`api`
@@ -3553,6 +3607,8 @@ go test -race -run '^TestPrepareInstall' ./modules/mail/cloudrelay
 - 重启后保留已接收原文，不依赖外部网络
 - 状态路径不接受越界或数据目录符号链接
 - 真实固定服务的主地址、同箱别名和独立邮箱在 SMTP 及重启后维持原文与归属
+- systemd凭据兼容服务UID私有文件及root所有的受限ACL；只读内存文件系统、单链接、固定目录与初始化前后同配置核验不可省略
+- 普通0440配置、可写文件系统、额外ACL身份、组或其他用户权限、符号链接和配置漂移均不能被systemd兼容路径放行
 
 反例与故障路径：
 
@@ -3566,14 +3622,14 @@ go test -race -run '^TestPrepareInstall' ./modules/mail/cloudrelay
 执行入口：
 
 ```bash
-go test -race -run '^TestSystemdRuntime' ./modules/mail/cloudrelay
+go test -race -run '^TestSystemd(Runtime|Credential)' ./modules/mail/cloudrelay
 bash test-env/scripts/mail-relay-systemd-isolated.sh BUNDLE_DIRECTORY
 ```
 
 有效性验证入口：
 
 ```bash
-go test -race -run '^TestSystemdRuntime' ./modules/mail/cloudrelay
+go test -race -run '^TestSystemd(Runtime|Credential)' ./modules/mail/cloudrelay
 bash test-env/scripts/mail-relay-systemd-isolated.sh BUNDLE_DIRECTORY
 ```
 
@@ -4098,7 +4154,7 @@ go test -race -run '^TestMailVPS' ./internal/api/httpapi ./cmd/anasd
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-072`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:6b5aa12519479d68b368a59cc71934d417185eb093f3e5ceb24216321d8cdc5a`
-- 实现复核摘要：`sha256:6d799969480a85308597f9ae1896ce5a588698e60287a49cef77d6efef22c99f`
+- 实现复核摘要：`sha256:8a7a989111069dd3d34191be01dc3707dbbe44a138c6624c014761dabfc87d5d`
 - Fixture：隔离目录与合成凭据、受控授权或浏览器替身
 - 目标能力：`filesystem`、`network`
 - Oracle 来源：`filesystem`、`api`
@@ -4489,20 +4545,23 @@ node test-env/fixtures/mail-vps-notification-live/run.mjs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-041`、`MAILMOD-R-052`、`MAILMOD-R-056`、`MAILMOD-R-057`、`MAILMOD-R-058`、`MAILMOD-R-059`、`MAILMOD-R-062`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:3b5b55bd51803567be020deada5cfc2765670cd349dc46b18b432a4094d446a2`
-- 实现复核摘要：`sha256:db392d258405454792dbdd6967d21ae25e854866923d724810009638a76919d3`
+- 实现复核摘要：`sha256:af06d848c93377bc58a5ac98dba9df4f37241ae310ed8cc84e63a9916f63a9f2`
 - Fixture：finance 专用隔离 Docker daemon 的正式 VPS 来源、PostgreSQL、DMS 及 Roundcube；另提供显式启用的 OSA 来源跨主机 TLS 隧道夹具
 - 目标能力：`database`、`smtp`、`https`、`docker`、`ssh`
 - Oracle 来源：`api`、`database`、`network`、`runtime`
 - 有效性证明：`counterexample`
-- 有效性证据：邮件使用伪造 To 且对来源重复扫描；可显式关闭通知入口验证定时补取。跨主机子例通过临时 HTTPS 与受限隧道连接隔离组件；它不等同整台 NAS 离线，也不验证 Cloudflare 公开转发或真实 AD。
+- 有效性证据：邮件使用伪造 To 且对来源重复扫描；可显式关闭通知入口验证定时补取。跨主机子例通过临时 HTTPS 与受限隧道连接隔离组件；它不等同整台 NAS 离线，也不验证 Cloudflare 公开转发或真实 AD。 D80单一显式PG/TLS组件已形成schema39完整输入、严格fresh DB前置和3775/450独立预算；correction-r2仅移除合成owner构造中无关的逐表cleanup注册，原断言逐字保留。direct另两叶已冻结2847输入/2501选入、Linux编译通过并有5245/450独立合同；cutover与direct三项均0实际PG。它们不能替代尚待迁移/执行的native夹具或原全部公开路径。
 - 超时：`12m`
 - 敏感数据：仅使用合成身份和测试密钥；私有测试结果不含业务邮件
 
 前置条件：
 
 - 显式提供测试制品和专用 daemon，业务容器不参与
-- 以合成目录和地址验证主箱、别名和附加箱；普通子例不使用公网邮件 DNS；公网联合子例须显式配置隔离测试域及受限凭据，来源切换子例要求仅含隔离数据库 DSN 的私有 MAIL_STORE_TEST_CONFIG
+- 以合成目录和地址验证主箱、别名和附加箱；普通子例不使用公网邮件 DNS；公网联合子例须显式配置隔离测试域及受限凭据，显式来源切换 PG/TLS 组件须设置 MAIL_INGRESS_EXPLICIT_CUTOVER_TEST=1，并使用0700目录内0600 MAIL_STORE_TEST_CONFIG；JSON同时含私有dsn及anas.mail-T080-owned-fresh-pg/v1精确case/function、数据库/role/OID和实际PG启动时间，拒绝仅有通用DSN的共享夹具
 - 跨主机子例须使用已授权的测试包及两台目标；普通子例的 OSA 仅回环监听，公网联合子例使用限时隔离 SMTP 监听，临时 HTTPS 通知只接受签名请求
+- 仅 TestPostgreSQLWorkerToForwardCutoverPreservesOldUntilVerified 的独立组件合同为：真实新建空anas_mail_model_1025与随机专用role；原600秒Go、630秒owner、720秒case、10秒内部只读fresh guard均保留；全准入3775秒含正常close1945，post-release450另列，实际bootstrap耗时必须先扣。该预算不替代本例其它native/public子场景。
+- 该显式PG/TLS组件采用D80 correction-r2单一helper修正、原compile-r6完整2846输入派生和schema39；仅Linux编译完成，PG仍NOT_EXECUTED。另两个direct PG顶层采用独立冻结两叶及各自fresh夹具；共享native兼容接线仍待验，以上组件不得代替原DMS、IMAP、Roundcube、跨主机或公网全部要求。
+- 两个direct PG原函数须MAIL_INGRESS_DIRECT_PG_TEST=1；0700目录内0600严格config同时含dsn与t080_direct_owned_fresh_pg（anas.mail-T080-direct-owned-fresh-pg/v1），function必须等当前精确顶层，每项独立新库/随机role/Go进程。两项完整5245秒加post-release450，单项3775秒；每项原600/630/720秒和10秒内部fresh guard不缩。该owner schema/flag与cutover组件不同，不得互换输入或把两个ELF任意选函数拼组。
 
 执行步骤：
 
@@ -4516,7 +4575,7 @@ node test-env/fixtures/mail-vps-notification-live/run.mjs
 - 显式开启转发子例时，以真实 DMS 应用新投影、正式 VPS 转发目标和受控待验证结果验证 SMTP 收件、通知、IMAP 与 Roundcube；非真实 Cloudflare 验证信
 - 显式关闭通知隧道并停止消费，核验真实 Worker 通知失败和原文留存，保持断连至少 70 秒后恢复取信并检查去重
 - 显式启用跨主机子例时，由 OSA 正式来源接收同一批合成邮件并通知 finance；以正式协调器、DMS 回执、IMAP 和 Roundcube 验证分箱及去重
-- 以实际 PG、来源路由处理器和受控 Cloudflare TLS 替身验证 Worker 与转发 VPS 双向切换、两个转发 VPS 切换、待验证、漂移阻断及删除响应丢失后的协调器重建
+- 以显式 Reserve/Configure/E 准入和原操作ID步骤，在实际 PG、来源路由处理器与受控 Cloudflare TLS 替身中验证 Worker 与转发 VPS 双向切换、两个转发 VPS 切换、待验证、漂移阻断及删除响应丢失后的只读协调；正常 Synchronize 不再替代显式切换。Core/DNS/publicSMTP/native 前置为有界组件替身，不作为真实公网证明
 - 显式启用公网联合子例：先完成 finance PG 的路由登记并回读 OSA 来源，确认目标后仅将两条消息标识传给 finance，再验证测试邮件的 DMS 回执、IMAP 和 Roundcube；预备模式只验证路由及中断清理
 
 可观察断言：
@@ -4551,7 +4610,9 @@ go test ./modules/mail/service -run '^TestCloudflareVPSFixture'
 go test ./modules/mail/service -run '^TestPostgreSQLVPSFixtureProtectsVerification$'
 go test ./modules/mail/service -run '^TestNativePublicVPS'
 node test-env/fixtures/mail-cloudflare-vps-forward-live/native-signal.test.mjs
-go test ./modules/mail/service -run '^TestPostgreSQLWorkerToForwardCutoverPreservesOldUntilVerified$'
+go test ./modules/mail/service -count=1 -timeout=10m -run '^TestPostgreSQLWorkerToForwardCutoverPreservesOldUntilVerified$'
+go test ./modules/mail/service -count=1 -timeout=10m -run '^TestPostgreSQLDirectVPSRouteCoordinator$'
+go test ./modules/mail/service -count=1 -timeout=10m -run '^TestPostgreSQLLocalReadinessWaitsForAllSources$'
 ```
 
 有效性验证入口：
@@ -4565,7 +4626,7 @@ python3 test-env/scripts/server-mail-dms-runtime-e2e.py
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-046`、`MAILMOD-R-072`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:a72b1d6c7279f1787f5d3c487f53e53a4c84fe9346cc9849c32ec3263203b641`
-- 实现复核摘要：`sha256:bd31993881241cf1c000f8e008a239f04b65688adfcc3b784567cdbb9d6a7a24`
+- 实现复核摘要：`sha256:d3dcb2bd350415a79ab44177b49cbe82d474bb1dc950b72439622e7edde16b42`
 - Fixture：私有目录、真实 Unix 套接字和受控 TLS、服务令牌及工作区
 - 目标能力：`filesystem`、`network`、`https`
 - Oracle 来源：`api`、`filesystem`、`network`
@@ -4638,7 +4699,7 @@ go test -race ./cmd/anasd ./internal/api/httpapi ./internal/consoleconfig ./modu
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-043`
 - 需求复核摘要：`sha256:a90844c12a151b7c7b7fa36b3825367c939a78e53c5f2f0ae15ad076661d1691`
-- 实现复核摘要：`sha256:664c38cca1cb7aea6ffe581da80e8e90a8292920961c2b188be7edda83f390dc`
+- 实现复核摘要：`sha256:23390cfe4d8c34f21b1d52ae7e6bcc6f8b292c488523cd96a73d84fe518867a8`
 - Fixture：finance 专用隔离 Docker、固定 DMS 与 Roundcube、合成目录和邮箱；仅显式启用时使用受限 Resend 测试凭据及用户控制的收件箱
 - 目标能力：`database`、`smtp`、`https`、`docker`、`ssh`
 - Oracle 来源：`api`、`database`、`network`、`runtime`
@@ -4695,7 +4756,7 @@ go test ./modules/mail/service -run ^TestRoundcubeNativeMailProtocol$
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-035`
 - 需求复核摘要：`sha256:240cfe87748bc9f1110006dc5e0deb5688eab68d7225c55abcdf999f8c45e122`
-- 实现复核摘要：`sha256:0e1198f0e0266fc4c806740c6b0ca5de9ea393680ac5ef6cde454669ba849151`
+- 实现复核摘要：`sha256:8b7b1b3ce98c58e831b4013ac760b74842e9fdf5a20784ab27ed811b916769c4`
 - Fixture：独立模拟 Compose 停机事务；明确启用时在 finance 专用 Docker daemon 的无网络临时容器验证
 - 目标能力：`filesystem`、`docker`、`ssh`
 - Oracle 来源：`filesystem`、`runtime`
@@ -4722,6 +4783,8 @@ go test ./modules/mail/service -run ^TestRoundcubeNativeMailProtocol$
 - 正在运行、暂停、重启中、未知和坏 JSON 均不能证明已停止
 - 实际容器停机后回读退出状态，恢复只重启原先运行的容器
 - 停止前后模块清单变化不能作为成功备份
+- Compose停止成功后状态短暂仍为running时有限复查；必须观察到所有容器exited／created才捕获，持续运行或异常仍拒绝
+- 镜像恢复清单包含未启用profile中的初始化服务；其配置镜像与仍在运行服务相同时使用已捕获的实际旧镜像ID，不能跟随已变动标签
 
 反例与故障路径：
 
@@ -4738,10 +4801,2740 @@ go test ./modules/mail/service -run ^TestRoundcubeNativeMailProtocol$
 ```bash
 go test -race ./internal/runner -run ^TestBackupStop
 python3 test-env/fixtures/mail-vps-native/backup_stop.py /absolute/private-fixture-directory EXPECTED_SHA256
+go test ./internal/runner -run "^Test(BackupStop|SnapshotImage)" -count=1
 ```
 
 有效性验证入口：
 
 ```bash
 go test -race ./internal/runner -run ^TestBackupStop
+```
+
+## `MAILMOD-T-084` 真实 LDAPS 附加箱默认地址切换前置及固定 Samba 制品校验
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-003`、`MAILMOD-R-004`、`MAILMOD-R-007`、`MAILMOD-R-014`、`MAILMOD-R-016`、`MAILMOD-R-033`、`MAILMOD-R-068`
+- 需求复核摘要：`sha256:73fbd570a8b5d56fbf486a6a071a42d3060bad9f286b2c730b4d4d27a7485794`
+- 实现复核摘要：`sha256:cad1fb3ffecdc3521fec3ecfdab1ed32c80911ffb2f3e2e1c7307938fccbbefc`
+- Fixture：明确授权隔离 Docker 内新建 MAILSCHEMA.INVALID Samba；原有真实 LDAPS 夹具、当前 portal 测试 ELF、受限地址写入绑定和独立只读 Mail 绑定。仅默认地址切换前置，不包含跨人员旧址移交、真实 IAM、PG/DMS/Roundcube 下游或邮件历史验收。
+- 目标能力：`ssh`、`docker`、`tls`、`filesystem`
+- Oracle 来源：`database`、`api`、`runtime`、`error-contract`
+- 有效性证明：`fault-injection`
+- 有效性证据：真实 LDAP 写入后由独立只读 Mail 绑定及原始属性回读；五写边界乘两种中断为十子项，以新连接恢复并核对持久归属。固定镜像负例运行真实脚本但 Docker 为进程替身，范围与实际执行基线在配对计划分别记录。
+- 超时：`15m`
+- 敏感数据：仅新建合成目录和随机测试凭据；不读取业务邮件、账号或会话，原始日志和秘密不入 Git
+
+前置条件：
+
+- 使用全新 anas-mail-schema-test- 目录、明确隔离 Docker socket/root、合成账号及私有 0600 输入；不连接业务目录
+- MAIL_PRIMARY_TEST_BINARY 指向本轮源码冻结后编译的 Linux amd64 portal-primary.test；真实测试缺少配置而 skip 时，本用例记 blocked/unexecuted，不能因进程退出 0 而判通过
+- Samba 只接受固定 manifest 1d110032df763dd0ba7d1dbe233f4b4f40468322eb49f779677bbfa89a62333e 或其已验证 amd64 config c89323fcdfd63312bf2429a973e990b7eb780278740f28abb75d2ccad371077f；同名标签的新制品不被接受
+
+执行步骤：
+
+- 沿用真实 schema/ACL/人员建号夹具，新建一个附加箱及同箱个人别名，经 Mail 地址适配器把该别名设为默认地址，回读实际 LDAP 及独立只读绑定
+- 重放原操作，确认箱 ID、系统主地址和地址归属稳定；移除降级为别名的旧默认地址后回读保留占用
+- 拒绝主箱、当前默认地址、同人其他箱别名、保留地址、他人箱、未占用地址、受保护地址、陈旧版本及受控撤权回调，回读双方目录无变化
+- 在五个真实 LDAP 修改边界分别注入写前中断与提交回执丢失；核对持久待恢复操作、拒绝重叠写入，关闭旧连接后用新 LDAPS 绑定重放并收敛
+- 运行实际 bootstrap/schema 脚本的进程夹具，固定 manifest/config 均越过身份门槛；新同名镜像、任意 ID、空值和非法值在 build/容器/秘密生成前拒绝
+
+可观察断言：
+
+- 实际附加箱保持原 ID 和 owner，主箱默认及人员 mail 不变；新默认的 claim 为 active/additional，旧默认为同箱 active/alias，proxyAddresses 各一项
+- 旧默认作为普通别名移除后仅变 retained，claim 不释放、不转属；新默认继续有效，原操作重放不重复建箱
+- 错误箱、受保护/保留/未占用地址、陈旧版本和受控授权拒绝均不能改变当前目录；授权回调反例不等同真实 IAM 权限验收
+- 十个故障子项必须实际到达注入边界，并在新的真实 LDAPS 连接上恢复原持久意图；结果 MailReady 始终为 false
+- 固定镜像反例必须阻止真实启动；正例只证明固定身份门槛可达，不以进程夹具替代实际 Samba 测试
+- 本例只覆盖所列需求的目录前置子集：R-004 投递/历史、R-007 并发全链路、R-014 IAM/CSRF/审计、R-016 下游许可、R-033 下游恢复及 R-068 跨人员移交仍需各自真实证据；R-068 未实现不能因默认切换通过而标完成
+
+反例与故障路径：
+
+- 错误目标或陈旧版本写入成功、箱身份改变、旧默认直接释放、待恢复期间接受其他操作均失败
+- 只看测试进程退出码、把 skip 当通过、把 LDAP 保存等同下游就绪或跨人员移交完成均失败
+- 同名 Samba 标签漂移、未知或空 inspect 身份不得进入候选构建/容器启动/秘密生成
+
+清理：
+
+- 仅移除本轮命名容器及测试 context 镜像；删除本轮私有 secrets.json/primary-live.json，保留私有证据与固定制品 SHA
+
+执行入口：
+
+```bash
+bash test-env/scripts/server-mail-directory-schema-e2e.sh addresses
+python3 test-env/scripts/test_mail_runtime_runners.py
+```
+
+有效性验证入口：
+
+```bash
+bash test-env/scripts/server-mail-directory-schema-e2e.sh addresses
+python3 test-env/scripts/test_mail_runtime_runners.py
+```
+
+## `MAILMOD-T-085` 正式Core邮件备份的停机失败、实际超时与未知状态拒绝
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-035`
+- 需求复核摘要：`sha256:240cfe87748bc9f1110006dc5e0deb5688eab68d7225c55abcdf999f8c45e122`
+- 实现复核摘要：`sha256:2fecbae04ffb12c740805c1724b202f94b08602499b5fa353df47ba48443b96e`
+- Fixture：明确授权的全新QEMU guest，真实Core安装的Mail/PostgreSQL及IAM/AD工作区；只在自有Docker项目注入stop或只读状态结果
+- 目标能力：`ssh`、`docker`、`filesystem`
+- Oracle 来源：`filesystem`、`runtime`、`error-contract`
+- 有效性证明：`fault-injection`
+- 有效性证据：四个负例使用同一真实Core入口、真实Mail工作区与实际Docker；仅指定的stop/查询返回由包装器控制，源码、制品与执行结果记录于配套计划。--help仅用于发现参数，不是验收通过。
+- 超时：`20m`
+- 敏感数据：合成独立Mail目录；私有inspect、stdout、stderr不入Git，不输出或摘要凭据
+
+前置条件：
+
+- 必须匹配QEMU和cloud-init实例ID、独立Docker socket与data root；工作区限该guest的私有scope，冻结Core ELF SHA256
+- 真实Mail三个服务与PostgreSQL运行且声明健康检查通过，没有遗留恢复事务；报告目录必须新建且0700，原始日志私有
+- 不缩短产品150秒停机时限，不修改产品、部署文件、业务凭据或物理宿主既有服务
+
+执行步骤：
+
+- 通过真实Core backup plan确认停写策略，冻结容器身份与完整配置、snapshot清单
+- 分别使自有Mail Compose stop明确失败、等待真实150秒超时、返回成功但保留实际writer运行、实际停止后查询返回未知
+- 每次调用实际Core backup create，等待原有补偿恢复全部原容器健康；恢复后才运行下一负例
+- 核对实际错误、未创建备份和快照、容器身份与配置未变及事务清理；保留首轮失败与所有私有原始命令输出
+
+可观察断言：
+
+- 四种注入必须实际到达所选Mail项目，Core退出非0并返回stop_failed，不得用夹具前置失败当通过
+- 实际超时必须返回context deadline exceeded且300秒替身自然结束标记不存在；不以测试进程自行失败冒充产品超时
+- 失败后目的地仍为空且snapshot集合不变，不能产生complete备份或状态伪成功
+- Core正常补偿恢复原容器健康，ID、Config、HostConfig、镜像与逐字段Mounts均保持原值；不遗留停机事务
+- 原始inspect含私有环境，仅保存在0700目录；公开摘要不包含凭据、Cookie、其摘要或原始命令输出
+
+反例与故障路径：
+
+- 故障未触达、wrapper自然结束、仅go单元或轻量容器结果均不能替代正式Mail/Core实测
+- 任何自有进程外层超时、恢复不完整、未知状态被当作停写或物理宿主基线变化必须保持失败，不回滚非本轮资源
+
+清理：
+
+- Core原有补偿完成后核对服务健康；包装器仅在单次子进程PATH生效，外层owner最终停止本轮工作区与guest并核对物理宿主基线；失败保留证据
+
+执行入口：
+
+```bash
+python3 test-env/scripts/server-mail-backup-stop-faults-e2e.py --vm-id OWNED_QEMU_ID --core ABSOLUTE_CORE --core-sha256 EXPECTED_SHA256 --workspace OWNED_WORKSPACE --container-prefix OWNED_PREFIX --docker-socket OWNED_SOCKET --docker-root OWNED_DOCKER_ROOT --report-root NEW_PRIVATE_REPORT_ROOT
+```
+
+有效性验证入口：
+
+```bash
+python3 test-env/scripts/server-mail-backup-stop-faults-e2e.py --vm-id OWNED_QEMU_ID --core ABSOLUTE_CORE --core-sha256 EXPECTED_SHA256 --workspace OWNED_WORKSPACE --container-prefix OWNED_PREFIX --docker-socket OWNED_SOCKET --docker-root OWNED_DOCKER_ROOT --report-root NEW_PRIVATE_REPORT_ROOT
+```
+
+## `MAILMOD-T-086` 真实空目标恢复的文件、Secret、数据库及身份冲突分层门禁
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-036`
+- 需求复核摘要：`sha256:9eff30d00433299d6e7081413f612260fcff8bdd0966a66121e833ea6c609945`
+- 实现复核摘要：`sha256:e8c48844e8b9cc0d5a0e07f9a4cd6dd6ec9093c5aaad905de24c6d950fe548d1`
+- Fixture：当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`
+- Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
+- 有效性证明：`fault-injection`
+- 有效性证据：注入仅作用于原件的独立克隆；实际 Core、PG 和 Mail 分别提供结构错误、激活错误及箱级认证结果。严格 runner 与 Core 结构合同的语义差异须保留并独立审查，不能删除原失败。
+- 超时：`45m`
+- 敏感数据：仅合成账号；Cookie、协议凭据、服务配置、SQL、LDAP 和 inspect 原始值只保存在 0700/0600 私有证据；公开报告不含秘密及其摘要
+
+前置条件：
+
+- 明确授权的全新 QEMU guest；核对 cloud-init ID、独立 Docker socket/data root、精确工作区、当前 Core/Mail ELF 及固定镜像，不连接业务 daemon
+- 私有输入为 owner-only 文件，仅用本轮合成人员和 nan.hlong.wang；同一 runtime owner 串行持有故障/恢复租约，原始响应和凭据不打印
+- 实际前置条件、首轮失败及补偿独立保存；--help、语法检查和准备失败均不计为正式验收通过
+- 原备份的 data/userdata 为真实只读 Btrfs 子卷；重试使用独立 --attempt 根目录和精确容器前缀，保留首轮失败目录，不删除旧证据重跑
+
+执行步骤：
+
+- 真实 Core 先完成原始冷备份；每个负例保留 metadata 复制与 data/userdata 的独立 Btrfs snapshot 边界，克隆完整内容/类型/模式/owner 先相等，仅注入指定故障后将克隆封回只读
+- 依次移除 Secret metadata、损坏 deployment-state、损坏真实 PG_VERSION；保留结构 restore 和正式 apply/start 两层结果及事务保护
+- 仅恢复目标的既有附加箱 owner 改为另一实际人员，保持 AD 权威不变；用双方真实 IAM 登录核对受影响箱、新凭据拒绝及未受影响主箱正控
+- 数据库激活期间仅只读观察精确目标 PostgreSQL 服务、immutable image 与已恢复数据挂载，在 Core 自动补偿前保存真实版本不兼容日志；不能以通用 credential barrier 失败代替实际损坏证据
+
+可观察断言：
+
+- 缺失 Secret 在 preflight 拒绝且目标保存状态不变；晚期失败保留 data_restore_source 并阻止 start/apply
+- 结构安装结果不等于 Mail 可用；数据库加载失败须明确定位且不能开放依赖服务
+- 身份不一致的箱保持未就绪、不向原 owner 或错误 owner 签发；其他健康主箱仍可实际登录
+- 原始备份逐文件和权限不变，失败不得被改标为完整 Mail 恢复成功
+- 原件完整保存树、子卷 ID/UUID/parent UUID 及只读属性前后不变；克隆必须为独立子卷且注入后仅指定故障路径不同
+- 数据库分支需同时证明实际 PG_VERSION 损坏已装入、原生版本不兼容、Core 在 PostgreSQL 核验阶段失败以及 Mail 未开放；允许正常补偿已删除失败候选容器，原始失败尝试仍保留
+
+反例与故障路径：
+
+- 错误在夹具准备阶段或数据库未真实损坏不能代替恢复故障
+- 不能仅凭未启动或全局 readyz 503 证明箱级权限拒绝
+
+清理：
+
+- 由 sole runtime owner 恢复实际修改的合成目录/配置并解除精确自有容器暂停；故障之间先完成恢复及正控
+- 最后通过真实 Core 停止本轮工作区、正常关闭 guest，并全量核对宿主基线；不回滚、停止或删除非本轮资源
+
+执行入口：
+
+```bash
+python3 test-env/scripts/server-mail-restore-faults-e2e.py --case CASE --attempt NEW_ATTEMPT --vm-id OWNED_QEMU_ID --core ABSOLUTE_CORE --core-sha256 EXPECTED_CORE_SHA256 --module-root FROZEN_MODULE_ROOT --docker OWNED_DOCKER --docker-sha256 EXPECTED_DOCKER_SHA256 --docker-socket OWNED_SOCKET --backup-dest OWNED_BACKUP_DEST --backup-id ACTUAL_BACKUP_ID --source-pg-info ACTUAL_PRIVATE_PRESTOP_PG_INFO
+python3 test-env/scripts/server-mail-restore-faults-e2e.py --case identity --attempt NEW_ATTEMPT --vm-id OWNED_QEMU_ID --core ABSOLUTE_CORE --core-sha256 EXPECTED_CORE_SHA256 --module-root FROZEN_MODULE_ROOT --docker OWNED_DOCKER --docker-sha256 EXPECTED_DOCKER_SHA256 --docker-socket OWNED_SOCKET --backup-dest OWNED_BACKUP_DEST --backup-id ACTUAL_BACKUP_ID --database ACTUAL_MAIL_DATABASE --identity-input ACTUAL_PRIVATE_IDENTITY_INPUT
+python3 test-env/scripts/server-mail-restore-faults-e2e.py --case identity --attempt NEW_ATTEMPT --vm-id OWNED_QEMU_ID --core ABSOLUTE_CORE --core-sha256 EXPECTED_CORE_SHA256 --module-root FROZEN_MODULE_ROOT --docker OWNED_DOCKER --docker-sha256 EXPECTED_DOCKER_SHA256 --docker-socket OWNED_SOCKET --backup-dest OWNED_BACKUP_DEST --backup-id ACTUAL_BACKUP_ID --verify-identity --fixture ACTUAL_RESTORED_FIXTURE --owner-state ACTUAL_FRESH_OWNER_PRIMARY_STATE --other-state ACTUAL_FRESH_OTHER_PRIMARY_STATE --source-state ACTUAL_OLD_ADDITIONAL_STATE --replay-helper FROZEN_HELPER --replay-helper-sha256 EXPECTED_HELPER_SHA256
+```
+
+有效性验证入口：
+
+```bash
+python3 test-env/scripts/server-mail-restore-faults-e2e.py --case CASE --attempt NEW_ATTEMPT --vm-id OWNED_QEMU_ID --core ABSOLUTE_CORE --core-sha256 EXPECTED_CORE_SHA256 --module-root FROZEN_MODULE_ROOT --docker OWNED_DOCKER --docker-sha256 EXPECTED_DOCKER_SHA256 --docker-socket OWNED_SOCKET --backup-dest OWNED_BACKUP_DEST --backup-id ACTUAL_BACKUP_ID --source-pg-info ACTUAL_PRIVATE_PRESTOP_PG_INFO
+python3 test-env/scripts/server-mail-restore-faults-e2e.py --case identity --attempt NEW_ATTEMPT --vm-id OWNED_QEMU_ID --core ABSOLUTE_CORE --core-sha256 EXPECTED_CORE_SHA256 --module-root FROZEN_MODULE_ROOT --docker OWNED_DOCKER --docker-sha256 EXPECTED_DOCKER_SHA256 --docker-socket OWNED_SOCKET --backup-dest OWNED_BACKUP_DEST --backup-id ACTUAL_BACKUP_ID --database ACTUAL_MAIL_DATABASE --identity-input ACTUAL_PRIVATE_IDENTITY_INPUT
+python3 test-env/scripts/server-mail-restore-faults-e2e.py --case identity --attempt NEW_ATTEMPT --vm-id OWNED_QEMU_ID --core ABSOLUTE_CORE --core-sha256 EXPECTED_CORE_SHA256 --module-root FROZEN_MODULE_ROOT --docker OWNED_DOCKER --docker-sha256 EXPECTED_DOCKER_SHA256 --docker-socket OWNED_SOCKET --backup-dest OWNED_BACKUP_DEST --backup-id ACTUAL_BACKUP_ID --verify-identity --fixture ACTUAL_RESTORED_FIXTURE --owner-state ACTUAL_FRESH_OWNER_PRIMARY_STATE --other-state ACTUAL_FRESH_OTHER_PRIMARY_STATE --source-state ACTUAL_OLD_ADDITIONAL_STATE --replay-helper FROZEN_HELPER --replay-helper-sha256 EXPECTED_HELPER_SHA256
+```
+
+## `MAILMOD-T-087` 真实冷备份恢复与仍有效凭据的生产启动隔离
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-037`
+- 需求复核摘要：`sha256:58ddc084d4f4c358b59888f025562c91e5b2ed0ad56f7555a40222f811f8ea90`
+- 实现复核摘要：`sha256:c4bfd816b0828e9f6fd3c7a8d5bf9cafbd75be47584f8303483c4ff7d84b46b7`
+- Fixture：当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`
+- Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
+- 有效性证明：`fault-injection`
+- 有效性证据：A 使用真实 Core 冷备份/恢复和不可变原行，B 使用同一生产 PG epoch fence 的未过期窗口。两者分开记录及评审覆盖，缺少新登录或原行变化不能关闭要求。
+- 超时：`40m`
+- 敏感数据：仅合成账号；Cookie、协议凭据、服务配置、SQL、LDAP 和 inspect 原始值只保存在 0700/0600 私有证据；公开报告不含秘密及其摘要
+
+前置条件：
+
+- 明确授权的全新 QEMU guest；核对 cloud-init ID、独立 Docker socket/data root、精确工作区、当前 Core/Mail ELF 及固定镜像，不连接业务 daemon
+- 私有输入为 owner-only 文件，仅用本轮合成人员和 nan.hlong.wang；同一 runtime owner 串行持有故障/恢复租约，原始响应和凭据不打印
+- 实际前置条件、首轮失败及补偿独立保存；--help、语法检查和准备失败均不计为正式验收通过
+
+执行步骤：
+
+- 真实 IAM/Go/Roundcube 建立 Cookie、未消费交接码及 native access/refresh；实际 IMAP/SMTP 正控，私有保存原持久行
+- A 经正式 Core 冷备份、源停止和空目标恢复；只在独立 PG 克隆诊断备份原行，原备份不变，按真实物理捕获时间判断有效期
+- 目标首次 Mail 启动后比对生产 fence 持久变化并实际重放旧 Cookie/交接/协议/refresh；当前 IAM 新登录正控
+- B 在同制品和健康依赖下实际重启 PG 与 Mail，短窗口内重放所有尚有效凭据并核对精确原行
+
+可观察断言：
+
+- 旧 Go/RC、交接及 access/refresh 不能读取、提交或换新；原始会话撤销和未用交接删除有数据库证据
+- B 所有短凭据探测完成时仍未过期，真实 IMAP/SMTP 必须明确拒绝而非网络超时
+- A 记录实际 snapshot 时间及每类凭据剩余寿命；自然过期拒绝不能单独当作主动撤销证明
+- 新 IAM 准入可正常使用原归属箱，业务投影不因凭据隔离被清空
+
+反例与故障路径：
+
+- 不延长 TTL、不改时钟、不手工创建授权行、不以 Docker save 替身缩短冷备份
+- A 捕获有效性不足保留失败及因果限制，B 不伪装成完整冷恢复
+
+清理：
+
+- 由 sole runtime owner 恢复实际修改的合成目录/配置并解除精确自有容器暂停；故障之间先完成恢复及正控
+- 最后通过真实 Core 停止本轮工作区、正常关闭 guest，并全量核对宿主基线；不回滚、停止或删除非本轮资源
+
+执行入口：
+
+```bash
+node test-env/playwright/mail-restore-replay.mjs
+python3 test-env/scripts/server-mail-restore-replay-e2e.py capture --fixture OWNED_FIXTURE --output NEW_PRIVATE_OUTPUT
+python3 test-env/scripts/server-mail-restore-replay-e2e.py restart-fence --fixture OWNED_FIXTURE --state ACTUAL_PRIVATE_STATE --output NEW_PRIVATE_OUTPUT
+```
+
+有效性验证入口：
+
+```bash
+node test-env/playwright/mail-restore-replay.mjs
+python3 test-env/scripts/server-mail-restore-replay-e2e.py capture --fixture OWNED_FIXTURE --output NEW_PRIVATE_OUTPUT
+python3 test-env/scripts/server-mail-restore-replay-e2e.py restart-fence --fixture OWNED_FIXTURE --state ACTUAL_PRIVATE_STATE --output NEW_PRIVATE_OUTPUT
+```
+
+## `MAILMOD-T-088` 两种真实 IAM 原生退出及 IAM 故障期间的本地退出
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-024`、`MAILMOD-R-025`、`MAILMOD-R-032`
+- 需求复核摘要：`sha256:b30fa60a4e48cf87e28e9d1191a58ba335aba6e56da2377c536537db5c3ae9da`
+- 实现复核摘要：`sha256:2c367157a64c3b9e6e56635d00fbee1a7dd677ee39910aa3d3d622fa2041e0bb`
+- Fixture：当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`
+- Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
+- 有效性证明：`fault-injection`
+- 有效性证据：同人第二个独立实际登录为未受影响正控；精确暂停实际 IAM 为故障反例。双方 provider 单独记录，不复制另一环境结论。
+- 超时：`20m`
+- 敏感数据：仅合成账号；Cookie、协议凭据、服务配置、SQL、LDAP 和 inspect 原始值只保存在 0700/0600 私有证据；公开报告不含秘密及其摘要
+
+前置条件：
+
+- 明确授权的全新 QEMU guest；核对 cloud-init ID、独立 Docker socket/data root、精确工作区、当前 Core/Mail ELF 及固定镜像，不连接业务 daemon
+- 私有输入为 owner-only 文件，仅用本轮合成人员和 nan.hlong.wang；同一 runtime owner 串行持有故障/恢复租约，原始响应和凭据不打印
+- 实际前置条件、首轮失败及补偿独立保存；--help、语法检查和准备失败均不计为正式验收通过
+
+执行步骤：
+
+- 每种 provider 由原生密码登录建立同一人的两个独立 IAM/Go/RC 会话，确认人员相同、Go Cookie 不同
+- 仅在 IAM 端执行真实 logout，监测不得偷调用 Mail logout；检查旧 Go/RC 和新 IAM 登录
+- 单独暂停精确 IAM 容器，再从 Mail 执行本地退出；恢复 IAM 后重放原 Cookie
+
+可观察断言：
+
+- 原生 IAM 退出撤销对应 Mail/RC 会话，新登录要求重新 IAM 认证
+- IAM 不可用时本地退出仍成功失效且恢复 IAM 不复活旧 Cookie
+- 同人另一独立真实登录保持 Go/RC 可用，不以复制 Cookie 当第二会话
+- Roundcube 正控同时检查实际 Cookie、非空 opaque user_id、mail task 和邮件列表，匿名 200 不算认证
+
+反例与故障路径：
+
+- 错误 Cookie 名、数值 user_id 假设或未实际触发退出属于准备错误
+- 仅一个 provider 或只测 Mail→IAM 不能替代双 provider 反向链路
+
+清理：
+
+- 由 sole runtime owner 恢复实际修改的合成目录/配置并解除精确自有容器暂停；故障之间先完成恢复及正控
+- 最后通过真实 Core 停止本轮工作区、正常关闭 guest，并全量核对宿主基线；不回滚、停止或删除非本轮资源
+
+执行入口：
+
+```bash
+node test-env/playwright/mail-formal-sso.mjs --iam-logout
+node test-env/playwright/mail-formal-sso.mjs --iam-outage
+```
+
+有效性验证入口：
+
+```bash
+node test-env/playwright/mail-formal-sso.mjs --iam-logout
+node test-env/playwright/mail-formal-sso.mjs --iam-outage
+```
+
+## `MAILMOD-T-089` 真实地址管理及 DMS 恢复后的同页邮箱就绪
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-003`、`MAILMOD-R-005`、`MAILMOD-R-006`、`MAILMOD-R-014`、`MAILMOD-R-015`、`MAILMOD-R-017`
+- 需求复核摘要：`sha256:c89477af891389414260925439d8bd9ae7410633eadc6db051e83dff28ea3f33`
+- 实现复核摘要：`sha256:e61f538ff694d76d13cb0984bf832d18ddea166e8ea0a1a947c6929c6a2a7895`
+- Fixture：当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`
+- Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
+- 有效性证明：`fault-injection`
+- 有效性证据：真实 DMS 暂停加真实 AD 新配置版本构造稳定未就绪状态，恢复后的 DOM/按钮/实际 RC 提供正控；受控接口回归单独标注。
+- 超时：`20m`
+- 敏感数据：仅合成账号；Cookie、协议凭据、服务配置、SQL、LDAP 和 inspect 原始值只保存在 0700/0600 私有证据；公开报告不含秘密及其摘要
+
+前置条件：
+
+- 明确授权的全新 QEMU guest；核对 cloud-init ID、独立 Docker socket/data root、精确工作区、当前 Core/Mail ELF 及固定镜像，不连接业务 daemon
+- 私有输入为 owner-only 文件，仅用本轮合成人员和 nan.hlong.wang；同一 runtime owner 串行持有故障/恢复租约，原始响应和凭据不打印
+- 实际前置条件、首轮失败及补偿独立保存；--help、语法检查和准备失败均不计为正式验收通过
+
+执行步骤：
+
+- 真实页面新增本人主箱别名和独立邮箱，核对受保护入口及主地址/伪造 owner 拒绝
+- 暂停真实 DMS 后通过实际地址表单生成新目录版本，确认页面 pending 与打开按钮禁用
+- 恢复同一 DMS，停留原页面等待实际投影就绪后自动启用并进入 Roundcube，使用可见返回管理入口
+- 受控 Chrome 补 pending 轮询及 logout 后在途旧响应不恢复邮箱数据
+
+可观察断言：
+
+- 只有目录和实际下游确认后才开放；同页自动就绪不能靠 reload 或 force click
+- 新增附加箱不改变人员主地址，不产生额外登录人员或密码
+- 首次实际 UI 缺陷和修复前失败保留；不同故障前提不能混记通过
+
+反例与故障路径：
+
+- 只有一次短暂 API pending 而页面已恢复不构成稳定故障测试
+- 退出后的旧 API 响应不能重新渲染邮箱或续开轮询
+
+清理：
+
+- 由 sole runtime owner 恢复实际修改的合成目录/配置并解除精确自有容器暂停；故障之间先完成恢复及正控
+- 最后通过真实 Core 停止本轮工作区、正常关闭 guest，并全量核对宿主基线；不回滚、停止或删除非本轮资源
+
+执行入口：
+
+```bash
+node test-env/playwright/mail-formal-sso.mjs --management
+node test-env/playwright/mail-formal-sso.mjs --management-resume
+node test-env/playwright/mail-home-ui.test.mjs
+```
+
+有效性验证入口：
+
+```bash
+node test-env/playwright/mail-formal-sso.mjs --management
+node test-env/playwright/mail-formal-sso.mjs --management-resume
+node test-env/playwright/mail-home-ui.test.mjs
+```
+
+## `MAILMOD-T-090` 原生凭据轮换、发件身份和真实目录撤权矩阵
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-011`、`MAILMOD-R-012`、`MAILMOD-R-013`、`MAILMOD-R-016`、`MAILMOD-R-023`、`MAILMOD-R-025`
+- 需求复核摘要：`sha256:e7023830429ac6c54f3cf45a6952d2e89dc74dd4e137778ae2534893f531f8d9`
+- 实现复核摘要：`sha256:e7e87b623c096aad133ae3aba4ecf26ba0b67ade5f58630fa360017a5b248bc7`
+- Fixture：当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`
+- Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
+- 有效性证明：`fault-injection`
+- 有效性证据：实际 LDAP 网络写入和真实原生连接构成反例；同机未受影响人员是并行正控，持久撤销和恢复后的新旧登录分开证明。
+- 超时：`40m`
+- 敏感数据：仅合成账号；Cookie、协议凭据、服务配置、SQL、LDAP 和 inspect 原始值只保存在 0700/0600 私有证据；公开报告不含秘密及其摘要
+
+前置条件：
+
+- 明确授权的全新 QEMU guest；核对 cloud-init ID、独立 Docker socket/data root、精确工作区、当前 Core/Mail ELF 及固定镜像，不连接业务 daemon
+- 私有输入为 owner-only 文件，仅用本轮合成人员和 nan.hlong.wang；同一 runtime owner 串行持有故障/恢复租约，原始响应和凭据不打印
+- 实际前置条件、首轮失败及补偿独立保存；--help、语法检查和准备失败均不计为正式验收通过
+
+执行步骤：
+
+- 以实际 IAM 派生凭据测自然过期和 refresh 轮换，新旧 IMAP/SMTP 认证分别核对
+- 真实暂停 Mail 或 PG，验证新认证及已认证 SMTP 连接的新提交拒绝，再恢复正控
+- 主地址/本箱别名发送正控；他人地址、同人另一箱和已移除别名分别测试 MAIL FROM 与可见 From
+- 仅对专用 APP_mail 人员执行真实 LDAP 禁用、直接退组、嵌套退组与最后删除；保留既有 IMAP/SMTP 连接和另一人正控
+- 可逆准入恢复后旧 Cookie/handoff/native 不复活，新的真实 IAM 登录重新正控
+- 一个代表性 disable 分支先由专用普通人员通过正常可见表单创建唯一附加箱，再分别实际登录主箱和附加箱，在同一 LDAP commit 下同时核对两箱六条访问通道；其他三个触发保持原矩阵
+
+可观察断言：
+
+- 拒绝来自认证/授权，不把 TLS/连接超时算显式拒绝；按真实 LDAP commit 时刻计算健康依赖下 60 秒撤权
+- 同时测 Go、RC、原 IMAP 读取、原 SMTP 新提交及新 IMAP/SMTP 认证，记录票据未过期和依赖 StartedAt
+- RC 302 还须原实际 session 行失效，单独跳转不能代替完整撤销
+- 未受影响用户旧会话/原连接继续有效；邮件只提交给已确认本轮合成自收地址
+- 双箱见证必须同一个真实人员、不同 mailbox_id 和真实会话，两箱凭据在撤权完成时均未过期且持久 parent 授权已失效；不把其他人的正控算成同人第二箱实测
+
+反例与故障路径：
+
+- 目标人员若还经 APP_all/Admins 准入不能作为退组负例
+- 不能靠重启依赖、等待凭据过期或新建替身会话冒充目录撤权
+
+清理：
+
+- 由 sole runtime owner 恢复实际修改的合成目录/配置并解除精确自有容器暂停；故障之间先完成恢复及正控
+- 最后通过真实 Core 停止本轮工作区、正常关闭 guest，并全量核对宿主基线；不回滚、停止或删除非本轮资源
+
+执行入口：
+
+```bash
+python3 test-env/scripts/server-mail-native-authorization-e2e.py --case CASE --fixture OWNED_FIXTURE --state ACTUAL_PRIVATE_STATE --replay-helper FROZEN_HELPER --replay-helper-sha256 EXPECTED_SHA256 --output NEW_PRIVATE_OUTPUT
+python3 test-env/scripts/server-mail-sender-policy-e2e.py --case CASE --fixture OWNED_FIXTURE --state ACTUAL_PRIVATE_STATE --replay-helper FROZEN_HELPER --replay-helper-sha256 EXPECTED_SHA256 --native-runner FROZEN_NATIVE_RUNNER --native-runner-sha256 EXPECTED_NATIVE_SHA256 --management-input ACTUAL_MANAGEMENT_INPUT --peer-state ACTUAL_PEER_STATE --output NEW_PRIVATE_OUTPUT
+python3 test-env/scripts/server-mail-directory-revocation-e2e.py --case CASE --fixture OWNED_FIXTURE --state ACTUAL_PRIVATE_STATE --replay-helper FROZEN_HELPER --replay-helper-sha256 EXPECTED_SHA256 --native-runner FROZEN_NATIVE_RUNNER --native-runner-sha256 EXPECTED_NATIVE_SHA256 --directory-input ACTUAL_DIRECTORY_INPUT --peer-state ACTUAL_PEER_STATE --output NEW_PRIVATE_OUTPUT
+node test-env/playwright/mail-owned-additional-create.mjs ACTUAL_DISPOSABLE_PERSON_BROWSER_INPUT NEW_PRIVATE_OUTPUT
+python3 test-env/scripts/server-mail-directory-revocation-e2e.py --case disable --fixture OWNED_FIXTURE --state ACTUAL_PRIVATE_STATE --replay-helper FROZEN_HELPER --replay-helper-sha256 EXPECTED_SHA256 --native-runner FROZEN_NATIVE_RUNNER --native-runner-sha256 EXPECTED_NATIVE_SHA256 --directory-input ACTUAL_DIRECTORY_INPUT --peer-state ACTUAL_PEER_STATE --output NEW_PRIVATE_OUTPUT --additional-state ACTUAL_SAME_PERSON_ADDITIONAL_STATE
+```
+
+有效性验证入口：
+
+```bash
+python3 test-env/scripts/server-mail-native-authorization-e2e.py --case CASE --fixture OWNED_FIXTURE --state ACTUAL_PRIVATE_STATE --replay-helper FROZEN_HELPER --replay-helper-sha256 EXPECTED_SHA256 --output NEW_PRIVATE_OUTPUT
+python3 test-env/scripts/server-mail-sender-policy-e2e.py --case CASE --fixture OWNED_FIXTURE --state ACTUAL_PRIVATE_STATE --replay-helper FROZEN_HELPER --replay-helper-sha256 EXPECTED_SHA256 --native-runner FROZEN_NATIVE_RUNNER --native-runner-sha256 EXPECTED_NATIVE_SHA256 --management-input ACTUAL_MANAGEMENT_INPUT --peer-state ACTUAL_PEER_STATE --output NEW_PRIVATE_OUTPUT
+python3 test-env/scripts/server-mail-directory-revocation-e2e.py --case CASE --fixture OWNED_FIXTURE --state ACTUAL_PRIVATE_STATE --replay-helper FROZEN_HELPER --replay-helper-sha256 EXPECTED_SHA256 --native-runner FROZEN_NATIVE_RUNNER --native-runner-sha256 EXPECTED_NATIVE_SHA256 --directory-input ACTUAL_DIRECTORY_INPUT --peer-state ACTUAL_PEER_STATE --output NEW_PRIVATE_OUTPUT
+```
+
+## `MAILMOD-T-091` 真实地址权限、并发占用、历史保留及中断重试
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-002`、`MAILMOD-R-003`、`MAILMOD-R-004`、`MAILMOD-R-005`、`MAILMOD-R-006`、`MAILMOD-R-007`、`MAILMOD-R-014`、`MAILMOD-R-016`、`MAILMOD-R-017`、`MAILMOD-R-033`、`MAILMOD-R-067`
+- 需求复核摘要：`sha256:a762ac98a4171ccf7ab3cdff819ef0c27772be800735371507ae88303bce7f1a`
+- 实现复核摘要：`sha256:175070cf79f67cafe3746567d72904a638070b82158b430109fbaa08dcaa3b20`
+- Fixture：当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`
+- Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
+- 有效性证明：`fault-injection`
+- 有效性证据：双真实人员并发、故障注入、原生历史逐字节与服务器最终占用共同构成反例；仅丢弃实际收到的成功响应，不能预先 mock 结果。
+- 超时：`45m`
+- 敏感数据：仅合成账号；Cookie、协议凭据、服务配置、SQL、LDAP 和 inspect 原始值只保存在 0700/0600 私有证据；公开报告不含秘密及其摘要
+
+前置条件：
+
+- 明确授权的全新 QEMU guest；核对 cloud-init ID、独立 Docker socket/data root、精确工作区、当前 Core/Mail ELF 及固定镜像，不连接业务 daemon
+- 私有输入为 owner-only 文件，仅用本轮合成人员和 nan.hlong.wang；同一 runtime owner 串行持有故障/恢复租约，原始响应和凭据不打印
+- 实际前置条件、首轮失败及补偿独立保存；--help、语法检查和准备失败均不计为正式验收通过
+
+执行步骤：
+
+- 管理员经真实人员搜索明确代办附加箱与别名；普通用户跨人/跨箱、owner、域、CSRF 及主地址删除负例；两人并发抢同址和同操作 ID 重放
+- 核对真实 AD→PG→DMS 与不含秘密的审计；使用 native INBOX/Sent/Drafts、附件、UID/UIDVALIDITY/flags 建立双箱历史
+- 增加别名、切换附加箱默认地址并移除旧别名，核对旧收发许可拒绝而历史、稳定箱键和 RC 用户不变
+- 实际 DMS 故障、真实响应丢失、PG 保留意图及 Mail/DMS 重启后重放同操作，未确认时不签发，不重复占用
+- 实际 Portal 测三种冲突类型、普通用户权限、维护链接与返回重查 retained、未知结果及 free 预检后被真实 Mail 抢占的提交拒绝
+- T090 删除后以真实 LDAP 新建同名但新 anchor 身份；以独立有效目录密码作真实全新 IAM 登录尝试，核对其不能取得原 Maildir/RC/保留地址，保存活体原值及独立诊断；精确清理后再次运行只读 baseline 并读新anchor资源，与原baseline及活体观察作三时点比对，不把清理后观察称为活体末端检查
+
+可观察断言：
+
+- 目录为地址事实来源，只有一个有效占用，幂等操作不重建箱或转移旧地址
+- 新默认地址只影响本附加箱，主箱 mail 不变；Inbox/Sent/Drafts/附件及原 RC 状态保留
+- 未知/处理中可见且未就绪不签发，恢复完成才实际进入 RC；审计不含 Cookie/Token/目录密码
+- Portal 预检不是最终授权，返回复查和最后并发检查均生效；完整跨人移交仍按 R068 单独未实现记录
+- 同名新 anchor 的一般凭据拒绝本身不算隔离通过；须联合活体 LDAP 新密码 bind/APP_mail、旧 IAM 同 ID/anchor forbidden、全部旧邮箱/RC/保留地址/历史字节不变及新 anchor 无旧资源；在原90秒诊断与精确清理后另作只读基线及新anchor资源核对，并明确各观察时点。实际 IAM 文案和 watcher 诊断按观察分类，不以特定内部诊断分支增加 R002 条件或伪称已观察冲突
+
+反例与故障路径：
+
+- 不伪造成功 API、不直接插入邮箱/凭据/邮件表、不将普通删除当地址释放
+- 同名新身份若被实际目录/保留占用拒绝需记录隔离事实，不能借此声称新身份已获得邮箱或 R068 完成
+
+清理：
+
+- 由 sole runtime owner 恢复实际修改的合成目录/配置并解除精确自有容器暂停；故障之间先完成恢复及正控
+- 最后通过真实 Core 停止本轮工作区、正常关闭 guest，并全量核对宿主基线；不回滚、停止或删除非本轮资源
+
+执行入口：
+
+```bash
+node test-env/playwright/mail-address-acceptance.mjs
+node test-env/playwright/mail-portal-address-conflict.mjs
+python3 test-env/scripts/server-mail-address-e2e.py PHASE --fixture OWNED_FIXTURE --subjects ACTUAL_ROLE_STATES --helper FROZEN_HELPER --helper-sha256 EXPECTED_SHA256 --output NEW_PRIVATE_OUTPUT
+python3 test-env/scripts/server-mail-address-history-e2e.py PHASE --fixture OWNED_FIXTURE --helper FROZEN_HELPER --helper-sha256 EXPECTED_SHA256 --management-state ACTUAL_MANAGEMENT_STATE --primary-state ACTUAL_PRIMARY_STATE --owner-state ACTUAL_ADDITIONAL_STATE --peer-state ACTUAL_PEER_STATE --new-address NEW_MANAGED_ADDRESS --output NEW_PRIVATE_OUTPUT
+python3 test-env/scripts/server-mail-address-recovery-e2e.py PHASE --fixture OWNED_FIXTURE --helper FROZEN_HELPER --helper-sha256 EXPECTED_SHA256 --owner-state ACTUAL_PRIVATE_STATE --address NEW_MANAGED_ADDRESS --output NEW_PRIVATE_OUTPUT
+python3 test-env/scripts/server-mail-recycled-identity-e2e.py PHASE --fixture OWNED_FIXTURE --helper FROZEN_HELPER --helper-sha256 EXPECTED_SHA256 --delete-output ACTUAL_T090_DELETE_OUTPUT --directory-input ACTUAL_DIRECTORY_INPUT --output NEW_PRIVATE_OUTPUT
+node test-env/playwright/mail-recycled-identity.mjs ACTUAL_NEW_IDENTITY_INPUT NEW_PRIVATE_OUTPUT
+```
+
+有效性验证入口：
+
+```bash
+node test-env/playwright/mail-address-acceptance.mjs
+node test-env/playwright/mail-portal-address-conflict.mjs
+python3 test-env/scripts/server-mail-address-e2e.py PHASE --fixture OWNED_FIXTURE --subjects ACTUAL_ROLE_STATES --helper FROZEN_HELPER --helper-sha256 EXPECTED_SHA256 --output NEW_PRIVATE_OUTPUT
+python3 test-env/scripts/server-mail-address-history-e2e.py PHASE --fixture OWNED_FIXTURE --helper FROZEN_HELPER --helper-sha256 EXPECTED_SHA256 --management-state ACTUAL_MANAGEMENT_STATE --primary-state ACTUAL_PRIMARY_STATE --owner-state ACTUAL_ADDITIONAL_STATE --peer-state ACTUAL_PEER_STATE --new-address NEW_MANAGED_ADDRESS --output NEW_PRIVATE_OUTPUT
+python3 test-env/scripts/server-mail-address-recovery-e2e.py PHASE --fixture OWNED_FIXTURE --helper FROZEN_HELPER --helper-sha256 EXPECTED_SHA256 --owner-state ACTUAL_PRIVATE_STATE --address NEW_MANAGED_ADDRESS --output NEW_PRIVATE_OUTPUT
+python3 test-env/scripts/server-mail-recycled-identity-e2e.py PHASE --fixture OWNED_FIXTURE --helper FROZEN_HELPER --helper-sha256 EXPECTED_SHA256 --delete-output ACTUAL_T090_DELETE_OUTPUT --directory-input ACTUAL_DIRECTORY_INPUT --output NEW_PRIVATE_OUTPUT
+node test-env/playwright/mail-recycled-identity.mjs ACTUAL_NEW_IDENTITY_INPUT NEW_PRIVATE_OUTPUT
+```
+
+## `MAILMOD-T-092` 真实公司目录资料、嵌套和主组的 Roundcube 收敛
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-019`、`MAILMOD-R-020`、`MAILMOD-R-022`、`MAILMOD-R-026`
+- 需求复核摘要：`sha256:6f66349060ecce8171d6c901885d6a3b05a1dfd98017b1c4056cf6b59d5c300c`
+- 实现复核摘要：`sha256:4e2cdb5411666f7de2c283efb15c95cc33cdd4f3d7a939f31e59ed6de09f0da4`
+- Fixture：当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`
+- Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
+- 有效性证明：`fault-injection`
+- 有效性证据：真实 LDAP 资料、直接/嵌套与 primaryGroupID 变更同时由 RC UI/实际请求和 PG cursor 观察；原属性 finally 恢复。
+- 超时：`20m`
+- 敏感数据：仅合成账号；Cookie、协议凭据、服务配置、SQL、LDAP 和 inspect 原始值只保存在 0700/0600 私有证据；公开报告不含秘密及其摘要
+
+前置条件：
+
+- 明确授权的全新 QEMU guest；核对 cloud-init ID、独立 Docker socket/data root、精确工作区、当前 Core/Mail ELF 及固定镜像，不连接业务 daemon
+- 私有输入为 owner-only 文件，仅用本轮合成人员和 nan.hlong.wang；同一 runtime owner 串行持有故障/恢复租约，原始响应和凭据不打印
+- 实际前置条件、首轮失败及补偿独立保存；--help、语法检查和准备失败均不计为正式验收通过
+
+执行步骤：
+
+- 在只有三个合成人员的真实源夹具打开 RC 公司目录及收件人补全，核对只含公共主地址
+- 从真实 LDAP 修改一名人员资料并新建两个精确标记组，建立直接/嵌套关系；等待生产 anchor worker 赋组 anchor
+- 切换真实 primaryGroupID 并移除显式 child member，继续核对两级组筛选
+- 在两个本人箱切换并伪造 owner/group/mailbox 参数，权限和公共集合不扩大；恢复原 LDAP 属性和组
+- 独立回读实际 APP_mail/APP_all 为组、没有个人地址 claim 或邮箱投影，实际 Postfix 对个人地址有路由而组名地址无路由；分别记录授权提交与匿名入站的 SMTP RCPT 阶段，使用个人收件正控，RSET 不提交 DATA
+
+可观察断言：
+
+- 人员资料、public email 和组关系来自真实权威 LDAP；组 ID 用真实 anasIdentityAnchor，不用 objectGUID 冒充
+- 别名、附加箱、服务/系统账号不会出现在公司列表或补全，组不成为投递地址
+- 事件只读 mount 和独立持久 cursor 有真实变化，恢复后人员和自有组清理完整
+- 组筛选不自动产生邮箱或可投递邮件列表；受认证587允许relay的RCPT接受不等于存在本地组路由，必须按真实入站25的收件边界和持久路由共同判断
+
+反例与故障路径：
+
+- 浏览器自报 owner/组不能改变权限；未知组不会枚举人员
+- 缺 anchor 或未收敛不得手工造 anchor/投影来通过
+- 不得把授权提交允许中继、未知响应或超时当作自动组投递或明确拒绝；原观察器阶段错误保留且不修改服务配置以迎合判据
+
+清理：
+
+- 由 sole runtime owner 恢复实际修改的合成目录/配置并解除精确自有容器暂停；故障之间先完成恢复及正控
+- 最后通过真实 Core 停止本轮工作区、正常关闭 guest，并全量核对宿主基线；不回滚、停止或删除非本轮资源
+
+执行入口：
+
+```bash
+node test-env/playwright/mail-formal-sso.mjs --directory-evolution
+python3 test-env/scripts/server-mail-directory-evolution-e2e.py --phase PHASE --fixture OWNED_FIXTURE --replay-helper FROZEN_HELPER --replay-helper-sha256 EXPECTED_SHA256 --person-anchor ACTUAL_PEER_ANCHOR --output OWNED_OUTPUT
+python3 test-env/scripts/server-mail-company-group-routing-e2e.py --fixture OWNED_FIXTURE --helper FROZEN_HELPER --helper-sha256 EXPECTED_SHA256 --state ACTUAL_PEER_PRIMARY_STATE --output NEW_PRIVATE_OUTPUT
+```
+
+有效性验证入口：
+
+```bash
+node test-env/playwright/mail-formal-sso.mjs --directory-evolution
+python3 test-env/scripts/server-mail-directory-evolution-e2e.py --phase PHASE --fixture OWNED_FIXTURE --replay-helper FROZEN_HELPER --replay-helper-sha256 EXPECTED_SHA256 --person-anchor ACTUAL_PEER_ANCHOR --output OWNED_OUTPUT
+```
+
+## `MAILMOD-T-093` 真实目录日志突发、重复、尾记录、轮转与保留缺口
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-026`、`MAILMOD-R-027`
+- 需求复核摘要：`sha256:0fba5ebb5510957d99d5bea3834c51f0bee41e5a8d4d8f73d701a79f6d155f85`
+- 实现复核摘要：`sha256:9da7a7c8cad764ddcb177cbd034dead35bd25aaad5cbebdf91c2b57b0a4cb1ce`
+- Fixture：当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`
+- Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
+- 有效性证明：`fault-injection`
+- 有效性证据：全部修改限本轮生产者已真实发出的记录，LDAP事实独立可读；实际 consumer 和持久游标证明恢复，不以受控 mock reader 代替。
+- 超时：`30m`
+- 敏感数据：仅合成账号；Cookie、协议凭据、服务配置、SQL、LDAP 和 inspect 原始值只保存在 0700/0600 私有证据；公开报告不含秘密及其摘要
+
+前置条件：
+
+- 明确授权的全新 QEMU guest；核对 cloud-init ID、独立 Docker socket/data root、精确工作区、当前 Core/Mail ELF 及固定镜像，不连接业务 daemon
+- 私有输入为 owner-only 文件，仅用本轮合成人员和 nan.hlong.wang；同一 runtime owner 串行持有故障/恢复租约，原始响应和凭据不打印
+- 实际前置条件、首轮失败及补偿独立保存；--help、语法检查和准备失败均不计为正式验收通过
+
+执行步骤：
+
+- 核对独立 producer 与 Samba LDAP 进程边界；仅冻结精确 producer，保持实际 LDAP 健康
+- 实际 LDAP 突发、消费者停止/重启及重复原记录，核对最终目录和持久游标
+- 把真实尾记录暂时拆为不完整行，证明游标不越界且周期权威刷新继续；再补全原行
+- 真实日志 rename 到 .1 并续写，注入只保留真实最后记录的保留缺口后恢复全量核对
+- finally 按真实序号无冲突合并保存原记录和期间所有新记录，恢复日志后新 LDAP 事件正控
+
+可观察断言：
+
+- 不造序号或假事件，不 restart producer 导致 audit open_at_end 跳读
+- 不完整或未知记录不能提交完成进度，周期 LDAP 核对不清空全员
+- 轮转/重启/缺口恢复后最终人员事实与授权相符，真实新事件仍被消费
+- 恢复合并不丢并发新 append，记录冲突必须保持失败并保留现场
+
+反例与故障路径：
+
+- 只暂停 consumer 不等于 LDAP 故障；不能把依赖停机时间算进健康 60 秒承诺
+- 只检查日志输出或自动清空游标不能替代实际状态与持久进度
+
+清理：
+
+- 由 sole runtime owner 恢复实际修改的合成目录/配置并解除精确自有容器暂停；故障之间先完成恢复及正控
+- 最后通过真实 Core 停止本轮工作区、正常关闭 guest，并全量核对宿主基线；不回滚、停止或删除非本轮资源
+
+执行入口：
+
+```bash
+python3 test-env/scripts/server-mail-journal-recovery-e2e.py --case CASE --fixture OWNED_FIXTURE --state ACTUAL_PRIVATE_STATE --helper FROZEN_HELPER --helper-sha256 EXPECTED_SHA256 --output NEW_PRIVATE_OUTPUT
+```
+
+有效性验证入口：
+
+```bash
+python3 test-env/scripts/server-mail-journal-recovery-e2e.py --case CASE --fixture OWNED_FIXTURE --state ACTUAL_PRIVATE_STATE --helper FROZEN_HELPER --helper-sha256 EXPECTED_SHA256 --output NEW_PRIVATE_OUTPUT
+```
+
+## `MAILMOD-T-094` 正式 Mail 角色凭据、真实 ACL 与保存挂载审计
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-018`、`MAILMOD-R-028`
+- 需求复核摘要：`sha256:ff6f6fc062217fa1764798f6a8d196cb2a7fe4be9b22b48daa303779a4b7f509`
+- 实现复核摘要：`sha256:0d3c51cf7f78b231c2b800de19fb5f14401d9a43f714a77bd8fd74fedd17b2d1`
+- Fixture：当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`
+- Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
+- 有效性证明：`counterexample`
+- 有效性证据：真实角色 LDAP 相同字段写入是受限权限反例；实际 inspect 与绑定来源逐项审计，正文/队列等内容由独立案例证明。 临时附件补充由真实浏览器上传和独立只读磁盘字节观察共同证明，界面正常删除/取消，不发送邮件。
+- 超时：`20m`
+- 敏感数据：仅合成账号；Cookie、协议凭据、服务配置、SQL、LDAP 和 inspect 原始值只保存在 0700/0600 私有证据；公开报告不含秘密及其摘要
+
+前置条件：
+
+- 明确授权的全新 QEMU guest；核对 cloud-init ID、独立 Docker socket/data root、精确工作区、当前 Core/Mail ELF 及固定镜像，不连接业务 daemon
+- 私有输入为 owner-only 文件，仅用本轮合成人员和 nan.hlong.wang；同一 runtime owner 串行持有故障/恢复租约，原始响应和凭据不打印
+- 实际前置条件、首轮失败及补偿独立保存；--help、语法检查和准备失败均不计为正式验收通过
+
+执行步骤：
+
+- 只读核对实际 Mail/DMS/RC/Portal 私有 binding 与 Samba 三种受限身份，秘密只在内存比较
+- 三种角色通过实际 LDAP 网络认证读取合成人员，并尝试同值 displayName 写入，要求权限拒绝
+- 检查五个内部服务密钥、Go/RC数据库角色独立，实际容器无特权/宿主 namespace/Docker socket
+- 逐个核对正文、状态、日志、DMS配置、ingress 和 webmail temp 的真实 DATA_PATH bind，无匿名持久 volume；只读检查容器差异
+- 通过真实 Roundcube compose 的 file input 上传未发送合成附件，owner 只读查实际 webmail-temp bind 唯一匹配原字节；正常 UI 删除/取消，记录没有 send 请求
+
+可观察断言：
+
+- 只读认证身份、地址 writer 与 Portal creator 独立；Portal/DMS/RC 不接收不属于它们的 LDAP writer/admin 密钥
+- LDAP读可用但未授权属性写入明确 insufficient access，不授予域管理员权限
+- 保存路径必须在精确工作区，类型/读写属性与实际容器挂载相符
+- 挂载审计不能冒充未实际物化的临时附件、隔离区或备份内容覆盖；与原生历史及冷恢复证据组合评估
+- 临时附件必须由真实 multipart 上传创建，且内容位于实际 DATA_PATH bind；不直接写应用目录伪造材料，不因此声称未配置来源的隔离区已有实物证据
+
+反例与故障路径：
+
+- 只有模板或路径名不算实际 mount，只有同值不变不算写权限拒绝
+- 不得通过打印 Secret、原始环境或凭据哈希提供证据
+
+清理：
+
+- 由 sole runtime owner 恢复实际修改的合成目录/配置并解除精确自有容器暂停；故障之间先完成恢复及正控
+- 最后通过真实 Core 停止本轮工作区、正常关闭 guest，并全量核对宿主基线；不回滚、停止或删除非本轮资源
+
+执行入口：
+
+```bash
+python3 test-env/scripts/server-mail-runtime-audit-e2e.py --fixture OWNED_FIXTURE --replay-helper FROZEN_HELPER --replay-helper-sha256 EXPECTED_SHA256 --output NEW_PRIVATE_OUTPUT
+node test-env/playwright/mail-temp-attachment.mjs ACTUAL_PRIVATE_BROWSER_STATE NEW_PRIVATE_OUTPUT
+python3 test-env/scripts/server-mail-temp-attachment-e2e.py --fixture OWNED_FIXTURE --helper FROZEN_HELPER --helper-sha256 EXPECTED_SHA256 --browser-upload ACTUAL_PRIVATE_UPLOAD --output NEW_PRIVATE_OUTPUT
+```
+
+有效性验证入口：
+
+```bash
+python3 test-env/scripts/server-mail-runtime-audit-e2e.py --fixture OWNED_FIXTURE --replay-helper FROZEN_HELPER --replay-helper-sha256 EXPECTED_SHA256 --output NEW_PRIVATE_OUTPUT
+node test-env/playwright/mail-temp-attachment.mjs ACTUAL_PRIVATE_BROWSER_STATE NEW_PRIVATE_OUTPUT
+python3 test-env/scripts/server-mail-temp-attachment-e2e.py --fixture OWNED_FIXTURE --helper FROZEN_HELPER --helper-sha256 EXPECTED_SHA256 --browser-upload ACTUAL_PRIVATE_UPLOAD --output NEW_PRIVATE_OUTPUT
+```
+
+## `MAILMOD-T-095` 普通用户与 Roundcube 的本地、公网及未知状态
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-071`
+- 需求复核摘要：`sha256:18fad132435a98155759f6a92675ae7a193ad0f55e7e1dc8247f9bbc2f458dd1`
+- 实现复核摘要：`sha256:0206282528b2c997f68aeb6763e8cf56e8eee2f164427a9df627f69c3f306e97`
+- Fixture：当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`
+- Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
+- 有效性证明：`fault-injection`
+- 有效性证据：实际 DMS 暂停/恢复提供状态未知反例；真实普通用户 API权限和页面隐私同时核对。
+- 超时：`20m`
+- 敏感数据：仅合成账号；Cookie、协议凭据、服务配置、SQL、LDAP 和 inspect 原始值只保存在 0700/0600 私有证据；公开报告不含秘密及其摘要
+
+前置条件：
+
+- 明确授权的全新 QEMU guest；核对 cloud-init ID、独立 Docker socket/data root、精确工作区、当前 Core/Mail ELF 及固定镜像，不连接业务 daemon
+- 私有输入为 owner-only 文件，仅用本轮合成人员和 nan.hlong.wang；同一 runtime owner 串行持有故障/恢复租约，原始响应和凭据不打印
+- 实际前置条件、首轮失败及补偿独立保存；--help、语法检查和准备失败均不计为正式验收通过
+
+执行步骤：
+
+- 普通用户真实 IAM→Mail→RC 登录并核对可见粗粒度状态与返回管理链接
+- 确认 can_configure=false、setup 隐藏及实际 API403，检查无其他人员/内部主机/凭据敏感值
+- 暂停精确 DMS 后实际刷新读取失败，显示未知和联系管理员；恢复后实际回读未配置/未验证
+
+可观察断言：
+
+- 本地就绪与公网验证分开，缺端到端证据始终不能显示公网通过
+- 无法读取时显示未知，不沿用正常状态；普通用户看不到管理凭据和他人信息
+- Mail 与 RC 均用真实已认证页面，不能只靠受控 DOM 接口验证
+
+反例与故障路径：
+
+- 故障状态只允许未知/不可用，恢复不等于公网验证通过
+- 无真实普通用户权限检查或把匿名页面当RC成功不算通过
+
+清理：
+
+- 由 sole runtime owner 恢复实际修改的合成目录/配置并解除精确自有容器暂停；故障之间先完成恢复及正控
+- 最后通过真实 Core 停止本轮工作区、正常关闭 guest，并全量核对宿主基线；不回滚、停止或删除非本轮资源
+
+执行入口：
+
+```bash
+node test-env/playwright/mail-formal-sso.mjs --user-status
+```
+
+有效性验证入口：
+
+```bash
+node test-env/playwright/mail-formal-sso.mjs --user-status
+```
+
+## `MAILMOD-T-096` 实际原生待投递队列阻止管理员出站路由切换
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-047`
+- 需求复核摘要：`sha256:94cd354c35595c2be7b84fd27cb3184520f370818161e0426fcaba40f9ace8b7`
+- 实现复核摘要：`sha256:c05445ba5d2c4f9584e740d41cad6e6e349e16e42bfa84b37c7df758b027f74f`
+- Fixture：当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`
+- Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
+- 有效性证明：`fault-injection`
+- 有效性证据：真实 self SMTP 构造持久 held queue；随后执行实际官方配置/部署，必须命中原生DMS队列保护。恢复只能使用同一原队列，正常与失败finally都保留所有阶段。
+- 超时：`90m`
+- 敏感数据：仅合成账号；Cookie、协议凭据、服务配置、SQL、LDAP 和 inspect 原始值只保存在 0700/0600 私有证据；公开报告不含秘密及其摘要
+
+前置条件：
+
+- 明确授权的全新 QEMU guest；核对 cloud-init ID、独立 Docker socket/data root、精确工作区、当前 Core/Mail ELF 及固定镜像，不连接业务 daemon
+- 私有输入为 owner-only 文件，仅用本轮合成人员和 nan.hlong.wang；同一 runtime owner 串行持有故障/恢复租约，原始响应和凭据不打印
+- 实际前置条件、首轮失败及补偿独立保存；--help、语法检查和准备失败均不计为正式验收通过
+- 只接受本轮正式 source 工作区与初始空 Postfix 队列；测试只向已验证的本人合成邮箱发送
+- 原参数未显式设置时，先用官方 config set --defer 和实际 apply 建立等效显式空路由基线，单独记录来源变化并在之后新建实际登录；不直接改 managed 配置
+- 仅在本轮 Casdoor source 上执行；固定当前 Core/Mail/compose 与 fixture SHA，原每条 Core 命令 1800 秒上限保持不变，开始前须容纳该上限、1800 秒清理和 owner 余量
+
+执行步骤：
+
+- 核对当前正式配置、原 DMS public route 与队列为空，真实 native IMAP/SMTP 正控
+- 短暂以官方 postconf 将 LMTP defer，确认实际 qmgr 已 reload，实际自发自收 SMTP 获取唯一 qid；按该 qid hold 后立即恢复原 native 配置内容、owner、mode与有效值
+- 通过实际 postmap 将公共地址映射到当前 credential 的 canonical mailbox；保存原 held queue 文件、正文和 sender/original_recipient/recipient 三个信封字段
+- 管理员使用正式 Core config set --defer 显式请求 direct，再 lock/plan/render/apply；只读观察真实候选 DMS guard 及 Core 失败
+- 确定 Core 事务已结束后，finally 用官方 CLI 恢复精确显式基线并 apply 健康，分别核对原 route/queue/body/envelope 与元数据后仅释放原 self qid，以实际 IMAP 读取唯一邮件；生命周期超时或 observer 异常则保留精确进程、原日志文件及队列交 owner 检查
+- 若正式 PG 生命周期使原会话在恢复后失效，先只读核对实际 epoch、parent revoked、原精确 release结果和原 qid 已离队；保留原 whole FAIL，使用同一真实 owner/box 正常新会话运行独立 READONLY/BODY.PEEK 补证，不再次发送、释放、刷新凭据或执行 Core
+
+可观察断言：
+
+- 真实 Core apply 非零且非 ok，并由实际候选 DMS 的 pending-queue 错误证明失败原因；通用部署失败不算通过
+- 未投递原队列完整保留，拒绝切换期间原持久 public route 不变；不自动直投或选择其他上游
+- 恢复原有效配置和记录中的显式来源，不能声称恢复到准备前的 unset 表示；不打印配置秘密
+- 只释放原自收 qid，不丢弃、不重造或重新提交原信件，实际邮箱只出现一封匹配正文
+- 本例仅为真实本地队列保护，不替代外部额度耗尽、未知供应商回执或两家真实服务切换的剩余验收
+- 独立收件补证须绑定原实际失败报告 SHA、原三个时点的完整队列字节及同人同箱新授权；实际 IMAP 中原 Message-ID 恰一封，完整 MIME 正文与四个原始头一致，flags前后相同；元数据差异单独记录，组合判定不能改写原 whole FAIL
+
+反例与故障路径：
+
+- 禁止 postsuper ALL、按名字猜测容器、制造伪队列文件或修改非本轮工作区
+- 候选服务被正常补偿删除时保留它存在期间的实际日志；日志缺失或未到达queue guard不得伪报通过
+- 未知 SMTP 接收结果不能盲目重发，外层超时保持失败并由唯一 owner 收尾
+- Core 超时、实时日志 observer 失败或结果不明时不得杀进程后假定事务结束；禁止再次配置写入或 apply，原失败必须保留
+
+清理：
+
+- 由 sole runtime owner 恢复实际修改的合成目录/配置并解除精确自有容器暂停；故障之间先完成恢复及正控
+- 最后通过真实 Core 停止本轮工作区、正常关闭 guest，并全量核对宿主基线；不回滚、停止或删除非本轮资源
+- 恢复短暂 LMTP defer 后才进行任何 Core recreation；仅在原路线健康且原消息一致后释放那个自收 qid，保留最终持久消息供审计
+
+执行入口：
+
+```bash
+python3 test-env/scripts/server-mail-outbound-queue-e2e.py --prepare-baseline --fixture OWNED_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --helper FROZEN_HELPER --helper-sha256 EXPECTED_SHA256 --output NEW_PRIVATE_OUTPUT
+python3 test-env/scripts/server-mail-outbound-queue-e2e.py --fixture OWNED_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --helper FROZEN_HELPER --helper-sha256 EXPECTED_SHA256 --state ACTUAL_PRIVATE_STATE --baseline ACTUAL_EXPLICIT_BASELINE --output NEW_PRIVATE_OUTPUT
+python3 test-env/scripts/server-mail-outbound-delivery-observe-e2e.py --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --prior-output ACTUAL_PRIOR_T096_OUTPUT --prior-summary-sha256 ACTUAL_PRIOR_SUMMARY_SHA256 --state FRESH_SAME_OWNER_MAILBOX_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --queue-runner FROZEN_T096_QUEUE_RUNNER --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE
+```
+
+有效性验证入口：
+
+```bash
+python3 test-env/scripts/server-mail-outbound-queue-e2e.py --prepare-baseline --fixture OWNED_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --helper FROZEN_HELPER --helper-sha256 EXPECTED_SHA256 --output NEW_PRIVATE_OUTPUT
+python3 test-env/scripts/server-mail-outbound-queue-e2e.py --fixture OWNED_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --helper FROZEN_HELPER --helper-sha256 EXPECTED_SHA256 --state ACTUAL_PRIVATE_STATE --baseline ACTUAL_EXPLICIT_BASELINE --output NEW_PRIVATE_OUTPUT
+python3 test-env/scripts/server-mail-outbound-delivery-observe-e2e.py --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --prior-output ACTUAL_PRIOR_T096_OUTPUT --prior-summary-sha256 ACTUAL_PRIOR_SUMMARY_SHA256 --state FRESH_SAME_OWNER_MAILBOX_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --queue-runner FROZEN_T096_QUEUE_RUNNER --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE
+```
+
+## `MAILMOD-T-097` 真实配置页全部收发方案组合、秘密边界与普通人员权限
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-038`、`MAILMOD-R-063`、`MAILMOD-R-064`、`MAILMOD-R-065`、`MAILMOD-R-066`、`MAILMOD-R-076`
+- 需求复核摘要：`sha256:2c463e373279f4eb4d8373d856c744f5a755a753dd86477657710ca28f9916bb`
+- 实现复核摘要：`sha256:21809ba87324aaf05e9ba161659ffaee0af895e5458994e74f82ae8aac50d6a9`
+- Fixture：当前冻结正式 Core/Mail 的真实 IAM、Samba 与 PostgreSQL；实际管理员和普通人员登录及 240 秒内的 T087 私有浏览器捕获；不访问提供商接口
+- 目标能力：`https`、`filesystem`、`browser`
+- Oracle 来源：`api`、`filesystem`、`network`、`ui`
+- 有效性证明：`counterexample`
+- 有效性证据：真实浏览器与正式后端草稿接口逐组往返；合成秘密只验证未泄漏边界，实际外部配置和正向启用仍是独立验收。
+- 超时：`12m`
+- 敏感数据：实际登录凭据及 Cookie 仅在 0700/0600 私有捕获中；仅向可见秘密框填入合成 canary，公开报告不包含实际秘密及其摘要
+
+前置条件：
+
+- 明确授权的全新 QEMU guest；核对 cloud-init ID、独立 Docker socket/data root、精确工作区、当前 Core/Mail ELF 及固定镜像，不连接业务 daemon
+- 私有输入为 owner-only 文件，仅用本轮合成人员和 nan.hlong.wang；同一 runtime owner 串行持有故障/恢复租约，原始响应和凭据不打印
+- 实际前置条件、首轮失败及补偿独立保存；--help、语法检查和准备失败均不计为正式验收通过
+- 两份捕获必须来自同一实际 provider、精确 Origin、CA/leaf 和当前部署；独立验证管理员可配置与普通人员被拒绝
+- 不并行其他草稿写入；记录完整初始草稿与修订，所有改动只通过正常页面或正式草稿 API
+
+执行步骤：
+
+- 真实浏览器遍历 direct、worker-r2、cloud-relay、vps-direct 四种收件与 direct、resend、smtp 三种发件共十二组合，每组保存、重新读取并核对正式 API 的实际持久内容及修订
+- 核对方案材料、官方指引和公开套餐核查日期；云存储与账号额度分开判定，未取得账号额度时必须保持 unknown
+- 如存在实际可见秘密输入框才输入合成 canary，检查草稿、响应、URL、浏览器持久存储、控制台和保存请求；记录实际观察字段数，未渲染时不得声称完成填入、清除或 pagehide 清除验收
+- 真实普通人员访问草稿 GET/PUT 及安装、出站配置端点均须拒绝；管理员提交禁止的真实密码字段或未支持的 domain override 字段须拒绝且不改草稿
+- 每组及 finally 使用正常 API 恢复精确显式基线并重新核对；初始 unset 如需通过正常 UI 建立显式基线，单独记录表示变化
+
+可观察断言：
+
+- 十二组必须全部执行并逐组保存结果；单组失败不能提前跳过剩余组合或覆盖原失败
+- 只有明确 direct 收件且 direct 发件时 account_quota 为 not-applicable；直接收件配 Resend、SMTP 或未选发件仍为 unknown，cloud_storage 仍独立为 not-applicable
+- 普通人员各端点返回 403，禁止字段返回 400，均不改变实际草稿；页面无启用成功或公开就绪承诺
+- 只允许已列明的同 Origin 草稿请求和普通人员负例；不得发出安装、DNS、云资源、SMTP 探测或启用写入
+- 材料与页面秘密边界测试不替代真实 Secret 部署、域覆盖运行、公网收发、账号额度查询或当前配置绑定的正向启用验收
+- 可见临时秘密输入集合为空时该子项明确未执行；不能把空集合上的断言当成实际 Secret 输入/交付通过
+
+反例与故障路径：
+
+- 任一账号额度被误判不适用、原值泄露、权限放行或草稿恢复失败都保留失败
+- 不把公开套餐核查日期当成当日官方额度查询；不访问或伪造提供商额度
+- 不直接写 SQL，不撤销其他人的并发草稿，不声称显式基线还原为原始 unset 表示
+
+清理：
+
+- 每组与 finally 通过正常草稿 API 恢复精确显式基线，并核对修订和实际内容；只关闭本轮浏览器上下文
+- 原始失败、后续修复与新版本复测分别保存；由唯一 runtime owner 最后停止本轮正式工作区并核对宿主基线
+
+执行入口：
+
+```bash
+node test-env/playwright/mail-setup-options.mjs ACTUAL_ADMIN_BROWSER_INPUT ACTUAL_ORDINARY_BROWSER_INPUT NEW_PRIVATE_OUTPUT
+```
+
+有效性验证入口：
+
+```bash
+node test-env/playwright/mail-setup-options.mjs ACTUAL_ADMIN_BROWSER_INPUT ACTUAL_ORDINARY_BROWSER_INPUT NEW_PRIVATE_OUTPUT
+```
+
+## `MAILMOD-T-098` 正式 Core 受保护配置与受管 SMTP Secret 经原生默认及发件域路由实际投递
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-038`、`MAILMOD-R-046`、`MAILMOD-R-064`、`MAILMOD-R-069`
+- 需求复核摘要：`sha256:f2acbdb52deb963870181a016edb69b3f65b10fb9138720723df81250d6fd6b6`
+- 实现复核摘要：`sha256:a60d9b5542c340cca4bfc2bd505e0b87dc17a9e31acf7ebb09bac738d33ad158`
+- Fixture：已授权独立 QEMU guest 中当前正式 Core、Mail、真实 IAM/Samba/PostgreSQL 与正常原生 DMS；官方独立 anasd 制品；owner-only 私有输入
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`browser`
+- Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
+- 有效性证明：`counterexample`
+- 有效性证据：实际 TLS/AUTH SMTP 两端与正式 Core API/原生运行状态共同判定；默认路径先返回一次实际451并由同一持久队列正常重试，域覆盖仍验证独立implicit TLS路径。源码准备、--help或语法检查不计实际通过。
+- 超时：`90m`
+- 敏感数据：真实 Cookie、人员密码、service token 与合成 SMTP 密码仅写入 0700/0600 私有证据；公开结果不含凭据原值或其摘要
+
+前置条件：
+
+- 由唯一 runtime owner 控制新建隔离 VM，显式固定 VM ID、原始 hard deadline、fixture SHA、Docker socket/data-root、工作区、镜像与 Core/Mail/helper/anasd 制品；旧 VM 不能延长租约
+- 只使用 nan.hlong.wang 下本轮合成人员与独立私有目录；初始和结束核对所有 required health、真实 ELF、精确挂载与空原生队列
+- 保存完整原配置、strong ETag、Secret set/unset 与必要私有原值；每次写入或恢复前重新比较最后已确认归属，未知写入或结果不明不得覆盖
+- Core 生命周期采用原正常 timeout，进入前预留清理时间；超时/不明配置提交保留现场并要求 owner 检查，不用杀外层命令宣称事务已结束
+- 每次已知成功的前向Core apply及原健康检查之后，用原有效Go会话经真实signed start、无旧RC Cookie的匿名begin和原b008 capture取得当前授权代数的正常原生凭据；不是失败RPC后的自动重试。每例两次各额外360秒，总准入4650秒=原3780+原90 transport+新增capture720+TLS只读查询60；原90m、原阶段和finally恢复预算保持。 当前DMS原生TLS路径按实际smtpd_tls_chain_files严格解析私钥、证书两个不同规范绝对路径；字段为空才保留旧参数路径。非空未知布局拒绝，原系统CA、准确主机名、TLS版本和公私钥加载检查保持；每次额外查询30秒，两例均保守预留两次。
+
+执行步骤：
+
+- 通过官方 anas console tls/token 与实际 loopback HTTPS、CSRF 和 bootstrap 会话访问 ConfigService，不直接写配置状态或 Secret Store
+- 以完整文档、strong ETag 与敏感字段操作保存合成凭据和明确默认 SMTP 路由，再执行正常 Core lock/plan/render/apply
+- 在精确自有 DMS 容器内启动两个验证 TLS 与 AUTH 的受控 SMTP 收件端，不公开端口，不转发至外部；实际 OAuth 提交唯一合成正文，证明默认 STARTTLS 路径
+- 默认 STARTTLS 收件端在第一次真实 DATA 后返回一次 451；只读确认同一原生队列的 sender/recipient、deferred 状态和精确临时失败原因，再仅对该 qid 执行正常 postqueue -i，复用原信件完成一次 250 接收，不重新提交
+- 正常增加 nan.hlong.wang 发件域覆盖并应用，实际 TLS/AUTH 投递选择另一个 implicit TLS 收件端；默认路径保持原 STARTTLS profile
+- 独立回读 native postconf、公开配置与 map，检查一次接收、正文/信封精确相等、原生队列排空；受管凭据只在私有 native map 中观察
+- 每次切换先停精确 peer 并确认空队列，finally 用同一受保护 API 恢复原 public/Secret set-unset 和原字节，再正常应用、检查健康并停止精确 daemon/peer
+
+可观察断言：
+
+- 必须真实到达正式 ConfigService 保存、Secret 交付、Core 应用及原生 SMTP 两条路由，不以生成文本或 unit mock 代替
+- 第三方 SMTP TLS 校验证书与主机名，受控端验证对应真实合成 AUTH 和精确 sender/recipient/body；所有接收目标仅 controlled.invalid sink，不能转发外网
+- 默认路由和域覆盖分别接收恰一封，实际队列为空；精确原配置与 Secret 表示和字节恢复
+- 空映射 postmap 查询只有 stdout/stderr 空且 exit 0/1 才可作为无映射；非空映射必须 exit 0 且值相等
+- 本项只证明原文中默认/域覆盖、受管 Secret 和验证 TLS 的本地生产接线；不据此声称公网 MX 直发、真实提供商账号、费用额度或最终公网启用通过
+- 实际 451 后必须持久保留同一队列，并在正常单 qid 重试后仅接受一次相同正文；不改变生产重试计时器，不以此代替管理页完整投递结果流水
+- 新授权须与原实际会话、人员、邮箱、Roundcube key、默认地址及username一致且当前授权代数匹配；之后原HTTP200及四身份字段的refresh断言完整执行。原browser Cookie和captured_at不改，产品epoch拒绝不改；public/RPC原响应在断言前只落0600私有证据，未知结果交owner检查且不重放。
+
+反例与故障路径：
+
+- 未经确认的并发配置或 Secret 改变拒绝覆盖；Core/HTTP 不确定结果不自动恢复重试
+- 认证拒绝、证书错误、超时、错误路由、重复接收、正文/信封变化及队列未排空均失败；不得删除队列换取清理通过
+- 仅按保存的精确容器 ID/image/workspace 与进程 PID/starttime/exe/cmdline 停止本轮进程，不使用全局 prune 或名称前缀清理
+
+清理：
+
+- 原生队列非空时保留其原件并交 sole owner 检查，不删除或自动重发
+- 确认原 ConfigService 文档与 Secret 状态精确恢复后停止本轮私有 daemon/peer；最终由 owner 正常关闭工作区/VM 并核宿主基线
+
+执行入口：
+
+```bash
+python3 test-env/scripts/server-mail-outbound-core-e2e.py --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state FRESH_NATIVE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --anasd FROZEN_OFFICIAL_ANASD
+```
+
+有效性验证入口：
+
+```bash
+python3 test-env/scripts/server-mail-outbound-core-e2e.py --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state FRESH_NATIVE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --anasd FROZEN_OFFICIAL_ANASD
+```
+
+## `MAILMOD-T-099` 真实 Full 态宿主服务授权与配置页一次性 Secret 提交、清除和持久交付
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-046`、`MAILMOD-R-064`
+- 需求复核摘要：`sha256:f93e3493486df5b52ccdb57be5c7801274ecb7f6e3af70191c28f1cf7a9febc9`
+- 实现复核摘要：`sha256:cc3ab9820c05b2b2f7ac02a6bd878e7ab831a6d820329ff64d8001687dc2bccb`
+- Fixture：已授权独立 QEMU guest 中当前正式 Core、Mail、真实 IAM/Samba/PostgreSQL 与正常原生 DMS；官方独立 anasd 制品；owner-only 私有输入
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`browser`
+- Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
+- 有效性证明：`counterexample`
+- 有效性证据：实际浏览器正常提交、真正 Full anasd/serviceauth 与受保护 ConfigService 私有回读三者共同确认，保留失败和不确定结果。
+- 超时：`90m`
+- 敏感数据：真实 Cookie、人员密码、service token 与合成 SMTP 密码仅写入 0700/0600 私有证据；公开结果不含凭据原值或其摘要
+
+前置条件：
+
+- 由唯一 runtime owner 控制新建隔离 VM，显式固定 VM ID、原始 hard deadline、fixture SHA、Docker socket/data-root、工作区、镜像与 Core/Mail/helper/anasd 制品；旧 VM 不能延长租约
+- 只使用 nan.hlong.wang 下本轮合成人员与独立私有目录；初始和结束核对所有 required health、真实 ELF、精确挂载与空原生队列
+- 保存完整原配置、strong ETag、Secret set/unset 与必要私有原值；每次写入或恢复前重新比较最后已确认归属，未知写入或结果不明不得覆盖
+- Core 生命周期采用原正常 timeout，进入前预留清理时间；超时/不明配置提交保留现场并要求 owner 检查，不用杀外层命令宣称事务已结束
+
+执行步骤：
+
+- 使用正式工作区已有 lego 证书与实际 active deployment 启动独立 loopback anasd，正常自动进入 enrollment，经官方 token、一次性 handoff、owner 密码登记和实际登录进入 full；不改 capability-state 文件
+- 由正常 serviceauth Reconcile 发放独立 UID/GID 65532 受限 Mail token 与专用 TLS Unix socket，通过正式 Core ConfigService 配置精确只读凭据/套接字挂载并应用
+- guest 写 ready marker 后，owner 以全新实际管理员/普通人员捕获运行 T097 十二组合，核对实际可见 Secret 字段的填入、清除与 pagehide，保存真实可用能力与字段集合
+- T099 浏览器在真实页面保存 SMTP 草稿，读取页面自身生成的 hidden operation ID，仅向可见密码框填入合成凭据，通过一次正常按钮提交；普通人员相同端点必须 403
+- 正常 Mail handler 经实际 TLS/service grant 保存配置；浏览器必须显示 configured 且 enabled false，密码立即清除，响应/URL/预览/storage/console 不含秘密，重新进入仍为空
+- guest 独立核对完整 public 文档只变化预期默认路由、strong ETag 推进、正式 Secret get 字节相等，DMS 容器/启动时间/原生公开路由和队列未因仅保存而改变
+- finally 经原 ConfigService/CAS 恢复完整原配置与原 unset Secret 并正常应用，检查全部健康和空队列，精确停止 daemon
+
+可观察断言：
+
+- 真实 Full 态、受限服务授权和受信 TLS 必须来自正常产品路径，不能只填 URL 使 capability 看似可用
+- 不能把不可见输入框上的空集合断言算作 Secret 填入/清除通过；owner 交接保存实际 T097 可见字段集合与结果
+- 仅一个已绑定真实页面 operation ID/revision 的正常 Secret POST，其他不在许可中的写入或外部请求均失败；不以更改 hidden input 或伪造页面响应制造提交
+- 正常配置保存必须保持 enabled false，且原生部署/队列未被隐式操作；这一用例不发送邮件或访问外部供应商
+- 原完整配置与 Secret set/unset 必须恢复；未知写入、超时或不明提交不得采用最新 ETag 盲目覆盖
+
+反例与故障路径：
+
+- 普通人员或缺失 service grant 不能绕过后台授权；真实宿主链不通保留失败，不用模拟服务器替代
+- 密码出现在响应、URL、可见预览、持久 storage、console 或真实 Go/anasd 日志即失败
+- 浏览器和 guest 独立结果必须都通过，original draft 必须恢复；ready marker、准备成功或仅按钮可见不等于验收完成
+
+清理：
+
+- 由 owner 把真实矩阵/浏览器结果以私有 finish marker 交回仍持有租约的 guest controller
+- 只用正常 API/CAS 恢复最后已确认归属的配置及 Secret，恢复健康后停止精确私有 daemon；未知状态交 sole owner 检查
+
+执行入口：
+
+```bash
+python3 test-env/scripts/server-mail-setup-host-e2e.py --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state FRESH_NATIVE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --anasd FROZEN_OFFICIAL_ANASD --driver FROZEN_T098_DRIVER --driver-sha256 FROZEN_T098_SHA256
+node test-env/playwright/mail-setup-secret-submit.mjs FRESH_ADMIN_BROWSER FRESH_ORDINARY_BROWSER PRIVATE_HOST_REQUEST NEW_PRIVATE_BROWSER_OUTPUT
+```
+
+有效性验证入口：
+
+```bash
+python3 test-env/scripts/server-mail-setup-host-e2e.py --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state FRESH_NATIVE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --anasd FROZEN_OFFICIAL_ANASD --driver FROZEN_T098_DRIVER --driver-sha256 FROZEN_T098_SHA256
+node test-env/playwright/mail-setup-secret-submit.mjs FRESH_ADMIN_BROWSER FRESH_ORDINARY_BROWSER PRIVATE_HOST_REQUEST NEW_PRIVATE_BROWSER_OUTPUT
+```
+
+## `MAILMOD-T-100` 真实非空收件来源、单源排空与 Core 冷恢复后的独立当前状态冲突
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-048`、`MAILMOD-R-054`、`MAILMOD-R-058`、`MAILMOD-R-061`、`MAILMOD-R-062`
+- 需求复核摘要：`sha256:f73cf6ef3df0c32264927b39e12f3ab8d93bdc720313ce08f96f74f03d96bf75`
+- 实现复核摘要：`sha256:ba3a41fa1868e0c2c6cc1bbf7c5be90d1fac4a4e346b6962acd5acce8afb38d9`
+- Fixture：已授权独立 QEMU guest 中当前正式 Core、Mail、真实 IAM/Samba/PostgreSQL 与正常原生 DMS；官方独立 anasd 制品；owner-only 私有输入
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`browser`
+- Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
+- 有效性证明：`fault-injection`
+- 有效性证据：真实production relay+正常配置+实际PG/DMS原文构成非空保存主体；Core完整冷恢复与独立来源后续凭据/revision变化提供反例，逐阶段原始失败和成功分别保留。
+- 超时：`120m`
+- 敏感数据：真实 Cookie、人员密码、service token 与合成 SMTP 密码仅写入 0700/0600 私有证据；公开结果不含凭据原值或其摘要
+
+前置条件：
+
+- 由唯一 runtime owner 控制新建隔离 VM，显式固定 VM ID、原始 hard deadline、fixture SHA、Docker socket/data-root、工作区、镜像与 Core/Mail/helper/anasd 制品；旧 VM 不能延长租约
+- 只使用 nan.hlong.wang 下本轮合成人员与独立私有目录；初始和结束核对所有 required health、真实 ELF、精确挂载与空原生队列
+- 保存完整原配置、strong ETag、Secret set/unset 与必要私有原值；每次写入或恢复前重新比较最后已确认归属，未知写入或结果不明不得覆盖
+- Core 生命周期采用原正常 timeout，进入前预留清理时间；超时/不明配置提交保留现场并要求 owner 检查，不用杀外层命令宣称事务已结束
+- 该项最后执行；真实 production relay 作为 guest 内独立于 Core 工作区和容器的进程，使用实际 Core CA 签发的私有 HTTPS 端点；不把同机受控来源称为独立公网云环境
+- restore target 必须位于实际 formal-r1 Btrfs，使用全新不存在的工作区与正常 Core init；完整保存集离线核对前不得启动恢复服务
+- R061独立补充在原120m、原八阶段和正常恢复预留之外另准入最坏230秒：旧真实session只读观察45秒，确有401时独立正常Mail OIDC捕获140秒，再观察45秒；预算不足不得启动或缩短任何原阶段
+- 补充helper仅接收0700/0600规范私有输入和精简实际来源/PG元数据；saved模式复用原成功prepare/drain的同次API/DOM，live仅在restored-auth成功至restored-conflict开始前串行观察；不改变旧observer凭据失效不重登录的规则；初始及prepare的正常RC/native捕获门禁保持，drain后的第三次来源状态UI认证单独使用正常Mail-only管理员捕获及其独立schema，不将该次捕获作为RC/native证据；原310秒捕获预留、完整13335秒准入和文件全字段等值断言保持
+
+执行步骤：
+
+- 以正常受保护 ConfigService 保存单个真实 relay 来源和受管 Secret，经 Core apply 后要求生产路由同步出现真实邮箱 binding
+- 通过真实 SMTP 给已授权的合成邮箱投递 clean 与 GTUBE 原文，等待生产 pull/import/native 接收：一项最终完成、拒收项保留原文与未完成状态；只读核对真实 API 状态、PG进度及原生文件
+- 精确停止 Go consumer，在外部 relay 保存第三封积压邮件；管理员正常将同一来源改为 draining 并 apply，要求既有积压继续导入、所有入站 binding 关闭且邮箱归属和出站配置不变
+- 在真实 prepare 或 drain 成功的观察窗口复用同一管理员 Cookie，以只读浏览器打开来源状态卡，比较实际 API 与 UI 的 mode、last_poll、backlog、错误、容量及配额；凭据失效记为未观察，不重新登录或编辑草稿
+- 正常 Core backup plan/create/verify、Core stop，然后在同一 Btrfs 的全新空工作区 init/dry-run/restore；逐项离线比较 config/lock/Secret/local-admins 以及完整 data/userdata 节点、字节、mode与owner，包括根目录；独立 relay 进程和真实路由持续存在
+- 在 NAS 管理服务全停时，独立 relay 正常轮换 reader，旧reader真实401、新reader200；使用生产控制API使空路由revision向前推进，原closed bindings保持关闭
+- 通过正常 Core prefix绑定、lock/plan/render/apply启动恢复工作区；要求真实旧凭据认证失败、生产pull记录source-authentication、原非空状态和唯一正文保留，readyz不得报告启用
+- 正常修复恢复工作区的受管reader Secret并apply；要求生产route同步记录source-state-unrecognized，保留当前外部revision/closed bindings，旧快照不得覆盖或复活路由，已完成消息不重复、未完成消息保留
+
+可观察断言：
+
+- 必须实际物化来源路由、进度/去重、完成及未完成项目，再证明真实冷快照和空Btrfs恢复；raw Core ok或准备脚本成功不能代替完整链
+- cold controller/main 共同绑定真实VM、source/target、backup/snapshot ID、原drain状态、实际Core结果及完整树比较证据；激活前再次离线复核
+- 恢复后读到的来源凭据和revision必须来自独立进程的当前状态；不能以修改SQL、重造状态文件、改时钟或伪造接口回包制造冲突
+- 原消息ID仅作为观察标识，生产来源键/target/导入记录才作为去重依据；已完成唯一正文和拒收原文保持字节一致
+- R054/061仅覆盖实际管理员API状态、真实生产poll进度及恢复后的来源认证错误；不据此声称完整管理页、分页非空cursor、60秒间隔或限流退避/实际延迟展示已证明
+- R062仅覆盖单源active到draining及原有积压，不冒充两个来源完整替换/MX切换；通知并发、两类独立云离线与公网TCP25仍由各自案例验收
+- R058仅覆盖生产poll导入记录、完成去重、未完成原文跨冷恢复及当前来源回读；并发/重复/乱序Webhook和确认丢失矩阵仍由其他案例证明
+- 只读来源状态收集的 observation_completed 不等于条款通过，结果 passed 必须为 null、requirement_passes 为空；实际缺失保留天数、下次尝试或错误细节仍明确记录，不能用空页面断言补足 R054/R061
+- 另列的R061补充以同次真实渲染响应逐项核对18个精确标签和值，明确区分last_poll、last_attempt、实际轮询间隔、next_poll、retry_after、next_attempt、failure_count、错误类别、真实来源留存和当前来源身份；旧八阶段与旧observer的原证据界限保持
+- restored-auth自然401时cloud_check为authentication-failed而本地观察仍保留；较旧PG快照只要求身份、稳定last_success与尝试/失败计数单调，不强制可变deadline等于旧值；过去或null的next_poll原样显示并记未来退避未观察gap，不补造或追加刷新
+- 新helper的passed仍为null、requirement_passes为空，精确比对或observation_completed不等于整条PASS；真实429继续使用既有T102证据，不在此制造429或触发取信，轮询间隔不冒充投递延迟；R054完整历史和R062双来源替换缺口不因补充观察关闭
+
+反例与故障路径：
+
+- 空来源、空数据库或没有实际原文时不得声称非空冷恢复通过
+- 旧凭据401、当前来源revision冲突都不能被恢复快照覆盖或伪报公网就绪
+- Core超时保持不确定现场，禁止终止后盲目重放apply；不得删除未完成原件或清空Sources来绕过来源保留保护
+
+清理：
+
+- 保留实际source reservation、未完成消息与备份证据，不以删来源作为清理；由owner最后正常Core stop全工作区
+- 确认精确VM/daemon零running后，仅按原PID/starttime/exe/cmdline停止本轮独立relay；正常关机并核对完整宿主基线
+
+执行入口：
+
+```bash
+python3 test-env/scripts/server-mail-source-restore-e2e.py --phase prepare --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state ACTUAL_PRIVATE_PHASE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --config-helper FROZEN_CONFIG_SERVICE_HELPER --anasd FROZEN_OFFICIAL_ANASD --relay FROZEN_PRODUCTION_RELAY
+python3 test-env/scripts/server-mail-source-restore-e2e.py --phase drain --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state ACTUAL_PRIVATE_PHASE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --config-helper FROZEN_CONFIG_SERVICE_HELPER --anasd FROZEN_OFFICIAL_ANASD --relay FROZEN_PRODUCTION_RELAY
+python3 test-env/scripts/server-mail-source-cold-e2e.py --phase capture-restore --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state ACTUAL_PRIVATE_PHASE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --config-helper FROZEN_CONFIG_SERVICE_HELPER --anasd FROZEN_OFFICIAL_ANASD --relay FROZEN_PRODUCTION_RELAY --source-runner FROZEN_SOURCE_RUNNER
+python3 test-env/scripts/server-mail-source-restore-e2e.py --phase external-advance --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state ACTUAL_PRIVATE_PHASE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --config-helper FROZEN_CONFIG_SERVICE_HELPER --anasd FROZEN_OFFICIAL_ANASD --relay FROZEN_PRODUCTION_RELAY --cold-state ACTUAL_COLD_CAPTURE_STATE
+python3 test-env/scripts/server-mail-source-cold-e2e.py --phase activate --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state ACTUAL_PRIVATE_PHASE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --config-helper FROZEN_CONFIG_SERVICE_HELPER --anasd FROZEN_OFFICIAL_ANASD --relay FROZEN_PRODUCTION_RELAY --source-runner FROZEN_SOURCE_RUNNER --cold-state ACTUAL_COLD_CAPTURE_STATE
+python3 test-env/scripts/server-mail-source-restore-e2e.py --phase restored-auth --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state ACTUAL_PRIVATE_PHASE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --config-helper FROZEN_CONFIG_SERVICE_HELPER --anasd FROZEN_OFFICIAL_ANASD --relay FROZEN_PRODUCTION_RELAY --cold-state ACTUAL_ACTIVATED_COLD_STATE
+python3 test-env/scripts/server-mail-source-restore-e2e.py --phase restored-conflict --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state ACTUAL_PRIVATE_PHASE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --config-helper FROZEN_CONFIG_SERVICE_HELPER --anasd FROZEN_OFFICIAL_ANASD --relay FROZEN_PRODUCTION_RELAY --cold-state ACTUAL_ACTIVATED_COLD_STATE
+python3 test-env/scripts/server-mail-source-restore-e2e.py --phase relay-stop --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state ACTUAL_PRIVATE_PHASE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --config-helper FROZEN_CONFIG_SERVICE_HELPER --anasd FROZEN_OFFICIAL_ANASD --relay FROZEN_PRODUCTION_RELAY
+node test-env/playwright/mail-source-status-observe.mjs ACTUAL_PRIVATE_SOURCE_STATUS_INPUT NEW_PRIVATE_BROWSER_OUTPUT
+node test-env/playwright/mail-source-status-r061-observe.mjs saved ACTUAL_PRIVATE_R061_SAVED_INPUT NEW_PRIVATE_R061_SAVED_OUTPUT
+node test-env/playwright/mail-source-status-r061-observe.mjs live ACTUAL_PRIVATE_R061_LIVE_INPUT NEW_PRIVATE_R061_LIVE_OUTPUT
+node test-env/playwright/mail-source-status-r061-admin-capture.mjs ACTUAL_PRIVATE_LLNG_BROWSER_INPUT NEW_PRIVATE_MAIL_ONLY_CAPTURE_OUTPUT
+```
+
+有效性验证入口：
+
+```bash
+python3 test-env/scripts/server-mail-source-restore-e2e.py --phase prepare --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state ACTUAL_PRIVATE_PHASE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --config-helper FROZEN_CONFIG_SERVICE_HELPER --anasd FROZEN_OFFICIAL_ANASD --relay FROZEN_PRODUCTION_RELAY
+python3 test-env/scripts/server-mail-source-restore-e2e.py --phase drain --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state ACTUAL_PRIVATE_PHASE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --config-helper FROZEN_CONFIG_SERVICE_HELPER --anasd FROZEN_OFFICIAL_ANASD --relay FROZEN_PRODUCTION_RELAY
+python3 test-env/scripts/server-mail-source-cold-e2e.py --phase capture-restore --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state ACTUAL_PRIVATE_PHASE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --config-helper FROZEN_CONFIG_SERVICE_HELPER --anasd FROZEN_OFFICIAL_ANASD --relay FROZEN_PRODUCTION_RELAY --source-runner FROZEN_SOURCE_RUNNER
+python3 test-env/scripts/server-mail-source-restore-e2e.py --phase external-advance --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state ACTUAL_PRIVATE_PHASE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --config-helper FROZEN_CONFIG_SERVICE_HELPER --anasd FROZEN_OFFICIAL_ANASD --relay FROZEN_PRODUCTION_RELAY --cold-state ACTUAL_COLD_CAPTURE_STATE
+python3 test-env/scripts/server-mail-source-cold-e2e.py --phase activate --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state ACTUAL_PRIVATE_PHASE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --config-helper FROZEN_CONFIG_SERVICE_HELPER --anasd FROZEN_OFFICIAL_ANASD --relay FROZEN_PRODUCTION_RELAY --source-runner FROZEN_SOURCE_RUNNER --cold-state ACTUAL_COLD_CAPTURE_STATE
+python3 test-env/scripts/server-mail-source-restore-e2e.py --phase restored-auth --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state ACTUAL_PRIVATE_PHASE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --config-helper FROZEN_CONFIG_SERVICE_HELPER --anasd FROZEN_OFFICIAL_ANASD --relay FROZEN_PRODUCTION_RELAY --cold-state ACTUAL_ACTIVATED_COLD_STATE
+python3 test-env/scripts/server-mail-source-restore-e2e.py --phase restored-conflict --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state ACTUAL_PRIVATE_PHASE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --config-helper FROZEN_CONFIG_SERVICE_HELPER --anasd FROZEN_OFFICIAL_ANASD --relay FROZEN_PRODUCTION_RELAY --cold-state ACTUAL_ACTIVATED_COLD_STATE
+python3 test-env/scripts/server-mail-source-restore-e2e.py --phase relay-stop --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state ACTUAL_PRIVATE_PHASE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --config-helper FROZEN_CONFIG_SERVICE_HELPER --anasd FROZEN_OFFICIAL_ANASD --relay FROZEN_PRODUCTION_RELAY
+node test-env/playwright/mail-source-status-observe.mjs ACTUAL_PRIVATE_SOURCE_STATUS_INPUT NEW_PRIVATE_BROWSER_OUTPUT
+node test-env/playwright/mail-source-status-r061-observe.mjs saved ACTUAL_PRIVATE_R061_SAVED_INPUT NEW_PRIVATE_R061_SAVED_OUTPUT
+node test-env/playwright/mail-source-status-r061-observe.mjs live ACTUAL_PRIVATE_R061_LIVE_INPUT NEW_PRIVATE_R061_LIVE_OUTPUT
+node test-env/playwright/mail-source-status-r061-admin-capture.mjs ACTUAL_PRIVATE_LLNG_BROWSER_INPUT NEW_PRIVATE_MAIL_ONLY_CAPTURE_OUTPUT
+```
+
+## `MAILMOD-T-101` 正式默认及发件域直投的实际 MX 查询、TCP25、机会式 TLS 与明文
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-069`
+- 需求复核摘要：`sha256:6d6f0661f86c170d3c07ed80192b46f3a221db3a47d1ae364f85c026c121e99c`
+- 实现复核摘要：`sha256:a8d8ef2db4ec521133b13744bd3472e9587f5f1edc575d056974d72790b77757`
+- Fixture：已授权独立 QEMU guest 中当前正式 Core、Mail、真实 IAM/Samba/PostgreSQL 与正常原生 DMS；官方独立 anasd 制品；owner-only 私有输入
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`browser`
+- Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
+- 有效性证明：`counterexample`
+- 有效性证据：实际原生DMS解析受控MX并走TCP25，分别遇到未受信证书与不提供TLS的真实SMTP端点，验证明确direct路径的区别；不使用公网DNS改写或模拟Core配置成功。
+- 超时：`90m`
+- 敏感数据：真实 Cookie、人员密码、service token 与合成 SMTP 密码仅写入 0700/0600 私有证据；公开结果不含凭据原值或其摘要
+
+前置条件：
+
+- 由唯一 runtime owner 控制新建隔离 VM，显式固定 VM ID、原始 hard deadline、fixture SHA、Docker socket/data-root、工作区、镜像与 Core/Mail/helper/anasd 制品；旧 VM 不能延长租约
+- 只使用 nan.hlong.wang 下本轮合成人员与独立私有目录；初始和结束核对所有 required health、真实 ELF、精确挂载与空原生队列
+- 保存完整原配置、strong ETag、Secret set/unset 与必要私有原值；每次写入或恢复前重新比较最后已确认归属，未知写入或结果不明不得覆盖
+- Core 生命周期采用原正常 timeout，进入前预留清理时间；超时/不明配置提交保留现场并要求 owner 检查，不用杀外层命令宣称事务已结束
+- 只在独立guest的精确自有DMS网络操作；全部bridge成员属于本轮，原容器resolver仅指向Docker DNS，目标均为controlled.invalid及本轮私有bridge地址
+- 不得修改宿主resolver、公共DNS、物理宿主端口/防火墙；只对精确DMS的resolv.conf按inode/bytes/mode/owner完整前像作临时修改
+- 每次已知成功的前向Core apply及原健康检查之后，用原有效Go会话经真实signed start、无旧RC Cookie的匿名begin和原b008 capture取得当前授权代数的正常原生凭据；不是失败RPC后的自动重试。每例两次各额外360秒，总准入4650秒=原3780+原90 transport+新增capture720+TLS只读查询60；原90m、原阶段和finally恢复预算保持。 当前DMS原生TLS路径按实际smtpd_tls_chain_files严格解析私钥、证书两个不同规范绝对路径；字段为空才保留旧参数路径。非空未知布局拒绝，原系统CA、准确主机名、TLS版本和公私钥加载检查保持；每次额外查询30秒，两例均保守预留两次。
+
+执行步骤：
+
+- 通过正常受保护ConfigService明确保存默认direct且无上游Secret，经Core正常apply并回读native transport/TLS/AUTH与持久路由
+- 在精确DMS内运行临时DNS，仅为受控域回答MX和唯一A，其他名字转发该容器原Docker DNS；在该DMS唯一私有bridge网关TCP25启动只接受已知DMS地址与合成信封的SMTP收件端
+- 实际OAuth/TLS提交一封邮件，要求原生DMS实际查询MX/A后连接TCP25；对端提供未受信且hostname不匹配的证书，direct may路径实际协商TLS并接受唯一原文
+- 正常配置默认verified SMTP并给nan.hlong.wang设置direct发件域覆盖，重新实际投递到不宣告STARTTLS的TCP25收件端，允许明文且不使用上游AUTH；备用默认中继不得记录接受或失败事件
+- 精确核对实际信封/正文/唯一接受与空队列；先CAS恢复容器resolver的原bytes/inode/mode/owner，再停止精确临时DNS/SMTP
+- finally经同一受保护API恢复原完整配置与Secret set/unset/原字节，正常apply健康并停止本轮精确daemon/peer
+
+可观察断言：
+
+- 必须观测实际MX和A查询、TCP25连接、正确native默认/域覆盖路由与恰一封接收；仅postconf配置文本不能作为投递通过
+- direct路径机会式TLS不强制上游证书验证，对方不支持STARTTLS允许明文且不发送AUTH；第三方SMTP的verify验证规则保持原值
+- 备用默认peer的空事件只证明无记录到的接受或失败，不推断从未建立TCP连接
+- 原resolver必须先完整恢复才停临时DNS；容器ID/image、inode或原像变化禁止盲复原
+- 本项证明真实本地native直投链；不声称公网可达、IP信誉、外部供应商或完整公网启用通过，指南/权限/队列与结果规则需合并各自证据
+- 新授权须与原实际会话、人员、邮箱、Roundcube key、默认地址及username一致且当前授权代数匹配；之后原HTTP200及四身份字段的refresh断言完整执行。原browser Cookie和captured_at不改，产品epoch拒绝不改；public/RPC原响应在断言前只落0600私有证据，未知结果交owner检查且不重放。
+
+反例与故障路径：
+
+- 错路由、重复收件、正文/信封不符、上游AUTH、DNS错误或有残留队列均失败
+- 未知Core/配置事务或非本轮resolver变化时保留证据并停止自动写入，不能删除队列换取通过
+
+清理：
+
+- 先对精确容器resolver做最后归属CAS并恢复原字节/owner/mode/inode，再停准确进程
+- 未知配置提交交owner检查；已知事务按完整last-owned preimage恢复原ConfigService与Secret并正常apply，最后正常关闭隔离scope
+
+执行入口：
+
+```bash
+python3 test-env/scripts/server-mail-direct-mx-e2e.py --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state FRESH_NATIVE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --anasd FROZEN_OFFICIAL_ANASD --outbound-helper FROZEN_T098_DRIVER
+```
+
+有效性验证入口：
+
+```bash
+python3 test-env/scripts/server-mail-direct-mx-e2e.py --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state FRESH_NATIVE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --anasd FROZEN_OFFICIAL_ANASD --outbound-helper FROZEN_T098_DRIVER
+```
+
+## `MAILMOD-T-102` 来源限流的真实 PostgreSQL/TLS 跨进程退避与安全状态显示子集
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-054`、`MAILMOD-R-061`
+- 需求复核摘要：`sha256:2090cca23c0e33146df1be4d56fd9fe13592fa0df24829e98a336ede54c842db`
+- 实现复核摘要：`sha256:e7d2a74a687313872bda9551be701f10b02d31b4320972647267b58b72a346cd`
+- Fixture：独立自有 VM 的专用 PostgreSQL 测试数据库、冻结 Linux 测试 ELF、实际 TLS 故障源；受控浏览器另列为界面组件证据
+- 目标能力：`ssh`、`database`、`filesystem`、`https`、`browser`
+- Oracle 来源：`api`、`database`、`network`、`runtime`、`ui`
+- 有效性证明：`counterexample`
+- 有效性证据：实际TLS429与三个独立进程的真实时间/PG截止对照；另以无效Retry-After、失配generation和不可信错误文本反例检验门禁。原生收发与公网条件不由此替代。
+- 超时：`10m`
+- 敏感数据：数据库DSN和测试认证值只在0700/0600私有输入/证据中；公开记录不含凭据原值或摘要
+
+前置条件：
+
+- 完整源码与测试 ELF 摘要绑定本次产品，不复用旧代码摘要；唯一 runtime owner 在有足够原预算的自有 VM 执行
+- MAIL_STORE_TEST_CONFIG 为 0600 私有 JSON DSN，仅指向独立 anas_mail_model_1025 测试数据库和专用随机角色；数据库名/角色前像必须确认不存在，拒绝触碰正式 Mail/Roundcube 数据库
+- v29→v30 专用升级分支必须另设 MAIL_INGRESS_RETRY_UPGRADE=1，并按本轮合同串行使用重新创建、没有 mail schema 的同名专属 anas_mail_model_1025 测试数据库；前一阶段全部进程正常结束并精确清理后才能重建，不得直接复用已迁移schema或触碰其他数据库。每个必需函数必须实际PASS且无SKIP，随后核对迁移版本与行数均为30。
+- MAIL_RETRY_EVIDENCE_DIR 为独立0700目录；保留所有真实失败，Go测试skip或未提供数据库不得算真实PG通过
+- 不修改生产轮询间隔、Retry-After截止或数据库时钟来通过跨进程案例；策略/CAS测试中的受控数据库时点与自然等待实测分开记载
+- 登记命令使用官方目录支持的go/node入口；执行前必须按上述私有文件契约设置MAIL_STORE_TEST_CONFIG/MAIL_RETRY_EVIDENCE_DIR。已执行的浏览器6项定向筛选及其他未执行项在原始证据中逐项标记，不因登记整文件命令声称全部已执行。
+
+执行步骤：
+
+- 应用追加式迁移，验证连续失败60/120/240/480/900秒退避、并发claim门禁、成功后恢复和generation隔离
+- 在独立无schema测试数据库建立完整v29和已有poll lease/cursor/revision/error；正常升级到v30后原字段逐项相等，新字段为0/null，活跃lease不可抢，重复迁移不改状态
+- 对实际TLS来源返回429，生产Consumer.Poll和SourceClient将截止写入真实PostgreSQL；第一个Consumer进程正常退出
+- 以同一冻结ELF启动新进程，验证Poll、Status和通知唤醒均不能在持久截止前发出额外HTTP请求；来源generation变化不能继承游标或绕过门禁
+- 启动第三个Consumer进程自然等待原60秒故障退避后恢复；独立TLS端记录请求次数和真实时间差，PG记录两次实际开始轮询的间隔
+- 分别验证Retry-After秒/HTTP日期/非法/歧义/超范围输入、全请求族限流及数据库不可用拒绝联系来源；这些HTTP组件结果不冒充完整部署或公网收发
+- 受控浏览器核对实际来源留存与草稿的区别、轮询和任务截止、实际轮询间隔、安全错误分类、缺值未知和限流期间本地观测；正式来源卡片另与T100真实API/UI证据组合
+
+可观察断言：
+
+- 真正的三个独立Consumer进程与PostgreSQL证明截止跨进程保留，通知或状态刷新不能绕过HTTP429；恢复请求须等原故障间隔而非缩短计时
+- 健康轮询仍沿用60秒；展示的last_interval_seconds是两次真实开始轮询的间隔，不是邮件投递延迟
+- error_counts、poll_error、route_error仅返回允许的分类及unknown-error；不回显消息、地址、凭据或原始远程错误
+- 只读状态首次429后尽量读取已提交的截止；复读失败保留同一请求已有真实本地观测，不从页面时钟伪造截止
+- 该案例的Native入口使用无邮件任务夹具，仅证明来源调度/请求/PG；完整原生交付、冷恢复与公网验收各用其真实证据
+
+反例与故障路径：
+
+- 同一来源更短的截止、失配generation、重复通知、重启或Status请求不得提前访问来源
+- 缺少数据库配置而skip、只创建TLS服务器或只编译ELF不能记为实际通过
+- 来源不可用、缺失、已过期、认证失败与限流必须区分；未知类别和不可信文本不泄露
+
+清理：
+
+- 各Consumer进程协作式取消并正常退出；不按进程名杀进程
+- 已确认无未知测试事务后精确删除本次数据库与角色，核对原数据库/角色清单；正常释放自有VM并核对完整宿主基线
+
+执行入口：
+
+```bash
+go test ./modules/mail/store -count=1 -timeout=4m -run '^TestPostgreSQL(IngressPollBackoffIsDurable|Ingress429DeadlineIsMonotonicAndGenerationBound|IngressStatusExposesOnlySafeErrorCounts|SourceRetryAcrossProcesses)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressRetryUpgradeFromV29$'
+go test ./modules/mail/ingress -count=1 -timeout=2m -run '^TestSource(RetryAfterDeadlineValidation|HTTP429BlocksAllRequestsAndRecreatedClient|RetryReadFailureDoesNotContactRemote|FailureClassesRemainDistinct|PollWakeCannotShortenBackoff)$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^TestIngressRateLimitRefreshPreservesObservedLocalStatus$'
+node test-env/playwright/mail-setup-ui.test.mjs
+```
+
+有效性验证入口：
+
+```bash
+go test ./modules/mail/store -count=1 -timeout=4m -run '^TestPostgreSQL(IngressPollBackoffIsDurable|Ingress429DeadlineIsMonotonicAndGenerationBound|IngressStatusExposesOnlySafeErrorCounts|SourceRetryAcrossProcesses)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressRetryUpgradeFromV29$'
+go test ./modules/mail/ingress -count=1 -timeout=2m -run '^TestSource(RetryAfterDeadlineValidation|HTTP429BlocksAllRequestsAndRecreatedClient|RetryReadFailureDoesNotContactRemote|FailureClassesRemainDistinct|PollWakeCannotShortenBackoff)$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^TestIngressRateLimitRefreshPreservesObservedLocalStatus$'
+node test-env/playwright/mail-setup-ui.test.mjs
+```
+
+## `MAILMOD-T-103` Mail只读Hook公开结构校验与完整凭据解析边界回归
+
+- 级别：`unit`
+- 覆盖需求：`MAILMOD-R-038`、`MAILMOD-R-046`、`MAILMOD-R-064`
+- 需求复核摘要：`sha256:c4b677466f74429d53d407f6e53de9ef3f823519f424128232aaffb70b1d8fd2`
+- 实现复核摘要：`sha256:c0847101e426330cbb752c219f16fd98d40411ed9fdbc5e93fd9572946f3c6d4`
+- Fixture：当前冻结源码；无敏感环境值且Secrets为空的实际Hook请求，以及独立完整部署/恢复请求；真实Core管理API另由T098/T099/T100验收
+- 目标能力：`go`、`filesystem`、`process`
+- Oracle 来源：`runtime`、`filesystem`
+- 有效性证明：`counterexample`
+- 有效性证据：合法公开配置在原冻结Hook的无Secret validate中实际失败；新回归同时约束公开校验成功、非法结构拒绝和完整私有阶段缺凭据拒绝。真实管理API失败与修复后验收各自留证。
+- 超时：`5m`
+- 敏感数据：使用测试内私有输入；断言、日志及诊断不输出凭据值或其摘要，公开校验请求不携带Secret。
+
+前置条件：
+
+- Core validate ABI继续删除敏感环境值并传空Secrets，不扩大权限，也不注入占位凭据或伪造capabilities
+- 三个新增测试文件及完整Parse调用点与当前制品源码绑定；原冻结Hook反例和实际T098/T099失败保留
+- 仅本地组件/Hook契约回归，不把允许保存公开结构当作秘密已提交、部署已应用、来源已启用或公网收发已通过
+
+执行步骤：
+
+- 向只读validate传入无配置、直接发送以及合法认证SMTP公开路由；在不提供或补造密码时验证公开结构校验
+- 校验合法来源描述及标识引用、来源身份与域路由约束、active/draining容量约束；不解析或制造私有来源认证材料
+- 对非法路由、来源标识/地址/域/容量等反例保持原公开约束
+- 分别调用完整SMTP/source解析和calculate/render_env/runtime_restore路径；对于需认证的中继或来源，缺失其必需凭据仍失败；直接发送保留不要求上游凭据的规则
+- 结合实际冻结旧Hook的公开合法配置拒绝反例与修复后的相同输入验证边界修复；正常Core/API和后续部署使用原实际E2E断言补证
+
+可观察断言：
+
+- validate仅校验公开结构、标识引用和相关约束，不因按ABI缺少Secret而拒绝合法公开配置
+- 公开解析结果没有制造认证值；完整Parse/ParseSources及私有部署路径继续要求所选中继或来源实际必需的完整凭据
+- 原ID/generation/origin/domain、路由与容量边界保持，不能为通过合法配置而放宽非法配置
+- Core秘密隔离、原HTTP/retry/TLS逻辑及E2E验收断言保持；此组件PASS不表示完整来源或公网就绪
+
+反例与故障路径：
+
+- 非法公开路由或来源描述仍明确拒绝
+- 需要认证的中继或来源缺少必需Secret时，calculate/render_env/runtime_restore及完整解析仍拒绝
+- 不能在validate使用假的占位密码、读取秘密或更改Core权限来通过测试
+
+清理：
+
+- 仅清理本测试创建的临时目录及子进程，保持工作树既有改动和暂存区
+- 不操作远端scope、宿主Docker、DNS或真实服务凭据
+
+执行入口：
+
+```bash
+go test ./modules/mail/smtpconfig ./modules/mail/ingress ./modules/mail/hook -count=1 -timeout=5m -run '^Test(PublicRoutingValidation|PublicSourceValidation|HookValidateABIRequiresOnlyPublicConfiguration|HookPrivatePhasesStillRequireCompleteManagedInputs)'
+```
+
+有效性验证入口：
+
+```bash
+go test ./modules/mail/smtpconfig ./modules/mail/ingress ./modules/mail/hook -count=1 -timeout=5m -run '^Test(PublicRoutingValidation|PublicSourceValidation|HookValidateABIRequiresOnlyPublicConfiguration|HookPrivatePhasesStillRequireCompleteManagedInputs)'
+```
+
+## `MAILMOD-T-104` 原生DMS重建容器的持久空队列与严格镜像初始形态回归
+
+- 级别：`unit`
+- 覆盖需求：`MAILMOD-R-038`、`MAILMOD-R-047`
+- 需求复核摘要：`sha256:77fcfba80717fc9419940d09f8d4a8d49d2ffe793d34b874908f16cad2d18374`
+- 实现复核摘要：`sha256:8d2fca6278ed1877a7b3028861c72b49ae1b8f18f7c2fcca3d690605fd1a4178`
+- Fixture：实际冻结DMS镜像OCI层和挂载/启动顺序已只读取证；临时文件系统复现既有public路由状态、完整持久Postfix队列与仅含空dev的0755镜像spool；不创建真实容器或改远端队列
+- 目标能力：`go`、`filesystem`
+- Oracle 来源：`filesystem`、`runtime`
+- 有效性证明：`counterexample`
+- 有效性证据：原冻结生产函数在实际镜像初始形态加完整空持久队列时明确ErrUnavailable；原配置恢复与合法alias均可通过。修复保留原拒绝函数，独立验证窄新增边界及原负例；原实机start_failed和历史日志限制保持。
+- 超时：`2m`
+- 敏感数据：仅合成测试SMTP输入；失败输出不打印凭据、native私有文件内容或其摘要。
+
+前置条件：
+
+- 以当前冻结outbound.go与新测试文件核对；原queuePending、原virginQueue及已有验收断言逐字保留
+- 实际pinned镜像初始spool为0755真目录且唯一项dev也是0755空真目录，持久队列在upstream启动前独立存在；生产fix不移动、创建、删除或chmod队列
+- 测试夹具显式恢复image/dev的0755以精确匹配镜像，不依赖进程umask；已知0077边界定向检查须与一般回归分别记录
+- 原诊断首次非Linuxclosure缺helper的编译失败、以及旧missing-image行为新增假设FAIL原样保留；失败容器stderr未留存，不把本地反例说成原实例直接日志
+
+执行步骤：
+
+- 保存既有路由并构造已初始化、经完整检查为空的持久队列和实际镜像初始spool形态，原双根检查仍返回ErrUnavailable
+- 以真实prepareOutbound调用应用新的认证SMTP路由，要求仅严格例外允许准备，公开路由状态与私有凭据边界正确，两个spool形态保持
+- 加入七类实际消息队列文件，验证新例外拒绝、原ErrOutboundQueue保留，原文与所有native配置文件字节/mode不变；原路径仅凭据轮换仍可执行
+- 检查25类缺失、部分初始化、链接、文件、未知条目、模式及读取/遍历权限异常，要求拒绝新例外且不改原配置
+- 缺少旧路由、无状态目录及非两个不同根均不能取得新例外；明确原queuePending跳过缺失image根的既有行为未由本修复重定义
+
+可观察断言：
+
+- 只有已存在非空旧公开路由、原双根检查出错且原first-boot例外不适用时才可能调用新增准备分支
+- 真实持久根及其必要队列目录必须完整、可读遍历、无消息和链接，镜像根必须精确0755且仅含0755空dev；任何未证实状态不能借新分支放行
+- 非空队列时原pending=true路径完全不进入新增例外，不自动改投、释放或删除既有消息；失败时native文件与队列字节保持
+- 原queuePending、首次初始化、队列API和Core生命周期行为不改；本例只验证原生准备子集，不声称真实SMTP/TLS、Core apply、恢复或整条要求通过
+- 本地冻结反例与本修复通过各自留证，后续仍用正常重建制品执行原完整T098；既有T096证据按精确源码路径影响复核，不无理由重跑其完整矩阵
+
+反例与故障路径：
+
+- active/corrupt/deferred/hold/incoming/maildrop/saved非空均拒绝切换
+- 持久根、队列子树、旧状态目录或image/dev的缺失/部分/链接/非目录/不可读遍历/未知额外条目均不得获得新例外
+- 新例外不接受缺失image根；该情况下原通用queuePending的既有跳过行为另行保留，不把原诊断错误预期改写为历史PASS
+
+清理：
+
+- 只清理本测试临时目录；权限故障夹具恢复权限后由testing清理
+- 不操作远端VM/容器、Core、DNS或真实队列；不修改原工作区暂存索引
+
+执行入口：
+
+```bash
+go test ./modules/mail/dms -count=1 -timeout=120s -run '^TestOutboundRecreatedImage'
+```
+
+有效性验证入口：
+
+```bash
+go test ./modules/mail/dms -count=1 -timeout=120s -run '^TestOutboundRecreatedImage'
+```
+
+## `MAILMOD-T-105` 真实受管SMTP Secret的完整已交付MIME与同次原生日志观察
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-046`
+- 需求复核摘要：`sha256:b9d7e529acafae60da32a094617698ce08f716fdeb607e8a2b3169ba96bdc7b2`
+- 实现复核摘要：`sha256:98704303b9bb224a7627d860caa28c6f12f77c1260742bf0065a7aa99a4e916c`
+- Fixture：独立自有QEMU guest中的正式Core/Mail/DMS、真实IAM与原生授权；冻结T098只复用正常受保护配置/Secret/TLS/恢复primitive；单路真实受控SMTP接收端保存完整DATA原字节
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`browser`
+- Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`
+- 有效性证明：`counterexample`
+- 有效性证据：实际SMTP DATA全字节及同次原生投递日志、ConfigService/Secret/Core/TLS正控共同判定。新增纯合同边界验证不能代替本案例实机执行。
+- 超时：`90m`
+- 敏感数据：实际合成SMTP Secret、AUTH表示、完整MIME和原生日志仅在0700/0600私有证据中处理；公开结果仅给计数/布尔，不输出凭据原值或独立凭据摘要。
+
+前置条件：
+
+- 仅唯一runtime owner控制新独立scope，显式固定VM、不可延长的原deadline、fixture和全部ELF/image/module/helper/peer SHA；不得复活已结束旧VM。
+- 先确认前例已完成正常恢复、所有required health及空原生队列；fresh正常IAM/native state来自同一实际scope，输出遵守冻结父helper的scope/r098路径边界。
+- 保留完整原ConfigService文档、strong ETag、Secret原set/unset及必要私有原值；未知写入/不明Core结果交owner，不盲目覆盖或重放。
+- 测试runner保留父原4650秒保守准入并另加360秒观察为5010秒；owner还保留原fresh capture310秒和完整scope关闭1945秒（单列卸载前stop/controller导出），总剩余准入至少7265秒，临启动重新核对。原阶段/命令/finally timeout不缩短。
+- 原生日志仅取精确DMS绑定的mail.log，Docker日志仅精确Go/DMS容器ID与其正式json-file记录；记录inode/原字节前像和UTC窗口，不扫描物理宿主其他服务或项目。
+- owner从新bootstrap准确取得自有Docker daemon PID/start ticks；runner只读该进程身份/argv和实际日志配置，socket/data-root须匹配fixture，前后同一进程及配置原bytes不变。拒绝有限轮转、non-blocking与歧义/未知日志选项，不修改daemon配置。
+- T098父脚本是不可变共享依赖，SHA256固定18c68392a7e6a06165e6dd85963d65e575fe4524289db95a08b05edc73e5508b，另由runner和owner在实际载入前核对；它仍只声明原T098案例，不改其源码/CASE标记或把它登记为T105新实现。
+
+执行步骤：
+
+- 经正常受保护ConfigService/managed Secret保存单一default STARTTLS配置并正常Core apply，核原生映射、准确系统CA/hostname与服务健康。
+- 按冻结父helper正常signed start/begin/capture取得同一人员/会话/邮箱的当前原生凭据，执行原HTTP200与四身份字段refresh断言，不使用失败fallback或伪造票据。
+- 冻结受控peer在正常启动前固定源码，只监听STARTTLS并拒绝临时451路径；实际OAuth SMTP提交一次，要求verified TLS/AUTH、正确正文信封、一次250接受与队列排空。
+- peer对真实DATA同一去点填充buffer先以0600保存完整MIME，再记录实际长度与raw digest；独立读取该原件并与同次event/唯一投递绑定，不从客户端期望正文重建。
+- 在restore重建前，对精确Go/DMS实例采集完整UTC时间窗Docker两流并与实际json-file记录逐字核对；native mail.log须保持原inode和前像、无截断/轮转，且出现本次Message-ID到queue再到status=sent的关联。
+- 正常finally精确恢复完整原配置与Secret，服务健康且队列排空，停止精确peer和daemon；对已封口完整MIME、实际日志和公开HTTP在内存扫描本次实际SMTP密码及常见AUTH编码，保留原字节与检查结果。
+
+可观察断言：
+
+- 只执行一次实际单路STARTTLS/AUTH投递；不将复用helper标签计作重新执行T098双路矩阵、451或域覆盖案例。
+- 完整MIME来自真实收到的DATA，长度/hash与同次受控事件一致，正文/信封/唯一接受及队列约束保持；只检查摘要或预期正文不算完整邮件秘密边界证据。
+- Docker身份、Created/StartedAt、日志driver/path及前后实例保持；CLI两流与关闭时间窗实际记录一致。合法空Go日志如实记零，但不能替代DMS本次投递关联见证。 容器空LogConfig本身不构成完整性证明，必须同时核对精确自有daemon的实际日志默认来源。
+- 缺失、轮转、截断、超限、读取失败、实例变化或缺少同次投递见证均使观察不完整，不能把它们算作零匹配PASS。
+- 本次实际受管SMTP密码及其常见认证编码在规定的完整MIME/日志/公开响应中匹配计数为0；故意含密的授权private输入和Secret回读不冒充公开泄漏面。
+- 原Config/Secret set或unset/必要原字节精确恢复，所需服务健康、队列排空、peer/daemon正常停止；所有此前FAIL与未保存的历史字节仍保留。
+- 本例仅证明本次兼容SMTP凭据和明确窗口，须合并既有其他Secret类别/TLS/失效/权限证据评价R046；不声称公网provider授权、全宿主全时间日志扫描或整体Module验收通过。
+
+反例与故障路径：
+
+- 额外或重复提交/接受、错误路由、认证/证书/正文/信封异常、非空队列均失败。
+- 实际Secret字面或认证编码出现于规定公开面时失败；仅报告安全分类和计数，原始内容保留在私有证据。
+- 日志或MIME完整性无法证明时标观察不完整并正常恢复，不删日志、队列或邮件原件掩盖结果。
+- 未知Core/配置事务或非本轮状态变化时停止自动写入并要求唯一owner检查，不自动重试。
+
+清理：
+
+- 通过原受保护CAS/Secret路径精确恢复原public文档与Secret状态，正常Core apply、健康和空队列核对；未知事务保留现场交owner。
+- 按精确container ID/image、PID/starttime/exe/cmdline正常停止本轮peer和daemon，私有完整MIME/日志先封口导出。
+- 最后由唯一owner正常Core stop、Btrfs/loop/tunnel清理、release、wait55及完整宿主基线核对，不延租或直接强杀。
+
+执行入口：
+
+```bash
+python3 test-env/scripts/server-mail-secret-observation-e2e.py --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state FRESH_NATIVE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --anasd FROZEN_OFFICIAL_ANASD --outbound-helper FROZEN_T098_DRIVER --observation-peer FROZEN_OBSERVATION_PEER --docker-daemon-pid OWNED_DAEMON_PID --docker-daemon-start-ticks OWNED_DAEMON_START_TICKS
+```
+
+有效性验证入口：
+
+```bash
+python3 test-env/scripts/server-mail-secret-observation-e2e.py --fixture OWNED_FORMAL_FIXTURE --fixture-sha256 FROZEN_FIXTURE_SHA256 --expected-vm-id OWNED_VM_ID --hard-deadline-utc ORIGINAL_OWNER_DEADLINE --state FRESH_NATIVE_STATE --output NEW_PRIVATE_OUTPUT --helper FROZEN_ACTUAL_REPLAY_HELPER --anasd FROZEN_OFFICIAL_ANASD --outbound-helper FROZEN_T098_DRIVER --observation-peer FROZEN_OBSERVATION_PEER --docker-daemon-pid OWNED_DAEMON_PID --docker-daemon-start-ticks OWNED_DAEMON_START_TICKS
+```
+
+## `MAILMOD-T-106` 来源故障历史的追加迁移、租约事务、受信清理原因与受控界面子集
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-054`
+- 需求复核摘要：`sha256:68e0d5e24094424989b6531ca728b5a95113511bbce5cfa03f6de271b615f607`
+- 实现复核摘要：`sha256:757ef62be36fa0beb6c21ee7988859a6a67f30706d25297c893deda31e314d23`
+- Fixture：冻结的 schema31 候选、独立 PostgreSQL 测试数据库、临时文件系统来源回执、受控 Worker/R2 与 HTTP 响应、实际 setup DOM 的合成 API；不包含正常部署或真实来源页面及冷恢复场景
+- 目标能力：`go`、`database`、`filesystem`、`process`、`browser`
+- Oracle 来源：`api`、`database`、`filesystem`、`runtime`、`ui`
+- 有效性证明：`counterexample`
+- 有效性证据：严格字段/身份/时间反例，旧lease与迟到成功、history事务触发器失败、unknown ACK不重投、首次清理lost-ack与旧canonical记录，以及真实PG30→31全旧行对照；受控DOM/HTTP组件单独标记。没有正常部署/冷恢复runner或实际公网证明。
+- 超时：`20m`
+- 敏感数据：DSN及任何实际认证输入仅0600私有文件；公开结果不输出凭据值或值摘要。来源协议中的source/generation与公开构建摘要不冒充秘密证明。
+
+前置条件：
+
+- 经审查的 schema31 实现已正常应用并冻结完整实现与测试摘要；正式 Linux PG 测试 ELF 必须绑定同一源码，不能把仅编译当执行。当前实机仍使用各自冻结制品，禁止热改。
+- MAIL_STORE_TEST_CONFIG 为 0600 私有 JSON DSN，只指向唯一 owner 新建的专属 anas_mail_model_1025 和随机角色；数据库/角色前像确认不存在，拒绝正式 Mail/Roundcube 或其他项目数据库。测试帮助函数的其他允许数据库名不扩大本例执行授权。
+- 先执行专用 v30→v31 升级分支，必须同时设置 MAIL_INGRESS_OBSERVATION_UPGRADE=1，并确认专属数据库无 mail schema。若任何前阶段曾创建 schema，须在所有精确进程正常退出及事务结果明确后由 owner 串行清理重建专属库，不能跳过 fresh 条件。升级后两个新历史事务测试可在同一专属 v31 库串行运行。
+- 三个必需 PG 函数必须逐项真实 PASS 且无 SKIP；缺少配置、缺升级 flag、SKIP 或未运行统一为 NOT_EXECUTED，不能记为 PG 或整例通过。
+- 实际执行只筛选本例列出的新增函数。原七迁移矩阵、T102 旧 13 组、T011 自然分钟/429 测试、T099 和已完成场景不因登记同一文件而重跑或冒称已跑。
+- 来源文件系统/Worker 的保留期分支使用受控 now 和存储夹具，重新打开 ledger 仅证明该组件保留决定；不是自然等待七天、生产来源部署或 OS/PostgreSQL 重启。PG deadline fixture 的受控时点不当作自然退避证据。
+- 受控浏览器使用本机已安装的 Chrome 和已安装依赖；所有页面请求绑定合成 API，禁止写请求并核实际 DOM。它与处理器 httptest 均不替代正式服务/来源 API/UI；新 schema31 的正常部署、真实来源故障恢复、重启和冷恢复另由预留 T108 实现。
+
+执行步骤：
+
+- 验证新增迁移仅 append 第31项，原30个SQL与校验值逐字不变；安全查询参数在访问数据库前拒绝非法值。
+- 以严格受控410响应验证 schema/source/generation/message/target八字段、大小/时间/额外字段/重复字段及路径绑定；只有认证metadata/raw的已持久原因可分类，普通404/410和旧无决定保持未知。
+- 用 fake source/native/ledger 验证未知ACK及历史事务写失败后继续原确定性回执核对，不产生第二次native导入；区分真实HTTP429和本地截止等待。
+- 以实际处理器和受控身份/存储依赖验证管理员前后复核、只读有界分页、撤权、非法查询和不可用结果，不回显原始错误并保留已有本地/来源观测。
+- 在临时目录来源和Worker/R2夹具中将首次保留/容量清理原因与原持久意图一同保存；重复读取、重新打开及lost-ack恢复保留原决定，旧 canonical/无原因仍未知，未交付/aborted对象不得伪称保留到期。
+- 在真实专属无schema数据库建立完整v30和活跃task/poll lease、cursor/revision、next_poll/retry_after与notice404；正常升级到v31后原表全部行和30校验值不变，新历史为空，原lease/截止仍有效，重复迁移不改新历史。
+- 运行两个新真实PG历史事务函数，核相同source/generation/subject/stage与操作开始时间的恢复范围、旧lease拒绝、notice404独立分类、分页/重新打开连接保留记录，以及受控history触发器失败回滚phase而不跳过ACK。
+- 仅运行新增Worker5组和新受控UI4组：保持原18状态行，按需读取历史、旧代际分页、固定安全类别/原因、缺值未知、撤权/故障清除历史且不擦除当前观测，并核八语言命名文案。
+
+可观察断言：
+
+- 新31不改原30迁移及任何已有行；迁移前历史明确未知，不从旧当前错误补造过去记录。
+- 原lease/CAS拒绝不能写历史，历史故障/恢复与成功的原状态转换同事务；历史写失败回滚该本地转换，后续仍按原确定性DMS键及幂等ACK核对。
+- 恢复只关闭同source+generation+subject+stage且早于本次操作开始的观察；排队、同phase和未知ACK均不冒充恢复，旧代际不计入当前代际。
+- history采用原26类安全码，retention-window-elapsed/capacity-pressure为独立受信reason；plain410或对象缺失不能推断具体原因。本地retry gate不计为新增远端拒绝。
+- 通知提示的404/410分类单列notice_error_counts，不混入邮件任务错误，也不把提示accepted当原生投递。
+- 来源首次清理意图中的原因在lost-ack和组件重新打开后不重算；保留原ACK顺序、未交付保护及1024/2048容量界限。
+- 数据库历史API只返回有界安全字段；来源/邮箱/消息/通知/队列的内部对象键、原文、任意错误文本和凭据不公开。
+- 仅本例列出的组件/PG/受控UI子集可判定；正常schema31来源API/UI、部署、进程重启、非空冷备份恢复和公网收发未包含，不由本例或旧schema30 T100替代。
+
+反例与故障路径：
+
+- 缺少PG私有配置或升级flag、数据库已有schema或非专属库，必须不执行或失败，不能把SKIP记为PASS。
+- 过期lease、并发迟到成功、不同generation/subject/stage、同phase queued/ACK未知不得擦除较新的或无关历史。
+- 不匹配/不完整/超大/额外/重复/过早或未来typed410字段，不支持的原因及原始错误文本不得获得可信分类或被回显。
+- 未确认交付、旧无决定、aborted、陌生target、未认证reader不得得到具体已交付清理原因。
+- API撤权、重复参数、非法cursor、重复ID、未知coverage或存储不可用不能显示旧历史为本次新观察。
+
+清理：
+
+- 各测试只清理自己的临时目录、受控浏览器和本例专属数据；PG触发器/函数及source行按测试cleanup精确删除，保留所有原始失败。
+- owner仅在所有精确测试进程正常结束、无未知事务后删除本例数据库/角色并核对原清单；不碰正式数据、宿主Docker服务或当前T100 scope。
+
+执行入口：
+
+```bash
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestIngressObservationAppendOnlyMigrationAndSafeInput$'
+go test ./modules/mail/ingress -count=1 -timeout=2m -run '^TestSource(CopyFailureRequiresExactAuthenticatedItemShape|UnknownACKAndHistoryFailureReconcileWithoutNativeResubmit|ObservationSeparatesRemote429FromLocalRetryWait)$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^TestIngressHistory(RequiresFreshAdministratorAndReadOnlyBoundedPage|KeepsFailureClassAndCurrentEvidenceSeparate)$'
+go test ./modules/mail/cloudrelay -count=1 -timeout=2m -run '^TestSourceRetirement(ReasonSurvivesRestartAndBindsTarget|RecoveryDoesNotReclassifyLegacyOrPressure|RejectsInvalidIntentAndProtectsUnconfirmed|LegacyCanonicalEnvelopeBytes)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressObservationUpgradeFromV30$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressObservation(StatusNoticeAndGenerationHistory|TaskRecoveryDoesNotSkipACK)$'
+npm run test:mail-source-history-worker
+npm run test:mail-source-history-ui
+```
+
+有效性验证入口：
+
+```bash
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestIngressObservationAppendOnlyMigrationAndSafeInput$'
+go test ./modules/mail/ingress -count=1 -timeout=2m -run '^TestSource(CopyFailureRequiresExactAuthenticatedItemShape|UnknownACKAndHistoryFailureReconcileWithoutNativeResubmit|ObservationSeparatesRemote429FromLocalRetryWait)$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^TestIngressHistory(RequiresFreshAdministratorAndReadOnlyBoundedPage|KeepsFailureClassAndCurrentEvidenceSeparate)$'
+go test ./modules/mail/cloudrelay -count=1 -timeout=2m -run '^TestSourceRetirement(ReasonSurvivesRestartAndBindsTarget|RecoveryDoesNotReclassifyLegacyOrPressure|RejectsInvalidIntentAndProtectsUnconfirmed|LegacyCanonicalEnvelopeBytes)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressObservationUpgradeFromV30$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressObservation(StatusNoticeAndGenerationHistory|TaskRecoveryDoesNotSkipACK)$'
+npm run test:mail-source-history-worker
+npm run test:mail-source-history-ui
+```
+
+## `MAILMOD-T-109` 原最小能力下持久来源目录的重复启动及安全拒绝
+
+- 级别：`unit`
+- 覆盖需求：`MAILMOD-R-048`、`MAILMOD-R-058`、`MAILMOD-R-062`
+- 需求复核摘要：`sha256:860cc759676212cce6dea7f275e5710ad06c93a4f4f0523adfda9919a9a45a91`
+- 实现复核摘要：`sha256:53944977c94a3aa6931be41a734e9bf515f26c9a864eb93c0a8ea9262600276b`
+- Fixture：唯一owner的独立Linux VM；新建私有临时树及真实子进程mount namespace/chroot；仅执行固定生产prepareIngressStorage函数，不访问Core/Docker/数据库/邮件服务
+- 目标能力：`go`、`filesystem`、`process`
+- Oracle 来源：`filesystem`、`runtime`
+- 有效性证明：`counterexample`
+- 有效性证据：精确能力集下真实EPERM和旧函数负控；新函数首次/重复启动及六类拒绝反例；每子进程后父身份/cap/namespace和guard逐项回读。实际Linux执行与正常交叉编译分开。
+- 超时：`7m`
+- 敏感数据：本例不读取生产Secret或凭据。真实machine-id仅私有guard保存；公开报告只写身份匹配布尔值和公开构建摘要。
+
+前置条件：
+
+- 只在已授权、实际身份核实的anas-mail-lab独立VM中执行；owner写入0600/root所有的ingress-bootstrap-owner.json，绑定实际hostname、machine-id及本scope规范目录。没有guard或任何必需权限/namespace条件时为NOT_EXECUTED，不得将SKIP记为通过。
+- MAIL_INGRESS_BOOTSTRAP_LINUX=1与MAIL_INGRESS_BOOTSTRAP_OWNER_GUARD只指向本VM guard。实际machine-id只保存在私有guard，不输出值或单独摘要。父进程不得改变自己的root、mount namespace或capabilities。
+- 新旧两个Linux测试ELF均从同一完整冻结编译输入正常生成；仅原bootstrap_linux.go与已审修复版本不同，测试源码完全相同。交叉编译成功不算Linux执行。
+- 本例完整420秒独立准入：stage/guard/hash120、旧负控60、新回归135、导出45、进程/临时树核对45、余量15。若紧接T100，则bootstrap之后真实剩余须至少13755秒，结束本例后再核T100原13335秒；不得缩短原超时或恢复收尾。
+- 仅运行本例1顶层/8子例及指定旧源负控，不因同一Go包包含其他测试而重跑已完成案例。原运行失败、缺前提、未知结果和未执行必须分开保存。
+
+执行步骤：
+
+- 逐项核新旧ELF和完整源码摘要；owner建立guard、私有输出与临时树前像。
+- 旧源码ELF仅运行TestIngressStorageBootstrapFormalCapabilities/restart-private-nonempty，guest45秒、owner60秒上限；要求child在真实无FOWNER能力下先观察chmod返回EPERM，再以明确产品断言失败退出1。缺setup-ready、SKIP、panic或timeout不能作为有效负控。
+- 新源码ELF以guest120秒、owner135秒执行8子例；每个child独立unshare mount namespace并设private，仅在新树内chroot，再在锁定OS线程把effective/permitted精确设为CHOWN/DAC_OVERRIDE/SETUID/SETGID，inheritable为空。
+- 核首次创建与带非空原文的既有0700/65532目录均能成功，并在同一子进程再次运行生产函数；原目录inode、owner、mode与保留原文不变。
+- 核目标用户拥有的0770、sticky、setuid、setgid目录，以及symlink和regular-file均按原安全边界拒绝且不改该对象身份/模式/所有权。
+- 每个child结束后核父进程capabilities、mount namespace、root身份及guard原字节不变；全部真实子例PASS且0SKIP才可判定回归通过。保留完整输出、正常清理临时树及精确进程后态。
+
+可观察断言：
+
+- 已私有持久目录不会因重复chmod所需FOWNER而阻止再次启动；没有给正式容器增加FOWNER、扩大capabilities或更改运行身份。
+- 只有完整ModeDir|0700可略过chmod；异常权限和specialbits没有被Perm掩码误认成安全。原Chown与最终权限检查继续执行。
+- 首次创建和重复启动最后均为真实目录0700/65532:65532；既有非空原文与inode保持。
+- 旧源码负控必须真实到达产品断言并失败，编译失败或setup不足不计；新源码恰1顶层/8子例PASS、0SKIP。
+- 父进程与宿主mount/capability边界不变；仅本scope新临时树有写操作，不更改受测Mail持久卷。
+- 本例是Linux生产函数回归，不证明镜像部署、Core lifecycle、完整draining、冷备份恢复或公网路径。原T100八阶段及R054历史验收仍单独执行。
+
+反例与故障路径：
+
+- 非Linux、缺guard、guard身份/权限/host/scope不匹配、缺cap或namespace/chroot失败统一NOT_EXECUTED，不记PASS。
+- 原0700且服务用户所有的目录上无FOWNER的chmod必须真实EPERM；否则不能认定测试重现了原能力边界。
+- 非私有目录、specialbits、symlink或普通文件不能成功启动或被悄悄改变以绕过拒绝。
+- 未知进程结果不得重跑；先核实际PID/start_ticks/ELF及临时树，保留全部原始失败。
+
+清理：
+
+- 仅在所有精确子进程已正常结束且结果明确后清理新建ingress-bootstrap-unit-*树；正常test.Cleanup失败必须记录。
+- owner核对私有guard、output及本例临时树，导出完整原件；如进程结果未知先检查，不以重放或直接kill替代。VM正常收尾继续遵守原生命周期合同。
+
+执行入口：
+
+```bash
+go test ./modules/mail/service -count=1 -timeout=120s -run '^TestIngressStorageBootstrapFormalCapabilities$'
+```
+
+有效性验证入口：
+
+```bash
+go test ./modules/mail/service -count=1 -timeout=120s -run '^TestIngressStorageBootstrapFormalCapabilities$'
+```
+
+## `MAILMOD-T-108` 真实来源认证故障及恢复历史、管理员实际页面与 schema31 非空冷恢复
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-054`
+- 需求复核摘要：`sha256:68e0d5e24094424989b6531ca728b5a95113511bbce5cfa03f6de271b615f607`
+- 实现复核摘要：`sha256:ebbfa4aed00bd3a36aa93369e2eb115e6b783eb7a87dbdff2208b54ffde768a2`
+- Fixture：唯一 owner 新建的独立 LLNG 完整环境、正常冻结 schema31 官方产品/镜像/包、实际 PostgreSQL Mail 数据、独立持久 cloudrelay、真实管理员会话及空 Btrfs 恢复目标；一封自有 clean 消息，不包含公网 Cloudflare 或旧 T100 八阶段全量验收
+- 目标能力：`go`、`database`、`filesystem`、`process`、`network`、`browser`、`docker`、`btrfs`
+- Oracle 来源：`api`、`database`、`filesystem`、`runtime`、`ui`
+- 有效性证明：`fault-injection`
+- 有效性证据：正常生产故障/恢复与真实 SQL31 历史和序列、正常只读管理员 API、两次实际 DOM 互证；非空 Core 冷恢复前后原行/全数据对照。source146与cold34原require结构保持，独审仅为静态验证，实际结果仍未执行。
+- 超时：`224m30s`
+- 敏感数据：实际 credentials、Secret、会话、原 MIME、SQL明细及 HTTP 原件仅0700/0600私有目录；公开只安全类别/计数/时间/布尔与公开制品 SHA，不输出凭据值或摘要。
+
+前置条件：
+
+- 四个经独审 runner 已由 root 正常应用到实际 tracked 路径：source FINAL_INPUTS_FROZEN=True、精确 observer SHA 与 cold 派生 source SHA 已绑定，原146/34 require及两浏览器字节保持。仍须正式登记、最终新scope fixture与唯一owner全链冻结并完成13470秒准入；源码守卫已解除不等于场景已授权或执行。
+- 只能在全新独立 scope 执行；旧租期不延长、不复活。实际 bootstrap、正常制品/模块/镜像身份校验和通道准备结束后，唯一 owner 须在首次正常认证前确认原固定截止剩余至少13470秒，并逐阶段重核完整尾项。不得降低内层 timeout 或挪用恢复、导出、关闭预算。
+- 真实 schema31 与正式来源存储可启动须有当轮实际证据；旧 schema30 T100、T106 组件或仅编译均不证明本例的实际部署和历史冷恢复。受限能力下的来源目录启动修复也不能仅凭源码认定已成功。
+- 初始正常 LLNG/Portal/实际 native 管理员捕获必须满足原 TLS、服务健康、身份及邮箱归属检查；prepare 后及恢复目标启动后分别使用新的正常 Mail-only 管理员捕获，禁止伪造 cookie、签名或能力，禁止复用失效 native grant。
+- 仅正常 ConfigService/Secret 强 CAS、实际私有读回与 Core lock/plan/render/apply 配置来源；真实 reader 撤销通过自有生产 relay 的明确正常 stop/config/start 完成，不改数据库制造认证故障。来源 UUID、generation、路由及 mailbox owner 全程准确绑定。
+- 完整备份包括真实非空已完成邮件、历史表及 sequence。目标必须是正常初始化的独立空 Btrfs workspace。外部 source 保持在 Core 备份范围外；本例不推进其外部状态来替代原 T100 冲突保护矩阵。
+- 第一故障及自然恢复各保留960秒，seal 恢复亦保留960秒；尊重既有最长900秒持久退避及正常60秒节奏，不重置 deadline、不修改时钟、不注入通知或额外 poll。
+- 故障期 actual DOM 在 reader 仍撤销时采集。reader 恢复后到冷恢复前的静默段仅允许 DB-only history/只读 SQL；不得打开 setup 或 GET /api/ingress，因为它会形成真实 status 恢复记录。
+
+执行步骤：
+
+- prepare：正常受保护配置与 Secret、独立生产 relay/受管 TLS、正式 Core apply 和十项健康；投递一封 clean canary，证明实际来源写入、消费、确定性 native 完成/ACK、唯一 native 副本及零未完成任务。
+- 正常新 Mail-only 管理员捕获后 seed-history：真实 reader 撤销，等待生产 poll/list 的认证失败并执行实际 status 检查；恢复 reader 后真实 status 与自然 poll 恢复只关闭匹配历史；再撤销 reader，形成独立未恢复 status episode。
+- 首次实际 DOM：在第二次撤销仍生效时，正常进入 setup，保留自动真实 /api/ingress 响应与明确 history 读取；按同次真实响应逐项核11个历史字段、已恢复及未恢复状态和当前汇总。
+- seal-history：正常恢复原 reader，按只读 SQL 等待自然 poll 恢复；保留未经过 status 成功的未恢复 episode。DB-only history 与原始 SQL 两次稳定核对全行、sequence、同来源 generation 与唯一已完成 native 消息。
+- capture-restore：正常 Core plan/create(snapshot)/stop/verify，正常初始化空 Btrfs 目标并 dry-run/restore；任何目标服务启动前准确比对完整 config/lock/Secret/local-admins/data/userdata 字节、模式、owner 与对象清单。只有比对后才准备明确标记的 local module fixture view。
+- activate：正常目标 prefix/network 绑定、lock/plan/render/apply 和十项健康；任何新 setup/status 页面前，直接读恢复后 PG，核历史全行、sequence、source generation、已完成消息及外部 source 路由与封存值完全一致。
+- 正常新 Mail-only 管理员捕获后 restored-history：先使用 DB-only history API 精确比对安全投影及 limit=1 分页；未恢复 episode 与 sequence 必须尚未改变。随后第二次 actual DOM 正常 setup 的真实 status200 才允许关闭匹配 status episode。
+- finish：消费第二次实际 DOM 证据，核仅预期目标 episode 的 recovered_at/recovery_stage 改变、其余所有旧列与计数/ID/sequence 不变；正常 Core stop、精确 relay SIGTERM/wait、专属 daemon finally 与完整 owner 关闭及宿主基线。
+
+可观察断言：
+
+- 全链来自实际生产来源、正常受保护配置/Secret、原生 Mail/PG、正常管理员身份及嵌入页面；无合成 HTTP、热改页面、伪造 capabilities 或直接 SQL 写入故障/历史。
+- 第一真实认证故障形成持久记录，恢复只关闭同 source/generation/subject/stage 且操作开始顺序允许的 episode；第二次故障形成新未恢复 episode，不覆盖旧故障时间/计数。
+- 普通认证失败只记录安全 source-authentication 类别，不推断 retention/capacity 原因；本例无真实429，retry deadline 的 null 必须按实际保持未知，不能补造 Retry-After。
+- 故障页面与恢复页面共两次实际 DOM，11行标签与同次实际 API 字段、真实 timezone、恢复状态及当前汇总均逐值一致；不是只匹配标题存在，也不是旧受控 UI 截图。
+- GET /api/ingress/history 只读数据库；静默区不调用可记录 status 的 /api/ingress。恢复后的首次有意 status200 才闭合预期未恢复状态，先后证据明确。
+- 正常 schema31 非空冷备份/恢复保留全部历史行、sequence last_value/is_called、来源 UUID/generation、native 完成与 ACK/游标事实；启动前原文件与数据全量比较真实成立。
+- 恢复后预期状态闭合之外，历史 ID、首次/末次观察、操作开始、计数、原因、原始类别及其他 episode 全部不变；无新 episode/sequence 或其他来源/代际被错误关闭。
+- 来源与 relay 独立于 Core workspace，正常 Core 生命周期不修改外部来源；明确额外准备的 fixture view 不能冒充 Core 还原内容。
+- 任何未知 Core/配置写/relay 身份或未恢复 reader 都必须留下 owner_inspection_required；原始失败和未执行后续完整保存，无盲目重放。
+- 该案例仅为 R054 新持久历史真实链路的补证；不替代原 T100 八阶段、R061 全部状态要求、真实公网收发、自然留存期或来源受信 typed410 原因的实际部署验证。
+
+反例与故障路径：
+
+- 正式目录/owner pin 未冻结、实际 scope/fixture/产品/schema 不符或剩余完整预算不足：不执行，不把输入守卫失败记为功能PASS。
+- 来源 UUID/generation/路由/owner 不符，reader 撤销未真实401，恢复未真实成功，或自然退避尚未到期：保持实际失败/未执行，不清 deadline。
+- 静默期间发生额外 status 成功、历史/sequence 不稳定、迟到记录或目标状态提前闭合：不得声称精确恢复；留存实际原件定位。
+- 备份不含全量 userdata、目标非空、任何字节/mode/owner 不符、外部 source 改变或 target image 不符：原断言失败。
+- 分页重复或逆序、未知字段/原因、撤权、实际 DOM 与同次 API 不符、原凭据/任意错误回显：原断言失败且不得用旧画面代替。
+- 恢复阶段未知 Core 操作、exact relay 身份丢失、原 reader 未恢复或正常 stop 未确认：保留人工/owner 检查，不强杀或重放。
+
+清理：
+
+- 原 phase 窗口内使用正常专属 daemon finally、实际 reader 恢复及精确 relay SIGTERM20；未知操作只留证交唯一 owner，不重放。
+- finish480 内保留原 Core stop300 与 relay stop；此前独立完整 raw 导出300，之后原1405秒完整正常尾项不压缩。
+- 只清理本 scope 原已授权对象，Btrfs 卸载/loop解绑、cleanup导出、精确隧道停止、release、wait55、宿主 full/protected 基线依原 owner 顺序完成；不影响宿主既有 Docker/其他项目。
+- VM/QEMU/owner 已归零之后，再进行300秒物理报告导出及150秒本地归档完整性核对；此450秒不是延长 lease。
+
+执行入口：
+
+```bash
+python3 test-env/scripts/server-mail-source-history-e2e.py --phase prepare --fixture "$MAIL_HISTORY_FIXTURE" --fixture-sha256 "$MAIL_HISTORY_FIXTURE_SHA256" --state "$MAIL_HISTORY_STATE" --output "$MAIL_HISTORY_OUTPUT" --helper "$MAIL_HISTORY_NATIVE_HELPER" --config-helper "$MAIL_HISTORY_CONFIG_HELPER" --anasd "$MAIL_HISTORY_ANASD" --relay "$MAIL_HISTORY_RELAY" --expected-vm-id "$MAIL_HISTORY_VM_ID" --hard-deadline-utc "$MAIL_HISTORY_DEADLINE_UTC"
+node test-env/playwright/mail-source-history-admin-capture.mjs "$MAIL_HISTORY_LLNG_INPUT" "$MAIL_HISTORY_BROWSER_OUTPUT"
+python3 test-env/scripts/server-mail-source-history-e2e.py --phase seed-history --fixture "$MAIL_HISTORY_FIXTURE" --fixture-sha256 "$MAIL_HISTORY_FIXTURE_SHA256" --state "$MAIL_HISTORY_STATE" --output "$MAIL_HISTORY_OUTPUT" --helper "$MAIL_HISTORY_NATIVE_HELPER" --config-helper "$MAIL_HISTORY_CONFIG_HELPER" --anasd "$MAIL_HISTORY_ANASD" --relay "$MAIL_HISTORY_RELAY" --expected-vm-id "$MAIL_HISTORY_VM_ID" --hard-deadline-utc "$MAIL_HISTORY_DEADLINE_UTC" --admin-browser "$MAIL_HISTORY_ADMIN_BROWSER"
+node test-env/playwright/mail-source-history-actual-observe.mjs "$MAIL_HISTORY_FAULT_UI_INPUT" "$MAIL_HISTORY_FAULT_UI_OUTPUT"
+python3 test-env/scripts/server-mail-source-history-e2e.py --phase seal-history --fixture "$MAIL_HISTORY_FIXTURE" --fixture-sha256 "$MAIL_HISTORY_FIXTURE_SHA256" --state "$MAIL_HISTORY_STATE" --output "$MAIL_HISTORY_OUTPUT" --helper "$MAIL_HISTORY_NATIVE_HELPER" --config-helper "$MAIL_HISTORY_CONFIG_HELPER" --anasd "$MAIL_HISTORY_ANASD" --relay "$MAIL_HISTORY_RELAY" --expected-vm-id "$MAIL_HISTORY_VM_ID" --hard-deadline-utc "$MAIL_HISTORY_DEADLINE_UTC" --admin-browser "$MAIL_HISTORY_ADMIN_BROWSER" --ui-result "$MAIL_HISTORY_FAULT_UI_RESULT"
+python3 test-env/scripts/server-mail-source-history-cold-e2e.py --phase capture-restore --fixture "$MAIL_HISTORY_FIXTURE" --fixture-sha256 "$MAIL_HISTORY_FIXTURE_SHA256" --state "$MAIL_HISTORY_STATE" --output "$MAIL_HISTORY_OUTPUT" --helper "$MAIL_HISTORY_NATIVE_HELPER" --config-helper "$MAIL_HISTORY_CONFIG_HELPER" --anasd "$MAIL_HISTORY_ANASD" --relay "$MAIL_HISTORY_RELAY" --expected-vm-id "$MAIL_HISTORY_VM_ID" --hard-deadline-utc "$MAIL_HISTORY_DEADLINE_UTC" --source-runner "$MAIL_HISTORY_SOURCE_RUNNER"
+python3 test-env/scripts/server-mail-source-history-cold-e2e.py --phase activate --fixture "$MAIL_HISTORY_FIXTURE" --fixture-sha256 "$MAIL_HISTORY_FIXTURE_SHA256" --state "$MAIL_HISTORY_STATE" --output "$MAIL_HISTORY_OUTPUT" --helper "$MAIL_HISTORY_NATIVE_HELPER" --config-helper "$MAIL_HISTORY_CONFIG_HELPER" --anasd "$MAIL_HISTORY_ANASD" --relay "$MAIL_HISTORY_RELAY" --expected-vm-id "$MAIL_HISTORY_VM_ID" --hard-deadline-utc "$MAIL_HISTORY_DEADLINE_UTC" --source-runner "$MAIL_HISTORY_SOURCE_RUNNER" --cold-state "$MAIL_HISTORY_COLD_STATE"
+node test-env/playwright/mail-source-history-admin-capture.mjs "$MAIL_HISTORY_RESTORED_LLNG_INPUT" "$MAIL_HISTORY_RESTORED_BROWSER_OUTPUT"
+python3 test-env/scripts/server-mail-source-history-e2e.py --phase restored-history --fixture "$MAIL_HISTORY_FIXTURE" --fixture-sha256 "$MAIL_HISTORY_FIXTURE_SHA256" --state "$MAIL_HISTORY_STATE" --output "$MAIL_HISTORY_OUTPUT" --helper "$MAIL_HISTORY_NATIVE_HELPER" --config-helper "$MAIL_HISTORY_CONFIG_HELPER" --anasd "$MAIL_HISTORY_ANASD" --relay "$MAIL_HISTORY_RELAY" --expected-vm-id "$MAIL_HISTORY_VM_ID" --hard-deadline-utc "$MAIL_HISTORY_DEADLINE_UTC" --admin-browser "$MAIL_HISTORY_RESTORED_ADMIN_BROWSER" --cold-state "$MAIL_HISTORY_COLD_STATE"
+node test-env/playwright/mail-source-history-actual-observe.mjs "$MAIL_HISTORY_RECOVERED_UI_INPUT" "$MAIL_HISTORY_RECOVERED_UI_OUTPUT"
+python3 test-env/scripts/server-mail-source-history-e2e.py --phase finish --fixture "$MAIL_HISTORY_FIXTURE" --fixture-sha256 "$MAIL_HISTORY_FIXTURE_SHA256" --state "$MAIL_HISTORY_STATE" --output "$MAIL_HISTORY_OUTPUT" --helper "$MAIL_HISTORY_NATIVE_HELPER" --config-helper "$MAIL_HISTORY_CONFIG_HELPER" --anasd "$MAIL_HISTORY_ANASD" --relay "$MAIL_HISTORY_RELAY" --expected-vm-id "$MAIL_HISTORY_VM_ID" --hard-deadline-utc "$MAIL_HISTORY_DEADLINE_UTC" --admin-browser "$MAIL_HISTORY_RESTORED_ADMIN_BROWSER" --cold-state "$MAIL_HISTORY_COLD_STATE" --ui-result "$MAIL_HISTORY_RECOVERED_UI_RESULT"
+```
+
+有效性验证入口：
+
+```bash
+python3 test-env/scripts/server-mail-source-history-e2e.py --phase prepare --fixture "$MAIL_HISTORY_FIXTURE" --fixture-sha256 "$MAIL_HISTORY_FIXTURE_SHA256" --state "$MAIL_HISTORY_STATE" --output "$MAIL_HISTORY_OUTPUT" --helper "$MAIL_HISTORY_NATIVE_HELPER" --config-helper "$MAIL_HISTORY_CONFIG_HELPER" --anasd "$MAIL_HISTORY_ANASD" --relay "$MAIL_HISTORY_RELAY" --expected-vm-id "$MAIL_HISTORY_VM_ID" --hard-deadline-utc "$MAIL_HISTORY_DEADLINE_UTC"
+node test-env/playwright/mail-source-history-admin-capture.mjs "$MAIL_HISTORY_LLNG_INPUT" "$MAIL_HISTORY_BROWSER_OUTPUT"
+python3 test-env/scripts/server-mail-source-history-e2e.py --phase seed-history --fixture "$MAIL_HISTORY_FIXTURE" --fixture-sha256 "$MAIL_HISTORY_FIXTURE_SHA256" --state "$MAIL_HISTORY_STATE" --output "$MAIL_HISTORY_OUTPUT" --helper "$MAIL_HISTORY_NATIVE_HELPER" --config-helper "$MAIL_HISTORY_CONFIG_HELPER" --anasd "$MAIL_HISTORY_ANASD" --relay "$MAIL_HISTORY_RELAY" --expected-vm-id "$MAIL_HISTORY_VM_ID" --hard-deadline-utc "$MAIL_HISTORY_DEADLINE_UTC" --admin-browser "$MAIL_HISTORY_ADMIN_BROWSER"
+node test-env/playwright/mail-source-history-actual-observe.mjs "$MAIL_HISTORY_FAULT_UI_INPUT" "$MAIL_HISTORY_FAULT_UI_OUTPUT"
+python3 test-env/scripts/server-mail-source-history-e2e.py --phase seal-history --fixture "$MAIL_HISTORY_FIXTURE" --fixture-sha256 "$MAIL_HISTORY_FIXTURE_SHA256" --state "$MAIL_HISTORY_STATE" --output "$MAIL_HISTORY_OUTPUT" --helper "$MAIL_HISTORY_NATIVE_HELPER" --config-helper "$MAIL_HISTORY_CONFIG_HELPER" --anasd "$MAIL_HISTORY_ANASD" --relay "$MAIL_HISTORY_RELAY" --expected-vm-id "$MAIL_HISTORY_VM_ID" --hard-deadline-utc "$MAIL_HISTORY_DEADLINE_UTC" --admin-browser "$MAIL_HISTORY_ADMIN_BROWSER" --ui-result "$MAIL_HISTORY_FAULT_UI_RESULT"
+python3 test-env/scripts/server-mail-source-history-cold-e2e.py --phase capture-restore --fixture "$MAIL_HISTORY_FIXTURE" --fixture-sha256 "$MAIL_HISTORY_FIXTURE_SHA256" --state "$MAIL_HISTORY_STATE" --output "$MAIL_HISTORY_OUTPUT" --helper "$MAIL_HISTORY_NATIVE_HELPER" --config-helper "$MAIL_HISTORY_CONFIG_HELPER" --anasd "$MAIL_HISTORY_ANASD" --relay "$MAIL_HISTORY_RELAY" --expected-vm-id "$MAIL_HISTORY_VM_ID" --hard-deadline-utc "$MAIL_HISTORY_DEADLINE_UTC" --source-runner "$MAIL_HISTORY_SOURCE_RUNNER"
+python3 test-env/scripts/server-mail-source-history-cold-e2e.py --phase activate --fixture "$MAIL_HISTORY_FIXTURE" --fixture-sha256 "$MAIL_HISTORY_FIXTURE_SHA256" --state "$MAIL_HISTORY_STATE" --output "$MAIL_HISTORY_OUTPUT" --helper "$MAIL_HISTORY_NATIVE_HELPER" --config-helper "$MAIL_HISTORY_CONFIG_HELPER" --anasd "$MAIL_HISTORY_ANASD" --relay "$MAIL_HISTORY_RELAY" --expected-vm-id "$MAIL_HISTORY_VM_ID" --hard-deadline-utc "$MAIL_HISTORY_DEADLINE_UTC" --source-runner "$MAIL_HISTORY_SOURCE_RUNNER" --cold-state "$MAIL_HISTORY_COLD_STATE"
+node test-env/playwright/mail-source-history-admin-capture.mjs "$MAIL_HISTORY_RESTORED_LLNG_INPUT" "$MAIL_HISTORY_RESTORED_BROWSER_OUTPUT"
+python3 test-env/scripts/server-mail-source-history-e2e.py --phase restored-history --fixture "$MAIL_HISTORY_FIXTURE" --fixture-sha256 "$MAIL_HISTORY_FIXTURE_SHA256" --state "$MAIL_HISTORY_STATE" --output "$MAIL_HISTORY_OUTPUT" --helper "$MAIL_HISTORY_NATIVE_HELPER" --config-helper "$MAIL_HISTORY_CONFIG_HELPER" --anasd "$MAIL_HISTORY_ANASD" --relay "$MAIL_HISTORY_RELAY" --expected-vm-id "$MAIL_HISTORY_VM_ID" --hard-deadline-utc "$MAIL_HISTORY_DEADLINE_UTC" --admin-browser "$MAIL_HISTORY_RESTORED_ADMIN_BROWSER" --cold-state "$MAIL_HISTORY_COLD_STATE"
+node test-env/playwright/mail-source-history-actual-observe.mjs "$MAIL_HISTORY_RECOVERED_UI_INPUT" "$MAIL_HISTORY_RECOVERED_UI_OUTPUT"
+python3 test-env/scripts/server-mail-source-history-e2e.py --phase finish --fixture "$MAIL_HISTORY_FIXTURE" --fixture-sha256 "$MAIL_HISTORY_FIXTURE_SHA256" --state "$MAIL_HISTORY_STATE" --output "$MAIL_HISTORY_OUTPUT" --helper "$MAIL_HISTORY_NATIVE_HELPER" --config-helper "$MAIL_HISTORY_CONFIG_HELPER" --anasd "$MAIL_HISTORY_ANASD" --relay "$MAIL_HISTORY_RELAY" --expected-vm-id "$MAIL_HISTORY_VM_ID" --hard-deadline-utc "$MAIL_HISTORY_DEADLINE_UTC" --admin-browser "$MAIL_HISTORY_RESTORED_ADMIN_BROWSER" --cold-state "$MAIL_HISTORY_COLD_STATE" --ui-result "$MAIL_HISTORY_RECOVERED_UI_RESULT"
+```
+
+## `MAILMOD-T-107` 原生出站结果的严格解析、有界只读采集、追加迁移、事务汇总与受控界面子集
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-045`
+- 需求复核摘要：`sha256:a7f03c86e714b636fa7511e863a2248f386eaf215c1ab62a3981a2e2fd03403c`
+- 实现复核摘要：`sha256:84d6b0297ccef8ea35e3ab928ca2d27732a813b7d5a64d9f750a1a386c568294`
+- Fixture：冻结 R045/schema32 候选；临时原生日志和私有文件系统元数据；真实受限HTTP/client组件；fake collector/store；每PG顶层独立新建 anas_mail_model_1025/专属role；实际setup DOM配合合成API。无正式SMTP或生产结果管道。
+- 目标能力：`go`、`database`、`filesystem`、`process`、`browser`
+- Oracle 来源：`api`、`database`、`filesystem`、`runtime`、`ui`
+- 有效性证明：`counterexample`
+- 有效性证据：原5 parser分阶段PASS；实际old-parser recipient负对照1top+2sub FAIL，新recipient+reader8top+26sub PASS；新backend5top+62sub、UI4PASS。真实PG三项尚待，合成日志/SQL时间/受控UI不当正式SMTP或自然重试证据。
+- 超时：`30m`
+- 敏感数据：DSN/role凭据仅0600私有输入。原生日志/签名cursor/私有state不打印；公开只安全类别、计数、时间与source/build摘要，绝不输出credential值或hash。
+
+前置条件：
+
+- 主源已整合独立审查后的R045完整实现并追加SQL32，原31SQL逐字和顺序保持。实际执行仍须正常冻结完整source/test、官方产品/镜像/包；当前R8仅使用历史冻结schema31，不将本例混入其预算或借其产品执行。
+- 现有纯/受控结果按各自原源摘要和阶段引用，不为了登记重跑。旧5 parser组、随后8 reader/recipient组、5 backend组、4 controlled-UI分列；不能说最终所有函数在同一次源码上全部重新运行。
+- MAIL_STORE_TEST_CONFIG为0600私有JSON {dsn:string}；仅sole owner创建的anas_mail_model_1025和本顶层独立随机role。三个顶层都要求fresh、mail schema不存在；每个结束后完整清理并重建，不共享升级后的库。
+- 每PG必须设置MAIL_OUTBOUND_OBSERVATION_TEST=1；UpgradeFromV31另设置MAIL_OUTBOUND_OBSERVATION_UPGRADE=1。原数据库context90s、Go测试120s保持。缺配置、缺flag、SKIP或未执行不能当PASS。
+- owner逐项核数据库/角色初始不存在、完整清单前后相等；不碰正式Mail/Roundcube库、宿主服务、R8实际工作区或其他项目。
+- 测试中的lease过期SQL与历史时间、合成native日志和受控clock只证明组件事务，不是自然Postfix重试或真实日志轮转/进程恢复。
+- 浏览器只用已有本机依赖和已安装Chrome，不安装/更新依赖、不访问外部站点；实际DOM的API是受控响应，不能代替新T110正式服务API/UI。
+- package.json已登记test:mail-outbound-results-ui=node --test test-env/playwright/mail-outbound-results-ui.test.mjs；原4个受控实际DOM测试已有原始证据，不因登记重跑。所有digest由正常catalog generator生成。
+
+执行步骤：
+
+- 读取原生timestamp/program/recipient/native status/DSN，再有限解析actual peer wrapper；对嵌套host/code/quota和recipient伪造边界保持保守，未知layout显式gap。
+- 临时日志验证source/segment/cursor签名和持久prefix、身份丢失/重启/替换/截断/改写、完整记录边界/200事件/256KiB/512MiB上限、私有权限和读失败；不调用队列命令。
+- 严格HTTP/client组件核真实TLS身份、既有service授权、固定路径、参数/记录边界及不可信响应拒绝。
+- 纯store/collector/API组件核精确batch契约、安全投影、单120s lease、25s工作/20s原生read、每60s仅一次fetch、不因HasMore或UI热循环；管理API只读PG并前后复核同一管理员。
+- 第一fresh PG顶层从真实v31旧表/checksum/lease/cursor/history/sequence正常升级32，原数据不变、新观察为空、重复迁移无变化。
+- 第二fresh PG顶层验证并发lease拒绝、精确cursor CAS、消费旧claim/过期lease fencing、相同事件重放无重复、同key不同payload事务回滚、失败保留stale记录及新source/segment显式gap。
+- 第三fresh PG顶层验证7天与100000记录容量上限的实际SQL裁剪、retained-history-limit持久partial、partial/uncaught-up zero未知、采集失败不伪报新鲜0；这不是实际自然七天或无限去重账本。
+- 受控浏览器4组验证明确按钮才发空body同源POST、20行实际DOM、安全枚举/缺值、partial/stale/has_more、account remaining/reset未知、原来源状态不受影响、八语言且语言切换不重复读。
+
+可观察断言：
+
+- 统计单位为保留的native result records，不能称独立邮件或收件人数；重复重试/换segment重读可能形成不同记录。
+- 原生status/DSN和可信wrapper决定类别；不可信peer文字不能覆盖原生状态，不凭通用4xx/4.7.x/unknown推断额度或限流。上游明确报告与真实账户额度独立，remaining/reset保持unknown。
+- 事件、cursor、coverage原子提交；过期/消费claim不能写状态；同source/segment/offset已保留payload冲突回滚整batch而不覆盖。
+- 新source聚合不再计算旧source；新source/segment及普通observer restart有显式gap；未完整caught-up、读取失败或无成功记录不能显示绿色0。
+- 清理只涉及诊断记录；原Postfix队列和SMTP提交完全不由collector驱动。裁剪后不冒充永远能核验旧已删payload。
+- public summary不含source/segment/cursor/lease、队列ID、地址、原文或任意peer错误文本；upstream accepted不等于收件箱收到。
+- 三个真实PG顶层必须全部PASS且0SKIP并逐项有fresh/cleanup证据；任何缺少项使PG验收未完成。
+- 本例不关闭R074逐封逐收件人授权台账，不把旧DSN/SMTP场景重计为新reader→PG→API→DOM正式运行；自然retry和正常恢复另见T110。
+
+反例与故障路径：
+
+- 嵌套native分隔符、伪host/错误SMTP family/泛化quota文本、invalidNativeAt、unsupported producer/layout均不得误分类或回显。
+- 篡改/超大cursor、私有文件权限/链接/替换/截断/prefix改写、读取失败不能变空且完整的结果。
+- 过期lease、并发reader、旧token、cursor不等、缺gap或同key不同payload必须拒绝。
+- PG未配置/未fresh/非专属库/缺开关/SKIP不得用已有纯测PASS补齐。
+- 管理撤权、错误Origin/query/body、未知类别/超大或不一致counts/账户quota声称不能回显原始值或沿用旧绿色卡片。
+
+清理：
+
+- 每顶层PG结束须精确进程/连接正常退出；测试自身清理后owner删除本例专属DB/role，核完整基线。超时/未知事务先精确检查，不盲删库或重放测试。
+- 其余组件只删除自己临时目录、私有日志元数据、受控HTTP/browser进程；失败日志与原负对照保留。
+
+执行入口：
+
+```bash
+go test ./modules/mail/dms -count=1 -timeout=2m -run '^(TestOutboundObservationNativeResultsAndReportedLimits|TestOutboundObservationUntrustedReplyCannotClaimQuotaOrDelivery|TestOutboundObservationUnsupportedRecordsRemainPartial|TestOutboundObservationSafeProjectionExcludesPeerAndContent|TestOutboundObservationPeerWrapperCannotConsumeNestedReply)$'
+go test ./modules/mail/dms -count=1 -timeout=2m -run '^(TestOutboundObservationRecipientCannotInjectNativeResult|TestOutboundObservationReaderReplayRestartAndSafeRecords|TestOutboundObservationReaderBoundsAndPartialRecord|TestOutboundObservationReaderReplacementTruncationAndRewrite|TestOutboundObservationReaderIdentityLossAndUnsupportedLayout|TestOutboundObservationReaderRejectsUnsafeUnavailableAndForgedInput|TestOutboundObservationPrivateHTTPKeepsExistingServiceBoundary|TestOutboundObservationClientRejectsUnprovenWireRecords)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestOutboundObservationBatchStrictContract|TestOutboundObservationUnknownAndSafeProjection)$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestOutboundObservationCollectorSingleClaimReadAndAtomicCommit|TestOutboundObservationCollectorDoesNotDrainHasMoreOrWakeFromUI|TestOutboundResultsRequiresFreshAdministratorAndOnlyReadsLocalSummary)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestPostgreSQLOutboundObservationUpgradeFromV31)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestPostgreSQLOutboundObservationAtomicLeaseReplayAndSourceIsolation)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestPostgreSQLOutboundObservationRetentionBoundAndHistoryGap)$'
+npm run test:mail-outbound-results-ui
+```
+
+有效性验证入口：
+
+```bash
+go test ./modules/mail/dms -count=1 -timeout=2m -run '^(TestOutboundObservationNativeResultsAndReportedLimits|TestOutboundObservationUntrustedReplyCannotClaimQuotaOrDelivery|TestOutboundObservationUnsupportedRecordsRemainPartial|TestOutboundObservationSafeProjectionExcludesPeerAndContent|TestOutboundObservationPeerWrapperCannotConsumeNestedReply)$'
+go test ./modules/mail/dms -count=1 -timeout=2m -run '^(TestOutboundObservationRecipientCannotInjectNativeResult|TestOutboundObservationReaderReplayRestartAndSafeRecords|TestOutboundObservationReaderBoundsAndPartialRecord|TestOutboundObservationReaderReplacementTruncationAndRewrite|TestOutboundObservationReaderIdentityLossAndUnsupportedLayout|TestOutboundObservationReaderRejectsUnsafeUnavailableAndForgedInput|TestOutboundObservationPrivateHTTPKeepsExistingServiceBoundary|TestOutboundObservationClientRejectsUnprovenWireRecords)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestOutboundObservationBatchStrictContract|TestOutboundObservationUnknownAndSafeProjection)$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestOutboundObservationCollectorSingleClaimReadAndAtomicCommit|TestOutboundObservationCollectorDoesNotDrainHasMoreOrWakeFromUI|TestOutboundResultsRequiresFreshAdministratorAndOnlyReadsLocalSummary)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestPostgreSQLOutboundObservationUpgradeFromV31)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestPostgreSQLOutboundObservationAtomicLeaseReplayAndSourceIsolation)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestPostgreSQLOutboundObservationRetentionBoundAndHistoryGap)$'
+npm run test:mail-outbound-results-ui
+```
+
+## `MAILMOD-T-111` 受限宿主绑定的公开配置、实际运行快照与短期回执组件边界
+
+- 级别：`unit`
+- 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`
+- 需求复核摘要：`sha256:f035ec7ef4000ef0e1b538071fedade81a2f9e22ff31fa54684b7fcbc05ecb51`
+- 实现复核摘要：`sha256:3106485db6dc9585d6d159f84a0a1009791141506f1b9d7d9cf892c9fdc03b4a`
+- Fixture：独立冻结的宿主绑定组件源码；临时私有workspace、实际本地共享flock、合成保留部署/Secret/身份配置、受控Docker读取替身、httptest与受控鉴权/审计依赖；不使用真实Docker、VM、PostgreSQL或公网
+- 目标能力：`go`、`filesystem`、`process`
+- Oracle 来源：`api`、`filesystem`、`runtime`
+- 有效性证明：`counterexample`
+- 有效性证据：受控配置/身份/时间/实例/权限反例、真实本地flock与不变文件前后像、两次版本读取漂移、终态回执及JSON/copy边界；实际编译与各次逐组执行结果分别保留。Docker/鉴权/审计为明确替身，不冒充真实受管服务或数据库。
+- 超时：`15m`
+- 敏感数据：使用明确合成私有fixture和受控凭据；报告不输出receipt、真实Secret、值摘要或原始error。源码与公开制品SHA仅用于测试闭包和审查，不当作凭据证据。
+
+前置条件：
+
+- 本例只验证工作包A新增宿主绑定组件。必须先审查并正常集成完整源与OpenAPI契约，或使用逐文件SHA闭合的独立源码目录；不从运行中页面、daemon或镜像热替换文件。
+- 仅执行列出的23个顶层函数；登记命令用于精确复现范围，不表示本轮在最终版本一次执行全部函数。已有证据按逐组来源复用，首次编译/夹具失败及各次实际结果保留，不无理由重跑其他Mail案例。
+- 固定时钟、确定性熵及Docker命令替身为明确受控组件输入。共享锁和临时文件安全检查实际在本机执行；daemon重启语义用新建内存服务对象验证，不等于OS进程重启或真实部署。
+- 测试必须访问匹配候选版本的api/openapi.yaml实体文件；Go overlay不自动保证测试运行时直接读取的文件被替换。不得以旧OpenAPI通过替代当前契约。
+- 无数据库或VM前置被本例触发。本例没有实际宿主绑定、正常受限socket端到端、真实容器加载、持久验证账本、激活或公网收发runner；这些边界保留未执行，不能由本例组件PASS补填。
+
+执行步骤：
+
+- 验证新mail.verification.read仅在既有Full Console受限service路径与精确Mail/workspace/client scope中获得能力；配置、资源、socket、私有运行边界与TLS校验保持原限制。
+- 用实际处理器与受控身份执行capture/revalidate固定请求形状、前后授权及审计；错误方法、路径、服务权限、资源、scope、内容类型、重复/未知字段和无效操作被拒绝。receipt只进入受限服务响应，审计/日志不记其值；原始私有错误不回显。
+- 在私有临时workspace中读取真实fixture文件：仅打开既有受保护lock并取得可取消共享锁；缺layout、错误权限、symlink/hardlink及取消保持未知或拒绝，不创建目录、修复mode、恢复事务或迁移。
+- 对照desired cfgv、实际active deployment及其保留Mail artifact、冻结environment、私有身份/Secret和policy；配置未apply、待处理事务、凭据/策略/授权组或部署漂移必须分开拒绝。managed_input.Generation不充当Secret版本。
+- 以受控Docker执行器核固定只读命令、有限timeout、精确Mail/DMS实例及字段选择；不读取Env、日志、队列或exec/cp，不把active.yml单独当运行证据。只读bind及私有配置mtime不晚于实际StartedAt构成保守条件，无法确认时unknown。
+- 对完整挂载四元组Type/Source/Destination/RW作规范排序并保留重复项；等价挂载排列及容器返回顺序变化保持原回执身份与到期时间，真实挂载字段、重复数或实例变化仍使原回执终态失效。
+- 用两次短锁读取夹住有界外部观察，核中途配置/事务/实例改变不能完成绑定；未知与mismatch只使用固定安全原因。
+- 验证15分钟不续期、128条容量上限、scope隔离、熵失败、过期/新服务对象失效及每种私有版本改变后的终态；初次同scope重授权/审计失败也使旧回执失效，跨scope拒绝不得撤销别人的回执。
+- 核公开Sources/Profiles在capture与revalidate均按既有OpenAPI输出空数组；修改返回的域、来源、出站profile及域覆盖集合不污染观测或缓存。同步核路由/OpenAPI表面，所有输出与格式化不含秘密值、秘密摘要或内部原始错误。
+
+可观察断言：
+
+- complete仅表示本次有界宿主绑定观测完成，不能等同凭据对供应商有效、云来源启用、DNS正确、实际投递、收件箱到达或完整公网ready。
+- 公开desired cfgv与活动部署独立绑定；真实保留artifact和私有配置的精确校验不能被desired保存成功或单个generation代替。
+- 新读取路径不初始化workspace、不创建lock、不恢复运行状态、不持锁跨长外部调用；未知或中途漂移不能产生有效回执。
+- 实际容器证明仅限受控读取契约：严格实例/只读bind/配置mtime约束；不宣称已证明进程内存加载、ELF构建SHA或容器原件实际在本轮读取。
+- opaque receipt只留有限寿命进程内缓存，固定scope和到期时间；过期、重启、未知、版本变化或已进入可信同scope handler后的授权/审计失败终态，不被后来的成功读取复活。
+- 只有挂载列表排列变化可以保持实例指纹；Type、Source、Destination、RW、重复项数量、容器ID/Started或daemon ID变化仍拒绝，不删除字段、归一化原值或忽略重复项。
+- 在body解码前被middleware拒绝的请求不能识别缓存对象；不能宣称所有未认证HTTP包都会撤销某个receipt。另一个scope不能利用失败撤销原scope。
+- 空Sources/Profiles是数组，完整公共集合不与缓存共享可变引用；DTO、安全原因、权限边界和私有配置严格比较不因输出形状修复放宽。
+- 本例不新增schema或数据库行为；没有实际PG、VM、官方包部署、页面激活、外部邮件或DNS修改，R039/R065/R070完整要求不能仅凭本例收口。
+
+反例与故障路径：
+
+- 非Full Console、禁用client、错误token/权限/资源/socket/private边界、非Mail应用或错误workspace拒绝，不能扩大其他Mail或application权限。
+- 缺失、非私有、非当前owner、symlink/hardlink lock或取消读取不得初始化、chmod、O_CREATE或触发recovery。
+- 未apply的cfgv、Secret/冻结配置不一致、错误AdmissionGroups或DirectoryEvents/CompanyDirectory、language/PortalURL漂移不得出现false-complete。
+- 非本地Docker endpoint、实例歧义、不匹配working_dir/project/compose、oneoff、非只读或错误/重复/缺失bind、unhealthy/restarting及晚于StartedAt的配置重写均拒绝或unknown；未知原始错误不外泄。
+- 过期/无熵/容量满、错scope、并发Invalidate、私有版本变化、同scope首次reauth或audit失败均不能复活旧receipt；新capture只能建立新的回执。
+- 空集合序列化null或对返回集合的修改影响缓存，必须使新增JSON/隔离回归失败。
+- 新增挂载顺序回归独立覆盖四字段变化、重复数变化、容器启动/ID与daemon变化；失败回执后续重校验不得恢复有效，也不再观察Docker。
+
+清理：
+
+- 测试仅清理自身临时目录并释放实际共享锁；模拟回执缓存随测试对象结束，不写当前workspace或运行scope。
+- 保留每次编译/测试stdout、stderr、完整源manifest及失败；没有远端Core/Docker/数据库服务需要本例停止，也不删除已封口原件。
+
+执行入口：
+
+```bash
+go test ./internal/runner -count=1 -timeout=3m -run '^(TestMailVerificationConcurrentFailureCannotBeRevived|TestMailVerificationDockerEndpointSelectionAndAmbiguity|TestMailVerificationDockerMountOrderKeepsReceiptIdentity|TestMailVerificationDockerRejectsWrongInstanceAndUnprovenLoad|TestMailVerificationDockerUsesBoundedReadonlyFieldSelection|TestMailVerificationObservationRechecksAfterUnlockedProbe|TestMailVerificationPublicCollectionsJSONAndCopy|TestMailVerificationReadLockNeverInitializesOrRepairs|TestMailVerificationReadLockSharesAndCancelsWithoutRecovery|TestMailVerificationReceiptCapacityEntropyAndSafeFormatting|TestMailVerificationReceiptEachPrivateVersionAndUnknownAreTerminal|TestMailVerificationReceiptLifetimeScopeAndRestart|TestMailVerificationRuntimeChecksPrivateCredentialsAndActualPolicy|TestMailVerificationSnapshotRejectsUnmanagedPendingAndDrift|TestMailVerificationSnapshotUsesRetainedArtifactWithoutRecovery)$'
+go test ./internal/consoleconfig -count=1 -timeout=3m -run '^(TestMailVerificationGrantConfigAndSocketBoundaries|TestMailVerificationGrantKeepsResolvedPrivateIsolation)$'
+go test ./internal/api/httpapi -count=1 -timeout=3m -run '^(TestOpenAPITracksImplementedSurface|TestServiceMailVerificationRestrictedScopeAndShape|TestServiceMailVerificationUnknownAndPostAuthorizationInvalidate)$'
+go test ./cmd/anasd -count=1 -timeout=3m -run '^(TestMailVerificationHostAuthorizesAndAuditsWithoutReceipt|TestMailVerificationHostEarlyFailureIsTerminalForExactScope|TestMailVerificationHostFailsClosedBeforeAndAfterObservation)$'
+```
+
+有效性验证入口：
+
+```bash
+go test ./internal/runner -count=1 -timeout=3m -run '^(TestMailVerificationConcurrentFailureCannotBeRevived|TestMailVerificationDockerEndpointSelectionAndAmbiguity|TestMailVerificationDockerMountOrderKeepsReceiptIdentity|TestMailVerificationDockerRejectsWrongInstanceAndUnprovenLoad|TestMailVerificationDockerUsesBoundedReadonlyFieldSelection|TestMailVerificationObservationRechecksAfterUnlockedProbe|TestMailVerificationPublicCollectionsJSONAndCopy|TestMailVerificationReadLockNeverInitializesOrRepairs|TestMailVerificationReadLockSharesAndCancelsWithoutRecovery|TestMailVerificationReceiptCapacityEntropyAndSafeFormatting|TestMailVerificationReceiptEachPrivateVersionAndUnknownAreTerminal|TestMailVerificationReceiptLifetimeScopeAndRestart|TestMailVerificationRuntimeChecksPrivateCredentialsAndActualPolicy|TestMailVerificationSnapshotRejectsUnmanagedPendingAndDrift|TestMailVerificationSnapshotUsesRetainedArtifactWithoutRecovery)$'
+go test ./internal/consoleconfig -count=1 -timeout=3m -run '^(TestMailVerificationGrantConfigAndSocketBoundaries|TestMailVerificationGrantKeepsResolvedPrivateIsolation)$'
+go test ./internal/api/httpapi -count=1 -timeout=3m -run '^(TestOpenAPITracksImplementedSurface|TestServiceMailVerificationRestrictedScopeAndShape|TestServiceMailVerificationUnknownAndPostAuthorizationInvalidate)$'
+go test ./cmd/anasd -count=1 -timeout=3m -run '^(TestMailVerificationHostAuthorizesAndAuditsWithoutReceipt|TestMailVerificationHostEarlyFailureIsTerminalForExactScope|TestMailVerificationHostFailsClosedBeforeAndAfterObservation)$'
+```
+
+## `MAILMOD-T-112` 持久验证账本、严格宿主回执、一次效果标记与延迟恢复事务边界
+
+- 级别：`contract`
+- 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`
+- 需求复核摘要：`sha256:f035ec7ef4000ef0e1b538071fedade81a2f9e22ff31fa54684b7fcbc05ecb51`
+- 实现复核摘要：`sha256:17bc9d5710b734b8e98087ae7b1dc8d859cf13420da53a4ac1db037b2abe1461`
+- Fixture：冻结 B/schema33 源码与实际 A DTO；受控宿主HTTP transport和管理员/数据库替身；每PG顶层独立新建 anas_mail_model_1025及随机专用role。没有正式宿主socket、LDAP、SMTP、来源canary、启用或公网场景。
+- 目标能力：`go`、`database`、`process`
+- Oracle 来源：`api`、`database`、`error-contract`、`return-value`、`runtime`
+- 有效性证明：`counterexample`
+- 有效性证据：已执行本地受控反例按6+1+1顶层增量保留，共8top78sub；两次compile-only0函数。四项PG源已编译但未运行，其中实际锁图/COMMIT并发和受控epoch fence不能宣称为已观察。现有原失败/旧合同不覆盖；本例不具有真实mail delivery或activation oracle。
+- 超时：`40m`
+- 敏感数据：DSN/专属role密码仅0600输入，cookie/receipt/claim/真实凭据及其值摘要不得输出。测试仅使用明确合成私有常量，报告给安全布尔/类别/时间/计数与代码或制品SHA；代码SHA不是凭据证明。
+
+前置条件：
+
+- 先经审查正常应用B r3、追加schema33并冻结源/测试闭包及Linux测试ELF；前32迁移SQL/order/checksum不变。登记本例或编译成功不等于执行，草案本身不修改主目录。
+- 八个本地顶层合同的既有结果按r1六组、r2 claim一组、r4 arrays一组分别引用，共8top/78sub；r3与r5只编译且0测试函数。不要为了登记把旧八组再跑一遍，也不能说它们都在最终源一次执行。
+- 四个真实PG顶层全部仍未执行，每项须独立新建无mail schema的anas_mail_model_1025及随机专属role，运行后正常删除并核完整DB/role清单恢复，才能开始下一项。正式Mail/Roundcube或其他fixture数据库不在本例授权内。
+- MAIL_STORE_TEST_CONFIG必须是0600私有JSON {dsn:string}，每PG设置MAIL_SETUP_VERIFICATION_TEST=1；Upgrade32AndRestoreFence另设置MAIL_SETUP_VERIFICATION_UPGRADE=1。测试在任何迁移/seed之前拒绝非model数据库或已存在schema。
+- 保留原testDatabase90秒上下文与每次Go2分钟超时；并发门禁中两段10秒等待只观察真实锁图/COMMIT，不用sleep代替时序证明。所有数据库provision、transfer、export、正常清理和scope生命周期须由唯一owner另列完整准入，不能塞进本例40分钟案例预算或缩减。
+- 缺配置/flag、SKIP、编译失败或未运行均不是PG PASS。四个PG顶层未全部真实PASS及0SKIP时，整例不完成；旧T10631/T10732冻结制品及旧迁移矩阵结果不能补填新33行为。
+- 纯合同使用明确受控依赖和合成私有绑定；服务HTTP测试没有实际LDAP、宿主、容器、网络供应商、发送或源写入。受控epoch/lease元数据、Store对象重建和触发器不等于真实PG重启/正常冷恢复。
+- 主目录映射只用当前scope中的R065/R070子句；R039不在当前catalog scope且本例没有公网入站验证，不扩大scope或据此宣称R039通过。
+
+执行步骤：
+
+- 验证公开宿主绑定的固定schema、精确字段/数量/类型/时间/版本与有界私有transport；Sources/Profiles空集合必须[]，null和缺字段拒绝；未知原始错误、receipt与claim不公开。
+- 验证不可变operation/draft/目标/授权与每种terminal状态；host claim不能替换action、receipt、binding或expiry，JSON及普通格式化不暴露私有字段。
+- 以实际Mail处理器和受控依赖核前后管理员复核、精确Origin/query/body、重复操作不重复host观察、显式recheck/cancel以及verification历史查询不调用host/source/effect。
+- 第一fresh PG：并发相同操作创建和version/lease claim仅一个赢家，真实持久记录在Store重建后保持固定receipt截止；较早负向观察可终止较晚只读重验证后的同次操作。
+- 第二fresh PG：内部授权意图先planned后原子started，未提交不返回执行标记；重复begin/并发host检查拒绝，受控过期后的未知效果持久且不能重置或重新发送。
+- 第三fresh PG：先真实安装原1..32并保存checksum、会话/草稿/投影，再由实际Migrate升级33；历史保持不变。控制runtime_start元数据触发真实deferred fence，核提交前未fence、提交后未知效果及receipt失效，再由实际Migrate恢复当前pg_postmaster_start_time并撤销旧session。
+- 第四fresh PG：在无run时准备受控旧epoch；创建绑定和started意图后用精确run行gate，让实际FailSetupVerification先排队，再让实际Migrate进入COMMIT/deferred-trigger锁等待。释放gate，两者均完成且负向reason/未知effect和全部旧step保持；仅一个新终态step，不被postgres-restarted覆盖。
+- 全部结果以实际Go JSON与原件/数据库查询核对；记录不同源码修订和未执行边界，不将一次宿主complete或HTTP200标成投递/启用通过。
+
+可观察断言：
+
+- Run/step/effect共用原Mail PG；operation输入、原session/actor/group及地址claim/applied projection/epoch匹配，version/lease控制写入，跨操作或变更目标不得复用。
+- 15分钟run、最多60秒claim和原宿主receipt截止均不续期；不同格式时间精度不能放宽原截止，失效/未知终态不能被成功读取复活。容量上限拒绝新工作并保留历史。
+- 准备与开始effect要求固定授权和5秒内实际绑定观察；planned→started提交确认后才返回私有marker，未知提交无执行许可，重复或过期/未知effect不能再发。当前没有任何正向canary或启用生产者。
+- GET中的Store verification查询为readonly repeatable-read，既不调用A/source/effect也不补造持久观察；外围正常setupAccess/currentPerson仍有真实LDAP及明确ErrAdmission时DenyPerson/撤cookie安全行为，测试替身不证明整个入口零外部IO/零DB写。
+- deferred触发器保持session→稳定ID排序的run→step/effect顺序，只更新已锁ID集合；负向writer的终态不被覆盖，不凭随后快照纳入未锁run。并发实际结果须由第四PG证实，当前仅编译。
+- 原32迁移字节/order/checksum、迁移32固定index31和历史数据断言不变；本次9文件11处仅适配当前最终计数为33，不扩大原历史切片。
+- 所有公开响应只含固定安全状态/原因与观察；receipt/lease/cookie/凭据或其摘要不进入公开JSON、日志或普通格式化。enabled/can_enable保持false。
+- 四项PG未全部执行并PASS时不能将本例验收完成；组件通过不替代真实来源存取/分箱/本地交付、原生受理、上游接受/最终收件、首次路由发布、实际LDAP/host授权或正常cold restore。
+
+反例与故障路径：
+
+- null/缺失Sources或Profiles、未知/重复JSON键、非法origin/config version/source/profile/limits/expiry、超大响应、redirect及不受限transport不得返回可信绑定。
+- 变更operation/action/receipt/private binding/期限，换人/换session/换组/撤权、旧draft/target/version、重复claim、expired或terminal记录必须拒绝，不能借browser body提交proof/effect/complete/activate。
+- host返回之后或记录之后撤权，或较早请求延迟返回负向结果，必须保留终态；数据库失败不伪称持久成功，不触发重发。
+- unknown effect、重复started、未提交marker、并发重验证、controlled lease过期不能再授执行；可控负例不当成自然时间或真实邮件效果。
+- 源step→run锁反转会令负向writer与deferred Migrate冲突；第四PG应观察真实排队、无死锁和终态保留。原错误SQL尚未实际跑负对照，不将静态finding伪称原始PG FAIL。
+- PG缺flag/缺配置/既有schema/非model库/SKIP不能被纯测或编译结果替代；失败、未知SQL ack和清理缺证均保留。
+
+清理：
+
+- 每PG顶层只清理本例行并正常结束自有事务/连接；并发门禁取消并等待其精确writer返回，未知ack不得重放。唯一owner核0clients和本例DB/role身份后正常DROP，不用FORCE或kill-by-name。完整DB/role清单回到前像后才下一fresh项。
+- 保留全部原Go stdout/stderr、源manifest、编译与实际执行记录、负向/未知结果及清理记录；不删除失败证据或改写历史PASS。
+- 纯合同只释放自己的替身/临时对象；没有远端Core、SMTP、来源或宿主Docker操作需要本例触发或清理。
+
+执行入口：
+
+```bash
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestSetupVerificationTypedBindingAndPrivacy|TestSetupVerificationRequestConsentAndTerminalBoundaries|TestSetupVerificationClaimScopeCannotChange)$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestSetupVerificationHostRejectsAmbiguousPublicWire|TestSetupVerificationHostUsesOnlyPinnedTransportOnce|TestSetupVerificationLedgerHTTPAuthorizationAndNoReplay|TestSetupVerificationHistoryGETIsExactAndReadOnly|TestSetupVerificationHostRequiresExplicitArrays)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestPostgreSQLSetupVerificationCASBindingAndLateAuthorization)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestPostgreSQLSetupVerificationEffectUnknownCannotReplay)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestPostgreSQLSetupVerificationUpgrade32AndRestoreFence)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestPostgreSQLSetupVerificationFenceSerializesNegativeOutcome)$'
+```
+
+有效性验证入口：
+
+```bash
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestSetupVerificationTypedBindingAndPrivacy|TestSetupVerificationRequestConsentAndTerminalBoundaries|TestSetupVerificationClaimScopeCannotChange)$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestSetupVerificationHostRejectsAmbiguousPublicWire|TestSetupVerificationHostUsesOnlyPinnedTransportOnce|TestSetupVerificationLedgerHTTPAuthorizationAndNoReplay|TestSetupVerificationHistoryGETIsExactAndReadOnly|TestSetupVerificationHostRequiresExplicitArrays)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestPostgreSQLSetupVerificationCASBindingAndLateAuthorization)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestPostgreSQLSetupVerificationEffectUnknownCannotReplay)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestPostgreSQLSetupVerificationUpgrade32AndRestoreFence)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestPostgreSQLSetupVerificationFenceSerializesNegativeOutcome)$'
+```
+
+## `MAILMOD-T-113` 实际只读验证生产者、固定宿主回执边界、持久检查历史与终态响应
+
+- 级别：`contract`
+- 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`
+- 需求复核摘要：`sha256:f035ec7ef4000ef0e1b538071fedade81a2f9e22ff31fa54684b7fcbc05ecb51`
+- 实现复核摘要：`sha256:f32fc5417c80d2deac993292772e7af0ffbc554ef43276e1a35cf4931290edf7`
+- Fixture：冻结C/schema34源，受控source/provider TLS HTTP、受控管理员/主机/DMS读取及实际net/http deadline；四PG各全新model库/独立role。没有正式宿主/LDAP、公网投递、canary或启用。
+- 目标能力：`go`、`database`、`process`
+- Oracle 来源：`api`、`database`、`error-contract`、`return-value`、`runtime`
+- 有效性证明：`counterexample`
+- 有效性证据：原r1/r2结果保留；r3新增2top30sub/0skip已PASS，两个明确响应/历史反例已覆盖。R19 schema34前三PASS/第四FAIL原存；R21仅补第四PublicHistory，ELF04511真实PG PASS/0SKIP，逐项fresh DB/role、完整库存恢复及scope正常关闭经620fe封存复核。不宣称真实source/DNS公网/LDAP/正常coldrestore完成。 CUI新增仅按冻结修订记录：r1路由1top7sub及UI8top38sub PASS；r2只导航与A理由显示两组2top32sub PASS，并保留原JS负控。未重跑原组，受控页面/实际router不等于真实Full/LDAP或T122实机。
+- 超时：`40m`
+- 敏感数据：实际DSN与role密码只在0600私有输入；公开结果只固定安全原因、时间/计数与代码SHA。不输出cookie、receipt、lease、凭据或其摘要。
+
+前置条件：
+
+- 先正常应用审定C r3及companion、追加34并冻结完整测试依赖；原33 SQL/order/checksum不变。登记和编译不是执行。
+- 本地证据只按已执行修订组合：r1六组6top70sub；r2仅两个受影响组2top35sub并继承四组；r3只新增两组2top30sub。最终定义8top101sub，未在最终源重跑全部8组，不重复原T112/T106/旧迁移矩阵。
+- 版本化实际证据：R19 schema34旧ELF f1a89首三函数PASS、第四PublicHistory FAIL原样保留；R21仅以修复后schema34 ELF 04511执行第四函数并PASS/0SKIP，未重跑前三。每项需独立新建无mail schema的anas_mail_model_1025和随机专用role，0600 MAIL_STORE_TEST_CONFIG JSON {dsn:string}，MAIL_SETUP_VERIFICATION_CHECKS_TEST=1；先0clients和正常清理、完整DB/role清单回原像后才下一项。
+- 保留testDatabase90s及每Go2m超时，缺flag/config或SKIP不算通过。40m仅案例建议预算；stage/provision/export/清理和完整scope生命周期由唯一owner另冻全准入，不由本草案授权启动。
+- GET的验证数据查询readonly/repeatable-read；外围实际LDAP和明确ErrAdmission安全撤销仍保留。受控依赖和epoch故障不冒充真实宿主/LDAP或物理冷恢复。
+- 当前catalog合法scope只映射R065/R070相关子句；不扩大R039 scope，不据本例声称R039或整体通过。
+
+执行步骤：
+
+- 以固定实际类型验证同原receipt/source/generation/目标/期限、10项精确层级和安全原因；拒绝浏览器proof与变化绑定。
+- 受控source/provider实际GET仅核既有路由/目的地，未知/冲突/未确认拒绝，不adopt、不Prepare/Synchronize/Poll/ACK/通知/发送。
+- 实际handler核四次管理员检查、Origin/body/version/前后A、C120lease/135request/140write以及固定native Read与cached dependency时间。
+- r3精确核持久latest attempt公开JSON无私有input/receipt/lease；POST只用当前recorded持久数组，A后读到Record前的projection/epoch变化即terminal409无内存passed结果。
+- 第一fresh PG核并发唯一claim、原60与新120目的隔离、原receipt期限不续期、早期负向终止晚期结果。
+- 第二fresh PG核绑定变化终态及真实Migrate/原deferred fence关闭未完成C attempt，同时保留旧完成结果；受控runtime_start不是物理冷恢复。
+- 第三fresh PG核128上限、历史不覆盖和原33迁移checksum。
+- 第四fresh PG核无attempt为null、pending空checks、reopen后实际GET精确十项时间/安全值且run/check/step原行不变；同管理员target epoch变化导致terminal且未提交positive不存入当前结果，旧历史仍保留。
+
+可观察断言：
+
+- C只生成固定读取事实，客户端不能提交proof/pass；只有当前transaction确认的input/target/receipt/lease和结果可入历史。
+- 原B60/A25/Source30不改；C独立120受原run/receipt截止限制，129成功+3负尾包括原429持久化尾部，不因重启/刷新续期。
+- native Read不是收件/导入，source Status不是存储roundtrip；缺expected MX为unknown。notification/canary/最终投递/firstenable保持未知，enabled/can_enable=false。
+- 原记录的实际起止时间可由只读GET刷新；latest attempt有界、安全allowlist，不公开privateinput或凭据摘要，失效仅标历史，不制造当前ready。
+- terminal/noack不会返回未提交内存positive或重复effect；后置管理员鉴权失败仍触发原负向记录。
+- PG验收要求四个命名顶层的真实PASS/0SKIP及完整清理；R19前三与R21修复后的第四按各自精确schema34输入组合记录，不抹去R19第四FAIL，也不外推当前schema39、真实宿主或物理冷恢复
+
+反例与故障路径：
+
+- 私有claim用于错误purpose、换receipt/expiry/target/generation、旧version、超过128、旧lease、terminals不得授权观察或发送。
+- 非法/重复/缺失分项、原始敏感reason、未知字段、非UUID公共标识、伪ready、通知未发却pass、反向/未来时间均拒绝公开证明。
+- 同管理员在A后读与DB记录之间projection/epoch漂移：DB terminal，HTTP不得泄出原内存passed；未知DB commit、缺持久projection/错attempt/version不能算成功。
+- source/provider missing/auth/rate/competingwildcard/未记录ID不得认领；native不Applied/错revision/fp不得通过。
+- 缺PGflag/旧schema/非model库/SKIP、实际写ack未知或清理缺证保留，不能用旧schema33/32/31制品填补。
+
+清理：
+
+- 新PG每顶层正常关闭自有tx/连接；唯一owner精确核0clients及本caseDB/role后DROP，完整清单回前像后下一项，不FORCE/kill-by-name/重放未知写。
+- 受控本地合同只关闭自己listener/替身；保留所有原stdout/stderr、失败/编译/未执行、fullclosure与原修订。
+
+执行入口：
+
+```bash
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestSetupVerificationChecksProofAndPurposeBoundaries|TestSetupVerificationChecksPublicHistoryJSON)$'
+go test ./modules/mail/ingress -count=1 -timeout=2m -run '^(TestVerificationSourceReadOnlyExactScopeAndProviderOwnership|TestVerificationSourceReadDoesNotAdoptCatchallOrPendingDestination)$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestSetupVerificationChecksHTTPAuthorityAndActualProducerBoundary|TestSetupVerificationChecksNativeReadRequiresExactLiveProjection|TestSetupVerificationChecksOverridesOnlyCurrentHTTPWriteDeadline|TestSetupVerificationChecksHTTPReturnsOnlyCommittedAttempt)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLSetupVerificationChecksCASAndHostPurpose$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLSetupVerificationChecksFailureAndRestoreFence$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLSetupVerificationChecksBoundedAttemptsAndHistory$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLSetupVerificationChecksPublicHistory$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestSetupVerificationTargetRequiresLiveMailboxEpoch$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^TestSetupVerificationChecksEmbeddedPageAndAssets$'
+npm run test:mail-verification-checks-ui
+```
+
+有效性验证入口：
+
+```bash
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestSetupVerificationChecksProofAndPurposeBoundaries|TestSetupVerificationChecksPublicHistoryJSON)$'
+go test ./modules/mail/ingress -count=1 -timeout=2m -run '^(TestVerificationSourceReadOnlyExactScopeAndProviderOwnership|TestVerificationSourceReadDoesNotAdoptCatchallOrPendingDestination)$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestSetupVerificationChecksHTTPAuthorityAndActualProducerBoundary|TestSetupVerificationChecksNativeReadRequiresExactLiveProjection|TestSetupVerificationChecksOverridesOnlyCurrentHTTPWriteDeadline|TestSetupVerificationChecksHTTPReturnsOnlyCommittedAttempt)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLSetupVerificationChecksCASAndHostPurpose$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLSetupVerificationChecksFailureAndRestoreFence$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLSetupVerificationChecksBoundedAttemptsAndHistory$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLSetupVerificationChecksPublicHistory$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestSetupVerificationTargetRequiresLiveMailboxEpoch$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^TestSetupVerificationChecksEmbeddedPageAndAssets$'
+npm run test:mail-verification-checks-ui
+```
+
+## `MAILMOD-T-115` 单次授权canary原生SMTP、持久核验与明确准备发送界面
+
+- 级别：`contract`
+- 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`
+- 需求复核摘要：`sha256:f035ec7ef4000ef0e1b538071fedade81a2f9e22ff31fa54684b7fcbc05ecb51`
+- 实现复核摘要：`sha256:1b6399d85cf99e913a350216e9347bf26c9b9462a6234a45ca6463df4b21a582`
+- Fixture：已审D r3与共享接线schema36；受控TLS SMTP/当前人员与宿主回执/真实Store方法的受控SQL transport；4PG各全新独立model库。实际宿主、DMS、完整公网来源或first enable另待正式场景。 已审DUI r2真实产品DOM与受控API；共享路由/embed在R06837后按独立hunk合入，保留地址转移与清Secret实现；新组合正式制品尚未实测。
+- 目标能力：`go`、`database`、`process`、`browser`
+- Oracle 来源：`api`、`database`、`error-contract`、`return-value`、`runtime`、`ui`
+- 有效性证明：`counterexample`
+- 有效性证据：D r3既有增量8top65sub及新增接线4top34sub PASS，旧r2权限负控FAIL和首次pretest闭包FAIL原存。完整990输入、Linux Mail/DMS/store.test编译成功；R21冻结schema36四PG真实PASS/0SKIP，原owner与guest摘要、每项fresh库/role和完整库存恢复均封存于620fe审件；真实native/正常cold/public/first enable没有由此得到证明，未宣称当前schema39或完整R065/R070通过。 DUI实际r1有13PASS，原JS新合同负控8子FAIL/一个合法unknown投影PASS；r2仅新增10节点PASS。r2独立审7c7880bd08333c372ce27cfb5d1a63229387412678d0c01d04abc30cc0e6451f，原始TAP与全部输入保留；UI本身不提供公网/本地最终交付证据。
+- 超时：`40m`
+- 敏感数据：实际DSN、role密码、原人员session、宿主receipt和native credential只在专属0600输入/证据。公共结果仅安全类别/时间和源码制品SHA；不输出凭据值或其摘要。
+
+前置条件：
+
+- 真实SQL35必须先于36，旧1—34 SQL字节保持；使用Linux实际依赖闭包冻结的store.test，不添加placeholder。R21冻结schema36、ELF e5cda四个命名PG真实PASS/0SKIP，四项各独立fresh DB/role且完整库存恢复；登记或编译本身仍不构成执行证据。
+- 每个PG顶层单独新建无mail schema的anas_mail_model_1025与随机专用role；0600 MAIL_STORE_TEST_CONFIG JSON {dsn:string}，MAIL_SETUP_VERIFICATION_CANARY_TEST=1。原testDatabase90秒、每进程2分钟不变，SKIP不是通过。
+- 原D本地8top65sub是r1/r2/r3增量证据，不能称在最终版全部重跑；新接线4top34sub另有完整990输入冻结，旧R07411组/原D8组未为接线重复运行。
+- 原r2管理员在A-before期间撤权反例实际FAIL必须保留，r3同一新增测试PASS；首次Go生成testmain分类在测试前FAIL也保留，不冒称产品失败或已有PG结果。
+- 40m仅登记预算；唯一runtime_owner须独立冻结stage/provision/export/正常清理及完整租期准入。不得为合并T110或其他场景缩短原预算。
+- 此case映射R065/R070相应组件，不新增R039公网正向证明，不授权未明确确认的外部邮件或DNS修改。
+- DUI r1受控浏览器8顶层+5子节点为13PASS，r2只执行新增精确effect合同1顶层+9子节点10PASS；原8顶层定义逐字不变但未在r2重跑。旧JS同新合同的8子项真实FAIL及首次依赖路径预检FAIL均保留，不能称最终源全23重跑。
+
+执行步骤：
+
+- 原固定native配置与信任CA构造SMTP目标587；STARTTLS/XOAUTH2单MAIL/单RCPT/单DATA，20秒总上下文、响应上限、取消正常关闭；未知DATA结果不重发。
+- 真实管理员Origin/session/当前权限与不可变单收件人同意、服务端固定MIME/随机材料先持久化；A-before之后、Begin之前再次核管理员，原receipt与原期限不更新。
+- 真实sender入口顺序保持SenderGrant→freshGrant→实际Store canary门禁→原额度授权→R074 native关联；专用凭据只允许原提交一次，无确认commit没有可用dispatch。
+- 正常configuredLogin私有DMS/CA→canary构造、四条精确正式路由、POST140/145与GET25/30 deadline；GET仅当前权限与持久历史，无SMTP/host/source副作用。
+- 第一fresh PG核真实凭据与normal introspection、server scan CAS、单dispatch、native250固定事实及一次凭据撤销；历史持久保留，上游与最终投递不借此通过。
+- 第二fresh PG核unknown不重放、Migrate重连后历史保留，已有runtime epoch fence关闭未完成effect；受控epoch不是实际冷恢复。
+- 第三fresh PG核B目的/回执、过期5秒proof拒绝，两并发Begin仅一有效permit，两个不同scan仅一CAS成功。
+- 第四fresh PG以pg_stat_activity/pg_blocking_pids证明Begin实际等owner锁时session仍可撤销；撤权后无dispatch且DenyPerson完成，不用sleep当锁证明。
+- 真实/setup/canary页面先准备、再独立明确发送，保存原同意tuple；B历史与D视图精确operation/effect/版本/状态一致，未知发送只读恢复，重载和GET不自动恢复发送；401/403/pagehide清理私有内存且不能撤回已经发出的服务端动作。
+
+可观察断言：
+
+- 外部send须原管理员明确同意，唯一effect持久claim先于网络；同一次已started或unknown不再dispatch，grant/receipt/配置/目标/epoch漂移拒绝。机器凭据不代替当前人员权限。
+- 新增管理员复核位于A-before之后，普通SMTP sender grant仍有效也不能绕过当前管理员撤权；原A25/B60/effect60/SMTP20/negative3不缩短。
+- native DATA250只代表native SMTP接受；R074 exact proof须同credential/request/owner/mailbox/session/epoch/envelope/from/recipient，不以header、nonce或queueID单独证明归属。
+- 材料/专用凭据/receipt/scan/原始错误不公开；GET无副作用、历史与当前效力分开，source storage/local/public/end-to-end未证仍unknown，enabled/can_enable不得伪true。
+- 四PG验收须真实PASS/0SKIP与完整清理；R21完成的是冻结schema36的四个命名组件，不外推当前schema39；组件TLS/受控SQL、Linux编译和合成epoch仍不替代正常部署或实机cold验收
+- DUI明确两次动作，Send一次不可逆本机状态先于fetch；合法但错误的effect UUID、缺少/重复effect、投影不一致、响应旧version都不能解锁发送或混用历史。仅原B started→D unknown/固定effect-outcome-unknown可作为只读历史，永不允许重发。
+
+反例与故障路径：
+
+- 缺同意、额外收件人/未知字段/客户端proof、错误Origin、同operation变目标、管理员在host观察期间撤权均不发SMTP。
+- TLS域名/CA不符、错误native端口、与sender相同service token、AUTH失败、SMTP拒绝/连接中断/取消/响应超限分类保持，未知DATA不重放。
+- 错B目的/原receipt、过期proof、原lease或epoch变化、未知DBcommit、重复不同scan、并发Begin均不可产生第二可用许可。
+- owner/session锁逆序、仅靠sleep或假的pending数字不能证明并发安全；缺PG配置/flag/SKIP、cleanup不完整保持未通过。
+- 正式路由lookalike/错误method/不可用write deadline/缺native构造拒绝；普通sender或freshGrant先拒绝时canary查询和下游授权均不得触发。
+- 错effect UUID、B缺失/重复outbound或全局ID冲突、B/D状态冲突、Send回应错effect/降版本均保留unknown；新鲜合法readback只恢复事实，不清除已消费发送标记或重新授权。
+
+清理：
+
+- 仅结束本例受控listener/net.Pipe/连接与临时文件，保留全部原测试失败和原stdout/stderr/input manifests。
+- 每PG顶层原连接/事务正常结束，唯一owner核精确0clients和本例DB/role后正常DROP，完整库/role清单回前像后才下一项；不FORCE、不kill-by-name、不重放unknown。
+
+执行入口：
+
+```bash
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestSetupVerificationCanarySMTPActualTLSAndOnce|TestSetupVerificationCanarySMTPBindingAndBoundedCancellation|TestSetupVerificationCanaryHTTPNoClientProofOrGetEffect|TestSetupVerificationCanaryHTTPCommitAndAuthorityBoundaries|TestSetupVerificationCanaryHTTPAuthorityAfterHostBeforeDispatch)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestSetupVerificationCanaryMaterialAndPrivateDispatch|TestSetupVerificationCanaryResultIsNativeOnly|TestSetupVerificationCanaryExactStartAndFailureClasses)$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestCanaryIntegrationPreparedRuntimeBinding|TestCanaryIntegrationActualRoutesAndDeadlines|TestCanaryIntegrationActualStoreSubmissionGate)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestCanaryIntegrationMigrationOrderAndSafeHistory$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLSetupVerificationCanaryOnceAndNativeReceipt$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLSetupVerificationCanaryUnknownAndRestoreFence$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLSetupVerificationCanaryHostPurposeAndConcurrentBegin$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLSetupVerificationCanaryOwnerLockBeforeSession$'
+npm run test:mail-verification-canary-ui
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLSetupReceiverSchema40To41Readiness$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestSetupReceiverFiniteIMAPRequiresUniqueFullReadonlyMessage|TestSetupReceiverCancellationClosesOriginalSocket|TestSetupReceiverCommandRejectsReportsAndUnsafePrivateFiles)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestSetupReceiverRequiresWholeOriginalMIMEAndUniqueHeaders|TestSetupReceiverRejectsLocalOrIncompleteObservation|TestSetupReceiverNeedsExactNativeAssociationInAdditionToReceiverBytes|TestSetupReceiverHistoricalRecordKeepsOriginalBindingAndDeadline|TestSetupReceiverPrivateProjectionAndPersistedRecordOmitAuthorizationSecrets)$'
+```
+
+有效性验证入口：
+
+```bash
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestSetupVerificationCanarySMTPActualTLSAndOnce|TestSetupVerificationCanarySMTPBindingAndBoundedCancellation|TestSetupVerificationCanaryHTTPNoClientProofOrGetEffect|TestSetupVerificationCanaryHTTPCommitAndAuthorityBoundaries|TestSetupVerificationCanaryHTTPAuthorityAfterHostBeforeDispatch)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestSetupVerificationCanaryMaterialAndPrivateDispatch|TestSetupVerificationCanaryResultIsNativeOnly|TestSetupVerificationCanaryExactStartAndFailureClasses)$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestCanaryIntegrationPreparedRuntimeBinding|TestCanaryIntegrationActualRoutesAndDeadlines|TestCanaryIntegrationActualStoreSubmissionGate)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestCanaryIntegrationMigrationOrderAndSafeHistory$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLSetupVerificationCanaryOnceAndNativeReceipt$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLSetupVerificationCanaryUnknownAndRestoreFence$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLSetupVerificationCanaryHostPurposeAndConcurrentBegin$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLSetupVerificationCanaryOwnerLockBeforeSession$'
+npm run test:mail-verification-canary-ui
+```
+
+## `MAILMOD-T-117` 原生待处理状态不误记来源故障且不提前确认
+
+- 级别：`contract`
+- 覆盖需求：`MAILMOD-R-054`
+- 需求复核摘要：`sha256:68e0d5e24094424989b6531ca728b5a95113511bbce5cfa03f6de271b615f607`
+- 实现复核摘要：`sha256:f2e9c646e906bf509caeba54738a2a1fa14cfcd31e9e9921d8a0548add1a5407`
+- Fixture：T108真实prepare失败的独立修复：冻结schema31原产品源加5生产文件，实际Adapter→authenticated Handler→Client→Consumer；受控native命令/SMTP/ledger，真实0700/0600私有证明文件。当前主树schema36集成不等于已实机复测。
+- 目标能力：`go`、`filesystem`、`process`
+- Oracle 来源：`api`、`filesystem`、`error-contract`、`return-value`、`runtime`
+- 有效性证明：`counterexample`
+- 有效性证据：T117 validation-summary-r1 1488af25db840d16cb3f5f5a3d708ab62f52a73f9a17bd9a6dbe446e06fa5888及root-review c018fc7caa4fbde712cfaa1abda6e3749ce47a43befdbc096a7cbe9da311a3db；原码相同新测试实际FAIL，5top59sub增量PASS/0SKIP。仅受控组件，非真实TLS/PG/native部署/VM重启，未提升T108验收。
+- 超时：`10m`
+- 敏感数据：只使用受控测试材料；实际私有证明/原始邮件/native credential均不写公共结果，也不输出个体凭据摘要。公开报告仅固定类别、源码制品SHA与计数。
+
+前置条件：
+
+- 保留R11 T108 prepare真实FAIL、clean场景native-queued历史原始操作数以及整例后续未执行状态；原T108的146/source与34/cold断言和全部预算不改。
+- 唯一真实Client的非最终成功观察仍为HTTP503+固定intake-pending+精确ErrIntakePending；nil非终态仅为进程内受信Native抽象契约，不声称已部署其他producer。
+- 最终9源/773完整source/selected Linux1989、Mac1879、产品2472输入已冻结；增量5top59sub PASS含r2的17成功子例，不能称在r4全部重跑。
+- r1平台输入遗漏、r2/r3新fixture失败与同测试原生产码真实FAIL均保留；仅针对失败或此前未执行的新组补测，没有重跑旧已通过案例。
+- 正常schema31制品须重建Mail/DMS/anasd/cloudrelay及mail-hook/官方包/镜像；Core367完整相同输入可复用。完整新T108须全新scope，组件PASS和编译不替代实机。
+
+执行步骤：
+
+- 实际Adapter持久queued/native-delivery/250原receipt，并以当前postqueue/postcat私有token绑定及完整intent/input/filter/ready私有字节验证正常等待；不得依赖queueID、日志或邮件header单独认定。
+- 原生调用开始时只为本次已由原durable规则准入的调用加进程内标记；当前调用可观察pending，异常或正常返回清除，新的proof对象不能从磁盘started恢复活跃权威。
+- 实际authenticated Handler保留HTTP503并返回固定类别，Client维持长度、未知字段、ID/mailbox/SHA及状态严格解码；旧泛化unavailable或混合/包装pending一律不改判。
+- 实际Consumer先精确receipt匹配并执行原native→native CAS，已证pending仅返回空failure给原Release调度，保留任务、原文与原重试；没有新native提交与来源ACK。
+- 同一跨层场景完成真实私有完成证明后，再经实际Client与Consumer原逻辑确认stored并唯一ACK/Release，整个过程native提交仍只有一次。
+- 以精确原f6生产源码执行同一跨层新测试作负控，必须观察真实native-queued失败而非编译失败；新版本通过不覆盖原失败证据。
+
+可观察断言：
+
+- 精确queued/native-delivery/250/unreleased与当前私有证明链同时成立才允许生产wire typedpending；没有完成证明绝不提前ACK。
+- 已存在的故障历史仅由原真实阶段前进恢复，pending读取不伪造恢复，不增加新故障；原lease/backoff/工作90秒与Release3秒不变。
+- 真实I/O、quota、拒绝、unknown、私有文件损坏、身份不符与重启后仅剩started记录仍是故障。
+- 进程内nil prepared/submitting/queued分支同样先原identity与CAS且仍unfinished；ACK阶段收到任何pending仍拒绝。
+- 5个新top、59个不同sub的增量结果与原码FAIL由原Go JSON事件重建，0SKIP；正常实机T108未通过前R054维持未完成。
+
+反例与故障路径：
+
+- queue读取失败/错误私有token、缺intent/ready、input或filtered损坏、宽权限文件、symlink、孤立delivery与损坏completion均不能变成正常等待。
+- 原native attempt为unknown/refused/quota/temporary/rejected、取消context或native配置读回失败均保留failure。
+- HTTP200/202/500、旧error或空error、错误check/code、released、非queued状态、错ID/mailbox/digest、未知JSON字段和读失败拒绝typedpending。
+- wrapped/joined pending、ledger CAS失败、ACK阶段pending及身份漂移不可清除failure或推进ACK。
+- 磁盘started没有本进程标记时拒绝；受控panic清除短标记且保持未知，不重新提交。
+
+清理：
+
+- 正常结束本例受控连接/listener及临时文件，保留原JSON事件、全部失败、完整源码与输入摘要。
+- 本案例不启动或复活VM、不改宿主服务、不执行Core或DNS操作；后续完整实机场景由唯一runtime_owner按原独立scope和收尾预算另行准入。
+
+执行入口：
+
+```bash
+go test ./modules/mail/dms -count=1 -timeout=2m -run '^TestNativePending(RequiresExactPrivateProof|InFlightIsNotRecoveredFromDisk|WireRequiresExactNonfinalCategory|ProducerHTTPClientConsumer)$'
+go test ./modules/mail/ingress -count=1 -timeout=2m -run '^TestNativePendingConsumerKeepsFailureAndACKBoundaries$'
+```
+
+有效性验证入口：
+
+```bash
+go test ./modules/mail/dms -count=1 -timeout=2m -run '^TestNativePending(RequiresExactPrivateProof|InFlightIsNotRecoveredFromDisk|WireRequiresExactNonfinalCategory|ProducerHTTPClientConsumer)$'
+go test ./modules/mail/ingress -count=1 -timeout=2m -run '^TestNativePendingConsumerKeepsFailureAndACKBoundaries$'
+```
+
+## `MAILMOD-T-110` 真实原生四类出站结果经生产采集、持久状态与实际管理界面验收
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-045`
+- 需求复核摘要：`sha256:a7f03c86e714b636fa7511e863a2248f386eaf215c1ab62a3981a2e2fd03403c`
+- 实现复核摘要：`sha256:81f525e1d34c2c33e1cf37bf0b00e97c521333cb91bdda794e2e9d025af46205`
+- Fixture：冻结schema32正式制品ceaa450b…及公开包f78a1c3a…，独立nan@nans.lan测试VM/唯一owner；真实Core ConfigService/Secret、正常Console与Mail登录、受控TLS SMTP peer、原生Postfix采集timer/reader、真实PG/API/DOM。
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`browser`、`process`、`network`
+- Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`、`error-contract`
+- 有效性证明：`counterexample`
+- 有效性证据：原完整静态及owner/close审查保留；R13原bridge-construction实际FAIL、guest0，strict-root issuer最小修正已通过真实R14 bridge-ready。R14 guest1在native-master-override-layout实际FAIL，四封提交/两个DOM均0；原finally配置Secret精确恢复/健康/daemonstop与完整正常close均PASS，全部原FAIL保留。真实sealed postconf原输入使旧oracle负控同FAIL；只修正式等号展示/固定loopback service一处regex，31新增定向边界PASS，原57require及其他模块字节、全部timer/4800/队列/DOM/恢复断言不动；只传递guest/bridge pins。该局部验证不是整例PASS，R15新尝试仍须完整冻结与新scope准入。 后续R16 readiness实际FAIL/0提交，独立两种readiness问题经52定向控制和4旧负控修复；R17新scope readiness通过且实际提交permanent一次，在actual-unique-native-acceptance-missing失败，后3封和DOM未执行。原finally配置/Secret/queue/健康/daemon与正常关闭均PASS，四份原始宿主基线逐字一致/all7无排除；不能覆盖case FAIL。新严格cleanup配置选择与精确程序名修复由原sealed native字节证明：旧2实际断言FAIL，新共同10top27sub PASS/0SKIP，全部741个原require保留。新scope完整复测仍待执行；原4800/队列/DOM/恢复门不减。
+- 超时：`220m45s`
+- 敏感数据：真实会话/收件人/native凭据/DSN与原始邮件仅本scope0600私有输入证据，不公开值或个体凭据摘要；公共结果只固定状态类别、时间、计数与源码制品摘要。
+
+前置条件：
+
+- 原T107三独立真实PostgreSQL组已实际PASS且完整恢复，复用已核证据不重跑。T110已有R14/R16/R17实际失败，原件与分别正常恢复/关闭结果保留；本次解析修复和登记更新不计整例PASS。
+- 登记commands是两个实际底层入口的精确签名；必须由当前完整冻结的唯一formal owner先启动同attempt桥并收到ready，再仅一次启动guest，不能按列表顺序手动执行。每个新scope以实际identity/commonSHA与唯一顶层FINAL绑定，guest-owner-contract/bridge-binding由已审生成器产生。
+- 完整输入冻结覆盖七个正式案例源码、既有primitive/transport/产品/fixture、唯一owner、初始capture与1945正常close；guest和bridge只顶层FINAL切换，逆向匹配各自reviewed False全字节SHA。实际cleanup程序从原只读postconf精确绑定，明确拒绝任意前缀或缺失配置。
+- 新租期仍固定14400秒，任何换窗口不重置；build/bootstrap/tunnel后且初始capture前必须剩13245=310+10990+1945，原90 owner envelope/4800自然窗口不缩短。post-release450仅在已证停止后导出本地核验。
+- 旧R11 T108及宿主full/protected基线FAIL保留；新scope独立fresh完整before/running/after，不能忽略fwupd或改物理既有服务。预算不足先正常收尾再全新scope。
+- 固定四封可控邮件仅送本例预声明受控peer；没有公网收发、最终收件箱投递、R074逐收件人账本或schema32冷恢复验收声明。
+
+执行步骤：
+
+- 原正常enrollment/Full Console/受限service token/Unix socket/Core apply完成初始native capture；真实旧public config、ETag及Secret set/unset/value状态先密封。
+- 只读核原生queue/collector timer展开参数、当前reader身份和submission/submissions所指sender-cleanup及其精确syslog_name；实际日志解析显式使用postfix/sender-cleanup/cleanup。观察生产collector初始游标与健康；同域受控TLS relay仅正常ConfigService配置，无postconf、SQL租期或时钟修改。
+- 四封各仅一次初始提交：真实550永久拒绝和相应DSN、peer正常关闭后真实连接失败、真实rate451及quota451。保留每封原queueID/byte-exact DATA/原生事实，不将SMTP250或本地字段冒充最终投递。
+- 真实原调度自然重试连接/rate/quota并在原4800观察窗口内等待同queueID的250；不flush/requeue/delete，不保证4800必定完成，超时保持实际未证及原待投队列。
+- 运行实际生产collector，读取原private native/PG原始操作数，再在真实同版本repeatable-read前后观察管理API和20行实际DOM；桥只协调固定before-original-restore与after-original-restore两阶段，每阶段一次正常capture与一次observer。
+- 长自然等待前正常停止原管理daemon；之后新0700目录、正常30m Console TLS/CSRF/session重新授权，保留新旧grant边界，不延长或复用已到期会话。
+- 按原strong ETag与Secret CAS精确恢复配置，原10服务健康/queue空、旧reader事实保留及真实restart gap；再由实际API/UI观察恢复后的持久状态，不伪造状态与响应。
+- 原case/guest/bridge与四browser ledger均终态、配置已恢复后，按完整1945依次seal/export、Core正常stop一次、stop证据、Btrfs/loop清理、原tunnel正常stop、release一次、wait55、全量宿主基线与holder身份核对。
+
+可观察断言：
+
+- 各类状态来自实际原生投递事实，经真实生产timer/collector入PG并由实际API/DOM读出；日志、配置、模拟响应或组件PASS单独均不足。
+- 同一受控mail original queue incarnation及byte-exact peer DATA保留；自然重试前后qid相同，连接失败/rate/quota/permanent事实不能互相借用。
+- 实际20行DOM与同版本PG/API逐项一致，来源/队列/错误摘要保持安全；reader discontinuity显示unknown/restart-gap，不倒填完整历史。
+- 每个capture保留140进程+30正常cleanup+20返回共190；每observer保留45+30+20共95；owner 10900观察+原90 envelope，所有原native/finally时间边界不变。
+- 原配置与原Secret精确恢复、队列空和健康完成才计case PASS；cleanup未知或peer/daemon未终态时停止后续，绝不重放未知操作或提前宣称PASS。
+- 完整新scope最终七项宿主基线和实际进程出生身份核对单独保留，case成功不能覆盖宿主cleanup失败。
+
+反例与故障路径：
+
+- 旧T107任一非PASS/SKIP、产品/fixture/peer/脚本SHA不符、预算不足或旧VM已结束均拒绝启动。
+- 原生accepted结果未知、queueID/occurrence混淆、collector discontinuity、同版本窗口漂移、旧reader或伪造UI/native响应不得完成断言。
+- 4800内未自然完成、队列仍在、Core/Secret CAS未知、peer停止未确认或管理daemon未归零，保留原始结果并交唯一owner只读inspect，不复跑/强杀。
+- 错误nonce/VM/person/mailbox/原请求bytes、过期或被重用的管理员上下文、browser cleanup/原publication未知均不得发布成功handoff。
+- 原宿主fwupd或其他字段不相等保留真实FAIL，不用新scope或case成功覆盖。
+
+清理：
+
+- 任何FAIL/unknown立即保留原case/bridge/driver/operation/runner与所有受控peer/daemon ledgers；只有已知状态才制定一次正常收尾，未知Core/SMTP/capture不能重放。
+- 成功按1945原close全链执行；先完整原始证据再正常Core stop、Btrfs/loop、tunnel、release、wait55、完整宿主基线。关闭的VM不可复活，不能延长原lease。
+- post-release450用于已停止后的physical报告导出与本地逐文件摘要核验；不借此继续VM或场景。
+
+执行入口：
+
+```bash
+python3 test-env/scripts/server-mail-outbound-results-e2e.py --fixture "$MAIL_OUTBOUND_RESULTS_FIXTURE" --fixture-sha256 "$MAIL_OUTBOUND_RESULTS_FIXTURE_SHA256" --state "$MAIL_OUTBOUND_RESULTS_STATE" --output "$MAIL_OUTBOUND_RESULTS_OUTPUT" --helper "$MAIL_OUTBOUND_RESULTS_HELPER" --anasd "$MAIL_OUTBOUND_RESULTS_ANASD" --core-primitives "$MAIL_OUTBOUND_RESULTS_CORE_PRIMITIVES" --log-primitives "$MAIL_OUTBOUND_RESULTS_LOG_PRIMITIVES" --oracle "$MAIL_OUTBOUND_RESULTS_ORACLE" --observation-peer "$MAIL_OUTBOUND_RESULTS_OBSERVATION_PEER" --admin-capture "$MAIL_OUTBOUND_RESULTS_ADMIN_CAPTURE" --dom-observer "$MAIL_OUTBOUND_RESULTS_DOM_OBSERVER" --product-manifest "$MAIL_OUTBOUND_RESULTS_PRODUCT_MANIFEST" --owner-contract "$MAIL_OUTBOUND_RESULTS_OWNER_CONTRACT" --owner-contract-sha256 "$MAIL_OUTBOUND_RESULTS_OWNER_CONTRACT_SHA256" --expected-vm-id "$MAIL_OUTBOUND_RESULTS_EXPECTED_VM_ID" --hard-deadline-utc "$MAIL_OUTBOUND_RESULTS_HARD_DEADLINE_UTC"
+python3 test-env/scripts/mail-outbound-results-browser-handoff.py --binding "$MAIL_OUTBOUND_RESULTS_BROWSER_BINDING" --binding-sha256 "$MAIL_OUTBOUND_RESULTS_BROWSER_BINDING_SHA256"
+```
+
+有效性验证入口：
+
+```bash
+python3 test-env/scripts/server-mail-outbound-results-e2e.py --fixture "$MAIL_OUTBOUND_RESULTS_FIXTURE" --fixture-sha256 "$MAIL_OUTBOUND_RESULTS_FIXTURE_SHA256" --state "$MAIL_OUTBOUND_RESULTS_STATE" --output "$MAIL_OUTBOUND_RESULTS_OUTPUT" --helper "$MAIL_OUTBOUND_RESULTS_HELPER" --anasd "$MAIL_OUTBOUND_RESULTS_ANASD" --core-primitives "$MAIL_OUTBOUND_RESULTS_CORE_PRIMITIVES" --log-primitives "$MAIL_OUTBOUND_RESULTS_LOG_PRIMITIVES" --oracle "$MAIL_OUTBOUND_RESULTS_ORACLE" --observation-peer "$MAIL_OUTBOUND_RESULTS_OBSERVATION_PEER" --admin-capture "$MAIL_OUTBOUND_RESULTS_ADMIN_CAPTURE" --dom-observer "$MAIL_OUTBOUND_RESULTS_DOM_OBSERVER" --product-manifest "$MAIL_OUTBOUND_RESULTS_PRODUCT_MANIFEST" --owner-contract "$MAIL_OUTBOUND_RESULTS_OWNER_CONTRACT" --owner-contract-sha256 "$MAIL_OUTBOUND_RESULTS_OWNER_CONTRACT_SHA256" --expected-vm-id "$MAIL_OUTBOUND_RESULTS_EXPECTED_VM_ID" --hard-deadline-utc "$MAIL_OUTBOUND_RESULTS_HARD_DEADLINE_UTC"
+python3 test-env/scripts/mail-outbound-results-browser-handoff.py --binding "$MAIL_OUTBOUND_RESULTS_BROWSER_BINDING" --binding-sha256 "$MAIL_OUTBOUND_RESULTS_BROWSER_BINDING_SHA256"
+```
+
+## `MAILMOD-T-116` 跨 Mail/Portal 当前双权限、一次目录移交与持久未知恢复
+
+- 级别：`contract`
+- 覆盖需求：`MAILMOD-R-068`
+- 需求复核摘要：`sha256:b47d081a1cb29f4e1110ebd339b5dccf7d3ed4cceb9ac2b02a87c1f1a225e65c`
+- 实现复核摘要：`sha256:03f67eafc952692ef4d4395134795d06e6bee6aed4bc6eb03d28e2457fedf896`
+- Fixture：冻结 schema37，现有目录接口模型、真实受控 TLS 及 net/http 权限边界、持久 Portal 私有 journal、受控浏览器；四 PG 顶层各 fresh model DB/独立 role。没有正式 AD/Portal/Mail 服务或公开来源实机。 上述schema37四PG为已保存历史子集；另有私有schema40 native receiving迁移/Union子集，正常基础产品仍schema32。Union独立使用SQL37旧source经正常Migrate38/39/40建立legacy-unverified，再登记受控deployment facts；生产missing-gate拒绝和原业务断言保持，不作为E activation或完整R068证明。 另登记schema43 NativeDirect零来源受控PG契约：fresh anas_mail_model_1025，管理员/Directory/Portal/Native为明确受控typed输入，仅验证实际PG持久化、当前策略/成员/epoch/CAS、原reservation fence和首次消费；不证明实际DMS、AD、Full、内容迁移或公网最终投递，执行状态由配对计划单列。
+- 目标能力：`go`、`database`、`filesystem`、`process`、`browser`
+- Oracle 来源：`api`、`database`、`error-contract`、`return-value`、`runtime`、`ui`
+- 有效性证明：`counterexample`
+- 有效性证据：固定实际接口、并发/撤权/失效/未知和完整前像反例。23顶层159子节点为增量组合、5受控UI；R21冻结schema37四PG真实PASS/0SKIP，原owner47f2仍FAIL：实际-test.timeout=120s与采集器预期2m同为120秒，后续a95只读补封/6fe验证视图没有重跑；620fe独审确认fresh DB/role、完整库存与正常关闭。真实AD/公开来源和当前schema39未由此证明，全部原FAIL保留。
+- 超时：`40m`
+- 敏感数据：真实DSN/role密码只在0600输入，机器票据/person session/CreateBind从不打印或跨端转发；公开审查只代码/文件SHA与安全分类计数。
+
+前置条件：
+
+- 根已独立审定并正常精确CAS合入全部63路径，迁移37已真实存在，旧1—36名称与SQL字节不改；最终组合源的迁移元数据与门禁仍须按实际冻结源更新，登记不等于执行。
+- 按已封原始增量组合23个不同Go顶层/159子节点及5项受控UI；没有在最终源重跑所有函数。保留Core config路径、GUID二进制测试夹具、Forward token测试夹具和编译错误原失败。后续实际验收不无理由重复这些已完成测试。
+- R21冻结schema37 ELF141d四个PG真实PASS/0SKIP；原owner47f2因120s/2m采集词形断言仍为FAIL，a95只读补封与6fe验证视图仅补齐原始证据、没有重跑或改写owner；各独立新建无mail schema的anas_mail_model_1025和随机专属role；0600 MAIL_STORE_TEST_CONFIG；MAIL_ADDRESS_TRANSFER_TEST=1，升级项额外MAIL_ADDRESS_TRANSFER_UPGRADE=1。
+- PG每项原helper90秒/test120秒/进程150秒不缩减；完整stage/provision/export/正常close另由唯一owner冻结，40m案例不授权启动scope。
+- 8语言页面仅实际服务器tuple和版本，不信客户端actor/proof/pass。远端403，以及未声明或缺当前完整原生证明的无source/direct-only，不以受控模型填PASS。新增显式NativeDirect的PG局部证据与实机、外部门分开记录。
+- 主需求仅R068；本例组件与PG不能代替原人箱内容/Roundcube/旧暂存来源及真实双端点/AD端到端验收。
+- 新增schema43 Direct零来源PG入口须先显式设置MAIL_DIRECT_TRANSFER_TEST=1，并通过原MAIL_STORE_TEST_CONFIG提供0600私有配置和fresh anas_mail_model_1025；下列go test命令与必需环境前提共同使用，未设置开关导致的SKIP不计验收通过。
+
+执行步骤：
+
+- 验证Core前向与反向精确source/target/workspace/purpose/body一次票据、两个当前独立grant、Mail Unix/Portal HTTPS方向和控制台权限注册。
+- 验证Portal真实当前IAM与目录模型、固定受信回调、原会话/consent和短证明时限；每次LDAP写入前双控制器当前人员权限。
+- 目录模型核个人alias和additional默认/精确claim CAS、未知响应仅原操作readback、不重复claim/Add；原其他资源和普通alias.remove语义不改。
+- 来源实际HTTP读取模型核精确来源/代际、完整规则分页、旧址关闭和剩余默认存在；通用未知/wildcard/缺页/403/forward intent不匹配拒绝，无provider写入。
+- Mail和Portal实际handler/受控浏览器核当前授权、原tuple、明确确认、version冲突、未知回应停写；GET读取持久操作但保留外围真实权限复核。
+- 从空Review开始：Mail先保存再绑定同一Review，Portal明确确认后Mail才能确认；提前确认、授权过期/Portal重启、绑定失败/响应丢失、重复/并发、内容不一致及已开始效果均按固定边界处理，重试不更新同意或重复效果。
+- 第一fresh PG核并发唯一effect、unknown后重开Store不重发，原address归属保持。
+- 第二fresh PG核真实原Withdrawal proof与exact original session/GUID/consent/epoch/effect callback，变更均拒绝。
+- 第三fresh PG用实际pg_blocking_pids确认owner先于session/effect，撤权后零effects。
+- 第四fresh PG从真实36旧表与授权/history种子升级37，所有旧表/列/完整行/checksum保留，三新表空且重复Migrate不改。
+
+可观察断言：
+
+- 机器票据不能提供人员建号/维护权限；同GUID两当前会话+原明确确认都需要，外部effect前重新核验。
+- 只有原持久started赢家执行一次；超时/重启/丢失确认不续期、不重放UserAdd或claim。
+- 原默认替换/撤销及RecordAddressWithdrawal严格条件保持，未经适用来源及完整原生下游确认不新开放；旧未声明或缺完整当前Native证据的direct-only、未知及403路径仍拒绝。受保护NativeDirect的零来源分支单独核验当前策略、显式v2历史、真实PG零成员和原reservation fence；局部模型通过不代表公网或完整移交通过。
+- 新生产只用真实服务端tuple、来源读取和目录readback；浏览器不能提供证明，私有session/ticket/credential不出public JSON/错误。
+- 旧箱/邮件/草稿/附件/contacts/RC与旧接受source任务不移动，本例尚未实际核全内容；目录complete不等ready/publicpass。
+- 四PG须真实PASS/0SKIP及完整清理；R21冻结schema37四项达成但原owner47f2 FAIL单独保留，只读补封不得改称owner PASS；编译、模型、受控HTTP/browser和这些PG均不代表当前schema39、双服务实机或完整R068通过
+
+反例与故障路径：
+
+- 错workspace/purpose/body/source/target/grant/Unix方向、过期/重复ticket以及未注册权限拒绝。
+- 两端身份不一致/当前管理或create权限移除/原session变化/精确tuple或配置变更/撤权发生在peer后拒绝实际writer。
+- 无确认、用新Portal绑定隐式确认旧review、重复操作版本、unknown新Add、晚到响应不能恢复授权。
+- 原source/public旧地址仍在、默认缺失、wildcard/未知规则/缺页/重复id/provider403/无forward intent均不得通过。
+- 数据库非model/已有mail schema/缺flag/SKIP/未知SQL写或清理未完成，不当PASS。
+
+清理：
+
+- 新PG按精确owner关闭tx/clients、导出私有证据、核ownership后正常DROP专用DB/role；完整清单回原像才下一项，不强杀或盲重放。
+- 本地TLS模型/浏览器只关闭自身资源，保留各修订原始日志、编译失败、fixture失败和全部冻结输入。
+
+执行入口：
+
+```bash
+go test ./modules/mail/store -run '^TestPostgreSQLAddressTransferClaimRemovalCarriesConsent$' -count=1 -timeout=120s
+go test ./internal/serviceauth -count=1 -timeout=2m -run '^(TestMailTransferReverseTicketsBindOriginalExpiryAndCurrentPair|TestMailTransferReviewTicketCannotAuthorize|TestMailTransferTicketConfigAndEnvelopeNarrow|TestMailTransferTicketsBindCurrentDistinctServices|TestMailTransferTicketsOnceExpiryAndBounds)$'
+go test ./internal/api/httpapi -count=1 -timeout=2m -run '^(TestOpenAPITracksImplementedSurface|TestServiceMailTransferMachineOnlyRouteBoundaries|TestServiceMailTransferReverseListenerAndPurposeBoundaries)$'
+go test ./internal/consoleconfig -count=1 -timeout=2m -run '^(TestMailTransferReverseRegistrationRequiresExactSocketPair|TestMailTransferServiceGrantPairIsExplicit)$'
+go test ./internal/directorymail -count=1 -timeout=2m -run '^(TestTransferAuthorityWireRequiresExactStepAndShortActualObservation|TestTransferDirectoryManagementReceiptIsNotCoincidentalState|TestTransferDirectoryOneClaimCASAndUnknownReadback)$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestAddressTransferCallbackRequiresLiveOriginalAuthority|TestAddressTransferHistoryIsLedgerReadWithFreshAuthorization|TestAddressTransferLocalWriteAuthorityIsCheckedAfterPeer|TestAddressTransferReviewConflictsDoNotOverwrite|TestAddressTransferReviewRechecksMailAuthority|TestAddressTransferReviewStoresThenBindsAndRetries)$'
+go test ./modules/mail/ingress -count=1 -timeout=2m -run '^(TestTransferForwardObservationReadsEveryPageAndRejectsAmbiguity|TestTransferSourceObservationNeedsExactCurrentReadOnlyProof)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestAddressTransferPrivateMaterialAndPhaseBoundaries$'
+go test ./modules/user_portal/portal -count=1 -timeout=2m -run '^(TestPortalTransferCurrentAuthorityUsesIAMAndExactDirectoryPerson|TestPortalTransferEveryLDAPWriteRechecksCurrentAuthority|TestPortalTransferJournalDurableOnceAndCorruptionRefusal|TestPortalTransferReverseCallbackConfinesTicketsAndOriginalExpiry|TestPortalTransferReviewConcurrentAndStartedEffects|TestPortalTransferReviewConsentBindsActualStoredTuple|TestPortalTransferReviewIsPublishedBeforeExplicitConfirmation|TestPortalTransferReviewRejectsUnboundRequests|TestPortalTransferReviewRenewsOnlyUnconfirmedAuthority)$'
+npm run test:mail-address-transfer-ui
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLAddressTransferOnceUnknownAndReconnect$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLAddressTransferCallbackExactSessionEpochAndProof$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLAddressTransferOwnerBeforeSessionAndEffect$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLAddressTransferUpgrade36PreservesEveryOldRow$'
+go test ./modules/mail/store -run '^TestPostgreSQLDirectAddressTransferZeroSources$' -count=1 -timeout=120s
+```
+
+有效性验证入口：
+
+```bash
+go test ./internal/serviceauth -count=1 -timeout=2m -run '^(TestMailTransferReverseTicketsBindOriginalExpiryAndCurrentPair|TestMailTransferReviewTicketCannotAuthorize|TestMailTransferTicketConfigAndEnvelopeNarrow|TestMailTransferTicketsBindCurrentDistinctServices|TestMailTransferTicketsOnceExpiryAndBounds)$'
+go test ./internal/api/httpapi -count=1 -timeout=2m -run '^(TestOpenAPITracksImplementedSurface|TestServiceMailTransferMachineOnlyRouteBoundaries|TestServiceMailTransferReverseListenerAndPurposeBoundaries)$'
+go test ./internal/consoleconfig -count=1 -timeout=2m -run '^(TestMailTransferReverseRegistrationRequiresExactSocketPair|TestMailTransferServiceGrantPairIsExplicit)$'
+go test ./internal/directorymail -count=1 -timeout=2m -run '^(TestTransferAuthorityWireRequiresExactStepAndShortActualObservation|TestTransferDirectoryManagementReceiptIsNotCoincidentalState|TestTransferDirectoryOneClaimCASAndUnknownReadback)$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestAddressTransferCallbackRequiresLiveOriginalAuthority|TestAddressTransferHistoryIsLedgerReadWithFreshAuthorization|TestAddressTransferLocalWriteAuthorityIsCheckedAfterPeer|TestAddressTransferReviewConflictsDoNotOverwrite|TestAddressTransferReviewRechecksMailAuthority|TestAddressTransferReviewStoresThenBindsAndRetries)$'
+go test ./modules/mail/ingress -count=1 -timeout=2m -run '^(TestTransferForwardObservationReadsEveryPageAndRejectsAmbiguity|TestTransferSourceObservationNeedsExactCurrentReadOnlyProof)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestAddressTransferPrivateMaterialAndPhaseBoundaries$'
+go test ./modules/user_portal/portal -count=1 -timeout=2m -run '^(TestPortalTransferCurrentAuthorityUsesIAMAndExactDirectoryPerson|TestPortalTransferEveryLDAPWriteRechecksCurrentAuthority|TestPortalTransferJournalDurableOnceAndCorruptionRefusal|TestPortalTransferReverseCallbackConfinesTicketsAndOriginalExpiry|TestPortalTransferReviewConcurrentAndStartedEffects|TestPortalTransferReviewConsentBindsActualStoredTuple|TestPortalTransferReviewIsPublishedBeforeExplicitConfirmation|TestPortalTransferReviewRejectsUnboundRequests|TestPortalTransferReviewRenewsOnlyUnconfirmedAuthority)$'
+npm run test:mail-address-transfer-ui
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLAddressTransferOnceUnknownAndReconnect$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLAddressTransferCallbackExactSessionEpochAndProof$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLAddressTransferOwnerBeforeSessionAndEffect$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLAddressTransferUpgrade36PreservesEveryOldRow$'
+```
+
+## `MAILMOD-T-114` 可信原生发信实例、逐收件人持久结果与本人邮箱观察
+
+- 级别：`contract`
+- 覆盖需求：`MAILMOD-R-074`
+- 需求复核摘要：`sha256:f718386c6e55d10d363bb9bc5d8ac0b15e797078d3d0050c94f7f102a88bf7a9`
+- 实现复核摘要：`sha256:1dab3aa637f73c07b1e9dd6793dd45e37e4d0a794e2e73b1a0b50098b49ea550`
+- Fixture：冻结 schema35/R074 源；真实本地文件与受控 TLS 的原生日志合同、受控 API 的真实产品 DOM、3 项各全新独立 model PG 库。原生投递/正式权限/正常冷恢复另待完整场景，不由本例纯组件替代。
+- 目标能力：`go`、`database`、`filesystem`、`process`、`browser`
+- Oracle 来源：`api`、`database`、`error-contract`、`return-value`、`runtime`、`ui`
+- 有效性证明：`counterexample`
+- 有效性证据：local-validation-r1 冻结 981 个项目输入，新 Go 11top85sub PASS；Linux main/store.test 仅编译；controlled UI r1 环境 FAIL 原存，r2 同源 4/4 PASS。原编译阶段3PG未执行的历史记录保留；随后R21冻结schema35三项真实PG PASS/0SKIP、fresh库/role与完整库存恢复，经620fe审件核定，仍无正式native/cold结果。 最终postgres-coverage-r2只补上述真实旧授权/确定双顺序且Linux ELF编译成功；其三PG后来按原c690bd ELF在R21执行通过，原11组与4UI未为此重跑；不外推当前schema39。
+- 超时：`40m`
+- 敏感数据：实际 DSN/role/cookie/token/私有 native tuple 只在专属 0600 证据；公共结果只安全状态/原因、必要本人 recipient 与时间。不要输出私有凭据值或摘要；源码 SHA 仅用于制品绑定。
+
+前置条件：
+
+- R07431路径与真实迁移35已经正常合入，旧1—34 SQL字节/顺序不改；随后D36、R06837为真实追加。当前主树与目标冻结源须分别完整绑定；本例三PG使用已封postgres-coverage-r2 schema35 ELF c690bd11fe860d2f0fecb5e8134ad0a323fd4176656576fa781d57a74e51b16f，不将该旧快照组件执行冒称最终组合源整体验收。登记或编译不是PASS。
+- 本地新增 11 顶层/85 子例已 PASS、0 SKIP；4 项 controlled UI 首次因默认浏览器不存在而 hookFailed，原件保留，后用本机既有 Chrome 同源 4/4 PASS。不为登记重跑原 T105/T100/T106/T107/T112/T113 或旧迁移矩阵。
+- 三 PG 各自使用唯一 owner 新建的无 mail schema 的 anas_mail_model_1025、专属随机 role，0600 MAIL_STORE_TEST_CONFIG JSON {dsn:string}，全部设 MAIL_OUTBOUND_DELIVERY_TEST=1，UpgradeFromV34 另设 MAIL_OUTBOUND_DELIVERY_UPGRADE=1。每函数单独进程，正常关闭/完整 DB 与 role 库存恢复后才下一项。 最终r2合同aaa324cbaa7093f338857f69c5fe85aa4c31e818719a85399cdf4ad5853560f5保留原90/120秒边界，覆盖真实非空旧授权及两个确定采集顺序。
+- testDatabase 原 90 秒上下文和每 Go 2 分钟保持；缺 flag/config、SKIP 或仅编译均为 NOT_EXECUTED，不可计 PASS。40 分钟只是案例建议，stage/provision/export/正常关闭/租期完整门槛必须由唯一 owner 单独冻结。
+- 受控native DTO/日志只证明解析、关联与事务合同，不是实际DMS投递；正式SASL→Rspamd→qmgr→recipient、正常重启与冷恢复另由T118隔离候选推进，本例仍为组件contract，不借其未执行结果通过。
+- 公开数据查询只读并限制本人当前 mailbox 与记录原始 owner；外围真实目录读取与明确拒绝时原安全撤销不改变，管理员身份无越权分支。
+- 版本化实际PG：R21使用上述postgres-coverage-r2 schema35 ELF c690bd三项均PASS/0SKIP，含真实非空旧授权与确定双顺序；每顶层独立fresh DB/role、完整库存与精确ELF归零均封存。仅继承该冻结35组件，不称当前schema39、真实native、IAM/LDAP或cold通过。
+
+执行步骤：
+
+- 新 DMS 6 组：从真实临时文件的 SASL birth/qmgr/SMTP/LMTP 固定格式读事件，控制日志替换/改写/重启/截断/旧 qid/重用/缺 birth/无 queue 等反例；私有 TLS 入口和取消严格保留。
+- 新 Store 2 组：逐 ordinal reducer 不把重复地址或展开结果提升为唯一成功；batch 精确 source/cursor/sequence/time/allowlist，前 34 SQL SHA 固定，公开 DTO 不含内部身份。
+- 新 service 3 组：实际 sender handler 保留 SenderGrant/freshGrant/额度授权，D 专属 guard 与 native 绑定/持久记录按序；本人箱 GET 前后重授权，unknown commit 不重放 SMTP。
+- 真实产品 DOM 4 组：逐收件人明确接受/重试/未知，历史 native 事实与新鲜度分离；403 清空旧页，分页保留精确 mailbox，8 语言完整与 textNode 防注入，全部只 GET。
+- 第一 fresh PG：实际 IssueCredentials/AuthorizeSubmission→精确 Record，重复操作幂等、租约排他/旧 claim 拒绝；已撤 credential 的可信历史保留、旧 reader session 拒绝、native 代际变化无跨 qid 关联，D 私有 exact proof 不公开。
+- 第二 fresh PG：真实并发注册与采集提交，无互相漏关联；8 个独立 occurrence 全部保留，重复地址原 2 ordinal 永久 unknown，整封 qmgr acceptance 单独保留，原授权计数不增加。 r2追加确定的registration-before-native-event-commit和native-event-commit-before-registration两顺序。
+- 第三 fresh PG：真实安装 1..34 且写真实 pg_postmaster_start_time 的旧运行状态；旧全部表/行/checksum/活跃 poll lease/history/sequence 完整前后比较，正常 Migrate 到 35 仅新增空 delivery 表，再次 Migrate 不改事实。 r2在升级前按正常StageMailbox/ConfirmMailbox/AdmitSession/IssueCredentials/SenderGrant/AuthorizeSubmission写一条真实旧授权，不先调用新delivery Record。
+
+可观察断言：
+
+- 原始 envelope recipient 向量和实际授权 credential/owner/mailbox/session/epoch 固定；只有同代际真实 native SASL birth 及 qmgr acceptance 才产生对应事实。From/header/Message-ID/latest timestamp 不用于证明归属。
+- bound 是 message occurrence 关联，不等于逐收件人成功；重复、alias 展开、缺 queue、事件缺口与冲突保留 unknown。上游接受不证明收件箱/阅读；bounce-created 不证明通知已投递。
+- 事件、cursor、lease/version 和持久 projection 同一事务；无确认 commit 不重发，旧 lease 或冲突 payload 不推进。观察器无 SMTP/队列控制能力。
+- 本人 mailbox 原 owner 限制、真实当前会话/目录/epoch 前后重核，分页不能切别人的记录；公开 JSON 无 credential/login/qid/scan/occurrence/raw reply。
+- 三PG验收须真实PASS/0SKIP及完整清理；R21已按冻结schema35完成三项。该组件结果不能补正式native、实际IAM/LDAP、正常备份恢复、当前schema39或完整R074验收
+
+反例与故障路径：
+
+- 旧日志或 observer 重启、历史 tombstone 丢失、qid 复用/未认证 birth、无 qmgr/收件人数不符、alias 展开、重复收件人不能按最新记录赋正向归属。
+- log symlink/替换/截断/同 inode prefix 改写/超限/无法解析，游标跨 source 或 sequence gap，事件 payload/time/category/private raw 注入拒绝或明确缺口。
+- 外部请求 header/原始 From 伪造、错 sender/原 credential、canary 不可确认 CAS、native bind/Store commit 未知不得通过 DATA 授权或重复提交。
+- 本人读取时会话撤销、目录拒绝、owner/epoch 改变、恶意 pagination、字段缺失/未知 enum 不能保留旧页面或显示伪成功。
+- PG 缺 flag/旧库/非 model/cleanup 不完整或未知 SQL 结果不计通过；冻结源码中的受控 PG facts 不冒充实际原生日志。
+
+清理：
+
+- 本地测试仅清理自有文件/TLS listener/浏览器上下文；保留首次 hookFailed 和所有原 Go JSON/stdout/stderr/source manifests。
+- 真实 PG 每项正常结束自己的连接/事务，唯一 owner 确认精确 ELF0/0clients、正常 DROP 本例 DB/role 后核完整库存，不 FORCE/kill-by-name，不重放 unknown；之后才准入下一项。
+
+执行入口：
+
+```bash
+go test ./modules/mail/dms -count=1 -timeout=2m -run '^(TestOutboundDeliveryRealFileLifecycleAndReplay|TestOutboundDeliveryNeverUsesLatestQueueOrOldLog|TestOutboundDeliveryGapAndAliasSafety|TestOutboundDeliveryBoundedJournalAndRequestVectors|TestOutboundDeliveryPrivateTLSContract|TestOutboundDeliveryDuplicateEnvelopeRetainsOnlyMessageAcceptance)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestOutboundDeliveryReducerRequiresActualAcceptance|TestOutboundDeliveryBatchAndMigrationContract)$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestOutboundDeliverySenderNativeRecordAndCanaryBoundary|TestOutboundDeliveryPublicMailboxReadReauthorizes|TestOutboundDeliveryCollectorDoesNotReplayUnknownCommit)$'
+npm run test:mail-outbound-delivery-ui
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLOutboundDeliveryOwnershipReplayAndRestart$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLOutboundDeliveryConcurrentRegistrationAndFacts$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLOutboundDeliveryUpgradeFromV34$'
+```
+
+有效性验证入口：
+
+```bash
+go test ./modules/mail/dms -count=1 -timeout=2m -run '^(TestOutboundDeliveryRealFileLifecycleAndReplay|TestOutboundDeliveryNeverUsesLatestQueueOrOldLog|TestOutboundDeliveryGapAndAliasSafety|TestOutboundDeliveryBoundedJournalAndRequestVectors|TestOutboundDeliveryPrivateTLSContract|TestOutboundDeliveryDuplicateEnvelopeRetainsOnlyMessageAcceptance)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestOutboundDeliveryReducerRequiresActualAcceptance|TestOutboundDeliveryBatchAndMigrationContract)$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestOutboundDeliverySenderNativeRecordAndCanaryBoundary|TestOutboundDeliveryPublicMailboxReadReauthorizes|TestOutboundDeliveryCollectorDoesNotReplayUnknownCommit)$'
+npm run test:mail-outbound-delivery-ui
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLOutboundDeliveryOwnershipReplayAndRestart$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLOutboundDeliveryConcurrentRegistrationAndFacts$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLOutboundDeliveryUpgradeFromV34$'
+```
+
+## `MAILMOD-T-118` 本人逐封逐收件人原生发送事实、重启未知与未读DATA回包的三独立scope验收
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-074`
+- 需求复核摘要：`sha256:f718386c6e55d10d363bb9bc5d8ac0b15e797078d3d0050c94f7f102a88bf7a9`
+- 实现复核摘要：`sha256:40b9b0b818cf7a3f3a42f5593c2a4f54791c64d7fd1eac04e402215cf24b8070`
+- Fixture：最终正常schema39完整源码、正常5ELF及官方mail Hook/bundle/public pack；真实产品摘要必须在构建及根审后绑定。CASE4公开禁用源码与运行时绑定副本分开；A/B/C仍各自fresh隔离VM，真实LLNG人员、native授权、ConfigService/Secret、原生Postfix/PG及本人UI。
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`browser`、`process`、`network`
+- Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`、`error-contract`
+- 有效性证明：`counterexample`
+- 有效性证据：现有隔离harness12新纯组PASS；额外自然等待oracle旧源码负控真实ERROR，修后一新组PASS，旧12未重跑。真实native/PG/API/UI三个scope均NOT_EXECUTED；这些局部合同不替代本e2e。 后续仅新增issuer精确62检查/三旧负控与两case readiness本地52检查/四旧负控；Mac真实FS调度与Linux ABI封装分开记录，Linux系统调用执行0。全部原postconf通过组及完整case未重跑。 原R17真实sealed postconf/native字节用于新的局部解析控制：旧T110/T118 pure parser各一实际断言FAIL，新共同10top27sub PASS/0SKIP；该离线回放只证明精确cleanup身份修复，T118 A/B/C实机仍0，原通过组未重跑。 上述“未执行”只描述各历史修订当时的边界；后续真实A失败及各自正常关闭均留在配套计划，未形成A/B/C三者完整PASS。CASE4另有5top39sub受控工具账本PASS；原5秒关闭诊断的两次本机trial没有复现R29失败，不能称其修复或实机通过。最终正常39制品与实际三scope运行仍须独立绑定取证。
+- 超时：`675m5s`
+- 敏感数据：真实会话、SMTP凭据、原始MIME/DSN、私有native/PG/queue/owner数据只在专属0700目录/0600原件；公共结果不输出秘密值或个体秘密摘要。
+
+前置条件：
+
+- 八个已审CASE4源码及单一工具模块/manifest均精确冻结；仓库guest/bridge默认为False。唯一owner须按已审逐位置绑定表机械更新实际schema/产品/源摘要及唯一入口声明，保留整文件逆证；原业务断言与窗口不变；官方catalog生成不会生成runner，也不授权将False直接改为True。组件、局部诊断和正常编译不计T118实测。
+- A/B/C原完整准入13665/13660/13090秒分别另计唯一工具累计30，得到13695/13690/13120；每scope固定14400。原初始native310、case11410/11405/10835、close1945及所有4650/1200/360/4800窗口保持。目录timeout仅三份完整门之和40505秒，不允许跨scope补同M链。
+- 原65秒stage/ready/launch保守余量仍独立保留，最终pre-initial gate为13760/13755/13185；14400下实际bootstrap空间640/645/1215。历史R13实际626秒只作风险参考，绝非上界；不足则按已审真实零初始动作分支正常收尾，不延长租期或缩减原窗口。
+- 正常39完整source/selected工具闭包、实际产品/官方包/fixture/角色输入、八案例源、shared module78a7与工具manifest373a及原helper/transport逐项绑定；public源码不等同后构建runtime副本。所有原R074标准及未控条件保留。
+- 命令只是实际guest/bridge入口签名；唯一owner须先启动bridge并收到真实ready，再一次common.job启动guest。不得手工按commands顺序运行或用旧VM/cookie/native grant代替fresh前置。
+- 只有三场景均实际完整PASS才T118 PASS。仍未具备实际R068移交、受控qid复用或DB commit回包丢失证据，不能自动收口R074。
+- 实际guest在首次提交前使用原三项只读postconf结果，精确核submission/submissions cleanup_service_name=sender-cleanup及其syslog_name=postfix/sender-cleanup，并显式选择postfix/sender-cleanup/cleanup；不按前缀接纳任意日志名，不以历史pure parser默认代替实际配置。唯一性、qid/Message-ID/时间/归属断言不变。
+- 唯一owner在initial尚未开始时核完整原门+一次共享工具30+原保守65；工具每次完整检查均计同一累计账，未知/漂移/余量不足不派发浏览器。零例仍须初捕/case/bridge/tunnel真实未启动且所有原路径/意图/出生均不存在；已开始或未知结果不得套用。
+
+执行步骤：
+
+- 每scope自己正常bootstrap、实际native capture和空队列/当前PG/原配置Secret基线；真实受保护ConfigService配置默认TLS relay，经正常Core apply及生产collector观察。
+- A单次OAuth多收件人M，真实250/451/550；逐收件人native事实与原生qmgr、SASL、credential/owner/occurrence和真实PG绑定。实际永久DSN与伪造入站DSN各自取证，后者不得改账本。
+- A在完整4800自然窗口等待同一M队列临时收件人原生重试；不flush/requeue/delete/resubmit，完整DATA和每收件人唯一接受。随后原配置Secret精确恢复，本人、其他本人及独立管理员实际UI/API隔离，再正常SamDB API停用唯一测试人并以原cookie验证撤权401后恢复flags。 恢复 flags 后不再请求旧 cookie；摘要 post_restore_old_cookie_behavior_checked=false，不推断其恢复后的会话行为。
+- B同一M两收件人先接受/暂退，实际本人pendingUI；同scope正常Core restart，旧pending标unknown且既有accepted保留，再实际unknownUI。同一M自然退队后原配置恢复/finalUI，原未知不能倒填成功。
+- C独立scope正常apply及空队列restart，实际全新source和fresh同主体credential；仅一次DATA提交后不读最终回包，原生真实SASL/qmgr/recipient持久事实解析客户端unknown，不发第二次。自然窗口/恢复/最终本人UI均独立执行。
+- 每UI用同次真实render API响应与精确标签和值、两个实际asset SHA；private PG前后事实稳定，正常collector时钟变化按真实窗口，不伪造能力/响应或触发生产collector。
+- 每scope保留原private MIME/DSN/log/PG/请求响应/进程出生身份及失败原件；正常peer/daemon/浏览器归零、Config/Secret/queue/健康完成后完整1945 close与独立hostbaseline；关闭后450只导出已停物理报告。
+
+可观察断言：
+
+- A/B/C均实际完成；单scope summary whole_T118_passed/whole_R074_passed保持null，唯一根汇总不能把组件/编译或某子场景成功代替全例。
+- 归属只来自真实原授权及native SASL birth/持久source+occurrence；From/MessageID/已发送目录不能证明owner、收件或投递。
+- 真实逐收件人accepted/retrying/permanent/unknown和local qmgr时间有对应原件；上游接受不等于收件箱到达。
+- B同M queue原子链完整留一scope，不借A/C或新提交；C单独证明新source与未读DATA回包，不谎称DB commit丢失。
+- 正常451未终态仅继续原4800窗口；错误SMTP/身份/事件关联仍拒绝，未自然完成保持FAIL/待owner，不把队列等待改成PASS。
+- 本人权限、独立peer/admin拒绝及实际停用后的旧会话拒绝均来自当前真实API/DOM，不读取他人私有记录；恢复后事件原字节及安全字段保持。 停用状态下401与恢复flags已分别核，恢复后旧cookie行为未检查，不另添永久拒绝要求。
+- 原finally、Secret CAS和180/1200/360/4800等窗口不缩；任何未知不重放，必须留证并由唯一owner核。宿主最终baseline是独立结果，不能由场景PASS覆盖。
+
+反例与故障路径：
+
+- 产品/fixture/source pins不符、owner身份不明、旧VM/lease过期或完整余量不足拒绝启动。
+- SASL/credential/owner/envelope/recipient/sequence/SMTP code错误、不唯一qid或recipient扩展不归属当前事实；本次不可控qid复用仍NOT_EXECUTED。
+- 别人的箱、管理员无本人授权、已停用原cookie均不返回recipients/message/privatequeue；非真实DSN不得写观察账本。
+- 未读DATA回复、Core/Secret/directory CAS或peerstop未知不自动重发/重跑/强杀；自然4800未终结保留原queue和失败。
+- nonce/phase/VM/person过期或错配、browser cleanup失败/回包未知不可发布成功。
+
+清理：
+
+- 每scope完整1945正常关闭与postrelease450边界不变。
+- 任何unknown保存完整原件交soleowner；原结果未知不能重放，队列未清不得声称成功恢复。
+- 源码/制品/历史失败原件均不可覆盖；不修改物理主机既有服务或其他项目。
+
+执行入口：
+
+```bash
+python3 test-env/scripts/server-mail-outbound-delivery-e2e.py --fixture "$MAIL_OUTBOUND_DELIVERY_FIXTURE" --fixture-sha256 "$MAIL_OUTBOUND_DELIVERY_FIXTURE_SHA256" --state "$MAIL_OUTBOUND_DELIVERY_STATE" --output "$MAIL_OUTBOUND_DELIVERY_OUTPUT" --helper "$MAIL_OUTBOUND_DELIVERY_HELPER" --anasd "$MAIL_OUTBOUND_DELIVERY_ANASD" --core-primitives "$MAIL_OUTBOUND_DELIVERY_CORE_PRIMITIVES" --native-read-primitives "$MAIL_OUTBOUND_DELIVERY_NATIVE_READ_PRIMITIVES" --log-primitives "$MAIL_OUTBOUND_DELIVERY_LOG_PRIMITIVES" --oracle "$MAIL_OUTBOUND_DELIVERY_ORACLE" --observation-peer "$MAIL_OUTBOUND_DELIVERY_OBSERVATION_PEER" --role-capture "$MAIL_OUTBOUND_DELIVERY_ROLE_CAPTURE" --dom-observer "$MAIL_OUTBOUND_DELIVERY_DOM_OBSERVER" --product-manifest "$MAIL_OUTBOUND_DELIVERY_PRODUCT_MANIFEST" --owner-contract "$MAIL_OUTBOUND_DELIVERY_OWNER_CONTRACT" --owner-contract-sha256 "$MAIL_OUTBOUND_DELIVERY_OWNER_CONTRACT_SHA256" --expected-vm-id "$MAIL_OUTBOUND_DELIVERY_EXPECTED_VM_ID" --hard-deadline-utc "$MAIL_OUTBOUND_DELIVERY_HARD_DEADLINE_UTC" --subcase "$MAIL_OUTBOUND_DELIVERY_SUBCASE"
+python3 test-env/scripts/mail-outbound-delivery-browser-handoff.py --binding "$MAIL_OUTBOUND_DELIVERY_BROWSER_BINDING" --binding-sha256 "$MAIL_OUTBOUND_DELIVERY_BROWSER_BINDING_SHA256"
+```
+
+有效性验证入口：
+
+```bash
+python3 test-env/scripts/server-mail-outbound-delivery-e2e.py --fixture "$MAIL_OUTBOUND_DELIVERY_FIXTURE" --fixture-sha256 "$MAIL_OUTBOUND_DELIVERY_FIXTURE_SHA256" --state "$MAIL_OUTBOUND_DELIVERY_STATE" --output "$MAIL_OUTBOUND_DELIVERY_OUTPUT" --helper "$MAIL_OUTBOUND_DELIVERY_HELPER" --anasd "$MAIL_OUTBOUND_DELIVERY_ANASD" --core-primitives "$MAIL_OUTBOUND_DELIVERY_CORE_PRIMITIVES" --native-read-primitives "$MAIL_OUTBOUND_DELIVERY_NATIVE_READ_PRIMITIVES" --log-primitives "$MAIL_OUTBOUND_DELIVERY_LOG_PRIMITIVES" --oracle "$MAIL_OUTBOUND_DELIVERY_ORACLE" --observation-peer "$MAIL_OUTBOUND_DELIVERY_OBSERVATION_PEER" --role-capture "$MAIL_OUTBOUND_DELIVERY_ROLE_CAPTURE" --dom-observer "$MAIL_OUTBOUND_DELIVERY_DOM_OBSERVER" --product-manifest "$MAIL_OUTBOUND_DELIVERY_PRODUCT_MANIFEST" --owner-contract "$MAIL_OUTBOUND_DELIVERY_OWNER_CONTRACT" --owner-contract-sha256 "$MAIL_OUTBOUND_DELIVERY_OWNER_CONTRACT_SHA256" --expected-vm-id "$MAIL_OUTBOUND_DELIVERY_EXPECTED_VM_ID" --hard-deadline-utc "$MAIL_OUTBOUND_DELIVERY_HARD_DEADLINE_UTC" --subcase "$MAIL_OUTBOUND_DELIVERY_SUBCASE"
+python3 test-env/scripts/mail-outbound-delivery-browser-handoff.py --binding "$MAIL_OUTBOUND_DELIVERY_BROWSER_BINDING" --binding-sha256 "$MAIL_OUTBOUND_DELIVERY_BROWSER_BINDING_SHA256"
+```
+
+## `MAILMOD-T-119` 来源启用的受信生产者、逐步许可、持久证据及管理界面契约
+
+- 级别：`contract`
+- 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`
+- 需求复核摘要：`sha256:f035ec7ef4000ef0e1b538071fedade81a2f9e22ff31fa54684b7fcbc05ecb51`
+- 实现复核摘要：`sha256:96c4b75a78ccd691c325d4e2f455bc6060b3164aa69afc5642bd083f501708c4`
+- Fixture：当前 schema39 集成源中的 E 契约；受控 Core/LDAP/source/provider/DNS/TLS/SMTP、临时 ledger 与真实产品 DOM；六个真实 PG 函数各用独立 model 库。冻结 schema38 六PG输入及其实际结果保持独立，不能冒充当前39或公网启用验收。
+- 目标能力：`go`、`database`、`filesystem`、`process`、`browser`
+- Oracle 来源：`api`、`database`、`filesystem`、`error-contract`、`return-value`、`runtime`、`ui`
+- 有效性证明：`counterexample`
+- 有效性证据：命名组件中的严格来源/权限/时间/公共地址/unknown反例、真实event路径旧源负控、post-lock与forward锁序真实PG及真实DOM状态反例均按各冻结修订取证。登记和编译不新增执行证据；旧38与当前39结果不能混同。
+- 超时：`45m`
+- 敏感数据：配置、DSN、凭据、私有receipt/material和来源原文仅受控私有输入/0600证据；公开结果只安全原因、时间/计数与代码摘要，不输出Secret值或值摘要。
+
+前置条件：
+
+- 应用审定 E 源、当前 schema39 最小测试维护、所有 TEST_CASES 标记及三个精确 npm 脚本后冻结完整源/实际 selected 闭包；本登记是命名子集定义，active 不表示已执行或通过。
+- 只选择本例列出的新增函数；原组件结果仅按其准确输入与增量修订继承，不重跑已充分的旧组，也不把分别执行的结果改写成最终组合整例。
+- 受控 Go/Worker/UI 夹具不访问真实 Cloudflare、公网 DNS/SMTP、正式LDAP、虚拟机或来源。公网验证事实只能由真实生产者在相同绑定与有效期内产生，不能由浏览器 proof 或合成 API 生成。
+- 六个真实 PG 顶层各自新建无 mail schema 的 anas_mail_model_1025 与随机专用 role；MAIL_STORE_TEST_CONFIG 是0700目录内0600 JSON DSN。每项先后完整 DB/role inventory、精确客户端/ELF归零后才正常DROP，不使用FORCE或未知写重试。
+- 六项均须 MAIL_INGRESS_ACTIVATION_TEST=1；最后的 TestPostgreSQLIngressForwardTargetsLockBeforeSelectedBinding 还须 MAIL_INGRESS_FORWARD_ORDER_TEST=1。原90秒 context、120秒 test、150秒 owner 单项边界不变。
+- 45分钟为案例命名子集的原建议窗口，不能替代完整运行准入；独立六PG frozen38 owner 原8605秒加post-release450保持，当前39必须另绑定真实源/ELF/合同，不能热换旧输入。
+- 缺少flag/DSN、SKIP、仅编译或未执行均为 NOT_EXECUTED。独立旧38原件与当前39结果分别记录，本草稿不消费正在运行或尚未审定的输出。
+- 浏览器使用已安装 Node/Playwright/Chrome，PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH 指向冻结本地浏览器；仅拦截同源 API，核实际产品 DOM、8语言与离页清理。
+- 本例仅映射 R065/R070 的许可、核验、历史和失败边界；R039完整公网部署/e2e、实际provider权限、自然SMTP、冷恢复和最终enable不由此完成。
+
+执行步骤：
+
+- 以实际 Core/HTTP/host 生产者验证原receipt与受限服务权限、精确source/generation/私有配置、前后当前管理员及终态失效；新读取不续期原人类许可。
+- 从真实 Worker email 入口与 cloudrelay SMTP 入口的受控调用验证持久 Origin、authenticated SourceMessage、repair保留与容量边界；未知或不匹配来源保持unknown。
+- 用固定受控HTTPS/TLS观测公有MX/A/AAAA、规则、目的地、Worker artifact，验证每层完整性、原始expiry和固定peer；后置读取不得换目标或把私网/重定向/任意proxy当公网投递。
+- 验证逐步action许可、unknown仅原ID只读核对、borrowed规则只缩减、完整Worker锁/数据库时窗、publication→event reconcile接线以及错误/取消后的无新授权。
+- 验证任务确实issued后的历史事实与新许可边界、proof-before-ACK、原epoch/lease和post-lock时钟、raw/metadata容量及退款，精确native receipt而非通知或local250完成公网事实。
+- 六个独立freshPG分别覆盖锁后时钟、v37升级到当前终态的全旧表不变、准入/预算/proof、public一次及恢复fence、terminal触发器与consumer串行、完整forward target集合先于selected binding加锁。
+- 实际handler/router/embed核13操作、两mode、精确Origin/body、后置权限与只用已提交持久结果；只读历史不启动provider工作。
+- 受控真实DOM核server permitted/reconcilable actions、原tuple/expiry和gate版本失效、两次独立明确确认、丢回包后不重发、同页原public-send observed后才可新确认activate、reload仅历史/reconcile/独立关闭，离页清理。
+
+可观察断言：
+
+- 只有原作用域、代际、路由与任务绑定的受信来源事实和全部适用公开观测层才可进入当前证明；普通HTTP成功、local250、来源API保存、legacy字段或单一overall状态均不足。
+- 未知结果不重放Issue/Create/Delete/SMTP；已issued事实可持久核对，不能授予新native/post/ACK许可。取消、过期、权限/epoch/版本漂移不能被历史success复活。
+- 固定公共地址/peer、TLS trust、无redirect/proxy与原TTL/expiry严格校验；私有receipt/nonce/Secret/原文不进入公共DTO、URL、日志或浏览器存储。
+- 旧37前缀SQL及原表行、原lease/epoch/截止必须完整保留；当前39预期明确包含已审39结构，不回写或伪造已冻结38测试证据。
+- 只读GET与reconcile显示持久历史，不借其恢复页面旧同意；public-send发出后同页也永久禁止再次发送，activate需要原同意仍在页内且新增确认。
+- 关闭activated来源是独立当前权限下的缩减动作，不冒充cancel；未授权/失败/unknown不显示未提交positive。
+- 所有列明函数/PG/Worker/UI的适用证据都必须真实具备才可判断本案例；本契约不声明R039或整个Mail模块完成。
+
+反例与故障路径：
+
+- receipt替换/续期、source/generation/binding/route mismatch、非当前管理员、过期lease、锁等待后原时钟过期及原epoch漂移均不得获得新许可。
+- 未知entry、损坏Origin、错误authenticated item、plain410、缺raw/native proof、同意tuple变化和原文只靠header匹配不能产生可信来源完成事实。
+- 非法/私网地址、redirect、重复/未知JSON字段、DNS无答案/过期/peer变化、borrowed规则变化、未确认destination与错误artifact不得被接受。
+- 丢回复、unknown commit、provider429、worker锁等待、取消/失效后的迟到回包只保留安全历史；不得自动发第二封、重复删除、刷新许可或返回内存positive。
+- 无PG配置、非新库、SKIP、process未归零或inventory不等不能记PG PASS或强行清理。
+
+清理：
+
+- 本地组件仅关闭自身listener、临时目录和受控浏览器；不操作正式来源、provider资源、宿主服务或用户会话。
+- 真实PG仅由唯一owner按每项fresh库/role完整清单与精确process0正常清理；unknown不DROP、不重放，保留原失败和私有完整原件。
+
+执行入口：
+
+```bash
+go test ./cmd/anasd -count=1 -timeout=2m -run '^(TestMailPublicationHostFailureBeforeAndAfterObservationIsClosed|TestMailPublicationHostUsesCurrentMachineAuthorityAndSafeAudit)$'
+go test ./internal/api/httpapi -count=1 -timeout=2m -run '^(TestServiceMailPublicationRejectsStaleMalformedOrRevokedResult|TestServiceMailPublicationRestrictedRouteAndStrictInput)$'
+go test ./internal/runner -count=1 -timeout=2m -run '^(TestMailPublicationConcurrentFailureWinsAgainstMatchingRead|TestMailPublicationContinuesActualObservationWithoutRenewingReceipt|TestMailPublicationEachPrivateDriftAndUnknownAreTerminal|TestMailPublicationRequiresOriginalLiveReceiptAndExactSource|TestMailPublicationScopeInvalidationReplacementAndCapacity|TestMailVerificationPublicIngressRemainsPrivatelyBound)$'
+go test ./modules/mail/cloudrelay -count=1 -timeout=2m -run '^(TestRelayActualSMTPOriginThroughAuthenticatedSource|TestRelaySourceOriginRejectsCorruptionWithoutChangingCapacity|TestRelaySourceOriginUnknownEntryAndRecovery)$'
+go test ./modules/mail/ingress -count=1 -timeout=2m -run '^(TestIngressActivationBorrowedRuleRemainsExactAcrossAuthority|TestIngressActivationConsumerHoldsWithoutACKOrFalseFailure|TestIngressActivationConsumerPersistsProofBeforeOriginalACK|TestIngressActivationExplicitDBBoundsAndCancelableWorkerLock|TestIngressActivationUnknownWorkerReconciliationIsOriginalGETOnly|TestPublicDNSExpiryDoesNotRestartAfterLaterReads|TestPublicDNSStrictWireAndSamePeer|TestPublicDNSVerifiedLocalTLSAndNoRedirect|TestPublicIngressActualReadChainControlled|TestPublicIngressConfigurationRoleSeparation|TestPublicIngressUnknownAndDriftNeverPositive|TestPublicProviderStrictJSONAndReadOnlyBoundary|TestSourceOriginMessageStrictLegacyAndIdentity)$'
+go test ./modules/mail/ingress -count=1 -timeout=2m -run '^(TestPublicWorkerCurrentMetadataKeepsIdentityBoundary|TestPublicWorkerVersionCurrentMetadataAndEnvKeepArtifactBoundary|TestPublicProviderMXZoneTemplateForSubdomain)$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestIngressActivationCancelPreservesCompleteAuthorityWindow|TestIngressActivationDirectoryEventPublicationCycle|TestIngressActivationHTTPAuthorityAndCommittedResponseOnly|TestIngressActivationHTTPNoBrowserProofAndHistoricalReads|TestIngressActivationLocalPendingIsNotPublicReadiness|TestIngressActivationPublicSMTPNoProxyNoPrivateTrustOrReplay|TestSetupIngressEmbeddedPagesReachable|TestSetupPublicationHostUsesPinnedTransportOnceAndValidatesProof)$'
+go test ./modules/mail/sourceproof -count=1 -timeout=2m -run '^(TestPublicIngressPrivateDTOAndAddressBoundary|TestSourceOriginStrictWireAndBinding)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestIngressActivationChallengeIsBodyAndOneOriginalMaterial|TestIngressActivationHistoryActionsOnlyCurrentDurableSnapshot|TestIngressActivationMachineProbeCannotRenewHumanOrReceiveRights|TestIngressActivationPostLockCleanupClock|TestIngressActivationPostLockHistoricalACK|TestIngressActivationPostLockNativeIntent|TestIngressActivationPostLockPublicationIssue|TestIngressActivationPublicObservationRequiresEveryActualLayer|TestIngressActivationPublicSMTPIsOnlyAcceptanceAndNeverReplayProof|TestIngressForwardPermissionLocksCompleteTargetsBeforeBinding)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressActivationPostLockClock$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressActivationUpgrade37PreservesAllOldData$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressActivationAdmissionCapsAndProofBeforeACK$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressActivationPublicOnceAndRestoredAuthorityFence$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressActivationTerminalTriggerSerializesConsumer$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressForwardTargetsLockBeforeSelectedBinding$'
+npm run test:mail-source-activation-worker
+npm run test:mail-verification-inbound-ui
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLSetupReceiverSchema40To41Readiness$'
+```
+
+有效性验证入口：
+
+```bash
+go test ./cmd/anasd -count=1 -timeout=2m -run '^(TestMailPublicationHostFailureBeforeAndAfterObservationIsClosed|TestMailPublicationHostUsesCurrentMachineAuthorityAndSafeAudit)$'
+go test ./internal/api/httpapi -count=1 -timeout=2m -run '^(TestServiceMailPublicationRejectsStaleMalformedOrRevokedResult|TestServiceMailPublicationRestrictedRouteAndStrictInput)$'
+go test ./internal/runner -count=1 -timeout=2m -run '^(TestMailPublicationConcurrentFailureWinsAgainstMatchingRead|TestMailPublicationContinuesActualObservationWithoutRenewingReceipt|TestMailPublicationEachPrivateDriftAndUnknownAreTerminal|TestMailPublicationRequiresOriginalLiveReceiptAndExactSource|TestMailPublicationScopeInvalidationReplacementAndCapacity|TestMailVerificationPublicIngressRemainsPrivatelyBound)$'
+go test ./modules/mail/cloudrelay -count=1 -timeout=2m -run '^(TestRelayActualSMTPOriginThroughAuthenticatedSource|TestRelaySourceOriginRejectsCorruptionWithoutChangingCapacity|TestRelaySourceOriginUnknownEntryAndRecovery)$'
+go test ./modules/mail/ingress -count=1 -timeout=2m -run '^(TestIngressActivationBorrowedRuleRemainsExactAcrossAuthority|TestIngressActivationConsumerHoldsWithoutACKOrFalseFailure|TestIngressActivationConsumerPersistsProofBeforeOriginalACK|TestIngressActivationExplicitDBBoundsAndCancelableWorkerLock|TestIngressActivationUnknownWorkerReconciliationIsOriginalGETOnly|TestPublicDNSExpiryDoesNotRestartAfterLaterReads|TestPublicDNSStrictWireAndSamePeer|TestPublicDNSVerifiedLocalTLSAndNoRedirect|TestPublicIngressActualReadChainControlled|TestPublicIngressConfigurationRoleSeparation|TestPublicIngressUnknownAndDriftNeverPositive|TestPublicProviderStrictJSONAndReadOnlyBoundary|TestSourceOriginMessageStrictLegacyAndIdentity)$'
+go test ./modules/mail/ingress -count=1 -timeout=2m -run '^(TestPublicWorkerCurrentMetadataKeepsIdentityBoundary|TestPublicWorkerVersionCurrentMetadataAndEnvKeepArtifactBoundary|TestPublicProviderMXZoneTemplateForSubdomain)$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestIngressActivationCancelPreservesCompleteAuthorityWindow|TestIngressActivationDirectoryEventPublicationCycle|TestIngressActivationHTTPAuthorityAndCommittedResponseOnly|TestIngressActivationHTTPNoBrowserProofAndHistoricalReads|TestIngressActivationLocalPendingIsNotPublicReadiness|TestIngressActivationPublicSMTPNoProxyNoPrivateTrustOrReplay|TestSetupIngressEmbeddedPagesReachable|TestSetupPublicationHostUsesPinnedTransportOnceAndValidatesProof)$'
+go test ./modules/mail/sourceproof -count=1 -timeout=2m -run '^(TestPublicIngressPrivateDTOAndAddressBoundary|TestSourceOriginStrictWireAndBinding)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestIngressActivationChallengeIsBodyAndOneOriginalMaterial|TestIngressActivationHistoryActionsOnlyCurrentDurableSnapshot|TestIngressActivationMachineProbeCannotRenewHumanOrReceiveRights|TestIngressActivationPostLockCleanupClock|TestIngressActivationPostLockHistoricalACK|TestIngressActivationPostLockNativeIntent|TestIngressActivationPostLockPublicationIssue|TestIngressActivationPublicObservationRequiresEveryActualLayer|TestIngressActivationPublicSMTPIsOnlyAcceptanceAndNeverReplayProof|TestIngressForwardPermissionLocksCompleteTargetsBeforeBinding)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressActivationPostLockClock$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressActivationUpgrade37PreservesAllOldData$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressActivationAdmissionCapsAndProofBeforeACK$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressActivationPublicOnceAndRestoredAuthorityFence$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressActivationTerminalTriggerSerializesConsumer$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressForwardTargetsLockBeforeSelectedBinding$'
+npm run test:mail-source-activation-worker
+npm run test:mail-verification-inbound-ui
+```
+
+## `MAILMOD-T-120` 逐地址显式来源切换、原操作只读核对与真实管理界面契约
+
+- 级别：`contract`
+- 覆盖需求：`MAILMOD-R-062`
+- 需求复核摘要：`sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3`
+- 实现复核摘要：`sha256:5a98e3da8c56f9133083e8132f555bd7ee535e48256b79d6346e569868b3bdf5`
+- Fixture：当前schema39显式来源切换Store/normal coordinator/HTTP、受控HTTPS/SQL与真实产品DOM；四PG按各自冻结版本独立fresh model库。测试夹具沿a5c7278目录状态修复，再仅补bdf55a noProvider.Removed字段；生产finish仅b6ad9c显式timestamptz修正。受控输入不当作真实provider、LDAP或物理恢复，版本化实PG事实与原失败另存配套计划。
+- 目标能力：`go`、`database`、`process`、`browser`
+- Oracle 来源：`api`、`database`、`error-contract`、`return-value`、`runtime`、`ui`
+- 有效性证明：`counterexample`
+- 有效性证据：固定选择/权限/版本/原ID/unknown/no-implicit-drain/typed-pending反例、旧production-only负控、真实PG全旧行/一次effect/恢复reader反例及受控DOM安全状态。normal最终独立封件记录3top22sub受控PASS与旧prod1top3sub断言FAIL；四PG仅编译未执行。本草稿不新增运行或真实公网证明。 “四PG仅编译未执行”为该草稿初版历史状态。后续R30首项、R31第二项真实PASS已由b96独核其对b6ad9c窄修的适用性；R30/R31各原stage FAIL和真实清理保留，不能据此称整个owner或当前四项完整PASS。 b96只描述此前a5c/b6ad版本；后继bdf55a的正常编译、独立适用性与实际PG须另封，R32第三项FAIL原件保留。
+- 超时：`40m`
+- 敏感数据：DSN/原权限材料只0600私有输入；公共历史/界面仅固定安全字段与原公开操作ID，不泄露Secret、receipt、nonce、内部provider原始错误或凭据摘要。
+
+前置条件：
+
+- normal coordinator与四PG主体沿原544293冻结；后继T120 fixture仅将不存在的person.enabled更新改为实际directory_state，生产finish仅同一参数两处显式timestamptz。后继bdf55a仅补noProvider.Removed，生产b6ad9c原样。最终整合须额外绑定该后继实际compile与独审；原ELF/FAIL/清理原件不改，登记编译不等于执行。
+- 只运行列出的新增组件/四PG/受控UI；已有通过组按精确源继承，不因登记重跑旧组。新组件和原码负控结果仅使用各自最终封件，不填造统一最终执行。
+- 公共DTO依赖18e0ac463f1aeb890c6af70b5a152537e546c8b5bafa8f49e004b9db1c722336；Step.readbacks固定数组，reconcile使用原Step.operation_id与当前request_version，不用内部step_id。
+- 四个PG顶层各自新建无schema的anas_mail_model_1025与随机role，MAIL_INGRESS_SWITCH_TEST=1和0700/0600 MAIL_STORE_TEST_CONFIG；每项原90秒context/120秒test/150秒owner保持。
+- 四PG原完整7165+post450独立保留，40分钟仍为命名子集建议，不能代替bootstrap/stage/export/1945close。R30首项与R31第二项实际PASS按精确源和根审b96适用性分别记录，原两个stage FAIL仍保留；修正后其余函数不得由编译或前项结果推为PASS，后续真实结果由唯一owner另封。 R32第三项原FAIL保留；bdf55a后继适用性与实际PG尚待单独证据，不借前项PASS推断。
+- 缺DSN/flag、SKIP、未知commit、清理缺证或未执行均不是PASS；测试只能在唯一owner新建精确PG范围中执行，禁止改正式Mail/Roundcube数据。
+- GET25/30、浏览器35；POST80/85、浏览器90保持。mutation worker原300/300/360/360/240/300与只读reconcile独立180保持，入队202不是工作完成也不续旧lease。
+- 受控UI仅真实产品DOM/拦截同源API，不访问实际provider/LDAP/SMTP/虚拟机；真实public cutover与T121跨人移交不在此组件定义中，T121预算/公网BLOCKED保持未登记。
+
+执行步骤：
+
+- 验证固定normal选择、完整source/generation/address/owner/claim与当前管理员；无显式请求不自动drain、不选择新来源、不将NAS direct作为故障回退。
+- normal coordinator使用真实原执行路径和受控HTTPS/SQL，核旧、新来源选择安全；仅精确已验证typed pending是等待，不吞实际error/unknown/rejected。
+- 实际HTTP/router核strict body/Origin、精确版本、原operation/step ID与授权前后；POST只入队一次，lost reply不以新ID重放原effect。
+- 只读reconcile核原请求/原step/当前版本，对相同输入返回created=false；history-only记录不推进child，不把观察成功当新mutation许可。
+- 四个freshPG分别核v38→39所有旧行/迁移不变、固定选择与当前权限、一次effect/unknown/真实provider身份、只读历史和恢复后旧reader fence。
+- 真实页面/embed与受控DOM核显式地址/选择/确认，server allowed_actions，原ID未知状态、缺proof、读回历史、401/403与离页清理；刷新不自动执行mutation。
+
+可观察断言：
+
+- 逐地址状态与固定来源选择持久化，未ready的新来源不能启用；旧来源补取和当前已接受事实保持，切换不复活旧地址、不改变邮箱owner/outbound。
+- 请求与step使用服务端当前版本及原client operation ID；相同input只读核对不得产生第二worker，过期/unknown不重做provider effect或续期原许可。
+- 读回reading/observed/history-only/failed与advanced_child分开显示；没有真实proof或层不匹配保持未知，私有capability/receipt不得进入浏览器DTO或存储。
+- normal coordinator不因本地异步pending误记故障，同时不掩盖真实native/provider错误；原真实队列/ACK完成条件不因UI或目录登记改变。
+- 真实PG必须逐顶层独立fresh、完整旧行及原时限/lease保留、全inventory恢复与ELF0；R30首项/R31第二项只能按各自精确冻结及适用性继承，尚缺函数不得以组件PASS补足。
+- 本例是R062命名契约子集，不能称真实公网切换、冷恢复、全部R062或T121已通过。
+
+反例与故障路径：
+
+- 伪管理员/浏览器authority、错误source/generation/address/owner/claim、未知字段/重复JSON、错误Origin和旧version拒绝。
+- 换原operation或把内部step UUID用作client ID、换tuple、丢回复自动重试、旧许可过期后新effect、未知provider身份或缺proof不得推进。
+- history-only/失败读回不能推进child；相同request_version和step再次reconcile不建第二worker，restore后旧reader不能获得新权限。
+- native真实error/unknown/rejected不能被pending标记吞掉；无显式切换不得自动drain或fallback NAS direct。
+- UI401/403/离页/版本倒退/迟到回包、非法action、敏感字段或HTML注入不恢复确认与旧能力。
+- 缺flag/DSN、非fresh库、SKIP、活动进程、inventory不等或unknown commit禁止PASS和强制清理。
+
+清理：
+
+- 组件关闭自身受控HTTPS/listener/SQL driver/浏览器及临时文件，保留失败与原负控；不修改正式来源或宿主服务。
+- PG唯一owner逐顶层封口所有原件、精确ELF0及全DB/role清单后正常DROP自有库/role；未知不replay/drop/force，后续例不越过已知失败。
+
+执行入口：
+
+```bash
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestIngressSwitchHTTPCurrentAdministratorAndSafeErrors|TestIngressSwitchHTTPHistoryAndOriginalOperationProjection|TestIngressSwitchHTTPRealRouterAndDeadlineBoundary|TestIngressSwitchHTTPRejectsClientAuthorityAndAmbiguousInput|TestIngressSwitchPublicationObserverExactReadback|TestIngressSwitchReadbackOriginalHistory|TestIngressSwitchReadbackWorkerLifetime|TestIngressSwitchRuntimeCloseOrdering|TestIngressSwitchRuntimeOnceAndUnknown|TestSetupIngressEmbeddedPagesReachable)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestIngressSwitchExistingReadbackIsNotPublicProof|TestIngressSwitchExistingReadbackPreservesOriginalState|TestIngressSwitchFixedSelectionContract|TestIngressSwitchPrivateCapabilityEncoding|TestIngressSwitchReadbackBindsOriginalStepAndAllApplicableLayers|TestIngressSwitchReadbackInternalValuesDoNotSerialize|TestIngressSwitchSourceLockOrderIsCanonical)$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestIngressNormalCoordinatorNoImplicitDrain|TestIngressNormalCoordinatorSelectionAndSafety|TestIngressNormalCoordinatorPendingNeverMasksFailure)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressSwitchUpgrade38PreservesAllOldData$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressSwitchFixedSelectionAndCurrentAuthority$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressSwitchOnceUnknownAndExactProviderIdentity$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressSwitchReadbackHistoryAndRestoredReaderFence$'
+npm run test:mail-ingress-switch-ui
+```
+
+有效性验证入口：
+
+```bash
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestIngressSwitchHTTPCurrentAdministratorAndSafeErrors|TestIngressSwitchHTTPHistoryAndOriginalOperationProjection|TestIngressSwitchHTTPRealRouterAndDeadlineBoundary|TestIngressSwitchHTTPRejectsClientAuthorityAndAmbiguousInput|TestIngressSwitchPublicationObserverExactReadback|TestIngressSwitchReadbackOriginalHistory|TestIngressSwitchReadbackWorkerLifetime|TestIngressSwitchRuntimeCloseOrdering|TestIngressSwitchRuntimeOnceAndUnknown|TestSetupIngressEmbeddedPagesReachable)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^(TestIngressSwitchExistingReadbackIsNotPublicProof|TestIngressSwitchExistingReadbackPreservesOriginalState|TestIngressSwitchFixedSelectionContract|TestIngressSwitchPrivateCapabilityEncoding|TestIngressSwitchReadbackBindsOriginalStepAndAllApplicableLayers|TestIngressSwitchReadbackInternalValuesDoNotSerialize|TestIngressSwitchSourceLockOrderIsCanonical)$'
+go test ./modules/mail/service -count=1 -timeout=2m -run '^(TestIngressNormalCoordinatorNoImplicitDrain|TestIngressNormalCoordinatorSelectionAndSafety|TestIngressNormalCoordinatorPendingNeverMasksFailure)$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressSwitchUpgrade38PreservesAllOldData$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressSwitchFixedSelectionAndCurrentAuthority$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressSwitchOnceUnknownAndExactProviderIdentity$'
+go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLIngressSwitchReadbackHistoryAndRestoredReaderFence$'
+npm run test:mail-ingress-switch-ui
+```
+
+## `MAILMOD-T-122` 正常Full Console与当前权限下的检查历史、明确复入和分层结果实机子集
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`
+- 需求复核摘要：`sha256:f035ec7ef4000ef0e1b538071fedade81a2f9e22ff31fa54684b7fcbc05ecb51`
+- 实现复核摘要：`sha256:995ec7c55f3965a9b60fc5cf96ad82efedf58fd95feacdcf3872b7ee1dd1ad83`
+- Fixture：最终正常schema39五ELF/官方Mail包与实际新scope、正常Full Console/mail.verification.read、真实LDAP-backed普通与管理员session、真实Config/Secret/PG/页面；禁用模板须经唯一owner完整绑定后才可运行。无fake capability或public阳性。
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`browser`、`process`
+- Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`、`error-contract`
+- 有效性证明：`counterexample`
+- 有效性证据：源层18top77sub及owner新增5top29sub为分修订受控本地证据，保留旧context两实际断言FAIL；实际浏览器/PG/Full/normal39 runtime均未由这些组件执行。本对象登记不新增任何执行结论。
+- 超时：`209m50s`
+- 敏感数据：真实session、Config/Secret、private PG/body/receipt只在scope0700/0600；公开结果只固定安全字段，工具只记录固定诊断枚举与耗时，不输出任意异常正文。
+
+前置条件：
+
+- 本用例已登记为 active e2e；最终 SOURCE/CAS/官方 digest 和 normal39 实际产品、镜像、fixture、两角色、工具及全 7 项宿主 baseline 仍须独立绑定和根审，登记不构成运行准入。
+- 完整候选12590秒=185stage+10120guest+20最后poll+305导出及返回+15completion+1945正常close，post-release450另列。正常bootstrap先耗租期，14400余量不足不启动；每个原调用完整窗口保持，不借T118或native7785预算。
+- 固定ordinary capture→admin capture→actual-checks三任务；原140/140/1775加每项cleanup30/return20，三个任务共享一次CASE4工具30，浏览器2235。工具模块和manifest仅一份，未知或耗尽不派发下一任务。
+- 原B900为865动作+35账务，五POST六GET、C135/140、B/History/Cancel及240秒capture freshness保持；刷新/复入不续旧receipt或许可。
+- 仓库source默认False。owner默认supervisor是真实入口；不得直接--worker绕过外层回执。MAIL_CHECKS_BOUND_OWNER/CLOSER/BRIDGE须指向经实际scope、产品和完整输入绑定后的独立副本，不是仓库False模板。implementation.commands中的owner/closer仓库路径只用于源码发现，不是实际执行指令；不得直接执行仓库False模板。实际scope绑定后的owner/closer命令是两个独立分阶段签名，不用&&、无条件分号或finally串联；实际外层tool terminal、exit0或1且原stdout normal_close_ready=true齐全后，才允许sole owner显式第二调用。 实际第一阶段完整原签名（默认supervisor）：python3 "$MAIL_CHECKS_BOUND_OWNER" --binding "$MAIL_CHECKS_OWNER_BINDING" --binding-sha256 "$MAIL_CHECKS_OWNER_BINDING_SHA256" --bridge "$MAIL_CHECKS_BROWSER_BRIDGE" --bridge-sha256 "$MAIL_CHECKS_BROWSER_BRIDGE_SHA256"。实际第二阶段完整原签名（仅在前述外层真实终态条件成立后独立调用）：python3 "$MAIL_CHECKS_BOUND_CLOSER" --binding "$MAIL_CHECKS_CLOSE_BINDING" --binding-sha256 "$MAIL_CHECKS_CLOSE_BINDING_SHA256" --helpers-manifest "$MAIL_CHECKS_CLOSE_HELPERS" --helpers-sha256 "$MAIL_CHECKS_CLOSE_HELPERS_SHA256"。
+- 四受控测试只在明确原PACKET/source/test-env及candidate/close布局、T122_CONTROL_PACKET/ARTIFACTS/EVENTS私有输入就绪时运行；旧5/29与18/77按原修订继承，本次登记不重跑。
+- 本例只覆盖R065/R070检查/历史/明确复入/权限子句；R039首次启用、D/E公网阳性及完整R065/R070仍不能由此收口。
+
+执行步骤：
+
+- 正常Full Console接入真实read集成；保存原Config/Secret、当前镜像/进程/PG身份及完整私有输入。
+- 用真实普通与匿名页面/API确认403/401，独立管理员当前身份进入实际/setup/checks。
+- 同一操作Start→Checks→导入原ID/明确原目标确认→Recheck→陈旧视图保护→Checks→Cancel；只使用页面生产请求和服务端固定原目标。
+- 核十项层级、真实开始/结束/安全原因、latest attempt、历史保留及unknown/failed分层；不从缺字段或requires_revalidation=false推成功。
+- 实际reload/history/返回#step-verify，不重放变更；真实draft、Config/Secret正常CAS恢复、Full正常停止、原PG前后固定读验证。
+- 完整私有tar成员验证与ACK；唯一执行者观察真实supervisor exit0/1且normal_close_ready=true后才单独调用closer，保留已知FAIL而不造全例PASS。
+- 完成原Core240/全部1945尾、post450及全宿主baseline，未知或不完整恢复停止dispatch并保留原件。
+
+可观察断言：
+
+- 全部真实页面/HTTP/PG/人员权限与原操作身份均来自正常producer，浏览器不能提交proof/pass，受控组不代替实机。
+- 实际十项结果与同次持久latest attempt一致；recorded/observing/unknown及旧历史独立展示，未知残留positive不当当前通过。
+- 复入先GET当前op/version并清确认，再本人明确原目标确认；不得借当前下拉target替原Store tuple或自动POST。
+- 实际普通/匿名拒绝、当前管理员前后授权、旧视图冲突均保留；Cookie/Secret/receipt/内部错误正文不进入公共DOM或持久存储。
+- 五POST六GET和固定B900/C窗口不续期；缺真实工具回执、出生歧义、浏览器/写入/body/ACK/fsync未知不自动重试或正常close。
+- 三个任务及原恢复/导出/外层终态全部已知时，已知FAIL可正常收尾但不得计PASS；少于完整三任务不伪造返回。
+- 任何整体要求或公网/最终投递的未执行条件保持具名未完成。
+
+反例与故障路径：
+
+- ordinary403/anonymous401
+- 历史导入不恢复旧确认，陈旧version不写新检查
+- unknown/failed历史不能合成passed或重放mutation
+- capture exit1或缺剩余任务不造三任务完成
+- 缺工具结果/活reader/缺外层tool终态/恢复或ACK未知拒绝自动close
+
+清理：
+
+- 原draft/Config/Secret精确CAS恢复和Full正常停止后，完整export/ACK及实际外层终态才能进入close。
+- 零例必须真实未派发、路径/意图/精确进程全不存在；unknown不得用空账本兜底、重放或强制清理。
+- 单次Core stop及1945完整尾、post450和7项baseline全部保留。
+
+执行入口：
+
+```bash
+python3 test-env/scripts/server-mail-verification-checks-owner.py --binding "$MAIL_CHECKS_OWNER_BINDING" --binding-sha256 "$MAIL_CHECKS_OWNER_BINDING_SHA256" --bridge "$MAIL_CHECKS_BROWSER_BRIDGE" --bridge-sha256 "$MAIL_CHECKS_BROWSER_BRIDGE_SHA256"
+python3 test-env/fixtures/mail-verification-checks/close_runtime.py --binding "$MAIL_CHECKS_CLOSE_BINDING" --binding-sha256 "$MAIL_CHECKS_CLOSE_BINDING_SHA256" --helpers-manifest "$MAIL_CHECKS_CLOSE_HELPERS" --helpers-sha256 "$MAIL_CHECKS_CLOSE_HELPERS_SHA256"
+npm run test:mail-verification-checks-contract
+python3 test-env/scripts/mail-verification-checks-runner-contract-test.py
+python3 test-env/scripts/mail-verification-checks-owner-contract-test.py
+python3 test-env/scripts/mail-verification-checks-prestop-contract-test.py --helper-source "$MAIL_CHECKS_PRESTOP_HELPER_SOURCE" --sha256 "$MAIL_CHECKS_PRESTOP_HELPER_SHA256"
+python3 test-env/scripts/mail-verification-checks-timestamp-contract-test.py
+```
+
+有效性验证入口：
+
+```bash
+npm run test:mail-verification-checks-contract
+python3 test-env/scripts/mail-verification-checks-runner-contract-test.py
+python3 test-env/scripts/mail-verification-checks-owner-contract-test.py
+python3 test-env/scripts/mail-verification-checks-prestop-contract-test.py --helper-source "$MAIL_CHECKS_PRESTOP_HELPER_SOURCE" --sha256 "$MAIL_CHECKS_PRESTOP_HELPER_SHA256"
+python3 test-env/scripts/mail-verification-checks-timestamp-contract-test.py
 ```

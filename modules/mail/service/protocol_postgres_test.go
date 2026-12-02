@@ -44,6 +44,9 @@ func TestPostgreSQLProtocolHTTPCredentials(t *testing.T) {
 	if err = h.configureProtocol(protocolConfig{InternalURL: "https://mail.example.test:8443", CertFile: "fixture.crt", KeyFile: "fixture.key", DovecotToken: protocolTestKey, SenderToken: strings.Repeat("e", 64), SendPerMinute: 30}, data, dir); err != nil {
 		t.Fatal(err)
 	}
+	// Existing HTTP/PG authorization fixture now supplies the new private
+	// native contract as explicit unknown; it does not claim real DMS delivery.
+	h.outboundNative = &deliveryNativeFixture{}
 	server := httptest.NewTLSServer(h.internalHandler())
 	defer server.Close()
 	post := func(path, contentType, body, service string) (int, []byte) {
@@ -98,7 +101,7 @@ func TestPostgreSQLProtocolHTTPCredentials(t *testing.T) {
 		}
 	}
 	check(200, true)
-	submission := map[string]any{"login": c.SMTPUsername, "request_id": strings.Repeat("a", 32), "queue_id": "T" + strings.ReplaceAll(owner, "-", ""), "envelope": []string{r.DefaultAddress}, "from": []string{r.DefaultAddress}, "from_count": 1}
+	submission := map[string]any{"login": c.SMTPUsername, "request_id": strings.Repeat("a", 32), "queue_id": "T" + strings.ReplaceAll(owner, "-", ""), "envelope": []string{r.DefaultAddress}, "from": []string{r.DefaultAddress}, "from_count": 1, "recipients": []string{"recipient@example.test"}}
 	for range 2 {
 		body, _ := json.Marshal(submission)
 		status, _ = post("/internal/protocol/sender", "application/json", string(body), "sender")

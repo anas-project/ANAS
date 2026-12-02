@@ -55,16 +55,27 @@ func nativeIngressRoundTrip(t *testing.T, data store.Store, backend *dms.Client,
 	}
 	random[6], random[8] = random[6]&15|64, random[8]&63|128
 	source := fmt.Sprintf("%x-%x-%x-%x-%x", random[:4], random[4:6], random[6:8], random[8:10], random[10:])
+	history := nativeHistorical(t)
+	if history != nil {
+		history.validateResources(t, resources)
+		source = history.h.Input.PrefixID
+	}
 	generation := resources[0].ID
 	subject := "ANAS native ingress " + source[:8]
 	raw := []byte("From: probe@mail.mailtest.invalid\r\nTo: forged@foreign.example\r\nReceived: from forged.invalid for <other@foreign.example>; Mon, 26 Oct 2026 12:00:00 +0000\r\nMessage-ID: <same-message-id@sender.example.test>\r\nSubject: " + subject + "\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=anas-native-ingress\r\n\r\n--anas-native-ingress\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nNative ingress body\r\n--anas-native-ingress\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=proof.bin\r\nContent-Transfer-Encoding: base64\r\n\r\nAAEC/w==\r\n--anas-native-ingress--\r\n")
 	sum := sha256.Sum256(raw)
 	digest := hex.EncodeToString(sum[:])
 	readerToken := strings.Repeat("e", 64)
+	if history != nil {
+		readerToken = history.h.Sources[0].Config.Reader
+	}
 	messages := []ingress.SourceMessage{}
 	_, domain, ok := strings.Cut(resources[0].DefaultAddress, "@")
 	if !ok || domain == "" {
 		t.Fatal("native source domain unavailable")
+	}
+	if history == nil {
+		seedUpgradedIngressSource(t, data, ingress.SourceSpec{ID: source, Generation: generation, Provider: "cloud-relay", Mode: "active", Domains: []string{domain}})
 	}
 	for _, r := range resources {
 		a := r.Addresses[len(r.Addresses)-1]
@@ -77,19 +88,22 @@ func nativeIngressRoundTrip(t *testing.T, data store.Store, backend *dms.Client,
 		}
 		messages = append(messages, ingress.SourceMessage{Metadata: dms.IntakeMetadata{SourceID: source, MessageID: "native-" + source, MailboxID: r.ID, OwnerAnchor: r.OwnerAnchor, AcceptedAddress: a.Address, ClaimVersion: a.Version, EnvelopeFrom: "probe@mail.mailtest.invalid", SHA256: digest}, Sequence: 1, Bytes: int64(len(raw)), ETag: "native-" + r.ID, ReceivedAt: time.Now().UTC().Add(-time.Second)})
 	}
-	t.Cleanup(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		for _, query := range []string{`DELETE FROM mail.ingress_message WHERE source_id=$1`, `DELETE FROM mail.ingress_poll WHERE source_id=$1`, `DELETE FROM mail.ingress_binding WHERE source_id=$1`} {
-			if _, e := data.DB.ExecContext(ctx, query, source); e != nil {
-				t.Error(e)
+	if history == nil {
+		t.Cleanup(func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			for _, query := range []string{`DELETE FROM mail.ingress_message WHERE source_id=$1`, `DELETE FROM mail.ingress_poll WHERE source_id=$1`, `DELETE FROM mail.ingress_binding WHERE source_id=$1`} {
+				if _, e := data.DB.ExecContext(ctx, query, source); e != nil {
+					t.Error(e)
+				}
 			}
-		}
-	})
+		})
+	}
+
 	var mu sync.Mutex
 	loseReceipt := true
 	acks := 0
-	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+	controlled := http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		mu.Lock()
 		defer mu.Unlock()
 		if req.Header.Get("Authorization") != "Bearer "+readerToken {
@@ -146,7 +160,13 @@ func nativeIngressRoundTrip(t *testing.T, data store.Store, backend *dms.Client,
 			return
 		}
 		w.WriteHeader(404)
-	}))
+	})
+	var server *httptest.Server
+	if history != nil {
+		server = history.prefixServer(t, controlled)
+	} else {
+		server = httptest.NewTLSServer(controlled)
+	}
 	t.Cleanup(server.Close)
 	ca := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw})
 	client, e := ingress.NewSourceClient(ingress.SourceConfig{ID: source, Generation: generation, Origin: server.URL, Token: readerToken, Domains: []string{domain}, AdditionalCA: ca})

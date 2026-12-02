@@ -77,6 +77,7 @@ try{
  await waitFor(()=>tcpReady(localSMTP),'OSA isolated SMTP tunnel');
  financeSSH=forward(finance,['-R',`${remote}/bridge/relay.sock:127.0.0.1:${localRelay}`,'-R',`${remote}/bridge/smtp.sock:127.0.0.1:${localSMTP}`]);
  await waitFor(()=>spawnSync('ssh',[...sshOptions,finance,`test -S ${remote}/bridge/relay.sock && test -S ${remote}/bridge/smtp.sock`],{timeout:20000}).status===0,'restricted source tunnels');
+ fileWrite(finance,remote+'/bridge/notify-origin',Buffer.from(origin));
  ssh(finance,`umask 077; touch ${remote}/bridge/relay-ready`);reportState.checks.push('cross-host-bridges-ready');await save();
  assert.ok(await closed(native,900000),'native fixture did not complete');
  assert.equal(nativeCode,0,'native fixture failed');
@@ -103,7 +104,7 @@ finally{
   try{ssh(osa,`rm -f ${osaDir}/relay ${osaDir}/remote.py && rmdir ${osaDir}`);reportState.cleaned.osa=true;}catch{reportState.errors.push('OSA unused directory cleanup unknown');}
  }
  if(financeCreated&&(!native||nativeCode!==null)){
-  try{ssh(finance,`rm -f ${remote}/vps-crosshost.json ${remote}/bridge/notify-cert.pem ${remote}/bridge/relay-ready ${remote}/bridge/abort ${remote}/bridge/relay.sock ${remote}/bridge/smtp.sock ${remote}/bridge/notify.sock`);reportState.cleaned.finance_inputs=true;}catch{reportState.errors.push('finance private input cleanup unknown');}
+  try{ssh(finance,`rm -f ${remote}/vps-crosshost.json ${remote}/bridge/notify-cert.pem ${remote}/bridge/notify-origin ${remote}/bridge/relay-ready ${remote}/bridge/abort ${remote}/bridge/relay.sock ${remote}/bridge/smtp.sock ${remote}/bridge/notify.sock`);reportState.cleaned.finance_inputs=true;}catch{reportState.errors.push('finance private input cleanup unknown');}
  }
  await rm(temp,{recursive:true,force:true});await save();
 }

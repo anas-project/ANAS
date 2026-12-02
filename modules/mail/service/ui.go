@@ -10,7 +10,7 @@ import (
 	"github.com/anas-project/ANAS/modules/mail/store"
 )
 
-//go:embed ui/mail-access.html ui/mail-access.js ui/mail-access-words.js ui/index.html ui/mail.js ui/mail.css ui/setup.html ui/setup.js ui/addresses.html ui/addresses.js ui/address-words.js
+//go:embed ui/setup-checks.html ui/setup-checks.js ui/setup-checks-words.js ui/setup-inbound.html ui/setup-inbound.js ui/setup-inbound-words.js ui/setup-source-switch.html ui/setup-source-switch.js ui/setup-source-switch-words.js ui/setup-canary.html ui/setup-canary.js ui/setup-canary-words.js ui/address-transfer.html ui/address-transfer.js ui/address-transfer-words.js ui/outbound-delivery.html ui/outbound-delivery.js ui/outbound-delivery-words.js ui/mail-access.html ui/mail-access.js ui/mail-access-words.js ui/index.html ui/mail.js ui/mail.css ui/setup.html ui/setup.js ui/setup-verification-words.js ui/addresses.html ui/addresses.js ui/address-words.js
 var mailUI embed.FS
 var uiLanguages = map[string]bool{"en": true, "zh-CN": true, "zh-TW": true, "de": true, "es": true, "fr": true, "ja": true, "ko": true}
 
@@ -50,7 +50,7 @@ func (s *loginHandler) asset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	path := strings.TrimPrefix(r.URL.Path, "/assets/")
-	if path != "mail-access.js" && path != "mail-access-words.js" && path != "mail.js" && path != "mail.css" && path != "setup.js" && path != "addresses.js" && path != "address-words.js" {
+	if path != "setup-checks.js" && path != "setup-checks-words.js" && path != "setup-inbound.js" && path != "setup-inbound-words.js" && path != "setup-source-switch.js" && path != "setup-source-switch-words.js" && path != "setup-canary.js" && path != "setup-canary-words.js" && path != "address-transfer.js" && path != "address-transfer-words.js" && path != "outbound-delivery.js" && path != "outbound-delivery-words.js" && path != "mail-access.js" && path != "mail-access-words.js" && path != "mail.js" && path != "mail.css" && path != "setup.js" && path != "setup-verification-words.js" && path != "addresses.js" && path != "address-words.js" {
 		loginError(w, 404, "not-found")
 		return
 	}

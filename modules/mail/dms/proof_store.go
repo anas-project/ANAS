@@ -95,7 +95,8 @@ type nativeProof struct {
 	mu               sync.Mutex
 	protocolReady    atomic.Bool
 	socketFiles      []os.FileInfo
-	checkpoint       func(string) // test-only process termination boundaries
+	checkpoint       func(string)               // test-only process termination boundaries
+	activeNative     map[string]proofCompletion // process-local; never recovered as authority
 }
 
 func proofDigest(raw []byte) string {
@@ -521,11 +522,14 @@ func (p *nativeProof) deliver(token, target string, incoming []byte, send func(s
 		p.mu.Unlock()
 		return 451
 	}
+	if p.activeNative == nil {
+		p.activeNative = make(map[string]proofCompletion)
+	}
+	p.activeNative[token] = completion
 	p.mu.Unlock()
-	p.step("before_native")
-	result := send(target, delivered)
-	p.step("after_native")
+	result := p.callPendingNative(token, target, delivered, send)
 	p.mu.Lock()
+	delete(p.activeNative, token)
 	attempt.Result, attempt.Phase = result, "unknown"
 	if result.BeforeData && (result.SMTPCode == 0 || result.SMTPCode >= 400 && result.SMTPCode <= 599) {
 		attempt.Phase = "refused"

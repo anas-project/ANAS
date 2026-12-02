@@ -27,8 +27,9 @@ type forwardJob struct {
 var ErrForwardBatchPending = errors.New("forward routing batch incomplete")
 
 type forwardObservation struct {
-	at  time.Time
-	err error
+	at          time.Time
+	err         error
+	publication store.IngressPublicationStamp
 }
 
 // ForwardSync reconciles a complete source snapshot. Each claim is independent:
@@ -93,7 +94,15 @@ func (s *ForwardSync) runJobs(ctx context.Context, jobs []forwardJob, run func(c
 		}
 		at := (start + n) % len(jobs)
 		key := forwardJobKey(jobs[at])
-		if old, ok := s.observed[key]; ok {
+		var stamp store.IngressPublicationStamp
+		if s.Client != nil && s.Client.rules != nil && s.Client.rules.source != nil {
+			var e error
+			stamp, e = ingressCacheStamp(work, s.Ledger, s.Client.rules.source.cfg.ID, s.Client.rules.source.cfg.Generation)
+			if e != nil {
+				return e
+			}
+		}
+		if old, ok := s.observed[key]; ok && old.publication == stamp {
 			ttl := time.Minute
 			if old.err != nil {
 				ttl = 5 * time.Second
@@ -114,7 +123,7 @@ func (s *ForwardSync) runJobs(ctx context.Context, jobs []forwardJob, run func(c
 		item, done := context.WithTimeout(work, 5*time.Second)
 		err := run(item, jobs[at])
 		done()
-		s.observed[key] = forwardObservation{at: clock(), err: err}
+		s.observed[key] = forwardObservation{at: clock(), err: err, publication: stamp}
 		if err != nil {
 			failures = append(failures, err)
 		}
@@ -152,6 +161,9 @@ func (s *ForwardSync) PrepareDestinations(ctx context.Context, routes []Route) (
 	}
 	c := s.Client
 	source, generation := c.rules.source.cfg.ID, c.rules.source.cfg.Generation
+	if _, e := ingressCacheStamp(ctx, s.Ledger, source, generation); e != nil {
+		return e
+	}
 	defer func() {
 		// Preparation success is not public routing success; only the full
 		// synchronization may clear a prior public error.
@@ -179,7 +191,7 @@ func (s *ForwardSync) PrepareDestinations(ctx context.Context, routes []Route) (
 		return err
 	}
 	if s.destinationBatch == nil {
-		s.destinationBatch = &ForwardSync{now: s.now}
+		s.destinationBatch = &ForwardSync{now: s.now, Ledger: s.Ledger, Client: s.Client}
 	}
 	if err := s.destinationBatch.runJobs(ctx, jobs, func(item context.Context, job forwardJob) error {
 		_, err := c.EnsureForwardDestination(item, s.Ledger, job.route)
@@ -224,6 +236,9 @@ func (s *ForwardSync) Synchronize(ctx context.Context, routes []Route) (result e
 		wanted[route.Address] = route
 	}
 	source, generation := c.rules.source.cfg.ID, c.rules.source.cfg.Generation
+	if _, e := ingressCacheStamp(ctx, s.Ledger, source, generation); e != nil {
+		return e
+	}
 	defer func() {
 		code := ""
 		if result != nil {

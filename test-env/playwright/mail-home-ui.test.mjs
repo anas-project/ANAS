@@ -1,4 +1,4 @@
-// TEST_CASES: MAILMOD-T-018
+// TEST_CASES: MAILMOD-T-018 MAILMOD-T-089
 // Candidate Go UI with controlled APIs; native Go/DMS/Roundcube is separate.
 import {after,before,test} from 'node:test';
 import {readFile} from 'node:fs/promises';
@@ -49,6 +49,23 @@ test('an unavailable directory shows retry and no stale mailbox controls',async(
   await expect(page.locator('#retry')).toBeVisible();await expect(page.locator('.mailbox')).toHaveCount(0);
   fail=false;await page.locator('#retry').click();await expect(page.locator('.mailbox')).toHaveCount(3);
  }finally{await context.close();}
+});
+test('a pending mailbox becomes usable when its real status changes without a page reload',async()=>{
+ let requests=0;const {context,page}=await fixture('en',(route,json)=>{const data=view();if(++requests>1)data.mailboxes[1].status='ready';return json(data);});
+ try{
+  const box=page.locator('.mailbox').nth(1);await expect(box.getByRole('button')).toBeDisabled();
+  await expect(box.getByRole('button')).toBeEnabled({timeout:6000});await expect(box.locator('.state')).toHaveText('Local mailbox ready');
+  if(requests!==2)throw new Error('Pending state did not converge through one bounded status refresh');
+ }finally{await context.close();}
+});
+test('an in-flight pending refresh cannot restore a logged-out person or schedule another poll',async()=>{
+ let requests=0,release,observed;const pending=new Promise(resolve=>{release=resolve}),started=new Promise(resolve=>{observed=resolve});
+ const {context,page}=await fixture('en',async(route,json)=>{requests++;if(requests>1){observed();await pending;}return json(view());});
+ try{
+  await started;await page.locator('#logout').click();await expect(page.locator('#status')).toContainText('Local mail session ended');
+  release();await page.waitForTimeout(2500);await expect(page.locator('.mailbox')).toHaveCount(0);await expect(page.locator('#person')).toBeEmpty();
+  if(requests!==2)throw new Error('Logged-out page resumed a pending status poll');
+ }finally{release();await context.close();}
 });
 test('local logout clears displayed personnel and mailbox data',async()=>{
  const {context,page}=await fixture();try{

@@ -5,11 +5,12 @@ import email, hashlib, json, os, pwd, re, secrets, smtplib, socket, struct, subp
 from pathlib import Path
 
 header=Path('/etc/postfix/anas-intake-trusted-headers')
-original=b'/^X-ANAS-Ingress-Key: [a-f0-9]{64}$/ WARN ANAS ingress trace\n'
+original=header.read_bytes()
+known=[b'/^X-ANAS-Ingress-Key: [a-f0-9]{64}$/ WARN ANAS ingress trace\n',b'/^X-ANAS-Ingress-Key: [a-f0-9]{64}$/ FILTER lmtp:unix:private/anas-intake-lmtp.sock\n']
 config=Path('/etc/dovecot/conf.d/98-anas-lmtp-probe.conf')
 script=Path('/var/mail-state/anas-lmtp-probe.sieve')
 compiled=script.with_suffix('.svbin')
-if header.read_bytes()!=original or any(p.exists() for p in [config,script,compiled]): raise SystemExit('isolated fixture conflict')
+if original not in known or any(p.exists() for p in [config,script,compiled]): raise SystemExit('isolated fixture conflict')
 user='mbx_'+('a'*32)+'@mailboxes.anas.invalid'
 ids={name:secrets.token_hex(32) for name in ['normal','discard','mime','folded']}
 seen={}; expected={}; observations={}; failures=[]; stop=threading.Event(); ready=threading.Event()
@@ -21,6 +22,13 @@ def cmd(*args):
  p=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=20)
  if p.returncode: raise RuntimeError('native command failed')
  return p.stdout.decode().strip()
+
+parameter='127.0.0.1:2525/inet/smtpd_milters'
+prior_milters=subprocess.check_output(['/usr/sbin/postconf','-P',parameter]).decode().strip()
+native_milters=cmd('/usr/sbin/postconf','-xh','smtpd_milters')
+# The disposable observer deliberately bypasses the product proof listener;
+# restore it before testing the actual native observer and at final cleanup.
+cmd('/usr/sbin/postconf','-P',parameter+'='+native_milters)
 
 def header_blocks(raw):
  header, separator, body=raw.partition(b'\r\n\r\n')
@@ -172,15 +180,15 @@ with smtplib.LMTP(sys.argv[1],timeout=20) as client:
    # observer. The synthetic queued original remains deferred; only the
    # altered message is present in the mailbox. The test's positive result is
    # an observed security counterexample, never a security acceptance.
-   header.write_bytes(original);cmd('/usr/sbin/postfix','reload')
+   header.write_bytes(original);cmd('/usr/sbin/postconf','-P',prior_milters);cmd('/usr/sbin/postfix','reload')
    try:
     env=dict(os.environ,MAIL_DMS_FORGERY_OBSERVE='1',MAIL_DMS_FORGERY_LABEL=label,MAIL_DMS_NATIVE_CONFIG='/input/native.json')
     observed=subprocess.run(['/input/dms.test','-test.v','-test.run','^TestNativeStoredTraceForgeryObservation$','-test.timeout','60s'],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=70)
-    if observed.returncode or b'OBSERVATION: current observer accepted forged mailbox trace as stored' not in observed.stdout or b'--- PASS: TestNativeStoredTraceForgeryObservation ' not in observed.stdout:
-     raise RuntimeError('native observer counterexample not observed')
-    print('OBSERVATION: native observer accepted altered mailbox message as stored')
+    if observed.returncode or b'PASS: mailbox trace alone cannot establish a final result' not in observed.stdout or b'--- PASS: TestNativeStoredTraceForgeryObservation ' not in observed.stdout:
+     raise RuntimeError('native observer forgery regression failed')
+    print('PASS: native observer refused altered mailbox trace as final evidence')
    finally:
-    header.write_bytes(b'/^X-ANAS-Ingress-Key: [a-f0-9]{64}$/ FILTER lmtp:unix:private/anas-lmtp-probe.sock\n');cmd('/usr/sbin/postfix','reload')
+    header.write_bytes(b'/^X-ANAS-Ingress-Key: [a-f0-9]{64}$/ FILTER lmtp:unix:private/anas-lmtp-probe.sock\n');cmd('/usr/sbin/postconf','-P',parameter+'='+native_milters);cmd('/usr/sbin/postfix','reload')
  finally:
   if queue_id:
    cmd('/usr/sbin/postsuper','-d',queue_id)
@@ -218,6 +226,7 @@ with smtplib.LMTP(sys.argv[1],timeout=20) as client:
  print('NOTE: no durable receipt, crash recovery or complete filtering-chain verification')
 finally:
  header.write_bytes(original)
+ cmd('/usr/sbin/postconf','-P',prior_milters)
  p1=subprocess.run(['/usr/sbin/postfix','reload'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=20)
  for p in [config,script,compiled]: p.unlink(missing_ok=True)
  p2=subprocess.run(['/usr/sbin/dovecot','reload'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=20)

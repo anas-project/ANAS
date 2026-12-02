@@ -7,12 +7,12 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strings"
 	"sync"
 	"time"
 
 	"github.com/anas-project/ANAS/modules/mail/dms"
 	"github.com/anas-project/ANAS/modules/mail/ingress"
+	"github.com/anas-project/ANAS/modules/mail/sourceproof"
 	"github.com/anas-project/ANAS/modules/mail/store"
 )
 
@@ -21,6 +21,10 @@ const ingressDirectory = "/var/lib/anas-mail-ingress"
 // Direct VPS publication requires an explicit, independently verified MX
 // cutover. Preparing its routes alone is not evidence that mail reaches it.
 var errDirectCutoverPending = errors.New("direct-vps-mx-cutover-unconfirmed")
+
+// A maintenance selection is waiting for a separate explicit switch step.
+// It permits only the existing local DMS projection confirmation path.
+var errIngressSwitchPending = errors.New("explicit-switch-pending")
 
 type ingressEntry struct {
 	client   *ingress.SourceClient
@@ -32,43 +36,51 @@ type ingressEntry struct {
 	forward  interface {
 		Synchronize(context.Context, []ingress.Route) error
 	}
-	forwardReader *ingress.CloudflareForwardRules
+	forwardReader  *ingress.CloudflareForwardRules
+	publicObserver *ingress.PublicIngressObserver
 }
-
-// forwardCutover is implemented by the production forward synchronizer. The
-// ordinary synchronize interface is also used by independent source tests.
-type forwardCutover interface {
-	PrepareDestinations(context.Context, []ingress.Route) error
-	PreflightCutoverWithForwards(context.Context, []ingress.Route, []*ingress.CloudflareRuleSync, []*ingress.ForwardSync) error
-}
-
-type replacementSources struct {
-	workers  []*ingress.CloudflareRuleSync
-	forwards []*ingress.ForwardSync
-}
-
-func (p replacementSources) present() bool { return len(p.workers)+len(p.forwards) > 0 }
 
 type ingressRuntime struct {
-	entries      map[string]ingressEntry
-	notification http.Handler
-	cancel       context.CancelFunc
-	workers      sync.WaitGroup
-	store        store.Store
-	syncMu       sync.Mutex
-	cutoverReady bool
+	entries         map[string]ingressEntry
+	notification    http.Handler
+	cancel          context.CancelFunc
+	workers         sync.WaitGroup
+	store           store.Store
+	syncMu          sync.Mutex
+	publicationMu   sync.Mutex
+	publicationHost ingressPublicationHost
+	directPolicy    *sourceproof.DirectPolicy
+	directNative    *dms.Client
+	cutoverReady    bool
 }
 
 // forwardPublicPending is returned only after every source's local route has
 // been read back and all other public checks succeeded. It separates a locally
 // usable mailbox from unverified public delivery; it is never public readiness.
+type activationSourcePending struct{ cause error }
+
+func (activationSourcePending) Error() string   { return "mail-source-activation-pending" }
+func (e activationSourcePending) Unwrap() error { return e.cause }
+
+// This permits only a real local DMS/directory projection confirmation. It says
+// nothing about a source binding, public rule, enabled state or delivery.
+func onlyActivationSourcePending(e error) bool {
+	if pending, ok := e.(activationSourcePending); ok {
+		return pending.cause == nil || onlyForwardPending(pending.cause)
+	}
+	if one, ok := e.(interface{ Unwrap() error }); ok {
+		return onlyActivationSourcePending(one.Unwrap())
+	}
+	return false
+}
+
 type forwardPublicPending struct{ cause error }
 
 func (e forwardPublicPending) Error() string { return "mail-forward-public-pending" }
 func (e forwardPublicPending) Unwrap() error { return e.cause }
 
 func onlyForwardPending(err error) bool {
-	if err == ingress.ErrDestinationPending || err == ingress.ErrForwardBatchPending {
+	if err == ingress.ErrDestinationPending || err == ingress.ErrForwardBatchPending || err == errIngressSwitchPending {
 		return true
 	}
 	if err == nil {
@@ -96,11 +108,21 @@ func prepareIngress(cfg loginConfig, data store.Store, native *dms.Client) (*ing
 	if ingress.ValidateCapacity(cfg.Sources, cfg.IngressCapacityBytes) != nil {
 		return nil, errors.New("mail source total capacity invalid")
 	}
+	if cfg.NativeInbound != nil && cfg.NativeInbound.ReceivingMode == "direct" && len(cfg.Sources) != 0 {
+		return nil, errors.New("mail direct declaration conflicts with cloud sources")
+	}
 	if len(cfg.Sources) == 0 {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if e := data.ReserveIngressSources(ctx, cfg.IngressCapacityBytes, nil); e != nil {
 			return nil, errors.New("mail source reservation unconfirmed")
+		}
+		if cfg.NativeInbound != nil && cfg.NativeInbound.ReceivingMode == "direct" {
+			policy, err := nativeDirectPolicy(cfg.NativeInbound)
+			if err != nil || native == nil {
+				return nil, errSetupDirect
+			}
+			return &ingressRuntime{entries: map[string]ingressEntry{}, store: data, directPolicy: &policy, directNative: native}, nil
 		}
 		return nil, nil
 	}
@@ -117,7 +139,9 @@ func prepareIngress(cfg loginConfig, data store.Store, native *dms.Client) (*ing
 	runtime := &ingressRuntime{entries: map[string]ingressEntry{}, store: data}
 	keys := map[string]ingress.NotificationSource{}
 	for _, source := range cfg.Sources {
-		client, e := ingress.NewSourceClient(source.ClientConfig(ca))
+		clientConfig := source.ClientConfig(ca)
+		clientConfig.RetryStore = data
+		client, e := ingress.NewSourceClient(clientConfig)
 		if e != nil {
 			runtime.close()
 			return nil, errors.New("mail source binding invalid")
@@ -144,6 +168,13 @@ func prepareIngress(cfg loginConfig, data store.Store, native *dms.Client) (*ing
 			entry.forward = &ingress.ForwardSync{Ledger: data, Client: rules}
 			entry.forwardReader = rules
 		}
+		observer, e := ingress.NewPublicIngressObserver(source, cfg.URL)
+		if e != nil {
+			client.Close()
+			runtime.close()
+			return nil, errors.New("mail public observation binding invalid")
+		}
+		entry.publicObserver = observer
 		runtime.entries[source.ID] = entry
 		if source.Notifications {
 			keys[source.ID] = ingress.NotificationSource{Generation: source.Generation, Secret: source.Credentials.Notification}
@@ -160,8 +191,22 @@ func prepareIngress(cfg loginConfig, data store.Store, native *dms.Client) (*ing
 		runtime.close()
 		return nil, errors.New("mail source reservation unconfirmed")
 	}
+	// Record only the exact public structure of the already deployed runtime.
+	// This does not install a source, change ConfigService, or authorize a cutover.
+	cutoverSources, err := ingressSwitchSourceSpecs(runtime)
+	if err != nil {
+		runtime.close()
+		return nil, errors.New("mail source cutover structure unavailable")
+	}
+	cutoverCtx, cutoverCancel := context.WithTimeout(context.Background(), 3*time.Second)
+	err = data.ConfigureIngressCutoverSources(cutoverCtx, cutoverSources)
+	cutoverCancel()
+	if err != nil {
+		runtime.close()
+		return nil, errors.New("mail source cutover structure unconfirmed")
+	}
 	if len(keys) > 0 {
-		runtime.notification = ingress.NotificationHandler{Store: data, Sources: keys, Wake: func(source string) {
+		runtime.notification = ingress.NotificationHandler{Store: data, Sources: keys, Origin: cfg.URL, Wake: func(source string) {
 			if entry, ok := runtime.entries[source]; ok {
 				select {
 				case entry.wake <- struct{}{}:
@@ -179,209 +224,96 @@ func (r *ingressRuntime) Synchronize(ctx context.Context, ready map[string]strin
 	}
 	r.syncMu.Lock()
 	defer r.syncMu.Unlock()
+	// This compatibility field is no longer evidence of an inferred cutover.
+	// Only explicit durable request/step results describe switch completion.
+	r.cutoverReady = false
 	ordered := make([]ingressEntry, 0, len(r.entries))
 	for _, entry := range r.entries {
 		ordered = append(ordered, entry)
 	}
-	sort.Slice(ordered, func(i, j int) bool {
-		if ordered[i].spec.Mode != ordered[j].spec.Mode {
-			return ordered[i].spec.Mode == "draining"
-		}
-		return ordered[i].spec.ID < ordered[j].spec.ID
-	})
-	// Configuration is immutable for this runtime. On first use (and after a
-	// restart), verify every replacement before closing any old source. Mark
-	// this complete only after all public changes have been read back; partial
-	// failures must repeat the fresh checks on the next attempt.
-	replacements := map[string]replacementSources{}
-	protected := map[string]bool{}
-	directPreparation := map[string]bool{}
-	if !r.cutoverReady {
-		for _, next := range ordered {
-			if next.spec.Mode != "active" {
-				continue
-			}
-			for _, old := range ordered {
-				if old.spec.Mode != "draining" || !sharedIngressDomain(next.spec, old.spec) {
-					continue
-				}
-				_, forwardOK := next.forward.(forwardCutover)
-				direct := next.spec.Provider == "cloud-relay" && next.spec.Cloudflare == nil && next.spec.CloudflareForward == nil && next.public == nil && next.forward == nil
-				if next.client == nil || next.routes == nil || (!direct && next.public == nil && (!forwardOK || next.spec.CloudflareForward == nil)) {
-					return errors.New("mail replacement routing binding missing")
-				}
-				peers := replacements[next.spec.ID]
-				if old.public != nil {
-					peers.workers = append(peers.workers, old.public)
-				} else if previous, ok := old.forward.(*ingress.ForwardSync); ok && old.spec.CloudflareForward != nil {
-					peers.forwards = append(peers.forwards, previous)
-				} else {
-					return errors.New("mail replacement routing binding missing")
-				}
-				replacements[next.spec.ID] = peers
-				protected[old.spec.ID] = true
-				if direct {
-					directPreparation[next.spec.ID] = true
-				}
-			}
-		}
-		for _, entry := range ordered {
-			if replacements[entry.spec.ID].present() {
-				if e := entry.client.CheckReady(ctx, entry.spec); e != nil {
-					return e
-				}
-			}
-		}
-	}
-	desired := map[string][]ingress.Route{}
+	sort.Slice(ordered, func(i, j int) bool { return ordered[i].spec.ID < ordered[j].spec.ID })
+	var stagedPending bool
+	var failures []error
+	admitted := make([]ingressEntry, 0, len(ordered))
 	for _, entry := range ordered {
-		routes := []ingress.Route{}
-		if entry.spec.Mode == "active" {
-			snapshot, e := r.store.IngressRouteSnapshot(ctx, entry.spec.ID, entry.spec.Generation, ready)
-			if e != nil {
-				return e
-			}
-			for _, route := range snapshot {
-				for _, domain := range entry.spec.Domains {
-					if strings.HasSuffix(route.Address, "@"+domain) {
-						routes = append(routes, route)
-						break
-					}
-				}
-			}
+		allowed, e := r.store.IngressNormalPublicationAllowed(ctx, entry.spec.ID, entry.spec.Generation)
+		if e != nil {
+			return e
 		}
-		desired[entry.spec.ID] = routes
-	}
-	// A temporarily unconfirmed mailbox must not disappear merely because its
-	// old source is being replaced. The old snapshot can retain a previously
-	// published claim; the new source must independently be allowed to receive
-	// that exact current claim before withdrawal can proceed.
-	for _, next := range ordered {
-		if !replacements[next.spec.ID].present() {
+		if allowed {
+			admitted = append(admitted, entry)
 			continue
 		}
-		wanted := map[ingress.Route]bool{}
-		for _, route := range desired[next.spec.ID] {
-			wanted[route] = true
+		policy, e := r.store.IngressPublicationPolicy(ctx, entry.spec.ID, entry.spec.Generation)
+		if e != nil {
+			return e
 		}
-		for _, old := range ordered {
-			if old.spec.Mode != "draining" || !sharedIngressDomain(next.spec, old.spec) {
-				continue
-			}
-			previous, e := r.store.IngressRouteSnapshot(ctx, old.spec.ID, old.spec.Generation, ready)
-			if e != nil {
-				return e
-			}
-			for _, route := range previous {
-				for _, domain := range next.spec.Domains {
-					if strings.HasSuffix(route.Address, "@"+domain) && !wanted[route] {
-						return errors.New("mail replacement mailbox configuration unconfirmed")
-					}
-				}
-			}
+		if policy == "staged" {
+			stagedPending = true
+		} else {
+			failures = append(failures, store.ErrIngressActivationRequired)
 		}
 	}
+	// A staged replacement does not suppress maintenance or genuine safety
+	// withdrawal of an independently admitted old source. E owns staged canary
+	// changes and already-accepted messages continue in their original consumer.
+	ordered = admitted
+	desired := map[string]store.IngressNormalRoutes{}
 	for _, entry := range ordered {
-		if replacements[entry.spec.ID].present() {
-			if e := entry.routes.Prepare(ctx, desired[entry.spec.ID], ready); e != nil {
-				return e
+		if entry.client == nil || entry.routes == nil {
+			return errors.New("mail source routing binding missing")
+		}
+		source, e := ingressSwitchSourceSpec(entry.spec)
+		if e != nil {
+			return e
+		}
+		actual, e := entry.client.ReadRoutes(ctx)
+		if e != nil {
+			return e
+		}
+		open := []store.IngressRoute{}
+		for _, binding := range actual.Bindings {
+			if binding.ClosedSequence == nil {
+				open = append(open, binding.Route)
 			}
 		}
+		selection, e := r.store.IngressNormalRouteSelection(ctx, source, ready, open)
+		if e != nil {
+			return e
+		}
+		desired[entry.spec.ID] = selection
 	}
-	var preparationPending []error
+	// No replacement readiness probe, Prepare, preflight, destination creation,
+	// or cutover claim can be inferred from source modes/configuration here.
 	for _, entry := range ordered {
-		if peers := replacements[entry.spec.ID]; peers.present() {
-			if directPreparation[entry.spec.ID] {
-				// Keep the old public route until a separate MX cutover has
-				// been implemented and verified. Do not invent that proof here.
-				preparationPending = append(preparationPending, errDirectCutoverPending)
-			} else if entry.public != nil {
-				if e := entry.public.PreflightWithForwards(ctx, desired[entry.spec.ID], peers.workers, peers.forwards); e != nil {
-					return e
-				}
-			} else {
-				forward := entry.forward.(forwardCutover)
-				if e := forward.PrepareDestinations(ctx, desired[entry.spec.ID]); e != nil {
-					if !onlyForwardPending(e) {
-						return e
-					}
-					preparationPending = append(preparationPending, e)
-				}
-				if e := forward.PreflightCutoverWithForwards(ctx, desired[entry.spec.ID], peers.workers, peers.forwards); e != nil {
-					return e
-				}
-			}
-		}
-	}
-	// While any destination awaits verification, keep each old source's
-	// *currently open* valid claims. A directory snapshot alone may include a
-	// claim closed during an earlier partial attempt and must never reopen it.
-	if len(preparationPending) > 0 {
-		for _, entry := range ordered {
-			if !protected[entry.spec.ID] {
-				continue
-			}
-			if entry.client == nil || entry.routes == nil {
-				return errors.New("mail draining source binding missing")
-			}
-			valid, e := r.store.IngressRouteSnapshot(ctx, entry.spec.ID, entry.spec.Generation, ready)
-			if e != nil {
-				return e
-			}
-			current, e := entry.client.ReadRoutes(ctx)
-			if e != nil {
-				return e
-			}
-			open := make(map[ingress.Route]bool, len(current.Bindings))
-			for _, binding := range current.Bindings {
-				if binding.ClosedSequence == nil {
-					open[binding.Route] = true
-				}
-			}
-			for _, route := range valid {
-				if open[route] {
-					desired[entry.spec.ID] = append(desired[entry.spec.ID], route)
-				}
-			}
-		}
-	}
-	// Prove every local source permission before considering a pending public
-	// target. A failure here never grants local access.
-	for _, entry := range ordered {
-		routes := desired[entry.spec.ID]
 		if entry.spec.Provider == "cloud-relay" {
-			if entry.client == nil {
-				return errors.New("mail relay identity binding missing")
-			}
 			if e := entry.client.CheckRelayMode(ctx, entry.spec); e != nil {
 				return e
 			}
 		}
-		var e error
-		if len(preparationPending) > 0 && protected[entry.spec.ID] {
-			e = entry.routes.Prepare(ctx, routes, ready)
-		} else {
-			e = entry.routes.Synchronize(ctx, routes, ready)
-		}
-		if e != nil {
+		if e := entry.routes.Synchronize(ctx, desired[entry.spec.ID].Local, ready); e != nil {
 			return e
 		}
 	}
-	var pending, failures []error
-	pending = append(pending, preparationPending...)
+	var pending []error
 	for _, entry := range ordered {
-		routes := desired[entry.spec.ID]
-		if len(preparationPending) > 0 && replacements[entry.spec.ID].present() {
-			// The old public rule still occupies this address. Do not attempt to
-			// publish a replacement until every target is independently verified.
+		selection := desired[entry.spec.ID]
+		// A held public set must not conceal a malformed provider binding.
+		if entry.forward != nil && entry.spec.CloudflareForward == nil {
+			failures = append(failures, errors.New("mail forwarding binding missing"))
+			continue
+		}
+		if selection.LocalPending {
+			pending = append(pending, errIngressSwitchPending)
+		}
+		if selection.PublicHeld && (entry.public != nil || entry.forward != nil) {
+			// Generic provider synchronization consumes a whole desired set.
+			// A smaller subset would mean deletion, not mere observation.
+			pending = append(pending, errIngressSwitchPending)
 			continue
 		}
 		if entry.forward != nil {
-			if entry.spec.CloudflareForward == nil {
-				failures = append(failures, errors.New("mail forwarding binding missing"))
-				continue
-			}
-			if e := entry.forward.Synchronize(ctx, routes); e != nil {
+			if e := entry.forward.Synchronize(ctx, selection.Public); e != nil {
 				if onlyForwardPending(e) {
 					pending = append(pending, e)
 				} else {
@@ -392,9 +324,8 @@ func (r *ingressRuntime) Synchronize(ctx context.Context, ready map[string]strin
 		}
 		if entry.public == nil {
 			if entry.spec.Provider == "cloud-relay" && entry.spec.Cloudflare == nil && entry.spec.CloudflareForward == nil {
-				// Direct VPS receiving has no Cloudflare rule. Clear only stale
-				// Cloudflare errors from older attempts after the VPS routes have
-				// been verified; this does not establish public SMTP readiness.
+				// Direct receiving has no Cloudflare rule. This is not proof of
+				// public MX reachability, receipt, or a completed source switch.
 				if e := r.store.CloudflareRuleFailure(ctx, entry.spec.ID, entry.spec.Generation, ""); e != nil {
 					failures = append(failures, e)
 				}
@@ -406,45 +337,25 @@ func (r *ingressRuntime) Synchronize(ctx context.Context, ready map[string]strin
 			failures = append(failures, errors.New("mail public routing binding missing"))
 			continue
 		}
-		if e := entry.public.Synchronize(ctx, routes); e != nil {
+		if e := entry.public.Synchronize(ctx, selection.Public); e != nil {
 			failures = append(failures, e)
 		}
 	}
 	if ctx.Err() != nil {
 		failures = append(failures, ctx.Err())
 	}
-	if len(preparationPending) > 0 && len(failures) == 0 {
-		// The preserved old rules may have changed while processing other
-		// sources. Prove public ownership again before allowing local access.
-		for _, entry := range ordered {
-			if peers := replacements[entry.spec.ID]; peers.present() {
-				if directPreparation[entry.spec.ID] {
-					// No new public access is granted while direct MX is unknown;
-					// old routes were reconciled by their own synchronizers above.
-					continue
-				}
-				var e error
-				if entry.public != nil {
-					e = entry.public.PreflightWithForwards(ctx, desired[entry.spec.ID], peers.workers, peers.forwards)
-				} else {
-					e = entry.forward.(forwardCutover).PreflightCutoverWithForwards(ctx, desired[entry.spec.ID], peers.workers, peers.forwards)
-				}
-				if e != nil {
-					failures = append(failures, e)
-				}
-			}
-		}
-	}
 	if len(failures) > 0 {
 		return errors.Join(append(failures, pending...)...)
 	}
 	if len(pending) > 0 {
-		if len(directPreparation) > 0 {
-			return errors.Join(pending...)
+		if stagedPending {
+			return activationSourcePending{cause: errors.Join(pending...)}
 		}
 		return forwardPublicPending{cause: errors.Join(pending...)}
 	}
-	r.cutoverReady = true
+	if stagedPending {
+		return activationSourcePending{}
+	}
 	return nil
 }
 
@@ -484,6 +395,9 @@ func (r *ingressRuntime) close() {
 	}
 	for _, entry := range r.entries {
 		entry.client.Close()
+		if entry.publicObserver != nil {
+			entry.publicObserver.Close()
+		}
 	}
 }
 func withIngressNotifications(base http.Handler, runtime *ingressRuntime) http.Handler {

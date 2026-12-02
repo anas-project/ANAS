@@ -238,7 +238,7 @@ func (s Store) StageMailbox(ctx context.Context, resource identity.MailboxResour
 			kind = "independent"
 		}
 		if a.TransferRecord != "" {
-			if err = consumeAddressWithdrawal(ctx, tx, resource, a); err != nil {
+			if err = consumeAddressWithdrawal(ctx, tx, resource, a, s.receivingPolicy); err != nil {
 				return Projection{}, err
 			}
 		}

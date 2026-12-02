@@ -5,9 +5,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"sort"
 
 	"github.com/anas-project/ANAS/internal/directorymail"
+	"github.com/anas-project/ANAS/modules/mail/sourceproof"
 )
 
 var ErrAddressTransfer = errors.New("mail address withdrawal is not confirmed")
@@ -20,6 +20,7 @@ type VerifiedAddressWithdrawal struct {
 	MailboxID, Revision, Fingerprint string
 	AuthorizationEpoch               int64
 	Sources                          []VerifiedWithdrawalSource
+	Native                           *sourceproof.NativeReceivingEvidence
 }
 type VerifiedWithdrawalSource struct {
 	State                IngressRouteResult
@@ -47,8 +48,11 @@ func (s Store) RecordAddressWithdrawal(ctx context.Context, record directorymail
 		return directorymail.TransferRecord{}, err
 	}
 	record.ProofID = id
-	if !record.Valid() || verified.MailboxID != record.FromMailbox || !anchorPattern.MatchString(verified.Revision) || !ingressDigest.MatchString(verified.Fingerprint) || verified.AuthorizationEpoch < 1 || len(verified.Sources) < 1 || len(verified.Sources) > 8 {
+	if !record.Valid() || verified.MailboxID != record.FromMailbox || !anchorPattern.MatchString(verified.Revision) || !ingressDigest.MatchString(verified.Fingerprint) || verified.AuthorizationEpoch < 1 || len(verified.Sources) > 8 || len(verified.Sources) < 1 && !receivingSourceCountMatchesPolicy(s.receivingPolicy, 0) {
 		return directorymail.TransferRecord{}, ErrAddressTransfer
+	}
+	if !s.receivingPolicyMatches(verified.Native) || !receivingScopeMatches(record, verified.Native) || !receivingSourceCountMatchesPolicy(s.receivingPolicy, len(verified.Sources)) {
+		return directorymail.TransferRecord{}, ErrTransferReceivingCoverage
 	}
 	sources := map[string]VerifiedWithdrawalSource{}
 	for _, observation := range verified.Sources {
@@ -94,6 +98,9 @@ func (s Store) RecordAddressWithdrawal(ctx context.Context, record directorymail
 	if !p.Applied || p.Mailbox.OwnerAnchor != record.FromOwner || record.FromKind == "additional" && p.Resource.Kind != "additional" || p.Resource.Version != record.FromMailboxVersion || p.Resource.DefaultAddress != record.RemainingDefault || p.Revision != verified.Revision || p.Fingerprint != verified.Fingerprint || p.Epoch != verified.AuthorizationEpoch {
 		return directorymail.TransferRecord{}, ErrAddressTransfer
 	}
+	if !receivingProjectionMatches(p, verified.Native) {
+		return directorymail.TransferRecord{}, ErrTransferReceivingCoverage
+	}
 	retained := false
 	for _, address := range p.Resource.Addresses {
 		if address.Address == record.Address && address.Version == record.FromClaimVersion && address.State == "retained" && address.Kind == "alias" && address.OperationState == "complete" {
@@ -123,7 +130,7 @@ func (s Store) RecordAddressWithdrawal(ctx context.Context, record directorymail
 	if defaultVersion == "" {
 		return directorymail.TransferRecord{}, ErrAddressTransfer
 	}
-	if err = verifyWithdrawalSources(ctx, tx, record, defaultVersion, sources); err != nil {
+	if err = s.verifyWithdrawalReceiving(ctx, tx, record, defaultVersion, sources, verified.Native); err != nil {
 		return directorymail.TransferRecord{}, err
 	}
 	// Reconstruct only an identical operation, never substitute a new target
@@ -144,19 +151,10 @@ func (s Store) RecordAddressWithdrawal(ctx context.Context, record directorymail
 		return directorymail.TransferRecord{}, err
 	}
 	body, _ := json.Marshal(record)
-	versions := make([]withdrawalSourceVersion, 0, len(verified.Sources))
-	for _, observation := range verified.Sources {
-		state := observation.State
-		version := withdrawalSourceVersion{SourceID: state.SourceID, Generation: state.Generation, Fingerprint: state.Fingerprint, IdentityFingerprint: observation.IdentityFingerprint, Revision: state.Revision, Sequence: state.Sequence, ClosedBindings: []IngressRouteBinding{}, RemainingDefaultRule: observation.RemainingDefaultRule}
-		for _, binding := range state.Bindings {
-			if binding.Address == record.Address {
-				version.ClosedBindings = append(version.ClosedBindings, binding)
-			}
-		}
-		versions = append(versions, version)
+	versionJSON, err := receivingUnionForPolicy(s.receivingPolicy, withdrawalVersions(verified.Sources, record.Address), verified.Native, nil, record)
+	if err != nil {
+		return directorymail.TransferRecord{}, err
 	}
-	sort.Slice(versions, func(i, j int) bool { return versions[i].SourceID < versions[j].SourceID })
-	versionJSON, _ := json.Marshal(versions)
 	if _, err = tx.ExecContext(ctx, `INSERT INTO mail.address_transfer_proof(id,operation_id,address,from_owner,from_mailbox,from_claim_version,to_owner,to_mailbox,record,authorization_epoch,projection_fingerprint,source_versions)
 	 VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, record.ProofID, record.OperationID, record.Address, record.FromOwner, record.FromMailbox, record.FromClaimVersion, record.ToOwner, record.ToMailbox, body, p.Epoch, p.Fingerprint, versionJSON); err != nil {
 		return directorymail.TransferRecord{}, err
@@ -227,13 +225,16 @@ func verifyWithdrawalSources(ctx context.Context, tx *sql.Tx, record directoryma
 	if !defaultPublished {
 		return ErrAddressTransfer
 	}
+	return withdrawalSourcesSettled(ctx, tx, record.Address)
+}
+func withdrawalSourcesSettled(ctx context.Context, tx *sql.Tx, address string) error {
 	var unsettled bool
-	err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM mail.ingress_binding WHERE address=$1 AND closed_sequence IS NULL)
+	err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM mail.ingress_binding WHERE address=$1 AND closed_sequence IS NULL)
 	 OR EXISTS(SELECT 1 FROM mail.ingress_route_operation o JOIN mail.ingress_route_state s USING(source_id)
 	 WHERE o.state IN('prepared','issued','superseded') AND o.expected_revision>=s.revision)
 	 OR EXISTS(SELECT 1 FROM mail.cloudflare_rule WHERE address=$1 AND rule_id IS NOT NULL)
 	 OR EXISTS(SELECT 1 FROM mail.cloudflare_rule_operation WHERE address=$1 AND state IN('prepared','issued','superseded'))
-	 OR EXISTS(SELECT 1 FROM mail.forward_rule WHERE address=$1 AND state NOT IN('removed','cancelled'))`, record.Address).Scan(&unsettled)
+	 OR EXISTS(SELECT 1 FROM mail.forward_rule WHERE address=$1 AND state NOT IN('removed','cancelled'))`, address).Scan(&unsettled)
 	if err != nil {
 		return err
 	}

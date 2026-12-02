@@ -139,6 +139,7 @@ try{
  if(nativeMode){
   financeBridge=spawn('ssh',[...sshArgs,'-o','ExitOnForwardFailure=yes','-N','-R',`${financeRemote}/bridge/relay.sock:127.0.0.1:${local}`,'whl@finance.hlong.wang'],{stdio:['ignore','ignore','pipe']});financeBridge.stderr.on('data',b=>appendFileSync(report+'.finance-bridge.log',b,{mode:0o600}));
   const deadline=Date.now()+60000;let socket=false;while(Date.now()<deadline){if(financeBridge.exitCode!==null||financeBridge.signalCode!==null)throw Error('finance source tunnel stopped');const check=spawnSync('ssh',[...sshArgs,'whl@finance.hlong.wang',`test -S ${financeRemote}/bridge/relay.sock`],{timeout:20000});if(check.status===0){socket=true;break}await delay(1000)}assert.ok(socket,'finance source tunnel unavailable');
+  if(nativeWebhook)ssh('whl@finance.hlong.wang',`umask 077; cat > ${financeRemote}/bridge/notify-origin`,{input:Buffer.from(notifyOrigin)});
   ssh('whl@finance.hlong.wang',`umask 077; touch ${financeRemote}/bridge/relay-ready`);
   await waitNativeFile(`${financeRemote}/bridge/routes-ready`,'route intent',300000);out.checks.push('finance-route-operation-confirmed');await save();
  }
@@ -269,7 +270,7 @@ finally{
  }
  if(osaNotifySSH&&osaNotifySSH.exitCode===null&&osaNotifySSH.signalCode===null){osaNotifySSH.kill('SIGTERM');if(!await closed(osaNotifySSH,10000))out.errors.push('OSA notification forward shutdown unknown');}
  if(financeCreated&&(!native||nativeCode!==null)){
-  try{ssh('whl@finance.hlong.wang',`rm -f ${financeRemote}/vps-public.json ${financeRemote}/bridge/fixture-mounted ${financeRemote}/bridge/relay-ready ${financeRemote}/bridge/routes-ready ${financeRemote}/bridge/public-ready.json ${financeRemote}/bridge/public-ready.json.new ${financeRemote}/bridge/abort ${financeRemote}/bridge/relay.sock ${financeRemote}/bridge/notify.sock ${financeRemote}/bridge/notify-cert.pem`);out.cleanup.push('finance-private-inputs');}catch{out.errors.push('finance private input cleanup unknown');}
+  try{ssh('whl@finance.hlong.wang',`rm -f ${financeRemote}/vps-public.json ${financeRemote}/bridge/fixture-mounted ${financeRemote}/bridge/notify-origin ${financeRemote}/bridge/relay-ready ${financeRemote}/bridge/routes-ready ${financeRemote}/bridge/public-ready.json ${financeRemote}/bridge/public-ready.json.new ${financeRemote}/bridge/abort ${financeRemote}/bridge/relay.sock ${financeRemote}/bridge/notify.sock ${financeRemote}/bridge/notify-cert.pem`);out.cleanup.push('finance-private-inputs');}catch{out.errors.push('finance private input cleanup unknown');}
  }
  let destinationSafe=!destinationIssued;
  out.awaiting_user=false;

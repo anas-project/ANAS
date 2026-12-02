@@ -191,7 +191,7 @@ func (c *mailCoordinator) reconcileMailbox(ctx context.Context, ref identity.Mai
 	}
 	sourceErr := c.synchronizeSources(ctx, map[string]string{ref.ID: projection.Revision})
 	var publicPending forwardPublicPending
-	if sourceErr != nil && (!errors.As(sourceErr, &publicPending) || !onlyForwardPending(sourceErr)) {
+	if sourceErr != nil && (!errors.As(sourceErr, &publicPending) || !onlyForwardPending(sourceErr)) && !onlyActivationSourcePending(sourceErr) {
 		return c.failProjection(ctx, projection, "source-routes-unconfirmed")
 	}
 	// Network reconciliation cannot replace the final directory freshness test.
@@ -293,14 +293,44 @@ func (c *mailCoordinator) reconcile(ctx context.Context) error {
 	}
 	return firstErr
 }
+
+// reconcilePublicationCycle is shared by the periodic and directory-event
+// paths. The publication31s context and its existing independent failure3s tail
+// precede the full reconciliation45s window. The outer80s is a work deadline,
+// not a bound on every original independent negative tail or filesystem call.
+// A directory cursor is committed only after both observations succeed, inside
+// that same reconciliation window; publication failure never acknowledges it.
+func (c *mailCoordinator) reconcilePublicationCycle(ctx context.Context, commit func(context.Context) error) error {
+	publicationBudget, cycleBudget := 31*time.Second, 80*time.Second
+	if source, ok := c.sources.(*ingressRuntime); ok && source != nil && source.directPolicy != nil {
+		publicationBudget, cycleBudget = 61*time.Second, 110*time.Second
+	}
+	outer, stop := context.WithTimeout(ctx, cycleBudget)
+	defer stop()
+	work, cancel := context.WithTimeout(outer, publicationBudget)
+	var publicationErr error
+	if source, ok := c.sources.(interface{ ObservePublicationBindings(context.Context) error }); ok {
+		publicationErr = source.ObservePublicationBindings(work)
+	}
+	cancel()
+	reconcile, done := context.WithTimeout(outer, 45*time.Second)
+	defer done()
+	err := errors.Join(publicationErr, c.reconcile(reconcile))
+	c.recordResult(err)
+	if err != nil {
+		return err
+	}
+	if commit != nil {
+		return commit(reconcile)
+	}
+	return nil
+}
+
 func (c *mailCoordinator) loop(ctx context.Context) {
 	ticker := time.NewTicker(15 * time.Second)
 	defer ticker.Stop()
 	for {
-		work, cancel := context.WithTimeout(ctx, 45*time.Second)
-		err := c.reconcile(work)
-		cancel()
-		c.recordResult(err)
+		_ = c.reconcilePublicationCycle(ctx, nil)
 		select {
 		case <-ctx.Done():
 			return

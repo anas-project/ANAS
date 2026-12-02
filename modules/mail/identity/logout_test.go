@@ -41,6 +41,35 @@ func TestRPLogoutUsesVerifiedDiscoveryAndFixedCallback(t *testing.T) {
 	}
 }
 
+func TestSharedOIDCPolicyLogoutBindsIssuerSubjectAndOriginalCutoff(t *testing.T) {
+	f, o := newOIDCFixture(t)
+	cutoff := time.Now().Add(-10 * time.Minute).Truncate(time.Second)
+	claims := func() map[string]any {
+		return map[string]any{"iss": f.server.URL, "aud": "mail", "sub": testAnchor, "iat": time.Now().Unix(), "jti": "policy-event", "sub_id": map[string]any{"format": "iss_sub", "iss": f.server.URL, "sub": testAnchor}, "events": map[string]any{"http://schemas.openid.net/event/backchannel-logout": map[string]any{}, "https://schemas.openid.net/secevent/caep/event-type/session-revoked": map[string]any{"initiating_entity": "policy", "event_timestamp": cutoff.Unix()}}}
+	}
+	verified, err := o.VerifyLogout(t.Context(), signedToken(t, f.key, claims()))
+	if err != nil || !verified.PolicyCutoff.Equal(cutoff) {
+		t.Fatal("original policy boundary was replaced by delivery time", err)
+	}
+	for _, change := range []func(map[string]any){
+		func(c map[string]any) { c["sid"] = "scope-must-be-subject-wide" },
+		func(c map[string]any) { c["sub_id"].(map[string]any)["sub"] = "another-subject" },
+		func(c map[string]any) { c["sub_id"].(map[string]any)["iss"] = "https://other.test" },
+		func(c map[string]any) {
+			c["events"].(map[string]any)["https://schemas.openid.net/secevent/caep/event-type/session-revoked"].(map[string]any)["event_timestamp"] = time.Now().Add(time.Hour).Unix()
+		},
+		func(c map[string]any) {
+			c["events"].(map[string]any)["https://schemas.openid.net/secevent/caep/event-type/session-revoked"].(map[string]any)["initiating_entity"] = "user"
+		},
+	} {
+		c := claims()
+		change(c)
+		if _, err := o.VerifyLogout(t.Context(), signedToken(t, f.key, c)); err != ErrAuthentication {
+			t.Fatal("invalid policy event accepted")
+		}
+	}
+}
+
 func TestOIDCBackchannelLogout(t *testing.T) {
 	f, o := newOIDCFixture(t)
 	base := func() map[string]any {

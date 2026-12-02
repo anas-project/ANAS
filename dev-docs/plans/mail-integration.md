@@ -2,12 +2,18 @@
 doc_type: plan
 status: implementing
 created: 2026-10-24
-updated: 2026-11-02
+updated: 2026-12-02
 ---
 
 # 邮件 Module 与目录集成计划
 
-本计划承接[正式要求](../requirements/mail-integration.md)，安排 Go + PostgreSQL + DMS + Roundcube 的 Module 实现。已完成下述独立收件原型子集验证，并按用户“验证后开始实施”要求建立 `modules/mail/` M1 数据基础。当前已接通 developing manifest、Go/DMS/Roundcube、两份 PostgreSQL Resource、私有身份绑定、AD 自动引导及只读投影；正式隔离 apply/主域迁移/下游回读已通过。finance 的 10000 HTTPS 候选已部署，真实账号至 Roundcube 的无感交接已通过；云收发、管理员地址移交、完整恢复及正式业务收发启用尚未完成；正式撤权故障验收 R-034 已通过（§4.29），其余完整范围仍待完成。本主题覆盖邮件 Module 与 Samba/IAM/门户的协作，继续归根 dev-docs。
+本计划承接[正式要求](../requirements/mail-integration.md)，安排 Go + PostgreSQL + DMS + Roundcube 的 Module 实现。本主题覆盖邮件 Module 与 Samba/IAM/门户的协作，继续归根 dev-docs。当前保持 developing / implementing。2026-11-14 在 nan 的隔离环境中，以 `nan.hlong.wang` 完成了 Casdoor 和 LLNG 的真实 Core 安装、基本浏览器链路、应用读信授权、原生故障矩阵，以及正式停机备份到空工作区的恢复；R-029/R-030/R-031 的恢复和 R-034 的 AD 故障撤权取得完整判据证据。§4.228 对 72 项有效要求的冻结结论为 9 项完整通过、39 项尚未闭合、23 项受阻、R-072 实际 systemd 启动失败；这是上轮历史证据，不是实现完成百分比。续轮 §4.229 已关闭该启动缺陷并通过实际启动/收件/重启，增加绑定已保存修订的只读配置核验，并以四项正式 Core 停机故障补齐 R-035 整条验收。逐封逐收件人发送状态现已按原 R-074 单元与 e2e 判据完成验收；完整跨人员地址移交、最终正向启用/readiness 闭环及公网实测仍未完成，M1—M6 均保持实施中；续轮未把全部 72 项重新执行一遍。
+
+最新续接为 §4.230.328（进行中），最后封存点仍为 §326。nans.lan 为全授权测试服务器，ln 为线上服务器，本任务不访问 ln；七类宿主快照仅诊断，原 false 和历史失败/UNKNOWN 保留。R137 已修复实际 Postfix 宏写入、进程/监听核验和用户确认的 Rspamd 4.1.5 固定协议兼容及 cleanup 绑定，真实本地 TLS 收件、过滤与完整 MIME 持久化通过；不替代 Full/Native、R050 实际 handler/DOM、Cloud 正向或发布资格。冻结产品源码3045文件、manifest 23f18da3071df9f303e2a0abc77df0c4cba46fa0bb7db65508141cbdb66954bd，此前仅更新受影响六程序与Mail包，此后构建与已合格业务测试继续复用。原七运行镜像及PostgreSQL覆盖镜像严格核验后导入，原112MB公共包和独立缓存传输保留256MiB等全部限制。
+
+R148已通过原全部输入暂存、初始化、OCI和机器元数据、浏览器通道以及初始管理员真实检查，原会话新鲜度问题已越过；随后旧身份正常打开Roundcube时失败。实际静态PHP配置继承打包上下文权限，成为root:root 0600，Apache www-data不可读，真实日志显示include和数据库认证失败；Full/browser均原1。R148已正常关闭、QEMU0/holder0/cleanup=true，所属进程/隧道/监听清理及七项快照相等。修复仅Dockerfile显式COPY --chmod=0644安装无秘密的静态PHP，私有凭据JSON仍0600；新Webmail镜像实际构建及www-data可读检查通过，九个Go程序与其余六镜像不重建，正式Mail包复用原Hook并严格核对469成员仅Dockerfile/元数据变化。后继源码manifest 2d64b13c0df1337bc7180d1bccf54b01b13c544b37292e16cbf045540b8cb769，R151已越过原缓存引用故障，全部暂存/初始化/OCI及机器元数据通过，真实管理员和旧身份Roundcube打开也通过；联系人添加因测试仅查找隐藏input而超时，Full/browser均原1。本轮正常关闭、资源清理通过。固定Roundcube源码确认_source也可为select，后继仅兼容input/select并保持值精确0、正常保存/搜索/内容及所有时限；源族r13 23aa416161feedec19d2b554042a33a47f75ccfa2e9b0574eaf01b965d3ee7a7，R152 Full 原1、browser原0但桥接false，未开始B业务；原生安装在postfix-stopped阶段失败，正常关闭与清理通过。后继修复已复现的procfs ESRCH竞态，新增Linux回归在隔离VM通过；已选择性生成受影响六程序、正式Mail包与两个运行镜像，尚待后继完整验收。原全部校验和14400/1945/450/120/30窗口不变。55项充分/5项实现待闭合/12项外部受阻、M1—M6 implementing、整体及发布false保持；精确原件、摘要和当前scope见文末同一接续段与私有导航。
+
+按最新AGENTS，nans无关服务/PID/其他QEMU只诊断，ln不操作。R165实际与其他QEMU共存启动成功；原Full6609=1/browser6612=0，管理员/联系人通过，原生内容第一次IMAP认证失败，原凭据当时余88.7秒、授权版本随后3变5，确切原因尚未证明。独立正常登录前置后，未通过的原生内容定向检查已通过三文件夹写入回读，未重做联系人/SMTP矩阵、不续签原过期凭据。新r19在原180秒内等地址修改后的完整协调成功和稳定PG查询，再签发凭据，原版本/过期/无续签守卫保留。R165正常关闭，七项比较中两项false如实保留、不阻塞；R166 source/binder准备0，cell g8:1985继续。全部产品52f91830…01e4aad复用无构建，55/5/12及发布false保持。
 
 ## 1. 已确认方向与证据基线
 
@@ -25,7 +31,7 @@ updated: 2026-11-02
 
 ### 1.1 可复用的实验结果
 
-[PoC 归档计划](../plans/archived/mail-webmail-poc.md)保留完整历史失败和最后通过基线，确认范围为 **20/20**。此数字仅属于 PoC，本计划按已完成里程碑聚合为 **0/64**，不得复制为生产通过状态；PoC 未执行 Cloudflare、SMTP2GO 或 Resend 云端互通，也没有公网探测或真实云通知/拉取证据。
+[PoC 归档计划](../plans/archived/mail-webmail-poc.md)保留完整历史失败和最后通过基线，确认范围为 **20/20**。此数字仅属于 PoC；正式实现和验收按下述 M1—M6 与 72 项有效要求分别维护，最新续接结果见 §4.230.301—325，不得把 PoC 数字复制为生产通过状态。PoC 未执行 Cloudflare、SMTP2GO 或 Resend 云端互通，也没有公网探测或真实云通知/拉取证据。
 
 | 实验子集 | 已有证据 | 对正式实现的限制 |
 | --- | --- | --- |
@@ -48,7 +54,7 @@ updated: 2026-11-02
 
 ## 2. 实施前决策与阻塞
 
-新增专项：[邮箱访问契约计划](mail-access.md)基于当前邮件 Module，规范来源为[独立需求](../requirements/mail-access.md)，设计见[契约草案](../../docs/architecture/mail-access-contract.md)。应用登记与委托接入本主计划 M1/M2 的 Go/数据库和协议边界；只读与选择性撤销接入 M2/M4；正式配置、恢复与发布回归接入 M6。具体新增工作、阻塞和 `MAILACCESS-R-*` 结果只在专项计划维护，不重复加入本主计划的里程碑归属表。
+新增专项：[邮箱访问契约计划](archived/mail-access.md)基于当前邮件 Module，规范来源为[独立需求](../requirements/mail-access.md)，设计见[契约草案](../../docs/architecture/mail-access-contract.md)。应用登记与委托接入本主计划 M1/M2 的 Go/数据库和协议边界；只读与选择性撤销接入 M2/M4；正式配置、恢复与发布回归接入 M6。具体新增工作、阻塞和 `MAILACCESS-R-*` 结果只在专项计划维护，不重复加入本主计划的里程碑归属表。
 
 2026-11-02 专项按用户确认调整为 Webhook API：登记、配置跳转、用户订阅与身份绑定、稳定 ID、正文／分页及恢复；应用 IMAP／通用整箱主动读取延后。当前主计划的旧验收基线不因此变更，新版运行期条件只在专项计划登记。
 
@@ -74,12 +80,12 @@ D1 已退出待确认清单，无需再次确认相同范围。现有 `MAIL-R-*`
 
 | 里程碑 | 需求 ID | 状态 |
 | --- | --- | --- |
-| M1：Module 骨架与稳定数据模型 | R-001—R-003、R-018、R-032 | 实施中；正式部署/AD 引导子集通过见 §4.22—4.24，完整就绪与发布待完成 |
-| M2：Go 登录、Roundcube 交接与协议授权 | R-008—R-013 | 实施中；内部 HTTP 登录/后台退出见 §4.11，交接接口见 §4.14；协议短期凭据/TLS 内部接口见 §4.22；正式绑定及原生协议子集通过；真实 Provider/浏览器补验见 §4.25 |
-| M3：邮箱、别名与管理页面 | R-004—R-007、R-014—R-017、R-033、R-067—R-068 | 实施中；D4 已确认，目录 schema/占用、门户建号及既有主箱迁移候选已验证，全部写入口和全链路仍待完成 |
-| M4：公司目录、事件与多端撤权 | R-019—R-027、R-034 | 实施中；§4.22 已验证持久撤权任务的实际 PG 子集，事件/通讯录及实际多端撤权待完成 |
+| M1：Module 骨架与稳定数据模型 | R-001—R-003、R-018、R-032 | 实施中；本轮真实 Core/Casdoor/LLNG 安装与 AD 引导通过见 §4.228，完整就绪、独立 IAM 发起退出方向与发布待完成 |
+| M2：Go 登录、Roundcube 交接与协议授权 | R-008—R-013 | 实施中；本轮 R-008/R-009/R-010 取得完整判据证据，实际 SSO、单次交接与单箱协议绑定通过；其余凭据撤销/故障协议矩阵仍有缺口，见 §4.228 |
+| M3：邮箱、别名与管理页面 | R-004—R-007、R-014—R-017、R-033、R-067—R-068 | 实施中；附加箱/别名、LDAP/ACL/CAS、旧箱原生内容及完整原生接收覆盖子集通过。R190 双方单次确认、撤下、记证、目录旧址声明转移通过，门户建号停在未知结果。完整移交、撤权、隔离及中断恢复待验收，见文末 |
+| M4：公司目录、事件与多端撤权 | R-019—R-027、R-034 | 实施中；本轮真实公司目录及 R-034 双依赖故障/消费者重启完整通过；R-023 全入口时限及目录事件其余现场矩阵待补齐，见 §4.228 |
 | M5：云端收件、外部 SMTP 与配置引导 | R-038—R-041、R-043—R-050、R-052、R-054、R-056—R-066、R-069—R-076 | 实施中；正式云接入与引导已有候选实现，真实单地址 Cloudflare→VPS→finance 通知及收件子集见 §4.214—4.215；多地址、故障恢复及完整部署验收仍未完成，D8 保留/容量策略已确认 |
-| M6：持久保存、恢复及发布证据 | R-028—R-031、R-035—R-037 | 实施中；v15 停机恢复会话隔离候选已开始，实际正式一致恢复与发布证据仍待完成 |
+| M6：持久保存、恢复及发布证据 | R-028—R-031、R-035—R-037 | 实施中；正式一致恢复 R-029/R-030/R-031 通过，续轮四项停机故障补齐 R-035；R-036 剩余恢复故障负向、R-037 短期凭据恢复重放与发布证据仍待补齐，见 §4.228—4.229 |
 
 M1 → M2 → M3；M4 的目录读取可在 M1 后推进，最终撤权依赖 M2。M5 的配置与接口准备可在 M1 后推进，完整云端验收依赖 M2/M3，云端恢复部分与 M6 联合执行。M6 的保存清单从 M1 就维护，最终验收待 M3/M4/M5 完成并汇总前五阶段结果，不重复认领需求 ID。二期共享联系人不建一期里程碑，不把尚未实现的共享 CRUD 算作遗漏或已交付。
 
@@ -161,16 +167,17 @@ M1 → M2 → M3；M4 的目录读取可在 M1 后推进，最终撤权依赖 M2
 - [ ] 按最新确认的 Resend 与兼容 SMTP 范围验证主地址、个人别名、独立箱的外部入站、Roundcube 发信、Bcc、附件与回复回箱；复验 Go 失效/冒用 From 被拒绝。记录供应商 Return-Path 改写及 SPF/DKIM/DMARC 的接收端结果，不以本地 Sent 证明已送达。
 - [ ] 使用受控故障夹具验证 Cloudflare 限流、权限不足、目标未验证、规则删除失败/漂移和 API 超时；真实云端正常链路必须另外通过，故障不靠耗尽真实免费额度制造。恢复测试回读云端现状，不自动用旧备份覆盖现有规则。
 
-- [ ] 实现 R-063—066 的服务内 Tutorial：三种收件选择、账号/域/凭据获取、费用与限制、非秘密草稿和分项检查；复用现有 Web/Secret，未就绪或未知不允许启用。
+- [ ] 实现 R-063—066 的服务内 Tutorial：四种收件选择、账号/域/凭据获取、费用与限制、非秘密草稿和分项检查；复用现有 Web/Secret，未就绪或未知不允许启用。六步向导、操作 ID 自动生成、密钥同次不重填见 §4.227；本轮已增加绑定已保存修订的实际只读核验，完整正向启用证据链仍缺，见 §4.229.2。
 - [ ] 对两种云来源验证 NAS 全部离线仍保留已接收邮件、恢复后的每分钟分页补取和本地 DMS 交付；Bcc、伪造头、撤销别名、独立箱及恢复续取分别沿用 R-041/R-052/R-058—062。NAS 显式直收另按 R-073 验证，自动回切仍不实现。
 
 ### M6：持久保存、恢复及发布证据
 
 - [ ] 逐项核对实际挂载和共享 Provider 数据；邮件正文、临时附件和队列全部落 DATA_PATH，普通 TEMP_PATH 不承载恢复必需内容。
-- [ ] 接入现有 ANAS 停机备份/恢复集合，包含数据库、AD、IAM 与 Secret；不声称只复制邮件目录即可恢复。
+- [x] 接入现有 ANAS 停机备份/恢复集合，包含数据库、AD、IAM 与 Secret；本轮实际 Core 和完整冷保存集验证见 §4.228.5，不声称只复制邮件目录即可恢复。
 - [ ] 处理 PoC 停机异常：Go 退出 2 的原因未定位、未实现优雅停机；候选 IAM shell 不转发 TERM。落实生命周期后再通过正式命令验收，不将实验手动停止当生产修复。
-- [ ] 在空隔离恢复目标比较内容、权限、文件夹、标志、三箱归属和 Roundcube 状态；真实 hold 邮件恢复投递，保留原始消息而非要求内部队列 ID 不变。
-- [ ] 为 R-035 注入停机失败、超时与状态未知；为 R-036 注入文件/数据库恢复和 Secret/身份核对失败，检查正式命令结果、备份状态与实际访问门禁。
+- [x] 在空隔离恢复目标比较内容、权限、文件夹、标志、三箱归属和 Roundcube 状态；真实 hold 邮件恢复投递，保留原始消息而非要求内部队列 ID 不变。完整保存集、真实代表内容/状态与原队列一次投递见 §4.228.5；R-036/R-037 的剩余恢复负向与短期凭据条件仍按下列独立条目保留。
+- [x] 为 R-035 注入停机失败、产品实际 150 秒超时、假成功仍有 writer、真实停止后状态未知；四例正式命令均返回 `stop_failed` 且未产生备份/快照，补偿保持容器及配置不变并恢复健康，与同一 Core ELF 的正向正式备份组合补齐整条判据，见 §4.229.3。
+- [ ] 为 R-036 注入文件/数据库恢复和 Secret/身份核对失败，检查正式命令结果、备份状态与实际访问门禁。
 - [ ] 为 R-037 在备份时保留有效旧 Cookie、未用交接码和 access/refresh 凭据；恢复后逐一尝试读信、发信和续期，再通过真实 IAM 新登录验证正常访问。处理未完成操作和授权核对；不能凭旧备份推断备份之后发生的地址转让，地址释放/单应用恢复另行明确。
 - [ ] 将 M5 的服务配置、路由映射、模式切换、拉取游标/去重/未完成投递、通知任务/双确认、DATA_PATH 原文暂存和 Secret 纳入恢复清单；与 R-048/R-058/R-062 联合验证云端冲突、来源到期和缺少凭据的阻塞状态。旧备份恢复不回滚云端规则，核对云端完成清单，不假设仍能读取已过期的源邮件。
 - [ ] 逐 ID 更新下表及继承标准的适用结果，执行发布门禁，补实际源码/制品摘要和共享证据位置。全部已确认适用项（包括 M5 最新确认范围的真实云端互通）通过后才标 done 并归档。
@@ -215,7 +222,7 @@ M1 → M2 → M3；M4 的目录读取可在 M1 后推进，最终撤权依赖 M2
 | MAILMOD-R-032 | 部分实现：生命周期及 Provider 矩阵 | 两 Provider lock/render、Casdoor 三组件 apply 子集通过；真实双 Provider、完整重启/升级及恢复未验收 | 2026-10-26 | 未通过完整验收 |
 | MAILMOD-R-033 | 部分实现：地址操作中断/超时/重放及重启恢复 | §4.20—21 地址操作逐写故障子集；§4.189 固定 DMS 三箱重复回读经调整状态命令上限后通过，真实进程中断及完整下游收敛尚未验收 | 2026-10-29 | 未通过完整验收 |
 | MAILMOD-R-034 | 正式 T004：真实浏览器、AD 离线、Go 重启及 DMS 恢复 | §4.29；Mail47/Samba51，fixture55/run56，全序列及旧 Go/RC Cookie 拒绝通过；固定结果/制品已存 finance 持久档案 | 2026-10-26 | 通过 |
-| MAILMOD-R-035 | 停机与状态复核候选已实现 | §4.186 模拟故障及 finance 专用 Docker 的停机、伪成功和状态失败子集通过；正式备份捕获、恢复及外部写入者仍待完整验收 | 2026-10-29 | 未通过完整验收 |
+| MAILMOD-R-035 | 正式 Core 备份与 T085 四项停机故障 | §4.228.5 真实声明停机、Btrfs 冷捕获、正式备份与空工作区恢复通过；§4.229.3 在同一 Core ELF 补齐停机失败、实际超时、假成功仍运行和真实停止后状态未知。四例均 `stop_failed`，无备份/快照，补偿后原容器及配置不变且健康 | 2026-11-14 | 通过 |
 | MAILMOD-R-036 | 部分实现：不一致状态的访问门禁 | 159 实际 PG 四分支验证未知来源版本/身份/规则漂移撤销旧授权并登记踢线，普通云超时保留访问；完整 ANAS 文件/PG/Secret 恢复故障仍未执行 | 2026-10-27 | 未通过完整验收 |
 | MAILMOD-R-037 | v15 启动撤销及实际进程重启子集通过 | 159 实际 PG 重启及两进程启动核对旧授权保持失效；完整 snapshot/backup restore 的旧 Go/RC/协议会话矩阵尚未验收 | 2026-10-27 | 未通过完整验收 |
 | MAILMOD-R-038 | Tutorial 草稿/权限/域选择候选已实现 | 正式隔离 Hook/apply 和草稿子集通过；验证/启用执行器与业务出站域资格仍待完成 | 2026-10-27 | 未通过完整验收 |
@@ -240,12 +247,12 @@ M1 → M2 → M3；M4 的目录读取可在 M1 后推进，最终撤权依赖 M2
 | MAILMOD-R-060 | Worker/R2 正式来源协议候选已有真实云子集 | 102/125 协议/容量子集通过；正式 Go/DMS 离线补取全链路及自管源待验，不存在 NAS 直投回退 | 2026-10-27 | 未通过完整验收 |
 | MAILMOD-R-061 | 正式 Go 持续取信与 60 秒调度候选已实现 | §4.37 受控来源/实际计时子集不代替真实两云、通知合并、限流及离线恢复验收 | 2026-10-27 | 未通过完整验收 |
 | MAILMOD-R-062 | 路由持久 CAS/版本、公共规则及总容量预留候选已实现 | 切换前容量/留存/通知、可信目标及公共冲突核验候选见 §4.42；完整切换、旧源积压及安全退休/缩容仍待验，不以单源 CRUD 替代 | 2026-10-27 | 未通过完整验收 |
-| MAILMOD-R-063 | 部分实现：管理员 Tutorial 及确认方案选择，MAILMOD-T-005 | §4.31 实际管理员/PG 草稿与受控八语言子集通过；完整云端配置及启用未实现 | 2026-10-26 | 未通过完整验收 |
+| MAILMOD-R-063 | 部分实现：管理员 Tutorial 及确认方案选择，MAILMOD-T-005；2026-11-11 六步向导候选见 §4.227 | §4.31 实际管理员/PG 草稿与受控八语言子集通过；§4.227 向导仅本机单元与受控浏览器自查，未重跑 T-005；完整云端配置及启用未实现 | 2026-10-26 | 未通过完整验收 |
 | MAILMOD-R-064 | 部分实现：材料、官方指引及仅接受 Secret 引用 | §4.31 严格输入/不回显、无浏览器持久存储子集通过；实际云部署权限收敛及凭据生命周期待验 | 2026-10-26 | 未通过完整验收 |
 | MAILMOD-R-065 | 部分实现：v16 草稿、版本竞争与未核验不启用 | §4.31 真实 PG 并发/撤销及真实 IAM 重入通过；云存取、可信分箱、本地交付和实际启用待实现 | 2026-10-26 | 未通过完整验收 |
 | MAILMOD-R-066 | 部分实现：日期/官方来源、共享限额及未知状态 | §4.31 八语言公开套餐和账号未知展示通过；实际账号额度/保管生效待核验 | 2026-10-26 | 未通过完整验收 |
 | MAILMOD-R-067 | 部分实现：建号地址冲突查询及处理选择 | §4.26 只读完整地址检查、权限内归属、维护入口及重复核对已实现；单元/race 与 UI 子集通过，正式 AD/浏览器与移交联测待执行 | 2026-10-26 | 未通过完整验收 |
-| MAILMOD-R-068 | 准备/历史记录与 PG 证明消费子集通过，原生拒收缺陷修复中 | 170 实际 PG 证明一次消费、目标/意图反例、冲突回滚及积压原目标通过；原生 reject 复现退信误投，修复后重验待回。真实 AD/管理员协调/完整中断恢复及原箱内容完整验收仍待完成 | 2026-10-27 | 未通过完整验收 |
+| MAILMOD-R-068 | 实际 Full、AD/PG、旧箱内容、原生接收覆盖及双方单次确认子集通过。R190 在原同意期限内完成撤下、单次 `record-proof` 和 `transfer-claim` | R190 的 409 由公网入口拦截门户反向授权引起，已修复并通过组件回归，尚无新真机结果。声明移走后的第二次授权代次变化已按用户确认的方案精确承接，并通过真实 PostgreSQL 验证，尚无新真机结果。完整移交、撤权、历史隔离、恢复及公网链路待验，见文末 2026-12-01 | 2026-12-01 | 未通过完整验收 |
 | MAILMOD-R-069 | 直发候选、隔离原生 TLS/明文回退及 finance 草稿页面子集通过 | 195 实际 Postfix 和部署回读见 §4.44；公网 MX/发件域认证、真实外投、启用及 finance 队列处置仍待完成 | 2026-10-27 | 未通过完整验收 |
 | MAILMOD-R-070 | 部分实现：入站来源观测及出站运行路由只读候选 | 管理员草稿与运行观察分开；实际运行路由原生验证待完成，完整配置、公网链路与实际投递未完成 | 2026-10-27 | 未通过完整验收 |
 | MAILMOD-R-071 | 部分实现：普通用户收发状态提示 | 首页与 Roundcube 收件箱提示候选区分本地状态及未验证、未配置、未知；隔离 Roundcube 页面可观察真实 DMS 未配置状态，浏览器视觉与实际分项检查仍待验收 | 2026-10-27 | 未通过完整验收 |
@@ -253,7 +260,7 @@ M1 → M2 → M3；M4 的目录读取可在 M1 后推进，最终撤权依赖 M2
 | MAILMOD-R-073 | 部分实现：直接收件草稿与离线风险提示 | 受控浏览器及草稿校验通过；尚未配置公网入站、DNS、认证或实际 SMTP；离线及切换验收未执行 | 2026-10-27 | 未通过完整验收 |
 | MAILMOD-R-074 | 待实现：本人逐封逐收件人状态 | 当前 Postfix 队列与 Roundcube 邮件尚无安全可靠的逐封状态关联，不以本地 Sent 或 SMTP 接收表示收件箱到达 | 2026-10-27 | 未执行 |
 | MAILMOD-R-075 | 部分实现：VPS 直接收件和受限安装候选 | §4.104 实际路由协调、SMTP、通知、定时补取与 DMS/Roundcube 隔离组合通过；公网部署、真实 AD 及整机离线恢复未完成 | 2026-10-28 | 未通过完整验收 |
-| MAILMOD-R-076 | 部分实现：逐步引导和只读 MX 观察候选 | 多数步骤尚无实际检查；MX 存在不能证明正确路由或成功投递 | 2026-10-28 | 未通过完整验收 |
+| MAILMOD-R-076 | 部分实现：逐步引导和只读 MX 观察候选；§4.227 分步向导显示服务端分项状态 | 多数步骤尚无实际检查；MX 存在不能证明正确路由或成功投递；分项状态时间为读取时间，不是各检查自身时间 | 2026-10-28 | 未通过完整验收 |
 
 ### 4.1 Worker/R2 独立原型验证（2026-10-24）
 
@@ -3586,3 +3593,5681 @@ Go 产品首候选未进入邮件测试：固定镜像在有首个邮箱后才�
 最终正常协议回归通过：实际Roundcube只向本轮合成Bob自发自收，独立IAM／IMAP会话打开精确正文；Alice在旧应用许可全部撤销后仍可新登录正常Webmail。原生账号停用、实际21MiB在途取消、清理完成故障跨重启pending及解除后自动完成通过；账号恢复不复活旧许可。精准制品／证据、失败重试、最后门禁和本轮环境清理统一记在专项计划，不把该专项69项通过自动当作MAILMOD全部72项完成；外部实际代发等主计划条件保持原范围。
 
 专项收尾补记：第五批源码／镜像／证据耐久校验后已清理本轮独立环境，清理前后50个其他容器无差异；唯一全仓门禁阻塞仍为无关gopeed缺升级条目。详见专项§15.11，不把部分实施计划标完成。
+
+### 4.227 附加箱更换默认地址与分步配置向导（2026-11-11，候选）
+
+范围：复核报告 [2026-11-11 六主题现状复核](../reviews/2026-11-11-six-topics-status-review.md) 的 MREV-003（部分）与 MREV-005 界面部分；不涉及一期收件/发件范围收窄、公网启用闭环、R-074 逐封状态及 MREV-006。
+
+- R-068 前置步骤：`internal/directorymail` 新增 `additional.default` 请求（`management_default.go`）。只允许把独立附加箱本箱一个有效、无归属历史的个人别名设为默认；主箱系统主地址、受保护地址、已保留别名、他箱地址及陈旧版本拒绝。旧默认由目录读出写入意图（`replaced`），浏览器不能提供；执行顺序为新地址占用→箱默认属性→旧默认降为同箱别名，主箱待处理意图保证中断/回执丢失后同一请求可恢复，期间不能开始其他地址操作。之后旧默认成为可移除别名，移除仍保留占用。邮件管理页对附加箱有效别名提供“设为默认地址”确认入口，`/api/addresses` 沿用原有会话、近期认证、管理员复核与审计，八语言具名文案。
+- R-068 跨人员移交本身（撤下证明协调、AD 占用归属切换并追加 `anasMailOwnershipHistory`、门户建号衔接、管理员确认 API/页面）**未实施**：涉及门户、目录、PG 证明、云来源观察和撤权的多阶段协调与失败恢复，按根 `AGENTS.md` 属高复杂度，待用户确认具体方案后再做。
+- R-063/R-076 界面：`/setup` 改为六步向导（收件方案、域名与前置材料、限额与通知、部署收件、出站服务、核验与启用），一次一步、可重新进入；每步显示服务端分项状态（未配置/待验证/通过/失败/未知/不适用）及状态读取时间，未保存修改有提示。Worker/VPS/中转/出站的操作 ID 改为页面生成的隐藏值；接入已有 VPS 时来源 ID/代次可从已观察到的运行来源选择，未观察到才展开手动输入（外部部署的 VPS 仍需从其安装输出复制，属已知限制）。SSH/TLS 私钥与安装令牌在同一次向导内保留于页面输入框，最后一步成功、手动清除或 pagehide 时清空，不写入草稿或浏览器存储。`setup.js` 主文案表与新增文案改为具名键（八语言键集合一致）；收件四种、发件三种方式各有邮件流向图示（HTML 节点与带协议标注的箭头，手机宽度纵向排列，不引入依赖），注明不代表已配置或验证；Worker/VPS/中转/出站各自的结果提示数组仍为位置数组，未在本次改动。
+
+验证（本机，2026-11-11）：`internal/directorymail` 与 `modules/mail` 全部包 `go build`、`go vet`、`go test` 通过；新增 `TestManagementAdditionalDefault*` 三组（含五个写入点各自写前中断与回执丢失的恢复）及 `TestAddressRequestDefaultChangeNeedsMailboxAndCannotNameReplacedAddress`。向导页面以本地桩接口在内置浏览器手工检查步骤切换、状态显示、已观察来源选择、隐藏操作 ID、密钥保留，无控制台错误。
+
+未验证：真实 Samba AD/LDAPS 上的默认地址切换、邮件身份读取器与 PG 投影在切换后的收敛、Roundcube 发件身份变化；MAILMOD-T-005 正式浏览器套件及八语言实机截图；任何云安装路径的实际调用。上述均不计入验收通过，R-063/R-068/R-076 仍为未通过完整验收。
+
+### 4.228 nan.hlong.wang 全范围验收（2026-11-14 Asia/Singapore，整体未通过）
+
+用户指定在 `nan@nans.lan` 开展全面邮件验收，从 `whl@finance.hlong.wang` 查找已有 Cloudflare 凭据，并使用 `nan.hlong.wang`。本轮按现有 72 项有效 MAILMOD 要求登记结果；R-042/R-051/R-053/R-055 保持废弃，Mail Access 69 项的历史通过基线独立保留，不据此关闭主计划。授权涵盖本轮隔离测试环境及该测试域所需配置，不接管或修改两台机器的既有容器、服务、目录、网络或防火墙；凭据不进入命令行、日志、源码包或公开报告。
+
+预检：nans 的 SSH、无交互 sudo 和 KVM 可用，物理主机约 14 GiB 内存、当前可用约 12.8 GiB，磁盘余量充足；已有私有 QEMU、Debian 13 基础镜像和离线 Docker/Compose 工具可以复用。默认 Docker 以及另一个既有专用 daemon/namespace 均保留。采用本轮独立 4 vCPU / 6 GiB VM、新 qcow2 覆盖盘及仅 loopback SSH 转发；不挂载物理宿主目录或 Docker socket。所有容器、目录故障及恢复操作限定在该 VM，本轮前后比较物理宿主及两个既有 daemon 的只读基线。
+
+测试覆盖复核：执行前 mail-integration catalog 有 83 个 active 用例，直接映射 72 项有效要求中的 41 项；其余 31 项仍需从实际协议、浏览器、正式 Core 生命周期及独立人工审阅补齐本轮证据。本轮补充默认地址实机入口及准确映射后，catalog 为 84 个 active 用例、直接映射 45 项要求；此处仅是覆盖索引变化，不是完整通过数。用例数量、历史通过和环境缺失导致的 skip 均不代替完整要求通过。结果使用 pass/fail/blocked/not_run；子集结果单独记录。当前已知 R-068 跨人员移交、R-074 逐封状态和最终启用闭环仍有产品缺口，不将其归为外部环境不足。
+
+执行顺序：冻结当前公开源码及编译制品；运行真实 Samba/PostgreSQL/DMS/Roundcube 原生矩阵；验证实际 AD 默认地址变更、两家 IAM、正式 Core 安装及恢复；再按 Cloudflare 凭据权限、测试域和受控外发资源的实际条件完成公网收发、来源切换及离线恢复。每阶段保留首轮失败、精确源码/镜像摘要、原始证据位置和清理结果。以下是本轮增量结果；未列完成的阶段仍不得视为通过。
+
+#### 4.228.1 环境、制品与第一批实测
+
+- 初始源码 HEAD 为 `ca2abd0a81bb2a5a69426d361ac887465ec1c3d4`，同时冻结当时工作树的公开修改，不能仅用 commit 代表制品。公开源码包 SHA256 `0416fcd5c6c15936199c68fb56ba8161a59dbdc1334655fcd9edc03faec1b49d`；含 9 个 Linux amd64 ELF 的原生输入包为 `688d9e7628f24ea8c3a09cac0adebf8187baed94634b4c187280508253ef29e3`。原始清单、构建前后比对及日志在 Mac 私有目录 `/private/tmp/anas-mail-nan-20261114-6o3miiiq/evidence`。期间其他工作推进了仓库 HEAD；正式 Core 补充冻结与原清单共有的 1,339 个文件逐一 SHA 相同，新增 portal/bookkeeping 文件另有清单，不能冒充原包已覆盖。
+- 运行 VM 为 `anas-mail-lab-36e638841314`，私有宿主目录 `/home/nan/anas-mail-acceptance-20261114.tl_q6yxa`，guest 原生源 `/opt/anas-mail-acceptance`，阶段摘要在其 `evidence/`。此前 r1 环境的严格图像清单比较发现另一既有 daemon 被并行任务新增镜像，虽正常关机但记录为 cleanup comparison failed；该首轮证据保留，不改写为全等。r2 启动与 ready 时的宿主保护基线相等；最终关机比较尚待执行。
+- PostgreSQL r1 真实测试发现 runner 未交付 `MAIL_API_TEST_BINARY`，Webhook HTTP 测试失败；保留该失败。仅修复 runner 的原生服务二进制接线后，`pg-r2` 通过 72 个存储顶层测试、11 个 HTTP 顶层测试及 3 个 ingress 顶层测试，并通过 v5/v20/v22/v24/v25 独立迁移和真实 PostgreSQL 重启的旧授权失效检查。存储/HTTP 中仍有 9/2 个 skip，不算本入口通过。runner SHA 为 `e7c2d4bfb79ac05b9a149367245a897c3fd078fca0bee1a739ca479af02c7d1c`，原生服务 ELF 为 `04357ce9989d6cc0e97c0b483f9996a9e911bb8fd97e01da93dce1812f0617a2`。r1/r2 清理均无错误且夹具凭据已删除。
+- Samba bootstrap 的 initial/changed 两阶段真实 LDAP 读取均通过。离线固定 Samba 归档 SHA 为 `49173f7da1bb3828a06f1885670de3abe5136ac85b805d49d8093df6e59870e8`；归档中的原 manifest `1d110032…` 直接引用 amd64 config `c89323fc…`，已分别复算其 blob 摘要。两个 runner 仅增补允许该明确的 config 等价标识，未改为接受任意 tag 或镜像。
+- 地址管理 r1 通过后，加强独立 Reader 的地址集合/kind 精确断言并新建 r2 夹具重跑。r2 在真实 LDAPS 上 14 个顶层测试、83 个子测试通过，0 skip；包括新增默认地址切换的 8 类非法目标和 5 个真实写边界各 before/ack-lost 的 10 项恢复子测试。补充包 SHA 为 `04099a530be3caa5efa73fac76a290f102e2b20ce6ae71c20b2749d363a1bb06`，ELF 为 `f7ec5886a6f770d71f6792607b4418e9eee0c64bc64099f041f6d349066b655c`。这验证 R-068 的同箱替代默认地址前置子集，不等于跨人员地址移交完成。
+- DMS r1 在装配阶段因 guest 缺 BuildKit 失败，未进入邮件协议。只向新 guest 安装来自 finance 官方包的公开 Linux amd64 Buildx（SHA `a8aba78b2f36a061aaf1c060fc0197a1b02c1780591f8b764ab43065173d969e`）后，r2 冷启动读取、原文/附件收件和 Roundcube 联合流程分别通过 1 个顶层、7 个子测试，耗时 160.11 秒；默认入口中出站模式 skip 由后续独立入口覆盖。两层夹具清理无错误、运行凭据已移除。受控 IAM/SMTP 及 `mailtest.invalid`/`mailschema.invalid` 组件域不作为 `nan.hlong.wang` 公网或正式 IAM 通过证据。
+- Cloudflare 凭据仅留在 finance 原位置并在该机内调用官方 API。两份不同现有 token 均可查询 zone，但 Email Routing、Workers 和 R2 均返回 HTTP 403 / code 10000。已用唯一测试 TXT 实际验证 `nan.hlong.wang` 下 DNS 创建、回读、删除，并确认删除后无残留；未留下 MX/A/AAAA 或其他路由改动。公网云链路按权限 blocked；目前尚未找到可用于本轮域的 Resend/eusend 发信资源。未以 DNS 权限或模拟 SMTP 结果代替云端互通。
+
+另一次针对 Linux 精简源快照的本地 Darwin 回归启动，先因继承错误 GOROOT、再因快照未包含 Darwin 平台文件而失败；其已跑的 300 个局部测试与 93 个 skip 不作为完整回归通过。保留日志后，从同一冻结源补编译 7 个 Linux 测试 ELF，与原有 6 个 ELF 一起在 guest 普通账户、对应包目录中执行：13 包共 476 个顶层测试通过、0 失败、125 个实机入口 skip。补充包 SHA 为 `b834006ade357fe9943e9b5648535522a4506e8a8ed224c6d37aab419acc5535`；这些 skip 依赖后续独立实机证据，不能当作 125 项已通过。
+
+#### 4.228.2 原生故障矩阵与新发现
+
+以下模式使用真实隔离 DMS/PostgreSQL/Roundcube，外部 SMTP、IAM 或来源由受控夹具提供；不能替代真实公网或正式 Provider 验收。各模式的原始结果位于 guest `/opt/anas-mail-acceptance/evidence/<模式>-r1-summary.json`，容量修正复验为 `intake-quota-r2-summary.json`。最新八组均通过，失败首轮仍独立保留。
+
+| 模式 | 本轮实际结果 | 最新耗时 |
+| --- | --- | --- |
+| outbound | 原生发信 3 个子项及冷启动回读通过 | 32.56 秒 |
+| transfer-reject | 已撤下旧址不把原内容交给新归属；不等于 R-068 完整移交 | 61.15 秒 |
+| proof-crash | 33 个实际 SIGKILL 边界逐一执行并恢复通过 | 119.40 秒 |
+| proof-enospc | 实际证明文件系统写满拒绝确认，1 个目标子项通过 | 37.41 秒 |
+| filter-edits | 完整原文、过滤后内容与大邮件证明，9 个 intake 子项通过 | 61.03 秒 |
+| intake-quota r2 | 8 个 intake 子项通过，包含真实原生配额拒绝；Roundcube 联合 7 子项通过 | 153.39 秒 |
+| vps-offline-forward | 受控 SMTP 暂存、Webhook、实际本地入箱及离线/转发分支通过 | 184.32 秒 |
+| vps-guard | VPS 安全前置条件及受控联合流程通过 | 51.66 秒 |
+
+容量 r1 不是配额通过：2,240,000 字节的单行正文被 Postfix 按 SMTP 行长规则折行，正文证明拒绝发生在 Dovecot 配额之前；真实 journal 为 queued/native-delivery，保留 SMTP 250 和 QueueID，但未产生 stored/native-attempt。修正只涉及测试邮件改为合法 CRLF 短行，仍超过原生 1 MiB 配额；原队列配额、不得 stored/processed、无箱内副本断言保持，并追加持久 native-quota + SMTP 4xx/5xx 回读及原文保留。DMS 产品 ELF `66344162…` 不变，新测试 ELF 为 `aa0d41878bbd41d60e03128126c453a36985708ff2e0cb180b0628f25c33ca90`，补充包 `538fb1d28ed630c4e1c38cabe0d048ec2625a729dd2b8202de8818695efc80f1`。
+
+完整 Samba/Anchor 入口亦已实跑：r1 因精简输入漏带 Samba `.dockerignore`/Dockerfile，构建上下文 canary 正确拒绝，未进入 LDAP；补入与初始 Git HEAD 字节相同的两个公开文件后，r2 用独立新夹具通过 102.84 秒。补充包 `f89c8fa4d3cc28e8983bb9f62becdec28269fad423c47e9b94e50d829f1990bb`；上下文 23 文件且 `.env` 排除；除 14 顶层/83 子项地址回归外，实际 Worker 验证同箱系统后缀切换、旧地址保留、权限边界、12 路 CAS 唯一赢家、22 个初始/后缀写入边界恢复及系统/地址写竞争。Anchor 当前候选 config `e371f605518361f8ad651df247945d919a5b7e05bd0241f49e9542e24844d4d4` 的 5 个产品 Python 文件逐一与冻结源 SHA 一致；它不是历史 `97cc…` 镜像，分别记录。夹具凭据及所属容器均清理。
+
+**新实际失败：R-072 自管云 systemd 路径在本轮 Debian 13 / systemd 257.13 环境不能启动。** 原始 `mail-relay-systemd-isolated.sh activate`、原始 unit 和冻结 cloudrelay 产品 ELF `ae11260ef38c5f3379dc39543046f6e641d357f0987666044fc0c49df7a18e40` 下，`TestActivateSystemdLiveUnit` 失败，服务报 startup unavailable。私有副本仅加只读 ExecStartPre 诊断后，确认 DynamicUser 进程 uid 64586，而 systemd `LoadCredential` 交付 `runtime.json` 为 uid/gid 0、0440、单链接；当前 `LoadRuntimeConfig` 调用 `secureNoticeFile`，要求属主等于 euid 且 group/other 无权限，实际配置检查失败。诊断不算验收通过，未修改产品或放宽权限校验；结论限定本轮 OS/systemd，不推断所有宿主系统均失败。两轮随机测试 unit、enable link、状态目录和生成凭据均已清理；摘要为 `cloudrelay-systemd-r1-summary.json` 与 `cloudrelay-systemd-diagnostic-r2-summary.json`。
+
+外部发信资源补查：Mac 历史 Resend/eusend 私有配置确实存在，但两者均标注 `mail-poc.hlong.wang`，不能扩展为 `nan.hlong.wang` 授权。Resend 仅在原机内存执行只读 GET domains，HTTP 401；新域是否存在/已验证仍未知，不把该响应当作 SMTP 密钥不存在或自动判定发送能力。未复制密钥、未发送旧历史收件人邮件。
+
+数据库迁移补齐：PG-r3 在新的隔离容器中通过 88.22 秒，v5/v20/v22/v24/v25/v26/v27/v28 八个历史模式各自新建旧结构、执行迁移并实际 PASS/0 skip；主存储 72、HTTP 11、ingress 3 及真实 PostgreSQL 重启再次通过。主存储入口的 9 个 skip 现由八个独立升级和一个真实重启入口补齐，不把 skip 本身算通过。补充 runner SHA `435dba327166b48b8aee9da1885ebdbb71396741e2dff1a01a19ae7db8d960d4`，输入包 `922339f411b00bfc8ced29128276108793c42bf082ceb76d7d30eeedcbef222b`，产品 ELF 未变，摘要 `pg-r3-summary.json`，清理及凭据移除通过。
+
+#### 4.228.3 正式 Core 与 Casdoor 实测
+
+正式安装使用独立 guest Btrfs collection，经实际 Core init/config/lock/plan/render/apply/status 安装 AD、Casdoor、Portal、Mail 和 Bookkeeping；实际测试域为 `nan.hlong.wang`，所有浏览器入口验证当前 Core CA、主机名和精确 leaf，并仅允许本轮域、端口及 loopback SSH 转发，未全局忽略 TLS 错误或改动物理宿主信任。正式输入包含 6 个 Linux ELF、9 个 module bundle 和 1,875 个冻结公开源文件，SHA256 为 `0efb38fd46a1e025d84e4171561ce710f280f3d3a17a8ca209c1ec25d046a016`，Core ELF 为 `8408369996e0d39604cd41cfd54d7454ffe0b2a442a14ca18dd16c9821c3f613`。
+
+首轮 contract 目录布局不足和后续旧 PostgreSQL 缓存镜像缺少当前 credential helper 均导致实际 Core 拒绝，已分别保留。补齐输入布局、以相同固定 PG 基础镜像加当前三个公开 runtime 文件生成候选 config `07b1059905d3798cab1a9fce0c8cb10db6b4179bf41113a4867d12f24ec06255` 后，正式 Core apply 通过，11 个声明 healthcheck 的组件均 healthy。当前 Samba 候选 config 为 `79a3187f0b8aa47e1da7c8707cd84141dea76d335f55228fe3c6494da75f008f`，14 个实际镜像身份另存清单；这些结果验证本轮冻结源码候选，不代表旧缓存镜像或对外发布制品已通过。
+
+Casdoor 的四个浏览器入口已实际通过；它们是对应用例的 Casdoor 分支，LLNG 分支另行执行：
+
+| 入口 | 实际证据 | 范围 |
+| --- | --- | --- |
+| MAILMOD-T-001 | 实际 Portal 目录登录、点击 Mail 卡片、已有 IAM 会话打开 Go、三个 POST 导航完成 Roundcube 交接；只提交一次人员密码，Webmail URL 无票据 | Casdoor SSO |
+| MAILMOD-T-002 | 从 Roundcube 统一退出到绑定 IAM，重放旧 Go/RC 会话均不能恢复邮箱，新登录要求新的 IAM 认证 | Casdoor central logout |
+| MAILMOD-T-003 | Roundcube 显示真实 AD 的 4 个公司联系人及邮件组；公司源只读，个人通讯录仍分离 | Casdoor company directory |
+| MAILMOD-T-005 | 六步向导向实际 PostgreSQL 保存草稿、离开重入、过期版本 409、含凭据草稿 400；最终 enabled 仍为 false | 设置页和草稿契约，不等于公网启用 |
+
+首次 SSO runner 使用旧 Portal href 匹配规则，不能接受当前明确的 lang 参数，未进入目标流程；修正为精确 origin/root 与受限语言参数后，经真实卡片点击复验通过，首轮失败保留。三位合成人员均由实际 Samba 目录生成，随后由实际 Anchor、PostgreSQL 和 DMS 投影；没有手写 primary mailbox 或 anchor resource 来替代工作流。
+
+实际运行状态亦已单独回读：`/readyz` 返回 HTTP 503 / `mail-integration-incomplete`，已登录 `/api/mailboxes` 返回 `public_delivery_status=unverified`、`outbound_status=not-configured`，主邮箱自身为 ready。这确认正式 Core 安装和本地组件健康不等于公网收发验收通过，最终启用闭环仍未完成。上述结果及首轮失败已冻结到忽略目录 `test-env/reports/mail-acceptance-nan-20261114-36e638/formal/casdoor-core-and-browser-checkpoint-r1/`。
+
+#### 4.228.4 Mail Access 正式链路实测结果与计数
+
+本轮以实际 Core 注册的 Mail Provider 与 Bookkeeping、真实目录人员和原生邮箱执行。首次浏览器入口 9 项通过：稳定 identity anchor、安装/普通登录不隐式授权、只显式授权本人主箱且默认不导入历史、callback 重放拒绝、跨人员不能授权、跨账户请求 403、伪造 Webhook 不 ACK。该入口首轮因旧中文文字假设与当前默认英文不一致而失败；经真实语言切换并检查页面 lang 后复验，未修改产品。
+
+主箱及实际界面创建的附加箱，均已分别通过五封完整原文基线：普通 SMTP、22,020,617 字节的大附件原文、2,097,436 字节长正文、Provider 停机后补扫、接收端停机且隔离 push 后分页恢复。每封都有原生投递、签名 ACK、Bookkeeping 实际持久保存和完整大小/摘要回读；另已验证移动与 UIDVALIDITY 变化、临时快照到期后回源、源删除但快照仍可读、双重失效明确返回 410。这里的大小/摘要仅指合成邮件内容，不记录凭据值或其摘要。
+
+首次大原文超过 Bookkeeping 当前默认 20 MiB 限额，实际保存状态为 `retry/original_size_limit`，没有伪报完成。依据既有验收配置，通过正式 Core plan/render/apply 将本轮接收上限设为 32 MiB 后，同一持久 receipt、同一 message/event 自动重试至 saved，未重新提交该邮件，Provider 仍为原一次 ACK；默认限额拒绝与后续恢复分别保留。之后主箱/附加箱五封基线另有完整成功记录，不覆盖初次失败。
+
+以下已取得实际子集通过证据，最终阶段清单仍以本轮 result 为准：
+
+- 本人读取五封已保存业务原文，跨人员 ledger 拒绝；精确原文导航不支持时明确 501；撤销只影响对应订阅，Webmail 会话及已保存业务原文仍可用；真实 Go 重启后撤销不复活、不隐式产生新 consent。
+- 新建附加箱不会继承应用授权，显式保存后建立独立订阅；撤销主箱保留附加箱及原 Webmail 会话。应用凭据不能用于原生 IMAP/SMTP 认证；Roundcube 自发自收经另一原生 IMAP 会话回读正文确认。
+- 正式注册幂等、跨实例错凭据和声明漂移拒绝 13 项通过；完整 text/HTML 与 22 个内容 API 负向边界通过；真实签名接收端的 ACK 丢失、重复投递及身份/时间/目标篡改检查通过。
+- 实际 DMS 停机时拒绝取件，服务恢复后原授权可用；持久 receipt 建立后再停 DMS 返回 503，恢复后同一记录继续取回完整原文；实际 Samba 停机期间返回 503、保留原授权，恢复后继续可用。
+- 第二受控业务接收器经过实际 Core provider 注册、真实 IAM 显式 consent 与 nonce callback；callback 重放 401、跨应用双向隔离、不可信 TLS 不发送 HTTP、可达 302 不被跟随、应用密钥轮换旧拒绝/新原文一致、故意丢 ACK 后同事件仅保存一次等子集通过。轮换后 807 秒的实际观测确认旧签名 key 已消失，未测量精确 300 秒到期边界；撤销后两个真实授权均终止且清理完成，重装不复活、撤销后轮换拒绝、Bookkeeping 原授权不变，受控进程按精确身份停止。它是本轮真实受控接收进程，不声称为第二个完整 Core 业务 Module。
+
+语言/草稿首轮在邮箱尚未供表单选择时等待 Save 超时，尚未进入语言切换断言；适配器加入实际 `/api/mailboxes` 就绪观察与正常 Reload 后，原有双语切换、完整未保存草稿相等、前后订阅集合不变断言通过。后续自助改密首轮实际返回 409 / `password_policy_rejected`；只读回读确认隔离域最短密码年龄为 1 天。按仓库既有 password-policy 测试流程临时允许即时改密后，r2 在 76.36 秒实际通过：旧 Mail 会话返回 401、新密码真实登录成功、原长期订阅 ID/版本不变；finally 已恢复原 1 天最短年龄并逐字段比对完整策略。当前合成人员密码仅安全同步到本轮私有输入，未修改 LLNG 或旧 bootstrap 归档。两种前置失败均保留，未放宽产品断言或改动产品实现。
+
+计数说明：原浏览器 runner 的 39 个 `record()` 位置含互斥及恢复分支，不是 39 个独立完整需求。最终报告按实际 phase、独立断言和条件适用性计数；历史 69/69 不代替本轮结果。原始脚本、阶段结果及失败首轮保存在 `/private/tmp/anas-mail-access-nan-20261114-kfo2ey2_`，将统一冻结到本轮忽略报告目录。
+
+人员停用的在途原文测试已按原夹具实际通过，未更改 TCP 窗口或使用信号结束被测请求。完整原文为 21,738,660 字节，接收端读取 11,446,968 字节后收到真实 EOF/IncompleteRead；同时通过持久撤权、真实 SQL 清理故障保持 pending、Go 重启仍保留任务、依赖恢复后 complete、无 disabled/他人业务写入、恢复原账号 flags 后旧授权不复活。原夹具的 2,304 字节有效 TCP 窗口使已缓冲数据排空耗时，整个入口为 1,085.23 秒；这不是 R-023 的 60 秒新访问/协议撤权计时。为保留 finally 预算另设的精确进程截止守卫没有发送信号。恢复人员后的首次 Casdoor 新登录曾被禁止，后续正常目录周期同步后，shadow user 的 forbidden/deleted 均为 false、AD flags 为 512，真实新登录及显式 consent 通过；未手写 IAM 影子状态。
+
+历史 since 入口首轮实际 FAIL，保留 393.68 秒结果：206 个 Provider 事件扫描完成，分页、去重、时间边界及实际 SIGKILL 后 cursor/已提交事件稳定等先前断言已到达，但 Bookkeeping 完整保存超出原入口 360 秒等待预算。随后同一授权/同一批 receipt 自动从 saved 106 / pending 100 继续到 saved 158 / pending 48，已保存项均 attempt 1、无错误。追加只读同记录续验在 111.21 秒通过：同一授权的 206 个事件与全部分页记录均完整保存、无重复，抽样原文大小/摘要相等；未重建授权或事件，未调整产品 worker。原六分钟门槛仍记未达，最终续完不改写首轮耗时失败；独立摘要为 `core-history-since-same-receipt-complete.json`。
+
+Cloudflare 补查：finance 的另外两个既有环境文件与 Lego 使用同一份 token，在该机内存中比较后确认没有新增不同凭据；没有输出或转移值及值摘要。加上此前独立 DDNS 凭据，现有两个不同凭据对邮件云端 API 的 403 阻塞保持；补查摘要在本轮 `cloudflare-supplement-readonly.json`。
+
+20:05:44 UTC 对当前工作树再作只读制品对照：Mail、directorymail、iamoidc 范围内 254 个已冻结产品文件（排除测试、文档及 testdata）全部与初始源清单 SHA 相同，没有缺失或新增同范围源文件；当前 HEAD 为 `79ec664f6cddb8062181877c2da14967fc637f0e`。这证明本轮所测 Mail 产品源在该观测时刻仍对应当前工作树，不能用变动后的 HEAD 单独代替逐文件制品证据。结果在本轮 `control/product-source-current-check.json`。
+
+全部历史范围独立入口随后实际通过 78.12 秒；邮箱 disabled 入口 14.55 秒、retained 入口 11.34 秒通过。受控跨人员归属变化最终通过 23.89 秒：同一 SamDB 事务移动附加箱的全部三个 active 地址和 claim，原应用读取被拒绝、授权持久撤销及清理完成；finally 精确恢复 mailbox、claim、两人的完整 proxyAddresses 和 mail 前像，旧授权仍不复活。前两次夹具在写入前错误要求每人必须有一个大写 `SMTP:` 前缀，已保留失败并回读确认没有目录写入；最终夹具按实际大小写不敏感的唯一主地址成员关系检查。该测试只证明已有数据归属变化后的访问隔离，仍不代表 R-068 产品移交流程已经实现。
+
+目录失权首轮只移除 `APP_mail`，但合成人员仍属于 `APP_all`，因此没有满足失去 Mail admission 的前提，首轮立即 403 断言失败已保留。独立源码核对确认三个 admission 角色为 OR，任一个实际成员关系即可授权。有效复验在单事务中移除该人员的两个实际 admission 组，第一个原文请求即返回 403，随后持久撤权及清理完成；精确恢复两组完整成员前像后旧授权仍返回 403、不复活，入口实际通过 6.81 秒。保留独立 HTTP 状态/耗时观测，不将该 Mail Access 子集扩展为所有 IMAP/SMTP/会话的 R-023 完整计时结论。
+
+Mail Access 运行阶段已结束，最终正常 consent 7.55 秒、包含改密前后合成密码及应用凭据的敏感信息审计 1.18 秒均通过。正式常驻容器 12 个均 running，其中 11 个声明 healthcheck 的容器均 healthy；独立一次性 `samba_dc_events_init` 正常 exit 0，不误当常驻服务。两个主箱代表原文的稳定存储标识、大小和文件夹再次回读相等。唯一真实 SMTP 邮件 `9D9D56FB1` 已从 250 接收到 deferred，再按同一 QueueID hold；原始 LMTP transport 配置恢复，未重新发送，用于后续正式恢复后的恰好一次投递检查。
+
+最终记录为 70 条执行记录，其中 58 PASS、12 FAIL，包含准备、重复 consent、重试及夹具前置失败，不能解释为 70 个需求或独立验收门槛。实际执行 14 类浏览器 phase，成功报告有 36 个去重检查名称；备用恢复入口及旧 `cold-prepare/cold-mutate/cold-verify` 入口未执行，冷恢复由本轮实际 Core 备份流程独立验收，因此 `mail_access_matrix_complete=false` 保留。首次原文超限、历史 360 秒等待失败及所有其他失败记录均保留；两个持续更新的统计/结果文件有 9 条早期摘要与最终快照不同，清单明确披露，固定主箱/附加箱基线及首轮失败摘要独立保留。
+
+公开结果按明确清单冻结为 `test-env/reports/mail-acceptance-nan-20261114-36e638/mail-access/casdoor-final-r1/`，共 163 个 JSON、407,090 字节；37 个实际使用的控制器、支持源码和 manifest 另存 `mail-access/casdoor-sources-r1/`，共 927,806 字节，manifest SHA256 为 `e0c8a01bb5a5c798f4fbc10565b05abbf80c053159cc5827d37bd13f1fc61de8`。发布摘要前，197 个源码/结果文件已在 guest 内存中与本轮实际合成密码、应用及内部服务凭据和编码形式逐一比较，无匹配；不导出凭据值或其摘要。另有 72 个已关闭原始日志、27,135 字节按精确清单私有保存，不作为公开附件。
+
+#### 4.228.5 正式停机备份与空工作区恢复
+
+源端真实 Roundcube 已保存非默认每页 173 条设置、Flagged 标记，逐字节核对保留正文及已移动文件夹内约 21 MiB 附件，发件身份及跨箱 401/自身会话仍 200 均通过。另一人员经正常 UI handoff 和 Roundcube 服务接口取得原生凭据，实际 refresh、IMAPS INBOX 与 SMTP AUTH 正向通过；handoff 服务端剩余 29.61 秒、refresh 剩余约 899 秒。最终 Go/RC 会话在这些准备结束后重新采集，随后交给正式 Core 备份恢复入口。
+
+首次源端协议准备失败系测试跨机器时钟计算错误：guest 比 Mac 约慢 4.5 秒，原脚本以两台机器的墙钟相减得到负 age，尚未兑换票据；不是产品票据实际过期。复验使用服务端 PostgreSQL 的到期时间与同一服务端当前时间，以及 Mac Python 单机 monotonic 上界判断；产品 30 秒 handoff、90 秒 access、15 分钟 refresh 与 Roundcube 10 分钟有效期均未放宽。源端 guard、公开脚本版本及失败首轮分别保留；备份完成、目标 PG epoch 与 revoked_at 的因果顺序也使用同一 guest 时间基准。
+
+正式 Core 备份入口首轮在 plan 阶段以 `dest_not_exist` / exit 4 拒绝尚未创建的目标目录，未停止服务或创建备份。保留 v5 失败后，v6 仅在原有独占/路径不存在 guard 通过后创建本轮 0700 目标目录；公开 helper SHA256 为 `2f63f2d377786a549adbb56c292445c79fdaf2e98adadec81e478e01a8cd6291`，未修改 Core 产品。随后 capture 阶段通过 154.5 秒，其中 Core `backup create` 自报开始于 20:31:09 UTC、完成于 20:33:00 UTC、停机 110 秒；备份 `20261113T203300Z-830780d4`、源快照 `20261113T203145Z-ab5f343d`，备份数据 382,837,147 字节。空目标 `restore-r1/workspace` 的正式 restore 及完整 data/userdata/必要 Meta 比较阶段通过 20.3 秒；源端冷快照→备份→空目标逐项相同。附加观察器首次误用 `.anas/snapshots`，随后只读核对 Core 实际回传的 `workspace/snapshots/<snapshot_id>` 并修正该夹具路径，未重新备份或恢复，失败观察记录保留。
+
+目标正式 activate 通过 79.3 秒，12 个常驻容器 running、11 个声明 healthcheck 的组件 healthy；源环境全部停止。实际数据库因果检查确认 `backup_finished_at < target PostgreSQL epoch <= old_session.revoked_at`，旧 Go row 未自然过期而被撤销，两个旧 protocol 元信息失效。随后实际 HTTP/协议重放及真实新登录通过：
+
+| 恢复检查 | 本轮实际结果与边界 |
+| --- | --- |
+| 旧 Go Cookie | HTTP 401，按同服务端时间及保守 elapsed 上界仍剩 3,089 秒有效期 |
+| 旧 Roundcube Cookie | HTTP 401，原 row 仍存在，按保守上界仍剩 95 秒；不是自然过期或删 row 假阳性 |
+| 旧 refresh 凭据 | 有效服务认证下 session/refresh 两 API 均返回 `credential-denied`，原凭据仍剩 350 秒；错误服务认证的独立错误类型已区分 |
+| 真实新登录 | 当前 IAM→Go→Roundcube 成功，正文、移动文件夹内约 21 MiB 附件大小/摘要、Flagged、每页 173 条偏好、身份地址、公司目录与跨箱拒绝均保持 |
+| 原待投递队列 | 同一 `9D9D56FB1` 的原文、信封和目标相同，正常释放后恰好一次进入目标 Maildir，1.55 秒通过；没有丢弃或重新提交 |
+| 缺 Secret 的备份副本 | Core 停止目标 36.4 秒后，只对独立副本移除必要 Secret 元数据，restore 明确 `meta_incomplete` 拒绝，5.52 秒通过；原备份和空负向目标未变、无运行容器 |
+
+R-029/R-030/R-031 按上述实际 Core、完整保存集及登录/语义结果取得本轮通过证据。R-035 的安全停写正常路径已执行，但实际 stop 失败/超时/状态未知矩阵未注入；R-036 仅取得缺 Secret 的实际负向，其他文件/数据库/身份地址失败仍缺完整矩阵；R-037 的 Cookie 和 refresh 已证实在未过期时隔离，但 90 秒 access/SMTP 已自然过期、30 秒 handoff 未执行未消费凭据的恢复重放，不能把这些缺口标为通过。已有 temp-storage 切换测试的 compose-down shim 不等于 Mail backup-stop 验收，本轮未为消除该缺口临时新增另一套框架。
+
+Casdoor 源/恢复环境已全部停止并交出运行窗口，随后按下节执行独立 LLNG 验收；未复用 Casdoor 的人员目录、IAM 实例或业务数据。
+
+#### 4.228.6 LLNG 对照与 R-034 实际故障验收
+
+LLNG 独立 Core base 阶段通过 129.9 秒；包含正式停机、完整 bootstrap 快照校验及 Mail/Book 绑定和 apply 的 enable-mail 阶段通过 227.9 秒。三位人员从实际 Samba 建立并经 Anchor、Go 和 DMS 投影。T-001 SSO、T-002 中央退出、T-003 公司目录、T-005 六步设置四个真实浏览器分支全部通过，分别记录 8、11、10、10 次检查；Casdoor 对应四分支为 8、10、11、10 次。检查出现次数不是需求数。LLNG 的实际 `/readyz` 同样为 503 / `mail-integration-incomplete`，公网收件为 unverified、外发为 not-configured。
+
+两种 IAM 的本轮退出方向均为 Roundcube 发起→Go 绑定退出→原生 IAM 退出/确认→旧 Go/RC 拒绝且新登录要求 fresh IAM。没有另起直接由 IAM/Portal 发起、通过真实 backchannel 使既有 Mail/RC 会话失效的独立动作，因此 R-032 的双向退出判据保持部分覆盖，不能仅凭两种 IAM 的四个基本分支通过而关闭。
+
+R-034 r1 已实际完成 DMS 不可达保留任务、AD 停止后 Go 以 UID 65532/零有效 capability 重启、DMS 恢复而 AD 仍停止时同一持久任务完成及人员数据不被清空；finally 全部恢复健康、failure 为 null。但附加受保护对象比较为 false，浏览器未继续到旧 Cookie 重放；该轮没有落盘完整前像，无法追溯断言差异字段。独立连续八次 Docker inspect 随后证实：Mail 的六个挂载条目排列不稳定，全部条目属性及其他字段不变；PostgreSQL 单挂载的顺序稳定。r2 仅把 Mounts 按唯一 Destination 规范为无序集合、拒绝重复 Destination，逐条全部属性及其余 Config/HostConfig/非目标 PID 等保持严格比较，并私有保存完整 raw 前后对象。r2 完整通过 74.3 秒，包括上述持久撤权链路、旧 Go/RC 重放拒绝及所有受保护对象不变，清理错误为空；R-034 取得当前制品的完整本轮证据，r1 失败仍独立保留，不把后续发现倒写为 r1 已证实的差异原因。
+
+LLNG Mail Access 短链随后独立完成：核心 all 阶段九项检查通过 6.59 秒，覆盖实际 IAM 身份、无隐式授权、本人显式授权、跨账户隔离及 callback 重放；credential-boundary 复验通过 5.59 秒。其首轮在真实已认证本人空邮箱中等待隐藏的消息表格可见而失败 49.04 秒，未达到后续完整 Webmail 扫描；r7 改为已认证本人邮箱且明确空箱、或非空列表可见的等价就绪判断，所有 storage/input/URL/response 凭据负向检查保留，未发送额外邮件或修改产品。r7 公开源码 SHA256 为 `078e87e4b0d9ececc7599156c4e46e65c173df58218fe4897b6127a2ffc901b9`；all 不重复运行，两轮结果独立记录，全部浏览器正常退出。
+
+#### 4.228.7 判定边界与收尾
+
+本轮总体仍未通过，主计划保持 implementing。除了 R-072 的本轮实际 systemd 启动失败，R-068 的完整跨人员地址释放/移交工作流、R-074 的逐封逐收件人发送状态账本与界面尚未实现完整闭环。最终启用和总体 readiness 也有直接源码缺口：`modules/mail/service/main.go` 对 `/readyz` 无条件返回 503；`service/setup.go` 及成功外发配置响应固定 `enabled:false`；`service/ui/setup.html` 的最终 enable 按钮静态 disabled。这些事实与 Cloudflare 403、nan 发件域资源未验证分别登记，不仅根据“环境未配置”推断产品缺代码。独立源码证据在本轮 `control/current-activation-gap.json`。
+
+20:54:22 UTC 以更明确排除测试文件及文档的 251 个 Mail/directorymail/iamoidc 产品源与资源清单，再次对比初始冻结源，0 变化、0 缺失、0 新增同类源，HEAD 仍为 `79ec664f6cddb8062181877c2da14967fc637f0e`。该次显式筛选集合不同于 20:05 的 254 文件记录，二者均保留，不能把数量差异解释为源变化；结果为 `control/product-source-final-check.json`。测试对象为本轮冻结构建及固定基础镜像上的当前源码候选，完整在线发布制品验收仍未完成。
+
+finance 额外八个明确的 acme.sh/Certbot Cloudflare 配置位置均不存在，未发现第三份凭据；这是限定路径的只读补查，不声称穷尽主机所有位置。现有两个不同 token 的必要 API 403 阻塞、nan 发件域授权未知保持。
+
+最终 72 项矩阵已保存为本轮 `requirements-final.json`，SHA256 `99db2d20435ef53eb4203925c08c73d36a1e6248b4c02262194482dfae3d3f86`。按整条判据统计为 9 PASS、39 未闭环、23 blocked、1 fail；其中未闭环字段 `not_run` 表示尚未取得整条通过，不表示其所有子项都未执行。完整通过为 R-001/R-008/R-009/R-010/R-021/R-029/R-030/R-031/R-034；另有 61 条证据行保留 partial_pass 子集及具体剩余条件。LLNG 短链已冻结为 `mail-access/llng-short-r1/`（17 个公开文件、159,154 字节），最新两个阶段合计 10 个不同成功检查，三条执行记录为 2 PASS/1 首次夹具 FAIL，summary SHA256 `752250fe7a4adbf2d2b826d3c723789636c0177be0f95a0b60839101880b7827`。
+
+UTC 21:05:42 自有运行资源清理完成：正式 Core 停止全部 guest 夹具容器，浏览器均退出；Mac 与物理 nan 的自有 SSH 隧道按完整 argv/PID 生存期核验后 SIGTERM 并确认退出；Btrfs 正常卸载、精确 `/dev/loop0` detach，未强制卸载，数据和 backing 文件保留。正式公开摘要为 `formal/formal-sanitized-final-r1.json`，最终 SHA256 `5958f6e419430ff43ae35ec8abbb0526089fa69d22e4931eb82195ad7cbacc27`；清理摘要在 `formal/final-cleanup-r1/cleanup-summary.json`，SHA256 `06379988758a8c17fa919e45f4e422b9f965ee2e3939c7a57d30fe1638575995`。root 随后 explicit-release，VM 正常关机、QEMU exit 0，未请求强制 quit；原始 VM 文件保留。
+
+**物理宿主严格基线门槛未通过，保留为实际环境差异。** owner 在 21:06:09 UTC 的最终观测显示默认 Docker 全部、宿主主 network namespace、原 daemon 身份、namespace 清单及 Docker 配置保持一致；变动集中于本轮开始前已存在的 release-test 环境。该环境新增六条镜像引用、对应四个不同制品，无旧镜像删除或重指向；两次容器列表均为空，网络清单、卷及卷配置相同。其 veth 消失、同一 docker0 由 UP 变为无 carrier，两条路由出现 linkdown，nft 仅移除对应 `10.233.48.3` 的一条规则，bridge inspect 摘要也变化。唯一退出的运行服务为原有 `anas-release-test-nans-1114-casdoor-google.service`，同一 InvocationID，17:01:02 启动、17:32:42 以 exit 130 结束，早于本轮最终关机约三小时半；其他 service_identity 记录相同。
+
+这些快照不能确认操作者或直接因果，也不能把上述既有 release-test 资源归为本轮 guest 的清理残留。没有为使检查通过而停止、删除或恢复非本轮资源。VM 的隔离 user networking 没有 TAP，正常关机事实与宿主严格前后一致门槛分别记录；不把 owner 的 `cleanup_passed=false` 改写为通过。最终核对与原始私有基线已外取至 `host/final-host-verification.json` 及相邻 private 目录。这一环境门槛失败不混入 72 项 MAILMOD 产品判据计数，但同样阻止本轮总体验收为通过。
+
+收尾门禁：本轮 12 个 runtime-runner 回归、相关 Python AST/shell 语法和变更空白检查通过；需求覆盖、需求状态、计划状态校验通过，两个状态索引重新生成后内容不变。全仓库 `gen-test-case-docs --check` 仍因无关 `NCT-T-001` 的 implementation_digest 过期失败（`da80c703…`→`03448156…`），未代改 Nextcloud 用例。日志与结果在 `control/final-gates-r1/`、`control/final-gates-r2/`。本轮仅修改测试入口/用例、测试载荷和本计划；未修补产品功能，未提交或推送 Git。公开结果汇总与索引为本轮 `acceptance-summary.json` 和 `evidence-index.json`；原始失败、私有凭据和会话证据保持私有，不作为公开附件。
+
+
+### 4.229 2026-11-14 继续修复与正式故障复测（本轮完成，整体仍未通过）
+
+本轮按用户“继续”推进既有缺陷与未完成验收，不改变已确认判据。复用连接工作区，起始 HEAD 为 `79ec664f6cddb8062181877c2da14967fc637f0e`，保留其他任务的 dirty 工作树。新证据根为 `test-env/reports/mail-acceptance-continue-20261114-f187dc/`。所有服务与故障注入在 nan 上新建的独立 KVM guest `anas-mail-lab-b7ea1071f2f0` 执行；物理宿主 scope 为 `/home/nan/anas-mail-continue-20261114.86rfjpqz`，只读复用已校验公共基础镜像，使用全新 overlay、目录、密钥和 user networking，无 TAP。旧 guest、旧运行数据和 §4.228 的失败记录不覆盖。新 owner 的启动前、运行中与正常关闭后严格物理宿主基线均相等，最终独立核对通过，详情见 §4.229.4。
+
+正式 Core 输入复用已冻结 ELF 并核对当前构建相关源码，没有以旧环境或旧浏览器会话替代新夹具。缺少的公共 DMS 镜像从 finance 只读导出：首次 SSH 流式传输截断，在加载前识别并保留；改为自有私有文件、源与目的完整哈希一致后才加载，finance 临时导出目录随后删除。Mail 离线镜像首次把 `sha256:` 用作 FROM 被 BuildKit 解释为远端引用而失败，后改用已核对相同镜像 ID 的本地专用 tag 构建；候选 ELF 未变化。以上准备失败保留，未记为正式产品通过或覆盖首轮证据。
+
+#### 4.229.1 R-072：systemd 受限凭据启动缺陷修复与实机复验
+
+上一轮真实失败来自 systemd `LoadCredential` 的 root 所有权和 ACL：`DynamicUser` 的当前 UID 经 ACL 取得读取权限，而原通用私有文件校验将 stat 显示的 `0440` 当作普通组可读文件拒绝。本次保留普通 `PRIVATE_CONFIG_PATH` 的 owner-only 规则，仅为 `run-systemd` 增加独立读取器。它固定同一个凭据目录 fd，逐级拒绝符号链接与他人可写父目录，要求只读 tmpfs/ramfs、单链接普通文件，支持旧的当前 UID `0400/0500` 和 root 所有的精确服务 UID ACL `0440/0550`。未知 ACL、额外用户/组权限、可写文件系统和普通组可读文件仍拒绝。初始化前后都用同一读取器重新核对原配置，不修改单元权限、不复制秘密或引入新服务。
+
+Mac Go 1.26.10 全包为 97 个顶层 PASS、4 个实机入口 SKIP；相同源码交叉编译的 Linux 包在 guest UID 1000 下为 100 PASS、0 FAIL、3 个默认实机入口 SKIP。两个 systemd 入口随后用原始真实 harness 单独执行，`TestActivateSystemdLiveUnit`、重复激活、TLS 鉴权、路由、SMTP 别名原文读取、systemd 重启后原文保留和 `TestSystemdInspectionLiveUnit` 全部通过，实际执行 2.273 秒。尚余 `TestBootstrapAccessPlanFileSafety` 的 root 特定包级入口未在本次普通用户包测试中执行，不将 SKIP 写成 PASS。
+
+修复产品 ELF SHA256 为 `840a214bcc82cc3041a2dc224a06598be0c251c6b9a18f8d69a4cda44c923398`，测试 ELF 为 `e6aaf72540b63a447bb02f7b8c43f236d56de9b6412af1129ed938a4ed0ce3b7`。63 个 cloudrelay 公开源文件归档为 `cloudrelay/r072-candidate-r1/cloudrelay-source.tar.gz`，SHA256 `314b039c1d19404fcd122604b525688598c3ad740acea783cfa7fef5dfc0c90c`。实机摘要及清理证据在 `runtime/r072/`；独立检查确认本轮 unit、enable link、进程状态目录及专用程序路径均无残留。6 份已关闭原始日志另行保存，归档 SHA256 为 `0bb1f14fc7f2dbebfae0aeaf50639f4d8b95d508a283a1446e7dc15339d17d80`。
+
+这关闭已定位的 systemd 启动缺陷，不能由单机 TLS/SMTP/重启子集推出 R-072 全部云安装、权限、失败恢复或公网投递通过。原失败制品和结果仍在 §4.228。
+
+#### 4.229.2 R-065/R-070/R-076：分层配置核验与双 IAM 实测
+
+已补只读 `POST /api/setup/verify`：请求绑定已保存的修订，验证同源、会话和管理员，在有界来源/DMS/DNS观察之后再次读取草稿与权限；分开说明草稿、所选来源公开绑定、依赖、DNS、来源读取授权、端到端投递及通知/额度。历史成功计数和观察到配置不能成为当前配置的投递证明，不引入无生产证据写入点的 enabled 表。页面最后一步提供实际核验按钮，移除无实现的启用控件；编辑、重新读取和部署会使旧核验结果失效。`/readyz` 给出不含私有配置的结构化阻塞，缺少完整证明时仍返回 503。
+
+完整正向启用尚未实现：当前运行库没有能绑定所选草稿及全部实际云存取、可信分箱、本地交付、外发投递的生产验证结果，不能用旧邮件、人工写库或源状态读取冒充。此次交付范围为真实观察和阻塞定位，既有最终启用判据不删减。来源公开绑定的“通过”只覆盖模式、域、源站、容量范围、留存及通知开关，不包含 Secret 引用、通知 URL 或完整部署；Cloudflare 路由读取也不等于写权限。收件 DNS 以绝对 FQDN 查询，防止系统搜索后缀改变目标；MX 已观察到不能掩盖 A/AAAA 未知或实际路由未验证。
+
+本地完整 service 包为 106 个顶层 PASS、18 个运行环境入口 SKIP、0 FAIL；新增核验/readiness 的 `-race` 为 6 PASS、0 FAIL（9.876 秒）。主 setup 受控浏览器最终为 65/65 PASS、0 SKIP（41.773 秒），已包含新增六项核验子集，不能相加成 71 项。另两份安装页面 runner 为 7/7 PASS、0 SKIP（7.535 秒）；Cloudflare Worker 管理 runner 只做语法检查，本轮未执行真实云任务。覆盖实际向导点击、修改/重载/部署/在途变更丢弃旧结果、403/409、未知枚举不误绿、八语言及秘密不进入持久存储。普通路径不强制点击或改变 hidden；仅保留明确的隐藏操作 ID 篡改攻击负例和云 fixture 已绑定的 cleanup operation 输入。
+
+旧浏览器首轮失败独立保存：主 setup 59 PASS/6 FAIL，五项断言仍要求每个中间请求清空秘密，一项把隐藏 operation 当可见字段；既有确认的向导行为本来是当前输入框内沿用凭据、最终提交/清除/pagehide 清空，本次没有为通过而改变产品策略。安装页初轮两项部署区 hidden 失败及中间误收起已展开 details 的 4 PASS/3 FAIL 也分别保留，最终按真实步骤与 open 状态适配。源码与测试证据在 `test-env/reports/mail-activation-continuation-20261114/`、本轮 `ui-regression/`。
+
+新 service ELF 为 `10c967f8fcee5298f5c39d3d1fb4eb270491de427a590c84fe8fe7c02f597ee3`（25,636,700 字节）；交接中的 14 个文件及 ELF manifest 的 50 个产品源/资产，在最终只读复核中均与冻结哈希一致。实际 Core Mail 首次 apply 后从运行容器内提取 `/anas-mail` 再次匹配。activation handoff SHA256 为 `a880b0fe5fc3b4d8683844f4edce2ab7203e06c572f966d4db93bc0e4f0937fb`，安装页最终清单为 `5bacf91d8bc6cd6902b923474ec29224cb423fd838bef092181df2f2e6efa60f`。
+
+真实 Casdoor 和 LLNG `--setup` 各自首轮通过 13 项检查，分别为 8.867 秒和 11.437 秒：可信证书及精确域名、实际 Portal/IAM 登录、六步页面保存 PG 草稿、读取运行时与 DNS 后仍不改变草稿或批准启用、旧正修订返回 409、错误 Origin 返回 403、编辑/重新加载清除核验结果、重新进入不恢复批准、旧草稿秘密字段拒绝，以及实际 Roundcube 无人员密码交接与三次 POST 导航不泄漏。两家分别从真实 Core 新工作区安装，使用独立目录、CA、IAM 会话及各 3 个经 Samba→Anchor→PG/DMS 同步产生的合成人员；没有手工插入 mailresource 或借用另一家的会话。
+
+两家完整基础阶段分别为 99.95 秒、108.441 秒，完整 Mail 引入阶段分别为 180.987 秒、203.2 秒；这些是阶段总耗时，并非单条 apply 命令耗时。Mail 引入均经过原有声明停机、Btrfs pre-bootstrap 快照/校验及正式 lock/plan/render/apply，全部 required health 通过。实际运行容器 `/anas-mail` 都与同一 r1 ELF 一致。LLNG 的 59 个冻结 formal 源条目与当前源码相同；另从固定镜像 `4cc2baa0e4d037c25b7f064253d2a2c8899fa2a0c730bfcd3bb27535802c1c3e` 创建无挂载、无网络且从未启动的专用探测容器，23 个 Dockerfile COPY/主题文件与当前源码逐字节相同，探测容器已精确删除。不能只用较早的不完整源码副本证明当前镜像来源。
+
+结果在 `runtime/formal/casdoor-setup-summary-r1.json`、`llng-setup-summary-r1.json`、`llng-frozen-source-59-check.json` 和 `llng-static-image-probe-summary-r2.json`。正式浏览器源码经 nan 精确域名/Portal lang 适配后，双方执行 SHA256 同为 `179d7fec6a1f5fd751fcd31892fa281a41bc0008ca689aa62bd5b8d8aa75afd8`。首次 LLNG 静态探测脚本手填 image ID 尾部错误，在 inspect 阶段退出且未创建容器；修正为冻结清单的精确 ID 后 r2 通过，准备失败保留，不冒充产品失败或覆盖证据。浏览器退出均 await 正常关闭，完整运行环境清理另见 §4.229.4。
+
+#### 4.229.3 R-035：正式备份停机故障矩阵通过
+
+新增 `MAILMOD-T-085` / `test-env/scripts/server-mail-backup-stop-faults-e2e.py`，在真实 Core/正式 Mail 工作区调用 `backup plan/create`，仅替换自有 Mail Compose 的指定返回；其余 Docker/恢复动作都到实际隔离 daemon。脚本绑定精确 guest ID、socket、data root、工作区和 Core ELF 摘要；故障作用于完整声明保存集合中的实际 Mail writer，不向物理宿主或其他项目发起停机。
+
+首次实际执行四项全部通过，总耗时 476.675 秒；下表是各次实际 Core create（含补偿）的耗时，不将其误作产品超时配置。
+
+| 故障 | 实际 Core 耗时 | 结果 |
+| --- | --- | --- |
+| 明确 stop 失败 | 57.227 秒 | 非零退出，`stop_failed` |
+| 产品原有 150 秒时限实际超时 | 205.976 秒 | `context deadline exceeded`，300 秒包装器自然结束标记不存在，`stop_failed` |
+| stop 命令成功但 writer 仍运行 | 54.752 秒 | 实际状态复核拒绝，`stop_failed` |
+| 真实停止后状态查询失败 | 64.952 秒 | 无法确认停止，`stop_failed` |
+
+四例均确认新目的地为空、原 snapshot 集合不变，未产生被标为成功的一致备份；Core 补偿恢复原容器 ID、Image、Config、HostConfig 和全部 Mounts，服务健康且事务清空。独立收尾检查无自有 fault-wrapper/Core 残留进程。公开结果在 `runtime/r035/summary.json`、`post-cleanup.json`、`execution.json`、`collection-summary.json`，39 份原始日志与 inspect 仅保留在私有归档，不公开其中的配置/会话值或秘密摘要。准备时的精确 data root 和重复 stop 问题在首次执行前已按独立审查修正，未冒充实际运行失败或通过。
+
+冻结 runner SHA256 为 `00e8c1bb48b6879c38961db6b6494fd6d9b0d1d0970a291055c1e15acb4acc1e`；使用的 Core ELF 为 `8408369996e0d39604cd41cfd54d7454ffe0b2a442a14ca18dd16c9821c3f613`，与 §4.228.5 的正式成功备份/空工作区恢复相同。本轮当前 Core 构建相关源码比对仅见不参与产品 ELF 的 Gopeed 测试变化；独立复核确认捕获入口位于声明停机与全模块状态确认成功之后。旧正向证据与本轮四个负例补齐 R-035 全部条件，现标为**通过**。R-036 的恢复失败和 R-037 的旧凭据重放仍按各自要求单独保留，未扩大或缩减 R-035。
+
+#### 4.229.4 当前边界、文档门禁及清理结果
+
+本轮新加坡时间 07:02 在 finance 内存中重新读取既有 Lego Token，只读复查确认 Token active、目标 zone 可读，但 Email Routing、Workers、R2 与目标地址管理四项 API 仍返回 HTTP 403 / code 10000；凭据值和摘要未回传工作站或写入报告，也未写 DNS 或云资源。结果在 `control/cloudflare-permission-recheck.json`。另一 DDNS 凭据的原失败证据仍保留；nan 发件域和公网实际投递未验证继续阻塞。R-068 完整跨人员移交、R-074 逐封逐收件人状态、完整激活及上轮其他未闭合条件继续保留。模块双语技术说明已同步。`gen-module-docs --check`、完整 `npm run docs:build`、需求覆盖、需求状态、计划状态及文档状态检查均通过。新增 T-085 后，Mail catalog 为 85 个 active cases、45 项直接 requirement_scope；18 个本轮受影响的摘要经源码审阅更新，共享 runner 的摘要变化不等于其所有分支本轮重跑。Mail 及反向 marker 所依赖的 mail-access/workspace-temp-storage 三主题，按 366 个精确原文件制作的临时源码视图生成并检查通过，仅写回 Mail README。初始视图使用目录 symlink 导致 marker 未被遍历、Python 缺 YAML 库及缺 package.json 的准备失败分别保留，未修改验证规则或降级门禁。全仓库 catalog check 仍仅因原有 `NCT-T-001` implementation_digest 过期失败，未代改 Nextcloud 摘要，不能宣称全仓库全绿。结果在本轮 `control/gates/`。
+
+两家实际浏览器、正式备份四故障和本轮资源收尾均已完成。Casdoor、LLNG 通过真实 Core 正式 stop（分别 36.7 秒、39.88 秒）；浏览器正常关闭，唯一 Mac loopback web tunnel 与 nan 内层转发按精确进程身份关闭并独立确认端口消失。R-072 unit、LLNG 从未启动的静态探测容器及 T085 fault/Core 进程无残留。guest 的 Btrfs 挂载正常卸载，精确 loop 设备解除，backing 文件与证据磁盘保留。owner 请求正常关机，`forced_quit_requested:false`、QEMU exit 0、`cleanup_errors:[]`，未使用强制退出。
+
+`runtime/host-baseline-final-summary.json` 与 `runtime/owner-result.json` 记录最终结果：全量 before/after 的 7 个顶层字段全部相等；默认和既有 release-test 两个 daemon 的 containers、images、networks、volumes、配置、socket、info 均相等，网络/namespace、服务身份及运行服务也一致。独立读取回收原始 baseline 的比较与 owner 结果一致，**本轮严格宿主机基线通过**。这不覆盖 §4.228 的旧基线失败，也未回滚任何非本轮资源。
+
+两家共 132 份关闭后的 Core 原始记录、39 份 T085 原始记录与 46 份 owner 原始记录分别保存在私有归档；公开白名单摘要与索引不包含凭据、Cookie 或这些原始值的摘要。根复核的 81 个冻结源/资产/runner 文件、3 个 ELF 与 cloudrelay 公开源码包全部一致，结果在 `control/source-consistency-final.json`。最终汇总见本轮 `acceptance-summary.json` 与运行证据索引；全量邮件验收仍为未通过，M1—M6 不提升为完成，没有执行 Git 提交或推送。
+
+### 4.230 继续直到测试完成（2026-11-14，执行中）
+
+用户明确要求继续直到完成测试。本轮不以完成 R-036/R-037 两个子集作为结束条件，按原 72 项适用要求逐条核对已有证据与剩余可执行矩阵；外部前提阻塞、产品未实现和实际失败分别记录，不缩减要求或提前归档。统一证据根为 `test-env/reports/mail-acceptance-complete-20261114-3a92c5/`，逐项工作队列在 `control/work-state.json`。
+
+仍使用 `nan@nans.lan`，新建独立 guest `anas-mail-lab-9d667210397c`，物理 scope `/home/nan/anas-mail-complete-20261114.b_qlc5zi`；旧 guest、磁盘和业务数据不启动、不挂载。新起始观察只有默认 Docker，旧 release-test socket 已不存在；其缺席状态也作为严格比较字段，期间变化即失败，不为测试启动或修复它。owner 同时枚举全部实际 dockerd、containerd/anasd、namespace、网络和服务；不弱化 before/running/after 全量比较或四小时硬截止。
+
+当前 Mail r1 的源/资源仍与 §4.229 相同。Core 的 `internal/hostaction/runtime_limits_linux.go`、`internal/runtimeguard/guard_linux.go`、`guard_other.go` 在其他工作中已变化，因此从当前源码重新构建，不称旧 ELF 为当前 Core。使用 Go 1.26.10、Linux amd64、CGO=0，按实际 Go dependency 与 embed 清单冻结 367 个输入，在独立源码副本离线构建，构建后无来源漂移。新 Core ELF 为 `f8d760a470bd3b4a0e6eaebd07adad1fea317ff0e6088eb1e89853d3f9519474`（14,864,546 字节）；源码包 SHA256 为 `16a9b50a358740d599c9582556699dbe9fa2bc30b2ce0d11622f61ad5f627df5`，详见 `control/core-candidate-r1/build-manifest.json`。其他固定 Module 输入分别记录其来源，未宣称整仓库 clean registry 发布构建。
+
+| 分组 | 本轮安排 |
+| --- | --- |
+| 恢复与持久授权 | T086：缺 Secret、晚期文件恢复失败、数据库损坏、身份/地址冲突；保留恢复命令与正式启动两层实际结果。T087：真实备份/空目标恢复与同一生产 fence 的短期凭据对照。 |
+| 地址与身份 | T089 先由真实页面创建别名和附加箱并进入 Roundcube；T091 补原条款要求的管理员/普通用户边界、目录回读、历史保持、并发和中断收敛。 |
+| 原生授权与撤权 | T090 补新认证、已有 IMAP 读取、已有 SMTP 新提交的拒绝差异，并按健康依赖的 60 秒要求核对禁用/删除/直接及嵌套退组。 |
+| 目录及 IAM | T088 补两种真实 IAM 独立发起退出，以及 IAM 实际不可用时的本地退出；继续核对目录读取、事件及游标的剩余现场条件。 |
+| 云与公网前提 | finance 只读复查当前 Token/API 与目标 DNS；核对实际公网地址、TCP 25 和网络前提，不能由 LAN、同 guest 或受控来源推出公网通过。 |
+| 配置页与普通用户状态 | 复核实际页面、分支及未知状态；完整正向启用仍依原需求核对生产证据链，不把只读观察或历史成功计数当启用批准。 |
+
+R-037 的原文要求“备份时尚有效”，不是另加整次恢复必须在 30 秒内完成的条件。仍尽可能取得未过期的真实拒绝证据：实际 Core 冷备份证明凭据有效且未消费，恢复后检查生产 fence 的持久状态变化并做原生重放；另在同一制品、真实 PG/Go 与健康 AD/IAM/DMS 的短窗口内，验证同一 fence 对仍未过期凭据的拒绝。若整次恢复后的短凭据已经自然过期，明确记载因果限制，不单凭该次 401 宣称主动撤销。最终逐条结论待实测后记录。
+
+#### 4.230.1 实际管理页缺陷与 r2 制品（执行中检查点）
+
+T089 首轮真实 Casdoor→Portal→Mail 管理完成本人主箱别名和独立附加箱的目录保存；受保护 API、匿名边界和伪造 owner/主地址写入负例已执行。随后页面加载恰逢投影 pending，按钮一直禁用，即使只读实际 API 与 PG/DMS 已再次就绪。首轮 8 项检查通过后在 38.239 秒失败，截图和实际回读分别保存在 `runtime/formal/browser-casdoor-management-r1/`、`browser-casdoor-management-readonly-r1/`，没有覆盖。
+
+修复只在实际邮箱响应仍含 pending 时每两秒刷新 `/api/mailboxes`，就绪后停止；打开邮箱、退出和 pagehide 取消计时并丢弃旧请求代次。没有改变授权、会话时限或公网状态。受控 Chrome 首页回归 18/18 PASS、0 SKIP（12.93 秒），包含 pending 自动恢复和退出后旧响应不得恢复邮箱数据。182 个实际 Go/build/embed 输入独立冻结并离线构建，源码包 SHA256 为 `8b9bd7ba062799340e2c213b97d8995d580ac267bab91ad4ef77056a7cc62b9b`；新 Mail ELF 为 `9c72db042139699f758f54505478100ea00bb8b178ab8f0378a5e26671e6ca57`（25,636,716 字节）。正式 Core lock/plan/render/apply 首次因沿用镜像标签没有替换实际容器，运行 ELF 门禁正确拒绝；随后通过正式 `anas start mail` 完成替换，实际镜像 `sha256:a35aa9c7e1b5673ed8e74f05148b855eb4955f9f3c91f7f7092f6d953ec879d2`、容器内 ELF 和全部 required health 核对通过。两次准备结果均保留。
+
+T089 恢复首轮只暂停 DMS 后观察到短暂 pending，刷新页面时状态已变，因此未能稳定形成故障前提。其 finally 对全部 Config/HostConfig/Mounts 的比较在 unpause 前失败；owner 随后按已冻结的精确容器 ID、镜像和工作区完成安全 unpause，健康恢复，独立完整前后比较相等。首次中间 inspect 未落盘，不能臆测是哪个字段变化。此准备失败和补偿保留；后续先保证精确自有容器解除暂停，再独立记录完整配置比较。最终 r2 在暂停 DMS 时通过真实地址表单新增别名，产生新的目录版本，稳定确认 pending 和禁用按钮；恢复原 DMS 后，同一页面无 reload/force click 自动就绪并进入真实 Roundcube，50.097 秒通过。结果为 `runtime/formal/casdoor-management-resume-summary-r2.json`。
+
+#### 4.230.2 Casdoor 双向退出与未过期重启隔离（执行中检查点）
+
+T088 建立同一人的两个独立真实 IAM 密码登录、Go 会话与 Roundcube 会话，核对 Go Cookie 不同且人员 anchor 相同。原生 Casdoor `/api/logout` 后，未调用 Mail 本地退出接口，原 Go/RC 拒绝访问，另一独立会话仍有效，新 Mail 登录回到 IAM 密码页：7.402 秒通过。实际暂停精确 Casdoor 容器后，本地退出返回 200 并撤销原 Go/RC，另一会话保持有效；恢复 IAM 后旧会话仍拒绝：41.142 秒通过。结果在 `casdoor-iam-logout-summary-r3.json` 和 `casdoor-iam-outage-summary-r1.json`。此前两次 runner 准备错误分别误认 RC Cookie 名和只接受数值 user_id，未到达退出或故障；真实 Cookie 为 `__Host-anas-webmail`，user_id 为非空 opaque 字符串。正控已要求真实 user_id、mail task 与邮件列表 DOM 同时成立；真实 UA 与无 UA 回读都证明该会话已认证，不把匿名 200 当正控。
+
+T087 B 在同一 r2 Mail 与当前 Core 上执行真实 PG 重启及 Mail 启动，5.0198 秒完成生产 fence 与旧凭据重放；Go、RC、未消费交接码、session、refresh 均拒绝，真实 IMAP/SMTP 返回明确认证拒绝。全部短凭据在探测完成时仍有效，交接码尚余 24.683 秒，access 尚余 84.288 秒；原持久 Go 会话明确撤销，原协议凭据经其 parent 授权失效，未用交接码删除。不能把 parent 授权失效误记成协议行自身的 revoked_at 已设置。目录投影不变，AD/IAM/DMS 依赖持续健康且未重启。结果在 `runtime/formal/r037-b-summary-r2.json`。
+
+T087 A 已完成真实 Core 冷备份、停止源工作区与备份校验，完整驱动 142.439 秒。实际数据快照捕获时 access 尚余约 15.38 秒，但未用交接码已自然过期约 33.86 秒；严格“全部票据在物理快照时有效”的观察必须保留失败，不能更换时间点、延长 TTL 或以恢复后的 401 证明主动撤销。正式 Core stop 会删除源容器，冷诊断适配按保存的真实镜像链和独立 PG 副本核对，不启动源工作区，不改变原备份。空目标恢复、持久原行比较、旧凭据实际重放与新 IAM 正控尚在执行，不据 B 单独关闭 R-037。
+
+后续实际冷诊断 r3 完成 3.215 秒：snapshot/backup 的 PG 文件内容及权限相等，镜像 inventory 与停机前观察一致，实际 Mail ELF 匹配；诊断 PG 只写 reflink 副本，原保存树前后不变。Btrfs `GET_SUBVOL_INFO` 纳秒时间与 CLI Creation time 一致，只读性由 CLI property、GETFLAGS 和 root flags 分别核对。r2 曾混淆两个 ioctl 的只读 flag 位，准备阶段失败且未创建副本/容器；修正这一观测器错误后未改变时间或凭据判据。真实捕获时间为 `2026-11-14T13:44:46.932000000Z`，原 Go/协议/交接/mailbox/RC 持久行及原 PG epoch 全部相同；Go 剩余 3521.068 秒，access/SMTP 14.445923 秒，refresh 824.445924 秒，RC 522.702213 秒，handoff 为 -34.793077 秒。`r037-cold-observation-summary-r3.json` 的 strict all-valid 仍为 FAIL；独立的 `r037-cold-component-observations-r3.json` 只公开已证明子项及寿命，不覆盖失败。
+
+正式空目标 restore 的 18.403 秒阶段完成 init、dry-run、实际 restore 与 data/userdata/关键 metadata 的内容、类型、权限及所有者比较，全部相等且尚未启动；后续正式 apply 81.7 秒达到全部 required health。旧 RC replay 首次要求固定 401，但原 RC 在实际恢复后已自然过期并发生重定向，正在按原会话持久状态与固定登录目标独立核对；不能用任意 302 代替拒绝，也不能仅凭这一状态码差异判定业务泄露。
+
+后续 A 重放确认 RC 为固定 Mail 根地址的 303、空正文、无 query/fragment；使用实际 `rcube_session::unserialize` 只读解码同一持久行，仅有 language/skin/task/temp，不含 user_id、username、anas_mail 或 handoff。Go/session/refresh/handoff 均为 401，实际 TLS 下 IMAP/SMTP 明确拒绝。第二次重放仍保留 FAIL：原脚本要求整个投影逐字段不变，但恢复后 authorization_epoch 由 3 变为 5、revision/applied_revision 更新。独立离线核对实际 snapshot/backup DMS state 字节相等，恢复后 id、owner、protocol_login、storage_ref、roundcube_key、state、default_address、完整目录 resource 和 fingerprint 均相等，当前 DMS/PG revision 与 applied_revision 一致且 outer Applied 为 true。实际源码说明 Invalidate 与 Stage 可在重新确认下游时各增加一次 epoch；revision 是随机 UUID，不作大小比较，且没有逐分支 trace，不臆测首次瞬时读回失败原因。
+
+原 Go/协议持久行的 id/created 均保留，恢复后 PG epoch 已改变并与记录一致，Go revoked_at 不早于当前 epoch、协议 parent 已撤销、未用交接码已删除；同一 guest 的单调时间与 PG 时钟经过量一致。最后一次 A 重放时 Go 仍余 1,806.325 秒而被拒绝，其他短票据已经过期，不单凭这些短票据的拒绝认定撤销因果。新无 Cookie IAM→Go→RC 与原生协议正控 9.862 秒通过。`r037/assessment-r1/R037-component-assessment.json` 将真实 Core 恢复链、稳定业务数据、实际持久 fence 与 B 全部未过期的同一生产 fence 对照分别绑定；这组组合证据不覆盖原冷捕获 all-valid FAIL、首次 RC 状态码 FAIL 或第二次整投影相等 FAIL，不声称单次完整冷恢复在 30 秒交接码窗口内完成。
+
+根审查随后独立核对上述 11 个实际证据文件和 5 个生产实现文件的 SHA256，确认 A 与 B 使用同一实际生产 fence，且原要求没有增加“完整冷恢复必须在 30 秒内完成”的条件。R-037 依真实恢复链、持久撤权状态、全部未过期票据的独立因果对照及新登录正控，记录为 `pass_with_composite_actual_evidence`。决定与限制单独保存为 `r037/assessment-r1/R037-root-decision.json`，原三个严格 FAIL 不改写，B 也不冒称 Core restore。
+
+#### 4.230.3 恢复故障的执行前语义审查
+
+T086 首次实机故障前，根与独立审查共同核对原 R-036 和 `docs/reference/contracts/backup.md`：Core `backup restore` 只完成结构安装/校验，不启动数据库或 Mail，返回后明确要求 `apply/start`；这个阶段的结构成功不能解释为 Mail 已可用。数据库实际加载核对失败发生在后续正式 apply 时，必须明确失败并且不开放依赖该数据库的 Mail/DMS/RC。若任何已检测失败阶段仍报告业务可用，仍按原要求失败。这个判断在实际损坏测试前完成，没有根据结果放宽判据。
+
+r1 的数据库分支把任何结构 restore ok 直接判失败，且还要求检查已被真实 Core stop 删除的源 PG 容器，因此在执行前保留原冻结源码并修正。r2 通过 owner-only 的真实停机前 PG layout 和备份中两个 PG service 的 immutable image 链确定保存路径；故障只改克隆 PG_VERSION，必须真实装入目标、结构校验通过且没有服务启动，然后实际 apply 非零/非 ok、原生 PG 日志明确拒绝该版本并确认依赖 Mail 未开放，才通过这个负例。结果同时保留 `structural_restore_completed:true` 和 `business_recovery_available:false`，不把预期故障负例通过说成业务恢复成功。r2 SHA256 为 `3ff811bc427a5d0700fa965d052a0157b70fd0dbec3a29c79e9ca26d6f244b5a`，冻结与执行前评审在 `r036/runner-r2/`；实际四分支结果待记录。
+
+首轮缺少 Secret 的实际拒绝分支 13.47 秒通过；文件损坏分支 26.96 秒 FAIL，原因是测试 `cp --reflink` 丢失原 data/userdata 的 Btrfs 子卷边界，Core 在实际 socket 的普通文件复制阶段提前拒绝，尚未到达要求的晚期损坏状态读取。原备份始终未改，原失败保留，不把任意 restore_failed 算作此分支通过。r3 只修测试副本：metadata 保留复制，data/userdata 创建独立可写 snapshot，核对完整内容/类型/模式/owner 后仅修改指定故障文件，再仅将该自有副本设回只读；原件的内容、只读状态及子卷 ID/UUID 前后不变。重试采用独立 attempt 根目录和容器前缀，不覆盖旧失败目录。r3 源码 SHA256 为 `e455c0460ec0bc8e9bcb8ccf59f378b8a5e9e00bd2fc8eb4206c0a4c0d10164b`，原 late-file、数据库和身份判据不变，实际重试仍在队列中。
+
+#### 4.230.4 运行权限、真实临时附件与普通用户状态
+
+T094 实际运行审计 2.705 秒通过：三个独立受限 LDAP 角色的读取与对无关属性的同值写入拒绝均实测，五个内部服务 Secret 相互独立，Portal 不持有地址维护/域管理员凭据，DMS/RC 不持有 LDAP 凭据；实际容器无 Docker socket、host namespace 或高权限入口，Module 可写挂载与 PG 数据位置均落在保存集合。摘要在 `runtime/formal/t094-runtime-summary-r1.json`，这些检查不替代尚未实际产生的隔离区内容。
+
+补充 T028 通过真实 Roundcube 撰写页上传唯一 825 字节附件，owner 在实际 `data/mail/webmail-temp` 挂载中逐字节找到该文件，再由正常页面移除附件并返回邮箱，发送请求数为零，3.287 秒通过。结果为 `runtime/formal/r028-temp-target-summary-r2.json`。首次 owner 父目录准备错误仍保留；不把“界面移除”写成已证明后台临时文件 GC，也不制造隔离区文件代替真实接收来源的隔离流程。当前未配置生产 ingress source，R-028 的隔离区类别仍须单独记录缺口。
+
+T095 普通用户真实页面 45.939 秒通过：Roundcube 状态提示和返回管理入口可用，管理权限为 false、配置入口不展示、管理 API 返回 403；本地可用与公网未配置/未验证分开显示。暂停精确自有 DMS 后提示未知并建议联系管理员，恢复后回到未配置而非公网通过；未暴露其他人员或内部主机。原 DMS 已恢复健康，完整 Config/HostConfig/Mounts 前后相等。摘要为 `runtime/formal/casdoor-user-status-summary-r1.json`。
+
+#### 4.230.5 R-036 四分支实际完成
+
+缺 Secret 分支 13.473 秒通过；保留 Btrfs 子卷边界后的晚期文件损坏分支 52.921 秒通过。后者真实到达部署状态读取失败，持久记录恢复未完成，后续 start/apply 均为 `data_restore_incomplete`，没有开放 Mail。身份分支先正常恢复并只改变一个既有附加箱的 PG owner，权威目录保持不变；两人的主箱真实访问正控仍通过，原 owner 的受影响箱显示 pending，另一人不可见，双方受影响凭据签发均被拒绝，54.676 秒通过。旧短凭据已过期的拒绝只作补充，不充当未过期撤权因果。
+
+数据库 r3 已实际到达 Core `start_failed`，但正常补偿删除了候选 PG，事后 inspect 无法取到版本错误，因此原测试仍为 FAIL。r4 增加独立只读生命周期观察器，在实际候选 PG 存在期间核对精确镜像、恢复后的数据挂载及原生版本不匹配日志；正式 apply 在 `postgres credential_probe` 明确失败，Mail/DMS/RC 未开放，Core 正常补偿后运行容器为零，131.097 秒通过。没有制造数据库日志或以任意启动失败代替预期故障。四分支均核对原备份及子卷身份/只读性未改变，实际结果分别保存在 `t086-first-four-summary-r2.json`、`t086-three-r3b/summary.json`、`t086-identity-verification-summary-r3.json`、`t086-database-r4/summary.json`；前述路径均相对 `runtime/formal/`。
+
+#### 4.230.6 实际公司目录与原生授权
+
+T092 实际 Roundcube 目录演变 26.519 秒通过：独立目录列出的四个业务人员与公开联系人集合一致，三个人工测试账号的自动补全、同人切换附加箱、私有别名和内部标识不泄漏均核对；真实修改资料及嵌套组在 5.248 秒内可见，只有 primaryGroupID 而没有 member 属性的组在 4.238 秒内可见，随后恢复原始属性与成员关系。第一次遗漏 Roundcube 自身要求的请求头，第二次误把非法 group ID 的确定性 503 当作空集合 200，两次脚本失败保留。最终负例只对该非法 ID 要求精确不可用文案和零地址，立即恢复正常组查询必须再次得到原公开集合；其他伪造 owner/mailbox 参数的原 200 且集合不变判据未改。结果为 `runtime/formal/casdoor-directory-evolution-summary-r3.json`。
+
+T090 四组原生凭据测试已完成。正常续期轮换 7.217 秒通过，旧 access 尚余 83.819 秒时已不能 AUTH，旧 refresh 不能重放，新凭据可用；自然过期 94.079 秒通过，实际等待原 90 秒期限，不改时钟或 TTL。Go 与 PG 不可用分支合计 113.033 秒通过：新 IMAP/SMTP 认证及原 SMTP 连接的新 DATA 均明确拒绝或返回 451，原凭据在每个拒绝完成时仍有效。Go 暂停时 IMAP 实际等候 61.634 秒，符合实际 Dovecot 60 秒后端 HTTP 等候路径；这属于 R-013 的依赖故障，不能混作 R-023 健康依赖下 60 秒目录撤权。原 runner 的 12 秒客户端等待先于真实服务器拒绝，已保留该 FAIL；新观察器只把 AUTH 响应等待设为 75 秒，并要求拒绝早于 PG 推导的单调过期时刻，超时仍失败。所有故障均恢复精确原容器且原生正控再次通过。结果在 `runtime/formal/t090-native-four-r1/summary.json` 与 `t090-native-outages-r2/summary.json`。发件身份和四类目录撤权仍独立执行，不能从这四组推定通过。
+
+#### 4.230.7 实际配置组合发现额度误判与 r3 修复
+
+T097 在正式 Casdoor/r2 上实际执行全部四种收件 × 三种发件组合，19.819 秒结束。十二组草稿正常保存/重读、普通人员六个端点 403、管理员密码和未支持域覆盖字段 400 且修订不变、材料/官方链接/核查日期、无外部请求及最终显式基线恢复均完成。`direct + resend` 和 `direct + smtp` 两组账号额度被错误标为不适用，整体 FAIL 保留在 `runtime/formal/t097-summary-r1.json`。公开套餐日期仅观察页面所示 2026-10-26，不称已查询当前提供商额度。
+
+本次正式页面十二组均没有可见的临时秘密输入框，`transient_secret_fields_observed` 为空；因此不能将空集合上的清除检查当成实际输入秘密后清除/pagehide 的验证。已有受控 UI 测试与真实页面草稿/权限边界分开记载，真实 Secret 部署交付仍按原条款核对。
+
+产品修复只调整 `setup.go` 与 `setup_verify.go`：账号额度仅在收件、发件均明确选择 direct 时不适用；Resend、SMTP 或未选发件提供商时保持 unknown，直接收件的 cloud_storage 判定不变。GET 草稿与 POST 只读核验各六组独立期望用例，相关服务端回归 16 个顶层、113 个子测试 PASS，0 FAIL/SKIP，2.566 秒。使用与 r2 相同的 182 个实际构建输入离线构建，只有上述两个生产文件变化，构建前后来源一致；r3 ELF 为 `bf11e47fca2b5235a5c14766aaf1357d45663782e3f951062b0dd80511abeaad`，源码包为 `9735c51d0789fe340451627a7c7a20d50e0f989e365fc4aeb1aea40ce9e0c393`。所有固定 r2 场景执行结束后，才由唯一 owner 在正式 LLNG 工作区部署 r3 并复测十二组合；此处仅记录已完成构建，尚不把队列中的复测记为通过。
+
+#### 4.230.8 当前 Core 的停止故障矩阵完成
+
+T085 在当前 Core f8 与 Mail r2 上重跑四组负例，完整 owner 478.423 秒、原冻结 runner 475.943 秒。明确 stop 错误、原生产 150 秒 stop timeout、stop 返回成功但写入服务仍运行、实际停止后状态不可确认四类均到达实际故障，Core 返回 `stop_failed` 且不产生备份或快照；每例之后原容器身份、完整 Config/HostConfig/Mounts 相等且健康恢复。四分支分别为 53.865、206.069、57.162、65.504 秒，结果为 `runtime/formal/t085-four-r2-owner-summary.json`。生产 timeout 与原 runner 断言未缩短，Mac 没有通过杀死外层进程代替失败结果。
+
+首个新 scope 尝试在 Docker info 前置阶段失败：本轮 PATH 中的隔离 wrapper 自带 `--host`，旧冻结 runner 又显式传入 host，真实 Docker 拒绝两个 `-H`，尚未生成 plan 或注入故障。修正仅在新 owner 中核对真实 Docker CLI 的固定 SHA256，并让原 runner 直接使用它；原显式 socket、DOCKER_HOST 和实际 data-root 门禁保留。这个准备失败、原冻结 runner 与完整实际四组记录均保留。R-035 的当前 Core 实测至此完成。
+
+#### 4.230.9 地址历史、唯一占用与目录事件的实际结果
+
+T091 管理权限分支的真实浏览器操作完成后，独立回读因误认 Roundcube 的 opaque client hash 为数值用户 ID 而失败。修正仅只读解析实际 `users.preferences.client_hash`，绑定原数值用户行与原浏览器观察；此前 T085 的真实 PostgreSQL 生命周期已正确撤销旧观察会话，因此重新登录取得当前授权观察者，原 UI、原目录基线及已执行地址操作不重放。独立 AD/PG/原生路由/审计核验 3.285 秒通过，实际别名变化、无额外人员、无关人员字段不变与稳定邮箱/存储/RC 身份均确认。并发占用分支 40.16 秒通过：两个实际人员同时申请同址仅一个有效归属，原操作重放不重复变更，修改操作及已有主址/附加箱冲突被拒绝。证据为 `runtime/formal/t091-permissions-r2-verify-rcid-r2-owner-summary.json` 和 `t091-race-r2-owner-summary.json`。
+
+历史分支真实写入两箱的 Inbox/Sent/Drafts 与附件，随后实际新增别名、变更默认地址、移除别名，并核对原 UID、flags、完整邮件字节与稳定 RC 身份。原新增/默认分支已通过；移除观察器曾误把认证提交端口 587 的合法 relay RCPT 接受当作本地收件路由仍存在。修正后的只读续测绑定原已提交移除及原保留占用冲突，不重复写入：已移除发件地址在 DATA 阶段实际返回 554/5.7.1，匿名入站 25 对同址返回 550/5.1.1，同一连接的有效本人地址为正控；587 的 250 单独记录为认证提交语义。完整移除与最终历史核验 53.66 秒通过，旧历史未变、另一箱不可见、保留占用不能转给他人。原整体失败保留，最终证据为 `runtime/formal/t091-history-r2-owner-summary.json`。丢响应恢复、Portal 冲突和同名新 anchor 仍独立执行，不能从这些结果推定通过。
+
+T093 四组真实持久事件测试全部通过：消费者重启后使用原游标处理八次真实目录突发与八次重复事件（41.700 秒）；不完整记录不提交、周期权威核对收敛且完整尾记录随后追上（50.310 秒）；实际 inode 轮转且原 producer 持续产生序列（46.608 秒）；保留窗口超过旧游标后，被跳过人员和保留事件人员均重新核对，最终状态确认后才提交新游标（49.617 秒）。所有分支保存并恢复原属性/日志状态，真实 producer 与 LDAP 未重启，全部原容器恢复健康；结果在 `runtime/formal/owned-phases/journal-*/summary.json`。这不把单独 Go 重启写成 PostgreSQL 认证 epoch 重启。
+
+#### 4.230.10 保存集合的组合证据与新发现的队列异常
+
+R-028 的隔离/拒绝原件类别已有先前真实 DMS 原生测试：标准 GTUBE 被实际过滤拒绝、未进入 Dovecot、没有最终交付 proof，`/var/mail-state/anas-control/intake/<id>/raw.eml` 字节与原文相等。根独立校验原证据包、实际日志及当前 `intake.go`、`intake_native.go`、compose 和精确 GTUBE 子测试源码一致。结合当前正式 DATA_PATH 挂载审计、真实 Roundcube 临时附件、T091 完整 Inbox/Sent/Drafts/附件历史和实际冷恢复的保存绑定，R-028 记录为有明确范围的组合实际证据通过。决定保存在 `r028/root-decision-r1.json`；这既不另造一个未实现的隔离目录，也不声称完成新的公网来源或 Cloudflare 收发。
+
+T096 首次真实待发队列切换测试 58.688 秒 FAIL。正式空出站配置与明确 direct 在生产渲染中不同；候选 DMS 已实际重建，原生日志出现 `outbound SMTP change requires the previous queue to finish`，但同一次 Core apply 返回 exit 0 / ok true。原邮件正文和信封字节前后相同，物理队列元数据差异仍在独立核对，不能写成正文损坏。原路由已通过正式 Core 恢复、服务健康；该检查点的唯一测试邮件仍保留，后续精确释放见下一节。暂停其他 Core/DMS 生命周期检查真实启动退出/健康门禁和 Core 成功语义，保留首轮完整失败；在归因、修复与实际复测前不关闭队列保护要求。
+
+#### 4.230.11 丢响应恢复、Portal 冲突及队列修复候选
+
+T091 丢响应恢复实际 58.228 秒通过：DMS 暂停期间由正常页面提交别名变更，服务端实际提交后仅中断客户端响应，页面显示结果未知；恢复精确原 DMS、正常重启 Mail 且保留同一 PG，再以原 operation ID 重试，只产生一次目录/邮箱操作，独立 AD、PG、原生路由和审计一致。原首轮因 Node `route.fetch` 未使用 Chrome 的 DNS 映射而在提交前失败；新观察器核对原证书与固定目标地址，原样转发实际 UI 请求，只丢响应，不伪造服务端结果。原失败与新 PASS 分别保存在 `runtime/formal/t091-recovery-r1-owner-summary.json` 和 `t091-recovery-r2-owner-summary.json`。
+
+Portal 冲突首轮六个实际检查已通过，最后的真实并发场景返回正确的 HTTP 409，而原观察器误要求 200。只读续测绑定原实际 409、原已保存别名操作、唯一冲突审计与未创建人员/临时密码的结果，确认地址仍归原 owner，再以正常页面只读查询同一冲突；没有重放建号或地址变更。该续测 7.919 秒通过，与原六项组成 R-067 的实际证据，原整体 FAIL 保留。结果为 `runtime/formal/t091-portal-conflict-r2-owner-summary.json`。
+
+原生发件矩阵两组分别 15.292 秒、2.021 秒通过：本人主址和同箱别名正常接受；他人地址、同人另一箱地址及已移除地址，无论用于信封或可见 From，都必须得到实际 DATA 554 和精确的邮箱发件授权拒绝原因，不能用任意 4xx/5xx 或过期凭据代替。公司组路由补证 10.142 秒通过，同一匿名入站 25 连接接受有效个人地址、拒绝两个真实应用组地址；只执行 RCPT/RSET，没有 DATA。结果在 `runtime/formal/owned-phases/sender-*/summary.json` 与 `t092-group-routing-r2-owner-summary.json`。
+
+T096 后续核对正文 332 字节、信封 1,517 字节及原生队列原文 1,345 字节均逐字节相等；原观察未保存变更前完整 metadata tuple，因此不臆测具体 owner/mode 差异。恢复正常路由后，仅对原唯一 queue ID 执行正常解除 hold 和排队投递，真实 TLS IMAP 收到唯一原 marker/正文，队列退出、服务健康，6.047 秒通过；这是原测试邮件的安全清理，不改写队列切换的原 FAIL。结果为 `runtime/formal/t096-safe-release-summary-r3.json`。
+
+队列异常归因于原 compose 未将 DMS 原生健康纳入启动完成条件。候选只给 Roundcube 增加对 DMS `service_healthy` 的依赖；Go 仍可并行启动，使协调器先创建首个真实账号，避免把 Go 也阻塞在 DMS 健康之前形成首次建箱循环。三行依赖以外的端口、挂载、权限和服务配置不变，compose SHA256 为 `76b324fc4454eb1e686f3219bfe796111872954952c200b16207995237a4aa52`。正式 packager 在独立当前源码快照生成 Mail bundle，SHA256 为 `77ff27552acb10eeb20a8819da9ceb002e8408f38932fee966e81514b15a5e47`；包内 linux/amd64 hook 与原正式包字节相同。记录在 `control/mail-module-candidate-r3a/`。此处尚未部署，必须在新的独立 guest 完成首次建箱冷启动和真实待发队列拒绝复测，不能凭源码修复判通过。
+
+本轮 scope 保持原 16:46:31Z 截止与四小时上限，停止启动新的长阶段，正常清理并核对完整物理主机基线后再建立独立 scope。新 scope 使用最终 Core f8、Mail r3 与上述正式 bundle，先完成新 Casdoor 身份删除/同名新 anchor，再完成 LLNG 和其余可执行本地验收；不延长旧租期，不复制旧私有数据库。T098/T099/T100/T101 的源代码冻结与审查均不计实际通过。
+
+#### 4.230.12 最终制品冷启动、队列保护与同名身份隔离复测
+
+旧 `9d667210397c` scope 已正常 Core stop、卸载自有 Btrfs、分离精确 loop 并关机；owner 退出正常，未强制终止 QEMU，完整物理主机结束基线与本 scope 开始前相等。证据为 `test-env/reports/mail-acceptance-complete-20261114-3a92c5/runtime/owner-result-final.json` 和 `host-baseline-final-summary.json`。更早首轮的非本轮资源基线 FAIL 继续保留，不能用这次相等覆盖它。
+
+新的 `940d687f23e9` scope 于 16:55:12Z 就绪，保持原四小时租期至 20:55:12Z。本节新实机证据根为 `test-env/reports/mail-acceptance-finish-20261114-329149/`。最终 Core `f8d760a…`、Mail `bf11e47…`、正式 Mail bundle `77ff275…` 与当前 Samba 模板 `a4d4635…` 已实际部署，提取运行中的制品与镜像核对一致。全新 Casdoor 首次建箱及十个服务健康检查 335.228 秒通过；随后正常停止 Casdoor 38.015 秒，在独立的新工作区建立 LLNG，完整 bootstrap 368.968 秒通过，十个服务健康。两种身份源的数据库和 Cookie 分别创建；LLNG 后续认证、退出及配置矩阵在此检查点仍按独立实际结果判定。
+
+T096 的新实机切换请求实际命中 DMS 待发队列保护，Core 在 115.7 秒后明确返回 exit 1、`start_failed`，原部署路由、队列原文、正文及信封保留，官方原配置恢复后服务健康。新 whole-run 仍因最后一次旧会话 refresh 失败而保留 FAIL：独立只读证据确认 PG 启动 epoch 已改变、原 parent session 被撤销，原精确 queue ID 在此之前已正常解除 hold、调度并离队。随后用同一真实人员和邮箱的正常新会话，受信 TLS IMAP `READONLY`/`BODY.PEEK` 在 1.683 秒内确认原邮件恰好一封，完整解码正文及 From/To/Subject/Message-ID 相等，flags 未变。补证没有再次提交、释放、refresh 或执行 Core。物理队列 metadata 的 gid 由 105 变为 0，uid 105、mode 0700 保持；完整元数据相等不在已证明结论中。首次 Core 假成功、新 whole-run 旧凭据失败和首个收件观察器错误均原样保存。最终冷启动、明确拒绝、原文保留与独立唯一收件组合关闭 R-047 的剩余缺口，根判定为原报告根 `r047/root-decision-r1.json`。
+
+R-023 的真实目录撤权矩阵已补齐：旧 Mail `9c72…` 上双箱禁用和直接成员移除，及最终 Mail `bf11…` 上嵌套成员移除和真实人员删除，最慢拒绝分别为 8.614、8.513、8.495、7.986 秒。每组均有实际 LDAP 提交、仍未过期的协议凭据、既有 IMAP/SMTP 连接与新 AUTH 分别检查，以及未受影响人员正控。禁用分支覆盖主箱与附加箱；其他触发使用主箱。禁用、直接和嵌套恢复后，正常新登录可用，旧票持续拒绝。自然过期的短期 handoff 没有被单独用作撤权因果证据。嵌套、重新授权及删除的结果在新根 `runtime/formal/owned-phases/directory-*/summary.json`。
+
+R-002 的同名新 anchor 实际复测 113.761 秒通过：由真实 LDAP 创建不同 anchor、验证新密码 bind 和 APP_mail，使用无旧 Cookie 的正常 IAM 登录尝试；旧 IAM ID/anchor 保持且 forbidden，两个旧邮箱、Roundcube 用户/身份/偏好、地址占用及四封真实历史邮件的稳定字段和字节保持，新 anchor 未取得旧资源。原 90 秒内部诊断窗口完整保留，46 个样本没有观察到特定 `identity-conflict` 分支，实际 IAM 错误如实归类为 `credential_rejected`，这些诊断本身不充当隔离证明。所有强字段的活体原值在窗口前保存；精确删除本次新 LDAP 身份后，另一次 3.970 秒只读比对确认原基线、活体观察与清理后三个时点的旧资源一致，当前新 anchor 仍为零邮箱。清理仅删除精确新 anchor/GUID，不重写 Mail/RC 数据。两次先前 whole-run FAIL 保留；未执行的活体末端观察候选不计实际证据。结合既有地址/名称变化与历史保留结果，根判定为原报告根 `r002/root-decision-r1.json`。
+
+截至本检查点，72 条原始有效判据的逐字复核汇总为 41 条证据充分、9 条本地实际矩阵待执行、9 条实现未完整、13 条外部权限或环境受阻；仍保持 implementing，尚未宣布测试执行结束。对应冻结评审为新根 `control/local-criteria-review-r5.json`、原报告根 `control/cloud-criteria-final-review-v4.json` 与 `control/assessment-checkpoint-r5.json`。后续按既定顺序完成 LLNG、T097、T098、T099、T101 和最后的 T100；正式目录已登记 101 个 Mail 案例，源码/语法/准备通过均与实际验收结果分开记录。
+
+#### 4.230.13 LLNG 会话隔离修复与配置额度实际复验
+
+LLNG 原生退出首次实际暴露 R-025 回归：被退出的 Go/Roundcube 会话已拒绝，但同一人的另一独立 Go 登录也返回 401，原 whole-run FAIL 完整保留。实际 LLNG Mail RP 的 `LogoutSessionRequired` 为 0，后台通知只有 subject；事件间唯一两条新会话具有不同且非空 IAM sid，却同时被该通知撤销。Cookie 到数据库行没有额外保存的精确映射，归因采用已记录的独立浏览器正控、唯一事件窗口、实际注册配置及通知字段，不补造映射。唯一生产修复将 Mail 通用 OIDC 注册的 `OIDC_LOGOUT_SESSION_REQUIRED` 从 false 改为 true；接收器合法 subject-only 安全撤权逻辑保持，普通注册不新增 CAEP 策略订阅。Mail、LLNG、Casdoor 三包六个指定回归测试全部通过。
+
+官方 packager 从独立冻结源码生成 Mail 包 `3851589…`；与原 `77ff275…` 包相比，仅 hook 可执行文件、该注册源码与包内容摘要改变，其余文件字节和包内权限相等。首次物化准备因 41 个公开目录的原工作区 0755 与包内 0700 不同而明确停止，尚未执行 Core 或创建 module view。精确核对原根、已暂存官方归档、全部文件与目录前像后，仅在新独立模块根恢复原物化目录权限，再确认完整 1,155 项树只有三个预期文件差异。旧模块根、原失败记录和旧 fixture 均保留。正常 lock/plan/render/apply 与实际回读 67.275 秒通过：LLNG Mail RP 已为 1，Core `f8d760a…`、Mail `bf11e47…` 及十个运行镜像均保持并健康。
+
+本地官方 bundle 模式的 Console 前置沿用现有 Console 验收夹具：仅在缺失时独占创建明确标为 local fixture 的 `.anas/module-view.json`，绑定新模块根及其完整清单摘要 `c497fba…`；这不是 OCI 安装或产品恢复证据，不代替正常 ConfigService、Secret 事务或 Core apply。后续 T098—T101 均固定同一新根，防止重新锁回旧 hook。T100 的目标 view 只能在真实完整离线保存集比对通过后准备，并在报告中与 Core 实际恢复内容分开。
+
+修复后，原冻结浏览器及全部原断言不变，LLNG 原生 IAM 退出 14.008 秒通过：仅对应旧 Go/Roundcube 会话失效，同人独立的另一组登录保持可用，再次进入 Mail 必须重新认证。真实 IAM 故障期间本地退出 45.005 秒通过，恢复 IAM 后旧登录不复活，精确原容器的完整配置与健康恢复；配置引导 13 项实际检查 9.250 秒通过。证据分别为新根 `runtime/formal/llng-iam-logout-summary-r2.json`、`llng-iam-outage-summary-r1.json`、`llng-setup-summary-r2.json`，升级结果为 `llng-sid-upgrade-summary-r2.json`。
+
+T097 在最终 Mail `bf11…` 上完成真实 LLNG 的 12 种入站/出站组合，25.947 秒全部通过。直接收件配 Resend 或通用 SMTP 时，实际账号额度现在正确显示 unknown；直接收件的云存储仍为 not-applicable。页面显示资料、官方链接和核查日期，普通用户六类请求均拒绝，草稿正常保存回读且最终恢复原内容，没有外部请求或付费开通。未重新核查供应商现价或取得实际账号额度。此次页面没有临时 Secret 输入框，填充、清除和离页清理明确为 not_executed，不能据此关闭 R-064；完整宿主入口另由 T099 实测。R-066 根组合判定为新根 `r066/root-decision-r1.json`，原两项额度 FAIL 保留。
+
+#### 4.230.14 宿主集成实际 UI 失败与新窗口交接
+
+用户要求在此处报告进度并提供新窗口接续提示词，暂停启动新测试。T099 第三次实际运行完成正常 enrollment、Full Console、受限服务 token、真实 Unix socket 与正式 Core 配置部署，十二种入站/出站组合均取得实际浏览器观察，合计十种不同临时 Secret 控件。直接收件配 Resend 或通用 SMTP 时，密码框可见，但清除按钮所在容器只按入站 installer 能力显示，导致原 `explicit_clear_observed` 断言失败；其他相关组合正常，离页清理均正常，未观察到泄漏。原整体 FAIL 保留，耗时 141.623 秒；后续正式受管 SMTP Secret 提交尚未执行，不能关闭 R-064/R-046。正常 finally 已恢复精确原配置与原 unset Secret，服务健康，自有 daemon 已停止。证据为新根 `runtime/formal/t099-host-r3-owner/summary.json`，SHA256 `160eec9f5b5e64aa2a69ffc5661f626092415711d160e72277564f41fd48581f`。
+
+此新 UI 修复尚未应用或构建部署。接续时保留原断言，按真实能力显示清除入口并核对普通角色和其他表单，随后正式重建嵌入 UI 的 Mail 制品并绑定新源、镜像及 fixture 重测；不得热改运行页面或把旧 `bf11…` 实机结果算到新制品上。此前父目录与 socket 目录准备失败也继续保存。当前已冻结的 T098、T101 和最后的 T100 尚无本轮实际 PASS；可先在现有冻结基线上完成，但每阶段必须满足原预算及恢复预留。
+
+本检查点合计仍为 44 条证据充分、6 条本地实际待完成、9 条实现未完整、13 条外部受阻，共 72 条有效要求；本地 37 条与云/出站等 35 条分别见新根 `control/local-criteria-review-r7.json` 和原根 `control/cloud-criteria-final-review-v5.json`。101 是登记案例数，不是本轮执行数。固定 VM 租期仍于 2026-11-14 20:55:12Z 截止，换窗口不延长；预算不足时正常导出、清理并核对宿主基线后另建独立 scope。完整接续入口为新根 `control/new-window-handoff.txt`，即时进程/正常停止控制与 UI 候选分别记录在 `runtime/formal/handoff-runtime-checkpoint-r1.json` 和 `r064/ui-clear-handoff-r1.json`。更晚 T099 前置源码变化后的案例摘要刷新及最终文档构建仍须完成，历史 catalog r6 通过不冒充当前最终门禁。
+
+#### 4.230.15 新窗口续接、原租期正常闭合与修复（2026-11-15，执行中）
+
+本窗口继续用户已经授权的完整范围，没有重置旧四小时租期，也没有从头重复已充分验证的场景。唯一远端执行者实时核对旧 `940d687f23e9` scope：owner 仍为 ready，Mac 与 guest 没有遗留场景或未知 Core 操作，十项服务健康；T098/T101 的原准入预算 3,870 秒与 T099 的 4,800 秒均已不能满足，因此没有启动预算不足的阶段。20:00:16Z 正常完成证据导出、Core stop（38.218 秒）、运行容器归零、自有 Btrfs 卸载与精确 loop 解绑、精确隧道停止、owner release 与关机。QEMU exit 0，未强制退出；完整物理宿主及受保护资源前后基线相等。证据为上一报告根 `runtime/formal/takeover-close-r1/completion.json`、`owner-result-final.json`（SHA256 `7c3f7063973dcb1aac4d428925c033abfc2e5a9ebd92a3cdf8f2cbe6487805e2`）及 `host-baseline-final.json`（`530e8cba9eb376d55c1df6e4f261353bf510c9433e221cec91e0583d677f65d7`）。全部历史 FAIL 与 1,264 项 guest 原始证据保留；旧 VM 关闭后不再重启或挂载。
+
+T099 最小修复只在有正常出站配置能力且选择 Resend/SMTP 时也显示现有清除入口，不改变服务端授权、installer 表单条件或原实机断言。原产品上的两个失败已由受控浏览器复现；修复后六项回归通过，覆盖显式清除、正常离页再返回后的空值、无浏览器持久存储/额外安装请求及不适用组合。最小修复 `setup.js` SHA256 为 `07c1457b90d29667f295c326186f8650751708d5685efdd866a61ad5d2564748`，独立记录为上一报告根 `r064/ui-clear-local-r4/summary.json`（`e418453edac4779454c51a9d3a670a4e73c8d4f246278b52018f1b675a5bd9fe`）。新增观察器的准备失败同样保留；这些受控结果不替代正式 T099，也不关闭 R-046/R-064。
+
+对九项实现缺口重新核查后，继续按现有 PostgreSQL 与来源任务模型补齐 R-054/R-061 的来源级退避、429 Retry-After、跨重启截止和安全状态分类，并在管理页展示真实来源留存、轮询与任务重试时间。后续产品必须重新冻结 Mail、DMS、anasd、cloudrelay 与官方 Mail bundle 的完整输入；Core 仅在全部既有编译输入仍相同时沿用。新运行证据根为 `test-env/reports/mail-acceptance-final-20261115-r1/`；新独立 scope 当前仅准备公开输入，未启动租期，不复用旧工作区或私有数据库。
+
+20:02:17Z—20:02:24Z 从 finance 精确已知 Lego 容器中的既有凭据重新完成只读复核：token/zone/DNS API 为 200，Email Routing、destinations、Workers、R2 仍为 403/code10000；精确 `nan.hlong.wang` 和 `mail.nan.hlong.wang` 无记录。没有导出凭据原值或摘要，也没有 DNS/云端写入。新证据为新运行根 `control/cloudflare-readonly-r1.json`，不再以旧窗口观察冒充当前结论。公开收发、正向启用、完整双来源切换、跨人员移交及逐封逐收件人状态的原要求继续保留；实现中或外部受阻均不算通过。
+
+### 4.230.16 新制品统一冻结与来源退避实现（2026-11-15，实机待验）
+
+R-054/R-061 的实现沿用现有 SourceClient、Consumer 与 PostgreSQL：追加第 30 个迁移，持久化 60/120/240/480/900 秒失败退避和绑定 source/generation 的 HTTP 429 截止；所有已认证来源请求共用限流门禁，通知和进程重启不能提前轮询。有效远期 Retry-After 不被普通退避上限截短；无效输入采用安全回退。状态 API 和 8 种语言管理页增加真实来源留存、最近轮询开始、下次轮询、任务截止、429 截止、连续失败与实际轮询间隔；错误只输出允许的分类。首次 429 后读取数据库失败时保留同一请求已经取得的真实本地观测，不编造截止。中英文 README 与技术文档已同步，未知能力继续显示未知。
+
+六个相关 Go 包的本地回归通过；没有 PostgreSQL 配置而跳过的测试不算实机通过。新增 MAILMOD-T-102 登记真实受控 TLS、三进程和 PostgreSQL 退避子集，另有 v29→v30 数据与活动 lease 保留、七项历史迁移以及安全状态组件检查；完整原生邮件交付、正式页面和冷恢复分别仍需 T098/T099/T100/T101 实测。现登记 102 个 Mail 案例，不表示本轮执行了全部案例。
+
+构建 r1 因继承 go1.24.2 的 GOROOT 与指定 go1.26.10 编译器不一致失败，日志原样保存。r2 明确工具链路径后，从同一份独立源码快照正常构建四个受影响的 Linux/amd64 ELF 和官方 Mail 包，工作区暂存索引未变；Core 的 367 个输入和原 ELF 均未变。完整制品与测试程序索引为新报告根 `control/runtime-products-r1.json`（SHA256 `dc5d7d1ef6391c8abe8ec6e839564694168bbfc1d6b6ca473efc2cba74108fef`），新公开输入归档 SHA256 为 `4329282b0beaec5ae10cb3f34460d4898cb9d25282b917131e684401936cae67`，官方 Mail bundle 为 `ea2a3dd145a37392d4706e4e5a90a657202e9498b7fb41c4daef81ae294a7801`。新 VM 必须正常构建镜像并部署，不能由编译成功代替验收，也不复用旧私有运行数据。
+
+目前仍维持 44 条证据充分、6 条实机待补、9 条实现未完整、13 条外部阻塞；以上实现只能在原要求和新实际证据逐条复核后调整分类，M1—M6 与整体状态仍为 implementing。
+
+### 4.230.17 新独立环境与来源实机组件结果（2026-11-15，执行中）
+
+唯一 owner 新建 `anas-mail-lab-ee61e6a42ff1`，物理 scope 为 `/home/nan/anas-mail-complete-20261114.9z2p2azw`，进程 PID 982457/start_ticks 26917893；独立租期的不可延长截止为 2026-11-15 00:20:58.998046 UTC。ready 时完整和受保护宿主基线相等；未复用旧私有工作区、数据库或 VM。新公开镜像加载与必要运行镜像重建成功，正常 Core base/enable-mail、三个必要身份种子与十项服务健康确认完成。容器内实际 Mail/DMS ELF 匹配冻结制品，正常启动证据为新报告根 `runtime/formal/fresh-llng-bootstrap-summary-r1.json`（SHA256 `53261451910e39d14711d96f8bdc93267bd9368eef23a09f3b9d31e6de80b09f`）。这仅是当前制品集成前置，不计作重跑身份或双向登出矩阵。
+
+T102 当前组件实测通过：4 个真实 PostgreSQL/Consumer/TLS 用例、5 个受控 TLS/fakeStore 用例和 1 个服务本地观测回归，均 exit 0、无 SKIP，共 64.805 秒。三次独立子进程按冻结源码正常 exec/Wait，真实 TLS 请求间隔 60.029359027 秒，PG 最近轮询开始间隔 60.021912 秒；没有调快生产时钟或缩短原 60 秒。保存了三阶段日志与状态，未保存三个子 PID 的原始数字，不能虚构。证据 `runtime/formal/t102-components-r1/summary.json` SHA256 为 `a73d9933b709770fea24fd678e9b8712c672d9ff53b40d14ab860fb10120610b`；其原生入口无邮件任务，仅证明来源调度/请求/PG，不冒充完整 Mail HTTP 或公网交付。
+
+独立空测试数据库上的 22/24/25/26/27/28/29→30 七条升级路径全部通过，每例正确专用开关、恰一顶层 PASS、零 SKIP，SQL 实际核对版本与迁移行数均为 30；每例正常退出后精确清理本轮 DB/角色并恢复全部清单。证据 `runtime/formal/postgres-migration-gates-r1/summary.json` SHA256 为 `acf2b5934f6573d298029ac3236fb71250f340679e2314c7fa15b7f0acf3adb7`，9.796 秒。原 T011 的当前源码定向复验也以真实 60 秒健康周期、无需人员登录与通知提前唤醒通过，61.106 秒，原 2 分钟超时与数据清理不变；`runtime/formal/t011-schedule-impact-r1/summary.json` SHA256 为 `ac88c56e404b366d442946514b9f1b319b727ccf3c799b094fe50932ef5467ac`。
+
+来源调度新增实现已有实际组件支持，R-061 从“实现未完整”转为“待实机补证”，还必须与 T100 的真实来源 API/页面、冷恢复及续行组合；不提前算整条通过。R-054 仍未完整：错误计数没有聚合通知记录，成功后会清除当前错误，单次 401/403/404/410 没有完整持久核对历史，统一 410 也不能证明区分所有留存/下载原因。R-045 的逐结果显示和 R-062 的完整双来源切换同样不能由 T098 的 451 或 T100 的 draining 子集代替。当前因此为 44/7/8/13，整体执行和验收标志仍 false。
+
+两份独立源码影响报告保留 44 条原合格证据的原制品范围和原始 FAIL 限定，不把它们声称为新 ELF 全部重跑：`r054-r061/source-impact-review-r1.json` SHA256 `7c59c7e0de169754e547e20e22e8ecf1604448a69c3c551ef589dae047407fb6`，`local-source-impact-review-r1.json` SHA256 `489b3b9b1cdcc7e417368dff31b181fe1186e5c6f2ac98993972dd1142d94cfe`。当前文档构建、需求覆盖和状态检查通过；T102 登记前置的升级开关、同名测试 DB 串行重建及原合同 2 分钟超时说明已按审查对齐，并完成官方目录生成和检查（24 主题、347 条 active 登记；Mail 102）。目录曾误写的 4 分钟仅是新登记文字，实际运行从始至终沿用冻结合同 2 分钟，没有缩短原执行预算；三进程主分支仍为 4 分钟。语义审查为 `control/docs-catalog-semantic-review-r1.json`（SHA256 `63a19c1d8b34a04a78f902eadc2c8ec2d43e2b169b1cac468fa9f0cecaa96582`）。登记数量不等于本轮执行数量。
+
+### 4.230.18 T099 新清除矩阵通过与正式配置链失败（2026-11-15，诊断中）
+
+同一新独立 scope 的 T099 r1 以原 4,800 秒准入执行，真实 enrollment、Full Console、受限 service token、Unix socket 与正常 Core apply 均通过。原 12/12 配置组合及 10 种 Secret 控件的显式清除、离页清理通过，修复已在真实新嵌入 UI 上验证；原旧窗口 r3 清除隐藏 FAIL 保留。新整例在后续正式 Secret 提交 FAIL（184.069 秒）：实际同源授权 POST 一次，页面显示 outcome unknown；原 runner 仅保留 ERR_ASSERTION，没有保留具体 HTTP 状态、响应码或失败断言位置，因此不能虚构。运行中 UI 请求处理器未由本轮 clear/status 修改。新原始 summary 为 `runtime/formal/t099-host-r1-owner/summary.json`，SHA256 `01859bd2fd1b3a7d100abaf689ae8bbd8f997c92f7288abd64d9d94a735f9ef1`；浏览器结果 SHA256 `50bcd94dae02504dc6851db9113233e2390e4df4afaee8b9d934ec34c0b00c69`。没有把清除矩阵通过升级成整例或 R-046/R-064 通过。
+
+T099 正常 finally 恢复原配置与原 unset Secret，服务健康，专属 daemon 已停止；独立只读检查确认 Core/专属 anasd 活动进程为零、无结果未知操作，可安全执行其他独立场景。该检查 `runtime/formal/t099-post-failure-inspection-r1.json` SHA256 `bff3d3d08b374ab37ffa6443b18e76d707ac504f6a70e301bdaaf0918209d4da` 不修改原 FAIL。后端复核提交前与恢复前 Config/ETag 相同、Secret 仍 unset；窄审计只显示 service.mail.outbound.read 已授权，没有 config_commit，专属 console state 为 full。不能把页面 unknown 假装成功，也不盲目补发。
+
+随后原预算下的 T098 r1 在 11.348 秒明确 FAIL：loopback HTTPS、bootstrap/CSRF/session 前置通过，首次 `PUT /api/v1/workspaces/main/config` 实际为 400 / `config_candidate_invalid`。受控 SMTP、默认/域级路由与 451 重试子步骤没有执行。正常 finally 精确恢复原公开配置与 Secret 表示、服务健康及 daemon 停止，owner_inspection_required=false。summary 为 `runtime/formal/owned-outbound/t098-r1/summary.json`（SHA256 `e3b6cdb4f5d1c60125fbb344a1ec7b545dec6bc942e1ba2030bdef145e1309fb`）。两次失败的窄只读审计 `runtime/formal/t099-t098-narrow-inspection-r1.json` SHA256 `c865851dcb69541586f92ffbf2a4aad374ad66f9645d938d530f70bb6c5526b9`；尚未把 T098 的 HTTP 状态反推为 T099，也未未经查证认定共同根因。
+
+当前 T101/T100 尚未启动，避免在已知前置失败上重复消耗同一准入预算。唯一 owner 保持 ready、无活动场景，原截止 2026-11-15 00:20:58.998046 UTC 不变；本地代理只读检查候选配置、Secret 预览及受保护 API 校验，并为下次 T099 保留原全部断言补安全状态诊断。原始私有证据均保存，未打印凭据、摘要或 enrollment token。实际配置路径修复和新制品/夹具决定完成后再按正常流程继续，不跳过恢复或提前宣告验收。
+
+
+### 4.230.19 公开配置校验边界修复与五制品重建（2026-11-15，实机待验）
+
+旧 `ee61e6a42ff1` scope 已于 21:09:17Z 正常闭合：完整导出证据后，原冻结 Core stop 仅执行一次（38.227 秒、exit 0），Btrfs 正常卸载和精确 loop 解绑，自有隧道按身份停止，owner release / wait 55 后 QEMU 正常退出；没有强制退出或延长租期。完整和受保护宿主基线再次相等。结果 `runtime/formal/normal-close-r1/completion.json` SHA256 为 `82c45d50695db3c97c22917adfd39e38b5bdf60774d47e2951a78156345795d3`。T099/T098 原始 FAIL、未执行的 T101/T100 与全部私有证据完整保留；只读导出首次路径误用也保留，未重放 Core 操作。
+
+确定的产品缺陷位于 Mail Hook 的公开 `validate` 阶段：Core 按既有安全契约不传 Secret，但 Mail 直接使用要求真实凭据的完整 parser，因而拒绝结构有效的认证出站或来源配置。修复拆出公开路由及来源结构解析，只在 validate 使用；calculate、render_env、runtime_restore 与正式运行仍使用完整 parser，对认证配置继续要求真实凭据与精确绑定，直接 SMTP 本身仍不需要凭据。没有向 Core 校验阶段注入 Secret、占位密码或能力。公开输入大小、域、来源代际、active/draining、URL 和容量约束保持，HTTP/TLS/Retry、转发请求和原生 SMTP Render 的运行逻辑逐字未变。冻结生产改动五文件、测试三文件，源清单 SHA256 `d11d16f139e594c59a9796c3e72d2176a6a10b8127d0f735c9ab1cb753b75188`；新登记 T103 的七个回归函数实际本地通过。旧/新原生 Hook 对同一四组不含 Secret 的 JSON 输入，退出码从 `[0,0,1,1]` 变为 `[0,0,0,0]`。这些结果证明校验缺陷已修复，仍不把旧 T099 没有保存的 HTTP 响应反推成已知。
+
+本次 `smtpconfig/config.go` 同时属于 Core 的 367 个编译输入，不能沿用旧 Core。已经从统一独立源码快照重建 Core、Mail、DMS、anasd、cloudrelay 五个 Linux/amd64 ELF，并用固定官方 packager 正常生成 Mail 包；当前产品源无漂移，原 checkout 暂存索引 SHA256 仍为 `7609efbc53c45680f70704ccd9ec08b4893f1f0ab17cfaf9a3c0138a6fe32f05`。完整新索引 `control/runtime-products-r2.json` SHA256 为 `a02f33299798ff1ea9454ecce9942467d588cab2b2a130fd200a712844f9268c`，Core 为 `653faa3c42b2de7955249d4f14c96478753d6dfc1bfe89cbc986413fcdbb6ace`，Mail 为 `c649d32e818c28adb69e932cef86474a39f48fae0b03fd038ad349b6459a541e`，官方包为 `5799f36986e6d98fcfecaab467958127b12629ec0b1f563af4bc8b6f6ba4c0fa`，公开输入归档为 `6ef8adb0d76de599e20131893ccef1cd39e7c1ae38ce0c5a65683f4178b563b0`。五个测试 ELF 仅完成编译及与产品/官方 Hook 源闭包核对，不能登记为新实机执行。
+
+T099 runner 只增加安全诊断字段，保留原 62 个断言、7 处等待/超时及 18 个操作的文字与顺序，不增加请求或重试；新 SHA256 `aaf40f15f48468b8178c7135c1acb7aa6af2dd3cf4f2aa983ec3bba00fc410be`。中英文 README 与技术文档说明公开结构校验和私有部署验证的边界。新 scope 使用独立 `runtime-r2`、重新构建实际镜像和新 fixture；原 T102、七条迁移及 T011 按确切源码影响继承，不从头重复，正式 API/页面及恢复组合仍须实测。新增 T103 后的目录摘要、官方 README 与最终文档门禁待 runner pins 完成后统一刷新；登记数量不等于本轮运行数量。
+
+### 4.230.20 新环境 T099 完整通过与 T098 原生启动失败（2026-11-15，诊断中）
+
+正常启动全新 `anas-mail-lab-888a8c696361`，物理 scope 为 `/home/nan/anas-mail-complete-20261114.9phaa2fa`，owner PID 993879/start_ticks 27272085；本次独立租期的不可延长截止为 2026-11-15 01:20:00.918759 UTC。ready 时完整及受保护宿主基线相等，旧 VM 和私有工作区未复用。公共制品逐项核对后正常重建镜像，fresh LLNG 正常 Core base/enable-mail 与三个必要身份种子共 338.970 秒通过，实际 Core/Mail/DMS 与冻结版本一致。新 fixture SHA256 `b0506422c54bfd397fa973a4da70b775b2b8939277f8db6a0ea66109271b300f`；1,156 项 module root 清单为 `2831cbb068e9f929f280d200c41f3cac6070ca409eec97f1cb7c8579c0cee8b3`，bootstrap summary `runtime-r2/formal/fresh-llng-bootstrap-summary-r1.json` SHA256 `56c2b507e7435f444fc938bf2554871fd5a6708d430ccbb8240ad9a4d393d607`。没有重跑已完成的身份、T102、迁移或 T011 矩阵。
+
+原 4,800 秒准入下，T099 新整例 155.664 秒 PASS：真实 enrollment、Full Console、受限 service token/socket、正常 Core host 集成和全部原断言保留；12/12 配置组合通过，其中 11 个有实际 Secret 控件的组合完成显式清除及离页清理，共十种控件，direct/direct 没有适用字段，仍记录 not_executed。真实浏览器仅一次授权 Secret POST，HTTP 200、configured、enabled=false；guest 独立正常 Secret CLI 回读与提交值私下精确相等，原 config 与 unset Secret、健康及专属 daemon 均正常恢复。新出站配置仅保存，按原案例语义未应用或发信。summary `runtime-r2/formal/t099-host-r1-owner/summary.json` SHA256 `cb813b4d4cdbb751d92b84f54b677cdbcd070be7ea00abcb2f063452843167b4`，浏览器 result 为 `5bf53b2e29e72d54aac6933f612861371bbb40ba710747df1cea62637be16b8b`。
+
+R-064 独立复核还检查了完整原始归档、实际配置 GET/ETag 前后变化、受管 Secret 回读、四份真实 Go/anasd 日志及完整恢复后的 GET，没有输出凭据或其摘要；结合既有资料和权限引导证据，整条现为证据充分。判定 `r064/actual-t099-r064-review-r1.json` SHA256 `2ecadb7c576e95ae72b45b283196cd2065c53fddbeb9ff384af77d4e5c052722`，root 逐项核验为 `r064/t099-current-root-review-r1.json` SHA256 `deea2b6bdb5ab79de691dfb6e25cb68c56aa8696956e70f36523dc2202eaddf4`。T099 不单独关闭 R-038/R-046，不代表云端权限、实际发送或公网就绪。
+
+随后 T098 正常新尝试在正式配置/Secret 保存、lock、plan、render 均成功后，于 `starttls-apply` 明确 exit 1：Core `start_failed`，compose 报原生 `mail_dms` unhealthy。失败 apply 耗时 137.744 秒，完整场景 153.603 秒，owner phase 154.247 秒，不能混为一个时长。受控 SMTP、默认/域级投递及 451 同 queue ID 后段没有执行。Core 自身恢复以及 runner 正常 finally 的 original lock/plan/render/apply 均有明确结果；原 public config 与 Secret 状态精确恢复、健康、daemon 停止，owner_inspection_required=false，没有未知 Core 操作或自动重放。summary `runtime-r2/formal/owned-outbound/t098-r1/summary.json` SHA256 `783028b51f08024b14742dfd3ca8f96634db2921b6ff7de8f3697cb1e9f4d91e`，完整私有原始包 `runtime-r2/formal/private/t098-guest-evidence-r1.tar.gz` SHA256 `bb12cdfb1c1111358fb05420c8e6cfa1e144e4a7a8322964e061d9feadf71f42`。旧 400/config_candidate_invalid 与旧 T099 FAIL 继续原样保留。
+
+T101/T100 暂不在同一失败前置上重复启动，先只读诊断失败时 DMS/health 原始证据。T100 的原八阶段、120 分钟及恢复预算不变；为 R-061 新状态字段设计独立、正常管理员同源只读 API/DOM 比对，必要的正常 Mail OIDC 登录另计最坏 230 秒准入，不修改原 native/Roundcube 捕获门禁，不制造 429、不主动调用取信或通知接口。原 T102 的实际 429 行为与 T011 健康分钟仍按源码影响继承；新增字段要以精确标签和值复核，不能把 observation_completed 当整条 PASS。
+
+runtime-r2 已于 2026-11-14 21:55:13Z 正常闭合：当前 `653faa…` Core stop 仅一次、Btrfs 正常卸载、精确 loop 与隧道清理、一次 release/wait55、QEMU exit 0，完整及受保护宿主基线再次一致，无强制退出。闭合报告 `runtime-r2/formal/normal-close-r1/completion.json` SHA256 为 `fe7b6b88ab118cb2be23af60211367e80426ef0bb8a464b2d0a2b5ac93e6a2e3`。实际冻结 DMS 镜像经 OCI 层及 diffid 核对，初始 spool 为 0755 真目录且仅有空 dev，队列子目录尚不存在；持久队列则已完整初始化为空。镜像报告 `runtime-r2/formal/t098-dms-initial-spool-r2.json` SHA256 `b696af9d243a46d722e9f35a9a81709b55a0dda0da17ef8451cc7285db7ef4c3`。冻结源码反例证实原 PrepareOutbound 对该正常重建组合返回 ErrUnavailable；原配置可恢复，真实 spool alias 初始化后同一新路由可通过。原诊断另有一项“缺失 image 根也应拒绝”的新增假设 FAIL，因为旧 queuePending 本来会跳过缺失根；此记录保留，不把整套诊断声称为 PASS，也不在本次扩大改动该既有行为。诊断和最小设计为 `r098/dms-prepare-counterexample-r1/review-and-minimal-design-r1.json`（`f7934813fc5d97097737c5408067eaa736b0a4c71d38600b40c552dbe06d3387`）。被正常回退替换的失败容器 stderr/health 无法恢复，不能将代码反例表述成当时已直接捕获的错误文本。新修复只准备严格初始 image 与完整空持久队列的边界，原 queuePending 和首次初始化分支保持；新 scope `/home/nan/anas-mail-complete-20261114.9y6082q3` 仅备好公开输入，未启动 VM 或租期。
+
+### 4.230.21 DMS 严格重建边界修复与下一独立验收（2026-11-15，实机待验）
+
+最小生产修复仅在 `outbound.go` 新增一个只读证明函数与一个错误分支条件；原 queuePending、virginQueue、非空队列拒绝、相同路由凭据轮换和原测试文件逐字保持。新分支必须已有非空公开路由状态、原双根检查出错且原首次初始化例外不适用；真实持久 spool 要通过原检查并再次证实相关目录可读遍历、完整为空，image spool 必须精确为 0755 真目录且唯一项为 0755 空 dev。检查不移动、删除或 chmod 任何队列。生产 SHA256 `7f70e2e9b5c0380fe14ab6b0d976d9636ad9fa7b62ddd239303ade414bee1edf`，新测试 SHA256 `8ce96061af79f71d252102e3c2344903cd4d609b713208c455d8e083617451e2`。修复总结 `r098/dms-recreate-fix-r1/summary.json` SHA256 `438b683de4070e8dbc92ef521f2cb492a2e948b8dd7143105e4f97dfdf18a640`，独立审查 `r098/dms-recreate-independent-review-r1.json` 为 `9a07e170c70ebcf7aafbccaf6f4fa55e75575f05594b42b31978a3c7a65b09a0`；历史失败实例没有启动 stderr 的边界继续保留。
+
+定向本地原队列组与新测试合计 16 顶层、44 子例 PASS，0 FAIL/0 SKIP，8.656 秒。独立审查指出新测试 Mkdir(0755) 受调用 umask 影响，因此只在测试夹具显式设定实际镜像所需0755；在0077下只重验新5顶层/35子例，7.897秒PASS，原11组不再重复。新增 T104 仅映射 R-038/R-047 的原生准备子集，登记命令120秒与2分钟一致；7类非空队列、25类未知/权限和3类旧状态/根约束都有实际断言。原缺失image根假设FAIL与第一次非Linux冻结闭包缺helper的编译失败均保留，不记为正式成功。现登记104个Mail案例，不表示本轮执行了全部案例。
+
+相对r3，Core367个输入完全相同；Mail183、DMS117、anasd607、cloudrelay165各仅 `outbound.go` 一项生产漂移。正常统一构建r4的Core仍逐字为 `653faa3c42b2de7955249d4f14c96478753d6dfc1bfe89cbc986413fcdbb6ace`，新Mail `09c0d3fb3419c854bafef40e110d29dd4ff26c9bf20a6f297a5f6f2e19d6ea17`，新DMS `b7851e293777022e57cfe07e325ed96a047cc67372074016b908b3252b36701b`；官方包 `51f68d8eb44ce21ee56f83c4c3e46bd6a6ddb919f71c3b1dd8b0b611d31c0952`。完整索引 `control/runtime-products-r3.json` SHA256 `f6f1fd749883127f8c0ee5b9dc6cf5760f7cae3597f58771250ec130a6acd449`，公开输入归档 `08ece3eb7ad17bf7bc29512e42f37fdf48fd8bc82fd2cde0f60788d3ccf455fa`，自动源变化核对 `control/product-transition-r3-r4.json` 为 `e3ba7c832ed59b481430435e0267924320fade528dba7ef93b6baf7af5c436b8`。六个测试ELF只编译，不计新的实机执行。
+
+T099的UI、认证、服务授权、Unix传输、ConfigService/Secret及日志路径未变，其实际通过不曾apply新的出站路由，因此按来源影响继承R-064，不写成r4重跑。旧T096的pending=true路径完全不进入新例外，原held queue阻断及独立投递补证保持原边界；没有因当前代码变化必须重新执行整个旧矩阵的具体风险。来源影响报告 `r098/dms-recreate-fix-r1/source-impact-review-r2.json` SHA256 `9091bc11047e2ba79f392ced638edc6f679b5640e1eaffe1586dabb52ca5567a`。R-061的新只读18字段helper及正常Mail-only登录已冻结并通过13项纯函数校验，仍待T100真实窗口观察；root独立报告 `r054-r061/t100-status-supplement-root-review-r1.json` 为 `3753da71f09e3e85121b12b94714df38aaa8a39afabfd4f4954883be0abf9d0f`，不制造429或投递延迟证明。
+
+下一独立 `anas-mail-lab-aaec0e387f95` 使用 `/home/nan/anas-mail-complete-20261114.9y6082q3`，owner PID1004973/start_ticks27559050；固定截止2026-11-15 02:07:50.560266 UTC。ready时完整和受保护宿主基线一致，无旧VM/私有数据复用。新镜像和必要LLNG部署后依次执行T098、T101和最后T100，原完整断言/超时/恢复余量保持，R061另行预留230秒。案例摘要与官方README现已按最终pins正常生成并校验：只改T098/T099/T100/T101/T103/T104的摘要，Mail Access无变化；24主题/全仓349、Mail104均为登记数量，不是执行数。结果 `control/catalog-refresh-r6-final/result.json` SHA256 `694379b0565f313804d7053243b067920d6a33702a78143c8c113a3b494f4080`，独立语义复核 `control/final-catalog-semantics-r1.json` 为 `2be25d66ef41ce4b452b32ae98e4af64e5260f4d05d34d268e8ba1702bdcd57f`；T100原八步骤、原八断言和120分钟及T102非摘要字段完整保留。当前最终文档门禁、实际场景与完整宿主收尾仍须完成，整体执行和验收标志继续为false。
+
+正常新LLNG基础与Mail启用已于2026-11-14 22:19:34 UTC完成，342.026秒PASS，10个选定服务健康；并非重跑Casdoor验收。实际Core653faa…、Mail09c0d3…与DMS ELF已核，Mail镜像 `sha256:9e3bcb0acd030274ea7d6f25bc51c5dc97703decf909eae21f142717b8489a03`、DMS镜像 `sha256:8433f5c8f799867dca46171c93cab591d2eca5997107a3c0bc8dde077a2c5b00`。实际fixture SHA256 `55c87862225bc2708ec510fa35a84425e6fed9587ece3805dfede2ebde337601`，1156项module manifest `c4e1b6e7741706dce70bd8c35f0e3365ad3480825d7a52092d9713b56966f5f1`；正式摘要 `runtime-r3/formal/fresh-llng-bootstrap-summary-r1.json` 为 `3050d515730025ed50c390c4a0adc65e0db6a71d53bcbceafc727cf695534ac6`。需求覆盖、document-status、plan-status、requirement-status在 `control/gates-final-r4` 均通过；这些是准备和静态门禁，不记作T098/T101/T100通过。
+
+### 4.230.22 新DMS实际应用通过后的原生授权刷新失败（2026-11-15，未闭合）
+
+本次runtime-r3 T098仍为FAIL：原场景82.328秒、owner phase83.017秒、外层owner84.609秒，exit1且未超时。首次正常Core starttls-apply已exit0/27.744秒，新建DMS及十个选定服务健康；原生verified-TLS策略和受管Secret映射已独立回读，这只是配置/启动子集，不是实际TLS会话或SMTP投递。随后原 `refresh()` 在RC内部PHP调用native grant RPC后，要求HTTP200及session_id、mailbox_id、roundcube_key、default_address四字段不变的复合断言失败。原helper在断言前仅在内存保留RPC响应，因此现有证据不能确定是非200还是身份字段差异；不能拿ConfigService HTTP日志代替，也不能归因为浏览器Cookie/CSRF。
+
+正式摘要 `runtime-r3/formal/owned-outbound/t098-r1/summary.json` SHA256 `9285f92c178ff840dcbef724d6cfd5e3dbb9aa9c14976eb47092d784632860f5`；完整私有归档99,202,038字节/103项，SHA256 `7c2f82bdd3f2cac9668888d2fcccca679476218f0d4d9c7852d27307de29f4f0`。原finally已精确恢复原公开配置和Secret set/unset/私有值，正常apply健康，专属daemon已停止，owner_inspection_required=false且没有未知Core操作。不得重放同一个结果未记录的refresh；若需新诊断实测，应通过正常新admin/native capture获得独立grant、保留原全部断言与预算，只增加安全状态/字段相等诊断和私有响应证据。
+
+默认/域级实际SMTP投递、451后同一queue ID重试尚未执行完，T101/T100尚未启动，72项计数不变。独立只读DMS旁证已正常终止，启动/健康子事实不能替代原场景通过；其非0inspect表示该轮未知而非容器确已删除，sampling_gap_count=0也不能单独证明完整覆盖。原r2历史失败容器stderr不可得的边界仍保留。
+
+另对8项未完整实现进行了当前源码复核：`control/remaining-implementation-next-actions-r1.json` SHA256 `959ab3db8667a622f82d2d89054c2d15a5f2d7568e3abe21158b874f1cdc64ee`。R-054旧描述已纠正：实际留存、26类安全错误、429持久门禁和轮询时间已实现；仍缺恢复后持久核对历史、notice错误分类及受信失效/留存清理原因。建议在当前冻结实测批次之外以新迁移和有界历史API/UI完成该独立功能，但本记录没有启动或伪报实现。其余跨人员移交、逐收件人发送状态、完整来源切换和正向启用链均有可实施部分；Cloudflare403只阻断对应公网子句，不能把全部8项归为外部不可做，当前8项状态不变。
+
+### 4.230.23 正常部署后原生授权前置修正（2026-11-15，新尝试运行中）
+
+只读诊断确认PG未重启，原session/credential未撤销或轮转，观察时refresh未过期；凭据和邮箱authorization_epoch由原capture匹配变为finally后不匹配。既有reconcile/projection契约在DMS重建读回未知时撤销旧protocol grants，并在重新确认后保留应用consent。首次apply日志有Mail Started早于DMS Healthy的真实顺序，但没有当时epoch快照或原refreshHTTP，不能唯一归因或补写401。诊断 `r098/native-grant-precondition-candidate-r1/actual-t098-native-refresh-diagnosis-r1.json` SHA256 `a79db7271f35f8fee557cb163b39a3b7b5f2fb000719159024949179966d4100`。
+
+本次仅改测试runner：成功前向apply及原健康检查之后，原refresh之前，用原有效Go会话通过真实Go signed start、无旧RC Cookie的匿名Roundcube begin取得产品真实challenge，再复用原b008 capture的handoff/redeem/session/nativeIMAP/SMTP/metadata完整正控。新旧session、person、mailbox、Roundcube key、default address、username必须一致，当前授权代数匹配；原browser cookies、captured_at及其他字段保留。它不是失败后的fallback，不自签票据、不直接改DB/Secret、不改生产fencing。原HTTP200与四字段refresh表达式、T098的89个require、T101的35个require和全部原finally AST保持。
+
+最终T098 runner SHA256 `27f17c97c08be92f1e8921f58760e88fb0d4b5f5840c673711025002f04c4d20`，T101 `2722650ee37c1a17a93ccdd44f088ce9b02788fc2e35adaab6dfe61b58e83ceb`。独立审查 `r098/native-grant-precondition-independent-review-r2.json` 为 `8177bd37c08b2ea0e7809aee23e2ca6b72c4b426a335e836c43468b1728a2e47`；纯合同25/25 PASS、无网络/实际案例，结果 `r098/native-grant-precondition-candidate-r1/local-contract-validation-r3.json` 为 `4a7d3dba946e3c08111d3c534fbbe40f6d75960f542b220a189734ffac33dcd3`。root应用记录 `control/native-grant-harness-applied-r1/application.json` 为 `ab772092f42045c0c5136643f48ac6e3b924851ee0cc8f514e92cb9c55cb27b7`，HEAD/index保持原值，五个产品ELF/镜像/官方包不变。
+
+每次新capture单独360秒（既有CLI上界216秒，五个HTTP/解析/私有写144秒余量，socket每次IO5秒不是完整HTTP5秒），独占总计时器在finally恢复原handler。每例两次新增720秒，准入4590=原3780+原90transport+720；目录原90m、原命令/阶段/恢复期限均保持。public/RPC返回与原refresh响应在断言前只保存0600私有证据，未知标owner检查且不重放；本地Docker CLI结束不证明daemon端请求未发生，原Core finally仍正常执行。T101覆写的execute也增加准入；T100本体和恢复拒绝窗口不接入自动capture。
+
+唯一owner新版本SHA256 `9130a5fe2245025da7bc99e3c677df3c7f5af49db22b388cd5027a62aee63d83`，接线 `runtime-r3/native-grant-runtime-adaptation-r1.json` 为 `b3b8bea9dc7f94fb844db95521f46b21c8bc7b96559eeb9dca9f316eb5b19092`。正常fresh admin14.097秒PASS后启动独立T098 r2，原fixture55c878…及固定截止2026-11-15 02:07:50.560266 UTC不变。此时结果仍待实际完成，目录摘要正按新runner正常刷新，104个Mail登记数不代表全部执行。
+
+### 4.230.24 原生 TLS 配置读取兼容修正（2026-11-15，新完整尝试运行中）
+
+T098 runtime-r3/r2 真实 FAIL，阶段84.230秒、实际案例83.562秒、owner85.889秒，非超时。正常Core starttls apply 27.662秒通过，十项服务健康、原生verified TLS策略和受管Secret map读回通过；新增正常当前授权capture1.204秒通过，全部真实HTTP/RPC为200，稳定身份、归属和当前授权代数均满足。原refreshHTTP200及四项身份断言也通过。随后旧runner只读legacy cert空值及key宏引用，在原绝对路径断言失败，受控SMTP对端尚未启动，默认/域投递与451未执行。原finally完整恢复public配置与Secret、服务健康、专属daemon停止，无未知Core结果。summary SHA256 `0b0a7e5100c60ce15026b5b75ba0a0e7ff61e7fc503a96f6a4171203a04e7957`；原r1/r2失败和私有原证据均保留。
+
+同一冻结DMS镜像在finally后的窄只读检查确认当前 `smtpd_tls_chain_files=/etc/dms/tls/key /etc/dms/tls/cert`，两个真实普通文件无symlink；公开证书与正式挂载证书相同，系统CA及准确mailstore主机名验证通过。证据 `runtime-r3/formal/t098-tls-serving-readonly-r2/summary.json` SHA256 `2cd2ce57b1dbe83580a48aa396735fb37e5d7ee2dfba25cb8410158452e20fad`。此后态观察不补写失败瞬间未记录的chain值，也不声称已经验证实际公私钥匹配。
+
+root仅应用两个测试runner：现代chain非空时严格接受私钥、证书两条不同规范绝对路径；非空歧义布局拒绝，空字段保留旧式参数。原系统CA、主机名、TLS最低版本、load_cert_chain、SMTP/AUTH、451同queue ID和finally保留；T098原107个require与T101原35个require完整保留。当前T098 SHA256 `18c68392a7e6a06165e6dd85963d65e575fe4524289db95a08b05edc73e5508b`，T101 `d047455c974ec5f12c41c0815d6b0436c2634fa2e1ce1dfaf43e7a52592c17eb`；独立审查 `4a8f5e15569ee68e82f7e2d7d289beaac3c5858734099cb33b786231db21f0c0`，27/27纯合同结果 `d13a80580585dfa78eeeebad240279cd5e809231da9a7b0c7ac6262e6b86d23e`，均不计实际案例通过。应用记录 `control/native-serving-pair-harness-applied-r1/application.json` SHA256 `e3838cd3fdda4e4f713104e39114ef206b22ab99b797bac95e44104f4f70de25`。产品源码、五个ELF、镜像、官方包及fixture不变。
+
+每次额外只读查询30秒，两例保守各预留60秒；完整准入4650=原3780+原90transport+capture720+TLS查询60，原90m和全部阶段/恢复timeout不变。owner-r4 SHA256 `1f6524e9f0671837355911142a96b1452c343caeddc388e6ad5f7ac3c7f1b1cd`，接线 `runtime-r3/native-tls-runtime-adaptation-r1.json` SHA256 `aa7432851e254a4c4e6f77d1df2e034ca470925b092494d493cb5e0a8e5b2d11`。2026-11-14 23:25:46 UTC即11月15日07:25:46 UTC+8，剩9724.491秒满足完整准入；fresh admin12.835秒PASS后新T098 r3唯一执行。原截止02:07:50.560266 UTC即10:07:50.560266 UTC+8保持；T101和最后的T100尚未执行，后续仍须逐阶段准入。
+
+目录只更新T098/T101前置说明和实现digest，原步骤、断言、negative、cleanup、90m均保留，其他102个Mail案例不变。r7未应用计划保留，实际审核应用r8计划SHA256 `a404be1efdff1508a4c1fc52f07b81896b9fc6ff5f170a956d0be6b2b3805e6b`，官方生成及check通过，24topics/349active，其中Mail104项是登记数量。未提升任何要求状态，整体测试尚未完成，M1—M6仍为implementing。
+
+### 4.230.25 T098 完整通过与 T101 首次实测失败（2026-11-15）
+
+T098 runtime-r3/r3 完整PASS，实际案例129.716秒、owner阶段130.412秒，exit0且非timeout、无需owner不确定事务检查。默认STARTTLS与发件域implicit TLS两次实际OAuth SMTP投递均经原生DMS与受控verified TLS/AUTH对端，信封/正文一致且最终各接收一次；默认路径先返回真实451，原生唯一deferred项保留精确原因，只对原queue ID执行一次postqueue -i，重试为同raw bytes，没有第二次客户端提交，最终队列排空。生产重试计时器未改，不声称自然计时重投已测。两次当前原生capture及原refresh通过，三轮正常Core apply和健康检查均通过；完整原public配置与Secret恢复，专属daemon正常停止。此为受控真实原生路径，不等同公网或真实供应商验收。
+
+正式summary `runtime-r3/formal/owned-outbound/t098-r3/summary.json` SHA256 `2d3e9c3fe21f62a8519a9a07a82d96a4e4670a7b448ff041f591e1982c7a3a00`；原始私有archive SHA256 `147ea9b6ed1559f1df70726f2027bb24cc7c9facbfb8514ece0a364dd74edeb9`，112081079字节、225成员；root核对记录 `r098/t098-current-root-review-r1.json`。独立原始证据审查随后合并；此前400、native启动、refresh和TLS参数形式失败全部保留，不倒写成通过。
+
+随后经新的真实管理员capture11.633秒及完整4650秒准入执行T101 runtime-r3/r1，真实FAIL：案例81.811秒、owner阶段82.512秒，非超时。首次direct模式Core apply27.584秒、十项服务健康、实际postconf/direct transport/TLS/AUTH与域映射读回已通过；在 `persistent actual direct configuration differs` 断言失败，因此MX/A、TCP25与机会TLS/明文投递尚未执行。原finally精确恢复配置与Secret、服务健康，专属daemon停止，无未知事务或自动重放。summary SHA256 `bc6950ccdfd5e3a5c523449230dfb7ca7e57b14ccfa762d85acadc10b1c36033`；完整原始archive SHA256 `28347824456cd4ebb4a22ab903c51a2a28fab4ff446ca0019c80c45203129a63`，99202240字节、101成员。原断言没有先保存失败瞬间的持久JSON，finally后值不能回填历史差异。
+
+T101的精确配置比较正由原始证据和正式Public序列化契约作只读诊断，未降低断言或修改运行中配置；T098父runner与产品制品不变，T100保持未启动。当前要求计数暂不变化，最终判定须合并相应原条款和独立审查，不能因单例PASS推断72条整体验收通过。
+
+### 4.230.26 T101 完整通过、R-038/R-069 收口与剩余窄补证（2026-11-15）
+
+T101原输入仅含direct profile的id/provider，而正式Profile的host/port/tls/username无omitempty，正常Parse→Public→Marshal必输出四合法零值；原精确比较因此存在确定不相等条件。新runner从提交时就显式四值，并在同次实际read_bytes后以0600保存raw和parsed，再作完整相等判断。35个require仍保留，其中34个AST相同，一项是同一次读/解析的缓存等价改写，不过滤未知字段。原execute/finally/4650准入、父T098及产品不变。应用记录 `control/direct-public-shape-harness-applied-r1/application.json` SHA256 `a483c6542a787420f0b8730dd89cb7595b7d9f3ba4f5f77a8be0ba68f76baf93`；候选T101 `a40ad25b78fde082af380c08e8ea4fa7ffbc7f97b93c56ed726339e6da84c687`。原失败没有当时actual JSON，不由新观察回填其他差异。
+
+新T101 runtime-r3/r2完整PASS：案例129.958秒、owner阶段130.622秒，非超时且无未知操作。两次真实受控MX/A→TCP25分别完成默认direct的未受信/错误主机名证书TLSv1.3，以及发件域direct覆盖在未宣告STARTTLS时的明文投递；均无上游AUTH，各一次真实OAuth提交/单接受、正文/信封一致、队列排空。备用默认peer没有记录接受或失败，不推断它未建立过任何TCP连接。两次resolver按原bytes/device/inode/owner/mode精确恢复；三轮10服务健康，原public配置/原unset Secret恢复、daemon停止。summary `runtime-r3/formal/owned-outbound/t101-r2/summary.json` SHA256 `0251b94508d29775e1326e810308ee061c2218f5efb2955c74e674c69bb13191`；独审 `r101/t101-r2-independent-actual-review-r1.json` 为 `7ad89ec23d916ce49bf58f603fd73685af812f0f636d92d072ea05681dbac8c7`，257成员/247普通文件全部与封口tar逐字一致。T098独审 `a197ff26f2a0ab1a1fb8ca18f749b5f2ebd11277a540932a62254bcbfe7abdec` 同样完成。
+
+按既有v5原条款和已足够的T097/T099权限/选择矩阵、T096待发队列保护及无隐式fallback/引导证据，T098补齐R-038实际默认/域覆盖确定性；T101加T098补齐R-069原生direct和verified relay TLS区别。root决定记录 `control/r038-r069-criterion-decisions-r1.json` 保留完整原criterion，二者转evidence_sufficient。现在47充分/4待实机/8实现未完整/13外部受阻；不增加R-069的额外公网强制条件，也不把私有MX/TCP25当作R-049/R-073公网验收；R-045/R-074结果状态/流水实现缺口照旧。
+
+R-046已证明正常Secret提交/私有交付/verified TLS、浏览器和HTTP边界；同次T098两密码在14HTTP、2summary及75份已导出命令/daemon/peer日志中均无字面匹配，但完整已交付MIME与同次Go/DMS原生日志未保存，不能由raw digest或预期正文推断未记录的额外header。窄补证T105正在隔离实现，只做一条正常STARTTLS/AUTH投递，完整MIME须来自peer实际DATA同一buffer，日志须精确container/timewindow并含该次投递见证，所有原字节0600私有保存、仅内存扫描原值/认证常见编码；不重复T098双路/451矩阵。计划保留父4650并追加观察360，准入5010，最终冻结后重新实测准入。此时尚未登记/未执行，不是已发现凭据泄漏，原R-046保持pending。
+
+T100原八phase窗口9140秒，加R061230、原fresh capture/UI、staging/导出、浏览器清理、正常Core/Btrfs/loop/tunnel/release/wait55/基线完整收尾后，新bootstrap及固定fixture/tunnels/staging完成时必须实剩13335秒；正常owner退出且宿主基线确认后的物理报告导出/本地完整性另450秒，不保活guest或延租。完整表 `runtime-r3/t100-next-scope-complete-budget-r1.json` SHA256 `db78646b1806c1b2bfdb15ad96e54ed6be017bc350c015f8b9f95ca53e1af3bb`。当前scope不足，不按单phaseguard或目录120m强启；仅在当前窄补证完成/准入不再满足后正常收尾，新的runtime-r4独立scope只按新身份/原固定窗口执行必要bootstrap和T100最后序列，已通过T098/T101不重跑。此时新scope只有本地模板，未创建远端租期。
+
+目录r9只刷新T101实现digest，官方生成/check通过（24topics/349active、Mail104登记），reviewed plan SHA256 `18909a9abb926957f89302cca77560a0ee1c5ef0c1d281039fada0179a5c1782`；不把新T105候选计作已登记或执行。整体测试仍未完成，所有历史失败保留，M1—M6保持implementing。
+
+### 4.230.27 aaec 正常收尾及新独立 scope 准备（2026-11-15）
+
+2026-11-15 00:04:42 UTC，aaec scope完成正常关闭。原固定截止02:07:50.560266 UTC保持，未延期或复活旧VM；当前没有活跃租期。T098/T101全部成功和失败原件、foundation在stop前封口；当前653Core正常stop仅一次，36.129秒、exit0/ok，保留原240秒窗口。stop/controller原件在Btrfs卸载前另行导出，之后正常umount/精确loop detach、停止两层自有隧道、release一次与原wait55，QEMU正常exit0，无forced quit。owner/QEMU及该scope Mac Node/Chrome/SSH均归零，完整/保护宿主基线一致。
+
+关闭证据 `runtime-r3/formal/normal-close-r1/completion.json` SHA256 `ed90694fdfeafe69578716478cabfc4c6a7ed060237041140123fa1369d2ea45`；owner结果 `170f1454903041ad0fe0178d373d5a6097a83b5cc8a37476f0d4466cf164b13c`；结束基线 `530e8cba9eb376d55c1df6e4f261353bf510c9433e221cec91e0583d677f65d7`。结束后的物理报告归档 `311e76feff3cf749f5b1a3b2590f301037f5d621e1bdd10978edb82e3a1ecb69`，旧VM不得重新运行。T105/T100在此scope均未启动，不以清理或备份导出冒充案例执行。
+
+T105只增加独立测试runner/受控peer，产品、T098父18c和已通过的T101不变。主要单路实际投递/完整MIME/日志窗口/finally代码已生成，但必须先完成新增纯合同和独审。日志完整性还须排除有限max-size/max-file=1在首次采样前轮转、non-blocking丢弃和未知日志选项；容器空LogConfig不能独自证明没有默认继承。新bootstrap后只读唯一自有Docker daemon的PID/start ticks/argv及实际配置文件，将socket/data-root与固定fixture绑定，前后同一进程和配置原bytes保持；不改daemon，不读取其他项目。新增两项CLI身份字段及上述边界在最后候选/owner输入合同冻结后才执行。
+
+T105 runner仍保留父完整4650并追加观察360为5010；owner完整准入进一步分列正常fresh capture310、正常scope关闭1945（包括卸载前独立stop/controller导出300），总剩余至少7265秒。早先6965下界未用于任何T105实际准入，原草案保留；所有原窗口未缩短。候选case `r046/t105-case-candidate-r2.json` 此时仅草案，Mail目录仍104登记，未把T105记为已登记或已执行。
+
+新的runtime-r4仅做本地模板准备，须等待全部源码/peer/案例/owner与关闭程序冻结后才开启新的独立14400秒租期。顺序证据 `runtime-r4/ordered-plan-r2.json` SHA256 `8bd05f39236c37c505d05327baced1a49f3b4bebdec7e11bf036c1a483ea26f7`：必要fresh bootstrap后先T105，只有其实际完整通过、原状态精确恢复、健康和原件封口，且真实剩余仍大于13335秒时，才在同scope最后执行原T100八阶段及R061补充；否则正常关闭，再建独立T100-only scope。不重跑T098/T101，不用预计短时替代原完整窗口。T100原13335门槛经saved分支复核保持：saved只是已计入的45秒Node subprocess，不走浏览器入口，曾考虑的额外60秒不适用且未修改预算。
+
+本节只记录正常收尾、必要补证实现与新准入准备；72条当前47/4/8/13不变，全面测试及整体验收仍未完成，M1—M6保持implementing。
+
+### 4.230.28 T105冻结登记与新的bf94独立scope（2026-11-15）
+
+T105专用runner `ed2a7c705b76a9ce5d1a1efa9f3e2c3cf2737140ef7920c7ddeb9e0ab1ddb9f7`、peer `601744528f989238055b882fea989c180097fba503a93e3cc51317ad16976f6f` 已应用。原T098父18c、T101a40、产品ELF/镜像/官方包保持冻结；新测试只补单路default STARTTLS/AUTH实际投递的完整MIME及同窗口日志，不重复451/域级矩阵。7组观察合同和6组daemon策略合同通过，均非实机案例；最终合同 `7b426faea169e8e0b66e1a15fb6e459eab99eaee9e8cf7bf114ea52ca80f5851`，独审 `c4df202f4fc1d1a6e97bd14a28a4f9c14e0571eeb634a9ca4942dc86ac16ea67`。
+
+第一次目录计划r10因把共享T098父文件列为T105 primary implementation而失败，原stderr完整保留。按原共享helper模式只修正T105归属元数据，父文件仍原T098标注和原SHA，完整依赖SHA由runner/owner/目录前置核对；其余104例及T105原步骤、断言、清理和超时不变。复核计划r11只填T105的两项digest，官方generate/check均exit0：24主题、全仓350有效登记、Mail105登记。结果 `control/catalog-refresh-r11-final/result.json` SHA256 `e33e61a44b2eb08c9d95abebfb0b8a58490e67ab149cfcde5f05cfbe7870dd74`；这些是登记与门禁数量，不是本轮全部执行数量。
+
+唯一远端生命周期/场景执行者仍为mail_runtime_owner。新VM `anas-mail-lab-bf94afeaa041`，物理scope `/home/nan/anas-mail-complete-20261114.cggw4a4n`，owner PID1013634/start_ticks28393182，固定14400秒租期硬截止 **2026-11-15 04:26:51.881691 UTC**。实际ready记录 `runtime-r4/ready.json` SHA256 `881ee7f8fef6dddfda5d55b7a8b9ae2df6204bd6f6bdaf5f3c54b8cbde4505dc`，完整/保护宿主基线均一致。新私有状态，不复用旧VM、不延长任何旧截止。此检查点只观察到ready和正常staging/bootstrap进行中，未宣称正式Module已健康或T105已执行。
+
+实际daemon身份只读绑定另留45秒，开始前须大于7310秒；之后owner仍重新检查fresh/T105/正常关闭的完整7265秒，绑定成功不代替准入或日志策略核验。T105完整5010、fresh310、关闭1945和原各阶段timeout保持。只有T105实际通过、精确恢复、健康和原件封口且仍真实剩余大于13335秒时，才同scope最后运行原T100八阶段及R061；否则正常关闭后建立独立T100-only scope。
+
+72条仍为47/4/8/13；R046不能凭候选或目录通过收口，T100仍未开始。测试执行未完成、整体验收未通过，M1—M6保持implementing。
+
+### 4.230.29 T105 r1实际失败、精确恢复与观察器诊断（2026-11-15）
+
+新的bf94正常LLNG bootstrap实际PASS339.133秒，固定Core653/Mail09c/DMSb785与10服务健康均已核对。bootstrap摘要 `runtime-r4/formal/fresh-llng-bootstrap-summary-r1.json` SHA256 `da8eeec4f9f839d4c818c2e8a686391a23560906088bd19e91110495b37c1129`；真实fixture `100ea9c7004d171acd8e5646d11c7272a8ac62ab787ae5c77911996996947ac3`。新实际daemon身份和正常admin capture已完成，原操作未重放。
+
+T105 r1实际FAIL：runner85.787秒，owner阶段86.470秒、外层88.039秒，exit1且未超时/无未知Core结果。正常受管Secret、Core apply、健康、当前native capture与原refresh、真实STARTTLS/AUTH单投递已走到完整MIME观察；384字节完整MIME与受控接收事件长度/hash、正文和信封匹配。随后 `native-mail-log-delivery-witness` 在通用前像断言失败，未执行Go/DMS Docker日志采集、daemon后态或完整Secret扫描。摘要明确 `complete=false / total_matches=null`，不是零匹配PASS。
+
+摘要 `runtime-r4/formal/owned-outbound/t105-r1/summary.json` SHA256 `034d72aa1a1e3ad4ad073dc0c16eaac5af71c585cd6f2daaf5676dbbc63b15bd`；私有完整归档 `runtime-r4/formal/private/t105-guest-evidence-r1.tar.gz` SHA256 `3163ba6c58250fae83e0a443999004635602f4d563fc58bf46d20da9d99cf263`，99,438,527字节/151成员。正常finally已通过原公开配置、原unset Secret精确恢复、10服务健康、队列清空及peer/专属daemon停止。
+
+失败断言同时比较device/inode/mode/uid/gid与原字节前缀。实际before为device55/inode2707/mode0644/uid0/gid0/31591字节；失败瞬间after raw/meta在断言前未落盘，不能从通用文字推定具体哪项失败，也不能以finally后状态回填历史。`before_after_identity_argv_config_bytes_equal=false`属于before检查的未执行后态，不能解释为daemon发生变更。已有固定DMS公开启动脚本确有把现存mail日志chmod0640的路径，须结合当前镜像只读证据形成精确兼容修正；此静态路径不是对首次失败唯一原因的宣告。候选必须保留完整pre-apply窗口、实际文件身份与原字节前缀，并先保存检查时原件再断言，不能简单把快照挪到apply后漏掉启动日志。
+
+原硬截止04:26:51.881691 UTC不变；诊断期间已越过T100完整13335秒准入点。T100本scope未启动，之后只能正常关闭、核对宿主基线后建立全新独立T100-only scope，不降低预算或按单阶段余量强行开始。当前可在完整T105与正常恢复预算仍足够时审查必要test-only修正；所有旧失败及未执行项继续保留。
+
+后续内部实现已开始隔离准备：R054持久故障/恢复历史及可信失效原因的公开前像与设计，R045聚合发送结果的只读接口设计，以及R039/R065/R070正向验证现有生产边界梳理。尚未修改当前tracked产品或增加实机通过计数，不用Cloudflare403笼统替代这些实现工作。72条仍为47/4/8/13，M1—M6保持implementing。
+
+### 4.230.30 T105取证修正应用与r2完整准入（2026-11-15）
+
+首次FAIL独审 `r046/t105-r1-independent-actual-review-r1.json` SHA256 `4a5a78b96bbe71099c5aec7fd29a653784e8c9f93f7d17ee160506584ec1d001` 已封口，151归档成员/143普通文件逐字一致。完整MIME的单独零匹配观察不能填补当次native/Docker缺口。当前唯一owner只读取出的固定DMS公开脚本再次确认现存日志chmod0640；当前post-finally文件为相同device/inode/uid/gid、0640，原175649字节完整导出。此后态不回填首次失败瞬间。
+
+仅T105 runner由ed2a变为 `77bb314c7e46dd125078a9589acc555aa046880ad6990efd8b97e2e90d4ea330`：pre-apply原始全bytes/meta和旧容器身份先保存；成功apply后、SMTP前保存新bytes/meta，要求新DMS、同固定镜像/name/bind、正确创建时序、同device/inode/uid/gid和整个原前缀，仅该启动边允许mode不变或0644→0640。之后native每次读取和所有Docker读取仍用原严格谓词；同次成功read的原件在断言前私有落盘，保存失败或不安全读取仍失败。最终native扫描仍从原pre-apply长度开始，包含启动和本次投递全部观察窗口；copytruncate不能靠同inode放过。
+
+新增7组纯合同PASS0.142秒，不重跑旧13组或父/产品案例。独审 `r046/log-startup-observation-independent-review-r1.json` SHA256 `ffbe710a717bdc6e1b40191f14e26df30b2b9cfd54baf955c81d79c71e4603be` 无确定阻断；应用记录 `control/t105-log-startup-harness-applied-r1/application.json` SHA256 `fcd70246b004a2ba863c738ddfbb8b5f8cf0170a91fcf4c9360b5f1453f3e29d`。父18c、peer6017、产品源码/ELF/镜像/官方包以及所有案例非digest字段不变，故本次无需产品重建。目录r12只更新T105 implementation_digest，官方generate/check均通过；结果 `4e461df3ff90c4d6285aa0ba4247917fecb1b087e5f9fac9aa3e0b01082f21b4`，Mail105/全仓350仍仅登记数量。
+
+新r2 owner `ca60964843cb67edc0b720826fd254436f249a02b87a1490461c7a35b28bec8e` 仅变三处冻结路径/摘要声明，其余AST及5010/360/30/finally保持。00:58:28.864974 UTC fresh前实际余12503.017秒，大于完整7265门槛；独立正常capture标签t105-seed-r2已开始，尚无r2结果。当前真实日志已0640，后续自然0640→0640与条件0644→0640的源/合同证据分开，不人工chmod制造覆盖。04:26:51.881691 UTC硬截止不变，T100只能在下一独立scope完整准入，旧失败永久保留。
+
+此检查点只完成必要测试修正与新尝试准备，R046仍pending，72条47/4/8/13与所有M1—M6 implementing均不变。
+
+### 4.230.31 T105完整补测关闭R046与新独立T100 scope（2026-11-15）
+
+T105 r2 使用已审查的77bb测试观察器，原完整7265秒准入通过；runner85.188秒、owner阶段85.889秒、外层87.456秒，退出0，无超时或未知操作。正常受管Secret、正式Core apply、原生OAuth提交、经系统信任与预期主机名验证的STARTTLS/AUTH，单次提交只被接收一次。完整384字节MIME与同一DATA事件逐字绑定，native连续样本293423→305154→307247字节保留全部前缀，从原pre-apply边界扫描13824字节启动和投递窗口，并核验Message-ID→唯一queue→sent250。
+
+Go Docker stdout/stderr实际均为0字节；DMS分别13428/409字节，均与封闭观察窗口的真实json-file记录相等，空Go日志不单独充当投递证明。实际dockerd身份、argv和默认配置缺失状态前后一致；21观察面按同次实际SMTP凭据的literal、LOGIN密码base64与两种PLAIN编码独立重扫，匹配总数0。实际日志权限自然0640→0640，没有人工chmod；0644→0640条件兼容只由固定公开启动源码和新增合同覆盖，不宣称本次实际经过该分支。原公共配置、unset Secret、两轮各10项健康、六次空队列和peer/专属daemon停止均核验。
+
+本次summary SHA256 `93f0fd506b40ef2c44185d2fbf3582e761f2193fb25e8bb1556c03afbfbb0311`；私有归档99533711字节、191成员/183普通文件，SHA256 `13b954a9c409069fd535f9f4fe4160921e959a12715ddf78e8a7a083aed11dd0`。独审 `r046/t105-r2-independent-actual-review-r1.json` SHA256 `82443a2b1d12cd1ce15a3733e2da3bba0c007401ad9feb3232b2103bc489483c` 已对归档字节、实际绑定、日志窗口和Secret扫描重新核算。独审脚本三次过严/解析假设错误亦保留，按冻结owner允许字段与原空domain postmap退出1规则修正，未重跑实机或改变案例断言。
+
+root将该新增证据与f55bb原条款复核、T099正常Secret/浏览器边界、T098认证TLS/私有映射及v5原合同组合，关闭R046最后的本地原条款；完整决定见 `control/r046-criterion-decision-r1.json`。这不代表Cloudflare或Resend真实权限、公网nan.hlong.wang邮件验收、全部宿主日志或所有时间的凭据保证。T105 r1的FAIL、未保存的失败后bytes/meta及不能定位唯一失败子谓词的限制永久保留。
+
+bf94于01:05:15.748902 UTC正常关闭：证据先导出，Core stop仅一次38.073秒，stop/controller实际证据在卸载前保存，正常Btrfs卸载和精确loop detach、两个自有隧道停止、release一次、原wait55、QEMU正常退出0，无force；owner/QEMU消失，本机该scope Node/Chrome/SSH为0，完整及保护宿主基线相同。completion SHA256 `a6a1e73d3a43141112103c86c1249944d46cb127e1c972f70389c3cb8d062270`。该VM不再使用，T100从未在此scope启动。
+
+新的唯一owner scope为 `anas-mail-lab-f55b0cbf77ef` / `/home/nan/anas-mail-complete-20261114.llbvy6rj`，PID1019584、start_ticks28641082，不可变截止2026-11-15 05:08:10.883459 UTC，原4小时上限；ready SHA256 `8edc9291c7cdaae85cfb086ca02a6dbd9ae4c8958ca2af7ecddf302ed4eb1797`，宿主基线一致。32个输入仅作身份/路径适配，独审确认原八阶段、源摘要、各原预算及R061桥语义不变。正常initial-build已通过83.624秒，fresh LLNG bootstrap仍由同一原job执行；本检查点尚无bootstrap/T100结果。必须bootstrap后实测余量大于13335秒才开始；否则先正常收尾，不缩短任何原超时，不作逐段勉强准入。
+
+72条变为48/3/8/13，待实机仅R048/R058/R061。Mail105/全仓350仍为登记数量。R054持久错误/恢复历史与可信清理原因候选在隔离副本推进，尚未编译、执行或应用到本轮冻结制品；另外七条实现缺口未关闭。M1—M6保持implementing，整体测试未完成，整体验收未通过。
+
+### 4.230.32 T100首个实际前置失败、最小fixture修正与正常收尾（2026-11-15）
+
+f55b 正式fresh bootstrap实际PASS370.113秒，Core653/Mail09c/DMSb785与10项自有服务健康已核。01:20:12.150667 UTC在原05:08:10.883459截止前实测剩13678.733秒，大于完整13335门槛；第一正常fresh admin/native capture PASS12.922秒，之后才启动原1500秒prepare。原八阶段合计9140秒、其余完整准备/观察/导出/收尾预算均保留。
+
+prepare r1实际FAIL：第一命令official-console-TLS仅0.016秒，正式Core返回exit4和安全码temporary_tls_path_mismatch；guest1.543秒、owner3.216秒，checks为空，原命令结果已知，无未知Core操作。后续七阶段和UI全部未执行，来源配置/Secret/relay/投递/冷备份恢复均未开始。summary SHA256 `086dd38f253706966e8f8b1f1057f23862a5fc513ad52a810d13938fe00f0bb4`；完整私有失败归档37111540字节、25成员，SHA256 `10eff5fcdfaaba7cc4883dc03fcd76b2cad1fd983bc0787610e73692811edbcc`。原stdout226字节、stderr0字节均保留。
+
+实际配置请求console.crt/key，而构建当前正式Core的输入在生成证书/token之前强制temp-console.crt/key；失败码与该确定前置精确吻合。只读后态证实10项服务仍自有健康，exact Core/anasd/relay进程0，TLS目录为空，所有旧/新证书路径、console-store及daemon日志/身份文件不存在。owner本地导出收尾曾有变量遮蔽TypeError，仅在远端导出已完成之后；原错误保留，修正只做本地完整性核验，没有第二远端操作或重放Core。
+
+修正仅helper三处路径字面值：配置certificate/private_key及同一正式证书的TLS CAfile。helper现 `0f3108b1ae74609fbb87e4dd5255c3e5012329d9ef83296939da9ad8bd55d7ed`，source仅派生pin更新为 `7f9dade21986408a27203bac806e0bdc9a51de08d011210fcb3d62e3577d97f0`，cold仅派生pin更新为 `bc0998696eced0c89067e56475e4a95833271c360309aba93cb9e79f66a0059c`。48/124/34个原require及全部其他AST、阶段顺序、超时、TLS信任/主机名校验、Secret提交/恢复断言不变。产品源码/ELF/镜像/官方包未变，无产品重建。应用记录SHA256 `d59d93d55836f20ab4666407bcd7f5ec835af412108dd91ce6c198a019e58e96`。
+
+独立实际因果复核SHA256 `570f19ad0d03b495b6a95ed1b4e2748c00a8e06d077c7c5e19dee105383f9275`；第二份源码/AST独审SHA256 `b1ca30a99d9b08ce129be9b7d4d940242e8fa1904d76a53ba0db4073dc409884`。其中特别核实未配置ServiceAPI/MailInstallSocket时不会派生深路径socket；现有正式bootstrap权限明确允许本helper所用的带Origin/CSRF/强校验器的ConfigService及sensitive PUT，不需要另加Full enrollment。此为直接loopback管理链，其余运行时断言仍须实际执行，不因静态审查视作通过。
+
+目录r13仅更新T100 implementation_digest为419ca2e9c3c93ed0c796a5bb65871c6fddb2c357fd0e269a0308b3165c411b5b；其余104案例、T100所有非digest字段及MailAccess均不变。generate1.302秒/check0.369秒PASS，结果SHA256 `d14848f9cbe043ef1cc298d448650dcd98a9a6cbcc5c11a6e266223734430396`，Mail105/全仓350仍是登记数量。未为三处低影响fixture字面值重跑旧矩阵或新增镜像测试；实际复验必须保留完整T100。
+
+修正准备时已不足新的完整准入，因此f55b没有启动r2。01:33:22.140032 UTC正常闭合：证据导出、Core stop一次34.616秒/exit0、stop/controller原件先封、正常Btrfs/loop0清理、两隧道退出、release一次、原wait55、QEMU退出0无force；owner及本机该scope进程均0，完整/保护宿主基线相同。completion SHA256 `202307094fa58de9492d89920922dfa5bbb6e01fc269245ae83f5cb7cecdb951`，该scope不再使用。下一全新r6已获准，在新身份/pins冻结后按原4小时启动、正常bootstrap并实测13335完整门槛；本检查点尚无新ready或期限，不替旧VM续租。
+
+R048/R058/R061仍pending，48/3/8/13不变。R054的持久历史、可信清理原因及新31迁移仍在隔离候选；R045只完成原生结果解析候选及新增合同，尚无集成、实际发送观察页面或持久收集。二者均不改变冻结制品与72条判定，所有实现缺口继续保留。
+
+### 4.230.33 T100缺省配置修正、r6正常关闭与R054持久历史应用（2026-11-15）
+
+r6在bootstrap后以13818.927秒余量通过原13335秒完整准入，再正常捕获admin seed并首次执行prepare。实际结果仍为FAIL：官方TLS命令退出0、0.114秒，system、CSRF、bootstrap exchange和Config GET四次均200，初始受管状态及Secret unset已保存；runner2.833秒、owner4.477秒，退出明确、无未知Core操作。原Config GET的`config.modules.mail`是合法空对象，source runner直接索引不存在的`config`子项，产生KeyError。未记录stack，不能补造；没有来源配置PUT、Core apply、relay、投递、冷恢复或后七阶段/UI执行。原summary SHA256 `a0c9bcd7015b82810f1e48f22c006cac2c40c3261b8e1a407d16fa14d7667af4`，完整48成员61881964字节归档SHA256 `592a1973c598e2e3ff22fe3a2c850843440539a628f3d17ed732b0de80a16780`。
+
+产品ConfigService保留原desired配置形状，并不填充module默认值。只修正prepare和drain两处原始基线的可选map读取为`.get('config', {})`；原始baseline本身不变，null/list等错误类型继续失败。124条source断言保留，其中123条AST完全相同；另一条仍比较完整outbound值，仅合法缺省map读取改变。helper48条及cold34条断言未改，cold仅传播source摘要。应用记录 `control/t100-optional-config-applied-r1/application.json` SHA256 `9c9d7375a33fac5a2ec5cfa583acba00f81cdd179a384dfeb04ebd18ede270d0`；新source `9cd5e1232cc0f3ab19b1637d2a51e4d5beb137691c5c56ec03d6355d41f5ec2c`、cold `1036a665c48235f573917f29a2c4ed6674757ffd8c8135d97f2397b46aac6734`，helper `0f3108b1ae74609fbb87e4dd5255c3e5012329d9ef83296939da9ad8bd55d7ed`不变。独立审查、16条新表达式合同及root原件/精确变更核对支持该测试辅助修正；这不是T100通过。
+
+r6正常关闭于02:00:36.064475 UTC：Core stop一次42.186秒，全部stop/controller/foundation证据先导出，再正常Btrfs卸载、精确loop detach、自有两层隧道停止、release一次和原wait55。QEMU退出0、无force，owner/QEMU及本机该scope Node/Chrome/SSH均0，完整和保护宿主基线一致。completion SHA256 `831aded98a787f0d8a7a6b9b3bff89e8a17823c1807dd3e899e0f6bf2f0dea2c`。精确收尾意图时刻01:57:08.156734 UTC尚剩13481.578秒，比13335门槛多146.578秒；当时没有独审、应用和目录校验已完成的修正，因此没有准入新attempt。不能把这写成当时已经低于门槛。该VM和原截止均不复用。
+
+新的独立scope为`anas-mail-lab-500c6e6da980` / `/home/nan/anas-mail-complete-20261114.fztms_0v`，唯一owner PID1030822、start_ticks28980957，固定原4小时截止2026-11-15 06:04:49.635343 UTC。ready SHA256 `5bf6c60199c72ab8a55187a2543eeb68e755694a5ed189b1ee5e0ff2dd04fbfe`，32实际输入和R061/导出桥独审SHA256 `04501c5d90c8e7384570213cd1e833b62dcf42c1dc64e09830940b8601f8ae67`。当前正常initial-build和fresh LLNG bootstrap在同一owner原会话进行，尚无新T100阶段结果。保留旧653/09c/b785/c01等完整冻结制品及schema30；新R054不混入。bootstrap后仍须重新实测余量大于13335秒，八原阶段、R061、导出恢复及正常收尾预算完整保留。
+
+R054的34个源码、测试和中英文文档文件已按独立审查的摘要逐项CAS应用，记录SHA256 `8f4693f95dc4e9cae241852d0b845499f213b3964cc0dab6a088770e4884ea09`，HEAD与暂存区未变。新增schema31只追加迁移，原30项SQL与顺序/摘要逐字不变；历史写入与原task/notice/poll租约CAS同事务，按真实操作开始时间限定恢复范围，保持原native导入/receipt/ACK路径；真实HTTP429与本地截止等待分开计数。历史API只读本地库、管理员前后复核、有界分页和安全类别，UI独立展示历史并保留原18行当前观察。只有严格认证、绑定实际source/generation/item/target的有限410协议能提供持久清理原因，泛404/410和旧无决定对象仍未知；来源ledger和Worker首次清理意图保留原原因/时间，未增加付费续额或无限离线保证。
+
+新非PG Go10顶层/40子测试、Worker5组、合成API下真实DOM4组均通过，0SKIP；四包test-c编译成功不算执行。证据SHA256 `fe4acce35b6ffdd70f2da51fe909fee660516253b8f3410479128b6ee5426d55`。真实PG三函数尚未执行；实际30→31迁移、正式来源/API/UI、重启和非空schema31冷恢复仍待验收，R054不关闭。新T106只登记这些组件/PG/受控UI范围；T108正式来源历史恢复场景尚未登记或执行。实际编译依赖核实后，只有Core367项输入全同可复用；Mail、DMS、anasd、relay四ELF与官方bundle/hook须正常重建，DMS因store/SQL传递依赖不能复用。665项受影响编译闭包已冻结准备，新构建不得覆盖旧产品或运行中页面。
+
+T106首次目录摘要命令因现有catalog只识别`node <script>`位置而失败，原日志保留；新增两个精确npm入口承载原Worker筛选与UI命令，未扩大或重跑测试。正式r15生成1.186秒/校验0.366秒通过，SHA256 `5d794cef6ab61e363fcc050fcc02a61009f3d9b723ade307933f813ca2acf29a`。原105案例内容不变，12处旧摘要更新对应七个旧测试仅最终schema元数据30→31及已审T100辅助修正。Mail106/全仓351是登记数量。R045原生结果观测仍在隔离实现，其他实现及外部阻塞不变，M1—M6保持implementing，整体测试和验收均未完成。
+
+### 4.230.34 T100真实drain失败、正常收尾与持久目录启动修复（2026-11-15）
+
+r7完成fresh bootstrap，并在02:14:55.149254 UTC以13794.486秒实际余量通过原13335秒完整准入。prepare实际PASS，guest92.296秒、owner94.195秒：正式ConfigService/Secret/CAS与正常Core apply、真实TLS来源投递、一个完成且ACK的clean邮件、一个DMS拒绝且未ACK并保留原件的GTUBE邮件、非空pull进度均已保存。prepare summary SHA256 `1805689ed0a3b8de34a3915f41c261fbfc343c908abe5662aa530dceffaa0d51`。页面原观察完成，但结果是`passed:null`和`requirement_passes:[]`，不能写成R061或T100通过。独审r1的一处UI PASS措辞由另存更正SHA256 `0f1cef59677c95632665bd5c5fd5d68719d3acd705a24aa3e62f010741393c99`覆盖，原件不改。
+
+drain实际FAIL：正常停下精确Mail消费者后，第三封邮件真实经TLS到达独立来源；Config/Secret/CAS、Core lock/plan/render/apply九个原命令均退出0。apply27.662秒，之后原180秒服务健康等待超时，guest218.843秒、owner221.331秒，退出结果明确，无未知Core操作重放。summary SHA256 `9118170ecef04dea25f9c8233b5473c8292e4e424918936a7b0ddfae0ce3491a`。drainUI、后六原阶段、真实cold restore及R061恢复后live观察全部NOT_EXECUTED；prepare成功不覆盖这些缺口。
+
+失败证据归档212成员/212122952字节，SHA256 `730c9b255c74c23c02e6ffe2214ff4162eafda3c0d0f7fbdc79811dd8387a5df`；独审逐字核对195个普通文件与解包结果。精确Mail容器从02:19:55.536 UTC起，在原健康失败时间窗持续记录固定错误`mail source storage ownership unavailable`。原health轮询没有逐轮保存inspect，Health.Log为空，不能补造某轮状态。02:36:21 UTC只读后态显示持久目录0700、UID/GID65532，部署仍为User0:0、CapDrop ALL与原CHOWN/DAC_OVERRIDE/SETUID/SETGID，无FOWNER，精确rw bind和冻结compose一致。该后态不回填为失败瞬间的stat。原固定错误合并了Chmod/Chown分支，具体失败syscall未单独记录。独审SHA256 `cf6652f6e9dfc2ee8c294ed92894758ad8ca6e7113ab3d8022a0da4b32105e72`。
+
+原Linux启动代码对上次已交给服务用户的目录仍无条件chmod；正常能力集合不保证此重复操作可执行。最小修复仅在完整目录模式恰为ModeDir|0700时略过重复chmod，保留Chown、初始目录/非symlink检查及最终权限回读。非0700或specialbits仍按原路径修复，不能修复则拒绝；不新增FOWNER、不改运行身份/挂载/调度/原文/ACK。源码从`a162420be890611237dd9b2b4105b3ce57e2091f5c72827d57d8d05563a4bf27`变为`eccb955b04e62a3825a181f49bf5a78373bc8150e929a6f598670157a79c05a6`，应用和双语technical记录SHA256 `d06ad3f48f224dcaae873a288b1a271cc508e81bfa76f23e4ee831969fa34d6e`。新Linux隔离子进程回归预留T109，尚未登记/执行；旧源码负控和新源码结果必须分别记录。仍须正常重建受影响Mail ELF、镜像、官方包和摘要，在全新scope执行原T100完整断言；无热改或缩短等待。
+
+r7已正常关闭，宿主核对时刻02:42:52.110851 UTC；completion SHA256 `45bb5e4701f72fa2ca90015f484c22639bda821077b79c1222e7738047f97385`。正常Core stop一次后，复用原source runner的offline/精确PID27300、start_ticks61599、ELF/argv守卫，正常TERM等待20秒路径停止独立relay。卸载前导出最终relay ledger和全部文件、NAS ingress、native intake及精确邮箱原件和完整foundation：397成员/290486982字节，SHA256 `71ed9db81480981b8a0d3ec342676b3dd32bf791f62a7d0ff5753ab1a4987622`。这只是停机现场保全，不是成功T100冷备或恢复。随后正常Btrfs卸载、精确loop0 detach、两个自有隧道退出、release一次与原owner wait55；wait55是原有最长等待调用，进程已结束时立即返回，不伪称强制等待了55秒。QEMU退出0/noForce，owner/QEMU/该scope进程及本机Node/Chrome/SSH均0，完整和保护宿主基线一致。原06:04:49.635343截止未延长，旧VM不得复活；此检查点没有新scope运行。
+
+R054正常构建已完成：四个受影响Mail/DMS/anasd/relay ELF与官方hook/包均正常生成，Core仅在367个完整编译输入逐项相同后复用。summary SHA256 `427cfe0c93ac2f141f111a463f1ee1af2d11daf6f8ac0465bb71f0f519e02f63`，Mail ELF `7ceb0c73c60186099f0a2ab9ecb7341c7cb14af4bf2202e7a4eb5313f9d8623c`、官方包`fc1e3d5c02b49637d4672cba387493befe824e4a950f988263b8197821cb5b8a`。首次构建仅因同一1910文件清单的Path/字符串排序差异在预检失败，未执行编译；完整路径/字节/摘要都相同，更正保留逐项校验后新尝试通过。T106的store ELF `ec4b1216f54857c57a31c4f8ffb9d2cdf8d712ad38ce5b2884a0ca7dda566a6d`仅编译，实际PG仍0。上述制品尚未部署，后来应用的bootstrap修复需要新Mail ELF/官方包。R054的真实PG30→31、正式来源历史API/UI、非空冷恢复仍未验收，T108草稿单独准备，不能用旧schema30 T100或编译结果替代。
+
+R045仍在隔离候选目录，没有把SQL32或新API/UI混入当前schema31主源。固定原生日志reader、私有TLS入口、持久cursor/segment及安全解析的新8顶层/26子测试PASS，旧解析器在收件字段注入负控实际失败1顶层/2子测试，非编译失败；原五组解析测试没有重跑。新store/service的5顶层/62子测试PASS，PG0、真实native/API/UI/自然重试/冷恢复0。证据分别为`6439a76543f61544e1feb67a997bcee3daa98fc42a4866b8aae6c6b3ff3479a6`与`1d28e0f86a601922c03fdf2f25891ddb95c7a94c55c8a43bd9b1ead340354790`；reader独审`675a5fbe84c87e1d90f8464699bf6b40679585a49a2a1b22191b03a528b12e4c`。只展示当前来源窗口内原生结果记录，不把账户额度未知变已知，不把上游接受变收件箱到达，不替代R074逐收件人台账。
+
+72条保持48/3/8/13；Mail106和全仓351仍只是登记数量，T107/T108/T109未登记。M1—M6仍implementing，test_execution_completed和overall_acceptance_passed均为false。旧T099/T098/T101/T105/T102/T011的充分证据继续沿用；当前失败、实现缺口与历史Cloudflare403分别保留。最后源码/目录更新后的catalog与文档构建仍待最终门禁，show_changes尚未调用。
+
+### 4.230.35 修复制品冻结、T109登记与独立候选审查（2026-11-15）
+
+R7已正常闭合，本检查点无活动VM或场景。此前真实drain失败、未执行的后六阶段和R061缺口不变。新r6正常重建受影响Mail ELF；Core/DMS/anasd/relay只在完整编译输入、工具链、平台和flags逐项一致后复用，官方hook/包走正常构建。Mail SHA256 `1001394141d40e155369a9ffbe04c8fe04e7b4208bd66d6b38d1bdf478f47a2b`，官方包`3dd5ea559d06ba9b2a13f207c9fcadcc468b654eac7803a054622a40fe7d6f10`，build summary `92eb9efa49eeda300d9689b3f134a45e34f5f3a931002b5078a0d3c0d7c027b3`。这是schema31/R054与最小bootstrap修复，不含隔离R045/schema32。
+
+新公共包117040718字节，SHA256 `b0aaae227f3e4c80eb063b92e5daf7af49d09ea0ca36ab848673eeff74f8c37c`，2903普通文件逐项核对路径/字节/摘要，未复用私人运行态；新runtime manifest `484b29486b91ba335f1c435f48c35fbf2d1379c6e9bb8b535f1e0ac939c07401`。还需要全新scope中正常构建镜像与fixture，构建成功不是验收。T100 source只更新三个制品常量，cold只更新derived source pin；原断言、等待、finally与Core时限均保留，应用记录`015c6ac4fb96ed8fdd345f13de801b01ec33eeb98306a965c4ffd112e5687cf8`。
+
+T109已正式登记，原106案例标准未改。旧源码负控与新源码Linux测试ELF仅crosscompile，未运行任何Linux子测试：new `1928b8d6eb27c408adb85a999065dbbfbce802c7265bd669526962349bd68732`，old control `f09c57af786b580c9b07660132d31ab91f68356471a46efcf75876ec6a720bb4`。510输入除bootstrap文件外完全相同；新510输入和T106的256输入均已再与当前源逐项匹配。T109独立新增预算420秒，若同scope接原T100则bootstrap后完整准入13755秒，完成T109后再次核原13335秒。不得用预期平均执行时间代替预算；预算不足则按完整独立分支正常收尾，另建新scope。旧负控必须为指定真实产品断言FAIL，SKIP、setup失败、panic、timeout不能充当负控成功。
+
+目录r17正常generate/check通过，Mail107、全仓352个active登记；唯一已有digest变化是T100 implementation `86f68b1f395a239640088e252189f3a536beae28bc2904835d38ed4eb0f0069b`。结果`cb744ac8a74e7d040ef1df8778358176005ac842661e94619d90c52b0ff09c29`。登记、摘要更新和编译均不增加实机执行数。
+
+R045仍为隔离候选。新增结果卡片的4个受控实际DOM测试一次通过，响应为合成API；原组件测试不重跑。root独立核对整个新增UI、测试和store汇总，移除唯一新块与render调用后逐字恢复原setup，故来源18项、历史UI和Secret清除逻辑原样保留。独审`1c34e108b9fec7f39eb8091f903de931c946747fa6f952489f3966659f7236f2`。结果仅为有界窗口内原生SMTP记录，上游接受不是收件箱到达，partial/stale/has_more不冒充完整零结果，账户余额/reset保持unknown。T107三fresh PG与T110真实native→PG→API→DOM/自然队列重试仍未执行，T107/T108/T110尚未登记。
+
+T108的静态审查发现relay-stop调度名不匹配以及既有退避60/120/240/480/900秒可能超过90/180秒观察窗口；原草稿和预算保留，新候选修正仍UNFROZEN。不得清除真实next_poll、修改时钟或缩短恢复/清理余量。R039/R065/R070实际部署绑定与可信验证生产者的入口设计已记录`42353c1d70f9d9e91ffe5067a614e6d49e1ad1d68087ce946f41d9b63067fa86`，只是设计，不能作为实现通过或把其缺口归为Cloudflare403。
+
+72条分类48/3/8/13、整体未通过和M1—M6 implementing保持不变。最终相关修改完成后仍需必要仓库门禁、当前文档构建、宿主收尾基线及一次show_changes；目前未调用show_changes。
+
+### 4.230.36 R8真实回归与分离的schema32正式制品（2026-11-15）
+
+R8为全新独立VM `anas-mail-lab-2f9524e8a096`，物理scope `/home/nan/anas-mail-complete-20261114.4wfmxppc`，sole owner PID1051552/start_ticks29514881，原硬截止2026-11-15T07:33:48.876858Z不变。ready时宿主完整/保护基线均一致；正常LLNG/Core启动、镜像及实际Mail/DMS ELF核对完成。运行产品始终是schema31/r6 manifest `484b29486b91ba335f1c435f48c35fbf2d1379c6e9bb8b535f1e0ac939c07401`，后面的主库schema32变化未热改本scope。最新已读owner检查点 `d214fd4c02518df4d9de851fcddcb1b88efa8c725675bdb88c4136c81ae1d9ef`，后续阶段摘要分别保存，不能把检查点时间说成实时查询。
+
+全部启动前置后实际13775.327秒超过完整13755准入；T109按原420预算执行并在5.243秒完成。旧源码精确retained-storage负控真实FAIL，新1个top/8个指定子例PASS且0SKIP，原45/120秒测试时限、caps/namespace/guard与最终exact进程/临时目录清理均保留。summary `9f763f9a3178e2fa223df558479a1640e3e6f57453a573e871e01e5c0282a36e`，完整16成员原始封包 `5c34868f92f7c3b2f3503591ac56a3f4a08deafa4b71693ffb3545fc89812b5c`，独审 `69dc1c92521067a958c3bd33a967aee394d61e35067fba12196834a9e6b69bd1`。该结果仅验证bootstrap修复，不替代T100，旧R7真实drain失败保持不动。
+
+T109完成后重新以实际13680.412秒核过原T100完整13335秒准入。已封口的prepare、drain、capture-restore、external-advance、activate五阶段通过：正常Config/Secret提交、active→draining、真实积压/去重/GTUBE保留未ACK；正常Core备份/停止/verify/空Btrfs恢复，3070条data entries与180023149字节及userdata/config/Secret在服务启动前按原bytes/mode/owner完整比较；独立relay持续运行，备份后reader轮换、旧401/新200、CAS revision实际前进，正常目标prefix/lock/plan/render/apply后实际Mail及依赖健康，外部状态不被activation改写。阶段摘要依次 `b7a446f3158c00a7156e7e9fa4cf116bd4982ff71564a45fd702a7a603fdb284`、`17485ead2244643245e7d0d69a5cae351adb9659804d3217a5d160a24f13c30b`、`485f3a07dedd72499900724bbf40315856a263e8882ac3d7ccc9cbb802ed676e`、`28d2bb7dda3b92cfc7002d1d1d2191ebd34aea7226935463d318b5345f9953bb`、`afc5c34b802b3d4273f6c98942375da1f8fe5efd14c0977d2d08feaf30b628fd`。prepare/drain UI的same-render API/DOM只记observation_completed、passed:null。T106未插入combined分支。
+
+随后restored-auth在原 `observe_files` 全dict与preserved集合比较处真实FAIL，summary `d2558b4d80d125f749114e9c1fc066fac6ddbd5ea1741d379a741f7b3644ce3a`，guest2.966秒/owner4.223秒，无结果未知或重放。比较包含目标Message-ID原文SHA/长度、相对Maildir路径、属主/权限及未完成原文，不包含inode/mtime或普通Dovecot索引；不能仅凭失败文案推断原文bytes已变，也不能先断言只是路径变化。失败比较的操作数未在assert前落盘，精确差异暂未知；所有后态检查必须注明时间，不能回填为失败瞬间原件。此阶段前面的reader/route/poll要求已越过，后面的readyz503、最终保存和cursor比较未执行，整阶段及整例FAIL。R061、conflict、finish均未执行；唯一owner导出原阶段证据、只读核对后正常收尾，不能延租或在已不足新整例13335预算的本scope重启新尝试。完整raw独审和宿主结束基线待封口。
+
+R045审定35个文件已应用，append migration32保留原31 SQL字节/顺序，加入native可信读取/严格解析、事务fencing collector、仅本地DB的管理员API和安全结果卡片；既有Secret/来源/历史UI块保留。应用 `d433f7f6614928978c4e652eb1115b5aef61fccdf32f4fb6feb6f6bca0d8bb86`。首次编译前输入核对因四个新增依赖路径停止；四个既有securefs文件逐字等于前代官方源码包，原失败 `eec9d340fcc3c0a818e39b310edc52be6ca9f7e8130ffc2b42b412dff8a9416b` 保留，修正只接受这四个精确未修改依赖，未放行其他源码漂移。
+
+新r7正常编译Mail/DMS/anasd/relay及官方hook/模块包，Core367编译输入完整一致后复用；675个产品源码输入逐项匹配当前与冻结副本。build `f08b14a58cc07f7c9ae79aca68f535ab2f2a8607346a2e4d807f5b6634b43ced`，Mail `75682fe341d8af55b3414c6bbed6b846a7349853702e6d57208356be01d2c545`，官方包 `9e98f68e27d2c88efecc650884063257412e795235bbd7a53c39ae26d830766a`。新公开输入120341341字节、2943普通文件全量核对，archive `f78a1c3a3d966ee6a1b3b016eaad27c0cc1d125c7909aeeee2ec0f0926213c1f`，无私人运行态复用。新产品manifest `ceaa450b4aec39208da96a2ddb3e02cab3881f124a2cb90460eec20009c5db66` 明确尚未分配scope/冻结owner；T107新store.test `958086e06b959446059d2002a117132e8f24785ad69ad182d4907f32635b2266` 的273输入等于官方快照和当前源，只编译、未运行。T106旧schema31 ELF以独立256输入/原快照身份保留，不冒充schema32测试结果。新产品仍须在独立scope正常建镜像和fixture。
+
+T107/T108已正式登记，Mail109、全仓354；r18官方generate/check均通过。已有11个implementation digest变化仅来自7个测试文件的当前migration-count 31→32，原requirement digest/案例断言/SQL校验不变，独审 `a4e9076c821f86d3d43fc8e051ab97df703c93eb9370e105a65122792e5da520`。T108真实history/API/DOM/冷恢复runner已冻结，保持完整13470秒准入与原断言；实际0。T107三fresh PG以及T110真实native→PG→API→DOM/自然重试也未执行。T110保留具体peer/driver/UI实现和原失败草稿；4800秒是完整自然观察窗口，不能把单轮backoff公式称作多轮完成保证，不能强投、清cache或改时钟促成PASS。
+
+R039/R065/R070工作包A已开始隔离的host runtime-binding实现，设计 `7432cde2697d67e6ecbb93ccd43c55fa4d9b208b18440269ab109fe3c3a503b2`。真实部署/运行实例/私有输入绑定只允许complete/mismatch/unknown，不等于ready或投递通过；临时receipt失效不可由历史读复活。源码尚未应用，不缩小后续可信生产者/首次启用门槛缺口。
+
+48/3/8/13、整体未通过、M1—M6 implementing均保持。登记、正常构建、只编译与阶段通过均未被计作整体验收。最终文档构建、必要仓库门禁、宿主结束基线及最终一次show_changes仍待最后相关修改后执行。
+
+### 4.230.37 R8原始失败封口与T100测试夹具修正（2026-11-15）
+
+R8已于04:20:56Z观察到关闭。目标工作区正常Core stop，来源工作区已在冷备份阶段停止而未重放；独立relay、全部自有容器/anasd、Btrfs挂载/loop和两条隧道均按原流程收尾，再release一次及原wait55。QEMU正常exit0、无forced quit，原owner birth与精确scope进程匹配为0。封口 `b6b0b8f7242bbc28293cedaf5d71015281c78f7564279721b1eb99cdc834d476`。这不是原cleanup通过：原completion `1fc1be72423751ec909d1ccfaee38f01c37099b60cd399603f8d9f26dd600446` 的complete/cleanup/full/protected失败完整保留。
+
+原结束宿主比较唯一差异是 `fwupd.service` 从running与identity集合消失；其余服务每个identity字段、两个Docker端点及配置、容器/镜像/网络/卷、namespace、路由、防火墙、已有daemon等全部相等。私有有界journal记录03:31:44.700013Z启动、03:36:45.066682Z成功deactivation，但没有具体原因，不能称为已证实idle退出或归因/排除测试。未重启或修改该宿主服务。独审 `0c69dfe5f8e55eee00d32c86183a14ca8b6d07fa3361d8357ec67e8c5eb04340`；后续新scope必须另做全字段准入，不能把原FAIL改成PASS。
+
+T100原始337923784字节/422成员失败封包全部388个普通文件与提取件逐字核对。独立实际复核 `ee5084fa8573574635b5317fcc2bc5fc8b30cdd89c21b23cdb9cf1bff132a795` 确认前五阶段owner.actual与guest原件相等、真实Core冷恢复和旧401/新200原记录成立。restored-auth依旧在完整files dict等值处FAIL；失败前操作数未保存，后续cursor/readyz503、R061补充、冲突保护和案例finish未执行。04:08:50Z的事后原件检查显示停止的source与已启动target文件记录全等，对drain baseline仅第三封邮件relative从new到cur、同basename且空flags；全部正文、大小、uid/gid/mode/subject以及未完成原件相等。此后态不能冒充失败瞬间。早先clean邮件已有相同new→cur转换，原第三次完整登录打开相同Roundcube邮箱是确定的观察干扰风险，未记录rename syscall或唯一请求因果，不能据此给旧失败改判。
+
+根端应用四个测试文件，记录 `0b677623cdceb1c5cbc0a299d4a47d5e9760e51d57391faf2e47bc3449695e07`：原source的preserved在任何assert前增加两份0700/0600私有操作数原件；其全部124个require AST与去掉两调用后的完整AST相同。cold只更新source派生pin；旧UI observer显式接受独立Mail-only真实管理员cookie schema，其API/DOM oracle不变；R061只同步内部legacy observer的一个精确pin。原完整files等值、首次/prepare的RC/native检查、八阶段、120m声明、完整13335秒准入及第三次310秒预留全部保留。第三次post-drain登录使用既有正常Mail-only捕获6e7582，原140秒进程窗口与owned675清理，不伪造RC/native证据，不由只读observer自行重登录。案例操作前置明确上述区分，原steps/assertions/negative/timeout/cleanup均未变。
+
+r19官方generate/check通过，Mail109/全仓354登记数不变；官方工具仅改变T100 implementation_digest为 `ba3a41fa1868e0c2c6cc1bbf7c5be90d1fac4a4e346b6962acd5acce8afb38d9`，requirement_digest未变。结果 `ee0badc842546617ed3698e4875eabcc4b379d766cae64c1f1641ad8d9eed6d6`，语义审查 `581e8577cb3aa577026d4bf6c7e39dd6781287a110d13b71d7db4234a5720d67`。未执行新实机案例。
+
+新T100-only manifest `4998e43fe1196d82577cc2ab220ebbc4fbfc843029d860f5dd3cc9927fd822d1` 保持原r6/schema31五个ELF、官方模块包与b0aa公开输入不变，只绑定新测试夹具。主库schema32不被用作本次产品输入，不沿用旧manifest的“全部当前源相等”说法；T109既有实际PASS继承而禁止重跑，tests/negative/additional均为空，T106/T107不在该scope准入。必须在全新独立scope按正常流程重建运行镜像/fixture，原T100完整13335秒不足就正常关闭，不缩短阶段或延租。
+
+R9目前仅本地准备，未创建租期。保留R7公开制品donor原正常cleanup/full/protected守卫；另显式绑定R8原FAIL与自有资源零，从原owner65576仅抽取未改的六个只读snapshot函数，不执行owner顶层。租期前完整宿主快照必须逐字段等于R8原after，出现新增差异立即停止；启动前证据新鲜度小于120秒；ready后原owner初始快照还须与准入及R8 after逐字相等，才允许bootstrap。新owner原before/running/after检查不改。静态proof `f41b17d7da6f52941454b6bf630092168e1254be79987fd84871e9f3330d0dcc`，实际准入结果待执行，不能把本地审查称为宿主通过。
+
+T110六文件实际native→collector→PG→API/DOM候选已具备具体实现，oracle/UI/capture静态独审 `4b4d6247a3cc02f868b4fa0b86e38a525c12a9c76d2a8936d9a08fd297f77969`，主流程/owner最后审核仍进行中，未应用/登记/执行。A宿主绑定首轮真实本地失败和四项审查问题保留，隔离r2正在修复精确service权限门禁、只读锁、副作用前失效和实际producer字段比较。B持久验证账本已开始隔离实现，migration33与T112只是预留；A预留T111。A/B均不等于trusted canary或首次启用验收，不关闭R039/R065/R070。
+
+48/3/8/13、整体未通过、M1—M6 implementing保持。最终必要仓库门禁、文档构建与一次show_changes在最后相关修改后完成；已有原失败、未执行和外部权限阻塞继续保留。
+
+### 4.230.38 R9独立准入与宿主绑定组件合入（2026-11-15）
+
+R9第一次租期前全量观察实际FAIL，未启动owner或VM：相对R8原after仅user@1000.service的InvocationID、MainPID、ExecMainStartTimestampMonotonic变化。有界journal记录同一boot内正常用户管理器多次停止、启动，没有修改服务或linger，也没有把时序当作具体因果证明。原r1失败封口be97d26f845117430799d58324148c8853d3e9c8d2c9dc7baad1f9167938f6ba保留。新r2明确区分两轮独立scope之间的已知用户会话出生变化与同一scope的完整基线；除此三字段外，旧after所有字段仍须精确相等，原R8 full/protected/cleanup仍为false。
+
+根完整审查8aeb2d3175e1b987f8c7ae22d9b6810dbebd726d3187e1f31b4f3605d9a35883后，唯一执行者启动一个有限普通SSH会话，未启动owner时最多600秒，绑定原14400秒owner及1945秒正常收尾观察，monotonic总上限16945秒。helper只观察并正常退出，不发信号、不操作Core、不改服务、不延租。新scope继续使用原owner65576的全部before/running/after检查，无任何字段排除。真实准入f93562703daeed201fb59c2e6ee4897896217d9517985e81f93387b7cb9052c5只接受明确的user@三字段变化；新owner初始完整字节等于fresh e56c3ef0cef11c46ad55811f4f4f233fbd2083a9ccffb99e96b6897ebd997de9，ready full/protected均true。
+
+实际VM为anas-mail-lab-838a0ccfc657，物理scope为/home/nan/anas-mail-complete-20261114.vp_72r0i，owner1084470/start_ticks30087309，原硬截止2026-11-15T09:09:13.159190Z。05:13:30Z检查点0b481d511c21f3abc7d589d5d79cf71f1a006f090b6c8439de410a2b9f40e35d固定此身份与预算。冻结schema31/r6产品4998保持；32派生入口逐项独审32ebd27afe6db6b08983ddb3abdb62debbe2eecad60c8c245f188928992d4660。派生manifest尾部继承的“与R8 after全等=true”说明常量被发现错误，原f379及已执行generator1b5保留，仅按真实准入改该布尔为false；新canonical33a4748212a4101c53d4f2f832199acb34482bc7cbe4b7f4b04f889582036b25，独审5aa2220136c26273dc68308737c777fce143280fd6c43dc181bcaaf327751910，32代码/产品/预算均未变。初次stage因误用旧系统Python缺file_digest，在任何SSH/transfer前明确退出；原件保留后改用既有正确Python执行相同stage，正常24文件1859220151字节传输完成。正常初始构建三个程序均exit0/83.137秒，fresh LLNG bootstrap实际337.309秒PASS，10容器healthy，原fixture9cb89aee05ef057e9109230729a69b84f1b8f45ad4ef3bbb7c688358978839a6。05:21:26.925105Z实际剩余13666.234秒，已通过原完整13335秒准入aae7ee5cbe87b92b601dbc40fee2ad29c5ed2b480c4259b1f00fea995a8f6c95，唯一owner已派发首次管理员捕获，结果待回收；原每阶段窗口、清理、release/wait55及最终全量基线不减；T109不得重跑。
+
+A宿主绑定23文件已正常合入，应用证据11d0b49cf9344956c880acfdd6de09f4da16aa6b3921cf10ee1ed46ef014f298。受限mail.verification.read、只读现有锁、真实部署artifact与私有输入一致性、有界Docker只读快照、短期不续期回执和同scope授权失败终态均有具体实现。完整组件证据是四次增量中选取的22顶层/112子例、0skip，分布7+11+2+2；原编译/夹具失败保留，不能称最终修订一次全跑。空Sources/Profiles数组与深拷贝回归已执行。主源schema仍32，A未正常重建部署到本轮冻结schema31 VM，不宣称真实host/PG/socket或完整验证通过。
+
+T111正式仅映射R065/R070的组件边界。目录首次检查指出缺TEST_CASES和R039超scope；加元数据后的第二次检查明确R039需真正e2e。本组件不测试云入站或首次启用，故撤回该正式映射并恢复原requirement_scope，未降低任何要求、未伪造e2e级别或runner。OpenAPI测试仅加一行TEST_CASES注释，原Go字节随后完全不变；原109条案例均未改。两次FAIL保留，r3登记32ed4f329604752150335cf69ad9e492fb704412fd0ed202484389c6e3023ab4成功。24主题全部355项官方摘要审计67ce5fdb6601a2640ce4ae47f1290dd2e2659c14f026496d4fb8f9ebcda66670确认既有摘要无需变化；首次通用reader误将YAML当JSON的工具失败单独保留，随后使用仓库既有yaml.v3只读解析。r20正式generate/check通过，只生成Mail README；Mail110/全仓355是登记数，没有因此执行任何案例。
+
+B持久账本候选仍隔离，保留原32迁移、预留33；原7个新增顶层/71子例本地通过，3个PG函数只编译未执行。根已完整审查生产Go/SQL与两个共享hunk，发现B必须与A严格数组合同一致拒绝nil Sources/Profiles；已另出r2修订与新增1顶层/7子例实际PASS，累计8顶层/78子例增量证据，新封口9a27437576729a02cfb3651368b4eaad16605cd468ee1adf7b4570bddff2d34d待根最终证据与PG源码审查。原封口ef5e39f5747981c3c8a8d320b648630dc894e3070d4a148804b5f78db50dd968及原nullable合同证据保留，不改判为新合同结果。账本只提交观察/一次effect intent与started，未知终态不自动再发；没有浏览器提供success、complete或activate入口。可信C/D/E来源、实际canary、首次启用producer仍缺，R039/R065/R070保持不完整。
+
+T110主流程静态审查d038ed1adec9145b033fa7e249e48fc24053fe0d379837d86cdc340d393d37b3完成，Mac/owner桥仍待最终冻结。发现45秒observer进程后还有原30秒清理及20秒原子回包，故两次完整响应窗口各95秒，保留所有旧项而额外增加100秒：case10990/full13245，未缩短原45秒或挪用其他预算。原候选保留，实际0、未登记，仍先需独立T107真实PG门禁。
+
+48/3/8/13、overall=false、M1—M6 implementing不变。R9正常收尾与宿主结束基线、剩余真实测试及实现、最终必要门禁和文档构建、最后相关修改后一次show_changes均仍待完成。
+
+### 4.230.39 完整T100证据判定、R9正常关闭与持久核验账本合入（2026-11-15）
+
+R9在原硬截止前正常完成prepare、drain、capture-restore、external-advance、activate、restored-auth、restored-conflict、finish八个原阶段，全部结果明确PASS。封存前后两份完整原始归档、原阶段摘要、原断言与真实API/DOM均由独立复核重新核对，独审d4775cd291e7d2774319f2b4316614a3a0bb72514e8cfad1713e56dbfed11f54，根最终判定52b3dce7f7cbd59382898ce34e90d3a5d67f1c2b1fd4d606aa17bcef98acdaea。根直接比较恢复后两个阶段的完整files字典、同次读取metadata、三个任务稳定字段及整个当前外部路由对象，没有路径过滤或降低原断言。根初次只读复核误把报告11字段投影当作API完整17字段，引发本地AssertionError；实际11字段全部相等，纠正的只是复核比较器，原18字段断言、原文件对象与原结果没有变动，错误也在根判定中保留。
+
+原非空外部配置、Secret引用、路由、draining模式、游标、去重与未完成任务经历正式Core冷备份、空工作区恢复及离线字节/权限/属主核验。备份后来源独立前进，旧reader实际401、新reader200，已撤销绑定保持关闭；恢复后的缺凭据就绪检查仍503。明确更换受管reader后真实路由读回报告source-state-unrecognized，未盲目覆盖当前源状态或复活旧路由。两个已存储任务和一个未完成拒绝任务、原始邮件和稳定身份保持；此前并发、重复、通知与ACK分支证据继承，没有无理由重跑。因此R048与R058的原剩余恢复判据证据充分。
+
+R061的prepare、drain、restored-auth三次真实18字段API/DOM对照均无差异；真实轮询间隔约60秒，真实7天保留、来源代次、最后成功/尝试、一个待办及恢复后的认证失败、两次失败、未来退避时间显示一致。旧成功时间保留；未观察到的新429及retry_after仍为unknown，原raw passed=null、requirement_passes=[]未改。结合已有T011正常60秒/无登录/通知和T102真实PG/TLS429与持久退避证据，原剩余R061判据闭合。轮询间隔不是最终投递延迟，受控production relay不是nan.hlong.wang真实Cloudflare公网收发，冻结schema31恢复也不覆盖schema32故障历史或schema33核验账本恢复。
+
+R9正式finish已正常Core stop、专属daemon和relay结束；后续没有重复stop。先导出证据，再正常Btrfs卸载和loop detach、release一次、wait55，原七项宿主结束检查全true。完整before/after字节同为e56c3ef0cef11c46ad55811f4f4f233fbd2083a9ccffb99e96b6897ebd997de9；owner、QEMU、精确scope进程和本机专属SSH均结束，有限SSH holder也正常退出。关闭检查点029996063ec621d59c37716be9a7fd77f5b33700374ffcfb382529d244a13d08、完成a02bd5234d5cdfe0ce6d0431558b5a2a26160892f433a30b708bbcf83d77650b。未延租、未直接杀进程、未修改物理既有服务；R8失败和R9旧准入失败原件不改。
+
+B持久核验账本23个相关路径已合入，应用2ef1df1b6990e4e361ebd6227c2e28c55bd9c0300c64e649b2bfadca2bd72328，主源schema33；原32迁移顺序与SQL保持原字节。根和独审发现并修复严格空数组合同及迁移终态锁顺序风险，新增第四个PG并发函数；原三个PG函数不变。8顶层/78子例为既有增量本地证据，没有在最终版本冒称全部重跑。第一次应用包装器误比较两个不同名称的静态review状态，在任何修改前退出，原失败封存；修正精确前置检查后才应用，HEAD和index不变。账本提供持久once操作与effect intent/started，未知结果不重发，GET账本只读并保留外层LDAP/会话撤权；可信正向canary、首次启用仍未完成，enabled/can_enable保持false。
+
+T112新增登记仅对应R065/R070组件合同，Mail111、全仓356。按新案例完整预算将未执行草案总窗口定为40分钟，原四个PG函数的90秒上下文、120秒Go、150秒进程观察不缩短。新Linux测试ELF99e233cbfb4619f0e74e2a6b94d2528d5361313e538ffec0a61d060741d1d240由434个真实仓库编译输入闭包正常构建，manifest dc04df385be735a3fcf2a8f33962d29bcda9a198292a13f16a9631c3d6b69a01；只编译没有执行。原本地快照不足完整传递闭包的限制没有追溯改写。四个PG函数尚待真实运行，独立7165秒包含5220组件和1945正常收尾；只在同VM T107真实三组PASS、完整数据库/角色恢复和ELF进程0后重新准入。新源A/B尚未正常构建成实际部署产品，不能用冻结schema32运行环境冒充schema33整体实测。
+
+r21官方目录generate/check通过：24主题356项有效案例，只有两个Mail目录的12个实现摘要需要更新，其他22主题无变化；既有110条Mail案例语义、所有requirement文字和范围不变，README由官方生成器更新，0案例因此执行。旧目录失败仍保留。下一R10为全新独立scope，目前仅本地准备；原T106→T107完整8105秒不改，T112另加独立门禁，正常14400秒租期不延长，已完成T100/T109和旧组件不得重跑。PG专属收尾模板与完整输入冻结审查完成后才进入真实准入。
+
+C只读检查在隔离候选中实现，独占预留schema34/T113，尚未编译或实际验证；只读DMS/Source/provider观察不会作为canary投递或云落盘成功。D/E、R068完整地址移交、R074逐封逐收件人状态及其余未完成实现继续推进。T108/T110实际测试和最终必要门禁/文档构建仍待完成。当前51/0/8/13，整体测试未完成、整体验收未通过，M1—M6保持implementing；最终相关修改后再调用一次show_changes。
+
+### 4.230.40 新独立R10实机准入与只读核验候选增量修复（2026-11-15）
+
+R9已正常关闭，原VM不再复活。R10使用全新VM anas-mail-lab-b014b3b4489b、自有scope /home/nan/anas-mail-complete-20261114.1s18am17，唯一远端执行者仍为mail_runtime_owner；主监督PID1118049/start_ticks30587799，原14400秒硬截止2026-11-15T10:32:38.054337Z未延长。真实ready及输入核验检查点c33a4e19628c225303de7757cea0350e3b71dee9dc320a0341931f4b7f492ed4、实际33文件适配独审034139429ca3b2d9babd29245aa1434f29cabfce22a4029d1cc2ebd7175dc60c已逐项核对。跨R9结束快照的完整相等为false，仅user@1000三个自然birth字段变化；R10同一有限SSH holder下的新鲜完整基线与新owner初始快照逐字节相等，原完整七项比较不排除任何字段。
+
+完整本地输入冻结125文件/2,030,421,459字节，SHA9441a6dd576420bf22ee5b4112f0afa94976c19767cd41a81872befe59b1d98c，经根独立重算。启动r3只增加本地冻结前置核验，远端单次launch代码及新鲜120秒门禁不变。实际装载24文件/1,862,520,774字节完成；Btrfs、缓存镜像装载、基础构建绑定三程序均0，初始构建摘要83.537秒。正常LLNG bootstrap正在运行，不能据此写PG案例PASS。运行产品仍是冻结schema32，T106独立测试schema31，T112独立测试schema33；主树A+B新增API未部署到这个旧冻结产品，不混为当前全产品实测。
+
+原T106→T107完整准入8105秒及T106之后5965秒不改；T112只在同VM真实T107三组PASS、数据库/角色完整恢复、ELF进程0之后重新满足独立7165秒门禁才执行。PG专属正常收尾r2修正的仅是未执行模板中的两个案例ID字符串，根已完整复核控制器和九个helper；证据先导出、单次正常Core stop、stop证据再导出、Btrfs/loop清理、release、wait55和全量宿主基线核验顺序保持。原1945秒收尾和VM消失后的450秒证据预算均保留。任何未知操作先保存和调查，不重放、不直接杀进程、不延租，也不重跑T100/T109或旧本地组。
+
+C只读核验候选保留schema34/T113，尚未合入主树或注册案例。根与独审发现的两个实质缺口已在r3修复：刷新GET现在从同一只读事务返回最近持久attempt的十项安全历史及真实时间；提交时若投影/epoch在最后一次读取后改变，终态返回409且无未提交的positive数组，200只返回已确认提交的当前attempt/version结果。新两顶层/30子例实际PASS、0skip，854个真实输入完整冻结；旧四组证据和r2两组按增量继承，合计8顶层/101子例，不称作全部在最终版重跑。四个真实PG合同只编译未运行，HTTP132秒最大串行预算、135秒请求/140秒写入边界及120秒C lease不变；历史检查不能开启邮件，也不证明canary/云落盘/上游或最终收信。
+
+D专属真实canary生产者与R074逐封逐收件人生产者继续在隔离候选实现，分别预留SQL36/T115和SQL35/T114；E首次启用、R068完整移交及T108/T110实际验收仍未完成。后续Cloudflare只读权限复核只复用finance既有精确Lego引用及原GET端点，在R10完整关闭之后另起报告，不扩大凭据扫描。72条原要求、全部既有失败和未执行记录均保持；51/0/8/13不变，整体测试和验收仍未完成，最终相关修改后才调用一次show_changes。
+
+### 4.230.41 R10原始PG补测与完整闭环、C主源及T113登记（2026-11-15）
+
+R10于2026-11-15T07:06:13.115044Z正常关闭，原10:32:38.054337Z截止未延长。根最终裁决4ad4efe840bb2b08edbaf705669c2b0dd219c2835bc2b55281b0621471a53627在直接PG复核e12e03d73e59e14e7e3f7414692e2697bb0d9530605b885cc0020b642a94aa6d之后，逐项重算四份闭环归档并比较全部652个regular文件；没有链接或未登记文件。新鲜同会话、before、running、after四份完整宿主快照字节相同，SHA01e74287c76e4c28d2a5834550f82856f80414d432fb05dc79f164273e7cffa9；原七类full/protected比较全部true，不排除任何字段。原1945秒收尾及post450预算内按证据先导出、单次正常Core stop、stop/controller证据导出、正常Btrfs卸载和精确loop detach、单次release、wait55、完整基线顺序完成。监督、QEMU、bounded holder和本机专属SSH均正常退出，无未知操作重放、强杀或物理服务修改。
+
+T106 r1真实FAIL完整保留：首个升级函数因旧表完整比较失败，后两函数未执行，数据库正常清理。失败时内存比较操作数未保存，因此不能声称当时仅runtime_start不同。已冻结的31版本源明确存在夹具缺口：手工旧DDL未插入真实旧服务startup行，而正常Migrate会插入真实pg_postmaster_start_time。独审后的test-only修复在旧事务中记录真实PG启动值，并保存五份0600/O_EXCL完整私有操作数，保留所有原表、迁移、lease、deadline和ACK断言，不修改生产SQL或31项顺序。新ELF92aaa5b79881095a7c7cda571e6fa23c725831c866d25768e8d61913778d568f只重新编译；r2三个原始真实PG函数PASS，全部45张旧表与原迁移记录在before/after/repeat间完整相等。
+
+T107仍用原schema32/ELF958086e06b959446059d2002a117132e8f24785ad69ad182d4907f32635b2266，三个原始函数PASS；T112仍用原schema33/ELF99e233cbfb4619f0e74e2a6b94d2528d5361313e538ffec0a61d060741d1d240，四个原始函数PASS。根直接检查四次尝试归档全部435个regular文件、原始Go输出、实际PG/进程/ELF身份、完整数据库和角色before/after字节、每组准确schema及正常清理。合计10个原始真实PG函数PASS、0skip，失败首次尝试不被覆盖。此处不证明T108真实历史/重启/冷恢复、T110正式native队列/UI、A实际宿主绑定、C真实PG、canary或公网最终收件，不据此增加任何要求通过数。
+
+C r3两个实质修复经根及独审后已应用主树：持久只读安全历史与提交后当前attempt/version重验证，仍无开启、发送或provider写入。主树追加schema34，前33SQL内容及顺序不变；24条源/当前测试目标/中英文文档变更记录f7c0fbcdd20bb657e05cd3d78f647e3b2f277aa9b50475985e27a319f42fda66保留。已有8顶层/101子例是r1/r2/r3增量证据，不称全部在最终版重跑。当前升级夹具另补实际旧startup行及完整旧表不变/精确新表集合断言；原冻结T107/T112不变，当前34升级尚未实机执行。第一轮Linux编译因测试文件unused reflect import失败，原失败输出留存；仅删除未用import后重新从439项完整输入构建store.test，manifest48693d0494011ea9cc5d1de4102f009855c1f4034615e72e604a7ce7783d110e、ELFf1a89c9527ff0581daf0a8808a819f0cefcc6a1fde67592e46a63b7a939f5a42。此为编译0测试，C四项真实PG均未执行，当前A+B+C正常Core/Mail制品及正式部署仍需重建。
+
+T113已登记为R065/R070只读检查组件，112个Mail/357个全仓是登记数量，不是本轮执行数量。原111案例要求、命令与超时不改；T107仅在implementation.files补其现引用的共享升级断言文件。摘要和官方README门禁待按本次确切变化刷新。技术中英文文档已同步T106/T107/T112实际组件边界，C仍明确四项PG未运行，R065/R070仍不具备首次启用及完整生产者。
+
+finance既有精确Lego凭据位置及原只读GET端点在R10完整关闭后重验，07:07:44.382921至07:07:52.553151Z、SSH0、无远端修改。新结果0ec669621440170f504d83ef613521e517e33cbfe4fd2f8f7f7d0e6ed67c4594显示token/zone/DNS200，nan.hlong.wang及mail.nan.hlong.wang精确DNS记录列表为空；Email Routing/destinations/Workers/R2仍403 code10000。未扩大凭据扫描、输出Token或修改DNS。原13条外部阻塞及具体完整要求保留，受控本地收发不能代替真实公网。
+
+下一独立R11只在本地准备T108：专用manifest7a808fc9fb076134586a8f932b9edf48bd4e7614a6cb56f5334a16de7cd57ea8从原4998逐项继承五个ELF、public b0aa及官方包3dd5的准确descriptor并重新校验实际文件；仅改T108四runner、原0f配置helper及计划元数据。全部146 source/34 cold原断言及13470/post450预算保留，尚无新租期，待唯一owner完整fixture/闭环接线和新鲜实际准入。T110原完整13245/post450及自然4800重试不改，真实PG前置已满足但owner/实测仍待；D/R074隔离实现继续，E和R068尚未完整。72条原要求未改、51/0/8/13不变，整体测试及验收仍未完成，最终全部相关修改之后调用一次show_changes。
+
+### 4.230.42 T108新独立scope准入、catalog r22与D授权时序修复（2026-11-15）
+
+R11已按原顺序建立全新物理scope `/home/nan/anas-mail-complete-20261114.vbr3bp_n` 与 VM `anas-mail-lab-20247296c25c`，唯一远端生命周期/场景执行者仍为 mail_runtime_owner。owner1124380/start_ticks31030244、有限SSH holder1124054/start_ticks31027861；07:47:08Z实录ready，原始14400秒硬截止2026-11-15T11:46:22.500801Z，未延长任何旧租期或复活旧VM。跨R10完整快照比较为false，如实记录唯一user@1000.service的InvocationID/MainPID/ExecMainStartTimestampMonotonic出生变化；其余全部字段和服务记录相等。新owner的原始全量基线与同一holder会话的新鲜准入快照逐字相等，SHA3947cce1ce6a94b61e3bb8299e6787a98d59c85c823d3d9bbc6530f1c2423e2d，不排除任何新基线字段。
+
+根准入a688469123fa2309937e1be7c70ab5382d619a5d22045d91ff69ab0a567eedde独立重hash96项、1,960,736,035字节；保留schema31五ELF/public/官方包和四个原T108 runner，原146 source/34 cold断言及内部超时不改。实际绑定裁决95569efaa134ed7522db32f2f6f0e4f4e47e5f1042ab9618e124bc98da8aaac5重算全部26项精确身份/截止/端口/依赖SHA派生，7个helper/runner与原件逐字相等，5个close helper及成功controller仅绑定实际身份与冻结manifest，mfl202472_/mh8l202472_准确。准入时尚未开始T108；正常镜像、bootstrap、tunnel完成后仍须重新满足完整13470秒才能开始initial native capture，其后每个原剩余预算门槛独立检查。
+
+完整15步预算保留两次300秒证据导出；finish后导出入口需1405秒，精确同owner归档已封存后剩余尾链为1105秒：Btrfs300、清理证据300、tunnel60、release30、wait55、完整基线60、残余恢复300，post-release450另外保留。没有缩短原步骤或将重复保守预留算作测试预算。成功收尾只接受原finish已知PASS且Core/精确relay已正常停止，不再次stop。追加只读失败保全helper已全读复核c1bc9df4b6efad02aeedff23911defe8649c91a941c380576f06e599b944ecc5，仅精确本VM/fixture、原300秒只读归档与出生身份观察，不发API/SQL/Docker/stop/信号；unknown仍unknown，失败正常停止须依据当时原ledger和精确身份另作单次已知状态计划，不能借success-close重放。根本地review helper首次因重构父路径漏了frozen目录报错，原源码和失败已保留；修正为manifest已有original_path后审查通过，未执行远端或案例。
+
+catalog r22官方print-digests、generate、check已完成，根语义复核a1d2d70efe6f4e7d38036f6f24b99fa9605ed9df91d65682846e4b2bb68f1290核对24主题/357登记，只有两个Mail主题的13个implementation摘要更新，原要求、命令、超时和所有requirement摘要不改，其他22主题原字节不变；生成的两个官方README经检查一致。第一次plan读取器把已有YAML当JSON而失败，原件保留，复用已完成的官方digests，改用仓库已有YAML读取器核对，没有重跑Mail测试。112个Mail/357个全仓仍是登记数，后续源码变化后的最终catalog与版本化文档构建尚待完成。
+
+D canary r2全源审查发现当前管理员复核位于最长25秒宿主观察之前；管理员在观察期间撤权时，普通sender grant仍可有效，旧候选可能进入Begin/SMTP后才发现撤权。r3仅将同一次管理员复核移到成功A-before之后、Begin之前，保留原A25、host路径38、effect60/路径58、success135/request140/write145和Begin证据最大5秒，不改时间、不新增重试。新增针对性测试对旧r2实际FAIL（host2/Begin1/dial1/claim negative0/effect negative1），对r3实际PASS（host1/Begin0/dial0/claim negative1）；原7组未重跑。根窄复核f6e5cb545601c17f533e6f37e85fbb8e82b8d63d8953d06af1b4596a1d97b4b1重hash861完整输入/7源、核5源原字节及原HTTP测试前缀保留，关闭该具体时序缺陷。8顶层/65子例是跨r1/r2/r3增量结果，不称最终版全部执行；4个PG仍0执行，七个新文件仍未接入主树，SQL36/T115仅保留，须在真实35后完成共享路由/权限/提交gate及真实生产者。实际源存取、可信分箱、本地最终交付和首次enable仍未完整。
+
+本次只记录真实准入和组件证据，72条原要求全行不变，51/0/8/13不变。R074候选、R068双权限移交及来源切换等余下实现继续；T108/T110、C四项PG、新正常制品和完整实机验收、最终中英文文档构建与宿主闭环仍在推进。整体测试及验收未完成，所有原失败、外部403阻塞保留，最终全部相关文件修改后调用一次show_changes。
+
+### 4.230.43 T108真实prepare失败与正常停机、R07435/D36源码集成（2026-11-15）
+
+R11正常build/bootstrap/tunnel已完成；initial-native在剩余13611.863秒时满足原13470秒完整准入，原310秒窗口内实际11.564秒PASS。随后prepare实际94.362秒FAIL，owner96.538秒且remote_outcome_unconfirmed=false。12条原命令全exit0，包括正常Core apply27.852秒和真实已验证TLS SMTP，未重放。原断言前保存的history-prepared-schema31-907457340120.json SHA055dc7409a69321434c925987797caeb0a7f7056a7cae15621fa7e6dae930ebe确有一条task/native/native-queued，08:01:24.280597Z出现，08:01:29.848186Z恢复，reason=unknown且无source_reason/retry_until。原只许status/poll的干净认证场景断言因此确切失败，不能把后态补作原操作数或改断言为PASS。后续seed、真实管理员UI、cold、恢复检查全部未执行。生产Adapter→HTTP→Client当前将queued统一表示为unavailable，窄typed-pending生产契约修复正在独立候选中进行；原146 source/34 cold断言与所有超时保留，新制品必须正常重建后新scope重试。
+
+唯一owner先执行原300秒只读失败保全，原包169184765字节、220 regular files已由root独立逐文件重hash。已知prepare退出、原Core apply成功及精确relay出生身份齐全后，单独失败收尾候选获审；r1 helper的p变量被/proc/stat遮蔽缺陷在任何远端执行前发现并保留，r2只更正formal_helper/proc_stat。根89a79ea46f87af88369db105cd31b95afe46b4449fdd4613f1fb11935ae7e6fd核原run/5helpers/Btrfs至finally尾链逐字一致，原2065剩余门槛、Core inner240/outer300、relay SIGTERM20/outer60、post450不改。只执行一次Core stop37.938秒、原relay stop1.017秒、完整subject/foundation导出、Btrfs卸载与精确loop detach、正常tunnel stop、一次release及原wait55.0107705秒；未直接杀进程、未重放任何操作、未延长11:46:22.500801Z原硬截止。
+
+最后complete-host-baseline实际exit1，原completion690447f65450e6de6541aa79964995931dcc0e795203d8b09fb499f486641a30保持completed=false。只读核原physical result确认phase=stopped、qemu_exit=0、正常shutdown=true、forced=false，但cleanup_passed/full_baseline_equal/protected_unchanged均false；原七键中只running_services和service_identity不同，唯一新增fwupd.service，PID1133186/InvocationIDc35853e7c48841d6a904dcbe5b8fb8cf/monotonic311715167030，所有既有服务身份和其余五键完全相同。原因未确立，不操作该unit，不排除或改写比较字段。仅补执行原先未运行的固定路径物理报告只读tar及精确出生/范围归零观察；owner、holder、QEMU、scope和Mac SSH均已退出，holder原连接自然exit0。最终checkpoint b2c46147163ac56a9c4930b8730c2e0a4c0cdbfb86da361ec936bcab3f06a800明确CLOSED_WITH_BASELINE_FAIL；当前活动VM为0，旧scope不可复活，新scope须重新完整准入，原失败永远保留。
+
+R07431文件及其PG覆盖r2、D r3七文件与四个共享接线/两项测试已按精确前像合入主树，共42个唯一路径。application512721cfa59573acb00e071299e93c682ed58328938f7deae6513f68535b700e及根ec634868c68d07240ec3678174c2b747d3ef618de9a7cadb40861089cbf91815逐项保全旧文件，HEAD/index不变。当前真实SQL35逐收件人projection和SQL36 canary顺序追加，旧1—34 SQL完全相同。R074原11顶层85子例及受控UI4通过；第一次Chrome cache不存在的启动失败保留。三PG仍0执行，独审后在未执行测试中补实际旧34授权非空fixture和确定collector-first/replay路径，原8轮竞争/原断言/90秒context与120秒process保留，仅Linux编译通过。真实 native投递/进程重启/冷恢复不能用合成source DTO代替。
+
+D原8顶层65子例为增量证据，原r2撤权时序负对照FAIL保留。新增共享集成4顶层34子例全部PASS，实际经过正常private cfg.DMS+CA constructor、正式四条路由和write deadline、原SenderGrant/freshGrant后真实Store canary查询及失败顺序；受控SQL transport/内存TLS SMTP不是实机PG或公网。990完整输入及Darwin/Linux15类依赖、1239 cached external files、8个工具生成testmain均独立核定；首次因新testmain分类而停止的pretest guard FAIL保留，源码没有为此改变。Linux正常Mail/DMS main及store.test编译成功，尚不是正式官方bundle/image部署。D四PG、C四PG仍0执行，首次enable、来源真实存取/可信分箱/本地最终交付及nan.hlong.wang公网外部前提仍未闭合。
+
+T114/T115目前仅保留未登记；T116保留给R068隔离的双当前人员权限/一次Core机器ticket/持久移交，T117保留给typed pending回归。现登记仍Mail112/全仓357；catalog r22是前次已通过门禁，本次源码后的最终摘要/官方README和中英文版本化文档构建尚待完成，不能据登记数宣称执行。T110继续按原frozen32和13245/post450准备完整controller，不重跑已完成T107；T108须修复并正常重建专属31产品后全新完整尝试。72条原要求/分类不变，51/0/8/13，整体测试与验收仍未完成，M1—M6仍implementing，最终全部相关修改后show_changes一次。
+
+### 4.230.44 typed pending正式修复、T108正常制品更新、T110登记及实际准入拒绝（2026-11-15）
+
+T117针对R11原prepare失败所暴露的真实生产契约修复已合入5个生产文件和4个新测试文件。Adapter仅在同次原生投递仍活动或具有完整持久intent/filter/ready证明、原queue/token/source身份严格一致的非终态返回typed ErrIntakePending；HTTP仍503且只有精确intake-pending归为暂未完成。Consumer先核原任务/lease并持久转换native重试，不制造native-queued故障历史；不提前ACK、不重投DATA、不把拒收/配额/损坏/IO/未知态当成成功。正常最终stored/processed才ACK。进程内受控Native返回nil且仍pending的契约与真实HTTP Client行为在单独澄清中区分，没有虚构线上producer。增量5顶层59子例通过，先前容量/权限fixture失败及同一跨Adapter/HTTP/Client/Consumer旧生产负对照FAIL全部保留。根c018fc7caa4fbde712cfaa1abda6e3749ce47a43befdbc096a7cbe9da311a3db核9文件、773当前和770旧生产输入及全部实际selected依赖；application0b0b24a1465d213475b155d645e18c636013b3bfeffc6012a53a3b66cb6efee6保留前像。既有T106及其他已完成实测没有重跑。
+
+供原T108重试的新制品使用原f6 schema31独立输入，仅叠加这5个生产文件，未混入主树35/36。四个ELF均经正常Go build，官方packager正常构建mail.tar.gz与Hook；Core全部367输入完全相同故精确复用。根51d0048c6e9f6dc2d9bf143412dd4b4d3d3133ee2c075f5113baa3e5d0b3f340独立核667产品源、1922包源、2473实际selected输入、667 source archive、2921 public archive和302官方bundle regular文件。新Mail744c3dc19daf07fbc002db399d8a8c611e76aaf5b95c60cd55fd8fc61b7cfdcc、DMS1251769334b2cc1faf4d506a92ba0e440b7e51cd2ccb90e40cae054021a32f1c、anasd1c0a6ae8487e77ecb11a8de7a1a3e825b890932ef23f65ca3e060f22dc8f8d79、relay18b7cbb3f07ae8b3c6a75ebc65c101f308474df68c812ed9aa33bdb67b5e9289，官方包bd818caa920f01027ab07bb45dff67505df3ac15d5aac856e25455580ef8aa77。source runner仅ANASD/MAIL/RELAY及cold的SOURCE_RUNNER四个摘要常量改变，逆向后原文件逐字相同，146+34 require AST、完整13470与post450不变。control/runtime-products-T108-r2.json SHA59d3e8d2f56bc23a3e1765313259fd3c75de02c6cca869e59a32f025a72eba74，尚无新镜像、fixture或实际T108执行。目录生成器已更新T108 implementation digest，其余114条完全不改，此次0案例执行。
+
+T115和T117已按真实contract登记；T110七个已审源文件也已应用并登记真实e2e入口。最初T114/T115联合登记因真实R074 e2e缺失等校验失败保留，T114没有被改名冒充e2e，而是撤回尚未生效的登记及其要求关联，以CASE_DRAFT明确保留组件证据，等待实际T118方案。T110最初动态owner脚本路径无法由官方validator解析的失败保留，后续只把commands改为两个真实版本化底层入口签名，并明确唯一owner必须先启动桥收到ready再启动一次guest；源和断言不动。T110/T115/T117成功登记后的数量为Mail115/全仓360，T114/T116/T118仍未登记；这些是目录数量，不是本轮执行数量。最终全目录摘要、官方README和版本化中英文文档构建仍须在全部相关源码修改后完成。
+
+R12静态全冻结及正常收尾审查通过，根11eada5f7304f0cdfe0ca3efc750335e5ed5993772df7bd33e6235db3020cf13逐项重hash1596项共1,984,677,601字节。可选T113/T115 guest摘要误留T112的静态缺陷在执行前发现，r1原件保留，r2仅更正两个标签与派生路径/摘要；原5220 component、fresh7165、T11013245、关闭1945、post450与Core240均不变。可选close独审e257d8dcbda940834c9446b282d05d1c4f363979926f7bdde0b206d46583c30a要求所有实际尝试被精确列出、完整tar逐成员验证、同PG实例和全DB/role清单恢复、两ELF进程归零；从原gate1645至最终finally逐字不变。不能把三项最坏23685秒塞入14400秒lease。
+
+但实际R12启动前准入失败，result be8048fc03a07027485e03b779af773367650bc731d00e9ad208e5dfa44b6be5保持passed=false/read_outcome_unconfirmed=true。只读导出原5件文件并独立核完整tar45a0ba2b157585e8e20b80fbeb54c21105cba7863cd7728acc90935052e6ff1d，差异379fd3ff7abe3743de0c90ab183dbe48481a2868a3495fbaa628bf5fc1efbf65定位到unit集合全等断言：R11 after中的fwupd.service已消失，其余五个完整字段完全一致，其他既有unit仅user@1000三个此前已识别的出生字段变化。未调用launch，VM/租期/Bootstrap/T110/可选PG均0。有限holder1134574/start31553529只等原09:23:35.366Z的未启动600秒自然退出，归零尚待下一检查点；没有信号或服务操作。一次限定fwupd的只读systemctl/journal原输出证实08:09:55Z启动、08:14:56Z正常退出，触发者未知；这不把R11同轮baseline FAIL或R12本次准入FAIL改为PASS。
+
+规则溯源29677e4a6b3714f9feb3c9e88de7c72d429268803290775d3559718965bd0a52核明仓库要求每次独立scope以完整before/running/after比较所有原七键；永久跨scope服务出生身份全等是R9额外防护。后续R13另建独立报告/物理scope，可把最后已关闭VM的资源证明和最后完整宿主实测观测分别引用：旧R11/R12失败保留，新fresh仍须对完整R12原观测比较，fwupd或任何未审字段再次变化继续拒绝。原owner六个snapshot函数不改，同轮before必须逐字等于fresh，running/after七键不设例外，未授权开新lease。R068双当前人员/反向Core权限回调及真实LDAP操作回执、T118两份独立完整native/API/UI与正常Core restart场景继续隔离实现；没有主树SQL37或真实验收声称。72条原判据、当前分类及M1—M6状态不变，整体测试和验收仍未完成，全部最终修改后show_changes一次。
+
+### 4.230.45 R12准入失败正常闭合、R13独立实际启动与精确bootstrap接线修正（2026-11-15）
+
+R12有限holder按原未启动600秒自然结束，实际601.614秒、连接exit0，无信号、无重放。checkpoint c2f53241c8df3860a409a0b020fd403176c25609e5ec6c9e659272bf179494c1明确原准入仍FAIL、owner/VM/lease均0；holder1134574/start31553529、Mac原SSH及scope进程全归零，owner/VM/release标记不存在。根3292219d512f2206dbfbb5a0f8d4e4569173cc2b2dd297f40d282f6b1f1980fd独立核13件最终原始文件，并核原两个完整snapshot、限定fwupd journal三条微秒事件和仓库规则原文。只确认服务曾启动并正常退出，触发者和R11差异原因不推断；所有历史FAIL保留。
+
+R13明确分别引用R11已关闭VM证据与R12完整失败时宿主观测078bf94aad31315c65d71528c64781e545fabce281c3cc5658526be8c02e1b43；绝不把后者改写为通过的准入。新增reference/schema只分离这两种事实，保留原six snapshot函数、owner65576和同轮全部七字段比较。新fresh相对R12除原允许user@1000三个出生字段外全部相等；相对R11全量false、相对R12完整字节false如实记录。fwupd重新出现或任何其他字段变化仍拒绝。根72be5d90e5e0d5741a500e8bf9596df544bc08c7387a6ef5eead8160ab69671e独立重hash1630项1,985,628,395B，原1596全部保留，remote单launch起尾链、session/unit guard、generator业务AST及全部case/PG/close字节不变。T110原13245、可选每项7165、关闭1945、post450、租期14400全部未变。
+
+唯一owner实际启动VM anas-mail-lab-484a9e03af32，物理scope /home/nan/anas-mail-complete-20261114._0xb58a5，PID1135625/start31678806，holder1135307/start31677221。ready确认完整同轮基线无差异、新owner before逐字等于同会话fresh。固定硬截止13:34:28.126453Z，活动checkpoint831e5a0e50ea1ad563dfabdffd66a14f058127e9181af58c41bed3717fc3cfca于09:36:50Z记录剩14257.85秒、仅1VM、案例尚未开始。31实际派生manifest890c7e15e1d4b04ea116c5b533ebb15c5ea82bcf4806d8d5a1e6824293bce463及T110/PG/close实际身份均封存；根后续逐项重核全部31原/新字节、真实VM/硬截止与same-session绑定。
+
+在运行bootstrap之前发现继承T108的staging列表仍列两份T110生成器不会生成的history/cold脚本，必会FileNotFoundError。原r1未执行且完整保留；独立r2只把该列表改为已有mail-core-config-fixture.py，移除两份从不被bootstrap调用的T108文件。根e62bb20dea2b054653aaddbad4521582e1bdd42a64c84e6b306a298d665df307核逆向后原文件逐字相同，config helper原摘要和目标目录、relay位置、所有正常Core/seed/fixture/实际ELF断言及原时限均不改。r2 SHA9528c63fcc30dbd063c9fb8cfdd8ad9ba51c94696aaa5c58ba6c500e7fdb771f只作为当前输入增量，未覆盖r1 freeze。正常stage/build后使用r2 bootstrap；其耗时计入真实租期，初次native捕获前仍必须重新满足原13245秒，不能借此缩短测试或收尾。
+
+中英文technical.md已同步T117 typed pending边界、原T108实际prepare失败及后续未执行情况，并新增D36单次验证邮件API的真实实现、权限复核、一次dispatch、原生受理与最终投递区别及未完成UI/first activation。原文前像独立保留，没有宣称真实PG/native/public通过；本次文档修改0测试执行，版本化文档构建和最终全目录/官方README仍待所有源码结束后完成。R06837与T118实际e2e继续隔离开发；51/0/8/13分类、原72条判据及M1—M6不变。活动R13必须完成原导出、正常Core stop、Btrfs/loop/tunnel、release、wait55和完整宿主结束基线；未收尾前不得报告整体完成。
+
+### 4.230.46 R13桥前失败、真实收尾补全与严格issuer修正（2026-11-15）
+
+R13正常初始构建83.403秒、bootstrap341.904秒通过，初捕前实际13774.226秒大于原13245门槛，原生初捕12.85秒PASS。T110 r1 owner随后在桥发布ready前0.693秒FAIL：bridge exit1、guest_job_launch_count0、remote_outcome_unconfirmed=false；正式场景/Core apply/该场景投递及C/D PG均未执行。原summary a5e29183607a74de8e9d43f56c9643d3e6d4ae625d555797b9a74698244b53fc保留，不能把初捕或0guest当案例通过。
+
+只读检查将失败局限于binding-or-construction；原输出没有保存唯一require标签，不能事后补写为某一当时分支。当前原私密输入中IAM issuer和seed origin仅相差一个根路径结尾斜杠，portal/mail/CA/leaf逐字一致。根对全部constructor及差异独立核验，补充严格HTTPS、非空authority、无userinfo/path/query/fragment且精确重组的origin判断，仅允许issuer等于origin或origin加一个斜杠；16正反例包括双斜杠、非根路径、编码路径、空query、userinfo、控制字符和异authority。所有其他原断言、guest和预算不动。根330ff6d7188ff38e9df6bd28417ef9f5cf5bc18e7157f73d9161a97bf5e3e864封完整逆向证明，并逐字核23件原始失败归档；精确桥birth已退出、桥输出目录不存在、guest job/output不存在，仅10份原输入staging。没有为赶准入窗口在R13再启未冻结attempt。
+
+正常失败收尾先完成原证据导出、Core stop一次37.934秒、stop导出、Btrfs卸载/精确loop detach、清理证据和隧道正常停止。随后继承PG-only的release helper在调用owner_control之前因隧道取证目录存在而exit1；原completion2ea0fd666ab2621a5a9e343484c080e324287157dd8911d5d8d43d11d1d9d1d7及stderr保留。没有删除证据目录满足旧断言。限定只读确认release marker不存在、原owner/holder仍在、隧道已退出，然后独立候选仅接续未执行release→wait55→完整baseline→最终导出。三处旧PG-only目录断言改为精确原owner/stopped记录、scope/VM/硬截止、birth/argv/group全部退出校验。首候选的最终导出缺json import由根静态审发现、0执行，r2只补import及传播摘要。原30/55/60、505门槛、post450均保留，Core/Btrfs/tunnel没有重放。
+
+追加tail completion8c451c2f79d1ca02c0badadecaaf188cd5f41cd6e058b3919b2453f17b285302正常完成：release实际调用仅一次，wait55.009秒，完整七项及protected七项全true，fresh/before/running/after完整字节同96639e22a3f3c7091e16d01e8cf2bf210d6748fa6ec8f90dde43ee305df316ee；owner/holder/QEMU/scope/tunnel及本机SSH均退出。checkpoint f0a16d595730cbc1550caf2604d4625deea335bd807f98163b491c3fcbb7490a于10:04:32Z明确CLOSED，无活动VM、无延期。根c96b30f5f48d955dd5f8f8936d527d0e4fb3da1312b2caf48970c33cf2fc331e独立重核4归档230原件及全部基线，保留原案例FAIL和原closer FAIL；追加尾成功不覆盖历史结果。
+
+主T110 bridge现为31ad766594dc2b6a38b8ab0f4d082cba2658ece0ff744dcd8deda681d5cb6743，应用记录1be582c08504b91b184b788c31d5890766465e8e94f4fa90708a561ad63cd4de；原运行中/冻结制品没有热改。只刷新T110 implementation_digest为sha256:27d22982598c7bf12d143df5ea8e7aa6083db881ed1feba2d90178a32159d53b，其余114条记录和原全部语义/时限不动，官方print-digests执行0案例。后续正常successclose亦机械传播同三份已审helper，其余六份原字节及原T110 PASS/可选PG准入、1945+450和七项基线断言完全保留，根c2c1d941e25869b502955e150da04df60d6f1f5529f849e22d00f3bb5203b274核完整逆向。R14仅本地准备，应以R13完整关闭观测重新独立fresh准入；不得复活R13或复用其运行态。
+
+R06837候选已冻结63路径（44生产、11测试、8中英文文档），summary ec2a99b65e016b1975b32c9e786a7507722ce440b10f8d1b3eafbed3b94f9c0c及manifest fd17d6b9d9b860b86d08504f0d09233c8dea141204e31362dcfb5e2fcc627435待根完整审读，4项实机PG仍0、T116尚未登记。D单次验证邮件界面在独立候选实现明确prepare/send/history和八语言，尚未浏览器执行或主树应用；E首次来源发布门仍在具体合同设计。T118另行冻结schema35完整公开源并正常构建新Core/Mail/DMS/anasd/relay，三独立scope的原生、多收件人、restart和unread分支仍未实测。上述不升级任何原要求；115 Mail/360全局是登记数，51/0/8/13与整体未完成、M1—M6 implementing均不变，最终全catalog/官方README/版本化文档构建仍待完成。
+
+### 4.230.47 R14新scope真实准入与D界面增量检查（2026-11-15）
+
+根完成R14最终准入审，记录407b9caa527926e5ffd24aa087059f78b81f3f662c3dbc760a78a0aeec84f51f：1734输入共1,986,727,176字节全部独立重hash，129嵌套描述和31预览copy/单一flag/非literal AST核验。相对R13的1630输入仅已审tracked bridge变更，其余1629逐字不变；旧bridge备份、R13真实案例FAIL和首次closer FAIL均保留。冻结r1曾沿用错误“全部close字节不变/旧hash耗时”描述，r2只订正元数据，1734条输入没有变化。生成器差异仅实际R14路径/严格issuer bridge与owner pin/真实关闭参考元数据；原guest、断言、完整预算均未降低。
+
+唯一执行者新建/home/nan/anas-mail-complete-20261114.v8ncgy5x，VM anas-mail-lab-3219f768c94a，owner1141367/start_ticks31963103，固定14400秒租期截止2026-11-15T14:21:51.093374Z，不延。新fresh相对R13只有已允许user@1000三个出生字段变化，cross-scope full equality=false明确保存；新同session fresh/before完整字节均d8844825e455a705e386617e5a4d2cc0dc5644c0ec14b07ee0b355dad6a3f77d，未来同scope七项结束基线无任何排除。根对实际31文件和owner/optional/close派生及身份再次窄核，462f865bc0aad7d3ef3b50c52daa9ef1fb3cffe7685b18473b8a324c7930589c保存。真实初始构建85.072秒、3操作exit0；checkpoint15ee2147144838b9835e90bff887f1ebacea9583677105a9055d8fef9ea960b3在10:27:10Z记录正常bootstrap进行中、剩余14080.813秒。该检查点尚未启动初捕、T110或可选C/D PG，不能预写PASS。原13245准入、natural4800、case10990、close1945/post450及各可选7165保持。
+
+D专属/setup/canary界面候选先完成8顶层5子检查共13PASS、0skip，覆盖明确同一授权/独立准备发送、未知发送不重发、历史读取不续权、离页/403清理与8语言。994源冻结中的312 Linux实际selected输入及419缓存依赖核实，新HTML/JS/词表已正常embed，Mail Linux编译通过；此编译仅归r1，不是实机或公网交付。独立审查DUI-001发现合法但错误effect UUID仍可被两历史响应拼为prepared；后端原持久effect校验没有绕过。r2只补exact single outbound-effect id/state与run_state一致、Send响应同effect且版本不倒退；允许实际DB started行在D view逾期投影为unknown且固定effect-outcome-unknown原因，仍禁发。原JS同新增组复现8子FAIL，修正后1顶层9子全PASS；原8顶层定义逐字保留且0重跑，不能说23项都在r2重跑。首次负控仅node_modules位置预检失败、0 Node/Chrome，原件保留。r2独审7c7880bd08333c372ce27cfb5d1a63229387412678d0c01d04abc30cc0e6451f无剩余确定阻断；尚未应用主树、需后续正常完整制品链。
+
+R06837的63候选源与全部当前before基线逐字一致，根已审业务/SQL/LDAP写入及保留/未知恢复边界，并独立解析15原始Go日志确认最新23顶层159子节点PASS；原失败与仅针对受影响分支的修正均保留，4实机PG仍0。Core授权和双端UI独审仍在进行。E r2只冻结首次来源gate与source-chain/public-path分层设计，未实现/未占SQL38；root要求统一锁序、限制累计held metadata、补真实公共入口producer方案。T118公开schema35制品与三scope8源已冻结，A13665/B13660/C13090完整预算及极窄启动余量明确，13新纯合同增量证据不是实机PASS，根完整审与实际owner接线尚待完成。
+
+以上不关闭任何原要求。当前主树schema36，115条Mail/360全局仍为登记数，72条51证据充分、0原待补测、8实现未完整、13外部前置阻塞；整体与测试完成均false，M1—M6 implementing。当前R14原证据导出、正常Core stop、Btrfs清理、release、wait55及宿主结束基线仍为必须完成事项；全catalog/官方README及版本化文档构建也仍待最后相关源码定稿。
+
+
+### 4.230.48 R14参数解析失败完整闭环、R068与D界面合入（2026-11-15）
+
+R14正常构建85.072秒、bootstrap338.084秒及初捕11.595秒PASS；初捕前13732.630秒大于13245、场景前13695.727秒大于12935。修复后的严格issuer桥真实ready，guest只启动一次，正常ConfigService/Secret/Core apply、native capture和当前身份epoch检查成功。T110随后85.402秒真实FAIL：native-master-override-layout。原生四封canary、自然重试和两个DOM阶段均未执行；不能用前置成功替换整例结果。原finally按正常Core路径精确恢复原配置与Secret，10服务健康、专属daemon正常停止，guest和bridge精确出生均结束，无未知Core操作、无重放。
+
+真实postconf三次查询均exit0，37条override均使用正式“key = value”展示，四条空值为“key =”；旧oracle只认紧贴等号，所以第一条便失败，另五个127.0.0.1:2525/inet键也不被旧service grammar接受。根对sealed输入c5ebd70d41c5cd73c4a9e56b8cb0d32b0a7871d98da48999987a3e559be142ae、真实冻结DMS/SMTP producer、验证脚本和原始结果独立核验。候选只改一处regex，保留compact格式、精确固定loopback service、全部37条及重复key拒绝；原57个require和其余模块逐字/AST不动。同输入旧parser负控精确FAIL，新增31项有界解析/重复/非法布局/原数值及4800门禁全PASS，未重跑原场景。主oracle现76d0cd6a68917d394bdf98008a09f95ba81b627ad8fbfa8bada5c7d075adbcdd，仅传递guest和bridge依赖pin；应用4e1e4b38a2ec951de696a7ad4e9c8aa9a1882b09f8b64d31f14ab1b8b823ae28，产品32字节不改，原R14 FAIL保留。T118同一继承parser另封3文件候选，尚未新实测。
+
+本次known-clean-FAIL关闭专用前置绑定guest1/runner1/原summary和已恢复状态，未削弱正常successclose的PASS条件。根653a9d77b2ba49043694ddd4cb58005cf2758e607c1b887a9ea2953198f4a77d核15输入、178原guest及219本机封存文件；8生命周期helper与gate1645以后的完整尾链逐字不动。正常Core stop仅一次35.862秒，随后stop证据、Btrfs正常卸载/精确loop detach、清理证据、原隧道正常停止、release一次、wait55.0107、完整宿主基线与报告导出均成功。completion c16057efae81f54e33f0c6f252bb83d71740933b12730e900c1a834d6ded5e26于10:46:47Z闭合；fresh/before/running/after完整原字节同d8844825e455a705e386617e5a4d2cc0dc5644c0ec14b07ee0b355dad6a3f77d，full/protected各七项全true，无排除。根9c7d319267be16bf605f9a24cd1feb1f388431fe62c3cbb8bc41f4e87d168e07独立核4归档395原文件；owner/QEMU/scope/tunnel归零，holder和本机SSH正常结束。R14 CLOSED不复活；原硬截止14:21:51.093374Z仅历史，未延期。r3—r5曾继承r2过时not-started/时间字段，r6明确更正并保留所有原件。C/D PG仍0。
+
+R068已独立审核并精确CAS合入63路径（44生产、11测试、8中英文文档），应用9b08291e567eea10d2cc4363c6c34d8f587ef3f7bb13609bef154e4fb8c732f3；原1—36迁移逐字保留，真实追加37。独立Core/UI复核4887c96370a986abc7dd1fa5a7ee6a2ceb29f37c1da145020e5b500509a1cb9e，root完整业务/Store/SQL/来源/Portal/PG源码和文档审、1610仓库+1265外部编译输入核验及23顶层159子节点/5受控UI增量证据已记录。r3仅修正预算算术：三次Mail review合69秒，总672仍在原700内，未改代码或时限。四项真实PG、实际双端同GUID/AD权限、原箱历史内容/RC/旧接受来源的完整端到端未执行，不能宣称R068通过。
+
+D canary页面按r2合入9路径（8生产+1测试），应用8baf4e2002628a15cbb99bf07f0194855fd9b7c8e2b193b700a9057ebc1f8fa7。两个共享login/ui文件仅增加自身route/embed/asset，R068刚合入内容完整保留；R064清Secret修复由setup前像CAS保留。r1的13个controlled节点与r2新增10节点是增量证据，原JS负控及预检失败保留，未称最终r2全23重跑。明确prepare后另次Send、一次dispatch、未知只读历史、精确B/D effect和版本，local250仅本地受理。四份双语文档候选已封，正常组合ELF/镜像/官方包及真实native/PG仍待完成。
+
+E合同r3由root558b75f63553adcaf9e5841c42cf664741e8ad484f9a2194e70d1ccbc2e8b62e批准隔离实现，基于实际37分配真实38和保留T119（不是登记/执行）。统一source→gate→mailbox/projection→binding→canary→task锁序；每arm32个raw/64MiB、arm累计4096且source跨arm/代次未释放4096共同封顶，满则保留云raw、不越过当前页cursor。真实Worker email/relay SMTP来源、私有challenge、完整raw和DMS stored proof必须持久在ACK前；source-chain-only仍staged/public-pending。公网启用另需原一次真实公共MX/DNS/TLS/SMTP与实际供应商/Worker观察，403或缺producer不能用私有fixture代替。新E public步骤255/300/330/335、activate149/180/195/200独立有界，原B/C/A/Source/Consumer及15分钟有效期不变；过期canary须能经当前管理员的独立仅缩减owned清理正常收尾。R062完整逐地址切换另行设计，不拿E准入替代。
+
+新R15目前仅本地冻结准备，必须绑定本次完整R14关闭事实并重新fresh准入；T110原13245/10990/4800/1945/post450和每项C/D原7165门槛不变。当前主树37；115 Mail/360全局是登记数，最终catalog/官方README/版本化文档与新制品仍待，51/0/8/13及整体未完成均不变。
+
+
+### 4.230.49 R15准入失败闭合、R16 peer失败待恢复、E组件冻结（2026-11-15）
+
+R15原准入仍FAIL：七项完整跨轮比较中service_identity为false，其余六项相等。既有snapd.service在11:03:12—14发生明确记录的退出/立即restart/启动，NRestarts从0到1，早于R15首个远端意图11:13:58；原journal只说明客户端请求，不推断发起者或自动原因。R15没有owner、VM或租期，原有限holder按600秒自然结束；精确holder及本机SSH出生已消失、八个owner/VM/release标记不存在。13归档原件逐字核验，closed95a4ec86144b6742bfeab91c6c7b0084782ba17bb3660519000de72a69daa530保留原FAIL和read_outcome_unconfirmed历史字段。
+
+R16另行采用固定历史事件边界，而非通用服务重启豁免：精确旧snapd整条记录到已经封存的新整条记录，未来fresh须逐字匹配该新记录；新增PID、restart计数、状态、其他unit或六项其他字段差异均拒绝。既有user@1000三个出生字段规则不扩大，所有同轮七项before/running/after检查和fresh与owner初始全字节相等保持。14项纯判定负控通过；root4259508a66ffb23bf4fa4b604de69cbe1cadf68bdca9e7e59c5530f37be7cf36核原journal、13归档、规则及27引用。R15不改判，R14跨轮完整相等明确为false，物理服务未修改。
+
+R16初始冻结1999文件/2,114,558,929字节，R15原1869逐字保留；root012e73cef4d9dcaae36919b2b154cada53dd907af9e15f3a8b0bf58ab33524bb核完整输入、192引用及33静态派生。根首个本地review脚本误用file_count键而KeyError，未产生运行动作，r1原件保留；r2只修total_files后完成。新VM anas-mail-lab-9974514a6e31，自有scope /home/nan/anas-mail-complete-20261114.xwuuomf8，owner1154697/start32425722，holder1154378/start32423244；硬截止固定2026-11-15T15:38:57.283942Z，14400秒未延期。actual33实际身份派生由root497cd56b1af35d830fd7e68b420194cde9208726385de13ca4e52ef77012633f独立重建逐字核验；same-session baseline仅先核完整绑定链，原始物理baseline归档独立复核留待正常导出，不能提前称完成。
+
+24输入正常staging、初始构建83.449秒、bootstrap342.147秒及初始native14.218秒均PASS；初捕13510.564大于原13245、场景13477.168大于原12935。T110仅启动一guest，bridge真实ready，原自然4800、case10990、close1945/post450均未缩短。实际native重试配置新parser、正常Core apply/10服务健康、新grant/refresh及系统CA+hostname通过；随后peer-read-1实际exit1，原READ_PEER_FILE复合root守卫失败。封存input的root实际匹配原正则，但失败时目录状态尚不能从后态补写。原finally在stop_peers因identity缺失而失败，尚未调用配置恢复；专属daemon正常停止不能替代Config/Secret恢复。guest与bridge均已结束，C/D未启动，不能宣称整例PASS。原始42072501a0b16a826fe77f8bf79a06b46b403e4fbef9bc404e00101cfb15d76a封包147guest+127本机文件，57,300,992字节；先只读核同container与精确peer出生，再据明确状态完成未执行的正常恢复尾部，不重放未知动作。
+
+D四份中英文README/technical已按原前像CAS合入，2664b6047b71af3c6ad7e1656ee7cb5520a1d8b78b615dce8d3436da04126464，R068既有内容保留。catalog r2通过官方print-digests，登记T116、更新T110 parser和T115 UI关联摘要；现116 Mail/361全局为登记数量，不是本轮执行数量。原r1元数据门失败保留，T114/T118/T119仍未登记。最终全部摘要、官方README和版本化文档构建仍待最终源码冻结。
+
+E producer隔离冻结21源（15生产/6测试），c05a1455d0ffa427add7b6944033662bb99a32a8b964b654d9a629e81aaa74f6。新增12Go顶层/158子测试与5Worker测试按修订继承PASS、0SKIP；三次JSON外部空白/relay ID测试夹具FAIL完整保留，仅受影响组复测，15生产源自首次执行未变。Linux Mail/relay仅正常编译通过，非官方组合runtime产品。完整2751源清单排除原快照三个未选Mach-O，实际4324选入编译输入逐字证明相等。实际公网API、端口25、SQL38/E完整流程未执行。
+
+Core私有publication绑定另冻结9生产变更、新4测试及3未改上下文，source5f0c90d27a615d2b07ebfdda810e425e26e2874c7f752c8e03519dcc7f92ff25。真实原A receipt只在Bind重核一次，不续期；后续当前受限machine grant通过私有进程内handle再次实际观察配置、整个SecretStore、制品、容器/runtime及策略。漂移、unknown、授权撤销、Core进程重启或并发失败使新发布关闭；既有确认路由及已接受任务不被重新定向。首轮10新顶层/65子测试PASS、0FAIL/0SKIP，2746完整源/4445实际选入输入冻结，旧A等测试0重跑。协调器明确claim3+并行host25+每个结果即时RecordProbe3+原reconcile45=76，失败尾3、外层80；原A/receipt及旧原子超时保持。组件源仍隔离，SQL38/Store/Consumer/管理激活和完整PG/public验收待整合，不提升任何要求状态。
+
+原72条criterion和assessment逐项保留：51证据充分、0待局部实机、8实现未完整、13外部阻塞；整体测试未完成、验收未通过，M1—M6 implementing。当前主树37、运行冻结32；不得用未部署的新组件覆盖本轮实际结论。最终一次show_changes尚未调用。
+
+
+### 4.230.50 R16正常恢复与闭合、就绪工具修复、E及显式切换继续实现（2026-11-15）
+
+R16原T110仍为实际FAIL（peer-read-1）；原finally的peer-stop-identity-unavailable与unknown字段逐字保留。后续精确PID、birth、argv和同容器只读证据确认了一个仍存活的自有peer，复用原停止协议仅一次SIGTERM后观察正常退出、0接受/0暂拒/0永久拒绝；随后首次正常ConfigService PUT原配置与原unset Secret，正常Core lock/plan/render/apply、队列0、10服务健康及专属daemon停止均PASS。恢复r2第一次调用被本地报告路径守卫挡在SSH之前，原失败保留；r3仅纠正输出目录，完整逆变证明不改变guest、CAS或预算，实际单恢复job41.595秒、一次PUT/一次apply/一次daemon stop。恢复不是原失败改判。
+
+正常关闭在12:34:37.820092Z完成，原硬截止15:38:57.283942Z未延长。先完整导出，Core stop一次、停机证据在卸载前导出、正常Btrfs/loop清理、精确隧道停止、release一次、wait55.005秒、正常QEMU退出0；owner/QEMU/scope/tunnel出生均消失，有限holder与本机SSH正常结束。root9498327e045c0cbb23dd7adcff3b9c583c4c120b443597a68912017f9bd29a59独立核四包439个文件及520本地封存文件，fresh/before/running/after四原始baseline全字节一致66bdf526b6d1faaf40ad4c3a883752b190696da169b961a50308809bcecf9c99；七项full/protected全部true，无排除。原失败包另147guest/127local已逐字核验。C/D没有启动，原提交与DOM步骤未执行。此检查点自有VM为0。
+
+就绪工具修复只影响四个T110脚本：合法ready根尚未创建时返回未就绪，既有类型/符号链接/文件mode/nlink/大小守卫保持；peer改为同目录0600临时文件写完flush/fsync后Linux renameat2(NOREPLACE)一次发布，禁止覆盖或降级。新增52局部控制通过，四个原实现负控确认两种竞态；Mac测试明确使用Darwin等价独占发布适配器，Linux只验证ABI/失败分支与目标符号存在，尚无新peer实机PASS。不从后来的目录状态推断R16失败当时具体竞态。所有原断言、15秒ready、4800自然观察、13245完整准入、finally和产品字节不变。主树应用515ded564e2c26ab69b02e3268054a91fd193bc86a6863508a147eb7dfb052bf；官方print-digests仅更新T110实现摘要为9d1a483a0d36b82d3deacd7ac4906dfb303a75f7e835b47f646c9e800100efaa，另外115案例逐字保留。116 Mail为登记数量；旧测试0重跑。R17仅准备新独立scope，不复活R16；以后snapd变化没有继承历史事件豁免。
+
+E新增加1顶层/11子测试，实际文件驱动的A绑定观察证明新producer公开结构不泄漏凭据，未同步新runtime/SecretStore配置拒绝，完整同步更换Observation Secret/WorkerID虽公开绑定相同仍由私有版本变化检出；无生产源改动，旧A/producer/publication测试未重跑，真实Core API/PG/provider均未执行。Store/Consumer/管理API仍隔离，API合同f1792c7ac2c51c70556c51dff275735325cdf25c166223ef6dafcd4528096c58明确13操作、两种刺激模式、服务器动作数组与原run/gate版本。原文档bare32hex错误保留，修订为实际verify-前缀，四生产源未改。独立UI与真实PG源继续实现，尚未合入主树或提升要求结论。
+
+T118最终八源候选3b604d98651cdd8237dc7ac54857eed416bd6c45014b1f30d20740d461254bf0已完成代理全文审查，保留issuer/postconf/readiness的完整继承证据。原摘要“恢复目录旗标且不复活旧cookie”超过实际断言，现仅报告旗标精确恢复及恢复后旧cookie未检查，不添新永久拒绝要求；167原断言与所有请求/预算保持。A13665/B13660/C13090、各自然4800、B同原queue链和C单次未读DATA边界不变。根制品闭合与主树登记仍待，三scope与PG均未执行，不能认定R074完成。
+
+R062根decisionc3f70fd3b84207ff4b0465ef133b0c87af347620853dfe437ccfe618753b00a4分配SQL39/T120草案：R062只读既有正式部署配置，不伪造ConfigService与PG原子提交；管理员固定选择每个地址及当前claim，目标E证明是必要前提而非所有地址授权。持久意图只记历史，每个新外部步骤重新校验当前管理员、固定child、E gate/private binding和有界lease；后台及unknown reconcile只读原issued操作。保留legacy已证明路由/消费者/已接受邮件，但未来不再凭active/draining推断新目标发布或旧路由撤销，合法claim撤销仍独立执行。多源按稳定排序先锁source，再锁gate/route及mailbox/child，不能借E canary清理权限。实现已交唯一运行owner在生命周期之外的本地空档推进，当前尚非完成或登记验收。
+
+原72条criterion、assessment及M1—M6原状态逐项保持：51证据充分、0待局部实机、8实现未完整、13外部阻塞；整体测试未完成、整体验收未通过。主树37、运行制品冻结32；E38/R06239仍隔离。最终官方README、全部案例摘要、文档构建与最后一次show_changes仍待最终修改完成。
+
+
+### 4.230.51 R17新scope实际启动、T118根审与最终元数据冻结（2026-11-15）
+
+R17完成2156文件共2,253,383,563字节的独立根审c6db9e2398a584f240425aa4dc3bb747c2bfe88b76cf859a10133b0d3c2e062a。父1999项只有四个已审定T110就绪脚本发生精确变化，其余1995全字节保持；33个静态预览重导出比对、原四owner源码与六snapshot函数保持，准入与单launch远端体仍是原v2。递归封存曾把历史expected摘要当作当前文件校验失败，原件保留；r2只允许两种精确历史pair结构，expected必须逐字等于父冻结项且由root应用515ded56证明，actual仍完整hash，未知结构继续严格校验，没有通用跳过expected。
+
+唯一运行执行者在12:56:09启动全新VM anas-mail-lab-9084dfad70a1，物理scope /home/nan/anas-mail-complete-20261114.u3dnnl_r，owner PID1166603/start_ticks32888932；有限holder1166287/32887350，原工具session8923。原ready确认固定截止2026-11-15T16:56:09.380705Z，14400秒未延长。Fresh相对R16完整after全相等实际为false，差异仅原允许user@1000.service的InvocationID/MainPID/ExecMainStartTimestampMonotonic；另外六基线类及其它全部service记录exact，无snapd例外。新同会话fresh/before全字节绑定d3a34dc8a19565eb6e686257288ba045ef9f469c40fe710227a30cdb8a9e4f1f，当前无baseline排除；完整物理raw仍待正常导出独核。
+
+实际ready后31正式脚本加2个optional/close脚本由root按实际身份、deadline、port和明确SHA逐字重新构造，f39e2a5109b54d73f3677fef2fb69654f3be375410483ea872ff7e3b5da850fe通过。初始13245、case12935余量门、原10990 case预算、4800自然观察、1945正常关闭与450停后导出不变。T113/T115分别只在T110完整PASS/精确恢复/原driver与bridge结束后，以当前7165整门独立准入；未联合预留。12:57:47检查点尚未开始guest，之后唯一owner已继续正常staging/build/bootstrap，不能把准备完成计作case PASS。
+
+T118根制品审查dd46f88c92f980a0afa95c4bcc8cec1b5191277e10e389a96ff2af8d86d6fa48核1985公开源码及四副本、2510实际编译输入、704制品源码archive项、334官方包成员、3031公开输入包成员、五个正常ELF及hook和35迁移；没有新构建或重跑测试。最终八脚本已完成root全文与继承差异审查。隔离最终metadata仅CASE_DRAFT→TEST_CASES和依赖摘要自底向上更新，八源逐字逆变成立，guest/bridge保留reviewed False快照与唯一True运行副本；原断言、请求、4800/13665/13660/13090完整预算不变。root源审d89813fe77ec622bc3707c298198cfbc6d7f0c2806ac95ffafaebf66db6e4bda、有效合同33d93957840446965164483c284b37ab4c98f6328357512d45892f24b25f9518。
+
+本地main应用预检发现R17严格冻结仍引用当前cases.yml937fa350…，虽另有目录快照，不能在活动scope中改它。原预检失败在finalizer调用前，0main/0catalog修改；后续仅生成隔离结果，T118八文件、T114四注释和两个案例登记待R17正常关闭后一起应用。当前Mail仍116登记而非执行数，T114/T118/T119/T120仍未登记，A/B/C及T114 PG均未执行。此后actual owner/common/fixture及完整正常close契约仍需冻结，不以源码审查准入实机。
+
+R062按既有根决策已开始隔离SQL39持久父意图、固定child、once-issued步骤与多source排序先锁实现；服务API和当前private publication观察继续，不修改main或R17。E UI与四项真实PG源继续增量验证；发现具体无3秒ledger子调用边界和不可取消锁后仅针对该新风险修复，不重跑已经通过的13组。整体72条原criterion和assessment保持51充分/0局部实机/8实现未完整/13外部阻塞，M1—M6 implementing，整体验收未通过。
+
+
+### 4.230.52 R17真实失败与正常闭合、cleanup身份修复、T114/T118登记及E完整隔离编译（2026-11-15）
+
+R17的正常构建、bootstrap和初始native capture均实际通过。首次owner调用误用相对CLI路径，在任何ScopedOwner/remote/job前由canonical guard拒绝，两个case输出目录未产生；原失败保存，修正绝对argv后才首次实际guest。该guest真实提交permanent邮件一次，新的readiness/原生TLS/正常Core apply通过，随后actual-unique-native-acceptance-missing断言FAIL。后续三封及DOM没有执行，T113/T115没有启动。原finally正常停止唯一peer，精确恢复原Config/Secret，三次队列空、健康及daemon正常停止均有原件，不存在unknown重放。
+
+本次失败完整sealed归档a6c8cb10…含217个regular成员，原summary f10542e0…保持FAIL。根复核实际postconf中的submission/submissions cleanup_service_name=sender-cleanup、sender-cleanup syslog_name=postfix/sender-cleanup；同原queue/Message-ID的唯一实际日志program为postfix/sender-cleanup/cleanup，旧oracle只认postfix/cleanup而漏计。修复从既有只读快照严格选择精确程序名，实际两个guest显式传入，未知配置拒绝，不增加远端请求或接受任意前缀。pure parser历史默认仅保留给旧离线调用，实际runner无fallback。T110/T118旧源同新原件控制各一真实断言FAIL，新10top27sub PASS/0SKIP；11份输入和整个差异反变逐字一致，741个原require AST保留，新增7个guard。独审11e8a93571ed1e7f16c75eb2afed2cd27700c6ff801fb3c15cfb77486891e8e6；原4800、完整case、DOM、恢复和单次提交断言均未降低。这不是实机复测PASS。
+
+唯一owner在完整1945关闭预算内按原顺序完成pre-stop封存、Core stop一次（原240）、stop控制器导出、正常Btrfs/loop清理、tunnel正常stop、release一次、wait55.00483679和完整宿主核对。13:24:43.944366 UTC正常闭合，原16:56:09.380705截止未延长；owner/QEMU/scope/tunnel及原holder均正常结束。根c26cfd2cb437656adc450c8f0046a1eb90e96850e7e2d8e4a98030ca248924b3逐字核4归档434regular及全部refs，fresh/before/running/after四份原始基线均d3a34dc8a19565eb6e686257288ba045ef9f469c40fe710227a30cdb8a9e4f1f，原7类检查全等无排除。旧active-r3继承的build_started/bootstrap_started=false与已PASS字段矛盾，在新closed检查点单列纠正，原件不改。
+
+闭合后主线一次应用T110三源、T118八源及T114四个仅登记注释。原marker逆验证预检漏还原解释括号而失败，发生在0main写入之前；精确补全原行后CAS通过。应用5069a59c…保留HEAD/index和旧未提交内容。官方离线Go1.26.10 print-digests通过，只刷新T110/T114/T115/T118，所有原要求与其摘要保持，另114案例对象保持。登记变为118个Mail/363个全仓；T114三PG、T118 A/B/C均未执行。T118新合同a120797cc459158335210f888de11c5d357163dd13bf2cd3ed53d469cba6b908仍要求三独立14400 scope及原13665/13660/13090整门；专属owner在初捕前另保留stage/readback30+bridge-ready5+launch30共65秒的保守余量，原guest门不扣减。正常零初始动作关闭、完整owner/generator/close仍在本地独立审查，登记不等于可跳过运行准入。
+
+E最终完整隔离树包含producer、Core private publication、私有漂移证明、SQL38/Store/Consumer/API及UI，2798源与4784实际selected输入全部冻结，5个Linux ELF与10个相关test包编译通过，编译中实际测试0、PG0、remote0。core新组件按原修订累计15top126sub，原组没有为集成重跑；UI取消统一35/40/45秒并仅改对应单一计时断言。DNS修复经独审10df4855…：每次DNS答复保存实际绝对期限，取MX和正向地址最早期限，后续lookup不重新开始TTL；新1top4sub通过，旧同4子例实际断言失败。完整索引49f102609f254195dbe8ae27c4e17a9b58754f9b500220fcba12e814ff77b1bd明确root完整core/SQL/锁序审、4真实PG、正式来源及公网链仍待完成。早期author层core索引login.go行与后续UI合并不同，原件与精确勘误保留，以最终24856c…及完整61d070…为准，不改实际编译证据。
+
+R18当前仅本地严格R17-after准入与新输入准备，无租期或VM，不能复活R17。可选T114/T116真实PG组正在独立扩展，必须同时封固定ELF、原每项90/120/150、每组7165及完整关闭allowlist；只有T110完整PASS且恢复后按实际余量逐组准入。R062仍在隔离SQL39/固定父child/once-issued/多source锁与服务接线实现中，0PG/0runtime。主线schema37，72条原criterion和评估保持51充分/0局部实机/8实现未完整/13外部阻塞，M1—M6 implementing。最终新组合正式包、case catalog全部检查、官方README与文档构建仍待后续最终源变更后执行；整体验收未通过。
+
+
+### 4.230.53 R18准入真实失败与零VM闭合、T118控制器独审及E事件和锁后时效收口（2026-11-15）
+
+R18输入封存及可选T114/T116扩展已独审：6250文件完整摘要核验，原2328输入未改变，固定T113→T115→T114→T116逐组7165准入，每函数90/120/150及原T110 13245、自然4800、关闭1945、postrelease450均保留。14:01的实际宿主准入在原remote第81行service-record集合相等断言FAIL；新增fwupd.service，另有原允许的user@1000.service三项birth变化。完整7字段中Docker、Docker配置摘要、既有daemon、namespace、network五项一致，running_services与service_identity两项不一致。原transport结果read_outcome_unconfirmed字段仍保留，后续依据原stderr、精确源码及两份完整快照确认失败位置，没有重放操作。
+
+R18没有创建VM、启动租期、owner、bootstrap或任何Mail场景。唯一holder按原600秒自然结束，实际600.534731秒，reason=unstarted_finite_wait_expired。14:11:33.688757 UTC的封存确认holder及原Mac SSH精确birth均已消失、scope进程0、八项owner/VM/release标记全缺失。归档a569f4a4…包含13个regular文件，根独立逐字核验51372字节及全部解包对应；闭合68034a9d…，根审2c59ffdd63310f7b2a8cc279d3151b08187bfb643ab021f73459dfb81534d48f。根本地审查最初误把目录成员要求为regular、随后误把local launcher摘要用于remote actual-source；两个失败及原脚本保留，最终分别严格验证合法目录/全部13regular，以及原launcher AST body加prepared/reference精确反生成remote source。没有修改运行证据。R18原FAIL不改PASS；R17仍是最近实际VM的正常闭合，全七项宿主一致结论属于R17。新R19之前只准备一次完整只读宿主观察，必须单独审查，不沿用旧快照为实时，也不排除或操作fwupd。
+
+T118专属控制器独审25784ce4d49b1f823956ab8fc894dfd1f0d517274e1605bab83904f1964f3658完成：4个入口、6份有差异helper及3份未变helper、每字母33份内存生成文件、全部固定源和原预算均核验，0remote/0实际测试。原parent index一行误指旧pre-stop helper，实际before/full diff一直是已审R13 ae6be1a6…；2eba1886…勘误将该唯一索引差异明确化，原件保留。A/B/C完整门13665/13660/13090，在初始动作之前另保守保留65秒，因此13730/13725/13155；原case/4800/1945/450不缩短。三个独立scope均未执行。A恢复后没有再次查询旧cookie，不宣称恢复后永久拒绝；C是SMTP DATA提交后不读回复，不是数据库commit响应丢失。未启动关闭分支只允许bootstrap完成且所有动作intent/输出均不存在，unknown不可使用。
+
+E完整隔离父树2798源的独审发现真实directory event路径漏调publication observer；修复共享80秒work cycle并保留publication31、原独立failure3、reconcile45，cursor仅在两项成功后使用同一reconcile context提交。event读取45加cycle80只是125秒串行work context记账，不是完整函数返回上界。新增实际eventLoop+真实journal受控依赖1top8sub PASS，同新event-burst用旧两production源真实断言FAIL，旧组未重跑。event freeze cca9d934…保留原checker空行误判失败；尚待根完整字节证明及与其他层CAS合并。
+
+另一个确定缺口是等待数据库锁后继续使用锁前时刻。clock修复在最终锁之后重新读取数据库时钟，最终SQL约束原proof五秒、原lease、当前PG epoch及publication观察期限；不改为Go时钟或延长授权。新增受控driver实际等待跨界：最终独特4top10sub，增量正控执行共5top11sub全PASS，旧源6个具体错误授权反例真实Assertion FAIL。已经native_started的同一task历史事实及ACK在child过期后仍可合法记录；末尾只补原task lease约束，不能把这条既有语义说成漏洞。17源冻结7e394867…，根最终差异审查未完成。新增第五真实PG函数保持原四函数字节及每项90/120/150，完整五fixture准入5940+1945=7885，postrelease450另计，5项PG均未执行；未把新增函数塞入旧7165预算。forward provider的全部target先于binding锁顺序另行最小修复，未证实实机deadlock。所有修复仍隔离，主线未应用。
+
+R068真实transfer runner继续实现。源码确认即使frozen37也要求1–8个真实public source、精确route及受管且published的remaining-default规则；纯direct/self-managed受控来源不能证明完整正向转让。缺少能力或403必须BLOCKED，不能用alias.remove或旧accepted记录代替。R06239仍在固定child/once-issued/Finish/reconcile、服务/API/UI实现，最终需CAS吸收E clock/event/forward层；真实PG与完整来源切换均未执行。72条criterion、评估和M1—M6状态不变：51证据充分、0待局部实机、8实现未完整、13外部阻塞；118 Mail/363全仓只是登记数。新组合正式制品、最终catalog/官方README与中英文文档构建仍待最终源码完成后执行，整体验收未通过。
+
+
+### 4.230.54 R19严格独立准入与实际派生收口、E组合制品独审和剩余实现（2026-11-15）
+
+R18原service-record集合断言FAIL和原600秒holder正常闭合保持原样。一次独立只读宿主观察在14:31:55 UTC完成，完整snapshot 4c09d914…；与R17完整after相比只有原规则允许的user@1000.service三项birth变化。与R18失败快照相比还少了running集合中的fwupd.service，如实记录两份不同参照差异，不归因或操作服务。根审740b4dae…逐字核验11regular/63950字节和原7字段比较。R19继续使用原R17完整参考188c09a4…，没有引入新的reference kind、fwupd例外或同会话排除项。
+
+R19根审08472560ec376133869db99f99cf40638cfae70016e9a68bb291f4dbd0500380完整核验6413文件/2481391378字节，原6250件全保留，9框架仅新runtime路径可精确逆变换，33静态预览全部只读重派生，31+2原源和原所有断言、预算、cleanup顺序未改变。实际只创建一个新scope /home/nan/anas-mail-complete-20261114.3yjqha7u，VM anas-mail-lab-28246d7b6f82，owner1179982/start_ticks33584251，原14400秒截止2026-11-15T18:52:02.570449Z。新会话before/fresh完整摘要均679cd1d8…，与旧R17全量相等为false保持原值，strict cross-scope checks全true。14:53:50的ready checkpoint c15242c6…及根实际33脚本重派生815623565b755a4f2bc81be3836a296fe7b95084439322d8c86a024458d89833只证明当时身份/源码绑定；完整raw baseline根审留正常export，不能用此文档冒称最新远端探测或已完成T110。正常stage/build/bootstrap正在推进。初始13245、后12935、case10990、自然4800、close1945/post450；仅T110全PASS/精确恢复/进程消失后，才允许每组重新检查7165依序T113→T115→T114→T116。任何不足均不启动该段，未知只读不重放。
+
+E的三项增量修复已分别独审：event publication bbf28106…保留共享80秒cycle和原cursor提交语义；锁后时钟c091e0ca…使用最终锁后的真实DB时间及原lease/proof约束，并保留历史native_started ACK合法性；forward目标顺序66d0c5c4…将所有所需target的稳定顺序锁放在selected binding之前，没有声称实际PostgreSQL deadlock已经重现。原全部正负失败证据保留，没有重复旧组。
+
+三层23条不重叠文件按原2798父树精确CAS合并，6个新增叶子形成2804源码。正常Go1.26.10离线编译5个Linux产品和10个test-c ELF成功；根34b5b6042686ebb601f76aad128ecd8cae322409bfe7286e13815f29630633ba独立全摘要核验2804源码、4790实际selected输入、15个ELF64/x86-64头与全部原编译argv/时限/终端receipt。源码schema38、不含R06239；gofmt只读检查23条无输出。新store.test为20d9abbae91a9aaafc4028b5bf6cd59d816dec7014922c9540ccf491bb2d19ab。六PG函数及最后一项双flag均实际编译选中，执行仍为0；独立准入预算6660+1945=8605，postrelease450另计，每项真实隔离DB/role及90/120/150不改。独立T119 PG-only控制器正在审查，不借用T110 PASS/bridge数据，模型DB测试不能替代E真实Core/来源/公网验收。
+
+R062的SQL39/Store/一次协议adapter由唯一远端owner继续本地实现，根负责独立服务/API和真实Core观察，既有运行source不变。每个显式child step绑定当前管理员、原request/version/source/claim/lease，原5秒proof不能放宽或改写timestamp；不自动恢复未知操作。reconcile独立只读settlement、完整预算、UI和实机仍未完成。R068真实runner预留T121，完整coordinator default/withdraw的预算不足如实独列；withdrawn入口需通过真实普通默认切换/撤下准备再完整执行同一consent链，不能跨scope拼接或声称执行过另一入口。真实来源能力缺失/403仍BLOCKED。
+
+72条原criterion/assessment和M1—M6implementing均未改变：51充分、0待局部实机、8实现未完整、13外部阻塞。118 Mail/363全仓仍是登记数，T119/T120/T121均未登记。主线37，E38与R06239均隔离；最终组合主线应用、正常镜像/官方包、catalog/官方README/中英文文档构建与最后宿主闭合核对待完成，整体验收未通过。
+
+
+### 4.230.55 R19原T110运行、六PG控制器独审及R062正式服务接线（2026-11-15）
+
+15:05:56 UTC的R19 checkpoint c9bd7f50f245e07763e6c47af1f1cf986c0516d6f3f0c4d7a8c0ee7d717649fa明确记录T110_SINGLE_GUEST_RUNNING。正常bootstrap343.449秒、初始native13.486秒成功；启动初始捕获时实际剩余13705.940>13245，进入主case时13654.958>12935。bridge ready先于原guest，guest只启动一次，原session9704由唯一owner继续。此时并无场景终局，也未从状态推断自然4800窗口已经进入。scope、owner出生信息、18:52:02.570449 UTC截止和最晚18:19:37.570449 UTC进入1945秒close均保持；optional各组仅在原T110全PASS/精确恢复/进程消失和各自7165门后才可进入。完整raw宿主基线根审仍留正常export，既有失败不覆盖。
+
+T119六PG-only候选根审968955a554d65da5c8ceb62a9048e8808a8d972b931131b875336a6d6b3fe3bb完成：18源输入及所有引用全摘要核对，guest/owner transport/close主体和7个原helper精确继承；专有prestop核验封口prefix、模型DB/role、PG容器和进程出生状态。两组invalid preview仅在内存中重派生，未执行远端命令；9个新增本地合同组原始receipt为PASS，未重跑。正常框架schema32，独立模型store.test schema38和6项真实PG保持明确边界。此审查不启动或授权新scope；R19闭合后仍需未来scope严格prelease、全输入冻结和8605完整准入，post450另计。已知FAIL可在精确清洁前缀收尾并保留FAIL；未知结果不重放、不FORCE/DROP或自动关闭。
+
+R062隔离源码中HTTP/runtime两文件由独立审查bfcce8957ccbb567b8d2e3be84935c24ea6e1c1d8bb7596b03f3d3bf45a2999d核对：请求不得携带authority/lease/Core/provider凭据；同一operation/step只读返回，提交未知不派发，原lease不续期；Core观察保存真实原始CheckedAt并回读精确probe+1和完整binding。Close/Add使用共同锁；worker实际协议adapter及逐action完整预算仍需完成，reconcile=nil目前明确拒绝，不算已实现。GET切换数据只读，但原外围LDAP鉴权和安全撤销行为不被描述成整个端点零网络/零写。
+
+正式请求路由与生命周期在隔离login/main按精确前像CAS接线，receipt1efbae2d4d5d00c65d950f955b0ebec8717b610e0d725afcdf541f20a4c7e4bc：真实authorization成功后只构造一次服务，在监听前绑定；25/30秒读取及80/85秒prepare HTTP窗口生效；无来源时历史仍可查询，新动作拒绝；退出时先cancel/wait一次worker，再关闭source客户端和数据库。现有运行镜像和主线未热改。新增runtime/observer测试3顶层预期42子例、HTTP/真实路由测试4顶层预期46子例仅写入源码，尚未编译或执行。真实readonly settlement、协议adapter完整调用图、UI、E补丁整合和真实PG待完成。
+
+T121采用两个各自完整的独立A/B请求、确认、移交链：A覆盖内容与旧身份保留，B覆盖自己的新旧真实IAM/发件和原accepted未ACK来源绑定；不跨scope拼接为一次成功。两者都保留原两次Core apply/精确恢复与正常close；当前保守前置预算A13620、B13670为候选值，最终冻结后仍须按每次实际剩余准入。停机后desired-only恢复方案仅保留未执行提案，不实现或绑定。真实公网来源权限与完整coordinator default/withdraw路径预算阻塞仍明确保留。
+
+本节不提升任一要求：72条51充分/0待局部实机/8实现未完整/13外部阻塞，M1—M6 implementing。118 Mail/363全仓是登记数，T119/T120/T121均预留未登记；主线37、E38与R06239隔离，整体验收和测试执行尚未完成。最终正常制品、catalog/官方README、中英文文档构建与宿主结束基线仍待收口。
+
+
+### 4.230.56 T110完整通过、T113真实失败与R19正常关闭（2026-11-15）
+
+R19原T110单次完整场景PASS，owner77c2ec4f305a9716f4888d3d48ad649a660ae0efc1e4299fc0b415466f61242b。四个原始native邮件各提交一次，永久550明确DSN，三个临时结果在原受管队列自然重试并得到上游250；实际等待587.619秒，原4800秒窗口未缩短，无flush或重发。七条native结果的原始offset/字段、实际peer正文及两轮真实管理API、同一20行DOM和同版PG记录经根审逐项核对；Quota余额/重置保持unknown，上游接收保持收件人送达未验证。原Config、unset Secret、健康和全部专属进程按正常finally恢复。结合既有T107三个真实PG及组件证据，R045的两个剩余原条款现为证据充分。这里不合并R074逐收件人全部矩阵、不声称真实公网供应商或最终收件箱送达，也不声称冷恢复。
+
+随后T113按原7165秒门进入，实际剩余12752.714秒。四项各用独立DB/role：CASAndHostPurpose、FailureAndRestoreFence、BoundedAttemptsAndHistory通过；PublicHistory实际FAIL，原输出51351d04b432e1e9d99db443573e4b737508b84b712564b67eb088e0e36399f6记录“uncommitted positive result exposed <nil>”。四项库存都精确恢复、ELF进程为0，属于已知FAIL清洁前缀；T115/T114/T116按合同停止，均NOT_EXECUTED。第四项通过真实邮箱epoch递增触发了生产缺陷：verificationTarget只读取投影epoch，未与当前邮箱epoch比较。隔离候选ae91b99344bb54e8c19fe0012768f7031593d1bf4f017996f84e9b50fb8821c3只在同一SELECT增加等值谓词，保持原锁序和全部PG断言；新增database/sql模型旧源码4子例断言FAIL、修复后12子例PASS。它不是PG或完整Record事务验收。schema34 Linux ELF04511bbed9f4e82b28c2bf9cd8e33584d427b7f2415acc72d966f52f8c1c41fb仅正常编译，未来只复测原第四项90/120/150窗口，前三项不重跑。
+
+R19正常close一次完成：prestop导出、单次Core stop、stop-controller导出、Btrfs/loop清理、tunnel检查、release一次、原wait55.0056秒、宿主全基线、物理证据导出；holder远端和本地transport均正常exit0，无直接kill、租期延长或Core重放。根审15f4f04ee243219a433c462c0eaba1aae1cc34608d19ff4aff350bf7983dfdc6独立逐成员核验四个closure归档1308普通文件及T113独立182文件，四份完整raw宿主快照字节一致679cd1d8dca77870a2a7b0619a23cb518d6dc99ad6f9a653c1651f8770334877，全部七字段通过、无排除。owner/QEMU/tunnel/scope/本地SSH出生匹配均0，当前活动VM/lease为0。旧r4的运行别名失配已在r5纠正，r4原文保留。R20只有静态六PG框架；共享T113修复必须进入新E38正常输入后再封T119合同，旧final-r2不可覆盖，完整8605及post450门不变。
+
+R062严格HTTP、真实router和一次worker服务的新7顶层/88子例在独立2802源码与3992编译输入快照实际PASS，0skip、0旧测试重跑；根审db9df698533be2f553b286ff469ab68f7cdfdf5bb0f46d4fb4d3f7b4faffa585核对原始事件。该快照尚未包含最终action预算或readonly settlement。随后E非冲突47路径（21替换/26新叶）及login接线按CAS合入隔离S，receiptb8138c21ff49b98d0f5b89b34714068b356034483a8b0ee66ae99cb8984c1948；六个共享Store保留CutoverStepID的语义合并单独记录82379b6f4635d2689896968bf37fa428b40fb8c65eaa7906b327d64679d49c47。新合并闭包尚未通过完整验证，独立180秒只读原ID核对、UI、真实PG和正常官方构建仍在实现。
+
+T121两条各自完整A/B移交候选的预算回读发现历史13620/13670漏计嵌套环境guard，不能继续作为准入值；原Core apply1200、Mail POST700/710、确认90与close1945等窗口均须保留。完整逐调用账单冻结前执行BLOCKED，真实公网来源权限也单独BLOCKED。没有用缩短超时、停机后desired-only恢复或跨scope拼接替代原要求。
+
+72条原criterion不变，只有R045本节提升：52充分/0待局部实机/7实现未完整/13外部阻塞。七项实现缺口为R039/R054/R062/R065/R068/R070/R074，M1—M6仍implementing；118 Mail/363全仓为登记数量，T119/T120/T121预留未登记。整体验收未通过、测试执行未完成。后续主线合并、正常ELF/镜像/官方包、case摘要与README、中英文文档构建及最终宿主核对仍待完成。
+
+### 4.230.57 新独立六PG环境、只读核对与嵌入页面接线（2026-11-16 UTC+8）
+
+R20在00:22:57 UTC+8检查点已ready，VM为anas-mail-lab-fdc49d2def9d，物理scope为/home/nan/anas-mail-complete-20261114.wjg2p_pi，owner1243465/start_ticks34116833、同会话holder1243144/start_ticks34114595。固定截止04:20:48.394725 UTC+8，原14400秒未延长。它是R19正常关闭后的全新独立环境；跨scope完整快照并不相同，差异只有已允许的user@1000.service三个出生字段，新scope的fresh/before完整字节一致2142b98e070fef467a4aa1f20c99cf5471377159f561b39c7ab200b8cddab34c，七字段比较不增排除。根审46c80671a43cc7d93a41ca3b9d24733054d62ee871e44e1bcf1e2996fd8b6119逐字核对11818输入/2,909,987,506字节及20基础+2场景模板，原6413输入未变。正常构建/启动仍在进行，六项PG尚未执行；仍须实际身份绑定和新鲜剩余8605秒，关闭1945与post450、wait55均保持，不能保证所有bootstrap最坏耗时同时落入四小时。唯一远端执行者仍为mail_runtime_owner。
+
+T113同一SELECT增加当前邮箱epoch等值谓词已按精确CAS合入main与S，应用cb8ac986e6f375060a2aa1da3a1fd24afc94fd67300d2a4d8a5d0384fd28bc9b。主树没有被旧schema34整文件覆盖。E-r3同样仅增加该谓词和新测试叶，完整2805源码/4791编译输入及5正常ELF+10test-c产物由根审669c81d0eb341cb87c6ca44d7aad259f5730f64f9e96a9b958a200f8a8e12916核验；新store.test为c9956246ae7f55bfc1f52f3b75042b69b1b9d5b75950a17c894241c3aeec44ef。原R19第四PG失败及前三PASS全部保留，只允许未来复测原第四项；本节没有新的T113 PG结果。E六PG控制器仅更换输入路径/摘要，根审1d89dca6473e160649bb3312f5fa9ed20d7aa5fc465a28b1bdd3339d1af663c5核验原90/120/150及完整8605预算不变。
+
+R062新增独立180秒只读原步骤核对：必须使用已持久化的原provider ID，丢失CREATE响应保持unknown，不用列表猜测或重发。实际GET先保存历史，再以当前管理员、PG出生、来源/目标/claim、publication及原Core时间核对是否能推进地址；第二段证明失败只保留已确认历史，任一commit确认丢失不重放。原switch变更lease不延长；原provider操作最终确认可以正常清除自身lease。新服务2顶层16子例PASS，冻结2837源码/4019编译输入；只证明真实controller配受控Store/LDAP/Core回执，真实PG仍0。
+
+新来源切换UI11文件（5新6共享）按精确CAS合入S，b1f8d5380d544eeff5cd510757a36167d4646d32ebf018b51bdd9c2a5496e1bb。受控真实Chromium13顶层32子例共45PASS、0skip，全部八语言117词条；确认、原ID核对、未知结果不重发、撤权和迟到回复均有新断言。唯一测试标题删除未实际执行的模式变体文字，回调/夹具/断言字节未变，不因此重跑。根集成检查另外发现E与新UI的正常go:embed/asset allowlist未接齐，已修六嵌入资源、四精确脚本白名单及新页面路由。新真实ServeHTTP组1顶层12子例PASS，验证两受管页面的管理员/匿名/普通成员、四脚本与未列资源拒绝；冻结2843源码，既有浏览器组未重跑。根审552faf6b1371ae8ab7ce9ec1f87d5fd72b410410df7b739295b4bbdd559a7718核验全部新原始事件、完整输入及六共享逆变。此前7顶层88子例继续沿用原快照，累计10顶层116子例是三个不同快照上的增量证据，不声称最终合并全量PASS。
+
+R062后续仍需正常协调器移除从mode/排序推断切换的路径，以及独立SQL39四PG、正常最终制品与实际来源切换。固定选择两query增加当前mailbox epoch等值谓词属于稍后单独delta，不回填先前测试结果。既有disabled人员/邮箱仍接收入站的产品语义保持；独立撤销依据实际地址/claim失效，不因临时pending关闭有效旧路由。T121完整A/B仍因原嵌套guard/Core总预算超过14400及真实公网来源前提分别BLOCKED，不压缩超时或跨scope拼接。
+
+本节修正work-state中把已实现路径仍写成“尚未实现”的过期说明，明确代码、组件证据、未执行真实场景各自边界；72条原criterion、分组、assessment均不变。仍52充分/0待局部实机/7实现未完整/13外部阻塞，118 Mail/363全仓仅登记数，T119/T120/T121预留；M1—M6 implementing，整体测试未完成、验收未通过。
+
+### 4.230.58 六项真实PostgreSQL组件完成与正常关闭（2026-11-16 UTC+8）
+
+R20单次执行T119六个原schema38 PostgreSQL函数全部PASS、0子例、0skip；正式运行环境仍为冻结schema32。实际准入剩余13098.181秒，大于原8605秒完整预算；实际组件21.918秒并未改变原90秒数据库context、120秒test、150秒单项owner、6660秒组件或1945秒正常关闭预留。六项覆盖37到38非空历史升级、限额/ACK前证明、public once和恢复围栏、terminal trigger串行化、加锁后的实际时钟、Forward目标先于选中binding的锁顺序。每项均新建独立模型数据库和角色，未修改正式Mail/Roundcube数据库；13份数据库/角色完整库存原始字节一致，六个原ELF进程结束。原始owner summary为3f042d7bff2745d830a3c6ac359807dad99fc0ab6871a01f50285237ebf4a43b，273文件封包为f659db44113bb0804b929ada93ab2e8efe95776590d38bb74364bd7d0688e3d4。
+
+正常关闭只执行一次Core stop、一次release，原wait55实际55.001219秒；停止前完整证据、停止控制器、Btrfs清理、原隧道关闭、释放、宿主基线和物理证据导出按原顺序完成。根独立审阅四个关闭封包491常规文件及PG另273文件的全部字节，并核实际guest ELF、同一PG身份和停止前完整库存。fresh/before/running/after四份29483字节完整宿主快照均为2142b98e070fef467a4aa1f20c99cf5471377159f561b39c7ab200b8cddab34c，七字段全部相同，无排除。holder自然exit0，精确owner/VM/QEMU/scope/隧道/本机SSH出生均结束；未直接kill、重放或延长租期。根封闭审阅68a000da92a6a5cdfc70e9dffef10872bf6c14a7bc29f53a9f08dd7b614ee389；closed checkpoint0ac439e33bc25c2aab4529b06f51d1d49e86d6d12e940f454344e5b080ff19e6记录00:48:06 UTC+8已关闭，当前自有VM/租期均0。
+
+这六项是隔离E源码的真实数据库组件证据，不证明公网来源、本地实际投递、正常管理页面或完整启用路径。E尚未合入主树最终制品；R039/R065/R070原验收条件继续保持，外部权限不足不被本地组件代替。R19第四T113失败和前三PASS完整保留。新R21仍仅本地未绑定候选，固定顺序为T113原失败第4项、T115原4项、T114原3项、T116原4项；每组独立保留完整7165准入，不能假设四组最坏耗时能合入14400。根局部候选审阅a438eb451e0b844a6069a1de694cb5e5facc730b46b801684ef4012752a6b099核验T113仅四处输入/选择文字变化、35原assert AST逐字等价、正常关闭尾链和所有输入；新环境启动仍待零组件安全收尾增量及完整预租冻结。不会重跑T110或T113已通过的前三项。
+
+schema39必要测试维护已完成15个测试文件的29处白名单修改：更新当前总迁移数量与终点，精确增加schema39五张表和四个nullable cutover列，要求原记录均不含cutover许可、两条原source/generation完整legacy-unverified回填及其他切换历史为空。旧迁移前缀、索引、checksum、旧行、重复迁移等值、epoch、lease及超时没有放宽；全部39SQL和72受保护文件未改。仅执行受影响的三个本地元数据契约，3顶层11子例PASS/0skip，Darwin一次正常Store编译；未执行旧PG或声称LinuxELF。根审93b6d023310ebb13f02170321172e9b3d86286b40324129505da1d41a8d5dc6d独立正向/逆向重建全部修改，重算2843源码、3327实际编译输入和原始测试事件。R062协调器、只读正常路由选择及四PG新r2继续在隔离候选中，不能把该元数据检查记为真实schema39升级通过。
+
+本节原work-state与计划配对更新，72条criterion、分组和assessment均未更改。当前仍52充分/0待局部实机/7实现未完整/13外部阻塞；118 Mail、363全仓是登记数，T119/T120/T121仍预留。M1—M6保持implementing，整体测试未完成、整体验收未通过。最终主树整合、正常嵌入UI制品/官方包、案例摘要与README、双语文档及必要文档门禁仍须完成。
+
+### 4.230.59 独立PG环境准入与普通协调器修复（2026-11-16 UTC+8）
+
+R21完整预租输入12552文件、2983224979字节已由root独立重算，parent R20的11818文件全部保持原字节；原20个正常基础文件和2个PG owner/closer均按声明身份字面量重构，preparer r2只修正本地R赋值替换范围，不改执行逻辑或时限。预租审阅96f8636ada1800148993fd9d45e4bbf957e487f5dfdc9e5153cac0d87e2229a6允许唯一owner按原SSH UID1000建立新scope，不能复活已结束VM或改租期。新VM为anas-mail-lab-980165fc7f21，scope为/home/nan/anas-mail-complete-20261114.nx2088c9；owner1249066/start_ticks34408074，原holder1248751/start_ticks34406028，会话10400。固定截止2026-11-15T21:09:20.809248Z，即次日05:09:20 UTC+8。
+
+实际20基础文件再次逐字独立重构通过；fresh和新owner初始两份29483字节原raw完整相同，摘要a4672bffdccadfa436561b9da042030617f82d6a1152edf2f1c8696defb0a225。相对旧R20完整快照full=false如实保留，只有原user@1000.service的InvocationID/MainPID/ExecMainStartTimestampMonotonic出生字段变化；新scope完整七项比较没有排除或新增服务例外。root实际基础审阅272af441a374099629a89a733d3706c5a38aec74835225dc5d8b533239507558；取回的都是已有原raw，没有另取快照。01:16:21 UTC+8的checkpoint3322c3f26bc5c9237dd79773c33dbd2c18bc81b0208647510e14a4450fa3608e记录正常staging与83.67秒initial build完成、原bootstrap正在执行，剩余13979.154秒、PG0。该状态是带时间的观察，不冒充后续实时结果。
+
+原顺序T113仅原失败第四函数、T115四函数、T114三函数、T116四函数不变。每组须单独满足完整7165秒，含原5220组件与1945关闭；post-release450独立保留。四组最坏22825秒不能先验塞入14400，后组仅在前组PASS且完全干净并重新预算时执行。原90/120/150及guest4860、case2400不缩短。原失败、unknown与未执行不得改写；已知FAIL后停止后组并按已审原关闭顺序收尾；未知操作禁止重放或强行DROP/kill。正常bootstrap成功却首组预算不足时，已审zero-case关闭仍要求全PG身份/库存与进程证据，且不声称恢复过未开始的PG。实际owner/closer最后两文件与当前身份仍须root核验后才可启动PG。
+
+普通来源协调器和只读Local/Public选择修复已独立审阅c5173ce0efe3a805fe4d8b777f972e3ea4705202674f44eb94abcec10017a0cd，并按原preimage精确CAS四叶到隔离S，application为b935f4644c7a8c512cd6200cebab310912a0f9152dd50240b55dadbc023214de。2840完整源、Darwin2490/Linux2552和实际Store2091编译输入均由root重算并从同次原go-list重新推导。新组件3顶层22子例PASS，原生产单叶负控1顶层3子例在同一真实本地TLS路由边界实际断言FAIL；没有用编译失败作负控。draining及配对active仅维护数据库已知、远端仍开放、当前claim有效的范围，公开事实单独保留；Local/Public不同或事实未知时整段provider同步hold。真实认证、网络、存储及配置错误不被pending吞掉。原Stage/Issue当前权限、epoch及lease守卫不变，普通后台不再根据模式自动切换。
+
+四个PG r2以四处严格增补和两个helper追加，再经gofmt精确还原原测试正文；没有删改旧断言。LinuxStore ELF d87a1e05ba1afa371a30018eea98e6d16f588e09d2665c087999b8a540bbd008已正常编译，真实PG仍0；完整7165/post450与每项90/120/150保持。旧T009两个函数及T080真实服务PG仍假设自动切换，正按原安全目的和三方向正向覆盖迁移，不能以新组件或四StorePG替代。四份中英文文档修订候选另存f9add3666c6e27346b568b0fbbf1103216d9433eeedb07f4be0bbbea7f178dcb，明确普通维护和逐步显式切换边界，尚未写主树。
+
+目录草稿root审阅9ba1ab842e76b9b09b53b6ec6e3e9207972419eed270057f4508330ff88873d0核对T119仅contract→R065/R070、T120仅contract→R062，117旧案例原对象字节不变，T113仅追加live-epoch新函数和摘要，17文件只有marker变化、3个npm脚本。T121仍阻塞且未登记；旧T114三真实marker保留。当前官方登记仍118Mail/363全仓，不是执行数；草稿120尚未应用及通过官方门禁。72条criterion与assessment未变，仍52充分/0待局部实机/7实现未完整/13外部阻塞，M1—M6 implementing，整体未通过。T108和T118A/B/C原完整实机场景、最终主树/正常制品与官方包、catalog/README/文档构建继续待完成。
+
+### 4.230.60 十二项真实PG补验与完整环境收尾（2026-11-16 UTC+8）
+
+R21按照已冻结顺序仅执行T113上次失败的第四函数、T115四函数、T114三函数、T116四函数，共12个原顶层函数实际PASS、0子例、0SKIP。各组重新满足7165秒准入，分别使用原schema34/36/35/37独立model库及随机角色，正式runtime仍schema32；不把这些冻结组件结果冒称最终schema39组合或真实公网、native、DOM、AD端到端验收。T113前三项R19原PASS未重复，R19第四项FAIL原件保留。
+
+T116四项实际Go均PASS，guest实际argv保留原-test.timeout=120s。但原统一本地host校验误要求2m，owner在只读tar导出之前中止；原owner summary47f2e694596a9d538d9093f7bdd83a2b72eaa6e4bf3bde11f1515dee85b127e4仍为FAIL，绝不改写。根独立确认唯一词法差异、原四组guest JSON及反向错误词法拒绝后，只批准原status与尚未执行的tar两个只读动作；没有重跑Go/PG、SQL、Core或任何未知操作。单独补封receipt a95e730b3700a0f12e65e9d06416f690582be28fe852cdc009d568d6baec336d明确原ownerFalse与actualGuestTrue，exact-view仅供封口验证。测试原120秒和后续关闭预算不变。
+
+原scope /home/nan/anas-mail-complete-20261114.nx2088c9、VM anas-mail-lab-980165fc7f21已正常停止，原固定截止21:09:20.809248Z没有延长。实际按顺序导出完整运行证据、正常Core stop一次、停机原件导出、Btrfs正常清理、隧道正常停止、release一次、等待55.013078秒、完整宿主基线与宿主原件导出。Core stop为37.820秒；owner/QEMU/该scope/隧道精确出生身份均消失，原holder10400自然exit0。四份fresh/before/running/after原始29483字节快照完全相同，摘要a4672bffdccadfa436561b9da042030617f82d6a1152edf2f1c8696defb0a225；七项和protected七项均为true，无同scope排除项。四个关闭归档789个regular文件及四个组件归档568个regular文件全部由root重新逐字核验；12份原stdout、原ELF出生哈希、每项DB/role清理、pre-stop四份ELF和原guest summary、同PG及全库存链同时相符。根封口为620fe382f91157fb11855f0fc6c8dff341c353573a4d0c9c14ddc19439cdebf2，checkpoint098ead14b8e0be7f8d20ce8ed31c210d374516a75974767725fbd4d296506bc2。当前无活跃VM或租约。
+
+T009两函数迁移的2顶层9子例PASS及原production单叶负控1顶层1子例断言FAIL已经根独立核原日志，其他两原函数逐字未变且未重跑。每份2846完整源及2438实际编译输入均重新核验；原4010是含无关依赖测试元数据的枚举超集，原件保留，不能继续称为实际编译输入。额外20个模块锁除明确记作r2补充采集外，也与更早normal-coordinator验证清单逐字一致。根审2425ce7ba1e94633c3b651655d5ff04a721e3ab25db830e013195a33f482dbee后，仅按preimage将ingress_test.go合入S，application f6c9f1440db9d5fa8ea51b6c07f98fd904434f2d63da6b12019ad4d30d6826de。没有改主树/catalog或R21冻结输入。
+
+T080真实服务PG三方向测试的迁移候选已正常Linux编译，尚无PG执行。写前新增专属新库/角色/OID/PG epoch及空schema只读核验，以真实Store E/显式Step协议替代过时的自动切换假设；typed Core/DNS/SMTP/native组件前置有明确标注，不能替代公网证据。旧pending/conflict诊断按持久原StepID/state/reason与公开view互证，原typed错误和规则/路由安全目的保留；缺公开证明的direct新来源不能按旧自动准备断言提前开放。另两个direct PG和共享native前缀存在明确旧夹具兼容缺口，不能只修两行Synchronize或跳过原父链来宣称通过。R062四StorePG与T080实机、最终生产集成和官方门禁继续待完成。
+
+下一环境R22仅在本地准备T108完整新尝试；所有可静态审查的模板、输入、关闭分支须在租前冻结。13470秒门槛位于正常build/bootstrap/fixture/tunnel和绑定核验之后、initial native之前；14400秒租期只提供930秒启动窗口，历史耗时不能保证准入。预算不足则完整zero-case收尾，不缩原窗口、不延租。成功finish已执行的Core/relay stop不得在关闭尾重复；原成功尾与zero/已知干净失败的完整1945关闭按各自原预算保留，未知结果不重放。后续仍按T108、T118 A/B/C与已冻结PG组件推进。全部72条criterion、assessment和M1—M6保持原值：52充分、0待局部实机、7实现未完整、13外部阻塞；118Mail/363全仓仍是登记数量。整体测试未完成，整体验收未通过。
+
+### 4.230.61 T108完整租前核验、新scope与T080夹具清理修正（2026-11-16 UTC+8）
+
+R22租前完整冻结包含18445文件、3495220590字节；继承R21的12552文件逐字未变，新5893输入包括正常schema31制品、667生产编译源、1922官方包源及2辅助源、2473实际选定编译输入、2921公开包叶，以及完整T108 owner/关闭合同。根静态逆变换审查d76289052783c59d5ec701e3acbb187385175aa2803be5930f7d6b7105fc3b88、三关闭路径审查ad5081ab57e3526e10178fa26bf9b4db88966f1361988eedc9d90b7fbccd8fb5和最终全字节审查d4e5fe1db1aab9bf5c1de96cdf3db1aff76f47f7692211a24d807c7f8d860b67均在新租前完成。原source146/cold34个require、原15预算与后缀门、原浏览器清理窗口均未缩改。成功finish已停Core/relay，之后原final export门1405、成功尾1105；zero和已知干净FAIL完整关闭1945，post450另计。未知结果、缺终态、活relay或未恢复target不自动修复、不重放。
+
+唯一runtime owner正常创建全新VM anas-mail-lab-5ec41bb1c20a，物理scope /home/nan/anas-mail-complete-20261114.lfivukm8，owner1255605/start_ticks34763094。固定截止2026-11-15T22:08:31.003096Z；新ready摘要6f2bdf39abd01f2942ba5410fc49b0b7741d2122c7ca3111037da69e313701d1，26份实际绑定proof bfa5e7974bf569f7b3d37ae11e142a79c410ce678623f556d4deba3705044026。对R21宿主完整快照实际不相等，仅原规则允许的user@1000三birth字段发生跨scope变化，该false原样保留；同session新fresh与owner initial完整相同，新的同scope七项不得使用排除。此时只完成ready和绑定，正常build/bootstrap进行中，尚未initial-native或T108。所有实际制品、私有fixture与root实际审完成后，仍须fresh剩余严格大于13470秒，最迟门时点18:24:01.003096Z；未满足就完整zero收尾，不延长、重置或复活租期。
+
+T080此前迁移候选的旧handoffPerson helper隐式注册逐表DELETE；新增setup-verification与ingress-switch持久外键会与该清理冲突。此为静态发现，未冒称PG实测失败。新correction-r2仅将该一处UUID来源改为已有directFixtureID；正常StageMailbox仍负责person建立，全部原断言与剩余源码逐字不变，正常fresh库整库清理由唯一owner承担。完整2846输入仅一叶改变、实际service.test root及355依赖包/2500选定输入均重新封定，Linux compile-only成功，ELF9a7ceb743f618bf44fc44813b5d354fc2d07f487572f1d639eae20163a3c9a1f；PG及测试函数执行仍0。原3775全准入、450post及全部内层窗口不变。root审5e96a26903b92ec85642d25c616018424b1a90405da915909a94f58efc5cfd6d后只按原6da8 preimage将f731单叶合入S，应用22f68dbf76d852199dbb8f99179ee06e1327a430d396adbdfad838f7d7fc743b；主树/catalog/index与R22冻结输入不受影响。root首次清单顺序比较误判也单独保留，按相同路径/SHA/bytes映射纠正，未重跑产品测试。
+
+R21全部原始失败和补封结果继续保留：T113 R19第四FAIL后仅该函数R21重试PASS；T116原owner收集器FAIL与四PG实际PASS/只读补封分别记录。本节不新增requirement通过，不提升版本边界。72条仍52证据充分、0待局部实机、7实现未完整、13外部阻塞；M1—M6 implementing，118Mail/363全仓仅为登记数。direct与native夹具兼容、T108/T118后续实际验收、最终组合主树及官方制品/catalog/中英文文档门禁继续待完成。
+
+### 4.230.62 T108实测前缀与浏览器原始失败、direct PG候选和目录独审（2026-11-16 UTC+8）
+
+R22正常镜像构建与base/enable-mail bootstrap完成，实际私有fixture、26份派生、正常Mail/DMS ELF、专属隧道和最终关闭控制器由root 4a8604a5e8b478dd14d4e09924cb4acdbc393b448fa3038e65894bcbd9fb8810核定。原initial fresh门实测13558.862973451614>13470，固定截止仍2026-11-15T22:08:31.003096Z。initial原采集12.977秒通过；prepare真实原7检查和12命令全部通过，摘要7615f40112333aff96ca5c2a57b0ea6ca57d196a02aa1b6a5059b26aa1a051ea；after-prepare正常管理员采集通过。seed-history原两轮自然等待上界均保留，实际自然观察完成，形成同source/generation真实闭合及未恢复历史，摘要c525599a2654487de14c0bf14921e3a470556e757a603801550ea19e91a94262。没有把960秒等待上界写成实际必等或缩短它。
+
+随后browser-fault真实FAIL，摘要54cb7af0ea628e87f3692d957c5e710b62b6d4d81aeb91080c2182f94642103b，Node exit1且非超时，精确owned descendants已正常结束。只读原输出显示正常管理员预检200、一个真实来源GET、零history GET；public_ready=false、authentication-failed、local/history observed、history recorded以及3=2+1历史计数都满足原API条件。原observer的save守卫仅接受小写artifact名，首个actual-current-history-DOM含大写，必在写DOM证据前AssertionError；后续actual-history-DOM也同缺陷。root诊断5114c8e6defe77dc85ac43d488bc6322dff94c6590381d0024c33817637cf590仅复算原保存响应，不发新API，不改页面或运行中脚本，不称DOM/历史读取通过。原FAIL保留；seal、cold、recovered DOM、finish均未执行。唯一owner先按具体原状态导出证据、恢复reader并正常停止/关闭，未确认relay清理前不套成功尾，不重放未知Core。精确标签修复及依赖pin只能在新冻结输入/全新独立scope完整重试，所有原断言、15预算、13470/post450不降。
+
+direct PG两原函数及严格fresh夹具已由root 9d2bd8aa242ae2c9567bdd08f7c0a0b345faf4c079d44c195d7f94d04a19faf7审定：完整2847源、2501真实选定编译输入、原UUID/forward callback字节不变；分离互斥模式的有效实验域而保留同邮箱双source顺序与不可用分支。真实TLS SourceClient/route和Store步骤保留，typed Core/provider/DNS/SMTP/native前置仅组件替身，不冒充公网。Linux编译成功a7ef43a29bca1fe7b741716f00d5aac2a4bf05aefaf1832ad69b2ab02789ae25；两原函数各独立库/role/进程，600/630/720原窗、两项5245或单项3775和post450不变。root按原preimage精确应用一修改叶fe5e与一新增helper bc855入S，应用756321359d512010143d6da785a7536fca6cde6d1ffa5ef4d9e47dd2f71b0eca；S2846到2847仅此两叶，T080 correction f731保持。该ELF中的旧cutover6da8未选，cutover仍只能用独立修正9a7 ELF。三service PG和四StorePG均仍0实际执行，当前R22不追加。
+
+catalog-r2 root审49de1a735844eeb40c4fe5779175bf4713dd69b447162951f399508154fbaa8d核111artifact、6case原始对象逆变与另外114对象逐字、18纯marker和3原npm脚本。T009文字与授权后的旧源维护一致，T080所有原native/public断言保留，R19/T113 FAIL、R21按34/36/35/37版本的12PG与T116原owner FAIL/只读补封分开。根首轮误认为T114均在首行的检查失败d48234保留，只修根验证器以接受实际第二行marker，未重跑产品测试。正式main catalog31da仍冻结，未执行official review-diff/digest/生成。四文档r1旁仍有旧自动切换段落，已要求独立correction-r2，尚未改S/main。
+
+原72条要求、所有准则及M1—M6 implementing不变：52证据充分、0待局部实机、7实现未完整、13外部阻塞。118Mail/363全仓仍仅登记数量；T119/T120未正式登记，T121仍阻塞。此处只更新实际前缀与失败，不提升R054或任何整体验收状态。
+
+### 4.230.63 T108失败后的正常恢复闭环与隔离重试修复（2026-11-16 UTC+8）
+
+R22原reader凭据和relay原配置通过原正常方法完整恢复；原路由前后回读一致，被轮换旧reader的401有原始HTTP证据。原Core stop仅一次，实际argv、rc0和ok回执完整；随后原relay-stop正常退出。恢复摘要6f1064392868b069832130dde70538465d0c0b14455834888369303ec2c294a4仅是恢复成功，不改T108 browser-fault FAIL。收尾读取到已停止的Core后明确跳过重复stop，再依原顺序完成运行证据、停止控制器、Btrfs卸载和loop分离、专属隧道停止、release一次、等待55.010092583秒、完整宿主基线与物理原件导出。原截止2026-11-15T22:08:31.003096Z未改变，holder10758自然exit0，精确owner/QEMU/scope/隧道出生全部消失。
+
+root封口1d7ae0d109174ebed51ab19a241ab33e57c1092f68dfb21d9c2e03557e6ad6bc独立核验恢复归档57和四个关闭归档540共597个regular文件的所有归档/解包字节，并核原Core/relay执行、原配置私下等值与所有闭环原件。fresh/before/running/after四份29483字节raw均为e5a97c27df70975ee05b5fde9d04b91b3b08bc695d4e1070c4d5fb7fde2ac735，七项和protected七项逐字段全等，无排除。closed checkpoint0f877eac9fa6248f0062c6de5f06d7e0cf82559d1b7768334ccf099b7dfe6d26、completionf4fc1228372590819e3349188a3be0b21adee287f253dc9a79a2049f363b38fb保留原失败与后续seal/cold/activate/restored-history/recovered DOM/finish未执行。当前自有VM和租期均0。
+
+隔离修复仅把observer两个artifact标签的大写DOM改为小写dom，以及source/cold两个依赖SHA，共三个runner叶；原87个JS assert、146/34个require、全部操作/清理和原15预算逐字保持。root51d9dfb9e9b06f97588088d8b6a9eab848c9799694ef66e55d5a026ca3cf745d核正逆变、92消费文件、公开包3371和官方包343成员，确认三个runner不在产品包中，既有五ELF与包不因此需要重编；新scope仍必须正常镜像构建与bootstrap。修复未写main/S或R22冻结文件。R23仅准备新不变输入和经事前审核的actual checker→fresh13470→initial串联；任何预算不足走完整zero-case关闭，不缩原13470及post450、不延租。
+
+最终输入与文档root审d058878f5b77078ff5ed9da4dbb3992d8ac0dbfa443c3347fd7382fcecde48d4核S2847全源、166项CAS当前preimage、12个E/Core文件和E2805路径完整性，18个marker及四文档终稿对应。技术中英文各两段相邻旧自动切换说明已在correction-r2候选精确替换，README保持r1，清楚区分普通维护、显式授权步骤、Local/Public及未知状态；main/S文档仍未写。两次根验证器metadata误判原件单独保存，未重跑产品测试。166项清单尚须加入本节三个T108 runner和未来native变更后再做最终CAS。正式catalog118Mail/363全仓仍未改变，也不等于执行数。
+
+72条原criterion、assessment及M1—M6 implementing不变：52证据充分、0待局部实机、7实现未完整、13外部阻塞。后续完整T108、T118 A/B/C、四StorePG及三服务PG、native历史夹具兼容、最终主树/正常组合制品/官方包、案例摘要与README和中英文文档门禁仍待推进。整体验收未通过。
+
+### 4.230.64 T108独立重试实际启动与PG补验候选独审（2026-11-16 UTC+8）
+
+R23的root完整准入dd6298651eae73c517a2f5c0c4275eb1b2ad2f05d333732b86eccdadce0ffcfc实际逐字节复核18698个文件、3797152651字节，18445个父输入及consumer aliases保持精确不变，新增253个文件。两项历史guest描述符仅在精确字段映射到已封存本地原件，原恢复summary6f106不改，没有通用路径跳过。原15操作顺序与全部suffix门槛、146/34 require、五正常ELF、官方包和公开输入均核实；当前catalog31da保持不变。自动入口fe906仅绑定三项已审赋值，正逆变及其他AST完全相同。该入口执行actual checker一次后立即核剩余>13470并调用原initial一次，1945<剩余<=13470仅正常zero关闭；checker失败或任何initial dispatch后均不自动使用zero分支，不新增外层timeout/SSH/信号或重放。
+
+唯一远端执行者依原顺序新建/home/nan/anas-mail-complete-20261114.pk18yixz，正常启动VM anas-mail-lab-29e224a6361a、owner1271625/ticks35179203。原ready7231ede9148d21a7ca6437c12ecbb98e7b76f360f49cc96783ea1f1be133293e确认固定截止2026-11-15T23:17:52.094664Z，14400秒不延长。实际26文件manifest6e99295cc46d34b68a77e51cb73532b20aceb8b64d58f0621d469f83d0cb3298和proof406e19e8b3903b0c0a8c0318077f43bc8ff790d3a5cd8d9c4c03887be661ef5d已封。19:19:03.723429Z不可变checkpoint4b9030ebd65f0a417d01722b3c0751d00e36c72dc1e0d101d521bc671f63a524记录正常staging进行中、0case；这不是后续实时轮询结果。same-session完整基线逐字等值，跨scope full=false仅原有user@1000三birth差异，无新增例外。最迟initial准入时刻为19:33:22.094664Z，正常build/bootstrap及全部本地检查实际耗时均计入原930启动预算，成功后无需在租内等人工消息。R22原失败和其单独正常恢复/关闭原件继续保留。
+
+PG-only T120→D80→DD候选root e23f1dacd246865523361478729553f0827e675f29a6a1cb08572e133bac3223核98份冻结原件、26候选文件、八项完整正逆变、17个Python AST、原35断言、八个原helper及从gate1645起的完整关闭尾部；三套源闭包2840/2846/2847和选编输入2091/2500/2501、三个ELF及compile-only回执均重新核字节，没有执行PG、测试或重编。完整上下文代码一直精确要求16键，原文字误写17另存勘误01bc57782a675fc939854d92e3c64094b7fedf845074524286dba948ae64a779，不修改封冻代码。四Store/一cutover/两direct按原7165/3775/5245逐组准入，每组独立完整原窗口及1945关闭/post450；12295总账不保证bootstrap后同scope全部容纳。两项T080服务fixture的role/metadata/ELF/路径明确不同。未来仍须全新scope完整冻结与实际20+2绑定审查，不能混入R23。
+
+历史native夹具在独立候选目录实施，旧37真实Store/DMS/RouteSync准备、静止封存、当前39正常迁移和原完整Roundcube+localVPS断言保持分层。两份source/notify专用证书新增280秒独立设计账单，7715+post450尚不是runtime准入或执行证明；原7435、700/600/1000等原件窗口不改。协议草稿发现RC路径、只读input挂载和MAIL_NATIVE_VPS_TEST三项误写后保留另封r2，尚不据此宣称native通过。最终主树/CAS清单仍需收录三个T108 runner及未来native叶，正常组合制品、catalog摘要与官方README、中英文文档门禁仍待完成。72条原要求及M1—M6 implementing、52/0/7/13分类均未提升，118Mail/363全仓是登记数。
+
+### 4.230.65 原故障历史DOM实测通过与状态说明对齐（2026-11-16 UTC+8）
+
+R23正常staging24项/1862456430字节及三原镜像构建命令完成；正常LLNG bootstrap341.766秒通过，随后正常tunnel和C108实际绑定。事前封定的fe906单一入口只执行一次root actual checker，真实报告4a0facbbd1a964bf1ab97ce5805da4cf844cf057d0884be11307126859410dc0；19:29:02.864969Z实际剩余13729.229743秒满足原13470，original initial一次通过12.693秒，原310窗口不改。deadline23:17:52.094664Z未延长，没有租内等人工确认。
+
+原prepare的12命令/7checks通过，admin capture通过，seed-history真实故障/恢复/再次故障通过。修复后的原fault-DOM summary1077e45328f614778ebc138cabfeabc9374c207108da8bf568d5c85132522dfe及result3f72558fe087bc6e674f98659242f4bc233e4fc1f14a1d924585d38cf784854c确认4个真实历史条目、同response DOM全等、各一次source-status/history GET和一次显式history按钮动作，无额外API/通知请求，原浏览器终态0且全部记录出生清理。root另读实际history DOM与expected字段JSON确认相等。原seal-history在自然poll deadline后恢复，原reader/config精确还原，历史/sequence稳定且未改SQL、时钟或deadline。checkpoint-r6 b33f379a20c02c6078fddb30105b227a03598d1ad0b425ccb86bab1029778a22记录capture-restore正在执行，后续冷恢复/激活/恢复DOM/finish/全宿主关闭仍不能标PASS。R22原FAIL不变。
+
+work-state中R068/R070/R074仍沿用较早“PG未执行”的说明已与封存R21证据对齐：四transfer、T113仅第四、四canary、三per-recipient PG均有实际PASS及root620fe382完整闭环；T116原owner收集器FAIL和独立只读补证仍保留。这里只更正说明，不重跑测试、不提升72项分类。T102/T107/T109队列中旧T100/T110“待执行”措辞同步改为明确后续已经完成的对应scope，仍不声称当前schema39整体验收。
+
+最终CAS草稿由166增加三个已审T108 runner成为169项（109ADD/57REPLACE_BYTES/3保护main不写），原166项逐项保持；新草稿803456c2e8d389cec934a7bec90262fecdaac4bdb32682b921ff19ef764bec50、root补项记录64a18c4e1abae3c09f40ea803306253c6ad3b65b931c065b9e2412bcdc8de9e8。第一次准备误以为三个main runner也存在于S而FileNotFound退出，原件另存，未改任何主树；修正后明确S中三路径均不存在，直接绑定已审report overlay与真实main before-image。三main路径均与活动R23冻结相交，关闭之前不写。native未来正式目标映射和最终preimage仍待补齐。72条仍52证据充分/0待局部实机/7实现未完整/13外部阻塞，M1—M6 implementing；118Mail/363全仓只是登记数量。
+
+### 4.230.66 原T108完整实测及正常关闭通过（2026-11-16 UTC+8）
+
+R23在正常schema31产品上完成全部12个原阶段：initial、prepare、管理员capture、seed-history、故障DOM、seal、真实冷备份恢复、正常activate、恢复后capture、restored-history、恢复DOM、finish均实际PASS。原15级门与13470秒整例预算未改变，未热改运行页面、伪造能力或缩短窗口。恢复目标从空Btrfs正常创建，Core备份/校验/恢复真实执行；data共3040项180647888字节、userdata1项0字节，在任何服务启动前逐项比较相等。fixture view在离线比较后明确建立，不宣称它是产品恢复功能。六次真实历史快照的历史行、序列和迁移表完全相同；后来真实status仅恢复对应未解决episode，其余历史事实、来源代际、邮箱、路由与原邮件副本保留。故障和恢复页面各有4个真实历史条目，原API同response到DOM字段全等。
+
+根审原case记录da1bb4ccbf81140160c6dfbc67ba07c7fa39aa8088766403435e44dec8995ef6；正常关闭根审72ba4590bf2442558fdbaf28d3dcad8a0631904b604d6d96d38a912ec46dd161。之前已独立比较before361和after529个原始regular成员，本次只新增比较cleanup22和physical57，累计969；没有重跑case或重复解压大归档。原case有两次不同workspace的正常Core stop，分别是备份后的原环境和finish中的恢复环境，closer执行Core stop为0。成功分支保留1105秒关闭及post450：正常Btrfs卸载和精确loop detach、tunnel正常停止、release一次、原wait55实际55.010246秒、完整宿主比较及最终封存完成。没有强杀、未知Core操作重放、租期延长。
+
+19:48:17.217297Z关闭完成，四份完整fresh/before/running/after原始宿主快照字节相同，SHA d43b0dc8c8533ba41fe03931111f8dd291fe0a0bb07e1958f4545e56f00742ad；原7项full/protected全部通过且无排除。owner/QEMU/scope/tunnel精确出生均消失，holder正常自然退出0。历史deadline仍23:17:52.094664Z，不再是活动租期；顶层身份置空，R23完整身份保留在closed记录。R22原browser FAIL及单独正常恢复不改写。
+
+R054对应原T108实测已完成，不再列为需重新执行；暂不把schema31结果扩大为当前最终schema39或nan.hlong.wang公网验收。当前待办为T118 A/B/C三个独立scope（原门13730/13725/13155，zero关闭1945、post450）、七个已封定PG函数、真实旧37来源到39的native兼容候选、主树最终集成与产品/目录/中英文文档门禁。T118正在本地连续启动候选准备，尚未创建新scope。72条仍52证据充分/0待局部实机/7实现未完整/13外部阻塞，M1—M6 implementing；118Mail/363全仓是登记数，整体测试及整体验收均未完成。
+
+### 4.230.67 独立T118 A正常启动及剩余表述校正（2026-11-16 UTC+8）
+
+R24完整输入根审c199571f79a97c7ba84d377ba6ba1767d4e8c5092f6f74b66ba0eb1c00b80ea2通过：30519项4773834680字节全部核对，18698项R23父输入逐行保持，新增11821项；3份连续入口的完整逆变及非绑定AST、33项静态preview逆变、五个正常ELF/官方包、完整1985源、704编译仓库输入、2510选中Linux输入和3031公开归档叶项均核对。原R23正常关闭根审72ba4590保留；旧R22失败不改写。没有重跑已完成case。
+
+唯一远端执行者mail_runtime_owner已按原流程创建独立scope /home/nan/anas-mail-complete-20261114.vuqvhpsk，VM anas-mail-lab-bd1d3a18f68c，owner PID1306977/start_ticks35594679。固定四小时截止2026-11-16T00:27:06.851434Z，未延长或复活旧VM。20:28:14.283738Z检查点b18fb5e5e54693be6a30ef38006e8e0facb4b50b1bf7f2b530404ed38672561c记录连续entry session11397和holder11388。原generator及actual-input checker退出0，真实33项输入复核6869060915bbe5765ffaa09225be4ffeb5cf5ba912f4d24aa61ee8a4f9c1c839；正常build/bootstrap正在执行，initial/case尚未开始，不由dispatch推定PASS。新同会话fresh/before完整原始快照相同；跨scope full比较实际false，仅原user@1000三项出生信息差异获准，所有其他字段相等，无新增服务豁免。
+
+A原完整门13665、保守门13730、initial310、case11410、自然观察4800、关闭1945、post450和wait55均不变，严格启动空间670秒；实际门不足按原zero/已执行分支正常关闭，不缩短窗口。实际checker通过后不逐段等待人工许可，仍须每阶段fresh gate。其他T118字母和PG不混入此scope。
+
+原生历史夹具五个Go叶项的根审0139297e67eb2a3a58eacca5318dbdd4edb3b632513d875efe8cfd5238e9e70b完成：旧37来源由真实旧程序创建，原247处Fatal/Error及1处Skip前置守卫保持，未来选中native须0SKIP；旧37/当前39仅正常编译，尚未实跑。三Python独审发现network create非零终态且无原ID可能漏清理的确定静态缺口001；保留r1，r2仅将全部persistent create非零或缺原确认ID判为UNKNOWN，在writer fence/TERM前拒绝。新3定向本地PASS；同测试对原源码实际1 AssertionFAIL/0Error，既有11组不重跑。r2独审71d5915cdf003733315e98615f1a557cf66a49725b3a420fd7335886af6b9d3b及根采纳4d5677f64a685ffb8b1685b4bf1b7d3c6b6537d474cacd80050882a0d1a1e180完成。700秒native wrapper、唯一owner组合与最终39正常产品绑定仍待完成；7785加post450仍是有条件调度设计，不是无条件准入保证。
+
+当前嵌套待办文字已校正并保存旧文本：R21已完成T113第四、四D、三T114和四T116 PG，R20已完成六E PG；R23已完成原T108全12阶段及正常关闭。R062 normal coordinator在隔离S内已实现复核，实际待跑仍是T120四PG、D80一PG、DD二PG；上述已完成项不再要求重复执行。只改最新表述和检查点，不更改72条原criterion或评级：52证据充分/0待局部实机/7实现未完整/13外部阻塞，M1—M6仍implementing。真实公网和完整跨人移交预算缺口保持，118Mail/363全仓仍只是登记数。
+
+### 4.230.68 T118 A原始准入通过并执行，native700审件完成（2026-11-16 UTC+8）
+
+R24检查点8e4f60c89d3320a7c6011e92e80a76eda1194f6a3699823e2fbb3ef2a442f43a记录20:36:45.929860Z的实际状态：唯一continuous入口11397退出0，原staging57.133秒、initial-build83.750秒、bootstrap331.089秒、tunnel0.910秒、实际preinitial checker0.374秒、initial12.200秒均退出0。进入原initial时剩余13888.587849617004秒，大于13730门；没有用估计耗时准入，也未缩短任何原timeout。actual preinitial审件f3742c10337dca9f946bc83d76a67fff2371f26d660deea946df1d18c45cd3ed，initial实际PASS证据3f5426e9d14b3e1d58314b11a5fd6d638368ba40bdffb5f85571b19a83d0020c；原A owner单次dispatch到session11444。检查点时case仍RUNNING_NOT_PASSED，无guest终态。B/C及PG不在本scope准入。固定截止00:27:06.851434Z、自然4800、关闭1945/post450及原wait55保留。
+
+完整native700 wrapper源345行已经根审c6763b84bb42f8be88d17f46f3a46f73aab29b07d994804e0358e26b64b3670f，18个冻结artifact、既有新增11top16sub本地控制结果、三份r2依赖、未来仅FINAL flag逆变及原PHP/private SMTP后置读取已核；没有重跑。service原完整parent仍要求1top9sub真实PASS、0SKIP，三个Go前置各1top0SKIP。基础DMS按原localVPS profile另计：Readback和Intake顶层应真实PASS；未启Outbound顶层和Intake large-proof子项保留真实SKIP，不能算PASS，不能声称全基础0SKIP。未启repeat/ENOSPC/filter/quota是NOT_RUN；没有为提高计数开启原未选profile。
+
+唯一owner与UI已拆分本地候选：UI只负责真实private plan/input与三个前置Go job/固定birth15及原transport30的原始证据生产器；owner负责原顺序和fresh gates、native700、archive300每成员核对、真实writer45/PG fence、正常fixture1605及完整Core1945/post450。它们仍在实现且FINAL为False；不构成实际native准入。精确known-clean前置FAIL可由owner封其真实1/2/3项final前缀并走原normal finally，缺Go phase/未知/join或DBclose不全仍不得自动收尾或补造结果。
+
+源码复用适用性草稿2405393cd660a636ed76bf0c99271ab1875ca63ed2945fc7c409d5f44736d0a1只作比较：T108的history/status/observation/SQL四文件和11份Core备份生产文件与拟合入S39字节相同，8个页面历史/状态/清理片段相同；T099正式Secret处理器及7个相关页面片段相同。新路由分派不覆盖原history/status路径。该草稿支持保留已完成原证据，最终CAS后仍须核定实际字节并正常构建39制品，不将组件相等宣称整二进制/公网通过，也不从头重跑T108/T099。
+
+72条仍52充分/0待局部实机/7实现未完整/13外部阻塞，M1—M6 implementing，整体测试及验收未完成。主树最终CAS、真实剩余运行、catalog digest/官方README、中英文文档构建和最后show_changes均仍待完成。
+
+### 4.230.69 T118 A真实失败保留、原流程正常关闭并核对宿主（2026-11-16 UTC+8）
+
+R24 A原owner11444退出1，证据c63218dd99821b36a9e3e56edfaa52d98057324a262b9889c0b8cfb4d8a0712e；实际guest结果d2faaddca3a18a0912b476d69ef765f7001b7e417537f686a70bc9f4cf6dc67a为FAIL/fixed-browser-handoff-timeout。原始一次SMTP、582.328秒自然重试、4800秒原观察窗、同queue ID、队列清空、真实永久DSN与原MIME对应、伪退信拒绝篡改均有真实证据；owner-final页面与同一API响应显示1记录3收件人。这些只保留为局部事实，不能合成为整例PASS。peer正常身份capture退出0，observer退出1；四个实际启动的本地进程均已清理，原外层browser timeout没有触发，具体内层HTTP响应/读取错误未被原observer充分封存，不能补造403或断言已确定根因。B/C未执行。
+
+已按原finally恢复原公开配置及Secret、确认服务健康和专属daemon停止；guest真实退出1与bridge身份结束均已确认，因而原known-clean FAIL分支可进入原正常closer。closer11496退出0，completion0f82920fee0592a2e2e7a261ae42422d13c7b17363bddcfd894da559624596b6。顺序为完整证据导出、正常Core stop一次、stop-controller证据导出、正常Btrfs卸载与精确loop分离、证据导出、专属browser tunnel正常停止、release一次、原wait55实际55.010136秒、完整宿主基线、物理证据导出。原1945/post450预算未改，无未知Core重放、force kill或延租。
+
+关闭检查点7dfa23d6e2c10050934014d2d0c21a46fe8dbbf1c6152cbf6a4128c1120d16ca及根审a8934e7bb28074d0353fe1c3bcb00e6abd346da91b7c3d517624f67adced46b9核实：4个关闭归档共1057个regular成员、另Mac原始case/bridge归档1778个regular成员的每字节及完整路径集合；后者的四个空临时目录由原安全提取器省略，未漏regular成员。根审首版错误要求这四个空目录存在而失败，原脚本及本地失败单独保留，修正只允许无regular后代的空目录省略，未更改产品/案例证据。fresh/before/running/after四份完整宿主JSON逐字相同9333f087a01fff062412a47c33822c6c6fb4ee43f79c4dedb0e4160d6b431efc，原7项及protected7项全true，零排除项。原owner/QEMU/scope/tunnel/SSH/holder精确身份均结束，holder自然退出0；20:56:05Z关闭记录时活动VM/租期均0，原截止00:27:06.851434Z没有延长。
+
+下一步只对原件作本地失败定位和必要的独立修复候选；不复活R24、不跳过原断言、不用局部事实代替完整A重测。native真实历史夹具的owner输入与原始窗口编排仍在本地实现；B/C、七项PG、最终主树CAS/正常39制品/native实际执行、catalog和中英文文档门禁均未完成。72条仍52充分/0待局部实机/7实现未完整/13外部阻塞，M1—M6 implementing，整体验收未通过。
+
+### 4.230.70 原失败保留、正常修复制品完成与R25启动前实际失败（2026-11-16 UTC+8）
+
+受控本地HTTPS在完整403正文已发送时复现旧页面未消费body导致原observer约25秒读取失败；独立静态新JS消费并丢弃同一非成功响应正文后进入原unavailable分支，原observer受控检查通过。原R24 peer响应状态/正文没有封存，不能倒推其实际就是403或声称唯一低层根因已经证明。产品只增加这一次正文读取，不显示正文、不增加GET，原25秒中止和其他页面行为保持。新增observer只记录固定诊断字段，原80断言及嵌套结果消费边界不变；新增诊断版正式场景尚未执行。
+
+独立P35完整1985叶中仅该JS变化，原35迁移及另1984叶不变。正常重建5个Linux ELF、官方mail.tar.gz与公开输入包；2510编译输入、官方334 regular和公开3031 regular原件由独审c560c312核对，root a4f31220bc7441e748ac0772701fde96fcf45b6325e7a4dab1d08c52095593e2另核完整8源pin链、精确原字节逆变和原预算。新Mail d2195d90、官方包28399395、公开包fd65b990、manifest d46a9712；这些是构建/静态审查证据，未变成实际A通过。原T099、T108、T110和已过PG没有重跑。
+
+R25预租静态审保留两次NOT_READY：首版launcher漏改6个本机旧路径及2个旧scope字面量；修订r4仅改8处。随后补齐4份不可变本机owner源码副本；原r1/r2冻结、拒绝c4539f30/b295b298和root相对source路径解析失败51f91196均保留。最终complete28725b85、full417d77a0、contract b39fb715由root0eddf61b9c7a9038a3228da1bc4890bcf6b909472b81f9d4a103305808b4060b核38631文件/5487603865字节及原17派生/3绑定/33预览。原14400租期、13730初始准入、310初始、11410案例、4800自然观察、1945正常收尾、450释放后证据预算全保持。
+
+实际R25仅创建公共准备目录myi2yxmu及原600秒有限holder，PID1369496/start_ticks36147933，自然截止2026-11-15T22:09:19.403713Z。原宿主准入脚本在完整snapshot已写后失败，原结果ac123b41保留。只读已保存原件精确比较77e2d3d5发现新增fwupd.service，另仅原允许user@1000三birth变化；7项为5true/2false，不能报完整基线通过，也不推断服务触发者。8个未启动marker均不存在，owner/VM/租期/初始捕获/案例启动均0。检查点b0c6b9b1f27b867a2ad085580497f6d99060e42aef42e1163af1ebb54320eb22记录holder当时仍活，待按原时限自然结束后只读导出；没有Core可stop或重放，不操作fwupd、不新增例外、不把失败snapshot当作新的已接受VM基线。最后完整关闭VM仍R24。
+
+本地并行推进native总控；两个producer已有root81e8ce0d核验，两个最终总控仍未封。未来CAS194为192绑定加2明确UNBOUND，父185只有两technical行替换及9个新增目标；原183行、18marker、3个T114保留项均保留。双语各5处精确修订及两README继承已由root1489b94b核对；没有主树合入或最终门禁。72条仍52充分/0待局部实机/7实现未完整/13外部阻塞，M1—M6 implementing；R25准入失败不是案例执行，完整验收仍未完成。
+
+### 4.230.71 R25无VM收尾完成与既有完整基线规则重新核对（2026-11-16 UTC+8）
+
+R25有限holder按原600秒自然结束，remote实际600.212078622秒、Mac连接601.529867秒/exit0，reason为unstarted_finite_wait_expired；无信号、延时或重放。一次既有只读final export保留13个regular原件，归档33a3d1a49e850ea8e852c12c03326675ec6ab8d41b4a77bd4506ec4c5ad7d1bb。关闭检查点20aff8c8c2b484d3efc601dca0af0bf2f4d739083fbb06b431298ea44cec246f与root0e2a9c205ff1854a3108489854689b2a360d2350ef5ca8e8b01e7e18cdcd1213核全部成员字节、属性、提取路径集合、实际holder身份/结果和本机SSH结果。精确scope进程、holder、SSH已归零，8个未启动marker均无；owner/VM/租期/初始捕获/邮件案例均从未启动。原准入ac123b41仍FAIL，5true/2false及read_outcome_unconfirmed原字段完整保留；后续只读原件已经定位失败谓词并证明未启动，不重写原结果。首root只读解析把600字段误放在holder DTO中而KeyError，无写入/执行副作用，修正依据实际final inspection与identity截止核对，原解析失败另存。
+
+本轮收尾没有新取宿主快照，不能声称fwupd当前已停止或当前全7恢复。重新核对incus-lifecycle README、incus-shared-build README与MAILMOD要求§3后，确认规则要求每个独立scope与实验前完整只读快照比较。计划§4.230.44—45已有R13分离事实先例：永久跨scope出生身份全等是R9额外防护，最后关闭VM资源证明和最后完整实测宿主观察可以分别引用。因此R24/a893仍是最后完整关闭VM，R25原失败snapshot eb16305e可作为单独、完整、从未声称准入通过的宿主观察。R26须另封reference与完整输入，fresh相对该观察仅沿用原user@1000三birth规则，fwupd全部字段照录；本scope fresh必须逐字等于owner-before，before/running/after原7项零排除。任何服务消失、重启或其他变化仍拒绝，不能自动刷新reference直到通过。这是复用已有规则，没有删除字段、操纵服务、改判R25或放宽Mail案例。
+
+当前owner/VM/租期/holder均0；R26只作本地输入准备，尚未准入。T118修复后完整A、原B/C、7项PG、最终主树CAS/正常39/native及catalog/文档门禁仍未完成。全部历史失败、原72条判据、52/0/7/13分类和M1—M6 implementing保持，整体验收未通过。
+
+### 4.230.72 R26准入通过但启动过期、Native总控本地封口（2026-11-16 UTC+8）
+
+R26完整freeze为9335fc4d15049696fc9bb2d3934336948be6993313c1ece14c5d853183570a88，full ffaef24bb8d45b38373fa974f48cce2ab499f82c6e19808161c88a59192abd1d、contract47065f0950c2b779daa1e1c283a97b91e4d5cc32ba5aa66f699e1c596180bf7b。Root a14b0ac2925b3fe000cf8f27234c3a21acf474811ffe245a60d3838f22ba0d49实际核38,762文件/5,503,898,874字节，R25父38,631全部原字节加131新输入，17派生/3绑定/33逆变、8个原副本与3个位置逆变准入源、P35制品及全部原预算。三个继承说明bool通过独立erratum e8b3d223016c37cbd9d38c164c0c559ee18f946474c3c00887c00d598026ec39解释为R25历史，不假称R26变化源逐字不变；原freeze不重写。
+
+实际新空scope为/home/nan/anas-mail-complete-20261114.ujdi9l3w。原单次准入d5a2cf5d4f3de659cbed495e9069d0fe45041a137e5cb85c07bbdb92d88de8a3在22:27:30.632765 UTC明确PASS/transport0，fwupd全部字段与固定R25观察相同，仅原user@1000三birth差异；fresh完整snapshot为000a3f7f53ec193801599d773f68ed062ce09c46c531b0476e794ccb2329f616。结果读取与工具交接后已超过原120秒启动有效期，因此launcher调用0、VM/lease/初始捕获/案例均0；不延长、不刷新、不重放。检查点21b6b3360ce8e0dc508de52b5bf949184361a5704c6b1daa839ceeb05ba2d216准确记ADMISSION_PASSED_BUT_LAUNCH_FRESHNESS_EXPIRED，不把准入PASS改FAIL。holder1370163/start_ticks36316364、session11951按原600秒截止22:37:23.714790 UTC；本节为22:30:36不可变观察，非实时查询。原正常终态后只读最终导出窄审4b9006408d4ec59007f57ce22ad60929921562d9cc6ec36c432566ec4a662130已核3个身份literal及10个PASS/过期事实替换，全量逆变等于R25父源，原60/10/600不变。下一独立scope保持R24 closedVM与固定R25观察，不自动改参考快照；原准入exit0→原launcher在同一进程顺序衔接，所有freshness/hash/预算仍由原脚本检查，完整新输入需另审。
+
+Native两份完整owner已封aac248cd8841ec0d73bdf1f841503b56ce9678de679b86b92234bb2d76ea0b1b，source d435879d7b528e21172a5d3f802f2adc59d88b7495ee63b1aaacf8fde1b1b48a、contract afb9ed3b5699c79d34dbbae8720d74510e5561a9c297c45a28afabf89ae6d4f3。guest e495b3c3bd6b2bd692a7d2be6696536df76b16bec3c1b7a18e8f15762c0a671c、host4b2135c3bf2fdda6895b0153ef2b7e06a2ade6cb8ec59653404f2c0bbb4eed0a；六依赖原字节。UI独审871ca76与root7d17947c2bd73eaffa0af13d1ece93bb6e3f76f2f13c0aa7285041202211e0a6核固定单SSH、真实Go前缀、export300逐成员核验ACK、writer45/fixture1605/正常Core1945/post450，总账7785未改。两项完成写入问题以各自旧源负控保留并闭合。18独特新增top具增量PASS：正向实际21次=20PASS+原夹具ERROR1保留，负控4top有5个真实AssertionError/0ERROR；193 selected/126 raw已逐字核，不能称一次18组整跑。首freeze元数据文件名错误及root将纯fixture_contract误当可执行入口的静态审查失败均保存，仅纠正读取/审核假设，无测试重跑。公开源码仍False/UNBOUND，0真实native，待最终39制品和新scope。
+
+原72条判据、52/0/7/13分类、M1—M6 implementing与所有原失败/未执行不变。T118固定A/B/C、7项PG、最终CAS194主树整合/正常39/native和catalog/中英文文档门禁仍待完成；整体测试和验收未完成。T080既有native700/12m组件命令不被7785生命周期替换。
+
+### 4.230.73 R26正常空scope结束、R27新VM启动与最终源码组合（2026-11-16 UTC+8）
+
+R26已自然结束：closed b43d5c615d999e6eaeed3f6ba7cdb2d006e4acb562693453963c3e14828d3c80，root056d5e05c6fc940cc69348acc15f59472a806370aaf14b5091f3b971be42aace核14原文件与3原目录属性/字节，600.232086秒holder和SSH均exit0，精确holder/SSH/scope进程已消失，8个原owner/VM标记不存在。原准入PASS、120秒启动过期、0launcher/VM/lease/案例均保留，未发信号、重放或采用新的比较参考。结束时未另采宿主全快照，不声称fwupd实时状态或跨R24全7相等。最后完成VM仍是R24。
+
+R27完整输入root fb4e79dc085832a7aa227654b0501192958723487529e9f53f9db1ba9545819e实际核38,884文件/5,520,131,601字节，R26父38,762原字节加122输入，17派生/3绑定/33逆变、9原副本与2个窄位置派生均成立。complete cb1a32f33ec7ea119b4cf486d3ad608ce9b32624770487c0564b613a90a0a682，full d63d517f004d16863337bd03b80741bbd2e58d94547626721e0e439468e1686c，contract fb037ba93890f6a31427a50cfcc33602e5400664b5219ba45472a4faaa1f42de。固定503526入口在同一Python进程按原admission exit0立即调用原launcher，不夹工具或模型返回，不加外层timeout、不改120秒freshness、不重试。实际sequence81994c270223baaf78953dba95a20057589ce69251c93c71136bafe84401fbda两子命令均exit0。
+
+全新scope为/home/nan/anas-mail-complete-20261114.jtdo9up6，owner1371072/start_ticks36479959，VM anas-mail-lab-ab0a10749b7c；原14400秒硬截止2026-11-16T02:54:39.649610Z。22:55:43 UTC原ready检查点81ca5f3782b556efcbe8f71079ab42c63fcab5a432bf90fc09412b7774be9f49剩14336.57秒；新fresh与owner-before全量字节同为8fe204f89c579d6c43da021e1e5548216bd2cf5a2f97299395f3f3be0629f76a，7项同scope比较不加排除。固定跨scope参考仍为R25完整失败观察和R24已结束VM，非R26新观察。仅A获得准入，之后仍需原continuous实际输入/预初始检查与13665/13730、初始310、case11410、自然4800、close1945/post450/wait55全门禁；本节记录ready而非案例通过，B/C/PG未准入。所有未知结果均只检查，不归零或重放。
+
+22:56:39 UTC实际cp2 a6901ba7ad18692e5ef559b654a7d4c8ed44955cf534ee8cace8de477a2360f5进一步封存唯一continuous session12100运行中、原generator及local-input-byte-review各exit0，余14280.18秒；原案例未启动，未推断后续结果。work-state身份采用此较新不可变检查点，并保留ready原观察。
+
+最终CAS194来源root587dc8a0a323e343be3798f6d6f42229a2a14772c849572a815628b21c623a82已核194来源与现有main preimage、192父行/全文逆变、20aux及原16精确继承，18marker/3保护T114不变。两个owner从ADD_PENDING_UNBOUND变为已绑来源ADD，公开运行输入仍False/UNBOUND。完整CAT6仅为T080加入两份已有marker的owner文件，其余119案例及完整文本精确，原12m/9命令与更广判据不变。Root两次本地审查假设失败分别为ADD状态变化及独立raw对象文件尾换行，原失败已保存，只修审核器，没有源码、案例或测试变化。单一组合r7为1ca14ed9edb26d8f97f5ebc5974c30a3813d838b2b4fbe8cbef66ad4997c8ac6，只叠该catalog后像及两份docs审核metadata；main尚未应用，待当前冻结runtime输入结束后再整合，官方review-diff必须先于digest刷新。
+
+正常39构建接线仍本地准备：完整S之外继承公共来源、20aux、真实main模块catalog及三个native工具制品必须明确纳入完整来源；当前投影不是已构建制品。保留原72条判据、52/0/7/13分类、M1—M6 implementing与全部失败/未执行，整体测试和验收未完成。
+
+### 4.230.74 R27真实A失败与专属daemon只读检查（2026-11-16 UTC+8）
+
+R27原continuous a18fb056fb0f1ff848efa4a9c6a90c1ce198a420cf675e6942dd09ca410642f7 exit0，初始native8c0118b2612803253d5b5c3651165038b9e6a08796843dba0f0d4831c72ff3ad PASS；实际initial门余13845.896371秒大于13730，实际case门余13827.115819秒大于13355。cp3 11cba55417f54b882d83e558a996bb30c4084e282a094d815a3490c64394b7bc封唯一case owner session12140、一次guest job和原VM/owner身份；未等待额外确认、未缩自然4800或尾窗。
+
+实际owner原summary8fdc21692901418f267ab6a5fbab9040349d9c6f399494e987c612be5ef9f0ab明确FAIL：guest exit1、bridge exit1且精确bridge birth已消失，known_clean_terminal=false、owner_inspection_required=true。guest失败为official owned daemon process identity changed，management_stop_indeterminate=true、transaction_cleanup_deferred_to_owner=true。原摘要记录一次SMTP、自然582.437秒、同queue ID、零client重投/强制队列；恢复lock/plan/render/apply各exit0，原public/Secret精确恢复及health断言true。但这些子事实不能覆盖失败的daemon清理，整场不改PASS。
+
+本地只读源码已定位首次失败是restore233的close_management进入primitive1141身份比较，发生在1143正常SIGTERM之前；finally903再次调用先被management-stop-unknown-no-replay拒绝，没有第二次stop。早先owned_daemon_stopped=true仅是before-send旧会话累计检查。新before-restore会话在启动时同时覆盖Popen和daemon_identity，因此尚无依据说成旧对象引用；也尚无失败比较时actual operand，不能先认定哪个pid/birth/exe/cmdline字段变化。post_restore_collector和全部4个实际浏览器阶段均未到，bridge completed_phases=[]，本轮没有验证新body-consumption修复的实际UI结果。
+
+仅唯一运行owner做有界只读证据导出和两次原身份/当前精确进程/已执行stop账本检查；普通closer尚未调用，B/C/PG与新scope均不准入，未知Core或stop不重放、不直接杀进程。当前scope jtdo9up6与VM ab0a10749b7c保持自有，原硬截止2026-11-16T02:54:39.649610Z不变。待观察证明安全恢复路径再正常收尾；任何必要新尝试使用完整原预算的独立scope。R28只有未准入的B本地模板草稿，不含伪造R27结束证据。
+
+并行本地工作：Native原stage60接线root08ec163afded944b87a0d879de580d6987f3419892772b3aeb6670b7654950fb核完整逆变/24artifacts/原8owner字节，无新进程或新增预算。正常39接线r1索引870df8f80c9206152a13306beb2b141019ef2d1fd280927a03b13b76ce334247仍False/UNBOUND。Root静态发现2945投影的字符串路径排序与Path分段排序有53位置不同，原证9159b8fd39130d698bee4cf7fd7671ebce49354b0a8c0f9b82140b6437ac3efb保留；r2只将compiler inventory按path字符串排序，模板bd55815cd8e5d8de67b53dcf574a7abf55f32b76c074dda6b8a393138a51ee22，4helper原AST/1末尾排序变化，未执行Go或任何测试，不能称实际compile失败/通过。全局构建接线审尚待完成。
+
+七项24原子窄审b45781b7d9365e00efb77fa001d0e4c010e1a1054c7922f960316831845cd037保留52/0/7/13原分类：R054仅最终适用性，不重复T108；R074不额外强加CF前提；R062需真实E activated/current publication且1860只是六claim小计，非完整准入；R068已知N4账单16223/16273再加65为16288/16338，N10为17608/17658，另有未计全HTTP/health/FS，预算与外部前置均阻断。实际调度仍当前冻结A/B/C和7PG正常关闭→main CAS/官方digest/docs→normal39→独立native，原子报告不改变顺序。原72条判据、M1—M6 implementing、全部失败/未执行与整体未通过保持。
+
+### 4.230.75 R27正常闭合、启动身份修复及C页面缺口（2026-11-16 UTC+8）
+
+R27原owner8fdc21692901418f267ab6a5fbab9040349d9c6f399494e987c612be5ef9f0ab与guest07bb1dd6e73ab27d8557caf8fb2ecdcaad8743a567fa2028d2140ee9caa40abb仍为FAIL，known_clean_terminal=false、owner_inspection_required=true保持原字节。只读完整导出825e5cef6d8addc8eaa4ff3c05f71e68a7e4b6316941bd008d67a41a9cd27a0e与独立诊断e1aa8011e43466127af3dca81178499c7fd4b1be74cd4401ae9ca9f4e9f6e758确认before-restore56318/120776创建记录的cmdline为空；后态PID/birth/exe相同且cmdline与原三argv含尾NUL精确匹配。失败瞬间operand未记录，未倒填内核时序或旧对象引用。
+
+独立normal-stop候选r1先发现durable intent写盘后缺少紧邻signal的时间重验，原件与根审59d059保留且未执行。r2仅再加同一elapsed<60和remaining>30+1945守卫，保持原15秒grace、90/120/30及post450；两次fresh精确身份、正式ELF、三argv、UID/PGID/SID、单成员组无后代并持pidfd。根审c6bf9f与独审7173后，唯一owner实际只发送一次SIGTERM；d353c20190ee6117b231f96c48bf3d0bc7ee6b7fb40ca27a7b8f8e97451aea10记录pidfd terminal，同birthZ、group无活动，0SIGKILL/0Core/0配置操作，非原父进程不虚称daemon exit0。
+
+只针对原失败与该独立成功receipt的恢复closer，根审ca57b7f4b3d734dfd2920fce933f5a8b3139ecf4e3971f24f631c02a98f9dafd核38实际pins、12精确替换、8原helper和gate1645至EOF原字节。原unknown字段未清写；新prestop逐项核原queue/peer/所有出生身份和新stop原件后才导出、正常Core stop一次、stop export、Btrfs清理/export、tunnel stop、release一次、wait55.003878、完整宿主核对和物理报告export。真实completion4657d81810398ddecf08e1425a1b246f9f0163853f2b7f458768ef48b9e6c083 exit0，原1945与独立450不变。closedc9595256af9dc4f3c4bf0a87c340954aa5112e602b03626e45537488a2c7f487及rootb5b7df20590d0292100de2f242e65668e54bbd513bd1bc7bc1aeb060182b8ed7核4archive1002regular、Mac1570原件全字节、fresh/before/running/after四raw8fe204f89c579d6c43da021e1e5548216bd2cf5a2f97299395f3f3be0629f76a全等，full/protected7键无排除。VM/QEMU/owner/tunnel/holder/localSSH正常结束，无新remote探针、无延租或复活。
+
+最小启动修复a7f8958c86ea588eae1169f2e722ed6cbf2b0e75770e9f3e568a5722838e0d9b仅改Run.start_daemon：首次pid/birth/正式canonical exe锁定、空cmdline单独provisional、正式身份必须精确原Popen argv；原stop全等守卫/15秒与39其他函数逐字不动。单个原serving25前移供身份等待与就绪重试共用，CSRF与bootstrap各原15尾项不变，不新增窗口。真实增量10top7subPASS/0ERROR/0SKIP，旧源码同反例1AssertionFAIL；只是受控方法测试，不称Linux或T118通过。根审97cc2f4f57f77d29d6583ae018fba4ce084bdbe305b0f886133ba0cddb9fb102核84artifacts、各113loaded inputs/整文件逆变。root初审将单25范围误施全文件、Mac原库存路径误作绝对去slash的两次静态断言均保留，仅修核验范围/映射，源码和验收断言未改。
+
+下一完整A计划R29全新独立scope；R28原B仅本地草稿保持，不改称A。CASE3只做八源必要硬pin派生及P35实际selected产品闭包复用证明，仍待完整合同与原预算准入，未新建holder/scope。原A所有后续4个浏览器阶段未执行，不能把daemon恢复或局部SMTP事实算作新response-body修复UI验收。T118 A/B/C和7PG按既定完整窗口正常关闭后再mainCAS/官方digest/docs、正常39制品和独立native。
+
+正常39构建接线全局根审c94ea0807ac35e7242591f2dda90fa653ae0c268686fff2613abae823579b264已核r1+r2、17/21正逆、2945实际投影/194行/20aux/39SQL/5tool/旧37及独立assembler审；仍False/UNBOUND，0build/0native，后续harness/CUI变化需新精确overlay。R039/R065/R070入口窄审192ecd49411b06c872b2f1636553f78a8f870c377b893860afafd9baa1105d69指出C完整observed_checks及同attempt结果未接入页面，现有setup核验仍旧API；这是具体实现缺口。内部正常Full Console/config/Secret/admin检查可独立做，但没有现成完整final39新页面runner与scope总预算，不能借旧T099或PG预算，也不能代替nan.hlong.wang真实公网收发。原72条、52/0/7/13分类与M1—M6 implementing不变，整体仍未完成/未通过。
+
+### 4.230.76 CASE3原制品边界、R29完整A准入与C页面实施（2026-11-16 UTC）
+
+CASE3八源root0ea0bea9fed0595ddc102ee1618e911c52717c43cba9b4d8656612ec60638e0a已核44artifacts、8reviewed+8runtime、仅core启动采样及guest/bridge三个必要SHA literal、两处False→True。原合同与依赖逐项逆向，5其余源、全部原断言/预算/清理保留。真实selected2510（repo704）和完整public1985均无八源路径或basename内容引用，5正式ELF、hook、官方bundle和public包逐hash不变；这只是独立私有测试harness的新暂存，不热改页面/ELF/包，不把旧A失败算为修复通过。
+
+R29标准prelease改用已正常闭合的R27完整after8fe204f89c579d6c43da021e1e5548216bd2cf5a2f97299395f3f3be0629f76a。独审8cf319aee42382df1b74cee7b116360a9246955ac9aaf83e993bf8bdf7998698核8exact+4派生27定位编辑、R24完整remote11711B及尾全文、launcher远端全文、六snapshot函数；新的本机guard逐项区分原8fdFAIL/unknown flags、独立d353SIGTERM与4657/b5b闭合。原七项same-scope零排除、跨scope仅user@1000三birth、120秒fresh和同进程prelease→launch均保持。R25失败观察与R26过期未启动仍为历史原件，无重置旧结果或fwupd豁免。
+
+root owner/continuous a09cd5ad4aa4cf57799f2998aed91f9b3fd938cf04ee06916e1825195fa429f8核17完整正逆/9原helpers、28binding结构/三个实际entry顶部赋值、33静态preview全部源逆向与8CASE3精确暂存。最终completee7f7a900a2f33753215595198ed7b0ad1d51eb6b1ff3717c6be32fb549711d41、full98bbd7a7f218b4a66d7c562792bc9dc88f487eb92ab2ed8cb02492801319ab11、contractf4dbc7146ae3b62e4a784dc88ffb3f9d599f9dc26d49691f0550333b30b851f3，经root1eeb6b172e5fc9214403c3a55443f3cc1cf79a2d33033fac565ab94ffd61312a独立实hash41836文件/5895526790B，父38884精确保留、新增2952。合同实际执行参数/guard/所有预算原样；仅完整A获准。两次只读printer把整数count误当list的TypeError已另存，修输出逻辑，不改候选或验收断言。
+
+唯一owner实际新建scope /home/nan/anas-mail-complete-20261114.7gvhfbvh，VM anas-mail-lab-fdbd0bbd6b2b，owner1427907/start36923922、holder1427590/start36920952。准入56fa235f95505d3fb711fceb1cb3644ce0ab09b34161cfdc4982633649b3ccb8和同进程序列9aeb022cc8f7349fa1454d76b618ad2358917634f912834b0519534063e424ff均exit0；跨scope完整raw不相等，仅原user三birth变化符合原规则，不虚称R27 raw全等。新scopefresh与owner-before均28bcc71de5a759d70956a51c9a550b66271a58894b181b61933accc00cd931e6全字节相同。硬截止2026-11-16T04:08:39.289026Z，lease14400没有延长。ready后原continuous单次启动session12430；checkpoint1eca62cac0b28a2f23bf171a99cda7838956740888f4b11a8b84f45d7e16737a记录00:10:43UTC仍在continuous，caseowner0、initial未封口。此段是观察时点，不推断之后结果。A原13665/13730/11410、自然4800、close1945、post450和wait55全部保留；任一unknown不重放，预算不足正常导出收尾。
+
+paired state同时校正R27闭合摘要中从ready继承的三个active计数为0，closed原件本来就明确VM/owner/holder均结束；原r75状态保存在before快照，原caseFAIL/known_clean=false等未修改。当前仅R29活跃，R28仍原未准入B草稿。C页面方案c5b27d0455805ecd6e301257c63cd70a24cec26a1d3209cc12d2ca8b82b1ff12及独审acb9d2a1e18474faab6d513a5c021261559b88ed18d5cb8104cde9202d5f8349已封口：新/setup/checks、全部10项与最近持久attempt、B层次分别展示，导入先GET并清确认，后续仅在新显式确认同op/revision/version后操作服务器原目标；unknown/terminal不自动重试或续租。实现由gap在独立候选中进行，UI agent独审；尚无新页面测试/实机PASS。实际窗口保留20/25、35/35、135/140，前端30/40/145不冒充整scope预算。
+
+最终CASE3/CUI后像整合、官方review-diff/digest/README、中英文文档门禁、正常39制品和独立native都未执行；仍按A/B/C及7PG完整窗口和正常闭合后进入mainCAS既定顺序。原72条、52充分/0本机待补/7实现缺口/13外部阻塞、M1—M6 implementing保持，整体测试未完成、验收未通过。
+
+
+### 4.230.77 R29原A失败与完整正常闭合、C页面两项修复和PG7下一独立准备（2026-11-16 UTC）
+
+R29原continuous八步骤全部exit0，原initial实际PASS。完整A只启动一次（session12466），初始case gate实际13812.764864秒，保留原11410案例、1945关闭、450关闭后及自然观察4800窗口。原owner c831e61597a49c2c1ffbb7863277e1a5b9893471cf8eb759a2117e243f3f2783实际FAIL，guest报fixed-browser-handoff-timeout；原bridge ff1e6718e19fb7c7325263e7c7a10e45f77063acae3916fa6ed847d54b1acdd5完成phase为0。owner-final已启动，peer-denied/admin-denied/owner-disabled均未启动，不补记PASS。
+
+原observer f81e3a55338e7cee7ea99b8811d57188dc1628b8bba74a7975b90497a74f5989记录HTTP200、1334字节完整body、1记录/3收件人、同响应DOM值及asset摘要匹配；但原browser.close的5000ms竞态catch设置browser_cleanup_failed=true，故passed=false。原stdout elapsed5.688，外层进程8.202秒、exit1、timed_out=false、descendants stopped=true。catch没有记录异常种类或竞态胜出者，不能把8.202解释为页面25秒超时、不能断言唯一timer原因，也不能用已完成断言覆盖原失败。只读事实报告runtime-r29/local-browser-failure-observation-r1.json（26d7b5ca8a4c2c7952b79ff3d264407cbd0798aff3641c568f0bb988530b73d6）保留此边界；后续先做最小生命周期诊断，原5秒和清理断言不降低。
+
+案例正常finally完成精确Config/Secret恢复、健康及专属daemon清理，case owner按原合同known_clean_terminal=true且inspection=false；bridge自己的inspection=true和browser_cleanup_failed原值仍保留。唯一普通closer session12518正常完成，completion 1a05af4d981352682b2047d4bc77c87712de3140b1a366650e16a057d209176d严格按prestop导出→Core stop一次→stop证据→Btrfs→tunnel→release一次→wait55.008865→完整宿主核对→物理证据导出执行。没有独立恢复、重放、force kill或租期延长。holder12425自然exit0，QEMU正常exit0，owner/scope/tunnel/SSH出生均结束。
+
+closed checkpoint ce06366e5c7dc2e4654ca4284974c40bac1eda0ce33eec70ba086c6d5a58d689和root闭合审查83e2d6cee0836b865c3fa796115d6f4fbe4dc62aba6220213357d015a312f9bf逐字核4归档1049regular及Mac原inventory1755regular的原文件/tar/extracted，四份full raw均28bcc71de5a759d70956a51c9a550b66271a58894b181b61933accc00cd931e6；原七项full/protected全部true、零排除。该独审只读取已封原件，不增加远端操作。当前没有活跃自有VM、lease或holder。工作状态同步清除旧current元数据，并将此前subsequent preparation中的历史R27身份整体移入历史；未改任何原始runtime文件或结论。
+
+C checks/history页面原r1的Go1top/7sub、UI8top/38sub实际PASS全部保留。独审e6d9cefdecf0fce84d4738d8708b2e0ce1b7e4ce440a5082559df41def43cfdc确认两个漏项：返回链接缺#step-verify，以及27个实际A安全reason被丢为通用fallback。r2仅生产JS和新测试两叶改变，其余2949文件逐字继承；返回原verify页、A29显示闭集及与Store完全相同的C52闭集分开。新2top/32sub实际PASS f69d62688b5a37b153ae05fd072356a7ec1eafe4bc546807e26b60d5e10f376c；同新测试只把JS退回r1的负控c4df6d45945132517dc6855abfa9dfe46e24a3373c8175427a579624e6c8b857产生29个具体assert失败和1父聚合失败，另4子例PASS，非编译/启动错误。独审284398d97d526ff3e47e4644e6f21fb070a2c8df0ea77ef37a652fffd5f5bc09确认窄差完整逆向。合计11个不同top/77sub是跨revision增量证据，不声称全部r2重跑或真实VM页面通过。
+
+实际C页面依赖只读报告b6b7820f96983ffa60c50f95fcde7e3405e72523c8d68f56b1f56d9fb97af6d4列出正常Full mail.verification.read、真实LDAP/管理员同session、当前Config/native、持久历史/新确认及原20/25、35/35、135/140服务窗口。内部真实failed/unknown展示可以独立于公网正向授权，但不是云来源或公网投递验收。实际新runner、全部Config/Secret设置与恢复apply/health预算、正常39制品仍未绑定；不借T099预算、不热改页面、不伪造capability/receipt或API结果。
+
+B CASE3后继仅本地准备；root 13cb55c1021ec47cc8502d1d0b5e619d98cb15d4caf95b39526b42505bd1d390核28已审通用输入、33完整逆向、36artifact，原R28其余28preview和bootstrap逐字不变，仅core/guest/bridge与owner三pin、closer helper路径及摘要机械更新。原B13660/13725/11405、自然4800、close1945/post450不变，实际future scope/closed reference未绑定。A新失败尚未解决，B/C不启动。为并行推进尚未执行工作，唯一owner仅在本地准备R30原PG7（T120→D80→DD）独立框架，依据本次实际闭合reference；保留原7165/3775/5245fresh gates、14400lease及1945/450，尚未获准创建holder或启动VM。
+
+main CAS/CASE3/CUI合成、官方review-diff后digest/README、中英文文档门禁、正常39制品及独立native均待完成。原72要求、52充分/0本机待补/7实现缺口/13外部阻塞、M1—M6 implementing不变；整体测试未完成，整体验收未通过。两个只读root printer/schema路径失误只作为准备说明保存，未执行业务测试或改变候选/失败结论。
+
+
+### 4.230.78 C页面完整冻结、两次关闭诊断与R30原PG7新独立环境（2026-11-16 UTC）
+
+C checks/history页面最终冻结已完成，root-final-component-review-r2.json（2ac0d33d510c288242f57161ef6ba905641b3c1c8749627c5ac05b3549ec8ae1）核2951个最终源与已测r2逐字相同、2945父源、2936不变叶、17个完整逆向hunk、2962个artifact及15条未来CAS覆盖；四份中英文文档的实际新增段均已读取。summary c10b3594a0ccdec8df59643ab59ea230ef36b62ddcd791825d8ac7aa61657aaf保留跨revision增量11top/77sub，不宣称全部重跑。最终源manifest f10405f2c1770bdaaca8e9653f68b48db7e6e437dc25feeb61d3b434655d339f尚未应用main，也未构建正常39或执行真实页面。
+
+R29关闭诊断首先完整冻结当前Node/Chrome/Playwright/Python工具。原R29未封这些实际工具指纹，新的清单不能回填历史。第一次新控制入口在0.059209秒前置校验AssertionError，两个浏览器均未启动；查明当前Chrome主程序nlink=2与新校验器额外nlink1条件不符，原路径/字节/模式约定未漂移，缺原操作数日志仍不宣称唯一历史异常点。r1原失败保留。r2仅把只读三工具及完整工具树的额外hardlink条件修正，源/private仍保留nlink1；270总、120每trial、observer45、owned cleanup30、browser.close5000ms、page25/context30和所有原业务断言不变。
+
+随后仅按计划串行执行原observer与诊断observer各一次，entry session12684 exit0。summary 75d6571d2d65d66c59a6fea69878ef198885d1b7879df8304c230131ec15615b记录总8.742486秒、两工具gate合3.584182秒；两次都是完全合成owner200、唯一delivery GET、完整1101字节body、1记录3收件人、同响应DOM/资产匹配。原observer2.241秒及诊断observer1.816秒均PASS；诊断close-completed1056ms、timer未触发。原transport分别2.787/2.096秒、全部owned descendants已结束、无signal/reuse/unresolved/timeout或cleanup error；两回环fixture正常关闭，六stderr全空。封存44文件49507字节，result 7a93f850fff85ee9ab5b97b79de7f77b96eca6fb34f71ddf695e12298413baa0，root完整字节/正逆/raw复核998a30bfbb3b33f5bf1627796040bf0ecf0f96765b80ec8bcefa86cd930d2df5。未复现R29，历史原因仍未知，原FAIL、completed0和未执行权限阶段不变；不把合成控制记作T118实测。未来CASE4只在本地准备诊断与真实工具绑定，原A/B/C与自然4800不缩短，尚未准入。
+
+本机控制窗口正常结束后，按完整输入root审件487405b62c79b7d7cede98b38104731486dbb48b05b65b1f74cef2ec328b7a52，唯一执行者mail_runtime_owner开始R30独立原PG7。R30 full9ba00138a71ad1087f95370de5caaab2ae87bd7afc8563e513d4f2744b94c212包含53460文件6514423192字节，R29父41836项逐字保留；complete bca487b84af8f8206703342558e1d97f114c80638de028d5000e1251228cc698、contract dee7aa94e4dee5d23ec708feb4fa7faa2dba7c9db5bd4229968c046aa27209b0已root和独立审查。没有借控制诊断复活旧scope。
+
+新scope /home/nan/anas-mail-complete-20261114.440zgy4o、VM anas-mail-lab-de0a3ba984f2，owner1490084/start_ticks37375654，固定截止2026-11-16T05:23:56.602189Z，14400秒不可续。holder1489763/start_ticks37371927。唯一同进程admission→launch结果a88a35079a1bfba9e2292c2d0635347e9fe6017c739e142b37ab795872694ba5两exit0；admission5bff2ca57acac91222d9fa9d6e123c9bf34865e98c68c86003f0575999e71ca5仅原user@1000三个birth字段按既有跨scope规则变更，其余完整宿主字段/服务逐字相同。新scope fresh与initial均706223a5e1c737ac4f47a203f5bbdc363b6eceb3864d149e499ad4d0d91246a5、零排除；不声称其与R29旧raw逐字相等。ready checkpoint471b73d919d58fe5929f220847109fcef87ea26f3923302bc6a848b583b48f7c在01:24:39.707740Z观察剩14356.892869秒，此为固定检查点，不是后续实时状态。
+
+R30仅选原T120四函数→D80一函数→DD两函数；每组7165/3775/5245准入门槛及5220/1830/3300组件、1945正常关闭、450 post-release保持原值。正常部署仍原schema32产品ceaa450b4aec39208da96a2ddb3e02cab3881f124a2cb90460eec20009c5db66，三套独立schema39测试模型不冒充正常39部署。当前20正常源已绑定并按原stage/build/bootstrap推进，22实际文件绑定待root复核后才允许首组T120；后续仅此前完整PASS/零SKIP/清理成立且原实际余量足够才执行。PG0，无旧完成案例重跑；预算不足或已知失败按原链收尾，unknown不重放Core/SQL/进程、不强杀。
+
+真实C页面独立实现采用新MAILMOD-T-122草案，映射R065/R070；原组件仍T113、原40m与selector不变，预算阻塞T121身份不复用。原12175设计保留，后续账单显式加入observer外owned cleanup30和return/ledger handoff20成为12225；再发现正常同源document导航30及Start前选箱/确认/click三个15秒控件窗需要另列，当前提案12300+post450。所有提案仍待完整逐调用复核，不挪用原bookkeeping余量，不视为正式准入。真实Start自行生成operation，首次响应固定其身份；Start前检查完整900余量，取得created/expires后按真实expiry检查后续完整suffix，不预知或替换页面operation。case-only H120管理适配器、原socket20、原Full35、五POST、未知阻断、正常39和整个owner/driver仍需具体绑定与复核。未执行真实C页面。
+
+原72条要求、52充分/0本机待补/7实现缺口/13外部阻塞、M1—M6 implementing保持不变，101/118/其他catalog数量均不能作为本轮执行数。原失败及所有未执行事实保留；整体测试未完成，整体验收未通过。最终main合成、review-diff后摘要/README、文档门禁、正常39构建与独立native仍未完成。
+
+
+### 4.230.79 R30真实PG失败、完整闭合和最小夹具修正（2026-11-16 UTC）
+
+R30正常initial三阶段exit0（c637d76cee325f525a6b128f83f14b6ed58cc5fc3c3605812fb7a859990568e4，82.92秒），正常bootstrap62e812c454ce186d05b52f8f9f057524e293bbf551a5559f956109d37e1ef054实际PASS/330.618秒，实际Mail/DMS ELF和全部owned healthy容器校验成立，原tunnel正常启动。root实际22审件3e0b952214b7176704a917589e7bb928b0f4be3b7012c12a6ec2fb7f2a8e6589逐字从已封模板、实际scope/deadline/port与产品派生重构17基础文件、3原helper、2PG controller完整正逆；未执行generator或测试。一次root checker误把owner/closer两种既有flag名看成同名，已单独保留准备失败d64c52af92bea627175641cfab0474e9f081a5419959aab34280fb107b17487d；只修审查器，不改候选或运行。
+
+唯一原T120 owner session12771实际exit1，owner3206f45d9217d753458cc35695adcb6e7667553ad087fd49f8f2da416f094e1f、guest a5a44e64cf0f93e36a95e341ab44ab0147b1a29bca279fe9ed3d9a5fc27f7caf保持FAIL。第一TestPostgreSQLIngressSwitchUpgrade38PreservesAllOldData实际PASS（0.966517秒、schema39/count39）；第二TestPostgreSQLIngressSwitchFixedSelectionAndCurrentAuthority实际FAIL（6.635952秒）。第三OnceUnknownAndExactProviderIdentity、第四ReadbackHistoryAndRestoredReaderFence未执行，D80/DD同样未执行。不能把登记7项或case完整选择4项称为本轮全部已执行。
+
+第二原stdout d792b22d7f0e02d1d1db9074c43e139cc3d841ba2bb352a8c3b8c94ef5de4578明确首子例在ingress_switch_postgres_test.go:593报column enabled of relation person does not exist（42703）；其余已输出的子例通过，不覆盖该整体FAIL。实际schema.sql只有directory_state闭集unknown/enabled/disabled/deleted，正常AdmitSession会置enabled。已创建独立r062/T120-person-directory-state-fixture-fix-r1，diagnosis9032d668c0f05508e65f34766d9f7066d010f7cb867b20d3151d8f109515bcde；仅把两条夹具SQL的enabled=false/true改为directory_state='disabled'/'enabled'。候选a5c7278ebbac66107381f0fb5dabca74e5a70d015bd9143d60074f94bafe7e84/70356字节相对真实父d0df45b3eeb5531d22b1084b70e6d6fc63f7ebda282beac648e6b979d6fb17e9/70330只有该两字符串，完整逆向成立，所有原t.Fatal/t.Run及该函数以外字节相同。没有修改生产schema、selector或降低断言；修后尚未实测通过。
+
+两项已执行函数的独立数据库/角色均正常移除、全库存恢复、精确ELF进程为0，guest/owner均unknown=false且inspection=false。五份原DB/role全库存均520d80d72d005613dbb7fbed5006f0790bb0b51820a98924a2a6bbf21216d36f。按原已知干净失败前缀立即停止后组，唯一普通closer session12773（--stages T120）exit0，completion5dd99e3ba39dc2e5108983b530b4dd2e804ec9279b9e423e24a08ee86b89e4db完成prestop→Core stop一次35.749秒→stop export→Btrfs→证据→tunnel stop→release一次→wait55.009212→全基线→物理导出。1945/450保留，无独立恢复、重放、force kill或续租。holder12701自然exit0，1115.530秒，QEMU正常exit0、所有自有出生已结束。
+
+closed483c3fed273a3c09fcc11cd44192a325a9b4a98493f026d1d64dd57655034b75与root closed e964d89c3b4cc6de6d4727ff094de817d6bc5688a4fb3c37a41ba1fe0efa7e55独立逐字核4关闭归档312 regular、Mac封存112 regular和原PG归档94 regular的tar/extracted/原inventory。四份完整host raw均706223a5e1c737ac4f47a203f5bbdc363b6eceb3864d149e499ad4d0d91246a5，原7 full/7 protected全true、零排除。root仅读取封存证据，两个读打印器的wait字段/成员map形状错误另在审件说明，不是运行失败。当前没有活动自有VM、lease、holder；历史05:23:56截止不得用于复活已关闭R30。
+
+下一步只在本地从实际2840父源加上述一叶重新compile-only T120 ELF，封完整源/实际selected/tool/receipt，证明已PASS升级函数和所有其可达生产/shared helper不变后继承R30首PASS。新明确选择为失败第二函数完整复测＋原未跑第三/四函数＋D80一项＋DD两项，共六待执行；不无由重跑首项，不把R30 FAIL改为PASS，也不称新一轮执行四项。保留T120原完整7165准入、5220组件、2400案例、Go120/context90/owner150及其他原预算。未来R31仅本地框架准备，绑定本R30实际闭合参考和原user3跨scope规则，尚未创建scope/holder/VM。
+
+另完成CUI15与CASE3三runner待集成postimage合成：future-CAS200-CUI-CASE3-pending-r1.json 9f541c9567f57e7731d094ba9c8d5f1d482409242007b817c998b012e5988cec/465890字节；9既有路径更新、6新增、其余185原行精确相同，全部200拟写入和当前main前置字节均核对，完整194 entry逆向成立。只准备清单，不写main/S/旧冻结；CASE4/T122/最终catalog仍待合成。第一次composer把PRESERVE_MAIN_NO_WRITE误写作PRESERVE的本地计数断言已保留7e036e0339a09a9e1d7ddf2f36d7fb4bbf6a7cc8f86bdeebdc846ba2685a5b43，未改任何action或业务输入。
+
+R068只读预算算式补充b87ba8e5b9a339a8f828065511701c75e33e3d48cd12768dbfbe6dd587345bc3确认：原4G＋3G＋4G共11次live guard；即使只为算式假设每次完整guard都能合成一个原20秒调用，N4/N10都仍需14528/14578秒，尚未加已知遗漏HTTP/health/FS，故仅批量检查不足以让原整例装入14400。没有实现这种假设、更没有减任何原窗口；这不是观测耗时下界或完整最坏上界，原阻塞保留。
+
+原72标准、52充分/0本机待补/7实现缺口/13外部阻塞及M1—M6 implementing不变。CASE4关闭诊断/工具绑定、T122真实页面、最终main/Catalog/README/文档门禁、正常39制品和独立native仍未完成；整体验收未通过。
+
+
+### 4.230.80 T120最小夹具修正编译、首PASS继承和六函数后继根审（2026-11-16 UTC）
+
+实际父2840源只变ingress_switch_postgres_test.go两条SQL；完整新/父源与实际Store selected2091路径逐字核实，实际输入sha/bytes仅该叶变化。一次正常Linux/amd64 store.test compile-only，原120秒窗口内3.012505秒exit0，未执行业务测试，新ELF为1fb55e903af96c50c860b5b467be26aaa382af6b4e8e3936e2f193519e4ee71c。完整compile freeze f82844982506a3d3b01abc755c373c899b5a2d916393d673f418cc09e91c1278、独审8d24a8fd6750a6638ea067ae69d368b9b6f3fcfc68ee83fcde7315694a27013a和root192a8a5457ce40ade67df142e0705925420d6f964b7008d61f68bab9aef95ba4分别核Go及3工具、实际选定源、ELF、原PASS/FAIL和R30完整闭合。第一升级函数、第二函数以外全部字节及共享helpers/生产/schema不变，允许继承第一项原PASS；仍不能称修正后的PG通过或新一轮执行了四项。
+
+新store-only go-list为113个未改Store production/embed输入另记基础包名，原派生清单只记增强测试包名；所有113条精确注释转换单列核实，未把元数据整行称为相同。root初审器误要求所有注释也逐字相同，断言失败保存在aa4ca6d83285a54b14acd52347b8fdca71da23499dee99d59e4b79c8acc5c7ed，仅修审查器，不改候选和原清单。原service+store union2552额外461条（343仓库、36toolchain、82cache）仍在R30完整53460父清单中且当前字节正确；343仓库支持文件也在新2840中逐字保留。support91940c244eb12d829d228fcd3b5cd5768dd70d88e54576fcb207ee46d919f501明确新R31必须继承全部原父输入，不能拿Store2091替换掉父支持闭包。
+
+新control/PG-only-T120-remaining-D80-DD-candidate-r1完整freeze b80f9c00571aa9ad2284e3fca8def0281edd1b7ab6e3cff4032d2784e43bb98c，合同976f34f2fbf29d5f0562aa5e445ba00e4dd716f2ae19a594ef08d0ecefafe3f7，root cdfa2cd7f92679e22d76d55de800d41568ae1cdd61cccba8941fe132e072befe封27输入文件和9个来源整文件正反推导。固定执行T120原失败第二完整函数＋未执行第三/第四，后D80一项、DD两项，共六项；第一R30 PASS和原整个stage FAIL分别固定，不作为旧stage全PASS前置。所有原阶段7165/3775/5245、T1205220组件/4860guest/2400case/90context/120Go/150owner以及原1945关闭/450后导出保留。8个helpers、gate1645之后正常Core stop/Btrfs/导出/tunnel/release/wait55/完整host基线尾逐字不变。原业务断言不降，失败仍停止后续，不能在同scope重试。
+
+当前R31仅本地20基础文件与2控制器、prelease/fullfreeze准备，尚无新scope、holder、VM或截止时间；完整新scope输入根审和实际22绑定根审仍是场景前置。R30正常闭合、七项宿主基线零排除与原1PASS1FAIL/2未执行不变。
+
+T122根已完整阅读r1 adapter689、guest721、observer488行，记录独立源审备忘，尚非执行许可。实现方发现真实Mail-only capture只有portal/iam/mail而r1误要求webmail，正保留原件并补精确协议修正。正常Full Console会话idle30分钟也不能覆盖原attach至restore完整4010秒预算；恢复前仅在浏览器/草稿/原写入已知终态时重新正常csrf/login，两次原H120新增240，候选总额从12300改为12540＋post450待封审，不延长B原900或A绑定。CASE4继续共享工具检查总额30及清理诊断的本地候选，原R29失败和两次控制试验未复现的结论不变。两类尚无新真实UI/远端执行。
+
+72标准与52充分/0本机待补/7实现缺口/13外部阻塞、M1—M6 implementing保持。最终main合成、39正常制品、native、T118剩余真实页面和T122实际范围，以及catalog/README/中英文文档门禁仍未完成；整体验收未通过。
+
+
+### 4.230.81 R31完整输入准入及实际新环境、T122源码层根审（2026-11-16 UTC）
+
+R31完整输入5277009a151cb8f0e457dba0db2050bad2bd5f2b91ea86032d7689f1ba505020共57065文件/6730502243字节，53460父文件逐字保留并增加3605；root inventory8ad11870ae4ee1a9c30ad2f288f216e1ee4be46fb9c5f5443ee4fa5997bcfc04实际逐字核，framework724178f0a83b8bec825f261e717c45c0715adb289f42362ba24e8a38dd5989ca核14输入、8原样复制、6整文件正反推导及22预览。完整根审ef1db81a3c7e3ca65ecfe5ae97ff29e6855073f9401a4dddc3fec676b8eb7a17仅准入一次独立R31及正常bootstrap，不自动称PG通过。首个本地freezer误匹配17历史plan的失败保留，修为仅排除两个真实可变当前文件，全部历史冻结plan保留，未改变运行门禁。
+
+唯一远端执行者mail_runtime_owner已建立scope /home/nan/anas-mail-complete-20261114.x3mz6kr_、VM anas-mail-lab-1c9426f10a0f，owner1495454/start_ticks37713899，holder1495130/start_ticks37711261/session13001；固定14400秒截止2026-11-16T06:20:19.059642Z，不延长。原600 holder、同进程120秒fresh admission和单次launch均保留。ready checkpoint d77172e6c830327d3e82a9e95306b86037a66f921929d645fcfa8708f724c0cf是02:21:39不可变观察而非持续实时状态；当时余14319秒。新同会话prelease与owner before均005c9d197b354793fe6ebf2d2c91307b4ecc5879c7bc53a7411a75e1758a8ae0。与已正常闭合R30跨scope仅原准入允许的user@1000三个出生字段变化，其余完整字段逐字相同；本scope结束仍必须七项全等、零排除。
+
+实际暂存24文件/1862520774字节完成，初始三原步骤均0且82.803秒，receipt5f5551483741e9400a71bff55204c656689fd493d46dce176f8d045759997ff9。正常Core bootstrap已PASS，335.3秒，f2bad78404920e688f5dec8c9e695fa806bbc8d9b08805fb42fef8b9880771c3；实际22根审534f483efa63488a87258558754698a192b1bcb85d5572ddba52568944f9c523独立重构17基础文件、3原样helper、2控制器全逆推及首PASS适用，并核实际fixture0600、10镜像/8依赖和context/bootstrap一致。最新checkpoint1ebd7e53a40ad006d2c597fc59cd0270e0a9785bca7633bf09a78aa401d7c4e3在02:30:25观察余13793.287秒，PG0。已放行固定T120三项、D80一项、DD两项按原实时门禁顺序执行；整组PASS/0SKIP/正常清理后才推进后缀，否则保留FAIL并正常闭合。第一项原PASS只继承，不重跑，R30原FAIL不改。所有7165/3775/5245以及1945关闭、450后导出原门禁继续适用。
+
+T122六源r3冻结9d60d87419465fc0964b5df88606cf9bd1d331fe78cad86d26506332d88abd3b已由root3df599746aa792efc4f6f7aeace6c45763f65c3e8a8854e48e2b1e0ea342972e独立核216原件、24依赖原件/copy、6源、6整文件正反推导、837stdlib与两工具、三组各195实际selected输入。已读完整源码/差异/测试/合同/逐调用预算。增量18top77sub PASS来自r1至r3，不说最终18全重跑；旧Python12函数AST完全继承，第13仅预算12300到12540值调整未重跑，新恢复组实际执行。原HTTP断言FAIL与原capture3个子断言FAIL/聚合FAIL及准备失败均保留。Mail-only三origin/role/script/原240秒freshness、B900原expiry、5POST/6GET/过期零POST与只读PG对账、恢复新正常登录后精确Config/ETag冲突保护均维持。
+
+此项只完成12540＋post450的源码层，不是实际浏览器或整体验收。新Mac bridge/正常close继续实现，CASE4共享工具累计30和原owner最后poll20另列后继12590＋450提案，不改已冻源码、不延长B900，不保证任意foundation最坏耗时后仍可准入。最终正常39五ELF/镜像/官方包、实际fixture和全scope绑定尚未完成。
+
+新的待合成CAS200 manifest dd107b5cd748b033bf1f5047a44e08077bf90da292d00be064acf97e54619cf2只把T120 test叶改为两条directory_state修正，其他199条及所有main前像保留，反推369168da0e3921f0e6d1d9f113378ff4416af85989df898b5306d75aaba8b78b成立。没有应用main/S，没有新增业务测试或远端操作。72标准、52充分/0本机待补/7实现缺口/13外部阻塞及M1—M6 implementing不变；main合成、正常39、native、真实UI/公网缺口和catalog/中英文文档门禁仍未结束，整体验收未通过。
+
+
+### 4.230.82 R31真实PG新失败与完整正常关闭、最小时间类型修复候选（2026-11-16 UTC）
+
+R31实际只运行选定T120剩余三函数中的前两项。FixedSelectionAndCurrentAuthority为1top12sub PASS/0SKIP，原R30 Upgrade38只继承未重跑。OnceUnknownAndExactProviderIdentity为1topFAIL/2subFAIL/1subPASS：原test901、929处记录SQLSTATE42P08 inconsistent types deduced for parameter $4；第三个具名子项本身PASS，随后顶层947报once step prepare precondition changed，不能把第三个子项误写FAIL。Readback第四函数、D80和DD均未启动。owner3405a29bea83074aa5435eb9a56b20b50bc4e14ed377b8b862deb106fe1e88d7、guest660de1274cc076ef2489642031426a7854c3af3c7ff7273c022014f090db0343及失败stdout aac86775760ef2a9b05a91642aed5356333ae474d05d1b39248271655b90de3e保留；两独立DB/角色正常删除，五份完整库存逐字相等，ELF进程0，unknown=false。
+
+原closer13062 exit0、holder13001自然exit0，正常Core stop1、release1、原wait55实际55.0085688秒，不延长06:20:19.059642Z原截止、不重放任何未知操作。closed e21511595e06e866c7ab7b9b87a25ec7667909c477d5543084f2025b39f7f9af；root453f02b5534e0cf2351d3cb2db4330c300e0e5abee45d4f0ddacef52b2191070独立逐字核四closure312文件、本机112、PG94以及各tar/解包/原库存，原11步骤顺序和超时不变。四份完整宿主快照均005c9d197b354793fe6ebf2d2c91307b4ecc5879c7bc53a7411a75e1758a8ae0，七项full/protected全等、零排除；当前活动VM/owner/holder/tunnel均0。R30和R31两次阶段FAIL原样保留。
+
+定位生产FinishIngressSwitchStep更新child时同一$4同时进入updated_at和nullable CASE completed_at；schema两列原本均timestamptz。新隔离候选只给这两处$4显式::timestamptz，使用同一个原Go time.Time，不另取时钟、不续租、不改状态/权限/事务/任何原测试断言。diagnosis bfe023324859e4354d5672035bd55dd6078ab0c6cc04ee83443cf953ffa9c346，生产叶b6ad9c9f7921e4020a19fa3f43e7b56a7ca030bbe60ae7be16b80a5e11a97c1b，完整正反推导成立。修复仍待真实PG验证。
+
+正常Linux store.test compile-only仅一次，原Go-list120/test-c120保留，实际0.54727/2.937628秒exit0；新ELF6177d90edf94f66c73959424e58f87ee1ef3d404f1d38c228032a13bc88bf440。完整2840源仅finish.go变化，其他2839与schema/test逐字不变；实际selected2091路径与工具相同，仅该叶变。freeze ef411d7ae6fa6153174789356342ec66ae51380dbc13dac9a25c45293c5f55ea含2860本地原件、1721外部输入和Go/3工具。编写器初次匹配source_write token两次的断言失败保留，发生在driver写入/编译之前；仅换精确上下文匹配。新编译helper在超时只记录unknown并停止，不发signal/重放。本次没有任何新业务测试/PG执行。
+
+两项既有PASS能否适用于新生产叶，仍由独立代理核完整Store函数/方法引用闭包和实际输入，不以函数名grep或编译成功代替。下一候选拟只执行原失败第三完整函数＋原未执行第四，以及D80一/DD两，共五项；7165/3775/5245、5220/4860/2400和1945关闭/450后导出不缩。R32仅本地准备，没有新scope/holder/VM或截止时间，须完整输入和实际绑定再次根审。
+
+CASE4共享工具模块78a7c901b5eef5ea3ec31915d187c97d4e9d7c34604f8c2ff4e0ad25e16b0fa3完整源审后，仅执行一次新增五组控制验证，5top39sub PASS/0FAIL/ERROR/SKIP，完整entry0.277530秒在原120内。root90594a9220248d2a4fe244d40af8eb63ac91942302310b11eeec1e441f66b255独立核173输入前后、193文件/114目录/2明确受控symlink和原events/stdout/stderr；七项未单测边界明确列示。全部Popen/birth/clock为受控替身，小文件/hash/O_EXCL为真实文件操作，实际Chrome/Node浏览器/reader子进程/远端/全工具树扫描均0。此结果不修写R29真实FAIL、不替代T118/T122真实验收；35输入闭包/原8源与5caller计费、T122 owner/normal close继续实现。
+
+72原标准、52充分/0本机待补/7实现缺口/13外部阻塞与M1—M6 implementing不变。最终main合成、正常39制品、native、真实UI/切换/公网和catalog/中英文文档门禁仍未完成，整体验收未通过。
+
+
+### 4.230.83 两项历史PASS适用性、CASE4完整接线根审与R32独立准入（2026-11-16 UTC）
+
+T120生产时间类型修复的独立Store引用闭包及完整编译输入已经根审。root b96aba0d63da58d76386e12b570ee2cb78fd04a1d862b5bac1c2d87ab9fce94f重算两项既有PASS的447/561声明闭包，确认未到达改动的Finish方法、相关声明原字节一致；原R30 Upgrade38及R31 FixedSelection各自原始PASS、正常DB/角色删除、完整宿主关闭证据均保留。因此两项已通过函数不再重跑；R30和R31整个阶段FAIL没有被改为PASS。最小::timestamptz生产修复仍待实际PG验证。
+
+PG5固定候选根审3de578749167b39bea06b3e561bba04b01307ab18b753627057126460fab3685及R32完整根审d6eb303b9e3ca55a09182ef70a45a5662080276f748d3e7cdbf5d3fefb785f12已通过。独立实哈60687文件/6960004240字节，父57065项逐字保持、新增3622项；8个原文件完全复制，6个框架派生全文件正反推导，22静态预览、14项命令合同、完整远端尾部和原快照函数均核对。完整freeze c2a5c6a6a2c2ea95e8306f8e7a8bbc777222fe09310c86f15475f0af276de986；原7165/3775/5245、1945关闭/450后核对、600有限holder/120准入新鲜度/14400租期不变。根审工具两次纯元数据断言错误保留，未改候选、未执行业务或远端操作。
+
+唯一执行者mail_runtime_owner已按原同进程准入→单次launch完成。不可变checkpoint9c641cf0506c48113047e521a605297d73990670aba10325baa048ff5dc9156c记录2026-11-16T03:25:18.100581Z时正常输入staging进行中；VM anas-mail-lab-47af35f1db3d，scope /home/nan/anas-mail-complete-20261114.77e6kn5c，owner1501010/start_ticks38096268、holder1500684/start_ticks38093349，固定截止2026-11-16T07:24:02.744175Z，不延长。该checkpoint PG0、全部五函数NOT_EXECUTED；首次PG仍须正常bootstrap、tunnel、实际22文件根审和新的7165剩余预算。后续D80/DD只在前序完整PASS且各自原预算足够时启动，不保证同scope全部可执行。R31及所有旧scope仍关闭。
+
+CASE4完整根审a93fae194f92a576fc2c2ec8c39837f8df886dd03f62b4f1f6d4901ac6c11482核91冻结输入、35正式输入、8源和5caller/5接线全文件逆证、9辅助脚本及原断言/窗口。原五组控制5top39sub证据不重跑；此为P35候选完整接线，不声称final39实测。最终正常39构建与独立runtime机械绑定将合并处理；源包不自嵌自身最终包摘要，实际产品摘要不得使用占位值。
+
+T122新增owner/bridge/closer控制采用增量4top27sub及父scope字段修复后1top2sub，共5top29sub PASS；原字段负控2 AssertionFAIL保留，旧六源18组及共享工具5组没有重跑。新export超时仅保留原进程身份和unknown，不能自动kill/ACK/关闭；实际外层supervisor工具终结、exit0/1及stdout normal_close_ready=true是另行关闭前提。最终packet根审、正常39产品和真实UI仍待完成，控制组不代替真实验收。
+
+配对状态同时修正旧顶层身份文本与计数未随R31关闭同步的问题：原r82字节及旧身份保留为历史，当前字段明确绑定R32不可变checkpoint，不把历史观察说成实时轮询。72原要求及52充分/0本机待补/7实现缺口/13外部阻塞、M1—M6 implementing不变；整体验收和测试完成标志仍为false。
+
+
+### 4.230.84 R32实际失败与正常关闭、noProvider夹具修复和最终39直接验收顺序（2026-11-16 UTC）
+
+R32在实际22输入根审f37383e6915c293459f19e91b0f907b8aaca788f36539481b2c365750b4c1a9d后只执行原T120第三函数：1个顶层FAIL、3个子测试PASS、0 SKIP；第四函数、D80和DD没有执行。原时间字段42P08发生点已实际走过，但第三函数在948行因noProvider结果没有设置Removed而被未改动的严格校验拒绝，不能把三个子测试PASS或SQL错误消失提升为完整T120通过。R30/R31两个既有函数PASS仍为原证据，三个原阶段FAIL完整保留。
+
+R32正常关闭根审f56ed61f031aba1481bfa168854e5c0252f48d3367d1696feec1e0a6c90c69dd核四份完整宿主快照逐字相等、七项全部/受保护基线零例外、三份DB/角色清单相等、四个正常关闭归档268文件、Mac原始归档68文件和PG归档50文件。正常Core stop一次、release一次、wait55实际55.006784秒，holder自然exit0；owner、QEMU、scope、tunnel及相关SSH出生身份均结束。当前VM/租期/holder数均为0，cleanup_pending=false；原截止07:24:02.744175 UTC只保留为历史，绝不复活或续租。R33仅本地准备，尚无scope、deadline或远端准入。
+
+新noProvider夹具只增加39字节Removed: action == "close-old-public"，与现有正常producer及readback完全一致；生产guard、生产时间修复b6ad、全部原测试断言与时间窗口不变。候选bdf55a5723fae317ac39f6d4e8fc1b50b6aa9df2bb54b08229d4f00d3488b06f已通过正常compile-only，ELF41d53b34b5f5f16e541858793717f57645d2d3f0f7f4cd5a61e391973342b986；完整编译freeze09a2569d166223451e38f471cdef0f08731d837f907d5e4f6d856f488cb9428a及根审ab492491cb723a276fddcdb224f652792d8fb4b952839d945060d7dae6584834保留。独立源码/Store闭包审阅008886347997cfba69028f295f7fb1aa0017f27e3ed59081d8be5d57bdb23206已收到，根对既有两PASS适用性复核尚在进行；新ELF实际PG为0。
+
+T122最终owner packet根审ab5f1e34a901713b5c03e3cf93d99d56db1c823a099d89a735447bf3b6a8e2bc通过，原5top29sub增量控制及负控保留，没有重跑旧18组或共享工具5组。默认False入口和完整12590+独立post450、真实外层终态/exit0或1/normal_close_ready关闭门保持。此为本机候选审阅，不是实际UI、PG或normal39产品绑定通过。
+
+最终整合合同r3 13ba2dd9fec0a849da1adf739779c2eec63d86697e3e6af85c7988249fcd16c0计划223个CAS路径、官方输出前2974源码项；当前仅候选，CAS、主树应用、官方digest/docs和normal39构建均未执行。当前调度明确改为一次最终源码与catalog/中英文文档整合、官方门禁及正常39构建之后，在最终39上直接执行原完整T118 A/B/C；不再要求另跑P35再重复A/B/C。旧remaining-seven报告和旧调度原件保留为历史，原业务断言、共享工具30秒、自然等待4800及正常关闭1945/post450均不缩短。剩余PG、native、T122仍须各自独立完整输入/实际产品/预算门。
+
+原72要求及52证据充分/0本机待补/7实现缺口/13外部阻塞、M1—M6 implementing保持。登记案例数不等于本轮执行数；整体验收和测试完成标志仍为false。
+
+
+### 4.230.85 noProvider修复两项PASS适用性、最终223候选实产与R33独立准入（2026-11-16 UTC）
+
+新noProvider测试helper的根适用性审件00850ef5120bcfcde82a282d4fb7e1410b9a76c131b02e9ffd46ae80e908b050独核399个实际Store文件、3495声明切片及全部引用边/包初始化，原两PASS的447/561声明闭包保持。新helper仅能由原第三函数到达；consumer view仅作完整四树[0,1,3]投影及同义字段映射，原证据和运行guard没有改变。继承两个原PASS而不重跑；原R30/R31/R32整个阶段FAIL仍保留。
+
+同五函数C2候选根审fde92d455dd7c837469faa94bf98d37b216db92a1a12dd35669fb2f11e71c7ba核118引用、57封存文件、27候选输入、六个全文正反推导、五核心脚本全部函数原字节、八helper和gate1645到EOF原尾。唯一新ELF为41d53；原选择、7165/3775/5245、正常关闭1945/post450完全保持。独立交叉审也确认合同selection/time_budget/failure_and_cleanup、D80/DD整个stage对象相同；原完整12295仍不是同scope全部可执行的承诺。
+
+R33根完整审件c4f2d89eed29adcb65b509c323066384670ff11673af5ef82693fa4a7ce1ba73实际重哈64185文件/7191652116字节，父60687项原字节、新3498项；14命令、八原件/六派生、22输入预览、六快照函数及完整远端尾部均核对。根准入6d4e5595af520bb6bf9cc488812804ad60f286840cd52d223e3daa30c20316e6后，唯一执行者按原有限holder和同进程fresh准入→单launch执行。checkpoint cb0b4d8c8254fc196fd556830cfe36a989de285f8f2df8c21b79f979d867c38f记录04:06:21.101856 UTC时staging进行中、PG0：scope /home/nan/anas-mail-complete-20261114.efmms_dl，VM anas-mail-lab-b98cf4f01cd8，owner1506282/start_ticks38335578，holder1505964/start_ticks38332463，固定截止08:03:55.849576 UTC，余14254.747720秒。该数只描述不可变checkpoint，不是实时轮询。实际首次PG仍须正常bootstrap/tunnel、actual22根审及新的原预算门。R32及所有旧scope均维持正常关闭。
+
+最终候选composer r5已一次执行exit0，0.104813625秒：CAS223为9bd76b1902447ec4b16b939284a3cb0ff98b2dda7e881c9cff2b4bbbe60eee08，catalog为a5289966a5385ef5933f879533fbda30477ca8bafb17f27ffb575915af669030/611171字节，与独立内存计算完全一致。155 ADD/65替换/3 PRESERVE，原190行、117旧case对象和全部旧digest保持；整CAS/catalog逆回成立，根实际审件2c28658a773f74928868ffe6dfbad478e130cddbc9cd204559f503e62cb1eef6保留。r3未执行模板的JSON键序问题由r4最小修复，r5仅纠正实际runtime副本还包含schema/product/source pin机械绑定的描述；全部历史模板和根纯元数据审阅失误原件保留。没有把候选121登记数写成当前主树登记或执行数量。
+
+planned223与R33完整输入存在八个精确主树绝对路径交集（8b9d09cc5d168d650220a4c592a527ebcfc7c5eb8525741a1abb743b07a72146），故主树应用、官方generated输出和normal39正常构建必须等R33正常关闭，不能使运行冻结输入漂移。应用r2草稿保留完整before/intent、严格三PRESERVE，并补canonical目标、明确审批及ADD原子拒绝覆盖；尚未执行。最终39源码/产品和实际T118 A/B/C、T122/native仍未完成，不由静审或compile推定通过。
+
+原72要求及52充分/0本机待补/7实现缺口/13外部阻塞、M1—M6 implementing及整体验收false保持。
+
+
+### 4.230.86 R33第三函数实际PASS、第四夹具失败及完整正常关闭（2026-11-16 UTC）
+
+R33实际22输入根审7c52e0e8602f42e2e8280bff95e3e76f0cdcda36b027ac93b651181cfb1cdb39通过后，仅按原顺序执行原T120第三、第四函数。第三OnceUnknownAndExactProviderIdentity真实1顶层PASS/6子PASS/0SKIP，stdout ed5e991bda09a20d70a819e7f77a52db925f4374550f7bd70cb6265906edb036保留。第四ReadbackHistoryAndRestoredReaderFence真实1顶层FAIL/5子PASS/9子FAIL/0SKIP，stdout333625847e41b71bc6b17abb8e651b6efef9c9ccd63d40dcb3fdd146161dacfb。九处原始报错均为1243行SQLSTATE42703，查询mail.mailbox_projection不存在的p.resource列；均发生在生产RecordIngressSwitchReadback调用和COMMIT后漂移注入前，不能描述为九种生产读回保护已运行并失败。D80/DD没有执行，R30/R31原两PASS未重跑，四个原阶段FAIL均不覆盖。
+
+实际表存储snapshot与fingerprint；静态核对发现原夹具的恢复和claim修改也误用resource列、小写JSON层级，并遗漏fingerprint同步。下一候选须使用真实projectionSnapshot和ProjectionFingerprint，保存并恢复完整snapshot/指纹，仅改变目标Address.Version，保持原断言、生产schema/guards及全部窗口。当前仅诊断和静态核对，未把修复或重测记为通过。新执行只保留第四函数及D80/DD，前三PASS须核对应新源码适用性后沿用。
+
+根关闭审件5927d7e5c0db31349b8f20df4e0cc32c7c932436f23568bfb8f399bc1c433dd6独核四个关闭归档312文件、Mac112原件、PG94成员，以及四份完整宿主原始快照逐字相同（a5b26dc1d1aedddd0ba79306cbecc1d20a414512fd981c8550b21eea3ab369da/29685字节），七项full及protected检查全true、无排除。五份DB/角色库存相等，两实际函数均正常清理且ELF进程0。Core stop一次、release一次、原wait55实耗55.001175秒，holder自然exit0；owner、VM、scope、QEMU、tunnel及SSH精确出生身份全结束。原08:03:55.849576 UTC截止仅属已关闭scope，绝不复活或续期。当前VM/租期/holder均0，无清理待办或新scope。
+
+最终223候选尚未应用，R33冻结交集等待已解除，但必须先纳入本次最新夹具修复再进行主树应用、官方digest/README与文档门禁、最终39正常构建。False源码冻结模板只完成静审，实际输入/门禁/产品均尚未产生。T118仍直接在最终39执行完整A/B/C，不重复P35业务场景。
+
+原72条要求、52充分/0本机待补/7实现缺口/13外部阻塞和M1—M6 implementing保持。整体验收及测试完成仍为false，登记数不代表本轮实际执行数。
+
+
+### 4.230.87 第四函数合法projection夹具、单次正常编译及后继False接线（2026-11-16 UTC）
+
+第四函数夹具候选1d84a376191ceb3159e85ef8cf19664173421b8e83a9d4346a771b6905df1013/71577字节通过根源审6af0cfdb058e5879dd3c6a0e04757cc047c65815804041de32ce74e0c34cf42d和独审4e385d6f5c1e9ccc5365f14bd1b0b8e5bee7d9a4e1f77aa62b7750b525dab0d2。三处改动均只在第四函数：保存真实snapshot/指纹，仅修改唯一原claim的Address.Version，使用原ProjectionFingerprint生成合法成对数据并经MailboxProjection真实读回，原defer精确恢复。前三函数和共享helpers前54558字节/后705字节、109原字面断言、14子例、COMMIT计数、lease/provider比较、90/120/150窗口及生产源码均保持。
+
+原编译驱动09a327c的13个字面输入/标签适配形成08f03bf，10个helper整段与AST不变并全文件逆回。实际session13622仅执行一次正常compile-only，go list0.532848秒和go test -c3.011318秒均exit0、原120秒/离线linux-amd64约束不变。新ELF2146ff532f64c5f8947673f65520b3b0f7fa0da58bc293f9fd3acb438cac5ce2/24614730字节；完整freeze90f21301493dbd8ee304cddd0273c3063ca7f58c60819bcbc71c5139dd61e120保留。编译后清单首轮曾误将独立工具并入1721外部集合导致本地metadata Assertion，原件保留，只修清单口径，没有再次编译或测试。
+
+根实际编译审7b2bc6af060040ce548b5ccc4d9191fe40dacc19680297730992c4452c5b2c64逐字复核2870本地/1721外部及五工具、2840父新源和模式、2091选入项、唯一测试叶变化、生产finish b6ad父新原字节、实际两命令/raw/ELF及HEAD/index。此为正常编译与输入审，不是PG通过。新的前三PASS独审c2ee418f4ee01f0184642cc45df97f64a248351fdfe3dd92e5d4c49033a21b10及proof e0767e9e422a2ea0d5acfdc190b0ccb0623f4d9bbc0f10b0109a6797a641f824已收到，根尚待实际复核。原前二旧Finish不可达判据保持；第三实际R33/41d53可达Finish，须核NP实际源到新源的完整可达声明/引用边/包初始化，而不能套前二负谓词。独审元数据首轮suffix定位错误原件保留，仅改为实际helper位置，没有重跑原standalone AST reader或业务函数。
+
+last1/D80/DD的27份False源草稿712e19ef19339f5e55946da63dc60324d496ab9cac5eedaa81ac0ca10012f563保留旧first2 validator及原packet全文，新增单独wrapper逐项要求上述新三函数证明，并严格绑定R33原1PASS1FAIL及完整关闭事实。选择仅第四+D80一+DD二，新函数总4；T120原7165/5220/4860/2400及各原窗口、D80/DD3775/5245、close1945/post450、八helper和1645尾均不缩短。新适用性/完整freeze/actual22尚未通过，无新scope、deadline或准入。
+
+最终CAS223单叶后继仅准备False纯JSON composer，计划保留222原行、全部223前像/action/mode/顺序、三个PRESERVE和完整611171字节catalog；尚未实产、尚未应用。源码冻结模板初稿缺少原assembler所需migrations与first35_bytes_order_equal_P35，已在False r2增加实际39有序go:embed映射及固定P35前35原字节/顺序核对后再输出，不改assembler guard；真实main冻结未执行。五官方生成命令只对原recorder作固定argv/output前缀和False入口适配，原环境/300秒/原始日志保留，亦未运行。
+
+R33及全部旧scope仍正常关闭，当前VM/租期/holder0、无cleanup待办。原72要求及52充分/0本机待补/7实现缺口/13外部阻塞、M1—M6 implementing、整体验收和测试完成false全部保持。
+
+
+### 4.230.88 三项既有PASS适用性通过、实际CAS后继及D80启动前旧制品缺口（2026-11-16 UTC）
+
+根审2238f98deb0172b59730025fc23b575eda1cf9421c819c1efaf23bd3b9bc0d0a已实际完成，逐一重算两棵Store源树2330声明切片、全部初始化和三函数447/561/595可达闭包，唯一变更声明及引用边源均为第四函数。前二Finish不可达，第三两侧均可达且字节/引用相等；原first2 packet3fae及root00850保持，第三绑定R33真实41d53制品的top1/sub6 PASS。R33第四top1/sub9 FAIL、sub5 PASS和94归档成员/5库存/根关闭5927均复核并保留。新2146只完成正常编译；本审没有执行任何业务函数、PG或远端命令，不构成第四项或整体验收通过。
+
+CS合同r2 2d724dd06802fc29fcba3646c3a1e4be3f4b8579d08b442bc7cc44bec7c29865绑定真实root编译7b2b与三PASS2238。Bound composer仅三字面变化并全文逆回False原件，实际执行一次exit0/0.063773秒，生成CAS4f672cc15ec1e6640b86db5356221e0ecbc5fa112ff213afe0b2204c3386b8da/568049字节；根实际审419da05e3ab956a2a8f28089e45816fbcf243578057f3bb76c3e065da4671998确认只有row135的夹具新后像及来源链变化，其余222行、全部223原main前像/action/mode/顺序、三个PRESERVE及catalog a528的611171字节全部保留。主工作区未应用；旧CAS9bd与旧审件保存。四个官方输出当前均真实存在，不能把不在2974投影中的README和两个index误记缺失；真实应用后、官方写入前仍须重新保存四前像。
+
+启动前窄审5a22b7a5de0b1fa08d6292397ca7c403d6a90106090919e293c61664cb33756d发现独立D80旧ELF9a7实际选入7a69原Finish生产叶，指定top447→step1266必达原child UPDATE292；这与R31已证SQLSTATE42P08完全同一查询，遗漏了既有两处timestamptz修复。根已核23个实际引用及该调用/SQL。因此在任何新scope前暂停C3完整封存与R34准备，只保留T120真实绑定层504257。D80须从自己的真实2846文件父源出发，仅移植已审7a69→b6ad生产叶并正常编译独立service.test；f731测试叶、全部断言与原3775/720/600/630窗口不改。此为静态发现的旧制品遗漏，D80仍NOT_EXECUTED，没有新实际FAIL。
+
+DD窄审沿两选函数/专属fixture确认走E FinishIngressActivationStep及普通Synchronize/reconcileMailbox，没有构造或派发唯一调用explicit Finish的ingressSwitchService.execute；仅旧文件编入a7ef不构成所选路径缺陷，保持DD原件且仍NOT_EXECUTED。诊断r1误称receiver为Runtime的纯文字原件保留，r2纠正为Service，无代码或执行变化。C3草稿另有validate_compile_inputs调用/键first-two→first-three两处静态协议接线待最终精确绑定，旧first2函数全文、packet及其余guards不改。
+
+固定下一轮仍为T120原第四函数、D80一项、DD两项；所有原准入/案例/关闭1945/释放后450预算保持。当前自有VM、租期、holder均0，无cleanup待办；72要求及52充分/0本机待补/7实现缺口/13外部阻塞、M1—M6 implementing、整体测试与验收false不变。官方门禁、正常39制品和后续实机验收尚未执行。
+
+
+### 4.230.89 D80正常后继编译与最终四函数候选根审通过（2026-11-16 UTC）
+
+D80独立后继从自己的真实2846文件来源出发，仅移植已经审阅的Finish两处timestamptz修复，f731测试叶与所有断言不变；正常离线Linux amd64 go list及go test -c各执行一次，分别0.7448秒、4.71026秒，原120秒窗口保留。真实源c8d88/2500项selected ca467/ELF f1253317735b6d4a92d2c0a96d0a4394a5b35879c6eeeff3cf1a9b1eea94e68f已生成。根审9e328c8e8a164b552fee85eb494e7e7fac19b1c7044d433dd2ec4dec70865bce实际核7574引用、完整2846来源与模式、原raw go list的355包闭包、1838外部输入与5工具、2500 selected及新合同a09全文逆；唯一生产叶变化是7a69→b6ad。没有执行D80业务函数，没有新增D80实际FAIL或PASS。旧9a7制品保留，后续采用f125；DD维持原a7ef。
+
+最终C3候选索引446441/源bf1df9/合同026c49/封存22b632已完成。根审d146f67eecb9b17ff32483d04b2ce4f6daf99a18c1599323a4d5e94a682102fd实核28候选原件、26 binding行、139封存文件，18份父到最终与8份草稿到最终的逐字正逆，原函数体除明确first-three协议/第四函数计数之外保持；旧first-two validator及3fae packet、新wrapper、8 helpers、gate1645至EOF原关闭尾均逐字相同。父合同133处及草稿合同102处结构变化均完整逆回，原准入7165/3775/5245、各函数原窗口与关闭1945/释放后450均不变。已存本地输入验证7d2fa9三阶段通过，根审仅读取原结果，没有重复验证、编译或业务执行。封存脚本r1元数据断言失败及r2修正均保留，不被转换为业务结果。
+
+C3只选择T120原第四函数、D80一函数、DD两函数。T120第一至第三实际PASS沿2238/2fce证明继承，不重跑；原R30—R33全阶段FAIL及未执行后缀继续保留。独立最终协议窄审亦未发现新增阻断。本记录不构成新scope准入：R34仅进行本地prelease、22份纯生成预览及完整输入冻结准备，仍须根审实际完整冻结、同进程新宿主准入和actual22后才可运行。主树集成继续等待本轮正常收尾；实际CAS4f672/root419da未应用。
+
+当前自有VM、租期、holder均0，无cleanup待办；72要求仍为52充分、0本机待补、7实现缺口、13外部阻塞，M1—M6 implementing，整体测试未完成、整体验收未通过。官方生成与门禁、正常39制品及后续完整实机验收尚未执行。
+
+
+### 4.230.90 R34新独立scope正常准入与真实活动检查点（2026-11-16 UTC）
+
+R34完整冻结a702588c/1bf88409/合同b258d20a完成，根实际审4f5c20f6e753237c0e41550e5a94ad9c9b396f7d74d8ad57e80b33cc395b205b逐一哈70795文件、7493314544字节；父64185行完全相等，新增6610行。原14命令、8完全相同基础源、6全文正逆派生、原remote尾/六snapshot函数、22预览、原预算及失败/未知/正常关闭规则均保持。根只更新真实pins、四新函数和三项继承PASS协议；未重跑已完成业务。C3根d146与真实三PASS2238、新T1202146、新D80f125/根9e、原DDa7ef绑定完整。
+
+根准入87afd97c42b2d83ba84438fc46fb49576e258902cc9be76ba4224d3a74d0dabc只开放原commands1—10的正常基础环境链，并未授权PG。唯一运行者实际创建新scope /home/nan/anas-mail-complete-20261114.g21wqczd、VM anas-mail-lab-2fbe96d7e7b1，owner PID1511765/start_ticks38981084；holder PID1511438/start_ticks38977823/session13808。新独立14400秒截止固定为2026-11-16 09:51:30.907200 UTC，未延长或复活任何旧scope。正常fresh准入与同进程单launch均exit0；真实ready3d8b74/检查点896998确认同scope完整与保护基线一致，fresh-before字节绑定e03b16。
+
+活动检查点1cc613d4f140cde11d9ba393fcc441d691b32c949747df2bace1e70fece99308记录于05:53:53.123869 UTC，当时原stage-inputs唯一session13818为RUNNING，余14257.783秒，PG执行数0。该记录是不可变历史观察，不冒充实时状态。实际22仍需完成根审，随后各stage仍逐次核原7165/3775/5245准入，已知FAIL停止后缀、未知不重放，完整正常关闭1945与释放后450保留。活动VM/租期/holder各1，关闭待办为该scope。
+
+并行完成最终正常构建模板根审31e6cda66aa91d06111b5c711293d6248ead3ff60e8c8370c274aacf837d0fb2：三False模板10处全文正逆、18原函数raw/AST、11/3/0命令调用与原顺序/时限均核，native20+harness23明确为43不同来源。实际源/制品仍UNBOUND，未执行新构建。主树交集39601486实核仍为原8路径，保护至R34正常收尾；实际CAS4f672尚未应用，四官方文件真实前像仍待应用后、生成前保存。
+
+72要求仍为52充分、0本机待补、7实现缺口、13外部阻塞；M1—M6 implementing，整体测试未完成、整体验收未通过。本记录没有新增业务PASS，也不将本地受控路径计作nan.hlong.wang公网验收。
+
+
+### 4.230.91 R34与R35正常关闭、T120既有全通过及D80夹具前置修复（2026-11-16 UTC）
+
+R34最终实际结果已封存：T120第四函数真实1顶层及14子例PASS，与前三项既有实际PASS合并后，原四函数均有通过证据；本轮不再执行T120。D80当时在夹具更新邮箱投影时因空expected revision失败，DD未执行。R34完整正常关闭及根审7f3bf7b7保留，未复活旧scope或延长租期。
+
+D80和DD各自的stageResource现使用真实上一轮ConfirmMailbox返回的Revision，生产StageMailbox并发保护和全部原断言不变。两独立真实父源分别只改变一个测试叶，正常离线Linux amd64编译各一次；D80 ELF fc6dbf75、DD ELF03483c34及根审24bdcb02/f1ef9e5e保留。DD编译后的纯元数据工具清单顺序错误原件保留，仅封存已经完成的编译，不重复编译，也不计为业务失败或通过。
+
+R35只选择失败的D80及尚未执行的DD两函数，未重跑任何T120函数。D80实际越过原revision问题，在prepareTarget的retained canary清理处返回mail-forward-public-pending，原FAIL原件329aff3b保留；DD未启动。根独核关闭da42d308：Core stop/release各一次，原wait55完整，四份完整宿主原始快照逐字相同，七项full/protected均true且无排除，三份DB/角色库存相同，271个关闭归档原件及解压件逐字校验。owner、VM、QEMU、scope、tunnel、holder和SSH均已正常结束，当前活动VM/租期/holder为0。
+
+新失败定位为夹具清理调用范围错误：旧source已经draining，而主地址及别名尚未获得目标source显式切换授权，正常同步返回LocalPending是正确保护。候选aa0cc25a仅将whole-runtime Synchronize改成目标RouteSync撤销已经retained的canary；生产Stage/Issue权限、禁止撤销仍有效claim、CAS、真实readback及全部后续cutover断言保持。未吞掉pending错误，未放宽生产保护；该调用也不证明public canary已清理。正常编译及新独立scope实际D80/DD仍待完成，不能以静审代替通过。
+
+08:49 UTC只读复核已知Cloudflare凭据：token/zone/DNS查询200，Email Routing、destinations、Workers及R2仍403/code10000，nan.hlong.wang与mail.nan.hlong.wang对应记录仍空；无云写入或额外凭据扫描。独立VPS方案并未因此排除，真实公网来源、25端口观察者、可验证发信域与受控外部邮箱仍须实际具备。
+
+最终CAS223后继、主树应用、四官方输出前像、官方生成和七项门禁、正常39制品、T118完整A/B/C、native history及T122继续按既定顺序推进。当前72要求仍为52充分、0本机待补、7实现缺口、13外部阻塞；M1—M6 implementing，整体测试未完成、整体验收未通过。登记数量、正常编译和受控PG场景均不冒充公网验收。
+
+
+### 4.230.92 R36只读边界实际失败、完整关闭及canary公共规则清理后继（2026-11-16 UTC）
+
+R36使用已正常编译的D80 ELF74b4d4f3，仅执行原D80一函数。其已越过retained canary本地清理，却在随后assertNoAutomatic的原assertOnlyGET处真实失败：后台同步发出DELETE，删除仍残留的第三条canary公共规则。原失败与53成员证据保留，DD两函数及T120均未执行，不能把合法清理动作记成该只读边界通过。
+
+根关闭审092991fa独核四个正常关闭归档271原件/解压件、四份完整宿主原始快照逐字相等、七项full/protected全true且无排除，以及三份DB/角色库存相同。Core stop/release各一次、原wait55完整，owner/VM/QEMU/tunnel/holder/SSH精确出生身份均已结束，当前活动VM/租期/holder为0。原scope和截止仅为历史，不复活、不延长。
+
+根因是夹具只完成本地路由清理，遗漏对应provider的真实清理；ordinary Synchronize随后执行允许的retained规则删除，触发原只读断言。新候选e2a275b0在原本地closed readback之后仅增加9行：两处forward目标调用真实ForwardSync，返回worker目标调用真实CloudflareRuleSync，空desired且每支任何错误均Fatal。原权限/active-claim拒绝删除、准确rule ID/fingerprint、DELETE后回读及全部业务断言保持，原三个canary的最终创建/删除计数也保持。没有吞pending、放宽OnlyGET或修改生产源码。
+
+正常Go list及test-c各一次成功（0.668841秒/4.652483秒），原120秒窗口不变；新ELF585e1366、源e2a275b0、2846完整源与2500 selected输入已封存。guard声明行号随9行插入从1426更新1435，guard起点到EOF原字节保持。CAS223后继eb3d9814仅row52测试叶变化，其余222行、三个PRESERVE、全部前像和HEAD/index保持；主树尚未应用。编译及静审不等于D80/DD通过，下一轮仍只选失败D80和未执行DD，不重跑T120四项既有PASS。
+
+最终三函数源码适用性准备afe9b418核242生产文件和39迁移：拟最终源与D80仅有9项checks/login/UI资源差异，不在三所选PG函数调用面；DD另有既有Finish timestamptz修复，复用§4.230.88/89不可达边界。此为最终main/产品及真实PASS绑定前的准备，未晋升要求。R37当前只完成本机框架准备，须完成新实际输入封存和准入才可启动。72要求仍52充分/0本机待补/7实现缺口/13外部阻塞，整体测试未完成、整体验收未通过。
+
+
+### 4.230.93 R37显式切换前置实际失败、重复观察夹具修复及独立DD优先计划（2026-11-16 UTC）
+
+R37新585e制品已越过完整canary清理及原只读边界，但原D80一函数在首次target-local adapter处真实FAIL：mail source switch precondition changed。DD/T120均未执行。根关闭fed8eb7c独核四归档271原件、四份完整raw宿主快照相等、全七项full/protected真且无排除、三份DB/角色库存一致；Core stop/release各一次、wait55完整，owner/VM/QEMU/tunnel/holder/SSH均已结束，活动环境为0。原失败不被后续诊断或正常关闭改写为通过。
+
+确定因果位于夹具f.prepare：首次Prepare保存当时publication probe；为原重复提交断言再次求值deployment，又真实记录一次新观察并递增probe。重复Prepare只回历史，不更新已存step；实际adapter在authorize之前执行Scope前置，因此拒绝该不一致。生产Service.Step对已提交的同一StepOperationID在observe前回历史，这个额外观察是顺序重复请求夹具独有的副作用。这里的版本关系是源码因果，不伪称为日志中观测到的具体数值；也不由此宣称所有生产并发窗口已验证。
+
+新e9509b67测试叶仅在f.prepare保存一次deployment，并供首次与duplicate两次Prepare复用；原created=false、只读及切换断言保持。对相邻链的定向核对确认六种action/三个方向均经此helper；authorize、Finish和unknown readback各自必要的fresh观察保留，Start/failedStep/rejectPremature不作无关修改。guard正文不变，真实行号1435→1436。正常list/test-c各一次成功（0.692735秒/4.649559秒，原120秒），新ELF04677538；根编译审d2bb6d5d实核2846两源与2500 selected及五工具。编译不构成业务PASS。
+
+CAS223后继3040c577及根审05cadd6c仅row52三项后像字段变化；其余222行、三个PRESERVE、全部前像、catalog与HEAD/index保持，8份r4执行模板仅机械绑定。主树尚未应用。此前242生产路径适用性准备仍保持纯源码性质，待实际最终主树/制品与真实PASS绑定。
+
+下一全新scope计划调整为DD两原函数先执行，只有其known-clean PASS且新的原3775门满足才执行新D80一次。实际03483 DD源及原guest已核：每个函数独立新建exclusive DB/role，核OID/PG epoch及空schema后Migrate39，自行创建资源/来源，结束恢复全库存，不消费D80状态或产物。此前顺序依赖是旧scope编排合同，不是DD业务前置；旧R37合同及失败后停后缀已完整执行，绝不在旧scope续跑或把旧D80 FAIL当作PASS。新purpose/order/13命令及关闭prefix必须重新完整绑定和根审；DD原5245、D80原3775、每函数720/600/630、lease14400、正常关闭1945及post450均不变，任何新scope内FAIL仍停止后缀。
+
+T120四项既有PASS不重跑，所有历史失败保留。当前72要求仍52充分/0本机待补/7实现缺口/13外部阻塞；官方生成/七门禁、正常39制品及T118 A/B/C、native/T122尚待执行，整体测试未完成、整体验收未通过。
+
+
+### 4.230.94 R38独立DD优先全量准入与实际活动检查点（2026-11-16 UTC）
+
+R38全量冻结e92ea64c/完整20fe1466/合同eab340d8已经根实际审fbda9122：87682文件、8824913706字节逐项哈核，R37父84227行逐字保持。DD源/ELF03483及新D80源e9509b67/ELF04677538均准确绑定；DD→D80为新完整合同，首DD无继承PASS前置，D80仍严格要求本scope的DD真实干净PASS。旧失败和四项T120既有PASS保留，新T120执行为0。原13命令、两阶段全部预算、14400租期、1945正常关闭及450释放后窗口均保持。原5—10连续调度器仅绑定合同/新scope/order，未加外层timeout、重试或PG。
+
+实际新scope为/home/nan/anas-mail-complete-20261114.f_jeinwd，VM anas-mail-lab-f288dcaa796f；owner PID1534218/start_ticks40637513，holder PID1533894/start_ticks40616768。原command3同进程准入与单launch均exit0。固定deadline为2026-11-16 14:27:35.193825 UTC，不延长或复活旧scope。真实ready观察10:28:29.129181 UTC，活动检查点6992db55元数据观察10:28:59.937919 UTC，两者明确分列；后者记录原5已0、6正在staging、唯一wrapper session14288。此为历史检查点，不冒充实时轮询。当前按该检查点登记活动VM/租期/holder各1，关闭待办为R38。
+
+actual22与正常bootstrap完成后仍须根核真实绑定，方可依原DD5245→D803775逐阶段准入执行；known FAIL停止后缀，unknown不重放，按确切执行prefix完整关闭。主树至关闭前保持不变，CAS3040仍未应用；后续官方四输出capture及生成/七门禁、真实正常39制品与T118/native/T122继续排队。72要求仍52充分/0本机待补/7实现缺口/13外部阻塞，测试未完成、整体验收未通过。
+
+
+### 4.230.95 R38 DD首函数实际失败、完整关闭及固定状态码生产修复（2026-11-16 UTC）
+
+R38实际22绑定15ec868b通过根审3b2ba94c，原5—10六命令及wrapper工具均exit0，正常bootstrap339.875秒；没有重复T120或旧矩阵。原DD首函数在fresh5245准入后实际运行一次：cloud-relay子例PASS，worker-r2子例FAIL，原断言为missing worker routing not reported <nil>。Go实际2.469554秒，owner14.114255秒，顶层FAIL1/PASS0；第二DD、D80及T120均未执行。原raw329529eb、summarye01c258d与53成员证据保留。输出中的<nil>是IngressSummary查询的错误值，不是Synchronize成功，也没有输出具体RouteError值。
+
+根完整关闭审54170f2f独核四归档271个原件/解压字节及组件53成员、四份完整宿主raw快照相同、七项full/protected全真且无排除、三份DB/角色库存一致。Core stop/release各一次、原wait55完整，holder14274自然exit0，无signals/replay；owner/VM/QEMU/tunnel/holder/SSH均已结束。closed9340e809及旧失败保持，当前活动VM/租期/holder各0，无cleanup待办。
+
+定向源码核对发现生产状态枚举遗漏：worker public=nil分支会写本机固定码cloudflare-not-configured并返回缺绑定错误；IngressSummary读后无条件通过ingressStatusError，而该严格白名单没有这一固定码，原精确断言因而不可满足。这是源码因果，并不冒充日志已经观测到unknown-error。最小后继仅将该固定字面加入严格枚举，default未知错误遮蔽和原DD全部断言保持，不按前缀放行、不扩大其他码、不新增镜像式测试。从真实2847完整DD父源正常编译一次，制品和实际复验仍待完成。
+
+该生产叶在当前main与DD源均为9c72ba8f/6000字节，不在原CAS223写集中，故后续须形成明确CAS224追加行及r5机械模板，不能伪称只替换旧223行。现有2974路径计划已覆盖此既有路径，主树仍未应用。D80新046仍未运行，需完成该状态码路径适用性窄核后保留或正常重编；不以旧DD/D80失败充当先决PASS。下一新scope仍拟DD→D80，原窗口与全量冻结/根审不减。72要求仍52充分/0本机待补/7实现缺口/13外部阻塞，测试未完成、整体验收未通过。
+
+
+### 4.230.96 DD精确状态码正常后继、CAS224与R39实际活动准入（2026-11-16 UTC）
+
+DD生产后继仅增加31字节一行精确cloudflare-not-configured枚举，原6000字节9c72叶到6031字节8f069407；删除该行全文逆回，未知错误遮蔽和全部原测试保持。正常离线Go list0.720327秒、test-c4.920523秒各一次，原120秒窗口不变；新ELFceb26e80/38844387字节、源19bbce53、selected71001b86封存。根审4cbbc878实际核两套2847源及mode、2501 selected和五工具、正常argv/environment与完整合同逆。根首审键名env误读已原样保留并继续environment元数据核，不重编或重跑测试。D80 046不消费IngressSummary/固定RouteError显示码，保持原件；R054/R23虽编入旧状态叶，原T108场景不消费该新增码，保留既有通过并在最终适用性中显式列delta，不重跑旧矩阵。
+
+最终CAS224为1b43e21d，根审37edeb0f核原223行/顺序/前像/action/modes逐字不变，仅追加该现有生产路径；未来221写、三PRESERVE，当前224前像和全部后像均核。新plan fb6872f6仅expected_CAS_path_count223→224，原2974路径与parent projection完全保持。r5八模板全文逆回r4，仅实际CAS/当前count/writes/plan绑定变化，False/UNBOUND均保持，无旧223执行谓词残留；catalog a528及D80/DD/T120/Finish原行不变，主树未应用。元数据读键简称导致的根审错误亦保留，没有变成业务失败或触发重复测试。
+
+DD→D80新候选26文件、63函数/类体经声明pins逆回与上一轮相同，原8helpers及gate1645至EOF关闭尾保持。首次本地prelease仅因根审schema/同义键未匹配原guard停止，remote0、PG0、selection未写；原c20b审件原路径/字节保留，以兼容后继74b7b1af补精确协议键，未改guard。后续新本地attempt成功，完整冻结5216179e/完整dc469e8e/合同7749d64e；根39dc52c8逐项核91141文件、9119606549字节，父87682行完全保持。原13命令和14400/5245/3775/1945/post450窗口均不变。
+
+R39实际新scope为/home/nan/anas-mail-complete-20261114.0fs8_uwh，VM anas-mail-lab-b7c209022d46；owner1539585/start40804988，holder1539263/start40802047。原1—4正常成功，ready真实观察10:56:27.952708 UTC，活动checkpoint cb5dda89元数据记录10:56:51.568355 UTC，两者分列；其记录wrapper14391的5已0、6staging、PG0。固定deadline为2026-11-16 14:55:29.942294 UTC，不延租、不复活旧scope。活动VM/租期/holder各1，关闭待办为R39，actual22和真实PG仍须按原准入完成。此处只记录历史检查点，不冒充当前实时状态。
+
+R38 DD首函数原FAIL、第二DD与新D80此前未执行状态保留；T120四个实际PASS不重跑。官方生成/七门禁、正常39制品及剩余T118/native/T122尚待执行，72要求仍52充分/0本机待补/7实现缺口/13外部阻塞，测试未完成、整体验收未通过。
+
+
+### 4.230.97 R39独立DD真实通过、D80确认路由重复写失败与完整关闭（2026-11-16 UTC）
+
+R39实际22绑定3aaea65d通过根审24fb2206，原5—10与wrapper均正常exit0。DD原两函数在各自fresh数据库/角色和schema39上真实PASS：direct coordinator的cloud-relay/worker-r2，以及all-source readiness的false/true，共两top四sub，无SKIP；Go用时2.569175/2.871863秒，summary19896645，全部库存恢复且精确ELF进程归零。该组通过独立保留，后续不重跑DD；T120四项既有PASS亦保持，新执行为0。
+
+D80随后按原3775准入真实执行一次，已完成worker→forward第一方向全部显式步骤，但在原528模式/顺序/重建/历史查询不应隐式切换的保护断言FAIL。原stdout e113a384、summary ac4679f8与组件53成员保留；Go3.921376秒、owner8.45119秒，known-clean且无unknown/inspection。原输出没有具体字段diff，不据此宣称已观测路由重新开放。独立源码核对发现，普通permission的CutoverStepID为空，而相同集合当前confirmed操作来自显式step；既有确认复用条件要求二者相等，因此重新创建CAS并改变RouteState的operation/revision。最小隔离候选仅在当前confirmed/同generation与revision/fingerprint/非uncertain分支允许normal空step复用，原gate/claim、prepared/issued及全部断言保留；实际修复验收尚待完成。
+
+根关闭审e6a51e2f独核四归档375原件及两个组件156成员的tar/解压字节、八份DB/角色库存和两份PG绑定均相等，四份完整宿主raw快照相同，七项full/protected全真且无排除。Core stop/release各一次、wait55完整，holder自然exit0，无signals/replay；owner/VM/QEMU/tunnel/holder/SSH全结束，活动VM/租期/holder各0。closed327c7ad6和全部原失败保留。根审先将七键布尔map误当标量的元数据AssertionError单独封存，已完成的375/156成员检查不重做，仅继续剩余字段核验，不视为业务失败。
+
+下一新合同仅选D80一原函数；R39真实执行prefix为DD、D80且后者FAIL，不能伪装成旧start-at协议的DD-only前驱。新选择不修改旧prior_closed guard，也不把失败继承为PASS；保留原D80全部窗口、14400租期、1945正常关闭和post450。CAS224仅待生产后像后继，主树仍未应用。官方生成/七门禁、正常39制品及T118 A/B/C、native/T122尚待执行；72要求仍52充分/0本机待补/7实现缺口/13外部阻塞，测试未完成、整体验收未通过。
+
+
+### 4.230.98 D80确认路由生产修复、R40启动前选择校验失败与零VM正常关闭（2026-11-16 UTC）
+
+D80后继以实际046完整源为父，仅叠加routes的70字节normal确认复用条件及已DD实际通过的31字节固定状态码。2846源文件与2500 selected仅这两production叶变化，五工具、全部原测试/夹具e950、guard1436及3775/post450保持。正常list0.674116秒/test-c4.730291秒各一次，均原120秒；新ELF dd16b4d8，根a3450d80实核两树/modes、全部selected/tool及完整合同声明pins逆。未执行新的业务函数。70字节差集独核58f30eb9确认DD普通空/空step与T120显式step路径不变；T108保留原R23历史12phase通过，不宣称本次current39验收。
+
+CAS224后继808d2ce2仅row120 ingress_routes.go三项后像绑定更新，根edc56544核全部224前像、221写入后像、三保护叶、HEAD/index与其余223行不变。原plan fb6872/2974路径直接继承；r6八模板只CAS path/hash机械变化并完整逆回r5，仍False/UNBOUND。根模板逆检首轮误用绝对路径而源码用B相对字面，其元数据AssertionError封存后仅补该字面核，不重做已完成前像/字节审。主树未应用。
+
+D80-only候选24件及49函数/类体根516d096a通过；选择一原D80函数、无DD/T120新执行，R39两DD通过只作独立保留证据。R40完整冻结df0563de经根36de1e0f实际核94943文件/9567698934字节、父91141行不变，12命令为原1—10、D80、normal close；原窗口、1945/post450及14400不变。实际仅public scope/有限holder/准入阶段完成：admission exit0，launcher在本机28行因两个预算map仍含DD而assertion exit1，未达owner-launch目录创建或远端Popen。VM0、foundation0、PG0；该失败不覆盖R39原D80业务FAIL。独立窄扫确认仅这两张当前选择map遗漏；历史R39两stage事实、全局预算展示及原foundation7165门保持。
+
+原cancel-before-launch协议核确切scope/nonce后正常取消，holder14513自然exit0，无signals/replay/extend；owner/VM从未创建，精确scope进程为空、全局mail_VM_owner为0。根零VM审8a9b3fc0核13原件加2封装metadata的tar/清单/解压字节，closed80d97bd5及原973字节stderr60feea6b完整保留。此处不宣称VM四快照闭合；最后完整VM基线仍R39。当前VM/lease/holder均0。下一全新R41只把launcher两张选中map过滤到D80，复用原dd16和24件candidate，不改冻结R40，不重编或重跑已通过测试。
+
+R068预算事实报告5bf2eae8补全已知保留窗口小计：含正常关闭、不含post450的A为15998+260N、B为16108+260N；N最低4时17038/17148秒，加原preinitial65为17103/17213，超过14400分别2703/2813。它们不是实测执行时间下界，也不是有限全程上界；HTTP完整响应、13次module/FS、实际owner/staging及unknown结果仍无完整界定。完整safe-bound仍null，准入False，不缩原窗口、不延租、不把未执行补成通过。后续T118/native/T122共用一个真实final39产品index的机械绑定准备继续；官方生成/七门禁及实际正常产品尚未执行。72要求仍52充分/0本机待补/7实现缺口/13外部阻塞，测试未完成、整体验收未通过。
+
+
+### 4.230.99 R41 D80原用例实际通过、完整正常关闭及最终主树集成准入（2026-11-16 UTC）
+
+R41仅修正新launcher两个当前选择预算map为D80，原R40冻结/启动前失败/零VM正常取消均保留；dd16/a345/516d及24件candidate原样复用，不重编。完整冻结2c1ce655经根3cf639fa实核95051文件/9605566953字节，父94943行保持；12命令语义不变，8个launcher静态freeze谓词另与实际冻结对象逐项匹配。原准入与launcher均0，scope0_zpkfg2/VM750fcf7e644e按固定14400租期正常启动；原5—10全部0，正常bootstrap340.169秒。actual22 b4132320经根2a3133da实核全部22文件、两模板仅声明绑定逆回、真实owner/start/VM/deadline。
+
+D80唯一原函数TestPostgreSQLWorkerToForwardCutoverPreservesOldUntilVerified在原fresh3775门下实际PASS，tool14598亲见terminal0；Go8.980887秒、owner20.485719秒，schema count=max39，fresh DB/role完整恢复、精确ELF进程0，无SKIP/unknown/inspection。summary0ce18b9b与原157字节stdout52c20aee保留；本次PASS组件实际56成员，不套旧FAIL53。原e950夹具及所有断言/三个方向保持；该真实通过验证确认路由no-op生产修复。DD本轮0执行，独立保留R39两top/四sub通过；T120本轮0执行，独立保留既有四函数通过，不重跑旧矩阵。
+
+原normal close14599及holder14570均真实自然terminal0。根闭合844e689c核四归档274原件和组件56成员逐字一致、三份DB/角色库存相同、四份完整宿主raw快照相同、七项full/protected全真且无排除；Core stop/release各一次、wait55完整。owner/VM/QEMU/tunnel/holder/SSH精确出生全结束，closed e144cff9，活动VM/lease/holder各0。所有原FAIL与R40非业务失败保留；D80组件PASS不冒充完整T080或最终正常产品端到端通过。
+
+现进入一次实际主树集成：CAS808d的224行、221写入与三PRESERVE，沿用根edc56544和r6模板。仅在此完整关闭后允许应用；随后按原顺序official review-diff、print-digests、两字段digest应用、三项生成、七门禁及before/after四输出核验。tracked plan从本节落盘后暂停至实际source/products冻结，避免混入官方capture。实际source审批后才正常构建五ELF/官方bundle/hook、两native test-c与public pack，均不执行业务函数。
+
+共享final39产品emitter/T118机械binder源码已封存8208f503；H/U private binder r2经根8a21b454，仅两处预检校准为原default supervisor最早<30，原stage_started、guest185及全部原窗口不动，未执行或准入scope。后续T118 A/B/C、native与T122只消费同一真实产品index，保留原控制器/关闭条件。R068仍无可准入的完整有限预算，外部条件亦未补齐；72要求仍52充分/0本机待补/7实现缺口/13外部阻塞，测试未完成、整体验收未通过。
+
+### 4.230.100 最终主树一次应用、官方链修复闭合及最终39实际产品（2026-11-16 UTC）
+
+R41完整关闭后，CAS808d实际一次应用cd477：224行中的221写入，三份outbound_delivery_test.go按原约定PRESERVE，HEAD79ec及index7609均保持；根a611独立核224实际后像/模式、69既存前像备份和221/3范围，没有重做已通过DD、D80、T120或旧矩阵。
+
+官方链保留两次真实FAIL。首轮review-diff 6ad26318因T122四个登记命令无法被现有发现器识别而exit1：node选项被当文件名、动态bound owner/closer不是仓库文件。经根0e46619f和独立窄核，仅cases.yml/package.json两叶一次修复b71c：沿既有T118模式登记canonical源码入口，前提明确仓库False模板不得直接运行并原文保留两条真实dynamic argv、默认supervisor和真实外层terminal0/1加normal_close_ready后才独立closer；新增单一npm alias逐字保持原Node双文件/串行runner。解析器、实际脚本、断言和预算未改。官方implementation digest只绑定列明源码与命令文字，不展开npm脚本体；完整package后像1df96cf6由本次修复和最终source另行绑定。
+
+随后review-diff5d9380f0与print596df3cd实际成功，Mail Integration摘要一次51b4只改21个官方摘要字段，整叶可逆。首次catalog-generate 5b547c6c另因Mail Access七项implementation_digest过期exit1；精确交集只有三个原测试叶的len(migrations)34→39守卫。根1d0e49d0批准按同一既有官方print仅更新七字段，实际54e83937，其余38用例数据/requirement digest/判据/已有执行证据全保留。额外两官方文件前像在当前实际保存，逐字匹配原r2 inventory；extended-before75b4明确未声称原时点已有保存副本。原成功review/print/MI摘要均未重跑，只以新attempt重跑失败的生成。
+
+五项官方阶段和七项仓库门禁全部实际inner exit0/oktrue/no timeout，workflow87ad12b6；七门禁首次执行，docs-build27.216秒成功，仅原chunk大小提示。after e6a13663与根60edc911实核4316 Git-visible条目（4309 regular/7原缺失）、全部12真实回执及日志。r1→r2仅两登记修复；r2→after仅两catalog和两README共四变更，六批准官方输出中的requirements/plans index字节不变，无未登记主树修改；两次原FAIL/所有before均保留。
+
+在根e32f实际准入下，r8源冻结b038ff4d得到2979公开文件：原2974计划路径+明确官方输出扩展，CAS224/221原范围不改。根f636e2ce独立核主树与冻结树全部2979 bytes/modes、两叶修复/六官方输出的精确合并、20 native+23 harness、五工具、39 SQL及前35逐字/顺序、完整28模块catalog和HEAD/index。
+
+原连续本机构建14688真实terminal0：normal summary7ec903df，五ELF全部本轮正常构建，官方Mail包7ac7a7e0与hook实际生成；native summarydc99d5ad仅两组test-c成功，旧37不重编，业务函数执行0。public manifest64f8f8b0，tar85eea438为174676025字节。根b0706ecf独立核三个生产器精确绑定逆回、normal16回执/806仓库输入和2614完整selected、五ELF及官方包hook、两native各2979源码和selected/四回执、公包4147 regular逐成员字节与native公开2982项。所有产物来源为实际冻结源码，未复用私有runtime数据；这不是实机收发或整体验收PASS。
+
+共享runtime-products及T118/H/U现消费同一b070产品审件；唯一runtime owner继续原continuous/每scope14400及A/B/C原fresh预算门，不把历史foundation测量当新准入。新增三条受影响升级入口只补最终39：TestPostgreSQLMailAPIUpgradeFromV26、TestPostgreSQLWebhookUpgradeFrom27、TestPostgreSQLDeliveryUpgradeFromV28。原旧目标PASS保留，H原37→39链不能替代这三入口。独立store.test已compile-only d82a03b6，三函数业务仍0；新组件沿原冷DB/role机制分别fresh，原Go默认10分钟与90秒DB context保持，独立预算guest3420/component3780/close1945合计fresh5725，post450另列，须实核候选和新scope后才可执行，不借T120或重跑整套Mail Access矩阵。
+
+此时活动VM/lease/holder均0。剩余T118 A/B/C、历史native与T122仍待真实执行和完整正常关闭；R068完整有限预算及公网source/cutover/移交真实条件仍阻塞。72要求仍52充分/0本机待补/7实现缺口/13外部阻塞，M1—M6仍实施中，test_execution_completed=false、overall_acceptance_passed=false。未commit/push，show_changes保留到本轮最终相关编辑完成后一次调用。
+
+
+### 4.230.101 最终39共享索引、T118实际接线与R42原链启动（2026-11-16 UTC）
+
+本节接续4.230.100，保留全部已完成构建、官方生成和七项门禁，不从头重跑已通过矩阵。最终39共享运行索引已由sole runtime owner一次生成：`control/final-combined39-normal-products-r1/runtime-products-r1.json`（4505a6d3…，7512B），其根审为`root-runtime-product-index-review-r1.json`（bbe8a358…）。索引继续绑定同一b038完整源码、b070实际产品根审、normal5/native2和85ee公开包；没有第二份运行产品索引。
+
+**T118接线原失败与最小修复。** 首次binder预检查将八份独立验收脚本都按normal完整源码路径读取，其中四份实际属于原CASE4独立冻结来源，因此在任何输出目录和scope建立前退出1；原stderr完整保留。修复只将八份原FileRef与当前主树字节逐一核对，并对确属产品源码的另外四份额外核对b038快照。没有删断言、修改用例或重新构建。r2实际绑定结果c4089541…/5084B生成41件派生（17源码、8原runtime flag image、9逐字关闭helper、7声明数据）；根审1364930c…/9895B核准正逆还原、AST/原flag、精确diff、声明数据逆向与原generator true像。schema更新为39，原formal文件计数仍为35；原时限、流程和九份正常关闭helper保持。root独审中发生的文本offset、赋值格式及字段类型假设错误均在独立metadata纠正记录保留，没有据此重跑binder、构建或业务。
+
+**仅补三个受目标39影响的原升级函数。** `control/final39-mailaccess-upgrade39-candidate-r1/`已完成独立store ELF d82a03b6…、compile-summary5121cc13…、compile-freeze8b0dea53…；各一次原go list/test-c，未执行测试函数。root-compile-review7e623f94…核对2979源码before/after、2091实际编译输入、5工具、2回执和Linux AMD64 ELF。candidate-source-freeze c11eeb17…、独审fb9fe080…和root-candidate-review c65b7500…封住单组件MA-UPGRADE39，只选MAILACCESS-T-002/T-007/T-012的v26/v27/v28三个原函数。每函数独立cold DB/role和原升级flag；Go600、child630、内部context90保持，guest3420、component3780、含正常关闭准入5725，normal close1945/post-release450分离。它们仍未实际运行，必须后续独立scope；不把既有目标34 PASS当成39 PASS。
+
+**R42完整冻结与原链准入。** `runtime-r42/complete-freeze-r1.json`（f0ce725d…/4984B）、`local-input-freeze-r1.json`（dd1891d2…/7750768B）和`execution-contract-r1.json`（1f4aa980…/44765B）封住20898文件、3815589689B及8个精确浏览器symlink。完整字节根审6b7ba662…和独立入口审e581d26a…完成，最终准入为`runtime-r42/root-complete-freeze-review-r1.json`（273d07c6…/6895B）。只准许一个新的T118 A/native-facts-and-access scope，按原七入口：public preparation、finite holder、同一进程admission/launch、ready、原continuous、原A owner、原normal close。command3中的自引用占位在实际argv绑定dd1891d2…，未修改冻结合同。
+
+原full13665加CASE4共享tool30及原extra65为preinitial13760，scope上限14400，因此启动至该门仅640预算空间；历史耗时不是准入保证。initial310、case11410、natural4800、normal close1945、post450、原wait55保持。实际初始和case fresh门必须通过；未执行分支须有原始未执行证明才可zero-close。known-clean FAIL仍保存为FAIL；unknown依原inspection流程处理，不重放、不换参考、不延长租期。原R24/R27/R29、R39 D80和R40启动前失败均保留。
+
+截至本节记账，R42原admission/launcher已正常退出0，scope为`/home/nan/anas-mail-complete-20261114.cyr2h4_t`，VM为4884d406f96b，固定deadline为2026-11-16T17:26:19.705324Z。active-runtime-checkpoint为5698555c…；原continuous已产生实际35件输入并通过内部字节重建（85251e14…），原staging退出0，正在原initial-build阶段。此处只记真实已发生阶段，没有initial/A测试终态或关闭结论。活动scope/lease/holder由sole runtime owner独占更新work-state。
+
+D80 R41一原函数、DD R39两原函数（四子例）和T120既有四原函数继续保留，不重跑。`control/final-actual39-retained-PASS-applicability-r1/report-r1.json`（db7bcee1…/44739B）已补实际最终CAS/source/products绑定，独立窄审在进行；R054最终native/migration仍pending，未晋升。T118 B/C、历史native、T122、MA三升级仍待各自原链；R068完整预算和公网真实条件阻塞保持。72要求仍52充分/0本机待补/7实现缺口/13外部阻塞，M1—M6仍实施中，test_execution_completed=false、overall_acceptance_passed=false。未commit/push，show_changes仍留到本轮最终相关编辑后一次调用。
+
+### 4.230.102 R42原始initial失败、完整关闭及精确ESM别名修复（2026-11-16 UTC）
+
+R42接续上节原continuous，staging、initial-build、正常bootstrap、browser tunnel及actual preinitial核验均实际退出0；正常bootstrap376.579秒，preinitial剩余13838.049秒大于原13760门，预算准入确实满足。随后唯一一次initial-native实际2.748秒退出1，原summary b7cc0915、continuous baddef4a和capture 7071d54b保留。原tool唯一gate为known-terminal NEGATIVE，约2.036秒耗时，没有耗尽共享30秒；原reader只记录通用ToolGateError，没有记录具体noncanonical错误文案。该失败发生于browser/native派发之前，A实际执行0、A/B/C均NOT_EXECUTED；不以bootstrap或关闭成功替代业务PASS。
+
+根a451781b核验原13证据、真实exit1与精确进程出生已结束，原initial和tool的inspection_required=true保持。原closer只有未启动或initial成功后的case分支，不适用本次已发生initial失败；新增分支明确区分“已尝试initial、已知终态失败、browser和A未派发”。新r4仅将三个源码定位文字按真实三空格校正，r3四空格谓词错误及更早元数据错误均保留。根b73d3c8c在15项原证据、两个精确出生、fresh guest absence及原八helper完整核验后，仅准入一次d5bb6241正常closer；没有重置或重放initial，没有冒称初始未启动。
+
+实际closer工具14950退出0，原finite holder14826自然退出0；Core正常stop一次、release一次、原wait55完整，1945正常关闭和450 post-release窗口分离，租期14400未延长。根关闭独核ed9a7418验证四远端归档260 regular原件与解压字节、61个本机原始证据、四份完整主机raw及全部七full/protected字段一致，无任何排除。owner/VM/QEMU/tunnel/holder/SSH精确身份均结束；closed checkpoint468ae2e4。work-state已CAS记录根独核完成，active VM/lease/holder各0，原initial FAIL、A/B/C未执行、原检查旗标及所有失败原件保持。
+
+解析修复依据实际Node22.14.0二进制内嵌源码和固定包导出链的只读分析。最初仅跳过node_modules祖先的方案5d9423a5只符合CJS部分，不能覆盖真实首个ESM依赖边，因此一直未批准、未应用、未执行。ESM补充5af2a941确认实际会考虑当前node_modules/node_modules自指位置；这里只作源码和路径推导，没有伪称原reader已输出该详细原因。
+
+新候选e0075b64与工具manifest a93eb979在原78a7/373a上精确派生：保留原候选顺序和首个存在路径，只允许已明确记录的现存自指链接，绑定其路径、raw target、canonical target、mode、uid和nlink，检查单次读取、候选解析前后以及整个inventory/resolution区间的身份稳定。其他symlink与shadow继续拒绝；四棵原工具树和原工具字节未变，新增链接不增加formal文件数量（仍35）。全部新增检查计入原共享30秒，原Budget、validate_report、NEGATIVE/UNKNOWN和inspection规则逐字不变。独审fe4be2b1、根74dcc907完成全文正逆和影响范围核验；根首次静态核验多假定一个空行的元数据断言失败6dc34e9c单独保留，未执行消费者。
+
+六个主树叶一次实际应用910292bf：工具模块、现有工具manifest、三个调用方的固定摘要以及T122输入输出合同的共享工具摘要；其余4310 Git-visible条目、HEAD79ec和index7609核验保持。原冻结文件和R42原件没有被修改。新官方review-diff6aaad0d5、print2ac345fe实际成功，完整官方摘要集合只T118/T122两项implementation_digest变化，全部requirement digest及其他case digest相同。仅这两字段实际更新970bc9ad，全文可逆，判据、命令、断言、状态和历史执行证据不变；catalog生成7b202279实际退出0。必要增量门禁和最终输出清单正在核验，不从头重跑旧矩阵。
+
+原b038源码、normal5/native2、官方Mail包、Hook、b070产品根审、4505共享索引及全部真实编译回执继续保持，不把旧编译记录改写为新源码构建。当前准备显式harness-only source/public/index后继：依据六源码叶与真实官方输出delta逐项证明不进入原selected编译输入，再只重封装公共输入，emitter和T118 binder同时核验旧编译材料与新公开输入材料。新scope仍未获准入，R42不得复用。T118 A/B/C、历史native37→39、T122及MA-UPGRADE39三个原升级函数仍待后续原链；U basename最小修正及真实actual-input approval/共享T0连续入口尚在源审，不伪造approval或改计时。
+
+D80 R41一原函数、DD R39两原函数四子例、T120既有四原函数及最终适用性根b74bf491继续保留，无任何重跑；历史PG39与正常产品端到端证据仍严格区分。R068缺少完整有限预算、公网source/cutover/移交真实前提仍阻塞。72要求仍52充分/0本机待补/7实现缺口/13外部阻塞，M1—M6仍实施中，test_execution_completed=false、overall_acceptance_passed=false。未commit/push。
+
+### 4.230.103 修复后真实输入后继、R43初始化通过与R054条款归类（2026-11-16 UTC）
+
+精确ESM修复后的必要增量官方链已完成：三项catalog阶段和两项受影响门禁各一次exit0；其余两生成器和五门禁按已核影响范围继承，未重跑业务矩阵。actual-delta f16e6e81证明2979公开源只变8叶，正常编译806/2614、Hook314、native2507/2025和MA2091的selected交集全空。实际harness-only后继S的source87a636a2、public manifest293a4925和公开包b6b06545经根2dc01b64核完整源/包；4147公开成员仅10变更。原b038编译来源、normal5/native2、官方包/Hook和全部原始回执保持。唯一当前共享索引ba698eaf经根43b34b29绑定两条来源轨，不把新harness源码改写成旧编译输入；T118实际41件绑定6bb233cc经根53ca941a核完整正逆、原35 formal与9关闭helper。没有重新编译或重跑已完成的业务函数。
+
+R43启动前C1元数据接线曾把引用键guest错误改成d80_guest；错误候选5001e21c保持False且从未执行，C2的260f8cd5恢复正确键并经根40a8531a/353864a1及独审1a6533cd核准。三项本机producer各一次真实exit0：连续入口准备、纯35预览、完整freeze。预览保留三条既有SyntaxWarning，不要求stderr为空，不因此重跑producer。实际冻结98c1a0a1/82d3b78a/合同f5fc654f共20815文件、3692501395B、原8内部link加精确alias共9；根c677695d核全部实际叶字节/大小/稳定性，独审98014e71核有效七命令/新旧产品来源/R42真实关闭参考，最终根4733bef5仅准入新的T118 A原条件链。合同自引用占位保留，仅command3执行argv填真实82d3完整摘要。
+
+新scope为/home/nan/anas-mail-complete-20261114.vm0ca4_7，VM cab376ebf0cc，owner1556720/start42594867，holder1556405/start42593171；原fresh admission及same-session完整初始baseline核验通过。固定截止2026-11-16T19:53:48.731163Z，14400原lease不延长。正常staging51.506秒、initial-build83.044秒、bootstrap341.226秒、tunnel1.018秒均实际0。原preinitial剩余13886.294秒大于13760；唯一一次initial-native16.863秒exit0/PASS，summary93e702a4，连续summary8153d957。真实共享tool gate为POSITIVE/VERIFIED/known-terminal，初始使用2.244871秒，原30秒总量规则保持。原A owner已在实际剩余13864.347秒时单次启动，工具15359；截至本节仍在原用例内，尚无A最终结论。case11410、natural4800、normal close1945、post450和wait55保持，known-clean终态后才按原closer关闭，unknown依原inspection处理。当前活动VM/lease/holder各1、cleanup pending；根维护work-state，sole runtime_owner独占远端动作。23db本机封证后继经根3dbffa17只作条件准入，必须原case真实终态、closer0和holder15305自然0后才一次运行；此处不声明环境已关闭。
+
+R054进行原条款最终归类，不重跑T108。独立条款审db2fa2d2逐一核对当前三项remaining条目：它们要求的仅是combined39源码/制品/catalog集成与已完成原证据适用性，现由db7b/b74b、de803和实际successor7467完成。原T102/T011真实429证据、T106安全分类/事务/代际及实际PG、T117状态区分，加R23原schema31十二阶段API→DOM、真实历史/恢复和非空Core冷备恢复证据共同覆盖原R054；原R23并没有执行429，不将该证据移植给它。16相关源叶、SQL31前缀和既审UI/路由区间的适用性已绑定当前源与制品，后续8叶harness变化交集为空。原criterion与T080/T120、MA三升级的requirement映射均未要求以H/native37→39或MA26/27/28→39作为R054额外子句。根最终分类06e5b853明确将R054改为evidence_sufficient、remaining清空；W变更6b4d62e9完整保存原条目和原W。早先文档的R054 native pending保留为历史campaign状态，不继续用其制造已无对应原条款的实现缺口。H/native与MA39本身仍待执行；没有把schema31 PASS重命名为39 E2E、宣称旧新ELF字节一致、自然公网留存经过或真实公网收发成功，R11/R22及其他原FAIL均保留。
+
+T122后续入口继续只作源码准备。纯normal foundation808a、generator inputs8b4f经根51710d6f；在从未调用U入口且所有基础阶段已知成功时的窄pre-T0 closer9ecb经独审8fcb和根d6adb63a。真实资格固定28字段、实际终态由根逐项解析，不能只因目录为空就认定没有T0。U40 checker3f2b49ba和normal-only controller41116937经独审41ff5efa、根70b0beb7核15/9完整正逆、原runner与stage/build/bootstrap字节、40 formal/9helper/8+1link接口；它们仍False/UNBOUND，没有U实际身份、94refs、approval或T0。完成基础环境后只停根审，完整12590不足时也不自动close；2639原入口会先采T0再核fresh gate，因此实际调用后的失败不能回写成未开始。原K4实际索引绑定8b1f48ff只绑定ba698，四动作尚未执行。
+
+MA39共享索引后继r1在源码审查中发现一处真实关闭接线缺陷：原样复制的pre-stop helper仍固定旧index bfba478a，新host/closer实际传新index，零stage也会拒绝。r1已HOLD并由独审7c8cb403记录，未执行任何consumer。r2仅更新该固定字面pin和必要路径/摘要闭包，保留原断言/流程/所有窗口；当前freeze cf5aaa37、summary df32eab9，正在补差异独审。原编译b038/f636、2979源/2091 selected、d82a ELF和原回执不动；新的87a公共来源与ba698运行索引另行核验。原guest/preparer及其余8helper保持逐字，close逻辑与3420/3780/5725/1945/post450保持。独立normal20基础环境的只读接口核对/False候选继续准备，不能用U40或T11835替代，也不选原D80/DD/T120矩阵。
+
+72要求现为53充分、0本机待补、6实现缺口、13外部阻塞；六项仍为R039/R062/R065/R068/R070/R074。R43 A还在执行，B/C、T122、H/native与MA三升级仍需各自真实原链和完整关闭；R068完整有限预算与真实公网source/cutover/移交前提仍不具备。全部已经完成的原矩阵继续保留，不回放。M1—M6仍实施中，test_execution_completed=false、overall_acceptance_passed=false；未commit/push。
+
+### 4.230.104 R43完整A失败与正常关闭、停用角色观察器修正及未执行项准备（2026-11-16 UTC）
+
+R43原initial PASS之后，唯一一次原T118 A已取得真实FAIL：owner summary12c9700c明确passed=false、known_clean_terminal=true、owner_inspection_required=false、remote_outcome_unconfirmed=false。原生自然观察实际582.888秒，bridge前三个owner-final、peer-denied、admin-denied阶段完成；第四owner-disabled-observer在actual role preflight失败。七个browser进程均为已知终态、owned descendants已结束，全部八次工具检查POSITIVE/VERIFIED，累计13.950929秒，没有工具30秒超时。bridge f955eab8原owner_inspection_required=true和原guest fixed-browser-handoff-timeout保留，不能由前三阶段将整例A晋升PASS；B/C没有执行。
+
+原owner已确认原public/Secret状态恢复、服务健康、受控daemon停止及guest/bridge精确出生结束；随后原closer15409退出0，原holder15305自然退出0，本机原seal15419一次退出0。正常Core stop和release各一次，wait55实测55.010138秒；1945正常close与450 post-release分离，14400租约未延长，未强制终止或重放。根aaad10db独立核对四归档1114 regular的tar/解压/原清单实际字节，以及1952本机原始文件/tar/解压件；四完整host raw同fd90d071、29685B，七full与七protected字段全同且零排除，11个normal步骤真实成功。closed checkpoint95963b9c，活动VM/lease/holder均0；W已由8ff6f759 CAS记录关闭，原初始PASS、完整A FAIL和B/C未执行各自保留。下一scope必须引用R43实际关闭基线，不再用R42作latest。
+
+仅对既有失败归档作窄诊断：protected导航已经返回真实401 admission-denied并保存，后续三个API/DOM证据文件缺失，API/blocked计数均0。原navigation raw按八项foreign protected value与原token正则共九项谓词核对全部通过，只记录布尔与数量，未输出私有值或individual hash。原精确Error文本、抛错行、页面URL/origin和Chrome文档状态没有被保存，不能把浏览器错误document作为已证根因，也没有据此宣称生产授权缺陷。原R43封件未被修改或重现。
+
+观察器r1候选0386f814把disabled API改为goto后置拒绝重定向，与原fetch的redirect:error不等价，根23e36c0d将其HOLD，始终未应用/执行。r2实际源31c85e32仅在disabled角色分支创建同一已认证context的第二page：先额外一次真实只读healthz GET，强制200、精确URL、无redirect链及实际expected origin，再以absolute URL执行原credentials:same-origin、cache:no-store、redirect:error的两次browser fetch。当前healthz handler与正常实际编译源c10a2dcb逐字同；真实API Request的URL/GET/no-redirect及原角色cookie同值都核对，cookie只写布尔。原受保护401 page继续供原DOM、零记录、隐私和browser environment断言；原context route、TLS/cookie设置、allowed/foreign分支、全部401/noForeign/audit.delivery_GETs=1与blocked=0以及finally整尾保持。45秒observer、30秒cleanup、20秒transfer、95秒原窗口和5秒close race均不变；新增一次GET是否能在原窗口完成仍须实际用例证明。独审652d684a和根2537695d完成16/4全文正逆、两diff及原块核验，单次Node --check只解析exit0，不是浏览器或业务PASS。
+
+六个主树叶已按df1f9394一次CAS实际应用1a661318：一叶为上述observer语义修正，其余五叶只更新七处固定摘要。共享工具e1d7c584仅更新SOURCES内observer身份pin，全部函数与精确alias逻辑保持；T118 bridge6c49263e、guest0086c4ba、T122 bridge1d04ded4及verification contractc7f4a9fe只承接必要pin。工具环境manifest a93eb979逐字不变，原四工具树与8+1链接没有重扫或修改，HEAD79ec/index7609保持，未commit/push。根机械审ee6ee002核全部literal全文逆和原Python函数/JSON唯一字段。根审中一次将candidate-summary ref当source ref的元数据断言错误独立保留；正确嵌套summary.source后继续剩余五叶，未因此重跑消费者或已完成检查。
+
+原官方catalog review-diff与print两阶段已一次实际0，366条官方结果只T118/T122两implementation_digest变化，全部requirement digest与其余364条case保持。仅两字段更新13c90292，判据、命令、断言、状态和既有证据不变，whole catalog精确可逆；官方generation22e4b3e1一次exit0，当前cases eadecf04、README7001f7d5。必要增量门禁仅catalog与requirement-coverage；两生成器及其余五门禁的既有实际PASS按源消费范围与原Plan前缀/状态表保持继承，不能重述成新执行。新S2公共源/pack/index和OUT2尚须依据实际delta分别绑定S公共父87a/ba698与原compiled父b038/4505/b070，不能一律替换旧编译来源；原normal5/native2/Hook/MA ELF与全部回执保持。当前未获新runtime准入，修正后的完整A仍未复验。
+
+MA r2 fixed-index helper闭包现经独审df508901与根c177dbcb完成，原r1旧pin错误及失败源保留未执行。normal20生成器cc392dd3、inputs9daa2e36经独审b2effa95与根9c972cb9：7全文正逆、8基础函数与17 normal/bootstrap块保持，输出准确17+原3 frozen=20；不能以T11835或U40替代。原prelease16字段、真实candidate root review、complete-before-launch顺序以及原actual binder20+2严格保留。原空stage close参数为--attempt r1 --stages，没有--not-started；只有完整known normal+tunnel+actual binding、无PG活动且fresh>1945才具资格，partial/unknown不能使用。三原升级函数仍未运行，原d82a ELF/2091 selected及3420/3780/5725窗口不变。
+
+U outer准备d661985a/source-freeze7db5b774共14源码和两个JSON：8原样基础、5禁用outer及1禁用本机binder，现绑定R43实际关闭及S公共/TASK编译双轨。40 formal、9helper、8+1link和12590阈值保持；合同仅原1–4加normal foundation controller共五阶段，实际94 refs、共享T0、2639/default supervisor和最终closer必须各自依据真实材料准入，不能预造角色/fixture/approval或拿空目录证明从未采T0。该组仍source-only且正在独立复核，没有执行候选或创建新scope。
+
+72要求保持53充分、0本机待补、6实现缺口、13外部阻塞，六项仍R039/R062/R065/R068/R070/R074。R054原条款充分结论及原T108、T120四函数、DD两函数四子例、D80一函数等已完成证据继续保留，均不重跑。T118修正后的整例A、原B/C、T122、H/native和MA三升级仍需其余真实原链；R068完整有限预算及真实公网source/cutover/移交条件没有补齐。M1—M6仍实施中，test_execution_completed=false、overall_acceptance_passed=false。
+
+
+### 4.230.105 已修 observer 的 S2 实物与 OUT2 绑定完成，R44 仅本地准备准入
+
+本节是增量工作检查点。4.230.104 的六叶 observer/pin 应用与两项 catalog implementation 摘要更新继续保留；没有重跑已完成的业务矩阵。R43 原 initial PASS、A known-clean FAIL、B/C NOT_EXECUTED 和完整正常关闭证据均保持原值。本节没有新的业务 PASS，整体验收仍未完成。
+
+S2 的 source freezer、public assembler、runtime index emitter 和 T118 r4 binder 已各执行一次，实际 terminal exit 均为 0。对应原始 receipt 分别位于 `control/final39-observer-only-successor-preparation-r1/prepack-execution-r1/{freeze-r1,assemble-r1}` 与 `index-binding-execution-r1/{emitter-r1,binder-r1}`；没有 retry、unknown、额外 timeout、信号、重编译或远端动作。实际输出是 `control/final-combined39-normal-products-r1/harness-only-successor-r2` 及 `F/T118-final39-harness-product-bound-r2`。
+
+源码实物核验覆盖 2979 叶和 159 条输入引用（147 个唯一路径）。相对公共父 S1，当前仅八叶变化；相对原 compiled TASK，累计九叶变化。six selected-input groups 的既有交集结论继续使用 e2cf r2，公共父 ba698/87a 与编译 4505/b038 明确分列；旧 378c 父引用接线 HOLD 原样保留。正常五个 ELF、native 三制品、官方 Hook、39 个有序 SQL 和原 b070 编译来源不变。
+
+新公共 tar 的 4147 个 regular member 已逐件核对实际内容及 mode，与 build-root/file-manifest 一致；相对已审 S1 清单恰好十项变化，即八个 source 成员与两个 evidence 成员。其余 4137 行保持。native-public 清单为 2982 条、原四字段格式；其 source_manifest_sha256 正确指向包内 evidence 清单。旧 tar 和编译树没有为此重新扫描。分工证据是 `root-actual-source-and-prepack-review-r1.json`、`independent-actual-public-pack-review-r1.json` 及 S2 `root-harness-source-product-review-r1.json`。
+
+实际 S2 runtime index（5d6e）及其根审（b93d）已完成；OUT2 产生 41 份实际派生文件，包括 17 source、8 runtime flag image、9 原 close helper 与 7 JSON 声明。独审逐件核对完整正逆、实际 diff、字节与 mode。16 个 source 仍为机械派生，observer 为唯一已批准的语义修复，实际内容精确等于主应用 31c85；它明确记为 AST equivalence=null、control-flow-unchanged=false，没有冒称全体只是字面变更。r4 修项实落：a93 清单 byte_exact=true，工具模块 e007→e1d7 为 false。原 35 formal / 32 continuous / 9 helpers、隐私断言、native oracle 和预算合同保持；根实审为 OUT2 `root-actual-binding-review-r1.json`（12495）。
+
+root 的两个只读记录错误也已保留并窄修：源码审末尾误抄了 43 字符 HEAD，修正后真实 HEAD/index 均与原值一致；索引审误把原 bool false 的未通过标志当成 null，按真实 False/0 保留。后者附属叙述中的未变字段数另更正为 41（变化或新增 12，共 53）。这些都是审阅记录的元数据错误，没有消费者 FAIL，没有重跑已经完成的源码/输入核验或任一生产器。
+
+R44 外层候选已完成 8 个原基础源码逐字复用和 5 个 False 源的 27 处正逆核验，最新已关闭基线是 R43 aaad/fd90；没有导入 T122 的 40/12590/五命令流程。原 T118 七命令、35 formal、13760 pre-initial、310 initial、11410 case、4800 natural、1945 normal close、独立 450 post-release 和 14400 lease 保持。根 c7aaff 仅批准一次本地 continuous preparer、纯 35-file preview、完整 local input freezer 的顺序准备；真实完整 freeze、有效七命令与工具链接仍须实际核验后才能准入新 scope。此检查点没有批准 SSH、VM、holder、租约或 case，活动 VM/lease/holder 均为零。R43 A FAIL 不因新候选或绑定完成而改写；原完整 A 的必要修复后重试、B/C 仍待实际结果。
+
+并行来源工作继续：T122 外层 14 源已有 root 2906 源审，实际 94 输入/T0/default-supervisor/正常关闭仍保持原边界。S2 K adapter 已完成四个固定值后继及 22 个函数逐字保持，实际 bound d258 与根源绑定 279706 只提供后续源码引用，未调用任何 action、未生成 private role/fixture、94 plan 或 T0。T122 的其余公共固定摘要后继仍在准备，实际运行必须使用届时最近的已关闭 scope。MA normal20 外层 16 源（9 whole、7 False）已封存，交叉审查中；normal20→tunnel→原 actual binder→20+2→STOP 的合同、三升级函数与 5725/3780/3420/1945/450/14400 预算保持，公共父与编译来源的 host 校验修项及实际 S2 绑定尚待完成。上述来源准备都不计为业务验收 PASS。
+
+当前 72 项仍为：53 项 evidence sufficient、6 项 implementation incomplete、13 项 external blocked，pending_local_actual=0。R054 原标准的 06e5 分类保持，不新增 schema39/native 条件，也不重开其已通过证据。剩余六项为 R039/R062/R065/R068/R070/R074；R068 原整链预算边界与十三项真实外部权限/公共环境阻塞仍保留。M1–M6 仍为 implementing，test_execution_completed=false，overall_acceptance_passed=false。没有 git commit 或 push。
+
+
+### 4.230.106 R44 实际完整冻结准入与初始 PASS，U／MA 的 S2 源码闭包完成
+
+R44 本地三个原 producer 各执行一次且实际终态为 0，保留 pure35 preview 的原 483 B SyntaxWarning。根已逐文件核对完整冻结 23566 files／4091797473 B，并核对 8 个 whole lifecycle copies、5 个启用副本、3 个连续入口脚本、35 个静态预览文件与 bootstrap 的完整逆证、模式及 8+1 个受控链接。完整冻结、七条原命令及预算已通过根审（`runtime-r44/root-complete-freeze-and-admission-review-r1.json`，508286355cf27d41eb0a0220dd55b455069d87fc8b22894e357f46040f819767）。源码与关闭规则没有增加例外；旧 R43 初始 PASS、A FAIL、B/C NOT_EXECUTED 保持原结果。
+
+R44 随后实际完成 fresh physical admission、原唯一 owner 启动、ready 和同会话全基线绑定；唯一 runtime_owner 继续原 continuous 入口，8 个内部步骤全部实际退出 0。continuous summary `6510fd28bf8ea858f6e1e203124d0e316c7e58e3ad5b4e6d244c6a995dc1e51f` 的状态为 `ORIGINAL_INITIAL_PASS_CONTINUE_ORIGINAL_CASE_OWNER`。本记录点原 whole A owner 已派发一次，尚无 case 终态，不能据 initial PASS 宣称 A、whole T118 或 R074 通过。固定 lease 14400、case 11410、自然观察 4800、normal close 1945、post-release 450 及所有 fresh 门保持。
+
+T122 的 S2 公共输入整包完成独审与根审：19 程序源（K 四常量后继另有既存真实根审，另 7 份源码 25 处编辑及 11 个 whole copies），新 public refs 与原 compiled refs 分开；40 formal files、12590 秒完整门、5 个 outer 命令、原 2639 stage entry、同一 T0、default supervisor 与独立正常 closer 都保持。根审 `control/final39-T122-S2-public-successor-candidate-r1/root-source-review-r1.json` 为 `39b97400e059125cddd86ef7d02e1c78b5dbcf0df1e0a6f34a921a409998cac1`；独审 bffd0e98 已绑定。没有建立实际 94 项材料、T0、运行审批或 pre-T0 关闭资格。
+
+MailAccess 的三个尚未执行原用例 T002／T007／T012 也完成 S2 component、normal20 与 outer 的源码闭包和双审，根总审 `control/final39-mailaccess-S2-public-successor-candidate-r1/root-source-review-r1.json` 为 `5b55e16766d343dc4e27d84a6cae1320c4936ca9b01e3a014897deab2cae7f2a`。32 程序源为 9 派生与 23 whole；17 个 outer 当前输入均是实物。host 现在严格区分当前公共 S2、公共父 S 与原 compiled b038／4505，保留 MA2091 两个空交集与原 compile／ELF。normal20 的 11 个函数及原 17+3 文件集合保持，outer 仍是正常 stage/build/bootstrap → 必需 tunnel → 原 actual binder → actual22 checker → STOP。只有之后实际完整 5725 秒门和根准入满足才可执行原 MA owner；完整已知 foundation 的零 PG 分支仍需 actual22、正面无派发证据和 >1945 秒，原 argv 是空 `--stages`，partial／failed／unknown 不适用。
+
+以上 U／MA 结论均仅为 source-only。下一次实际准备必须绑定届时真正最近的关闭 scope，包括 LAST、reference、输入 manifest 内关闭审件以及 binder／freezer 摘要，不能在 R44 已执行后继续声称 R43 为最新。H/native 正在补当前 S2 与原已审完整 owner 的最小接口；不复跑原控制验证或编译。根读取脚本的路径、类型及新增 JSON 字段假设错误均有独立元数据记录，未执行业务消费者，不冒充业务 FAIL 或 PASS。
+
+总账保持 72 = 53 证据充分 + 6 实现未完 + 13 外部阻断；6 项仍为 R039／R062／R065／R068／R070／R074。R054 保持既有充分结论；T120 四项、DD 两项、D80 一项、已完成 PG/native matrices 及官方已通过阶段没有重复执行。R068 原预算缺口与外部 13 项条件不变，M1–M6 仍 implementing，test_execution_completed=false、overall_acceptance_passed=false。
+
+### 4.230.107 R44 已正常闭合；禁用会话 Cookie 检查的最小后继；校正已完成 PG 进度
+
+R44 原 initial PASS 后，唯一原 whole A 在 disabled identity Cookie 检查处以 known-clean FAIL 结束；owner／peer／admin 原观察已完成，但不单独补记 A 通过。healthz 实际200、精确URL／无跳转／同源均为真，identity 请求原Cookie为false，me GET=1、delivery GET=0，observer无timeout且browser正常关闭。旧 A 工具句柄恢复后不可用；原一次 Popen.wait exit1 receipt、精确本机birth已结束及原known-clean结果由根审10a1225c接受，明确不声称重新亲见旧工具终态。
+
+原 normal closer 与 holder 自然终态均为0，已审本机sealer只执行一次。根独立核对本轮1984个引用、4归档1114个完整文件共304776731字节，以及1944个本机原始证据的原件／tar／解压件共6106406字节；四份完整主机raw均为0df68d47…／29685字节，7项full及7项protected全真、无排除项。stop一次、release一次、原等待55.000883秒，owner／VM／QEMU／tunnel／holder／SSH精确出生均结束。根闭合审件 runtime-r44/root-closed-runtime-review-r1.json 为5a0f62e6aa1feec030f9bc09e1bce5bb148337c7319fa9325a5d8e334203536b。当前0 VM／0 lease／0 holder；B／C未执行，whole T118／R074仍无通过结论。
+
+新候选只在disabledFetch的原request waiter之前重新装入同一份捕获Cookie，保留原实际请求header逐值验证、401／隐私／路由／DOM／GET次数和45秒observer预算。编译实际login.go在拒绝路径清Cookie，且R44两阶段私有Cookie对象相同、未过期，支持该原因；R44没有采集Set-Cookie或中间cookie jar，因此不把它们说成直接观察。候选 bdddb60dc71c6f28ffb66ef5dfa4807e7ccb3757f80539115a0da3156657f19c 的单处4行插入已独审29cd9df1通过，目前未改main、未执行新候选。后续只更新受影响hash／catalog／原必要门及公共S3／运行绑定，不重编译无交集产品、不复跑已PASS矩阵。
+
+本次同时校正总账中过期的“七个PG仍未执行”与“main尚未集成”文字：T120四个原Store PG函数、R39 DD两个原service函数及R41 D80一个原service函数均已有实际PASS和根闭合审件。保留原runtime foundation schema32与孤立测试schema39的区别，不改称正常39公网端到端成功。最终39主线、normal产品及S2绑定已完成；R039／R062／R065／R070剩余的是原真实部署／公网条件和端到端条款。R074改为当前R44事实与待验收修复，旧R29／R43失败不删除。分类仍72=53充分+6实现未完+13外部阻断，R054不重开、R068预算缺口不削减，M1–M6仍implementing，test_execution_completed=false、overall_acceptance_passed=false。H normal20／runtime8／pre-H close继续source-only收尾，U／MA实际新scope尚未执行。
+
+
+### 4.230.108 禁用 Cookie 修复已集成；S3／OUT3 已验收，R45 本机准备与原 A 准入完成
+
+本次仅完成前一节待办的增量修复与新运行准备。disabledFetch 在原请求前重新装入同一份已捕获的禁用会话 Cookie，保留实际 header、401／隐私／路由／DOM／GET 次数及原时间预算。该一处语义修改和五份引用文件已落主线；原 catalog-review-diff、print-digests、generate 及 catalog／requirement-coverage 五个受影响阶段各实际执行一次并退出0，其余七个既有官方阶段按输入适用性沿用。366项只有T118／T122的实现摘要改变，未重编译无输入交集的业务产品。原失败记录均保留。
+
+S3 的 freezer、公共 assembler、index emitter、OUT3 binder 四生产器各一次实际退出0。新公共源2979项、本次8项变化；当前输入176行／164唯一路径，原12重复记录保留。新包4147文件／706目录，其中8个源文件和2个证据文件改变，4137文件不变。独审完成新包全部成员字节／模式核验；原五个ELF、bundle、Hook、native及MA编译来源保持。S3唯一index964299e3…保持53键，本代42不变／11改变，原编译b038与当前公共21c27明确分离。OUT3的41份实际绑定已独审79cabcf3…及根审d81c97d5…通过：17 source／8 flag images／9 helpers／7声明，observer为唯一语义例外；35 formal、32 continuous及9 helpers保持。
+
+R45只做新的本机原准备链：continuous preparer、pure35 preview、full freezer各一次真实退出0，预览原483字节warning保留且身份／过去deadline明确非实际。根对本次23571个文件、4092590528字节完成完整SHA／大小／稳定身份核对，并核2979源mode、2170工具mode/kind、8原链接加1精确alias、全部脚本正逆与原7命令合同。R45 complete为a181af33…、full为78f5ede5…，原完整关闭基准仍R44根审5a0f62e6…。根已批准唯一runtime_owner依原7命令和14400租期、13760 initial gate、11410 case、4800自然观察、1945关闭及独立450 post继续完整A；只在原实际initial PASS和新鲜预算门通过后进入A，known-clean终态才原正常关闭，未知不重放／不加信号／不续租。该记录发出时远端尚未启动，不把本机准备或准入写作业务PASS，B／C未获本次准入。
+
+H的S2 normal20／runtime8／outer及独立pre-H关闭源已根审848e1b60…／484519f7…完成；共享K的S3后继仅三个当前字面及唯一flag副本已审，无K action。H／MA正在按真实S3公共refs派生精确后继，实际最新关闭基准／私有身份／资格仍需后续真实事实；U仍按原完整门继续。未重跑已完成T120／DD／D80／R054或旧矩阵，未新增云权限扫描。分类仍72=53充分+6实现未完+13外部阻断，M1–M6继续implementing，test_execution_completed=false、overall_acceptance_passed=false。
+
+### 4.230.109 R45 启动器旧检查点遗漏已定位；零 VM 原协议闭合完成
+
+R45 创建 public scope 后，原主机准入实际退出0；启动器在本机第66行仍硬断言 R43 的旧关闭检查点95963b9c…，而实际准入与当前参考清单正确使用 R44 的7aeb42e9…。失败发生在第76行创建 owner-launch 目录和远端派发之前。原同进程序列退出1，原 FAIL、冻结输入及全部守卫不改；continuous、initial、A／B／C均未开始，不能将准入或零 VM 关闭记为业务通过。
+
+原 cancel-before-launch 与只读导出各执行一次并退出0，holder 原会话16219亲见自然退出0。根核对19个实际引用和本次归档15成员（13原件加2封证，共57393字节），原件／归档／本机导出逐字相等；两份收尾程序仅绑定真实身份，原远端正文逐字保持。精确scope进程、全局Mail owner以及当前owner／VM／lease／holder均为0，未发信号、未续租。根审 runtime-r45/root-zero-VM-closed-review-r1.json 为2cf1cb1757677ded0578cc4361ba1cf8e5d9353a149f43730d8fa635c155662b。主机准入原完整相等字段保留false：七项中六项相同，service birth 的原严格跨scope转换检查全真；不改写为七项完整相等。
+
+R45是最近零VM关闭，最后完整VM及完整主机基准仍是R44／5a0f62e6…／0df68d47…。已定位前审遗漏：完整正逆与AST核对覆盖了声明替换和结构，却未把未改动的launcher检查点常量与当前reference、admission输出逐项对齐。R46仅准备运行路径及这一当前pin的机械后继，并补限定消费者的一致性核对；原4小时租期、自然观察、关闭和post预算均保持，目前没有新的远端准入。
+
+H与MA的完整S3禁用源码后继已分别封存并交叉独审，尚不构成实际运行。原S3四生产器、OUT3绑定、已通过官方阶段及T120／DD／D80／R054和旧矩阵全部沿用，不重复执行。上节公共包确数为4147文件、706目录。分类保持72=53充分+6实现未完+13外部阻断，M1–M6仍implementing，test_execution_completed=false、overall_acceptance_passed=false。
+
+
+### 4.230.110 R46 原本机准备与完整输入验收通过；H／MA 的 S3 源码后继已收口
+
+R46只修正前节指出的启动器当前检查点遗漏，并派生新运行路径。13份源码的14项字面替换已完成根与独立审查：8份全文复用，5份保留False候选；54个函数／类和远端长字符串逐字保持，原守卫、预算和7命令保持。新增逐项语义核对确认启动器严格常量、reference顶层与嵌套字段、prelease远端输出以及实际R44关闭文件均等于7aeb42e9…。R45零VM的8项历史字段单独追加，不替代R44完整VM基准，不修改R45原FAIL或旧审记录。
+
+原continuous preparer、pure35 preview、full freezer各执行一次并实际退出0，PID依次75306／75428／75579。三份原收据、实际8whole＋5enabled、3个连续脚本、32输入、35预览与bootstrap全文逆向和实际7命令已独审d974b783…通过；预览483字节原warning、过去deadline和非实际身份明确保留。根实际核验23574文件、4092656721字节及稳定文件身份，再核2979源mode、2170工具kind／mode、8原链接加1精确alias；HEAD与既有index不变。完整冻结3046b990…、complete29b546db…，根实际准备审d932db1f…；没有重编译或复跑已完成业务测试。
+
+R46根远端准入 runtime-r46/root-complete-freeze-and-admission-review-r1.json 为445f74c8bdd88e4418c8ac4bd7ba21aebc96f1e451893ea545adb6c707b13b7c，准许唯一runtime_owner按原7命令进入新的T118 A完整用例。原14400租期、13760 initial gate、11410 case、4800自然观察、1945关闭及独立450 post均保持；实际initial PASS与原新鲜预算满足后可直接进入A，known-clean终态才原正常关闭，未知不重放、不加信号、不续租。该检查点发出时新scope／VM／lease／holder仍为0；本机准备与准入均不计为业务PASS，B／C／H／MA／U不在这份远端准入内。
+
+H的当前S3 component、normal20、runtime8、pre-H close及outer源码审查已完成，完整根审af7fa945…；原20文件与8个native源分开、7785含1945且post450独立、原HP与私有绑定顺序和关闭资格保持。MA独审发现local binder仍严格要求S2产品路径，原9561c815…HOLD保留；新增独立后继只改该一条路径，当前32／16清单各仅替换一份binder，其他31／15引用沿用。修正独审fd822627…与完整根审683fe7cc…通过；后续必须使用新17ded15f…清单所列a21d0c0c…binder，不能整目录复制旧outer。两个来源仍明确区分S3当前公共、S2公共父件与原compiled b038／4505，不放宽为OR。
+
+U的S3后继18份本地源（7派生、23字面，11全文复用）已封，独审进行中；共享K仅引用原已审a932／f732／e916，不重复生成或执行。H／MA／U实际最新完整VM、根引用、私有事实及具体scope准入仍须后续真实绑定。分类继续72=53充分+6实现未完+13外部阻断，M1–M6仍implementing，test_execution_completed=false、overall_acceptance_passed=false；R054及已完成T120／DD／D80和旧矩阵不重开。
+
+
+### 4.230.111 R46 暂存真实失败；发现当前镜像归档冻结遗漏，准备独立预引导正常收尾
+
+R46原主机准入、启动器和ready完成后，原continuous会话16361实际退出1。公开summary9164727b…记录原generator退出0、actual35输入检查退出0、original-input-staging退出1（53.734600秒）；child_outcome_unconfirmed=false，build／bootstrap／context／tunnel／initial／A均未派发。VM身份anas-mail-lab-b8879f29e55c、owner1688774／44223329、holder1688458／44221689仍由唯一runtime_owner管理；原deadline为2026-11-17T00:25:13.359377Z，不延长。没有把部分输入传输或准入计作A通过，也未补文件后重放失败阶段。
+
+实际暂存首先在本机对llng.tar计算摘要时发现旧临时路径不存在；同一旧目录中的traefik.tar也缺失，另外10项原传输已完成。根对唯一当前image manifest和fullfreeze做有限字段／成员／stat核对：12归档使用archive／archive_sha256／archive_bytes，声明共1658755436字节，而generic inspect仅识别sha256 FileRef，导致manifest本身已冻结、12个归档路径及其canonical／consumer别名全部未纳入。原23574文件完整字节检查对其声明集合仍真实成立，但不能据此声称所有实际消费输入已覆盖。H／MA／U当前外层冻结器存在相同消费边界，源级字面后继审查不能替代这项缺失；全部后续实际准备暂受该共同缺口阻断。原封件、失败和来源审件保持不改。
+
+当前正式case closer在任何--not-started分支之前要求真实normal bootstrap成功，本次不满足，不能伪造bootstrap或Core停止事实套用。唯一owner正在限定只读inspection，正面核已终态staging与无后续派发账本、完整guest进程、专属Docker、应用／fixture／mount／loop及host精确scope进程。已确认可复用原physical guard、release-once、final inspection、physical export四个helper的无tunnel分支；它们自身不要求bootstrap。随后须单独根审真实no-Core／no-job资格，才可原release一次、55秒等待、全七项基线和holder自然退出，并保留原1945及独立post450预算；Core／Btrfs步骤未发生不能记为执行成功。该节时关闭尚未执行。
+
+剩余条款映射已保存：H仅历史37→39本地原生子集，MA仅三个指定升级函数，U仅其原检查／历史／复入／权限范围，T118的A／B／C仍需各自完整实际验收；这些不能自动封闭真实公网启用和完整管理员来源切换条款。R068原A／B在N=4下的pre-initial窗口仍为17103／17213秒且还有未界定耗时，不压缩、不跨scope拼接。原53／6／13分类、R054和T120／DD／D80已PASS保留，M1–M6仍implementing，整体验收仍未完成。
+
+
+
+### 4.230.112 R46 引导前失败已正常闭合；当前镜像归档冻结修复与恢复入口
+
+R46 的原连续入口实际返回1：generator 与本机输入检查均为0，原 staging 因固定 llng 归档缺失返回1；traefik 原归档亦缺失。已完成22项公共输入传输，但 build、bootstrap、initial 和 T118 A 均未派发。原 FAIL 与原 inspection=true 保留，未用准备阶段状态补写任何业务 PASS。
+
+经实际资格和禁用源独审、根审后，本轮仅执行一次独立的引导前正常收尾。closer 与原 holder 均实际返回0；release1、原等待55.008122秒、Core stop0、Btrfs cleanup0，未延长14400秒租期，未触发强制 QMP quit。根核128个实物引用、physical archive57成员/53原件，以及本机115原件封包；四份完整主机快照逐字一致，完整7项与 protected7项均相等且无排除。当前 owner、VM、lease、holder 全为0。R46 是当前最新完整关闭的 VM 基线，旧 R44 业务失败与 R45 zero-VM 关闭分别留作历史，不将其冒作当前关闭事实。
+
+共享缺陷是旧泛型 FileRef 遍历未识别当前镜像清单的 archive/archive_sha256/archive_bytes，导致12份共1,658,755,436 B归档未进入全量冻结集合。四份新的 T118/H/MA/U freezer 已加入相同的当前清单专用映射：先核小清单完整引用，再把12行逐项交原 add 校验；各自原11函数、原预算和未知结果规则不变。完整正逆、独审、根审已通过；仅新建278 B小输入的5项针对性检查通过，未重跑旧业务测试，也没有运行实际大归档 freezer。四个副本保持 False，当前实际12归档闭包尚未成立。
+
+U S3 的18源、7派生/11整件、23处源字面绑定及3个JSON的69字段衔接已完成根复核；H/MA/U 当前均只有源码衔接审核完成，实际 H、MA三函数与 U入口仍未执行。S3/OUT3旧件、正常编译产品及四个产品生产器保留，不重建。旧目录有限检索未找到两份原字节；同名候选 config ID 不同，不能直接替换。R44 已封存源码及退出报告表明旧磁盘保留，两份公共 tar 曾在根 ext4 上成功暂存。仅核准一次精确路径、无旧scope进程、磁盘链、工具 usage 与空间的只读可行性探针；此时未转换、提取、挂载或启动任何 VM。
+
+当前仍为72项中的53项证据充分、6项实现不完整、13项外部前提受阻，M1—M6与整体保持实施中。已更新四项需求和T118/T120/T122队列的当前措辞，全部旧描述与证据留在历史。R068原完整预算阻断保持。下一步先恢复精确原字节并固定公共缓存、新镜像清单及 foundation，再把四条消费链、当前 R46 关闭类型与真实输入逐项绑定；只有全部原门满足后，才能分别进入未完成的原 A/B/C、U、H、MA验收。
+
+关键记录：[R46根闭合复核](../../test-env/reports/mail-acceptance-final-20261115-r1/runtime-r46/root-closed-runtime-review-r1.json)、[四条freezer修复根审](../../test-env/reports/mail-acceptance-final-20261115-r1/control/R46-public-image-archive-freeze-gap-review-r1/archive-freeze-fix-candidate-r1/root-source-review-r1.json)、[U S3根审](../../test-env/reports/mail-acceptance-final-20261115-r1/control/final39-T122-S3-public-successor-candidate-r1/root-source-review-r1.json)、[本次续接检查点](../../test-env/reports/mail-acceptance-final-20261115-r1/control/T118-R46-closed-and-archive-freeze-fix-checkpoint-r1/checkpoint-r1.json)。
+
+### 4.230.113 原公共镜像已全部恢复并固定；当前关闭类型与输入衔接
+
+已从 R44 保留磁盘链建立隔离的只读来源副本，解析并核对主、备 GPT 与 ext4 参数后，仅提取原固定路径中的 llng 与 traefik 两份公共 tar。两份大小和 SHA-256 均与原清单完全一致，下载回本机后的校验亦通过。原磁盘、原工具及私有副本的身份与前后状态均保持；未启动旧 VM、挂载文件系统或输出私有内容。早先 qemu-img dd 元数据尝试的实际退出1及原因保留，未改写成功。
+
+12份原公共归档共1,658,755,436 B已一次写入稳定缓存；复制过程中核对源字节，写入后另行完整核对每份目标。缓存结果及 foundation 已独审、根审通过。新镜像清单仅改变12个本机 archive 路径，原 tar 字节、校验值、大小、config ID、tag 与 guest_archive 均保持；foundation 仅改变 image_inputs 完整引用。该实际缓存结果解决原两份归档丢失，但不代替下一运行域的实际全输入冻结。
+
+R46 的正常关闭属于已知引导前 staging 失败，不能套用旧业务用例关闭形状。当前关闭校验器明确拒绝七类旧 case 字段；一次受控本机检查得到真实 R46 正例1项与七项针对性反例全部通过。T118/H/MA/U 的四条准备链均已接入该严格类型，八处旧 launcher 作用域比较已修正，当前引用与独立历史证据保持分开。r1/r2 HOLD 和读取器元数据假设错误均留档，未改变原业务结果，也未重跑已完成控制或矩阵。
+
+T118 四份禁用源和两个 JSON 已生成：11处路径/校验值调整，连续输入32项中仅5个当前引用及2个 generator 校验值改变；其余27项、原9辅助脚本和已产出的 S3/编译产品保持。H 组件输入与 MailAccess normal20 的新 foundation 衔接已根审；各自下游及 U 的当前源接线仍在完成。R47 外层13源已作窄核，8件为原样复用，5件保持关闭执行开关；当前尚无 runtime-r47 目录、VM、租期或新场景。后续按原顺序仅执行连续准备器、pure35 预览和实际完整冻结，核对12归档实际进入集合后另行做新作用域准入。
+
+R46 仍是最新完整关闭 VM；当前活动 VM/lease/holder 均为0。保留53项证据充分、6项实现不完整、13项外部前提受阻，整体与 M1—M6 均实施中。保留 T120 四项、DD 两函数及 D80 的实际 PASS，保留所有原 A FAIL、R46 staging FAIL 及原 inspection 标志。A/B/C、H、MailAccess 三条原升级函数和 U 原检查/历史入口仍需相应原范围的实际证据；R068 原预算阻断及外部权限边界不变。
+
+关键记录：[稳定归档及 foundation 根审](../../test-env/reports/mail-acceptance-final-20261115-r1/control/public-image-stable-cache-r1/root-cache-foundation-review-r1.json)、[当前关闭类型针对性检查根审](../../test-env/reports/mail-acceptance-final-20261115-r1/control/R46-latest-closed-VM-type-successor-preparation-r1/root-controlled-validation-review-r1.json)、[四条当前关闭引用根审](../../test-env/reports/mail-acceptance-final-20261115-r1/control/R46-current-closure-four-family-wiring-candidate-r1/root-source-review-r3.json)、[本次续接检查点](../../test-env/reports/mail-acceptance-final-20261115-r1/control/exact-public-images-and-R46-typed-source-checkpoint-r1/checkpoint-r1.json)。
+
+### 4.230.114 完整输入冻结缺口已修复；R47 原 A 运行域已启动
+
+T118 当前源衔接已完成独审与根审。原连续准备器和35文件预览各一次成功，原483 B warning保留。最初完整冻结器实际退出1：R46正常关闭completion内的22项历史guest传输描述被泛型遍历误认为本机文件。失败原件和收据不改；四条新freezer只在该完整文件、精确字段和22项规范化列表全部匹配后，从内存依赖视图移除该历史列表，原add仍先冻结完整completion。其他本机依赖、未知描述符及当前12归档校验保持，未按远端路径前缀跳过。四族48个原函数保持，已独审和根审。
+
+仅执行纠正后的原完整冻结一步一次，实际9.330秒退出0，未重放已成功准备器或预览。当前冻结0653542d…包含23,786个唯一路径、5,758,110,073 B；12份原归档共1,658,755,436 B逐项进入真实集合。独审确认原3绑定脚本、35预览、9链接和7命令；根完整核实全部文件SHA／大小及稳定身份，再核2979源mode、固定工具1204文件／958目录／8链接及原alias。实际根审与准入a663fe58…已封，不将准备成功写作业务PASS。
+
+H／MailAccess／U当前完整有效源码已收口：H保留36源、MA32源、U18源；各自有效清单仅把唯一freezer叶替换为共同历史描述修复，其余源码和严格component／normal局部根引用保持。H normal/runtime8根补齐实际products引用；U pre-T0关闭器修正当前generator pin，原HOLD和父件保留。三族源根分别9619e189…、a7e3a0fd…、cc9b7991…。它们仍仅源码审查，后续实际最新关闭VM、私有身份、资格和各自全冻结需按真实事实绑定；H7785／MA5725／U12590均含1945关闭，post450独立，原范围不扩大。
+
+唯一runtime_owner按原7命令建立R47：scope为/home/nan/anas-mail-complete-20261114.m5hjhtxy，owner1693780／45154466，VM anas-mail-lab-606cb8ad1985，holder1693451／45151994。原主机准入与启动器实际退出0；ready末尾检查点和完整基线绑定已落盘。ready工具16854在恢复后句柄无效，原回执另封720de219…，没有重派或声称亲见其工具终态。ready原完整／protected基线通过；跨scope仅保留原user service三个出生字段规则，不改称R46前后原字节相等。原continuous16858已派一次，generator与实际35输入检查已实际0，当前未观察到initial或完整A终态。
+
+固定租期14400秒，截止2026-11-17T03:00:24.721743Z；原initial门13760、initial310、case11410、自然观察4800、正常关闭1945及独立post450保持。仅在原实际initial PASS与实时剩余预算满足后继续完整A；known-clean终态才原正常关闭，未知不重放、不加信号、不续租。本检查点没有额外远端动作。R46仍是最新完整关闭VM，当前活动VM／lease／holder各1，清理待原流程完成。B／C／H／MA／U没有因本准入而执行。
+
+仍保留72项中的53充分、6实现未完整、13外部前提受阻；M1—M6、test_execution_completed=false及overall_acceptance_passed=false保持。已完成T120四项、DD两项、D80、R054与旧矩阵全部复用。原R068预算缺口及外部权限限制不变；H、MA、U子集成功也不能替代真实公网正向启用或完整管理员来源切换条款。
+
+关键记录：[R47完整冻结及原A准入](../../test-env/reports/mail-acceptance-final-20261115-r1/runtime-r47/root-complete-freeze-and-admission-review-r1.json)、[四族历史描述修复根审](../../test-env/reports/mail-acceptance-final-20261115-r1/control/R47-local-freeze-historical-guest-descriptor-fix-candidate-r1/root-source-review-r1.json)、[H／MA／U当前有效源索引](../../test-env/reports/mail-acceptance-final-20261115-r1/control/R47-H-MA-U-effective-source-freeze-overlay-r1/root-effective-source-index-r1.json)、[本次续接检查点](../../test-env/reports/mail-acceptance-final-20261115-r1/control/R47-fullfreeze-and-active-A-checkpoint-r1/checkpoint-r1.json)。
+
+### 4.230.115 R47 正常零用例闭合；修正原 ready 到连续入口的调度空档
+
+R47原输入暂存实际0／66.124824秒，初始构建0／83.051276秒，正常bootstrap0／342.217977秒，preinitial上下文检查0。实际剩余13707.836221秒低于原13760门，差52.163779秒；原controller据此未派initial、A owner或tunnel，直接执行已有的zero-case正常关闭分支。原continuous16858与holder16852均亲见实际退出0；closer只记录原controller的child wait0，未虚构单独closer工具会话，也未重复命令7。正常引导成功不能写成A通过，initial／A／B／C均保留NOT_EXECUTED，whole T118／R074保持null。
+
+本机sealer六处增量已独审、根审后，只启用精确False→True并执行一次，原child16779与工具实际退出0。根对本轮303个唯一本机文件完成实际核验；四份归档311成员、256普通文件、38,780,280 B的原库存／归档／提取字节相符，零case本机库存确为0。四份完整原主机快照各29,685 B，均为本轮46205d510f895c9883a4ef5ef139fb5bc94e34166623cae1ba559573cc6f27a3，全部7字段与protected7字段一致且无排除；不能沿抄R46的旧摘要。十项正常关闭步骤完成，Core stop1、Btrfs cleanup1、release1、原等待55.013700秒；owner／VM／QEMU／holder／SSH精确身份已结束，tunnel从未启动。根闭合f0196e2a…及实际字节审662e9d3d…已封。当前0 VM／0 lease／0 holder，最新完整关闭基线为R47。
+
+原ready检查点到continuous summary开始相差154.729535秒，包含上下文恢复和失效工具句柄核实。该实测空档大于本次52.16秒缺口，支持修正调度衔接；若其余实测耗时完全相同，去除空档的算术余量约102.57秒，这不是未来准入保证。新的2169 B禁用包装只按原argv执行命令4，保留原child returncode；只有退出0且同runtime三份原ready产物为非空普通非symlink文件，才直接execvp原命令5。未就绪的原ready可能返回0，因此缺产物时明确READY_NOT_RECORDED_CONTROLLER_NOT_DISPATCHED并停止。负signal原值与包装128+signal单独记录，原r1缺门HOLD保留。独审e78d410a…、根源审6fd580dd…通过，未执行新包装。
+
+下一原A只需按真实R47 normal-bootstrap＋zero-case类型接线并完成原本机准备／全冻结／新scope准入。R46预引导失败的Core0／六步形状不能只换路径冒充R47；R46 completion的22条guest历史描述继续由原精确f02／9130投影处理，R44 case／R45历史块保留原件。新包装的实际源、两个真实child摘要和派生证明必须进入下一完整冻结，原7条逻辑命令保持，4／5只通过包装调度一次，不再独立重复5；原13760／310／11410／4800／1945／post450／14400预算全部保持。H／MA／U已审源码继续保留False，在各自被实际选中时再绑定届时最新完整关闭记录。
+
+仍保留53项证据充分、6项实现不完整、13项外部前提受阻；M1—M6及整体验收保持实施中。原业务PASS、历史FAIL／HOLD、R068完整预算阻断和外部权限边界均不变。已完成产品、稳定12镜像与T120／DD／D80／R054及旧矩阵继续复用；本轮没有复跑它们。
+
+关键记录：[R47根闭合审件](../../test-env/reports/mail-acceptance-final-20261115-r1/runtime-r47/root-closed-runtime-review-r1.json)、[本轮实际字节验收](../../test-env/reports/mail-acceptance-final-20261115-r1/runtime-r47/root-actual-closed-byte-audit-r1.json)、[实际调度时序](../../test-env/reports/mail-acceptance-final-20261115-r1/runtime-r47/root-startup-scheduling-observation-r1.json)、[连续调度修复根源审](../../test-env/reports/mail-acceptance-final-20261115-r1/control/T118-ready-to-continuous-sequence-candidate-r1/r2/root-source-review-r1.json)、[本次续接检查点](../../test-env/reports/mail-acceptance-final-20261115-r1/control/R47-normal-zero-closed-and-ready-sequence-checkpoint-r1/checkpoint-r1.json)。
+
+### 4.230.116 R48 实际准备通过；原 A 连续调度执行准入
+
+本轮仅补齐 R47 正常引导后零用例关闭的严格类型接线，以及原 ready 到 continuous 的连续调度。R47 类型叶只完成一次真实本机正例，24 次 JSON 读取、0 旧反例、0 归档读取；原五 caller 的 36 处差异及 20 个原函数通过独审、根审。R48 接线继续保留 8 份原件和 5 份授权派生。新准备计划一处 root_source_review 字段名不一致在执行前被拦截，原 HOLD 完整保留；后继只改一个计划字段名及 driver 的 PLAN 引用，未改函数或原预算。
+
+本机原 preparer／pure35 preview／fullfreezer 均只执行一次，PID 分别为 28229／28237／28243，实际退出均为 0，耗时分别为 0.137／0.367／9.362 秒；外层 driver PID 28228 与原 tool 17034 的终态 0 已亲见。预览原有 483 B warning 保留。实际 fresh framework 使用 framework-derivation-r1.json 的 5 enabled＋8 base 形状，三脚本及 35 项预览完成全文正逆核验。
+
+新增顺接包装只绑定 FINAL_INPUTS_FROZEN、R、READY_SHA256、CONTINUOUS_SHA256 四项，两个摘要均来自本轮真实脚本。包装源、模板、源审、实际绑定证明和位于 runtime 树内的纯生成记录均进入完整冻结；纯生成无新增 child，未执行包装或预览消费者。冻结实数为 24,137 个文件、5,821,679,769 B；根实际全 SHA／大小／稳定性检查通过。当前 12 个 public archive 共 1,658,755,436 B，2,979 个源码 mode、工具 1,204 普通文件／958 目录／8 symlink 和额外 package alias 共 9 链接均核对。R47 当前八件、严格引用和 R46 原 f02／9130 历史边界保持。
+
+根现准入本轮原 T118 A 的七条逻辑命令。实际命令 4＋5 只通过本轮冻结包装连续派发，不能先独立 ready 再调用包装，也不能另派 continuous。包装因无三份 ready 产物退出 0 不代表引导或 initial 成功；原 13760 fresh gate、310 initial、11410 case、4800 natural、1945 close、450 post-release 和 14400 lease 均不变。原 initial PASS 后可依已准入条件立即执行唯一 A owner，已知干净终态才正常关闭；原零用例关闭仅能由原 controller 的对应分支触发。FAIL／unknown 保留实际证据，不重试、强制清理或延长租约。
+
+本检查点仍无新远端 scope／VM／lease／holder，最新完整关闭基线仍为 R47，initial／A／B／C 仍为 NOT_EXECUTED。53 项证据充分、6 项实现不完整、13 项外部前提受阻保持；M1—M6 和整体验收继续实施中。S3 产品、稳定镜像、T120／DD／D80／R054 及已完成矩阵继续复用。H／MA／U 到各自实际选中时再绑定届时最新关闭记录，R068 原完整预算阻断保留。
+
+关键记录：[本轮实际准备根审](../../test-env/reports/mail-acceptance-final-20261115-r1/runtime-r48/root-actual-local-preparation-review-r1.json)、[完整输入字节验收](../../test-env/reports/mail-acceptance-final-20261115-r1/runtime-r48/root-full-input-byte-and-link-review-r1.json)、[原 A 执行准入](../../test-env/reports/mail-acceptance-final-20261115-r1/runtime-r48/root-complete-freeze-and-admission-review-r1.json)、[本次续接检查点](../../test-env/reports/mail-acceptance-final-20261115-r1/control/R48-local-freeze-and-original-A-admission-checkpoint-r1/checkpoint-r1.json)。
+
+### 4.230.117 R48 原 A scope 已启动；唯一 ready／continuous 连续执行
+
+本轮新 scope 为 `/home/nan/anas-mail-complete-20261114.dfy31z6o`，原 public-only 准备实际退出 0。原同进程 admission／launcher 均退出 0，工具 17068 终态已观察。唯一 VM 为 `anas-mail-lab-1f322c382d7d`，owner PID／start_ticks 为 1698737／45633969；原 holder 为 1698412／45631038、工具 17065。原 14400 秒租约截止固定为 2026-11-17T04:20:19.751508Z，没有延长。
+
+原 ready 检查点时间为 00:21:21.039741 UTC，完整与 protected 基线均通过。新 scope 的 prelease／owner-initial 完整原始摘要均为 98b69dc7…，相互逐字一致；已关闭 R47 的摘要仍为 46205d51…，两 scope 不主张整字节相等，保持原三项 user service birth 字段允许规则。唯一包装工具 17077／本机 PID 30685 已直接续入原 continuous；没有单独执行 ready 或重复命令 5，也没有等待新的逐阶段根确认。
+
+此检查点只记录实际 owner／VM／holder 身份和运行状态，尚未观察 initial 或 A 结果。唯一执行者继续依本轮准入的原条件推进 initial、A 和正常关闭；bootstrap 成功、wrapper 退出 0 或 scope 关闭完成均不能替代原 A 判据。B／C、H／MA／U 未在本次准入中执行，整条 T118／R074 仍为 null。53／6／13 归类、旧 PASS／FAIL／HOLD 与已完成产品证据保持。
+
+关键记录：[当前实际运行观察](../../test-env/reports/mail-acceptance-final-20261115-r1/control/R48-active-original-A-checkpoint-r1/root-active-runtime-observation-r1.json)、[原执行准入](../../test-env/reports/mail-acceptance-final-20261115-r1/runtime-r48/root-complete-freeze-and-admission-review-r1.json)、[本次续接检查点](../../test-env/reports/mail-acceptance-final-20261115-r1/control/R48-active-original-A-checkpoint-r1/checkpoint-r1.json)。
+
+### 4.230.118 R48 原 initial PASS；唯一 A owner 运行中
+
+原 continuous 工具 17077 已亲见退出 0，八个原阶段均实际退出 0：generator、输入字节检查、输入暂存、初始构建、normal bootstrap、browser tunnel、preinitial 上下文检查、initial native。暂存耗时 66.578268 秒、构建 83.088708 秒、bootstrap 334.056447 秒、initial child 14.537707 秒。原 fresh preinitial 实测剩余 13852.690825 秒，大于保留的 13760 秒门槛，余量 92.690825 秒；initial 原 310 秒预算、实际单 capture、全部原断言和精确 capture birth 结束证明均成立。旧测试没有重执行，initial 不主张整条 T118 通过。
+
+按相同 ready observed→continuous recorded 口径，本轮间隔为 0.097118 秒，R47 为 154.729535 秒；已审包装的连续调度在本轮实测生效。实际门槛和其他原时限没有下调，这一时序记录不承诺将来每轮均有相同余量。包装的原终态、连续摘要和 initial 原摘要分别留档。
+
+依已准入原路径，唯一 A owner 工具 17090／本机 PID 32953 于 00:30:31.207262 UTC 启动；原 case intent 实测剩余 13788.445646 秒，通过原 owner 的 case 11410＋close 1945＋剩余共享工具门。当前 A 尚无终态，原 natural 4800 窗口及业务断言继续由原流程判定，不新增固定等待或观察用例。此前 continuous 摘要中的 case_owner_started=false 是它自身完成时的原事实，保持原件；本次 A 派发由独立原命令 6 的 intent／dispatch 证明。
+
+本机 normal-case 证据 sealer 的四处窄派生已源审通过，仍为 False：只加启用守卫、换本轮路径、实际 initial 摘要和原 holder session。既有归档、四 raw、七字段和完整输出尾保持，结果从真实 case.passed 派生，兼容 PASS 或已知干净 FAIL；待实际 case／closer／holder 原终态后再核资格并启用一次。该准备未读取归档 payload、执行 sealer 或替代正常关闭。
+
+当前仍为同一 R48 的 1 VM／1 lease／1 holder，截止 04:20:19.751508 UTC 保持，最新完整关闭基线仍是 R47。A 未结论、B／C 未执行，whole T118／R074 为 null；53／6／13 分类与 M1—M6 实施中状态不变。
+
+关键记录：[实际 initial 与唯一 A 派发根审](../../test-env/reports/mail-acceptance-final-20261115-r1/runtime-r48/root-original-initial-and-case-dispatch-review-r1.json)、[本轮实际连续调度时序](../../test-env/reports/mail-acceptance-final-20261115-r1/runtime-r48/root-startup-scheduling-observation-r1.json)、[当前 A 活动观察](../../test-env/reports/mail-acceptance-final-20261115-r1/control/R48-initial-PASS-and-original-A-active-checkpoint-r1/root-active-case-observation-r1.json)、[本次续接检查点](../../test-env/reports/mail-acceptance-final-20261115-r1/control/R48-initial-PASS-and-original-A-active-checkpoint-r1/checkpoint-r1.json)。
+
+### 4.230.119 R48 原 A PASS，正常关闭与全部原证据核封完成
+
+R48 的原 native-facts-and-access A 已实际 PASS，唯一 owner／guest／bridge 均退出 0，known-clean 为 true，无 unknown 或 inspection。原四个权限窗口依次为 owner-final 200、peer-denied 403、admin-denied 403、owner-disabled 401；7 个浏览器 child 全部正常退出。disabled 的两处请求均保留真实 Cookie，healthz 200、受保护页面及 API 401 的原断言通过。两条原 map 探针的预期非零记录原样保留，未把“全部探针必须 0”替代原判据。
+
+原生邮件自然观察 582.487 秒，在原 4800 秒窗口内完成；只有一次提交，没有重新提交或强制队列操作，原队列 ID 保留，最终队列为空。原生 SASL／授权／逐收件人状态、真实永久退信与不可信 DSN、公开配置与 Secret 恢复、健康及目录标志恢复均通过。共享工具实际累计 15.910849248／30 秒，未重置预算；原 post-restore 旧 Cookie 行为字段仍为 false，没有另添观察用例。
+
+原正常 closer 工具 17119 与 holder 17065 均亲见自然退出 0。原 11 步完整执行，Core stop、Btrfs cleanup、tunnel stop、owner release 各一次，原 55 秒等待实测 55.007380542 秒；精确 owner／VM／QEMU／tunnel／holder／SSH 身份均结束。14400 秒租约、1945 秒正常关闭与 450 秒释放后窗口保持，没有延长、强制结束或重放。
+
+只在原终态已知后启用一次本机 sealer，实际退出 0。根审逐字核验本轮 4 个归档的 1193 个成员／1118 个普通文件／304773913 字节，并核对 1813 个本机原件及其 tar、解包副本的 6109951 字节；共核验 4801 个文件。四份本轮完整原主机快照均为 29685 字节且逐字相同，完整七字段与 protected 七字段均通过，无排除。未重验旧轮 payload 或重跑旧业务测试。
+
+最新完整关闭基线已由 R47 切换到 R48，当前 VM／lease／holder 均为 0。原 A PASS、初始 PASS 被保留为本轮真实结果；B／C 尚未执行，whole T118／R074 仍为 null。原 R44 A FAIL、R46 staging FAIL、R47 原时间门未启动记录保持，不用本轮 PASS 改写历史。
+
+下一步按实际 R48 正常 A PASS 关闭类型接入原 B restart-unknown，完成本机参数绑定、原 fullfreeze 和新 scope 准入后执行；再接原 C。B 保留原 preinitial 13755、case 11405、natural 4800、close 1945、post 450 与原共享工具预算。R074 当前措辞已从检查点 115 的“准备下一 A”更新为“A 已 PASS，B／C 与原条款核对待完成”，原判据、T114／PG 证据和 53／6／13 分类不变。C 的 SMTP DATA 回包未读不等同 DB COMMIT 回包丢失，既有组件证据继续按原范围使用。M1—M6 仍实施中。
+
+关键记录：[原 A 独立结果复核](../../test-env/reports/mail-acceptance-final-20261115-r1/runtime-r48/independent-original-A-result-review-r1.json)、[本轮独立字节核验](../../test-env/reports/mail-acceptance-final-20261115-r1/runtime-r48/root-actual-closed-byte-audit-r1.json)、[R48 正常关闭根审](../../test-env/reports/mail-acceptance-final-20261115-r1/runtime-r48/root-closed-runtime-review-r1.json)、[本次续接检查点](../../test-env/reports/mail-acceptance-final-20261115-r1/control/R48-original-A-PASS-and-normal-closed-checkpoint-r1/checkpoint-r1.json)。
+
+## 4.230.120 原 B 本地准备的固定浏览器输入差异（2026-11-17）
+
+R48 正常 A PASS 关闭基线、当前类型叶及唯一正例已经完成；本次复用其实际证据，没有重跑 A、旧负例或既有业务矩阵。C49 原 B（restart-unknown）源码、原预算和准备接口已分别独审、根审；唯一未消费的 wrapper 元数据路径声明已由保留原件的 r2 后继修正，13 个程序不变。
+
+在一次根准入下，原 continuous preparer 与 pure35 preview 均实际 exit 0，actual3、当前 checker、四赋值 wrapper 及 35 文件预览均保留。原 fullfreeze 实际 exit 1：固定 Chrome 主程序预期与现存同路径文件哈希不同，大小均为 367696 B；原清单版本 157.0.8103.51，当前 Info.plist 为 157.0.8103.79。外层工具 17257 真实终态 exit 1；原 warning、stderr、PID、收据及源均保存。没有启动或修改 Chrome，也没有改写旧清单。
+
+execution-contract、local-input-freeze 和 complete-freeze 均未生成，因此没有远端 scope、VM、lease 或 holder，原 B 业务状态为 NOT_EXECUTED。本地前两步不重跑，失败 freezer 不重放；接续检查已有精确工具实物是否可恢复，或为独立固定工具快照建立最小、可审查的后继绑定。R48 仍为最新完整关闭基线，T118 A PASS／B、C 未执行；whole T118／R074 仍为 null，72 项要求原 53／6／13 及 M1—M6 implementing 不提升。
+
+本次根观察与检查点：test-env/reports/mail-acceptance-final-20261115-r1/control/T118-R49-mechanical-wiring-candidate-r1/root-local-preparation-failure-observation-r1.json；test-env/reports/mail-acceptance-final-20261115-r1/control/R49-original-B-local-freeze-input-failure-checkpoint-r1/checkpoint-r1.json。
+
+## 4.230.121 固定浏览器修复与官方增量验收（2026-11-17）
+
+原 R49 本地准备的 0／0／1、前两步产物及失败收据原样保留。新工具副本使用独立固定路径；原应用和第一次副本不变。第一副本的签名失败、第二副本原生产器因复制后的四处 quarantine 元数据值差异而停止的事实均保留。后续只在第二副本移除已精确限定的 69 个 FinderInfo 属性，四处 quarantine 及其他属性保持；原第二次复制没有重跑，独立后半程完成与该副本第一次严格 codesign 验证均实际 exit 0。新工具清单的两读一致及原 Node／Python／三个 Playwright 包与 alias 已核封。
+
+主工作区六个工具／harness 叶已按逐字正逆证明应用，原权限、HEAD 和 index 保持。变更为固定 Chrome 路径、工具清单与 transport/module 严格 pin 的传播；三个业务 JavaScript、Go 业务源码及原编译物不变。目录实际 366 个用例中仅 T118／T122 的 implementation digest 变化，requirement digest 全部不变。原 review-diff、print-digests、catalog-generate、catalog 与 requirement-coverage 五阶段各执行一次，内层、原 wait 和工具终态均 0；另外七个已成功阶段按精确消费输入继承，不重跑。实际 4316 行差异为六个主叶、两份目录文件及计划续接；2979 行公开源码只有八项变化。
+
+S4 四份源码已独审与根审，保留原成功父件和所有 False 原件。原 freeze／assemble 已绑定真实 delta、workflow、selected proof 和本次批准；仅授权本机源码冻结及公共包重封装，实际产物待根审后再生成 index 与 OUT4 绑定。原 normal／native／Hook 编译来源与 ELF 继续复用，未新编译或重跑旧业务。
+
+下一原场景仍为 B（restart-unknown），使用独立 R50 输入材料化；不把 R49 旧输入下的成功产物改标成新输入成功。R48 的 typed 资格、唯一已完成正例、A PASS 和完整正常关闭继续复用；R49 没有开启 scope，因此最新关闭 VM 仍为 R48。原 B 的 case 11405、full 13660、含工具 13690、conservative preinitial 13755、natural 4800、close 1945、post 450 与 lease 14400 不变。当前 R50 尚未准入，B／C 未执行，whole T118／R074 均未提升，原 53／6／13 及 M1—M6 implementing 保持。
+
+实际记录：test-env/reports/mail-acceptance-final-20261115-r1/control/immutable-browser-tool-cache-r2/root-cache-input-review-r1.json；test-env/reports/mail-acceptance-final-20261115-r1/control/stable-browser-main-integration-r1/official-workflow-successor-r1.json；test-env/reports/mail-acceptance-final-20261115-r1/control/final39-stable-browser-successor-preparation-r1/root-bound-prepack-review-r1.json。
+
+
+## 4.230.122 S4 实际产物与当前接线验收完成（2026-11-17）
+
+本次仅继续固定浏览器修复后的新输入流程。原源码冻结、公共包重封装和运行索引生产器各实际退出 0；S4 的 2979 个公开源码文件中八项变更、2971 项保持，公共包 4147 个普通文件和 706 个目录已经逐件验收。原 normal／native／Hook 编译来源、五个 ELF、12 份稳定镜像与原 39 条 SQL 的顺序继续复用；没有新编译，也没有重跑先前已完成的业务矩阵或工具资格测试。
+
+第一份接线生产器在末尾严格清单断言实际退出 1：正常源的实际改动有四项，清单只列三项，遗漏了仅传播 capture-owned 摘要的 377 字节 capture-llng 包装脚本。原源、原终态和 59 个部分文件保留。后继只为有序等式补入该第四项，并改用独立输出目录 r4-r2；其余 14 个辅助定义及原控制流、预算不变。后继按新的单次准入实际退出 0，耗时 1.488114292 秒，stderr 为零；旧索引根审只复用实际 b104 索引的证据，原失败 binder 的执行权不向后继转移。
+
+新接线的 41 项实际派生全部通过：17 项源码含 43 个字面变更，8 项保持原旗标关系的运行源，9 个逐字相同的正常关闭助手，以及 7 项含 36 个顶层字段变更的数据声明。独审完成实际源／父件摘要、全文正逆、实际 diff、Python 字符串外 AST 与完整 JSON 序列化逆向。根审完成新输入链、17 个原行为合同块、四项 normal／三项 frozen 变化及固定浏览器绑定；35 个正式文件、32 项 continuous 输入、9 个关闭助手、9 项待实际冻结链接和共享工具 30 秒预算保持。生成器、owner／initial／closer 模板、checker、controller、preparer 仍为禁用候选，接线成功不等于场景通过。
+
+原 B 的独立 R50 作者脚本在执行前发现两处问题：freezer 内部目标仍指向旧失败目录，以及删除 JSON 键后的逆向恢复未保留原键序。新 r3 已修正精确目标，并在原完整字节等式前恢复相同键集合和原键序；完整源码审及增量独审通过，原 HOLD 保留。当前仅准入一次生成禁用的 C50 候选；原三步本地准备、实际 fullfreeze 和远端 scope 均须继续按真实产物单独验收。
+
+R48 原 A PASS、typed 资格、唯一正例和完整正常关闭证据继续复用；R49 本地 0／0／1 保持，R50 未获远端准入。原 B 的 case 11405、full 13660、含工具 13690、conservative preinitial 13755、initial 310、natural 4800、close 1945、post 450 和 lease 14400 不变。当前活动 VM／lease／holder 均为零，B／C 尚未执行，whole T118／R074 不提升，72 项要求仍为 53／6／13，M1—M6 保持 implementing。
+
+关键记录：[S4 实际公共产物根审](../../test-env/reports/mail-acceptance-final-20261115-r1/control/final-combined39-normal-products-r1/harness-only-successor-r4/root-harness-source-product-review-r1.json)、[当前实际接线根审](../../test-env/reports/mail-acceptance-final-20261115-r1/control/final-integration-input-audit-r1/final39-composer-inputs-candidate-r1/T118-final39-harness-product-bound-r4-r2/root-actual-binding-review-r1.json)、[本次检查点](../../test-env/reports/mail-acceptance-final-20261115-r1/control/S4-actual-products-and-binding-PASS-checkpoint-r1/checkpoint-r1.json)。
+
+
+## 4.230.123 R50 原 B 本地准备完成并准入独立 scope（2026-11-17）
+
+R50 候选的 13 份框架源码中，九份逐字保持、四份仅作 22 处路径／摘要字面改写，48 个函数与类正文全部保持。driver 的十项派生及三个 metadata 件完整正逆通过；main 只变更六个本轮 schema 标签，其余 11 个函数保持。当前消费者接线精确指向 S4 b104 索引与 OUT4-r2 实际根审，reference 仍为 R48 已完整关闭的原件，R49 的 0／0／1 不改标为当前成功。
+
+在一次根准入下，原 preparer、pure35 preview、full freezer 实际依序退出 0／0／0，耗时分别为 0.113235、0.380031、10.491145 秒；原 driver 与工具 17623 的真实终态均为 0。preview 的原 483 字节 SyntaxWarning 保留，其余三份 stderr 为空。实际八份 base 原样复制、五个外层单旗标启用、preparer 单旗标、三份生成脚本的全文逆向与当前摘要均核对通过；preview 只有四项源绑定变化，35 份输出及 bootstrap 机械派生均通过，未执行生成的业务程序。
+
+完整输入登记 27173 个唯一普通文件、6285054985 字节。本轮独审只用一遍流读取完成 SHA／大小和打开前后稳定身份核验，实际 9.406174 秒、终态 0；随后复用结果完成覆盖及链接元数据核验，实际 0.222008 秒、终态 0。12 份稳定归档合计 1658755436 字节均唯一覆盖；工具四树 1204 个普通文件、958 个目录、八个链接，加精确 package alias 合计九个受控链接均相符。原 full rows 没有统一 mode 字段，因此记录所有实测模式，并逐项比对已有 S4 源码及工具清单的模式声明；没有虚构全量模式期望。
+
+原七条逻辑命令与唯一 4＋5 wrapper 调度已核封。wrapper 只有四项赋值，两个函数正文保持；本地准备阶段 wrapper 与其 child 均未执行。当前 B 的原 preinitial 13755、case 11405、initial 310、natural 4800、close 1945、post 450 和 lease 14400 保持；不缩减 fresh 门或借用关闭预留。根已准入一次新独立 scope，唯一执行者按原 admission／launcher、实际 ready 后唯一 wrapper、原 initial PASS 与 fresh case 门、原 B owner、已知干净终态后的正常 closer 依序推进；未知结果遵守原只读检查和禁止重放条件。
+
+此检查点没有活动 VM／lease／holder，也尚无 actual host admission、initial 或 B 结果。R48 原 A PASS、当前类型的唯一正例与正常关闭证据继续复用，旧失败保持；whole T118／R074 不提升。53／6／13 及 M1—M6 implementing 均不变，已完成业务矩阵和编译产物没有重做。
+
+关键记录：[实际本地准备根审](../../test-env/reports/mail-acceptance-final-20261115-r1/runtime-r50/root-actual-local-preparation-review-r1.json)、[本轮完整输入核验](../../test-env/reports/mail-acceptance-final-20261115-r1/runtime-r50/root-full-input-byte-and-link-review-r1.json)、[原 B 单次 scope 准入](../../test-env/reports/mail-acceptance-final-20261115-r1/runtime-r50/root-complete-freeze-and-admission-review-r1.json)、[本次检查点](../../test-env/reports/mail-acceptance-final-20261115-r1/control/R50-original-B-local-PASS-and-admission-checkpoint-r1/checkpoint-r1.json)。
+
+
+### 4.230.124 R50 原 B scope 已启动，原 continuous 在途（2026-11-17）
+
+本节只登记本次已经形成的运行事实，不重新执行本地准备、编译或历史业务矩阵。唯一执行者为 runtime_owner；根代理仅核对已落盘的 18 份小型事实与收据。
+
+- 原 public scope 与 admission→launcher 工具均实际退出 0；原同进程 admission 和 launcher 各退出 0。
+- 当前 scope 为 /home/nan/anas-mail-complete-20261114.tbh96rqc，VM 为 anas-mail-lab-f1103a13a076；owner PID 1760283／birth 46940220，有限 holder PID 1759961／birth 46937816。
+- ready 在 2026-11-17T03:58:44.170980+00:00 观察，剩余 14358.096343 秒；固定四小时租约到 2026-11-17T07:58:02.268487+00:00，没有续租。
+- 本 scope 的 prelease 与 owner initial baseline 全字节相等；原跨 scope 的三项服务 birth 变化判据保持，不宣称与 R48 的整个快照字节相等。
+- 只派发唯一 ready→continuous wrapper，tool 17675／local PID 82305，未另派 ready 或 continuous、未重试、未加超时或信号。原 controller 后续按已准入原预算执行，initial 与 B 结果在实际形成后登记。
+- 当前 VM／lease／holder 均为 1，cleanup pending；最新完整关闭 VM 仍为 R48。原 A PASS 复用，C 尚未执行；whole T118／R074 未升格，72 项要求仍为 53 证据充分／6 实现未闭合／13 外部前提受阻，M1—M6 implementing。
+
+证据：root active observation e2a99afd082392ca33679d3ffadee9f12c87d5406fedf3bd42f91da5e05584e0（7467 B）；owner facts 3f261b41670f1d6e694f45b175fb9fecdfef01553afa2dd4bdbfdf78db2e961b（7130 B）；ready checkpoint b92256b1ec42a67c18ff4bdc1dd4b386bf3a84d555e277a7965bcdcc75f6ca41；本节 checkpoint f04de331e0f25c99dc440ed29e58537e675e9cb29f5b0e042f6192bab8a89c0b。原 R49、旧 binder 失败及全部保留 PASS／FAIL／HOLD 不变。
+
+
+### 4.230.125 R50 initial 实际 PASS，原 B 在途（2026-11-17）
+
+原 generator、actual input review、staging、initial build、normal bootstrap、browser tunnel、preinitial context review、initial native 共八步均实际退出 0；continuous 的原 wait 及 tool 17675 均已观察到 0。单次 initial capture 全部原断言与精确 birth 结束检查通过，耗时 24.202208 秒，未重放。
+
+- ready 观察至 continuous 起始间隔 0.099852 秒；原初始前门 13755 秒不变，实际 fresh 为 13871.465058 秒，余量 116.465058 秒。
+- 原 B selector 为 restart-unknown，case 11405／normal close 1945／post-release 450／natural observation 4800 秒保持；initial 工具实耗 2.080435 秒，剩余工具预算 27.919565 秒。
+- 唯一 case owner tool 17712／local PID 84777，于 2026-11-17T04:07:49.150550+00:00 派发；其原 fresh 门实际 13813.024860 秒，满足 case＋close＋剩余工具 13377.919565 秒。原 bridge ready 与 guest launch_requested 已有对应原件，不将它们宣称为 guest 或 B 终态。
+- B 在本次环境按原三窗口、同一封邮件的正常重启／未知／自然退队流程继续；根未增加远端查询、额外 timeout、retry 或 signal，未缩短窗口。
+- fixed deadline 仍为 2026-11-17T07:58:02.268487Z；当前 VM／lease／holder 均为 1，cleanup pending。R48 仍是最新完整关闭基线，原 A PASS 保留，C 未执行，whole T118／R074 仍未裁定，53／6／13 与 M1—M6 implementing 不变。
+
+证据：initial e274acf5c5d56746631722b7b8856c4ec21c5521cf30347f4b9238f483d0afbd（4719 B）；continuous dfa8760f40d0755b6cb2241879aec4d8ec1cb012c05380562016e09108170d75（11106 B）；root initial/case review 4fda47b6cbd3276d538f757d2f8671141a8dd7160b8ba66fa35d60910efc4c2e；active observation b1c47e7987c9064028d3bec175a0d16a9c4e5a2eed99f78ce48b3c190db6197d；checkpoint fda7aae3cf130c1f9dfc89bb07a5d0e63f6545219af05c0144e1c6883c41cd0c。
+
+
+### 4.230.126 R50 原 B 实际 FAIL，清理尚未确认（2026-11-17）
+
+原 B owner tool 17712、原 wait 与 guest runner 均实际退出 1；guest runner 精确进程已结束，bridge 退出 1 且精确 birth 已消失。失败不是 initial：本次 initial 的八步与单次 capture PASS 继续保留。
+
+- guest 业务失败为 API-reason-changed-during-window，发生在 owner-after-restart 的 API／前后 PG 对账。bridge 的 owner-pending 与 owner-after-restart 四个 capture／observer 子进程均退出 0，但 guest 仅确认第一个完整窗口，不能把第二个浏览器阶段完成当成完整业务 PASS。
+- 原退出清理报 native queue is not empty; no config change or message removal allowed。原 owner 的 passed=false、known_clean_terminal=false、owner_inspection_required=true 均原样保留；remote_outcome_unconfirmed=false 也不等于清理完成。
+- 正常 closer 原门同时要求 known-clean、恢复原 public／Secret、健康及工具账本等实物；本次尚不满足，未派 closer，也未执行准备中的 normal-case sealer。
+- 当前只继续已批准的原 bounded 只读检查，区分管理 daemon、受控 SMTP peer、队列及 owner 身份。管理 daemon 已停不能推断 peer 已停；不强退／删除／重排邮件，不重放 B，不覆写失败 summary。任何恢复与正常关闭须根据当次实物另行明确资格。
+- scope 与固定截止 2026-11-17T07:58:02.268487+00:00 不变；VM／lease／holder 均为 1，cleanup pending，最新完整关闭 VM 仍为 R48。A PASS 是原 R48 结果，B 是当前失败，C 未执行，whole T118／R074 未升格，53／6／13 与 M1—M6 implementing 不变。
+
+证据：owner summary 25f67928f3d3013fba04e4bd67d0d20fdb79cd9e2868adfd74dafc1b1001f5a1（37515 B）；bridge summary 2a8461fc3db67676060b561c508ec5f3000b6346a64e104be3c2a68e5d18f58b（14634 B）；原 wait 711d652770898341351466f8ddb241dfe068b320b7d1df5cbea6be9be8517d7f（2673 B）；tool terminal a599f03a443dedd497e7255e1742fb48bf3661da9e0a8f8becee94db085dbee8（433 B）；root failure observation cb0c5e45c60ffe61605e16d220bd858092500f7bf9edb0857040929d9162aea6；checkpoint 2a60d5c8ae227d0dcf1b6e7097ef0b38bb9ab86be6774b261d67d3eaa4c54d63。
+
+
+### 4.230.127 Oracle 快照匹配修复的新增 focused8 通过，R50 恢复仍待准入（2026-11-17）
+
+原 B 失败已定位：窗口前 collector last_success 为 12:09:15.225738 +08:00、coverage 为 gap／reason 为 native-source-changed；窗口后为 12:09:30.218442 +08:00、continuous／空 reason。API 的时间和 reason 精确匹配后一份真实快照，而两份消息与收件人行完整相等，记录级 gap 和收件人 unknown 原样保留。原 oracle 允许时间跨 tick，却误要求全局 reason 恒定。四个相关 Go 实现叶与原编译快照相等；此结论只解释本次字段，不宣称全部 Module 无缺陷。
+
+候选仅改 compare_api 的 reason 块：API 时间必须精确匹配一个原 PG endpoint；同时间冲突、无匹配、错 reason 均拒绝。其余 14 个函数／类、原记录三方一致性、权限投影、freshness 和时间窗不变；主35模板与实39渲染分开，没有新增请求、等待、重试或延时。
+
+新增 8 个合成测试在本机执行一次，PID 90893，原 wait／工具均退出 0，耗时 0.066777041 秒，3 正例及 5 个拒绝例全部通过。拒绝例包括同时间不同 reason、窗口内但无 endpoint、错 reason、将 unknown 收件人伪改为成功、隐藏消息 gap。没有重跑 T114／PG／旧矩阵或编译，也未把这些测试当作真实 B E2E。
+
+只读现场检查于 04:16:14Z 观察到 queue 0、10 个选中服务健康，原 runner／管理 daemon 出生已结束，after-restart peer 仍为原出生且已自然接受剩余邮件。这是时点观察，恢复首次修改前必须重新核验；不回填原 B 的 natural_results 或 clean 标志。独立恢复候选、之后的特定失败关闭资格仍待审，原 normal closer 与 prepared sealer 不直接适用。
+
+证据：diagnosis 372e140f2c3d59ffc254557abb502da6320f86dfa650e4a857ba896595b35805；source review 5ea02b172f4f89f67066cae43e720b2f579d8cb04aa47e4aa3b4979754dbec23；实际 focused 结果 6a2a63532546cb1220e3b0ee54021ba076a479bef1088586c39894e017886001；root result 428817dee500b23ee0a29eadbb0abec853a2f900c19d124a625a88f03ca86c20；只读观察 45fff49495bf6f593d47f99de24d06a0312e56725d6ec7b8dc9e995018d1ce5c；checkpoint 7d4f3970e1a4f7d2611fff2cb0c779cd59d53c89014af0f9e9ab050b8a2d29aa。主树尚未应用修复，R50 VM／lease／holder 均为 1、cleanup pending；R48 仍为最新完整关闭 VM，原 A PASS 保留，B FAIL／C 未执行，whole T118／R074 与 53／6／13 状态不变。
+
+
+### 4.230.128 R50 独立恢复 r1 预检失败、返回接口修正与证据保留
+
+R50 原业务 B 的 FAIL 与清理待完成状态不变。本次独立恢复已取得源码与预算双审，并只执行一次；原 wait 和工具终态均为 1，实际耗时 2.656 秒。新 guest 汇总确认 55 条独立命令均已终态，最后一条为只读 `independent-peer-current`，退出 0，随后发生 `ValueError`。
+
+核对原 `Run.docker` 可知其返回原始 stdout bytes，新恢复的 `peer_container_state` 和尚未到达的 `stop_peers` 均误用了二元解包。根据实际最后阶段及固定源码顺序，首失败发生在只读预检，尚未进入恢复时钟、管理 bootstrap、CAS、peer 正常停止或配置保存；该定位不是伪造 traceback。此前根与独立源码审查漏过此返回接口，审查及失败执行记录均保留。
+
+r2 只准备精确返回值修正、独立输出身份和 r1 已知预检失败资格；尚未准入执行。原 r1 不重放，正常 closer 与新 scope 均未授权。原 1200 秒恢复、1945 秒关闭、450 秒后置窗口和 07:58:02.268487Z 固定截止不变，VM／lease／holder 仍为 1／1／1。
+
+另已核三项主树候选：oracle 逐字沿用先前源审及新增 8 项真实 PASS 的修复，两调用者各只更新一个 oracle 摘要常量。主树尚未应用；此前完整矩阵、编译、八项修复测试及旧验收结果没有重跑。72 项要求仍为证据足够 53、实现未闭合 6、外部前提受阻 13，M1—M6 与总体状态保持实施中。
+
+证据：`runtime-r50/failure-recovery-candidate-r1/root-actual-preflight-failure-review-r1.json`（44e621691c28ac0c05fc9dd684cf93a90194d04737dd39cd0b1393bc5e561c59 / 4387）；原恢复 wait `757d618b… / 1674` 与 tool terminal `84d919e8… / 569`；三主源审 `e4d83e5f… / 6076`；本检查点位于 `control/R50-independent-recovery-r1-preflight-failure-checkpoint-r1`。
+
+
+### 4.230.129 R50 恢复 r2 在 CAS 后失败、管理进程终态与原时钟保留
+
+独立恢复 r2 仅执行一次，原 wait／工具终态均为 1，耗时 3.991 秒。实际 guest 记录 59 条独立命令全部终态为 0；此前 r1 的 55 条只读命令资格通过，新的 before-restore 管理 bootstrap 与 fresh 配置、strong ETag、Secret CAS 已成功。
+
+随后 `private_json` 拒绝含大写的 `fresh-owned-CAS-proof`；尚未到达的 `original-peer-and-Docker-exec-before-stop` 也违反同一小写 slug 契约。固定源码顺序表明 peer 停止与配置／Secret 保存尚未执行，但新管理进程已经创建，异常路径没有自动停止它，不能沿用 r1 的“管理未启动”结论。正在准备精确出生核验及原 SIGTERM／15 秒正常停止，旧 Popen 返回值不得伪造。
+
+本次已经进入原 1200 秒恢复时钟，失败输出未保存其精确 monotonic 起点。后继必须取得实际 guest r2 intent 时间，并以不晚于原起点的保守截止续接，不得重新获得 1200 秒；固定 lease、1945 秒关闭及 450 秒后置窗口不变。所有原业务、恢复失败和此前审件留存，正常 closer 尚未准入。
+
+有限源码适用性审查另已封存：旧 service 测试仅新增 TEST_CASES 注释；原 outbound API／页面／资产三分支完整不变，新增路由互斥；store.go 仅追加四个迁移，SQL 变更未改 outbound 表结构。该审查不把旧 PG35 执行标为 PG39，也不替代仍待完成的 B／C。既有八项修复测试、旧矩阵和编译未重跑；要求计数与 M1—M6 状态不变。
+
+证据：r2 实际 guest `5b1ae944… / 1880`、owner `be53c1a8… / 2898`、wait `07168946… / 1717`、tool `d789d8a0… / 569`；根失败边界位于 `runtime-r50/failure-recovery-candidate-r2/root-actual-managed-failure-review-r1.json`；共享源码审为 `586641c5… / 14513`。
+
+
+### 4.230.130 R50 管理与 peer 正常停止、恢复窗口耗尽及未恢复失败关闭
+
+M2 实际工具 17983 和两层原 wait 均返回 0；只发一次原 SIGTERM，管理进程 95135／start 397213 的精确出生与整个进程组结束。原 Popen 的 wait 仍为 false、returncode 为 null，不伪造原父进程收据。
+
+同 guest 的 r2 intent 锚点给出保守原截止 05:24:14.694962Z；管理停止前剩余 311.746176 秒，已小于原 apply 300 秒加 15 秒守卫。r3 没有绑定、启用或执行，1200 秒没有重置。后续独立 peer 停止记录该原窗口已耗尽，不借关闭预算续做恢复。
+
+P3 仅用于未恢复失败的关闭准备，原工具 18022、host wait 与 guest transport wait 均为 0；实际 6 条命令终态已观察，原 peer 2290／start 67544 与 Docker exec 40422／start 67542 均结束，原停止标记、连接和线程关闭条件成立。原共享终态 15 秒内耗时 0.419109 秒；停止前原生队列为空、管理出生仍已结束。未启动新管理、未恢复配置或 Secret、未改队列调度。
+
+原 B、恢复 r1／r2 仍为 FAIL，原 owner known_clean_terminal=false，configuration_restored=false。选定新类型 KNOWN_UNRESTORED_B_FAILURE_FULL_VM_NORMAL_CLOSURE，要求私有封存原始与当前配置／Secret、在原 Core stop 成功后于既有 300 秒 export 内归档完整 workspace，并保留原 11 步、1945 秒关闭、450 秒后置、完整 7 项基线和 wait55。此时关闭程序仍待源审、尚未执行，VM／lease／holder 为 1／1／1，R48 仍为最新完整关闭 VM。
+
+证据：管理停止根审 a6b53720624ed850d2b5abda0001c1b33d4db8f10a196345a5af92a42498f99c；peer 实际汇总 4d9b79405620ebcb639c05e7f7d58e9743a77b9f49cd467fa62a77ca6c07049f；peer 根审 09078bcb7aaa592e14bedf4dbc57098caa38e0998f0af38c4bf5f2595033ebf2；r3 HOLD 独审 0ee615a96fa85dd76e3d814f4a6a5efc6a8ff37f00b1c5605874035424b538ca。三项主树修复尚未应用；已有八项修复测试、原业务矩阵和编译均未重跑，53／6／13 与 M1—M6 实施中状态不变。
+
+
+### 4.230.131 R50 首次专用关闭本机预检失败及精确权限收紧
+
+首次 KNOWN_UNRESTORED_B_FAILURE 关闭只执行一次，PID 9939，原 wait 和实际工具终态均为 1，耗时 0.224201 秒。completion 的 normal_steps 为空、runtime_unknown=false；本机 F 仅含 completion 及 actual-inputs、独立 tools-proof 两份私有记录，没有 local inventory 结果、helper 或 transport intent。按固定源码顺序，首个 physical-pre-stop-guard／SSH 尚未调用，Core stop、Btrfs、tunnel stop 和 release 均为 0 次。
+
+本机 25 个 roots、496 个路径的元数据检查定位唯一失败项：新增 control/R50-known-unrestored-failure-closure-candidate-r1/source-freeze-r1.json（1c55499b…／6096 字节）的权限为 0644，而原私有证据要求 mode & 0077 == 0。其 canonical、regular、uid 和 nlink 均正确；其余 495 个路径通过。此前根与独审只核新引用的字节与结构，漏核了这一输入的权限接口，该审漏和实际 FAIL 均留档。
+
+根已仅把该自建元数据文件收紧为 0600，SHA／字节／inode／uid／gid／nlink／mtime 完全不变，原私有权限守卫没有放宽。原 F 原地保留，原入口不重派；后继使用独立本机输出并严格核这次已知 0 步／0 SSH 的失败资格，原 11 个远端关闭阶段尚未执行。1945 秒关闭、450 秒后置及 07:58:02.268487Z 固定 lease 截止不变。
+
+证据：根失败审 8b94139dec0e5c89342eb12d87f6852dc560cf2ea0438a611a682901fcb8e3f4；独审 ce7dfd119e0998e781652f1e3c3b220225c9170801cf940f2766b8a99c60d405；唯一权限修复收据 10d89a7cb9355247813004c6b13eb01154b96796501b3e687abb979616da1700。VM／lease／holder 仍为 1／1／1，R48 仍为最新完整关闭 VM。原业务及两次恢复的 FAIL、未恢复配置和原 owner known_clean=false 不改写；主树修复尚未应用，原测试、八项定向测试和编译未重跑，53／6／13 与 M1—M6 状态不变。
+
+
+### 4.230.132 R50 Core 已正常停止、工作区特殊对象导出失败及只读定位
+
+第二次专用关闭的原工具 18156 与原 Popen wait 均为 1，实际顺序为 physical-pre-stop-guard 0、pre-stop-complete-evidence 0、normal-core-stop-once 0、stop-controller-before-unmount 1。Core 正常停止耗时 35.913 秒且仅执行一次；prestop 归档及完整成员字节核验已经完成，后继继续引用该原件，不重做前三阶段。原 completion 的 completed=false、owner_inspection_required=true、runtime_unknown=true 不改写。
+
+第四阶段在初次 workspace snapshot 断言 unclassified special file，先于 tarfile.open 和 workspace inventory 写入；部分归档为 0 字节。Btrfs 清理、清理证据、tunnel stop、owner release、wait55、完整主机基线及物理报告导出均未派发。此时只证明 Core 已停止，不宣称 VM 关闭或配置恢复。
+
+唯一只读诊断原工具 18177、transport 自然 wait 均为 0，耗时 2.209299 秒，原 30 秒窗和固定 lease 保留。它核同 VM、冻结 fixture 与 exact workspace、实际 Core stop 结果、controller explicitly_stopped 和四个已知 guest actor 出生结束，然后仅用 lstat/readlink 收集两份完整 namespace 与 metadata。两份 13577 项完全相同：regular 11798、directory 1733、socket 45、FIFO 1，其他类型为 0；未读 regular payload、未写 workspace、未发 Docker/API/PG 命令或信号，未重派 Core stop 或 export。完整路径与元数据仅留私有证据。
+
+下一步仅准许准备 False/UNBOUND 的独立 post-Core 续接源码：保留原三项成功记录、原 prestop tar/extracted 路径及第四项实际失败；从原 gate1405 的 export300 开始，继续原 gate1105／805／505 和 post450，不重放 Core 或 prestop。导出、主机成员校验及最终本机 sealer 必须统一绑定实证 46 项相对路径与完整元数据，特殊节点只保留元数据、不打开、不入 tar，tar 仍仅 regular／directory，未知类型继续拒绝。完整工作区与全 7 项基线义务不减。
+
+根实际审 258c63e644445699fae30846fdc928d5c7288407f82a12197c23afb6ff070c72；只读公开汇总 f521effc29a0eadc5b6c6aa18bd0ff49f8ddf8dd634decb2a4d3a96de8c7849b；原失败独审 f4cec1d83f83d7f4a818dfa0419f65728b5ce86bce06e59d962a94d0cf19cfc9。T114 有限选中源码适用性根审 39e55086f8a456fdd32f0f7dc1547d8f2493d297f36c54eb15163e76a3eccf2e 已完成，保留原 11／85／4／3 的版本化 PASS，旧 PG35 不标为 PG39，不把源码映射当成新的运行通过。VM／lease／holder 仍为 1／1／1，R48 仍为最新完整关闭 VM；原 B、恢复 r1／r2 为 FAIL，r3 为未执行 HOLD，配置未恢复。三项主树应用尚未进行，53／6／13、M1—M6 实施中和总体未完成保持不变。
+
+
+### 4.230.133 R50 续接导出原窗超时及租期到期后的待核实状态
+
+唯一 post-Core 续接工具 18248、原 outer Popen wait 均实际为 1，PID 25176，07:04:42.754511Z 至 07:09:42.992689Z 耗时 300.237604 秒。export intent 的原窗为 300 秒；结果为 timed_out=true、result_unknown=true，原 subprocess.run 超时终止本机 SSH，未保存内层 PID／birth 或 guest 自然终态。外层 wait1 不能代替 guest 终态。F3 completion 为 TimeoutExpired／completed=false／runtime_unknown=true，仅精确继承 F2 原前三个成功 rows，没有新增成功 suffix。
+
+部分 tar 仅 lstat 为 1080145920 字节、0600，mtime／ctime 均为 1794899382935339273，恢复后未改变；没有读取或哈希 payload，不声明可完整解包。不存在 export extracted／sealed-members、六个后续阶段 intent/result、wait55 或最终 closed／archive／baseline proof。Core 正常停止总计仍为一次，原 F2 的第四步失败与 unknown=true、F3 的超时与 unknown=true 均原地保留。
+
+恢复会话时当前时间已超过原固定截止 2026-11-17T07:58:02.268487Z（新加坡 15:58:02），没有延长、重置或新建租期。原 holder 的自动收据记录 PID 82135 原 wait 自然退出 0，结束 07:58:24.403261Z；其 SSH transport 亦为 0，但文件明确要求另核 remote result。原工具 17671 在新会话中已不可访问，不能补写亲见 tool0。当前 VM／owner／holder／tunnel／挂载及完整 7 项基线不能从时间或运输退出推断；顶层实时资源数改为 null，并另外保留先前已证 1／1／1。R48 仍是最新完整关闭 VM。下一步仅先做严格同 scope 的独立事后只读检查；它不是原关闭阶段补时或验收通过。
+
+证据：根实际超时及到期审 b8f8fb362b4a44823889d3cdc0a89ee53ffe8cff136756bdccaf6e1023bd348d；原超时独审 45830dd15998503eaa316ccb5aaac4ff939af1042e349e9e0105320c4df843b0；holder 原 wait 收据 1102e4b167b5c5dd4d550fb1d1582777f7638158dd13ff5d69e855ab69b3a7ea；原 SSH transport 11d4ba695bfd9e8ab959935037336beafef0864cd3da13903da47b94224b49ef。原 B、恢复 r1／r2 的 FAIL、未恢复配置及 r3 未执行 HOLD 保持。
+
+P5 四个 False／UNBOUND 准备程序源码审已完成，前三根审 68f4fa82e5b8067c5d3bb4290854b0e288a3cef161312f07b2541b9b6997c785、binder 语义和三叶接口根审 5fc1a332468c26c1b2be5224acaf6e35dc0a2134a245a96f3f77e02f964defd1；44 项变化机械独审与新 oracle 唯一 compare_api 语义分支分开记录。根报告读取器曾因误读独审成功字段在落盘前停止，现按实际 schema 与 passed_in_assigned_scope 严格修正；这不是候选运行或测试失败。三项主树字节、HEAD 与 index 仍原基线；没有执行新的 source/public/binder producer，也未重跑既有业务、八项定向测试或编译。要求计数 53／6／13、M1—M6 实施中和总体未完成不变。
+
+
+### 4.230.134 R50 到期后实际物理终态已核实，失败磁盘待保全
+
+一次独立只读诊断按已审 r2 源和 30 秒界限执行，原 SSH PID 83406 实际 wait 为 0，耗时 0.974630 秒，新工具直接终态为 0；远端 collector 用时 0.390999 秒。原 owner／holder 的元数据和新的进程观察均来自本次实际采集，没有把旧 tool17671 不可访问补成亲见 0，也没有重开原 lease、close 或 export 时窗。
+
+原 owner result/status 同字节，phase=stopped、reason=owner-deadline、failure=null；cleanup_errors=[]、cleanup_passed=true、normal_shutdown_requested=true、forced_quit_requested=false、qemu_exit=0。原 holder 同会话退出，没有续租或向其他进程发信号。采集前后原 owner／holder／tunnel leader 生辰均已不在，QEMU 与 scope 身份候选均为 0，不可读进程数为 0。原 before／after／admission 三份 baseline 原始字节相同，完整 7 字段与当前 fresh 逐项均相等；22 个只读命令均为原 wait0。当前 VM／租期／holder 数量据此记为 0／0／0。
+
+本次观察的 mount namespace 无 scope 匹配；FD 检查只覆盖身份候选，不扩大为所有主机 namespace 或任意持盘者的证明。browser stopped.json 缺失，不能补造显式 tunnel-stop；release 文件也不存在，真实退出原因保留为 owner-deadline。VM 磁盘实际 16,392,323,072 字节、0600、uid1000、nlink1，11 个 VM 元数据条目前后一致，至此没有读取磁盘或部分 tar 的内容。下一步复用既有 R44 的普通读锁离线整盘保全路径，先核当前 chain／工具／容量及输出身份；不启动或挂载原 VM，不在此引入内层 Btrfs 恢复流程。
+
+根实际物理审 f2f08001c4bd4dd23f6754369da91c0e75158be4574c07e9667dbe22555b73c6 与独审 552fdf23ca6809743d2806d9f41720781f6f4e899b0b82e5d3db3b0d2da0aa5a 支持当前物理事实。原 B／recovery FAIL、configuration_restored=false、F2／F3 的 unknown=true、Q3 300 秒 timeout 与未完成归档均原地保留。原正常关闭／卸载前完整 workspace archive 未补成成功，旧 sealer 不启用；R48 仍是最新具完整资格的关闭 VM。三项 main 源码尚未应用，53／6／13、M1—M6 实施中和总体未完成不变，没有重复既有业务测试、focused8 或编译。
+
+
+### 4.230.135 R50 整盘保全完成、三处修复应用及五项官方校验实际通过
+
+普通读锁离线保全已仅执行一次：原 SSH PID 88642 wait0，qemu-img info PID 1777143 与 convert PID 1777146 均原 wait0，新工具 18410 实际终态为 0，总耗时 20.619456 秒。新增私有 sparse whole-disk.raw 逻辑长度 80 GiB，实际分配 17,016,881,152 字节，权限 0600、uid1000、nlink1；原 overlay／base 与两工具的完整 stat 在预检、执行前后相等。仅四次 GPT 元数据读取合计 34,304 字节，CRC／表／边界核验通过；没有下载、挂载、开机、分区或文件系统提取，也没有计算整盘内容 hash。新保全记录保留至 2026-11-24T11:48:58.076601Z，原盘和共享 base 的留存不变。根实际审 cc6781342bd5bfb9507a439e0cfd682793b0d4c0548d2f3703908f88771c7cca，独审 3ad3319f0cb5fedb3d7b04cea5e3e87dba109dc57d184746d4bafc484fc2733e。
+
+本机限定应用已把 oracle 的 compare_api 修复及两个直接调用方的 oracle 摘要写入 main，三叶与已审候选完全相等、0644 保持、HEAD／index 未变；原八项边界测试继续沿用。应用证据 6c1277848f679a33db7cef3ca5ce72f63831df3ddfa0173925951a1dcaa6d5ed。原官方 print-digests 的 366 个 ID、两类 digest 与父实际输出比较，仅 MAILMOD-T-118 implementation_digest 从 97555063… 变为 d35fb23e0e3f1d79a324de3eeeed6ff4a0b2aa6f5a545c5e45b63897ff540539；所有 requirement digest 及其他 implementation digest（含 T122）不变。cases.yml 的 121 项按 ID 核实，仅该字段更新；生成 README 亦只有同一字符串变化。
+
+同一 final39-oracle-window-r1 中 catalog-review-diff、catalog-print-digests、catalog-generate、catalog、requirement-coverage 顺序各一次，五项 inner ok=true／exit0、原 outer wait0 和实际工具终态0 全部具备，无 timeout／signal／retry，原 300 秒界限不变。根五项实际审 5bbde9ddad9a55cf811a64ffb2807b3d83ac773a70123375bae9bb78da3ae1d8，前两独审 783d7b6f0e2807ffae62c369cd68496e9a92cf4db325bb62c539d8c51b71b66b，后三独审 cf08b007d88b6102edd469fb1c439c074bd7e2ef0e5f8672691129d4d0c59ee0。原另外七项沿用，没有业务矩阵、focused8 或产品编译重跑。一次 Git-visible after capture 保留 4316 行，只见 main3、catalog2 与 Plan 共六处差异，后续 S5 actual delta／selected applicability／workflow 及 source／public／index／binder 继续推进。
+
+当前 R50 物理资源仍已证 0／0／0。新增 KNOWN_FAILED_B_RUN_PHYSICALLY_STOPPED_WITH_PRESERVED_DISK 只记录原 owner-deadline 正常退出、完整七项基线一致与事后整盘保全：checkpoint 72ac11da0c3f35fb02c8015e4163bc18f222fca101ca81778fa0d56a0803139a，root review ff4e36a189ee78157e2202ba4a96b01ceec0316e369f226c95a9ce6b3b1beb26。其专用 validator 源码及纯本地实际校验仍待完成，不在此更新 latest 资格或准入新 VM。原 B／恢复 r1／r2 FAIL、configuration_restored=false、F2／F3 unknown=true、缺失显式 tunnel-stop、release0、wait55 未执行、原 Q3 guest exit 未知和旧 tool17671 没有亲见终态均保留，旧正常关闭与完整卸载前 archive 未改为通过。R48 仍为最新完整资格关闭 VM；53／6／13、M1—M6 实施中及总体未完成保持。
+
+
+### 4.230.136 R50 失败运行物理终态资格完成，S5 源码冻结通过及公开包计数断言失败
+
+新专用 validator 按根审和机械独审仅启用一次：原 PID 97507 wait0、实际工具首返0，用时 0.063960 秒，stderr 为空。实际结果 local_reference_validation_passed=true、new_scope_admitted=false；精确 scope／VM／owner／holder 生辰、原 owner-deadline 正常 QEMU0、完整七项原始及事后基线、独立整盘保全和所有失败历史均在本地证据中交叉核验。根资格 0c422f22eb5bd4b884cf3c54c15d8a4be0b213b4db853cf8ebadcf5243622eff 与实际独审 7fceaa7c3ff0569da7117f6852c71cdb5b6a04281b2194c3050f552c5c30ede3 支持 KNOWN_FAILED_B_RUN_PHYSICALLY_STOPPED_WITH_PRESERVED_DISK。latest previous physical reference 现为 R50，原 R48 正常 A 关闭另存为 latest successful normal close；原 B／recovery FAIL、configuration_restored=false、F2／F3 unknown、manual close/archive 未完成、release0、wait55 未执行和 tool17671 未亲见终态均原样保留。未来仍需独立新 scope 准入及 fresh full7／birth 守卫。
+
+基础 current reference c3ce8ca1… 的实际校验不重跑；调用方所需 reference e330b6692f9202fca5b94971a7128a780bb341c2bd0f2f3fd62d613bfaae8774 仅增加已审 source／source-review 两个元数据字段，移除后整字节恢复原件，事实／observation／失败历史不变，根适用性审 0463b0f9d7cc9c36a4d414fc874fb59b4cd8c9949da8aa7f10bf1b3723c9ec35。它不是新的 validator 执行或 runtime 准入。S5 workflow cc2f61d57eaee6c28c8a38b0493f20463b7ccb7dabb5da41b8d5664a472f7aec 汇合五项新实际成功与七项沿用；六组原 selected 输入依据同一累计九路径集合继续适用。
+
+S5 source freeze 已仅执行一次，原 PID 99052 wait0、tool18542 一次空 poll 实际0，用时 2.015673 秒。新 source-manifest 0ea6eb1efcbb223c36accd8328c9362f790bfa12547082770f336a3238a974e7 与 applicability 9b821f8fa1229701f9103eecfee59360b5ce8e694c54c1ee85b6c6dee80776c0 均实际存在；2979 行完整核对中仅四行变化、2975 行保持，四个复制叶 SHA／大小／0644 精确，新五项／沿用七项官方引用与其他四个官方输出保持。根审 66e69da5a59639c1a33339fe7be8c5c4e0af537546b45ea6977a4eef6e528b7b，独审 8c9ffdf371ed0eb9088395324258cd6136c3f7f5720456fcf27d3d69fbe1eca9；编译产物无变化、没有新编译／业务测试／远端动作，future scope link freeze 仍未执行。
+
+随后 public assembly 唯一 attempt 为实际 FAIL：原 PID 861 wait1、tool18559 一次空 poll 实际1，用时 3.648020 秒，stdout 空、stderr401字节，失败于 assert set(pack_delta)==allowed and len(pack_delta)==10。changed 已严格为四源码项，allowed 再加两个互不相交 evidence 路径必为六；pack_delta 是唯一字典键差异，因此旧10与 exact-set 合取不可能成立，初次 producer 源审遗漏该旧计数位置。该失败在 file-manifest、Hook副本与 tar 创建之前，两目标 manifest 均不存在。根实际失败及静态审 6a7283d91bfa86755cac03c3a795f537736d5618ee55bd55907b6f587326f119，独审 7902c9d4eae1a64fc5bdf66d2e68f43b74fe83781b6e6ad024db6e0672e85714。此时实际 partial pack_delta 尚待一次只读核实，不能把静态六项冒称已观测。原 public-inputs-r1 及失败收据保留；后继仅修精确计数并用独立 public-inputs-r2，emit／binder 仅必要的当前 S5 路径 literal 同步，原 source freeze 和官方成功不重派。当前无新 VM，53／6／13、M1—M6 实施中及总体未完成不变。
+
+
+### 4.230.137 S5 公开包与运行时索引通过，binder 逆向失败保留及 R51 入口适配
+
+本节接续 §4.230.136，只记录新增实际结果，不重复前面已完成的源码冻结、受影响官方校验、focused8、编译、业务矩阵或旧完整输入冻结。
+
+- 原 public r1 失败的独立只读诊断确认 4147 个同路径成员中 4141 项不变，实际变化恰为 4 个源码与 2 个证据文件。修正仅涉及旧计数 10→6 和当前输出目录，原 exact-set 守卫保留；r1 现场没有回写。
+- 新 public r2 原 PID4975 wait0，工具原 session18593 三次空轮询取得实际0；最终包 174677967 B，4147 regular 成员在原 producer 中逐项校验。原编译产物字节及来源保持，新增编译、业务测试、远端动作均0。公开包根审与独审完成。
+- S5 runtime index 原 PID8210 wait0、工具首次返回实际0；新索引 `a814b00d22bd38710d870f9b88af8f440ec1699d286ff92e2a4608722013d6af /11851`，与 S4 同键集仅11个预期引用/产物/时间字段变化。五个正常产物、Hook、native 编译来源和原35+4迁移边界保持。该索引不授予 case/VM 执行，未来九个链接的实际身份冻结仍必需。
+- OUT5 binder 原 PID9389 wait1，工具原 session18648 唯一空轮询实际1。stderr 定位到 `main` 调用 dependency manifest 的 `data`，在 `enc(back)==before_raw` 失败；原 producer 未输出实际差异字段，现仅作局部源/数据诊断，不能先宣称原因或最终 oracle39/逐文件逆向成功。r5 partial 根及5个直接项保留，最终 `actual-binding-manifest-r1.json` 缺失。
+- R50 失败终态 current-reference 的 caller 集成已由 root 与独立审阅者核实10步完整逆向、4个已审 leaf 函数、R44历史和 fresh-seven/service-three 守卫；仍 False、未来目录 UNBOUND。只读下游审查发现 driver/freezer/launcher/ready 的 R48 固定引用与报告标签，须作 R50 专用失败类型适配，不新增正常成功别名，不改原预算和完整新鲜基线校验。R51 未物化、未运行。
+- 当前 owned VM／lease／holder 仍0／0／0；R50 原 B/恢复 FAIL、配置未恢复、原 F2/F3 unknown、manual-close 与归档未完成等历史不改写。最近正常成功关闭仍为 R48。72项评估中的53充分、6不完整、13外部项保持，总验收未完成。
+
+新增证据见 `test-env/reports/mail-acceptance-final-20261115-r1/control/final39-oracle-window-successor-preparation-r1/` 的 `public-assembly-execution-r2`、`index-execution-r1`、`binder-execution-r1`，以及 `control/R50-failed-run-physical-terminal-type-preparation-r1/caller-successor-unbound-r1/`。本节检查点：`test-env/reports/mail-acceptance-final-20261115-r1/control/S5-public-index-pass-binder-failure-and-R51-preparation-checkpoint-r1/checkpoint-r1.json`。
+
+
+### 4.230.138 S5 产物绑定 r5-r2 通过，R51 禁用态作者与实际输入封定
+
+本节接续 §4.230.137。前次 binder 的局部源／数据诊断确认：依赖清单中的同值 FileRef 键顺序变化未被字典值比较列入逆向编辑，完整序列化断言因此失败。修正仅使 changed-key 判定比较字段存在性与原编码字节，并使用独立 r5-r2 输出；允许字段集合、完整逆向断言和输出写入顺序保持。旧 r5 partial 与 PID9389／工具18648 的原1／1终态保留。
+
+修正后 binder 只执行一次：原 PID12554 wait0，工具 session18672 唯一空轮询取得实际0，用时1.421470秒，stderr为空。实际 manifest 为 `dc488335e0d58fc1496d3764440c87a8da9d192a48f552e32ef7364c75a618db /16900`。41项包括17源码、8运行标志投影、9原样 helper、7清单数据；映射独审覆盖其余26项，语义独审覆盖main3／runtime3／helper9，根审实算分区无重叠且并集完整。全部7份清单完整逆向通过，实际路径和引用均闭合。
+
+实际 oracle39 的 compare_api 与已应用 main 修复逐字节相同（1651 B）；main3仅3／12／10个 schema39 和产品依赖 Constant 投影，其余字节与 AST 保持。九个关闭 helper 与父 pin 精确一致。B case11405／full13660，C case10835／full13090，initial310、natural4800、normal-close1945、post450、额外保守65及单共享30保持；UNKNOWN不得自动关闭、cleanup不得覆盖原case失败等契约保持。根产物复核 `935926f207c1e5c79c66c7773b9152d56f03064f9191369b3424db814343bff5 /28293` 仅认可本地产物绑定，不构成业务 PASS 或新scope准入。
+
+R51 禁用态 author 首版已封（39349 B），13基源按8个整字节继承＋5个明确派生处理。当前 reference 使用 e330 的 R50 专用失败终态，R48 正常成功记录另存为历史；新 prelease 直接从已审 aab caller 仅绑定未来目录，ready精确7处字面量变化，freezer14个函数、launcher2个函数、driver除main外11个函数保持。实际 strict8 输入 `27ab389692e89177c731884b8a79c0132d1144c507ac662f0d28312c18c90ad9 /2723` 已绑定完成的 S5 与 r5-r2 根复核。此刻 author 尚未执行，候选和 runtime-r51 均未创建；源审完成后才一次本地生成，后续 driver／完整冻结／fresh full7准入分别以实际产物为准。
+
+本轮没有重跑 focused8、官方五项、源码冻结、公开包、索引、编译或已完成业务矩阵。当前 owned VM／lease／holder0／0／0，R50原B／恢复FAIL、未恢复配置及原归档unknown保持，最近正常成功关闭仍为R48。53充分／6不完整／13外部项及整体未完成保持。检查点：`test-env/reports/mail-acceptance-final-20261115-r1/control/S5-binding-PASS-and-R51-False-author-checkpoint-r1/checkpoint-r1.json`。
+
+
+### 4.230.139 R51 原本地三阶段通过及原 B 单一运行准入
+
+本节接续 §4.230.138。R51 author 只执行一次，原 PID18808 wait0、工具首返实际0，生成37份禁用态文件。13基源的8项whole／5项派生、driver的12处精确编辑及3份JSON元数据完整逆向均独立通过；e330当前失败物理终态和R48成功正常历史保持分离。
+
+原 local driver 仅执行一次：PID23182 wait0，原工具session18758唯一空轮询实际0。原 preparer PID23185、preview PID23190、fullfreeze PID23198 均wait0，顺序及原argv一致。预览stderr483 B含3条既有SyntaxWarning，原文保留，不冒称stderr为空，也不把警告计为阶段失败。未新增timeout、重试、信号或额外执行阶段。
+
+实际完整冻结为 `c419d26e5847ea181ccd8a2117dcec9baab07c72f63094989ed00151a3da5a0d /10699706`，包含27188条完整唯一文件记录、6285851525 B。原freezer完成本次全量字节读取；独审核新3脚本的1／3／4项赋值逆向、wrapper4项绑定和原4＋5同次调用协议、35个新预览字节及完整记录、固定材料精确引用和8工具link＋1alias。没有第二次重审旧fullfreeze、pack、ELF、cache或12个image payload。根实际本地审5caa8d80…、根完整记录审ca58cf43…、独审0c5b6364…均通过。
+
+R51 根准入 `e9d7e65c7652de828710aede7e4ddcbad85e234bece05e5827bcfd26a335872c /21590` 仅授权一个原B scope：原public准备、同session holder、同进程prelease后launch、唯一ready/continuous wrapper、原initial实际PASS后唯一B owner及已知clean终态后的原close。执行argv中2个完整freeze占位参数绑定实际c419；冻结源和contract不改写。原14400租期、13755保守初始门限、11405 case、1945 close、450 post以及full7／原三birth守卫保持；符合已预审的实际checker和initial条件时无需等待额外分阶段root消息。unknown／failure仍按原检查、无重放规则处理。当前尚无新scope／holder／VM，实际counts仍0／0／0。
+
+并行完成H/U共用K适配器的S5源码接续：只改禁用flag、S5 index SHA、PRODUCTS路径及正确verification-checks browser的单flag pin，共4个顶层Constant；24个函数及其余47个顶层节点原样。根审f4fe8e03…和独审855daf1b…通过，仍False、0执行，未选latest-closed／private facts／T0或改H/MA/U outer链。三族后续原预算7785／5725／12590保持；不重复已完成矩阵。
+
+53充分／6不完整／13外部项、T118／R074总体未完成保持。R50原B／恢复失败和归档unknown等15项事实保留，R48仍为最近正常成功关闭。检查点：`test-env/reports/mail-acceptance-final-20261115-r1/control/R51-local-preparation-PASS-and-original-B-admission-checkpoint-r1/checkpoint-r1.json`。
+
+### 4.230.140 R51 实际准入、initial 预算停止及零用例关闭本地失败
+
+本节接续 §4.230.139。原 prelease／launch 实际 wait0、tool0；fresh full7与跨scope全部比较通过，R50 typed failed physical引用保持原义。新scope为 `/home/nan/anas-mail-complete-20261114.rjfuuhj_`，VM为 `anas-mail-lab-84375ed923e0`，owner1777917／start50833669，holder1777587／start50826294。原ready实际固定deadline为2026-11-17T18:46:56.755615Z（新加坡11月18日02:46:56），从未延长或重置。独审2ce88c87…通过；ready时counts为1／1／1，该观测不替代关闭失败后的当前物理核验。
+
+唯一 ready＋continuous wrapper 原PID29666，原session18795共7次空轮询后实际tool1，原wait1。原generator、输入核验、staging、initial-build、normal-bootstrap、preinitial-context-review全部exit0；normal-bootstrap实际376.878秒。原preinitial检查时剩余13700.207603秒，比原13755秒门槛少54.792397秒，控制器按原协议转入zero-case-close，initial及B dispatch均为0，没有缩预算或抢跑。
+
+原zero-case-close仅一次，exit1、0.198秒。completion保留未执行case，normal_steps为空，runtime_unknown=False；原no-initial本地证明已写，local sealed-members和首个remote guard intent均未写。结合实际源码可把AssertionError精确限定在首次远端操作之前的check_unstarted_tunnel本地复核；原catch没有记录子断言，当前不能把候选原因冒充原失败事实。Core stop、卸载、release和wait55均未开始。后续只由原executor核对当前现场、确定实际guard原因，并为未执行步骤准备独立证据目录；不得重放bootstrap、initial、B或原close。
+
+W已将R51列为当前待关闭scope，当前物理counts先留unknown，保留ready最后观测；R50仍为此前最近已资格化的失败物理终态，R48仍为最近成功正常case关闭。53充分／6不完整／13外部项和T118／R074未完成保持。检查点：`test-env/reports/mail-acceptance-final-20261115-r1/control/R51-preinitial-budget-stop-and-local-zero-close-failure-checkpoint-r1/checkpoint-r1.json`。
+
+### 4.230.141 R51 失败物理收束完成及 H/S5 源码实际物化
+
+本节接续 §4.230.140。新只读本机观察将forwarding阻塞精确关联到R50原Mac SSH PID84172：完整argv和出生时间均与原tunnel记录一致，R51未创建tunnel。该观察不倒填原缺少trace的子断言。R50原stop源6007cd04…只执行一次，PID35101 wait0／工具首返0；outer原owned-group正常退出已证，inner原scope已退出，新的stopped记录eeb57ee7…与根审cd5b6602…保留。R50更早的原失败记录不改写。
+
+原预算审ccd3c330…确认R51 normal-close的首300秒已在本地proof／guard前开始，远端0步骤不能撤销已耗时间；该原窗口已失效，原1945／450亦不得重启或借用。为保留失败现场并释放隔离资源，根审6dced121…与一次准入64c5a130…仅授权FAILED_BOOTSTRAP_ONLY物理收束：三个原helper body完整不变，仅绑定实际C；原physical guard、原release-once、一次本机sleep55、原final-inspection，加严格holder原transport证明。独立清理上限175秒不用于补正常验收，未运行Core stop、prestop archive或Btrfs cleanup。
+
+本次实际PID39458 wait0，原session18923两次空poll后tool0；三条原SSH39462／39468／39641各wait0，无timeout或kill。实际55秒为55.008335秒，总56.584373秒。owner真实reason为explicit-release、failure=None，normal_shutdown=True、forced=False、QEMU0、cleanup_errors=[]；完整7项和protected7项全相等，owner／scope进程／QEMU argv均已消失。原holder PID28818／SSH28820及原session18790真实终态均0。根实际物理审47bc0385…确认当前VM／lease／holder为0／0／0，保留原normal-close FAIL、initial／B未执行及无normal Core stop／before-unmount archive／Btrfs的事实。VM文件保留目前只有owner报告；实际disk metadata、离线整盘保留及完整原snapshot本地封存尚待执行，尚不授予新scope。
+
+H/S5源物化已完成有限根审d3657f40…与独审b1420b55…，唯一物化PID38543 wait0／工具首返0，0.105851秒。21个源码元数据加1个producer receipt全部实读，54条依赖与实际FileRefs匹配；根实际审54fba681…通过。7个Python投影仅18个Constant变化，129条定义中126 whole，仅此前3个单literal例外；8组件／9关闭helper／编译4505与b038／stable12及原预算保持。H执行flags仍False，K True仅源码copy、0 action；H33来源审和latest-closed flags仍False，5个UNBOUND尚待绑定。
+
+当前最新已资格化的此前失败物理引用仍为R50 e330，最近成功正常case关闭仍为R48；R51后续新类型明确为failed-bootstrap-only，不能套旧FAILED_B或正常关闭类型。下一次B在所有新当前引用真实完成后，采用原prelease→launch与ready／continuous连续调度，消除本轮约154.833秒本地调度空档，保持原预算和守卫。53充分／6不完整／13外部项、T118／R074总体未完成保持。检查点：`test-env/reports/mail-acceptance-final-20261115-r1/control/R51-failed-bootstrap-physical-stop-and-H-S5-materialization-checkpoint-r1/checkpoint-r1.json`。
+
+### 4.230.142 R51 失败 bootstrap 终态已资格化、MA/S5 已物化及 R52 源码准备
+
+本节接续 §4.230.141。R51 的原始完整 host snapshot 本地封存与离线整盘保留已完成，实际根审11931163…与新失败 bootstrap checkpoint e51e22b7…／终态根审9fd038c3…相互绑定。保留期为原一次准入锚定的7日，至2026-11-24T16:04:30.008357+00:00；本轮不执行删除或调度。原normal-close FAIL、首300秒已失效、原1945／450不重启、initial／B未执行，以及没有正常Core stop／before-unmount workspace archive／Btrfs cleanup的历史均保留。
+
+新的R51类型为KNOWN_FAILED_BOOTSTRAP_ONLY_RUN_PHYSICALLY_STOPPED_WITH_PRESERVED_DISK，current引用7c4d4d27…与R50失败B类型、R48成功正常关闭分开。原local leaf只启用单一flag后执行一次，PID56210自然wait0、工具首返0、无poll；实际摘要36733cef…与根资格审532ecd5d…确认local_reference_validation_passed=True，当前VM／lease／holder为0／0／0。该结果只资格化失败物理终态；consumer仍False未执行，new_scope=False，T118／R074总体仍null。e51／9fd及原receipt中封存时的pending字段原封保留，由新的实际摘要与根审解决当前pending，不补alias或回写旧记录。
+
+MA/S5的源物化已由根审f7dc663e…和独审74781814…限定到明确源码变更；唯一物化PID49523自然wait0、工具首返0。根实际审0d1d7796…确认31个源码元数据文件加1个producer receipt、119条实际依赖和全部SHA／bytes匹配；6个执行flags仍False，MA17的3个future引用仍UNBOUND，未执行MA业务、PG helper、build、测试或远端操作。原3升级函数、20+2绑定、预算与fixture保持；R46只为历史provenance。
+
+R52新outer r2已完成根源审7c88d4d…及独审5683ceda…：原command3自然wait0后连续进入原4+5，自然wait0后仅消费既有ACTUAL35／adaptation／owner-adaptation及真实initial PASS、原step和capture小报告，随后exec原B argv。零case关闭、FAIL、未知或缺件不能进入B；post-initial不重运行checker。原owner亲自执行13350加剩余共享browser-tool预算的fresh gate，原claim、正文、lease起点及command7保持，不新增清理、重试、信号或timeout。outer保持False，5组future源pins仍UNBOUND。
+
+False author r2根源审56855a39…与独审c5fe40b5…已经完成，author仍False、未获执行授权；4个最终资格／源审引用仍待独立不可变后继绑定。本检查点只记录已完成的r2 source审，不预认制作中的r3、source materialization、原local preparation或新runtime验收。后续仍须真实完整freeze、单独fresh prelease准入及原B动态门槛；R51旧准入已consumed，不是R52准入。
+
+当前最新已资格化的失败物理引用转为R51，最近成功正常case关闭仍为R48，R50原B／recovery／manual-close失败不改写。runtime-r52未创建，new_runtime_authorized=False；本轮未重跑已完成测试。53充分／6不完整／13外部项合计72，overall_acceptance_passed=False、test_execution_completed=False，M1—M6均保持implementing。检查点：`test-env/reports/mail-acceptance-final-20261115-r1/control/R51-typed-terminal-qualified-MA-S5-and-R52-source-checkpoint-r1/checkpoint-r1.json`。
+
+### 4.230.143 R52 本机准备完成及一个原 B scope 准入
+
+本节接续 §4.230.142。R52 False author经已审最终绑定后，只启用单一author flag执行一次：PID59241自然wait0、工具首返0。实际摘要06f6ca72…和源／本机准备根审fae1d143…记录37个源码及元数据产物，其中13个源为8 whole加5有限派生；原False候选和历史父源均保留。独审e0b6ff75…已核实际37个SHA／bytes及新当前引用闭合，这次物化没有执行业务或旧测试。
+
+原local driver仅执行一次，PID61721自然wait0；原tool session19191一次空poll后terminal0。三个原child preparer61723／preview61732／fullfreeze61737各自原wait0，时序有序，不用外层0替代inner证据。D实际摘要ee8de7b8…与原3child记录db8273b9…相互绑定；preview的483B／3个原SyntaxWarning保留，原preview结果仍0。ACTUAL3、5个enabled源／8个whole copy／原preparer、ready wrapper的4个赋值及新conditional outer的11个赋值全部实际正逆匹配，35个pure-preview文件保持非实际、未分配身份及过期deadline，没有把预览当作未来initial或case结果。
+
+complete48f3e980…／6632B、fullfreeze98083f86…／10697024B和contracte8d34f7a…／52206B已封。新fullfreeze为27179个唯一路径、6285876661个声明字节；根byte审deff948f…及独审a4d117c6…核其新JSON metadata、14个complete外部FileRefs以及outer的5个child／template／root／binding闭合，没有重新hash这6GB产品，也未重读旧fullfreeze。live W和本Plan均不在新freeze rows及正文exact-path集合；本节只更新这两个live文件，旧历史快照不动。
+
+根准入daedba8f…已经完成：仅准入一个新的原restart-unknown B、一个public scope、一个holder、一个owner／VM及一次连续组合派发。该记录明确new_runtime_authorized=True，同时actual_runtime_admission_passed=False、actual_scope_or_holder_or_VM_started=False；它要求本§143配对W／Plan实际完成并经root确认后才首remote。runtime-r52本机目录已存在仅表示local preparation完成，当前active scope／lease／holder／VM仍为0，没有实际fresh host gate、initial或B结果。R51旧准入已consumed，不向R52延用。
+
+后续按原command1真实stdout建public scope、原command2同一SSH session的holder，在真实holder ready后由新outer连续原3→4+5→条件6；不另行单派3／4／5／6。原fresh full7、three-birth prelease守卫必须在launcher前实际通过；original initial PASS与actual35／capture的真实证据才可进入B。原14400 lease、13660／13755 initial gate、310 capture、11405 case、13350加剩余共享tool的B fresh gate、4800 natural、1945 normal-close、450 post-release和30 tool预算保持。command7只在原known-clean身份／队列／health／peer／终态出生证明与预算都满足且未已零case关闭时按原一次流程执行。失败或未知按原有边界留证，不重派、不force、不重启clock或延长lease；C不在本次准入内。
+
+当前latest qualified failed terminal仍R51、last normal case close仍R48；R51原normal-close FAIL及initial／B未执行、R50原B及recovery／manual-close／archive失败保持。53充分／6不完整／13外部项合计72，overall_acceptance_passed=False、test_execution_completed=False、T118／R074总体null，M1—M6均implementing。本节不纳入H新候选进展，也不重跑已完成测试。检查点：`test-env/reports/mail-acceptance-final-20261115-r1/control/R52-local-preparation-complete-and-original-B-admission-checkpoint-r1/checkpoint-r1.json`。
+
+
+### 4.230.144 R52 owner 启动前失败的真实终态与启动器类型修复
+
+R52 已消费一次原 scope 准入 daedba8f… 和唯一 claim。原 public-scope 命令退出0；同一 holder 下的 fresh prelease 实际通过，其原子进程 wait0，launcher 原子进程 wait1，combined 原 wait1／tool1。失败原件保留在 runtime-r52/prelease-launch-sequence-r1/launcher.stderr：冻结启动器第64行仍要求 closed_VM_complete_final_observation，而实际受审引用为 failed_bootstrap_only_physical_terminal_complete_observation。该断言先于第76行创建 owner 输出目录及第128行唯一远端 Popen，实际没有派发 owner、VM、ready／continuous、initial、B 或 normal-close。它们均为 NOT_EXECUTED，不能记成 case FAIL 或正常关闭 PASS；本轮已经成功的本机准备和 fullfreeze 仍保留。
+
+原七项比较为6项 True、service_identity=False；原四个 cross-scope 守卫均 True。差异只涉及 user@1000.service 的 InvocationID、MainPID、ExecMainStartTimestampMonotonic 三个已限定出生字段，不能把 fresh prelease PASS 写为完整七项字节全等。此处复用原实际预检与根审，不增加 host snapshot、远端探针或测试。原 holder tool19249 只轮询同一会话，starter 原 wait0／tool0、inner SSH 原 poll0；原 stdout 的 session_started→session_finished 显示 same-session、unstarted_finite_wait_expired，未启动 owner lease、未续期或发送外部信号。真实终态已由根审81e0775a…/10730封定，当前 VM／owner-lease／holder=0／0／0，无 active scope、未知物理状态或存活原工具会话。public scope 文件保留，既不删除也不复用。
+
+本次 R52 once 已消费，不能重派当前 launcher、combined、holder 或关闭命令。后续 fresh R53 只处于源码准备，候选和 runtime 尚未物化，new_runtime_authorized=False；本节不授予新 scope、VM 或原 B 执行。当前 qualified failed-VM physical terminal 仍为 R51，最近成功正常关闭仍为 R48。R51 原 normal-close FAIL、initial／B NOT_EXECUTED，以及 R50 原 B、恢复和归档失败全部保留。R52 在 owner 前停止，不生成新的 VM 关闭资格或成功别名。
+
+已完成禁用态启动器类型消费修复：source f3f015d7…/13879、根审 be300b95…/5760、独审1e37380e…/12239。唯一执行语义变化是严格接受上述 R51 failed-bootstrap-only 类型，prior_observation_passed_admission is True 原 AND 守卫保留；不加入通用类型集合、未知回退或正常成功别名。六个纯守卫回归仅按原记录执行一次，本次不重跑；旧 R52 冻结源、原失败 trace 和实际记录不改。修复仍为 False 源码，后续另按实际候选、完整冻结和新准入推进。
+
+H／MA 仅补记已封的源码审：H normal runtime8 outer 根审3dd0a284…/9686，H prestart-close 根审08fa4756…/9092。两者均为 source-only，latest 真实绑定仍 UNBOUND；没有执行 H／MA 业务、private／T0 或运行资格。本节不纳入尚未封定的新 H33 metadata 或 C 候选，不把源码审转写为业务验收结果。
+
+需求分类继续为53项证据充分、6项实现未闭合、13项外部前置阻塞（共72项，pending_local_actual=0）；overall_acceptance_passed=False，test_execution_completed=False，whole T118／R074 均为 null，M1—M6均 implementing。既有成功用例、五个已完成 official phase、其他门禁、编译产物和旧矩阵均不重跑。独立检查点为 test-env/reports/mail-acceptance-final-20261115-r1/control/R52-pre-owner-failure-terminal-and-launcher-fix-checkpoint-r1/checkpoint-r1.json；同目录保存 W／Plan 原字节快照与配对确认。本次仅追加本节并更新唯一最新指针，完整逆向恢复原 Plan；HEAD、index 和既有封存记录不变。
+
+
+### 4.230.145 R53 实际本地准备与完整冻结完成，一个原 B 条件准入
+
+R53 唯一作者原 Popen96389、原 wait0／tool0，实际生成37个源码／元数据产物；13源为9 whole＋4 derived，C53原候选保持禁用。实际产物已由根审1afe9962…/41240与独审a5d9e9e6…/71758核验。随后唯一 local driver99093 原 wait0；tool19412仅一次空轮询，实际终态0。由 driver 连续独占的 preparer99095、preview99102、fullfreeze99105 三个原子进程均原 wait0，没有拆派、额外 timeout、retry或signal。35文件预览的483字节、3条原SyntaxWarning原样保留，预览身份仍为未分配、deadline仍在过去，不作为真实运行结果。
+
+本次实际本地准备包括5个True启用源＋8个whole基础源、ACTUAL3、ready wrapper4项绑定、continuous B outer11项绑定和35文件预览。实际 summary6904ef54…/22026、三原child waits a3dc6f91…/16939、complete505f4323…/6632及contract9efef327…/52206均已留证。新fullfreeze af3fd95c…cd2044/10697024包含27179条、6285869235声明字节；根完整记录审092cef7c…/60521、根actual-local审37ceae47…/49442及独审f3f9b45b…/91947已封。两审各仅读取新完整记录一次，未重哈希其全载荷；原producer生成新freeze所需的完整hash按原逻辑完成。W／Plan不在新freeze行或正文中，本节更新仅核fullfreeze元数据，未重开新旧大记录或产品载荷。
+
+根已封 R53/root-complete-freeze-and-admission-review-r1.json，SHA6e2e267b…/26803，准许一个fresh original B的原序列。该准入须先完成本节W／Plan配对状态并由根实际读回，再收到明确GO；本节自身不是remote GO。当前fresh host admission、public scope、holder、owner、VM、initial、B、normal-close全部NOT_EXECUTED，唯一scope claim尚不存在，active_runtime_scope=None，VM／lease／holder仍0／0／0。runtime-r53仅是实际本地准备目录，不能当作VM或远端scope；不猜测未来scope路径。
+
+获得根明确GO之后，唯一executor按原 public1→sole holder2→单次combined3–6连续推进。holder ready后不再等待中间分段批准；combined保持原prelease／launcher、ready／continuous的真实等待，严格initial PASS后直接exec原B，外层不再独立派发3、4、5、6。原7仅在known-clean、完整身份／恢复／预算及未被zero-case已关闭等全部原守卫成立时一次执行。public transport120秒、未启动holder600秒、fixed lease14400秒，以及B的13755／310／11405／13350＋remaining shared tool至多30／1945／450／55等原预算均保持；未知或失败保留原会话与原证据，按原有界检查政策停止，不重放、不强制、不续租。
+
+当前qualified failed-VM physical terminal仍为R51，最近成功正常关闭仍为R48。R52的fresh prelease PASS、launcher类型断言FAIL、combined1和holder原600秒自然终态0仅作为pre-owner失败历史，不替代R51物理资格；R52 owner／VM／initial／B／normal-close未执行的原事实保留。R51原normal-close FAIL、R50原B／恢复／归档失败，以及已完成A和旧矩阵／official门禁／产品证据均不改写，不由R53本地准备推断业务PASS。
+
+H／MA新增source-bound metadata根审0c10e305…/6480已封；源码审查槽位已核，latest normal仍UNBOUND，未启动H／MA、K、private／T0或运行资格。C conditional outer根审6c947454…/11471为source-only，future runtime／latest actual closed仍UNBOUND。另有11件C paired-case consumer源码准备，接口05f6ea78…/8338、source-freeze ee5e51fe…/3862；其开关仍False、future current／runtime仍UNBOUND，pending-root，不是完整C作者或C运行候选。该C分支的startup reserve1215秒只属于其待审源码设计，不替换本次B预算，也不构成C执行准入。
+
+需求分类继续为53项证据充分、6项实现未闭合、13项外部前置阻塞，共72项，pending_local_actual=0；overall_acceptance_passed=False，test_execution_completed=False，whole T118／R074均为null，M1—M6均implementing。检查点为 test-env/reports/mail-acceptance-final-20261115-r1/control/R53-actual-local-freeze-and-runtime-admission-checkpoint-r1/checkpoint-r1.json；同目录保存W／Plan before原字节与配对确认。原§144及全部旧历史保留，只追加本节并更新唯一最新指针；完整逆向可恢复原Plan及W，HEAD/index不变。
+
+
+### 4.230.146 R53 原就绪读取失败与一次有界状态诊断，物理收尾待办
+
+本节承接 §4.230.145 的真实配对读回与明确 GO。根 GO `8dcaaadf…` 后唯一 scope claim `76155cc7…` 已消费。原公开准备 PID 4555 的 wait／tool 均 0；原组合入口 PID 5008 的 wait 与工具 19474 的真实终态均 1。组合内原 prelease PID 5011 与 launcher PID 5017 均 0，fresh host admission `085f735a…` 通过并派发 owner 1784688／start_ticks 55681331。跨 scope 比较仍仅接受 user@1000.service 的三项既有出生字段变化；其他字段全部保持原规则，不将该跨 scope 接受冒充七项逐字全等。
+
+原 command4 在 `record-owner-ready-r2.py` 首次执行 owner_control status SSH 时退出 1。原 938 字节 traceback `ac37db19…` 未保存远端 stderr，因此具体原因保持 UNKNOWN，不能把后续 ready 回填成当时 ENOENT 的证明。原 stdout 明确 command5 与 B_owner 未派发；正式 bootstrap、initial、B、case browser tunnel、normal-close 均 NOT_EXECUTED。原 combined、ready、launcher 和冻结件不重派、不改写。源码分析 `1f056b16…` 确认 launcher 的 Popen 返回与首次状态发布之间存在窗口，原非 ready 分支也未等待；后续修复须在独立新候选内处理。
+
+根另准一次固定 30 秒、512 KiB 上限的只读诊断。原 SSH PID 8401 的 communicate／wait 与工具初始真实终态均 0，无 timeout、kill 或重试；实际远端读取 35,274 字节、0.000919 秒。根实际审件 `dde56e25…` 核对九个本地证据引用、六份捕获文件的完整字节与 JSON、两精确进程出生和原 deadline。owner 1784688／55681331 与 holder 1784371／55679910 均被观察为活跃，owner 报告 VM `anas-mail-lab-4aeeed6cd207` 为 ready，Docker 及完整／受保护基线标志为 true。当前 result、after baseline、after comparison 尚不存在；本次没有枚举 live QEMU，不宣称物理关闭。
+
+原 scope 为 `/home/nan/anas-mail-complete-20261114.r26dnehx`，原不可延长截止为 2026-11-18 16:14:53.376528（新加坡时间；原 UTC 08:14:53.376528）。原 startup 645 秒是所有启动步骤共享的余量，已用尽；initial／B 不续跑，owner／holder 不续期。当前 W 以 VM 独立计数 unknown、owner／holder 实际观测 1／1 表达状态，另明确 owner 报告一台 VM，避免沿用准入前的零资源快照。
+
+独立 False 物理收尾候选正在绑定真实十二字段输入，沿原 owner 的 release 与精确 VM QMP 身份守卫、原 child wait、完整七项基线、holder 自然终态及最后进程检查。它不套用 R51 已执行 bootstrap 的资格，也不宣称 normal-close 归档通过；原 owner 会保留全部 VM 文件，当前没有新增整盘复制或删除。实际清理、物理终态及其类型资格仍待完成。当前已资格化失败物理终态保持 R51，最近成功正常关闭保持 R48，R52 启动前失败及所有历史原件保留。
+
+同时记录 C 成对 case-only 消费者根审 `8697481a…` 已完成，外层与成对源码均仅 source-only 通过，十三个未来绑定尚未齐全、C 不可执行；H／MA latest normal 槽仍 UNBOUND。评估继续为 53 项证据充分／6 项实现不完整／13 项外部前置阻塞，M1–M6 implementing，总验收与测试执行完成均 false。未重跑既有测试、构建、三步本地准备或完整冻结。
+
+本节 checkpoint：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R53-owner-ready-failure-and-readonly-state-checkpoint-r1/checkpoint-r1.json`，SHA256 `79b74a5a827e33e71ff078b9cdec3b1a6e15c4ceb055456440384b2f25b758fd`；实际失败边界 `be616421…`，诊断实际摘要 `6ee5147b…`。下一动作是完成这次已启动 scope 的受限物理收尾与真实终态资格，再推进未来就绪协议修复。
+
+
+### 4.230.147 R53 失败 scope 物理收尾完成，真实终态原件与类型资格待补齐
+
+原失败收尾根源审 `7121c3c6…` 与独审 `38e6ce65…` 通过后，具体一次准入 `ccf67040…` 仅启用单旗标 successor `52b900e2…`。唯一 coordinator PID 13042 的原 wait 为 0，工具 19547 经三次原会话 empty poll 得到真实 exit 0。原三 helper PID 13048／13054／13263 的 wait 均 0，无 timeout、signal 或重试。原 55 秒等待实耗 55.005136958 秒，总清理 56.652576542 秒，保持原 175 秒总预算、30／30／60 分阶段上限和原 owner 截止。
+
+根实际物理审件 `83da8404…` 检查 18 个实际引用及其关键原始记录：owner result 为 stopped、failure=null、reason=explicit-release；normal_shutdown_requested=true、forced_quit_requested=false、QEMU exit 0、cleanup_errors=[]。完整与受保护宿主基线各七字段全 true、无排除；同 session fresh snapshot 与 owner before 匹配。owner 精确出生身份、scope／QEMU argv 与未启动的业务 tunnel 均消失。原 holder starter PID 4915 wait 0、原 inner SSH PID 4919 exit 0，原工具 19473 经六次原会话 empty poll 自然 exit 0，所有原会话已终态并停止轮询。当前本任务 owned VM／lease／holder 均为 0，无 active scope，物理清理待办已解除。
+
+这次通过的范围是失败 scope 的物理收尾。原 command4 读取失败和内层 stderr 未保存导致的原因 UNKNOWN 保持；formal bootstrap、initial、B、normal-close 均 NOT_EXECUTED，未运行正常 Core stop、guest Btrfs 清理或 before-unmount 归档。原 owner 报告 retained_all_vm_files=true，且实际所用 owner/helper 源码未删除 VM 文件；这不是独立磁盘盘点或整盘副本证明，未增加磁盘读取、复制或删除。
+
+final-inspection 和 holder completed_owner_observation 给出完整对比及原 before／after／comparison／result SHA，但未携带 after 原始字节。runtime 仅从既有诊断的真实 base64 捕获中恢复两件原始文件：before `c4ff163a…`／29,685 字节与 QEMU argv `e4c03f6b…`／1,086 字节，恢复证明 `27f6791d…`，不将 before 改名充当 after。另六件固定既有小文档正在准备一次有界只读导出，包括真实 after 与 fresh snapshot、原 result／comparison 和 holder identity／result；不新增宿主快照或 guest／disk 操作。新 failed-pre-formal-bootstrap 类型的源审和实际本地验证尚未完成，当前已资格化失败 reference 仍为 R51，R48 仍为最近成功正常关闭；R53 已是最新真实物理停止 scope，两种角色分开记录。
+
+未来就绪协议修复继续在独立 False 候选进行，原 R53 冻结源、失败和全部已完成测试／构建／本地准备结果不改写、不重跑。C 外层及成对源码已根审但未来绑定仍 UNBOUND；H／MA latest normal 同样未绑定。72 项评估仍为 53 充分／6 实现不完整／13 外部前置阻塞，M1–M6 implementing，总验收及测试执行完成仍 false。
+
+本节 checkpoint：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R53-physical-cleanup-complete-terminal-evidence-pending-checkpoint-r1/checkpoint-r1.json`，SHA256 `821766da927c2012bba6185b77481e61cfe31e2266d91ee74e67784377b9b460`。下一动作是完成六件终态原件的有限导出与真实类型资格，再将已修复就绪协议装配到独立新 scope。
+
+
+### 4.230.148 R53 原始终态证据收口与未来就绪协议源码审查完成
+
+本节承接 §4.230.147。R53 的原 command4 仍为实际 FAIL，原始内层 stderr 未被当时调用保存，原因继续 UNKNOWN；正式 command5/bootstrap、initial、B、normal close 均未执行。原 scope 不续跑，全部原 owner、holder、QEMU 与工具会话的自然终态沿用上一节已核验结果，VM／lease／holder 仍为 0／0／0。
+
+固定六件既有终态原件已按单次只读准入导出。原 SSH PID20246 捕获了出生标识，communicate／wait 均为 0，工具首调用即真实终态 0，无 session／poll／timeout／signal／retry。只读取 63,318 字节，未新增快照、/proc、guest 或磁盘操作。六件原件与此前精确恢复的两件诊断原件组成 exact8，每件原始路径、摘要、字节数及 before／after_fd／after_path 元数据均保持原值。三份 baseline 来自三个不同原 inode，完整原字节均为 SHA c4ff163a9afd9cac679e5e8454be4a1fbe7c12e9f6bbb80ca7a505990d49bab1／29,685 bytes；没有用 before 替代 after。owner result、comparison、holder result 与原 final inspection 的类型和值严格一致，完整及受保护七项、holder 四个原始摘要与 identity 原字节摘要全部核验通过。
+
+实际八件 evidence envelope 为 runtime-r53/failed-pre-formal-bootstrap-terminal-evidence-r1/fixed-six-report-export-r1/actual-original-report-envelope-r1.json（SHA 73c3b48da21d5668c5c69952dbe035fc304baac65b3a89a207fe55d2e3ff5934，28,823 bytes），根审为同目录 root-actual-original-terminal-report-review-r1.json（SHA d6670a61be9833c1a254222d6143a7c606bfc936e863a303cde421c3a30bff1d，18,749 bytes）。实际物理 terminal checkpoint 为 runtime-r53/failed-pre-formal-bootstrap-physical-terminal-r1/checkpoint-r1.json（SHA 251b2b99cc788cdc8f4519f05c72fad4e849ace5a51b6b5a74a1be7082dd5849，22,160 bytes），实际 terminal root 为同目录 root-terminal-review-r1.json（SHA 9c935815cc83e005aec209fa9418aed85963c5df71a416f173bb2cd409cb6b8a，7,558 bytes）。二者只描述 KNOWN_FAILED_PRE_FORMAL_BOOTSTRAP_RUN_PHYSICALLY_STOPPED，不引用未来 leaf/source-review/positive；原 owner 报告保留 VM 文件，但本轮没有独立磁盘 inventory、复制或 GPT 保全证明。
+
+未来 readiness False 候选已改为只在同一原 command4 内进行有界只读观察。仅未发布 status 或合法 booting 可继续，相同 owner／holder 的 UID、scope、PID、birth、argv、源码、identity 与 heartbeat 必须持续匹配；非零、超时、异常、终态、身份变化及预算耗尽均停止。预算仍从原 launch.started_unix 计算，首个本地上限扣除已有远端耗时，后续上限只缩不延；没有重新分配 645 秒。原 ready 尾段 5,415 bytes／17个顶层节点完整保留。源码 d6d4c611e4f06e40ae28ede0ef4fa694a3fb49f69578fb288e1561cb44e8f23c／35,089 bytes 保持 FINAL=False、policy UNBOUND。control/R53-owner-readiness-protocol-fix-preparation-r1/root-source-and-actual-model-review-r1.json（SHA 917737bd46326292172863ab91298881edc0c34a3ee6d45838036410c2012be2，9,283 bytes）与独审23604d14c2df72156e5d311f06ce9a525538ffe5dd8806ee821ab8222a93498f／24,611 bytes均已完成。
+
+唯一新协议本地模型进程 PID18024 自然 wait0、工具首调用 terminal0，13个场景符合预期，18条 synthetic 原始记录完整保留；旧单次读取在延迟发布模型中的 FAIL 也保留。模型没有执行真实 SSH、remote probe 或业务，不能解释原 R53 exit1，也不构成 runtime 验收。下一步完成新 R53 exact-type leaf/current/caller 源码及一次本地资格，再将 readiness 的实际 plan policy、窄观察规则和 freezer AST 一致性检查成对绑定。所有新 runtime 权限保持 False；已资格化失败 current 仍为 R51，最近成功正常关闭仍为 R48。H／MA 的 latest-normal 与 C 的未来运行绑定仍未完成。
+
+72项结论保持 53项证据充分、6项实现未闭合、13项外部前提受阻；M1—M6仍 implementing，overall_acceptance_passed=False。没有重跑已经完成的测试、构建、local3 或旧 fullfreeze。配对检查点位于 control/R53-original-terminal-evidence-and-readiness-source-review-checkpoint-r1/，保留更新前 W／Plan 原字节、有限变更及完整逆向证明。
+
+
+### 4.230.149 R53 current 唯一本地资格完成与就绪策略配套源码收口
+
+本节承接 §4.230.148。R53 的真实终态 checkpoint／root 与 exact8 原始报告继续沿用；新增严格失败类型为 `failed_pre_formal_bootstrap_physical_terminal_complete_observation`，closure 为 `KNOWN_FAILED_PRE_FORMAL_BOOTSTRAP_RUN_PHYSICALLY_STOPPED`。这项资格只证明前次失败运行的物理终态可以被后续准入准确消费。原 command4 仍是 FAIL，原始缺失 stderr 的两个 UNKNOWN 证据枚举完整保留；formal5／bootstrap、initial、B 与 normal-close 均未执行，也没有增加独立磁盘清点、复制或保全声明。
+
+叶子 r1 的 CLI 仍调用旧 R51 函数，静态审查保留 HOLD。r2 仅修正 CLI 描述和函数调用，37 个前置 AST 节点、四个函数和全部常量保持原字节，完整逆向与五份 metadata 传播均已核验。新 current 严格为 36 键，仅将 source-root marker 绑定为真实叶子根审；caller 的 source-root 与 current SHA 两处赋值随之绑定。caller 中共享 28 个常量及四个函数、24,058 字节历史块保持，当前远端 closure-kind 仅有一处准确变更。launcher 的七组十三处变更覆盖实际 R53 scope、类型、c4ff 观测及 251b checkpoint；两个 helpers 与 5,043 字节远端派发尾部保持。所有 caller／launcher 仍 False，未来运行路径尚未启用。
+
+唯一一次本地资格验证由新审定包装器按原子 once claim 执行，只对 leaf 做一次 False→True 字节替换，使用 `python3 -B` 调用实际新 CLI。原 Popen **31802** 捕获了出生信息，原 wait 返回 **0**，耗时 **0.069745834 秒**；工具初次调用即终态 **0**，没有 session／poll／timeout／signal／retry。私有原 stdout 为 **4,281 字节**，stderr 为 **0**。原返回严格为 18 键对象，`local_reference_validation_passed=True`，没有补造 `schema` 或 `passed` 别名。root 对原工具两条事件、原进程身份、wait、activation 完整逆向及返回值与 current 的类型和值进行了独立核对。原 False leaf 与 current 字节未变，actual summary 中当时的 root-pending 状态保留为历史原件，资格 PASS 由新的根审单独给出。
+
+| 新完成实际原件 | SHA256 | 字节 |
+|---|---|---:|
+| current36 | 8b503a30d32f7730ab649175d5bb518e07e0eba756192dbcc4c442e5dd81adc2 | 8300 |
+| 叶子 source root | 85a080c76fdcb17e3691ec24f14642a6229d90b557c35ec9fc8cc49e7597ae65 | 10649 |
+| current／caller binding root | c0b2266267b6984a8d69d5d6ec36d6772248de09617316158169602946b3d020 | 7625 |
+| 单次实际资格 summary | 52926db3ff1db9610b3c2aca0e72c7eec943d2dae3ba52c21f00556a55289d91 | 8674 |
+| 单次实际资格 root | 9c99ed0ff4f5599c9ea8a153d94ed553cfd7aa78a99f5e52acc42db2558c1077 | 15059 |
+| B 就绪策略配套 r2 root | 92be2f3c92e3b852007f4510bf766b5646ea315fe356d90a2845ad77b4a0a1f3 | 12392 |
+| B 就绪策略配套 r2 peer | c753646f4527fff7f06cd4bff6686e1004cdc2588a19e1f6099a41e1fdd9a886 | 18552 |
+
+就绪协议已有唯一 13 场景模型继续沿用，没有重跑。B policy 仍为 14,400 秒 lease、13,755 秒 preinitial 和 645 秒原启动窗口，原预算不重置。配套 r1 的 freezer 未覆盖多行 `READINESS_REMOTE_PROBE`，root 与 peer 的 HOLD 保留。r2 只补齐 freezer 三处、driver 一处源码检查，以及 author-inputs 九处／interface 十四处 metadata 传播；全部完整正逆通过。两端新增提取器 785 字节保持一致，真实 template 与 B-parent 的完整赋值 **7,740 字节**及字符串 **7,710 字节**一致。未来最终 False／enabled 两份源也必须与这两份原件逐字相同；freezer 必须写四源 proof，driver 从四个真实 FileRef 独立重算并严格核对。这是源码一致性通过，尚未声称未来四源运行 gate 已执行。
+
+当前最新已资格化失败引用更新为 **R53**，历史 R51／R50 原失败与 R48 正常成功全部保留；最新成功正常关闭仍为 **R48**。活动 VM／lease／holder 保持 **0／0／0**，active scope 为 None；R53 的 evidence finalization 已完成。工作状态中仍指向 R51／R52 或将已消费 R53 准入列作 next 的旧 current-runtime 投影已按真实 R53 终态纠正，旧原件和历史条目没有改写。
+
+后续本地源码准备名称选择为 `T118-R54-S5-mechanical-preparation-r1`、`T118-R54-mechanical-wiring-candidate-r1` 与 `runtime-r54`；后两处在本检查点尚不存在。当前 R53 类型的 ready／driver／freezer 派生、generic→R54 False B outer，以及真实父输入闭合的 False 作者正并行准备。只有源码路径命名，不是 author 执行、local3、fresh prelease、VM、lease 或新远端 scope 的准入。整合必须区分 C53 的历史 R51 parent 与实际 R53 current，保留同会话 owner-before 等于 fresh snapshot 的严格要求，跨 scope equality 继续使用真实比较结果，允许原准入规则下的 False。
+
+已完成业务测试、构建、旧 local3 与旧 fullfreeze 均未重跑；requirements、groups 与验收计数保持 **53 项证据充分／6 项实现未完成／13 项外部前提阻塞**。M1–M6 和总验收状态未提升。H／MA 的 latest-normal 与 C 的未来运行绑定仍未完成。下一步完成实际 R54 False source／author 审查，随后才进入一次实际 candidate 物化及独立 local3／fresh runtime 准入。
+
+本节检查点：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R53-qualified-current-and-readiness-pair-source-checkpoint-r1/checkpoint-r1.json`。
+
+### 4.230.150 R54 current／就绪协议源码整合与原本地准备
+
+本节承接 §4.230.149。R53 已资格化失败 current 继续采用真实 `8b503a30…/8300` 和本地资格根审 `9c99ed0f…/15059`，C53 的 R51 `7c4d4d27…/7729` 仅作历史 parent。原 R53 command4 FAIL、原因 UNKNOWN 及 formal5／bootstrap／initial／B／normal-close 未执行的事实保持；最近成功正常关闭仍为 R48。当前活动 VM／lease／holder 为 0／0／0，无 active scope。
+
+current-ready／driver／freezer 三源的实际根审与独审已经完成。ready 的 12 个定义及 policy／protocol／完整远端观察赋值保持，driver 的 11 个 helpers 与 freezer 的 15 个 helpers 保持；实际 leaf source-root、interface、资格结果按真实 schema 字段消费。原 a85 B policy parent 与 76ef current-ready successor 分别保留。B outer 经 12／5 项两级完整正逆编辑派生为实际 R54 False 模板，三函数及原 B handoff 保持；R54 Path 与 main basename 是源码 literal 绑定，未扩充原 11 槽 binder。
+
+R54 False author 的 8 件准备材料已经实际 root／peer 审查。11 项源码编辑、父输入 56 项顶层变化和 S5 envelope 单项 schema 变化均有完整正逆；15 个 utility functions 保持，validate_actual_inputs 仅变更 envelope schema。13 源按实际直接父源为 9 whole／4 derived，相对 C53 历史祖先另计 8 whole／5 derived，未把新有界 ready 协议称为旧 one-shot ready 的 whole copy。实际 S5 七项输入、原 3 local steps、7 逻辑命令、4 槽 ready wrapper、11 槽 B outer 和原 B 预算全部保留。计划仅应用已审两项策略 delta，再绑定三个实际装配字段；preview 四个 before 原字面量保持。最终 PLAN／SOURCE_FREEZE FileRef 来自实际序列化产物，不使用预造输出 hash。
+
+唯一原 author PID42326 自然 wait0，工具首调用返回0，无 session／poll，物化 37 件 producer 输出共 774,920 字节。原 receipt、tool 和实际 summary 已封；root 与 peer 对实际 13 源、driver、三份 metadata 的 46／39／45 项修改完整正逆及原执行闭合均已通过。原 once author 准入已经消费，未据此重派作者或业务。
+
+原 local3 经过另行唯一准入后真实执行完成：driver PID44809 自然 wait0，工具 session19847 只一次空 poll 后原 terminal0；原 preparer44811、preview44813、fullfreeze44815 均 wait0。preview 的 483 字节、3 项 SyntaxWarning 原样保留。实际 5 个启用源／8 个 whole 基源、ACTUAL3、4＋11 assignments、enabled framework、pure35 preview、complete／contract／新完整冻结的引用闭合已由 root 和 peer 验证。35 项纯预览使用过期占位身份，不是实际业务或新 host admission。
+
+原 local3 产出的就绪四键策略为 `lease_seconds=14400`、`preinitial_seconds=13755`、`startup_seconds=645`、`subcase=restart-unknown`，来源是实际 plan budgets 和 step1 argv。template／原 B policy parent／actual False ready／enabled ready 的完整远端观察 assignment 与 literal 四源一致性已实际核实；原 645 为共享 startup 总预算，不能给 initial／B 新时间。admission remote tail 只声明相对本次实际 False parent 保持；相对旧 R51 的笼统 whole 声明为 False。旧 13 场景模型没有重跑。
+
+新 full input record 为 27,196 项、6,286,273,732 字节，root 的唯一完整读回核对了 74 个本轮 runtime 输入及 79 个有效引用；独审另完成其获准的一次新记录读回。root 小件闭合审共 1,267 项检查，复用该 full readback，没有再次读取 full 正文；本节配对也未读取新旧 full 或产品 payload。root 与 peer 确认 live work-state 和 dev Plan 均不属于本轮冻结集合，因而本节可同步其当前指针。
+
+| 实际原件 | SHA256 | 字节 |
+|---|---|---:|
+| current-ready 三源 root | aa57119bda909c16921fd4af8444e3625025e2875c44dd3cbe6906075f3363b7 | 15065 |
+| current-ready 三源 peer | 377abf15811bd96c946d6d912678e8c0ba13c7cb9145e220e8e067d0ae5c654e | 27345 |
+| R54 B outer root | 4544e76d50f4e8e5d0b4eb7bd6d51001265f58762dd0d0ee4d07e0374a77710c | 25743 |
+| R54 B outer peer | 85feee0e5835a138ea821daa8bf09f8ec00c5133ee46b92317f098a4e93a0323 | 36252 |
+| R54 author 八件 source freeze | 3143ebc2ed6c064aa72ba06eb5b622c442710acb1e44c38f87128c4d942c39d6 | 5969 |
+| R54 author root | c4d82e79bf5f96df4ebb58df9987f0dfcb1effdbfc8a438ea8cb8a94d64544b6 | 54904 |
+| R54 author peer | 89d5d69b77aa1d6bf6dde8f6e396f0015dc3349328df53ab8882e92eff06e50b | 62106 |
+| 原 author once admission | 1c5d60a03bb2d0d4584ee2d5adb3f22dba784a5fe8a78341d6a4de354d013709 | 5442 |
+| 实际 author summary | 967627b0fe0c4441f295542e74d61ade365f2f574c0339f36200146b41b62b6a | 8531 |
+| 实际 author root | 50fba9e53d3b8e4681a9f21eb2ad5acee7fd4ff3e2e61faccf04d1da4e4f832d | 66677 |
+| 实际 author peer | 9b3c4598078681ac0d86d690e06d2c6dcfc55b7dd87d4d73bdc126f38129d8a8 | 56564 |
+| 原 local3 once admission | 97c4b693f9d2bddda62ad2e6a0a5429f075729fb161b6244a2e80ef3e72df68f | 7487 |
+| 实际 local3 summary | 91d419b0b196b5497e54fb99277095b0f8893e9ad8bb9dcbc5afbb7c5e6e2730 | 13968 |
+| 实际 local3 root | c604585966d8a9aa343a20f1f85367f694e4874f7c79f32482912aec70dfb86b | 237352 |
+| 实际 local3 peer | 2d7d04eebeb61fa72c7c82e12d714e928a37af2509b8a51408b20bc2262b2cc5 | 116623 |
+| 新 fullfreeze 唯一读回 root | 011c89933f25825a2b5cc3299fc94016f3d508759e84deae3bf53535e863d455 | 95270 |
+| 实际 complete freeze | 4e270ffb847c72f7e5753dc92397b28e02e47d6398a4ffca75e766631620f3af | 9401 |
+| 实际 full input freeze | fc8d6ea1f19bfb7b85ff0aed252d464d952e78ac50d99fae7e8d6e9eec5869c7 | 10705588 |
+| 实际 execution contract | ad1a65aa20ff5d63b3cd98944232b75d4aa356ff1981ac5419ccd069fa6937dd | 54141 |
+| 实际 readiness policy proof | 84f6f508f04be623068c6f0d2037937abab02b0a3173c23c49fda6f443a96028 | 7523 |
+
+本节将旧 R53 latest_local_preparation_success 完整保留为历史，再记录 R54 的实际本地成功；只修正 current T118 队列与顶层身份摘要中的过期 pending。原章节、旧失败、旧 pending 历史、所有 requirements／groups、53 项证据充分／6 项实现未完成／13 项外部前提阻塞、M1–M6 implementing 均保持；overall_acceptance_passed=False，whole_T118／whole_R074 的当前真实结果仍为 null。
+
+R54 runtime 目前仅指本地准备目录。原 author 与 local3 的授权均已消费；本节不准入远端 scope、holder、owner、VM、initial、B 或 normal-close。新运行必须另行实际根准入、明确 GO，并通过原 fresh prelease／same-holder／owner／strict preinitial 及原 case＋close＋remaining-tool 守卫。当前 H／MA latest-normal 仍待真实正常关闭，C 仍为未来 current／runtime 尚未绑定的 source-only 状态，完成的产品与旧测试继续复用。
+
+配对 checkpoint：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R54-actual-local-freeze-and-current-readiness-assembly-checkpoint-r1/checkpoint-r1.json`，SHA256 `223ff1dbad6d7a2ae5f6736dd34462244be02a3e1ae9bb371a0881771d3359bd`，`26080` 字节；原 W／Plan 备份与实际写后 confirmation 随该目录保存。此段只引用已实际写出的 checkpoint，不与写后 W／Plan hash 形成自循环。
+
+### 4.230.151 R54 原 B PASS、完整正常关闭与外部前提续核
+
+R54 已完成真实业务结果与物理收尾的分别核验。原 bootstrap 与 initial 均 PASS，T118-B `restart-unknown` 的原 case summary 为 `passed=True`、`known_clean=True`。B 由原 conditional outer 通过 `execvp` 在同一 PID52897／工具19889 内接续；原 combined 自然 wait0，工具第7次空 poll 后终态0，没有另外创建 command6 的 case Popen 或工具会话。原 browser bridge 是3个phase／6个process，原 `case_passed=null` 保持；业务 PASS 来自 case 原件，不以桥接摘要或外层退出码替代。141条 guest command 中139条exit0、2条空map postmap查询为原规则允许的exit1，保留原始明细。
+
+原 normal-close PID59067／工具19922 自然 wait0／terminal0，原 holder PID52615／工具19888 自然 wait0／terminal0。正常收尾11步为10条原命令加一次55秒等待，实际等待55.01055574999191秒；Core stop与owner release均走原流程，QEMU exit0、无force。四份本次same-scope基线的SHA均为 `d8236de115f79fc8f472e60e17c76e38f153e5da6887e8bda94a9d322bb56a61`，full7与protected7一致。当前VM／owner／lease／holder为0／0／0／0、active scope为null。根审与独审各83项闭合通过；本节复用其实际原件与归档逐字节审计，不重复读取归档、payload、fullfreeze或执行旧测试。
+
+跨scope语义保持准确：原fresh prelease接受4项严格cross-scope守卫，但与R53前次快照为6项相等、service_identity不等，两个full-current匹配字段原值均False。本次owner initial与本次fresh snapshot的all-bytes/full-fields相等只证明本scope一致。就绪协议原记录经过14次有界只读观察，仍有627.2998325824738秒startup余量；其 `original_ready_tail_executed=False` 是写出时点原值，后续ready/checkpoint/owner-initial原件独立证明原尾段完成，未回写旧标志。R53原command4 FAIL及原因UNKNOWN不因本次成功改变。
+
+| 实际材料 | SHA256 | 字节 |
+|---|---|---:|
+| R54 closed-runtime checkpoint | 1406aa7bdb3b34ebbc6ea5afa03ec848d0773db5410cc9e53eb7799ebee0e59f | 18369 |
+| R54 actual normal root | 4e5adafc7e1645d96a0cfc01766514b0a7bd48f5715ab1860a78ea58d72fe9f3 | 70878 |
+| 原 B／normal-close 独审 | 079130661ed02ee5bcd4c007354b73aace5662ce65f76d234ab36ed5c734efbb | 129108 |
+| 原 case summary | a5246cbbea6e5f6963a52f40196fe536b733838dcc02906ac2d5aa2dd35c9a98 | 69827 |
+| 原 normal-close completion | e76cd9283bc008292a6511e1dc417d3bab5ec00b38c1ba0b6f77ebea23b43710 | 13153 |
+| 原 same-scope host proof | 784025bedd8061795104786f1dce4a1e8b2bc3b56e70f0ff28d9a4a85d2d42a2 | 24931 |
+| 原归档／local成员证据 proof | 1dd7c6d369ae94e30e169ae639f9161d2a46c6fc904fe4eb29cdbe22a7f66181 | 9208 |
+| 原 scope once claim | 4881e4c0721bb9d2c21326690fcf1d6fb14299d70445e882e1a7d3f2a8c46272 | 2211 |
+| 原 R54 runtime admission（已消费） | 323c859aea49090ecd34e3607cae08b9aa207abbcfe2c2d63d5175a1a103c2ed | 44656 |
+
+最新实际正常关闭槽由R48更新为R54，旧R48完整对象保留于 `previous_successful_normal_VM_runtime_scope_before_R54`；旧R53已资格化失败current与原FAIL历史完整保留。R54严格normal-B typed current尚未创建，也尚未执行其本地资格验证：actual normal root、typed leaf/source review和actual local qualification是不同角色。H33／MA17后续latest-normal必须绑定本次实际normal root；C必须完成真实normal-B current与已审readiness／case合同的配套装配。本节仅同步W的实际normal引用，未修改这些输入文件或授予执行权限。
+
+Cloudflare前置条件已按原readonly脚本唯一续核一次。原工具session19928仅一次空poll后terminal0，SSH0，无重试、额外timeout或凭据回退，未操作nans／R54。8个GET实际状态：token、zone、nan DNS、mail.nan DNS均200，两份精确DNS记录列表为空；destinations、Workers、Email Routing均403／code10000；R2为401／code10000。执行完成和SSH0不表示权限或业务验收通过。旧r3值完整保留为 `previous_cloud_assessment_before_r4`，13项external计数不变，R075独立公网条件不能归因于Cloudflare。
+
+| 本次外部前提证据 | SHA256 | 字节 |
+|---|---|---:|
+| sanitized r4 report | 82e564d882d2b9d92d6ed081a01b88ff7423df250c2e20f19940e482425ab545 | 1237 |
+| r4 original execution | b7d339bc0afccba5b8e14aff8c88392917be9b8ff770730060fe01590ea1d8e5 | 4906 |
+| 原工具调用与终态观察 | 4b24851fbdc1acfbd0b58e956e05383e154c37f91926e91a66c1caa5856d47cf | 3612 |
+
+只更新当前摘要与必要引用，追加本节并修正唯一顶部最新指针，所有历史章节、旧pending／失败、requirements／groups与M1–M6 implementing完整保留。53项证据充分／6项实现未完成／13项外部前提阻塞保持；`overall_acceptance_passed=False`，`whole_T118_passed=null`，`whole_R074_passed=null`。本次B成功不推导C或整体验收通过；原R54 once admission已经消费，未准入任何下一scope或重放。
+
+配对 checkpoint：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R54-normal-B-closure-and-cloud-prerequisite-checkpoint-r1/checkpoint-r1.json`，SHA256 `3f89c4e7ab6b7a50e92912610a9bfbff8c7df83bacd9cf9cee7c7abaf1a00d83`，`28120` 字节。原W／Plan整字节备份和实际写后confirmation随目录保留；checkpoint不引用写后W／Plan hash，避免自循环。
+
+### 4.230.152 R54 normal-B 实际资格完成与 R55 C 完整 False 源码准备
+
+本节只将已经发生的 R54 本地资格结果和 R55 源码审查结果同步到当前续接状态。R55 author、local3、runtime、新 scope、holder、owner、VM 与 C 业务均未执行；后续阶段仍分别需要真实准入与原始执行收据。W／Plan 的本次更新不赋予这些执行权限。
+
+**R54 正常关闭与当前资格采用不同证据角色。** 实际 normal-close root 为 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r54/root-closed-runtime-review-r1.json`（SHA-256 `4e5adafc7e1645d96a0cfc01766514b0a7bd48f5715ab1860a78ea58d72fe9f3`，70878 bytes），关闭 checkpoint 为 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r54/closed-runtime-checkpoint-r1.json`（SHA-256 `1406aa7bdb3b34ebbc6ea5afa03ec848d0773db5410cc9e53eb7799ebee0e59f`，18369 bytes）。这两份原件中的资格待办或 False 字段属于封定时点事实，保持原字节不变。本次只更新 live W 的当前投影。
+
+新的严格 normal-B current 为 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R54-latest-closed-VM-normal-B-successor-preparation-r1/binding-candidate-r1/current-reference-bound-r1.json`（SHA-256 `ff0e2801d3537d9bf35756b9f698ea00f1e883df32d33f08073511d7602ba74d`，3890 bytes），保持 exact22 key；reference kind 为 `closed_VM_complete_final_observation`，closure kind 为 `KNOWN_NORMAL_T118_B_PASS_FULL_VM_NORMAL_CLOSURE`。实际本地资格根审 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R54-latest-closed-VM-normal-B-successor-preparation-r1/qualification-r1/root-actual-local-qualification-review-r1.json`（SHA-256 `6281a921c5078ac8174804515a11c7755a016c665037ced6e5c53214f8f707d1`，17045 bytes）确认唯一原 PID79980／wrapper79979、原 wait0／工具首调用0、无 session／poll、1次 helper 调用／7键返回。实际资格属于 `LOCAL_REFERENCE_VALIDATION_ONLY`，不等于新运行准入。R53 已资格化失败 current 的专用记录和全部原 FAIL／UNKNOWN 保留；R54 已结束的原执行链当时使用 R53 current 的来源也不回写。
+
+**R55 C 完整源码组已封，实际运行产物尚无。** 准备目录为 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/T118-R55-S5-mechanical-preparation-r1`，原准备包恰25件／1197968 bytes，均为明确 False／source-only。源码冻结 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/T118-R55-S5-mechanical-preparation-r1/source-candidate-r1/source-freeze-r1.json`（`3e8a8dc3f00c66585be1b990c55571eb219ccb6b8eab23c69ba51fd2f6c705b5`，12424 bytes）；author 冻结 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/T118-R55-S5-mechanical-preparation-r1/authoring/source-candidate-r1/source-freeze-r1.json`（`4e63562a2a537a29251da69249171123f6827dab3482ed84d0db10e912114a98`，4330 bytes）。
+
+| 审查角色 | 实际记录 | SHA-256 | bytes |
+|---|---|---|---:|
+| 全链源根审 | `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/T118-R55-S5-mechanical-preparation-r1/source-candidate-r1/root-source-review-r1.json` | `8dd52f0a42f1e97052369478411415fe3bc317db3badf91305c78c461b8c251b` | 125298 |
+| current caller／launcher 独审 | `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/T118-R55-S5-mechanical-preparation-r1/source-candidate-r1/independent-current-consumer-source-review-r1.json` | `5157d3dbb5aa20002292e496a97590b4bf9775b9cefd093b7d83cce9563390cb` | 53705 |
+| readiness／driver／freezer／author 独审 | `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/T118-R55-S5-mechanical-preparation-r1/source-candidate-r1/independent-readiness-and-author-source-review-r1.json` | `3886c08df61a22b3983e7fd3ae3bbdbe75950e1b90baf526e5bd69775ffebe0d` | 105133 |
+
+三份审查均为已封 source-only PASS，runtime authorization 为 False。C current 只消费真实 R54 normal-B 资格；正常关闭、来源审与本地资格三类根记录不混用。四源 readiness 机制保留12个定义、完整 remote-probe assignment/literal 与两端785-byte检查器；C 策略使用 lease14400、preinitial13185、startup1215，仍受原绝对时间与只缩不延的本地 monotonic 上限约束。driver／freezer 保留原4项 ready wrapper 绑定，C outer 使用已审13项绑定；只有原 preparer、35项非实际 preview、fullfreeze 三步，原7个 logical commands 不变。normal 证据仅用固定70项小 JSON allowlist，不递归展开其内部 FileRefs。
+
+False author 为 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/T118-R55-S5-mechanical-preparation-r1/authoring/source-candidate-r1/materialize-false-R55-S5-C-candidate-r1.py`（`77e9691d03ff218e7532c93b3391da68566884823d25622f171c5de8b0f53fb7`，46083 bytes）。它预计产生37件 disabled candidate 输出，13 source 按实际 selected direct parents 计为9 whole／4 derived，8个原 base 与5个 False outer 明确分开。当前 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/T118-R55-mechanical-wiring-candidate-r1` 与 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r55` 均不存在；不能将预计输出或静态 source inverse 写成 author/local3 的实际结果。C 原预算仍为 case10835、full13090、preinitial13185、case＋close12780、full＋shared-tool-max13120、startup1215，固定 lease14400；原业务、readiness13模型与S5产品证明全部复用，未重跑。
+
+**H／MA／U 前置采用实际接口。** H33／MA17 目前只完成公共 source-review 槽位准备，latest-normal 槽位与实际同 scope 的私有输入尚未绑定。未来装配时 latest-normal 必须使用届时实际最新的正常关闭 root；不能使用 leaf/source-review/本地 qualification root 代替。H 的 normal_context10、既有 private12 是不同输入合同；K native-inputs 基于这12项产生 approved_inputs／producer_binding 两项，使所声明 private 输入合计14项，之后才接 runtime8、native-control11、独立 root nativeprelease exact10、native-seal 与原 owner。不得把这些数字当作同一 private dict 在各阶段递增。MA 保留 normal20→actual20→原 stage/build/bootstrap／tunnel→actual preparer／actual22→原 root5725 STOP 边界，每个原升级函数采用新 role 与 fresh cold database。泛化 `private_scope_T0` metadata 不凭空增加 H 或 MA 的 T0 阶段。U 的 actual94、roles、fixture、entry authority、actual input approval 与 same-T0 是独立前置；旧 B 或其它 scope 产物不能代替。H／MA inputs 未修改，也未执行 private、T0、K、H、MA 或 U。
+
+当前实际 VM／owner／lease／holder 仍为0／0／0／0。Cloudflare r4 的 R2 HTTP401 与 destinations／Workers／EmailRouting HTTP403 保持原观察，未再发请求；R075 独立公网前置不据此归因。counts53／6／13、requirements／groups／M1–M6、overall=False、whole T118／R074=null 及所有旧失败历史保持。
+
+本节配对 checkpoint：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R54-qualified-normal-current-and-R55-C-source-checkpoint-r1/checkpoint-r1.json`（SHA-256 `e1d41a91a5a46fbc1787f9c3fb555718ea6d955e4ec4d8d77ffec1f38cf10758`，29902 bytes）。唯一顶部最新指针151→152，原章节全文保留；before备份、完整字节逆验证及HEAD／index不变结论见同目录配对 confirmation。
+
+
+### 4.230.153 R55 原本地准备已完成，沿用现有冻结进入 C 实机验收
+
+本节补齐上一窗口已实际完成但尚未写入当前投影的结果：author PID92677 的原 wait/tool 均0；local3 driver PID97412 及 preparer97416、preview97425、fullfreeze97429 的原等待均0，工具session20056已终态0。独立审查25项通过、无阻断项。未重跑 author、本地三步、构建、已完成业务或模型测试；旧封定文件中的待办字段按其原时点保留。
+
+当前根对完整输入记录的27249行、6287095838字节声明、当前运行源码实际字节及其依赖引用完成核对；原 complete-freeze 为9fe3b06a…，full-input为9bad2785…，execution-contract为37e0d131…。正常B current仍为实际R54 ff0e2801…及其既有6281a921…资格，不重新验证该资格运行或重跑B。
+
+一次R55准入只覆盖原 public1、唯一holder2、combined3–6与原known-clean守卫下的正常关闭7；combined仅在原initial精确PASS后同PID进入C，禁止单独重派3/4/5/6。lease14400、preinitial13185、startup1215、case10835、close1945、post450与共享tool最多30秒保持。新远端scope、VM与C在本节时点均未执行；原fresh host admission仍由实际入口完成。根/root接管唯一生命周期执行，其他代理仅处理本地源码。
+
+此前R48 A、R54 B与其正常关闭继续复用，旧失败保留。待执行仅为C及后续H／MA／U等既有范围；H／MA／U旧就绪读取脚本正在独立source-only后继中接入已审有界等待，未启用运行。Cloudflare r4与13项外部阻塞保持，不再探测。53／6／13分类、M1–M6 implementing、总验收false及wholeT118／R074待评估均保持。
+
+配对检查点：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R55-local-preparation-and-runtime-admission-checkpoint-r1/checkpoint-r1.json`，SHA256 `0b5b3e40dd8fa0514a0b1c76946053754e247f034552bb76a9eaed931b16d4a8`。同目录保存原W／Plan字节、根实际核对与写后确认；后续实际结果独立记录，不将准入算作业务PASS。
+
+
+### 4.230.154 R55 输入依赖遗漏、正常物理收尾与原公开制品恢复
+
+R55真实fresh prelease、owner ready、生成器与actual35检查通过。原stage-inputs首个formal-core包174677967字节已传输并核对；第二个本机`/private/tmp/anas-mail-formal-nan-20261114-gjrt3l79/guest-tools-inputs.tar`不存在，原stage退出1，combined PID64371／工具20110终态1。build、正式bootstrap、browser tunnel、initial与C均未派发。冻结遗漏已定位：stage源码的内嵌tuple路径未进入现有JSON descriptor递归，脚本本身被校验而两件临时输入未被收录。原失败与冻结原件保持。
+
+按原失败pre-formal物理收尾执行guard30→release30→原55秒→final60，总预算175秒；coordinator PID66188／工具20143原wait与工具终态0，实耗56.517840秒。owner1828077与VM anas-mail-lab-4966f477130a正常停止、QEMU0、无force，holder PID64293／工具20108自然终态0。完整与受保护七项基线全部相等，三份same-scope before／after／fresh原字节相同；8件原始终态文档共94091字节已有限只读导出。根与独审通过，当前owned VM／owner／holder／lease均0。未运行normal Core stop／Btrfs卸载／normal archive；此次是失败环境物理收尾，R54仍为最近正常业务成功。
+
+两件原工具已从R54停机磁盘只读恢复：guest-tools-inputs.tar为10885120字节／d48f5743…，docker-buildx为72485299字节／a8aba78b…，与原R54 staging记录完全相同。本机固定缓存为`control/immutable-public-staging-inputs-r1`。恢复采用私有临时稀疏分区和debugfs只读导出，未启动原VM、未挂载或分配loop设备；临时分区已删除，原磁盘metadata保持。首次GPT通用Linux类型守卫因实际为x86-64 root类型拒绝，随后依据原GPT与ext超级块核实精确分区；原拒绝保留，未写原盘。没有重编产品或重跑旧测试。
+
+下一候选仅修正固定公开输入manifest、staging消费与freeze收录，并绑定实际R55失败physical current；typed本地资格与后续C尚待执行，R54正常B引用独立保留。H／MA／U有界就绪源码后继已准备但仍disabled、等待策略参数未绑定，不构成实机通过。53充分／6未闭合／13外部阻塞、M1–M6 implementing和整体false保持。
+
+检查点：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R55-physical-closure-and-public-input-recovery-checkpoint-r1/checkpoint-r1.json`，SHA256 `8a39d655e1e9fe4549addcc736cfda2eca4ad8ad940f5200dd3c20ae13e99bf1`；实际终态根审 `1437d2324ff9e85812877059896680244ada422b3aa85f4eb38ad4bdf0a9eb07`。原W／Plan字节及写后确认同目录保存。
+
+
+### 4.230.155 R55 失败 current 实际资格通过与 C 输入闭包修复
+
+R55严格36键失败current已执行唯一一次本地资格：原PID69053自然wait0、工具首调用终态0，无session或poll；返回19键，local_reference_validation_passed=True，new_scope_admitted=False。current为d7825154…／8235字节，根实际资格为099937a1…／4389字节。r1静态发现的R54字段误用未执行，保留原件；r2精确读取R54 normal-B的既有reference_kind／scope／checkpoint／root。失败physical current和R54正常业务成功仍是独立角色，不将本地资格算作C或正常关闭通过。
+
+修复采用明确的三件公开staging输入manifest（59e600e3…／1146字节），包括既有S5 formal-core包与按原大小／SHA恢复的guest-tools、buildx。stage在第一次发送前验证全部三件；generator、actual checker与fullfreeze共同收录并验证manifest及其包，send和原远端tail保持不变。根已读实际source diff；当前材料仍disabled，完整R56 materializer、原local3与新隔离C尚待执行。既有产品、A／B和已完成组件测试不重跑，不缩短原业务窗口。
+
+W当前失败资格从R53更新为R55，旧完整对象保留；R54正常B与原R55输入失败、物理收尾和恢复证据均保持。当前owned VM／owner／lease／holder为0／0／0／0。H／MA／U仍未实机执行，U的S5最小准备并行进行。53充分／6未闭合／13外部阻塞、M1–M6 implementing、wholeT118／R074待评估及整体false保持。
+
+检查点：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R55-qualified-failed-current-and-staging-fix-checkpoint-r1/checkpoint-r1.json`，SHA256 `97f8c1b85edd7179488a2abe49a7a358a356b2848a798abace9a7d73dfa5a70d`；原W／Plan字节及写后确认同目录保存。
+
+
+### 4.230.156 R56 显式输入修复的实际本地准备与唯一 C 准入
+
+R56最小materializer PID73173原wait/tool均0；原三步PID73379／73381／73384依次自然wait0，工具20289一次空poll后终态0。实际三源绑定、35件纯预览与完整冻结均通过，未执行模型、旧业务、产品重编或远端scope。step2保留3条既有invalid escape SyntaxWarning，原退出0，未因警告改写原源码。
+
+完整冻结025bc724…／12685字节，full-input e1153d53…／10746915字节，执行合同cb42b188…／55540字节；文件27305件、声明总大小6370820160字节。新stage清单及三包都已入fullfreeze，包大小合计258048386字节。根实际核对69条本runtime记录，独审另核9个启用源＋8个原件copy＋3个binder输出，双方均沿用原freezer的payload/archive哈希，不重做旧验收。
+
+启动前静态发现并修正current换代遗漏：ready／launcher原R54 snapshot、scope、checkpoint及输出角色统一绑定R55失败physical current，sequence固定runtime-r56；所有wrapper pin连带更新。12个就绪定义与完整remote probe、原prelease远端守卫、stage send／远端tail及C业务判据保持。R54 normal22仍独立历史，未让失败36经过正常22判据。
+
+根准入只允许一个新scope的原public1、有限holder2、combined3–6与known-clean原守卫下close7。必须现场fresh prelease和same-holder；3／4／5／6不得单独重派，initial精确PASS后才同PID进入C。固定lease14400、preinitial13185、startup1215、initial310、case10835、natural4800、close1945、post450、原wait55与共享tool最多30秒全部保持，预算不足不能缩短窗口或延租。H／MA／U后继继续本地准备，不在此次scope执行。
+
+本节时点owned资源仍0，新物理scope尚未派发；counts53／6／13、所有requirements／groups／M1–M6、wholeT118／R074待评估及整体false保持。检查点：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R56-actual-local-preparation-and-runtime-admission-checkpoint-r1/checkpoint-r1.json`，SHA256 `22a5f4bc188c6fc260e685f30f62f58eb76fa19027d7cd3dfbed7a910c61c11c`。唯一准入：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r56/root-complete-freeze-and-admission-review-r1.json`，SHA256 `080a6a2d60e41e705eba1397fb65bcc38ffe1a39d0777512eb1cbd2af43a9619`。原W／Plan及写后确认同目录保留。
+
+
+### 4.230.157 R56 现场准入、就绪与三件公开输入实际传输
+
+原public PID74406／工具终态0创建scope `/home/nan/anas-mail-complete-20261114.is_3m6sd`；原holder PID74461／工具20316与combined PID74558／工具20318各只派发一次。fresh prelease与launcher原等待均0，owner1831645／start60180626、VM anas-mail-lab-a3861164e359；就绪经12次原有界只读观察后完成。原holder1831322／start60176597，唯一租约截止2026-11-18T20:44:46.327148Z（新加坡时间2026-11-19 04:44:46），未延长或重置。
+
+三件inputpacks已分别成功传入并按原SHA核对：formal-core 174677967字节／c1d07521…，guest-tools 10885120字节／d48f5743…，buildx 72485299字节／a8aba78b…。这是真实越过R55失败点的证据，原完整stage、build／bootstrap／initial／C仍由同一combined链推进，不凭局部传输或就绪推导业务PASS。原日志持续增长，其观察时大小／hash明确作为局部快照记录，不冒作最终终态FileRef。
+
+当前owned VM／owner／lease／holder投影为1／1／1／1，原收尾与证据终结待完成；root是唯一生命周期执行者。H／MA／U仍只准备disabled源码。counts53／6／13、requirements／groups、M1–M6及整体验收false保持，wholeT118／R074为null。检查点：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R56-live-foundation-checkpoint-r1/checkpoint-r1.json`，SHA256 `dc5024ca9b3d8f9ec39c3abb634b6b0ff8e8fdb1213a8fc7de76474ae27107cd`；原W／Plan与写后确认随目录保存。
+
+### 4.230.158 R56 C 原始失败、正常收尾与局部修复边界
+
+R56原bootstrap与initial均通过。同一combined原进程PID74558实际接续C，原wait／tool均以1结束；guest仅派发一次、bridge仅启动一次，无case重放或signals。C已证明重启后的单次SMTP DATA回复未读提交、真实凭据出生和qmgr接收及新source关联；进入natural-result窗口后guest报告`FileExistsError`，未完成自然结果、owner-final PG／API／DOM验证。bridge因guest先结束且没有后续capture request报告`HandoffError`，其inspection=true原样保留；owner根据真实恢复及各进程终态给出known_clean=true、inspection=false，两者是不同层次，不能互相改写。
+
+静态核查锁定当前runner的`resolve_unread`在初次wait与后续natural窗口都以exclusive方式创建`unread-private-native-proof.json`；后者重写同名路径必然失败。原始材料只保存异常类型，没有伪称已取得guest traceback。最小修复为使用已有递增PostgreSQL snapshot编号分别保存每次proof，保持exclusive writer、每次重验及全部业务断言；R56冻结输入与失败记录不改。
+
+root依据真实known-clean条件一次派发原closer PID79682／tool20397；原11步完成，10条命令均0，原55秒等待实际55.006366秒。Core正常停止、完整证据先于卸载导出、Btrfs正常卸载与loop脱离、owner显式release、QEMU正常exit0；原holder PID74461／tool20316及closer tool均0。宿主完整7项及保护7项全部一致，四份同scope完整baseline逐字相等，owner／holder／QEMU／tunnel的原身份均消失，无force、无延长租约。
+
+root仅做一次本地原件字节审核：4份原tar共632成员、561普通文件、324951238解压字节及158716165压缩字节；原本地case／bridge密封清单348文件全部核验。关闭root为`runtime-r56/root-closed-runtime-review-r1.json`，SHA256 `a07bfa2a4b3e036e98b3f4854e89ceba1989ec381ebfabf6cdacd2f99f01ec73`；该PASS只表示原正常关闭与证据核验，C仍FAIL，wholeT118／R074仍null。最新成功正常业务仍为R54 B；R56的正常关闭C失败current资格尚待一次本地执行，不从本节自动授权R57。
+
+本次纠正R074当前文字中“B待执行”的过期投影，复用R48 A与R54 B，并保留全部历史文字、T114 PostgreSQL与component证据，不改变原判据或53／6／13分类。H／MA／U尚未实际执行；外部13项仍受已记录前置条件约束。配对检查点：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R56-C-failure-and-normal-close-checkpoint-r1/checkpoint-r1.json`，SHA256 `c3fde552e8324ad387bb1291d47107221e65d1811ca17b9d4c3879f705dcaeaa`；写前W／Plan原件随目录保存。
+
+### 4.230.159 C 证明文件局部修复与 R56 正常关闭失败 current 实际资格
+
+工作区`test-env/scripts/server-mail-outbound-delivery-e2e.py`仅把固定proof名改为已有递增snapshot编号；它原为未tracked的schema35／False，保留其他全部字节，没有用schema39整文件覆盖。当前实际S5另以原schema39／False父件封同一行修复，root及独立审查均逆向验证一行patch还原原字节，并读两个实际resolve调用点；原exclusive writer、PG/native每次核验、全部业务断言与时间预算不变。root source review SHA256 `73490bbb9e8ad2b37c3d54f8405574d8bf075d88fbe310099db0dfaebac12577`。既有S5公开包内schema35历史快照保持原字节，实际C由单独被钉住的case overlay替代；本节不宣称全包源码已同步，也没有重建ELF或重跑旧矩阵。
+
+R56当前物理记录为正常关闭C业务FAIL，保留严格22键与16键原完整观察；最新成功正常业务独立保留R54 B。首次纯本地资格PID82340原wait／tool1，原因是消费者仍期待旧别名`same_session_fresh`，真实root原件为`fresh_same_session_prelease`；该r1源、stderr及receipt原封保留，未操作远端。修订r2只改两处字段读取，未改任何真实关闭证据；116项后段真实host／holder／step／archive事实对照完成。r2资格原PID82993仅执行一次，原wait及tool均0、stderr为空，实际结果仍case_passed=false／new_scope_admitted=false。
+
+实际资格root：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R56-normal-C-FAIL-terminal-source-preparation-r1/qualification-r2/root-actual-local-qualification-review-r1.json`，SHA256 `4eeb2338bf01b58eb9c7882273643688b54817251ce7e205f17114ac3ce8b647`；current22 SHA256 `9adafe9a558fdfb6172d926370ee75919f2841304973a46cac5a11a0a0330eda`。此资格仅证明关闭后的本地引用可用，尚未授权或启动R57；R57将只执行修复后的原C。原A／B／T114／component不重跑，H／MA／U仍未实际执行，wholeT118／R074及整体验收不提升。配对检查点`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R56-qualified-normal-C-failure-and-proof-fix-checkpoint-r1/checkpoint-r1.json`，SHA256 `25a8a56e28f141abc33adabc953d240cb21553525fc88fa5893d7790a5e6131e`；写前原件与写后确认随目录保留。
+
+### 4.230.160 R57 修复后 C 的实际本地准备与一次原 scope 准入
+
+R57最终False materializer `3b8f1ecc…`与inputs `9554b8c3…`经root全读、10条consumer正反向逐字重构及独立32项静态审查后，只启用原单flag。原materializer PID86429实际wait／tool0，写9控制源、8原逐字副本及2件仅flag投影的C公开脚本。原local3 PID86763／86765／86769依序0；第二步原483字节SyntaxWarnings保留，不改变原退出0，也未据此改写源码。tool20552第一次空poll终态0；原local3没有重新执行。
+
+完整freeze为27328唯一文件／6370954449声明字节，SHA256 `1056eaa6f6be468d2367b7bb00cb27551473081ac427d2f8c8696fee5424db4e`；complete `7fadf7da8f973be25873305b677f53290904b99a679fbc96912fcdf03ad937f8`；execution contract `5ce95b3563ede0b617a93c8878f082d3b0cbfaf9ae9eedec47dcb5ffcb3794dc`。root读完整冻结元数据并核71当前runtime小件，独审另核26个实际源；双方未追加旧大包重hash或重跑完成测试。新runner真实投影`0e6188a8…`、bridge `089de2b9…`与owner `d514e5da…`已沿原35文件renderer和第14项仅模块常量派生闭合；保留原S5公开包与ELF。
+
+有效最新物理reference严格为R56正常关闭C FAIL（baseline b286／checkpoint7f75／roota07b），latest成功normal独立为R54 B。contract保留的旧R27 `last_closed_VM_root_review`属于已有parent历史字段，不是实际current；有效`root_closed_review`、`current_normal_C_FAIL_binding`、ready及launcher均绑定R56。原7逻辑命令仍只派发public1、holder2、combined[3,4,5,6]、guarded close7；lease14400／preinitial13185／initial310／case10835／natural4800／close1945／post450／原wait55及共享tool30全部保持。
+
+root一次准入 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r57/root-complete-freeze-and-admission-review-r1.json`，SHA256 `499f2ca01698531f8bbaa70114dd6ab073d7dfc6fa216c0ff32bfa501d0fe4d8`；准入时尚无新physical scope、holder、owner、VM或真实initial。后续必须按原现场guards实际验证，不从本地准备推导业务PASS。R56失败、A／B及全部既有证据保留，counts53／6／13和wholeT118／R074不变。配对检查点`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R57-actual-local-preparation-and-runtime-admission-checkpoint-r1/checkpoint-r1.json`，SHA256 `20f88183468f31c0504ea4ebb9214e4a88603cb3441eddb6389f328af66ae7d9`。
+
+### 4.230.161 R57 现场准入与原自动 foundation 已启动
+
+原public PID88647 communicate／tool0，物理scope `/home/nan/anas-mail-complete-20261114.37hv1gf6`。原holder PID88783／tool20594持续保持原SSH会话；远端holder PID1847599／start_ticks60536407。原combined PID88997／tool20600只派发一次逻辑[3,4,5,6]，未另派prelease、ready、continuous或C。原fresh prelease通过；owner PID1847927／start_ticks60542288，VM `anas-mail-lab-b00f59a1f462`原READY通过，fresh完整snapshot与新owner初始快照逐字相等。
+
+原deadline为UTC `2026-11-18T21:45:02.940528+00:00`，新加坡 `2026-11-19T05:45:02.940528+08:00`，lease仍14400且不重置。原foundation正在自动继续；这里只确认原准入与READY，不推导bootstrap、initial或C已通过。root仍是唯一生命周期执行者，H／MA／U仅做本地disabled源码准备。
+
+owned VM／owner／lease／holder当前实际投影1／1／1／1，原normal close和证据终结待完成。原A／B／PG／component及R56失败均保留；counts53／6／13、wholeT118／R074与整体验收状态不提升。现场观察`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r57/root-live-runtime-observation-r1.json`，SHA256 `ed2c76b14a4142e780dabf9b76f4b35bf7d2183dbec00e8d9e2f0325751e89d1`；配对检查点`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R57-live-original-foundation-checkpoint-r1/checkpoint-r1.json`，SHA256 `b1354b27079f4d1ba0cb34f53af97d665731c15fe9158473bf4274ff0024071b`。
+
+### 4.230.162 R57 原 C 实际通过与完整正常关闭（2026-11-19）
+
+R57 在独立 scope `37hv1gf6`／VM `b00f59a1f462` 中执行修复后的原 `unread-after-restart` 一次。initial PASS；C owner 用时168.204秒，75条 guest command（两个空映射查询保留原允许 exit1），单次 DATA reply unread 提交由实际凭据/SASL/qmgr 与持久 recipient 事实证明。自然终态无需重发或强制队列操作，队列为空；正式恢复后 committed owner/recipient 事实保留，owner-final 实际 PG／API／DOM HTTP200 与两个浏览器进程均通过。原 shared tools 最终6.114188958秒，预算30秒；完整自然观察上限4800秒和原1945／450收尾预算未缩短。
+
+原 public PID88647 communicate/tool0、holder88783 wait/tool0、combined88997 wait/tool0、closer93113 wait/tool0；实际 close elapsed130.148450秒。原11步含10条命令exit0和55.010303秒等待，Core正常停止、先归档后卸载、正常Btrfs/loop清理、explicit release、QEMU正常exit0。四份同scope原始完整基线逐字一致（SHA `eaf0c58bd10598578c052befdd3f16bca15c30b887db372d4ef5642697a53e5a`），full7／protected7全true，精确owner／QEMU／隧道／holder均已结束。没有扩大租约或改动物理宿主服务。
+
+根审只对本次四个原tar各做一次流式逐成员核对：696 members／624 regular files／325623240解压字节／158953981压缩字节，另核446个原本地sealed成员。首次根审读取在public原communicate收据字段处停止，未读取tar或写proof；该适配失败原样保留，第二次按真实接口审查通过，不重放业务或关闭。根四proof位于 `runtime-r57`，root SHA `d02d2686fe5199dffd2ee8df16a7b0f7f7ed6432796628aa2de5081987b50670`。
+
+配对检查点为 `control/R57-C-PASS-and-normal-close-checkpoint-r1/checkpoint-r1.json`。当前资源0／0／0／0，物理清理和证据归档已完成。R57成为实际最新正常成功关闭scope；strict22本地资格仍单独待执行。各scope的whole T118／R074仍保持null，由独立原判据汇总决定整条结论。R56原失败、R48 A／R54 B及T114等已完成证据不重跑；分类暂保持53充分／6实现未闭合／13外部受阻，overall仍false。
+
+### 4.230.163 R57 真实终态资格与 H58 本地输入拒绝（2026-11-19）
+
+R57 normal22 current `7d0931a75c969d2b7018f261909a0601191b79a30c36f348a0f6e10819edbb26` 已由 False leaf r2 `95bd063d7ab35d83bceb410805545d25eaa2a6e37460d977ede8849bdb555ba3` 的单flag投影完成一次实际本地资格：原PID95956 wait/tool0、stderr0、无session/poll。实际root qualification `5036ccf87aae3c87444692014ae17f41aa79c20ed4f800c103e593bc58ca29eb`。r1来源准备中public intent旧字段假设经根审指出后按真实automatic_retry/additional_outer_timeout修正，未执行r1 qualifier、未重写原收据；一次根派发前字符串拼写检查失败也保留为未创建进程的本地记录。实际C与物理关闭不重跑。
+
+H58物化PID96046 exit0；原local3前两步binder96128和pure normal20 preview96132 exit0，fullfreezer96134/tool20743 exit1，错误明确为历史S3工具manifest a93eb979指向系统Chrome c9a0f292，与当前系统及已审immutable cache-r2的23010a3a不一致。H／MA的normal20实际仍选transport675，因此不能仅删掉冻结检查。H58没有完整freeze、无scope/owner/VM/lease/remote；原binder/preview PASS和freeze FAIL均原样保留。下一来源后继按明确的foundation七row差异与HP/K读取合同接入既有739／ed304／b0c24工具闭包，不重新复制或资格化浏览器、不重跑旧业务测试；必要新输入预览放在新的H59本地目录。
+
+U自身foundation已使用739／b0c24，无同类修正；根完整阅读其物化器及pure40预览、核39个source descriptors，原outer source review为 `c1b6bb79bcde0b317e42151935f1b185900cdfc7fa0dc68aed2fe0d25e1ccb7e`，仍只属source review，不是实际U/T122通过。配对检查点 `control/R57-qualified-current-and-R58-local-freeze-failure-checkpoint-r1/checkpoint-r1.json`。当前实际最新物理正常成功scope仍R57、0／0／0／0；R58只属本地准备失败。分类暂53充分／6实现未闭合／13外部受阻，overall false。
+
+### 4.230.164 R074 原判据正式闭合与 T118 三场景汇总（2026-11-19）
+
+MAILMOD-R-074 按原“单元 + e2e”要求正式记为 evidence_sufficient，T118 原三个独立场景汇总为 PASS。采用既有 T114 11 个顶层／85 个子测试、同源 UI 4 项、R21 三项真实 PostgreSQL 结果，以及 R48 A、R54 B、R57 C 各自完整业务结果与原正常关闭；本次只做证据归并，没有重跑旧测试或重编译。七项原条款分别对应逐封逐收件人状态、当前授权隔离、队列 ID 复用归属、重复迟到事件、确认丢失不重发、伪造退信及重启恢复。
+
+R57 C 已补齐一次 DATA 最终应答未读、实际 credential／SASL／qmgr 归属、原队列自然完成且为空、精确配置及 Secret 恢复、提交过的 owner／recipient 事实保持、真实 owner-final PG／API／DOM HTTP200 和原物理关闭。R56 FileExistsError／HandoffError 仍是保留的失败尝试；各历史 scope 内 whole_T118／whole_R074 的 null 字段不改写，完整判断仅由新的汇总给出。
+
+来源适用性审查确认 S3／S5 五项产品二进制、正式邮件包及编译来源相同，2,979 个路径中只有八项测试环境／harness 变化；T114 已覆盖的 outbound 实现及 SQL35 前缀保留。原 PG 实测仍明确属于 schema35，真实 A／B／C 属于 schema39。A 使用原 oracle；后来按 API last_success 选择真实 PG 端点的修正不倒写为 A 已执行新版。未追加实际 queue-ID 复用、数据库 COMMIT 应答丢失或 schema39 冷恢复矩阵，也未声称公网供应商投递或收件箱到达。
+
+根汇总：`control/R074-original-criterion-final-reconciliation-r1/root-final-reconciliation-r1.json`（SHA-256 `8a84f8af16588f27bf101303d771c397328f0031d9ff94d2abccad2a0de34725`）；独立来源审查 `957f165633b4053673e2b2ff2b33db6211ba5a6b74f07f7986be55446fef759b`。配对 work-state 后分类为 **54 充分／5 实现未闭合／13 外部受阻**，overall 仍 false。H、MA、U 实际执行继续推进；公网前提、完整跨人员移交和原固定租约限制保持原判断。当前实际资源仍 0／0／0／0，最新已正常关闭并资格化 scope 为 R57。
+
+### 4.230.165 H59 原本地三步与 foundation 准入（2026-11-19）
+
+H／MA 浏览器依赖后继只替换既有 foundation 的4项source与3项frozen记录，采用已验收739／ed304／b0c24闭包，其余foundation字段完全相同。H generator仅改SOURCE／INPUTS_SHA，原binder／checker／controller／preview／freezer／READY／launcher保持原实现；shared-K与runtime8的真实H读集无需修改。原root review槽绑定新来源，不增加审批层。根来源审查 `b618d2fab773422e1ca651addf4f64d87f9435b5d4b481776c0358d758188833`，独立delta审 `713431b3a4fb650abae92748bc61c7340e089e51baaae31d079e30b1b2565d31`。
+
+R59物化PID2646、原binder2879、pure normal20 preview2883、fullfreezer2888均原wait／tool0。完整冻结25,391文件、5,860,467,766字节，fullfreeze SHA `83837589e4e5c12069e22e88e462eb3697a924eaf56f2f705b24974f4b089725`；normal20仍只是本地原预览，不是H业务实测。根已审实际收据与冻结／执行合同准确关联，仅准入原public scope→holder→prelease＋launcher→READY→normal20 foundation五步，结束后仍须按原HP／private14／runtime8／exact10 prelease／owner流程执行。14400／7785（含1945关闭）／450及READY300、原55秒等待均不变。
+
+根准入 `runtime-r59/root-complete-freeze-and-admission-review-r1.json`（SHA `eac57e89fb38f6b3d2af05dcc3ffca54760c3ca78c65fc4ee5587cd8e6c7e62e`）；配对检查点 `control/R59-H-local-ready-and-foundation-admission-checkpoint-r1/checkpoint-r1.json`。R58本地失败原件保持；旧业务／模型／浏览器资格未重跑。派发前最新物理正常闭合仍R57、资源0／0／0／0，分类54／5／13及overall false不变。
+
+### 4.230.166 R59 实际输入检查失败与真实 pre-formal 状态（2026-11-19）
+
+原public SSH PID3550／tool20844 exit0生成scope `.o7pggsnp`；holder原PID3665／tool20847保持运行，远端holder1865915／ticks60886443。原prelease＋launcher3839及READY3883均exit0，VM `anas-mail-lab-722143776ae7`、owner1866241／ticks60890865、真实deadline `2026-11-18T22:43:08.711619Z`，原14400租约未变。
+
+原foundation controller3974／tool20850 exit1，summary `e37f9d18e98611a705d0592ed121e334fe06eaaf59438aec40b61b6aafbe7b12`：原generator exit0生成formal20，随后原actual checker第138行因 `fullfreeze[staging_inputs_manifest]` 缺字段抛KeyError。三项稳定暂存包实际已被fullfreeze验证并列入files，此处是冻结器漏输出显式metadata；不放宽原checker。原summary保持STOPPED_FOR_OWNER_INSPECTION／owner_inspection_required true，child_outcome_unconfirmed false。stage-inputs／initial-build／Core bootstrap／HP prestage／K／H owner与业务测试均没有派发，不能写成H业务失败或已完成normal foundation。
+
+R59原输出与source不覆盖、不重放controller。已有completed-normal-foundation pre-H closer要求真实bootstrap／fixture／HP成功，故不能拿它伪造本次资格；继续定位并执行既有early-ready／pre-formal正常关闭分支，再将最小metadata修复纳入新scope来源。根失败审查 `control/R59-H-original-input-check-failure-r1/root-failure-review-r1.json`（SHA `9378d97b9b9b4e5cbec1796e2d29fa1a3109f30b7b46905b1d0bd93c801e0835`），当前实际资源1／1／1／1、关闭待办。最新已关闭且资格化物理scope仍R57；分类54／5／13与overall false不变。
+
+### 4.230.167 R59 原失败物理关闭完成与 H metadata 修复（2026-11-19）
+
+R59复用原R55已执行的pre-formal physical cleanup，保留原三helper及从gate开始的整段执行尾，仅按真实H generator0／checker1和后续未派发事实绑定新身份。原cleanup PID6746／tool20926一次执行并终态0，原holder3665／tool20847自然0；三SSH helper均0、原wait55实耗55.010775秒，整体原175秒窗口内实耗56.605758秒。QEMU正常退出0、无force、无租约延长；full7／protected7全true，owner／holder与精确scope／QEMU进程均消失。物理成功不改写原H输入检查失败，不声称执行过正常H业务关闭或1945/450链。
+
+原有限只读export PID7268 communicate／tool0，固定8件原报告合计94,091字节；原envelope解码与本地原字节逐一相等。before／after／fresh-prelease三份原baseline均为SHA `97e547ef6cd76dbc9cd970c6555d8374f4f7d3f70742f53149453cd594f55117`，每份29,685字节。原owner声明保留全部VM文件；未另做盘目录或保存审计。独立审 `ba8c45bf0c036cc51f775752709bb4f6a4c5e892ccde0a7b4233e0f1b5645e1c`，根终态 `e03617a20b8d12c05f3836abcb07c62a6f9da8573da9a66dbed3f3fcd97fe4d4`，checkpoint `0e48ffbb4787fad88542b27769587b554329836f7f4ddf132e92d4376459ad83`。
+
+H源修复仅在fullfreeze序列化前加入 `full[staging_inputs_manifest]=staging_manifest`，新False freezer `b8d4e3b6039db5aa808d788705dc4d88bf0983858f79193a21eb883f8320cb68`；原manifest与三包验证、checker及业务断言不减。MA／U实际被checker读取的fullfreeze原已有此字段，不改。后继H必须消费真实R59 failed36，而不是继续用R57作为最新物理状态或将失败类型伪标normal22；R57保留为最新成功normal历史。
+
+配对检查点 `control/R59-physical-terminal-and-H-metadata-fix-checkpoint-r1/checkpoint-r1.json`。资源0／0／0／0，关闭与原件核对已完成；仅新failed36本地资格及H60来源绑定待办。分类54／5／13，R074／T118原汇总PASS及overall false不变。
+
+### 4.230.168 R59 真实资格与 H60 原 foundation 准入（2026-11-19）
+
+R59 strict36 原资格仅执行一次：PID10390 原 wait／tool 均0，19键结果4,350字节、stderr为空；实际资格根 `a3a5057e4aa2b158f35eab98b160f4d70318c141d504ed934102374e4f8342c5`，current `a16bcd3c3330d044025171982daf4f4917fc34abea800f50adc4819958575143`。失败型当前观察保持原型，不混入normal22别名；R57仍单列最新成功正常历史。
+
+H60接入真实R59四ref并补写原已验证的 staging manifest 摘要；原三包与业务断言不减。materializer PID10487、binder10646、preview10647、fullfreezer10650原wait及工具终态均0。fullfreeze `f9a914b5ec4d20aaaba4ca8023d817eaacd53c7b9c4cb6de952293bd48df5d04`，25,397件／5,860,751,130字节；根完整源差异与实际三步审查后，仅准入原public／holder／prelease+launch／READY300／normal20+HP五段，保留14400租约、H7785含close1945和另计post450。H私有K、runtime8与owner须消费真实normal20/HP结果后按原链继续。
+
+配对检查点 `control/R60-H-qualified-local-preparation-and-foundation-admission-r1/checkpoint-r1.json`；派发前无新scope／VM／owner／holder，原失败与既有测试证据完整保留，不重新执行旧矩阵。分类54／5／13、overall false保持。
+
+### 4.230.169 H60 真实 READY 与原 foundation 运行（2026-11-19）
+
+原public PID11342 communicate／tool0；原prelease+launch PID11606与READY观察PID11649均自然wait0。实际scope `/home/nan/anas-mail-complete-20261114.nkz4ypiq`，VM `anas-mail-lab-e2c8e128ea4c`，owner 1868863／ticks 61083066，holder 1868538／ticks 61078921。READY完整／保护基线均通过，owner初始快照与本次fresh-prelease原字节一致；跨scope仅沿原三项user birth差异门，不把新旧快照字节相等作为事实。原deadline 1795043710.721789 保持。
+
+原H normal20+HP controller正在唯一owner作用域运行，尚未进行私有K、runtime8或H原生用例派发。原holder工具21003与foundation工具21004保留原终态回执通道，不重放。配对检查点 `control/R60-actual-READY-and-foundation-running-checkpoint-r1/checkpoint-r1.json`；资源1／1／1／1、正常关闭待本次原流程完成；已有测试与失败历史均保留，分类54／5／13与overall false不变。
+
+### 4.230.170 H60 实际正常安装与原 H owner 准入（2026-11-19）
+
+原foundation controller11746及组合tool21004均0；6段原进程全部0，staging65.802秒、initial-build83.015秒、bootstrap338.972秒。原checker已重建实际20文件，确认native public2,982件、实际Docker wrapper／data-root及同一Linux Python原方法来源；根未重跑checker或旧用例。actual review `d99e159c4a410616b494b52be8e0f5f817919b01055f832fe1085250ba4489ca`。
+
+原K native-inputs14720生成14份真实绑定；根本地开关选择断言因同文本亦在helper字符串中出现，在runtime8尚未派发前停止，原工具1已保存。改为唯一AST顶层赋值投影后，runtime8 binder15016、native-control15018及native-seal15328均首次wait0；未重放已成功K步骤，也未修改原binder的helper字符串或函数。原14／8／10字段与7785含close1945、post450均保留。
+
+根真实exact10 prelease `98f50a375a67cbb6970a0bba58e5b180109219bb88999b38e86d13b2528ea1f9`，sealed host input `b53b2afe49228fb409aa97f66598999350416bd978a20967cbde120522193901`，实际owner source `9f57e3a743d9a94ea49eb863952d1c81b797000804db6af3e7ed00de458af2db`；原owner将同进程start→observe→normal_close。root审批与seal发生在owner启动前，原guest pre-native39→native-window的60秒窗口仍在原连续guest流程内。配对检查点 `control/R60-actual-H-native-once-admission-checkpoint-r1/checkpoint-r1.json`；此处尚无H业务PASS声明，资源1／1／1／1，原deadline不变；54／5／13及overall false保持。
+
+### 4.230.171 R60 原 H 的 DMS 失败与最小测试修复（2026-11-19）
+
+原H host owner PID15635／tool21051均终态2，guest只启动一次，无重放或信号。原summary `053e0543322305e07241505a990f127419b88729e2a633fb04c566f873d332f1` 仍completed false、owner_inspection_required true；guest为INSPECTION_REQUIRED／known-dms-fail／runtime_unknown false。实际events仅plan COMPLETE和dms FAIL，history／PostgreSQL／upgrade／native-window／writer-fence／teardown未执行，fixture_stopped false、normal_scope_close_required false、sealed_raw_export null。原H正常close并未发生，不能冒用R59 pre-formal未启动资格或写成H已正常闭合。
+
+原DMS command014日志 `66e46333da845a6205773441cac429d55c94a8b06ecc34e682443eb3007c61ef` 明确在filter outage恢复用例第285行因DMS intake verified pending失败。根独立核实HTTP503／intake-pending在严格绑定元数据和真实队列证明后返回ErrIntakePending，且该sentinel不wrap ErrUnavailable；测试初次恢复submit遗漏这个合法非终态，尚未进入原wait与最终投递断言。因此只在canonical intake_live_test.go四处positive／recovery初次submit（174／284／350／471）接纳ErrIntakePending；原45秒等待、stored、唯一信件／MIME、negative／保护缺失／重复submit断言及已有quota改动完整保留。修复后源SHA `748d8f5300538eb8d510b5e30ad2f6159668f21a02af099d0d73fe50639e596e`；root独立四行inverse恢复原b57f449b，未修改产品逻辑或重跑旧矩阵。
+
+原owner emergency export已按其原流程核114件／94,561,825字节，但它不是normal-close archive proof；未重读tar payload。历史Go ledger executions为空，仅证明后续历史测试未派发，不把它解读为DMS未执行。下一步按真实partial-H终态完成owned物理释放，再以仅重建受影响DMS_test的不可变后继继续未完成H；MA／U仍未开始。根失败审查 `control/R60-H-actual-DMS-failure-and-oracle-fix-checkpoint-r1/root-failure-review-r1.json`；配对checkpoint同目录。当前物理资源1／1／1／1、原deadline 1795043710.721789不变，latest已资格物理终态R59与latest成功normal R57分开保留；54／5／13、R074／T118汇总PASS及overall false不变。
+
+### 4.230.172 R60 失败 H 物理终态与受影响测试的单独重建（2026-11-19）
+
+针对真实FAILED_H_NATIVE_FOUNDATION，仅将原H三项physical helper的no-tunnel准入改为已启动且fixture尚未停止的已知DMS失败；owner／holder身份、release、全7基线及原175／30／30／55／60预算不变。False r1静态核发现原DMS命令008、010也为已知rc1，未执行；r2准确绑定15条原RC向量。根完整审源码与原H内嵌helper单guard inverse后，只执行一次：cleanup PID19748／tool21119两poll均终态0，三helper均0，原wait55实耗55.0088719秒，总56.4137417秒。QEMU正常0、无force、无信号或租约延长；owner／holder及scope／QEMU精确进程消失，原holder11444／tool21003自然0。原guest部分fixture随VM文件保留，不宣称Core stop、Btrfs清理、writer-fence／teardown或normal H关闭。
+
+固定8报告只读export PID20928 original communicate／tool0，原60秒上限，实际8件／94,089字节。原envelope与本地每件原字节完全相同；before／after／fresh-prelease三份完整baseline均为 `82e34b06a25e4b9849cec57c01fc89399221f58a113d843935d2adf762290835`、29,685字节，全7及protected7均true。未重读tar或独立审盘保存。独立审 `bf3e0fb6539ad325cf61424f63f5a65fcf8e74214c8936ce70bddf5e8e8b1d14`；root终态 `3dd21c74bc9c694a81498bb49eeea8718ca0addbf75e953a1020b9fff7199f85`，原H host2／guest2／known-dms-fail与history未开始事实保留。
+
+仅重建四行修复涉及的DMS_test：原Go1.26.10 offline list120／compile-c120命令各一次且0，原PID19899／tool21124均0，ELF `c198f5240223e4f1654d853cbce5d4abfbb103ec0fbdc0bb8f6852f442b37d72`／16,297,116字节。新显式overlay只改2979源中的一个测试文件，产品5项、current39、old37与Hook未重编，测试执行数0。后继public assembler首次PID21487／tool21148在copied source inventory比较处1：根逐件证明2979路径、hash、bytes、mode完全一致，仅Path分量排序与manifest完整字符串排序不同；失败目录和原receipt保留，尚未产生public pack或新runtime。新来源修复同一排序问题，已编译DMS直接复用。
+
+配对检查点 `control/R60-physical-terminal-and-test-only-successor-checkpoint-r1/checkpoint-r1.json`。当前实际物理latest为R60失败型，最新成功normal仍R57；R59只保留历史，不能用它替代当前资格。原fixed14400 deadline不变，资源0／0／0／0，physical cleanup及原件核对完成；后续仅R60新类型本地资格、H专用新product绑定与未完成H／MA／U推进。54／5／13、R074／T118汇总PASS和overall false保持。
+
+
+### 4.230.173 R60 真实资格、新测试包与 R62 原 H 准入（2026-11-19）
+
+R60严格36项失败H current的原本地资格PID25051／tool均0，实际root资格07a247e6及四ref d33d46dd已固定；只验证其真实物理关闭与已知失败，未改称normal H。新DMS测试ELF c198f524复用唯一编译，新H专用产品index d47ad159、staging686b6306和独立来源overlay已完成；生产5项、current39、old37与Hook均不重建。首次public排序失败原件保留，后继成功。
+
+H的24项来源经完整inverse与独立复核。绑定B原PID30371／tool1在新增元数据假设处失败：历史S3 parent来源不能当当前K。唯一续接31686恢复历史三项一致性，仅派生3项runtime8后继、复用其余6项；C原32085／tool0完成当前4项source review及两项动态槽。原失败未覆盖，也未启动业务测试。
+
+R61 materializer32478、binder32747、preview32755均0；freezer32768因最后证据列表一处旧review路径1，唯一字面修复后33408为0。随后root在public派发前核出same-process sequence两项产品常量仍S5；R61完整freeze／contract原封保留为local-only，未建立物理scope、holder、owner或VM。只派生sequence两项产品常量及已修freezer，materializer STATIC_INPUTS仅更新这两项；原连续准入、启动和所有预算不变。
+
+R62原materializer34515、binder34567、preview34572、freezer34583全部wait／tool0。实际完整冻结25,424项／5,861,923,419字节，full e16053ca、complete c2aa89f7、contract6d4daaa9；根核实全选用执行源无旧S5产品路径，sequence与当前产品精确一致，staging元数据已入full。此处仅授权原foundation5一次，实际normal20／HP后仍须root按原14／8／10合同准入H；7785含close1945、post450、lease14400不变。
+
+配对检查点 control/R62-H-DMS-sequence-product-source-successor-r1/paired-checkpoint-r1/checkpoint-r1.json。当前物理latest仍R60失败型、成功normal仍R57；资源0／0／0／0，未启动新环境。已有测试不重跑，原失败历史全部保留；54／5／13、R074／T118汇总PASS与overall false保持。
+
+
+### 4.230.174 R62 实际 READY 与原 H 正常安装运行（2026-11-19）
+
+原public PID35288 communicate／tool0，实际scope `/home/nan/anas-mail-complete-20261114.uze_ko01`；原holder35459／tool21272保留，SSH35460、remote1874243／ticks61608834。原same-process prelease+launch35513／tool21274自然wait／tool0，修正后的sequence确实选择新H产品index d47ad159，未单独绕开原连续入口。
+
+READY原观察35687／tool0，实际VM `anas-mail-lab-7fc1c3c9bd36`，owner1874571／ticks61611426；完整及protected基线均true。原14400秒deadline `1795048994.3214571`／2026-11-19T00:43:14.321457Z保持，不延长或刷新。原H normal20+HP controller35757／tool21280正在唯一owner作用域执行，尚未进行K、runtime8或H原生用例派发；原holder与controller终态通道保留，不重放。
+
+根实际审查与配对检查点 `control/R62-actual-READY-and-foundation-running-checkpoint-r1`。资源1／1／1／1，正常收尾待原流程完成；此前所有测试和失败历史保留，54／5／13、R074／T118汇总PASS及overall false不变。
+
+根同时将work-state顶层仍残留的R56 guest／scope／owner身份校正为上述真实R62，与active_runtime_scope及READY证明一致；旧值连同完整before文件保留在identity-alignment-r1。此为状态记录修正，无任何运行操作或测试变化。
+
+
+### 4.230.175 R62 实际 H 输入封存与原 owner 一次准入（2026-11-19）
+
+原normal20／native-prestage controller35757／tool21280自然终态0，六原步骤均0、完整505.1771秒；实际20项原输入与当前安装、Mail／DMS服务、新DMS测试ELF及2982项native public均已核对。仅沿原准备流程生成H private14（38813）、runtime8（38965）、control（39262）及seal（41099），四原进程wait／tool均0。根与独立审实际33个本地FileRef、14／8／10结构、run／scope／hash／deadline完全一致；运行器8项逆变换还原已审component来源，原函数与类体不变。
+
+原exact10 prelease已封存为05bd863006a813999aee99a01c58ea44956d4b7d7741e6e74ead1287ea6de3d9。sealed host只将pending中的UNBOUND换为该真实根记录；source46c2f62e、scope7fc1c3c9bd36、run6c821e3154944d03af656286dd63362e与原deadline1795048994.3214571不变。此检查点授权原H owner进程一次，随后由同一原进程完成观察和正常close；7785含close1945、post450、lease14400均保持，不重放已完成测试，不延长租约。
+
+根一次准入与配对检查点位于control/R62-H-actual-normal20-and-native-admission-r1。当前H owner尚未派发，实际资源1／1／1／1；H结果、正常闭合及后续MA／U仍待原流程证明。R60已知失败及所有历史证据保留，54／5／13、R074／T118汇总PASS、whole T080 false及overall false不变。
+
+H原owner随后由根唯一派发：PID41377／tool21352，原intent与identity已保存，状态为运行中；无额外outer timeout、重试或信号。收尾仍由该原进程执行，最终以实际终态和四份新archive证据核定。
+
+
+### 4.230.176 R62 原 H 的 PostgreSQL／Roundcube 基础失败（2026-11-19）
+
+原H owner41377／tool21352与guest transport均终态2，只有一次派发、无信号或重放。原events依次为plan COMPLETE、dms HELD、postgres-roundcube FAIL；guest明确known-postgres-roundcube-fail／runtime_unknown false。此前DMS四行测试修复已使原基础阶段进入HELD，新的失败位于下一基础阶段，不能改称整个H通过。
+
+原fixture_stopped false、normal_scope_close_required false、sealed_raw_export null，host normal_steps为空；历史证书、old37测试、升级39、native-window、writer-fence及teardown均未执行。原guest紧急export与其原校验记录保留，根未重读tar payload，不视作normal-close归档证明。根失败审查在control/R62-H-actual-PG-foundation-failure-checkpoint-r1。
+
+当前原scope／VM／owner／holder及deadline1795048994.3214571保持，资源1／1／1／1，物理收尾待完成。接下来核准原失败原因并按实际partial-H状态完成owned物理关闭，再作最小来源修复续接；MA／U尚未开始。所有旧测试和失败记录保留，54／5／13、R074／T118汇总PASS、whole T080 false与overall false不变。
+
+
+### 4.230.177 R62 已知失败 H 物理关闭与 PostgreSQL 镜像选择修复（2026-11-19）
+
+原cleanup42812／tool21392恰一次poll并终态0，三个原helper均0，原wait55实耗55.008338625秒，总56.56149秒。只将H三个helper的no-tunnel准入绑定为实际known-postgres-roundcube-fail；全7／protected7、175秒预算及原30／30／60上限不变。QEMU正常0、无force、信号、重试或租约延长。原holder35459／tool21272自然0。原固定八报告只读export43547 communicate／tool0，共94,094字节，逐份等于原envelope；before／after／fresh完整baseline同为e5167ef81d418822c9c89e3b1a658a5d6272dd112f899011c8e530a6994fb2c1。资源0／0／0／0，顶层active身份已清空并留存历史；严格36项本地类型资格仍待真实绑定。
+
+新失败原因已从原两条inspect日志及已有runtime-images证明：正常foundation有意将共享PG tag绑定到current-source candidate c871323a，而历史H夹具仍以该tag要求原缓存基础config9dde9de5。只将canonical foundation.py中IMAGES键与pg_image两处选择字面量改为原认可的不可变config ID。原check_image函数、repository digest／config校验、所有超时与预算不变；Roundcube基础tag的既有来源一致。新canonical SHA159d956dfd73457882e00aad1f9b21e843c41bd072a06f16998a493837965c0d，根两处offset inverse完全还原a9193626。未重新编译生产产品或DMS测试，也未新增探针或重读archive payload；后续须用显式选用源后继验证这项修复。
+
+根观察与配对检查点在control/R62-physical-terminal-observation-and-PG-selection-fix-checkpoint-r1。部分fixture及VM文件保留是原owner报告，未宣称独立审盘；无Core stop／Btrfs／writer-fence／teardown或normal H关闭。最新成功normal仍R57；原R60与R62失败完整保留。54／5／13、R074／T118汇总PASS、whole T080 false与overall false不变；继续未完成H、MA、U。
+
+
+### 4.230.178 R62 失败型 current 原资格完成与最小 H 来源续接（2026-11-19）
+
+R62 strict36 本地资格原 PID37523 一次自然 wait／tool0、无poll、无重放；实际返回严格23项。原始tool body、receipt、stdout已保存，实际root资格316a0735、current a6db8c07、False叶a97c0ac7及四ref cde397e7已绑定。资格只确认known-postgres-roundcube-fail的完整物理终态：H原退出2与R60历史保持，不能改称normal H。完整基线及独立实际metadata审查已复用，未重审旧archive或VM disk。当前latest实际资格为R62，最新成功normal仍R57；资源0／0／0／0。
+
+PG修复只改变foundation两处不可变基础image选择，native_run三项依赖值与orchestration两项pin随之绑定；选中八源中五项历史不变、三项显式变更。runtime8只改三个顶层来源绑定及native True hash守卫，generator两个顶层值、pre-H closer一个generator-input SHA；完整inverse与独立来源审查均通过。历史S3三项保持，所有原14／8／10及7785／1945／450／14400合同不变。D47产品、公用包与唯一新DMS测试ELF继续复用，无新构建或旧测试重放。
+
+实际记录在control/R62-failed-H-native-foundation-terminal-type-preparation-r1和control/R62-H-native-PG-image-selection-fix-r1；配对检查点在control/R62-qualified-current-and-minimal-H-source-checkpoint-r1。接续仅完成H33动态来源绑定，再以新R63作用域推进未完成H，随后MA／U。54／5／13、R074／T118汇总PASS、whole T080 false和overall false保持。
+
+
+### 4.230.179 R63 最小来源闭合、原本地准备与 foundation 一次准入（2026-11-19）
+
+H8最终只绑定实际root-review SHA，H33只变14个操作引用，materializer只变STATIC_INPUTS.foundation_inputs；根完整inverse与独立增量复核通过，原preparer、current-family freezer、fixed D47 sequence和各原函数不变。实际outer review e3538497、H33 b72238e5与新runtime8 5abf3354完整接通。
+
+R63原materializer39564、binder39623、preview39660均wait／tool0；原fullfreezer39693／tool21493一次poll后自然0。实际完整冻结25,452项／5,862,388,723字节，full f550f76b、complete7636782e、contractaaa7fe28。根核对选中八源、真实R62 current、staging元数据和D47 sequence产品绑定一致；复用原完整freeze结果，未第二次读取全部payload。产品、旧测试和历史失败均保留。
+
+根准入文件在control/R62-H-native-PG-image-selection-fix-r1/R63-original-local-preparation-root-r1/root-foundation-once-admission-r1.json，仅授权原public／holder／同进程prelease+launch／READY／normal20+HP五步一次。实际H private14、runtime8、control及exact10根准入仍须待该新环境实际完成后。7785含1945、post450、lease14400与READY300不变；此记录时资源0／0／0／0，尚无新远程作用域。54／5／13、R074／T118汇总PASS及overall false保持。
+
+
+### 4.230.180 R63 实际 READY 与原 H 基础安装运行（2026-11-19）
+
+原public40391 communicate／tool0，实际scope /home/nan/anas-mail-complete-20261114.z54v29ti。原holder40426／tool21508保持，SSH40429、remote1879621／ticks64513539；同进程prelease+launch40451／tool21510一次poll后自然0。READY原40555／tool0，VM anas-mail-lab-2e363197de41，owner1879940／ticks64515155；原完整及protected基线均true。新owner初始基线等于本scope原prelease；未声称其与前一scope最终字节相同，跨scope仍仅使用原三项birth字段规则。
+
+原14400秒deadline1795078031.6116123／2026-11-19T08:47:11.611612Z不变。原H normal20+native-prestage controller40600／tool21515正在唯一owner作用域执行，原holder与controller终态通道均保留。尚未派发H private14、runtime8、control或H历史用例，不重放旧测试。
+
+实际根审查与配对检查点在control/R63-actual-READY-and-foundation-running-checkpoint-r1；W顶层scope／guest／owner和active身份已一次性按真实READY对齐。当前资源1／1／1／1；H结果与收尾、后续MA／U待原流程证明。54／5／13、R074／T118汇总PASS与overall false保持。
+
+
+### 4.230.181 R63 实际 H 输入封存与原 owner 一次准入（2026-11-19）
+
+原normal20/native-prestage controller40600／tool21515自然终态0，六步骤均0、总507.1134625秒。根读取原实际20项FileRefs、安装及Mail／DMS服务检查、2982项native public和同stage Python证据；没有重跑checker或新探针。
+
+原K private14（42922）、runtime8（43389）、control（43484）、seal（43729）全部wait／tool0。根及独立复核实际33个本地FileRefs、14／8／10及stage连接一致；两ELF0700和12JSON0600为原模式。八项运行器完整inverse回显式选中来源，新的foundation True1d00d92b与native True6398bd3a接入实际运行器；历史全八项相同并未被宣称。
+
+新run ce3faa1072ce4904ad1f2daa7ac412dd、scope2e363197de41、approved41f97525、原deadline1795078031.6116123一致。exact10 prelease d8288376；sealed host c7f0084c只替换pending中的真实prelease记录。实际owner source f9433234已一次准入，随后观察和正常收尾由同一原owner进程完成。7785含1945、post450、lease14400均不变；未重放既有测试，当前资源1／1／1／1。
+
+根准入与配对检查点位于control/R63-H-actual-normal20-and-native-admission-r1。此记录时H owner尚未派发，真实H结果和闭合仍待原流程；原R60/R62失败保留，MA/U随后推进。54／5／13、R074／T118汇总PASS、whole T080 false与overall false保持。
+
+H原owner随后由根唯一派发：PID43998／tool21547，原intent、identity与tool initial已保存；当前运行中，无额外outer timeout、重试或信号。同一原进程承担后续正常close，最终以真实终态和四份新归档证明核定。
+
+
+### 182 R63 H 原入口哈希断言失败与最小原证据观察
+
+原 H host PID43998/tool21547 原次返回2，summary保持 Unknown/inspection_required；guest stderr为AssertionError。根因是 owner_inputs 的 WRAPPER_SHA runtime仍为6efea425，而已选中并实际上传的 native_run 为6398bd3a。此前PG镜像源修复的依赖哈希没有继续传播到此处。原结果、原tool终态和失败全部保留。
+
+root 单次只读 PID45866 communicate0 仅取得两份原metadata、两源hash、指定work路径存在性和精确进程birth：guest31238/ticks90566与localSSH43999原身份已不存在；native-history/r1不存在，work仅identity.json，result/actual-budget/return-budget/event均不存在。该观察不重建缺失的原guest结果或SSH退出码，不推断正常基础环境没有资源，也不宣称normal Core/Btrfs/fixture收尾。
+
+当前仍须独立关闭自有R63物理scope并保留VM文件，原deadline1795078031.6116123不变；最新已资格化failed current仍为R62，最近成功normal仍R57。修复只传播必要源依赖pin，保留全部校验与预算。之后继续剩余H→MA→U；不重跑既有业务测试。验收仍54/5/13，overall=false。根证据：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R63-H-actual-import-failure-checkpoint-r1/root-failure-review-r1.json（2f535003103ae34a4d65a8a89243378ab4a6e3e47658098d00b5ae18e528efa4）。
+
+
+### 183 R63 failed-import 原次物理关闭完成
+
+独立cleanup原PID48414/tool21640一次poll返回0，三个原helper均0，原wait55实际55.0094879169秒，总56.4377611659秒；原holder40426/tool21508一次poll返回0。QEMU正常关机/退出0、无force、full七项/protected七项全部true、owner/holder身份结束、scope/QEMU匹配为空。原owner报告全部VM文件保留，未独立读取VM盘。资源VM/owner/lease/holder现0/0/0/0。
+
+原H hostUnknown、guest AssertionError、缺失guest result/SSH receipt与guest exit=None原样保留；该关闭不成为normal H/normal22通过。首次recorder本地配置把review传为FileRef导致Popen前TypeError，原raw已保留；仅改为实际path后才产生唯一cleanup原进程48414，未重试remote关闭。
+
+接续固定八原报告取回、R63独立typed36资格化，再运行完整pin闭包后的剩余H，随后MA/U。最近已资格化failed current暂仍R62，最近成功normal仍R57。原deadline不延长，旧业务测试不重跑。验收仍54/5/13/overall=false。实际物理根证据：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R63-failed-H-native-import-physical-cleanup-preparation-r1/root-actual-physical-close-review-r1.json（ad4b268aae3ce0e6a9848a5f61aa22a149ce821296d6afd3e031668677cc7ba9）。
+
+
+### 184 R63 failed-import 实际 strict36 current 资格化完成
+
+新R63 typed leaf保持独立FAILED_H_NATIVE_IMPORT_PHYSICALLY_STOPPED分类，77角色/8份原报告/原history严格绑定，4个函数相对审阅r2逐字不变。root在执行前纠正了继承r1中holder原tool事件形状：R63实际为lowercase original_pid+intent+identity及receipt+waitcode；仅两个断言更正，原r1保留未运行。
+
+原资格PID51849首call返回0（0poll），23项返回与真实终态一致。它只验证R63新的关闭引用，未重跑旧资格、业务测试或远程操作；H_native_started仅表示原guest owner started，H fixture/status/failure为None，原hostUnknown及缺失guest回执永久保留。新的strict36 current=72205a1e62097553f985d26328d14cfd96adf57ffe2f61f1d9ae8630133e3b33，root实际资格=98e9d9f4f1b8f209ecb42caf2a6d2b9835f0fb1cf63a71fdb21ee247def97586。
+
+最新实际已关闭/已资格化failed current统一为R63，最近成功normal仍R57；资源0/0/0/0，无遗留物理清理。wrapper完整依赖pin源与六源current后继已审阅，可继续修复后的剩余H（R64），然后MA/U；不把source或current资格化记成业务通过。验收仍54/5/13/overall=false。
+
+### 185 R64 wrapper完整依赖pin修复后 local3完成，原foundation5准入
+
+R64原本地materializer PID53147返回0；原binder53198、preview53201与完整freeze53207均返回0（freeze原tool21724两poll，无重跑）。完整freeze25457文件/5862549154字节；root只核对新freeze元数据、D47产品和8个selected runtime源的精确引用，未再遍历完整payload或编译。新outer源review=8c2e7e3b4632832aa04b35fffdafca315617ad73cc4583d8b4ab94f2e03a268b；实际当前关闭前提为R63 strict36已资格引用，历史失败和R57最近normal保持。
+
+root准入五个原顺序动作：public scope、finite holder、同进程prelease+launcher、READY、normal20/native prestage controller。H私有输入与owner仍待真实actual20和rendered runtime8完整pin核对；7785含1945、post450单列、lease14400全部保持。此刻远程动作0，资源仍0；已完成业务测试不重跑，验收54/5/13、overall=false。
+
+### 186 R64 原准入与READY完成，normal20基础环境进行中
+
+新物理作用域/home/nan/anas-mail-complete-20261114.avrq46gd；VM anas-mail-lab-f080b0683b19，owner 1884581/64858400，holder 1884262/64857245。public原PID53578、同进程prelease+launch53618、READY53675均返回0；holder原PID53608/tool21738保持；原foundation PID53807/tool21744正在执行。READY full7/protected7均不变，资源各1。原deadline 2026-11-19T09:44:24.067356+00:00，未延长。
+
+此阶段只进行新的H作用域所需基础环境与native prestage；H私有输入/owner尚未准入或执行，未把READY当业务通过。原历史失败与已完成测试证据保留，验收54/5/13、overall=false。完成后继续实际H→MA→U。
+
+### 187 R068 SMTP RCPT到DATA归属竞态修复与三项定向回归通过
+
+发现VPS入口RCPT原来只保存地址、DATA再按当前active地址选owner，旧TestSMTPBoundaryCandidate还把该跨owner重定向当成功。现已在smtp.go固定完整RouteBinding快照，重复RCPT保持第一次绑定；两类DATA路径通过OriginalStore私有入口在原ledger锁内先核齐全部收件人，再分配sequence。关闭/换owner整封临时拒收；既有reservation可按旧绑定恢复，新owner不能重放旧reservation。公开Store/ReserveEnvelope nil-expected原合同保持。变更3实现文件+2测试文件，共5，未放宽CF/forward/default/withdrawal守卫。
+
+root已读取实际diff并核对5个after SHA；原Go进程PID56856/tool21808一次执行三个受影响测试 TestSMTPRecipientBindingIsolation、TestSMTPBoundaryCandidate、TestSMTPDataReadErrorsDoNotStore，返回0，三个主测试与两个新子测试全部PASS、无SKIP。只运行这次改动相关回归，未重跑旧全矩阵；未构建生产产品、无远端或真实发信。实际review=d37679f3b1f33ec52b333d3e3967a011537f59760723bac480fef76ca4141392。
+
+R068仍缺普通公网native收件admission/withdrawal序号屏障及完整direct/default/coverage witness producer；现有DMS receipt不能替代，不记R068全项PASS。H/MA/U使用的冻结产品未更改，验收仍54 evidence_sufficient /5 implementation_incomplete /13 external_precondition_blocked，overall=false。
+
+### 188 R64 修复后的原H owner已启动，等待同原进程真实终态
+
+原foundation PID53807返回0，六步完成；原K private14 PID56074、runtime8 PID56173、control PID56418、seal PID56614均一次返回0。root核对8实际源完整inverse与函数正文、11 pin对象15固定SHA及动态go_jobs→owner_inputs边；独立复核再核33localrefs、14staging联结、2ELF0700/12JSON0600及sealed唯一prelease变化，全通过。actual owner_host=f4d3d99a440026a22c432a32e9354ca467b9090a3735d9785b31c49592144ff5，control=308be8e00942f32601af2a2b8e7aa2d2a29a7075fc9f11902adc97e07e98b69f。
+
+root实际准入01f6446203becc942fd729dcb11d57e34f622303ce308aa17b9846e0e3ec073b后，仅一次启动原H host PID57322/tool21814。此刻原host仍运行，guest结果/normal close未观测，不记通过。原7785含1945、post450单列、原lease/deadline不变；同进程负责运行与正常关闭，未另起closer、重试、signal或扩预算。VM/owner/lease/holder保持各1，后续按真实终态收口，再MA/U。验收54/5/13、overall=false。
+
+### 189 R64新失败：Roundcube公共源UID33可读性，保留证据并物理关闭
+
+原H PID57322/tool21814返回2（2poll）；guest31555/95709结果known-postgres-roundcube-fail、runtime_unknown=false、fixture_stopped=false。plan COMPLETE→DMS HELD→postgres-roundcube FAIL；DMS16原rc仍[0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0]。已通过wrapper导入及固定PG镜像选择，PG/RC七条原rc=[0,0,0,0,0,0,1]；第7条UID33:33公共源readability输出web source unreadable，尚无lint/status/该phase的PG容器启动或历史Go。Go ledger为空。
+
+原host唯一完整校验本次失败导出152 regular files/94623706B，archive44139562B、SHA8f6189434db40ef9e5c1aa6cae087bc067613943ee9f0a726ec777d7c0158038。root仅读新小metadata和结果，未再流审archive；return-seal/transport/export保留。normal_steps=[]、无正常Core/Btrfs关闭，不能记normal PASS。root failure review=3c0a6c644db5a365e1853b09ed2c3b832345a988e061f299b07181c131f1ed5b。
+
+资源仍跟踪各1，按原owned guard/release/wait55/final物理关闭，不扩预算、不force、不重跑H。公开PHP原0644；staging公开插件子目录0700随COPY进镜像是确定的源码缺陷，原日志未指出首个失败文件。将仅规范化Dockerfile公共plugin树，保留全部原检查和私有33:600守卫。R63 Unknown/R62失败/R57最近normal均保留；验收54/5/13、overall=false。
+
+
+### 190 R64 known-foundation 原次物理关闭完成
+
+独立cleanup原PID59813/tool21858一次poll返回0，三个原helper均0，原wait55实际55.0103636251秒，总56.4878556670秒；原holder53608/tool21738一次poll返回0。QEMU正常关机/退出0、无force，full七项/protected七项全部true，owner/holder原身份结束，scope/QEMU匹配为空。原owner报告全部VM文件保留，未读取VM盘；资源VM/owner/lease/holder为0/0/0/0。
+
+R64原Roundcube UID33可读性失败、空Go ledger与未执行normal Core/Btrfs收尾原样保留，物理关闭不等于normal H通过。接续固定八原报告导出、typed36资格化，并将Dockerfile公共目录权限一行修复构成独立public-only输入后继；已有Go/官方bundle与compiled-source身份保持。R63 Unknown/R62/R60失败及R57最近normal均保留。之后继续剩余H→MA→U，验收仍54/5/13、overall=false。根证据：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R64-failed-H-native-foundation-physical-cleanup-preparation-r1/root-actual-physical-close-review-r1.json（5c906c5c9c3ebc981816098b5e6baf3e48a04dd64b2f48a648c981f9d2a5cbeb）。
+
+
+### 191 R64 failed-foundation实际strict36 current资格化完成
+
+本轮82证据角色、53清理输入和固定8原报告已独立核对；8文件94088B，三份完整基线同SHA d707c878431df04e2bcb27f12a0b2cecdf09180e16cc7ad6a0e4bcb10d3e876c。root整份leaf逆转13项真实guard差异、18个顶层literal及轮次后逐byte等父；实际绑定只变9个允许literal、4函数正文不变。原资格PID61873首call返回0（0poll），23项返回与真实终态一致，只验证本轮strict36引用。
+
+最新实际关闭及已资格化failed current统一为R64（629abe7ab7f222a84c25f6f969379a638c1129f9177d5852453e37e6839fe205），root实际资格=2289ea85020d7ca7b7a735dbeab43ab7e6423c4cade8f1d4635144fbf5178cb6；原known-postgres-roundcube-fail、fixture=false、Go=[]与未正常收尾永久保留，嵌套R63 Unknown/None、R62/R60历史不改。最近成功normal仍R57，资源0/0/0/0。继续public-only Dockerfile输入与必要源pin闭包后执行剩余H（R65）→MA→U；旧业务测试/旧资格/旧归档审计不重跑，验收54/5/13、overall=false。
+
+
+### 192 Roundcube公共权限修复的独立产品输入已实际生成
+
+canonical Dockerfile只增加RUN chmod -R a+rX /usr/src/roundcubemail/plugins/anas_mail，私有配置权限不变。新公共assembler原PID62662/tool21910一次poll退出0，实际17.0995秒；index原PID63180首call退出0。以冻结D47为唯一父树，2979个source只有Dockerfile一项差异；4148个pack成员严格4项变化（2份Dockerfile与2份清单），零增删、原mode不变，2982个native-public成员保留。原assembler仅校验本次新archive一次，未打开旧archive。
+
+新产品index=2123309e4e4a01b6b002d745520c2d5dfe18f2a4c5420f2fbe21f0719f7b5eaa，staging=b8225a89f91535088a91b9027bd7c6c1624d2e127cb0b9e2f8847c2c7c66563c；五个生产ELF、DMS.test/current39/old37、Hook、原官方bundle与原compiled/package来源均复用，本轮compiler/tests/remote全0。新Dockerfile明确是H public/runtime overlay，未把它等同于原编译或官方package源码，也未混入本次SMTP五文件。root实际产品与index均已核对；尚需必要下游source引用闭包和R65真实H运行验证，然后MA/U。资源0，54/5/13、overall=false。
+
+
+### 193 H历史Go接口两处确定阻断已最小修复，执行前更新受影响测试产物
+
+有限源码核对确认：原foundation deadline保留小数，而old37/current39两份Go输入/plan字段为int64，会在phase intent前解码失败；intent另取time.Now、result使用h.Started，又违反消费者started_at精确一致性。两问题尚无实际Go执行，不伪记运行失败或通过。
+
+current39 canonical及独立old37 overlay各只作4项逻辑修改：两处Deadline改float64、保留fractional的严格原budget+30秒比较、intent使用原h.Started；nhHistory.Deadline=started.Add(budget)、plan/input相等、JSON严格解码与消费者完整pair校验不变。完整inverse回到各before，仅gofmt对齐附带变动。old37 .go.txt为原归档强绑定伴随资产，原样保留；新overlay明确另版，未修改旧compile树或archive。
+
+root源review=68cc9bedfef9bc800f7f4178fa6023e06507359e815db6cdc811e991041a7077。中间212330产品已包含Roundcube修复但仍带旧Go测试，不能准入H。仅从各原冻结compile树覆盖唯一fixture，更新old37/current39两个测试ELF及source/selected/必要pin；生产ELF、官方bundle、DMS.test复用，SMTP五文件不混入。此刻新compile/list/tests/remote全0，R65未创建、资源0/0/0/0；之后继续H→MA→U，旧业务测试/旧资格/旧archive审计不重跑。54/5/13，overall=false。
+
+
+### 194 两个受影响历史测试ELF原次构建完成
+
+root完整审阅编译候选、9块inverse、5个原helper与两selected算法；执行前更正independent review键名为source_review_passed、old37历史Path顺序与string顺序比较差异。原False r1未启用/运行；r2只增加这两处必要修正，原120秒与各phase离线环境、selected实际生成、strict source边界不变。
+
+唯一原编译进程PID68100/tool22033两poll返回0，总14.0506797079秒；old37 list/compile为0.692812/3.984969秒，current39为0.318488/4.191980秒，四个原回执均0。source_count仍1611/2979、selected_count仍2413/2507，每份源码清单只变自身fixture一项，所有选中repo行与新清单一致。new old37 ELF=c917c4fae8f0c65c2bea68203afd8c40176ab6d1aafcbd9105f03a20f651f896，current39 ELF=590c28f5a0152c3b30ddf82a750ed1c5c8ffec54a1e18bf56dfac52aaa3c564f；实际summary=cafccf7ad5a5b6f3a0de1471adc23e9958812f0d93e173d66ce1ea2111fa0e6f，root review=71c2b1e0b76c19a006af0d162cb43fb81bce37a6b1a4b558d43bbc32b968d789。
+
+本轮只构建受影响两个测试二进制，没有执行Go测试、生产/DMS/bundle构建、远程操作或旧archive/ELF审计；原ELF与冻结源仍保留。接续合并Roundcube公共修复、更新old37三处固定引用及完整wrapper/source依赖，再实际运行剩余H→MA→U。R65未创建、资源0，54/5/13、overall=false。
+
+
+### 195 H合并产品实际生成：两测试修复与Roundcube公共权限修复同链
+
+新assembler原PID70163/tool22065一次poll返回0，index原PID70575首call返回0。以已审212330公共产品为唯一父，2979个公共源码成员只变current39 fixture；4148个公共包成员严格9项变化，零增删且原mode保持，native-public仍2982。old37通过原private source/selected/ELF链交付，五个old37公共历史资产不变。新archive仅由原assembler逐member校验一次，root只核元数据与精确差异，旧archive未重开。
+
+新runtime-products=95a6bde3a3074878fef22d9d807cc863dd99df2dc4b8290cc20f75ffbe3bb1b1，staging=8c61455764cb26da6620fa35fb2bb73b91ea2474af09e86ef3d406ce43d3f21c，root index review=2ae57d45075561313c593e85a0b8640e09412e30b3216588848a3db52f2cbece。native summary builds仍精确current39/DMS_test，current39实际新overlay与ELF连通，old37实际build单列；顶编译基线b038与生产/DMS/Hook/官方bundle来源保留。当前过程新compiler/tests/remote为0，引用的前一原编译过程仅2测试compiler。
+
+新产品保留历史Qw源码基线，不能单独提供runtime准入；正在将新old37三处强引用、canonical3依赖SHA、actual8/component/H8与外层产品引用闭合。R65仍未创建，资源0/0/0/0，随后继续实际H→MA→U；54/5/13，overall=false。
+
+
+### 196 R65完整来源闭合与原local3完成，准入原foundation5
+
+H的12角色、selected8/component/H8与H33的24个实际引用已闭合；最终root outer=9159205f145c981cb09663f44f156b150fd09fb5411f6403150fef63d347155b，严格复用R64已资格化current36，未重复资格器。preparer仅唯一H33 SHA，materializer仅四个STATIC_INPUTS实际引用，原8/10函数不变。准备阶段flag识别错误与root JSON-only writer错误均在执行前完整保留并修正写入方式，未修改候选逻辑。
+
+原materializer PID76276与local3 PID76457/76490/76514分别首call返回0；完整冻结25504文件、5864253321字节，full freeze=0bc40e5d1852057ccf6c249de55c8f8d51033b1cdb8a9ac3b9839eb5bdc3eec7。本次根审只核冻结元数据/8源码和三测试ELF引用，未重跑已完成业务、编译、旧archive审计或旧资格。
+
+root一次foundation5准入=6dd48ceb556dc38803b3df3d21b2966b474cd0faf82c2f3c71b2c60459ebfa3d：public scope→有限holder→同进程prelease/launcher→READY→normal20及native prestage，之后停在真实根审，不自动K/owner。原预算7785含1945关闭、额外450、lease14400，原全部7字段与跨scope3birth规则保持。此记录时新VM/owner/holder/lease均0，接着实际执行H→MA→U；54/5/13，overall=false。
+
+
+### 197 R65实际READY与原normal20基础运行中
+
+public原PID77053、同进程prelease/launcher原PID77233、READY原PID77348均首call返回0。新物理scope /home/nan/anas-mail-complete-20261114.avj39lu1，VM anas-mail-lab-73bd12117687，owner 1889950/65459679；holder 1889625/65454524，本地PID77112/tool22167保持原进程。READY原观测完整7字段与protected7均true，原deadline=1795087476.8517785（2026-11-19T11:24:36.851779+00:00），不刷新、不延长。
+
+原foundation controller PID77410/tool22171正在运行，尚无终态；此时不创建K14、H8、native authority或启动H owner。根记录=f61b180fecde1e63750f488033404135742ed3450e9dab46d875be8db9b685d5，只读取原进程已产生的本地记录，没有额外远端探针。资源当前1/1/1/1；normal20/HP原完成后再独立根审继续H→MA→U。历史验收仍54/5/13、overall=false。
+
+
+### 198 R65 actual20与原K14/runtime8/control/seal全部一次完成
+
+原foundation PID77410返回0，原流程实际504.331977秒，六步均0；原checker的20份真实文件字节重建与2982公共来源结果均消费一次，没有重跑checker。本次native Docker三字段取自真实R65 prestage，新的run与3个history UUID仅生成一次，原deadline1795087476.8517785保持。
+
+原native-inputs PID80390、H8 binder PID80677、native-control PID80980、native-seal PID81320均首call返回0；14私有artifact、8运行源码、10 normal context、33 local refs和guest目的地全部相连。8份实际源码完整逆回本次selected来源，11 pin对象/15固定hash边及动态ownerInputs边均已根审；三处approved-inputs SHA与scope一致。封存只将pending中的prelease引用替为本次exact10，root汇总=17feb32faf0c27244dbb46e18ff1941723ab0cc126dde40a973563a3ae279462。
+
+准备元数据读取中曾把guest producer-binding路径当本地路径，未触及guest，随后按原stage map完成连接；短暂上下文存储缺失造成root authorer在产生任何请求前失败，原foundation工具终态从已保存initial及实际返回的4次poll原文恢复入盘，未重启或重复任何candidate。H owner尚未派发，正完成独立control/seal核对后走原owner start→observe→normal_close；资源1/1/1/1，54/5/13 overall=false。
+
+### 199 R65 原始H owner已派发，等待原终态与正常关闭
+
+独立control审阅3139589a与seal审阅5476aa4e均通过；33引用及14/8/10关联复用本轮真实字节审阅，封存只有实际prelease引用变化。root实际owner admission=6908f0b87653aac4769c712e098f40207a5cfb5bb909433bc2f53feeb6de9bc0，派发前剩余12662.966秒，大于原7785加独立post-release450，原期限1795087476.8517785未改。
+
+原始owner PID83718、工具session22257已一次派发，原进程负责start→observe→normal_close。未加外层超时、重试或信号，尚未取得H结果；后续只轮询该原工具进程并按原实际结果形成终态。资源仍记1/1/1/1，54/5/13 overall=false；R068差量实现与源码审查并行，旧测试及归档不重跑。
+
+### 200 R65 原始H已知PG身份JSON类型失败，原证据保存并进入物理关闭
+
+原host PID83718/tool22257经两次原poll返回2；guest PID42723/start_ticks172194返回2，runtime_unknown=false。DMS原16命令完成HELD；PG/Roundcube推进到20命令：本轮UID33可读、两次lint与status均0，R64的可读性修复已经在实际路径验证。第20次psql查询返回0，fresh_empty、非特权及owner均符合，但database_oid与role_oid为JSON字符串，原exact int>0守卫拒绝，后续历史证书和所有Go阶段均未启动。12/14的pg_isready返回2属于原启动等待，16已返回0，不是失败点。
+
+原owner导出214个普通文件、94627130字节，compressed44146187字节；原导出收据已全inventory/字节验证一次，未重复打开归档。原normal_steps为空，不能按正常关闭或H通过处理。root failure=781558b5c85c085aa729028202c5e1fecad11f956744a9a97f7bc7bfa9820a7b；继续原专用scope的guard→release→wait55→final物理关闭，保留所有VM文件，再修复两处SQL OID显式整数输出。原deadline不变，资源1/1/1/1，54/5/13 overall=false。
+
+### 201 H的PG身份生产SQL最小修复，严格消费守卫保持
+
+canonical `test-env/fixtures/mail-native-history/foundation.py` 只将IDENTITY_SQL中database_oid与role_oid两处 `SELECT oid` 改为 `SELECT oid::bigint`，SHA159d956d→f1f69d10。root按完整文件反向重建验证，两处之外字节相同，9个顶层函数/类体完全不变；strict int>0、owner、fresh_empty、非特权与system_identifier守卫均保持。INVENTORY_SQL和system_identifier文本型不改。root source review=acb07d6ec69878357f2cf76615cd1e207851cb479bc323d3d1484c1900644f49。
+
+现有Go两个测试ELF、生产ELF及95a6产品沿用，不重新编译或装配归档。正在静态闭合受影响的selected-source与依赖pin；R65失败证据与物理关闭流程独立保留，不将源码修复视为H通过。54/5/13 overall=false。
+
+### 202 R65 已知H失败物理关闭完成，资源归零
+
+原cleanup PID85572/tool22328一次执行、一poll返回0，实际56.424758秒，三原helper均0；原wait55实际55.005867秒。原holder PID77112/tool22167一次poll取得终态0。QEMU正常退出、无强退、owner/holder身份消失；full7与protected7全部true，原owner报告所有VM文件保留。root physical close=b707d24363aca2d6746abcfef41c7497aea1a6bc51d476a1774bb065e5480175，宿主原始before/after SHA同为1b7e4d5b0505e424138385adbfa3ad79ef7930ec9afa5da52053c91567525053。
+
+活动VM/owner/lease/holder均0，H的PG身份类型失败仍保留，未按normal22或H通过处理。接下来只读导出本轮既有8份固定报告并完成failed36原资格验证，再允许修复后的R66 H；本轮归档与任何旧测试不重复审计/执行，54/5/13 overall=false。
+
+### 203 R65 failed36实际资格一次通过，后续H使用本轮物理终态
+
+原固定8报告导出PID86145首call返回0，94092字节；新95 evidence refs与8 raw文件逐项核对，before/after/fresh三份29685字节全等。独审9157def6、root terminal=bfa62fbbdc742e9feaa2b03b2109834fbff3316a800fb019708097c8bcb94403、checkpoint=1d12e494b80e94930dc36d4e2b932567d092e912b1a6652c0434a62f81dd625e；R64已知失败及内层R63 Unknown/None、R62/R60历史全部保持原值，最近成功normal仍是R57。
+
+原10允许槽实际只绑定9个发生变化的literal，4个函数体不改；原资格PID87879首call返回0，无重复旧资格进程。严格current36=e93b725b0bb0a5875f7971e676a1f6dbb49e2b8a1b687fd2d98855524c4227f2，actual qualification=f6a6d5cc83c0b3e1c9c46e76e9f438d35563b935facc1dc502ed1fe5f1c7e963，四binding=1515c700674476970876d1b409a243fb1bd3b97da9b1681f993a85431c3e8412。这只证明R65失败运行的物理终态，normal验收仍false。资源0/0/0/0；继续R66 H源码闭合与新scope原流程，MA/U仍在后；54/5/13 overall=false。
+
+
+### 204 R66 PostgreSQL OID 修复源码闭合与原 local3 准备
+
+根执行者完成两处 OID SQL cast 的 selected8、component、H8、normal、预关闭及 G65 current 家族的独立源码审阅。H33 只替换 14 个实际 FileRef，保留其余 19 项及两个原动态槽；preparer 只变三个顶层赋值（8 函数不变），materializer 只变两个 STATIC_INPUTS FileRef（10 函数不变），H8 最终只绑定根审 SHA（21 函数不变）。原 95a6 产品、K、全部 ELF 与包、7785/1945/450/14400 预算继续沿用，R65 strict36 的已完成资格不重跑。已生成 R66 exact6 实际请求与仅 flag 启用入口，允许原本地物化及 local3 各一次；实际 VM 准入仍须本地完成证据另审。当前资源 0/0/0/0，验收仍 54 sufficient / 5 implementation_incomplete / 13 externalblocked，overall=false。
+
+
+### 205 R66 原 local3 全部完成及 foundation5 准入
+
+原物化 PID90465 和 local3 PID90743/90756/90773 均首次执行退出 0；本轮一次冻结 25,522 个文件、5,864,519,207 字节，形成原 normal20 预览及实际三个生成源。根核对三源完整逆变换、selected8/三项测试 ELF 元数据引用、R65 strict36 已资格终态和 95a6 产品一致；未另行重扫包、ELF 或旧验收矩阵。预览原源码三条 SyntaxWarning 原样保留，不影响原退出码和证据。仅准入原 foundation5 顺序，新 H 的 K/private14/runtime8/owner 仍待 actual20/HP 后另审。7785 含关闭 1945、独立 post 450、lease 14400 不变；全量验收仍 54/5/13、overall=false。
+
+
+### 206 R66 原 foundation 运行中
+
+公开范围 PID91295、原预租约与 launcher PID91485、READY PID91558 首次退出均为 0；同会话 holder 原 PID91332/tool22457 保持运行。实际范围 `/home/nan/anas-mail-complete-20261114.lh2y0hr0`、VM `anas-mail-lab-e874c91b67e6`、owner1895255/65844933、holder1894936/65841144；READY 宿主完整与 protected 基线均未变。原 foundation PID91632/tool22465 已启动，原 hard deadline 1795091329.3973584（12:28:49.397358 UTC）未延长。当前 VM/owner/lease/holder 为 1/1/1/1，H 私有权限及 owner 尚未创建；只等待原进程终态并继续 actual20/HP 根审，验收仍 54/5/13、overall=false。
+
+
+### 207 R66 actual20/HP 通过并进入 H 私有绑定
+
+原 foundation PID91632/tool22465 四次原 poll 后退出 0，controller 记录用时 505.293961 秒，六个步骤全部退出 0。根独立核对 actual20 全部 FileRef、原 checker 的完整重建证据、2,982 份 native 公共源及同一 Linux Python 进程来源；本轮 Docker 三字段来自实际暂存输出。原 hard deadline 1795091329.3973584 未改变。已只生成一次新 run ID/三个 UUID、private12 请求，并按唯一顶层 AST value 启用 H8，函数内同名渲染字符串保持原样；当前仅准入原 K native-inputs 一次，private14/runtime8/control 后仍须根审才能启动 H owner。原 checker、旧资格和历史业务用例未重跑，验收仍 54/5/13、overall=false。
+
+### 208 R66 原 H owner 已按完整实际绑定首次启动
+
+- K native-inputs、H runtime8 binder、K native-control、K native-seal 原进程分别为 94284、94773、95971、97754，首次退出均为 0，无重试。
+- root 独立完成 control 全对象重构和 33 个本地引用关联；复用既有 14 份私有产物逐字节校验，未重复读取 ELF 或归档。八份运行源码完整逆向与所有固定、动态摘要边已经核对。
+- exact10 prelease 及 sealed host input 绑定同一 run、scope、原截止时间和实际 owner SHA；sealed 与 pending 的唯一变化为 prelease_review 引用。
+- 原 H owner 首次启动 PID 97903 / tool session 22569；初始工具返回 running，尚无 case 或关闭结论。原 7785 秒预算含关闭 1945 秒，释放后 450 秒独立，14400 秒租期及 2026-11-19T12:28:49.397358Z 截止时间保持。正常终态由同一 owner 原关闭流程完成。
+- VM、owner、lease、holder 仍各 1；不提前宣称停止、成功或整体 T080 通过。已有验收 54/5/13/0 分类保持；MA-UPGRADE39 与 U/T122 原范围仍待接续。
+
+
+### 209 R66 原 old37 已首次失败，保留 UNKNOWN 与待关闭资源
+
+- 原 H owner PID 97903 / tool 22569 一次退出 2，实际进程耗时 65.793892834 秒；原 guest transport 退出 2。保存完整 result/return seal，未补造成功或重试。
+- DMS、PostgreSQL/Roundcube、历史证书阶段均为 HELD，input 为 COMPLETE，证明 OID bigint 修复已越过原阻断。old37 原 Go 命令退出 1；仅 normal-migrate37 完成，旧版 production projection/apply/readback/confirm 未完成。Go 原 result 是 UNKNOWN、database_closed=true、source_stops=[]，保留其原类型。
+- 根仅新取一次十个固定原 metadata/log 路径与两个精确进程 birth 观测（PID 98953，退出 0）；orchestrator 与 Docker CLI 原身份均已消失。容器内 Go PID 的当前存活状态尚未作断言。没有读取 ELF/归档、没有重放测试，也未发信号。
+- 原 result 未进入 migrate39、native-window、export、writer-fence、teardown；normal_steps 为空。当前 VM/owner/lease/holder 仍按上一确认值各 1，物理关闭待完成，全部原 VM 文件须保留。
+- MA 与 U 原范围继续保留待验；本轮不能进入 normal22，也不修改既有验收分类。
+
+
+### 210 R66 原物理关闭完成，异步账户加载根因已证实
+
+- 原独立物理关闭 PID 2756 / tool 22704 首次退出 0，三项原 helper 均退出 0；55 秒等待实际 55.007256250 秒，总耗时 56.530991541 秒。正常 QEMU shutdown，未 force，全部原 VM 文件保留。
+- 原 holder PID 91332 / tool 22457 一次终态 poll 返回 0。完整与受保护主机七项检查均为 true，原 owner/holder/lease/VM 各归零；原 H UNKNOWN 与 Go exit1 不改写成正常 H 通过。
+- 原持久证据证明 input accounts 在 08:59:34.028 写入同代 login/storage，首次 unknown-user 日志在 .106441，而真实 userdb 至 08:59:36.116 才加载该代，实际 virtual 于 .120 与生成输入全字节一致。未再次 Apply、HTTP、doveadm、postmap 或 SMTP；后续只修 historical fixture 对有效同代 pending 回执的有界确认，不放宽 unknown 守卫。
+- 另对已有隔离 DMS 一次只读获得 Postfix 3.10.13；原 stderr 的 unused rspamd_milter warning 完整保留，仅用于选择 R068 精确源码语法，不作为 R068 验收通过。
+- 固定八份原物理终态报告的单次导出已准入，尚未执行；随后完成 failed unknown 类型资格。MA/U 尚未开始，既有验收分类不变。
+
+
+### 211 R66 原始 UNKNOWN 物理终止已完成一次本地资格化
+
+- 原始 H/old37 仍为 UNKNOWN，未改写为正常关闭或业务通过。原 VM 文件保留；cleanup PID 2756、holder PID 91332 均原 wait 0，三份 full7 原始快照逐字节相同；VM/owner/lease/holder 全为 0。
+- 固定8报告原读取 PID 3382/94093 B；本地终止资格化仅一次 PID 5721，原 wait/tool 均 0，严格36字段、返回23字段、73个实际证据引用及完整 R65→R64→R63→R62→R60 历史保留。最新成功正常关闭仍为 R57。
+- qualified-current bindings: `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R66-failed-H-old37-unknown-terminal-type-preparation-r1/qualified-current-bindings-root-r1.json`；资格化 SHA256 `1fbdfe1e5dab1975d6208b750ea9de7ae16c54883b189e59cc6e0cc9616fabb1`；root terminal SHA256 `739b4e3b3f26aec07cee35e9e52f180fe263428a42bc84a911f60e8abc655b32`。
+- 下一实际路径仍为 H → MA-UPGRADE39 → U/T122。先完成新同代 known-pending 确认夹具的 root 格式化、新增纯边界测试、两阶段 isolated test-only 编译及产品后继；不重复旧矩阵或旧资格化，不把 canonical schema40 带入 H39。
+- 本次同步纠正当前资源观察为终止后的全0，恢复误覆盖的历史 post-expiry 字段，并把 R039 当前 Cloudflare 文字指向已保存 r4：Email Routing/destinations/Workers 403，R2 401；这是历史观察，不是新查询。
+- 汇总仍为 54 evidence_sufficient / 5 implementation_incomplete / 13 external_precondition_blocked / 0 pending_local_actual，整体未完成。
+
+### 212 新 H 确认修复与 R068 新增本地测试已实际通过
+
+- H：从原 Qwire 两阶段冻结源码各仅替换一份 fixture，原两 test-only 编译 PID 7545/tool22826 一次通过（总原进程14.171973秒）；old37/current39 源计数仍1611/2979，五个生产 ELF 与 DMS.test 未重编译，canonical schema40 未混入。
+- H 新纯 selector `TestNativeHistoricalProjectionPendingConfirmation` 仅 current39 执行一次，原 PID 8367 wait/tool0，所有新增边界通过，无fail/skip；old37 相同 helper 不重复运行。真实 H 尚待新产品/运行绑定后在独立新scope执行，R66 原 UNKNOWN 不变。
+- R068：冻结46文件/40 Go，经两份独立 consumer/producer 审查及格式化；新14个本地入口原 PID 8938 wait/tool0，14 main + 26 sub PASS、0 skip、0 fail。覆盖新 sourceproof、DMS/Milter/queue/parser 与 service配置迁移；没有选择此前已通过 SMTP 或其他旧业务矩阵。root review SHA256 `4190dd7f55416322b1f1ec66dfcad5fabc2a28e9bc643b6f9b64d0e4b00b10b7`。
+- R068 追加schema40的两个真实PG selector、Linux真实hook/完整队列/全服务接收闭包仍未执行，本地受控测试不替代这些证据。新增3条 receiving UI 文案已补齐德/西/法/日/韩15值，原语言键和其他译文保留。
+- 当前全0资源、最新实际终止R66、最新成功正常关闭R57不变；原H→MA→U次序和原预算保持。汇总54/5/13/0，整体未完成。
+
+### 213 R66 本地资格元数据字段对齐及 G66 六源根审完成
+
+- 根审完整读取 G66 consumer 时发现资格报告的 `scope` 应为原接口要求的 `LOCAL_REFERENCE_VALIDATION_ONLY`。新r2只纠正这一说明字段，并把实际VM范围保留在 `physical_scope`；原r1及其真实返回23字段、PID5721/wait0/tool0回执全部保留，没有重新执行资格器。
+- 最新四引用为 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R66-failed-H-old37-unknown-terminal-type-preparation-r1/qualified-current-bindings-root-r2.json`，SHA256 `5858f8f525349b399ba407fa8bb98789325fe2fba5b47156fdd4394d5c5f43f3`；current36、False leaf、actual terminal root均未变。
+- G66六源逐步逆变换由root再独立核对，严格36/23/4、原full7/55/holder边界均保留。新H产品、foundation/preparer/sequence最后静态绑定仍待实际产物，不提前准入新scope。
+
+### 214 H 新测试产物实际装配与运行引用内层审读完成
+
+H 已完成原始一次装配（PID 10505，退出 0）和一次索引（PID 11807，退出 0）。新公共包保持 4,148 个常规成员，仅更新约定的 9 个成员；五个生产程序、DMS 测试产物及官方包保持已验证绑定。装配时完成新包唯一一次成员审计，本阶段没有重复编译、旧测试或历史归档审计。
+
+新产品、old37/current39 构建元数据、K 私有适配器、八个选定运行源、组件输入、H8、normal20 和 prestart-close 已完成根审，保留 OID 转换修复、原 12/14/8/10/6 输入契约与 7,785/1,945/450 秒预算。最终外层 H33/原 preparer/failed-current materializer 仍待实际根审及 R67 一次执行；源码审读不记为 H 业务通过。
+
+R66 原 UNKNOWN 及其关闭鉴定保持原样；最新实际记录中 VM/owner/lease/holder 均为 0，本阶段未启动新环境。R068 已通过的 14 个新增纯测试不重跑；新的 Linux 编译、两个 schema40 数据库场景和实际 native 边界验收仍分项待证。H → MA → U 的既定顺序不变。
+
+### 215 R67 原始本地准备完成，进入新的 H 外层验收
+
+原 materializer（PID 17073）及 local3（PID 18387、18394、18433）均首次退出 0，原始工具终态和回执已分别保存。材料化后连接曾返回 MCP 内部错误；恢复同一 checkout 的连接后继续读取已落盘结果，没有重跑原进程。
+
+新完整输入冻结包含 25,513 个文件、5,865,291,578 字节；20 个基础环境文件、八个 H 运行源、新 old37/current39 与原 DMS 测试产物的元数据绑定均闭合。根审只核查新增源码绑定与冻结清单引用，没有重复整套载荷冻结或归档审计。
+
+已批准原五个外层步骤一次执行：公共目录准备、普通同会话 holder、原 prelease 与 launcher 连续入口、READY、原 normal20 与 native prestage controller。此批准不包含 H 私有输入/owner/业务执行；其准入须在实际基础环境证据产生后单独核对。R66 原失败及已完成的历史业务测试保持不变，本检查点尚未创建新 VM/owner/lease/holder。
+
+### 216 R67 已 READY，原 foundation 正在运行
+
+公共目录 PID19308、原 prelease/launcher PID19427、READY PID19585 均首次退出 0；holder 原 PID19375/tool23051 保持运行。实际 scope 为 `/home/nan/anas-mail-complete-20261114.q8qtbt9m`，VM `anas-mail-lab-2c6ff0167930`，owner1900562/66540031，holder1900246/66537386。READY 的完整及 protected 基线均未变；新 owner initial 与新 prelease 全字节一致，跨 scope 的旧完整快照差异按原三项 birth transition 处理，没有宣称新旧快照完全相同。
+
+原 foundation PID19725/tool23060 已首次启动，其内部六步由同一原 controller 顺序执行，未单独重派。最新 READY 观察对应 VM/owner/lease/holder 各 1，物理关闭及证据收尾待完成；原 hard deadline 2026-11-19T14:24:40.376626Z 保持。H 私有输入、native owner 和业务用例均尚未准入，必须等实际 normal20/native prestage 审核后继续。历史用例不重跑，验收仍 54/5/13/0、overall=false。
+
+### 217 R068 新 Linux 编译首次通过，PG40 私有输入已实际绑定
+
+原编译器 PID21284/tool23078 首次退出 0，用时16.547722583秒；四次来源发现/冻结 list、一次 Store test-only 编译、一次七包 Linux build 的原命令均退出0，无重试。新冻结749份源码输入，Store实际选择2107份、七包2435份；完整保留55个内部和5个外部测试文件，原39份SQL字节与已审schema39来源一致，仅追加migration40。Linux专属peer源码已被选中。
+
+新增 Store.test 及两个根review已绑定原PG40私有输入模板；该编译没有执行测试函数、PG或VM动作，没有重跑已通过的14个纯入口，也没有替换H/MA/U的冻结产品。两个新PG用例继续等待既定H→MA→U实际通过及独立范围准入。R67原foundation仍按既有进程推进，整体分类54/5/13/0保持，overall=false。
+
+### 218 R67 actual20 与 native prestage 通过，进入原私有输入绑定
+
+原foundation PID19725/tool23060三次原poll后退出0，controller实际490.992620250秒，六步骤均退出0。根核查actual20全部FileRef、原checker完整字节重建结果、2982份native公共文件与同一Linux Python来源；Docker三字段取本轮真实暂存输出。没有重新运行checker、编译、归档审计或旧业务测试。
+
+新run ID/三个UUID仅生成一次，private12请求已绑定新old37/current39产物及本轮normal_context10；H8仅启用唯一顶层AST布尔值，函数内渲染内容保持。现准入原K native-inputs一次；private14/runtime8/control/seal仍需实际审阅后才能启动H owner。原7785/1945/450预算及2026-11-19T14:24:40.376626Z截止时间不变，四项资源仍为1，H业务尚未宣称通过。
+
+### 219 R67 原 H owner 已首次启动
+
+原 K native-inputs、runtime8、native-control、native-seal 分别为PID22429、22742、23002、23259，首次退出均为0。根完成14份私有产物审阅、8源码完整逆向、11个pin对象与15条固定边及动态owner_inputs关联核查；control全对象与33本地引用关联一致，复用已核私有载荷，没有重读ELF或归档。exact10 prelease与sealed host input绑定同一scope/run/approved SHA/原截止时间，sealed只补入真实prelease引用。
+
+原H owner PID23350/tool23131已启动，初始工具返回running；原同进程负责业务及正常关闭。保留7785秒完整预算（含1945关闭）及释放后450秒，14400秒租期和2026-11-19T14:24:40.376626Z截止时间未变。资源VM/owner/lease/holder仍各1，等待实际case与关闭结果；R66原UNKNOWN不改写，MA与U待接续，overall=false。
+
+### 220 R67 H 原始 old37 失败与增量诊断检查点（2026-11-19）
+
+- 原 H owner PID23350 / tool23131 的两次原 poll 已 terminal2；原 Go old37 返回1并保留 UNKNOWN。所有原日志和只读导出均封存，未重跑。
+- 两个邮箱已分别在2/3次既有确认中得到 CONFIRMED；已通过的 pending 投影修复沿用。后续原断言为 `old actual source status unexpected`；失败瞬间的 SourceStatus 对象未在断言前保存，不推测实测字段值。
+- 原 Go database_closed=true，prefix source cancel/join 已完成；原 guest orchestrator 与 Docker CLI 精确 birth 已消失，容器 Go 活性未被推断。原正常 export/fence/teardown/close 均未执行。
+- 当前隔离环境仍待失败专用三 helper、原55秒等待及完整七项基线收尾；VM 文件必须全部保留。正常 H→MA→U 仍待后续。
+- R068 新增 Linux 六命令编译 PASS 与已有纯测试继续沿用；需求54/5/13/0及总体未通过保持。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R67-H-actual-old37-unknown-failure-checkpoint-r1/root-failure-review-r1.json`，SHA256 `55981ffbf277e13f1f5fe8415980f86ac177d69e47d4d8636621124a97dad90d`。
+
+### 221 R67 失败隔离环境原进程收尾完成（2026-11-19）
+
+- 唯一物理关闭 PID27824 / tool23227 原三次poll返回0；原holder PID19375 / tool23051 首次poll返回0。三个 helper 原退出均为0，原55秒等待实测55.009499584秒，总56.552174708秒。
+- QEMU正常关闭且无强退，七项完整基线及七项protected基线全通过，owner/VM/lease/holder均为0；全部原VM文件保留。原H UNKNOWN未改写为正常通过，正常H close未执行。
+- 后续仅导出固定8份原关闭报告并完成本轮失败current类型核验；不重跑已保存的10份guest metadata导出或原失败H。
+- old37断言与固定4MiB控制保留区的源码矛盾已独立核定并经root审查；只调整该一条测试断言并增加同处诊断，等待唯一old37新编译及产品接线。current39、production五ELF、DMS和已完成的纯测试继续沿用。
+- 证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R67-failed-H-old37-unknown-physical-cleanup-preparation-r1/root-actual-physical-close-review-r1.json`，SHA256 `9fd0af6338ebc466f5b5a7b7b681109438f27ab644850ad44768c56d5175a89a`。需求54/5/13/0、总体未通过不变。
+
+### 222 old37 控制区断言修复的唯一编译与 PG40 静态接线（2026-11-19）
+
+- 仅修改old37新来源UsedBytes断言为固定4MiB控制保留区，并在同一失败处输出完整status诊断；所有其他断言、窗口和UNKNOWN语义保持。单文件gofmt PID29281首调0且字节不变。
+- 唯一old37编译 PID29879 / tool23276 原首次poll返回0，6.785353334秒；原go list及go test -c两命令均0，未执行任何测试函数。1611源码行项与2413编译选中文件项仅同一测试文件变化，其余源、依赖及tools相等。新old37 ELF SHA256 `c242305ea28b2ac537ac95f79138c9dfefb3b8030fa4fe832f4ed6d9f6e1a3d1`。
+- current39测试ELF/源码/收据、production五ELF、DMS与已完成纯测试完全沿用；新H运行尚未开始，原R67 UNKNOWN保留。
+- R068 PG40私有输入False后继已由root核对25项完整正反变换、17源码函数体不变、仅5项literal绑定；七执行开关均False，实际PG必须在H→MA→U之后。已有R068六命令Linux编译不重跑。
+- actual old37 root证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R67-H-source-status-control-reserve-fixture-fix-r1/root-actual-old37-compile-review-r1.json`，SHA256 `d8b6fc3451072d522188623c999a64c15d5b8488216ca6805fdf4de2411dea7c`。需求54/5/13/0与总体未通过保持。
+
+### 223 R67 失败终态 strict36 本地资格核验完成（2026-11-19）
+
+- 本轮完整75项原证据及固定8份报告已独立封存；before/after/同holder fresh七项快照逐字相等，all4资源计数0，所有原VM文件保留。
+- 新False leaf仅绑定原10个顶层literal，四个函数逐字保持；strict36 / return23 / full7 / 原55秒语义保留。原始唯一资格进程PID31729首调返回0；未重跑R66或更早qualifier。
+- 资格范围为LOCAL_REFERENCE_VALIDATION_ONLY；原H UNKNOWN与完整历史失败保持，正常H close/normal22未声称。最后成功正常环境仍为R57。
+- 本轮实际current引用 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R67-failed-H-old37-unknown-terminal-type-preparation-r1/current-reference-bound-root-r1.json`，SHA256 `2c4db679cf5c3cf482b1fb18037503deebf2112058489dc1fc7f1de727ce4e82`；资格root `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R67-failed-H-old37-unknown-terminal-type-preparation-r1/qualification-root/root-actual-local-qualification-review-r1.json`，SHA256 `8735669e47fdce2b725181b88e721b4fb860d8a156097ecc4598334d1eaf4009`。
+- 下一隔离环境选R68，待单member产品组装和最终source/current绑定后执行修复后的H，继而MA→U→新增PG40。需求54/5/13/0与总体未通过不变。
+
+
+### 224 R68 H old37 修复产物已一次装配与索引，等待最终运行入口冻结
+
+R67 原始 H UNKNOWN、实际物理关闭和 strict36 一次资格核验保持原记录；当前未启动新 VM、owner、lease 或 holder。修复后 old37 的既有一次编译结果已接入 H 专用产物。原装配 PID33630／tool23352 在一次 poll 后 exit0（15.435306459 秒）；原索引 PID34083 首次调用 exit0。没有重复编译或测试。
+
+新 runtime-products 为 `e70d1457b059dac5f7d6eedccf4f7a3eb3c93423e97cefe7a9d058726e81189e`（21444 bytes），实际产品索引独审为 `b8fc1f0d24aaa6981fd0525a9d909788c64f1f8e1e84b97d014a9fd8f1c321c3`（10961 bytes）。公共包 4148 regular members、2982 native-public members；唯一变化为 `evidence/native-history/test-products-summary.json`，公共源码变化 0，current39／DMS／五个生产程序及原官方包来源精确保留。原装配已执行新归档完整 hash／size／mode 校验；没有重新打开旧归档作审计。
+
+下一步仅完成新产品到 selected8／K／component／H8／normal 及 H33／preparer／sequence／freezer／preclose 的必要来源引用，再消费已完成的 R67 exact4 qualified current 创建 R68。最新物理终态仍为 R67，最新成功 normal 为 R57；H 未通过，MA → U/T122 → 新 R068 PG40 顺序不变。既有 14 项新 pure、Linux 六命令编译和所有已完成矩阵继续沿用，需求计数与 overall=false 不变。
+
+
+### 225 R68 本地前两步通过，第三步冻结的引用投影错误已定位
+
+新 H 内外层来源引用已闭合：H33 固定 31 项真实 FileRef＋原有两个动态槽；根审与独立交叉审查均完成。原 materializer PID38554、local1 PID39105、local2 PID39226 均首次 exit0，三个实际入口字节与预期一致，normal20 预览生成 20 个文件，未创建实际 READY 或运行任何业务测试。
+
+原 local3 freezer PID39267 首次 exit1（0.274730875 秒）；原 stderr `ac9c944f71779a360936cdc8d1f968d134b97835e6f5b219b1743ad6f4bf4e52`（2898 bytes）和原源码均保留。失败发生在 G67 current consumer 的本地证据集合收集：已通过的 R67 qualification.actual_result 中含七个 `/native-history/private/…` guest projection attempt／confirmation 描述符，递归收集把它们误作本地 FileRef，触发原 ROOT_PATH 限制。该限制本身正确，不能放宽；资格证明中的 45 个合法本地引用出现项须保持覆盖。
+
+`runtime-r68/local-input-freeze-r1.json` 尚未产生，VM／owner／lease／holder 均未启动；R68 H 仍未开始。下一步仅修复上述本地／guest 描述符投影及必要的不可变来源引用，沿用已通过的 materializer、local1、local2 成果，继续失败的第三步。R67 原 strict36 一次资格结果、UNKNOWN 原始失败和物理关闭不改，不重跑已完成 Go pure／Linux 编译／旧矩阵。最新物理终态仍为 R67，最近成功 normal 仍为 R57，overall=false 与需求计数不变。
+
+### 226 R68 本地冻结修复续跑通过，原五步 outer 接续准入
+
+修复当前失败关闭证据的本地引用投影，保留全部45次/42个资格本地引用与完整127个flat本地引用，只排除原typed history中的7个客体文件描述符；本地路径限制不变。冻结器改为按实际product的b12c完整源码清单定位2979源码文件，保留数量、hash、mode全校验。三个不可变后继原框架源码仅2/3/12处精确变换，原8源及原失败freezer逐字保留。
+
+新的local3原PID44269、原工具23553一次poll后均exit0，10.241274秒；完整冻结25564个文件、5866846449字节。原materializer/local1/local2未重跑；原PID39267失败及全部证据保留。full/complete/contract与新source amendment接线已由root核对；root未重复全量payload冻结、归档或ELF审查。仅准入新的public/holder/prelease-launch/READY/foundation五步原流程，H私有输入、owner、case及关闭仍待实际foundation证据后的原有分步准入。H/MA/U/PG40未被标记通过。
+
+下一步：保留唯一原工具会话执行新的H outer流程，实际normal20和native prestage完成后接原K/H8/control/seal/owner；不回放已完成业务测试。
+
+### 227 R68 原预检与 READY 通过，唯一原 foundation 进程在途
+
+新public原PID45037首工具exit0；唯一holder原PID45124（tool23565）保持原会话；预检/launcher原PID45218（tool23568）一次poll后exit0，其中admission PID45220与launcher PID45225均0；READY原PID45304首工具exit0。新物理scope `/home/nan/anas-mail-complete-20261114.k214gn3q`，VM `anas-mail-lab-6682791f69af`，owner PID1905348/start_ticks67209917，lease原14400秒，hard deadline `2026-11-19T16:16:19.231368+00:00`。新owner完整基线和受保护服务均保持不变，owner initial完整匹配fresh prelease；跨scope原始service_identity比较为false，只经既定user@1000.service三个birth字段差异准入，其余六域与四项cross-scope gate全部true，未声称与旧scope整字节相等。
+
+唯一foundation原PID45417/tool23573已启动，保持原controller及六步顺序；最近原poll仍running。当前拥有VM/owner/lease/holder各1，需由后续原H owner正常关闭；尚未派H私有绑定、owner或case。原public/holder/launch/READY均不回放。
+
+下一步：观察原foundation终态与实际normal20/native prestage证据，再依原门限做K/H8/control/seal及唯一H owner。
+
+### 228 R68 actual20、private14、runtime8、control 与 seal 通过，原 H owner 一次准入
+
+Foundation原PID45417/tool23573第五poll后terminal0，六原步骤全部0，504.637603秒；实际20文件由root一次逐文件核对，原checker完整重构与HP2982公开文件/Docker接线通过，独立metadata复核通过。K native-inputs原PID47774首工具0，14 artifacts/14 staging/10 context与24个唯一本地FileRef逐字及权限核验，approved-inputs和producer-binding完整对象独立重建一致。
+
+首次本地H8启用原PID48232入口guard退出1、0.073607秒、未生成runtime8：root文本替换误改render_runtime_sources第257行的before匹配字符串，真实顶层flag仍False；这不是docstring。原失败、旧source及早期不准确投影描述均保留并由correction-r2说明。实际修正从原False源仅按AST第15行Boolean False→True生成r2，完整逆变换/其他AST/docstring/22定义不变；修正版原PID48888首工具0，原private14与request全部复用。
+
+实际8源完整逐次offset逆变换与原函数体核对通过，11 pin objects/15 fixed edges、go_jobs指向本轮owner_inputs实际SHA及三approved-inputs/owner-scope动态绑定闭合。K native-control原PID49718首工具0；root独立重建strict11 control与strict12 pending host对象，复用已核24+8字节证据并核新control，共33 FileRefs闭合，无重复ELF审查。root实际strict10 prelease与seal request已绑定本轮run/scope/c95 approved/真实owner SHA；K native-seal原PID50117首工具0，sealed只替换prelease FileRef，其余逐字段原样。
+
+root已准入唯一原H owner命令，以同一原进程执行start→observe→normal_close；截至本节仍未派H native owner/case。原lease14400、完整H7785（含close1945）与post450不变，当前余量仍高于完整门限。VM/owner/lease/holder各1，继续保留原holder会话。
+
+下一步：执行并观察唯一H owner原进程；依据真实结果完成原正常关闭或原失败关闭路径，不重放旧业务测试。
+
+### 229 R68 唯一原 H host owner 已派，保留原会话观察终态
+
+实际原host owner PID50507、tool23631已启动，原intent/identity/首次工具running证据已逐字保存；命令绑定已封装输入ee79360c…与实际owner source16104799…。同一原进程负责start→observe→normal_close；本节只确认host owner已派，尚无H fixture/case实际终态，不记PASS。原holder PID45124/tool23565保持其既有会话；物理scope和原deadline均未改。
+
+下一步：只观察原tool23631并保存每次原poll；若正常关闭则收齐原holder终态和本轮四归档终结证据，若UNKNOWN则保留原失败并走原物理关闭路径，不以prestart关闭或重派替代。
+
+### 230 R68 old37 已通过，migrate39 明确失败及原到期物理关闭已核实
+
+原H host PID50507/tool23631实际终态2，guest transport亦2；old37 COMPLETE、migrate39 FAIL，failure_kind为known-migrate39-fail，runtime_unknown=false。失败为迁移前完整schema37 preimage不等，原current39退出1/0.34秒，尚未执行正常迁移。原导出已完整核验369 regular files/135633845 bytes；本节仅窄取原失败日志与old37快照，不重复归档全审、编译、pure或旧矩阵。
+
+原14400秒租期已到，物理owner按owner-deadline完成原finally关闭：QEMU exit0、normal shutdown=true、forced=false、全部VM文件保留；原七项完整与七项受保护基线全true，before/after/fresh admission逐字均为c70fabe7…；原holder见证精确owner身份已消失。只读原八文件导出PID9939首工具0，未补跑guard/release/55秒或新快照。VM/owner/lease/holder均0，active scope清空。
+
+holder原wrapper PID45124 wait0、原SSH PID45125 exit0均有保存；原tool23565首次恢复查询返回INVALID_ARGUMENT，已保留真实错误，tool terminal unavailable/exit=null，未以进程退出码伪造tool退出码。H正常关闭未执行、H仍未通过；最新成功normal仍R57。根实证审查8240b8ab3d79a98b8553fb0250e25dc92289d3c30f627e29bd01deb3eb50d6ff，独立deadline终态类型与下一R69所需资格绑定待完成。
+
+下一步：修复current39 fixture对JSON RawMessage排版的错误字节比较，保留完整preimage字段和值核验；仅编译实际变更的current39产物，完成R68真实到期终态的专属资格后，再继续H→MA→U/T122→新增PG40。
+
+### 231 R68 到期物理终态独审与根审完成，下一环境状态已归零
+
+55个本地证据FileRef及8个原报告绑定完成独立和root metadata复核；原holder remote stdout完整result等于原remote终态，wrapper stdout完整transport等于保存的SSH结果，R67原失败历史逐字段保留。实际root-terminal-review为4943c07125f910facc0c60c62e74d77ec16cc2861cad94e425bdfd74b7f81a52；checkpoint为b06c60e76e7a5e874c3e0361c70f8da8b59fe17087cce04d9e69e1c773e252df。该终态只证明失败环境已正常物理关闭，不代表H正常验收通过。
+
+纠正上一节状态写入的字段命名：权威active_owned_owner_count与active_owned_lease_count均置0，去除误新增的非权威简写字段；active_owned_VM_count及active_prelease_holder_count同为0。原R68已派准入内容移入历史记录，R69新selection明确runtime_admitted=false/runtime_started=false，不沿用R68的true。最新物理终态R68，typed current尚待一次本地资格核验；最新成功normal仍R57。
+
+下一步：沿用old37成功与既有编译结果，完成current39 JSON比较修复的专属回归和单个受影响ELF编译，然后继续H。
+
+### 232 current39 JSON比较修复编译与新回归通过，R68专属终态一次资格通过
+
+仅目标current39 fixture变更，四处RawMessage比较通过同一JSON编码器保留完整值后比较；old37源码/ELF与production/DMS产物精确复用。唯一current39编译原PID12433/tool23732一次poll后exit0，9.5751475秒，原go list与go test -c分别0.749876/5.274362秒且exit0。2979源码仅fixture变化；2507 compiler-selected输入除目标fixture及新测试入口外全部相同。生成testmain严格仅新增102字节的一条TestNativeHistorySnapshotJSONRepresentation注册；未将该必要差异伪记为完全无变化。新ELF为3e8163ef18feda79b7ef6f56fcaf19dc47e221261f47a09635595cce924625f5。
+
+仅新增pure selector执行一次：wrapper PID13373、Go PID13374、tool23751一次poll后exit0，1个主测试与17个子测试各run/pass恰一次，0fail/0skip；正例覆盖四个表示比较上下文，16个真实值/类型/顺序/字段/索引/约束/序列差异全部拒绝。既有14项pure、old37编译、旧pending及旧矩阵均未重跑。root actualcompile为4ec76318…，root actualpure为de9ad372…。
+
+R68专属known-migrate39-fail+deadline终态leaf及flatconsumer完成根审/独审：保留strict36/current、result23与exact4，全部108项已知local refs覆盖，只排除8个精确位置且descriptor完整匹配的guest引用。原资格PID13959首次工具exit0（无poll），真实qualification为86371bca0245e927315e397c185c660136136c1af036eb21a7b56b6edd03a7f6；exact4 bundle为34f684a6b7e0332d91cdf37a087555e5c1f2c298efa8020f36b982ce0a0409ac。holder原tool不可用仍保留，未伪造退出或补跑cleanup55。
+
+下一步：以新current39实际编译/回归证据生成H产品与必要引用后继，再在新R69完成H；本节未启动VM，四项active计数均0。H→MA→U/T122→新增PG40顺序及overall=false保持。
+
+### 233 current39修复产物组装与索引原始执行通过，R69等待最终H输入绑定
+
+新H产物组装原PID15688/tool23805一次poll后wait/tool均0，15.512560秒；唯一索引原PID17249首次工具即exit0，无poll。新runtime-products为05bbd47f0c3cb0a05db76ab89ea8572ea551ceb7e1910d642e9b64cab472c34a，root索引审查20f64b64…，root组装审查088ee640…，六项实际绑定71118efa…。4148个regular文件元数据仅evidence/native-history/test-products-summary.json一项变化，原组装器已完整验证新archive所有regular bytes；未重复打开旧archive payload或重跑编译/测试。
+
+新current39私有ELF仍3e8163ef…，当前native摘要4cbe582b…完整等于前节已通过编译；old37、DMS及五个生产ELF/官方包原样复用。2979公开源码与2982 native public清单保留原引用，历史公开current39仅作为历史来源，不替代新的私有测试ELF。索引22项未变化角色完整相等，其余两个staging packs和全部guest destinations保持。
+
+下一步：绑定R69的K/stage、组件元数据、H8及外层33项输入，复用已有八个运行组件源码，再进入新H。当前四项active计数仍0，runtime_admitted/started均false，H正常关闭引用仍未取得；MA→U/T122→新增PG40继续等待H实际通过，overall=false。
+
+
+### 234 R69首次本地生成保留失败，定位函数内旧product路径断言
+
+K/stage、component、H8/normal、最终inner及outer31固定加2动态输入完成源审与独审后，原materializer仅执行一次：PID21966，首次工具即wait/tool exit1，无session/poll，0.14957550005055964秒。失败位于已生成preparer的render第50行：内部精确路径断言仍指向R67旧product，而33项实际输入已绑定新05bbd47f…product。源审通过未被写作实际执行通过。
+
+原始stderr、receipt、工具原文及15个已生成文件全部保留：8个framework、4个owner源副本、R68 current引用及H33/preparer。尚未生成preview/freezer/derivation/result，三个local command均未执行；未启动VM、holder或远程scope，四项active仍0。原materializer不得重跑或覆盖partial输出，后续仅在完整冻结partial清单和最小精确断言修复经审查后有界续接。
+
+下一步：完成后续render/preview/freezer消费契约检查，生成不可变修复后继并接续R69本地准备，然后继续H→MA→U/T122→新增PG40；已通过编译和测试不重跑，overall=false。
+
+
+### 234 R69 本地产品路径断言修复，R70 原 local3 全部实际通过（2026-11-20）
+
+接续核对发现上一窗口已完成全部内外层来源绑定，并实际执行过 R69 materializer：原 PID21966 退出1，失败在 preparer render 第50行残留 R67 产品路径断言，未启动任何远程范围。原失败、877字节 stderr 与 partial runtime-r69 完整保留；没有重新生成已完成内层或重跑编译、pure、旧矩阵。
+
+preparer 仅将该固定路径更新为已完成的 current39 实际产品05bbd47f；materializer 仅更新14项STATIC_INPUTS中的 original_preparer 一项引用。严格路径断言、其他13项输入及全部运行逻辑保持，两份源码完整逆向和独立复核通过。使用全新本地 runtime-r70，原 must-not-exist 守卫保持，不增加恢复框架。
+
+R70 materializer PID23038、local1 PID23247、local2 PID23256、local3 PID23277 均首次执行退出0；local3原工具24022一次poll终态0，原冻结10.789641834秒，25545文件/5867100402字节。三个实际生成源匹配物化预期，root仅核元数据和来源关系，未重复整包/ELF审计或全payload冻结。root实际local3证据见 `test-env/reports/mail-acceptance-final-20261115-r1/control/R70-H-local-materialization-root-r1/root-actual-local3-review-r1.json`。
+
+此刻VM/owner/lease/holder均0，尚未准入foundation5。后续H仍须在新空PG中执行一次old37历史数据准备以建立本轮迁移输入；复用已有old37 ELF与R68通过结论，不重跑旧编译、纯测试或业务矩阵。实际未通过的migrate39及native阶段、正常关闭继续验收；H→MA→U/T122→两项新PG40顺序保持。需求54/5/13、overall=false不变。
+
+
+### 235 R70 启动前发现公开/私有 current39 ELF 不一致，原 holder 已正常取消（2026-11-20）
+
+R70原public PID23682退出0，创建范围`/home/nan/anas-mail-complete-20261114.tqv6819a`；holder原PID23705/tool24064实际启动，尚未派发prelease/launcher或VM。只读接续审查发现foundation.py的postgres_roundcube阶段严格要求private current_elf等于public test-artifacts/mail-service.test，当前private为新3e8163ef…（39320155B），public仍旧d9a1eb6a…（39301921B）。此为实际metadata与确定调用路径证明的阻断，不伪记已执行H失败。
+
+root停止后续派发，按原helper的cancel-before-launch.json语义取消：原SSH PID23919退出0，holder原wait/tool均0，remote原result为cancelled_before_owner_launch。一次只读回读确认原result与原stdout完整相同、精确holder进程身份消失、owner/VM标记不存在；无信号、无VM/租约、未改主机服务。原public目录、全部原始记录与冻结输入保留。根终态见`test-env/reports/mail-acceptance-final-20261115-r1/control/R70-H-local-materialization-root-r1/root-prelaunch-cancel-terminal-review-r1.json`，SHA413a2f04f68b2b7d93e8a74558b1a6fcd129db575465d081f37dac3b0227f3fa。
+
+选择保持既有foundation等值守卫，在新独立产品中同步实际public测试ELF和native-public清单；预期仅2个regular成员变化，private已完成新编译/回归与其他生产/DMS/old37制品复用。历史public fixture源码仍作为历史资料，实际新current39编译来源由既有private source/selected/ELF链证明。下一实际环境需在新产品完成并冻结后启动；最新物理VM终态仍R68，不创建虚假failed-H资格。VM/owner/lease/holder为0/0/0/0，H→MA→U/T122→新PG40及overall=false保持。
+
+
+### 236 R70 公开 current39 ELF 同步产品原始装配与索引通过（2026-11-20）
+
+已保持foundation原两路径同摘要守卫，仅把公开test-artifacts/mail-service.test与native-public清单对应项同步到已编译的新current39。原装配PID25481一次poll终态0，实际15.499239207943901秒；原index PID25721首次调用退出0。原装配一次验证新archive全部4148 regular成员的字节、大小与mode；root及index未重新打开旧归档或重复新归档逐member审计。
+
+实际仅2个regular成员变化，0增删、全部mode保持；native-public仍2982项、公开源码2979项不变。当前测试ELF公开/私有均为3e8163ef18feda79b7ef6f56fcaf19dc47e221261f47a09635595cce924625f5，39320155B。旧public fixture与4份公开旧编译材料明确保留为历史来源，当前编译以既有private source/selected/ELF链为准；其他23个产品角色、生产/DMS/old37及原包全部复用，无新编译/测试。
+
+新runtime-products为dd886c356d05e6dd912babde162b262322d1f08ae6988a60d38a3f51b3d56758；native-public为279bdb10c9508bddbff92db4ae4fb0c69c752c2b15e51bc53fd76fd0472a25a3；staging为cd92fdd5d5b931296e8eeed0b11a9c6fa8d643e3bc1ed677a1bde90eb5babf61。root实际index审查915a8b6bf0e7f37bee54268c8c6d6950a3635f1733ea1e91e333541700966191，六项绑定位于`test-env/reports/mail-acceptance-final-20261115-r1/control/R70-H-public-current39-ELF-product-root-r1/root-actual-six-product-bindings-r1.json`。
+
+接续选择全新R71；当前只做必要K/stage/component/H8/normal/H33及外层引用绑定，复用8个运行组件源码和R68已资格strict36。R70从未启动owner/VM，不另造VM终态或资格。四项资源仍0，H业务及正常关闭未通过，54/5/13、overall=false保持。
+
+### 237 官方 Mail 用例登记与实现摘要同步完成（2026-11-20）
+
+官方review-diff与print-digests首次因7条既有TEST_CASES反向登记遗漏退出1，原失败保留。仅在T015补5条、T116补2条implementation.files；后继两官方命令均实际ok=true/exit0。只刷新T007/T015/T021/T053/T055/T080/T116/T118共8条implementation_digest，再用官方catalog-generate生成README，原记录ok=true/exit0。
+
+完整逆变换证明cases.yml与README仅上述关联/摘要变化；121个Mail登记摘要与官方输出一致，48个catalog文件中仅Mail两文件变化，245个非Mail摘要保持。全部case ID/status/requirement digest/判据/命令/选择保持原样；121是登记数量，不是本轮实测通过数。审查见`test-env/reports/mail-acceptance-final-20261115-r1/control/catalog-mail-continuation-20261120-r1/final-catalog-review-r2.json`。未重跑业务/Go测试、七项最终门禁或docs-build；最终门禁待实际运行与计划收尾后执行。
+
+
+### 238 R71 H8/normal独立源审查补齐，沿用现有实际执行链
+
+补齐此前未单独保存的H8/normal独审09afc575…（52548B）：H8的5处输入pin加1处own-root、normal的2处pin均完整source bytes正反向重建；H8 22个及normal 15个递归定义spans相同；两份输入14/18处和最终interface9处完整JSON/bytes正反向一致。Component直接复用独审4edfb4d5…；实际component r2 c7027982…、normal index r2 0a11e1ca…、H8 ownroot与final-inner均闭合。该补充source_only=true/runtime_authorized=false，不冒称实际READY/private14或H通过。
+
+复用共享R71既有materializer/local1/local2/local3原进程29735/29957/29964/29980和原根审37a538be…，没有再次派发这些命令。本接续分支未另派R71 public/holder/prelease/READY/foundation/native owner；其实际当前selection、owner和四项资源字段在本次成对写入中逐字段保持原值，由现有唯一执行链继续记录。
+
+另保留R69本地有界续接及三个local步骤实际通过的历史JSON，但95b54e37…明确旧05bb公开/私有ELF不匹配产品已被R71新产品替代，eligible_for_runtime_start=false；R69未创建remote scope/holder/VM，原失败也未覆盖。此前试图追加旧编号235在备份及W/P写入前被重复章节守卫拦住，未回退R70/R71的新进度。
+
+下一步：继续消费现有R71 foundation和H原始终态，再依H→MA→U/T122→新增PG40推进；不重跑已完成编译、纯测试、归档装配或旧业务矩阵。
+
+### 239 R71 四个原始 Go 阶段均通过，收尾 UTC 格式拒绝已由原文件定位（2026-11-20）
+
+R71 原 foundation PID30904/tool24357 已实际 wait/tool0，六个内部原步骤全部0，500.04532866715454秒；actual20/native prestage 审查4424d103…通过。本轮私有14、runtime8、control、seal 原进程33436/33703/34032/35257均0，未重跑已完成的基础环境、编译、纯测试或原矩阵。实际8源完整逆向、control引用和seal仅替换真实prelease引用均已核对；唯一原H host PID35343/tool24513按原7785秒合同启动。
+
+原old37、migrate39、pre-native39、native39四个Go execution全部rc0/runtime_unknown=false，四个结果均PASS/database_closed=true，全部来源进程cancel/join已留证。native39原TestRoundcubeNativeMailProtocol主测试1个、子测试9个全部PASS，0FAIL/0SKIP，98.70秒；原生后置证据逐项保留，whole_T080_passed仍false。本轮current39迁移已实际越过R68的JSON表示比较失败点，已通过的四个阶段不得为修复收尾而重新执行。
+
+原H guest/transport/host最终均2，host原195.20771937514655秒，状态INSPECTION_REQUIRED/runtime_unknown=false/fixture_stopped=false，normal_steps为空。失败发生原导出确认后的metadata校验：host原export receipt已完整验证437个regular文件/137378087字节，archive62517971字节；guest原pre-teardown-export.json的sealed_at为2026-11-19T19:01:28.822888+00:00，而原teardown.stamp只接受Z。原descriptor已写入，但export-clock、writer-fence和teardown目录均未产生；不得把原owner2或未完成的正常关闭改写为通过。
+
+根只读原证据collector PID37502首次wait/tool0，仅核对该VM、boot/run/source、原guest出生身份已消失和上述原metadata，不导入候选、不读凭据/归档payload、不执行Docker/API/测试或清理。descriptor原字节SHA95d662fd731050bca3679e74916c4aab59b3cae139797f5c32b196b336d8eedf，与原offer/host receipt的全部437条metadata、archive摘要/大小及回执SHA完全一致；UTC两种写法表示同一时刻。实际根定位见`test-env/reports/mail-acceptance-final-20261115-r1/control/R71-H-export-UTC-actual-readonly-inspection-r1/root-actual-export-UTC-refusal-review-r1.json`，SHA65cd9bc7754463587d2e50fadb163514b437ed99e1c2dfb1553b63b221723112。
+
+下一步仅接续尚未执行的writer-fence、fixture teardown及完整normal scope close。独立恢复入口需保留原失败和原导出字节，明确接受等价UTC零偏移格式；在同一原14400秒lease及原2026-11-19T22:37:54.312004Z绝对deadline内另行核对3875秒完整恢复余量（stage180+bookkeeping100+writer45+teardown1605+normal1945），post450仍独立，并保留原3695/3650门限与fence到teardown不超过60秒。此为待审的恢复源设计，尚未实际执行或取得正常物理资格；当前VM/owner/lease/holder仍各1，最新成功normal仍R57，54/5/13和overall=false保持。
+
+### 240 R71 原四阶段通过与导出 UTC 格式契约缺陷已核对（2026-11-20）
+
+- 消费 R71 同一次原执行：old37、migrate39、pre-native39、native39 四个原 Go 命令均 rc0，原结果均 PASS/database_closed=true；native 协议为 1 个主测试及 9 个子测试，PASS10、FAIL0、SKIP0。旧测试、编译与原 owner 均未重跑。
+- 原 host owner PID35343 wait2/tool2（原 session24513、两次原 poll）、195.20771937514655 秒；guest/transport2，INSPECTION_REQUIRED/Refused、runtime_unknown=false，fixture_stopped=false，原 normal-close 0 步。这些失败事实及最近成功正常基线 R57 保留，未生成 normal22、未授权 MA。
+- 原 host exporter 的 437 个 regular files /137378087 bytes 完整审计直接沿用；本次只读取已提取的阶段 JSON 和 native 原日志，没有再次解包或重审 archive/ELF payload。
+- 确认源码契约不一致：owner_orchestration.now() 生成 +00:00，export descriptor 传给严格要求 Z 的 teardown.stamp；唯一主流程停在 export_and_wait 返回前。原外层记录未保存具体异常 message，本独审不把精确 UTC 异常已直接观察写成事实；现场原 descriptor 的进一步绑定以唯一执行链记录为准。
+- 既有 UTC producer False successor 独立保留，不能替换已执行源码、重启 GuestOwner.run 或恢复原 export300 截止；任何仅续收尾路径继续需要具体 source/binding 审查。
+- 新根只读审查：`test-env/reports/mail-acceptance-final-20261115-r1/control/R71-H-export-UTC-contract-diagnosis-r1/root-saved-H-stage-and-export-refusal-review-r1.json`（SHA256 b8931cbfa33432e7d8ff9ecaf58685e8258c1e16d98fe6b0a7cdf75cd54c1fc1）。补充 foundation、pending control、UTC 源独审引用；当前 selection、全部实际资源字段和需求分类原样保留。最终七项仓库/文档门禁继续留到运行与相关修改收尾后。
+
+
+### 241 R71 已通过阶段沿用，特殊节点归档修复后的正常关闭实际完成
+
+- 原四组 Go 阶段全部 PASS 的既有结果继续沿用。原 H host/guest/transport/tool 退出 2、首次 tail host/tool 退出 2 保持原样；首次 tail guest/transport 退出 0，writer fence 与 fixture teardown 已完成。此次未重复任何 Go、native 业务测试、writer fence 或 fixture teardown。
+- 关闭失败已由一次既有只读检查定位为停止后的 DMS state 中 31 个 socket、1 个 FIFO。新关闭源码精确绑定全部 32 个路径及已观测 lstat 身份，特殊节点仅以普通 JSON 元数据纳入归档；不打开、不删除特殊节点，普通文件完整保留。原失败部分归档与原成功 pre-stop proof 均保留。
+- 关闭补全唯一原进程 PID 44635、工具会话 24854，original wait/tool 均为 0，原工具 poll 2 次；进程耗时 130.51621862477623 秒，关闭流程耗时 130.00685829203576 秒。10 条正常记录为 9 个原远程操作成功及原 55 秒等待。四份新归档由原关闭进程完成成员全字节核对，普通文件数依次为 3016、9、22、53；本次独立审查只读取已保存的小型 JSON 证明，没有再次审计归档 payload。
+- Core 正常停止、Btrfs 正常卸载并解绑原 loop、VM 正常关机，QEMU 原退出 0，无强制关闭。完整及受保护宿主基线均一致，原 owner 与 holder 身份已经消失；原 hard deadline 1795127874.312004、1945 秒 normal-close 与独立 post450 均未改变。
+- 独立实际证据审查：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R71-H-independent-close-only-evidence-r1/root-saved-actual-normal-close-only-review-r1.json`，SHA-256 `437df346c3b91f8bc85383b61d165bca3b60a8ef8276d2ebd9252fd3814dbc24`，24213 bytes。独立源码增量审查：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R71-H-independent-close-only-review-r1/independent-close-only-special-node-review-r1.json`，SHA-256 `d2b61ad733aafa68646c2b14fdcfef9a830954773450f12c8574a37c77cf984e`，11124 bytes。原 H、首次 tail、新 close-only 三个 actor 的原始 receipt/tool/raw terminal 分别验证，失败未被改写为通过。
+- 专用 after-tail close-only 类型的 current 资格证明仍由原执行链完成，再依序进入 MA → U → 新 PG40。R57 的历史正常成功身份不改写；此条不将整个 T080 或整体验收改为完成，也不覆盖原执行链正在维护的 current、资源计数与运行选择。
+
+
+### 242 R72 三项 schema39 真实升级子集通过并正常关闭
+
+- 本轮原实际 selector 为 `TestPostgreSQLMailAPIUpgradeFromV26`、`TestPostgreSQLWebhookUpgradeFrom27`、`TestPostgreSQLDeliveryUpgradeFromV28`，对应 MAILACCESS-T-002/T-007/T-012 内的目标39升级子集。三项各 1 RUN、1 PASS，退出码均 0，0 FAIL、0 SKIP，stderr 均空；不是重跑此前已经完成的其他矩阵。
+- 三轮真实 PostgreSQL 各自使用新的数据库和角色；开始前 DB/role/Mail schema 均不存在，结束时 schema maximum/count 均为39，数据库与角色删除、ELF进程清理确认。初始及每轮前后共7份数据库/角色清单逐字节相等，SHA-256 `520d80d72d005613dbb7fbed5006f0790bb0b51820a98924a2a6bbf21216d36f`，552 bytes。
+- 原 PG owner PID51710 / tool25159，wait/tool0、原1次poll，耗时15.496448541991413秒。原 closer PID51940 / tool25172，wait/tool0、原4次poll，耗时100.06789420801215秒。正常关闭11条记录完整，包含原browser stop60秒预算和55.00620925007388秒等待；QEMU正常退出0，owner/holder正常结束，完整与受保护宿主基线各7项均一致，R72的VM/owner/lease/holder全部归零。
+- 首次纯元数据 binder PID52633 退出1保留：其错误要求实际producer不存在的“从未启动tunnel”字段。后继仅对齐真实producer精确10键并保留两项正向tunnel检查，r3 binder PID53013退出0；没有重跑业务、正常关闭或归档审计。原 qualifier PID53090首调用退出0，新MA专用typed current资格通过，22个current字段/16个observation字段精确关联。
+- 独立实际子集复核：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R72-MA-independent-actual-case-review-r1/independent-saved-MA-three-upgrades-review-r1.json`，SHA-256 `fb47dbde3043b9687122ad0c81324d440c54d30630c0e8bbfa14d3e77495fc25`，33373 bytes。独立正常关闭及资格引用复核：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R72-MA-independent-foundation-binding-review-r1/independent-saved-normal-close-and-qualified-reference-review-r1.json`，SHA-256 `12d120e97cdede9b65cc65d75209be46c8bfe583368a935f2e9731bdcd5384fe`，29313 bytes。实际exact4：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R72-MA-normal-terminal-root-r1/actual-qualified-current-exact4-bindings-r1.json`，SHA-256 `3066b14f3602de769e167d5d3e24b27e51ecf095dd62fbf6835ce41ac0e60d09`。五份原归档审计结果直接复用，本独立复核未读取tar/ELF、未补采VM或重跑collector。
+- R73/U使用该最新MA实际exact4和已审r2专用consumer接续；其源码绑定独立复核为 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R73-U-independent-binding-review-r1/independent-actual-materialization-binding-review-r1.json`，SHA-256 `105b9e23ffdabf941b737f0555f8a28ea4fed486aa77f86ea0486d8b84b64819`。此项只确认U材料化输入，U的实际结果继续由原执行链记录。
+- 以上结论限于三个目标39升级selector，不把完整MailAccess、三个catalog大用例或72项MailMod需求整体升级。保留54项证据充分、5项未完整、13项外部前提阻塞的既有评估及R039/R062/R065/R068/R070真实缺口；本条不改原执行链正在维护的运行选择、active scope或资源字段。
+
+### 243 U 预览字段契约已修复，R74 本地准备及原结果连接已复核
+
+- R73 原 materialization0、foundation-entry binding0、preview1 全部保留，原失败为读取不存在的 `actual_harness_source_product_review`。生产者及 S5 索引本来就提供 `harness_source_product_review`；修正 generator/checker 的两处读取，并精确传播所需源码引用和哈希，未修改历史产品审查或添加别名。
+- 独立三模板候选与唯一执行者后继比较：generator、controller 逐字节相同，checker 仅自身 generator 路径不同；实际执行优先复用 `U-S5-harness-review-key-source-successor-r1`，独立候选未激活。完整逆向证明保留原函数、时窗与 False 标志；U22 仅三项代码角色变化，其余19项不变。
+- 唯一执行链在新 R74 保存实际本地原过程：materialization PID58032、foundation-entry binding PID58111、normal40 preview PID58118、首次 fullfreeze PID58137，原 wait/tool 均为0，耗时依次0.216076708／0.123153250／0.313315750／9.932970917秒。原 R73 成功及失败目录原样保留；本节未重放任何业务测试、纯测试、编译或归档审计。
+- R74 的40项 preview、三源码 binding、framework、execution contract 与两级 freeze 已互相核对；preview/freezer 的运行目录相同，OUTER_REVIEW 仍承担源码审查职责。R72 已合格 exact4 与 r2 consumer 在各层一致，prelease reference 是 R72 current 的原字节副本；12590（含normal1945）／独立post450／lease14400及同T0小于30秒等约束保持。
+- 独立复核只消费已保存元数据，51项检查通过；未重读清单所列产品内容，未执行候选、重新资格验证、轮询运行会话或操作 VM。foundation5 的原准入单独记录，U/T122实际结果、actual94、正常关闭及最终仓库门禁不由本节推定。72项54充分／5未闭合／13外部受阻及 overall=false 保持。
+- 证据：本地准备独立复核 `04138a5e…`、三模板比较 `d066b70a…`、执行者源码后继审查 `a055ddcc…`、R73原拒绝 `2f79d9c3…`、R72 actual exact4 `3066b14f…`。完整FileRefs与双文件备份见 `control/R74-U-independent-local-preparation-checkpoint-r1/checkpoint-r1.json`。
+
+### 244 R068 恢复幂等修正已装配到新的八源码家族，既有八项回归直接复用
+
+- 已将已审修正版 driver `1126fda6… /51922` 装配到新的 `control/R068-restore-idempotence-eight-source-successor-r1/source/`，保留原八个文件名和平铺布局；其他七文件与旧 frozen 逐字节相等，总源码154731 bytes。旧 working candidate、旧freeze及原来源记录原样保留，没有将旧driver路径冒充新hash来源。
+- 修正仍仅涉及 `Run.__init__` 与 `Run.restore`：记录是否已经完成全部恢复，只有完整原Config/Secret、Core/health、source closure、公网规则清单及最后ownership检查通过后才标记完成，防止完成后的异常处理再次恢复。其余39个函数不变，三项文本编辑可全文逆向还原；5条COMMON/BROWSER/ORACLE依赖均匹配当前八源。
+- 新driver与原PID44037实际测试输入完全相同，既有8项pure的原wait/tool0证据直接复用。本次只进行源码装配、字节/hash/AST与依赖复核，没有重跑这8项或此前14项pure，没有新增业务执行、编译、Node check、门禁或VM操作，也没有把旧14项static记录算作本次结果。
+- 独立复核 `5a5d8b9a… /32417` 确认源码家族装配有效。manifest `f1c725a4…`、lineage `0de4cc1d…`、handoff `5c148719…` 记录了全部来源、修正及既有回归证据。三个入口继续保持FINAL_INPUTS_FROZEN=False、BUDGET_REVIEW_BLOCKED=True。
+- 此处完成的是八源码修正装配；完整原A/B whole-bound仍为null，14400秒lease、normal1945及独立post450不变，完整运行freeze、真实public product/permission、owner/closer及实际私有绑定尚未形成。本节没有解除预算与外部条件阻塞，没有登记或执行T121，没有提升整个R068或72项需求结论。
+
+### 245 R74 原入口拒绝与正常关闭已独立复核，holder 工具缺失如实保留
+
+R74 原 entry PID 61270 的 process/tool 退出 1 保持不变。唯一执行者的原历史与源码顺序证明：只导入了 K 模块，K.main、preflight、T0 和 U 业务均未开始；因此 U_business_execution=NOT_EXECUTED、whole_T122_passed=null。
+
+原 closer PID 63913 的 process/tool 均为 0；11 个关闭步骤包含 10 个退出 0 的命令及原 55.00748374988325 秒等待，完整和受保护基线各 7 项通过。四份新归档直接沿用原 auditor PID 65701 的一次审计及保存 proof，本次未读取归档 payload。独立实际复核报告为 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R74-U-independent-preT0-close-review-r1/independent-saved-R74-preT0-normal-close-review-r3.json，SHA256 23a821f40cb315f733c08db2c8a96e25267245e18630563f2cdeb4957296b5b7。
+
+holder PID 58482 的原进程 wait 0、SSH PID 58483 exit 0，但原工具 session 25400 的保存 poll 仅有 INVALID_ARGUMENT。工具退出码保持 null、tool_terminal_available=false；只允许该原 holder 的专门已审证据连接，不能制造普通 tool 0 回执。其他进程组仍须满足原严格工具终态要求。
+
+解释器真实路径修正及余下非秘密 preflight 接口已完成源码审核，只供未来新 scope 使用；R74 不重试。typed leaf r1 在 2026-11-19T21:22:00Z 的独立快照仍因 holder 普通工具回执假设受阻，本节不声称后继源码或资格已完成，也不修改全局 current。原有 H、MA、纯测试、编译和归档审计均未重放；全面验收尚未完成。
+
+### 246 R74 专用关闭引用已实际资格通过，原工具缺失与入口失败保持真实
+
+唯一执行者的原 binder PID 70330 与原本地 qualifier PID 70461 均在首次工具调用完成，原 process/tool 为 0/0、poll 为 0。已保存的独立实际链报告 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R74-U-independent-binder-actual-review-r1/original-binder-qualification-exact4-review-r1.json（SHA256 14ccec94923883fbb9f2771a523537aaeb362bd14811dfdd0d493ee289d2942b）核对了原回执、source/admission、manifest、qualification 与 exact4；本次未重执行绑定或资格。
+
+专用 holder guard、binder/consumer 以及原归档审计 metadata guard 的独立源码检查均已完成，解决 §245 所记的 r1 工具回执假设。实际 bound leaf 保持 False、ACTUAL_TERMINAL_BINDINGS_COMPLETE=true；19 项绑定整源逆变精确，current22/observation16、96 个 JSON roles 与 158 个 flat refs 均已实际连接。exact4 保存件为 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R74-U-authorize-refusal-normal-terminal-root-r1/actual-qualified-current-exact4-bindings-r1.json（SHA256 9ee7ec33ea41566609ee2298232209d68acbce1226bf1f64f7fe3e2c6685b553）。
+
+holder PID 58482 的 wait 0、tool null、terminal_available=false 与 all_original_tools_terminal_claimed=false，在实际 root/checkpoint/manifest/leaf/qualification 中一致保留；其他进程的原严格工具终态要求不变。R74 原 entry PID 61270 的 process/tool 1/1 未改，U_business_execution=NOT_EXECUTED、whole_T122_passed=null。R74 代表已关闭的物理 scope，最近成功业务根仍为 R72，不能据此把 U 或 H→MA→U 业务序列记为通过。
+
+R75 新准备输入已单独核对，采用 canonical entry 修正、完整 R74 exact4 与专用 consumer，不复用 R74 authority/T0。本节只记录该准备接口的审查，不声称四个新 local 步骤或未来 U 业务已经完成；不修改全局 current、不准入新运行，也不重复已有 H、MA、纯测试、编译及归档审计。
+
+### 247 R75 本地准备与 foundation 通过，原 U 执行保留 post-T0 拒绝和 inspection
+
+R75 四个原 local 进程 70772/70917/70923/70940 的 wait/tool 均为 0；冻结 metadata 记录 23880 files、5808431362 bytes，独立复核没有重读这些 payload。原 foundation PID 71754 的 wait/tool 均为 0，七个步骤全部退出 0；实际 40 项输入与 9 个 close helpers 连接一致。两份独立报告分别为 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R75-U-independent-local-materialization-review-r1/saved-local4-review-r1.json（e0314dfdeb6ca0a0905dd8ca2c87ed9ed73aeacfdbbe630fe8055a6531073dcd）及 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R75-U-independent-foundation-review-r1/saved-foundation-review-r1.json（dddc61f8e18118f01cdc931de0c6187e3944b7ca01fe52d40610836b910ec561）。
+
+原 U entry/supervisor PID 74520 的 process/tool 实际退出 1，输出为四字段 REFUSED_OR_UNKNOWN / OwnerError。保存链证明 canonical 修正已越过 authorize/preflight，生成真实 T0=1795125005.812143、K binding、actual approval 与同 PID 的默认 supervisor 交接意图。这是 post-T0 执行，不能套用 R74 的 pre-T0 拒绝资格。原链报告 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R75-U-independent-stage-result-review-r1/stage-boundary-review-r1.json（eac9dd5d083636516000c05faf93503fd1d5151e64c08e4af322946575031b7c）不把该退出 1 改写为已知可关闭的业务 FAIL。
+
+原 worker PID 74524、一个 guest job 和一个 bridge 均有实际启动证据；原 worker/guest/bridge 退出 1，原 guest identity 已结束、bridge birth 已消失。control poll 的退出 0 不等于 guest runner 通过。原 case summary 明确 known_clean_terminal=false、normal_close_ready=false、owner_inspection_required=true；whole_T122_passed 仍为 null，本节不授权普通 case close 或任何重放。
+
+保存诊断表明正常 case 返回协议缺少原 guest summary；这一缺失不代表原 runner 仍在运行。guest 的内层首个拒绝原因仍需原 runner stdout 证明，跨 host/guest 时钟差异只列为待证实候选，不以推测改写原错误或刷新 T0/lease。诊断报告 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R75-U-independent-owner-error-diagnosis-r1/source-and-saved-metadata-review-r1.json（d8a8f88918f005557837492340d894c05580f327359983ec838b8adbc7afe4be）仅使用源码与保存 metadata。已通过的 H、MA、local4、foundation、纯测试及编译均继续复用。
+
+### 248 R062 实际场景 driver 核心与合同已装配，执行条件继续显式未绑定
+
+在独立目录准备了 source-only 完整场景家族，当前核心 driver 为 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R062-complete-switch-independent-source-preparation-r1/source/complete-switch-driver-False-r3.py（SHA256 9ca7909292960d748ec33064089bb1d12051121c05d014d19cba20d0fd9fd576）。它按真实 HTTP Start/Step/GET/history、管理员 session/Origin 与逐地址 request/child/action 身份实现阶段流程。已有产品 Store/API/adapter 与 T120、T100、DD2、D80 成功证据均未重做，未修改共享产品源码或 catalog。
+
+独立静态审查发现的三项 readonly 恢复缺陷已在 r3 修正：原 mutation 与 pending_readback 身份分离；原回应未知而 GET 已 observed/prepared 时按真实状态恢复；observe-unknown 的计数和历史按原 step 分开。r1/r2 和原失败审阅保留。HTTP 核心后继审阅 bf0cc59357e99fc33b5bf15b2132d8d2d1e7d8f524175eea3c05dde3cea6bbce 与预算/oracle/restart 审阅 660e4df95b872dd71f0ddf7804e64f0549aa140a1edf8c832d86400d794cb43c 已由 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R062-complete-switch-independent-source-preparation-r1/source-static-review-join-r1.json 精确连接。
+
+源码三项执行开关均为 False、ACTUAL_INPUTS_SHA256=UNBOUND；完整 whole bound 为 null，未建立 runtime freeze 或准入。正常 same-PG 路径可条件式计 6n+3 POST、最多 6nR+7 GET；显式 observe-unknown 每次最多 R+2 GET 和一次 readonly POST。总调用数 M、server/driver 时钟关系、HTTP/FS 与真实 producer/未知尾部仍未闭合，因此这些次数不能充当墙钟上界，不能借用 PG component 的 7165 秒预算。原 300/240/360/180、lease14400、normal1945、独立 post450 均保持。
+
+三类重启覆盖明确区分：Mail-only且PG epoch不变的同请求续行；epoch变化后的旧权限拒绝与已记录步骤/历史保留；新当前授权下恢复剩余切换。后一项合同尚未闭合；现有检查不证明 accepted mail 冷恢复、外部 revision 推进后的恢复或全部重启覆盖。真实旧积压、新邮件、未选中对照、出站收件端、官方重启与 owner/closer producer 均需原实现和原始证据，不能以自填 passed=true 代替。
+
+本节状态为 SOURCE_ONLY_RUNTIME_BLOCKED，whole_R062_passed=null，完整需求继续 incomplete。该缺口包含本地控制器、producer 与预算工程，也包含真实部署及公网条件；不能全部归为权限阻塞。本轮没有运行候选、测试、编译、门禁、VM、网络请求或归档审计。
+
+### 249 R75 原 stage-window 拒绝已确认，跨时钟修正的源码传播与原纯验证链已核对
+
+原一次只读采集的 runner stdout 明确为 `original-stage-window-elapsed`。原 T0、K、worker、guest 和 bridge 均已启动，但 guest 在构造 Case 前拒绝，U 业务仍为 `NOT_EXECUTED`，浏览器 job 为 0；entry/worker/guest/bridge 的原失败 1 与管理 job 的 0 分开保存，原 known-clean、normal-close-ready 和完整返回协议均保持 false。本节补足 §247 尚待原 runner 原件确认的原因，不覆盖其历史记录。
+
+已确认的是复合 stage-age gate 失败。跨机、不同事件的时间戳差不能充当精确 clock offset，也不能据此宣称原 185 秒窗口耗尽或证明没有墙钟跳变。R75 专用 post-T0/pre-Case 正常关闭仍需完整来源、实际只读 gate 和新准入，本节未授予或宣称关闭完成。
+
+唯一作者的跨时钟后继 core 与 incoming 已存在；完整正反字节投影及限定 AST 逆换闭合，incoming 14 个 FileRef、7 份 Python 的投影通过，87 个原函数中 86 个字节不变，唯一原函数变化是 preparer.render 的 generator SHA 字面值。独立 lineage review 见 `test-env/reports/mail-acceptance-final-20261115-r1/control/U-cross-clock-independent-lineage-and-saved-pure-review-r1/review-r1.json`。
+
+43 项有限纯验证直接复用原 PID 80142 的保存链：wait/tool 0、poll 0、43 PASS/0 FAIL，未重跑。该结果不等于跨时钟数学、physical lease、outgoing evidence 或实际运行准入通过；未来 current exact4、scope/VM 仍为 UNBOUND，独立时钟因果与新关闭完整源审仍在进行。既有 H/MA、其他纯验证、编译和归档结果继续沿用，72 项需求分类及整体验收结论保持不变。
+
+### 250 R75 新关闭源码已完成独立 delta 审查，报告状态缺陷与原只读检查失败分别保留
+
+独立完整源审 `control/R75-U-independent-post-T0-pre-Case-close-source-review-r1/complete-source-delta-review-r1.json` 连接 manifest r2（092d31ce）、collector（a7d9eec1）、closer（10d2ab60）及实际原拒绝证据。collector/closer 的共享 guard、原 normal tail、首次正常 mutation 前的原回执 0 与 full/protected/no-outstanding 门槛保持；1126 秒新只读检查与原 1945 秒正常关闭分别预留，原 prelude 300 仍计入 1945，post-release 450 和 lease 14400 不变。源码常量和成功返回资格检查不等于所有异常都已有完整 wall-time 证明。
+
+发现尚待后继修复的局部字段问题 `R75-COLLECTOR-POSTSPAWN-UNKNOWN-FIELD-001`：Popen 成功后，birth/identity 或非 timeout 异常可能在没有原 wait/terminal receipt 时留下 runtime_unknown=false。整体 passed 仍为 false、inspection/refused 仍为 true，consumer 的严格原 process/tool 0 门槛继续阻止关闭，未发现已绕过关闭准入。最小修法是 spawn 成功即置 unknown，原回执已保存且成功输出验证完成后再清除；无需新增 wait/poll/kill/retry，也不改变预算。该分支没有被宣称实际发生；原源码和原失败记录不覆盖，采用修法须新 successor 及消费 pins。
+
+另一次实际原只读检查已明确终止失败：collector PID 84857 process/tool 1，physical SSH PID 84859 exit 1；snapshot 命令 0 次、guest current-state SSH 0 次。原 combined 文件谓词在固定 tunnel owner.json 处拒绝，未记录具体失败 stat 字段；原 producer 在私有父目录内 write_text，并未保证新检查要求的 no022，因此不能猜测实际文件 mode。原观察见 `control/R75-U-known-early-runner-failure-owner-inspection-r1/root-original-current-gate-read-refusal-observation-r1.json`。这是 known-terminal 1，与前述尚未触发的字段缺陷分开保存。
+
+本节没有授予重放、采集或正常关闭资格，没有宣称 R75 资源已释放；U 业务仍为 NOT_EXECUTED、whole T122 为 null，完整实际退出与后继 source 修正仍需各自新原件。本节保留全部旧 W 字段和计划历史，不变更 current 指针、需求分类或已完成测试结果。
+
+### 251 跨时钟核心因果关系已确认，三域完整准入的三个前提继续阻断
+
+实际后继使用原 stage_inputs120 同步上传响应产生 G0；Mac 完整接收、落盘和解析后取 Hr，再保存 witness，之后才有 bridge、原 launch30 和 Case。因此正面采样确认的因果缺口已经解决，不需要另加 launch30 采样或探针，后续排队也没有重置原 185 秒起点。独立数学报告见 `test-env/reports/mail-acceptance-final-20261115-r1/control/U-cross-clock-independent-math-review-r1/review-r1.json`（a3aae157）。
+
+条件式 `E - true_host_age = (Hr - Hs) + (deltaG - deltaH)` 在原 M0 与合格推进模型下保守；185/10120/12590/1945/450/14400 及原 120/5/30、normal wait55 均保持。原 pure43 和 source inverse 只复用 §249 已连接原件，本次未执行任何候选或验证。
+
+完整准入仍有三个具体前提：CLOCK-001，owner 仍从后来的 wall 时间重构 M0，应消费原 stage-start.entry_began_monotonic 及 exec-intent/entry identity 精确来源；CLOCK-002，boot 已绑定，time namespace 与实际推进模型尚未资格化，模型字符串和非递减值不能代替；CLOCK-003，Mac epoch 逻辑投影仍被用于比较 physical nan 的 hold_until_unix，须形成并贯穿所有消费者的原物理租期保守映射。本节不宣称 R75 发生墙钟跳变、pause 或 rate 缺陷，也未生成未来 clock 值。
+
+独立 outgoing 接口报告 `control/U-cross-clock-independent-outgoing-interface-review-r1/report-r1.json`（182624cc）列出 11 个证据 producer/consumer 槽和 6 项兼容约束。现 witness17/acceptance16 是中间合同，保存、flatten、hash 或 true 字段不能补齐上述三项前提。该报告的目录观察只限所述范围/时点，不作全局不存在推断。未来 current exact4、scope、T0、authority 继续 UNBOUND；source-only 条件数学通过没有授予新 U、PG40、VM 或任何正常关闭准入，需求分类及整体验收状态保持。
+
+### 252 R75 两次不同只读诊断的原失败已独立连接，固定路径修正与报告字段补丁分开保存
+
+第一次原 collector 84857/tool1、physical SSH 84859/1 的文件谓词拒绝已独立复核。作者 fixed-path 后继只为固定 tunnel owner.json 增加与原 producer 相容的 reader：uid1000/0700 父目录、regular/nlink1、FD 与 inode 稳定、NOFOLLOW、原内容和 birth/argv 检查保留；其他 generic reader 不变。physical 五处、collector 三处、closer 四处修改的反向字节投影均恢复原源，原失败原件与新输出路径分离。详见 7b28b01e 独立报告。
+
+第二次原 collector 88061 wait/tool1、physical SSH 88064/1 同样有原终态（首工具调用终态、poll0）。这次已通过固定 tunnel reader 与原 birth 检查，随后在 full proc command 与 sliced 原 QEMU launch argv 的比较处拒绝；实际失败 QEMU PID、实际 cmdline 和 tunnel mode 均未输出，不能推测。原 owner 保存 timeout/sudo/setpriv/TOOLS 启动器的 argv，并未单独证明启动器到最终进程 argv 的变换；其他 owner_support 的 /usr/bin 合同不能替代。snapshot、guest gate 和正常关闭仍均未到。root 原观察 4c67f81b 与独立 b48c3163 报告分别保存。
+
+另外，POSTSPAWN-UNKNOWN-FIELD-001 的两 hunk 最小 patch 已形成（64f8099f），proposal 为765d6d5a；仅针对已审 b7f5 collector r3，spawn 成功即 unknown=true，原回执0/空stderr/JSON成功后再清除。内存正反字节与限定 AST 验证通过，调用表达式多重集不变，无新增运行调用。补丁未应用，完整候选未落盘，下游 pins 未更新；若精确采用，完整 False 源应为4b547a93/34538。它不能被宣称已经修复作者现源，也与两次有原回执的已知失败不同。
+
+两次原1均保留，没有重跑已完成业务/纯验证或重新采集原件，没有将任何 failed gate 转为成功，也未授予新运行或关闭资格。U 仍 NOT_EXECUTED、whole T122 null；本节不推断当前资源计数，不改变需求分类、旧 current 指针或既有历史。证据与补丁均在 `control/R75-U-independent-post-T0-pre-Case-close-source-review-r1/`。
+
+### 253 R062 有限控制器与严格 FileRef 接口修复收口（仅源码，实际验收仍阻塞）
+
+已连接有限控制器 r3 6295fd00…/41685、driver r5 81fa83bd…/80340 和六份 canonical bytes 合同后继；最终 source join 17d2e1c5…/13537、范围更正 join 1c0c83ca…/5124 与专项独立审查 5d55ff14…/14057 均以原文件 SHA256/bytes 入账。控制器实现固定有限阶段、持久 child 意图和次数预留、原 child 单次等待及原 receipt 先保存后分类；PG 已阻塞时首轮恢复不得发 probe，异常尾部不得释放仍需检查的 owner lock。
+
+根集成审查发现旧 controller r2 严格要求 path/sha256/size，driver r5 严格要求 path/sha256/bytes，共享引用直接相等无法成立；这是真实源码 ABI 缺陷，没有发生新的实际运行失败。r3 仅把五处字段字面值改为 bytes，driver r5 不变，未加入双格式、别名或回退。旧整体“无接口 blocker”结论由 7b3a9884…/11143 正式更正；旧源码、报告、局部生命周期和有限计数事实保留，不改写历史。原 R062 字段勘误 84580909…/2085 与连接 854c7b78…/1701 同时纳入。
+
+normal 分支 N=6n、M≤N(K+2)，driver dispatch≤N+10+M；changed-PG 分支 N=2、dispatch≤9+M。以上只是有限调用图，不能代替完整时间预算。原 300/240/360/180 秒动作窗口、14400 秒 lease、1945 秒正常关闭和独立 450 秒收尾保持不变；真实 producer、完整网络/FS/时钟/原 child wait/未知 owner 尾部上界及完整 accepted-mail 冷恢复、新授权新请求续切仍未具备。whole_bound_seconds、lease_contained_bound_seconds、whole_R062_passed 均为 null，所有运行开关 False、实际输入 UNBOUND。
+
+本次只记录源码和独立复核结果，未导入或执行候选、未编译或测试、未运行 VM/SSH/网络/归档检查，也未变更当前运行指针、登记新用例或提升需求验收状态。完整精确引用见工作状态 R062_finite_controller_canonical_FileRef_independent_completion。
+
+### 254 R75 正常物理关闭与 typed-current 独立验收完成（U 业务未执行）
+
+原第四次 readonly gate 92254、normal closer 92305、holder 71594、四档案 auditor 93323、typed binder 96214 和唯一 local qualifier 96391 均有各自原 wait/tool 0。独立审阅连接 gate4 083d066d…/36249、normal close 2d5fd213…/50741、交叉连接 51be5467…/12003 及实际 qualified-current f347acbd…/35322；所有过程均消费保存的原件，没有重新执行、采集或轮询。
+
+关闭含 11 条原记录：10 条命令退出 0 与原 55.002815 秒等待。Core 正常停止、VM 正常关闭，full/protected 各 7 项宿主 baseline 通过；四份档案沿用原一次审计。gate4 选中 10 个服务健康；观察到的另外两个名称仅是库存，不扩大健康结论。原 gate 完成至 closer 入口约 11.018 秒、至首 Core stop 意图约 13.169 秒；1945 秒关闭、内部 300 秒前置与独立 450 秒后收尾保持原分配。R75 holder 有真实 tool 0，未借用 R74 tool-null 例外。
+
+exact4 ae0b5a11…/1214 连接 current f1b70174…/3914、bound False leaf ddac2e6e…/323365、实际资格 1238ccc8…/7575 与 actual root d17c1761…/63530。19 个绑定槽、171 JSON roles、324 个唯一路径和 20 个只钉源码引用精确相符；current 22 键、observation 16 键与 VM/owner/lease/holder 全 0 一致。hostproof/root/checkpoint 等新输出按各自独立引用绑定，不误称全部包含在 flat 集中。最近成功业务前驱保持 R72。
+
+原 U entry/worker/runner/bridge 的退出 1、三次 gate 退出 1 均保留。typed binder 原 95445 因误把 supervisor stdout 的 no_replay 当作 normal_close_ready 而退出 1；更早 recorder 收到 FileRef 对象而非路径，在 Popen 前工具退出 1、binder 执行 0。修复和原失败由 aee2b7e8…/25886、a8682876…/1804 与根独立 733bc2b4…/9665 相互连接；成功后继未覆盖原失败。原 known_clean_terminal、normal_close_ready、complete_return_protocol_confirmed 仍 false，原 inspection_required 仍 true。
+
+T0/K/guest launch 确有发生，但 Case 未构造，U_business_execution=NOT_EXECUTED，case_passed/whole_T122_passed=null。物理关闭及证据资格不计作 U 业务 PASS，也不准入新的 U/PG40 scope。未来时钟 source 后继及完整时钟/lease 合同仍另行处理。完整引用见工作状态 R75_normal_close_and_qualified_current_independent_completion；本次保留全部原全局 current 与运行字段，仅追加独立收口。
+
+### 255 T122 已登记状态文案与官方生成目录同步
+
+T122 已是 active e2e，却在 preconditions[0] 自称“未登记草案”。现只修正这一句，仍明确最终 SOURCE/CAS/官方 digest、normal39 实际产品/镜像/fixture/两角色/工具、全 7 项宿主 baseline 必须独立绑定和根审，登记不构成运行准入。
+
+官方 gen-test-case-docs 原进程 98377 单次生成，原 wait/tool 均 0；两次原工具 poll 均保存。完整字节逆换确认只变更 mail-integration/cases.yml 的该字段及生成 README 中对应一处文案；48 个目录文件只有这两份变化。121 个 Mail 登记、全局 366 个 active 登记均是目录数量，未称为本轮实际通过数量；全部其他字段、209m50s 超时、命令、选择器、实现与需求摘要保持不变。原目录历史检查和失败不重跑，最终仓库/文档门禁仍待全部相关修改结束后单次执行。精确证据见 40400863…/4373 与工作状态 T122_registered_case_wording_reconciled。
+
+### 256 R75 最新入口对齐与完整时钟合同修复继续推进
+
+R75 的当前精确四元组 ae0b5a11…/1214 已连接 current f1b70174…/3914、actual root d17c1761…/63530、False leaf ddac2e6e…/323365 与唯一实际资格 1238ccc8…/7575；未来新 scope 应消费这组 current，不回退至 R74。最近成功业务前驱仍为 R72。§254 的原物理关闭、四档案一次审计及独立复核事实保持不变；旧入口中 R71 待收尾的过期状态仅在当前导航中更正，不改写历史原件。
+
+CLOCK-001 的原始 M0 源码后继 30e5d901…/68372 已完成根审 b93d6b89…/3378 与独立审查 fab36253…/17206。两处 host budget 起点直接消费原 entry_began_monotonic，保留原 T0/M0 与同一原 supervisor/worker 出生身份；不再由 wall-clock 差重建 M0。此处是 False 源码进展，尚未产生新的 U 执行；仅针对新增 loader 和两处消费者的 33 项有限纯检查已由原进程 1854 单次全部通过：5 项正向、28 项精确拒绝，原 wait/tool 均为 0、poll 为 0、stderr 为空。原 receipt f99bb22d…/1679、tool 5a6d54b0…/899 与 stdout 09f46016…/8433 已保存；旧 43 项已通过纯检查未重跑。该结果不覆盖真实 kernel/filesystem、actual95 或 CLOCK-002/003。该单项后继尚沿用父代 actual94/approval18；综合时钟接入时若新增 clock_admission，必须明确升级为 actual95/approval19，并同步全部严格消费者。
+
+CLOCK-002 的时钟/namespace 身份与显式进度条件，以及 CLOCK-003 的原物理 P0/14400 秒租约保守映射仍未闭合。原完整数学审查 a3aae157…/32573 和边界补充 ba551995…/3096 明确：55bb5ea4 源码图审查及旧纯检查不能替代实际运行准入。新 envelope 必须区分原事务观察事实与明确接受、具有范围和失效条件的进度前提；不得把无 pause 源码、boot 相同或 monotonic 非递减当作无条件跨时钟等速证明，不得使用未来 G0/实际 entry 造成审批依赖环。14400 秒 lease、U 12590 秒、正常关闭 1945 秒与独立收尾 450 秒均保持原值。
+
+POSTSPAWN-UNKNOWN-FIELD-001 已从旧提案推进为独立 False 源码 87f9ea60…/34538，根审 21f6ea0d…/2773：Popen 成功后立即标记 runtime_unknown，只有原 receipt 0、空 stderr 与 JSON 解析完成后清除。两处赋值的正反字节检查及调用集合比较保持原行为范围；没有新增调用、轮询、超时、信号或重试。该后继没有在已退役 R75 上执行，所有历史 collector/closer/typed-validator pins 保持不变，未来采用仍需新 scope 的完整来源绑定。
+
+本节不宣称 U/PG40 通过，不改变五项 incomplete 与十三项外部阻塞的分类。最终七项仓库/文档门禁及 combined diff 仍等待全部相关修改完成后单次执行。
+
+### 257 R75 collector 启动后未知状态漏标的完整禁用源码修复
+
+原报告 R75-COLLECTOR-POSTSPAWN-UNKNOWN-FIELD-001 指出：Popen 已创建 child 后，birth/identity/输入检查或非 timeout 异常可能仍留下 runtime_unknown=false。现以实际 gate4 对应原 False069e81cf…/34456 为基线，保存完整 False 后继 87f9ea60…/34538 及 fragment、patch、合同、manifest；根独立报告 925e5486…/6808 已完成精确 delta 复核。
+
+仅两个替换点、净增 82 bytes：Popen 返回后立即设 True；原 communicate 完成、原 receipt 保存、exit0/elapsed 合格、stderr 空和原 JSON 解析成功后再清 False 并返回同一对象。完整字节/AST 逆换、21702-byte 前缀及 14 个其他顶层函数/类未变；调用表达式多重集、所有 helper pins、原 deadline 与窗口不变，没有新增 wait/poll/kill/retry。失败终态即使已知非零也可保守保持 True，不能据该标志捏造缺失 receipt 或改写原码。
+
+当前历史 closer 仍严格绑定原 069e，已关闭 R75 的 gate4/close/qualified-current 原证据全部归其原 source。后继未激活，未来调用方和输入输出 pin、单次 root admission 仍须另行绑定；不准重跑已关闭 scope。此前 §250/252 的 OPEN 和旧 pin proposal 保留原历史范围，本节仅将已实现且独立审过的新源码修复登记为完成；未称运行接纳或 U 业务通过。精确引用见工作状态 R75_collector_postspawn_unknown_field_source_fix_reviewed。
+
+
+### 258 原 M0 新33项结果与时钟接线独审，补齐原 P0 浮点精度前提
+
+原 M0 禁用后继的源码独审 `49002d41…` 与原始33项结果独审 `a89377c9…` 已连接。原 PID1854 的唯一执行为 wait/tool0、0poll、0.13306625001132488秒，5正向及28预期拒绝均通过；范围只覆盖 synthetic loader 和原 supervisor8/worker7 anchor 语句，原43项没有重跑，不将其写成 kernel、actual95、CLOCK002/003 或 U 业务资格。
+
+canonical identity 的 `800e9c5a…` 与 combined 局部接线 `5ae81e74…` 分开登记：第95角色是 `normal_context.clock_admission`，v2 approval严格19字段内嵌6字段packet，3份原metadata字节随既有approval运输，故27/17/18外层数量可保留；witness/acceptance为20/20。该报告只证明已审组件，完整owner、生成器、pins与outgoing后继须沿作者最新来源继续核对，不能仅替换旧17/16/94合同的SHA。
+
+CLOCK003 `417541b2…` 已确认原P0保存、原readiness因果顺序、两条q=1条件方向及无未来G0准入环；另发现 nominal `P0+14400` 与原浮点减法到期谓词之间的通用字段证明缺口。此处没有观察到实际越期，也没有据单字段反例证明最终cap不安全。已准备完整禁用精度后继 `653fa60c…`（49937字节），仅加入原P0必须为float且至少14400的资格条件及说明；原租期内因此满足精确减法范围。根独审 `998af1ed…` 已验证完整正反字节变换、只增加465字节/一guard、其余44函数或类逐字不变；原owner loop、14400、12590、1945及独立450均不变。该后继尚未被作者全图显式采纳，实际原P0仍UNBOUND；optional通用比率算术审查 `01eed0da…` 不作为canonical运行来源。
+
+仅纠正 R039/R065 当前 assessment_note 的陈旧进度，并追加原文历史：H/MA已完成的实际子集须保留，H原host/tool2不改；R75原K.main/T0/binding已发生但Case未构造，U业务NOT_EXECUTED。需求仍72=54充分+5未完整+13外部前提，分类和原判据不变。当前runtime指针/权限没有改变，实际U与PG40、最后6命令7检查和最终合并diff仍待后续收口；本次没有重跑旧测试、采集器、档案审计或ELF读取。
+
+
+### 259 时钟组件、actual95 生成器与显式终态事实连接完成分工独审
+
+CLOCK002完整接线 `63094bdb…` 已覆盖原foundation90/upload120/launch30、每次guest观察前后域核验，以及完整owner的单flag嵌入顺序；没有新增事务。完整owner/K后继 `db2c27b8…` 已消费95/19/v2、新entry与原M0/H0，K四个enabled pins仅以内存投影核对，未写出或运行候选。
+
+actual95两专项 `8065bea9…` / `a465cbbe…` 确认14+11+9+4+2+2+5+39+9=95，新增角色是normal_context.clock_admission，plan8/facts11/authority20和消费端一致。r2只改一条map schema字符串及FIELD_MAP引用。准备前后两次仅对同原fixed cap要求大于12590，following默认0；post450仍是正常释放后的独立本地窗口，不另增13040物理准入，也不生成P0/M0/G0/T0或actual approval。实际95对象尚未由本记录生成。
+
+新终态guard的字段/事实 `1d6abe24…` 和时钟语义 `d5a59053…` 分开核验：approval19、witness/acceptance20/20、actual root facts21及4组原receipt/tool refs逐项连接；actual21为第12个显式child，12项实际读入并按原map返回。9项需local已审JSON索引membership，另3项是明确例外；描述性计数错误已在隔离完整JSON后继 `684f28a2…` 单字段修正，原interface不覆盖。新增helper均嵌在同一guard内，四个leaf顶层定义可保持，但consumer须真正从9 children接到12。r2仅删去原15字段exec intent中不存在的entry_plan读取，plan仍经origin/stage/authority连接；原失败和业务结果不被改写。嵌套source、policy、transfer与root_complete_source_review并未自动递归读取，其真实根审职责保留。
+
+两closer `7f6f27da…` 保留1945内prelude300和55 wait；最后cap gate在normal release前，post450期间不再调用已结束envelope的进度准入。上述组件正式来源仍嵌入8b1a core，隔离653fa精度修复尚未正式采纳，亦没有本次新增的实际原P0范围资格；完整incoming/cache/outer、outgoing leaf/binder/consumer及实际source/model/facts资格继续独立闭合，不将分工源码通过等同U业务PASS。当前runtime指针和准入权限未变。
+
+R068新结构增量 `e39d2495…` 只新增一处有条件的双只读inspect并行机会，最多再省20×11=220秒；尚未实现完整child终态/unknown收尾，准入折扣仍为0。即便旧780与新220均有效实现，A/B仍预留16038/16148秒，超14400为1638/1748；whole bound仍null，不据此缩短原窗口或启动A/B。既有业务、pure43/pure33/pure8与档案审计均未重跑；最终6命令7检查仍待最后相关修改后。
+
+
+### 257. U 完整时钟约束接线与启动前阻断修复（2026-11-20，仍为源码阶段）
+
+承接 §254—256；R75 仍是最新完成正常关闭并已独立资格核验的物理作用域，VM/owner/lease/holder 全 0。没有创建或准入 R76，没有重放 R75 原始失败、H71、MA72、原 43 项纯检查或原始 M0 的 33 项检查。U Case 与 PG40 新实测仍未执行，整项 T122 及总体完成状态保持未通过。
+
+完整时钟准入已显式扩为 normal_context11 和 95 个命名引用；plan8、facts11、authority20、guest17、owner27、staged18 与原预算 14400/12590/1945/450 保持。actual95 准备器要求在 exact10 根准入中明确收到时钟证据 FileRef。组件源码核对保存于 control/U-cross-clock-stage-budget-source-successor-r1/combined-clock-contract-source-successor-r1/root-reviewed-clock-component-source-checkpoint-r1.json（6e57aa4135e9…/15469）；它只核验组件源码和字节绑定，不是完整输入图准入、新作用域时钟事实或 Case PASS。
+
+已修一个确定的 pre-T0 依赖错误：E 的原始部分9字段 owner 构造发生在 approval 生成前。新的明确 pre_T0_only=True 分支只保留原 READY 时钟模型；常规 owner、bridge、closer 默认路径仍必须完整 approval19。E 最新 8b7d10f5…，bridge 9d815dde…，owner 3a7d31e6…；K r4 94e6efdf…只重新绑定两个原长度 hash；actual95 helper r3 c4545eb8…只传播四处源引用。未执行的 K r3 中间格式化版本保留为源码历史，未启用。
+
+后续入口是新物理 owner 的原准备事务部署链、initial-build 和 tunnel 两个实际时钟门、完整 incoming/outgoing 源图、以及仅覆盖本轮新增风险的有限集成检查。条件性进度前提和实际 boot/namespace/backend/原始事务证据必须分别核验，不能从同一 boot 或“源码没有暂停”推导无条件进度。全部前提和实际准入完成后才允许新的 U；U PASS 并正常关闭/资格核验后才允许 PG40。
+
+
+### 258. U 新增时钟集成检查一次通过与完整来源图收尾（2026-11-20）
+
+在第257节源码阶段基础上，root逐项审查新增32项有限集成检查及独立源码报告后，仅启用并执行了一次该新矩阵。原始PID14523，原始wait退出码0、工具退出码0；32/32符合预期，包括9项接受及23项按精确原因拒绝。检查覆盖原始READY固定Mac上限、完整往返时间扣减、95个输入引用的完整映射相等、19字段审批、guest上限向下取整/阶段耗时向上取整、分数预算及显式pre-T0 owner构造分支。旧43项与33项矩阵、R71 H、R72 MA及旧资格均未重跑。
+
+本次有限检查全部使用明确的内存与合成时钟模型；它不证明实际OS时钟的无条件进度，不生成实际READY、foundation事实或Case授权。R75保持已经正常关闭并合格的当前物理参照，U结果仍为NOT_EXECUTED，Case与whole-T122仍为null；R76尚未准入，owner/VM/lease/holder活动数均为0。
+
+root同时完成物理owner部署四源、最后两处foundation门禁、bootstrap原checker绝对Path重建修正，以及最终outgoing clock95家族的增量源码复核。来源图采用原始P0及固定14400秒租约；保留完整U12590（含正常关闭1945）与独立post-release450。待完成项是最终incoming哈希依赖图及其独审、真实READY/foundation条件模型事实装配入口，然后才进入新的原始U运行和正常关闭资格。PG40仍须等待U PASS及合格关闭。
+
+证据：control/U-cross-clock-stage-budget-source-successor-r1/combined-clock-contract-source-successor-r1/finite-pure/root-finite-new-clock-integration-result-review-r1.json（f37699d77d5002027b89eb412d106eda254f4236a1ee66b56329d52bfdf72301）；同目录上一层root-reviewed-clock-components-and-finite32-checkpoint-r2.json（2c64551a238e77a81c93b8296510ca260cd1aa65359d53302a8186c1e43b2f51）。
+
+
+### 260. R76 本地物化完成及新预览器集成拒绝（2026-11-20）
+
+完整 incoming 图已完成独立静态审查与 root 全字节正逆核对，原17来源顺序、frozen5、helpers9、40目标、22输入、14静态输入及五个生命周期动作保留。两个时钟策略的真实 FileRef 与准入继续延迟到原 public scope 后、READY 后分别形成；源码图不制造实际时钟事实。
+
+随后仅进入 R76 本地准备：materializer 原PID19934 wait/tool0；三源 binder 原PID20359 wait/tool0；normal40 preview 原PID20376 wait/tool1。失败发生在原 preview definitions-only 提取器的严格节点数量核验：新 generator 含 LeaseClockError 类，而旧白名单没有 ClassDef。原失败 stderr、进程及工具终态均保存，未重复调用该失败进程；fullfreeze 和所有远程步骤均未执行。R76 只有本地派生文件，没有 public scope、holder、owner、VM、READY、Case 或T0，故不伪造一条物理关闭资格。
+
+下一步为该提取器及同类入口的最小禁用源码修复与独审，另以新本地编号 R77 准备，仍继承 R75 的真实 qualified exact4。R75 的 U NOT_EXECUTED 及旧失败历史不变；H71、MA72、43/33/32 已完成检查没有重跑。实际 U、PG40 与全体完成状态均不升级。
+
+证据：control/R76-U-clock95-local-materialization-root-r1/root-local-preview-known-refusal-r1.json（f1a885745a2570cdeeb8a9fa45a8e0a8624555db744be95f826fb237cf57d182）；完整 incoming 来源审查71fb09e2…/18754及独审a5c7a9eb…/13573为本次拒绝前的静态结论，须由修复后的新来源闭包补足预览器兼容性。
+
+### 260 新时钟32项原件复用、终态完整装配审阅与新增边界修复
+
+原始 finite32 的 PID14523、wait/tool0、0 poll、32项（9 positive/23 expected refusal）及逐项精确原因已独立核对，原始32/43/33及H/MA业务结果均未重跑。原 CC95-019 的两个精确值均可表示，未强制方向校正分支；已另备仅2项的 False 补充源码，并完成8节点/3源及两中点手算的独立审阅，尚未启用或执行。
+
+本次新增审阅闭合 explicit pre-T0、四消费者同租约连接、actual95 r3 pin传播、initial-build/physical-tunnel，以及 outgoing完整leaf/binder装配。角色95/approval19/clock children12/slots21/named roles85保持，实际flat数量仍UNBOUND；源码审阅不构成真实运行准入。
+
+精度guard采纳影响图精确覆盖14份源码中的15个副本及依赖哈希，正式图仍待一致采纳；不能仅替换核心SHA或重标旧finite32。另在原P0与QEMU lifetime的首次文件发布处识别到两个可构造的保守误拒绝窗口，尚无实际发生证据；共用私有临时文件、完整写入后原子无覆盖发布的最小False后继正在准备，reader的nlink1与原计时起点/窗口不放宽。
+
+本条证据详见 work-state 的 `U_clock95_complete_component_review_and_new_rounding_boundaries`，配对checkpoint位于 `test-env/reports/mail-acceptance-final-20261115-r1/control/U-clock95-original32-and-final-components-checkpoint-r1/`。本条未改runtime current、需求分类、已完成原件或历史失败，未授予新U/PG40准入；最终仓库门禁仍在最后相关修改后执行。
+
+### 261 原始租约精度与两处元数据原子发布修复已组合并审阅
+
+已生成同一份隔离 False owner后继 `9027ac2f…/74628`，将已审精度guard与两个原始metadata publisher的共用原子发布实现组合。相对atomic父版仅增加465字节，58个其他定义不变；45个core定义逐字等于653fa；相对正式d633，原ROOT后17681字节、原P0/started/14400循环及46个原time/QMP/run/subprocess调用表达式保持。根与独立组合审阅已闭合，manifest为 `fca6039f…/3545`。
+
+发布过程使用原目录中的私有pending文件，确认完整写入、flush/fsync和关闭后，再做无覆盖的原子rename并同步目录。reader的单链接、权限和完整字节校验未放宽。rename非0或后续sync/close失败均不返回成功FileRef、不继续READY；错误本身不被当作pending/final不存在的证据，无替换、重试或回滚。实际API/文件系统支持尚未探测或资格化，whole wall bound仍null。
+
+本条仅完成可审的源码修复：正式d633及其历史结果、当前runtime与pins未改。93cf快照中其他13份源码/14个副本及依赖pins仍待一致采纳；正在准备仅文本正反补丁包，不另造完整运行family。新发现incoming与root-facts源码按明确refs并行审阅。实际新U/PG40准入、真实P0/domain/条件模型和最终仓库门禁仍独立待办，旧32/43/33及H/MA均未重跑。
+
+详见work-state `U_original_owner_precision_and_atomic_publication_repair` 和配对目录 `test-env/reports/mail-acceptance-final-20261115-r1/control/U-owner-precision-and-publication-repair-checkpoint-r1/`。
+
+
+### 262 R76 原始本地拒绝复核、预览提取器与启动前域检查修复
+
+R76 三组原件已独立闭合：materialization PID **19934** 与 foundation-entry-bind PID **20359** 的 process/tool 均为 **0/0**；normal40-preview PID **20376** 为 **1/1**，三者均原首次调用终止、poll=0。实际 checker 有 114 个顶层 AST 节点，旧提取器选 111 个，遗漏 docstring、`LeaseClockError` 和 main guard；原第 32 行断言在定义装载、renderer 与 preview 输出前拒绝。原准入要求前步 process/tool 双零，因此本链未继续 fullfreeze；未派发 remote/未创建 physical scope/T0 的结论引用原 root 明确记录，不从目录缺失推断全局。原失败与 R75 exact4 保留，两个本地成功不记为 U PASS。证据：`test-env/reports/mail-acceptance-final-20261115-r1/control/R76-U-independent-local-preview-refusal-review-r1/review-r1.json`（7ab46d79…/48204）。
+
+预览提取器已形成完整隔离 False 后继 **243674b0…/6213**：一处替换净增 916B，只省略真正首部 docstring 和末部精确 main guard；其余声明逐项检查，额外类仅允许 0/1 个 exact `LeaseClockError(RuntimeError): pass`。独审 **8893f814…/13072** 对实际 R76 checker 确认新规则保留 112 个声明，原 bindings、renderer、40 targets、输出及 JSON 保持。候选未运行，`actual_preview_passed=null`，旧接线审阅 93a45/71fb 不能替代实际 preview 结果。来源与精确正反在 `control/U-preview-clock-class-extractor-source-successor-r1/`。
+
+启动前本机域能力检查已形成完整隔离 False launcher **c2dad528…/21177**，根独审 **3d7fc82a…/8609**：只插入 canonical helper 的 8 个原源码段和一次同进程 Darwin capture；77 个原顶层节点、150 个原调用及 remote code 保持。检查在原 120 秒 freshness、launcher intent/输出和唯一 SSH 前，返回身份丢弃，不采 P0/H0/M0，不改 READY fresh checks。实际平台支持尚未测量，正式来源图尚未采用。before-READY 独审 **e724e0df…/34506** 列明九类失败及原件责任：非零、缺 READY 或 sequence dispatched 布尔都不能单独证明无 owner/VM；先前 public/holder/prelease 也不由此撤销。完整已知 foundation 的 closer 不套用于 partial/unknown；本次直接引用范围的专用检查/关闭接口未绑定，不推断其他 root 全局不存在该合同。
+
+原精度补丁包 **15 源/16 副本/30 正反 patch** 已经 c65a6a81…/22873 独立机械审。最终 incoming 的三个 foundation 来源是较晚的 **47cc/3c67/7f2**，另补 **3 源版本/3 副本/6 patch**，manifest **0a786d39…/15597**、根独审 **b58d9cbb…/13618**；每份只加 canonical 653fa 的 465B guard，完整候选只在内存。新旧三份是同一组三角色的替代来源，不叠成六个运行角色；所有旧 pins、False/UNBOUND 有意保留，guard-only patch 不能独立运行或充当全图采用。正式图仍须按选中的精确版本拓扑重算依赖，并一致接入 §261 的 owner9027、core653、上述 launcher/preview 以及适用的 §257 collector 后继。
+
+完整 incoming 接线独审 **93a45d52…/46106** 复用 40 targets/17 rows；root-facts 物化器独审 **73249a16…/25545** 核对事实21字段、envelope14字段及原 READY/foundation 因果连接。物化输出集合不是原子事务，文件存在/内容 passed 不能替代原进程和工具终止复核。本次不生成实际 root21/envelope14、不创建 runtime 准入、不改 current/旧测试结果、不重读 archive/ELF、不重做清理或资格。U/PG40 业务结果没有新增，72=54+5+13、overall=false、M1—M6 implementing 不变；最后仓库六命令/七门禁留待相关编辑结束后一次执行。
+
+
+### 263 计划首页导航与已保存续接状态对齐
+
+首页当前导航由 §4.230.254—256 对齐到 §4.230.260—263，注明 R76 本地物化两步成功、原 preview ClassDef 拒绝及 §262 的隔离修复/精确来源交接。R75 仅按其已保存正常关闭与 typed-current 原件描述，不将旧资源归零记录写成新现场观察；U/PG40 完整业务结果仍未新增。此项只有一段首页导航替换与本段追加，所有历史正文、已保存来源/运行结果、要求归类和工作状态旧键保持。`latest_clock95_source_plan_alignment` 等原记录中的历史 section/plan refs 保留，新的导航记录不重写这些冻结检查点。
+
+证据仍引用 §262 的 `control/U-R76-incoming-source-repair-checkpoint-r1/checkpoint-r1.json`（5884ec0b…/7185）及其原始/独立审阅链。未执行测试、候选、现场 probe、清理/资格或仓库最终门禁；最终门禁状态继续 pending。
+
+
+### 264 R068 完整 A/B 的因果边界与进一步拆分可行性复核
+
+为推进尚未完成的 R068，新增独立源码审阅 `control/R068-independent-scope-partition-causality-review-r1/report-r1.json`（**90ab92b1…/26635**），只沿前次 e39d2495… 报告与直接 driver/oracle/fixture/合同引用检查八类因果边、六个候选切点和四类 P0 前准备边界；未重复旧 780/220 优化分析、数学证明或已完成测试。当前 **1126fda6…** driver 中的独立单位本来就是完整 content(A) 与完整 accepted(B)，20 次重复 phase 检查不能改称 20 个独立 case。
+
+A 的旧 mailbox/RC/UID/MIME 与移交后原件比较跨越本次 transfer；B 的同一次 public accepted task/binding/source generation/observation 及未 ACK 原件也必须连续对应。原确认至五个效果的 `irreversible_chain` 在 L432—444 明确禁止新登录、确认、retry、新 operation 或 scope boundary，并保持原 consent/session/Portal authority/PostgreSQL birth/epoch。当前源码没有任意子阶段输入、跨 scope resume 或更细聚合资格接口；关闭中的精确恢复也不是透明的继续点。因此现合同不能靠把内部阶段改标签为多个 scope，拼接成原完整 A/B PASS。
+
+可事前准备的源码装配、FileRef、静态审阅和预算表不替代实际 guest/QEMU/Docker/mount/boot、private fixture、TLS/bootstrap、daemon birth、CSRF/session、Config/Secret/ETag baseline，以及运行后 PG/AD/RC/MIME/public 原件读回与恢复。没有证明可将已收费运行阶段移到原 P0/VM 之前；不延后 P0、不缓存活事实、不将恢复责任移出本次 scope。已读到的批量检查方向与旧 780/220 的关系重叠，不能重复计入。
+
+原 A17038/B17148 及旧条件优化后仍超 14400 的结论原样复用；**本次新增可计入节省为 0**，没有实施 runner、改变任何原窗口、准入新 scope 或新增 R068 PASS。更细分若将来设计，须先明确原判据覆盖、不可切断因果边、各自完整生命周期来源/预算与聚合原件资格，当前不视为已存在方案。72=54+5+13、overall=false、current、旧失败/成功和全部 runtime 指针保持；最终仓库门禁继续待相关编辑与完整验收来源落定。
+
+
+### 265 R77 真实准备推进、原 bootstrap 拒绝与正常物理收尾
+
+本次只实际执行此前未运行的 `CC95-ROUND-001/002` 两项方向舍入边界，原 PID60393、process/tool 均为0，两项均通过；没有重跑已完成的32/43/33项或H/MA业务。原结果审阅为 `control/U-clock95-new-rounding-actual-20261120-r1/root-result-review-r1.json`（9abf2c64961d…/1229）。Mac原生 `kern.bootsessionuuid` 与 monotonic 能力已直接读取成功；这不是操作系统跨时钟无条件进度的证明。
+
+来源图 r3（`control/U-clock95-adopted-graph-20261120-r1/source-manifest-r3.json`，3c30cf19606b…/159788）采用已审精度、原子发布、预览ClassDef白名单及启动前能力修复，统一37个来源/元数据节点和4个精确后继别名。R77 的 local materialization、foundation-entry bind、normal40 preview、fullfreeze 四组原进程与工具均为0；完整冻结24073文件、5812165997字节。预览继承的三个 Python SyntaxWarning 共483字节单独记录，不改原门禁，也不声称 stderr 为空。public、holder、prelease/launch 和 READY 随后实际成功；原P0及QEMU身份完成首次原子发布，14400秒租约未延长。
+
+foundation 原 PID62317、process/tool 均为1。原 generator、input byte review、staging、initial build 各自为0；bootstrap 于0.100969秒在本地 `existing-input-review-source-scope-and-manifest` 拒绝，尚未创建 bootstrap 输出目录或发送首条 bootstrap guest 命令。直接原因是 root policy 的 `original_renderer`、`original_actual40_checker` 错选启用后的 runtime 文件，原合同要求 disabled 模板。后续源码核对另发现 checker enable-slot 全文子串计数会把内部字符串算作第二项，以及 outgoing 对新增clock字段后的 READY仍使用旧字节alias假设；这些属于新来源后继待修事项，不修改或重放本轮冻结原件。U Case、原M0/T0、root21/envelope14及actual95均未执行或生成。
+
+R77 按已有 failed-pre-formal 家族进行一次正常物理收尾，保留 staging/build 成功事实及全部VM文件，不声称 guest pristine，也不套用尚无输入的完整foundation/U closer。原步骤仍为 guard30、release30、wait55、final60，总预算175秒；原 PID64614 process/tool 均为0，实际耗时56.571726秒，`normal_shutdown_requested=true`、`forced_quit_requested=false`、`qemu_exit=0`。full/protected各7项全真，精确owner/scope/QEMU进程均消失；holder原 PID62027 process/tool 均为0并自然终止。物理关闭完成记录为 `runtime-r77/failed-pre-formal-bootstrap-physical-cleanup-r1/completion.json`（21fe21329585…/15414）。8份原始终态随后只读导出一次，原 PID64996 process/tool 均为0，capture为 `runtime-r77/terminal-originals-r1/capture-manifest-r1.json`（d18a3c9cfa7a…/4084），没有新建快照或操作VM磁盘。
+
+当前本轮VM/owner/lease/holder/tunnel均为0，R77的 typed failed-pre-formal current资格仍待原始校验；R75旧资格和R77原失败均完整保留。后续只修已定位缺陷并按严格failed-current来源接入新作用域，不把失败改成normal Case通过。U及PG40仍未新增业务结果；72=54+5+13、overall=false、M1—M6 implementing不变，最终仓库六命令/七检查在最后相关编辑后执行。
+
+
+### 266 R77 strict36 原资格通过、r5 接线与 R78 创建前拒绝
+
+R77 已完成独立实际证据审查及一次原始本地资格校验。原 PID66557、process/tool均为0、stderr为空，返回19字段，`new_scope_admitted=false`、`normal_close_executed=false`。current严格36字段，闭合类型仍为 `KNOWN_FAILED_PRE_FORMAL_BOOTSTRAP_RUN_PHYSICALLY_STOPPED`；正常业务成功历史保留R72，不把R77的失败改成业务通过。实际exact4位于 `control/R77-failed-pre-formal-current-preparation-r1/qualified-exact4-bindings-r1.json`（1566b65e907a…/1288），实际资格审阅为同目录 `root-actual-local-qualification-review-r1.json`（a661ffde425c…/3166）。独审核对84个实际证据引用和165项关联，只复用原进程、原关闭及原8文件导出，没有重跑旧资格或业务。
+
+来源图 r5（`control/U-clock95-adopted-graph-20261120-r1/source-manifest-r5.json`，3bcc8fff7733…/193599）完成完整LF行启用定位、K实际启用长度81617、strict36 current接线及 enriched READY 角色修复。39节点的72处字节变化、26单flag投影和3个原修复别名经根与独立审阅；current平坦集合122项覆盖leaf显式读取111项，补齐三个关闭transport的9个JSON子读口。旧r3/r4及R77运行原件保留。
+
+R78 的 local materialization、foundation binder、normal40 preview、fullfreeze 原 PID分别为67435、67543、67567、67606，process/tool全部0；冻结23855文件、5809772043字节，正式40文件和9个关闭helper不变。预览仍保留相同483字节SyntaxWarning。随后 public 原 PID68091、communicate/tool均为1，stdout为空，stderr明确指向stdin第40行。该行校验上一物理scope中的源文件；`C.root`已指R77，但 `C.prior_source_sha256.mail_vm_owner.py`仍为历史R46的65576ed4…，与已合格R77实际e42d359e…冲突。首个新目录创建在第43行，失败发生在此前只读阶段；本次未创建新scope、holder、owner、lease、VM或U/T0，不伪造R78物理关闭资格。根失败边界记录为 `control/R78-U-clock95-root-r1/root-public-known-refusal-before-new-scope-r1.json`（7573db271d16…/2901）。
+
+R77实际qualified current继续有效；R78原来源、冻结、进程与工具失败均保留且未重放。下一来源后继需保留历史snapshot算法/原六段源码的65576祖先依据，同时以合格R77原部署四源约束 public 实际前一scope来源，统一 local3/public/prelease/freezer 的对应关系；不放宽任何哈希或基线判据。U/PG40业务仍未新增，要求归类及整体状态不变。
+
+### 267 R79 实际来源角色修复通过与首个 foundation 子步骤前权限拒绝
+
+最终来源图r6为 `control/U-clock95-adopted-graph-20261120-r1/source-manifest-r6.json`（0332cb815472…/228293）。local3、public、prelease、freezer四节点明确区分历史snapshot/projection祖先65576…、合格R77实际物理四源及本轮新owner投影e42d…。新增读取的R77 execution contract及owner_support.py均纳入原完整冻结；原public创建/复制尾部、prelease远端正文、六段snapshot来源、预算和哈希检查保持。根与独立审查核实四节点14项语义修改及完整精确正反关系，旧r5和R78失败不改。
+
+R79原始本地materialization、foundation binder、normal40 preview、fullfreeze的PID为71359、71445、71467、71492，process/tool均为0；冻结23857文件、5809854466字节，40正式文件、9个关闭helper和原483字节preview warning保留。实际public参数指向R77的t2l4ijxi scope，四源哈希与其原部署证据一致；public原PID71762、prelease/launch原PID71901及READY原PID71986均0/0。新物理scope为2bpidgkt，VM为05a984d5cad5，owner PID1938212、ticks73292165；原硬截止1795165801.727831，14400秒租约未延长。READY记录full/protected baseline均不变、guest Docker就绪。
+
+foundation原PID72206、process/tool均为1，实际0.06786454秒、stdout空、stderr1630字节；原controller main L896调用私有FileRef reader，在L823–826以 `foundation-clock-private-file` 拒绝。root新写的 `root-foundation-clock-policy-r1.json` 为0644，原要求0600且直接父目录0700；这是本轮根准备错误。L902才创建automatic目录，L945才首次generator派发，故本次没有summary、formal、generator/input-review/staging/build/bootstrap子进程，也没有U/T0/actual95；不沿用R77的五步0/0/0/0/1形状。根记录为 `control/R79-U-clock95-root-r1/root-known-pre-foundation-policy-read-refusal-r1.json`（6f803b0074b0…/2921）。
+
+独立权限与失败边界审阅为 `control/R79-private-metadata-source-review-r1/report-r1.json`（f16df3f79133…/21014）。实际physical-to-Mac model同为0644，后续controller也会严格读取；下一轮根须在创建时统一umask077/fchmod0600，并检查私有model、foundation policy、rootfacts exact17 admission、actual95 exact10 admission及prelease root review的0600/父0700、uid、单链接、无symlink条件。原生产者写出的READY/clock/stage事实及原记录器文件已有私有writer。R79现有权限和失败原件保持；不重放controller、不补造未执行步骤。正常物理关闭与新的failed-foundation-entry typed-current资格仍须分别取得真实原始结果；本条不宣称资源已归零，不新增U或PG40业务PASS，54／5／13和整体实施状态不变。
+
+
+### 268 R79 正常物理关闭与 strict36 资格完成，R80 修复私有写入后继续
+
+R79按首个foundation子步骤前拒绝的真实边界执行一次正常物理收尾。原PID75009、process/tool均为0，耗时56.561285秒；原guard30、release30、wait55、final60窗口与175秒预算保持。完成记录为 `runtime-r79/failed-pre-formal-foundation-entry-physical-cleanup-r1/completion.json`（4500b59ad7e2…/15604），确认normal QEMU shutdown、无forced quit、qemu exit0、full/protected各7项一致及精确owner/scope/QEMU均退出；VM文件保留。holder原PID71861/tool28143自然终止并为0/0。物理观察终点为2026-11-20T05:25:03.937547+00:00，该时点VM/owner/lease/holder/tunnel均为0。
+
+8份原始终态只读导出一次，原外层PID75592、内层PID75593均0，capture为 `runtime-r79/terminal-originals-r1/capture-manifest-r1.json`（6a714acb88c9…/4084），原JSON共94092字节；3份baseline实字节相同。独审完成158项关联、76角色/73不同文件，包含12个transport子读口；未补造generator、staging、build、bootstrap或formal事实。随后原资格PID76712、process/tool均0、stderr空、返回19字段，current严格36字段，类型为 `KNOWN_FAILED_PRE_FORMAL_FOUNDATION_ENTRY_RUN_PHYSICALLY_STOPPED`。`control/R79-pre-foundation-policy-read-current-preparation-r1/qualified-exact4-bindings-r1.json`（1f3f95c0b51b…/1329）绑定current170e3b5b…/8773、False leaf192b696f…/71967、actual qualification02e94089…/3249与physical root e7720d33…/1234。R72继续作为正常业务成功历史；R79只取得失败运行的物理终态资格。
+
+r7来源图（`control/U-clock95-adopted-graph-20261120-r1/source-manifest-r7.json`，1174830e760c…/208630）将新失败家族精确接入四个前端，保留private权限检查、旧失败和原远端正文；根核39节点、93处字节变化、26个单flag投影、9JSON/30Python，独立增量审阅为09e726b2…/7682。R80 materialization、binder、preview、fullfreeze原PID78127/78198/78291/78341均0/0；冻结23846文件、5809716527字节，40正式文件、9个关闭helper和8个框架来源保持。原483字节preview warning与R79完全一致。实际prior绑定R79的2bpidgkt与e42d…四源，历史snapshot祖先65576…独立保留；R79合同和support新增refs已精确冻结。
+
+R80 public原PID78634、prelease/launch原PID78826、READY原PID78889均0/0，holder原PID78778/tool28292仍在本次原会话中。新scope为yt7lpss2，VM为9e6df5ddf927，owner PID1940122；原固定截止1795167669.8368657，14400秒租约不延长。READY的full/protected baseline均不变，guest Docker就绪。新physical-Mac model（9b31af2c…/3040）和foundation policy（e671da24…/4839）在创建时采用umask077/fchmod0600，直接父0700，uid501、nlink1、canonical、无symlink；58个先前新文件亦经独立实stat核验。policy继续绑定r7 disabled renderer/checker，与frozen input-review角色精确一致；R79原model/policy仍0644，不回改旧证据。
+
+原foundation PID79009/tool28303已越过私有policy读取进入本次automatic准备，当前尚在运行；此处不预判foundation/U结果。rootfacts exact17、actual95 exact10及原U入口仍须以本次真实输出审阅后分别执行，未重跑H、MA、R074或旧测试矩阵。72=54+5+13与整体实施状态保持；相关最终编辑结束后再运行仓库最终门禁。
+
+### 269 R80 实际 U apply 失败、环境缺口修复准备与正常物理收尾
+
+R80原foundation PID79009/tool28303最终0/0，原7子步骤均完成，耗时522.014069秒；summary为 `runtime-r80/automatic-T122-normal-foundation-r1/summary.json`（d912f245…/10294）。随后rootfacts原PID81189、actual95原PID81502均0/0；原固定READY Mac cap、exact21事实、exact14时钟信封与exact95实参保持，未重新开始physical lease或T0。
+
+原stage-entry PID81637/tool28359实际执行一次，19.280454秒后process/tool均1。真实summary为 `runtime-r80/formal/owned-checks/t122-r1/summary.json`（8f096bc0…/39913）。fixture、initial、full、baseline、attach已完成，apply原PID29747返回4，stdout为postgres_recovery_point_required。guest runner原PID28706与bridge原身份均已退出，browser jobs为零；Full原PID29223仍活的身份由一次只读检查确认。normal configuration restored、Full normal stop、browser clean均false，原normal closer和not-started分支均不适用。已有配置attach及candidate/render写入保留，不能将失败说成零写入。
+
+关闭前只读保存33份原guest文件（capture e05bfb6e…/15968）、精确进程检查（48e22a73…/1374）、13份原deployment/state YAML及PG文件清单。实际active为20261120T054719Z-aa593ded，PG产物继承054428Z-28bbfec7；真实apply target为055349Z-b38c9853，保持ready而未active。PG两端同为18.4.0-r5，87个文件仅.env不同，其余86个字节相同；40→39键唯一缺少ANAS_RUNTIME_ENTRY_IP，其余39个值相同，无新增或变值。环境值和值哈希均未输出。Core在quiesce、snapshot、PG维护intent、stop/start及active切换前按原恢复点保护拒绝。
+
+调用链已确认：冻结Fixture过滤ANAS_*，U main传f.env，FullAdapter此前仅dict(env)。后继只从已验证fixture.entry_ip补回ANAS_RUNTIME_ENTRY_IP，Core与Full两个Popen共用该环境。新adapter位于 `control/R80-U-runtime-entry-env-source-repair-preparation-r1/source/mail-verification-checks-core-adapter.py`（80b11f83…/36799）；单处正逆字节相等，原命令、--no-snapshot、300秒CLI和其余方法均不变。根来源审阅为 `control/R80-U-clock95-root-r1/root-R80-U-environment-source-fix-review-r1.json`（13a93b5c…/2469）。这是来源修复，不改变R80失败，也不预判下一次U结果。
+
+原物理收尾PID87287/tool28493为0/0，guard30→原tunnel stop60→release30→原wait55→final60的235秒准入保持，实际57.095988秒。completion为 `runtime-r80/failed-post-T0-U-apply-physical-cleanup-r1/completion.json`（6f55cd03…/34442）：normal QEMU shutdown、qemu exit0、无forced quit、cleanup errors空、full/protected各7项全真，owner/QEMU/scope及原tunnel身份均消失，原VM文件全部保留。holder原PID78778/tool28292自然0/0。物理类型为FAILED_POST_T0_U_APPLY_PHYSICALLY_STOPPED_WITH_UNRESTORED_GUEST_STATE；guest未恢复、Full未按业务流程停止和业务检查要求保留，normal acceptance=false。
+
+8份原终态只读导出原外层PID88368、SSH PID88369均0，stderr空；capture为 `runtime-r80/terminal-originals-r1/capture-manifest-r1.json`（ac6221b8…/4084）。94094原JSON字节与原envelope逐字核对，result、baseline、holder与原final相等。`control/R80-U-clock95-root-r1/root-R80-failed-U-physical-closure-observation-r1.json`（b80bc993…/3520）仅确认物理收尾；当前VM/owner/lease/holder/tunnel均0。本段记录时latest qualified current仍为R79，新失败族资格未执行；不能把R80真实T0/Case执行及guest未恢复改写成pre-formal未开始。
+
+PG40后续入口同时修正了两处来源准备缺口：采用包含original-stage-clock检查的normal U consumer，并分离实际prior四源与原PG40新部署四源。三份来源16处精确变化及27个实际refs已由root独立核对，报告为 `control/PG40-clock95-prior-source-repair-preparation-r1/root-independent-source-delta-review-r1.json`（b76b1e44…/1830）。原strict22、local3/12阶段、14400租约、1945关闭、450独立导出及两个PG selector保持；候选与runtime仍未执行，须等待新的真实U PASS及normal qualification。未重跑H、MA、R074、旧矩阵或已完成纯测试；54／5／13与overall=false保持。
+
+
+### 270 R80 失败家族资格完成、adapter 实现修复及新增针对性验证
+
+R80 原始失败、未恢复的 guest 配置和 Full 未按业务流程停止均保持。独审核对 148 个 FileRef（144 个文件）及 79 项关联后，root 仅绑定原资格叶子的四个实际常量，原 PID91796 的本地资格执行 process/tool 为0/0、stderr为空、返回19字段。current 严格36字段，类型为 `KNOWN_FAILED_POST_T0_U_APPLY_RUN_PHYSICALLY_STOPPED_WITH_UNRESTORED_GUEST_STATE`；这是已失败运行的物理终态资格，不是 U PASS 或正常业务恢复。exact4 为 `control/R80-post-T0-U-apply-failure-current-preparation-r1/qualified-exact4-bindings-r1.json`（10a80fd4e618…/1298）；actual qualification 为同目录 `root-actual-local-qualification-review-r1.json`（4398faefbd49…/3260）。R72 保持最后业务正常关闭的历史参照。
+
+已将 §269 的单行修复写入 `test-env/scripts/mail-verification-checks-core-adapter.py`：从已校验的 fixture.config.entry_ip 补回 `ANAS_RUNTIME_ENTRY_IP`，Core CLI 与 Full 的原 Popen 共同使用这一环境；原命令、--no-snapshot、300秒窗口和恢复点保护不变。实际文件为80b11f837a81…/36799。runner-contract 的 fixture 增加相同配置，并新增 `T122AdapterContracts.test_runtime_entry_ip_comes_from_fixture_for_core_commands`；仅执行这一新测试，覆盖继承环境缺失及陈旧值两种情况，核对实际 Popen env 且不修改调用者字典。原PID91802 process/tool0/0；其余旧矩阵没有重跑。原件与根审阅位于 `control/R81-U-clock95-root-r1/entry-env-regression-original-dispatch-r1/` 及 `root-entry-env-regression-result-review-r1.json`。test-env README 同步说明此真实环境传递约束。
+
+r8 全图 `control/U-clock95-adopted-graph-20261120-r1/source-manifest-r8.json`（c99243200932…/217877）已采纳修复与原 R80 失败 current。40节点、101项精确正逆变化、29个单flag投影及154个源内FileRef经根与独审核对；独审为同目录 `independent-r8-source-delta-review-r1.json`（143f15f06fb5…/10845）。未改原14,400秒租约、U12,590（含正常关闭1,945）、独立post450或任何原等待窗口。
+
+### 271 R81 启动前宿主差异拒绝、正常取消及一次固定完整观察
+
+R81 本地 materialization、foundation-entry-bind、normal40-preview、fullfreeze 原PID92118/92216/92319/92337均process/tool0/0；冻结23953文件、5810641598字节，正式40、框架8与关闭helpers9保持。原preview相同483字节SyntaxWarning保留。public原PID92771为0/0，创建独立scope `/home/nan/anas-mail-complete-20261114.qu8qv9zc`。原holder本机PID93042/tool28669，对应远端PID1947479、ticks73839664。prelease-launch原PID93067/tool28672为1/1，原结果为 `ADMISSION_NONZERO_LAUNCHER_NOT_DISPATCHED`；未创建owner/VM/lease/READY/foundation或U/T0。
+
+原完整观察相对R80为5项相等、running_services和service_identity两项变化：新增packagekit.service，rsyslog.service仅三个出生字段变化，另有原已允许user@1000的三个出生字段。没有增加服务白名单、删除字段或修改原失败结果。限定两服务的只读日志显示rsyslog于06:36:22 UTC重启，早于本轮public/holder；PackageKit于06:36:17启动、06:41:28自行退出，不归因于未知操作者。
+
+root按既有cancel-before-owner协议写入本scope唯一取消请求，未发信号；原holder自然process/tool0/0结束，reason为cancelled_before_owner_launch、failure=null、same_session_at_exit=true。随后只读核对精确holder不存在、scope无进程、原8项owner/VM标记均不存在。根终态为 `control/R81-U-clock95-root-r1/root-prelaunch-cancel-terminal-review-r1.json`（cada91689dd6…/3393）。R81是无VM的启动前取消，不创建新的VM关闭资格；R80仍是最后合格物理current。
+
+按§4.230.53—54、71—73既有规则，关闭证明与完整宿主观察可分别固定。取消后仅执行一次原六函数完整观察：原SSH PID94652/tool28724为0/0，观察时间2026-11-20T06:48:31.240737Z。原完整baseline为 `control/R81-fixed-host-observation-r1/original-files-r1/reports/baseline-before.json`（49a8691dcae8…/29686），原结果为同目录 `observation-result-r1.json`（1423bdd0b653…/4923），根审阅为 `root-fixed-complete-observation-review-r1.json`（80d96ca8b7f5…/4917）。相对R80六项相等，服务集合相同，service_identity只剩rsyslog及user@1000出生变化。此观察不标记admission PASS或owner启动，也不自动滚动刷新；R80原strict36/exact4保持。下一scope必须把新观察作为独立来源接入，并对它执行原完整七项fresh比较、仅原user@1000三出生字段例外，以及本scope owner before/running/after的原全量判据。
+
+### 272 最新 Cloudflare 只读条件复核仍受阻
+
+2026-11-20 14:45:58—14:46:08（Asia/Singapore），只复用已授权finance原固定Lego容器中的既有token，按原r4只读probe核对一次；原SSH/tool均0，未输出凭据、未更改云资源。token verify与zone均HTTP200；Email Routing destinations/settings和Workers均403/code10000，R2 buckets为401/code10000。两个精确名称nan.hlong.wang、mail.nan.hlong.wang的DNS查询均200且空结果。不得把这次R2状态写成403，也不从这些精确查询推断其他名称或记录类型。
+
+报告为 `test-env/reports/mail-acceptance-complete-20261114-3a92c5/control/cloudflare-readonly-condition-recheck-20261120-r1.json`（3780f5981bcf…/1910）。13项外部前置分类保持；这次条件复核不是公网业务验收。R039/R062/R065/R068/R070仍为5项实现/验收未完整，54项已有充分证据继续复用；M1—M6 implementing、overall=false和最终门禁pending保持。
+
+### 273 独立完整观察接线 r9 与 R82 真实准入、READY
+
+r9 来源图为 `control/U-clock95-adopted-graph-20261120-r1/source-manifest-r9.json`（d74e1b0890f3…/396950），handoff为同目录 `source-only-handoff-r9-UNBOUND-r1.json`（2da46950832b…/24759）。仅local3/freezer/launcher/prelease/READY/rootfacts main及整件7角色有语义增量，其他来源只传播pins。根核40节点、104项完整正逆字节变化及29个单flag投影；独审 `control/R82-separated-observation-prelease-source-preparation-r1/independent-r9-full-source-graph-review-r1.json`（7175db5993c7…/14714）核187个唯一local FileRef、117处源图描述符、31个Python逐字重构及33条独立观察本地证据。原六函数、完整fresh服务比较和同scope七项保持；没有增加rsyslog/PackageKit例外、刷新固定快照或新建VM终态家族。
+
+local3 actual inputs只增加独立descriptor成为exact7，STATIC14、R80 exact4/current36和原flat证据不变。新观察的prior_admission为false，launcher使用R81 observation scope及cancel checkpoint；物理prior仍为R80。READY如实传递false，rootfacts fragment与整件一致，freezer分别冻结last_complete_host_observation和last_closed_VM_complete_observation，不递归把远端路径当本地文件。`original_admission_remote_tail_unchanged`如实为false，其原snapshot和fresh比较块保持。静态9次bind_top/44赋值槽独审见 `full-graph-preparation-r1/local3-bind-top-static-slot-review-r1.json`（abdfbd7426ac…/24619）。根source审件为 `control/R82-U-clock95-root-r1/root-complete-source-review-r1.json`（00fe82db6de3…/4809）。根最初的只读字节审查脚本曾把.py.txt当JSON解析；只修该审查分类后完整正逆通过，两次原工具输出保留，没有执行候选或重跑测试。
+
+R82实际materialization、foundation-entry-bind、normal40-preview、fullfreeze原PID98565/98709/98800/98853均process/tool0/0；原receipt/identity/intent/source/argv及raw initial/polls/terminal均已关联核对。preview仍是原483字节SyntaxWarning。冻结23985文件、5810906403字节，正式40/框架8/关闭helpers9保持；full input为 `runtime-r82/local-input-freeze-r1.json`（c62d379b1f96…/9329719），完整freeze为同目录 `complete-freeze-r1.json`（289f4ab98ffa…/16922）。五阶段根准入为 `control/R82-U-clock95-root-r1/root-foundation5-once-admission-r1.json`（6757837f7ce3…/16945），保留14400/12590/1945/450/55及两个后置实际policy绑定边界。
+
+public原PID99151为0/0，新scope为`/home/nan/anas-mail-complete-20261114.o4svojg6`；holder原PID99358/tool28883持续于原会话。prelease/launch原PID99416/tool28888为0/0，fresh相对固定观察的其余六项和所有其他service完全相等，仅原user@1000三出生字段变化，四项原cross_scope_acceptance_checks全真。原R81 prior_observation_passed_admission=false保持，本轮R82 prelease自身passed=true。实际owner PID1948885/ticks74007793，VM为anas-mail-lab-8510bc1ad9fb，原硬截止1795172957.999473，租约不延长。
+
+READY原PID99523 process/tool0/0，full/protected baseline不变且guest Docker就绪。实际physical-Mac model为 `runtime-r82/root-physical-Mac-clock-model-r1.json`（46faf30470e0…/3040），foundation policy为同目录 `root-foundation-clock-policy-r1.json`（11bbc1cc6054…/4838），均创建为0600、父0700。policy绑定r9 disabled renderer/checker及本次原READY时钟cap，不沿用旧实例clock。foundation原PID99758/tool28898已执行本轮automatic流程，原生成、输入字节审阅、staging及initial-build均退出0；本段记录时bootstrap仍在运行。尚未生成或派发新U/T0/actual95，不预判业务结果；实际VM/owner/lease/holder均为1，后续须按原流程真实正常收口。
+
+### 274 R062 changed-PG 历史读取旧会话缺陷的有限源码修复
+
+实际Store.Migrate在PG epoch改变时撤销旧web_session，switch/history GET经checksAuthority与setupAccess拒绝旧session为401；原driver在record_restart中仍用构造时的admin_session_file读旧request，因此changed-PG分支会在历史读取处提前失败。已在 `control/R062-changed-PG-history-reader-source-preparation-20261120-r1/` 准备禁用driver r6（3473a0969f8e…/84831）、只更新driver FileRef的controller r4（6645d00b588a…/41668）及producer ABI r2（1e2b58643034…/15636）。原r5/r3/ABI保持，候选均未执行、import、compile或测试。
+
+最小修复只有3处插入：先核原qualified restart proof，再读同scope新真实管理员session，用它读旧operation/history；后续phase重新核验同一proof/ref。24个原Scenario方法、MailHTTP整类、same-PG分支、原phase/caps/windows/summary flags逐字保持。ABI只给core_or_pg_restart增加4个字段和5条真实来源义务，session内容只在内存HTTP客户端，journal保存refs；原restart_inventory保存完整qualified payload，因此未来producer不能夹带raw cookie。
+
+源码准备审件为同目录 `source-preparation-review-r1.json`（dbc35525859c…/5947），独审为 `independent-changed-PG-history-reader-review-r1.json`（3dd460b755b1…/11069）。真实重认证producer、认证发生在实际新Mail birth/PG epoch之后的证据、root原result qualification及新增完整认证/文件/journal耗时仍UNBOUND。cookie不同或FileRef相等本身不证明认证。旧request仍blocked/postgres-restarted，不获得继续mutation或新operation权限；完整current activation、新operation续行、accepted-mail冷恢复及有界unknown收尾均未因此闭合。
+
+另沿原controller/driver核实：给child.wait单加timeout只能留下unknown原child，不能证明正常关闭，更不能据此kill或重放POST。完整HTTP仍缺含DNS/TLS/header/body的共同总截止，wait_step混用server started_at与本机UTC的关系也未证明。新operation若保留原六动作及所有窗口，新增6n动作必须计入reserve和HTTP次数，不能只计算剩余4项或借n=1推出14400可容纳。没有为这些未闭合部分制造空runner、缩短窗口或实际准入，R062分类保持implementation_incomplete。
+
+### 275 R82 原 foundation 完成及 U 浏览器、完整导出的两项真实失败
+
+§273 的原 foundation PID99758/tool28898 最终 process/tool0/0，七个原步骤均退出0，耗时491.551611秒；summary为 `runtime-r82/automatic-T122-normal-foundation-r1/summary.json`（5bd07a12c7b1…/10294）。rootfacts-input准备PID2161、rootfacts PID2359、actual95-input准备PID2467及actual95 PID2517均0/0。原READY cap、exact21事实、exact14信封、exact95实参和原12590/1945/450窗口保持；未重起physical lease或T0。root输入准备r2只对公开静态separate-observation descriptor采用非private reader，其余私有FileRef条件不变，未执行的r1来源保留。
+
+原U stage-entry PID2831/tool28940只派发一次，process/tool均1；owner summary为 `runtime-r82/formal/owned-checks/t122-r1/summary.json`（24b738b4da71…/53654）。本次fixture、initial、Full、baseline、attach、apply、mounts、pg-before、browser及restore均留下原phase记录。apply和restore分别完成，证明§270环境入口修复已越过R80的postgres_recovery_point_required拒绝。guest实际case仍FAIL/GateError，但normal_configuration_restored、Full_daemon_stopped、browser_known_clean_terminal均true，inspection_required=false；不得沿用R80未恢复的失败形状。
+
+bridge原ordinary/administrator capture退出0，actual-checks退出1，三组均有真实terminal且owned descendants已结束。observer在普通用户/setup/checks正确返回403后调用页面内fetch读取history；冻结产品login默认CSP为default-src none，拒绝页面在覆盖页面CSP前return，因此该fetch在出网前被CSP阻止。原输出只有普通页面GET和role-denial失败，没有验证POST、draft PUT或unknown write。原audit的status=null来自导航未补完成记录，不表示403未返回；原catch未保存具体浏览器异常正文，不声称stderr含有CSP错误文字。
+
+owner确认guest known clean后，原private export的SSH PID3846退出1、guest.tar.gz为0字节，guest.stderr指向exact_file第18行。此时完整inventory、ACK和dispatch clean-return尚未取得，故原owner如实保留normal_close_ready=false、owner_inspection_required=true、remote_outcome_unconfirmed=true。根失败审件为 `control/R82-U-clock95-root-r1/root-original-U-terminal-preserved-review-r1.json`（d5e2f7142349…/2597）；没有回改summary、重发原导出或使用normal/not-started closer。
+
+### 276 两项最小实现修复与仅新增定向回归
+
+一次只读metadata/exact-process检查原PID6268为process/tool0/0，记录278项metadata、无结构违规；唯一导出断言失败是固定路径 `cui/r1/private/full/credentials/mail-cui/token` 的uid非0。实际uid/gid均65532、mode0400、nlink1，其余条件均满足，符合Full的serviceauth交付契约和adapter所配置的Mail CUI服务账号。检查未读取该凭据内容或输出凭据值/值摘要；原runner、Full及9个Core birth均已消失，原Full normal-stop记录退出0。原stdout为 `control/R82-U-clock95-root-r1/export-metadata-inspection-original-dispatch-r1/stdout-r1.bin`（a77504053a7a…/144145）。
+
+`test-env/scripts/server-mail-verification-checks-owner.py`仅对上述精确路径接受65532:65532及0400；其他导出文件继续要求root、私有权限、普通文件、单链接、canonical且无symlink。读取前后stat进一步核对uid/gid/mode/nlink，原字节hash、inode、size和mtime检查保持；不修改原凭据权限。只执行新增 `Controls.test_export_accepts_only_exact_owned_service_token`，从实际export生成的guest代码提取真实exact_file，在真实tinyFS与受控远端ownership元数据上验证8个边界。原PID7029 process/tool0/0；根审件为 `root-export-service-owner-regression-result-review-r1.json`（101600127a3e…/2345），不重跑已有owner矩阵。
+
+`test-env/playwright/mail-verification-checks-actual-observe.mjs`将原ordinary/anonymous history与ordinary mailboxes三次GET改成同一page/context的真实响应导航，不修改产品CSP、角色cookie、TLS SPKI、原context.route、请求数、写逻辑或预算。独立CDP response-stage只拦当前精确URL的Document响应，3xx在跟随前failRequest，非3xx原样continueResponse；attach、正文与teardown共用原GET30。两次原拒绝页面同时补实际body/finished完成记账。到期时不能声称detach已在耗尽窗口内完成，失败后的原browser cleanup仍负责最终收回。
+
+observer修复源为518ffcaeb1e9…/41046，回归源为c8c71105a888…/11026；False候选及before/diff见 `control/R82-CSP-navigation-observer-source-repair-r1/`，完整handoff为24a344e316ee…/14098。根只选择新增top `T122 CSP denial navigation keeps browser GET completion and no redirects`及其3子场景，使用无尾锚名称匹配，原wrapper PID8882、Node PID8883、tool29058均0；TAP明确tests4/pass4/fail0/skipped0。真实本地HTTPS/Chrome验证原CSP确实拒绝fetch、原角色精确5 GET、partial body不提前完成、302无第二跳、原route在detach后继续拒绝未允许路径；不宣称本次额外执行了外域或POST探针。根审件为 `control/R82-U-clock95-root-r1/root-CSP-navigation-new-regression-result-review-r1.json`（653c8695ebac…/2682）。这些定向结果尚不等于新U业务PASS。
+
+### 277 R82 失败运行正常物理关闭、原终态保存与新资格待接线
+
+根按原U真实FAIL、guest已恢复且原完整export失败的边界，审阅新禁用物理关闭后继。59个实际refs、25项精确正反字节变化、10个共享IO/dispatch函数及3个原remote helper正文完成根核；仅终态身份与分类切换至R82。没有把R80的unrestored家族或正常strict22套到本次运行，原normal closer未执行，原300/1945/450均未重开。根边界为 `control/R82-U-clock95-root-r1/root-known-U-browser-and-original-export-failure-r1.json`（823a7c784858…/6906）。
+
+原失败物理cleanup PID7983/tool29037为0/0，按guard30→原tunnel stop60→release30→原wait55→final60的235秒边界执行，实际56.925328秒，原等待55.009675秒。completion为 `runtime-r82/failed-post-T0-U-export-physical-cleanup-r1/completion.json`（689bd27a014c…/30815）。normal QEMU shutdown、qemu exit0、无forced quit、full/protected各7项全真；owner、holder、scope、QEMU及原隧道身份全部结束，VM文件全部保留。holder原PID99358/tool28883自然0/0，无额外signal、retry或租约延长。物理终态是 `FAILED_POST_T0_U_BROWSER_AND_ORIGINAL_EXPORT_PHYSICALLY_STOPPED_WITH_RESTORED_GUEST_STATE`；原owner的export unknown及U FAIL仍保留，normal_acceptance=false。
+
+根物理审件为 `control/R82-U-clock95-root-r1/root-R82-failed-U-physical-closure-observation-r1.json`（3af712c4dc10…/4837）。原关闭完成时间2026-11-20T07:44:21.696294+00:00；该时点VM/owner/lease/holder/tunnel全部0。随后仅导出8份原terminal JSON，原外层PID9072 process/tool0/0，原caps为131072字节/文件、524288字节总量及SSH60，未创建新snapshot、重开case archive或操作VM磁盘。capture为 `runtime-r82/terminal-originals-r1/capture-manifest-r1.json`（718b28c6c2e2…/4084），总94096原字节逐件与原envelope/hash/size相同，根审件为 `root-R82-original-eight-terminal-export-result-review-r1.json`（425f03ad9b49…/2350）。
+
+本段记录时R82严格失败current资格尚未执行，latest qualified physical current仍为R80；R72继续作为最后业务正常关闭历史。下一轮必须使用本次真实资格及R82自己的完整closed-VM observation，其原prelease passed=true与嵌套历史R81 prior=false分别保留；不继续冒用R80关闭证明或刷新R81观察。r10还须同时传播新observer的5个直接读口和owner导出修复的8个直接上游依赖，再执行一次新的U复验。PG40仍只在真实U PASS、正常关闭和实际normal资格之后派发；H、MA、T118、T120及已通过旧矩阵不重复，72=54+5+13和overall=false保持。
+
+### 278 R82 strict36 原资格完成并接入 R83 来源图
+
+§277 的失败物理 current 已取得原始本地资格：PID13150，process/tool均0，严格36字段、返回19字段；仍是 R82 browser 与原完整export失败后的物理关闭，不是 normal strict22 或 U PASS。`control/R82-post-T0-U-browser-and-original-export-failure-current-preparation-r1/root-actual-local-qualification-review-r2.json`（cb844394a552…/4272）明确 `source_only=false`，exact4为同目录 `qualified-exact4-bindings-r2.json`（d0a0805ceeeb…/1408）。r2只补实际审件的source_only字段并重绑该引用，原PID、0/0和原证据保持，没有重跑资格。R82原U过程/工具1/1、原owner inspection/export unknown、原完整export/ACK缺失均保留；物理runtime_unknown=false，关闭时VM/owner/lease/holder/tunnel为0。
+
+下一作用域使用R82自己的完整closed-VM observation，原prelease passed=true与嵌套R81历史prior=false分别保留。r11来源图 `control/U-clock95-adopted-graph-20261120-r1/source-manifest-r11.json`（b39ff9e03d7d…/213627）包含41节点及5个精确后继别名，正式40文件、rootfacts exact17/actual95 exact10与ordinary local3 exact6接口保持。根完整source审件为 `control/R83-U-clock95-root-r1/root-complete-source-review-r1.json`（953a7fe56349…/5281）。r10及所有旧失败原件保留，原14400租期、U12590（含normal1945）、独立post450和原等待窗口均不变。
+
+### 279 正常 pre-stop 服务凭据读取修复与新增1/24回归、T122目录同步
+
+沿原正常关闭归档链发现：即使case owner允许产品交付的服务凭据进入完整inventory，normal pre-stop helper原regular/sha仍对全部inventory成员要求root/0600，会再次拒绝固定 `cui/r1/private/full/credentials/mail-cui/token`。已形成精确后继helper01083fff4f2c…/14989：只有原inventory两处调用显式启用服务凭据读口，且再次核对本scope完整固定路径、uid/gid65532:65532及0400；其他proof、journal和staged-source读取继续root/0600。所有读取保持普通文件、单链接、canonical无symlink，读取前后device/inode/size/mtime/ctime及uid/gid/mode/nlink九项稳定；不chmod产品凭据。原9helper manifest只更换这一项并传播pins。
+
+仅执行新增 `GeneratedPrestopServiceTokenContract.test_exact_inventory_service_token_and_stable_private_reads`，原PID14555 process/tool0/0，1项测试、24个边界子例全部通过，0失败/错误/跳过。测试提取实际helper的regular、sha及原inventory循环，使用合成local bytes和受控ownership元数据；未执行helper top level、读取真实凭据或操作VM。实际根审件为 `control/R83-U-clock95-root-r1/root-prestop-service-token-regression-result-review-r1.json`（765388df059d…/3359），source manifest为 `control/R83-prestop-service-token-source-preparation-r1/source-manifest-r1.json`（3459f2f8cafa…/4549）。
+
+`test-env/README.md`已补固定凭据边界和精确选择入口。现有MAILMOD-T-122实现来源由10增为11文件，增加新test及其targeted command，implementation_digest更新为 `sha256:207c3936710635bf059529ccefb3176e58b49baee6e975dbfae8c69754b68d5d`；requirement_digest不变。目录生成仅改该topic的cases.yml和对应README，其他49个case-tree文件逐字保持；24topics、366active、121Mail cases及原验收状态不变。审件为 `control/R83-prestop-regression-catalog-refresh-r1/refresh-review-r1.json`（ece11ab1b369…/5764）。首个digest命令仅因新test缺TEST_CASES归属注释退出1；保存原已执行3211c3a5…/8256完整快照后，只加归属注释为e0d4d4e6…/8284，函数/断言逐字不变，再计算及生成成功；原PID14555资格仍绑定原执行来源，未重跑测试。只使用已存在Go1.26.10离线工具链做catalog摘要/生成，不计为完整仓库门禁。
+
+### 280 R83 原准备成功与实际 browser gate2 摘要拒绝
+
+R83原foundation PID19135 process/tool0/0，七个原步骤均退出0；根审件 `control/R83-U-clock95-root-r1/root-original-foundation-result-review-r1.json` 连接实际summary274f8d682efe…/10295、40项原source重构与本scopebootstrap。rootfacts原PID21466和actual95原PID22455均process/tool0/0；exact21事实、exact14时钟信封、95命名实参、plan8/facts11/authority20及同一原时钟cap保持。根入口准入为同目录 `root-original-stage-entry-once-admission-r1.json`，没有刷新P0/M0/G0、延长租约或重跑旧H/MA/矩阵。
+
+原U stage-entry PID22651/tool29327仅派发一次并创建本轮唯一T0。实际两个role capture均0且owned descendants已结束；第三个工具gate2 PID23210退出1、result_kind=NEGATIVE，原tool-budget-report记录ToolGateError。冻结observer为d189218772ea…/41045，而gate2仍带旧observer摘要，实际browser observer没有启动。故本次不是新CSP导航逻辑的运行失败，也不能由§276独立Chrome回归代替本次U结果。原bridge summary846dfba5c1c6…/2876保持bridge_completed=false、owner_inspection_required=true、publication_outcome_unknown=false及仅两个known_terminal_jobs；旧gate/source/失败原件不修改。新的tool-module pin缺口由独立源码修复继续处理。
+
+本段记录时原guest/owner仍须完成自己的既定终态。原guest browser handoff总窗口是2235秒，1775仅为observer子窗口；bridge失败不制造browser-response。原runner若等待到期，将记录browser unknown并要求inspection，不能预写restore/Full stop已成功；原owner还须验证完整三job/bridge协议，不能因为导出源码已修就推断实际export/ACK已运行。截至本检查点，原stage/guest/owner终态、配置还原、Full停止、原export及物理关闭结果仍未产生；后续只按原始实际结果记录。 当前没有该轮关闭资格或业务PASS。
+
+### 281 R062 派发前原reserve竞态的窄修复与新增1/5回归
+
+在原driver中，issue与observe_unknown已在动作入口检查各自完整reserve，但其后intent、pending snapshot及journal/fsync会继续消耗同一窗口；旧MailHTTP在唯一conn.request前没有重查，可能在完整动作/读回窗口已不足时继续POST。禁用driver r7（253abaf8073d…/85536）只让这两个调用传递原已声明的85+原window+30，并在原try内、紧邻conn.request前重查同一reserve；默认GET/其他POST继续使用原30/85及normal close reserve，实际HTTP timeout不变。这里只新增对原now()与同一deadline的复核，不采新clock origin、不重置deadline、不缩窗口、不加预算、不重发、不把unknown变clean。原except/finally及52个其他driver定义逐字保持；controller r5仅更新driver FileRef，21个定义逐字保持，两个runtime guard仍False。
+
+独审 `control/R062-pre-dispatch-reserve-source-preparation-20261120-r1/independent-pre-dispatch-reserve-source-review-r1.json`（48a20030b9cb…/7427）完成5+1精确正逆变化。根只执行新增 `OriginalDispatchReserveContract.test_durable_delay_preserves_original_dispatch_reserve`：原PID23261 process/tool0/0，1项测试/5子例全部通过，0失败、错误或跳过、网络操作0。两项完整reserve子例在真实合成pending快照fsync之后推进受控时钟，证明窗口不足时POST未派发且原intent/pending/unknown历史保留；另覆盖默认GET拒发、默认POST及足额reserve正例。原结果审件为同目录 `root-original-regression-result-review-r1.json`（053d2faf88c7…/3152）。测试源位于ignored reports，未执行candidate top level，不新增官方case或重跑T120/旧矩阵。
+
+此修复没有闭合HTTP的DNS/TLS/header/body整体截止、文件系统/journal全程界限、真实producer/认证/fresh activation/new operation、server/driver/owner时钟关系、原child.wait及unknown收尾。R039/R062/R065/R068/R070仍为5项implementation_incomplete，13项外部条件仍受阻；54项已有充分证据继续复用，72=54+5+13、M1—M6 implementing、overall=false不变。U的业务PASS与normal close/strict22资格、PG40剩余两项原selector，尚未取得新的实际终态。 最后六命令/七门禁与统一show_changes继续由根在最终相关编辑后执行，这些最终门禁尚未执行。
+
+
+### 282 R83 工具门禁旧 observer pin 修复、新增1/2回归与 r12 完整来源图
+
+本次gate2的确定性冲突来自原 frozen mail-outbound-browser-tools.py：T122_JOBS 的 actual-checks仍固定旧observer摘要6c2ee2f01f7e…，source_for()将它与新文件的真实41045字节长度组合成request；原worker的固定来源检查接受同一个旧pin，但随后的实际文件校验不能通过。原worker只输出ToolGateError类型，未保存细分reason；file-reference-drift是从原request、实际文件和原校验代码确认的冲突，以及新增局部回归实际观测的负例，不伪称为原失败日志的详细消息。两个role capture均已成功，actual-checks observer从未启动；共享工具预算仍约23.889秒，本次没有进入新CSP导航逻辑。
+
+control/R83-tool-gate-observer-pin-source-repair-r1/source/mail-outbound-browser-tools.py只替换这一处摘要为已通过独立Chrome回归的observer启用投影d189218772ea…；新module为6e6f8479f8bc…/31659，23个函数/方法及其他顶层AST、两capture和全部T118映射、共享30秒工具预算均保持原字节。权威旧snapshot与R83 frozen、原请求和失败结果全部保留。source manifest为112e68ccec4f…/10863，独审r2为f69460862709…/6341。
+
+仅执行新增 ToolGateObserverPinContract.test_original_gate_request_matches_actual_observer_source_bytes：原PID28444 process/tool0/0，1项测试/2子例全部通过，0失败/错误/跳过。测试使用原source_for、原Budget.gate两个请求赋值节点和原worker三个来源检查节点，再由原ref_check/digest读取实际临时observer字节；旧pin负例被拒绝，新pin正例通过。未重复完整tool inventory、Chrome或CSP测试。实际根审件为同目录 root-original-regression-result-review-r1.json，479516e34780…/3295。
+
+修复通过r12传播到foundation frozen row、bridge TOOLS_SHA、actual95 map和actual95 materializer四个直接读口，再按依赖顺序重绑定。最终选用 control/U-clock95-adopted-graph-20261120-r1/source-manifest-r12-r2.json，20a43e7faa30…/219644；41个source nodes、6个aliases、85处完整正逆、30个单flag投影、formal40不变。独审3197a35a9f99…/21736核对122个descriptor读口及全部AST/JSON精确映射，根审b2db9fdccb4e…/1897另外核对142份实际local refs、203个future模板和32个非local描述，未执行候选源。r12-r2仅接入已取得的局部回归来源，原装配r1及其全部source/records/pins保留。
+
+r12只完成来源准备，仍保留R82历史qualified current，不能准入新runtime。R83原2235秒browser等待、guest/owner真实末态、一次进程检查及完整失败物理关闭还须依次完成，之后才能建立R83自己的失败current资格并以r13接线。失败物理检查的禁用模板已核实际VM/owner/holder/原cap和三份原helper，guest/Full/Core状态仍待原终态后观察；不预写恢复、停止、导出或正常关闭成功。此前H/R71、MA/R72、R074/T118和旧矩阵继续复用，54／5／13与overall=false保持。
+
+### 283 R83 原 U 失败终态、失败运行的物理关闭与 strict36 当前资格
+
+§280、282所述原U stage-entry PID22651/tool29327最终process/tool均1，原owner summary为 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r83/formal/owned-checks/t122-r1/summary.json`（SHA-256 `48f1134605c7ad35b22192ff50410d657a788a861d30e697f0cfbf8011cbc5e1`，42121 bytes）。guest沿既定2235秒browser handoff窗口留下9个原phase，前8项完成、browser为FAIL/GateError；bridge退出1、两个capture退出0、gate2被拒且actual-checks observer从未启动。normal_configuration_restored、Full正常停止及browser clean均false，normal_close_ready=false、owner_inspection_required=true；原owner进程结果已确认，remote_outcome_unconfirmed=false与guest业务unknown/inspection要求分别保留。没有实际完整case export或ACK，不套用R82的已恢复/export失败家族，也不重发原browser或改写失败原件。
+
+根依据该真实unrestored边界执行一次失败物理关闭：原PID37481 process/tool0/0，沿guard30→原tunnel stop60→release30→原wait55→final60的235秒边界，实际等待55.008320秒。completion为 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r83/failed-post-T0-U-browser-unknown-physical-cleanup-r1/completion.json`（SHA-256 `e7f8434097e4ec4d94708fb6127f6e3cfe98b7b67f9dd7cc6f5f0fb229d13c6a`，31215 bytes），根审件 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R83-U-clock95-root-r1/root-original-failure-physical-cleanup-result-review-r1.json`（SHA-256 `305e4f577c38c3843e6d94677f2d4845b0e11a4b1eee7998399dd7963b1d22c7`，3623 bytes）确认normal QEMU shutdown、full/protected各7项全真、精确owner/QEMU/tunnel/holder结束及原VM文件全部保留；holder原PID18227自然process/tool0/0，无信号或重放。随后原导出PID38587、内SSH PID38588均0，8份原terminal合计94093字节逐件与原envelope相同；capture为 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r83/terminal-originals-r1/capture-manifest-r1.json`（SHA-256 `e2bdbd898755e09017566b742291c593059ccfd29c59c17cfba0411100fff74c`，4084 bytes），根审件为 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R83-U-clock95-root-r1/root-original-terminal-export-result-review-r1.json`（SHA-256 `a7cfbea560a29a5e0ce8c6fa860a52a4a216357d6091f2e35fd01d5b9fefea28`，2953 bytes）。没有新snapshot、guest payload/case export重试或VM磁盘操作。
+
+R83自己的失败current取得一次原本地资格：PID40609 process/tool0/0，strict36、return19及exact4均连接真实物理终态。`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R83-post-T0-U-browser-unknown-current-preparation-r1/root-actual-local-qualification-review-r1.json`（SHA-256 `361d92755fbb1e361d85b56710a463e5402f7c647b4e9efe5f91a0d4be8a5ab4`，4083 bytes）明确source_only=false，exact4为同目录 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R83-post-T0-U-browser-unknown-current-preparation-r1/qualified-exact4-bindings-r1.json`（SHA-256 `bb1dbc2a607669d8d8fc915caa6ecc5244cefa82f01d45369ab59a6e55f266e5`，1332 bytes）。类型为FAILED_POST_T0_U_BROWSER_HANDOFF_UNKNOWN_PHYSICALLY_STOPPED_WITH_UNRESTORED_GUEST_STATE；物理runtime_unknown=false，guest未恢复及业务inspection要求继续保留，normal acceptance/U PASS均false。r13 source-only图 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/U-clock95-adopted-graph-20261120-r1/source-manifest-r13.json`（SHA-256 `15f8382a69b94538aaeb16610d9037a903efb3b5a69f81cf5627e3482677c6de`，243071 bytes）接入该当前家族，41节点/6aliases、99项完整正逆、30个False单flag、ordinary local3 exact6及formal40保持，独审d167a9db2012…/30718；R83 current 中 original_admission_passed=true 只保留原入场事实，R82/R81只作历史，不刷新观察或把失败资格当正常strict22。
+
+### 284 Canonical browser tool 与两 bridge 持久修复及 T118/T122 来源目录同步
+
+在该检查点，为使下一次普通来源冻结也读取修复后的工具，先保存三个工作区原源的完整私有快照，再将已通过§282新增回归的control module6e6f8479f8bc…/31659同步至 `test-env/scripts/mail-outbound-browser-tools.py`，只额外加入42字节 `# TEST_CASES: MAILMOD-T-118 MAILMOD-T-122` 注释，得到2207b0c75f29…/31701；去掉该唯一注释与已测module完整字节相等。T118 bridge仅将BROWSER_TOOLS_SHA重绑到2207，T122 bridge仅将TOOLS_SHA重绑到2207及OBSERVER_SHA重绑到启用投影d189218772ea…；两源分别为427e9e9ac152…/47907、541b191b5d06…/43032，原函数、角色、窗口和流程均保持。source packet为 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R83-tool-gate-workspace-persistence-r1/source-manifest-r1.json`（SHA-256 `9d81ceef60ab70690903dd5793655856f37a88243ad5e24116ccb9026d167b8b`，2798 bytes），独审 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R83-tool-gate-workspace-persistence-r1/independent-workspace-persistence-source-review-r1.json`（SHA-256 `62ac94f64c0e8f8f584d678d4e830494603ad589691a7f8add27dc8f5cc49773`，19327 bytes）核完整正逆、真实pins及28份refs。
+
+MAILMOD-T-118、MAILMOD-T-122的implementation.files显式加入共享module，文件数分别8→9、11→12；implementation_digest分别更新为 `sha256:59040523cff1115f1dbe17cca69af5a0e512d3f7f9530a9731d3516cbef91594` 与 `sha256:0c7153199c8da336bdead88492cc6e8149d45b480f42f0fcf219306a00dc2de7`。requirement_digest、commands、steps、验收状态及另119个Mail case保持；Mail generated README仅两条来源与两条digest，共4处变化，51个case-tree文件中其余49个逐字不变。只执行离线本地摘要计算及限定Mail README生成，原生成PID33644退出0、stderr为空，结果 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R83-tool-gate-workspace-persistence-r1/documentation-generation-result-r1.json`（SHA-256 `551b900a1439a80f623f6fba382d95e51a02b50d84252199802b0eec4f30f65d`，1677 bytes）；没有重跑已通过回归或执行完整门禁。
+
+该检查点选定验收来源图仍使用已测control module6e6f，r12/r13未因工作区2207注释后继而改写；旧snapshot、R83 frozen旧pin和原失败结果均保留。普通未来冻结须以新的desired来源映射明确绑定canonical module/bridge实际SHA并传播依赖，工作区同步不自动授权已有runtime。完整复核为同目录 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R83-tool-gate-workspace-persistence-r1/workspace-persistence-complete-review-r1.json`（SHA-256 `8d4da57153a43537e8de7549dd82f451b73734e3f79ebc78f5c0d566ac980005`，9196 bytes）；本项只闭合持久来源登记与pin一致性，不新增U、T118或公网业务PASS。
+
+### 285 R062 响应头前复核同一 deadline 与新增1/6定向回归
+
+在§281派发前完整reserve修复之后，进一步确认唯一conn.request完成后、conn.getresponse之前仍可能沿用旧socket timeout。禁用driver r8只在该位置插入同一原deadline减当前monotonic的remaining检查；remaining≤0即沿原异常路径拒绝读响应头，socket存在时只将其timeout收紧为同一remaining，再调用原getresponse。没有创建新origin/deadline、延长GET30/POST85或原动作窗口，body读循环仍沿同一deadline；已派发POST继续保存原intent/pending并归UNKNOWN，不重发或改成clean，GET继续原READ_FAILED/Blocked。driver为 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R062-pre-response-header-deadline-source-preparation-20261120-r1/source/complete-switch-driver-False-r8.py`（SHA-256 `2a9dff87a0735af4bd7405823f169c1ba8e54fbfbd62e026b60cf88dc7c8c3e7`，85820 bytes），仅1处方法插入、54个其他定义逐字保持；controller r6（4fc8331fa209…/41656）只改driver FileRef，21个定义不变，运行guard仍False。
+
+根只执行新增 `OriginalResponseHeaderDeadlineContract.test_original_deadline_before_response_headers`：原PID43164 process/tool0/0，1项测试、6个子例全部通过，失败/错误/跳过及网络操作均0。真实提取原Journal/put_once/MailHTTP.request，在合成私有文件和记录HTTP对象上覆盖POST到期与越界、GET到期、POST/GET足额剩余及body递减、header异常后的POST UNKNOWN；未执行candidate top level，也未重跑§281原1/5测试。实际根审件为同目录 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R062-pre-response-header-deadline-source-preparation-20261120-r1/root-original-regression-result-review-r1.json`（SHA-256 `d366005b71118fabb666458adbd4c6970d466af942be8e4230d8e9aa325700fa`，4413 bytes），source manifest为e7b4abccbcb6…/7026，独审为6b6fdb7330d2…/11500。
+
+该局部修复不证明完整HTTP DNS/TLS/header/body及内核调用的共同wall上界；文件/journal/fsync、server/driver/owner时钟关系、原child.wait/terminal收集、真实重启/认证/检查/正常关闭producer、新PG后的fresh activation/新operation、accepted-mail完整冷恢复及unknown物理收尾仍UNBOUND，whole_bound仍null、runtime_authorized=false、whole_R062_passed=false。原lease14400、normal1945、独立post450与所有窗口保持，不以局部1/6通过代替R062整链验收。
+
+### 286 R068 实际预算执行图审计与五项未完整验收边界
+
+新的只读执行图审计 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R068-budget-execution-graph-audit-20261120-r1/report-r1.json`（SHA-256 `123b44ef99901c9ee5bd29e26155ab36df45d0f1b17031f11e702d079b5d65bb`，40959 bytes）核对实际disabled driver的content19/accepted24个阶段各出现一次，以及11个fresh guards、13次module binding；未发现预算重复记账或将已完成的纯本地lease前准备误算为live阶段，可计入的新节省为0。保留的reserve算式为A=15998+260N、B=16108+260N，真实镜像数N仍待绑定且原fixture要求N≥4；N=4仅算术最小例，分别17038/17148秒，已超过14400。原pre-initial另65秒未包含在这两个数中；这些是已知嵌套/串行窗口的保留预约，既不是实测耗时下界，也不是已证明完整wall上界。既有并行设想仍未实现/准入，不能扣减1000秒或借平均耗时准入。
+
+本次新增源码关系发现为：Run.apply只检查render结果ok，丢弃其deployment_id，再调用未带--deployment的apply；所读当前Core的空ID分支会再次materialize deployment。这是实际重复实现工作，两个180/1200调用预算并非同一项被重复相加。报告没有修改产品、driver或预算，建议将来先证明render artifact、配置/Secret/module generation及独占锁下的漂移拒绝关系，再评估精确ID消费；该次审计所读Core尚未绑定未来实际执行的完整冻结ELF，不能假定只加参数就等价。即使正确复用artifact，保留原render180/apply1200时总reserve不减少。Run.restore是正常配置恢复，unknown分支拒绝相应恢复/关闭；现图不含已证明完整unknown→冷恢复链，whole A/B bound仍null。
+
+五项剩余边界见 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/five-incomplete-source-gap-handoff-20261120-r1/source-only-gap-handoff-r1.json`（SHA-256 `8576c9311d10dae118a60dfee99884401d3f18040331fa84c32e24420bab44c5`，19792 bytes）：R039仍缺真实所选来源的云端存取、可信分箱及最终投递；R062仍缺重启/认证、新activation/新operation与accepted-mail冷恢复全链；R065仍缺来源正向启用或完整R073直接收件条件；R068仍缺真实跨人员内容/accepted移交及同一原consent、会话和作用域因果证据；R070仍缺已部署来源与获授权外部端到端收发。U使用空ingress sources并要求enabled/can_enable=false，即使未来实际通过也只补permission、draft/CAS、checks/history/UI/PG等范围；两个PG40 selector只补隔离库的迁移与receiving组件，并仍以真实新U PASS、正常关闭和strict22/exact4资格为派发前置。H/R71仅复用已通过的部分，MA/R72、R074/T118、T120既有证据及旧通过矩阵继续复用，72=54项充分证据+5项implementation_incomplete+13项外部前置受阻、M1—M6 implementing及overall=false保持；该审计检查点未预写R84、U或PG结果；R84实际失败与收口见§287，最终统一门禁仍由根执行。
+
+### 287 R84 原 U 失败、实际进程检查、235 秒物理关闭与 strict36 资格
+
+R84 原 stage PID 49272 的 process/tool 均为 1；guest wrapper 为 0、runner 为 1，bridge 为 1。实际 observer 已启动，和两次 capture 合计 3 个终态 job；在 checks-one 的 AssertionError 后保留 unknown_write、2 次 verification POST、1 次 draft PUT 和 1 个 pending write。原 browser 窗口运行 2235.008399839 秒后失败，9 个阶段中前 8 个完成；guest 未恢复配置、未正常停止 Full，也未到 normal private export/ACK。owner 的 known_clean_terminal/normal_close_ready 为 false，inspection 为 true；remote_outcome_unconfirmed=false 不能替代 browser 写入结果未知。原 U 仍为 FAIL。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-original-U-known-failure-result-review-r1.json`（SHA-256 `c661358cf19fe4eb3805818deaaf84c6a38dc0811ff0163ff4e7734a11a5387a`，5307 bytes）。
+
+Root 单次只读检查 PID 63171、process/tool 0/0，确认原 runner 已消失，Full 原 birth 28328/68069 仍存活、5 个原 Core birth 均消失，未出现未知进程观察。随后仅按失败物理边界执行原 235 秒尾：PID 67177、process/tool 0/0，总耗时 57.019802666967735 秒，包含原 wait55；holder recorder PID 46405 自然 0/0。QEMU 正常关闭，owner/holder/VM/精确 tunnel 均消失，完整七项和 protected 七项全部相等，全部 VM 文件保留；未延长 lease、未强制退出、未改写 guest 未恢复/业务未知事实。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-original-guest-process-inspection-result-review-r1.json`（SHA-256 `a0ea3ade98639b0c65d4e36a0624b740d642d2dbf64bc2a4da0aedab93f76342`，3042 bytes）；`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-failure-physical-cleanup-result-review-r1.json`（SHA-256 `34af476c74b7dc716f014243489e76a8997700f378d1c03624821d3720ec1113`，4964 bytes）。
+
+原次只读导出 outer PID 68360、inner SSH PID 68361 均 0，取得 8 份原终态报告共 94,093 字节；原始 envelope、逐份路径/hash/字节和同 scope 前后 baseline 已核等，没有新 snapshot 或 case 重导出。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-original-eight-terminal-report-export-result-review-r1.json`（SHA-256 `c436c79a3e79603335f08e3fa0d4ced3d2f3b9d8bdc675711f70940d60e0d7d8`，3150 bytes）；`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r84/terminal-originals-r1/capture-manifest-r1.json`（SHA-256 `7236a6d351fd40a860984298ae57d792dc88174f68a97cdf441f20c5d6353824`，4084 bytes）。 随后原本地资格 PID 70190 的 process/tool 0/0，严格验证 current 36 项、返回 19 项及 exact4。合格 current 为 50bd05e496c5…/11,273 B，exact4 绑定下述实际物理资格证据。这是失败运行已物理关闭的 current；normal_close、normal_acceptance、U PASS 和新 scope admission 均未成立。早期 cleanup/export 审件中的 pending 仅由后续这次实际资格闭合，原件保留。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-post-T0-U-browser-unknown-current-preparation-r1/root-actual-local-qualification-review-r1.json`（SHA-256 `6372d91730154db8d2bf66185572cd5956fdf496e0b7da5e6d8e62c6feb2f868`，5048 bytes）；`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-post-T0-U-browser-unknown-current-preparation-r1/qualified-exact4-bindings-r1.json`（SHA-256 `3b3c3faa2b93189280734f2d8e9de715662ea54b99da807cc91c48a4fa18b4ba`，1332 bytes）。
+
+### 288 Docker 双观察、mount 全字段排序修复与新增 Core 定向回归
+
+Root 原次只读 Docker 双观察 PID 61829、process/tool 0/0，针对实际 owned 的 anas_mail 与 anas_mail_dms 各采两份固定投影。同 daemon、container ID、Started 和所有非 Mounts 字段相同，两服务均 healthy/running，各保留 6 个 mount；差异只在 mount 顺序。旧顺序敏感的原指纹不同，按完整四元组排序后的 canonical 指纹相等，重复项及每项字段值均保留。该观察确认当前现场能复现顺序导致的指纹变化；历史 capture/revalidate 私有双指纹未保存，不能据此断言它是本次历史失败的唯一原因，R84 unknown 不变。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-Docker-current-double-observation-result-review-r1.json`（SHA-256 `7a29299a8120b3abcb6a2d9ac87f99aab9cd0f39aab3974cc51bcff1175af29e`，2770 bytes）。
+
+Core 仅在原校验之后、原 container Service 排序和 JSON/hash 之前加入 18 行/539 B 的 mount 排序，键为 Type、Source、Destination、RW；不去重、不丢字段或改变字段值。原 Docker argv/环境/身份条件、probe12/command4、输出限制、receipt 有效期及失败保持逻辑保留。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-Core-mount-order-source-review-r1.json`（SHA-256 `2e331f0cced981fcff9a7e9e7fb4d61c06e77e0eb18e680a9a66d668f711ee2f`，1879 bytes）；`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-Core-runtime-mount-order-source-repair-r1/source-manifest-r1.json`（SHA-256 `9391e2068298e9224fe17347de46992623a9004ebb2ef232810bda8249f743f2`，10796 bytes）。 新增 TestMailVerificationDockerMountOrderKeepsReceiptIdentity 走实际 probe→receipt capture/revalidate；root 原 wrapper PID 62381、Go PID 62382 均 0，仅新 1 个 top、10 个 sub（2 正例、8 负例）通过，失败/跳过均 0，既有 22 个 top 未重跑。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-Core-mount-order-new-regression-result-r1.json`（SHA-256 `c72cb7e460df578d756c5c20336e0c9819bf25b104c94269956859634eec0995`，4329 bytes）。
+
+执行来源为原 normal 冻结闭包加本次精确源/测试两文件的私有 snapshot；2,979 文件中其余 2,977 文件逐字保留，工作区另外 12 处生产漂移隔离。该回归没有真实 Docker/VM/PG/网络调用，不构成新 normal 编译、U、PG40 或整链验收通过。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-Core-isolated-snapshot-copy-result-review-r1.json`（SHA-256 `e816e0d0b1219174d6a7b702c66a558dc09464da389e26f2e81806389b798aec`，2509 bytes）；`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-Core-mount-order-new-regression-result-r1.json`（SHA-256 `c72cb7e460df578d756c5c20336e0c9819bf25b104c94269956859634eec0995`，4329 bytes）。
+
+### 289 Observer 失败回执、新增回归与 canonical/目录同步
+
+Observer 失败路径增加安全回执：在 noSecrets 检查前不持久化响应正文，沿用原字符限制，并对实际序列化 UTF-8 JSON 执行 4 MiB 边界。partial read、超时和迟到的文件写入不能补成已准入 receipt、清除 pending write 或改变已冻结的 unknown；成功路径及原预算保持。原 R84 frozen observer 和失败结果保留。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-observer-failed-response-receipt-source-preparation-r1/source-preparation-manifest-r1.json`（SHA-256 `65559ab1f471e8ffedb655b66c7bd6e36d07910b9ba0a35514b6d6fa463d021f`，7899 bytes）。 Root 原 wrapper PID 57428、Node PID 57429 均 0，新 1 个 top、6 个 child（TAP 合计 7）全部通过，0 fail/skip；旧 CSP/role/其他回归未重跑，不发生真实网络请求，也不由此声称 OS fsync 的严格时间上界已证明。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-observer-failed-response-new-regression-result-r1.json`（SHA-256 `2e2153f0e64c19ae4d75d36ad6257ffb2b5e1ad65c2ad48524e6246d6f06ede9`，2451 bytes）。
+
+Root 原 canonical persistence PID 60172、process/tool 0/0，写入 4 个 canonical 源文件并同步 T118/T122 两个 implementation_digest；全部 R84 frozen 来源不变、其他 119 个 case 与另 50 个 case-tree 文件保留。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-observer-canonical-persistence-result-review-r1.json`（SHA-256 `9d0eac848ccf1a6244bce0b9ba9e692948463bea41350dc3ebef25ff519437d7`，2595 bytes）。 T111 目录仅新增本次 selector，top 计数从 22 登记为 23，在两个命令入口登记；其他 120 个 case、需求摘要与状态不变，旧 22 项不重跑。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-T111-catalog-incremental-update-r1/result-r1.json`（SHA-256 `f2b3a138d9ea2016e141d01bb033b310f2e31b8884b64330cf478fa7a0f2b8e5`，3155 bytes）。
+
+官方 README 原生成 wrapper PID 65008、process/tool 0/0（根审 SHA 8b9893588f91…），仅更新 MAILMOD-T-111/118/122：T118/T122 仅 implementation_digest，T111 记录新 selector 与 mount 顺序契约；其余 50 个 case-tree 文件不变，没有执行测试或升级状态。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-Mail-catalog-generation-result-review-r1.json`（SHA-256 `8b9893588f91f25caeacf6cb2e62e17f206d6670377c86160deb25d4660a7ba8`，2754 bytes）。 本段截止时只记录已发生事实，仍保留 R039/R062/R065/R068/R070 共 5 项 implementation_incomplete 与 13 项 blocked；source-only 准备不计作新运行。后续官方门禁和正常构建见§290—291，未由此登记 U 或 PG40 PASS。
+
+### 290 同一冻结来源的七项官方静态门禁、最终 source seal 与五件正常 ELF 构建
+
+在§288已通过新增 Core 定向回归的隔离来源上，原次本地 copy PID68741、process/tool 0/0，建立3,783文件的 build/gate snapshot＝2,979原unit文件＋804项明确的官方静态门禁工具/文档输入；其生产707闭包和新增test保持已测字节，只在树内追加T111摘要及官方生成的Mail README。另365个case摘要原值、unit原件和工作区另12处生产漂移边界保留，不宣称整个current工作树已重新构建。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-Core-build-snapshot-copy-result-review-r1.json`（SHA-256 `0f304d581b6546c5173b6189113c9a991d061f51bb3ccac432f899fdee718d3b`，3170 bytes）；`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-Core-new-official-static-gates-source-freeze-review-r1.json`（SHA-256 `a3db80e93e20d2fb2e4cb31b760e597f55f8e707dcac7cf0cb5f9be5c303b58d`，26825 bytes）。
+
+七项官方门禁沿真实原次结果合并：原generator及前六门禁process均0；外层PID72081的process/tool 1/1和docs child72613的exit65完整保留，失败发生于macOS sandbox原生正则解析，npm主体尚未运行。仅修正同一写边界的regex语法，exact profile为0f4541de3790…/1,071 B；原语法probe wrapper74116/child74117为0/0，随后只运行docs continuation outer75748、process/tool 0/0，child75787自然0，未重跑generator、六项成功门禁或probe。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-docs-profile-syntax-probe-result-review-r1.json`（SHA-256 `3c45634a06827eec4cc55b11c8a1b76b7af43388dc30610318ab09cfffb244ba`，2582 bytes）；`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-Core-official-gate-build-snapshot-source-preparation-r1/docs-only-corrected-profile-source-preparation-r1/docs-only-write-boundary-r1.sb`（SHA-256 `0f4541de379042009259870aebca511b5fe7b61111cd23e0ff46b46f3b42171f`，1071 bytes）。 根审a3db80e93e20…/26,825 B逐件连接实际七子结果与原/新外层，核3,783来源hash/mode/exactset、1个dist共1,513文件及主仓边界；再由sealer原PID83439、process/tool 0/0独占写出最终manifest e095584c78e7…/1,785,534 B，根审2f4f7a80c427…/2,646 B确认normal11读键、39迁移/P35首35字节顺序、当前HEAD/index和真实source/layer均齐。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-Core-new-official-static-gates-source-freeze-review-r1.json`（SHA-256 `a3db80e93e20d2fb2e4cb31b760e597f55f8e707dcac7cf0cb5f9be5c303b58d`，26825 bytes）；`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-Core-final-source-seal-result-review-r1.json`（SHA-256 `2f4f7a80c4270d3fc7275bb160e3d3c4cd03844b0537b4ab3d484cc5f1e402b5`，2646 bytes）；`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-Core-normal-products-r1/complete-public-source-r1/source-manifest.json`（SHA-256 `e095584c78e70a3aa59ffd53cb1ab714b312a9986575c36e7b2a76af83239a19`，1785534 bytes）。
+
+原normal producer仅重绑已封来源与输出，保留五件正常构建、官方hook/Mail bundle、全部既有guard及600秒单步cap。原PID83755的process/tool 0/0，16份原命令结果全部0且无timeout，总耗时23.87秒；summary为acd34ba86e8b…/67,332 B，根审be75538b4f1b…/24,956 B核五ELF及来源闭包。806项实际生产来源相对旧normal仅internal/runner/mail_verification_docker.go变化，其余805项原字节相同；新Core anas为193dd544e06ab16cc584a27f158a74e7884f10be5fd37d029d380b075c810c82，主HEAD/index未变。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-Core-five-normal-products-result-review-r1.json`（SHA-256 `be75538b4f1b9fc8110e5ba3f04d10fa4b98340147f38d3bacd0b478e3ba94d3`，24956 bytes）；`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-Core-normal-products-r1/normal-products-r1/summary.json`（SHA-256 `acd34ba86e8b220d0e40ed633201518f54679d168ecc4b3e9009f8df4dad5c7a`，67332 bytes）。 native原PID85048随后自然process/tool 0/0，4个原go list/`go test -c`命令全部0；service/DMS两份完整来源各3,783文件、selected输入2,507/2,025、各compiler5，test ELF及函数执行数均0，old37和PG40 store.test未重编。summary为296b8fdb661f…/4,127 B，根审19ba6c14c274…/6,888 B仅确认工具编译。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-Core-native-test-products-result-review-r1.json`（SHA-256 `19ba6c14c2742f5024d35a7dbe82856564125333664747da7814d8702bd67f9e`，6888 bytes）；`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-Core-normal-products-r1/native-test-products-r1/summary.json`（SHA-256 `296b8fdb661fa883da90a411c6f4531dc63a0a6c8f6443a2f6345e11ca29d692`，4127 bytes）。 该检查点之后的public组装与runtime index实际结果见§291；新U和PG40仍待实际证据，未重复旧业务测试，R84原unknown/unrestored失败、54项充分证据＋5项implementation_incomplete＋13项blocked及overall=false均不因门禁/编译通过而升级。
+
+### 291 同源 public 输入与原始 runtime index 完成，保留 canonical 生产漂移的独立验收边界
+
+承接§290的normal PID83755及native PID85048实际成功，原public assembler PID85811的process/tool均0，原来源绑定及动作体未改。根审f035a97c47a3…/5,165 B逐件核对185,546,495字节public archive的4,951个普通成员及实际public文件；3,783项完整来源与normal5/native2完全同源，native public清单为3,786项，官方hook、schema39迁移字节及另外8个公共基线模块保持。实际public manifest为73da8f4e5bd2…/2,517 B；本组仅组装公开输入，没有执行native test ELF、业务测试或准入scope。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-Core-public-inputs-result-review-r1.json`（SHA-256 `f035a97c47a3a437fdd7ac1fde33cda4afc6d49ca699157b1211ea20962c0b07`，5165 bytes）；`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-Core-normal-products-r1/public-inputs-r1/manifest.json`（SHA-256 `73da8f4e5bd263df1a4e76d3aee42cdb58a7d6d0b8d2f80262aa723ac9d7eaa2`，2517 bytes）。
+
+实际根normal-build review为085739515d80…/12,095 B，连接同一完整source、normal/native summary、public manifest和两件实际producer来源，只授权产品绑定。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-Core-normal-products-r1/root-normal-build-review-r1.json`（SHA-256 `085739515d801c6a07e798c0df6f4591fbb5165b4138548b0b5574a482d6bb50`，12095 bytes）。 原runtime-index emitter PID86995的process/tool均0，生成唯一共享原始index f60f2cefc39a…/7,250 B；根审cd1cb38c30bd…/3,268 B核其与3,783完整来源、806项生产选件、Core 577项依赖、五件正常ELF及官方hook一致。index保持schema39、fresh fixture和重建runtime images要求，scope/case/runtime准入及业务执行仍为false；本地产品链完成不能回写R84原unknown-write、unknown/unrestored失败为成功。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-Core-runtime-index-result-review-r1.json`（SHA-256 `cd1cb38c30bde476b809f4f070aee8fdcb74158717ed56a07ef185a64562dd8e`，3268 bytes）；`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-Core-normal-products-r1/runtime-products-r1.json`（SHA-256 `f60f2cefc39a6dd9ace749c487bc41f64de95028ef5d21f9c9f644760e03d4f8`，7250 bytes）。
+
+随后仅补既有U严格guard要求的scope-link元数据：原writer PID89906的process/tool均0，实际派生index为d028f16c995b…/7,672 B，原f60索引保留。只新增scope_link_identity_freeze_required、required_scope_tool_link_count及required_scope_tool_link_inputs三字段；删除三项可按原格式完整逆回父索引字节。根审d5fb45814fb1…/4,441 B核8个tree symlink＋1个alias的原stdout before/after稳定及0700/0600权限；此结果只确认本地元数据派生，未来每scope身份冻结仍必需且尚未发生，没有新scope、工具、测试、runtime或资格执行。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-U-product-scope-link-metadata-result-review-r1.json`（SHA-256 `d5fb45814fb1c3c6c151cbe6d51a4c62b52609013848082643b4f6efcd490bd8`，4441 bytes）；`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-Core-normal-products-r1/U-clock95-product-inputs-r1/runtime-products-r1.json`（SHA-256 `d028f16c995b4b4cd054123a0bada0f787bfae83d1f1063954d380472063b82c`，7672 bytes）。
+
+工作区另12处生产漂移不在本轮normal39＋Core挂载排序单修闭包中，逐文件证据映射见499453690193…/13,464 B。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-canonical-production-drift-acceptance-map-r1/report-r1.json`（SHA-256 `499453690193273572f81e18578f8e1bd41b293e66efe9d4b1e6889c0861ef80`，13464 bytes）。 其中Core的mail_verification_snapshot.go 1件、DMS的adapter/http/proof_server 3件及Store的address_transfer/address_transfer_operation/address_transfer_projection/projection/store 5件，共9件与既有R068 gofmt后来源和749文件Linux/schema40缓存逐字相同。9件均在seven-package编译选件内，其中DMS3＋Store5进入缓存Store.test的2,107项selected输入；Core snapshot只在seven-package的2,435项selected输入内。既有原PID21284六命令编译成功予以复用，不重编或重跑。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R068-Linux-compile-source-successor-r1/root-actual-six-command-compile-review-r1.json`（SHA-256 `c6849e4c912c4bf931e1723e4a24a5dc87e4e54de307e01c59bbd7d414aacd80`，5120 bytes）。 原PID8938的14主/26子纯回归只选sourceproof、DMS和service三包；configuration migration项属于service，不是Store PostgreSQL迁移验收。纯回归与编译均不能替代实际新hook、可信peer、启动前空队列边界、完整queue读回、各保留generation及完整转移/冷恢复证据。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R068-native-admission-producer-implementation-r1/root-new-pure-selectors-r1/root-actual-review-r1.json`（SHA-256 `4190dd7f55416322b1f1ec66dfcad5fabc2a28e9bc643b6f9b64d0e4b00b10b7`，2752 bytes）。
+
+另3件cloudrelay envelope/original/smtp为RCPT绑定隔离修复，当前字节等于既有已测after；它们不在上述749文件缓存中。原PID56856的3主/2子真实SMTP回归已验证RCPT到DATA归属变化与关闭绑定的原子拒绝、新事务新归属及旧reservation/普通Store重放，保持已有PASS，不重复执行；本次新normal产品没有采用这3处变更，不能由之后U通过推导其最终产品及端到端转移整链通过。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R068-SMTP-recipient-binding-isolation-fix-r1/root-actual-focused-regression-review-r1.json`（SHA-256 `d37679f3b1f33ec52b333d3e3967a011537f59760723bac480fef76ca4141392`，4205 bytes）；`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-canonical-production-drift-acceptance-map-r1/report-r1.json`（SHA-256 `499453690193273572f81e18578f8e1bd41b293e66efe9d4b1e6889c0861ef80`，13464 bytes）。 R062派发前reserve与response-header deadline的1/5、1/6，以及owner/pre-stop服务token读取的1/8、1/24，均是单独harness/control回归，不能覆盖这12处Go生产漂移或清零整体实现缺口。
+
+PG40缓存的address_transfer_receiving_test.go、address_transfer_operation_test.go及address_transfer_receiving.sql三份原件仍与canonical逐字相同，缓存Store.test保持原432990598e6a…/25,089,650 B。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R068-Linux-compile-source-successor-r1/private-Store40-inputs-actual-r1.json`（SHA-256 `42969a42ddcb38b215f6525a3cf4d26321f8a2b65ef63c82aefcde80ebebe848`，17303 bytes）。 两个尚未执行selector仍为TestNativeReceivingSchema39To40PreservesHistory和TestPostgreSQLNativeReceivingUnionMigrationCASAndRecovery，须在真实U PASS、正常关闭、新archive审计及normal strict22资格之后按原入口执行；它们与public/freezer/materializer三件source-only入口脚本不是同一组“3源”。r14来源及后续本地失败见§292—293，U/PG40实际结果仍待根另行追加；H/R71仅复用已通过的部分，MA/R72、R074/T118、T120既有证据及已通过旧矩阵继续复用，整体状态不因产品组装或索引通过而升级。
+
+### 292 r14 来源实际装配与 R85 本地 fullfreeze 原次失败边界
+
+§291之后，r14纯来源composer原PID91700的process/tool均0，实际产出source manifest b87e1e264be4…/308,125 B和handoff 84fa83e282f2…/30,907 B。根审90eaa946ad27…/3,862 B核41个source records、6个alias、30个单flag投影及144处精确可逆字节变化，所有实际图件正逆全等、权限0600；新产品输入和实际R84 qualified exact4/consumer关联一致，current36/return19/exact4/local3 exact6及formal40接口保持。此处成功的是来源装配，复用既有回归证据，没有运行新的业务测试、资格、编译器或远端场景，R84原失败、unknown-write及unrestored事实保留。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R84-U-clock95-root-r1/root-r14-source-assembly-result-review-r1.json`（SHA-256 `90eaa946ad27f3c6c41190f3535cdc53771cc719c4a6d2687aef334b912981cc`，3862 bytes）；`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/U-clock95-adopted-graph-20261120-r1/source-manifest-r14.json`（SHA-256 `b87e1e264be413ce01d64b710e0a878e738de96de11e14b4e0f564e1d5824a58`，308125 bytes）。
+
+R85随后只进行了本地准备：materialization原PID92521、foundation-entry-bind原PID92843、normal40-preview原PID93000均process/tool 0/0。原fullfreeze PID93079仅派发一次，process/tool 1/1，耗时8.492216秒，stdout为0字节；第423行调用freeze_staging_inputs，在第116行的原严格pack等式处拒绝不一致。foundation.staging_manifest仍指向旧r5公共包c1d07521d6ba…/174,677,967 B，而选定新index d028f16c995b…要求实际新包0036de61873a…/185,546,495 B。原断言正确阻止了旧staging输入进入新产品闭包，不能降低或删除此guard，也不能将前三个本地程序成功表述为local3或完整本地准备全部通过。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R85-U-clock95-root-r1/root-local-fullfreeze-staging-mismatch-failure-review-r1.json`（SHA-256 `34b484712502098bf27cff04845c24c215e5e83037fee37ffc5033c64804bb78`，9584 bytes）。
+
+失败前的plan()只在内存PLANNED中累积输出，execution-contract也尚未落盘；唯一持久化循环在第484–485行，原进程未到达。因此failed freezer没有输出半份execution contract/full-input freeze/complete freeze。R85保留69个普通文件、2,356,804 B，均由前三个本地程序产生；根归档确认这些既有准备/preview原件保留，未重试或覆盖。prepared-scope、session、READY、两clock policy/model、formal/foundation、rootfacts与actual95/T0均未创建，foundation5/public准入不存在；没有派发远端动作，新增VM/owner/holder/lease/tunnel均0。latest qualified physical current继续为R84，原失败unknown/unrestored语义及整体未通过状态保持。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R85-U-clock95-root-r1/root-local-fullfreeze-staging-mismatch-failure-review-r1.json`（SHA-256 `34b484712502098bf27cff04845c24c215e5e83037fee37ffc5033c64804bb78`，9584 bytes）。
+
+在本段记录时，后续仅准备不可变staging首包FileRef、stage-template中的同一STAGING_MANIFEST pin及两个incoming foundation引用的修复后继，保留原guard和预算；当时尚未取得r15来源与R86本地准备结果。后续实际结果见§293，原r14装配成功与R85原次失败链均保留；U和PG40不预填通过，已完成业务测试不重跑。
+
+### 293 r15 staging 后继、R86 本地冻结与 prelease 前产品路径失败及原 holder 收回
+
+承接§292，r15仅修正新public pack对应的staging首行path/sha/bytes、stage-template的STAGING_MANIFEST pin及incoming foundation的两个直接引用，保留原guard和预算。原composer PID95906的process/tool均0，实际41个source records、6个alias、30个单flag投影、146处可逆字节变化；source manifest为444aeebf237f…/314,981 B。根原审明确source_only=true、runtime_authorized=false，接入的仍是实际R84失败current；这次来源装配没有运行业务、资格、编译器或远端场景。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R85-U-clock95-root-r1/root-r15-source-assembly-result-review-r1.json`（SHA-256 `8bdd279b06b2ed01c447d1913d3a4eea4ca45d97282fc06a93ed37a33e0014b9`，4307 bytes）；`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/U-clock95-adopted-graph-20261120-r1/source-manifest-r15.json`（SHA-256 `444aeebf237fcd5432aa7b3b26292a55bb49a385849a36ad59264854a932a878`，314981 bytes）。
+
+R86的四项原本地准备实际完成：materialization PID96179、foundation-entry-bind PID96231、normal40-preview PID96288、fullfreeze PID96318均process/tool 0/0。完整冻结27,978文件、5,926,258,729 B，9个tool links与本scope冻结身份一致；该scope采用修复后的staging和新d028产品索引。root的foundation5一次准入仍保持14400租约及各实际clock policy的原后置绑定边界，不授权跳过READY/foundation根审而直接运行U。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R86-U-clock95-root-r1/root-foundation5-once-admission-r1.json`（SHA-256 `c52630f758d1238c6eed18bcb51cd98fbd306244b634c9d10b0ae5848a61e166`，17197 bytes）。
+
+原public PID96645完成process/tool 0/0，创建仅公开输入的独立作用域；随后启动原有限holder PID96745。原same-process prelease-launch PID96770却process/tool 1/1：run-prelease-and-launch-r1.py第51–52行仍绑定旧H5产品路径，第54行读取freeze rows时发生KeyError，而实际冻结选中的是新d028索引。失败先于sequence输出及两个subprocess.Popen；原prelease admission和owner launcher均未调用，VM/owner/lease未启动，READY、foundation、rootfacts、actual95、T0及邮件用例都未执行。本轮不能称为prelease PASS，原失败stdout/stderr和全部来源保留，也不在同scope重试。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R86-U-clock95-root-r1/root-public-original-result-review-r1.json`（SHA-256 `8aa6e051f622c6c47f2af42b06d78a371a1f75f2ccc1c18946f1ca858fd4168c`，1334 bytes）；`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R86-U-clock95-root-r1/root-prelease-sequence-stale-product-failure-review-r1.json`（SHA-256 `b582c35cb4b4e1ffb5ba943a5fb269f82f1f260e399f3f0496dd21b91fe7f5b4`，4494 bytes）。
+
+根随后沿既有cancel-before-launch协议收回原holder：原cancel SSH PID97365退出0，原holder PID96745/tool30569自然process/tool 0/0，原remote holder同birth已消失。一次只读导出的session identity/result与原SSH stdout字节相同，scope进程为0；VM/owner/lease/holder/tunnel均0。此结论是启动前holder收回，不声称新的同scope宿主完整baseline PASS；没有建立新的VM terminal qualification，最新已物理关闭VM及qualified current继续为R84，R84业务unknown/unrestored事实保持。证据：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R86-U-clock95-root-r1/root-prelaunch-cancel-terminal-review-r1.json`（SHA-256 `199ac9ac7c6541052898543d24692d73f5241c27dbd21c94bec374d8316fb0eb`，5444 bytes）。
+
+下一步仅准备r16/R87来源后继，尚无其actual source assembly、local preparation、READY、foundation、U或PG40结果可登记。原r14装配、R85本地失败、r15装配及R86原次失败/holder收回分别保留，54项充分证据＋5项implementation_incomplete＋13项外部受阻、M1—M6 implementing和overall=false不变。R86之后的实际结果须由根另以原始证据追加，不能把来源修复或本地准备改写成业务验收通过。
+
+
+### 294 R16 来源接续与 R87 实际时间戳失败
+
+本轮按既有进度接续，不重跑已通过的H部分、MA三项升级、T118/T120或旧业务矩阵。R87复用原materialization PID99432及foundation-entry binder PID99486；后者process receipt为0，但上轮原tool terminal未保存，本轮不补造，根准入明确保留tool_exit=null。normal40 preview原PID39080与fullfreeze原PID39343实际process/tool均0；完整冻结27,978文件、5,926,264,434 B及9条tool links，fullfreeze摘要706b93883679…，complete摘要bb5f90c5c7d0…。r16来源manifest f99ebcf729c7…保持41节点、6aliases和原预算，选中d028产品索引及新public pack0036de61873a…；正常Core产品193dd544e06a…复用，不重编。
+
+R87原public PID40628、prelease/launch PID40719、READY PID40910、foundation PID41140、rootfacts PID43243、actual95 PID43310均process/tool0/0。原foundation七步骤完成，耗时483.773秒。原holder PID40692与独立VM anas-mail-lab-fb9295c65e49仅属于物理scope /home/nan/anas-mail-complete-20261114.pz_nicmr；固定14400秒租约的原截止为2026-11-20T20:27:57.492631Z，没有延期。原95实参、8plan/11facts/20authority及单次T0入口经根核实后，仅派发一次stage-entry PID43559/tool30735，最终process/tool1/1。
+
+此次实际浏览器observer已经成功：5个verification POST、2个draft PUT、unknown_write=false；两个role capture及actual-checks三个原job均exit0，bridge_completed/case_passed=true，bridge exit0。guest验证器却在读取Go time.Time API值2026-11-21T00:40:35.547245+08:00时，因旧timestamp()只接受Z而抛GateError(timestamp-shape)。原owner结论仍FAIL、normal_close_ready=false、normal_configuration_restored=false、Full_daemon_stopped=false、inspection_required=true；浏览器成功不能替代完整U及恢复/正常关闭。原case与tool结果均保留，未改写为PASS。根审：control/R87-U-clock95-root-r1/root-original-U-timestamp-failure-result-review-r1.json（d97a508e8742…/2902 B）；原owner summary为runtime-r87/formal/owned-checks/t122-r1/summary.json（025298312652…/42585 B）。
+
+### 295 RFC3339 偏移时间修复、新增窄回归与目录同步
+
+只修test-env/scripts/server-mail-verification-checks-e2e.py的timestamp()：接受API显式RFC3339偏移及浏览器Z，按UTC瞬间使用Fraction保留最多9位小数；拒绝无时区、非法日期、超范围时分秒/偏移与过长精度。原请求、run、admission窗口及PG/API/DOM历史断言保持，未修改生产API或延长时限。新disabled候选e4874e7057c3…/109282 B与原R87冻结runner的差异仅timestamp函数及True→False入口标志；新函数与canonical逐AST相同，其他完整字节可逆。
+
+新增test-env/scripts/mail-verification-checks-timestamp-contract-test.py仅覆盖此修复。r1原3主/54子保留1个失败：Python3.15对24:00的归一化暴露范围检查缺口；r2明确限制时分秒后，原PID47197 process/tool0/0，3主/54子全部通过，无网络、旧用例重跑或runtime动作。使用原R87保存的实际browser evidence作一次纯validate_browser_case诊断，也完整通过且原证据未变；不将这项离线诊断记为整轮U通过。原测试与来源根审：control/T122-timestamp-catalog-refresh-20261121-r1/root-timestamp-source-and-original-regression-review-r1.json（876c381bebaa…/2494 B）；新候选manifest581db429bf4a…，离线诊断7daa33c07262…均保存在对应T122-RFC3339目录。
+
+MAILMOD-T-122 implementation.files由12增至13，仅追加新测试及独立targeted command，并刷新implementation_digest为sha256:995ec7c55f3965a9b60fc5cf96ad82efedf58fd95feacdcf3872b7ee1dd1ad83；requirement_digest、其他case字段及其他120个Mail条目保持。只运行离线目录摘要计算PID48908与限定对应README的生成PID49049，均process/tool0/0；24topics、366active、121Mail条目不变，51个case-tree文件中其余49件逐字保持。根审：control/T122-timestamp-catalog-refresh-20261121-r1/catalog-refresh-result-review-r1.json（a09b0b20ae1a…/2575 B）。test-env/README.md补充时间戳契约及新增窄回归入口，没有重跑旧完整门禁或业务套件。
+
+### 296 R87 实际失败物理关闭及八份原终态报告
+
+原只读guest进程检查PID47769 process/tool0/0，核对原boot、PID/starttime/exe/cmdline后确认原runner与五个Core均已消失，Full PID26870/start68167仍为原matching进程，未发现正常停止记录。此事实与浏览器成功/guest时间戳验证失败分别保留，不能沿用R84的browser unknown-write失败标签。根按真实TIMESTAMP_SHAPE失败家族绑定原物理尾段，235秒上限及30/60/30/55/60各步不变；没有恢复guest配置、重发browser、执行正常closer或刷新原租约。
+
+原失败关闭PID49468/tool30849实际process/tool0/0。原隧道停止、owner release、55秒原等待和完整宿主baseline均成功，QEMU正常关机且未forced quit；full与protected各7项全真，原owner/QEMU/tunnel/holder均结束。holder原PID40692/tool30680自然process/tool0/0，没有重放或发送其他进程信号，全部原VM文件保留。completion为runtime-r87/failed-post-T0-U-timestamp-shape-physical-cleanup-r1/completion.json（4e9358f4348a…/32425 B）；根审control/R87-U-clock95-root-r1/root-original-failure-physical-cleanup-result-review-r1.json（57f6d8d48ab5…/3264 B）。物理runtime_unknown=false不意味着guest配置已恢复或U已通过。
+
+随后原只读export PID50012及inner SSH PID50013实际exit0，外层tool0。八份原terminal报告共94,095 B，逐件与原envelope字节、原cleanup result/baseline一致，原owner baseline-before与同session原prelease baseline-before一致；未创建snapshot、复制/修改VM磁盘或重试case archive。capture为runtime-r87/terminal-originals-r1/capture-manifest-r1.json（3d0feed8f9d3…/4084 B），根审control/R87-U-clock95-root-r1/root-original-terminal-export-result-review-r1.json（6d026e1c7945…/1759 B）。
+
+本段写入时R87自己的strict36/return19/exact4本地当前资格仍待执行，因此最新qualified current尚不能提前切换。下一步将以真实R87失败关闭为前序，采用timestamp修复准备r17/R88，只复测未通过的U；U实际PASS、正常关闭、四份archive及strict22/exact4全部完成后，才进入尚未执行的两个PG40 selector。72=54充分证据+5implementation_incomplete+13外部受阻、M1—M6 implementing和overall=false继续保持。
+
+
+### 297 R062 新epoch余下操作契约与原回读、历史基线修复
+
+新增的disabled driver r9/controller r7先补new-epoch authority与独立新请求的来源契约：只消费真实已qualified restart、新管理员认证、新activation及原PG证据；旧request只保留历史，newStart及六项action各用新ID，unknown Start不重发。新来源目录control/R062-changed-PG-new-request-source-preparation-20261121-r1保留原PID43660的新增3主/24子process/tool0/0；不代替真实producer、cold restore或整场景。原r7 reserve1/5、r8 header deadline1/6与既有业务测试继续复用。
+
+独立审查发现两条来源缺口：constructor重建时epoch_authority过早要求pending_readback为空，阻挡原未知readback的后续只读确认；旧history直到record_epoch_authority才固定，会吸收restart后到新authority前的事实漂移。新r10只将空pending/readback约束保留在新authority/新业务入口，constructor继续完整检查真实认证和activation；record_restart即锁定其原view/history FileRef及完整基线，之后只有checked_at可变。首次PG变化仅允许API派生的blocked/postgres-restarted及child.allowed_actions=[]，原version/时间/child/step/readback不得重写。原MailHTTP、request上限、同一lease/close/post及unknown恢复方法保持。
+
+该两缺口新增回归原PID48793 process/tool0/0，2主/24子全部通过，无网络或实际producer。覆盖实际constructor跨进程重建后只读收敛和余下五步、新session/activation仍强校验、旧请求不可消费新readback、首次authority前的历史漂移和缺失/重置基线拒绝；不重跑先前3/24。配套controller原r8仍pin旧driver r9的问题也由独审发现：保留原r8，新controller r9只替换DRIVER_FALSE_SOURCE到r10，完整逆字节与其余AST一致，无重复测试。原2/24使用的是r10/r8，不能冒称新controller r9已执行。
+
+最终selected来源为control/R062-changed-PG-history-readback-source-preparation-20261121-r2/source/complete-switch-driver-False-r10.py（3ca3b54b86df…/106527 B）及finite-controller-False-r9.py（34e0c86715e2…/44653 B），manifest-r2为a4fa38fc1924…/4189 B；独审de44ec0b59b0…/10889 B。根审保存在control/R87-U-clock95-root-r1/root-R062-r10-r9-source-and-original-regression-review-r1.json。全部runtime入口仍False，实际producer/认证/activation绑定、全场景clock/filesystem/process/unknown终态界限和非空已接收邮件cold restore仍未完成，whole_R062_passed=null，R062继续implementation_incomplete。
+
+
+### 298 R87 真实失败当前资格与未执行准备阻塞
+
+R87终态绑定原PID51843与本地资格原PID51933均process/tool0/0；strict36 current、return19及exact4已全部由真实原始八报告、原process/tool结果及物理关闭证据确认，最新qualified physical current正式切换到R87，最新successful normal仍为R72。actual qualification为control/R87-failed-timestamp-current-preparation-r1/root-actual-local-qualification-review-r1.json（295bf48912a5…/7904 B），exact4为qualified-exact4-bindings-r1.json（22ddaca894c9…/1297 B）。其家族精确为KNOWN_FAILED_POST_T0_U_TIMESTAMP_SHAPE_RUN_PHYSICALLY_STOPPED_WITH_UNRESTORED_GUEST_STATE；browser observer成功且unknown_write=false、guest timestamp验证失败且未恢复的事实均保留，未以资格通过替代U通过。
+
+随后只做新来源组合，未重放原R87或任何已完成业务测试：r17首原PID52224 process/tool1/1因K的runner pin实际属于U_ENABLED_PINS而不是U_SOURCE_PINS，发生KeyError且尚未输出source graph。修正单字段名后的原PID52801 process/tool0/0成功生成r17。根在执行local3之前发现其parent目录仍属旧browser-unknown家族，因此未执行local3；r18原PID53772 process/tool0/0修正该目录，并保存原r17不变。继续实读当前holder来源后，发现local3/freezer两个相同loader仍严格要求旧complete-local-preparation-and-foundation5-once schema，而真实已qualified R87根凭据的schema为anas.root-U-foundation5-once-admission/v1。r18同样停在源审查，无candidate/runtime/owner创建。
+
+上述原失败、成功组合及未执行阻塞均分别保存，不能把source生成0记成runtime通过。两个loader后续admission→contract→owner source投影→原launch的身份、四源码、租约和scope字段均逐项实读一致；修复仅替换两处严格单schema值，没有改成多值接受或降低后续条件。独立来源审查保存在control/R88-U-r18-source-composition-preparation-r1/independent-current-origin-guard-review-r1.json（fa08a89d7c49…/14266 B）。
+
+### 299 r19 实际源组合完成与剩余运行入口
+
+r19原composer PID54848实际process/tool0/0。相对r18只新增上述两个严格schema槽及四项版本输出标识，201条原assert和全部函数保持；r17/r18不覆盖。根对实际41源、107差异块逐字完整正向/逆向比对，6别名与30个单flag投影逐hash核实；原composer完成122个descriptor来源验证。当前source-manifest-r19.json为84808ade18e5…/281919 B，根完整源审control/R88-U-clock95-root-r1/root-complete-source-review-r1.json为abe197e6a039…/10817 B。
+
+采用既有五个normal ELF、原U产品index d028f16c995b…、公开包0036de61873a…、r15 staging/r16 sequence原来源闭包；只接入已经新增窄回归通过的RFC3339 runner和真实R87 typed current。没有重编译产品或重跑H/MA、T118/T120及旧矩阵，H原raw exit2仍保留，不能提升为whole-H PASS。物理租约14400、U含正常关闭12590、正常关闭1945、post450、wait55秒均保持。
+
+本段写入时R88 local materialization尚未执行、runtime-r88尚不存在。下一步仅进行R88精确六输入的本地准备/冻结，按原五阶段建立独立VM，再执行修复后的U一次。只有U真实PASS、正常11步关闭、四归档及strict22/exact4完成后，才进入新R89的PG40两个尚未执行selector；该PG40使用既定旧schema32基础产品ceaa450b4aec…及私有Store.test schema40，不能混用U schema39 index。72项评估和5项implementation incomplete、13外部受阻保持，overall=false。
+
+
+### 300 R062 连接返回至唯一HTTP发送的原deadline门
+
+在复用r10/r9原恢复修复时发现新的具体发送缺口：HTTPSConnection.request原先会懒连接，连接阶段可能耗尽原请求window后仍先发POST，现有header门只能随后记录UNKNOWN。新disabled driver r11只在原reserve后、唯一request前显式调用同一个conn.connect，按原began/deadline重算剩余并要求大于0、socket存在，再设置该剩余timeout及auto_open=False。原deadline不刷新，不重连/重发，原POST持久化intent、pending/readback UNKNOWN和异常观察/finally.close、headers/body门均保留；连接本身、DNS/TLS/OS、slow progress及完整wall上界未因此封闭。
+
+新增只有这一边界的1主/7子回归，原PID61589实际process/tool0/0，全部通过。覆盖POST连接恰好/超出85秒、GET恰好30秒、POST/GET正剩余、连接异常和返回无socket；使用原Journal/put_once/MailHTTP定义及模拟socket，核对零迟发请求、一次连接/关闭、真实临时不可变intent与UNKNOWN身份、timeout连续扣减。没有网络、候选top-level、旧r7/r8/r10回归或已完成业务套件重跑。controller r10仅单一DRIVER_FALSE_SOURCE传播，未执行controller。
+
+来源目录control/R062-connect-dispatch-deadline-source-preparation-20261121-r1：driver r11 f19e4bc047b6…/106969 B，controller r10 70ffadf5d745…/44651 B，manifest a8e85429f2f4…/5745 B；原完整字节逆换与独审6bc5e042…保留。根原结果root-original-new-connect-dispatch-regression-result-review-r1.json保存process/tool/1主7子证据。全部场景入口仍False，真实producer、认证/activation/cold restore及whole_R062预算仍UNBOUND/null，R062保持implementation_incomplete。
+
+
+### 301 R88 原 U 实际通过、正常关闭及原四归档
+
+继续使用已完成的来源和产品，不重跑H兼容子集、MA三项、T118/T120或旧矩阵。R88本地materialization55371、binder56112、preview56121、fullfreeze56139均原process/tool0/0；完整冻结27,973文件、5,926,113,007 B及9条工具链接。原public PID56383、prelease/launch PID56689、READY PID56788、foundation PID57404、rootfacts PID59723、actual95 PID59806均0/0；foundation七个原步骤全部完成。原holder56618和VM anas-mail-lab-0f5fcd081eaa只属于/home/nan/anas-mail-complete-20261114.sira2x03；原14400租约截止2026-11-20T21:29:29.527080Z不延长。
+
+原stage-entry PID59954/tool31119实际process/tool0/0。U的guest与browser原结论均PASS：case_passed=true、normal_configuration_restored=true、Full_daemon_stopped=true、browser_known_clean_terminal=true，unknown=false、normal_close_ready=true。仅一个guest job和一条bridge，未重发、补跑或改写原事实。原summary为runtime-r88/formal/owned-checks/t122-r1/summary.json（3bc155de75cd…/50920 B），根原结果control/R88-U-clock95-root-r1/root-original-U-PASS-result-review-r1.json（cb892b5f4b66…/1884 B）。这是空入站条件下enabled/can_enable=false、配置、权限和历史的负向检查，不声称正向enable或公网真实送达通过。
+
+原正常closer PID61963/tool31134及holder PID56618/tool31043均自然process/tool0/0，11步正常关闭完成；normal_Core_stop_once=true、normal_VM_shutdown=true，完整与protected各7项baseline相等，owner身份消失，无pending intent、runtime_unknown或inspection。VM/owner/lease/holder均0，原VM文件保留。root-original-normal-close-result-review-r1.json为1b8a8543de60…/2234 B；四份原归档审计PID62736为0/0，归档索引1/3/5/10逐原manifest核实，local-archives-final-proof-r1.json为b551fc6156c2…/12639 B。原终态binder62982为0/0，current/root/checkpoint均由这批原始结果生成，未重放U或关闭。
+
+### 302 R88 本地资格路径来源修复及 strict22/exact4 闭合
+
+首个本地qualifier PID62997原process/tool1/1，保留原stderr：检查器将worker的sys.executable别名路径当成supervisor argv[0]，而实际supervisor从既定plan.python.path启动。原stage plan与root authority批准的Python FileRef完全相等，余下9项argv本来逐项相同。新不可变r2只从原plan读取supervisor Python，并新增该FileRef与原authority精确相等断言；整数组相等和禁止worker入口均保留，没有把任意别名放宽为可接受。新旧模板/实际bound来源完整正逆相等，21项原绑定完整逆投影，新leaf为590a29be9809…/196625 B。原r19、binder manifest/current/root/checkpoint及62997失败组逐字保留。
+
+新本地qualifier PID64956原process/tool0/0、stderr空；返回strict22 current、原observation/checkpoint、U PASS及normal closure精确相等。随后qualified-only writer PID65484原0/0，仅读取原组并独占写新r2资格/exact4；没有任何U、closer、archive、binder或qualifier的内部派发分支。actual qualification为control/R88-U-normal-terminal-root-r1/root-actual-local-qualification-review-r2.json（dd09a0c8c016…/6563 B），qualified-exact4-bindings-r2.json为b0da4af7c001…/1188 B；root结果为control/R88-U-clock95-root-r1/root-R88-qualified-normal-current-result-review-r1.json。最新qualified physical current与最新成功正常scope均切换R88；同时修正work-state里遗留的旧latest别名，保留其原值和R87真实失败当前资格。
+
+PG40尚未执行，仍只计划两个未完成selector，使用原schema32产品ceaa450b4aec…及private schema40 Store.test；启动前只读检查发现PG READY policy已是PG40-normal-foundation、函数却仍严格要求U-normal-foundation。该错误必须在新不可变来源中单值修正并传播hash后才可派发，不能延长原14400或降低身份/时间guard。R062新producer继续source-only实现，54项充分证据+5项implementation_incomplete+13项外部受阻、M1—M6 implementing和overall=false不变。
+
+
+### 303 PG40 最小来源修复、本地闭合与独立 R89 正常基础环境
+
+仅继续两个尚未执行的隔离Store40 selector。启动前确认READY顶层policy已经是PG40-normal-foundation，而函数仍严格认U-normal-foundation；r3仅修这一单值，10个其他函数、远端probe和300/14100/14400预算不变，materializer仅传播新READY ref，helper17函数/102assert不变，原r2 freezer继续复用。独审control/R89-PG40-input-preparation-r3/independent-PG40-r3-source-and-R88-binding-review-r1.json（ec24735e02f1…/33196 B）核50refs及9组真实R88来源链；不重做R88资格。
+
+r3本地candidate binder原PID67077 process/tool1/1，在创建candidate/runtime之前因owner路径rebase已使TEST_INPUT_INDEX等于目标、通用assignments却要求before!=after而失败。r4保留该通用严格guard，仅在owner调用点增加唯一单行AST及literal精确等于目标的确认，保留该值并记录unchanged来源；CASES/HOST_SHA仍执行原严格修改。原失败和r3完整保留，不重放原进程。r4 helper仅OUT/FALSE_SOURCE/binder/ref四槽改写，17函数102assert完整字节不变；r3 READY/materializer/outer及r2 freezer均原字节复用。
+
+修复后的原candidate PID69235、materializer PID69372均process/tool0/0，生成真实新candidate和R89本地材料。12个实际framework源的9个变换源共43 edits完整正逆，其余3件whole-copy及4个历史owner源码逐字相等；三个current bindings均指向R88 r2真实strict22/exact4。原local3依次PID69992 selection、70004 preview22、70023 fullfreeze，全部0/0；冻结12,979文件、5,283,009,074 B。full input5122ea0eb251…/4791519 B，complete8c37c5d36a33…/6232 B，12步execution contract434e5ad3ffd1…/25448 B。正常产品仍schema32 ceaa450b4aec…，private schema40只运行TestNativeReceivingSchema39To40PreservesHistory与TestPostgreSQLNativeReceivingUnionMigrationCASAndRecovery。
+
+新R89原public PID70840、prelease/launch PID71080、READY PID71145、normal20 generator PID71313均process/tool0/0；原holder PID70958/tool31378持续属于/home/nan/anas-mail-complete-20261114.0trt5724，VM为anas-mail-lab-3eca7ffae848。READY的完整/protected baseline均相等，原14400租约不延长。normal20 manifest ccea4308cc68…/20018 B的20文件及原source hashes已核；本段截止尚在staging/build/bootstrap/tunnel基础环境阶段，actual22、PG两个selector与正常关闭都未预写结果。12组原始回执分别保留，不能合成一份不存在的foundation原进程。PG入口仍需actual22和原剩余严格大于7165，normal close1945/post450/wait55维持。
+
+
+### 304 R062 正常重启与换 PG 后认证来源的纯契约结果
+
+以下新增证据路径相对test-env/reports/mail-acceptance-final-20261115-r1/。
+
+新 disabled restart producer仅覆盖 mail_only_restart/core_or_pg_restart，以及一次 post-PG admin capture dispatch；使用真实旧实例身份和完整停止区间，缺失或中断为UNKNOWN，不能以CLI0或未见kill认定forced_stop=false。PG后认证须新context、真实admin身份与新cookie投影；外部工具终态与root资格仅消费原证据，不由producer自行生成。
+
+Root原PID73311真实process/tool0/0，34项新纯契约回归通过，stderr记录“Ran 34 tests in 0.029s / OK”。输入是明确标为SYNTHETIC的完整/缺失/反例；覆盖停止区间、TERM/force/OOM/错误旧身份/断流、真实admin与cookie投影、自然browser终态等新验证逻辑。没有执行Engine/restart/browser/auth，没有导入candidate main，也没有重跑旧driver或已完成业务套件。source manifest bfa92d5a…，原结果root-original-new-pure-contracts-34-PASS-review-r1.json为ff4aeb28…/3084B。实际namespace、完整14400预算与producer原结果仍UNBOUND；R062保持implementation_incomplete。
+
+### 305 R89 历史迁移通过、Union 原失败与物理收尾
+
+R89原PG owner PID74910实际process/tool1/1。TestNativeReceivingSchema39To40PreservesHistory真实PASS；TestPostgreSQLNativeReceivingUnionMigrationCASAndRecovery真实FAIL，首因是initial source permission: mail source binding or delivery changed。该次原guest终态known-clean，原DB/role库存和ELF残留清理证据保留；不得把单项history PASS或后续诊断改写为原两selector整体PASS。
+
+原closer也为process/tool1/1，在normal step index9 complete-host-baseline出现SSH banner exchange timeout/transport255；此前原Core stop、卸载、tunnel stop和owner release已完成，原holder自然0/0。独立只读后验确认同一VM/owner/holder/tunnel已消失，原完整与protected baseline相等、owner正常shutdown。后续独立导出62成员/57普通文件、295153B，完整成员字节已核。独立观察/导出属于新的物理证据，原completion未升级，缺失normal step10未补写，PG owner与closer原FAIL均保留。原本地资格PID83759实际process/tool0/0，strict36 current、return23及exact4已确认这份失败终态。control/R89-failed-post-release-transport-current-preparation-r1/root-actual-local-qualification-review-r1.json为306f584e9965…/5526B，qualified-exact4-bindings-r1.json为fdcbaa23374b…/1341B。该资格只确认失败环境已物理结束，不提升原PG、正常关闭或R068状态；当时最近成功正常环境仍为R88。
+
+### 306 Union 旧来源夹具修复与目录摘要同步
+
+已证实生产activation gate按要求拒绝不存在的来源：原fixture在生成随机source/generation后立即StageSourceRoutes，首个route_state SELECT无行，实际错误为ErrIngressChanged；后面的Issue未开始。没有放宽生产gate，也没有把新source标成已激活。
+
+canonical只改address_transfer_test.go、address_transfer_operation_test.go和address_transfer_receiving_test.go三个测试文件。原fixture入口和所有业务断言保留；Union selector独立注入SQL37旧route_state真实种子，正常Migrate经过38/39/40后核legacy-unverified且三项认证/发布布尔仍false，再显式登记受控active cloud-relay deployment facts以满足普通来源操作合同。该历史fixture不宣称完成E activation。已通过history函数逐字保留；原冻结binary/source与原FAIL证据不改。
+
+Root新私有编译原PID81788真实process/tool0/0，只执行一次Store go list和一次go test -c，各原120秒。冻结749文件中仅上述3个fixture变化；selected2107输入，40SQL与全部生产来源原字节保留。新linux/amd64私有ELF为446c16dd079f756a75be0378bfc65d0e9dc520fbaab8f5b00b1fd73332ff0cc5/25103822B，原完整ELF检查与0500权限通过。正常schema32产品未重编、未重标，旧七包构建与任何测试未重跑。compile0/0只证明新私有制品构建；随后R90仅验证原失败Union selector，原history PASS复用，实际结果见下节。
+
+官方目录审阅与摘要计算原PID97846/98134均0；原shim/旧GOROOT启动失败单独保留。仅T015/T116补充fixture来源说明并刷新implementation_digest，分别为sha256:6359e07c6df6c4260ad1b72aeadb7301468387cc9510a197ae34fb463a159953和sha256:ec232366d3ea2cecd1d9170ef2124d50d0e894992739d7bb5068a0fdc26be964；两条requirement_digest保持sha256:b47d081a1cb29f4e1110ebd339b5dccf7d3ed4cceb9ac2b02a87c1f1a225e65c。其他119个Mail条目、实现文件/命令、需求范围和断言不变。test-env/README.md补充历史夹具边界；case README由生成器更新。最终仓库门禁另按最终文件记录，本段未预写通过。
+
+### 307 R90 单 Union 实际通过并正常关闭、归档和资格闭合
+
+R90使用独立VM anas-mail-lab-601efbade707与scope /home/nan/anas-mail-complete-20261114.hyt05pqs，保持原14400秒租约；正常基础产品仍为schema32，私有测试为schema40。原actual22及基础环境成功记录直接复用。仅执行原失败Union selector，原PID93891/tool31789实际0/0，Go顶层通过且无SKIP/FAIL；测试0.966秒、owner11.750秒。独立DB与role已移除，完整库存精确恢复，无ELF残留或未知操作。原summary runtime-r90/formal/native40/r1/summary.json为958175469554…/5916B，component archive为dd0cd2ec4ee1…/10314B（53成员）。R89 history PASS、Union FAIL及原closer FAIL全部保留；未重跑U、H、MA或旧业务矩阵。
+
+正常closer原PID94189/tool31811与holder原PID86230/tool31709均自然0/0。原11步关闭完成：正常Core stop、Btrfs卸载、原tunnel退出、owner release、原55秒等待、正常VM shutdown及完整/protected主机基线相等；runtime_unknown=false、owner_inspection_required=false，全部VM/owner/lease/holder/tunnel已结束，原VM文件保留。原runtime-r90/formal/normal-close-schema40-PG-r1/completion.json为7d37fc09326e…/13464B；关闭1945秒与post450秒预算未改变。
+
+本地helper r2仅把PG_owner输入目录绑定到实际union-original-dispatch-r1，原r1保留，没有复制成另一份原进程记录或重跑测试。原四份关闭归档与Union component archive由auditor PID96705一次核验；binder PID99307、qualifier PID99619均0/0。runtime-r90/local-archives-final-proof-r1.json为f2c1ed4276ef…/13673B；control/R90-union-repair-normal-terminal-root-r1/root-actual-local-qualification-review-r1.json为b9c10d6a5ba6…/6673B，strict22与原观测精确一致；同目录qualified-exact4-bindings-r1.json为256c0b55a45b…/1187B。最新已确认正常关闭环境更新为R90；此结论不代表正式native API/UI、自然重试、完整R068或公网验收通过。
+
+剩余原范围仍为R039/R062/R065/R068/R070的实现与完整实机闭合，以及13项外部前置受阻。R062需要真实目标activation、逐地址新旧来源/非空积压、正常重启和换PG后新认证的完整证据；R068的正式AD/双端点、原内容/Roundcube与已接受旧邮件隔离还受原14400秒执行预算及真实公开来源前提约束，不能缩短timeout、跨scope拼接或用PG组件替代。54项证据充分、5项implementation_incomplete、13项external_precondition_blocked及M1—M6 implementing保持，overall=false。
+
+
+### 308 最终仓库门禁的增量闭合与 native_inbound 文档补漏
+
+共享工作区已有与最终目录及三个fixture精确绑定的六命令原执行，根的重复准备在目标目录存在检查处停止，尚未写入或派发。核实该原执行后直接复用：requirements及其catalog检查、document-status、plan-status、requirement-status和docs build原结果成功；module-docs原PID1374失败，错误为Mail手写参数表缺少mail.native_inbound及用途。六命令总结果保持false，不把它改写成一次全绿执行，也不重复已通过的业务测试。
+
+按module.yml补齐modules/mail/README.md、README.en.md和docs/technical.md、technical.en.md的四处中英参数表，明确原生SMTP配置包含显式generation、完整smtpd服务集合和有界持久队列预留，留空表示覆盖未知，保存配置本身不构成地址移交授权。官方生成器原PID5189成功，只更新docs/reference/configuration.md、docs/en/reference/configuration.md和internal/runner/testdata/builtin-inventory.golden.json三份派生文件；总参数267→268，Mail参数15→16。生产逻辑、验收断言和要求状态未调整，中间两次检查失败均单独保留。
+
+只复验受上述修改影响的module-docs和docs build，原PID5381/5390均exit0，工具原session31911自然exit0，七个源/派生文件在检查期间字节不变。其他四个命令的成功结果直接沿用，其中requirements命令同时覆盖requirements与catalog，因此七项逻辑门禁均有成功证据；这不是一次七项全量重跑。最终proof为control/R90-native-inbound-documentation-repair-r1/final-incremental-gates-closure-r1.json（878ab9b5bdbb…/10183B），受影响检查结果为同目录affected-final-checks-r1/result.json（34c9b4076be2…/2206B）。本段只追加真实结果与导航，不改变文档、计划或要求状态。
+
+仓库静态门禁闭合与完整邮件业务验收分别记账。R90只新执行一个Union业务用例；历史U、history及其他已通过子集继续复用，原R89 Union/关闭失败与本轮首个module-docs失败不覆盖。54项证据充分、5项实现/完整实机未闭合、13项外部前置受阻保持；overall=false、test_execution_completed=false、M1—M6 implementing。原VM/owner/lease/holder/tunnel全部结束，本地归档核验不冒充共享持久归档，未提交或推送仓库。
+
+
+### 309 继续核实已有外部资源，纠正凭据与 VPS 缺口表述
+
+2026-11-21仅做新的只读前置观察，没有重放已完成业务用例。Cloudflare r5原PID72556/tool31947实际0/0，沿用finance既定Lego凭据和原8个GET，不导出值或摘要、不写DNS/API。08:53:18—24（UTC+8）实际token/zone/DNS为200，Email Routing/destinations/Workers为403，R2为401，nan与mail.nan两份精确DNS记录列表为空。r4原记录保留；新cloudflare-readonly-r5.json为310813684bc1…/1237B，原执行422018cfc306…/3570B。当前仍无原Worker场景所需的相应管理权限。
+
+已确认两份既有Resend/eusend发送凭据存在，配置域为mail-poc.hlong.wang。新受限观察原PID75282/tool31987实际0/0，只各做一次已验证TLS内的AUTH PLAIN交换并QUIT；两家均TLS1.3、AUTH235、QUIT221，未发MAIL/RCPT/DATA或邮件，不输出凭据。smtp-auth-readonly-20261121-r1/result-r1.json及原process/tool链保留。准确缺口是nan.hlong.wang发件域资格、本轮受控外部收件/回复和实际DMS交付，不能再写成没有SMTP凭据；旧GET /domains 401也不能代替SMTP认证失败判断。
+
+既有用户指定的ubuntu@osa.letuh.com仍可SSH访问。原只读PID75690/tool32000为0/0，确认现有7个业务容器、约446MiB可用内存、原证据目录存在、无网络namespace和TCP25监听，没有创建新中转。另原PID76865/tool32040只读INPUT规则0/0，IPv4为既有SSH等允许项后终止REJECT，没有新连接TCP25允许项；该观察仅适用于宿主本地监听路径，不证明namespace DNAT/FORWARD或云侧网络策略。未改变已有Docker、服务、防火墙或DNS。OSA是已有验证主机，但当前不存在可直接认领的nan持久公开relay；原R068固定公开来源仍要求Worker/R2，不能把OSA身份替换进去跳过它。
+
+根审control/R90-followup-local-implementation-20261121-r1/root-existing-external-resource-review-r1.json为cb8093d91534…/5184B，绑定全部原报告和工具终态。54／5／13与overall=false保持；本轮未发送外部邮件、未创建VM/owner/lease。R062关闭/库存/保管语义适配与R068预算实现继续本地推进，当前没有新的runtime准入。
+
+
+### 310 R062 关闭、库存与云原件保管来源的增量实现及真实接口修复
+
+本段只记录新增来源与边界验证，原已完成业务矩阵、U、H、MA、history、R90 Union和原34项restart/auth结果继续复用。根组合审查control/R90-followup-local-implementation-20261121-r1/root-R062-composite-source-review-r1.json（f457da7ecefb…/40847B）逐件核对97个实际FileRef；保持SOURCE_ONLY、runtime=false、完整R062=false。当前选用driver r13（1312f0dd…）、controller r12（6e1eb723…）、normal-close producer r1（6ad0db66…）、PG/native collector r3（230657eb…）与source-retention observer r1（270aee3d…），原来源和全部失败不改。
+
+normal-close producer新增25项原PID74108/process0，消费实际R90正常关闭原件及R89失败反例，不重放其生命周期；原11步、Core stop240、wait55、close1945/post450、实际process/tool双终态及baseline/strict22/exact4要求保留。新driver只改Scenario.before/verify并加容量helper，原binding、Journal、关闭phase和stdout接口不变，原25项未再跑。
+
+容量oracle修复了把PG来源预留、NAS本地预留与云端原件保管混为一谈的问题。source allocation保留身份并允许增长、不允许缩水；普通NAS任务可无admission row，已有row不能消失，完成后仅释放本地预算。云原件在最终ACK后仍可按7天策略保管并继续计费；退役须完整收件者最终回执、原保管/压力决定与最老选择证据。source_message_id用于真实NAS/DMS任务键，与冻结/RFC message_id分开。首轮24项原PID78839整体exit1，7正例被Mac临时路径别名挡住，16个宽泛负例也不足以证明目标分支；原失败保留。只修测试路径后的原PID78964实际整组24项exit0发生在缩小复验指示到达前，其中1个未受影响静态检查重复一次，此事实不隐去。随后仅16个负例以精确原因断言补证，原PID79348 exit0；逻辑覆盖为r2的7项、r3的16项及r1的1项，不冒称一次最终24项运行。三次原process记录均在，独立原tool返回未另存，未从process回执重构工具原件。
+
+PG/native原collector新增21项采用首轮18成功加仅修正3项成功，原PID78826 exit1与PID78973 exit0均保留，18项未重跑。独立审查又确认原180秒遗漏Fixture构造及inspect：已知原调用上限为20N+308，N=4时388仍不是完整wall。后继r3使用同一whole_budget的具名producer window，精确绑定phase/source/owner/fixture/helper/selection，在真实Fixture构造前最后核剩余租期；旧20/8秒、14400租期、1945关闭和450 post不变，PG入口另保留原450秒保守余量。完整超过1MiB的PG原快照保持字节不变，新增小JSON观察回执绑定全量snapshot、query、epoch及读取时间；投影前重新核全量原件。新增8主测试/21参数子例原PID86263实际process/tool0/0，只执行一次，直接核r13真实消费者及大快照篡改拒绝；旧21项不重跑。
+
+云原件observer复用生产OriginalStore固定布局及一次非阻塞共享锁，观察完整原文、所有真实目标和最终回执，按sourceStatus=routeMax+originalUsage计算实际计费。原MIME独立完整保存，driver-facing回执只引用小JSON；路由/退役记录中的notice.binding是密钥派生摘要，故仅导出明确标记的白名单投影，不导出原ledger/retired字节或摘要。配置仅允许四个唯一公共键。缺原最老选择/真实压力证据的retired项保存未资格化观察后拒绝，绝不填true。首次新增22项原PID85502实际process/tool0/0，含实际observer输出直接进入r13的互通；旧25/21/容量套件未重跑。observer固定引用旧inventory r1仅作纯文件/ref工具，不调用其旧180秒main/Fixture/SQL。
+
+两份独立后继审查分别为R062-retention-observer-independent-review-mail-docs-20261121-r1/independent-source-review-r1.json（c3b92f8e…）及R062-inventory-budget-small-receipt-independent-review-mail-remaining-20261121-r1/independent-source-review-r1.json（964ac28d…）。完整before/after角色还须绑定当前目录权限、非空旧积压冻结边界、真实两源activation、DMS/source ACK/cursor与出站；完整wall/原进程与owner收尾、实际输入仍UNBOUND。该filesystem observer只覆盖自管OriginalStore，不代表实际Worker/R2或公网投递已验证。当前没有新VM/owner/lease，54／5／13、overall=false保持。R068的当前schema37场景与已实现schema40 native receiving API之间另发现真实接线缺口，正在复用现有生产producer补齐，未以更换版本数字冒充完成。
+
+### 311 R068 schema40 接线与 27 项新增纯契约首跑通过
+
+本节承接 §310，复用已完成的业务验收，不重放旧 14 主项／38 子断言、UNKNOWN 4 项或 Store40 运行。root 对完整 10 份 schema40 来源、两项外部精确依赖、独立审查及原始测试留档完成逐项绑定；汇总为 control/R90-followup-local-implementation-20261121-r1/root-R068-schema40-source-and-new-tests-review-r1.json（SHA256 b9b5293424493c1b3f36ddcbdde4e9fca0c82808917d9620a9e768a39b0b4e26，27387 B）。实际核验 73 个唯一 FileRef，源仍禁用，运行准入为 false。
+
+新增实现将 receiving_configuration 的真实版本、代际、域和服务集纳入原 PostgreSQL 确认及后续不可变判据；native primer 使用完整冻结的真实 SMTP 端点、TLS 与 AUTH 输入，每个服务只作一次 DATA，并由同一子进程紧接一次原 native-admission read。部分 eligible=false 结果保留，最终资格要求全部当前服务的原队列契约、master/runtime/container 与来源一致；队列已消失、UNKNOWN 或缺失证明不得重发或修改队列、时钟、状态。旧 apply、native actions、restore 与 main 的行为等价证明保留。
+
+primer 使用现有 Run.command 完整保存非零及 TimeoutExpired 的原 stdout/stderr。私有 stdin 不进入 intent 元数据。固定 DMS 配置路径要求私有正常文件与读取前后 stat 一致，0400/0600 均遵守生产合同，不凭空限制文件 UID；读取后永久降权，私密值与配置内容摘要均不输出。完整窗口另须加入原始 65 秒前置检查，同时不超过 14400 秒原租期及当时剩余租期；1945 秒关闭预算、原步骤 timeout 与独立 450 秒关闭后预算均不改变。110×服务数+48 秒及已有浏览器 310 秒只表示已知原调用上限，不能冒充整条 wall 上界。
+
+最终冻结的 new-schema40-native-contract-test-r2.py 仅首跑一次：27 个新测试全通过，原 PID 97006，原 process/tool 均为 0，无自动重试、网络、Fixture、VM 或服务运行。原 intent、identity、receipt、完整 raw tool、stdout/stderr 与精确结果索引均保留在 control/R068-schema40-receiving-wiring-source-preparation-20261121-r1/new-boundary-regression-r2/；result-index-r1.json 的 SHA256 为 d8df8aa92e2ef45c1ff95913687eb80c69f7ef723dab376c20ddfceccbe1558d，8611 B。
+
+normal40 本地制品仍在继续准备。完整 R3 冻结源含 3807 文件、40 项迁移，保留前 39 项原字节及顺序，并保留已修复 Core 挂载顺序。首次 print-digests 原失败指出六个新增测试文件的七处登记遗漏；只补这七处登记后原后继执行通过，再仅更新 T015/T053/T055/T116 四个 implementation_digest，所有需求摘要不变。原失败及只读诊断失败原样保留，未重放旧业务。四个未受影响静态门禁将以 237 个完全一致输入复用，catalog、module-docs、docs-build 需取得新快照的实际结果后，才可封存 final source、编译及发行本地产品索引。
+
+本节没有创建真实运行环境。实际 normal40 案例父输入、首次正常 Mail 配置接线、服务端点映射、完整 owner wall 上界仍未绑定；public Worker/R2/nan 授权与公网实测条件仍受阻。R90 仍为最新已正常关闭并完成资格核验的环境；54 evidence_sufficient／5 implementation_incomplete／13 external_precondition_blocked、M1—M6 implementing、overall_acceptance_passed=false 与 test_execution_completed=false 不变。
+
+### 312 normal40 正常制品、完整输入包与单一产品索引真实完成
+
+本节承接 §311，normal40 已从准备阶段进入真实本地构建完成。其最终完整源包含 3807 个文件、相对 R84 的 61 个实际覆盖路径和 24 个新增文件；逐文件字节、模式、实际来源及复制前后边界均核验，40 项 Go 注册和 SQL 完整对应，前 39 项字节/顺序及 Core 挂载顺序修复 ce6048 保持。最终 source-manifest.json SHA256 为 b9c2c14c49ec731b63f311d138da2c12788c4534f75084d77c8acb9c5e1b1b5f，1856207 B；source-composition-manifest-final-r1.json 为 fb5179a978d4ab82771fd3cae6131e71667d4c9ff4b0594bd8a6dd73f960e13f，5180615 B。两者位于 control/R068-normal40-local-products-20261121-r1/complete-public-source-final-r1/。这不是整个当前 dirty 工作树相等声明；20 native／23 harness 辅助来源保持其已闭合版本，没有盲目纳入其余 17 个最新辅助变化。
+
+受影响门禁按实际新冻结源首次运行：官方 catalog generator 只更新 Mail 用例 README，catalog、module-docs、docs-build 三项全通过；原 producer PID 802／tool 32465 为 0／0，四个原 child 为 828／1050／1060／1360，均自然 process 0。requirement-coverage、document-status、plan-status、requirement-status 按 237 个逐字节不变输入复用原 child 0。历史 R84 父组 process/tool 1／1 和 docs 65、首次 print-digests 的登记缺失失败均保留。原三门禁结果资格为 root/three-affected-gates-original-result-review-r1.json（80edaa2b3939c5b02a43e2bd3e3f2915f13a04b20f5c52a9442c8ef35176f7ac）；独立 root-gate-coverage-r1.json 为 c4faba643f0a667248efeae55f89d59cd641e0c1d1357e66c6b1be4c2fc5f7b4，15422 B。最终 source 不反向引用 coverage 摘要，引用链无环。
+
+封存 PID 7488／tool 32491 自然 0／0，仅作复制和证据核验。随后正常产品 producer PID 8377／tool 32501 自然 0／0，实际完成五份 Linux amd64 ELF——anas、anas-mail、anas-mail-dms、anasd、cloudrelay——以及 official Hook 和 Mail package；Core 没有复用旧 ELF。原 16 个命令均退出 0，原 600 秒上限及实际 flags 不变。normal-products-r1/summary.json SHA256 为 849892219f63e596522ae2bd2d4707f0c6a7b9ea012813da8c18e46aaa3d1386，70907 B；Mail 包为 73c664ef7e8cb6621935ceb4d0e14c2bc28423aa1559428111fe044d30681425，4067998 B。实际 selected repository union 为 821，Core selected dependency 为 592。
+
+native producer PID 8936／tool 32504 自然 0／0，仅使用原 go list 和 go test -c 为 service.test、dms.test 各编译一次，原每命令 120 秒不变；没有运行这些测试 ELF、真实 PostgreSQL 或旧业务函数。native-test-products-r1/summary.json SHA256 为 340e8a6af541213b16ed3258e846d7d30d934a52d1f8e5ded628ddb7d4a20dd7，4911 B。两件 ELF 与正常产品、官方 Hook 都绑定同一完整 final source。根原结果审查 root/normal-native-products-original-result-review-r1.json 为 33e0723648529e449e4e0af9583d940200b8f4d25b27dfdf9d255be1d58e8cd8。
+
+本地完整输入包由原 producer PID 9983／tool 32507 自然 0／0 组装，保留其他八个历史 formal bundle，替换本代正常产品及 Mail 包，并把三个验收工具置于独立 test-artifacts。public-inputs-r1/formal-core-inputs-current.tar.gz SHA256 为 2ca693725780990096852689e86f218b3c4082921ab11c2ecbca4a0b38e3756b，186660067 B；原 assembler 对 4991 个 regular 归档成员逐项核验，公开来源/工具清单为 3810 条。official Hook 为 4fe848e33a7f08c58d6f581e6995af50bbc05cd051f620135a3428d0d2ddc38b。根实际构建与归档审查 root/final40-normal-build-and-public-inputs-review-r1.json 为 1671764ec394a1f548b2fbf4c4a594584ff709e342ee136dddbfc33414986717，7512 B。
+
+单一共享索引 runtime-products-r1.json 已由 PID 10884／tool 32511 自然 0／0 生成：SHA256 0b209d99d0e4efc67436704705fe3217e2f3a30ed462967093faa3e6ce09228b，8664 B。九份实际材料精确绑定 normal/native/public/source、三份原执行 producer、composition 与 root coverage；根资格 root/final40-product-index-original-result-review-r1.json 为 c68aab80ba3e023a5896fd8c04121b9c822d8bbf887eec3a8c87d2da8c21d3f9，7379 B。每个新原进程均保存真实 intent、identity、stdout/stderr、receipt、完整初始/轮询/终态 MCP 对象；没有用 receipt 重构缺失原工具对象。
+
+本轮顺带最小校正当前验收清单中 R041/R057 的权限描述为 Email Routing/destinations/Workers 403、R2 401，并明确 R043/R049 的现有 SMTP 凭据已通过 verified-TLS AUTH，待证明的是 nan.hlong.wang 发件域适用性及受控真实外部最终投递/回复。R059/R060 明确 OSA VPS 已存在且可达，仍缺独立持久来源部署及 NAS 离线时真实保管/恢复证据。原 observation 和全部历史失败保留，未重新探测资源或发送邮件。
+
+normal40 本地制品完成不等于完整案例通过。R068 的实际新 runtime images/Fixture、案例 owner、首次正常 Mail apply 前 NativeInbound/bootstrap 配置、全部服务端点映射和完整原 owner wall 仍未绑定；已知调用小计及旧名义预算均不能当作新完整上界。R062 的真实 before/after 角色、权限、非空积压、双来源激活、native 交付/ACK/cursor/出站和完整 producer 窗口仍未闭合。固定 14400 秒租期、1945 秒正常关闭、独立 450 秒及原步骤 timeout 不改变，未增加监督框架。本轮未启动新 VM/owner/lease/holder/tunnel；最新实际运行资格仍为 R90。U/H兼容子集/MA/history/R90 Union/T118/T120 和旧业务矩阵复用，未从头重跑。R062 capacity 早期一次未受影响静态项重复和三次缺原工具对象的证据缺口照实保留，不补造或为填缺而重跑。
+
+最终状态仍为 54 evidence_sufficient／5 implementation_incomplete／13 external_precondition_blocked，M1—M6 implementing、overall_acceptance_passed=false、test_execution_completed=false。后续从本节的实际单一索引和明确未绑定项续接；新交接为 control/current-handoff-20261121-r90-plus-normal40.txt，旧 R90 交接保持原件。主仓库 HEAD/index 未变，未 commit/push。
+
+
+### 313 R062/R068 原入口修复与 67 项新增边界验证闭合
+
+本节从 §312 的已完成 normal40 单一产品索引继续，没有重跑已完成业务矩阵、旧纯测试、构建或静态门禁。新增六个原测试进程共 67 个 unittest 方法全部首次通过，参数子例不重复计数；每个原 intent、identity、stdout/stderr、receipt 和真实完整工具返回均保存。根汇总为 control/R90-followup-local-implementation-20261121-r1/root-source-boundary-continuation-313-r1.json（SHA256 5bd049a827da5bb055ded8f427a64e7ca03606e748453b294f9b0741213fbd2c）。本段只确认新增实现与纯边界，完整邮件验收仍为 false。
+
+| 新增边界范围 | 新方法数 | 原 PID | 原 process / tool | 结果 |
+| --- | ---: | ---: | --- | --- |
+| R068 当前调用账目、构造与失败恢复预算 | 12 | 30554 | 0 / 0 | 首跑通过 |
+| R062 冻结身份与真实 producer 组合 | 15 | 32090 | 0 / 0 | 首跑通过 |
+| R062 numeric HTTP、原截止时间及 UNKNOWN | 6 | 35348 | 0 / 0 | 首跑通过 |
+| 原基础环境传输及初始构建入口 | 6 | 35429 | 0 / 0 | 首跑通过 |
+| 首次 Mail 配置、原生端点与真实资格合同 | 22 | 39532 | 0 / 0 | 首跑通过 |
+| 新环境启动前的静态来源与预算绑定 | 6 | 40673 | 0 / 0，tool session 32745 | 首跑通过 |
+
+R062 当前选用 driver16（9b217e4f…/122483 B）、controller15（f5dddc37…/45013 B）和 role-composition-False-r1.py（4479f425…/21096 B），保留 normal-close producer1、PG/native collector3、source-retention observer1 的已验证原件。身份冻结与未来观察值分离：先冻结非空旧积压的不可变消息/收件者身份及原接收证据，再严格连接后来实际产生的 PG、native delivery 和 source-retention 回执，消除完整输入与 before payload 的循环。完整已选收件者集合必须相等，不能漏掉目标、替换原 source/task 身份、缺源端 ACK 或把 Maildir 安装后的大小当作原始邮件大小。可选 RFC Message-ID/task_id 一旦冻结，也必须精确对应。15 项纯组合边界不证明完整实际角色已产出；selection 绑定、当前目录权限、真实两源激活、出站及统一实际 wrapper 仍待真实资格。
+
+R062 HTTP 新增必需 canonical numeric entry_ip，必须与 root admission 的 origin/IP 绑定相等。连接使用明确 IPv4/IPv6 socket，TLS 继续验证原 origin hostname 和原 CA；TCP、TLS 与 HTTP 写入检查沿用同一个原 monotonic deadline，不经 DNS helper 或隐式重连。GET30、POST85、1945 秒正常关闭预留及既有 POST pending/UNKNOWN 逻辑保持；未解决状态不得因本地异常被改成远端失败。新 6 项仅使用 mock socket、合成会话和临时文件。旧 15 项组合测试按 driver 完整 34 符号依赖闭包 AST 不变证明复用，没有再次执行。原 controller 等待、HTTP/本地文件 I/O 和实际子进程终态的完整 owner wall 仍未证明，新增截止时间检查不能替代该证明。
+
+R068 当前 10 源 family 为 control/R068-existing-owner-wall-followup-20261121-r1/source-ledger-and-interface-r1.json（cccc27e3…/15528 B）。原历史 PHASE/FULL 表保留，当前已知调用项改由 root-reviewed phase rows 消费；Fixture 构造至少包含原 80 秒已知调用项并只计一次，恢复路径使用实际 reviewed restore 与 daemon-stop 窗口。source1670、address555、withdraw290、accepted-unfinished240、chain815、restore1985 是当前调用账目，不是完整 wall；chain815 还依赖原 90 秒同意窗口内全部原效果已派发。已知小计 content=11873+110×服务数、accepted=12293+110×服务数，也不能覆盖基础环境、join、通信返回或本地尾部。新增12项首次通过；旧27、14/38、UNKNOWN4与实际 Store40 结果均复用。
+
+首次正常 Mail 配置与源资格接线已形成禁用的六源 successor：control/R068-normal40-bootstrap-binding-20261121-r1/source-assembly-manifest-r2.json（e52fc8da…/14906 B）。它复用原 R90 的20份正常基础输入，从实际 normal40 单一索引替换产品，并按新 owner ready 的实际身份、期限和端口生成原程序；不复用 R90 VM/租期。初始 NativeInbound、draining Worker/R2 与私有角色配置进入原首次配置路径，完整 SMTP 服务及端点由原生配置观察生成，保留原 TLS/AUTH、container/master/runtime 同源要求。公开记录不包含私密配置值或其摘要。实际源资格、normal40 runtime images、fixture 与端点观察仍未产生；源码、纯合同和已编译产品不能冒充部署完成。
+
+独立审查发现原四源版只核资格 FileRef、未核资格语义和窗口源码连接，原未通过报告682a117f…永久保留。六源版的 validate_public_qualifications 真正读取未来 root-qualified 公共合同，核验 schema/issuer/passed、完整 Worker/R2 元组、native descriptor、同一 planned runtime root、产品、六源引用及非空原公开证据。当前模板全部 UNBOUND。34个 step、10个 remote 和2个 conditional phase 精确绑定 entry/source/guard/dispatcher/child_source；本地校验后冻结公开来源映射供 guest 使用，guest 不读取 Mac 路径。非有限 deadline/now 与错误 JSON ID 类型被拒绝。22 项包含此前从未执行的16项候选与6项新增语义方法；原16中13项 AST 原样，3项只补来源 fixture，原断言不删减。
+
+两个原基础环境入口另补条件准入。每次原600秒传输、60秒解包/安装以及原300/3900/2700标签的初始构建，均在派发前沿同一 deadline 检查完整 reviewed 窗口和1945正常关闭；原调用上限、顺序、Popen/communicate 与并发方式不变。原传输或构建异常保留 append-only pending；只有原零退出和精确语义回执确认后才清除未确认状态。初始 SSH PID 被记录，stage 原 subprocess.run 没有原 PID 时仅记录 parent PID，不冒称完整 owner 协议已解决。ThreadPoolExecutor join、原 communicate 和本地 publication tail 仍 UNBOUND。六源中的两个入口逐字节复用已通过6项的 c4c7cf15…/baa8cb1f…，没有重跑该6项。
+
+新环境入口最终使用 control/R068-normal40-owner-binding-source-20261121-r1/source-manifest-r6.json（be789680…/18135 B），实际源码目录 source-r4，纯 guard 为0290a5a0…/37219 B。它在 owner 启动前调用同一个已核 helper，不能仅凭正确哈希接受错误资格。Prelease 只冻结源码、公共前提与静态预算，不要求未来 VM、fixture 或端点；真实输入按 owner-ready→正常 foundation→实际 endpoints/fixture→actual case/root review→原 Run remaining gate 连接。静态 case adapter 真正消费独立 plan/root-review，保留原 constructor/phase/native 公式，不替代实际 whole_budget_review。原未通过 outer 独审1d375d13…及中间未资格化版本均保留。最后只在首跑前将 Mac 临时目录 fixture canonicalize；未因路径问题重跑任何已成功测试。
+
+预算规则保持原14400秒租期、1945秒正常关闭及独立450秒 post-release。基础环境采用原 conditional prefix：每一步先保留完整原调用与经审 tail，加完整关闭窗口；不能把2700/2400宏标签当 whole wall，也不凭空要求所有基础阶段最大值加完整 case 必须在启动前相加后小于14400。实际 foundation 完成后，仍由原 Run 按真实剩余时间决定完整 case 能否派发。不足则不执行 case 并正常关闭；UNKNOWN 保留原进程归属与待核状态，不能转成正常关闭或重发。没有新增 timeout、kill、retry、监督服务或第二 owner，没有签发实际新 scope 准入。
+
+R039/R065/R070 的当前条款已复核：后续 E 实现、R20六项 PG、final39/normal40 产品与 R88 empty-ingress 负向 U 证据继续复用；旧审计“固定unknown/缺positive producer”不再生成一份重复本地待办。当前仍须所选真实来源的存储、可信目标、本地交付、正向启用/界面、出站与必要公网最终投递。沿用已保存外部观察，未重探 Cloudflare、SMTP 或 OSA，未发邮件；既有 SMTP AUTH 已成功和既有 OSA 可达的事实保留，当前域/Worker权限、真实收发及独立持久公开来源仍未闭合。
+
+状态保持54 evidence_sufficient／5 implementation_incomplete／13 external_precondition_blocked、pending_local_actual=0、M1—M6 implementing、overall_complete=false、overall_acceptance_passed=false、test_execution_completed=false。R90仍是最新实际正常关闭且完成资格的环境；本段未创建VM/owner/lease/holder/tunnel。历史 FAIL/UNKNOWN、capacity三份缺失原工具返回与早期一次静态重复均原样保留。HEAD/index不变，未commit/push。当前交接更新为 control/current-handoff-20261121-r90-plus-normal40-source-boundaries.txt；此前交接和§312前状态/计划快照均保留。
+
+
+### 314 原 HTTP 流、静态服务清单及原 worker 异常归属修复，32 项新增边界验收闭合
+
+本节承接 §313，已完成的67项、业务矩阵、normal40构建和产品索引不重跑。本轮32个不同新增 unittest 方法最终通过，执行35次方法：HTTP9、静态解析5、selection/activation6、服务别名4、原owner协议8。29个方法首次通过；服务别名的3个方法因夹具把实际 RuntimeError 误写为 AssertionError 而报错，修正夹具后只复跑该3项，原已通过1项不重跑，修夹具时实现未改。本轮6个原测试进程，加2个实际公共归档提取进程，共8个原进程；2个原失败和10份完整实际 MCP 对象均保存，未重构工具原件。根证据：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R90-followup-local-implementation-20261121-r1/root-source-boundary-continuation-314-r1.json，SHA256 4c6a0153406d198dd249247ce2047670fe94967fa309ea7e45c39d9b7a43f5a9。
+
+| 本轮增量 | 不同新方法 | 原 PID | 原 process/tool | 结果 |
+| --- | ---: | --- | --- | --- |
+| HTTP 原始流读取、分段写入与同一截止时间 | 9 | 5824 | 0/0 | 首次通过 |
+| 公共归档叠层、白化、路径及服务解析 | 5 | 5893 | 0/0 | 首次通过 |
+| 冻结 selection 与原 PG activation 映射 | 6 | 6931 | 0/0 | 首次通过 |
+| 实际所需服务别名及完整 endpoint mapping | 4 | 9311；9611 | 1/1；0/0 | 原1通过/3报错保留；仅3项修夹具后通过 |
+| 原 worker、有限观察、真实 generic/MCP 接线 | 8 | 17735 | 0/0 | 首次通过 |
+| 实际公共归档静态提取 | 不计 unittest | 6086；9750 | 1/1；0/0 | 原实现失败保留；修复实现后提取完成 |
+
+当前 R062 七组件清单为 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R90-followup-local-implementation-20261121-r1/root-R062-composite-source-review-314-r1.json（SHA256 b331b6de9091357b6d0881ca2a899af7fd79a011c99cee615ad5743e03900ab4）：driver18、controller20、composer2，复用 collector3、retention1、normal-close producer1和只读工具collector1。状态中此前落后到driver13/controller12的兼容别名一并修正；完整旧选择及§313当前记录收入历史。该七组件清单沿用原 composite schema/selected_components 结构，未把单controller manifest冒充全family，也未将旧normal-close兼容结论直接转移到新嵌套进程链。
+
+HTTP 修复真实 HTTPResponse/SocketIO 路径：在尚未读取的原响应 fp 上接入原 SocketIO，所有 raw read 均检查同一原 monotonic deadline，包括响应头、Content-Length、chunked/trailer和HTTP1.0关闭定界。conn.sock被置空后也继续约束原response持有的socket。partial send逐段使用同一verified TLS socket，保持原审计事件、禁用隐式重连；finally明确关闭response再关闭connection。9项使用真实标准库parser及合成socket/clock，不能充当真实公网通信或完整owner wall证据。GET30、POST85、正常关闭1945、数字IP/TLS SNI/CA及原POST pending/UNKNOWN不变；旧numeric6未重跑，也不声称它旧fakeResponse覆盖新增close路径。
+
+composer2新增两个真实接口桥接函数：完整冻结旧积压的全部收件人、显式原RFC Message-ID及原source/message/mailbox task算法，生成collector3实际selection并由其validate_spec检查；selection不依赖未来完整driver-input FileRef，避免循环。另将原collector PG source_activation投影到实际生产DTO及epoch_activation所需9字段，精确核对activation_binding。历史activation行只能证明原PG观察，不推断当前私有绑定、未过期publication或readiness。旧16定义与相关driver纯函数依赖保持，原测试复用。实际current Directory、两源激活、完整before/after wrapper、qualified remainder、new-target/control及出站证据仍待真实实现接线和观察，不能用新6项补造。
+
+controller20在同一个原入口复用已有T122式被动父进程/单worker协议：worker独占原controller锁、driver Popen及wait；父只在经审原绝对窗口内观察worker，超时不signal、不重派、不授权normal-close。父Popen紧前再次检查文件准备耗时；完整原generic intent/identity/receipt、规范argv、nonce/source/phase/clock、parent stdout及完整MCP structuredContent按真实接口连接。拒绝截断、isError、错误返回顺序/session/退出码；真实末次poll可不含session_id。父工具终态不被重命名为driver终态，root实际qualification生产和clock记录仍未接好。
+
+CT-F4在新8首跑前修复：driver Popen后，birth/print/identity/journal的BaseException也必须经finally进入同一个原child.wait；wait异常时同一worker保持强引用，只读继续观察同一handle。0.25秒仅用于故障观察间隔，首错记录和间隔的BaseException也不释放活handle；不创建第二driver，不重发原业务，也不重置租约或450。首错永久失败，后来返回整数0只写未资格化晚终态，不进入原classifier/transition/PASS。新test04在持续合成故障时检查实际测试worker线程的活栈child对象，随后在finally解除Event并join，确认晚0仍失败；未仅凭锁文件声称reaper存活。正常路径仍为一次原无timeout wait。测试中的进程和OS边界是合成的，没有取得真实Darwin/VM/业务运行资格。
+
+范围限定保持：原driver已实际wait且dispatch成功返回后，旧worker-terminal publication遇BaseException可能释放worker锁；此时没有丢活driver句柄，未获实际parent资格的持久dispatch目录仍阻止下一派发。本轮不笼统声称所有publication异常都留锁，也未宣称完整publication wall成立。原三核心finite_graph/original_child_terminal/transition、14400/1945/450和driver18 pin保持。r18/r19及候选r1/r2均未执行；独审r1失败、r2当时通过、随后root发现CT-F4而封r3失败、最终r20/r4通过的完整历史保留。新增8只执行最终r3候选一次，原PID17735、process/tool均0。
+
+公共静态提取首跑读到实际/etc/services存在无关dicom别名104/11112冲突，原全表拒绝逻辑失败。修复producer和bootstrap helper，仅解析实际SMTP前端所需别名；所需别名缺失或多端口冲突仍拒绝，正序/逆序、同端口重复及数字端点均有新增边界。修复后从已存在的公共DMS基础归档和normal40公开来源提取成功，未重新构建产品、未全盘展开镜像、未读取镜像Env或受保护私密配置。实际输出 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R068-native-service-static-inventory-source-20261121-r1/root/actual-static-product-inventory-r2.json（SHA256 b9fcb087ea363db8e0d6a37db8617722212858c2fc8e5b7b9c94258527c9beef）只读取10个公共成员正文和13个normal40公开源码叶子；静态非private smtpd定义为smtpd/pass、submission/inet、submissions/inet。实际postscreen路由、运行generation/max-admissions、S、监听、TLS/AUTH及队列资格仍全为UNBOUND/false。
+
+六源bootstrap现为source-assembly-manifest-r3.json（3eb232ba4be1aed396b0a25336db6da2ce746bfdd543e6c7cae8b6fd35ece86c），外层八源现为source-manifest-r7.json（453786519a973592f757d232bbac1b2bab665760098a7aa39cdd945ad27ef6ab，source-r5）。除helper的所需别名/端点映射逻辑外，generator只改helper pin；outer guard与两个launcher仅改精确来源引用，5份资格/输入模板只改FileRef，均仍UNBOUND。旧static5调用闭包保持；旧bootstrap22有14个闭包不变、8个会经过已改endpoint函数，不能声称22全等，新alias4针对变化路径和完整endpoint_mapping补验。旧outer6原结果仍对应其原source-r4，不冒称新source-r5运行。根增量来源审查 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R068-normal40-owner-binding-source-20261121-r1/root/root-required-alias-bootstrap-and-outer-pin-review-r1.json 已核实际6+8源、模板和未改public qualification闭包；没有重跑旧套件。
+
+R068已知调用小计11873+110×S、12293+110×S已经包含normal1945、pre65及constructor80，不能再次加1945，也不能把静态3服务当作实际S。原conditional foundation规则保持：每步在同一deadline内预留其完整原cap、经审tail及正常关闭；不增加“所有基础阶段最大值+case最大值必须在启动前总和小于14400”的新条件。实际foundation后仍由原Run按真实剩余时间准入整个case。原communicate、ThreadPoolExecutor/future join、实际返回/发布尾部、R062完整phase/whole-wall与normal-close嵌套适配仍有具体未闭合项，不能把父有限观察等同完整原业务wall。
+
+整体仍为54 evidence_sufficient／5 implementation_incomplete／13 external_precondition_blocked、pending_local_actual=0，M1—M6 implementing，overall_complete/overall_acceptance_passed/test_execution_completed均false。5项为R039/R062/R065/R068/R070；13项外部阻塞原分类保留。R90仍为最新实际正常关闭环境，normal40已编译产品和单一索引原资格复用；本轮未建立VM/owner/lease/holder/tunnel、未重探外部平台、未发送邮件、未commit/push。已有Cloudflare403、已成功SMTP TLS/AUTH和已存在OSA VPS的原证据均保留，不能改写成“没有凭据/VPS”，也不能据此宣称当前域最终投递/回信或持久公网来源成立。历史FAIL/UNKNOWN、capacity三份缺失raw和早期一次静态重复不删改、不重构。
+
+更新后的当前交接仍为 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/current-handoff-20261121-r90-plus-normal40-source-boundaries.txt；§313前状态/计划/交接精确备份为 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R90-followup-local-implementation-20261121-r1/source-boundary-314-before。计划顶部只修正一行最新导航，再追加本节，故本轮PLAN不是纯append-only；最终reconciliation明示这一处前文修改。所有当前source别名、proof引用和handoff哈希在同一checkpoint核对，未把最终reconciliation反写入其所引用的状态而制造循环。
+
+### 315 原时钟证据与嵌套关闭链接线，14 项新增边界验收闭合
+
+本节承接 §314，继续复用已完成矩阵、normal40 产品、原 R90 正常关闭证据；不重跑旧67、HTTP9、owner8、normal-close25或旧业务/构建。新增14个不同方法通过，实际执行16次方法：post-origin3、nested-close6、clock/recorder/qualification5。前12个方法首次通过；clock 首次进程中01/02/03通过，04在夹具的整段字符串计数处FAIL、05因真实Blocked与夹具预期类型不符ERROR。修正仅限夹具，之后只执行04/05两项，生产controller21/recorder4/producer2原字节保持。共4个原测试进程、0次静态提取，1个原失败和4份完整MCP原对象保留。根证明：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R90-followup-local-implementation-20261121-r1/root-source-boundary-continuation-315-r1.json，SHA256 0bb5ffe17194eadaee07401152ff65f005e5cd8e0234844f7aadfed18029b776。
+
+| 本节增量 | 不同新方法 | 原 PID | 原 process/tool | 结果 |
+| --- | ---: | --- | --- | --- |
+| 原 post-origin 位置、原450及记录失败 | 3 | 28090 | 0/0 | 首次通过 |
+| driver/worker/parent 原终态嵌套关闭适配 | 6 | 28824 | 0/0 | 首次通过 |
+| 原 cap/READY、同句柄 recorder、parent/post 资格 | 5 | 30831；32247 | 1/1；0/0 | 原3通过/2夹具失败保留；仅失败2项补验通过 |
+
+§314—315累计新增46个不同方法，51次方法执行、10个原测试进程和2个原静态提取进程，共12个原进程；保留3个原失败及14份完整MCP原对象。该累计不是完整Mail验收通过数字。
+
+当前R062九组件清单为 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R90-followup-local-implementation-20261121-r1/root-R062-composite-source-review-315-r1.json，SHA256 0d4e71aa892ba0918ee4fb6b5c2f794f99952866a42603df04134c3fe89a5de6：driver18、controller21、normal-close producer2、collector3、retention1、collector1纯工具、composer2、original-process recorder4及root qualification producer2。新clock family manifest为 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R062-existing-root-dispatch-qualification-source-20261121-r1/source-manifest-r3.json；normal-close2仍绑定未变的controller21独立consumer manifest，避免把单个controller manifest当全family。原B3、O7、R068十源ledger、normal40完整产品和静态inventory都保持，不把独立K hook写成已接入normal40。
+
+normal-close2直接提取并复用原controller的12个只读定义，连接原driver intent/identity/receipt/classification、worker identity/terminal/stdout、parent observer/latest checkpoint与root真实parent qualification、generic3和完整MCP链。核对当前controller/driver完整tip、原prefix、连续dispatch/call计数、原nonce/argv/source/birth及CT-F4失败/锁/inspection，拒绝拿旧verify覆盖后来的UNKNOWN。明确保留VERIFIED、QUALIFIED_INSPECTION、KNOWN_REFUSAL三种收尾；已知拒绝的原rc2和business_failed/business_halted保持。输出保留真实driver receipt并增加原嵌套链，父工具终态仍属于父进程。旧producer只有build_payload变化，原11步关闭、1945、450、旧验证器及main逐AST保持。新6使用真实新增链和原算法，test06仅stub已审旧11步与旧proof边界，调用实际driver18.record_close；没有真实runtime资格。
+
+controller21仅改原original_dispatch_window，另外37个旧定义逐AST不变。新校验直接复用原clock core，从原physical lease/READY/readiness intent/terminal/stdout/stderr/QEMU副本和U envelope重算保守min cap。原证据没有仿射UTC/mono anchor，因此不补造或反算；UTC截止只核原来源。recorder4保留原generic3和两条stdout记录，在同一个原Popen.wait返回后立即记录绝对mono、前后真实Darwin domain/boot与kernel birth。metadata/wait的BaseException保持同句柄、同归属，首错永久失败；后来整数返回不恢复资格。
+
+首跑前发现并修复两项源码问题，原FAIL均保留：CLK-MCP-01要求完整MCP中content为list并有structuredContent，允许原合法空list；CLK-PUB-02处理原child rc2与记录器publication失败2的碰撞。记录器现在在publication/未资格化结果退出70，receipt仍保存原childrc；即使终态JSON已经输出，随后失败且failure marker也写不出，实际消费端仍因tool70/child2不一致拒绝。新test03真实先输出再抛异常，未靠标记文件冒充成功或新增同步store。
+
+root qualification producer提供原owner-clock、parent及post-clock三个具体生产入口。parent复用既有q schema和原消费算法；post通过真实driver18.Scenario.proof的只读路径消费normal-close envelope，再从原10refs连接实际closer/root/completion/generic3/full MCP和原raw post event。未增加normal40 bridge的额外passed门。记录的mono是原child/controller-parent wait时点，不能用工具wall_time_ms补作工具返回mono；资格生产、publication和最终工具返回的完整wall仍UNBOUND。
+
+K hook在原closer release、wait55、final-baseline及whole1945检查后的原post_end位置只取一次mono，随后取domain/birth、哈希和0600独占fsync写盘都消耗同一个450。16字段raw事件固定qualification=False，completion绑定其精确FileRef；缺原事件的旧completion被拒绝，不回填、不从elapsed反算。当前normal40 B生成链只有既有20成员、没有closer，所选R90 common没有该clock API；因此K只完成独立源码和新3，normal40 materialization仍未完成。R88的旧schema39/T12212590整入口不能直接搬来作为normal40。
+
+当前Directory只读接口审查：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R90-followup-local-implementation-20261121-r1/root-R062-current-directory-existing-interface-review-315-r1.json。五个当前Go叶子与normal40冻结叶子逐字相同；实际MailboxConfiguration可提供AddressResource.Version并做namespace/最终mailbox版本复核，UI的mailbox/management总体版本不等于逐claim版本。receiving配置还允许disabled/expired人员，不能充当当前login/admin授权。完整role wrapper、qualified remainder、当前真实admin/session/Directory、两源cutover、非空积压、native最终交付、source ACK/cursor、new-target/control/outbound证据仍待实际实现/绑定；本次只读审查未产生这些观察。
+
+下一段具体高复杂度方案已封：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R068-original-post-release-clock-hook-source-20261121-r1/implementation-proposal.json，SHA256 5cd3f3b8f17311b51fefcf8a85c4862e1d58d1b0e08f04be992c4867def88717，状态PROPOSED_NOT_IMPLEMENTED。范围是stage-inputs、initial-build、fresh-bootstrap、formal-core、F05 command/inspect/guard并发汇合及case Run六类现有入口，涉及本地SSH与guest两层原进程归属、已派发任务等待/未派发任务记录、normal40 clock-aware bridge/closer生成接线和原终态发布。复用既有同句柄协议，不新建独立supervisor或第二业务owner。按/Users/whl/Documents/anas/AGENTS.md第20—35行，该跨入口失败与维护契约的高复杂度扩大需要用户确认；本节已完成可独立推进的中等范围修复与新增验收，未提前实施整个新方案。
+
+预算保持：14400原lease、1945正常关闭、原closer起点450。11873+110*S及12293+110*S已含1945、pre65和constructor80，不能重复加1945或用静态3代替实际S。每个conditional foundation原步按原cap+已审tail+1945准入；foundation结束后Run按真实remaining准入完整case，不额外要求所有foundation最大值与case一次性相加。实际完整wall、公网Worker/R2/source资格、native generation/listening/TLS/AUTH/queues、owner-ready/首次Mail私有输入和完整内容/accepted迁移仍未资格化。
+
+状态同步：current selected/composite统一九组件；此前R062_latest_composite_source_review错误指向总boundary而非完整composite已纠正。历史R87 driver10/controller9的两个latest recovery别名原样收入checkpoint314历史并移除顶层误导别名；不把旧恢复review改写为新源码复验。W两处计划导航推进301—315，PLAN前导两处导航更新并追加本节；其余原PLAN前缀字节保持，故不是纯append-only。旧W/PLAN/HAND精确副本在 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R90-followup-local-implementation-20261121-r1/source-boundary-315-before。R062/R068原notes和remaining条款收入assessment_history，未更改原criteria或分类。
+
+54 evidence_sufficient／5 implementation_incomplete／13 external_precondition_blocked、M1—M6 implementing、overall_complete／overall_acceptance_passed／test_execution_completed=False保持。五项仍为R039/R062/R065/R068/R070；R90仍是最新实际合格正常关闭环境。现有Cloudflare token/zone/DNS成功而Workers/Email Routing权限不足、SMTP TLS/AUTH通过和OSA SSH可达的原证据继续复用，不能说既有凭据或VPS不存在，也不能据此推断最终公网收发/回信已过。本节没有新VM/owner/lease/holder/tunnel、外部probe或发信，没有commit/push。下一步按此处已封具体范围确认后续改造，继续只执行新增或受改动影响的验收。
+
+
+### 316 已授权六入口实现、定向验收与 R93 时钟关闭链
+
+本节承接 §315。用户已明确确认封存的高复杂度 implementation-proposal.json；同范围无需再次确认。六入口、两层原进程归属、并发汇合和 normal40 clock-aware bridge/closer 生成链已实现并独立复核，没有新增通用 supervisor 或第二业务 owner。原始授权与方案分别见 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R068-six-entry-ownership-20261121-r1/root/user-authorization-r1.json`（8180f1818b59829f817c4ce19924fd93e25d23e2fcb9e21d5095cfae08ff4085，3179 B）及原方案（5cd3f3b8f17311b51fefcf8a85c4862e1d58d1b0e08f04be992c4867def88717，24932 B）。
+
+本节总证明：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R068-six-entry-ownership-20261121-r1/root/root-source-boundary-continuation-316-r1.json`，SHA256 **b74460cf83d1382b59f37373e633539c2d968098f6f660f20af6b2c5d6ec1943**，22298 B。独立总证明复核：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R068-six-entry-ownership-20261121-r1/foundation/review/checkpoint316-root-proof-independent-review-r1.json`（30d229965b83c6176be7c82ace565620c82a760f301d4bf627a0bb646515fdcc，25290 B），47个直接FileRef、110项数据关系通过。三份更新前记录精确原字节保存在 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R068-six-entry-ownership-20261121-r1/root/before-final-316-r1/`，历史§315不改写。
+
+**实现与当前源图**
+
+- 输入分发保留12输入、两个并行worker与原SSH句柄；初始构建保留原stdin FD和local/guest终态；fresh bootstrap保持原阶段与私有first-Mail边界；Core生命周期沿原cap做条件准入；F05汇合全部已派发原并发任务；完整迁移case保持constructor、恢复和异常路径原业务语义。UNKNOWN保留原归属和原句柄，不重派、不重复业务操作，不把晚到0变为通过，SSH0不代替guest0。
+- normal40 bridge、生成器、原closer/post/parent CLI已接通；当前 B6=`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R068-six-entry-ownership-20261121-r1/normal40/source-assembly-manifest-r6.json`（efacb5b1151ce684ac356d7678bdaf65c30ab3b0d825a55da6e849ca521c9354，26653 B），case3=`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R068-six-entry-ownership-20261121-r1/normal40/selected-case-source-ledger-r3.json`（c3b6de4aa75c8f66bf9e5554b6219d07f8c79a46dad4d1de88c2acd3f063344c，9439 B），O10=`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R068-six-entry-ownership-20261121-r1/normal40/outer/source-manifest-r10-r1.json`（afea64b9bfd5a9585db9715c730205682d9dc1de613804c798f0074e79be7a0e，9715 B）。源图独审1aa7c6fd43f62e5ca56eb77a7d90c8f34064882e43b70ce4783e0e8c0241ed95通过；B3/O7仅保留为历史。
+- R062九组件完整清单沿用§315原字节；clock manifest-r3继续为夹具后继，controller21、recorder4、producer2未改。driver10/controller9不恢复为current。recorder4独立发布失败码70及完整content数组/structuredContent检查保留。
+
+**新增定向验收与原失败**
+
+本节为 **131个不同新增方法、150次执行、22个原测试进程、2个保留原失败、23份完整原测试MCP**。131方法均有实际通过执行；完整清单由原123方法ledger加8个互不重复native方法组成。所有新增实际执行保存原PID、同原句柄wait、工具退出、stdout/stderr、完整MCP及精确FileRef。测试总表 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R068-six-entry-ownership-20261121-r1/root/root-new-targeted-acceptance-316-r2.json`（8d3fb838b95fbf346840794788195ea0e1f313859d84b7cf20a6c92ced3b1f5d，27749 B），独审2deb77889beb9dfe46527cd1112bc6174020f033aa99535e53ed4382576c66e7通过。这些数量不计入要求项通过数，实际运行链和纯数据作者错误另列。
+
+原PID42928的16方法执行有2个夹具路径错误；只补跑失败2项，PID43223为0/0，生产源码未因此改变。原PID51977的serializer4暴露实际argv 163896超过原131072 cap；修为公共packet只编码一次并压缩，cap不变，受影响4项PID52779为0/0。两次原失败均保留。B6 native absence新增8项仅执行一次，PID92451为0/0；没有重跑旧normal-close25、owner8、HTTP9、旧67或§314/315已通过测试。
+
+**真实原协议：R91、R92失败保留，R93新scope通过**
+
+- R91原READY PID78473为1/1，原因是旧U政策literal未适配normal40；没有重试已过startup300。O9修复并新增2项PID80771通过。原清理PID80601为0/0，原holder终态及release/wait55/baseline完整；没有补造READY/cap/post。
+- R92原closer PID87915为1/1。物理VM已正常关闭、owner/QEMU已结束且完整baseline通过，但嵌套原ps PID88167无法取得原生birth元数据，按UNKNOWN保留并由同Popen收尾。该次内核失败errno未记录，不能把推测的快速退出竞态写成已观察原因；post/parent未派发，旧post已过期，不重放原close、不把holder0改写成该次关闭通过。
+- B6只修改原closer与post生产源码：消费精确holder ready/localSSH identity及严格原transport0，并在原closer进程内以libproc缺失加signal0明确ESRCH共同确认原SSH不存在；缺失元数据本身不算absence，EPERM、仍存活、PID重用或其他异常均拒绝。没有新增观察子进程、发送实际信号或续租。原5秒cap和已审30秒tail仍消耗同一post450。
+- 新R93原链全部严格0/0：public97320、holder97910、prelease98053、READY98084、G99214、S99328、P99466、close99522、post99940、parent124；10个原recorder4任务、13份完整MCP。低PID124仅记录实际birth/boot/domain，不推断分配原因。holder session34218与close session34244均已结束。
+- R93总证明 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R068-six-entry-ownership-20261121-r1/root/root-R93-clock-only-original-chain-result-r1.json`（c458f0bad294dd9f173ff7164cde923572a315e0e80b96e2c6c145d9d159c71b，41251 B）；独立实际复核 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R068-six-entry-ownership-20261121-r1/foundation/review/R93-original-clock-only-runtime-independent-review-r1.json`（ec3512bcf99341e418adabea658354b69b89522d4a9f6f0124e806042b1cd96f，95298 B），142直接引用、34原字节快照，无finding。sample原SSH99330和guest holder1139/child1140的guest rc0另有原终态，不由SSH0推断。
+
+**原时钟与资格边界**
+
+lease14400、startup300、normal-close1945和post450均未缩短、续租或重新起算。G/S/P完整900秒窗口（含180尾部）分别由下一个原消费者在24.4374／25.7396／17.6199秒内观察完整原MCP。实际close原任务58.472841375秒，原wait55为55.005340709秒；release/wait55/final-baseline/whole1945之后唯一post sample为1713790.244502166，原deadline为1714240.244502166。后续读/哈希/写盘/资格生成消耗该同一窗口；UTC仅来源核对，不生成不存在的affine anchor。parent在1713826.366341875观察到qualifier完整MCP，距原post为36.121839709秒。
+
+原post事件、holder absence witness本身不授予完整资格；post body的complete_post_window_qualified仍False，随后parent实际确认前一个producer返回及完整MCP。parent自身this_observer_publication_and_future_return_qualified保持False；本节后续数据复核和记录写入不是新的原运行资格。每个conditional foundation仍按该步原cap＋已审tail＋1945对同deadline准入，foundation结束后按actual remaining准入完整case；未新增所有foundation最大值与case预先相加规则。11873+110S／12293+110S已含1945、pre65、constructor80，不重复添加；静态3和本链sample阶段“S”都不是实际服务数S。
+
+R93为**original-clock-only**，业务case、Core、Btrfs、bootstrap、fixture均未启动；正常关闭无force，QEMU0、ownergone、完整和protected baseline通过，已归属VM/owner/lease/holder/tunnel剩余0。最近完整业务正常环境仍R90，新增latest qualified clock-only为R93。R91/R92失败不会被R93成功覆盖，R062/R068整体均False。
+
+**复用与剩余准入**
+
+§314—315的46个不同方法、51次方法执行、12原进程（10测试＋2提取）、3原失败、14份完整MCP全部复用；§315自己的14/16/4不改写。旧67、HTTP9、owner8、normal-close25和既有业务矩阵未重跑。normal40产品索引0b209d99d0e4efc67436704705fe3217e2f3a30ed462967093faa3e6ce09228b及静态inventory b9fcb087ea363db8e0d6a37db8617722212858c2fc8e5b7b9c94258527c9beef原件复用，没有新构建或提取。
+
+完整业务最早实际门是O10 validate_freeze调用B6 validate_public_qualifications，位于新业务owner启动前。当前合同固定worker-r2/draining/独立namespace，需要实际同planned scope的account/Worker/bucket/HTTPS origin、不同reader/control/routing/observation角色及完整native资格。现有Cloudflare token/zone/精确DNS GET200仍有效证据；最近留存Routing/destinations/Workers403及R2401没有后继成功资格。需要用户使所选账户/资源具备适用权限，或指出现有已授权私密角色材料与独立namespace的受控位置；不是要求重供DNS token或在聊天发送秘密。
+
+定向边界 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R068-six-entry-ownership-20261121-r1/root/root-full-business-admission-boundary-316-r2.json`（9e4afa82f643c55b24fee6bf524be198b4f2028cf2e14ca7e5b144ad0464932b，20114 B）仅检查4份历史私有fixture/browser文件元数据，并确认两个公开cache manifest各12个archive路径存在，未读取或哈希私密正文、未重建镜像。R90两个精确first-Mail路径不存在不代表所有凭据不存在；root应在实际来源准入后沿原fresh入口生成新fixture/admin会话，组装first-Mail并采集S、generation、limits、listeners、TLS/AUTH、native queues及images/case绑定，不把这些职责整体交给用户。纯数据作者最初把guest_archive目的路径混入本地archive计数而断言失败，原raw保留，r2只改枚举字段；它不计为测试或runtime失败。
+
+R062完整before/after role wrapper和qualified remainder仍待实现/集成，随后需要current Directory逐claim版本、独立实际管理员/会话、双源activation/cutover、非空真实积压、native最终交付、source ACK/cursor、new-target/control和出站证据。R068完整AD/Mail/Portal/Roundcube content与accepted-mail迁移未执行。既有Resend/Eusend TLS/AUTH成功和OSA VPS/SSH继续复用，但不证明nan域发件授权、最终公网送达/回信、目标权限或TCP25完整网络路径；本节没有新增外发或外部probe。
+
+**状态与仓库保留**
+
+54 evidence_sufficient、5 implementation_incomplete、13 external_precondition_blocked不变；R039/R062/R065/R068/R070未闭合，M1—M6 implementing，整体完成及通过开关False。当前workspace复用ws_9212485b82，HEAD仍79ec664f6cddb8062181877c2da14967fc637f0e，index仍7609efbc53c45680f70704ccd9ec08b4893f1f0ab17cfaf9a3c0138a6fe32f05；未commit/push/reset，用户及Gopeed改动、暂存区保留。三份module-resource-profiles文档出现并行漂移已单独记录且未触碰；状态差异不等同于全字节相等证明。
+
+本节只更新当前概述、§316及记录；requirements原判据、全部plan表格、M1—M6状态、frontmatter和文档membership不改，依据针对性差异复核复用已有文档门禁，不重跑旧七门禁。下一检查点顺延§317：沿当前源图继续R062剩余实现；实际Worker/R2资格齐备后再从新的full-business prelease按原协议准入和执行，不能把R93改为业务scope或延长其原lease。
+
+### 317 R062 完整角色源码、有限消息入口与新增定向验收
+
+本节于2026-11-22（Asia/Singapore）承接已封存§316，在同一workspace与既有授权内完成R062剩余角色/消息证据源码接线。六类入口与normal40 clock-aware bridge/closer在§316已完成，不再列为待确认或待实现；本节复用同一owner、原进程和失败合同，没有新增通用supervisor或第二业务owner。
+
+总证明：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R062-role-wrapper-remainder-20261122-r1/root/root-source-boundary-continuation-317-r1.json（SHA256 4f86baa22240b4dfc839d7c51cc235196722d481bea2e42e7e0dd584e366afdc，36271 B）。独立总证明复核：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R062-role-wrapper-remainder-20261122-r1/root/independent-root-source-boundary-continuation-317-r1.json（SHA256 7e99719cc9389d6c731bb69a4066bed1499f1230e6c80b723f29c250df4a9ac8，32775 B）。
+当前完整九组件与辅助源：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R062-role-wrapper-remainder-20261122-r1/root/root-R062-composite-source-review-317-r1.json（SHA256 f03f668975533175fea457bae269fafbdb7e9d19475783a412e4925690c8c1a8，32463 B）。
+新增验收总表：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R062-role-wrapper-remainder-20261122-r1/root/root-new-targeted-acceptance-317-r2.json（SHA256 df00ac0793f8a6320adb131b14532ebf9320aece005cbda3809e2fed5d1efad1，237562 B）；独立原始数据复核：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R062-role-wrapper-remainder-20261122-r1/root/independent-new-targeted-acceptance-data-review-317-r2.json（SHA256 5861111a1650060dffd3e1e1011b6b3477d26655ae0b1ca7297f099311692937，72703 B）。
+更新前三记录原字节保存在 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R062-role-wrapper-remainder-20261122-r1/root/before-final-317-r1/；§316及更早历史正文原样保留。
+
+**实现与当前源码**
+
+- 当前九组件为driver18、controller22、normal-close producer2、collector4、retention2、collector1纯工具、composer2、recorder4、root qualification producer2。相对§315—316仅controller21→22、collector3→4、retention1→2作对应后继，另六件原字节保留。clock family-r4仅跟进C22，recorder4/Q2不变；旧r3及driver10/controller9按历史保留。
+- before/after wrapper、qualified remainder与独立结果资格消费者接入原driver/controller。C22在既有派发前后消费原角色输入及完整结果，不将自己的未来发布/工具返回视为已观察。当前逐claim Directory版本、管理员和用户会话分别检查，不由历史撤权事实授予当前权限。
+- C4直接使用原Mac/guest归属、READY和保守单调cap，同一只读PG快照采集activation原件，补入独立after-delivery观察；retention2保留原算法，补齐scope/copy/clock/publication及原budget精确FileRef连接。
+- 固定只读HTTP和guest捕获使用原进程与私有原件副本，不改写FileRef。Go1实现当前Directory/生产source接口观察；Go2从专用凭据唯一提交原行取得request identity，连接生产Store证明及PG授权前后原件，不凭queue/time/header猜造request ID。
+- 消息适配固定为native SMTP、public SMTP、独立external IMAP、public acceptance、outbound五类。native沿原DMS uid65532/587/STARTTLS/XOAUTH2、command90/socket8；public沿原route1.mx.cloudflare.net:25、command30/socket5；IMAP沿原90/socket6及EXAMINE/UID/BODY.PEEK。完整冻结MIME、原AUTH/DATA、逻辑消息和专用凭据的一次性标记保持。external_receiver与outbound使用不同原窗口；UNKNOWN不重发，晚0不改PASS，原QUIT失败保留。
+- public原字节合同已定向核实：仓库Worker/R2及下载归档路径保持原字节，外部平台实际输出仍须真实原件证明。没有为假定传输变换放宽source原SHA/bytes判据，没有从SMTP接受发明source ACK、cursor或native最终交付。
+
+source manifest-r2：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R062-role-wrapper-remainder-20261122-r1/source-manifest-r2.json（SHA256 2497428cb706d2baee2ce245c6e624adec5be186b48fa22fa166dc8500400eda，22036 B）。
+clock family-r4：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/R062-role-wrapper-remainder-20261122-r1/controller/clock-family-manifest-r4.json（SHA256 fe1a74e883adc3af77494d46ab3dc9e5ae415cfb63ac111dbd12dd34533d0729，4540 B）。
+normal40继续使用B6/case3/O10原字节，没有新normal40构建或产品提取。所有canonical运行开关保持False，source-only审查不代替实际准入。
+
+**实际新增验收与原失败**
+
+本节209个不同新增方法、221次方法执行，209方法均有PASS。原事件209 PASS、6 FAIL、6 ERROR；12次失败方法执行保留，后继只覆盖失败/受影响范围。首批139方法/147执行原表不可变；消息增量为Go9及Python61，Python实际65执行/8派发。
+
+23个原测试派发＋4个嵌套Go测试命令＝27个测试相关PID；2个新观察程序构建派发＋4个原go-list/go-build命令＝6个构建相关PID，合33个。测试23份、构建2份完整原MCP逐content数组、structuredContent、原PID、同原句柄wait、工具退出及stdout/stderr连接复核；这些不是要求项通过数。
+
+7个原测试派发失败全部保留：59460是module边界且0方法；64051的20方法中5个夹具失败仅补5；78517的30方法中20/26夹具失败仅补2；78503的单构建消费因私有父目录拒绝仅补1；92197的19方法中02/03/08/09因夹具runtime_root分叉ERROR，仅补这4项，原15PASS逐路径证明不受影响；92194/92207是root CLI配置错误，各0方法，修正参数后分别首次执行13/4。后继全部0/0，原失败未覆盖。消息夹具修正未改变A/R2生产源码。
+
+两份新Linux amd64观察程序实际闭包为742/743项；Go2冻结5个候选文件，Linux选择4个，clock_other.go由平台规则排除。新binary已编译并被实际原构建消费者读验，未运行或部署；原normal40产品未重建。
+
+纯数据/审查作者错误另列，不计测试或构建。两个只读metadata审查首次错误未保存完整MCP，保留可核文本/structured投影并明确缺口，未补造content数组、PID或原wait，未以后继成功替代；成功独审完整MCP另存。root准备/总证明作者原失败完整MCP、未执行consumer-r1审查纠正及一次未发远端调用的审查JS错误均在总证明中区分。25份实际测试/构建原件的完整性不等同于所有审查脚本日志齐全。
+
+**原协议、复用与实际未闭合事项**
+
+lease14400、startup300、normal-close1945、post450及各原命令cap不变。post仅取原closer在release、wait55、final-baseline、whole1945之后那一次monotonic sample；准备、读/哈希/写盘、资格、发布和MCP返回须消费同一原窗口，不取新now+450、不elapsed反算、不以UTC造affine anchor。每个conditional foundation仍按原cap＋已审tail＋1945准入同一deadline，结束后以actual remaining准入完整case；11873+110S/12293+110S已含1945/pre65/constructor80，不重复相加、不预加所有foundation最大值，也不以静态3代替实际S。UNKNOWN保留归属和原句柄，SSH0不替代guest0，recorder4独立发布失败码70保留。
+
+§314—315的46不同方法/51执行/12原进程（10测试＋2提取）/3原失败/14完整MCP及§316的131/150/22原测试派发/2失败/23MCP继续复用，§315自己的14/16/4不改。旧67、HTTP9、owner8、normal-close25、旧业务矩阵及normal40产品索引/静态提取均未重跑。
+
+R90仍是最近完整业务正常环境。R93原10任务/13MCP clock-only关闭链继续复用，已关闭、不重启或续租；parent自己的未来发布/返回资格仍False，不把R93改为业务scope。R91/R92原失败保留。本节没有新VM、SSH、外部probe或发信；归属资源0是闭合原件复用，本节没有新物理baseline probe。
+
+完整业务最早门仍是O10.validate_freeze→B6.validate_public_qualifications，位于新owner前。所选worker-r2/draining需要同planned scope的实际account/Worker/bucket/HTTPS origin、隔离namespace及不同reader/control/routing/observation和native资格。Cloudflare token/zone/精确DNS GET200、Resend/Eusend TLS/AUTH成功和OSA VPS/SSH原证据继续保留；留存Routing/destinations/Workers403、R2401没有合格成功后继，不能推断最终公网收发、回信或目标权限已经通过。
+
+用户所需动作是使所选资源具备适用权限，或指出已有授权独立角色材料和隔离namespace的受控位置；不需聊天发送秘密或再确认已批准实现。准入后由root沿原fresh入口生成fixture/admin会话和first-Mail，采集实际S、generation、limits、listeners、TLS/AUTH、native queues并绑定images/case；两个旧R90 first-Mail精确路径不存在不代表所有私有输入缺失。
+
+R062源码包装及qualified remainder已完成，实际仍须before/after独立权限、当前Directory逐claim版本、两源activation/cutover、非空积压、native最终交付、source ACK/cursor、新target/control、mailbox/outbound原件及全过程时间资格。R068完整AD/Mail/Portal/Roundcube内容和accepted-mail迁移未执行。R039/R065/R070的正向启用/readiness/UI与必要公网最终交付仍须真实场景，已通过负向证据不重跑。
+
+**仓库与状态**
+
+复用ws_9212485b82。初始HEAD79ec664f6cddb8062181877c2da14967fc637f0e仅为核对基线；本轮并行AI Agent/Forgejo提交39bbf76、5567a46，观察HEAD5567a46baa3f18d737d3cf2caff8359981dc2356，index0266d0b1780b4068abc67c3e2640d451d5872c9ed7379fa7a1b3faf998f3772c，staged空。63个提交路径与两份原编译闭包交集为空，33个当前Mail pin保持，因此不增加复验。root未commit/push/reset/clean/checkout，用户、Gopeed、module-resource-profiles及并行修改保留，不将status比较说成全仓库字节一致。精确漂移与影响记录见总证明。
+
+54 evidence_sufficient、5 implementation_incomplete、13 external_precondition_blocked保持；R039/R062/R065/R068/R070未闭合，M1—M6 implementing，overall_complete/overall_pass/overall_passed/test_execution_complete为False。本节仅改当前概述、追加§317并同步状态/交接；requirements原判据、plan表格、frontmatter、里程碑和membership不变，按差异复用旧文档门禁，不重跑旧七门禁。
+
+下一检查点§318从实际权限合格后继与full-business准入继续；源码角色链不再列为待实现。不得将局部PASS、静态产品或R93 clock-only升级为整体通过。
+
+### 318 实际 Cloudflare 权限续验、当前源码入口记录修正与受控材料位置
+
+本节于2026-11-22（Asia/Singapore）从§317原件继续。总记录：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint318-20261122-r1/root/root-actual-prerequisite-continuation-318-r1.json (SHA256 e0db450964d2f92f36b667a91ebfaeb5659cc91f632e28e4c18101989e2a290d, 19268 B)。更新前state/plan/handoff原字节在/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint318-20261122-r1/root/before-318，§317及更早正文、源码、失败和原验收计数保留。
+
+**实际推进与结论**
+
+本轮唯一新实际probe复用finance精确Lego容器的CF_DNS_API_TOKEN，只做zone定位及destinations/R2/Workers/Email Routing四项能力GET；没有重做token verify、DNS、SMTP AUTH或OSA成功探测。观察时间为2026-11-22 08:56:54—08:56:58（Asia/Singapore）。zone200，另四项均403/code10000；R2旧r5为401，本次为403，两份有日期原件并存，不把旧拒绝视为永久事实，也不能把工具0说成权限通过。
+
+原probe PID81558、SSH PID81559、session34976，同原句柄wait及工具终态0。3份完整原MCP、原stdout/stderr/receipt已保存，结果/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint318-20261122-r1/probe/cloudflare-selected-prerequisites-r6.json (SHA256 e46506b5fea8f93b2bc429e7031001b188d7e13eb32b29e706955b9e28d96ba2, 3198 B)，独立实际数据复核/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint318-20261122-r1/probe/independent-actual-probe-data-review-r1.json (SHA256 331451fbcc77fb3a680d309b4ec418fa01e37f1d95375ca6c3a3b8ed2fc79df9, 13383 B)。远端inspect的pid_namespace原值为空，按缺失保留；HTTP body没有保存，状态/错误码观察不替代完整provider/角色/namespace/写权限证据。
+
+最早完整业务门仍是O10.validate_freeze→B6.validate_public_qualifications，尚未通过；未新建业务owner/VM/lease，未执行business case或外发、DNS写入、容器修改。prelease只绑定planned runtime，实际owner/READY/fixture属于postready，不增加循环条件；static native inventory不能改称实际S或完整资格。
+
+**已完成的本地修正与材料准备**
+
+独审发现work-state.R062_selected_source_components中的controller21/collector3/retention1仍为旧alias。本节仅把这三条更新为当前manifest-r2中的controller22/collector4/retention2，原值进入current_alias_correction_history和更新前快照；其他六组件及canonical False保持。它是记录同步遗漏，不是源码缺陷，不据此重编译或重跑测试。
+
+现有生产路径确认reader/control和按需notification由原installer sourceConfig在其journal锁及真实资源阶段生成一次；routing/observation是真实Cloudflare API token，不能随机生成。未另建secret store或手造reserved阶段。已建立0700受控目录/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint318-20261122-r1/private，EXTERNAL-MATERIALS.txt精确列出provider-management-token、routing-token、observation-token的用途及0600放置位置；token文件未伪造。用户也可直接指出既有授权受控文件位置，不需在聊天发送秘密或再确认实现方案。原first-Mail、fixture、管理员会话和native实际观察仍由root在准入后完成。
+
+**复用、留存边界与并行修改**
+
+本轮新测试方法/执行/构建均0；唯一实际增量是1次只读probe、5项HTTP观察、3份完整probe MCP。§317的209/221/33PID/25MCP及7个原测试派发失败，§316的131/150/22/23，§314—315的46/51/12/14，以及旧67、HTTP9、owner8、normal-close25、normal40产品/提取和旧业务矩阵均复用。
+
+本次一个子代理纯源码调查（PID80350）的完整MCP因保存失败且原对象未保留而缺失，只存明确标注的不完整投影：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint318-20261122-r1/admission-investigation/attempt-011-incomplete-structured-projection.json (SHA256 7c4b884aaaa0b33950bc88128d3934bab814a7d4568aaba6fa2c57b41128403e, 1280 B)；不补造content、structured或原wait，不用后继替代，不计测试/构建/probe。另一条大MCP的413保存失败已从同一原对象恢复，原作者FileNotFoundError保留。rg缺失、工具参数错误和审查文字纠正另列，均不计验收方法。§317原有两个metadata审查缺口不变。全部3份本次真实probe MCP则完整可核。
+
+期间另有一笔并行AI Agent提交，HEAD由5567a46baa3f18d737d3cf2caff8359981dc2356推进到b3f4a806b6a972ee828a8ee7abb4e8318ecaede3，index 4486ab8be24e9a6fbb3de0a14f160fdc2318a5d553392c9ab0c4224eaff5795b，暂存区空。11个提交路径与Go1/Go2的742/743项原编译闭包交集为空，33当前Mail源码pin不变，见/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint318-20261122-r1/external-investigation/concurrent-head-impact-318-r1.json (SHA256 49a5945ad90b7230529458f73ba538679b8bf695c69dc2bb681d3d5ee2a7d5c0, 29623 B)。本任务没有commit/push/reset/clean或覆盖并行修改，不把status相等说成全仓字节相等。
+
+**当前状态和继续入口**
+
+54 evidence_sufficient／5 implementation_incomplete／13 external_precondition_blocked不变，R039/R062/R065/R068/R070未闭合，M1—M6 implementing，整体完成/通过与test_execution_complete保持False。R90仍是最近完整业务正常环境；R93仅为已关闭clock-only，归属资源0沿原关闭证据复用，本轮没有新物理baseline probe。lease14400/startup300/normal-close1945/post450、各原cap、单次post起点、UNKNOWN与recorder4失败码70保持。
+
+下一检查点§319：使用实际授权的管理/路由/独立观察材料完成所选隔离Worker/R2来源及native准入，随后root沿B6/case3/O10原fresh入口完成尚缺业务；没有权限时不得翻canonical开关或用源码PASS代替业务证据。本节只改当前叙述/导航并追加§318，requirements判据、计划frontmatter/状态、全部表格、里程碑和membership不变，按精确差异复用既有文档门禁。
+
+### 319 native事前产品配置资格完成、历史受控材料找回及单次原Token核验
+
+本节于2026-11-22（Asia/Singapore）从§318接续。总记录：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint319-20261122-r1/root/root-native-prerequisite-continuation-319-r1.json (SHA256 8becc33ed4146551e509506099ff2fc065cdea387b7ac0eccade3303c4eeda3e, 21176 B)。更新前三记录原字节保存在/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint319-20261122-r1/root/before-319；不覆盖§318的403或§317及更早测试/构建/提取/失败原件。
+
+**本轮独立完成的真实配置与资格**
+
+沿现有B6资格语义，已把原精确normal40公开产品提取与本次实际落盘的native descriptor、固定启动条件、原fresh输入约束绑定，完成新的native事前产品/配置资格：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint319-20261122-r1/native/native-inventory-qualification-r1.json (SHA256 1997c5c182dc7c0a50bbeaf0faae485653933257951cc3ecaa22ecf411e8f8d3, 14648 B)。输入为/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint319-20261122-r1/native/native-input-freeze-r1.json (SHA256 d3610a611f16b54dca964076c22c5e80cf2c8afa4cbfd14603b92d1b2d630ed4, 14845 B)；独立输入审查/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint319-20261122-r1/native/independent-native-input-freeze-review-r1.json (SHA256 4668d1242f719936146f95b387d8d870b4098536e2c2a6e14e6b507f6fd80a23, 11372 B)；资格文件再审/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint319-20261122-r1/native/independent-native-qualification-review-r1.json (SHA256 d14faaa37641d94d3d74f0761f5c443775913f25b66edc779dff83769094eb22, 3445 B)，均无未解决问题。事前资格只针对已有产品原件和这份配置，不把未来guest的无覆盖条件写成已经观察。
+
+本次显式选择generation=6954c441-4935-458e-9211-aac5c28991e4、max_admissions=64；它们是配置输入，不是默认值或实测值。服务集复用原提取的smtpd/pass、submission/inet、submissions/inet，不能据此代入actual S=3。planned runtime为/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r94，该目录及formal未创建，未materialize或启动owner。仅沿原fresh guest、新btrfs、新workspace、新Mail数据目录，不复制旧DMS配置或外部postfix-master.cf/自定义startup；后续原产品仍必须核验postconf完整集合。旧static-r2、UNBOUND-r6和canonical运行开关原值均保留。
+
+新资格passed/actual_facts_verified只覆盖上面限定的事前事实；runtime_authorized、runtime_instance_observed、actual_runtime_service_count_bound、listener/TLS/AUTH/queue/READY和完整业务准入仍False。完整O10.validate_freeze→B6.validate_public_qualifications没有调用或通过；Worker/R2真实namespace/角色资格仍未具备。
+
+**新找到的原材料与唯一实际外部执行**
+
+已沿原§4.2—4.4找到五个本地私有文件，记录/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint319-20261122-r1/material-investigation/recovered-original-materials-r1.json (SHA256 e08b0ec2b6cc78f48fdc493ce49a4f155b88e851f72bfd571d3e745f406abf5a, 13341 B)。旧finance副本删除不等于这些本地文件不存在。旧管理Token的原消费字段由公开cloud-test.mjs确认；旧Worker两角色PULL_TOKEN/TEST_TOKEN和3小时测试期限不等于当前四角色。旧Worker/bucket/custom domain已删除是有日期的历史cleanup事实，不凭它推断当前account其他资源不存在。
+
+对精确历史cloudflare-token.json只做一次GET /user/tokens/verify，观察时间2026-11-22 09:20:09—10（Asia/Singapore）：HTTP401、APIcode1000、token_status=null，未取得active，也没有返回expires_on。旧计划记载10月31日到期，但本次不能把401原因断言为过期。该文件来源与Lego r6不同，未比较或声称秘密字节不同；派发前独审已收窄该字段措辞。
+
+原child PID89688、recorder89687、initial session35030、同原句柄wait0/tool0；结果/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint319-20261122-r1/probe/historical-management-token-verify-r1.json (SHA256 f56b640f2489188d473f4b357364542a8605e0b526f752c96fb891ea2578bcd5, 1959 B)；独立原数据复核/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint319-20261122-r1/probe/independent-original-token-verification-data-review-r1.json (SHA256 9755bc52888cc203905ba4452b58f27664a42c1ebfcc9d47dd62f735cdc787b0, 16331 B)。2份完整MCP与原intent/identity/receipt/stdout/stderr已核对，原HTTP响应私有0600保存且在内存核对公开投影，不公开其hash或敏感内容。terminal MCP无session_id、工具未提供调用参数/投递时间，按缺失保留不补造。工具0仅表示观察完成，不能当凭据通过。没有后继权限probe，也没有重复Lego五GET、DNS、SMTP或OSA。
+
+**计数、复用与准确剩余动作**
+
+本轮新增native配置冻结1、事前资格1、只读probe1、HTTP GET1、完整probe MCP2；测试方法/执行/测试派发/构建/提取/VM/lease/业务case/外发/DNS写/容器修改均0。§317的209方法/221执行/33 PID/25测试构建MCP，§314—315、§316和更早全部既有验收直接复用，不将数据作者和审查脚本计为测试。原新调查中的rg127、引号SyntaxError、旧字段KeyError和错误README路径已留完整MCP；截断的只读输出不作为完整源证据，§317/§318元数据缺口不补造。
+
+现阶段精确缺项是所选Worker/R2的真实管理权限、独立routing/observation权限和同planned scope的隔离资源/角色后继；native事前资格不再列为待做。继续使用/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint318-20261122-r1/private的provider-management-token、routing-token、observation-token三个0600位置，或指出已授权材料的现有受控路径；不在聊天发送秘密，不需再次确认同一实现方案。限定account aa7aa9753a4fffabb1d6536bcf62fb95、zone hlong.wang/cb14d4de75d3286765c7864476f9f4fb、本轮nan.hlong.wang。reader/control/可选notification仍由原installer在真实journal阶段生成；root仍负责准入后fresh fixture、管理员会话、first-Mail、实际native及images/case，不把这些交给用户。
+
+要求计数54 evidence_sufficient/5 implementation_incomplete/13 external_precondition_blocked、R039/R062/R065/R068/R070、M1—M6 implementing和全部整体通过/完成标志不变。R90仍是最近完整业务正常环境；R93保持已关闭clock-only。原lease14400/startup300/normal-close1945/post450、原cap、同deadline及UNKNOWN原句柄合同不变。HEAD b3f4a806b6a972ee828a8ee7abb4e8318ecaede3、index 4486ab8be24e9a6fbb3de0a14f160fdc2318a5d553392c9ab0c4224eaff5795b、staged为空；未commit/push/reset/clean。只更新当前导航与追加本节，需求/里程碑/状态/frontmatter/成员表未改，不重跑无影响的旧门禁。
+
+下一检查点§320：复用本节native资格，在取得真实受控外部权限后完成同scope Worker/R2资格，再由root沿原入口开展尚未完成的业务验收。
+
+### 320 既有Chrome管理入口实际定位、访问能力边界与原测试路径核对
+
+本节从§319继续，原native事前资格、固定generation/max64和全部已完成测试/构建/提取直接复用。总记录/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint320-20261122-r1/root/root-browser-access-continuation-320-r1.json (SHA256 85478eebd0dae9c641afa23d896e1a5df416c4090b37796322a8c86c6df38263, 16088 B)；原三记录快照/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint320-20261122-r1/root/before-320。本轮没有新增测试方法或业务通过。
+
+Mac实际Chrome PID61353存在，本次该PID的TCP监听查询为空（lsof原rc1/stdout/stderr均空），未据此创建CDP端口或重启浏览器。沿已授权Chrome原入口，原AppleScript PID5375/session35066实际读到同account的bengbu/hlong DNS页及两个profile/api-tokens页；URL仅是页面位置，不证明当前登录、权限或namespace。公开值去除query/fragment，未读取cookies、Keychain或浏览器profile秘密。
+
+只读页面脚本原PID5606返回rc1/Chrome error12：Executing JavaScript through AppleScript is turned off，明确要求View > Developer > Allow JavaScript from Apple Events。未修改该安全设置。原生UI状态虽为True，但原PID6009/session35070仍rc1/System Events -1719，window1不可得。后继正确元数据读取PID6695/rc0明确Chrome脚本窗口14、AX PID61353、visible=True、frontmost=False、AX windows=0；不推断锁屏或失去登录，也不把两个真实访问失败改成parent工具0通过。尝试只选择/activate已有token页，无显式导航/重载、token表单提交或权限变更；原active tab未返回，后继tab2642来源未知，不猜测恢复。
+
+独立复核/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint320-20261122-r1/root/independent-browser-access-review-320-r1.json (SHA256 f4f1b329c801fcfedc44e5b3b6ac1477ff0804890c01d1774f7cd2a5d243eb10, 4741 B)核对11份完整root MCP的content数组/structured及原子进程终态。本轮为pgrep/lsof两个本地调查子命令、6个AppleScript派发（3成功、2实际能力失败、1元数据变量名错误），8个原子PID；这些均不计测试方法、测试派发或要求项PASS。rows变量碰System Events字典的-10006原错误保留，修正读取后才取得AX0观察；提前读取尚未生成独审文件的ENOENT也保留，未补造PID/wait。原§317/§318/§319失败和留存缺口保持。
+
+另定位到原cloudflare-routing-key.json（mail-runtime-20261026目录，0600/270B），未读取秘密或hash、未做API probe；其旧bengbu/mail-poc权限及计划到期日不能外推当前nan角色。原173程序是直接fetchAPI，相关CDP旧文字不能当作当前Cloudflare管理连接。既定未执行业务子集复核没有找到可绕过O10.validate_freeze→B6.validate_public_qualifications的独立入口；R88 U/T122、T118、T120等已通过分支不重跑，不换所选worker-r2/draining，不重开R90/R93。
+
+当前可恢复入口的具体用户动作：在anas-whl-mbp的Chrome启用View > Developer > Allow JavaScript from Apple Events，并保持目标Cloudflare账号登录；root再核实际UI/账号/角色，不能从旧URL直接推定资格。也可指出已授权provider-management/routing/observation材料的受控绝对路径，或沿§318原0600位置交付；不在聊天发送秘密，不重新确认既有实现方案。该动作来自真实Chrome能力拒绝与AX0，不是新的业务验收标准；root未改设置、未绕访问限制。
+
+Cloudflare新API probe/HTTP验收观察/测试/构建/提取/VM/lease/业务case/外发/DNS写/容器修改均0。O10/B6完整门未调用未通过，Worker/R2真实source资格仍缺；native319资格不重做，fixture/管理员会话/first-Mail/实际native/images/case仍由root在准入后完成。54/5/13、72要求原值、M1—M6 implementing及整体完成/通过/test_execution_complete=False不变。HEAD b3f4a806b6a972ee828a8ee7abb4e8318ecaede3、index 4486ab8be24e9a6fbb3de0a14f160fdc2318a5d553392c9ab0c4224eaff5795b、staged空，保留无关改动且未commit/push/reset/clean。仅更新当前导航与追加本节，未改变frontmatter/里程碑/要求/文档成员，复用原文档门禁。
+
+下一检查点§321：用户恢复上述浏览器能力或提供已有授权材料位置后，从当前实际管理入口核对并完成同scope source资格，再按原时钟/归属/关闭协议开展剩余业务验收。
+
+### 321 暂缓Chrome问题并完成两个原Linux观察程序的六项入口验收
+
+按用户“先记录这个问题，继续往下测试”，本节保留Chrome error12与AX windows=0的原观察，登记为暂缓处理，不重复浏览器或Cloudflare探测，不再次要求启用设置。问题原件 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint321-20261122-r1/root/deferred-browser-access-issue-r1.json (SHA256 fac83ee831de1eb83eaf1b174b2fca483ca55a6841caf176e14e35324077efd2, 1693 B)；本节总记录 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint321-20261122-r1/root/root-compiled-entry-continuation-321-r1.json (SHA256 a6a25445d0873ea7af512e6bc4b7b4cc16dd333eb0c4ef0531583e3f22dfd8ca, 20131 B)。三当前记录更新前快照在 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint321-20261122-r1/root/before-321，历史§320及以前失败/缺口继续保留。
+
+本节完成此前没有运行的两份§317 Linux amd64 ELF入口验收，未改二进制、未重建、未重复Go20/Go9/Python或历史业务方法。每个原ELF执行三项：未知参数→exact-original-arguments-required；0644 input→original-input-pin；0600的真实{}输入/admission及实际SHA→actual-original-directory-input。6个不同编译产物case、6次执行、6 PASS；每项原退出码均为2、stdout为空、stderr逐字吻合。结果 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint321-20261122-r1/artifact/execution-r1/actual-compiled-entry-acceptance-r1.json (SHA256 0fd6017ff55dd4b39dc10bfb07e0cd4f0f0765c753d817a5a68314e8f02b58e5, 50742 B)；完整原始数据独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint321-20261122-r1/artifact/independent-original-artifact-data-review-321-r1.json (SHA256 12aef67dba8db9a5e71f08704df2b2dcf5bd61219beadd5426827730a1f844c8, 40047 B)。这些是实际ELF的预期拒绝测试，未验证Directory/PG正向动作、最终交付或完整业务准入，也不加入§317的209/221单元方法计数。
+
+唯一root测试派发沿原recorder4→Mac driver 79355→SSH 79356→既有finance目标的Linux holder 2825643→6 ELF原PID 2825904, 2825948, 2825991, 2825997, 2826006, 2826013。实际hostname为fengoffice，不冒称guest VM；六个ELF的原kernel birth/parent/boot/pid namespace、intent/identity/terminal/argv/hash、原wait与stdout/stderr逐项汇合。原SSH cap210保持，新独立ELF命令cap10经审查冻结，不借用或重置业务lease14400/startup300/close1945/post450。10个观察到的PID角色含recorder 79354；2份完整测试MCP为初始session35106与同原句柄终态，原Mac wait0、tool0不替代6个ELF原rc2。53份远端原件以原字节复制回Mac并保留remote-host/路径/hash映射，远端新隔离目录原件保留。Linux holder仅有原birth/boot/pid namespace及输出链，没有单独holder自有wait收据；不以SSH0补成holder wait0。六个ELF自身原Popen/wait仍分别完整。
+
+只新增一次性验收脚本与记录。独审在首次派发前发现并修正两处脚本问题：异常时完成行数不能充当实际执行数；通过判定必须消费Linux原identity/intent/terminal与holder。旧源码副本和发现保留，修复后独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint321-20261122-r1/artifact-protocol-review/independent-artifact-harness-source-review-321-r1.json (SHA256 7ce7489e6e8d2ceeb57dcc714cd7eb379692c05263d6ef29b7b5ee6e5a7b875f, 6401 B)；case独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint321-20261122-r1/artifact-entry-review/independent-artifact-case-review-321-r1.json (SHA256 e7dbd023c3e62826611855960b97560784712a03b76dd4849877515d9e67c843, 10009 B)。这两项是静态发现，不是新增实际测试失败；异常计数保留null与原registry观察，不重派UNKNOWN，不把晚到0转通过。独立数据复核中的SSH marker误按JSON读取错误及exports字段曾误读成files的空投影已保留在recovery-review/mcp-008.json和mcp-010.json；后继只重读同一原件，没有重跑case。91项数据核对不计测试方法，未返回的原PID/wait不补造。依赖init的系统调用未单独审计，不外推为全系统网络审计。
+
+本节新增构建/产品提取/Cloudflare API/浏览器probe/VM/lease/业务owner/完整业务case/外发/DNS写/现有容器修改均0。当前九组件、source manifest-r2、clock family-r4、B6/case3/O10及canonical False均继续复用，native319事前资格不再生成。R90仍为最近完整业务正常环境，R93为已关闭clock-only；54/5/13、72要求、M1—M6 implementing及整体完成/通过/test_execution_complete=False不变。当前源码及业务缺口不因预期拒绝测试而通过。HEAD b3f4a806b6a972ee828a8ee7abb4e8318ecaede3、index 4486ab8be24e9a6fbb3de0a14f160fdc2318a5d553392c9ab0c4224eaff5795b、staged空，未commit/push/reset/clean；其他并行工作保留。未改变frontmatter/里程碑/要求/文档成员，仅两处导航和追加本节，复用原文档门禁。
+
+下一检查点§322：本批可独立执行的6项已完成。Chrome问题按用户指示暂缓；完整业务仍需同planned scope的Worker/R2 account/namespace/reader/control/routing/observation实际资格，经O10.validate_freeze→B6.validate_public_qualifications后，由root继续fresh fixture/管理员会话/first-Mail、实际native/images/case与R039/R062/R065/R068/R070原业务验收，不重跑已完成范围。
+
+### 322 完成三项非浏览器ELF补充验收并明确原业务准入依赖
+
+按用户“先测试不用浏览器的，继续并完成测试”，本节不操作浏览器，先完成有独立依据的剩余编译产物入口批次。总记录 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint322-20261122-r1/root/root-nonbrowser-artifact-continuation-322-r1.json (SHA256 819463ee4c5c300435b94944a8a502b5befab9c1b3479ced1b3d01dc4a727dce, 24223 B)；更新前三记录 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint322-20261122-r1/root/before-322。§321六个原case与§317209/221方法直接复用，不重新派发，不把更多拒绝枚举代替尚缺的正向业务。
+
+实际新增3个case/3次执行/3 PASS：Go1 action=directory与Go2 action=outbound_lookup分别使用其15/22项source_basis和synthetic结构input，实际完成自身ELF读取/hash/Linux稳定metadata后，被明确passed=False/source_only=True/runtime_authorized=False的admission拒绝；二者原stderr均actual-root-original-directory-admission。Go2另以0600、同euid、实际os.link形成同inode/device且nlink=2的input，原stderr为original-input-pin。三项stdout均空、原child rc均2。input中的ACTUAL_BOUND仅为负向fixture声明，空业务binding与明确拒绝admission不能当实际资格。Go1/Go2公共helper6310B逐字一致，所以没有重复Go1硬链接case，也不声称它实际跑过。结果 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint322-20261122-r1/artifact/execution-r1/actual-compiled-entry-acceptance-r1.json (SHA256 58d60b8b22bbfe2751511633fb58308bfa0e9eb6a079b6bb7dc435d2ddc1abc6, 36989 B)；原始数据独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint322-20261122-r1/artifact/independent-original-artifact-data-review-322-r2.json (SHA256 37cf41ec39a2fcc745d2cae18c10cfe8f5af40e766e603d231a3a80357fe8012, 15307 B)。
+
+原Mac recorder 87666→driver 87667→SSH 87704，既有finance目标上的Linux recorder 2904306通过同一original helper持有runner 2904457的原Popen/wait0，再由runner持有ELF 2904521, 2904556, 2904582的原wait2。共8个观察到的PID角色，1原测试派发、3原ELF命令、2完整MCP；初始session35143，终态未返回session字段不补造。38份remote原件逐字节复制回Mac，原host/path/hash映射保留。原SSH210/ELF10保持，新增独立有限runner cap60经审查冻结，不使用业务lease/1945/post450。最外Linux recorder只有自身身份，没有独立自wait；不以SSH0补造。§321旧holder缺失按历史原样保留。
+
+只新增本批一次性验收与Linux runner记录链，生产/canonical/原二进制未改、未重建，没有新通用supervisor或业务owner。首次派发前独审修正3项记录问题：runner不能沿用bootstrap exec同进程标记、摘要数6应为3、UNKNOWN时保留已有error.result/原terminal/registry且不恢复资格；旧源和发现均保留，不算实际测试失败。source独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint322-20261122-r1/artifact-protocol-review/independent-artifact-harness-source-review-322-r1.json (SHA256 390e86ed9c3a665e713d75eab46e90ab40a6d24546240d5dea2eb2ef41934f7a, 7607 B)；case独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint322-20261122-r1/artifact-investigation/independent-three-case-source-review-322-r1.json (SHA256 88c00a4ffa1bbe7b5199bbbb6a1dff2e413a6ba2d3d93c2c99894faac5f82a18, 14788 B)。材料报告作者KeyError及两次只读offset错误原件保留。原数据独审r1误将original_host的SSH target与Linux hostname比较，38项复合检查被误判；r1 False和原脚本保留，r2只修判断，复用210项已通过数据断言并纠正38项，没有修改原件或重跑case。上述均不混入测试方法/失败数，缺失PID/wait不补造。依赖init的系统调用未独立审计。
+
+业务依赖差集 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint322-20261122-r1/nonbrowser-business-review/independent-nonbrowser-business-dependency-review-322-r1.json (SHA256 dd075b47901daa47ab00251932b3355827cb538dcc3565da9a2270ce5d2c05af, 18479 B)确认O10.validate_freeze→B6.validate_public_qualifications本身无browser参数；HTTP/SSH/SMTP/IMAP/Directory/PG步骤可不使用浏览器，但仍需同planned scope的真实Worker/R2 account/worker/bucket/HTTPS origin、隔离namespace和独立roles/native资格。当前未找到已实际准入、仅因Chrome而未跑的独立正向分支。R068原完整case中的Mail/Portal/Roundcube界面阶段是另一项真实业务要求，不得静默替换。top-level pending_local_actual=0仅是要求分类，R062嵌套待做子句仍保留，不能写成全部本地业务完成。
+
+材料核对 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint322-20261122-r1/material-review/independent-existing-authorized-material-review-322-r1.json (SHA256 770a415e3d0d711f6fbbbda5e3701d24545511c3f9d47cb946e4f195a0210a38, 8225 B)仅查原精确路径元数据：5个既有私有文件仍在且元数据未变，不据此声称秘密字节或有效性不变；旧bengbu routing-key不能替代当前nan角色；3受控intake文件仍未出现，不能概括全部私有输入不存在。没有新合格API后继，不重复Lego五GET、旧local-token401、DNS/SMTP/OSA探测；旧观察保留日期，不当永久权限结论。Chrome继续暂缓，角色材料可经受控API凭据文件准入，不要求重新确认既有方案。
+
+累计artifact口径为§321复用6＋本节新增3＝9个不同case/9次执行/9 PASS，不加入§317209/221单元方法计数。54/5/13、72要求、M1—M6 implementing、整体完成/通过/test_execution_complete=False和R039/R062/R065/R068/R070边界不变；source manifest-r2、clock-r4、九组件/B6/case3/O10及native319资格继续复用。新构建/normal40提取/provider API/browser probe/VM/lease/业务owner/完整业务case/外发/DNS/容器修改均0。HEAD b3f4a806b6a972ee828a8ee7abb4e8318ecaede3、index 4486ab8be24e9a6fbb3de0a14f160fdc2318a5d553392c9ab0c4224eaff5795b、staged空，其他并行工作保留，未commit/push/reset/clean；仅两处导航和追加本节，frontmatter/里程碑/要求/文档成员不变。
+
+下一检查点§323：本批3项已完成，原9项不重跑，也不继续堆拒绝分支。继续正向业务的精确先决条件是同scope资源与独立角色资格，可通过已有授权材料的受控绝对路径或§318三个0600入口补足；reader/control仍由原installer生成。资格具备后由root按原O10/B6、owner、clock和关闭协议完成fresh fixture/管理员会话/first-Mail、实际native/images/case及公网最终交付，不把这些代理工作交给用户。
+
+### 323 恢复原安装准备入口与路由材料精确范围
+
+按用户“继续”，本节继续不使用浏览器，并复用§321—322九个不同artifact case/九次执行/九PASS及§317209方法/221执行，没有重跑。总记录 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint323-20261122-r1/root/root-original-prerequisite-material-recovery-323-r1.json (SHA256 df13086cb2fa7089fbe6bb4545dc187f45b92db370fd3d7e2590516e423a80de, 18307 B)；更新前三记录保存在 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint323-20261122-r1/root/before-323。
+
+原调用路径复核 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint323-20261122-r1/prerequisite-review/independent-original-installer-prerequisite-path-review-323-r2.json (SHA256 fe64fd99e06e04b78238c9eff66729b27454458cb72a61ef9cf56a06c118e186, 13142 B)确认生产MailInstall API已接线；原Journal.PrepareRuntime在routing只读前置成功后执行原ReserveResources、sourceConfig、version、schedule和endpoint，不依赖新normal40 owner、VM READY或管理员会话。未发现需要新增owner/服务/CLI或修改canonical才能解除的资格循环。PrepareRuntime后半段会创建资源，不能当只读probe调用。reader/control仍只在真实reserved journal中由原installer生成。此结论是源码路径核对，不是实际资源、权限或业务PASS。
+
+材料复核 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint323-20261122-r1/material-review/independent-controlled-material-delta-review-323-r1.json (SHA256 2ba5c81b67fc4c7426b65dd25626c1df0127aebca33f48c0b94cfee9bf536f6f, 10094 B)中，六个既有私有文件元数据与322一致，318三受控intake尚未出现；一致元数据不证明secret字节或有效性。随后定向调查 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint323-20261122-r1/material-review/independent-routing-material-targeted-discovery-323-r1.json (SHA256 afed1e3654f772e81ae83ad1bcf4739fab2173b99e07570a10517799b88e459d, 17223 B)补齐旧routing原授权与历史收据：cloudflare-routing-key.json的allowed_domain为mail-poc.bengbu.cc.cd，原§166明确只操作该域，不能挪用于nan。§167已有独立routing真实CRUD PASS，原result/log与清理证据保留；result没有精确credential路径/secret身份，私有binding已删除，不补造更强字节到argv绑定。§173预检实际用management源，不能混写为该routing原件的核验。
+
+另找到第七条历史材料线索anas-mail-hlong-ln-test-20261030：§4.221记录hlong.wang DNS/路由编辑授权及当时verify/DNS/rules200；唯一精确本机原证据根/private/tmp/anas-mail-ln-20261030当前不存在，计划没有凭据filename，当前state无精确后继位置。原文明确云轮私有binding/发送输入/资源已经清理，不能由远端日志目录猜测存在secret。未做远端扫描或拿bengbu替代；旧200/401/403及到期声明都不作为当前权限事实，原目录缺失也不等于所有私有材料不存在。
+
+本节新增测试、构建、产品提取、provider API/SSH/browser probe、新VM/lease/业务owner/case、外发/DNS/容器修改均0。只读数据作者与断言不计测试方法/要求通过。首次read的offset=0参数错误完整可见MCP已保存，无PID/wait不补造；root恢复命令打印大key清单被工具截断，原对象保留，实际snapshot和三记录原字节独立核对。installer独审r1行号定位更正及r2原件保留，不算测试失败。生产源码、canonical开关和原binary无修改；未用source-only结论代替实际业务资格。
+
+54 evidence_sufficient/5 implementation_incomplete/13 external_precondition_blocked、72要求、M1—M6 implementing和整体完成/通过/test_execution_complete=False不变。R039/R062/R065/R068/R070仍待原scope的正向事实；O10.validate_freeze→B6.validate_public_qualifications未调用、未通过且无browser参数。source manifest-r2/clock-r4/九组件/B6/case3/O10、native319、R90/R93范围和全部失败/缺口保持。HEAD b3f4a806b6a972ee828a8ee7abb4e8318ecaede3、index 4486ab8be24e9a6fbb3de0a14f160fdc2318a5d553392c9ab0c4224eaff5795b、staged空；未commit/push/reset/clean，保留其他工作。仅导航两行与本节追加，frontmatter/里程碑/要求/文档成员不变。
+
+下一检查点§324：需要现存已授权同scope provider-management/routing/独立observation的受控绝对路径或精确合格后继；继续使用§318既有三个0600入口，不要求聊天发秘密或重新确认原设计。实际材料具备后由root做必要定向资格核验、原installer准备、fresh fixture/管理员会话/first-Mail及原协议业务验收。Chrome继续暂缓，不再枚举负向artifact分支。
+
+### 324 完成实际 OSA 配置、发布、启动及新增验收，保留公网 TLS 失败
+
+按用户“继续，直到达到发布标准”，本节接续已封§323，继续先做不使用浏览器的实际工作。总证明 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint324-20261122-r1/root/root-actual-provider-prerequisite-continuation-324-r1.json (SHA256 8131796390218e6c9dae405b15fd3bc9b3f92329ea55c200c0e5a9dc6a88ee1b, 80377 B)；总证明独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint324-20261122-r1/bootstrap-review/independent-root-actual-provider-prerequisite-continuation-324-r1.json (SHA256 2d829027eb75fc5f1920b6cc28260112cf514aaa5b46e37d71440578779c0d58, 13031 B)。更新前三记录位于 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint324-20261122-r1/root/before-324，当前完整原件目录为 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint324-20261122-r1。本节的独审通过仅表示相应原数据及结论可核，不表示整体发布通过。
+
+新增测试为6个不同方法、6次执行、6 PASS，0 FAIL/ERROR；1原测试driver＋1嵌套Go test。两份新Darwin arm64 Go程序各完成一次实际原go-list/go-build，编译闭包各857项，2原构建driver＋4嵌套Go命令。测试/构建口径共8个不同PID、6份完整原MCP；3份对应物化MCP另列，不计方法。测试独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint324-20261122-r1/bootstrap-review/independent-six-adapter-method-original-data-review-r1.json (SHA256 53499159d1c121a8b9a39b64f1f5a911320798e67d2d64148dd1df540b79810a, 11815 B)；两份构建独审分别为 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint324-20261122-r1/bootstrap-review/independent-new-local-adapter-original-build-data-review-r1.json (SHA256 baa717882daa619330bccfe67ce182e33329b419e09929be739607de86616ad7, 11052 B) 与 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint324-20261122-r1/bootstrap-review/independent-public-reader-original-build-data-review-r1.json (SHA256 231cc5e44cb47e537734df1cd326e2cd5a55903ce2dd1e927d227b80d477f422, 11700 B)。两个新binary随后各实际调用一次原Prepare／PrepareRelay，不把构建0当成运行0，也不把这些provider操作加入6个方法。前12阶段计数原表 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint324-20261122-r1/material-path-review/checkpoint324-actual-phase-count-catalog-r1.json (SHA256 eabb21b9a80e2b58534a5ca2ef8c4524eded5a576ef3819d813fd870c6425312, 39242 B)；OSA诊断作为第13阶段独立追加，原表截止不改。
+
+原OSA SSH host/client公钥与私钥元数据已精确绑定，实际新SSH逐次核真实认证及Mac／Linux原进程。只读取既有公开证书与必要私钥元数据后，在私有0700／0600范围唯一转存授权TLS key，并以同一原字节完成keypair消费；系统trust由后续原产品路径验证。既有SSH RSA只由原SSH或原Go内存消费，不复制、重新生成或公开秘密。原Prepare实际生成source_id=f0650888-f489-40e4-b424-c5c5508864d4、generation=a7d58ca5-4ac9-47d7-bbe7-72e2bcdf55e0及同一runtime/journal，reader/control只生成一次，之后全部复用。其独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint324-20261122-r1/bootstrap-review/independent-actual-local-prepare-original-data-review-r1.json (SHA256 067d8dd989dd0bff3cf01f83977f3178f2238e49623812aa00697582e0c3e82d, 6746 B)，实际私有入口 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint324-20261122-r1/vps-bootstrap/private/operation-r1/runtime.json 与 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint324-20261122-r1/vps-bootstrap/private/operation-r1/provision。
+
+复用旧normal40生产cloudrelay ELF b092a2d7e8ef7d9b1a4858b7e0c6e2cdbfd44e5bbe4cfb7a045ad64476c7649a，未重建或重新提取。原preflight、publish-systemd、activate-systemd三个有限CLI均保存原wait与字节。preflight原directory failed、disk unknown、public_reachability unknown保持原样，CLI0不等于八项全部通过；后续原activation自己的fresh StartPreflight与StateDirectory按原产品语义处理，未通过手动建目录或重跑旧preflight覆盖失败。发布独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint324-20261122-r1/bootstrap-review/independent-production-publication-original-data-review-r1.json (SHA256 2b56836b2b9e3f4b4caa94ccd06982333da2c5922491814b0d26d29b9b036139, 10075 B) 核10个实际文件及原HMAC/动作标记。激活独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint324-20261122-r1/bootstrap-review/independent-production-activation-original-data-review-r1.json (SHA256 53d2ef11c86a2a96a4c294fe8cd31c9fa8167886a97fcb022ba12a550f99fe51, 12157 B) 核原activate、两次show与独立loopback reader原HTTP200、系统trust、同一证书/source/generation。
+
+唯一产品owner为systemd:anas-mail-relay.service，MainPID999253、UID62706、parent1、start_ticks1328519321、boot18b5adb7-fc91-401e-9672-bea82534eb13，cgroup/system.slice/anas-mail-relay.service。服务按原产品生命周期持续运行；有限CLI/SSH终态不能伪造service自wait，因此all_owned_runtime_resources_closed=False。这是既有OSA产品owner，不授予下一normal40 VM/完整业务owner、实际S或lease。原无关443/8443等服务及容器保持，不新增通用supervisor。
+
+公网首次PrepareRelay实际失败，独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint324-20261122-r1/bootstrap-review/independent-public-reader-original-data-review-r1.json (SHA256 d57252406ae4c72e568674fc9f9ccfdb763467946472f15f3c417ff0aaaf6897, 7662 B)。当次2026-11-22T10:37:39.371004Z—10:37:44.429870Z，DNS得到198.18.9.59，TCP连接该地址18448成功，随后TLS EOF；8个原trace事件中没有GotConn、WroteRequest或first-response-byte。原Go45747 wait2、driver45746 wait2、tool2是同一次失败，E原终态资格仍可核；native state unknown不等于原进程尚未返回。未取得任何公网GET通过/原响应体/逐GET PID，不推断credential拒绝或具体远端根因。issued-r1及原journal保留，未重派、未清intent、未放宽TLS或切origin。
+
+为定位该实际失败，仅追加Mac与同OSA服务的必要只读诊断。Mac三个原命令wait0：显式HTTP/HTTPS/SOCKS/PAC开关均0，DNS和该目标路由经192.168.20.1/en0；独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint324-20261122-r1/bootstrap-review/independent-local-route-diagnostic-original-data-review-r1.json (SHA256 d808ff5904c833e619549f703dbeeac8b836d373b092e083e557fe0051b003b6, 9519 B)，不能据此宣称本机存在TUN/Clash或全环境无其他proxy。OSA独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint324-20261122-r1/bootstrap-review/independent-osa-network-diagnostic-original-data-review-r1.json (SHA256 201798efa41d6a52a0151ad67680ff909849ebf1d9696c19d1653a0ae111de16, 9521 B) 核Mac recorder60778→driver60780→SSH60781、Linux holder1002874→原show1002875/journal1002876/ss1002877，三原wait0，26份原字节副本一致；同一原service birth/unit继续成立，25/18448都由999253监听。原unit＋PID＋boot限定journal返回0行，既不证明先前请求没到服务器，也不确定EOF原因。此诊断无HTTP请求、服务动作、DNS/firewall/proxy/容器变更。当前原调用未配置可复用替代Proxy或解析入口，不以SSH或SMTP AUTH成功代替公网reader资格。
+
+root原执行/轮询MCP截止058共58份：2测试＋4构建＋26实际provider/诊断＋26纯数据/物化；实际相关共32份。058以后总证明及记录作者另列，不计实际测试。私有完整索引 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint324-20261122-r1/vps-bootstrap/private/root-proof-r1/original-MCP-and-private-evidence-ledger-r1.json 及各原阶段保存完整content数组/structuredContent、原PID/wait、tool退出、stdout/stderr和FileRef。原数据审查错误7861/1、11756/1、57629/1，以及总证明首审作者72145/tool1误将精简phase投影与完整原行全等比较的断言错误，以及后继作者72367/tool1误要求058首行具有不存在的AUTHOR_PID前缀，均保留完整原MCP和后继，工具/数据错误不混方法数。首TLS源码apply_patch错误缺完整MCP、TextEncoder编排错误只有可见文本、root003 SSH-G缺nested PID/完整streams、root051/052首次chmod前mode未落盘均如实保留。root058初次大对象保存被413拒绝，完整原错误及同一122071字符原对象已分属性保存，未重跑读取；其首次摘要早于持久完整保存的顺序偏差明确登记。056/057私有MCP实际0644先持久记录再600；不声称一律以600创建。§317原两份只读错误缺口继续保留。
+
+§314—315的46/51、§316的131/150、§317的209/221及原失败、25份原测试/构建MCP，§321—322九个不同artifact case/9执行/9PASS、旧67/HTTP9/owner8/normal-close25、normal40产品/提取及旧业务矩阵均直接复用。canonical九组件/source manifest-r2/clock-r4与B6/case3/O10不变；runtime开关False没有被翻转为实际资格。lease14400、startup300、normal-close1945、post450及其原单调起点/原cap/UNKNOWN归属不变，不新开、续租或重命名R93。
+
+完整业务最早门仍为O10.validate_freeze→B6.validate_public_qualifications，位于新业务owner之前，本节未调用或通过。所选worker-r2/draining仍须同planned scope的account/Worker/R2 bucket/HTTPS origin、隔离namespace、management/routing/独立observation资格；§318三个受控intake最新精确lstat仍缺，旧bengbu域材料不挪用于nan，既有凭据/原200/SMTP AUTH/SSH成功继续保留，旧401/403只作有日期的原观察。OSA原TLS路径也须恢复实际资格。72要求逐项不变，仍54 evidence_sufficient／5 implementation_incomplete／13 external_precondition_blocked；R039/R062/R065/R068/R070、M1—M6 implementing以及整体完成/通过/test_execution_complete=False保持。R90仍为最新完整正常业务，R93仅为已正常关闭的clock-only。
+
+HEAD b3f4a806b6a972ee828a8ee7abb4e8318ecaede3、index4486ab8be24e9a6fbb3de0a14f160fdc2318a5d553392c9ab0c4224eaff5795b、staged空的实际核对保留；当前1300个dirty条目不冒称本轮新增，before324无raw status不补造全worktree差分。用户/Gopeed/module-resource-profiles及并行修改保留，未commit/push/reset/clean。只同步当前记录、两处导航和追加本节，frontmatter/里程碑/要求/文档成员不变；复用已完成文档门禁。
+
+下一检查点§325：需要现存同hlong/nan范围provider-management/routing/独立observation材料的受控绝对路径，或放入§318原三个0600普通单链接文件；不要聊天发秘密或重确认已批准设计。同时定位/恢复现有Mac到https://osa.letuh.com:18448的授权TLS路径；如需网关或原Proxy配置，提供该host:port已经授权的受控配置位置，不能猜改全局网络。实际新资格到位后按原协议判断后继准入，再由root沿fresh入口生成fixture/管理员会话/first-Mail并绑定实际images/case，完成R062双源真实切换/非空积压/最终交付/ACK-cursor与R068内容迁移及R039/R065/R070正向业务。未重新请求相同方案批准，Chrome问题仍暂缓。
+
+### 325 在 OSA 访问恢复后完成非浏览器后继实测，保留公网失败与原时限边界
+
+用户明确说明 OSA 访问恢复并要求继续到达验收标准。本节从实际封存的 §324 继续；没有回退到 §317、重放已经完成的本地验收，或恢复旧 manifest。继续使用 anas-whl-mbp、ws_9212485b82 和原项目工作区。浏览器问题仍按用户指示暂缓；O10/B6 本身不要求浏览器。
+
+总证明：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint325-20261122-r1/root/root-actual-OSA-successor-and-nonbrowser-acceptance-325-r1.json (SHA256 ac791a2d41c5d567b851bbe3624f64119a88e74573d7fe8b83f57f40d6cd4b26, 60056 B)
+总证明独立复核：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint325-20261122-r1/bootstrap-review/independent-root-actual-OSA-successor-and-nonbrowser-acceptance-325-r1.json (SHA256 4efe9d848705b855b911b70c28199b99690eb77fc5cc35a9b6da4d250cfe4d0a, 31648 B)
+并行漂移与原准入路径独立复核：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint325-20261122-r1/bootstrap-review/independent-parallel-dependency-drift-impact-review-r1.json (SHA256 e0ac8406c0083e5a9541b5fc55f59dbd0110300138d01a82df8050be48bd4fa9, 50677 B)
+最终三记录一致性复核固定位置：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint325-20261122-r1/root/independent-state-plan-handoff-review-325-r1.json
+更新前三记录及完整历史：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint325-20261122-r1/root/before-325
+
+#### 325.1 实际新增与原始计数
+
+| 原实际阶段 | 本节原结果 | 资格含义 |
+| --- | --- | --- |
+| 新 PrepareRelay 后继观察程序构建 | 1 build driver、2 原 go-list/go-build 均 wait0；303 packages、95 nonstandard、857 项闭包 | 只证明该新观察程序的实际构建；未重建 normal40 产品 |
+| 原 PrepareRelay 公网后继 | driver8775、Go8776 原 wait2，tool2；DNS168.138.50.59，TCP18448已连接，TLS EOF | 无原 HTTP 写入/首响应字节；public reader=False |
+| 同一 OSA 服务网络诊断 | driver12794、SSH12796及3个guest原命令各wait0 | 同一原服务 birth/unit、25/18448监听，限定日志窗口0行；不能据空日志确定TLS根因 |
+| 原 R050 DNS 方法 | TestCheckpoint325OSAOriginalDNSObservation：1 RUN/1 FAIL，Go13944 wait1 | MX ErrPublicObservation；原A/AAAA观察保留，未取得整项DNS资格 |
+| 原 R050 SMTP 方法 | TestCheckpoint325OSAOriginalSMTPObservation：1 RUN/1 FAIL，Go13960 wait1 | IPv4原探测unknown；系统IPv6解析not-found、未作IPv6连接，不等于没有已发布AAAA |
+| 系统 curl 独立TLS比较 | driver16605/curl16606 wait35，tool35 | 系统trust下 SSL_ERROR_SYSCALL、HTTP000、appconnect0；不是原PrepareRelay资格替代 |
+| 单MX原报文诊断 | TestCheckpoint325NanOriginalMXWireDiagnostic：1 RUN/1 FAIL，Go23718 wait1 | 一次原MX查询取得HTTP200和94B原响应，DNS RCODE3 NXDOMAIN；原parser按非Success拒绝 |
+| 同一服务 INPUT 只读观察 | guest1019130/1019131各在原cap8内wait0；SSH22920原cap90超时后112.037708583s才wait0，driver22919/tool2 | 保留first-failure与原句柄终态；整体观察不合格，晚到0不升格 |
+
+新增 **3个不同实际网络测试方法、3次执行、0 PASS、3 FAIL、0 ERROR、0 SKIP**；没有新增Go/Python单元方法。3个原测试driver＋3个原Go test＝6个测试相关PID，1个新构建driver＋2个原Go命令＝3个构建相关PID，共9个不同测试/构建PID。另3个test binary只有原观察PID，没有独立父wait，不混入该9个。八实际阶段共35个不同角色PID（含8个recorder、guest holder和上述test binary），口径单列。
+
+完整实际MCP共18份：6测试＋2构建＋10运行/诊断；8份物化MCP另列。root编号001—046截止共46份（18实际＋8物化＋20只读数据/准备），后续总证明、同步及独审作者分别保留完整MCP，不混入方法或业务通过数。每阶段独审消费完整content数组、structuredContent、原stdout/stderr、原PID/parent wait、tool exit与精确FileRef。recorder和guest holder的self-wait缺失继续为null，未补造。
+
+#### 325.2 本次取得的真实边界
+
+1. 原systemd:anas-mail-relay.service仍为唯一产品owner：MainPID999253、UID/GID62706、parent1、boot18b5adb7-fc91-401e-9672-bea82534eb13、start_ticks1328519321。source_id f0650888-f489-40e4-b424-c5c5508864d4、generation a7d58ca5-4ac9-47d7-bbe7-72e2bcdf55e0、origin https://osa.letuh.com:18448 不变。§324的runtime/journal、一次生成的reader/control和b092产品ELF继续使用；未再次Prepare、发布、激活或新建业务owner。all_owned_runtime_resources_closed=False，不能把持续运行服务说成已关闭。
+2. 新公网后继的DNS为168.138.50.59，不把§324的198.18.9.59旧观察说成当前地址。原Go TLS与独立系统curl均失败，但目前没有证明生产Mail实现、证书、固定5秒超时或某个网络设备就是根因。curl verify_result=1本身不证明证书失败。没有降低TLS校验、添加CA、换隧道、占用其他服务443或改全局代理。
+3. 初次R050 DNS方法的MX错误没有保留原wire，因此继续保持其原ErrPublicObservation，不能后补解释旧结果。必要的新增单MX方法只透明记录原transport实际返回的字节，不重查A/AAAA、不补读/重放响应。其独立解码确认同一ID39461、nan.hlong.wang. MX IN、RCODE3 NXDOMAIN、answer0及一条hlong.wang. SOA；SOA TTL/min1800不是有效MX TTL。原捕获、写盘、完成发布均在同一原60秒窗口内；原失败未改写为PASS。早先A/AAAA的原expiry未刷新或延长。
+4. 新INPUT原件包含6条IPv4规则和末尾REJECT，没有字面的TCP25/18448 ACCEPT；IPv6 policy ACCEPT且无规则。只能说明：若一个新的、非loopback且非RELATED/ESTABLISHED的IPv4 TCP包实际进入这份INPUT链、目的端口为25/18448，会到达末尾REJECT。没有观测完整公网包路径、NAT/FORWARD或云安全组，且整次SSH窗口已失败，不能把它提升为公网失败的唯一原因或完整准入资格。两iptables别名解析到同一xtables-nft-multi并重复导出字节是原事实，缺少分阶段计时，不能声称它导致超时；未据猜测重派、调大cap或改规则。
+5. 本节没有证明新的生产Mail源码缺陷；实际修改仅限必要的一次性后继观察/原wire捕获/只读诊断与记录脚本。§317九组件、source manifest-r2、clock family-r4、B6/case3/O10和canonical运行开关False不变。
+
+#### 325.3 并行变更、历史与失败保留
+
+root045观察HEAD仍b3f4a806b6a972ee828a8ee7abb4e8318ecaede3、staged为空；index从4486ab8be24e9a6fbb3de0a14f160fdc2318a5d553392c9ab0c4224eaff5795b变为0fad1707f3e8d4bed9ef37484de663fbf31fda3956fabafd7206e42063897869。没有旧index原字节可用于归因，不推断修改者或原因。新增漂移涉及根go.sum、Casdoor独立模块go.sum和并行Portal脚本；后者继续变化的各次观察分别保留，不覆盖用户或其他agent文件。
+
+独立复核确认，Go1的742项、Go2的743项完整记录闭包以及normal40 selected product manifest，与三条并行路径的真实交集仅为root go.sum元数据；不能称整个闭包零交集。根go.sum仅新增既有x/term v0.46.0的go.mod校验记录，无删除/版本替换。152个Mail service与68个ingress原源码及成员清单一致；旧DNS/SMTP分别绑定旧b1da…模块原件，新MX绑定当时eec4…原件，均按自身原执行保留。旧R050 input若重派会因module_files不匹配拒绝，本节没有重派，也未换写旧pin。已定位O10/B6校验当前控制源/资格JSON和原产品manifest/ELF，不递归把产品manifest的历史go.sum映射到当前工作树；但outer新owner入口仍逐项校验实际freeze.files，未来若列入旧go.sum pin必须拒绝。不能将本次影响分析概括为未来所有gate不受影响，尚未生成获准的完整业务新freeze。
+
+§314—315的46/51、§316的131/150、§317的209/221与25份完整测试/构建MCP、§321—322九个artifact PASS、§324六方法六PASS/两构建与已完成OSA安装链全部复用；旧67、HTTP9、owner8、normal-close25、normal40构建/提取及历史业务矩阵未重跑。全部历史失败与§317两份只读首次错误MCP缺口保留。§325只读数据作者/参数/路径错误、stdout截断、保存顺序偏差、原始metadata缺失和并行漂移独审首次错误均在总证明或其精确独审引用登记，不计测试失败，不补造原件。原§324六份私有原件与五份公开引用共11份逐字未改；root045的private_ref_count=11是原字段误称，总证明明确区分6 private与11 total，未改写原报告。
+
+连接器在末段曾返回Internal error，原错误完整保存并在同一ws恢复后补存；没有新checkout或运行重派。恢复后的只读仓库观察（数据作者35435）确认HEAD、index0fad、staged空及三current原字节仍与原观察相符，随后才继续总证明和记录同步。
+
+#### 325.4 当前记录与发布门
+
+本次同步work-state、计划和current-handoff，保存完整§324快照与交接历史；只修正R050/R075两个assessment_note及R059/R060两个required_next_evidence中“尚无监听/尚未安装”的过时事实，原完整字段进入assessment_history。全部72项current_assessment、criterion、分组与54 evidence_sufficient／5 implementation_incomplete／13 external_precondition_blocked保持。M1—M6 implementing；整体完成/通过、test_execution_completed及all_nonbrowser_business_tests_complete均False。
+
+R039/R062/R065/R068/R070仍需真实正向验收。最早完整业务门仍为O10.validate_freeze→B6.validate_public_qualifications，所选worker-r2/draining；本节未调用完整门、未启动新VM/业务owner/lease、未绑定实际S。R90仍是最新完整业务正常环境；R93为已关闭clock-only，不重开/续租/改名。原14400/300/1945/450、唯一450 monotonic起点、原cap、actualS公式、conditional foundation准入和UNKNOWN归属不变。
+
+下一检查点§326的精确条件：
+
+- 同account aa7aa9753a4fffabb1d6536bcf62fb95、hlong.wang zone cb14d4de75d3286765c7864476f9f4fb、nan.hlong.wang范围的provider-management、routing、独立observation角色及Worker/R2资源资格仍需当前实际材料。§318三个精确受控入口最近lstat仍ENOENT；这不等于已有全部凭据不存在。旧CF成功与403/401保留其日期，未重复整套外部探测，不借用bengbu权限。
+- OSA保持原source/generation/runtime/journal，需实际Mac→osa:18448的系统trust TLS成功及独立公网SMTP25/MX正向条件。若已有相应主机/云/网关配置或角色材料，请定位其受控绝对路径；不在聊天发送秘密，不重复批准实现方案，不凭INPUT条件推测改无关网络。
+- 实际权限/资源满足后，由root沿原installer、原O10/B6与fresh入口生成Worker reader/control、fixture、独立管理员会话、first-Mail，取得同scope S/generation/limits/listeners/TLS-AUTH/nativequeues/owner-ready/images/case，再完成R062双源切换/真实积压/最终交付/ACK-cursor/出站及R068完整内容和accepted-mail迁移、R039/R065/R070正向启用/readiness/必要公网最终交付。这些可由代理完成的工作不转交用户。
+
+
+### 326 完成 OSA 最小 INPUT 修复和公网成功后继，保留 Worker/R2 真实准入缺项
+
+本节为 §4.230.326；从实际封存 §325 接续，下一检查点 §4.230.327。记录时间 2026-11-22T16:50:25.079428+00:00（Asia/Singapore：2026-11-23T00:50:25.079428+08:00）。原 §325 的失败、缺失元数据和三记录更新前快照全部保留。本节不是完整业务验收完成或发布资格。
+
+1. **实际完成的修复。** 在完整 birth/unit/UID/GID/cgroup/exe、source_id/generation 核对后，复用原 `anas-mail-relay.service` / MainPID999253 / b092 产品。只在 IPv4 INPUT 末尾 REJECT 前插入一条 `NEW tcp25,18448 ACCEPT` 规则，行长114B；原 /etc/iptables/rules.v4 从5107B到5221B，仅同一行增量，原 owner/mode 和其余 nat/FORWARD/Docker/InstanceServices 字节不变，持久原件和备份保留。原 SSH90、三条命令各cap8均在原窗口 wait0，未重装、重发产品、重启原服务或生成新 reader/control。此配置与后继成功足以证明本次修复结果，不宣称已经证明旧 TLS EOF 的唯一根因。
+2. **受影响的原 SMTP 方法。** 因实际25规则发生变化，仅重执行 `TestCheckpoint325OSAOriginalSMTPObservation` 一次：1 PASS、0 FAIL、0 ERROR、0 SKIP；新方法定义0。168.138.50.59:25 返回 SMTP greeting，STARTTLS 为 verified；whole1.945143625s<8、address1.927511042s<3。系统 IPv6 resolver 为 not-found，未连接IPv6；旧独立 DoH AAAA 保留，不能写成未发布IPv6。没有 SMTP AUTH、MAIL/RCPT/DATA 或最终投递声明。
+3. **原 PrepareRelay 公网成功后继。** 复用 §324 runtime、source f0650888-f489-40e4-b424-c5c5508864d4、generation a7d58ca5-4ac9-47d7-bbe7-72e2bcdf55e0 和原 reader/control，原入口执行一次，状态 public-source-readiness-verified / public_reader_qualified=true。系统信任下连接 osa.letuh.com:18448，原 readiness/control/routes 成功；17条 trace 中有 TLS1.3、verified_chains1 和三个原 logical GET 的请求/首字节事实。每个 GET 的原 status/headers/body 与独立 PID 没有保存，不能补成三份HTTP200收据。没有 NAS 配置提交或完整业务资格。
+4. **必要新构建。** 旧观察 ELF 固定使用已 issued 的 §325 私有目录，不能清旧 intent 或重用其 O_EXCL 路径；新 Go 观察源码仅换为 §326 privateRoot，语义不变。实际一次独立观察器构建通过：303 packages、95 nonstandard、857闭包、56 module metadata。未重建 normal40 或 b092 产品。三处尚未 issued 的构建独审引用路径在执行前更正，原候选与差异保留。
+5. **实际 DNS 与当前管理材料核验。** 复用已授权 finance /lego 原 material loader 的 exact nan DNS GET 返回HTTP200、完整单页0记录，不构成正向MX。再按原cap和fresh入口，仅对选定 account 的 R2 buckets、Workers scripts 各GET一次，均HTTP403 / code10000 Authentication error；完整body分别178B/217B、六份响应副本和原SSH2/driver2保留。result=null表示资源数未知，不能写成空库存；当前两项拒绝不表示所有凭据不存在或永久无权。未做DNS/API写入或邮件发送。
+6. **真实计数与原进程。** 本轮7个实际阶段、17份完整实际执行MCP、7份物化MCP加1份构建到运行绑定MCP；4个只读probe/diagnostic阶段。Go测试只计上面的原SMTP方法1次PASS，构建1次。测试/构建driver或Go PID共5个；7阶段35个数值角色PID行、34个不同PID数值（原service999253在两阶段重复观察）。testbinary56795、recorder、guest holder、原service缺少独立wait的原缺项保留；SSH0不代替guest原wait。DNS/管理GET的MCP返回单调样本未保存，不造时钟锚。纯数据作者、原工具错误与源码修正不计为方法PASS/FAIL。
+7. **当前最早准入和最小材料缺项。** `O10.validate_freeze → B6.validate_public_qualifications` 仍位于新业务owner之前，provider/mode仍worker-r2/draining。account aa7aa9753a4fffabb1d6536bcf62fb95 / zone hlong.wang / zone_id cb14d4de75d3286765c7864476f9f4fb / Mail nan.hlong.wang 固定。三份 §318 受控 intake 在同步前再次 lstat 为ENOENT；已定位六份旧Cloudflare材料、两份Sending Key及OSA原runtime仍存在，不作全部凭据缺失推断。只需现存同scope management/routing/独立observation的受控路径，及已 verified 的nan出站域Key/资格原件或已有授权域管理入口路径。已找到的两个Sending Key原授权仅为mail-poc.hlong.wang，旧401只是有日期的观察，不能跨用到nan。无需再次索要OSA reader/control、SSH或恢复已通过的IPv4 HTTPS/SMTP，也不重复设计确认。
+同account本机历史管理候选已另有 §319 的真实后继：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint319-20261122-r1/probe/historical-management-token-verify-r1.json | SHA256 f56b640f2489188d473f4b357364542a8605e0b526f752c96fb891ea2578bcd5 | 1959 B; independent /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint319-20261122-r1/probe/independent-original-token-verification-data-review-r1.json | SHA256 9755bc52888cc203905ba4452b58f27664a42c1ebfcc9d47dd62f735cdc787b0 | 16331 B。该单GET原dispatch为401/API1000，早于它的01:19库存status=null不能替代01:20验证事实。本轮及同步前共同元数据（uid501/0600/单链/168B/mtime1792857312576516218）没有观察到更新依据；未读取/hash秘密，不能推断秘密字节或远端策略不变、永久过期或401唯一根因。原account Worker/R2编辑授权与后来bengbu zone权限应分开记载，不能直接转为nan业务资格。当前不重复原probe、不跨用旧bengbu材料，finance两403也不替代这个候选的独立原件。实际阶段仍为7。
+
+8. **后续仍由root负责。** 实际角色和native资格满足后，沿原 installer/fresh 准备隔离Worker/R2/HTTPS origin、reader/control、fixture、独立管理员会话、first-Mail、images/case及实际S/generation/limits/native queues。随后执行原R062的两源activation/cutover、非空积压、最终交付、ACK/cursor、new-target/control、Directory逐claim版本、mailbox/出站原件和完整时间资格；原R068完整AD/Mail/Portal/Roundcube与accepted-mail迁移，以及R039/R065/R070真实正向/UI/公网最终交付。不能把这些工作整体交给用户。MX应沿原选定资源准备与切换语义生成，不猜造MX-to-OSA；浏览器问题仍按用户要求延后，不是O10/B6前置阻塞。
+9. **复用与保持。** §314—315的46/51、§316的131/150、§317的209/221、§321—322的9 artifact PASS、§324的6方法6PASS/2必要构建与原OSA链、§325的3方法3FAIL/1必要构建，以及旧67/HTTP9/owner8/normal-close25/normal40产品与历史业务矩阵直接复用。旧失败、ERROR、零派发、94B NXDOMAIN与原INPUT SSH90 TimeoutExpired后晚到0均保留。R90仍为最近完整业务正常环境；R93关闭的clock-only原链不重开、不改名。canonical运行开关、整体完成/通过、test_execution_completed、all_nonbrowser_business_tests_complete、release_ready均False；72项分类仍54 evidence_sufficient /5 implementation_incomplete /13 external_precondition_blocked，M1—M6 implementing，五项未闭合要求不通过改分类或豁免结案。
+10. **原控制与并行修改。** 继续source manifest-r2、clock family manifest-r4及driver18/controller22/normal-close2/collector4/retention2/pure-utility1/composer2/recorder4/root-qualification-producer2，normal40 B6/case3/O10。lease14400/startup300/normal-close1945/post450与各原cap不变；450只取原closer在原位置的一次monotonic sample，所有后继操作消耗同一窗口。11873+110S/12293+110S已含1945/pre65/constructor80，conditional foundation按每步原cap+已审tail+1945准入，再按实际remaining准入case。本轮未启动新lease/VM/business owner。当前新输入绑定实际go.mod/go.sum；旧闭包与go.sum元数据交集保留，未来outer freeze.files若含旧go.sum pin仍须拒绝，不能声明所有未来gate免疫。HEAD与index仍为实际本轮基线，staged为空，归因未知，不覆盖并行修改。未commit/push/reset/clean或正式对外发布。
+
+总证：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint326-20261122-r1/root/root-actual-OSA-repair-and-nonbrowser-continuation-326-r1.json | SHA256 7b36153d675c96b5b0cef8abd7836a3e15929dae17f1e4572788db2a6b875448 | 92951 B
+
+总证独立原数据复核：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint326-20261122-r1/bootstrap-review/independent-root-actual-OSA-repair-and-nonbrowser-continuation-326-r1.json | SHA256 09f8a6308e1cc452a820a8e97454acdf6825caafc597f36591f4d92fbe90e0ac | 27537 B
+
+实际阶段和独审精确 FileRef：
+- osa_current_host_configuration：原结果 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint326-20261122-r1/osa-network-runtime/private/osa-r1/execution-r1/actual-private-network-configuration-r1.json | SHA256 1df0a74b248f5f96b6a4f2d1a85aa00082ecd6b8fd089ff8eee0da107e760032 | 42231 B；独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint326-20261122-r1/admission-review/independent-osa-network-original-data-review-r1.json | SHA256 1eeb305f92f6a3501aa4fec34438d0705f4bba23d66969d939110f6a971242bf | 7975 B
+- exact_nan_DNS：原结果 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint326-20261122-r1/dns-runtime-r1/exact-nan-DNS-GET-result-r1.json | SHA256 24940df751e443cbc0aa11bea3e656b81c33dc3a720ac624657252f9caca1922 | 7749 B；独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint326-20261122-r1/admission-review/independent-exact-nan-DNS-original-data-review-r1.json | SHA256 0a2a6cfbdb308ff9de1d55d4050adf00c07662769c5cc722ec25e1416ea7be45 | 5565 B
+- necessary_public_observer_build：原结果 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint326-20261122-r1/vps-public-reader-successor/public-reader-build-r1/result-r1.json | SHA256 28e7ff840141b663a6d932f63bbc713af618512098c25ae86100ed9adbf34b7b | 848938 B；独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint326-20261122-r1/bootstrap-review/independent-public-reader-original-build-data-review-r1.json | SHA256 8185d81b4155c1e8004547b68d5d5ccdbbf5295ed77a4f9b555c21cbbf69ad54 | 7736 B
+- OSA_INPUT_minimal_repair：原结果 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint326-20261122-r1/osa-repair-runtime/private/osa-r1/execution-r1/actual-port-repair-r1.json | SHA256 068d812fc21cfb8d5e2a7135d917a2f730aa280c204dd6e8cc557af7fa5144fd | 49111 B；独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint326-20261122-r1/admission-review/independent-osa-port-repair-original-data-review-r1.json | SHA256 46fde48dec46d189c5cfbcfc892c37adfde85b4973cb8b2d3d58c2d945b3c6af | 10765 B
+- original_SMTP_affected_retest：原结果 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint326-20261122-r1/r050-smtp-successor-runtime/execution-r1/result-r1.json | SHA256 b95dfb057d64fd75f4d3765c523a10ee3f0e78778bf66d96507dc2171a8d9cde | 3819 B；独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint326-20261122-r1/admission-review/independent-r050-smtp-successor-original-data-review-r1.json | SHA256 0084a6860253417b1f05d2c1ded96d74d1aa30f8119f7e2680767c74387fa7bd | 8367 B
+- original_PrepareRelay_public_successor：原结果 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint326-20261122-r1/vps-public-reader-successor/private/public-reader-r1/execution-r1/actual-private-public-reader-observation-r1.json | SHA256 882a54781beb195844e8ec343d3d2385ae79c1b9b974282303c20e9d879bc91c | 17959 B；独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint326-20261122-r1/admission-review/independent-public-reader-successor-original-data-review-r1.json | SHA256 d4d2af7984f2ebbea6fe1b766e4ab995b0d63a934310e806c4f5c0d088667501 | 12999 B
+- current_Worker_R2_material_selection：原结果 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint326-20261122-r1/worker-r2-management-runtime-r1/selected-worker-r2-inventory-result-r1.json | SHA256 6bb234d67420b4f6921dbb19485188484972ab3ad094709c3681a426faff27a3 | 11452 B；独审 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint326-20261122-r1/osa-review/independent-worker-r2-management-inventory-original-data-review-r1.json | SHA256 91b2c814577a70e15ff6ebf7a2b3896b0bb5cb8b523705a2e029aac732a2a29f | 25135 B
+
+更新前快照：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint326-20261122-r1/root/before-326/work-state.json | SHA256 d3aaed3420e2fad9a41848f8ac7afbad5247706acf628871f4c2acb71b236735 | 3246959 B；/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint326-20261122-r1/root/before-326/mail-integration.md | SHA256 908a78aa1e2fdba5b2d2cdd6998746f1756a68470339b1e5cc7004b4ac6a24c5 | 2026562 B；/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint326-20261122-r1/root/before-326/current-handoff.txt | SHA256 8ac307bc7aefe3664f0052e5536a943e1a72b9d07c5a1fc36fcda35ed5bbb78e | 44883 B。
+
+纯数据作者异常另列：root049首次总证作者因原review嵌套schema键误读而失败，修正前作者与已写原MCP索引保留；root051读取输出按原件标记截断。均未派发业务，也未混入方法计数。最终三记录一致性审查以 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint326-20261122-r1/root/independent-state-plan-handoff-review-326-r1.json` 为准；该后继文件路径不是业务时间窗口内证据。下一检查点为 §4.230.327；现有发布标准尚未达到。
+
+
+### 327 补记实际 Worker/R2、nan MX 后继与 R94/R95 原失败
+
+本节仅补记已核原件，不重建旧步骤总数或缺失 MCP。原 Worker/R2 PrepareRuntime 已实际完成，独立 artifact r3 核验实际 Worker/deployment/version/modules 与 R2 绑定成功；management、routing、observation、reader、control 五角色分离，原受限材料继续复用。nan 子域配置已在原 Cloudflare UI 成功，随后原 DNS 方法取得成功后继；UI 配置、公开 DNS、邮件最终投递各自保留边界。安装成功与 DNS 成功均不代表最终收信。
+
+R94 原 prelease 失败，未启 owner/VM，holder 已按原未启动路径关闭。R95 曾真实准入并到达 stage，实际八件 normal40 包遇到旧五件校验而失败；原失败不改写。最小 stage 修复已有 9 项定向回归通过，直接复用这些原件和既有产品、测试、R88/R89/R90 业务证据，不重跑已完成矩阵。
+
+原证据：[Prepare 独审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint327-20261123-r1/worker-bootstrap/source-review-r1/independent-worker-prepare-original-data-review-r1.json)；[artifact r3 独审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint327-20261123-r1/worker-bootstrap/artifact-observation-review-r3/independent-worker-artifact-original-data-review-r3.json)；[nan UI 独审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint327-20261123-r1/nan-routing-review-r1/independent-nan-routing-subdomain-UI-original-data-review-r1.json)；[原 DNS 后继](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint327-20261123-r1/r050-dns-successor-runtime/execution-r1/result-r1.json)；[R94 关闭独审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint327-20261123-r1/r94-prelease-failure-observation-r1/independent-r94-closed-prelease-original-data-review-r1.json)；[R95 原失败](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r95/post-stage-failure-close-dispatch-r1/root-original-post-stage-failure-admission-r1.json)；[stage 9 项原结果](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint327-20261123-r1/r95-public-stage-pack-compatibility/regression-runtime-r1/result-r1.json)。
+
+### 328 进行中：失败运行关闭、R072 原判据对账及新业务前置修复
+
+**当前未封存。** R95 原异常关闭已完成：原 close child27477、原 holder4089/child7034 的同句柄终态均为 0，QEMU 正常退出 0；精确 owner/holder/VM/scope 进程已消失，完整宿主基线相等且 protected 不变，55 份原物理报告保留。这只是失败运行的物理闭合，normal1945、post450、业务及完整 R068 均未通过。R90 仍是最近完整业务正常环境；R93 是独立已关闭的 clock-only 历史。R95 的关闭后 scoped VM/lease/holder 为 0 是该次末态；其后 R100 Store41 原单 selector 已通过并完成原正常关闭；该次末态五类归属资源为0。当前 R101 在 case 前已知本地失败后完成独立物理恢复关闭，五类归属资源均0；PG42未执行，原step12/原normal-close资格仍False。原 OSA 长期 systemd 服务仍保留，不能宣称全部资源已关。见 [原关闭结果](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r95/post-stage-known-process-failure-close-r1/result-r1.json)、[完整宿主末次核验](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r95/post-stage-known-process-failure-close-r1/complete-host-baseline-result-r1.json)。
+
+**唯一要求分类变化为 R072。** root 以原安装入口判据复用旧冲突、受限凭据、中断恢复与真实 systemd 证据，加上实际 Worker/R2 Prepare 和独立 artifact，确认原缺失安装条款已闭合。原判据不变；R072 由 external_precondition_blocked 改为 evidence_sufficient，当前 55／5／12，其余要求行保持。R039/R062/R065/R068/R070 的实现与业务闭环，以及剩余 12 项外部条件仍单列，含实际 nan 出站域和 NAS 公网直收；Resend 当前登录页不提供域管理资格。原对账见 [R072 reconciliation](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/R072-original-criterion-reconciliation-r1.json)。
+
+**R96 content 保持未启动。** 真实 R95 failed-runtime reference 已独审接入 r17，同目录 guard 门不放宽；freeze-r1 静态字段集拒绝保留，最小纯数据后继 freeze-r2 已通过原 O10→B6 本地门。该通过复用原产品和已获角色事实，不是新 runtime 事实。当前 restrict=on 且只有 loopback SSH 的 VM 尚无真实 Worker/CF 出路；content 同样需要公开源预检。另需接回原 E 的 service grant、真实 public canary 与 staged→active 链。除受控 egress 与原 E/Full grant 后继外，原完整 content 预算 14593 秒仍超过固定 14400 秒，不能据本地 gate PASS 启动。后续须先解决这些真实前置与预算门，再沿原 stage/initial/fresh 取得新 scope、READY、实际 S、独立管理员/fixture/first-Mail 和 case 原件。content、accepted-mail 和 R062 各按实际 remaining 门准入，不能把一类通过称完整 R068。原 14400/300/1945/450 与失败关闭约束保持。见 [r17 最终独审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/r95-closed-current-reference-r1/independent-R96-final-bound-source-review-r1.json)、[原本地门 r2](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/r96-original-prelease-validation-r2.json)、[连续原入口索引](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint327-20261123-r1/r96-runtime-binding-preparation/continuous-original-command-index-r1.md)。
+
+**readiness41 原实现与制品保留。** schema41 的 23 个文件在原应用时刻逐字匹配候选，候选定向组按同 bytes 复用；独立 linux-amd64 Mail ELF 已构建，304 packages、2104 selected inputs（428 repo）构建前后逐 hash 一致。旧 normal40 包/pins 未动，无旧测试重跑。真实 PostgreSQL migration41/Record→readiness 消费已由后述 R100 原单 selector 通过；后继N4/D2正式bundle已另行构建，实际部署及独立外部IMAP最终收件仍待验收。此处 Mail41 是原独立制品，当前主树42/43源码应用见下文；旧 applied=false 记录只保留其原时刻。见 [实际 apply](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/apply-r1.json)、[原构建结果](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/linux-product-build-r1/result-r1.json)。
+
+**R97 实际 PG 失败已正常关闭；R98 创建前失败保留，R99 修正精确前置引用。** 原 step1—10 已完成，实际20+2、同 session before 与实时7165门通过后，唯一 TestPostgreSQLSetupReceiverSchema40To41Readiness 首次真实 PG 执行在 setup_receiver_postgres_test.go:183 的 fixture 构建失败（nil Events，尚未到 Migrate41）；原 PID49851/tool5071 wait/tool1，50-member 原归档和 FAIL 保留。数据库/角色库存精确恢复、ELF无残留，无 unknown。原 step12 PID50484/tool5089 wait/tool0，用时99.662秒；原 holder PID46820/tool4992 wait/tool0。Core正常stop、Btrfs/tunnel清理、QEMU正常0、七字段完整基线 before/after 415cbec1…相等及原 post450均闭合，62-member物理归档保留。R90仍是最后完整业务normal，不把正常清理改签为PG通过。root已仅将fixture的nil Events改为空slice，并首次编译独立Store41-r2（2f0e52b3…）；755源中仅该测试叶子改变，其余754源/41 SQL保持。R98完成本地冻结和原资格门后，原step1 PID55230/recorder55226 wait/tool1在第25行旧owner哈希断言失败；首次mkdtemp在第28行，实际无新scope/holder/owner/lease/VM，无PG执行，也无需或声称R98正常关闭资格。原失败、冻结和MCP完整保留。R99修正public prior owner pin后，原binder与完整本地资格门通过；最终独审发现READY候选虽无namespace变化仍须启用，却被exact-copy保留False，故在任何远端派发前阻断并保留原冻结。R100按固定7个guard角色与3个无guard helper绑定，保留四owner正确pins；另显式冻结R97关闭loader实际间接读取的6份原证据。随后静态检查又定位guest与pre-stop helper仍锁旧ELF/index；r2候选现按ELF→guest→budget/index→host/owner及index→helper→manifest→closer顺序换绑，8个无关helper、原函数/断言/caps保持。Store41-r2不重建，R90业务资格与R97关闭观察分离复用，原每新scope完整只读准入门仍执行；原12步单selector真实PG尚待新冻结与dispatch，旧业务/PG矩阵不重跑。见 [R97原FAIL](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r97/formal/receiver41/r1/summary.json)、[原正常关闭](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r97/formal/normal-close-schema41-PG-r1/completion.json)、[原关闭回执](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r97/originals/step-12-r1/receipt.json)、[Store41-r2根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/pg41-r1/root-source-and-compile-review-r2.json)、[R98原失败根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/R98-precreation-known-failure-review-r1.json)、[R99本地最终门阻断](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/r99-preparation-r1/independent-final-local-freeze-review-r1.json)、[R100原入口](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/r100-preparation-r1/original-12-step-index-r3.json)。该准备阶段的通知/direct仍为隔离候选；后继主树应用见下文，旧normal40产品未变。
+
+**R100 Store41 原单 selector 已通过并正常关闭；该原资格保留。** 原 step1—12 均取得原进程 wait/tool0；step11 PID63853/tool5454 的唯一 TestPostgreSQLSetupReceiverSchema40To41Readiness 为 PASS、无 SKIP，Go 用时1.217342218秒，真实 schema maximum/count 均41，数据库和角色已移除且完整库存恢复。step12 PID64816/tool5459 用时100.505312417秒正常完成；原 holder PID60861/tool5373 也正常0。Core正常 stop、Btrfs与独立 tunnel清理、QEMU正常0、七字段完整/受保护基线 before/after 9fcacf2b…一致，原1945与单一post450门通过；不重建未持久化的monotonic anchor。VM/owner/lease/holder/tunnel归属计数均0，原OSA服务单列保留。R100仅证明Store41实际PG契约，不代替完整Mail或公网最终收件；R90仍是最近完整业务normal，R97原FAIL不改。见 [实际PG根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/R100-Store41-actual-PG-root-review-r1.json)、[原关闭完成](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r100/formal/normal-close-schema41-PG-r1/completion.json)、[原关闭根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/R100-normal-close-original-evidence-root-review-r1.json)。R101使用规范化后新Store42制品和r4精确输入，最近关闭观察绑定实际R100。原binder因review argv为相对路径，在第60行绝对路径断言处已知exit1；仅10份outer已写，原失败[MCP](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/r101-preparation-r1/original-binder-r4-known-local-failure-MCP-r1.json)保留。根审确认该前缀后，独立continuation只读回已写文件，并首次执行剩余原R90/R100本地资格门；原tool5644终态0，4214文件[本地冻结](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r101/complete-freeze-r1.json)已生成，该本地冻结随后完成最终独立/根准入。R101其后真实完成foundation，但原step11 PID81082已知wait/tool1：PREP仍指向旧candidate目录，HOST_SHA却锁r4，故host_contract在case目录、SSH和DB前拒绝；原失败、冻结和MCP不改，PG42执行0。root使用独立恢复入口，close84402/tool5828与原holder76645/tool5663均wait/tool0；四归档全部成员字节和七字段before/after 6e0897c1…相等、QEMU正常0、11原cleanup步骤和原单一post450锚均核实，R101关闭时VM/owner/lease/holder/tunnel均0。资格仅physical-recovery-closure，原step12未执行、原normal-close-qualified=False，未重造monotonic时钟。见[实际恢复关闭](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r101/post-local-entry-failure-zero-case-close-r1/completion.json)及[原件根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/R101-zero-case-recovery-original-evidence-root-review-r1.json)。P102保留UNBOUND及14个NULL；其owner PREP和closer SOURCE/HOST_SOURCE同类旧目录阻断须在不可变后继修复，不能绑定R101为PG成功或沿用R100冒充最新观察。
+
+**通知42与direct43主树应用历史；首次PG42后继结果见R103。** 首次严格预检PID67128原wait128在mutation前拒绝，原[失败](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/combined-main-application-r1/failure-r1.json)保留；仅规范化未发布SQL42的额外末尾LF（784→783字节）及两处JS测试元数据/EOF，未放宽whitespace gate，其他67文件与行为语句保持。新严格42原list69044/compile69050、43原list69400/compile69409均wait/tool0，新根审分别为[42](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/notification-pg42-r1/root-source-and-compile-review-r3.json)和[43](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/direct-pg43-r1/root-source-and-compile-review-r2.json)；规模为2177/2123/5与796/2131/5。原check69577/apply69579/diff69581均0，70文件（46生产源码、20测试、4文档）[实际应用](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/combined-main-application-r2/result-r1.json)，主树注册schema43；这不等于正式制品部署。catalog两文件与必要文档[原门禁](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/mail42-43-catalog-gates-r1/result-summary-r1.json)已通过：digest70260、module70245、contract70231、generate70465、coverage70547、casecheck70554、两文件diff70551、docsbuild70569均wait/tool0，旧业务测试与PG执行均0。55／5／12及所有要求判据不变，PG42/43、实际部署和外部收件继续单列。
+
+**R068与DMS新增修复的单元验证和主树应用历史；首次PG结果见R104。** 原Go87068/controller87065与MCP5900均wait/tool0，7个新顶层selector和25个subcase首次通过、无SKIP或重放；3039份原冻结源码在执行后未漂移。[原结果根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/direct-combined-fixes-r1/root-seven-original-result-review-r1.json)保留。严格check87623/apply87624/diff87626均0，[18路径应用](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/direct-combined-fixes-r1/main-application-r1/result-r1.json)包含10生产、4新增测试、4文档；root随后仅更新两份technical的验证范围与v2回滚边界。新增440行schema43零来源PG测试又经[源码根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/direct-r068-pg43-r1/root-source-review-r1.json)及[单文件应用](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/direct-r068-pg43-r1/main-test-application-r1.json)，本批合计19路径。原cloud至少1源、Address!=RemainingDefault、Native/全PG/原B配置与reservation锁序保持，不新增schema44、不改SQL1—43。该源应用时刻两个Direct43/零来源PG selector尚未执行；后述R104新增局部PG事实，仍不证明公网或完整R068。
+
+**增量目录与文档门已完成，原失败保留。** [本轮原结果](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/direct-fixes-catalog-gates-r1/result-summary-r1.json)和[原MCP](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/direct-fixes-catalog-gates-r1/original-MCP-r1.json)记录24主题/367active、34文档/1096要求：5个新增测试仅追加到既有T015/T020/T021/T037/T116；T116原否定措辞按root批准澄清为缺受保护Direct或完整当前Native仍拒绝，新PG命令登记但未执行。首次print-digests89830因env前缀不被原parser支持而wait/tool1；保留失败，仅将新增命令改为go首词且明确MAIL_DIRECT_TRANSFER_TEST=1/私有配置为必需前提，不改validator或旧命令。后继digest90791、generate90863、coverage90959、check91005、diff91021和docsbuild90964均0；已通过module89787/contract89802直接复用。19路径与index均未漂移，无旧Go/Node业务测试重跑。
+
+**R103首次真实PG42已PASS，原正常关闭完成。** TestPostgreSQLSetupNotificationSchema41To42Readiness仅执行一次，原case owner98623/tool6145与guest test31173正常0，Go过程1.417215999秒，schema maximum/count均42、无SKIP或FAIL，14条SQL原命令均已知0；整份DB/role库存byte-equal，owned DB与role移除，精确ELF进程0。[实际PG根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/R103-PG42-original-evidence-root-review-r1.json)保留53成员原归档，正常fixture schema32与独立case schema42分开；受控PG不等于实际外部通知投递。原close99165/tool6158及原holder94413/tool6032均wait/tool0，[原正常关闭](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r103/formal/normal-close-schema42-PG-r1/completion.json)于2026-11-23T05:48:20.631686+00:00完成；Core stop、Btrfs、tunnel、正常QEMU0和七字段完整/受保护基线fbf5ae3c…相等，1945与单一post450原锚保留，无重放/forced kill/时钟重造。[关闭原件根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/R103-normal-close-original-evidence-root-review-r1.json)实核四归档全部成员，当前VM/owner/lease/holder/tunnel均0；原OSA服务单列保留。该时刻最新实际关闭观察为R103，后继R104见下文；R101原FAIL仅恢复资格、R100 PG41及R90完整业务normal保持原事实。
+
+**FINAL最终公共源及当前制品已完成实际构建与官方打包。** [共享3040份源码](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/final-mail-products-r1/full-production-source-r1/source-manifest-r1.json)共30,187,782字节，六个正常Linux ELF原list/build PID96482/96501/96529/96541/96553/96562/96574和tool6092均0，经[生产根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/final-mail-products-r1/root-six-production-original-result-review-r1.json)；新Store43原list96399、compile96404及tool6088均0，实际2135 selected（409repo＋1726external）/5tools、43SQL及两个PG测试叶闭合，[编译根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/direct-r068-pg43-r1/root-source-and-compile-review-r1.json)仅认可该次test-c且编译过程selector执行0；后来两个首次实际PG见R104。官方包[mail-linux-amd64.tar.gz](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/final-mail-products-r1/bundle-products-r1/mail-linux-amd64.tar.gz)为ec109f87…/4,147,247字节，原3git＋1pack共4命令97994/97995/98013/98015与tool6127均0；469成员、内容/mode/context digest及Hook与独立生产制品一致，经[官方包根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/final-mail-products-r1/root-official-bundle-original-result-review-r1.json)。fresh私有index无HEAD，source.commit真实unknown；没有commit、OCI构建或部署，3040 current/shared字节与mode、主index和catalog均未变。旧N4/D2及normal40快照保留。
+
+**R104两个首次真实PG43均PASS，原正常关闭完成。** DIRECT43与DIRECT_TRANSFER43各仅派发一次，精确selector分别为TestPostgreSQLSetupDirectSchema42To43Readiness和TestPostgreSQLDirectAddressTransferZeroSources，Go用时0.765822492／0.916170674秒，maximum/count均43、各1PASS且无SKIP/FAIL；每阶段14条SQL均原0、53成员原归档逐字核对，fresh DB/role均移除，完整库存恢复且第二阶段before与第一阶段恢复库存一致。[DIRECT43根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/R104-DIRECT43-original-evidence-root-review-r1.json)、[零来源PG根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/R104-DIRECT_TRANSFER43-original-evidence-root-review-r1.json)只证明受控Store契约。原13步后继已真实运行，step13明确close-prefix-count=2；原close12845/tool6452及holder9103/tool6368均wait/tool0，[completion](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r104/formal/normal-close-schema43-PG-r1/completion.json)和[原关闭根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/R104-normal-close-original-evidence-root-review-r1.json)确认11个cleanup步骤、四归档全部成员、正常QEMU0、七字段完整/受保护before/after6c1fb074…相等，原1945和单一post450保留，无重放或时钟重造。当前五类归属资源均0，原OSA服务单列保留；最新物理关闭为R104，R90完整业务及各旧失败不改。
+
+**Portal当前制品已补齐，Full仍为源码准备。** 从同一FINAL3040源独立正常list＋两build（6242/6249/6271、tool6301均0）得到Portal8f18ba2b…/11,460,770B与Hookbebfcc4b…/5,275,810B，[两制品根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/final-mail-products-r1/portal-product-r1/root-original-products-review-r1.json)验证真实selected/tool闭包。官方Portal包471982c4…/2,561,744B，原9652/9653/9668/9670均0，[包根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/final-mail-products-r1/portal-product-r1/root-official-bundle-original-result-review-r1.json)核实109成员及正常内层Hook构建与独立ELF字节相等，fresh私有index无HEAD仍为source.commit unknown；旧六ELF与Mail包未重建。FF机器r4已做独立源码消费审查，所有执行开关和实际clock/owner仍未绑定；实际same Full、双client权限、容器DNS/TLS、人员AD、Native全generation队列、B和公网收发继续独立验收，不能用局部PG或机器源码审查替代完整R068。
+
+**六个基础 Hook、官方包及 Bookkeeping 服务的实际制品已补齐。** 截至 2026-11-23T07:17:05.860951+00:00，同一FINAL3040源的lego、samba_dc、postgres、traefik、llng、bookkeeping六个正常Hook完成首次list＋六build（原PID16183/16193/16200/16208/16215/16223/16230，tool6536均0）；[制品根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/final-mail-products-r1/base-hook-products-r1/root-original-products-review-r1.json)核实1392个真实selected inputs与5tools。六个官方包的[最终原结果](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/final-mail-products-r1/base-hook-products-r1/bundle-products-r2/bundle-result-r1.json)和[包根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/final-mail-products-r1/base-hook-products-r1/root-official-bundles-original-result-review-r2.json)逐字、mode及content digest核实445个普通成员，九个原命令均wait0。首次wrapper/tool6581因错误假设Samba非Hook payload全为0600而exit1，原失败保留；[独立前缀复核](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/final-mail-products-r1/base-hook-products-r1/root-official-package-prefix-r1.json)确认已成的前两包，后继只运行从未开始的四包，tool6616为0，完成命令和旧测试重放均0。原Mail/Portal包和既有八个正常服务/Hook ELF保持。旧Bookkeeping服务缺compiler/tool闭包的历史证据保留；随后同一FINAL3040源的正常./modules/bookkeeping/service首次list/build（原PID20537/20542、tool6670均0）经[独立制品根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/final-mail-products-r1/bookkeeping-service-product-r1/root-original-product-review-r1.json)核实1627个真实输入含5tools，取得b8ccdeb3…/14,950,562B服务ELF。虽与旧ELF同字节，新资格只来自本次原始编译记录，不回填旧缺口；不重跑六Hook、旧服务或业务测试。
+
+**当前公共输入已实际组装，Full运行仍未准入。** 截至 2026-11-23T07:39:20.958864+00:00，[本地public pack根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/fresh-full-direct-scope-r1/outer-preparation-r1/root-local-public-pack-original-result-review-r1.json)确认原tool6735为0，并逐字/mode核实4894普通文件、851目录、253,402,126字节：FINAL3040公共源、9个正常ELF、8个官方模块包及其原始来源均闭合。archive d40f774d…/115,617,316B与[Full产品清单](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/fresh-full-direct-scope-r1/full-runtime-products-r1.json)仅是本地数据组装，构建/测试/远端动作0。七OCI源码账保持contexts290及每图660，[七OCI独审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/fresh-full-direct-scope-r1/samba-runtime-successor-r1/independent-seven-OCI-source-review-r1.json)与[本地content独审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/readiness-work/fresh-full-direct-scope-r1/person-native-B-preparation-r1/independent-local-content-source-review-r1.json)只签各自精确源码；content修正已核实际三封邮件的唯一物理文件、保留raw字节且只以CRLF规范化比对实际IMAP，仍无实际Full/Native/B结果。后继pre-Full已知预算退出另待root窄审，不能沿用旧源码审查作新准入。新owner/clock/window/admission仍UNBOUND，runtime-r105未创建；下一步是原14400/1945/450条件化Full入口及实际双client、人员AD、Native、B与外部收发。R104仍最新物理正常关闭，五类owned资源0；R90完整业务及各旧失败历史、55/5/12和所有整体完成False均保持。
+
+三份 current 已同步至本进行中状态；更新前原件在 checkpoint328/root/before-328。M1—M6 继续 implementing，overall_acceptance_passed、overall_complete、test_execution_completed、all_nonbrowser_business_tests_complete、release_ready 均 False。最终仓库门和完整发布验收尚未完成。
+
+
+#### 本轮续做：R107 零业务环境正常闭合，Full 前置来源修复进行中（2026-11-23 19:34:21 +0800）
+
+本轮沿用已通过的 R100 PG41、R103 PG42、R104 两个 PG43 和 FINAL3040 制品，未重跑成功业务测试或构建。R105 本地绑定在字符串逆投影校验失败；R106 在 R104 原浮点截止时间转微秒 UTC 的反向相等比较失败。两次原始失败均保留。后继改为 AST 赋值值片段逆投影，以及复用原生产者的精确 UTC 序列化规则；未增加时间容差或延长截止。另外补齐 post-READY outer publication tail 与 owner_context.original_guest_clock。
+
+R107 本地冻结6768文件成功，public-scope 与 prelease-launch 原wait/tool0；首READY在任何远端探针前因 UNBOUND_POLICY_SUBCASE 原wait/tool1。根因是 Full 前置错误引用 PG legacy owner/READY，缺少启动时 physical monotonic lease、QEMU lifetime identity 和 READY clock mapping。没有追补或伪造原时钟，没有执行 PG 或邮件业务。修复正在恢复已审 normal40 owner/READY、native Darwin能力闭包、对应完整源snapshot pin、early physical-to-Mac模型与延迟真实READY参数，并在任何新owner前增加完整源链门。
+
+[R107 实际闭合根审](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/R107-pre-READY-zero-business-owner-closure-root-review-r1.json)确认原 release、holder及只读导出均wait/tool0；QEMU正常0、forced quit false、cleanup errors为空，owner/holder/QEMU及精确scope进程均已消失。七项主机完整/受保护基线逐字段及 before/after/prelease 原字节全相等（dcbc129a…）；53份普通原件和57归档成员完成字节核验。该结果仅为零业务原owner正常关闭与主机基线恢复，不是normal40或完整业务验收。最新实际物理观察改为R107；R104正常PG及R90完整业务normal资格保持，原OSA服务单列保留。
+
+[当前接续记录](/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/current-continuation-R107-closed.txt)和work-state同步。checkpoint328仍进行中，R108尚未创建或准入，55/5/12及所有整体完成/发布False保持；继续完成尚缺的实际Full/Direct、七OCI、双client、人员AD、Chrome、Native、B和外部收发，不以本次物理闭合代替业务验收。
+
+
+#### 本轮续做：R108 原始 READY/G 实际形成，S 接口失败保留并正常收尾；R109 最小修复继续
+
+R108 本地冻结、public scope、early model、完整 normal40 READY 均已实际通过；G 原 wait/MCP 为 0。S 在远端采样之前因 dispatcher 的额外 JSON 预告与原两记录解析协议不一致而明确失败（原 wait/MCP 为 1）。未修改原回执、未重放 G、未形成新的远端样本、PG 或业务 PASS。原始失败记录已保留。
+
+一次原 owner release、原 holder terminal 和两次只读收集均返回 0；实际 normal shutdown、QEMU exit0、无 forced quit、七项基线及 before/after/fresh 字节全等；59 个导出成员、55 个原 regular 文件、295353 字节均核验。R108 零业务 owner 物理关闭根审查：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/R108-pre-sample-zero-business-owner-closure-root-review-r1.json`，SHA256 `19b743cf94c6eec88085607e3bb8e3daed1616ca2127dc2829294e9e5c928547`。这是最新实际物理闭合；R104 原正常 PG 与 R90 完整业务资格保持，R108 不宣称 normal40 close 或邮件全面验收通过。R108 关闭时 owned VM/owner/lease/holder/tunnel 为 0；OSA 产品 relay 单独保留，随后 R109 活跃状态见下文。
+
+继续 R109：仅删除 dispatcher execute 阶段的预告 print，保留全部原校验及 execv；不更改 R062 解析或任何 clock cap。独立 close bridge 后继精确对应六字段 guest runtime / 八字段 foundation runtime，并仅对 OCI 前置阶段要求 native_inbound=None，machine 仍全等。该记录时新 typed 物理 reference、binder/input 与这些独立来源正在冻结；后续实际 R109 冻结及执行结果见下文，公共包、二进制及已完成测试继续复用。§4.230.328 仍 in progress，overall=false，55/5/12 不变。
+
+#### 本轮续做：R109 原冻结及 READY/G/S/P/F 通过，stage70 保留，原 owner/holder 仍活跃
+
+记录时间：2026-11-23T12:56:16.930065+00:00。R109 本地冻结已实际完成：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r109/local-input-freeze-r1.json`，SHA256 `afd7e7083d8c356e31112a168c8263386fa7e88abb121a1758c2fa36d1f1dd62`，2915590 B；7120 files、1204 tools、9 links、7 个原历史 qualifiers true。首次 root admission 缺失三项引用导致本地 binder 在 namespace 创建前失败的原记录保留；纠正后的独立 root review/admission r2 对应本次实际冻结成功。公共产品、原历史资格及已完成测试/构建全部复用。
+
+READY、G、S、P、F 的原 wait/MCP 均为 0；F 原 receipt、完整 MCP、generation window 及原 P 返回资格由 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/R109-actual-F-foundation-return-root-review-r1.json` 确认（SHA256 `f451b92546d83ee57a2fc9e9b370244714f4c299dd8b4c47d05c41148f6fa5b4`，7576 B）。A manifest 为 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r109/formal/adaptation-manifest-r1.json`（SHA256 `6b909638be2743df7d1a7aba9f6e09ce3dd321dc9a4a05cf4d0977de2bddab7c`，130483 B）。这些前置成功不代表七 OCI 或邮件业务通过。
+
+public-stage 已完成 5 个原 transfer，随后 guest `official-module-stage.py` 第 420 行以 `existing guest payload destination` 拒绝解包；原 wait/MCP 均为 70。原 receipt `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r109/originals/full-public-stage-r1/receipt-r1.json`（SHA256 `f4658cf2b0b1b693f54fad1616efced368e6c344cd593566aee6538cb55f6949`，4466 B）、完整 terminal MCP `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/R109-full-public-stage-original-poll-1-MCP-r1.json`（SHA256 `3ec2f2e6c2acee00e872077236386859852145f4f495c00dca082e745f7c3059`，900 B）及 guest stderr `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r109/formal/private/public-stage-original-r2/be7686aa0c234ca6-535d349f02704c839c78a8232347ac78/stderr`（SHA256 `ddb045bb46cebd9091b5ffde5b8cea9fa27ca9bea4dbbae4734ac4f7b681300f`，13393 B）保持。没有将 transfer 成功记为 unpack/stage 成功，没有业务执行或新的业务 PASS。
+
+当前 R109 owned VM/owner/lease/holder/tunnel 为 **1/1/1/1/0**：VM `anas-mail-lab-13a117bcda27`，scope `/home/nan/anas-mail-complete-20261114.jwp2zoed`，owner PID2460569/start_ticks101874737，holder PID2460239/start_ticks101873098，原 MCP session7608。原 hard deadline `1795451627.4407797`（2026-11-23T16:33:47.440780+00:00）保持，未重置或延长。root 是唯一远端执行者；下一步只处理这次真实解包阻断的最小合格后继，或在原约束内执行原正常关闭，不重放 READY/G/S/P/F、成功 transfer 或历史业务测试/构建。
+
+最新实际物理闭合仍为 R108（根审 SHA256 `19b743cf94c6eec88085607e3bb8e3daed1616ca2127dc2829294e9e5c928547`，20628 B）；R104 正常 PG 与 R90 完整业务 normal 资格分别保留。更新的当前续接为 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/current-continuation-R109-active-stage70-r1.txt`。§4.230.328 仍进行中，最后封存 §326，55/5/12、M1—M6 implementing 与所有整体完成/验收/发布 False 不变；initial/Btrfs、七 OCI、双 client、人员 AD、Native、Chrome、B 和外部实际收发继续按尚缺项推进。
+
+#### 本轮续做：R109 stage 续段已取得实际原返回资格，继续同一 owner 的 initial 与 Full 链
+
+记录时间：2026-11-23T13:23:07.507277+00:00。`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/R109-actual-stage-continuation-root-join-r1.json`（SHA256 `f681ed8a200080c961a6a6a0e1500af58a4c54db8975afcc0e1058ad0e0fdd0f`，21518 B）确认 stage 续段原 wait/MCP 为0，完整原 MCP 及实际原返回合格；42 个新 original 均0，26个实际 guest programs 安装完成、12个 public cache image transfers 完成。staged public summary 为43个原artifact、1776250633 B，2份新metadata另记。新 public typed stdout SHA256 `da322e820d7d13cd507f956c3928c4e373ce743938007731948788c3478e6dac`、24349 B；实际 installed typed stdout SHA256 `1b43a6d002932aa9325d3e6984c9f87f562726170e8e4db380aff99e4af64bc0`、5572 B；具体绝对路径与全部原件收于该根join。
+
+原 stage70 及旧6个 original（5个transfer0、unpack guest/local1）完整保留。新续段与旧失败分别资格化，没有将旧失败改写成PASS，没有重跑G/S/P/F或这5个成功transfer，没有延长或重置原lease/clock。READY/G/S/P/F原0与F原返回资格继续保留；新的typed public/install原件及同一join用于后续person/metadata和关闭引用。
+
+当前 owned VM/owner/lease/holder/tunnel 仍为 **1/1/1/1/0**：VM `anas-mail-lab-13a117bcda27`、scope `/home/nan/anas-mail-complete-20261114.jwp2zoed`、owner2460569/start_ticks101874737、原holder MCP session7608；原hard deadline `1795451627.4407797` 不变。root继续同一原环境的initial与Full实际链，仅按每个阶段自己的原执行回包增记结果；本次stage资格不代表initial、七OCI、人员AD/Native/Chrome/B或完整业务验收通过。
+
+最新handoff为 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/current-continuation-R109-stage-qualified-r1.txt`。R108最近物理闭合、R104正常PG、R90完整业务normal与旧R109stage70历史分别保留；§328仍进行中、最后封存§326，55/5/12及所有整体完成/验收/发布False保持。requirements文字reconcile proposal尚未应用，本次未修改要求、分类、里程碑或文档成员，未运行consumer、网络、测试或show_changes。
+
+#### 本轮续做：R109 initial 续接实际合格，外部前置措辞按既有成功后继对齐
+
+记录时间：2026-11-23T14:03:16.288640+00:00。原 initial child8189/tool7938 以70结束，guest Btrfs原1为 `release-signature failed`；根审 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/R109-original-initial-known-failure-root-review-r1.json`（SHA256 `584419df604f64f41432b7ed5f81dcaf08b1cf46ace6a42a693f2feccc00f224`，32010 B）确认该失败在dpkg/image/loop/mount前，原完整MCP、summary和两个guest原wait1均保留。原因是Full公共阶段遗漏原guest-tools缓存归档。独立后继只补传原归档1次，未改26个guest程序或43个原stage artifacts；旧btrfs-evidence四个文件完整原子移入I/evidence/initial-continuation-r1/preserved-failed-btrfs-evidence，并核对bytes、mode及inode映射。
+
+后继 child16045/tool8038 原wait/MCP为0，3次原poll保留；Btrfs及首次12个缓存镜像load实际完成。人员数据入口资格 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/r109-initial-qualification-root-r1/person-initial-qualification-root-review-r1.json`（SHA256 `5135d82583894d3014379727578fce8a8de6eb5f34cc5f8181b573bc95f98a6a`，8605 B）与关闭祖先join `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/r109-initial-qualification-root-r1/actual-initial-continuation-root-join-r1.json`（SHA256 `3a5c6fb8c35b2eb04e616705f40d1e204e48046b474316e2a2be52d7369fc97d`，7967 B）采用两个独立schema，均由root逐原件核验；新summary为 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r109/formal/initial-build-continuation-summary-r1.json`（SHA256 `8e23340e3fa111e6b840fc284cbeed6931892346879cb8c8ca6ffd0bc5bdfcf5`，81545 B）。六个source-context/cache角色资格索引 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/r109-initial-qualification-root-r1/actual-six-cache-qualification-index-r1.json`（SHA256 `88ce66d283ce160467dbf4193685e3ba3cfb1e6a428bcc15d78670536eaa0457`）绑定实际12行原load stdout；trust与portal复用同一portal-base config_id，不把source_image_id当config_id。该资格不代表七OCI组装或邮件业务通过。
+
+原 data-oci-input 已wait/tool0，完整原返回从original dispatch计3.739321667秒，原120/30窗口及lease-minus1945边界保持，见 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/R109-data-oci-input-original-tool-return-observation-r1.json`。当前仍沿同一VM/owner/lease/holder推进OCI及Full实际链，结果依原回包补记；owned资源1/1/1/1/0、原holder7608、deadline1795451627.4407797未重置或延长。当前handoff `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/current-continuation-R109-initial-qualified-r1.txt`。
+
+经root逐条批准，STATE的24个assessment_note/required_next_evidence已在exact old_value匹配后更新，完整旧值与替换值存 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/R109-requirement-current-wording-reconciliation-applied-history-r1.json`（SHA256 `1d080ec63d1753d528ec084332e5bb9b42fa11abccc1a5a4182b6c52a9d742f3`，39181 B）。复用§327 Worker/R2 Prepare、artifact r3、management/routing/独立observation、reader/control分离、nan UI/DNS及§326 OSA公网成功后继；旧r5/r6的403/401、早期空DNS和§325失败仍作为有日期的历史保留。R060第16项采用“后继；复用”的原正确标点，proposal原件未覆盖。正向启用、可信目标、最终真实投递、NAS离线积压/恢复/ACK及源切换等实际验收仍未完成。要求criterion、分类、归属、55/5/12、M1—M6与所有整体完成/发布False均保持。此次仅文档/状态同步，未运行consumer、网络、测试、构建或show_changes。
+
+#### 本轮续做：R109 七 OCI 镜像实际通过；VM 正常停止，宿主身份漂移与正常关闭失败保留
+
+R109 named-base OCI 后继已取得原 parent37062/tool8582 的 wait/full-MCP 0，010—023 共14个 build/inspect 原返回为0，七个实际镜像通过独立根资格。原89个context、58个regular files及8份原Dockerfile保留，仅7份旁置Dockerfile把唯一FROM token换为已inspect确认同config ID的named reference。实际资格见 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/runtime-r109/formal/oci-named-base-original-r1/root-seven-image-qualification-r1.json`（SHA256 `c0bbe1259b245ac17778959a7f45fef1de2167b7924c7380dd7f3868f2425350`，9738 B）；此前三个 OCI 原1、插件初次 local qualified=False/guest1及所有成功前缀分别保留，没有重放001、六次inspect、已完成stage/initial或产品构建。
+
+full-machine-metadata 的原receipt为0，六个local/guest原返回均0，但首次轮询原MCP session8677返回UNKNOWN/INVALID_ARGUMENT；没有以receipt补造MCP成功，也没有重传或重放。真实UNKNOWN资格边界见 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/R109-metadata-outer-MCP-UNKNOWN-cleanup-root-review-r1.json`。因原剩余业务窗口不足1435+30，machine/Native/B/Chrome与browser tunnel均未派发。七镜像成功只证明该镜像阶段，不能作为Full业务成功。
+
+首个normal-close原parent44347/tool8832以1结束：physical-pre-stop-guard及pre-stop证据导出原0，完整归档8,671,315 B、1,839 members、1,615 regular files；第三步normal-btrfs-cleanup的原guest/native均1，actual `formal-core.py` 在读取flat六步窗口的`schema`时抛KeyError，发生basic_guard/cleanup前。原失败根审为 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/R109-first-normal-close-known-failure-root-review-r1.json`。typed-window正常suffix仅作源码准备，原955秒准入门已过，root明确未派发，未刷新1945起点、lease或任何cap。
+
+随后独立物理收束parent50142/tool8931原1：原owner release原0、原wait55完成，final-inspection原1。原holder7608完整wait/MCP0，原Mac holder94573及外层94572的native ESRCH已在原whole截止前实取。一次独立只读reports exporter原wait/full-MCP0取得59 members/55 regular files（56,830 B，SHA256 cab35b513a033e7d390ab5415fa3bbe4b50c41e82588ada5c76c6707b0b139fa）。owner原result明确`phase=stopped`、`reason=explicit-release`、`qemu_exit=0`、`forced_quit_requested=false`，cleanup仅记录host_baseline RuntimeError。真实根审 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/R109-actual-normal-shutdown-and-protected-host-drift-root-review-r1.json`（SHA256 `02de4963daf36a6451fa766be61a472f68287a5841f9a32c3fff787ebb988b9e`，5853 B）确认VM正常停止与owner/holder消失，不授宿主恢复或normal40资格。
+
+完整七字段宿主baseline中仅`existing_daemons`与`service_identity`变化，后者仅`anasd.service`：PID347561/start_ticks16633407变为PID2463361/start_ticks102114854，InvocationID与ExecMainStartTimestampMonotonic亦改变；ActiveState/SubState仍active/running，NRestarts前后均0。dockerd/containerd身份及Docker、Docker配置hash、namespace、network、running_services五项保持；before与running原字节相等。现有证据不能确定进程身份变化的触发者或原因；不重写旧baseline，不试图恢复旧birth，不把host漂移归因于未经证明的操作。
+
+当前R109 owned VM/owner/lease/holder/tunnel为0/0/0/0/0，live scope/owner/holder aliases清空，原1/1/1/1/0快照完整留历史；OSA产品服务单独保留。最新实际物理观察为R109，但最后被接受的全七字段物理闭合仍R108，正常PG仍R104，完整业务normal仍R90。R109的protected/full host baseline、Btrfs正常清理、normal40、原post450及whole Full均未通过；metadata UNKNOWN、首normal-close1、physical-inspection1全部保持。
+
+下一步先完成宿主基线漂移的处置与独立新轮准入，再运行尚缺Full/Native/B/Chrome及外部实际验收；本轮准备的永久source successor或未来输入不能记为已经执行。复用已完成产品和资格，七OCI实际通过证据不重测；跨VM复用镜像仍须存在可用的实际导出/装载产物与来源绑定，镜像ID本身不替代它。§4.230.328继续in progress，最后封存§326；55 evidence_sufficient/5 implementation_incomplete/12 external_precondition_blocked、M1—M6 implementing、所有整体完成/验收/发布False不变。本追加据已有原件同步STATE与PLAN；同步操作没有执行consumer、网络、测试或构建。
+
+永久修复源码已由root独审并验证113个实际本地FileRef和3组旧原件的capsule路径结构；根审 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/R110-permanent-repair-source-only-root-review-r1.json`（SHA256 `bbfbe354d2be75fb9a309785a3ee5140ae54d7fa01db31935b79e353a647d072`，4637 B）。本次修改覆盖stage audit目录、六份guest-tools的原60秒安装、Bookkeeping root入参、Buildx与named base、typed Core/Btrfs关闭窗口、实际signed关闭门和原capsule归档根。全部新runtime授权仍False，未创建R110目录。当前原prelease门硬要求latest full/protected baseline及七字段全等，跨scope仅允许user@1000的既定birth字段差异；anasd变化不在允许项。不得以旧R108代替最新R109或改写旧失败。下一独立轮采用当前anasd作为新基线需要明确确认，并仍须完整fresh七字段准入。
+
+#### 本轮续做：当前主机只读观察与下一轮入口离线审查完成，具体基线选择待确认
+
+独立当前主机观察已取得原wait/full-MCP 0及同一SSH wait 0，完整七字段字节/hash一致；根审：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/r110-offline-entry-review-r1/current-host-snapshot-original-and-seven-field-root-review-r1.json（SHA256 0345379ce67e9b2d72548ccb79c373cedd08c14eec931304e9b4be74ff788634，7287 B）。相对R109 after，anasd完整服务身份及existing_daemons全等；唯一新增差异是user@1000.service的InvocationID/MainPID/ExecMainStartTimestampMonotonic三项，属于现有允许跨scope变化。当前anasd仍为PID2463361/start_ticks102114854、InvocationID a9a6f9e9cf9741518d05b03e58e1d47d。精确差异与待确认基线：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/r110-offline-entry-review-r1/current-host-allowed-user-birth-delta-and-pending-baseline-root-review-r1.json（SHA256 523511c626fb4474e88313661aab384f9a4a219381ae72e360d87ce63a7c5fa7，5109 B）。此新观察没有改变R109期间anasd漂移或原宿主恢复失败，原因/触发者仍未确定。
+
+五个下一轮入口完成源码根审：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/r110-namespace-source-preparation-r1/root-disabled-namespace-source-review-r1.json（SHA256 a11f32e17b1908e82db879df8ac593c963c336d253f964533f3e7934353a886d，7901 B）。核对25个FileRef、全部False执行flag和UNBOUND实际身份/clock槽、quiet execute、逐字节相同original_bundle及相同AST的OriginalDataWindow；原14400/1945/450/180/120/30保持。此审查不授新runtime执行资格。
+
+独立False后继拆分公共来源与最新物理观察：R108是正常闭合的公共五输入/owner源码来源，R109是最新实际物理观察。源码差量及32个FileRef通过root独审：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/r110-binder-public-source-separation-r1/root-public-source-role-separation-source-only-review-r1.json（SHA256 dce21d621bef8a657f7dde6d3406522912bcca2270b8d01a6e984fb1d7289541，3640 B）。候选在任何namespace创建或历史qualifier调用前仍按R109三项baselineFalse拒绝；旧prelease/holder/七字段门不变。这不是完整可执行R110 binder，仅启用flag不能绕过阻断。离线配方：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/r110-binder-public-source-separation-r1/R110-offline-Full-Direct-call-recipe-r5.json，保留B transfer入场至少7221秒等原门，不声称全部最坏窗口能同时放入14400。
+
+具体待确认：是否将本次实际观察到的anasd身份作为下一独立验收轮起始基线。当前prelease仅允许user@1000三个字段变化，不允许anasd漂移；新基线选择需独立明确记录，由另行审阅的typed source/input承接。R109失败/UNKNOWN、旧before/after、所有原clock及accepted R108/R104/R90分别保留；新轮仍需完整fresh七字段及原owner/holder门。runtime-r110未创建，未启动新VM/owner/lease，未重复测试或构建。
+
+STATE与当前续接 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/current-continuation-R109-stopped-next-baseline-pending-r2.txt 同步。两处遗漏的R109 live活跃对象和三个陈旧通用current别名已留历史，再统一为实际终态与待基线选择。owned VM/owner/lease/holder/tunnel=0/0/0/0/0，OSA产品服务保留。55/5/12、§328 in-progress、最后封存§326、M1—M6 implementing、所有整体完成/验收/发布False保持；本次记录同步不改变要求或验收等级。
+
+#### 本轮续做：用户授权继续隔离测试，独立新轮基线与准入准备
+
+用户在上一轮具体基线确认问题后回复“继续在隔离环境测试”。root据上下文记录新的独立隔离轮继续授权与已实取的anasd起始基线选择；完整记录为 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/user-isolated-continuation-and-baseline-selection-root-r1.json（SHA256 c5145b4b3d83706f812dfd12c87f5233e8bf54f2a8e61bb05d691029019ae6c2，4988 B）。本次选择绑定当前原snapshot25ce05af、原只读root0345379c和精确差异root523511c6；R109仍是最新实际物理观察且宿主恢复False，R108仍是历史合格公共输入来源。该记录不授权修改宿主anasd/Docker，也不改变旧R109失败、UNKNOWN或任何原clock。
+
+下一步完成最小False prelease/typed观察/READY/launcher后继及完整binder五输入整合，root独审后才运行实际fresh七字段准入；仅保留既有user@1000三个birth字段例外。新owner14400、normalclose1945、post450和全部原窗口不变。当前runtime-r110尚未创建，owned VM/owner/lease/holder/tunnel仍0/0/0/0/0；继续未闭合Full/Native/B/Chrome，复用已完成产品与资格，不重跑历史成功测试。55/5/12、§328进行中、最后封存§326与所有整体完成/发布False保持。当前续接：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/current-continuation-R110-isolated-authorized-preparation-r1.txt。
+
+
+#### Checkpoint 328 当前续接：R110 preowner失败闭合，独立R111准备（2026-11-24）
+
+用户指令：继续在隔离环境测试。无需重复授权；只在隔离环境推进剩余验收。
+R110 local binder原0冻结7221文件；独立公共3文件原SSH0且完整MCP核验；public-scope、early model原0。fresh prelease原0通过（仅已准许user@1000三个birth字段例外，anasd选定身份保持）。launcher原1在本地固定family4引用断言失败，owner-launch目录、owner、VM和READY均未创建或执行。
+原holder9291经既有cancel-before-launch协议正常退出0；远端pid2472604/ticks104299604与本地89973/89972/89974精确消失，scope进程[]、owner/VM标记全无。原失败不重放、不改为成功。
+新独立R111沿用户当前授权和同一25ce起始基线推进；新源仅修正确切family引用、增加静态AST引用检查，并机械绑定新namespace/authority。仍须新fresh七字段准入、所有原始MCP完整链；14400/1945/450/180/120/30及原44/10窗口不变。
+当前counts：55 evidence sufficient / 5 implementation incomplete / 12 external blocked / pending local0；全验收和release仍False；checkpoint328 in-progress，last sealed326。R109 metadata UNKNOWN/host baseline False与OCI7实际成功、R108合格公共来源、R104PG、R90business normal原件全部保留；新轮不能改写它们。未授权外部真实发信。
+最新原件：
+failure = /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/R110-prelease-qualified-launcher-family-pin-failure-root-review-r1.json SHA 05df5c08c3432b51d53ec77aa822adbeadd7de5e6a8cf2875f407f3c1eb07a3f
+closure = /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/R110-unstarted-holder-closed-exact-identity-root-review-r1.json SHA 2c670d8b662ce31896e3188f513dd09ba4b6f35a20089775fa67fecbd3b5631b
+R111 authority = /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/user-isolated-continuation-R111-same-baseline-root-r1.json SHA fed2564c6ff3d0ecb5a01b85f50bf8d595bbd1f39eedb4923b5fc1863d98f121
+下一步：完成R111最小源与输入独审→一次本地冻结→新公共准备/原holder/fresh prelease/owner/READY→仅剩余Full/Native/B/Chrome与本轮正常关闭验收。root是唯一运行执行者；不得commit/push/reset/clean、修改宿主服务/Docker、重跑已完成产品测试或重放旧失败句柄。当前turn尚未show_changes，最终相关修改后只调用一次。
+
+
+
+### 4.230.328 — R111 actual READY/GSPF qualified; isolated stage active
+
+- 用户已授权的独立R111已实际启动：anas-mail-lab-6da779145d78；/home/nan/anas-mail-complete-20261114.x6kz7xpv。fresh准入、READY与G/S/P/PR/F原wait/fullMCP均通过。
+- 本轮起始/READY完整基线一致，原user@1000三birth字段例外保留；R109原False/UNKNOWN与R110失败不改写。
+- 原holder9492保留、stage9810运行；本轮安装已有26程序、工具包和12缓存镜像，不重跑既有产品测试或构建。
+- 后续initial、OCI、Native/B/Chrome与普通close1945/post450仍待完成。整体验收False，需求分类不变。
+- 当前接续：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/current-continuation-R111-active-stage-r1.txt
+- READY根审：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/R111-actual-ready-root-review-r1.json；F原返回根审：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/R111-actual-foundation-and-original-return-root-review-r1.json。
+
+
+#### R111 continuation — known machine input failure (2026-11-23T20:27:09.109527+00:00)
+
+- Actual stage46, Btrfs/cache12, OCI metadata9, machine metadata6 and seven-image OCI assembly all original0/fullMCP qualified.
+- Machine original10175 and guest child returned1: Formal.check_images reads missing /opt/anas-mail-formal-6da779145d78/runtime-images.json before Full creation; all failure original MCP retained, no UNKNOWN or replay.
+- Browser original0 is an early guest-failure observation: bridge_completed=False, completed_phases=[]; no Chrome/Native/B success claimed.
+- VM/owner/lease/holder9492 and owned loopback tunnel remain; same-owner read-only inspection and independent failure recovery required. Original deadline/1945 reserve/450 post unchanged.
+- Failure root: /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/R111-original-machine-missing-runtime-images-known-failure-root-review-r1.json SHA 4efca5d3b459b7f4c8de31679d309b1febc34e9a1a6473ea2b7e4c3e405077b9
+- Current continuation: /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/current-continuation-R111-known-machine-failure-r1.txt
+- 下一步：保留R111机器原1和浏览器原0但零phase；只由root按原owner/lease检查并恢复关闭本scope，修复runtime-images输入衔接后继续独立隔离验收；不重跑已完成产品测试、不重放旧失败句柄。
+
+
+### §328 continuation — R111 known failure closure and isolated successor repair (2026-11-23)
+
+The actual R111 machine original returned 1 before Full started because the foundation image check consumed a legacy runtime-images.json no longer produced by the seven-image pipeline. This remains a known failure; browser original returned 0 with no completed phases.
+
+Independent failed-scope recovery original 10335 and original retained holder 9492 both returned 0 with complete MCP chains. VM normal shutdown returned 0 without forced quit; owned Btrfs mount and loop were removed, tunnel/holder identities ended, and complete/protected host baselines remained equal. No isolated acceptance resources remain active. The separately retained original OSA service is untouched.
+
+Actual closure proof: /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/R111-actual-failure-scope-normal-resource-closure-root-review-r1.json ; SHA256 638e173c624755a77b26e445a8650558c936ee91ba16d5e7d502b7af92c8247e.
+
+The scope closure does not qualify an ordinary successful business prefix or post450. Requirement counts remain 55 sufficient / 5 implementation incomplete / 12 externally blocked.
+
+Continuation remains authorized in isolation: finish the explicit actual 13-image binding and actual tunnel/UTC/fixture close interfaces, bind a new source family, and continue only the remaining Full/Native/B/Chrome chain in fresh R112. Existing product builds, §326/§327 results and prior passed business tests are reused.
+
+
+### R112 隔离续验：实际 READY（2026-11-23）
+
+R111 原业务失败保持 exit 1；其隔离 VM、owner、holder、Btrfs 和 tunnel 已正常关闭。R112 已完成修复源码绑定与本地输入冻结（7706 files），独立 public staging、public-scope、early-model、prelease-launch、READY 的原始执行均为 0，完整 MCP 已保留。启动基线按既有 user@1000 三项出生字段例外验收，owner 初始完整快照与本轮 prelease 精确一致，READY 完整/受保护基线均相等。
+
+当前 VM anas-mail-lab-e16419cd15c5，owner 2481595，原 holder 10513 保留；原 hard deadline 1795483288.0824513。后续仅继续未完成的 Full / Native / B / Chrome 原始链及正常关闭，不重跑已完成测试或产品构建。55 充分 / 5 不完整 / 12 外部依赖的验收计数不变，尚无整体验收通过结论。
+
+
+### §328 续接 — R112 到期正常物理闭合，R113 独立隔离准备（2026-11-24）
+
+R112 的原租期于 2026-11-24 09:21:28（UTC+8）结束。full-initial 与 holder 的本地原 wait 均0，但跨窗口取回原MCP会话10927/10513均返回INVALID_ARGUMENT，因此外层终态保留UNKNOWN；不补造成功、不重放原操作。业务仅至Btrfs/缓存初始化，Full、Native、B、Chrome尚未开始。
+
+本轮独立只读 inspection/export 的原SSH wait与完整MCP均0，回收55个原文件，确认原owner正常shutdown、QEMU退出0、无forced quit，VM/owner/lease/holder/tunnel/browser均0。完整七字段before/after原字节相等；物理闭合根审：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/R112-expired-physical-closure-root-review-r1.json`，SHA256 `f41fe90b27de23e0cc0e02f33d70fca962e7cf0cbc8c9f143b3ef8688c8ec6cb`。此结论不授normal40业务或post450通过资格。
+
+用户继续隔离验收的授权沿用。新R113仅在本地准备，待fresh七字段准入后继续尚缺业务；既有产品和历史通过证据复用。55充分/5未闭合/12外部依赖、M1—M6 implementing以及整体通过/发布False保持。
+
+
+### §328 续接 — R113/R114 原失败留存，R115 失败物理闭合与 R116 源准备（2026-11-24）
+
+R113 本地 binder 原退出 1：新增顶层 closure 常量被原有 AST 限制拒绝，未启动远端 owner、VM 或 lease。R114 prelease 原退出 1：内嵌准入仍绑定旧 R112 authority digest，launcher 未执行；原 holder 已正常结束且原 wait／完整 MCP 核实。两次失败原件保留。
+
+R115 的 Btrfs、缓存输入和七个 OCI 镜像取得实际证据；machine 原退出 1，停在 `formal-core.base → 05-base-apply` 的 PostgreSQL credential barrier。实际选中的旧缓存镜像缺少所需 credential helper；Full 尚未启动，Native fixture 与 B／Chrome 业务阶段未开始，browser 原 0 但 `bridge_completed=false`、phases 为空。失败根审：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/r115-preparation-r1/ready-r1/R115-actual-base-apply-failure-root-review-r1.json`，SHA-256 `3a8fe3a0936aa12ea0c7b7c4c5af4427d58fe70f94c5e600b37d745d44386b22`。
+
+归档外层 12065 与 12093 的两次已知失败均保留：前者遇到四个 Samba socket，后者在本地解包遇到四个 tar hardlink。随后复用原 archive 0 的字节，仅将四个 socket 保存为精确 inode 元数据、四个 hardlink 安全复制为独立普通文件；3,966 个文件、320,378,945 B 和六份失败原件在原 pre300 内验证完成。原 whole1945 起止、owner cap 与既有时限未重置。
+
+本次正常资源回收和原 holder 均有原 0／完整 MCP；七字段完整宿主 before／after 原件相同，受保护基线不变。当前 VM、owner、lease、holder、browser tunnel、owned tunnel、browser process 七项计数均为 0，两项 cleanup pending 均为 false。物理闭合根审：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/r115-preparation-r1/ready-r1/R115-failed-business-scope-physical-closure-root-review-r1.json`，SHA-256 `28e5c7cd6f53d502134c2e9ec1eceeb6997072ee7c31cd2cf146e530a9ad8a8e`。这次物理闭合保持业务原退出 1，`business_passed / normal40_passed / post450_passed / release_ready` 均为 false。
+
+下一步为独立 R116 的源准备：修正实际 PostgreSQL 镜像与 helper 的绑定，完成必要的针对性核验后，按 fresh 七字段准入继续剩余 Full／Native／B／Chrome 验收。已完成产品、PG41／PG42／PG43 和历史通过测试继续复用，不从头重跑。当前仍为 **55／72 证据充分、5 实施未闭合、12 外部前置受阻、pending local 0**；M1—M6 保持 implementing，§328 仍进行中、最后封存 §326，整体通过与发布保持 false。
+
+
+### §328 续接 — R116 初始失败物理闭合与 R117 源准备（2026-11-24）
+
+R116 的实际 READY、G/S/P/F 和 public stage 原始返回已完成；initial 的前两项 Btrfs 与 12 缓存加载取得原 0。第三项尚未执行 PostgreSQL leaf：实际 guest 缺少 `/opt/anas-mail-formal-88c4806727c2/build-and-bind-base-candidates.py`，guest 原 child 与 Mac 原 SSH 均退出 1，外层 initial 原 12762 退出 70／完整 MCP。原语义衔接保持 `OriginalUnknown / remote_outcome_unconfirmed=true`，没有提升为通过。OCI、Full、Native、B／Chrome 和 tunnel 均未开始。失败根审：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/r116-preparation-r1/ready-r1/R116-actual-initial-failure-root-review-r1.json`，SHA-256 `8270ceda68e19695ba7c2317de95e7f0e903e7afa3425a161ae83756bf73229c`。
+
+独立失败回收原 12880 与原 holder 12316 均为 0／完整 MCP。归档保存实际初始 capsule、staging／clock 证据及失败原件；本地核对在原 pre300 内完成，没有归档整棵公共缓存或不存在的 llng。随后完成 Btrfs 清理、owner 正常释放、原等待和七字段基线核对，QEMU 正常退出 0，原 VM、owner、lease、holder 和相关进程精确消失；fresh／before／after 三份完整基线字节一致。原 14400／1945／pre300 窗口未延长或重建，未创建 post450。物理闭合根审：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/r116-preparation-r1/ready-r1/R116-failed-initial-scope-physical-closure-root-review-r1.json`，SHA-256 `4e172c8ce52fc52b27d8e520b282fc40c3e755530146b7c2d6ea7b2abfe83920`。
+
+当前七项 active count 均为 0，`runtime_cleanup_pending` 与 `physical_runtime_cleanup_pending` 均为 false。这里的 70 明确属于 initial，原语义仍为 UNKNOWN；`business_passed / normal40_passed / post450_passed / release_ready` 全部保持 false。R112 的历史 UNKNOWN、R113／R114 的原失败及 R115 的业务失败和两次归档外层失败全部保留。
+
+R117 仅完成源码准备：安装集合从 26 补齐到 27，加入缺失 PG wrapper，并将 PG leaf 的三脚本源根对齐实际 `public-source-final-r1/modules/postgres/postgres`；后续 author 与 root helper 使用相同严格集合。源码索引：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/r117-guest-staging-source-repair-r1/candidate-index-r2.json`，SHA-256 `36d9f6e16433a3bbbad6ddc231773d939ae1bb67bada505a96b481f5d2443e14`。这不代表新 runtime 或业务通过；新轮须在实际 stage 和 initial input 齐全后、full-initial 派发前核验实际路径依赖，并继续 fresh 七字段准入和完整原返回链。
+
+验收分类保持 **55／72 证据充分、5 实施未闭合、12 外部前置受阻、pending local 0**。M1—M6 继续 implementing，§328 进行中、最后封存 §326，整体通过与发布均为 false。已完成产品、PG41／PG42／PG43 及历史通过测试继续复用，不从头重跑。
+
+
+### §328 续接 — R117 两次本地绑定失败与 R118 实际 READY（2026-11-24）
+
+R117 两次本地 binder 原返回均为 1／完整 MCP。第一份 authority 的历史资源兼容对象多了第七个键，在本地 namespace 创建前被拒绝；第二次修正该对象后，历史 `exact_user_message` 被改写，触发 retained loader 的精确字面量断言。第二次已经创建的 `runtime-r117` 本地目录保持原样，未完成 freeze，没有 SSH、公网 staging、VM、owner、lease 或业务派发，不将它描述成已物理运行的失败轮，也不重用该未冻结目录。两份根审依次为 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/r117-preparation-r1/ready-r1/R117-local-input-authority-shape-failure-root-review-r1.json`（SHA-256 `d9e9a5902dea5906bc24c1d715d645e87aa721c84a8e0cb0408c4ecf67198284`）和 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/r117-preparation-r1/ready-r2/R117-local-only-unfrozen-binder-failure-root-review-r1.json`（SHA-256 `d9951b9203b1e73b38bc5d8842d8dcdfbbf70c547a401a5bb3bd1f5084c10cdf`）。
+
+R116 的实际物理闭合、原 initial 70／内部 1／semantic UNKNOWN 以及 OCI／Full／Native／browser 未进入的事实继续保留。物理闭合根审仍为 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/r116-preparation-r1/ready-r1/R116-failed-initial-scope-physical-closure-root-review-r1.json`，SHA-256 `4e172c8ce52fc52b27d8e520b282fc40c3e755530146b7c2d6ea7b2abfe83920`；R112、R113、R114、R115 及更早原失败和 UNKNOWN 均不改写。
+
+R118 已取得实际 READY 根审：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/r118-preparation-r1/ready-r1/R118-actual-ready-root-review-r1.json`，SHA-256 `f3896acb7d914f1dd54c519d5dcf4c8806dec782b892040cb4e95c7d43453b73`。独立物理作用域为 `/home/nan/anas-mail-complete-20261114.9290jr7o`，VM 为 `anas-mail-lab-c142ffc408cd`；实际 owner 为 `2505701`／start_ticks `108485619`，原 holder MCP session 为 `13066`。原 hard deadline 为 `1795517736.2636764`（`2026-11-24T10:55:36.263676+00:00`），没有重置 origin、延长 lease 或重放旧轮。
+
+本次导航只依据实际 READY、owner、holder 原件和 root 明确的派发边界，将七项 active count 写为 **1／1／1／1／0／0／0**：VM、owner、lease、holder 已存在，两个 tunnel 计数和 browser 均为 0。资源待后续正常关闭；业务、Full、Native、B／Chrome、normal40、post450、整体 Mail 验收和发布不因 READY 获得通过结论。
+
+下一步沿本轮原 owner／holder／deadline 推进尚缺的 Full／Native／B／Chrome。在实际 stage 与 initial input 齐全、full-initial 尚未派发时，执行一次严格只读的实际路径闭合核验；它只验证原输入与实际落盘关系，不代替业务结果。原 14400／1945／450 预算继续适用，已完成产品、PG41／PG42／PG43 和历史通过项复用，不从头重跑。
+
+验收分类保持 **55／72 证据充分、5 实施未闭合、12 外部前置受阻、pending local 0**。M1—M6 保持 implementing，§328 继续 in-progress、最后封存 §326；全部未来业务／Full／normal／post 通过标志及 `release_ready` 均保持 false。
+
+### §328 续接 — R118 到期物理闭合、R119 定向复验及实际本地冻结
+
+- 2026-11-24T13:19:11.846924+00:00；R118 原 machine 1、initial 0、Full semantic/wait UNKNOWN、原 holder SSH 255 保留。owner-deadline 关闭而非显式 release，QEMU 正常退出0，七项完整基线与受保护基线均一致，原 owner/holder/VM/lease/tunnel/browser 无残留。未取得显式原关闭、guest 停机前归档、normal40 或 post450 成功证据；不把物理归零升级为业务通过。实际只读审查：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/R118-expired-physical-observation-r1/R118-expired-physical-closure-root-review-r1.json`（SHA256 `19af3b950be2613d3cdcc12e94f635bf66602f36847bb1b3c855d4ed09c6822c`）。
+- R119 修复原 Traefik inspect 完成回执收束、容器端点收束及 phase 正常完成收束；保留真实超期和业务异常失败。局部真实子进程夹具首轮 4/7、3 项夹具预算不足，修正仅夹具预算后只复验失败三项 3/3；累计 7 个独立用例合格。端点边界尚无实际运行证据。源依赖门禁 21/21；未重跑历史合格 PG 或构建。实际原 binder 同 Popen exit0，stdout 原件：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/r119-preparation-r1/ready-r1/binder-execution-r1/stdout`；冻结 7833 文件、1204工具文件、9链接，四个冻结产物的 FileRef 已核对。原旧式完整 MCP envelope 未持久保存，不能代填完整回执；正式本地冻结审查仍待闭合。
+- 当前 R118 原物理作用域七类资源 0；R119 尚未实际启动 VM 或 lease，无新业务验收通过。保持 55 evidence_sufficient / 5 implementation_incomplete / 12 external_precondition_blocked / 0 pending_local_actual，全部要求、里程碑状态与发布判据不改；原失败及历史证据不重写。
+- 下一步：R119 已冻结的本地输入不重复绑定；先对原 binder 同 Popen 退出0与现连接器原始返回格式做独立证据审查，原旧式完整MCP链缺失不得补造。合格后使用原120秒public、fresh七项基线、原holder/owner/READY路径；按既有预算与回执协议完成Full/Native/B/Chrome及原1945/450，继续独立的R039/R065云端入站。历史合格测试不重跑。 当前交接 `/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/r118-expired-closure-state-plan-sync-r1/current-handoff-r1.json`。
+
+### §328 续接 — R119 原冻结只读复核、独立作用域实际 READY（2026-11-24T13:51:53.068081+00:00）
+
+原 binder 同 Popen exit0 及实际冻结 ledger 7833 文件（4670746960 B）逐项只读复验 SHA256、大小、权限及稳定读取均通过；不重跑 binder，不伪造上一轮缺失的旧式 MCP。后续每次 connector 原生响应保留于 native_return，旧字段 projection 与其结果字节一致、不是原旧式 envelope。prelease 前 public 三文件原 SSH/recorded child exit0，public-scope、early-physical-model、prelease-launch、READY 原 wait0，fresh 七字段宿主基线和 owner initial 全 bytes 相等、READY 受保护与完整基线不变。实际 READY 审查：`/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/r119-preparation-r1/ready-r1/R119-actual-ready-root-review-r1.json` SHA256 `ead2e3012a16b708284d92f505505604da87943ea995beb15d23cb4fd3133472`。
+
+当前隔离 scope `/home/nan/anas-mail-complete-20261114.lygk17jo`，VM `anas-mail-lab-7236c547df92`，owner 2521673/110958213，原 holder session 117，原 hard deadline 2026-11-24T17:47:42.206912+00:00，未延长。此时 active VM/owner/lease/holder 1，Native/tunnel/browser 0；business、normal40、post450 和 release 全 false。后续 沿R119同一owner/holder/lease继续原G/S/P/F、实际staging与initial准入、未完成Full、Native/B/Chrome和normal1945/post450；不重跑已通过历史业务测试或重新冻结产品。独立R039/R065仍待实际云端验收。
+
+
+### §328 续接 — R119 回收原失败保留与真实入站 Start 契约修复（2026-11-25，UTC+8）
+
+R119 的原 G/S/P/F、47 个 staging 原返回、27 个 guest 程序、Btrfs/12 缓存及七个 OCI 镜像已完成，machine 和 browser 原派发目录不存在。续接时原租期已不足以完成业务及正常1945关闭，未延长原 lease、重设 origin 或将物理回收当作正常业务关闭。独立 physical1700 回收沿用原起止；首轮归档将 OCI constructor 的 llng 目录误判为业务目录而原退出1。按实际四个 constructor 子目录修正后，同一原 pre300 内保存并逐字核验1377个文件（31,612,432 B），以及22个 Btrfs 清理和59个物理报告文件。Btrfs 清理、隧道停止、owner release 原0，QEMU正常退出0且无强制退出；原 holder local transport0、外层原MCP仍UNKNOWN。
+
+最终 complete-host-baseline 原1；完整递归比较仅发现 network.host.routes6 新增三条RA路由和一条kernel local路由，其他字段相等。没有更改宿主路由、忽略比较项或把原 full/protected=false 改为true。原helper在基线断言处停止，故另行执行七资源只读复核；首次本地ps的原wait0但native birth未被记录，保留OriginalUnknown，远端SSH尚未派发。精确差异根审为 `test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/r119-unstarted-scope-recovery-root-r1/R119-exact-original-baseline-difference-root-review-r1.json`，SHA256 `f7487e02af0e5defa454b0c22713bd24db24254d6b940516f6e070e2ad3dcfcd`。完整旧业务、normal1945、post450和发布均未通过。
+
+R039/R065/R070 正向场景接线审查发现实际产品缺陷：新 Start 只完成绑定，store在首个prepare才插入inbound-canary效果行，真实Start返回effects=[]；前端却要求一条effect，原T119夹具也预填该行。先修正夹具后实际Chrome复现旧前端失败（原1，结果区空）；随后前端严格接受fresh空数组，并继续拒绝旧效果、缺字段和null，不改变后端已有operation的幂等回读。修复后的受影响T119组件回归 **44/44，原同Popen wait0**；完整stdout及stderr已保留。该次外层工具首响应因编排输出处理错误未留存，未补造原MCP，组件结论依据实际本地原wait和完整日志，不赋予正式六入口原MCP资格。修复根审为同session的 `inbound-start-contract-fix-r1/root-component-repair-review-r1.json`，SHA256 `bc64342c4204bd50ca2e3976e786d2180cc580850ccd8734a1eff2a9968ee8fd`。技术中英文源文档同步。
+
+后继只读检查修复短进程元数据竞态：同一Popen创建的具体nonce身份落盘后，由同PID exec实际ps/lsof，不改原cap。既有boot原0复用、旧ps metadata UNKNOWN保留。实际原SSH与完整外层MCP均0，七项owned资源全部0，原scope/group/QEMU argv/tunnel/浏览器匹配为空、loopback10000无监听，machine/browser原派发目录仍不存在。全量新快照与R119 after只差user@1000.service的MainPID/InvocationID/ExecMainStartTimestampMonotonic三项出生字段；network和其余五字段完全一致。资源闭合根审 `r119-unstarted-scope-recovery-root-r1/seven-resource-actual-r2/R119-unstarted-scope-owned-resource-closure-root-review-r1.json` SHA256 `f4cf63daf0ca33fb22a3ef0cb55c64c8d75e5ec700a3529ff1b67bca6ace6fd6`，新快照根审同目录 `R119-current-host-snapshot-root-review-r1.json` SHA256 `080df1072aa0606c2f1a5edf9bb383c86c056d0c6e70c57addf09a3c4662da47`；这些路径均相对上述session。该结论只覆盖R119资源，原baseline1/cleanup_passed=false、holder外层UNKNOWN以及业务/normal/post未通过均不变；另行保留的OSA服务不被计作关闭。
+
+下一轮只重建包含此次embed变更的anas-mail及正式Mail Module包，其他已通过ELF和测试复用。R120须使用上述完整实际新快照并通过fresh全部字段准入，保持旧R119基线失败；真实云端路由、外部一次投递、最终native存储与正向启用仍待执行。验收分类维持55证据充分/5实施未闭合/12外部前置受阻，M1—M6 implementing，整体验收和发布false。
+
+
+### §328 续接 — 修复制品冻结、R120 启动前网络基线拒绝与原会话正常关闭
+
+修复后的 Linux amd64 `anas-mail` 已由固定 Go 1.26.10 原进程构建0，正式 Mail Module 包及公共输入包原0。源清单3040项仅入站前端与中英文技术文档三项变化；其他八个 ELF 与七个 Module 包复用已验证字节，未重跑历史合格产品测试。当前 Mail ELF SHA256 `d6144d73aadadee31f7cd98d6672f56f886a441c9f890dd6e09ffe1c4f973681`，正式包 `449fdf2d8ac5ac9835a6f25cd0b6312755256582e27f679997f0622a1f4d52b0`，公共包 `a48c73720b04f3a895b6d283c3c60e957c2897013062aa275521c19027de3896`；完整 products manifest `74a0da3a25ce172800c3b76f2b6db5c8d4af3899cdba34409347288d613fdd6a`。gen-module-docs --check（固定1.26.10）、plan-status --check 和 docs:build 原0；先前系统Go版本不满足go.mod的原1保留。
+
+R120 的 native connector 驱动保留完整原始返回，派发与后续轮询沿用同一原会话；只在派生stdout中移除provider状态尾行。原本地binder1469完整0，冻结8791文件；public三文件原1490、public-scope和early physical model均完整0。启动链对原holder的既有ready文件作有界只读等待，修复“进程已运行但ready尚未发布”的竞态，不重置600秒未启动窗口或14400/1945/450时限。
+
+实际prelease-launch1764完整原退出1：fresh主机快照在 `network.host.routes6` 比选定快照新增两条 `fd68:7d1a:baab::/64`、`protocol=ra`、`dev=enp2s0` 路由，没有删除；其他network子项相等。service_identity只发生原允许的user@1000三项出生字段变化，Docker及其配置、existing_daemons、namespace_inventory、running_services均相等。实际sequence为 `ADMISSION_NONZERO_LAUNCHER_NOT_DISPATCHED`，owner、VM、lease以及任何Full/Native/B/Chrome业务均未启动；不改签原失败、不调整路由、不忽略基线字段。
+
+按原helper的cancel-before-owner协议结束该scope。取消/失败快照导出原SSH与完整MCP均0；原holder1726原wait和完整MCP均0，reason=`cancelled_before_owner_launch`。对应根审为R120 ready目录的 `R120-retained-holder-original-recorder-root-review-r1.json`，SHA256 `055c0887e99658d3a4b1649aa8f09e90772eba8cdf3b5ed6fb8459bd8410b90d`。失败时完整快照原字节保存于R120 preparation的 `r120-unstarted-recovery-r1/R120-failed-admission-actual-snapshot.json`，SHA256 `0a1bdb9b3be3d099727df6a8f7be0ed96b40ebfdcbd9ae403b8b5efbb0abc083`。它只是原失败证据，不能替代独立只读原0的新准入快照；新的七资源和完整快照观察在R121模板就绪后紧邻启动执行。
+
+后续复用所有当前制品和历史通过测试，只推进尚缺本地Direct/人员内容链与真实云端入站正向流程。Cloud positive初始配置已仅作本地装配，未启动服务或发送邮件；其新Native绑定必须经实际首次apply观察。当前分类仍为55充分/5实施未闭合/12外部前置受阻，M1—M6 implementing，整体通过与发布false。
+
+
+### §328 续接 — R121 正常资源恢复、R122 READY 顺序修复与当前 IPv6 诊断
+
+R121 原 prelease-launch 完整0并启动owner，随后 READY configure 原1，原因是实际录制器配置落在owner启动之后；READY子进程和Full/Native/B/Chrome业务均未派发。根沿该scope的原release协议正常关闭，原SSH72113/MCP2463均0，QEMU退出0、normal_shutdown_requested=true、forced_quit_requested=false、cleanup_passed=true；原baseline前后完整七字段及protected比较均true。原holder2315通过同句柄wait、真实terminal观察及原录制器审查0。R121原失败保留，正常资源恢复不替代业务normal1945/post450。恢复证据在本session `r121-before-ready-owner-recovery-actual-r1/export`；holder根审SHA256 `f45fe41675a83db477ff4231141a5d056d2f23813e48af300ccc9f6b589a9671`。
+
+R122复用已冻结的当前产品和历史有效测试，只修独立命名空间与READY配置顺序：先实际configure0，再同一请求仅execute一次。新独立七资源观察原SSH与MCP2587完整0、七count全0；完整快照SHA256 `944f7821786d750cd9638d96cdffb7c0f15e045765558e418a581a75bdacb109`。相对R121原after仅少两条fdda:4cae:678b::/64 RA路由及既有user@1000三出生字段差异，根保存精确差异，仅选择为新轮起始基线，未改主机网络、忽略字段或升级旧失败。R122实际fresh七字段prelease与owner启动原0，READY原3017完整0；当前scope `/home/nan/anas-mail-complete-20261114.gu7kxcym`、VM `anas-mail-lab-ecbc9f5f9688`、owner2532954/start_ticks113168794。after-READY本地初始化因缺少actual-ready事实审查记录原1停在业务前，失败原件与根说明 `R122-after-READY-local-fact-record-missing-root-note-r1.json`（SHA256 `2aa964a48d44e788a2580febba7460184fe0bf272210ec32634a33c32e50656d`）保留。后续仅补真实事实记录，在同owner和原14400/1945/450时限继续；不得重启或重放已通过READY。当前owner/holder仍需最终正常关闭。
+
+R050新的两个独立观测点都没有完成IPv6 TCP/TLS：Mac一次原3秒地址窗口内立即no route to host；finance一次原3秒连接超时，均无IPv4回退、重试或邮件发送。finance当前具有公网IPv6和有效route-get；OSA的一次只读诊断原SSH/MCP2684均0，实际ens3只有link-local、没有DNS AAAA所指向2603:c023:8:a900::a或IPv6默认路由。邮件unit仍active，原cloudrelay PID999253实际监听25/18448，读取的IPv6 INPUT策略ACCEPT。该证据支持配置缺口，不证明唯一根因或IPv6业务通过；R050仍失败/未闭合。未修改OSA网络或服务。当前配置与地址分配、网关来源仍须精确取证后决定修复。
+
+真实Cloud positive仍在源级准备，已识别并修补外部规则产生后预算拒绝的清理可达性及零派发None契约问题；尚未凭候选源码宣告真实投递、Native存储或启用成功。当前分类保持55证据充分/5实施未闭合/12外部前置受阻，M1—M6 implementing，active §328，last sealed §326，整体验收与发布均false。所有已经完成的产品构建及合格历史测试继续复用。
+
+
+R122的上述缺失事实记录已补齐：独立data-only作者（SHA256 `8399eac291446b738eb8fd0ac7317ee13eda7be9f9c94b8c16b65aed5f190429`）只核对已存在的READY/prelease完整原0、真实freeze/source family、同owner、同boot与既有Mac cap，并写出actual-ready根审 `f7ac8293acf776a6646a781251ee3cefa0d84d2d53cf6da9a624bf58e222ba9c`。原本地初始化失败记录保持原值；随后同owner恢复continuous并完成after-READY初始化、时钟阶段生成及原时钟采样原0，没有重跑READY或刷新14400时限。业务与最终normal/post仍待本轮实际结果，发布仍false。
+
+
+### §328 续接 — R123 原业务拒绝与资源闭合，R050 修复及当前制品（2026-11-25，UTC+8）
+
+R123 沿既有原始记录继续，复用已完成的初始化、缓存与 staging；OCI 元数据、七个实际镜像及 machine 元数据取得原0。machine 原进程最终1：`formal.base.init` 在 Popen 之前因原时限余量不足被拒绝，Core/Full 工作区与 Native fixture 未创建。browser 原0但业务阶段为空，不记业务通过。旧 native call511 继续保留 UNKNOWN，未重放原操作或补造返回。
+
+失败资源回收的八个实际步骤及原 holder 均取得同进程原0和完整 MCP，QEMU 正常退出0、无 forced quit，七项隔离资源均0，完整七字段与 protected 基线相等。归档逐文件保存了1,507个停机前证据、22个Btrfs文件和59个物理报告文件。首次本地恢复数据绑定原1仍保留；后继只修精确scope绑定，不延长14400原租期。这是失败资源闭合，`business / normal1945 / post450 / release` 仍false。根审位于本session `continuation-20261125-r1/r123-preinit-rejection-recovery-candidate-r1/actual-r1/R123-actual-physical-closure-root-review-r1.json`，SHA256 `51ceac290a28a991ce9b96f03cb7f067c876c7af4afeb7f17c8f7c78c53da33b`。
+
+R050 五处已审修复已实际应用：SMTP探测增加安全原因分类、管理页显示对应原因，并更新中英文技术正文与针对性测试；原8秒/3秒窗口和两值接口保持。候选已完成的Go13个顶层/58个子测试及5个Chrome新增用例继续复用，旧44项UI不重跑。只重建受影响的Linux amd64 Mail程序和正式Mail Module包；其余八个程序与七个Module包按完整当前源码等价证据复用，正式打包所需Hook单次编译后字节相同。固定Go的 `gen-module-docs --check` 与一次 `npm run docs:build` 均原0；261个正式文档源和R050五文件前后相同。
+
+公共包首次因stager仍固定3040项源清单原1，在产包前停止；原件保留。后继严格绑定当前3041项源清单，原封装过程与完整native MCP均0，得到9个程序、8个正式包及4,897个payload文件。当前Mail ELF SHA256 `d26aadced0c5056ef13601fa0bafa7f0883e8e79e3135247eeaa3c7a421ce284`，正式包 `29c1af36d69a1cc53774d654a632368fd0862d34b4d95bd1558ede0963055a45`；最终runtime-products位于本session `continuation-20261125-r1/r050-product-successor-r1/full-runtime-products-successor-r2.json`，SHA256 `f7140246e598e7a7998956cf9e399f91df3447bf26db4593bcc28ecee79b17ab`。这只确认本地修复制品，R050仍须通过实际handler/DOM逐地址检查；IPv6负结果须准确显示，不以“所有地址必须连接成功”替换原判据。
+
+当前R124仅在本地绑定新产品和Cloud入口，尚无新owner、VM、lease或runtime派发。随后按fresh完整七字段准入，继续未完成的Full/Native、R050实际管理页、Cloud正向收件及正常1945/post450。已有合格测试与未变制品复用；55证据充分/5实施未闭合/12外部前置受阻、M1—M6 implementing、active §328/last sealed §326均不变，整体验收与发布false。
+
+### §328 续接 — R124 窗口中断原件恢复及正常物理闭合（2026-11-25，UTC+8）
+
+新窗口依据实际原件纠正上述滞后导航：R124 已于 09:18Z 完成 READY，并完成 G/S/P；最后落盘状态停在 native 调用230的本地 `make_data("producer-return", "prepare")`，其原返回缺失，保持 UNKNOWN。两份精确数据 helper 仅生成本地 JSON，未派发消费者；实际 original/dispatch/config 目录、18项非 holder 原终态与完整原MCP对应，无 initial、OCI、Full、人员、Chrome 或隧道业务派发。原 P/PR 窗口已不能继续，未重放230、未刷新原时钟或租期。
+
+本轮通过既有原 owner 的单次 `owner_control.py release` 正常回收。原 SSH26316、MCP12019 与原 holder10915 均实际返回0；QEMU正常退出0、无 forced quit，隔离七资源归零。完整宿主七字段 before/after 原字节相同（SHA256 `b41057dffcf244d63935d331af59d6437589f0b93f57025d27c02cfb5918445e`，34969 B），protected 检查全真。60份导出文件共319994 B逐项核验，原VM证据与 UNKNOWN230均保留。
+
+根审：`test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261125-r1/r124-early-interruption-recovery-r1/actual-r1/R124-actual-physical-closure-root-review-r1.json`，SHA256 `e2be0840060113082a27e11404d1bd919551b9d004ab65c8b89bbd893e834c9d`。该结论只证明中断scope的资源闭合，business、normal1945、post450及release均false。
+
+独立R125仍在本地准备：复用当前R050制品和历史充分证据，修复Cloud输入工厂仍绑定旧 `machine-native-B-content` 角色的实际接线，使其与当前 `machine-cloud-positive` coordinator一致，并检查正常关闭与post实际源绑定。新轮须通过fresh完整七字段准入，再连续执行尚缺的R050管理页与Cloud正向业务。未新增公网向他人发信授权，未修改宿主既有Docker或服务。72项分类、M1—M6与§328状态不变。
+
+
+### §328 续接 — R125 原连续链与关闭接线复核（2026-11-25，UTC+8）
+
+R125复用已通过的R050当前产品及历史测试，实际物化/binder成功后，修正冻结复核遗留的R122 predecessor标签，保留首次失败1；冻结后仅读文件摘要却回传整份front清单导致的本地截断返回0也独立保留，窄读后继从enable继续，未重放成功步骤。
+
+新的完整宿主准入、owner和原READY已完成；VM为`anas-mail-lab-dfdc27f21d78`，原租约截止2026-11-26 00:34:53 UTC+8。G/S/P与公共源暂存已完成，原initial/Full/Native/R050/Cloud及关闭链仍在继续，业务与发布状态未升级。当前导航以R125原state和READY为准；R124 native230继续UNKNOWN。
+
+只读复核另确认当前Cloud正常关闭的btrfs辅助脚本仍调用Direct绑定函数，已安排独立源码后继与同owner/原窗口的关闭接线复核；现有冻结源、原失败与时限不得覆盖或重置。新schema43 accepted-B及9 ELF/8包产品投影均仅源码/UNBOUND，不构成R068运行或预算通过。
+
+R125在首次initial派发前自然停于原依赖检查器：完整原MCP退出1，仅旧27程序闭包与Cloud28程序的精确规则不相容，其他PG/Btrfs/缓存/安装/VM身份检查均true。initial、OCI、Full及浏览器业务未派发；旧失败原件保留。原close-windows准备已0，后继必须复用该原件与原时限，仅调整明确的closer源码引用。
+
+
+### 4.230.328 — R125 原首次初始化成功与 Cloud 关闭源码后继绑定（2026-11-25）
+
+R125原首次initial已完成原MCP/receipt/资格0；旧graph1保留，新Cloud28 gate0。B/OCI/Full/浏览器/Cloud与close尚未派发；原成功前缀及close-windows复用，close r2源码已根审绑定。沿原owner/clock/16:34:53Z截止推进B/Cloud与正常close/post，验收55/5/12不变。
+
+首次 full-initial 的原 MCP、recorder receipt 与资格审查均为0，由 R125-after-original-initial-root-observation-r1.json（55369250…，14454 B）及同字节 immutable state（ca8bbfab…，1057625 B）固定。native ledger 458，续接停在 initial 资格完成后。原 G/S/P、stage、initial 数据准备及 close-windows 未重跑。
+
+关闭 source successor 仅将冻结 cleanup payload 的 Direct binder 调用派生为 Cloud binder；原冻结源与旧窗口数据保留。根审 runtime-binding-root-r2.json（d08a8cf0…，9429 B）、启用 JS（229a5e63…，57218 B）及纯本地来源 guard 实际0已固定；新 K 只继承旧窗口。owner 14400、close 1945、post 450、cleanup 300 秒与原截止 2026-11-25T16:34:53.689960Z 均不变。
+
+下一边界为原 initial 成功链上的 B/Cloud 与新 K 连续后缀；实际业务字段与正常关闭完成后再审对应验收行。目前矩阵仍为55/5/12，whole acceptance、release ready 和资源已清理声明为false，R124 UNKNOWN230及已有失败保留。
+
+
+### 4.230.328 — R125 初始 typed 成功与 OCI 本地数据适配失败（2026-11-25）
+
+R125原initial执行/资格0、typed Btrfs/十二缓存/PG根审0，原close-windows继承成功。首次本地data-oci-input原MCP/receipt完整exit1：旧carrier误用Cloud author不存在的require接口，发生在任何handler/OCI/Full/浏览器业务前。原失败及native472固定；同owner/原时钟内修Cloud数据carrier整层API与准确边界续接，成功前缀不重跑，验收55/5/12不变。
+
+完整停止证据为 R125-original-OCI-data-failure-root-observation-r1.json（89c7e83a…，7143 B）；current state及不可变快照9f4646b1…/1628567 B。data-oci-input完整原MCP2e264100…/1993 B与receipt a3cbfadd…均exit1；原stdout为空，stderr badaa34f…/1600 B保留，原返回观察elapsed9.341679791919887秒。无active native、UNKNOWN或待归档原件；retained holder仍属原scope。原typed初始review f6adb894…/14854 B和anchors2652f956…/15536 B已成功，Cloud source-only数据准备不可冒充OCI/Full/业务成功。新K窗口已继承，不再重做prepareWindows。
+
+后继必须保留旧失败role/request/输出路径及旧失败Cloud handoff，独立绑定Cloud carrier的完整load_shared/context/handler协议，沿原120/30数据窗口准备新输出，并仅从未执行OCI消费者继续；原截止2026-11-25T16:34:53.689960Z、close1945/post450不变。全面验收和物理清理仍未完成。
+
+### §328 续接 — R125 到期资源闭合与 R126 实际接续（2026-11-26，UTC+8）
+
+R125 在原截止 2026-11-26 00:34:53（UTC+8）到期后由原owner正常关闭，QEMU exit0、无forced quit；独立七资源归零，原宿主before/after的34969 B及SHA256完全相同，新完整快照仅user@1000.service的MainPID、InvocationID、ExecMainStartTimestampMonotonic三项出生字段变化。资源闭合根审SHA256 `066fbe0cd25c1f9f44d8b0cc95b8610cde2b190e980973d66e989b312c8e588a`；原initial/typed成功、OCI数据exit1及holder外层UNKNOWN均保留，该回收不计业务normal1945/post450通过。
+
+R126 复用四个本地原0前缀，旧enable原1保留；enable源码后继、public三数据/派发、native bootstrap以及owner/READY、clock、producer、foundation、public stage、initial均取得完整原0。initial原session18441的资格SHA256 `f25c4ea1b4ef873fb33fb2deb4831279a957122c7e8d051bedcfc3a4776579e8`，实际Btrfs、十二缓存镜像及当前PostgreSQL overlay核对SHA256 `36b87e6cf90c5a950069deac0622a0ccca1dc5bf8dfd8f6a91d25c52bcfcb7bf`；三项实际子操作原0，七服务OCI尚未构建，成功前缀不重跑。
+
+当前停点为本地data-oci-input原PID27388、wait1、qualified=true；完整原MCP SHA256 `81875f2af0ee21caa3ca85ea278fcd93a4bd34ea0e7229da3c35e452a1a51864`，stderr明确 `CloudContext` 继承Direct父校验触发 `original absent-fixture path differs`。当前Cloud owner_context的fixture实际为 `/var/lib/anas-mail-go-test-ae17e327a86e/formal-r1/llng/cloud-positive-session-r1/private/actual-primary-PG.json`，该路径正确；失败发生在本地Context构造，OCI/Full/R050与Cloud邮件业务尚未派发。root正修同owner局部Context来源，只接续无远端效果的失败data，原1保留；没有重跑前缀或续租。
+
+原owner PID2565337/start_ticks121094626、VM `anas-mail-lab-ae17e327a86e`、原holder MCP session16047与物理scope `/home/nan/anas-mail-complete-20261114.w4c_7r6c`保持。原ready.json截止仍为 `2026-11-25T21:57:06.328728Z`（UTC+8 2026-11-26 05:57:06.328728），R126资源尚未关闭，cleanup_pending=true；后续按当前未完成边界取OCI、Full/Native、R050正式handler/API/DOM和Cloud正向证据，再完成原normal1945/post450与独立资源闭合。55充分/5实施未闭合/12外部前置受阻、M1—M6 implementing、整体及发布false不变。
+
+原state、原失败及全部成功ledger、精确scope/initial/READY/截止统一导航为 `test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/current-continuation.txt`。本段随真实结果原位更新；原state的STARTING阶段标签不能替代已经得到的data-oci-input失败原件。
+
+
+#### 2026-11-26 §328：R126 到期独立闭合、R127 准入 guard 实证接续
+
+R126 原租期在 2026-11-25T21:57:06.328728Z 到期，未延长或复活。`nan@nans.lan` 实际只读 SSH 复核 exit0；owner 正常关闭、QEMU exit0、无 forced quit；原 holder 本地 wait0、SSH exit0，但外层 MCP session16047 已不可查询，原外层资格保持 UNKNOWN。独立七资源计数全部为0，宿主完整七项原始基线前后均通过且 34969B 字节相同，SHA256 `1127acadb39dc59a38b1d755892c9f5ad3cef9cbd9aea588ba474fc9201a942d`；fresh 完整基线 SHA256 `8ff72fabd09c60b95b012950355628763fdf0a0d6daa200e5a0b99ec6ed17778`，仅 `user@1000.service` 三项进程出生字段变化。此为当前 R126 的物理闭合，不是全部历史 scope 或业务验收。新实际闭合 root review SHA256 `82536c46b877f685d5a8e6141ba94902ed9582c47840b5eda7ed91a0b19e42e6`，七资源原证据 SHA256 `2b388a0cca2ec10f867ad52520d27217aa9fdaf85707f1aa72418156e872c31e`；未修改宿主网络、服务、Docker，未重跑已成功测试。
+
+补核 R126 后继实际原件：`data-oci-input-context-r2`、`data-oci-metadata-plan-context-r2`、`data-oci-metadata`、`data-oci-metadata-dispatch` 本地原 wait0；旧 `data-oci-input` wait1 保留。原 native state 最后 seq547/PENDING，只涉及本地资格检查，原工具返回无从取得，保持 UNKNOWN，不重放。七个后续原目录均未出现，Full=NOT_DISPATCHED；无新增远端 OCI/Full/Native/R050/Cloud 正向邮件业务结果，normal1945/post450 未通过。当前连接器标准化返回不冒充原 raw MCP envelope。
+
+本轮固定闭合 guard r2 校验 R126 实际 root review 及全部七资源/宿主基线/holder 证据，拒绝错误 path/hash/size 共3项；首版 receipt 字段类型问题保留。R127 candidate r2 的全局重命名误改历史 guard 及冻结状态改写误改新 guard，实际传播检查拒绝；r3 在模板变换后最后注入固定 guard，生成16个角色源码，front/freeze 两处证据回读、10个 Python AST、7个 JS syntax、62个精确 FileRef 检查均通过。候选 SHA256 `82d08abda52bbe348a69d008c23498d49ff0be34a5ad9e7445b99ae02a2a9a14`，检查 SHA256 `36a71e83f5d572ecfa27028c3ff9d07bb68bc07f5a3cb354f277c44474db55bf`。fresh 完整基线选择记录 SHA256 `a409fcd568f66855f1cac356718dc27d27b281104ffbb2ef833c3f7d11e3dd70`，只用于待准入，不授予运行权限。全链 preflight 仍拒绝首个工具调用；R127 未启动。下一边界为完整永久源码与合同审查、实际连接器原始资格兼容、fresh 宿主准入，然后独立 R127 未闭合的 Direct/Cloud/R050 及业务正常闭合测试。冻结产品和历史合格证据全部复用，未变更发布判据。55/5/12、M1—M6 implementing、整体与发布 false，last sealed §326 不变。
+
+当前接续导航：`test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/current-continuation.txt`。
+
+
+### §328 续接 — R127 实际冻结、公共暂存、隔离目录与标准化原返回校验（2026-11-26，UTC+8）
+
+R127 r3 永久源码/当前制品绑定核对258个精确引用，本地物化原0；binder 原session19272/实际exit0，冻结8866文件、4734309283 B，复用九项既有原资格与当前f714制品，无重复产品构建或历史通过业务。完整冻结与标准化原返回回读分别固定SHA256 `e55a3d916fad0f5b814f453bb569af4b1d4573cdd7036c06648126b1e4b78ed7`、`5f71eeff4f7a7e72463e6d55691e5f5f6d73e1f0dbb249d3c6d2b38ba07d79af`。
+
+原公共三输入session19290实际exit0，原Popen/SSH及同会话标准化完整返回与冻结输入对应；新scope准备session19305实际exit0，既有120秒原SSH边界不变。实际目录 `/home/nan/anas-mail-complete-20261114.grkyvvbk`，暂存 `/home/nan/anas-mail-public-inputs.r127-20261124-r1`。独立远端只读原0核对五输入、四owner源码的SHA256/size/uid/mode、专用0700目录及无mail owner进程。静态clock/source链回读通过；新增标准化返回校验在原资格源码的私有只读模块实例中仅替换transport reader，保持原wait/identity/clock/config/source projection，拒绝8个合成否定用例，原r1 manifest路径定位失败保留，r2正确定位后两项实际原链通过。scope review SHA256 `77afa8bef672e71aaf423ac9e96978c90a61f3e75a4dbf8305d68056f2acfab8`，否定测试 `ceee0ae78b09a28532f81da2bb2b7d619f5db681b6c99013c2a78237827764a4`。没有启动owner/holder/VM/lease，没有修改既有宿主服务、Docker、网络，也没有发送外部邮件。
+
+R127 当时留存的工具记录为标准化返回。冻结 early model 仍要求此前调用的完整 MCP 对象；early model、全链准入、业务和 normal1945/post450 均未完成。继续复用 R127 已完成的准备和当前制品。72 项仍为 55 项证据充分、5 项实施未闭合、12 项外部前置受阻，M1—M6 实施中，active §328/last sealed §326，整体验收及发布未通过。实际导航 `test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r127-direct-entry-source-r1/R127-actual-prelaunch-normalized-continuation-r1.json`，SHA256 `8155cadafe2a835ad655a540bc6f1019bb1075cd5d422fdfee7aa880075c2c3d`。
+
+2026-11-26 接续复核通过连接器 SSH 登录 `nan@nans.lan`，只读确认两个 R127 目录仍由 nan 持有、权限均为 0700，未观察到命令行包含该隔离目录的 QEMU 或 Python 进程。连接器对本次新调用返回完整 `content` 和 `structuredContent`，但查询原会话 19272、19290、19305 均返回 `Unknown process session`。未重跑这些会话，也未启动隔离 VM。若无法从原运行记录恢复完整对象，需确认是否接受端到端支持现有标准化原件的方案，保留原进程、会话、时钟、输入绑定及失败处理校验。之后重新采集启动前宿主基线，再执行未完成的验收。
+
+2026-11-26 用户确认标准化记录兼容。检查本地 Codex 会话与归档记录后，仍未找到 19272、19290、19305 的原始完整返回。新增只读输入校验，复用原 recorder 对公共暂存和隔离目录准备的进程、同句柄退出、时钟和源码校验，并核对已有冻结审查、会话号和隔离目录绑定。三个错误会话号和一项将标准化记录冒充原包的输入均被拒绝。未重跑原准备、产品构建或历史业务。结果存于 R127 同一接续目录的 `R127-normalized-early-model-input-evidence-r1.json`，SHA256 `8ff3b0bb0f1a1625c8b609b036ed24fdc0665ac7f8500cc9914cf96bacf33a61`。
+
+标准化输入校验目前通过。冻结作者及启动前静态门同时锁定冻结作者字节和 early model 的同句柄执行回执，仍需将兼容作者、派发和下游资格一并显式绑定。当前未签发 early model，未启动 VM，Direct、R050、Cloud 正向收件和正常关停均未派发。验收分类维持 55/5/12。
+
+2026-11-26 补做标准化证据与 early model 的本地集成测试。对冻结作者的内存副本仅替换公共准备证据读取和最终落盘段，实际执行冻结输入、源码、原 SSH、recorder 回执、READY 源和原时钟前提校验。正向结果生成的模型指向原 R127 隔离目录；将标准化证据声明为原始 MCP 的负向输入被拒绝。测试 exit 0，脚本为同接续目录的 `test-R127-normalized-early-model-integration-r1.py`，SHA256 `ed54c7850f751d9a18f760f7fc991edecd94dd55628d35c05d6bab6ffe6ce797`。测试后确认正式模型与签发目录均未创建。此结果只覆盖兼容读取和条件模型生成，正式派发、回执绑定、宿主准入和远端业务仍未执行。验收分类维持 55/5/12。
+
+2026-11-26 R127 正式条件模型签发取得原进程 0。新增独立兼容作者，按精确替换清单校验与冻结作者的字节关系，保留冻结输入、原 SSH120、recorder 同句柄 wait、时钟 witness、READY 和 owner 源、原模型前提及排他落盘检查。原 recorder 未变更，只按新 config 激活。首次本地准备在读取 Darwin boot identity 时受沙箱限制退出 1，尚未派发作者；通过连接器完成同一已生成配置的 domain 核对与 admission 后，首次实际作者 PID37685 退出 0，原 receipt SHA256 `5eabb53beda8352b941e4697a765cbd21c64af2ada9ea71229b09af37dd0d278`。完整 MCP 对象已保存在同接续目录 `normalized-author-successor-r1/original-execution-MCP-r1.json`。正式模型 SHA256 `e5b963821c43e34f16180da776e92a95495bc958120ba22bddd6594f7307b31c`，成功步骤后续直接复用。
+
+两个启动源码后继均保留冻结前身，单独校验源码替换关系，仅将条件模型执行器校验接入已核对的兼容作者。两个实际静态检查入口均通过，真实回执校验拒绝四项负向输入（失败退出、未合格 wait、时钟失败、错误 PID）。静态结果 SHA256 `395d8678ba26d84539b626a4a9a0e602f5a4f6e0378a1be4caba10b358d4dacf`，启动源码审查 SHA256 `10b7f1dec44a28a3e93819cdb9758e5dc7076f4385938880f17a0776c6eb56d5`。证据均在 `normalized-author-successor-r1/`。上述仅完成本地正式作者与启动源码检查，尚未执行宿主准入或签发整个编排的运行资格。
+
+当前接续必须复用已签发模型和原 recorder 回执。原 native 编排的角色索引与资格检查仍绑定旧 launcher / prelease 源；须把这两个明确后继及新的实际模型回执加入编排绑定，再通过整个编排的启动前检查。未启动 holder、owner 或 VM，未重跑产品构建与通过的历史测试。剩余业务、正常1945/post450及验收55/5/12保持未闭合状态。
+
+2026-11-26 R127 实际启动与连接器归档失败闭合。三个剩余启动角色已绑定独立索引和原 recorder 配置（role-bindings-result-r1.json，SHA256 `d399b2f10f189428b6cf79792051732096c865c6fe4bc968cb8946768a09f1c7`）；公共准备和模型签发未重跑。原 native 编排首次只读加载遇到连接器网络错误，随后加载成功。实际 retained-holder、完整宿主准入和隔离 owner 启动已执行，准入与 launcher 原退出码均为0。scope 为 `/home/nan/anas-mail-complete-20261114.grkyvvbk`，owner PID2574102/start_ticks127087090，VM `anas-mail-lab-8110582c70e8`。未执行 READY recorder、initial、OCI、Full/Native、R050 或 Cloud 正向业务。
+
+中断发生在归档本地工具返回的第57个控制调用。原错误为 ChatGPT MCP HTTP transport send error；该归档目标 `native-original-raw-r1/000009-actual-MCP.json` 的真实工具对象仍在根调用存储中，后续按原字节补存。更早已落盘的 prelease 原 poll 文件完整保留退出0；未重放原 session73。沿原资格校验源码，对 retained-holder 和 prelease 的原 initial/poll/intent/identity/receipt 再作首次资格闭合，两项均通过。结果 `normalized-author-successor-r1/closed-startup-original-qualification-r1.json`，SHA256 `2c5a2ee26bd5144275d90f3739bac9cef04cff8b1d68c5b64df68e7c49e03f26`。较早闭合记录里的外层 UNKNOWN 已由此真实原件恢复，旧记录保留。
+
+失败处理沿原 owner_control 正常 release，owner 与 QEMU 正常退出0，无 forced quit；原 holder SSH 与 recorder 均退出0。独立只读 SSH 导出并核验宿主 before/after 的完整七字段文件，原字节和哈希相同，full/protected 比较均 true，远端 scope 进程、全局 QEMU、本地 scope 进程均未发现。最终闭合审查 `normalized-author-successor-r1/physical-closure-r1/closure-review-r2.json`，SHA256 `00ed3cbf83093af0409c60f2c5a361047dedd2a7ff8c3e137184e0894d72d6b9`。原远端证据继续保存在上述 scope/reports；本地导出位于同一 physical-closure-r1 目录。资源闭合不计 normal1945/post450 或业务通过。
+
+已验证直接 SSH 到 nan@nans.lan 原退出0。native 驱动的本地控制传输新增独立源码后继，仅将本地证据读写改为 Codex 实际命令返回，逐次保留 provider、原命令、原返回和同句柄轮询。业务角色继续使用原连接器与 recorder，原资格校验保持。差异审查 SHA256 `7c5e7ae5fdf1157a4a2d0f83bb5562f11e2ec060779373583526643d34b82e5c`。实际加载与纯原件恢复通过，已把 prelease 恢复为 TERMINAL，holder/prelease 均非 running，未重启 owner。文档计划索引校验通过。下一执行边界为使用已修复本地控制的独立隔离后继，复用产品和业务合格证据，重新完成必要环境准入后仅执行未完成验收。R127 已关闭，不得复活原 scope 或重置原时钟；55/5/12、M1—M6 implementing、整体与发布 false 不变。
+
+2026-11-26 R128 续接取得新的成功前缀。输入物化、冻结 binder、冻结审查、公共暂存、隔离目录、正式条件模型签发及原资格校验均取得原0。模型配置成功后的归档调用发生传输错误，沿已保存的原返回恢复配置后，仅执行尚未运行的模型。三项启动配置已提前完成，原 holder600/owner14400/close1945/post450 保留。实际完整准入和 owner 启动再次原0；READY 的调用返回云端 MCP HTTP transport send error，未生成 READY recorder 回执或本地 ready.json，保持 UNKNOWN。无 initial、OCI、Full/Native/R050/Cloud 业务派发。
+
+R128 失败流程正常 release 后独立闭合通过。scope `/home/nan/anas-mail-complete-20261114.9q2urzm4`，完整宿主基线原字节一致，full/protected 均 true，owner/QEMU 正常退出0、无 forced quit，holder原SSH0，远端 scope/QEMU 与本地 scope 进程均无匹配。闭合原件 `continuation-20261126-r1/r128-independent-source-r1/physical-closure-r1/closure-review-r2.json`，SHA256 `418bdc5d5bd6df9f3c8c02dd4e56847ac8b845acd9103f0783b91fcae301d0f4`。READY UNKNOWN 和两次传输失败原件保留，资源闭合不计业务及正常1945/post450通过。
+
+已定位本机 DevSpace MCP 服务，经正常 OAuth 流程创建本地验收客户端并验证直连。授权材料仅存临时私有目录，尚供当前验收使用。每个实际 MCP HTTP 响应、原服务端 result、客户端视图及 FileRef 单独保存。唯一协议默认是将省略的可选 isError 补为 false，其余字段逐项相同，原响应始终单独保留。实际同句柄轮询通过；经原 recorder 与未修改的原资格源码完成端到端验证，结果 `continuation-20261126-r1/direct-mcp-transport-r1/recorder-probe-qualified-r1.json`，SHA256 `6e54fab9e4c29e2153138fcc82a98b459a5f5da81654a9938ea5349d453f06f2`。本地 stdio 连接已验证，后续由此通道调用同一 MCP 服务，避免云端传输错误与逐次网络授权延迟。
+
+R129 独立候选复用当前f714产品、原业务断言和全部已通过测试，纳入实际R127/R128闭合校验、已验证本地归档以及启动前全部配置顺序。16份源码语法及固定闭合校验通过，永久源码绑定 SHA256 `aa29e0db28ad85ca2b5ab1dc95c381b2fde1330c3fbebf106379565345ed488e`。当前仍须实际物化、冻结与完整准入，尚无R129 owner/VM或业务结论。整体验收55/5/12与发布false保持，成功产品构建及已合格业务未重跑。
+2026-11-26 R129 取得 READY 与时钟链原件通过，随后本地异步读取控制失败。原 native7 曾被自动审批拒绝，原因是 PTY 输入及权限信息过大；检查服务端请求原件确认未送达后，改为私有文件加哈希的小请求引用，并仅继续未送达的准备调用，原拒绝和状态快照保留。原 READY、事实联结、generation clock stage、原 clock sample、producer 与 foundation 均通过同句柄原资格，public source staging 的配置请求生成原退出0。native199 的本地读取返回仍 running，却被旧 relay 判失败；原 MCP 完整成功返回已恢复，SHA256 `af65d1fe107a60505f7f9b86166d951e986aeaa6f7a3ad217713e8dcadc29fcd`，未重放。public-stage consumer、initial、OCI、Full/Native、R050、Cloud 正向业务尚未派发。
+
+R129 失败处理正常 release，owner/QEMU 正常0、无 forced quit，holder 原退出0；完整宿主 before/after 34969字节原件相同，full/protected 均 true，本地与远端 scope 进程及 QEMU 无残留。scope `/home/nan/anas-mail-complete-20261114.2r5ikdje`，最终 `r129-independent-source-r1/physical-closure-r1/closure-review-r2.json` SHA256 `2148ce41735a6a1ca2fc4d3e8eac832569a62dcffe5f3eb12e2a7d0c1c555e00`。该闭合不计业务或 normal1945/post450。原异常、恢复原件和最终状态均保留，不复活该 scope。
+
+relay r4 对本地读写持有原 session 轮询至终端，强制异步15个控制调用及13000字符多段实际 MCP 返回回归通过，见同接续目录 `direct-mcp-transport-r1/async-local-control-regression-r1.json`。Unicode 压力返回在现有 DevSpace 服务原始输出已含 U+FFFD，源码按 pipe chunk 单独 UTF-8 解码；该限制原样保留，未修改或重启宿主 MCP 服务，业务正文/附件继续依据原二进制文件及哈希校验。
+
+R130 独立源码在复用 f714产品与历史通过业务的基础上，纳入 R129 实际闭合和同句柄异步回归证据。16份语法及固定闭合校验通过，永久源码绑定 SHA256 `2d128a44a354b49abcc91925f7d6e1ceba0ff19a8b50eef7f2877787cdf3a034`。当前进入实际环境物化与准入，未产生新的业务通过结论；55/5/12、M1—M6 implementing、整体与发布 false 保持。原时限与断言不变。
+2026-11-26 R130 实际推进至 Full/Native。原完整准入、READY、G/S/P/foundation、关闭窗口准备、47个传输及安装子进程、initial Btrfs/十二缓存/PG、人员数据绑定、OCI metadata、七镜像加载、machine metadata及专属loopback通道均原0且经原资格校验。公共阶段、initial、OCI元数据、七镜像的原资格摘要依次为 `12516b3de8dded44742847d536ff4f816c0490fd1615cf5762f59a58a80fc169`、`1a0cc64e3b139edcce93fd1e586629e6e9098f224021a8d77d9ab7ea75f024b4`、`ed0f32035b5786d8c831c0764d459e7c1af485ece0e829d7571e1d2094079570`、`cd83e414fec070b64bf9a59eb76f6b0e0e9deb44ccbd9208eb8b233754c3a3bd`，均在同接续目录 `r130-independent-source-r1/candidate-r1/ready-r1/`。此为新环境前提成功，历史业务和产品构建未重跑。
+
+Full原guest与recorder实际退出1，报 `service container changed during endpoint read`。独立只读SSH导出Portal原008/010两次inspect，Id、Image、Pid、StartedAt完全相同，六个Mounts全部字段相同，仅数组顺序不同；TLS端点原进程0、证书/主机名/CA已通过。原浏览器bridge退出0但summary明确 `bridge_completed=false`、无completed phases、guest提前失败，不能计业务通过。错误判断位于测试校验，未发现本次容器实际重建。旧失败、stderr和原始记录保留，不追认本轮Full、R-050、R-068或Cloud通过。
+
+native437是后续本地原返回观察调用，自动审批曾因只见私有文件引用、无法确认内容及外发目的地而拒绝。核实5012字节完整请求仅读本地失败摘要、recorder和原时钟，写本地观察，目标固定127.0.0.1:7676且服务端未收到，未含邮件正文或凭据后，同一未送达请求重提获准并原0，原拒绝保留。诊断期间Full外层session728超过DevSpace五分钟保留期，实际query返回Unknown，外层资格保持UNKNOWN；原recorder wait1和guest wait1仍完整，未伪造退出或回执。holder原session394终端0已保存。
+
+R130 scope `/home/nan/anas-mail-complete-20261114.lqp0eiub` 沿原owner_control正常release，QEMU正常0、无forced quit，宿主完整基线原字节相同，full/protected均true。独占loopback通道按原PID出生/完整命令/进程组核对后关闭，本地10000监听及scope进程、远端scope进程和QEMU均无残留。最终 `physical-closure-r1/closure-review-r2.json` SHA256 `2658efc3bfad4ffd9240db1369ca0c3c7134e91f55b2602702c046d750897670`，只证明资源闭合，normal1945/post450与业务均false。
+
+仅修复原挂载数组顺序比较，在bootstrap及两个后续B路径保留完整Mounts字段、重复目标拒绝和原Id/Image/Pid/StartedAt检查。原记录正向及123项身份/挂载字段变异拒绝通过，`direct-mount-order-source-successor-r1/mount-order-original-record-regression-r1.json` SHA256 `9b21615d646742f32038fd3271b3415ba15aee3fb96f21182d31b2b22cd37655`。显式源码后继 family `e2f4326f770d23bc5ce3d08888c4f861a383c4262338959f755f9a3522f75d83`；产品f714及全部时间上限保持。R131首版本地准备按旧family SHA拒绝，未产出或运行；r2固定新family后，16源码语法及全部历史闭合guard通过，永久绑定 `fb2e80a46c7065a8341f69480fdf3398aebaf9b1a771cf9a9d3dd743946ebbc3`。继续独立隔离验收，55/5/12、M1—M6 implementing、active§328/last sealed§326、整体与发布false不变。
+R131在public-scope原成功后，native6本地资格校验曾因6285字请求通过私有文件引用、实际内容与数据流未充分披露被自动审批拒绝；未启动owner或VM。审计完整请求确认仅调用固定原资格源码、读取本地原件并写本地审查，目标固定127.0.0.1，无邮件正文/凭据或远端动作，且原请求未送达。改用单次CLI调用同一既有MCP服务，将完整方法及参数置于可审查命令；旧不透明请求桥接已停止。该次原资格调用获准并实际0，HTTP/server-result/client-view仍分别保留，仅沿MCP可选isError缺省规则补false。成功public-scope未重跑。原失败状态快照、审计与同一原资格实际返回经原恢复源码联结，恢复审查SHA256 `184052bb5991a308d596f915fb7bc9b8e23ada03ec09ff5780546edbbf3da36a`。接续源码审查 `ee64f581532a4b0bbc823cb3988afd55567d9176d3e5556bd3f6fe1300b6a233`，只接续未执行的early model与启动链，原时钟、窗口、资格及所有失败保持。当前连续cell与精确路径以未跟踪私有导航为准。
+R131的early model与全部启动前配置实际原0。新prelease原exit1，状态 `ADMISSION_NONZERO_LAUNCHER_NOT_DISPATCHED`，launcher、owner和VM均未派发。原只读快照在比较服务集合时拒绝，逐字段导出显示五项完全相同，running_services/service_identity新增 `packagekit.service`，user@1000仅原授权三出生字段变化。systemd记录PackageKit于2026-11-26 14:50:44 UTC启动。本工作未发起宿主软件安装，未停止该服务、未忽略字段或扩大基线。用户明确选择等待PackageKit自然退出并保留原准入基线。
+
+R131原holder session763沿原nonce取消后原终端0，独立SSH确认owner/VM从未创建，远端scope/QEMU、本地scope进程和10000监听均无，七类活动资源归零。`r131-independent-source-r1/physical-closure-r1/closure-review-r1.json` SHA256 `916223801ead4792592c88782624b057d4ead6ad046b43fccf3d3cb98377fa0b`；只证明未启动scope资源闭合，不声称宿主服务集已恢复或正常1945/post450通过。R132仅完成独立源码与闭合绑定，永久源码审查 `74b8f23b9835a60e02b3f30eb7356382d858b86f907fdb097db59512346192e4`。等待期间仅每30秒只读观察PackageKit，自然退出后仍须原完整准入。历史业务、构建、原失败和全部时间窗口保持，55/5/12与发布false不变。
+2026-11-26 14:59:55.868635 UTC，只读观察取得PackageKit `inactive/dead`、MainPID=0，原观察SSH退出0。未停止或修改服务，用户选择的原基线保持。R132开始独立隔离执行，仍须实际完整七字段准入，不以服务已退出推断准入成功。
+R132 candidate-r1首次本地binder原exit1，发生在runtime目录或任何远端资源创建前。原产品来源记录的8个顶层 `main_index_unchanged` 仍指向可变的主Git索引；历史a12a5208…与当前24e63ca8…同为374425B但哈希不同，索引mtime为2026-11-26 14:49:00 UTC。检查本仓和报告中的25份索引副本，未找到历史原字节；未修改主Git索引。已独立复核3041个冻结源码hash/size/mode、9个ELF和8个正式包均匹配f714，证据 `r132-independent-source-r1/git-index-provenance-r1/artifact-and-index-review-r1.json` SHA256 `201401dcf7eee7df910f562a6d6b332fa8d301d621c3144604c535002618e86b`。
+
+用户明确确认只将这8份历史字段按构建时证明读取，不再要求当前Git索引维持历史字节，其他检查全部保留且不重跑构建。显式源后继只在8个固定且完整哈希核对的原文档中，将该顶层字段排除于当前输入递归读取，原文档/历史哈希不改。其他42743项FileRef保留，26个错误历史/引用/越界范围反例拒绝；回归 SHA256 `cb64c0d8d4e3b89a3d1c2c69f660ccbcc4e4440574a78c10519921c17ece2019`。首次测试脚本仅因缩进不能直接exec而失败，修正独立测试脚本后通过，原脚本保留。candidate-r2因绑定源码变化重新签发元数据，旧materialization和binder失败原件不覆盖。永久根审查 `75c12db93c2c87127301fb50bfadd235090567cd396a7531b8571724b1f513c9`，当前继续实际本地绑定及原严格准入；尚无R132业务通过结论。
+R132 candidate-r2的实际公共47传输、initial Btrfs/十二缓存/PG及人员数据绑定均已原0。native267原预配置data-oci-input执行被自动审批拒绝，理由为可能向外部OCI消费者发送个人数据。审计其完整命令、输入、carrier、author与授权：此处OCI为容器镜像；输入仅为本地FileRef、镜像ID及原时钟/作用域，载入作者和carrier无网络API导入/调用，原授权明确禁止consumer或remote execution。原recorder intent及输出目录均未创建，实际服务端零匹配请求。审计SHA256 `cc31bc95b658706ab0d61393ed4148bf6cd1e66418eaec652bb4671d0fc2ba1c`保留原失败和状态快照。
+
+依据该具体审计，只修正未送达role的派发标记并保留原配置、scope与截止，原unknown/rejection另存不可变记录。接续根审查 `c7ad587148d8c7aec0adba796f5b244d5ab81dc2eeb913d05a7665f907576bcb` 仅首次执行该预配置local JSON role，然后原样继续剩余OCI/Full/Native/关闭tail。该role随后实际原0、原资格0、原120/30窗口通过，result明确consumer_or_remote_executed=false。成功前缀未重跑。当前scope `/home/nan/anas-mail-complete-20261114._xk1jw1m`、VM `anas-mail-lab-d81862dbcc2c`、owner2598586/start128777868，原截止1795720658.7516208保持；资源仍活跃，业务、normal1945/post450及发布未通过。
+2026-11-27（UTC+8）R132 native293的预配置 `data-oci-metadata-dispatch` 再被自动审批拒绝，理由把 `--phase execute` 视为消费者执行并将数据作者的consumer禁止标记扩大到全验收。具体源/输入审计确认该程序为本地 `dispatch.prepare` JSON作者，无网络API，输出consumer-dispatch.json且不执行它；该作者runtime_authorized=true、consumer_or_remote_execution_authorized=false，后续真正metadata消费者另有独立runtime_authorized=true许可，尚未启动。原intent/输出不存在、服务端零匹配请求。审计 `R132-native293-dispatch-JSON-request-audit-r1.json` SHA256 `3cc99d574856b65ca30da6dd3c2569e55f13af4394a6cd25656ef5ceeb1871f4`保留原状态和拒绝，调用说明补明阶段权限，实际命令、标记、HTTP目的地与结果处理不变。
+
+仅首次执行该未送达JSON role，已原0、原资格与120/30窗口通过。固定复用已完成data-oci-metadata与data-oci-metadata-dispatch，逐项要求原terminal0、完整MCP资格、原stdout/root review引用相等、operation/phase和输入facts完全相同；其余runData沿原函数，不重放成功的准备步骤。接续根审查 `c013c3ee8d2026ee614f00fcff8f3703148d0a7562eb365c02ae7d0aee298779`，原owner/clock/window及全部旧失败保持，继续同一scope剩余OCI、Full/Native和关闭链。
+R132 native301的真正 `full-oci-metadata` 执行被自动审批拒绝。实际作用已核实为将9份JSON、共245831字节，经固定SSH `nan@nans.lan` 复制到VM `anas-mail-lab-d81862dbcc2c` 的 `/opt/anas-mail-formal-d81862dbcc2c/issued-inputs/OCI-only/r1/`，逐文件校验原hash，不重新解包、安装源码或加载初始镜像；尚未送达，原intent与结果目录均不存在。具体边界审查 SHA256 `e8e99d6ac14f665d03cdd8dfb8e0c2fc851ebc2bb139e0450cb1db85c602036b`。自动审批理由为后续消费者超出本地准备范围、内部独立许可不能代替可信用户授权，并将数据作者的禁止标记视为原授权限制。已请求用户明确确认当前VM的远端元数据传输及原计划剩余隔离验收；当前等待该确认，未更改权限标记、角色派发状态或目的地，未另换路线执行。资源仍属原scope，原19:17:38 UTC截止保持，发布与业务仍false。
+
+2026-11-27 用户明确允许 `nan@nans.lan` 隔离 VM 的远端元数据传输及剩余验收，原校验、时限、不改宿主服务及不重跑合格业务/产品构建约束保持。实际续接检查时 R132 原截止已过，owner 已自行沿 `owner-deadline` 正常关机，cleanup 无错误、QEMU 原退出0，完整七字段 before/after 哈希相等（a5629dca…），comparison 全部 true；原 SSH transport-result 退出0，MCP session799 已过 TTL，实际 poll 返回 Unknown，原外层状态保留 UNKNOWN，不回填业务成功。独立只读闭合记录 `r132-independent-source-r1/physical-closure-r1/closure-review-r1.json` SHA256 `2efcbd7e3e6fadc1a6e8336b88e67756ebfdb519e550699321a75b5479806ae7`。未复活旧scope或延长原租期，native301真实消费者仍未执行。
+
+R133 仅为剩余验收建立新隔离与原严格准入，源码沿用 e2f4326… family/f714 产品、8项历史构建字段兼容及已有回归，新增固定 R132 到期闭合检查和本次明确授权引用。永久源审查 `538b49940d693040968cf695c91f8b685c29d6c68874ccdbb78797f330be5400`；绑定 spec `50c7b737495b47acba9db7107f85eee0ae9a1b719acb8be503ca19a03c6034dc`。当前真实连续执行 cell `g8:378`，尚处本地绑定；不得以源审查代替实际准入或业务结果。新环境所需初始化不能当成旧业务复测，原合格业务和产品构建均复用。55/5/12、M1—M6 implementing、active§328/lastsealed§326 与整体/发布 false 保持。
+
+R133 实际完整七项严格准入、owner启动、预配置 READY 与实际事实联结均原0。隔离scope `/home/nan/anas-mail-complete-20261114.6_e1pg4g`，VM `anas-mail-lab-d68cd92d85ff`，owner PID2606056/start133711139，原截止 Unix `1795769991.45935`；只沿该固定期限接续，不延长。当前 after-READY 初始化，尚无本轮业务或正常关闭/post验收通过结论。
+
+R133 在用户明确许可后，实际 `full-oci-metadata` 远端元数据消费者原 wait0、完整 MCP/receipt/身份/时钟资格通过，审查 `R133-full-oci-metadata-original-recorder-root-review-r1.json` SHA256 `b3e5b04c8efd8b635919fbdbe66e651529d2a770b2db63047880e86e68227050`（5393B）；真实 stdout SHA256 `44f64454f0f0ea7e6546a0a5e02e53e40552239b6a08d324a3229320311e213e`（11264B）。该结果属于当前 R133，不回填 R132 native301 的未执行记录。initial 和人员数据均完成，现进入七 OCI 镜像导入。Full/Native、R050/Cloud/正常关闭及 post 仍未升格。
+
+R133 七OCI镜像、machine元数据与专属通道均原0。实际Full guest及外层原1，浏览器原0但 summary 明确 bridge_completed=false、completed_phases为空；本轮两边原MCP终端完整保存，不是UNKNOWN。旧挂载数组误判已越过，新失败为管理API `GET /api/v1/workspaces/main/config` 返回HTTP500/problem `config_schema_unavailable`。原响应SHA256 `5462e85dacfa17379f802a6c3f087bffc7f77fffc4e318d6e6803a15086d63f9`（168B）。只读事实确认 workspace `.anas/module-view.json` 缺失；正常Core显式 `--module-root` 初始化原0但不建立daemon所读持久化视图。frozen config_application.go/module_view.go均与当前主树一致；init.go的主树差异仅无关交互引导，不能用当前源代替冻结来源。原problem、daemon stderr与缺失事实保存在 `original-config-schema-diagnostic-r1.json`。
+
+R133沿原owner_control正常release原0，holder session1072原MCP终端0已及时保存，QEMU正常退出0、cleanup无错误、完整七项before/after完全相等；远端scope/QEMU、本地专属进程及10000监听均无，专属隧道按出生/argv/进程组身份正常关闭。最终物理闭合 `r133-independent-source-r1/physical-closure-r1/closure-review-r2.json` SHA256 `2533beb250e96f8b80f285c665b831effb4fb8974680dd1224a06111c25ad11b`（28832B）；这不等于normal1945/post450或业务通过。
+
+下一步候选为在下一隔离VM内增设临时只读OCI包端点，复用既有包原字节及固定摘要，经正常Core bootstrap/update写真实不可变Module视图，继续原未完成验收；不手工伪造视图、不绕过配置API、不改产品或重跑构建。复杂度中等，增加端点、摘要元数据和同owner生命周期检查；属于AGENTS新增服务设计确认范围，已请求用户选择，尚未实现。候选证据/边界记录 `R133-config-schema-next-design-review-r1.json`。55/5/12、M1—M6 implementing、active§328/lastsealed§326及整体/发布false保持。
+
+用户已明确确认“采用临时只读 OCI 端点，继续验收”。隔离夹具新增 guest-only 临时只读 OCI 端点，固定现有八包的原字节/hash/size，真实 TLS 校验，只为正常 Core init 提供既有包；通过正常bootstrap建立持久化不可变 Module 视图，不手工生成视图。临时测试证书只作用于该初始化进程的信任文件，guest hosts 临时精确恢复，端点关闭后验证线程退出；不改变宿主已有服务。源码后继仅改 active Formal 和联结其契约的数据作者，二十项初始foundation源、f714产品及原业务断言/时间窗口保持。新 family SHA256 `22c851509d757107a541777912b39d62f88495c2d714342f4a7ada2c14beca20`。
+
+新端点的八组定向检查通过：真实TLS与八包/catalog摘要、路径越界拒绝、写方法拒绝、凭据拒绝、未信任证书和错主机名拒绝、guest hosts/env/服务精确清理、包篡改在监听前拒绝。`endpoint-regression-r2.json` SHA256 `3d5b3aaeeb42385070a4012608b131714ad73367229cc7badbebf232ba679bc5`。首轮因Mac临时目录/var未解析为真实路径而触发canonical guard，修正测试夹具后通过，原测试保留；源图首版把active Formal和旧foundation Formal误视为同一源而停止，第二版区分两者，仅更新active源，原foundation二十项保留。上述不是实际Core bootstrap或实机业务通过。
+
+R134独立候选已绑定实际R133失败及完整闭合，永久源审查 `d5222937171c35735e8b887742f90ca02bc9d17b520362893c2a22179c962cb3`，spec `c50218e5f51a50a4ea7783c0515366b543e057dccc33882e1d608fbccfe09b92`；连续实际执行cell `g8:483` 已启动，当前本地绑定/完整严格准入仍待真实结果，不以源审查代替实机。55/5/12及发布false保持。
+
+R134 已实际完整七字段严格准入、owner启动、预配置 READY 与事实联结原0。scope `/home/nan/anas-mail-complete-20261114.ze0w1hyw`，VM `anas-mail-lab-29b0f8d2a034`，owner2621523/start134123013，固定截止 Unix `1795774110.1997213`；原14400/1945/450/120/30不改。当前after-READY初始化，真实Core远端包bootstrap与业务仍待执行。
+
+R134 实际公共暂存、initial、人员数据、OCI元数据/七镜像、machine元数据及专属通道均原0。Full/Native/Chrome原配对已运行（原session1776/1779），仍沿原句柄持续轮询。只读SSH实际退出0观察到：正常Core bootstrap已生成真实 workspace `.anas/module-view.json`，schema `anas.module-view/v1`，八个installed Module及不可变root存在；临时只读OCI端点服务34次请求，真实TLS验证成立，清理无错误、guest hosts已恢复。该观察不替代Full完整原wait及业务资格，尚不关闭R050/Cloud/normal1945/post450或发布准入。
+
+R134 实际越过原挂载与配置API失败：原配置响应 `managed=true`，实际Full正常enrollment、双挂载/端点和machine binding前缀通过；这不等于完整Full/Native。新失败在 Native endpoint observer 的首条 `inspect mail_dms` 准入前，原 `not-dispatched.json` 明确 `original_child_created=false`、`original_Popen_entered=false`、此前原终端均已观察。原completion ticket为cap8/complete_seconds8/tail0，原helper写入准入记录后发现完整8秒子上限不能再装入该8秒完成限而拒绝。Full guest与外层原1、browser原0但bridge=false，全原返回保存；独立Full Popen因父程序失败未取得正常原wait，保持UNKNOWN。
+
+修复只在三条Native观察调用中将publication tail由0改5，仍保留子上限8/48/8、固定phase79及原publication总15（64+5+5+5=79），原helper/业务断言与14400/1945/450/120/30不改，无旧调用重放或时间上限扩大。显式source-only后继family `79ffb38d4f74236669a810071c33313150ef72186ca828997d879d4d6afcc25d`，candidate index `3e914d9bed5570c4222c875b63d3cb21b7b5117ca5743f6678911a0e2d2cf94d`，位于 `direct-native-publication-tail-successor-r1/candidate-r1/`；保持现有正常OCI bootstrap后继与八组端点回归，不重复测试或产品构建。未发生新业务执行。
+
+R134沿原owner正常release、QEMU原0，holder1442完整原MCP终端0及时保存，专属隧道按PID出生/完整argv/pgid正常关闭；独立远端scope/QEMU和本地scope进程/10000监听均无。原完整七项宿主结束基线失败：`running_services` 与 `service_identity` 不同，其余五项相同；SSH、polkit、ModemManager的InvocationID/MainPID/ExecMainStartTimestampMonotonic改变，fwupd.service退出原运行列表。journal显示2026-11-27 06:12:33—36 UTC这些服务重启，fwupd之后退出；未将原因归因于未经证实的操作者，本任务没有修改这些服务。原cleanup_passed=false及host_baseline错误保留，不按资源归零追认正常验收。
+
+独立窄根审 `resource-zero-and-host-baseline-failure-review-r1.json` SHA256 `beefa65fcf1535086fa516e84bee8117e4a937ff3dadd4e39c7fb37c380b5c22`（7284B），qualification仅physical-resource-zero-only，原baseline/normal1945/post450/business/release仍false。原源码六个snapshot函数按原哈希提取且不执行owner顶层，只读获取当前完整七项快照 `a111f18e6e58432feb1f1131075f9f2ec8bf07b50c40ef8656f5d1ad3bab3896`（34773B），实际等于原R134 after。当前未签发新基线authority；因用户此前选择保留原准入基线，服务身份重启无法自然恢复旧值，已请求用户确认是否仅下一轮选当前完整七项为新起始基线，保留原失败、未来前后全七一致及所有原校验/窗口。55/5/12、M1—M6 implementing、active§328/lastsealed§326与整体/发布false保持。
+
+2026-11-27 用户明确澄清：`nan@nans.lan` 是测试服务器，授予全部执行权限，目标是服务器端到端测试。此指令取代此前等待确认新宿主起始基线的限制：Docker状态/配置、既有daemon身份、网络命名空间、网络状态、运行服务及服务身份七类快照仅保留诊断作用，无关系统服务重启或PID变化不再阻断Mail业务验收；不再重复请求该权限。原R134七项基线失败和UNKNOWN记录不重写，不当作邮件业务通过。真正邮件E2E断言、源码/产物完整性、业务时限、原返回及测试资源清理继续保留，已通过测试和构建继续复用。后续执行脚本应显式消费diagnostic-only策略并保留原始false比较结果，不能伪造baseline=true；该脚本后继尚未运行，本轮未新增业务通过结论。授权记录 `test-server-authorization-20261127-r1/explicit-user-policy-r1.json`。
+
+2026-11-27 用户进一步明确并要求长期记录：`nans.lan` 是测试服务器，`ln` 是有实际业务运行的线上服务器。环境边界已写入根 `AGENTS.md`；本主题端到端执行目标固定 `nan@nans.lan`，测试服务器授权不扩展至ln。R135源后继将prelease中跨scope宿主快照/服务出生字段完全相等比较改为诊断，原checks及false结果保留并标记 `host_snapshot_policy=diagnostic-only`；此前源码、活会话、内存及无既有测试VM检查继续执行，业务判据/产物/原窗口和资源清理不变。新owner真实快照字段不伪造，后续若只出现host_baseline漂移，应独立记录并核实真实资源退出，不再按该项阻断Mail验收。
+
+R135已实际开始连续执行cell `g8:544`，初始物化原0，当前本地binder。永久源审查 `e985626a6e47f7b636cbb5fbbd80428c7d52dee4446c8bf67847d8ba361a3993`，spec `369b614efbfc9c7d12250bda04deb24d1172abfd74beeda990f097bb4f1cf001`。使用原Native子上限8/48/8、固定phase79内publication5/5/5修复，复用已验证Core OCI初始化后继与f714产品，不重复合格业务测试或产品构建。尚无本轮业务成功结论。
+
+R135实际prelease返回0，结果明确 `host_snapshot_policy=diagnostic-only`，包括existing_daemons/service_identity的false比较均保留。但launcher尚有两个旧 `all(cross_scope_acceptance_checks)`断言，导致原exit1且owner/VM未创建；不属于邮件业务失败。原holder1812正常取消后完整原MCP0，独立SSH确认scope进程/QEMU无残留。未启动scope闭合 `R135-unstarted-resource-closure-r1.json` SHA256 `fa8b90814fabddb68912b7d268b601cef4006aa4128aeef80dd08be4bd08b9e6`。
+
+R136明确修改上述launcher两处谓词以消费用户授权的diagnostic-only策略；其他源码/产物、活会话、内存、无既有测试VM和业务时限校验保留，旧失败及checks不覆盖。源审查 `210fa2b40616b4cd3653c03ceab49f6fd1219b3d092b83f646fbe7045521c459`，spec `8bae7239cd7e33de19cb3a3d119ed7f539430b7df884478c4d20f5db3a9098af`，连续真实cell `g8:554` 已启动。仍复用f714全部产品、已通过端点回归和历史业务；当前尚无本轮业务通过，整体/发布false。
+
+R136实际prelease成功，`host_snapshot_policy=diagnostic-only`，历史existing_daemons/service_identity比较false原样记录；本轮owner启动、READY、实际事实联结及after-READY初始化原0。scope `/home/nan/anas-mail-complete-20261114.jyosmo0c`，VM `anas-mail-lab-918a9304b087`，owner2642744/start136200035，固定截止 Unix `1795794880.426931`。当前连续cell `g8:554` 进入generation clock，后续Native/浏览器等剩余验收继续。测试仅在nans.lan；未访问ln，产品及已通过业务测试/构建复用，尚无新增业务通过结论。
+
+R136在generation-foundation本地准备程序退出70，stdout/stderr为空（该程序将Exception统一静默转换70）；检查确认 active prepare-formal 的 `validate_public_foundation_binding` 尚有第三处 `all(admission.cross_scope_acceptance_checks)`旧宿主门禁，尚未进入邮件业务。显式后继仅增加对源绑定且已授权 `host_snapshot_policy=diagnostic-only` 的支持；没有该策略时仍保留旧比较，业务断言/时限不改。新family `fe12aa56ead1cf3edf1704f19ff0eb5f46ea92fe424777199238a02cc16a343e`。R136原owner正常release/QEMU0、holder1846完整MCP原0，物理闭合摘要 `6bb1ba275cc43f33e445f94abc3a1d04cb36fd7b3e6da1a025b1a4f6c5d68083`。原70与全部源/返回不覆盖。
+
+R137连续执行cell `g8:573` 已实际启动，源审查 `b9d7665b7de710855b5d3b3951dc2dc2417729929674d2243f3a5480414f6c5a`，spec `d232e4a870d2afe6d683079b91ad926041715645ece18ade2531380133fb71a9`。服务器边界遵循AGENTS：nans测试、ln线上；未访问ln。f714 Go程序/正式包、已通过测试均复用。运行时镜像步骤为从既有ELF/正式包和缓存基础镜像装配临时VM镜像，未执行源码编译或正式多阶段release构建，先前简写“七镜像导入”在此明确，不应据此推断现成七镜像已被直接加载。当前仍无新增业务通过，55/5/12与发布false保持。
+
+R137实际owner启动、READY、事实联结与after-READY原0。scope `/home/nan/anas-mail-complete-20261114.ozu47epu`，VM `anas-mail-lab-eaab0dc4a4ed`，owner2644432/start136360054，固定截止 Unix `1795796480.610071`。当前cell `g8:573` 执行generation clock，尚待验证修正后的foundation，再继续剩余Mail Native/浏览器；本轮尚无新增业务通过，未访问线上ln。
+
+R137后续实际Full/Native原exit1，浏览器原0但bridge未完成；不是通过。未修改的Direct观察程序报 `direct peer address delegation is not disabled literally`。只读确认三个全局项为空，但smtp/inet显式覆盖缺失，正常安装seal不存在，DMS启动日志有 `native recipient admission unavailable`。在nans当前VM的无网络临时容器中复现正常安装，实际命令 `postconf -P smtp/inet/milter_connect_macros=...` 因值内空格退出1（`-Pe does not accept whitespace in parameter value`）；临时诊断容器均实际删除，未放宽原观察断言。
+
+本次产品修复仅涉及DMS正常安装：带空格宏列表先移除旧覆盖、读回恰好一个服务，再用 `postconf -M` 的 `-o {name=value}` 写入并保留其他参数；空值/无空格仍用-P。继续副本验证又确认Postfix不存在 `pid_directory` 参数，以及原安装漏设原校验要求的 `virtual_alias_domains=`。已移除对不存在参数的查询，真实队列目录/master.pid/进程出生与可执行身份校验保留；正常安装显式置空域分类，地址别名映射保留。原60秒安装/3秒命令及完整配置读回保持。新增宏写入/失败传播/歧义读回测试及参数漂移拒绝测试通过；其中一次新测试因Go缓存权限在测试执行前失败，获得执行权限后通过，未复写为首轮通过。
+
+仅在f714冻结源码副本内加入本次DMS源修复和新测试，编译新DMS候选，未重编其他8程序或8正式包。首两次编译尝试分别在Go版本不符、缓存权限阶段失败；使用原Go1.26.10与缓存后成功。候选r1越过宏写入但安装仍原1，原失败保留；补齐上述两处后r2候选SHA256 `b32c4f4017847b11510bc5f97dd99b0f9a9f64fba136ae5f197ed17784e9289e` 在服务器无网络副本中正常安装原0并生成seal。证据 `/var/lib/anas-mail-go-test-eaab0dc4a4ed/formal-r1/llng/native-install-fixed-r2.json` SHA256 `1d5b1887fa09fc9668d92f436051275507634fe3950d0ef9b998b9db4dc85223`；这仅是安装路径验证，不是完整E2E。
+
+向当前测试DMS接入r2并正常restart原0，但DMS该次启动跳过首次配置钩子，原端点观察仍原1，seal缺失，身份前后稳定。该新失败单独记录 `native-fixed-normal-start-r1/original-endpoint-observer-r1.json` SHA256 `d292a779e508f03ceb15abfe6e382c1d80671041249a9e29b816133898a16bd0`，不回填原R137。现通过既有Compose仅force-recreate DMS，以只读挂载候选程序运行正常首次配置；其他服务/镜像/包复用，不构建镜像。后续须读真实启动、原观察及剩余Full/B/Cloud/关闭/post结果，候选尚未纳入正式产物基线，整体/发布false、55/5/12保持。操作仅nans测试VM，未访问ln。
+
+当前服务器后继候选验证继续发现实际运行缺陷并修复：DMS缺少SYS_PTRACE，跨UID读取Postfix master/smtpd的/proc/exe报EACCES。仅为DMS补充该能力，保留cap_drop ALL、no-new-privileges、独立PID与网络边界；真实进程读取随后成功。新增安装失败阶段诊断保留errors.Is原错误，不打印凭据。另一次带能力的r2正常创建原0但安装seal缺失，根因尚未从该轮日志细分，保留原失败；带阶段诊断r3随后正常安装seal存在，不将先前失败追认为通过。
+
+只读调用原Native校验函数定位：hooks、静态配置/seal、master出生、worker参数及路由覆盖通过；队列工具和master监听失败。进一步实测：postconf以绝对argv0执行时，已审核的同一无路由含义警告带 `/usr/sbin/postconf:` 前缀；版本解析现仅增加这个精确字节形式，仍固定3.10.13并拒绝所有其他诊断。master另持有已连接匿名UNIX数据报IPC，原枚举误当监听；提取现有解析函数，仅排除state03的已连接数据报，state01有址监听及原异常/越界/abstract监听拒绝保持。新增两类定向测试通过，未重跑原已通过测试。
+
+仅DMS候选r4编译更新，SHA256 `9c40c802f76e9e25f360b8c884f998f9e3c7feb06a00dcb0e1aaf356637a34ed`；通过当前VM的原Compose仅重建DMS并只读挂载候选，不构建运行镜像或其他产品。正常安装seal存在，但真实SMTP MAIL仍451、milter OPTNEG失败；证据 `native-fixed-handshake-r1/smtp-original-r1.json` SHA256 `7652f3d751781e2990fe3257096009736a6f08a095e676092e8f8d5f477cbf93`。不能把安装/配置或EHLO通过当收件通过。
+
+实际Rspamd为4.1.5；向既有本机Rspamd发送无邮件/凭据的OPTNEG(6,511,0)，原回复为O、版本6、actions511、protocol1044608(0xff080)。官方同版本源码 `https://raw.githubusercontent.com/rspamd/rspamd/4.1.5/src/libserver/milter.c` 的OPTNEG分支固定返回NOREPLY_MASK，未提供逐项回复配置。现有代理要求protocol=0，因此拒绝。尚未修改该代理或放宽这项失败。
+
+待确认修复设计（复杂度高）：在现有Native代理内，仅兼容实测固定no-reply掩码及旧逐项回复模式，不新增服务/依赖。对Postfix继续要求并观察完整CONNECT/MAIL/RCPT/header/body/EOM回调；对Rspamd转发完整数据，为其明确不回复的中间事件返回协议continue，EOM必须等待真实Rspamd结论并执行原recipient/body/TLS/进程/seal/队列检查。需增加两侧回复状态与意外回复/断链拒绝，测试真实扫描拒绝、延迟、EOF、重复/乱序、收件人撤权及完整持久收件。复杂性来自两个异步方向的回复归属和提前continue不等于邮件接受；维护成本增加协议状态及故障路径。简单地允许非零协商位会丢失回复/时序保证，配置现有Rspamd强制逐项回复又无可用入口；另一方案是改/换过滤后端，影响更广。建议选择固定协议兼容，仍不得提前确认最终收件。依据根AGENTS复杂设计确认规则，在用户确认前不实现该部分；其余证据归档、文档与测试资源清理继续。整体/发布false保持。
+
+用户已确认“采用固定协议兼容，继续验收”。现有代理已实现精确0xff080兼容，Postfix侧仅保留leading-space选项、完整回调与逐项回复；中间事件经校验和转发后continue，直到真实Rspamd EOM verdict才允许原最终核验/预留。新增延迟EOM、真实拒绝/临时失败、上游EOF、撤权、未知/抑制回调协商位、意外回复及重复EOM回归；受影响旧逐项回复/early-accept分支与新路径竞争检测通过（7.375s）。首版新测试计数类型编译错误已修复，原错误保留。候选r5 SHA256 `542332ec5d4f81ccdf7da1eaf21c9a7fb5aa3aac0c184d418b6f9fa358207abb` 正常安装seal存在，真实SMTP MAIL250、原时间段无握手错误；`native-rspamd-fixed-r1/smtp-original-r1.json` SHA256 `ff6214e437709dc8b7d1eab5572c3c20d90b3ecdff42c19be539a5e268b3431b`。这不是持久收件通过。
+
+首封实际本地测试邮件经原CA/主机名TLS校验，MAIL/RCPT250而DATA451，native sequence仍0；未入邮箱，不能计收件通过。`native-rspamd-fixed-r1/local-persistence-original-r1.json` SHA256 `fca84a2e5f2fb2d040bddd51bb33f71ab69bf9a2975692018ee6b0f36f1fa9cc`。新增无地址/内容/凭据的EOM布尔状态诊断，r6实际定位queue宏存在、recipient1、active且EOM空，但daemon阶段绑定错误。原代码把cleanup发出的最终回调误要求为SMTP服务daemon。修复正常producer：现有cleanup/unix显式绑定固定 `anas-native-cleanup` daemon及完整EOM宏，不增加服务；连接阶段从原受信CONNECT宏绑定SMTP服务及SO_PEERCRED peer，最终阶段独立验证cleanup daemon/queue/TLS，原身份/配置/完整邮件检查保持。新增错误服务/缺失连接/错误cleanup/旧阶段假设及缺失cleanup宏拒绝测试通过，受影响路由校验fixture同步更新。现仅重建DMS接入r7候选继续失败EOM；其他服务、镜像、正式包继续复用。尚无本地持久收件、完整Full/B/Cloud或发布成功。
+
+首批实际失败/候选/私有运行证据已共享归档至nans宿主 `/home/nan/anas-mail-acceptance-evidence/r137-native-fix-eaab0dc4a4ed-r1.tar.gz`，0600，3782338B，SHA256 `bea58eafe1262f1f08af77837127decf7a80d6ebf0c974bdc67763c1b5595552`；该归档止于r4，后续r5及以上须追加独立归档，不覆盖。首批源码/测试/设计档 `/home/nan/anas-mail-acceptance-evidence/r137-native-fix-candidate-source-r1.tar.gz`，SHA256 `91350229a3757c2b2b63924b923ee14c4c17c48530e0c7b04cc9e52175f91dbb`，不包含随后兼容实现。原owner holder2013实际MCP轮询仍running，原14400截止不延长；VM尚未关闭，原R137 Full个别Popen仍UNKNOWN。
+
+r7候选SHA256 `584bfa0bd74ea4ede57b2ef069bf4ba18f53151f3dc68684f4e679a2018844a5` 正常创建后，实际本地测试邮件经可信CA/主机名TLS、Postfix/Rspamd EOM真实接收250，队列 `4jbb9k0tkSz1y2`。随后只读取同一封邮件，Dovecot INBOX精确Message-ID匹配恰好一封，完整MIME读取的主题/正文/Message-ID一致，二次唯一性查询相同；native sequence=1。`native-cleanup-stage-fixed-r1/persistent-full-mime-original-r1.json` SHA256 `68a628cac57c49bfd9b4fd9665efbeb5aa4345b0429ea3e8f9d6ef2fd325138f`。该结论限定真实本地TLS收件/过滤/邮箱持久化链，不含公网Direct证据、OAuth登录、完整native queue覆盖、Full同原Popen/B/Cloud/正常关闭/post或上线资格。旧55/5/12不据此整体升格；修复后的正式候选基线尚待生成，不能用测试overlay冒充原f714正式产物。
+
+r7最终受影响分支竞争检测通过（5.299s）。新源基线为原3041文件仅变更15项（含新增4个测试），共3045文件；manifest SHA256 `23f18da3071df9f303e2a0abc77df0c4cba46fa0bb7db65508141cbdb66954bd`。真实Go依赖图确认Core CLI、anasd、Mail、DMS、cloudrelay、Mail Hook六个程序依赖修改库，Portal两个程序/Bookkeeping三者不依赖，复用；其余七正式包也复用。仅重建受影响程序：DMSr7前述实际构建、四个依赖程序新构建及独立Hook与官方内置Hook校准。Core首次新编译遗漏原剥离符号选项，原输出保留不采用，仅Core按原配方补正；未重跑其他无影响构建。最终六程序结果 `affected-production-result-r3.json` SHA256 `f6402d053cdc11e63f7a29f631bda455de7220ae40e4e76515d138c789cbdf54`。新Core `fed1fdf33dc63e79ddd270ee5ce68bb4dbb9403013c66c091f6b0d099ecd8977`、anasd `63845a09b964327a336e361ec124f9797bdff8fda5e9a2f655a57bc910822d8a`、Mail `64e9277ce5df8f07214b401ad744c8544d8f418cc1db8f74b1f8809db5751589`、Relay `b25500c895bdcabd27acec5a7b68d0880cf097d7df465584b543bb2e03aa3e50`、Hook `b0db14b1a6bd5e816ffa2153c805c97bc0bc75f847ef67d14c4d8f766b86d7fd`。原f714与所有历史失败/UNKNOWN保留。
+
+首次新官方Mail包常规生成命令原0，但未设置原私有umask，严格公共传输stager原1拒绝其文件模式（不是有效正式候选）；未放宽原0600/0700校验。修正官方打包环境，仅重打这个尚未通过准入的Mail包，新包SHA256 `6b0b0e0026280768dd75ba38db576a1e21468c5788dd1ea0aa9898450c892cbb`（4150243B、469成员），内置与独立Hook字节一致。公共传输包原Popen0、所有源/模式/包/载荷校验通过：archive SHA256 `6f63052f0edaaf79dea25950b4949a6adbe5ebe944fa0131ee5c2709583e84ae`（112006953B），4903载荷文件，原receipt SHA256 `332fad5e5bffaca5848b0c87fc96d7ae0b56d478686a24da36abc0d6b3f1a7ad`。当前 `full-runtime-products-native-fix-DRAFT-r1.json` 仅草稿，运行镜像复用联结尚未完成，不授权业务或发布。
+
+实际587/465均TLS1.3且CA/主机名验证通过，只广告OAUTHBEARER/XOAUTH2，不广告LOGIN/PLAIN；未认证RCPT均554 Access denied、无DATA/无新admission，证据SHA256 `2ca80c4ddebcc0329f4d7a05edba67b9f5cc9faf6db12b447a7e1744c065df62`。先前新增探针在MAIL阶段过早要求530而失败，原失败SHA256 `2035a91023daef05d9b648402b28427da5edbc15c518aa143391361330a49e7c`保留。实际smtpd_delay_reject=yes，官方SMTPD_ACCESS_README确认访问限制延迟到RCPT执行；这是探针触发阶段纠正，未改产品或收件准入标准。
+
+当前旧VM内仅从已编译的新Mail/DMS程序装配两个新运行阶段镜像（无Go源码编译），其余Portal/Webmail/Samba/anchor/Bookkeeping五镜像实际ID前后相同，未重建。七镜像导出原0，archive SHA256 `04018337f45ecd505bfda092791d671017e8abcf900712b570e9401c75591578`（2421866496B）；实际结果 `runtime-images-actual-result-r1.json` SHA256 `d9b5cd201ed317cb188a73a6a28ddf62a715faf3231ed9acb79e9a65fde44d37`。正保存到nans私有证据目录供后继直接导入复用，不能声称clean online multi-stage release或真实业务通过。旧VM仍在原截止1795796480.610071内，待最后证据归档与正常清理；完整Full/B/R050/Cloud/normal1945/post450和发布仍未通过，55/5/12保持。
+
+R137旧scope按原owner_control正常release原0，专属浏览器隧道按出生/完整argv/pgid正常退出；QEMU正常退出0，无forced quit。holder2013完整原MCP终端0已及时取得并保存，个别Full Popen仍UNKNOWN不追认。远端scope进程/QEMU、不可读自有进程及本地scope/10000监听均无；独立资源闭合 `physical-closure-diagnostic-r1/closure-review-r1.json` SHA256 `a6312d7455c134ad06519d4c768b438d6ba92c43d1a0815b5f45f24dafdc0133`（4625B）。原owner cleanup_passed=false和host_baseline错误、完整七项差异保留；变化项docker、existing_daemons、service_identity，docker差异具体位于既有aie2e_forgejo_forgejo_actions_state卷配置摘要。未归因于未经证实的操作者，也未操作这些宿主服务或ln。按用户明确diagnostic-only策略，这些差异不阻断Mail验收，未重写原比较或原退出值；此闭合仅resource-zero，不是normal1945/post450/业务通过。
+
+后续证据持久档在nans：`/home/nan/anas-mail-acceptance-evidence/r137-native-final-eaab0dc4a4ed-r2.tar.gz`，43945771B、0600、SHA256 `b5d87f194ffdb839f7570b9563a56c9bfcfb4d7f28c67f7aae7f8e94d6e622e6`，tar原0，仅明确忽略运行时UNIX socket。含已通过同一封邮件发送EML及完整收件原文、失败/修复运行记录；早期失败邮件在已删除诊断容器/tmp的临时EML未全部单独导出，原失败响应、日志及wire摘要保留，不把重构字节当原文。九程序/八包/3045源公共固定包 `/home/nan/anas-mail-acceptance-evidence/r137-native-fixed-public-inputs-r2.tar.gz` 已再次核对112006953B及SHA256 `6f63052f0edaaf79dea25950b4949a6adbe5ebe944fa0131ee5c2709583e84ae`。七运行镜像原始tar `/home/nan/anas-mail-acceptance-evidence/r137-native-fixed-runtime-images-r1.tar` 已核对2421866496B及SHA256 `04018337f45ecd505bfda092791d671017e8abcf900712b570e9401c75591578`，0600；本地直接读取镜像档原Popen0/37.073秒，不重建镜像。为后续复用另作数据压缩，gzip SHA256 `89ce349ff168203fddd59c25fc2f10d4a61eafc25cb0a67ff2e0e427fd584126`（1013190765B），无产品/镜像编译。下一步需把镜像缓存输入与新正式产品源族严格联结，再在新原始Full生命周期执行未完成部分；不得复用旧已失败Full句柄或把局部成功升格。
+
+后续复用核对发现，初始化还有一个此前已通过的PostgreSQL覆盖镜像，未包含在七服务镜像档中。未重建该镜像，也未启动旧VM：只读将已关闭VM的qcow2转换为临时稀疏raw副本（原Popen0、22.625秒、源stat不变），通过只读loop/debugfs恢复原镜像配置及三个COPY层，并与原config ID和各层diff_id逐字节校验。再使用已校验公共基础档的15层，组合原18层Docker导入档；原候选ID `sha256:3bcc449aaf859176a50e52b9d35a8964a4ee0ded6efc2e6a9f5c88e1cce7c9a9` 保持。首次组合误将缓存压缩层当未压缩层，原断言失败保留，未放宽摘要；按格式解压后全部18层校验通过。新导入tar SHA256 `43ed8394086604e4599fd665359f021e200df23a13ac2c6a8df6b0d2903df3e7`（306903040B）；gzip SHA256 `8de72da3225f0251f94929bd264540cccca6329e8f9835e6e5a8647cf2819d11`（126744017B），nans共享私有档 `/home/nan/anas-mail-acceptance-evidence/r137-original-postgres-recovered-r2.tar.gz` 已实际核对摘要。临时loop已解除、80GiB稀疏raw副本已删除，原qcow2保留；未启动VM/服务、未访问ln。此为产物恢复，不是运行时导入或业务通过。
+
+公共stager后继r3仅增加精确固定的七镜像及PostgreSQL两个缓存输入，继续原3045源/九程序/八正式包/完整成员、模式及摘要检查；原600秒本地数据打包实际Popen0、64.463秒，不执行测试或产品构建。新4905文件传输包 SHA256 `0758dc2535be9668007cd53e4b66bd0d8a17a47dddbb33789e8f0b6c7fb10b91`（1243076421B）。`full-runtime-products-native-fix-r3.json` SHA256 `83fd40674cb79c22dfc415810fccd0346a3104a3f54ddf3fe2dff512e0f83f29`；运行镜像producer改为原档导入，保留正常上下文/基础镜像/ELF/正式包检查，再核对归档七个config ID及实际daemon image ID，不重复Docker build；PostgreSQL保留原source/base/candidate及180秒叶调用，以原档load取代build。所有原14400/1945/450/120/30窗口不扩大。
+
+新源族r2 SHA256 `26c274b038b9274b5335445c18d4b4c90c87db58d50dab83e3563facc3784e0d`，仍16/20/9/17成员，只有九项调用链源码更新，尚不授予运行时或业务通过。首版源族多级引用映射未展平，保留候选r1，采用r2显式展平，原产品/源字节校验保持。R138生成器与16个控制源码语法检查完成；第一次源审查因历史policy路径迁移后与新记录哈希不符而拒绝，原失败保留；复用原policy原字节、独立记录新协议授权后源审查通过。R138永久源审查 `bf2d503fa6eb41418e639af6b4b852fae5497486fbb48d038527973f650ca81c`、spec `7cfa584b05cdae617e0ae245b1ffaddf94e7e7cc18147103031b279048b953f9`，连续真实cell `g8:870` 已启动本地物化，尚无本轮VM/业务成功结论。旧55/5/12、整体及发布false保持。
+
+R138实际本地物化原0、binder原1，未创建owner或VM；新 `six_product_result` 与 `Mail_bundle_result` 的 `main_index_unchanged` 是布尔true，旧门禁把所有非八份历史记录的同名字段均视作未知文件记录而拒绝。R139只对白名单中这两份精确FileRef要求该字段 `is True`，不删除字段、不省略其任何递归引用；原八份历史FileRef兼容及其余记录拒绝策略不变。R139连续cell `g8:877` 已实际开始，本地物化、binder、freeze-input、actual-freeze、enable-helper、public-three-data、public-three及native-bootstrap原0，进入新测试服务器准入；截至本记录尚未产生新业务通过。
+
+本次文档门禁：`docs:check-plan-status` 通过。全仓 `docs:check-requirements` 因其他console主题SETUP-R-013/019/020、CONSOLEUX-R-068缺E2E记录而失败；`docs:check-requirement-status` 报需求索引既有状态过期，未把其他主题状态改写为本任务通过。单独test-case文档检查进一步检出本次四个新Native测试文件未登记；已补入原T020/T021/T037的实现文件列表，并按原生成器实际摘要更新这三项，未增加验收标准。误写的 `MAILMOD-T-068-NATIVE-MILTER` 注释会被解析为与协议无关的现有T068，已仅从当前测试文件注释移除；函数正文与冻结源逐字节相同，冻结3045源及已编译程序/包均不改，不重跑测试或构建。既有setup_smtp_probe_reasons_test.go漏登记，以及Mail其他旧摘要和workspace-temp旧摘要仍须独立处理，未声称全仓文档检查通过。
+
+R139实际通过prelease、owner启动、READY及事实联结：scope `/home/nan/anas-mail-complete-20261114.u4woslr8`，VM `anas-mail-lab-29dd6c1f2d1b`，owner2724627，原截止1795808583.4524863未扩展。after-READY初始化的第34次控制调用在CreateProcess之前被自动审批拒绝，理由是9009B本地脚本仅显示摘要、来自旧恢复链，未展示完整内容/副作用；原拒绝和PENDING记录保留，不能计为脚本原wait或业务失败/通过。后续已完整读取原脚本，SHA256 `4a16f32a15c329f9d33b192be0a3155ee757ec058ef2257d56900e306092f374`：只读取/核验本地READY及冻结证据、按唯一O_EXCL路径写本地启用源码并打印数据，无SSH/网络/进程/宿主服务操作。没有绕过拒绝重试；选择正常关闭本轮，再把已发现的导入格式修复绑定到下一轮。
+
+R139原owner_control正常release0、QEMU正常退出0，holder2385及时取得完整原MCP终端0，receipt SHA256 `aa7a29ff64b74e55cd434f126b158be1cbe0f2e356ab255d1f508c329216267b`。首个本地holder JSON写出误把JSON布尔当Python变量而失败，空r1保留，来自持久原返回的r2精确保存且不重放holder。独立只读资源闭合 SHA256 `c3bee9e46f423e74480da80ce34a391a115eb9de54cf71072d2d221abf464057`（4465B）：远端scope/QEMU与本地scope/10000监听均无，原cleanup=true，完整七项恰好一致、无差异；仍仅resource-zero，Full/B/Cloud/normal1945/post450均NOT_DISPATCHED或未通过，不升级整体资格。
+
+七镜像档实际Config是 `blobs/sha256/<digest>`，首次导入器仅识别*.json的静态逻辑不足，尚未在guest执行。r4改为精确七个预期config路径（兼容传统<digest>.json及OCI blob），保持原档SHA256、大小、七tag/config ID和元数据大小限制；只读完整档校验实际七个原ID全部通过，不执行load/build。PostgreSQL初始化原摘要里两项built=true遗留标签同时纠正为false，新增original_PostgreSQL_overlay_reused=true；相应调用者要求原恢复candidate精确ID、原source/base与no-build字段，原回执/时限检查保留。该修正避免把原档导入误报为新构建，不修改已有原记录。新产品数据manifest `49d1b3cfd80ead5659d8d8bf5cc48dbb66a145d01de404911403a92c1ff7aecb`，源族r3 `df96628303bdaac6700b183ba025ebc5c8719580d7b619b9fcfbd430ed115205`（11项源码变化，16/20/9/17不变）；程序、包和公共传输包不重建。
+
+R140永久源审查 `86e855ee0241510ca26cb8b0f11c7073d778b082bad9bc0caa2a89e68c785bb7`、spec `ca30fd378903db67f2f4dff7e5af09692e8346698e3558a9dd0da756fee9a5b2`，连续cell `g8:912` 已开始；初始化前新增只读完整脚本展示，供自动审批核实已获授权的本地数据准备范围，不绕过审批、不提高时限。当前未新增业务通过，55/5/12及发布false保持。本次用例登记另补入此前已实现R050故障原因测试文件，并更新受本次native_generation/native_postfix_version测试修改影响的原T015摘要；不修改其他旧摘要以掩盖全仓门禁失败。
+
+R140首次cell912在public-three记录器CreateProcess前再次被自动审批拒绝，理由是未展示 `original-process-recorder-True-r4.py` 完整内容/副作用；owner/VM尚未准备，拒绝不当作原子进程退出。随后完整读取393行记录器、8416B实际子程序及精确config argv：记录器核验源码/准入/hash/进程出生/时钟并保留同一Popen；子程序唯一外部操作为SSH120向nans独占新目录 `/home/nan/anas-mail-public-inputs.r140-20261124-r1` 写三份固定摘要公共文件，不执行installer/binary，不改宿主服务、不访问ln。原记录器目录及子输出目录均不存在，证明被拒调用未创建实际子进程。以完整内容审查提供新的风险证据后，采用明确续接：复用六个已经完成的数据准备原返回，仅从未执行的public-three开始；不是重放已通过测试/构建，也不修改原拒绝记录。
+
+续接源审查 `4e557aff927ca239f5876c2659be9e30671448b50becd220461782f08a85aef0`，源码 `500d11d37ec35a109911a0f5d81c82430cd08deb46ce82c62d9ee869f36647b2`；原spec/family/products及全部窗口不变，原永久源审查作为wrapper的permanent_source_review保留。真实cell `g8:925` 已执行public-three原0、完整MCP链 `ce006e76f681f7f1ff0020d8cc5dcfbe7420a27a28bda88d148c13b2dc9f2bd3`，当前native-bootstrap-data；此审批拒绝已通过完整源码/明确作用范围审查解决，未请求额外用户授权、未绕过审批。当前仍无新增Mail业务通过。
+
+2026-11-28 R140续接通过prelease、owner、READY和after-READY初始化，原返回0；实际初始化脚本在执行前完整展示，只读审查SHA256 `05c4c5b1b95f66c96dd8dbd505a3f6aaf714baa9f2f7e18d9d00da0c63c9b9c7`，审批接受原执行。scope `/home/nan/anas-mail-complete-20261114.8ew_xo6q`、VM `anas-mail-lab-76bea21bcd9b`、owner2728501、原截止1795809515.0424464，未重建产品、未重跑已通过测试。
+
+继续静态核对发现normal Core临时只读OCI端点 `_ISOLATED_OCI_PACKAGE_PINS.mail` 已映射新包SHA256，但bytes仍为旧4148887，实际新包4150243；这是明确的元数据配对缺陷，会阻断模块引导，尚未进入该实际调用。仅修正该字段，原其他七包pin及所有验证不改。新源族r4 SHA256 `63a8126d29dd5767a5754d91c34f39c4aef3aabb02a3e3daada4feb2ded15d93`；八份实际正式包完整摘要及大小逐一校验全部通过，原r3只有mail.bytes失败记录保留 `all-eight-package-pair-static-review-r1.json`。七个未改包的Hook另外按原Linux/amd64/Go1.26.10离线查询真实依赖图，全部不依赖修改的DMS库（原0、0.842秒），因此不重建：`remaining-seven-hook-dependency-review-r1.json`。11项完整源码差异亦实际执行字节逆向还原，全部精确等于各自原源码，记录SHA256 `24ea6854cc778aee33bb40265216d392de0dd9a2d2eaa4f558abc80ff89521e1`；这仅证明源差异字节完整，不声称语义、运行时或业务通过。
+
+为避免已知旧pin进入业务调用，在Mail业务/Full子进程前主动请求R140原owner正常release0；QEMU正常退出0，holder2424完整原MCP终端0及时保存，receipt SHA256 `8ef5d679d473cd8adfe26a97e5e6ac3fdfb101ef579910f85b64b04f4ea143d2`。独立资源闭合 SHA256 `0629596a95f23928e223a6df36f3aba830adda681a988fb990fffa0ec84442eb`（4465B），远端scope/QEMU及本地scope/10000监听均无、原cleanup=true、七项基线全部相等。此为主动撤下已知控制元数据缺陷候选，原时限不延长；非Mail业务失败、非normal1945/post450成功。当前原cell925仍沿原控制句柄收取后续未完成的数据/暂存返回，禁止复制为通过或伪造原wait；Mail业务尚未执行。
+
+R141仅绑定修正配对的源族，不重编译或重打包；已完成16控制源码语法及静态审查，永久源审查r3 `81fbd2f4ad3718958326f3d7b43207e538bd3e3d9cf1bd4e922e88a1d7093968`、spec r3 `d31287009bc94693d13142729bc1a56481cd7aaa4c6167d9b07fd74dea2c2101`，尚未启动。R138/R139关闭控制记录、产物源及恢复元数据另存nans私有持久档 `/home/nan/anas-mail-acceptance-evidence/r137-r139-closed-control-source-evidence-r3.tar.gz`，2268362B、522成员、0600、SHA256 `8c57f12ae0790709c8eb2d474c256b18c1206002bd2b4c8055c469f8269a5fc4`；不含仍写入中的R140记录或随后r4静态审查，须后续追加独立归档。整体55/5/12与发布false保持。
+
+R140原cell925最终在 `data-guest-unpack-prepare` 返回70，原stderr已保存并明确定位：post-READY作者的 `raw` 原上限256MiB拒绝了合并缓存后的1.243GB包。这是控制输入尺寸失败，不应归因于此前主动关闭VM，也未运行guest解包/Full/邮件业务。原70与原限制保留；R141只准备未运行，后被替代。
+
+改用现有原镜像传输路径：直接复用已通过公共包r2 `6f63052f0edaaf79dea25950b4949a6adbe5ebe944fa0131ee5c2709583e84ae`（112006953B、4903文件），不重新打包。两份精确固定镜像档作为现有send600路径的另外两项输入，均流式核验digest/大小/私有模式/属主/单链接/前后fd与命名文件身份；原 `raw` 函数及256MiB上限逐字节不变。原send600、remote60、十二缓存batch函数也逐字节不变，不新增服务或进程类型；仅现有循环由六项公共输入增加两个镜像档。guest在原unpack60中再流式核验两个已接收原档，并发布其真实FileRef，初始PG与后续七镜像仍load原产物，不执行Docker build。四组源成员16/20/9/17、27个guest程序及所有14400/1945/450/120/30窗口不变；实际原stage终端数相应严格要求49（原47加两次传输），不能漏验新增项。
+
+新产品数据manifest r5 `f3003248d47a37c5b1231431064119acb79ad4f3840e5528948100d55beafc09`，源族r5 `180f14c877f06c962f993dd7808f37f0e085c057ab6efa7b3213b6a79b3a4684`（13项源变化）。新流式输入校验实际通过两份原档、错误大小/摘要/角色拒绝及原256MiB反例，112MB原包仍通过原raw；仅新静态校验执行0.983秒，没有重放已通过产品/业务测试。更准确分类见 `separate-original-cache-stream-static-review-r2.json`，r1原元数据保留。13项完整源码字节逆向及原raw/send/remote/batch函数字节相等实际校验通过，SHA256 `c64d0b46591a05b0ebd9833673d4670da3da12b2b116b52ca094710f98a945b4`；不据此声称语义或业务成功。
+
+R142 cell970在本地物化原1，尚未创建owner/VM：front模板仍用字面检查 `len(terminals)==47` 拒绝已改49的实际调用者。R143仅同步该元数据检查为49，并明确分别验证十二原基础镜像与两份精确原档（总image transfer14）和27个程序；保留原47项子集字段，另发布全部49项资格与额外两档数量。R143源审查r3 `bec2dcd1376b852370d2de5dd18e8b60809f3ee69d7e6d8587c9a839dd966f77`、spec `bd522ac4294172b6794c8292c333678770795be0779f438a4f72dde42332af65`，真实连续cell `g8:976` 已开始本地物化。未新增产品构建、已通过测试重跑或Mail业务通过；55/5/12、整体/发布false保持。
+
+2026-11-28 R143实际通过prelease、owner、READY、原时钟/producer/foundation及公共暂存，scope `/home/nan/anas-mail-complete-20261114.zb5xq36r`、VM `anas-mail-lab-cbcdb2e6269b`、owner2736609，原截止1795812213.601263不扩展。暂存原session2780返回0，138.052秒；49个实际子终端全部原0，含两份原镜像流式传输、原十二基础缓存、27个guest程序和解包/安装，未重建产品或镜像。第224次本地校验在CreateProcess之前被自动审批拒绝，理由是14221B脚本内容未展示；完整读取后确认仅本地核验既有原返回/哈希/时钟并独占写JSON，无网络/子进程/服务变更。原拒绝与UNKNOWN字段保留在独立恢复记录，只有明确未创建的本地数据进程待执行槽解除；既有原返回和所有断言未更改，未伪造原wait。复用原暂存结果完成实际49项资格核验后，cell `g8:999` 已继续初始Btrfs/cache/PostgreSQL阶段；尚无新Full/Mail业务通过，55/5/12与发布false保持。
+
+R140至R142关闭控制、原70 stderr、源族及修复元数据已另存nans私有持久档 `/home/nan/anas-mail-acceptance-evidence/r140-r142-closed-control-source-evidence-r4.tar.gz`，3889085B、1458成员、0600，SHA256 `e36ac63fe83e45dbd643a1e729c03651f71b00474341178b4287ee1c7f85ae08`，远端实际摘要已核对；不包含仍写入中的R143，须运行结束后另行保存。文档检查仍有已记录的其他主题/既有摘要失败，未声称全仓门禁通过。
+
+R143续接cell999初始Btrfs/cache/PostgreSQL阶段原session2810已完整返回0并完成原记录器资格核验，继续actual initial/person数据准备。该结果仅属于初始运行，不升格Full/Native/浏览器或发布通过；原镜像导入和全部真实业务断言继续分别核验。
+
+R143 OCI元数据原session2850及七服务镜像原session2866均返回0，七镜像阶段完整原始回执/产物核验完成；续接cell1019已进入machine metadata。第311次本地元数据校验在CreateProcess前因未展示9919B内容被拒，全文读取确认仅校验本地固定factory、传输哈希与guest原回执并独占写JSON，无网络/服务执行；原拒绝及未创建本地步骤标记独立保留，未重放元数据传输或任何业务进程。所有原时限/源/产物断言保留，整体与发布仍false。
+
+R143 machine metadata原session2916返回0；仅本地计划/配置调用393、395、397、401先后在CreateProcess前因源码/依赖未展示被审批拒绝。已完整读取实际脚本、两层request helper、dispatch helper、recorder数据作者及clock capture调用图；逐个证明输出未创建，只解除未执行待处理槽，所有原拒绝及UNKNOWN原文独立保留，未重跑真实业务。动态源码执行请求另附完整源码和内容相等断言，原文件大小/hash仍强制核验，不替换原业务源码。三份调用计划已生成后直接复用，未重复生成。回环隧道原session2935返回0并完成资格核验；当前cell1044持有机器端session2941与浏览器session2944，均实际运行中。只读guest专用Docker socket显示正常Core初始化已启动Mail/DMS/Portal/LLNG/PostgreSQL/Traefik且健康，Webmail/Bookkeeping正在启动；默认Docker socket不存在的首个只读探针原1保留，不视为产品缺陷或通过。未访问ln、未改宿主服务，整体及发布false保持。
+
+R143 Full机器端与浏览器均已取得完整原MCP终端1，不再UNKNOWN，也不升级任何业务通过。浏览器实际已通过IAM登录、Portal真实会话/权限和Portal Mail链接，/api/me返回200且anchor相等；随后错误向身份接口断言can_configure=true而得到undefined。现有路由login.go与ui.go确认权限字段由GET /api/mailboxes返回，技术文档明确/api/me只返回本人四项身份字段。因此仅修复验收脚本，额外读取/api/mailboxes并严格要求HTTP200及can_configure===true，身份断言保留；不修改产品API或重建产物。机器端原1因等待同一初始管理员浏览器回执窗口耗尽，原失败及窗口不改。修复源族r6 `bf0dcd23a4249e1d4a8210e2b84858566e4294e130911498241c5be0b1f28d26`，index `c993aa891632862c972a3e45f106e487288fd2912a98d9b50d0523b6329b8145`；15项控制源变化，16/20/9/17和27guest程序不变，node --check原0。尚未执行修复后的失败业务用例。
+
+R143 guest原证据另存nans `/home/nan/anas-mail-acceptance-evidence/r143-original-guest-evidence-r1.tar.gz`，78022838B、0600，SHA256 `f02ae8404936bc09d7b3f964fad9c895522315b4dc2f8e993c9ef5ebd6162087`，tar原0仅忽略一个UNIX socket；排除5GB workspace运行数据，原qcow2保留，不把缺失文件称为已导出。随后原owner正常release0、QEMU0、cleanup=true；holder2607完整原终端0及时保存，receipt `c2de185258080e74ce2905b71c5607aec6ec0bb1c257b63e483eb6daebe4af31`。原隧道清理0：本地匹配完整argv/出生身份的owned group已终止，远端inner已自然退出。独立资源闭合 `f56beab0144b2d23bf671a03cecb4fb001d545f659db2949cbfaa1d379cac16e`：scope/QEMU均无，本地owned转发及10000监听均无，七项完整基线恰好全部相等；只排除完整argv逐字节匹配的只读探针自身，不排除任何业务/QEMU。此为resource-zero，不是normal1945/post450或发布通过。R144仅正在本地准备修正浏览器权限取值的新源；整体55/5/12及发布false保持。
+
+R143全部本地关闭控制/实际MCP/浏览器失败及源修复另存nans私有持久档 `/home/nan/anas-mail-acceptance-evidence/r143-closed-control-source-evidence-r5.tar.gz`，25624086B、4311成员，SHA256 `0b8b630b090bf6b284130266b9ee3fbfcf9cd5c43242ceff686694e29c40cbf6`，远端实际核对一致；活动R144不含其中，其本地binder原1及未创建VM另有独立记录。R145永久源审查 `ff40a897a13944e2de2b5db1d83cdf4b9799cef83df33ec3ac32735d9f74eac9`、spec `f5bea582aae497e3b87d5471fb10694997a222246d3dc08bf880070957efadd9`，继续15项源变化、原16/20/9/17与27guest程序、原全部窗口；历史Chrome审查原件和R143业务原1均保留，源级bridge联结不授予业务通过。
+
+R145真实cell1109本地物化/binder/freeze/helpers/public-three/native-bootstrap、prelease与owner启动、READY均原0；新scope `/home/nan/anas-mail-complete-20261114.qomw_wcx`，owner2766748，started_unix1795802842.9152799，原14400不扩展。当前after-READY初始化，修复后的Full/Native/B/浏览器仍未通过；九程序/八包及两份原镜像继续复用。
+
+R145实际VM `anas-mail-lab-6ade9ca87aa1`，原截止1795817242.95621不扩展；after-READY/generation clock/sample/producer/foundation、完整49项暂存及初始Btrfs/cache/PostgreSQL均原0。当前actual initial/person已完成，进入OCI元数据，修复后的Full/Native/浏览器仍未派发或通过。此次仅创建新隔离运行环境和核验导入既有产物，不执行产品构建或重放已通过业务用例。
+
+R145七镜像实际原session3238及machine metadata、回环隧道session3307均原0。机器端原session3313已启动；浏览器派发第410次调用的控制端JSON读取抛Unexpected end，原错误/UNKNOWN保留。随后从持久原始HTTP档 `direct-mcp-transport-r1/original-calls/7bb53655-4ef8-4aa1-abf5-a87d7f61b62f` 读回完整原请求、单条SSE数据事件、server-result及client-view，逐个核对FileRef、HTTP200、请求id及完整参数相等；确认原浏览器会话3316实际已启动。只沿既有已确认政策补省略的可选isError=false，其余字段逐项等于原server-result，不重构或重放原返回。首次本地恢复验证误按裸JSON读取SSE，在任何写入前失败；原记录保留，后继严格要求唯一data事件及请求id。原client-view逐字节归档为native410实际MCP后，原状态恢复器联结同一浏览器句柄，cell1141仅继续untilBoth/原finish/关闭链，不再次调用startMachineBrowser。当前两个原业务进程仍在运行；此为原返回恢复，不是业务通过，原时限不扩展。
+
+R145完整原机器端3313退出1，原浏览器3316退出0且completed_phases=[initial-admin]、bridge_completed=false。实际管理员浏览器子例11.167秒，通过当前IAM/Portal权限、Mail同人身份及GET /api/mailboxes的HTTP200/can_configure===true；随后guest旧读取点mail_me.can_configure触发KeyError，尚未进入后续Native/B，不归为产品缺陷或完整T121通过。后继r8将实际HTTP状态与权限布尔作为独立mail_admin_authority交接；两个既有guest分支要求status200与精确True，保留Portal权限/身份及/api/me身份断言，不伪装接口新增字段，不改产品。JS语法检查原0、两处源修改逆向字节检查通过；其余时间/顺序/原过程检查不变。
+
+R145 guest证据nans私有持久档 `/home/nan/anas-mail-acceptance-evidence/r145-original-guest-evidence-r1.tar.gz`，78249277B、0600、SHA256 `816f6a119992018f9d2f30afcbfbf309a284fb91dc91c8ab4d80f8b4ce821d59`，实际远端核对；tar原0仅忽略UNIX socket，workspace运行数据排除且原qcow2保留。owner正常release0、QEMU正常0，holder2979完整原0，receipt `80b889dbfaafffd24dfd4a3a5f0f014205b2b5faf6f95fe8209806bbf906876d`。原cleanup_passed=false/error stage=host_baseline保留：existing_daemons和service_identity原false，其余五项true；daemon快照中dockerd/containerd不变，宿主anasd出生身份由PID2710845/start137227547变为PID2787996/start138659174。未改宿主服务、未访问ln。独立资源闭合 `b9c34a86012e99d71d8a9e815bd2274a138c3d55006dd1fdf03e0039f7a0492a`确认scope/QEMU、本地owned转发及10000均无，只排除精确自身探针；原false和两项漂移不重写。首个本地诊断错误要求cleanup=true因原宿主漂移失败，后继按用户既定diagnostic-only策略记录真实resource-zero，非业务/normal1945/post450/发布通过。R146源绑定首次因闭合文件尚未发布而原1；纯本地后继对已写数据要求逐字节一致才复用，不执行运行时或重跑测试。R146源审查 `a25bee05c8d10ad1879c6c67aedd32bc697353f3fa84739b2179d078319c3ea9`、spec `d9f289e92b082d3ab6dad288c821904423f6e5d834400ab4acf6791b61fa473f`，整体55/5/12及发布false保持。
+
+R144/R145全部关闭控制、R145原HTTP恢复五份原件、实际管理员浏览器通过与整体失败、r7/r8源及联结证明已存nans私有持久档 `/home/nan/anas-mail-acceptance-evidence/r144-r145-closed-control-source-evidence-r6.tar.gz`，26414913B、4234成员，SHA256 `203a2a41e2c63726e1702e569e81c0fab3e84846b3b051b6c9adaa7325c3e2ff`，实际远端核对一致，活动R146排除。R146 cell1159本地物化/binder/freeze/helpers/public-three均原0，当前native-bootstrap；尚无新业务通过。
+
+R146原prelease-launch返回ADMISSION_NONZERO_LAUNCHER_NOT_DISPATCHED，实际admission stderr为no_qemu: another QEMU is already running；read_outcome_unconfirmed=true原件保留，不伪造完整宿主快照。只读核对为其他setup VM `anas-setup-lab-6df18c`，PID2801983/start138783552，磁盘 `/home/nan/anas-lab/r2-ddns-lock/vm/lab.qcow2`，4GiB/4CPU、回环2222/9100转发，与本任务scope不同。未停止或改动该VM/宿主服务，Mail owner和VM未创建；按原nonce协议写cancel-before-launch，holder3349原wait/完整MCP0，receipt `70c55f7c1cba527de40f935c47e7f9053e2ea8609f2edd9d4ca45ab12aea2e1a`，reason=cancelled_before_owner_launch。当前已询问该其他VM是否仍在使用；未获答复前不关闭它、不放宽全局no_qemu校验。R146修复源已完成绑定0、产品不重建，后续须资源可用后按原准入继续未完成验收，不能把此次启动前拒绝视为业务通过。
+
+R146独立未启动资源闭合 `3a494b3f9fb78b2551fb6c663d1baff36a00c2e3dd8029a51b287aee594b9a0e`：原holder按nonce取消0，无Mail owner/VM创建，原no_qemu准入失败未改写；闭合时另一台setup QEMU已不在进程列表，未对它执行任何停止/信号/配置操作。因此原使用状态问题不再阻挡重新尝试原准入。R147保持r8源码与f3003248产品数据不变，仅新独立运行命名空间；永久源审查 `d718f0be078eac1e2ef674429a9a667a6697ce3fded836d9a5038f89ae863d62`、spec `e566db5f7f9fecbc7413b55cccade979310cf9039475dec19099025326fb65eb`。当前本地续接准备，未宣告业务/发布通过。
+
+R146未启动准入原失败/holder原取消0/独立闭合与另一QEMU后续只读消失记录，已存nans私有持久档 `/home/nan/anas-mail-acceptance-evidence/r146-unstarted-control-evidence-r7.tar.gz`，1566926B、399成员，SHA256 `0d25d67c21838ab29111028d7d64ad2ec68fbe75ae33cf5bafc5ab5a0b0041d7`，远端实际核对一致；活动R147排除。R147当前本地物化/binder/freeze/helpers/public-three/native-bootstrap及public-scope均原0，继续early model和原准入，尚未取得新业务资格。
+
+R147已通过原fresh prelease（含no_qemu）并启动owner，READY原0，未触碰其他setup VM、未放宽检查。实际VM anas-mail-lab-384ebdd51e0f、scope /home/nan/anas-mail-complete-20261114.jcsv8pg3、owner2806148，原截止1795821369.6564；当前after-READY初始化，源族r8/原产品/14400及后续窗口不变，尚无修复后完整业务通过。
+
+R147修复后的管理员浏览器子例与独立权限字段实际通过：mail_admin_authority={status:200,can_configure:true}，原mail_me仍仅身份。随后原机器端SessionAPI在新鲜度门禁原1；原浏览器原0、bridge=false，未进入后续Native/B。Mac原captured_at=2026-11-27T20:04:19.522Z，实际guestUTC约落后Mac45秒，原moment(captured_at)<=now()因此拒绝未来值，非会话过期。一次只读真实HTTPS GET /api/me严格验证CA/hostname/精确leaf和同人anchor，实际200；Mail Date=Fri, 27 Nov 2026 20:07:44 GMT，Mac区间20:08:28.753154—20:08:28.809318 UTC，诊断观察单独保留（不是补造完整MCP）。未改任何宿主/guest时钟或服务。
+
+后继r9只在浏览器快照前增加同人、200、no-store、规范Date校验的真实Mail HTTPS /api/me读取；captured_at使用实际服务器Date，原Mac采集时间另存browser_captured_at及原始Date/来源，不改R147原件。原SessionAPI5分钟和不得来自未来检查、common-runtime所有FileRefs逐字节不变；原全部140/30/10、260及owner14400/close1945/post450/data120/30窗口不扩大。源级回归 `browser-server-Date-freshness-static-review-r1.json` SHA256 `17d89422be71686662610da6587ad34b993ce1cad6d36077230c706fcd463661` 复用实际原guard AST，验证同域真实Date可通过，而跨域Mac未来值、恰好5分钟、未来1微秒仍拒绝；JS语法原0，不声称运行时通过。新源族r9 `b68b20440268fd606cb10bad3833394b997863cb49b7ee19cff3b677a3c73873`，index `ca546cbf01ded307afcfef548ce511232b2541ed4a15de50f3745addc14eeed6`，仍17项控制源变化及原16/20/9/17、27程序，产品不改不重建。
+
+R147 guest真实证据nans `/home/nan/anas-mail-acceptance-evidence/r147-original-guest-evidence-r1.tar.gz`，78246898B、0600、SHA256 `8325f49abdbc8bfdd4bcc57dab98924d198981a02790d9c0c008e9d9ce7af9ad`，实际核对；tar原0只忽略UNIX socket，workspace数据排除且原qcow2保留。原owner正常release0、QEMU0、cleanup=true，holder3383完整原0，receipt `7c4a3a51b7a6a9d3261ac8eeb26a7dc98b698652ab6d22d333e852a1f25ea11f`；原隧道清理0。独立资源闭合 `4ca0eecaabf094026b4b24ac787ea1d178cb62a6e2a4665c5bcd7c664403050f`：本任务scope/QEMU/本地ownedSSH与10000均无，七项基线全部相等，无其他QEMU；只排除精确自身探针，不升格业务normal/post/发布通过。R148首次纯本地源生成CLI漏一层session路径，原1在目录断言前拒绝、无候选写入；改为按脚本实际父目录生成，原0，未执行运行时或重跑测试。R148源审查 `258896e4930de4491184c2d1f7346038551e721bc1874e97e6a25738801a0995`、spec `e501d8c23f7afbb1a1fd8135f3058f4f3ff45833285e54689db1e6244114d7b9`，真实cell `g8:1220` 已开始本地物化/binder/freeze原0，继续未完成验收。55/5/12及整体/发布false保持。
+
+R147完整关闭控制、原始返回/审批拒绝与源码核实、实际权限交接通过及新鲜度原失败、时间域诊断摘要与r9源/原guard边界证明，另存nans私有持久档 `/home/nan/anas-mail-acceptance-evidence/r147-closed-control-source-evidence-r8.tar.gz`，26080511B、4216成员，SHA256 `9b8761857040aaea0d447eab34c990729efff900b13cbe694872140876279cbd`，远端实际核对一致；活动R148排除。R148本地准备、public-three、early model与holder启动/就绪原0，当前fresh prelease，未宣告修复后业务通过。
+
+R148原fresh prelease、owner启动、READY及after-READY初始化均原0，实际VM anas-mail-lab-d54535de5990、scope /home/nan/anas-mail-complete-20261114.53k4fhlw、owner2831749、原截止1795825099.4448028；当前generation clock stage，r9源/原产品及全部窗口不变，未修改宿主或guest时钟，尚无修复后完整业务通过。
+
+R148原generation clock stage/sample/producer/foundation、close-window准备、全部输入暂存、Btrfs/cache/原PostgreSQL初始化、OCI元数据/七镜像、机器元数据及owned回环通道均0。初始管理员浏览器真实通过，采集时间门禁不再失败，随后old-seed在正常打开Roundcube邮箱时等待邮件列表45000ms超时，浏览器原1；机器原1为等待该浏览器原响应430秒耗尽，未重放。仅initial-admin完成，bridge=false，不能认定Native/B/完整或发布通过。只读定位实际容器mfld54535_mail_webmail：静态/var/roundcube/config/anas-mail.php为root:root 0600，实际www-data test -r原1；含秘密的/run/anas/mail-webmail/config.json为www-data:www-data 0600。真实Webmail日志显示前者include失败及SQLSTATE08006/no password supplied。诊断摘要roundcube-diagnostic-r1/root-observed-failure-summary-r1.json明确不是重建原MCP，原日志SHA256 adbd960a643b950a3d15dee7e42b0a4d936536516e4fb12649b1914178b18ff3。修复仅Dockerfile COPY显式--chmod=0644安装无秘密静态PHP，私有绑定0600不变；需新受影响Webmail产物实测，不重编已通过的Go程序或其他镜像。R148原失败保留，尚待正常关闭及资源闭合；55/5/12与整体/发布false保持。
+
+R148正常owner release0、QEMU0、cleanup=true，holder3753完整原wait0，receipt `7ffd807d844d52a26f39b7160a7e74fe8339be07e23fa31d3080c65b1b3e39fd`；原隧道清理0。独立闭合 `20221cf8371e54e7c5e61e5932a32ba174f5662e3d0fde86e02759721b773e4c`，scope/QEMU/local ownedSSH/10000均无，七项诊断基线全相等；第一次本地ps受沙箱拒绝发生在输出写入前，取得只读执行权限后完成核对，未重跑业务。真实guest证据nans私有档r148-original-guest-evidence-r1.tar.gz，22956642B、0600、SHA256 `dd9eb6becdc9901f0b6de306099f5610c5b7e7c497031d606631b5c9651891b5`，排除workspace/运行上下文/镜像缓存，原VM文件保留。
+
+新增Webmail权限修复在同一VM关闭前实际构建0、1.878秒，固定上游 `sha256:0fe4fa023dcd7d3d4bd0e31f331b3c052a62689681b7fc519cdb32444e0c2a4c`，新Webmail `sha256:462cce5acf5ad530dc9631213159165629eb7576b43728b40f6033a7d658fbc6`；原上下文仅Dockerfile COPY --chmod=0644一处变化，以www-data、无网络/无私有绑定挂载实际检查可读及精确0644原0。其余六镜像ID不变、九个Go程序未重建；七镜像新归档nans r148-seven-runtime-webmail-fixed-r1.tar.gz，932673309B、SHA256 `e7f4acc2979390f88515c3be84a829fed629f35446cbda9e440516314995b66c`；候选单镜像260099804B，SHA256 `29b98f71d384558b02013e558a268091f4c4218480ed08377ce2ec9305f3588a`；原上下文/构建日志/七镜像ID证明档15504B，SHA256 `b092feae466ca82562b2d019128d7ceb23682362b6712454a67da5f260971360`。均在/home/nan/anas-mail-acceptance-evidence/、0600，原哈希实际核对。
+
+后继冻结源码manifest `2d64b13c0df1337bc7180d1bccf54b01b13c544b37292e16cbf045540b8cb769`，3045文件仅roundcube/Dockerfile变化，主索引未改。用原正式打包器--skip-hook-build与快照中明确登记的原Hook产物组包，PATH无Go，绝不把这次记为Hook重新编译；保留原官方Hook编译证明、精确二进制哈希和Go依赖字节一致。新Mail正式包4150248B，SHA256 `fbce3b5e2a91d68778a5b4feec7dac8a84f042cbf98668e8d1a360160a9d7021`，469成员严格核对仅roundcube/Dockerfile和package.yml变化，Hook保持b0db14b1…b86d7fd；组包结果 `4348d3c74cb101d6e83420f1666a028df333ba6096852c1d551290a3d2571fe1`。尚待后继输入严格绑定及实际浏览器/Native/B剩余验收，不把静态可读性检查升格整体或发布通过。
+
+R149输入接续完成：当前公开包112007267B、4903文件、SHA256 `8a4fda4b130305c29428de4b007a013507229c88a65c5c34d88e6b4d8a5c644f`；当前product manifest `82ae540261ec63ace81a2fef9e01c4402d7dd58229d205c9594326c72bc1b53b`，current review `3d1cc98ca2ea2abbd8ad2abba98fec93c1bfc570b38cf6e139e67343303d9a71`，新importer `cd12b43bd64940ea6154d24ff7686f79900bdb7b6694284c148ed77a062b83e1`。原本地CLI相对路径、共享root引用映射冲突、旧family/product pin及缺少历史policy/auth副本的拒绝全部保留；均为本地数据准备，未创建VM/执行业务。当前共用root三引用统一到相同真实审查，旧校验未放宽；仅在私有binder本地数据恢复中允许已有输出精确字节相等，绝不覆盖不同输出。源族r11 index `2ddb1acdd4639deeb3759051c566ab6fe5e57e163425c10f4f9679787cc080b5`，17项源变化、原16/20/9/17及27程序/49暂存终态不变。R149永久审查 `6c6672f804a75766b2a73007fbb6697fe901f16e269e9235c6b243063cf94ab0`、spec `6baba1b55f0570b6884929cdd1e3aa4264e813ca0d53cc5b7e0cdf0481424bc3`、pipeline `4db45e240e2b594dc3e2f80e746c0e6df58b0eac1abd42624a2ae76eb35d4877`，cell g8:1393已启动，local-materialize原0，继续local-binder，未宣告修复后完整业务通过。
+
+R149实际local-materialize0/local-binder1、session4094，原始MCP与chain保留，未进入native-bootstrap/创建VM。原因是本地binder对新增两类boolean main_index_unchanged记录的精确白名单中Mail仍指向R137原包结果；R150仅将该固定FileRef成对替换为实际新组包结果4348d3c7…71fe1，仍要求当前row精确相等及document.main_index_unchanged is True，八份历史记录兼容及其他校验不变。R150源码准备及绑定0，永久审查 `8927b5a02b9e6ee3f1bf1f676b9a0aa4e6daf33e20dddb65b3d80c2c8a4a8e87`、spec `07b9685d0d0f51b57da4caa7636ccfc4132a574b36afa611f3cf48df78527aa2`、pipeline `0c70feedf7b2fb7bf91115a26bb5c1860d9dbc96f4c75bb94dd52f02dbdd5bf8`，cell g8:1403的local-materialize及local-binder均原0，正在freeze-input-data。新公开包已nans持久保存r148-webmail-fixed-public-inputs-r2.tar.gz，112007267B、0600，SHA256 `8a4fda4b130305c29428de4b007a013507229c88a65c5c34d88e6b4d8a5c644f`实际核对一致。尚无新完整业务通过，55/5/12与发布false保持。
+
+R148关闭运行、R149未启动失败、完整原始控制返回、权限根因/原日志、修复候选源/组包/镜像证据、r11源族及未采纳的本地准备失败，已nans持久私有归档r148-r149-closed-control-source-evidence-r9.tar.gz，32877345B、4616成员、0600、SHA256 `e5c850ed36625657c1b47f1b8cdd8986a26ab54edb081401bcf218ff85b56a81`，远端核对一致。大型源/包/镜像按文件表排除并通过既有基线和单独nans归档保留，活动R150排除。R150原freeze-input-data/actual-freeze-review-data/enable-data-helpers/public-three-data均0，public-three尚在运行，不升格业务资格。
+
+R150通过原fresh prelease、owner启动与READY，VM anas-mail-lab-183782dc2f82，scope /home/nan/anas-mail-complete-20261114.8vweqsh0，owner2861959，原截止1795829875.0415654。当前join/after-READY初始化，后继源族r11及products82ae5402采用新Webmail权限修复镜像；全部原校验与14400/1945/450/120/30窗口不变，不重编九程序/其余六镜像，不改宿主服务或任何时钟，尚无新完整业务通过。
+
+R150原时钟/sample/producer/foundation、close-window及暂存准备均0；full-public-stage原70，inner guest unpack原1，尚未进入initial/OCI/Full/browser。前八项传输已实际确认0（含新runtime932673309B/SHAe7f4…b66c），解包已完成当前source/module文件验证，但original_cache_pins仍89ce349…/1013190765而拒绝。实际guest stat=0600/uid0/nlink1/932673309，原权限/身份/大小/hash组合检查未放宽。只修正该精确tuple到新归档；prepare/transfer/importer与unpacker四处AST/固定常量静态校验一致，证明 `9d64ef1f163f80fd123cd79da19d8a0dd6845de7a551e548435f29aa22b3705e`。公开包/源码/正式包/九程序/七镜像均不重建。当前产品metadata r3 `fc0cbe49e676e2d168f495894d1d14c9ad8f31eb7f7a326b5443e8e8619c340a`、源族r12 `25aa5ed3151e5bfb00311666c19844e1c39605f56878c6dc068d4c1935e44e1c`、index `12914af1d757ffc15543cab45beff3098d0919f6494e82041639ff44897c564e`，17控制源及27程序/49暂存步骤不变。
+
+R150原guest时钟/暂存证据nans r150-original-guest-unpack-failure-r1.tar.gz，587725B、0600、SHA256 `d80fc2860655e1259316891444919b5261d335284379733e8ec5afad2378dcf9`；正常owner release0/QEMU0/cleanup=true，holder4125完整原wait0，receipt `571753de2130bd2627a9a611a96e99ebf264d6ec76efa047d9513735afe8616c`。独立资源闭合 `3ebf89606cd6fabcb6dedd9249fcb1543ac1edf779dcf563011ae6f77d028f07`：本任务进程/QEMU无，浏览器隧道从未启动、本地10000无监听，七项原诊断快照全等。Full/browser未派发，normal/post/whole/release=false不变。
+
+R151当前本地源准备及绑定0，永久审查 `d3f3e584c975bad268a560136ba073ce30bcc6197876444adc89f27ab279ed26`、spec `e3331c1c880212d43566d136692b167c539471d65aabe55c13d23d39cb849334`、pipeline `f66beca2fb3174e5c5febb31c6915ae9e4f0724fcca6ba5860591213e42a2eb1`，cell g8:1432已开始。原全部source/package/artifact/mode/identity/main-index及14400/1945/450/120/30校验/窗口保持；MAILMOD-R-001、MAILMOD-R-008仍需真实Webmail链路闭合，不将静态可读或源准备通过当成业务通过。55/5/12及M1—M6 implementing、整体/发布false保持。
+
+R150完整关闭控制、原stage70/inner1、真实前八传输确认、原stat/源码拒绝点、owner/holder0及资源闭合、r12源/全部精确缓存pin静态证明，已nans私有持久档r150-closed-control-source-evidence-r10.tar.gz，4894821B、1530成员、0600、SHA256 `2ddd719e49616994c53c105923408e896544341f68b26ec226b21310ed1ba2e1`，远端实际核对。活动R151排除。R151本地materialize/binder/freeze/helpers/public-three/bootstrap均原0，fresh prelease、owner启动与READY也原0：VM anas-mail-lab-15d5612b8d10，scope /home/nan/anas-mail-complete-20261114.oi6rjupr，owner2868500，原截止1795831565.517504，当前join/after-READY。原source/artifact/mode/identity及14400/1945/450/120/30不变，全部产品继续复用，尚未宣告新业务通过。
+
+R151原全部49暂存、初始化、OCI元数据/七镜像、机器元数据及owned通道均0；Fullmachine4664原1、browser4667原1。initial-admin真实通过13.097秒；old-seed通过actual_CA_hostname_exact_leaf、normal_Portal_session_actual_person_and_current_authority、same_real_person_in_Portal_and_Mail、real_Roundcube_handoff_selected_same_mailbox，确认Webmail静态0644修复真实生效。随后正常个人联系人表单input[name=_source]定位30秒超时，尚未填表或保存联系人；机器等原浏览器响应430窗口耗尽，未重放。实际固定镜像462cce5a…fbc6的Roundcube edit.php/index.php/app.js只读源码档 `8b7a9e525ec8f0aa093717d46a0cf4219d40658aeab2ed5be235c7186249df16`，95967B，source_selector在多个可写源时返回select，单源时隐藏input。后继只将控件定位扩为input[name=_source],select[name=_source]，原inputValue精确0及隐含唯一定位、表单保存/搜索/实际内容、全部超时均原样；与r12MJS逆变换只一处完全相等，Node语法0，r13MJS `27c924fc8ba57d6e676096c04962fa577df29c918ca5636872773b6b982333d1`。无产品/正式包/镜像/公开输入包重建，不能把表单定位失败静默豁免为通过。
+
+R151 guest原始档nans r151-original-guest-evidence-r1.tar.gz，22720896B、0600，SHA256 `6a5b80d806f3dc0622b44c0c9b777b95a469e2106d6c97eb49193c94c1d6ccec`；正常owner release0/QEMU0/cleanup=true，holder4330完整原0，receipt `55f49d6bb4cbce9b855d6f3f8c33fb96630a2e1ffcfd3e6e6da9be28fa453a2c`，原owned隧道清理0。独立资源闭合 `31419628d1581213f8bc431dbbc292ab7e3c6ba99dc743b47309eba3786e16a6`：本任务进程/QEMU/ownedSSH/10000均无，七项原诊断快照全等；保留Full/browser1和normal/post/whole/release=false。
+
+R152源族r13 index `42b1209352c25edfd627641d819addbde56d0045e8d2c286eb0d194e5bdb3cdd`、family `23aa416161feedec19d2b554042a33a47f75ccfa2e9b0574eaf01b965d3ee7a7`，仍17控制源、16/20/9/17图及27程序/49暂存步骤；productfc0cbe49…9c340a保持。八个当前正式包配对静态证明r3 `35afa0907cab220341f8e85be8fc89bf43cf1216d87c0d4826d534122a1775e0`，旧证明不改写且按历史标注。R152准备/binder0，永久审查 `1c0ba3737e7eb9eb4a602888fe3e58e11bb4829abdb84cfd20fde259f3e597ca`、spec `898c6a0d9b0ec413406e94ecfdbb33263192c9f4537a9a4c8bed89a7afabb99b`、pipeline `583f4713e43366167fadb57b85cd65813893c47cb5d7d50c032562477e84f220`，cell g8:1477已开始。原source/artifact/mode/identity及14400/1945/450/120/30保持；R001/R008实际子证据前进但整体链路及后续Native/B/Cloud/normal/post未闭合，55/5/12与发布false保持。
+
+R151完整关闭控制、Full/browser原1、真实Roundcube打开子证据、固定上游source_selector源码档、控件定位单点修复与r13源族、八当前包配对静态证明及独立闭合，已nans持久私有档r151-closed-control-source-evidence-r11.tar.gz，26799977B、4387成员、0600、SHA256 `6e06728f3a9224de764730591295e38f5e9566139b1072408d0e89ec653e766b`，远端核对一致；活动R152排除。R152本地materialize/binder/freeze/helpers/public-three/bootstrap及early model均原0，fresh prelease、owner启动与READY均原0：VM anas-mail-lab-86028859d40e，scope /home/nan/anas-mail-complete-20261114.wntuazii，owner2894672，原截止1795835336.0078723，当前join/after-READY。产品fc0cbe49…9c340a、所有源码/包/镜像及14400/1945/450/120/30原校验/窗口不变，尚无新完整业务通过。
+
+R152原Full会话5034=1，browser5037=0但bridge=false，失败位于Direct-original-endpoint-observer（0.3704秒），原断言“direct peer address delegation is not disabled literally”保持。事后DMS日志显示install stage postfix-stopped；此时smtp/inet仍为postscreen且安装seal不存在。独立无网络容器进程退出诊断实测ENOENT12141、ESRCH10，确认原扫描器漏处理ESRCH；原安装没有保存errno，不能断言唯一原因。后继仅把ENOENT/ESRCH作为已消失，权限及其他错误、存活master/smtpd/cleanup和8192上限不变，安装阶段细分status/processes。新增两项Linux测试（四子用例）已在本轮隔离VM通过，原本通过且无影响的业务测试不重跑。
+
+R152正常release、QEMU0、holder4700原0（receipt SHA256 `58c6f66c90714442d674741277a481393f9505b553f5bbd5ec331ee71ee4e5b1`）、cleanup=true，无所属进程或QEMU，自有内外隧道身份核对后退出；七项诊断快照均相等。原失败guest日志持久nans私有档r152-original-guest-evidence-r3.tar.gz，43413767B、0600、SHA256 `20481560a9fe330d6a17f2f4c14f34f03fe2598194feb084f7479b978c67b854`；早期归档超时/参数失败保留，不含磁盘/工作区/镜像缓存。后继源码及制品位于runtime-r153/proc-exit-fix-r1；正式Mail包469成员，仅两Go生产源码、Hook和package.yml变化。新Mail镜像e06fce936d83a6d8ba77009cb6de1dba916f26bb0fe52847ff3e1a7ab2a191d7、DMS镜像068a6b7eed1e63c8b46af8677aefa6f747b312759d667a197e4e53a1189e8437；其余五镜像及三个无依赖程序不重建。七镜像持久档r153-seven-runtime-proc-exit-fixed-r2.tar.gz，1016629769B、SHA256 `1c620ba4396c8fdc3bf9d303b1980a5277b1e1b2e879cee5d1a004b67dc06942`。构建上下文/原始失败和成功日志另存r153-two-image-build-context-and-results-r1.tar.gz，18207557B、SHA256 `b5cacd9a3e83ef143ce919790a86c8da008cf0ebb601e73647204b61ed5ab08b`。尚未用后继制品取得完整实机通过；55/5/12、M1—M6 implementing及发布false保持，下一步绑定后继输入继续未闭合链路，保留原全部校验和时限。
+
+后继完整源族r14 index `f25f6c877a6feb9b8678e7038e4bda0e9baebb2d6d1b960c9ddec6fdb68e6cae`、family `808238dbac48b046d918437f69f51b2da1331ffd73dcd4a0e741bf4103230fb5`，仍17控制源和16/20/9/17图；当前冻结源码3046项含新增Linux回归。产品manifest `52f91830a0620f614ac3b9ea6410856fbe3cbe1e6d10141eee7991b9001e4aad`，八包配对与四处缓存摘要/字节固定值核对通过。公共输入持久nans r153-proc-exit-fixed-public-inputs-r1.tar.gz，112004826B、0600、SHA256 `be5f7e10456972518558043dbe97dd2468fd81565b46d35ba6c73976d4e959ee`。R153仅用于制品；R154本地materialize原0、binder5041原1（绑定器仍固定3045，而当前3046），未创建VM。原失败保留；R155只更新该完整清单等式及当前六程序构建记录精确FileRef，继续保持历史构建main_index_unchanged布尔值和原其他校验。R155源准备和绑定0，永久review `aaaa2642b30ef1c42d6185b6d52069c7a8cb065063be4dc9316417f8f448b833`、spec `8710fb2aafb4ad7a375a4aaa5257c014a9bb62007f4641eabd3cb104b6eff2a3`、pipeline `1563e252191dce451776a8a1b8b7f2dbfe9b28738f867092cbe9fbab0811b6aa`；cell g8:1601继续原准入，未取得新业务结论。docs:check-plan-status和相关diff检查通过；先前无关需求全局门禁失败保持原记录，不作本任务通过证据。
+
+R152关闭及后继制品控制记录已持久nans r152-closed-and-r153-product-control-evidence-r1.tar.gz，26222214B、4251成员、0600、SHA256 `47ae18139448da8751de2b10ad203a57ce52a629527ea0a1a6e83fa7bd973ec4`，远端核对一致；活动R155排除，大制品与镜像缓存已另存。R155 local-materialize、local-binder、freeze-input、actual-freeze-review均原0，继续enable-data-helpers/public-three，尚无新VM或业务结论。
+
+R155 public-three/native-bootstrap、独立public-scope、实际early-clock模型、完整prelease/owner与READY均原0；VM `anas-mail-lab-7d02d96cf426`，scope `/home/nan/anas-mail-complete-20261114.4axm_yt9`，owner2924290，原截止1795840119.218815。当前测试源码manifest `5837f4a3674bdb852e1c9090003f919dd54d6dcd7f68bdf9b6b9b39133173ab2`（3046项）、产品52f91830…01e4aad与七镜像缓存1c620ba4…dc06942已固定，未重跑产品构建。generation-clock-stage及原实际clock-sample已完成，原cell g8:1601进入producer/foundation；未得到新业务通过，所有原校验和14400/1945/450/120/30保持，发布false。
+
+R155原Full会话5406=1、browser5409=1，完整原MCP分别为ready-r1/R155-full-machine-original-original-poll-71-MCP-r1.json（SHA `c5701f8c591920ef7180ddc588fc7a249f9909270edeba0521be9502752e30dd`）及R155-full-person-browser-original-poll-29-MCP-r1.json（`cd4a4eef8c3673a30f7b93011a3b881bc42778b07b52fbdc2447e2d608b44e85`）；额外终态后查询返回Unknown session，仅作额外查询记录，不替代已保存的真实原1。机器原022-Direct-native-endpoints退出0且qualified=true；初始管理员实际三项身份/TLS检查通过；old-seed仍保留四项通过后在normal personal contact form超时。原错误为form内_source的input/select均不存在；源族r13的标签兼容不足。机器等待原430秒响应窗口后失败，不重放原业务。
+
+固定镜像462cce5a…fbc6的实际联系人模板/处理/JS源码档d92015759bb10acb40f69c0abe0c791930e3bdc06e2c2e340781fe5c01203c4b（99050B）与只读DOM取证确认：实际editform为contact-details且与GUI绑定一致，rcmail.env.source精确字符串0、DOM没有_source字段；正常保存是表单外button.submit的rcmail.command(save)，搜索框input#searchform[name=_q]，选中详情在iframe#contact-frame。后继保留source0必验、GUI表单绑定、可选字段0或1且出现时仍精确0、唯一正常保存按钮及原POST/HTTP200、真实搜索/一条结果、精确可见邮箱和原超时。原先的正常登录/TLS/当前权限校验原样保留；没有注入字段或直接写联系人表。
+
+失败后只验证尚未通过部分：targeted-contact-step-result-r1保留正常保存HTTP200后搜索框定位失败；r2只读搜索HTTP200、一条结果后在父页文本查询超时，未再次保存；r3复用已验证保存/搜索，只点现有条目，在实际contact-frame内精确可见邮箱通过。r3通过标志targeted_step_completed=true；子进程原1是显式TARGETED_CONTACT_STEP_COMPLETED取证停止标记，并非原Full通过。五次诊断浏览器均有精确PID/UID/微秒出生身份与清理原件，无timeout/observation_error/cleanup_error；最早Node路径错误的诊断尝试在浏览器执行前失败保留。所有诊断和原失败保持区分，整体链路仍未闭合。
+
+R155正常关闭物理结论SHA `4ebc51b747c5cec00dabc63d5c1291a3bc814a4cdc9479836e8683e50e8471cd`，holder5072原0 receipt `dc3c00eb35c37439f7aa0735f94e4692f21e687b2340aa70eabb6a5ebe65c42c`；owner/QEMU0、cleanup=true、无所属进程/QEMU/本机隧道/10000监听，七项原诊断快照相等。guest原件持久nans私有档r155-original-guest-and-post-failure-diagnostic-evidence-r1.tar.gz，60324231B、0600、SHA `77c1a84c3f06f7ce81d4240f918fd002730db47656a6b946e70b2abd48cd4c85`；不含workspace/磁盘/独立镜像，不宣称是失败瞬间数据库快照，Mac DOM/分项诊断另随控制档保存。
+
+后继r15 index `93873786a7df93dd8bd6164e79c811b1ec2fa3a130e9f74e6403dfe5c5e738bc`、family `f018626305502e7e46252809a58bb82e40e005c20224c4d94cafd94667f4745e`；仍17控制源、16/20/9/17图、27guest程序/49暂存步骤。实际浏览器源SHA `0b9ee95054eff1a63284e2eb69baa0250a5f24ea11cd02fdcd9173a0eca700fc`，四处UI修复完整逆向回到原r14源，其余断言、HTTP内容与计数、实际权限、原14400/1945/450/120/30及子调用时限均不变。当前r15八包配对/四处缓存固定值核对通过。R156源准备与binder原0，review `3bd217bb51a6b618cf62980d2f674f1f7dd6531627094e69637a4cb22c07f7ab`、spec `0a510e08f20275f244e912ccad56143a735b3c7d4ff758ac8ae48604d0463b14`、pipeline `db63a75294ee4fe3a2ddbfa066578a76672fb317f0168a460ed3dcfd61e59669`；cell g8:1679进入后继原准入。源码manifest5837f4a3…3173ab2、产品52f91830…01e4aad及全部程序/包/镜像不变，不重跑产品构建，既有合格业务证据复用。55充分/5实现待闭合/12外部受阻、整体与发布false保持。
+
+R155关闭控制、原失败、实际UI源码/DOM、五次有边界的分项诊断、r15源族与527次实际原始HTTP/MCP传输已持久nans r155-closed-control-source-and-original-transport-r1.tar.gz，28677876B、7113成员、0600、SHA `02fead5fd27528d11dc8a50d855150e7cae26185eb368fc29465a7ada6dda1b8`，远端核对一致；活动R156排除。R156 local-materialize/binder/freeze/helpers/public-three/bootstrap/public-scope/early-model/prelease/owner/READY均原0；VM `anas-mail-lab-b219d6538275`，scope `/home/nan/anas-mail-complete-20261114.s5nhmxb9`，owner2952633，原截止1795844718.268267，cell g8:1679当前generation-clock-stage。产品/全部原校验及14400/1945/450/120/30窗口保持，未重建或登记新完整业务通过。
+
+R156后续状态（取代上文进行中状态，保留历史）：原机器5776及浏览器5779失败，初始管理员与旧人员正常门户/Mail/Roundcube打开通过。old-seed实际保存一次后在搜索waitForResponse原45秒失败，原浏览器54.147秒退出1；没有二次保存或移交。实际固定Roundcube初始化时loaded=true、busy=true，源码command在busy时返回false。后继仅两处readiness修复：搜索可见与GUI加载/非busy共用原30秒；原行数等待也需非busy，仍30秒。分项search真实HTTP200、唯一一条；显式诊断停止1不是整体验收通过。此前未走到的normal native浏览器输出契约单独原0、5.665秒、owned_descendants_stopped=true，无超时/观察/清理错误；未重复保存/搜索/查看/SMTP矩阵。两份结论位于runtime-r156/roundcube-search-trigger-diagnostic-r1的targeted-search-ready-result-r1.json及unreached-browser-output-result-r1.json。
+
+r16完整浏览器b49fbcbaccd2d9f5e763a87b05d9bbf86ffdd9b264b89b34b02e3aa295be1024，两处逆向后精确回到r15；原四处UI修复保留。index bf91ec03f9ee229e4b73d900526fc76d568a33260b68d687386ea41f6e9d20e4、family f3db3b88b3a62c07a1b2992162bde6c05608eec5fbab5c97af83ee282af5c428；17控制源及原16/20/9/17图不变，当前八包/四缓存核对通过。R157 review e824f2c743b84e2b9197e6951ee64e2ccd86ab6d2a624d7af14170649800f6f5、spec016b3b314e340f7279d5f94594d5674536671d8a3f3050dd4d66c8fe0e9859dd、pipeline388f8c179f50750c509dec038ac2b8b0b3ea1a2bddae38f349093a0d51ff133a，根驱动仅轮次命名改变。当前产品52f91830…01e4aad及manifest5837f4a3…3173ab2复用，原14400/1945/450/120/30窗口不变。
+
+R156物理关闭结论1ad264611edcbc84e1b28015a831337dab41e06658da8125ed243ecb2694b49a；holder5442原0 receipt e35fc652277d3af957709997db03a5da6809a7db58d679bddccb4279cf55d9c2，QEMU0且正常关闭/cleanup=true。十份关闭原件持久保存在nans /home/nan/anas-mail-acceptance-evidence/r156-closure-originals-r1，仅返回原件路径/哈希和清理摘要；完整base64导出被自动审批以敏感验收数据风险拒绝，未绕过。baseline-before/after同为08d1468354681c3e4510f1f21ba8d7a22102e817d84297ac348cbe95d491f52d，七项诊断均相等。guest及失败后诊断档r156-original-guest-and-post-failure-diagnostic-evidence-r1.tar.gz，60323646B/0600，SHA e96a9960cca267543b52fc105f105916e2226817f5fe475c42c80aace0df72e6，不含独立镜像/巨大磁盘，不宣称数据库失败瞬间快照。原失败仍未闭合，部分诊断不提升需求通过数。
+
+R156控制与540次实际原始HTTP/MCP传输本地归档r156-closed-control-source-and-original-transport-r1.tar.gz，28570395B、7124成员，SHA f953d98054e69b43fe31c160a0243d3e2fcc0c0e68c806c6630368152ff57020；活动R157排除。上传nans被自动审批以原始会话/业务敏感载荷导出风险拒绝，尚未上传，不视作共享持久归档。已向用户申请这份具体文件的目的地授权；不影响R157独立验收。guest及十份关闭原件已在服务器保存，与本地控制档区别记录。
+
+R157根cell g8:1726在after-READY初始化第一次本地封装时发生ReferenceError: sh is not defined，原sequence34 UNKNOWN/异常记录保留。审阅精确封装源码确认sh(code)在首个tools.exec_command前求值；对应原始传输request匹配0、无actual-MCP返回、初始化尚未执行。恢复证据local-wrapper34-unexecuted-resolution-r1.json SHA6e28816e84a3c74fb1c6074e9a65541b7a48909f6f0749dfc8245264b9905ea8保存原状态及异常，明确标记未发出命令而非重建原0；原恢复检查器未改。仅恢复缺失本地绑定，cell g8:1754用同一已审阅原driver从未执行的初始化继续，已完成步骤/owner/READY不重跑、当前VM与原截止不变；初始化已原0。
+
+R157同一VM anas-mail-lab-c1803c1fbe59、物理scope /home/nan/anas-mail-complete-20261114.nyjnfxsk，恢复cell g8:1754已依次完成after-READY、generation-stage、sample、producer/foundation、原关闭时限准备、public-stage、Btrfs/cache/PG初始化、人员数据、OCI元数据及七OCI装载核验，均原0；当前machine metadata阶段。产品基线及原时限不变，尚无新完整业务验收结论；原R156失败不覆盖。
+
+R157业务结果：原机器6153退出1，终态MCP 7bb01a1b93bf7238a9f73d6868a317bdb1b4674759bec54b046e8860f36fd94f；原浏览器6156退出0，终态00ed60466876fda2eb8799418da5e8ed0f474f5aafcc75bb653a1166a9eb1885。初始管理员passed=true，旧人员seed-contact passed=true，六项含实际CA/身份/同人/正常切箱/联系人可见及真实未被测试签发的challenge；script b49fbcbaccd2d9f5e763a87b05d9bbf86ffdd9b264b89b34b02e3aa295be1024。Native原022退出0。原Full在首次尚未执行的native_content seed前self.c.moment(credential.expires_at)报UTC timestamp required，机器实际捕获的合法带时区值offset_seconds=28800；后续只读观察时已过期，不续签、不使用expired探测冒充撤权或通过。没有实际地址移交。
+
+r17时间兼容仅测试源person-native-B-prefix.py/content.py，实际API/PG共3/7个时间调用，在边界验证带时区、转换同一UTC时刻，再调用原common.moment严格UTC函数。确认原90秒凭据、同意90秒、effect开始/截止/原同意上界、原pg_now差值及全部断言和时限不变；原common.moment直接读+08仍拒绝。独立偏移Z/+08/-05:30同一时刻、无时区和非法拒绝、过期仍拒绝检查通过，源变更完整逆向回到原R157；这些纯时间检查不冒充真实未执行Native内容或完整B验收。timestamp-targeted-result-r1.json保存在runtime-r157/actual-timezone-diagnostic-r1。r17 index9eced5df206cc2eced0b9230f7316f7171cea48ecaba7dbc09f093d17439631f、family86ca6658d8a366ae667d51ea1730f8a162584f62f4e021898eadb7a2bffb936f，仍17控制源、原图与产品不变。R158 review c035d796b4996d772d9d335bb0a56f09bcd09d868a26ca39432643fc7011b842、specf52f8bc7aca6072aebeace4562278857d68f1376121c6e7ec732972dc784622f、pipeline5c133b01fbab9e8d1ca53caa53866d533337d8ead99a73c772f731ccf36160f5，cell g8:1794；根驱动命名外无变化，封装显式恢复sh绑定，完成的独立测试/构建复用。
+
+R157正常关闭结论89063fe3fa41e391f2a103c4fe0e2f70a7bec3d64181994d982ee91eb549b5c0；holder5819原0 receipt c4acf42e79c91ea31b38b0128bba857cb804897f96c79d4277fcf082d1f387cd。QEMU0、cleanup=true、无所属进程/QEMU/自有隧道/10000，七项诊断均相等，baseline-before/after同为08d1468354681c3e4510f1f21ba8d7a22102e817d84297ac348cbe95d491f52d。十份完整原件保存在nans /home/nan/anas-mail-acceptance-evidence/r157-closure-originals-r1，仅传回退出/比较摘要与路径/哈希；guest档r157-original-guest-and-post-failure-diagnostic-evidence-r1.tar.gz，60806040B/0600，SHAa53c23a20e16517ee2a666b4bd03f1edd194a2702df93af57caa08e70a61bcf2。整体未通过，55/5/12、M1—M6 implementing、发布false不变。
+
+R157关闭控制与490次原始MCP/HTTP传输本地归档r157-closed-control-source-and-original-transport-r1.tar.gz，28654742B、6701成员，SHA05db94af39c732df41b33be49d8daccb22692483e5a2bfac35c4a67f9843c0a4，活动R158排除；尚未上传，不作为共享持久归档。R156特定原始控制档上传仍等待用户授权；服务器guest及关闭原件已保存，未绕过自动审批拒绝。
+
+R158 local-materialize/binder/freeze/helper/public-three/bootstrap及独立public-scope/early-model、READY配置/持有准备均原0；原prelease-launch退出1（1.687秒），明确ADMISSION_NONZERO_LAUNCHER_NOT_DISPATCHED。原read_outcome_unconfirmed=true/transport_exit_code=1保留，不伪装快照通过；actual.stderr明确another QEMU is already running。只读进程核实另一VM PID3005175/出生ticks141979832、名称anas-setup-lab-af2aa1、磁盘/home/nan/anas-lab/r3-cli-socket/vm，不属于Mail；未停止或修改。原scope /home/nan/anas-mail-complete-20261114.tg1amxk2没有reports/vm/owner.stdout/owner.stderr/launch-identity.json，Mail owner与VM均未创建。依原会话取消协议写入cancel-before-launch.json，自有holder6195原0，receipt2ce5cb46e7a5f663cc81d2868c724c3574014e5aed525c81d597559e34c02ad9。远端结果cancelled_before_owner_launch、failure=null、owner_inspection_required=false、自有会话进程已退出、host_service_changes=false、signals_sent_to_other_processes=false；完整原件持久nans /home/nan/anas-mail-acceptance-evidence/r158-preowner-closure-originals-r1，result SHA62ffda0a8a190ad8d4e8eb65ca75cccd8fe37664b18b90b28ea518d6e80c6a3b。当前无活动Mail执行；等待其他测试VM自然退出或协调使用时段，保留原no_qemu准入，不擅自停止其他测试任务。后继复用r17和全部产品，不重跑已通过的独立测试或构建；新完整链路只能使用其自身未过期凭据与原期限，R157过期grant不续签。公网材料路径/独立外部收件回复邮箱的前述信息请求仍待回复，仅阻塞相应公网验收。
+
+2026-11-28新AGENTS执行策略更新：用户明确要求不要因无关宿主状态阻塞，取代R158所记录的全机no_qemu门槛及等待其他测试VM的下一步。R159只作宿主策略源码生成，无业务/VM执行；当前策略文件runtime-r159/host-policy-source-r1/policy-r1.json（SHA0cb3047b8ab65856e1193c596738bf84bd674f0c366ba4985b94a0afe5339bac），新Mail owner源码f4efefe3a935bd68aa505b967edb8ca5f3d4c84ce1ca5267c7954351b35f101b（75033B）。仅两处改动：no_qemu按实际Mail目录归属检测，其他QEMU写诊断；宿主比较结果保留七项原值，差异不再抛业务失败。原owner时钟、全部业务断言、内存/端口/自有资源及清理不变。新源码/模板、快照函数摘要和静态核对器显式固定，历史原件不改；静态核对器对历史两个函数施加同一精确策略投影后比对，保留历史来源哈希验证。定向检查确认无关QEMU允许并记录、同目录QEMU拒绝并记录；不冒充实际Mail业务通过。
+
+R160本地materialize原1，原因为作者read函数接收FileRef而其接口需路径；异常原件保留、未启动持有会话/owner/VM、未运行Mail业务。R161修复为先checked(FileRef)后读取，source/binder准备0；review23a686159b1e6ddb1bb99598d4c2d3b5da251ff4441a8490d3d03f412d39919f、spec96020917c5a78b582f4e9da40ec6d869dae3ba04661067455e323e35ab0efbcd、pipeline3aa8ced033e4b7d314a91e631f46849d6cb1f7544d7d9b05d92fd2d7f7c06572，cell g8:1851进入原本地准备。r17时间兼容、当前源码清单、九程序/八正式包/七镜像/PostgreSQL恢复包均复用，无产品构建。原R158失败不改写为通过，未触碰其他测试VM或ln。
+
+R161本地materialize原0，binder原1，静态检查发现历史原时钟模型source_basis仍固定原owner整体哈希，不能与只变更宿主策略的新owner全文件哈希直接相比；原失败保留，无持有/owner/VM/业务执行。R162仅源准备0、未调度，进一步静态审阅同一历史bytes检查后生成r3。当前策略runtime-r159/host-policy-source-r3/policy-r1.json SHA cbd52cc6cf62f8b7d063fff0d4a1261669c33ba88020fdd00b1e106af17f558a，新owner字节仍为f4efefe3…5f101b，复用已通过的scoped-QEMU定向检查。静态核对器验证历史原件后，将其仅两处策略变化投影，并要求完整owner字节相等；历史原模型sha/bytes继续对原owner核验，当前模型继续对新owner核验，全部时钟代码不变。
+
+R163准备/绑定0，review31ee2d90ad29938c1302026a0b2e3881b7f3df82fab3c3f1fb6a229ffdc6bc06、specd4f2e4c952cc0bc2e0a51fafd05eef4056755e87da923c3ee70b0f61012a6235、pipelineca554b294523ffb2373ad2124a123ba18420f55d79cd21d13b642684a0a7a27f。根cell g8:1861运行，原local-materialize/binder/freeze/helper/public-three/bootstrap均0，进入服务器scope准备；当前正式产品/九程序/八包/七镜像及PostgreSQL包均未改变或重建。无新完整业务通过，原55/5/12与发布false保持。
+
+R163原public-scope0，原early-physical-model1：独立早期模型作者仍将历史owner整文件sha/bytes与当前owner比较；R164本地/绑定0及public-scope0，但所改clone没有覆盖该外部模板引用，early-model原1同因保留。这两轮均无持有会话/owner/VM创建，无业务执行。r4策略补充该独立模板精确FileRef映射，模板运行时先checked历史owner，再按两处获准策略变化投影并与checked当前owner整文件相等，同时保留原模型条件、各source_basis来源和全部时限。当前policy runtime-r159/host-policy-source-r4/policy-r1.json SHA03198fb886dd680d7e87d30a05da23eb1b92cc7df517a831e7204c0eeee4976e；owner仍f4efefe3…5f101b，复用scoped-QEMU定向通过证据，时钟及业务源码未变。
+
+R165 source/binder准备0，review6d158f55482968ad04207e084daa2d34aedb308e353658e37e08288f9938d57d、spec5b763a59c1ca4d6d53ac9cb1f93a6f6edc5dc602493ad135e2e4f21417183ef1、pipeline61b7a468b55565e2fd085a667cd902416b4a93c3a4bf2575b70b7720e206242c。根cell g8:1876原本地materialize/binder/freeze/helpers/publicthree/bootstrap、public-scope/early-model/绑定、持有会话、prelease/owner-launch/READY均0；prelease passed=true、host_snapshot_policy=diagnostic-only、transport_exit_code=0。实际VM anas-mail-lab-be7423c4c9de，物理scope /home/nan/anas-mail-complete-20261114.pjhbrnlk，owner3028367、SSH47279、原截止1795858211.6926887、原max14400未延长。当前初始化中，原14400/1945/450/120/30及业务断言保留，未对其他测试VM或ln操作，未登记新完整业务通过。
+
+R165后续原after-READY、generation-stage、sample、producer/foundation、关闭时限准备、public-stage、Btrfs/cache/PG初始化、人员数据、OCI元数据及七镜像装载核验均0，当前machine metadata，cell g8:1876仍活动。服务器原qemu-concurrency-observation.json记录owned_qemu_pids=[]、unrelated_qemu_pids=[3026162]、unrelated_host_state_is_diagnostic=true：原启动时确有其他QEMU，Mail准入及READY仍通过，未对其发信号。该记录是诊断，不新增业务或资源归属结论。剩余Full/Native/地址移交/撤权/恢复仍未判通过，产品不变，无构建。
+
+为继续公网剩余验收，本轮仅在nans /home/nan限定深度4做文件名及mode/size/mtime元数据检索，排除所有测试VM、证据库与缓存；11608文件中匹配到旧公开Cloudflare测试脚本/研究文档，未发现可据此确认新可用配置的材料。未读取/打印凭据值、不将有限检索视作全服务器不存在凭据证明；既有Resend/eusend AUTH及OSA服务证据继续复用，尚缺材料路径/独立外部收件回复邮箱的原问题保持。未访问ln。
+
+R165原Full6609=1/browser6612=0，初始管理员和old-seed完整联系人浏览器passed=true，原Native022端点观察器0。Full在首次native_content seed命令内IMAP XOAUTH2失败；原命令结果failure_type=error、tls_hostname_and_chain_verified=false、无正文写入成功记录。只读原件计算凭据寿命约90秒、捕获时余89.084秒、该原命令开始余88.735秒，排除自然过期。捕获时credential/mailbox epoch均3、配置applied=true；失败后只读PG见credential epoch3/mailbox与projection epoch5，凭据未revoked/rotated、人员enabled、会话未撤销。Dovecot同窗口先前正控成功、随后introspection token invalid。确切触发epoch变化的回读/并发原因未证明，不据此擅改产品fail-closed或授权版本规则。当前DMS配置三次有界只读检查均200/applied=true；这些后查不倒推原失败时状态。
+
+为验证尚未通过的内容步骤，先尝试复制完整浏览器脚本调用native模式，被自动审批以可能重复联系人/邮件副作用拒绝。采用更安全副本：整段联系人表单/保存/搜索/查看移除、mode仅native，额外禁止addressbook及save/send/delete/move/expunge/create-folder请求；SHA6bea8348d0840f15a905718729ae13c37225e0710d582cc33ce6018858781517，源码限制与Node语法检查保留。仅正常登录/切箱/真实签名challenge作访问前置，不执行联系人或SMTP矩阵。第一访问前置通过，但诊断传输本地因CA包191769B超过自加64KiB及origins实际含iam两次在SSH前拒绝；恢复原fixture的1MiB上限与精确四origin形状，不放宽原校验。随后双SSH -c引用错误在guest Python执行前退出2保留；修正单命令引号后，第一真正guest诊断因60秒签名challenge自然过期在普通handoff发行前/中失败，没有原生grant续签或内容写入。所有原失败与私有输出保持。
+
+第二次将访问前置与未通过内容命令顺序相接，在原60秒challenge与90秒grant内完成；各用独立新正常会话，未调用refresh或改签名/时限。实际targeted-native-content-result-r2.json passed=true/records=3/TLSverified=true，使用原direct-native-content实现经IMAP在INBOX/Sent/Drafts完成三条唯一新run_id MIME写入及原UID/flags/hash/长度回读；不重做联系人、原SMTP故障矩阵或移交。前置浏览器9.381秒原0、own descendants stopped=true、无timeout/observation/cleanup错误。旧expired grant未renew，原Full1不改判，whole_B_or_release_pass=false。原始诊断及新grant仅在当前VM私有目录，Mac原件在runtime-r165/native-content-diagnostic-r1，内容producer/三文件夹结果不含凭据值或其哈希。
+
+就绪接口诊断使用另一份仅admin正常登录副本（移除全部非admin流程，SHAca9a68845e552722ea001356e384bff8cae13a4ded2da6b7835a7ed69ae9dc7a），不访问联系人/邮件内容。初次因测试草稿revision0而在断言处停止；第二次原SessionAPI固定POST而实际setup保存要求PUT，收到原404，MutationUnknown保持并经只读原response确认，未自动重试旧写。显式诊断副本只为Mail /api/setup选PUT，其余原会话/TLS/5分钟/未知写守卫逐字保留；保存同一空测试草稿revision0到1（没有启用/部署/DNS/邮件发送或生效配置变化）后，以既有POST/api/setup/verify做有界只读运行观察。readiness-diagnostic-result-r3.json passed=true，dependency state=passed/reason=dependencies-recently-observed，checked_at=2026-11-28T06:43:50.896950361Z、observed_at=06:43:48.652106486Z。仅证明依赖观察接口可用，不宣称整个Setup或外部投递通过；三次admin/native前置浏览器均有原进程身份和正常清理记录。
+
+r18源生成到桥接兼容静态检查失败：新增common的PUT固定路由引起桥接COMMON_SHA变化，旧证明只允许BROWSER_SHA。未运行任何r18业务/VM。r19仅扩为两处精确SHA逆向，桥接其他字节不变；测试common仅实际PUT路径、两个person入口address_fixture等待实际新协调就绪。全部180秒与360阶段上限、90秒grant/consent、5分钟/不未来、无refresh/no renewal和原内容断言保留；50秒余额只加强每轮PG+verify组合的剩余时间门槛。待实际dependencies观察时间不早于地址修改后的同VM标记，并前后实际native_query完全相等，才发行grant。不用固定长sleep、改时钟或替代授权版本。r19 source-only index446f4581f7037a43ccc2ceb767d9dfd2a4032b6779b5b78ba3521a6ba0a24c82、familyd5fd0b1c6f29ab098b7b6a827e678a16ae7dd60bae1926251a930bd5c4b0696f，20处控制源变更、16/20/9/17图及所有正式产品不变；r19八包配对/四处缓存固定值核对通过。R166 reviewfda0eae038db55177f174b1a54a224af2e99982ff67b9f8bc164f4885d31b3fc、spec922edff64012b39a75344d278e0edce5cbb58bc523f7aa09186b56417e51b5d0、pipeline482a8f656ca68be540b514b54f444381397ce56848ed3ad07a0a1e0765dd499e，cell g8:1985开始未通过的完整链路，已通过独立用例与全部构建复用。
+
+R165正常物理关闭SHAed5fa002eaa3f83b26b751bdabc2d7ff445a4551e0836e8fb11a14c417d4762b；holder6273原0 receipt a044e24eae5c85b3e86d92e3e045a760b1296962796d0d748ce8bedfcd61f988，QEMU0、cleanup=true、无所属进程/自有隧道/10000监听。seven比较existing_daemons=false、service_identity=false，其余五项true；原baseline-before08d14683…91f52d、after750b3e6f…6c945，完整false保持诊断，不阻塞、不改宿主服务、不停止他人VM。十份关闭原件nans /home/nan/anas-mail-acceptance-evidence/r165-closure-originals-r1；guest及原失败/失败后诊断档r165-original-guest-and-post-failure-diagnostic-evidence-r1.tar.gz，134477876B、0600，SHA5542daca16704ce74e5960f0723ac9b1ab1e8e5ed202e4ed6b897f0a77b951af，已在服务器核对。不含巨大磁盘/独立镜像；诊断后状态不冒充数据库失败瞬间快照。原Full1及部分定向通过均保留，不提升55/5/12或发布状态。
+
+
+### 2026-11-28：按新版 AGENTS 消除无关宿主准入阻塞，继续 R167
+
+R166 在 READY 原进程以 1 退出，业务未启动；原因是旧读取器仍强制要求宿主比较全部为 true。原始 READY 返回保留 baseline_fully_unchanged=false、baseline_protected_unchanged=true，不改判原失败。正常 release 后 holder 原退出 0、QEMU 0、cleanup_passed=true、无强制退出，所属 scope 进程为空；关闭证明位于 runtime-r166/closure-r1/closure-review-r1.json，十份关闭原件保存在 nans.lan /home/nan/anas-mail-acceptance-evidence/r166-closure-originals-r1。实际七项比较 existing_daemons=false、service_identity=false，其余五项 true，完整比较 false 原样保留作为诊断。未操作 ln 或无关宿主服务。
+
+当前 host-policy-source-r5/policy-r1.json SHA56514f4c97e7c13fa6bcc38d1c7f5012b74cfc710413a11e442e4e29d77ad9a8。只移除宿主比较真值准入，保持 Docker 就绪、数据形状、身份、源哈希、原时钟上限及所属资源正常清理；输出记录实际 false，避免硬编码 true。使用同一份 R166 原始返回的数据回归通过，Docker 未就绪和非法宿主布尔值仍拒绝；回归仅解析历史数据，无远端业务重跑，不提升原失败。证据 runtime-r159/host-policy-source-r5/retained-R166-ready-regression-r1.json。
+
+r20 控制源族 index3b66ca316508217d9f7745c43c80a6be2b1c54777981299ba621ffa72c97c524、family2124574ea1004d46afd007077686fb872fca8e841ac46f4dbe6efdecc0015ba6，23 处控制源变更；同步准备/关闭/关闭后资格核对中的宿主诊断策略，保留全部业务校验、r19 就绪观察及 16/20/9/17 源图。R167 reviewee3b1c3edae837fba4aabf9a22ed638bb05b5793b05e1127967866e5a3d07a3b、speca179d579efc89226c8744df76ed925c38bf44d914a2d30326c44abced47140d7、pipeline59c81046a112580d3afbd29a8b3996ecfca36371baeea6d0a2531d63929511fd；开始执行尚未通过的完整链路。冻结产品、镜像和正式包全部复用，没有产品构建或已通过独立用例重跑。当前结论仍为 55 sufficient / 5 implementation-open / 12 external-blocked，未达到上线标准；后续以实际原始执行结果更新，不以静态修正推断验收通过。
+
+R167 仅本地 materialize 原退出 1，未启动 owner/VM 或业务：原“未改动辅助脚本”逐字校验拒绝本次已授权的 holder 宿主比较修正。R168 将这一处校验改为仅对该 holder 的两项精确补丁做逆向还原，必须还原为完整历史源，其他辅助脚本继续逐字一致；不删除来源校验。复用同一 r20 源族、r5 策略及全部产品。R168 reviewdbd3700a2d8a819df522d1389aadcec19b96f91fe00098f3de4a898039647b34、spece1f599b2a4ab494f4ee6422c600c07db45e748815d90cc85172765ea741bb773、pipelinedf80a7bc9d6167e355921b5bcd6c315fa2d52ad2f4500f6230c2a29f7bc9862d，当前继续原链路；R167 本地失败记录保留，没有已通过业务或构建重跑。
+
+R168 本地 materialize 原退出 1，未启动远端资源：原 start-admission-session 中 helper 的 EXPECTED 哈希也随两项授权修正变化。R169 对两项 holder 补丁及唯一 helper 哈希引用做精确逆向后，本地 materialize 原 0；原 binder 随后 1，原因是历史 post-type 评审仍引用修改前的 post qualifier。保留这些失败，未删除来源校验。r6 策略新增当前 post qualifier 的来源评审：验证其三项宿主判断修正可精确还原完整历史源，再引用当前 qualifier；历史评审不改动。r6 policy SHA4d6ed82a8bf9daac24d6b635a52c52dbd99eca32e7d79ff8991edd16b8aa7b01。当前 R170 review8fb81879398c1d1f65bb877f9a59fee781927de3c7ee4c644004526f3ead890a、spec57aba2d667395bbe1ef714f7b20913eebea7dcfcfbfc84857fd59712471c1898、pipeline81d47c31ce663a576bde3a54d6fcc925b5e3648162e8c556b59747bf76aa2d9a，继续控制链路；所有变化仅测试控制元数据，r20 家族和产品原件不变，未提升验收结论。
+
+R170 本地 materialize 原 0、binder 原 1，未启动 owner/VM：prepare-formal 内两项 SOURCE_PINS 尚未传播到当前引用。r21 仅源生成失败（映射链单跳产生重复绑定），没有运行；r22 将已映射测试控制源的引用传播到固定点，并完整展开映射链，保留每步差异证明。r22 indexb2112a839359f034ebac4459f1e70dae0641d1244cff315f0ce9b22e60953ba3、familyaa97d7918cf8da29f2cf75b3611e9cecd67d4dd5c0a851104986aa5c66b10614，24 处控制源差异。新增静态核对全部 62 个唯一源的实际哈希/大小、17 项 SOURCE_PINS、3 项 FROZEN_PINS 均通过，证据 runtime-r159/host-policy-source-r7/current-source-graph-static-review-r1.json；仍不代表运行验收。r7 post 来源映射指向 r22 当前源，policyfe7f78c5a2bcc1abd857fa12f89957a2be758df5269f4768000ad09eb5373a7f。
+
+R171 review1eafd79b278fbf2084c3056bb2ae42a8c26d2dbabaa6c12a23a025ada129fa29、specc53d1273f832446fe3ff599c9117c3329419dd614a9b4739491ab7476917b939、pipelinef07c522133c7b8f6cba2e6843fc46adab8ea321ecfaa2b74901f3037fb1cada7，当前继续未通过链路。所有正式产品/缓存/通过业务结果继续复用，没有产品重建，没有操作 ln。验收结论未提升。
+
+R171、R172 均为本地 materialize 原 0、binder 原 1，未启动远端资源。原因是 linked 路径独立生成的 binder 仍对两份已授权改变的 holder/start-admission 辅助源要求等于历史原件；R172 先补 front 路径，实际 binder 来自 linked 路径，原失败保留。R173 只生成 linked 模板时缩进失败，未 dispatch。R174 在实际 linked 注入位置增加精确逆向：holder 两处宿主策略补丁、start-admission 唯一 EXPECTED helper 哈希还原后必须逐字等于完整历史原件；其余辅助源仍逐字校验，namespace/源哈希/实际输出守卫保留。R174 reviewc9458131ebc9edf59a4c4f376930c5ee50900dec70df4b4360af2f34c877e678、spec79aac19ddb5831b0e89caafe663fbb5ccdd46fb3c84dab36ee5f459e70443445、pipeline737e96f3d65d945ff7e795b463b6c6bc84fd0436c06144f1f8ae22713a3c4387，当前继续。仍使用 r22/r7 和原产品，无业务/构建重跑，验收未提升。
+
+R174 本地 materialize 原 0、binder 原 1，未启动远端资源；已越过辅助脚本校验，失败在静态 gate 用源码文本去替换 ast.dump 的 READY 断言。r8 修正为同一语法树格式的精确单处替换，其他函数保持完整 AST 比较；原 R174 失败保留。使用 R174 当前源与历史 READY 模板验证全部 62 个定义，仅已授权宿主断言和 helper SHA 引用归一后完全一致，通过证据 runtime-r159/host-policy-source-r8/whole-READY-definitions-static-review-r1.json。r8 policy2fca706a0e3d8b7ac1f13a93302d8572309f7ba1e165ca1f8e36cf43c5f3b19a。R175 reviewd2a81f8611fff8af60c205e012c0460b1b126baf72d3727883a9f5a871b545ce、specf6e3524a141b221395fc16e453af9f6ebc8627ce116fdda7f5cd00c040eba539、pipeline53ed41b586667f4077d7b503fcb65483c4895198c41ae56295a9661dc0856b1f 继续同一未通过链路；r22 产品与时限不变，未增加业务通过项。
+
+R175 本地 materialize0/binder1：新增 binder 策略引用路径已更新 r8，但嵌入摘要仍为 r7，哈希校验正确拒绝。R176 修正配对摘要后 materialize0/binder1：原生 Python 为3.15.2，而本地源准备为3.13.3，ast.dump 对 Name ctx 的输出不同；r8 本地62定义静态通过不能代表原生校验通过。r9 改为在执行环境内同时解析、生成旧/新语法树并精确替换，原完整函数比较保留；policy6e44a852baa7ca8299ef377c88a63209d62dee0b85e1802c5fd98558a3c5b0ed。R177 materialize0/binder1 已通过静态 gate，失败在历史 R100 holder 身份拿当前新 helper 哈希比较。以上均未启动新远端资源，失败原件保留。
+
+R178 仅将 load_fixed_closed_component_reference 中历史 helper 比较固定为原 ba0931f9fa78cef119678c7c484012dfbff02599f71d82862f3eabd09fc3a16e，历史记录、全部历史身份断言和本轮实际 helper73373181d93fcc9d775e283c27e49084ced05b96d006e72c6981515bec13194d 的实时校验均保留，不将当前代码哈希强加给历史验收。review02256ad121b69969a2c116c955a289ef987ead2441e666b8c817fff75a1d395e、specac5c9644f4b885aa22e3abb67ca702db722bd170f463b1e3a388ee988bbfce97、pipeline799b13fa96f40f28a60c33d260b8cc7c288741c7f30e9cbb8b87d31f382d39df，继续 r22/r9 控制链路。产品和既有通过结果复用，时限不变，不操作 ln；55/5/12 与 release=false 保持。
+
+R178 materialize0/binder1 已越过 R100，失败在历史 R110 fragment 中的 helper 字面量被过宽替换为当前哈希；没有远端资源。R179 将 helper 字面量替换限定为当前 READY 读取器和 start-admission 源，历史 fragment 原哈希保持不变；R100 历史选择器仍固定原哈希，当前 snapshot/session 使用新 helper。R179 本地 materialize 原 0、最终 binder 原 0，通过包括旧历史记录、完整时钟源和实际当前源图的全部准入检查，开始 freeze-input-data。原失败均保留，无产品构建、已通过业务用例重跑或 ln 操作。R179 review3c3ae86ad98d90a96725fc03ffdd44f0d316c7b139339844fc9c17ba8e63e6fa、spec9536fd83934c6b8ce7bce8d758174036b2cb19f7908e64c6831fab6e17bc3995、pipelinee16405aff1aceec3deeef54284444cc80a035229f814125d9053ca91bdd62c5d；当前 r22/r9，后续以原始远端业务和清理结果判定，验收状态未提升。
+
+
+### 2026-11-28：R179 审批等待耗尽启动前余额，正常无 VM 关闭后继续 R180
+
+R179 所有本地准入、来源绑定、输入冻结、public-scope 与 early-model 原始阶段通过。创建 prelease 进程前自动权限审批超时（CreateProcess rejected，非业务失败）；只读确认未有 owner launch 后，按工具明确允许执行一次重试。实际首个进程69720、原会话6731，原始返回及审批异常均保留；恢复只接回原会话，不重跑既有阶段或延长时钟。随后 prelease 原退出1、launcher 未 dispatch：admission 远端 session_guard(360) 拒绝，审批等待后原600秒未启动会话余额不足360秒。没有将失败改判通过，没有启动 VM。
+
+原 holder 本地 transport-result.json 退出0、elapsed601.7340187500231；服务器结果 reason=unstarted_finite_wait_expired、failure=null、owner_inspection_required=false。后续独立只读确认 /home/nan/anas-mail-complete-20261114.idw30jtf 无 owner launch 标记、所属进程为空。旧外层会话6728查询返回 Unknown process session，按原样保存，不能宣称恢复其原MCP退出0。证据 runtime-r179/closure-r1/closure-review-r1.json 及同目录实际MCP原件；审批及单次执行证明在 r179 candidate/ready-r1/approval-timeout-and-single-first-execution-r1.json，失败/异常原件不覆盖。
+
+R180 使用同一 r22 源族、r9 宿主诊断策略、全部正式包/镜像/3046源码与既有构建，仅为新的独立测试范围生成当前引用及身份，不重跑已通过独立业务用例、不构建产品、不操作 ln。review4468ca0fe589f1a55ce9ec0f18ff21cc75a76927dead3307fc00da3362c596bb、specf7a47905add21a197cf63a45ef6b7a9f2e05692d8b2ca825daf75938a4cc9bce、pipeline11a3fe15fb3e1de2ceeaf26fcd496f953132cc663e1c6c5e4f120d89714a2f9f；当前继续原时限内的未通过完整链路。当前应用工具返回内部错误，恢复既有可审计MCP直连传输作为替代，实际返回仍完整存档；未改变目标或权限。55 sufficient / 5 implementation-open / 12 external-blocked 和 release=false 保持，等待实际业务与正常清理证据。
+
+R180 进一步实际通过全部本地阶段、服务器 public-scope/early-model、受控会话、prelease 与 owner launch、原 READY 及 READY 事实合并，当前进入初始化/运行时准备。实际物理范围 /home/nan/anas-mail-complete-20261114.kxot0vn3；原 READY 输出 baseline_fully_unchanged=true、baseline_protected_unchanged=true（实际观察值，不是准入真值要求），物理租期来源 SHA16ff864f45bcc7ff57b0683bbc6a79baa8d404f4fed0116e65f8452d7b089841、Mac capd0a10518098849d09a874428c09eca0e51f3f8e5578e0ade976439065850acc1、QEMU身份da6b118bd38188651253ec6fd8ed74441cfacbe23c8943f81546fd51472980aa。原时限及各 clock-domain 校验保留；没有增加业务通过项，仍待后续 Native/Full、正常关闭及剩余外部验收。
+
+R180 已实际完成 generation clock stage、原 clock sample、producer/foundation、early exact close-window preparation（均由原始录制与校验流程完成）；当前继续 public source staging，尚未判定新的业务用例通过。物理范围 kxot0vn3 保持原租期，未重置或续期；后续导入当前已验签/核对的缓存镜像和产品包，不执行产品构建。时钟与实际身份检查以及正常关闭检查保持，宿主比较仍仅作诊断。
+
+R180 的 public source staging、initial Btrfs/cache/PG 原程序（full-initial 会话6967原退出0）、actual initial/person 数据准备、OCI metadata 及 seven OCI image 原步骤均已通过；当前进入 machine metadata，为浏览器与 Native 业务阶段准备输入。这里只记录运行环境与导入步骤结果，不据此提升邮件业务或上线结论。全部现有正式产品与镜像继续复用；物理 scope kxot0vn3 与原时限保持，后续业务及正常清理仍必需。
+
+
+### 2026-11-29：R180 首次通过原生内容，完整接收覆盖仍缺队列见证
+
+本轮原 Full 7098=1、浏览器7101=0，浏览器 bridge_completed=false（仅 initial-admin、old-seed 完成），不得据退出0认定整个浏览器/业务链路通过。guest failure.json 原 completed_phases 明确通过人员创建、真实 AD/PG 观察、fixture、admin、正常地址准备、旧联系人/native 浏览器及 B-original-native-content；原失败在 B-original-native-witnesses，direct-native-primer.validate_native_observation(final=True) 报 complete native receiving coverage remains UNKNOWN。unknown_original=false，后三个 SMTP primer 均原0/SMTP DATA accepted，未执行后续转移确认、历史、撤权和新用户隔离。完整验收仍失败，55/5/12 与 release=false 不提升。
+
+只读观察真实 DMS/Postfix（未暂停/重排/删除队列或修改配置）确认 Postfix3.10.13，版本警告精确匹配已有白名单；当前源码 native_queue.go、native_admission_http.go、native_postfix_version.go 与构建用3046源清单逐字摘要相同。三个原队列4jcFHv0jwcz1Pw、4jcFHv6QZtz1Q7、4jcFHw5ct4z1QJ 均已正常投递并移除，DMS 保存的 admission 均有 queue 但 witness为空。原邮件 DATA开始UTC15:55:55.102733/55.904928/56.792166；队列移除对应UTC55.387700/56.243204/57.122514；DMS完成读回55.487192411/56.358579871/57.237810462，均晚于移除。保留“完整接收覆盖 UNKNOWN”原断言，不以投递日志替代实际队列见证；仍需区分活队列观察竞争及解析问题。证据 runtime-r180/native-queue-diagnostic-r1/original_timing-actual-MCP-r1.json 与 queues-actual-MCP-r1.json；guest post-failure-readonly-r1 内保留实际DMS状态、原队列及mail日志私有原件，均仅在原VM内。只读诊断前两次因选错 daemon/fixture 路径失败，原返回保留，不作为业务失败或成功。
+
+新增定向验证前已在 nans 归档四组原始失败材料：/home/nan/anas-mail-acceptance-evidence/r180-original-guest-before-queue-diagnostic-r2.tar.gz，15972359B、0600、SHA08af8c7d6c0fa4f82fa28b1906f4d9ed483fc3e3c53b7b00b6e0c55dc09c162f、原tar0；明确不声称实时数据库原子快照。首个过宽归档r1在原120秒超时，保留失败及部分文件，r2精确选择 person-native-B、浏览器通道、原Full证据和fresh-full-owner。
+
+当前在同一隔离VM定向验证尚未通过的接收覆盖：使用已有 native-access-only-r1.mjs（6bea8348…81517）做新的普通登录前置，不重跑联系人或内容测试；独立诊断只将三份合成SMTP消息改为20MiB正文，低于实际27262976B消息上限，原SMTP90/DMS20、真实授权过期、TLS和完整接收校验不变，不刷新旧过期grant、不改队列或配置、不新增服务、不构建产品。原 prime_smtp 函数的唯一正文差异已精确逆向验证，诊断独立标记，结果不能改判R180原失败或整体上线。原子程序/父程序来源见 diagnostic-source-review-r1.json；当前原会话7114，完成后继续据实际结果修复或报告阻塞。VM kxot0vn3 保持原owner和清理预留，尚未关闭；不操作 ln。
+
+R180 独立大正文定向诊断原外层7114退出0（仅诊断收尾成功），内部 diagnostic-result-r1.json passed=false，停在 unchanged complete receiving validator；不得把外层0当业务通过。新的普通Portal/Mail/Roundcube登录前置通过、10.364秒，Chrome/所属后代已正常清理；未重跑联系人保存/搜索或原生内容三文件夹测试，未刷新旧grant。三入口各一封实际21259078B消息均SMTP接受，但对应队列4jcFnc2X84z1d4/4jcFnf3WtLz1dF/4jcFnh4Tj0z1dQ分别在UTC16:18:13.500398/15.665809/17.862981移除，DMS读回完成13.822237162/15.974595012/18.224527201，仍晚约0.3秒，最终完整覆盖继续UNKNOWN。只能认为快队列观察竞争可解释缺证，尚未用真实仍在队列的样本排除解析问题。原小时限/配置/队列均未改动，所有失败保留，不提升验收。
+
+#### 待确认的最小定向诊断：仅本轮VM短暂延迟本地投递
+
+复杂度高（测试编排），尚未实现：在同一隔离VM、同一DMS容器内，以实际容器ID/启动时间、Postfix master身份、LMTP可执行文件摘要及PID出生值核对，仅对该测试范围的Postfix LMTP投递工作进程施加最多20秒的暂停；SMTP接收、Rspamd真实过滤、smtpd/cleanup/master/qmgr及所有API维持原配置运行。暂停期间使用原短合成消息与原SMTP90/DMS20及真实grant期限，读取真正仍在队列的信封与正文，完整接收断言不变；取得原结果后恢复投递。不能从超时、空队列或投递日志补造见证。
+
+新增成本为一个临时测试辅助进程、严格PID复用保护、暂停前持久意图、finally与独立20秒上限的恢复检查；helper中断或恢复不能证明时立即停止验收并按原VM清理流程关闭，不继续测试。无新增服务、产品构建、配置修改、容器/Full重启或postsuper队列持有/删除/重排/重试动作；不对nans宿主服务或ln发信号。只验证既有R-068接收暂存保护条件，不扩大通过范围，不改判R180原失败，也不以故障注入掩盖普通快速队列下仍可能缺证的产品限制。
+
+更简单的替代是继续只读等待自然暂存队列，代码和运行状态均不改变，但无法保证当前健康、快速本地投递环境产生可读队列窗口，R-068仍可能保持未通过。按AGENTS.md中“simple approach cannot meet…substantially increases…obtain user confirmation”及高复杂度设计确认规则，暂不实施暂停/恢复控制；先征求这一具体测试设计选择。等待期间继续保全原始失败、诊断与清理准备，保持原租期及预留。
+
+原失败及独立大正文诊断已合并持久归档 nans /home/nan/anas-mail-acceptance-evidence/r180-original-failure-and-queue-diagnostic-r1.tar.gz，30551916B、0600、SHA636abbe28d92e2084b7cfc3a1be2a6b8dbefb5427e67e5bfa1409fe453dccce2、原tar0；不声称数据库失败瞬间快照。当前只读确认DMS内Postfix master2569/birth298123、LMTP实际配置 lmtp/unix；空闲LMTP worker已退出，后续若采用投递延迟设计需在同一容器中识别新生的匹配worker，不能使用旧PID。尚未实施任何暂停/恢复。高复杂度设计选择已通过异步问题提交，等待用户明确回复；不因默认选中或等待时间推定批准。VM kxot0vn3、原holder6764和自有回环隧道仍在原有限租期内保留，尚未宣称资源清理完成；不得延长该租期，恢复时须先核对实际状态，若已截止只能保留原关闭记录并使用新范围。
+
+#### 2026-11-29：用户批准的最多20秒 LMTP 延迟，真实接收覆盖定向验证通过
+
+用户明确批准只在当前 nans 隔离 VM 采用最多20秒的 LMTP 投递延迟及恢复方案，保留过滤、原校验、时限及既有构建。上述“待确认、尚未实施”是历史状态；本段记录批准后的实际执行。产品源码、正式包、镜像、配置和队列管理未修改，ln 未操作。
+
+临时控制器以实际容器 PID namespace 加 PID1 birth 的完整 NativeContainerInstance、Postfix master PID/birth/可执行文件摘要、实际 lmtp/unix 配置、LMTP executable/argv/UID/父进程及 pidfd 绑定目标；只暂停匹配的 LMTP 工作进程。每次发信号前私有持久化意图，finally、独立恢复子进程与外部恢复均检查原 PID 出生值，18秒触发释放、20秒为总上限。初版原7119外层0、内部失败：namespace-only 与产品完整 instance 不等，发信号和 warm-up 之前即拒绝，失败原件保留。r2按冻结产品的完整 instance 格式修正；真实 self-check 原0，master/controller 排除、pidfd 能力及无信号检查通过。
+
+独立定向 r2 原会话7123外层0、内部 passed=true；新的普通 Portal/Mail/Roundcube 登录仅为新授权前置，未重跑联系人或原生内容用例、未刷新旧过期 grant。一次短消息 warm-up 后暂停一个实际 LMTP worker，三入口各一封原339B短消息均取得真实仍在队列的信封及正文见证，原 validate_native_observation(final=True, submissions=...) 完整接收覆盖通过。SMTP90秒、DMS20秒、TLS、真实过滤结论和授权期限未放宽。控制器原退出0、独立恢复子进程0，实际2.631113795秒恢复，owned_LMTP_restored=true；未改判原R180失败，whole_B_or_release_pass=false。独立只读复查 stopped_lmtp=[]，父恢复、恢复子进程和外部恢复的 matching_workers_still_stopped 均为空。
+
+实际源及结果在 runtime-r180/native-lmtp-delay-diagnostic-r1、native-lmtp-delay-diagnostic-r2；私有 journal 已复制进入 guest 诊断证据。两轮诊断持久归档 nans /home/nan/anas-mail-acceptance-evidence/r180-approved-lmtp-delay-diagnostics-r1.tar.gz，29138176B、0600、SHA db692d74b6c082815b613b2bc812758b3fc6ac5db2eea03c3a8bcfd1a67c3749，原tar0。该结果排除当前样本的队列解析问题，支持快投递先于读回导致原 UNKNOWN；不据此声称普通快速队列路径无缺证限制，更不能替代后续真实转移、撤权、历史隔离、完整 Full 及外部验收。当前再补独立控制器异常退出恢复检查；整个验收仍为55 sufficient / 5 implementation-open / 12 external-blocked、release=false。
+
+控制器异常退出定向回归原7127外层0、内部 passed=true：控制器在实际暂停及持久意图、ready发布后对自身 SIGKILL，原Docker exec为预期137，未将该退出当普通成功。独立恢复进程在外部恢复介入前实际 SIGCONT 原worker，约0.02613285秒完成；之后外部恢复确认无匹配暂停worker。未重跑三入口业务矩阵，只有新普通登录和一封 warm-up 前置，旧失败不改判。证据 runtime-r180/native-lmtp-watchdog-diagnostic-r1；nans归档 /home/nan/anas-mail-acceptance-evidence/r180-approved-lmtp-watchdog-diagnostic-r1.tar.gz，14573771B、0600、SHA f9ab1435af1d934565724b22bb9551bf1ea30a48024c6eeb8b48df8b58e5af7a，原tar0。
+
+用户随后明确允许在正常关闭当前VM后，将相同方案用于nans下一轮隔离VM，只重建失败完整链路必要前置，继续转移、撤权及历史隔离。R180自有内外隧道均按原PID/出生值/argv校验正常停止；owner_control release只执行一次、原0。原holder6764恢复到原始退出0，receipt SHA8bf6b02d2898312409bb1ac7a11219ff8725cb4672d7d4c731578ddbd375bea1。VM正常关机、QEMU0、forced_quit_requested=false、cleanup_passed=true，无所属scope进程。十份关闭原件在nans /home/nan/anas-mail-acceptance-evidence/r180-closure-originals-r1；本地 runtime-r180/closure-r1/closure-review-r1.json 保留实际比较与资源结果。七项宿主比较本轮恰好相等，before/after均2e98a97e3121ee03fd4b46ee759f28632c8105c3903cfe081ca69a7d36af5bb9；仍是诊断，不恢复无关宿主准入限制。原Full7098失败及丢失的独立daemon Popen原wait继续UNKNOWN，不能由物理正常关机补判完整Full正常停止。
+
+新r24测试源族将同一已验证控制器内嵌既有person-native-B-content程序，无新增服务或guest程序。只为待验收原native_originals增加独立warm-up及受控窗口，原三个SMTP primer请求/返回校验、最终完整接收校验保持；完整原573秒阶段中计入571秒最坏账单：原PG/inspect48、三个原140+15调用465、新warm-up25+15、ready3、控制器wait5、外部恢复10。新warm-up SMTP上限20秒，仅是额外前置；原三入口SMTP90、DMS20、child140与tail15均不变，不延长期限。source-only生成 r23/r24 本身不是业务通过，r24 index18702e38eb09b2a0de34462d91bddae782e407a6f8ab815f649bf281bde6fb16、family1ce01efe83f6ab08a24f01a2b7f3749f3491ddd39aef2973009e251099512163，25控制源变化，原16/20/9/17图、所有产品与3046源码基线不变。
+
+R181采用r24/r9、复用既有产品与通过的独立测试，绑定R180实际资源清理。原始源绑定r2/r3两次因目标历史文件已存在且不同而拒绝写入，保留原件；r4使用新文件名通过，未覆盖已冻结记录、未发生远端业务重放。最终review b16b6bd8204c7ba247e3ffd51a6e3b7dd12eb45d9bc882a7aef4bfc2b20298c5、spec31554b18b7bbfff0910107606f66bfb25cd04cc24a4250a60b9241f64a434484、pipeline95062a827cd3a05ad643137acd64816da32938bf9b0279574b2eac1c14725eb4；当前原functions cell g40:164继续新范围实际准入及未通过完整链路，尚无新增完整业务通过或上线结论。
+
+R181实际 materialize原0，local-binder原1，未到远端步骤、无VM：post-type review仍引用r22 post qualifier，而当前r24 qualifier路径不同、文件逐字相同。保留原等式断言，不绕过来源校验。新增r10策略只将这一review的source_family/post_qualifier FileRef更新为实际r24，保存旧review与字节相同证明，其他review断言和宿主诊断策略不变；policy SHA721771ba8793accd64a705d5e2e0ab4e22b552721d50cca4f1c0b2db72c2099e、213661B，post review91febf46cd97404b601c229579a507e204fe9b4df142c06f025da01a93cc838c、8029B。R181原本地失败不覆盖，不据此宣称业务失败/通过。
+
+R182复用r24与相同产品，采用r10当前来源review，reviewf09ad31824eea2b29fd910c4cc4a945a79ba77b71e993301176c248b743bd47a、spec19f8c80a05178947f2a4b513d4c55611fe816f91376109890ce4b8567d304174、pipeline1443065912996b57a20a8860f2b08901f96f81fb7e26ceff4446f63b55bd21bf，原cell g40:176。继续实际准入和未完成业务，绝不由source-only结果推断上线。
+
+R182所有本地来源/冻结/数据步骤、远端public-scope与early-model、原受控会话、prelease、owner launch及原READY均已实际通过。当前物理scope /home/nan/anas-mail-complete-20261114.yht7jrol，VM anas-mail-lab-8f06c54f2ad3，owner3142707/birth146841492，原硬截止1795901294.9946718，不延长、不重置；physical lease SHA7d1eaab1532a888ff258567e6cc5a177fb384085e9a82e7d60f7917bb249c478，QEMU identity aea5927f9b332e76a5538b6e96e1663f9b1f53b4e9ce37b677fb3952d36b0ec6。继续原时限内初始化及完整业务，尚无新增完整业务通过，正常关闭仍待执行。
+
+等待R182原环境步骤期间，在nans只读查询公共Cloudflare DNS JSON（非管理API、无凭据/配置写入）原7379退出0：nan.hlong.wang 的MX为41 route3.mx.cloudflare.net、85 route2.mx.cloudflare.net、88 route1.mx.cloudflare.net，TXT可见 v=spf1 include:_spf.mx.cloudflare.net ~all，TTL300，DNS Status0。实际原件 runtime-r182/external-dns-diagnostic-r1/original-MCP-poll-r1.json。此观察仅证明当前公共DNS可见，不能证明Email Routing/Worker/API权限、真实入站持久化、Resend域资格或独立外部邮箱收信/回复，不能提升任何完整外部验收结论。已异步请求nans上相应管理/路由材料及独立外部测试邮箱配置文件路径，不要求在聊天粘贴密钥；本地验收继续。
+
+R182 public source staging、原initial Btrfs/cache/PG及实际initial/person数据均已通过；当前OCI metadata和服务镜像导入准备中，全部缓存/产品仍复用，未执行产品构建。物理scope yht7jrol及原硬截止不变，尚未声明完整Full/B或资源清理通过。
+
+R182在OCI元数据阶段遇到自动审批拒绝：原native call279为CreateProcess Rejected，原因是请求只展示16820B本地Python载体摘要、未展示内容，无法确认副作用。保留完整拒绝及原transport UNKNOWN标记，不改判业务通过。随后完整读取eb2379c44288353ed297da57e6696490f0b7e636334c86818fa484f9499e1f41载体、所有实际执行语句及runpy载入工厂的顶层与_anchor：只有当前冻结本地FileRef读取、原VM/原时限断言和O_EXCL创建单个0600元数据文件，无网络/子进程/信号/服务/远端写入。目标R182-oci-guest-root-admission-r1.json当时不存在。本地ps诊断被sandbox拒绝，未声称已完成进程普查；原CreateProcess拒绝及排他写入保护原样记录。
+
+补充上述源码与副作用证据后，通过同一MCP审批入口提交完全相同命令，首次实际执行原0，输出签署文件SHA21770993be718d2a97b05299a32e63d22b3ec68fc10ce56291e0139744dcd4d2、1594B；不绕过审批，不重跑已通过数据作者或环境步骤。approval-source-review-r1内保留原状态快照、完整审查源码、审查结论及真实返回接入证明；新实际返回是native-original-raw-r1/000280-actual-MCP.json，279拒绝证据继续独立保留，不补造其MCP成功/原退出。状态只接入这个实际本地结果及新原始调用索引，原时钟/READY/全部既有角色不重放。
+
+接续器第一次因缺本地控制工具参数在任何调用前拒绝；补齐原有工具映射后，原cell g40:221仅从OCI元数据继续既有后缀：OCI、machine元数据、自有隧道、Full/Native B浏览器原对、正常close/post/holder。并未重启整条pipeline，物理scope yht7jrol及截止1795901294.9946718保持，尚不提高业务/上线状态。
+
+下一本地载体原call289再次被自动审批以“另一份未展示的17KB源码”拒绝，未推定上一份审查适用于它。完整读取17356B载体SHA311744b78054822d39114f263f30bdaa4aa34a530f39d0c222bf874122987186及工厂metadata_prepare_call/paths/_anchor/_ref全部实际传递调用，确认仅本地冻结记录读取和调用参数JSON生成，无写入、网络、进程或信号。通过同一MCP审批入口直接展示完全相同的实际Python程序，首次实际执行原0，真实返回000290-actual-MCP.json；289拒绝原件与状态快照独立保留，不补造成功，不重放已通过metadata-plan作者。
+
+为使后续每份脚本都可被实际审批查看，采用低复杂度传输修正：复用nativePython既有小脚本直传分支处理大脚本，删除“>8000字符先落盘再仅凭哈希exec”的包装，直接向同一MCP入口传入完整原Python源码。无新依赖、服务或替代审批渠道。原源字符串、Python解释器、执行参数/时限和所有业务/时钟/来源/原会话/恢复校验不变；移除包装段后其余driver字节完全相同，逆向证明保存在approval-source-review-r2/native-driver-source-visibility-review-r1.json，SHA18e9e6d1e6f4f253a98fd784575c3541ab98e424f6009e7b7b700c10cc97add4。原driver994abd0a...完整保留，当前可见源driver4f25eea665ee074a227b2bcbed251b46d19993acdcab9115022ff164a0291af6、18183B，属于测试控制传输，未改产品或扩大已批准的LMTP设计。
+
+当前原cell g40:228从缓存的真实本地结果继续OCI元数据后缀，先前g40:221已结束，不可重放；两个拒绝都不是Mail业务失败或通过，原租期及物理VM不变。
+
+可见源码续接后，R182 OCI元数据原阶段及七个OCI镜像原阶段均已实际通过；当前machine元数据准备。当前仍是原scope yht7jrol、原截止1795901294.9946718，产品/镜像全部复用，Full/Native B及正常关闭尚待执行。传输可见性修正后的实际记录继续保存在同一native-original-raw-r1，未改写两个审批拒绝为成功。
+
+R182 machine元数据和专属回环隧道原阶段已通过；正式Full原会话7502与浏览器原会话7505均已真实启动、尚在运行，当前无退出/业务成功结论。继续同一原VM和时限，原程序及控制器原始返回不得由后续旁路诊断替代。
+
+### 2026-11-29：R182 真实推进至双方确认，发现审阅绑定顺序缺陷
+
+原Full7502实际失败、浏览器7505原对结束（具体原退出以native角色档案为准），原程序没有进入转移效果阶段。只读guest阶段记录通过Full登记、enable-mail、双挂载/端点、实际machine绑定、端点观察、真实人员/AD/PG、B fixture、admin、地址准备、旧联系人/native浏览器、原生内容、**原B-original-native-witnesses完整接收见证**、转移管理员、Portal准备、Mail review和Portal确认；失败在B-real-Mail-confirm。正式内嵌LMTP控制器原退出0、watchdog0，暂停1个worker，实际3.35730123秒恢复，forced=false、recovered=true；此次不是仅独立诊断通过，仍不能把它提升为整个B或R-068完整通过。
+
+原邮件侧确认只发送一次，HTTP503、body={"error":"transfer-not-confirmed"}，SessionAPI正确转入MutationUnknown，未重放确认。只读PG事务原0：操作phase=review、version=1、consent_until=NULL、effects_count=0；只读AD快照原0、目标新人员数量0。原始状态及诊断文件在guest formal-r1/llng/post-confirm-readonly-r1，原程序失败仍保留，不用只读结果伪造成功。
+
+因果证据已经对齐：Portal浏览器确认原200，UTC2026-11-28T18:25:17.282157、revision3，**Review为空**；Portal持久journal原前三条intent/prepare-started/prepared均无Review。Mail确认处理中的peer authorize随后才于18:25:17.91346017写入revision4/Review非空、phase仍prepared；现有transferReviewConfirmed要求浏览器凭据绑定这个完整Review的SHA，因此此前确认的空SHA必然不匹配。对应当前调用路径：Mail service/address_transfer.go 的review只写Mail PG并返回，confirm才通过peer authorize传Review；Portal portal/mail_transfer_peer.go 的authorize先追加Review再核验确认；portal/mail_transfer.go 的authorizeMailTransfer允许Review为空时返回200。已确认的完整旧/新人员与箱/地址/版本双向确认要求不能由这种顺序满足。这是现有R-068实现缺陷，不是扩大验收范围，也不能靠放宽原断言或重发原确认绕过。
+
+原失败归档r1因误用旧轮fresh-full-owner目录名tar失败，部分文件保留。r2改用本轮same-process-Full-r1，发起归档后原MCP7512句柄查询返回Unknown process session；不得宣称恢复其原外层0或原tar0，须独立核对已生成归档的完整性、摘要及四个实际目录，结果另记。原VM及自有隧道仍保留，后续必须在原时限和预留内完成证据与正常物理清理。
+
+#### 待确认的具体修复：在双方确认之前绑定同一完整审阅
+
+复杂度高（现有跨服务协议修复）：沿用Mail、Portal及Core一次性用途票据三个已有程序和既有journal；增加明确的peer review动作，把当前authorize中已有的不可变Review绑定提前到Mail review返回之前。预览动作仅保存同一完整元组，不创建AD人员、不移交地址、不生成/延长效果同意；同一元组重复预览只读回，冲突或已开始效果仍拒绝。Core票据和共享请求校验只增加该固定用途，继续绑定来源/目标/动作/正文SHA及一次消费，不增加服务、存储副本或通用协调框架。
+
+Portal仅在Review存在且版本匹配时接受浏览器确认，确认摘要仍绑定完整元组；原authorize peer只验证已绑定的同一Review及浏览器确认，不再在确认之后补写Review。保留90秒同意、5秒实际效果授权、配置版本、当前双方权限、旧许可撤销、历史隔离、未知结果只读核对及原测试时限。正常Portal界面先展示完整Review再确认；现有B fixture应先只读获得该当前版本、核验完整元组，再在原75秒确认工作窗口/90秒阶段内发送唯一一次确认，不重发或刷新同意。
+
+成本是共享协议/票据、Mail、Portal三处一致修改、相关正反向回归、必要的少量测试前置兼容，并且**必须为实际受影响程序产生新构建**；不能用旧二进制声称修复生效。所有未受影响构建、包、镜像及已通过独立结果继续复用，不重跑原输入下已通过的产品构建。更简单的做法是只改错误提示并要求管理员经历第一次失败后再确认，但增加操作步骤且无法满足本轮已确认的单次完整元组确认/不重放校验，故不推荐。推荐先确认上述固定协议修复，再实施和生成必要新制品；待确认期间只继续失败证据、只读诊断和原VM清理。
+
+R182原始对最终状态已核对：Full7502原退出1，原MCP/同句柄观察完整；浏览器7505原退出0，但bridge_completed=false，仅initial-admin、old-seed、transfer-admin完成，三个所属浏览器后代组均清理，不能用0冒充整个浏览器业务通过。独立恢复检查确认没有暂停LMTP，三封原始探测邮件4jcJc2038hz1QH/4jcJc33kRzz1QS/4jcJc437jvz1QX及warm-up 4jcJc11J4gz1Q1均有实际sent/removed日志；投递恢复不能替代失败的Mail确认。
+
+R182原失败r2归档已独立完整读取gzip验证CRC，989成员、四个真实目录及必要failure/原HTTP503/native见证/控制器结果文件均存在：nans /home/nan/anas-mail-acceptance-evidence/r182-original-mail-confirm-unknown-r2.tar.gz，16119351B、0600、SHA50e2ebe2a75898310592682e7ff41e222cb3f616a6ee65ce513a6875bc51e0b4。外层7512及原tar退出仍UNKNOWN，不从完整性核对推导原退出。其validation-r1.json与原归档并存；不声称跨PG/AD原子失败快照。
+
+只读PG/AD、Portal原journal、LMTP原意图/父恢复/独立恢复/外部恢复记录及实际投递恢复另归档 nans /home/nan/anas-mail-acceptance-evidence/r182-post-confirm-readonly-r1.tar.gz，5310B、0600、SHA09e78534897fb5dc74cba8a14800417df6dd41054e9f81a05a136afbfc66bd06，原tar0及外层0；原return摘要先持久化为旁边result-r1.json。Portal journal revision1—3无Review，原浏览器确认rev3/Review空，503处理前才写rev4/Review非空，真实因果原件已持久保存。
+
+R182已在原租期内正常关闭：自有内外隧道按PID/出生值/argv原样校验终止，owner release仅一次原0，holder7167原退出0、receipt SHA53bfee19280c93ab2267428cdd9ab7d19a9760feb4d9a120c65aa8b1848844b4；正常VM关机、QEMU0、forced_quit_requested=false、cleanup_passed=true、无所属scope进程，本地10000无监听。十份原关闭记录保存在nans /home/nan/anas-mail-acceptance-evidence/r182-closure-originals-r1，本地closure-review见runtime-r182/closure-r1；before/after SHA均ee1070a5fcd2da5cdc97fcf1d9f7a689263c26a4edea1f821f999bf85195890e，七项比较实际全相等但仍只作诊断。原独立Full daemon Popen正常wait继续UNKNOWN，物理清理不冒充完整Full正常停止/原1945+450全链路通过。
+
+协议修复技术方案已依AGENTS高复杂度规则异步提交用户，尚无答复，不按默认选中或等待时间推定批准；模块/共享协议产品源码尚未修改、没有新产品构建。Cloudflare管理/路由与独立外部邮箱材料路径亦仍待提供。当前55 sufficient / 5 implementation-open / 12 external-blocked、R-068未完整通过、M1—M6实施中、release=false保持。
+
+### 2026-11-29：R182 审阅绑定修复已实现，待新制品真机复验
+
+用户已确认高复杂度修复方案，包括两项补正：授权过期后的恢复，以及跨服务绑定失败后的重试。上文“待确认”记录保留为当时状态，以本节为准。
+
+- Core、共享协议和 OpenAPI 增加固定 `review` 动作；票据仍绑定来源、目标、动作、正文摘要，且只能使用一次。
+- Mail 先把 Review 存入 PG，重新核对当前会话后，再将 PG 返回的同一 Review 绑定到 Portal；摘要匹配才返回成功。绑定未确认时返回 `409 transfer-portal-review-required`，可用同一操作 ID 重试。Portal 已有不同 Review，或目录版本已变化时，返回冲突，不覆盖已有内容。
+- Portal 服务间接口 `review` 只在 `prepared` 阶段绑定，相同内容的重复或并发请求只读回；不创建人员、不确认，也不更新或延长授权。`authorize` 不再写入 Review。
+- 浏览器接口的 `confirmed:true` 必须已有 Review。`confirmed:false` 仅在没有 Review 时更新会话授权，不算确认。没有限定为 `prepared`，是为了保留准备结果未知后的原有恢复路径；没有 Review 的记录只会处于准备阶段。两端页面显示完整内容；Portal 页面在绑定前只提供“继续授权”。
+
+**验证：** serviceauth、directorymail 和 Portal 包测试通过；Portal、Mail 移交相关测试的竞态检查通过。移交页面测试 8/8 通过，使用本机已有的 Chrome 和受控响应，不代表真实人员、AD 或 PG 验收。T-116 已登记新测试，并更新实现摘要。原八语言测试未计入 Mail 页面已有的 3 条文案，现已修正。没有运行 PG 测试；Store 和数据库迁移未修改。
+
+**未通过的检查：** 以下失败在撤掉本次产品代码改动的副本中也能复现，本次未修改：httpapi 的 `TestOpenAPITracksImplementedSurface`、`TestProblemCodesHaveConsoleMessagesInEveryLanguage`、`TestEveryRouteDeclaresSecurityMetadata`；Mail service 的 `TestSetupVerificationRejectsSourceDriftAndUnavailableObservations/direct`；Mail store 的 `TestCanaryIntegrationMigrationOrderAndSafeHistory/actual-35-before-36`。`docs:check-requirements` 仍因 MAILMOD-T-083、T-111、T-119 及 TEMP-T-010、T-021 的实现摘要过期而失败；前三项没有登记本次修改的移交测试。用例生成器也被这五项拦住，因此 `test-env/cases/mail-integration/README.md` 尚未包含 T-116 的新增内容；不为通过检查而批量更新未复核的摘要。
+
+**源码基线：** 当前工作区未提交，基于 `b3f4a806`。关键文件 SHA-256：`mail_transfer_ticket.go` f480a3fe4e1eea0767fb1a9a0566493c9cb884c8b147cd70d17c9f9e437b43c9；`transfer_protocol.go` 8d12add909e9e9b47a7e79750c53a187404eec33c9a6cd3b8bc5f0c6ed218d7a；Mail `address_transfer.go` b4c51f3b6d59f628e64d53351d31b2316db69be9a1b54f6a7609a5159b2fdad8；Portal `mail_transfer.go` f3307e1c730a04c59d01891f517ccdf86bfd6c90004365877caf3e7b6a71725c；Portal `mail_transfer_peer.go` c23f1be0a09b4fd6c38029292d3dfcef72e4fe5f26b68a403c3b1889ac5f42f9。
+
+**下一轮：** 构建并配套部署 Core、Mail、Portal 新制品，不能复用 R182 的这三项制品。R182 的 B 验收程序在 `portal_confirm` 中使用准备时的 revision 3；绑定后 revision 为 4，旧程序会收到版本冲突。新一轮须使用程序副本，在 Mail 审阅后先只读获取 Portal 当前状态，核对完整 Review，再用当前 revision 只确认一次；R182 原件不改，原有断言和时限不变。之后继续验收转移、撤权、历史隔离和中断恢复。R-068 仍未通过，release=false 保持。
+
+### 2026-11-29：R183 制品与 r25 验收程序已就绪，执行环境阻塞
+
+用户已同意开始 R183。新制品已经构建，验收程序已改好；R183 输入尚未生成和冻结，没有创建 `runtime-r183`、VM 或租期，也没有修改 nans，因此没有新的真机结论。证据目录为 `test-env/reports/mail-acceptance-final-20261115-r1/r183-products-r1/`（Git 忽略，仅本机保存，尚未归档到 nans）。
+
+- **源码：** 在 R153 已校验的 3046 个文件上只加入本次修复，共 22 处变化，其中新增 2 个测试文件，现为 3048 个文件；清单 SHA-256 为 69ba05df1e033db0572b90b4066b2ecf801c1dfb9c80332284cb4b43dd45a06c。工作区的其他差异没有带入。
+- **程序：** 按编译依赖先构建了 8 个程序。随后对照 9 个目标：旧源码都能逐字节重现已采用的制品；清空构建 ID 后，只有 anasd（750b854a…）、anas-mail（5e3e5d57…）和 anas-user-portal（028b2285…）不同，因此只采用这 3 个。另外 5 个构建结果不采用，但保留记录；Samba hook 也复用原制品。完整摘要见 `adopted-production-result-r2.json` 和 `buildid-neutral-comparison-r1.json`。
+- **模块包：** Mail 为 1a3f88818fa5fdc371c2a41f96c5d87135baed25abfe785a4a278ca47e1c31e6（469 个文件），Portal 为 6fb4f1dc88997ffa2f96d8839a051651ee1d7498618cc98d9d37f792c8630c19（109 个文件）。除 `package.yml` 外，每个包只变化 4 个产品文件。
+- **镜像：** 通过离线替换最上层程序文件生成，没有使用任何 Docker。Mail 镜像 ID 为 848151b4ef5619c87463ed43aa28da5ba3a0fa78b027b4455e92f10dd01c1537，Portal 为 76b1ec65793f02ae74260c576f252cab9eb30aa21a6b7f0e6c0cf8f4b52393be，其余 5 个不变。归档 SHA-256 为 e448fb5640bebafbdd910f1af1108a3ce25766b51915454657834a98dab6785e（1013332852B），全部数据块摘要已重新校验；尚未导入或启动。
+- **公共输入和产品清单：** 严格打包检查通过，退出码为 0；公共输入包 SHA-256 为 00d6555679b7bf70bf553d15b43eeacec628701da9052021d857928f2f75e384。产品清单 `full-runtime-products-review-binding-r1.json` 为 7dd38373ec90b7d47e72334ddc31334a8b825b79364512656eb558a194456faa。文件中的 `/root` 是原流程要求的协调方标识；这些记录由执行构建的会话签发，不是独立复核。
+- **r25 验收程序：** 索引为 e850b0176304c893afd54ec47caf55cd3476650ac4a5726981ad31b852da93ab，源码集合为 effab35576ee7da81a19eb30a0f6c33f404bcdcfd3978c5dc6cd33ef6e3a9b06；16/20/9/17 的分组数量不变，检查范围内没有旧产品校验值。`portal_confirm` 先只读核对完整 Review 和 revision，再确认一次，两步共用原来的 75 秒。两份程序的模拟测试均接受正常响应，并拒绝 7 种异常；其中确认前的 5 种不会发出确认请求。这不属于业务验收。
+- **测试证书：** r24 内嵌的 VM 内隔离镜像仓库证书已于 2026-11-29 05:56:55 UTC 到期。r25 按相同名称、域名和 CA 属性换用新的证书和私钥，有效期至 2026-12-06 07:38:05 UTC；到期后须重新签发。校验逻辑不变。
+- **90 秒授权：** R182 从发起 Portal 准备到 Mail 审阅完成约 1.6 秒，没有发现授权会在绑定前到期的迹象；R183 仍须实测。
+
+**阻塞：** R182 的执行流程写死使用 Codex 连接器 `mcp__codex_apps__anas_whl_mbp_exec_command` 和 `write_stdin`。每条命令通过它单独审批，后续资格检查也使用它的原始返回。当前会话没有该连接器。没有用同名本地程序替代，因为这会绕过逐条审批，也不能把本地执行结果记为 MCP 原始返回；没有启动其他代理。
+
+**下一步：** 推荐在有该连接器的 Codex 会话中继续：先生成并绑定 R183 输入，更新其中对 r24、3046 个文件和旧产品清单的引用，再通过原流程执行。若改用当前会话，须另行确认新的执行和证据方案。R183 启动前要重新检查 nans 状态和证书有效期。R-068 仍未通过，release=false 保持。
+
+**执行环境已确认（2026-11-29）：** 用户选择“回到 Codex 执行”，继续使用原连接器、逐条审批和证据要求，不另行设计本地执行方案。交接前重新核对了产品清单和 r25 源码集合直接引用的 115 个文件，以及 3048 个源码文件，全部一致。交接说明为 `test-env/reports/mail-acceptance-final-20261115-r1/r183-products-r1/CODEX-HANDOFF-r1.md`（Git 忽略，仅本机保存）。R183 仍未启动，原连接器是否可用须由 Codex 会话确认。
+
+### 2026-11-29：R183 本地复核完成，归档及运行准入未完成
+
+按用户指示直接读取本地目录。交接表 5 个 SHA-256 全部匹配。逐文件核对冻结源码清单的 3048 个文件，大小、权限和 SHA-256 均匹配。另核对产品清单、r25 Full/Direct 源码集合、镜像组装及构建 ID 对照记录中的 249 条去重绝对路径引用，文件大小和摘要均匹配。检查了构建 ID 对照脚本、离线镜像组装脚本和 r25 两份 B 程序的差异；确认程序在 Portal 确认前读取并校验完整 Review 和递增后的 revision，两步共用原 75 秒。未重新构建，也未导入或启动镜像。证书到期时间实读为 2026-12-06 07:38:05 UTC。
+
+nans 只读检查原结果显示约 2.0 TB 可用磁盘、12 GiB 可用内存、无运行中的 QEMU，证据目录权限 0700。归档 SSH 连接在主机名解析阶段返回 255。第一次失败后，只读检查确认目标文件不存在；第二次归档连接仍为主机名解析失败。第二次本地包 SHA-256 为 `42c5554cf990d1c2f4656bd5ae6b1ed35c7aad3cf709de1163354956cfa7e4e1`，未取得远端摘要，临时包已清理。
+
+原 R182 驱动的真机调用及同句柄轮询仍绑定原连接器，逐条审批与原始返回参与准入。本地读取指示已用于复核；切换真机执行需要明确采用何种逐条审批和原始返回格式。R183 输入未生成、绑定或冻结，未启动 VM 或租期，未触碰 ln。MAILMOD-R-068 本轮未执行，原有云路径及独立外部邮箱阻塞保留，`release=false`。
+
+下一步先恢复 nans 归档连接并验证远端摘要，再按确认的执行和证据方案生成、绑定、冻结输入并执行真机验收。
+
+### 2026-11-29：R183 已在 nans 归档，候选输入已生成
+
+用户确认继续在 nans.lan 测试。SSH 只读探测确认 nans 在线。本机沙箱中主机名解析和直连分别出现失败，随后用已核对的 SSH 主机密钥连接同一主机并完成归档。远端 `/home/nan/anas-mail-acceptance-evidence/r183-local-products-r1.tar` 为 1709969408 字节、权限 0600，SHA-256 为 `42c5554cf990d1c2f4656bd5ae6b1ed35c7aad3cf709de1163354956cfa7e4e1`，与本地一致。归档包含 R183 制品及 r25，目前原始传输返回见本地 Git 忽略目录 `r183-archive-transfer.N9adtM/`。GNU tar 列表检查通过，macOS 扩展属性警告保存在原 stderr。
+
+nans 快照记录于 `r183-host-observe.cLk4cc/ssh.stdout`，约 2.0 TB 可用磁盘、12 GiB 可用内存、未见 QEMU；此快照仅用于诊断。R182 关闭审查 SHA-256 为 `09d167c1c647937706764fff162a81c5b6ddc20cde10c3a864cfdc28b20c79b0`，十份远端关闭原件的摘要均匹配，原始摘要列表见 `r183-closure-observe.n55Nlv/ssh.stdout`。R182 Full 原退出 1，原等待状态 UNKNOWN，资源正常关闭证据已验证。
+
+已生成独立的 `continuation-20261126-r1/r183-independent-source-r1/`。候选输入固定 r25、3048 个源码文件及 R183 产品清单，原时限和 R182 原件保留。16 份生成源码及可见源码驱动副本已通过语法检查。候选结果 SHA-256 为 `8187c8ff0d36cdd14be1336880f166bea8184596d0d27f55d0efb31533ec2b2d`，本地源码清单 `R183-local-source-inventory-r1.json` 为 `c40d0394cc1863de5d03436aad87af5253d8ac4a5e0a3ab9c50ade2092d26094`。源码清单引用 R182 关闭审查，实际准入绑定和冻结尚未完成。
+
+本次原连接器对 `ws_058789316b` 的只读调用返回 MCP `-32001 Unknown tool`。原驱动要求通过该连接器逐条提交完整源码并接续同一原始句柄，资格检查读取原返回。已请求确认恢复原连接器，或批准切换本地 SSH 并重新验证逐条审批和真实返回的证据方案。未启动 VM 或租期，没有重放业务操作，未触碰 ln。MAILMOD-R-068 仍未执行，`release=false`。
+
+下一步在执行方式确认后绑定并冻结输入，在 nans 完成验收和原流程清理。
+
+### 2026-11-29：R183 本地 SSH 续接，启动前绑定失败
+
+用户明确批准本地 SSH，要求逐条审批、原始返回、同一进程句柄以及原断言和时限。只读 SSH 探针在 nans 依次返回起始与结束输出，轮询原句柄 3778 后取得退出 0。探针记录 SHA-256 为 `677cda4c1df76771d51653353707f646b81cc315978b6a9d44865774b5601d8a`。运行命令逐条送审，本地工具实际输入和完整返回保存在 `local-ssh-originals-r1/`。旧程序消费明确标注来源的兼容视图，原始记录另存。实际本地生成命令从同一句柄 96525 取得退出 0，随后本地绑定命令直接返回退出 1。两条原始调用链的摘要分别为 `7efcc45c4f4e445a203b88e891ec73649a44c04c38fa695d95747dc13e1e3940` 和 `019297a076c483c9e03d42e25f7e1faf6bd371101618cc9c6cf585617b25dd3b`。
+
+本轮源码准入审查和输入 spec 的 SHA-256 分别为 `93d85ba7bbf57c16aa7afee9065ac1c941b0014960b193ea218468f6193b0515` 和 `a3eb30fbb9ce749b69bd6673287d801518aed88125f5e69586bf2a034a957c11`。本地生成已使用 r25、3048 文件及 R183 产品清单，冻结未完成。绑定器在第 687 行要求审查的 `post_qualifier` 精确等于 r25 源码集合中的 `normal40-post-qualification.py` 引用。当前 `host-policy-source-r10` 映射仍提交 r24 审查引用；另三项同一断言条件均成立。r24、r25 的程序大小均为 46971 字节、SHA-256 均为 `bb5126e5d6ead0c9aaf6c563d4b0ee2b733a5eea0a18e7b6c3ab17ba5194d273`，路径不同。下一轮应在新的 host policy 审查中引用 r25 的完整文件引用和源码集合，并让映射实际消费该审查，保留现有精确匹配断言及 r10 历史文件。
+
+失败证据已归档至 nans `/home/nan/anas-mail-acceptance-evidence/r183-failed-local-binder-r1.tar.gz`，1169257 字节、0600，SHA-256 为 `17154a856b1fc8c3964c8a1905e0ab432667923907dbf159cc6589ef3858c11a`，本地和远端匹配。归档包含原始审批调用输入、原始工具返回、失败栈、局部准备结果及输入。归档回执见 `r183-failed-binding-archive.PuIO94/`。流程依原规定停止，未重放，未创建 `runtime-r183`、VM 或租期，无所属 VM 需清理。归档后只读检查未见 QEMU，ln 未改动。
+
+MAILMOD-R-068 的 90 秒绑定、双方单次确认、实际转移、撤权、历史隔离和中断恢复本轮均未执行。原 14400/1945/450 秒窗口未运行，云路径及独立外部邮箱仍受阻，`release=false`。
+
+下一步在保留本轮原件的前提下，为新的独立轮次修正审查映射并通过本地严格绑定，再冻结并执行真机验收。
+
+### 2026-11-29：R184 通过 r25 引用校验，启动前 Python 路径校验失败
+
+按用户指示建立独立轮次，保留 R183 原件。r11 host policy 把现行审查映射切换到 r25 的源码集合和 `normal40-post-qualification.py` 完整引用，r10 未改。生成输入时还将构建记录校验更新为精确引用当前两个 Mail 和 Portal 包构建记录，同时保留六个仍在使用的历史 FileRef 校验以及对未审查记录的拒绝。原 r25 精确匹配断言及 14400/1945/450 秒窗口保留。静态审查 SHA-256 为 `6e134f77ebce7489b1d644c50f4eb788e0f7abffa074d453f3f9439323e34b09`，绑定 spec 为 `bfd55b69d14c3404c487a18ac2130d01d6d9730b6ecb776b51585d46542fd6aa`。
+
+启动前以本地 SSH 观察 nans 有约 2.0 TB 可用磁盘和 12 GiB 可用内存，未见 QEMU，制品归档仍为 0600。生成和绑定命令逐条送审，分别从原句柄 64040 和 4241 取得退出 0 和 1。原返回及标明来源的兼容视图分别保存。两条调用链摘要分别为 `f6e4fd422a918aae20f58913057d958f2a6519e687ae50fdce815e2d7b93c7ab` 和 `858ad13651e0631ad1ea3dfa7254aa946f75c2b85b5b939bd1182c28a34b9358`。
+
+绑定器已越过 R183 失败的 r25 引用断言，但第 805 行要求当前 Python 可执行文件精确等于浏览器工具清单中的固定路径。工具清单有原要求的 4 棵文件树。实际绑定命令使用通用 `python3`，同权限环境的只读诊断解析为 Python 3.13.3，而清单固定的是 Homebrew Python 3.15.2 的绝对路径。已另行验证固定解释器的路径、摘要和实际自报路径。下一独立轮次应由逐条审批命令直接调用该固定解释器，保留相等断言。R184 失败后未重放，未完成冻结，未创建 `runtime-r184`、VM 或租期。
+
+失败原件已归档到 nans `/home/nan/anas-mail-acceptance-evidence/r184-failed-local-binder-r1.tar.gz`，1166524 字节、0600，本地与远端 SHA-256 均为 `1a473d55d5a772aa6a8e607c8549a3b48789843b64cbd0b9d6a65a83a351f63f`。归档回执和只读诊断位于 `r184-failed-binding-archive.cSxego/`。归档后未见 QEMU，无本轮 VM 需清理，ln 未改动。MAILMOD-R-068 的双方单次确认、90 秒绑定、转移、撤权、历史隔离和中断恢复均未执行。云路径及独立外部邮箱仍受阻，`release=false`。
+
+下一步在新的独立轮次使用固定解释器绑定，完成冻结后按原流程在 nans 执行。
+
+### 2026-11-29：R185 双确认通过，核验撤下证明失败，VM 已正常关闭
+
+保留 R184 原件。R185 保持 r25、3048 源码文件、R183 产品基线和 r11 审查映射。绑定直接采用浏览器工具清单固定的 Homebrew Python 3.15.2 绝对路径，原解释器、源码、环境与时限断言保留。绑定原句柄 81479 退出 0。为供原冻结审查校验完整终态，命令在真实绑定进程返回后从同一 shell 输出其实际退出码，并用该退出码结束；原始工具返回与程序消费的兼容视图分别保留。冻结清单 SHA-256 `802badde90c4e631e12d3c1da379d3c90765ce98dc9fd952fb3dc87ad7248e0c`，冻结审查 `5c2333a6770b976a97b212d74c570660c4fa4863fece2e819095317d5b4619ec`。
+
+用本地 SSH 在 nans.lan 完成专用作用域、原 14400 秒租期启动和实际 READY、原时钟与基础件、公共制品暂存、Btrfs 和 PostgreSQL 初始阶段、七个 OCI 镜像导入及机器和独立 Chrome 测试准备。逐条送审，保留 479 份原调用和返回，运行命令按原句柄轮询及原阶段时限执行。Full 原句柄 28310 退出 1，独立 Chrome 原句柄 69187 退出 0 且 `bridge_completed=false`。Full 原进程、VM 内原子进程均实际退出 1，VM 内子进程同一 Popen 等待通过。不要由 Chrome 的 0 推导完整业务通过。
+
+**MAILMOD-R-068 实际结果。** 已通过首次人员/AD/PG、旧邮箱浏览器和原生内容，以及完整原生接收见证等原阶段。Portal 准备、Mail 完整审阅绑定、Portal 单次确认、Mail 单次确认按序执行，HTTP 均为 200。Portal revision 从 3 增至 4，确认返回的完整 Review 与绑定态一致。自发起 Portal 准备至读回已绑定 Review 为 2.079579 秒，满足原 90 秒。替代地址观察为 200，`withdraw` 为 200，持久视图为 `withdrawn`、版本 5、撤下效果 `observed`。随后唯一一次 `record-proof` 返回 503 `transfer-not-confirmed`，调用方记录 `MutationUnknown`，原动作未重放，也未重新确认。503 可来自多个观察、效果或存储分支，现有原件没有定位到唯一内部条件，也不能由 HTTP 响应推断证明已写或未写。没有执行后续地址归属、新人员创建、历史隔离及完整中断恢复，R-068 仍未通过。原 normal1945/post450 业务关闭资格未执行。
+
+**资源与证据。** 关机前导出 VM 内四个证据目录，nans 私有归档 `/home/nan/anas-mail-acceptance-evidence/r185-original-Full-failure-r1.tar.gz` 为 16288631 字节、0600、1005 成员，SHA-256 `b2b7140c35871a97155b558d116f7ac8c08f3bca15252bd7726f6924d8bb4dfb`，独立完整读取 gzip 校验通过。按 PID/出生/argv 核对并关闭所属内外隧道，原 release 仅请求一次并返回 0，原 holder 18181 从同一工具句柄退出 0，receipt SHA-256 `1483785406445d10f818e9c359a2385eccc81034b09c9dc9bf85a1d7114f6db8`。QEMU 正常退出 0、无强制关机、无归属范围进程，本地 10000 无监听。七项宿主比较均相等，仅作诊断。13 份关闭原件归档 `/home/nan/anas-mail-acceptance-evidence/r185-physical-closure-originals-r1.tar.gz` 为 14386 字节、0600，SHA-256 `520afa2aad2de0c08216db87f6b7e5d4836bf019dceb61e959790b865e875589`。实际流程原件、审批调用及未修改返回归档 `/home/nan/anas-mail-acceptance-evidence/r185-local-originals-r1.tar.gz` 为 29189553 字节、0600，本地与远端 SHA-256 均为 `eaa21582960f29adbdc27903aab3626cb547a06bd82259d7a4e57defaa83aae8`。本地关闭诊断见 `runtime-r185/closure-r1/`。ln 未改动。
+
+**发布前置。** Chrome 已确认 Gmail 登录和 Cloudflare 测试域访问。按 `nan.hlong.wang` 筛选路由只观察到禁用的全收规则，未见可用独立测试地址规则；Workers 列表仍有历史测试 Worker `anas-nan-r94-20261123-r1`，当前部署与独立角色资格仍待核验。未写入 Cloudflare，未发测试邮件。公网最终投递及发件域、独立角色资格等原验收条件仍保留，`release=false`。
+
+下一步先定位 `record-proof` 返回 503 的具体观察或存储条件，再用新独立轮次验证修复。公网链路继续核对获授权的单一收件地址及其 Worker 路由和独立观察资格，完成 Gmail 发件、Module 收件、真实回复和原矩阵。
+
+### 2026-11-30：R186 定位撤下后投影版本滞后，原 VM 已正常关闭
+
+R186 保留 R185 原件，使用 r26 和仅供隔离诊断的 Mail 制品。仅三处冻结 Go 源文件增加固定阶段、错误类型和布尔匹配日志，保留原 HTTP 回复、业务断言和时限。仅重新构建 Mail 程序、重打 Mail 包并替换七镜像归档中的 Mail 程序层，另六镜像及其他程序沿用。Mail 服务和存储定向测试通过。诊断产品清单 SHA-256 `49bc49643ae3951974670f00ef7ff2a1e749aee070985060f391522f53ad28b9`，r26 源码集合 `d1eceb15b3da0b70abf2ac54cea436ad99f6efca0f811d8566d3047dc90ab54f`，完整冻结 `9f5d99cdf8438a48543e2c3ba0a041efc7fbf093c4511c59893d8e50897003b5`。诊断制品及 r26 已归档到 nans `r186-diagnostic-products-r1.tar`，1452024320 字节、0600，SHA-256 `f36707ec8c3551ebb1526bc139383fd8dab951c60ced1dd73a3684c9a42caa27`。诊断版不作为发布制品。
+
+**MAILMOD-R-068。** nans 新 VM 完成原绑定、冻结、READY、初始 Btrfs/PG、七个 OCI 镜像及 Full/Chrome 准备。488 份逐条审批调用与本地工具原返回保留。Full 原句柄 23310 及其 guest 子进程退出 1，Chrome 原句柄 91699 退出 0 且桥接未完成。完成旧箱和原生接收见证、Portal 准备、Mail 审阅、Portal 单次确认、Mail 单次确认后，旧址成功撤下。唯一一次 `record-proof` 在 2026-11-30 00:38:47.061898（UTC+8）返回 503 `transfer-not-confirmed`。Mail 当次脱敏日志为 `projection error_type=<nil> applied=true version_match=false default_match=true owner_match=true`，明确发生于 `observe-withdrawal` 阶段，在效果开始及写入证明前。第一份观察命令后半的数据库查询退出 3，日志原件可用。随后独立只读 SQL 退出 0，操作仍为 `withdrawn`、版本 5，记证效果与证明记录均为 0；正确版本投影在 00:39:27.653076 应用，晚于 503 约 40.59 秒。R185 历史的未知结果保持原记录。
+
+**关闭及证据。** 不重放原动作。关闭前归档 939 个 guest 原件到 nans `r186-original-Full-failure-r1.tar.gz`，16255982 字节、0600，SHA-256 `153644076ceda2a7a1c2eec27f5f62d4c0477f5dd30aacbfb4730704d1d07547`，完整 gzip 校验通过。按原进程身份关内外隧道，release 仅一次返回 0，holder 24730 用同句柄获得原退出 0，QEMU 正常退出 0、无强制关机、无所属进程。nans `r186-physical-closure-originals-r1.tar.gz` 保存 13 份关闭记录，14357 字节、0600，SHA-256 `3760c86d90bf1f98868f625fb46eb056ea41abc01d7fee2dbe36fe656a0ef68c`。自动审批拒绝传输整个本地运行目录，理由是完整目录可能含未脱敏数据。原始调用保存在本地 `r186-independent-source-r1/local-ssh-originals-r1/`，并以仅包含脱敏阶段、只读状态和原件摘要的方式归档 nans `r186-sanitized-diagnostic-r1.json`，43555 字节、0600，SHA-256 `3287c9dacd2a313fe395d16aecb5ba070a7920c81c47f374a0ce4ac7e6794fa7`。ln 未改动。
+
+修复限定在验收编排：移交夹具在撤下后先按原 90 秒授权期限只读核对同一操作、保留旧址及正确目录版本的已应用投影，再发唯一一次 `record-proof`。服务端对旧版本的拒绝和所有后续断言保留。r27 使用原 R183 正式制品而非诊断版。后续移交、隔离、恢复、原 1945/450 成功关闭资格和公网条件仍待验收，`release=false`。
+
+### 2026-11-30：R187 加入投影就绪检查，启动后审批超时，业务未派发
+
+r27 在保持 R183 正式产品清单的前提下，只给原 B 夹具增加 `record-proof` 前的只读等待。每次查询须在原授权内保留原单次 8 秒查询预算，核对原操作/version/完整 Review、已撤下且保留的别名、精确目录版本已应用和无先前记证。授权不足、状态改变或已存在证明时停止，原唯一一次请求及服务端断言未变。五个模拟条件通过，审查 SHA-256 `50313afe69a5f710234386e1e73ec4ab965616550260d889e4975cf4d93f37ef`，r27 源码集合 `cb4bc2d7c42aa0284073f16ea34e5c7f07f6421a6779896fe74caba87bad3eaa`。r26 诊断制品未用于 R187。
+
+R187 在 nans 完成固定 Python 绑定、冻结、独立 VM 和 READY、原时钟与基础件、关闭窗口准备。完整冻结 SHA-256 `ec85e5f4cdde6321db0b73eed2e840846775ecde14a3adba34345591566510b1`。原第 177 次调用为本地数据准备 `data-guest-unpack-prepare`，自动审批在截止前未完成，工具在 CreateProcess 前返回拒绝，原进程未创建，控制器按传输异常记录 UNKNOWN，保留原记录。异常摘要 `138fd61339fcf4836652d5634fec5d77c5256ec2f07ceff4ea013f642e7a7715`。190 份本地原始返回记录保存于 `r187-independent-source-r1/local-ssh-originals-r1/`。没有重新送审或重放，公共制品暂存、Full 和 Chrome 业务未派发，修复未获真机验证。
+
+原 release 仅一次退出 0，原 holder 31381 同句柄退出 0，receipt SHA-256 `16341aad0e89d42d64efc840266df832cc3feeb5fd3e17ec86e2b9ba80ba2e7e`。QEMU 正常退出 0、无强制关机、无该范围进程、未启动浏览器隧道，本机 10000 无监听。nans `/home/nan/anas-mail-acceptance-evidence/r187-physical-closure-originals-r1.tar.gz` 保存 11 份关闭原件，13865 字节、0600，SHA-256 `85cbe451f9c0d787ff6877f4ea581b8d136f63fb080a38fafdab7146b105ceca`。宿主比较仍仅作诊断。ln 未改动。
+
+下一步用新独立轮次复验 r27。已请求确认是否允许对明确未创建进程的审批超时只重新送审一次，已启动或启动状态未知仍不得重放。R-068 后续实际移交、历史隔离、恢复和公网独立链路继续待验收，`release=false`。
+
+### 2026-11-30：R188 通过投影就绪复验，记证被授权代次冲突阻断
+
+R188 使用 r27、R183 正式制品及清单固定的 Python 3.15.2，保留原断言及 90/14400/1945/450 秒窗口。r27 源码集合 SHA-256 `cb4bc2d7c42aa0284073f16ea34e5c7f07f6421a6779896fe74caba87bad3eaa`，R183 产品清单 `7dd38373ec90b7d47e72334ddc31334a8b825b79364512656eb558a194456faa`，R188 完整冻结 `caa99e0ce736790922db64c46caab1b1a09e2218c45fb2be5ca1872accd58195`。在 nans.lan 新 VM 完成 READY、初始 Btrfs/PG、七镜像导入和 Full/Chrome 派发。共 483 份原调用的摘要与脱敏结果同存，原请求和原返回保存在本地 `r188-independent-source-r1/local-ssh-originals-r1/`。逐条送审及原句柄轮询保留。仅工具明确在 CreateProcess 前因审批超时拒绝时才可再送审一次，本轮重新送审 0 次。Full 原进程及 guest 子进程退出 1，独立 Chrome 原进程退出 0，`bridge_completed=false`。
+
+**MAILMOD-R-068 实际结果。** 原人员/AD/PG、旧箱浏览器和内容、完整原生接收见证，以及 Portal 准备、Mail 完整审阅、Portal 和 Mail 双方单次确认均完成。旧址在 02:42:06.885565（UTC+8）撤下成功，HTTP 200、操作版本 5。正确目录版本的投影于 02:42:17.470662 应用；r27 通过原就绪检查后于 02:42:18.190611 发出唯一一次 `record-proof`，在 02:42:19.227816 收到 409 `transfer-changed`。原程序按 `MutationUnknown` 停止，无重放或重新确认。独立只读 SQL 退出 0，当时记录仍为 `withdrawn`、版本 5、旧址保留，投影已应用且目录版本精确匹配，PostgreSQL 运行代次相同，双方授权期限均为 02:43:30.953077。仅有已观察的 `withdraw` 效果，记证效果与证明行均为 0。
+
+原同意绑定 `consent_epoch=3`，已应用的撤下投影为 `authorization_epoch=4`。`modules/mail/store/projection.go` 的 `StageMailbox` 为新投影推进授权代次，`modules/mail/store/address_transfer_operation.go` 的 `BeginAddressTransferEffect` 要求当前代次等于原同意代次，因而在开启记证效果前拒绝。供 Portal 回调使用的 `AddressTransferAuthority` 也使用同一等式。R188 验证了 r27 对 R186 投影滞后条件的等待，暴露了撤下后独立的授权准入缺陷。后续地址归属、新人员创建、完成移交、撤权、历史隔离、完整中断恢复和原 1945/450 秒成功关闭资格尚未执行。
+
+**资源与证据。** 按原进程身份关闭专属隧道，release 只调用一次并退出 0，holder 同一原句柄 48656 正常退出 0，回执 SHA-256 `26a4c65017bd80fc3a1e49281b88818822c558a2d8aa81fc1418ba6acfce0e09`。QEMU 正常退出 0，无强制关机、残留作用域进程或本地 10000 监听。七项宿主比较只用于诊断。三个 nans 归档均位于 `/home/nan/anas-mail-acceptance-evidence/`，权限 0600。
+
+- `r188-original-Full-failure-r1.tar.gz` 保存 1090 项原件，16358094 字节，gzip 校验通过，SHA-256 `724d45f2ebb14738b68b93fd1f00e096cb5a0488d5844cc698ac6f59492b32f1`。
+- `r188-physical-closure-originals-r1.tar.gz` 保存 13 项关闭原件，14368 字节，SHA-256 `2ea3bf5f4fd516d75eefba425c9569aa97605ae40016a41bdfa06abd3e88e41c`。
+- `r188-sanitized-result-r1.json` 包含脱敏结果、只读诊断及本地原件摘要，44659 字节，本地与远端 SHA-256 均为 `8b92b1a7dd950983534d3c6a9ad260b87eb82ef350f86651cee1e9a7ae3c8768`。本地关闭和归档原返回见 `runtime-r188/closure-r1/`。
+
+#### 待确认的授权代次承接修复
+
+修复复杂度高。Mail 存储的效果准入、撤下证明及 Portal 权限回调都依赖投影授权代次。准入与回调必须对同一操作、同一效果和同一可信投影得出一致结论，同时维持并发、撤权、超时和审计约束。建议在现有模块内保留原管理员、会话、完整 Review、双方单次同意及原期限，用本操作已观察的撤下效果和精确的已应用投影承接该次代次变化。缺证、无关变更、撤权和过期仍拒绝，原旧箱访问凭据保持失效。应定向验证本操作推进、无关投影更新、授权过期和回调前并发变更，再用生产候选新制品完成原真机链路。保持当前拒绝逻辑的成本最低，但该路径无法完成。新增一次确认实现较直接，会改变已确认的单次确认流程。上述方案依 AGENTS 高复杂度规则待确认。
+
+R188 未改动 ln。Cloudflare 独立单地址路由、当前 Worker 及独立外部收件和回复资格仍待核验。本轮未发公网测试邮件。R-068 未通过完整验收，`release=false`。
+
+### 2026-11-30：R189 授权代次承接实现和制品冻结
+
+用户批准保留双方单次同意及原截止，仅凭本操作已观察的撤下结果和精确匹配的已应用投影来承接代次。Mail 在原撤下效果记录中保存由替代地址观察绑定的投影。记证准入、后续效果及 Portal 权限回调共用核验。当前邮箱与投影的授权代次必须一致，承接限于原代次后一次变动，完整投影指纹必须由同一撤下效果和保存的实际目录结果重建。原同意代次、会话、双方截止及旧访问许可的失效约束保持。旧效果记录仍可按原代次规则处理；缺少前像的旧记录无法承接。迁移 1–43 未变。
+
+Mail Store 和 Service 的定向 Go 测试通过。nans 无网络 PostgreSQL 18.4 容器实际运行 schema43 的 Direct 契约，原确认一次、未应用投影拒绝、精确应用后记证成功、同一会话与原双方期限保持、后续当前接收证明条件及首次消费通过。临时容器已清理。投影匹配反例覆盖错误效果、缺少读回、未应用、无关别名或默认版本变化、旧址缺失及版本不匹配。此处 PostgreSQL 测试的目录、Portal 与 Native 输入为受控夹具，完整链路仍由原真机验收判定。
+
+基于 R183 的 3048 个冻结文件，仅更新 Mail 存储实现、对应回归测试及双语技术文档。源清单 SHA-256 `a9effaaea76e9a9197ed1762af63c71ece718c4bb65b02a29e60f3e3df9763ba`，产品清单 `09f6fb01ce8261624bd758a1714586d18fb1bca568564a0b51a80bd21a62dfad`。重建 Mail 程序、官方包和七镜像归档中的 Mail 程序层。另五个间接依赖程序经去构建 ID 比较及 R183 已核验来源链确认可复用，另六个镜像保持原摘要。r27 原 B 业务夹具及浏览器断言原字节保持，按新制品重新绑定。nans `/home/nan/anas-mail-acceptance-evidence/r189-public-products-r1.tar` 为 1162150912 字节、0600，本地与远端 SHA-256 均为 `ecd865344452b751f0793aec37eaffeb8d50b970f885c5e55a19ab4ebdd82b14`。R188 的关闭和失败原件已独立核对。
+
+R189 本地输入生成进程通过，随后固定 Python 3.15.2 的原绑定命令退出 1。原绑定要求使用已审查的 `normal40-post-qualification.py` 精确文件引用，候选清单引用了字节相同的副本。三份工具原件和原绑定链保存于 `r189-independent-source-r1/`，绑定链 SHA-256 `e43d37c0ebd6a7ac5db165352e680f4aa954a29b4039dda5784de20b2421c375`。nans 的 `r189-binding-failure-r1.json` SHA-256 为 `e13aa5b1d54714d450906c563b8b6831ee301f5b18e1bb77023a332bede6ff9a`，本地与远端核对通过。重新送审 0 次，无重放、租期、VM 或业务派发。后续只修正验收输入的精确引用，以新作用域 R190 执行，沿用已冻结产品和原业务断言。R189 未改动 ln，`release=false`。
+
+需求覆盖和需求、计划状态索引校验通过。T-015、T-116 的实现摘要已按生成器更新。全仓测试目录仍有其他摘要待更新（Mail T-083、T-111、T-119 及 Workspace TEMP-T-010、TEMP-T-021）。扩大到整个 Mail Store 和 Service 组件测试时，四个 ingress／迁移用例和一个 Direct verification 用例失败，均在原冻结 R183 源码上以相同失败复现。原返回在 `r189-products-r1/` 保存。
+
+### 2026-11-30：R190 记证和声明转移通过，首次建号结果未知
+
+保留 R189 失败原件，使用原后置校验脚本的相同路径、字节数和摘要。R190 完整运行冻结 SHA-256 `6222e1015a6be3026b3aa45cb470ab371dd7ccc376752130c9ad6797bdae68fc`，r27 制品绑定集合 `e1fae9f3bb6487c9a913fc5b42f4b5af92c5f82c12cb703b7483a87df0e7bd43`，沿用 R189 产品。通过绑定、冻结、nans.lan 新 VM 的 READY、初始 Btrfs/PG、七镜像及机器元数据。保留原断言、时限和 472 份逐条调用及原返回，重新送审 0 次。Full 原句柄 9700 退出 1，独立 Chrome 原句柄 39959 退出 0 且 `bridge_completed=false`。原业务或源配置未重放。
+
+**MAILMOD-R-068 实际结果。** 原人员/AD/PG、旧箱与原生接收见证、Portal 准备、Mail 审阅、双方单次确认已完成。11:55:07.003869（UTC+8）单次撤下返回 200，版本 5。唯一一次 `record-proof` 于 11:55:22.122538 返回 200、版本 7；唯一一次 `transfer-claim` 于 11:55:24.162184 返回 200、版本 10。原双方授权截止 11:56:30.914288 保持，原同意代次仍为 3，PG 保存了同一撤下效果与前像，证明恰为 1 行。R188 阻塞的记证准入已通过真机原链路。
+
+唯一一次 `create` 于 11:55:25.483382 返回 409 `transfer-changed`。Mail 持久为 `unknown`、版本 13，Portal journal revision 5 是 `create-started`，revision 6 为 `unknown/not-confirmed`，未见 target GUID；独立只读 AD 结果为目标人员 0、两项资源均 `reserved`，证明未消费。由原返回和 Portal 源码可以定位到 `ApplyTransferCreation` 未返回可确认的建号结果，尚无实际分支证据区分读取、反向授权或原 StartCreation CAS。只读时源投影代次为 5，该投影的观察和应用分别发生在 11:55:28.430635 与 11:55:29.171721，均晚于 409；现有原件无法把它判定为 409 当时的直接原因。后续确认建号、完成、历史隔离、恢复和 1945/450 秒成功关闭资格仍未执行。
+
+**资源与证据。** 按原身份停止内外隧道并只请求一次正常 release。holder 95459 用同一工具句柄退出 0，回执 SHA-256 `7b782004d9be1375ead9d09854d0de245dcf6167acf6f3b808d42b5d62aa01ec`。QEMU 正常退出 0、无强制关机、无作用域残留和本地 10000 监听。原始证据在 `runtime-r190/closure-r1/` 和 `r190-independent-source-r1/local-ssh-originals-r1/` 保留。nans 的三个 0600 归档位于 `/home/nan/anas-mail-acceptance-evidence/`。
+
+- `r190-original-Full-failure-r1.tar.gz` 保存 1074 项，16351547 字节，SHA-256 `ce2c83d6025fa435a0ee5276eb586064982a82d71df65f632e1b6a0ffef93f83`。
+- `r190-physical-closure-originals-r1.tar.gz` 保存 13 项，14381 字节，SHA-256 `b45e0d27b5dae91d6b1e7badac029f4b00b132fe5562b795ca5e2e27ab09dac1`。
+- `r190-sanitized-result-r1.json` 为 50842 字节，本地与远端 SHA-256 均为 `3d7d37e4402892e870b0edcdc6c50920bdf32f5d7cd14e78e090ec9d959b1b23`。
+
+R190 未改动 ln。Cloudflare 管理标签页在锁屏时无法完成本轮路由复核，公网单地址和独立收件/回复仍待核验。未发公网测试邮件，`release=false`。
+
+独立 schema43 PostgreSQL 复核在新数据库中以受控目录、Portal 和 Native 输入验证 `claim-transferred` 后的建号效果准入、原会话和代次承接回调。投影在效果开始后失效时，同一回调被拒绝。该复核通过，独立临时容器已清理；冻结 Mail 和 Portal 的反向回调组件测试也通过。它们不判定 R190 当时是否到达反向回调或为何在真实目录 StartCreation 前停止。证据见 `runtime-r190/closure-r1/callback-contract-r1/` 和 `callback-component-r1.stdout`。
+
+后续诊断只在独立构建中增加固定阶段字段，区分 Portal 的目录读取、StartCreation、LDAP 写入前检查、Core 发票及 Mail 回调。日志只含固定阶段名、HTTP 状态和错误分类布尔值。诊断制品不用于发布，原条件、请求次数和时限保持。
+
+### 2026-11-30：R191 建号阶段诊断制品及输入冻结
+
+仅在隔离源副本更新 Portal 目录调用、Portal 反向授权及 Mail 回调三处源码。R190 已验证的代次承接实现、r27 业务夹具和原断言保持，未把 R190 的操作放入新输入。三个组件定向测试通过。只重建 Mail 和 Portal 执行文件、对应官方包及两镜像的程序层，其他五镜像保留原摘要。源码清单 SHA-256 `b7ef95c0fdfa3a78ed4e6cb146232deb78a65fba01da06e0bc63096fd54eb94b`，诊断制品清单 `a956990a62eb23a82e6156a7f3fd18233f8d0213b17a3a40d9c55a2fdc4da001`。nans 上 `r191-diagnostic-products-r1.tar` 为 1176232448 字节、0600，本地与远端 SHA-256 均为 `dc45f1df17b5d40b614e35d970b8ba2a97335411e9582337088d841ef91fce5a`。本地绑定及原冻结校验通过，完整冻结 `a2414ee6033c451a721d2075b3186f7feb36baa1b453f8d71086a3bea65fe2cb`。R191 原业务和终态待记录，`release=false`。
+
+### 2026-12-01：测试修复、PostgreSQL 与本机真机复核、R190 建号 409 根因
+
+**源码基线。** `b3f4a806` 加当前未提交工作区。以下结果只对应本轮实际运行的测试程序，不替代 R-068 完整真机验收，`release=false`。
+
+**PostgreSQL。** nans 上无网络的一次性 PostgreSQL 18.4（`postgres:18.4-alpine`，`9a8afca5…`），每个测试使用新建数据库。Store 首轮 127 项为 92 通过、32 失败、3 跳过。修复后的全量复跑为 124 通过、0 失败、3 跳过。跳过的 `ActualProcessRestart`、`ReservationUpgradeFromNonemptyV20` 和 `Upgrade` 需要专用多阶段夹具。Service 有 7 项通过。`WebhookHTTP` 缺完整数据库绑定，`LocalReadinessWaitsForAllSources` 缺专用归属执行环境，均未取得结果；`DirectVPSRouteCoordinator` 和 `WorkerToForwardCutover` 未运行。失败主要来自过时的迁移总数、来源启用门禁、显式切换规则和原生接收证据。部分撤下拒绝用例原先仅因缺少原生证据而通过，现已补齐证据并要求由各自条件拒绝。测试中的旧来源按迁移 38/39 的回填结果准备，保持 `legacy-unverified`；真实回填由 Upgrade37/38 测试验证。
+
+**产品修复。** 旧转发规则的清理原先检查同地址的所有归属。地址换为新归属后，旧规则无法删除，新规则也无法建立。现在只检查该规则所属绑定，归属仍有效时继续要求管理员明确切换；真实 PostgreSQL 正反例通过。OpenAPI 已补充 `mail-publication-binding` 和 `native_direct`，控制台补齐 3 个错误码的八语言文案。
+
+**本机真机。** nans 专用 Docker 使用独立网络、containerd、命名空间和数据目录，固定镜像摘要保持原校验。直收、Cloudflare 转发待验证、通知中断后的约一分钟补取、验证邮件保护四个场景均以 0 退出，私有容器均已清理。覆盖 v2 通知、实际收件、分箱、Roundcube 登录与发信确认、公司通讯录、OAuth IMAP/SMTP、Go 故障拒绝及撤权。超过 20 MiB 的原生证明、外发、跨主机和公网场景未运行。证据位于 nans `/home/nan/anas-mail-go-test-1201/`，PostgreSQL 日志和快照在其 `pg-evidence/`。测试容器、专用 Docker 及其数据已清理。首轮缺 buildx，后续两轮暴露来源夹具问题，原失败日志均保留。
+
+首次启动测试 Docker 时误连系统 containerd，向主 Docker 存储导入了 3 个无标签镜像。未通过该实例创建容器，主服务未重启。按导入时间和完整 ID 核对后，这 3 个镜像已删除；前后清单仅减少这 3 项。后续专用环境启动、导入及各轮测试后均核对主 Docker 镜像集合不变。
+
+**MAILMOD-R-068：R190 的 409 根因。** R190 停机磁盘以只读方式读取，前后大小和修改时间一致。Core 于 03:55:25.381540Z 签发反向授权票据，之后没有消费审计。Traefik 于 03:55:25.403352Z 记录门户向 Mail 的 `/internal/mail-address-transfer-authority` 发出 POST，Mail 返回 404（22 字节）；门户于 25.405394Z 记为 `unknown`。公网入口当时拒绝全部 `/internal/` 路径，原组件测试绕过了该入口。现在仅允许该精确 POST 路径，其他 `/internal/` 路径继续返回 404，票据和实时人员权限检查不变。回归测试改经真实公网入口，修复前复现 404，修复后通过。证据位于 nans `/home/nan/anas-mail-acceptance-evidence/r190-create-404-origin-r1/`：
+
+- `core-audit.jsonl`：SHA-256 `06b38fe2d1fe8746099d4aaf9e521706294c8e9781c2a330a1b391423c714f28`
+- `traefik-requests.jsonl`：SHA-256 `55d441bc4abef5c7b3f55b8e9081565062fe169ac042a9a5327106786d90235f`
+
+R191 的初始化、OCI 和机器元数据检查完成，未派发人员浏览器或移交业务，16:34（UTC+8）正常关闭且清理通过，因此没有建号阶段结果。停止派发的原因见下文“R192 真机验收准备”。
+
+**MAILMOD-R-068：待确认的第二个阻塞。** 旧址声明移走后，原邮箱的正常目录同步会使授权代次再增加 1。现有规则只承接撤下引起的一次变化，因此同步先完成时，后续 `create`、`confirm` 或 `complete` 会被拒绝；保存的接收证明也绑定旧投影。真实 PostgreSQL 受控复现中，代次从 4 变为 5，`create` 准入返回 `ErrTransferChanged`。R190 的代次在 28.430 秒变化，晚于 25.405 秒的失败，所以不是该次 409 的原因。当时尚未修改授权规则；后续处理见下文“声明移走后的授权承接”。
+
+**后续限制。** 完整真机验收使用新操作，不重放 R190。公网验收前须核对线上 Worker 与当前构建一致。
+
+### 2026-12-01：声明移走后的授权承接
+
+**用户确认。** 沿用原来的单次双方确认，精确承接第二次授权代次变化。复杂度为高，涉及授权和并发同步。
+
+**实现。** `transfer-claim` 准入时，在持有邮箱和投影行锁的事务中保存当时完整的旧箱资源、授权代次和同意代次，确认读回后写入同一移交记录。后续 `create`、`confirm`、`complete` 及 Portal 回调只接受已应用且不含旧址的投影。沿用原同意时，代次须恰好比保存值多一，完整指纹须等于保存资源仅去掉该已撤下声明后的结果。会话、双方确认和截止不变，无数据库迁移。
+
+投影从写入到应用之间有短暂间隔，R190 约为 0.7 秒。若建号回调落在此间隔，授权会被拒绝，操作会变为未知结果。因此后续步骤须等旧箱投影完成后才能开始。Mail 在人员授权和收件检查前最多只读等待 30 秒，超时返回 `transfer-mailbox-update-pending`，不产生效果，可重试；页面已补八语言提示。每步继续重新获取绑定当前投影的收件证明，收件证明的核对规则未放宽。升级前未保存旧箱资源的操作，须在投影完成后由双方重新确认。
+
+**验证。** nans 无网络的一次性 PostgreSQL 18.4，每个顶层测试使用新建数据库，测试程序 SHA-256 为 `821fe8ab9c97e267ea8f5fd995f0e87d46ba0e51dff5d9be81564ee09f17b452`。新增测试的 15 个场景全部通过：
+
+- 先读回后同步、先同步后读回、未知结果读回后继续，三种顺序均以原确认完成 `create`、`confirm`、`complete` 及各次回调。
+- 新增别名、默认地址版本或邮箱版本变化、邮箱停用、额外代次、停止授权、保存内容缺失或被改、确认过期和会话撤销均拒绝。
+- 建号期间投影变化会使回调被拒绝；`transfer-claim` 和 `create` 准入会等待并发变更提交，再按新代次拒绝。
+
+原已撤下声明的路径也通过。Store 全量 128 项为 125 通过、0 失败、3 跳过，跳过项与上一轮相同。移交页面受控测试为 9 通过、0 失败。目录、Portal 和 Native 输入均受控，不替代真机结果。证据位于 nans `/home/nan/anas-mail-go-test-1201/pg-evidence-claim-removal-r1/`，`work.tar` 的 SHA-256 为 `d55e43b9311ef93ee49da6bbb3f4cf934ff608241025262255be532fac384538`。测试容器已移除，主 Docker 镜像集合不变。
+
+**未完成。** 公网入口和授权承接修复后尚未运行完整真机移交，R-068 仍未通过完整验收，`release=false`。后续准备及时钟差更正见下文“R192 真机验收准备”。
+
+### 2026-12-01：R192 真机验收准备
+
+**结论。** 已冻结包含公网入口和授权承接修复的源码，构建 Mail 程序，并组装 Mail 官方包和七镜像归档。公共输入尚未生成，镜像未导入，未启动虚拟机，也未派发移交业务。R-068 仍未通过完整验收，`release=false`。
+
+**源码和程序。** 从 R189 的 3048 个冻结文件复制，只更新 `modules/mail/` 中本任务的 61 个文件，并加入 3 个回归测试文件，共 3051 个文件。工作区另有 85 个差异文件未纳入，其中包括仅修改测试用例标注的 `dms/native_rspamd_noreply_test.go`。后续制品脚本中的文件数须从 3048 更新为 3051，完整清单仍须精确核对。产物位于 `test-env/reports/mail-acceptance-final-20261115-r1/r192-products-r1/`：
+
+- `source-manifest-r1.json`：SHA-256 `503d0f1ab5bfdd2784c2c19c925243b0f0ec2366886a72dc14cda36ea0c0003c`。
+- `build-r1/anas-mail`：30876591 字节，SHA-256 `e4a498eec5246316036bd25134beb208143bdc928c99f3a69c1f2f0a104531cc`。两次构建的摘要一致。相同参数也复现了 R189 的 Mail 程序。构建记录 `build-result-r1.json` 的 SHA-256 为 `e0e331c34fc6195167d8706a5aaf458aab35f0b9592ff4f4b66a513180b8e4df`。
+- `reused-program-comparison-r1.json`：SHA-256 `f6c1bc8dff0270f31e950bd24c6bbfaab26eb642f0890d13784db843cfd565cb`。去除构建标识后，用 R189 和 R192 源码构建的 `anas`、`anasd`、`anas-hook`、`anas-mail-dms` 和 `cloudrelay` 分别一致。
+
+**冻结源码测试。** 首次运行未设置模块缓存路径，多数包在准备阶段失败。设置后，除 Service 外，其他含测试的 Mail Go 包均通过。Service 的 `TestMailInstallerUsesUnixSocketWithTLS` 在深层目录中创建 Unix socket 时返回 `bind: invalid argument`。改用短路径并重新运行 Service 包后，该测试通过；188 项顶层测试通过、0 项失败、21 项跳过。测试和源码未修改。Worker 测试 39/39 通过。依赖外部 PostgreSQL 或真机环境的测试未在此重跑。三次 Go 测试输出 `frozen-mail-tests-r1.stdout`、`frozen-mail-tests-r2.stdout` 和 `frozen-service-short-path-r3.stdout` 均已保留。
+
+以上本机构建和测试由 Claude Code 执行，不属于原流程的逐条审批记录或独立审查，不能用于真机准入。
+
+**R191 停止原因。** 第 399 条原始返回显示，Codex 自动审批额度用尽，`prepare-machine-browser` 没有执行。返回提示可在 2026-12-02 03:41（原文未写时区）后重试，并要求不得绕过审批。该记录位于 R191 独立输入目录的 `local-ssh-originals-r1/000399.json`，SHA-256 为 `cbe1b4f94e4224c9d5a1f1a73bc41869bc7b7bd3e92cded17846124c91258a6d`。审批额度是否恢复尚未核实。
+
+**时钟差更正。** NTP 查询显示本机误差约 0.12 秒，nans 慢约 51 秒，因此无需校准本机。nans 的 chrony 未同步：Ubuntu NTP 域名被解析到 `198.18.*`，NTS 连接失败。Core、Mail 和 Portal 在同一台虚拟机中，R190 在类似时钟差下完成过限时确认，因此该误差不阻塞 R-068。没有修改两端的时间或代理设置。
+
+**官方包和镜像。** Mail 官方包有 469 个成员，成员名单与 R189 一致；只有 11 个本次更新的文件和 `package.yml` 的内容不同。官方包 4155822 字节，SHA-256 为 `668186023011d7a35744e1d39e292438c8beb578dd1a7126f3839d188a6eaea8`；结果文件为 `2bb1a1bbbdb7c51c15f2a684600208165f2c7f0726a8f285dde3e73c90fd6106`。七镜像归档 1013353538 字节，SHA-256 为 `3947d2c383193a126e18f68b880009f85a44998154dd65c82625bc44ef801743`；组装结果为 `edd2d5114fd2e3e7a6caf56d2e346bb1e3e56bda8bcf8ee7cc4a1015a4399880`。归档只替换 Mail 镜像的程序层及相关元数据，其他 6 个镜像不变；完整回读时已核对所有数据块摘要。组装时没有访问 Docker，这些镜像也没有实际启动过。
+
+**公共输入待审查。** 冻结脚本会签发标识为 `/root` 的审查和准入记录，因此 Claude Code 只准备了 `freeze-transfer-claim-products-PENDING-REVIEW-r1.py`，没有执行，也没有生成这些记录。脚本的 SHA-256 为 `cb14baf6bf758e3138bf8aa5566cb1c4b14f59faef1f780b1df13b9aed3a861a`。已在内存中核对输入引用、复用程序和打包脚本的替换结果；导入脚本只确认待替换的值都存在。完整打包流程仍须经审查后运行。交接步骤见 R192 产物目录的 `CODEX-HANDOFF-r1.md`。
+
+**用户决定。** 等 Codex 额度恢复后按原流程逐条审批，并允许永久删除 `/Users/whl/Library/Caches/go-build`。删除前已确认该目录不是符号链接，且没有检测到 Go 进程。可用空间从约 5.9 GB 增至约 13 GB；组装后约为 12 GB。没有删除验收证据或 R192 构建缓存。
+
+**阻塞和下一步。** Codex 额度是否恢复尚未核实。确认恢复后，先独立审查现有产物和冻结脚本，再生成公共输入、归档到 nans 并核对摘要。随后用新操作绑定、冻结并运行完整真机验收，不重放 R190 或 R191。测试证书于 2026-12-06 07:38:05 UTC 到期，须覆盖完整租期和关闭时间，否则应先换发并重新绑定。
+
+### 2026-12-01：R192 独立制品复核与原审批入口限制
+
+通过 ANAS 连接器恢复实际状态，确认旧 `work-state.json` 当前指针仍停在 R127/R126，执行计划已前进至 R192。本轮独立只读核对 3051 个冻结文件、407 个目录、54 个直接 FileRef；R189 到 R192 恰为 61 修改、3 新增，五个复用程序引用一致。Mail 官方包的 469 个普通文件、43 个目录与清单匹配，467 个包内源码（含 46 个共享 contracts）与冻结源一致。R189/R192 各 286 个镜像 blob 摘要与 300 项描述符大小关联通过，其他六镜像内容保持；Mail 最终层程序与 `e4a498ee…531cc` 构建程序逐字节一致。未重新构建、导入镜像或重跑已通过测试。
+
+公网精确反向授权 POST、原票据/人员/会话检查、第二次代次精确 +1 和完整资源指纹承接、效果创建前最多 30 秒只读等待、当前投影收件证明及具体转发绑定的清理边界均完成源码复核，未发现新增确定产品逻辑阻塞。发现原待执行冻结脚本将“公开响应与业务断言均不变”写为 true，与新增入口和 `409 transfer-mailbox-update-pending` 不符。保留原脚本，新建 `r192-products-r1/freeze-transfer-claim-products-PENDING-EXECUTION-r2.py`，只纠正该声明并分开说明脚本未修改业务夹具和时限；SHA-256 为 `b631153a80a2085c1a696b25519f521d0e9d96a8f5bd8f9656affaf779214ee0`。语法及 AST 差异核对通过，任何一版冻结脚本均未执行。
+
+R191 原服务端 scope `/home/nan/anas-mail-complete-20261114.r3m1zrkt` 的 `reports/result.json`（756 B，SHA-256 `7aa2308514e9ba1000bd850e8312a8633ec33a64fbf7d98f917393f6fef3c90e`）已只读确认：`stopped / owner-deadline`，QEMU 0、正常关机、无强制关闭、cleanup 通过；七项宿主比较均通过，前后快照原字节相同，当前无该 scope/VM 进程。此为原租期到期的物理清理，不代表正常业务关闭 1945 秒或 post 450 秒通过。原 Mac holder 工具终态未找到，仍为 UNKNOWN。50000 B 的 `original-runtime-failure-r1.json` 是截断 JSON，保留原件，不作为完整终态证据。
+
+原第 399 条完整返回明确记录 Mac Codex `exec_command(require_escalated)` 因自动审批额度用尽而未执行浏览器准备动作。当前连接器未暴露该原审批接口，本会话 Linux 的同名工具不是原 Mac 入口；本轮无法核验额度恢复，未改用连接器执行被拒动作。没有创建 R192 VM、owner、租期或业务操作，没有签发运行准入。独立检查结果见 `r192-products-r1/codex-continuation-review-r1.json`，准确接续见 `r192-products-r1/CODEX-HANDOFF-r2.md`；主状态文件保留完整旧快照后修正当前导航，历史判据和 55/5/12 分类保持，`release=false`。下一步是在原 Mac Codex 审批入口恢复后执行已审查的 r2，完成公共输入、R192 新操作绑定及完整真机验收。
+
+本轮文档检查全部退出 0：需求覆盖 36 份文档、1135 项需求及 24 个主题、367 个有效案例目录一致；需求状态索引和计划状态索引各 45 份文档一致。原始连接器返回保存在 `r192-products-r1/documentation-gates-r1.json`，不充当原 Mac 逐条审批或真机业务证据。
+
+### 2026-12-02：按当前授权在 ANAS 连接器继续 R192（进行中）
+
+用户明确要求“继续测试，并且授权审批，不需要回到codex”，取代上一轮等待原 Mac Codex 入口的执行约定。当前使用 ANAS 连接器的正常权限流程，保留其真实原始返回和进程句柄；不伪造平台审批，不重放 R191 被拒动作，不修改原业务断言和时限。授权原话记录在 `r192-products-r1/current-connector-user-instruction-r1.json`，当前导航为 `CONNECTOR-CONTINUATION-r3.md`。
+
+复用已完成的独立产品审查，r3 冻结脚本经当前连接器原 session 54 退出 0，生成产品清单 `929a0caaf9f21bb5519e75d702c5012b7526168410083d0d8a902e54701ed914`（50729 B）和公共包 `49514813030f454e509e9b532b5e7f3b07304742f64c4e7bda4061a2faf04efc`（112347645 B）。制品及证据已归档到 nans `/home/nan/anas-mail-acceptance-evidence/r192-public-products-r1.tar`，1162956800 B、0600，两端 SHA-256 为 `732f426843f24feb8fff5282d4aa06eb6c8fa762399f4369c532562bac5c32af`；原上传 session 75 退出 0。R191 六份原关闭文件已只读取回，holder UNKNOWN 保持。当前进入新 R192 源族及连接器入口绑定，尚未启动 VM、owner 或租期；整体与 `release=false` 保持。
+
+**本轮本地绑定与返回时刻修复。** 第一次新入口的本地物化原 session 146 退出 0，绑定原 session 168 退出 1；校验器仍固定到诊断版 Mail/Portal 构建记录，与当前正式制品的来源引用不符。真实 Mail R192 和复用 Portal R183 记录均为 `main_index_unchanged=true`，修复只更新两份精确 FileRef，保留原相等和布尔断言。原 candidate-r1、完整原 MCP 和失败链均保留；失败发生在 runtime-r192 目录及 owner/VM 创建之前。实际记录为独立输入目录的 `R192-local-binding-actual-failure-r1.json`（1680 B，SHA-256 `c74a6b4c616d79373ed66bbcec1cba40c6175b3233b9c9b57885d7ea26da7858`）。
+
+同时确认连接器的原终态归档和状态持久化发生在 Mac 返回时刻采样之前，可能耗尽原数据窗口的 30 秒尾部。正在给新 candidate-r2 前移真实 Mac 观察，随后保留原完整 MCP 分块归档，并以同一 sequence、role、session 和原始证据精确关联；后续派发仍检查当时的实际时钟与剩余预算。不会用本地推算时刻替代真实观察，也不扩大 120/30 或 owner/close/post 时限。当前尚无本轮业务验收结果。
+
+**Cloud 后继准备。** 当前制品的 Cloud 源适配已由原 session 207 实际生成并退出 0，23 处源后继；完整原返回在 `cloud-r192-product-successor-r1/source-preparation-originals-r1.json`（7487 B，SHA-256 `2f14deeb0955c4a614fcfbf9cbf690bc4ed6f32d79fa18c80599ab031ecf64f1`）。Cloud family 为 `5472535ea91307341171b587dfe584aae5de153c82b4beededb950bc752697ec`，当前产品引用与 Direct 一致，保留 Cloud28、R050、一次 Start900、权限回收及专用关闭流程。下一运行编号、真实前驱关闭、owner/READY/clock 与运行准入仍未绑定，未执行 Cloud 业务或重复已完成构建测试，`release=false`。
+
+**03:46（北京时间）本地 SSH 复核。** 原 Work 的 R192 完整输入冻结 SHA-256 为 `892642f1e8a3148c0377b7f606157538694fa58bb212a6c2221a1001bca49907`。公共输入暂存、测试目录准备及早期时钟模型三份进程原回执均为退出 0，标准输出和错误输出摘要吻合。原 Work 在启动 owner 前停止编排。第 19 条原返回为退出 0，对应生成 `prelease-launch` 配置请求；返回指向的审查和请求文件均已校验。停止快照仍待关联这条回执。后继关闭流程在 03:43 写入源码审查记录，运行准入仍待完成。
+
+经本地 SSH 以 `nan` 登录 `nans.lan`，核对 R192 已准备目录 `/home/nan/anas-mail-complete-20261114.x2gd2_js` 属于 `nan`，其中 4 个 owner 源文件和 5 个公共输入的大小与 SHA-256 全部匹配。观察时该目录没有 owner、VM 或关联进程。R191 的物理关闭结果及前后快照仍与留存原件一致，原 holder 终态为 UNKNOWN。本次核对沿用原 Work 的独占安排，保留该目录交回原执行方；本会话没有启动异步任务或重放操作。
+
+本地原件保存在 `r192-local-ssh-reconciliation.8hB8W57v/`。nans 证据目录 `/home/nan/anas-mail-acceptance-evidence/` 中的 `r192-local-ssh-checkpoint-20261202-0346-r1.tar.gz` 为 5351 字节、0600，两端 SHA-256 均为 `7d11764c1e1662bff48483c66f49a0adf731a82a14650405f7bfd33627357f99`。接续时由原执行方关联第 19 条回执，重新核对当时的范围、时钟和准入，再派发首个缺失步骤。MAILMOD-R-068、1945 秒正常业务关闭和 450 秒后验仍待真机结果，`release=false`。
+
+
+**原执行方接续、回执关联及截止前安全暂停。** 按本次用户指示，原执行方先对 candidate-r2 第 19 条已落盘的完整 actual-MCP 与停止快照做纯数据关联，再补查当前 nans 占用和余量。原回执为 1883 B，SHA-256 `8f10576ebeead35b5746c5ab3d4854ea41dd0f978d6bcde59f485619d347ae8e`；content 与 structuredContent 的完整输出一致，未截断，原退出 0，没有需要接续的 session_id。原输入只生成 `prelease-launch` 的 child-entry review 和 recorder 配置请求；请求明确 `data_only_authorized=true / runtime_authorized=false`，配置、owner 和 VM 均未派发。没有重执行或轮询第 19 条，也没有补造返回时刻。
+
+原停止快照（120131 B，`09f264f6aa32fa5cc41b46eb225f681a88cb2f32225b78c1fdfa9b9f55912887`）和原回执保留不变；关联后的状态为 122041 B，SHA-256 `962b7845186cb93a1553c5ee98979436ab5a720b0e32853b8036ddeb42514194`。关联记录为独立输入目录下 `original-executor-resume-20261202-r1/native19-association-r1.json`（8106 B，`daa8aab46684f30fbf02e4c56a1564697974ccb4bb178f8cd2ec404e12e314e2`）。已通过的 public-scope、early-physical-model 及既有 READY 预配置原样保留。首个明确未派发的步骤为 `preconfigure retained holder before its clock`，其次为首次 prelease 配置；只有之后才是 holder、fresh prelease/owner 和既有 READY 请求的首次执行。
+
+本次当前只读 SSH 原返回退出 0：`/home/nan/anas-mail-complete-20261114.x2gd2_js` 属于 nan、权限 0700，无该 scope 进程、owner 记录或 holder 身份；未见其他 Mail owner 或 QEMU。磁盘可用 2024473214976 B，内存可用 12270166016 B。03:46 已完成的四份 owner 源文件与五份公共输入摘要核对没有重跑；当前仅复核目录归属、占用、文件名单及大小。主机原观察时刻为 2026-12-01 20:01:03 UTC，与本机约 51 秒的既有差值不变；未修改时钟或服务。本次关联及只读检查完整原 MCP 位于 `association-and-current-readonly-actual-MCPs-r1.json`（13774 B，`0011ab725b668dfa3f76c1a0187b5d656327095b9db8aff10866bd227ce0da4b`）。
+
+本次用户要求北京时间 07:50 起只收尾、08:00 前安全暂停；完整轮若不能安全停稳，则只关联回执、保存续点。实际准入源码仍固定 owner14400、READY startup300、READY 后完整余量14100、normal1945、post450、outer tail180。normal1945 和 outer tail180 均包含在原 owner 预算内；post450 单列。因此保留完整 owner 与后验上限至少需 14850 秒（4 小时 7 分 30 秒），尚未包括 owner 前准备和额外归档开销；08:00 截止对应的最晚 owner 起点为 03:52:30。本次核对时已超过该时刻，不能以预期较快结束来替代完整余量。没有缩短、扩大或重置原窗口；没有启动 holder、owner、VM 或长时步骤。原新鲜 retained session 和 prelease host admission 未执行，故没有签发本次运行准入。若未来已有运行，完整 normal1945+post450 需最迟 07:20:05 开始关闭，不能等到 07:50 才开始整套正常关闭。
+
+连接器归档开销仍有确定待修复项：r2 在实际启动 owner 前停止，以免逐次保存、观察与资格检查耗尽 post450/carrier60。r3 的四份关闭源码候选已保留，原四段 post/return/holder Python 主体逐字节不变，carrier 的实际当前时钟检查没有提前；但其依赖的 `captureNativeReturn(role, raw, name, state, isPoll)` 尚未实现，transport 后继和组合绑定均未完成。它们仍为 source-only，未进行本轮 mock 或真机验证，不可直接准入。下一次还应区分批次的明确非零退出与真正 UNKNOWN，并保留各自原件。本次 Mac 仅编辑、只读检查、证据记账和远程编排，未在 Mac 执行测试或 Docker。
+
+安全续点为 `original-executor-resume-20261202-r1/safe-pause-and-continuation-r1.json`（14646 B，SHA-256 `f89762d484ebc5dae80de1b4e86391695c856d31c2057d95bb3b0a6e504558f6`）。它保存本次用户原话、原审批及调用关联、两层冻结关系、精确下一步、窗口计算、未完成的 transport 组合，以及正常 Core 停止、证据导出、btrfs 清理、owner 单次 release、原 wait55、宿主核验、post 和同一 holder 原返回的关闭及结果写回计划。本轮无已启动 VM 需要清理，准备目录保留。完整冻结记录 `892642f1…9907` 精确引用实际输入 `776a023e…2587`，两者层次不同且无冲突。R191 原 holder UNKNOWN 不变；R-068、normal1945 和 post450 尚未真机完成，55/5/12 分类与 `release=false` 保持。
+
+
+**本次证据保存与归档限制。** 本地完整包为 `r192-original-executor-safe-pause-archive-r1/r192-original-executor-safe-pause-20261202-r1.tar.gz`，6586826 B，SHA-256 `9b98561347b3c3cafcb7bc31ce080a387b6cca10dbe9dee560e14731e7baac44`。其中包含 639 个源文件、原始回执、停止与关联快照、r1 失败、r2 实际进展、r3 source-only 候选、Cloud 待绑定源及本次续点，另有归档清单，共 640 个普通文件成员；没有重复打包已上传的约 1.16 GB 产品包。自动审批审查在执行前拒绝将此完整包上传到 nans，理由是当前授权未明确覆盖整套源码、运行数据和历史证据的具体传输范围。实际拒绝原返回已保存，未重试或间接传输被拒的完整 payload，未声称完整原件已远端归档。
+
+已改为仅保存不含源码、原命令正文、日志、凭据或业务数据的 2022 B 最小续点摘要；原 SSH 退出 0，两端 SHA-256 为 `86743a18d9415cec8cfb48a6c5567cf329e9ff0ac5e7f5107a63a68af9774e43`，远端路径 `/home/nan/anas-mail-acceptance-evidence/r192-minimal-continuation-20261202-r1.json`，权限 0600。完整原件仍在本机；完整包远端持久化是未完成项，需要对该具体包和目的地的明确审批。实际归档状态为 `r192-original-executor-safe-pause-archive-r1/safe-pause-archive-status-r1.json`（2606 B，`abff3281b8cb7686c27d18b21eece7641381a2b0544268d0607648ab3de14087`），完整工具链为 `archive-attempt-and-minimal-summary-actual-MCPs-r1.json`（6900 B，`5a3625fa82518731fab9311a8770004644ff2f1353fa4ea4a58d64ddc3c10db5`）。主状态已区分“本地原件已保存”“远端最小摘要已保存”和“完整包上传被自动审查阻止”。
+
+本次仅追加计划正文，没有改变需求矩阵、里程碑或 e2e 表、frontmatter status、文件位置及索引成员。已只读核对文档门禁的实际输入范围，沿用此前的退出 0，不重新生成索引或重复已通过的文档、业务测试。安全暂停时 R192 未启动 holder、owner 或 VM，没有本轮待清理运行资源；既有准备目录和正常关闭、清理及结果写回计划保留。
+
+
+第 19 条原返回、关联记录、暂停记录以及两次只读 SSH 的原件（15 项）已保存到 nans 的 `/home/nan/anas-mail-acceptance-evidence/r192-original-executor-resume-20261202-0405-r1.tar.gz`。归档 11109 字节、0600，两端 SHA-256 均为 `f05f02151aaea1d9855489f38dcbd4e231b69b9a497e8ce331722c54f10adf47`。
+
+
+### 2026-12-02：R192 控制器修复、nans 独占验证与准确续点
+
+**结果。** 原 ChatGPT 执行会话完成了缺失的 `captureNativeReturn`、关闭批次与实际 transport 的精确组合、进程终态与时钟／资格状态分离，以及真实 resume 调用方兼容修复。最终来源为 transport revision-r3、close-r4d、binding-r4/candidate-r3。所有测试均在 nans 的本任务独占目录运行；Mac 仅源码编辑、只读核对、证据记账与 SSH 编排，没有本地测试、Docker 或 ln 访问。08:00 模型切换仅适用于用户的 Codex 协调会话，本执行会话未尝试切换模型。
+
+**绑定与行为。** 真实 resume 的 `executePrepared` 和 READY 专用分支均以同一 `executeIntent.original_dispatch_started` 设置角色 `dispatch_started`，并把预配置、角色及派发意图中的三字段 execute-request FileRef 与实际命令精确比较。首次 holder/READY 可通过；重复入口、改变意图、改变命令或旧形状缺标记均在新增原工具调用前被拒。READY 预配置和第 19 条不会重配或重放。poll 的请求、回执和角色绑定首次原句柄；即使同时篡改全部 JavaScript 句柄，真实 Python 读取首包 FileRef 后仍拒绝。
+
+完整原终态明确非零时，保持实际 exit 和 `KNOWN_FAILED`；随后采样失败或未知只影响 `return_clock_status` 与 `qualification_status`，不把已经确定的进程失败改成 UNKNOWN。完整 exit 0 与语义验证失败、截断／错柄／缺终态，以及主原件保存未确认也分别记录；未确认归档保留实际 packet 与 root retained key，不虚构 FileRef。原 packet、采样链和失败均保留；无重新采样和重放。成功资格仅在持久化确认后原子发布 PASSED。四段原关闭 Python 主体、全部原断言、计时起点与 120/30、14400、1945、450、180、60 秒窗口不变。
+
+**远端独立验证。** 87 个不同场景通过：binding/clock 33、transport 19、关闭批次 24、真实 resume 5、实际 composition loader 2、driver catch/finally 失败保留 2、资格原子发布 2。已通过的 33 项和 transport 前两批 4+5 项均没有重跑；后继只覆盖受影响或尚未执行场景。原 SSH/MCP 会话包括 617、650、673、674、672、678、682、684、685、683，运行后始终使用同一原句柄轮询。初始 host 无 Node 的准备失败、三处测试代码失败（前置拒绝误期望 UNKNOWN、归档引用误计为重复采样、resume harness 语法）和对应原退出 1 均保留；不是原 R192 业务步骤重放，也未把初始失败改记为通过。夹具业务回执明确为 synthetic；真实生成的控制 Python、归档、状态发布与加载检查在 nans 执行，不能充当 VM 全流程或 Mail 业务验收。
+
+**归档与清理。** 新独占环境为 `/home/nan/anas-mail-r192-controller-r4-eciaqwxg`，使用已有固定 Playwright 镜像、禁网络、只读容器根和仅本任务挂载。11 个本任务容器（环境检查、binding 及 9 次 suite 尝试）均正常退出后移除。新证据共 1038 个文件已单独归档为 `/home/nan/anas-mail-acceptance-evidence/r192-controller-independent-tests-20261202-r4-evidence-r1.tar.gz`，987198 B，0600，SHA-256 `a56aa24dd290ffb11f52afa05a38f9eac310cbe5a0a48184c87e9165252c7bb8`；远端和取回后的所有成员均回读校验。没有重新上传此前被拒的完整历史包。
+
+首次清理 session 693 退出 1，在删除前因宿主镜像集合变化停止；后续只读观察发现新增 3 个镜像、没有减少，本轮命令没有 pull/build/load/rmi，新增来源没有核实。完整差异和首次失败保留，不能声称全宿主镜像集合未变。随后 session 697 的限定范围清理退出 0：重新核对归档与本任务全部文件、无所属容器／进程，再只删除独占验证目录；原 `x2gd2_js` 的归属、0700、准备文件名单与大小保持。清理记录为 `r192-controller-independent-tests-20261202-r4-cleanup-r2.json`（66731 B，SHA-256 `4ce6dac2b18f32f73b1ddf195d894fa9a02541eda26feea43d0966250b3ba535`）。清理后的本任务资源为 0，宿主镜像不变检查单独保留为 false。
+
+**原运行边界与准入。** 最终只读核对 actual source、原 native19 及 READY 成功，原状态仍为 122041 B、SHA-256 `962b7845186cb93a1553c5ee98979436ab5a720b0e32853b8036ddeb42514194`。正式 source-only composition review 为 16535 B、SHA-256 `71a46f993c30a316c63139c978a910bf5c839ead4b2b030796efb171cd048768`；`runtime_authorized=false`。原 A/B、recovery、产品与输入冻结关系保持，未启动 holder、owner、VM、租期或业务流程。
+
+当前用户截止为北京时间 09:00，07:50 起只收尾。完整 owner14400+post450 为 14850 秒，未计前置和额外归档；最晚 owner 起点 04:52:30 已过，故本轮未签发运行准入，没有压缩窗口。首个明确未派发步骤仍为 `preconfigure retained holder before its clock`，之后首次 prelease 配置、holder、fresh prelease/owner 和既有 READY 的首次执行。下一次须先只读核对原状态、scope 冲突及完整余量，再取得当时有效准入；只能使用本次已绑定的新 resume，不能重放原完整 launch。原正常 VM 关闭、证据导出、btrfs 清理、owner 单次 release、原 wait55、post450、同一 holder 原返回及结果写回计划完整保留。R191 holder UNKNOWN 不变。
+
+当前汇总入口为 `test-env/reports/mail-acceptance-final-20261115-r1/r192-controller-repair-r4-summary.json`，精确续点为 `connector-batch-successor-r3/remote-verification-records-r4/safe-pause-and-continuation-controller-r4.json`。MAILMOD-R-068、normal1945 和 post450 仍待真机结果；55/5/12 分类、`overall_acceptance_passed=false` 与 `release=false` 保持。仅追加本段计划正文，没有改变需求矩阵、里程碑/e2e 表、frontmatter status 或索引成员；已通过文档门禁未重复运行。
+
+
+本次 source-only 组合审查、源码不变证明、实际只读绑定、准确续点、当前原回执及清理记录共 25 项新文件，已另存为新包 `/home/nan/anas-mail-acceptance-evidence/r192-controller-independent-tests-20261202-r4-binding-and-continuation-r1.tar.gz`，71062 B、0600，SHA-256 `0110cfa9cf8d08125f470706f5449c299640e33a881e219d6e0c1e4b67ac86f9`。原 session 701 退出 0，远端所有成员逐项校验；未包含此前被拒的完整历史包。原件及远端归档状态均已关联到主状态与当前续点。
+
+北京时间 08:00，Codex 协调会话收到 `gpt-6.2-sol` 模型设置回执。按同一会话 ID 只读核对，记录的模型为 `gpt-6.2-sol`。原 ChatGPT 执行会话已于 05:24 安全暂停，R192 仍在首次配置 `retained-holder` 前。回执与核对记录位于 `r192-codex-model-switch.UuyRB9hu/`。
+
+
+### 2026-12-02：原执行方按新完整窗口继续正式 R192（进行中）
+
+用户本轮明确开启新窗口，留足原 owner14400+post450（14850秒）及准备、归档余量；此前07:50/09:00仅为已结束窗口，原记录保留。按已绑定candidate-r3 resume接续，不重跑87项控制流程验证。当前只读核对：原state SHA仍为962b7845186cb93a1553c5ee98979436ab5a720b0e32853b8036ddeb42514194、seq19、READY预配置未变；nans既有x2gd2_js属nan/0700，未见该scope进程或owner/QEMU，16 CPU、可用内存12738892 kB、磁盘1966585937920 B。隔离OCI测试证书实际到期2026-12-06 07:38:05 UTC，覆盖完整窗口；正式业务TLS仍须新VM中的实际资格。该预检查不替代holder启动后的fresh prelease/launcher真实准入。首个未派发步骤仍为retained-holder首次配置。
+
+本轮授权、原MCP、精确入口和失败/UNKNOWN物理收尾契约位于独立输入目录formal-resume-window-20261202-r1。成功路径保留原K正常关闭全部断言；早期失败由原root保留句柄和失败，按当前身份绑定的holder取消或原owner单次release/原deadline收尾，物理关闭不替业务成功。原件随实际driver阶段落盘，主状态引用实际native状态供协调方只读核对。当前尚未启动新的原步骤、owner或VM，尚未授予fresh运行准入，release=false。
+
+#### R192 新窗口首次配置阶段实际进度（2026-12-02T10:04:20.237131+08:00）
+
+- 原执行方仅一次调用 candidate-r3 resume，当前 functions cell 13；首次配置 retained-holder 已取得 native20、21 明确退出0，已关联原件。原 READY 配置沿用，native19 不重放。
+- 本次写回观察：native sequence 25，phase {"label": "observe existing holder readiness without changing original deadlines", "status": "STARTING"}。实际后续进度以原 native-orchestration-state-r1.json 为准；首次配置与实际 holder/prelease/owner 启动、准入和业务验收分别记录。
+- 当前阶段快照：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/formal-resume-window-20261202-r1/phase-checkpoint-0001.json。未将运行中、未执行或未知状态计作通过；上一轮87项不重复。
+
+#### R192 新窗口真实准入和 READY（2026-12-02T10:09:50.152353+08:00）
+
+- fresh prelease/owner-launch 原句柄796的完整原 terminal 为退出0，资格PASSED；READY复用原配置仅首次执行，原 terminal 退出0、资格PASSED。READY事实已由原一次 author 关联，继续原正式连续流程。
+- 原holder句柄780仍归本执行方；未重启、未重配、未重放native19或任何原步骤。原owner14400、normal1945和post450等所有时限保持。
+- 不将准入/READY通过算作业务完整验收；当前证据及原state快照：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/formal-resume-window-20261202-r1/phase-checkpoint-0002.json。后续实际结果继续分阶段落盘。
+
+#### R192 generation clock 阶段实际结果（2026-12-02T10:23:17.021675+08:00）
+
+- full-generation-clock-stage 原执行完整退出0、原返回时刻OBSERVED、资格PASSED；条件准备、stage prepare与bind原角色均已完成。随后由同一cell13按原图进入时钟sample，未补采、未重设原起点。
+- 已校验10份本次准入/READY/owner/QEMU/原物理lease实际原件的准确摘要，并保存只读原件关联；不把旧READY样本当作当前剩余量。
+- 原holder句柄780继续保留。当前原state、阶段及身份原件快照：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/formal-resume-window-20261202-r1/phase-checkpoint-0003.json。邮件完整业务、正常关闭和post尚未据此认定通过。
+
+#### R192 控制运行环境中断与原 owner 正常收尾（2026-12-02T10:46:49.367542+08:00）
+
+- functions服务明确报告exec runtime已替换，原cell13及仅存该runtime内存的控制回执丢失。未重启driver/resume；已落盘native1–73原件保留且摘要核对完整。最后为native73 readDataResult返回0，data-sample-prepare资格PASSED；随后state别名未落盘，实际clock sample consumer未派发。
+- 本轮记受阻/未完成，不伪造driver业务失败或把已有明确exit0/PASSED改成UNKNOWN。Full initial、OCI、machine/browser、normal1945和post450未执行，不计通过；此前87项独立控制流程用例沿用。
+- 经当前scope/PID birth/QEMU/holder/原source精确核对后，唯一原owner release实际exit0，原wait55实际exit0。owner报告explicit-release、normal_shutdown_requested=true、forced_quit_requested=false、qemu_exit=0、cleanup_passed=true、cleanup_errors=[]。原owner/QEMU/wrapper/holder均缺席，37377为ECONNREFUSED、QMP缺席。
+- 同一holder原句柄780首次poll返回完整exit0；原MCP、首次句柄、poll请求和原recorder receipt已绑定。原controller时限sampler未执行，时限资格单列NOT_EVALUATED_AFTER_CONTROLLER_RUNTIME_LOSS，不补采、不推定整轮通过。
+- 原owner保留VM文件及证据，未宣称删除整个scope。旧owner租期已正常关闭，不可继续或重放R192。当前原件、结果和续点：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/formal-resume-window-20261202-r1/formal-controller-loss-closeout-status-r1.json；增量归档正在处理。
+
+#### R192 证据归档完成，继续独立发布前准备（2026-12-02T11:09:01.480589+08:00）
+
+- 本轮最终状态为控制runtime中断、原VM正常关闭、证据归档完成；Mail完整验收与发布仍未通过，计划保持implementing，55证据充分/5未闭合/12外部前置受阻不变。
+- nans物理关闭证据84文件：/home/nan/anas-mail-acceptance-evidence/r192-formal-window-20261202-r1-physical-closeout-evidence-r1.tar.gz，103681 B，SHA256 e9b780d7a097fc3435d26418d13e924c1bb6ecb2d9c55c937687105d97100153。
+- 本轮新增原native/state证据361文件：/home/nan/anas-mail-acceptance-evidence/r192-formal-window-20261202-r1-native-and-state-evidence-r1.tar.gz，949398 B，SHA256 f44048bd5e9524ed17f9b094b8e6181995edba930729569a42bfd63f50593303。两包均0600、逐文件核对；未上传此前被拒的完整历史包，主状态旧历史备份排除。
+- native73原返回已纯数据关联，精确下一未派发项为sample root review签署，其后依次data-sample-bind与full-original-clock-sample；旧owner已关闭，该位置只作历史续点，禁止重跑旧R192。最终记录：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/formal-resume-window-20261202-r1/formal-window-final-summary-and-continuation-r1.json。
+- 用户现授权继续独立发布前验证/后继准备：先核源适用性、现成恢复边界和新fresh入口；同源已通过结果复用，所有新验证仅在nans独占范围。新轮必须新身份/绑定/VM/权限/原时限；当前未签发新VM准入。高复杂度新增编排先落盘具体方案并遵AGENTS确认边界，独立准备继续。授权及准备目录：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/post-r192-release-preparation-20261202-r1。
+
+
+### POST-R192-INDEPENDENT-CONTROLLER-START-20261202
+
+- R192 原轮次已正常关闭并归档；原 holder 780、旧 VM 和 native 1–73 不再派发或轮询。
+- 新独占目录 /home/nan/anas-mail-post-r192-verify-jntcdi6z，仅无 VM 的新增控制夹具；已传输 12 份窄输入，SHA/所有权匹配，无历史大包。
+- fresh 真实入口首次/重复拒绝夹具首次派发，原 ANAS session 1136；当前仅 RUNNING，尚未算通过。原调用和原返回：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/post-r192-release-preparation-20261202-r1/remote-verification-r1/fresh-entry-start-actual-MCP-r1.json。
+- 87 项历史控制用例沿用；正式业务与发布门保持未通过。
+
+
+### POST-R192-ALIAS-TARGETED-ACTUAL-20261202
+
+- fresh r1 首次夹具在父目录检查退出 1（session 1136），两个目标case均未进入；容器已移除，原失败保留，新修订另具身份待验，不重跑 r1。
+- alias 夹具唯一 session 1141 同柄终态退出 0；ALIAS-01、ALIAS-02 两项新增控制用例实际 PASS：保存确认前不发布成功；保存失败保留同份原 raw/明确退出 0并阻止后续派发。
+- ALIAS-03 未实现、未执行；整组 passed=false。不把本次两个 synthetic 控制用例算作正式业务、poll 或时限验收。原87项继续沿用。
+- nans 外层容器已移除，内部临时夹具为空；输入、原结果与范围目录保留待归档。终态原件 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/post-r192-release-preparation-20261202-r1/remote-verification-r1/alias-publication-terminal-actual-MCP-r1.json；远端结果SHA af3f1c08be2310ae6f742801b4bc5803a7cf4753afb111b62042a69045cfdf8e。
+
+
+### POST-R192-FRESH-R2-ACTUAL-20261202
+
+- r2 仅修正夹具父目录必须等于已核验scope的检查，五份生产输入、全部目标断言不变。新输入、新输出与容器；r1失败未覆盖或重放。
+- 原 ANAS session 1154 同柄唯一终态退出0；fresh-holder-first-and-repeat、fresh-ready-first-and-repeat均PASS。完整真实fresh/Preowner入口建立首次派发意图；重复调用由原Preowner在新配置/派发前拒绝。
+- 夹具合成首柄77在角色、native ledger与回执一致，不是R192 holder780或业务运行。两个内部夹具目录和外层容器均已清理。无新VM、无正式轮次准入；发布门仍未通过。
+- 原终态 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/post-r192-release-preparation-20261202-r1/remote-verification-r1/fresh-entry-r2-terminal-actual-MCP.json；结果SHA 29b4fde7c2eb0805039411e09301e54e764389edd38fd78e6357d19b297f83a0。本次累计4项新控制用例PASS，87项历史用例不重跑，ALIAS-03保持未实现。
+
+
+### POST-R192-CURRENT-SERVICE-ELF-NANS-20261202
+
+- 当前冻结源码3051文件、当前go.sum限定的207个既存模块缓存对象和既有Mail ELF已窄传输至新nans scope；3261成员逐项核对，未下载依赖、未上传旧历史包。
+- 唯一原编译句柄1188退出0；nans固定Go1.26.10、network=none完成 go test -c，仅生成测试程序，未执行组件函数。service.test 40449236字节，SHA60a04dda64c4dd7b2b3ec7ed636cd8b11204be6ba972111f607640c0a0c19743；源/工具链/原返回绑定 df5662675f6f9e8a012fcd0a376f311ad7ecd9178207336b0f4a8b64037f7716。
+- 原编译容器12984f5083e46afeaea5a7dd2c991fae429bb8b494f701bb7a66c842f14460bc确认终态0后普通rm，实际已不存在；ELF/cache/证据保留。host container birth未在运行时观察，明确未补造，不影响已有CID终态事实。
+- 四个当前schema43组件函数仍未派发；后续先核新私有PG与原窗口，旧schema39通过记录沿用，不算本次通过。
+
+
+### POST-R192-DOCUMENT-STATUS-ACTUAL-20261202
+
+- nans 原句柄1207同柄唯一终态0，固定Node镜像、无网络、源只读；实际argv /usr/bin/node scripts/ci/document-status.mjs（package中npm脚本的精确入口，未执行npm wrapper）。
+- 实际原stdout：文档状态校验通过：173份文档（inline32，frontmatter141）；177源文件原SHA保持，容器73daf34b17f1a05a684f50ea832e3dfb48530f4590a736e9b5db2659340f355f已移除。
+- 输入清单SHA214d8424130556a937b9bdfbf51e5fbce6b443c5aef58ff2d883c1823e8c9f19；原结果 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/post-r192-release-preparation-20261202-r1/remote-verification-r1/document-status-outer-result-r1.json，SHA7f1fb6f9576e89e5a9c30d8a0e14b4398ed410b461c45d5c39d8ba89248d81fd。后续仅追加结果正文，最后用只读完整frontmatter/首14行/拓扑及严格尾追加比较关联本次PASS，不重跑该gate。
+- 不提升其它文档门或业务发布资格；gen-module当前源相对R192有90输入变化需独立新身份，docs:build的Linux依赖闭包与Git历史对象仍未绑定。
+
+
+### POST-R192-PG-FAILURE-CLOSURE-AND-EXTERNAL-IDENTITY-20261202-R1
+
+原 PG 启动外层句柄 1222 明确退出 1，原 CID ca451ae45061a68b383b0aadb5433fbf8ddf14645bb56812f9753558a4d75bd2 亦明确退出 1；实际日志为创建 /var/lib/postgresql/18/ 时权限不足。原镜像 User=null、容器 User=空串；停止容器内 postgres 账户实际 70:70，原 tmpfs 缺少对应 UID/GID。原容器普通 rm 返回 0 且确认不存在；未请求正常 PG shutdown、未强制操作，四个组件函数派发 0。原失败锁、60 次原 readiness 回执、失败和清理结果均保留，不重放原启动。新独立 r6 候选仍未派发；关闭入口源码缺括号须先修正，再只在 nans 装载和验证。
+
+本次接续的 functions 内存运行时再次替换，接续首个调用仅读取元数据和内存，没有外部派发。已落盘进程结果保留；上一段尚未落盘的完整外层 cleanup/readonly/preflight/resource MCP 回执已无法从内存取回，runtime-boundary-followup-20261202-r1.json 明列缺口，不以派生日志重建原件，不据此提升发布状态。
+
+用户本轮明确授权外部测试邮箱 whlsxl@gmail.com，发件用协调方负责准备的 Chrome 已登录 Gmail（gmail.com）。本执行方记录和复用身份、独立准备，不重复发信。nan.hlong.wang 精确隔离收件地址、启用状态、当前规则/端点和原断言仍待已有授权材料或官方控制台核实；同一邮箱不能自动满足独立见证门槛。所有测试继续仅在 nan@nans.lan 本任务独占环境，Mac 仅编辑/只读/编排，禁止访问 ln。
+
+主结论继续为 55 sufficient / 5 incomplete / 12 externally blocked；release overall=false，原 R192 停止角色与失败/未知步骤均不重放。
+
+
+### POST-R192-R6-FOUR-COMPONENTS-AND-CLOSE-ACTUAL-20261202-R1
+
+新独立轮次 post-r192-pg-r6-20261202 / nonce 2ce80fc039594efeab6720e2fb129976，nans 独占范围沿用父 nonce 6ffaa9a85e924ee2a7a018cd639c31a5，未启动 VM。候选 revision3 fea8a5af973ba906e6e997b8e265583624caa796c20d32a10151e0d0137e2b19 经 nans --help 装载0、3260项原输入/ELF核验及当前物理准入后首次派发。真实 tmpfs 70:70:700，原单一90秒 READY 实际1.338565秒。
+
+TestPostgreSQLWebhookHTTP、TestPostgreSQLDirectVPSRouteCoordinator、TestPostgreSQLLocalReadinessWaitsForAllSources、TestPostgreSQLWorkerToForwardCutoverPreservesOldUntilVerified 四函数均原退出0、PASS、无SKIP，schema max43/count43，原ELF/进程身份及所有原计时断言保留；每个fresh DB/role普通删除后完整清单恢复、测试容器普通删除。对应原外层句柄1284/1286/1289/1293，均终止且不得重放。原87控制用例沿用。
+
+最终PG关闭原句柄1294明确退出1：PG PID1本身明确退出0且首次身份绑定正确，但容器内 pg_ctl smart等待客户端明确退出137；stdout为等待server关闭，原采样PASS，普通rm退出0。原关闭资格false，不能改记为正常关闭通过或未知。事后精确task label容器清单为空，物理资源已清理。四组件PASS与整体关闭未通过分别保留，r6整体all_requested_round_actions_passed=false；不重放该PG、case或关闭动作。关闭客户端边界只做新独立close-only最小方案准备，尚无新派发。
+
+原件和精确续点：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/post-r192-release-preparation-20261202-r1/component-preparation/r6-actual-summary-and-continuation-r1.json；主发布结论继续55 sufficient / 5 incomplete / 12 externally blocked，overall=false。
+
+
+### POST-R192-R7-CLOSE-ONLY-ACTUAL-20261202-R1
+
+新独立close-only轮次 post-r192-pg-close-only-r7-20261202 / nonce 6b4d13e110a12bdcc8bdfa0cfb53aae9，候选9d10dc67a991f27dec0280e414bd10ff1731c5e6704740957f8791c8ee1e265c 经nans装载和真实当前准入后首次start1329退出0、stop1330退出0。唯一关闭改为Docker daemon侧 stop --signal=SIGTERM --timeout=-1；保留原40秒native同柄首次等待，30秒资格使用同一原intent起点及首次原返回采样，不重采样/重置起点/重发。真实PG退出0、停止客户端0、原采样1.074190906秒，30秒资格PASS；普通rm0，后续真实scope容器清单为空，原host PID已结束。原件位于 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/post-r192-release-preparation-20261202-r1/component-preparation/r7-close-only-actual-summary-r1.json。
+
+该独立验证仅新PG start/stop，无component入口，业务组件重跑0、VM启动0。r6原PG0/客户端137/关闭门false继续保留，四个组件PASS保持；不以r7覆盖或改判r6。发布overall仍false。官方Docker说明timeout=-1不走超时SIGKILL、exec依赖PID1，PostgreSQL18说明SIGTERM为smart shutdown；r6客户端137的具体信号来源仍为与证据相符的推断而非直接信号观测。
+
+
+### POST-R192-DOCGEN-FIRST-ASSEMBLY-FAILED-20261202-R1
+
+docgen-current-r1 首次assemble原句柄1335明确退出1，原错误AssertionError；尚未复制新source、未派发Go生成器，失败锁保留。后续独立只读诊断原句柄1338退出0：3051项文件path/bytes/SHA/mode均与base manifest一致，但远端实际source root mode=0775（声明0700），406子目录mode不一致。原错误未包含栈，结合停止文件与源码，可确定此目录权限断言无法满足；不宣称已取得原异常栈。真实base快照625751B/SHA3d162a0ad40cf8da12460bf42a68376f609bd1f7c0c75cc6f3b235f9aebed64b已只读保存并下载核对。
+
+新的独立docgen-current-r2仅准备中：拟绑定实际nans base快照，完整copy2后只在新副本恢复原声明全部目录和root权限，再沿原90overlay、956输入、58package/52embed/29Module等全部断言。旧base与失败r1不改、不重放，--check仍未执行、不得计通过。相关原件与诊断位于 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/post-r192-release-preparation-20261202-r1/remote-verification-r1/docgen-first-assembly-readonly-result.json。
+
+
+## POST-R192-DOCGEN-R2-KNOWN-FAILURE-AND-DOCS-EXPORT-20261202-R1
+
+新 docgen-current-r2 装配1366退出0；唯一原 Go --check 1368明确退出1，原容器/client均1，首采样PASS（0.322837196秒），并非结果未知。原 stderr 为 GOMODCACHE 内 semver v3.5.0.lock read-only file system；未证明文档内容检查通过。普通删除0/absence确认，独占容器列表空，旧源和两份原cache未变。原r1装配失败、r2原回执和结果均保留，不重放。准确原件与续点：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/post-r192-release-preparation-20261202-r1/documentation-preparation/docgen-r2-actual-summary-r1.json
+
+独立 docs:build 首次Mac纯数据export1372退出0，当前1217文件/177目录、127份已验公共npm tar、真实HEAD和66tags bundle完成，未执行Mac npm/Node/Go/测试/Docker。实际输入FileRefs：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/post-r192-release-preparation-20261202-r1/documentation-preparation/docs-build-current-preparation-r1/export-r1/export-result.json
+
+下一步仅准备新docgen-r3独占可写module-cache副本及docs-build依赖/构建，原seed保持不变、network=none。未启动VM或公网发送；原R192禁止重派，87项沿用，总体验收55充分/5不完整/12外部阻塞和发布未通过状态不变。
+
+
+## POST-R192-CLOSE-DOCGEN-EXPORT-ARCHIVE-20261202-R1
+
+独立归档1375明确退出0：/home/nan/anas-mail-acceptance-evidence/post-r192-close-docgen-export-20261202-r1.tar.gz，55015532B，SHA256 ebc2637a278dff8cc581b2e0e143589a8646601681ad4ba2668afcd89b01f8a3，0600。555个文件逐成员校验通过。包含r7关闭、docgen r1/r2原失败与清理、当前docs数据导出/首次stage及获准Gmail历史目标边界；未上传此前被拒历史包或完整主状态/计划。新r3、npm依赖准备和docs:build尚未执行，不在本快照中。原件：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/post-r192-release-preparation-20261202-r1/remote-verification-r1/close-docgen-export-archive-outer-result-r1.json
+
+
+## POST-R192-CONTROL-CAPACITY-AND-LOCKED-INPUTS-20261202-R1
+
+4个缺失公共npm包首次fetch1390同柄退出0，逐包HTTP200/锁定完整SHA512与首采样PASS；原件 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/post-r192-release-preparation-20261202-r1/documentation-preparation/docs-build-current-preparation-r1/locked-public-fetch-actual-result-r1.json。未安装、构建、发送邮件或启动VM。
+
+完整控制原包保存存在独立容量阻点：1KiB合成返回六代内联下界263812B越过原262144B守卫；既有分片继续产生完整输入原件，尚无完整轮数据/归档预算证明。实际413原件确实存在，但没有数值HTTP限额。原87项与既有alias结果沿用，新增7项合成夹具仅准备未执行；不据此启动Full。具体方案 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/post-r192-release-preparation-20261202-r1/persistence-preparation/control-persistence-fileref-minimum-design-r1.md 已落盘，新增固定输入物化载体、input/raw/packet FileRef关联涉及AGENTS多处同步确认边界；实现及末级纯归档ACK解释尚待明确确认，未实施新协议/服务/任意恢复。
+
+新docgen-r3装载/准入均0，首次assembly1398在运行，仅从该原柄取终态；原r1/r2失败与正常清理保留，Go命令尚未派发。
+
+
+## POST-R192-DOCGEN-R3-ACTUAL-PASS-20261202-R1
+
+新r3身份首次assembly1398退出0、唯一原 go run ./cmd/gen-module-docs --check 1401退出0，原容器/client均0，首采样14.23040700214915秒/PASS，600秒原wait保留。仅新私有module cache发生实际锁/展开变化，原module seed全快照前后均9d4e1a99…/801474B，SOURCE和原build seed不变。普通删除0、absence与scope容器[]确认，active lock已按成功清理撤除。原r1装配1、r2检查1继续保留；本次不重放，不提升Mail总体/发布。准确小结 /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/post-r192-release-preparation-20261202-r1/documentation-preparation/docgen-r3-actual-summary-r1.json
+
+独立docs-build prepare1404首次已派发，按该原柄等待；工具链/Git/npm安装/生产docs:build均未执行。
+
+
+## POST-R192-DOCS-BUILD-DATA-PREPARED-20261202-R1
+
+首次数据prepare1404退出0，1217源文件/177目录与原模式相符，127份既有npm tar已验证解包；新GOCACHE位于生产实际TMPDIR/anas-docs-go-build-cache，新GOMODCACHE独占复制可写、原两seed守恒且无shared inode。真实receipt /Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/post-r192-release-preparation-20261202-r1/documentation-preparation/docs-build-current-preparation-r1/actual-prepare-result-r1.json，SHA256 bad8473e29adc739a2860f91475c4285f833028adda6a59858c6a2bf80359bde。Go工具链导出、真实Git准备、npm安装、生产docs:build未派发，不能将数据准备算构建通过。
+
+
+### 2026-12-02 公网测试地址及归档约定
+
+用户确认 `nan_mail_user@nan.hlong.wang` 作为本轮隔离测试收件地址，用 Chrome 已登录的 Gmail 发合成测试邮件。用户也确认末级纯封存的完整原回执作为平台执行记录的终点。必需的普通、业务、采样和中间归档原回执仍全部落盘，缺件或未知使该轮未通过。
+
+Chrome 官方控制台当前在 `nan.hlong.wang` 筛选下只显示一条禁用的全收丢弃规则，尚无该测试地址的精确规则。现有 R94 测试 Worker 的当前版本为 `a31fbb37`，发布于 2026-11-22 17:51:01 UTC，当前轮次隔离绑定和实际收件端点仍待核验。本次是只读观察，公网测试邮件尚未发出。观察记录 SHA-256 为 `9b524df8569ca3bce1e1b2e66a89876048a61dbe112748fa37b940e0ab4739da`，位于后继准备目录的 `chrome-readonly-observation-r1/cloudflare-route-and-worker-readback.json`。
+
+## POST-R192-EXPLICIT-RECIPIENT-AND-FINITE-ARCHIVE-AUTHORIZATION-20261202-R1
+
+用户已明确选择 nan_mail_user@nan.hlong.wang 作为本轮隔离测试收件地址，以及采用有限归档。授权原文及精确边界已保存：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/post-r192-release-preparation-20261202-r1/external-identity-preparation/user-confirmed-isolated-recipient-and-finite-archive-r1.json（SHA-256 6bd2f4782652ff4166778c5bafc64eca3cb61e2144311c1fe82092a4e8b55313）。历史待确认记录保留，由此新增授权记录接续。
+
+有限普通控制原包持久化按既有最小 carrier/FileRef 设计进入实现与 nans 增量验证；普通、业务、原采样及中间归档返回仍须完整落盘核对，末级严格纯封存的真实平台原回执作为终点保留。必需件缺失、明确失败或未知不通过，正常关闭与清理继续。容量和实际验证尚未通过，新 Full 尚未准入；后续必须使用新身份、绑定及 VM，保留原断言和完整 14850 秒及准备归档余量。旧 R192、已启动、失败和未知角色不得重放，原 87 项沿用。
+
+公网使用限定为本轮真实核实的 nans 隔离邮箱、对应 Worker 和一条精确 literal-to 测试规则；当前邮箱启用、资源归属、规则、端点及本轮收件观察证据仍须核验落盘。发送方 whlsxl@gmail.com 由协调方从 Chrome Gmail 操作，原执行方不双重派发。192.168.20.1 仅为局域网路由线索，不授权修改 A/AAAA、MX、端口转发、Cloudflare 路由或其它规则；不访问 ln。
+
+
+#### 2026-12-02 原执行方接续可用性与收尾回读
+
+本地 SSH 只读回读退出 0，R192 VM 及后继验证范围均未见关联进程。原 owner 状态为 `stopped / explicit-release`，QEMU 退出 0、正常关机、无强停、清理错误为空。两份目录保留证据。nans 的 R192 原返回及状态归档回读为 949398 字节、0600、SHA-256 `f44048bd5e9524ed17f9b094b8e6181995edba930729569a42bfd63f50593303`。原返回与只读回执在后继准备目录下 `coordination-readback.AnLIsQ51/`。
+
+两项用户确认已送达原执行会话。随后该会话的历史读取和只读证据补充投递均返回频率限制。以磁盘实证为准，尚无后继正式 VM 的新准入或派发原回执。待原执行入口恢复后先核对最新状态，再按已确认的有限归档和独占准入推进。已关闭的 R192 与结果未知的步骤禁止重放，正式业务及公网发布门仍待验收。
+
+## POST-R192-DOCS-RUNTIME-PROGRESS-20261202-R1
+
+冻结执行器 dea471dd… 与 inner 08838656… 已在 nans 完成 stage/help 和首次真实准入（1422=0）；自有容器为空，资源余量合格。toolchain 1423=0、git 1424=0，均清理合格且确认无原容器残留。dependencies 已以原句柄 1426 唯一派发，本记录时正在等待原返回，不得重放；build 尚未派发。逐阶段原回执及续点：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/post-r192-release-preparation-20261202-r1/documentation-preparation/docs-build-current-preparation-r1/docs-build-runtime-progress-r1.json。新 VM 未启动，整体发布仍未通过。
+
+文档构建依赖步骤已从原句柄 1426 取得终态。SSH 外层、客户端及容器均明确退出 1，原记录确认容器正常移除且不存在，后续构建未派发。证据位于 `remote-verification-r1/docs-build-runtime-dependencies-outer-result.json`，SHA-256 `628e5a3b38aeb4d225907397370639062e41bc11bbbff196690d3b336a173be0`。

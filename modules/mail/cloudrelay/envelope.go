@@ -9,6 +9,7 @@ import (
 
 	"github.com/anas-project/ANAS/modules/mail/dms"
 	"github.com/anas-project/ANAS/modules/mail/ingress"
+	"github.com/anas-project/ANAS/modules/mail/sourceproof"
 	"golang.org/x/sys/unix"
 )
 
@@ -29,6 +30,7 @@ type EnvelopeReservation struct {
 	SHA256       string              `json:"sha256"`
 	Bytes        int64               `json:"bytes"`
 	ReceivedAt   time.Time           `json:"received_at"`
+	Retirement   *retirementDecision `json:"retirement,omitempty"`
 	Recipients   []EnvelopeRecipient `json:"recipients"`
 }
 type EnvelopeRecipient struct {
@@ -37,6 +39,7 @@ type EnvelopeRecipient struct {
 	Sequence  int64                   `json:"sequence"`
 	Delivery  *ingress.SourceDelivery `json:"delivery,omitempty"`
 	Notice    *sourceNotice           `json:"notice,omitempty"`
+	Origin    *sourceproof.Origin     `json:"origin,omitempty"`
 }
 
 func normalizeEnvelope(id, from, digest string, size int64, recipients []string) ([]string, error) {
@@ -56,6 +59,40 @@ func normalizeEnvelope(id, from, digest string, size int64, recipients []string)
 // reserveLocked only modifies a private copy of the ledger. Its caller must
 // durably write that state under the same lock before treating it as committed.
 func (l *RouteLedger) reserveLocked(disk routeDisk, id, from, digest string, size int64, addresses []string) (routeDisk, EnvelopeReservation, bool, error) {
+	return l.reserveWithOriginLocked(disk, id, from, digest, size, addresses, nil, nil)
+}
+
+func (l *RouteLedger) reserveWithOriginLocked(disk routeDisk, id, from, digest string, size int64, addresses []string, entry *smtpOriginEntry, expected []ingress.RouteBinding) (routeDisk, EnvelopeReservation, bool, error) {
+	if entry != nil && !entry.valid(id) {
+		return routeDisk{}, EnvelopeReservation{}, false, ErrConfiguration
+	}
+	var pins map[string]ingress.RouteBinding
+	if expected != nil {
+		if len(expected) == 0 || len(expected) != len(addresses) {
+			return routeDisk{}, EnvelopeReservation{}, false, ErrEnvelopeConflict
+		}
+		history := make(map[string]ingress.RouteBinding, len(disk.State.Bindings))
+		for _, binding := range disk.State.Bindings {
+			history[binding.ID] = binding
+		}
+		pins = make(map[string]ingress.RouteBinding, len(expected))
+		for _, binding := range expected {
+			address := l.smtpAddress(binding.Route)
+			known, ok := history[binding.ID]
+			if !ok || binding.ClosedSequence != nil || known.Route != binding.Route || known.FirstSequence != binding.FirstSequence {
+				return routeDisk{}, EnvelopeReservation{}, false, ErrEnvelopeConflict
+			}
+			if _, duplicate := pins[address]; duplicate {
+				return routeDisk{}, EnvelopeReservation{}, false, ErrEnvelopeConflict
+			}
+			pins[address] = binding
+		}
+		for _, address := range addresses {
+			if _, ok := pins[address]; !ok {
+				return routeDisk{}, EnvelopeReservation{}, false, ErrEnvelopeConflict
+			}
+		}
+	}
 	for _, retired := range disk.Tombstones {
 		if retired == id {
 			return routeDisk{}, EnvelopeReservation{}, false, ErrEnvelopeExpired
@@ -73,13 +110,20 @@ func (l *RouteLedger) reserveLocked(disk routeDisk, id, from, digest string, siz
 		}
 		targets := make([]string, 0, len(existing.Recipients))
 		for _, recipient := range existing.Recipients {
-			targets = append(targets, l.smtpAddress(recipient.Route))
+			address := l.smtpAddress(recipient.Route)
+			if pins != nil && (recipient.BindingID != pins[address].ID || recipient.Route != pins[address].Route) {
+				return routeDisk{}, EnvelopeReservation{}, false, ErrEnvelopeConflict
+			}
+			targets = append(targets, address)
 		}
 		sort.Strings(targets)
 		for i, target := range targets {
 			if target != addresses[i] {
 				return routeDisk{}, EnvelopeReservation{}, false, ErrEnvelopeConflict
 			}
+		}
+		if entry != nil && !entry.matches(existing) {
+			return routeDisk{}, EnvelopeReservation{}, false, ErrEnvelopeConflict
 		}
 		return disk, existing, true, nil
 	}
@@ -98,14 +142,23 @@ func (l *RouteLedger) reserveLocked(disk routeDisk, id, from, digest string, siz
 			active[l.smtpAddress(binding.Route)] = binding
 		}
 	}
-	reservation := EnvelopeReservation{ID: id, State: "pending", EnvelopeFrom: from, SHA256: digest, Bytes: size, ReceivedAt: time.Now().UTC(), Recipients: make([]EnvelopeRecipient, 0, len(addresses))}
+	// Validate the entire RCPT set under the ledger lock before reserving any
+	// sequence. A changed owner or closed binding must retry as a new SMTP
+	// transaction; already reserved messages keep their original binding above.
 	for _, address := range addresses {
 		binding, ok := active[address]
-		if !ok {
+		if !ok || pins != nil && binding != pins[address] {
 			return routeDisk{}, EnvelopeReservation{}, false, ErrEnvelopeRecipient
 		}
+	}
+	reservation := EnvelopeReservation{ID: id, State: "pending", EnvelopeFrom: from, SHA256: digest, Bytes: size, ReceivedAt: time.Now().UTC(), Recipients: make([]EnvelopeRecipient, 0, len(addresses))}
+	for _, address := range addresses {
+		binding := active[address]
 		disk.State.Sequence++
 		recipient := EnvelopeRecipient{Route: binding.Route, BindingID: binding.ID, Sequence: disk.State.Sequence}
+		if entry != nil {
+			recipient.Origin = entry.origin(disk.State.Revision, disk.State.Fingerprint, binding.ID)
+		}
 		if !l.validEnvelopeRecipient(reservation, recipient) {
 			return routeDisk{}, EnvelopeReservation{}, false, ErrConfiguration
 		}
@@ -154,6 +207,9 @@ func (l *RouteLedger) validEnvelopeRecipient(e EnvelopeReservation, r EnvelopeRe
 	if r.Sequence <= 0 || r.Sequence >= routeMaxInteger || !l.allowed(r.Route) {
 		return false
 	}
+	if r.Origin != nil && (r.Origin.Kind != sourceproof.RelaySMTPKind || r.Origin.EventID != e.ID || r.Origin.ValidateBinding(r.BindingID, e.ReceivedAt) != nil) {
+		return false
+	}
 	// Match the eventual DMS intake format; the message ID is deterministic
 	// for this reservation and distinct for each SMTP envelope recipient.
 	m := l.envelopeMetadata(e, r)
@@ -187,6 +243,12 @@ func (l *RouteLedger) validDisk(disk routeDisk) bool {
 		if !identifier.MatchString(reservation.ID) || ids[reservation.ID] || reservation.State != "pending" && reservation.State != "ready" && reservation.State != "purging" || !secretValue.MatchString(reservation.SHA256) || reservation.Bytes < 1 || reservation.Bytes > dms.IntakeMaxBytes || reservation.ReceivedAt.IsZero() || len(reservation.Recipients) < 1 || len(reservation.Recipients) > 100 {
 			return false
 		}
+		if decision := reservation.Retirement; decision != nil {
+			last, delivered := allDelivered(reservation)
+			if reservation.State != "purging" || !delivered || !decision.valid() || decision.OccurredAt.Before(last) {
+				return false
+			}
+		}
 		if reservation.State == "pending" {
 			pending++
 			if pending > 64 {
@@ -198,6 +260,9 @@ func (l *RouteLedger) validDisk(disk routeDisk) bool {
 		for _, recipient := range reservation.Recipients {
 			binding, ok := bindings[recipient.BindingID]
 			if !ok || binding.Route != recipient.Route || !l.validEnvelopeRecipient(reservation, recipient) || recipient.Route.Address <= previous || sequences[recipient.Sequence] || recipient.Sequence < binding.FirstSequence || recipient.Sequence > disk.State.Sequence || binding.ClosedSequence != nil && recipient.Sequence > *binding.ClosedSequence {
+				return false
+			}
+			if recipient.Origin != nil && recipient.Origin.RouteRevision > disk.State.Revision {
 				return false
 			}
 			if d := recipient.Delivery; d != nil {

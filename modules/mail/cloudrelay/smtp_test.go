@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/smtp"
 	"net/textproto"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -97,9 +98,31 @@ func TestSMTPBoundaryCandidate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// RCPT succeeded for the former binding, but the message is accepted only
-	// after DATA and must use the binding serialized with the durable write.
+	// RCPT fixes the former binding. Changing its owner before DATA must
+	// reject this transaction instead of redirecting it to the new owner.
 	if _, err = ledger.Replace(1, routeOp2, []ingress.Route{routeFixture("alice@example.test"), newRoute}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = io.WriteString(writer, body); err != nil {
+		t.Fatal(err)
+	}
+	err = writer.Close()
+	var smtpErr *textproto.Error
+	if !errors.As(err, &smtpErr) || smtpErr.Code != 451 {
+		t.Fatalf("changed binding must retry: %v", err)
+	}
+	disk, err = ledger.locked(func(_ int, d routeDisk) (routeDisk, error) { return d, nil })
+	if err != nil || len(disk.Reservations) != 1 || disk.Reservations[0].Recipients[0].Route != routeFixture("alias@example.test") {
+		t.Fatalf("rejected transfer changed original reservation: %+v %v", disk.Reservations, err)
+	}
+	if err = client.Mail(""); err != nil {
+		t.Fatal(err)
+	}
+	if err = client.Rcpt("alias@example.test"); err != nil {
+		t.Fatal(err)
+	}
+	writer, err = client.Data()
+	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err = io.WriteString(writer, body); err != nil {
@@ -109,8 +132,8 @@ func TestSMTPBoundaryCandidate(t *testing.T) {
 		t.Fatal(err)
 	}
 	disk, err = ledger.locked(func(_ int, d routeDisk) (routeDisk, error) { return d, nil })
-	if err != nil || len(disk.Reservations) != 2 || disk.Reservations[0].Recipients[0].Route == disk.Reservations[1].Recipients[0].Route || disk.Reservations[1].Recipients[0].Route != newRoute {
-		t.Fatalf("transfer boundary: %+v %v", disk.Reservations, err)
+	if err != nil || len(disk.Reservations) != 2 || disk.Reservations[1].Recipients[0].Route != newRoute {
+		t.Fatalf("fresh RCPT did not select the new owner: %+v %v", disk.Reservations, err)
 	}
 	if err = client.Mail("sender@example.net"); err != nil {
 		t.Fatal(err)
@@ -140,7 +163,6 @@ func TestSMTPBoundaryCandidate(t *testing.T) {
 	}
 	err = writer.Close()
 	unix.Flock(lock, unix.LOCK_UN)
-	var smtpErr *textproto.Error
 	if !errors.As(err, &smtpErr) || smtpErr.Code != 451 || strings.Contains(err.Error(), "sender@example.net") {
 		t.Fatalf("storage failure must be temporary and private: %v", err)
 	}
@@ -181,7 +203,10 @@ func (r failingSMTPReader) Read([]byte) (int, error) { return 0, r.err }
 
 func TestSMTPDataReadErrorsDoNotStore(t *testing.T) {
 	ledger, store, _ := originalFixture(t, routeMax+1000)
-	s := &smtpSession{store: store, recipients: []string{"alice@example.test"}}
+	s := &smtpSession{store: store}
+	if err := s.Rcpt("alice@example.test", nil); err != nil {
+		t.Fatal(err)
+	}
 	if err := s.Data(failingSMTPReader{serversmtp.ErrDataTooLarge}); err != smtpOversize {
 		t.Fatalf("oversized message: %v", err)
 	}
@@ -191,5 +216,129 @@ func TestSMTPDataReadErrorsDoNotStore(t *testing.T) {
 	disk, err := ledger.locked(func(_ int, d routeDisk) (routeDisk, error) { return d, nil })
 	if err != nil || len(disk.Reservations) != 0 {
 		t.Fatalf("failed reads stored data: %v", err)
+	}
+}
+
+// TestSMTPRecipientBindingIsolation covers the RCPT-to-DATA ownership window.
+// It is an SMTP boundary regression, not a complete address-transfer proof.
+func TestSMTPRecipientBindingIsolation(t *testing.T) {
+	for _, withOrigin := range []bool{false, true} {
+		name := "without-entry-capability"
+		if withOrigin {
+			name = "with-entry-capability"
+		}
+		t.Run(name, func(t *testing.T) {
+			ledger, store, _ := originalFixture(t, routeMax+10000)
+			session, err := (smtpBackend{store: store}).NewSession(nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			s := session.(*smtpSession)
+			if withOrigin {
+				// Exercise the private-capability branch. The socket entry itself
+				// is covered by TestSMTPBoundaryCandidate.
+				s.entry = realSMTPEntry
+			}
+			addresses := []string{"alice@example.test", "alias@example.test"}
+			body := []byte("From: sender@example.net\r\n\r\nbinding boundary\r\n")
+			begin := func() []ingress.RouteBinding {
+				t.Helper()
+				if err := s.Mail("", nil); err != nil {
+					t.Fatal(err)
+				}
+				for _, address := range addresses {
+					if err := s.Rcpt(address, nil); err != nil {
+						t.Fatal(err)
+					}
+				}
+				return append([]ingress.RouteBinding(nil), s.recipients...)
+			}
+			read := func() routeDisk {
+				t.Helper()
+				disk, err := ledger.locked(func(_ int, d routeDisk) (routeDisk, error) { return d, nil })
+				if err != nil {
+					t.Fatal(err)
+				}
+				return disk
+			}
+			originalPins := begin()
+			if err = s.Rcpt(addresses[0], nil); err != nil || len(s.recipients) != 2 {
+				t.Fatalf("duplicate RCPT: %v", err)
+			}
+			if err = s.Data(strings.NewReader(string(body))); err != nil {
+				t.Fatalf("unchanged bindings: %v", err)
+			}
+			first := read()
+			if len(first.Reservations) != 1 || len(first.Reservations[0].Recipients) != 2 {
+				t.Fatalf("normal recipients: %+v", first.Reservations)
+			}
+			accepted := first.Reservations[0]
+			for _, recipient := range accepted.Recipients {
+				if recipient.Route != routeFixture(recipient.Route.Address) || (recipient.Origin != nil) != withOrigin {
+					t.Fatalf("normal recipient changed: %+v", recipient)
+				}
+			}
+			var entry *smtpOriginEntry
+			if withOrigin {
+				origin := accepted.Recipients[0].Origin
+				entry = &smtpOriginEntry{capability: realSMTPEntry, eventID: accepted.ID, observedAt: origin.ObservedAt}
+			}
+			begin()
+			changed := routeFixture(addresses[0])
+			changed.MailboxID, changed.OwnerAnchor, changed.ClaimVersion = routeOp3, routeOp2, routeOp1
+			if _, err = ledger.Replace(1, routeOp2, []ingress.Route{changed, routeFixture(addresses[1])}); err != nil {
+				t.Fatal(err)
+			}
+			if err = s.Rcpt(addresses[0], nil); err != nil || !reflect.DeepEqual(s.recipients, originalPins) {
+				t.Fatalf("duplicate RCPT refreshed the owner: %v", err)
+			}
+			if err = s.Data(strings.NewReader(string(body))); err != smtpTemporary {
+				t.Fatalf("changed binding must fail temporarily: %v", err)
+			}
+			current := read()
+			if current.State.Sequence != first.State.Sequence || !reflect.DeepEqual(current.Reservations, first.Reservations) {
+				t.Fatal("a rejected multi-recipient DATA changed reservations or sequence")
+			}
+			// An existing reservation may still resume its original closed binding.
+			replayed, err := store.storeWithBindingsCheckpoint(accepted.ID, "", addresses, body, entry, originalPins, nil)
+			if err != nil || !reflect.DeepEqual(replayed, accepted) {
+				t.Fatalf("original pinned replay changed: %v", err)
+			}
+			replayed, err = store.Store(accepted.ID, "", addresses, body)
+			if err != nil || !reflect.DeepEqual(replayed, accepted) {
+				t.Fatalf("ordinary Store replay changed: %v", err)
+			}
+			newPins := begin()
+			if _, err = store.storeWithBindingsCheckpoint(accepted.ID, "", addresses, body, entry, newPins, nil); !errors.Is(err, ErrEnvelopeConflict) {
+				t.Fatalf("existing reservation accepted the new owner's pin: %v", err)
+			}
+			if err = s.Data(strings.NewReader(string(body))); err != nil {
+				t.Fatalf("fresh RCPT after transfer: %v", err)
+			}
+			current = read()
+			if len(current.Reservations) != 2 || len(current.Reservations[1].Recipients) != 2 {
+				t.Fatalf("fresh transaction: %+v", current.Reservations)
+			}
+			for _, recipient := range current.Reservations[1].Recipients {
+				expected := routeFixture(recipient.Route.Address)
+				if recipient.Route.Address == changed.Address {
+					expected = changed
+				}
+				if recipient.Route != expected {
+					t.Fatalf("fresh transaction selected another owner: %+v", recipient)
+				}
+			}
+			begin()
+			if _, err = ledger.Replace(2, routeOp3, []ingress.Route{routeFixture(addresses[1])}); err != nil {
+				t.Fatal(err)
+			}
+			if err = s.Data(strings.NewReader(string(body))); err != smtpTemporary {
+				t.Fatalf("closed binding must fail temporarily: %v", err)
+			}
+			closed := read()
+			if closed.State.Sequence != current.State.Sequence || !reflect.DeepEqual(closed.Reservations, current.Reservations) {
+				t.Fatal("closed recipient partially accepted a multi-recipient transaction")
+			}
+		})
 	}
 }

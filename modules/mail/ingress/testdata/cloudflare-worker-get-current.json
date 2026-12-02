@@ -1,0 +1,46 @@
+{
+  "result": {
+    "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "name": "anas-source",
+    "tags": [],
+    "observability": {
+      "enabled": false,
+      "head_sampling_rate": 1,
+      "redact_query_string": false,
+      "logs": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "invocation_logs": true,
+        "persist": true,
+        "destinations": []
+      },
+      "traces": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "persist": true,
+        "destinations": []
+      }
+    },
+    "logpush": false,
+    "created_on": "2026-11-22T17:50:55.307143Z",
+    "updated_on": "2026-11-22T17:51:22.492729Z",
+    "deployed_on": "2026-11-22T17:51:01.708218Z",
+    "references": {
+      "workers": [],
+      "domains": [],
+      "dispatch_namespace_outbounds": [],
+      "durable_objects": [],
+      "queues": []
+    },
+    "subdomain": {
+      "enabled": true,
+      "previews_enabled": false,
+      "url": "https://anas-source.example-account.workers.dev",
+      "preview_url_suffix": "-anas-source.example-account.workers.dev"
+    },
+    "tail_consumers": []
+  },
+  "success": true,
+  "errors": [],
+  "messages": []
+}

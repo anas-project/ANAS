@@ -16,11 +16,27 @@ func RunSystemdRuntime(ctx context.Context, credentialDir, stateDir string, repo
 	if !filepath.IsAbs(credentialDir) || filepath.Clean(credentialDir) != credentialDir || !filepath.IsAbs(stateDir) || filepath.Clean(stateDir) != stateDir || strings.Contains(stateDir, ":") {
 		return ErrRuntimeConfiguration
 	}
-	configPath := filepath.Join(credentialDir, "runtime.json")
-	cfg, err := LoadRuntimeConfig(configPath)
+	credentials, err := openSystemdCredentialDir(credentialDir)
+	if err != nil {
+		return ErrRuntimeConfiguration
+	}
+	defer credentials.Close()
+	load := func() (RuntimeConfig, error) { return loadSystemdRuntimeConfig(credentials) }
+	cfg, err := load()
 	if err != nil || cfg.Directory != filepath.Join(stateDir, "data", "source") {
 		return ErrRuntimeConfiguration
 	}
+	if err = prepareSystemdState(stateDir); err != nil {
+		return err
+	}
+	roots, _ := x509.SystemCertPool()
+	if _, err = prepareInstallRuntimeWithLoader(cfg, roots, load); err != nil {
+		return err
+	}
+	return runRuntime(ctx, cfg, report)
+}
+
+func prepareSystemdState(stateDir string) error {
 	// systemd's DynamicUser StateDirectory may itself be a system-managed
 	// symlink. Its target must still be a private directory owned by this user.
 	parent, err := unix.Open(stateDir, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC, 0)
@@ -42,9 +58,5 @@ func RunSystemdRuntime(ctx context.Context, credentialDir, stateDir string, repo
 	if !secureNoticeFile(data, true) || unix.Fsync(parent) != nil {
 		return ErrRuntimeUnavailable
 	}
-	roots, _ := x509.SystemCertPool()
-	if _, err = prepareInstallRuntime(configPath, cfg, roots); err != nil {
-		return err
-	}
-	return runRuntime(ctx, cfg, report)
+	return nil
 }

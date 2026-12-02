@@ -105,13 +105,26 @@ async function replyJSON(response) {
   }
 }
 export async function sendNotification(config, notice, now) {
+  // One canonical URL supplies both the signed endpoint and fetch target.
+  // Redirects remain manual; no final target can differ from the signature.
+  let endpoint;
+  try {
+    const target = new URL(config.origin);
+    if (target.protocol !== 'https:' || target.username || target.password ||
+        target.pathname !== '/' || target.search || target.hash)
+      return { state: 'configuration-error', check: 'invalid-endpoint', http_status: 0 };
+    endpoint = target.origin + '/api/ingress/notify';
+  } catch {
+    return { state: 'configuration-error', check: 'invalid-endpoint', http_status: 0 };
+  }
   const payload = {
-    schema: SCHEMA,
+    schema: 'anas.mail-notification/v2',
     source_id: notice.source_id,
     generation: notice.generation,
     notification_id: notice.notification_id,
     message_id: notice.message_id,
     mailbox_id: notice.mailbox_id,
+    endpoint,
   };
   const body = JSON.stringify(payload),
     timestamp = String(Math.floor(now / 1000));
@@ -129,7 +142,7 @@ export async function sendNotification(config, notice, now) {
   const signal = AbortSignal.timeout(5000);
   let response;
   try {
-    response = await fetch(config.origin + '/api/ingress/notify', {
+    response = await fetch(endpoint, {
       method: 'POST',
       redirect: 'manual',
       signal,

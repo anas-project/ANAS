@@ -35,7 +35,7 @@ func TestSystemdRuntimeRejectsInvalidStatePaths(t *testing.T) {
 	if err := os.Symlink(target, filepath.Join(state, "data")); err != nil {
 		t.Fatal(err)
 	}
-	if err := RunSystemdRuntime(context.Background(), credentials, state, nil); !errors.Is(err, ErrRuntimeUnavailable) {
+	if err := prepareSystemdState(state); !errors.Is(err, ErrRuntimeUnavailable) {
 		t.Fatal("state symlink accepted", err)
 	}
 	entries, err := os.ReadDir(target)

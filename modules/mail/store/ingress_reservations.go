@@ -91,6 +91,9 @@ func (s Store) ReserveIngressSources(ctx context.Context, total int64, sources [
 		} else if n != 1 {
 			return ErrIngressReservation
 		}
+		if err = registerIngressGate(ctx, tx, r); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }

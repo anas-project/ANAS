@@ -22,7 +22,7 @@ func TestSetupDNSIsBoundedAndAdministratorOnly(t *testing.T) {
 			calls := 0
 			h.lookupMX = func(ctx context.Context, domain string) ([]*net.MX, error) {
 				calls++
-				if _, ok := ctx.Deadline(); !ok || domain != "example.test" {
+				if _, ok := ctx.Deadline(); !ok || domain != "example.test." {
 					t.Fatal("unbounded DNS or unexpected domain")
 				}
 				switch mode {
@@ -50,7 +50,7 @@ func TestSetupDNSIsBoundedAndAdministratorOnly(t *testing.T) {
 			ipCalls := 0
 			h.lookupIP = func(ctx context.Context, family, host string) ([]net.IP, error) {
 				ipCalls++
-				if _, ok := ctx.Deadline(); !ok || host != "mx.example.test" || family != "ip4" && family != "ip6" {
+				if _, ok := ctx.Deadline(); !ok || host != "mx.example.test." || family != "ip4" && family != "ip6" {
 					t.Fatal("unbounded address lookup or unexpected MX host")
 				}
 				switch mode {

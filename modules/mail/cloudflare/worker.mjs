@@ -10,6 +10,11 @@ const MAX_RAW = 25 * 1024 * 1024;
 const ROOT_RESERVE = 4 * 1024 * 1024;
 const MESSAGE_RESERVE = 4096;
 const RETAINED_RESERVE = 2048;
+const ORIGIN_SCHEMA = 'anas.mail-source-origin/v1';
+const ORIGIN_VERSION = 'worker-email/v1';
+const ORIGIN_MAX = 512;
+const EMAIL_ENTRY = Symbol('private actual email entry');
+const EVENT_UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const DIGEST = /^[a-f0-9]{64}$/;
 const MESSAGE_ID = /^[0-9]{16}-[a-f0-9-]{36}$/;
@@ -145,6 +150,33 @@ async function bindingID(cfg, route) {
     ].join('\0')
   );
 }
+// Only default.email supplies EMAIL_ENTRY. A named receive call, request body,
+// header, scheduled repair or authenticated read cannot manufacture provenance.
+// This is an entry fact, not a public SMTP attempt or mailbox-delivery proof.
+async function validMessageOrigin(message, cfg) {
+  if (!Object.hasOwn(message, 'origin')) return true;
+  const value = message.origin;
+  if (
+    !exact(value, ['schema', 'kind', 'entry_version', 'event_id', 'observed_at',
+      'route_revision', 'route_fingerprint', 'binding_id']) ||
+    value.schema !== ORIGIN_SCHEMA || value.kind !== 'cloudflare-email-event' ||
+    value.entry_version !== ORIGIN_VERSION || !EVENT_UUID.test(value.event_id) ||
+    !safeInt(value.route_revision) || value.route_revision < 1 ||
+    !DIGEST.test(value.route_fingerprint) || !DIGEST.test(value.binding_id) ||
+    typeof value.observed_at !== 'string' || value.observed_at.length !== 24 ||
+    !Number.isFinite(Date.parse(value.observed_at)) || Date.parse(value.observed_at) < 0 ||
+    new Date(value.observed_at).toISOString() !== value.observed_at ||
+    !Number.isFinite(Date.parse(message.received_at)) ||
+    Date.parse(value.observed_at) > Date.parse(message.received_at) ||
+    encoder.encode(JSON.stringify(value)).byteLength > ORIGIN_MAX
+  ) return false;
+  const m = message.metadata;
+  if (!m || m.source_id !== cfg.source || !routeValid({ address: m.accepted_address,
+    mailbox_id: m.mailbox_id, owner_anchor: m.owner_anchor, claim_version: m.claim_version }, cfg))
+    return false;
+  return value.binding_id === await bindingID(cfg, { address: m.accepted_address,
+    mailbox_id: m.mailbox_id, owner_anchor: m.owner_anchor, claim_version: m.claim_version });
+}
 const rootKey = (cfg) => `source/${cfg.source}/root.json`;
 const rawKey = (cfg, id, target) => `source/${cfg.source}/raw/${id}/${target}`;
 const controlKey = (cfg, id, target) => `source/${cfg.source}/control/${id}/${target}`;
@@ -236,7 +268,9 @@ async function readRoot(env, cfg) {
       !safeInt(item.bytes) ||
       item.bytes < 1 ||
       item.bytes > MAX_RAW ||
-      !Number.isFinite(Date.parse(item.received_at))
+      !Number.isFinite(Date.parse(item.received_at)) ||
+      !(await validMessageOrigin(item, cfg)) ||
+      (item.origin && item.origin.route_revision > value.route_revision)
     )
       fail('source-state-invalid');
     pendingIDs.add(m.message_id);
@@ -473,7 +507,8 @@ function sameMessage(a, b) {
     a.sequence === b.sequence &&
     a.bytes === b.bytes &&
     a.etag === b.etag &&
-    a.received_at === b.received_at
+    a.received_at === b.received_at &&
+    JSON.stringify(a.origin) === JSON.stringify(b.origin)
   );
 }
 async function finishReservation(env, cfg, accepted) {
@@ -639,17 +674,28 @@ async function finishCleanup(env, cfg, id, target) {
   }
   fail('source-busy');
 }
-async function cleanDelivered(env, cfg, current) {
+async function cleanDelivered(env, cfg, current, now, pressure) {
   const record = current.value,
     m = record.message;
   if (record.state === 'delivered') {
     if (!m.delivery || !['stored', 'processed'].includes(m.delivery.state))
       fail('cleanup-not-confirmed');
+    const acknowledged = Date.parse(m.delivery.acknowledged_at);
+    if (!safeInt(now) || !Number.isFinite(acknowledged) || acknowledged > now)
+      fail('cleanup-not-confirmed');
+    const expired = now - acknowledged >= cfg.days * 86400000;
+    if (!expired && !pressure) fail('cleanup-not-confirmed');
     record.state = 'deleting';
     record.cleanup = {
       token: crypto.randomUUID(),
       amount: m.bytes + MESSAGE_RESERVE - RETAINED_RESERVE,
       root_released: false,
+      // Persist the first decision together with the existing deletion intent.
+      // All recovery/compaction steps carry this exact value forward.
+      retirement: {
+        reason: expired ? 'retention-window-elapsed' : 'capacity-pressure',
+        occurred_at: new Date(now).toISOString(),
+      },
     };
     if (
       !(await putControl(
@@ -734,7 +780,7 @@ export async function maintain(env, now = Date.now()) {
       record.state === 'delivered' &&
       (pressure || now - Date.parse(record.message.delivery.acknowledged_at) >= cfg.days * 86400000)
     ) {
-      await cleanDelivered(env, cfg, current);
+      await cleanDelivered(env, cfg, current, now, pressure);
       return { cleaned: true };
     }
   }
@@ -753,6 +799,60 @@ export async function maintain(env, now = Date.now()) {
   });
   return { scanning: page.truncated, pressure };
 }
+// Old control records have no retirement decision. A later read or recovery
+// must not turn their unknown cause into a newly inferred retention/pressure fact.
+function retirementDecision(record) {
+  const decision = record.cleanup?.retirement;
+  if (decision === undefined) return null;
+  const delivery = record.message?.delivery,
+    occurred = Date.parse(decision?.occurred_at),
+    acknowledged = Date.parse(delivery?.acknowledged_at);
+  if (
+    !['deleting', 'tombstone'].includes(record.state) ||
+    !exact(decision, ['reason', 'occurred_at']) ||
+    !['retention-window-elapsed', 'capacity-pressure'].includes(decision.reason) ||
+    typeof decision.occurred_at !== 'string' ||
+    !Number.isFinite(occurred) ||
+    new Date(occurred).toISOString() !== decision.occurred_at ||
+    !delivery ||
+    !['stored', 'processed'].includes(delivery.state) ||
+    !Number.isFinite(acknowledged) ||
+    occurred < acknowledged
+  )
+    fail('source-record-invalid');
+  return decision;
+}
+function expiredMessageResponse(cfg, id, target, record) {
+  // Aborted or unconfirmed reservations are not proof that a delivered copy
+  // exceeded retention; retain their original generic expired response.
+  if (!['deleting', 'tombstone'].includes(record.state) || !record.message?.delivery)
+    return response({ error: 'copy-expired' }, 410);
+  const delivery = record.message.delivery;
+  if (
+    record.message.metadata.source_id !== cfg.source ||
+    !exact(delivery, ['receipt_id', 'sha256', 'state', 'acknowledged_at']) ||
+    !DIGEST.test(delivery.receipt_id) ||
+    !DIGEST.test(delivery.sha256) ||
+    !['stored', 'processed'].includes(delivery.state) ||
+    typeof delivery.acknowledged_at !== 'string' ||
+    !Number.isFinite(Date.parse(delivery.acknowledged_at))
+  )
+    fail('source-record-invalid');
+  const decision = retirementDecision(record);
+  return response(
+    {
+      schema: 'anas.mail-source-error/v1',
+      source_id: cfg.source,
+      generation: cfg.generation,
+      message_id: id,
+      mailbox_id: target,
+      error: 'copy-expired',
+      reason: decision?.reason || 'unknown',
+      occurred_at: decision?.occurred_at || null,
+    },
+    410
+  );
+}
 async function getControl(env, cfg, id, target) {
   const object = await env.MAIL.get(controlKey(cfg, id, target));
   if (!object) fail('copy-not-found', 404);
@@ -763,12 +863,19 @@ async function getControl(env, cfg, id, target) {
     value.generation !== cfg.generation ||
     value.message?.metadata?.message_id !== id ||
     value.message?.metadata?.mailbox_id !== target ||
-    !UUID.test(value.nonce)
+    !UUID.test(value.nonce) ||
+    !(await validMessageOrigin(value.message, cfg))
   )
     fail('source-record-invalid');
+  retirementDecision(value);
   return { value, etag: object.etag };
 }
 export async function receive(message, env, retried = false) {
+  return receiveFromEntry(message, env, retried, null);
+}
+
+async function receiveFromEntry(message, env, retried, entry) {
+  if (entry !== null && entry?.capability !== EMAIL_ENTRY) fail('source-entry-invalid');
   const cfg = settings(env),
     recipient = typeof message.to === 'string' ? message.to.toLowerCase() : '';
   if (!address(recipient) || !cfg.domains.includes(recipient.split('@')[1])) {
@@ -790,7 +897,7 @@ export async function receive(message, env, retried = false) {
   const uuid = crypto.randomUUID();
   let reserved;
   try {
-    reserved = await changeRoot(env, cfg, (root) => {
+    reserved = await changeRoot(env, cfg, async (root) => {
       const binding = root.bindings.find(
         (v) => v.address === recipient && v.closed_sequence === null
       );
@@ -816,7 +923,14 @@ export async function receive(message, env, retried = false) {
         bytes: message.rawSize,
         etag: '',
         received_at: new Date().toISOString(),
+        ...(entry ? { origin: {
+          schema: ORIGIN_SCHEMA, kind: 'cloudflare-email-event', entry_version: ORIGIN_VERSION,
+          event_id: entry.event_id, observed_at: entry.observed_at,
+          route_revision: root.route_revision, route_fingerprint: root.fingerprint,
+          binding_id: binding.id,
+        } } : {}),
       };
+      if (!(await validMessageOrigin(accepted, cfg))) fail('source-entry-invalid');
       root.pending.push(accepted);
       root.used_bytes += message.rawSize + MESSAGE_RESERVE;
       root.alert = null;
@@ -845,7 +959,7 @@ export async function receive(message, env, retried = false) {
       });
       if (!retried) {
         const result = await maintain(env);
-        if (result.cleaned || result.repaired) return receive(message, env, true);
+        if (result.cleaned || result.repaired) return receiveFromEntry(message, env, true, entry);
       }
     }
     throw error;
@@ -945,7 +1059,8 @@ async function listMessages(url, env, cfg) {
 }
 async function rawMessage(env, cfg, id, target) {
   const current = await getControl(env, cfg, id, target);
-  if (!['received', 'delivered'].includes(current.value.state)) fail('copy-expired', 410);
+  if (!['received', 'delivered'].includes(current.value.state))
+    return expiredMessageResponse(cfg, id, target, current.value);
   const object = await env.MAIL.get(rawKey(cfg, id, target), {
     onlyIf: { etagMatches: current.value.message.etag },
   });
@@ -1058,7 +1173,8 @@ async function authenticated(request, env) {
     request.method === 'GET'
   ) {
     const record = (await getControl(env, cfg, direct[1], url.searchParams.get('target'))).value;
-    if (!['received', 'delivered'].includes(record.state)) fail('copy-expired', 410);
+    if (!['received', 'delivered'].includes(record.state))
+      return expiredMessageResponse(cfg, direct[1], url.searchParams.get('target'), record);
     return response({
       schema: SCHEMA,
       source_id: cfg.source,
@@ -1102,7 +1218,11 @@ async function authenticated(request, env) {
 }
 export default {
   async email(message, env, ctx) {
-    const accepted = await receive(message, env);
+    // Mint once at the real platform email entry, before any CAS retry or
+    // capacity maintenance. Repair may only copy a persisted first entry.
+    const entry = { capability: EMAIL_ENTRY, event_id: crypto.randomUUID(),
+      observed_at: new Date().toISOString() };
+    const accepted = await receiveFromEntry(message, env, false, entry);
     if (accepted && ctx)
       ctx.waitUntil(notify(env, accepted.metadata.message_id, accepted.metadata.mailbox_id));
   },

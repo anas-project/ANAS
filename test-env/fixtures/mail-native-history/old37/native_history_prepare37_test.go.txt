@@ -1,0 +1,1140 @@
+// Isolated historical native fixture. No case completion is inferred from compilation.
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
+	"database/sql"
+	"encoding/binary"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"reflect"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/anas-project/ANAS/modules/mail/cloudrelay"
+	"github.com/anas-project/ANAS/modules/mail/dms"
+	"github.com/anas-project/ANAS/modules/mail/identity"
+	"github.com/anas-project/ANAS/modules/mail/ingress"
+	"github.com/anas-project/ANAS/modules/mail/store"
+	"github.com/jackc/pgx/v5"
+	"golang.org/x/sys/unix"
+)
+
+// The shared protocol implementation is copied into each independently built
+// schema37/schema39 test package. It is not a production package or fixture grant.
+const nhRoot = "/native-history"
+const nhPrivate = nhRoot + "/private"
+const nhInputPath = nhPrivate + "/input.json"
+const nhPurpose = "genuine37-routes-to39-local-native-direct"
+const nhPrimary = "10000000-0000-4000-8000-000000000001"
+const nhAdditional = "10000000-0000-4000-8000-000000000002"
+
+var nhUUID = regexp.MustCompile(`^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$`)
+var nhHash = regexp.MustCompile(`^[a-f0-9]{64}$`)
+var nhRunID = regexp.MustCompile(`^[a-f0-9]{32}$`)
+var nhSQLName = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+
+type nhRef struct {
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
+	Bytes  int64  `json:"bytes"`
+}
+type nhFile struct {
+	Role   string `json:"role"`
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
+	Bytes  int64  `json:"bytes"`
+}
+type nhBuild struct {
+	Source   nhRef `json:"source_manifest"`
+	Selected nhRef `json:"selected_manifest"`
+	ELF      nhRef `json:"elf"`
+}
+type nhInput struct {
+	Schema     string   `json:"schema"`
+	Purpose    string   `json:"purpose"`
+	RunID      string   `json:"run_id"`
+	ScopeID    string   `json:"scope_id"`
+	VMID       string   `json:"vm_id"`
+	GuestRoot  string   `json:"guest_case_root"`
+	Deadline   int64    `json:"hard_deadline_unix"`
+	Owner      string   `json:"owner_anchor"`
+	PrefixID   string   `json:"prefix_source_id"`
+	VPSID      string   `json:"vps_source_id"`
+	Foundation nhRef    `json:"foundation"`
+	Old        nhBuild  `json:"old_build"`
+	Current    nhBuild  `json:"current_build"`
+	Files      []nhFile `json:"files"`
+}
+type nhDatabase struct {
+	Database      string    `json:"database"`
+	Role          string    `json:"role"`
+	DatabaseOID   int64     `json:"database_oid"`
+	RoleOID       int64     `json:"role_oid"`
+	Started       time.Time `json:"postmaster_started_at"`
+	SystemID      string    `json:"system_identifier"`
+	Owner         string    `json:"database_owner"`
+	Fresh         bool      `json:"fresh_empty"`
+	Nonprivileged bool      `json:"model_role_nonprivileged"`
+}
+type nhContainer struct {
+	ID      string    `json:"id"`
+	Image   string    `json:"image"`
+	Created time.Time `json:"created"`
+	Started time.Time `json:"started_at"`
+}
+type nhMount struct {
+	Source string `json:"source"`
+	Target string `json:"target"`
+	RW     bool   `json:"rw"`
+}
+type nhFoundation struct {
+	Schema     string                 `json:"schema"`
+	Purpose    string                 `json:"purpose"`
+	RunID      string                 `json:"run_id"`
+	PlanSHA    string                 `json:"plan_sha256"`
+	Database   nhDatabase             `json:"database"`
+	Containers map[string]nhContainer `json:"containers"`
+	Mounts     []nhMount              `json:"mounts"`
+	Inventory  nhRef                  `json:"fresh_inventory_ref"`
+	Commands   nhRef                  `json:"command_ledger_ref"`
+	Files      []nhFile               `json:"files"`
+}
+type nhFoundationPlan struct {
+	Schema  string `json:"schema"`
+	Purpose string `json:"purpose"`
+	RunID   string `json:"run_id"`
+	Scope   struct {
+		ID        string `json:"id"`
+		VMID      string `json:"vm_id"`
+		GuestRoot string `json:"guest_root"`
+	} `json:"scope"`
+	CaseRoot      string `json:"case_root"`
+	FixtureParent string `json:"fixture_parent"`
+	SourceRoot    string `json:"source_root"`
+	Docker        struct {
+		Path     string `json:"path"`
+		SHA256   string `json:"sha256"`
+		DataRoot string `json:"data_root"`
+	} `json:"docker"`
+	Artifacts []nhFile `json:"artifacts"`
+	History   struct {
+		Owner  string `json:"owner_anchor"`
+		Prefix string `json:"prefix_source_id"`
+		VPS    string `json:"vps_source_id"`
+	} `json:"history"`
+	Design   nhRef `json:"design_ref"`
+	Deadline int64 `json:"hard_deadline_unix"`
+}
+type nhObservedDatabase struct {
+	Database    string    `json:"database"`
+	Role        string    `json:"role"`
+	Owner       string    `json:"owner"`
+	DatabaseOID int64     `json:"database_oid"`
+	RoleOID     int64     `json:"role_oid"`
+	Started     time.Time `json:"postmaster_started_at"`
+	Checked     time.Time `json:"checked_at"`
+}
+type nhNativeConfig struct{ DMS, Dovecot, Sender, Roundcube, CAFile, CertFile, KeyFile, RoundcubeDSN string }
+type nhSource struct {
+	Name    string
+	Path    string
+	Config  cloudrelay.RuntimeConfig
+	Runtime ingress.RuntimeSource
+}
+type nhHistory struct {
+	Input      nhInput
+	InputSHA   string
+	Foundation nhFoundation
+	Native     nhNativeConfig
+	Sources    []nhSource
+	ELF        nhRef
+	Started    time.Time
+	Deadline   time.Time
+	ObservedDB nhObservedDatabase
+}
+
+var nhPaths = map[string]string{
+	"store_config": "/input/roundcube-store.json", "native_config": "/input/roundcube-native.json", "dms_config": "/input/dms.json", "dms_native_config": "/input/native.json", "dms_certificate": "/input/cert.pem", "dms_key": "/input/key.pem",
+	"prefix_runtime": nhPrivate + "/prefix-runtime.json", "vps_runtime": nhPrivate + "/vps-runtime.json", "source_certificate": nhPrivate + "/source-tls/cert.pem", "source_key": nhPrivate + "/source-tls/key.pem", "notify_certificate": nhPrivate + "/notify-tls/cert.pem", "notify_key": nhPrivate + "/notify-tls/key.pem",
+}
+
+func nhAssert(t *testing.T, ok bool, reason string) {
+	t.Helper()
+	if !ok {
+		t.Fatal("native historical fixture: " + reason)
+	}
+}
+func nhDigest(raw []byte) string { h := sha256.Sum256(raw); return hex.EncodeToString(h[:]) }
+func nhPrivateRead(path string, limit int64, mode os.FileMode) ([]byte, error) {
+	if !filepath.IsAbs(path) || filepath.Clean(path) != path {
+		return nil, errors.New("noncanonical private path")
+	}
+	// Check every directory component. An alias symlink is not an owned input.
+	for dir := filepath.Dir(path); dir != "/"; dir = filepath.Dir(dir) {
+		st, e := os.Lstat(dir)
+		if e != nil || !st.IsDir() || st.Mode()&os.ModeSymlink != 0 {
+			return nil, errors.New("private ancestor unavailable")
+		}
+	}
+	fd, e := unix.Open(path, unix.O_RDONLY|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0)
+	if e != nil {
+		return nil, e
+	}
+	f := os.NewFile(uintptr(fd), path)
+	defer f.Close()
+	st, e := f.Stat()
+	if e != nil {
+		return nil, e
+	}
+	native, ok := st.Sys().(*syscall.Stat_t)
+	if !ok || !st.Mode().IsRegular() || st.Mode().Perm() != mode || native.Nlink != 1 || int(native.Uid) != os.Geteuid() || st.Size() < 1 || st.Size() > limit {
+		return nil, errors.New("private file metadata mismatch")
+	}
+	raw, e := io.ReadAll(io.LimitReader(f, limit+1))
+	if e != nil || int64(len(raw)) != st.Size() {
+		return nil, errors.New("private file read incomplete")
+	}
+	after, e := f.Stat()
+	if e != nil || !os.SameFile(st, after) || after.Size() != st.Size() || after.ModTime() != st.ModTime() {
+		return nil, errors.New("private file changed")
+	}
+	return raw, nil
+}
+func nhValidateRef(r nhRef, limit int64, executable bool) ([]byte, error) {
+	mode := os.FileMode(0600)
+	if executable {
+		mode = 0700
+	}
+	if !nhHash.MatchString(r.SHA256) || r.Bytes < 1 || r.Bytes > limit {
+		return nil, errors.New("reference invalid")
+	}
+	raw, e := nhPrivateRead(r.Path, limit, mode)
+	if e != nil {
+		return nil, e
+	}
+	if int64(len(raw)) != r.Bytes || nhDigest(raw) != r.SHA256 {
+		return nil, errors.New("reference byte mismatch")
+	}
+	if executable && (len(raw) < 20 || !bytes.Equal(raw[:6], []byte{0x7f, 'E', 'L', 'F', 2, 1}) || binary.LittleEndian.Uint16(raw[18:20]) != 62) {
+		return nil, errors.New("ELF identity mismatch")
+	}
+	return raw, nil
+}
+func nhJSONNoDuplicates(d *json.Decoder) error {
+	tok, e := d.Token()
+	if e != nil {
+		return e
+	}
+	delim, ok := tok.(json.Delim)
+	if !ok {
+		return nil
+	}
+	switch delim {
+	case '{':
+		seen := map[string]bool{}
+		for d.More() {
+			tok, e = d.Token()
+			if e != nil {
+				return e
+			}
+			key, ok := tok.(string)
+			if !ok || seen[key] {
+				return errors.New("duplicate JSON key")
+			}
+			seen[key] = true
+			if e = nhJSONNoDuplicates(d); e != nil {
+				return e
+			}
+		}
+		tok, e = d.Token()
+		if e != nil || tok != json.Delim('}') {
+			return errors.New("JSON object not closed")
+		}
+	case '[':
+		for d.More() {
+			if e = nhJSONNoDuplicates(d); e != nil {
+				return e
+			}
+		}
+		tok, e = d.Token()
+		if e != nil || tok != json.Delim(']') {
+			return errors.New("JSON array not closed")
+		}
+	default:
+		return errors.New("unexpected JSON delimiter")
+	}
+	return nil
+}
+func nhRequired(raw []byte, typ reflect.Type) error {
+	if typ == reflect.TypeOf(time.Time{}) {
+		if bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+			return errors.New("null time")
+		}
+		return nil
+	}
+	for typ.Kind() == reflect.Pointer {
+		typ = typ.Elem()
+	}
+	if bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+		return errors.New("null required value")
+	}
+	switch typ.Kind() {
+	case reflect.Struct:
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(raw, &fields) != nil {
+			return errors.New("object required")
+		}
+		if len(fields) != typ.NumField() {
+			return errors.New("exact keys required")
+		}
+		for i := 0; i < typ.NumField(); i++ {
+			f := typ.Field(i)
+			name := strings.Split(f.Tag.Get("json"), ",")[0]
+			if name == "" {
+				name = f.Name
+			}
+			v, ok := fields[name]
+			if !ok {
+				return errors.New("required key absent")
+			}
+			if e := nhRequired(v, f.Type); e != nil {
+				return e
+			}
+		}
+	case reflect.Slice:
+		var items []json.RawMessage
+		if json.Unmarshal(raw, &items) != nil || items == nil {
+			return errors.New("array required")
+		}
+		for _, v := range items {
+			if e := nhRequired(v, typ.Elem()); e != nil {
+				return e
+			}
+		}
+	case reflect.Map:
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(raw, &fields) != nil || fields == nil {
+			return errors.New("map required")
+		}
+		for _, v := range fields {
+			if e := nhRequired(v, typ.Elem()); e != nil {
+				return e
+			}
+		}
+	}
+	return nil
+}
+func nhDecode(raw []byte, v any, required bool) error {
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.UseNumber()
+	if e := nhJSONNoDuplicates(d); e != nil {
+		return e
+	}
+	if _, e := d.Token(); e != io.EOF {
+		return errors.New("trailing JSON")
+	}
+	if required {
+		if e := nhRequired(raw, reflect.TypeOf(v).Elem()); e != nil {
+			return e
+		}
+	}
+	d = json.NewDecoder(bytes.NewReader(raw))
+	d.DisallowUnknownFields()
+	if e := d.Decode(v); e != nil {
+		return e
+	}
+	var extra any
+	if d.Decode(&extra) != io.EOF {
+		return errors.New("trailing JSON")
+	}
+	return nil
+}
+func nhWrite(path string, v any) (nhRef, error) {
+	var empty nhRef
+	raw, e := json.MarshalIndent(v, "", "  ")
+	if e != nil {
+		return empty, e
+	}
+	raw = append(raw, '\n')
+	if len(raw) > 8<<20 {
+		return empty, errors.New("evidence limit")
+	}
+	info, e := os.Lstat(filepath.Dir(path))
+	if e != nil || !info.IsDir() || info.Mode().Perm() != 0700 {
+		return empty, errors.New("private evidence directory unavailable")
+	}
+	fd, e := unix.Open(path, unix.O_WRONLY|unix.O_CREAT|unix.O_EXCL|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0600)
+	if e != nil {
+		return empty, e
+	}
+	f := os.NewFile(uintptr(fd), path)
+	if _, e = f.Write(raw); e == nil {
+		e = f.Sync()
+	}
+	closeErr := f.Close()
+	if e == nil {
+		e = closeErr
+	}
+	if e != nil {
+		return empty, e
+	}
+	dir, e := os.Open(filepath.Dir(path))
+	if e != nil {
+		return empty, e
+	}
+	e = dir.Sync()
+	closeErr = dir.Close()
+	if e == nil {
+		e = closeErr
+	}
+	if e != nil {
+		return empty, e
+	}
+	return nhRef{path, nhDigest(raw), int64(len(raw))}, nil
+}
+func nhStartTicks(pid int) (string, error) {
+	raw, e := os.ReadFile(fmt.Sprintf("/proc/%d/stat", pid))
+	if e != nil {
+		return "", e
+	}
+	end := bytes.LastIndexByte(raw, ')')
+	if end < 1 {
+		return "", errors.New("process identity unavailable")
+	}
+	fields := strings.Fields(string(raw[end+1:]))
+	if len(fields) < 20 {
+		return "", errors.New("process identity incomplete")
+	}
+	if _, e = strconv.ParseUint(fields[19], 10, 64); e != nil {
+		return "", e
+	}
+	return fields[19], nil
+}
+func nhLoad(t *testing.T, phase string, budget time.Duration) *nhHistory {
+	t.Helper()
+	nhAssert(t, os.Getenv("MAIL_NATIVE_HISTORY_TEST") == "1" && os.Getenv("MAIL_NATIVE_HISTORY_INPUT") == nhInputPath, "explicit immutable history input required")
+	flags := map[string]string{"MAIL_STORE_TEST_CONFIG": "/input/roundcube-store.json", "MAIL_ROUNDCUBE_NATIVE_CONFIG": "/input/roundcube-native.json", "MAIL_NATIVE_VPS_TEST": "1", "MAIL_NATIVE_VPS_FORWARD_TEST": "0", "MAIL_NATIVE_VPS_OFFLINE_TEST": "0", "MAIL_NATIVE_VPS_GUARD_TEST": "0", "MAIL_NATIVE_RESEND_PUBLIC": "0", "MAIL_NATIVE_TEST_HLONG_DOMAIN": "0"}
+	for name, want := range flags {
+		nhAssert(t, os.Getenv(name) == want, "fixed selected native mode mismatch")
+	}
+	for _, name := range []string{"MAIL_NATIVE_VPS_CROSSHOST_CONFIG", "MAIL_NATIVE_VPS_PUBLIC_CONFIG", "MAIL_NATIVE_WORKER_CONFIG", "MAIL_NATIVE_RESEND_NONCE", "MAIL_NATIVE_RESEND_KIND"} {
+		nhAssert(t, os.Getenv(name) == "", "unselected external native mode present")
+	}
+	selector := map[string]string{"old37": "^TestPrepareNativeHistoricalRoutes37$", "migrate39": "^TestMigrateNativeHistoricalRoutes39$", "pre-native39": "^TestCheckNativeHistoricalFixture39$", "native39": "^TestRoundcubeNativeMailProtocol$"}[phase]
+	nhAssert(t, selector != "" && flag.Lookup("test.run").Value.String() == selector, "exact isolated selector required")
+	processBudget, e := time.ParseDuration(flag.Lookup("test.timeout").Value.String())
+	nhAssert(t, e == nil && processBudget == budget && flag.Lookup("test.count").Value.String() == "1", "original exact Go timeout and single execution required")
+	raw, e := nhPrivateRead(nhInputPath, 1<<20, 0600)
+	nhAssert(t, e == nil, "input unavailable")
+	var in nhInput
+	nhAssert(t, nhDecode(raw, &in, true) == nil, "input wire rejected")
+	nhAssert(t, in.Schema == "anas.mail-native-history-input/v1" && in.Purpose == nhPurpose && nhRunID.MatchString(in.RunID) && nhUUID.MatchString(in.Owner) && nhUUID.MatchString(in.PrefixID) && nhUUID.MatchString(in.VPSID) && in.PrefixID != in.VPSID, "input identity rejected")
+	nhAssert(t, in.ScopeID != "" && !strings.ContainsAny(in.ScopeID, "/\\\x00\r\n") && in.VMID != "" && filepath.IsAbs(in.GuestRoot) && filepath.Clean(in.GuestRoot) == in.GuestRoot && strings.HasSuffix(in.GuestRoot, "/native-history/r1"), "scope path rejected")
+	started := time.Now().UTC()
+	nhAssert(t, time.Unix(in.Deadline, 0).Sub(started) > budget+30*time.Second, "full phase and terminal reserve unavailable")
+	h := &nhHistory{Input: in, InputSHA: nhDigest(raw), Started: started, Deadline: started.Add(budget)}
+	nhAssert(t, in.Foundation.Path == nhPrivate+"/foundation-proof.json", "foundation path rejected")
+	raw, e = nhValidateRef(in.Foundation, 1<<20, false)
+	nhAssert(t, e == nil && nhDecode(raw, &h.Foundation, true) == nil, "actual foundation proof unavailable")
+	f := h.Foundation
+	nhAssert(t, f.Schema == "anas.mail-native-history-foundation-proof/v1" && f.Purpose == nhPurpose && f.RunID == in.RunID && nhHash.MatchString(f.PlanSHA), "foundation scope mismatch")
+	planRaw, e := nhPrivateRead(nhPrivate+"/foundation-plan.json", 1<<20, 0600)
+	nhAssert(t, e == nil && nhDigest(planRaw) == f.PlanSHA, "original foundation plan not bound")
+	var plan nhFoundationPlan
+	nhAssert(t, nhDecode(planRaw, &plan, true) == nil, "foundation plan exact wire invalid")
+	nhAssert(t, plan.Schema == "anas.mail-native-history-foundation-plan/v1" && plan.Purpose == nhPurpose && plan.RunID == in.RunID && plan.CaseRoot == in.GuestRoot && plan.Deadline == in.Deadline, "foundation plan identity differs")
+	scopeRoot := "/var/lib/anas-mail-go-test-" + in.ScopeID
+	nhAssert(t, regexp.MustCompile(`^[a-f0-9]{12}$`).MatchString(in.ScopeID) && in.VMID == "anas-mail-lab-"+in.ScopeID && in.GuestRoot == scopeRoot+"/native-history/r1" && plan.Scope.ID == in.ScopeID && plan.Scope.VMID == in.VMID && plan.Scope.GuestRoot == scopeRoot && plan.FixtureParent == in.GuestRoot+"/anas-mail-runtime-test-"+in.ScopeID, "foundation owned scope differs")
+	nhAssert(t, plan.History.Owner == in.Owner && plan.History.Prefix == in.PrefixID && plan.History.VPS == in.VPSID, "foundation personnel/source plan differs")
+	nhAssert(t, filepath.IsAbs(plan.SourceRoot) && filepath.Clean(plan.SourceRoot) == plan.SourceRoot && strings.HasPrefix(plan.SourceRoot, scopeRoot+"/") && !strings.HasPrefix(plan.SourceRoot+"/", in.GuestRoot+"/") && len(plan.Artifacts) > 0 && plan.Design.Bytes > 0 && nhHash.MatchString(plan.Design.SHA256), "foundation source/design provenance missing")
+
+	nhAssert(t, len(f.Containers) == 3, "exact container set required")
+	for _, name := range []string{"dms", "postgres", "roundcube"} {
+		v, ok := f.Containers[name]
+		nhAssert(t, ok && nhHash.MatchString(v.ID) && strings.HasPrefix(v.Image, "sha256:") && nhHash.MatchString(strings.TrimPrefix(v.Image, "sha256:")) && !v.Created.IsZero() && !v.Started.Before(v.Created), "actual container birth missing")
+	}
+	expectedMounts := []nhMount{{in.GuestRoot + "/anas-mail-runtime-test-" + in.ScopeID + "/dms-fixture/input", "/input", false}, {in.GuestRoot, nhRoot, true}, {in.GuestRoot + "/anas-mail-runtime-test-" + in.ScopeID, nhRoot + "/anas-mail-runtime-test-" + in.ScopeID, false}}
+	sort.Slice(expectedMounts, func(i, j int) bool { return expectedMounts[i].Target < expectedMounts[j].Target })
+	sort.Slice(f.Mounts, func(i, j int) bool { return f.Mounts[i].Target < f.Mounts[j].Target })
+	nhAssert(t, reflect.DeepEqual(f.Mounts, expectedMounts), "readonly input/alias or control mount differs")
+	for _, ref := range []nhRef{f.Inventory, f.Commands} {
+		_, e = nhValidateRef(ref, 8<<20, false)
+		nhAssert(t, e == nil && strings.HasPrefix(ref.Path, nhPrivate+"/"), "foundation actual evidence reference invalid")
+	}
+	db := f.Database
+	nhAssert(t, db.Database == "anas_mail_cold_1025" && db.Role == "anas_mail_model" && db.Owner == db.Role && db.DatabaseOID > 0 && db.RoleOID > 0 && !db.Started.IsZero() && db.Fresh && db.Nonprivileged, "fresh nonprivileged database proof missing")
+	_, e = strconv.ParseUint(db.SystemID, 10, 64)
+	nhAssert(t, e == nil && db.SystemID != "0", "actual bootstrap system identifier missing")
+	nhAssert(t, len(in.Files) == len(nhPaths) && len(f.Files) == len(nhPaths), "exact private file set required")
+	byRole := map[string]nhFile{}
+	for _, ref := range in.Files {
+		nhAssert(t, nhPaths[ref.Role] == ref.Path && byRole[ref.Role].Role == "", "private input role/path mismatch")
+		_, e = nhValidateRef(nhRef{ref.Path, ref.SHA256, ref.Bytes}, 1<<20, false)
+		nhAssert(t, e == nil, "private input bytes changed")
+		byRole[ref.Role] = ref
+	}
+	seen := map[string]bool{}
+	for _, ref := range f.Files {
+		nhAssert(t, !seen[ref.Role] && byRole[ref.Role] == ref, "foundation file provenance differs")
+		seen[ref.Role] = true
+	}
+	for name, build := range map[string]nhBuild{"old37": in.Old, "current39": in.Current} {
+		nhAssert(t, build.ELF.Path == nhPrivate+"/bin/"+name+"-service.test" && build.Source.Path == nhPrivate+"/builds/"+name+"-source-manifest.json" && build.Selected.Path == nhPrivate+"/builds/"+name+"-selected-manifest.json", "immutable build path mismatch")
+		for _, ref := range []nhRef{build.Source, build.Selected} {
+			_, e = nhValidateRef(ref, 8<<20, false)
+			nhAssert(t, e == nil, "full build input manifest unavailable")
+		}
+		_, e = nhValidateRef(build.ELF, 256<<20, true)
+		nhAssert(t, e == nil, "frozen Linux ELF bytes unavailable")
+	}
+	h.ELF = in.Current.ELF
+	if phase == "old37" {
+		h.ELF = in.Old.ELF
+	}
+	exe, e := os.Executable()
+	nhAssert(t, e == nil && exe == h.ELF.Path, "wrong actual executing ELF path")
+	_, e = nhValidateRef(nhRef{exe, h.ELF.SHA256, h.ELF.Bytes}, 256<<20, true)
+	nhAssert(t, e == nil, "actual executing ELF changed")
+	raw, e = nhPrivateRead(nhPaths["native_config"], 1<<20, 0600)
+	nhAssert(t, e == nil && nhDecode(raw, &h.Native, true) == nil, "native configuration invalid")
+	nhAssert(t, h.Native.CAFile == "/input/cert.pem" && h.Native.CertFile == "/input/cert.pem" && h.Native.KeyFile == "/input/key.pem" && webmailKeyPattern.MatchString(h.Native.DMS) && webmailKeyPattern.MatchString(h.Native.Dovecot) && webmailKeyPattern.MatchString(h.Native.Sender) && webmailKeyPattern.MatchString(h.Native.Roundcube), "original native identity changed")
+	sourceCert, e := nhPrivateRead(nhPaths["source_certificate"], 32<<10, 0600)
+	nhAssert(t, e == nil, "source certificate missing")
+	sourceKey, e := nhPrivateRead(nhPaths["source_key"], 32<<10, 0600)
+	nhAssert(t, e == nil, "source key missing")
+	notifyCert, e := nhPrivateRead(nhPaths["notify_certificate"], 32<<10, 0600)
+	nhAssert(t, e == nil, "notify certificate missing")
+	specs := []ingress.SourceSpec{}
+	creds := map[string]ingress.SourceCredentials{}
+	for i, name := range []string{"prefix", "vps"} {
+		cfg, e := cloudrelay.LoadRuntimeConfig(nhPaths[name+"_runtime"])
+		nhAssert(t, e == nil, "fixed runtime configuration unavailable")
+		id := in.PrefixID
+		mode := "draining"
+		listen := "127.0.0.1:8445"
+		if i == 1 {
+			id = in.VPSID
+			mode = "active"
+			listen = "127.0.0.1:8446"
+		}
+		nhAssert(t, cfg.Directory == nhRoot+"/sources/"+name && cfg.SourceID == id && cfg.Generation == nhPrimary && reflect.DeepEqual(cfg.Domains, []string{"example.test"}) && cfg.CapacityBytes == 8<<20 && cfg.DeliveredDays == 7 && cfg.Listen == listen && cfg.CertificateHost == "127.0.0.1" && cfg.ForwardDomain == "" && cfg.TLSCertificate == string(sourceCert) && cfg.TLSPrivateKey == string(sourceKey), "runtime historical identity changed")
+		if i == 0 {
+			nhAssert(t, cfg.NotificationOrigin == "" && cfg.NotificationSecret == "" && cfg.NotificationCA == "" && cfg.SMTPListen == "" && cfg.SMTPHostname == "", "prefix unselected listener present")
+		} else {
+			nhAssert(t, cfg.NotificationOrigin == "https://127.0.0.1:8447" && cfg.NotificationCA == string(notifyCert) && cfg.SMTPListen == "127.0.0.1:2526" && cfg.SMTPHostname == "relay.example.test", "VPS notification/SMTP binding changed")
+		}
+		nhAssert(t, cloudrelay.ValidateRuntimeConfig(cfg) == nil, "runtime TLS identity invalid")
+		spec := ingress.SourceSpec{ID: id, Generation: nhPrimary, Provider: "cloud-relay", Mode: mode, Origin: "https://" + listen, Domains: []string{"example.test"}, CapacityBytes: 8 << 20, DeliveredDays: 7, Notifications: i == 1, IPv4Only: false}
+		specs = append(specs, spec)
+		creds[id] = ingress.SourceCredentials{Reader: cfg.Reader, Control: cfg.Control, Notification: cfg.NotificationSecret}
+		h.Sources = append(h.Sources, nhSource{Name: name, Path: nhPaths[name+"_runtime"], Config: cfg})
+	}
+	specRaw, _ := json.Marshal(specs)
+	credsRaw, _ := json.Marshal(creds)
+	runtimeSources, e := ingress.ParseSources(string(specRaw), string(credsRaw), []string{"example.test"})
+	nhAssert(t, e == nil && ingress.ValidateCapacity(runtimeSources, 16<<20) == nil, "complete two-source production configuration rejected")
+	for i := range h.Sources {
+		h.Sources[i].Runtime = runtimeSources[i]
+	}
+	clear(sourceKey)
+	clear(credsRaw)
+	return h
+}
+func (h *nhHistory) call(t *testing.T, allocation time.Duration, label string) (context.Context, context.CancelFunc) {
+	t.Helper()
+	nhAssert(t, time.Until(h.Deadline) >= allocation, "full original call window unavailable: "+label)
+	return context.WithTimeout(t.Context(), allocation)
+}
+func (h *nhHistory) openDB(t *testing.T, fresh bool) *sql.DB {
+	t.Helper()
+	ctx, cancel := h.call(t, 30*time.Second, "database identity")
+	defer cancel()
+	return h.openDBContext(t, ctx, fresh)
+}
+func (h *nhHistory) openDBContext(t *testing.T, ctx context.Context, fresh bool) *sql.DB {
+	t.Helper()
+	raw, e := nhPrivateRead(nhPaths["store_config"], 1<<20, 0600)
+	nhAssert(t, e == nil, "store configuration unavailable")
+	var cfg struct {
+		DSN string `json:"dsn"`
+	}
+	nhAssert(t, nhDecode(raw, &cfg, true) == nil, "store config rejected")
+	pg, e := pgx.ParseConfig(cfg.DSN)
+	nhAssert(t, e == nil && pg.Database == "anas_mail_cold_1025" && pg.User == "anas_mail_model" && pg.Host == "127.0.0.1" && pg.Port == 5432 && pg.TLSConfig == nil, "exclusive fixture DB/role/endpoint required")
+	db, e := sql.Open("pgx", cfg.DSN)
+	nhAssert(t, e == nil, "database unavailable")
+	db.SetMaxOpenConns(1)
+	db.SetMaxIdleConns(1)
+	h.verifyDBContext(t, ctx, db, fresh)
+	return db
+}
+func (h *nhHistory) verifyDBContext(t *testing.T, ctx context.Context, db *sql.DB, fresh bool) {
+	t.Helper()
+	var name, role, owner string
+	var dboid, roleoid int64
+	var started time.Time
+	var super, createDB, createRole, replicate, bypass bool
+	e := db.QueryRowContext(ctx, `SELECT current_database(),current_user,d.oid::bigint,r.oid::bigint,pg_get_userbyid(d.datdba),pg_postmaster_start_time(),r.rolsuper,r.rolcreatedb,r.rolcreaterole,r.rolreplication,r.rolbypassrls FROM pg_database d JOIN pg_roles r ON r.rolname=current_user WHERE d.datname=current_database()`).Scan(&name, &role, &dboid, &roleoid, &owner, &started, &super, &createDB, &createRole, &replicate, &bypass)
+	want := h.Foundation.Database
+	nhAssert(t, e == nil && name == want.Database && role == want.Role && owner == want.Owner && dboid == want.DatabaseOID && roleoid == want.RoleOID && started.Equal(want.Started) && !super && !createDB && !createRole && !replicate && !bypass, "actual PG identity/privilege drift")
+	var others int
+	e = db.QueryRowContext(ctx, `SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND backend_type='client backend' AND pid<>pg_backend_pid()`).Scan(&others)
+	nhAssert(t, e == nil && others == 0, "other historical database client exists")
+	h.ObservedDB = nhObservedDatabase{Database: name, Role: role, Owner: owner, DatabaseOID: dboid, RoleOID: roleoid, Started: started.UTC(), Checked: time.Now().UTC()}
+	if fresh {
+		var objects int
+		e = db.QueryRowContext(ctx, `SELECT count(*) FROM information_schema.tables WHERE table_schema NOT IN ('information_schema','pg_catalog')`).Scan(&objects)
+		nhAssert(t, e == nil && objects == 0, "old preparation requires an actually empty dedicated database")
+		var mail bool
+		e = db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname='mail')`).Scan(&mail)
+		nhAssert(t, e == nil && !mail, "mail schema already exists before old writer")
+	}
+}
+func nhResources(owner string) []identity.MailboxResource {
+	result := make([]identity.MailboxResource, 0, 2)
+	for i, id := range []string{nhPrimary, nhAdditional} {
+		kind := "primary"
+		if i == 1 {
+			kind = "additional"
+		}
+		address := fmt.Sprintf("native%d-%s@example.test", i, owner[:8])
+		r := identity.MailboxResource{ID: id, OwnerAnchor: owner, Kind: kind, DefaultAddress: address, State: "active", Version: id, OperationID: id, OperationState: "complete", Addresses: []identity.AddressResource{{Address: address, Kind: kind, State: "active", Version: id, OperationID: id, OperationState: "complete"}}}
+		if i == 0 {
+			r.Addresses = append(r.Addresses, identity.AddressResource{Address: "alias-" + owner[:8] + "@example.test", Kind: "alias", State: "active", Version: id, OperationID: id, OperationState: "complete"})
+		}
+		result = append(result, r)
+	}
+	return result
+}
+func nhRoutes(owner, name string) []ingress.Route {
+	resources := nhResources(owner)
+	out := []ingress.Route{}
+	for _, r := range resources {
+		addresses := r.Addresses
+		if name == "prefix" {
+			addresses = addresses[len(addresses)-1:]
+		}
+		for _, a := range addresses {
+			out = append(out, ingress.Route{Address: a.Address, ClaimVersion: a.Version, MailboxID: r.ID, OwnerAnchor: owner})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Address < out[j].Address })
+	return out
+}
+func nhCheckRoutes(t *testing.T, h *nhHistory, source nhSource, routes ingress.RouteState) {
+	t.Helper()
+	want := nhRoutes(h.Input.Owner, source.Name)
+	fp, e := ingress.RouteFingerprint(want)
+	nhAssert(t, e == nil && routes.SourceID == source.Runtime.ID && routes.Generation == nhPrimary && routes.Revision == 1 && routes.Sequence == 0 && nhUUID.MatchString(routes.OperationID) && routes.Fingerprint == fp && len(routes.Bindings) == len(want), "historical routes not exact once-created state")
+	got := append([]ingress.RouteBinding{}, routes.Bindings...)
+	sort.Slice(got, func(i, j int) bool { return got[i].Address < got[j].Address })
+	for i, b := range got {
+		expected := store.IngressBinding{SourceID: source.Runtime.ID, Generation: nhPrimary, Address: want[i].Address, ClaimVersion: want[i].ClaimVersion, MailboxID: want[i].MailboxID, OwnerAnchor: want[i].OwnerAnchor, FirstSequence: 1}
+		nhAssert(t, b.Route == want[i] && b.ID == expected.Key() && b.FirstSequence == 1 && b.ClosedSequence == nil, "historical binding changed")
+	}
+}
+
+type nhColumn struct {
+	Name       string          `json:"name"`
+	Definition json.RawMessage `json:"definition"`
+}
+type nhTable struct {
+	Columns []nhColumn        `json:"columns"`
+	Rows    []json.RawMessage `json:"rows"`
+}
+type nhDBSnapshot struct {
+	Schema      string                     `json:"schema"`
+	Tables      map[string]nhTable         `json:"tables"`
+	Sequences   map[string]json.RawMessage `json:"sequences"`
+	Indexes     map[string]string          `json:"indexes"`
+	Constraints map[string]string          `json:"constraints"`
+}
+
+func nhSnapshot(t *testing.T, h *nhHistory, db *sql.DB, before *nhDBSnapshot) nhDBSnapshot {
+	t.Helper()
+	ctx, cancel := h.call(t, 30*time.Second, "complete database snapshot")
+	defer cancel()
+	tx, e := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	nhAssert(t, e == nil, "readonly snapshot transaction failed")
+	defer tx.Rollback()
+	out := nhDBSnapshot{Schema: "anas.mail-native-history-database/v1", Tables: map[string]nhTable{}, Sequences: map[string]json.RawMessage{}, Indexes: map[string]string{}, Constraints: map[string]string{}}
+	rows, e := tx.QueryContext(ctx, `SELECT table_name,column_name,to_jsonb(c)::text FROM information_schema.columns c WHERE table_schema='mail' ORDER BY table_name,ordinal_position`)
+	nhAssert(t, e == nil, "complete column inventory unavailable")
+	for rows.Next() {
+		var table, column, definition string
+		nhAssert(t, rows.Scan(&table, &column, &definition) == nil && nhSQLName.MatchString(table) && nhSQLName.MatchString(column), "column inventory invalid")
+		tab := out.Tables[table]
+		tab.Columns = append(tab.Columns, nhColumn{column, json.RawMessage(definition)})
+		if tab.Rows == nil {
+			tab.Rows = []json.RawMessage{}
+		}
+		out.Tables[table] = tab
+	}
+	nhAssert(t, rows.Err() == nil && rows.Close() == nil, "column inventory incomplete")
+	names := make([]string, 0, len(out.Tables))
+	for name := range out.Tables {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		tab := out.Tables[name]
+		columns := tab.Columns
+		if before != nil {
+			if prior, ok := before.Tables[name]; ok {
+				columns = prior.Columns
+				present := map[string]json.RawMessage{}
+				for _, col := range tab.Columns {
+					present[col.Name] = col.Definition
+				}
+				for _, col := range columns {
+					nhAssert(t, bytes.Equal(present[col.Name], col.Definition), "old column definition changed")
+				}
+			}
+			// New tables retain their complete real rows; an empty placeholder must not
+			// be confused with the migration's actual inserted legacy/gate rows.
+		}
+
+		quoted := make([]string, len(columns))
+		for i, c := range columns {
+			quoted[i] = `"` + c.Name + `"`
+		}
+		filter := ""
+		if name == "schema_migration" && before != nil {
+			filter = " WHERE version<=37"
+		}
+		query := `SELECT to_jsonb(q)::text FROM (SELECT ` + strings.Join(quoted, ",") + ` FROM mail."` + name + `"` + filter + `) q ORDER BY to_jsonb(q)::text`
+		rr, e := tx.QueryContext(ctx, query)
+		nhAssert(t, e == nil, "old-column rows unavailable")
+		for rr.Next() {
+			var raw string
+			nhAssert(t, rr.Scan(&raw) == nil, "row read failed")
+			tab.Rows = append(tab.Rows, json.RawMessage(raw))
+		}
+		nhAssert(t, rr.Err() == nil && rr.Close() == nil, "row set incomplete")
+		out.Tables[name] = tab
+	}
+	rows, e = tx.QueryContext(ctx, `SELECT sequencename FROM pg_sequences WHERE schemaname='mail' ORDER BY sequencename`)
+	nhAssert(t, e == nil, "sequence inventory unavailable")
+	seqs := []string{}
+	for rows.Next() {
+		var name string
+		nhAssert(t, rows.Scan(&name) == nil && nhSQLName.MatchString(name), "sequence name invalid")
+		seqs = append(seqs, name)
+	}
+	nhAssert(t, rows.Err() == nil && rows.Close() == nil, "sequence inventory incomplete")
+	for _, name := range seqs {
+		var raw string
+		e = tx.QueryRowContext(ctx, `SELECT jsonb_build_object('last_value',last_value,'is_called',is_called)::text FROM mail."`+name+`"`).Scan(&raw)
+		nhAssert(t, e == nil, "sequence value unavailable")
+		out.Sequences[name] = json.RawMessage(raw)
+	}
+	rows, e = tx.QueryContext(ctx, `SELECT indexname,indexdef FROM pg_indexes WHERE schemaname='mail' ORDER BY indexname`)
+	nhAssert(t, e == nil, "index inventory unavailable")
+	for rows.Next() {
+		var name, value string
+		nhAssert(t, rows.Scan(&name, &value) == nil, "index read failed")
+		out.Indexes[name] = value
+	}
+	nhAssert(t, rows.Err() == nil && rows.Close() == nil, "index inventory incomplete")
+	rows, e = tx.QueryContext(ctx, `SELECT c.relname||'.'||p.conname,pg_get_constraintdef(p.oid) FROM pg_constraint p JOIN pg_class c ON c.oid=p.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='mail' ORDER BY 1`)
+	nhAssert(t, e == nil, "constraint inventory unavailable")
+	for rows.Next() {
+		var name, value string
+		nhAssert(t, rows.Scan(&name, &value) == nil, "constraint read failed")
+		out.Constraints[name] = value
+	}
+	nhAssert(t, rows.Err() == nil && rows.Close() == nil, "constraint inventory incomplete")
+	nhAssert(t, tx.Commit() == nil, "readonly snapshot completion unknown")
+	if before != nil {
+		for name, prior := range before.Tables {
+			tab, ok := out.Tables[name]
+			nhAssert(t, ok && reflect.DeepEqual(prior.Rows, tab.Rows), "a prior table row/column value changed")
+		}
+		for name, value := range before.Sequences {
+			nhAssert(t, bytes.Equal(value, out.Sequences[name]), "old sequence changed")
+		}
+		for name, value := range before.Indexes {
+			nhAssert(t, out.Indexes[name] == value, "old index changed")
+		}
+		for name, value := range before.Constraints {
+			nhAssert(t, out.Constraints[name] == value, "old constraint changed")
+		}
+	}
+	return out
+}
+
+type nhTreeEntry struct {
+	Path      string `json:"path"`
+	Mode      uint32 `json:"mode"`
+	UID       uint32 `json:"uid"`
+	GID       uint32 `json:"gid"`
+	Bytes     int64  `json:"bytes"`
+	SHA256    string `json:"sha256"`
+	Directory bool   `json:"directory"`
+}
+
+func nhSourceTrees(t *testing.T, h *nhHistory) map[string][]nhTreeEntry {
+	t.Helper()
+	out := map[string][]nhTreeEntry{}
+	for _, source := range h.Sources {
+		root := source.Config.Directory
+		entries := []nhTreeEntry{}
+		var total int64
+		e := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			st, err := os.Lstat(path)
+			if err != nil {
+				return err
+			}
+			native, ok := st.Sys().(*syscall.Stat_t)
+			if !ok || int(native.Uid) != os.Geteuid() || st.Mode()&os.ModeSymlink != 0 || (!st.IsDir() && !st.Mode().IsRegular()) || len(entries) >= 10000 {
+				return errors.New("source tree unsafe")
+			}
+			rel, err := filepath.Rel(root, path)
+			if err != nil {
+				return err
+			}
+			entry := nhTreeEntry{Path: rel, Mode: uint32(st.Mode().Perm()), UID: native.Uid, GID: native.Gid, Directory: st.IsDir()}
+			if st.IsDir() {
+				if st.Mode().Perm() != 0700 {
+					return errors.New("source directory mode")
+				}
+			} else {
+				if st.Mode().Perm() != 0600 || native.Nlink != 1 {
+					return errors.New("source file mode")
+				}
+				total += st.Size()
+				if total > 32<<20 {
+					return errors.New("source evidence bound")
+				}
+				if st.Size() == 0 {
+					entry.Bytes = 0
+					entry.SHA256 = nhDigest(nil)
+				} else {
+					raw, err := nhPrivateRead(path, 32<<20, 0600)
+					if err != nil {
+						return err
+					}
+					entry.Bytes = int64(len(raw))
+					entry.SHA256 = nhDigest(raw)
+				}
+			}
+			entries = append(entries, entry)
+			return nil
+		})
+		nhAssert(t, e == nil && len(entries) > 3, "nonempty actual source tree unavailable")
+		out[source.Name] = entries
+	}
+	return out
+}
+func nhNoIntake(t *testing.T, h *nhHistory, db *sql.DB) {
+	t.Helper()
+	ctx, cancel := h.call(t, 10*time.Second, "route-only zero-intake proof")
+	defer cancel()
+	for _, table := range []string{"ingress_message", "ingress_notice", "ingress_poll"} {
+		var n int
+		e := db.QueryRowContext(ctx, `SELECT count(*) FROM mail.`+table+` WHERE source_id IN ($1,$2)`, h.Input.PrefixID, h.Input.VPSID).Scan(&n)
+		nhAssert(t, e == nil && n == 0, "old preparation polluted native/source counts")
+	}
+}
+
+type nhStop struct {
+	Name            string    `json:"name"`
+	CancelRequested bool      `json:"cancel_requested"`
+	Joined          bool      `json:"join_observed"`
+	ReturnedError   bool      `json:"returned_error"`
+	Finished        time.Time `json:"finished_at"`
+}
+type nhLiveSource struct {
+	name    string
+	cancel  context.CancelFunc
+	done    chan error
+	stopped bool
+}
+type nhPhase struct {
+	h          *nhHistory
+	name       string
+	db         *sql.DB
+	live       []*nhLiveSource
+	stops      []nhStop
+	operations []map[string]any
+	evidence   map[string]any
+	unknown    bool
+	intent     nhRef
+}
+
+func nhBegin(t *testing.T, h *nhHistory, name string) *nhPhase {
+	t.Helper()
+	ticks, e := nhStartTicks(os.Getpid())
+	nhAssert(t, e == nil, "actual Linux process birth unavailable")
+	intent, e := nhWrite(nhPrivate+"/"+name+"-intent.json", map[string]any{"schema": "anas.mail-native-history-phase-intent/v1", "purpose": nhPurpose, "run_id": h.Input.RunID, "phase": name, "input_sha256": h.InputSHA, "elf_sha256": h.ELF.SHA256, "pid": os.Getpid(), "start_ticks": ticks, "started_at": time.Now().UTC()})
+	nhAssert(t, e == nil, "exclusive phase intent unavailable; do not replay")
+	return &nhPhase{h: h, name: name, intent: intent, stops: []nhStop{}, operations: []map[string]any{}, evidence: map[string]any{}}
+}
+func (p *nhPhase) stopSources(t *testing.T) {
+	t.Helper()
+	for i := len(p.live) - 1; i >= 0; i-- {
+		live := p.live[i]
+		if live.stopped {
+			continue
+		}
+		live.cancel()
+		rec := nhStop{Name: live.name, CancelRequested: true}
+		select {
+		case e := <-live.done:
+			rec.Joined = true
+			rec.ReturnedError = e != nil
+			live.stopped = true
+			if e != nil {
+				t.Error("native historical fixture: source returned failure")
+			}
+		case <-time.After(15 * time.Second):
+			p.unknown = true
+			t.Error("native historical fixture: normal source stop unknown; preserve exact owner state")
+		}
+		rec.Finished = time.Now().UTC()
+		p.stops = append(p.stops, rec)
+	}
+}
+func (p *nhPhase) finish(t *testing.T) {
+	t.Helper()
+	p.stopSources(t)
+	closed := false
+	if p.db != nil {
+		e := p.db.Close()
+		closed = e == nil && p.db.Stats().OpenConnections == 0
+		if !closed {
+			p.unknown = true
+			t.Error("native historical fixture: database close unconfirmed")
+		}
+	}
+	status := "PASS"
+	if t.Failed() {
+		status = "FAIL"
+	}
+	if p.unknown {
+		status = "UNKNOWN"
+	}
+	ticks, e := nhStartTicks(os.Getpid())
+	if e != nil {
+		status = "UNKNOWN"
+	}
+	_, e = nhWrite(nhPrivate+"/"+p.name+"-result.json", map[string]any{"schema": "anas.mail-native-history-phase-result/v1", "purpose": nhPurpose, "run_id": p.h.Input.RunID, "phase": p.name, "input_sha256": p.h.InputSHA, "elf_sha256": p.h.ELF.SHA256, "pid": os.Getpid(), "start_ticks": ticks, "started_at": p.h.Started, "finished_at": time.Now().UTC(), "status": status, "operations": p.operations, "source_stops": p.stops, "database_closed": closed, "evidence": p.evidence})
+	if e != nil {
+		t.Error("native historical fixture: terminal evidence not durable")
+	}
+}
+
+// These wrappers impose the separately budgeted original DB windows without
+// implementing or replacing any production route decision.
+type nhRouteLedger struct{ data store.Store }
+
+func (v nhRouteLedger) StageSourceRoutes(ctx context.Context, s, g string, r []store.IngressRoute, ready map[string]string) (store.IngressRouteOperation, error) {
+	work, stop := context.WithTimeout(ctx, 10*time.Second)
+	defer stop()
+	return v.data.StageSourceRoutes(work, s, g, r, ready)
+}
+func (v nhRouteLedger) IssueSourceRoutes(ctx context.Context, o store.IngressRouteOperation) error {
+	work, stop := context.WithTimeout(ctx, 10*time.Second)
+	defer stop()
+	return v.data.IssueSourceRoutes(work, o)
+}
+func (v nhRouteLedger) ObserveSourceRoutes(ctx context.Context, r store.IngressRouteResult) error {
+	work, stop := context.WithTimeout(ctx, 10*time.Second)
+	defer stop()
+	return v.data.ObserveSourceRoutes(work, r)
+}
+func (v nhRouteLedger) SourceRoutesFailed(ctx context.Context, o store.IngressRouteOperation, r string) error {
+	work, stop := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer stop()
+	return v.data.SourceRoutesFailed(work, o, r)
+}
+
+type nhRouteSource struct{ client *ingress.SourceClient }
+
+func nhFullRouteWindow(ctx context.Context) bool {
+	deadline, ok := ctx.Deadline()
+	return ok && time.Until(deadline) >= 30*time.Second
+}
+func (v nhRouteSource) ReadRoutes(ctx context.Context) (ingress.RouteState, error) {
+	if !nhFullRouteWindow(ctx) {
+		return ingress.RouteState{}, errors.New("full original read window unavailable")
+	}
+	work, stop := context.WithTimeout(ctx, 30*time.Second)
+	defer stop()
+	return v.client.ReadRoutes(work)
+}
+func (v nhRouteSource) ReplaceRoutes(ctx context.Context, n int64, o string, r []ingress.Route) (ingress.RouteState, error) {
+	if !nhFullRouteWindow(ctx) {
+		return ingress.RouteState{}, errors.New("full original mutation window unavailable")
+	}
+	work, stop := context.WithTimeout(ctx, 30*time.Second)
+	defer stop()
+	return v.client.ReplaceRoutes(work, n, o, r)
+}
+
+func TestPrepareNativeHistoricalRoutes37(t *testing.T) {
+	if os.Getenv("MAIL_NATIVE_HISTORY_TEST") != "1" {
+		t.Skip("explicit isolated historical native preparation required; no actual pass")
+	}
+	h := nhLoad(t, "old37", 1000*time.Second)
+	phase := nhBegin(t, h, "old37")
+	defer phase.finish(t)
+	work, stop := h.call(t, 90*time.Second, "fresh identity and normal original37 migration")
+	phase.db = h.openDBContext(t, work, true)
+	data := store.Store{DB: phase.db}
+	phase.unknown = true
+	err := data.Migrate(work)
+	nhAssert(t, err == nil, "normal schema37 Migrate failed or unknown; never replay")
+	phase.unknown = false
+	var count, maximum int
+	err = phase.db.QueryRowContext(work, `SELECT count(*),max(version) FROM mail.schema_migration`).Scan(&count, &maximum)
+	stop()
+	nhAssert(t, err == nil && count == 37 && maximum == 37, "executing writer is not actual original schema37")
+	phase.operations = append(phase.operations, map[string]any{"name": "normal-migrate37", "state": "completed", "actual_versions": count})
+	roots := x509.NewCertPool()
+	pem, err := nhPrivateRead(nhPaths["dms_certificate"], 32<<10, 0600)
+	nhAssert(t, err == nil && roots.AppendCertsFromPEM(pem), "original DMS trust invalid")
+	backend, err := dms.NewClient(dms.ClientConfig{URL: "https://mail.mailtest.invalid:9443", ServiceToken: h.Native.DMS}, &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12})
+	nhAssert(t, err == nil, "original DMS client unavailable")
+	directory := &nativeDirectory{resources: map[string]identity.MailboxResource{}}
+	resources := nhResources(h.Input.Owner)
+	for _, r := range resources {
+		directory.resources[r.ID] = r
+	}
+	coordinator := mailCoordinator{store: data, directory: directory, dms: backend}
+	projections := []store.Projection{}
+	for _, resource := range resources {
+		work, stop = h.call(t, 120*time.Second, "genuine old mailbox projection")
+		phase.unknown = true
+		err = coordinator.reconcileMailbox(work, identity.MailboxReference{ID: resource.ID, OwnerAnchor: resource.OwnerAnchor})
+		nhAssert(t, err == nil, "old production projection/apply/readback/confirm not completed; no replay")
+		phase.unknown = false
+		projection, e := data.MailboxProjection(work, resource.ID)
+		stop()
+		fp, _, fe := store.ProjectionFingerprint(resource)
+		nhAssert(t, e == nil && fe == nil && projection.Applied && projection.Fingerprint == fp && projection.Mailbox.OwnerAnchor == h.Input.Owner, "actual projection result differs")
+		projections = append(projections, projection)
+		phase.operations = append(phase.operations, map[string]any{"name": "old-project-mailbox", "mailbox_id": resource.ID, "state": "confirmed", "projection_revision": projection.Revision, "projection_fingerprint": projection.Fingerprint})
+	}
+	reservations := []store.IngressReservation{}
+	for _, source := range h.Sources {
+		reservations = append(reservations, source.Runtime.Reservation())
+	}
+	work, stop = h.call(t, 10*time.Second, "full two-source capacity reservation")
+	phase.unknown = true
+	err = data.ReserveIngressSources(work, 16<<20, reservations)
+	stop()
+	nhAssert(t, err == nil, "old actual source reservation unknown; no replay")
+	phase.unknown = false
+	clients := map[string]*ingress.SourceClient{}
+	defer func() {
+		for _, client := range clients {
+			client.Close()
+		}
+	}()
+	for _, source := range h.Sources {
+		// Initialization is an explicitly selected one-time production write.
+		// Existing source data is a failure, never a reason to create elsewhere.
+		_, statErr := os.Lstat(source.Config.Directory)
+		nhAssert(t, os.IsNotExist(statErr), "old source directory already exists")
+		work, stop = h.call(t, 65*time.Second, "old source initialize/start/authenticated status")
+		phase.unknown = true
+		err = cloudrelay.InitializeRuntimeFile(source.Path)
+		nhAssert(t, err == nil, "old source initialization unconfirmed; no retry")
+		runtimeCtx, cancel := context.WithCancel(context.Background())
+		done := make(chan error, 1)
+		live := &nhLiveSource{name: source.Name, cancel: cancel, done: done}
+		phase.live = append(phase.live, live)
+		go func(path string) { done <- cloudrelay.RunRuntimeFile(runtimeCtx, path, nil) }(source.Path)
+		client, e := ingress.NewSourceClient(source.Runtime.ClientConfig([]byte(source.Config.TLSCertificate)))
+		nhAssert(t, e == nil, "old source client invalid")
+		clients[source.Name] = client
+		var observed ingress.SourceStatus
+		var statusErr error
+		for {
+			select {
+			case failure := <-done:
+				live.stopped = true
+				cancel()
+				stop()
+				phase.unknown = false
+				nhAssert(t, failure == nil, "old source runtime failed before ready")
+				t.Fatal("old source stopped before ready")
+			default:
+			}
+			nhAssert(t, nhFullRouteWindow(work), "full original source status window unavailable")
+			requestCtx, requestStop := context.WithTimeout(work, 30*time.Second)
+			observed, statusErr = client.Status(requestCtx)
+			requestStop()
+			if statusErr == nil {
+				break
+			}
+			select {
+			case <-work.Done():
+				stop()
+				t.Fatal("old source status never observed")
+			case <-time.After(100 * time.Millisecond):
+			}
+		}
+		stop()
+		wantNotify := "unconfigured"
+		if source.Name == "vps" {
+			wantNotify = "configured"
+		}
+		nhAssert(t, observed.CapacityBytes == 8<<20 && observed.DeliveredDays == 7 && observed.UsedBytes == 0 && observed.PendingReservations == 0 && !observed.PressureScan && observed.Alert == nil && observed.Notifications == wantNotify && observed.ForwardDomain == "", "old actual source status unexpected")
+		phase.unknown = false
+		phase.operations = append(phase.operations, map[string]any{"name": "old-source-start", "source": source.Name, "state": "authenticated-status-observed", "status": observed})
+	}
+	states := map[string]ingress.RouteState{}
+	for _, source := range h.Sources {
+		sync := ingress.RouteSync{Ledger: nhRouteLedger{data}, Source: nhRouteSource{clients[source.Name]}, ID: source.Runtime.ID, Generation: nhPrimary}
+		work, stop = h.call(t, 160*time.Second, "genuine old RouteSync")
+		phase.unknown = true
+		err = sync.Synchronize(work, nhRoutes(h.Input.Owner, source.Name), nil)
+		stop()
+		nhAssert(t, err == nil, "old actual route operation failed/unknown; do not repeat")
+		phase.unknown = false
+		work, stop = h.call(t, 30*time.Second, "final actual route readback")
+		actual, e := clients[source.Name].ReadRoutes(work)
+		stop()
+		nhAssert(t, e == nil, "actual old routes unreadable")
+		nhCheckRoutes(t, h, source, actual)
+		states[source.Name] = actual
+		phase.operations = append(phase.operations, map[string]any{"name": "old-production-route-sync", "source": source.Name, "operation_id": actual.OperationID, "revision": actual.Revision, "state": "readback-confirmed"})
+	}
+	// Stop all source goroutines through their normal context path before sealing
+	// the database and file preimages. No process or socket is killed/replaced.
+	phase.stopSources(t)
+	nhAssert(t, !t.Failed() && !phase.unknown && len(phase.stops) == 2, "normal old source quiescence unconfirmed")
+	oldDB := nhSnapshot(t, h, phase.db, nil)
+	for _, name := range []string{"ingress_message", "ingress_notice", "ingress_poll"} {
+		tab, ok := oldDB.Tables[name]
+		nhAssert(t, ok && tab.Rows != nil && len(tab.Rows) == 0, "old preparation polluted absolute native/source counts")
+	}
+	snapshot, e := nhWrite(nhPrivate+"/old37-database.json", oldDB)
+	nhAssert(t, e == nil, "complete original database snapshot not durable")
+	trees := nhSourceTrees(t, h)
+	treeRef, e := nhWrite(nhPrivate+"/old37-source-trees.json", trees)
+	nhAssert(t, e == nil, "complete original source tree proof not durable")
+	phase.evidence = map[string]any{"schema_version": 37, "projections": projections, "routes": states, "database_snapshot": snapshot, "source_trees": treeRef, "route_only": true, "old_source_message_count": 0}
+}

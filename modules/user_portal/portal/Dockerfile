@@ -9,6 +9,7 @@ COPY --from=shared internal/securefs ./internal/securefs
 COPY --from=shared internal/directorymail ./internal/directorymail
 COPY --from=shared internal/configschema ./internal/configschema
 COPY --from=shared internal/localization ./internal/localization
+COPY --from=shared internal/serviceauth ./internal/serviceauth
 COPY --from=shared modules/user_portal/browserlogout ./modules/user_portal/browserlogout
 COPY . ./modules/user_portal/portal
 ARG TARGETOS

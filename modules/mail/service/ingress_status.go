@@ -13,16 +13,23 @@ import (
 )
 
 type ingressReport struct {
-	ID         string                `json:"id"`
-	Provider   string                `json:"provider"`
-	Mode       string                `json:"mode"`
-	Domains    []string              `json:"domains"`
-	Local      *store.IngressStatus  `json:"local"`
-	LocalCheck string                `json:"local_check"`
-	Cloud      *ingress.SourceStatus `json:"cloud"`
-	CloudCheck string                `json:"cloud_check"`
-	RuleRead   string                `json:"rule_read"`
-	CheckedAt  time.Time             `json:"checked_at"`
+	// Immutable, non-secret runtime identity used only by saved-draft checks.
+	// It is not another API configuration or a place to persist credentials.
+	binding          *ingress.SourceSpec
+	ID               string                       `json:"id"`
+	Generation       string                       `json:"generation"`
+	Provider         string                       `json:"provider"`
+	Mode             string                       `json:"mode"`
+	Domains          []string                     `json:"domains"`
+	Local            *store.IngressStatus         `json:"local"`
+	LocalCheck       string                       `json:"local_check"`
+	Cloud            *ingress.SourceStatus        `json:"cloud"`
+	CloudCheck       string                       `json:"cloud_check"`
+	RuleRead         string                       `json:"rule_read"`
+	CheckedAt        time.Time                    `json:"checked_at"`
+	History          *store.IngressHistorySummary `json:"history"`
+	HistoryCheck     string                       `json:"history_check"`
+	HistoryRecording string                       `json:"history_recording_check"`
 }
 
 type publicRuleReader interface {
@@ -63,6 +70,16 @@ type ingressInspector interface {
 	Inspect(context.Context) []ingressReport
 }
 
+// A failed refresh cannot erase an observation already made during this same
+// request. Its timestamp and unknown fields remain exactly as observed.
+func setIngressLocalObservation(report *ingressReport, local store.IngressStatus, err error) {
+	if err == nil {
+		report.Local, report.LocalCheck = &local, "observed"
+	} else if report.Local == nil {
+		report.LocalCheck = "unavailable"
+	}
+}
+
 func (r *ingressRuntime) Inspect(ctx context.Context) []ingressReport {
 	if r == nil {
 		return []ingressReport{}
@@ -78,12 +95,12 @@ func (r *ingressRuntime) Inspect(ctx context.Context) []ingressReport {
 			defer wg.Done()
 			work, cancel := context.WithTimeout(ctx, 4*time.Second)
 			defer cancel()
-			v := ingressReport{ID: entry.spec.ID, Provider: entry.spec.Provider, Mode: entry.spec.Mode, Domains: entry.spec.Domains, LocalCheck: "unavailable", CloudCheck: "unavailable", RuleRead: "not-configured", CheckedAt: time.Now().UTC()}
+			v := ingressReport{ID: entry.spec.ID, Generation: entry.spec.Generation, Provider: entry.spec.Provider, Mode: entry.spec.Mode, Domains: entry.spec.Domains, LocalCheck: "unavailable", CloudCheck: "unavailable", RuleRead: "not-configured", CheckedAt: time.Now().UTC(), HistoryCheck: "unavailable", HistoryRecording: "unavailable"}
+			spec := entry.spec
+			v.binding = &spec
 			local, e := r.store.IngressSummary(work, entry.spec.ID, entry.spec.Generation)
-			if e == nil {
-				v.Local = &local
-				v.LocalCheck = "observed"
-			}
+			setIngressLocalObservation(&v, local, e)
+			started := time.Now().UTC()
 			cloud, e := entry.client.Status(work)
 			if e == nil {
 				v.Cloud = &cloud
@@ -108,6 +125,17 @@ func (r *ingressRuntime) Inspect(ctx context.Context) []ingressReport {
 				v.CloudCheck = "authentication-failed"
 			} else if errors.Is(e, ingress.ErrIdentity) {
 				v.CloudCheck = "identity-changed"
+			} else if errors.Is(e, ingress.ErrRateLimited) {
+				v.CloudCheck = "rate-limited"
+				// The status request itself may have observed and persisted the
+				// first 429. Read that committed deadline, never synthesize one
+				// from the earlier local snapshot or the UI's clock.
+				fresh, readErr := r.store.IngressSummary(work, entry.spec.ID, entry.spec.Generation)
+				setIngressLocalObservation(&v, fresh, readErr)
+			} else if errors.Is(e, ingress.ErrMissing) {
+				v.CloudCheck = "source-missing"
+			} else if errors.Is(e, ingress.ErrGone) {
+				v.CloudCheck = "source-expired"
 			}
 			if entry.public != nil && entry.public.Client != nil {
 				v.RuleRead = observePublicRuleRead(work, entry.public.Client)
@@ -115,6 +143,7 @@ func (r *ingressRuntime) Inspect(ctx context.Context) []ingressReport {
 			if entry.forwardReader != nil {
 				v.RuleRead = observeForwardRuleRead(work, entry.forwardReader)
 			}
+			r.recordStatusObservation(work, &v, entry.spec.Generation, started, e)
 			reports[i] = v
 		}()
 	}

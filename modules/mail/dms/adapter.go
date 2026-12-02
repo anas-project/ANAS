@@ -57,14 +57,17 @@ type entry struct {
 	Applied      bool             `json:"applied"`
 }
 type diskState struct {
-	Schema string           `json:"schema"`
-	Boxes  map[string]entry `json:"boxes"`
+	Schema          string                `json:"schema"`
+	Boxes           map[string]entry      `json:"boxes"`
+	NativeAdmission *nativeAdmissionState `json:"native_admission,omitempty"`
 }
 
 type Adapter struct {
 	// Fixed locations are supplied by the container entrypoint, never HTTP.
 	StateDir, ConfigDir string
 	CapacityBytes       int64
+	NativeInbound       *NativeInboundConfig
+	nativeRuntime       *nativeAdmissionRuntime
 	mu                  sync.Mutex
 	startupReady        func(context.Context) error
 	probe               func(context.Context, map[string]entry) error
@@ -97,9 +100,12 @@ func (a *Adapter) load() (diskState, error) {
 	if err != nil || len(raw) > 32<<20 {
 		return diskState{}, ErrUnavailable
 	}
+	if a.NativeInbound != nil && !nativeUniqueJSON(raw) {
+		return diskState{}, ErrNativeAdmission
+	}
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.DisallowUnknownFields()
-	if d.Decode(&state) != nil || state.Schema != "anas.dms-state/v1" || state.Boxes == nil {
+	if d.Decode(&state) != nil || (state.Schema != "anas.dms-state/v1" && state.Schema != "anas.dms-state/v2") || state.Boxes == nil {
 		return diskState{}, ErrUnavailable
 	}
 	var extra any
@@ -110,6 +116,9 @@ func (a *Adapter) load() (diskState, error) {
 		if box.Projection.Mailbox.ID != id || !canonicalProjection(box.Projection) || !validPasswordHash(box.PasswordHash) {
 			return diskState{}, ErrUnavailable
 		}
+	}
+	if !a.nativeStateConfiguration(state) {
+		return diskState{}, ErrNativeAdmission
 	}
 	return state, nil
 }
@@ -164,6 +173,9 @@ func (a *Adapter) save(state diskState) error {
 	raw, err := json.Marshal(state)
 	if err != nil {
 		return err
+	}
+	if state.NativeAdmission != nil && (len(raw) > 32<<20 || !a.nativeStateConfiguration(state)) {
+		return ErrNativeAdmission
 	}
 	return atomicFile(filepath.Join(a.StateDir, "state.json"), raw, 0600)
 }
@@ -262,6 +274,9 @@ func (a *Adapter) Apply(ctx context.Context, in ApplyRequest) (Receipt, error) {
 	state.Boxes[id] = entry{Projection: in.Projection, PasswordHash: hash, Applied: false}
 	generated, err := files(state.Boxes, a.CapacityBytes)
 	if err != nil {
+		return Receipt{}, err
+	}
+	if err = a.nativeTransition(&state); err != nil {
 		return Receipt{}, err
 	}
 	// Persist the intended complete generation before touching DMS inputs.

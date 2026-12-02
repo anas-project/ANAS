@@ -11,8 +11,10 @@ import (
 )
 
 type Handler struct {
-	Adapter     *Adapter
-	Token, Host string
+	Adapter          *Adapter
+	Token, Host      string
+	OutboundObserver *OutboundObserver
+	DeliveryObserver *OutboundDeliveryObserver
 }
 
 func reply(w http.ResponseWriter, status int, value any) {
@@ -37,6 +39,26 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if h.Adapter == nil || len(h.Token) != 64 || strings.Trim(h.Token, "abcdef0123456789") != "" || r.TLS == nil || r.Host != h.Host || r.URL.RawQuery != "" || r.URL.ForceQuery || len(r.Header.Values("Cookie")) != 0 || len(r.Header.Values("Origin")) != 0 || len(r.Header.Values("Authorization")) != 1 || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+h.Token)) != 1 {
 		reply(w, 401, map[string]string{"error": "service-authentication-required"})
+		return
+	}
+	if r.Method == http.MethodPost && r.URL.Path == "/v1/outbound/observations/read" {
+		h.serveOutboundObservations(w, r)
+		return
+	}
+	if strings.HasPrefix(r.URL.Path, "/v1/outbound/delivery/") {
+		h.serveOutboundDelivery(w, r)
+		return
+	}
+	if r.Method == http.MethodPost && r.URL.Path == "/v1/native-direct/runtime/read" {
+		h.serveNativeDirectRuntime(w, r)
+		return
+	}
+	if r.Method == http.MethodPost && r.URL.Path == "/v1/native-direct/canary/read" {
+		h.serveNativeDirectCanary(w, r)
+		return
+	}
+	if strings.HasPrefix(r.URL.Path, "/v1/native-admission/") {
+		h.serveNativeAdmission(w, r)
 		return
 	}
 	if strings.HasPrefix(r.URL.Path, "/v1/intake/") {

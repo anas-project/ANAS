@@ -20,6 +20,23 @@ import (
 func withdrawalProofFixture(t *testing.T) (Store, context.Context, directorymail.TransferRecord, VerifiedAddressWithdrawal) {
 	t.Helper()
 	s, ctx, resource, prior, source, generation := sourceRouteFixture(t)
+	s, ctx, request, verified := withdrawalProofFromSourceFixture(t, s, ctx, resource, prior, source, generation)
+	p, err := s.MailboxProjection(ctx, request.FromMailbox)
+	if err != nil {
+		t.Fatal(err)
+	}
+	verified.Native = receivingTestEvidence(t, p, request)
+	return s.WithNativeReceivingPolicy(receivingTestPolicy(verified.Native)), ctx, request, verified
+}
+
+// A reopened Store keeps the protected receiving policy that the runtime
+// supplies again after a restart, and no other in-memory state.
+func reopenWithdrawalStore(s Store) Store {
+	return (Store{DB: s.DB}).WithNativeReceivingPolicy(s.receivingPolicy)
+}
+
+func withdrawalProofFromSourceFixture(t *testing.T, s Store, ctx context.Context, resource identity.MailboxResource, prior Projection, source, generation string) (Store, context.Context, directorymail.TransferRecord, VerifiedAddressWithdrawal) {
+	t.Helper()
 	alias := "proof-" + resource.ID + "@example.test"
 	claim, _ := mailboxID()
 	resource.Addresses = append(resource.Addresses, identity.AddressResource{Address: alias, Kind: "alias", State: "active", Version: claim, OperationID: claim, OperationState: "complete"})
@@ -119,7 +136,7 @@ func TestPostgreSQLWithdrawalProofRequiresAllFactsAndDoesNotGrantAddress(t *test
 	if err != nil || !proof.Valid() {
 		t.Fatal("verified withdrawal not persisted", err)
 	}
-	again, err := (Store{DB: s.DB}).RecordAddressWithdrawal(ctx, request, verified)
+	again, err := reopenWithdrawalStore(s).RecordAddressWithdrawal(ctx, request, verified)
 	if err != nil || proof != again {
 		t.Fatal("lost-response retry changed the proof", err)
 	}
@@ -130,6 +147,9 @@ func TestPostgreSQLWithdrawalProofRequiresAllFactsAndDoesNotGrantAddress(t *test
 	}
 	changed = request
 	changed.OperationID, _ = mailboxID()
+	otherNative := *verified.Native
+	otherNative.Scope.OperationID = changed.OperationID
+	verified.Native = &otherNative
 	if _, err = s.RecordAddressWithdrawal(ctx, changed, verified); !errors.Is(err, ErrAddressTransfer) {
 		t.Fatal("same claim version received another transfer proof", err)
 	}
@@ -149,8 +169,9 @@ func TestPostgreSQLWithdrawalProofRequiresAllFactsAndDoesNotGrantAddress(t *test
 	if err = s.DB.QueryRowContext(ctx, `SELECT source_versions FROM mail.address_transfer_proof WHERE id=$1`, proof.ProofID).Scan(&versions); err != nil {
 		t.Fatal(err)
 	}
-	var evidence []withdrawalSourceVersion
-	if json.Unmarshal(versions, &evidence) != nil || len(evidence) != 1 || len(evidence[0].ClosedBindings) != 1 || evidence[0].ClosedBindings[0].MailboxID != request.FromMailbox || *evidence[0].ClosedBindings[0].ClosedSequence != 2 {
+	union, err := decodeReceivingUnion(versions, proof)
+	evidence := union.Sources
+	if err != nil || len(evidence) != 1 || len(evidence[0].ClosedBindings) != 1 || evidence[0].ClosedBindings[0].MailboxID != request.FromMailbox || *evidence[0].ClosedBindings[0].ClosedSequence != 2 {
 		t.Fatal("original accepted-mail target/boundary was not retained")
 	}
 }
@@ -178,12 +199,24 @@ func TestPostgreSQLWithdrawalProofRejectsMissingDriftedOrUnsettledFacts(t *testi
 			case "primary-as-additional":
 				request.FromKind = "additional"
 			case "pending-source":
-				if _, err := s.StageSourceRoutes(ctx, verified.Sources[0].State.SourceID, verified.Sources[0].State.Generation, nil, nil); err != nil {
+				other := projectionResource(t, "primary")
+				cleanupProjectionOwner(t, s.DB, other.OwnerAnchor)
+				p, err := s.StageMailbox(ctx, other, "")
+				if err != nil {
+					t.Fatal(err)
+				}
+				routes := []IngressRoute{routeFor(other)}
+				for _, b := range verified.Sources[0].State.Bindings {
+					if b.ClosedSequence == nil {
+						routes = append(routes, IngressRoute{Address: b.Address, MailboxID: b.MailboxID, OwnerAnchor: b.OwnerAnchor, ClaimVersion: b.ClaimVersion})
+					}
+				}
+				if _, err = s.StageSourceRoutes(ctx, verified.Sources[0].State.SourceID, verified.Sources[0].State.Generation, routes, map[string]string{other.ID: p.Revision}); err != nil {
 					t.Fatal(err)
 				}
 			}
-			if _, err := s.RecordAddressWithdrawal(ctx, request, verified); err == nil {
-				t.Fatal("unproved withdrawal was recorded", mode)
+			if _, err := s.RecordAddressWithdrawal(ctx, request, verified); err == nil || errors.Is(err, ErrTransferReceivingCoverage) {
+				t.Fatal("withdrawal was recorded or rejected only for its receiving evidence", mode, err)
 			}
 			var count int
 			if err := s.DB.QueryRowContext(ctx, `SELECT count(*) FROM mail.address_transfer_proof WHERE operation_id=$1`, request.OperationID).Scan(&count); err != nil || count != 0 {
@@ -357,7 +390,7 @@ func TestPostgreSQLWithdrawalProofConsumesOnceAndKeepsAcceptedTarget(t *testing.
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			results[i], failures[i] = (Store{DB: s.DB}).StageMailbox(ctx, resource, "")
+			results[i], failures[i] = reopenWithdrawalStore(s).StageMailbox(ctx, resource, "")
 		}()
 	}
 	wg.Wait()
@@ -462,7 +495,12 @@ func TestPostgreSQLWithdrawalProofRejectsChangedRecordTargetAndOldClaim(t *testi
 			case "target-kind":
 				resource.Kind, resource.Addresses[0].Kind = "additional", "additional"
 			}
-			if _, err = s.StageMailbox(ctx, resource, ""); !errors.Is(err, ErrAddressUnavailable) {
+			want := ErrAddressUnavailable
+			if mode == "old-reactivated" {
+				// The old projection no longer matches the saved receiving evidence.
+				want = ErrTransferReceivingCoverage
+			}
+			if _, err = s.StageMailbox(ctx, resource, ""); !errors.Is(err, want) {
 				t.Fatal("changed proof/target or a new old-owner grant was accepted", err)
 			}
 			var safe bool

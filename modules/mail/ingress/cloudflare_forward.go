@@ -32,16 +32,23 @@ func NewCloudflareForwardRules(source *SourceClient, account, zone, domain, dest
 	if source == nil || source.cfg.ControlToken == "" || !cloudflareID.MatchString(account) || !cloudflareID.MatchString(zone) || !cloudflareToken.MatchString(destinationToken) || !cloudflareToken.MatchString(routingToken) || destinationToken == routingToken || destinationToken == source.cfg.Token || destinationToken == source.cfg.ControlToken || routingToken == source.cfg.Token || routingToken == source.cfg.ControlToken {
 		return nil, ErrConfiguration
 	}
-	canonical, err := directorymail.Domain(domain, "")
-	if err != nil || canonical != domain || len("anas-"+strings.Repeat("0", 32)+"@"+domain) > 90 {
+	if validateCloudflareForwardDomain(domain, source.cfg.Domains) != nil {
 		return nil, ErrConfiguration
 	}
-	for _, d := range source.cfg.Domains {
+	return &CloudflareForwardRules{rules: &CloudflareRules{source: source, zone: zone, token: routingToken}, account: account, domain: domain, destinationToken: destinationToken}, nil
+}
+
+func validateCloudflareForwardDomain(domain string, receivingDomains []string) error {
+	canonical, err := directorymail.Domain(domain, "")
+	if err != nil || canonical != domain || len("anas-"+strings.Repeat("0", 32)+"@"+domain) > 90 {
+		return ErrConfiguration
+	}
+	for _, d := range receivingDomains {
 		if domain == d {
-			return nil, ErrConfiguration
+			return ErrConfiguration
 		}
 	}
-	return &CloudflareForwardRules{rules: &CloudflareRules{source: source, zone: zone, token: routingToken}, account: account, domain: domain, destinationToken: destinationToken}, nil
+	return nil
 }
 
 // strictObject allows only the documented keys, without the duplicate or

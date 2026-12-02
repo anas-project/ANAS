@@ -24,6 +24,12 @@ func PrepareInstallRuntimeFile(path string) (InstallPreflight, error) {
 }
 
 func prepareInstallRuntime(path string, cfg RuntimeConfig, roots *x509.CertPool) (InstallPreflight, error) {
+	return prepareInstallRuntimeWithLoader(cfg, roots, func() (RuntimeConfig, error) {
+		return LoadRuntimeConfig(path)
+	})
+}
+
+func prepareInstallRuntimeWithLoader(cfg RuntimeConfig, roots *x509.CertPool, load func() (RuntimeConfig, error)) (InstallPreflight, error) {
 	result := preflightRuntime(cfg, roots)
 	if result.Configuration != "passed" || result.Certificate != "passed" || result.CertificateTrust != "passed" || cfg.SMTPListen == "" || (result.Directory != "available" && result.Directory != "occupied") {
 		return result, ErrInstallPreflight
@@ -34,14 +40,14 @@ func prepareInstallRuntime(path string, cfg RuntimeConfig, roots *x509.CertPool)
 	if result.Directory == "available" && (result.Disk != "sufficient-now" || result.HTTPSPort != "available-now" || result.SMTPPort != "available-now") {
 		return result, ErrInstallPreflight
 	}
-	current, err := LoadRuntimeConfig(path)
+	current, err := load()
 	if err != nil || !reflect.DeepEqual(current, cfg) {
 		return result, ErrInstallPreflight
 	}
 	if err := initializeRuntime(cfg); err != nil {
 		return result, ErrInstallOutcomeUnknown
 	}
-	current, err = LoadRuntimeConfig(path)
+	current, err = load()
 	if err != nil || !reflect.DeepEqual(current, cfg) {
 		return result, ErrInstallOutcomeUnknown
 	}

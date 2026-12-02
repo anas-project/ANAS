@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"reflect"
 	"strings"
 	"time"
 
@@ -19,6 +20,7 @@ import (
 	"github.com/anas-project/ANAS/modules/mail/dms"
 	"github.com/anas-project/ANAS/modules/mail/identity"
 	"github.com/anas-project/ANAS/modules/mail/ingress"
+	"github.com/anas-project/ANAS/modules/mail/sourceproof"
 	"github.com/anas-project/ANAS/modules/mail/store"
 )
 
@@ -32,6 +34,7 @@ type loginConfig struct {
 	Webmail              *webmailConfig
 	Protocol             *protocolConfig
 	DMS                  *dms.ClientConfig
+	NativeInbound        *dms.NativeInboundConfig
 	MailAccessLimits     *access.Limits
 	Language, PortalURL  string
 	DirectoryEvents      bool
@@ -87,6 +90,9 @@ func loginFromConfig(ctx context.Context, cfg loginConfig, data loginStore) (htt
 }
 
 func prepareLoginConfig(cfg loginConfig) (*tls.Config, *dms.Client, error) {
+	if cfg.NativeInbound != nil && cfg.NativeInbound.ReceivingMode == "direct" && len(cfg.Sources) != 0 {
+		return nil, nil, errors.New("mail direct declaration conflicts with cloud sources")
+	}
 	if cfg.OIDC.Callback != cfg.URL+"/oidc/callback" || cfg.CAFile == "" {
 		return nil, nil, errors.New("mail identity binding incomplete")
 	}
@@ -114,6 +120,15 @@ func prepareLoginConfig(cfg loginConfig) (*tls.Config, *dms.Client, error) {
 	if identity.ValidateDirectoryEndpoint(cfg.Directory, trust) != nil {
 		return nil, nil, errors.New("mail directory binding invalid")
 	}
+	if cfg.NativeInbound != nil {
+		raw, err := json.Marshal(cfg.NativeInbound)
+		expected, parseErr := dms.ParseNativeInbound(string(raw), cfg.AllowedDomains)
+		if err != nil || parseErr != nil || cfg.DMS == nil || cfg.Addresses == nil ||
+			!reflect.DeepEqual(cfg.Addresses.Policy.Domains, cfg.AllowedDomains) ||
+			!reflect.DeepEqual(expected, cfg.NativeInbound) {
+			return nil, nil, errors.New("mail native inbound protected binding invalid")
+		}
+	}
 	var kicker *dms.Client
 	if cfg.DMS != nil {
 		kicker, err = dms.NewClient(*cfg.DMS, trust)
@@ -130,6 +145,14 @@ func prepareLoginConfig(cfg loginConfig) (*tls.Config, *dms.Client, error) {
 var errAuthorizationDependency = errors.New("mail authorization dependency unavailable")
 
 func loginFromPrepared(ctx context.Context, cfg loginConfig, data loginStore, trust *tls.Config, kicker *dms.Client) (http.Handler, error) {
+	if actual, ok := data.(store.Store); ok {
+		var policy *sourceproof.NativeReceivingPolicy
+		if cfg.NativeInbound != nil {
+			policy = &sourceproof.NativeReceivingPolicy{ReceivingMode: cfg.NativeInbound.ReceivingMode, Generation: cfg.NativeInbound.Generation, ConfigurationSHA256: sourceproof.NativeConfigurationDigest(cfg.NativeInbound), Domains: cfg.NativeInbound.Domains, Services: cfg.NativeInbound.SMTPDServices}
+		}
+		data = actual.WithNativeReceivingPolicy(policy)
+	}
+
 	if err := bindAdmissionGroups(ctx, &cfg, data, func(ctx context.Context, dn string) (string, error) {
 		return identity.ResolveAdmissionGroup(ctx, cfg.Directory, trust, dn)
 	}); err != nil {
@@ -155,6 +178,7 @@ func loginFromPrepared(ctx context.Context, cfg loginConfig, data loginStore, tr
 		return nil, err
 	}
 	h.language, h.portalURL = cfg.Language, cfg.PortalURL
+	h.nativeInbound = cfg.NativeInbound
 	if cfg.Addresses != nil {
 		h.addresses, err = identity.NewAddressManager(cfg.Directory, *cfg.Addresses, trust)
 		if err != nil {
@@ -199,12 +223,27 @@ func loginFromPrepared(ctx context.Context, cfg loginConfig, data loginStore, tr
 			return nil, errors.New("mail projection storage binding invalid")
 		}
 		h.coordinator = &mailCoordinator{store: projections, directory: directory, dms: h.dms}
+		if h.protocol != nil {
+			if _, ok := data.(setupVerificationCanaryStore); !ok {
+				return nil, errors.New("mail canary storage binding invalid")
+			}
+			if _, ok := h.protocol.store.(canarySubmissionGuard); !ok {
+				return nil, errors.New("mail canary submission binding invalid")
+			}
+			h.canary, err = newSetupCanaryHandler(h, *cfg.DMS, trust)
+			if err != nil {
+				return nil, errors.New("mail canary SMTP binding invalid")
+			}
+		}
 		if actual, ok := data.(store.Store); ok {
 			h.delivery, err = newMailDelivery(h, actual, trust, cfg.MailAccessLimits)
 			if err != nil {
 				return nil, err
 			}
 		}
+	}
+	if h.transfers, err = newAddressTransferHandler(h, cfg, trust); err != nil {
+		return nil, errors.New("mail address transfer binding invalid")
 	}
 	if cfg.CompanyDirectory {
 		if h.coordinator == nil || cfg.Directory.GroupsDN == "" {

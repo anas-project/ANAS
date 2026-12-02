@@ -1,0 +1,342 @@
+# Console names, help and settings layout for this Module's parameters
+# (CONSOLEUX-R-030). Every built-in parameter needs all eight languages.
+
+# Module name and one-line summary for the console (CONSOLEUX-R-060).
+module:
+  title:
+    zh-CN: "ANAS 邮件"
+    zh-TW: "ANAS 郵件"
+    en: "ANAS Mail"
+    ja: "ANAS メール"
+    ko: "ANAS 메일"
+    fr: "ANAS Mail"
+    de: "ANAS Mail"
+    es: "ANAS Correo"
+  summary:
+    zh-CN: "邮件服务与网页邮箱，邮箱地址由目录统一管理（验证中）。"
+    zh-TW: "郵件服務與網頁信箱，信箱位址由目錄統一管理（驗證中）。"
+    en: "Mail service and webmail with addresses managed by the directory (under validation)."
+    ja: "ディレクトリでアドレスを管理するメールサービスと Web メール（検証中）です。"
+    ko: "디렉터리에서 주소를 관리하는 메일 서비스와 웹메일입니다(검증 중)."
+    fr: "Service de messagerie et webmail avec adresses gérées par l’annuaire (en validation)."
+    de: "Maildienst und Webmail mit vom Verzeichnis verwalteten Adressen (in Prüfung)."
+    es: "Servicio de correo y webmail con direcciones gestionadas por el directorio (en validación)."
+
+parameters:
+  access_limits:
+    group: access
+    label:
+      zh-CN: "邮件交付与恢复参数"
+      zh-TW: "郵件交付與復原參數"
+      en: "Mail delivery and recovery limits"
+      ja: "メール配信と復旧の設定"
+      ko: "메일 전달 및 복구 설정"
+      fr: "Limites de livraison et de reprise"
+      de: "Grenzen für Mailzustellung und Wiederherstellung"
+      es: "Límites de entrega y recuperación"
+    help:
+      zh-CN: "JSON 中只填写要覆盖的字段；空对象使用已确认默认值。原文和附件下载没有新增固定大小上限。"
+      zh-TW: "JSON 只填寫要覆寫的欄位；空物件採用已確認預設值。原文及附件下載不新增固定大小上限。"
+      en: "JSON contains only fields to override; an empty object uses the confirmed defaults. No fixed original or attachment download cap is added."
+      ja: "JSON には変更する項目だけを指定します。空のオブジェクトは既定値を使います。原文と添付の取得に固定容量上限は追加しません。"
+      ko: "JSON에는 바꿀 필드만 지정합니다. 빈 객체는 확인된 기본값을 사용합니다. 원문과 첨부 다운로드의 고정 크기 제한은 추가하지 않습니다."
+      fr: "Le JSON indique seulement les valeurs à remplacer ; un objet vide utilise les valeurs confirmées. Aucun plafond fixe n’est ajouté au téléchargement des originaux ou pièces jointes."
+      de: "JSON enthält nur geänderte Felder; ein leeres Objekt verwendet bestätigte Vorgaben. Für Originale und Anhänge wird keine feste Downloadgrenze hinzugefügt."
+      es: "El JSON contiene solo los campos que se cambian; un objeto vacío usa los valores confirmados. No se añade un límite fijo para descargar originales o adjuntos."
+  db_type:
+    group: storage
+    label:
+      zh-CN: "数据库类型"
+      zh-TW: "資料庫類型"
+      en: "Database type"
+      ja: "データベースの種類"
+      ko: "데이터베이스 종류"
+      fr: "Type de base de données"
+      de: "Datenbanktyp"
+      es: "Tipo de base de datos"
+    help:
+      zh-CN: "自动时使用已启用的数据库服务；切换不会迁移已有数据。"
+      zh-TW: "自動時使用已啟用的資料庫服務；切換不會遷移既有資料。"
+      en: "Automatic uses the database service that is enabled; switching does not migrate existing data."
+      ja: "自動では有効なデータベースサービスを使います。切り替えても既存データは移行されません。"
+      ko: "자동이면 활성화된 데이터베이스 서비스를 씁니다. 바꿔도 기존 데이터는 옮겨지지 않습니다."
+      fr: "Automatique utilise le service de base de données activé ; changer ne migre pas les données existantes."
+      de: "Automatisch nutzt den aktivierten Datenbankdienst; ein Wechsel migriert vorhandene Daten nicht."
+      es: "Automático usa el servicio de base de datos activado; cambiarlo no migra los datos existentes."
+  domain_prefix:
+    group: access
+    label:
+      zh-CN: "子域名前缀"
+      zh-TW: "子網域前綴"
+      en: "Subdomain prefix"
+      ja: "サブドメインの接頭辞"
+      ko: "하위 도메인 접두사"
+      fr: "Préfixe de sous-domaine"
+      de: "Subdomain-Präfix"
+      es: "Prefijo de subdominio"
+    help:
+      zh-CN: "与应用基础域名拼成访问地址，例如 nc 对应 nc.example.com；修改会改变访问地址。"
+      zh-TW: "與應用基礎網域組成存取位址，例如 nc 對應 nc.example.com；修改會改變存取位址。"
+      en: "Combined with the application base domain to form the address, so nc gives nc.example.com; changing it changes the address."
+      ja: "アプリのベースドメインと組み合わせてアドレスになります（例：nc なら nc.example.com）。変更するとアドレスが変わります。"
+      ko: "애플리케이션 기본 도메인과 합쳐 접속 주소가 됩니다(예: nc → nc.example.com). 바꾸면 주소가 바뀝니다."
+      fr: "Combiné au domaine de base pour former l’adresse : nc donne nc.example.com ; le modifier change l’adresse."
+      de: "Ergibt zusammen mit der Basisdomäne die Adresse, etwa nc → nc.example.com; eine Änderung ändert die Adresse."
+      es: "Se combina con el dominio base para formar la dirección: nc da nc.example.com; cambiarlo cambia la dirección."
+  iam_protocol:
+    group: identity
+    label:
+      zh-CN: "单点登录协议"
+      zh-TW: "單一登入協定"
+      en: "Single sign-on protocol"
+      ja: "シングルサインオンのプロトコル"
+      ko: "통합 로그인 프로토콜"
+      fr: "Protocole d’authentification unique"
+      de: "Single-Sign-on-Protokoll"
+      es: "Protocolo de inicio de sesión único"
+    help:
+      zh-CN: "应用通过身份服务登录时使用的协议；自动时按身份服务和应用都支持的方式选择。"
+      zh-TW: "應用透過身分服務登入時使用的協定；自動時依身分服務與應用都支援的方式選擇。"
+      en: "Protocol the application uses to sign in through the identity service; automatic picks one both sides support."
+      ja: "アプリが ID サービスでサインインするときのプロトコルです。自動では双方が対応する方式を選びます。"
+      ko: "애플리케이션이 ID 서비스로 로그인할 때 쓰는 프로토콜입니다. 자동이면 양쪽이 지원하는 방식을 고릅니다."
+      fr: "Protocole utilisé par l’application pour se connecter via le service d’identité ; automatique choisit celui que les deux prennent en charge."
+      de: "Protokoll, mit dem sich die Anwendung über den Identitätsdienst anmeldet; automatisch wählt eines, das beide unterstützen."
+      es: "Protocolo con el que la aplicación inicia sesión mediante el servicio de identidad; automático elige uno compatible con ambos."
+  ingress_capacity_bytes:
+    group: resources
+    format: size
+    units: [B, M, G, T]
+    advanced: true
+    label:
+      zh-CN: "云端收件暂存总容量"
+      zh-TW: "雲端收件暫存總容量"
+      en: "Cloud inbound storage budget"
+      ja: "クラウド受信の一時保存容量"
+      ko: "클라우드 수신 임시 저장 용량"
+      fr: "Budget de stockage de réception cloud"
+      de: "Speicherbudget für Cloud-Posteingang"
+      es: "Presupuesto de almacenamiento de entrada en la nube"
+    help:
+      zh-CN: "所有云端收件来源合计可用的暂存空间；0 表示不绑定任何来源，不会自动购买或删除邮件。"
+      zh-TW: "所有雲端收件來源合計可用的暫存空間；0 表示不綁定任何來源，不會自動購買或刪除郵件。"
+      en: "Total staging space for all cloud inbound sources; 0 allows none and never buys storage or deletes mail."
+      ja: "すべてのクラウド受信元で使える一時保存領域の合計です。0 ならどの受信元も紐付けず、容量の購入やメールの削除は行いません。"
+      ko: "모든 클라우드 수신 원본이 함께 쓰는 임시 저장 공간입니다. 0이면 원본을 연결하지 않으며 용량을 구매하거나 메일을 삭제하지 않습니다."
+      fr: "Espace de transit total pour toutes les sources cloud ; 0 n’en autorise aucune et n’achète jamais de stockage ni ne supprime de courrier."
+      de: "Gesamter Zwischenspeicher für alle Cloud-Eingangsquellen; 0 erlaubt keine und kauft nie Speicher oder löscht Mails."
+      es: "Espacio de almacenamiento intermedio total para todas las fuentes en la nube; 0 no permite ninguna y nunca compra espacio ni borra correo."
+  ingress_credentials:
+    group: credentials
+    format: json_object
+    advanced: true
+    label:
+      zh-CN: "云端收件凭据"
+      zh-TW: "雲端收件憑據"
+      en: "Cloud inbound credentials"
+      ja: "クラウド受信の資格情報"
+      ko: "클라우드 수신 자격 증명"
+      fr: "Identifiants de réception cloud"
+      de: "Zugangsdaten für Cloud-Posteingang"
+      es: "Credenciales de entrada en la nube"
+    help:
+      zh-CN: "按来源区分的读取、控制、通知、路由和代理密钥；只交给邮件服务的私有配置。"
+      zh-TW: "依來源區分的讀取、控制、通知、路由與代理金鑰；只交給郵件服務的私有設定。"
+      en: "Per-source reader, control, notification, routing and proxy secrets; delivered only to the mail service's private configuration."
+      ja: "受信元ごとの読み取り・制御・通知・ルーティング・プロキシの秘密情報です。メールサービスの非公開設定にだけ渡します。"
+      ko: "원본별 읽기·제어·알림·라우팅·프록시 비밀 값으로, 메일 서비스의 비공개 설정에만 전달됩니다."
+      fr: "Secrets de lecture, contrôle, notification, routage et proxy par source ; transmis uniquement à la configuration privée du service de messagerie."
+      de: "Lese-, Steuer-, Benachrichtigungs-, Routing- und Proxy-Geheimnisse je Quelle; nur an die private Konfiguration des Maildienstes geliefert."
+      es: "Secretos de lectura, control, notificación, enrutamiento y proxy por fuente; solo se entregan a la configuración privada del servicio de correo."
+  ingress_sources:
+    group: integration
+    format: json_object
+    advanced: true
+    label:
+      zh-CN: "云端收件来源"
+      zh-TW: "雲端收件來源"
+      en: "Cloud inbound sources"
+      ja: "クラウド受信元"
+      ko: "클라우드 수신 원본"
+      fr: "Sources de réception cloud"
+      de: "Cloud-Eingangsquellen"
+      es: "Fuentes de entrada en la nube"
+    help:
+      zh-CN: "受管的云端收件来源：域、容量、保留期限及可选的 Cloudflare 绑定；不含密钥。"
+      zh-TW: "受管的雲端收件來源：網域、容量、保留期限及可選的 Cloudflare 綁定；不含金鑰。"
+      en: "Managed cloud inbound sources with domains, capacity, retention and optional Cloudflare binding; holds no secrets."
+      ja: "管理するクラウド受信元（ドメイン、容量、保存期間、任意の Cloudflare 連携）です。秘密情報は含みません。"
+      ko: "관리되는 클라우드 수신 원본(도메인, 용량, 보존 기간, 선택적 Cloudflare 연결)입니다. 비밀 값은 포함하지 않습니다."
+      fr: "Sources de réception cloud gérées : domaines, capacité, conservation et liaison Cloudflare facultative ; sans secrets."
+      de: "Verwaltete Cloud-Eingangsquellen mit Domänen, Kapazität, Aufbewahrung und optionaler Cloudflare-Anbindung; ohne Geheimnisse."
+      es: "Fuentes de entrada en la nube gestionadas con dominios, capacidad, retención y enlace opcional a Cloudflare; sin secretos."
+  language:
+    group: localization
+    format: language_tag
+    label:
+      zh-CN: "界面语言"
+      zh-TW: "介面語言"
+      en: "Interface language"
+      ja: "表示言語"
+      ko: "인터페이스 언어"
+      fr: "Langue de l’interface"
+      de: "Oberflächensprache"
+      es: "Idioma de la interfaz"
+    help:
+      zh-CN: "此应用的默认界面语言；留空时沿用全局默认语言，不覆盖用户自己的选择。"
+      zh-TW: "此應用的預設介面語言；留空時沿用全域預設語言，不覆蓋使用者自己的選擇。"
+      en: "Default interface language for this application; empty follows the global default and never overrides a user's own choice."
+      ja: "このアプリの既定の表示言語です。空欄なら全体の既定に従い、ユーザー自身の選択は上書きしません。"
+      ko: "이 애플리케이션의 기본 인터페이스 언어입니다. 비워 두면 전체 기본값을 따르며 사용자의 선택은 덮어쓰지 않습니다."
+      fr: "Langue d’interface par défaut de cette application ; vide, elle suit la valeur globale sans écraser le choix de l’utilisateur."
+      de: "Standardsprache dieser Anwendung; leer folgt sie der globalen Vorgabe und überschreibt nie die Wahl des Benutzers."
+      es: "Idioma predeterminado de esta aplicación; vacío sigue el valor global y nunca sustituye la elección del usuario."
+  outbound_passwords:
+    group: credentials
+    format: json_object
+    advanced: true
+    label:
+      zh-CN: "发信服务密码"
+      zh-TW: "寄信服務密碼"
+      en: "Outbound SMTP passwords"
+      ja: "送信サービスのパスワード"
+      ko: "발신 서비스 비밀번호"
+      fr: "Mots de passe SMTP sortants"
+      de: "Passwörter für ausgehendes SMTP"
+      es: "Contraseñas SMTP de salida"
+    help:
+      zh-CN: "按发信服务区分的 SMTP 密码；只交给邮件服务的私有运行配置。"
+      zh-TW: "依寄信服務區分的 SMTP 密碼；只交給郵件服務的私有執行設定。"
+      en: "SMTP passwords per outbound service; delivered only to the mail service's private runtime configuration."
+      ja: "送信サービスごとの SMTP パスワードです。メールサービスの非公開の実行設定にだけ渡します。"
+      ko: "발신 서비스별 SMTP 비밀번호로, 메일 서비스의 비공개 실행 설정에만 전달됩니다."
+      fr: "Mots de passe SMTP par service sortant ; transmis uniquement à la configuration d’exécution privée du service de messagerie."
+      de: "SMTP-Passwörter je Ausgangsdienst; nur an die private Laufzeitkonfiguration des Maildienstes geliefert."
+      es: "Contraseñas SMTP por servicio de salida; solo se entregan a la configuración privada de ejecución del servicio de correo."
+  outbound_routing:
+    group: integration
+    format: json_object
+    advanced: true
+    label:
+      zh-CN: "发信路由"
+      zh-TW: "寄信路由"
+      en: "Outbound routing"
+      ja: "送信ルーティング"
+      ko: "발신 라우팅"
+      fr: "Routage sortant"
+      de: "Ausgangsrouting"
+      es: "Enrutamiento de salida"
+    help:
+      zh-CN: "默认 SMTP 服务及按发件域指定的服务；队列中仍有邮件时会等旧队列发完再切换。"
+      zh-TW: "預設 SMTP 服務及依寄件網域指定的服務；佇列中仍有郵件時會等舊佇列寄完再切換。"
+      en: "Default SMTP service and per-sender-domain overrides; while mail is queued the change waits for the old queue to drain."
+      ja: "既定の SMTP サービスと、送信元ドメインごとの指定です。キューにメールが残っている間は、古いキューが空になるまで切り替えを待ちます。"
+      ko: "기본 SMTP 서비스와 발신 도메인별 지정입니다. 대기열에 메일이 남아 있으면 기존 대기열이 비워질 때까지 전환을 기다립니다."
+      fr: "Service SMTP par défaut et remplacements par domaine expéditeur ; tant que du courrier est en file, le changement attend que l’ancienne file se vide."
+      de: "Standard-SMTP-Dienst und Abweichungen je Absenderdomäne; solange Mails anstehen, wartet die Änderung, bis die alte Warteschlange leer ist."
+      es: "Servicio SMTP predeterminado y excepciones por dominio remitente; mientras haya correo en cola, el cambio espera a que se vacíe la cola anterior."
+  service_api_credentials_dir:
+    group: integration
+    advanced: true
+    label:
+      zh-CN: "服务令牌目录"
+      zh-TW: "服務權杖目錄"
+      en: "Service token directory"
+      ja: "サービストークンのディレクトリ"
+      ko: "서비스 토큰 디렉터리"
+      fr: "Répertoire des jetons de service"
+      de: "Verzeichnis der Diensttoken"
+      es: "Directorio de tokens de servicio"
+    help:
+      zh-CN: "anasd 为此服务签发的令牌所在目录，以只读方式挂载；不要指向整个凭据根目录。"
+      zh-TW: "anasd 為此服務簽發的權杖所在目錄，以唯讀方式掛載；不要指向整個憑據根目錄。"
+      en: "Directory holding the token anasd issued for this service, mounted read-only; never point it at the whole credential root."
+      ja: "anasd がこのサービス用に発行したトークンのディレクトリで、読み取り専用でマウントします。資格情報のルート全体を指定しないでください。"
+      ko: "anasd가 이 서비스용으로 발급한 토큰이 있는 디렉터리로, 읽기 전용으로 마운트합니다. 자격 증명 루트 전체를 지정하지 마세요."
+      fr: "Répertoire du jeton émis par anasd pour ce service, monté en lecture seule ; ne pointez jamais vers toute la racine des identifiants."
+      de: "Verzeichnis mit dem von anasd für diesen Dienst ausgestellten Token, schreibgeschützt eingebunden; nie auf das ganze Zugangsdaten-Stammverzeichnis zeigen."
+      es: "Directorio con el token que anasd emitió para este servicio, montado en solo lectura; nunca apunte a toda la raíz de credenciales."
+  service_api_socket_dir:
+    group: integration
+    advanced: true
+    label:
+      zh-CN: "安装套接字目录"
+      zh-TW: "安裝通訊端目錄"
+      en: "Installer socket directory"
+      ja: "インストーラーのソケットディレクトリ"
+      ko: "설치 프로그램 소켓 디렉터리"
+      fr: "Répertoire du socket d’installation"
+      de: "Socket-Verzeichnis des Installers"
+      es: "Directorio del socket del instalador"
+    help:
+      zh-CN: "可选：anasd 邮件安装接口的专用套接字目录，以只读方式挂载。"
+      zh-TW: "可選：anasd 郵件安裝介面的專用通訊端目錄，以唯讀方式掛載。"
+      en: "Optional dedicated directory for anasd's mail installation socket, mounted read-only."
+      ja: "任意：anasd のメールインストール用ソケットの専用ディレクトリで、読み取り専用でマウントします。"
+      ko: "선택 사항: anasd 메일 설치 소켓 전용 디렉터리로, 읽기 전용으로 마운트합니다."
+      fr: "Facultatif : répertoire dédié au socket d’installation de messagerie d’anasd, monté en lecture seule."
+      de: "Optional: eigenes Verzeichnis für den Mail-Installations-Socket von anasd, schreibgeschützt eingebunden."
+      es: "Opcional: directorio dedicado al socket de instalación de correo de anasd, montado en solo lectura."
+  service_api_url:
+    group: integration
+    format: url
+    advanced: true
+    label:
+      zh-CN: "anasd 服务地址"
+      zh-TW: "anasd 服務位址"
+      en: "anasd service address"
+      ja: "anasd のサービスアドレス"
+      ko: "anasd 서비스 주소"
+      fr: "Adresse du service anasd"
+      de: "Adresse des anasd-Dienstes"
+      es: "Dirección del servicio anasd"
+    help:
+      zh-CN: "此服务直接访问 anasd 时使用的 HTTPS 地址；留空时使用默认地址。"
+      zh-TW: "此服務直接存取 anasd 時使用的 HTTPS 位址；留空時使用預設位址。"
+      en: "HTTPS address this service uses to reach anasd directly; empty uses the default."
+      ja: "このサービスが anasd に直接アクセスするときの HTTPS アドレスです。空欄なら既定を使います。"
+      ko: "이 서비스가 anasd에 직접 접속할 때 쓰는 HTTPS 주소입니다. 비워 두면 기본값을 씁니다."
+      fr: "Adresse HTTPS par laquelle ce service joint directement anasd ; vide, la valeur par défaut est utilisée."
+      de: "HTTPS-Adresse, über die dieser Dienst anasd direkt erreicht; leer gilt die Vorgabe."
+      es: "Dirección HTTPS con la que este servicio llega directamente a anasd; vacía usa la predeterminada."
+  service_api_workspace:
+    group: integration
+    advanced: true
+    label:
+      zh-CN: "服务授权的工作区"
+      zh-TW: "服務授權的工作區"
+      en: "Workspace granted to the service"
+      ja: "サービスに許可するワークスペース"
+      ko: "서비스에 허용된 워크스페이스"
+      fr: "Workspace accordé au service"
+      de: "Für den Dienst freigegebener Arbeitsbereich"
+      es: "Espacio de trabajo concedido al servicio"
+    help:
+      zh-CN: "此服务的 anasd 身份可以操作的 workspace ID。"
+      zh-TW: "此服務的 anasd 身分可以操作的 workspace ID。"
+      en: "Workspace ID this service's anasd identity may act on."
+      ja: "このサービスの anasd ID が操作できる workspace ID です。"
+      ko: "이 서비스의 anasd ID가 다룰 수 있는 workspace ID입니다."
+      fr: "ID du workspace sur lequel l’identité anasd de ce service peut agir."
+      de: "Workspace-ID, auf die die anasd-Identität dieses Dienstes zugreifen darf."
+      es: "ID del workspace sobre el que puede actuar la identidad anasd de este servicio."
+  webmail_domain_prefix:
+    group: access
+    label:
+      zh-CN: "网页邮箱子域名前缀"
+      zh-TW: "網頁郵件子網域前綴"
+      en: "Webmail subdomain prefix"
+      ja: "Web メールのサブドメイン接頭辞"
+      ko: "웹메일 하위 도메인 접두사"
+      fr: "Préfixe du sous-domaine du webmail"
+      de: "Subdomain-Präfix für Webmail"
+      es: "Prefijo de subdominio del correo web"
+    help:
+      zh-CN: "Roundcube 网页邮箱的独立访问地址前缀，与管理页面的浏览器会话互相隔离。"
+      zh-TW: "Roundcube 網頁郵件的獨立存取位址前綴，與管理頁面的瀏覽器工作階段互相隔離。"
+      en: "Separate address prefix for Roundcube webmail, keeping its browser session apart from the management pages."
+      ja: "Roundcube Web メール専用のアドレスの接頭辞です。管理画面とはブラウザーのセッションを分けます。"
+      ko: "Roundcube 웹메일 전용 주소 접두사로, 관리 페이지와 브라우저 세션을 분리합니다."
+      fr: "Préfixe d’adresse distinct pour le webmail Roundcube, qui sépare sa session navigateur des pages d’administration."
+      de: "Eigenes Adresspräfix für Roundcube-Webmail; die Browsersitzung bleibt von den Verwaltungsseiten getrennt."
+      es: "Prefijo de dirección propio para el correo web Roundcube, que separa su sesión del navegador de las páginas de gestión."

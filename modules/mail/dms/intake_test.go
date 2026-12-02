@@ -1,4 +1,4 @@
-// TEST_CASES: MAILMOD-T-007
+// TEST_CASES: MAILMOD-T-007, MAILMOD-T-117
 package dms
 
 import (

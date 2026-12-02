@@ -66,8 +66,10 @@ func TestPostgreSQLIngressReservationsSurviveConfigOmissionAndConcurrentStartup(
 		clean, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		for _, r := range []IngressReservation{a, b, c} {
-			if _, err := db.ExecContext(clean, `DELETE FROM mail.ingress_poll WHERE source_id=$1`, r.SourceID); err != nil {
-				t.Error(err)
+			for _, table := range []string{"ingress_poll", "ingress_cutover_source", "ingress_source_staged_budget", "ingress_source_activation"} {
+				if _, err := db.ExecContext(clean, `DELETE FROM mail.`+table+` WHERE source_id=$1`, r.SourceID); err != nil {
+					t.Error(err)
+				}
 			}
 			if _, err := db.ExecContext(clean, `DELETE FROM mail.ingress_route_state WHERE source_id=$1`, r.SourceID); err != nil {
 				t.Error(err)

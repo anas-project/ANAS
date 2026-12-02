@@ -507,7 +507,7 @@ func (a *Adapter) observeIntake(ctx context.Context, dir string, record intakeRe
 		} else if record.State == "submitting" || record.State == "unknown" || record.State == "queued" {
 			out.State, _ = nativeIntakeObserve(ctx, record, user)
 		}
-		return out, ErrUnavailable
+		return a.pendingIntakeResult(ctx, record, out, user)
 	}
 	if record.State == "processed" {
 		// Preserve the old record and its release state for recovery. It is not
@@ -547,5 +547,5 @@ func (a *Adapter) observeIntake(ctx context.Context, dir string, record intakeRe
 			return intakeResult(record), nil
 		}
 	}
-	return intakeResult(record), ErrUnavailable
+	return a.pendingIntakeResult(ctx, record, intakeResult(record), user)
 }

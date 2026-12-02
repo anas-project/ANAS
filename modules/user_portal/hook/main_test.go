@@ -1,4 +1,5 @@
-// TEST_CASES: PORTAL-T-001 AUTHUX-T-010
+// TEST_CASES: AUTHUX-T-010
+// TEST_CASES: PORTAL-T-001
 package main
 
 import (

@@ -18,6 +18,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/anas-project/ANAS/modules/mail/sourceproof"
 )
 
 const notificationSchema = "anas.mail-notification/v1"
@@ -47,6 +49,7 @@ type NotificationResult struct {
 
 type Notifier struct {
 	origin, source, generation string
+	endpoint                   string
 	secret                     []byte
 	client                     *http.Client
 }
@@ -68,8 +71,12 @@ func newNotifier(cfg NotificationConfig, transport http.RoundTripper) (*Notifier
 			return nil, ErrConfiguration
 		}
 	}
+	endpoint, endpointErr := sourceproof.NotificationEndpoint(cfg.Origin)
+	if endpointErr != nil {
+		return nil, ErrConfiguration
+	}
 	secret, _ := hex.DecodeString(cfg.Secret)
-	return &Notifier{origin: cfg.Origin, source: cfg.SourceID, generation: cfg.Generation, secret: secret,
+	return &Notifier{origin: cfg.Origin, endpoint: endpoint, source: cfg.SourceID, generation: cfg.Generation, secret: secret,
 		client: &http.Client{Transport: transport, Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
 
@@ -121,7 +128,8 @@ func (n *Notifier) Send(ctx context.Context, notice Notification, now time.Time)
 		ID         string `json:"notification_id"`
 		MessageID  string `json:"message_id"`
 		MailboxID  string `json:"mailbox_id"`
-	}{notificationSchema, n.source, n.generation, notice.ID, notice.MessageID, notice.MailboxID})
+		Endpoint   string `json:"endpoint"`
+	}{sourceproof.NotificationSchemaV2, n.source, n.generation, notice.ID, notice.MessageID, notice.MailboxID, n.endpoint})
 	if err != nil {
 		return NotificationResult{State: "configuration-error", Check: "invalid-notice"}
 	}
@@ -129,7 +137,7 @@ func (n *Notifier) Send(ctx context.Context, notice Notification, now time.Time)
 	mac := hmac.New(sha256.New, n.secret)
 	_, _ = mac.Write([]byte(timestamp + "."))
 	_, _ = mac.Write(body)
-	r, err := http.NewRequestWithContext(ctx, http.MethodPost, n.origin+"/api/ingress/notify", bytes.NewReader(body))
+	r, err := http.NewRequestWithContext(ctx, http.MethodPost, n.endpoint, bytes.NewReader(body))
 	if err != nil {
 		return NotificationResult{State: "configuration-error", Check: "invalid-notice"}
 	}

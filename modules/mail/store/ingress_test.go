@@ -49,6 +49,7 @@ func TestPostgreSQLIngressBindingLedgerLeaseAndRecovery(t *testing.T) {
 	}
 	source, _ := mailboxID()
 	generation, _ := mailboxID()
+	seedUpgradedIngressSource(t, s, ctx, source, generation)
 	b := IngressBinding{SourceID: source, Generation: generation, Address: r.DefaultAddress, ClaimVersion: r.Addresses[0].Version, MailboxID: r.ID, OwnerAnchor: r.OwnerAnchor, FirstSequence: 10}
 	t.Cleanup(func() {
 		clean, done := context.WithTimeout(context.Background(), 10*time.Second)
@@ -247,6 +248,14 @@ func TestPostgreSQLIngressCursorHasExclusiveLeaseAndMonotonicRevision(t *testing
 		t.Fatal("route revision regressed", e)
 	}
 	if e = s.ReleaseIngressPoll(ctx, p, "source-unavailable"); e != nil {
+		t.Fatal(e)
+	}
+	if deferred, e := (Store{DB: db}).ClaimIngressPoll(ctx, source, generation); !errors.Is(e, ErrIngressIdle) || deferred.NextAttempt == nil {
+		t.Fatal("failed poll lost its durable retry deadline", e)
+	}
+	// This cursor/lease test advances only its own fixture clock. The separate
+	// source-retry process test waits for the real, unshortened production delay.
+	if _, e = db.ExecContext(ctx, `UPDATE mail.ingress_poll SET next_poll=clock_timestamp()-interval '1 second' WHERE source_id=$1`, source); e != nil {
 		t.Fatal(e)
 	}
 	p, e = (Store{DB: db}).ClaimIngressPoll(ctx, source, generation)

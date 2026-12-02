@@ -110,11 +110,14 @@ func TestPostgreSQLForwardRuleIntentReadbackAndWithdrawal(t *testing.T) {
 	if _, e = s.ForwardRules(ctx, source, generation, strings.Repeat("9", 32), dest.Zone, dest.Domain); !errors.Is(e, ErrIngressChanged) {
 		t.Fatal("other account read source records", e)
 	}
-	if e = s.IssueForwardRuleDelete(ctx, state); !errors.Is(e, ErrIngressChanged) {
+	if e = s.IssueForwardRuleDelete(ctx, state); !errors.Is(e, ErrIngressSwitchRequired) {
 		t.Fatal("open route rule deleted", e)
 	}
 	if e = s.CloseIngressBinding(ctx, b.IngressBinding, 3); e != nil {
 		t.Fatal(e)
+	}
+	if e = s.IssueForwardRuleDelete(ctx, state); !errors.Is(e, ErrIngressSwitchRequired) {
+		t.Fatal("closed binding deleted the rule of a claim that is still current", e)
 	}
 	// A later claim for the same address cannot create another public rule
 	// until the old rule has been independently removed.

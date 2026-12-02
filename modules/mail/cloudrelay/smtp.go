@@ -12,6 +12,7 @@ import (
 
 	"github.com/anas-project/ANAS/internal/directorymail"
 	"github.com/anas-project/ANAS/modules/mail/dms"
+	"github.com/anas-project/ANAS/modules/mail/ingress"
 	smtp "github.com/emersion/go-smtp"
 )
 
@@ -27,7 +28,8 @@ type smtpSession struct {
 	dataGate   *smtpDataGate
 	mu         sync.Mutex
 	from       string
-	recipients []string
+	recipients []ingress.RouteBinding
+	entry      *smtpEntryCapability
 }
 
 var (
@@ -37,11 +39,17 @@ var (
 	smtpOversize  = &smtp.SMTPError{Code: 552, EnhancedCode: smtp.EnhancedCode{5, 3, 4}, Message: "message exceeds size limit"}
 )
 
-func (b smtpBackend) NewSession(*smtp.Conn) (smtp.Session, error) {
+func (b smtpBackend) NewSession(connection *smtp.Conn) (smtp.Session, error) {
 	if b.store == nil || b.store.ledger == nil {
 		return nil, smtpTemporary
 	}
-	return &smtpSession{store: b.store, dataGate: b.dataGate}, nil
+	session := &smtpSession{store: b.store, dataGate: b.dataGate}
+	if connection != nil && connection.Conn() != nil && connection.Conn().RemoteAddr() != nil {
+		// Only the actual server connection path grants an entry capability.
+		// Ordinary Store and legacy in-process session fixtures cannot mint it.
+		session.entry = realSMTPEntry
+	}
+	return session, nil
 }
 
 func (s *smtpSession) Reset() {
@@ -90,14 +98,14 @@ func (s *smtpSession) Rcpt(to string, _ *smtp.RcptOptions) error {
 			s.mu.Lock()
 			defer s.mu.Unlock()
 			for _, previous := range s.recipients {
-				if previous == address {
+				if s.store.ledger.smtpAddress(previous.Route) == address {
 					return nil
 				}
 			}
 			if len(s.recipients) >= 100 {
 				return smtpTemporary
 			}
-			s.recipients = append(s.recipients, address)
+			s.recipients = append(s.recipients, binding)
 			return nil
 		}
 	}
@@ -105,6 +113,7 @@ func (s *smtpSession) Rcpt(to string, _ *smtp.RcptOptions) error {
 }
 
 func (s *smtpSession) Data(r io.Reader) error {
+	entered := time.Now().UTC()
 	if s.dataGate != nil {
 		if !s.dataGate.start() {
 			return smtpTemporary
@@ -113,9 +122,9 @@ func (s *smtpSession) Data(r io.Reader) error {
 	}
 	s.mu.Lock()
 	from := s.from
-	recipients := append([]string(nil), s.recipients...)
+	bindings := append([]ingress.RouteBinding(nil), s.recipients...)
 	s.mu.Unlock()
-	if len(recipients) == 0 {
+	if len(bindings) == 0 {
 		return smtpTemporary
 	}
 	if s.dataGate != nil {
@@ -146,7 +155,15 @@ func (s *smtpSession) Data(r io.Reader) error {
 	random[6] = random[6]&0x0f | 0x40
 	random[8] = random[8]&0x3f | 0x80
 	id := hex.EncodeToString(random[:4]) + "-" + hex.EncodeToString(random[4:6]) + "-" + hex.EncodeToString(random[6:8]) + "-" + hex.EncodeToString(random[8:10]) + "-" + hex.EncodeToString(random[10:])
-	_, err = s.store.Store(id, from, recipients, original)
+	recipients := make([]string, len(bindings))
+	for i, binding := range bindings {
+		recipients[i] = s.store.ledger.smtpAddress(binding.Route)
+	}
+	var entry *smtpOriginEntry
+	if s.entry == realSMTPEntry {
+		entry = &smtpOriginEntry{capability: s.entry, eventID: id, observedAt: entered}
+	}
+	_, err = s.store.storeWithBindingsCheckpoint(id, from, recipients, original, entry, bindings, nil)
 	if err != nil {
 		// A route may change after RCPT; this transaction must be retried,
 		// never silently redirected or acknowledged without durable storage.

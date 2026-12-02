@@ -1,0 +1,563 @@
+{
+  "schema": "anas.mail-native-history-protocol-contract/v1",
+  "purpose": "genuine37-routes-to39-local-native-direct",
+  "status": "ISOLATED_IMPLEMENTED_COMPILE_ONLY_RUNTIME_UNEXECUTED_REVIEW_PENDING",
+  "ownership": {
+    "Go_and_protocol": "mail_gap_review",
+    "foundation_teardown": "mail_ui_fix",
+    "actual_scope_execution": "mail_runtime_owner"
+  },
+  "wire_rules": {
+    "all_private_json": "UTF-8 object, exact declared keys, reject duplicate/unknown/missing/null keys unless explicitly nullable; one object and EOF; max 1 MiB input and 8 MiB actual snapshot",
+    "private_refs": "absolute path; regular no symlink/single link/current UID/mode0600; bytes and sha256 exact; no credentials in public result",
+    "new_outputs": "0700 parent,0600 O_EXCL file,fsync file and directory; never overwrite or replay an intent",
+    "input_immutability": "foundation plan precedes resource creation; owner seals Go input exactly once after all actual references exist. Never rewrite input used for old37 mutation.",
+    "ELF_refs": "exact regular current-UID single-link executable mode0700; ELF64 little-endian x86_64; full streamed sha256/size; source/selected manifests0600"
+  },
+  "paths": {
+    "case_root": "<scope_guest_root>/native-history/r1",
+    "fixture_parent": "<case_root>/anas-mail-runtime-test-<scope_id>",
+    "dms_root": "<fixture_parent>/dms-fixture",
+    "roundcube_root": "<dms_root>/roundcube-fixture",
+    "container_bind": "<case_root>:/native-history:rw; original <dms_root>/input:/input:ro unchanged; additionally mask <fixture_parent>:/native-history/anas-mail-runtime-test-<scope_id>:ro in the same docker run so the original input is never exposed via a writable alias",
+    "container_control_root": "/native-history",
+    "private_root": "/native-history/private",
+    "input": "/native-history/private/input.json",
+    "source_directories": {
+      "prefix": "/native-history/sources/prefix",
+      "vps": "/native-history/sources/vps"
+    },
+    "source_configs": {
+      "prefix": "/native-history/private/prefix-runtime.json",
+      "vps": "/native-history/private/vps-runtime.json"
+    },
+    "source_certificate": "/native-history/private/source-tls/cert.pem",
+    "source_key": "/native-history/private/source-tls/key.pem",
+    "notify_certificate": "/native-history/private/notify-tls/cert.pem",
+    "notify_key": "/native-history/private/notify-tls/key.pem",
+    "original_configs": {
+      "store": "/input/roundcube-store.json",
+      "native": "/input/roundcube-native.json",
+      "dms": "/input/dms.json",
+      "dms_native": "/input/native.json",
+      "certificate": "/input/cert.pem",
+      "key": "/input/key.pem"
+    },
+    "foundation_proof": "/native-history/private/foundation-proof.json",
+    "old_intent": "/native-history/private/old37-intent.json",
+    "old_result": "/native-history/private/old37-result.json",
+    "old_snapshot": "/native-history/private/old37-database.json",
+    "old_source_trees": "/native-history/private/old37-source-trees.json",
+    "old_terminal": "/native-history/private/old37-terminal.json",
+    "migration_intent": "/native-history/private/migrate39-intent.json",
+    "migration_result": "/native-history/private/migrate39-result.json",
+    "native_intent": "/native-history/private/native39-intent.json",
+    "native_result": "/native-history/private/native39-result.json",
+    "build_refs": {
+      "old_elf": "/native-history/private/bin/old37-service.test",
+      "current_elf": "/native-history/private/bin/current39-service.test",
+      "old_source_manifest": "/native-history/private/builds/old37-source-manifest.json",
+      "old_selected_manifest": "/native-history/private/builds/old37-selected-manifest.json",
+      "current_source_manifest": "/native-history/private/builds/current39-source-manifest.json",
+      "current_selected_manifest": "/native-history/private/builds/current39-selected-manifest.json"
+    },
+    "pre_native_intent": "/native-history/private/pre-native39-intent.json",
+    "pre_native_result": "/native-history/private/pre-native39-result.json",
+    "pre_native_terminal": "/native-history/private/pre-native39-terminal.json"
+  },
+  "network": {
+    "namespace": "exact original DMS network namespace; PG/RC remain same original network contract",
+    "prefix_origin": "https://127.0.0.1:8445",
+    "vps_origin": "https://127.0.0.1:8446",
+    "vps_smtp": "127.0.0.1:2526",
+    "vps_smtp_hostname": "relay.example.test",
+    "notify_origin": "https://127.0.0.1:8447",
+    "source_cert_SAN": [
+      "DNS:relay.example.test",
+      "IP:127.0.0.1"
+    ],
+    "notify_cert_SAN": [
+      "IP:127.0.0.1"
+    ],
+    "original_DMS_SAN": [
+      "mail.mailtest.invalid",
+      "manage.mailtest.invalid",
+      "webmail.mailtest.invalid"
+    ],
+    "allocation": "fixed once; conflict fails before mutation, no port/certificate/origin reroll afterward"
+  },
+  "history_identity": {
+    "owner_anchor": "owner-generated canonical lowercase UUID, same for both phases",
+    "prefix_source_id": "owner-generated canonical lowercase UUID, distinct from vps",
+    "vps_source_id": "owner-generated canonical lowercase UUID, distinct from prefix",
+    "primary_mailbox_id": "10000000-0000-4000-8000-000000000001",
+    "additional_mailbox_id": "10000000-0000-4000-8000-000000000002",
+    "generation": "primary_mailbox_id for both, matching original native test",
+    "resource_version_and_operation": "mailbox_id exactly",
+    "addresses": [
+      "native0-<owner first8>@example.test",
+      "alias-<owner first8>@example.test",
+      "native1-<owner first8>@example.test"
+    ],
+    "claim_versions": "corresponding mailbox_id; primary default and alias use original primary version",
+    "sources": [
+      {
+        "key": "prefix",
+        "mode": "draining",
+        "provider": "cloud-relay",
+        "domains": [
+          "example.test"
+        ],
+        "capacity_bytes": 8388608,
+        "delivered_days": 7,
+        "notifications": false,
+        "routes": [
+          "primary alias",
+          "additional default"
+        ]
+      },
+      {
+        "key": "vps",
+        "mode": "active",
+        "provider": "cloud-relay",
+        "domains": [
+          "example.test"
+        ],
+        "capacity_bytes": 8388608,
+        "delivered_days": 7,
+        "notifications": true,
+        "routes": [
+          "primary default",
+          "primary alias",
+          "additional default"
+        ]
+      }
+    ],
+    "total_capacity_bytes": 16777216,
+    "credentials": "foundation generates separate private reader/control64hex per source; VPS notification64hex separately; config bytes and refs immutable"
+  },
+  "foundation_plan": {
+    "schema": "anas.mail-native-history-foundation-plan/v1",
+    "required_fields": [
+      "schema",
+      "purpose",
+      "run_id",
+      "scope",
+      "case_root",
+      "fixture_parent",
+      "source_root",
+      "docker",
+      "artifacts",
+      "history",
+      "design_ref",
+      "hard_deadline_unix"
+    ],
+    "scope_fields": [
+      "id",
+      "vm_id",
+      "guest_root"
+    ],
+    "docker_fields": [
+      "path",
+      "sha256",
+      "data_root"
+    ],
+    "artifact_entry_fields": [
+      "role",
+      "path",
+      "sha256",
+      "bytes"
+    ],
+    "history_fields": [
+      "owner_anchor",
+      "prefix_source_id",
+      "vps_source_id"
+    ],
+    "design_ref_fields": [
+      "path",
+      "sha256",
+      "bytes"
+    ],
+    "note": "private owner-generated plan. Foundation generates actual configs/certs/identity receipts; no Go input exists until actual artifacts ready. Artifact roles and image closure separately frozen by foundation candidate, not guessed here.",
+    "forbidden_original_wrapper_modes": [
+      "MAIL_NATIVE_VPS_CROSSHOST",
+      "MAIL_NATIVE_VPS_PUBLIC",
+      "MAIL_NATIVE_WORKER_TEST",
+      "MAIL_NATIVE_DMS_OUTBOUND",
+      "MAIL_DMS_FILTER_PROBE",
+      "MAIL_DMS_INTAKE_NORMAL_ONLY",
+      "MAIL_NATIVE_TEST_HLONG_DOMAIN",
+      "MAIL_NATIVE_RESEND_PUBLIC",
+      "MAIL_NATIVE_VPS_GUARD_TEST"
+    ]
+  },
+  "foundation_proof": {
+    "schema": "anas.mail-native-history-foundation-proof/v1",
+    "required_fields": [
+      "schema",
+      "purpose",
+      "run_id",
+      "plan_sha256",
+      "database",
+      "containers",
+      "mounts",
+      "fresh_inventory_ref",
+      "command_ledger_ref",
+      "files"
+    ],
+    "database_fields": [
+      "database",
+      "role",
+      "database_oid",
+      "role_oid",
+      "postmaster_started_at",
+      "system_identifier",
+      "database_owner",
+      "fresh_empty",
+      "model_role_nonprivileged"
+    ],
+    "database": "anas_mail_cold_1025",
+    "role": "anas_mail_model",
+    "containers": "exact actual DMS/PG/RC IDs, image, Created and StartedAt from inspect, role fields dms/postgres/roundcube",
+    "container_fields": [
+      "id",
+      "image",
+      "created",
+      "started_at"
+    ],
+    "mounts": "exact input path /input and case path /native-history with source/target/rw",
+    "files": "array of immutable private file refs with role/path/sha256/bytes, covering original configs and both source configs/certs/keys",
+    "true_identity": "system_identifier only actual privileged bootstrap observation. Go independently verifies current_database/user/owner OIDs/pg_postmaster_start_time and role flags; does not claim nonprivileged pg_control_system access.",
+    "mount_fields": [
+      "source",
+      "target",
+      "rw"
+    ],
+    "container_roles": [
+      "dms",
+      "postgres",
+      "roundcube"
+    ],
+    "files_roles_paths": {
+      "store_config": "/input/roundcube-store.json",
+      "native_config": "/input/roundcube-native.json",
+      "dms_config": "/input/dms.json",
+      "dms_native_config": "/input/native.json",
+      "dms_certificate": "/input/cert.pem",
+      "dms_key": "/input/key.pem",
+      "prefix_runtime": "/native-history/private/prefix-runtime.json",
+      "vps_runtime": "/native-history/private/vps-runtime.json",
+      "source_certificate": "/native-history/private/source-tls/cert.pem",
+      "source_key": "/native-history/private/source-tls/key.pem",
+      "notify_certificate": "/native-history/private/notify-tls/cert.pem",
+      "notify_key": "/native-history/private/notify-tls/key.pem"
+    }
+  },
+  "go_input": {
+    "schema": "anas.mail-native-history-input/v1",
+    "required_fields": [
+      "schema",
+      "purpose",
+      "run_id",
+      "scope_id",
+      "vm_id",
+      "guest_case_root",
+      "hard_deadline_unix",
+      "owner_anchor",
+      "prefix_source_id",
+      "vps_source_id",
+      "foundation",
+      "old_build",
+      "current_build",
+      "files"
+    ],
+    "reference_fields": [
+      "path",
+      "sha256",
+      "bytes"
+    ],
+    "build_fields": [
+      "source_manifest",
+      "selected_manifest",
+      "elf"
+    ],
+    "build_elf_fields": [
+      "path",
+      "sha256",
+      "bytes"
+    ],
+    "foundation": "reference to actual foundation-proof.json; Go input seals after both builds and foundation ready",
+    "files": "array exact role/path/sha256/bytes matching actual foundation files; Go validates fixed roles/paths and all bytes before each phase",
+    "flags": {
+      "MAIL_NATIVE_HISTORY_TEST": "1",
+      "MAIL_NATIVE_HISTORY_INPUT": "/native-history/private/input.json",
+      "MAIL_STORE_TEST_CONFIG": "/input/roundcube-store.json",
+      "MAIL_ROUNDCUBE_NATIVE_CONFIG": "/input/roundcube-native.json",
+      "MAIL_NATIVE_VPS_TEST": "1",
+      "MAIL_NATIVE_VPS_FORWARD_TEST": "0",
+      "MAIL_NATIVE_VPS_OFFLINE_TEST": "0",
+      "MAIL_NATIVE_VPS_GUARD_TEST": "0",
+      "MAIL_NATIVE_RESEND_PUBLIC": "0",
+      "MAIL_NATIVE_TEST_HLONG_DOMAIN": "0"
+    },
+    "selectors": {
+      "old37": "^TestPrepareNativeHistoricalRoutes37$",
+      "migrate39": "^TestMigrateNativeHistoricalRoutes39$",
+      "native39": "^TestRoundcubeNativeMailProtocol$",
+      "pre-native39": "^TestCheckNativeHistoricalFixture39$"
+    },
+    "must_be_absent_or_empty": [
+      "MAIL_NATIVE_VPS_CROSSHOST_CONFIG",
+      "MAIL_NATIVE_VPS_PUBLIC_CONFIG",
+      "MAIL_NATIVE_WORKER_CONFIG",
+      "MAIL_NATIVE_RESEND_NONCE",
+      "MAIL_NATIVE_RESEND_KIND"
+    ]
+  },
+  "old_terminal": {
+    "schema": "anas.mail-native-history-old-terminal/v1",
+    "required_fields": [
+      "schema",
+      "purpose",
+      "run_id",
+      "input_sha256",
+      "result_sha256",
+      "elf_sha256",
+      "pid",
+      "start_ticks",
+      "exit_code",
+      "passed",
+      "skipped",
+      "process_absent",
+      "pg_clients_zero",
+      "checked_at",
+      "command_receipt_ref",
+      "birth_check_ref",
+      "pg_activity_ref"
+    ],
+    "authority": "owner writes only after actual old command terminal PASS/0skip, normal source joins and DB.Close, exact process birth gone and zero old PG clients. Go rechecks birth and PG sessions; boolean alone is insufficient. Never substitute failed/unknown result."
+  },
+  "go_result": {
+    "schema": "anas.mail-native-history-phase-result/v1",
+    "fields": [
+      "schema",
+      "purpose",
+      "run_id",
+      "phase",
+      "input_sha256",
+      "elf_sha256",
+      "pid",
+      "start_ticks",
+      "started_at",
+      "finished_at",
+      "status",
+      "operations",
+      "source_stops",
+      "database_closed",
+      "evidence"
+    ],
+    "status": [
+      "PASS",
+      "FAIL",
+      "UNKNOWN"
+    ],
+    "source_stops": {
+      "type": "array, never null",
+      "required_fields": {
+        "name": "string",
+        "cancel_requested": "boolean",
+        "join_observed": "boolean",
+        "returned_error": "boolean",
+        "finished_at": "RFC3339 UTC"
+      },
+      "PASS_old37_order": [
+        "vps",
+        "prefix"
+      ],
+      "PASS_migrate39_order": [],
+      "PASS_pre_native39_order": [],
+      "PASS_native39_order": [
+        "prefix-http",
+        "consumer",
+        "vps"
+      ],
+      "actual_cancel_exception": "consumer.Run returns ctx.Err() after all3 workers.Wait; normal caller cancellation therefore records returned_error=true. Other PASS stop entries are false. Original consumer assertions are not broadened or replaced.",
+      "FAIL": "only the actual started/stopped ordered subset is present, no synthetic stop for an object never started. Missing join or database closure remains incomplete/unknown and cannot authorize teardown."
+    },
+    "database_closed": {
+      "type": "boolean",
+      "meaning": "actual sql.DB.Close returned nil and DB.Stats().OpenConnections==0; does not replace final owner PG activity/birth fence"
+    },
+    "failure": "no auto cleanup of DB/source histories; no blind mutation replay; maintain known/unknown distinction and original raw command receipts",
+    "phase": [
+      "old37",
+      "migrate39",
+      "pre-native39",
+      "native39"
+    ]
+  },
+  "lifecycle": {
+    "old37": "fresh guard -> normal37 Migrate -> real mailbox projection/DMS apply+readback/Confirm -> complete two-source Parse/capacity/Reserve -> initialize+start both actual cloudrelay runtimes -> real RouteSync each -> exact authenticated readbacks -> normal stop/join -> zero message counts and complete DB/source snapshots -> DB.Close -> result -> process exit",
+    "migrate39": "input/files/birth/PG identity+old writer absence checks -> compare complete old DB/source snapshots -> normal Migrate39 -> all old rows/columns/sequences/indexes retained and exact new38/39 shapes -> normal full two-source Reserve/Configure -> exact preserved route IDs and genuine legacy-unverified -> close/result",
+    "native39": "within fixed60s of original pre-native39 finished_at: private input/ELF/result/terminal checks only -> unchanged loginTestDatabase normal migration path -> original full native parent with fixed existing historical identities; no pre-native PG allocation hidden inside420. Whole dedicated fixture lifecycle replaces only history-mode partial-row cleanup; original nonhistory branches and shared helpers unchanged.",
+    "pre-native39": "after known successful normal39 job: bind original old/migration evidence and old/migration process absence -> actual PG identity/no other client30 -> readonly schema39/current mailbox+projection epoch10 -> DB.Close/result -> original Go job exit and owner exact terminal/birth refs; no source initialization, migration, Stage, SMTP or Consumer"
+  },
+  "budgets": {
+    "design_previous": 7715,
+    "separate_source_notify_cert_phase": 250,
+    "certificate_transport": 30,
+    "design_current": 7785,
+    "post_release": 450,
+    "runtime_gate_approved": false,
+    "old_preparation_go": 1000,
+    "old_transport": 30,
+    "migrate_go": 200,
+    "migrate_transport": 30,
+    "native_go_original": 420,
+    "native_docker_exec_original": 450,
+    "native_combined_original": 600,
+    "native_outer_original": 700,
+    "source_stop_original": 15,
+    "consumer_stop_original": 15,
+    "fixture_teardown": 1605,
+    "core_complete_close": 1945,
+    "call_admission": "before each original call require its full unmodified timeout and remaining exact tail reserves. If insufficient do not start. Outer hard work deadlines do not authorize truncating a started call or killing unknown work.",
+    "pre_native_go": 40,
+    "pre_native_transport": 30,
+    "writer_fence": 45,
+    "pre_native_transport_detail": "original job output/terminal + exact process-birth reference + immutable local seal/dispatch, one bounded30 aggregate; no mutation or independent freshPG query hidden here. Further orchestration remains owner review pending."
+  },
+  "execution": {
+    "local_compile_only": "both schema37 and schema39 Linux service.test compiled; selectors NOT executed",
+    "PG": 0,
+    "native": 0,
+    "remote": 0,
+    "scope": 0,
+    "old_tests": 0
+  },
+  "limitations": [
+    "route-only history is not old accepted mail",
+    "source37 production is not full old deployment",
+    "prefix original controlled messages do not prove public SMTP",
+    "VPS selected direct local actual path only; all public/forward/offline/crosshost flags disabled",
+    "no case or requirement is marked PASS by this protocol",
+    "7785 is the reviewed candidate phase allocation, not authorization to launch and not an unconditional nontruncating wall-return guarantee; original literal readiness-loop maxima exceed one lease. Original per-call timeout must fit before dispatch; insufficient budget means NOT_STARTED, unknown means stop dispatch and preserve, never force-kill/replay."
+  ],
+  "supersedes": {
+    "contract": {
+      "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r062/explicit-switch-candidate-r1/normal-coordinator-candidate-r1/native-historical-fixture-candidate-r1/protocol-r2/input-output-contract-r2.json",
+      "sha256": "e3b32801ad8777abd430e1af9a0751d06791368c558661f8d6add2e74f019d94",
+      "bytes": 16416
+    },
+    "wire_addendum": {
+      "path": "/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/r062/explicit-switch-candidate-r1/normal-coordinator-candidate-r1/native-historical-fixture-candidate-r1/protocol-r2/result-wire-addendum-r1.json",
+      "sha256": "24f8acdf56c66d220def439e396543797ef4b49e50d12672adea3bdcffb0dc57",
+      "bytes": 2985
+    },
+    "history_preserved": true
+  },
+  "corrections": [
+    "roundcube-fixture is nested under dms-fixture",
+    "original /input is dms_root/input:ro, with added readonly alias mask",
+    "all flags are actual original consumers: MAIL_NATIVE_VPS_TEST/FORWARD_TEST/OFFLINE_TEST etc.; no invented VPS flags",
+    "Move the added actual PG30/schema-and-epoch10 checks outside the original native420 into separate pre-native39 Go40/transport30; original420/450/600/700 unchanged.",
+    "Native only reads private artifacts/refs after owner known terminal; maximum60s from actual pre-native39 result finished_at to native guard, including transport. No renewal or automatic rerun.",
+    "Consumer.Run returns context.Canceled after normal cancellation and all worker joins; its returned_error=true is retained as observed, not silently rewritten or treated as unknown.",
+    "Actual new migration tables now retain their real rows in the snapshot, and both staged-budget source IDs are checked exactly.",
+    "Foundation plan Go input uses exact typed fields, including the original owned scope/VM/root/person/source tuple."
+  ],
+  "go_intent": {
+    "schema": "anas.mail-native-history-phase-intent/v1",
+    "required_fields": [
+      "schema",
+      "purpose",
+      "run_id",
+      "phase",
+      "input_sha256",
+      "elf_sha256",
+      "pid",
+      "start_ticks",
+      "started_at"
+    ],
+    "phase": [
+      "old37",
+      "migrate39",
+      "pre-native39",
+      "native39"
+    ],
+    "start_ticks": "decimal string from this actual /proc/<pid>/stat field22",
+    "pid": "actual positive integer >1",
+    "creation": "exclusive0600, fsync, no overwrite; result binds same process birth/input/ELF"
+  },
+  "pre_native_terminal": {
+    "schema": "anas.mail-native-history-pre-native-terminal/v1",
+    "required_fields": [
+      "schema",
+      "purpose",
+      "run_id",
+      "input_sha256",
+      "result_sha256",
+      "elf_sha256",
+      "pid",
+      "start_ticks",
+      "exit_code",
+      "passed",
+      "skipped",
+      "process_absent",
+      "checked_at",
+      "command_receipt_ref",
+      "birth_check_ref"
+    ],
+    "producer": "sole owner only after the original known-exit current ELF job; same immutable input",
+    "required_values": {
+      "exit_code": 0,
+      "passed": 1,
+      "skipped": 0,
+      "process_absent": true
+    },
+    "references": "private0600 original job terminal/raw evidence and exact PID birth absence; every path/hash/size validated. No separate pg_clients_zero bool is fabricated. The independent Go actual no-other-client query and DB.Close remain bound in the phase result; final45s writer fence separately reads real PG activity.",
+    "checked_at": "actual owner check completion time on same guest clock, >= phase result finished_at and <= native process h.Started; cannot be overwritten/retimestamped"
+  },
+  "pre_native_evidence": {
+    "required_fields": [
+      "schema_version",
+      "schema_migration_count",
+      "old_result_sha256",
+      "migration_result_sha256",
+      "database",
+      "mailboxes",
+      "checked_at"
+    ],
+    "schema_version": 39,
+    "schema_migration_count": 39,
+    "database_fields": [
+      "database",
+      "role",
+      "owner",
+      "database_oid",
+      "role_oid",
+      "postmaster_started_at",
+      "checked_at"
+    ],
+    "database_producer": "actual current_database/current_user/pg_database/pg_roles/pg_postmaster_start_time read in30s plus actual no-other-client query; all values equal the already bound foundation identity. Nonprivileged process does not query pg_control_system.",
+    "mailbox_fields": [
+      "mailbox_id",
+      "owner_anchor",
+      "projection_revision",
+      "projection_fingerprint",
+      "current_epoch",
+      "projection_epoch"
+    ],
+    "mailbox_producer": "actual readonly10s transaction reads both old genuine mailbox/projection rows. Live mailbox epoch equals projection epoch equals old actual applied epoch; exact IDs/owner/revision/fingerprint; applied_revision equals revision.",
+    "checked_at": "actual PostgreSQL clock_timestamp within the readonly schema/epoch transaction. Database.checked_at is real query completion UTC, no time renewal; raw result finished_at is real Go close/result seal time."
+  },
+  "pre_native_handoff": {
+    "maximum_seconds": 60,
+    "start": "immutable pre-native39-result.finished_at",
+    "end": "native guard completes its private artifact/ref validation, before loginTestDatabase/native effects",
+    "owner_before_launch": "known exit0, exact one top PASS, zero SKIP, result and birth reference sealed; if full eligible freshness unavailable, native action NOT_STARTED and stop automatic dispatch.",
+    "native_guard": "same input, currentELF, actualPGidentity/epoch/schema and old/migration result digests; performs no newPG/network/source/DMS query, no recapture/retimestamp/renewal. A late/invalid Go guard fails before native phase intent or effects.",
+    "on_expired_or_unknown": "no automatic precheck rerun and no native retry. Preserve original result/job/evidence; independently review exact state before any later attempt.",
+    "not_authorization": "This is a private fixture freshness/provenance guard, not a public route activation or human permission."
+  }
+}

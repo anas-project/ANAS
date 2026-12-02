@@ -12,8 +12,8 @@ category: app
 status: developing
 applications:
   - name: mail
-    display_name: {en: "ANAS Mail", zh-CN: "ANAS 邮件"}
-    summary: {en: "Your mailboxes and addresses", zh-CN: "管理邮箱和邮件地址"}
+    display_name: {en: "ANAS Mail", zh-CN: "ANAS 邮件", zh-TW: "ANAS 郵件", ja: "ANAS メール", ko: "ANAS 메일", fr: "ANAS Courrier", de: "ANAS Mail", es: "ANAS Correo"}
+    summary: {en: "Your mailboxes and addresses", zh-CN: "管理邮箱和邮件地址", zh-TW: "管理信箱與郵件地址", ja: "メールボックスとアドレスの管理", ko: "메일함과 주소 관리", fr: "Vos boîtes aux lettres et adresses", de: "Ihre Postfächer und Adressen", es: "Sus buzones y direcciones"}
     description: {en: "Open your mailboxes and manage addresses in Mail.", zh-CN: "打开本人邮箱并在邮件服务内管理地址。"}
     documentation_url:
       en: https://github.com/anas-project/ANAS/tree/master/modules/mail
@@ -82,6 +82,7 @@ config:
     outbound_routing: ""
     outbound_passwords: ""
     ingress_sources: ""
+    native_inbound: ""
     ingress_credentials: ""
     ingress_capacity_bytes: "0"
     access_limits: "{}"
@@ -128,6 +129,7 @@ config:
     outbound_routing: string
     outbound_passwords: string
     ingress_sources: string
+    native_inbound: string
     access_limits: string
     ingress_credentials: string
     ingress_capacity_bytes:
@@ -156,6 +158,9 @@ config:
       sensitive: true
       store_input: true
       description: Deliver outbound SMTP passwords only through the private DMS runtime binding.
+    native_inbound:
+      effect: container_recreate
+      description: Explicit native SMTP admission generation, complete smtpd service set and bounded durable queue reservations. Optional receiving_mode=direct declares NAS direct receipt and requires no ingress sources plus smtp/inet. Set through normal managed configuration and publish; it never changes DNS, publishes port 25 or proves delivery. Unset is unknown coverage; configuration alone never authorizes address transfer.
     ingress_sources:
       effect: container_recreate
       description: Explicit managed cloud sources, retention limits and optional Cloudflare zone/Worker binding; draining sources continue retrieval.

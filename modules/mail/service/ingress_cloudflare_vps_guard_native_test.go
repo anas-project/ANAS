@@ -55,10 +55,11 @@ func nativeGuardVPSIngress(t *testing.T, data store.Store, backend *dms.Client, 
 		t.Fatal(err)
 	}
 	t.Cleanup(client.Close)
+	seedUpgradedIngressSource(t, data, ingress.SourceSpec{ID: source, Generation: generation, Provider: "cloud-relay", Mode: "active", Domains: []string{strings.Split(route.Address, "@")[1]}})
 	t.Cleanup(func() {
 		clean, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		for _, q := range []string{`DELETE FROM mail.ingress_message WHERE source_id=$1`, `DELETE FROM mail.ingress_poll WHERE source_id=$1`, `DELETE FROM mail.ingress_binding WHERE source_id=$1`, `DELETE FROM mail.ingress_route_operation WHERE source_id=$1`, `DELETE FROM mail.ingress_route_state WHERE source_id=$1`} {
+		for _, q := range []string{`DELETE FROM mail.ingress_message WHERE source_id=$1`, `DELETE FROM mail.ingress_poll WHERE source_id=$1`, `DELETE FROM mail.ingress_binding WHERE source_id=$1`, `DELETE FROM mail.ingress_route_operation WHERE source_id=$1`} {
 			if _, e := data.DB.ExecContext(clean, q, source); e != nil {
 				t.Error("fixture cleanup", e)
 			}

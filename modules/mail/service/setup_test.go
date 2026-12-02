@@ -134,10 +134,45 @@ func TestDirectSetupIsPendingUntilVerified(t *testing.T) {
 		t.Fatal("direct draft incorrectly reported ready or missing", checks)
 	}
 }
+
+func TestSetupAccountQuotaRequiresExplicitDirectPaths(t *testing.T) {
+	for _, tc := range []struct {
+		name, inbound, outbound, quota, cloud string
+	}{
+		{"direct both ways", "direct", "direct", "not-applicable", "not-applicable"},
+		{"direct receiving and Resend", "direct", "resend", "unknown", "not-applicable"},
+		{"direct receiving and SMTP relay", "direct", "smtp", "unknown", "not-applicable"},
+		{"outbound not selected", "direct", "", "unknown", "not-applicable"},
+		{"cloud receiving and direct sending", "worker-r2", "direct", "unknown", "unknown"},
+		{"inbound not selected", "", "direct", "unknown", "unknown"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h, login, _, dir := loginFixture(t)
+			data := &setupHTTPStore{httpStore: login, state: store.SetupState{Revision: 1, Draft: store.SetupDraft{Inbound: tc.inbound, Outbound: store.SetupOutbound{Provider: tc.outbound}}}}
+			h.store = data
+			h.directory = &setupHTTPDirectory{httpDirectory: dir, admin: true}
+			w := setupRequest(t, h, "GET", "", "")
+			var result struct {
+				Enabled bool              `json:"enabled"`
+				Checks  map[string]string `json:"checks"`
+			}
+			if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &result) != nil {
+				t.Fatal("setup response", w.Code, w.Body.String())
+			}
+			if result.Checks["account_quota"] != tc.quota || result.Checks["cloud_storage"] != tc.cloud {
+				t.Fatal("account quota must include the outbound provider independently of cloud storage", result.Checks)
+			}
+			if result.Enabled || data.saves != 0 {
+				t.Fatal("reading quota changed or enabled the draft")
+			}
+		})
+	}
+}
+
 func TestDirectReceivingDraftNeverClaimsReady(t *testing.T) {
 	d := store.SetupDraft{Inbound: "direct", Domain: "example.test", LimitsConfirmed: true, Limits: store.SetupLimits{MailboxBytes: 1024, MessagesPerMinute: 1}}
 	checks := setupChecks(d)
-	if checks["source"] != "pending" || checks["limits"] != "pending" || checks["local_delivery"] != "unknown" || checks["cloud_storage"] != "not-applicable" || checks["notification"] != "not-applicable" || checks["account_quota"] != "not-applicable" {
+	if checks["source"] != "pending" || checks["limits"] != "pending" || checks["local_delivery"] != "unknown" || checks["cloud_storage"] != "not-applicable" || checks["notification"] != "not-applicable" || checks["account_quota"] != "unknown" {
 		t.Fatal("direct receiving draft or limits misreported", checks)
 	}
 }

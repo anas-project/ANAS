@@ -4,22 +4,14 @@ package main
 import (
 	"context"
 	"crypto/rand"
-	"encoding/json"
-	"encoding/pem"
 	"errors"
 	"fmt"
-	"net/http"
-	"net/http/httptest"
-	"os"
-	"strings"
-	"sync/atomic"
-	"testing"
-	"time"
-
-	"github.com/anas-project/ANAS/modules/mail/cloudrelay"
 	"github.com/anas-project/ANAS/modules/mail/identity"
 	"github.com/anas-project/ANAS/modules/mail/ingress"
 	"github.com/anas-project/ANAS/modules/mail/store"
+	"reflect"
+	"testing"
+	"time"
 )
 
 func directFixtureID(t *testing.T) string {
@@ -47,225 +39,165 @@ func (f *forwardFixtureSync) Synchronize(_ context.Context, routes []ingress.Rou
 	return ingress.ErrDestinationPending
 }
 
-// This tests the actual route coordinator against PostgreSQL and the real
-// relay route handler. Directory and DMS readiness are controlled fixtures.
+// Actual PostgreSQL and source TLS handlers retain the original route/mode
+// checks. The new source gate is established by normal Store E operations with
+// named typed component prerequisites, not by SQL-seeding activated state.
 func TestPostgreSQLDirectVPSRouteCoordinator(t *testing.T) {
-	db := loginTestDatabase(t)
+	ctx, cancel := context.WithTimeout(t.Context(), 12*time.Minute)
+	defer cancel()
+	db := directPGFreshDatabase(t, ctx)
 	data := store.Store{DB: db}
-	owner, box, version := handoffPerson(t, db), directFixtureID(t), directFixtureID(t)
-	primary, alias := "main-"+box+"@example.test", "alias-"+box+"@example.test"
-	resource := identity.MailboxResource{ID: box, OwnerAnchor: owner, Kind: "primary", DefaultAddress: primary, State: "active", Version: version, OperationID: version, OperationState: "complete", Addresses: []identity.AddressResource{
-		{Address: primary, Kind: "primary", State: "active", Version: version, OperationID: version, OperationState: "complete"},
-		{Address: alias, Kind: "alias", State: "active", Version: version, OperationID: version, OperationState: "complete"},
-	}}
-	projection, err := data.StageMailbox(t.Context(), resource, "")
-	if err != nil {
-		t.Fatal(err)
+	direct := newDirectPGSource(t, data, "direct.example.com", "cloud-relay", "")
+	worker := newDirectPGSource(t, data, "worker.example.com", "worker-r2", "")
+	forwarded := newDirectPGSource(t, data, "forward.example.com", "cloud-relay", "in.example.com")
+	if direct.entry.spec.ID == forwarded.entry.spec.ID || direct.entry.spec.Generation == forwarded.entry.spec.Generation || direct.entry.spec.Origin == forwarded.entry.spec.Origin || direct.entry.spec.Reservation().IdentityFingerprint == forwarded.entry.spec.Reservation().IdentityFingerprint {
+		t.Fatal("direct and forward reused a reserved source identity")
 	}
-	ready := map[string]string{box: projection.Revision}
-	for _, provider := range []string{"cloud-relay", "worker-r2"} {
-		t.Run(provider, func(t *testing.T) {
-			source, generation := directFixtureID(t), directFixtureID(t)
-			t.Cleanup(func() {
-				ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-				defer cancel()
-				for _, q := range []string{`DELETE FROM mail.cloudflare_rule_operation WHERE source_id=$1`, `DELETE FROM mail.cloudflare_rule WHERE source_id=$1`, `DELETE FROM mail.ingress_binding WHERE source_id=$1`, `DELETE FROM mail.ingress_route_operation WHERE source_id=$1`, `DELETE FROM mail.ingress_route_state WHERE source_id=$1`} {
-					if _, err := db.ExecContext(ctx, q, source); err != nil {
-						t.Error("fixture cleanup", err)
-					}
-				}
-			})
-			dir := t.TempDir()
-			if err := os.Chmod(dir, 0700); err != nil {
-				t.Fatal(err)
-			}
-			ledger, err := cloudrelay.InitializeRouteLedger(dir, source, generation, []string{"example.test"})
-			if err != nil {
-				t.Fatal(err)
-			}
-			reader, control := strings.Repeat("a", 64), strings.Repeat("b", 64)
-			originals, err := cloudrelay.InitializeOriginalStore(ledger, 8<<20, 7)
-			if err != nil {
-				t.Fatal(err)
-			}
-			handler, err := cloudrelay.NewSourceHandler(originals, reader, control, nil)
-			if err != nil {
-				t.Fatal(err)
-			}
-			var wrongMode atomic.Bool
-			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if wrongMode.Load() && r.URL.Path == "/v1/status" {
-					if r.Header.Get("Authorization") != "Bearer "+reader {
-						http.Error(w, "unauthorized", 401)
-						return
-					}
-					_ = json.NewEncoder(w).Encode(ingress.SourceStatus{Schema: "anas.mail-source/v1", SourceID: source, Generation: generation, CapacityBytes: 8 << 20, DeliveredDays: 7, AccountQuota: "unknown", Notifications: "unconfigured", ForwardDomain: "in.example.test"})
-					return
-				}
-				handler.ServeHTTP(w, r)
-			}))
-			defer server.Close()
-			ca := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw})
-			client, err := ingress.NewSourceClient(ingress.SourceConfig{ID: source, Generation: generation, Origin: server.URL, Token: reader, ControlToken: control, Domains: []string{"example.test"}, AdditionalCA: ca})
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer client.Close()
-			entry := ingressEntry{client: client, spec: ingress.SourceSpec{ID: source, Generation: generation, Origin: server.URL, Provider: provider, Mode: "active", Domains: []string{"example.test"}}, routes: &ingress.RouteSync{Ledger: data, Source: client, ID: source, Generation: generation}}
-			runtime := &ingressRuntime{store: data, entries: map[string]ingressEntry{source: entry}}
-			if provider == "cloud-relay" {
-				wrongMode.Store(true)
-				if err = runtime.Synchronize(t.Context(), ready); !errors.Is(err, ingress.ErrIdentity) {
+	f := newDirectPGFixture(t, ctx, db, direct, worker, forwarded)
+	// A normal deployed configuration permits one active source per domain.
+	// Each mode therefore has its own primary/alias tuple; no direct identity is
+	// mutated into forward, and no overlapping active source is manufactured.
+	type measuredTarget struct {
+		ready  map[string]string
+		routes []ingress.Route
+	}
+	targets := map[string]measuredTarget{}
+	for _, source := range []*directPGSource{direct, worker, forwarded} {
+		owner, box, version := directFixtureID(t), directFixtureID(t), directFixtureID(t)
+		primary, alias := "main-"+box+"@"+source.domain, "alias-"+box+"@"+source.domain
+		resource := identity.MailboxResource{ID: box, OwnerAnchor: owner, Kind: "primary", DefaultAddress: primary, State: "active", Version: version, OperationID: version, OperationState: "complete", Addresses: []identity.AddressResource{
+			{Address: primary, Kind: "primary", State: "active", Version: version, OperationID: version, OperationState: "complete"},
+			{Address: alias, Kind: "alias", State: "active", Version: version, OperationID: version, OperationState: "complete"},
+		}}
+		projection, e := data.StageMailbox(ctx, resource, "")
+		if e != nil || projection.Applied {
+			t.Fatal("target must only be staged before actual route synchronization", e)
+		}
+		targets[source.entry.spec.ID] = measuredTarget{map[string]string{box: projection.Revision}, []ingress.Route{{Address: primary, MailboxID: box, OwnerAnchor: owner, ClaimVersion: version}, {Address: alias, MailboxID: box, OwnerAnchor: owner, ClaimVersion: version}}}
+	}
+	for _, s := range []*directPGSource{direct, worker} {
+		t.Run(s.entry.spec.Provider, func(t *testing.T) {
+			parentT := f.t
+			f.t = t
+			defer func() { f.t = parentT }()
+			ready, want := targets[s.entry.spec.ID].ready, targets[s.entry.spec.ID].routes
+			var err error
+			f.refreshAll()
+			runtime := f.runtime(s)
+			if s.entry.spec.Provider == "cloud-relay" {
+				before, posts := s.read(t, ctx), s.routePosts.Load()
+				s.wrongMode.Store(true)
+				if err = runtime.Synchronize(ctx, ready); !errors.Is(err, ingress.ErrIdentity) {
 					t.Fatal("forward source accepted as direct", err)
 				}
-				state, e := client.ReadRoutes(t.Context())
-				if e != nil || state.Revision != 0 {
-					t.Fatal("mode mismatch changed source routes", e)
-				}
-				wrongMode.Store(false)
+				s.assertUnchanged(t, ctx, before, posts)
+				s.wrongMode.Store(false)
 			}
-			err = runtime.Synchronize(t.Context(), ready)
-			if provider == "worker-r2" {
+			err = runtime.Synchronize(ctx, ready)
+			if s.entry.spec.Provider == "worker-r2" {
 				if err == nil {
 					t.Fatal("worker source without public routing reported success")
 				}
-				summary, e := data.IngressSummary(t.Context(), source, generation)
+				summary, e := data.IngressSummary(ctx, s.entry.spec.ID, s.entry.spec.Generation)
 				if e != nil || summary.RouteError != "cloudflare-not-configured" {
 					t.Fatal("missing worker routing not reported", e)
 				}
+				s.assertRoutes(t, ctx, want)
 				return
 			}
 			if err != nil {
 				t.Fatal("VPS direct source route reconciliation failed", err)
 			}
-			state, err := client.ReadRoutes(t.Context())
-			if err != nil || state.Revision != 1 || len(state.Bindings) != 2 {
-				t.Fatal("VPS main/alias routes missing", err)
-			}
-			for _, binding := range state.Bindings {
-				if (binding.Address != primary && binding.Address != alias) || binding.MailboxID != box || binding.OwnerAnchor != owner {
-					t.Fatal("VPS route identity mismatch")
-				}
-			}
-			if err := data.CloudflareRuleFailure(t.Context(), source, generation, "cloudflare-not-configured"); err != nil {
+			s.assertRoutes(t, ctx, want)
+			before, posts := s.read(t, ctx), s.routePosts.Load()
+			if err = data.CloudflareRuleFailure(ctx, s.entry.spec.ID, s.entry.spec.Generation, "cloudflare-not-configured"); err != nil {
 				t.Fatal(err)
 			}
-			if err := runtime.Synchronize(t.Context(), ready); err != nil {
+			if err = runtime.Synchronize(ctx, ready); err != nil {
 				t.Fatal("VPS route retry failed", err)
 			}
-			summary, err := data.IngressSummary(t.Context(), source, generation)
-			if err != nil || summary.RouteError != "" {
-				t.Fatal("stale Cloudflare error not cleared", err)
+			summary, e := data.IngressSummary(ctx, s.entry.spec.ID, s.entry.spec.Generation)
+			if e != nil || summary.RouteError != "" {
+				t.Fatal("stale Cloudflare error not cleared", e)
 			}
-			state, err = client.ReadRoutes(t.Context())
-			if err != nil || state.Revision != 1 {
-				t.Fatal("retry repeated route write", err)
-			}
+			s.assertUnchanged(t, ctx, before, posts)
+			s.assertRoutes(t, ctx, want)
+
+			// Forward has its own complete identity/reservation and correct E
+			// prerequisite. The direct source is never reinterpreted in place.
 			forward := &forwardFixtureSync{}
-			entry.spec.CloudflareForward = &ingress.CloudflareForwardSpec{AccountID: strings.Repeat("1", 32), ZoneID: strings.Repeat("2", 32), Domain: "in.example.test"}
-			entry.forward = forward
-			runtime.entries[source] = entry
-			wrongMode.Store(true)
-			if err = runtime.Synchronize(t.Context(), ready); !errors.Is(err, ingress.ErrDestinationPending) || forward.calls != 1 || len(forward.routes) != 2 {
+			forwarded.entry.forward = forward
+			f.refreshAll()
+			forwardRuntime := f.runtime(forwarded)
+			forwardReady, forwardWant := targets[forwarded.entry.spec.ID].ready, targets[forwarded.entry.spec.ID].routes
+			if err = forwardRuntime.Synchronize(ctx, forwardReady); !errors.Is(err, ingress.ErrDestinationPending) || forward.calls != 1 || len(forward.routes) != 2 {
 				t.Fatal("forward synchronization bypassed or falsely reported ready", err)
 			}
-			wrongMode.Store(false)
-			if err = runtime.Synchronize(t.Context(), ready); !errors.Is(err, ingress.ErrIdentity) || forward.calls != 1 {
+			if fp, _, e := store.IngressRoutesFingerprint(forward.routes); e != nil {
+				t.Fatal(e)
+			} else if expected, _, e := store.IngressRoutesFingerprint(forwardWant); e != nil || fp != expected {
+				t.Fatal("forward routes changed exact main/alias identity", e)
+			}
+			forwarded.assertRoutes(t, ctx, forwardWant)
+			prior, priorPosts := forwarded.read(t, ctx), forwarded.routePosts.Load()
+			forwarded.wrongMode.Store(true)
+			if err = forwardRuntime.Synchronize(ctx, forwardReady); !errors.Is(err, ingress.ErrIdentity) || forward.calls != 1 {
 				t.Fatal("direct relay accepted as forward", err)
 			}
+			forwarded.assertUnchanged(t, ctx, prior, priorPosts)
+			forwarded.wrongMode.Store(false)
 		})
 	}
 }
 
-// The route handlers and database are real; the directory, DMS and public
-// Cloudflare verification response are controlled fixtures.
+// The actual route handlers and PostgreSQL remain real. A distinct confirmed
+// administrator canary mailbox supplies the E component prerequisites, so the
+// measured mailbox is still first applied/confirmed by this coordinator.
 func TestPostgreSQLLocalReadinessWaitsForAllSources(t *testing.T) {
-	for _, unavailable := range []bool{false, true} {
+	ctx, cancel := context.WithTimeout(t.Context(), 12*time.Minute)
+	defer cancel()
+	db := directPGFreshDatabase(t, ctx)
+	data := store.Store{DB: db}
+	sources := []*directPGSource{
+		newDirectPGSource(t, data, "one-ready.example.com", "cloud-relay", "delivery-ready.example.com"),
+		newDirectPGSource(t, data, "two-ready.example.com", "cloud-relay", ""),
+		newDirectPGSource(t, data, "one-unavailable.example.com", "cloud-relay", "delivery-unavailable.example.com"),
+		newDirectPGSource(t, data, "two-unavailable.example.com", "cloud-relay", ""),
+	}
+	f := newDirectPGFixture(t, ctx, db, sources...)
+	for index, unavailable := range []bool{false, true} {
 		t.Run(fmt.Sprintf("source-unavailable-%t", unavailable), func(t *testing.T) {
-			db := loginTestDatabase(t)
-			data := store.Store{DB: db}
-			owner, box, version := handoffPerson(t, db), directFixtureID(t), directFixtureID(t)
-			primary, alias := "main-"+box+"@one.example.test", "alias-"+box+"@two.example.test"
+			parentT := f.t
+			f.t = t
+			defer func() { f.t = parentT }()
+			pair := sources[index*2 : index*2+2]
+			owner, box, version := directFixtureID(t), directFixtureID(t), directFixtureID(t)
+			primary, alias := "main-"+box+"@"+pair[0].domain, "alias-"+box+"@"+pair[1].domain
 			resource := identity.MailboxResource{ID: box, OwnerAnchor: owner, Kind: "primary", DefaultAddress: primary, State: "active", Version: version, OperationID: version, OperationState: "complete", Addresses: []identity.AddressResource{
 				{Address: primary, Kind: "primary", State: "active", Version: version, OperationID: version, OperationState: "complete"},
 				{Address: alias, Kind: "alias", State: "active", Version: version, OperationID: version, OperationState: "complete"},
 			}}
 			backend := &syncDMS{}
-			runtime := &ingressRuntime{store: data, entries: map[string]ingressEntry{}}
-			clients := make([]*ingress.SourceClient, 0, 2)
 			forward := &forwardFixtureSync{}
-			for i, domain := range []string{"one.example.test", "two.example.test"} {
-				source, generation := directFixtureID(t), directFixtureID(t)
-				t.Cleanup(func() {
-					ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-					defer cancel()
-					for _, q := range []string{`DELETE FROM mail.cloudflare_rule_operation WHERE source_id=$1`, `DELETE FROM mail.cloudflare_rule WHERE source_id=$1`, `DELETE FROM mail.ingress_binding WHERE source_id=$1`, `DELETE FROM mail.ingress_route_operation WHERE source_id=$1`, `DELETE FROM mail.ingress_route_state WHERE source_id=$1`} {
-						if _, err := db.ExecContext(ctx, q, source); err != nil {
-							t.Error("fixture cleanup", err)
-						}
-					}
-				})
-				dir := t.TempDir()
-				if err := os.Chmod(dir, 0700); err != nil {
-					t.Fatal(err)
-				}
-				ledger, err := cloudrelay.InitializeRouteLedger(dir, source, generation, []string{domain})
-				if err != nil {
-					t.Fatal(err)
-				}
-				originals, err := cloudrelay.InitializeOriginalStore(ledger, 8<<20, 7)
-				if err != nil {
-					t.Fatal(err)
-				}
-				reader, control := strings.Repeat("a", 64), strings.Repeat("b", 64)
-				handler, err := cloudrelay.NewSourceHandler(originals, reader, control, nil)
-				if err != nil {
-					t.Fatal(err)
-				}
-				server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-					if r.URL.Path == "/v1/status" && i == 1 && unavailable {
-						http.Error(w, "unavailable", http.StatusServiceUnavailable)
-						return
-					}
-					if r.URL.Path == "/v1/status" && i == 0 {
-						if r.Header.Get("Authorization") != "Bearer "+reader {
-							http.Error(w, "unauthorized", http.StatusUnauthorized)
-							return
-						}
-						_ = json.NewEncoder(w).Encode(ingress.SourceStatus{Schema: "anas.mail-source/v1", SourceID: source, Generation: generation, CapacityBytes: 8 << 20, DeliveredDays: 7, AccountQuota: "unknown", Notifications: "unconfigured", ForwardDomain: "delivery.example.test"})
-						return
-					}
-					handler.ServeHTTP(w, r)
-				}))
-				t.Cleanup(server.Close)
-				ca := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw})
-				client, err := ingress.NewSourceClient(ingress.SourceConfig{ID: source, Generation: generation, Origin: server.URL, Token: reader, ControlToken: control, Domains: []string{domain}, AdditionalCA: ca})
-				if err != nil {
-					t.Fatal(err)
-				}
-				t.Cleanup(client.Close)
-				clients = append(clients, client)
-				entry := ingressEntry{client: client, spec: ingress.SourceSpec{ID: source, Generation: generation, Origin: server.URL, Provider: "cloud-relay", Mode: "active", Domains: []string{domain}}, routes: &ingress.RouteSync{Ledger: data, Source: client, ID: source, Generation: generation}}
-				if i == 0 {
-					entry.spec.CloudflareForward = &ingress.CloudflareForwardSpec{AccountID: strings.Repeat("1", 32), ZoneID: strings.Repeat("2", 32), Domain: "delivery.example.test"}
-					entry.forward = forward
-				}
-				runtime.entries[source] = entry
-			}
+			pair[0].entry.forward = forward
+			runtime := f.runtime(pair...)
+			f.refreshAll()
+			pair[1].unavailable.Store(unavailable)
 			forward.before = func() {
 				if !backend.receipt.Applied {
 					t.Fatal("public coordination preceded DMS confirmation")
 				}
-				for i, client := range clients {
-					state, err := client.ReadRoutes(t.Context())
-					if err != nil || state.Revision != 1 || len(state.Bindings) != 1 || state.Bindings[0].MailboxID != box || state.Bindings[0].OwnerAnchor != owner || state.Bindings[0].Address != []string{primary, alias}[i] {
-						t.Fatal("public coordination preceded verified local routes", i, err)
-					}
+				for i, s := range pair {
+					s.assertRoutes(t, ctx, []ingress.Route{{Address: []string{primary, alias}[i], MailboxID: box, OwnerAnchor: owner, ClaimVersion: version}})
+				}
+				actual, e := data.MailboxProjection(ctx, box)
+				if e != nil || actual.Applied {
+					t.Fatal("public pending reached after premature local projection confirmation", e)
 				}
 			}
 			coordinator := mailCoordinator{store: data, directory: &syncDirectory{resource: resource}, dms: backend, sources: runtime}
-			err := coordinator.reconcileMailbox(t.Context(), identity.MailboxReference{ID: box, OwnerAnchor: owner})
-			projection, e := data.MailboxProjection(t.Context(), box)
+			err := coordinator.reconcileMailbox(ctx, identity.MailboxReference{ID: box, OwnerAnchor: owner})
+			projection, e := data.MailboxProjection(ctx, box)
 			if e != nil {
 				t.Fatal(e)
 			}
@@ -278,15 +210,18 @@ func TestPostgreSQLLocalReadinessWaitsForAllSources(t *testing.T) {
 			if !errors.Is(err, ingress.ErrDestinationPending) || !projection.Applied || projection.Mailbox.State != "active" || forward.calls != 1 {
 				t.Fatal("verified local mailbox not available while public verification pending", err)
 			}
-			_, cookie, e := data.AdmitSession(t.Context(), store.VerifiedLogin{OwnerAnchor: owner, Issuer: fixtureIssuer, SID: "multisource-" + owner, AuthenticatedAt: time.Now().Add(-time.Minute), Expires: time.Now().Add(time.Hour)})
+			if !reflect.DeepEqual(forward.routes, []ingress.Route{{Address: primary, MailboxID: box, OwnerAnchor: owner, ClaimVersion: version}}) {
+				t.Fatal("forwarding changed the exact selected primary route")
+			}
+			_, cookie, e := data.AdmitSession(ctx, store.VerifiedLogin{OwnerAnchor: owner, Issuer: fixtureIssuer, SID: "multisource-" + owner, AuthenticatedAt: time.Now().Add(-time.Minute), Expires: time.Now().Add(time.Hour)})
 			if e != nil {
 				t.Fatal(e)
 			}
-			grant, e := data.MailboxForSession(t.Context(), cookie, box)
+			grant, e := data.MailboxForSession(ctx, cookie, box)
 			if e != nil {
 				t.Fatal(e)
 			}
-			if _, e = data.IssueCredentials(t.Context(), grant); e != nil {
+			if _, e = data.IssueCredentials(ctx, grant); e != nil {
 				t.Fatal(e)
 			}
 		})

@@ -31,10 +31,11 @@ func TestPostgreSQLVPSFixtureProtectsVerification(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	seedUpgradedIngressSource(t, data, ingress.SourceSpec{ID: source, Generation: generation, Provider: "cloud-relay", Mode: "active", Domains: []string{"example.test"}})
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		for _, q := range []string{`DELETE FROM mail.ingress_message WHERE source_id=$1`, `DELETE FROM mail.ingress_poll WHERE source_id=$1`, `DELETE FROM mail.ingress_binding WHERE source_id=$1`, `DELETE FROM mail.ingress_route_operation WHERE source_id=$1`, `DELETE FROM mail.ingress_route_state WHERE source_id=$1`} {
+		for _, q := range []string{`DELETE FROM mail.ingress_message WHERE source_id=$1`, `DELETE FROM mail.ingress_poll WHERE source_id=$1`, `DELETE FROM mail.ingress_binding WHERE source_id=$1`, `DELETE FROM mail.ingress_route_operation WHERE source_id=$1`} {
 			if _, err := db.ExecContext(ctx, q, source); err != nil {
 				t.Error("fixture cleanup", err)
 			}

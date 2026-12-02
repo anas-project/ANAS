@@ -129,6 +129,7 @@ func TestPostgreSQLIngressConsumerResumesUnknownAndLostCloudReceipt(t *testing.T
 		t.Fatal(e)
 	}
 	source, generation, box, owner, version, op := fixtureUUID(t), fixtureUUID(t), fixtureUUID(t), fixtureUUID(t), fixtureUUID(t), fixtureUUID(t)
+	store.SeedUpgradedIngressSource(t, data, ctx, source, generation)
 	address := "consumer-" + strings.ReplaceAll(box, "-", "") + "@example.test"
 	resource := identity.MailboxResource{ID: box, OwnerAnchor: owner, Kind: "primary", DefaultAddress: address, State: "active", Version: version, OperationID: op, OperationState: "complete", Addresses: []identity.AddressResource{{Address: address, Kind: "primary", State: "active", Version: version, OperationID: op, OperationState: "complete"}}}
 	t.Cleanup(func() {

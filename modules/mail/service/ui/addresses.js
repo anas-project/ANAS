@@ -38,12 +38,12 @@ async function mailManagement(parent,owner,current) {
   function request(action,mailbox_id,address) {
     return {operation_id:crypto.randomUUID(),version:view.version,action,...(mailbox_id?{mailbox_id}:{}),address};
   }
-  function removeAlias(box,address) {
+  function confirmOperation(action,box,address,title,body) {
     const dialog=el('dialog',null,{class:'operation-dialog'}),row=el('div',null,{class:'row dialog-actions'});
     let closed=false;
-    function finish(confirmed) {if(closed)return;closed=true;dialog.close();dialog.remove();if(confirmed&&active())submit(request('alias.remove',box,address));}
+    function finish(confirmed) {if(closed)return;closed=true;dialog.close();dialog.remove();if(confirmed&&active())submit(request(action,box,address));}
     const cancel=button(t('cancel'),()=>finish(false)),confirm=button(t('confirmAction'),()=>finish(true),'primary');
-    row.append(cancel,confirm);dialog.append(el('h2',t('mailRemoveAlias')),el('p',address,{class:'mono'}),el('p',t('mailRemoveConfirm')),row);
+    row.append(cancel,confirm);dialog.append(el('h2',t(title)),el('p',address,{class:'mono'}),el('p',t(body)),row);
     dialog.addEventListener('cancel',event=>{event.preventDefault();finish(false);});dialog.addEventListener('close',()=>finish(false));
     document.body.append(dialog);dialog.showModal();cancel.focus();
   }
@@ -67,7 +67,10 @@ async function mailManagement(parent,owner,current) {
       for(const address of view.addresses.filter(item=>item.mailbox_id===box.id)) {
         const row=el('div',null,{class:'mail-row'});row.append(el('span',address.address,{class:'mono'}));
         if(address.state==='retained')row.append(el('span',t('mailRetained'),{class:'badge'}));
-        if(address.removable) {const remove=button(t('mailRemoveAlias'),()=>removeAlias(box.id,address.address),'ghost');remove.disabled=!!view.pending;row.append(remove);}
+        // An independent box may switch its default to one of its own active
+        // aliases; the old default stays an alias. The primary address is read-only.
+        if(box.kind==='additional'&&address.kind==='alias'&&address.state==='active'&&address.removable) {const promote=button(t('mailMakeDefault'),()=>confirmOperation('additional.default',box.id,address.address,'mailMakeDefault','mailMakeDefaultConfirm'),'ghost');promote.disabled=!!view.pending;row.append(promote);}
+        if(address.removable) {const remove=button(t('mailRemoveAlias'),()=>confirmOperation('alias.remove',box.id,address.address,'mailRemoveAlias','mailRemoveConfirm'),'ghost');remove.disabled=!!view.pending;row.append(remove);}
         card.append(row);
       }
       if(['active','disabled'].includes(box.state))card.append(addressForm('alias.add',box.id));
@@ -86,6 +89,7 @@ async function startAddresses(){
  document.getElementById('title').textContent=t('mailManageTitle');
  document.getElementById('person').textContent=[response.display_name,response.username].filter(Boolean).join(' · ');
  document.getElementById('reauth').href='/reauth'+(owner?'?owner='+encodeURIComponent(owner):'');
+ if(response.can_manage_others){document.getElementById('content').before(el('a',({"en":"Transfer an address","zh-CN":"移交邮件地址","zh-TW":"移交郵件地址","de":"Adresse übertragen","es":"Transferir una dirección","fr":"Transférer une adresse","ja":"メールアドレスを移管","ko":"메일 주소 이전"})[language]||'Transfer an address',{href:'/address-transfer?lang='+encodeURIComponent(language)}));}
  if(response.can_manage_others){const form=document.getElementById('people-search');form.hidden=false;form.querySelector('label span').textContent=t('peopleLabel');form.querySelector('input').placeholder=t('peoplePlaceholder');form.querySelector('button').textContent=t('peopleSearch');form.onsubmit=async event=>{event.preventDefault();const list=document.getElementById('people'),submitButton=form.querySelector('button');submitButton.disabled=true;try{const result=await api('/api/addresses/people?q='+encodeURIComponent(form.querySelector('input').value));list.replaceChildren();for(const person of result.people)list.append(el('a',person.display_name||person.username,{href:'/addresses?owner='+encodeURIComponent(person.anchor)+'&lang='+encodeURIComponent(language)}));if(!result.people.length)list.append(el('p',t('noPeople'),{class:'muted'}));}catch(error){notice(error.message,true);}finally{submitButton.disabled=false;}};}
  const home=document.getElementById('home');home.textContent=t('mailOpenService');home.href=withLanguage('/');
  document.getElementById('reauth').textContent=t('login');

@@ -50,6 +50,11 @@ type loginHandler struct {
 	webmail             *webmailBinding
 	protocol            *protocolBinding
 	dms                 *dms.Client
+	nativeInbound       *dms.NativeInboundConfig
+	outboundNative      outboundDeliveryNative
+	canary              *setupCanaryHandler
+	transfers           *addressTransferHandler
+	switches            *ingressSwitchHandler
 	delivery            *mailDelivery
 	coordinator         *mailCoordinator
 	language, portalURL string
@@ -110,6 +115,62 @@ func (s *loginHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	timeout := 20 * time.Second
+	if ingressSwitchPath(r.URL.Path) {
+		requested, write := ingressSwitchHTTPWindow(r.Method)
+		timeout = requested
+		if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(write)); err != nil {
+			loginError(w, 503, "source-switch-unavailable")
+			return
+		}
+	}
+	if transferPath(r.URL.Path) {
+		timeout = addressTransferRequestBudget
+		write := addressTransferWriteBudget
+		if r.Method == http.MethodGet {
+			timeout, write = 55*time.Second, 60*time.Second
+		}
+		if r.URL.Path == transferAuthorityPath {
+			timeout, write = 40*time.Second, 45*time.Second
+		}
+		if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(write)); err != nil {
+			loginError(w, 503, "transfer-unavailable")
+			return
+		}
+	}
+
+	if r.Method == http.MethodPost && (r.URL.Path == "/api/setup/verification/canary" || r.URL.Path == "/api/setup/verification/canary/prepare" || r.URL.Path == "/api/setup/verification/canary/send") {
+		timeout = verificationCanaryRequestTimeout
+		if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(verificationCanaryWriteTimeout)); err != nil {
+			loginError(w, 503, "verification-unavailable")
+			return
+		}
+	}
+	if r.Method == http.MethodGet && r.URL.Path == "/api/setup/verification/canary" {
+		// Two fresh administrator checks and one bounded DB-only history read.
+		timeout = 25 * time.Second
+		if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(30 * time.Second)); err != nil {
+			loginError(w, 503, "verification-unavailable")
+			return
+		}
+	}
+	if r.Method == "POST" && r.URL.Path == "/api/setup/verification/checks" {
+		timeout = verificationChecksRequestTimeout
+		if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(verificationChecksWriteTimeout)); err != nil {
+			loginError(w, 503, "verification-unavailable")
+			return
+		}
+	}
+	if r.Method == "POST" && (r.URL.Path == "/api/setup/verification" || r.URL.Path == "/api/setup/verification/recheck") {
+		timeout = 35 * time.Second
+		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(timeout))
+	}
+	if requested, write, ok := inboundVerificationWindow(r.URL.Path, r.Method); ok {
+		timeout = requested
+		if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(write)); err != nil {
+			loginError(w, 503, "verification-unavailable")
+			return
+		}
+	}
 	streaming := r.Method == "GET" && s.delivery != nil && strings.HasPrefix(r.URL.Path, "/api/mail/v1/subscriptions/") && (strings.HasSuffix(r.URL.Path, "/raw") || strings.HasSuffix(r.URL.Path, "/body") || strings.Contains(r.URL.Path, "/attachments/"))
 	if r.Method == "POST" && s.delivery != nil && r.URL.Path == "/api/mail/v1/subscriptions" {
 		timeout = 3*time.Minute + 30*time.Second
@@ -130,6 +191,18 @@ func (s *loginHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	defer cancel()
 	r = r.WithContext(ctx)
+	if ingressSwitchPath(r.URL.Path) {
+		s.switches.serve(w, r)
+		return
+	}
+	if _, _, ok := inboundVerificationWindow(r.URL.Path, r.Method); ok {
+		s.inboundVerification(w, r)
+		return
+	}
+	if transferPath(r.URL.Path) {
+		s.transfers.serve(w, r)
+		return
+	}
 	if isMailAPIPath(r.URL.Path) {
 		s.mailAPI(w, r)
 		return
@@ -137,6 +210,10 @@ func (s *loginHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch r.Method + " " + r.URL.Path {
 	case "GET /api/addresses/people":
 		s.addressPeople(w, r)
+	case "GET /address-transfer":
+		s.addressTransferPage(w, r)
+	case "GET /assets/address-transfer.js", "GET /assets/address-transfer-words.js":
+		s.asset(w, r)
 	case "GET /addresses":
 		s.addressPage(w, r)
 	case "GET /api/addresses", "POST /api/addresses":
@@ -151,12 +228,57 @@ func (s *loginHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.webhookPage(w, r)
 	case "GET /":
 		s.home(w, r)
-	case "GET /assets/mail-access.js", "GET /assets/mail-access-words.js", "GET /assets/mail.js", "GET /assets/mail.css", "GET /assets/setup.js", "GET /assets/addresses.js", "GET /assets/address-words.js":
+	case "GET /outbound-delivery":
+		s.outboundDeliveryPage(w, r)
+	case "GET /api/outbound-delivery":
+		s.outboundDeliveryResults(w, r)
+	case "GET /assets/outbound-delivery.js", "GET /assets/outbound-delivery-words.js":
+		s.asset(w, r)
+	case "GET /assets/setup-canary.js", "GET /assets/setup-canary-words.js", "GET /assets/mail-access.js", "GET /assets/mail-access-words.js", "GET /assets/mail.js", "GET /assets/mail.css", "GET /assets/setup.js", "GET /assets/setup-verification-words.js", "GET /assets/addresses.js", "GET /assets/address-words.js":
 		s.asset(w, r)
 	case "GET /setup":
 		s.setupPage(w, r)
+	case "GET /setup/checks":
+		s.setupChecksPage(w, r)
+	case "GET /assets/setup-checks.js", "GET /assets/setup-checks-words.js":
+		s.asset(w, r)
+	case "GET /setup/canary":
+		s.setupCanaryPage(w, r)
+	case "GET /setup/inbound":
+		s.setupInboundPage(w, r)
+	case "GET /setup/source-switch":
+		s.setupSourceSwitchPage(w, r)
+	case "GET /assets/setup-source-switch.js", "GET /assets/setup-source-switch-words.js":
+		s.asset(w, r)
+	case "GET /assets/setup-inbound.js", "GET /assets/setup-inbound-words.js":
+		s.asset(w, r)
 	case "GET /api/setup", "PUT /api/setup":
 		s.setup(w, r)
+	case "POST /api/setup/verify":
+		s.setupVerify(w, r)
+	case "GET /api/setup/verification", "POST /api/setup/verification":
+		s.setupVerificationLedger(w, r)
+	case "POST /api/setup/verification/canary", "POST /api/setup/verification/canary/prepare", "POST /api/setup/verification/canary/send", "GET /api/setup/verification/canary":
+		if s.canary == nil {
+			loginError(w, 503, "verification-unavailable")
+			return
+		}
+		switch r.Method + " " + r.URL.Path {
+		case "POST /api/setup/verification/canary":
+			s.canary.Start(w, r)
+		case "POST /api/setup/verification/canary/prepare":
+			s.canary.Prepare(w, r)
+		case "POST /api/setup/verification/canary/send":
+			s.canary.Send(w, r)
+		case "GET /api/setup/verification/canary":
+			s.canary.History(w, r)
+		}
+	case "POST /api/setup/verification/checks":
+		s.setupVerificationChecks(w, r)
+	case "POST /api/setup/verification/recheck":
+		s.setupVerificationRecheck(w, r)
+	case "POST /api/setup/verification/cancel":
+		s.setupVerificationCancel(w, r)
 	case "POST /api/setup/dns":
 		s.setupDNS(w, r)
 	case "POST /api/setup/vps-smtp-probe":
@@ -169,6 +291,8 @@ func (s *loginHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.setupOutboundQueue(w, r)
 	case "POST /api/setup/outbound-apply":
 		s.setupOutboundApply(w, r)
+	case "POST /api/setup/outbound-results":
+		s.setupOutboundResults(w, r)
 	case "POST /api/setup/worker-install":
 		s.setupWorkerInstall(w, r)
 	case "POST /api/setup/relay-install":
@@ -177,6 +301,8 @@ func (s *loginHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.setupVPSInstall(w, r)
 	case "GET /api/ingress":
 		s.ingressStatus(w, r)
+	case "GET /api/ingress/history":
+		s.ingressHistory(w, r)
 	case "GET /api/mailboxes":
 		s.mailboxes(w, r)
 	case "GET /reauth", "GET /oidc/reauth-callback":

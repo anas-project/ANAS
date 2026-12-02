@@ -25,8 +25,8 @@ var (
 	ErrRuntimeUnavailable   = errors.New("cloud relay runtime unavailable")
 )
 
-// RuntimeConfig must be read from a private owner-only file, never a URL or
-// command argument. The current candidate does not provision this file.
+// RuntimeConfig must be read from a private owner-only file or a validated
+// systemd credential, never a URL or command argument.
 type RuntimeConfig struct {
 	Schema             string   `json:"schema"`
 	Directory          string   `json:"directory"`
@@ -63,10 +63,15 @@ func LoadRuntimeConfig(path string) (RuntimeConfig, error) {
 	if !secureNoticeFile(fd, false) {
 		return cfg, ErrRuntimeConfiguration
 	}
+	return readRuntimeConfig(f)
+}
+
+func readRuntimeConfig(f *os.File) (RuntimeConfig, error) {
 	raw, err := io.ReadAll(io.LimitReader(f, 64<<10+1))
 	if err != nil {
 		return RuntimeConfig{}, ErrRuntimeConfiguration
 	}
+	defer clear(raw)
 	return decodeRuntimeConfig(raw)
 }
 

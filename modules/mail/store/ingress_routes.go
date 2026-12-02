@@ -19,6 +19,8 @@ type IngressRouteOperation struct {
 	ID, SourceID, Generation, Fingerprint, State, Error string
 	ExpectedRevision                                    int64
 	Routes                                              []IngressRoute
+	GateVersion, ProbeVersion                           int64
+	ActivationStepID, CutoverStepID                     string
 }
 type IngressRouteBinding struct {
 	IngressBinding
@@ -79,7 +81,11 @@ func (s Store) IngressRouteSnapshot(ctx context.Context, source, generation stri
 			}
 		}
 	}
-	return routes, rows.Err()
+	if e = rows.Err(); e != nil {
+		return nil, e
+	}
+	rows.Close()
+	return s.filterIngressRoutes(ctx, source, generation, routes)
 }
 
 func IngressRoutesFingerprint(routes []IngressRoute) (string, []byte, error) {
@@ -103,12 +109,12 @@ func IngressRoutesFingerprint(routes []IngressRoute) (string, []byte, error) {
 	return ingressHash(string(raw)), raw, nil
 }
 
-const ingressOperationSelect = `SELECT id,source_id,generation,expected_revision,fingerprint,routes,state,last_error FROM mail.ingress_route_operation`
+const ingressOperationSelect = `SELECT id,source_id,generation,expected_revision,fingerprint,routes,state,last_error,gate_version,COALESCE(activation_step_id::text,''),publication_probe_version,COALESCE(cutover_step_id::text,'') FROM mail.ingress_route_operation`
 
 func scanIngressOperation(row projectionScanner) (IngressRouteOperation, error) {
 	var op IngressRouteOperation
 	var raw []byte
-	e := row.Scan(&op.ID, &op.SourceID, &op.Generation, &op.ExpectedRevision, &op.Fingerprint, &raw, &op.State, &op.Error)
+	e := row.Scan(&op.ID, &op.SourceID, &op.Generation, &op.ExpectedRevision, &op.Fingerprint, &raw, &op.State, &op.Error, &op.GateVersion, &op.ActivationStepID, &op.ProbeVersion, &op.CutoverStepID)
 	if e != nil {
 		return op, e
 	}
@@ -140,19 +146,15 @@ func (s Store) StageSourceRoutes(ctx context.Context, source, generation string,
 		return IngressRouteOperation{}, e
 	}
 	defer tx.Rollback()
-	if e = sourceRouteLock(ctx, tx, source); e != nil {
+	g, e := lockIngressMutationGate(ctx, tx, source, generation)
+	if e != nil {
 		return IngressRouteOperation{}, e
 	}
-	empty, _, _ := IngressRoutesFingerprint(nil)
-	if _, e = tx.ExecContext(ctx, `INSERT INTO mail.ingress_route_state(source_id,generation,fingerprint) VALUES($1,$2,$3) ON CONFLICT DO NOTHING`, source, generation, empty); e != nil {
+	if e = lockIngressMutationTargets(ctx, tx, g, routes); e != nil {
 		return IngressRouteOperation{}, e
 	}
-	var actualGeneration string
-	var revision int64
-	if e = tx.QueryRowContext(ctx, `SELECT generation,revision FROM mail.ingress_route_state WHERE source_id=$1 FOR UPDATE`, source).Scan(&actualGeneration, &revision); e != nil {
-		return IngressRouteOperation{}, e
-	}
-	if actualGeneration != generation || revision >= 9007199254740991 {
+	revision := g.revision
+	if revision >= 9007199254740991 {
 		return IngressRouteOperation{}, ErrIngressChanged
 	}
 	boxIDs := []string{}
@@ -207,11 +209,24 @@ func (s Store) StageSourceRoutes(ctx context.Context, source, generation string,
 			}
 		}
 	}
+	permission, e := gateRoutePermission(ctx, tx, g, routes, "source")
+	if e != nil {
+		return IngressRouteOperation{}, e
+	}
 	previous, err := scanIngressOperation(tx.QueryRowContext(ctx, ingressOperationSelect+` WHERE source_id=$1 AND state IN ('prepared','issued')`, source))
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return IngressRouteOperation{}, err
 	}
-	if err == nil && previous.Generation == generation && previous.ExpectedRevision == revision && previous.Fingerprint == fp {
+	// A background synchronization or another human request cannot replace an
+	// unresolved explicit step. Reconciliation reads that same operation only.
+	if err == nil && previous.CutoverStepID != permission.CutoverStepID &&
+		(previous.CutoverStepID != "" || permission.CutoverStepID != "" && previous.State == "issued") {
+		return IngressRouteOperation{}, ErrIngressSwitchUnknown
+	}
+	if err == nil && previous.Generation == generation && previous.ExpectedRevision == revision && previous.Fingerprint == fp && ingressOperationGateMatches(previous.GateVersion, previous.ProbeVersion, previous.ActivationStepID, permission, previous.CutoverStepID) {
+		if e = ingressMutationPermissionCurrent(ctx, tx, permission); e != nil {
+			return IngressRouteOperation{}, e
+		}
 		return previous, tx.Commit()
 	}
 	if err == nil {
@@ -229,7 +244,10 @@ func (s Store) StageSourceRoutes(ctx context.Context, source, generation string,
 	// A matching confirmed operation is reused only at the currently known
 	// revision. A newer unrecognized cloud revision can never be adopted here.
 	confirmed, err := scanIngressOperation(tx.QueryRowContext(ctx, ingressOperationSelect+` WHERE source_id=$1 AND generation=$2 AND state='confirmed' AND expected_revision=$3-1 AND fingerprint=$4`, source, generation, revision, fp))
-	if err == nil && !uncertain {
+	if err == nil && !uncertain && (confirmed.GateVersion == permission.GateVersion || confirmed.GateVersion == 0 && permission.Purpose == "normal" && permission.ProbeVersion == 0) && confirmed.ActivationStepID == permission.StepID && (confirmed.CutoverStepID == permission.CutoverStepID || permission.Purpose == "normal" && permission.CutoverStepID == "") {
+		if e = ingressMutationPermissionCurrent(ctx, tx, permission); e != nil {
+			return IngressRouteOperation{}, e
+		}
 		return confirmed, tx.Commit()
 	}
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -239,7 +257,7 @@ func (s Store) StageSourceRoutes(ctx context.Context, source, generation string,
 	if e != nil {
 		return IngressRouteOperation{}, e
 	}
-	_, e = tx.ExecContext(ctx, `INSERT INTO mail.ingress_route_operation(id,source_id,generation,expected_revision,fingerprint,routes) VALUES($1,$2,$3,$4,$5,$6)`, id, source, generation, revision, fp, raw)
+	_, e = tx.ExecContext(ctx, `INSERT INTO mail.ingress_route_operation(id,source_id,generation,expected_revision,fingerprint,routes,gate_version,activation_step_id,publication_probe_version,cutover_step_id) VALUES($1,$2,$3,$4,$5,$6,$7,NULLIF($8,'')::uuid,$9,NULLIF($10,'')::uuid)`, id, source, generation, revision, fp, raw, permission.GateVersion, permission.StepID, permission.ProbeVersion, permission.CutoverStepID)
 	if e != nil {
 		return IngressRouteOperation{}, e
 	}
@@ -247,20 +265,53 @@ func (s Store) StageSourceRoutes(ctx context.Context, source, generation string,
 	if e != nil {
 		return op, e
 	}
+	if e = ingressMutationPermissionCurrent(ctx, tx, permission); e != nil {
+		return IngressRouteOperation{}, e
+	}
 	return op, tx.Commit()
 }
 func (s Store) IssueSourceRoutes(ctx context.Context, op IngressRouteOperation) error {
-	if !anchorPattern.MatchString(op.ID) || !anchorPattern.MatchString(op.SourceID) {
+	if !verificationUUID(op.ID) || !verificationUUID(op.SourceID) {
 		return ErrIngressChanged
 	}
-	r, e := s.DB.ExecContext(ctx, `UPDATE mail.ingress_route_operation SET state='issued' WHERE id=$1 AND source_id=$2 AND generation=$3 AND expected_revision=$4 AND fingerprint=$5 AND state IN ('prepared','issued')`, op.ID, op.SourceID, op.Generation, op.ExpectedRevision, op.Fingerprint)
+	tx, e := s.DB.BeginTx(ctx, nil)
 	if e != nil {
 		return e
 	}
-	if count, _ := r.RowsAffected(); count != 1 {
+	defer tx.Rollback()
+	g, e := lockIngressMutationGate(ctx, tx, op.SourceID, op.Generation)
+	if e != nil {
+		return e
+	}
+	ids := []string{}
+	for _, r := range op.Routes {
+		ids = append(ids, r.MailboxID)
+	}
+	if e = lockIngressMutationTargets(ctx, tx, g, op.Routes); e != nil {
+		return e
+	}
+	permission, e := gateRoutePermission(ctx, tx, g, op.Routes, "source")
+	if e != nil {
+		return e
+	}
+	if !ingressOperationGateMatches(op.GateVersion, op.ProbeVersion, op.ActivationStepID, permission, op.CutoverStepID) {
 		return ErrIngressChanged
 	}
-	return nil
+	r, e := tx.ExecContext(ctx, `UPDATE mail.ingress_route_operation SET state='issued' WHERE id=$1 AND source_id=$2 AND generation=$3 AND expected_revision=$4 AND fingerprint=$5 AND gate_version=$6 AND COALESCE(activation_step_id::text,'')=$7 AND publication_probe_version=$8 AND COALESCE(cutover_step_id::text,'')=$9 AND state IN ('prepared','issued')`, op.ID, op.SourceID, op.Generation, op.ExpectedRevision, op.Fingerprint, op.GateVersion, op.ActivationStepID, op.ProbeVersion, op.CutoverStepID)
+	if e != nil {
+		return e
+	}
+	n, e := r.RowsAffected()
+	if e != nil {
+		return e
+	}
+	if n != 1 {
+		return ErrIngressChanged
+	}
+	if e = issueIngressPermission(ctx, tx, permission, op.ID); e != nil {
+		return e
+	}
+	return tx.Commit()
 }
 func (s Store) SourceRoutesFailed(ctx context.Context, op IngressRouteOperation, code string) error {
 	if !anchorPattern.MatchString(op.ID) || len(code) > 64 || strings.Trim(code, "abcdefghijklmnopqrstuvwxyz0123456789-_") != "" {
@@ -303,6 +354,33 @@ func (s Store) ObserveSourceRoutes(ctx context.Context, result IngressRouteResul
 		return e
 	}
 	defer tx.Rollback()
+	if e = observeSourceRoutesTx(ctx, tx, result); e != nil {
+		return e
+	}
+	return tx.Commit()
+}
+
+// The caller already holds the normal source/target/binding lock order. This
+// is the same exact original-operation observation, with no network mutation.
+func observeSourceRoutesTx(ctx context.Context, tx *sql.Tx, result IngressRouteResult) error {
+	if !anchorPattern.MatchString(result.SourceID) || !anchorPattern.MatchString(result.Generation) || result.Revision < 0 || result.Revision > 9007199254740991 || result.Sequence < 0 || result.Sequence > 9007199254740991 || len(result.Bindings) > 5000 {
+		return ErrIngressChanged
+	}
+	active := []IngressRoute{}
+	ids := map[string]bool{}
+	for _, b := range result.Bindings {
+		if !b.IngressBinding.valid() || b.SourceID != result.SourceID || b.Generation != result.Generation || b.FirstSequence > result.Sequence+1 || b.ClosedSequence != nil && (*b.ClosedSequence < b.FirstSequence-1 || *b.ClosedSequence > result.Sequence) || ids[b.Key()] {
+			return ErrIngressChanged
+		}
+		ids[b.Key()] = true
+		if b.ClosedSequence == nil {
+			active = append(active, IngressRoute{Address: b.Address, MailboxID: b.MailboxID, OwnerAnchor: b.OwnerAnchor, ClaimVersion: b.ClaimVersion})
+		}
+	}
+	fp, _, e := IngressRoutesFingerprint(active)
+	if e != nil || fp != result.Fingerprint {
+		return ErrIngressChanged
+	}
 	if e = sourceRouteLock(ctx, tx, result.SourceID); e != nil {
 		return e
 	}
@@ -409,5 +487,5 @@ func (s Store) ObserveSourceRoutes(ctx context.Context, result IngressRouteResul
 	if _, e = tx.ExecContext(ctx, `UPDATE mail.ingress_route_state SET revision=$2,fingerprint=$3,sequence=$4,observed_at=clock_timestamp() WHERE source_id=$1`, result.SourceID, result.Revision, result.Fingerprint, result.Sequence); e != nil {
 		return e
 	}
-	return tx.Commit()
+	return nil
 }

@@ -21,6 +21,7 @@ import (
 	"net/smtp"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -36,6 +37,10 @@ import (
 func nativeVPSIngressRoundTrip(t *testing.T, data store.Store, backend *dms.Client, directory *nativeDirectory, resources []identity.MailboxResource) []string {
 	t.Helper()
 	external := nativeVPSCrossHostConfig(t)
+	history := nativeHistorical(t)
+	if history != nil {
+		history.validateResources(t, resources)
+	}
 	var uuid [16]byte
 	if _, err := rand.Read(uuid[:]); err != nil {
 		t.Fatal(err)
@@ -44,6 +49,10 @@ func nativeVPSIngressRoundTrip(t *testing.T, data store.Store, backend *dms.Clie
 	source := fmt.Sprintf("%x-%x-%x-%x-%x", uuid[:4], uuid[4:6], uuid[6:8], uuid[8:10], uuid[10:])
 	generation := resources[0].ID
 	reader, control, noticeKey := strings.Repeat("a", 64), strings.Repeat("b", 64), strings.Repeat("c", 64)
+	if history != nil {
+		original := history.h.Sources[1].Config
+		source, reader, control, noticeKey = original.SourceID, original.Reader, original.Control, original.NotificationSecret
+	}
 	if external != nil {
 		if external.Generation != generation || os.Getenv("MAIL_NATIVE_VPS_FORWARD_TEST") == "1" || os.Getenv("MAIL_NATIVE_VPS_OFFLINE_TEST") == "1" {
 			t.Fatal("unsupported cross-host fixture mode")
@@ -51,42 +60,53 @@ func nativeVPSIngressRoundTrip(t *testing.T, data store.Store, backend *dms.Clie
 		source, reader, control, noticeKey = external.Source, external.Reader, external.Control, external.Notification
 	}
 	wake := make(chan struct{}, 1)
-	notification := ingress.NotificationHandler{Store: data, Sources: map[string]ingress.NotificationSource{source: {Generation: generation, Secret: noticeKey}}, Wake: func(string) {
+	notification := &ingress.NotificationHandler{Store: data, Sources: map[string]ingress.NotificationSource{source: {Generation: generation, Secret: noticeKey}}, Wake: func(string) {
 		select {
 		case wake <- struct{}{}:
 		default:
 		}
 	}}
 	var notify *httptest.Server
-	if external == nil {
+	if history != nil {
+		notify = history.notifyServer(t, notification)
+	} else if external == nil {
 		notify = httptest.NewTLSServer(notification)
 	} else {
 		notify = nativeVPSCrossHostNotify(t, "/bridge/notify.sock", notification)
 	}
 	t.Cleanup(notify.Close)
+	notification.Origin = notify.URL
 	notifyCA := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: notify.Certificate().Raw})
 	if external != nil {
 		if err := os.WriteFile("/bridge/notify-cert.pem", notifyCA, 0644); err != nil {
 			t.Fatal("cross-host notification certificate unavailable")
 		}
 		nativeVPSWaitSignal(t, "relay-ready")
+		notification.Origin = nativeVPSNotifyOrigin(t)
 	}
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	if err != nil {
-		t.Fatal(err)
+	var cert, certKey []byte
+	var err error
+	if history != nil {
+		cert = []byte(history.h.Sources[1].Config.TLSCertificate)
+		certKey = []byte(history.h.Sources[1].Config.TLSPrivateKey)
+	} else {
+		key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		now := time.Now()
+		certTemplate := &x509.Certificate{SerialNumber: big.NewInt(99), Subject: pkix.Name{CommonName: "isolated relay"}, NotBefore: now.Add(-time.Minute), NotAfter: now.Add(time.Hour), KeyUsage: x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}, BasicConstraintsValid: true, IsCA: true, IPAddresses: []net.IP{net.ParseIP("127.0.0.1")}, DNSNames: []string{"relay.example.test"}}
+		der, err := x509.CreateCertificate(rand.Reader, certTemplate, certTemplate, &key.PublicKey, key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		private, err := x509.MarshalPKCS8PrivateKey(key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cert = pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+		certKey = pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: private})
 	}
-	now := time.Now()
-	certTemplate := &x509.Certificate{SerialNumber: big.NewInt(99), Subject: pkix.Name{CommonName: "isolated relay"}, NotBefore: now.Add(-time.Minute), NotAfter: now.Add(time.Hour), KeyUsage: x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}, BasicConstraintsValid: true, IsCA: true, IPAddresses: []net.IP{net.ParseIP("127.0.0.1")}, DNSNames: []string{"relay.example.test"}}
-	der, err := x509.CreateCertificate(rand.Reader, certTemplate, certTemplate, &key.PublicKey, key)
-	if err != nil {
-		t.Fatal(err)
-	}
-	private, err := x509.MarshalPKCS8PrivateKey(key)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cert := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
-	certKey := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: private})
 	ephemeralPort := func() string {
 		l, e := net.Listen("tcp", "127.0.0.1:0")
 		if e != nil {
@@ -97,7 +117,9 @@ func nativeVPSIngressRoundTrip(t *testing.T, data store.Store, backend *dms.Clie
 		return a
 	}
 	httpsAddr, smtpAddr := "", ""
-	if external == nil {
+	if history != nil {
+		httpsAddr, smtpAddr = history.h.Sources[1].Config.Listen, history.h.Sources[1].Config.SMTPListen
+	} else if external == nil {
 		httpsAddr, smtpAddr = ephemeralPort(), ephemeralPort()
 	} else {
 		httpsAddr, smtpAddr = nativeVPSBridge(t, "relay.sock"), nativeVPSBridge(t, "smtp.sock")
@@ -106,28 +128,44 @@ func nativeVPSIngressRoundTrip(t *testing.T, data store.Store, backend *dms.Clie
 	if httpsAddr == smtpAddr {
 		t.Fatal("fixture port collision")
 	}
-	root := t.TempDir()
+	var root string
+	if history != nil {
+		root = history.nativeVPSRoot(t)
+	} else {
+		root = t.TempDir()
+	}
 	if err = os.Chmod(root, 0700); err != nil {
 		t.Fatal(err)
 	}
 	config := cloudrelay.RuntimeConfig{Schema: "anas.mail-vps-runtime/v1", Directory: filepath.Join(root, "source"), SourceID: source, Generation: generation, Domains: []string{"example.test"}, CapacityBytes: 8 << 20, DeliveredDays: 7, Listen: httpsAddr, CertificateHost: "127.0.0.1", Reader: reader, Control: control, TLSCertificate: string(cert), TLSPrivateKey: string(certKey), NotificationOrigin: notify.URL, NotificationSecret: noticeKey, NotificationCA: string(notifyCA), SMTPListen: smtpAddr, SMTPHostname: "relay.example.test"}
+	if history != nil {
+		config.Directory = history.h.Sources[1].Config.Directory
+		if !reflect.DeepEqual(config, history.h.Sources[1].Config) {
+			t.Fatal("current VPS runtime differs from exact old input")
+		}
+	}
 	forwardMode := os.Getenv("MAIL_NATIVE_VPS_FORWARD_TEST") == "1"
 	if forwardMode {
 		config.ForwardDomain = "delivery.example.test"
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	if external == nil {
-		raw, marshalErr := json.Marshal(config)
-		if marshalErr != nil {
-			t.Fatal(marshalErr)
-		}
-		path := filepath.Join(root, "runtime.json")
-		if err = os.WriteFile(path, raw, 0600); err != nil {
-			t.Fatal(err)
-		}
-		clear(raw)
-		if err = cloudrelay.InitializeRuntimeFile(path); err != nil {
-			t.Fatal("initialize real VPS source", err)
+		var path string
+		if history != nil {
+			path = history.h.Sources[1].Path
+		} else {
+			raw, marshalErr := json.Marshal(config)
+			if marshalErr != nil {
+				t.Fatal(marshalErr)
+			}
+			path = filepath.Join(root, "runtime.json")
+			if err = os.WriteFile(path, raw, 0600); err != nil {
+				t.Fatal(err)
+			}
+			clear(raw)
+			if err = cloudrelay.InitializeRuntimeFile(path); err != nil {
+				t.Fatal("initialize real VPS source", err)
+			}
 		}
 		done := make(chan error, 1)
 		go func() { done <- cloudrelay.RunRuntimeFile(ctx, path, nil) }()
@@ -135,10 +173,12 @@ func nativeVPSIngressRoundTrip(t *testing.T, data store.Store, backend *dms.Clie
 			cancel()
 			select {
 			case e := <-done:
+				history.stopped("vps", true, e)
 				if e != nil {
 					t.Error("relay stop", e)
 				}
 			case <-time.After(15 * time.Second):
+				history.stopped("vps", false, nil)
 				t.Error("relay stop timeout")
 			}
 		})
@@ -170,9 +210,15 @@ func nativeVPSIngressRoundTrip(t *testing.T, data store.Store, backend *dms.Clie
 		spec:   ingress.SourceSpec{ID: source, Generation: generation, Origin: "https://" + httpsAddr, Provider: "cloud-relay", Mode: "active", Domains: []string{"example.test"}},
 		routes: &ingress.RouteSync{Ledger: data, Source: client, ID: source, Generation: generation},
 	}
+	if history != nil {
+		entry.spec = history.h.Sources[1].Runtime.SourceSpec
+	}
 	if forwardMode {
 		entry.spec.CloudflareForward = &ingress.CloudflareForwardSpec{AccountID: strings.Repeat("1", 32), ZoneID: strings.Repeat("2", 32), Domain: config.ForwardDomain}
 		entry.forward = &forwardFixtureSync{}
+	}
+	if history == nil {
+		seedUpgradedIngressSource(t, data, entry.spec)
 	}
 	sync := &ingressRuntime{store: data, entries: map[string]ingressEntry{source: entry}}
 	if forwardMode {
@@ -204,6 +250,9 @@ func nativeVPSIngressRoundTrip(t *testing.T, data store.Store, backend *dms.Clie
 	if err != nil || len(state.Bindings) != len(candidates) {
 		t.Fatal("VPS routes readback", err)
 	}
+	if history != nil {
+		history.preservedVPS(t, state)
+	}
 	for _, candidate := range candidates {
 		matched := false
 		for _, b := range state.Bindings {
@@ -215,15 +264,18 @@ func nativeVPSIngressRoundTrip(t *testing.T, data store.Store, backend *dms.Clie
 			t.Fatal("VPS route identity mismatch")
 		}
 	}
-	t.Cleanup(func() {
-		clean, c := context.WithTimeout(context.Background(), 10*time.Second)
-		defer c()
-		for _, q := range []string{`DELETE FROM mail.ingress_notice WHERE source_id=$1`, `DELETE FROM mail.ingress_message WHERE source_id=$1`, `DELETE FROM mail.ingress_poll WHERE source_id=$1`, `DELETE FROM mail.ingress_binding WHERE source_id=$1`, `DELETE FROM mail.ingress_route_operation WHERE source_id=$1`, `DELETE FROM mail.ingress_route_state WHERE source_id=$1`} {
-			if _, e := data.DB.ExecContext(clean, q, source); e != nil {
-				t.Error("fixture cleanup", e)
+	if history == nil {
+		t.Cleanup(func() {
+			clean, c := context.WithTimeout(context.Background(), 10*time.Second)
+			defer c()
+			for _, q := range []string{`DELETE FROM mail.ingress_notice WHERE source_id=$1`, `DELETE FROM mail.ingress_message WHERE source_id=$1`, `DELETE FROM mail.ingress_poll WHERE source_id=$1`, `DELETE FROM mail.ingress_binding WHERE source_id=$1`, `DELETE FROM mail.ingress_route_operation WHERE source_id=$1`} {
+				if _, e := data.DB.ExecContext(clean, q, source); e != nil {
+					t.Error("fixture cleanup", e)
+				}
 			}
-		}
-	})
+		})
+	}
+
 	native := &countedNativeIntake{Client: backend}
 	stage := filepath.Join(root, "stage")
 	if err = os.Mkdir(stage, 0700); err != nil {
@@ -236,8 +288,10 @@ func nativeVPSIngressRoundTrip(t *testing.T, data store.Store, backend *dms.Clie
 	t.Cleanup(func() {
 		stop()
 		select {
-		case <-consumerDone:
+		case e := <-consumerDone:
+			history.stopped("consumer", true, e)
 		case <-time.After(15 * time.Second):
+			history.stopped("consumer", false, nil)
 			t.Error("consumer stop timeout")
 		}
 	})

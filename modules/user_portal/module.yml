@@ -12,8 +12,8 @@ category: identity
 status: developing
 applications:
   - name: user-portal
-    display_name: {en: "ANAS Portal", zh-CN: "ANAS 门户"}
-    summary: {en: "Applications and your account", zh-CN: "应用与个人账户"}
+    display_name: {en: "ANAS Portal", zh-CN: "ANAS 门户", zh-TW: "ANAS 入口網站", ja: "ANAS ポータル", ko: "ANAS 포털", fr: "Portail ANAS", de: "ANAS-Portal", es: "Portal ANAS"}
+    summary: {en: "Applications and your account", zh-CN: "应用与个人账户", zh-TW: "應用與個人帳戶", ja: "アプリと個人アカウント", ko: "앱과 개인 계정", fr: "Applications et compte personnel", de: "Anwendungen und persönliches Konto", es: "Aplicaciones y cuenta personal"}
     description: {en: "Your applications, personal information and account security.", zh-CN: "管理应用入口、个人资料与账户安全。"}
     documentation_url:
       en: https://github.com/anas-project/ANAS/tree/master/modules/user_portal

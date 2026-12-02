@@ -20,10 +20,11 @@ func sourceRouteFixture(t *testing.T) (Store, context.Context, identity.MailboxR
 	}
 	source, _ := mailboxID()
 	generation, _ := mailboxID()
+	seedUpgradedIngressSource(t, s, ctx, source, generation)
 	t.Cleanup(func() {
 		clean, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		for _, q := range []string{`DELETE FROM mail.cloudflare_rule_operation WHERE source_id=$1`, `DELETE FROM mail.cloudflare_rule WHERE source_id=$1`, `DELETE FROM mail.ingress_message WHERE source_id=$1`, `DELETE FROM mail.ingress_binding WHERE source_id=$1`, `DELETE FROM mail.ingress_route_operation WHERE source_id=$1`, `DELETE FROM mail.ingress_route_state WHERE source_id=$1`} {
+		for _, q := range []string{`DELETE FROM mail.cloudflare_rule_operation WHERE source_id=$1`, `DELETE FROM mail.cloudflare_rule WHERE source_id=$1`, `DELETE FROM mail.ingress_message WHERE source_id=$1`, `DELETE FROM mail.ingress_binding WHERE source_id=$1`, `DELETE FROM mail.ingress_route_operation WHERE source_id=$1`} {
 			if _, e := s.DB.ExecContext(clean, q, source); e != nil {
 				t.Error(e)
 			}
@@ -130,6 +131,10 @@ func TestPostgreSQLSourceRouteClosureKeepsOldAcceptedMail(t *testing.T) {
 	if e = s.ObserveSourceRoutes(ctx, routeOutcome(op, 4, []IngressRouteBinding{b})); e != nil {
 		t.Fatal(e)
 	}
+	if _, e = s.StageSourceRoutes(ctx, source, generation, nil, nil); !errors.Is(e, ErrIngressSwitchRequired) {
+		t.Fatal("ordinary coordination removed a current claim", e)
+	}
+	markRouteClaimMissing(t, s, ctx, p)
 	remove, e := s.StageSourceRoutes(ctx, source, generation, nil, nil)
 	if e != nil {
 		t.Fatal(e)
@@ -159,6 +164,10 @@ func TestPostgreSQLSourceRouteClosureKeepsOldAcceptedMail(t *testing.T) {
 	widen.Bindings[0].ClosedSequence = &later
 	if e = s.ObserveSourceRoutes(ctx, widen); !errors.Is(e, ErrIngressChanged) {
 		t.Fatal("closure widened", e)
+	}
+	// The unchanged claim is visible again.
+	if e = s.ProjectionFailed(ctx, r.ID, p.Revision, "dms-unavailable"); e != nil {
+		t.Fatal(e)
 	}
 	reopen, e := s.StageSourceRoutes(ctx, source, generation, routes, ready)
 	if e != nil {
@@ -212,8 +221,8 @@ func TestPostgreSQLSourceRoutePendingChangesKeepUnchangedAddresses(t *testing.T)
 	}
 	foreign, _ := mailboxID()
 	other, e := s.IngressRouteSnapshot(ctx, foreign, generation, nil)
-	if e != nil || len(other) != 0 {
-		t.Fatal("unconfirmed new source copied old source permission", e)
+	if !errors.Is(e, ErrIngressChanged) || len(other) != 0 {
+		t.Fatal("unregistered new source copied old source permission", e)
 	}
 	r.State = "active"
 	r.OperationState = "complete"
@@ -251,6 +260,7 @@ func TestPostgreSQLSourceRouteReturningToOldIntentSealsInFlightChange(t *testing
 	if e = s.ObserveSourceRoutes(ctx, routeOutcome(a, 0, []IngressRouteBinding{bindingFor(a, routes[0], 1)})); e != nil {
 		t.Fatal(e)
 	}
+	markRouteClaimMissing(t, s, ctx, p)
 	b, e := s.StageSourceRoutes(ctx, source, generation, nil, nil)
 	if e != nil {
 		t.Fatal(e)
@@ -260,6 +270,10 @@ func TestPostgreSQLSourceRouteReturningToOldIntentSealsInFlightChange(t *testing
 	}
 	// B may be in flight. A cannot be reported unchanged merely because the
 	// last observed cloud state still matches it.
+	// The unchanged claim is visible again.
+	if e = s.ProjectionFailed(ctx, r.ID, p.Revision, "dms-unavailable"); e != nil {
+		t.Fatal(e)
+	}
 	seal, e := s.StageSourceRoutes(ctx, source, generation, routes, ready)
 	if e != nil || seal.State != "prepared" || seal.ID == a.ID || seal.ExpectedRevision != 1 {
 		t.Fatal("in-flight mutation incorrectly reported unchanged", seal, e)

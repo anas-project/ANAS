@@ -35,7 +35,15 @@ func prepareIngressStorage() error {
 		return errors.New("mail source storage invalid")
 	}
 	if os.Geteuid() == 0 {
-		if os.Chmod(ingressDirectory, 0700) != nil || os.Chown(ingressDirectory, 65532, 65532) != nil {
+		// A previous bootstrap leaves this directory owned by the service user.
+		// Root intentionally has no CAP_FOWNER, so avoid chmod when the complete
+		// directory mode is already private. Special mode bits still need repair.
+		if i.Mode() != os.ModeDir|0700 {
+			if os.Chmod(ingressDirectory, 0700) != nil {
+				return errors.New("mail source storage ownership unavailable")
+			}
+		}
+		if os.Chown(ingressDirectory, 65532, 65532) != nil {
 			return errors.New("mail source storage ownership unavailable")
 		}
 	}

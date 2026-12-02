@@ -2,9 +2,43 @@ package ingress
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 )
+
+type pollRetry struct {
+	Until time.Time
+	Cause error
+}
+
+func (e *pollRetry) Error() string { return "mail source poll deferred" }
+func (e *pollRetry) Unwrap() error { return e.Cause }
+
+// A wake may advance a healthy poll, but never a failed source's durable
+// deadline. The DB claim repeats this check after restart and for other callers.
+func waitForSourcePoll(ctx context.Context, kick <-chan struct{}, result error) bool {
+	until := time.Now().Add(time.Minute)
+	var deferred *pollRetry
+	backoff := errors.As(result, &deferred)
+	if backoff {
+		until = deferred.Until
+	}
+	timer := time.NewTimer(time.Until(until))
+	defer timer.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return false
+		case <-timer.C:
+			return true
+		case <-kick:
+			if !backoff || !time.Now().Before(until) {
+				return true
+			}
+		}
+	}
+}
 
 // Run separates periodic source listing from existing delivery recovery. A
 // failing AD/login bootstrap or slow cloud page cannot block a durable native
@@ -41,19 +75,14 @@ func (c *Consumer) Run(ctx context.Context, wake <-chan struct{}) error {
 	}()
 	go func() {
 		defer workers.Done()
-		ticker := time.NewTicker(time.Minute)
-		defer ticker.Stop()
 		for {
 			if ctx.Err() != nil {
 				return
 			}
-			_ = c.Poll(ctx)
+			result := c.Poll(ctx)
 			kick(jobKick)
-			select {
-			case <-ctx.Done():
+			if !waitForSourcePoll(ctx, pollKick, result) {
 				return
-			case <-ticker.C:
-			case <-pollKick:
 			}
 		}
 	}()

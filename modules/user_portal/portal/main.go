@@ -103,6 +103,14 @@ func main() {
 	digest := sha256.Sum256(policy)
 	s := &Server{config: c, oidc: o, directory: directory, audit: journal, catalog: catalog, store: newStore(), limiter: newLimiter(), preferences: openPreferences(filepath.Join(filepath.Dir(c.AuditDir), "preferences")), peers: peers, digest: hex.EncodeToString(digest[:])}
 	s.themes = openThemes(filepath.Join(filepath.Dir(c.AuditDir), "themes"))
+	if c.Mail != nil && s.creationEnabled() {
+		transfers, transferErr := openTransferJournal(filepath.Join(filepath.Dir(c.AuditDir), "mail-transfers"))
+		if transferErr != nil {
+			log.Fatal("portal mail transfer coordination unavailable")
+		}
+		defer transfers.close()
+		s.transfers = newPortalTransferCoordinator(transfers)
+	}
 	httpServer := &http.Server{Addr: ":8080", Handler: s.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10}
 	go func() {
 		<-ctx.Done()

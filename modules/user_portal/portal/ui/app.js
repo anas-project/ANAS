@@ -73,6 +73,23 @@ function safeLink(url,text,attrs={}) {
   }} catch {}
   return n;
 }
+// Module launch links carry the portal language so the Module can adopt it;
+// other query parameters and the fragment stay unchanged.
+function withLanguage(url) {
+  try {
+    const u=new URL(url,location.origin);
+    if(!['http:','https:'].includes(u.protocol))return url;
+    if(u.searchParams.has('lang')){u.searchParams.set('lang',language);return u.href;}
+    u.search=(u.search?u.search+'&':'?')+'lang='+encodeURIComponent(language);return u.href;
+  } catch {return url;}
+}
+// Marks the cards whose launch link the portal service lists as Module entries.
+function markLanguageLinks(data) {
+  const names=new Set(data.language_links||[]);
+  for(const group of data.groups||[])for(const c of group.categories)for(const a of c.applications)a.languageLink=names.has(a.name);
+  return data;
+}
+function appLink(a,text,attrs) {return safeLink(a.languageLink?withLanguage(a.url):a.url,text,attrs);}
 function initial(person) {return [...(person?.display_name||person?.username||'?').trim()][0]?.toUpperCase()||'?';}
 function avatar(person,size='') {return el('span',initial(person),{class:'avatar'+(size?' '+size:''),'aria-hidden':'true'});}
 async function api(path,body,retry=true,active=()=>true) {
@@ -285,7 +302,7 @@ function rerender() {
 
 // --- routing -------------------------------------------------------------------
 async function loadCatalog() {
-  const data=await api('/api/apps'),list=[];
+  const data=markLanguageLinks(await api('/api/apps')),list=[];
   for(const group of data.groups)for(const c of group.categories){categoryNames[c.id]=c.display_name;for(const a of c.applications)list.push({...a,kind:group.kind||group.id,categoryName:c.display_name});}
   catalog=list;return data;
 }
@@ -417,7 +434,7 @@ function infoButton(a) {
 function applicationCard(a) {
   const eligible=me?.administration&&a.credentials_available;
   const card=el('article',null,{class:'card app-card'+(eligible?' has-credentials':'')});
-  const main=safeLink(a.url,null,{class:'app-main'});
+  const main=appLink(a,null,{class:'app-main'});
   const text=el('span',null,{class:'app-text'}),name=el('span',null,{class:'app-name'});
   name.append(el('span',a.display_name),icon('external',13));
   text.append(name,el('span',a.summary,{class:'app-summary'}));
@@ -444,7 +461,7 @@ function appInfo(a) {
     if(await savePreferences({pinned:list})){finish();refreshPinnedSection();syncPinButtons();}
   }),'pin',16);
   pin.disabled=!pinned&&prefs.pinned.length>=24;foot.append(pin);
-  const open=safeLink(a.url,t('openApp'),{class:'button primary'});open.append(icon('external',14));foot.append(open);
+  const open=appLink(a,t('openApp'),{class:'button primary'});open.append(icon('external',14));foot.append(open);
   dialog.append(foot);document.body.append(dialog);
   function finish(){if(dialog.open)dialog.close();dialog.remove();}
   dialog.addEventListener('cancel',event=>{event.preventDefault();finish();});
@@ -507,7 +524,7 @@ function pinnedSection() {
     if(!list.length){grid.append(el('p',t('pinnedEmpty'),{class:'muted empty-inline'}));return;}
     list.forEach((a,index)=>{
       const tile=el('div',null,{class:'pin-tile'+(editing?' editing':''),draggable:'true','data-index':String(index)});
-      const link=safeLink(a.url,null,{class:'pin-main'});link.append(appIcon(a,36),el('span',a.display_name,{class:'app-name'}));
+      const link=appLink(a,null,{class:'pin-main'});link.append(appIcon(a,36),el('span',a.display_name,{class:'app-name'}));
       tile.append(link);
       if(editing) {
         const tools=el('div',null,{class:'pin-tools'});
@@ -540,7 +557,7 @@ async function homePage(current=revision) {
   section.append(controls,chips);
   const cards=el('div');section.append(cards);content.append(section);
   let data;
-  try{data=await api('/api/apps');}catch(error){notice(error.message,true);return;}
+  try{data=markLanguageLinks(await api('/api/apps'));}catch(error){notice(error.message,true);return;}
   if(current!==revision||!cards.isConnected)return;
   let selected='';const seen=new Set(),categories=[];
   for(const group of data.groups)for(const c of group.categories)if(!seen.has(c.id)){seen.add(c.id);categories.push(c);}
@@ -566,7 +583,7 @@ async function homePage(current=revision) {
   let timer,queryRevision=0;
   async function update() {
     const q=++queryRevision;
-    try {const next=await api('/api/apps?q='+encodeURIComponent(search.value)+(selected?'&category='+encodeURIComponent(selected):''));if(q===queryRevision&&cards.isConnected){data=next;draw();}}
+    try {const next=await api('/api/apps?q='+encodeURIComponent(search.value)+(selected?'&category='+encodeURIComponent(selected):''));if(q===queryRevision&&cards.isConnected){data=markLanguageLinks(next);draw();}}
     catch(error){if(cards.isConnected){cards.replaceChildren();notice(error.message,true);}}
   }
   search.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(update,250);});
@@ -642,6 +659,78 @@ function accountSummary(account,password) {
 }
 function formError(slot,error) {
   slot.replaceChildren(el('div',error.message||t('request_failed'),{class:'result error',role:'alert',tabindex:'-1'}));slot.firstChild.focus({preventScroll:true});slot.scrollIntoView({block:'nearest'});
+}
+// Home or shared-directory usage. Supported false means limits are not
+// available on this host, which is not the same as "no limit".
+function formatBytes(n) {
+  const units=['B','KB','MB','GB','TB'];let i=0,v=Number(n)||0;
+  while(v>=1024&&i<units.length-1){v/=1024;i++;}
+  return new Intl.NumberFormat(language,{maximumFractionDigits:i?1:0}).format(v)+' '+units[i];
+}
+function storageCard(title,readPath,writePath) {
+  const card=el('section',null,{class:'card'});card.append(el('h2',title));
+  const body=el('div');card.append(body);
+  function show(u) {
+    body.replaceChildren();
+    const stats=el('div',null,{class:'stats'});
+    const limit=!u.supported?t('storageUnsupported'):u.has_limit?formatBytes(u.enforced_bytes):t('storageNoLimit');
+    for(const [key,value] of [['storageUsed',u.usage_known?formatBytes(u.used_bytes):t('unknown')],['storageLimit',limit]]){const x=el('div',null,{class:'stat'});x.append(el('span',t(key),{class:'muted'}),el('strong',value));stats.append(x);}
+    body.append(stats);
+    if(u.supported&&(u.configured_bytes!==(u.has_limit?u.enforced_bytes:0)))body.append(el('p',t('storageNotEnforced'),{class:'result error',role:'status'}));
+    if(u.rescanning)body.append(el('p',t('storageRescanning'),{class:'muted'}));
+    else if(!u.supported)body.append(el('p',t(u.btrfs&&!u.quota_enabled?'storageQuotaOff':'storageUnsupportedHelp'),{class:'muted'}));
+    if(!writePath||!u.supported)return;
+    const form=el('form',null,{class:'form-grid'}),label=el('label',null,{class:'field'});
+    const input=el('input',null,{type:'number',min:'0',step:'0.1',name:'limit_gb',inputmode:'decimal'});
+    input.value=u.configured_bytes?String(Math.round(u.configured_bytes/2**30*10)/10):'0';
+    label.append(el('span',t('storageLimitGB')),input,el('small',t('storageLimitHelp'),{class:'muted'}));
+    const slot=el('div',null,{class:'form-result'}),save=el('button',t('storageSave'),{type:'submit',class:'button primary'});
+    form.append(label,save,slot);body.append(form);
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();if(!form.reportValidity())return;save.disabled=true;
+      try{show(await api(writePath,{limit_bytes:Math.round(Number(input.value)*2**30)}));}
+      catch(error){formError(slot,error);}finally{save.disabled=false;}
+    });
+  }
+  (async()=>{body.replaceChildren(el('p',t('loading'),{class:'muted'}));
+    try{show(await api(readPath));}catch(error){body.replaceChildren(el('p',error.message||t('storage_unavailable'),{class:'muted'}));}})();
+  return card;
+}
+function confirmQuestion(title,text) {
+  return new Promise(resolve=>{
+    const dialog=el('dialog',null,{class:'operation-dialog','aria-labelledby':'confirm-title'}),form=el('form');
+    form.append(el('h2',title,{id:'confirm-title'}),el('p',text,{class:'notice warning'}));
+    const row=el('div',null,{class:'row dialog-actions'}),cancel=button(t('cancel'),()=>finish(false)),submit=el('button',t('confirmAction'),{type:'submit',class:'primary'});
+    row.append(cancel,submit);form.append(row);dialog.append(form);document.body.append(dialog);
+    let settled=false;const finish=ok=>{if(settled)return;settled=true;dialog.close();dialog.remove();resolve(ok);};
+    form.addEventListener('submit',event=>{event.preventDefault();finish(true);});
+    dialog.addEventListener('cancel',event=>{event.preventDefault();finish(false);});
+    dialog.showModal();cancel.focus();
+  });
+}
+// Usage limits on or off for the whole userdata filesystem. Off is Btrfs quota
+// disable: kernel limits disappear, recorded limits come back when turned on.
+function quotaCard() {
+  const card=el('section',null,{class:'card'});card.append(el('h2',t('quotaTitle')));
+  const body=el('div');card.append(body);
+  function show(q) {
+    body.replaceChildren();
+    const state=!q.btrfs?t('quotaNotBtrfs'):q.quota_enabled?(q.rescanning?t('quotaRescanning'):t('quotaOn')):t('quotaOff');
+    const stats=el('div',null,{class:'stats'}),x=el('div',null,{class:'stat'});x.append(el('span',t('quotaStatus'),{class:'muted'}),el('strong',state));stats.append(x);body.append(stats);
+    if(!q.btrfs)return;
+    body.append(el('p',t(q.quota_enabled?'quotaDisableHelp':'quotaEnableHelp'),{class:'muted'}));
+    const slot=el('div',null,{class:'form-result'});
+    const toggle=button(t(q.quota_enabled?'quotaDisable':'quotaEnable'),async()=>{
+      const enable=!q.quota_enabled;
+      if(!enable&&!await confirmQuestion(t('quotaDisable'),t('quotaDisableConfirm')))return;
+      toggle.disabled=true;
+      try{show(await api('/api/storage/quota',{enabled:enable}));}catch(error){formError(slot,error);}finally{toggle.disabled=false;}
+    },q.quota_enabled?'danger-outline':'primary');
+    body.append(toggle,slot);
+  }
+  (async()=>{body.replaceChildren(el('p',t('loading'),{class:'muted'}));
+    try{show(await api('/api/storage/quota'));}catch(error){body.replaceChildren(el('p',error.message||t('storage_unavailable'),{class:'muted'}));}})();
+  return card;
 }
 function profileForm(person,version,admin=false,requiresDomain=false) {
   const form=el('form',null,{class:'card form-card'});form.append(el('h2',t('edit')),el('p',t('profileHelp'),{class:'muted'}));
@@ -724,6 +813,7 @@ async function accountPage(section,current) {
     if(section==='profile') {
       content.append(identityCard(me.person),personDetails(me.person));
       if(me.profile_editable)content.append(profileForm(me.person,me.profile_version));
+      content.append(storageCard(t('storageTitle'),'/api/me/storage'));
       content.append(preferencesCard());
     } else if(section==='security') {
       const p=me.person,card=el('section',null,{class:'card'}),stats=el('div',null,{class:'stats'});
@@ -780,6 +870,7 @@ async function usersPage(current) {
       panel.append(pages);
     }catch(error){if(panel.isConnected){panel.replaceChildren();notice(error.message,true);}}
   }
+  if(me.administration)content.append(quotaCard(),storageCard(t('shareStorageTitle'),'/api/storage/share','/api/storage/share'));
   controls.addEventListener('submit',event=>{event.preventDefault();load(0);});await load(0);
 }
 function newUserPage() {
@@ -804,8 +895,9 @@ function newUserPage() {
     box.append(el('h2',t('mailAddressConflict')),el('p',fact.address,{class:'mono'}),el('p',kind?t(kind):t('unknown')));
     if(fact.owner)box.append(el('p',t('mailConflictOwner',{name:fact.owner.display_name||fact.owner.username})));
     box.append(el('p',t('mailConflictReservation')));
+    if(['alias','additional'].includes(fact.kind))box.append(el('a',({"en":"Transfer an address","zh-CN":"移交邮件地址","zh-TW":"移交郵件地址","de":"Adresse übertragen","es":"Transferir una dirección","fr":"Transférer une adresse","ja":"メールアドレスを移管","ko":"메일 주소 이전"})[language]||'Transfer an address',{href:'/mail-transfer?lang='+encodeURIComponent(language),target:'_blank',rel:'noopener',class:'button small'}));
     box.append(button(t('mailChooseUsername'),()=>{username.focus();username.select();},'small'));
-    if(fact.management_url)box.append(safeLink(fact.management_url,t('mailMaintainAddress'),{class:'button small'}));
+    if(fact.management_url)box.append(safeLink(withLanguage(fact.management_url),t('mailMaintainAddress'),{class:'button small'}));
     box.append(button(t('mailRecheckAddress'),async()=>{
       try{if(!await showMailConflict(username.value))slot.replaceChildren(el('p',t('mailConflictRechecked'),{role:'status'}));}
       catch(error){if(form.isConnected)formError(slot,error);}
@@ -884,6 +976,7 @@ async function userDetails(anchor,current=revision) {
   const data=await api('/api/users/'+encodeURIComponent(anchor));if(current!==revision)return;
   const crumbs=el('nav',null,{class:'crumbs','aria-label':t('breadcrumb')});crumbs.append(el('a',t('users'),{href:'#/admin/users'}),el('span','/',{'aria-hidden':'true'}),el('span',data.person.display_name||data.person.username));
   content.append(crumbs,identityCard(data.person,true),personDetails(data.person));
+  if(data.administration){const path='/api/users/'+encodeURIComponent(anchor)+'/storage';content.append(storageCard(t('storageTitle'),path,path));}
   if(data.actions.includes('profile.update'))content.append(profileForm(data.person,data.profile_version,true,data.requires_domain&&data.person.anchor!==me.person.anchor));
   const operationSlot=el('div',null,{class:'form-result'});
   if(data.actions.includes('password.reset')||data.actions.includes('account.unlock')) {
@@ -1008,7 +1101,7 @@ function paletteItems(query) {
   if(canManage())pages.push(['users','#/admin/users','users']);
   if(me.actions.includes('user.create'))pages.push(['createUser','#/admin/users/new','plus']);
   const items=[];
-  for(const a of catalog||[])if(!q||(a.display_name+' '+a.name+' '+a.summary).toLowerCase().includes(q))items.push({group:'commandApps',label:a.display_name,sub:a.summary,app:a,run:()=>{const link=safeLink(a.url);if(link.href)window.open(link.href,'_blank','noopener,noreferrer');}});
+  for(const a of catalog||[])if(!q||(a.display_name+' '+a.name+' '+a.summary).toLowerCase().includes(q))items.push({group:'commandApps',label:a.display_name,sub:a.summary,app:a,run:()=>{const link=appLink(a);if(link.href)window.open(link.href,'_blank','noopener,noreferrer');}});
   for(const [key,hash,name] of pages)if(!q||t(key).toLowerCase().includes(q))items.push({group:'commandPages',label:t(key),icon:name,run:()=>{location.hash=hash;}});
   return items;
 }

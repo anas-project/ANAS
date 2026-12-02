@@ -83,6 +83,7 @@ type Server struct {
 	peers       []netip.Addr
 	digest      string
 	writes      sync.Mutex
+	transfers   *portalTransferCoordinator
 }
 
 func cookie(w http.ResponseWriter, name, value string, age int) {
@@ -169,7 +170,19 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/users", s.users)
 	m.HandleFunc("POST /api/users", s.createUser)
 	m.HandleFunc("GET /api/users/mail-conflict", s.creationMailConflict)
+	m.HandleFunc("POST /api/mail-transfers", s.prepareMailTransfer)
+	m.HandleFunc("GET /api/mail-transfers/{id}", s.readMailTransfer)
+	m.HandleFunc("POST /api/mail-transfers/{id}/authorize", s.authorizeMailTransfer)
+	m.HandleFunc("POST /internal/mail-address-transfer/{action}", s.mailTransferPeer)
+	m.HandleFunc("GET /mail-transfer", s.mailTransferPage)
 	m.HandleFunc("GET /api/users/{anchor}", s.user)
+	m.HandleFunc("GET /api/users/{anchor}/storage", s.userStorage)
+	m.HandleFunc("POST /api/users/{anchor}/storage", s.setUserStorage)
+	m.HandleFunc("GET /api/me/storage", s.myStorage)
+	m.HandleFunc("GET /api/storage/share", s.shareStorage)
+	m.HandleFunc("POST /api/storage/share", s.setShareStorage)
+	m.HandleFunc("GET /api/storage/quota", s.quotaStorage)
+	m.HandleFunc("POST /api/storage/quota", s.setQuotaStorage)
 	m.HandleFunc("GET /api/groups", s.groups)
 	m.HandleFunc("GET /api/audit", s.auditQuery)
 	m.HandleFunc("POST /api/logout", s.logout)
@@ -536,6 +549,9 @@ func (s *Server) apps(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	allowed := []appcatalog.Application{}
+	// Module entries accept the portal language on their launch link; external
+	// entries are third-party URLs and stay exactly as configured.
+	languageLinks := []string{}
 	for _, app := range s.catalog.Applications {
 		if !applicationAllowed(s.catalog, app, account, person) {
 			continue
@@ -552,8 +568,14 @@ func (s *Server) apps(w http.ResponseWriter, r *http.Request) {
 		app.Icons = icons
 		app.CredentialsAvailable = s.credentialsEnabled() && s.administrator(person) && credentialApplication(app)
 		allowed = append(allowed, app)
+		if app.Source.Kind == "module" {
+			languageLinks = append(languageLinks, app.Name)
+		}
 	}
-	respond(w, 200, appcatalog.BuildView(s.catalog.Categories, allowed, lang, r.URL.Query()["category"]))
+	respond(w, 200, struct {
+		appcatalog.View
+		LanguageLinks []string `json:"language_links"`
+	}{appcatalog.BuildView(s.catalog.Categories, allowed, lang, r.URL.Query()["category"]), languageLinks})
 }
 
 func (s *Server) asset(w http.ResponseWriter, r *http.Request) {

@@ -40,6 +40,9 @@ func TestHookCalculateBeforeResourcesKeepsStableIndependentSecrets(t *testing.T)
 	if out.Env["ANAS_IAM_CLIENT__MAIL__INTERFACE"] != "oidc" || out.Env["ANAS_IAM_CLIENT__MAIL__ALLOW_GROUPS"] != "APP_mail,APP_all,Admins" {
 		t.Fatal("provider and catalog admission registration")
 	}
+	if out.Env["ANAS_IAM_CLIENT__MAIL__OIDC_LOGOUT_SESSION_REQUIRED"] != "true" || out.Env["ANAS_IAM_CLIENT__MAIL__OIDC_LOGOUT_METHODS"] != "backchannel" || out.Env["ANAS_IAM_CLIENT__MAIL__OIDC_LOGOUT_URI"] != "https://mail.example.test:10000/oidc/backchannel-logout" || out.Env["ANAS_IAM_CLIENT__MAIL__OIDC_CAEP_EVENTS"] != "" {
+		t.Fatal("ordinary Mail logout must identify its IAM session without registering subject-wide policy events")
+	}
 	r.Secrets = out.Secrets
 	again, err := handle(r)
 	if err != nil || len(again.Secrets) != 0 || !reflect.DeepEqual(out.Env, again.Env) {

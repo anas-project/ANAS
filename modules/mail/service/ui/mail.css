@@ -194,3 +194,22 @@ main>.setup-actions{margin-bottom:1rem}
   #runtime-sources dl{grid-template-columns:1fr}
   #runtime-sources dd{margin-bottom:.35rem}
 }
+/* Setup wizard: one step visible at a time, every step reachable again. */
+.wizard-steps{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;margin:0 0 1rem;padding:0}
+.wizard-steps li{display:flex;flex-direction:column;align-items:flex-start;gap:.2rem}
+.wizard-steps .state,.step-status{font-size:.82rem;color:var(--muted)}
+.step-count{margin:0;color:var(--muted);font-size:.85rem}
+[data-status=passed]{color:var(--ok)}
+[data-status=failed]{color:var(--bad)}
+.wizard-steps .state[data-status=pending],.step-status[data-status=pending]{color:var(--warn)}
+.wizard-nav{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+#relay-manual{margin:.5rem 0}
+/* Mail-path diagram: boxes joined by labelled arrows; vertical on narrow screens. */
+.mail-flow{margin:.8rem 0;padding:.8rem;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-2)}
+.mail-flow figcaption{font-weight:650;margin-bottom:.5rem}
+.mail-flow ol{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;list-style:none;margin:0;padding:0}
+.mail-flow .flow-node{padding:.45rem .7rem;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--surface);font-weight:600}
+.mail-flow .flow-edge{display:flex;align-items:center;gap:.3rem;color:var(--muted);font-size:.82rem}
+.mail-flow .flow-edge::before{content:"→";color:var(--accent);font-size:1.1rem}
+.mail-flow p{margin:.6rem 0 0;color:var(--muted);font-size:.82rem}
+@media (max-width:640px){.mail-flow ol{flex-direction:column;align-items:flex-start}.mail-flow .flow-edge{padding-left:.8rem}.mail-flow .flow-edge::before{content:"↓"}}

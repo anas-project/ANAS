@@ -196,15 +196,40 @@ func NewSourceHandler(store *OriginalStore, reader, control string, notifier *No
 	}), nil
 }
 func sourceJSONResponse(w http.ResponseWriter, v any) {
+	sourceJSONStatusResponse(w, v, http.StatusOK)
+}
+func sourceJSONStatusResponse(w http.ResponseWriter, v any, status int) {
 	raw, e := json.Marshal(v)
 	if e != nil || len(raw) > 1<<20 {
 		http.Error(w, "unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
 	_, _ = w.Write(raw)
 }
 func sourceError(w http.ResponseWriter, e error) {
+	var expired *sourceCopyExpired
+	if errors.As(e, &expired) {
+		reason := "unknown"
+		var occurredAt *time.Time
+		if expired.Decision != nil {
+			reason = expired.Decision.Reason
+			occurredAt = &expired.Decision.OccurredAt
+		}
+		sourceJSONStatusResponse(w, struct {
+			Schema     string     `json:"schema"`
+			SourceID   string     `json:"source_id"`
+			Generation string     `json:"generation"`
+			MessageID  string     `json:"message_id"`
+			MailboxID  string     `json:"mailbox_id"`
+			Error      string     `json:"error"`
+			Reason     string     `json:"reason"`
+			OccurredAt *time.Time `json:"occurred_at"`
+		}{"anas.mail-source-error/v1", expired.SourceID, expired.Generation, expired.MessageID,
+			expired.MailboxID, "copy-expired", reason, occurredAt}, http.StatusGone)
+		return
+	}
 	status := http.StatusServiceUnavailable
 	if errors.Is(e, os.ErrNotExist) || errors.Is(e, ErrOriginalPending) {
 		status = http.StatusNotFound
@@ -218,7 +243,7 @@ func sourceError(w http.ResponseWriter, e error) {
 	http.Error(w, http.StatusText(status), status)
 }
 func (s *OriginalStore) entry(reservation EnvelopeReservation, recipient EnvelopeRecipient) sourceEntry {
-	return sourceEntry{message: ingress.SourceMessage{Metadata: s.ledger.envelopeMetadata(reservation, recipient), Sequence: recipient.Sequence, Bytes: reservation.Bytes, ETag: reservation.SHA256, ReceivedAt: reservation.ReceivedAt, Delivery: recipient.Delivery, Notification: publicSourceNotice(recipient.Notice)}, reservationID: reservation.ID}
+	return sourceEntry{message: ingress.SourceMessage{Metadata: s.ledger.envelopeMetadata(reservation, recipient), Sequence: recipient.Sequence, Bytes: reservation.Bytes, ETag: reservation.SHA256, ReceivedAt: reservation.ReceivedAt, Delivery: recipient.Delivery, Notification: publicSourceNotice(recipient.Notice), Origin: recipient.Origin}, reservationID: reservation.ID}
 }
 func (s *OriginalStore) sourceLocked(fn func(int, int, routeDisk) (routeDisk, error)) error {
 	_, err := s.ledger.locked(func(dir int, disk routeDisk) (routeDisk, error) {
@@ -315,10 +340,10 @@ func (s *OriginalStore) findEntry(disk routeDisk, id, target string) (sourceEntr
 func (s *OriginalStore) sourceMessage(id, target string) (ingress.SourceMessage, int64, error) {
 	var message ingress.SourceMessage
 	var revision int64
-	err := s.sourceLockedBrief(func(_ int, _ int, disk routeDisk) (routeDisk, error) {
+	err := s.sourceLockedBrief(func(_ int, raw int, disk routeDisk) (routeDisk, error) {
 		entry, _, _, e := s.findEntry(disk, id, target)
 		if e != nil {
-			return routeDisk{}, e
+			return routeDisk{}, s.expiredMessageError(raw, disk, id, target, e)
 		}
 		message = entry.message
 		revision = disk.State.Revision
@@ -332,7 +357,7 @@ func (s *OriginalStore) sourceRaw(id, target string) (ingress.SourceMessage, []b
 	err := s.sourceLockedBrief(func(_ int, raw int, disk routeDisk) (routeDisk, error) {
 		entry, _, _, e := s.findEntry(disk, id, target)
 		if e != nil {
-			return routeDisk{}, e
+			return routeDisk{}, s.expiredMessageError(raw, disk, id, target, e)
 		}
 		body, e = readOriginal(raw, entry.reservationID, entry.message.Bytes, entry.message.Metadata.SHA256)
 		if e != nil {

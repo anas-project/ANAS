@@ -68,6 +68,8 @@ func (h Handler) serveIntake(w http.ResponseWriter, r *http.Request) {
 	code := ""
 	if errors.Is(err, ErrConflict) {
 		status, code = 409, "intake-conflict"
+	} else if err == ErrIntakePending && intakePendingReceipt(receipt) {
+		status, code = 503, "intake-pending"
 	} else if err != nil {
 		status, code = 503, "intake-not-confirmed"
 	}
@@ -125,6 +127,9 @@ func (c *Client) decodeIntake(response *http.Response, id string, m *IntakeMetad
 	}
 	if m != nil && (state.MailboxID != m.MailboxID || state.SHA256 != m.SHA256) {
 		return IntakeReceipt{}, ErrUnavailable
+	}
+	if response.StatusCode == 503 && state.Error == "intake-pending" && intakePendingReceipt(state.IntakeReceipt) {
+		return state.IntakeReceipt, ErrIntakePending
 	}
 	if response.StatusCode != 200 || state.State != "stored" && state.State != "processed" || state.Error != "" {
 		return state.IntakeReceipt, ErrUnavailable

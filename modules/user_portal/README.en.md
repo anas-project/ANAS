@@ -115,7 +115,7 @@ Single instance; restart requires sign-in. Fresh checks and GUID single-member w
 <!-- generated:localization:start -->
 <!-- generated:localization:end -->
 
-Chinese/English selection is immediate; unsupported selected languages use English. See [technical documentation](docs/technical.en.md).
+Chinese/English selection is immediate; unsupported selected languages use English. Module applications opened from the portal receive the current language as `lang`; external entry links stay unchanged. See [technical documentation](docs/technical.en.md).
 
 ### System primary addresses and user creation
 
@@ -130,3 +130,11 @@ Creation authorization limit: on finance Samba 4.23.6 the dedicated creator also
 Ordinary user operations and ANAS administrator role changes reuse real authentication within five minutes. Role changes retain an in-page, one-use confirmation without another password prompt. System/OS privilege groups and protected-account operations still require the operator’s own domain password and native AD rights for each request. Personal password changes still need the old password. Sign-out offers a homepage link, retaining retries and an unconfirmed status if IAM logout fails. Cross-application observations and limits are recorded in plan §19.
 
 Sign-out results separately show IAM and apps connected through native browser logout bridges. Timeouts and remaining valid sessions stay unconfirmed, with retry and homepage actions. The current bridges support Nextcloud and Immich and clean up older sessions in this browser without revoking other devices. See the paired plan for app-initiated integration and finance acceptance; this does not declare the full Module matrix complete.
+
+### Explicit address transfer with Mail
+
+Ordinary **Create user** still rejects an occupied address. A separate `/mail-transfer` page prepares the new person's server-held creation record and works with Mail's address-transfer page. The operator must sign in to both services as the same real directory person, with current Mail administration and portal account-creation permission. Each service requires confirmation of the saved old ownership, proposed person and retained default address. Opening a link, holding a service token or checking a browser box does not replace those permissions.
+
+After preparing the account, review the transfer in Mail. Return to Portal, read the current state, check the full details and confirm; then confirm in Mail. Until a review appears, **Continue authorization** only renews the short-lived authority and is not confirmation.
+
+Portal performs its single atomic User Add only after Mail confirms old authorization/routing withdrawal, trusted source observations and the claim CAS. Before each actual directory write, it rechecks its own person and the current authority of Mail's original operation. Unknown outcomes allow reading the original journal and directory, never another create. Recovery cannot replay the initial random password; use normal password reset. The old mailbox, messages and history retain their ownership. Directory completion remains separate from mail readiness, and insufficient source or public-rule permission keeps the workflow blocked.

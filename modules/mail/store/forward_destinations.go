@@ -148,7 +148,8 @@ func (s Store) PrepareForwardDestination(ctx context.Context, source, generation
 		return v, err
 	}
 	defer tx.Rollback()
-	if err = checkForwardCurrent(ctx, tx, v); err != nil {
+	permission, err := forwardPermission(ctx, tx, v, "destination")
+	if err != nil {
 		return v, err
 	}
 	result, err := tx.ExecContext(ctx, `INSERT INTO mail.forward_source(source_id,generation,account_id,zone_id,delivery_domain) VALUES($1,$2,$3,$4,$5)
@@ -159,15 +160,21 @@ func (s Store) PrepareForwardDestination(ctx context.Context, source, generation
 	if n, _ := result.RowsAffected(); n != 1 {
 		return v, ErrIngressChanged
 	}
-	result, err = tx.ExecContext(ctx, `INSERT INTO mail.forward_destination(binding_id,source_id,target) VALUES($1,$2,$3) ON CONFLICT(binding_id) DO UPDATE SET binding_id=EXCLUDED.binding_id WHERE mail.forward_destination.source_id=EXCLUDED.source_id AND mail.forward_destination.target=EXCLUDED.target`, v.BindingID, source, target)
+	result, err = tx.ExecContext(ctx, `INSERT INTO mail.forward_destination(binding_id,source_id,target,gate_version,activation_step_id,publication_probe_version,cutover_step_id) VALUES($1,$2,$3,$4,NULLIF($5,'')::uuid,$6,NULLIF($7,'')::uuid) ON CONFLICT(binding_id) DO UPDATE SET binding_id=EXCLUDED.binding_id WHERE mail.forward_destination.source_id=EXCLUDED.source_id AND mail.forward_destination.target=EXCLUDED.target`, v.BindingID, source, target, permission.GateVersion, permission.StepID, permission.ProbeVersion, permission.CutoverStepID)
 	if err != nil {
 		return v, ingressError(err)
 	}
 	if n, _ := result.RowsAffected(); n != 1 {
 		return v, ErrIngressChanged
 	}
+	if _, err = tx.ExecContext(ctx, `UPDATE mail.forward_destination SET gate_version=$2,activation_step_id=NULLIF($3,'')::uuid,publication_probe_version=$4,cutover_step_id=NULLIF($5,'')::uuid WHERE binding_id=$1 AND state='prepared'`, v.BindingID, permission.GateVersion, permission.StepID, permission.ProbeVersion, permission.CutoverStepID); err != nil {
+		return v, err
+	}
 	if err = tx.QueryRowContext(ctx, `SELECT state,COALESCE(destination_id,'') FROM mail.forward_destination WHERE binding_id=$1`, v.BindingID).Scan(&v.State, &v.DestinationID); err != nil {
 		return v, ingressError(err)
+	}
+	if err = ingressMutationPermissionCurrent(ctx, tx, permission); err != nil {
+		return v, err
 	}
 	return v, tx.Commit()
 }
@@ -183,7 +190,11 @@ func (s Store) IssueForwardDestination(ctx context.Context, v ForwardDestination
 		return err
 	}
 	defer tx.Rollback()
-	if err = checkForwardCurrent(ctx, tx, v); err != nil {
+	permission, err := forwardPermission(ctx, tx, v, "destination")
+	if err != nil {
+		return err
+	}
+	if err = storedProviderPermission(ctx, tx, "forward_destination", v.BindingID, permission); err != nil {
 		return err
 	}
 	result, err := tx.ExecContext(ctx, `UPDATE mail.forward_destination d SET state='issued',issued_at=clock_timestamp() FROM mail.forward_source s WHERE d.binding_id=$1 AND d.source_id=$2 AND d.target=$3 AND d.state='prepared' AND s.source_id=d.source_id AND s.generation=$4 AND s.account_id=$5 AND s.zone_id=$6 AND s.delivery_domain=$7`, v.BindingID, v.Source, v.Target, v.Generation, v.Account, v.Zone, v.Domain)
@@ -192,6 +203,9 @@ func (s Store) IssueForwardDestination(ctx context.Context, v ForwardDestination
 	}
 	if n, _ := result.RowsAffected(); n != 1 {
 		return ErrIngressChanged
+	}
+	if err = issueIngressPermission(ctx, tx, permission, ingressPermissionOperation(permission)); err != nil {
+		return err
 	}
 	return tx.Commit()
 }

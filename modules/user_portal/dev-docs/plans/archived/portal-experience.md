@@ -139,7 +139,7 @@ finance 部署：2026-10-20 曾以 HEAD `ebac831d` + 本改动单独构建并激
 
 实机脚本 `iam-appearance-finance.mjs` SHA256 `fddb3e97b31b3de4ec677748ebecd6ebf712e91d7a2cc954b99d417a2b926202`；首次等待load超时的11项尝试保留，调整为页面实际就绪后41/41通过。浏览器使用测试域名映射并忽略测试证书错误，不替代严格TLS验证。两个临时AD用户和OU、临时密码及一次性浏览器均清理；精确对应IAM用户软删除且禁止登录。12个完整恢复点保留，其他项目未改动。
 
-持久证据：finance `/home/whl/anas-portal-themes-20261022/final-iam-appearance-evidence.tar.gz`，175767 bytes，SHA256 `1e5b47261720041238e0b588dd5f07bbcd31694b14a0a33627826ff7921dda6f`；18份无密报告/截图及逐文件摘要，回读验证通过。详细源覆盖/镜像/快照与限制统一记录在[主题计划§7](../../../../../dev-docs/plans/archived/application-themes.md#_7-2026-10-22-原生-iam-标识与明暗衔接)。M7完成；M5/M6并行工作未包含在本次提交中，仍保留在原工作区。
+持久证据：finance `/home/whl/anas-portal-themes-20261022/final-iam-appearance-evidence.tar.gz`，175767 bytes，SHA256 `1e5b47261720041238e0b588dd5f07bbcd31694b14a0a33627826ff7921dda6f`；18份无密报告/截图及逐文件摘要，回读验证通过。详细源覆盖/镜像/快照与限制统一记录在[主题计划§7](../../../../../dev-docs/plans/application-themes.md#_7-2026-10-22-原生-iam-标识与明暗衔接)。M7完成；M5/M6并行工作未包含在本次提交中，仍保留在原工作区。
 
 
 2026-10-31 约束更新：用户已确认 Casdoor 识别 Samba AD 登录受限状态并进入门户处理。PORTALUX-R-033 保留手动入口及恢复管理员边界；旧“不增加 IAM 源码补丁、不自动跳转”仅为本计划历史基线，新自动引导由根计划 AUTHUX-R-005 实施和验收，不把旧通过记录冒充新补丁通过。

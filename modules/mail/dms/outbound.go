@@ -122,6 +122,65 @@ func virginQueue(stateDir string, roots []string) bool {
 	return true
 }
 
+// On a recreated container, the pinned image still has only an empty dev
+// directory in its spool before upstream startup links the persistent spool.
+// This is not first boot: keep the prior route state and independently prove
+// that the real persistent queue is empty before ignoring that image directory.
+func recreatedQueueEmpty(stateDir string, roots []string) bool {
+	if len(roots) != 2 || roots[0] == roots[1] {
+		return false
+	}
+	for _, path := range []string{stateDir, roots[0]} {
+		info, err := os.Lstat(path)
+		if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 || info.Mode().Perm()&0500 != 0500 {
+			return false
+		}
+	}
+	image, err := os.Lstat(roots[1])
+	if err != nil || image.Mode() != os.ModeDir|0755 {
+		return false
+	}
+	entries, err := os.ReadDir(roots[1])
+	if err != nil || len(entries) != 1 || entries[0].Name() != "dev" {
+		return false
+	}
+	dev := filepath.Join(roots[1], "dev")
+	info, err := os.Lstat(dev)
+	if err != nil || info.Mode() != os.ModeDir|0755 {
+		return false
+	}
+	entries, err = os.ReadDir(dev)
+	if err != nil || len(entries) != 0 {
+		return false
+	}
+	if pending, err := queuePending(roots[:1]); err != nil || pending {
+		return false
+	}
+	// Do not let root's permission bypass turn an unreadable persisted queue
+	// into evidence for this exception. Recheck every visited queue directory;
+	// a new file, link or IO error during the proof also invalidates it.
+	for _, name := range []string{"active", "corrupt", "deferred", "hold", "incoming", "maildrop", "saved"} {
+		queue := filepath.Join(roots[0], name)
+		err := filepath.WalkDir(queue, func(path string, d fs.DirEntry, err error) error {
+			if errors.Is(err, os.ErrNotExist) && path == queue && (name == "corrupt" || name == "saved") {
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			info, err := d.Info()
+			if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 || info.Mode().Perm()&0500 != 0500 {
+				return ErrUnavailable
+			}
+			return nil
+		})
+		if err != nil {
+			return false
+		}
+	}
+	return true
+}
+
 func prepareOutbound(c smtpconfig.Config, configDir, postfixDir, stateDir string, queueRoots []string) error {
 	files, err := c.Render()
 	if err != nil {
@@ -145,7 +204,7 @@ func prepareOutbound(c smtpconfig.Config, configDir, postfixDir, stateDir string
 	}
 	if !bytes.Equal(old, public) {
 		pending, err := queuePending(queueRoots)
-		if err != nil && !virginQueue(stateDir, queueRoots) {
+		if err != nil && !virginQueue(stateDir, queueRoots) && !(len(old) > 0 && recreatedQueueEmpty(stateDir, queueRoots)) {
 			return err
 		}
 		if pending {

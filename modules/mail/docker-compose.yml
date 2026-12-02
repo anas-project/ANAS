@@ -108,7 +108,8 @@ services:
     restart: unless-stopped
     dns: ["${LOCAL_DNS_SERVER}"]
     cap_drop: [ALL]
-    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID, NET_BIND_SERVICE, KILL, SYS_CHROOT, AUDIT_WRITE]
+    # Native admission verifies cross-UID Postfix executable/process identities.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID, NET_BIND_SERVICE, KILL, SYS_CHROOT, AUDIT_WRITE, SYS_PTRACE]
     security_opt: ["no-new-privileges:true"]
     environment:
       TZ: ${TZ}
@@ -155,6 +156,9 @@ services:
         DOCKER_HUB_REGISTRY: ${DOCKER_HUB_REGISTRY:-docker.io}
     container_name: ${CONTAINER_PREFIX}${MODULE_NAME}_webmail
     restart: unless-stopped
+    depends_on:
+      anas_mail_dms:
+        condition: service_healthy
     dns: ["${LOCAL_DNS_SERVER}"]
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID, NET_BIND_SERVICE, KILL]

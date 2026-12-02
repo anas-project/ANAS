@@ -10,7 +10,7 @@ const messages = {
   ko: ['내 메일함','메일함을 열어 메일을 읽고 보낼 수 있습니다. 별칭은 같은 폴더를 공유합니다.','계정 및 주소 관리','로그아웃','메일함 열기','기본 메일함','추가 메일함','사용 가능','설정 중','사용 중지 · 수신 계속','보존 중','메일함을 불러올 수 없습니다. 다시 시도하세요.','메일함을 여는 중…','다시 시도','메일 세션이 종료되었습니다.','로컬 로그아웃 완료. 통합 로그아웃을 사용할 수 없습니다.','메일 Webhook','계정','메일함을 열 수 없습니다. 다시 시도하세요.','로그아웃하지 못했습니다. 다시 시도하세요.','이 계정에서 사용할 수 있는 메일함이 아직 없습니다.']
 };
 const $ = id => document.getElementById(id);
-let data, language = 'en', busy = false, generation = 0, statusIndex = null;
+let data, language = 'en', busy = false, generation = 0, statusIndex = null, pendingReload;
 const text = index => messages[language][index];
 const requested = new URLSearchParams(location.search).get('lang');
 const publicNotices = {
@@ -27,6 +27,7 @@ const localReady = {en:'Local mailbox ready','zh-CN':'本地邮箱可用','zh-TW
 const outboundMissing = {en:'External sending is not configured.','zh-CN':'外部发信服务未配置。','zh-TW':'外部寄信服務未設定。',de:'Der externe Versand ist nicht eingerichtet.',es:'El envío externo no está configurado.',fr:'L’envoi externe n’est pas configuré.',ja:'外部送信サービスが設定されていません。',ko:'외부 발송 서비스가 설정되지 않았습니다.'};
 const outboundUnknown = {en:'The sending service status is unavailable.','zh-CN':'无法读取发信服务状态。','zh-TW':'無法讀取寄信服務狀態。',de:'Der Status des Versanddienstes ist nicht verfügbar.',es:'El estado del servicio de envío no está disponible.',fr:'L’état du service d’envoi est indisponible.',ja:'送信サービスの状態を確認できません。',ko:'발송 서비스 상태를 확인할 수 없습니다.'};
 const setupWords = {en:'Mail service setup','zh-CN':'邮件服务配置','zh-TW':'郵件服務設定',de:'Maildienst einrichten',es:'Configurar correo',fr:'Configurer la messagerie',ja:'メールサービス設定',ko:'메일 서비스 설정'};
+const deliveryWords = {en:'Sending results','zh-CN':'发信结果','zh-TW':'寄信結果',de:'Versandergebnisse',es:'Resultados de envío',fr:'Résultats d’envoi',ja:'送信結果',ko:'발송 결과'};
 function node(tag, content, className) { const element = document.createElement(tag); if (content !== undefined) element.textContent = content; if (className) element.className = className; return element; }
 // The language travels between the management pages as ?lang so a choice made
 // here is kept without writing anything to browser storage.
@@ -54,7 +55,9 @@ function render() {
     const aliases = box.addresses.filter(address => address !== box.address);
     if (aliases.length) { const list = node('ul', undefined, 'aliases'); for (const address of aliases) list.append(node('li', address)); card.append(list); }
     const state = node('p', box.status === 'ready' ? localReady[language] : text(statusKeys[box.status] ?? 8), 'state'); state.dataset.status = statusKeys[box.status] === undefined ? 'pending' : box.status; card.append(state);
-    const button = node('button', text(4)); button.type = 'button'; button.disabled = busy || box.status !== 'ready'; button.addEventListener('click', () => openMailbox(box.id)); card.append(button); $('mailboxes').append(card);
+    const button = node('button', text(4)); button.type = 'button'; button.disabled = busy || box.status !== 'ready'; button.addEventListener('click', () => openMailbox(box.id)); card.append(button);
+    if (box.status === 'ready') { const results = node('a', deliveryWords[language]); const target = new URL('/outbound-delivery', location.origin); target.searchParams.set('mailbox_id', box.id); results.href = withLanguage(target.pathname + target.search); const row = node('p'); row.append(results); card.append(row); }
+    $('mailboxes').append(card);
   }
 }
 async function api(path, options = {}) {
@@ -62,19 +65,27 @@ async function api(path, options = {}) {
   if (response.status === 401) { location.assign('/login'); throw new Error('session'); }
   if (!response.ok) throw new Error('unavailable'); return response.json();
 }
+function stopPendingReload() { clearTimeout(pendingReload); pendingReload = undefined; }
+function refreshPending(current) {
+  stopPendingReload();
+  if (current === generation && !busy && data?.mailboxes.some(box => box.status === 'pending')) {
+    pendingReload = setTimeout(() => { if (current === generation && !busy) load(); }, 2000);
+  }
+}
 async function load() {
+  stopPendingReload();
   const current = ++generation; $('retry').hidden = true; statusIndex = null;
-  try { const result = await api('/api/mailboxes'); if (current !== generation) return; data = result; if (!$('language').dataset.chosen) language = messages[data.language] ? data.language : 'en'; render(); }
+  try { const result = await api('/api/mailboxes'); if (current !== generation) return; data = result; if (!$('language').dataset.chosen) language = messages[data.language] ? data.language : 'en'; render(); refreshPending(current); }
   catch { if (current === generation) { data = null; statusIndex = 11; render(); $('retry').hidden = false; } }
 }
 async function openMailbox(id) {
-  if (busy) return; busy = true; statusIndex = 12; render();
+  if (busy) return; busy = true; ++generation; stopPendingReload(); statusIndex = 12; render();
   try { const result = await api('/api/webmail/start', {method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({mailbox_id:id})});
     const target = new URL(result.post_to); if (target.protocol !== 'https:') throw new Error('target');
     const form = node('form'); form.method = 'post'; form.action = target.href;
     for (const [name,value] of Object.entries(result.fields)) { const input = node('input'); input.type = 'hidden'; input.name = name; input.value = value; form.append(input); }
     document.body.append(form); form.submit();
-  } catch { busy = false; statusIndex = 18; render(); }
+  } catch { busy = false; statusIndex = 18; render(); refreshPending(generation); }
 }
 $('language').addEventListener('change', () => {
   language = $('language').value; $('language').dataset.chosen = 'true';
@@ -83,11 +94,12 @@ $('language').addEventListener('change', () => {
 });
 $('retry').addEventListener('click', load);
 $('logout').addEventListener('click', async () => {
-  if (busy) return; busy = true; ++generation; $('logout').disabled = true;
+  if (busy) return; busy = true; ++generation; stopPendingReload(); $('logout').disabled = true;
   try { const result = await api('/api/session/logout', {method:'POST'}); data = null; statusIndex = null; render();
     if (result.iam_redirect) { const target = new URL(result.iam_redirect); if (target.protocol !== 'https:') throw new Error('target'); location.assign(target.href); return; }
     statusIndex = 15; render();
   } catch { $('logout').disabled = false; statusIndex = 19; render(); } finally { busy = false; }
 });
 if (messages[requested]) { language = requested; $('language').dataset.chosen = 'true'; }
+window.addEventListener('pagehide', () => { ++generation; stopPendingReload(); });
 render(); load();

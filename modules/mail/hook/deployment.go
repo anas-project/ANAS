@@ -14,6 +14,7 @@ import (
 	"github.com/anas-project/ANAS/internal/appcatalog"
 	"github.com/anas-project/ANAS/internal/directorymail"
 	"github.com/anas-project/ANAS/modules/mail/access"
+	"github.com/anas-project/ANAS/modules/mail/dms"
 	"github.com/anas-project/ANAS/modules/mail/ingress"
 	"github.com/anas-project/ANAS/modules/mail/smtpconfig"
 	"github.com/go-ldap/ldap/v3"
@@ -27,27 +28,30 @@ type settings struct {
 	policy        directorymail.Policy
 	sources       []ingress.RuntimeSource
 	cloudCapacity int64
+	nativeInbound *dms.NativeInboundConfig
 }
 
-func cloudCapacity(e map[string]string, sources []ingress.RuntimeSource) (int64, error) {
+func cloudCapacity(e map[string]string, sources []ingress.SourceSpec) (int64, error) {
 	value := e["MAIL_INGRESS_CAPACITY_BYTES"]
 	if value == "" {
 		value = "0"
 	}
 	total, err := strconv.ParseInt(value, 10, 64)
-	if err != nil || strconv.FormatInt(total, 10) != value || ingress.ValidateCapacity(sources, total) != nil {
+	if err != nil || strconv.FormatInt(total, 10) != value || ingress.ValidateSourceCapacity(sources, total) != nil {
 		return 0, errors.New("mail requires an explicit total cloud capacity covering all sources")
 	}
 	return total, nil
 }
 
 // Lock/config validation precedes provider calculate and resource projection.
-// Only operator configuration is available at that point.
+// Only public operator configuration is available at that point. Core excludes
+// managed Secret inputs; calculate/render/runtime_restore validate the complete
+// bindings before projecting any private runtime file.
 func validateConfiguration(e map[string]string) error {
 	if _, err := access.ParseLimits(e["MAIL_ACCESS_LIMITS"]); err != nil {
 		return errors.New("mail access limits invalid")
 	}
-	if _, err := smtpconfig.Parse(e["MAIL_OUTBOUND_ROUTING"], e["MAIL_OUTBOUND_PASSWORDS"]); err != nil {
+	if _, err := smtpconfig.ParseRouting(e["MAIL_OUTBOUND_ROUTING"]); err != nil {
 		return err
 	}
 	if e["MAIL_DB_TYPE"] != "postgres" || e["MAIL_IAM_PROTOCOL"] != "oidc" {
@@ -60,7 +64,10 @@ func validateConfiguration(e map[string]string) error {
 	if err != nil {
 		return errors.New("mail requires a complete explicit limits policy")
 	}
-	sources, err := ingress.ParseSources(e["MAIL_INGRESS_SOURCES"], e["MAIL_INGRESS_CREDENTIALS"], policy.Domains)
+	if _, err := dms.ParseNativeInbound(e["MAIL_NATIVE_INBOUND"], policy.Domains); err != nil {
+		return errors.New("mail native inbound descriptor invalid")
+	}
+	sources, err := ingress.ParseSourceDescriptions(e["MAIL_INGRESS_SOURCES"], policy.Domains)
 	if err != nil {
 		return err
 	}
@@ -160,11 +167,22 @@ func deploymentSettings(e map[string]string, final bool) (settings, error) {
 		return s, errors.New("mail requires explicit limits and the current address domain")
 	}
 	s.policy = policy
+	s.nativeInbound, err = dms.ParseNativeInbound(e["MAIL_NATIVE_INBOUND"], policy.Domains)
+	if err != nil {
+		return s, errors.New("mail native inbound descriptor invalid")
+	}
 	s.sources, err = ingress.ParseSources(e["MAIL_INGRESS_SOURCES"], e["MAIL_INGRESS_CREDENTIALS"], policy.Domains)
 	if err != nil {
 		return s, err
 	}
-	s.cloudCapacity, err = cloudCapacity(e, s.sources)
+	if s.nativeInbound != nil && s.nativeInbound.ReceivingMode == "direct" && len(s.sources) != 0 {
+		return s, errors.New("mail direct declaration conflicts with cloud sources")
+	}
+	descriptions := make([]ingress.SourceSpec, len(s.sources))
+	for i, source := range s.sources {
+		descriptions[i] = source.SourceSpec
+	}
+	s.cloudCapacity, err = cloudCapacity(e, descriptions)
 	if err != nil {
 		return s, err
 	}
@@ -181,7 +199,7 @@ func deploymentSettings(e map[string]string, final bool) (settings, error) {
 		}
 		allowGroups = append(allowGroups, dn.RDNs[0].Attributes[0].Value)
 	}
-	for key, value := range map[string]string{"INTERFACE": "oidc", "ALLOW_GROUPS": strings.Join(allowGroups, ","), "CLIENT_ID": "anas-mail", "PUBLIC_CLIENT": "true", "REDIRECT_URIS": origin(host) + "/oidc/callback", "SCOPES": "openid,profile,email", "ATTRIBUTES": "sub:anasIdentityAnchor:1,preferred_username:sAMAccountName:1,email:mail:1", "DOMAIN": host, "OIDC_LOGOUT_URI": origin(host) + "/oidc/backchannel-logout", "OIDC_LOGOUT_METHODS": "backchannel", "OIDC_LOGOUT_SESSION_REQUIRED": "false", "POST_LOGOUT_REDIRECT_URIS": origin(host) + "/oidc/logout-callback"} {
+	for key, value := range map[string]string{"INTERFACE": "oidc", "ALLOW_GROUPS": strings.Join(allowGroups, ","), "CLIENT_ID": "anas-mail", "PUBLIC_CLIENT": "true", "REDIRECT_URIS": origin(host) + "/oidc/callback", "SCOPES": "openid,profile,email", "ATTRIBUTES": "sub:anasIdentityAnchor:1,preferred_username:sAMAccountName:1,email:mail:1", "DOMAIN": host, "OIDC_LOGOUT_URI": origin(host) + "/oidc/backchannel-logout", "OIDC_LOGOUT_METHODS": "backchannel", "OIDC_LOGOUT_SESSION_REQUIRED": "true", "POST_LOGOUT_REDIRECT_URIS": origin(host) + "/oidc/logout-callback"} {
 		s.env[p+key] = value
 	}
 	if final {
@@ -255,6 +273,12 @@ func (s settings) runtimeFiles(secrets map[string]string) (map[string]string, er
 	identity["Addresses"] = map[string]any{"bind_dn": writerDN, "bind_password": writerPassword, "policy": s.policy}
 
 	dms := map[string]any{"Host": storage + ":9443", "Token": dmsKey, "CertFile": cert, "KeyFile": key, "CapacityBytes": s.policy.CapacityBytes, "Runtime": map[string]string{"GoURL": internal, "DovecotToken": dovecot, "SenderToken": sender, "CAFile": ca}}
+	if s.nativeInbound != nil {
+		identity["NativeInbound"], dms["NativeInbound"] = s.nativeInbound, s.nativeInbound
+	}
+	if s.nativeInbound != nil && s.nativeInbound.ReceivingMode == "direct" && len(s.sources) != 0 {
+		return nil, errors.New("direct receiving cannot configure cloud sources")
+	}
 	identity["Sources"] = s.sources
 	identity["IngressCapacityBytes"] = s.cloudCapacity
 	identity["AllowedDomains"] = s.policy.Domains

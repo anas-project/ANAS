@@ -12,6 +12,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -19,6 +20,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/anas-project/ANAS/internal/directorymail"
@@ -32,6 +34,7 @@ var (
 	ErrIdentity       = errors.New("mail source identity or protocol changed")
 	ErrIntegrity      = errors.New("mail source content changed")
 	ErrGone           = errors.New("mail source copy is no longer retained")
+	ErrMissing        = fmt.Errorf("mail source item not found: %w", ErrGone)
 	idPattern         = regexp.MustCompile(`^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$`)
 	secretPattern     = regexp.MustCompile(`^[a-f0-9]{64}$`)
 	etagPattern       = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,128}$`)
@@ -39,6 +42,22 @@ var (
 )
 
 const sourceSchema = "anas.mail-source/v1"
+
+// SourceRetryStore shares only the source/generation rate-limit deadline with
+// the existing durable poll ledger. All requests from this source client use
+// it, so a notification, status refresh or process restart cannot bypass 429.
+type SourceRetryStore interface {
+	IngressSourceRetry(context.Context, string, string) (time.Time, error)
+	DeferIngressSource(context.Context, string, string, time.Time) error
+}
+
+type SourceRateLimit struct {
+	Until          time.Time
+	RemoteObserved bool
+}
+
+func (e *SourceRateLimit) Error() string { return "mail source rate limited" }
+func (e *SourceRateLimit) Unwrap() error { return ErrRateLimited }
 
 type SourceConfig struct {
 	ID, Generation, Origin, Token string
@@ -50,10 +69,13 @@ type SourceConfig struct {
 	// Proxy is an optional private runtime value, never a browser draft field.
 	Proxy        string
 	AdditionalCA []byte
+	RetryStore   SourceRetryStore `json:"-"`
 }
 type SourceClient struct {
-	cfg  SourceConfig
-	http *http.Client
+	cfg        SourceConfig
+	http       *http.Client
+	retryMu    sync.Mutex
+	retryUntil time.Time
 }
 type SourceDelivery struct {
 	ReceiptID      string    `json:"receipt_id"`
@@ -69,6 +91,7 @@ type SourceMessage struct {
 	ReceivedAt   time.Time           `json:"received_at"`
 	Delivery     *SourceDelivery     `json:"delivery,omitempty"`
 	Notification *SourceNotification `json:"notification,omitempty"`
+	Origin       *SourceOrigin       `json:"origin,omitempty"`
 }
 type SourceNotification struct {
 	State         string     `json:"state"`
@@ -87,21 +110,30 @@ type SourcePage struct {
 	Cursor        *string         `json:"cursor"`
 }
 
+// validateSourceIdentity is shared by the public description parser and the
+// authenticated client. It never needs or manufactures a credential.
+func validateSourceIdentity(id, generation, origin string, domains []string) error {
+	u, err := url.Parse(origin)
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || strings.ContainsAny(origin, "\x00\r\n") || !idPattern.MatchString(id) || !idPattern.MatchString(generation) || len(domains) == 0 || len(domains) > 100 {
+		return ErrConfiguration
+	}
+	seen := map[string]bool{}
+	for _, domain := range domains {
+		canonical, err := directorymail.Domain(domain, "")
+		if err != nil || canonical != domain || seen[domain] {
+			return ErrConfiguration
+		}
+		seen[domain] = true
+	}
+	return nil
+}
+
 func NewSourceClient(cfg SourceConfig) (*SourceClient, error) {
-	u, err := url.Parse(cfg.Origin)
-	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || strings.ContainsAny(cfg.Origin, "\x00\r\n") || !idPattern.MatchString(cfg.ID) || !idPattern.MatchString(cfg.Generation) || !secretPattern.MatchString(cfg.Token) || len(cfg.Domains) == 0 || len(cfg.Domains) > 100 {
+	if validateSourceIdentity(cfg.ID, cfg.Generation, cfg.Origin, cfg.Domains) != nil || !secretPattern.MatchString(cfg.Token) {
 		return nil, ErrConfiguration
 	}
 	if cfg.ControlToken != "" && (!secretPattern.MatchString(cfg.ControlToken) || cfg.ControlToken == cfg.Token) {
 		return nil, ErrConfiguration
-	}
-	seen := map[string]bool{}
-	for _, domain := range cfg.Domains {
-		canonical, err := directorymail.Domain(domain, "")
-		if err != nil || canonical != domain || seen[domain] {
-			return nil, ErrConfiguration
-		}
-		seen[domain] = true
 	}
 	roots, err := x509.SystemCertPool()
 	if err != nil || roots == nil {
@@ -162,7 +194,7 @@ func (c *SourceClient) validMessage(message SourceMessage) bool {
 	for _, candidate := range c.cfg.Domains {
 		allowed = allowed || candidate == domain
 	}
-	if !allowed {
+	if !allowed || !c.validMessageOrigin(message) {
 		return false
 	}
 	if delivery := message.Delivery; delivery != nil {
@@ -218,7 +250,7 @@ func (c *SourceClient) Message(ctx context.Context, id, target string) (SourceMe
 	if err = sourceBoundedJSON(response.Body, &result, 4096); err != nil {
 		return SourceMessage{}, err
 	}
-	if result.Schema != sourceSchema || result.SourceID != c.cfg.ID || result.Generation != c.cfg.Generation || result.RouteRevision < 0 || result.RouteRevision > 9007199254740991 || !c.validMessage(result.Message) || result.Message.Metadata.MessageID != id || result.Message.Metadata.MailboxID != target {
+	if result.Schema != sourceSchema || result.SourceID != c.cfg.ID || result.Generation != c.cfg.Generation || result.RouteRevision < 0 || result.RouteRevision > 9007199254740991 || !c.validMessage(result.Message) || !sourceOriginRevision(result.Message, result.RouteRevision) || result.Message.Metadata.MessageID != id || result.Message.Metadata.MailboxID != target {
 		return SourceMessage{}, ErrIdentity
 	}
 	return result.Message, nil
@@ -229,8 +261,12 @@ func sourceStatus(status int) error {
 		return nil
 	case 401, 403:
 		return ErrAuthentication
-	case 404, 410:
+	case 404:
+		return ErrMissing
+	case 410:
 		return ErrGone
+	case 429:
+		return ErrRateLimited
 	case 409:
 		return ErrIdentity
 	default:
@@ -241,6 +277,9 @@ func (c *SourceClient) request(ctx context.Context, method, path string, body []
 	return c.authenticatedRequest(ctx, method, path, body, c.cfg.Token)
 }
 func (c *SourceClient) authenticatedRequest(ctx context.Context, method, path string, body []byte, token string) (*http.Response, error) {
+	if err := c.checkRetry(ctx); err != nil {
+		return nil, err
+	}
 	r, err := http.NewRequestWithContext(ctx, method, c.cfg.Origin+path, bytes.NewReader(body))
 	if err != nil {
 		return nil, ErrConfiguration
@@ -253,11 +292,79 @@ func (c *SourceClient) authenticatedRequest(ctx context.Context, method, path st
 	if err != nil {
 		return nil, ErrUnavailable
 	}
-	if err = sourceStatus(response.StatusCode); err != nil {
+	if response.StatusCode == http.StatusTooManyRequests {
+		until := sourceRetryAfter(response.Header.Values("Retry-After"), time.Now().UTC())
+		response.Body.Close()
+		c.rememberRetry(until)
+		limited := &SourceRateLimit{Until: until, RemoteObserved: true}
+		if c.cfg.RetryStore != nil {
+			persist, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+			err := c.cfg.RetryStore.DeferIngressSource(persist, c.cfg.ID, c.cfg.Generation, until)
+			cancel()
+			if err != nil {
+				return nil, errors.Join(limited, ErrUnavailable)
+			}
+		}
+		return nil, limited
+	}
+	if err = c.sourceResponseError(response, path); err != nil {
 		response.Body.Close()
 		return nil, err
 	}
 	return response, nil
+}
+
+func (c *SourceClient) rememberRetry(until time.Time) {
+	c.retryMu.Lock()
+	if until.After(c.retryUntil) {
+		c.retryUntil = until
+	}
+	c.retryMu.Unlock()
+}
+
+func (c *SourceClient) checkRetry(ctx context.Context) error {
+	c.retryMu.Lock()
+	until := c.retryUntil
+	c.retryMu.Unlock()
+	if until.After(time.Now()) {
+		return &SourceRateLimit{Until: until}
+	}
+	if c.cfg.RetryStore != nil {
+		var err error
+		until, err = c.cfg.RetryStore.IngressSourceRetry(ctx, c.cfg.ID, c.cfg.Generation)
+		if err != nil {
+			return ErrUnavailable
+		}
+		if until.After(time.Now()) {
+			c.rememberRetry(until)
+			return &SourceRateLimit{Until: until}
+		}
+	}
+	return nil
+}
+
+// Accept both RFC Retry-After forms without duration overflow. A valid future
+// deadline is not shortened, including one beyond the ordinary backoff cap.
+// Missing, ambiguous, non-positive or unrepresentable values use one minute;
+// the poll ledger can increase that fallback after repeated failures.
+func sourceRetryAfter(values []string, now time.Time) time.Time {
+	fallback := now.Add(time.Minute)
+	if len(values) != 1 {
+		return fallback
+	}
+	value := strings.TrimSpace(values[0])
+	if value != "" && strings.Trim(value, "0123456789") == "" {
+		seconds, err := strconv.ParseUint(value, 10, 64)
+		const lastUnixSecond = int64(253402300799) // 9999-12-31T23:59:59Z
+		if err == nil && seconds > 0 && now.Unix() >= 0 && now.Unix() < lastUnixSecond && seconds <= uint64(lastUnixSecond-now.Unix()) {
+			return time.Unix(now.Unix()+int64(seconds), int64(now.Nanosecond())).UTC()
+		}
+		return fallback
+	}
+	if until, err := http.ParseTime(value); err == nil && until.After(now) && until.Year() <= 9999 {
+		return until.UTC()
+	}
+	return fallback
 }
 func sourceJSON(body io.Reader, target any) error {
 	return sourceBoundedJSON(body, target, 1<<20)
@@ -304,7 +411,7 @@ func (c *SourceClient) List(ctx context.Context, cursor string) (SourcePage, err
 	seen := map[string]bool{}
 	for _, m := range page.Messages {
 		key := m.Metadata.Key()
-		if !c.validMessage(m) || seen[key] {
+		if !c.validMessage(m) || !sourceOriginRevision(m, page.RouteRevision) || seen[key] {
 			return SourcePage{}, ErrIdentity
 		}
 		seen[key] = true
@@ -323,6 +430,14 @@ func (c *SourceClient) Download(ctx context.Context, message SourceMessage, dest
 	}
 	response, err := c.request(ctx, "GET", messagePath(message, "raw"), nil)
 	if err != nil {
+		var copyFailure *SourceCopyFailure
+		if errors.As(err, &copyFailure) && copyFailure.OccurredAt != nil &&
+			(copyFailure.OccurredAt.Before(message.ReceivedAt) ||
+				message.Delivery != nil && copyFailure.OccurredAt.Before(message.Delivery.AcknowledgedAt)) {
+			// An authenticated but temporally impossible cause is still a410,
+			// with unknown cause; it cannot change the download/ACK outcome.
+			return "", ErrGone
+		}
 		return "", err
 	}
 	defer response.Body.Close()

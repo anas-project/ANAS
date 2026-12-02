@@ -50,7 +50,10 @@ func handler(db *sql.DB, login http.Handler) http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		// Internal service credentials are never accepted on the public listener.
-		if r.URL.Path == "/internal" || strings.HasPrefix(r.URL.Path, "/internal/") {
+		// Portal's transfer callback is the only exception: it carries no service
+		// credential and needs a one-time Core ticket and live personnel checks.
+		if (r.URL.Path == "/internal" || strings.HasPrefix(r.URL.Path, "/internal/")) &&
+			(r.Method != http.MethodPost || r.URL.Path != transferAuthorityPath) {
 			w.WriteHeader(404)
 			json.NewEncoder(w).Encode(map[string]string{"error": "not-found"})
 			return
@@ -67,8 +70,7 @@ func handler(db *sql.DB, login http.Handler) http.Handler {
 			return
 		}
 		if r.URL.Path == "/readyz" {
-			w.WriteHeader(503)
-			json.NewEncoder(w).Encode(map[string]string{"status": "mail-integration-incomplete"})
+			readiness(w, r, db, login)
 			return
 		}
 		if login != nil {
@@ -125,9 +127,14 @@ func run() error {
 		initialize = func(attempt context.Context) (http.Handler, error) {
 			handler, err := loginFromPrepared(attempt, *cfg, data, trust, client)
 			if err == nil && sources != nil {
-				if h, ok := handler.(*loginHandler); ok && h.coordinator != nil {
-					h.coordinator.sources = sources
+				if h, ok := handler.(*loginHandler); ok {
 					h.sources = sources
+					if h.coordinator != nil {
+						h.coordinator.sources = sources
+					}
+					if publication, ok := h.install.(ingressPublicationHost); ok {
+						sources.publicationHost = publication
+					}
 				}
 			}
 			return handler, err
@@ -152,6 +159,14 @@ func run() error {
 			return err
 		}
 	}
+	if h, ok := login.(*loginHandler); ok {
+		// Attach once after successful real authorization initialization. History
+		// remains available when no source is configured; new work fails closed.
+		switches := newIngressSwitchService(ctx, data, h.observeIngressSwitchDeployment, &ingressSwitchRuntimeDriver{runtime: sources})
+		h.switches = &ingressSwitchHandler{s: h, backend: switches}
+		// LIFO closes the one-shot workers before source clients and database.
+		defer switches.close()
+	}
 	srv := &http.Server{Addr: ":8080", Handler: withIngressNotifications(handler(db, login), sources), ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 25 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	var internal *http.Server
 	internalErrors := make(chan error, 1)
@@ -159,6 +174,8 @@ func run() error {
 		internal = &http.Server{Addr: ":8443", Handler: h.internalHandler(), TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{certificate}}, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	}
 	if h, ok := login.(*loginHandler); ok && h.dms != nil {
+		go collectOutboundObservations(ctx, data, h.dms)
+		go collectOutboundDeliveries(ctx, data, h.dms)
 		if h.delivery != nil {
 			go h.delivery.loop(ctx)
 		}
@@ -202,6 +219,20 @@ func run() error {
 	return err
 }
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "mail-verify-direct" {
+		if err := setupDirectCommand(os.Args[2:], os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "mail-verify-receiver" {
+		if err := setupReceiverCommand(os.Args[2:], os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "mail-access-provider" {
 		if err := mailAccessProvider(os.Args[2:], os.Stdout); err != nil {
 			fmt.Fprintln(os.Stderr, err)

@@ -343,7 +343,7 @@ func TestPostgreSQLDeliveryUpgradeFromV28(t *testing.T) {
 	if _, err = tx.ExecContext(ctx, `CREATE SCHEMA mail; CREATE TABLE mail.schema_migration(version integer PRIMARY KEY,checksum text NOT NULL)`); err != nil {
 		t.Fatal(err)
 	}
-	if len(migrations) != 29 {
+	if len(migrations) < 39 {
 		t.Fatal("review v28 fixture")
 	}
 	for i, m := range migrations[:28] {

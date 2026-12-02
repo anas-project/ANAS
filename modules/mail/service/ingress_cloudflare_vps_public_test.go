@@ -205,8 +205,9 @@ func nativePublicVPSIngress(t *testing.T, cfg *nativePublicVPSInput, data store.
 		t.Fatal("public fixture projection unavailable")
 	}
 	var wakeCount atomic.Int32
+	var handler *ingress.NotificationHandler
 	if cfg.Notification != "" {
-		handler := ingress.NotificationHandler{Store: data, Sources: map[string]ingress.NotificationSource{cfg.Source: {Generation: cfg.Generation, Secret: cfg.Notification}}, Wake: func(string) { wakeCount.Add(1) }}
+		handler = &ingress.NotificationHandler{Store: data, Sources: map[string]ingress.NotificationSource{cfg.Source: {Generation: cfg.Generation, Secret: cfg.Notification}}, Wake: func(string) { wakeCount.Add(1) }}
 		server := nativeVPSCrossHostNotify(t, "/bridge/notify.sock", handler)
 		t.Cleanup(server.Close)
 		cert := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw})
@@ -236,6 +237,7 @@ func nativePublicVPSIngress(t *testing.T, cfg *nativePublicVPSInput, data store.
 			}
 			time.Sleep(time.Second)
 		}
+		handler.Origin = nativeVPSNotifyOrigin(t)
 	}
 	address := nativeVPSBridge(t, "relay.sock")
 	client, err := ingress.NewSourceClient(ingress.SourceConfig{ID: cfg.Source, Generation: cfg.Generation, Origin: "https://" + address, Token: cfg.Reader, ControlToken: cfg.Control, Domains: []string{"mail-poc.bengbu.cc.cd"}, AdditionalCA: []byte(cfg.RelayCA)})
@@ -243,10 +245,11 @@ func nativePublicVPSIngress(t *testing.T, cfg *nativePublicVPSInput, data store.
 		t.Fatal("public source configuration invalid")
 	}
 	t.Cleanup(client.Close)
+	seedUpgradedIngressSource(t, data, ingress.SourceSpec{ID: cfg.Source, Generation: cfg.Generation, Provider: "cloud-relay", Mode: "active", Domains: []string{"mail-poc.bengbu.cc.cd"}})
 	t.Cleanup(func() {
 		clean, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		for _, q := range []string{`DELETE FROM mail.ingress_notice WHERE source_id=$1`, `DELETE FROM mail.ingress_message WHERE source_id=$1`, `DELETE FROM mail.ingress_poll WHERE source_id=$1`, `DELETE FROM mail.ingress_binding WHERE source_id=$1`, `DELETE FROM mail.ingress_route_operation WHERE source_id=$1`, `DELETE FROM mail.ingress_route_state WHERE source_id=$1`} {
+		for _, q := range []string{`DELETE FROM mail.ingress_notice WHERE source_id=$1`, `DELETE FROM mail.ingress_message WHERE source_id=$1`, `DELETE FROM mail.ingress_poll WHERE source_id=$1`, `DELETE FROM mail.ingress_binding WHERE source_id=$1`, `DELETE FROM mail.ingress_route_operation WHERE source_id=$1`} {
 			if _, e := data.DB.ExecContext(clean, q, cfg.Source); e != nil {
 				t.Error("public fixture cleanup", e)
 			}

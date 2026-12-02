@@ -82,6 +82,10 @@ service_binary = source/'test-artifacts/mail-service.test'
 assert service_binary.is_file(), 'mail HTTP service test artifact required'
 (root/'input/service.test').write_bytes(service_binary.read_bytes())
 (root/'input/service.test').chmod(0o700)
+mail_binary = source/'test-artifacts/anas-mail'
+assert mail_binary.is_file(), 'native mail service artifact required for private Webhook registration'
+(root/'input/anas-mail').write_bytes(mail_binary.read_bytes())
+(root/'input/anas-mail').chmod(0o700)
 ingress_binary=source/'test-artifacts/mail-ingress.test'
 assert ingress_binary.is_file(), 'ingress PostgreSQL test artifact required'
 (root/'input/ingress.test').write_bytes(ingress_binary.read_bytes())
@@ -122,6 +126,9 @@ try:
     for version, flag, pattern in [
         (22, 'MAIL_FORWARD_UPGRADE', '^TestPostgreSQLForwardDestinationUpgradeFromV22$'),
         (24, 'MAIL_SUBMISSION_UPGRADE', '^TestPostgreSQLSubmissionUpgradeFromV24$'),
+        (26, 'MAIL_API_UPGRADE', '^TestPostgreSQLMailAPIUpgradeFromV26$'),
+        (27, 'MAIL_WEBHOOK_UPGRADE_TEST', '^TestPostgreSQLWebhookUpgradeFrom27$'),
+        (28, 'MAIL_DELIVERY_UPGRADE', '^TestPostgreSQLDeliveryUpgradeFromV28$'),
     ]:
         sql('DROP DATABASE anas_mail_cold_1025;\nCREATE DATABASE anas_mail_cold_1025 OWNER anas_mail_model;')
         result = d('exec', '--user', '0:0', '-e', 'MAIL_STORE_TEST_CONFIG=/input/address-upgrade.json',
@@ -192,7 +199,7 @@ try:
     else:
         raise RuntimeError('real PostgreSQL restart readiness timeout')
     restart_phase('after')
-    service_result = d('exec', '--user', '0:0', '-e', 'MAIL_STORE_TEST_CONFIG=/input/store.json', '-e', 'MAIL_REVOCATION_TEST_CONFIG=/input/revocation.json', name,
+    service_result = d('exec', '--user', '0:0', '-e', 'MAIL_STORE_TEST_CONFIG=/input/store.json', '-e', 'MAIL_REVOCATION_TEST_CONFIG=/input/revocation.json', '-e', 'MAIL_API_TEST_BINARY=/input/anas-mail', name,
                        '/input/service.test', '-test.v', '-test.run', '^TestPostgreSQL', '-test.timeout', '240s', timeout=270, check=False)
     (root/'evidence/http.log').write_bytes(service_result.stdout)
     if service_result.returncode:
@@ -212,8 +219,12 @@ try:
                'v25_address_audit_upgrade_passed_separately': True,
                'v22_forward_upgrade_passed_separately': True,
                'v24_submission_upgrade_passed_separately': True,
+               'v26_mail_api_upgrade_passed_separately': True,
+               'v27_webhook_upgrade_passed_separately': True,
+               'v28_delivery_upgrade_passed_separately': True,
                'real_postgres_restart_fences_old_grants': True,
                'http_binary_sha256': hashlib.sha256(service_binary.read_bytes()).hexdigest(),
+               'native_mail_binary_sha256': hashlib.sha256(mail_binary.read_bytes()).hexdigest(),
                'http_top_pass': len(re.findall(r'^--- PASS: TestPostgreSQL', http_log, re.M)),
                'http_top_skip': len(re.findall(r'^--- SKIP: TestPostgreSQL', http_log, re.M)),
                'ingress_binary_sha256':hashlib.sha256(ingress_binary.read_bytes()).hexdigest(),

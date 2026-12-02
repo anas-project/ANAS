@@ -205,16 +205,17 @@ func (s *loginHandler) authorizeSender(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Login     string   `json:"login"`
-		RequestID string   `json:"request_id"`
-		QueueID   string   `json:"queue_id"`
-		Envelope  []string `json:"envelope"`
-		From      []string `json:"from"`
-		FromCount int      `json:"from_count"`
+		Login      string   `json:"login"`
+		RequestID  string   `json:"request_id"`
+		QueueID    string   `json:"queue_id"`
+		Envelope   []string `json:"envelope"`
+		From       []string `json:"from"`
+		FromCount  int      `json:"from_count"`
+		Recipients []string `json:"recipients"`
 	}
-	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192))
+	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
 	d.DisallowUnknownFields()
-	if d.Decode(&in) != nil || len(in.Envelope) != 1 || len(in.From) != 1 || in.FromCount != 1 {
+	if d.Decode(&in) != nil || len(in.Envelope) != 1 || len(in.From) != 1 || in.FromCount != 1 || len(in.Recipients) < 1 || len(in.Recipients) > store.OutboundDeliveryMaximumRecipients {
 		loginError(w, 403, "sender-denied")
 		return
 	}
@@ -222,6 +223,12 @@ func (s *loginHandler) authorizeSender(w http.ResponseWriter, r *http.Request) {
 	if d.Decode(&extra) != io.EOF {
 		loginError(w, 400, "invalid-submission")
 		return
+	}
+	for _, recipient := range in.Recipients {
+		if !dms.ValidOutboundDeliveryRecipient(recipient) {
+			loginError(w, 403, "sender-denied")
+			return
+		}
 	}
 	if !strings.HasSuffix(in.Login, "@"+dms.ProtocolRealm) {
 		loginError(w, 403, "sender-denied")
@@ -232,7 +239,24 @@ func (s *loginHandler) authorizeSender(w http.ResponseWriter, r *http.Request) {
 		_, err = s.freshGrant(r.Context(), i.Grant)
 	}
 	if err == nil {
+		if guard, ok := s.protocol.store.(canarySubmissionGuard); ok {
+			err = guard.CheckCanarySubmission(r.Context(), i, in.RequestID, in.Envelope[0], in.From[0], in.Recipients)
+		}
+	}
+	if err == nil {
 		err = s.protocol.store.AuthorizeSubmission(r.Context(), i, in.RequestID, in.QueueID, in.Envelope[0], in.From[0], s.protocol.config.SendPerMinute)
+	}
+	if err == nil {
+		ledger, ok := s.protocol.store.(outboundDeliveryRecorder)
+		native := s.outboundNative
+		if native == nil && s.dms != nil {
+			native = s.dms
+		}
+		if !ok || native == nil {
+			err = store.ErrOutboundDeliveryUnavailable
+		} else {
+			err = recordOutboundSubmission(r.Context(), ledger, native, i, in.RequestID, in.QueueID, in.Envelope[0], in.From[0], in.Recipients)
+		}
 	}
 	if err != nil {
 		if errors.Is(err, store.ErrSendLimit) {
