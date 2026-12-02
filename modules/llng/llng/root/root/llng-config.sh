@@ -34,9 +34,17 @@ set_host "$LLNG_DOMAIN" 127.0.0.1
 until [ -s /var/lib/lemonldap-ng/conf/lmConf-1.json ]; do sleep 2; done
 
 lemonldap_ng_cli="/usr/share/lemonldap-ng/bin/lemonldap-ng-cli --user=www-data --group=www-data"
-lemonldap_ng_cli_set="$lemonldap_ng_cli -yes 1 -force 1 set"
-lemonldap_ng_cli_addkey="$lemonldap_ng_cli -yes 1 -force 1 addKey"
-lemonldap_ng_cli_delkey="$lemonldap_ng_cli -yes 1 -force 1 delKey"
+configure_stdin() {
+  local action=$1
+  shift
+  printf '%s\0' "$@" | /usr/local/bin/anas-llng-configure-stdin "$action"
+}
+cli_set() { configure_stdin set "$@"; }
+cli_addkey() { configure_stdin addKey "$@"; }
+cli_delkey() { configure_stdin delKey "$@"; }
+lemonldap_ng_cli_set=cli_set
+lemonldap_ng_cli_addkey=cli_addkey
+lemonldap_ng_cli_delkey=cli_delkey
 
 # Rebuild every ANAS RP/SP registry from the current runner contract. Clearing
 # both protocols first is what removes stale LogoutUrl/SLS data after a
@@ -45,8 +53,8 @@ config_version=$( $lemonldap_ng_cli info | grep -oP 'Num\s+:\s+\K\d+' )
 
 cat /var/lib/lemonldap-ng/conf/lmConf-$config_version.json \
   | jq -f /opt/anas/authentication.jq \
-  | jq '.reloadUrls = {localhost: "http://127.0.0.1:8089/reload"} | del(.locationRules, .oidcRPMetaDataOptions, .oidcRPMetaDataExportedVars, .samlSPMetaDataXML, .samlSPMetaDataOptions, .samlSPMetaDataExportedAttributes, .applicationList."1apps", .applicationList."1sample", .applicationList."2administration", .applicationList."3documentation", .ldapExportedVars.anasRole) | .applicationList |= with_entries(select(.key | test("^[0-9]+anas-") | not))' \
-  | jq --slurpfile apps /opt/anas/application-list.json '.applicationList += $apps[0]' \
+  | jq '.reloadUrls = {localhost: "http://127.0.0.1:8089/reload"} | del(.locationRules, .oidcRPMetaDataOptions, .oidcRPMetaDataExportedVars, .samlSPMetaDataXML, .samlSPMetaDataOptions, .samlSPMetaDataExportedAttributes, .samlSPMetaDataMacros, .applicationList."1apps", .applicationList."1sample", .applicationList."2administration", .applicationList."3documentation", .ldapExportedVars.anasRole) | .applicationList |= with_entries(select(.key | test("^[0-9]+anas-") | not))' \
+  | jq --slurpfile apps /opt/anas/application-list.json --rawfile policies /opt/anas/account-policies.json '.applicationList += $apps[0] | .customPluginsParams.anasAccountPolicies = $policies' \
   | jq --arg domain "$LLNG_MANAGER_DOMAIN" --arg group "$SAMBA_DC_ADMIN_GROUP_NAME" '. + {locationRules: {($domain): {default: "inGroup(\"\($group)\")"}}}' \
   > /tmp/config_new.json
 mv /tmp/config_new.json /var/lib/lemonldap-ng/conf/lmConf-$config_version.json
@@ -183,14 +191,14 @@ for app in $SAML_SP_APPS; do
         IFS=',' read -r var attr mandatory <<< "$value"
 
         $lemonldap_ng_cli_addkey \
-              samlSPMetaDataExportedAttributes/$app $var "$mandatory;$attr;;"
+              samlSPMetaDataExportedAttributes/$app "$attr" "$mandatory;$var;;"
 
         if [ "$attr" = "anasRole" ]; then
           # Reserved generic role source: derive it from trusted directory
           # groups instead of accepting an LDAP/profile value supplied by users.
           role_admin_group=${SAMBA_DC_ADMIN_GROUP_NAME//\\/\\\\}
           role_admin_group=${role_admin_group//\"/\\\"}
-          $lemonldap_ng_cli_addkey macros anasRole "inGroup(\"$role_admin_group\") ? 'admin' : 'user'"
+          $lemonldap_ng_cli_addkey samlSPMetaDataMacros/$app anasRole "inGroup(\"$role_admin_group\") ? 'admin' : 'user'"
         elif [ "$attr" != "groups" ]; then
           $lemonldap_ng_cli_addkey ldapExportedVars "$attr" "$attr"
         fi

@@ -16,10 +16,22 @@ applications:
     display_name:
       zh-CN: "Collabora Administration"
       en: "Collabora Administration"
+      zh-TW: "Collabora 管理"
+      ja: "Collabora 管理"
+      ko: "Collabora 관리"
+      fr: "Administration de Collabora"
+      de: "Collabora-Verwaltung"
+      es: "Administración de Collabora"
     url_from: COLLABORA_ADMIN_URL
     summary:
       zh-CN: "在线文档服务管理"
       en: "Online office administration"
+      zh-TW: "線上文件服務管理"
+      ja: "オンライン文書サービスの管理"
+      ko: "온라인 문서 서비스 관리"
+      fr: "Administration de la bureautique en ligne"
+      de: "Verwaltung der Online-Bürosuite"
+      es: "Administración de la ofimática en línea"
     description:
       zh-CN: "在线文档服务管理。"
       en: "Online office administration."

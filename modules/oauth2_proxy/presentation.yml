@@ -1,0 +1,107 @@
+# Console names, help and settings layout for this Module's parameters
+# (CONSOLEUX-R-030). Every built-in parameter needs all eight languages.
+
+# Module name and one-line summary for the console (CONSOLEUX-R-060).
+module:
+  title:
+    zh-CN: "OAuth2 Proxy"
+    zh-TW: "OAuth2 Proxy"
+    en: "OAuth2 Proxy"
+    ja: "OAuth2 Proxy"
+    ko: "OAuth2 Proxy"
+    fr: "OAuth2 Proxy"
+    de: "OAuth2 Proxy"
+    es: "OAuth2 Proxy"
+  summary:
+    zh-CN: "为本身没有登录功能的服务加上登录保护。"
+    zh-TW: "為本身沒有登入功能的服務加上登入保護。"
+    en: "Adds sign-in protection in front of services that have no login of their own."
+    ja: "ログイン機能を持たないサービスの前にログイン保護を加えます。"
+    ko: "자체 로그인이 없는 서비스 앞에 로그인 보호를 추가합니다."
+    fr: "Ajoute une protection par connexion devant les services sans identification propre."
+    de: "Schützt Dienste ohne eigene Anmeldung durch eine vorgeschaltete Anmeldung."
+    es: "Añade protección de inicio de sesión delante de servicios sin acceso propio."
+
+parameters:
+  console_proxy_enabled:
+    group: features
+    label:
+      zh-CN: "通过网关发布管理控制台"
+      zh-TW: "透過閘道發布管理主控台"
+      en: "Publish console through the gateway"
+      ja: "ゲートウェイ経由で管理コンソールを公開"
+      ko: "게이트웨이로 관리 콘솔 게시"
+      fr: "Publier la console via la passerelle"
+      de: "Konsole über das Gateway veröffentlichen"
+      es: "Publicar la consola a través de la pasarela"
+    help:
+      zh-CN: "经身份服务登录和双向 TLS 保护后，从网关访问 ANAS 管理控制台。"
+      zh-TW: "經身分服務登入與雙向 TLS 保護後，從閘道存取 ANAS 管理主控台。"
+      en: "Makes the ANAS console reachable through the gateway, protected by identity-service sign-in and mutual TLS."
+      ja: "ID サービスのサインインと相互 TLS で保護したうえで、ゲートウェイから ANAS 管理コンソールにアクセスできるようにします。"
+      ko: "ID 서비스 로그인과 상호 TLS로 보호한 뒤 게이트웨이에서 ANAS 관리 콘솔에 접속할 수 있게 합니다."
+      fr: "Rend la console ANAS accessible via la passerelle, protégée par la connexion au service d’identité et le TLS mutuel."
+      de: "Macht die ANAS-Konsole über das Gateway erreichbar, geschützt durch Anmeldung beim Identitätsdienst und gegenseitiges TLS."
+      es: "Permite acceder a la consola de ANAS a través de la pasarela, protegida por el inicio de sesión del servicio de identidad y TLS mutuo."
+  console_proxy_port:
+    group: access
+    format: port
+    advanced: true
+    label:
+      zh-CN: "控制台代理端口"
+      zh-TW: "主控台代理連接埠"
+      en: "Console proxy port"
+      ja: "コンソールプロキシのポート"
+      ko: "콘솔 프록시 포트"
+      fr: "Port du proxy de console"
+      de: "Port des Konsolen-Proxys"
+      es: "Puerto del proxy de la consola"
+    help:
+      zh-CN: "anasd 接收网关转发请求的端口。"
+      zh-TW: "anasd 接收閘道轉送請求的連接埠。"
+      en: "Port where anasd receives requests forwarded by the gateway."
+      ja: "ゲートウェイから転送されたリクエストを anasd が受け取るポートです。"
+      ko: "게이트웨이가 전달한 요청을 anasd가 받는 포트입니다."
+      fr: "Port sur lequel anasd reçoit les requêtes transmises par la passerelle."
+      de: "Port, auf dem anasd vom Gateway weitergeleitete Anfragen annimmt."
+      es: "Puerto en el que anasd recibe las peticiones reenviadas por la pasarela."
+  domain_prefix:
+    group: access
+    label:
+      zh-CN: "子域名前缀"
+      zh-TW: "子網域前綴"
+      en: "Subdomain prefix"
+      ja: "サブドメインの接頭辞"
+      ko: "하위 도메인 접두사"
+      fr: "Préfixe de sous-domaine"
+      de: "Subdomain-Präfix"
+      es: "Prefijo de subdominio"
+    help:
+      zh-CN: "与应用基础域名拼成访问地址，例如 nc 对应 nc.example.com；修改会改变访问地址。"
+      zh-TW: "與應用基礎網域組成存取位址，例如 nc 對應 nc.example.com；修改會改變存取位址。"
+      en: "Combined with the application base domain to form the address, so nc gives nc.example.com; changing it changes the address."
+      ja: "アプリのベースドメインと組み合わせてアドレスになります（例：nc なら nc.example.com）。変更するとアドレスが変わります。"
+      ko: "애플리케이션 기본 도메인과 합쳐 접속 주소가 됩니다(예: nc → nc.example.com). 바꾸면 주소가 바뀝니다."
+      fr: "Combiné au domaine de base pour former l’adresse : nc donne nc.example.com ; le modifier change l’adresse."
+      de: "Ergibt zusammen mit der Basisdomäne die Adresse, etwa nc → nc.example.com; eine Änderung ändert die Adresse."
+      es: "Se combina con el dominio base para formar la dirección: nc da nc.example.com; cambiarlo cambia la dirección."
+  iam_protocol:
+    group: identity
+    label:
+      zh-CN: "单点登录协议"
+      zh-TW: "單一登入協定"
+      en: "Single sign-on protocol"
+      ja: "シングルサインオンのプロトコル"
+      ko: "통합 로그인 프로토콜"
+      fr: "Protocole d’authentification unique"
+      de: "Single-Sign-on-Protokoll"
+      es: "Protocolo de inicio de sesión único"
+    help:
+      zh-CN: "应用通过身份服务登录时使用的协议；自动时按身份服务和应用都支持的方式选择。"
+      zh-TW: "應用透過身分服務登入時使用的協定；自動時依身分服務與應用都支援的方式選擇。"
+      en: "Protocol the application uses to sign in through the identity service; automatic picks one both sides support."
+      ja: "アプリが ID サービスでサインインするときのプロトコルです。自動では双方が対応する方式を選びます。"
+      ko: "애플리케이션이 ID 서비스로 로그인할 때 쓰는 프로토콜입니다. 자동이면 양쪽이 지원하는 방식을 고릅니다."
+      fr: "Protocole utilisé par l’application pour se connecter via le service d’identité ; automatique choisit celui que les deux prennent en charge."
+      de: "Protokoll, mit dem sich die Anwendung über den Identitätsdienst anmeldet; automatisch wählt eines, das beide unterstützen."
+      es: "Protocolo con el que la aplicación inicia sesión mediante el servicio de identidad; automático elige uno compatible con ambos."

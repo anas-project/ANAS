@@ -1,0 +1,22 @@
+api_version: anas.module-localization/v1
+module: authelia
+module_version: 4.39.28
+module_revision: 1
+reviewed_at: 2026-12-02
+timezone:
+  status: container
+  mechanism: The Compose service consumes TZ.
+language:
+  status: supported
+  scope: Authelia sign-in portal
+  selection: browser
+  global_default: not_consumed
+  global_locale: not_consumed
+  upstream_format: BCP 47
+  fallback: Upstream browser language selection with English fallback.
+  supported: [af-ZA, ar-SA, bg-BG, cs-CZ, cy-GB, da-DK, de-DE, el-GR, en, es-ES, et-EE, eu-ES, fi-FI, fil-PH, fr-FR, ga-IE, hi-IN, hr-HR, hu-HU, id-ID, it-IT, ja-JP, ko-KR, ku-TR, lt-LT, lv-LV, ms-MY, mt-MT, nb-NO, ne-NP, nl-NL, no-NO, pl-PL, pt-BR, pt-PT, ro-RO, ru-RU, sc-IT, sk-SK, sl-SI, so-SO, sr, ss-ZA, su-ID, sv-SE, sw-KE, ta-IN, th-TH, tr-TR, ty-PF, uk-UA, vec-IT, vi-VN, yi-DE, zh-CN, zh-HK, zh-SG, zh-TW]
+  evidence:
+    - version: v4.39.28
+      url: https://github.com/authelia/authelia/tree/v4.39.28/internal/server/locales
+      path: internal/server/locales
+  notes: Upstream locale aliases srp and tl-PH are recorded under sr and fil-PH.

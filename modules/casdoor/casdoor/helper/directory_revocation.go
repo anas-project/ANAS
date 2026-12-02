@@ -48,13 +48,14 @@ type directorySessionSnapshot struct {
 }
 
 type pendingDirectoryLogout struct {
-	Snapshot    directorySessionSnapshot `json:"snapshot"`
-	Revoked     bool                     `json:"revoked"`
-	CreatedAt   int64                    `json:"created_at"`
-	NextAttempt int64                    `json:"next_attempt"`
-	Attempts    int                      `json:"attempts"`
-	LastError   string                   `json:"last_error,omitempty"`
-	Unsupported []string                 `json:"unsupported,omitempty"`
+	Snapshot     directorySessionSnapshot `json:"snapshot"`
+	AwaitingSync bool                     `json:"awaiting_sync,omitempty"`
+	Revoked      bool                     `json:"revoked"`
+	CreatedAt    int64                    `json:"created_at"`
+	NextAttempt  int64                    `json:"next_attempt"`
+	Attempts     int                      `json:"attempts"`
+	LastError    string                   `json:"last_error,omitempty"`
+	Unsupported  []string                 `json:"unsupported,omitempty"`
 }
 
 func managedUserAnchor(user casdoorManagedUser, attribute string) string {
@@ -187,8 +188,21 @@ func (syncer *casdoorLDAPSyncer) prepareLogouts(requests []directorySessionSnaps
 	if err := syncer.loadPendingLogouts(); err != nil {
 		return err
 	}
-	for _, request := range requests {
-		response, err := syncer.revocationRequest("prepare", request, directoryLogoutTarget{})
+	for index := range requests {
+		request := &requests[index]
+		// A failed authority update must retry the original policy cutoff. Once
+		// the update succeeds, a later grant/removal gets its own cutoff even if
+		// an older notification is still waiting for delivery. Legacy records do
+		// not carry awaiting_sync and are never mistaken for an unfinished capture.
+		for _, saved := range syncer.pendingLogouts {
+			if saved.AwaitingSync && saved.Snapshot.Owner == request.Owner &&
+				saved.Snapshot.UserID == request.UserID && len(request.PolicyApplications) > 0 &&
+				slices.Equal(saved.Snapshot.PolicyApplications, request.PolicyApplications) {
+				request.EventTimestamp = saved.Snapshot.EventTimestamp
+				break
+			}
+		}
+		response, err := syncer.revocationRequest("prepare", *request, directoryLogoutTarget{})
 		if err != nil {
 			return err
 		}
@@ -218,6 +232,9 @@ func (syncer *casdoorLDAPSyncer) prepareLogouts(requests []directorySessionSnaps
 			}
 		}
 		snapshot.Targets = targets
+		if len(snapshot.Tokens) == 0 && len(snapshot.Sessions) == 0 && len(snapshot.Targets) == 0 {
+			continue
+		}
 		// A cursor replay can repeat the same captured sessions. Keep one record.
 		encoded, _ := json.Marshal(snapshot)
 		duplicate := false
@@ -231,7 +248,7 @@ func (syncer *casdoorLDAPSyncer) prepareLogouts(requests []directorySessionSnaps
 		if duplicate {
 			continue
 		}
-		pending := pendingDirectoryLogout{Snapshot: snapshot, CreatedAt: time.Now().Unix()}
+		pending := pendingDirectoryLogout{Snapshot: snapshot, CreatedAt: time.Now().Unix(), AwaitingSync: true}
 		for _, session := range snapshot.Sessions {
 			for _, app := range syncer.settings.applications {
 				if session.Application == app.Application && app.Protocol == "saml" && !slices.Contains(pending.Unsupported, app.Application) {
@@ -249,19 +266,47 @@ func (syncer *casdoorLDAPSyncer) prepareLogouts(requests []directorySessionSnaps
 }
 
 func (syncer *casdoorLDAPSyncer) revokePreparedLogouts() error {
+	var failures []error
 	for i := range syncer.pendingLogouts {
 		item := &syncer.pendingLogouts[i]
 		if item.Revoked {
 			continue
 		}
 		if _, err := syncer.revocationRequest("revoke", item.Snapshot, directoryLogoutTarget{}); err != nil {
-			return err
+			item.LastError = err.Error()
+			failures = append(failures, err)
+			continue
 		}
 		item.Revoked = true
 		if err := syncer.savePendingLogouts(); err != nil {
 			item.Revoked = false
 			return err
 		}
+	}
+	if len(failures) > 0 {
+		if err := syncer.savePendingLogouts(); err != nil {
+			failures = append(failures, err)
+		}
+	}
+	return errors.Join(failures...)
+}
+
+func (syncer *casdoorLDAPSyncer) markLogoutsSynced() error {
+	var changed []int
+	for i := range syncer.pendingLogouts {
+		if syncer.pendingLogouts[i].AwaitingSync {
+			syncer.pendingLogouts[i].AwaitingSync = false
+			changed = append(changed, i)
+		}
+	}
+	if len(changed) == 0 {
+		return nil
+	}
+	if err := syncer.savePendingLogouts(); err != nil {
+		for _, i := range changed {
+			syncer.pendingLogouts[i].AwaitingSync = true
+		}
+		return err
 	}
 	return nil
 }
@@ -273,18 +318,30 @@ func (syncer *casdoorLDAPSyncer) deliverPendingLogouts(now time.Time) error {
 		return err
 	}
 	budget := 8
-	for i := range syncer.pendingLogouts {
+	count := len(syncer.pendingLogouts)
+	start := 0
+	if count > 0 {
+		start = syncer.deliveryCursor % count
+	}
+	for offset := 0; offset < count && budget > 0; offset++ {
+		i := (start + offset) % count
+		syncer.deliveryCursor = (i + 1) % count
 		item := &syncer.pendingLogouts[i]
 		if !item.Revoked || item.NextAttempt > now.Unix() {
 			continue
 		}
 		item.LastError = ""
-		for len(item.Snapshot.Targets) > 0 && budget > 0 {
+		remaining := len(item.Snapshot.Targets)
+		for remaining > 0 && budget > 0 {
+			remaining--
 			budget--
 			target := item.Snapshot.Targets[0]
 			if _, err := syncer.revocationRequest("deliver", item.Snapshot, target); err != nil {
 				item.LastError = err.Error()
-				break
+				// Retain this intent, but do not let one broken callback hide
+				// other applications or exhaust every poll's budget at the head.
+				item.Snapshot.Targets = append(item.Snapshot.Targets[1:], target)
+				continue
 			}
 			item.Snapshot.Targets = item.Snapshot.Targets[1:]
 			if err := syncer.savePendingLogouts(); err != nil {

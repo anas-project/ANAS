@@ -31,6 +31,16 @@ Names containing comma, slash, or control characters fail before rendering becau
 
 ## Data and startup flow
 
+Both Go build stages default to `GOMAXPROCS=2`, `GOFLAGS=-p=1`, and
+`GOMEMLIMIT=768MiB` to bound package build concurrency and the Go soft memory
+budget on shared build hosts. The corresponding Docker build arguments can
+override these values.
+Pinned patch regressions run in a separate native build layer before target
+architecture arguments and cross-compilation. amd64 and arm64 share that test
+layer and produce separate target binaries without repeating the native tests.
+These steps use a persistent BuildKit Go build cache. Cache hits do not skip
+regression execution with `-count=1`.
+
 Revision r9 mounts frozen `app.conf`, owned by root with mode `0400`, read-only at `/opt/anas/conf/app.conf`. The root entrypoint uses `umask 077` to copy it into the container's writable `/conf/app.conf`, sets ownership to `1000:1000` and mode `0600`, and only then starts bootstrap and the long-running process. Copy or permission failures abort startup. Source artifacts and historical deployments keep their original content and permissions. The runtime copy is regenerated on every container start.
 
 The hook renders `app.conf` with an explicit PostgreSQL `dbname` and an init-data template. At startup the helper reads the projected recovery password and replaces it with bcrypt in `/tmp/init_data.json`. Because upstream initializes LDAP auto-synchronizers before importing init data, the entrypoint briefly starts Casdoor to commit tables and managed objects, then starts the long-running process as UID/GID 1000. The entrypoint removes the meaningless in-container `lsof` lookup and stale init file so the bootstrap cannot kill itself or fail on the prior UID-1000 file. After the long-running HTTP service is available, it projects and verifies the recovery password again and only then publishes the readiness marker; the normal health check requires that marker, making a direct Docker restart self-contained. Init data explicitly consents to the privileged built-in recovery administrator and creates a non-signup internal directory Application for the `anas` organization. PostgreSQL is the only supported database interface.
@@ -281,13 +291,19 @@ The existing top-level pageHtml adapter observes only same-origin POST /api/logi
 Automatic recovery forwards only the submitted username as a `username` query parameter to the frozen portal (up to 64 characters, without control characters); it never forwards the password. This editable hint grants no authentication, and the portal still requires the old password again.
 
 
+### 2026-11-02
+
+Directory retries retain the original policy cutoff until the authority update succeeds. Independent users continue after a revocation failure. Pinned patch 0012 handles captured grants after user deletion and completes legacy subjectless tasks with no captured authorization.
 
 
 Native Casdoor Home links, application-list navigation and browser history delegate entry routing to the same-origin server policy, so React navigation cannot bypass the portal handoff. The HTML bootstrap reads no identity, cookies or external destination; HTML is not cached across upgrades. Native application cards omit ANAS `app-anas-*-reauth` clients, while their registrations, protocol endpoints and management APIs remain available.
 
-
 ### Directory password changes and established login sessions
 
 The directory binding always reads and projects the non-secret `pwdLastSet` attribute, which is included in the default event filter. Before synchronization it compares the current value with the saved projection. A change, or the first established version baseline, persists logout intent for existing sessions before updating the projection and reuses the existing revocation and retry queue. A configured password version that is missing, zero or malformed aborts synchronization instead of being treated as unchanged. Narrowing the event filter does not disable comparison of an already projected version; periodic authoritative scans remain the fallback.
+
+The default filter and existing filters containing `pwdLastSet` also include the `unicodePwd` name used by native password-reset
+audits. It only triggers a fresh read of `pwdLastSet`; no password value is read or published.
+Samba need not list the resulting computed attribute change in the same audit record.
 
 This ends login sessions without sending an application admission-loss policy event or revoking long-lived Mail subscriptions. Establishing the first password-version baseline requires existing sessions to authenticate again once. The patch addresses a failure observed in the real Mail Access password-change test. Execution and installation results remain in the root `dev-docs/plans/archived/mail-access.md`; unit regression results do not establish host acceptance.

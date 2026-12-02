@@ -30,6 +30,7 @@ set_host "$MESHCENTRAL_IAM_HOST" "$traefik_ip"
 
 if [ -f /usr/local/share/ca-certificates/anas-internal-ca.crt ]; then
   update-ca-certificates >/dev/null
+  export NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/anas-internal-ca.crt
 fi
 
 mkdir -p /run/anas

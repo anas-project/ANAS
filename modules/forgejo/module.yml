@@ -16,10 +16,22 @@ applications:
     display_name:
       zh-CN: Forgejo
       en: Forgejo
+      zh-TW: "Forgejo"
+      ja: "Forgejo"
+      ko: "Forgejo"
+      fr: "Forgejo"
+      de: "Forgejo"
+      es: "Forgejo"
     url_from: FORGEJO_APPLICATION_URL
     summary:
       zh-CN: "代码仓库与协作"
       en: "Git repositories and collaboration"
+      zh-TW: "程式碼儲存庫與協作"
+      ja: "コードリポジトリと共同作業"
+      ko: "코드 저장소와 협업"
+      fr: "Dépôts Git et collaboration"
+      de: "Git-Repositories und Zusammenarbeit"
+      es: "Repositorios Git y colaboración"
     description:
       zh-CN: "代码仓库与协作。"
       en: "Git repositories and collaboration."

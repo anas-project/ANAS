@@ -1,0 +1,21 @@
+# Module name and one-line summary for the console (CONSOLEUX-R-060).
+module:
+  title:
+    zh-CN: "FreeRADIUS"
+    zh-TW: "FreeRADIUS"
+    en: "FreeRADIUS"
+    ja: "FreeRADIUS"
+    ko: "FreeRADIUS"
+    fr: "FreeRADIUS"
+    de: "FreeRADIUS"
+    es: "FreeRADIUS"
+  summary:
+    zh-CN: "RADIUS 认证服务器（预览），供 Wi-Fi 等网络设备认证。"
+    zh-TW: "RADIUS 驗證伺服器（預覽），供 Wi-Fi 等網路設備驗證。"
+    en: "RADIUS authentication server (preview) for Wi-Fi and other network devices."
+    ja: "Wi-Fi などのネットワーク機器向け RADIUS 認証サーバー（プレビュー）です。"
+    ko: "Wi-Fi 등 네트워크 장비를 위한 RADIUS 인증 서버(미리 보기)입니다."
+    fr: "Serveur d’authentification RADIUS (aperçu) pour le Wi-Fi et autres équipements réseau."
+    de: "RADIUS-Authentifizierungsserver (Vorschau) für WLAN und andere Netzgeräte."
+    es: "Servidor de autenticación RADIUS (vista previa) para Wi-Fi y otros equipos de red."
+

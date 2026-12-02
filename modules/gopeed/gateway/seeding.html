@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="{{.Language}}">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} · Gopeed</title>
+  <link rel="stylesheet" href="/_anas/seeding.css"><script src="/_anas/seeding.js" defer></script><script src="/_anas/shell.js" defer></script>
+</head>
+<body><main>
+  <p class="brand">ANAS / Gopeed</p><h1>{{.Title}}</h1>
+  <p>{{.Introduction}}</p>
+  <nav><a href="/">{{.Open}}</a><a href="/_anas/recovery">{{.Recovery}}</a></nav>
+  <p id="status" role="status" aria-live="polite">{{.Idle}}</p>
+  <button id="load" type="button">{{.Load}}</button>
+  <section aria-labelledby="settings-title">
+    <h2 id="settings-title">{{.Settings}}</h2>
+    <fieldset id="settings" disabled>
+      <label class="keep"><input id="keep" type="checkbox">{{.Keep}}</label>
+      <label for="ratio">{{.Ratio}}</label><input id="ratio" type="number" min="0" step="any" inputmode="decimal">
+      <label for="seconds">{{.Seconds}}</label><input id="seconds" type="number" min="0" max="9007199254740991" step="1" inputmode="numeric">
+      <p>{{.Conditions}}</p><p>{{.Applies}}</p>
+      <button id="save" type="button">{{.Save}}</button>
+    </fieldset>
+  </section>
+  <section aria-labelledby="tasks-title"><h2 id="tasks-title">{{.Tasks}}</h2><div id="tasks"></div></section>
+  <noscript>{{.NoScript}}</noscript>
+  <div id="messages" hidden>
+    <span id="m-loading">{{.Loading}}</span><span id="m-ready">{{.Ready}}</span><span id="m-saved">{{.Saved}}</span>
+    <span id="m-failed">{{.Failed}}</span><span id="m-expired">{{.Expired}}</span><span id="m-resume">{{.Resume}}</span><span id="m-capacity">{{.Capacity}}</span><span id="m-space">{{.Space}}</span>
+    <span id="m-invalid">{{.Invalid}}</span><span id="m-empty">{{.Empty}}</span><span id="m-reason">{{.Reason}}</span><span id="m-stopped">{{.Stopped}}</span>
+    <span id="m-stop">{{.Stop}}</span><span id="m-confirm">{{.Confirm}}</span>
+  </div>
+  <nav aria-label="Language"><a href="/_anas/seeding?lang=en" lang="en">English</a><a href="/_anas/seeding?lang=zh-CN" lang="zh-CN">简体中文</a><a href="/_anas/seeding?lang=zh-TW" lang="zh-TW">繁體中文</a></nav>
+</main></body></html>

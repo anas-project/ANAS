@@ -116,10 +116,19 @@ async function blockedAcrossProcess(anchor, user, action, removeSource = false) 
       await locker.query('DELETE FROM session WHERE "userId"=$1', [user.id]);
       await locker.query('DELETE FROM api_key WHERE "userId"=$1', [user.id]);
     }
-    processChild = spawn(process.execPath, [__filename, "--child", JSON.stringify(action)], { env: { ...process.env, PGAPPNAME: appName }, stdio: ["ignore", "pipe", "pipe"] });
+    processChild = spawn(process.execPath, [__filename, "--child", JSON.stringify(action)], { env: { ...process.env, PGAPPNAME: appName }, stdio: ["ignore", "pipe", "pipe", "ipc"] });
     result = "";
+    let childError = "";
     processChild.stdout.on("data", (chunk) => { result += chunk; });
+    processChild.stderr.on("data", (chunk) => { childError = (childError + chunk).slice(-8192); });
     exited = once(processChild, "exit");
+    // Cold native imports are fixture preparation, not a database-lock wait.
+    // Start the unchanged lock-observation window only after a real PG query.
+    const [ready] = await Promise.race([
+      once(processChild, "message", { signal: AbortSignal.timeout(60_000) }),
+      exited.then(() => { throw new Error("credential subprocess exited before readiness: " + childError); }),
+    ]);
+    assert.equal(ready, "anas-credential-ready");
     const deadline = Date.now() + 8000;
     let waited = false;
     while (Date.now() < deadline) {
@@ -127,10 +136,10 @@ async function blockedAcrossProcess(anchor, user, action, removeSource = false) 
       if (status.rows.some((row) => row.wait_event_type === "Lock" && row.wait_event === "advisory")) { waited = true; break; }
       await new Promise((resolve) => setTimeout(resolve, 30));
     }
-    assert.equal(waited, true, "child never reached the real PostgreSQL anchor lock");
+    assert.equal(waited, true, "child never reached the real PostgreSQL anchor lock: " + childError);
     await locker.query("COMMIT");
     const [status] = await exited;
-    assert.equal(status, 0, "child failed outside the expected forbidden path");
+    assert.equal(status, 0, "child failed outside the expected forbidden path: " + childError);
     assert.deepEqual(JSON.parse(result), { forbidden: true });
   } finally {
     await locker.query("ROLLBACK").catch(() => {});
@@ -244,6 +253,10 @@ async function main() {
 (async () => {
   try {
     if (process.argv[2] === "--child") {
+      await sql`SELECT 1`.execute(db);
+      if (!process.send) throw new Error("credential subprocess readiness channel is missing");
+      await new Promise((resolve, reject) => process.send("anas-credential-ready", (error) => error ? reject(error) : resolve()));
+      process.disconnect();
       try { await child(JSON.parse(process.argv[3])); throw new Error("stale credential was accepted"); }
       catch (error) { if (error.getStatus?.() !== 403) throw error; console.log(JSON.stringify({ forbidden: true })); }
     } else await main();

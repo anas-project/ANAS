@@ -16,10 +16,22 @@ applications:
     display_name:
       zh-CN: Vikunja
       en: Vikunja
+      zh-TW: "Vikunja"
+      ja: "Vikunja"
+      ko: "Vikunja"
+      fr: "Vikunja"
+      de: "Vikunja"
+      es: "Vikunja"
     url_from: VIKUNJA_APPLICATION_URL
     summary:
       zh-CN: "任务与项目管理"
       en: "Tasks and project management"
+      zh-TW: "任務與專案管理"
+      ja: "タスクとプロジェクトの管理"
+      ko: "작업 및 프로젝트 관리"
+      fr: "Tâches et gestion de projets"
+      de: "Aufgaben und Projektverwaltung"
+      es: "Tareas y gestión de proyectos"
     description:
       zh-CN: "任务与项目管理。"
       en: "Tasks and project management."

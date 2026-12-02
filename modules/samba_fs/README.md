@@ -1,5 +1,9 @@
 # Samba file server
 
+> 当前镜像验证：原生AMD64 KVM已按完整Dockerfile构建当前r8镜像，用镜像原始入口通过真实AD/DNS、Winbind、原生Home及普通/特殊账号SMB/Consumer检查；无用户态模拟、无替代产品二进制。DNS读回和原生文件描述符执行均通过，VM正常关机，10项宿主基线一致。前轮ARM64证据单独保留；用户态模拟的fd失败未被改写为支持。完整Core/hostd、UI/OIDC、公共用途及撤权恢复仍待验收，未发布或部署；准确范围见统一计划§16。
+
+> 文件接入候选：源码接线不等于部署或整体验收。已有 Home 缺少可信归属时会拒绝连接；不自动导入旧资产，不能把该候选当作无感升级。
+
 加入 Samba AD 的 SMB 文件共享服务。
 
 ## 快速信息
@@ -8,7 +12,7 @@
 | 项目 | 值 |
 | --- | --- |
 | Module | `samba_fs` |
-| 版本 / revision | `4.23.6-r7` |
+| 版本 / revision | `4.23.6-r8` |
 | 状态 | `release` |
 | 类别 | `storage` |
 | 运行时 | `compose` |
@@ -42,38 +46,21 @@ SMB 客户端直接使用目录身份。`FS Share RW`/`FS Admins` 等 Group 控�
 
 ### 目录属性变更说明
 
-**匹配键：对象 SID（经 `idmap backend = rid` 投影成 POSIX UID/GID）。** 本 Module 以
-`security = ADS` / `server role = MEMBER SERVER` 加入域，不保存用户副本；文件的归属与 NT ACL 落在
-文件系统上，键是 SID：`idmap config <WORKGROUP> : backend = rid` 把 SID 的 RID 部分确定性地映射成
-UID/GID，`vfs objects = acl_xattr` 把 NT ACL 以 SID 形式写进 `security.NTACL` 扩展属性。
+SMB 身份沿用 AD 的对象 SID 和现有 Winbind idmap；文件系统记录 UID/GID，`acl_xattr` 保存 SID 形式的 NT ACL。用户名是可变路径标签，不能凭名字或碰巧相同的 UID 判断旧资产归属。统一文件接入候选另外核验 `anasIdentityAnchor`、域/账号 SID，并保存普通用户不可写的 Home 归属记录；Consumer 不自行计算 UID。
 
-SID 与 `anasIdentityAnchor` 都是不可变键，改名不改变它们，因此**文件归属与 ACL 跨改名稳定**，
-满足 `DIRKEY-R-002` 的判据。（两者的差别在 anchor 能跨森林重建存活而 SID 不能；这与本 Module
-无关，SMB 协议本来就只认 SID。）
-
-**但有一个标签被投影进了文件路径。** `[Home]` 共享的 `path = /userdata/Home/%U`，`%U` 是会话
-用户名（`sAMAccountName`）。这不是身份键——归属仍按 UID——但它决定**目录叫什么名字**，改名后
-会出现下表第一行的后果。
+下表区分当前 SMB 适配与个人目录准备候选。源码核对不等同真实 SMB 会话、改名或撤权验收。
 
 | 目录侧变更 | samba_fs 的行为 | 证据 |
 | --- | --- | --- |
-| `sAMAccountName` 改变 | 文件归属与 ACL 不变（键是 SID/UID）。但 `[Home]` 的路径 `/userdata/Home/%U` 跟着新名走：**该用户再登录会拿到一个新建的空家目录**，旧目录留在 `/userdata/Home/<旧名>`，仍归他的 UID 所有但从共享里看不见。共享目录不受影响 | 路径按 `%U` 展开、登录时按需建目录：`已验证`（`smb.conf.envsubst` 的 `[Home]` 与 `samba_create_user_dir.sh`）；改名后的实际表现：`推断`（无改名 E2E） |
-| `mail` 改变 | 完全不参与；SMB 不使用邮箱 | `已验证`（`smb.conf.envsubst` 与 Hook 均不消费 `mail`） |
-| `displayName` 与其他 profile 属性 | 不参与，也不缓存 | `已验证`（同上） |
-| 直接或递归组成员变更 | 由 winbind 解析，`winbind expand groups = 2` 展开两层嵌套。`valid users`/`write list`/`admin users` 与 POSIX ACL 都按组名与组 GID 判定。收敛受 winbind 的缓存 TTL 与用户已有 SMB 会话影响，**不是实时** | 组驱动授权：`已验证`（`smb.conf.envsubst` 的 `valid users`/`write list` 与 `fix_perm.sh` 的 `setfacl`）；收敛时延：`推断` |
-| 账号停用 | 新的 SMB 认证失败（Kerberos/NTLM 由 DC 裁决）。**已建立的 SMB 会话不会被踢掉**，winbind 也不会主动断开；`winbind refresh tickets = Yes` 只在票据有效期内续期 | `推断` |
-| 账号删除 | 同上。**文件全部保留**，归属仍是那个已不存在的 UID，在 `ls -l` 里显示为裸数字；家目录与其在共享里留下的文件都不会自动转交 | `推断` |
-| 标识符回收再分配 | **fail-open 风险在这里是真实的**：新人拿到回收的 `sAMAccountName` 后，若 AD 也把同一个 RID 重新分配（AD 正常不回收 RID，但域重建或 SID 历史迁移会），新人的 UID 会与旧人相同，从而**继承旧人全部文件的所有权**。即使 RID 不同，新人登录也会拿到 `/userdata/Home/<回收的名字>` 这个路径——如果旧目录还在，他会看到一个不属于自己 UID 的目录（无权读，但存在） | `推断` |
+| `sAMAccountName` 改变 | 当前原生会话扩展使用账号原名并调用统一准备，遇到账号名与原 Home 记录不一致时阻塞，保留原目录，不认领新位置或自动搬迁 | 推断（当前模板/helper：源码核对；旧 SMB 改名后的实际表现：推断，无改名 e2e；新候选的测试与范围见统一计划；不表示完整运行验收） |
+| `mail` 改变 | 不参与 SMB 或 Home 归属绑定 | 推断（源码核对；无邮箱变更 e2e；不表示完整运行验收） |
+| `displayName` 与其他 profile 属性 | 不参与 Home 路径或文件身份，未保存人员副本 | 推断（源码核对；不表示完整运行验收） |
+| 直接或递归组成员变更 | 当前 SMB 由 Winbind 与共享/ACL 规则判定，既有会话及缓存影响收敛；新准备请求重新查询权威组，已运行 Consumer 的事件撤权尚未实现 | 推断（当前配置与 resolver：源码核对；真实会话收敛：推断；不表示完整运行验收） |
+| 账号停用 | 新身份解析拒绝停用账号；当前 SMB 新认证由 DC 裁决，既有会话不能据此宣称已撤销 | 推断（resolver：源码核对；SMB 会话失效：未验证；不表示完整运行验收） |
+| 账号删除 | 新身份解析因主体不存在而拒绝，用户文件保留；不会自动转交或清理旧 Home | 推断（resolver：源码核对；SMB 已有会话处理：推断；不表示完整运行验收） |
+| 标识符回收再分配 | 当前统一准备要求 anchor、域/账号 SID、数字身份和目录对象证据一致，同名、同 UID 或旧目录存在都不能替代证明 | 推断（旧 helper 与 HomeClaim：源码核对；真实域重建/恢复：未验证；不表示完整运行验收） |
 
-**兜底路径**——上表每一行"无自动路径"对应的运维动作：
-
-1. 停用或删除目录账号后，**必须主动断开其已建立的 SMB 会话**：在容器内执行
-   `smbcontrol smbd close-share <share>`，或重启 `samba_fs` 容器；仅在 AD 停用不会踢掉在线会话；
-2. 删除目录账号前，先把 `/userdata/Home/<用户名>` 与其在共享里的文件转交给接手人
-   （`chown -R` 到新属主），再删除账号；否则文件会挂在一个不再解析的 UID 上；
-3. **改名后要人工迁移家目录**：把 `/userdata/Home/<旧名>` 重命名为 `/userdata/Home/<新名>`，
-   否则用户会看到一个空的新家目录。这一步没有自动路径；
-4. **目录侧流程约束**：`sAMAccountName` 不得回收再分配，且不得在域重建后重用 RID。
+停用或删除人员后，已有 SMB 会话仍须按既有运维流程主动断开，例如在明确授权的服务中使用 `smbcontrol smbd close-share <share>`；这不是统一文件层已经实现的事件撤权。处理历史目录前保留文件与对应 Samba 状态并停止相关访问，按独立迁移/恢复流程核验资产。新候选没有旧 Home 自动认领、改名迁移或递归改权入口；不能用手工复制归属记录或批量 `chown` 代替可信证明。
 
 ## 管理员登录与 IAM 故障恢复
 
@@ -124,6 +111,8 @@ anas status -w /srv/anas
 
 修改主机名需要重新加入域；修改共享目录名需要迁移文件，普通 apply 不会搬运数据。
 
+统一文件接入候选现已登记个人 `file_access/local_posix` Provider，SMB 与 Consumer 调用同一稳定归属/实际路径/基础 ACL 准备核心。SMB 模板使用路径标签、已认证 Unix 用户与域三项信息并在失败时关闭连接，不再调用另一套 mkdir/chown。旧 Home 无可信记录仍拒绝自动认领；共享 scope、真实 AD/SMB/Compose、完整事件撤权及恢复尚未验收。Core 运行身份/挂载和窄范围应用准备已接候选，`prepared` 本身仍不放行应用；正式结果见[统一计划](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/userdata-file-access.md)。
+
 ## 技术文档
 
 密码存储、环境作用域、Hook、网络、Resource 和测试细节见[技术文档](docs/technical.md)。
@@ -133,7 +122,7 @@ anas status -w /srv/anas
 
 > 本节由 `localization.yml` 生成；请勿手工编辑。 / Generated from `localization.yml`; do not edit manually.
 
-- Module version / 版本：`4.23.6-r7`（reviewed 2026-08-13）
+- Module version / 版本：`4.23.6-r8`（reviewed 2026-08-13）
 - Timezone / 时区：`container` — The file server receives TZ and includes tzdata; client-visible timestamps are also affected by SMB client behavior.
 - Language scope / 语言范围：SMB protocol service
 - Selection / 选择方式：`client`

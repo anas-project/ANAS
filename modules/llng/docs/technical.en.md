@@ -71,7 +71,7 @@ directory watcher explicitly consumes Lego's `ANAS_TLS_TRUST_BUNDLE_NAME` for it
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
 | `anas_llng` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r13` | `traefik, db` | 8 |
-| `anas_llng_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r13` | `traefik, db` | 5 |
+| `anas_llng_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r13` | `traefik, db` | 4 |
 <!-- generated:compose-topology:end -->
 
 ## Configuration contract
@@ -206,9 +206,11 @@ requests with an existing session still require a fresh directory check.
 AuthnRequest; directory errors deny new admission even with an existing SSO cookie. The
 `llng-account/v1` self-account endpoint only accepts tokens issued to the bound portal RPs.
 Native token/session validation precedes current identity, groups and admission-rule evaluation.
-The read-only `account-policies.json` links catalog entries to native RP/menu rules; changed rules
+The read-only `account-policies.json` links catalog entries to native RP/menu rules. The root configurator projects it into the native `anasAccountPolicies` parameter, so both the portal and unprivileged directory consumer read native configuration instead of root-private sealed files. The palette is installed as a container-local 0644 static file without changing sealed artifact permissions. Changed rules
 omit the corresponding permission. No administrative token, other-user lookup, private device data
 or directory write capability is exposed to the portal.
+
+Configuration mutations use NUL-delimited stdin and invoke the pinned native CLI in the same Perl process, preserving UID/GID changes, saving and reloads. Signing keys and client secrets never enter OS arguments. Mutation failures report fixed errors instead of potentially sensitive native output. The pinned CLI can report a storage failure and still return normally; the wrapper checks the native `saveConf` result and rejects undefined, zero or negative results. `tests/configure-stdin-e2e.sh` checks newlines, empty values, OS arguments/output, persistence failures and the old transport counterexample. Its explicit `--source-wrapper` option tests mounted candidate source, without claiming that the image already contains the updated wrapper.
 
 Each SAML SP explicitly sets its requested NameID format, ForceNameIDFormat and
 `NameIDSessionKey=anasIdentityAnchor`, defaulting to persistent. Transient/entity formats are rejected
@@ -410,5 +412,27 @@ The PostgreSQL session backend explicitly depends on `libdbd-pg-perl`. Before Fa
 
 `applications.icons.source` declares the 512px PNG. `assets/icon-source.json` records the official URL, original digest, redraw status and generation inputs; original artwork is retained alongside it. `node scripts/application-themes.mjs --check` verifies provenance and the original/minimal packages. Use `--render` after changing vector artwork; runtime code never loads SVG or downloads remote images. The global theme uses the shared catalog; personal themes affect the portal only.
 
+### Official packages on both architectures
 
-Portal logout targets the current OIDC session, preserving independent browsers for the same user. Directory policy revocation remains user-wide. Acceptance is recorded in the root authentication entry and sign-out plan.
+The official `lemonldapng/lemonldap-ng:2.23.4` image only publishes amd64. On 2026-11-02 the user confirmed keeping amd64 and arm64. This Module uses a fixed multi-architecture Debian manifest and eight official `2.23.4-1` packages marked `Architecture: all`; Debian supplies native Perl/C libraries for each target. This adds no service or authentication protocol implementation. `llng/upstream/packages.json` records repository metadata digests, the verified signing fingerprint and every package SHA-256. Each Dockerfile ADD checks a fixed digest; `LLNG_PACKAGE_BASE_URL` only changes where the same package is downloaded.
+
+The upstream entrypoint and default directory layout come from commit `1732d930fc15dbda2401c57d05c00b5d02c3e246`. `llng/upstream/source.json` records provenance and file digests, with the original GPL license retained. Nginx, native FastCGI and the existing directory watcher keep their persistence and tmpfs boundaries. Version updates must update the package list, hashes and both architecture build/start evidence; cross-compiling hooks does not certify container images.
+
+Ordinary portal logout uses `LogoutSessionRequired=1` and revokes only its current session. `DirectoryRevoke` explicitly records `subject_scoped` when forwarding directory security revocation from a reauthentication client to its parent. Only that native callback omits sid; Perl local settings restore the normal scope on success and failure, and retries preserve the recorded scope. Disabled-account revocation remains enforced.
+
+Debian slim bootstraps its initial CA package from a signed Debian HTTP repository, then restores a configured HTTPS build mirror immediately. APT signatures and subsequent TLS verification remain enabled.
+
+### CAEP policy revocation (candidate; end-to-end acceptance pending)
+
+OIDC consumers requesting `session-revoked` receive a separate policy notification. Ordinary browser logout retains the native sid. Directory policy events reuse native JWT signing, registered receiver URLs and the HTTP client, adding the original cutoff and `iss_sub` without a sid. Retries may refresh JWT expiry and jti, but retain the cutoff so later grants survive. Only HTTP 200/204 acknowledges delivery.
+
+The existing private dirwatch directory stores `policy-recipients.json`: anchor/client references, the previous admission/admin flags and a monotonic version, with no passwords, tokens or profile. This retains delivery recipients after central sessions end; all authorization decisions still read Samba. First authorization persists the recipient before proceeding and fails closed on storage errors. Later logins cannot overwrite a pending transition. The worker persists notifications and state advances before applying them, preserves cutoffs across restart, and uses a new generation for a subsequent withdrawal after regrant. Workspace backup includes this state; corruption fails explicitly rather than discarding recipients. Real LLNG-to-Immich acceptance is pending and the module remains developing.
+
+The build explicitly sets both new Perl namespace directories to `0755` and public code files to `0644`. COPY file permissions alone can leave new parent directories without traversal permission. Native tests first load the actual plugin and recipient module as UID33, then run synthetic state tests, so root-only tests cannot hide a runtime permissions failure.
+
+The directory health probe reads only committed status without loading the portal. Pending revocations and the existing 360-second freshness bound still fail readiness.
+
+
+## SAML attribute mapping and roles
+
+Generic `ATTRIBUTES=name:source:required` reads the LLNG session field `source` and emits the SP attribute `name`. For example, `anas_role:anasRole:1` emits a directory-group-derived `anas_role`, without reading a role attribute from LDAP. SAML computes the role at issuance through native `samlSPMetaDataMacros/<client>/anasRole`. Rebuilding registrations also clears obsolete SP macros. Current image and native alias regression results belong to the readiness plan.

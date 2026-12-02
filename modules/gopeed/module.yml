@@ -1,0 +1,301 @@
+api_version: "anas.module/v1"
+kind: "Module"
+name: "gopeed"
+version: "0.1.0"
+revision: 1
+app_version: "1.9.3"
+abi:
+  supports:
+    - "anas.module-hook/v1"
+title: "Gopeed"
+description: "Gopeed candidate with ANAS OIDC and on-demand per-user containers. Engines start only after host-verified limit, network and space checks; formal release acceptance is pending."
+category: "app"
+status: "developing"
+applications:
+  - name: gopeed
+    icons:
+      source: assets/icon.png
+    display_name:
+      en: "Gopeed"
+      zh-CN: "Gopeed 下载"
+      zh-TW: "Gopeed 下載"
+      ja: "Gopeed ダウンロード"
+      ko: "Gopeed 다운로드"
+      fr: "Gopeed téléchargements"
+      de: "Gopeed Downloads"
+      es: "Gopeed descargas"
+    summary:
+      en: "Private downloads"
+      zh-CN: "私有下载"
+      zh-TW: "私有下載"
+      ja: "プライベートダウンロード"
+      ko: "개인 다운로드"
+      fr: "Téléchargements privés"
+      de: "Private Downloads"
+      es: "Descargas privadas"
+    description:
+      en: "ANAS sign-in and one private download instance per user. Internal candidate; formal release acceptance is pending."
+      zh-CN: "ANAS 登录，每人独立下载实例。内部候选，正式发布验收尚未完成。"
+    documentation_url:
+      en: "https://github.com/anas-project/ANAS/tree/master/modules/gopeed"
+      zh-CN: "https://github.com/anas-project/ANAS/tree/master/modules/gopeed"
+    url_from: "GOPEED_URL"
+    kind: "user"
+    categories:
+      - "other"
+    access:
+      mode: "iam"
+      client: "gopeed"
+    visibility:
+      mode: "access"
+  - name: gopeed_seeding
+    icons:
+      source: assets/icon.png
+    display_name:
+      en: "Gopeed seeding controls"
+      zh-CN: "Gopeed 做种管理"
+      zh-TW: "Gopeed 做種管理"
+      ja: "Gopeed シード管理"
+      ko: "Gopeed 시딩 관리"
+      fr: "Gopeed · gestion du partage"
+      de: "Gopeed Seeding-Verwaltung"
+      es: "Gopeed · gestión de seeding"
+    summary:
+      en: "Manage your seeding"
+      zh-CN: "本人做种设置与停止上传"
+      zh-TW: "本人做種設定與停止上傳"
+      ja: "自分のシードを管理"
+      ko: "내 시딩 설정과 중지"
+      fr: "Gérer votre partage"
+      de: "Eigene Uploads verwalten"
+      es: "Gestiona tus subidas"
+    description:
+      en: "Set personal seeding defaults or stop a completed BT upload without deleting its task or file. Administrator limits remain enforced."
+      zh-CN: "设置本人默认做种条件，或停止已完成 BT 任务的上传，保留任务和文件。管理员额度始终生效。"
+    documentation_url:
+      en: "https://github.com/anas-project/ANAS/tree/master/modules/gopeed"
+      zh-CN: "https://github.com/anas-project/ANAS/tree/master/modules/gopeed"
+    url_from: "GOPEED_SEEDING_URL"
+    kind: "user"
+    categories: ["other"]
+    access:
+      mode: "iam"
+      client: "gopeed"
+    visibility:
+      mode: "access"
+runtime:
+  type: "compose"
+  compose_file: "docker-compose.yml"
+  instances_file: "managed-instances.json"
+  limits_file: "runtime-limits.json"
+  file_access_file: "file-access.json"
+dependencies:
+  contracts:
+    - name: file_access
+      version: ">=1.0.0 <2.0.0"
+      selected_by: file_access_interface
+      interfaces: [local_posix]
+      default: local_posix
+  requires:
+    - "traefik"
+  requires_capabilities:
+    -
+      name: "iam"
+      interface_selected_by: "iam_protocol"
+      interfaces:
+        any_of:
+          - "oidc"
+        prefer:
+          - "oidc"
+identity:
+  authentication:
+    capability: "iam"
+    selected_by: "iam_protocol"
+    interfaces:
+      any_of:
+        - "oidc"
+      prefer:
+        - "oidc"
+  application_group: true
+features:
+  domain: true
+  generated_secrets: true
+upgrade:
+  data_breaking: []
+config:
+  defaults:
+    file_access_interface: local_posix
+    domain_prefix: "downloads"
+    iam_protocol: "oidc"
+    idle_timeout_seconds: 600
+    startup_timeout_seconds: 60
+    stop_timeout_seconds: 30
+  input_required:
+    - "max_users"
+    - "max_running_users"
+    - "revocation_max_seconds"
+    - "runtime_memory_budget_bytes"
+    - "controller_memory_limit_bytes"
+    - "global_file_serve_bps"
+    - "min_free_bytes"
+    - "default_user_policy"
+    - "users"
+    - "service_api_url"
+    - "service_api_workspace"
+    - "service_api_credentials_dir"
+  types:
+    file_access_interface:
+      enum: [local_posix]
+    domain_prefix:
+      kind: "string"
+      constraints:
+        min_length: 1
+        max_length: 63
+        pattern: "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+    iam_protocol:
+      enum:
+        - "oidc"
+    max_users:
+      kind: "int"
+      constraints:
+        minimum: 1
+    max_running_users:
+      kind: "int"
+      constraints:
+        minimum: 1
+    idle_timeout_seconds:
+      kind: "int"
+      constraints:
+        minimum: 1
+    startup_timeout_seconds:
+      kind: "int"
+      constraints:
+        minimum: 1
+        maximum: 300
+    stop_timeout_seconds:
+      kind: "int"
+      constraints:
+        minimum: 1
+        maximum: 300
+    revocation_max_seconds:
+      kind: "int"
+      constraints:
+        minimum: 1
+    runtime_memory_budget_bytes:
+      kind: "int"
+      constraints:
+        minimum: 1
+    controller_memory_limit_bytes:
+      kind: "int"
+      constraints:
+        minimum: 1
+    global_file_serve_bps:
+      kind: "int"
+      constraints:
+        minimum: 0
+    min_free_bytes:
+      kind: "int"
+      constraints:
+        minimum: 1
+    default_user_policy:
+      kind: "string"
+      constraints:
+        format: "json_object"
+        max_length: 1048576
+    users:
+      kind: "string"
+      constraints:
+        format: "json_object"
+        max_length: 1048576
+    service_api_url:
+      kind: "string"
+      constraints:
+        pattern: "^https://[^/?#]+/?$"
+        max_length: 2048
+    service_api_workspace:
+      kind: "string"
+      constraints:
+        pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+    service_api_credentials_dir:
+      kind: "string"
+      constraints:
+        pattern: "^/[^\\r\\n]*$"
+        max_length: 4096
+  exports:
+    - "ANAS_IAM_CLIENT__GOPEED__*"
+    - "GOPEED_INSTANCE_BINDINGS"
+  consumes:
+    - "ANAS_DEPLOYMENT_ID"
+    - "ANAS_MANAGED_INSTANCE_ORIGINS"
+    - "ANAS_IAM_BINDING__GOPEED__*"
+    - "ANAS_TLS_CERTS_DIR"
+    - "ANAS_TLS_TRUST_BUNDLE_NAME"
+    - "SAMBA_DC_APP_FILTER"
+    - "SAMBA_DC_ADMIN_GROUP_NAME"
+    - "TRAEFIK_BASE_PORT"
+  changes:
+    file_access_interface:
+      effect: immutable
+      description: "File access uses the current local_posix contract; changing storage authority requires a separately verified design."
+    domain_prefix:
+      effect: "container_recreate"
+      description: "Review affected instance and gateway changes before applying; retained ownership and files are not deleted."
+    iam_protocol:
+      effect: "container_recreate"
+      description: "Review affected instance and gateway changes before applying; retained ownership and files are not deleted."
+    max_users:
+      effect: "container_recreate"
+      description: "Review affected instance and gateway changes before applying; retained ownership and files are not deleted."
+    max_running_users:
+      effect: "container_recreate"
+      description: "Review affected instance and gateway changes before applying; retained ownership and files are not deleted."
+    idle_timeout_seconds:
+      effect: "container_recreate"
+      description: "Review affected instance and gateway changes before applying; retained ownership and files are not deleted."
+    startup_timeout_seconds:
+      effect: "container_recreate"
+      description: "Review affected instance and gateway changes before applying; retained ownership and files are not deleted."
+    stop_timeout_seconds:
+      effect: "container_recreate"
+      description: "Review affected instance and gateway changes before applying; retained ownership and files are not deleted."
+    revocation_max_seconds:
+      effect: "container_recreate"
+      description: "Review affected instance and gateway changes before applying; retained ownership and files are not deleted."
+    runtime_memory_budget_bytes:
+      effect: "container_recreate"
+      description: "Review affected instance and gateway changes before applying; retained ownership and files are not deleted."
+    controller_memory_limit_bytes:
+      effect: "container_recreate"
+      description: "Review affected instance and gateway changes before applying; retained ownership and files are not deleted."
+    global_file_serve_bps:
+      effect: "container_recreate"
+      description: "Review affected instance and gateway changes before applying; retained ownership and files are not deleted."
+    min_free_bytes:
+      effect: "container_recreate"
+      description: "Review affected instance and gateway changes before applying; retained ownership and files are not deleted."
+    default_user_policy:
+      effect: "container_recreate"
+      description: "Review affected instance and gateway changes before applying; retained ownership and files are not deleted."
+    users:
+      effect: "container_recreate"
+      description: "Review affected instance and gateway changes before applying; retained ownership and files are not deleted."
+    service_api_url:
+      effect: "container_recreate"
+      description: "Review affected instance and gateway changes before applying; retained ownership and files are not deleted."
+    service_api_workspace:
+      effect: "container_recreate"
+      description: "Review affected instance and gateway changes before applying; retained ownership and files are not deleted."
+    service_api_credentials_dir:
+      effect: "container_recreate"
+      description: "Review affected instance and gateway changes before applying; retained ownership and files are not deleted."
+logic:
+  hook:
+    command:
+      - "go"
+      - "run"
+      - "./hook"
+    phases:
+      - "calculate"
+      - "validate"
+      - "render_env"
+      - "runtime_restore"

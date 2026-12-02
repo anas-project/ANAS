@@ -46,7 +46,7 @@ Hook 把它解析成目录里管理员组的真实名称（`SAMBA_DC_ADMIN_GROUP
 契约名 `Admins`）。做成可配置意味着一次修改同时放宽所有受这道门保护的服务——包括 Adminer——而且
 没有任何提示。要让某个入口对非管理员开放，应扩展应用目录的 `audience` 词汇，而不是改宽这道门。
 
-固定 `7.15.3` 的 `/oauth2/sign_out` 只保证清除网关 Cookie；IAM Cookie 与受保护后端自身 session 是不同状态。Module 不发布 `OIDC_LOGOUT_*`，也不配置会在清 Cookie 前用无超时请求 IAM 的 `backend-logout-url`。因此 IAM 停止时本地登出仍应成功，后续访问重新要求认证，但不宣称结束 IAM 或后端业务 session。
+候选 bootstrap 增加持久撤权、标准后台通知及本地优先的 IAM 退出；使用一次性回跳状态，IAM 故障时不伪报统一退出完成。不增加服务或用户目录副本。正式镜像和真实业务路由验收仍待完成，当前不能据此计为双向登出验收通过。
 
 | 能力 | 当前声明 |
 | --- | --- |
@@ -59,7 +59,7 @@ Hook 把它解析成目录里管理员组的真实名称（`SAMBA_DC_ADMIN_GROUP
 
 ### 目录属性变更说明
 
-**匹配键**：本 Module **自己不持有任何持久身份键**——它是无状态的认证网关，不保存人员用户，
+**匹配键**：不保存人员账户；撤权文件保存身份/会话的摘要引用、到期和截止点，
 不建账号，也没有数据库。它把每次请求验证过的 ID Token `sub` 原样放进
 `X-Anas-Identity-Subject` 响应头，交给后端；是否、以及如何把这个值持久化，由后端决定。
 
@@ -69,18 +69,17 @@ ANAS 控制台是当前唯一的后端，它的匹配键是 `sha256(issuer ‖ s
 
 | 目录侧变更 | 网关与后端的行为 | 证据 |
 | --- | --- | --- |
-| `sAMAccountName` 改变 | 网关无状态，不受影响。控制台的 principal id 由 `issuer` 与 `sub` 派生，Provider 的 `sub` 稳定时改名不产生新 principal；`llng` 的 `sub` 取自登录名，改名会让同一个人变成新 principal，其作业归属（job owner）随之失效 | principal id 的构成：`已验证`，入口 `internal/consoleauth/job_owner_test.go` 的 `TestJobOwnerProxyIsLocallyBoundAndNeverRenews`；各 Provider 的 `sub` 形态：`推断` |
+| `sAMAccountName` 改变 | 摘要引用不随登录名改变。控制台的 principal id 由 `issuer` 与 `sub` 派生，Provider 的 `sub` 稳定时改名不产生新 principal；当前 LLNG 的 `sub` 为永久 anchor，改名不改变 principal 和作业归属；旧版本登录名 subject 的历史风险仍需单独迁移 | principal id 的构成：`已验证`，入口 `internal/consoleauth/job_owner_test.go` 的 `TestJobOwnerProxyIsLocallyBoundAndNeverRenews`；各 Provider 的 `sub` 形态：`推断` |
 | `mail` 改变 | 不参与任何环节。网关设 `--email-domain=*` 不做域限制，控制台不读 email | `已验证`（Compose 参数与 `internal/api/httpapi/proxy_authorizer.go` 均不消费 email） |
 | `displayName` 与其他 profile 属性 | 不消费，不保存 | `已验证`（同上） |
-| 直接或递归组成员变更 | **每次 ForwardAuth 请求都重新判定**：网关校验 ID Token 里的 `groups`/`roles` 是否含已解析的管理员组，控制台再次校验 `X-Anas-Identity-Group` 等于期望值。但判定读的是**当前 ID Token**，其刷新周期由 IAM 的 token TTL 决定，不是目录事件实时 | 每请求校验组：`已验证`，入口 `modules/oauth2_proxy/oauth2_proxy/main_test.go` 与 `test-env/scripts/server-console-trusted-proxy-e2e.sh`；收敛时延取决于 token TTL：`推断` |
-| 账号停用 | ID Token 过期后无法再取得新的，访问被拒。**在 token TTL 内网关 Cookie 仍然有效**；控制台的 proxy session 另有自己的过期，两者都不会因目录停用而提前失效 | `推断` |
+| 直接或递归组成员变更 | 每次 ForwardAuth 仍校验签名 ID token 的管理员组。候选接收 IAM 已签撤权通知后，在 token TTL 内也拒绝旧会话；策略通知沿用原截止点，后端自身状态单独验证 | 每请求校验和真实签名/JWKS 单测通过；当前 Provider/真实业务路由矩阵待验收 |
+| 账号停用 | 候选在 IAM 通知确认后拒绝旧网关 Cookie，重启保留。后端的自身 session 不由此自动删除 | 单元通过，真实目录→IAM→业务路由待验收 |
 | 账号删除 | 同上。网关与控制台都没有应用内资产——控制台的作业归属按 principal id 记录，原 principal 失效后这些作业只能由新的 owner 接管 | `推断` |
-| 标识符回收再分配 | 取决于 Provider：`sub` 是内部不可变 id 时新人得到新 principal（fail-closed）；`sub` 取自被回收的登录名时（`llng`）新人直接继承旧 principal 的作业归属（**fail-open**）。两种情况下新人都必须仍是管理员组成员才能通过这道门 | `推断` |
+| 标识符回收再分配 | 当前 ANAS IAM 的永久 anchor 区分新旧身份；摘要引用不取可回收登录名。旧版本的登录名 subject 须按既有迁移要求处理 | 身份与会话实现/单元；本轮真实 Provider 矩阵待验收 |
 
 **兜底路径**——上表每一行"无自动路径"对应的运维动作：
 
-1. 需要立即切断某位管理员时，**在 IAM 侧撤销其会话并把人移出管理员组**，然后确认其 token TTL
-   已过；只改目录不足以在 TTL 内生效；
+1. 需要立即切断某位管理员时，**在 IAM 侧撤销其会话并把人移出管理员组**，随后确认通知已确认、旧 Cookie 在实际业务入口被拒绝；未验收组合不能仅凭新接收端代码宣称撤权完成；
 2. 撤权后检查 ANAS 控制台是否有归属于该 principal 的未完成作业，必要时改派；
 3. 本 Module 没有本地恢复账号，也不应为撤权而暴露受保护服务——故障时恢复 IAM。
 
@@ -103,7 +102,7 @@ ANAS 控制台是当前唯一的后端，它的匹配键是 `sha256(issuer ‖ s
 | `oauth2_proxy.console_proxy_enabled` | bool | — | `false` | `static` | `OAUTH2_PROXY_CONSOLE_PROXY_ENABLED` | 否 | 否 | 否 | 是 | `container_recreate` | 是否发布受 OIDC 与 mTLS 保护的 ANAS 控制台路由 |
 | `oauth2_proxy.console_proxy_port` | int | `1..65535` | `8443` | `static` | `OAUTH2_PROXY_CONSOLE_PROXY_PORT` | 否 | 否 | 否 | 是 | `container_recreate` | anasd 受信代理监听端口 |
 | `oauth2_proxy.domain_prefix` | string | — | `auth-gate` | `static` | `OAUTH2_PROXY_DOMAIN_PREFIX` | 否 | 否 | 否 | 是 | `container_recreate` | 服务域名前缀 |
-| `oauth2_proxy.iam_protocol` | enum (`auto`, `oidc`, `saml`) | — | `auto` | `static` | `OAUTH2_PROXY_IAM_PROTOCOL` | 否 | 否 | 否 | 是 | `container_recreate` | IAM 登录协议 |
+| `oauth2_proxy.iam_protocol` | enum (`auto`, `oidc`) | — | `auto` | `static` | `OAUTH2_PROXY_IAM_PROTOCOL` | 否 | 否 | 否 | 是 | `container_recreate` | IAM 登录协议 |
 
 ### 查询和修改
 

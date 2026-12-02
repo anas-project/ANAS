@@ -131,10 +131,14 @@ func TestPublicPKCEAndReauthenticationRegistrations(t *testing.T) {
 		"ANAS_IAM_CLIENT__USER_PORTAL__REAUTHENTICATION_CLIENT_ID":    "user-portal-reauth",
 		"ANAS_IAM_CLIENT__USER_PORTAL__REAUTHENTICATION_REDIRECT_URI": "https://portal.example.test/oidc/reauth-callback",
 		"ANAS_IAM_CLIENT__USER_PORTAL__OIDC_LOGOUT_URI":               "https://portal.example.test/oidc/backchannel-logout",
+		"ANAS_IAM_CLIENT__USER_PORTAL__OIDC_LOGOUT_SESSION_REQUIRED":  "true",
 		"ANAS_IAM_CLIENT__USER_PORTAL__ATTRIBUTES":                    "groups:groups:1",
 	}
 	if err := applyClientRegistrations(e); err != nil {
 		t.Fatal(err)
+	}
+	if e["OIDC_RP__USER_PORTAL__LOGOUT_SESSION_REQUIRED"] != "1" || e["LLNG_REAUTH_PARENT_CLIENTS"] != `{"user-portal-reauth":"user-portal"}` {
+		t.Fatal("ordinary logout must keep its sid while directory revocation retains the reauthentication parent")
 	}
 	if e["OIDC_RP_APPS"] != "user_portal,user_portal_reauth" || e["OIDC_RP__USER_PORTAL_REAUTH__PUBLIC_CLIENT"] != "1" || e["OIDC_RP__USER_PORTAL_REAUTH__ATTR01"] != "groups,groups,1" || e["OIDC_RP__USER_PORTAL_REAUTH__LOGOUT_URI"] != "" {
 		t.Fatal("public and reauthentication registrations do not preserve the expected boundaries")

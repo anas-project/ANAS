@@ -2,10 +2,12 @@
 doc_type: plan
 status: implementing
 created: 2026-10-23
-updated: 2026-10-26
+updated: 2026-12-02
 ---
 
 # LLNG 上线实施计划
+
+> 本轮范围（2026-11-02 用户确认）：应用侧 OIDC；IAM 保留并验证 SAML 提供能力，不新增应用侧 SAML 适配。应用/SP 的 SAML 接入及 SLO 后置，旧轮次的未执行记录仍保留。用户另已确认增加 Nextcloud 小型退出扩展，补齐一次性 state 与 IAM 故障时本地优先退出。当前各里程碑仍等待本轮实际验收收口。
 
 依据：[需求矩阵](../requirements/llng-production-readiness.md)。用户已确认完整方案。
 复杂度高：跨 AD、LLNG、门户、应用会话和持久凭据；复用现有事件生产者、数据库及原生认证
@@ -15,13 +17,13 @@ updated: 2026-10-26
 
 | 里程碑 | 需求 ID | 状态 |
 | --- | --- | --- |
-| M1a：版本与启动基线 | LLNG-READY-R-001 | 已完成；2026-10-26 驱动冷启动/重启实际复验通过，历史升级/改密基线保留 |
+| M1a：版本与启动基线 | LLNG-READY-R-001 | 实施中；2026-11-05 当前双架构构建与原生回归通过，当前新装/持久配置及升级全链待验，历史通过基线保留 |
 | M1b：资源比较 | LLNG-READY-R-009 | 已完成；保留原同负载实测基线 |
 | M2：目录事件与会话撤权 | LLNG-READY-R-002、LLNG-READY-R-003 | 实施中 |
 | M3：Passkey | LLNG-READY-R-004 | 已完成 |
 | M4：门户与主题 | LLNG-READY-R-005、LLNG-READY-R-007 | 已完成 |
 | M5：全部适用 Consumer，OIDC 优先、SAML 后置 | LLNG-READY-R-006、LLNG-READY-R-010 | 实施中 |
-| M6：恢复与轮换 | LLNG-READY-R-008 | 实施中 |
+| M6：恢复与轮换 | LLNG-READY-R-008 | 实施中；当前候选恢复原身份、签名公钥及 Passkey 已实测，适用轮换按制品基线核对 |
 
 ## 检查表
 
@@ -45,11 +47,11 @@ updated: 2026-10-26
 | LLNG-READY-R-003 | `DirectoryRevoke.pm`、`llng-portal.spec.mjs` | finance 独立域/实际 user_portal | 2026-10-23 | 禁用、直接/嵌套组撤权、另一用户及无关客户端保持通过；Vikunja 例外真实差异通过，删除（中央会话）、锁定及管理员角色撤权通过；其他消费者仍待验 |
 | LLNG-READY-R-004 | `llng-passkey.spec.mjs` | Chromium 虚拟认证器/独立域 | 2026-10-23 | 原生及门户矩阵、重启/空库恢复、真实删除与同名重建拒绝旧凭据、重新登记全部通过 |
 | LLNG-READY-R-005 | `llng-public-oidc.spec.mjs`、`llng-portal.spec.mjs` | finance 独立域 | 2026-10-23 | 公共协议、真实门户登录/应用交集/密码与 Passkey 近期认证/普通用户边界通过；本人资料/密码写入与委派管理通过；门户双向退出、IAM 故障时本地退出及一次性 state 边界通过 |
-| LLNG-READY-R-006 | 既有 SAML 矩阵待适配 | finance 独立域/实际 SP | — | 未执行 |
+| LLNG-READY-R-006 | T-010、固定 crewjam SP 与原生 LLNG | finance 隔离假域/正式 df3c2e5d 镜像 | 2026-11-03 | df3c2e5d 协议10项/浏览器8项通过；95e820b0 新注册别名协议10项及清理通过；双架构与整体矩阵仍未完成。应用侧 SAML/SLO 仍后置 |
 | LLNG-READY-R-007 | `llng-theme.spec.mjs`，原生 CSS/JS 与应用目录配色 | 中英文桌面与窄屏浏览器 | 2026-10-23 | 最终候选四组浏览器检查与窄屏中文截图复查通过 |
 | LLNG-READY-R-008 | `llng-recovery-fixture.py`、`llng-recovery.spec.mjs` | finance 新建空数据库/配置目录 | 2026-10-23 | 空库恢复、既有 Passkey/身份、损坏归档/既有目标拒绝、OIDC 签名与客户端秘密、LDAP/SCRAM 凭据轮换和回滚通过；SAML 签名过渡随 SP 后续验收 |
 | LLNG-READY-R-009 | `llng-resource-comparison.py`、`llng-resource-benchmark.py` | finance 同主机/目录/PG | 2026-10-23 | 双方各 60/60，已计必需消费者；共享主机压力与 swap 限制已记录 |
-| LLNG-READY-R-010 | 实际门户、Nextcloud、Vikunja 浏览器与目录事件套件 | finance 隔离环境 | 2026-10-23 | 三个 OIDC 应用部分矩阵通过，Vikunja 后台退出例外已确认；Nextcloud 退出补强及其余消费者范围待决定，SAML 未执行 |
+| LLNG-READY-R-010 | 实际门户、Nextcloud、Vikunja 浏览器与目录事件套件 | finance 隔离环境 | 2026-10-23 | 三个 OIDC 应用部分矩阵通过，Vikunja 后台退出例外已确认；本轮全部10个现有 OIDC Consumer 已确认；Nextcloud 原生 HTTP 退出/state补验通过，目录/浏览器和其余消费者未完成；IAM SAML 协议/浏览器及新注册别名协议补验通过 |
 
 ## 基线与当前结果
 
@@ -352,7 +354,7 @@ Admins 成员撤销发布事件，消费者确认后恢复目录状态，受影�
 `docs-build-latest.log`），保留原有 bundle 大小警告。当前仍 developing，M5 和 M6 未完成。
 
 
-### 首批应用范围待确认（不是扩大 Vikunja 例外）
+### 首批应用范围决定与既有缺口
 
 按当前调用路径复核，`meshcentral/hook/iam.go` 与 `oauth2_proxy/hook/main.go` 不发布
 `OIDC_LOGOUT_URI`，各自测试明确要求不发布；`forgejo/hook/main.go::calculate` 也只登记
@@ -366,7 +368,7 @@ OIDC 绑定在配置阶段明确拒绝，随后按应用补齐；SAML 保留后�
 复杂度中：利用现有注册与例外字段做校验，无新服务，但会收窄首批可接入应用集合。
 替代方案是坚持全部现有消费者同时上线，先逐项补齐客户端接收端、真实本地会话终止、
 长效 token/SSH key 等相应撤权边界及回归；复杂度高，涉及多个上游应用和长期维护补丁。
-两项都尚未作为新的范围决定实施。AGENTS.md 要求收窄验收范围或新增显著维护复杂度前确认。
+2026-11-03 用户已明确选择全部现有 OIDC Consumer 首批覆盖，接受上述高复杂度，继续补齐各应用撤权与会话适配。收窄首批的建议未采用；既有 Vikunja 例外不扩大。M5/R010 保持未完成，逐项记录真实会话结果，不能以 Nextcloud/门户子集替代全矩阵。
 
 
 最终完整镜像的五项密码回归已通过，详见配套改密计划及 `final-password-config.log`、
@@ -458,3 +460,493 @@ Vikunja 例外推广给其他应用，未擅自收窄范围，也未切换生产
 现有入口的 PostgreSQL 分支补标准 PERL5OPT 预加载，并在镜像中明确 libdbd-pg-perl 依赖；不修改上游或请求超时，不回退文件会话。冻结制品、原始私有证据、后续冷启动与重启结果统一记录在[邮件计划 §4.25](../../../../dev-docs/plans/mail-integration.md)，未通过前保持 developing。
 
 2026-10-26 邮件接入回归曾重开 M1a：首次请求加载 DBD::Pg 被 TIMEOUT 中断后，同一工作进程不能重新加载。自有入口的 PostgreSQL 分支通过标准 PERL5OPT 预加载，Dockerfile 显式声明 libdbd-pg-perl，未修改上游。固定源码 `73f4512f672a738026b507721779a36642c79be6`，运行镜像 `8f1b35d5b3bae149b4588191bb8f7ecfeff875526d70962a6fb2bc9be4da84f5`；它使用已固定 2.23.4 基础的自有运行层装配，未声称重跑完整发布构建。第 35 轮冷启动和第 37 轮显式重启后的真实门户 → Go → Roundcube 通过；重启后认证前实际父进程和两个工作进程均映射 Pg.so。原环境变量可见性检查不足及暂时路由 404 的未就绪尝试保留，完整证据/校验和见[邮件计划 §4.26](../../../../dev-docs/plans/mail-integration.md#426-完整退出补正与建号冲突查询2026-10-26实施中)。仅关闭原 R-001 启动回归，不扩大至事件、SAML、恢复或发布验收。
+
+
+## 2026-11-02 发布标准复核
+
+评审基线：`master` `6e6a777ed6e9765ad2aca4222851b7a5ed1dd4ac` 加本轮评审工作树，llng `2.23.4-r13`；目标为 manifest 既有范围的 release、linux/amd64 与 linux/arm64。
+
+当前结论：不通过完整发布评审，M2/M5/M6 保持实施中。LLNG-READY-R-001/004/005/007/009 的历史通过范围保留；Hook、双架构 hook bundle 和静态 Compose 本轮通过，不替代原生 Perl/真实 IAM 验收。
+
+LLNG-READY-R-002/003/010 的未覆盖 Consumer、R-006 的 SAML、R-008 的 SAML 过渡仍未闭合。门户/Nextcloud/Vikunja 的已通过 OIDC 结果和 Vikunja 的已确认后台退出例外继续有效，不能扩展给其他应用。首批应用范围及 Nextcloud state/IAM 故障退出边界仍按原计划等待范围决定；本轮未擅自缩小。下一步确定既有待决范围、固定正式候选，在隔离 Linux 上补适用矩阵与发布门禁；不重新要求独立恢复管理员。
+
+本轮未发布 bundle 的源码上下文 `sha256:492b374206c5dbb951287f91643f557d306af7a943b183c607e72dc290d26c62`，内容 `sha256:3c9c093511a8b82135244ca274645df5a39d64c9a03ad029cf4da3ed9a7dc80a`，tar SHA-256 `2a7e4cf21552a77cf86b157eea5b36190a0832f5c0a00f039023bcc62e76deb1`。由 `package-module --platform all` 生成；内容包含双平台 hook，不代表容器构建/运行验收。该输入基线不含随后本轮计划及链接整理。
+
+审查发现与后续顺序见[七模块发布评审](../../../../dev-docs/reviews/2026-11-02-seven-modules-release-readiness.md)。本轮原始日志、反例及包保存在 `/tmp/anas-release-review-20261102/`；它是本地临时证据，不是共享耐久归档。关键撤权及传密代码清单 `reviewed-source-sha256.json` 的 SHA-256 为 `e0dd189514427f3378318ccec68393c8c92a6656668a92203f90358f0955c8c2`。未执行本轮真实服务器 E2E，也未将历史通过自动计给当前候选。
+
+## 2026-11-02 双架构构建阻塞与确认
+
+实际官方 `2.23.4` manifest `sha256:f5286ec04f74ab91a17cb1b52ed23dea07a6b964dc027740889b579b0d9711b6` 是单 amd64 镜像，上游 Dockerfile 的 APT source 也固定 `arch=amd64`，无法满足 `.github/images.json` 的双架构目标。用户已确认保持双架构并补齐官方包构建；复杂度中，不新增服务。
+
+实现使用固定多架构 Debian manifest `sha256:f6b08b09a05725f9431502d3b5714f5c4576e82c1a84fa1debe0c24a7e0c3ec4`，八个官方架构无关包均固定 `2.23.4-1` 与独立 SHA-256。已在 finance 任务专属 GPG 目录验证 Release 签名，指纹 `986D22DD43D558F8144B14DA376D233B5AEB361B`；Packages.gz SHA-256 `892461f5ba8396d46e00aa83a1a80205198b971db8965bfca703928ce6cebd75` 与签名 Release 一致。构建及两架构真实启动尚未完成，M1a 因新构建基线待复验重开；历史版本/改密基线保留。
+
+
+### 2026-11-02 门户退出联调修复
+
+本轮门户 AUTHUX-R-003/007 原生验收重现了普通退出按 subject 连带撤销另一浏览器的门户会话。用户确认先修复 LLNG。门户改为登记会话 sid，重新认证父应用的目录安全撤销显式保持 subject 范围；不新增服务，不改变当前生产 IAM。真实 LLNG/Samba 联调 6/6 与四组 Perl、Hook Go 回归通过，含重新认证和禁用账号后目标会话撤销、另一用户保持有效。实现基线、失败历史和清理记录统一归根 [入口与退出计划](../../../../dev-docs/plans/auth-entry-and-signout.md) 的 2026-11-02 节。此记录只覆盖该缺陷，不替代本计划其余矩阵验收。
+
+构建基础层首轮因 Debian slim 尚无 CA 而无法连接 HTTPS 构建镜像，未放松 TLS/签名校验；已使用 Debian 签名 HTTP 仓库引导 CA 后恢复 HTTPS，第二轮已进入软件包安装。ARM 工具仅从固定官方 BuildKit v0.32.2 镜像提取，QEMU 10.2.3；任务独立 BuildKit socket `/run/anas-release-buildkit-1102.sock`，只连任务 containerd，namespace `anas-release-arm-build-1102`，未注册宿主 binfmt。ARM 冒烟已真实执行 `uname -m` 并导出 OCI，正式 LLNG ARM64 尚待完成，不能据此关闭 R-001。
+
+2026-11-02 amd64 官方包基础镜像及当前目录撤权增量正式构建通过，日志分别为 `/home/whl/anas-release-test-20261102/build-llng-packages-attempt2.log`、`build-llng-current.log`。Hook 当前本地测试通过；ARM 构建继续执行。实际 ANAS apply 的前三次前置失败分别为独立 Hook 环境未使用外部 GOPROXY、受管配置保护、临时 Git 元数据所有权；已通过支持的 config import 配置公开代理/依赖缓存并移出测试专用 Git 元数据，第四次正在运行。不能将这些环境修正记为实际登录已通过。
+
+ARM64 正式 Dockerfile 构建通过，导入测试 Docker 后 ID `sha256:cc3030c6c37b31ef1ddf6c0248e1e8872df0c7a9853eddf35fdd5629657d1ebe`。无网络 QEMU 运行实际输出 aarch64，Portal `2.23.4-1`、ARM64 Lasso `2.8.2-9+deb13u1`、DBD::Pg `3.18.0-1+b3`，原生 Perl runtime 加载成功。amd64 同镜像原生 Perl 五套、98 项通过（`llng-native-perl-amd64.log`）；ARM 同套正在执行。它们不替代实际 OIDC、Passkey、目录撤权和 SAML 提供能力的应用测试。
+
+ARM64 同套原生 Perl 五套、98 项已通过（148 秒，`llng-native-perl-arm64-attempt2.log`）；首次错误地把 shebang 脚本作为 QEMU 初始 ELF 入口，未获得测试结果，第二次显式以 `/usr/bin/perl /usr/bin/prove` 执行。未注册宿主 binfmt。实际 ANAS 第五次 apply 已到达容器启动，但 LLNG 未健康，自动补偿已停止候选，不能关闭 R-001；第六次加入仅本任务容器日志捕获以定位失败。
+
+第六次在激活前被 PostgreSQL 的 retained-data 保护拒绝：首次失败候选已留下 Resource，禁止新 Provider 候选直接接管未验证共享数据，未绕过该保护。对原冻结候选做最小诊断后定位实际 500：`AnasOIDC` 的非 root worker 无法读取 Hook 冻结后 root 0400 的 `account-policies.json`；主配置就绪并不代表门户能初始化。修复将策略通过既有 root 配置入口投影到原生 LLNG 参数，门户与 UID33 目录消费者均从该配置读取；主题 palette 同样在容器内安装为可读静态文件，冻结制品权限保持不变。Hook 回归通过，增加缺失/损坏策略拒绝的原生 Perl 回归；双架构正式修复候选正在重建。原失败工作区保留，后续用全新 workspace 验收，不将手工诊断启动记作 ANAS apply 通过。
+
+### 2026-11-03 当前修复候选与整栈复验
+
+策略修复的双架构正式构建均通过。ARM64 image config `sha256:4ce0208135eb0d7ac2f6ed5cd8af3c7c3a276f22783addf1ac9c2729624be948`，OCI manifest `sha256:cdf5306e924cd9297d5271c444f6788f8ea16bc520abcc36e21c2b9ff2fa6d69`。两架构原生 Perl 五套、105 项均通过，新增原生策略投影及缺失/损坏拒绝；日志 `llng-policy-perl-amd64-attempt2.log`、`llng-policy-perl-arm64.log`。ARM 构建重试使用原有 host network 参数复用已校验基础层；没有重复安装依赖或更改宿主 binfmt。
+
+全新 `/data/anas-release-llng-1102b` 的 LLNG 主服务及 UID33 目录消费者真实健康，已消除策略文件权限导致的 500；其后的 Nextcloud 官方应用元数据在 120 秒内多次未下载完整，原生健康窗口耗尽并进入候选补偿。驱动 2400 秒超时发生在补偿期间，失败数据和冻结候选 `20261102T151833Z-70d2b4a2` 保留，未提升发布状态。新轮 `/data/anas-release-llng-1102c` 预置固定官方公开应用代码到经过核对的 custom_apps 挂载目录，再走正式 apply；未复制旧配置、数据库或秘密。
+
+本机临时测试密码下载被自动审批拒绝后，已改为 finance 内的 Node/Playwright 驱动和仅监听任务网络命名空间回环地址的浏览器服务；密码没有导出。工具只读复用 finance 缓存的 Chromium/Node 镜像并覆盖入口，不启动其中的应用。官方 Node 22.14.0 Linux 归档 SHA-256 `69b09dba5c8dcb05c4e4273a4340db1005abeafe3927efda2bc5b249e80437ec`；回环浏览器冒烟通过，证据 `browser-evidence/smoke.json`。它不代替 OIDC、SAML 提供能力或当前应用会话验收。
+
+当前 stdin 配置入口的 amd64 正式候选 `sha256:6ec30da55a6a2469009a0cadd61197d0bca75ba6bb6dee37df9ea94a9724fc4e`，实际 stdin/OS argv/错误输出边界检查通过，原生五组 105 项回归通过。Nextcloud 修复候选 `sha256:b293fe5eddc06440c3657ad9f4701264d39344565f76f3eee93520a3502a6c63` 与当前门户 `sha256:ac94662ed9b24525b40cb3c4b8438ae805065d5209c4cf4eda378f1fd3f4445b` 一同进入 d 新装。结果 `/home/whl/anas-release-test-20261102/release-input-checks.json`。Perl 首次驱动没有可写临时目录，journal/watch 未执行；补测试容器 tmpfs 后全部通过，不修改产品文件系统权限。
+
+d 候选 `20261102T172151Z-4b30d3a1` 首次启动在前置 Samba 健康检查失败，未到 LLNG/Nextcloud；原始报告 `llng-freshd-apply.json`、`llng-freshd-attempt1-result.json` 保留。该隔离 Samba 的八项真实探针及健康随后重启通过，当前主机负载约 16。直接 `apply --deployment` 因该失败制品不是 ready 而拒绝（`deployment_not_ready`）；没有改状态或绕过保护，改走同一测试 workspace 的正常配置 apply 重试。第一次冷启动失败和后续重试分别记录，不能以诊断重启代替全新安装通过。
+
+### 全部 OIDC Consumer 适配顺序（2026-11-03）
+
+用户已确认全部现有 OIDC Consumer 首批覆盖以及高复杂度。当前集合为 user_portal、Nextcloud、Immich、Vikunja、MeshCentral、Forgejo、NetBird、oauth2_proxy、mail、bookkeeping；不因部分仍 developing 而悄然移出矩阵。逐组合验证稳定 anchor、准入、管理员角色、普通退出的会话隔离、目录撤权和实际旧凭据；Vikunja 只沿用既有的应用旧会话后台退出例外。
+
+- [ ] user_portal、Nextcloud：完成当前正式镜像与退出扩展的真实回归，保留首次新装失败。
+- [ ] Immich：增加协商的 CAEP 策略事件，并验证中央会话结束后旧 key/share 的实际撤权、原截止时间重试及新凭据保留。
+- [ ] MeshCentral、Forgejo：补原生会话接收端及目录同步/权限收敛，不用前置登录页替代旧 Cookie 和已建立连接的断言。
+- [ ] NetBird：修正 anchor 的公开 API 投影，补真实角色与 Dashboard/peer/长期凭据的撤权边界，再移除拒绝注册守卫。
+- [ ] oauth2_proxy：补网关旧 Cookie 的可持久撤销与本地优先退出，验证受保护服务访问及未受影响会话。
+- [ ] mail、bookkeeping：在本轮 LLNG 基线上复验现有标准接收端、目录身份和真实会话，既有其他 Provider 结果不自动继承。
+- [ ] Vikunja：复验本轮准入、原生 RP 退出与明确记录的后台限制。
+
+CAEP 候选复用原生签名和既有 dirwatch 私有存储，新增最小接收对象引用及两项历史策略标志；没有新增服务或目录授权来源。需要该引用是因为 API key/分享可在中央会话与 refresh token 全部消失后继续存在。先持久保存通知，再推进版本；原截止时间不得因重试或重启移动。当前 Hook 回归通过，原生 Perl/真实 LLNG→Immich 链路仍在验证；源码单测输入增量18 SHA-256 `41ae468afff03e9847a7a581bdede816e5f18f28da043854b35fc4f39e1aef81` 与随后 Request 替身修正分开保留。它没有替换正在新装的正式候选源码，不据此宣称已交付 CAEP。
+
+CAEP 合成回归最终六组、132 项通过，原始证据 `/home/whl/anas-release-test-20261102/llng-caep-perl-amd64-1793642648075874096.log` 和 `llng-caep-perl-amd64-result.json`。首轮 Request 替身未实现 sessionInfo、后续驱动超时及旧结果未覆盖的状态均保留在私有驱动日志；流式证据保存后捕获到真实失败：JSON 校验改变标量表现，造成不变策略仍推进版本。修正为按两个布尔标志比较后通过。此结果验证公开合成状态、目标/截止时间/响应负例和队列重启，不验证真实签名接收端或应用旧 key/share；旧实现反例和完整真实链仍待收口。新增 `LLNG-READY-T-009` 及原生入口，追溯门禁补识别 Perl `.t`，相关 catalog 单元测试通过。
+
+d 的常规 apply 第二次仍未完成 Samba 健康阶段。最后五次健康探针含四次快速退出 1、一次超过 30 秒，不能仅凭主机负载将全部失败归因于性能。诊断重启补齐三项原生探针后全部 11 项及健康通过，未改产品健康条件。下一轮 e 全新 workspace 先在 finance 从同一源码以固定 Go 1.26.10、CGO=0 构建八个 Hook（并发 2、512MiB Go 内存预算），记录源码和二进制摘要，再通过既有 prebuilt Hook 路径新装；编译阶段先停止 d 自有测试容器，避免该阶段与服务运行叠加。未将此测试编排改成产品新增服务，也未覆盖 HOME、放宽健康条件或清理生产数据。当前 e 尚未验收通过。
+
+e 的八个静态 Hook 构建完成，基线 `/home/whl/anas-release-test-20261102/freshe-prebuilt-hook-baseline.json`，SHA-256 `c2df9ad2a0394a8090f573e7fdd0160c5619c2753c0a6658ba73baeda0e3fd87`。e 再次在 Samba 健康阶段失败，未验收通过。后续冷启动诊断发现夹具新建 var 的 `0700` 与真实 e 的 `0755` 不同，先修正诊断权限；最终确认更直接的网络夹具错误：配置声明的 `10.253.42.240`、`10.253.42.239` 在任务命名空间中不存在，而 Samba 原生 DNS 发布连接该声明 RPC 地址。仅在已验证的 dummy enp3s0 增加这两个地址、使用 noprefixroute 保持主路由表不变后，RPC 可达、原生 DNS 脚本和原健康检查均退出 0。证据 `fixture-network-addresses.json`；没有放宽健康窗口或修改生产网络。f 全新 `/data/anas-release-llng-1102f` 增加“声明地址已存在”的前置检查，复用上述静态 Hook，当前 Samba、anchor worker、PostgreSQL、LLNG 主服务已实际健康，其余新装/浏览器矩阵仍待完成。
+
+旧撤权实现反例已检出无中央 grant 时的投递遗漏，证据 `llng-caep-counterexample-1793643640090073136.log` 与 `llng-caep-counterexample-result.json`，不以测试通过替代应用 E2E。CAEP 独立正式 amd64 镜像首版 `sha256:2437b40a46e7aba849d85817bfe5121a992a96b387dae0fb9f94518bdeb46d9f` 虽通过 132 项 root Perl 测试，UID33 实际加载失败：COPY 将两个新命名空间父目录也设为 0644，缺少遍历权限。显式修正为 0755，并把 UID33 加载加入原生入口后重建 `sha256:409c70047d4ddbdd58b40eceaa836c882847482db69a48b83d1117e3b0d21f04`；修正版正在回归，原负例保留。源码增量19 SHA-256 `505373f045c598fc14dd198f7b42c2b10730996e1c720107e051e452c6bfdbc1`，增量20 `79711a227f6162d029035752cbf9dc667f8f8177cb2b079016de8b0f272c3143`。这些使用独立 caep-test 标签，未替换 f 的原生退出验收镜像；真实 CAEP、ARM64 和全 Consumer 矩阵继续未完成。
+
+修正版 `409c7004…` 已完成 UID33 真实加载及原生六组 132 项回归，`llng-caep-formal-amd64-result.json` 两项均为 true，证据 `llng-caep-formal-perl-1793647222695914532.log`。f 新装的 Nextcloud 主服务、push 和 Redis 随后均实际 healthy，原生 LDAP 测试有效；完整 apply 和浏览器退出/故障矩阵尚未结束，仍不计为整栈验收通过。
+
+新增 `LLNG-READY-T-010`：固定 crewjam SP 协议夹具验证真实 SAML 签名、issuer/受众/请求关联、永久 anchor、改名、直接/嵌套/APP_all/Admins，以及无准入、缺 anchor、断言篡改。仅准备测试源码，实际结果待执行；注册/目录变更只作用于 finance 假域，结束恢复并移除本夹具 SSO，不将应用侧 SAML/SLO 后置误写成已验收。配置字段依据 [LLNG 官方 SAML IdP 文档](https://www.lemonldap-ng.org/documentation/2.0/idpsaml.html) 与当前固定源码。
+
+f 完整 `apply` 已成功（`llng-freshf-result.json` passed=true、returncode=0），Samba/anchor、PG、LLNG/dirwatch、Nextcloud/Redis/push、门户原生健康。第一个浏览器驱动在门户原生健康到达前提前断言失败；第二个已补等待。门户补测最初额外进入 mount namespace，导致其中的 netns 路径仍是创建 bind 前的普通文件，守卫拒绝；改为只进入任务 netns，不放宽守卫。当前应用浏览器首轮遇到入口 TCP/TLS 超时，尚在区分发布端口与应用故障，不能关闭 R-003/010。
+
+探针实现复核发现健康入口在早退出前用编译期 use 加载完整 Portal，周期性健康检查因此也会初始化大型依赖。改为健康分支之后 runtime require，不改变 pending/360 秒判据；新增健康、pending、过期、缺失和损坏五个原生 fork 回归，并用禁止加载 Portal 的反例验证。源码增量24 SHA-256 `cf30c485208937a3e823fe19913195721d5cab57aa76be84d66bec046862c79b`，独立标签 `r13-caep-health-test` 正在构建，未替换 f。这是可观察的多余加载，不能据此把主机全部负载或路由丢失直接归因于它。
+
+浏览器 b 首轮还发现测试写死 cloud，而 f 实际原生登记为 nc，已停止错误域名的测试并保留日志。修正为显式假域 origin 后以 c 回归；公开增量23 SHA-256 `0645a7d8579323e6faf022647303b0d3a52f80fddd4a445e3264645768dc7f28`。匿名 TCP/TLS 探针及边缘固定路径日志表明曾有连接超时和无路由 404，原生 LLNG discovery 与 Nextcloud status 均 200；实际用户矩阵未通过前保持未完成。
+
+网关适配候选已接入现有 bootstrap：标准后台通知验证、sid 隔离、协商 CAEP 的原截止时间、持久摘要撤权、本地优先及一次性回跳；新增依赖仅为仓库已使用的 `go-oidc v3.21.0`，没有新服务。Hook 与 bootstrap（含真实 RSA/JWKS）回归通过；Cookie 归一化参照固定 7.15.3 原生加载器，并覆盖分片/重复/多余分片绕过反例。尚未构建或在 LLNG 中验收，不能勾选该 Consumer。
+
+f 新装成功后持续运行出现 Samba/anchor、LLNG/dirwatch、NC、门户和边缘健康失败，c 浏览器没有建立实际登录，不通过。已停止本任务浏览器验收及排队 SAML，通过正式 CLI 停栈中，保留数据；健康探针反例第一次因 docker run 120 秒超时而未执行，不能把非零码当成有效反例。后续驱动只在正式停栈完成后构建，反例必须同时有 5 项 TAP 及指定旧实现失败。
+
+f 已正式 stop 成功，`llng-f-stop-result.json` passed=true/returncode=0。停栈后健康修正版正式 amd64 构建及 UID33/七组137项回归通过，image `sha256:df3c2e5deff50ea0cb9397026fdbfd0496c0388777f4674fecca0c421da063f9`；旧镜像反例完成5项且指定第一项失败，`llng-health-formal-amd64-result.json` passed=true。使用独立源码副本 `prebuilt-source-fhealth-1103`、仅重建 LLNG Hook，保留 f 的其他七个 Hook 和旧镜像 `anas-local/release-f-before-health-1103:llng`，正常 apply 复验中；后续三套浏览器顺序等待本轮结果。
+
+网关新增 `LLNG-READY-T-011`，统一入口 `oauth2-proxy-revocation-unit.sh` 的 Hook 与 bootstrap 回归通过；同时验证 sid/sub 双条件绑定。公开合成反例均检出：按原 Cookie 列表摘要可被分片变化绕过，以及移除 bridge 撤权检查会返回202而非401。证据在本机 `/tmp/anas-release-fixes-20261102/gateway-counterexamples/result.json`；不是实际 LLNG/浏览器验收。源码增量25（21公开文件）SHA-256 `8c1b64d3986990c04db445c2f5c717086e91c6cd64550651fe5d65dae223c107`，尚未远端构建。模块文档已从仅含本模块输入的暂存树运行原生成器同步，未手改生成区；当前全仓库文档门禁另因并行邮件工作缺 `mail.access_limits` 用途及未登记的 `MAILACCESS-T-011` 暂时失败，未当成已通过。
+
+
+### 2026-11-03 HTTP 原生会话补验与网关候选
+
+fhealth 的正常 apply 已通过，`llng-fhealth-result.json` passed=true、returncode=0，使用上节 `df3c2e5d…` 镜像和独立 `prebuilt-source-fhealth-1103`；没有沿用失败浏览器驱动的结论。finance 浏览器占用期间曾出现换页和入口超时，停止该任务浏览器后四项匿名 TLS 探针均返回 200；这只能证明当时可达，不能单独证明全部延迟的原因。
+
+以 finance 内标准 HTTP 客户端访问真实 LLNG 密码表单、Samba 账号、OIDC 回调和 Nextcloud 用户 API，`nextcloud-http-native-single-result.json` 两方向的真实登录及旧 Cookie 拒绝通过。随后 `nextcloud-http-native-full3-result.json` 四项通过：每个方向建立三个真实会话（两个同用户、一个其他用户），应用/Provider 退出后目标旧 Cookie 返回 401，两个独立会话仍为 200，应用退出实际发送 state。首两轮超时及单会话诊断单独保留；full3 只提高诊断客户端等待时间，没有改变产品超时或健康条件。此为 LLNG-READY-R-003/010 的协议及原生会话证据，不替代尚未通过的浏览器、故障/state、目录事件、全 Consumer 和 SAML 矩阵。
+
+这些私有结果与脚本位于 `/home/whl/anas-release-test-20261102/`，Cookie、口令与完整重定向只留 finance。故障/state 补验首轮因诊断脚本深复制 CookieJar 内部锁而失败，在暂停 IAM 前即退出；改为 Cookie 列表快照后重跑，尚未据此关闭条目。本机浏览器所需四个假域账号临时凭据出站仍等待用户明确授权，不导出管理凭据或远端浏览器控制端点。
+
+网关公开源码增量27（22文件）SHA-256 `e5d17fc16474520f6093d54489a57996c7efc49fbcf402566696efdca74f5390` 已上传至 finance 的 `gateway-source-1103`。在已有候选上补齐固定上游 7.15.3 的 Cookie HMAC 校验、每 Cookie 单一退出 flow、未知 Cookie 的刷新别名拒绝和 HTTPS JWKS 限制；Hook/bootstrap 测试及 vet 通过，T-011 实现摘要已按已审阅测试更新。构建工具缓存实际为 Go 1.26.10；基础镜像拉取仍未成功，不把合成测试算作网关原生退出或受保护服务验收。
+
+
+MeshCentral 当前只完成独立的已观察缺陷修复：固定 npm 1.2.4 归档 SHA-256 `a17691328be8312ab8fbe23cd58d741e6a86291de9da88bd27bab8618d5fb3ba`（先核验 npm SHA-512 integrity），其登录回调逐用户改写共享退出端点，并记录 TokenSet、完整配置和退出 URL。新增固定源码保护补丁保留 discovery 端点并移除这些日志；实际完整公开源码的补丁/语法/重复及漂移拒绝检查通过，既有密码保护和新双登录反例合计 6/6 通过，新增 T-012。源码与原反例保存在本机 `/tmp/anas-release-fixes-20261102/meshcentral-upstream-1.2.4/`。尚未构建或实现完整 state/后台通知/连接撤权，MeshCentral 不计为通过。
+
+网关 amd64 正式构建通过，`gateway-formal-amd64-build-result.json`：image `sha256:63bd4577ad7754084461abf2e87c6a730b2d2d3292f68bc5583f60110baa92dc`，bootstrap 工具链 Go 1.26.10，基础层为官方 Quay 7.15.3 `sha256:10a1165743a192e1940b4708fb9647027185ce11a681a1c5519b442ff7f1f561`；其原生上游二进制报告 Go 1.26.4，二者不混写。GHCR 拉取 EOF、公开代理失败后改官方源成功。原生启动诊断前两轮因驱动假定不存在的 NC bundle 变量/后缀而提前失败，第三轮精确 issuer 与 binding 不同而 discovery 拒绝；用实际 binding 后，真实上游 readiness 通过，bootstrap 的四种 UID 均为65532，后续子进程枚举误只读主线程而失败。修正为汇总本进程各线程 children 后继续；这些失败不作为降权或完整网关验收通过。
+
+
+`gateway-native-bootstrap-e-result.json` 四项通过：正式镜像真实上游 readiness、bootstrap 与原生 oauth2-proxy 两进程 real/effective/saved/fs UID 全为65532、从任务 Traefik 精确受信 peer 发起合成原生格式签名 Cookie 的退出导致持久写入、0700目录/0600文件且属65532。最后一项使用合成 envelope 验证真实容器私有写入，不声称已完成原生 OIDC 用户登录、旧真实 Cookie 或业务保护路由验收；测试容器已按任务标签守卫停止。后续 Nextcloud 重试与构建顺序执行。全仓库需求覆盖校验及两项索引状态检查通过，但 `docs:check-requirements` 中用例目录仍被并行邮件条目阻塞；不能把整个门禁记通过。
+
+
+Nextcloud 故障/state 真实协议补验 `nextcloud-http-boundaries-f-result.json` 全部13项通过：IAM暂停时先撤本地会话且另一用户保持、flow Cookie 的 Secure/HttpOnly/Lax/路径和300秒期限、错误state/跨浏览器/篡改拒绝、IAM恢复后经原生确认表单返回并消费一次性状态、状态重放拒绝、旧中央 Cookie 不再认证、延迟旧回调不撤销新登录。旧Cookie与state重放分别为401/403，新登录上的旧回调为409，真实新会话仍200。
+
+保留 a—e 失败记录：a为诊断脚本 CookieJar 锁复制，c构建并行期间登录未建立；b/d把旧Cookie探针的 Set-Cookie 写回待完成退出的浏览器，导致其flow会话被测试改换；隔离重放客户端后e已进入IAM原生确认页，尚未自动完成回跳。固定2.23.4公开源码及模板证实：无保留ID Token hint的重试需要真实确认，f提交原生表单后通过。本轮修正同一 Playwright 用例的独立重放请求和确认按钮流程，未放宽产品state、Cookie或超时。它仍是协议/原生会话补充，不将未完成的浏览器整体、目录事件和全应用矩阵记为通过。
+
+SAML协议驱动首轮在错误的 `/opt/anas/configure-stdin.pl` 路径提前失败；b改为镜像实际的 `/usr/local/bin/anas-llng-configure-stdin` 后配置成功，但首次真实登录尚未捕获响应断言，因此失败。两轮目录恢复、两项消费者恢复均核对；首轮残留夹具备份在验证所有组成员/anchor/临时组已恢复并归档至finance私有证据后清理。b的独立清理阶段全部通过（`llng-saml-http-f-b-driver-result.json` cleanup_passed=true）。c继续按原生确认/传输表单验证，不关闭R-006。
+
+
+Nextcloud 目录补验未通过：`nextcloud-http-directory-b-result.json` 建立三个真实会话成功，随后独立状态探针60秒超时，未取得两个旧应用Cookie及新授权最终断言。另一份只读状态采样当时为producer seq34、consumer cursor33/pending1、目标SSO0、Nextcloud待确认1、另一用户SSO1。只能确认中央目标会话已清除，不能确认应用通知已完成。finally恢复启用无报错；原生投递一次重试诊断继续保持pending/游标，不手工清队列。本轮不会以该结果关闭R-002/003。首个目录脚本因独立诊断未带Docker调用函数而在任何目录修改前NameError，已另记失败。
+
+SAML c/d依次仍未取得首个签名断言，driver均cleanup_passed=true；d页面为无表单HTML且未识别到标准redirect模板，尚不能区分客户端缺少浏览器执行还是原生协议失败。后续需真实浏览器或在不放宽签名/准入判据下识别原生响应，不将这些轮次计为R-006通过。
+
+公开增量28（20源码/测试/文档文件）SHA-256 `71e53a16d9659db75ec760c5501b5f35827898fedaae84d70ea9a2d8e3f4a0a0` 已校验至finance独立 `release-source-increment28`。它不覆盖 fhealth 冻结源码；包含 Immich 28项已通过的harness传密回归和新NC客户端测试修正。LLNG用例文档从只含该主题及55个依赖公开输入的暂存树运行原生成器后复制回，12个active case验证通过；全仓库门禁仍另行检查，当前仅并行邮件 `MAILACCESS-T-016` 摘要未收敛，未改动该测试或摘要。
+
+
+MeshCentral 新增持久状态候选 `oidc-state.js`，暂未接入或放进镜像：六项合成测试通过（T-013），覆盖原生会话/SID/subject隔离、跨重启、原小数截止时间与新授权、一次性浏览器绑定flow、原子写失败/损坏/替换拒绝，私有文件仅存摘要。主动移除SID检查与截止时间检查的反例均返回非零，原始证据 `/tmp/anas-release-fixes-20261102/mesh-state-counterexamples/result.json`。此结果不替代通知验签、原生Cookie/中继及连接撤销，仍需完成同进程适配及双Provider原生矩阵。
+
+SAML单浏览器e仍在首个case未收到断言，cleanup_passed=true。已安全提取先前HTTP页面的原生数字错误码51（PE_SAML_SSO_ERROR），因此不能继续单纯归为非浏览器传输限制。固定运行库常量确认provider-not-found为-201，signature-not-found为101；公开metadata不要求AuthnRequest签名，未放宽验证或改变签名策略。下一轮在注册期间直接以UID33核对原生SP规则/Lasso注册，再决定修复点。为该Provider-only测试已停止本任务NC/门户共6个容器，保留其数据/镜像；标准协议SP由浏览器拦截ACS提供，不将这次资源编排称作Nextcloud SAML接入验收。
+
+
+### 2026-11-03 SAML 协议补验与 MeshCentral 会话候选
+
+`llng-saml-http-f-r-driver-result.json` passed=true、returncode=0、cleanup_passed=true；原生正式 LLNG 镜像仍为 `df3c2e5d…`。`browser-evidence/saml-http-f-r/result.json` 10项通过：metadata、实际密码/目录认证、真实签名/issuer/audience/request关联/永久anchor、直接/改名/嵌套/APP_all/Admins角色、断言篡改拒绝；无准入为原生84（PE_UNAUTHORIZEDPARTNER），缺anchor为41（PE_SESSIONNOTGRANTED），均没有成功断言。原始断言、口令、HTML和日志只留finance。该结果先计为R-006协议证据，浏览器仍待跑；应用SAML/SLO没有纳入或宣称通过。
+
+保留g—p失败及o诊断记录。固定crewjam夹具用`encoding/xml`生成空NameID/可选索引，Lasso返回443；改用库原生Redirect序列化和明确persistent格式后原生解析返回0，新增wire回归及旧HEAD实现反例，`saml-wire-counterexample-1103/result.json`准确检出指定测试失败。公开源码增量29（4文件）SHA-256 `aca3a0c155a1397a78ea6a6e134b9b11868a07643e4b3e5117de52ff7e5d174d`、增量30（4文件）`31346690746ae61189758e56c649ffbf58649935dd9b0fa9afba823a3d460f08`分开保存。
+
+后续94错误来自测试所需anasRole，原生独立初始化的宏存在并可正确计算user/admin。测试SP改用原生per-SP角色宏；正确刷新实际UID33的FastCGI子工作者后可签发。早先root执行signal因容器未授CAP_KILL实际没有发出，驱动误只检查目标数量；已改为同UID并核对实际发出数量，不增加容器权限。o的临时同版FastCGI诊断已恢复Nginx，后续按独有PID/进程名/UID33停止成功，`followup-cleanup-owner-uid-result.json`返回0；其原驱动清理失败记录不覆盖。p的负例驱动只认CSS或错误的数字集合，原生94/84/41均未被豁免；r采用固定版本常量后完整通过。
+
+MeshCentral r10候选现已接入原生登录、Cookie解密检查、控制/中继及连接关闭；新增固定`jose 6.2.4`验证签名，没有增加服务。私有摘要保存SID/subject、策略原截止时间和一次性浏览器绑定state；文件原子写失败/损坏拒绝确认。21项Node函数/文件系统/真实RSA与EC测试、Hook测试通过，固定完整npm源码的五文件补丁和语法检查通过。正式镜像、两Provider原生Cookie/设备中继与双架构均未执行，不据此关闭R-003/010或Root LOGOUT-R-019/020/033/034。
+
+本轮需求覆盖和两个索引检查曾全部通过；最新全用例门禁另被并行邮件新`MAILACCESS-T-017`尚未登记阻塞。LLNG独立输入暂存树14个active case已生成验证，未改动邮件用例。
+
+### 2026-11-03 新注册候选、正式镜像与原生会话补验
+
+原 SAML 正式镜像 `df3c2e5d…` 上，`llng-saml-browser-f-s-driver-result.json` passed/cleanup_passed 均 true，原生浏览器8项通过。HTTP原始私有证据归档为 finance `/home/whl/anas-release-test-20261102/archives/20261103-saml-http-r.tar.gz`（62189 bytes，SHA-256 `737630493486421d4099dc0f0b84bf0ad44e9edf7df51324239492b01a6b6684`）；浏览器为同目录 `20261103-saml-browser-s.tar.gz`（29386 bytes，SHA-256 `cf30b060d9517c1f623b214485a339d84dc3ba4b8180e9bf2edb819f435541db`）。两者仅保留于finance，不导出凭据、断言或控制端点。
+
+发现通用SAML注册循环把源会话字段与输出属性名颠倒，并把角色宏只放在全局。候选修正为原生 `source -> required;name;;` 与每SP角色宏；Linux实际Bash循环测试通过，字段颠倒和退回全局宏的两个反例均准确失败。正式amd64候选 `sha256:95e820b07ba573694e63755936f0cdf04281c28146cec8b8bf4f7e8f952ec178` 的七组137项原生Perl测试通过；产品注册脚本SHA-256 `695d081ac5aa91b6f7fd2c3e59b7f486764a7abd52f458ee69f1499a53f0529d`。公开增量33（6文件、38071 bytes）SHA-256 `fce1fb53e71168056c7017e2eee2d8009153b6c1a34b3c63c8378c123ef1138f`。但原生别名复验u首项失败：原生107 / Lasso -201，SP未在实际运行查找中注册；cleanup_passed=true。不能凭单元测试关闭该修复，后续核对注册及缓存生效路径。
+
+MeshCentral正式amd64测试镜像 `sha256:bc87d65f4054f466ee5add3ba89c3d7006b5dcc83fe6903178ae00f80d8fced6` 构建及镜像内21项测试通过，实际Node24.17.0、jose6.2.4、MeshCentral1.2.4。基础镜像 `sha256:cd40bdda9615bc57bddfa8791877608b1b48b5dab3bef85d98a3bf6f162a50c8`；官方GHCR及首个镜像失败记录保留，后用NJU公开GHCR缓存。源码增量31（41文件、84031 bytes）SHA-256 `600e96e3f9a6c3d9f6cb4cdc844294052f3efc6ce9f1a09b0a3450ac7242271e`，增量32（1文件、1536 bytes）SHA-256 `3ec38080abd7168e57773e17dfe1f27c3e5aa8c05ebaeb07299e7197b3439cef` 固定jose解析位置。
+
+f隔离工作区先以已锁定旧源码正常config import，再以新源码 `apply --update-lock` 返回0。初次错误外部配置/锁摘要的失败记录保留。c驱动过早要求MeshCentral从starting变healthy而断言失败；后续d实测LLNG与MeshCentral均healthy且精确镜像匹配，保留c失败不覆写。Nextcloud五个服务当时已停止，仅运行中的Portal另行停止，未声称整个应用栈健康。两份新镜像仍待原生会话/双架构完整矩阵。
+
+MeshCentral源码保留正式revision9；r10只存在于finance隔离测试副本和测试镜像，正式revision由image-release计算。原生测试a在复制公开ws依赖前因固定库路径错误退出，未调整目录；b修正到固定完整上游库路径后重跑。测试建立真实OIDC Cookie、原生控制认证及中继数据传输，再验收旧凭据/连接关闭和独立会话保留；尚无通过结论，不关闭LOGOUT-R-019/020/033/034。LLNG用例目录现含15个active项，T-015是实际Bash别名/角色循环回归；全仓库门禁继续独立执行。
+
+
+SAML别名v复验已通过：`llng-saml-alias-f-v-driver-result.json` passed=true/returncode=0/cleanup_passed=true，实际新正式镜像95e820b0与镜像内注册脚本695d081a匹配。使用产品的实际Bash属性循环生成 `identity_anchor`、`anas_role`、`account_name`、`group_names`，原生签名断言10项通过，含改名、嵌套、APP_all、管理员、缺准入/anchor和篡改。注册文件4字段/每SP宏与新建UID33原生Portal的SP查找、规则和Lasso加载均为真；v增加原生初始化后通过，u失败仍保留，不将新建进程的结果扩展为所有长期运行进程刷新均已证明。测试运行时CLI force写入同一cfgNum1，正式启动先完成配置再启动Portal；后续动态配置刷新需要独立核实。v私有证据归档 `archives/20261103-saml-alias-v.tar.gz`（43537 bytes，SHA-256 `9f20d21d330d340f333d96551301584e8056592e7250dcd1407ab65f52cc6f42`），仅finance保存。
+
+MeshCentral原生b/c/d/e失败记录继续保留，目录清理通过：b的CookieJar域与属性大小写断言未规范化，c未跟随实际HTML meta跳转，d解析器结束标签误引用未定义变量；e已收到完整MeshCentral主页，但控制连接未建立，尚不能算原生会话通过。f修正Node22 `lookup({all:true})`回调格式并记录原生控制结果（敏感值只留finance），继续双向退出矩阵。上述修正均为测试客户端，不据此宣称产品缺陷已修复或验收完成。
+
+最新文档状态与Module生成检查通过；`docs:check-requirements` 的需求归属通过，用例目录部分被并行邮件T-010/T-017摘要变化及本任务MCO-T-001新增CRLF测试摘要阻塞。已审阅后仅更新本任务MCO摘要并用原生成器重建其独立目录，未改邮件摘要。
+
+
+### 2026-11-03 MeshCentral 真实控制/中继与目录补验
+
+`mesh-native-f-i-result.json` passed=true、cleanup_passed=true，4项通过，仍为正式测试镜像bc87d65f、LLNG95e820b0：每个退出方向建立三个实际OIDC会话（两个同用户SID、一个其他用户），核对native userid与anchor及普通角色；HTTPS客户端验证内部CA，两个原生签名Cookie具备Secure/HttpOnly/Lax。通过真正控制协议请求原生控制/中继凭据，三个原生中继配对均传输随机负载。应用/Provider退出后，目标控制和中继全部关闭，两个独立会话保持；原浏览器Cookie、控制及中继凭据均收到明确noauth或关闭帧，未把网络错误和超时算作拒绝。退出后重放阶段耗时分别约1.736/1.624秒，不代表目录传播耗时。私有证据 `archives/20261103-mesh-native-i.tar.gz`（561633 bytes，SHA-256 `85c786c8281a26dfa2485c6b62251ad6f04bcdfc8bb75c12fab216369a170a57`）。
+
+保留g/h失败：g的旧中继已进入关闭握手但TCP未完结，驱动误按closed标记认作可用；h等待原生拒绝之后的TCP关闭发生超时。i直接识别原生拒绝消息和实际WebSocket关闭帧，要求每类均有明确拒绝，不仅检查userinfo缺失。这是测试客户端修正，产品候选未在这些重试中改变。Native中继必须一端真实浏览器控制凭据、另一端原生中继凭据；早期两端均rauth的配对不符合上游协议，未记通过。
+
+`mesh-directory-f-b-result.json` passed=true、cleanup_passed=true，7项通过：真实三会话/中继；禁用后10.187秒内两组目标控制及中继关闭且另一用户保持；三类原凭据拒绝；新密码登录明确原生错误5；重新启用只允许新grant，旧凭据不复活；重启后两个被撤权控制凭据仍noauth/关闭帧，未受影响和新授权的两个控制凭据仍实际认证；Admins移除关闭旧管理员控制/中继，新授权不再为siteadmin，其他用户保持（该完整角色步骤23.123秒，含新登录）。原生浏览器签名key会在上游重启时轮换，因此重启持久性使用保存在数据库密钥下的原生控制凭据作正负对照，没有用全体浏览器Cookie一起失效冒充持久撤权。a原生目录前五项通过后重启连接未得到明确拒绝，单独保留且cleanup=true；b补握手/关闭/错误分类后实际取得上述明确noauth/关闭帧，无网络错误豁免。
+
+本轮仍未完成MeshCentral的应用组撤销、锁定/删除、实际设备Agent、退出state/IAM故障边界、Casdoor及ARM64矩阵；不关闭全部Consumer或双向退出里程碑。完整可执行native双向退出客户端正在纳入T-016及公开源码增量，不能把函数单测替代这些原生结果。所有Cookie、令牌、目录快照与原始日志只留finance。
+
+
+目录b证据归档同一finance目录 `archives/20261103-mesh-directory-b.tar.gz`（837838 bytes，SHA-256 `7343b0539e4d187ed6fea2303140fe227d274eb2542c07120f6039421a1f0ab2`）。新增完整T-016公开Python/Node/LDAPS夹具，不依赖下载私有测试口令到本机；待按该跟踪源码入口再跑一次，避免只留下临时驱动通过结论。
+
+### 2026-11-03 MeshCentral 跟踪入口与退出边界补验
+
+上述 T-016 跟踪源码入口已实际重跑，`mesh-native-tracked-1103-result.json`
+为 passed=true、cleanup_passed=true，4 项双向退出检查通过。公开源码增量34为
+7 文件/75275 字节，SHA-256
+`36e079d246e3f91fd53254c729b871dd8a80c4f8805728f1d7006ee0b0e1e057`。
+私有归档 `archives/20261103-mesh-native-tracked.tar.gz`（561705 字节，SHA-256
+`71d1403c791d72099cccdba67024e6c0bbefbb40258025ec073d997076152140`），
+仍只保存在 finance 本任务目录。
+
+`mesh-boundaries-f-a-result.json` 为 passed=true、cleanup_passed=true，14 项通过，
+基线仍为 LLNG `95e820b0…` / MeshCentral `bc87d65f…`。IAM 实际暂停时应用先结束
+本地会话并拒绝旧浏览器、控制及中继凭据，独立用户保持；错误 state、跨浏览器和篡改
+拒绝；IAM 恢复后经原生确认完成中央退出，一次性回跳被消费且重放拒绝。延迟旧回调
+返回409，重新登录的实际控制会话仍有效；等待301秒后强制重放原签名 Cookie，服务端
+仍拒绝过期 flow。私有归档 `archives/20261103-mesh-boundaries-a.tar.gz`
+（570683 字节，SHA-256
+`1e7d30e20e12ec536898359649bdfa6ba8d8ca83f304e60ef4852408b6fe8ea1`）。
+
+这些结果补齐本轮该应用的 LLNG 退出 state/IAM 故障边界，不关闭 R-003/R-010：
+应用组撤销、锁定/删除、实际设备 Agent、Casdoor 和当前双架构矩阵仍待执行。
+
+### 2026-11-03 门户与 Nextcloud 顺序复测（进行中）
+
+门户当前正式镜像按 `release-input-checks.json` 核定为 `ac94662e…`，不是早期的
+`f9dd163e…`。a 驱动因误用早期摘要在登录前被守卫拒绝；b 又因 Samba 重建后缺少
+`/tmp` 夹具在登录前退出；c 补复制既有公开夹具后执行，首个 `/login` 浏览器导航
+90秒超时，0项通过，`browser-evidence/portal-current-1103c.json` 及
+`portal-current-1103c-driver-result.json` 保留，目录账号已恢复启用。未将这些测试
+编排故障或超时记作产品功能通过。
+
+当前80个门户运行源码/资产摘要与 finance 冻结源码比较，仅共享的
+`internal/configschema/presentation.go` 有差异；它属于并行控制台展示工作，门户
+身份与退出源码相同。此比较不等于全部当前源码已由上述镜像构建验收。
+
+资源诊断显示两条 LLNG 工作进程分别约75/80MiB在 swap；采样的近五分钟内存
+等待 some/full 为63.68%/33.14%，I/O等待为80.06%/31.33%。匿名 TLS 曾出现
+auth根请求15秒超时；短时暂停本任务 pgvector ARM 编译后，discovery返回200
+（1.495秒）、显式密码表单返回200（5.059秒），编译随后恢复。不同路径和缓存
+预热尚未排除，不能据此把全部故障归因于编译或宣布性能问题已修复。证据
+`arm-build-pause-probe-1103-result.json`。只启停本任务容器，未改生产服务。
+
+后续 Nextcloud 目录 c 与 WebDAV 原生入口按任务单元顺序运行；增量35的浏览器
+判据只接受明确200身份或401拒绝，不能用5xx或空响应作为撤权成功。当前尚未取得
+其最终结果，R-002/003/010继续未闭合。
+
+后续实际结果：Nextcloud 重启在健康截止时间内未就绪，
+`nextcloud-current-start-result.json` passed=false/stage=health/TimeoutError；目录 c
+未进入执行，回收站入口也在健康前置被拒绝，不能算 WebDAV 失败或通过。
+`nextcloud-trash-current-1103-result.json` 保留为未执行的前置失败。
+
+门户 d 在顺序停止本任务 Nextcloud 后，首次 `enable portalnormal` 的真实 LDAPS
+夹具调用60秒超时，未进入浏览器；unit日志记录该异常，未生成应用验收通过报告。
+尝试停止轮询时该 unit 已自然失败，PID守卫拒绝操作，没有停止其他任务。现有临时
+驱动按次数等待健康且每次命令无统一预算的问题仍须改为总截止时间及每命令上限；
+失败应始终落盘，不能因前置异常而缺报告。
+
+
+2026-11-03 门户 e 的所有前置容器健康，当前正式镜像不变，浏览器仍在 `/oauth2/authorize` 等待 `domcontentloaded` 90 秒超时，0 项业务断言，cleanup 通过。随后无浏览器、无凭据的真实路由检查：`/login` 经一次重定向取得 LLNG 授权页 HTTP200（3.907711秒），包含原生 user/password 字段；15 个 CSS/JS 资源全部同源 HTTP200（约0.03—0.14秒），没有外部资源依赖。这说明该次匿名 HTTP 链可用，不证明登录、撤权或浏览器问题已修复。
+
+用户明确批准把 `portalnormal`/`portalother` 两个专用假域普通账号测试凭据及本轮新建会话用于本机 Chrome，替代 finance 上的浏览器负载。仅从原 fixture 选择这两个账号，经本机回环 SSH 隧道访问；不传管理员凭据或远端浏览器控制端点。准备的本机驱动等 PostgreSQL 当前目标运行结束后才启动，沿用原 AUTHUX-T-003 业务断言、超时和实际目录回调，结束后撤销测试会话、恢复账号启用并删除本机0600凭据文件。此为测试位置调整，不收窄验收范围；结果仍待执行。
+
+
+本机门户 a 轮取得真实两浏览器登录及各自 `/api/me=200` 正例，随后“全部应用已退出”反馈断言失败，实际为 `logoutPartial`；本轮只通过1项，cleanup通过、两个测试账号的中央会话及门户通知已撤销、账号恢复启用，Mac 0600凭据文件已删除。前置编排仍停止了 Nextcloud，而门户的固定原生桥需要查询其用户 API，因此不能先认定 IAM state 或浏览器已坏，也不能把部分退出反馈当整体通过。下一轮恢复当前 Nextcloud 5 服务并保持门户运行，补采不含票据的应用名/状态列表，以核实具体失败项。
+
+AUTHUX-T-003 新增最多1秒的可选失败诊断，只采 `#logout-feedback` 应用名称/有限状态；所有断言和原有超时不变。当前 implementation_digest `sha256:2918325ee73000eed1be22137c4499b3f1b2745d4c1919c1ea24565665108b46`，6主题40项的配套 catalog 检查和 README 生成通过；本轮明确授权的本机假域测试例外已写入用例前置条件。
+
+
+本机门户 b 轮（保持当前 Nextcloud 5 服务健康）AUTHUX-T-003 全6项通过：两个真实LLNG会话、应用发起标准退出及一次原生回跳确认、目标旧会话401/独立浏览器200、首页刷新不静默登录、真实重新认证保持父会话及独立浏览器、真实目录禁用撤销两个目标会话并保留另一用户。两轮使用相同LLNG95和门户ac946，未改产品代码或断言；a轮部分退出与停止Nextcloud边界相符，不把恢复依赖说成代码修复。清理通过，两个测试账号会话撤销、账号启用和本机凭据删除均完成。
+
+本机证据 `/tmp/anas-release-fixes-20261102/portal-local-b-1103-report.private.json` SHA-256 `1ddaa36da8c2eded444717a49d5d2915a75d902345e5061b0743c5d4e899361b`，driver result `a7a9f37f9c6fef1b1def11dbc904c63e9f3bcf373ef5a9da4d905a248a39e65f`，实际测试源文件 `9dce2c344b23f01a2a8fef17bd81530a39311f2678c21e23220011da1c67c9e3`。a轮失败报告 `98e3acda24801ddd6ec1fbba6a8e9de6c953462c4bafb38e9e6cd82d65109278` 保留；本机临时证据不是共享耐久归档。当前只关闭这6项门户原生子测试，不关闭全OIDC Consumer、浏览器故障/state与其他未执行组合。
+
+Nextcloud本机浏览器a轮未完成：首次登录等待返回origin超时，随后四项连接拒绝。原独立SSH隧道执行会话记录 `Connection to finance.hlong.wang closed by remote host`，本机端口停止监听；finance的Traefik/Nextcloud仍健康、未OOM、无重启。因此不把此轮计为业务断言通过。已重新建立本任务ControlMaster与回环转发，增加15秒存活探测/4次失败和3600秒保持，并在新b驱动检查本机端口；不在中断的授权流程中隐藏重试。
+
+
+Nextcloud浏览器b轮：应用发起退出通过（203.985秒），IAM发起退出通过（140.064秒），均验证目标旧Cookie拒绝、同用户另一会话和另一用户保留，并重放旧中央Cookie确认失效。目录事件（187.304秒）未在60秒内确认；IAM故障/state（147.144秒）在SSH诊断操作超时，未完成state断言；迟到回调（112.057秒）在首个登录仍处IAM origin而未建立，未执行到迟到回调断言。整轮不通过；清理通过且IAM未留暂停、两个测试账号启用、中央/应用通知清理与Mac凭据删除完成。
+
+后续只读查询显示producer/consumer均354，pending=0，两个测试账号SSO=0；未手工清理队列，不能把晚到确认计为60秒内通过。旧状态观察器含多次串行Docker metadata调用，根状态查询也曾耗时较长。新私有观察器只合并metadata并设置45秒命令总预算，保留实际DockerRootDir/Compose scope/镜像守卫、生产者、持久pending与原生SQL计数；实测17.911秒，其中Docker info12.463秒、batch metadata1.074秒、producer2.728秒、SQL1.625秒，返回同样354/0/0状态。
+
+c轮只重跑上述三项。原60秒传播判据保持，并增加从目录禁用确认到通知确认的实际墙钟上限断言，避免单次SSH查询越过poll截止后仍误计通过；登录失败最多增加1秒采有限原生PE错误码、host/path，不采票据或口令。更新后的T-006 implementation_digest为 `sha256:75260337fd4b89441046722a02a04245d2096056cde839b46a8ab01073485604`，1主题16项目录与README生成检查通过。没有改产品超时或宣称产品缺陷已修复。
+
+
+c轮三项仍未通过，且准确失败阶段已缩小：目录项（162.026秒）不是Cookie断言失败，而是只读观察器的Docker info在25秒超时后退出；故障/state项（204.953秒）在IAM恢复后的后台 `waitForResponse` 默认30秒先于原生确认流程结束而超时；迟到回调项（47.212秒）在首个登录未找到目录密码表单，尚未建立会话或执行迟到回调。清理通过，原始结果保留，不把这些结果计作功能通过。
+
+下一观察器不反复调用慢速全局info：测试启动前仍完整验证DockerRootDir；每次观测以新鲜批量inspect的llng/postgres `HostnamePath == /data/anas-release-test-1102/docker/containers/<同一不可变container-id>/hostname` 再验证data-root，同时保留固定镜像、名称与Compose working_dir。实际容器使用local日志驱动，LogPath为空，不能拿空值作守卫。未引入缓存或放松默认Docker拒绝。故障用例从导航前监听精确origin/path/state的响应，在用户原生确认后再等待响应，仍仅接受302/303；未增加产品超时。登录失败诊断覆盖初始密码表单和返回阶段，有限记录HTTP状态、host/path和PE错误码，失败即关闭该上下文。
+
+当前T-006 implementation_digest `sha256:88aafbfbd1d1e278bde37f777175f55945da11400a50af41a6589e872cfc1467`；目录60秒实际墙钟断言不变。配套1主题16项目录与生成README检查通过。下一轮仍只重跑三项失败，产品代码尚无本轮改动。
+
+
+新观察器实测2.618秒（batch metadata1.577、producer0.609、原生SQL0.400），返回producer/consumer362、pending0及两个测试账号SSO0。源码SHA-256 `d45e247d0e80da957f432dd361815edc645cd7b6baa5eb297c337cf07befec97`。保留c轮原观察器及其失败日志；下一d轮使用该观察器和确认后等待响应的修正用例，仅重跑同三项失败，原传播上限、state校验和会话隔离断言均不变。
+
+
+d轮三项仍失败：目录测试总预算240秒耗尽（两次真实登录已用约142秒），未完成60秒撤权确认；故障/state退出导航返回null，迟到回调用例未截获IAM退出请求，尚未走到其核心断言。整轮passed=false，清理通过。不能据此认定产品退出已通过，也没有证据确认后两项的根因。e轮在WebDAV未通过的前置处停止，未读取本机测试凭据。
+
+下一轮仅调整测试编排：每项测试及显式enable后等待真实producer/cursor追平且pending=0，避免前项恢复事件与新会话相交；登录后等原生OC应用入口可用，故障与迟到回调前离开应用页，排除应用客户端导航竞争。总测试预算调整为420秒以容纳慢速登录准备，目录禁用确认后的60秒poll及墙钟断言均不变，产品超时未改。新增有限序号/计数/耗时诊断，不记录票据。T-006 implementation_digest `sha256:f9a8961800018bcd0e1a066fbedb4a883929d671906d826c044df1cb1d52551c`，1主题16项catalog和生成README通过，JS语法检查通过。f轮等待WebDAV清理完成后重跑同三项，结果待完成。
+
+
+f轮三项结果为2通过/1失败：目录禁用到原生Nextcloud通知确认13.634秒，旧Cookie明确401、另一用户200；IAM暂停/清discovery后本地优先退出、恢复重试、签名cookie属性、错误state/跨浏览器/HMAC篡改/一次性重放拒绝全部通过。分别耗时112.617、140.352秒，含真实登录准备；产品未改，原60秒传播要求保持。迟到回调仍在未截获IAM请求处失败（64.755秒），不能把这一项计为通过。清理通过，测试会话撤销、账号恢复和Mac凭据删除完成。
+
+f报告 `/tmp/anas-release-fixes-20261102/nextcloud-local-f-1103-report.private.json`，配套driver result和冻结实际spec保留本机私有目录；尚非共享耐久归档。g轮仅重跑迟到回调，增加SLS前旧会话有效断言及有限HTTP状态、host/path、是否为本地故障页、flow cookie是否存在的诊断，不记录值。当前T-006 implementation_digest `sha256:5ebcfe0bee8f19d8afe7256a7eecb2a47d043507d7df685a2cd1d354a89813a8`，1主题16项catalog/README检查通过。
+
+
+迟到回调g轮失败诊断：退出导航最终为auth的 `/oauth2/authorize`，HTTP200，未见签名flow cookie，也非本地故障提示页；SLS前保留旧Cookie的用户API仍200。因此未达到截获end-session的前置，不把它记作“迟到回调被错误接受”。h轮把所有API观察置于独立request context，防止探测响应的Set-Cookie进入浏览器；Cookie快照也移到原生应用页就绪后。此为测试观测隔离，尚未证实是g轮唯一根因。T-006当前 implementation_digest `sha256:e4e54284dedb9454cc82562f19dc02309ee84a54388f07c9d103249af2f0f585`，生成目录通过。WebDAV c轮完整5组及清理通过，证据详见Nextcloud计划；h轮仍只重跑迟到回调。
+
+
+h轮迟到回调仍未完成（105.745秒），故独立API观察不是已证实的根因。i轮改用原生OC生成的SLS路由后，退出实际到达回调403且flow cookie存在，原IAM拦截仍未执行；没有把该轮记作迟到回调安全通过。核对[Playwright官方page.route说明](https://playwright.dev/docs/api/class-page#page-route)，其路由处理只作用重定向链的首个URL，不能靠匹配后续IAM URL暂缓该跳转。下一用例改为对初始SLS执行真实 `route.fetch(maxRedirects:0)`，严格校验实际302/303及IAM origin/state/回调路径，保留全部原生响应cookie，仅暂缓跟随IAM重定向。
+
+j轮在Node HTTP客户端连接阶段失败（71.153秒），Chrome的假域解析参数不作用于该客户端；未执行到迟到回调核心断言。测试会话已撤销且凭据删除。该HTTP异常曾把普通测试会话Cookie带入本机私有日志，已在会话撤销后对该轮报告/日志/error-context做header值脱敏，保留失败类别；后续HTTP异常只报有限传输阶段。k轮显式使用回环entryIP并保留原Host，符合既有隧道授权，重跑同一单项。产品代码和验收要求均未改动。
+
+
+当前T-006 implementation_digest `sha256:d81342ef74792c0e5a604775b3ab58b478d4b23f27b9453dbe37a04d87172357`；1主题16项生成及check通过。Nextcloud回收站结果已同步双语技术文档源；5模块受控生成环境（Casdoor/Postgres/VersityGW/Nextcloud及其eturnal凭据依赖）生成与check通过，四个目标Module的双语README/技术文档均无额外生成差异，人工内容保持。测试运行阶段的HTTP客户端与原生浏览器域名解析分别处理，所有传输失败只输出有限阶段。
+
+
+k轮迟到回调通过（96.533秒），真实SLS302/303及IAM origin/state/回调路径均经校验，保留原生响应Cookie；本地退出后用仍有效的中央会话完成新登录，旧回调403/409且新会话有效。清理通过，两个测试账号SSO撤销、账号恢复、本机凭据删除完成。报告 `/tmp/anas-release-fixes-20261102/nextcloud-local-k-1103-report.private.json` SHA-256 `897794186f5050631ded8183c1875795805f671877e7b4a50ad53f5c7a49d2dd`。此时各子项分别通过，尚未宣称同轮全绿。
+
+下一l轮用最终脚本完整重跑5项；应用发起退出另外观测精确state回调并要求302/303，防止仅确认会话失效而漏掉正常回跳失败，属于既定一次性state正例。当前T-006 implementation_digest `sha256:de03583129cdfaa2ae38073c497622d8e6a9d653cd4327810b0f1e0cd07f9beb`，1主题16项catalog/README生成通过。
+
+
+最终l轮当前正式LLNG95/Nextcloudb293组合的真实Chrome完整5项全部通过，T-006冻结spec SHA-256 `3ccb2504b469ea3571bd96ab00ae888cd2b6c30c0bb773386d7d1af2dfc94092`、implementation_digest `sha256:de03583129cdfaa2ae38073c497622d8e6a9d653cd4327810b0f1e0cd07f9beb`。应用退出228.922秒、IAM退出152.156秒、目录192.566秒、故障/state168.692秒、迟到回调89.778秒（含真实登录准备）；目录禁用确认至原生通知确认33.831秒，符合60秒上限，旧Cookie401/对照200。正常应用退出的精确state回调302/303也通过，未仅凭会话失效判断正常回跳成功。
+
+报告 `/tmp/anas-release-fixes-20261102/nextcloud-local-l-1103-report.private.json` SHA-256 `1072f0d950f535358a8d8e594670d668c1b47c5e77afa8ddeb7e82e46eac4905`，driver result `31606b0ef18597b581ffdbc60a51d9e4312f003183b41e8ce18e538d9b5c1d66`。所有会话/账号清理通过，IAM未留暂停，两个普通测试账号恢复启用，Mac0600凭据文件已删除。原失败轮次、脱敏j传输错误和当前通过均保留本机私有证据，尚非共享耐久归档。这关闭当前amd64的Nextcloud T-006子矩阵，不关闭Casdoor组合、ARM64或全部10 Consumer/发布门禁。随后已按序启动PostgreSQL旧认证/扩展夹具诊断，没有同时开启Casdoor重构建。
+
+### 2026-11-04 当前门户运行镜像补验
+
+LLNG镜像仍为95e820b0，门户换为正式amd64镜像7b3f20dd后，原生具名启动及12项所需
+容器健康检查通过。AUTHUX-T-003的六项真实Chrome会话检查同轮通过，含两个独立浏览器、
+顶层退出/匿名首页、抑制静默重登、真实新认证和目录禁用撤权/另一用户保留。
+本轮镜像、脚本、清理结果及finance共享归档摘要归[门户计划](../../../user_portal/dev-docs/plans/archived/user-portal.md)
+“当前候选双架构构建与目标测试进展”。清理后14个运行容器停止、16个容器及全部数据保留。
+它补强R-003/R-005及R-010中门户的这一子矩阵，不替代其他Consumer、LLNG常驻worker
+同cfgNum重载、空环境恢复或完整发布验收。
+
+### 2026-11-05 同编号重载补验准备
+
+从已固定2.23.4-1官方包读取原生调用链：Manager CLI的force/cfgNumFixed保存可保持
+cfgNum=1并更新cfgDate；Handler `checkConf(1)`强制读取配置并调用同一Portal的reloadConf。
+这些源码事实不等于长期运行工作进程已实测通过。
+
+独立探针`llng-worker-reload-probe-1105.py`仅在任务Docker42新建network=none、无workspace
+挂载的限额容器，以同一95e820b0镜像和PSGI响应头观察工作进程PID及非敏感测试注册项。
+首轮Portal未在预算内就绪，失败定位公开驱动第35行，未执行add/remove断言；清理通过，
+原有容器ID集合保留。原生启动条件仍待诊断，不将其直接归因为产品缺陷或负载。
+脚本SHA-256 `70f0b9ced16c6f5357b64ffc4992bd4f1b3bffd0b5a104c3fd606bb7472f3277`，
+finance任务根`llng-worker-reload-probe-1105-result.json`及私有日志保留。
+修正版补回本模块实际loopback reload监听器、固定两个worker并保存启动诊断，尚未执行。
+此探针即使通过也仅证明同进程配置投影更新，不代替真实OIDC授权、SAML断言或全Consumer矩阵。
+当时finance load average为58.36/42.76/25.15、MemAvailable约1.3GiB；后续探针等待
+Immich主验收串行完成，不能据资源压力豁免既有时延要求。
+
+公开源码及失败回执归档在finance任务根
+`archives/20261105-llng-worker-reload-probe-a.tar.gz`，2项、2697字节，SHA-256
+`2250c409b4765cb312db4bc77895e1b49d05cabb8e090e9b22dc78e13a15e277`，无配置、凭据或业务日志。
+
+探针B已排在Immich O正常清理之后执行，之后才进行独立ARM构建，避免同时占用主验收资源。
+采用当前专用Docker/containerd共同持有的挂载namespace，重新核验原network inode和data root，
+不依赖已失效的holder PID；控制回执`release-independent-after-o-1105-result.json`。
+B驱动SHA-256 `efc580fe996037543709f1527a24fce6ebf245f1502111d9187c510dd26d6e56`；
+公开源及排队包装归档摘要见Immich配套计划2026-11-05 O记录。仍待实际结果，不记通过。
+
+2026-11-05 B实际25.45秒失败，清理通过，原容器集合保留。已观察两个常驻worker；失败
+发生在公开驱动57行经stdin包装调用addKey时，尚未执行add/remove同PID及cfgNum不变的
+完整断言，不是PSGI对象定位失败。该测试仅提交ClientID，尚待核对原生Manager对完整RP
+配置的校验；不能把待核假设写成产品缺陷，也不能计同编号常驻worker重载通过。
+此前O父队列因私有挂载中命名netns为普通文件在执行前失败，恢复句柄后O2才实际执行B；
+原隔离检查未放宽。B公开驱动/有限失败回执及隔离修复已归档finance任务根
+`archives/20261105-isolation-arm-native-queue-v.tar.gz`（21项31344字节，SHA-256
+`fcf4b43b88c2b157ec1ac5a34b53e22a66ca88e01f8d145fafaf0977c3ee484d`）。
+
+### 2026-11-05 常驻配置投影通过及原生保存失败检测修复
+
+C44.20秒失败且清理通过；固定上游`oidcRPNeedRSAKey`的确切错误常量匹配：探针提交
+RS256配置却未提供全局RSA签名密钥。D19.93秒在启动阶段缺少Portal响应头失败；E修正
+就绪识别后113.68秒失败。F补回产品已有update-cache仍126.82秒失败，G118.68秒失败且
+发现后端配置未变：配置号1、原cfgDate1627287638、虚拟RP不存在。C—G均不算产品已通过，
+也未把配置探针扩张成真实OIDC/SAML验收。
+
+核对实际产品配置脚本发现，探针遗漏了其已有`chown -R www-data:www-data`步骤。
+H补齐后60.47秒，真实保存后的cfgDate改变、RP存在，同两个PID均看到新增；删除时因
+探针传错原生delKey根路径而失败。H2改用原生支持的`oidcRPMetaDataOptions/`根路径，
+59.68秒完整通过：两个原PID、cfgNum均保持1，完整虚拟RP新增和删除均被观察，清理及
+原容器集合恢复通过。H2驱动SHA-256
+`07e890d4208474b31b137bafa14032dcca1a1032152da4f8728fcadf967c4a9b`，回执
+`llng-worker-reload-probe-h2-1105-result.json`。该结果只关闭原95e820b0镜像的常驻配置
+投影子项，不替代授权缓存、真实OIDC/SAML或全Consumer矩阵。
+
+同时确认包装的失败检测缺口：固定Manager CLI在saveConf返回非正数时只输出错误并
+正常返回；现有包装只检查异常，会把此类存储失败误报成功。I3用原生镜像内Perl、虚拟
+值和同一saveConf入口的可控结果复现：旧源码接受保存返回0，反例27.95秒通过、清理通过，
+日志SHA-256 `013adf138ab8a8690e5169e7fce262c2f26dec7c0026d92d6ffa15fcc9925e73`。
+此前I/I2因挂载脚本执行失败返回126，未进入反例断言，原回执和空日志摘要保留。
+
+当前修复仅在同一Perl进程局部检查已有saveConf返回值：未定义、0、负数均抛出内部异常，
+继续只向调用者输出固定错误；保留原生UID/GID、存储和reload算法，不新增依赖或服务。
+五文件公开增量30163字节、SHA-256
+`6f1028b127bc01969e508f5ecbb854155a02177c24e220d1e8808bb66734a0e2`，包装源码SHA-256
+`d74245f4155df4e31c19d6cda061860be88e4e7a0301f5bc8626c5bfd889927f`。
+finance挂载候选源码的完整传输回归128.69秒通过，覆盖正数保存、异常、0/负数/未定义
+保存失败、换行/空值、进程参数/输出边界及旧传输反例；回执
+`llng-save-failure-after-i-1105-result.json`，日志SHA-256
+`33fd8decb1f22a959da3582b0e43ac6a7b1e7125948f385bbc0d544378c95711`。
+该测试明确使用`--source-wrapper`，不声称95旧镜像内已包含修复。本机Hook完整包2.539秒、
+Perl/bash语法、相关diff与23主题259用例catalog检查通过；Mac结果不代替Linux实机。
+
+新公开冻结源`/home/whl/ac1105llngsave1`从R复制，仅替换上述五文件，3407文件；清单
+`llng-source-overlay-save1-1105-manifest.json` SHA-256
+`bd06887c76e62a3b62b84cf657950b7dc7ce68df43c354eb14a14396a3a66695`。R仍由Immich验收
+使用，没有修改。H3挂载新包装的真实CLI复测187.26秒在启动前置curl的15秒子进程超时处
+结束，尚未执行配置修改，清理通过；不据此断言新包装导致启动失败，也不继承H2为新字节通过。
+
+已将新源码的真实CLI成功路径复测H4和正式双架构构建合入串行队列
+`anas-release-llng-formal-save2-1105`：等待Immich S2结束并清理，再重新核验两个任务引擎、
+私有挂载、原netns/data root和无运行容器，先H4，再Linux Hook、amd64正式构建/镜像内
+传输与原生Perl测试，最后ARM64正式构建和实际aarch64/UID33/Perl回归。H4仅在原120秒
+启动预算内处理瞬时请求超时，75秒配置传播断言不变。旧save1仅等待的队列已停止，旧回执保留。
+新队列回执`llng-formal-save2-1105-result.json`；当前未执行构建，不改变canonical tag或推送。
+公开两驱动包6442字节、SHA-256
+`f232875667b52204fda61390b140876bfacf0e89ee0cc9ed2e79c033a3256121`；H4驱动
+`f601c3e5c45747456fe31feaea7848c73f0a395497eb1158e82c98f5c20a5358`，构建驱动
+`1e629f8428a9032084443f260ced0098b5d7fd9baa26455775786627e51b425f`。
+
+C—H3公开驱动及有限回执、保存反例/修复源码与测试汇总、3407文件清单及排队驱动已在
+finance任务根原地归档`archives/20261105-llng-save1-source-regressions.tar.gz`，34项218813字节，
+SHA-256 `3472b9a0f8800c411c4733d550c6e321d84e3302fb9ee7190c853d5c7b5cb768`。
+归档排除原始PSGI/业务日志、配置及凭据，不包含未结束的新正式构建结果。真实Provider/
+Consumer、恢复/轮换、资源比较及发布门禁继续阻止整体验收完成。
+
+### 2026-11-05 当前包装实测与正式镜像阶段结果
+
+H4在挂载当前包装、原生CLI和同两个常驻Portal worker下61.49秒通过完整新增/删除投影，
+清理通过；Linux Hook完整包随后通过。save2在正式amd64构建时失败，日志SHA-256
+`4a36a2e7f79614a1a216e5b46ff439be02b718d02cda2f53eda1b8d4ed844c80`。核对固定Dockerfile
+全部COPY输入，发现冻结传输源缺少`upstream/LICENSE`和`upstream/lemonldap.dpkg.cfg`两项，
+不是Perl保存修复失败。两文件均与已有`upstream/source.json`固定上游摘要相等。
+
+公开两文件增量7205字节，SHA-256
+`9073c022289618309d71388c0c9e3e9de58c40e7738284735a23a4dfe6f4d839`，新副本
+`/home/whl/ac1105llngsave2`为3409文件，其余3407文件逐项与save1相同。没有在运行中改写旧
+冻结源。公开源码/驱动包12407字节，SHA-256
+`5972f4713a4f0aaa5f3d6803f7ae3eb26823da318098ee4f9005f29dd151bb20`；构建驱动
+`llng-formal-save3-1105.py` SHA-256
+`54a1a21b6a27d93c27cd79d895ab5b4b59dc124a43c3a3665df58d24059860c7`。
+仅复用字节未变且已通过的H4/Hook，正式镜像内传输与Perl测试仍实际执行。
+
+save3的amd64正式构建及镜像内传输/七份原生Perl回归通过；制品
+`llng-save2-amd64-1105.tar`为206413312字节，SHA-256
+`6f40d572eaf4f56684aa70122c3d7c6a727c0b30a9334a288256ec12cff53539`，Docker ID
+`216810e6cae7e12c6e7bb8ef140efbbc810dfca8d840cd5dad502bf3ee36e491`。
+ARM64正式构建也完成，`llng-save2-arm64-1105.tar`为205989376字节，SHA-256
+`30e6317dfa66862caebe0ed7e96d3ff1b7c97cb01f0d2786019a0fb1e5767f00`，config
+`2c2a51e6f62d74c1d439c76e8808309f3bac68e8bc2cb3e3706be329cf14c93e`，manifest
+`b8e650fc52fe197473668faa9c93421da69ddd03ee6d631b206fb5ac4d155492`。
+
+但ARM64目标回归外层3600秒超时，save3总体7482.40秒失败。实际UID33插件可读检查通过，
+日志未见任何测试文件执行结果、汇总或固定失败标记，不能据此计七份Perl回归通过，也不能
+断言已有某个业务测试失败。日志SHA-256
+`780082704535b568bf74a6e4ee30b5902ea4c1430664348138093d7cd6ebc12b`，原失败回执
+`llng-formal-save3-1105-result.json`保留。下一步针对同一ARM制品定位模拟运行阻塞，保留
+已生成镜像和已通过amd64证据；真实Provider/Consumer、恢复/轮换及发布门禁仍未完成。
+
+### 2026-11-05 AC同制品ARM64原生回归通过
+
+AC未重建镜像，重新校验同一205989376字节归档及源清单后，将b8e650fc/2c2a51e6目标
+制品导入原42任务引擎，使用既有BuildKit专用QEMU显式调用目标Perl/prove，逐文件执行
+字节未变的七份原生测试。UID33插件可读通过；directory13、health5、journal14、oidc37、
+policy24、revoke25、watch19，合计137项全部通过，703.91秒含等待/导入，容器集合清理和
+原canonical tag不变。原BuildKit超时回执保留，不把它改成通过。
+
+回执`llng-arm-native-ac-1105-result.json`；公开驱动7066字节，SHA-256
+`62b57d96c7e80d85f463e7425a35a2a0984c48db47569c086a25aad0bc1ea5a6`。本结果补齐
+LLNG-READY-R-001当前双架构构建/原生回归子项；完整新安装、持久配置、升级、R-002/003
+真实目录、R-006/010完整适用协议/Consumer及R-008恢复/轮换仍未闭合。
+
+上述公开构建输入/驱动与严格类型筛选的有限阶段结果已finance原地归档
+`archives/20261105-llng-immich-ac-source-finite.tar.gz`，10项72736字节，SHA-256
+`140d34dad118b2945059b7babfa4cb7494cba5c4e39dce077534e49ad01a236f`。不含任何原始日志、
+原始回执、运行配置、账号或会话；实际测试逐文件日志摘要保存在原机有限回执中。
+
+### 2026-12-02 nans 当前 LLNG 及门户恢复验收
+
+在任务专属 BuildKit 复建当前 LLNG 2.23.4-r13 的 amd64 安装候选。38 个源码输入经清单
+校验，正式 OCI manifest 为 `fa155db36b874141a1b95e8c5533b4f4fd80bec4ca2b14ee63a94c7e9a845b4e`，
+镜像 tar SHA-256 为 `11eb44a463d39387a54f1ac9da46a737f5d685c1ac29810c93839e3edc6e510e`，
+在 nans 专属引擎载入成功。原机 `private/resume-1202b/llng-build.json` 记录 162.55 秒，
+临时构建器已停止。正常 OIDC 工作区完成原生初始化。门户退出用例原有独立退出页和 step
+选择器已改为读取匿名首页中的门户、IAM 两行实际退出反馈。
+
+### 2026-12-02 当前 LLNG 与两种真实客户端
+
+在 nans 使用本轮正式 amd64 LLNG 镜像 `sha256:fa155db36b874141a1b95e8c5533b4f4fd80bec4ca2b14ee63a94c7e9a845b4e`。Portal 与两个普通目录账号的 Chromium 验收通过 8 项，覆盖匿名入口、真实登录与 anchor、个人资料、退出后的 401 和另一会话保留。`ll-browser.json` 用时 10.35 秒，SHA-256 为 `ffd5be8c8ade5ccda0d1858e3f12053544b664253b78a45fffa6ae9630424bd3`。
+
+Nextcloud 修复安装时序和固定版本下载后，以两个普通目录账号完成真实 LLNG 登录和应用发起的退出，两次 OIDC state 均经固定回调接受，另一账号的会话保持有效。该结果对应新 Nextcloud amd64 manifest `657ddae8…`，详见[Nextcloud 配套计划](../../../nextcloud/dev-docs/plans/archived/nextcloud-trashbin.md)。LLNG 故障轮已核实 Nextcloud 本地先退出，两份独立会话分别失效和保留，后续正常重试还须经过 LLNG 的确认页面。
+
+R-008 的第一轮冷备份、验证及空工作区恢复均退出 0。源配置、凭据存储与恢复端逐字节一致，结束后专属引擎为零个容器。`ll-backup.json` SHA-256 为 `add2a6df30ce6434b4321436973c561bdbeb25e7db1ecdef5b02db605aabdbb9`。另已在较新的工作区登记本轮合成账号的虚拟 Passkey，用它通过门户正常登录并确认稳定 anchor，公钥摘要留在 nans。恢复端须另以该设备实际登录后才能确认 Passkey 连续性。
+
+在该 LLNG 实例暂停期间，Nextcloud 发起退出的用户旧会话失效，第二名用户继续访问。恢复服务后，首位用户在 LLNG 确认重试，返回固定回调并通过 state 校验。第二名用户随后正常退出。八项断言通过，用时 53.07 秒，两名临时用户均已删除。`ll-stable-outage2.json` SHA-256 为 `c30e93439f6257c00554c2dc927585d433eb2ec413a97443b45490808a383d08`。
+
+R-008 的带 Passkey 备份创建和校验耗时 143.68 秒。备份后先删除源目录中的合成账号，再把备份恢复到空工作区，配置和凭据存储逐字节相等。首次启动在 Samba Hook 编译阶段下载 Go 依赖返回 EOF，退出码为 4，尚未执行恢复端登录。随后通过原生配置导入指定本机已校验的 Go 依赖缓存，仅更改构建镜像源，凭据存储保持一致。对应回执为 `ll-preserve-backup.json`、`ll-preserve-restore.json`、`ll-restored-apply.json` 和 `restore-build-mirror.json`。
+
+同一批 38 个源码输入的 ARM64 正式构建在 nans 用时 506.76 秒。OCI manifest 为 `3e5e235f4a1f4ccd64188ef96747d18c1f9709b33633a4c44693d29bb36438be`，归档 SHA-256 为 `fb7b6f8c442238f7a0ddf30eea2827de55d7bbb3af04788b2bdc0d95253485b5`。从该归档按 manifest 运行目标 Perl，UID 33 加载运行插件成功，目录、健康、事件日志、OIDC、策略、撤销和监听七个文件共 137 项断言通过。首轮额外以 UID 33 打开临时测试文件时权限不足，保留失败回执。按仓库既有运行身份执行全套用例的回执为 `llng-arm-regress2.json`，SHA-256 为 `767980bd5eb9e33170a307adf8707172e680231e5bd65f2e49985465434530b3`。该结果覆盖目标镜像及插件，完整 OIDC 客户端矩阵仍见 M5。
+
+恢复端第二次原生 apply 用时 132.66 秒，核对八个服务来自恢复后的工作区。Chromium 使用备份前登记的虚拟 Passkey 登录门户，`/api/me` 返回 200、原账号和原身份锚点，`passkey_authenticated` 为 true，签名公钥指纹与备份前一致。用户正常退出，删除恢复出来的测试账号和临时设备凭据，实际 stop 后专属引擎为零个容器。登录回执 `ll-passkey-recover.json` SHA-256 为 `8148c0d484ac817289ca47493fb6067cc6f73f37b1d723828d1a9e519f3e813f`。这补齐 R-008 的恢复后登录部分。
+
+### 2026-12-02 最新稳定版全新安装
+
+用户指定本轮先验收最新稳定版的全新安装，旧版数据迁移和启动兼容性暂缓。官方发布页当前列出 LemonLDAP::NG `2.23.4`，仓库的 `2.23.4-r13` 已固定该上游版本及 `2.23.4-1` 软件包。新环境验证从空数据、空配置和新合成账号开始，原生 OIDC、SAML 提供能力、应用准入与当前版本恢复仍按已有判据执行。先前旧版启动失败继续保留在共享升级计划中。[官方发布页](https://lemonldap-ng.org/download.html)
+
+用户确认 nans 上的旧测试数据无需保留。清理前校验工作区配置的实例前缀、专属挂载和网络命名空间、系统服务及路径归属。清理了本发布验收任务的 32 个旧工作区、备份或克隆数据目录及 58 个 Btrfs 子卷。专属引擎启动后核对容器和卷均为零。清理回执 `private/fresh-llng-2206/cleanup-result.json` 的 SHA-256 为 `90d522d8311727e63011e6e8ab0db3dc8f798639e951bc708346b6f8f5cd8ceb`。新工作区 `/srv/anas-llng-fresh-1202-2206` 使用 313 个已逐一校验的候选源码输入，独立初始化通过。
+
+R-001 的新装构建和原生 apply 通过。第一次构建拉取 `golang:1.26-alpine` 遇到 TLS 握手失败，预拉取同一公开镜像后成功。Nextcloud 安装时公开制品下载出现过 HTTP 404，现有重试完成下载和 SHA-256 校验，未导入旧配置、用户或应用数据。部署 `20261202T153629Z-782e4f68` 核对了 19 个专属容器，实际 LLNG Debian 包为 `2.23.4-1`。成功回执 `private/fresh-llng-2206/retry.json` 的 SHA-256 为 `14d7c8b928f89a834209f6131ed453862a0d5371773afe6e5c0e5f31eb82a2e0`。
+
+- R-005、R-010 子项。User Portal 的双用户 Chromium 通过 8 项，覆盖匿名入口、真实 OIDC 登录、两个独立目录锚点、当前会话资料和退出隔离。两名合成账号均已删除。`portal-browser.json` 的 SHA-256 为 `2fa3cfae07dcc191a5c2de822c3ecffea11575606f693596c7c3fbae8e79375c`。
+- R-010 的 Nextcloud 子项。双用户 Chromium 通过 8 项，覆盖真实 OIDC 登录、两个独立目录锚点、IAM 故障时本地优先退出、另一用户会话继续、恢复后的固定回调及 state 校验。LLNG 已恢复，两名合成账号已删除。`nextcloud-browser.json` 的 SHA-256 为 `cfe97e1aab557d51df79300361cb775823bd8256954172da3c44abe96f420085`。
+- R-006、R-010 的服务探针。通过受信 TLS 核对 LLNG 发现文档与 OAuth2 Proxy 配置的 issuer 逐字一致，匿名 Adminer 跳转到 LLNG，并携带网关的回调地址。LLNG 返回含签名证书的 SAML 元数据，Nextcloud 发起 OIDC 登录，PostgreSQL 的 Memories 表实际有 497,024 行。先前探针把首跳误判为网关自己的域名，另一次探针在故障测试后的健康检查宽限内执行。修正后的成功回执 `runtime-probe3.json` 的 SHA-256 为 `c158c9276920fccb39f31e8ac05000c8752ec2750fcf6aa89cb772e63d64ac02`。
+
+R-006 的签名断言、目录准入与角色保留前次固定制品的独立证据。本轮 SAML 只重新核对实际提供端的元数据和证书。现有 OIDC Consumer 的准入、撤权及会话矩阵仍有未完成条目，发布审查保持开放。
+
+R-001 的持久配置启动通过。原生 `anas stop` 后容器数为零，`anas start` 在 117.94 秒内启动同一活动部署和 19 个容器。工作区配置、凭据存储和 CA 逐字一致，LLNG 持久化的 OIDC 签名公钥保持一致且 JWKS 端点可用，数据库重启后仍有 497,024 行 Memories 数据。首次用 `apply --deployment` 启动活动部署被 CLI 按契约拒绝，随后使用文档指定的 `start` 复验。成功回执 `persistent-start2.json` 的 SHA-256 为 `40be5b90719752b6bb833510f17619ed1f704898611f4a47316a029faaa8aeae`。
+
+验收后原生停止 19 个任务容器，确认专属容器和卷均为零。删除本轮工作区及其中两个 Btrfs 子卷。任务专属 Docker 和 containerd 均已停止，没有剩余的验收单元或 BuildKit 进程。nans 的 `/srv/anas-release-test-nans-1113/archives/20261202-llng-fresh-2206/final.json` 记录 20 项回执和原始日志的路径与校验和，清单的 SHA-256 为 `3838896f2aec75e9f1e6aba13231d18f0abde4ffc56037e01068f8f75d7474cd`。

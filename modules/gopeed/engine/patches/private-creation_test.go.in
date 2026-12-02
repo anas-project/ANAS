@@ -1,0 +1,47 @@
+// TEST_CASES: GPD-T-035
+package storage
+
+import (
+	"bytes"
+	"crypto/sha1"
+	"os"
+	"path/filepath"
+	"syscall"
+	"testing"
+
+	"github.com/anacrolix/torrent/metainfo"
+)
+
+// Shared ACL inheritance must not relax private creation. This runs against
+// the pinned patched storage library, not a replacement file writer.
+func TestANASBTNewPrivateCreation(t *testing.T) {
+	old := syscall.Umask(0077)
+	defer syscall.Umask(old)
+	content := bytes.Repeat([]byte("private BT creation"), 1024)
+	hash := sha1.Sum(content)
+	info := &metainfo.Info{Name: "private.bin", Length: int64(len(content)), PieceLength: int64(len(content)), Pieces: hash[:]}
+	root := filepath.Join(t.TempDir(), "new-private-directory")
+	client := NewFileOpts(NewFileClientOpts{ClientBaseDir: root})
+	defer client.Close()
+	torrent, err := client.OpenTorrent(t.Context(), info, metainfo.Hash{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer torrent.Close()
+	piece := torrent.Piece(info.Piece(0))
+	if n, err := piece.WriteAt(content, 0); err != nil || n != len(content) {
+		t.Fatal("native private piece write", n, err)
+	}
+	if err := piece.MarkComplete(); err != nil {
+		t.Fatal(err)
+	}
+	file, err := os.Stat(filepath.Join(root, "private.bin"))
+	directory, err2 := os.Stat(root)
+	if err != nil || err2 != nil || file.Mode().Perm() != 0600 || directory.Mode().Perm() != 0700 {
+		t.Fatal("shared creation change widened private file/directory", err, err2)
+	}
+	body, err := os.ReadFile(filepath.Join(root, "private.bin"))
+	if err != nil || !bytes.Equal(body, content) {
+		t.Fatal("native private completion content")
+	}
+}

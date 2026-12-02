@@ -135,7 +135,7 @@ func runtimeConfig(e, derived map[string]string) (string, error) {
 	raw, err := json.Marshal(map[string]any{
 		"listen": "0.0.0.0:8080", "url": derived["BOOKKEEPING_URL"], "database_url": db.String(),
 		"issuer": e[iam+"OIDC_ISSUER_URL"], "client_id": "anas-bookkeeping", "token_auth_method": "none",
-		"ca_file": "/certs/" + ca, "anas": true, "max_original_bytes": limit,
+		"ca_file": "/certs/" + ca, "anas": true, "max_original_bytes": limit, "default_language": e["DEFAULT_LANGUAGE"],
 		"mail_access": map[string]string{"base_url": e[mail+"BASE_URL"], "identity_domain": domain, "application_id": e[mail+"APPLICATION_ID"], "application_secret": secret},
 	})
 	return string(raw), err

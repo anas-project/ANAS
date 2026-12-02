@@ -177,6 +177,7 @@ func calcSambaFS(e map[string]string, _ string, _ *secretStore) error {
 	// do the files live".
 	e["SAMBA_FS_USERDATA_PATH"] = defaultValue(e["SAMBA_FS_USERDATA_PATH"],
 		strings.TrimSuffix(e["USER_DATA_PATH"], "/")+"/samba_fs")
+	e["ANAS_FILE_ACCESS_LOCAL_POSIX_ROOT"] = e["SAMBA_FS_USERDATA_PATH"]
 	e["SAMBA_FS_USE_DEFAULT_DOMAIN"] = defaultValue(e["SAMBA_FS_USE_DEFAULT_DOMAIN"], e["USE_DEFAULT_DOMAIN"])
 	e["SAMBA_FS_NETBIOS_NAME"] = strings.ToUpper(defaultValue(e["SAMBA_FS_NETBIOS_NAME"], e["SAMBA_FS_HOSTNAME"]))
 	mode := strings.ToLower(defaultValue(e["SHARE_ACCESS_MODE"], "all_read_group_write"))

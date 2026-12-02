@@ -1,0 +1,169 @@
+# Console names, help and settings layout for this Module's parameters
+# (CONSOLEUX-R-030). Every built-in parameter needs all eight languages.
+
+# Module name and one-line summary for the console (CONSOLEUX-R-060).
+module:
+  title:
+    zh-CN: "Samba 文件共享"
+    zh-TW: "Samba 檔案分享"
+    en: "Samba file server"
+    ja: "Samba ファイル共有"
+    ko: "Samba 파일 공유"
+    fr: "Serveur de fichiers Samba"
+    de: "Samba-Dateiserver"
+    es: "Servidor de archivos Samba"
+  summary:
+    zh-CN: "Windows、macOS 可直接访问的网络共享文件夹，使用目录账号。"
+    zh-TW: "Windows、macOS 可直接存取的網路共用資料夾，使用目錄帳號。"
+    en: "Network shares that Windows and macOS open directly, using directory accounts."
+    ja: "Windows や macOS から直接開ける共有フォルダーで、ディレクトリのアカウントを使います。"
+    ko: "Windows와 macOS에서 바로 여는 네트워크 공유 폴더로, 디렉터리 계정을 사용합니다."
+    fr: "Partages réseau ouverts directement par Windows et macOS, avec les comptes de l’annuaire."
+    de: "Netzwerkfreigaben, die Windows und macOS direkt öffnen, mit Verzeichniskonten."
+    es: "Recursos compartidos de red que Windows y macOS abren directamente, con cuentas del directorio."
+
+parameters:
+  hostname:
+    group: identity
+    advanced: true
+    label:
+      zh-CN: "文件服务器主机名"
+      zh-TW: "檔案伺服器主機名稱"
+      en: "File server host name"
+      ja: "ファイルサーバーのホスト名"
+      ko: "파일 서버 호스트 이름"
+      fr: "Nom d’hôte du serveur de fichiers"
+      de: "Hostname des Dateiservers"
+      es: "Nombre de host del servidor de archivos"
+    help:
+      zh-CN: "加入目录时使用的计算机名；修改需要同时更新目录中的计算机账号。"
+      zh-TW: "加入目錄時使用的電腦名稱；修改需同時更新目錄中的電腦帳號。"
+      en: "Computer name used to join the directory; changing it requires updating the directory's computer account as well."
+      ja: "ディレクトリに参加するときのコンピューター名です。変更にはディレクトリのコンピューターアカウントの更新も必要です。"
+      ko: "디렉터리에 가입할 때 쓰는 컴퓨터 이름입니다. 바꾸려면 디렉터리의 컴퓨터 계정도 함께 바꿔야 합니다."
+      fr: "Nom d’ordinateur utilisé pour rejoindre l’annuaire ; le changer impose de mettre à jour le compte d’ordinateur."
+      de: "Computername für den Verzeichnisbeitritt; eine Änderung erfordert auch die Anpassung des Computerkontos."
+      es: "Nombre de equipo usado para unirse al directorio; cambiarlo exige actualizar también la cuenta de equipo."
+  log_level:
+    group: logging
+    advanced: true
+    label:
+      zh-CN: "日志级别"
+      zh-TW: "日誌層級"
+      en: "Log level"
+      ja: "ログレベル"
+      ko: "로그 수준"
+      fr: "Niveau de journalisation"
+      de: "Protokollstufe"
+      es: "Nivel de registro"
+    help:
+      zh-CN: "应用输出日志的详细程度；排查问题时可调高，平时保持默认。"
+      zh-TW: "應用輸出日誌的詳細程度；排查問題時可調高，平時保持預設。"
+      en: "How much detail the application logs; raise it while troubleshooting and keep the default otherwise."
+      ja: "アプリが出力するログの詳しさです。問題調査時に上げ、普段は既定のままにします。"
+      ko: "애플리케이션 로그의 상세 정도입니다. 문제를 조사할 때만 높이고 평소에는 기본값을 유지하세요."
+      fr: "Niveau de détail des journaux de l’application ; augmentez-le pour diagnostiquer, sinon gardez la valeur par défaut."
+      de: "Wie ausführlich die Anwendung protokolliert; zur Fehlersuche erhöhen, sonst beim Standard lassen."
+      es: "Cuánto detalle registra la aplicación; súbalo para diagnosticar y mantenga el valor predeterminado en uso normal."
+  share_access_mode:
+    group: access
+    label:
+      zh-CN: "共享访问模式"
+      zh-TW: "共享存取模式"
+      en: "Share access mode"
+      ja: "共有のアクセスモード"
+      ko: "공유 접근 모드"
+      fr: "Mode d’accès au partage"
+      de: "Zugriffsmodus der Freigabe"
+      es: "Modo de acceso al recurso compartido"
+    help:
+      zh-CN: "所有人可读写，或所有人可读、仅指定组可写。"
+      zh-TW: "所有人可讀寫，或所有人可讀、僅指定群組可寫。"
+      en: "Everyone may read and write, or everyone may read and only the designated group may write."
+      ja: "全員が読み書きできるか、全員が読めて指定グループだけが書けるかを選びます。"
+      ko: "모두 읽고 쓸 수 있거나, 모두 읽되 지정된 그룹만 쓸 수 있게 합니다."
+      fr: "Tout le monde lit et écrit, ou tout le monde lit et seul le groupe désigné écrit."
+      de: "Alle dürfen lesen und schreiben, oder alle lesen und nur die festgelegte Gruppe schreibt."
+      es: "Todos leen y escriben, o todos leen y solo el grupo designado escribe."
+  share_dir_name:
+    group: storage
+    label:
+      zh-CN: "共享目录名"
+      zh-TW: "共享目錄名稱"
+      en: "Share directory name"
+      ja: "共有ディレクトリ名"
+      ko: "공유 디렉터리 이름"
+      fr: "Nom du dossier partagé"
+      de: "Name des Freigabeordners"
+      es: "Nombre de la carpeta compartida"
+    help:
+      zh-CN: "存放共享文件的目录名；改名会指向一个新的空目录，需要连同文件一起迁移。"
+      zh-TW: "存放共享檔案的目錄名稱；改名會指向新的空目錄，需要連同檔案一起遷移。"
+      en: "Directory holding the shared files; a new name points at a new empty directory unless the files are moved with it."
+      ja: "共有ファイルを置くディレクトリ名です。名前を変えると新しい空のディレクトリになり、ファイルも一緒に移す必要があります。"
+      ko: "공유 파일을 두는 디렉터리 이름입니다. 이름을 바꾸면 새 빈 디렉터리를 가리키므로 파일도 함께 옮겨야 합니다."
+      fr: "Dossier contenant les fichiers partagés ; un nouveau nom désigne un dossier vide sauf si les fichiers sont déplacés avec."
+      de: "Ordner mit den freigegebenen Dateien; ein neuer Name zeigt auf einen leeren Ordner, sofern die Dateien nicht mitverschoben werden."
+      es: "Carpeta con los archivos compartidos; un nombre nuevo apunta a una carpeta vacía salvo que se muevan los archivos."
+  share_guest_read_only:
+    group: access
+    label:
+      zh-CN: "访客只读"
+      zh-TW: "訪客唯讀"
+      en: "Guests read only"
+      ja: "ゲストは読み取り専用"
+      ko: "게스트 읽기 전용"
+      fr: "Invités en lecture seule"
+      de: "Gäste nur lesend"
+      es: "Invitados solo lectura"
+    help:
+      zh-CN: "是否允许未登录的访客只读访问共享。"
+      zh-TW: "是否允許未登入的訪客以唯讀方式存取共享。"
+      en: "Whether visitors without an account may read the share."
+      ja: "アカウントのない訪問者に共有の読み取りを許すかどうかです。"
+      ko: "계정이 없는 방문자가 공유를 읽을 수 있게 할지 정합니다."
+      fr: "Indique si des visiteurs sans compte peuvent lire le partage."
+      de: "Ob Besucher ohne Konto die Freigabe lesen dürfen."
+      es: "Si los visitantes sin cuenta pueden leer el recurso compartido."
+  use_default_domain:
+    group: identity
+    advanced: true
+    label:
+      zh-CN: "省略域名登录"
+      zh-TW: "省略網域登入"
+      en: "Sign in without domain prefix"
+      ja: "ドメインを省略してサインイン"
+      ko: "도메인 생략 로그인"
+      fr: "Connexion sans préfixe de domaine"
+      de: "Anmeldung ohne Domänenpräfix"
+      es: "Inicio de sesión sin prefijo de dominio"
+    help:
+      zh-CN: "允许用户直接用用户名登录，无需写成 域\\用户名。"
+      zh-TW: "允許使用者直接以使用者名稱登入，不必寫成 網域\\使用者名稱。"
+      en: "Lets users sign in with just their user name instead of DOMAIN\\user."
+      ja: "DOMAIN\\ユーザー名ではなく、ユーザー名だけでサインインできるようにします。"
+      ko: "DOMAIN\\사용자 대신 사용자 이름만으로 로그인할 수 있게 합니다."
+      fr: "Permet de se connecter avec le seul nom d’utilisateur au lieu de DOMAINE\\utilisateur."
+      de: "Erlaubt die Anmeldung nur mit dem Benutzernamen statt DOMÄNE\\Benutzer."
+      es: "Permite iniciar sesión solo con el nombre de usuario en lugar de DOMINIO\\usuario."
+  wsdd_log_level:
+    group: logging
+    advanced: true
+    label:
+      zh-CN: "网络发现日志级别"
+      zh-TW: "網路探索日誌層級"
+      en: "Network discovery log level"
+      ja: "ネットワーク探索のログレベル"
+      ko: "네트워크 검색 로그 수준"
+      fr: "Niveau de journal de la découverte réseau"
+      de: "Protokollstufe der Netzwerkerkennung"
+      es: "Nivel de registro del descubrimiento de red"
+    help:
+      zh-CN: "让 Windows 在“网络”中发现此服务器的组件的日志详细程度。"
+      zh-TW: "讓 Windows 在「網路」中探索此伺服器的元件的日誌詳細程度。"
+      en: "Log detail for the component that lets Windows find this server under Network."
+      ja: "Windows の［ネットワーク］にこのサーバーを表示させるコンポーネントのログの詳しさです。"
+      ko: "Windows의 '네트워크'에 이 서버가 보이게 하는 구성 요소의 로그 상세 정도입니다."
+      fr: "Niveau de détail du composant qui fait apparaître ce serveur dans Réseau sous Windows."
+      de: "Protokolldetail der Komponente, die diesen Server unter Windows im Netzwerk sichtbar macht."
+      es: "Detalle del registro del componente que muestra este servidor en Red de Windows."

@@ -30,7 +30,15 @@ func publishMeshcentralOIDCRegistration(e map[string]string, allowGroups string,
 	e[meshcentralIAMClientPrefix+"CLIENT_ID"] = e["MESHCENTRAL_OIDC_CLIENT_ID"]
 	e[meshcentralIAMClientPrefix+"CLIENT_SECRET"] = secret
 	e[meshcentralIAMClientPrefix+"REDIRECT_URIS"] = e["MESHCENTRAL_DOMAIN_FULL"] + "/auth-oidc-callback"
-	e[meshcentralIAMClientPrefix+"POST_LOGOUT_REDIRECT_URIS"] = e["MESHCENTRAL_DOMAIN_FULL"] + "/login"
+	e[meshcentralIAMClientPrefix+"POST_LOGOUT_REDIRECT_URIS"] = e["MESHCENTRAL_DOMAIN_FULL"] + "/anas-oidc/logout-callback"
+	e[meshcentralIAMClientPrefix+"OIDC_LOGOUT_URI"] = e["MESHCENTRAL_DOMAIN_FULL"] + "/anas-oidc/backchannel-logout"
+	e[meshcentralIAMClientPrefix+"OIDC_LOGOUT_METHODS"] = "backchannel"
+	e[meshcentralIAMClientPrefix+"OIDC_LOGOUT_SESSION_REQUIRED"] = "true"
+	delete(e, meshcentralIAMClientPrefix+"OIDC_CAEP_EVENTS")
+	if e[meshcentralIAMBindingPrefix+"OIDC_CAEP_EVENTS"] == "session-revoked" {
+		e[meshcentralIAMClientPrefix+"OIDC_CAEP_EVENTS"] = "session-revoked"
+		e[meshcentralIAMClientPrefix+"OIDC_LOGOUT_SESSION_REQUIRED"] = "false"
+	}
 	e[meshcentralIAMClientPrefix+"SCOPES"] = "openid,profile,email"
 	e[meshcentralIAMClientPrefix+"ATTRIBUTES"] = "name:displayName:1,preferred_username:sAMAccountName:1,email:mail:1," + e["SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE"] + ":" + e["SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE"] + ":1,groups:groups:0"
 	e[meshcentralIAMClientPrefix+"ALLOW_GROUPS"] = allowGroups

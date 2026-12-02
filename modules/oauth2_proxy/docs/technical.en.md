@@ -19,7 +19,7 @@ This page records the current implementation, security boundaries, and verificat
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_oauth2-proxy` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-oauth2-proxy:7.15.3-r6` | `` | 1 |
+| `anas_oauth2-proxy` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-oauth2-proxy:7.15.3-r6` | `` | 2 |
 <!-- generated:compose-topology:end -->
 
 ## Configuration contract
@@ -29,7 +29,7 @@ This page records the current implementation, security boundaries, and verificat
 | `oauth2_proxy.console_proxy_enabled` | bool | — | `false` | `static` | `OAUTH2_PROXY_CONSOLE_PROXY_ENABLED` | no | no | no | yes | `container_recreate` | Publish the OIDC- and mTLS-protected ANAS console route. |
 | `oauth2_proxy.console_proxy_port` | int | `1..65535` | `8443` | `static` | `OAUTH2_PROXY_CONSOLE_PROXY_PORT` | no | no | no | yes | `container_recreate` | Trusted-proxy listener port exposed by anasd. |
 | `oauth2_proxy.domain_prefix` | string | — | `auth-gate` | `static` | `OAUTH2_PROXY_DOMAIN_PREFIX` | no | no | no | yes | `container_recreate` | No specialized reconciler is declared; recreate the affected container to apply rendered configuration. |
-| `oauth2_proxy.iam_protocol` | enum (`auto`, `oidc`, `saml`) | — | `auto` | `static` | `OAUTH2_PROXY_IAM_PROTOCOL` | no | no | no | yes | `container_recreate` | No specialized reconciler is declared; recreate the affected container to apply rendered configuration. |
+| `oauth2_proxy.iam_protocol` | enum (`auto`, `oidc`) | — | `auto` | `static` | `OAUTH2_PROXY_IAM_PROTOCOL` | no | no | no | yes | `container_recreate` | No specialized reconciler is declared; recreate the affected container to apply rendered configuration. |
 
 `module.yml` is authoritative for the parameter inventory. The CLI combines defaults, types, required flags, environment mapping, sensitivity, and change executors. Technical docs must not invent additional settable parameters.
 
@@ -56,8 +56,11 @@ The login return allowlist binds subdomains of `BASE_DOMAIN` to `TRAEFIK_BASE_PO
 
 ### Logout boundary
 
-Pinned `7.15.3` limits `/oauth2/sign_out` to clearing the oauth2-proxy gateway cookie. The IAM cookie and protected backend business session are outside its revocation scope. The hook publishes no `OIDC_LOGOUT_*` fields and does not set `backend-logout-url`, whose unbounded IAM call happens before cookie clearing. The unified browser E2E pauses IAM and verifies that the local cookie is invalidated first and the protected service requires authentication again.
+The candidate keeps the existing bootstrap process. `/oauth2/sign_out` first durably revokes its cookie and known sid, lets the native upstream clear cookies, then redirects to IAM with a one-time browser state. The callback verifies both the host cookie and persistent state; a late callback never ends a new login. `backend-logout-url` remains disabled. Local revocation precedes IAM contact; central completion requires its callback.
 
+`/oauth2/backchannel-logout` uses the repository's existing `go-oidc v3.21.0` dependency for signatures and issuer/audience/expiry checks, then validates events, nonce, sid, jti and issuance time. Ordinary notifications target one sid. Negotiated CAEP notifications require a bound subject and retain the original event cutoff across retries. ForwardAuth checks revocations after native authentication and before granting access. Backend application sessions retain their separate acceptance boundary.
+
+Private JSON under the workspace's `data/oauth2_proxy/logout/` directory stores only hashed references, expirations and policy cutoffs, with atomic replacement and fsync before acknowledgement. Compose requires the Runner's `DATA_PATH` to bind this directory. Corruption and persistence failures fail closed. The entrypoint prepares that directory and permanently drops to upstream UID 65532 before discovery, listeners or the child process. No service is added. Unit tests pass; formal images and real IAM/protected-route acceptance remain pending.
 | Capability | Current declaration |
 | --- | --- |
 | Directory / LDAPS | unsupported/not applicable |
@@ -74,7 +77,7 @@ One-to-one with the README's *Directory attribute changes*.
 - **Which table and field persist identity**: none on the gateway side. The bootstrap
   (`oauth2_proxy/main.go`) decodes `iss`, `sub`, `auth_time`, `exp`, and `groups`/`roles` from the ID
   Token oauth2-proxy returns, verifies them, and writes the fixed `X-Anas-Identity-*` response
-  headers — **nothing is written to disk, cached, or mapped**. Persistence on the backend side lives
+  headers — no personnel profile is stored; the revocation file contains only hashed references and cutoffs. Persistence on the backend side lives
   in `internal/consoleauth`: the proxy session record stores `Issuer` and `Subject`
   (`internal/consoleauth/state.go`) and audit events store `IdentityIssuer`/`IdentitySubject`.
 - **Matching key**: `sha256(issuer ‖ "\0" ‖ subject)` prefixed with `oidc:`, in `proxyPrincipal`
@@ -86,17 +89,9 @@ One-to-one with the README's *Directory attribute changes*.
   equal the expected group; and `exp` must be later than both `now` and `auth_time`. Any failure
   yields `ErrUnauthenticated`. This is not a decision taken once at login — every ForwardAuth request
   is judged.
-- **Which interface performs revocation**: none on the gateway side. Revocation happens only on the
-  IAM (end the session, remove from the administrator group), and it takes effect after the ID
-  Token's remaining TTL. `/oauth2/sign_out` clears the gateway cookie only and ends neither the IAM
-  nor the backend session.
-- **Reconciliation or event-subscription path**: none, and none is needed — the gateway is stateless
-  and the console's proxy session has its own expiry.
-- **Where there is no automatic path, the technical obstacle**: `backend-logout-url` is **deliberately
-  left unconfigured**. In the pinned `7.15.3` that option sends an untimed request to the IAM before
-  clearing the local cookie, so local logout hangs when the IAM is down; "the cookie still clears when
-  the IAM is stopped" was traded for "logout also notifies the backend". That is a trade-off, not a
-  missing capability.
+- **Revocation interface**: the candidate `/oauth2/backchannel-logout` handles sid notifications and negotiated CAEP policy events separately. IAM remains authoritative for passwords and group admission.
+- **Event path**: no direct directory subscriber; signed IAM notifications persist across restart. Cookie normalization follows the pinned upstream [loading implementation](https://github.com/oauth2-proxy/oauth2-proxy/blob/v7.15.3/pkg/sessions/cookie/session_store.go), preventing chunk repacking or ignored duplicate parts from bypassing revocation.
+- **Acceptance boundary**: local-first handling, one-time state, real RSA/JWKS verification, negative cases, old-credential denial and durable state unit tests pass. Formal images and actual LLNG/protected-route sessions are still pending.
 
 **`DIRKEY-R-013` projection verdict: unaffected (`verified`).** The subject identifier appears in
 exactly two places along this path: the `X-Anas-Identity-Subject` HTTP response header (passed between
@@ -178,3 +173,5 @@ It controls the entry gate, not authorization inside the protected application.
 ## Application catalog
 
 No personnel card is published: ForwardAuth gateway has no independent application UI.
+
+Local logout validates the pinned native cookie envelope and lifetime without decrypting credentials. Unsigned cookies create no state, and each signed cookie has one pending callback slot. If a cookie is logged out before its first protected visit, a later replay durably revokes its revealed native sid before denial, preventing refreshed aliases from reviving that session.

@@ -1,0 +1,130 @@
+# Console names, help and settings layout for this Module's parameters
+# (CONSOLEUX-R-030). Every built-in parameter needs all eight languages.
+
+# Module name and one-line summary for the console (CONSOLEUX-R-060).
+module:
+  title:
+    zh-CN: "Collabora Online"
+    zh-TW: "Collabora Online"
+    en: "Collabora Online"
+    ja: "Collabora Online"
+    ko: "Collabora Online"
+    fr: "Collabora Online"
+    de: "Collabora Online"
+    es: "Collabora Online"
+  summary:
+    zh-CN: "为 Nextcloud 提供在线编辑 Office 文档。"
+    zh-TW: "為 Nextcloud 提供線上編輯 Office 文件。"
+    en: "Online editing of office documents in Nextcloud."
+    ja: "Nextcloud で Office 文書をオンライン編集できるようにします。"
+    ko: "Nextcloud에서 오피스 문서를 온라인으로 편집합니다."
+    fr: "Édition en ligne de documents bureautiques dans Nextcloud."
+    de: "Online-Bearbeitung von Office-Dokumenten in Nextcloud."
+    es: "Edición en línea de documentos de oficina en Nextcloud."
+
+parameters:
+  admin_password:
+    group: credentials
+    label:
+      zh-CN: "管理员密码"
+      zh-TW: "管理員密碼"
+      en: "Administrator password"
+      ja: "管理者パスワード"
+      ko: "관리자 비밀번호"
+      fr: "Mot de passe administrateur"
+      de: "Administratorpasswort"
+      es: "Contraseña de administrador"
+    help:
+      zh-CN: "应用内置管理员的密码；留空时自动生成随机密码并保存在敏感值存储中。"
+      zh-TW: "應用內建管理員的密碼；留空時自動產生隨機密碼並保存在敏感值儲存區。"
+      en: "Password of the application's built-in administrator; empty generates a random one kept in the secret store."
+      ja: "アプリ内蔵の管理者のパスワードです。空欄ならランダムに生成して機密ストアに保存します。"
+      ko: "애플리케이션 내장 관리자의 비밀번호입니다. 비워 두면 무작위로 생성해 비밀 저장소에 보관합니다."
+      fr: "Mot de passe de l’administrateur intégré ; vide, un mot de passe aléatoire est généré et conservé dans le coffre de secrets."
+      de: "Passwort des eingebauten Administrators; leer wird ein zufälliges erzeugt und im Geheimnisspeicher abgelegt."
+      es: "Contraseña del administrador integrado; vacía, se genera una aleatoria y se guarda en el almacén de secretos."
+  admin_username:
+    group: credentials
+    advanced: true
+    label:
+      zh-CN: "管理控制台用户名"
+      zh-TW: "管理主控台使用者名稱"
+      en: "Admin console username"
+      ja: "管理コンソールのユーザー名"
+      ko: "관리 콘솔 사용자 이름"
+      fr: "Nom d’utilisateur de la console d’administration"
+      de: "Benutzername der Verwaltungskonsole"
+      es: "Usuario de la consola de administración"
+    help:
+      zh-CN: "Collabora 自带管理控制台的登录用户名。"
+      zh-TW: "Collabora 內建管理主控台的登入使用者名稱。"
+      en: "Sign-in name for Collabora's built-in admin console."
+      ja: "Collabora に内蔵された管理コンソールのサインイン名です。"
+      ko: "Collabora 내장 관리 콘솔의 로그인 이름입니다."
+      fr: "Identifiant de connexion de la console d’administration intégrée de Collabora."
+      de: "Anmeldename der eingebauten Verwaltungskonsole von Collabora."
+      es: "Nombre de inicio de sesión de la consola de administración integrada de Collabora."
+  auto_save:
+    group: features
+    format: duration
+    units: [seconds, minutes]
+    advanced: true
+    label:
+      zh-CN: "自动保存间隔"
+      zh-TW: "自動儲存間隔"
+      en: "Autosave interval"
+      ja: "自動保存の間隔"
+      ko: "자동 저장 간격"
+      fr: "Intervalle d’enregistrement automatique"
+      de: "Intervall für automatisches Speichern"
+      es: "Intervalo de guardado automático"
+    help:
+      zh-CN: "编辑中的文档自动保存回存储的间隔。"
+      zh-TW: "編輯中的文件自動儲存回儲存空間的間隔。"
+      en: "How often documents being edited are saved back to storage."
+      ja: "編集中の文書をストレージへ自動保存する間隔です。"
+      ko: "편집 중인 문서를 저장소에 자동 저장하는 간격입니다."
+      fr: "Fréquence d’enregistrement automatique des documents en cours d’édition."
+      de: "Wie oft gerade bearbeitete Dokumente zurück in den Speicher gesichert werden."
+      es: "Cada cuánto se guardan en el almacenamiento los documentos en edición."
+  domain_prefix:
+    group: access
+    label:
+      zh-CN: "子域名前缀"
+      zh-TW: "子網域前綴"
+      en: "Subdomain prefix"
+      ja: "サブドメインの接頭辞"
+      ko: "하위 도메인 접두사"
+      fr: "Préfixe de sous-domaine"
+      de: "Subdomain-Präfix"
+      es: "Prefijo de subdominio"
+    help:
+      zh-CN: "与应用基础域名拼成访问地址，例如 nc 对应 nc.example.com；修改会改变访问地址。"
+      zh-TW: "與應用基礎網域組成存取位址，例如 nc 對應 nc.example.com；修改會改變存取位址。"
+      en: "Combined with the application base domain to form the address, so nc gives nc.example.com; changing it changes the address."
+      ja: "アプリのベースドメインと組み合わせてアドレスになります（例：nc なら nc.example.com）。変更するとアドレスが変わります。"
+      ko: "애플리케이션 기본 도메인과 합쳐 접속 주소가 됩니다(예: nc → nc.example.com). 바꾸면 주소가 바뀝니다."
+      fr: "Combiné au domaine de base pour former l’adresse : nc donne nc.example.com ; le modifier change l’adresse."
+      de: "Ergibt zusammen mit der Basisdomäne die Adresse, etwa nc → nc.example.com; eine Änderung ändert die Adresse."
+      es: "Se combina con el dominio base para formar la dirección: nc da nc.example.com; cambiarlo cambia la dirección."
+  log_level:
+    group: logging
+    advanced: true
+    label:
+      zh-CN: "日志级别"
+      zh-TW: "日誌層級"
+      en: "Log level"
+      ja: "ログレベル"
+      ko: "로그 수준"
+      fr: "Niveau de journalisation"
+      de: "Protokollstufe"
+      es: "Nivel de registro"
+    help:
+      zh-CN: "应用输出日志的详细程度；排查问题时可调高，平时保持默认。"
+      zh-TW: "應用輸出日誌的詳細程度；排查問題時可調高，平時保持預設。"
+      en: "How much detail the application logs; raise it while troubleshooting and keep the default otherwise."
+      ja: "アプリが出力するログの詳しさです。問題調査時に上げ、普段は既定のままにします。"
+      ko: "애플리케이션 로그의 상세 정도입니다. 문제를 조사할 때만 높이고 평소에는 기본값을 유지하세요."
+      fr: "Niveau de détail des journaux de l’application ; augmentez-le pour diagnostiquer, sinon gardez la valeur par défaut."
+      de: "Wie ausführlich die Anwendung protokolliert; zur Fehlersuche erhöhen, sonst beim Standard lassen."
+      es: "Cuánto detalle registra la aplicación; súbalo para diagnosticar y mantenga el valor predeterminado en uso normal."

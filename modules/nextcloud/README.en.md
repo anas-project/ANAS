@@ -23,7 +23,7 @@ File sync, sharing, online office, Memories, and Talk platform.
 | `traefik` | Module | — |
 | `eturnal` | Module | — |
 | `samba_dc` | Module | — |
-| `iam` | Capability | `oidc, saml` |
+| `iam` | Capability | `oidc` |
 | `relational_database` | Contract | `>=1.0.0 <2.0.0`; `postgres, mariadb` |
 
 ## Minimal configuration
@@ -66,9 +66,9 @@ When Collabora is enabled, Nextcloud finishes its own initialization first. Offi
 
 ## Identity, users, and groups
 
-LDAPS provisioning manages users and groups; OIDC is the preferred login protocol and SAML remains supported. `anasIdentityAnchor` links both paths to the existing LDAP account. Samba `Admins` dynamically maps to Nextcloud administration. Ordinary directory password changes use the restricted password-bind identity, never a database administrator.
+LDAPS provisioning manages users and groups; OIDC is the only login protocol; `anasIdentityAnchor` links it to the existing LDAP account. Samba `Admins` dynamically maps to Nextcloud administration. Ordinary directory password changes use the restricted password-bind identity, never a database administrator.
 
-Pinned `user_oidc 8.11.0` registers RP-Initiated Logout and its session-required back-channel endpoint, revoking the matching Nextcloud session by `sid`. A provider is credited with browserless administrative revocation only after its session-deletion/account-disable E2E actually emits that notification. Pinned `user_saml 8.2.0` advertises an HTTP-Redirect SLS: Authentik and LLNG are browser-SLO cases, while Casdoor publishes no SLO and therefore leaves logout local. Protocol and domain switches remove opposite-protocol and old endpoints.
+Pinned `user_oidc 8.11.0` registers RP-Initiated Logout and its session-required back-channel endpoint, revoking the matching Nextcloud session by `sid`. A provider is credited with browserless administrative revocation only after its session-deletion/account-disable E2E actually emits that notification. SAML has been removed: after upgrading a former SAML deployment the startup task disables `user_saml` and the hook drops the old SAML registration fields. Domain switches remove old endpoints.
 
 Revision r11 uses the unmodified official OIDC app and checks its integrity during startup. It remains
 `developing`; other-provider, client-experience and complete image-lifecycle acceptance remain pending.
@@ -76,7 +76,7 @@ Revision r11 uses the unmodified official OIDC app and checks its integrity duri
 | Capability | Current declaration |
 | --- | --- |
 | Directory / LDAPS | ldaps (`users, groups`) |
-| IAM | oidc, saml |
+| IAM | oidc |
 | Group | `APP_nextcloud` / `APP_all`; provisions groups |
 | Directory password writeback | restricted password-bind identity |
 
@@ -95,7 +95,6 @@ Casdoor and LLNG r12 combinations with anchor `sub` are verified. Historical res
 This configuration targets fresh deployments without migration. Changing the attribute does not
 rewrite existing LDAP mappings. Login names remain `sAMAccountName`, and display names remain
 `displayName`; internal UIDs, WebDAV/API paths and internal data directories contain the anchor.
-SAML still matches LDAP accounts through the explicit anchor attribute; application-session regressions remain pending.
 
 | Directory change | What Nextcloud does | Evidence |
 | --- | --- | --- |
@@ -166,13 +165,13 @@ This inventory comes from the current `module.yml` and `anas config list`. The e
 | `nextcloud.db_type` | enum (`auto`, `postgres`, `mariadb`) | — | `auto` | `static` | `NEXTCLOUD_DB_TYPE` | no | no | no | no: `migrate-nextcloud-database` | `data_migrate` | Changing the environment does not migrate an installed Nextcloud database. |
 | `nextcloud.domain_prefix` | string | — | `nc` | `static` | `NEXTCLOUD_DOMAIN_PREFIX` | no | no | no | yes | `reconcile` | Trusted domains, SSO metadata, and proxy routes must be updated together. |
 | `nextcloud.files_trash_delete` | bool | — | `false` | `static` | `NEXTCLOUD_FILES_TRASH_DELETE` | no | no | no | yes | `container_recreate` | Allow manual permanent deletion and emptying the trash bin via the official files.trash.delete setting. |
-| `nextcloud.iam_protocol` | enum (`auto`, `oidc`, `saml`) | — | `auto` | `static` | `NEXTCLOUD_IAM_PROTOCOL` | no | no | no | yes | `container_recreate` | Switching OIDC and SAML changes both the IAM registration and the enabled Nextcloud authentication app. |
+| `nextcloud.iam_protocol` | enum (`auto`, `oidc`) | — | `auto` | `static` | `NEXTCLOUD_IAM_PROTOCOL` | no | no | no | yes | `container_recreate` | Only OIDC is supported; the IAM registration and the enabled Nextcloud authentication app change together. |
 | `nextcloud.language` | string | — | — | `inherited` | `NEXTCLOUD_LANGUAGE` | no | yes | no | yes | `reconcile` | Sets the fallback UI language without overriding browser or per-user preferences. |
 | `nextcloud.locale` | string | — | — | `inherited` | `NEXTCLOUD_LOCALE` | no | yes | no | yes | `reconcile` | Sets the fallback regional formatting locale separately from the UI language. |
 | `nextcloud.log_level` | string | — | `2` | `static` | `NEXTCLOUD_LOG_LEVEL` | no | no | no | yes | `container_recreate` | No specialized reconciler is declared; recreate the affected container to apply rendered configuration. |
 | `nextcloud.memories_enabled` | bool | — | `true` | `static` | `NEXTCLOUD_MEMORIES_ENABLED` | no | no | no | yes | `reconcile` | The app can be enabled or disabled through occ without restarting the container. |
 | `nextcloud.memory_limit` | string | — | `1G` | `static` | `NEXTCLOUD_MEMORY_LIMIT` | no | no | no | yes | `container_recreate` | The limit is injected into the container environment. |
-| `nextcloud.phone_region` | string | — | `CN` | `static` | `NEXTCLOUD_PHONE_REGION` | no | no | no | yes | `container_recreate` | No specialized reconciler is declared; recreate the affected container to apply rendered configuration. |
+| `nextcloud.phone_region` | string | — | — | — | `NEXTCLOUD_PHONE_REGION` | no | no | no | yes | `container_recreate` | No specialized reconciler is declared; recreate the affected container to apply rendered configuration. |
 | `nextcloud.rm_skeleton_files` | bool | — | `false` | `static` | `NEXTCLOUD_RM_SKELETON_FILES` | no | no | no | yes | `container_recreate` | No specialized reconciler is declared; recreate the affected container to apply rendered configuration. |
 | `nextcloud.talk_enabled` | bool | — | `true` | `static` | `NEXTCLOUD_TALK_ENABLED` | no | no | no | yes | `container_recreate` | The optional Compose service set changes. |
 | `nextcloud.trashbin_retention_obligation` | string | — | `60,365` | `static` | `NEXTCLOUD_TRASHBIN_RETENTION_OBLIGATION` | no | no | no | yes | `container_recreate` | Automatic cleanup: retain at least 60 days and expire at 365 days; `disabled` stops automatic cleanup. |
@@ -214,7 +213,7 @@ anas status -w /srv/anas
 
 ## Current limitations
 
-Switching OIDC/SAML recreates and reconciles the IAM registration; switching databases never migrates existing data.
+Only OIDC is supported; change a former `iam_protocol: saml` setting to `oidc` or `auto`. Switching databases never migrates existing data.
 
 ## Technical documentation
 

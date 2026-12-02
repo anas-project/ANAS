@@ -2,7 +2,7 @@
 doc_type: requirement
 status: current
 created: 2026-08-26
-updated: 2026-10-20
+updated: 2026-11-02
 ---
 
 # Casdoor IAM Provider 集成要求
@@ -10,7 +10,7 @@ updated: 2026-10-20
 本文规定 ANAS 集成 Casdoor 时必须满足的 Module、目录同步、OIDC/SAML、授权、会话、安全和
 发布验收边界。通用 Provider 约束见[新 IAM Provider 准入与实施要求](../../../../dev-docs/requirements/iam-provider.md)，应用侧
 登出契约见[使用 OIDC/SAML 的 Module 双向登出要求](../../../../dev-docs/requirements/module-iam-bidirectional-logout.md)，实施进度
-和执行证据见[Casdoor IAM Provider 实施计划](../plans/archived/casdoor-iam.md)。
+和执行证据见[Casdoor IAM Provider 实施计划](../plans/casdoor-iam.md)。
 
 本文只规定 Casdoor 的可判定结果，不重复实现进度。关键词“必须”“不得”具有规范性。
 
@@ -120,7 +120,7 @@ stdin 进入 Helper；更新后必须回读 bcrypt 验证，失败必须恢复�
 
 | ID | 要求 | 验证方式 |
 | --- | --- | --- |
-| `CASDOOR-R-001` | Module 必须固定 Casdoor `3.143.0` 提交、源码 SHA-256、受控 SAML/OIDC/PostgreSQL 兼容补丁集与 ANAS revision `10`，不得使用 `latest`；发布验收未完成时状态必须为 `developing` | CI |
+| `CASDOOR-R-001` | Module 必须固定 Casdoor `3.143.0` 提交、源码 SHA-256、受控 SAML/OIDC/PostgreSQL 兼容补丁集与由发布流程计算的 ANAS revision，不得使用 `latest`；发布验收未完成时状态必须为 `developing` | CI |
 | `CASDOOR-R-002` | Module 必须提供通用 `iam` Capability 的 `oidc`、`saml` 接口，并显式依赖 Traefik、Samba DC 和 `relational_database` Contract | CI |
 | `CASDOOR-R-003` | Casdoor 必须使用独立 PostgreSQL Resource 和生成凭据，删除策略为 `retain`；改变数据库类型或名称必须进入显式迁移 | 单元 |
 | `CASDOOR-R-004` | Casdoor 只经 Traefik HTTPS 暴露，业务进程与目录订阅器以非 root 运行，健康检查必须访问应用 HTTP health endpoint | 单元 |

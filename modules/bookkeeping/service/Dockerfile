@@ -3,6 +3,8 @@ FROM --platform=$BUILDPLATFORM ${DOCKER_HUB_REGISTRY}/library/golang:1.26-alpine
 WORKDIR /src
 COPY --from=shared go.mod go.sum ./
 COPY --from=shared modules/mail/access ./modules/mail/access
+COPY --from=shared internal/appcatalog ./internal/appcatalog
+COPY --from=shared internal/apptheme ./internal/apptheme
 COPY ledger ./modules/bookkeeping/ledger
 COPY service ./modules/bookkeeping/service
 ARG TARGETOS

@@ -23,7 +23,7 @@
 | `traefik` | Module | — |
 | `eturnal` | Module | — |
 | `samba_dc` | Module | — |
-| `iam` | Capability | `oidc, saml` |
+| `iam` | Capability | `oidc` |
 | `relational_database` | Contract | `>=1.0.0 <2.0.0`; `postgres, mariadb` |
 
 ## 最简配置
@@ -66,9 +66,9 @@ php /var/www/html/occ config:system:set trashbin_retention_obligation --type=str
 
 ## 身份、用户与 Group
 
-LDAPS provisioning 管理用户和 Group；OIDC 是默认登录协议，SAML 仍受支持。两条链路通过 `anasIdentityAnchor` 关联既有 LDAP 账号。Samba `Admins` 动态映射 Nextcloud 管理员权限。普通目录密码修改通过受限 password bind 服务账号回写，而不是数据库管理员账号。
+LDAPS provisioning 管理用户和 Group；OIDC 是唯一登录协议，通过 `anasIdentityAnchor` 关联既有 LDAP 账号。Samba `Admins` 动态映射 Nextcloud 管理员权限。普通目录密码修改通过受限 password bind 服务账号回写，而不是数据库管理员账号。
 
-固定版本 `user_oidc 8.11.0` 声明 RP-Initiated Logout 与 session-required back-channel endpoint，并按 `sid` 撤销匹配的 Nextcloud 会话；只有 Provider 的管理员删 session/账号停用真实 E2E 产生通知时，才把对应 Provider 标为后台双向登出。`user_saml 8.2.0` 声明 HTTP-Redirect SLS：LLNG 仅按浏览器 SLO 验收，Casdoor 不发布 SLO 时只执行本地登出。协议或域名切换会清掉相反协议和旧 endpoint。
+固定版本 `user_oidc 8.11.0` 声明 RP-Initiated Logout 与 session-required back-channel endpoint，并按 `sid` 撤销匹配的 Nextcloud 会话；只有 Provider 的管理员删 session/账号停用真实 E2E 产生通知时，才把对应 Provider 标为后台双向登出。SAML 已移除：原 SAML 部署升级后启动任务会停用 `user_saml`，Hook 清掉旧 SAML 注册字段。域名切换会清掉旧 endpoint。
 
 r11 使用原样官方 OIDC 插件，启动时检查应用完整性；不再修改插件控制器。模块仍处于
 `developing`，其他 Provider、客户端体验与完整镜像生命周期仍需验收。
@@ -76,7 +76,7 @@ r11 使用原样官方 OIDC 插件，启动时检查应用完整性；不再修�
 | 能力 | 当前声明 |
 | --- | --- |
 | Directory / LDAPS | ldaps (`users, groups`) |
-| IAM | oidc, saml |
+| IAM | oidc |
 | Group | `APP_nextcloud` / `APP_all`；同步 groups |
 | 目录密码回写 | restricted password-bind identity |
 
@@ -94,7 +94,7 @@ Casdoor 与 LLNG r12 的 anchor `sub` 组合均已实机验证；其他 Provider
 
 此配置面向无需迁移的全新部署；既有 LDAP 映射不会因修改属性配置而重写 UID。
 登录名仍使用 `sAMAccountName`，显示名称仍使用 `displayName`；内部 UID、WebDAV/API 路径和
-内部数据目录会包含 anchor。SAML 仍按显式 anchor 属性匹配 LDAP 账号，应用会话回归待完成。
+内部数据目录会包含 anchor。
 
 | 目录侧变更 | Nextcloud 的行为 | 证据 |
 | --- | --- | --- |
@@ -162,13 +162,13 @@ Runner 为本 Module 创建专属数据库、用户和稳定生成凭据。修�
 | `nextcloud.db_type` | enum (`auto`, `postgres`, `mariadb`) | — | `auto` | `static` | `NEXTCLOUD_DB_TYPE` | 否 | 否 | 否 | 否：`migrate-nextcloud-database` | `data_migrate` | 关系数据库类型或自动选择 |
 | `nextcloud.domain_prefix` | string | — | `nc` | `static` | `NEXTCLOUD_DOMAIN_PREFIX` | 否 | 否 | 否 | 是 | `reconcile` | 服务域名前缀 |
 | `nextcloud.files_trash_delete` | bool | — | `false` | `static` | `NEXTCLOUD_FILES_TRASH_DELETE` | 否 | 否 | 否 | 是 | `container_recreate` | 是否允许手动永久删除和清空回收站，对应官方 files.trash.delete |
-| `nextcloud.iam_protocol` | enum (`auto`, `oidc`, `saml`) | — | `auto` | `static` | `NEXTCLOUD_IAM_PROTOCOL` | 否 | 否 | 否 | 是 | `container_recreate` | IAM 登录协议 |
+| `nextcloud.iam_protocol` | enum (`auto`, `oidc`) | — | `auto` | `static` | `NEXTCLOUD_IAM_PROTOCOL` | 否 | 否 | 否 | 是 | `container_recreate` | IAM 登录协议 |
 | `nextcloud.language` | string | — | — | `inherited` | `NEXTCLOUD_LANGUAGE` | 否 | 是 | 否 | 是 | `reconcile` | 界面回退语言 |
 | `nextcloud.locale` | string | — | — | `inherited` | `NEXTCLOUD_LOCALE` | 否 | 是 | 否 | 是 | `reconcile` | 区域格式回退值 |
 | `nextcloud.log_level` | string | — | `2` | `static` | `NEXTCLOUD_LOG_LEVEL` | 否 | 否 | 否 | 是 | `container_recreate` | 日志级别 |
 | `nextcloud.memories_enabled` | bool | — | `true` | `static` | `NEXTCLOUD_MEMORIES_ENABLED` | 否 | 否 | 否 | 是 | `reconcile` | 是否启用 Memories |
 | `nextcloud.memory_limit` | string | — | `1G` | `static` | `NEXTCLOUD_MEMORY_LIMIT` | 否 | 否 | 否 | 是 | `container_recreate` | 内存限制 |
-| `nextcloud.phone_region` | string | — | `CN` | `static` | `NEXTCLOUD_PHONE_REGION` | 否 | 否 | 否 | 是 | `container_recreate` | 默认电话区域 |
+| `nextcloud.phone_region` | string | — | — | — | `NEXTCLOUD_PHONE_REGION` | 否 | 否 | 否 | 是 | `container_recreate` | 默认电话区域 |
 | `nextcloud.rm_skeleton_files` | bool | — | `false` | `static` | `NEXTCLOUD_RM_SKELETON_FILES` | 否 | 否 | 否 | 是 | `container_recreate` | 是否删除默认骨架文件 |
 | `nextcloud.talk_enabled` | bool | — | `true` | `static` | `NEXTCLOUD_TALK_ENABLED` | 否 | 否 | 否 | 是 | `container_recreate` | 是否启用 Talk |
 | `nextcloud.trashbin_retention_obligation` | string | — | `60,365` | `static` | `NEXTCLOUD_TRASHBIN_RETENTION_OBLIGATION` | 否 | 否 | 否 | 是 | `container_recreate` | 自动清理至少保留 60 天、365 天到期；`disabled` 关闭自动清理 |
@@ -200,7 +200,7 @@ anas status -w /srv/anas
 
 ## 当前限制
 
-切换 OIDC/SAML 需要重建并协调 IAM 注册；切换数据库不会迁移现有数据。
+只支持 OIDC；原 `iam_protocol: saml` 配置需改为 `oidc` 或 `auto`。切换数据库不会迁移现有数据。
 
 ## 技术文档
 

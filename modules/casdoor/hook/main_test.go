@@ -59,6 +59,18 @@ func TestCalculatePublishesCasdoorAndLDAPConfiguration(t *testing.T) {
 	if got, want := e["CASDOOR_DIRWATCH_EVENT_FILE"], "/var/lib/anas-directory-events/events.jsonl"; got != want {
 		t.Fatalf("directory event file = %q, want %q", got, want)
 	}
+	if got := e["CASDOOR_DIRWATCH_ATTRIBUTES"]; !strings.Contains(got, "unicodePwd") || !strings.Contains(got, "pwdLastSet") {
+		t.Fatalf("password reset and version attributes must both wake reconciliation: %q", got)
+	}
+	e["CASDOOR_DIRWATCH_ATTRIBUTES"] = "customAttribute,pwdLastSet"
+	for range 2 {
+		if err := calcCasdoor(e, secrets); err != nil {
+			t.Fatal(err)
+		}
+		if got := e["CASDOOR_DIRWATCH_ATTRIBUTES"]; !strings.Contains(got, "customAttribute") || strings.Count(got, "unicodePwd") != 1 {
+			t.Fatalf("persisted password filter was not upgraded idempotently: %q", got)
+		}
+	}
 	if e["CASDOOR_DIRWATCH_CLIENT_ID"] == "" || e["CASDOOR_DIRWATCH_CLIENT_SECRET"] == "" ||
 		e["CASDOOR_DIRWATCH_DEBOUNCE_SECONDS"] == "" || e["CASDOOR_DIRWATCH_MIN_INTERVAL_SECONDS"] == "" {
 		t.Fatal("directory watcher API credentials or debounce settings are missing")

@@ -43,6 +43,9 @@ func main() {
 		}
 		return
 	}
+	if err := prepareGatewayState(); err != nil {
+		fatalf("%v", err)
+	}
 
 	host := strings.TrimSpace(os.Getenv("TRAEFIK_HOSTNAME"))
 	if host == "" {
@@ -72,10 +75,16 @@ func runProxyBridges(args []string, peer netip.Addr) error {
 		return fmt.Errorf("OAUTH2_PROXY_OIDC_ISSUER_URL and ANAS_PROXY_PLATFORM_ADMIN_GROUP are required")
 	}
 	target, _ := url.Parse(oauth2ProxyURL)
+	logout, err := newGatewayLogout(context.Background(), issuer, os.Getenv("OAUTH2_PROXY_CLIENT_ID"), os.Getenv("OAUTH2_PROXY_DOMAIN_FULL"), os.Getenv("ANAS_TLS_TRUST_BUNDLE_NAME"))
+	if err != nil {
+		return err
+	}
 	publicProxy := newOAuth2ReverseProxy(target, "", "")
 	identityProxy := newOAuth2ReverseProxy(target, issuer, group)
-	publicServer := &http.Server{Addr: publicBridgeAddress, Handler: trustedBridgeHandler(peer, true, publicProxy), ReadHeaderTimeout: 5 * time.Second}
-	identityServer := &http.Server{Addr: identityBridgeAddress, Handler: trustedBridgeHandler(peer, false, identityProxy), ReadHeaderTimeout: 5 * time.Second}
+	logout.decorate(publicProxy)
+	logout.decorate(identityProxy)
+	publicServer := &http.Server{Addr: publicBridgeAddress, Handler: trustedBridgeHandler(peer, true, logout.handler(publicProxy)), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: time.Minute}
+	identityServer := &http.Server{Addr: identityBridgeAddress, Handler: trustedBridgeHandler(peer, false, identityProxy), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: time.Minute}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

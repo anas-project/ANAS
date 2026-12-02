@@ -16,10 +16,22 @@ applications:
     display_name:
       zh-CN: "PostgreSQL Adminer"
       en: "PostgreSQL Adminer"
+      zh-TW: "PostgreSQL Adminer"
+      ja: "PostgreSQL Adminer"
+      ko: "PostgreSQL Adminer"
+      fr: "PostgreSQL Adminer"
+      de: "PostgreSQL Adminer"
+      es: "PostgreSQL Adminer"
     url_from: POSTGRES_ADMINER_URL
     summary:
       zh-CN: "PostgreSQL 数据库管理"
       en: "PostgreSQL database administration"
+      zh-TW: "PostgreSQL 資料庫管理"
+      ja: "PostgreSQL データベースの管理"
+      ko: "PostgreSQL 데이터베이스 관리"
+      fr: "Administration de la base PostgreSQL"
+      de: "Verwaltung der PostgreSQL-Datenbank"
+      es: "Administración de la base de datos PostgreSQL"
     description:
       zh-CN: "PostgreSQL 数据库管理。"
       en: "PostgreSQL database administration."
@@ -67,6 +79,19 @@ contracts:
       version: 1.0.0
       interface: postgres
       implementation: providers/relational_database/provider.yml
+credentials:
+  provides:
+    - id: postgres.superuser
+      secret_key: POSTGRES_PASSWORD
+      type: password
+      rotation_mode: reconcile
+      generation:
+        kind: password
+        length: 32
+      lifecycle:
+        probe: probe-postgres-password
+        reconcile: reconcile-postgres-password
+        verify: verify-postgres-password
 upgrade:
   # Empty, not absent: no release of this module has rewritten its on-disk data
   # format. Absent would mean "unknown" and would block every rollback that
@@ -116,6 +141,7 @@ services:
       enabled_by: adminer_enabled
 logic:
   hook:
+    phases: [calculate, render_env, services, after_start, credential_probe, credential_reconcile, credential_verify]
     command:
       - go
       - run

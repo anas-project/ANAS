@@ -3,7 +3,7 @@
 本文面向 Module 维护者，记录 `samba_fs` 当前实现、安全边界和验证入口。用户操作见[中文 README](../README.md)。
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `4.23.6-r7` / `anas.module/v1`.
+> 状态：当前实现；对应 `4.23.6-r8` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 ## 依赖的 Module、Capability 与 Contract
@@ -17,7 +17,7 @@
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_samba_fs` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-samba-fs:4.23.6-r7` | `default` | 2 |
+| `anas_samba_fs` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-samba-fs:4.23.6-r8` | `default` | 3 |
 <!-- generated:compose-topology:end -->
 
 ## 配置契约
@@ -78,6 +78,10 @@ Samba DC 是本 Module 的单向依赖且不依赖 Samba FS；若 DC 尚未 read
 等待并再次执行 `testjoin`。DC 恢复后已有 trust 有效就直接返回，只有可达后 trust 仍无效
 才进入 join。
 
+## Btrfs 上的服务器端复制
+
+容器启动时检查 `/userdata` 的文件系统。是 Btrfs 时，全局和 Home 共享的 `vfs objects` 加入 `btrfs`（镜像固定安装同版本的 `samba-vfs-modules`）：客户端请求服务器端复制（例如把 Home 里的文件移到公共目录，跨子卷时只能复制再删除）时改用快速复制，只共享数据块、不重写数据。不是 Btrfs 时不加载该模块，复制会完整读写一遍数据，日志里说明 Home 用量上限不可用。
+
 ## 身份与授权数据流
 
 SMB 客户端直接使用目录身份。`FS Share RW`/`FS Admins` 等 Group 控制读写权限；用户和 Group 在 Samba AD/LAM 中管理，不在本 Module 内同步副本。
@@ -93,42 +97,14 @@ SMB 客户端直接使用目录身份。`FS Share RW`/`FS Admins` 等 Group 控�
 
 ### 目录属性变更的实现侧
 
-与 README 的《目录属性变更说明》一一对应。
+README 的目录变更表区分既有 SMB 行为与统一文件准备候选：
 
-- **身份存在哪张表/哪个字段**：没有数据库。持久身份落在**文件系统**上：inode 的 UID/GID，
-  以及 `security.NTACL` 扩展属性里的 NT ACL（由 `vfs objects = acl_xattr` 写入，
-  `map acl inherit = Yes` 继承）。另有 winbind 的 `idmap` tdb 缓存，但它是可重建的映射缓存，
-  不是事实来源。
-- **匹配键怎么配出来的**：`smb.conf.envsubst` 的
-  `idmap config ${SAMBA_DC_WORKGROUP} : backend = rid` / `range = 10000-999999`。rid backend 是
-  **确定性算法**：UID = range 起点 + SID 的 RID。因此同一个 SID 在任何时候、任何成员机上都映射到
-  同一个 UID，不需要持久映射表，也不会因改名漂移。默认域 `idmap config * : backend = tdb` /
-  `range = 3000-7999` 只服务本地与信任域回退。
-- **每次登录刷新什么**：没有可刷新的副本。用户与组由 winbind 经 `nsswitch.conf` 实时解析；
-  `winbind enum users/groups = No` 关闭枚举，`winbind expand groups = 2` 限定嵌套展开层数。
-- **撤权经哪个接口**：DC 的 Kerberos/NTLM 认证裁决（新会话）与 `valid users`/`write list`/
-  POSIX ACL（授权）。**没有作用于已建立 SMB 会话的接口**——`smbcontrol` 是运维手动动作，不是
-  自动路径。
-- **对账或事件订阅路径**：没有，也不需要保留目录副本，因此不落入
-  [目录事件订阅要求](https://github.com/anas-project/ANAS/blob/master/dev-docs/requirements/directory-event-subscription.md)
-  的适用范围。winbind 缓存的收敛时延由其自身 TTL 决定。
-- **没有自动路径的地方，技术阻碍是什么**：**SMB 协议层面没有"按目录事件断开会话"的原语**。
-  Samba 提供的是 `smbcontrol`，一个管理员命令，没有可供 ANAS 调用的事件接口。这不是缺不可变
-  ID（这里有 SID），是缺撤权接口。
+- SMB 继续通过 `security = ADS`、Winbind 和现有 idmap 使用域 SID，文件系统保存 UID/GID 与 `security.NTACL`。Provider 必须读取实际映射并做 SID 往返核对，不能把当前 `rid` 配置转换成 Consumer 的 UID 推算接口。
+- Provider 显式消费稳定 anchor 属性和只读 LDAPS 凭据，核验域 SID、账号 SID、账号状态、普通人员范围及组；它不建立人员副本。HomeClaim 是特定资产的归属证据，不是脱离 AD 的第二授权来源。
+- 当前 `[Home]` 由原生认证会话适配器设置准确的 `/userdata/Home/<账号原名>`，不进行名称变量展开。新准备候选把用户名保留为可读标签，拒绝无可信记录的旧 Home、改名后的路径错配、身份映射或目录对象变化，不自动搬迁或修复。稳定 anchor/SID 不成为公开目录名。
+- Winbind 缓存和已建立 SMB 会话不会被一次准备请求替换。统一文件绑定仍需按[目录事件要求](https://github.com/anas-project/ANAS/blob/master/dev-docs/requirements/directory-event-subscription.md)及[文件接入计划](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/userdata-file-access.md)完成实际撤权；当前没有已验收的事件撤权链，不能因没有人员副本而宣称不适用。
 
-**`DIRKEY-R-002` 符合性**：符合。持久键是 SID/UID，目录改名不改变它，文件归属与 ACL 因此跨改名
-稳定。本 Module 不消费 `SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE`，因为 SMB 与 POSIX 都只认 SID；
-用 anchor 反而要引入一层本不存在的映射表。
-
-**`DIRKEY-R-010` 观察点：`[Home]` 把用户名投影进了文件路径。** `path = /userdata/Home/%U` 与
-`root preexec = /usr/local/bin/samba_create_user_dir.sh /userdata/Home %U`。被投影的是
-`sAMAccountName` 这个**标签**，不是 anchor，因此不违反 `DIRKEY-R-010`（它禁止的是把 anchor 投影
-进路径）。但它确实让改名产生一个孤立目录，后果与兜底写在 README。**用 anchor 或 SID 命名家目录
-会让路径变成 UUID/S-1-5-… 形态**，那才是 `DIRKEY-R-010` 禁止的形态——因此这里维持用户名命名是
-正确选择，代价由第 3 条兜底动作承担。
-
-**`DIRKEY-R-013` 投影结论：不适用。** 本 Module 不是 OIDC/SAML Consumer（`module.yml` 不声明
-`iam`，也不消费任何 IAM binding），不消费主体标识符，M2 的切换对它没有任何影响。
+SMB 本身不是 OIDC/SAML Consumer；这不免除新增文件 Provider 对稳定主体、资产归属及授权失效的核验义务。源码或单元测试不能单独证明目录改名、域重建、已有会话和恢复的完整运行判据。
 
 ## 管理面与 Secret 生命周期
 
@@ -139,6 +115,7 @@ SMB 客户端直接使用目录身份。`FS Share RW`/`FS Admins` 等 Group 控�
 ### Secret 边界
 
 - `SAMBA_DC_ADMIN_PASSWORD`
+- `SAMBA_DC_LDAP_BIND_PASSWORD`：文件身份查询使用的只读绑定凭据，不用管理员密码兜底。
 
 生成值和 lifecycle-managed 凭据以稳定逻辑键保存在 workspace 的 `.anas/secrets.yml`（`0600`）；它是受权限保护的明文，不是加密保险库。明文不得写入 README、lock、日志或普通 `config list`。本地管理员名称和 Secret 引用保存在不含密码的 `.anas/local-admins.yml`；Hook 只在所需生命周期阶段取得明文。`bcrypt` 类型只向运行配置持久化 hash，`plaintext_on_bootstrap` 类型通过 `.anas/runtime-secrets/local-admins/<module>/<id>.password` 的 `0600` 临时投影交给应用。snapshot/backup 必须把 Secret Store、账号库存和应用数据保持在同一恢复点。
 
@@ -147,6 +124,30 @@ SMB 客户端直接使用目录身份。`FS Share RW`/`FS Admins` 等 Group 控�
 本 Module 不消费或提供关系数据库 Contract。
 
 ## 环境变量所有权
+
+### 统一文件身份、SMB 与 Consumer 准备候选
+
+Samba FS 现已登记 `file_access/local_posix` Provider。固定 ensure/inspect/revoke 在已有 `anas_samba_fs` 中执行，使用本成员实际 Winbind，不重跑入域脚本。Hook 导出中立 `ANAS_FILE_ACCESS_LOCAL_POSIX_ROOT`，与实际 `SAMBA_FS_USERDATA_PATH` 一致；消费者不推导 Samba 目录或数字身份。
+
+身份解析经唯一 `anasIdentityAnchor`、二进制 anchor、域/账号 SID、People 范围、禁用/到期状态与实际 Winbind UID/GID/组往返复核。Home 与个人 Downloads/Documents/Media 使用同一 DirectoryPreparer：固定 fd 检查路径对象，受保护 HomeClaim/pending 记录保存稳定归属，不按同名、相同 UID 或已有目录自动认领。
+
+域根唯一性搜索使用 critical 的 LDAP domain-scope control，限定当前域命名上下文。普通 AD 查询可能同时返回匹配人员及其他命名上下文的 referral；这里不跟随转介、不将查询缩窄至 People 来掩盖重名，也不忽略异常结果。控制不受支持、仍返回 referral、重复主体或目录查询失败都拒绝。
+
+实际 Winbind `--user-groups` 可能带有本人 SID 对应的 GID 自映射。解析器仍核对该数字的 SID/GID 往返，但不把本人 SID 作为组授予 Consumer；其余组必须存在于 AD 确认的 tokenGroups/主组，并通过实际映射。未确认的内置组、过期域组、root/重复 GID 或错误反向映射继续拒绝，返回必要组不等于照搬全部 NSS token。
+
+`[Home]` 使用原生 `anas_home` VFS 连接扩展，不再使用 `%U/%u/%D`、`valid users = %U` 或 root-preexec shell。模板只有 root 控制的 `/userdata/Home` 入口；扩展直接读取已认证会话的原始账号、域、SID、Unix UID/GID，以有长度边界的二进制请求调用固定 root-owned CLI 的 `ensure-smb-session`。SID/UID/GID 必须与当前 AD/Winbind 解析一致，准备前后都复核；然后才把连接路径设为准确本人 Home。未通过时不回退到父目录、旧 shell 或同名替代目录。
+
+适配器通过固定可执行文件的已核验 fd 调用，不构造 shell 命令；请求上限2048字节、响应上限1024字节，整体35秒截止，取消或异常退出时回收该子进程。helper只返回已核验的本地Home路径及目录对象；原生侧再次以openat2拒绝链接/跨挂载并核对UID/GID、0700、device/inode。连接禁止guest、force-user和管理身份提权。旧Home没有可信记录仍失败，不自动导入、递归改权限或搬迁。
+
+原生扩展针对固定 Ubuntu Samba `2:4.23.6+dfsg-1ubuntu2.2` 和 SHA-256 固定的官方4.23.6源码编译，使用真实头文件，不复制私有结构体偏移。模块加载还检查完整运行版本字符串及 VFS 接口版本；升级 Samba 时必须同时重建与验证该扩展。编译器/开发包只存在于 Docker build stage，最终镜像只增加 `.so`，不增加常驻服务、用户数据库或后台权限扫描。Module revision 已升至 `4.23.6-r8`，不能使用缺少扩展的旧镜像代替。
+
+独立离线VM已编译并加载原生扩展，真实AD/LDAPS、Winbind、SMB与Consumer验证覆盖普通、空格、单引号、下划线及字面`%U`用户名；`o'brien`与`o_brien`同时存在时目录和内容独立。普通及单引号人员的真实Provider绑定可运行固定Gopeed API下载/重启，并通过SMB读回同一下载文件。错误证书、跨用户、停用和同名目录对象替换继续拒绝。此结果不等于完整FS发布镜像、正式UI/OIDC、hostd网络/正数配额或完整撤权恢复通过；详细基线和最终回归见统一计划§13。
+
+ensure/inspect 的 `prepared` 仅是目录观察，Core 须继续完成应用准备与真实运行核验。revoke 输出 `provider_revoked`，保留数据；它不宣称已停止其他进程。该历史个人子集不包括共享scope；当前共享基础接入见下文。任意Windows ACL、userns/remap、完整事件撤权与恢复仍须独立验证。
+
+Go会话/准备源码在 `modules/samba_fs/fileaccess`，原生VFS与构建脚本在 `samba_fs/native`，Provider清单在 `providers/file_access/provider.yml`。SMB与Consumer仍复用同一个Home核心，初始化只建根、用途按需申请。结果与剩余限制见[统一计划](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/userdata-file-access.md)。
+
+编译阶段使用 Ubuntu 基础镜像的名称解析配置来获取构建依赖和固定源码。最终阶段才安装包含 Winbind 名称解析配置的运行文件。
 
 ### 导出
 
@@ -167,6 +168,13 @@ SMB 客户端直接使用目录身份。`FS Share RW`/`FS Admins` 等 Group 控�
 - `SAMBA_DC_FS_SHARE_RW_GROUP_NAME`
 - `SAMBA_DC_REALM`
 - `SAMBA_DC_WORKGROUP`
+- `SAMBA_DC_LDAPS_SERVER_URL_PORT`
+- `SAMBA_DC_LDAP_BIND_DN`
+- `SAMBA_DC_LDAP_BIND_PASSWORD`
+- `SAMBA_DC_BASE_DN`
+- `SAMBA_DC_BASE_USERS_DN`
+- `SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE`
+- `SAMBA_DC_IDENTITY_ANCHOR_BINARY_ATTRIBUTE`
 - `SAMBA_DC_ADMIN_PASSWORD`
 
 依赖闭包不会自动授予全部环境变量。敏感值只有在所有权或 `config.consumes` 明确允许时才进入该 Module 的 Hook/容器作用域。
@@ -179,6 +187,8 @@ SMB 客户端直接使用目录身份。`FS Share RW`/`FS Admins` 等 Group 控�
 
 ## 测试与实现位置
 
+- [文件身份与个人准备实现](https://github.com/anas-project/ANAS/tree/master/modules/samba_fs/fileaccess)：`go test ./modules/samba_fs/fileaccess/...`。Linux 目录准备测试需要独立临时目录及其声明的权限条件；非 Linux 的拒绝测试或交叉编译不能代替 Linux 执行。
+- [统一文件接入用例](https://github.com/anas-project/ANAS/blob/master/test-env/cases/userdata-file-access/README.md)：固定 fixture、反例、命令与覆盖边界；不把本地契约测试记作 SMB/Docker e2e。
 - [`main_test.go`](../hook/main_test.go)
 - [`domain_wiring_test.go`](../hook/domain_wiring_test.go)
 - [`join_ad.sh`](../samba_fs/root/usr/local/bin/join_ad.sh)
@@ -195,3 +205,34 @@ SMB 客户端直接使用目录身份。`FS Share RW`/`FS Admins` 等 Group 控�
 ## 应用目录
 
 不发布独立人员卡片；原因声明在 module.yml 的 applications_not_published。该 Module 的服务协议或管理入口由现有集成方使用。
+
+
+## 完整镜像构建验证
+
+`r8`的运行阶段显式安装`krb5-user`、`bind9-host`，避免入域/DNS登记隐式依赖推荐包。构建镜像替换同时处理Ubuntu archive/security与ARM64 ports源；原始签名仍由APT核验。`SAMBA_SOURCE_URL`允许使用离线源码镜像，但Dockerfile内固定SHA-256不随URL改变，不允许跳过源码校验。
+
+`file-access-install --release-build-bundle`用精确Dockerfile的全部阶段分别构建ARM64与AMD64，再用镜像自带的默认入口、配置、CLI及原生扩展运行隔离域成员测试；不挂载替代产品二进制。构建工具只存在于临时VM及build stage。AMD64运行使用ARM64 VM中的QEMU用户态模拟，不能写成物理AMD64宿主验收。镜像仅导入临时Docker，不推送或部署既有服务；本轮准确结果与镜像ID见统一计划§14。
+
+DC DNS地址与传输地址相同时不必建立额外宿主路由，也不要求无用的default route；两者不同时仍检查合法接口并添加准确的/32路由，不能静默忽略需要的网络配置。
+
+ARM64完整镜像和原始入口的AD/SMB检查已通过。后续AMD64诊断确认DNS登记已完成，原host工具在读回时退出139；现在使用已有Samba DNS库进行真实协议读回。该修复后的用户态模拟还暴露文件描述符执行失败，不能改成按路径执行或放宽检查来迁就模拟器。原生x86 KVM的独立结果见统一计划§16，构建、模拟运行与原生运行分别记录。
+
+### DNS 注册的失败诊断
+
+DNS 注册将 Kerberos 取票、首次 RPC 查询、删除旧 A 记录、新增 A 记录、最终 RPC 查询和 DNS 读回分开记录。失败日志只包含固定阶段、数值退出码和白名单错误类别，不输出原始工具消息、密码、命令参数或票据路径。临时输出及独立 Kerberos 缓存放在私有临时目录，退出时清理；只有首次查询明确报告记录不存在才允许创建，认证、连接或程序错误不会触发盲目更新。任何必需步骤失败仍阻止服务启动。
+
+DNS 读回使用镜像已有的 Samba DNS 编解码库，不再依赖 `host` 进程。它只向配置的数字 IPv4 DC 的 UDP 53 端口发送带随机事务号的 A 查询，等待最多5秒；应答事务号、问题和回答的名称/类型/类、唯一目标地址及完整报文必须匹配。错误、截断、多地址、超时或其他来源都拒绝，没有 hosts/NSS 回退，也不以成功的 RPC 查询替代真实 DNS。无需新增 Python 包或常驻组件。
+
+### 原生AMD64验证边界
+
+原生x86 KVM中的当前完整镜像已通过原始入口的机器信任/DNS、LDAP与Winbind、原生Home和个人文件检查，包含空格、单引号、下划线及字面%U人员。安全描述符执行无需改变，模拟器中的ENOENT并非原生结果。临时客户机正常退出、端口/磁盘回收，物理宿主Docker/网络/路由等基线未变。准确构建输入、镜像和二进制摘要见统一计划§16；这不是完整UI/OIDC、公共共享或运行撤权恢复通过，也没有推送发布镜像。
+
+### 公共用途目录的基础权限接入
+
+`ensure/inspect`现可处理`scope=shared`，仍使用原请求/结果及原准备状态。共享目录名、模式、访客选项与角色组名只从Provider受信安装配置读取。两个安全组先由域内唯一sAMAccountName查询确认group类型、security标记及同域SID，再经当前Winbind的SID→GID→SID往返映射；域普通用户使用已验证域SID的Domain Users组。准备前后再次解析，组替换、映射变化或不完整目录事实均拒绝。SMB访客开关不产生Web匿名授权，nobody不能作为已认证Consumer身份。
+
+普通用户在`all_read_group_write`模式只能获得明确的read_only申请；read_write直接拒绝，不暗中降级。写入组和文件管理员可以申请RW，但仍按本人实际UID/组访问，不获得SMB管理员root身份。主动只读的写入者也必须通过内核RO挂载访问，底层ACL不能突破这一限制。
+
+共享根须已由原Samba初始化为root拥有、实际写入组、2770及准确访问/default ACL。新增用途只在root控制的新暂存描述符上设定该ACL，以无覆盖rename发布；根、角色归属、用途inode及pending信息放在现有root私有准备journal，不保存第二套成员名单。原用途无归属记录、被替换、默认ACL丢失、mask偏离或有Windows ACL元数据时拒绝，不接管或递归修权限。共享模式变化导致旧用途ACL不符时保持关闭，不以普通ensure自动迁移旧权限；已有正式事件撤权范围仍须独立完成。
+
+Core和运行守护仍核验准确source/target、dev/inode、当前权限摘要、实际UID/组以及RO；共享目录owner允许root与实际共享组的2770基础profile，私人0700规则不变。新普通文件需用不会压缩共享mask的创建方式并继承默认ACL，显式0600是收窄权限的反例，不能把“有默认ACL”当成所有应用都能共同写。真实四组合、通用Consumer和SMB的结果与失败见[文件计划§32](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/userdata-file-access.md)；不代表Gopeed公共下载目标、完整镜像发布或运行中撤权已验收。

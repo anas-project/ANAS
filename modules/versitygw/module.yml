@@ -30,9 +30,9 @@ contracts:
       interface: s3
       implementation: providers/object_storage/provider.yml
 upgrade:
-  # Upstream has not declared an incompatible on-disk transition for this
-  # first packaged version. The module remains developing until a real upgrade
-  # and restore run has established a longer rollback history.
+  # No incompatible on-disk transition is declared for this first release.
+  # The upgrade catalog records no_prior_release; future releases must add
+  # actual upgrade/rollback evidence rather than reuse the first-release scope.
   data_breaking: []
 config:
   must_resolve:

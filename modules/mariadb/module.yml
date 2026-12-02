@@ -16,10 +16,22 @@ applications:
     display_name:
       zh-CN: "MariaDB Adminer"
       en: "MariaDB Adminer"
+      zh-TW: "MariaDB Adminer"
+      ja: "MariaDB Adminer"
+      ko: "MariaDB Adminer"
+      fr: "MariaDB Adminer"
+      de: "MariaDB Adminer"
+      es: "MariaDB Adminer"
     url_from: MARIADB_ADMINER_URL
     summary:
       zh-CN: "MariaDB 数据库管理"
       en: "MariaDB database administration"
+      zh-TW: "MariaDB 資料庫管理"
+      ja: "MariaDB データベースの管理"
+      ko: "MariaDB 데이터베이스 관리"
+      fr: "Administration de la base MariaDB"
+      de: "Verwaltung der MariaDB-Datenbank"
+      es: "Administración de la base de datos MariaDB"
     description:
       zh-CN: "MariaDB 数据库管理。"
       en: "MariaDB database administration."

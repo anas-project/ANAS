@@ -32,11 +32,11 @@ docker run -d --name "$postgres" --label "anas.test.immich-credentials=$scope" -
   -e POSTGRES_PASSWORD="$password" -e POSTGRES_HOST_AUTH_METHOD=scram-sha-256 "$pg_image_id" >/dev/null
 ready=false
 for _ in $(seq 1 60); do
-  if docker exec "$postgres" pg_isready -U postgres >/dev/null 2>&1; then ready=true; break; fi
+  if docker exec -e PGPASSWORD="$password" "$postgres" psql -X -w -h 127.0.0.1 -U postgres -d postgres -At -c 'SELECT 1' >/dev/null 2>&1; then ready=true; break; fi
   sleep 1
 done
 [[ "$ready" == true ]] || { printf 'isolated PostgreSQL did not become ready\n' >&2; exit 1; }
-docker exec -i "$postgres" psql -X -U postgres -v ON_ERROR_STOP=1 >/dev/null <<SQL
+docker exec -i -e PGPASSWORD="$password" "$postgres" psql -X -w -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 >/dev/null <<SQL
 CREATE ROLE immich_credential_test LOGIN PASSWORD '$password' NOSUPERUSER NOCREATEDB NOCREATEROLE;
 CREATE DATABASE immich_credential_test OWNER immich_credential_test;
 SQL

@@ -1,0 +1,240 @@
+# Console names, help and settings layout for this Module's parameters
+# (CONSOLEUX-R-030). Every built-in parameter needs all eight languages.
+
+# Module name and one-line summary for the console (CONSOLEUX-R-060).
+module:
+  title:
+    zh-CN: "DDNS Updater"
+    zh-TW: "DDNS Updater"
+    en: "DDNS Updater"
+    ja: "DDNS Updater"
+    ko: "DDNS Updater"
+    fr: "DDNS Updater"
+    de: "DDNS Updater"
+    es: "DDNS Updater"
+  summary:
+    zh-CN: "动态 DNS，让主域名和通配域名跟随公网地址变化。"
+    zh-TW: "動態 DNS，讓主網域與萬用網域跟隨公開位址變化。"
+    en: "Dynamic DNS that keeps the base domain and wildcard host on the current public address."
+    ja: "ベースドメインとワイルドカードを現在のグローバルアドレスに保つ動的 DNS です。"
+    ko: "기본 도메인과 와일드카드 호스트를 현재 공인 주소로 유지하는 동적 DNS입니다."
+    fr: "DNS dynamique qui garde le domaine de base et le joker sur l’adresse publique actuelle."
+    de: "Dynamisches DNS, das Basisdomäne und Platzhalter auf der aktuellen öffentlichen Adresse hält."
+    es: "DNS dinámico que mantiene el dominio base y el comodín en la dirección pública actual."
+
+parameters:
+  dns_provider:
+    group: integration
+    label:
+      zh-CN: "DNS 服务商"
+      zh-TW: "DNS 服務商"
+      en: "DNS provider"
+      ja: "DNS プロバイダー"
+      ko: "DNS 제공업체"
+      fr: "Fournisseur DNS"
+      de: "DNS-Anbieter"
+      es: "Proveedor de DNS"
+    help:
+      zh-CN: "托管域名解析的服务商，例如 cloudflare 或 alidns；需要同时提供该服务商的 API 凭据。"
+      zh-TW: "託管網域解析的服務商，例如 cloudflare 或 alidns；需同時提供該服務商的 API 憑據。"
+      en: "Provider hosting the domain's DNS, such as cloudflare or alidns; its API credential is needed as well."
+      ja: "ドメインの DNS をホストする事業者（例：cloudflare、alidns）です。その API 資格情報も必要です。"
+      ko: "도메인 DNS를 호스팅하는 업체(예: cloudflare, alidns)입니다. 해당 업체의 API 자격 증명도 필요합니다."
+      fr: "Fournisseur qui héberge le DNS du domaine, par exemple cloudflare ou alidns ; son identifiant d’API est aussi requis."
+      de: "Anbieter, der das DNS der Domäne hostet, etwa cloudflare oder alidns; dessen API-Zugang wird ebenfalls benötigt."
+      es: "Proveedor que aloja el DNS del dominio, como cloudflare o alidns; también se necesita su credencial de API."
+  domain_prefix:
+    group: access
+    label:
+      zh-CN: "子域名前缀"
+      zh-TW: "子網域前綴"
+      en: "Subdomain prefix"
+      ja: "サブドメインの接頭辞"
+      ko: "하위 도메인 접두사"
+      fr: "Préfixe de sous-domaine"
+      de: "Subdomain-Präfix"
+      es: "Prefijo de subdominio"
+    help:
+      zh-CN: "与应用基础域名拼成访问地址，例如 nc 对应 nc.example.com；修改会改变访问地址。"
+      zh-TW: "與應用基礎網域組成存取位址，例如 nc 對應 nc.example.com；修改會改變存取位址。"
+      en: "Combined with the application base domain to form the address, so nc gives nc.example.com; changing it changes the address."
+      ja: "アプリのベースドメインと組み合わせてアドレスになります（例：nc なら nc.example.com）。変更するとアドレスが変わります。"
+      ko: "애플리케이션 기본 도메인과 합쳐 접속 주소가 됩니다(예: nc → nc.example.com). 바꾸면 주소가 바뀝니다."
+      fr: "Combiné au domaine de base pour former l’adresse : nc donne nc.example.com ; le modifier change l’adresse."
+      de: "Ergibt zusammen mit der Basisdomäne die Adresse, etwa nc → nc.example.com; eine Änderung ändert die Adresse."
+      es: "Se combina con el dominio base para formar la dirección: nc da nc.example.com; cambiarlo cambia la dirección."
+  forward_auth_interface:
+    group: identity
+    advanced: true
+    label:
+      zh-CN: "网关认证方式"
+      zh-TW: "閘道驗證方式"
+      en: "Gateway authentication interface"
+      ja: "ゲートウェイ認証の方式"
+      ko: "게이트웨이 인증 방식"
+      fr: "Interface d’authentification de la passerelle"
+      de: "Authentifizierungsschnittstelle des Gateways"
+      es: "Interfaz de autenticación de la pasarela"
+    help:
+      zh-CN: "没有自带登录的页面由网关先完成身份验证；自动时按网关支持的接口选择。"
+      zh-TW: "沒有內建登入的頁面由閘道先完成身分驗證；自動時依閘道支援的介面選擇。"
+      en: "Pages without their own sign-in are authenticated by the gateway first; automatic picks the interface the gateway supports."
+      ja: "独自のサインインを持たないページは、まずゲートウェイが認証します。自動ではゲートウェイが対応する方式を選びます。"
+      ko: "자체 로그인이 없는 페이지는 게이트웨이가 먼저 인증합니다. 자동이면 게이트웨이가 지원하는 방식을 고릅니다."
+      fr: "Les pages sans connexion propre sont d’abord authentifiées par la passerelle ; automatique choisit l’interface qu’elle prend en charge."
+      de: "Seiten ohne eigene Anmeldung authentifiziert zuerst das Gateway; automatisch wählt die vom Gateway unterstützte Schnittstelle."
+      es: "Las páginas sin inicio de sesión propio las autentica primero la pasarela; automático elige la interfaz que esta admite."
+  publicip_dns_providers:
+    group: access
+    format: list
+    advanced: true
+    label:
+      zh-CN: "DNS 方式查询公网 IP 的服务"
+      zh-TW: "以 DNS 查詢公開 IP 的服務"
+      en: "Public IP lookups over DNS"
+      ja: "DNS で公開 IP を調べるサービス"
+      ko: "DNS 방식 공인 IP 조회 서비스"
+      fr: "Services de détection d’IP par DNS"
+      de: "Dienste zur IP-Ermittlung per DNS"
+      es: "Servicios de consulta de IP por DNS"
+    help:
+      zh-CN: "通过 DNS 查询公网 IP 时使用的服务；all 表示全部可用服务。"
+      zh-TW: "以 DNS 查詢公開 IP 時使用的服務；all 表示全部可用服務。"
+      en: "Services used to look up the public IP over DNS; all means every available one."
+      ja: "DNS で公開 IP を調べるときに使うサービスです。all はすべてを意味します。"
+      ko: "DNS로 공인 IP를 조회할 때 쓰는 서비스입니다. all은 모두를 뜻합니다."
+      fr: "Services utilisés pour obtenir l’IP publique par DNS ; all signifie tous."
+      de: "Dienste zur Ermittlung der öffentlichen IP per DNS; all steht für alle."
+      es: "Servicios para consultar la IP pública por DNS; all significa todos."
+  publicip_fetchers:
+    group: access
+    format: list
+    advanced: true
+    label:
+      zh-CN: "公网 IP 查询方式"
+      zh-TW: "公開 IP 查詢方式"
+      en: "Public IP lookup methods"
+      ja: "公開 IP の照会方法"
+      ko: "공인 IP 조회 방식"
+      fr: "Méthodes de détection de l’IP publique"
+      de: "Methoden zur IP-Ermittlung"
+      es: "Métodos de consulta de la IP pública"
+    help:
+      zh-CN: "查询公网 IP 时使用的方式，例如 http、dns，可组合使用。"
+      zh-TW: "查詢公開 IP 時使用的方式，例如 http、dns，可組合使用。"
+      en: "Methods used to look up the public IP, such as http and dns; they can be combined."
+      ja: "公開 IP を調べる方法（http、dns など）で、組み合わせられます。"
+      ko: "공인 IP를 조회하는 방식(http, dns 등)으로, 함께 쓸 수 있습니다."
+      fr: "Méthodes d’obtention de l’IP publique, comme http et dns, combinables."
+      de: "Methoden zur Ermittlung der öffentlichen IP, etwa http und dns; kombinierbar."
+      es: "Métodos para consultar la IP pública, como http y dns; se pueden combinar."
+  publicip_ipv4_providers:
+    group: access
+    format: list
+    advanced: true
+    label:
+      zh-CN: "IPv4 查询服务"
+      zh-TW: "IPv4 查詢服務"
+      en: "IPv4 lookup services"
+      ja: "IPv4 の照会サービス"
+      ko: "IPv4 조회 서비스"
+      fr: "Services de détection IPv4"
+      de: "Dienste zur IPv4-Ermittlung"
+      es: "Servicios de consulta IPv4"
+    help:
+      zh-CN: "专门用于查询公网 IPv4 的服务；all 表示全部。"
+      zh-TW: "專門用於查詢公開 IPv4 的服務；all 表示全部。"
+      en: "Services used only for the public IPv4; all means every one."
+      ja: "公開 IPv4 専用の照会サービスです。all はすべてを意味します。"
+      ko: "공인 IPv4 전용 조회 서비스입니다. all은 모두를 뜻합니다."
+      fr: "Services utilisés uniquement pour l’IPv4 publique ; all signifie tous."
+      de: "Nur für die öffentliche IPv4 genutzte Dienste; all steht für alle."
+      es: "Servicios usados solo para la IPv4 pública; all significa todos."
+  publicip_ipv6_providers:
+    group: access
+    format: list
+    advanced: true
+    label:
+      zh-CN: "IPv6 查询服务"
+      zh-TW: "IPv6 查詢服務"
+      en: "IPv6 lookup services"
+      ja: "IPv6 の照会サービス"
+      ko: "IPv6 조회 서비스"
+      fr: "Services de détection IPv6"
+      de: "Dienste zur IPv6-Ermittlung"
+      es: "Servicios de consulta IPv6"
+    help:
+      zh-CN: "专门用于查询公网 IPv6 的服务；all 表示全部。"
+      zh-TW: "專門用於查詢公開 IPv6 的服務；all 表示全部。"
+      en: "Services used only for the public IPv6; all means every one."
+      ja: "公開 IPv6 専用の照会サービスです。all はすべてを意味します。"
+      ko: "공인 IPv6 전용 조회 서비스입니다. all은 모두를 뜻합니다."
+      fr: "Services utilisés uniquement pour l’IPv6 publique ; all signifie tous."
+      de: "Nur für die öffentliche IPv6 genutzte Dienste; all steht für alle."
+      es: "Servicios usados solo para la IPv6 pública; all significa todos."
+  publicip_providers:
+    group: access
+    format: list
+    advanced: true
+    label:
+      zh-CN: "HTTP 查询服务"
+      zh-TW: "HTTP 查詢服務"
+      en: "HTTP lookup services"
+      ja: "HTTP の照会サービス"
+      ko: "HTTP 조회 서비스"
+      fr: "Services de détection HTTP"
+      de: "HTTP-Ermittlungsdienste"
+      es: "Servicios de consulta HTTP"
+    help:
+      zh-CN: "通过 HTTP 查询公网 IP 时使用的服务；all 表示全部。"
+      zh-TW: "以 HTTP 查詢公開 IP 時使用的服務；all 表示全部。"
+      en: "Services used to look up the public IP over HTTP; all means every one."
+      ja: "HTTP で公開 IP を調べるときに使うサービスです。all はすべてを意味します。"
+      ko: "HTTP로 공인 IP를 조회할 때 쓰는 서비스입니다. all은 모두를 뜻합니다."
+      fr: "Services utilisés pour obtenir l’IP publique par HTTP ; all signifie tous."
+      de: "Dienste zur Ermittlung der öffentlichen IP per HTTP; all steht für alle."
+      es: "Servicios para consultar la IP pública por HTTP; all significa todos."
+  ttl:
+    group: access
+    format: duration
+    units: [seconds, minutes]
+    advanced: true
+    label:
+      zh-CN: "解析记录 TTL"
+      zh-TW: "解析紀錄 TTL"
+      en: "DNS record TTL"
+      ja: "DNS レコードの TTL"
+      ko: "DNS 레코드 TTL"
+      fr: "TTL de l’enregistrement DNS"
+      de: "TTL des DNS-Eintrags"
+      es: "TTL del registro DNS"
+    help:
+      zh-CN: "更新后的 DNS 记录在缓存中的保留时间；越短生效越快。"
+      zh-TW: "更新後的 DNS 紀錄在快取中的保留時間；越短生效越快。"
+      en: "How long updated DNS records stay cached; shorter takes effect sooner."
+      ja: "更新した DNS レコードがキャッシュに残る時間です。短いほど早く反映されます。"
+      ko: "갱신된 DNS 레코드가 캐시에 남는 시간입니다. 짧을수록 빨리 반영됩니다."
+      fr: "Durée de mise en cache des enregistrements DNS mis à jour ; plus elle est courte, plus le changement est rapide."
+      de: "Wie lange aktualisierte DNS-Einträge zwischengespeichert bleiben; kürzer wirkt schneller."
+      es: "Tiempo que los registros DNS actualizados permanecen en caché; cuanto menor, antes se aplican."
+  zone_identifier:
+    group: integration
+    advanced: true
+    label:
+      zh-CN: "DNS 区域 ID"
+      zh-TW: "DNS 區域 ID"
+      en: "DNS zone ID"
+      ja: "DNS ゾーン ID"
+      ko: "DNS 영역 ID"
+      fr: "Identifiant de zone DNS"
+      de: "DNS-Zonen-ID"
+      es: "ID de zona DNS"
+    help:
+      zh-CN: "部分服务商（如 Cloudflare）需要的域名区域 ID。"
+      zh-TW: "部分服務商（如 Cloudflare）需要的網域區域 ID。"
+      en: "Zone ID required by some providers, such as Cloudflare."
+      ja: "一部の事業者（Cloudflare など）が必要とするゾーン ID です。"
+      ko: "일부 업체(예: Cloudflare)가 요구하는 영역 ID입니다."
+      fr: "Identifiant de zone exigé par certains fournisseurs, comme Cloudflare."
+      de: "Von manchen Anbietern wie Cloudflare benötigte Zonen-ID."
+      es: "ID de zona que exigen algunos proveedores, como Cloudflare."

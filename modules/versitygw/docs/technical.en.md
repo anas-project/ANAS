@@ -143,7 +143,7 @@ snapshot state; rolling back a credential file alone is invalid.
 - [`provision.sh`](../providers/object_storage/provision.sh): user, credential, and bucket-owner reconciliation;
 - `go test ./modules/versitygw/hook`: Module unit tests;
 - `go test ./internal/runner -run ObjectStorage`: name-only binding, per-Resource isolation, state, and Secret boundaries;
-- M2 real S3/recovery scripts are still pending in the implementation plan.
+- `bash test-env/scripts/server-versitygw-s3-e2e.sh`: `S3-T-001`, using explicit `ANAS_TEST_*` inputs for the real SDK, two Resources, rotation/restart and empty-workspace restore. Credentials and raw reports stay in the private test directory; platform baselines and results belong in the [implementation plan](../../../dev-docs/plans/versitygw-module.md).
 
 ## Current limitations
 
@@ -151,8 +151,13 @@ Only a core S3 PoC subset is claimed, not the full AWS API. Capability consumers
 credential. Resource consumers have an isolated bucket and long-lived credential, but no STS, quota,
 or fine-grained policy. WebUI, public Admin API,
 versioning, object lock, notifications, replication, virtual-host style, and real HA are outside the
-first release. Status remains `developing` until real client, recovery, and upgrade evidence exists.
+first release. Status remains `developing`; runtime results and final release gates are recorded separately in the implementation plan. Passing protocol checks alone does not promote the module.
 
 ## Application catalog
 
 No personnel card is published: S3 API endpoint has no independent browser UI.
+
+
+### 2026-11-02
+
+The v1.7.0 source archive is pinned by SHA-256 `7e63315ced171ced2dc32482e8c2916121bdf77a63c0ef3e3124d6b5e1b2201a`. A minimal build-time patch lets Admin create-user/update-user read the target secret from `ANAS_RESOURCE_SECRET_ACCESS_KEY`, with native CLI regression coverage and no additional runtime dependency. Resource ensure/rotate no longer pass a `--secret` argument.

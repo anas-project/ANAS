@@ -6,6 +6,7 @@ services:
       args:
         ANAS_IMAGE_REGISTRY: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}
         GO_BUILDER_REGISTRY: ${GO_BUILDER_REGISTRY:-${DOCKER_HUB_REGISTRY:-docker.io}}
+        GO_MODULE_PROXY: ${GO_MODULE_PROXY:-https://proxy.golang.org,direct}
     image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-oauth2-proxy:7.15.3-r6
     container_name: ${CONTAINER_PREFIX}${MODULE_NAME}
     restart: unless-stopped
@@ -23,6 +24,7 @@ services:
       # cannot obtain a public certificate, public once ACME succeeds. That is
       # what the trust bundle is.
       - "${ANAS_TLS_CERTS_DIR}:/certs:ro"
+      - "${DATA_PATH:?workspace data path is required}/oauth2_proxy/logout:/var/lib/anas-oauth2-proxy"
     command:
       # The static-upstream arrangement from the upstream Traefik integration
       # guide: an authenticated request gets a 202 straight from the proxy, and
@@ -60,6 +62,8 @@ services:
       # for is treated as an open-redirect attempt and refused.
       - --whitelist-domain=.${BASE_DOMAIN}:${TRAEFIK_BASE_PORT}
       - --cookie-secure=true
+      - --cookie-name=_oauth2_proxy
+      - --cookie-expire=168h
       - --email-domain=*
       - --scope=openid profile email
       # All three managed IAM adapters release the requested claims in the

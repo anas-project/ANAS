@@ -2,13 +2,16 @@ services:
   anas_samba_fs:
     container_name: ${CONTAINER_PREFIX}${MODULE_NAME}
     build:
-      context: ./${MODULE_NAME}
+      context: ./samba_fs
+      additional_contexts:
+        shared: ${ANAS_SHARED_BUILD_CONTEXT:-../..}
       network: ${DOCKER_BUILD_NETWORK:-default}
       args:
         - CHINESE_BUILD_SPEEDUP
         - APT_MIRROR_URL
         - DOCKER_HUB_REGISTRY
-    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-samba-fs:4.23.6-r7
+        - GO_MODULE_PROXY
+    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-samba-fs:4.23.6-r8
     restart: unless-stopped
     hostname: ${SAMBA_FS_HOSTNAME}
     cap_add:
@@ -31,6 +34,8 @@ services:
     volumes:
       - "${SAMBA_FS_USERDATA_PATH}:/userdata"
       - "${DATA_PATH}/samba_fs/var:/var/lib/samba"
+      # 01-anas-ca.sh trusts the internal CA so LDAPS to the DC verifies.
+      - "${ANAS_TLS_CERTS_DIR}:/certs:ro"
     # The address is stated rather than allocated. Otherwise Docker's IPAM
     # picks one from the macvlan pool: an address no DHCP server agreed to hand
     # out, and one nobody can predict without inspecting the daemon -- while it

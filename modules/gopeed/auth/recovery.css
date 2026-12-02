@@ -1,0 +1,14 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.6; }
+body { margin: 0; padding: 7vh 1.25rem; background: Canvas; color: CanvasText; }
+main { max-width: 38rem; margin: auto; padding: 2rem; border: 1px solid GrayText; border-radius: 1rem; }
+.brand { font-size: .85rem; letter-spacing: .08em; color: GrayText; }
+h1 { font-size: clamp(1.65rem, 5vw, 2.2rem); line-height: 1.25; margin-top: .8rem; }
+#status { padding: 1rem; border-inline-start: .25rem solid Highlight; background: color-mix(in srgb, CanvasText 5%, Canvas); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; margin: 1.5rem 0; }
+button, .primary { font: inherit; border: 1px solid Highlight; border-radius: .45rem; padding: .6rem 1rem; background: Highlight; color: HighlightText; text-decoration: none; cursor: pointer; }
+button.secondary { background: Canvas; color: CanvasText; border-color: GrayText; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+a { color: LinkText; }
+a:focus-visible, button:focus-visible { outline: .2rem solid Highlight; outline-offset: .2rem; }
+nav { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 2rem; font-size: .85rem; }
+[hidden] { display: none !important; }

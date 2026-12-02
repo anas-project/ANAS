@@ -3,7 +3,7 @@
 This page records the current implementation, security boundaries, and verification entry points for `samba_fs`. User instructions are in the [English README](../README.en.md).
 
 <!-- generated:module-identity:start -->
-> Status: current implementation; based on `4.23.6-r7` / `anas.module/v1`.
+> Status: current implementation; based on `4.23.6-r8` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 ## Required modules, capabilities, and contracts
@@ -17,7 +17,7 @@ This page records the current implementation, security boundaries, and verificat
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_samba_fs` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-samba-fs:4.23.6-r7` | `default` | 2 |
+| `anas_samba_fs` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-samba-fs:4.23.6-r8` | `default` | 3 |
 <!-- generated:compose-topology:end -->
 
 ## Configuration contract
@@ -98,6 +98,10 @@ ready yet, the join helper waits and runs `testjoin` again. It returns as soon
 as the existing trust becomes reachable and joins only when the reachable
 trust is still invalid.
 
+## Server-side copies on Btrfs
+
+At start the container checks the filesystem of `/userdata`. On Btrfs, the global and Home `vfs objects` include `btrfs` (the image pins `samba-vfs-modules` at the same version): a client's server-side copy, such as moving a file from a Home to the shared directory, which across subvolumes is a copy plus delete, then clones the data instead of rewriting it. Elsewhere the module is not loaded, copies rewrite the data, and the log says Home usage limits are unavailable.
+
 ## Identity and authorization data flow
 
 SMB clients authenticate with directory identities. Groups such as `FS Share RW` and `FS Admins` control access; users and groups are managed in Samba AD/LAM rather than copied into this module.
@@ -113,50 +117,14 @@ There is currently no generic `anas user/group/password` command. Directory-back
 
 ### Directory attribute changes — implementation
 
-One-to-one with the README's *Directory attribute changes*.
+The README separates existing SMB behavior from the shared file-preparation candidate:
 
-- **Which table and field persist identity**: there is no database. Persistent identity lives on the
-  **filesystem**: the inode's UID/GID, and the NT ACL in the `security.NTACL` extended attribute
-  (written by `vfs objects = acl_xattr`, inherited via `map acl inherit = Yes`). winbind's `idmap` tdb
-  cache also exists, but it is a rebuildable mapping cache, not a source of truth.
-- **How the matching key is configured**: `idmap config ${SAMBA_DC_WORKGROUP} : backend = rid` with
-  `range = 10000-999999` in `smb.conf.envsubst`. The rid backend is a **deterministic algorithm**:
-  UID = the range's base + the SID's RID. The same SID therefore maps to the same UID at any time and
-  on any member server, with no persistent mapping table and no drift on rename. The default-domain
-  `idmap config * : backend = tdb` with `range = 3000-7999` serves only local and trusted-domain
-  fallbacks.
-- **Refreshed at each login**: there is no replica to refresh. Users and groups are resolved live by
-  winbind through `nsswitch.conf`; `winbind enum users/groups = No` disables enumeration and
-  `winbind expand groups = 2` bounds nested expansion.
-- **Which interface performs revocation**: the DC's Kerberos/NTLM authentication decision (for new
-  sessions) and `valid users`/`write list`/the POSIX ACLs (for authorization). **No interface acts on
-  an established SMB session** — `smbcontrol` is a manual operator command, not an automatic path.
-- **Reconciliation or event-subscription path**: none, and no directory replica needs keeping, so this
-  Module falls outside the
-  [directory event subscription requirement](https://github.com/anas-project/ANAS/blob/master/dev-docs/requirements/directory-event-subscription.md).
-  The convergence latency of winbind's cache is set by its own TTL.
-- **Where there is no automatic path, the technical obstacle**: **the SMB protocol has no primitive
-  for "disconnect sessions on a directory event"**. What Samba offers is `smbcontrol`, an
-  administrator command, with no event interface ANAS could call. This is not a missing immutable id —
-  the SID is right there — it is a missing revocation interface.
+- SMB continues to use domain SIDs through `security = ADS`, Winbind and the existing idmap; the filesystem stores UID/GID and `security.NTACL`. The Provider reads actual mappings and checks SID round trips. The current `rid` configuration is not a Consumer API for deriving UIDs.
+- The Provider explicitly consumes stable-anchor attributes and read-only LDAPS credentials to verify domain/account SIDs, account status, managed-person scope and groups. It does not maintain a people replica. A HomeClaim witnesses ownership of one asset; it is not an independent authority outside AD.
+- Native authenticated-session handling selects the exact personal Home path without name-variable expansion. The new candidate keeps the username as a readable label but rejects old Home directories without trusted records, renamed paths, identity-map changes and replaced directory objects. It does not migrate data or repair existing permissions. Stable anchors/SIDs do not become public directory names.
+- A preparation request does not refresh Winbind caches or replace established SMB sessions. File bindings still need actual revocation under the [directory-event requirements](https://github.com/anas-project/ANAS/blob/master/dev-docs/requirements/directory-event-subscription.md) and [shared file-access plan](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/userdata-file-access.md). That path has not been accepted; the absence of a people replica does not make revocation inapplicable.
 
-**`DIRKEY-R-002` compliance**: compliant. The persistent key is the SID/UID, a directory rename does
-not change it, and file ownership and ACLs are therefore stable across a rename. This Module does not
-consume `SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE`, because both SMB and POSIX only know SIDs; using the
-anchor would introduce a mapping layer that does not otherwise exist.
-
-**`DIRKEY-R-010` observation point: `[Home]` projects the username into a file path.**
-`path = /userdata/Home/%U` together with
-`root preexec = /usr/local/bin/samba_create_user_dir.sh /userdata/Home %U`. What is projected is the
-`sAMAccountName` **label**, not the anchor, so this does not breach `DIRKEY-R-010`, which forbids
-projecting the *anchor* into a path. It does leave an orphaned directory after a rename, and the
-consequence and fallback are recorded in the README. **Naming home directories by anchor or SID would
-turn the path into a UUID or `S-1-5-…` form**, which is precisely the shape `DIRKEY-R-010` forbids —
-so keeping the username here is the correct choice, with the cost carried by fallback action 3.
-
-**`DIRKEY-R-013` projection verdict: not applicable.** This Module is not an OIDC/SAML Consumer
-(`module.yml` declares no `iam` and consumes no IAM binding), consumes no subject identifier, and is
-entirely unaffected by the M2 switch.
+SMB is not an OIDC/SAML Consumer. The new file Provider still has to verify stable subjects, asset ownership and invalidated authorization. Source review or unit tests alone do not establish the runtime behavior of renames, rebuilt domains, existing sessions or recovery.
 
 ## Management surfaces and secret lifecycle
 
@@ -167,6 +135,7 @@ This module declares no account managed by `anas admin local`; `credential` and 
 ### Secret boundaries
 
 - `SAMBA_DC_ADMIN_PASSWORD`
+- `SAMBA_DC_LDAP_BIND_PASSWORD`: the read-only bind credential for file-identity queries; the administrator password is not a fallback.
 
 Generated values and lifecycle-managed credentials use stable logical keys in workspace `.anas/secrets.yml` (`0600`). It is permission-protected plaintext, not an encrypted vault. Plaintext must not enter README files, locks, logs, or ordinary `config list`. Local-administrator names and secret references live in password-free `.anas/local-admins.yml`; hooks receive plaintext only for the required lifecycle phase. `bcrypt` accounts persist only a hash in runtime configuration, while `plaintext_on_bootstrap` accounts use a `0600` projection at `.anas/runtime-secrets/local-admins/<module>/<id>.password`. Snapshots/backups must keep the secret store, account inventory, and application data at one recovery point.
 
@@ -175,6 +144,30 @@ Generated values and lifecycle-managed credentials use stable logical keys in wo
 This module neither consumes nor provides a relational-database contract.
 
 ## Environment ownership
+
+### Unified file identity, SMB and Consumer preparation candidate
+
+Samba FS now registers the `file_access/local_posix` Provider. Fixed ensure/inspect/revoke operations execute in the existing anas_samba_fs member and use its actual Winbind rather than rerunning domain initialization. The Hook exports neutral ANAS_FILE_ACCESS_LOCAL_POSIX_ROOT matching effective SAMBA_FS_USERDATA_PATH; Consumers derive neither Samba paths nor numeric IDs.
+
+Resolution verifies unique textual/binary anchors, domain/account SIDs, People scope, disablement/expiry and actual Winbind UID/GID/group round trips. Home and personal Downloads/Documents/Media share DirectoryPreparer: descriptor-bound object checks and protected HomeClaim/pending records preserve stable ownership. A matching name, UID or existing directory cannot establish ownership alone.
+
+Domain-root uniqueness searches use the critical LDAP domain-scope control to stay within the configured naming context. A normal AD search can return a matching person plus subordinate-context referrals. The resolver neither follows them nor narrows uniqueness to People to hide duplicates. Unsupported controls, unexpected referrals, duplicate subjects and query errors remain failures.
+
+Actual Winbind user-groups output may include a GID mapping for the person's own SID. That numeric mapping still requires a SID/GID round trip, but the principal SID is not granted to a Consumer as a group. All other groups must be confirmed by AD tokenGroups/the primary group and actual mappings. Unconfirmed builtin aliases, stale domain groups, root/duplicate GIDs and incorrect reverse mappings still fail; the returned necessary groups are not an unfiltered NSS token.
+
+Home uses the native anas_home VFS connect extension, not %U/%u/%D, a substituted valid-users list, or a root-preexec shell. The template has only the root-controlled /userdata/Home entry. The extension takes the original account/domain/SID and Unix UID/GID directly from the authenticated session and sends a bounded binary frame to the fixed root-owned CLI operation ensure-smb-session. SID/UID/GID must match current AD/Winbind observations before and after common Home preparation. Only then is the exact personal connection path installed. Failure does not fall back to the parent, an old shell adapter or a similarly named directory.
+
+The adapter executes only the verified fixed executable through its file descriptor, never a shell command. Requests are bounded to 2048 bytes, replies to 1024 bytes, and the exchange has a 35-second deadline with owned-child cleanup. The helper returns the verified local Home path and object; the native side reopens with openat2, rejects links/nested mounts and checks UID/GID, 0700, device/inode. Guest, forced-user and administrative identity elevation are not permitted. Unclaimed old Homes still fail without import, recursive permission repair or migration.
+
+The extension is compiled from digest-pinned official Samba 4.23.6 source against the fixed Ubuntu package 2:4.23.6+dfsg-1ubuntu2.2 using real headers, not copied private-structure offsets. Loading also checks the full runtime version string and VFS interface version; Samba upgrades require rebuilding and validating the extension. Compilers/development packages exist only in the Docker build stage. The final image adds a shared object, not a daemon, identity database or permission-polling service. Module revision is now 4.23.6-r8; an old image lacking the extension is not a substitute.
+
+An independent offline VM compiles and loads the native extension and exercises real AD/LDAPS, Winbind, SMB and Consumer access for ordinary, space-containing, apostrophe, underscore and literal %U names. Concurrent o'brien and o_brien accounts keep distinct directories/content. Actual Provider bindings for ordinary and apostrophe users run fixed Gopeed API download/restart tests, and SMB reads the same downloaded files. Bad certificates, cross-user reads, disablement and same-name object replacement still fail. This is not acceptance of the complete FS release image, official UI/OIDC, hostd network/positive quotas or complete revocation/recovery; shared plan section 13 records scope and final checks.
+
+Prepared means a directory observation; Core must still prepare application-private paths and verify actual runtime access. Revoke returns provider_revoked while retaining data; it does not claim to have stopped other processes. That historical personal subset excludes shared scope; current basic shared integration is described below. Arbitrary Windows ACLs, remapped namespaces, complete event revocation and recovery require separate verification.
+
+Go session/preparation sources are in modules/samba_fs/fileaccess, the native VFS/build scripts in samba_fs/native, and the Provider declaration in providers/file_access/provider.yml. SMB and Consumers still share one Home core. Initialization creates roots only and purpose directories remain demand-created. See the [shared plan](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/userdata-file-access.md).
+
+The compilation stage uses Ubuntu's base resolver configuration to fetch build dependencies and the pinned source. The final image stage installs the runtime files, including the Winbind name resolution configuration.
 
 ### Exports
 
@@ -195,6 +188,13 @@ This module neither consumes nor provides a relational-database contract.
 - `SAMBA_DC_FS_SHARE_RW_GROUP_NAME`
 - `SAMBA_DC_REALM`
 - `SAMBA_DC_WORKGROUP`
+- `SAMBA_DC_LDAPS_SERVER_URL_PORT`
+- `SAMBA_DC_LDAP_BIND_DN`
+- `SAMBA_DC_LDAP_BIND_PASSWORD`
+- `SAMBA_DC_BASE_DN`
+- `SAMBA_DC_BASE_USERS_DN`
+- `SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE`
+- `SAMBA_DC_IDENTITY_ANCHOR_BINARY_ATTRIBUTE`
 - `SAMBA_DC_ADMIN_PASSWORD`
 
 The dependency closure does not grant every environment value. Sensitive values enter this module's hook/container scope only through ownership or an explicit `config.consumes` claim.
@@ -207,6 +207,8 @@ The dependency closure does not grant every environment value. Sensitive values 
 
 ## Tests and implementation locations
 
+- [File identity and personal preparation](https://github.com/anas-project/ANAS/tree/master/modules/samba_fs/fileaccess): `go test ./modules/samba_fs/fileaccess/...`. Linux directory tests require isolated temporary directories and their declared privilege conditions. Non-Linux rejection tests or cross-compilation do not replace Linux execution.
+- [Shared file-access cases](https://github.com/anas-project/ANAS/blob/master/test-env/cases/userdata-file-access/README.md): fixtures, counterexamples, commands and coverage boundaries; local contract tests are not SMB/Docker e2e.
 - [`main_test.go`](../hook/main_test.go)
 - [`domain_wiring_test.go`](../hook/domain_wiring_test.go)
 - [`join_ad.sh`](../samba_fs/root/usr/local/bin/join_ad.sh)
@@ -225,3 +227,34 @@ been delivered.
 ## Application catalog
 
 No personnel card is published: SMB shares have no browser UI; users access files through their file manager.
+
+
+## Complete image build verification
+
+The r8 runtime explicitly installs krb5-user and bind9-host rather than relying on recommended packages for joining and DNS registration. Build mirrors handle Ubuntu archive/security and ARM64 ports sources; APT still verifies original signatures. SAMBA_SOURCE_URL can select an offline source mirror, but the Dockerfile's fixed SHA-256 is unchanged and cannot be skipped.
+
+The file-access-install --release-build-bundle path runs every stage of the exact Dockerfile for ARM64 and AMD64, then tests the images' own default entrypoint, configuration, CLI and native extension against a disposable domain. Product binaries are not replaced by fixture mounts. Build tools remain in the disposable VM/build stage. AMD64 execution uses QEMU user emulation inside an ARM64 VM, not a physical AMD64 host. Images are loaded only into disposable Docker, never published or deployed to existing services; shared plan section 14 records exact results and image IDs.
+
+When the DC DNS and transport addresses are identical, initialization needs no extra host route or default-route lookup. Different addresses still require a validated interface and the exact /32 route; required networking is not silently ignored.
+
+Complete ARM64-image and original-entrypoint AD/SMB checks pass. Subsequent AMD64 diagnosis found registration completed but the former host readback tool exited 139; real wire readback now uses the existing Samba DNS codec. User emulation then exposed descriptor-execution failure. Pinned-file execution and admission checks are not replaced or relaxed to accommodate an emulator. Shared plan section 16 records the separate native x86 KVM result, distinguishing build, emulated execution and native execution.
+
+### DNS registration failure diagnostics
+
+DNS registration distinguishes ticket acquisition, initial RPC lookup, deletion, addition, final RPC lookup and DNS readback. Failures report only a fixed stage, numeric exit status and allowlisted category, never raw tool messages, passwords, argv or ticket-cache paths. Captured output and the dedicated Kerberos cache live in a private temporary directory removed on exit. Only an explicitly absent record permits creation after a failed initial lookup; authentication, connection and process failures cannot trigger blind updates. Any required-step failure still blocks startup.
+
+DNS readback uses the image’s existing Samba DNS codec instead of the host utility. A random-ID A query goes only to the configured numeric IPv4 DC on UDP port 53, with a five-second timeout. Transaction ID, question/answer names, types/classes, the single expected address and complete framing must match. Errors, truncation, multiple addresses, timeouts and foreign-source packets fail; there is no hosts/NSS fallback or substitution of RPC success for a real DNS query. No additional Python package or resident component is introduced.
+
+### Native AMD64 acceptance boundary
+
+The complete current image on native x86 KVM passes original-entrypoint machine trust/DNS, LDAP/Winbind, native Home and personal-file checks, including spaces, apostrophes, underscores and literal %U account names. Pinned-descriptor execution requires no change; the emulator's ENOENT is not the native result. The guest exits normally with port/disk cleanup and unchanged physical-host Docker/network/route baselines. Shared plan section 16 records exact inputs, image and binary hashes. This does not establish full UI/OIDC, public sharing or live revocation/recovery, and no image is published.
+
+### Basic shared-purpose directory integration
+
+`ensure/inspect` now accepts `scope=shared` through the existing request/result and preparation journal. The configured share directory, mode, guest option and role names come only from trusted Provider installation settings. Each role is a unique domain sAMAccountName confirmed as a security group with a same-domain SID, followed by current Winbind SID→GID→SID round trips. Domain Users belongs to the verified domain SID. Identity and role mappings are re-resolved around preparation; replacement, changed mappings and incomplete directory facts fail. SMB guest settings never grant anonymous Web access, and nobody cannot be an authenticated Consumer identity.
+
+An ordinary user under `all_read_group_write` may request read_only only. A read_write request fails rather than being silently downgraded. Writers and file administrators may request RW but still operate with their own actual UID/groups, not Samba's administrative root identity. Explicitly read-only requests remain kernel-enforced RO even for a writer.
+
+The share root must already have the original Samba initialization's root owner, actual writer GID, 2770 mode and exact access/default ACL. A missing purpose is prepared only through a new descriptor in a root-controlled staging area, then published by non-replacing rename. Root/role ownership, purpose inode and pending evidence reuse the existing protected preparation journal, not a second membership database. Unrecorded/replaced purposes, missing default ACLs, changed masks and Windows ACL metadata fail without adoption or recursive repair. A policy change that makes an old purpose's ACL incompatible remains closed; ordinary ensure does not migrate old permissions. Live event revocation remains separate work.
+
+Core and the runtime guard continue to check exact source/target, device/inode, permission digest, actual UID/groups and RO mounts. Shared directories use a narrow root-owned 2770 profile; private 0700 rules remain unchanged. File creation must preserve the inherited collaborative ACL mask. Explicit 0600 creation is a narrowing counterexample: a default ACL alone does not prove every application's output remains collaboratively writable. [Shared plan section 32](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/userdata-file-access.md) records the real four-mode SMB/generic-Consumer results and failures, not Gopeed shared-target, full release-image or live-revocation acceptance.

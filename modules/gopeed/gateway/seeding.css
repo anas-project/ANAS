@@ -1,0 +1,19 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.6; }
+body { margin: 0; padding: 3rem 1rem; background: Canvas; color: CanvasText; }
+main { max-width: 48rem; margin: auto; }
+.brand { font-size: .85rem; letter-spacing: .08em; color: GrayText; }
+h1 { line-height: 1.2; } h2 { margin-top: 2.5rem; }
+nav { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1rem 0; }
+a { color: LinkText; }
+#status, article { padding: 1rem; border: 1px solid GrayText; border-radius: .5rem; }
+#status { border-inline-start: .3rem solid Highlight; }
+fieldset { border: 1px solid GrayText; border-radius: .5rem; padding: 1.3rem; }
+label { display: block; margin-top: .8rem; }
+.keep { display: flex; gap: .6rem; align-items: center; font-weight: 600; }
+input[type=number] { font: inherit; max-width: 100%; box-sizing: border-box; padding: .45rem; width: 18rem; }
+button { font: inherit; padding: .55rem .9rem; border: 1px solid Highlight; border-radius: .4rem; background: Highlight; color: HighlightText; cursor: pointer; }
+button:disabled, fieldset:disabled { opacity: .6; cursor: default; }
+article { margin-top: 1rem; overflow-wrap: anywhere; }
+article h3 { margin-top: 0; font-size: 1.1rem; }
+:focus-visible { outline: .2rem solid Highlight; outline-offset: .2rem; }
+[hidden] { display: none !important; }

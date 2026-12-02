@@ -1,0 +1,128 @@
+# Console names, help and settings layout for this Module's parameters
+# (CONSOLEUX-R-030). Every built-in parameter needs all eight languages.
+
+# Module name and one-line summary for the console (CONSOLEUX-R-060).
+module:
+  title:
+    zh-CN: "VersityGW S3 网关"
+    zh-TW: "VersityGW S3 閘道"
+    en: "VersityGW S3 gateway"
+    ja: "VersityGW S3 ゲートウェイ"
+    ko: "VersityGW S3 게이트웨이"
+    fr: "Passerelle S3 VersityGW"
+    de: "VersityGW-S3-Gateway"
+    es: "Pasarela S3 VersityGW"
+  summary:
+    zh-CN: "把一个目录以 S3 兼容接口提供给备份或应用使用。"
+    zh-TW: "把一個目錄以 S3 相容介面提供給備份或應用使用。"
+    en: "Serves a directory through an S3-compatible API for backups and applications."
+    ja: "ディレクトリを S3 互換 API で公開し、バックアップやアプリから使えるようにします。"
+    ko: "디렉터리를 S3 호환 API로 제공해 백업과 앱에서 사용하게 합니다."
+    fr: "Expose un répertoire via une API compatible S3 pour les sauvegardes et applications."
+    de: "Stellt ein Verzeichnis über eine S3-kompatible API für Sicherungen und Anwendungen bereit."
+    es: "Ofrece un directorio mediante una API compatible con S3 para copias de seguridad y aplicaciones."
+
+parameters:
+  domain_prefix:
+    group: access
+    label:
+      zh-CN: "子域名前缀"
+      zh-TW: "子網域前綴"
+      en: "Subdomain prefix"
+      ja: "サブドメインの接頭辞"
+      ko: "하위 도메인 접두사"
+      fr: "Préfixe de sous-domaine"
+      de: "Subdomain-Präfix"
+      es: "Prefijo de subdominio"
+    help:
+      zh-CN: "与应用基础域名拼成访问地址，例如 nc 对应 nc.example.com；修改会改变访问地址。"
+      zh-TW: "與應用基礎網域組成存取位址，例如 nc 對應 nc.example.com；修改會改變存取位址。"
+      en: "Combined with the application base domain to form the address, so nc gives nc.example.com; changing it changes the address."
+      ja: "アプリのベースドメインと組み合わせてアドレスになります（例：nc なら nc.example.com）。変更するとアドレスが変わります。"
+      ko: "애플리케이션 기본 도메인과 합쳐 접속 주소가 됩니다(예: nc → nc.example.com). 바꾸면 주소가 바뀝니다."
+      fr: "Combiné au domaine de base pour former l’adresse : nc donne nc.example.com ; le modifier change l’adresse."
+      de: "Ergibt zusammen mit der Basisdomäne die Adresse, etwa nc → nc.example.com; eine Änderung ändert die Adresse."
+      es: "Se combina con el dominio base para formar la dirección: nc da nc.example.com; cambiarlo cambia la dirección."
+  read_only:
+    group: features
+    label:
+      zh-CN: "只读模式"
+      zh-TW: "唯讀模式"
+      en: "Read-only mode"
+      ja: "読み取り専用モード"
+      ko: "읽기 전용 모드"
+      fr: "Mode lecture seule"
+      de: "Nur-Lese-Modus"
+      es: "Modo de solo lectura"
+    help:
+      zh-CN: "整个 S3 服务只允许读取，拒绝所有写入和删除。"
+      zh-TW: "整個 S3 服務只允許讀取，拒絕所有寫入與刪除。"
+      en: "The whole S3 service allows reads only and refuses every write and delete."
+      ja: "S3 サービス全体を読み取りのみにし、書き込みと削除をすべて拒否します。"
+      ko: "S3 서비스 전체를 읽기만 허용하고 모든 쓰기와 삭제를 거부합니다."
+      fr: "Tout le service S3 n’autorise que la lecture et refuse écritures et suppressions."
+      de: "Der gesamte S3-Dienst erlaubt nur Lesen und lehnt jedes Schreiben und Löschen ab."
+      es: "Todo el servicio S3 solo permite lectura y rechaza escrituras y borrados."
+  region:
+    group: integration
+    advanced: true
+    label:
+      zh-CN: "签名区域"
+      zh-TW: "簽章區域"
+      en: "Signing region"
+      ja: "署名リージョン"
+      ko: "서명 리전"
+      fr: "Région de signature"
+      de: "Signaturregion"
+      es: "Región de firma"
+    help:
+      zh-CN: "S3 客户端签名时使用的区域名，需与客户端设置一致。"
+      zh-TW: "S3 用戶端簽章時使用的區域名稱，需與用戶端設定一致。"
+      en: "Region name S3 clients sign requests with; it must match the client setting."
+      ja: "S3 クライアントが署名に使うリージョン名で、クライアントの設定と一致させる必要があります。"
+      ko: "S3 클라이언트가 서명에 쓰는 리전 이름으로, 클라이언트 설정과 같아야 합니다."
+      fr: "Nom de région utilisé par les clients S3 pour signer ; il doit correspondre à leur réglage."
+      de: "Regionsname, mit dem S3-Clients signieren; muss zur Client-Einstellung passen."
+      es: "Nombre de región con el que firman los clientes S3; debe coincidir con su configuración."
+  root_access_key:
+    group: credentials
+    advanced: true
+    label:
+      zh-CN: "root 访问密钥 ID"
+      zh-TW: "root 存取金鑰 ID"
+      en: "Root access key ID"
+      ja: "root アクセスキー ID"
+      ko: "root 액세스 키 ID"
+      fr: "ID de clé d’accès root"
+      de: "Root-Zugriffsschlüssel-ID"
+      es: "ID de clave de acceso root"
+    help:
+      zh-CN: "S3 管理账号的访问密钥标识。"
+      zh-TW: "S3 管理帳號的存取金鑰識別碼。"
+      en: "Access key ID of the S3 administrative account."
+      ja: "S3 管理アカウントのアクセスキー ID です。"
+      ko: "S3 관리 계정의 액세스 키 ID입니다."
+      fr: "Identifiant de clé d’accès du compte d’administration S3."
+      de: "Zugriffsschlüssel-ID des S3-Verwaltungskontos."
+      es: "ID de clave de acceso de la cuenta de administración de S3."
+  root_secret_key:
+    group: credentials
+    advanced: true
+    label:
+      zh-CN: "root 访问密钥"
+      zh-TW: "root 存取金鑰"
+      en: "Root secret key"
+      ja: "root シークレットキー"
+      ko: "root 비밀 키"
+      fr: "Clé secrète root"
+      de: "Geheimer Root-Schlüssel"
+      es: "Clave secreta root"
+    help:
+      zh-CN: "S3 管理账号的密钥；留空时自动生成并保存在敏感值存储中。"
+      zh-TW: "S3 管理帳號的金鑰；留空時自動產生並保存在敏感值儲存區。"
+      en: "Secret key of the S3 administrative account; empty generates one kept in the secret store."
+      ja: "S3 管理アカウントのシークレットキーです。空欄なら生成して機密ストアに保存します。"
+      ko: "S3 관리 계정의 비밀 키입니다. 비워 두면 생성해 비밀 저장소에 보관합니다."
+      fr: "Clé secrète du compte d’administration S3 ; vide, elle est générée et conservée dans le coffre de secrets."
+      de: "Geheimer Schlüssel des S3-Verwaltungskontos; leer wird er erzeugt und im Geheimnisspeicher abgelegt."
+      es: "Clave secreta de la cuenta de administración de S3; vacía, se genera y se guarda en el almacén de secretos."

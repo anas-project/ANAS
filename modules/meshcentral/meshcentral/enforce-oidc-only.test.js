@@ -48,6 +48,10 @@ test("refuses to apply the patch twice", () => {
   assert.throws(() => enforceOIDCOnly(patched), /already contains/);
 });
 
+test("accepts the official npm archive's CRLF line endings", () => {
+  assert.equal(enforceOIDCOnly(upstreamWebserver.replaceAll("\n", "\r\n")), enforceOIDCOnly(upstreamWebserver));
+});
+
 function authenticationNeedleFixture() {
   return [
     "    // Authenticate the user",

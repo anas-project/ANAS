@@ -86,15 +86,8 @@ done
 umask 077
 config_dir=${ANAS_CONFIG_DIR:-/run/anas}
 mkdir -p "$config_dir"
-cat > "$config_dir/cert.yml.tmp" <<EOF
-tls:
-  certificates:
-    - certFile: /certs/$LEGO_CERT_NAME
-      keyFile: /certs/$LEGO_KEY_NAME
-      stores:
-        - default
-EOF
-mv "$config_dir/cert.yml.tmp" "$config_dir/cert.yml"
+cert_watch=$(dirname "$0")/anas-cert-watch.sh
+sh "$cert_watch" --once "$config_dir" "/certs/$LEGO_CERT_NAME" "/certs/$LEGO_KEY_NAME"
 
 # Declared routes. The Docker provider can only see containers that share
 # Traefik's network, which leaves out anything on host networking, anything
@@ -254,4 +247,28 @@ if [ -n "${TRAEFIK_FORWARDED_HEADERS_TRUSTED_IPS:-}" ]; then
   set -- "$@" "--entrypoints.https.forwardedHeaders.trustedIPs=${TRAEFIK_FORWARDED_HEADERS_TRUSTED_IPS}"
 fi
 
-exec "${ANAS_TRAEFIK_BINARY:-traefik}" "$@"
+# Keep certificate changes visible to the file provider after startup, including
+# the internal-to-ACME transition. Supervise both children so docker stop reaches
+# Traefik and no polling process survives its exit.
+watcher_pid=
+traefik_pid=
+cleanup() {
+  [ -z "$watcher_pid" ] || kill "$watcher_pid" 2>/dev/null || :
+  [ -z "$watcher_pid" ] || wait "$watcher_pid" 2>/dev/null || :
+}
+stop() {
+  trap '' TERM INT
+  kill "-$1" "$traefik_pid" 2>/dev/null || :
+  wait "$traefik_pid" || :
+  exit "$2"
+}
+trap cleanup EXIT
+trap 'stop TERM 143' TERM
+trap 'stop INT 130' INT
+sh "$cert_watch" --watch "$config_dir" "/certs/$LEGO_CERT_NAME" "/certs/$LEGO_KEY_NAME" &
+watcher_pid=$!
+"${ANAS_TRAEFIK_BINARY:-traefik}" "$@" &
+traefik_pid=$!
+status=0
+wait "$traefik_pid" || status=$?
+exit "$status"

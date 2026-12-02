@@ -8,7 +8,8 @@ occ() {
 waiting_installed() {
   while :
   do
-    if occ status --no-ansi 2>/dev/null | grep -q 'installed: true'; then
+    # Apache starts after the upstream entrypoint's final config.php writes.
+    if nc -z 127.0.0.1 80 && occ status --no-ansi 2>/dev/null | grep -q 'installed: true'; then
       echo "Execute nextcloud tasks"
       return
     fi

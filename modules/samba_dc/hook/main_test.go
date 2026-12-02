@@ -388,4 +388,7 @@ func TestCalcSambaDCPublishesDirectoryEventJournal(t *testing.T) {
 	if got := env["SAMBA_DC_ANCHOR_EVENT_ATTRIBUTES"]; !strings.Contains(got, "customAttribute") || strings.Count(got, "primaryGroupID") != 1 {
 		t.Fatalf("persisted event filter not upgraded: %q", got)
 	}
+	if got := env["SAMBA_DC_ANCHOR_EVENT_ATTRIBUTES"]; strings.Count(got, "unicodePwd") != 1 {
+		t.Fatalf("native password-reset attribute missing or duplicated: %q", got)
+	}
 }

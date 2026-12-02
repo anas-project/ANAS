@@ -16,7 +16,7 @@
 
 交易支持消费、收入、退款、转账与信用卡还款；一笔交易可有多次付款／退款和多份分类证据。初始来源为购物记录、支付记录、银行卡记录、收据与发票。金额使用十进制字符串和显式币种，来源分类与邮箱别名／用户上传分别表达。
 
-页面提供 IAM 登录、个人账目摘要、原件上传／列表／下载、删除确认及退出。API 提供分类、交易详情、材料元数据和原件操作。内部存储方法用于后续接入和测试，没有面向用户的任意手工编辑入口。邮箱同步、插件、金额汇总、双状态、报表和 AI 尚未实现。
+页面提供 IAM 登录、首页概览（原件数量与最近上传、Mail 订阅绑定与接收情况、账目描述列表）、原件上传／列表／下载、删除确认及退出；各页面有空状态和本地化错误页，API 仍返回 JSON 错误码。页面支持八种界面语言，优先级为：本应用内的选择（页内切换，只保存在本应用 Cookie，不写回门户；可选“跟随门户语言”清除）→ 门户语言（打开应用时链接带 `?lang`，本应用记住）→ `Accept-Language` → 部署默认语言 → 英文。API 提供分类、交易详情、材料元数据和原件操作。内部存储方法用于后续接入和测试，没有面向用户的任意手工编辑入口。Mail 订阅原文保存已有候选；通用外部邮箱同步、插件、金额汇总、双状态、报表和 AI 尚未实现。
 
 ## 开发运行
 
@@ -75,7 +75,27 @@ OIDC 测试使用本机临时 TLS 端口和合成 RSA 令牌，不访问真实 I
 
 邮件原件接入与持久恢复已有实现候选，完整备份恢复、升级和真实部署验证尚未完成。请勿用于真实个人账务。需求／计划中的已确认功能仍全部保留，具体进度见[实施计划](dev-docs/plans/bookkeeping.md)，实现边界见[技术说明](docs/technical.md)和[基础设计](docs/architecture/bookkeeping.md)。
 
+## 时区与语言
 
+<!-- generated:localization:start -->
+## 时区与语言 / Timezone and language
+
+> 本节由 `localization.yml` 生成；请勿手工编辑。 / Generated from `localization.yml`; do not edit manually.
+
+- Module version / 版本：`0.1.0-r1`（reviewed 2026-11-11）
+- Timezone / 时区：`configured` — Inherits TZ; persistent timestamps use PostgreSQL timestamptz and UTC. No user timezone selector exists yet.
+- Language scope / 语言范围：Bookkeeping pages (sign-in, home, originals, Mail settings and error pages); JSON API error codes stay language-neutral
+- Selection / 选择方式：`application`
+- ANAS global defaults / 全局默认：`default_language=applied`; `default_locale=not_consumed`
+- Upstream format / 上游格式：BCP 47
+- Fallback / 回退：Order: in-app choice (page switcher, kept only in this application), portal language (?lang on launch, remembered), Accept-Language, DEFAULT_LANGUAGE, then English; an unsupported explicit choice resolves to English. All eight dictionaries use the same named keys.
+- Supported languages / 支持语言（8）：`zh-CN`, `zh-TW`, `en`, `ja`, `ko`, `fr`, `de`, `es`
+- Notes / 说明：Unit tests cover selection, fallback and dictionary completeness; real ANAS installation and IAM browser acceptance remain pending. Portal launch links carrying lang are an uncommitted candidate not yet tested end to end with this application; the IAM sign-in page language is not passed through yet.
+
+Evidence / 证据：
+
+- [0.1.0 — modules/bookkeeping/service/i18n.go](https://github.com/anas-project/ANAS/blob/master/modules/bookkeeping/service/i18n.go)
+<!-- generated:localization:end -->
 
 ## ANAS 安装候选
 
@@ -121,23 +141,3 @@ modules:
 | `bookkeeping.iam_protocol` | enum (`oidc`) | — | `oidc` | `static` | `BOOKKEEPING_IAM_PROTOCOL` | 否 | 否 | 否 | 是 | `container_recreate` | OIDC 认证 Capability。 |
 | `bookkeeping.mail_interface` | enum (`webhook`) | — | `webhook` | `static` | `BOOKKEEPING_MAIL_INTERFACE` | 否 | 否 | 否 | 是 | `container_recreate` | 邮件订阅 Contract 使用的 Webhook 接口。 |
 | `bookkeeping.max_original_bytes` | int | `1..1073740800` | `20971520` | `static` | `BOOKKEEPING_MAX_ORIGINAL_BYTES` | 否 | 否 | 否 | 是 | `container_recreate` | 新上传原件的最大字节数。 |
-
-<!-- generated:localization:start -->
-## 时区与语言 / Timezone and language
-
-> 本节由 `localization.yml` 生成；请勿手工编辑。 / Generated from `localization.yml`; do not edit manually.
-
-- Module version / 版本：`0.1.0-r1`（reviewed 2026-11-14）
-- Timezone / 时区：`configured` — Inherits TZ; PostgreSQL stores persistent timestamps with timezone information.
-- Language scope / 语言范围：Minimal application HTML pages; JSON APIs use stable error codes
-- Selection / 选择方式：`none`
-- ANAS global defaults / 全局默认：`default_language=not_consumed`; `default_locale=not_consumed`
-- Upstream format / 上游格式：none
-- Fallback / 回退：The minimal application pages use Simplified Chinese; later page-localization work is not included in this Mail Access commit.
-- Supported languages / 支持语言（1）：`zh-CN`
-- Notes / 说明：Module catalog labels are multilingual; that does not establish multilingual application pages.
-
-Evidence / 证据：
-
-- [0.1.0 — modules/bookkeeping/service/mail.go](https://github.com/anas-project/ANAS/blob/master/modules/bookkeeping/service/mail.go)
-<!-- generated:localization:end -->

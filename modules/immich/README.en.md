@@ -1,8 +1,10 @@
 # Immich
 
+> Release scope confirmed on 2026-11-02: Web/API identity, media, logout/revocation, recovery and release gates. Real mobile upload, background backup and mobile-session acceptance are deferred and do not block this release; mobile acceptance is not claimed.
+
 Photo and video upload, mobile backup, albums, sharing, and search. This module is developing: deployment
-and pinned-version account guards exist; real IAM/directory sync, mobile clients, and full-workspace
-recovery remain acceptance gates.
+and pinned-version account guards exist. Historical real-host evidence is retained; the current
+Casdoor/PostgreSQL combination still needs complete revalidation and release gates.
 
 ## Quick facts
 
@@ -63,7 +65,7 @@ Ordinary logout deletes the current session. Backchannel logout deletes matching
 does not revoke API keys or shares. Browser behavior, valid/invalid tokens, and old cookies still require
 acceptance. A pinned patch persists verified-token jtis so replay cannot revoke subsequently created
 sessions. Signed-fixture valid/invalid tokens, old Cookies, concurrent replay, and replay across restart
-passed; actual IAM/browser/mobile acceptance remains pending. Bidirectional logout is not declared complete.
+passed; native IAM/browser revalidation for this combination remains pending. Mobile acceptance is deferred as stated above; the complete current matrix is not declared passed.
 Directory revocation uses a separately negotiated event member and retains users/media. Delayed old
 callbacks and derived credentials are rejected by verified ID Token issue time; retries preserve the
 original event time. Ordinary logout retains independent long-lived credentials.

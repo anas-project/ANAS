@@ -1,3 +1,4 @@
+# TEST_CASES: LLNG-READY-T-009
 use strict;
 use warnings;
 use Test::More;
@@ -70,4 +71,28 @@ is_deeply($limited->{limitations}, {vikunja => {reason => 'no-backchannel', last
 is(scalar(keys %{$limited->{pending}}), 0, 'accepted limitation does not remain a failed callback');
 open my $health, '<', "$dir/health.json"; my $h = do {local $/; decode_json(<$health>)}; close $health;
 is_deeply($h->{limited_clients}, ['vikunja'], 'health exposes the accepted client limitation');
+
+{ package PolicyRetryAdapter;
+  sub plan { {policy => {type => 'notify', policy_cutoff => ++$_[0]->{cutoff}}} }
+  sub apply {
+    my ($self, $action) = @_;
+    push @{$self->{attempts}}, $action->{policy_cutoff};
+    die 'receiver unavailable' unless $self->{ready};
+  }
+}
+my $policy_dir = tempdir(CLEANUP => 1);
+my $policy_adapter = bless {cutoff => 100, attempts => []}, 'PolicyRetryAdapter';
+my $policy_worker = sub {
+    Anas::LLNG::DirectoryWatch->new(state => $policy_dir, adapter => $policy_adapter,
+        journal => Anas::LLNG::DirectoryJournal->new(path => $path, attributes => {member => 1}), log => sub {});
+};
+my $pending_policy = $policy_worker->();
+$pending_policy->tick(1000);
+$pending_policy->tick(1301);
+is_deeply($policy_adapter->{attempts}, [101, 101], 'full reconciliation during outage cannot move the captured policy cutoff');
+my $resumed_policy = $policy_worker->();
+$policy_adapter->{ready} = 1;
+$resumed_policy->tick(1302);
+is($policy_adapter->{attempts}->[-1], 101, 'restart delivers the original cutoff even when a new plan was generated');
+is(scalar(keys %{$resumed_policy->{pending}}), 0, 'only successful receiver acknowledgement clears policy delivery');
 done_testing;

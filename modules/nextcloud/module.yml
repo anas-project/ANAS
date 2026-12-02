@@ -16,10 +16,22 @@ applications:
     display_name:
       zh-CN: Nextcloud
       en: Nextcloud
+      zh-TW: "Nextcloud"
+      ja: "Nextcloud"
+      ko: "Nextcloud"
+      fr: "Nextcloud"
+      de: "Nextcloud"
+      es: "Nextcloud"
     url_from: NEXTCLOUD_DOMAIN_FULL
     summary:
       zh-CN: "文件共享与协作"
       en: "File sharing and collaboration"
+      zh-TW: "檔案分享與協作"
+      ja: "ファイル共有と共同作業"
+      ko: "파일 공유와 협업"
+      fr: "Partage de fichiers et collaboration"
+      de: "Dateifreigabe und Zusammenarbeit"
+      es: "Archivos compartidos y colaboración"
     description:
       zh-CN: "文件共享与协作。"
       en: "File sharing and collaboration."
@@ -51,10 +63,8 @@ dependencies:
       interfaces:
         any_of:
           - oidc
-          - saml
         prefer:
           - oidc
-          - saml
   contracts:
     - name: relational_database
       version: ">=1.0.0 <2.0.0"
@@ -91,7 +101,6 @@ config:
   defaults:
     domain_prefix: nc
     db_name: nextcloud
-    phone_region: CN
     rm_skeleton_files: "false"
     log_level: "2"
     memory_limit: 1G
@@ -121,14 +130,14 @@ config:
     db_type:
       enum: [auto, postgres, mariadb]
     iam_protocol:
-      enum: [auto, oidc, saml]
+      enum: [auto, oidc]
     language:
       kind: string
       default_source: inherited
     locale:
       kind: string
       default_source: inherited
-  # Generic OIDC/SAML registration, app-launcher metadata, and Talk service
+  # Generic OIDC registration, app-launcher metadata, and Talk service
   # settings published for the selected IAM and the bundled Talk containers.
   exports:
     - ANAS_IAM_CLIENT__NEXTCLOUD__*
@@ -200,7 +209,7 @@ config:
     iam_protocol:
       effect: container_recreate
       apply: recreate-nextcloud
-      description: Switching OIDC and SAML changes both the IAM registration and the enabled Nextcloud authentication app.
+      description: Only OIDC is supported; the IAM registration and the enabled Nextcloud authentication app change together.
     language:
       effect: reconcile
       apply: reconcile-nextcloud-localization
@@ -250,10 +259,8 @@ identity:
     interfaces:
       any_of:
         - oidc
-        - saml
       prefer:
         - oidc
-        - saml
   application_group: true
 management:
   surfaces:

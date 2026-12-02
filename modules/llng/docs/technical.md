@@ -59,7 +59,7 @@ LDAPS 明确使用 `/certs/` 中受信任 CA 文件，保持证书验证，两�
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
 | `anas_llng` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r13` | `traefik, db` | 8 |
-| `anas_llng_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r13` | `traefik, db` | 5 |
+| `anas_llng_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r13` | `traefik, db` | 4 |
 <!-- generated:compose-topology:end -->
 
 ## 配置契约
@@ -110,7 +110,9 @@ redirect URI 与不可变 subject。`AnasOIDC` 使用上游插件 hook 对公开
 `AnasDirectory` 在 OIDC 授权和 SAML AuthnRequest 上重新读取 AD 账户状态与嵌套组，目录
 查询失败即拒绝，不让旧 SSO 属性授予新权限。`llng-account/v1` 只接受绑定门户 RP 的本人
 Bearer token；经原生 token/会话校验后返回当前目录身份、组及实际准入规则的结果。只读的
-`account-policies.json` 关联应用目录与原生 RP/菜单规则；运行配置偏离时不返回该应用权限。
+`account-policies.json` 关联应用目录与原生 RP/菜单规则；root 配置入口将其投影到原生配置的 `anasAccountPolicies`，门户及非 root 目录消费者从该配置读取，避免直接读取冻结制品的 root 私有文件。运行配置偏离时不返回该应用权限。主题调色板同样先由 root 读取，再以 0644 安装到容器内静态目录，不修改冻结文件权限。
+
+包含签名私钥及客户端秘密的 set/addKey/delKey 修改通过 NUL 分隔的 stdin 输入，在同一 Perl 进程内调用固定原生 CLI，保留原有 UID/GID、保存及 reload 行为。配置值不进入 OS argv；修改失败只记录固定错误，不回显上游可能包含输入的输出。固定上游 CLI 有些保存失败只输出错误而正常返回；包装检查原生 `saveConf` 的结果，未定义、零或负值均使配置步骤失败，不再误报成功。`tests/configure-stdin-e2e.sh` 验证换行/空值、进程参数和输出边界、保存失败及旧传输反例；显式 `--source-wrapper` 仅检查挂载的候选源码，不代表镜像内包装已更新。
 不向门户提供管理员令牌、其他用户查询、设备私密数据或目录写权限。
 
 SAML 每个 SP 显式设置请求的 NameID format、ForceNameIDFormat 和
@@ -350,5 +352,27 @@ PostgreSQL 会话后端显式依赖 `libdbd-pg-perl`。入口在启动 FastCGI �
 
 应用入口的512px PNG由 `applications.icons.source` 声明。`assets/icon-source.json` 保存官方出处、原件摘要、是否重绘及生成输入；官方原件一同保留。`node scripts/application-themes.mjs --check` 校验来源与原始/简约两套包；修改矢量后用 `--render` 重新生成，不在运行时加载SVG或下载外部图片。全站主题沿用共享应用目录，个人主题只影响门户。
 
+### 双架构官方包构建
 
-门户注销按当前 OIDC 会话执行；主动注销一个浏览器不会撤销同一用户的其他浏览器会话。目录撤权仍按用户范围执行。验收见根目录 IAM 登录入口与后台登出计划。
+官方 `lemonldapng/lemonldap-ng:2.23.4` 只发布 amd64。用户于 2026-11-02 确认保持 amd64/arm64；本 Module 改用固定多架构 Debian manifest，安装八个官方 `2.23.4-1`、`Architecture: all` 软件包，原生 Perl/C 库由对应架构的 Debian 提供。没有新增服务或认证协议实现。`llng/upstream/packages.json` 记录官方仓库、Release/Packages 摘要、已验证签名公钥指纹及逐包 SHA-256；Dockerfile 的每条 ADD 独立校验固定摘要，`LLNG_PACKAGE_BASE_URL` 只能替换同一包的下载位置。
+
+上游入口和默认配置布局来自固定提交 `1732d930fc15dbda2401c57d05c00b5d02c3e246`，源码出处和文件摘要见 `llng/upstream/source.json`，保留原 GPL 许可证。运行服务仍为 Nginx、原生 FastCGI 和既有目录 watcher；持久目录与 tmpfs 边界不变。维护版本时必须一起更新包清单、固定摘要和双架构构建/启动证据，不能把 hook 交叉编译算作镜像通过。
+
+门户普通退出使用 `LogoutSessionRequired=1`，仅撤销当前会话。`DirectoryRevoke` 对重新认证客户端转交父应用的目录安全撤销显式记录 `subject_scoped`，仅在该次原生后台通知中省略 sid；Perl 局部设置在成功和失败后均恢复，重试保留相同范围，不降低禁用账号的撤销要求。
+
+Debian slim 的初始 CA 包通过 Debian 签名的 HTTP 仓库引导安装；若配置 HTTPS 构建镜像，安装 CA 后立即切回该 HTTPS 地址。APT 签名和后续 TLS 校验均保持开启。
+
+### CAEP 策略撤权（当前候选，尚待端到端验收）
+
+为声明 `session-revoked` 的 OIDC Consumer 增加独立策略通知。普通浏览器退出仍使用原生 sid；目录撤权复用原生 JWT 签名、接收地址和 HTTP 客户端，另带策略事件、原始撤权截止时间与 `iss_sub`，不带 sid。重试可以刷新 JWT 的有效期和 jti，但不能移动截止时间，以免撤销其后获得的新授权；只有接收端 200/204 才算确认。
+
+`policy-recipients.json` 在既有私有 dirwatch 目录保存 anchor/client 引用、最后的准入/管理员标志及递增版本，不保存密码、Token、profile 或授权事实。它让中央会话结束后的 API key/分享仍可收到撤权；所有新准入和撤权决策继续实时读取 Samba。首次授权先持久记录接收对象，写入失败则拒绝该授权；新登录不覆盖尚待处理的策略状态。worker 先持久保存通知和状态更新，再执行，重启保留原截止时间，重新授予后再次撤权使用新版本。该文件随 workspace 一致备份，损坏时明确失败，不能静默清空。当前实现尚未通过真实 LLNG→Immich 的完整链路，不据此提升发布状态。
+
+构建明确将新 Perl 命名空间的两个父目录设为 `0755`、公开代码文件设为 `0644`。只设置 COPY 文件权限会让新增父目录缺少遍历权限；原生测试入口先以 UID33 加载实际插件和接收对象模块，再执行合成状态测试，防止 root 测试掩盖实际服务的权限失败。
+
+目录消费者的健康探针只读取已提交状态，不为每次探针加载完整 Portal；既有 pending 与 360 秒时限保持。
+
+
+## SAML 属性映射与角色
+
+通用注册的 `ATTRIBUTES=name:source:required` 以 source 为 LLNG 会话字段、name 为发送给 SP 的属性名；例如 `anas_role:anasRole:1` 从目录组派生角色并发送 `anas_role`，不会从 LDAP 读取同名角色字段。SAML 使用原生 `samlSPMetaDataMacros/<client>/anasRole` 在签发时按当前组计算；重建注册同时删除旧 SP 宏，避免旧配置残留。此修复的当前镜像及原生别名回归结果记录在上线计划。

@@ -345,3 +345,153 @@ func TestPolicyRevocationAndRoleLossWithoutActiveToken(t *testing.T) {
 		t.Fatal("repeated removal extended policy cutoff", requests, err)
 	}
 }
+
+func TestFailedSyncDoesNotDuplicatePolicyIntent(t *testing.T) {
+	s := testDirectoryWatchSettings(t)
+	s.pendingFile = filepath.Join(t.TempDir(), "pending.json")
+	s.applications = []directoryApplication{{Application: "immich", Groups: []string{"APP_immich"}, Protocol: "oidc", CAEP: true}}
+	u := casdoorManagedUser{ID: "alice-id", Name: "alice", ExternalID: "anchor", LDAP: "alice", Groups: []string{"anas/APP_immich"}, Properties: map[string]string{s.identityAnchor: "anchor"}}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var data any = true
+		switch r.URL.Path {
+		case "/api/get-ldap-users":
+			data = map[string]any{"users": []casdoorDirectoryUser{{UID: "alice", Attributes: map[string]string{s.identityAnchor: "anchor"}}}}
+		case "/api/get-users":
+			data = []casdoorManagedUser{u}
+		case "/api/anas-directory-revocation":
+			var body struct {
+				Snapshot directorySessionSnapshot `json:"snapshot"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Error(err)
+				return
+			}
+			body.Snapshot.Subject = "anchor"
+			body.Snapshot.Targets = []directoryLogoutTarget{{Application: "immich", Subject: "anchor", Policy: true}}
+			data = body.Snapshot
+		case "/api/sync-ldap-users":
+			json.NewEncoder(w).Encode(map[string]any{"status": "error", "msg": "injected sync failure"})
+			return
+		}
+		json.NewEncoder(w).Encode(map[string]any{"status": "ok", "data": data})
+	}))
+	defer server.Close()
+	s.endpoint = server.URL
+	syncer := &casdoorLDAPSyncer{settings: s, client: server.Client(), memberships: fakeMembershipResolver{"anchor": {}}}
+	for i := 0; i < 3; i++ {
+		if err := syncer.sync(nil); err == nil {
+			t.Fatal("expected injected failure")
+		}
+		time.Sleep(3 * time.Millisecond)
+	}
+	if len(syncer.pendingLogouts) != 1 {
+		t.Fatalf("same failed sync repeated 3 times: pending=%d, want 1 stable intent", len(syncer.pendingLogouts))
+	}
+}
+func TestMissingUserDoesNotStarveOtherRevocations(t *testing.T) {
+	s := testDirectoryWatchSettings(t)
+	s.pendingFile = filepath.Join(t.TempDir(), "pending.json")
+	later := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Snapshot directorySessionSnapshot `json:"snapshot"`
+		}
+		json.NewDecoder(r.Body).Decode(&body)
+		if body.Snapshot.UserID == "deleted" {
+			json.NewEncoder(w).Encode(map[string]any{"status": "error", "msg": "directory user no longer exists"})
+			return
+		}
+		later++
+		json.NewEncoder(w).Encode(map[string]any{"status": "ok", "data": true})
+	}))
+	defer server.Close()
+	s.endpoint = server.URL
+	syncer := &casdoorLDAPSyncer{settings: s, client: server.Client(), pendingLoaded: true, pendingLogouts: []pendingDirectoryLogout{
+		{Snapshot: directorySessionSnapshot{Owner: "anas", UserID: "deleted"}},
+		{Snapshot: directorySessionSnapshot{Owner: "anas", UserID: "live-user", Tokens: []string{"old-token"}}},
+	}}
+	_ = syncer.revokePreparedLogouts()
+	if later != 1 {
+		t.Fatalf("deleted user blocks independent live-user revocation: attempted=%d, want 1", later)
+	}
+}
+
+func TestPolicyCutoffSurvivesFailedSyncRestartButNotLaterRemoval(t *testing.T) {
+	s := testDirectoryWatchSettings(t)
+	s.pendingFile = filepath.Join(t.TempDir(), "pending.json")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Snapshot directorySessionSnapshot `json:"snapshot"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+			return
+		}
+		body.Snapshot.Subject = "anchor"
+		body.Snapshot.Targets = []directoryLogoutTarget{{Application: "app", Policy: true, Subject: "anchor"}}
+		json.NewEncoder(w).Encode(map[string]any{"status": "ok", "data": body.Snapshot})
+	}))
+	defer server.Close()
+	s.endpoint = server.URL
+	makeRequest := func(cutoff float64) []directorySessionSnapshot {
+		return []directorySessionSnapshot{{Owner: "anas", UserID: "id", PolicyApplications: []string{"app"}, Applications: []string{"app"}, EventTimestamp: cutoff}}
+	}
+	syncer := &casdoorLDAPSyncer{settings: s, client: server.Client()}
+	if err := syncer.prepareLogouts(makeRequest(100)); err != nil {
+		t.Fatal(err)
+	}
+	restarted := &casdoorLDAPSyncer{settings: s, client: server.Client()}
+	retry := makeRequest(200)
+	if err := restarted.prepareLogouts(retry); err != nil {
+		t.Fatal(err)
+	}
+	if len(restarted.pendingLogouts) != 1 || retry[0].EventTimestamp != 100 {
+		t.Fatal("restart extended the failed update cutoff")
+	}
+	if err := restarted.markLogoutsSynced(); err != nil {
+		t.Fatal(err)
+	}
+	if err := restarted.prepareLogouts(makeRequest(300)); err != nil {
+		t.Fatal(err)
+	}
+	if len(restarted.pendingLogouts) != 2 || restarted.pendingLogouts[1].Snapshot.EventTimestamp != 300 {
+		t.Fatal("later removal after readmission lost its independent cutoff")
+	}
+}
+
+func TestFailedCallbackDoesNotStarveOtherTargetsOrUsers(t *testing.T) {
+	s := testDirectoryWatchSettings(t)
+	s.pendingFile = filepath.Join(t.TempDir(), "pending.json")
+	successes := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Target directoryLogoutTarget `json:"target"`
+		}
+		json.NewDecoder(r.Body).Decode(&body)
+		if body.Target.Application == "broken" {
+			json.NewEncoder(w).Encode(map[string]any{"status": "error", "msg": "unreachable"})
+			return
+		}
+		successes++
+		json.NewEncoder(w).Encode(map[string]any{"status": "ok", "data": true})
+	}))
+	defer server.Close()
+	s.endpoint = server.URL
+	syncer := &casdoorLDAPSyncer{settings: s, client: server.Client(), pendingLoaded: true}
+	// More failing users than one poll's budget must not monopolize every poll.
+	for i := 0; i < 9; i++ {
+		syncer.pendingLogouts = append(syncer.pendingLogouts, pendingDirectoryLogout{Snapshot: directorySessionSnapshot{Owner: "anas", UserID: "broken-user", Targets: []directoryLogoutTarget{{Application: "broken"}, {Application: "working"}}}, Revoked: true, CreatedAt: 1})
+	}
+	syncer.pendingLogouts = append(syncer.pendingLogouts, pendingDirectoryLogout{Snapshot: directorySessionSnapshot{Owner: "anas", UserID: "independent-user", Targets: []directoryLogoutTarget{{Application: "working"}}}, Revoked: true, CreatedAt: 1})
+	for i := 0; i < 4; i++ {
+		if err := syncer.deliverPendingLogouts(time.Unix(1000+int64(i)*120, 0)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if successes != 10 {
+		t.Fatalf("working callbacks starved: got %d, want 10", successes)
+	}
+	if len(syncer.pendingLogouts) != 9 {
+		t.Fatal("failed intents were discarded or independent success was retained")
+	}
+}

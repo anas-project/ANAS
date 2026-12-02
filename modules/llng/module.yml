@@ -16,10 +16,22 @@ applications:
     display_name:
       zh-CN: "LemonLDAP::NG Manager"
       en: "LemonLDAP::NG Manager"
+      zh-TW: "LemonLDAP::NG Manager"
+      ja: "LemonLDAP::NG Manager"
+      ko: "LemonLDAP::NG Manager"
+      fr: "LemonLDAP::NG Manager"
+      de: "LemonLDAP::NG Manager"
+      es: "LemonLDAP::NG Manager"
     url_from: LLNG_MANAGER_DOMAIN_FULL
     summary:
       zh-CN: "身份与门户管理"
       en: "Identity and portal administration"
+      zh-TW: "身分與入口網站管理"
+      ja: "ID とポータルの管理"
+      ko: "ID 및 포털 관리"
+      fr: "Administration des identités et du portail"
+      de: "Verwaltung von Identitäten und Portal"
+      es: "Administración de identidades y del portal"
     description:
       zh-CN: "身份与门户管理。"
       en: "Identity and portal administration."

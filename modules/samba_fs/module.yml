@@ -2,7 +2,7 @@ api_version: anas.module/v1
 kind: Module
 name: samba_fs
 version: 4.23.6
-revision: 7
+revision: 8
 app_version: 4.23.6
 abi:
   supports:
@@ -18,6 +18,12 @@ runtime:
 dependencies:
   requires:
     - samba_dc
+contracts:
+  provides:
+    - name: file_access
+      version: 1.0.0
+      interface: local_posix
+      implementation: providers/file_access/provider.yml
 upgrade:
   # Empty, not absent: no release of this module has rewritten its on-disk data
   # format. Absent would mean "unknown" and would block every rollback that
@@ -56,11 +62,13 @@ config:
   # Listing a bare env name here is what publishes the parameter of the same
   # name without this module's prefix, and what allows the hook to write it.
   exports:
+    - ANAS_FILE_ACCESS_LOCAL_POSIX_ROOT
     - SHARE_DIR_NAME
     - SHARE_ACCESS_MODE
     - SHARE_GUEST_READ_ONLY
     - USE_DEFAULT_DOMAIN
   consumes:
+    - ANAS_TLS_CERTS_DIR
     - ANAS_TLS_INTERNAL_CA_NAME
     - SAMBA_DC_ADMIN_NAME
     - SAMBA_DC_DC_DOMAIN
@@ -71,6 +79,15 @@ config:
     - SAMBA_DC_FS_SHARE_RW_GROUP_NAME
     - SAMBA_DC_REALM
     - SAMBA_DC_WORKGROUP
+    # The file-identity resolver only reads directory identity. It never uses
+    # the domain-join administrator account as a directory query credential.
+    - SAMBA_DC_LDAPS_SERVER_URL_PORT
+    - SAMBA_DC_LDAP_BIND_DN
+    - SAMBA_DC_LDAP_BIND_PASSWORD
+    - SAMBA_DC_BASE_DN
+    - SAMBA_DC_BASE_USERS_DN
+    - SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE
+    - SAMBA_DC_IDENTITY_ANCHOR_BINARY_ATTRIBUTE
     # The domain join authenticates as this account. The password is sensitive
     # and owned by samba_dc, so it only crosses the boundary through an explicit
     # claim; without it the join runs with an empty password and locks the

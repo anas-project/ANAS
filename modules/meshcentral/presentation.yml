@@ -1,0 +1,128 @@
+# Console names, help and settings layout for this Module's parameters
+# (CONSOLEUX-R-030). Every built-in parameter needs all eight languages.
+
+# Module name and one-line summary for the console (CONSOLEUX-R-060).
+module:
+  title:
+    zh-CN: "MeshCentral"
+    zh-TW: "MeshCentral"
+    en: "MeshCentral"
+    ja: "MeshCentral"
+    ko: "MeshCentral"
+    fr: "MeshCentral"
+    de: "MeshCentral"
+    es: "MeshCentral"
+  summary:
+    zh-CN: "远程管理电脑与设备，使用统一登录并同步目录账号。"
+    zh-TW: "遠端管理電腦與裝置，使用統一登入並同步目錄帳號。"
+    en: "Remote management of computers and devices with single sign-on and directory sync."
+    ja: "シングルサインオンとディレクトリ同期に対応した、PC や機器のリモート管理です。"
+    ko: "통합 로그인과 디렉터리 동기화를 지원하는 컴퓨터·기기 원격 관리입니다."
+    fr: "Gestion à distance d’ordinateurs et d’appareils avec authentification unique et synchronisation de l’annuaire."
+    de: "Fernverwaltung von Computern und Geräten mit Single Sign-on und Verzeichnisabgleich."
+    es: "Gestión remota de equipos y dispositivos con inicio de sesión único y sincronización del directorio."
+
+parameters:
+  db_name:
+    group: storage
+    advanced: true
+    label:
+      zh-CN: "数据库名"
+      zh-TW: "資料庫名稱"
+      en: "Database name"
+      ja: "データベース名"
+      ko: "데이터베이스 이름"
+      fr: "Nom de la base de données"
+      de: "Datenbankname"
+      es: "Nombre de la base de datos"
+    help:
+      zh-CN: "初始化时创建的数据库名称；初始化后修改不会重命名已有数据库。"
+      zh-TW: "初始化時建立的資料庫名稱；初始化後修改不會重新命名既有資料庫。"
+      en: "Name of the database created at initialization; changing it later does not rename the existing database."
+      ja: "初期化時に作るデータベースの名前です。後から変更しても既存のデータベース名は変わりません。"
+      ko: "초기화할 때 만드는 데이터베이스 이름입니다. 나중에 바꿔도 기존 데이터베이스 이름은 바뀌지 않습니다."
+      fr: "Nom de la base créée à l’initialisation ; le modifier ensuite ne renomme pas la base existante."
+      de: "Name der bei der Initialisierung angelegten Datenbank; spätere Änderungen benennen die vorhandene nicht um."
+      es: "Nombre de la base creada al inicializar; cambiarlo después no renombra la base existente."
+  db_type:
+    group: storage
+    label:
+      zh-CN: "数据库类型"
+      zh-TW: "資料庫類型"
+      en: "Database type"
+      ja: "データベースの種類"
+      ko: "데이터베이스 종류"
+      fr: "Type de base de données"
+      de: "Datenbanktyp"
+      es: "Tipo de base de datos"
+    help:
+      zh-CN: "自动时使用已启用的数据库服务；切换不会迁移已有数据。"
+      zh-TW: "自動時使用已啟用的資料庫服務；切換不會遷移既有資料。"
+      en: "Automatic uses the database service that is enabled; switching does not migrate existing data."
+      ja: "自動では有効なデータベースサービスを使います。切り替えても既存データは移行されません。"
+      ko: "자동이면 활성화된 데이터베이스 서비스를 씁니다. 바꿔도 기존 데이터는 옮겨지지 않습니다."
+      fr: "Automatique utilise le service de base de données activé ; changer ne migre pas les données existantes."
+      de: "Automatisch nutzt den aktivierten Datenbankdienst; ein Wechsel migriert vorhandene Daten nicht."
+      es: "Automático usa el servicio de base de datos activado; cambiarlo no migra los datos existentes."
+  domain_prefix:
+    group: access
+    label:
+      zh-CN: "子域名前缀"
+      zh-TW: "子網域前綴"
+      en: "Subdomain prefix"
+      ja: "サブドメインの接頭辞"
+      ko: "하위 도메인 접두사"
+      fr: "Préfixe de sous-domaine"
+      de: "Subdomain-Präfix"
+      es: "Prefijo de subdominio"
+    help:
+      zh-CN: "与应用基础域名拼成访问地址，例如 nc 对应 nc.example.com；修改会改变访问地址。"
+      zh-TW: "與應用基礎網域組成存取位址，例如 nc 對應 nc.example.com；修改會改變存取位址。"
+      en: "Combined with the application base domain to form the address, so nc gives nc.example.com; changing it changes the address."
+      ja: "アプリのベースドメインと組み合わせてアドレスになります（例：nc なら nc.example.com）。変更するとアドレスが変わります。"
+      ko: "애플리케이션 기본 도메인과 합쳐 접속 주소가 됩니다(예: nc → nc.example.com). 바꾸면 주소가 바뀝니다."
+      fr: "Combiné au domaine de base pour former l’adresse : nc donne nc.example.com ; le modifier change l’adresse."
+      de: "Ergibt zusammen mit der Basisdomäne die Adresse, etwa nc → nc.example.com; eine Änderung ändert die Adresse."
+      es: "Se combina con el dominio base para formar la dirección: nc da nc.example.com; cambiarlo cambia la dirección."
+  iam_protocol:
+    group: identity
+    label:
+      zh-CN: "单点登录协议"
+      zh-TW: "單一登入協定"
+      en: "Single sign-on protocol"
+      ja: "シングルサインオンのプロトコル"
+      ko: "통합 로그인 프로토콜"
+      fr: "Protocole d’authentification unique"
+      de: "Single-Sign-on-Protokoll"
+      es: "Protocolo de inicio de sesión único"
+    help:
+      zh-CN: "应用通过身份服务登录时使用的协议；自动时按身份服务和应用都支持的方式选择。"
+      zh-TW: "應用透過身分服務登入時使用的協定；自動時依身分服務與應用都支援的方式選擇。"
+      en: "Protocol the application uses to sign in through the identity service; automatic picks one both sides support."
+      ja: "アプリが ID サービスでサインインするときのプロトコルです。自動では双方が対応する方式を選びます。"
+      ko: "애플리케이션이 ID 서비스로 로그인할 때 쓰는 프로토콜입니다. 자동이면 양쪽이 지원하는 방식을 고릅니다."
+      fr: "Protocole utilisé par l’application pour se connecter via le service d’identité ; automatique choisit celui que les deux prennent en charge."
+      de: "Protokoll, mit dem sich die Anwendung über den Identitätsdienst anmeldet; automatisch wählt eines, das beide unterstützen."
+      es: "Protocolo con el que la aplicación inicia sesión mediante el servicio de identidad; automático elige uno compatible con ambos."
+  mps_port:
+    group: access
+    format: port
+    advanced: true
+    label:
+      zh-CN: "Intel AMT 管理端口"
+      zh-TW: "Intel AMT 管理連接埠"
+      en: "Intel AMT management port"
+      ja: "Intel AMT 管理ポート"
+      ko: "Intel AMT 관리 포트"
+      fr: "Port de gestion Intel AMT"
+      de: "Intel-AMT-Verwaltungsport"
+      es: "Puerto de gestión de Intel AMT"
+    help:
+      zh-CN: "Intel AMT 设备主动连接 MeshCentral 使用的端口（MPS）。"
+      zh-TW: "Intel AMT 裝置主動連線 MeshCentral 使用的連接埠（MPS）。"
+      en: "Port Intel AMT devices use to connect to MeshCentral (MPS)."
+      ja: "Intel AMT 機器が MeshCentral に接続するときのポート（MPS）です。"
+      ko: "Intel AMT 장치가 MeshCentral에 접속할 때 쓰는 포트(MPS)입니다."
+      fr: "Port par lequel les appareils Intel AMT se connectent à MeshCentral (MPS)."
+      de: "Port, über den Intel-AMT-Geräte sich mit MeshCentral verbinden (MPS)."
+      es: "Puerto con el que los dispositivos Intel AMT se conectan a MeshCentral (MPS)."

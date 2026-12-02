@@ -1,0 +1,271 @@
+# Console names, help and settings layout for this Module's parameters
+# (CONSOLEUX-R-030). Every built-in parameter needs all eight languages.
+
+# Module name and one-line summary for the console (CONSOLEUX-R-060).
+module:
+  title:
+    zh-CN: "DDNS-Go"
+    zh-TW: "DDNS-Go"
+    en: "DDNS-Go"
+    ja: "DDNS-Go"
+    ko: "DDNS-Go"
+    fr: "DDNS-Go"
+    de: "DDNS-Go"
+    es: "DDNS-Go"
+  summary:
+    zh-CN: "动态 DNS，把域名解析到当前公网地址，支持 IPv6 和国内 DNS 服务商。"
+    zh-TW: "動態 DNS，把網域解析到目前的公開位址，支援 IPv6 與中國 DNS 服務商。"
+    en: "Dynamic DNS that points your domain at the current public address, with IPv6 and Chinese DNS providers."
+    ja: "ドメインを現在のグローバルアドレスに向ける動的 DNS。IPv6 と中国の DNS 事業者に対応します。"
+    ko: "도메인을 현재 공인 주소로 연결하는 동적 DNS로, IPv6와 중국 DNS 제공업체를 지원합니다."
+    fr: "DNS dynamique qui fait pointer votre domaine vers l’adresse publique actuelle, avec IPv6 et les fournisseurs DNS chinois."
+    de: "Dynamisches DNS, das Ihre Domäne auf die aktuelle öffentliche Adresse zeigt, mit IPv6 und chinesischen DNS-Anbietern."
+    es: "DNS dinámico que apunta su dominio a la dirección pública actual, con IPv6 y proveedores DNS chinos."
+
+parameters:
+  dns_provider:
+    group: integration
+    label:
+      zh-CN: "DNS 服务商"
+      zh-TW: "DNS 服務商"
+      en: "DNS provider"
+      ja: "DNS プロバイダー"
+      ko: "DNS 제공업체"
+      fr: "Fournisseur DNS"
+      de: "DNS-Anbieter"
+      es: "Proveedor de DNS"
+    help:
+      zh-CN: "托管域名解析的服务商，例如 cloudflare 或 alidns；需要同时提供该服务商的 API 凭据。"
+      zh-TW: "託管網域解析的服務商，例如 cloudflare 或 alidns；需同時提供該服務商的 API 憑據。"
+      en: "Provider hosting the domain's DNS, such as cloudflare or alidns; its API credential is needed as well."
+      ja: "ドメインの DNS をホストする事業者（例：cloudflare、alidns）です。その API 資格情報も必要です。"
+      ko: "도메인 DNS를 호스팅하는 업체(예: cloudflare, alidns)입니다. 해당 업체의 API 자격 증명도 필요합니다."
+      fr: "Fournisseur qui héberge le DNS du domaine, par exemple cloudflare ou alidns ; son identifiant d’API est aussi requis."
+      de: "Anbieter, der das DNS der Domäne hostet, etwa cloudflare oder alidns; dessen API-Zugang wird ebenfalls benötigt."
+      es: "Proveedor que aloja el DNS del dominio, como cloudflare o alidns; también se necesita su credencial de API."
+  domain_prefix:
+    group: access
+    label:
+      zh-CN: "子域名前缀"
+      zh-TW: "子網域前綴"
+      en: "Subdomain prefix"
+      ja: "サブドメインの接頭辞"
+      ko: "하위 도메인 접두사"
+      fr: "Préfixe de sous-domaine"
+      de: "Subdomain-Präfix"
+      es: "Prefijo de subdominio"
+    help:
+      zh-CN: "与应用基础域名拼成访问地址，例如 nc 对应 nc.example.com；修改会改变访问地址。"
+      zh-TW: "與應用基礎網域組成存取位址，例如 nc 對應 nc.example.com；修改會改變存取位址。"
+      en: "Combined with the application base domain to form the address, so nc gives nc.example.com; changing it changes the address."
+      ja: "アプリのベースドメインと組み合わせてアドレスになります（例：nc なら nc.example.com）。変更するとアドレスが変わります。"
+      ko: "애플리케이션 기본 도메인과 합쳐 접속 주소가 됩니다(예: nc → nc.example.com). 바꾸면 주소가 바뀝니다."
+      fr: "Combiné au domaine de base pour former l’adresse : nc donne nc.example.com ; le modifier change l’adresse."
+      de: "Ergibt zusammen mit der Basisdomäne die Adresse, etwa nc → nc.example.com; eine Änderung ändert die Adresse."
+      es: "Se combina con el dominio base para formar la dirección: nc da nc.example.com; cambiarlo cambia la dirección."
+  interval:
+    group: schedule
+    format: duration
+    units: [seconds, minutes]
+    label:
+      zh-CN: "检查间隔"
+      zh-TW: "檢查間隔"
+      en: "Check interval"
+      ja: "確認の間隔"
+      ko: "확인 간격"
+      fr: "Intervalle de vérification"
+      de: "Prüfintervall"
+      es: "Intervalo de comprobación"
+    help:
+      zh-CN: "检查公网 IP 是否变化并更新解析记录的间隔。"
+      zh-TW: "檢查公開 IP 是否變化並更新解析紀錄的間隔。"
+      en: "How often the public IP is checked and DNS records updated."
+      ja: "公開 IP の変化を確認して DNS レコードを更新する間隔です。"
+      ko: "공인 IP 변경을 확인하고 DNS 레코드를 갱신하는 간격입니다."
+      fr: "Fréquence de vérification de l’IP publique et de mise à jour des enregistrements DNS."
+      de: "Wie oft die öffentliche IP geprüft und DNS-Einträge aktualisiert werden."
+      es: "Cada cuánto se comprueba la IP pública y se actualizan los registros DNS."
+  ipv4_gettype:
+    group: access
+    label:
+      zh-CN: "IPv4 获取方式"
+      zh-TW: "IPv4 取得方式"
+      en: "IPv4 detection method"
+      ja: "IPv4 の取得方法"
+      ko: "IPv4 확인 방식"
+      fr: "Méthode de détection IPv4"
+      de: "IPv4-Ermittlung"
+      es: "Método de detección IPv4"
+    help:
+      zh-CN: "通过外部网址查询公网 IPv4，或读取本机网卡地址。"
+      zh-TW: "透過外部網址查詢公開 IPv4，或讀取本機網路介面位址。"
+      en: "Look up the public IPv4 through outside URLs, or read it from a network interface."
+      ja: "外部 URL で公開 IPv4 を調べるか、ネットワークインターフェースから読み取ります。"
+      ko: "외부 URL로 공인 IPv4를 조회하거나 네트워크 인터페이스에서 읽습니다."
+      fr: "Obtenir l’IPv4 publique via des URL externes ou la lire sur une interface réseau."
+      de: "Öffentliche IPv4 über externe URLs ermitteln oder von einer Netzwerkschnittstelle lesen."
+      es: "Obtener la IPv4 pública mediante URL externas o leerla de una interfaz de red."
+    values:
+      url:
+        zh-CN: "查询外部网址"
+        zh-TW: "查詢外部網址"
+        en: "Query an external URL"
+        ja: "外部 URL に問い合わせる"
+        ko: "외부 URL 조회"
+        fr: "Interroger une URL externe"
+        de: "Externe URL abfragen"
+        es: "Consultar una URL externa"
+      netInterface:
+        zh-CN: "读取本机网卡"
+        zh-TW: "讀取本機網卡"
+        en: "Read a local network interface"
+        ja: "ローカルのネットワークインターフェースを読む"
+        ko: "로컬 네트워크 인터페이스 읽기"
+        fr: "Lire une interface réseau locale"
+        de: "Lokale Netzwerkschnittstelle auslesen"
+        es: "Leer una interfaz de red local"
+  ipv4_interface:
+    group: access
+    advanced: true
+    label:
+      zh-CN: "IPv4 网卡"
+      zh-TW: "IPv4 網路介面"
+      en: "IPv4 interface"
+      ja: "IPv4 のインターフェース"
+      ko: "IPv4 인터페이스"
+      fr: "Interface IPv4"
+      de: "IPv4-Schnittstelle"
+      es: "Interfaz IPv4"
+    help:
+      zh-CN: "按网卡获取时读取的网卡名称，例如 eth0。"
+      zh-TW: "依網路介面取得時讀取的介面名稱，例如 eth0。"
+      en: "Interface name read when detecting by interface, such as eth0."
+      ja: "インターフェースで取得するときに読むインターフェース名（例：eth0）です。"
+      ko: "인터페이스로 확인할 때 읽는 인터페이스 이름(예: eth0)입니다."
+      fr: "Nom de l’interface lue en mode interface, par exemple eth0."
+      de: "Name der Schnittstelle bei Ermittlung per Schnittstelle, etwa eth0."
+      es: "Nombre de la interfaz que se lee en ese modo, por ejemplo eth0."
+  ipv4_urls:
+    group: access
+    format: list
+    advanced: true
+    label:
+      zh-CN: "IPv4 查询网址"
+      zh-TW: "IPv4 查詢網址"
+      en: "IPv4 lookup URLs"
+      ja: "IPv4 の照会 URL"
+      ko: "IPv4 조회 URL"
+      fr: "URL de détection IPv4"
+      de: "URLs zur IPv4-Ermittlung"
+      es: "URL de consulta IPv4"
+    help:
+      zh-CN: "按网址获取时依次尝试的查询地址；留空使用内置列表。"
+      zh-TW: "依網址取得時依序嘗試的查詢位址；留空使用內建清單。"
+      en: "Lookup addresses tried in turn when detecting by URL; empty uses the built-in list."
+      ja: "URL で取得するときに順に試す照会先です。空欄なら内蔵リストを使います。"
+      ko: "URL로 확인할 때 차례로 시도하는 조회 주소입니다. 비워 두면 내장 목록을 씁니다."
+      fr: "Adresses essayées tour à tour en mode URL ; vide, la liste intégrée est utilisée."
+      de: "In URL-Modus nacheinander abgefragte Adressen; leer gilt die eingebaute Liste."
+      es: "Direcciones que se prueban por turno en modo URL; vacío usa la lista integrada."
+  ipv6_gettype:
+    group: access
+    label:
+      zh-CN: "IPv6 获取方式"
+      zh-TW: "IPv6 取得方式"
+      en: "IPv6 detection method"
+      ja: "IPv6 の取得方法"
+      ko: "IPv6 확인 방식"
+      fr: "Méthode de détection IPv6"
+      de: "IPv6-Ermittlung"
+      es: "Método de detección IPv6"
+    help:
+      zh-CN: "通过外部网址查询公网 IPv6，或读取本机网卡地址。"
+      zh-TW: "透過外部網址查詢公開 IPv6，或讀取本機網路介面位址。"
+      en: "Look up the public IPv6 through outside URLs, or read it from a network interface."
+      ja: "外部 URL で公開 IPv6 を調べるか、ネットワークインターフェースから読み取ります。"
+      ko: "외부 URL로 공인 IPv6를 조회하거나 네트워크 인터페이스에서 읽습니다."
+      fr: "Obtenir l’IPv6 publique via des URL externes ou la lire sur une interface réseau."
+      de: "Öffentliche IPv6 über externe URLs ermitteln oder von einer Netzwerkschnittstelle lesen."
+      es: "Obtener la IPv6 pública mediante URL externas o leerla de una interfaz de red."
+    values:
+      url:
+        zh-CN: "查询外部网址"
+        zh-TW: "查詢外部網址"
+        en: "Query an external URL"
+        ja: "外部 URL に問い合わせる"
+        ko: "외부 URL 조회"
+        fr: "Interroger une URL externe"
+        de: "Externe URL abfragen"
+        es: "Consultar una URL externa"
+      netInterface:
+        zh-CN: "读取本机网卡"
+        zh-TW: "讀取本機網卡"
+        en: "Read a local network interface"
+        ja: "ローカルのネットワークインターフェースを読む"
+        ko: "로컬 네트워크 인터페이스 읽기"
+        fr: "Lire une interface réseau locale"
+        de: "Lokale Netzwerkschnittstelle auslesen"
+        es: "Leer una interfaz de red local"
+  ipv6_interface:
+    group: access
+    advanced: true
+    label:
+      zh-CN: "IPv6 网卡"
+      zh-TW: "IPv6 網路介面"
+      en: "IPv6 interface"
+      ja: "IPv6 のインターフェース"
+      ko: "IPv6 인터페이스"
+      fr: "Interface IPv6"
+      de: "IPv6-Schnittstelle"
+      es: "Interfaz IPv6"
+    help:
+      zh-CN: "按网卡获取时读取的网卡名称，例如 eth0。"
+      zh-TW: "依網路介面取得時讀取的介面名稱，例如 eth0。"
+      en: "Interface name read when detecting by interface, such as eth0."
+      ja: "インターフェースで取得するときに読むインターフェース名（例：eth0）です。"
+      ko: "인터페이스로 확인할 때 읽는 인터페이스 이름(예: eth0)입니다."
+      fr: "Nom de l’interface lue en mode interface, par exemple eth0."
+      de: "Name der Schnittstelle bei Ermittlung per Schnittstelle, etwa eth0."
+      es: "Nombre de la interfaz que se lee en ese modo, por ejemplo eth0."
+  ipv6_urls:
+    group: access
+    format: list
+    advanced: true
+    label:
+      zh-CN: "IPv6 查询网址"
+      zh-TW: "IPv6 查詢網址"
+      en: "IPv6 lookup URLs"
+      ja: "IPv6 の照会 URL"
+      ko: "IPv6 조회 URL"
+      fr: "URL de détection IPv6"
+      de: "URLs zur IPv6-Ermittlung"
+      es: "URL de consulta IPv6"
+    help:
+      zh-CN: "按网址获取时依次尝试的查询地址；留空使用内置列表。"
+      zh-TW: "依網址取得時依序嘗試的查詢位址；留空使用內建清單。"
+      en: "Lookup addresses tried in turn when detecting by URL; empty uses the built-in list."
+      ja: "URL で取得するときに順に試す照会先です。空欄なら内蔵リストを使います。"
+      ko: "URL로 확인할 때 차례로 시도하는 조회 주소입니다. 비워 두면 내장 목록을 씁니다."
+      fr: "Adresses essayées tour à tour en mode URL ; vide, la liste intégrée est utilisée."
+      de: "In URL-Modus nacheinander abgefragte Adressen; leer gilt die eingebaute Liste."
+      es: "Direcciones que se prueban por turno en modo URL; vacío usa la lista integrada."
+  web_enabled:
+    group: features
+    label:
+      zh-CN: "启用网页界面"
+      zh-TW: "啟用網頁介面"
+      en: "Enable web interface"
+      ja: "Web 画面を有効にする"
+      ko: "웹 인터페이스 사용"
+      fr: "Activer l’interface web"
+      de: "Weboberfläche aktivieren"
+      es: "Activar la interfaz web"
+    help:
+      zh-CN: "开放 ddns-go 自带的网页界面，便于查看更新记录；关闭后只在后台运行。"
+      zh-TW: "開放 ddns-go 內建的網頁介面，便於查看更新紀錄；關閉後只在背景執行。"
+      en: "Exposes ddns-go's own web interface for checking update history; when off it only runs in the background."
+      ja: "更新履歴を確認できる ddns-go の Web 画面を公開します。オフならバックグラウンドだけで動きます。"
+      ko: "업데이트 기록을 볼 수 있는 ddns-go 자체 웹 화면을 엽니다. 끄면 백그라운드에서만 동작합니다."
+      fr: "Expose l’interface web de ddns-go pour consulter l’historique ; désactivée, il tourne seulement en arrière-plan."
+      de: "Öffnet die eigene Weboberfläche von ddns-go zum Prüfen des Verlaufs; aus läuft es nur im Hintergrund."
+      es: "Publica la interfaz web de ddns-go para revisar el historial; desactivada, solo funciona en segundo plano."

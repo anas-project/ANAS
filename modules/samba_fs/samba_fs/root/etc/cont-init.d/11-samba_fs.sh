@@ -13,7 +13,17 @@ else
   export GLOBAL_RECYCLE=""
 fi
 
-smb_variables='${GLOBAL_RECYCLE} ${SAMBA_DC_REALM} ${SAMBA_DC_WORKGROUP} ${SAMBA_FS_ADMIN_USERS} ${SAMBA_FS_INTERFACES} ${SAMBA_FS_LOG_LEVEL} ${SAMBA_FS_NETBIOS_NAME} ${SAMBA_FS_SHARE_VALID_USERS} ${SAMBA_FS_SHARE_WRITE_LIST} ${SAMBA_FS_USE_DEFAULT_DOMAIN} ${SHARE_DIR_NAME} ${SHARE_GUEST_READ_ONLY}'
+# On Btrfs, vfs_btrfs makes server-side copies (for example moving a file
+# from a Home to the shared directory, which crosses subvolumes) clone the
+# data instead of rewriting it. Other filesystems keep the default copy.
+if [ "$(stat -f -c %T /userdata)" == "btrfs" ]; then
+  export GLOBAL_BTRFS="btrfs"
+else
+  export GLOBAL_BTRFS=""
+  echo "userdata is not on Btrfs: server-side copies rewrite data and Home usage limits are unavailable"
+fi
+
+smb_variables='${GLOBAL_BTRFS} ${GLOBAL_RECYCLE} ${SAMBA_DC_REALM} ${SAMBA_DC_WORKGROUP} ${SAMBA_FS_ADMIN_USERS} ${SAMBA_FS_INTERFACES} ${SAMBA_FS_LOG_LEVEL} ${SAMBA_FS_NETBIOS_NAME} ${SAMBA_FS_SHARE_VALID_USERS} ${SAMBA_FS_SHARE_WRITE_LIST} ${SAMBA_FS_USE_DEFAULT_DOMAIN} ${SHARE_DIR_NAME} ${SHARE_GUEST_READ_ONLY}'
 for name in $(printf '%s\n' "$smb_variables" | grep -o '[A-Z][A-Z0-9_]*'); do
   eval 'present=${'"$name"'+x}'
   if [[ "$present" != x ]]; then
@@ -61,7 +71,6 @@ testparm -s /etc/samba/smb.conf >/dev/null
 # rm -f /var/lib/samba/private/*.tdb
 # rm -f /var/lib/samba/private/*.ldb
 
-chmod +x /usr/local/bin/samba_create_user_dir.sh
 chmod +x /usr/local/bin/join_ad.sh
 chmod +x /usr/local/bin/register_ad_dns.sh
 chmod +x /usr/local/bin/fix_perm.sh
@@ -88,12 +97,12 @@ echo "$HOST_IP  $fs_fqdn  $fs_hostname" >> /etc/hosts
 # Linux macvlan isolates a child from addresses on its parent interface. Route
 # the DC's original DNS listener through ANAS' host-side macvlan bridge. The DC
 # canonical name is independently mapped to that bridge above for Kerberos/RPC.
-dc_route_interface=$(ip route show default | awk 'NR == 1 { print $5 }')
-if [[ ! "$dc_route_interface" =~ ^[A-Za-z0-9_.-]{1,15}$ ]]; then
-  echo "cannot determine a safe interface for the Samba DC host route" >&2
-  exit 1
-fi
 if [[ "$SAMBA_DC_DNS_SERVER" != "$SAMBA_FS_DC_TRANSPORT_IP" ]]; then
+  dc_route_interface=$(ip route show default | awk 'NR == 1 { print $5 }')
+  if [[ ! "$dc_route_interface" =~ ^[A-Za-z0-9_.-]{1,15}$ ]]; then
+    echo "cannot determine a safe interface for the Samba DC host route" >&2
+    exit 1
+  fi
   ip route replace "$SAMBA_DC_DNS_SERVER/32" via "$SAMBA_FS_DC_TRANSPORT_IP" dev "$dc_route_interface"
 fi
 
@@ -122,5 +131,10 @@ if ! /usr/local/bin/register_ad_dns.sh "$HOST_IP"; then
 fi
 
 echo "Create share"
-mkdir -p /userdata/$SHARE_DIR_NAME
+# On Btrfs the shared directory is its own subvolume so its usage can be
+# limited and backed up separately from each Home.
+if ! /usr/local/bin/anas-samba-file-access ensure-share-volume "$SHARE_DIR_NAME"; then
+  echo "shared directory could not be prepared" >&2
+  exit 1
+fi
 mkdir -p /userdata/Home

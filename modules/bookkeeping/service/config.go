@@ -28,6 +28,9 @@ type Config struct {
 	CAFile           string            `json:"ca_file,omitempty"`
 	ANAS             bool              `json:"anas"`
 	MaxOriginalBytes int64             `json:"max_original_bytes,omitempty"`
+	// DefaultLanguage is the ANAS deployment default (DEFAULT_LANGUAGE), used
+	// only when neither ?lang, a remembered choice nor Accept-Language applies.
+	DefaultLanguage string `json:"default_language,omitempty"`
 }
 
 var errConfig = errors.New("invalid private bookkeeping configuration")
@@ -38,6 +41,9 @@ func secureURL(value string) (*url.URL, bool) {
 }
 func (c Config) validate() error {
 	if c.MailAccess != nil && (!c.ANAS || c.MailAccess.validate() != nil) {
+		return errConfig
+	}
+	if len(c.DefaultLanguage) > 64 || strings.ContainsAny(c.DefaultLanguage, "\x00\r\n") {
 		return errConfig
 	}
 	if c.MaxOriginalBytes < 0 || c.MaxOriginalBytes > ledger.OriginalByteaLimit {

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="{{.Language}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} · Gopeed</title>
+  <link rel="stylesheet" href="/_anas/status.css">
+  {{if .Wake}}<script src="/_anas/status.js" defer></script>{{end}}
+</head>
+<body>
+  <main>
+    <p class="brand">ANAS / Gopeed</p>
+    <h1>{{.Title}}</h1>
+    <p id="status" role="status" aria-live="polite">{{.Body}}</p>
+    {{if .Wake}}<noscript><p>{{.NoScript}}</p></noscript>
+    <div id="messages" hidden>{{range $key, $value := .States}}<span data-state="{{$key}}">{{$value}}</span>{{end}}</div>{{end}}
+    <div class="actions">
+      {{if .Action}}<a class="primary" href="{{.ActionHref}}">{{.Action}}</a>{{end}}
+    </div>
+  </main>
+</body>
+</html>

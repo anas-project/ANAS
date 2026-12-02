@@ -1,0 +1,121 @@
+--- a/pkg/download/downloader.go
++++ b/pkg/download/downloader.go
+@@ -101,6 +101,7 @@
+ 	watchedTasks sync.Map
+ 	listener     Listener
+ 
++	configLock         sync.RWMutex
+ 	lock               *sync.Mutex
+ 	fetcherMapLock     *sync.RWMutex
+ 	checkDuplicateLock *sync.Mutex
+@@ -346,7 +347,7 @@
+ 	// Get proxy config, task request proxy config has higher priority, then use global proxy config
+ 	ctl.GetProxy = func(requestProxy *base.RequestProxy) func(*gohttp.Request) (*url.URL, error) {
+ 		if requestProxy == nil {
+-			return d.cfg.Proxy.ToHandler()
++			return d.storeConfig().Proxy.ToHandler()
+ 		}
+ 		switch requestProxy.Mode {
+ 		case base.RequestProxyModeNone:
+@@ -354,7 +355,7 @@
+ 		case base.RequestProxyModeCustom:
+ 			return requestProxy.ToHandler()
+ 		default:
+-			return d.cfg.Proxy.ToHandler()
++			return d.storeConfig().Proxy.ToHandler()
+ 		}
+ 	}
+ 	fetcher.Setup(ctl)
+@@ -447,7 +448,7 @@
+ 			runningCount++
+ 		}
+ 	}
+-	return d.cfg.MaxRunning - runningCount
++	return d.storeConfig().MaxRunning - runningCount
+ }
+ 
+ func (d *Downloader) CreateDirect(req *base.Request, opts *base.Options) (taskId string, err error) {
+@@ -624,7 +625,7 @@
+ 
+ 		continueCount := len(continueTasks)
+ 		remainRunningCount := d.remainRunningCount()
+-		needRunningCount := int(math.Min(float64(d.cfg.MaxRunning), float64(continueCount)))
++		needRunningCount := int(math.Min(float64(d.storeConfig().MaxRunning), float64(continueCount)))
+ 		needPauseCount := needRunningCount - remainRunningCount
+ 		if needPauseCount > 0 {
+ 			pausedCount := 0
+@@ -975,13 +976,30 @@
+ 	return tasks
+ }
+ 
++// storeConfig returns an immutable published snapshot. Setup is single-threaded;
++// runtime readers and writers use the same lock. No task state is duplicated.
++func (d *Downloader) storeConfig() *base.DownloaderStoreConfig {
++	d.configLock.RLock()
++	defer d.configLock.RUnlock()
++	return d.cfg.DownloaderStoreConfig
++}
++
+ func (d *Downloader) GetConfig() (*base.DownloaderStoreConfig, error) {
+-	return d.cfg.DownloaderStoreConfig, nil
++	return d.storeConfig(), nil
+ }
+ 
+ func (d *Downloader) PutConfig(v *base.DownloaderStoreConfig) error {
++	if v == nil {
++		return errors.New("configuration unavailable")
++	}
++	d.configLock.Lock()
++	defer d.configLock.Unlock()
++	// A failed durable write must not publish apparently saved preferences.
++	if err := d.storage.Put(bucketConfig, "config", v); err != nil {
++		return err
++	}
+ 	d.cfg.DownloaderStoreConfig = v
+-	return d.storage.Put(bucketConfig, "config", v)
++	return nil
+ }
+ 
+ func (d *Downloader) getProtocolConfig(name string, v any) bool {
+--- a/pkg/download/webhook.go
++++ b/pkg/download/webhook.go
+@@ -38,7 +38,7 @@
+ // getWebhookUrls extracts webhook URLs from config
+ // Supports both new webhook config format and legacy extra field for backward compatibility
+ func (d *Downloader) getWebhookUrls() []string {
+-	cfg := d.cfg.DownloaderStoreConfig
++	cfg := d.storeConfig()
+ 	if cfg == nil {
+ 		return nil
+ 	}
+--- a/pkg/download/script.go
++++ b/pkg/download/script.go
+@@ -31,7 +31,7 @@
+ 
+ // getScriptPaths extracts script paths from config
+ func (d *Downloader) getScriptPaths() []string {
+-	cfg := d.cfg.DownloaderStoreConfig
++	cfg := d.storeConfig()
+ 	if cfg == nil {
+ 		return nil
+ 	}
+--- a/pkg/download/extension.go
++++ b/pkg/download/extension.go
+@@ -210,7 +210,7 @@
+ 	defer os.RemoveAll(tempExtDir)
+ 
+ 	proxyOptions := transport.ProxyOptions{}
+-	proxyUrl := d.cfg.DownloaderStoreConfig.Proxy.ToUrl()
++	proxyUrl := d.storeConfig().Proxy.ToUrl()
+ 	if proxyUrl != nil {
+ 		proxyOptions.URL = proxyUrl.Scheme + "://" + proxyUrl.Host
+ 		proxyOptions.Username = proxyUrl.User.Username()
+@@ -362,7 +362,7 @@
+ 						req.Labels = make(map[string]string)
+ 					}
+ 					engine := engine.NewEngine(&engine.Config{
+-						ProxyConfig: d.cfg.Proxy,
++						ProxyConfig: d.storeConfig().Proxy,
+ 					})
+ 					defer engine.Close()
+ 					err = engine.Runtime.Set("gopeed", gopeed)

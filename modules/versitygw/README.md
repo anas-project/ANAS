@@ -190,8 +190,10 @@ path-style addressing；virtual-host style 需要 `*.s3.<base_domain>` DNS/证�
 - Admin API 仅供内部 lifecycle job 使用，不提供公网或 WebUI 管理入口；
 - 未启用实验性 versioning/object lock，不承诺 WORM 或不可变备份；
 - 未提供外部 IAM 集成、STS、notification、replication 或跨节点高可用；
-- 未验证完整 AWS S3 API 等价、virtual-host style、真实恢复和版本升级；
-- 完成真实客户端与恢复验收前状态保持 `developing`。
+- 未验证完整 AWS S3 API 等价及 virtual-host style；
+- 固定候选已验证 amd64 空工作区一致恢复及双架构协议/隔离/轮换，精确基线见实施计划；
+- 升级目录登记为首次发布，没有历史正式版升级承诺；下次版本必须补实际升级边界；
+- 最终制品与发布门禁收口前状态保持 `developing`。
 
 ## 技术文档
 

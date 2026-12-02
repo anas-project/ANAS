@@ -46,7 +46,8 @@ fi
 
 if [ "$operation" = ensure ]; then
     admin_sql --dbname postgres --set=resource_database="$ANAS_RESOURCE_DATABASE" \
-        --set=resource_username="$ANAS_RESOURCE_USERNAME" --set=resource_password="$ANAS_RESOURCE_PASSWORD" >/dev/null <<'SQL'
+        --set=resource_username="$ANAS_RESOURCE_USERNAME" >/dev/null <<'SQL'
+\getenv resource_password ANAS_RESOURCE_PASSWORD
 SET log_statement = 'none';
 SET log_min_error_statement = 'panic';
 SET password_encryption = 'scram-sha-256';

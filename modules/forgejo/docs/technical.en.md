@@ -428,7 +428,7 @@ LFS and built-in SSH are enabled. The Web port is Compose-private and the v15 im
 storage, and external search remain out of scope.
 
 Design decisions are recorded in the [Forgejo Module design](/architecture/forgejo-module-design). Remaining work
-and explicit exclusions are tracked in the [Forgejo Module implementation plan](../dev-docs/plans/forgejo-module.md).
+and explicit exclusions are tracked in the [Forgejo Module implementation plan](../dev-docs/plans/archived/forgejo-module.md).
 
 Unit tests cover database mapping, locale fallback, OIDC metadata, secret stability, stdin boundaries, symlink-safe
 ownership, local-admin bootstrap, and auth-source reconciliation. This round covers PostgreSQL/amd64, browser OIDC,
@@ -492,8 +492,11 @@ successful compensation without a phantom slot; interface fixtures are not real 
 
 The controller rejects every HTTP redirect so Basic auth and registration/deletion requests cannot
 leave the approved scope's `actions/runners` call set. Successful queue reads require exactly one nullable
-JSON array within 4 MiB. Forgejo 15.0.7's actual empty-queue null is normalized to an empty array, but
-truncated, trailing and oversized responses cannot trigger empty-queue cleanup. Transport/decoding
+JSON array within 4 MiB. An empty-queue `null` (observed on Forgejo 15.0.7 on 2026-09-22) and `[]` are both
+normalized to an empty array, but truncated, trailing and oversized responses cannot trigger empty-queue
+cleanup. Whether the pinned 17.0.1 returns `null` or `[]` for an empty queue was not recorded separately; both
+are accepted, and the 30-minute idle gate on 17.0.1 made 120 real queue requests without reconcile errors
+(implementation plan §17.3). Transport/decoding
 errors use fixed messages, preserve caller cancellation, and do
 not echo endpoints or private diagnostics. Unknown JSON fields remain allowed for API compatibility.
 
@@ -502,6 +505,11 @@ SQLite as an ordinary user inside an explicitly identified disposable QEMU VM. T
 client exercises jobs/create/delete for repository and organization scopes, followed by independent
 registration-empty readback. Random account passwords stay out of argv and test inputs are private.
 This does not establish account-privilege convergence, the database matrix or real one-job execution.
+**This script has not been rerun on 17.0.1**: it still requires a 15.0.7 fixture, so the result above is a
+15.0.7 baseline only. On 17.0.1, the shared client's coverage of the real repository/organization scoped Runner
+API comes from other tests: signed orphan-registration recovery (implementation plan §14.1, R-046/R-068) and
+the amd64 container/VM Runner full-workflow acceptance (§17.12–§17.14). They are not an item-by-item rerun of
+this script.
 
 ## Engine admission before Runner token input (2026-09-22)
 

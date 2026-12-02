@@ -1,0 +1,89 @@
+# Console names, help and settings layout for this Module's parameters
+# (CONSOLEUX-R-030). Every built-in parameter needs all eight languages.
+
+# Module name and one-line summary for the console (CONSOLEUX-R-060).
+module:
+  title:
+    zh-CN: "Traefik 反向代理"
+    zh-TW: "Traefik 反向代理"
+    en: "Traefik reverse proxy"
+    ja: "Traefik リバースプロキシ"
+    ko: "Traefik 리버스 프록시"
+    fr: "Proxy inverse Traefik"
+    de: "Traefik-Reverse-Proxy"
+    es: "Proxy inverso Traefik"
+  summary:
+    zh-CN: "所有网页服务的 HTTPS 入口。"
+    zh-TW: "所有網頁服務的 HTTPS 入口。"
+    en: "HTTPS entry point for every web service."
+    ja: "すべての Web サービスの HTTPS 入口です。"
+    ko: "모든 웹 서비스의 HTTPS 진입점입니다."
+    fr: "Point d’entrée HTTPS de tous les services web."
+    de: "HTTPS-Einstiegspunkt für alle Webdienste."
+    es: "Punto de entrada HTTPS de todos los servicios web."
+
+parameters:
+  base_port:
+    group: access
+    format: port
+    advanced: true
+    label:
+      zh-CN: "对外端口起点"
+      zh-TW: "對外連接埠起點"
+      en: "Base public port"
+      ja: "公開ポートの起点"
+      ko: "공개 포트 시작 번호"
+      fr: "Port public de base"
+      de: "Basis-Port nach außen"
+      es: "Puerto público base"
+    help:
+      zh-CN: "网关对外端口的起始编号，HTTP 和 HTTPS 等端口依此计算。"
+      zh-TW: "閘道對外連接埠的起始編號，HTTP 與 HTTPS 等連接埠依此計算。"
+      en: "Starting number for the gateway's public ports; HTTP, HTTPS and the others are derived from it."
+      ja: "ゲートウェイの公開ポートの起点で、HTTP や HTTPS などのポートはここから決まります。"
+      ko: "게이트웨이 공개 포트의 시작 번호로, HTTP·HTTPS 등의 포트가 여기서 정해집니다."
+      fr: "Numéro de départ des ports publics de la passerelle ; HTTP, HTTPS et les autres en découlent."
+      de: "Startnummer der öffentlichen Gateway-Ports; HTTP, HTTPS und weitere werden daraus abgeleitet."
+      es: "Número inicial de los puertos públicos de la pasarela; de él se derivan HTTP, HTTPS y los demás."
+  domain_prefix:
+    group: access
+    label:
+      zh-CN: "子域名前缀"
+      zh-TW: "子網域前綴"
+      en: "Subdomain prefix"
+      ja: "サブドメインの接頭辞"
+      ko: "하위 도메인 접두사"
+      fr: "Préfixe de sous-domaine"
+      de: "Subdomain-Präfix"
+      es: "Prefijo de subdominio"
+    help:
+      zh-CN: "与应用基础域名拼成访问地址，例如 nc 对应 nc.example.com；修改会改变访问地址。"
+      zh-TW: "與應用基礎網域組成存取位址，例如 nc 對應 nc.example.com；修改會改變存取位址。"
+      en: "Combined with the application base domain to form the address, so nc gives nc.example.com; changing it changes the address."
+      ja: "アプリのベースドメインと組み合わせてアドレスになります（例：nc なら nc.example.com）。変更するとアドレスが変わります。"
+      ko: "애플리케이션 기본 도메인과 합쳐 접속 주소가 됩니다(예: nc → nc.example.com). 바꾸면 주소가 바뀝니다."
+      fr: "Combiné au domaine de base pour former l’adresse : nc donne nc.example.com ; le modifier change l’adresse."
+      de: "Ergibt zusammen mit der Basisdomäne die Adresse, etwa nc → nc.example.com; eine Änderung ändert die Adresse."
+      es: "Se combina con el dominio base para formar la dirección: nc da nc.example.com; cambiarlo cambia la dirección."
+  forwarded_headers_trusted_ips:
+    group: access
+    format: list
+    advanced: true
+    label:
+      zh-CN: "受信的上游代理地址"
+      zh-TW: "受信任的上游代理位址"
+      en: "Trusted upstream proxies"
+      ja: "信頼する上流プロキシ"
+      ko: "신뢰하는 상위 프록시"
+      fr: "Proxys amont de confiance"
+      de: "Vertrauenswürdige vorgelagerte Proxys"
+      es: "Proxies ascendentes de confianza"
+    help:
+      zh-CN: "允许向网关传递客户端真实地址的上游代理 IP 或网段（CIDR）。"
+      zh-TW: "允許向閘道傳遞用戶端真實位址的上游代理 IP 或網段（CIDR）。"
+      en: "Upstream proxy IPs or subnets (CIDR) allowed to pass the client's real address to the gateway."
+      ja: "クライアントの実アドレスをゲートウェイに渡すことを許す上流プロキシの IP またはサブネット（CIDR）です。"
+      ko: "클라이언트의 실제 주소를 게이트웨이에 전달하도록 허용하는 상위 프록시 IP 또는 서브넷(CIDR)입니다."
+      fr: "IP ou sous-réseaux (CIDR) des proxys amont autorisés à transmettre l’adresse réelle du client à la passerelle."
+      de: "IP-Adressen oder Subnetze (CIDR) vorgelagerter Proxys, die die echte Client-Adresse an das Gateway weitergeben dürfen."
+      es: "IP o subredes (CIDR) de proxies ascendentes autorizados a transmitir a la pasarela la dirección real del cliente."

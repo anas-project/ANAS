@@ -51,7 +51,7 @@
 
 超级用户密码是 Provider 凭据，不是本地管理员。Adminer 启用后使用数据库账号登录。
 
-本 Module 没有声明由 `anas admin local` 管理的账号；`credential` 和 `rotate` 对它不可用。
+本 Module 没有由 `anas admin local` 管理的本地账号。Provider 超级用户凭据以 `postgres.superuser` 接入统一生命周期，可用 `anas credential rotate postgres.superuser -w /srv/anas`，或随 `anas credential rotate --module postgres` / `--all` 执行。Resource 账号口令仍不在此轮换范围。
 
 ### Secret 边界
 
@@ -135,6 +135,10 @@ ANAS 恢复点。`--allow-risky`、`--no-snapshot` 和更换 Provider 名称不�
   错误/空口令、冒用管理员、跨库、inspect 只读、缺扩展、retain、旧 trust 及 0.8.1 升级/部分重试。
 - [`pgvector-0.8.1.fixture`](../tests/pgvector-0.8.1.fixture)：固定源码的旧二进制测试镜像，仅用于测试。
 
+旧认证迁移测试以 PostgreSQL 原生 `password_encryption=md5` 参数构造旧状态，
+并在升级前核对实际 trust 规则、三类旧角色的 MD5 哈希和 0.8.1 扩展版本。
+仅加载旧扩展文件不能算作旧认证迁移验收。
+
 ```bash
 docker build -t anas-postgres:test modules/postgres/postgres
 docker build -t anas-postgres:old-vector -f modules/postgres/tests/pgvector-0.8.1.fixture modules/postgres/tests
@@ -145,8 +149,13 @@ bash modules/postgres/tests/container-e2e.sh --local-task-fixture anas-postgres:
 
 普通 `config set` 不能安全轮换数据库超级用户密码。
 
-2026-10-03 的隔离 Docker 验证覆盖原生 Linux arm64。相同基础镜像 digest 的 amd64 镜像已在本机模拟构建成功，并通过新装、重启、认证、扩展及preload漂移基础场景；
-原生 amd64 及真实测试服务器的 apply/一致恢复仍需验收。
+2026-11-03 finance 隔离环境已通过当前候选的原生 amd64 新装、重启、认证、扩展和 preload 漂移测试，
+并通过 QEMU ARM64 目标运行的认证、Resource、向量查询、凭据对账及重启数据保留；没有独立 ARM64 主机验收。
+amd64 的真实旧 trust/MD5 与 pgvector 0.8.1→0.8.2、旧 HNSW 索引及两个消费者数据保留也已通过。
+2026-11-04当前f2镜像与同源h CLI的三种轮换入口、dry-run、旧口令拒绝和注入验证失败后的
+事务恢复通过，两个Resource口令及数据均保留；QEMU中的真实ARM64程序也已通过旧trust/MD5、
+vector0.8.1→0.8.2、原索引、两消费者及重启保留，未验证独立ARM宿主或ARM整workspace恢复。
+制品摘要和剩余发布边界见配套凭据轮换计划。
 该结果不证明 Immich、IAM 或任意其他消费者已完成真实主机业务验收。
 
 目标构建前，Runner 为当前 PG workspace 的实际运行镜像建立 workspace/服务专属本地保留引用。Docker 的 containerd 镜像存储可能在构建替换标签后无法按旧 ID 导出；这些固定服务引用随下一次构建更新，不推送、不改动其他部署标签。恢复点仍按不可变 ID 导出无标签 archive，服务停写后才捕获数据。
@@ -164,3 +173,16 @@ Runner 生成七档 PNG 和 deployment 目录制品，只有显式消费目录�
 ### 应用图标来源
 
 应用入口的512px PNG由 `applications.icons.source` 声明。`assets/icon-source.json` 保存官方出处、原件摘要、是否重绘及生成输入；官方原件一同保留。`node scripts/application-themes.mjs --check` 校验来源与原始/简约两套包；修改矢量后用 `--render` 重新生成，不在运行时加载SVG或下载外部图片。全站主题沿用共享应用目录，个人主题只影响门户。
+
+
+### 超级用户凭据与安全传递
+
+构建参数 `PGVECTOR_SOURCE_URL` 可指向同一公开源码包的内部缓存；Dockerfile 的固定 SHA-256 校验保持生效，不允许借缓存替换源码版本。
+
+`credentials.provides` 声明 `postgres.superuser`，复用现有 candidate、停启/就绪屏障、Secret Store 提交和失败回滚。启动入口在 TCP 开放前写入期望 SCRAM 密码；Hook 通过容器内实际 TCP 登录 probe/verify，必要时以容器原启动凭据执行 reconcile。候选密码经 stdin 进入 `anas-postgres-credential`，SQL 通过 psql 的 `\getenv` 读取环境，不把管理员或 Resource 密码放入 argv。若应用内值无法对账，执行失败并由现有事务恢复，不报告部分成功。
+
+密码探针的连接与就绪握手各使用最多 5 秒；就绪检查只执行一次，由调用方处理启动重试，使一次探针保持在 Hook 的 20 秒总预算内。避免在模拟运行或主机繁忙时反复使用 1 秒握手，把已就绪服务误判为不可用。
+只读 probe/verify 命令达到该期限时返回 `unavailable`，由现有就绪屏障有界重试，
+不将未知口令状态当作匹配或错配。reconcile 修改超时仍报错并进入事务失败恢复。
+authority 不可达时，Runner 提供五分钟的重试发起窗口；快速返回不可用不会提前耗尽次数。
+已发起的命令仍受单次期限与作业取消约束；服务可达但凭据缺失时保留原来的短重试。

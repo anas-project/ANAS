@@ -5,9 +5,6 @@ use FindBin;
 use lib $FindBin::Bin;
 use JSON qw(decode_json);
 use Fcntl qw(:flock);
-use Lemonldap::NG::Portal;
-require DirectoryWatch;
-require DirectoryRevoke;
 
 umask 0077;
 my $state = $ENV{LLNG_DIRWATCH_STATE_DIR} // '/var/lib/anas-dirwatch';
@@ -17,6 +14,11 @@ if (@ARGV && $ARGV[0] eq '--healthcheck') {
     my $health = eval {decode_json(<$fh>)};
     exit($health && !$health->{pending} && time - $health->{checked} <= 360 ? 0 : 1);
 }
+# A health probe only reads its committed status. Loading the complete portal
+# here needlessly starts an additional Perl compiler every thirty seconds.
+require Lemonldap::NG::Portal;
+require DirectoryWatch;
+require DirectoryRevoke;
 die "directory watcher must run without root\n" unless $>;
 open my $lock, '>>', "$state/worker.lock" or die "private watcher state unavailable\n";
 flock($lock, LOCK_EX | LOCK_NB) or die "directory watcher already running\n";

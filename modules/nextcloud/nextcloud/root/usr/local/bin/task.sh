@@ -10,6 +10,8 @@ occ() {
 
 rm -f /run/nextcloud-tasks.ready
 
+php /usr/local/bin/anas-nextcloud-upload-fix.php /var/www/html || exit 1
+
 if [ "$NEXTCLOUD_RM_SKELETON_FILES" == "true" ]; then 
   rm -rf /var/www/html/core/skeleton/*
   mkdir -p /var/www/html/core/skeleton/Documents
@@ -68,15 +70,16 @@ install_app_once() {
   [ -d "$user_app_path/$app_name" ]
 }
 
-app_version_pin() {
+# The fixed releases are the signed App Store archives. The checksums also
+# apply when an installation uses a configured download mirror.
+pinned_app_release() {
   case "$1" in
-    richdocuments) printf '%s' '11.1.0' ;;
-    spreed) printf '%s' '24.0.3' ;;
-    previewgenerator) printf '%s' '5.14.0' ;;
-    notify_push) printf '%s' '1.3.5' ;;
-    memories) printf '%s' '8.1.0' ;;
-    user_saml) printf '%s' '8.2.0' ;;
-    user_oidc) printf '%s' '8.11.0' ;;
+    richdocuments) printf '%s\n' '11.1.0 113507ed80870aa1d7cf7a4ab3c6d11aa9d4d1788eab0fb0e12f60cfca12da4f' ;;
+    spreed) printf '%s\n' '24.0.3 61f39b997c2c0005cebd308dce3b2143d93578b86f0f411010cddb2ad31d1f93' ;;
+    previewgenerator) printf '%s\n' '5.14.0 8a9e20a883f67224f8e73947afb476d9809bd7991ac0cd92d7fafcedbe65ca87' ;;
+    notify_push) printf '%s\n' '1.3.5 8f23bd4c355cff1527a54c30dc668e635239c7eae8900c6de4526d32bab54806' ;;
+    memories) printf '%s\n' '8.1.0 490d603dd7c8085a8d04933474939f28827f135b4105c0503a345d6ff98a6f4e' ;;
+    user_oidc) printf '%s\n' '8.11.0 887920504c2f0e0d055abd66225ee7b66d756f50fe5a3739779d6b2ce108633f' ;;
   esac
 }
 
@@ -143,47 +146,60 @@ prepare_memories_places_archive() {
   return 1
 }
 
+valid_app_archive() {
+  local archive=$1 checksum=$2
+  [ -s "$archive" ] || return 1
+  if [ -n "$checksum" ]; then
+    printf '%s  %s\n' "$checksum" "$archive" | sha256sum -c - >/dev/null
+  else
+    tar -tzf "$archive" >/dev/null 2>&1
+  fi
+}
+
 install_app_from_store_mirror() {
   local app_name="$1"
-  local version version_pin appstore_cache appstore_request_url release release_version download_url archive
-
-  version=$(occ status --output=json | jq -r '.versionstring')
-  version_pin=$(app_version_pin "$app_name")
-  appstore_cache="/tmp/nextcloud-appstore-$version.json"
-  if [ ! -s "$appstore_cache" ]; then
-    appstore_request_url=$(nextcloud_appstore_platform_url "$version")
-    echo "Fetching Nextcloud app metadata from $appstore_request_url"
-    curl -fsSL --retry 3 --connect-timeout 15 --max-time 120 \
-      "$appstore_request_url" \
-      -o "$appstore_cache" || return 1
-  fi
-  release=$(jq -c --arg app "$app_name" --arg pin "$version_pin" '
-    map(select(.id == $app))[0].releases
-    | map(select(.version | test("-") | not))
-    | if $pin == "" then
-        sort_by(.version | split(".") | map(tonumber)) | last
-      else
-        map(select(.version == $pin)) | last
-      end
-  ' "$appstore_cache")
-  release_version=$(printf '%s' "$release" | jq -r '.version // empty')
-  download_url=$(printf '%s' "$release" | jq -r '.download // empty')
-  if [ -z "$download_url" ]; then
-    return 1
+  local version version_pin checksum appstore_cache appstore_request_url release release_version download_url archive
+  read -r version_pin checksum <<< "$(pinned_app_release "$app_name")"
+  if [ -n "$version_pin" ] && [ -z "${NEXTCLOUD_APPSTORE_URL:-}" ]; then
+    release_version=$version_pin
+    if [ "$app_name" = memories ]; then
+      download_url="https://github.com/pulsejet/memories/releases/download/v$version_pin/memories.tar.gz"
+    else
+      download_url="https://github.com/nextcloud-releases/$app_name/releases/download/v$version_pin/$app_name-v$version_pin.tar.gz"
+    fi
+  else
+    version=$(occ status --output=json | jq -er '.versionstring') || return 1
+    appstore_cache="/tmp/nextcloud-appstore-$version.json"
+    if ! jq -e 'type == "array"' "$appstore_cache" >/dev/null 2>&1; then
+      appstore_request_url=$(nextcloud_appstore_platform_url "$version")
+      echo "Fetching Nextcloud app metadata from $appstore_request_url"
+      curl -fsSL --compressed --retry 3 --connect-timeout 15 --max-time 120 \
+        "$appstore_request_url" -o "$appstore_cache.part" &&
+        jq -e 'type == "array"' "$appstore_cache.part" >/dev/null &&
+        mv -f "$appstore_cache.part" "$appstore_cache" || return 1
+    fi
+    release=$(jq -ec --arg app "$app_name" --arg pin "$version_pin" '
+      map(select(.id == $app))[0].releases
+      | map(select(.version | test("-") | not))
+      | if $pin == "" then
+          sort_by(.version | split(".") | map(tonumber)) | last
+        else
+          map(select(.version == $pin)) | last
+        end
+    ' "$appstore_cache") || return 1
+    release_version=$(printf '%s' "$release" | jq -er '.version') || return 1
+    download_url=$(printf '%s' "$release" | jq -er '.download') || return 1
   fi
 
   download_url=$(nextcloud_download_url "$download_url")
-  mkdir -p /var/www/html/.anas-cache/apps
+  mkdir -p /var/www/html/.anas-cache/apps || return 1
   archive="/var/www/html/.anas-cache/apps/$app_name-$release_version.tar.gz"
   echo "Installing $app_name from $download_url"
-  if ! tar -tzf "$archive" >/dev/null 2>&1; then
-    if ! curl -fL --retry 5 --retry-delay 2 --retry-all-errors \
-      --connect-timeout 20 --max-time 3600 -C - \
-      "$download_url" -o "$archive"; then
-      return 1
-    fi
+  if ! valid_app_archive "$archive" "$checksum"; then
+    curl -fL --retry 5 --retry-delay 2 --retry-all-errors --connect-timeout 20 --max-time 3600 \
+      "$download_url" -o "$archive.part" || return 1
+    valid_app_archive "$archive.part" "$checksum" && mv -f "$archive.part" "$archive" || return 1
   fi
-  tar -tzf "$archive" >/dev/null 2>&1 || return 1
   if ! tar -xzf "$archive" -C "$user_app_path"; then
     return 1
   fi
@@ -201,7 +217,7 @@ retry_install_app() {
     if install_app_from_store_mirror "$app_name"; then
       return 0
     fi
-    if install_app_once "$app_name"; then
+    if [ -z "$(pinned_app_release "$app_name")" ] && install_app_once "$app_name"; then
       return 0
     fi
     echo "App install failed (attempt $attempt/5): $app_name"
@@ -212,7 +228,7 @@ retry_install_app() {
 
 install_and_enable_app() { # $1 app name
   local installed_now=0 version_pin installed_version
-  version_pin=$(app_version_pin "$1")
+  read -r version_pin _ <<< "$(pinned_app_release "$1")"
   if [ -d "$user_app_path/$1" ] && [ -n "$version_pin" ]; then
     installed_version=$(awk -F'[<>]' '/<version>/{print $3; exit}' "$user_app_path/$1/appinfo/info.xml")
     if [ "$installed_version" != "$version_pin" ]; then
@@ -350,7 +366,7 @@ EOF
 # Set log level
 occ log:manage --level $NEXTCLOUD_LOG_LEVEL
 
-import_occ "$config_system"
+import_occ "$config_system" || exit 1
 
 # Apply the official trash-bin settings with their native Nextcloud types.
 # A failed write must prevent startup from being marked ready.
@@ -637,7 +653,11 @@ if [ -n "$NEXTCLOUD_DEFAULT_QUOTA" ]; then
   set_ldap_config ldapQuotaDefault "$NEXTCLOUD_DEFAULT_QUOTA"
 fi
 
-set_ldap_config ldapAgentPassword "$SAMBA_DC_PASSWORD_BIND_PASSWORD"
+if ! printf '%s' "$SAMBA_DC_PASSWORD_BIND_PASSWORD" | runuser -u www-data -- \
+  php /usr/local/bin/anas-nextcloud-ldap-password.php "$LDAP_CONFIG_NAME" >/dev/null 2>&1; then
+  echo "Unable to configure managed LDAP credential" >&2
+  exit 1
+fi
 set_ldap_config ldapConfigurationActive 1
 
 echo "occ ldap:test-config s01"
@@ -679,10 +699,18 @@ fi
 case "$NEXTCLOUD_IAM_PROTOCOL" in
   oidc)
     echo "Install OpenID Connect authentication"
+    # SAML is no longer supported; disable the app a former SAML deployment
+    # left enabled so OIDC is the only SSO login path.
     if [ -d "$user_app_path/user_saml" ]; then
       occ app:disable user_saml || true
     fi
     install_and_enable_app user_oidc
+    # Copy only our own extension. The signed upstream user_oidc stays intact.
+    if ! su -s /bin/sh www-data -c 'rm -rf /var/www/html/custom_apps/anas_oidc_logout && cp -R /opt/anas/nextcloud-apps/anas_oidc_logout /var/www/html/custom_apps/' ||
+       ! occ app:enable anas_oidc_logout; then
+      echo "Unable to install or enable the managed OIDC logout app" >&2
+      exit 1
+    fi
     if ! occ integrity:check-app user_oidc; then
       echo "OIDC application integrity check failed"
       exit 1
@@ -691,7 +719,7 @@ case "$NEXTCLOUD_IAM_PROTOCOL" in
     occ config:system:set user_oidc use_pkce --type=boolean --value=true
     occ user_oidc:provider anas \
       --clientid="$NEXTCLOUD_OIDC_CLIENT_ID" \
-      --clientsecret="$NEXTCLOUD_OIDC_CLIENT_SECRET" \
+      --clientsecret-env=NEXTCLOUD_OIDC_CLIENT_SECRET \
       --discoveryuri="$NEXTCLOUD_OIDC_DISCOVERY_URL" \
       --scope="$NEXTCLOUD_OIDC_SCOPES" \
       --unique-uid=0 \
@@ -705,43 +733,6 @@ case "$NEXTCLOUD_IAM_PROTOCOL" in
     # With a single provider, make OIDC the normal login path. The managed
     # break-glass administrator remains available through /login?direct=1.
     occ config:app:set --type=string --value=0 user_oidc allow_multiple_user_backends
-    ;;
-  saml)
-    echo "Install SAML authentication"
-    if [ -d "$user_app_path/user_oidc" ]; then
-      occ app:disable user_oidc || true
-    fi
-    install_and_enable_app user_saml
-    occ config:app:set user_saml type --value="saml"
-    occ saml:config:set 1 \
-        --general-idp0_display_name="SSO Login" \
-        --general-uid_mapping="$SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE" \
-        --saml-attribute-mapping-displayName_mapping=cn \
-        --saml-attribute-mapping-user_id_ldap_mapping="$SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE" \
-        --idp-entityId="$NEXTCLOUD_SAML_IDP_ENTITY_ID" \
-        --idp-singleSignOnService.url="$NEXTCLOUD_SAML_IDP_SSO" \
-        --idp-singleLogoutService.url="${NEXTCLOUD_SAML_IDP_SLO:-}" \
-        --idp-singleLogoutService.responseUrl="${NEXTCLOUD_SAML_IDP_SLO_RESPONSE:-}" \
-        --idp-x509cert="$NEXTCLOUD_SAML_IDP_CERT" \
-        --sp-x509cert="$NEXTCLOUD_SAML_SP_CERT" \
-        --sp-privateKey="$NEXTCLOUD_SAML_SP_PRIVATE_KEY" \
-        --sp-name-id-format="urn:oasis:names:tc:SAML:2.0:nameid-format:WindowsDomainQualifiedName" \
-        --security-nameIdEncrypted=0 \
-        --security-authnRequestsSigned=1 \
-        --security-logoutRequestSigned=1 \
-        --security-logoutResponseSigned=1 \
-        --security-signMetadata=0 \
-        --security-wantMessagesSigned=1 \
-        --security-wantAssertionsSigned=1 \
-        --security-wantAssertionsEncrypted=0 \
-        --security-wantXMLValidation=0 \
-        --security-sloWebServerDecode=1 \
-        --security-lowercaseUrlencoding=1 \
-        --security-wantNameId=0 \
-        --security-wantNameIdEncrypted=0 \
-        --security-signatureAlgorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"
-    occ config:app:set user_saml general-use_saml_auth_for_desktop --value=1
-    occ config:app:set user_saml general-require_provisioned_account --value=0
     ;;
   *)
     echo "Unsupported Nextcloud IAM protocol: $NEXTCLOUD_IAM_PROTOCOL" >&2

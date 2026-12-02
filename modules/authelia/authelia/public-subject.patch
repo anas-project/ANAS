@@ -1,0 +1,184 @@
+--- a/internal/configuration/schema/identity_providers.go
++++ b/internal/configuration/schema/identity_providers.go
+@@ -26,6 +26,8 @@
+ 
+ 	EnforcePKCE              string `koanf:"enforce_pkce" yaml:"enforce_pkce,omitempty" toml:"enforce_pkce,omitempty" json:"enforce_pkce,omitempty" jsonschema:"default=public_clients_only,enum=public_clients_only,enum=never,enum=always,title=Enforce PKCE" jsonschema_description:"Controls enforcement of the use of Proof Key for Code Exchange on all clients."`
+ 	EnablePKCEPlainChallenge bool   `koanf:"enable_pkce_plain_challenge" yaml:"enable_pkce_plain_challenge" toml:"enable_pkce_plain_challenge" json:"enable_pkce_plain_challenge" jsonschema:"default=false,title=Enable PKCE Plain Challenge" jsonschema_description:"Enables use of the discouraged plain Proof Key for Code Exchange challenges."`
++
++	PublicSubjectFromUUIDUsername bool `koanf:"public_subject_from_uuid_username" yaml:"public_subject_from_uuid_username,omitempty" toml:"public_subject_from_uuid_username,omitempty" json:"public_subject_from_uuid_username,omitempty" jsonschema:"default=false,title=Public Subject From UUID Username" jsonschema_description:"Use the immutable UUID v4 username when assigning public subject identifiers."`
+ 
+ 	EnableJWTAccessTokenStatelessIntrospection bool `koanf:"enable_jwt_access_token_stateless_introspection" yaml:"enable_jwt_access_token_stateless_introspection" toml:"enable_jwt_access_token_stateless_introspection" json:"enable_jwt_access_token_stateless_introspection" jsonschema:"title=Enable JWT Access Token Stateless Introspection" jsonschema_description:"Allows the use of stateless introspection of JWT Access Tokens which is not recommended."`
+ 
+--- a/internal/configuration/schema/keys.go
++++ b/internal/configuration/schema/keys.go
+@@ -272,6 +272,7 @@
+ 	"identity_providers.oidc.lifespans.jwt_secured_authorization",
+ 	"identity_providers.oidc.lifespans.refresh_token",
+ 	"identity_providers.oidc.minimum_parameter_entropy",
++	"identity_providers.oidc.public_subject_from_uuid_username",
+ 	"identity_providers.oidc.require_pushed_authorization_requests",
+ 	"identity_providers.oidc.scopes",
+ 	"identity_providers.oidc.scopes.*",
+--- a/internal/oidc/types.go
++++ b/internal/oidc/types.go
+@@ -44,7 +44,8 @@
+ type Store struct {
+ 	ClientStore
+ 
+-	provider storage.Provider
++	provider                      storage.Provider
++	publicSubjectFromUUIDUsername bool
+ }
+ 
+ // ClientStore is an abstraction used for the Store struct which stores clients.
+--- a/internal/oidc/store.go
++++ b/internal/oidc/store.go
+@@ -30,8 +30,9 @@
+ // NewStore returns a Store when provided with a schema.OpenIDConnect and storage.Provider.
+ func NewStore(config *schema.Configuration, provider storage.Provider) (store *Store) {
+ 	store = &Store{
+-		ClientStore: NewMemoryClientStore(config),
+-		provider:    provider,
++		ClientStore:                   NewMemoryClientStore(config),
++		publicSubjectFromUUIDUsername: config.IdentityProviders.OIDC.PublicSubjectFromUUIDUsername,
++		provider:                      provider,
+ 	}
+ 
+ 	return store
+@@ -75,10 +76,17 @@
+ 
+ // GenerateOpaqueUserID either retrieves or creates an opaque user id from a sectorID and username.
+ func (s *Store) GenerateOpaqueUserID(ctx context.Context, sectorID, username string) (opaqueID *model.UserOpaqueIdentifier, err error) {
++	subject, err := s.configuredPublicSubject(sectorID, username)
++	if err != nil {
++		return nil, err
++	}
++
+ 	if opaqueID, err = s.provider.LoadUserOpaqueIdentifierBySignature(ctx, "openid", sectorID, username); err != nil {
+ 		return nil, errStorage(err)
+ 	} else if opaqueID == nil {
+-		if opaqueID, err = model.NewUserOpaqueIdentifier("openid", sectorID, username); err != nil {
++		if subject != uuid.Nil {
++			opaqueID = &model.UserOpaqueIdentifier{Service: "openid", SectorID: sectorID, Username: username, Identifier: subject}
++		} else if opaqueID, err = model.NewUserOpaqueIdentifier("openid", sectorID, username); err != nil {
+ 			return nil, err
+ 		}
+ 
+@@ -87,7 +95,24 @@
+ 		}
+ 	}
+ 
++	if subject != uuid.Nil && opaqueID.Identifier != subject {
++		return nil, fmt.Errorf("stored public subject differs from the canonical UUID username")
++	}
++
+ 	return opaqueID, nil
++}
++
++func (s *Store) configuredPublicSubject(sectorID, username string) (uuid.UUID, error) {
++	if !s.publicSubjectFromUUIDUsername || sectorID != "" {
++		return uuid.Nil, nil
++	}
++
++	subject, err := uuid.Parse(username)
++	if err != nil || subject.Version() != 4 || subject.Variant() != uuid.RFC4122 || subject.String() != username {
++		return uuid.Nil, fmt.Errorf("public subject requires a canonical UUID v4 username")
++	}
++
++	return subject, nil
+ }
+ 
+ // GetSubject returns a subject UUID for a username. If it exists, it returns the existing one, otherwise it creates and saves it.
+--- a/internal/oidc/store_test.go
++++ b/internal/oidc/store_test.go
+@@ -307,6 +307,43 @@
+ 	}, s.mock)
+ }
+ 
++func (s *StoreSuite) TestPublicSubjectFromUUIDUsername() {
++	store := oidc.NewStore(&schema.Configuration{IdentityProviders: schema.IdentityProviders{
++		OIDC: &schema.IdentityProvidersOpenIDConnect{PublicSubjectFromUUIDUsername: true},
++	}}, s.mock)
++	id := uuid.MustParse("4392be53-9adb-4632-830a-d5e16017b7fe")
++	username := id.String()
++	mapping := model.UserOpaqueIdentifier{Service: "openid", Username: username, Identifier: id}
++
++	s.mock.EXPECT().LoadUserOpaqueIdentifierBySignature(s.ctx, "openid", "", username).Return(nil, nil)
++	s.mock.EXPECT().SaveUserOpaqueIdentifier(s.ctx, mapping).Return(nil)
++	got, err := store.GetSubject(s.ctx, "", username)
++	require.NoError(s.T(), err)
++	assert.Equal(s.T(), id, got)
++
++	s.mock.EXPECT().LoadUserOpaqueIdentifierBySignature(s.ctx, "openid", "", username).Return(&mapping, nil)
++	got, err = store.GetSubject(s.ctx, "", username)
++	require.NoError(s.T(), err)
++	assert.Equal(s.T(), id, got)
++
++	mismatch := mapping
++	mismatch.Identifier = uuid.MustParse("de34cc09-ad2d-41a4-b2a8-cdae00dac282")
++	s.mock.EXPECT().LoadUserOpaqueIdentifierBySignature(s.ctx, "openid", "", username).Return(&mismatch, nil)
++	_, err = store.GetSubject(s.ctx, "", username)
++	require.Error(s.T(), err)
++	for _, invalid := range []string{"mutable-login", "4392BE53-9ADB-4632-830A-D5E16017B7FE", "4392be53-9adb-1632-830a-d5e16017b7fe", "4392be53-9adb-4632-030a-d5e16017b7fe"} {
++		_, err = store.GetSubject(s.ctx, "", invalid)
++		require.Error(s.T(), err)
++	}
++
++	sector := "example.org"
++	s.mock.EXPECT().LoadUserOpaqueIdentifierBySignature(s.ctx, "openid", sector, username).Return(nil, nil)
++	s.mock.EXPECT().SaveUserOpaqueIdentifier(s.ctx, gomock.Any()).Return(nil)
++	pairwise, err := store.GetSubject(s.ctx, sector, username)
++	require.NoError(s.T(), err)
++	assert.NotEqual(s.T(), id, pairwise)
++}
++
+ func (s *StoreSuite) TestGetSubject() {
+ 	s.T().Run("GenerateNew", func(t *testing.T) {
+ 		s.mock.
+--- a/config.template.yml
++++ b/config.template.yml
+@@ -1327,6 +1327,9 @@
+     ## understanding it before enabling this option.
+     # enable_jwt_access_token_stateless_introspection: false
+ 
++    ## Use only with an immutable, administrator-assigned canonical UUID v4 username.
++    # public_subject_from_uuid_username: false
++
+     ## The signing algorithm used for signing the discovery and metadata responses. An issuer JWK with a matching
+     ## algorithm must be available when configured. Most clients completely ignore this and it has a performance cost.
+     # discovery_signed_response_alg: 'none'
+--- a/internal/configuration/config.template.yml
++++ b/internal/configuration/config.template.yml
+@@ -1327,6 +1327,9 @@
+     ## understanding it before enabling this option.
+     # enable_jwt_access_token_stateless_introspection: false
+ 
++    ## Use only with an immutable, administrator-assigned canonical UUID v4 username.
++    # public_subject_from_uuid_username: false
++
+     ## The signing algorithm used for signing the discovery and metadata responses. An issuer JWK with a matching
+     ## algorithm must be available when configured. Most clients completely ignore this and it has a performance cost.
+     # discovery_signed_response_alg: 'none'
+--- a/docs/content/configuration/identity-providers/openid-connect/provider.md
++++ b/docs/content/configuration/identity-providers/openid-connect/provider.md
+@@ -339,6 +339,20 @@
+ [access_token_signed_response_key_id](clients.md#access_token_signed_response_key_id) must be configured for this option to
+ be enabled.
+ 
++### public_subject_from_uuid_username
++
++{{< confkey type="boolean" default="false" required="no" >}}
++
++When enabled, the public subject is the authenticated user's canonical UUID v4 username. This is intended for
++directories whose primary identifier is immutable, unique, assigned by the directory administrator, and never
++recycled. An LDAP users filter may accept a separate human-readable login name. Applications with the public
++subject type receive the same identifier, which permits correlation across services. Use pairwise subjects for
++clients that require a separate identifier per sector.
++
++The provider saves the public identifier using its existing storage and uses the same reverse lookup for UserInfo.
++An invalid username or an existing mapping that conflicts with the UUID fails authorization. Review existing
++mappings before enabling this option. Pairwise clients retain their sector-specific mappings.
++
+ ### discovery_signed_response_alg
+ 
+ {{< confkey type="string" default="none" required="no" >}}

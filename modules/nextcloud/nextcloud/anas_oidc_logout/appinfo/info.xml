@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
+  <id>anas_oidc_logout</id>
+  <name>ANAS OIDC Logout</name>
+  <summary>Local-first sign-out for the managed ANAS OIDC provider</summary>
+  <description>Preserves local sign-out during IAM outages and validates the browser logout callback.</description>
+  <version>0.1.0</version>
+  <licence>agpl</licence>
+  <author>ANAS</author>
+  <namespace>AnasOIDCLogout</namespace>
+  <category>security</category>
+  <dependencies><nextcloud min-version="34" max-version="34"/></dependencies>
+  <types><authentication/></types>
+</info>

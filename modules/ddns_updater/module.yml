@@ -16,10 +16,22 @@ applications:
     display_name:
       zh-CN: "DDNS Updater"
       en: "DDNS Updater"
+      zh-TW: "DDNS Updater"
+      ja: "DDNS Updater"
+      ko: "DDNS Updater"
+      fr: "DDNS Updater"
+      de: "DDNS Updater"
+      es: "DDNS Updater"
     url_from: DDNS_UPDATER_APPLICATION_URL
     summary:
       zh-CN: "动态 DNS 状态"
       en: "Dynamic DNS status"
+      zh-TW: "動態 DNS 狀態"
+      ja: "ダイナミック DNS の状態"
+      ko: "동적 DNS 상태"
+      fr: "État du DNS dynamique"
+      de: "Status von dynamischem DNS"
+      es: "Estado del DNS dinámico"
     description:
       zh-CN: "动态 DNS 状态。"
       en: "Dynamic DNS status."

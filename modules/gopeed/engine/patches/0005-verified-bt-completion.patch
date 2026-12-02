@@ -1,0 +1,31 @@
+--- a/internal/protocol/bt/fetcher.go
++++ b/internal/protocol/bt/fetcher.go
+@@ -220,13 +220,26 @@
+ }
+ 
+ func (f *Fetcher) isDone() bool {
+-	if f.meta.Opts == nil {
++	if f.meta == nil || f.meta.Opts == nil || f.torrent == nil || len(f.meta.Opts.SelectFiles) == 0 {
+ 		return false
+ 	}
++	files := f.torrent.Files()
+ 	for _, selectIndex := range f.meta.Opts.SelectFiles {
+-		file := f.torrent.Files()[selectIndex]
++		if selectIndex < 0 || selectIndex >= len(files) {
++			return false
++		}
++		file := files[selectIndex]
+ 		if file.BytesCompleted() < file.Length() {
+ 			return false
++		}
++		// BytesCompleted includes received but unverified chunks. Publish
++		// completion only after native hash checking and storage promotion;
++		// otherwise done can refer to a still-uncommitted .part file.
++		for piece := file.BeginPieceIndex(); piece < file.EndPieceIndex(); piece++ {
++			state := f.torrent.PieceState(piece)
++			if !state.Ok || !state.Complete || state.Err != nil || state.Hashing || state.QueuedForHash || state.Marking || state.MissingPieceLayerHash {
++				return false
++			}
+ 		}
+ 	}
+ 	return true

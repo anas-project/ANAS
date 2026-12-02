@@ -14,6 +14,10 @@ Consumers must still periodically reconcile expiry caused by the passage of time
 Each successful append updates `last_published_seq` in the health file immediately,
 instead of waiting for the next full scan and reporting a stale journal position.
 
+A native password reset may audit only `unicodePwd`, without the computed `pwdLastSet` change.
+Default and upgraded event filters retain both attribute names so IAM can promptly reread the
+password version. Events contain no password value or hash; raw audit records must not be forwarded.
+
 The mail candidate adds attribute names for primaryGroupID, proxyAddresses, password state, public contact details and anasMail resource versions/operations. Hook upgrades preserve configured extras and add required names without values. With mail configured, objects under the fixed Mailboxes/Addresses OUs also enter the journal. This event scope is separate from personnel/group anchor stamping, so a non-login resource Add never starts personnel-stamping retries. Producer unit coverage exists; actual upgrade and mail-consumer convergence remain pending.
 
 | Dependency | Type | Interface/version |
@@ -176,6 +180,13 @@ workspace may select separated domains before first provision.
 directory plus identity and member migration.
 
 ## Password-policy implementation
+
+The directory sets `old password allowed period = 0`. Samba otherwise accepts the previous
+password for some network authentication, including LDAP simple bind, for 60 minutes after a
+reset. That would allow a revoked IAM session to be recreated with the old password. Disabling
+the grace period makes ordinary directory users' old passwords fail immediately; other clients must authenticate with
+the new password. Existing directories also regenerate this setting from the template when the
+container is recreated, without rewriting user passwords or password history.
 
 `structure.sh` passes `SAMBA_DC_USER_*` to `samba-tool domain passwordsettings set` for the ordinary-user domain policy. It generates or updates the administrator `pso_privileged` from `SAMBA_DC_ADMIN_*` and applies that PSO to built-in `Administrator` and the `Admins` group. Complexity, length, history, minimum/maximum age, and all three lockout settings come from module parameters; the script contains no policy constants.
 

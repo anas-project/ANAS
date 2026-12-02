@@ -1,0 +1,86 @@
+# Console names, help and settings layout for this Module's parameters
+# (CONSOLEUX-R-030). Every built-in parameter needs all eight languages.
+
+# Module name and one-line summary for the console (CONSOLEUX-R-060).
+module:
+  title:
+    zh-CN: "MariaDB"
+    zh-TW: "MariaDB"
+    en: "MariaDB"
+    ja: "MariaDB"
+    ko: "MariaDB"
+    fr: "MariaDB"
+    de: "MariaDB"
+    es: "MariaDB"
+  summary:
+    zh-CN: "MariaDB 数据库，可选 Adminer 网页管理。"
+    zh-TW: "MariaDB 資料庫，可選 Adminer 網頁管理。"
+    en: "MariaDB database with an optional Adminer web console."
+    ja: "MariaDB データベース。Adminer の Web 管理画面を追加できます。"
+    ko: "MariaDB 데이터베이스로, Adminer 웹 관리 화면을 선택할 수 있습니다."
+    fr: "Base de données MariaDB avec console web Adminer en option."
+    de: "MariaDB-Datenbank mit optionaler Adminer-Weboberfläche."
+    es: "Base de datos MariaDB con consola web Adminer opcional."
+
+parameters:
+  adminer_enabled:
+    group: features
+    label:
+      zh-CN: "启用 Adminer 网页管理"
+      zh-TW: "啟用 Adminer 網頁管理"
+      en: "Enable Adminer web console"
+      ja: "Adminer の Web 管理を有効にする"
+      ko: "Adminer 웹 관리 사용"
+      fr: "Activer la console web Adminer"
+      de: "Adminer-Weboberfläche aktivieren"
+      es: "Activar la consola web Adminer"
+    help:
+      zh-CN: "额外启动 Adminer，管理员可在浏览器中查看和管理数据库；访问需先通过网关认证。"
+      zh-TW: "額外啟動 Adminer，管理員可在瀏覽器中檢視與管理資料庫；存取需先通過閘道驗證。"
+      en: "Also runs Adminer so administrators can browse and manage the database in a browser, behind gateway authentication."
+      ja: "Adminer も起動し、管理者がブラウザーでデータベースを閲覧・管理できるようにします。アクセスにはゲートウェイ認証が必要です。"
+      ko: "Adminer를 함께 실행해 관리자가 브라우저에서 데이터베이스를 보고 관리할 수 있게 합니다. 게이트웨이 인증을 거쳐야 합니다."
+      fr: "Lance aussi Adminer pour que les administrateurs consultent et gèrent la base dans un navigateur, derrière l’authentification de la passerelle."
+      de: "Startet zusätzlich Adminer, damit Administratoren die Datenbank im Browser verwalten können, geschützt durch die Gateway-Anmeldung."
+      es: "Ejecuta también Adminer para que los administradores consulten y gestionen la base de datos en el navegador, tras la autenticación de la pasarela."
+  forward_auth_interface:
+    group: identity
+    advanced: true
+    label:
+      zh-CN: "网关认证方式"
+      zh-TW: "閘道驗證方式"
+      en: "Gateway authentication interface"
+      ja: "ゲートウェイ認証の方式"
+      ko: "게이트웨이 인증 방식"
+      fr: "Interface d’authentification de la passerelle"
+      de: "Authentifizierungsschnittstelle des Gateways"
+      es: "Interfaz de autenticación de la pasarela"
+    help:
+      zh-CN: "没有自带登录的页面由网关先完成身份验证；自动时按网关支持的接口选择。"
+      zh-TW: "沒有內建登入的頁面由閘道先完成身分驗證；自動時依閘道支援的介面選擇。"
+      en: "Pages without their own sign-in are authenticated by the gateway first; automatic picks the interface the gateway supports."
+      ja: "独自のサインインを持たないページは、まずゲートウェイが認証します。自動ではゲートウェイが対応する方式を選びます。"
+      ko: "자체 로그인이 없는 페이지는 게이트웨이가 먼저 인증합니다. 자동이면 게이트웨이가 지원하는 방식을 고릅니다."
+      fr: "Les pages sans connexion propre sont d’abord authentifiées par la passerelle ; automatique choisit l’interface qu’elle prend en charge."
+      de: "Seiten ohne eigene Anmeldung authentifiziert zuerst das Gateway; automatisch wählt die vom Gateway unterstützte Schnittstelle."
+      es: "Las páginas sin inicio de sesión propio las autentica primero la pasarela; automático elige la interfaz que esta admite."
+  root_password:
+    group: credentials
+    label:
+      zh-CN: "root 密码"
+      zh-TW: "root 密碼"
+      en: "Root password"
+      ja: "root パスワード"
+      ko: "root 비밀번호"
+      fr: "Mot de passe root"
+      de: "Root-Passwort"
+      es: "Contraseña de root"
+    help:
+      zh-CN: "MariaDB root 账号的密码；留空时自动生成并保存在敏感值存储中。"
+      zh-TW: "MariaDB root 帳號的密碼；留空時自動產生並保存在敏感值儲存區。"
+      en: "Password of the MariaDB root account; empty generates one kept in the secret store."
+      ja: "MariaDB の root アカウントのパスワードです。空欄なら生成して機密ストアに保存します。"
+      ko: "MariaDB root 계정의 비밀번호입니다. 비워 두면 생성해 비밀 저장소에 보관합니다."
+      fr: "Mot de passe du compte root de MariaDB ; vide, il est généré et conservé dans le coffre de secrets."
+      de: "Passwort des MariaDB-Root-Kontos; leer wird es erzeugt und im Geheimnisspeicher abgelegt."
+      es: "Contraseña de la cuenta root de MariaDB; vacía, se genera y se guarda en el almacén de secretos."

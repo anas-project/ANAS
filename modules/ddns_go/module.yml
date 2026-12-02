@@ -16,10 +16,22 @@ applications:
     display_name:
       zh-CN: DDNS-Go
       en: DDNS-Go
+      zh-TW: "DDNS-Go"
+      ja: "DDNS-Go"
+      ko: "DDNS-Go"
+      fr: "DDNS-Go"
+      de: "DDNS-Go"
+      es: "DDNS-Go"
     url_from: DDNS_GO_DOMAIN_FULL
     summary:
       zh-CN: "动态 DNS 管理"
       en: "Dynamic DNS administration"
+      zh-TW: "動態 DNS 管理"
+      ja: "ダイナミック DNS の管理"
+      ko: "동적 DNS 관리"
+      fr: "Administration du DNS dynamique"
+      de: "Verwaltung von dynamischem DNS"
+      es: "Administración de DNS dinámico"
     description:
       zh-CN: "动态 DNS 管理。"
       en: "Dynamic DNS administration."

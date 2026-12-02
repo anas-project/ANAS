@@ -16,7 +16,7 @@
 
 `service/oidc.go` 复用 go-oidc 的 RS256 验证；只接受 HTTPS 且与 issuer 同源的 discovery 端点，不跟随重定向。回调验证签名、issuer、audience／azp、nonce、时效和可选 access-token hash。ANAS 模式要求 UUID 形式的身份锚点，独立模式接受不透明 subject。回调、会话和内容 API 始终使用配置的 issuer。
 
-`service/http.go` 仅从受保护 Cookie 推导账本，忽略请求中的所有者。写操作包括原件上传、删除、退出和协议回调；浏览器退出校验 Origin 与 CSRF，back-channel 拒绝携带浏览器 Cookie 或 Origin。来源定位仅作为数据返回，不代用户下载或执行。最小页面输出经 HTML 转义，API 返回 JSON，禁用缓存。后台明文 HTTP 监听应置于受控 HTTPS 代理之后。
+`service/http.go` 仅从受保护 Cookie 推导账本，忽略请求中的所有者。写操作包括原件上传、删除、退出和协议回调；浏览器退出校验 Origin 与 CSRF，back-channel 拒绝携带浏览器 Cookie 或 Origin。来源定位仅作为数据返回，不代用户下载或执行。最小页面输出经 HTML 转义，API 返回 JSON，禁用缓存。 页面模板在 `service/pages.go`，文案按具名键存于 `service/i18n.go` 的八语字典，测试校验各语言键与格式占位符一致。语言依次取本应用内选择（切换链接 `?set_lang=`，存 `__Host-bookkeeping-lang`，只在本应用有效，`?set_lang=portal` 清除）、门户语言（启动链接 `?lang=`，存 `__Host-bookkeeping-portal-lang`）、`Accept-Language`、私有配置 `default_language`（Hook 投影 `DEFAULT_LANGUAGE`）、英文；两种查询参数读取后都从查询串移除，不影响 `/settings/mail` 等严格查询校验；显式指定不支持的语言直接用英文。首页读取最多 100 份原件摘要（达到上限显示“至少”）、本地邮件接收记录，并以 5 秒期限调用与 `/settings/mail` 相同的 Mail 订阅查询；任一部分失败只在对应卡片提示，不影响其他部分。HTML 路由（`/`、`/materials*`、`/settings/mail*`）的失败按原状态码渲染本地化错误页，`/api/*` 仍返回 JSON 错误码。时间以 UTC 显示。后台明文 HTTP 监听应置于受控 HTTPS 代理之后。
 
 `service/materials.go` 提供 `GET /materials`、`POST /materials/upload`、`GET /materials/{id}` 及确认删除表单。API 为 `GET/POST /api/materials`、`GET /api/materials/{id}/content`、`GET /api/materials/{id}/usage`、`POST /api/materials/{id}/delete`。上传为 multipart，且仅接受 `csrf` 和 `file`；删除为表单 `csrf` 和 `confirm`（原件 ID）。写入口要求配置的同源 Origin 和当前会话 CSRF。201 表示原子保存，204 表示删除；400 为格式／确认无效，404 不可访问，409 仍被引用，413 超限，503 为存储或完整性错误。
 

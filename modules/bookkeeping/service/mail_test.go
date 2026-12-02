@@ -105,7 +105,7 @@ func TestMailConfigurationRoundTrip(t *testing.T) {
 	if w = request(h, "GET", callback, store.token, "", ""); w.Code != 401 {
 		t.Fatal("replay", w.Code)
 	}
-	if w = request(h, "GET", "/settings/mail", store.token, "", ""); w.Code != 200 || strings.Contains(w.Body.String(), c.MailAccess.ApplicationSecret) || !strings.Contains(w.Body.String(), "尚未启用") {
+	if w = request(h, "GET", "/settings/mail?lang=zh-CN", store.token, "", ""); w.Code != 200 || strings.Contains(w.Body.String(), c.MailAccess.ApplicationSecret) || !strings.Contains(w.Body.String(), "Provider 内容能力尚未就绪") || !strings.Contains(w.Body.String(), `lang="zh-CN"`) {
 		t.Fatal("settings", w.Code)
 	}
 	for _, input := range []struct{ path, origin, body string }{{"/settings/mail/connect", "https://other.example", body}, {"/settings/mail/connect?owner_anchor=other", c.URL, body}, {"/settings/mail/connect", c.URL, body + "&owner_anchor=other"}} {

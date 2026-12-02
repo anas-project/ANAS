@@ -1,0 +1,77 @@
+--- a/pkg/download/downloader.go
++++ b/pkg/download/downloader.go
+@@ -541,20 +541,50 @@
+ 		return d.pauseAll()
+ 	}
+ 
+-	filter.NotStatuses = []base.Status{base.DownloadStatusPause, base.DownloadStatusError, base.DownloadStatusDone}
++	filter.NotStatuses = []base.Status{base.DownloadStatusPause, base.DownloadStatusError}
+ 	pauseTasks := d.GetTasksByFilter(filter)
+ 	if len(pauseTasks) == 0 {
+ 		return ErrTaskNotFound
+ 	}
+ 
++	handled := false
+ 	for _, task := range pauseTasks {
+-		if err = d.doPause(task); err != nil {
+-			return
+-		}
+-	}
+-	d.notifyRunning()
++		if task.Status == base.DownloadStatusDone {
++			// ANAS: a completed BT task may still upload. An explicit user
++			// pause stops that upload without deleting or reclassifying data.
++			stopped, stopErr := d.stopCompletedSeed(task)
++			if stopErr != nil { return stopErr }
++			handled = handled || stopped
++			continue
++		}
++		if err = d.doPause(task); err != nil { return }
++		handled = true
++		d.notifyRunning()
++	}
++	if !handled { return ErrTaskNotFound }
+ 
+ 	return
++}
++
++// stopCompletedSeed is used only by an explicit filtered Pause request.
++// Ordinary process shutdown still preserves the existing seeding intention.
++func (d *Downloader) stopCompletedSeed(task *Task) (bool, error) {
++	task.statusLock.Lock()
++	defer task.statusLock.Unlock()
++	if task.Status != base.DownloadStatusDone || task.Protocol != "bt" || !task.Uploading { return false, nil }
++	task.lock.Lock()
++	defer task.lock.Unlock()
++	if task.fetcher == nil { return false, errors.New("seed worker unavailable") }
++	if _, ok := task.fetcher.(fetcher.Uploader); !ok { return false, errors.New("seed worker unavailable") }
++	if err := task.fetcher.Close(); err != nil { return false, err }
++	task.Uploading = false
++	if err := d.saveTask(task); err != nil {
++		// Do not confirm an unpersisted manual stop; keep idle conservative.
++		task.Uploading = true
++		return false, err
++	}
++	d.emit(EventKeyPause, task)
++	return true, nil
+ }
+ 
+ func (d *Downloader) pauseAll() (err error) {
+@@ -990,8 +1020,16 @@
+ 
+ 				// Check if the task is deleted
+ 				if d.GetTask(task.ID) != nil {
++					task.statusLock.Lock()
++					wasUploading := task.Uploading
+ 					task.Uploading = false
+-					d.storage.Put(bucketTask, task.ID, task.clone())
++					if err := d.storage.Put(bucketTask, task.ID, task.clone()); err != nil {
++						// Do not let this asynchronous writer override a failed
++						// explicit stop or publish an unpersisted idle fact.
++						task.Uploading = wasUploading
++						d.Logger.Warn().Msg("upload completion state was not persisted")
++					}
++					task.statusLock.Unlock()
+ 				}
+ 			}()
+ 		}

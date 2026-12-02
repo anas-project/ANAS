@@ -314,8 +314,10 @@ func calcSambaDC(e map[string]string, _ string, secrets *secretStore) error {
 			e["SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE"],
 	)
 	// Retain configured extra filters while adding the attributes consumed by
-	// mail. Previously persisted defaults must acquire these fields on upgrade.
-	for _, attribute := range strings.Split("primaryGroupID,proxyAddresses,pwdLastSet,telephoneNumber,mobile,department,title,givenName,sn,description,anasMailboxID,anasMailOwnerAnchor,anasMailboxKind,anasMailDefaultAddress,anasMailAddress,anasMailAddressKind,anasMailState,anasMailConfigVersion,anasMailOperationID,anasMailOperationState,anasMailOperationData,anasMailQuotaState,anasMailOwnershipHistory", ",") {
+	// mail and password revocation. Samba audits a password reset as unicodePwd,
+	// without listing the resulting computed pwdLastSet change. Publish names only.
+	// Previously persisted defaults must acquire these fields on upgrade.
+	for _, attribute := range strings.Split("primaryGroupID,proxyAddresses,pwdLastSet,unicodePwd,telephoneNumber,mobile,department,title,givenName,sn,description,anasMailboxID,anasMailOwnerAnchor,anasMailboxKind,anasMailDefaultAddress,anasMailAddress,anasMailAddressKind,anasMailState,anasMailConfigVersion,anasMailOperationID,anasMailOperationState,anasMailOperationData,anasMailQuotaState,anasMailOwnershipHistory", ",") {
 		found := false
 		for _, configured := range strings.Split(e["SAMBA_DC_ANCHOR_EVENT_ATTRIBUTES"], ",") {
 			found = found || strings.EqualFold(strings.TrimSpace(configured), attribute)

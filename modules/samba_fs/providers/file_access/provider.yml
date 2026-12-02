@@ -1,0 +1,18 @@
+api_version: anas.provider/v1
+kind: ContractProvider
+contract: file_access
+contract_version: 1.0.0
+interface: local_posix
+operations:
+  ensure:
+    runtime: compose_exec
+    service: anas_samba_fs
+    command: [/usr/local/bin/anas-samba-file-access, ensure]
+  inspect:
+    runtime: compose_exec
+    service: anas_samba_fs
+    command: [/usr/local/bin/anas-samba-file-access, inspect]
+  revoke:
+    runtime: compose_exec
+    service: anas_samba_fs
+    command: [/usr/local/bin/anas-samba-file-access, revoke]

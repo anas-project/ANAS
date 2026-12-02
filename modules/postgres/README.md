@@ -45,7 +45,7 @@ modules:
 
 超级用户密码是 Provider 凭据，不是本地管理员。Adminer 启用后使用数据库账号登录。
 
-本 Module 没有声明由 `anas admin local` 管理的账号；`credential` 和 `rotate` 对它不可用。
+本 Module 没有由 `anas admin local` 管理的本地账号。Provider 超级用户凭据以 `postgres.superuser` 接入统一生命周期，可用 `anas credential rotate postgres.superuser -w /srv/anas`，或随 `anas credential rotate --module postgres` / `--all` 执行。Resource 账号口令仍不在此轮换范围。
 
 ## 数据库支持
 
@@ -137,3 +137,7 @@ Evidence / 证据：
 
 - [v5.5.0 — Adminer language files; xx test locale excluded](https://github.com/vrana/adminer/tree/v5.5.0/adminer/lang)
 <!-- generated:localization:end -->
+
+### 超级用户凭据与安全传递
+
+`credentials.provides` 声明 `postgres.superuser`，复用现有 candidate、停启/就绪屏障、Secret Store 提交和失败回滚。启动入口在 TCP 开放前写入期望 SCRAM 密码；Hook 通过容器内实际 TCP 登录 probe/verify，必要时以容器原启动凭据执行 reconcile。候选密码经 stdin 进入 `anas-postgres-credential`，SQL 通过 psql 的 `\getenv` 读取环境，不把管理员或 Resource 密码放入 argv。若应用内值无法对账，执行失败并由现有事务恢复，不报告部分成功。

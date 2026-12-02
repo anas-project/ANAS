@@ -94,6 +94,10 @@ anas admin local rotate traefik primary --prompt -w /srv/anas
 
 ## Hook、变更与回滚
 
+入口脚本启动时及之后每 5 秒检查 Lego 共享证书与私钥。`anas-cert-watch.sh` 在私有临时目录中读取一份候选，使用镜像新增的 OpenSSL 包检查证书未过期、私钥可解析且公钥匹配，再把完整 PEM 证书链及私钥写入 `0600` 的 `dynamic/cert.yml`，以同目录 rename 原子替换。file provider 显式开启 watch，配置中的证书内容变化会触发 Traefik 自动重载，覆盖延迟签发、内部证书切换到 ACME 和续签。未变化的证书不重写配置；缺失、无效、过期或不匹配的候选保留上一次可用配置并在下一轮重试。
+
+`cert.yml` 现在包含私钥，排查时不要打印或收集其内容。临时材料在检测进程退出时删除；入口脚本向 Traefik 转发 TERM/INT，并在 Traefik 退出时回收检测进程。共享证书目录保持只读，不增加宿主服务或 Docker socket 写权限。Lego 的有效公网证书保留逻辑仍是启动时避免错误回退的第一道保护；部署修复需要更新 Lego 与 Traefik 镜像。
+
 - Hook command: `go run ./hook`
 - `credential_rotate`、`data_migrate` 和 `immutable` 禁止普通编辑；声明的生命周期操作必须更新应用持久状态。
 - 本地管理员轮换只在 Module handler 成功后提交生成 Secret；失败会保留或恢复旧应用凭据。
@@ -107,6 +111,7 @@ anas admin local rotate traefik primary --prompt -w /srv/anas
 
 - [`local_admin_test.go`](../hook/local_admin_test.go)
 - [`main_test.go`](../hook/main_test.go)
+- [`certificate_script_test.go`](../hook/certificate_script_test.go)：真实 OpenSSL 候选校验、完整证书链、分步更新、过期/无效候选保留和进程退出；设置 `ANAS_TRAEFIK_TEST_BINARY` 为解包的 Traefik 3.7.10 路径可运行真实 TLS 自动切换回归，普通离线 CI 跳过该集成用例。
 - [`module.yml`](../module.yml)
 - [`docker-compose.yml`](../docker-compose.yml)
 

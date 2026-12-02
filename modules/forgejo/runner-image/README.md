@@ -4,7 +4,7 @@ The accepted amd64 pending-publication bundle contains the byte-identical
 `native-20261031-r2` container image and `native-20261101-vm-r4` VM image. Both
 have real workflow and repo/org container-build evidence; ARM64 remains deferred.
 The delivery manifest, native baselines and checksums are recorded in the paired
-[implementation plan](../dev-docs/plans/forgejo-module.md).
+[implementation plan](../dev-docs/plans/archived/forgejo-module.md).
 These are pending-publication artifacts, not an uploaded registry or GitHub release.
 The tooling verifies immutable bytes and history; it does not create a catalog
 cryptographic signature. Stage the accepted `images/` tree into the matching
@@ -183,7 +183,7 @@ forgejo-runner -c /etc/forgejo-runner/config.yml one-job --url ... --uuid ... --
 
 The repository assets and unit tests do not replace the external image build,
 Incus import, guest boot and real Incus/KVM isolation E2E. Those remain release
-gates in `modules/forgejo/dev-docs/plans/forgejo-module.md`.
+gates in `modules/forgejo/dev-docs/plans/archived/forgejo-module.md`.
 
 The September 22 `lab-r4` candidate completed a real bake, Provider import and
 restricted-container boot. Runner CLI checks passed, but the rootless Podman API

@@ -20,7 +20,7 @@ services:
     tmpfs:
       - /run/anas:mode=0700,size=1m
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:${TRAEFIK_BASE_PORT}/ >/dev/null"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:${TRAEFIK_BASE_PORT}/anas-oidc/health >/dev/null"]
       interval: 30s
       timeout: 10s
       retries: 5

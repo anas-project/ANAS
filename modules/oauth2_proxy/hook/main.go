@@ -182,7 +182,15 @@ func registerIAMClient(e map[string]string, secrets *secretStore) error {
 	e["OAUTH2_PROXY_CLIENT_SECRET"] = secret
 
 	e[iamClientPrefix+"REDIRECT_URIS"] = e["OAUTH2_PROXY_REDIRECT_URL"]
-	e[iamClientPrefix+"POST_LOGOUT_REDIRECT_URIS"] = e["OAUTH2_PROXY_DOMAIN_FULL"]
+	e[iamClientPrefix+"POST_LOGOUT_REDIRECT_URIS"] = e["OAUTH2_PROXY_DOMAIN_FULL"] + "/oauth2/logout-callback"
+	e[iamClientPrefix+"OIDC_LOGOUT_URI"] = e["OAUTH2_PROXY_DOMAIN_FULL"] + "/oauth2/backchannel-logout"
+	e[iamClientPrefix+"OIDC_LOGOUT_METHODS"] = "backchannel"
+	e[iamClientPrefix+"OIDC_LOGOUT_SESSION_REQUIRED"] = "true"
+	delete(e, iamClientPrefix+"OIDC_CAEP_EVENTS")
+	if e[iamBindingPrefix+"OIDC_CAEP_EVENTS"] == "session-revoked" {
+		e[iamClientPrefix+"OIDC_CAEP_EVENTS"] = "session-revoked"
+		e[iamClientPrefix+"OIDC_LOGOUT_SESSION_REQUIRED"] = "false"
+	}
 	e[iamClientPrefix+"SCOPES"] = "openid,profile,email"
 	e[iamClientPrefix+"ATTRIBUTES"] = "cn:cn:1,sAMAccountName:sAMAccountName:1,preferred_username:sAMAccountName:1,email:email:1,groups:groups:1"
 	e[iamClientPrefix+"DOMAIN"] = e["OAUTH2_PROXY_DOMAIN"]

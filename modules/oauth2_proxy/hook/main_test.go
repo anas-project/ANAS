@@ -1,3 +1,4 @@
+// TEST_CASES: LLNG-READY-T-011
 package main
 
 import (
@@ -6,7 +7,7 @@ import (
 	"testing"
 )
 
-func TestOAuth2ProxyPublishesLocalOnlyLogoutContract(t *testing.T) {
+func TestOAuth2ProxyPublishesLocalFirstLogoutContract(t *testing.T) {
 	env := map[string]string{
 		"OAUTH2_PROXY_REDIRECT_URL": "https://gate.example/oauth2/callback",
 		"OAUTH2_PROXY_DOMAIN_FULL":  "https://gate.example",
@@ -16,12 +17,12 @@ func TestOAuth2ProxyPublishesLocalOnlyLogoutContract(t *testing.T) {
 	if err := registerIAMClient(env, &secretStore{values: map[string]string{}}); err != nil {
 		t.Fatal(err)
 	}
-	if got := env[iamClientPrefix+"POST_LOGOUT_REDIRECT_URIS"]; got != "https://gate.example" {
+	if got := env[iamClientPrefix+"POST_LOGOUT_REDIRECT_URIS"]; got != "https://gate.example/oauth2/logout-callback" {
 		t.Fatalf("post-logout redirect = %q", got)
 	}
-	for _, suffix := range []string{"OIDC_LOGOUT_URI", "OIDC_LOGOUT_METHODS", "OIDC_LOGOUT_SESSION_REQUIRED"} {
-		if got := env[iamClientPrefix+suffix]; got != "" {
-			t.Fatalf("oauth2-proxy must not publish reliable-global-logout field %s=%q", suffix, got)
+	for suffix, want := range map[string]string{"OIDC_LOGOUT_URI": "https://gate.example/oauth2/backchannel-logout", "OIDC_LOGOUT_METHODS": "backchannel", "OIDC_LOGOUT_SESSION_REQUIRED": "true"} {
+		if got := env[iamClientPrefix+suffix]; got != want {
+			t.Fatalf("logout registration %s=%q, want %q", suffix, got, want)
 		}
 	}
 	compose, err := os.ReadFile("../docker-compose.yml")
@@ -30,6 +31,25 @@ func TestOAuth2ProxyPublishesLocalOnlyLogoutContract(t *testing.T) {
 	}
 	if strings.Contains(string(compose), "backend-logout-url") {
 		t.Fatal("backend-logout-url runs before cookie clearing and must remain disabled")
+	}
+}
+
+func TestOAuth2ProxyNegotiatesPolicyLogoutOnlyWithProvider(t *testing.T) {
+	for _, supported := range []bool{false, true} {
+		env := map[string]string{"OAUTH2_PROXY_DOMAIN_FULL": "https://gate.example", iamBindingPrefix + "OIDC_CAEP_EVENTS": "", iamClientPrefix + "OIDC_CAEP_EVENTS": "stale"}
+		if supported {
+			env[iamBindingPrefix+"OIDC_CAEP_EVENTS"] = "session-revoked"
+		}
+		if err := registerIAMClient(env, &secretStore{values: map[string]string{}}); err != nil {
+			t.Fatal(err)
+		}
+		if supported {
+			if env[iamClientPrefix+"OIDC_CAEP_EVENTS"] != "session-revoked" || env[iamClientPrefix+"OIDC_LOGOUT_SESSION_REQUIRED"] != "false" {
+				t.Fatal("policy receiver not negotiated")
+			}
+		} else if env[iamClientPrefix+"OIDC_CAEP_EVENTS"] != "" || env[iamClientPrefix+"OIDC_LOGOUT_SESSION_REQUIRED"] != "true" {
+			t.Fatal("stale policy registration retained")
+		}
 	}
 }
 

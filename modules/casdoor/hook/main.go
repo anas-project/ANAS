@@ -235,9 +235,17 @@ func calcDirectoryWatch(e map[string]string) {
 		e["CASDOOR_DIRWATCH_OPERATIONS"], "Add,Modify,Delete")
 	e["CASDOOR_DIRWATCH_ATTRIBUTES"] = defaultValue(
 		e["CASDOOR_DIRWATCH_ATTRIBUTES"],
-		"member,memberOf,userAccountControl,sAMAccountName,userPrincipalName,displayName,mail,"+
+		"member,memberOf,userAccountControl,sAMAccountName,userPrincipalName,displayName,mail,pwdLastSet,unicodePwd,"+
 			e["SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE"],
 	)
+	var watchesPasswordVersion, watchesPasswordWrite bool
+	for _, attribute := range strings.Split(e["CASDOOR_DIRWATCH_ATTRIBUTES"], ",") {
+		watchesPasswordVersion = watchesPasswordVersion || strings.EqualFold(strings.TrimSpace(attribute), "pwdLastSet")
+		watchesPasswordWrite = watchesPasswordWrite || strings.EqualFold(strings.TrimSpace(attribute), "unicodePwd")
+	}
+	if watchesPasswordVersion && !watchesPasswordWrite {
+		e["CASDOOR_DIRWATCH_ATTRIBUTES"] += ",unicodePwd"
+	}
 	e["CASDOOR_DIRWATCH_DEBOUNCE_SECONDS"] = defaultValue(
 		e["CASDOOR_DIRWATCH_DEBOUNCE_SECONDS"], "5")
 	e["CASDOOR_DIRWATCH_MIN_INTERVAL_SECONDS"] = defaultValue(

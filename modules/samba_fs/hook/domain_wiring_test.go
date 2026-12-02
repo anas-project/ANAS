@@ -83,7 +83,8 @@ func TestSambaFSRuntimeUsesOnlyADDomainInputs(t *testing.T) {
 		`kinit "$SAMBA_DC_ADMIN_NAME"`,
 		`"$SAMBA_DC_DC_DOMAIN" "$SAMBA_DC_DOMAIN" "$record_name" A`,
 		"--use-kerberos=required",
-		`host "$fqdn" "$SAMBA_DC_DNS_SERVER"`,
+		`python3 /usr/local/libexec/anas-samba-dns-readback.py`,
+		`"$fqdn" "$SAMBA_DC_DNS_SERVER" "$target_ip"`,
 	)
 }
 
@@ -140,7 +141,7 @@ func TestADRegistrationReconcilesAddressAndIsIdempotent(t *testing.T) {
 		"query dc.ad.internal.example ad.internal.example sambafs",
 		"delete 192.0.2.99",
 		"add 192.0.2.42",
-		"host sambafs.ad.internal.example 192.0.2.10",
+		"readback sambafs.ad.internal.example 192.0.2.10",
 	} {
 		if !strings.Contains(firstTrace, fragment) {
 			t.Errorf("registration trace is missing %q:\n%s", fragment, firstTrace)
@@ -402,10 +403,11 @@ case "$action" in
   *) exit 2 ;;
 esac
 `)
-	writeTestExecutable(t, filepath.Join(dir, "host"), `#!/usr/bin/env bash
-printf 'host %s %s\n' "$1" "$2" >> "$TRACE_FILE"
+	writeTestExecutable(t, filepath.Join(dir, "python3"), `#!/usr/bin/env bash
+[[ "$1" == /usr/local/libexec/anas-samba-dns-readback.py ]] || exit 99
+printf 'readback %s %s\n' "$2" "$3" >> "$TRACE_FILE"
 while IFS= read -r address; do
-  [[ -n "$address" ]] && printf '%s has address %s\n' "$1" "$address"
+  [[ -n "$address" ]] && printf '%s\n' "$address"
 done < "$DNS_STATE_FILE"
 `)
 }

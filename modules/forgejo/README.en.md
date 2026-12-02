@@ -205,7 +205,7 @@ Drain Actions before changing the scope, lease or controller password.
 
 The Module is `developing` and supports PostgreSQL only. Formal amd64 deployment, both IAM browser matrices and
 ordinary backup/restore passed. The confirmed first-release acceptance scope is amd64; ARM64 acceptance
-is deferred, and the other agreed gates remain tracked. See the [implementation plan](dev-docs/plans/forgejo-module.md). SMTP, object storage, and
+is deferred, and the other agreed gates remain tracked. See the [implementation plan](dev-docs/plans/archived/forgejo-module.md). SMTP, object storage, and
 external search are not automatically configured. The Actions controller
 and Runner-image assets are wired. The amd64 core Incus lifecycle on both tiers and dual-stack egress passed;
 five container workflow cases, real 10-minute waiting cleanup and the 30-minute idle gate have passing baselines.
@@ -218,7 +218,7 @@ transactional rotation contract.
 
 See the [technical documentation](docs/technical.en.md) for current implementation details. Design decisions and
 remaining work are tracked in the [Forgejo Module design](../../docs/architecture/forgejo-module-design.md) and
-[implementation plan](dev-docs/plans/forgejo-module.md).
+[implementation plan](dev-docs/plans/archived/forgejo-module.md).
 
 ## Structured compute images
 

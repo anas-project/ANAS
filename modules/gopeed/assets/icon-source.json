@@ -1,0 +1,17 @@
+{
+  "application": "gopeed",
+  "source": {
+    "url": "https://raw.githubusercontent.com/GopeedLab/gopeed/a5cd53f94c18ac65add684b1113fa5f0b47cc4da/ui/flutter/assets/icon/icon.svg",
+    "sha256": "1cfca7c9c324d322afe715d8963e9ca40c4ed32e66c1f22c040ef2a821f74953",
+    "file": "official.svg"
+  },
+  "artwork": "official.svg",
+  "generated": false,
+  "method": "Official v1.9.3 SVG rendered proportionally into a 512px PNG without brand recoloring.",
+  "output": "icon.png",
+  "soft_artwork": "internal/apptheme/artwork/gopeed.svg",
+  "artwork_sha256": "1cfca7c9c324d322afe715d8963e9ca40c4ed32e66c1f22c040ef2a821f74953",
+  "output_sha256": "eee484dd86bea3060d10114c2541da21947f06b28d5129b006a36d1d7e61abe7",
+  "soft_artwork_sha256": "0cbd3ed0fee961bdf90043b82c6fb27b3755e3191d637e591cad671d795e976a",
+  "soft_output_sha256": "84925ffc880480253cf23c7c192774bd0e9095bc344f80f75428c8831e126764"
+}

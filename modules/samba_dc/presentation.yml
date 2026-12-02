@@ -1,0 +1,1027 @@
+# Console names, help and settings layout for this Module's parameters
+# (CONSOLEUX-R-030). Every built-in parameter needs all eight languages.
+
+# Module name and one-line summary for the console (CONSOLEUX-R-060).
+module:
+  title:
+    zh-CN: "Samba 域控制器与 DNS"
+    zh-TW: "Samba 網域控制站與 DNS"
+    en: "Samba domain controller and DNS"
+    ja: "Samba ドメインコントローラーと DNS"
+    ko: "Samba 도메인 컨트롤러와 DNS"
+    fr: "Contrôleur de domaine Samba et DNS"
+    de: "Samba-Domänencontroller und DNS"
+    es: "Controlador de dominio Samba y DNS"
+  summary:
+    zh-CN: "兼容 Active Directory 的账号目录与 DNS，是所有账号的来源。"
+    zh-TW: "相容 Active Directory 的帳號目錄與 DNS，是所有帳號的來源。"
+    en: "Active Directory compatible account directory and DNS, the source of every account."
+    ja: "Active Directory 互換のアカウントディレクトリと DNS で、すべてのアカウントの元になります。"
+    ko: "Active Directory 호환 계정 디렉터리와 DNS로, 모든 계정의 원천입니다."
+    fr: "Annuaire de comptes et DNS compatibles Active Directory, source de tous les comptes."
+    de: "Active-Directory-kompatibles Kontoverzeichnis und DNS, Quelle aller Konten."
+    es: "Directorio de cuentas y DNS compatibles con Active Directory, origen de todas las cuentas."
+
+parameters:
+  admin_complex_pass:
+    group: identity
+    label:
+      zh-CN: "管理员密码需包含多种字符"
+      zh-TW: "管理員密碼需包含多種字元"
+      en: "Administrator passwords need mixed characters"
+      ja: "管理者のパスワードに複数種類の文字を必須"
+      ko: "관리자 비밀번호에 여러 문자 종류 필수"
+      fr: "Administrateurs : mots de passe complexes obligatoires"
+      de: "Administratoren: komplexe Passwörter erforderlich"
+      es: "Administradores: contraseñas complejas obligatorias"
+    help:
+      zh-CN: "管理员账号的密码必须同时包含大写、小写、数字、符号中的至少三类。"
+      zh-TW: "管理員帳號的密碼必須同時包含大寫、小寫、數字、符號中至少三類。"
+      en: "Passwords for administrator accounts must mix at least three of upper case, lower case, digits and symbols."
+      ja: "管理者アカウントのパスワードには、大文字・小文字・数字・記号のうち 3 種類以上が必要です。"
+      ko: "관리자 계정의 비밀번호에는 대문자·소문자·숫자·기호 중 3가지 이상이 있어야 합니다."
+      fr: "Les mots de passe des comptes administrateurs doivent mêler au moins trois types parmi majuscules, minuscules, chiffres et symboles."
+      de: "Passwörter von Administratorkonten müssen mindestens drei von Großbuchstaben, Kleinbuchstaben, Ziffern und Sonderzeichen enthalten."
+      es: "Las contraseñas de las cuentas de administrador deben combinar al menos tres de mayúsculas, minúsculas, números y símbolos."
+  admin_lockout_duration:
+    group: identity
+    format: duration
+    units: [minutes, hours]
+    advanced: true
+    label:
+      zh-CN: "管理员锁定时长"
+      zh-TW: "管理員鎖定時長"
+      en: "Administrator lockout duration"
+      ja: "管理者のロック時間"
+      ko: "관리자 잠금 시간"
+      fr: "Administrateurs : durée de verrouillage"
+      de: "Administratoren: Sperrdauer"
+      es: "Administradores: duración del bloqueo"
+    help:
+      zh-CN: "管理员账号被锁定后自动解锁前的时长。"
+      zh-TW: "管理員帳號被鎖定後自動解鎖前的時長。"
+      en: "How long administrator accounts stay locked before unlocking automatically."
+      ja: "ロックされた管理者アカウントが自動で解除されるまでの時間です。"
+      ko: "잠긴 관리자 계정이 자동으로 풀리기까지의 시간입니다."
+      fr: "Durée de verrouillage des comptes administrateurs avant déblocage automatique."
+      de: "Wie lange gesperrte Administratorkonten gesperrt bleiben, bevor sie automatisch entsperrt werden."
+      es: "Tiempo que permanecen bloqueadas las cuentas de administrador antes de desbloquearse solas."
+  admin_lockout_reset_after:
+    group: identity
+    format: duration
+    units: [minutes, hours]
+    advanced: true
+    label:
+      zh-CN: "管理员失败次数清零时间"
+      zh-TW: "管理員失敗次數歸零時間"
+      en: "Administrator failure counter reset"
+      ja: "管理者の失敗回数のリセット時間"
+      ko: "관리자 실패 횟수 초기화 시간"
+      fr: "Administrateurs : réinitialisation du compteur d’échecs"
+      de: "Administratoren: Zurücksetzen des Fehlzählers"
+      es: "Administradores: reinicio del contador de fallos"
+    help:
+      zh-CN: "管理员账号最后一次输错密码后，经过多久把失败次数清零。"
+      zh-TW: "管理員帳號最後一次輸錯密碼後，經過多久將失敗次數歸零。"
+      en: "Time after the last failed sign-in before the failure count for administrator accounts is reset."
+      ja: "管理者アカウントが最後にパスワードを間違えてから、失敗回数をリセットするまでの時間です。"
+      ko: "관리자 계정이 마지막으로 비밀번호를 틀린 뒤 실패 횟수를 초기화하기까지의 시간입니다."
+      fr: "Délai après le dernier échec avant la remise à zéro du compteur des comptes administrateurs."
+      de: "Zeit nach der letzten Fehlanmeldung, bis der Fehlzähler für Administratorkonten zurückgesetzt wird."
+      es: "Tiempo tras el último fallo antes de reiniciar el contador de las cuentas de administrador."
+  admin_lockout_threshold:
+    group: identity
+    label:
+      zh-CN: "管理员登录失败锁定次数"
+      zh-TW: "管理員登入失敗鎖定次數"
+      en: "Administrator lockout threshold"
+      ja: "管理者のロックまでのサインイン失敗回数"
+      ko: "관리자 잠금 로그인 실패 횟수"
+      fr: "Administrateurs : seuil de verrouillage"
+      de: "Administratoren: Sperrschwelle"
+      es: "Administradores: umbral de bloqueo"
+    help:
+      zh-CN: "管理员账号连续输错密码多少次后锁定；0 表示不锁定。"
+      zh-TW: "管理員帳號連續輸錯密碼多少次後鎖定；0 表示不鎖定。"
+      en: "Failed sign-ins after which administrator accounts are locked; 0 disables lockout."
+      ja: "管理者アカウントが連続して何回パスワードを間違えるとロックするかです。0 ならロックしません。"
+      ko: "관리자 계정이 연속으로 몇 번 비밀번호를 틀리면 잠글지 정합니다. 0이면 잠그지 않습니다."
+      fr: "Nombre d’échecs de connexion avant verrouillage des comptes administrateurs ; 0 désactive le verrouillage."
+      de: "Fehlanmeldungen, nach denen Administratorkonten gesperrt werden; 0 schaltet die Sperre ab."
+      es: "Intentos fallidos tras los que se bloquean las cuentas de administrador; 0 desactiva el bloqueo."
+  admin_max_pass_age:
+    group: identity
+    format: duration
+    units: [days]
+    label:
+      zh-CN: "管理员密码有效期"
+      zh-TW: "管理員密碼有效期"
+      en: "Administrator maximum password age"
+      ja: "管理者のパスワードの有効期間"
+      ko: "관리자 비밀번호 최대 사용 기간"
+      fr: "Administrateurs : durée de validité du mot de passe"
+      de: "Administratoren: maximales Passwortalter"
+      es: "Administradores: vigencia máxima de la contraseña"
+    help:
+      zh-CN: "管理员账号的密码多少天后必须更换；0 表示永不过期。"
+      zh-TW: "管理員帳號的密碼多少天後必須更換；0 表示永不過期。"
+      en: "Days before a password for administrator accounts must be changed; 0 means it never expires."
+      ja: "管理者アカウントのパスワードを変更しなければならないまでの日数です。0 なら期限はありません。"
+      ko: "관리자 계정의 비밀번호를 바꿔야 하는 일수입니다. 0이면 만료되지 않습니다."
+      fr: "Nombre de jours avant le changement obligatoire du mot de passe des comptes administrateurs ; 0 signifie sans expiration."
+      de: "Tage, nach denen ein Passwort für Administratorkonten geändert werden muss; 0 bedeutet ohne Ablauf."
+      es: "Días tras los que debe cambiarse la contraseña de las cuentas de administrador; 0 significa que nunca caduca."
+  admin_min_pass_age:
+    group: identity
+    format: duration
+    units: [days]
+    advanced: true
+    label:
+      zh-CN: "管理员密码最短使用期"
+      zh-TW: "管理員密碼最短使用期"
+      en: "Administrator minimum password age"
+      ja: "管理者のパスワードの最短使用期間"
+      ko: "관리자 비밀번호 최소 사용 기간"
+      fr: "Administrateurs : durée minimale du mot de passe"
+      de: "Administratoren: minimales Passwortalter"
+      es: "Administradores: antigüedad mínima de la contraseña"
+    help:
+      zh-CN: "管理员账号的新密码至少使用多少天后才能再次修改，防止连改绕过历史限制。"
+      zh-TW: "管理員帳號的新密碼至少使用多少天後才能再次修改，防止連續修改繞過歷史限制。"
+      en: "Days a new password for administrator accounts must be kept before it can change again, so the history limit cannot be bypassed."
+      ja: "管理者アカウントの新しいパスワードを再び変更できるまでの最短日数です。連続変更で履歴制限を回避するのを防ぎます。"
+      ko: "관리자 계정의 새 비밀번호를 다시 바꾸기까지의 최소 일수로, 연속 변경으로 기록 제한을 피하는 것을 막습니다."
+      fr: "Jours pendant lesquels un nouveau mot de passe des comptes administrateurs doit être gardé, pour qu’on ne contourne pas l’historique."
+      de: "Tage, die ein neues Passwort für Administratorkonten behalten werden muss, damit der Verlauf nicht umgangen wird."
+      es: "Días que debe conservarse una nueva contraseña de las cuentas de administrador antes de cambiarla, para no eludir el historial."
+  admin_min_pass_length:
+    group: identity
+    label:
+      zh-CN: "管理员密码最短长度"
+      zh-TW: "管理員密碼最短長度"
+      en: "Administrator minimum password length"
+      ja: "管理者のパスワードの最小文字数"
+      ko: "관리자 비밀번호 최소 길이"
+      fr: "Administrateurs : longueur minimale du mot de passe"
+      de: "Administratoren: Mindestlänge des Passworts"
+      es: "Administradores: longitud mínima de la contraseña"
+    help:
+      zh-CN: "管理员账号密码至少需要的字符数。"
+      zh-TW: "管理員帳號密碼至少需要的字元數。"
+      en: "Fewest characters a password for administrator accounts may have."
+      ja: "管理者アカウントのパスワードに必要な最小の文字数です。"
+      ko: "관리자 계정 비밀번호에 필요한 최소 글자 수입니다."
+      fr: "Nombre minimal de caractères d’un mot de passe des comptes administrateurs."
+      de: "Mindestanzahl an Zeichen eines Passworts für Administratorkonten."
+      es: "Número mínimo de caracteres de una contraseña de las cuentas de administrador."
+  admin_name:
+    group: identity
+    label:
+      zh-CN: "日常管理员用户名"
+      zh-TW: "日常管理員使用者名稱"
+      en: "Day-to-day administrator name"
+      ja: "日常管理者のユーザー名"
+      ko: "일상 관리자 사용자 이름"
+      fr: "Nom de l’administrateur courant"
+      de: "Name des Alltagsadministrators"
+      es: "Nombre del administrador habitual"
+    help:
+      zh-CN: "用于日常目录管理的管理员账号名，与内置 Administrator 分开。"
+      zh-TW: "用於日常目錄管理的管理員帳號名稱，與內建 Administrator 分開。"
+      en: "Account name for everyday directory administration, separate from the built-in Administrator."
+      ja: "日常のディレクトリ管理に使う管理者アカウント名で、内蔵の Administrator とは別です。"
+      ko: "일상적인 디렉터리 관리에 쓰는 관리자 계정 이름으로, 내장 Administrator와 별개입니다."
+      fr: "Nom du compte d’administration courante de l’annuaire, distinct de l’Administrator intégré."
+      de: "Kontoname für die tägliche Verzeichnisverwaltung, getrennt vom eingebauten Administrator."
+      es: "Nombre de la cuenta para la administración diaria del directorio, distinta del Administrator integrado."
+  admin_password:
+    group: credentials
+    label:
+      zh-CN: "日常管理员密码"
+      zh-TW: "日常管理員密碼"
+      en: "Day-to-day administrator password"
+      ja: "日常管理者のパスワード"
+      ko: "일상 관리자 비밀번호"
+      fr: "Mot de passe de l’administrateur courant"
+      de: "Passwort des Alltagsadministrators"
+      es: "Contraseña del administrador habitual"
+    help:
+      zh-CN: "日常管理员的密码；修改需走凭据轮换，留空时自动生成。"
+      zh-TW: "日常管理員的密碼；修改需走憑據輪換，留空時自動產生。"
+      en: "Password of the day-to-day administrator; change it through credential rotation, and empty generates one."
+      ja: "日常管理者のパスワードです。変更は資格情報のローテーションで行い、空欄なら自動生成します。"
+      ko: "일상 관리자의 비밀번호입니다. 변경은 자격 증명 교체로 하며, 비워 두면 자동 생성합니다."
+      fr: "Mot de passe de l’administrateur courant ; changez-le par la rotation des identifiants, vide il est généré."
+      de: "Passwort des Alltagsadministrators; Änderungen über die Zugangsdatenrotation, leer wird es erzeugt."
+      es: "Contraseña del administrador habitual; se cambia mediante la rotación de credenciales y, vacía, se genera."
+  admin_password_history:
+    group: identity
+    advanced: true
+    label:
+      zh-CN: "管理员密码历史记录数"
+      zh-TW: "管理員密碼歷史紀錄數"
+      en: "Administrator password history"
+      ja: "管理者のパスワード履歴の数"
+      ko: "관리자 비밀번호 기록 수"
+      fr: "Administrateurs : historique des mots de passe"
+      de: "Administratoren: Passwortverlauf"
+      es: "Administradores: historial de contraseñas"
+    help:
+      zh-CN: "管理员账号修改密码时不能重复使用最近的多少个旧密码。"
+      zh-TW: "管理員帳號修改密碼時不能重複使用最近的多少個舊密碼。"
+      en: "How many recent passwords administrator accounts cannot reuse when changing it."
+      ja: "管理者アカウントがパスワードを変更するとき、直近いくつのパスワードを再利用できないかです。"
+      ko: "관리자 계정이 비밀번호를 바꿀 때 재사용할 수 없는 최근 비밀번호 수입니다."
+      fr: "Nombre de mots de passe récents que les titulaires des comptes administrateurs ne peuvent pas réutiliser."
+      de: "Wie viele zuletzt genutzte Passwörter für Administratorkonten nicht wiederverwendet werden dürfen."
+      es: "Cuántas contraseñas recientes no pueden reutilizarse en las cuentas de administrador."
+  administrator_password:
+    group: credentials
+    advanced: true
+    label:
+      zh-CN: "内置 Administrator 密码"
+      zh-TW: "內建 Administrator 密碼"
+      en: "Built-in Administrator password"
+      ja: "内蔵 Administrator のパスワード"
+      ko: "내장 Administrator 비밀번호"
+      fr: "Mot de passe de l’Administrator intégré"
+      de: "Passwort des eingebauten Administrators"
+      es: "Contraseña del Administrator integrado"
+    help:
+      zh-CN: "域的内置 Administrator 账号密码，仅在初始化时设置；之后通过凭据轮换修改。"
+      zh-TW: "網域內建 Administrator 帳號密碼，僅在初始化時設定；之後透過憑據輪換修改。"
+      en: "Password of the domain's built-in Administrator, set at initialization; later changes go through credential rotation."
+      ja: "ドメイン内蔵の Administrator のパスワードで、初期化時に設定します。以後の変更は資格情報のローテーションで行います。"
+      ko: "도메인 내장 Administrator 계정 비밀번호로, 초기화할 때 설정하며 이후 변경은 자격 증명 교체로 합니다."
+      fr: "Mot de passe de l’Administrator intégré du domaine, fixé à l’initialisation ; ensuite modifié par rotation des identifiants."
+      de: "Passwort des eingebauten Domänen-Administrators, bei der Initialisierung gesetzt; spätere Änderungen per Zugangsdatenrotation."
+      es: "Contraseña del Administrator integrado del dominio, fijada al inicializar; después se cambia mediante rotación de credenciales."
+  anchor_bind_name:
+    group: credentials
+    advanced: true
+    label:
+      zh-CN: "身份锚点服务账号名"
+      zh-TW: "身分錨點服務帳號名稱"
+      en: "Identity anchor service account"
+      ja: "ID アンカー用サービスアカウント名"
+      ko: "ID 앵커 서비스 계정 이름"
+      fr: "Compte de service de l’ancre d’identité"
+      de: "Dienstkonto für Identitätsanker"
+      es: "Cuenta de servicio del ancla de identidad"
+    help:
+      zh-CN: "为用户分配永久身份锚点的后台服务所用的目录账号。"
+      zh-TW: "為使用者分配永久身分錨點的背景服務所用的目錄帳號。"
+      en: "Directory account of the background service that assigns permanent identity anchors to users."
+      ja: "ユーザーに永続的な ID アンカーを割り当てるバックグラウンドサービスのディレクトリアカウントです。"
+      ko: "사용자에게 영구 ID 앵커를 부여하는 백그라운드 서비스의 디렉터리 계정입니다."
+      fr: "Compte d’annuaire du service qui attribue aux utilisateurs leur ancre d’identité permanente."
+      de: "Verzeichniskonto des Hintergrunddienstes, der Benutzern dauerhafte Identitätsanker zuweist."
+      es: "Cuenta del directorio del servicio que asigna anclas de identidad permanentes a los usuarios."
+  anchor_bind_password:
+    group: credentials
+    advanced: true
+    label:
+      zh-CN: "身份锚点服务账号密码"
+      zh-TW: "身分錨點服務帳號密碼"
+      en: "Identity anchor service password"
+      ja: "ID アンカー用サービスアカウントのパスワード"
+      ko: "ID 앵커 서비스 계정 비밀번호"
+      fr: "Mot de passe du service de l’ancre d’identité"
+      de: "Passwort des Identitätsanker-Dienstkontos"
+      es: "Contraseña de la cuenta del ancla de identidad"
+    help:
+      zh-CN: "身份锚点服务账号的密码，自动生成，通过凭据轮换修改。"
+      zh-TW: "身分錨點服務帳號的密碼，自動產生，透過憑據輪換修改。"
+      en: "Password of the identity anchor service account; generated automatically and changed through credential rotation."
+      ja: "ID アンカー用サービスアカウントのパスワードです。自動生成し、資格情報のローテーションで変更します。"
+      ko: "ID 앵커 서비스 계정의 비밀번호로, 자동 생성되며 자격 증명 교체로 바꿉니다."
+      fr: "Mot de passe du compte de service de l’ancre ; généré automatiquement et modifié par rotation des identifiants."
+      de: "Passwort des Identitätsanker-Dienstkontos; automatisch erzeugt und per Zugangsdatenrotation geändert."
+      es: "Contraseña de la cuenta del ancla; se genera automáticamente y se cambia mediante rotación de credenciales."
+  anchor_scan_interval:
+    group: schedule
+    format: duration
+    units: [seconds, minutes, hours]
+    advanced: true
+    label:
+      zh-CN: "身份锚点补漏扫描间隔"
+      zh-TW: "身分錨點補漏掃描間隔"
+      en: "Identity anchor sweep interval"
+      ja: "ID アンカーの補完スキャン間隔"
+      ko: "ID 앵커 보완 스캔 간격"
+      fr: "Intervalle de balayage des ancres"
+      de: "Intervall des Ankerabgleichs"
+      es: "Intervalo de revisión de anclas"
+    help:
+      zh-CN: "定期检查并补上缺少身份锚点的用户的间隔。"
+      zh-TW: "定期檢查並補上缺少身分錨點的使用者的間隔。"
+      en: "How often users missing an identity anchor are found and fixed."
+      ja: "ID アンカーのないユーザーを見つけて補う間隔です。"
+      ko: "ID 앵커가 없는 사용자를 찾아 보완하는 간격입니다."
+      fr: "Fréquence de recherche et de correction des utilisateurs sans ancre d’identité."
+      de: "Wie oft Benutzer ohne Identitätsanker gesucht und ergänzt werden."
+      es: "Cada cuánto se buscan y corrigen usuarios sin ancla de identidad."
+  app_filter:
+    group: identity
+    label:
+      zh-CN: "按应用组限制用户"
+      zh-TW: "依應用群組限制使用者"
+      en: "Restrict users by app group"
+      ja: "アプリグループでユーザーを制限"
+      ko: "앱 그룹으로 사용자 제한"
+      fr: "Limiter les utilisateurs par groupe d’application"
+      de: "Benutzer nach App-Gruppe beschränken"
+      es: "Restringir usuarios por grupo de aplicación"
+    help:
+      zh-CN: "只有加入对应 APP_* 组的用户才能使用该应用。"
+      zh-TW: "只有加入對應 APP_* 群組的使用者才能使用該應用。"
+      en: "Only users in an application's APP_* group may use that application."
+      ja: "対応する APP_* グループに入っているユーザーだけがそのアプリを使えます。"
+      ko: "해당 APP_* 그룹에 속한 사용자만 그 앱을 쓸 수 있습니다."
+      fr: "Seuls les membres du groupe APP_* d’une application peuvent l’utiliser."
+      de: "Nur Mitglieder der APP_*-Gruppe einer Anwendung dürfen sie nutzen."
+      es: "Solo los miembros del grupo APP_* de una aplicación pueden usarla."
+  application_dns_mode:
+    group: access
+    advanced: true
+    label:
+      zh-CN: "应用 DNS 区域模式"
+      zh-TW: "應用 DNS 區域模式"
+      en: "Application DNS zone mode"
+      ja: "アプリ用 DNS ゾーンのモード"
+      ko: "앱 DNS 영역 모드"
+      fr: "Mode de zone DNS des applications"
+      de: "Modus der Anwendungs-DNS-Zone"
+      es: "Modo de zona DNS de aplicaciones"
+    help:
+      zh-CN: "应用域名记录放在目录自身的 DNS 区域还是单独区域；切换需迁移已有记录。"
+      zh-TW: "應用網域紀錄放在目錄本身的 DNS 區域還是獨立區域；切換需遷移既有紀錄。"
+      en: "Whether application records live in the directory's own DNS zone or a separate one; switching migrates existing records."
+      ja: "アプリのレコードをディレクトリ自身の DNS ゾーンと別ゾーンのどちらに置くかです。切り替えには既存レコードの移行が必要です。"
+      ko: "앱 레코드를 디렉터리 자체 DNS 영역과 별도 영역 중 어디에 둘지 정합니다. 바꾸면 기존 레코드를 옮겨야 합니다."
+      fr: "Les enregistrements d’applications vont dans la zone DNS de l’annuaire ou dans une zone distincte ; changer migre les existants."
+      de: "Ob Anwendungseinträge in der DNS-Zone des Verzeichnisses oder einer eigenen Zone liegen; ein Wechsel migriert bestehende Einträge."
+      es: "Si los registros de aplicaciones están en la zona DNS del directorio o en otra aparte; cambiarlo migra los existentes."
+  create_structure:
+    group: identity
+    advanced: true
+    label:
+      zh-CN: "创建标准目录结构"
+      zh-TW: "建立標準目錄結構"
+      en: "Create standard directory structure"
+      ja: "標準のディレクトリ構成を作る"
+      ko: "표준 디렉터리 구조 만들기"
+      fr: "Créer la structure d’annuaire standard"
+      de: "Standard-Verzeichnisstruktur anlegen"
+      es: "Crear la estructura estándar del directorio"
+    help:
+      zh-CN: "初始化时创建 ANAS 使用的组织单位和组。"
+      zh-TW: "初始化時建立 ANAS 使用的組織單位與群組。"
+      en: "Creates the organizational units and groups ANAS uses at initialization."
+      ja: "初期化時に ANAS が使う組織単位とグループを作ります。"
+      ko: "초기화할 때 ANAS가 쓰는 조직 단위와 그룹을 만듭니다."
+      fr: "Crée à l’initialisation les unités d’organisation et groupes utilisés par ANAS."
+      de: "Legt bei der Initialisierung die von ANAS genutzten Organisationseinheiten und Gruppen an."
+      es: "Crea al inicializar las unidades organizativas y grupos que usa ANAS."
+  dns_allowed_networks:
+    group: access
+    format: list
+    advanced: true
+    label:
+      zh-CN: "允许递归查询的网络"
+      zh-TW: "允許遞迴查詢的網路"
+      en: "Networks allowed recursive DNS"
+      ja: "再帰問い合わせを許すネットワーク"
+      ko: "재귀 조회 허용 네트워크"
+      fr: "Réseaux autorisés en DNS récursif"
+      de: "Netze mit rekursivem DNS"
+      es: "Redes con DNS recursivo permitido"
+    help:
+      zh-CN: "可以通过此 DNS 解析外部域名的网段（CIDR）。"
+      zh-TW: "可以透過此 DNS 解析外部網域的網段（CIDR）。"
+      en: "Subnets (CIDR) that may resolve outside names through this DNS."
+      ja: "この DNS で外部の名前を解決してよいサブネット（CIDR）です。"
+      ko: "이 DNS로 외부 이름을 조회할 수 있는 서브넷(CIDR)입니다."
+      fr: "Sous-réseaux (CIDR) autorisés à résoudre des noms externes via ce DNS."
+      de: "Subnetze (CIDR), die über diesen DNS externe Namen auflösen dürfen."
+      es: "Subredes (CIDR) que pueden resolver nombres externos mediante este DNS."
+  dns_cache_size:
+    group: resources
+    format: size
+    units: [M, G]
+    advanced: true
+    label:
+      zh-CN: "DNS 缓存上限"
+      zh-TW: "DNS 快取上限"
+      en: "DNS cache size"
+      ja: "DNS キャッシュの上限"
+      ko: "DNS 캐시 크기"
+      fr: "Taille du cache DNS"
+      de: "DNS-Cachegröße"
+      es: "Tamaño de la caché DNS"
+    help:
+      zh-CN: "DNS 缓存可使用的最大内存。"
+      zh-TW: "DNS 快取可使用的最大記憶體。"
+      en: "Most memory the DNS cache may use."
+      ja: "DNS キャッシュが使える最大メモリです。"
+      ko: "DNS 캐시가 쓸 수 있는 최대 메모리입니다."
+      fr: "Mémoire maximale du cache DNS."
+      de: "Maximaler Speicher für den DNS-Cache."
+      es: "Memoria máxima de la caché DNS."
+  dns_debug:
+    group: logging
+    advanced: true
+    label:
+      zh-CN: "DNS 调试日志"
+      zh-TW: "DNS 偵錯日誌"
+      en: "DNS debug logging"
+      ja: "DNS のデバッグログ"
+      ko: "DNS 디버그 로그"
+      fr: "Journal de débogage DNS"
+      de: "DNS-Debugprotokoll"
+      es: "Registro de depuración DNS"
+    help:
+      zh-CN: "记录详细的 DNS 查询日志，仅排查问题时开启。"
+      zh-TW: "記錄詳細的 DNS 查詢日誌，僅排查問題時開啟。"
+      en: "Logs DNS queries in detail; turn on only while troubleshooting."
+      ja: "DNS の問い合わせを詳しく記録します。問題調査時だけ有効にしてください。"
+      ko: "DNS 조회를 자세히 기록합니다. 문제를 조사할 때만 켜세요."
+      fr: "Journalise les requêtes DNS en détail ; à activer seulement pour un diagnostic."
+      de: "Protokolliert DNS-Anfragen ausführlich; nur zur Fehlersuche einschalten."
+      es: "Registra en detalle las consultas DNS; actívelo solo para diagnosticar."
+  dns_forwarders:
+    group: access
+    format: list
+    advanced: true
+    label:
+      zh-CN: "上游 DNS 服务器"
+      zh-TW: "上游 DNS 伺服器"
+      en: "Upstream DNS servers"
+      ja: "上流 DNS サーバー"
+      ko: "상위 DNS 서버"
+      fr: "Serveurs DNS amont"
+      de: "Upstream-DNS-Server"
+      es: "Servidores DNS ascendentes"
+    help:
+      zh-CN: "目录 DNS 无法解析的外部域名转发到这些服务器。"
+      zh-TW: "目錄 DNS 無法解析的外部網域轉送到這些伺服器。"
+      en: "Outside names the directory DNS cannot answer are forwarded to these servers."
+      ja: "ディレクトリの DNS で解決できない外部の名前をこれらのサーバーへ転送します。"
+      ko: "디렉터리 DNS가 답할 수 없는 외부 이름을 이 서버로 전달합니다."
+      fr: "Les noms externes que le DNS de l’annuaire ne connaît pas sont transmis à ces serveurs."
+      de: "Externe Namen, die das Verzeichnis-DNS nicht kennt, werden an diese Server weitergeleitet."
+      es: "Los nombres externos que el DNS del directorio no resuelve se reenvían a estos servidores."
+  domain:
+    group: identity
+    format: dns_name
+    label:
+      zh-CN: "目录域名"
+      zh-TW: "目錄網域"
+      en: "Directory domain"
+      ja: "ディレクトリのドメイン"
+      ko: "디렉터리 도메인"
+      fr: "Domaine de l’annuaire"
+      de: "Verzeichnisdomäne"
+      es: "Dominio del directorio"
+    help:
+      zh-CN: "Samba AD 的 DNS 域名，是目录身份的一部分，初始化后不能直接修改。"
+      zh-TW: "Samba AD 的 DNS 網域，是目錄身分的一部分，初始化後不能直接修改。"
+      en: "DNS domain of the Samba AD; part of the directory's identity and cannot be changed in place after initialization."
+      ja: "Samba AD の DNS ドメインで、ディレクトリの ID の一部です。初期化後はその場で変更できません。"
+      ko: "Samba AD의 DNS 도메인으로 디렉터리 정체성의 일부이며, 초기화 후에는 직접 바꿀 수 없습니다."
+      fr: "Domaine DNS de Samba AD ; il fait partie de l’identité de l’annuaire et ne peut pas être modifié sur place après l’initialisation."
+      de: "DNS-Domäne des Samba-AD; Teil der Verzeichnisidentität und nach der Initialisierung nicht direkt änderbar."
+      es: "Dominio DNS de Samba AD; forma parte de la identidad del directorio y no puede cambiarse directamente tras inicializarlo."
+  ldap_bind_name:
+    group: credentials
+    advanced: true
+    label:
+      zh-CN: "只读 LDAP 服务账号名"
+      zh-TW: "唯讀 LDAP 服務帳號名稱"
+      en: "Read-only LDAP service account"
+      ja: "読み取り専用 LDAP サービスアカウント名"
+      ko: "읽기 전용 LDAP 서비스 계정 이름"
+      fr: "Compte de service LDAP en lecture seule"
+      de: "Schreibgeschütztes LDAP-Dienstkonto"
+      es: "Cuenta de servicio LDAP de solo lectura"
+    help:
+      zh-CN: "应用查询目录用户和组时使用的只读账号。"
+      zh-TW: "應用查詢目錄使用者與群組時使用的唯讀帳號。"
+      en: "Read-only account applications use to look up directory users and groups."
+      ja: "アプリがディレクトリのユーザーとグループを調べるときに使う読み取り専用アカウントです。"
+      ko: "앱이 디렉터리 사용자와 그룹을 조회할 때 쓰는 읽기 전용 계정입니다."
+      fr: "Compte en lecture seule utilisé par les applications pour consulter utilisateurs et groupes."
+      de: "Schreibgeschütztes Konto, mit dem Anwendungen Verzeichnisbenutzer und -gruppen abfragen."
+      es: "Cuenta de solo lectura con la que las aplicaciones consultan usuarios y grupos del directorio."
+  ldap_bind_password:
+    group: credentials
+    advanced: true
+    label:
+      zh-CN: "只读 LDAP 服务账号密码"
+      zh-TW: "唯讀 LDAP 服務帳號密碼"
+      en: "Read-only LDAP service password"
+      ja: "読み取り専用 LDAP サービスアカウントのパスワード"
+      ko: "읽기 전용 LDAP 서비스 계정 비밀번호"
+      fr: "Mot de passe du service LDAP en lecture seule"
+      de: "Passwort des LDAP-Dienstkontos"
+      es: "Contraseña de la cuenta LDAP de solo lectura"
+    help:
+      zh-CN: "只读 LDAP 账号的密码；轮换时目录与所有使用方一起更新。"
+      zh-TW: "唯讀 LDAP 帳號的密碼；輪換時目錄與所有使用方一起更新。"
+      en: "Password of the read-only LDAP account; rotation updates the directory and every consumer together."
+      ja: "読み取り専用 LDAP アカウントのパスワードです。ローテーション時はディレクトリとすべての利用側を一緒に更新します。"
+      ko: "읽기 전용 LDAP 계정의 비밀번호입니다. 교체할 때 디렉터리와 모든 사용 측을 함께 갱신합니다."
+      fr: "Mot de passe du compte LDAP en lecture seule ; la rotation met à jour l’annuaire et tous les consommateurs ensemble."
+      de: "Passwort des schreibgeschützten LDAP-Kontos; eine Rotation aktualisiert Verzeichnis und alle Nutzer gemeinsam."
+      es: "Contraseña de la cuenta LDAP de solo lectura; la rotación actualiza el directorio y todos los consumidores a la vez."
+  log_level:
+    group: logging
+    advanced: true
+    label:
+      zh-CN: "日志级别"
+      zh-TW: "日誌層級"
+      en: "Log level"
+      ja: "ログレベル"
+      ko: "로그 수준"
+      fr: "Niveau de journalisation"
+      de: "Protokollstufe"
+      es: "Nivel de registro"
+    help:
+      zh-CN: "应用输出日志的详细程度；排查问题时可调高，平时保持默认。"
+      zh-TW: "應用輸出日誌的詳細程度；排查問題時可調高，平時保持預設。"
+      en: "How much detail the application logs; raise it while troubleshooting and keep the default otherwise."
+      ja: "アプリが出力するログの詳しさです。問題調査時に上げ、普段は既定のままにします。"
+      ko: "애플리케이션 로그의 상세 정도입니다. 문제를 조사할 때만 높이고 평소에는 기본값을 유지하세요."
+      fr: "Niveau de détail des journaux de l’application ; augmentez-le pour diagnostiquer, sinon gardez la valeur par défaut."
+      de: "Wie ausführlich die Anwendung protokolliert; zur Fehlersuche erhöhen, sonst beim Standard lassen."
+      es: "Cuánto detalle registra la aplicación; súbalo para diagnosticar y mantenga el valor predeterminado en uso normal."
+  mail_address_bind_password:
+    group: credentials
+    advanced: true
+    label:
+      zh-CN: "邮箱地址维护账号密码"
+      zh-TW: "郵件地址維護帳號密碼"
+      en: "Mail address service password"
+      ja: "メールアドレス管理用アカウントのパスワード"
+      ko: "메일 주소 관리 계정 비밀번호"
+      fr: "Mot de passe du service d’adresses de messagerie"
+      de: "Passwort des Mailadressen-Dienstkontos"
+      es: "Contraseña de la cuenta de direcciones de correo"
+    help:
+      zh-CN: "门户维护用户邮箱地址时使用的独立服务账号密码，自动生成。"
+      zh-TW: "入口網站維護使用者郵件地址時使用的獨立服務帳號密碼，自動產生。"
+      en: "Generated password of the separate service account the portal uses to maintain users' mail addresses."
+      ja: "ポータルがユーザーのメールアドレスを管理するときの専用サービスアカウントのパスワードで、自動生成されます。"
+      ko: "포털이 사용자 메일 주소를 관리할 때 쓰는 별도 서비스 계정의 비밀번호로, 자동 생성됩니다."
+      fr: "Mot de passe généré du compte de service distinct avec lequel le portail gère les adresses des utilisateurs."
+      de: "Erzeugtes Passwort des eigenen Dienstkontos, mit dem das Portal Mailadressen der Benutzer pflegt."
+      es: "Contraseña generada de la cuenta de servicio con la que el portal mantiene las direcciones de los usuarios."
+  mail_creator_bind_password:
+    group: credentials
+    advanced: true
+    label:
+      zh-CN: "门户建号账号密码"
+      zh-TW: "入口網站建號帳號密碼"
+      en: "Portal account creator password"
+      ja: "ポータルのアカウント作成用パスワード"
+      ko: "포털 계정 생성 계정 비밀번호"
+      fr: "Mot de passe du service de création de comptes"
+      de: "Passwort des Kontoanlage-Dienstes"
+      es: "Contraseña de la cuenta de creación de usuarios"
+    help:
+      zh-CN: "门户新建用户时使用的独立服务账号密码，自动生成，不与其他账号共用。"
+      zh-TW: "入口網站新建使用者時使用的獨立服務帳號密碼，自動產生，不與其他帳號共用。"
+      en: "Generated password of the separate service account the portal uses to create users; not shared with any other account."
+      ja: "ポータルがユーザーを作成するときの専用サービスアカウントのパスワードで、自動生成し、ほかと共有しません。"
+      ko: "포털이 사용자를 만들 때 쓰는 별도 서비스 계정의 비밀번호로, 자동 생성되며 다른 계정과 공유하지 않습니다."
+      fr: "Mot de passe généré du compte de service distinct avec lequel le portail crée des utilisateurs ; jamais partagé."
+      de: "Erzeugtes Passwort des eigenen Dienstkontos zur Benutzeranlage im Portal; wird mit keinem anderen Konto geteilt."
+      es: "Contraseña generada de la cuenta de servicio con la que el portal crea usuarios; no se comparte con ninguna otra."
+  mail_directory_enabled:
+    group: features
+    advanced: true
+    label:
+      zh-CN: "启用目录邮箱资源"
+      zh-TW: "啟用目錄郵件資源"
+      en: "Enable directory mailbox resources"
+      ja: "ディレクトリのメールボックス資源を有効にする"
+      ko: "디렉터리 메일함 자원 사용"
+      fr: "Activer les boîtes aux lettres d’annuaire"
+      de: "Verzeichnis-Postfachressourcen aktivieren"
+      es: "Activar recursos de buzón del directorio"
+    help:
+      zh-CN: "在目录中建立非登录用的邮箱资源；开启前必须完成完整快照并停止外部写入。"
+      zh-TW: "在目錄中建立非登入用的郵件資源；開啟前必須完成完整快照並停止外部寫入。"
+      en: "Creates non-login mailbox resources in the directory; take a full verified snapshot and stop outside writes first."
+      ja: "ディレクトリにサインインしないメールボックス資源を作ります。有効化の前に完全なスナップショットを取り、外部からの書き込みを止めてください。"
+      ko: "디렉터리에 로그인하지 않는 메일함 자원을 만듭니다. 켜기 전에 전체 스냅샷을 만들고 외부 쓰기를 멈추세요."
+      fr: "Crée dans l’annuaire des boîtes aux lettres sans connexion ; prenez d’abord un instantané complet vérifié et arrêtez les écritures externes."
+      de: "Legt im Verzeichnis Postfachressourcen ohne Anmeldung an; vorher einen vollständigen geprüften Snapshot erstellen und externe Schreibzugriffe stoppen."
+      es: "Crea en el directorio buzones sin inicio de sesión; antes haga una instantánea completa verificada y detenga las escrituras externas."
+  mail_domain:
+    group: identity
+    format: dns_name
+    label:
+      zh-CN: "主邮箱域名"
+      zh-TW: "主郵件網域"
+      en: "Primary mail domain"
+      ja: "主メールのドメイン"
+      ko: "기본 메일 도메인"
+      fr: "Domaine de messagerie principal"
+      de: "Primäre Maildomäne"
+      es: "Dominio de correo principal"
+    help:
+      zh-CN: "用户主邮箱地址 @ 后的部分；默认与目录域名相同，修改会更新人员的主地址。"
+      zh-TW: "使用者主郵件地址 @ 後的部分；預設與目錄網域相同，修改會更新人員的主地址。"
+      en: "The part after @ in users' primary addresses; defaults to the directory domain, and changing it updates people's primary addresses."
+      ja: "ユーザーの主メールアドレスの @ 以降です。既定はディレクトリのドメインで、変更すると人員の主アドレスが更新されます。"
+      ko: "사용자 기본 메일 주소의 @ 뒤 부분입니다. 기본값은 디렉터리 도메인이며, 바꾸면 인원의 기본 주소가 갱신됩니다."
+      fr: "Partie après @ des adresses principales ; par défaut le domaine de l’annuaire, la changer met à jour les adresses des personnes."
+      de: "Teil nach dem @ der primären Adressen; standardmäßig die Verzeichnisdomäne, eine Änderung aktualisiert die Adressen der Personen."
+      es: "Parte tras la @ de las direcciones principales; por defecto, el dominio del directorio, y cambiarla actualiza las direcciones de las personas."
+  mail_initial_snapshot_id:
+    group: storage
+    advanced: true
+    label:
+      zh-CN: "首次导入使用的快照"
+      zh-TW: "首次匯入使用的快照"
+      en: "Snapshot for first import"
+      ja: "初回取り込みに使うスナップショット"
+      ko: "첫 가져오기에 쓸 스냅샷"
+      fr: "Instantané de la première importation"
+      de: "Snapshot für den Erstimport"
+      es: "Instantánea de la primera importación"
+    help:
+      zh-CN: "首次导入邮箱资源前已验证的完整快照 ID，用于出错时恢复。"
+      zh-TW: "首次匯入郵件資源前已驗證的完整快照 ID，用於出錯時復原。"
+      en: "ID of the verified full snapshot taken before the first mailbox import, for recovery if it fails."
+      ja: "最初にメールボックス資源を取り込む前に取った、検証済みの完全なスナップショットの ID です。失敗時の復旧に使います。"
+      ko: "메일함 자원을 처음 가져오기 전에 만든 검증된 전체 스냅샷 ID로, 실패하면 복구에 씁니다."
+      fr: "ID de l’instantané complet vérifié pris avant la première importation, pour restaurer en cas d’échec."
+      de: "ID des geprüften vollständigen Snapshots vor dem ersten Postfachimport, zur Wiederherstellung bei Fehlern."
+      es: "ID de la instantánea completa verificada previa a la primera importación, para restaurar si falla."
+  mail_initial_source_domain:
+    group: identity
+    format: dns_name
+    advanced: true
+    label:
+      zh-CN: "首次导入的旧邮件域"
+      zh-TW: "首次匯入的舊郵件網域"
+      en: "Previous mail domain for first import"
+      ja: "初回取り込み時の旧メールドメイン"
+      ko: "첫 가져오기의 이전 메일 도메인"
+      fr: "Ancien domaine de messagerie à importer"
+      de: "Bisherige Maildomäne für den Erstimport"
+      es: "Dominio de correo anterior en la primera importación"
+    help:
+      zh-CN: "首次导入时已有邮箱使用的旧域名；导入完成后固定不变。"
+      zh-TW: "首次匯入時既有郵件使用的舊網域；匯入完成後固定不變。"
+      en: "Old domain of existing mailboxes at the first import; fixed once the import completes."
+      ja: "初回取り込み時に既存のメールボックスが使っていた旧ドメインです。取り込み完了後は固定されます。"
+      ko: "첫 가져오기 때 기존 메일함이 쓰던 이전 도메인이며, 가져오기가 끝나면 고정됩니다."
+      fr: "Ancien domaine des boîtes existantes lors de la première importation ; figé une fois celle-ci terminée."
+      de: "Alte Domäne bestehender Postfächer beim Erstimport; nach Abschluss festgeschrieben."
+      es: "Dominio antiguo de los buzones existentes en la primera importación; queda fijo al terminarla."
+  mail_management_policy:
+    group: identity
+    format: json_object
+    advanced: true
+    label:
+      zh-CN: "邮箱管理策略"
+      zh-TW: "郵件管理原則"
+      en: "Mailbox management policy"
+      ja: "メールボックスの管理ポリシー"
+      ko: "메일함 관리 정책"
+      fr: "Politique de gestion des boîtes"
+      de: "Richtlinie für Postfachverwaltung"
+      es: "Política de gestión de buzones"
+    help:
+      zh-CN: "受管域、受保护地址，以及管理员可设置的邮箱、别名、容量和限速规则。"
+      zh-TW: "受管網域、受保護地址，以及管理員可設定的郵件、別名、容量與限速規則。"
+      en: "Managed domains, protected addresses, and the mailbox, alias, quota and rate rules administrators may set."
+      ja: "管理対象のドメイン、保護されたアドレス、管理者が設定できるメールボックス・エイリアス・容量・速度制限の規則です。"
+      ko: "관리 대상 도메인, 보호된 주소, 관리자가 정할 수 있는 메일함·별칭·용량·속도 제한 규칙입니다."
+      fr: "Domaines gérés, adresses protégées, et règles de boîtes, alias, quotas et débits que les administrateurs peuvent définir."
+      de: "Verwaltete Domänen, geschützte Adressen sowie Regeln für Postfächer, Aliasse, Kontingente und Raten, die Administratoren setzen dürfen."
+      es: "Dominios gestionados, direcciones protegidas y reglas de buzones, alias, cuotas y límites que pueden fijar los administradores."
+  max_log_size:
+    group: logging
+    format: size
+    units: [K, M]
+    advanced: true
+    label:
+      zh-CN: "单个日志文件上限"
+      zh-TW: "單一日誌檔上限"
+      en: "Maximum log file size"
+      ja: "1 つのログファイルの上限"
+      ko: "로그 파일 최대 크기"
+      fr: "Taille maximale d’un journal"
+      de: "Maximale Größe einer Protokolldatei"
+      es: "Tamaño máximo de un archivo de registro"
+    help:
+      zh-CN: "单个日志文件超过此大小后滚动。"
+      zh-TW: "單一日誌檔超過此大小後輪替。"
+      en: "A log file is rotated once it reaches this size."
+      ja: "ログファイルがこのサイズに達するとローテーションします。"
+      ko: "로그 파일이 이 크기에 이르면 교체합니다."
+      fr: "Un journal est renouvelé quand il atteint cette taille."
+      de: "Eine Protokolldatei wird bei dieser Größe rotiert."
+      es: "Un archivo de registro se rota al alcanzar este tamaño."
+  netbios_name:
+    group: identity
+    advanced: true
+    label:
+      zh-CN: "域控制器 NetBIOS 名称"
+      zh-TW: "網域控制站 NetBIOS 名稱"
+      en: "Domain controller NetBIOS name"
+      ja: "ドメインコントローラーの NetBIOS 名"
+      ko: "도메인 컨트롤러 NetBIOS 이름"
+      fr: "Nom NetBIOS du contrôleur de domaine"
+      de: "NetBIOS-Name des Domänencontrollers"
+      es: "Nombre NetBIOS del controlador de dominio"
+    help:
+      zh-CN: "域控制器的计算机名，初始化后不能直接修改。"
+      zh-TW: "網域控制站的電腦名稱，初始化後不能直接修改。"
+      en: "Computer name of the domain controller; cannot be changed in place after initialization."
+      ja: "ドメインコントローラーのコンピューター名で、初期化後はその場で変更できません。"
+      ko: "도메인 컨트롤러의 컴퓨터 이름으로, 초기화 후에는 직접 바꿀 수 없습니다."
+      fr: "Nom d’ordinateur du contrôleur de domaine ; non modifiable sur place après l’initialisation."
+      de: "Computername des Domänencontrollers; nach der Initialisierung nicht direkt änderbar."
+      es: "Nombre de equipo del controlador de dominio; no puede cambiarse directamente tras inicializarlo."
+  password_bind_name:
+    group: credentials
+    advanced: true
+    label:
+      zh-CN: "改密服务账号名"
+      zh-TW: "改密服務帳號名稱"
+      en: "Password-change service account"
+      ja: "パスワード変更用サービスアカウント名"
+      ko: "비밀번호 변경 서비스 계정 이름"
+      fr: "Compte de service de changement de mot de passe"
+      de: "Dienstkonto für Passwortänderungen"
+      es: "Cuenta de servicio para cambios de contraseña"
+    help:
+      zh-CN: "应用替用户修改目录密码时使用的服务账号。"
+      zh-TW: "應用替使用者修改目錄密碼時使用的服務帳號。"
+      en: "Service account applications use to change directory passwords for users."
+      ja: "アプリがユーザーの代わりにディレクトリのパスワードを変えるときのサービスアカウントです。"
+      ko: "앱이 사용자 대신 디렉터리 비밀번호를 바꿀 때 쓰는 서비스 계정입니다."
+      fr: "Compte de service avec lequel les applications changent les mots de passe d’annuaire des utilisateurs."
+      de: "Dienstkonto, mit dem Anwendungen Verzeichnispasswörter für Benutzer ändern."
+      es: "Cuenta de servicio con la que las aplicaciones cambian contraseñas del directorio por los usuarios."
+  password_bind_password:
+    group: credentials
+    advanced: true
+    label:
+      zh-CN: "改密服务账号密码"
+      zh-TW: "改密服務帳號密碼"
+      en: "Password-change service account password"
+      ja: "パスワード変更用サービスアカウントのパスワード"
+      ko: "비밀번호 변경 서비스 계정 비밀번호"
+      fr: "Mot de passe du compte de service de changement de mot de passe"
+      de: "Passwort des Dienstkontos für Passwortänderungen"
+      es: "Contraseña de la cuenta de servicio para cambios de contraseña"
+    help:
+      zh-CN: "应用替用户修改目录密码时使用的服务账号密码；由目录统一生成和轮换。"
+      zh-TW: "應用替使用者修改目錄密碼時使用的服務帳號密碼；由目錄統一產生與輪換。"
+      en: "Password of the service account applications use to change directory passwords for users; generated and rotated by the directory."
+      ja: "アプリがユーザーの代わりにディレクトリのパスワードを変えるときのサービスアカウントのパスワードです。ディレクトリ側で生成・ローテーションします。"
+      ko: "애플리케이션이 사용자 대신 디렉터리 비밀번호를 바꿀 때 쓰는 서비스 계정 비밀번호입니다. 디렉터리에서 생성하고 교체합니다."
+      fr: "Mot de passe du compte de service avec lequel les applications changent les mots de passe d’annuaire des utilisateurs ; généré et renouvelé par l’annuaire."
+      de: "Passwort des Dienstkontos, mit dem Anwendungen Verzeichnispasswörter für Benutzer ändern; vom Verzeichnis erzeugt und erneuert."
+      es: "Contraseña de la cuenta de servicio con la que las aplicaciones cambian contraseñas del directorio por los usuarios; la genera y renueva el directorio."
+  realm:
+    group: identity
+    advanced: true
+    label:
+      zh-CN: "Kerberos 领域"
+      zh-TW: "Kerberos 領域"
+      en: "Kerberos realm"
+      ja: "Kerberos レルム"
+      ko: "Kerberos 영역"
+      fr: "Royaume Kerberos"
+      de: "Kerberos-Realm"
+      es: "Dominio Kerberos"
+    help:
+      zh-CN: "由目录域名得出的 Kerberos 领域名，初始化后不能直接修改。"
+      zh-TW: "由目錄網域得出的 Kerberos 領域名稱，初始化後不能直接修改。"
+      en: "Kerberos realm derived from the directory domain; cannot be changed in place after initialization."
+      ja: "ディレクトリのドメインから決まる Kerberos レルム名で、初期化後はその場で変更できません。"
+      ko: "디렉터리 도메인에서 정해지는 Kerberos 영역 이름으로, 초기화 후에는 직접 바꿀 수 없습니다."
+      fr: "Royaume Kerberos dérivé du domaine de l’annuaire ; non modifiable sur place après l’initialisation."
+      de: "Aus der Verzeichnisdomäne abgeleiteter Kerberos-Realm; nach der Initialisierung nicht direkt änderbar."
+      es: "Dominio Kerberos derivado del dominio del directorio; no puede cambiarse directamente tras inicializarlo."
+  template_homedir:
+    group: identity
+    advanced: true
+    label:
+      zh-CN: "用户主目录模板"
+      zh-TW: "使用者主目錄範本"
+      en: "Home directory template"
+      ja: "ホームディレクトリのテンプレート"
+      ko: "홈 디렉터리 템플릿"
+      fr: "Modèle de répertoire personnel"
+      de: "Vorlage für Home-Verzeichnisse"
+      es: "Plantilla del directorio personal"
+    help:
+      zh-CN: "目录用户在 Linux 系统上的主目录路径，%D 为域、%U 为用户名。"
+      zh-TW: "目錄使用者在 Linux 系統上的主目錄路徑，%D 為網域、%U 為使用者名稱。"
+      en: "Home directory path for directory users on Linux; %D is the domain and %U the user name."
+      ja: "Linux でのディレクトリユーザーのホームディレクトリのパスです。%D はドメイン、%U はユーザー名です。"
+      ko: "Linux에서 디렉터리 사용자의 홈 디렉터리 경로입니다. %D는 도메인, %U는 사용자 이름입니다."
+      fr: "Chemin du répertoire personnel des utilisateurs sous Linux ; %D est le domaine et %U le nom d’utilisateur."
+      de: "Home-Verzeichnispfad für Verzeichnisbenutzer unter Linux; %D ist die Domäne, %U der Benutzername."
+      es: "Ruta del directorio personal de los usuarios en Linux; %D es el dominio y %U el nombre de usuario."
+  template_shell:
+    group: identity
+    advanced: true
+    label:
+      zh-CN: "用户登录 Shell"
+      zh-TW: "使用者登入 Shell"
+      en: "Login shell"
+      ja: "ログインシェル"
+      ko: "로그인 셸"
+      fr: "Shell de connexion"
+      de: "Anmelde-Shell"
+      es: "Shell de inicio de sesión"
+    help:
+      zh-CN: "目录用户在 Linux 系统上的登录 Shell；/bin/false 表示禁止 Shell 登录。"
+      zh-TW: "目錄使用者在 Linux 系統上的登入 Shell；/bin/false 表示禁止 Shell 登入。"
+      en: "Login shell for directory users on Linux; /bin/false disallows shell sign-in."
+      ja: "Linux でのディレクトリユーザーのログインシェルです。/bin/false ならシェルでのサインインを禁止します。"
+      ko: "Linux에서 디렉터리 사용자의 로그인 셸입니다. /bin/false는 셸 로그인을 막습니다."
+      fr: "Shell de connexion des utilisateurs sous Linux ; /bin/false interdit la connexion en shell."
+      de: "Anmelde-Shell für Verzeichnisbenutzer unter Linux; /bin/false verbietet Shell-Anmeldungen."
+      es: "Shell de inicio de sesión de los usuarios en Linux; /bin/false impide iniciar sesión en shell."
+  user_complex_pass:
+    group: identity
+    label:
+      zh-CN: "普通用户密码需包含多种字符"
+      zh-TW: "一般使用者密碼需包含多種字元"
+      en: "User passwords need mixed characters"
+      ja: "一般ユーザーのパスワードに複数種類の文字を必須"
+      ko: "일반 사용자 비밀번호에 여러 문자 종류 필수"
+      fr: "Utilisateurs : mots de passe complexes obligatoires"
+      de: "Benutzer: komplexe Passwörter erforderlich"
+      es: "Usuarios: contraseñas complejas obligatorias"
+    help:
+      zh-CN: "普通用户账号的密码必须同时包含大写、小写、数字、符号中的至少三类。"
+      zh-TW: "一般使用者帳號的密碼必須同時包含大寫、小寫、數字、符號中至少三類。"
+      en: "Passwords for user accounts must mix at least three of upper case, lower case, digits and symbols."
+      ja: "一般ユーザーのアカウントのパスワードには、大文字・小文字・数字・記号のうち 3 種類以上が必要です。"
+      ko: "일반 사용자 계정의 비밀번호에는 대문자·소문자·숫자·기호 중 3가지 이상이 있어야 합니다."
+      fr: "Les mots de passe des comptes utilisateurs doivent mêler au moins trois types parmi majuscules, minuscules, chiffres et symboles."
+      de: "Passwörter von Benutzerkonten müssen mindestens drei von Großbuchstaben, Kleinbuchstaben, Ziffern und Sonderzeichen enthalten."
+      es: "Las contraseñas de las cuentas de usuario deben combinar al menos tres de mayúsculas, minúsculas, números y símbolos."
+  user_lockout_duration:
+    group: identity
+    format: duration
+    units: [minutes, hours]
+    advanced: true
+    label:
+      zh-CN: "普通用户锁定时长"
+      zh-TW: "一般使用者鎖定時長"
+      en: "User lockout duration"
+      ja: "一般ユーザーのロック時間"
+      ko: "일반 사용자 잠금 시간"
+      fr: "Utilisateurs : durée de verrouillage"
+      de: "Benutzer: Sperrdauer"
+      es: "Usuarios: duración del bloqueo"
+    help:
+      zh-CN: "普通用户账号被锁定后自动解锁前的时长。"
+      zh-TW: "一般使用者帳號被鎖定後自動解鎖前的時長。"
+      en: "How long user accounts stay locked before unlocking automatically."
+      ja: "ロックされた一般ユーザーのアカウントが自動で解除されるまでの時間です。"
+      ko: "잠긴 일반 사용자 계정이 자동으로 풀리기까지의 시간입니다."
+      fr: "Durée de verrouillage des comptes utilisateurs avant déblocage automatique."
+      de: "Wie lange gesperrte Benutzerkonten gesperrt bleiben, bevor sie automatisch entsperrt werden."
+      es: "Tiempo que permanecen bloqueadas las cuentas de usuario antes de desbloquearse solas."
+  user_lockout_reset_after:
+    group: identity
+    format: duration
+    units: [minutes, hours]
+    advanced: true
+    label:
+      zh-CN: "普通用户失败次数清零时间"
+      zh-TW: "一般使用者失敗次數歸零時間"
+      en: "User failure counter reset"
+      ja: "一般ユーザーの失敗回数のリセット時間"
+      ko: "일반 사용자 실패 횟수 초기화 시간"
+      fr: "Utilisateurs : réinitialisation du compteur d’échecs"
+      de: "Benutzer: Zurücksetzen des Fehlzählers"
+      es: "Usuarios: reinicio del contador de fallos"
+    help:
+      zh-CN: "普通用户账号最后一次输错密码后，经过多久把失败次数清零。"
+      zh-TW: "一般使用者帳號最後一次輸錯密碼後，經過多久將失敗次數歸零。"
+      en: "Time after the last failed sign-in before the failure count for user accounts is reset."
+      ja: "一般ユーザーのアカウントが最後にパスワードを間違えてから、失敗回数をリセットするまでの時間です。"
+      ko: "일반 사용자 계정이 마지막으로 비밀번호를 틀린 뒤 실패 횟수를 초기화하기까지의 시간입니다."
+      fr: "Délai après le dernier échec avant la remise à zéro du compteur des comptes utilisateurs."
+      de: "Zeit nach der letzten Fehlanmeldung, bis der Fehlzähler für Benutzerkonten zurückgesetzt wird."
+      es: "Tiempo tras el último fallo antes de reiniciar el contador de las cuentas de usuario."
+  user_lockout_threshold:
+    group: identity
+    label:
+      zh-CN: "普通用户登录失败锁定次数"
+      zh-TW: "一般使用者登入失敗鎖定次數"
+      en: "User lockout threshold"
+      ja: "一般ユーザーのロックまでのサインイン失敗回数"
+      ko: "일반 사용자 잠금 로그인 실패 횟수"
+      fr: "Utilisateurs : seuil de verrouillage"
+      de: "Benutzer: Sperrschwelle"
+      es: "Usuarios: umbral de bloqueo"
+    help:
+      zh-CN: "普通用户账号连续输错密码多少次后锁定；0 表示不锁定。"
+      zh-TW: "一般使用者帳號連續輸錯密碼多少次後鎖定；0 表示不鎖定。"
+      en: "Failed sign-ins after which user accounts are locked; 0 disables lockout."
+      ja: "一般ユーザーのアカウントが連続して何回パスワードを間違えるとロックするかです。0 ならロックしません。"
+      ko: "일반 사용자 계정이 연속으로 몇 번 비밀번호를 틀리면 잠글지 정합니다. 0이면 잠그지 않습니다."
+      fr: "Nombre d’échecs de connexion avant verrouillage des comptes utilisateurs ; 0 désactive le verrouillage."
+      de: "Fehlanmeldungen, nach denen Benutzerkonten gesperrt werden; 0 schaltet die Sperre ab."
+      es: "Intentos fallidos tras los que se bloquean las cuentas de usuario; 0 desactiva el bloqueo."
+  user_max_pass_age:
+    group: identity
+    format: duration
+    units: [days]
+    label:
+      zh-CN: "普通用户密码有效期"
+      zh-TW: "一般使用者密碼有效期"
+      en: "User maximum password age"
+      ja: "一般ユーザーのパスワードの有効期間"
+      ko: "일반 사용자 비밀번호 최대 사용 기간"
+      fr: "Utilisateurs : durée de validité du mot de passe"
+      de: "Benutzer: maximales Passwortalter"
+      es: "Usuarios: vigencia máxima de la contraseña"
+    help:
+      zh-CN: "普通用户账号的密码多少天后必须更换；0 表示永不过期。"
+      zh-TW: "一般使用者帳號的密碼多少天後必須更換；0 表示永不過期。"
+      en: "Days before a password for user accounts must be changed; 0 means it never expires."
+      ja: "一般ユーザーのアカウントのパスワードを変更しなければならないまでの日数です。0 なら期限はありません。"
+      ko: "일반 사용자 계정의 비밀번호를 바꿔야 하는 일수입니다. 0이면 만료되지 않습니다."
+      fr: "Nombre de jours avant le changement obligatoire du mot de passe des comptes utilisateurs ; 0 signifie sans expiration."
+      de: "Tage, nach denen ein Passwort für Benutzerkonten geändert werden muss; 0 bedeutet ohne Ablauf."
+      es: "Días tras los que debe cambiarse la contraseña de las cuentas de usuario; 0 significa que nunca caduca."
+  user_min_pass_age:
+    group: identity
+    format: duration
+    units: [days]
+    advanced: true
+    label:
+      zh-CN: "普通用户密码最短使用期"
+      zh-TW: "一般使用者密碼最短使用期"
+      en: "User minimum password age"
+      ja: "一般ユーザーのパスワードの最短使用期間"
+      ko: "일반 사용자 비밀번호 최소 사용 기간"
+      fr: "Utilisateurs : durée minimale du mot de passe"
+      de: "Benutzer: minimales Passwortalter"
+      es: "Usuarios: antigüedad mínima de la contraseña"
+    help:
+      zh-CN: "普通用户账号的新密码至少使用多少天后才能再次修改，防止连改绕过历史限制。"
+      zh-TW: "一般使用者帳號的新密碼至少使用多少天後才能再次修改，防止連續修改繞過歷史限制。"
+      en: "Days a new password for user accounts must be kept before it can change again, so the history limit cannot be bypassed."
+      ja: "一般ユーザーのアカウントの新しいパスワードを再び変更できるまでの最短日数です。連続変更で履歴制限を回避するのを防ぎます。"
+      ko: "일반 사용자 계정의 새 비밀번호를 다시 바꾸기까지의 최소 일수로, 연속 변경으로 기록 제한을 피하는 것을 막습니다."
+      fr: "Jours pendant lesquels un nouveau mot de passe des comptes utilisateurs doit être gardé, pour qu’on ne contourne pas l’historique."
+      de: "Tage, die ein neues Passwort für Benutzerkonten behalten werden muss, damit der Verlauf nicht umgangen wird."
+      es: "Días que debe conservarse una nueva contraseña de las cuentas de usuario antes de cambiarla, para no eludir el historial."
+  user_min_pass_length:
+    group: identity
+    label:
+      zh-CN: "普通用户密码最短长度"
+      zh-TW: "一般使用者密碼最短長度"
+      en: "User minimum password length"
+      ja: "一般ユーザーのパスワードの最小文字数"
+      ko: "일반 사용자 비밀번호 최소 길이"
+      fr: "Utilisateurs : longueur minimale du mot de passe"
+      de: "Benutzer: Mindestlänge des Passworts"
+      es: "Usuarios: longitud mínima de la contraseña"
+    help:
+      zh-CN: "普通用户账号密码至少需要的字符数。"
+      zh-TW: "一般使用者帳號密碼至少需要的字元數。"
+      en: "Fewest characters a password for user accounts may have."
+      ja: "一般ユーザーのアカウントのパスワードに必要な最小の文字数です。"
+      ko: "일반 사용자 계정 비밀번호에 필요한 최소 글자 수입니다."
+      fr: "Nombre minimal de caractères d’un mot de passe des comptes utilisateurs."
+      de: "Mindestanzahl an Zeichen eines Passworts für Benutzerkonten."
+      es: "Número mínimo de caracteres de una contraseña de las cuentas de usuario."
+  user_password_history:
+    group: identity
+    advanced: true
+    label:
+      zh-CN: "普通用户密码历史记录数"
+      zh-TW: "一般使用者密碼歷史紀錄數"
+      en: "User password history"
+      ja: "一般ユーザーのパスワード履歴の数"
+      ko: "일반 사용자 비밀번호 기록 수"
+      fr: "Utilisateurs : historique des mots de passe"
+      de: "Benutzer: Passwortverlauf"
+      es: "Usuarios: historial de contraseñas"
+    help:
+      zh-CN: "普通用户账号修改密码时不能重复使用最近的多少个旧密码。"
+      zh-TW: "一般使用者帳號修改密碼時不能重複使用最近的多少個舊密碼。"
+      en: "How many recent passwords user accounts cannot reuse when changing it."
+      ja: "一般ユーザーのアカウントがパスワードを変更するとき、直近いくつのパスワードを再利用できないかです。"
+      ko: "일반 사용자 계정이 비밀번호를 바꿀 때 재사용할 수 없는 최근 비밀번호 수입니다."
+      fr: "Nombre de mots de passe récents que les titulaires des comptes utilisateurs ne peuvent pas réutiliser."
+      de: "Wie viele zuletzt genutzte Passwörter für Benutzerkonten nicht wiederverwendet werden dürfen."
+      es: "Cuántas contraseñas recientes no pueden reutilizarse en las cuentas de usuario."

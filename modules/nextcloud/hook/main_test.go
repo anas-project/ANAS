@@ -5,6 +5,7 @@ package main
 import (
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -61,6 +62,64 @@ func TestTrashbinPolicyAcceptsOverridesAndRejectsInvalidBoolean(t *testing.T) {
 	env["NEXTCLOUD_FILES_TRASH_DELETE"] = "no"
 	if _, err := calcNextcloud(env, "", &secretStore{values: map[string]string{}}); err == nil {
 		t.Fatal("invalid manual deletion boolean accepted")
+	}
+}
+
+func TestOIDCLogoutAppInstallStopsStartupOnFailure(t *testing.T) {
+	task, err := os.ReadFile("../nextcloud/root/usr/local/bin/task.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, oidc, ok := strings.Cut(string(task), "    install_and_enable_app user_oidc\n")
+	step, _, end := strings.Cut(oidc, "    if ! occ integrity:check-app user_oidc")
+	if !ok || !end {
+		t.Fatal("OIDC logout app installation step missing")
+	}
+	for _, failure := range []string{"none", "copy", "enable"} {
+		t.Run(failure, func(t *testing.T) {
+			command := `failure=$1
+su() { [ "$failure" != copy ]; }
+occ() { [ "$*" = "app:enable anas_oidc_logout" ] && [ "$failure" != enable ]; }
+` + step + "\nprintf 'ready\\n'\n"
+			output, err := exec.Command("bash", "-c", command, "logout-install", failure).CombinedOutput()
+			wantReady := failure == "none"
+			if (err == nil) != wantReady || strings.Contains(string(output), "ready\n") != wantReady {
+				t.Fatalf("failure=%s exit=%v output=%s", failure, err, output)
+			}
+		})
+	}
+}
+
+func TestPinnedAppCannotFallBackToLatest(t *testing.T) {
+	task, err := os.ReadFile("../nextcloud/root/usr/local/bin/task.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var functions []string
+	for _, name := range []string{"pinned_app_release", "valid_app_archive", "retry_install_app"} {
+		start := name + "() {"
+		_, body, ok := strings.Cut(string(task), start)
+		body, _, end := strings.Cut(body, "\n}")
+		if !ok || !end {
+			t.Fatalf("missing %s", name)
+		}
+		functions = append(functions, start+body+"\n}")
+	}
+	command := strings.Join(functions, "\n") + `
+set -eu
+install_app_from_store_mirror() { return 1; }
+install_app_once() { echo "fallback $1"; }
+sleep() { :; }
+if retry_install_app user_oidc; then exit 1; fi
+retry_install_app unpinned
+printf partial > "$1"
+read -r version checksum <<< "$(pinned_app_release user_oidc)"
+test "$version" = 8.11.0
+if valid_app_archive "$1" "$checksum"; then exit 1; fi
+`
+	output, err := exec.Command("bash", "-c", command, "app-pins", filepath.Join(t.TempDir(), "archive")).CombinedOutput()
+	if err != nil || strings.Contains(string(output), "fallback user_oidc") || !strings.Contains(string(output), "fallback unpinned") {
+		t.Fatalf("unexpected pinned-app fallback: %v\n%s", err, output)
 	}
 }
 
@@ -125,6 +184,16 @@ func TestNextcloudLocalizationUsesUpstreamCodes(t *testing.T) {
 	}
 	if got := env["NEXTCLOUD_LOCALE"]; got != "en_SG" {
 		t.Fatalf("locale = %q, want en_SG", got)
+	}
+	if got := env["NEXTCLOUD_PHONE_REGION"]; got != "SG" {
+		t.Fatalf("phone region = %q, want SG from the regional format", got)
+	}
+	explicit := map[string]string{"CONTAINER_PREFIX": "anas_", "NEXTCLOUD_DB_TYPE": "postgres", "DEFAULT_LOCALE": "zh-CN", "NEXTCLOUD_PHONE_REGION": "HK"}
+	if _, err := calcNextcloud(explicit, "", &secretStore{values: map[string]string{}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := explicit["NEXTCLOUD_PHONE_REGION"]; got != "HK" {
+		t.Fatalf("explicit phone region = %q, want HK", got)
 	}
 }
 
@@ -306,21 +375,17 @@ func TestNextcloudOIDCIsDefaultAndPreservesLDAPProvisioning(t *testing.T) {
 	}
 }
 
-func TestNextcloudRequestsWindowsNameID(t *testing.T) {
+func TestNextcloudTaskDisablesSAML(t *testing.T) {
 	task, err := os.ReadFile("../nextcloud/root/usr/local/bin/task.sh")
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := string(task)
-	want := "urn:oasis:names:tc:SAML:2.0:nameid-format:WindowsDomainQualifiedName"
-	if !strings.Contains(got, want) {
-		t.Fatalf("Nextcloud task does not request the supported NameID format %q", want)
+	if strings.Contains(got, "install_and_enable_app user_saml") || strings.Contains(got, "saml:config:set") {
+		t.Fatal("Nextcloud task still installs or configures SAML")
 	}
-	if strings.Contains(got, "urn:oasis:names:tc:SAML:1.1:nameid-format:WindowsDomainQualifiedName") {
-		t.Fatal("Nextcloud task still contains the unsupported SAML 1.1 Windows NameID format")
-	}
-	if !strings.Contains(got, `--saml-attribute-mapping-user_id_ldap_mapping="$SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE"`) {
-		t.Fatal("SAML login must resolve the anchor claim to the existing LDAP user")
+	if !strings.Contains(got, "occ app:disable user_saml") {
+		t.Fatal("Nextcloud task must disable user_saml left by a former SAML deployment")
 	}
 }
 

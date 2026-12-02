@@ -294,6 +294,7 @@ type casdoorLDAPSyncer struct {
 	memberships      directoryMembershipResolver
 	pendingLogouts   []pendingDirectoryLogout
 	pendingLoaded    bool
+	deliveryCursor   int
 	identityConflict string
 }
 
@@ -458,6 +459,9 @@ func (syncer *casdoorLDAPSyncer) sync(events []directoryEvent) error {
 	// Capture authorizations issued before the admission update completed.
 	// Persist this second snapshot before deleting any provider grant.
 	if err := syncer.prepareLogouts(requests); err != nil {
+		return err
+	}
+	if err := syncer.markLogoutsSynced(); err != nil {
 		return err
 	}
 	return syncer.revokePreparedLogouts()

@@ -43,6 +43,9 @@ sub tick {
         my $plan = $self->{adapter}->plan;
         for my $key (keys %$plan) {
             # Preserve failed notifications across directory re-enablement.
+            # Retry the captured security cutoff, even if the directory has
+            # changed again or delivery was offline for several reconciles.
+            next if exists($plan->{$key}->{policy_cutoff}) && $self->{pending}->{$key};
             $self->{pending}->{$key} = $plan->{$key};
         }
         $self->savePending;

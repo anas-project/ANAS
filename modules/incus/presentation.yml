@@ -1,0 +1,173 @@
+# Console names, help and settings layout for this Module's parameters
+# (CONSOLEUX-R-030). Every built-in parameter needs all eight languages.
+
+# Module name and one-line summary for the console (CONSOLEUX-R-060).
+module:
+  title:
+    zh-CN: "Incus 计算资源"
+    zh-TW: "Incus 運算資源"
+    en: "Incus compute"
+    ja: "Incus コンピュート"
+    ko: "Incus 컴퓨트"
+    fr: "Calcul Incus"
+    de: "Incus-Rechenressourcen"
+    es: "Cómputo Incus"
+  summary:
+    zh-CN: "为需要虚拟机或容器的 Module 分配受限的 Incus 项目和配额。"
+    zh-TW: "為需要虛擬機或容器的 Module 配置受限的 Incus 專案與配額。"
+    en: "Provides restricted Incus projects and quotas to Modules that need virtual machines or containers."
+    ja: "仮想マシンやコンテナを使う Module に、制限付きの Incus プロジェクトとクォータを割り当てます。"
+    ko: "가상 머신이나 컨테이너가 필요한 Module에 제한된 Incus 프로젝트와 할당량을 제공합니다."
+    fr: "Fournit des projets Incus restreints et des quotas aux Modules qui ont besoin de machines virtuelles ou de conteneurs."
+    de: "Stellt Modulen, die VMs oder Container brauchen, eingeschränkte Incus-Projekte und Kontingente bereit."
+    es: "Proporciona proyectos Incus restringidos y cuotas a los Modules que necesitan máquinas virtuales o contenedores."
+
+parameters:
+  admin_certificate_b64:
+    group: credentials
+    advanced: true
+    label:
+      zh-CN: "管理客户端证书"
+      zh-TW: "管理用戶端憑證"
+      en: "Administrative client certificate"
+      ja: "管理用クライアント証明書"
+      ko: "관리 클라이언트 인증서"
+      fr: "Certificat client d’administration"
+      de: "Administratives Client-Zertifikat"
+      es: "Certificado de cliente de administración"
+    help:
+      zh-CN: "仅用于创建项目和登记使用方证书的客户端证书（Base64），不会交给任何使用方。"
+      zh-TW: "僅用於建立專案與登記使用方憑證的用戶端憑證（Base64），不會交給任何使用方。"
+      en: "Client certificate (Base64) used only to create projects and register consumer certificates; never handed to a consumer."
+      ja: "プロジェクトの作成と利用側証明書の登録だけに使うクライアント証明書（Base64）です。利用側には渡しません。"
+      ko: "프로젝트 생성과 사용 측 인증서 등록에만 쓰는 클라이언트 인증서(Base64)로, 사용 측에 전달되지 않습니다."
+      fr: "Certificat client (Base64) servant uniquement à créer des projets et enregistrer les certificats des consommateurs ; jamais transmis à ceux-ci."
+      de: "Client-Zertifikat (Base64) nur zum Anlegen von Projekten und Registrieren von Verbraucher-Zertifikaten; wird nie weitergegeben."
+      es: "Certificado de cliente (Base64) usado solo para crear proyectos y registrar certificados de consumidores; nunca se les entrega."
+  admin_key_b64:
+    group: credentials
+    advanced: true
+    label:
+      zh-CN: "管理客户端私钥"
+      zh-TW: "管理用戶端私鑰"
+      en: "Administrative client key"
+      ja: "管理用クライアントの秘密鍵"
+      ko: "관리 클라이언트 개인 키"
+      fr: "Clé privée client d’administration"
+      de: "Privater Schlüssel des Admin-Clients"
+      es: "Clave privada del cliente de administración"
+    help:
+      zh-CN: "管理客户端证书对应的私钥（Base64）。"
+      zh-TW: "管理用戶端憑證對應的私鑰（Base64）。"
+      en: "Private key (Base64) for the administrative client certificate."
+      ja: "管理用クライアント証明書に対応する秘密鍵（Base64）です。"
+      ko: "관리 클라이언트 인증서에 대응하는 개인 키(Base64)입니다."
+      fr: "Clé privée (Base64) du certificat client d’administration."
+      de: "Privater Schlüssel (Base64) zum administrativen Client-Zertifikat."
+      es: "Clave privada (Base64) del certificado de cliente de administración."
+  endpoint:
+    group: integration
+    format: url
+    label:
+      zh-CN: "Incus 服务地址"
+      zh-TW: "Incus 服務位址"
+      en: "Incus endpoint"
+      ja: "Incus のエンドポイント"
+      ko: "Incus 엔드포인트"
+      fr: "Point d’accès Incus"
+      de: "Incus-Endpunkt"
+      es: "Punto de acceso de Incus"
+    help:
+      zh-CN: "Incus 守护进程的 HTTPS 地址；更换后所有租约都要在新地址上重新确认。"
+      zh-TW: "Incus 常駐程式的 HTTPS 位址；更換後所有租約都要在新位址上重新確認。"
+      en: "HTTPS address of the Incus daemon; after a change every lease is ensured again against the new one."
+      ja: "Incus デーモンの HTTPS アドレスです。変更するとすべてのリースが新しいアドレスで改めて確保されます。"
+      ko: "Incus 데몬의 HTTPS 주소입니다. 바꾸면 모든 임대가 새 주소에서 다시 확보됩니다."
+      fr: "Adresse HTTPS du démon Incus ; après changement, chaque bail est revérifié sur la nouvelle."
+      de: "HTTPS-Adresse des Incus-Dienstes; nach einer Änderung wird jeder Lease am neuen Ziel neu sichergestellt."
+      es: "Dirección HTTPS del servicio Incus; tras cambiarla, cada concesión se vuelve a asegurar contra la nueva."
+  image_architecture:
+    group: resources
+    advanced: true
+    label:
+      zh-CN: "镜像架构"
+      zh-TW: "映像檔架構"
+      en: "Image architecture"
+      ja: "イメージのアーキテクチャ"
+      ko: "이미지 아키텍처"
+      fr: "Architecture des images"
+      de: "Image-Architektur"
+      es: "Arquitectura de las imágenes"
+    help:
+      zh-CN: "目标 Incus 主机上实例镜像的 CPU 架构，必须明确指定。"
+      zh-TW: "目標 Incus 主機上執行個體映像檔的 CPU 架構，必須明確指定。"
+      en: "CPU architecture of instance images on the target Incus host; must be stated explicitly."
+      ja: "対象の Incus ホストで使うインスタンスイメージの CPU アーキテクチャです。明示的に指定する必要があります。"
+      ko: "대상 Incus 호스트의 인스턴스 이미지 CPU 아키텍처로, 명시적으로 지정해야 합니다."
+      fr: "Architecture CPU des images d’instance sur l’hôte Incus cible ; à préciser explicitement."
+      de: "CPU-Architektur der Instanz-Images auf dem Ziel-Incus-Host; muss ausdrücklich angegeben werden."
+      es: "Arquitectura de CPU de las imágenes en el host Incus de destino; debe indicarse explícitamente."
+  lan_extra_subnets:
+    group: access
+    format: list
+    advanced: true
+    label:
+      zh-CN: "额外局域网网段"
+      zh-TW: "額外區域網路網段"
+      en: "Extra LAN subnets"
+      ja: "追加の LAN サブネット"
+      ko: "추가 LAN 서브넷"
+      fr: "Sous-réseaux LAN supplémentaires"
+      de: "Zusätzliche LAN-Subnetze"
+      es: "Subredes LAN adicionales"
+    help:
+      zh-CN: "除宿主机默认网卡所在网段外，允许实例访问的其他局域网网段（CIDR）。"
+      zh-TW: "除主機預設網路介面所在網段外，允許執行個體存取的其他區域網路網段（CIDR）。"
+      en: "LAN subnets (CIDR) instances may reach besides the one on the host's default interface."
+      ja: "ホストの既定のインターフェースのサブネット以外に、インスタンスが接続できる LAN サブネット（CIDR）です。"
+      ko: "호스트 기본 인터페이스의 서브넷 외에 인스턴스가 접근할 수 있는 LAN 서브넷(CIDR)입니다."
+      fr: "Sous-réseaux LAN (CIDR) que les instances peuvent joindre en plus de celui de l’interface par défaut."
+      de: "LAN-Subnetze (CIDR), die Instanzen zusätzlich zum Subnetz der Standardschnittstelle erreichen dürfen."
+      es: "Subredes LAN (CIDR) que las instancias pueden alcanzar además de la de la interfaz predeterminada."
+  server_certificate_b64:
+    group: credentials
+    advanced: true
+    label:
+      zh-CN: "固定的服务器证书"
+      zh-TW: "固定的伺服器憑證"
+      en: "Pinned server certificate"
+      ja: "固定するサーバー証明書"
+      ko: "고정된 서버 인증서"
+      fr: "Certificat serveur épinglé"
+      de: "Fixiertes Serverzertifikat"
+      es: "Certificado de servidor fijado"
+    help:
+      zh-CN: "Incus 服务器证书（Base64）；不一致时直接拒绝连接，不会退回未验证的 TLS。"
+      zh-TW: "Incus 伺服器憑證（Base64）；不一致時直接拒絕連線，不會退回未驗證的 TLS。"
+      en: "Incus server certificate (Base64); a mismatch refuses the connection instead of falling back to unverified TLS."
+      ja: "Incus サーバー証明書（Base64）です。一致しない場合は接続を拒否し、検証なしの TLS には切り替えません。"
+      ko: "Incus 서버 인증서(Base64)입니다. 일치하지 않으면 연결을 거부하고 검증되지 않은 TLS로 바꾸지 않습니다."
+      fr: "Certificat du serveur Incus (Base64) ; en cas de différence la connexion est refusée, sans repli sur un TLS non vérifié."
+      de: "Incus-Serverzertifikat (Base64); bei Abweichung wird die Verbindung abgelehnt statt unverifiziertes TLS zu nutzen."
+      es: "Certificado del servidor Incus (Base64); si no coincide se rechaza la conexión en lugar de usar TLS sin verificar."
+  storage_pool:
+    group: storage
+    advanced: true
+    label:
+      zh-CN: "存储池"
+      zh-TW: "儲存池"
+      en: "Storage pool"
+      ja: "ストレージプール"
+      ko: "스토리지 풀"
+      fr: "Pool de stockage"
+      de: "Speicherpool"
+      es: "Grupo de almacenamiento"
+    help:
+      zh-CN: "存放租约实例根磁盘的 Incus 存储池；修改不会迁移已有实例。"
+      zh-TW: "存放租約執行個體根磁碟的 Incus 儲存池；修改不會遷移既有執行個體。"
+      en: "Incus storage pool for lease root disks; changing it does not move existing instances."
+      ja: "リースのインスタンスのルートディスクを置く Incus ストレージプールです。変更しても既存のインスタンスは移動しません。"
+      ko: "임대 인스턴스 루트 디스크를 두는 Incus 스토리지 풀입니다. 바꿔도 기존 인스턴스는 옮겨지지 않습니다."
+      fr: "Pool de stockage Incus des disques racine des baux ; le changer ne déplace pas les instances existantes."
+      de: "Incus-Speicherpool für die Root-Disks der Leases; eine Änderung verschiebt bestehende Instanzen nicht."
+      es: "Grupo de almacenamiento de Incus para los discos raíz de las concesiones; cambiarlo no mueve las instancias existentes."

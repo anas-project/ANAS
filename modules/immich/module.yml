@@ -12,9 +12,9 @@ category: app
 status: developing
 applications:
   - name: immich
-    display_name: {zh-CN: Immich, en: Immich}
+    display_name: {zh-CN: Immich, en: Immich, zh-TW: "Immich", ja: "Immich", ko: "Immich", fr: "Immich", de: "Immich", es: "Immich"}
     url_from: IMMICH_DOMAIN_FULL
-    summary: {zh-CN: 照片与视频图库, en: Photo and video library}
+    summary: {zh-CN: 照片与视频图库, en: Photo and video library, zh-TW: "照片與影片圖庫", ja: "写真と動画のライブラリ", ko: "사진 및 동영상 라이브러리", fr: "Photothèque et vidéothèque", de: "Foto- und Videobibliothek", es: "Biblioteca de fotos y vídeos"}
     description: {zh-CN: "照片上传、移动备份、相册与搜索。", en: "Photo uploads, mobile backup, albums, and search."}
     documentation_url: {zh-CN: https://docs.immich.app/, en: https://docs.immich.app/}
     icons:

@@ -33,6 +33,15 @@ def change(**overrides) -> dict:
 
 
 class NormalizeTest(unittest.TestCase):
+    def test_native_password_reset_publishes_only_attribute_name(self):
+        record = change(dn="CN=fixture," + PEOPLE, attributes={
+            "unicodePwd": {"actions": [{"action": "replace", "values": ["synthetic-password-value"]}]}
+        })
+        event = self.normalize(record)
+        self.assertEqual(event["op"], "Modify")
+        self.assertEqual(event["attributes"], ["unicodePwd"])
+        self.assertNotIn("synthetic-password-value", json.dumps(event))
+
     def test_mail_and_public_contact_changes_include_names_only(self):
         for attribute in ('primaryGroupID','proxyAddresses','pwdLastSet','telephoneNumber','department','anasMailboxID',
                           'anasMailState','anasMailConfigVersion','anasMailOperationState','anasMailOwnershipHistory'):

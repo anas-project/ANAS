@@ -1,0 +1,237 @@
+// TEST_CASES: GPD-T-022
+// Copy into the fixed upstream internal/protocol/bt package. This exercises
+// production Fetcher.isDone, the actual pinned torrent client and native
+// part-file storage; only the final storage commit is held by a test gate.
+package bt
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha1"
+	"encoding/binary"
+	"io"
+	"net"
+	"os"
+	"path/filepath"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/GopeedLab/gopeed/internal/fetcher"
+	"github.com/GopeedLab/gopeed/pkg/base"
+	"github.com/anacrolix/torrent"
+	"github.com/anacrolix/torrent/bencode"
+	"github.com/anacrolix/torrent/metainfo"
+	"github.com/anacrolix/torrent/storage"
+)
+
+type anasCompletionGate struct {
+	storage.ClientImpl
+	entered, release chan struct{}
+	once             sync.Once
+}
+
+type anasCompletionPiece struct {
+	storage.PieceImpl
+	gate *anasCompletionGate
+	last bool
+}
+
+func (g *anasCompletionGate) OpenTorrent(ctx context.Context, info *metainfo.Info, hash metainfo.Hash) (storage.TorrentImpl, error) {
+	v, err := g.ClientImpl.OpenTorrent(ctx, info, hash)
+	if err != nil {
+		return v, err
+	}
+	original := v.Piece
+	v.Piece = func(p metainfo.Piece) storage.PieceImpl {
+		return &anasCompletionPiece{original(p), g, p.Index() == info.NumPieces()-1}
+	}
+	return v, nil
+}
+
+func (p *anasCompletionPiece) MarkComplete() error {
+	if p.last {
+		p.gate.once.Do(func() { close(p.gate.entered) })
+		<-p.gate.release
+	}
+	return p.PieceImpl.MarkComplete()
+}
+
+func TestANASBTCompletionRequiresPromotedNativeFile(t *testing.T) {
+	const name = "verified-completion.bin"
+	const pieceSize = 256 << 10
+	data := make([]byte, 2*pieceSize)
+	for i := range data {
+		data[i] = byte(i*31 + i/997)
+	}
+	var hashes []byte
+	for offset := 0; offset < len(data); offset += pieceSize {
+		hash := sha1.Sum(data[offset : offset+pieceSize])
+		hashes = append(hashes, hash[:]...)
+	}
+	info, err := bencode.Marshal(map[string]any{"name": name, "length": len(data), "piece length": pieceSize, "pieces": hashes, "private": 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	peerDone := make(chan struct{})
+	var connectionsSeen, headerSeen, hashMatched, handshakeSeen, requestsSeen, payloadSent atomic.Uint64
+	serve := func(conn net.Conn) {
+		var err error
+		defer conn.Close()
+		connectionsSeen.Add(1)
+		_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
+		stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
+		defer stop()
+		h := make([]byte, 68)
+		if _, err = io.ReadFull(conn, h); err != nil || !bytes.Equal(h[:20], []byte("\x13BitTorrent protocol")) {
+			return
+		}
+		headerSeen.Add(1)
+		want := sha1.Sum(info)
+		if !bytes.Equal(h[28:48], want[:]) {
+			return
+		}
+		hashMatched.Add(1)
+		clear(h[20:28])
+		copy(h[48:], "-ANVC01-000000000000")
+		if _, err = conn.Write(h); err != nil {
+			return
+		}
+		handshakeSeen.Add(1)
+		send := func(kind byte, payload []byte) error {
+			v := make([]byte, 5+len(payload))
+			binary.BigEndian.PutUint32(v[:4], uint32(1+len(payload)))
+			v[4] = kind
+			copy(v[5:], payload)
+			_, err := io.Copy(conn, bytes.NewReader(v))
+			return err
+		}
+		if send(5, []byte{0xc0}) != nil || send(1, nil) != nil {
+			return
+		}
+		for {
+			var size [4]byte
+			if _, err = io.ReadFull(conn, size[:]); err != nil {
+				return
+			}
+			n := binary.BigEndian.Uint32(size[:])
+			if n > 65536 {
+				return
+			}
+			v := make([]byte, n)
+			if _, err = io.ReadFull(conn, v); err != nil {
+				return
+			}
+			if len(v) == 0 || v[0] != 6 {
+				continue
+			}
+			if len(v) != 13 || binary.BigEndian.Uint32(v[1:5]) >= 2 {
+				return
+			}
+			piece := uint64(binary.BigEndian.Uint32(v[1:5]))
+			begin, length := uint64(binary.BigEndian.Uint32(v[5:9])), uint64(binary.BigEndian.Uint32(v[9:13]))
+			if length == 0 || length > 16384 || begin+length > pieceSize {
+				return
+			}
+			offset := piece*pieceSize + begin
+			requestsSeen.Add(1)
+			if send(7, append(append([]byte{}, v[1:9]...), data[offset:offset+length]...)) != nil {
+				return
+			}
+			payloadSent.Add(length)
+		}
+	}
+	go func() {
+		defer close(peerDone)
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			serve(conn)
+		}
+	}()
+	t.Cleanup(func() { cancel(); _ = listener.Close(); <-peerDone })
+	dir := t.TempDir()
+	cfg := torrent.NewDefaultClientConfig()
+	cfg.DataDir, cfg.ListenPort = dir, 0
+	cfg.ListenHost = func(string) string { return "127.0.0.1" }
+	cfg.NoDHT, cfg.DisableTrackers, cfg.DisablePEX, cfg.NoDefaultPortForwarding = true, true, true, true
+	cfg.DisableUTP, cfg.DisableIPv6, cfg.DisableWebtorrent, cfg.DisableWebseeds = true, true, true, true
+	cfg.Seed = true
+	client, err := torrent.NewClient(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	native := storage.NewFileOpts(storage.NewFileClientOpts{ClientBaseDir: dir, TorrentDirMaker: func(string, *metainfo.Info, metainfo.Hash) string { return dir }})
+	defer func() { client.Close(); native.Close() }()
+	gate := &anasCompletionGate{ClientImpl: native, entered: make(chan struct{}), release: make(chan struct{})}
+	var release sync.Once
+	defer release.Do(func() { close(gate.release) })
+	spec, err := torrent.TorrentSpecFromMetaInfoErr(&metainfo.MetaInfo{InfoBytes: info})
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec.Storage = gate
+	task, _, err := client.AddTorrentSpec(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	task.DownloadAll()
+	address, err := net.ResolveTCPAddr("tcp", listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	peersAdded := task.AddPeers([]torrent.PeerInfo{{Addr: address}})
+	select {
+	case <-gate.entered:
+	case <-ctx.Done():
+		t.Fatalf("native storage commit gate not reached: peers=%d connections=%d header=%d hash=%d handshake=%d requests=%d sent=%d received=%d", peersAdded, connectionsSeen.Load(), headerSeen.Load(), hashMatched.Load(), handshakeSeen.Load(), requestsSeen.Load(), payloadSent.Load(), task.BytesCompleted())
+	}
+	f := &Fetcher{torrent: task, meta: &fetcher.FetcherMeta{Opts: &base.Options{SelectFiles: []int{0}}}}
+	for task.BytesCompleted() != int64(len(data)) && ctx.Err() == nil {
+		time.Sleep(time.Millisecond)
+	}
+	if task.BytesCompleted() != int64(len(data)) {
+		t.Fatal("not all native payload bytes were received")
+	}
+	_, partErr := os.Stat(filepath.Join(dir, name) + ".part")
+	_, finalErr := os.Stat(filepath.Join(dir, name))
+	if partErr != nil || !os.IsNotExist(finalErr) {
+		t.Fatal("native part promotion was not held")
+	}
+	if f.isDone() {
+		t.Error("uncommitted part file was published as a completed download")
+	}
+	release.Do(func() { close(gate.release) })
+	committed := func() bool {
+		for index := 0; index < task.NumPieces(); index++ {
+			state := task.PieceState(index)
+			if !state.Ok || !state.Complete || state.Marking || state.Hashing || state.QueuedForHash {
+				return false
+			}
+		}
+		return true
+	}
+	for !committed() {
+		if ctx.Err() != nil {
+			t.Fatal("native completion did not finish after release")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	if !f.isDone() {
+		t.Fatal("verified and promoted file was not completed")
+	}
+	got, err := os.ReadFile(filepath.Join(dir, name))
+	if err != nil || !bytes.Equal(got, data) {
+		t.Fatal("native promoted content differs")
+	}
+}

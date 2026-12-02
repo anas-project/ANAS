@@ -56,7 +56,7 @@ backend directory provisioning and are not a browser-login or outage fallback.
 | `meshcentral.db_name` | string | — | `meshcentral` | `static` | `MESHCENTRAL_DB_NAME` | no | no | no | no: `migrate-meshcentral-database` | `data_migrate` | The database name is materialized when the database is initialized. |
 | `meshcentral.db_type` | enum (`auto`, `postgres`, `mariadb`) | — | `auto` | `static` | `MESHCENTRAL_DB_TYPE` | no | no | no | no: `migrate-meshcentral-database` | `data_migrate` | Changing the selected database does not migrate existing MeshCentral data. |
 | `meshcentral.domain_prefix` | string | — | `meshcentral` | `static` | `MESHCENTRAL_DOMAIN_PREFIX` | no | no | no | yes | `container_recreate` | No specialized reconciler is declared; recreate the affected container to apply rendered configuration. |
-| `meshcentral.iam_protocol` | enum (`auto`, `oidc`, `saml`) | — | `auto` | `static` | `MESHCENTRAL_IAM_PROTOCOL` | no | no | no | yes | `container_recreate` | The OIDC client registration and generated runtime configuration must be reconciled together. |
+| `meshcentral.iam_protocol` | enum (`auto`, `oidc`) | — | `auto` | `static` | `MESHCENTRAL_IAM_PROTOCOL` | no | no | no | yes | `container_recreate` | The OIDC client registration and generated runtime configuration must be reconciled together. |
 | `meshcentral.mps_port` | int | `1..65535` | `4433` | `static` | `MESHCENTRAL_MPS_PORT` | no | no | no | yes | `container_recreate` | No specialized reconciler is declared; recreate the affected container to apply rendered configuration. |
 
 `module.yml` is authoritative for the parameter inventory. The CLI combines defaults, types, required flags, environment mapping, sensitivity, and change executors. Technical docs must not invent additional settable parameters.
@@ -219,3 +219,16 @@ the target URL. Native IAM display limitations and end-to-end acceptance are tra
 ### Application icon provenance
 
 `applications.icons.source` declares the 512px PNG. `assets/icon-source.json` records the official URL, original digest, redraw status and generation inputs; original artwork is retained alongside it. `node scripts/application-themes.mjs --check` verifies provenance and the original/minimal packages. Use `--render` after changing vector artwork; runtime code never loads SVG or downloads remote images. The global theme uses the shared catalog; personal themes affect the portal only.
+
+
+## Current OIDC logout fix candidate
+
+Upstream 1.2.4 changes the shared logout endpoint with each login's TokenSet and logs that URL and the complete configuration. This can mix session hints and expose tokens or client secrets in logs. `protect-oidc-logout.js` retains the discovered endpoint and removes these sensitive log paths. Source drift or repeated patching fails the build. The patch, syntax and fail-closed checks passed against the npm integrity-verified 1.2.4 source.
+
+The candidate patches native OIDC login, decrypted-cookie checks, control and relay WebSockets. `oidc-session.js` retains native `user/<domain>/~oidc:<anchor>` identities and session random value `x`, without name/email fallback. Ordinary notifications revoke the exact sid; policy events retain the original cutoff and acknowledge only after affected connections close. `oidc-state.js` atomically stores hashed references and fails closed on corruption, replacement or write failure. Unknown legacy cookies require fresh login. Policy cutoffs also invalidate older native sharing capabilities.
+
+`/anas-oidc/backchannel-logout` uses the new pinned dependency `jose 6.2.4` for RS256/ES256 signatures, exact issuer/client, token lifetime, jti, events and negotiated CAEP subject binding. It reuses discovery's HTTPS JWKS in the existing process. `/logout` durably revokes the local session before using the cached IAM endpoint; `/anas-oidc/logout-callback` binds single-use state to both the signed anonymous native cookie and a Secure/HttpOnly/Lax browser cookie for 300 seconds. A newer authenticated session is preserved with a 409 response.
+
+Public native cookies require Secure, the exact Traefik address configures both TLS offload and trustedProxy, and native sessions last two hours. The loopback-only `/anas-oidc/health` checks initialization and private state without creating a login cookie. `NODE_EXTRA_CA_CERTS` adds the internal CA while retaining system trust.
+
+Function-level tests cover real RSA/EC signatures, private state and restart, old cookies/relays, connection termination, browser-bound state and storage failures. Patching the complete pinned npm source and syntax-checking all five modified JS files passed. Formal image builds, native cookies/device relays with both providers and architecture acceptance remain pending. Run `bash test-env/scripts/meshcentral-oidc-revocation-unit.sh`; it installs the pinned JOSE dependency in a temporary directory and runs the relevant Node/Hook tests.

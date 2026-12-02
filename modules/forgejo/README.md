@@ -201,7 +201,7 @@ Actions controller 的状态在 Docker named volume `forgejo_actions_state` 里�
 ## 当前限制
 
 - 状态为 `developing`，仅支持 PostgreSQL。amd64 正式部署、两种 IAM 浏览器和普通备份恢复已通过；
-  本轮按用户确认的 amd64 范围结算，ARM64 验收延期；其余既定门禁的当前结果见[实施计划](dev-docs/plans/forgejo-module.md)。
+  本轮按用户确认的 amd64 范围结算，ARM64 验收延期；其余既定门禁的当前结果见[实施计划](dev-docs/plans/archived/forgejo-module.md)。
 - SMTP、S3/object storage 和外部搜索尚未自动配置。Actions controller/Runner image 资产已接入，但
   amd64 Incus 两档核心生命周期和双栈出网已通过；容器 Runner 五场景工作流、
   10分钟等待回收及30分钟空闲门禁已有通过基线。真实构建发现工作流引擎路径错误，
@@ -215,7 +215,7 @@ Actions controller 的状态在 Docker named volume `forgejo_actions_state` 里�
 选型与范围依据见[自托管开源 Git 服务研究](../../docs/research/self-hosted-open-source-git-services-research.md)，
 当前实现见[技术文档](docs/technical.md)，设计决策与剩余工作分别见
 [Forgejo Module 设计](../../docs/architecture/forgejo-module-design.md)和
-[实施计划](dev-docs/plans/forgejo-module.md)。
+[实施计划](dev-docs/plans/archived/forgejo-module.md)。
 
 <!-- generated:localization:start -->
 ## 时区与语言 / Timezone and language

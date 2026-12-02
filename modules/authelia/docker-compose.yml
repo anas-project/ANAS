@@ -1,0 +1,35 @@
+services:
+  anas_authelia:
+    container_name: ${CONTAINER_PREFIX}authelia
+    build:
+      context: ./authelia
+      network: ${DOCKER_BUILD_NETWORK:-default}
+    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-authelia:4.39.28-r1
+    entrypoint: ["/app/authelia"]
+    command: ["--config", "/config/configuration.yml"]
+    restart: unless-stopped
+    dns:
+      - ${LOCAL_DNS_SERVER}
+    environment:
+      TZ: ${TZ}
+    volumes:
+      - "${ANAS_MODULE_RUNTIME_STATE_PATH}/config:/config:ro"
+      - "${ANAS_TLS_CERTS_DIR}/${ANAS_TLS_TRUST_BUNDLE_NAME}:/trust/anas.pem:ro"
+      - "${DATA_PATH}/authelia:/data"
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      - "anas.authelia.config=${AUTHELIA_CONFIG_DIGEST}"
+      - "traefik.enable=true"
+      - "anas.traefik.instance=${NETWORK_PREFIX}traefik"
+      - "anas.client-ip.mode=application"
+      - "traefik.http.routers.authelia.entrypoints=https"
+      - "traefik.http.routers.authelia.rule=Host(`${AUTHELIA_DOMAIN}`)"
+      - "traefik.http.routers.authelia.tls=true"
+      - "traefik.http.services.authelia.loadbalancer.server.port=9091"
+    networks:
+      - traefik
+networks:
+  traefik:
+    name: ${NETWORK_PREFIX}traefik
+    external: true

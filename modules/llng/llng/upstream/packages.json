@@ -1,0 +1,67 @@
+{
+  "repository": "https://lemonldap-ng.org/deb",
+  "packages": [
+    {
+      "Package": "lemonldap-ng",
+      "Version": "2.23.4-1",
+      "Architecture": "all",
+      "Filename": "pool/main/l/lemonldap-ng/lemonldap-ng_2.23.4-1_all.deb",
+      "SHA256": "670ec91c37ea17a414230e3094907c6c081cf61e500abff8f0919d2a178d943b"
+    },
+    {
+      "Package": "lemonldap-ng-doc",
+      "Version": "2.23.4-1",
+      "Architecture": "all",
+      "Filename": "pool/main/l/lemonldap-ng/lemonldap-ng-doc_2.23.4-1_all.deb",
+      "SHA256": "4c7b31609e3c11fea3e50c78ba7106b208ce7dae13b745f680bf88a6586ed010"
+    },
+    {
+      "Package": "lemonldap-ng-fastcgi-server",
+      "Version": "2.23.4-1",
+      "Architecture": "all",
+      "Filename": "pool/main/l/lemonldap-ng/lemonldap-ng-fastcgi-server_2.23.4-1_all.deb",
+      "SHA256": "85101b81d0af0ecf754a395711a4bc4f059a8a93342af0f29449eb21ed8306dc"
+    },
+    {
+      "Package": "lemonldap-ng-handler",
+      "Version": "2.23.4-1",
+      "Architecture": "all",
+      "Filename": "pool/main/l/lemonldap-ng/lemonldap-ng-handler_2.23.4-1_all.deb",
+      "SHA256": "03ac8a3aa0e37da79eb6c351861d008f38edaa1fcbdfcd7a7bd5239bf0f97e8b"
+    },
+    {
+      "Package": "liblemonldap-ng-common-perl",
+      "Version": "2.23.4-1",
+      "Architecture": "all",
+      "Filename": "pool/main/l/lemonldap-ng/liblemonldap-ng-common-perl_2.23.4-1_all.deb",
+      "SHA256": "4ef84b63e8e0775d4fb7da26e9475938e146378137a9378e0f6b4f2b7e968fa9"
+    },
+    {
+      "Package": "liblemonldap-ng-handler-perl",
+      "Version": "2.23.4-1",
+      "Architecture": "all",
+      "Filename": "pool/main/l/lemonldap-ng/liblemonldap-ng-handler-perl_2.23.4-1_all.deb",
+      "SHA256": "1a238cc0a97374e5eba076f2826e05ef88190737af48e6dfc70bb881963a8bbc"
+    },
+    {
+      "Package": "liblemonldap-ng-manager-perl",
+      "Version": "2.23.4-1",
+      "Architecture": "all",
+      "Filename": "pool/main/l/lemonldap-ng/liblemonldap-ng-manager-perl_2.23.4-1_all.deb",
+      "SHA256": "34345940ab405ec8aa8df4cb0753975c9996c826a53e4bbd20d73e08482c2134"
+    },
+    {
+      "Package": "liblemonldap-ng-portal-perl",
+      "Version": "2.23.4-1",
+      "Architecture": "all",
+      "Filename": "pool/main/l/lemonldap-ng/liblemonldap-ng-portal-perl_2.23.4-1_all.deb",
+      "SHA256": "58c6630d594f8e08ee02d304b61911e9feafee0315409131f393fad46e6d9434"
+    }
+  ],
+  "release_sha256": "75d0a008189818e0902995bb28db6d7fbba9d00c74866831533a1e41f06aa97e",
+  "index": "dists/2.0/main/binary-amd64/Packages.gz",
+  "index_sha256": "892461f5ba8396d46e00aa83a1a80205198b971db8965bfca703928ce6cebd75",
+  "key_url": "https://lemonldap-ng.org/lemonldap-debian-packages-pub.gpg",
+  "key_sha256": "e8ad03ff45cb87bd53e7872cf26d6de739f58dc715e0efac46485068413d7d94",
+  "signer_fingerprint": "986D22DD43D558F8144B14DA376D233B5AEB361B"
+}

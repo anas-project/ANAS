@@ -28,6 +28,7 @@ services:
       # A directory, not a single file: the entrypoint writes the certificate
       # store and any declared host-network routes as separate documents.
       - --providers.file.directory=/run/anas
+      - --providers.file.watch=true
       # Keep a deployment-wide source of client-address evidence even for
       # applications that do not consume forwarded headers themselves.
       - --accesslog=true

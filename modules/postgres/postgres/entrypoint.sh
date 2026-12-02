@@ -35,7 +35,8 @@ cleanup() {
 trap cleanup EXIT
 docker_temp_server_start "$@" -c "hba_file=$private_dir/pg_hba.conf" -c "unix_socket_directories=$private_dir" -c password_encryption=scram-sha-256
 PGHOST="$private_dir" PGUSER="$POSTGRES_USER" psql -X --dbname postgres --set=ON_ERROR_STOP=1 \
-    --set=admin_user="$POSTGRES_USER" --set=admin_password="$POSTGRES_PASSWORD" >/dev/null <<'SQL'
+    --set=admin_user="$POSTGRES_USER" >/dev/null <<'SQL'
+\getenv admin_password POSTGRES_PASSWORD
 SET log_statement = 'none';
 SET log_min_error_statement = 'panic';
 SELECT format('ALTER ROLE %I PASSWORD %L', :'admin_user', :'admin_password') \gexec

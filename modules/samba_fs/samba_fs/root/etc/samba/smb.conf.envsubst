@@ -36,7 +36,7 @@
   preferred master = no
   host msdfs = yes
 
-  vfs objects = acl_xattr ${GLOBAL_RECYCLE}
+  vfs objects = ${GLOBAL_BTRFS} acl_xattr ${GLOBAL_RECYCLE}
   map acl inherit = Yes
 
   usershare allow guests = No
@@ -60,12 +60,17 @@
 
 [Home]
   comment = "User's personal files"
-  path = /userdata/Home/%U
+  # The native connect hook replaces this non-user path ONLY after verifying
+  # the original authenticated SID/name/UID with the common Home provider.
+  path = /userdata/Home
+  vfs objects = anas_home ${GLOBAL_BTRFS} acl_xattr ${GLOBAL_RECYCLE}
   guest ok = No
   read only = No
   browseable = Yes
-  valid users = %U
-  root preexec = /usr/local/bin/samba_create_user_dir.sh /userdata/Home %U
+  # Do not elevate domain administrators or override the verified Unix token.
+  admin users =
+  force user =
+  force group =
 
 [${SHARE_DIR_NAME}]
   comment = "User shares"

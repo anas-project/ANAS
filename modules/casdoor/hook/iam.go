@@ -85,7 +85,7 @@ func renderInitData(e map[string]string) (string, error) {
 	applications := []any{map[string]any{
 		"owner": "admin", "name": "app-built-in", "displayName": "Casdoor",
 		"organization": "built-in", "cert": "anas-signing", "enablePassword": true,
-		"pageHtml": "",
+		"pageHtml":     "",
 		"enableSignUp": false, "clientId": e["CASDOOR_PORTAL_CLIENT_ID"],
 		"clientSecret": e["CASDOOR_PORTAL_CLIENT_SECRET"], "tokenFormat": "JWT",
 		"grantTypes":    []string{"authorization_code", "refresh_token"},
@@ -386,6 +386,7 @@ func ldapCustomAttributes(e map[string]string) map[string]string {
 	result := map[string]string{
 		e["SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE"]: e["SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE"],
 		"distinguishedName":                     "distinguishedName",
+		"pwdLastSet":                            "pwdLastSet",
 	}
 	for _, app := range append(splitCSV(e["ANAS_IDENTITY_OIDC_CLIENTS"]), splitCSV(e["ANAS_IDENTITY_SAML_CLIENTS"])...) {
 		prefix := iamClientPrefix + envName(app) + "__"

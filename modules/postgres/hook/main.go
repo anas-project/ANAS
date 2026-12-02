@@ -25,12 +25,13 @@ func supportedABI(v string) bool {
 }
 
 type hookRequest struct {
-	ABI     string            `json:"abi"`
-	Phase   string            `json:"phase"`
-	Module  string            `json:"module"`
-	Workdir string            `json:"workdir"`
-	Env     map[string]string `json:"env"`
-	Secrets map[string]string `json:"secrets"`
+	ABI        string               `json:"abi"`
+	Phase      string               `json:"phase"`
+	Module     string               `json:"module"`
+	Workdir    string               `json:"workdir"`
+	Env        map[string]string    `json:"env"`
+	Secrets    map[string]string    `json:"secrets"`
+	Credential *credentialOperation `json:"credential,omitempty"`
 }
 
 type hookResponse struct {
@@ -39,6 +40,7 @@ type hookResponse struct {
 	Files           map[string]string `json:"files,omitempty"`
 	DisableServices []string          `json:"disable_services,omitempty"`
 	DockerCopies    []dockerCopy      `json:"docker_copies,omitempty"`
+	Credential      *credentialResult `json:"credential,omitempty"`
 }
 
 type dockerCopy struct {
@@ -96,6 +98,13 @@ func fail(err error) {
 	os.Exit(1)
 }
 func handle(req hookRequest) (hookResponse, error) {
+	if req.Module == "postgres" && (req.Phase == "credential_probe" || req.Phase == "credential_reconcile" || req.Phase == "credential_verify") {
+		result, err := handleCredential(req)
+		if err != nil {
+			return hookResponse{}, err
+		}
+		return hookResponse{Credential: &result}, nil
+	}
 	env := cloneMap(req.Env)
 	secrets := &secretStore{values: cloneMap(req.Secrets)}
 	switch req.Phase {

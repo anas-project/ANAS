@@ -6,6 +6,9 @@
 	realm = ${SAMBA_DC_REALM}
 	server role = active directory domain controller
 	workgroup = ${SAMBA_DC_WORKGROUP}
+	# Password resets must reject the previous password immediately, including
+	# LDAP simple binds used by IAM. Samba otherwise permits it for 60 minutes.
+	old password allowed period = 0
 
 	# server services = rpc, nbt, wrepl, ldap, cldap, kdc, drepl, ntp_signd, kcc, dnsupdate, winbindd
 	# server services = -dns, -winbindd, -s3fs

@@ -3,9 +3,9 @@
 提供 OIDC 与 SAML 的 IAM Provider，并通过 LDAPS 从 Samba AD 导入目录用户。
 
 > [!NOTE]
-> 当前生命周期为 `release`。r10 的正式双架构构建、OIDC 目录事件撤权、真实 Nextcloud
+> 当前生命周期为 `developing`；本轮撤权修复等待完整验收。r10 的正式双架构构建、OIDC 目录事件撤权、真实 Nextcloud
 > anchor UID/改名/文件归属、备份恢复、凭据轮换和生命周期验收已通过，见
-> [2026-10-06 发布验收](dev-docs/plans/archived/casdoor-iam.md)。
+> [2026-10-06 发布验收](dev-docs/plans/casdoor-iam.md)。
 > OIDC 为主要支持协议；SAML 应用会话注销列为待实现，不作为当前 OIDC 发布阻塞项。
 > Netbird 因将 `sub` 投影到普通用户 API URL 而被拒绝注册。
 
@@ -158,7 +158,7 @@ anas status -w /srv/anas
 实现、安全边界与测试入口见[技术文档](docs/technical.md)。
 发布要求、未完成项和 E2E 证据分别见
 [Casdoor IAM Provider 集成要求](dev-docs/requirements/casdoor-iam.md)与
-[Casdoor IAM Provider 实施计划](dev-docs/plans/archived/casdoor-iam.md)。
+[Casdoor IAM Provider 实施计划](dev-docs/plans/casdoor-iam.md)。
 
 <!-- generated:localization:start -->
 ## 时区与语言 / Timezone and language

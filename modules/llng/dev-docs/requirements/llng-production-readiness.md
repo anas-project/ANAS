@@ -2,7 +2,7 @@
 doc_type: requirement
 status: current
 created: 2026-10-23
-updated: 2026-10-23
+updated: 2026-11-03
 ---
 
 # LLNG 上线要求
@@ -22,6 +22,10 @@ IAM Consumer 集成，不进行当前生产 IAM 切换。遵循根 IAM、目录�
 不能吞掉已经配置接收端的真实通知失败。已接受的限制不得阻塞其他应用的事件确认。
 SAML 改为后续执行，尚未执行项继续保留。
 
+2026-11-02 用户确认：本轮应用侧按 OIDC 接入，不新增应用侧 SAML 适配；IAM 必须具备并验证 SAML 提供能力。LLNG-READY-R-006 本轮验证固定配置的 SAML metadata、签名与永久 anchor/准入/角色协议语义，应用侧 SAML 接入与 SLO 完整矩阵后置，不计为已实现或已验收。OIDC 的其他既定安全与 Consumer 判据不豁免。
+
+2026-11-03 用户确认首批覆盖全部现有 OIDC Consumer，继续补齐各应用撤权与会话适配，接受涉及多个上游应用及回归的高复杂度。不得缩为 user_portal、Nextcloud、Vikunja 子集；Vikunja 的既有明确例外保持原边界，其他应用不继承该例外。
+
 ## 需求矩阵
 
 | ID | 要求 | 验证方式 |
@@ -31,9 +35,9 @@ SAML 改为后续执行，尚未执行项继续保留。
 | LLNG-READY-R-003 | 禁用、删除、锁定和应用/管理员组撤销须阻止新准入，并按目录订阅边界撤销受影响的现有 SSO 与应用会话；使用真实旧 cookie 验证且未受影响用户保持有效；按 OIDC/SAML 实际协议能力记录结果；Vikunja 仅按上述明确例外记录应用旧会话限制 | 单元 + e2e |
 | LLNG-READY-R-004 | 原生 Passkey 支持登记、首因素登录、删除及备用认证器；强制改密和自然到期仍可登录，目录禁用/锁定/删除拒绝；用户改名保持稳定身份及既有凭据，丢失设备后的撤销和重新登记边界明确 | 单元 + e2e |
 | LLNG-READY-R-005 | user_portal 可绑定 LLNG，使用公开客户端 S256 PKCE、精确 issuer、state/nonce、签名 auth_time 和真实近期认证；账户/应用准入与目录状态检查、本人资料/改密/委派管理和联合退出保持现有安全边界 | 单元 + e2e |
-| LLNG-READY-R-006 | SAML NameID 使用永久目录 anchor，缺失时拒绝；实际 SP 验证签名、改名不换号、直接/嵌套/APP_all/Admins 准入和角色及双向退出，浏览器参与的限制明确 | 单元 + e2e |
+| LLNG-READY-R-006 | IAM 的 SAML 提供能力须验证 metadata、签名、NameID 永久目录 anchor（缺失拒绝）、改名不换号、直接/嵌套/APP_all/Admins 准入和角色；本轮不新增应用侧 SAML 适配，应用/SP 的 SAML 接入与双向退出后置并明确未验收 | 单元 + e2e |
 | LLNG-READY-R-007 | 通过原生配置、CSS/模板扩展接入现有 ANAS 品牌、主题资产及明暗偏好；中英文、窄屏、密码/Passkey/改密流程可用，保留原生表单 token 和回跳行为 | 单元 + e2e |
 | LLNG-READY-R-008 | 在空隔离环境恢复配置、数据库、签名密钥和 Passkey 数据后，身份与凭据继续有效；验证适用凭据/签名密钥轮换及失败边界；不增加独立恢复管理员 | e2e |
 | LLNG-READY-R-009 | 在同一主机、目录与数据库基线比较 Casdoor 和 LLNG 的空闲与同负载 CPU/内存/耗时，计入必需辅助进程并记录容器限制、worker 数、版本与共享负载；区分实测与容量建议 | e2e（实机测量） |
-| LLNG-READY-R-010 | 对当前声明支持的 Provider × Consumer × 协议矩阵验证稳定身份、准入/撤权、管理员角色及真实会话登出；适用条目全部通过前保持 developing，完整记录失败、阻塞或未执行项，不以单一应用代替全矩阵；Vikunja 后台强制退出标为用户已接受的限制而非通过 | e2e |
+| LLNG-READY-R-010 | 对本轮 OIDC Provider × Consumer 矩阵验证稳定身份、准入/撤权、管理员角色及真实会话登出；适用条目全部通过前保持 developing，完整记录失败、阻塞或未执行项，不以单一应用代替全矩阵；应用侧 SAML 矩阵后置，不阻塞本轮 OIDC 发布；Vikunja 后台强制退出标为用户已接受的限制而非通过 | e2e |
 

@@ -6,6 +6,7 @@ use JSON qw(from_json);
 use Digest::SHA qw(sha256_hex);
 use Lemonldap::NG::Portal::Main::Constants qw(PE_OK PE_ERROR);
 use Lemonldap::NG::Portal::Plugins::AnasDirectory;
+use Anas::LLNG::PolicyRecipients;
 extends 'Lemonldap::NG::Portal::Lib::OIDCPlugin';
 
 # Native extension points: no replacement of upstream authentication or token
@@ -29,9 +30,7 @@ sub init {
     return 0 unless $self->SUPER::init;
     if ($self->conf->{customPluginsParams}->{anasAccountClients}) {
         my $policies = eval {
-            open my $fh, '<', '/opt/anas/account-policies.json' or die 'account policies unavailable';
-            local $/;
-            from_json(<$fh>);
+            from_json($self->conf->{customPluginsParams}->{anasAccountPolicies} // '');
         };
         unless (!$@ && ref($policies) eq 'ARRAY') {
             $self->logger->error('ANAS account policies unavailable');
@@ -196,7 +195,25 @@ sub checkAuthorization {
     # The credential just verified in this request satisfies prompt=login.
     # Letting the issuer evaluate it again could loop on a slow directory call.
     delete $request->{prompt} if $reauth{$client};
-    return $self->checkDirectory($req);
+    my $status = $self->checkDirectory($req);
+    return $status unless $status == PE_OK;
+    my %policy = map {$_ => 1} grep {length}
+        split /,/, ($self->conf->{customPluginsParams}->{anasPolicyClients} // '');
+    if ($policy{$client}) {
+        my $ok = eval {
+            my $state = Anas::LLNG::PolicyRecipients->state($self->p, $self->directory,
+                $rp, $req->sessionInfo, $self->conf->{customPluginsParams}->{anasAdminGroup}, $req);
+            die "policy admission denied\n" unless $state->{allowed};
+            Anas::LLNG::PolicyRecipients->new->register(
+                $req->sessionInfo->{anasIdentityAnchor}, $client, $state);
+            1;
+        };
+        unless ($ok) {
+            $self->logger->error('ANAS policy recipient registration failed');
+            return PE_ERROR;
+        }
+    }
+    return PE_OK;
 }
 
 1;

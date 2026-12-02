@@ -1,0 +1,66 @@
+# Console names, help and settings layout for this Module's parameters
+# (CONSOLEUX-R-030). Every built-in parameter needs all eight languages.
+
+# Module name and one-line summary for the console (CONSOLEUX-R-060).
+module:
+  title:
+    zh-CN: "证书签发（Lego）"
+    zh-TW: "憑證簽發（Lego）"
+    en: "Certificates (Lego)"
+    ja: "証明書の発行（Lego）"
+    ko: "인증서 발급(Lego)"
+    fr: "Certificats (Lego)"
+    de: "Zertifikate (Lego)"
+    es: "Certificados (Lego)"
+  summary:
+    zh-CN: "通过 ACME 签发并续期通配证书，供所有网页服务使用。"
+    zh-TW: "透過 ACME 簽發並續期萬用憑證，供所有網頁服務使用。"
+    en: "Issues and renews wildcard certificates through ACME for every web service."
+    ja: "ACME でワイルドカード証明書を発行・更新し、すべての Web サービスで使います。"
+    ko: "ACME로 와일드카드 인증서를 발급·갱신해 모든 웹 서비스에 사용합니다."
+    fr: "Délivre et renouvelle des certificats joker via ACME pour tous les services web."
+    de: "Stellt Platzhalterzertifikate per ACME aus und erneuert sie für alle Webdienste."
+    es: "Emite y renueva certificados comodín mediante ACME para todos los servicios web."
+
+parameters:
+  dns_provider:
+    group: integration
+    label:
+      zh-CN: "DNS 服务商"
+      zh-TW: "DNS 服務商"
+      en: "DNS provider"
+      ja: "DNS プロバイダー"
+      ko: "DNS 제공업체"
+      fr: "Fournisseur DNS"
+      de: "DNS-Anbieter"
+      es: "Proveedor de DNS"
+    help:
+      zh-CN: "托管域名解析的服务商，例如 cloudflare 或 alidns；需要同时提供该服务商的 API 凭据。"
+      zh-TW: "託管網域解析的服務商，例如 cloudflare 或 alidns；需同時提供該服務商的 API 憑據。"
+      en: "Provider hosting the domain's DNS, such as cloudflare or alidns; its API credential is needed as well."
+      ja: "ドメインの DNS をホストする事業者（例：cloudflare、alidns）です。その API 資格情報も必要です。"
+      ko: "도메인 DNS를 호스팅하는 업체(예: cloudflare, alidns)입니다. 해당 업체의 API 자격 증명도 필요합니다."
+      fr: "Fournisseur qui héberge le DNS du domaine, par exemple cloudflare ou alidns ; son identifiant d’API est aussi requis."
+      de: "Anbieter, der das DNS der Domäne hostet, etwa cloudflare oder alidns; dessen API-Zugang wird ebenfalls benötigt."
+      es: "Proveedor que aloja el DNS del dominio, como cloudflare o alidns; también se necesita su credencial de API."
+  dns_server:
+    group: integration
+    advanced: true
+    label:
+      zh-CN: "DNS 校验服务器"
+      zh-TW: "DNS 驗證伺服器"
+      en: "DNS check server"
+      ja: "DNS 確認用サーバー"
+      ko: "DNS 확인 서버"
+      fr: "Serveur DNS de vérification"
+      de: "DNS-Prüfserver"
+      es: "Servidor DNS de comprobación"
+    help:
+      zh-CN: "申请证书时用于确认 DNS 记录已生效的服务器。"
+      zh-TW: "申請憑證時用於確認 DNS 紀錄已生效的伺服器。"
+      en: "Server used to confirm DNS records have propagated when requesting certificates."
+      ja: "証明書の申請時に DNS レコードの反映を確認するサーバーです。"
+      ko: "인증서를 신청할 때 DNS 레코드 반영을 확인하는 서버입니다."
+      fr: "Serveur utilisé pour vérifier la propagation des enregistrements DNS lors des demandes de certificat."
+      de: "Server, mit dem bei Zertifikatsanfragen geprüft wird, ob DNS-Einträge verbreitet sind."
+      es: "Servidor para confirmar que los registros DNS se han propagado al solicitar certificados."

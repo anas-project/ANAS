@@ -433,7 +433,7 @@ daemon 取消/迟到创建及 one-job 仍需独立验收，不由本机适配器
 - [`module.yml`](../module.yml) 与 [`docker-compose.yml`](../docker-compose.yml)。
 
 设计决策见[Forgejo Module 设计](/architecture/forgejo-module-design)，剩余工作与明确排除项见
-[Forgejo Module 实施计划](../dev-docs/plans/forgejo-module.md)。
+[Forgejo Module 实施计划](../dev-docs/plans/archived/forgejo-module.md)。
 
 本轮 `release` 验收范围为 PostgreSQL、amd64、LLNG/Casdoor 浏览器登录、IAM-down、
 HTTP/SSH clone/push、LFS、Package 和备份恢复。首发基线为 17.0.1，不要求未发布开发版本兼容；
@@ -471,15 +471,20 @@ controller 在同一轮调和中，根据 provisioning 后实际保留的工作�
 ## Runner API 的传输与真实兼容性门禁（2026-09-22）
 
 controller HTTP 客户端拒绝所有重定向，避免 Basic auth、注册或删除请求离开已获批 scope 的
-`actions/runners` 路径。成功的队列响应必须是一个完整、最多 4 MiB 的 JSON 可空数组；实际
-Forgejo 15.0.7 的空队列 `null` 被归一为空数组，但截断、第二个 JSON 值与超限响应不能当作
-空队列触发清理。传输与解析错误使用固定消息，保留调用方
+`actions/runners` 路径。成功的队列响应必须是一个完整、最多 4 MiB 的 JSON 可空数组；空队列
+`null`（2026-09-22 在 Forgejo 15.0.7 实测观察到）与 `[]` 都归一为空数组，但截断、第二个 JSON 值
+与超限响应不能当作空队列触发清理。当前固定 17.0.1 的空队列响应体是 `null` 还是 `[]` 没有单独记录；
+两者都被接受，17.0.1 下 30 分钟空闲门禁的 120 次真实队列请求无调和错误（实施计划 §17.3）。传输与解析错误使用固定消息，保留调用方
 取消身份，但不回显 endpoint、工具响应或私密错误文本。未知 JSON 字段仍允许，以兼容 API 扩展。
 
 `test-env/scripts/server-forgejo-runner-api-e2e.py` 在指定的可销毁 QEMU VM 中，以普通用户
 启动独立、仅监听回环地址的 Forgejo 15.0.7 / SQLite。共享生产客户端实际访问 repo/org 两种
 scope 的 jobs/create/delete，脚本独立读回 registration 已清空。一次性账号密码不放入命令参数，
 测试配置为私有文件；这不是站点管理员权限收敛、生产数据库矩阵或真实 one-job 验收。
+**该脚本未在 17.0.1 重跑**：它仍硬性校验夹具版本为 15.0.7，上面的结论只是 15.0.7 基线。
+17.0.1 下共享客户端对真实 repo/org scoped Runner API 的覆盖来自另一组测试——签名孤儿注册回收
+（实施计划 §14.1，R-046/R-068）以及 amd64 容器/VM Runner 完整工作流验收（§17.12—§17.14）；
+它们不等于对该脚本逐项重跑。
 
 ## Runner token 读取前的引擎准入（2026-09-22）
 

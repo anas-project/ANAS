@@ -81,7 +81,9 @@ func publishIAMEndpoints(e map[string]string) error {
 			e[p+"OIDC_ISSUER_URL"] = base + "/"
 			e[p+"OIDC_DISCOVERY_URL"] = base + "/.well-known/openid-configuration"
 			e[p+"OIDC_SELF_ACCOUNT_API_SCHEMA"] = "llng-account/v1"
+			e[p+"OIDC_CAEP_EVENTS"] = "session-revoked"
 		case "saml":
+			delete(e, p+"OIDC_CAEP_EVENTS")
 			e[p+"SAML_METADATA_URL"] = base + "/saml/metadata"
 			e[p+"SAML_ENTITY_ID"] = base + "/saml/metadata"
 			e[p+"SAML_SSO_URL"] = base + "/saml/singleSignOn"
@@ -107,6 +109,7 @@ func applyClientRegistrations(e map[string]string) error {
 	e["OIDC_RP_APPS"], e["SAML_SP_APPS"] = "", ""
 	e["LLNG_REAUTH_CLIENT_IDS"] = ""
 	e["LLNG_ACCOUNT_CLIENT_IDS"] = ""
+	e["LLNG_POLICY_CLIENT_IDS"] = ""
 	e["LLNG_REAUTH_PARENT_CLIENTS"] = "{}"
 	reauthParents := map[string]string{}
 	clientIDs := map[string]bool{}
@@ -149,7 +152,15 @@ func applyClientRegistrations(e map[string]string) error {
 		e[dst+"LOGOUT_REDIRECT_URI"] = e[src+"POST_LOGOUT_REDIRECT_URIS"]
 		e[dst+"LOGOUT_URI"] = e[src+"OIDC_LOGOUT_URI"]
 		e[dst+"LOGOUT_TYPE"] = selectOIDCLogoutType(e[src+"OIDC_LOGOUT_METHODS"])
-		if e[src+"OIDC_LOGOUT_SESSION_REQUIRED"] == "true" {
+		if caep := e[src+"OIDC_CAEP_EVENTS"]; caep != "" {
+			if caep != "session-revoked" || e[dst+"LOGOUT_TYPE"] != "back" || e[dst+"LOGOUT_URI"] == "" || e[src+"OIDC_LOGOUT_SESSION_REQUIRED"] == "true" {
+				return fmt.Errorf("invalid policy logout registration for %s", app)
+			}
+			e["LLNG_POLICY_CLIENT_IDS"] = addCSV(e["LLNG_POLICY_CLIENT_IDS"], e[src+"CLIENT_ID"])
+		}
+		// A CAEP receiver permits subject-only policy notifications, but its
+		// ordinary browser logout must still identify the native session.
+		if e[src+"OIDC_LOGOUT_SESSION_REQUIRED"] == "true" || e[src+"OIDC_CAEP_EVENTS"] != "" {
 			e[dst+"LOGOUT_SESSION_REQUIRED"] = "1"
 		} else {
 			e[dst+"LOGOUT_SESSION_REQUIRED"] = "0"

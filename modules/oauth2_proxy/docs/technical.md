@@ -19,7 +19,7 @@
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_oauth2-proxy` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-oauth2-proxy:7.15.3-r6` | `` | 1 |
+| `anas_oauth2-proxy` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-oauth2-proxy:7.15.3-r6` | `` | 2 |
 <!-- generated:compose-topology:end -->
 
 ## 配置契约
@@ -29,7 +29,7 @@
 | `oauth2_proxy.console_proxy_enabled` | bool | — | `false` | `static` | `OAUTH2_PROXY_CONSOLE_PROXY_ENABLED` | 否 | 否 | 否 | 是 | `container_recreate` | 是否发布受 OIDC 与 mTLS 保护的 ANAS 控制台路由 |
 | `oauth2_proxy.console_proxy_port` | int | `1..65535` | `8443` | `static` | `OAUTH2_PROXY_CONSOLE_PROXY_PORT` | 否 | 否 | 否 | 是 | `container_recreate` | anasd 受信代理监听端口 |
 | `oauth2_proxy.domain_prefix` | string | — | `auth-gate` | `static` | `OAUTH2_PROXY_DOMAIN_PREFIX` | 否 | 否 | 否 | 是 | `container_recreate` | 服务域名前缀 |
-| `oauth2_proxy.iam_protocol` | enum (`auto`, `oidc`, `saml`) | — | `auto` | `static` | `OAUTH2_PROXY_IAM_PROTOCOL` | 否 | 否 | 否 | 是 | `container_recreate` | IAM 登录协议 |
+| `oauth2_proxy.iam_protocol` | enum (`auto`, `oidc`) | — | `auto` | `static` | `OAUTH2_PROXY_IAM_PROTOCOL` | 否 | 否 | 否 | 是 | `container_recreate` | IAM 登录协议 |
 
 参数库存的权威来源是 `module.yml`；CLI 负责合并默认值、类型、required、环境变量映射、敏感性和变更执行器。技术文档不得另造可设置参数。
 
@@ -51,8 +51,11 @@ Hook 把它解析成目录里管理员组的真实名称（`SAMBA_DC_ADMIN_GROUP
 
 ### 登出边界
 
-固定 `7.15.3` 的 `/oauth2/sign_out` 只清除 oauth2-proxy 网关 Cookie。IAM Cookie 和后端业务 session 不在其撤销范围。Hook 不发布 `OIDC_LOGOUT_*`，也不设置会在 Cookie 清理前无超时调用 IAM 的 `backend-logout-url`；统一浏览器 E2E 会暂停 IAM，验证本地 Cookie 仍先失效且受保护服务重新要求认证。
+候选扩展复用同一 bootstrap 进程：先持久撤销当前 Cookie 及已知 sid，再由原生上游清 Cookie，然后携带一次性 state 导航到 IAM 的标准 end-session endpoint。回跳同时核对仅本机 Cookie 和持久的一次性 state；迟到回跳不修改新的登录会话。仍不配置 `backend-logout-url`。IAM 故障时本地撤销先完成，中央退出未收到回跳便不计完成。
 
+`/oauth2/backchannel-logout` 使用仓库已有的 `go-oidc v3.21.0` 验签、issuer/audience/有效期校验，并限制事件、nonce、sid、jti 和签发时间。正常通知仅撤销指定 sid；Provider 协商 CAEP 后，策略通知还要求绑定的 subject 与原事件截止时间，不因重试推进截止点。每次 ForwardAuth 在原生验证之后、交给受保护服务之前检查这些撤权。后端自身 session 仍按其独立契约验收。
+
+私有 JSON 位于工作区的 `data/oauth2_proxy/logout/`，只保存摘要引用、到期时间和策略截止点，不保存用户档案、Cookie 明文或 token。Compose 使用 Runner 提供的 `DATA_PATH` 绑定该目录，缺少路径时拒绝启动。写入以 fsync/原子替换完成后才确认；损坏或持久化失败拒绝请求。入口只为目录设置权限，随即永久降为上游 UID 65532，再进行发现、监听或启动子进程；不增加服务。单元回归已通过，正式镜像和真实 IAM/业务路由验收尚未完成，不能把候选接收端记为已验收。
 | 能力 | 当前声明 |
 | --- | --- |
 | Directory / LDAPS | 不支持/不适用 |
@@ -68,7 +71,7 @@ Hook 把它解析成目录里管理员组的真实名称（`SAMBA_DC_ADMIN_GROUP
 
 - **身份存在哪张表/哪个字段**：网关侧没有。bootstrap（`oauth2_proxy/main.go`）从 oauth2-proxy 返回
   的 ID Token 解出 `iss`、`sub`、`auth_time`、`exp` 与 `groups`/`roles`，校验后写成固定的
-  `X-Anas-Identity-*` 响应头，**不落盘、不缓存、不建映射**。后端侧的持久化在
+  `X-Anas-Identity-*` 响应头，不保存人员档案；新增撤权文件只存摘要引用与截止点。后端侧的持久化在
   `internal/consoleauth`：proxy session 记录保存 `Issuer` 与 `Subject` 两列
   （`internal/consoleauth/state.go`），审计事件保存 `IdentityIssuer`/`IdentitySubject`。
 - **匹配键**：`sha256(issuer ‖ "\0" ‖ subject)`，前缀 `oidc:`，见
@@ -78,12 +81,9 @@ Hook 把它解析成目录里管理员组的真实名称（`SAMBA_DC_ADMIN_GROUP
 - **每次请求重新判定什么**：`iss` 必须等于期望 issuer、`sub` 非空且不含分隔字符、语义角色必须是
   `platform_admin`、目录组必须等于期望组、`exp` 必须晚于 `now` 与 `auth_time`。任一不满足即
   `ErrUnauthenticated`。这不是"登录时判定一次"，而是每个 ForwardAuth 请求都判。
-- **撤权经哪个接口**：没有网关侧接口。撤权只能在 IAM 侧完成（结束会话、移出管理员组），生效时延
-  等于 ID Token 的剩余 TTL。`/oauth2/sign_out` 只清网关 Cookie，不结束 IAM 或后端 session。
-- **对账或事件订阅路径**：没有，也不需要——网关无状态，控制台的 proxy session 有独立过期。
-- **没有自动路径的地方，技术阻碍是什么**：**刻意不配 `backend-logout-url`**。固定 `7.15.3` 的该
-  选项会在清除本地 Cookie 之前向 IAM 发一个无超时请求，IAM 故障时本地登出会挂住；用"IAM 停止仍
-  能清 Cookie"换掉了"登出时顺带通知后端"。这是权衡，不是缺能力。
+- **撤权经哪个接口**：候选接收端为 `/oauth2/backchannel-logout`，正常 sid 通知与协商后的 CAEP 策略通知分别处理；原生密码和组准入继续由 IAM 判定。
+- **对账或事件订阅路径**：不直接订阅目录；消费 IAM 的已签通知，重启保留撤权。Cookie 归一化按固定上游的[实际加载规则](https://github.com/oauth2-proxy/oauth2-proxy/blob/v7.15.3/pkg/sessions/cookie/session_store.go)处理，分片重组、无关分片和重复名字不能绕过撤权。
+- **验收边界**：本地优先、一次性回跳、真实 RSA/JWKS、安全负例、旧凭据拒绝与持久化单测通过；尚待当前正式镜像和 LLNG 真实会话/业务路由矩阵。
 
 **`DIRKEY-R-013` 投影结论：不受影响（`已验证`）。** 主体标识符在这条链路上只出现在两个地方：
 HTTP 响应头 `X-Anas-Identity-Subject`（进程间传递，不是用户可见的 URL），以及控制台的 proxy
@@ -163,3 +163,5 @@ ANAS 包装镜像在启动时解析 Traefik 地址，为 oauth2-proxy 信任列�
 ## 应用目录
 
 不发布独立人员卡片；原因声明在 module.yml 的 applications_not_published。该 Module 的服务协议或管理入口由现有集成方使用。
+
+本地退出仅验证固定上游的 Cookie 签名外壳与有效期，不解密凭据；未签 Cookie 不写状态，每个合法 Cookie 只保留一个待回跳槽位。首次受保护访问前退出的 Cookie 在之后被重放时，先持久补充其原生 sid 撤权再拒绝，不能通过刷新变体恢复。

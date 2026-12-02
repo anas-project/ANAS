@@ -4,7 +4,7 @@
 
 宿主安装计划读取工作区受管配置的有效 `CHINESE_SPEEDUP`（包括顶层 `env:` 的覆盖），
 并在确认前冻结为 `request.chinese_speedup`。开启时，发行版依赖使用
-`https://mirrors.aliyun.com/debian`、`debian-security`、`ubuntu` 或 `ubuntu-ports`；
+`https://mirrors.tuna.tsinghua.edu.cn/debian`、`debian-security`、`ubuntu` 或 `ubuntu-ports`；
 Incus 包仍只取固定的 Zabbly `lts-7.0`。发行版签名密钥、套件与架构不变，APT origin pin
 同步换源。实际安装仅接受同一配方的两套编译配置，可在新安装计划中反切；未知配置漂移
 仍拒绝覆盖。卸载接受任一完整编译策略，不因当前开关改变而重新下载或换源。已经安装齐全
@@ -423,6 +423,15 @@ Provider 更新的 Incus 新增的键，或 daemon 未声明支持的 7.x 键）
 并只列出键名，需运维删除或显式迁移。`user.*` 等无关设置仍然保留。该变更不主动删除已有实例或设备；已有实例违反收紧后的限制
 （例如 VM 档 project 里已有容器）时 daemon 拒绝更新，Provider 失败关闭，不以清理业务实例强行通过。
 
+## DATA_PATH 同宿主池设计（未实施）
+
+AI Agent 已选 Incus 与 DATA_PATH 同宿主。当前供给仍按 size/owner 创建固定 anas-btrfs 池，工作区/source
+绑定及卷恢复未实现。后续设计复用归属记录、卷操作、停止事务和备份 meta 通道，不新增服务；消费者
+仍只挂受管卷，不获得导出权限。目录与接口草案见[持久化设计](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/docs/architecture/persistence-and-recovery.md)。
+
+现有整体替换 data 的恢复流程不能直接用于包含池的布局；保留池名/source 是推荐验证的原地恢复候选，
+尚未定稿或实测，恢复默认保持停止。AGENT-R-095/R-096 不继承 M15 历史通过；旧池不自动收编、迁移或重新格式化。
+
 ## 证书固定
 
 `newClient` 用 `InsecureSkipVerify: true` 搭配 `VerifyPeerCertificate` 做**精确 DER 比对**。这看
@@ -544,7 +553,7 @@ Incus 的 `image_architecture` 必须显式描述目标 daemon。ensure 在登�
 project 中镜像的 fingerprint、架构与类型；缺失时只从 Core 供给的相同可信 split 产物导入并
 再次核对，产物也缺失则失败，不解析 alias 或重新烘焙。源码 `images/catalog.json` 仍为空；
 2026-11-01 已签收的 amd64 容器/VM 待发布包在独立打包副本携带完整目录与字节，不能只复制目录。
-包与校验清单见[Forgejo配对计划](../../forgejo/dev-docs/plans/forgejo-module.md)。该包未公开发布，
+包与校验清单见[Forgejo配对计划](../../forgejo/dev-docs/plans/archived/forgejo-module.md)。该包未公开发布，
 工具不生成独立加密签名。快照及回滚语义见 [compute 契约](../../../contracts/compute/docs/technical.md)。
 
 ## Split 镜像工件离线核验

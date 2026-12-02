@@ -1,0 +1,41 @@
+module:
+  title:
+    zh-CN: Authelia
+    zh-TW: Authelia
+    en: Authelia
+    ja: Authelia
+    ko: Authelia
+    fr: Authelia
+    de: Authelia
+    es: Authelia
+  summary:
+    zh-CN: "使用 Samba AD 为应用提供 OIDC 登录。"
+    zh-TW: "使用 Samba AD 為應用程式提供 OIDC 登入。"
+    en: "OIDC sign-in for applications using Samba AD."
+    ja: "Samba AD を利用するアプリ向けの OIDC ログイン。"
+    ko: "Samba AD를 이용한 애플리케이션 OIDC 로그인."
+    fr: "Connexion OIDC des applications via Samba AD."
+    de: "OIDC-Anmeldung für Anwendungen mit Samba AD."
+    es: "Inicio de sesión OIDC para aplicaciones mediante Samba AD."
+
+parameters:
+  domain_prefix:
+    group: access
+    label:
+      zh-CN: "子域名前缀"
+      zh-TW: "子網域前綴"
+      en: "Subdomain prefix"
+      ja: "サブドメインの接頭辞"
+      ko: "하위 도메인 접두사"
+      fr: "Préfixe de sous-domaine"
+      de: "Subdomain-Präfix"
+      es: "Prefijo de subdominio"
+    help:
+      zh-CN: "与应用基础域名拼成访问地址，例如 authelia 对应 authelia.example.com；修改会改变访问地址。"
+      zh-TW: "與應用基礎網域組成存取位址，例如 authelia 對應 authelia.example.com；修改會改變存取位址。"
+      en: "Combined with the application base domain to form the address, so authelia gives authelia.example.com; changing it changes the address."
+      ja: "アプリのベースドメインと組み合わせてアドレスになります（例：nc なら authelia.example.com）。変更するとアドレスが変わります。"
+      ko: "애플리케이션 기본 도메인과 합쳐 접속 주소가 됩니다(예: authelia → authelia.example.com). 바꾸면 주소가 바뀝니다."
+      fr: "Combiné au domaine de base pour former l’adresse : authelia donne authelia.example.com ; le modifier change l’adresse."
+      de: "Ergibt zusammen mit der Basisdomäne die Adresse, etwa authelia → authelia.example.com; eine Änderung ändert die Adresse."
+      es: "Se combina con el dominio base para formar la dirección: authelia da authelia.example.com; cambiarlo cambia la dirección."

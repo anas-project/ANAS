@@ -1,0 +1,50 @@
+api_version: anas.module/v1
+kind: Module
+name: authelia
+version: 4.39.28
+revision: 1
+app_version: 4.39.28
+abi:
+  supports: [anas.module-hook/v1]
+title: Authelia
+description: OpenID Connect provider backed by Samba AD.
+category: identity
+status: developing
+applications_not_published: "Applications initiate OIDC authorization at their own entry points."
+runtime:
+  type: compose
+  compose_file: docker-compose.yml
+capabilities:
+  provides:
+    - name: iam
+      interfaces: [oidc]
+dependencies:
+  requires: [traefik, samba_dc]
+upgrade:
+  data_breaking: []
+config:
+  defaults:
+    domain_prefix: authelia
+  types:
+    domain_prefix: string
+  exports:
+    - ANAS_IAM_BINDING_*
+    - ANAS_IAM_PORTAL_URL
+  consumes:
+    - ANAS_IDENTITY_OIDC_CLIENTS
+    - ANAS_IAM_CLIENT_*
+    - ANAS_TLS_CERTS_DIR
+    - ANAS_TLS_TRUST_BUNDLE_NAME
+    - SAMBA_DC_LDAPS_SERVER_URL_PORT
+    - SAMBA_DC_LDAP_BIND_DN
+    - SAMBA_DC_LDAP_BIND_PASSWORD
+    - SAMBA_DC_BASE_DN
+    - SAMBA_DC_USER_CLASS_FILTER
+    - SAMBA_DC_USER_ENABLED_FILTER
+features:
+  generated_secrets: true
+  domain: true
+logic:
+  hook:
+    command: [go, run, ./hook]
+    phases: [calculate, render_env, runtime_restore]

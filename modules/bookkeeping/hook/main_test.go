@@ -52,6 +52,7 @@ func TestRuntimeConfigurationPrivateStableAndEscaped(t *testing.T) {
 		DatabaseURL string `json:"database_url"`
 		ANAS        bool   `json:"anas"`
 		Auth        string `json:"token_auth_method"`
+		Language    string `json:"default_language"`
 		Mail        struct {
 			Secret string `json:"application_secret"`
 		} `json:"mail_access"`
@@ -67,7 +68,7 @@ func TestRuntimeConfigurationPrivateStableAndEscaped(t *testing.T) {
 	if password != r.Env["BOOKKEEPING_DB_PASSWORD"] || u.Path != "/bookkeeping" || u.Host != "postgres:5432" || u.Query().Get("sslmode") != "disable" || len(u.Query()) != 1 {
 		t.Fatal("database credential changed DSN structure")
 	}
-	if !config.ANAS || config.Auth != "none" || config.URL != "https://bookkeeping.example.test" || config.Mail.Secret != r.Env["ANAS_MAIL_ACCESS_RESOURCE__BOOKKEEPING__MAIL__APPLICATION_SECRET"] {
+	if !config.ANAS || config.Auth != "none" || config.Language != "ja-JP" || config.URL != "https://bookkeeping.example.test" || config.Mail.Secret != r.Env["ANAS_MAIL_ACCESS_RESOURCE__BOOKKEEPING__MAIL__APPLICATION_SECRET"] {
 		t.Fatal("private runtime binding lost")
 	}
 	for _, value := range out.Env {

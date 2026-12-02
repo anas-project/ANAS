@@ -148,7 +148,7 @@ func TestRenderInitDataRegistersDirectoryAndClients(t *testing.T) {
 		t.Fatalf("LDAP configuration = %#v", doc.LDPs)
 	}
 	customAttributes, ok := doc.LDPs[0]["customAttributes"].(map[string]any)
-	if !ok || customAttributes["anasIdentityAnchor"] != "anasIdentityAnchor" || customAttributes["distinguishedName"] != "distinguishedName" {
+	if !ok || customAttributes["anasIdentityAnchor"] != "anasIdentityAnchor" || customAttributes["distinguishedName"] != "distinguishedName" || customAttributes["pwdLastSet"] != "pwdLastSet" {
 		t.Fatalf("LDAP custom attributes = %#v", doc.LDPs[0]["customAttributes"])
 	}
 	if len(doc.Users) != 1 || doc.Users[0]["name"] != "admin_casdoor" {
@@ -322,12 +322,18 @@ func TestPublicClientAndNativeReauthenticationApplication(t *testing.T) {
 
 func TestOIDCSessionReuseWithoutReauthenticationClient(t *testing.T) {
 	e := map[string]string{"ANAS_IAM_CLIENT__MAIL__CLIENT_ID": "anas-mail", "ANAS_IAM_CLIENT__MAIL__PUBLIC_CLIENT": "true", "ANAS_IAM_CLIENT__MAIL__REDIRECT_URIS": "https://mail.example.test/oidc/callback"}
+	e["ANAS_IAM_CLIENT__MAIL__OIDC_LOGOUT_URI"] = "https://mail.example.test/oidc/backchannel-logout"
+	e["ANAS_IAM_CLIENT__MAIL__OIDC_LOGOUT_METHODS"] = "backchannel"
+	e["ANAS_IAM_CLIENT__MAIL__OIDC_LOGOUT_SESSION_REQUIRED"] = "true"
 	app, err := oidcApplication(e, "mail")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if app["enableAutoSignin"] != true || app["enableSigninSession"] != true {
 		t.Fatal("a separate reauthentication client must not be required for ordinary SSO")
+	}
+	if app["backchannelLogoutUri"] != e["ANAS_IAM_CLIENT__MAIL__OIDC_LOGOUT_URI"] || app["anasPolicyRevocation"] != false {
+		t.Fatal("session-bound Mail registration changed its backchannel or policy scope")
 	}
 	if app["disableSignin"] != false || app["enablePassword"] != true {
 		t.Fatal("first login must still require normal IAM authentication")

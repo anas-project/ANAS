@@ -4,7 +4,7 @@
 
 Host install plans resolve effective `CHINESE_SPEEDUP` from managed workspace configuration,
 including top-level `env:` overrides, and freeze it as `request.chinese_speedup` before confirmation.
-Enabled plans use the fixed `https://mirrors.aliyun.com/debian`, `debian-security`, `ubuntu`, or
+Enabled plans use the fixed `https://mirrors.tuna.tsinghua.edu.cn/debian`, `debian-security`, `ubuntu`, or
 `ubuntu-ports` mirror for distribution dependencies. Incus packages still come exclusively from pinned
 Zabbly `lts-7.0`. Distribution signing keys, suites and architectures remain unchanged; APT origin pins
 follow the mirror. Installation accepts only the two compiled variants of the same recipe, allowing a
@@ -523,6 +523,17 @@ The change does not delete existing instances or devices to force convergence: w
 violate a tightened limit (for example, containers already in a VM-tier project), the daemon refuses
 the update and the Provider fails closed.
 
+## Same-host DATA_PATH pool design (not implemented)
+
+AI Agent selected Incus and DATA_PATH on one host. Current provisioning still creates the fixed anas-btrfs pool with size
+and owner markers; workspace/source binding and volume recovery are not implemented. The follow-up design reuses existing
+ownership records, volume operations, stop transactions and the backup meta channel instead of adding another service.
+Consumers keep managed-only access and gain no export privilege. See the [persistence design](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/docs/architecture/persistence-and-recovery.md).
+
+Whole-data replacement cannot directly handle a pool beneath it. Keeping pool identity/source stable during in-place recovery
+is the recommended candidate, still unverified; restore leaves services stopped. AGENT-R-095/R-096 and the historical M15
+results remain separate. No existing pool is automatically adopted, moved or reformatted.
+
 ## Certificate pinning
 
 `newClient` combines `InsecureSkipVerify: true` with a `VerifyPeerCertificate` that performs an **exact
@@ -666,7 +677,7 @@ checks each lease-project image's fingerprint, architecture and type. A missing 
 from Core's identical trusted split artifact and checked again; missing artifact bytes cause failure,
 never alias resolution or a rebake. The source `images/catalog.json` remains empty. The accepted amd64
 container/VM pending-publication packages carry the complete catalog and bytes in a separate packaging
-checkout; copying only the catalog is insufficient. See the [paired Forgejo plan](../../forgejo/dev-docs/plans/forgejo-module.md)
+checkout; copying only the catalog is insufficient. See the [paired Forgejo plan](../../forgejo/dev-docs/plans/archived/forgejo-module.md)
 for packages and checksums. They are not publicly published, and the tools do not generate an independent
 cryptographic signature. See the [compute contract](../../../contracts/compute/docs/technical.en.md) for snapshot and rollback semantics.
 

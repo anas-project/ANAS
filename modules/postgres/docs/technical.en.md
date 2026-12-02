@@ -51,7 +51,7 @@ There is currently no generic `anas user/group/password` command. Directory-back
 
 The superuser password is a provider credential, not a local administrator. When enabled, Adminer uses database credentials.
 
-This module declares no account managed by `anas admin local`; `credential` and `rotate` are unavailable for it.
+This module declares no local account managed by `anas admin local`. The provider superuser is the lifecycle credential `postgres.superuser`: use `anas credential rotate postgres.superuser -w /srv/anas`, `--module postgres`, or `--all`. Resource role passwords remain outside this rotation scope.
 
 ### Secret boundaries
 
@@ -150,6 +150,11 @@ Upstream evidence: [pgvector 0.8.2 changes](https://github.com/pgvector/pgvector
   missing extensions, retain, existing trust, real 0.8.1 upgrade, and partial-state retry.
 - [`pgvector-0.8.1.fixture`](../tests/pgvector-0.8.1.fixture): fixed-source old binary image for tests only.
 
+The legacy authentication fixture uses PostgreSQL's native
+`password_encryption=md5` argument and checks actual trust rules, MD5 hashes for
+the three old roles, and extension version 0.8.1 before upgrading. Loading old
+extension files alone is not acceptance of legacy authentication migration.
+
 ```bash
 docker build -t anas-postgres:test modules/postgres/postgres
 docker build -t anas-postgres:old-vector -f modules/postgres/tests/pgvector-0.8.1.fixture modules/postgres/tests
@@ -160,10 +165,20 @@ bash modules/postgres/tests/container-e2e.sh --local-task-fixture anas-postgres:
 
 Ordinary `config set` cannot safely rotate the database superuser password.
 
-The isolated Docker checks on 2026-10-03 cover native Linux arm64. An amd64 image using the same base
-image digest built successfully under local emulation and passed fresh/restart/authentication/extensions/preload-drift checks. Native amd64 and real-server apply/consistent recovery
-still require acceptance. This evidence does not establish real-host business acceptance for Immich, IAM,
-or arbitrary other consumers.
+On 2026-11-03, the current candidate passed native amd64 fresh-install, restart,
+authentication, extension and preload-drift checks in the isolated finance environment.
+QEMU ARM64 target execution passed authentication, Resources, vector queries,
+credential reconciliation and data preservation after restart; no independent ARM64
+host was tested. Native amd64 also passed real trust/MD5 and pgvector 0.8.1→0.8.2
+migration, including the old HNSW index and both consumers' data. On 2026-11-04,
+the current f2 image and same-source h CLI passed all three rotation entry points,
+dry runs, old-password rejection, and transaction recovery after an injected
+verification failure; both Resources retained their credentials and data.
+Real ARM64 programs under QEMU also passed trust/MD5 and vector 0.8.1→0.8.2
+migration, preserving the old index and both consumers across restart. An independent
+ARM host and whole-workspace restore on ARM were not tested. Artifact digests
+and remaining release limits are recorded in the paired credential-rotation plan.
+These results do not establish real-host business acceptance for Immich, IAM or other consumers.
 
 Before a target build, Runner retains the current PostgreSQL workspace’s actual images under local references scoped to the workspace and service. Docker’s containerd image store may stop resolving an old image ID after a build replaces its tag. These fixed service references are updated before the next build; they are never pushed and do not alter other deployment tags. Recovery points still export an untagged archive by immutable ID and capture data only after writers stop.
 
@@ -182,3 +197,20 @@ the target URL. Native IAM display limitations and end-to-end acceptance are tra
 ### Application icon provenance
 
 `applications.icons.source` declares the 512px PNG. `assets/icon-source.json` records the official URL, original digest, redraw status and generation inputs; original artwork is retained alongside it. `node scripts/application-themes.mjs --check` verifies provenance and the original/minimal packages. Use `--render` after changing vector artwork; runtime code never loads SVG or downloads remote images. The global theme uses the shared catalog; personal themes affect the portal only.
+
+
+### Superuser rotation and secret transport
+
+The build argument `PGVECTOR_SOURCE_URL` can select an internal cache of the same public source archive. The fixed Dockerfile SHA-256 check still applies; a cache cannot substitute a different source version.
+
+`postgres.superuser` reuses the existing candidate, stop/start ready barrier, Secret Store commit and rollback transaction. The entrypoint projects the desired SCRAM password before TCP becomes available; the hook probes and verifies an actual TCP login and can reconcile using the container bootstrap credential. The candidate reaches `anas-postgres-credential` through stdin. SQL reads administrator and Resource passwords using psql `\getenv`, without password-bearing argv. Reconciliation failure remains a failed transaction and invokes existing recovery.
+
+Password probes allow up to five seconds for each connection and readiness handshake. Readiness is checked once; the caller owns startup retries, keeping a probe within the hook's twenty-second deadline. Repeated one-second handshakes could incorrectly classify a ready server as unavailable under emulation or host load.
+When that deadline expires, read-only probe/verify returns `unavailable` for the
+existing bounded ready-barrier retries; an unknown password state is neither a
+match nor a mismatch. A timed-out reconcile mutation still fails the transaction
+and invokes recovery.
+For an unreachable authority, Runner allows a five-minute window for starting
+retries, so fast unavailable responses cannot exhaust it early. Started commands
+retain their individual deadlines and job cancellation. Missing credentials on
+a reachable service retain the existing short retry policy.

@@ -1,3 +1,4 @@
+// TEST_CASES: LLNG-READY-T-014
 package main
 
 import (
@@ -103,16 +104,15 @@ func TestMeshcentralPublishesOIDCRegistration(t *testing.T) {
 	if env[meshcentralIAMClientPrefix+"POST_LOGOUT_REDIRECT_URIS"] == "" {
 		t.Fatal("MeshCentral must register its fixed-version RP post-logout URI")
 	}
-	for _, suffix := range []string{"OIDC_LOGOUT_URI", "OIDC_LOGOUT_METHODS"} {
-		if got := env[meshcentralIAMClientPrefix+suffix]; got != "" {
-			t.Fatalf("MeshCentral must not invent an IAM-to-Module receiver: %s=%q", suffix, got)
-		}
-	}
 	checks := map[string]string{
-		"ANAS_IAM_CLIENT__MESHCENTRAL__INTERFACE":     "oidc",
-		"ANAS_IAM_CLIENT__MESHCENTRAL__CLIENT_ID":     "meshcentral",
-		"ANAS_IAM_CLIENT__MESHCENTRAL__REDIRECT_URIS": "https://meshcentral.nas.test:9000/auth-oidc-callback",
-		"MESHCENTRAL_DOMAIN_FULL":                 "https://meshcentral.nas.test:9000",
+		meshcentralIAMClientPrefix + "POST_LOGOUT_REDIRECT_URIS":    "https://meshcentral.nas.test:9000/anas-oidc/logout-callback",
+		meshcentralIAMClientPrefix + "OIDC_LOGOUT_URI":              "https://meshcentral.nas.test:9000/anas-oidc/backchannel-logout",
+		meshcentralIAMClientPrefix + "OIDC_LOGOUT_METHODS":          "backchannel",
+		meshcentralIAMClientPrefix + "OIDC_LOGOUT_SESSION_REQUIRED": "true",
+		"ANAS_IAM_CLIENT__MESHCENTRAL__INTERFACE":                   "oidc",
+		"ANAS_IAM_CLIENT__MESHCENTRAL__CLIENT_ID":                   "meshcentral",
+		"ANAS_IAM_CLIENT__MESHCENTRAL__REDIRECT_URIS":               "https://meshcentral.nas.test:9000/auth-oidc-callback",
+		"MESHCENTRAL_DOMAIN_FULL":                                   "https://meshcentral.nas.test:9000",
 	}
 	for key, want := range checks {
 		if got := env[key]; got != want {
@@ -124,6 +124,25 @@ func TestMeshcentralPublishesOIDCRegistration(t *testing.T) {
 	}
 	if env["MESHCENTRAL_OIDC_CLIENT_SECRET"] == "" || secrets.values["MESHCENTRAL_OIDC_CLIENT_SECRET"] != env["MESHCENTRAL_OIDC_CLIENT_SECRET"] {
 		t.Fatal("OIDC client secret was not persisted")
+	}
+}
+
+func TestMeshcentralNegotiatesPolicyRevocation(t *testing.T) {
+	for _, capability := range []string{"", "session-revoked"} {
+		env := map[string]string{"MESHCENTRAL_DOMAIN_FULL": "https://mesh.example", meshcentralIAMBindingPrefix + "OIDC_CAEP_EVENTS": capability}
+		if err := publishMeshcentralOIDCRegistration(env, "APP_meshcentral", &secretStore{values: map[string]string{}}); err != nil {
+			t.Fatal(err)
+		}
+		if got := env[meshcentralIAMClientPrefix+"OIDC_CAEP_EVENTS"]; got != capability {
+			t.Fatalf("policy capability = %q", got)
+		}
+		want := "true"
+		if capability != "" {
+			want = "false"
+		}
+		if got := env[meshcentralIAMClientPrefix+"OIDC_LOGOUT_SESSION_REQUIRED"]; got != want {
+			t.Fatalf("session requirement = %q", got)
+		}
 	}
 }
 

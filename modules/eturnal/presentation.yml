@@ -1,0 +1,66 @@
+# Console names, help and settings layout for this Module's parameters
+# (CONSOLEUX-R-030). Every built-in parameter needs all eight languages.
+
+# Module name and one-line summary for the console (CONSOLEUX-R-060).
+module:
+  title:
+    zh-CN: "eturnal TURN 中继"
+    zh-TW: "eturnal TURN 中繼"
+    en: "eturnal TURN relay"
+    ja: "eturnal TURN リレー"
+    ko: "eturnal TURN 릴레이"
+    fr: "Relais TURN eturnal"
+    de: "eturnal-TURN-Relay"
+    es: "Relé TURN eturnal"
+  summary:
+    zh-CN: "为音视频通话等实时通信提供 TURN 中继。"
+    zh-TW: "為音視訊通話等即時通訊提供 TURN 中繼。"
+    en: "TURN relay for real-time communication such as audio and video calls."
+    ja: "音声・ビデオ通話などのリアルタイム通信のための TURN リレーです。"
+    ko: "음성·영상 통화 같은 실시간 통신을 위한 TURN 릴레이입니다."
+    fr: "Relais TURN pour les communications en temps réel comme les appels audio et vidéo."
+    de: "TURN-Relay für Echtzeitkommunikation wie Audio- und Videoanrufe."
+    es: "Relé TURN para comunicación en tiempo real, como llamadas de audio y vídeo."
+
+parameters:
+  domain_prefix:
+    group: access
+    label:
+      zh-CN: "子域名前缀"
+      zh-TW: "子網域前綴"
+      en: "Subdomain prefix"
+      ja: "サブドメインの接頭辞"
+      ko: "하위 도메인 접두사"
+      fr: "Préfixe de sous-domaine"
+      de: "Subdomain-Präfix"
+      es: "Prefijo de subdominio"
+    help:
+      zh-CN: "与应用基础域名拼成访问地址，例如 nc 对应 nc.example.com；修改会改变访问地址。"
+      zh-TW: "與應用基礎網域組成存取位址，例如 nc 對應 nc.example.com；修改會改變存取位址。"
+      en: "Combined with the application base domain to form the address, so nc gives nc.example.com; changing it changes the address."
+      ja: "アプリのベースドメインと組み合わせてアドレスになります（例：nc なら nc.example.com）。変更するとアドレスが変わります。"
+      ko: "애플리케이션 기본 도메인과 합쳐 접속 주소가 됩니다(예: nc → nc.example.com). 바꾸면 주소가 바뀝니다."
+      fr: "Combiné au domaine de base pour former l’adresse : nc donne nc.example.com ; le modifier change l’adresse."
+      de: "Ergibt zusammen mit der Basisdomäne die Adresse, etwa nc → nc.example.com; eine Änderung ändert die Adresse."
+      es: "Se combina con el dominio base para formar la dirección: nc da nc.example.com; cambiarlo cambia la dirección."
+  port:
+    group: access
+    format: port
+    label:
+      zh-CN: "TURN 端口"
+      zh-TW: "TURN 連接埠"
+      en: "TURN port"
+      ja: "TURN ポート"
+      ko: "TURN 포트"
+      fr: "Port TURN"
+      de: "TURN-Port"
+      es: "Puerto TURN"
+    help:
+      zh-CN: "音视频通话中继服务监听的端口，需要在防火墙放行。"
+      zh-TW: "音視訊通話中繼服務監聽的連接埠，需要在防火牆放行。"
+      en: "Port the call relay service listens on; open it in the firewall."
+      ja: "音声・ビデオ通話の中継サービスが待ち受けるポートです。ファイアウォールで許可してください。"
+      ko: "음성·영상 통화 중계 서비스가 듣는 포트입니다. 방화벽에서 열어 두세요."
+      fr: "Port d’écoute du relais d’appels audio et vidéo ; ouvrez-le dans le pare-feu."
+      de: "Port, auf dem der Relaisdienst für Anrufe lauscht; in der Firewall freigeben."
+      es: "Puerto en el que escucha el relé de llamadas; ábralo en el cortafuegos."

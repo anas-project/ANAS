@@ -16,10 +16,22 @@ applications:
     display_name:
       zh-CN: Traefik
       en: Traefik
+      zh-TW: "Traefik"
+      ja: "Traefik"
+      ko: "Traefik"
+      fr: "Traefik"
+      de: "Traefik"
+      es: "Traefik"
     url_from: TRAEFIK_DASHBOARD_URL
     summary:
       zh-CN: "反向代理状态与路由"
       en: "Reverse proxy status and routes"
+      zh-TW: "反向代理狀態與路由"
+      ja: "リバースプロキシの状態とルート"
+      ko: "리버스 프록시 상태와 경로"
+      fr: "État et routes du proxy inverse"
+      de: "Status und Routen des Reverse-Proxys"
+      es: "Estado y rutas del proxy inverso"
     description:
       zh-CN: "反向代理状态与路由。"
       en: "Reverse proxy status and routes."

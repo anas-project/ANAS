@@ -16,10 +16,22 @@ applications:
     display_name:
       zh-CN: "LDAP Account Manager"
       en: "LDAP Account Manager"
+      zh-TW: "LDAP Account Manager"
+      ja: "LDAP Account Manager"
+      ko: "LDAP Account Manager"
+      fr: "LDAP Account Manager"
+      de: "LDAP Account Manager"
+      es: "LDAP Account Manager"
     url_from: LAM_APPLICATION_URL
     summary:
       zh-CN: "目录账号与组管理"
       en: "Directory account and group administration"
+      zh-TW: "目錄帳號與群組管理"
+      ja: "ディレクトリのアカウントとグループの管理"
+      ko: "디렉터리 계정 및 그룹 관리"
+      fr: "Gestion des comptes et groupes de l’annuaire"
+      de: "Verwaltung von Verzeichniskonten und Gruppen"
+      es: "Gestión de cuentas y grupos del directorio"
     description:
       zh-CN: "目录账号与组管理。"
       en: "Directory account and group administration."

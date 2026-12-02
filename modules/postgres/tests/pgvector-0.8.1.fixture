@@ -13,3 +13,6 @@ COPY --from=extensions /usr/local/lib/postgresql/vector.so /usr/local/lib/postgr
 COPY --from=extensions /usr/local/share/postgresql/extension/vector* /usr/local/share/postgresql/extension/
 COPY --from=extensions /tmp/vector/LICENSE /usr/share/doc/pgvector/LICENSE
 ENV POSTGRES_HOST_AUTH_METHOD=trust
+# The legacy migration test requires genuine MD5-stored roles, not PG18's
+# default SCRAM hashes. Its bootstrap administrator is reset after initdb too.
+CMD ["postgres", "-c", "password_encryption=md5"]

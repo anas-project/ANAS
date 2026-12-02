@@ -41,6 +41,7 @@ function countOccurrences(source, needle) {
 }
 
 function enforceOIDCOnly(source) {
+  source = source.replace(/\r\n/g, "\n");
   if (source.includes(authenticationMarker) || source.includes(loginHandlerMarker)) {
     throw new Error("MeshCentral webserver.js already contains the ANAS OIDC-only patch");
   }

@@ -1,5 +1,7 @@
 # Immich 技术实现
 
+> 本轮发布范围（2026-11-02 用户确认）：Web/API 及其身份、媒体、退出/撤权、恢复和发布门禁。真实手机上传、后台备份及移动会话验收后置，不阻塞本轮发布；不声明移动端已验收。
+
 2026-10-10 已移除 Authentik，当前选择 Casdoor。下文 Authentik 证据保留为历史；更新后的 Casdoor harness 不等于新基线实机通过。
 
 
@@ -133,7 +135,7 @@ userinfo subject 必须与已验证 ID Token subject 一致，不能用 userinfo
 包含原生 parentId 级联后代，避免只发通知而依赖客户端退出；连接先加入凭据房间再复核认证，封住加入竞态。
 成功 API key 同ID轮换在返回新secret前断开该canonical UUID房间，旧secret的已有连接不能借新row继续存活；新secret可重新连接。不踢整个 user room，保留独立新凭据及其他用户连接。无效 Logout Token 只记录固定错误，不记录原 JOSE
 payload 或带原 payload 的 cause。真实 PG/HTTP/WebSocket run `f0961da23d` 已验证接收、来源和断连；
-原生 Authentik 签名方法/同步方法验证通过，原生五种目录功能场景已分轮通过；自动事件传播已在真实主机验证，真实移动端仍是发布验收阻塞。
+原生 Authentik 签名方法/同步方法验证通过，原生五种目录功能场景已分轮通过；自动事件传播已在真实主机验证。真实移动端按本轮确认范围后置，不阻塞本轮发布；当前组合仍需完成其他复验和发布门禁。
 
 ## 数据和 ANAS 生命周期
 
@@ -161,6 +163,8 @@ DB_VECTOR_EXTENSION=pgvector 避免镜像扩展候选改变自动路线。Provid
 备份/恢复；当前入口使用 Samba AD/Casdoor 和第二 PG 消费者，须调用者指定 Linux/Btrfs、独立 daemon/netns。
 Authentik 专属流程已退役，共用 Python 文件仅供 Casdoor harness 导入。下文实机记录属于各自历史制品，
 新 Casdoor/Immich/PostgreSQL revision 组合仍须独立复验。
+
+驱动的 HTTP token、Cookie、API key 和带凭据的 URL 经 curl 配置 stdin 传递；请求正文临时文件为0600，成功或失败均删除，避免测试凭据进入进程参数。照片/视频仍通过原生 multipart 上传；这些驱动检查不替代真实应用验收。
 
 本机 arm64 镜像构建、编译服务回归、真实 PG 的并发/软删除保护、照片/视频原件 hash 和缩略图任务通过。
 真实暂停的 metadataExtraction job 从 Valkey AOF 重启恢复，应用启动后原生 bootstrap 恢复处理并完成缩略图。

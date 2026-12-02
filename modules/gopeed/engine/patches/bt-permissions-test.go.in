@@ -1,0 +1,103 @@
+// TEST_CASES: GPD-T-016
+// Run in an isolated pinned upstream build tree as a non-root user. This is a
+// focused probe of production storage APIs, not the complete upstream suite.
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha1"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+
+	"github.com/anacrolix/torrent/metainfo"
+	"github.com/anacrolix/torrent/storage"
+)
+
+func run() error {
+	if os.Geteuid() == 0 || len(os.Args) != 2 || (os.Args[1] != "promotion" && os.Args[1] != "denied-write") {
+		return fmt.Errorf("non-root fixed probe case required")
+	}
+	root, err := os.MkdirTemp("", "anas-bt-permission-probe-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(root)
+	content := bytes.Repeat([]byte("ANAS owned BT content\n"), 1024)
+	sum := sha1.Sum(content)
+	info := metainfo.Info{Name: "owned.bin", Length: int64(len(content)), PieceLength: int64(len(content)), Pieces: sum[:]}
+	part := filepath.Join(root, "owned.bin.part")
+	mode := os.FileMode(0600)
+	if os.Args[1] == "denied-write" {
+		mode = 0400
+	}
+	if err := os.WriteFile(part, content, mode); err != nil {
+		return err
+	}
+	before, err := os.Stat(part)
+	if err != nil {
+		return err
+	}
+	client := storage.NewFileOpts(storage.NewFileClientOpts{ClientBaseDir: root})
+	defer client.Close()
+	torrent, err := client.OpenTorrent(context.Background(), &info, metainfo.Hash{})
+	if err != nil {
+		return err
+	}
+	defer torrent.Close()
+	piece := torrent.Piece(info.Piece(0))
+	n, writeErr := piece.WriteAt(content, 0)
+	if os.Args[1] == "denied-write" {
+		if !errors.Is(writeErr, fs.ErrPermission) {
+			return fmt.Errorf("write bypassed the existing restriction: bytes=%d error=%v", n, writeErr)
+		}
+		after, err := os.Stat(part)
+		if err != nil {
+			return err
+		}
+		body, err := os.ReadFile(part)
+		if err != nil {
+			return err
+		}
+		if !os.SameFile(before, after) || after.Mode().Perm() != 0400 || !bytes.Equal(body, content) {
+			return fmt.Errorf("denied write changed mode, object or content")
+		}
+		return nil
+	}
+	if writeErr != nil || n != len(content) {
+		return fmt.Errorf("piece write: bytes=%d error=%v", n, writeErr)
+	}
+	if err := piece.MarkComplete(); err != nil {
+		return err
+	}
+	final := filepath.Join(root, "owned.bin")
+	after, err := os.Stat(final)
+	if err != nil {
+		return err
+	}
+	if !os.SameFile(before, after) || after.Mode().Perm() != 0600 {
+		return fmt.Errorf("promotion changed object or mode: same_object=%t mode=%04o", os.SameFile(before, after), after.Mode().Perm())
+	}
+	if _, err := os.Stat(part); !os.IsNotExist(err) {
+		return fmt.Errorf("part file was not promoted")
+	}
+	body, err := os.ReadFile(final)
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(body, content) {
+		return fmt.Errorf("completed content changed")
+	}
+	return nil
+}
+
+func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	fmt.Println("ANAS_BT_PERMISSION_PROBE_VERIFIED", os.Args[1])
+}

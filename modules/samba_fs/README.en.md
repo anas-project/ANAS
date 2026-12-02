@@ -1,5 +1,9 @@
 # Samba file server
 
+> Current image evidence: native AMD64 KVM builds the complete current r8 Dockerfile and passes original-entrypoint AD/DNS, Winbind, native Home and ordinary/special-name SMB/Consumer checks, without user emulation or replacement product binaries. Wire DNS and pinned-descriptor execution pass; the VM shuts down normally and all ten physical-host baseline categories match. Earlier ARM64 evidence is retained separately; the user-emulation fd failure is not relabeled as supported. Complete Core/hostd, UI/OIDC, shared purposes and revocation/recovery remain outstanding. Nothing is published or deployed; shared plan section 16 records scope.
+
+> File-access candidate: source wiring is not a deployment or full acceptance. Old Home directories without trusted ownership records fail closed; no automatic import or transparent upgrade is claimed.
+
 SMB file server joined to Samba AD.
 
 ## Quick facts
@@ -8,7 +12,7 @@ SMB file server joined to Samba AD.
 | Item | Value |
 | --- | --- |
 | Module | `samba_fs` |
-| Version / revision | `4.23.6-r7` |
+| Version / revision | `4.23.6-r8` |
 | Status | `release` |
 | Category | `storage` |
 | Runtime | `compose` |
@@ -42,46 +46,21 @@ There is currently no generic `anas user/group/password` command. Directory-back
 
 ### Directory attribute changes
 
-**Matching key: the object SID, projected to a POSIX UID/GID by `idmap backend = rid`.** This Module
-joins the domain as `security = ADS` / `server role = MEMBER SERVER` and keeps no user replica; file
-ownership and NT ACLs live on the filesystem and are keyed by SID:
-`idmap config <WORKGROUP> : backend = rid` maps the RID part of the SID deterministically onto a
-UID/GID, and `vfs objects = acl_xattr` writes NT ACLs into the `security.NTACL` extended attribute in
-SID form.
+SMB identities continue to use AD object SIDs and the existing Winbind idmap. The filesystem records UID/GID, while `acl_xattr` stores NT ACLs containing SIDs. A username is a mutable path label; neither a matching name nor a coincidentally equal UID proves ownership of old data. The shared file-access candidate additionally verifies `anasIdentityAnchor` and domain/account SIDs and keeps Home ownership records that ordinary users cannot write. Consumers do not calculate their own UIDs.
 
-Both the SID and `anasIdentityAnchor` are immutable keys that a rename does not change, so **file
-ownership and ACLs are stable across a rename**, satisfying the `DIRKEY-R-002` test. (The difference
-is that the anchor survives a forest rebuild and the SID does not; that is irrelevant here, because
-the SMB protocol only ever knows SIDs.)
+The table distinguishes the current SMB source from the personal-directory candidate being connected. Source review is not acceptance of real SMB sessions, rename handling or revocation.
 
-**One label is, however, projected into a file path.** The `[Home]` share's
-`path = /userdata/Home/%U` uses `%U`, the session username (`sAMAccountName`). That is not an identity
-key — ownership still follows the UID — but it decides **what the directory is called**, with the
-consequence in the first row below.
-
-| Directory change | What samba_fs does | Evidence |
+| Directory change | samba_fs behavior | Evidence |
 | --- | --- | --- |
-| `sAMAccountName` changes | File ownership and ACLs are unchanged (the key is the SID/UID). But `[Home]`'s path `/userdata/Home/%U` follows the new name: **the user's next login gives them a freshly created, empty home directory**, while the old one remains at `/userdata/Home/<old name>`, still owned by their UID but invisible through the share. The shared directory is unaffected | the path expanding from `%U` and the directory being created on demand at login: `verified` (`[Home]` in `smb.conf.envsubst` and `samba_create_user_dir.sh`); the actual behaviour after a rename: `inferred` (no rename E2E) |
-| `mail` changes | Takes no part whatsoever; SMB does not use email | `verified` (neither `smb.conf.envsubst` nor the Hook consumes `mail`) |
-| `displayName` and other profile attributes | Take no part and are not cached | `verified` (same) |
-| Direct or recursive group membership changes | Resolved by winbind, with `winbind expand groups = 2` expanding two levels of nesting. `valid users`/`write list`/`admin users` and the POSIX ACLs are all decided by group name and group GID. Convergence is subject to winbind's cache TTL and the user's existing SMB sessions and is **not real-time** | group-driven authorization: `verified` (`valid users`/`write list` in `smb.conf.envsubst` and the `setfacl` calls in `fix_perm.sh`); convergence latency: `inferred` |
-| Account disabled | New SMB authentication fails (Kerberos/NTLM is adjudicated by the DC). **Established SMB sessions are not kicked**, winbind does not disconnect them on its own, and `winbind refresh tickets = Yes` only renews within the ticket lifetime | `inferred` |
-| Account deleted | As above. **All files remain**, still owned by a UID that no longer resolves and shown as a bare number by `ls -l`; neither the home directory nor the files left in the share are handed over automatically | `inferred` |
-| Identifier recycled and reassigned | **The fail-open risk is real here**: once a newcomer receives the recycled `sAMAccountName`, if AD also reassigns the same RID (AD does not normally recycle RIDs, but a domain rebuild or a SID-history migration can), the newcomer's UID equals the previous holder's and they **inherit ownership of all of that person's files**. Even with a different RID, the newcomer's login lands on the path `/userdata/Home/<recycled name>` — and if the old directory is still there they see a directory that does not belong to their UID (unreadable, but present) | `inferred` |
+| `sAMAccountName` changes | The native Home session extension uses the original account name and shared preparation and blocks a name that differs from the recorded Home, retains the old directory and neither adopts another location nor migrates data | Inferred (Current template/helper: source review; real behavior after an SMB rename: inferred, no rename e2e; candidate tests and scope are recorded in the shared plan; not complete runtime acceptance) |
+| `mail` changes | Not used for SMB or Home ownership binding | Inferred (Source review; no email-change e2e; not complete runtime acceptance) |
+| `displayName` and other profile attributes | Not used for Home paths or file identity; no people replica is stored | Inferred (Source review; not complete runtime acceptance) |
+| Direct or nested group membership changes | Current SMB uses Winbind and share/ACL rules; existing sessions and caches affect convergence. New preparation requests re-query authoritative groups; event revocation of running Consumers is not implemented | Inferred (Current configuration and resolver: source review; real session convergence: inferred; not complete runtime acceptance) |
+| Account disabled | New identity resolution rejects disabled accounts. The DC decides new SMB authentication; this does not prove existing sessions have been revoked | Inferred (Resolver: source review; SMB session invalidation: unverified; not complete runtime acceptance) |
+| Account deleted | New resolution rejects the missing subject and retains user files; old Home data is not transferred or removed automatically | Inferred (Resolver: source review; existing SMB session handling: inferred; not complete runtime acceptance) |
+| Identifier recycled | Current shared preparation requires matching anchor, domain/account SIDs, numeric identity and directory evidence; the same name, UID or an existing directory is insufficient | Inferred (Old helper and HomeClaim: source review; real domain rebuild/restore: unverified; not complete runtime acceptance) |
 
-**Fallback path** — what operations must do for every "no automatic path" row above:
-
-1. After disabling or deleting a directory account, **actively disconnect its established SMB
-   sessions**: run `smbcontrol smbd close-share <share>` inside the container, or restart the
-   `samba_fs` container; disabling in AD alone does not kick an online session;
-2. Before deleting a directory account, hand `/userdata/Home/<username>` and that person's files in
-   the share over to a successor (`chown -R` to the new owner), then delete the account; otherwise the
-   files hang off a UID that no longer resolves;
-3. **A rename requires migrating the home directory by hand**: rename `/userdata/Home/<old name>` to
-   `/userdata/Home/<new name>`, or the user sees an empty new home directory. There is no automatic
-   path for this step;
-4. **Directory-side process constraint**: `sAMAccountName` must never be recycled, and RIDs must never
-   be reused after a domain rebuild.
+After disabling or deleting an account, established SMB sessions still require the existing operator procedure, such as `smbcontrol smbd close-share <share>` on the explicitly authorized service. This is not an implemented event-revocation path in the shared file layer. Before handling historical directories, preserve their files and Samba state, stop the affected access and verify ownership through a separate migration/recovery procedure. The candidate has no automatic adoption, rename migration or recursive permission repair; copying ownership records or running bulk `chown` cannot replace trusted evidence.
 
 ## Administrator login and IAM-outage recovery
 
@@ -138,6 +117,8 @@ anas status -w /srv/anas
 ## Current limitations
 
 Changing the hostname requires a domain rejoin; changing the share directory requires file migration and ordinary apply does not move data.
+
+The personal file_access/local_posix Provider is now registered. SMB and Consumers call the same stable-ownership, actual-path and basic-ACL preparation core. The SMB template supplies path label, authenticated Unix user and domain and closes failed connections; there is no separate mkdir/chown implementation. Unclaimed old Homes still fail without automatic adoption. Shared scope, real AD/SMB/Compose, complete event revocation and recovery remain unaccepted. Core runtime identity/mount and narrow application preparation have candidate wiring; prepared alone grants no application access. See the [shared plan](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/userdata-file-access.md).
 
 ## Technical documentation
 

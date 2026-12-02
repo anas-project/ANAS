@@ -57,7 +57,7 @@ config:
   types:
     domain_prefix: string
     iam_protocol:
-      enum: [auto, oidc, saml]
+      enum: [auto, oidc]
     console_proxy_enabled: bool
     console_proxy_port:
       kind: int

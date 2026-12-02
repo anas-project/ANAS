@@ -5,7 +5,6 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
-	"html/template"
 	"net/http"
 	"net/url"
 	"strings"
@@ -92,6 +91,8 @@ func fail(w http.ResponseWriter, err error) {
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	// HTML form POSTs need their same-origin Origin header for CSRF checks.
+	// no-referrer serializes that navigation Origin as null in browsers.
 	w.Header().Set("Referrer-Policy", "same-origin")
 	w.Header().Set("Content-Security-Policy", h.contentSecurityPolicy())
 	if !strings.EqualFold(r.Host, h.host) {
@@ -110,7 +111,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel = context.WithTimeout(r.Context(), timeout)
 	}
 	defer cancel()
-	r = r.WithContext(ctx)
+	r = h.withLanguage(w, r.WithContext(ctx))
 	switch r.Method + " " + r.URL.Path {
 	case "GET /assets/bookkeeping.css":
 		w.Header().Set("Content-Type", "text/css; charset=utf-8")
@@ -176,17 +177,15 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	token := readCookie(r, sessionCookie)
 	if r.Method == "GET" && r.URL.Path == "/" && token == "" {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write([]byte(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>记账</title><h1>个人记账</h1><p><a href="/login">使用 IAM 登录</a></p></html>`))
+		h.anonymous(w, r)
 		return
 	}
 	s, err := h.store.CurrentSession(ctx, token)
-	if err != nil {
-		fail(w, err)
-		return
+	if err == nil && s.Issuer != h.config.Issuer {
+		err = ledger.ErrUnauthorized
 	}
-	if s.Issuer != h.config.Issuer {
-		fail(w, ledger.ErrUnauthorized)
+	if err != nil {
+		pageFailure(w, r, token, err)
 		return
 	}
 	if h.receivedMailRoutes(w, r, s, token) {
@@ -200,16 +199,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	switch r.Method + " " + r.URL.Path {
 	case "GET /":
-		items, err := h.store.List(ctx, s.LedgerID, 100)
-		if err != nil {
-			fail(w, err)
-			return
-		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_ = home.Execute(w, struct {
-			Items []ledger.Transaction
-			CSRF  string
-		}{items, ledger.CSRF(token)})
+		h.home(w, r, s, token)
 		return
 	case "GET /api/me":
 		reply(w, 200, map[string]any{"session": s, "csrf": ledger.CSRF(token)})
@@ -270,6 +260,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	fail(w, ledger.ErrNotFound)
 }
+
 func (h *handler) contentSecurityPolicy() string {
 	actions := "'self'"
 	endpoints := []string{h.config.Issuer}
@@ -320,5 +311,3 @@ func (h *handler) callback(w http.ResponseWriter, r *http.Request) {
 	cookie(w, "__Host-bookkeeping-return", "", -1)
 	http.Redirect(w, r, target, http.StatusSeeOther)
 }
-
-var home = template.Must(template.New("home").Parse(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/bookkeeping.css"><title>记账</title><main><h1>个人账目</h1><p><a href="/materials">原件与上传</a> · <a href="/settings/mail">邮件配置</a></p><ul>{{range .Items}}<li>{{.Description}}</li>{{else}}<li>暂无账目</li>{{end}}</ul><form method="post" action="/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>退出登录</button></form></main></html>`))

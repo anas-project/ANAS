@@ -16,10 +16,22 @@ applications:
     display_name:
       zh-CN: NetBird
       en: NetBird
+      zh-TW: "NetBird"
+      ja: "NetBird"
+      ko: "NetBird"
+      fr: "NetBird"
+      de: "NetBird"
+      es: "NetBird"
     url_from: NETBIRD_DOMAIN_FULL
     summary:
       zh-CN: "安全组网"
       en: "Secure private networking"
+      zh-TW: "安全私有網路"
+      ja: "安全なプライベートネットワーク"
+      ko: "안전한 사설 네트워크"
+      fr: "Réseau privé sécurisé"
+      de: "Sicheres privates Netzwerk"
+      es: "Red privada segura"
     description:
       zh-CN: "安全组网。"
       en: "Secure private networking."
@@ -73,7 +85,7 @@ config:
       # accepts every protocol the core topology knows and lets the capability
       # resolver produce the useful refusal ("netbird supports [oidc]") instead
       # of a bare enum error. See TestBundledNetBirdStructuredSAMLReachesCapabilityResolver.
-      enum: [auto, oidc, saml]
+      enum: [auto, oidc]
   # Generic client registration and app-launcher metadata published to
   # whichever IAM the deployment selected.
   exports:

@@ -1,5 +1,7 @@
 # Immich technical implementation
 
+> Release scope confirmed on 2026-11-02: Web/API identity, media, logout/revocation, recovery and release gates. Real mobile upload, background backup and mobile-session acceptance are deferred and do not block this release; mobile acceptance is not claimed.
+
 Authentik was removed on 2026-10-10. Casdoor is the current selected provider. Authentik evidence below remains historical; the updated Casdoor harness is not itself a new real-host pass.
 
 
@@ -158,7 +160,7 @@ server, including native parentId cascade descendants. Connection setup joins a 
 revalidating. A successful same-ID API-key rotation disconnects its canonical UUID room before returning the new secret; the fresh secret can reconnect. It does not depend on client logout handling or disconnect a whole user room. Invalid
 Logout Tokens log a fixed error without JOSE payload/cause. Real PG/HTTP/WebSocket run `f0961da23d`
 passed receiver, provenance, and disconnection checks; native Authentik signing/sync method checks
-passed. All five native directory functional cases passed across recorded runs. Automatic event propagation passed on the real host; physical mobile clients remain a release gate.
+passed. All five native directory functional cases passed across recorded runs. Automatic event propagation passed on the real host. Physical mobile acceptance is deferred for this release; the current combination still needs its other revalidation and release gates.
 
 ## Data and ANAS lifecycle
 
@@ -195,6 +197,8 @@ requires a caller-selected Linux/Btrfs host, isolated daemon, and test network n
 Authentik-specific flows were retired; the shared Python file is only imported by the Casdoor harness.
 Real-host records below belong to their historical artifacts. The new Casdoor/Immich/PostgreSQL
 revision combination still requires an independent rerun.
+
+The driver passes HTTP tokens, Cookies, API keys, and credential-bearing URLs through curl configuration stdin. Request-body files use mode0600 and are removed on success or failure, keeping test credentials out of process arguments. Photo/video uploads retain native multipart requests; driver checks do not replace real application acceptance.
 
 Local arm64 build, compiled-method regression, real-PG concurrency/soft-delete guards, photo/video
 original hashes, and thumbnail jobs passed. Real paused metadataExtraction jobs survive a Valkey AOF

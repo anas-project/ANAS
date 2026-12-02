@@ -23,7 +23,7 @@ use Lemonldap::NG::Portal::Main::Constants qw(PE_OK PE_ERROR PE_RENEWSESSION PE_
   sub logger { bless {}, 'TestLogger' }
   sub auditLog { }
 }
-{ package TestLogger; sub debug {} }
+{ package TestLogger; sub debug {} sub error {} }
 { package TestTokens;
   sub createToken { my ($self, $data) = @_; my $id = ++$self->{next}; $self->{$id} = $data; return $id; }
   sub getToken { delete $_[0]->{$_[1]} }
@@ -86,5 +86,28 @@ for my $wrong ('state', 'session', 'subject') {
     $value->{$wrong} = 'wrong' if $wrong ne 'state';
     my $other = bless {id => 'new-session', pdata => {anasReauthProof => $plugin->reauthTokens->createToken($value)}}, 'TestRequest';
     is($plugin->checkAuthorization($other, {%$request}), PE_RENEWSESSION, 'proof cannot cross '.$wrong.' binding');
+}
+{
+    no warnings qw(redefine once);
+    local *Lemonldap::NG::Portal::Lib::OIDCPlugin::init = sub { 1 };
+    local *Lemonldap::NG::Portal::Plugins::AnasOIDC::addUnauthRoute = sub {};
+    local *Lemonldap::NG::Portal::Plugins::AnasOIDC::addAuthRoute = sub {};
+    local *Lemonldap::NG::Portal::Plugins::AnasOIDC::logger = sub { bless {}, 'TestLogger' };
+    my $policy_conf;
+    local *Lemonldap::NG::Portal::Plugins::AnasOIDC::conf = sub { $policy_conf };
+    my $policies = [{name => 'portal', protocol => 'oidc', groups => ['APP_user_portal']}];
+    $policy_conf = {
+        customPluginsParams => {anasAccountClients => 'portal', anasAccountPolicies => JSON::to_json($policies)}
+    };
+    my $native = Lemonldap::NG::Portal::Plugins::AnasOIDC->new;
+    ok($native->init, 'native policy projection initializes without opening sealed Hook files');
+    is_deeply($native->accountPolicies, $policies, 'native configuration retains complete account policies');
+    for my $invalid (undef, '', '{broken', '{}', 'null') {
+        $policy_conf = {
+            customPluginsParams => {anasAccountClients => 'portal', anasAccountPolicies => $invalid}
+        };
+        my $bad = Lemonldap::NG::Portal::Plugins::AnasOIDC->new;
+        ok(!$bad->init, 'missing or malformed policy projection fails closed');
+    }
 }
 done_testing();

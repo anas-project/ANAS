@@ -3,10 +3,10 @@
 IAM provider for OIDC and SAML with directory users imported from Samba AD over LDAPS.
 
 > [!NOTE]
-> The lifecycle is `release`. Formal builds for both architectures, directory-driven OIDC
+> The lifecycle is `developing`; the current revocation fixes await full acceptance. Historical r10 formal builds for both architectures, directory-driven OIDC
 > revocation, real Nextcloud anchor UID/rename/file ownership, backup restoration, credential
 > rotation, and lifecycle acceptance pass. See the
-> [2026-10-06 release acceptance](dev-docs/plans/archived/casdoor-iam.md).
+> [2026-10-06 release acceptance](dev-docs/plans/casdoor-iam.md).
 > OIDC is the primary supported protocol. SAML application-session logout is future work and does
 > not block the current OIDC release. Netbird registration is rejected because
 > it projects `sub` into ordinary users' API URLs.
@@ -44,7 +44,7 @@ modules:
 
 ## Identity and protocol behavior
 
-Samba AD remains authoritative. Casdoor imports users and verifies passwords over LDAPS with a restricted read-only bind. A dedicated `casdoor_dirwatch` subscriber tails Samba's durable directory-event journal and triggers an LDAP import after debounce. It correlates shadow users by `anasIdentityAnchor`, deterministically reconciles renames, deactivation, deletion, and group revocation, and refreshes `displayName` and email only for users named by that event batch. It also resolves declared recursive group membership directly over trusted LDAPS so upstream group merging cannot retain stale access. The default five-minute schedule remains as fallback. This integration does not enable Casdoor LDAP/AD password writeback.
+Samba AD remains authoritative. Casdoor imports users and verifies passwords over LDAPS with a restricted read-only bind. A dedicated `casdoor_dirwatch` subscriber tails Samba's durable directory-event journal and triggers an LDAP import after debounce. It correlates shadow users by `anasIdentityAnchor`, deterministically reconciles renames, deactivation, deletion, and group revocation, and refreshes `displayName` and email for every currently synchronized user. It also resolves declared recursive group membership directly over trusted LDAPS so upstream group merging cannot retain stale access. The default five-minute schedule remains as fallback. This integration does not enable Casdoor LDAP/AD password writeback.
 
 Pinned Casdoor `3.143.0` registers OIDC and SAML consumers through `ANAS_IAM_CLIENT__<APP>__*`. Revision r10 builds from upstream commit `1ee6deb8d8f1c64ffb54847fc0e4780b91c34c6e` and source archive checksum `365d61c…f9460`. Six controlled patches under `casdoor/patches/` add the SAML `displayName/externalId` templates, exact-`sid` OIDC user/admin back-channel delivery, two-minute Logout Tokens, delivery diagnostics, and PostgreSQL reserved-column-safe queries. OIDC access tokens are managed at one hour and refresh tokens at 30 days. A back-channel URI is registered only when explicitly declared, while declaration removal or protocol switching clears the old URI. Historical consumer E2E passed user logout, exact administrative session deletion, saved-cookie revocation, session isolation, signed claims, and replay rejection. The pinned version has no SAML LogoutRequest/LogoutResponse consumer path, so it publishes no SLO endpoint or binding and SAML consumers perform local logout.
 

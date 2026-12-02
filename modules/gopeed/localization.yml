@@ -1,0 +1,30 @@
+api_version: "anas.module-localization/v1"
+module: "gopeed"
+module_version: "0.1.0"
+module_revision: 1
+reviewed_at: "2026-11-15"
+timezone:
+  status: "utc"
+  mechanism: "Controller revocation timestamps use absolute time. Engine timezone integration has not been accepted."
+language:
+  status: "supported"
+  scope: "ANAS recovery confirmation and seeding control pages only; generic API diagnostics and upstream Flutter language selection remain independent"
+  selection: "application"
+  global_default: "not_consumed"
+  global_locale: "not_consumed"
+  upstream_format: "BCP 47 (ANAS recovery and seeding pages)"
+  fallback: "Recovery and seeding pages choose an explicit language or Accept-Language, then English. Other controller diagnostics remain English; no global language configuration is consumed."
+  supported:
+    - "en"
+    - "zh-CN"
+    - "zh-TW"
+  evidence:
+    -
+      version: "0.1.0"
+      url: "https://github.com/anas-project/ANAS/blob/master/modules/gopeed/auth/recovery.go"
+      path: "modules/gopeed/auth/recovery.go"
+    -
+      version: "0.1.0"
+      url: "https://github.com/anas-project/ANAS/blob/master/modules/gopeed/gateway/seeding.go"
+      path: "modules/gopeed/gateway/seeding.go"
+  notes: "Recovery and seeding text covers English and simplified/traditional Chinese, not every official Flutter page. Eight-language administrator metadata is separate."

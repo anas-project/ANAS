@@ -1,0 +1,14 @@
+--- a/storage/perms.go
++++ b/storage/perms.go
+@@ -6,6 +6,9 @@
+ 
+ // Default file permissions for writable OS files.
+ const (
+-	filePerm os.FileMode = 0o644
+-	dirPerm  os.FileMode = 0o755
++	// ANAS: creation must allow the approved parent's default ACL to apply.
++	// Private purposes remain 0600/0700 under the process's fixed 0077 umask;
++	// this never chmods an existing object or overrides a narrower parent ACL.
++	filePerm os.FileMode = 0o666
++	dirPerm  os.FileMode = 0o777
+ )

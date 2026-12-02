@@ -7,9 +7,9 @@ set -eu
 for source in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
     [ -f "$source" ] || continue
     sed -i \
-        -e 's|http://deb\.debian\.org/|https://mirrors.aliyun.com/|g' \
-        -e 's|https://deb\.debian\.org/|https://mirrors.aliyun.com/|g' \
-        -e 's|http://security\.debian\.org/|https://mirrors.aliyun.com/|g' \
-        -e 's|https://security\.debian\.org/|https://mirrors.aliyun.com/|g' \
+        -e 's|http://deb\.debian\.org/|https://mirrors.tuna.tsinghua.edu.cn/|g' \
+        -e 's|https://deb\.debian\.org/|https://mirrors.tuna.tsinghua.edu.cn/|g' \
+        -e 's|http://security\.debian\.org/|https://mirrors.tuna.tsinghua.edu.cn/|g' \
+        -e 's|https://security\.debian\.org/|https://mirrors.tuna.tsinghua.edu.cn/|g' \
         "$source"
 done

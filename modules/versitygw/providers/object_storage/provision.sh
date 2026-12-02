@@ -84,14 +84,13 @@ case "$operation" in
     if [ -z "$role" ]; then
       versitygw admin create-user \
         --access "$ANAS_RESOURCE_ACCESS_KEY_ID" \
-        --secret "$ANAS_RESOURCE_SECRET_ACCESS_KEY" \
         --role user >/dev/null
     else
       # ensure is also the reconciliation path for an interrupted credential
       # rotation: provider first, then the already-persisted desired Secret.
       versitygw admin update-user \
         --access "$ANAS_RESOURCE_ACCESS_KEY_ID" \
-        --secret "$ANAS_RESOURCE_SECRET_ACCESS_KEY" >/dev/null
+        >/dev/null
     fi
 
     if [ -z "$owner" ]; then
@@ -120,7 +119,7 @@ case "$operation" in
     fi
     versitygw admin update-user \
       --access "$ANAS_RESOURCE_ACCESS_KEY_ID" \
-      --secret "$ANAS_RESOURCE_SECRET_ACCESS_KEY" >/dev/null
+      >/dev/null
     ;;
   *)
     echo "anas: unsupported object_storage operation: $operation" >&2

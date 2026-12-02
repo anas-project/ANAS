@@ -1,0 +1,39 @@
+{
+  "domain_prefix": "downloads",
+  "iam_protocol": "oidc",
+  "max_users": 4,
+  "max_running_users": 2,
+  "idle_timeout_seconds": 600,
+  "startup_timeout_seconds": 60,
+  "stop_timeout_seconds": 30,
+  "revocation_max_seconds": 300,
+  "runtime_memory_budget_bytes": 1342177280,
+  "controller_memory_limit_bytes": 268435456,
+  "global_file_serve_bps": 8388608,
+  "min_free_bytes": 2147483648,
+  "default_user_policy": {
+    "max_running_tasks": 2,
+    "memory_limit_bytes": 536870912,
+    "cpu_limit_millicores": 1000,
+    "pids_limit": 128,
+    "storage_quota_bytes": 107374182400,
+    "file_serve_bps": 4194304
+  },
+  "users": {
+    "record_a": {
+      "anchor": "00000000-0000-4000-8000-000000000001",
+      "enabled": true,
+      "overrides": {
+        "storage_quota_bytes": 214748364800
+      }
+    },
+    "record_b": {
+      "anchor": "00000000-0000-4000-8000-000000000002",
+      "enabled": true,
+      "overrides": {}
+    }
+  },
+  "service_api_url": "https://anas.example.test",
+  "service_api_workspace": "main",
+  "service_api_credentials_dir": "/fixture/credentials/gopeed-main"
+}

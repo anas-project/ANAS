@@ -7,7 +7,7 @@ updated: 2026-09-30
 
 # Nextcloud 回收站配置验收要求
 
-本主题只使用 Nextcloud 官方系统参数，验收进度见[配套计划](../plans/nextcloud-trashbin.md)。
+本主题只使用 Nextcloud 官方系统参数，验收进度见[配套计划](../plans/archived/nextcloud-trashbin.md)。
 配置说明见[技术文档](../../docs/technical.md)。
 
 ## 配置与运行行为

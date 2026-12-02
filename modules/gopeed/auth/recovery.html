@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="{{.Language}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} · Gopeed</title>
+  <link rel="stylesheet" href="/_anas/recovery.css">
+  <script src="/_anas/recovery.js" defer></script>
+  <script src="/_anas/shell.js" defer></script>
+</head>
+<body>
+  <main>
+    <p class="brand">ANAS / Gopeed</p>
+    <h1>{{.Title}}</h1>
+    <p>{{.Introduction}}</p>
+    <p>{{.Consent}}</p>
+    <p id="status" role="status" aria-live="polite">{{.Loading}}</p>
+    <div class="actions">
+      <button id="resume" type="button" disabled>{{.Resume}}</button>
+      <button id="check" type="button" class="secondary">{{.Check}}</button>
+      <a id="open" class="primary" href="/" hidden>{{.Open}}</a>
+      <a id="login" href="/oidc/login?reauth=1" hidden>{{.SignIn}}</a>
+    </div>
+    <noscript><p>{{.JavaScript}}</p></noscript>
+    <div id="messages" hidden>
+      <span id="message-consent">{{.Consent}}</span>
+      <span id="message-pending">{{.Pending}}</span>
+      <span id="message-ready">{{.Ready}}</span>
+      <span id="message-loading">{{.Loading}}</span>
+      <span id="message-unavailable">{{.Unavailable}}</span>
+      <span id="message-expired">{{.Expired}}</span>
+    </div>
+    <nav aria-label="Language">
+      <a id="seeding" href="/_anas/seeding" hidden>{{.Seeding}}</a>
+      <a href="/_anas/recovery?lang=en" lang="en">English</a>
+      <a href="/_anas/recovery?lang=zh-CN" lang="zh-CN">简体中文</a>
+      <a href="/_anas/recovery?lang=zh-TW" lang="zh-TW">繁體中文</a>
+    </nav>
+  </main>
+</body>
+</html>

@@ -19,6 +19,7 @@ RUN set -eux; \
     passport@0.7.0 \
     connect-flash@0.1.1 \
     openid-client@5.7.1 \
+    jose@6.2.4 \
     mysql2@3.15.1 \
     pg@8.16.3; \
   npm cache clean --force
@@ -27,11 +28,18 @@ COPY ./config.base.json /opt/anas/config.base.json
 COPY ./configure.js /opt/anas/configure.js
 COPY ./wait-for-oidc.js /opt/anas/wait-for-oidc.js
 COPY ./enforce-oidc-only.js /opt/anas/enforce-oidc-only.js
+COPY ./protect-oidc-logout.js /opt/anas/protect-oidc-logout.js
+COPY ./patch-native-oidc.js /opt/anas/patch-native-oidc.js
+COPY ./oidc-state.js ./oidc-verifier.js ./oidc-session.js /opt/meshcentral/meshcentral/anas-oidc/
 COPY ./startup.sh ./startup.sh
 
 # MeshCentral's showPasswordLogin setting hides the form but does not disable
 # its password authenticators. Patch the pinned upstream source so the
 # generated OIDC-only configuration is also enforced server-side.
-RUN node /opt/anas/enforce-oidc-only.js /opt/meshcentral/meshcentral/webserver.js
+RUN node /opt/anas/enforce-oidc-only.js /opt/meshcentral/meshcentral/webserver.js \
+    && node /opt/anas/protect-oidc-logout.js /opt/meshcentral/meshcentral/webserver.js \
+    && node /opt/anas/patch-native-oidc.js /opt/meshcentral/meshcentral \
+    && chmod 0755 /opt/meshcentral/meshcentral/anas-oidc \
+    && chmod 0644 /opt/meshcentral/meshcentral/anas-oidc/*.js
 
 ENTRYPOINT ["/bin/bash", "/opt/meshcentral/startup.sh"]

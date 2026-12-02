@@ -39,7 +39,9 @@ settings.cert = required("MESHCENTRAL_DOMAIN");
 settings.port = port("TRAEFIK_BASE_PORT");
 settings.AliasPort = required("TRAEFIK_BASE_PORT");
 settings.MpsPort = required("MESHCENTRAL_MPS_PORT");
-settings.tlsOffload = required("TRAEFIK_IP");
+settings.tlsOffload = [required("TRAEFIK_IP")];
+settings.trustedProxy = [required("TRAEFIK_IP")];
+settings.sessionTime = 120;
 delete settings.mySQL;
 delete settings.mariaDB;
 delete settings.postgres;
@@ -104,7 +106,7 @@ const oidc = {
     client_id: required("MESHCENTRAL_OIDC_CLIENT_ID"),
     client_secret: required("MESHCENTRAL_OIDC_CLIENT_SECRET"),
     redirect_uri: required("MESHCENTRAL_DOMAIN_FULL") + "/auth-oidc-callback",
-    post_logout_redirect_uri: required("MESHCENTRAL_DOMAIN_FULL") + "/login",
+    post_logout_redirect_uri: required("MESHCENTRAL_DOMAIN_FULL") + "/anas-oidc/logout-callback",
   },
   custom: {
     scope: required("MESHCENTRAL_OIDC_SCOPES"),

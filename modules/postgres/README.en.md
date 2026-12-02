@@ -45,7 +45,7 @@ There is currently no generic `anas user/group/password` command. Directory-back
 
 The superuser password is a provider credential, not a local administrator. When enabled, Adminer uses database credentials.
 
-This module declares no account managed by `anas admin local`; `credential` and `rotate` are unavailable for it.
+This module declares no local account managed by `anas admin local`. The provider superuser is the lifecycle credential `postgres.superuser`: use `anas credential rotate postgres.superuser -w /srv/anas`, `--module postgres`, or `--all`. Resource role passwords remain outside this rotation scope.
 
 ## Database support
 
@@ -132,3 +132,8 @@ into the generic credential inventory; this change delivers the authentication p
 ## Technical documentation
 
 See [technical documentation](docs/technical.en.md) for password storage, environment scope, hooks, networks, resources, and tests.
+
+
+### Superuser rotation and secret transport
+
+`postgres.superuser` reuses the existing candidate, stop/start ready barrier, Secret Store commit and rollback transaction. The entrypoint projects the desired SCRAM password before TCP becomes available; the hook probes and verifies an actual TCP login and can reconcile using the container bootstrap credential. The candidate reaches `anas-postgres-credential` through stdin. SQL reads administrator and Resource passwords using psql `\getenv`, without password-bearing argv. Reconciliation failure remains a failed transaction and invokes existing recovery.

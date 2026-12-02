@@ -6,6 +6,8 @@ services:
       network: ${DOCKER_BUILD_NETWORK:-default}
       args:
         GHCR_REGISTRY: ${GHCR_REGISTRY:-ghcr.io}
+        DOCKER_HUB_REGISTRY: ${DOCKER_HUB_REGISTRY:-docker.io}
+        GO_MODULE_PROXY: ${GO_MODULE_PROXY:-${GOPROXY_URL:-https://proxy.golang.org,direct}}
     container_name: ${CONTAINER_PREFIX}versitygw
     restart: unless-stopped
     read_only: true

@@ -136,15 +136,20 @@ rollback 只能回到带匹配 Secret Store 与数据快照的 deployment，不�
 - [`provision.sh`](../providers/object_storage/provision.sh)：user、credential 与 bucket owner 对账；
 - `go test ./modules/versitygw/hook`：Module 单元测试；
 - `go test ./internal/runner -run ObjectStorage`：name-only 绑定、per-Resource 隔离、状态与 Secret 边界；
-- M2 真实 S3/恢复脚本尚未交付，见实施计划。
+- `bash test-env/scripts/server-versitygw-s3-e2e.sh`：`S3-T-001`，使用显式 `ANAS_TEST_*` 输入执行真实 SDK、两个 Resource、轮换/重启与空 workspace 恢复。原始凭据和报告仅留私有测试目录；各架构基线与结果见[实施计划](../../../dev-docs/plans/versitygw-module.md)。
 
 ## 当前限制
 
 兼容范围只声明核心 S3 PoC，不声明 AWS 全集。Capability Consumer 仍共享 root credential；
 Resource Consumer 使用独立 bucket/长期凭据，但无 STS、quota 或细粒度 policy。WebUI、公网 Admin API、versioning、
-object lock、notification、replication、virtual-host style 和真实 HA 均不在首期；真实客户端、
-恢复与升级未完成前保持 `developing`。
+object lock、notification、replication、virtual-host style 和真实 HA 均不在首期；当前仍为
+`developing`，真实验收与最终发布门禁分别记录于实施计划，不能仅凭协议子项通过提升状态。
 
 ## 应用目录
 
 不发布独立人员卡片；原因声明在 module.yml 的 applications_not_published。该 Module 的服务协议或管理入口由现有集成方使用。
+
+
+### 2026-11-02
+
+固定 v1.7.0 源码归档 SHA-256 为 `7e63315ced171ced2dc32482e8c2916121bdf77a63c0ef3e3124d6b5e1b2201a`。构建阶段仅为 Admin create-user/update-user 的目标 secret flag 增加 `ANAS_RESOURCE_SECRET_ACCESS_KEY` 环境输入并运行原生 CLI 回归；不新增运行时依赖。Resource ensure/rotate 不再通过 `--secret` 传密。

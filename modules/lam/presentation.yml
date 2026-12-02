@@ -1,0 +1,86 @@
+# Console names, help and settings layout for this Module's parameters
+# (CONSOLEUX-R-030). Every built-in parameter needs all eight languages.
+
+# Module name and one-line summary for the console (CONSOLEUX-R-060).
+module:
+  title:
+    zh-CN: "LDAP 账号管理（LAM）"
+    zh-TW: "LDAP 帳號管理（LAM）"
+    en: "LDAP Account Manager"
+    ja: "LDAP アカウント管理（LAM）"
+    ko: "LDAP 계정 관리자(LAM)"
+    fr: "LDAP Account Manager"
+    de: "LDAP Account Manager"
+    es: "LDAP Account Manager"
+  summary:
+    zh-CN: "通过网页管理目录中的用户和组。"
+    zh-TW: "透過網頁管理目錄中的使用者與群組。"
+    en: "Manage directory users and groups in a web page."
+    ja: "ディレクトリのユーザーとグループを Web で管理します。"
+    ko: "디렉터리의 사용자와 그룹을 웹에서 관리합니다."
+    fr: "Gérez les utilisateurs et groupes de l’annuaire depuis une page web."
+    de: "Verwalten Sie Benutzer und Gruppen des Verzeichnisses im Browser."
+    es: "Gestione usuarios y grupos del directorio desde una página web."
+
+parameters:
+  admin_password:
+    group: credentials
+    label:
+      zh-CN: "管理员密码"
+      zh-TW: "管理員密碼"
+      en: "Administrator password"
+      ja: "管理者パスワード"
+      ko: "관리자 비밀번호"
+      fr: "Mot de passe administrateur"
+      de: "Administratorpasswort"
+      es: "Contraseña de administrador"
+    help:
+      zh-CN: "应用内置管理员的密码；留空时自动生成随机密码并保存在敏感值存储中。"
+      zh-TW: "應用內建管理員的密碼；留空時自動產生隨機密碼並保存在敏感值儲存區。"
+      en: "Password of the application's built-in administrator; empty generates a random one kept in the secret store."
+      ja: "アプリ内蔵の管理者のパスワードです。空欄ならランダムに生成して機密ストアに保存します。"
+      ko: "애플리케이션 내장 관리자의 비밀번호입니다. 비워 두면 무작위로 생성해 비밀 저장소에 보관합니다."
+      fr: "Mot de passe de l’administrateur intégré ; vide, un mot de passe aléatoire est généré et conservé dans le coffre de secrets."
+      de: "Passwort des eingebauten Administrators; leer wird ein zufälliges erzeugt und im Geheimnisspeicher abgelegt."
+      es: "Contraseña del administrador integrado; vacía, se genera una aleatoria y se guarda en el almacén de secretos."
+  domain_prefix:
+    group: access
+    label:
+      zh-CN: "子域名前缀"
+      zh-TW: "子網域前綴"
+      en: "Subdomain prefix"
+      ja: "サブドメインの接頭辞"
+      ko: "하위 도메인 접두사"
+      fr: "Préfixe de sous-domaine"
+      de: "Subdomain-Präfix"
+      es: "Prefijo de subdominio"
+    help:
+      zh-CN: "与应用基础域名拼成访问地址，例如 nc 对应 nc.example.com；修改会改变访问地址。"
+      zh-TW: "與應用基礎網域組成存取位址，例如 nc 對應 nc.example.com；修改會改變存取位址。"
+      en: "Combined with the application base domain to form the address, so nc gives nc.example.com; changing it changes the address."
+      ja: "アプリのベースドメインと組み合わせてアドレスになります（例：nc なら nc.example.com）。変更するとアドレスが変わります。"
+      ko: "애플리케이션 기본 도메인과 합쳐 접속 주소가 됩니다(예: nc → nc.example.com). 바꾸면 주소가 바뀝니다."
+      fr: "Combiné au domaine de base pour former l’adresse : nc donne nc.example.com ; le modifier change l’adresse."
+      de: "Ergibt zusammen mit der Basisdomäne die Adresse, etwa nc → nc.example.com; eine Änderung ändert die Adresse."
+      es: "Se combina con el dominio base para formar la dirección: nc da nc.example.com; cambiarlo cambia la dirección."
+  language:
+    group: localization
+    format: language_tag
+    label:
+      zh-CN: "界面语言"
+      zh-TW: "介面語言"
+      en: "Interface language"
+      ja: "表示言語"
+      ko: "인터페이스 언어"
+      fr: "Langue de l’interface"
+      de: "Oberflächensprache"
+      es: "Idioma de la interfaz"
+    help:
+      zh-CN: "此应用的默认界面语言；留空时沿用全局默认语言，不覆盖用户自己的选择。"
+      zh-TW: "此應用的預設介面語言；留空時沿用全域預設語言，不覆蓋使用者自己的選擇。"
+      en: "Default interface language for this application; empty follows the global default and never overrides a user's own choice."
+      ja: "このアプリの既定の表示言語です。空欄なら全体の既定に従い、ユーザー自身の選択は上書きしません。"
+      ko: "이 애플리케이션의 기본 인터페이스 언어입니다. 비워 두면 전체 기본값을 따르며 사용자의 선택은 덮어쓰지 않습니다."
+      fr: "Langue d’interface par défaut de cette application ; vide, elle suit la valeur globale sans écraser le choix de l’utilisateur."
+      de: "Standardsprache dieser Anwendung; leer folgt sie der globalen Vorgabe und überschreibt nie die Wahl des Benutzers."
+      es: "Idioma predeterminado de esta aplicación; vacío sigue el valor global y nunca sustituye la elección del usuario."

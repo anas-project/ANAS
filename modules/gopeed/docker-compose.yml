@@ -1,0 +1,15 @@
+# Hook render_env replaces this with the shared gateway and configured engines.
+# Engines and private mounts are frozen before administrator activation.
+services:
+  gateway:
+    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-gopeed:0.1.0-r1
+    build:
+      context: .
+      dockerfile: service/Dockerfile
+      additional_contexts:
+        shared: ${ANAS_SHARED_BUILD_CONTEXT:-../..}
+    user: "${GOPEED_RUNTIME_UID}:${GOPEED_RUNTIME_GID}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped

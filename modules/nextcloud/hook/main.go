@@ -206,6 +206,13 @@ func calcNextcloud(e map[string]string, workdir string, secrets *secretStore) ([
 		return nil, fmt.Errorf("Nextcloud locale: %w", err)
 	}
 	e["NEXTCLOUD_LOCALE"] = localeValue
+	// The phone region defaults to the country of the deployment's regional
+	// format (zh-CN → CN, en-SG → SG), so a global setting is enough.
+	if strings.TrimSpace(e["NEXTCLOUD_PHONE_REGION"]) == "" {
+		if region, confidence := language.Make(defaultValue(e["DEFAULT_LOCALE"], e["DEFAULT_LANGUAGE"])).Region(); confidence != language.No && region.IsCountry() {
+			e["NEXTCLOUD_PHONE_REGION"] = region.String()
+		}
+	}
 	e["NEXTCLOUD_HOSTNAME"] = e["CONTAINER_PREFIX"] + "nextcloud"
 	e["NEXTCLOUD_PUSH_HOSTNAME"] = e["CONTAINER_PREFIX"] + "nextcloud_push"
 	e["NEXTCLOUD_BASE_PATH"] = defaultValue(e["NEXTCLOUD_BASE_PATH"], filepath.Join(e["DATA_PATH"], "nextcloud"))
@@ -249,11 +256,6 @@ func calcNextcloud(e map[string]string, workdir string, secrets *secretStore) ([
 	}
 	if err := publishClientRegistration(e, allowGroups, secrets); err != nil {
 		return nil, err
-	}
-	if e[iamClientPrefix+"INTERFACE"] == "saml" {
-		if err := ensureSPKeypair(e, secrets); err != nil {
-			return nil, err
-		}
 	}
 	if e["NEXTCLOUD_TALK_INTERNAL_SECRET"] == "" {
 		v, err := secrets.Ensure("NEXTCLOUD_TALK_INTERNAL_SECRET", func() (string, error) { return randomHexErr(16) })
@@ -311,9 +313,6 @@ func moduleNextcloud(e map[string]string, _ string) error {
 	}
 	if err := applyIAMBinding(e); err != nil {
 		return err
-	}
-	if e["NEXTCLOUD_IAM_PROTOCOL"] == "saml" {
-		e["NEXTCLOUD_SAML_IDP_CERT"] = unquotePEM(e["NEXTCLOUD_SAML_IDP_CERT"])
 	}
 	e["NEXTCLOUD_ADMIN_USER"] = e["NEXTCLOUD_ADMIN_USERNAME"]
 	e["NEXTCLOUD_DATA_DIR"] = "/var/www/html/data"

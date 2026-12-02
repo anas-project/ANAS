@@ -40,6 +40,7 @@ DEFAULT_ATTRIBUTES = (
     "anasIdentityAnchor",
     "proxyAddresses",
     "pwdLastSet",
+    "unicodePwd",
     "telephoneNumber",
     "mobile",
     "department",

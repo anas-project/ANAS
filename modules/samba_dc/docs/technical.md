@@ -13,6 +13,10 @@
 成功追加事件后立即更新健康文件的 `last_published_seq`，不等下一次全量扫描，避免监控序号
 落后于真实持久日志。
 
+原生密码重置的审计可能只列出 `unicodePwd`，而不列出计算得到的 `pwdLastSet`。默认和
+升级后的事件过滤均保留这两个属性名，使 IAM 能及时重新读取密码版本；事件不包含密码
+值或哈希，不能将审计原文转发给消费者。
+
 邮件候选补充 `proxyAddresses`、密码状态、公开联系方式及 `anasMail*` 资源版本/操作字段的属性名；Hook 升级会保留已有自定义列表并补齐这些字段，不包含属性值。配置邮件域时，固定 Mailboxes/Addresses OU 的对象也进入规范事件日志；该事件范围与人员/组锚点写入范围分开，非登录资源的 Add 不触发人员盖章或其重试等待。当前生产者单元验证已覆盖，真实升级及邮件消费者收敛仍待联调。
 
 | 依赖 | 类型 | 接口/版本 |
@@ -152,6 +156,11 @@ workspace 所需的 `migrate-service-domain` 和 `migrate-application-dns-zone` 
 变更必须新建目录并迁移身份和成员机。
 
 ## 密码策略实现
+
+目录固定设置 `old password allowed period = 0`。Samba 默认允许前一密码在重置后继续用于
+部分网络认证（包括 LDAP simple bind）60 分钟；这会使已撤销的 IAM 会话还能用旧密码重新
+登录。关闭该宽限期后普通目录用户的旧密码立即失效，多客户端须使用新密码重新认证；既有目录在容器
+重建时同样从模板生成此配置，无需改写用户密码或密码历史。
 
 `structure.sh` 使用 `SAMBA_DC_USER_*` 调用 `samba-tool domain passwordsettings set`，生成普通用户的域策略。管理员策略由 `SAMBA_DC_ADMIN_*` 生成或更新 `pso_privileged`，并应用于内置 `Administrator` 和 `Admins` 组。管理员 PSO 的复杂度、长度、历史、最短/最长有效期以及三项锁定规则均来自 Module 参数，脚本中不保留策略常量。
 

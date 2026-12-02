@@ -15,7 +15,7 @@ This page records the current implementation, security boundaries, and verificat
 | `traefik` | Module | — |
 | `eturnal` | Module | — |
 | `samba_dc` | Module | — |
-| `iam` | Capability | `oidc, saml` |
+| `iam` | Capability | `oidc` |
 | `relational_database` | Contract | `>=1.0.0 <2.0.0`; `postgres, mariadb` |
 
 ## Compose topology
@@ -40,13 +40,13 @@ This page records the current implementation, security boundaries, and verificat
 | `nextcloud.db_type` | enum (`auto`, `postgres`, `mariadb`) | — | `auto` | `static` | `NEXTCLOUD_DB_TYPE` | no | no | no | no: `migrate-nextcloud-database` | `data_migrate` | Changing the environment does not migrate an installed Nextcloud database. |
 | `nextcloud.domain_prefix` | string | — | `nc` | `static` | `NEXTCLOUD_DOMAIN_PREFIX` | no | no | no | yes | `reconcile` | Trusted domains, SSO metadata, and proxy routes must be updated together. |
 | `nextcloud.files_trash_delete` | bool | — | `false` | `static` | `NEXTCLOUD_FILES_TRASH_DELETE` | no | no | no | yes | `container_recreate` | Allow manual permanent deletion and emptying the trash bin via the official files.trash.delete setting. |
-| `nextcloud.iam_protocol` | enum (`auto`, `oidc`, `saml`) | — | `auto` | `static` | `NEXTCLOUD_IAM_PROTOCOL` | no | no | no | yes | `container_recreate` | Switching OIDC and SAML changes both the IAM registration and the enabled Nextcloud authentication app. |
+| `nextcloud.iam_protocol` | enum (`auto`, `oidc`) | — | `auto` | `static` | `NEXTCLOUD_IAM_PROTOCOL` | no | no | no | yes | `container_recreate` | Only OIDC is supported; the IAM registration and the enabled Nextcloud authentication app change together. |
 | `nextcloud.language` | string | — | — | `inherited` | `NEXTCLOUD_LANGUAGE` | no | yes | no | yes | `reconcile` | Sets the fallback UI language without overriding browser or per-user preferences. |
 | `nextcloud.locale` | string | — | — | `inherited` | `NEXTCLOUD_LOCALE` | no | yes | no | yes | `reconcile` | Sets the fallback regional formatting locale separately from the UI language. |
 | `nextcloud.log_level` | string | — | `2` | `static` | `NEXTCLOUD_LOG_LEVEL` | no | no | no | yes | `container_recreate` | No specialized reconciler is declared; recreate the affected container to apply rendered configuration. |
 | `nextcloud.memories_enabled` | bool | — | `true` | `static` | `NEXTCLOUD_MEMORIES_ENABLED` | no | no | no | yes | `reconcile` | The app can be enabled or disabled through occ without restarting the container. |
 | `nextcloud.memory_limit` | string | — | `1G` | `static` | `NEXTCLOUD_MEMORY_LIMIT` | no | no | no | yes | `container_recreate` | The limit is injected into the container environment. |
-| `nextcloud.phone_region` | string | — | `CN` | `static` | `NEXTCLOUD_PHONE_REGION` | no | no | no | yes | `container_recreate` | No specialized reconciler is declared; recreate the affected container to apply rendered configuration. |
+| `nextcloud.phone_region` | string | — | — | — | `NEXTCLOUD_PHONE_REGION` | no | no | no | yes | `container_recreate` | No specialized reconciler is declared; recreate the affected container to apply rendered configuration. |
 | `nextcloud.rm_skeleton_files` | bool | — | `false` | `static` | `NEXTCLOUD_RM_SKELETON_FILES` | no | no | no | yes | `container_recreate` | No specialized reconciler is declared; recreate the affected container to apply rendered configuration. |
 | `nextcloud.talk_enabled` | bool | — | `true` | `static` | `NEXTCLOUD_TALK_ENABLED` | no | no | no | yes | `container_recreate` | The optional Compose service set changes. |
 | `nextcloud.trashbin_retention_obligation` | string | — | `60,365` | `static` | `NEXTCLOUD_TRASHBIN_RETENTION_OBLIGATION` | no | no | no | yes | `container_recreate` | Automatic cleanup: retain at least 60 days and expire at 365 days; `disabled` stops automatic cleanup. |
@@ -58,13 +58,31 @@ When Collabora is enabled, `task.sh` points `wopi_url` and `public_wopi_url` at 
 
 Starting with r10, the container initializes Office in the background through `anas-office-activate.sh`. Nextcloud finishes its own tasks and becomes healthy so its dependent Collabora can start. The worker waits at most 900 seconds, checks `/hosting/discovery` using the existing CA trust, and then invokes the official `richdocuments:activate-config` command. It retries failed activation within that deadline and reports an explicit timeout. Each container start removes stale `/run/nextcloud-office.ready`; only successful official activation publishes the marker again. Editing acceptance waits for real discovery, the managed mount, and this marker. Nextcloud health alone does not prove Office readiness. Full real-host acceptance of this fix is still pending in the current run.
 
+## Failed chunk upload cleanup
+
+The image build and startup task run `anas-nextcloud-upload-fix.php` to correct exception cleanup in
+Nextcloud 34.0.2 `UploadFolder::createFile`. `File::put` already removes the temporary file owned by
+the failed request. Deleting the final chunk again can remove a successful retry committed by another
+request, causing the final `MOVE` to return 400 for a total-size mismatch. The fix removes the outer
+deletion and preserves the original exception and size verification. The installer accepts a known
+source fragment, supports repeated execution, and rejects unknown upstream implementations.
+
+Run `php modules/nextcloud/tests/upload-retry-test.php <UploadFolder.php>` with PHP 8.3+ to cover
+successful writes and a late failure after another request commits its retry. On 2026-11-07, LN `34.0.2-r7` plus this patch passed a real WebDAV truncated-request/retry test. Assembly returned 400 before the fix and 201 afterwards. A download through the `:9000` HTTPS entry point matched the 2 MiB synthetic input byte for byte. The original large browser file still needs retesting. Evidence and original source backups are in LN `/data/anas-ops/nextcloud-upload-fix-20261107/`. The temporary ordinary-user probe timed out during initialization, so the successful probe used the existing recovery administrator. The official DAV integrity check reports `INVALID_HASH` for this customized file. The original verification and signature remain in place.
+
+The shipped web uploader retries eligible chunk requests up to five times with exponential backoff.
+Lock conflicts and retryable network/server errors qualify, while insufficient storage (507) does not.
+Upload state stays in page memory, and retries correct the progress counters. Recovery of the upload
+session and local file after refreshing or closing the page is not implemented. Retained server chunks
+alone do not provide browser resume across page loads.
+
 ## Identity and authorization data flow
 
-LDAPS provisioning manages users and groups; OIDC is the preferred login protocol and SAML remains supported. `anasIdentityAnchor` links both paths to the existing LDAP account. Samba `Admins` dynamically maps to Nextcloud administration. Ordinary directory password changes use the restricted password-bind identity, never a database administrator.
+LDAPS provisioning manages users and groups; OIDC is the only login protocol; `anasIdentityAnchor` links it to the existing LDAP account. Samba `Admins` dynamically maps to Nextcloud administration. Ordinary directory password changes use the restricted password-bind identity, never a database administrator.
 
 ### IAM-initiated logout
 
-Pinned `user_oidc 8.11.0` registers `/index.php/apps/user_oidc/backchannel-logout/anas`, `backchannel`, and session-required support, preserving the ID Token/`sid` for session-granular revocation; Module logout also uses the registered post-logout URI. Administrative session deletion or account disable counts as browserless bidirectional logout only after the pinned provider actually emits the notification in E2E. Pinned `user_saml 8.2.0` registers `/index.php/apps/user_saml/saml/sls` with Redirect binding. Redirect and POST are both browser SLO, never inferred to be headless revocation. When a provider publishes no SLO (current Casdoor), the hook removes stale endpoints and keeps logout local. Every apply rebuilds the current protocol declaration and removes old-domain and opposite-protocol fields.
+Pinned `user_oidc 8.11.0` registers `/index.php/apps/user_oidc/backchannel-logout/anas`, `backchannel`, and session-required support, preserving the ID Token/`sid` for session-granular revocation; Module logout also uses the registered post-logout URI. Administrative session deletion or account disable counts as browserless bidirectional logout only after the pinned provider actually emits the notification in E2E. SAML has been removed; every apply rebuilds the OIDC declaration, drops old-domain fields and SAML fields left by a former SAML deployment, and the startup task disables a leftover `user_saml`.
 
 Both the web and cron containers install the ANAS internal CA when it is
 present. Because `user_ldap` periodically refreshes directory attributes from
@@ -75,7 +93,7 @@ public issuers continue to use the system trust store.
 | Capability | Current declaration |
 | --- | --- |
 | Directory / LDAPS | ldaps (`users, groups`) |
-| IAM | oidc, saml |
+| IAM | oidc |
 | Group | `APP_nextcloud` / `APP_all`; provisions groups |
 | Directory password writeback | restricted password-bind identity |
 
@@ -95,7 +113,7 @@ One-to-one with the README's *Directory attribute changes*.
   directly. The provider must issue the directory anchor as `sub`. LDAP search attributes and the
   default login filter include the anchor for first-login import. Custom login filters must also include
   `(anasIdentityAnchor=%uid)` or the configured attribute. Login and display names remain readable
-  directory attributes. SAML's `general-uid_mapping` and `user_id_ldap_mapping` retain the explicit anchor.
+  directory attributes.
 - **Refreshed at each login**: `ldapUserDisplayName` (display name), `ldapEmailAttribute` (email), and
   group membership after `ldapNestedGroups` expansion. `owncloud_name` is **not** refreshed — upstream
   never rewrites that column once the mapping exists, so the anchor UID remains unchanged after a rename.
@@ -124,8 +142,7 @@ remain pending; historical username-UID results do not cover this configuration.
 Unified anchor UIDs need no additional LDAP identity lookup code. Official 8.11.0 includes upstream
 issuer validation and repeated back-channel logout fixes. The current acceptance record documents
 artifact upgrade and unmodified-plugin results. `server-casdoor-nextcloud-identity-e2e.py` checks
-real sessions and files for first login, rename and directory revocation. SAML application sessions,
-other providers, device-token revocation and the complete release lifecycle remain separate acceptance items.
+real sessions and files for first login, rename and directory revocation. Other providers, device-token revocation and the complete release lifecycle remain separate acceptance items.
 
 ## Management surfaces and secret lifecycle
 
@@ -154,8 +171,6 @@ anas admin local rotate nextcloud break_glass --prompt -w /srv/anas
 - `ANAS_LOCAL_ADMIN__NEXTCLOUD__BREAK_GLASS__PASSWORD`
 - `NEXTCLOUD_IMAGINARY_SECRET`
 - `NEXTCLOUD_OIDC_CLIENT_SECRET`
-- `NEXTCLOUD_SAML_SP_CERT`
-- `NEXTCLOUD_SAML_SP_PRIVATE_KEY`
 - `NEXTCLOUD_TALK_INTERNAL_SECRET`
 - `SAMBA_DC_PASSWORD_BIND_DN`
 - `SAMBA_DC_PASSWORD_BIND_PASSWORD`
@@ -258,13 +273,13 @@ Initialization clears stale `trusted_proxies`, then writes the exact resolved Tr
 
 ## Current limitations
 
-Switching OIDC/SAML recreates and reconciles the IAM registration; switching databases never migrates existing data.
+Only OIDC is supported; change a former `iam_protocol: saml` setting to `oidc` or `auto`. Switching databases never migrates existing data.
 
 ## Trash-bin test coverage
 
 Hook tests cover defaults, overrides, typed occ arguments, and write failures. The E2E entry is `test-env/scripts/server-nextcloud-trashbin-e2e.sh`, also included in the domain-separation `full` suite. It verifies live settings before changing them, uses a unique temporary local user to exercise WebDAV deletion and restoration, then tests enabled deletion and disabled retention. Cleanup restores both settings and deletes the user; reports are saved with mode 0600.
 
-Expiration boundaries use synthetic ages evaluated by the real in-container service, not a long-running cron test. The script requires an explicit isolated Docker socket, workspace, prefix, and entry IP. Real-host execution is pending; see the [test plan](../dev-docs/plans/nextcloud-trashbin.md) and [requirements](../dev-docs/requirements/nextcloud-trashbin.md).
+The in-container Expiration service evaluates synthetic file ages. The test requires an explicit, dedicated Docker socket, workspace, container prefix, and entry IP. Each architecture has its own record of the tested image, WebDAV status codes, restored file contents, and cleanup. See the [test plan](../dev-docs/plans/archived/nextcloud-trashbin.md) and [requirements](../dev-docs/requirements/nextcloud-trashbin.md).
 
 ## Application catalog
 
@@ -282,3 +297,16 @@ Set optional `browser_logout_return_url` to the same-site HTTPS portal `/signed-
 ### Application icon provenance
 
 `applications.icons.source` declares the 512px PNG. `assets/icon-source.json` records the official URL, original digest, redraw status and generation inputs; original artwork is retained alongside it. `node scripts/application-themes.mjs --check` verifies provenance and the original/minimal packages. Use `--render` after changing vector artwork; runtime code never loads SVG or downloads remote images. The global theme uses the shared catalog; personal themes affect the portal only.
+
+
+### ANAS OIDC logout
+
+ANAS configuration waits for Apache to listen on local port 80 and for `occ status` to confirm installation. This prevents concurrent writes to `config.php` during installation or upgrade. Pinned apps use the SHA-256 of the published archive before extraction, including downloads selected through an explicitly configured App Store mirror.
+
+The image build makes the bundled extension readable and its directories traversable by `www-data`. If copying or enabling the extension fails, the startup task exits before marking the service ready.
+
+The ARM64 image disables PHP tracing JIT and retains OPcache bytecode caching. This avoids tracing JIT stalls reported upstream on ARM64. The web and cron services use the same image configuration. [Upstream issue](https://github.com/nextcloud/docker/issues/2576)
+
+Startup uses user_oidc 8.11.0's `--clientsecret-env`, so OS arguments contain only the variable name. The LDAP bind password enters a small PHP launcher through stdin and becomes in-memory input to the native `ldap:set-config`, preserving encrypted storage and cache invalidation. Failures report a fixed message without echoing native arguments.
+
+The OIDC install task enables the bundled `anas_oidc_logout` app without modifying signed user_oidc files. It intercepts only the managed ANAS provider SLS, revokes local tokens/sessions before discovery, and binds a one-time state to a short-lived HttpOnly cookie, anonymous server session, HMAC, client and provider configuration. The fixed callback consumes state before returning to the managed portal or original home. IAM failure shows local sign-out with a bounded retry; the retry retains no ID token. Invalid, expired, foreign-browser, replayed callbacks and callbacks after a new login are rejected without clearing another session. Recovery administrators and other providers retain native behavior.

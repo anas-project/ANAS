@@ -16,7 +16,7 @@ Status: M1 foundation and the M2 original-upload subset verified; the product re
 
 Transactions represent expenses, income, refunds, transfers and credit-card repayments. They can contain multiple payments/refunds and multiple pieces of evidence per category. Initial categories are shopping, payment, bank, receipt and invoice. Amounts use decimal strings with explicit currencies; acquisition provenance is separate from business categories.
 
-Pages offer IAM sign-in, transaction summaries, original upload/list/download, deletion confirmation and sign-out. APIs expose categories, transactions, material metadata and original operations. Internal storage operations support future ingestion and fixtures, not arbitrary user editing. Mail synchronization, plugins, monetary totals, reconciliation states, reports and AI are not implemented.
+Pages offer IAM sign-in, a home overview (original count and latest upload, Mail subscription and receipt status, transaction descriptions), original upload/list/download, deletion confirmation and sign-out; each page has empty states and a localized error page, while APIs keep JSON error codes. Pages support the eight interface languages in this order: the in-app choice (the page switcher, kept only in this application's cookie and never written back to the portal; "Follow portal language" clears it), the portal language (passed as `?lang` when the portal opens the application and remembered here), `Accept-Language`, the deployment default language, then English. APIs expose categories, transactions, material metadata and original operations. Internal storage operations support future ingestion and fixtures, not arbitrary user editing. Mail-subscription original preservation has an implementation candidate; general external mailbox synchronization is deferred. Plugins, monetary totals, reconciliation states, reports and AI are not implemented.
 
 ## Development execution
 
@@ -119,6 +119,3 @@ Use `anas config list bookkeeping -w /srv/anas --json` to inspect configuration 
 | `bookkeeping.iam_protocol` | enum (`oidc`) | — | `oidc` | `static` | `BOOKKEEPING_IAM_PROTOCOL` | no | no | no | yes | `container_recreate` | OIDC authentication Capability. |
 | `bookkeeping.mail_interface` | enum (`webhook`) | — | `webhook` | `static` | `BOOKKEEPING_MAIL_INTERFACE` | no | no | no | yes | `container_recreate` | Webhook interface for the Mail subscription Contract. |
 | `bookkeeping.max_original_bytes` | int | `1..1073740800` | `20971520` | `static` | `BOOKKEEPING_MAX_ORIGINAL_BYTES` | no | no | no | yes | `container_recreate` | Maximum size of a newly uploaded original in bytes. |
-
-<!-- generated:localization:start -->
-<!-- generated:localization:end -->

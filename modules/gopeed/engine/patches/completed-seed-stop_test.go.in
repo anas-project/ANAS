@@ -1,0 +1,260 @@
+// TEST_CASES: GPD-T-017
+// Compile with the pinned package's production files in an isolated source
+// tree. This is a focused source regression, not the full upstream test suite.
+package download
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/GopeedLab/gopeed/internal/fetcher"
+	"github.com/GopeedLab/gopeed/internal/logger"
+	"github.com/GopeedLab/gopeed/pkg/base"
+	"github.com/rs/zerolog"
+)
+
+type anasSeedFetcher struct {
+	fetcher.Fetcher
+	closed     int
+	failure    error
+	uploadDone chan struct{}
+}
+
+func (f *anasSeedFetcher) Close() error {
+	f.closed++
+	if f.failure == nil && f.uploadDone != nil && f.closed == 1 {
+		close(f.uploadDone)
+	}
+	return f.failure
+}
+func (f *anasSeedFetcher) Upload() error { return nil }
+func (f *anasSeedFetcher) WaitUpload() error {
+	if f.uploadDone != nil {
+		<-f.uploadDone
+	}
+	return nil
+}
+func (f *anasSeedFetcher) UploadedBytes() int64 { return 0 }
+
+type anasSeedManager struct{ fetcher.FetcherManager }
+
+func (*anasSeedManager) Store(fetcher.Fetcher) (any, error) { return nil, nil }
+
+func anasSeedFixture(t *testing.T) (*Downloader, *Task, *anasSeedFetcher) {
+	t.Helper()
+	store := NewMemStorage()
+	if err := store.Setup([]string{bucketTask, bucketSave}); err != nil {
+		t.Fatal(err)
+	}
+	f := &anasSeedFetcher{}
+	task := &Task{ID: "seed", Protocol: "bt", Status: base.DownloadStatusDone, Uploading: true,
+		Meta:     &fetcher.FetcherMeta{Req: &base.Request{URL: "magnet:?test"}, Opts: &base.Options{Name: "owned.bin"}},
+		Progress: &Progress{Downloaded: 1024}, lock: &sync.Mutex{}, statusLock: &sync.Mutex{}, fetcher: f, fetcherManager: &anasSeedManager{}}
+	d := &Downloader{tasks: []*Task{task}, storage: store, lock: &sync.Mutex{}, Logger: &logger.Logger{Logger: zerolog.Nop()}}
+	if err := store.Put(bucketTask, task.ID, task.clone()); err != nil {
+		t.Fatal(err)
+	}
+	return d, task, f
+}
+
+func TestANASExplicitCompletedSeedPause(t *testing.T) {
+	d, task, f := anasSeedFixture(t)
+	if err := d.Pause(&TaskFilter{IDs: []string{task.ID}}); err != nil {
+		t.Fatal("completed seed pause was rejected", err)
+	}
+	var saved Task
+	ok, err := d.storage.Get(bucketTask, task.ID, &saved)
+	if err != nil || !ok || task.Uploading || saved.Uploading || saved.Status != base.DownloadStatusDone || saved.Progress.Downloaded != 1024 || f.closed != 1 {
+		t.Fatal("seed stop changed data or was not persisted")
+	}
+	if err := d.Pause(&TaskFilter{IDs: []string{task.ID}}); err != ErrTaskNotFound || f.closed != 1 {
+		t.Fatal("already-stopped seed worker closed again")
+	}
+}
+
+func TestANASProcessCloseDoesNotClearSeedIntention(t *testing.T) {
+	d, task, f := anasSeedFixture(t)
+	if err := d.pauseAll(); err != nil || !task.Uploading || f.closed != 0 || task.Status != base.DownloadStatusDone {
+		t.Fatal("process stop changed seeding intention", err)
+	}
+}
+
+func TestANASExplicitSeedPauseRejectsWrongTaskAndCloseFailure(t *testing.T) {
+	for _, kind := range []string{"other-id", "http", "missing-worker", "close-failure"} {
+		t.Run(kind, func(t *testing.T) {
+			d, task, f := anasSeedFixture(t)
+			id := task.ID
+			switch kind {
+			case "other-id":
+				id = "other"
+			case "http":
+				task.Protocol = "http"
+			case "missing-worker":
+				task.fetcher = nil
+			case "close-failure":
+				f.failure = errors.New("fixed close failure")
+			}
+			if err := d.Pause(&TaskFilter{IDs: []string{id}}); err == nil || !task.Uploading || task.Status != base.DownloadStatusDone {
+				t.Fatal("failed stop was reported successful")
+			}
+		})
+	}
+}
+
+func TestANASConcurrentCompletedSeedPauseClosesOnce(t *testing.T) {
+	d, task, f := anasSeedFixture(t)
+	results := make(chan error, 8)
+	var workers sync.WaitGroup
+	for range 8 {
+		workers.Add(1)
+		go func() { defer workers.Done(); results <- d.Pause(&TaskFilter{IDs: []string{task.ID}}) }()
+	}
+	workers.Wait()
+	close(results)
+	accepted := 0
+	for err := range results {
+		if err == nil {
+			accepted++
+		} else if !errors.Is(err, ErrTaskNotFound) {
+			t.Fatal(err)
+		}
+	}
+	if accepted != 1 || f.closed != 1 || task.Uploading || task.Status != base.DownloadStatusDone {
+		t.Fatal("concurrent stop altered identity or repeated close")
+	}
+}
+
+type anasSeedFailStorage struct {
+	Storage
+	operation string
+	failure   error
+	attempts  chan struct{}
+}
+
+func (s *anasSeedFailStorage) Put(bucket, key string, value any) error {
+	if s.operation == "task-write" && bucket == bucketTask {
+		if s.attempts != nil {
+			s.attempts <- struct{}{}
+		}
+		return s.failure
+	}
+	return s.Storage.Put(bucket, key, value)
+}
+
+// The actual watch callback runs after Close unblocks WaitUpload. It must
+// not undo the failed Pause's conservative state while persistence still
+// fails. Testing Pause alone would miss this second writer of Uploading.
+func TestANASSeedWaiterKeepsFailedStopConservative(t *testing.T) {
+	d, task, worker := anasSeedFixture(t)
+	worker.uploadDone = make(chan struct{})
+	failure := errors.New("isolated durable store unavailable")
+	attempts := make(chan struct{}, 3)
+	d.storage = &anasSeedFailStorage{Storage: d.storage, operation: "task-write", failure: failure, attempts: attempts}
+	d.watch(task)
+	if err := d.Pause(&TaskFilter{IDs: []string{task.ID}}); !errors.Is(err, failure) {
+		t.Fatal("failed explicit stop was reported successful", err)
+	}
+	for range 2 {
+		select {
+		case <-attempts:
+		case <-time.After(2 * time.Second):
+			t.Fatal("actual upload waiter did not attempt its own state write")
+		}
+	}
+	task.statusLock.Lock()
+	uploading := task.Uploading
+	task.statusLock.Unlock()
+	if !uploading || worker.closed != 1 {
+		t.Fatal("async upload waiter published idle despite failed persistence")
+	}
+}
+
+func (s *anasSeedFailStorage) Delete(bucket, key string) error {
+	if s.operation == "fetch-state-delete" && bucket == bucketSave {
+		return s.failure
+	}
+	return s.Storage.Delete(bucket, key)
+}
+
+// Closing a worker is not proof that its manual-stop intent was saved. A
+// storage error must not become a successful Pause response or an idle fact.
+func TestANASCompletedSeedStorageFailureDoesNotConfirmStop(t *testing.T) {
+	for _, operation := range []string{"task-write", "fetch-state-delete"} {
+		t.Run(operation, func(t *testing.T) {
+			d, task, worker := anasSeedFixture(t)
+			durable := d.storage
+			failure := errors.New("isolated persistence failure")
+			d.storage = &anasSeedFailStorage{Storage: durable, operation: operation, failure: failure}
+			events := 0
+			d.Listener(func(*Event) { events++ })
+			if err := d.Pause(&TaskFilter{IDs: []string{task.ID}}); !errors.Is(err, failure) {
+				t.Fatal("unsaved stop was reported as success", err)
+			}
+			var saved Task
+			found, err := durable.Get(bucketTask, task.ID, &saved)
+			if err != nil || !found || !saved.Uploading || !task.Uploading ||
+				saved.Status != base.DownloadStatusDone || saved.Progress.Downloaded != 1024 ||
+				worker.closed != 1 || events != 0 {
+				t.Fatal("failed persistence changed the retained task or confirmed a stop")
+			}
+		})
+	}
+}
+
+func TestANASCompletedSeedPauseOnlyTouchesSelectedTask(t *testing.T) {
+	d, selected, worker := anasSeedFixture(t)
+	_, other, otherWorker := anasSeedFixture(t)
+	other.ID = "other-seed"
+	d.tasks = append(d.tasks, other)
+	if err := d.storage.Put(bucketTask, other.ID, other.clone()); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Pause(&TaskFilter{IDs: []string{selected.ID}}); err != nil {
+		t.Fatal(err)
+	}
+	var saved Task
+	found, err := d.storage.Get(bucketTask, other.ID, &saved)
+	if err != nil || !found || otherWorker.closed != 0 || !other.Uploading || !saved.Uploading ||
+		saved.Status != base.DownloadStatusDone || saved.Progress.Downloaded != 1024 || worker.closed != 1 {
+		t.Fatal("manual stop affected an unselected seed")
+	}
+}
+
+func TestANASCompletedSeedStopPersistsInReopenedNativeDatabase(t *testing.T) {
+	d, task, worker := anasSeedFixture(t)
+	dir := t.TempDir()
+	store := NewBoltStorage(dir)
+	if err := store.Setup([]string{bucketTask, bucketSave}); err != nil {
+		store.Close()
+		t.Fatal(err)
+	}
+	d.storage = store
+	if err := store.Put(bucketTask, task.ID, task.clone()); err != nil {
+		store.Close()
+		t.Fatal(err)
+	}
+	if err := d.Pause(&TaskFilter{IDs: []string{task.ID}}); err != nil {
+		store.Close()
+		t.Fatal(err)
+	}
+	if err := store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	// Discard the in-memory conclusion. The reopened native backend must
+	// retain the explicit stop, not merely expose the original task pointer.
+	task.Uploading = true
+	reopened := NewBoltStorage(dir)
+	defer reopened.Close()
+	var saved Task
+	found, err := reopened.Get(bucketTask, task.ID, &saved)
+	info, statErr := os.Stat(filepath.Join(dir, dbFile))
+	if err != nil || !found || saved.ID != task.ID || saved.Uploading ||
+		saved.Status != base.DownloadStatusDone || saved.Progress.Downloaded != 1024 ||
+		worker.closed != 1 || statErr != nil || info.Mode().Perm() != 0600 {
+		t.Fatal("reopened task database did not retain the exact completed stop")
+	}
+}

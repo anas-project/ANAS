@@ -94,6 +94,10 @@ The dependency closure does not grant every environment value. Sensitive values 
 
 ## Hooks, changes, and rollback
 
+The entrypoint checks the shared Lego certificate/key pair at startup and every 5 seconds. `anas-cert-watch.sh` reads a candidate into a private temporary directory and uses the newly installed OpenSSL package to check certificate expiry, key parsing, and matching public keys. It embeds the full PEM chain and private key in owner-only (`0600`) `dynamic/cert.yml`, replacing that file with a same-directory atomic rename. The file provider explicitly enables watch, so changed certificate contents trigger a Traefik reload after delayed issuance, internal-to-ACME adoption, or renewal. Unchanged pairs do not rewrite the configuration. Missing, invalid, expired, or mismatched candidates retain the last usable configuration and are retried on the next poll.
+
+`cert.yml` now contains a private key; do not print or collect its contents during diagnosis. The watcher removes temporary material on exit. The entrypoint forwards TERM/INT to Traefik and stops the watcher when Traefik exits. The shared certificate mount remains read-only; no host service or writable Docker socket is added. Lego's preservation of valid public certificates remains the first protection against incorrect startup fallback; deploying the fix requires updating both Lego and Traefik images.
+
 - Hook command: `go run ./hook`
 - `credential_rotate`, `data_migrate`, and `immutable` are blocked from ordinary edits; the declared lifecycle operation must update persistent application state.
 - A local-administrator rotation commits the generated secret only after the module handler succeeds; failure keeps or restores the old application credential.
@@ -109,6 +113,7 @@ made in both.
 
 - [`local_admin_test.go`](../hook/local_admin_test.go)
 - [`main_test.go`](../hook/main_test.go)
+- [`certificate_script_test.go`](../hook/certificate_script_test.go): real OpenSSL validation, full-chain preservation, split updates, invalid/expired candidate retention, and process shutdown. Set `ANAS_TRAEFIK_TEST_BINARY` to an unpacked Traefik 3.7.10 binary to exercise actual TLS certificate transitions; ordinary offline CI skips that integration case.
 - [`module.yml`](../module.yml)
 - [`docker-compose.yml`](../docker-compose.yml)
 

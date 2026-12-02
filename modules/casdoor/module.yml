@@ -16,10 +16,22 @@ applications:
     display_name:
       zh-CN: "Casdoor Administration"
       en: "Casdoor Administration"
+      zh-TW: "Casdoor 管理"
+      ja: "Casdoor 管理"
+      ko: "Casdoor 관리"
+      fr: "Administration de Casdoor"
+      de: "Casdoor-Verwaltung"
+      es: "Administración de Casdoor"
     url_from: CASDOOR_DOMAIN_FULL
     summary:
       zh-CN: "身份与应用管理"
       en: "Identity and application administration"
+      zh-TW: "身分與應用管理"
+      ja: "ID とアプリケーションの管理"
+      ko: "ID 및 애플리케이션 관리"
+      fr: "Administration des identités et applications"
+      de: "Verwaltung von Identitäten und Anwendungen"
+      es: "Administración de identidades y aplicaciones"
     description:
       zh-CN: "身份与应用管理。"
       en: "Identity and application administration."

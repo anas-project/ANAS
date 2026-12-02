@@ -2,10 +2,12 @@
 doc_type: plan
 status: implementing
 created: 2026-10-03
-updated: 2026-10-19
+updated: 2026-12-02
 ---
 
 # Immich Module 实施计划
+
+> 当前发布范围（2026-11-02 用户确认）：先完成手机以外的全部既定验收，通过即可发布。真实手机上传、后台备份和移动会话退出/撤权后置，不阻塞本轮 release，也不声明已通过；以下旧轮次的手机阻塞记录保留为历史。2026-11-14 nans 已通过当前冻结候选的完整 amd64 组合、双角色网页及 ARM64 配置运行；共享 Casdoor 目录故障投递重试也已补验通过。正式发布制品及共享门禁继续收口，尚未发布。
 
 > 2026-10-10 历史范围：Authentik 已按用户要求从仓库移除；保留历史版本/证据，当前新部署选择 Casdoor。更新后的 PG r5 / Immich r2 / Casdoor r12 harness 只有本机验证，尚未实机重跑，不能继承下文不同制品的通过结论。
 
@@ -19,8 +21,9 @@ updated: 2026-10-19
 | 里程碑 | 需求 ID | 状态 |
 | --- | --- | --- |
 | M1：Module、配置与入口保护 | R-006、R-013—R-014 | 已完成 |
-| M2：原生 OIDC、唯一绑定与退出 | R-001—R-005、R-008—R-009 | 实施中；历史 aa1944a b13 首装及两角色网页通过；当前旧 IAM 会话联动缺口、移动端待验收 |
-| M3：媒体、撤权、队列与 ANAS 恢复 | R-007、R-010—R-012 | 实施中；Casdoor 全新上传/升级/失败与 SIGKILL/完整恢复及恢复后撤权已通过；移动端待验收 |
+| M2：原生 OIDC、唯一绑定与退出 | R-001—R-005、R-008—R-009 | 已完成（当前冻结候选、用户确认的非手机业务范围） |
+| M3：媒体、撤权、队列与 ANAS 恢复 | R-007、R-010—R-012 | 已完成（当前冻结候选、非手机范围；共享Provider故障重试已补验） |
+| M4：正式制品及共享发布门禁 | 复用通用模块发布清单及根UPGRADE要求，不新增业务标准 | 实施中；保持developing，未推送Registry |
 
 ## 检查表
 
@@ -36,7 +39,8 @@ updated: 2026-10-19
 - [x] ANAS CLI 全 workspace 验收脚本：真实0.8.1→0.8.2、停写事件、维护失败/进程中断与冻结候选重试、匹配snapshot/backup恢复、新装/repeat/restart/目录撤权及邮箱/冲突/并发/软删驱动，严格隔离检查。
 - [x] 真实 Samba/Authentik grant、首管理员/普通、冲突/并发/软删、停用/删除/准入和管理员组丧失功能场景（分轮证据）。
 - [x] 不手工触发同步的自动 journal/subscriber/native Task 到应用撤权路径及300秒主机验收时限（r18：71.206秒）。
-- [ ] 真实浏览器与移动端上传、后台备份、普通及 IAM 退出和实时连接终止。
+- [x] 真实双角色浏览器照片/视频上传、相册、普通及 IAM 退出；原生真实连接终止单独通过。
+- [ ] 真实移动端上传、后台备份和移动会话退出/撤权（用户明确后置，不阻塞本轮发布）。
 - [x] Linux/Btrfs 主机重复 apply、重启、扩展维护/失败与SIGKILL冻结重试、匹配全 workspace 恢复；核对其他共享 PG Consumer。
 
 - [x] Casdoor r11 正式固定 Dockerfile 构建及候选二进制一致；真实原生首管理员/普通用户、权限入口与五项自动撤权。
@@ -863,3 +867,899 @@ Linux/Btrfs、umask 022 下 PostgreSQL/Resource、Backup/Restore/Snapshot 与 Te
 最新 aa1944a/b13 的需求结论：IMMI-R-001—005 身份及入口服务器验收通过；R-006 显式 ML/并发配置通过；R-007 原生 API 照片/视频/缩略图/相册通过，生产邮箱阻塞与手机验收保留；R-008—009 最新服务器退出路径与历史固定镜像两角色桌面退出证据通过，手机待验；R-010 五种自动撤权在首次及最终恢复后通过；R-011 repeat/restart 通过；R-012 匹配全 workspace 升级、失败、SIGKILL 精确重试和恢复通过；R-013—014 文档及公共要求复用保持完成。M2/M3 与 developing 状态保持，不能宣称 release。
 
 - 收尾只读复验再次通过：活动部署 20261008T152341Z-38dd538b、16 个常驻服务运行，所有声明健康检查均 healthy，初始化任务正常完成。中英文文档构建 7.13 秒通过；Module/Contract 生成检查、718 项需求覆盖、56 项用例目录、需求/计划索引与 105 份文档状态检查及 git diff --check 均通过。邮箱问题仍未收到答案，未修改共享目录账号资料。
+
+
+## 2026-11-02 发布标准复核
+
+评审基线：`master` `6e6a777ed6e9765ad2aca4222851b7a5ed1dd4ac` 加本轮评审工作树，immich `3.2.4-r2`；目标为 manifest 既有范围的 release、linux/amd64 与 linux/arm64。
+
+当前结论：不通过发布评审，M2/M3 保持实施中。IMMI-R-007—R-009 的真实手机上传、后台备份和退出/撤权尚未验收，仍为强制项；不以网页/API 替代。
+
+门户计划 §21.10/21.11 后续已取得 148/148 四方联动及 30/30 原生菜单通过，覆盖旧 IAM 父会话和另一浏览器保留；本计划开头及旧表中的网页退出反例保留为历史，不能作为当前未修复结论。Casdoor 当前失败重试队列反例仍会影响目录撤权可靠性，IMMI-R-010 的历史健康组合通过不等于该故障路径通过。
+
+本轮 Hook、静态 Compose、双架构 hook bundle、固定源码补丁 19/19 通过；workspace harness 36 项执行，35 通过、1 项 macOS 平台跳过。本轮未运行真实 Immich 容器、恢复或手机。下一步修复 Provider 故障路径，以同一正式候选补手机及当前组合发布门禁；不把资源运行方式的后续计划扩张为本版新阻塞。
+
+本轮未发布 bundle 的源码上下文 `sha256:f4ba2cbd8419aac4a2621be56c245c2c7ef3a11d92bc1b253a8f4627cdf31176`，内容 `sha256:521496ef05c58642417353f58dd55d7b24a94b9e7484f99c22fb3ca66c7f905c`，tar SHA-256 `a81d0161b39ced4639fed95fc256bbb10f65240ca76d70e0aece9ff96ec41356`。由 `package-module --platform all` 生成；内容包含双平台 hook，不代表容器构建/运行验收。该输入基线不含随后本轮计划及链接整理。
+
+审查发现与后续顺序见[七模块发布评审](../../../../dev-docs/reviews/2026-11-02-seven-modules-release-readiness.md)。本轮原始日志、反例及包保存在 `/tmp/anas-release-review-20261102/`；它是本地临时证据，不是共享耐久归档。关键撤权及传密代码清单 `reviewed-source-sha256.json` 的 SHA-256 为 `e0dd189514427f3378318ccec68393c8c92a6656668a92203f90358f0955c8c2`。未执行本轮真实服务器 E2E，也未将历史通过自动计给当前候选。
+### 2026-11-03 当前验收驱动的传密边界
+
+本轮待执行的完整 Casdoor/Immich 驱动不再通过 Docker `-e PGPASSWORD=...` 参数传入数据库密码，而由容器 shell 从 stdin 读一行后交给原生 psql；SQL 使用其后的同一 stdin。目录测试建号保留原生 `samba-tool` 的认证与审计路径，省略密码位置参数，经 stdin 回答两次原生密码提示。28 项驱动单元检查通过，新增参数不含测试密码与原样 stdin 的反例边界；真实 finance 全矩阵仍未执行，不把驱动单元测试当作应用验收。
+
+
+### 2026-11-03 本轮传密驱动与夹具回归
+
+继续收紧测试驱动的进程参数边界：HTTP Bearer、Cookie、API key及带凭据URL均经curl配置stdin；请求正文使用0600临时文件，成功和异常均删除；原生multipart上传的token同样移至stdin。新增反例验证这些虚拟Secret不进入argv、正文原样传递与权限、失败清理和上传边界。原生curl解析带引号URL/header并读取精确文件内容的检查通过。
+
+最初的40项测试遇到本机旧GOROOT路径失效；使用实际Go1.26.10后又准确暴露旧测试只编译main.go、遗漏当前credential.go。现将真实Hook非测试伴随源码一起编译，三种故障Hook编译与暂停/释放判据回归通过。最终40项：39通过、1项原有macOS平台跳过；不把跳过当成Linux主机检查通过。测试日志 `/tmp/anas-release-fixes-20261102/immich-harness-current-1103.log`。产品运行代码未因这次驱动修正改变，完整当前Casdoor/Immich组合仍待真实执行。
+
+公开源码增量41为9文件/68019字节，SHA-256 `446e17f621207c91e248e839cae88a4afb53f8fba019688ded5e8b36b34ba535`，已传至既定finance任务目录并校验。双语README/技术源文档的旧“手机是本轮发布阻塞”表述已按用户确认纠正，未改历史测试为通过。
+
+
+### 2026-11-03 非手机整栈验收的第二隔离环境
+
+IMMI-R-007—R-012 的当前完整非手机 E2E 尚未通过。本轮已在 finance 创建独立空测试
+Docker/containerd，与保留原数据的 LLNG/Nextcloud f 工作区分离，避免为满足测试脚本的
+空 daemon 前提删除原验收数据。结果 `full-stack-isolation-1103-result.json` 通过（40.42秒）：
+netns `anas-release-full-test-1103` 在 mount holder 前创建，实际 inode 4026534277；
+Docker socket `/run/anas-release-full-test-1103.sock`，数据根
+`/data/anas-release-full-test-1103/docker`，入口10.253.43.2，初始容器0。
+仅验证隔离基础设施，不计作 Immich 功能验收；没有修改全局 binfmt 或默认 Docker。
+完整套件仍需正式 Casdoor 当前14补丁镜像、当前 f2 PostgreSQL 与修复后的 CLI；
+受管 SCRAM/vector0.8.1 镜像是受控迁移测试夹具，不冒充已发布的历史 ANAS 制品。
+本轮手机验收继续按用户确认排除，其他既定标准不缩减。
+
+
+### 2026-11-04 完整非手机套件接续
+
+当前 Casdoor14 正式双架构构建及新 CLI 的 PostgreSQL 三入口/恢复验收均已通过，
+具体制品和归档摘要分别归 Casdoor 与凭据轮换计划。Immich 运行构建上下文与原机
+`source/modules/immich/immich` 逐文件一致，已缓存的固定镜像为 d72f129694df 前缀。
+新的完整套件控制器 `immich-full-controller-e-1104.py` 已在 finance 排队：先要求第二空
+namespace 的严格预检通过，受管 SCRAM/vector0.8.1 测试镜像通过，并等门户 ARM
+原生测试结束以避免资源叠加；再导入精确候选与固定 mirror，执行原有完整
+`immich-casdoor-workspace-e2e.py`。仅对 new-init 后的公开 Go 缓存作 reflink 预热，
+不改变验收逻辑。全部新建账号/会话和私有报告留在 finance，不传回 Mac。
+结果为任务根目录 `immich-full-controller-e-1104-result.json`，功能报告将位于
+`/data/anas-immich-workspace-1104a1b2.reports/report.json`。排队、镜像准备与预检均不计作
+IMMI-R-007—R-012 通过；全部适用项通过前不发布。
+
+
+预检准备失败保留：A轮工作区名不符合原脚本的fresh hex命名守卫，B轮缺少脚本要求的
+ANAS_UPGRADE_NETNS_PATH；均在创建工作区/应用前拒绝，不能算功能失败或通过。
+C轮使用 `/data/anas-immich-workspace-1104a1b2`，明确选择同一实际 netns，未修改守卫。
+
+C轮严格namespace/daemon守卫通过后，公开ghcr.io/github.com HTTPS预检发生curl35
+传输失败，未启动应用。D轮仅对curl35/56/超时作最多三次预检重试，TLS证书校验与
+所有功能断言保持不变，结果为 `immich-full-preflight-d-1104-result.json`；不将连接失败
+归为功能通过。A/B/C各轮私有预检日志与失败结果均保留在finance任务根目录。
+
+D轮三次预检均因curl35结束（22.23秒），完整控制器随之前置失败退出，
+`immich-full-controller-d-1104-result.json` 为失败，尚未创建/执行完整应用栈。
+当前阻塞为隔离环境到公开依赖端点的TLS可达性；不得把完整套件描述为已在执行。
+门户ARM目标测试和受管旧vector镜像构建仍是独立后台任务。
+
+后续诊断：两个专用namespace对GHCR的HTTP/1.1 HEAD均返回405且curl退出0；默认连接
+发生TLS35。E轮仅通过私有PATH wrapper把原脚本两个固定公开HEAD请求切换HTTP/1.1，
+其他curl/API调用完全透传，保留TLS证书校验；未修改产品、命名空间守卫或功能断言。
+当前预检/控制器分别为 `immich-full-preflight-e-1104-result.json`、
+`immich-full-controller-e-1104-result.json`。E轮结果须独立核对，不覆盖D轮失败记录。
+
+E轮公开预检仍curl35，三次/23.07秒，控制器前置失败结束；尚未运行完整应用栈。
+当前两个独立后台任务仍为门户ARM目标套件和旧vector测试镜像构建。
+
+最终端点定位：第二namespace内GitHub在HTTP/1.1和限制TLS1.2时仍curl35，
+而GHCR的HTTP/1.1可达；因此E轮尚未通过，不能宣称完整套件已启动。
+后续先解决GitHub公开输入预检连接问题，再重新执行所有守卫和完整套件。
+
+2026-11-04接续：门户ARM64原生238项与受管SCRAM/vector0.8.1夹具均已通过，
+不再是等待项。后者manifest `99339dad11dc2b279282093e5226a4b806ca9bec241cb0b29ca5bc1b6ed10413`，
+归档120119808字节、SHA-256
+`f13abf7eff1c9f4e92290554ffa3d129a5a3e13e1db95dfefb21344df07014f6`；
+实测管理员哈希和全部HBA均SCRAM、扩展版本0.8.1、临时凭据与探测容器清理通过。
+结果 `postgres-managed-vector081-b-1103-result.json`（3664.47秒）；仍是测试夹具，
+不是历史正式发布制品。
+
+用户指定使用ln的20001代理。只读定位确认该端口为Shadowsocks，HTTP/SOCKS直连
+不适用；未修改ln现有容器。读取并向finance传输该端口客户端口令的命令被自动审批
+拒绝，理由是端口指定尚未明确授权凭据提取/传输；已向用户请求此项具体授权，
+该命令未执行。完整非手机套件仍未启动，既定功能断言与空daemon守卫未改变。
+
+用户随后明确授权本次读取、向finance传输和临时使用20001的接入口令；该项阻塞解除。
+仅提取该端口所需字段，经SSH直接写入finance的0600文件，不显示、不落盘到Mac；
+复用ln现有公开V2Ray5.41.0程序，在第二namespace回环启动专用客户端，限制公开HTTPS、
+拒绝私网/测试域及其他端口。未修改ln现有配置或容器。只为原空测试Docker单元增加
+临时回环代理覆盖；旧测试及默认Docker不变。
+
+F轮严格预检一次通过（8.14秒），GitHub HEAD为200、证书校验为0；原空daemon、
+真实Btrfs、namespace inode、同源CLI/helper与固定版本守卫全部保留。
+结果 `immich-full-preflight-f-1104-result.json`，日志SHA-256
+`72f6088c024375541a12aa8f9b5825d51141ca3781ba94ec198ae55b53ec68de`。
+SSH连接在命令结束时返回255，但原机结果明确预检退出0且passed/finished均true，
+已独立读取核对；未凭连接状态重复操作或假定功能通过。
+
+控制器 `immich-full-controller-f-1104.py` 已启动导入精确镜像，再按既定catalog摘要
+准备公开mirror，并等待PG ARM旧迁移B轮结束后运行原完整非手机断言，以免叠加内存
+压力。原始应用套件、工作区与报告位置不变；目前镜像准备不计IMMI-R-007—R-012通过。
+控制器finally调用 `immich-proxy-cleanup-1104.py`，停止专属客户端、删除0600口令、
+移除临时覆盖；只在该空测试daemon无容器时重启以清除代理环境，失败现场容器则保留。
+清理结果须独立核对，不提前记为已完成。
+
+PG ARM旧迁移B轮已通过，等待条件解除；当前套件仍在准备固定公开ML镜像，因备份覆盖
+声明但未启用的服务，不能用关闭ML跳过该制品。两个已有镜像缓存中未找到同一官方摘要，
+继续经获准代理拉取；准备阶段尚未创建新workspace，不计应用验收通过。
+
+当前入口存在测试结果缺陷：基础cleanup在停止失败/仍有容器时记录error后返回，旧main
+只处理异常，可能在业务通过后仍退出0。现补齐cleanup.error与containers_stopped判据，
+静默失败或缺少停止确认均退出非零、status=failed并标记cleanup阶段；不覆盖先前业务
+失败阶段。三分支CLI/真实报告文件回归通过；完整驱动41项为40通过、1项原有macOS跳过。
+日志 `immich-harness-cleanup-all-b-1104.log` 留本机任务目录，不冒充服务器功能结果。
+四文件公开源码包 `release-source-immich-cleanup-1104.tar.gz` 为29243字节、SHA-256
+`ec24de2d672866baec19e3a9eb52703f23026583cd80852258c9a92f02d86d19`，已传finance。
+F轮子驱动在启动前安装同一更严格判据，SHA-256
+`a6f761255301fd9b04a2e04674c657c625acd7a8f3d2e7beeeea368bc4488c76`；
+固定h运行源码与应用断言未改。最新需求/用例检查通过34文档、1082项、23主题259用例，
+双索引check通过。
+
+F轮最终失败于 `new-apply/config_invalid`，未激活deployment，不能记任何业务验收通过。
+只返回预设类别的诊断和独立公开源码编译探测确认：私有Module夹具仅复制go.mod/go.sum与
+contracts，却漏掉Samba Hook所需的仓库internal源码。原F工作区、报告与失败日志保留在finance；
+`immich-proxy-cleanup-1104-result.json` 实测客户端停止、0600口令删除、临时覆盖删除和空daemon
+代理环境清除全部通过。此前“镜像准备中”为历史快照，最终12个固定镜像已完整缓存。
+
+测试驱动现把同源internal与contracts一起复制，并在重复夹具创建时逐文件比对，拒绝共享源码
+漂移。新增真实Go编译回归及漂移拒绝断言；完整驱动42项为41通过、1项原有macOS跳过，日志
+`/tmp/anas-release-fixes-20261102/immich-harness-shared-source-b-1104.log`。初轮缺少最小夹具目录
+的单元失败保留，不混作功能失败或最终通过。S3-T-001仅因复用同一工具文件而刷新实现摘要，
+其协议/恢复断言未改；需求/用例门禁通过34文档1082项、23主题259用例。
+
+G轮公开增量包 `release-source-immich-shared-g-1104.tar.gz` 为56484字节，SHA-256
+`a35883c3481022819cd74ee514eecf3a6083d61105a243ea8ffbf3376f5ce3ca`。
+finance新副本 `/home/whl/ac1104g` 的3406文件逐一核验，基于h公开源码摘要
+`935a7cda36b252db1a1e4defb755acb8ca4cb7b693b7335ffe726b169ba7f5a0`，
+只覆盖公开测试/夹具说明，产品源码、候选CLI和镜像未改。公开Samba Hook离线编译在补齐internal
+后通过（63.94秒），结果 `immich-public-compile-g-1104-result.json`；不读取私有配置或错误文本。
+
+G控制器 `immich-full-controller-g-1104.py` 已启动，先重跑严格预检、核对12个缓存镜像及mirror
+源摘要，再进入全新 `/data/anas-immich-workspace-1104c3d4` 执行原完整非手机断言。
+仅复用公开Go依赖下载缓存；独立失败F现场不删除，原业务、安全、迁移及恢复判据不减。
+依用户既有授权重新临时使用ln20001客户端，finally负责停止、删除口令和移除覆盖；
+最终结果与清理状态须独立读取，不提前计IMMI-R-007—R-012通过。
+
+G轮实际仍在new-apply配置校验时失败，0项业务检查通过；不是产品安装成功。
+根因是Core配置校验在新的临时根中源编译，独立于workspace预热缓存，因而仍尝试公开
+Go依赖下载。既有共享源码修复已通过公开离线编译，不撤销该修复；G失败现场继续保留。
+`immich-proxy-cleanup-g-1104-result.json` 确认专属客户端停止、0600配置删除、覆盖移除、
+空daemon代理环境清除全部通过。原始错误/日志留finance，只回传预设类别，不读取或回传
+配置明文、SecretStore或测试会话。
+
+H轮使用现有GOPROXY_URL配置指向finance的公开Go文件缓存，不改Core环境隔离或产品依赖，
+不新建代理服务。全新HOME/GOMODCACHE的最小校验构建通过37.89秒，结果
+`immich-public-fileproxy-h-1104-result.json`；此结果只验证输入可用，不替代应用测试。
+`immich-full-controller-h-1104.py` 10.42秒严格预检通过并重新核对12个镜像，已进入
+`/data/anas-immich-workspace-1104e5f6` 的完整非手机套件。基于同一ac1104g公开源码和h候选
+CLI/helper，原功能断言未改；最后必须独立核对完整结果及临时代理清理。
+
+2026-11-05接续：H轮已实际创建整栈，最新只读状态显示Immich、PostgreSQL、Casdoor、
+目录watcher、Samba/anchor、Traefik、Valkey健康；Immich无重启/OOM，服务已监听。
+仍等待原生身份、媒体、目录、升级与恢复阶段，不据健康状态计业务验收通过。
+网页双角色驱动 `immich-browser-h-1105.py` 已准备但未启动，固定原有公开Playwright入口，
+仅给副本添加两个自有HTTPS origin的网络约束；虚拟账号/会话在finance生成和使用，
+不新增向Mac导出管理员凭据。将独立验证CA、精确运行镜像及两个角色的原生UI/退出。
+
+另核对实际调用链：完整Casdoor workspace入口覆盖真实身份、目录及恢复，不自动调用
+`modules/immich/tests/container-e2e.sh` 的所有签名负例/4MiB AOF满盘或独立compiled repository
+竞态入口。它们仍属既定非手机范围，未豁免。已准备串行驱动
+`immich-native-fixtures-h-1105.py`，复用同一固定Immich/PG候选及公开测试源码，结束后核对
+原有容器/镜像/挂载、volume和network均不变；未执行，不借历史36项计当前通过。
+ARM正式Dockerfile及目标aarch64 Node19项补丁回归驱动 `immich-arm-build-1105.py` 亦已准备，
+当前只完成本机同源Node19/19回归；不在workspace恢复/停写事件采集期间并发启动辅助容器。
+
+同一ac1104g公开测试驱动在finance原生Linux补验42/42通过、零跳过（26.23秒），
+包含真实/proc和独立Hook进程组SIGKILL边界，实证无关测试进程不受影响。
+结果 `immich-harness-linux-1105-result.json`，日志 `immich-harness-linux-1105.log` SHA-256
+`75af8d68a72b5c0d8a0d10b112e0eeeadbc2d052e4b018d1e1ba51c7b4c2b855` 留finance任务根。
+H轮截至最新查询已通过首普通访客拒绝/管理员及普通JIT、Casdoor普通profile不可改目录权限或
+锚点、本地建号/改密/link/unlink/global-unlink控制器拒绝；其余业务仍执行，不据此关闭M2/M3。
+
+上述公开源码增量、42项Linux原生回归、发布修订规则原生回归及F/G代理清理回执已原地归档：
+finance `/home/whl/anas-release-test-20261102/archives/20261105-immich-harness-revision-rule.tar.gz`，
+15文件、241423字节，SHA-256
+`8c1d55a896695fb972b7d99fc7f72fa9fe7e26fb28a844f6d449348e9587bbda`。
+不含临时代理配置、测试账号、会话、运行配置、SecretStore或私有业务日志。
+
+### 2026-11-05 身份夹具主邮箱冲突及续测
+
+H轮最终未通过（2324.70秒）：已通过的三项初始检查保留，身份阶段等待指定邮箱未收敛。
+只读实测确认4个案例用户已导入，Casdoor未见changed邮箱，Samba mail已回到原始用户名
+派生地址；是系统主邮箱校正恢复了故意修改的输入，不能据此认定Casdoor同步缺陷或计通过。
+尝试中止等待时信号赶上了自然失败后的清理，停止调用被打断，9个服务仍运行；此轮
+cleanup失败保留。随后同一固定CLI原生stop重试55.60秒通过，全部容器移除，配置、Secret、
+数据及镜像保留。空专用daemon重启清除H遗留进程代理环境，0600代理配置此前已删除；
+`immich-native-stop-h-retry-1105-result.json`、`immich-empty-proxy-reset-1105-result.json`
+独立确认。手工删除驱动因仍有运行容器在守卫处拒绝，未删除任何容器；后由原生stop完成。
+既有容器引用守卫保持原样。
+
+修正仅限测试输入：四个真实假账号锚点全部生成并导入后，在邮箱连续性/冲突/软删除
+案例期间暂停本workspace的samba_dc_anchor；Samba审计、Casdoor watcher及原生OIDC不变。
+按容器名、固定ID和Compose工作目录限定归属，finally恢复同一sidecar，成功、失败和中断
+均记录恢复结果，恢复失败不得计通过且保留先前业务异常。三项新增回归覆盖所有锚点就绪
+后才暂停、外部/已暂停容器拒绝、异常恢复及首因保留。最终45项本机44通过、1原macOS跳过，
+finance45/45、零跳过；46项临时清理兼容方案未采用，不作为最终源码基线。
+
+公开4文件包 `release-source-immich-mail-i-1105.tar.gz` 为30489字节，SHA-256
+`1650480ddb1a509557c995d381039fe9a784052deb6406e5ce92b7c9b1156344`。
+新副本 `/home/whl/ac1105i` 逐文件核对3406文件，叠加原h/G公开基线，仅测试代码和说明变化，
+产品源码、CLI/helper与12个候选镜像不变；双语夹具说明同时按实际调用链改为当前Casdoor入口。
+
+`immich-resume-identity-i-1105.py` 从保留H工作区的失败身份阶段继续，并执行之后全部媒体、
+目录、受控扩展升级、失败/SIGKILL保护及整栈恢复，不重复已通过的三个初始检查。
+先核对H三项结果、CLI/helper摘要、所有公开源码、旧/故障Module副本逐文件内容及12镜像，
+再原生start；报告明确scope及前置H基线，H失败不改写为通过。
+续测报告 `/data/anas-immich-workspace-1104e5f6.reports/resume-i-1105/report.json`，
+控制回执 `immich-resume-identity-i-1105-result.json`；该轮仅用已校验本地缓存，不创建代理凭据。
+网页、独立签名/满盘/竞态和ARM正式构建仍须在续测完成后串行执行，不据准备计通过。
+
+I续测628.32秒失败，0项后续业务通过：公开源码位置核对为第一次`/api/oauth/authorize`
+的状态断言，邮箱尚未改写，不能据此宣称主邮箱输入修正已完成实机验证。
+本轮sidecar暂停及finally恢复均真实执行并记录成功；原生清理通过，未创建代理凭据。
+实际I执行源码为已通过45项Linux回归的1650480d基线。
+
+J修正续测入口补回默认完整入口已有的HTTP就绪等待，再以原普通账号走真实OIDC并
+核对原user.id后进入身份案例；仍待结果，不提前认定上一轮只是就绪问题。
+正式驱动只新增授权失败时的HTTP状态/响应类型记录，禁止保存原始错误内容；回归验证
+只记录503和JSON布尔值，不记录私有消息、token或URL。最终本机46项45通过、1原macOS
+跳过，finance46/46零跳过（12.74秒）；对应`immich-harness-linux-j-1105-result.json`。
+2文件公开包`release-source-immich-authorize-j-1105.tar.gz`为17771字节，SHA-256
+`0c4dc9e1a763e2b6696ebed7235b3359dfe8b23ac62cabd84497fad3bedfdf65`，
+新副本`/home/whl/ac1105j`仍3406文件，产品源码/镜像及CLI不变；容器清理守卫未放宽。
+`immich-resume-identity-j-1105.py`已启动；报告为原H reports下`resume-j-1105/report.json`，
+控制回执`immich-resume-identity-j-1105-result.json`。首轮H三项通过与I/J结果继续分别保留。
+
+J续测1542.60秒失败，原生普通账号就绪探针、邮箱变更后同一user.id断言已执行通过；
+公开源码定位失败在`identity_mail_cases`的不同锚点邮箱冲突断言（原第173行），
+并发callback、软删除、媒体和恢复尚未执行。原机只读计数确认Samba故意变更的邮箱
+保留并已进入Casdoor，订阅器健康且周期同步有成功计数。暂停sidecar同时暂停了标准化
+事件发布，因此邮箱输入检查依靠五分钟周期同步，不能作为实时事件时延证据；
+后续自动撤权仍必须在sidecar恢复后单独验收。该轮finally恢复sidecar、原生stop、
+未创建代理凭据均通过，H/I/J失败记录全部保留。
+
+复核发现冲突夹具使用变更前邮箱，没有证明原账号仍占用它。K改为先读取Immich
+原生账号当前邮箱，并限制为本案例原地址/变更地址之一，再向不同锚点设置该地址；
+先后读取绑定数量，要求HTTP400、无accessToken、无新绑定。没有更改产品行为或
+放宽拒绝断言。新增回归覆盖原生邮箱保持原值/随登录更新两种情况，并拒绝成功响应、
+错误响应夹带令牌或产生绑定。本机47项46通过、1原macOS平台跳过；Linux实测另记。
+4文件公开增量`release-source-immich-conflict-k-1105.tar.gz`为31151字节，SHA-256
+`b093d866254622a3a95a807ec4fcb43c529172de30187797d564c6842f324365`。
+副本`/home/whl/ac1105k`仅叠加测试与说明，产品源码、CLI/helper和12个候选镜像保持。
+
+finance K基线47/47、零跳过，11.25秒；原机单元日志SHA-256
+`05ff143ab3169e1c962d3e812d264fdeab1f111bdec74356042cc0065d39fffd`，
+回执`immich-harness-linux-k-1105-result.json`。K业务入口启动后复核发现续测包装遗漏了
+原H入口的Go PATH/GOROOT/cache和`ANAS_UPGRADE_NETNS_PATH`；系统默认PATH无Go。
+在身份阶段开始前核对本任务unit、PID、cgroup及固定脚本后发送一次SIGINT，119.26秒
+结束，finally原生stop通过，未进入邮箱修正实机断言，不计业务通过。
+`immich-abort-k-env-1105-result.json`与K控制回执保留该环境失败。
+
+L包装补回固定Go1.26.10、既有公开模块缓存、限额、恢复命名空间及内部noProxy，清除
+不再需要的进程代理变量；启动前校验K正常清理和Go版本。仍使用同一ac1105k/47项
+已测夹具，不改产品源码或原断言。`immich-resume-identity-l-1105.py`已启动，回执
+`immich-resume-identity-l-1105-result.json`，报告为原H reports下`resume-l-1105/report.json`。
+只有L全阶段及之后网页、独立签名/队列/竞态、ARM实测结果齐全，才可重新判断非手机范围。
+
+I/J/K公开增量、3406文件摘要、原生45/46/47项单元日志及固定字段回执、L公开包装和
+发布规则双语文档已在finance原地归档：任务根
+`archives/20261105-immich-ijk-revision-docs.tar.gz`，31项、646842字节，SHA-256
+`c8b059dd619bf35f2435743737aeff4b3c6fae70abb70d4ac49f1479224ae822`。
+归档不含workspace配置、凭据或业务原始报告；后者继续只留各轮私有reports目录。
+
+L轮964.37秒未通过，失败定位包装第52行及公开驱动login第51行：普通账号预探针的
+首次`/api/oauth/authorize`返回502，未进入邮箱冲突复验。原生start回执ok=true，
+现场10个容器中9个常驻服务均运行，具有健康检查的服务均healthy、无非零退出；受信任TLS features返回200，
+oauth=true/passwordLogin=false/configFile=true。这些证据不能证明授权端点就绪，
+也未证明502来自代理、进程重启或IAM发现链。L的正常清理和未建代理凭据均通过。
+
+下一步改为窄诊断，不重试整套以掩盖失败。M固定同一CLI、ac1105k源码与镜像，原生
+启动后分别请求外部授权端点与容器内原生2283端点，记录状态/耗时、重启/OOM/健康，
+并在停止前把限定服务原始日志保存于finance私有目录；只返回预定义错误分类和
+Traefik固定请求的状态/耗时字段。四次观察属于诊断，不计账号验收通过，不自动重试
+原业务断言。公开脚本`immich-authorize-diagnostic-m-1105.py` SHA-256
+`996d353833dbe17451dbd6fd594f1046d6ce2363ce269c226d4a5cd0ea6b5ef9`，
+unit `anas-release-immich-authorize-diagnostic-m-1105`已启动；固定字段回执为任务根
+`immich-authorize-diagnostic-m-1105-result.json`，私有证据在原H reports的`diagnostic-m-1105`。
+
+L公开包装及固定字段失败回执、M公开诊断源码归档于finance任务根
+`archives/20261105-immich-l-failure-m-diagnostic-source.tar.gz`，3项、5668字节，SHA-256
+`f4268ead956aaec7390329c384a97420e641eba8b1d3d43c7c2af9ef34ac4eed`；不含私有配置或业务日志，
+M尚未结束，归档不包含或预告M诊断结论。
+
+M窄诊断完成，四次外部授权及四次容器内授权均201，外部耗时10.46/10.10/10.26/0.77秒；
+未见应用重启或OOM，预定义日志分类均未命中，原生清理通过。不能由未复现反推L的502
+已修复。启动阶段Traefik固定ping日志实际有107次404及最终1次200，无5xx；说明容器
+健康并不证明外部路由已就绪，但尚无证据将L的502归为相同原因。
+
+N只补续测前置：原生ping之后显式等未认证授权请求就绪，保留每次HTTP状态；成功响应
+必须是本IAM HTTPS origin、原state/PKCE、精确redirect_uri及client_id=immich。随后原账号
+登录和所有既定业务断言仍严格执行，不自动重试真实登录，不删L失败或降低判据。
+原IMMI矩阵没有增加“启动阶段零404/502”的新标准，也未据此豁免任何原身份/媒体/撤权/恢复要求。
+`immich-resume-identity-n-1105.py` SHA-256
+`92c0563909aa5dc46158111bd525c7e85b546d324bab2d6063465cfb0de56090`，
+仍ac1105k、47项已测夹具和相同产品/CLI制品；unit `anas-release-immich-resume-n-1105`
+已启动，回执`immich-resume-identity-n-1105-result.json`，报告为原H reports下`resume-n-1105`。
+
+M耗时841.13秒，清理通过；限定原始容器日志、固定字段回执、M/N公开包装已在finance
+原地以0600归档：任务根`archives/20261105-immich-m-diagnostic-private-evidence.tar.gz`，
+6项、19545字节，SHA-256 `274df08f6afff70b4b2740b688cf1fa821bc7d36288a54ccef5cad910ca6f82d`。
+原始日志没有传到Mac；归档不含workspace配置或Secret Store。N的运行结果不包含在该归档中。
+
+### 2026-11-05 N续测与独立邮件域夹具修正
+
+N于1268.58秒失败，原生授权就绪及普通账号探针通过，邮箱变更后同一user.id断言已通过；
+失败定位`verify_email_conflict`原第206行：原生账号邮箱不属于夹具按应用域猜测的两个地址。
+尚未执行冲突账号登录，不能计作不同sub冲突拒绝失败或通过。正常清理、未建代理凭据均通过。
+
+固定Samba调用链的`mailDefaults`默认取AD域，也允许独立mail_domain；夹具却使用照片应用
+域建号和构造原邮箱，系统校正后该地址假设不成立。O改为从deployment manifest指向的
+冻结Samba artifact读取`SAMBA_DC_MAIL_DOMAIN`，仅保存该字段，建号/改邮箱/软删除案例
+共用此实际域；冲突仍须命中原生账号当前占用的原值或变更值，HTTP400/无token/无新绑定
+判据不变。启动后先只读比较上轮实际邮箱与冻结邮件域、应用域，记录布尔值验证上述判断，
+不导出邮箱、账号或anchor。产品代码、CLI/helper和候选镜像未变。
+
+新增回归覆盖冻结继承artifact选择、非法域拒绝、应用/AD/独立邮件域分离及原值/变更值
+两种原生邮箱。首次本机新增测试依赖了未安装PyYAML，改为JSON测试夹具的解析替身，
+没有新增依赖或更改服务器解析；首次错误保留。最终本机48项47通过、1原macOS平台跳过，
+finance48/48、零跳过，11.15秒；原机日志SHA-256
+`fe2d04df11c8143e377d5cd335f6b449c4bff1bf9bfda7ac89ed12a816ba8813`，
+回执`immich-harness-linux-o-1105-result.json`。
+公开4文件包`release-source-immich-mail-domain-o-1105.tar.gz`为31921字节，SHA-256
+`7f3eba8db8a0fd37db4014ac4f215016485939f91f03b100a4326d0e60404236`；
+新副本`/home/whl/ac1105o`仍3406文件，除测试与说明外逐文件摘要不变。
+
+初次O包装启动路径写错，进程未进入脚本，未产生业务回执；校验目标不存在且原unit
+不活跃后，更正为实际脚本。记录`immich-resume-o-launch-path-1105-result.json`。
+实际unit为`anas-release-immich-resume-o2-1105`，回执仍
+`immich-resume-identity-o-1105-result.json`，报告在原H reports下`resume-o-1105`；
+启动、身份及全部后续生命周期结果待完成，不据48项夹具回归关闭IMMI业务要求。
+
+O2随后在进入Python之前被nsenter拒绝：旧挂载入口PID已不存在，未创建业务回执或私有日志。
+只读核对发现原网络namespace及inode保持，当前专用Docker/containerd仍持有相同的私有
+挂载namespace；新holder进程与引擎并非同一挂载namespace，不能只替换为新holder PID。
+核验两引擎进程所属unit、共同非宿主挂载边界、原网络inode、原data root及空引擎后，
+从当前Docker持有的边界进入，未重启服务或重建数据。回执
+`isolated-runtime-entry-o-1105-result.json`；实际运行unit为`anas-release-immich-resume-o3-1105`。
+O实机只读诊断已确认：原生邮箱匹配冻结邮件域、不匹配应用域，两域确实不同；随后
+真实普通账号登录通过，进入身份与后续生命周期阶段。业务阶段仍未计整体通过。
+
+已将独立验收按资源顺序排队：`anas-release-independent-after-o-1105`先等O结束且
+cleanup=true，再重新核验当前Docker42/containerd共同的私有挂载/原网络/data root及无运行
+容器，依次执行LLNG同进程配置投影探针B和Immich正式ARM64构建/原生Node补丁回归。
+每步单独保存结果；LLNG探针必须清理成功才进入构建。应用业务失败仍保留，不能由构建
+成功豁免；独立构建不要求业务先通过，避免一个失败阻止其他已授权子项继续执行。
+本安排没有新增产品服务、依赖或验收豁免，原始日志均留finance；ARM结果不代表完整ARM应用验收。
+控制回执`release-independent-after-o-1105-result.json`；公开包装SHA-256
+`d49fcb58ac68ae1fb73bcf362917b8158ddc67176d8538afa95cd6ace5cd24cb`，
+ARM驱动`immich-arm-build-o-1105.py`为
+`7d149c93124868677298a7cc063e5ace02e3bb5a4f550a3c8e559208e34686f7`。
+
+O公开源包、3406文件摘要、48项Linux单元日志、N固定字段失败回执、动态隔离入口回执及
+后续公开驱动已在finance原地归档：任务根
+`archives/20261105-immich-domain-o-source-tests.tar.gz`，14项、203862字节，SHA-256
+`c3b6480d983b425562e9dd277fa6c3b2a25ccfdc98b571508f3d47800803769d`；不含workspace配置、
+凭据或业务原始报告。O及后续排队任务的最终结果尚未包含在该归档中。
+
+### 2026-11-05 O阶段进展及P测试输入清理
+
+O已记录邮箱连续性/冲突拒绝、并发JIT、软删除绑定拒绝和repeat apply通过；后续重启、
+五种目录撤权、升级及恢复仍待最终结果。O使用冻结ac1105o，未在运行中替换测试或产品。
+这些阶段结果不能计作完整IMMI-R-007—R-012通过。
+
+进一步核对冻结Samba调用链发现，主邮箱同步在修正前先验证全目录地址冲突；身份测试
+故意制造的重复地址若未恢复，可能影响后续正常目录同步。这是测试输入清理缺口，
+尚不据此断言O后续实机已经失败。P在暂停主邮箱工作进程的原有边界内，以finally逐一
+恢复本轮四个新建测试用户的规范邮箱，再恢复同一容器；全部恢复均尝试，保留最初
+业务异常，清理失败仍使测试失败。未改目录anchor、分组、删除状态或业务通过判据。
+新增回归覆盖业务失败/成功与恢复失败/成功四种组合、恢复顺序及原异常保留。
+
+本机49项48通过、1项原macOS跳过；finance49/49、零跳过，22.20秒，日志SHA-256
+`949cfc080375a640bfce8190e480b6ca6399482c33ce092382bb5a6c124352dc`。
+回执`immich-harness-linux-p-1105-result.json`；新副本`/home/whl/ac1105p`仍3406文件，
+产品源码逐文件摘要与O相同，未启动P业务续测。公开四文件包32769字节，SHA-256
+`b56b6a3b84b97421a178ecefaee3373d169648b6419973bc2a02f6dd99450ebf`。
+
+排队ARM驱动执行前再核验专用BuildKit、Docker、containerd三者所属unit、相同非宿主
+挂载namespace、原42网络inode、原data root及无运行容器。实际只读核验BuildKit
+MainPID 200981仍持有原挂载4026534331及网络4026534339；不重启引擎。
+更新驱动SHA-256 `0722e9095a476ecf578f5b9e4051a622f45d2a8c7c8d425abfd8f9e9a57ff082`，
+原驱动摘要及原归档保留。公开P增量、完整摘要、49项Linux日志/回执及更新驱动已在
+finance任务根原地归档`archives/20261105-immich-input-cleanup-p-source-tests.tar.gz`，
+8项、198024字节，SHA-256
+`1da5e59514f357effc54c4d9d759c980c20818015a9f3b602f87269e8766c553`。
+归档不含业务原始报告、配置或凭据，不包含仍运行的O及排队任务最终结论。
+
+后续Q已准备为串行队列`anas-release-immich-followup-q-1105`：等待独立LLNG/ARM任务
+结束和O原生清理通过，再核验当前43引擎共同的私有挂载/原网络/data root及空容器集，
+运行签名测试IdP的原生HTTP/WS/ENOSPC与已编译凭据竞争夹具。仅O真实Provider生命周期
+通过时才接续Casdoor两角色Chrome；O失败时单独保留失败，浏览器不执行，独立夹具仍可执行。
+浏览器仅在finance运行，凭据不传Mac；限制为两个本轮HTTPS origin，临时0600环境文件
+逐次删除，最后通过禁用/启用原测试账号撤销会话并原生stop工作区。
+脚本沿用既定业务断言，改用ac1105o、实际Go环境和动态引擎挂载入口，未注入P清理修复。
+
+公开三脚本包`immich-followup-q-public-1105.tar.gz`为6875字节，SHA-256
+`14fd173567bfa6a91376e13a68982ebd4f8cf8a34a12517b9b86f8ba1c168d21`；控制脚本
+`df7cc9f9cde53e3a8947ade73d542707ee99d76e01cbb65d0df4ba170e3db01f`，浏览器
+`df7c3bd88fdb74a3191e521c0808bab55dc1c325f5c42d1b7f13c49d9a7e8736`，原生夹具
+`676b9b35997b2986feaaf44f4600bb459735482d957e4ac378a0b9fa82fccda1`。
+回执分别为`immich-followup-q-1105-result.json`、`immich-native-fixtures-q-1105-result.json`、
+`immich-browser-q-1105-result.json`。当前仅排队，未计任何业务、浏览器或发布要求通过。
+
+O运行约4608秒时，restart核对也已通过；目录功能分项disable、remove-app-group、delete
+已记录通过，logout-first/admin-role-loss、升级和恢复仍待执行完毕。对应IMMI-R-002/003/005
+的身份子项、R-007的API媒体子项及R-011的repeat/restart子项取得当前冻结组合证据，
+不关闭完整要求或把AOF/ENOSPC、桌面退出、恢复计作通过。
+
+只读核验发现同一工作区的samba_dc_anchor仍运行、未暂停但不健康；经冻结公开源码常量
+校验，其日志命中主邮箱地址冲突错误。Immich自身健康、无重启/OOM、无固定ERROR标记。
+固定字段回执`immich-worker-input-diagnostic-o-1105-result.json`留finance，不含账号、邮箱、
+配置或原始日志。它印证P输入清理修复的必要性；部分撤权功能通过不能被扩大为健康的完整
+journal/subscriber事件链路验收。O不在运行中修复或替换，结果保持原基线。
+
+Casdoor当前源码另有密码版本会话处理变更，R源码/双架构构建队列已独立准备，详见其配套
+计划。下一轮完整组合应使用含P清理修复的冻结源码及对应新候选，重新验证目录工作进程
+健康和全部既定非手机案例；不能继承当前O部分通过而跳过新增产品字节的验收。
+
+已实际排队全新S：`anas-release-immich-fresh-s-1105`等待R候选构建完成且通过、Q结束和
+O清理完成，再核验原43私有挂载/netns/data root及空容器集。先核对原12个缓存镜像，
+仅将已验证R归档导入任务引擎并更新其Casdoor测试tag，保留旧镜像ID和旧工作区；不推Registry。
+新路径`/data/anas-immich-workspace-1105a9c7`及reports必须不存在，随后从零执行同一完整
+非手机套件，并在身份输入恢复、目录案例前后及最终恢复后检查全部有健康声明的依赖。
+使用既有900秒就绪等待，目录撤权的300秒业务上限不变，没有加入新的更短验收时限。
+全套通过并正常stop后，接续同工作区的两角色finance Chrome；Mac不接收管理员凭据。
+Q的独立HTTP/WS/ENOSPC/竞争结果仅在Immich和PostgreSQL源码与镜像相同且已通过时复用，
+该结果未通过则S总体不得通过。
+
+finance对GitHub公开HEAD仍返回curl35、GHCR为405；沿用用户已明确批准的ln:20001授权，
+仅该入口method/password经SSH管道直接写finance的任务0700目录/0600临时文件，不显示或
+落盘Mac。客户端尚未启动；仅新一轮实际公开预检会启动300秒限时客户端，预检结束即stop、
+删除口令并清除代理环境，然后才创建workspace。控制器等待失败或异常也清理该任务临时文件，
+归档不含此文件，没有修改Docker daemon代理或生产服务。
+
+公开三驱动S2包8557字节，SHA-256
+`bc10d63db28e2883a3485b28c4570d8e6f5e1f377290930da28454a771478406`；全套脚本
+`8d4c92a4d9b527058c9133df75f48eb71f34119c96f7def057857d9fac9ecb42`，浏览器
+`e136ae2ddcf5c30eab12b472965766623bf75de56ce15ed946b7ad461226a83d`，控制器
+`23d1165fc2196b94cd40fc2ddd9dead20f07adea90fa49c8a8a8e8268c9ca830`。
+首次公开包仅为准备，尚未执行，随后补充“仅stop自己已启动的代理”保护形成上述S2基线。
+finance原地公开归档`archives/20261105-immich-fresh-s2-public-drivers.tar.gz`为5项、18689字节，
+SHA-256 `c317e9c4a526820eaebd40182497be15dc5053c65d9564fbcd046ee31896b6c5`。
+回执依次为`immich-full-controller-s-1105-result.json`、`immich-full-run-s-1105-result.json`、
+`immich-browser-s-1105-result.json`；当前仅排队，原O/Q/R结果仍须各自记录，未宣称S通过。
+
+### 2026-11-05 O最终失败、原生夹具诊断及隔离队列恢复
+
+O最终5447.94秒失败，原生stop清理通过且未创建代理凭据。身份连续性/邮箱碰撞/并发JIT/
+软删除绑定、repeat apply/restart子项已通过；目录disable、remove-app-group、delete、
+logout-first四项通过，admin-role-loss在等待四类旧凭据均401时超时。公开冻结调用位置为
+`immich-casdoor-workspace-e2e.py:277`，不把该失败移除或归为已修复。IMMI-R-010仍未通过；
+后续真实升级和整工作区备份恢复未执行，R-011/R-012等完整要求保持未闭合。目录anchor
+工作进程的主邮箱冲突/不健康也保留，不能用四项功能通过替代完整事件链路健康验收。
+
+Q独立原生HTTP/WS/ENOSPC夹具268.61秒失败：首次普通用户拒绝及零用户检查通过，首次
+管理员OIDC回调500；错误原点为冻结`integration.py:117`调用`authenticated:58`。
+该轮未收集应用stderr，不能据此断言nonce、UUID或客户端认证方式有缺陷。第二套凭据
+竞争因旧包装提前结束而未执行。原日志SHA-256
+`bdadeeaeca47ccfae7e76905cf94a499b714e588b700241aeed80632f2d58b91`，原失败保留。
+现仅修正诊断日志收集为每容器末120行stdout+stderr、0600，不改登录断言或增加业务重试。
+
+U为窄范围诊断，不是验收：同一Immich d72f1296/PostgreSQL 5454df53和冻结签名IdP夹具，
+首次管理员回调201，117.35秒，清理通过；两次token请求均观察到body client_id/secret，
+未用Basic。原500未复现，不宣称已修复。回执`immich-native-bootstrap-u-1105-result.json`，
+私有错误和响应留finance原机。Q2使用完整原断言重跑HTTP/WS/上传ENOSPC和凭据竞争两套，
+每套后核对容器、卷、网络恢复原集合；单套业务失败在清理正常时不跳过另一独立套件。
+
+旧独立队列及R父队列均在业务前被原42命名netns检查拦截：实际三引擎仍在同一私有挂载
+4026534331、原网络4026534339，私有挂载中命名句柄却为普通文件。核验父目录传播为private
+后，仅在该私有挂载将原进程网络句柄bind到原命名路径；宿主句柄、引擎PID、26个保留容器
+ID及镜像集合不变，无重启/停止其他容器，也未放宽保护检查。回执
+`isolated-42-netns-handle-repair-1105-result.json`。旧S父队列随前置R失败而结束，尚未创建
+其新workspace或运行子脚本，临时代理文件已自动删除。
+
+恢复后的O2独立队列已结束。Immich ARM64正式镜像368461312字节，归档SHA-256
+`5808b817ab507bfc198bd0525ed768e8903918574e5149f32aa9ef09a6553a18`，manifest
+`11a41de4f3a28b18776cf1c9e770a0b80d7776b6b871d858be3e2fd4608f1799`，config
+`c9dae9ef90981a1e126b51e430d55fbbf548993aafcffa8175bf111052b94e82`。原驱动因仅识别旧TAP
+计数失败，原回执保留；独立V核验实际aarch64、Node24.21.0及spec reporter计数：19项通过、
+0失败/取消/跳过，并重验源码、recipe和完整镜像摘要。原生日志SHA-256
+`6f50e8c5db0723246ac36dcc6e5081f4a433a0adca3403a287cd9be789d5f9b7`；回执
+`immich-arm-output-verification-v-1105-result.json`。仅关闭ARM构建/补丁回归子项，不代表
+配置后的ARM应用启动、OIDC、媒体或恢复已经实测。
+
+R2现运行当前Casdoor helper/Hook回归及双架构构建，随后Q2原生夹具串行执行。新S2父队列
+`anas-release-immich-fresh-s2-1105`等待R2通过和Q2清理正常，再执行尚不存在的新工作区
+`/data/anas-immich-workspace-1105a9c7`完整非手机套件及两角色finance Chrome。仍使用ac1105r、
+P输入清理和当前密码版本helper；不在运行中改冻结源。Q2未通过则S2总体不得通过。
+临时代理沿用用户明确授权，仅直接SSH管道写finance 0600文件；父任务已启动并负责等待失败
+或异常清理，公开预检后先stop并删除，再创建workspace。未改Docker daemon代理或生产服务。
+
+新三驱动公开包8598字节，SHA-256
+`7b258e84a8b606e17e476b0c1d057f6711c361c503fedc93e9afb0580865ba04`；全套/浏览器/父控制器
+SHA-256依次为`9057bcf1db50867ea7ec1529e0faa25cd409a5ad39026b038b35ca501c48361e`、
+`471463c4652d2ccd8cf034c9d48f58e34660c310374dd25b79b08cf1269e5745`、
+`a3e1272581939e1f59717d91671f2f5f76cfc078666fbd88314ed638bda7f269`。
+回执使用`immich-full-{controller,run}-s2-1105-result.json`及`immich-browser-s2-1105-result.json`。
+隔离修复、U有限诊断、ARM实际输出核验和上述公开驱动已finance原地归档
+`archives/20261105-isolation-arm-native-queue-v.tar.gz`，21项31344字节，SHA-256
+`fcf4b43b88c2b157ec1ac5a34b53e22a66ca88e01f8d145fafaf0977c3ee484d`，不含业务原始日志、
+账号配置或代理口令；不包含尚在运行的R2/Q2/S2最终结果。全部非手机适用标准仍须通过方可发布。
+
+### 2026-11-05 Q2原生失败定位与SCRAM测试夹具修正
+
+R当前Casdoor正式双架构构建及目标helper通过后，Q2两套原生夹具均实际执行，436.25秒结束，
+容器/卷/网络恢复原集合。签名OIDC HTTP套件384.72秒失败：首次普通用户拒绝、管理员/普通
+JIT、同sub改邮箱、不同sub邮箱冲突及本地写入口限制七项已通过，随后八路并发首次登录的
+`integration.py:130→52→28`在authorize请求60秒超时。不是首次管理员500再次复现，也未取得
+后续WebSocket/真实上传ENOSPC等通过结果。原生日志SHA-256
+`33d05977b425661f9113b4cfdc6afcbb6b40adcf504830c2703a2b12a9378e97`，私有容器诊断留
+`immich-native-fixtures-q2-1105/raw/`；原始日志不纳入公开归档。尚不能将超时归因于产品锁或
+主机负载，需要固定条件下的进一步诊断。
+
+独立编译凭据竞争夹具48.12秒、退出码2，尚未进入Node业务测试；日志命中psql连接的FATAL
+password authentication failed，SHA-256
+`2dbd8197ec10a28de9bc2ab03c7ecc45bc1cf262a1048bd88b5a8cd5feb69016`。公开调用路径确认旧
+夹具对SCRAM候选仍使用无口令socket建库，并把pg_isready当作就绪。现仅修正测试准备：使用
+同一临时测试口令、TCP127.0.0.1、psql -w的SELECT 1就绪检查与建库，不改变凭据竞争断言、
+产品镜像或认证配置。bash语法及定向diff检查通过，实际修复结果尚待执行。
+
+三文件测试/双语说明增量15920字节，SHA-256
+`b09285de54c105e61c2a586179f3d21c5f2f28963865dc9e4bdf67686fec67b3`；已获准传finance。
+W队列`anas-release-immich-credential-scram-w-1105`等待S2清理及LLNG save2结束，再核验原43
+引擎隔离、空容器集、原Immich d72f1296/PG5454df53与冻结产品源码，执行完整编译凭据竞争。
+只复制固定产品源码和原断言至独立夹具目录，不修改运行中的S2/ac1105r。驱动SHA-256
+`4b73c47514833b241e1d2f4e5b6334d8b407a9717c2376ee15700dcfddfe2a98`，公开传输包18646字节、
+SHA-256`839446f4319179d90e6e199575dd6f743160dfc70b92a38b9878f46ab2b170ff`；回执
+`immich-credential-scram-w-1105-result.json`。排队不计业务验收通过。
+
+Q2严格有限结果与R公开源码/驱动共同保存在Casdoor配套计划所列finance归档
+`20261105-casdoor-r-finite-source.tar.gz`（SHA-256
+`98dd49e71517c9c361bee32f0b9a6a7ce0e2c9f54696e2e960932768ce6505e6`）。S2全新工作区完整
+套件已开始，公开预检后代理已停且临时文件在创建workspace前删除；其结果仍待结束。
+即使S2业务通过，未通过的Q2独立项也阻止Immich整体验收，IMMI-R-010/011/012等仍未闭合。
+
+### 2026-11-05 S2首次就绪失败、夹具准备诊断与ARM子进程探测
+
+S2子套件1761.52秒失败、原生stop清理通过、代理文件未留存；父控制器7991.58秒含等待，
+确认工作区已停止。失败发生在`CasdoorSuite.run_after_install:347`的首次应用ping，经
+`Suite.wait:844`达到既有900秒就绪上限，尚未进入首次管理员/普通用户登录或其他业务项。
+没有删除或跳过该失败，也没有增大产品/业务时限。运行中曾观察到Immich/Samba/Traefik等
+不健康而无容器OOM/restart标记，尚不足以归因于产品逻辑或主机负载；现有失败采集没有
+保留这些容器的应用stderr，后续诊断需要补足。
+
+W修正SCRAM连接后已实际进入编译补丁测试（2项通过），随后凭据竞争仍失败，清理通过；
+日志SHA-256`581b5d738bddc825bd079384b2bbb7ff051ceaf89e2f1121e1c0ae5d742b6361`。
+错误与公开原断言`child never reached the real PostgreSQL anchor lock`相等，未到凭据
+拒绝/回滚断言。Z维持同一8秒窗口，仅补启动标记/stderr：66.74秒，父进程已启动子进程，
+子进程尚未完成原生依赖载入便被原测试清理，原失败再次复现。诊断日志SHA-256
+`5b6bf208b32ab2068c8997d498086208fdfe38c8d03aa7a528ac8f6a5c8c12d8`；这不是产品撤权失败证据。
+
+测试准备现改用Node内置IPC：子进程载入原生依赖且实际PG查询成功后通知父进程，才开始
+原有8秒真实数据库锁观察；启动本身限60秒，撤权后403、事务回滚等业务断言不变，最多
+保留末8KiB子进程stderr于finance私有日志，无新增依赖或服务。Node/bash语法及定向diff
+检查通过。四文件测试/双语说明增量21995字节，SHA-256
+`5adc26dfc0b737dcf3f12ba774578d43027c87d62e4aa0bfcfeb40ebbb8809eb`，业务断言源码
+`fbe05e8c90c0cb7331e0e995e635ae7eceb270647737810c50fb75d3c3a1e5e7`；公开传输包25148字节，
+SHA-256`de94d73f03181d2bc523d8967112945c58a67e46d07dd783f932c5b393fc34bd`。
+AB已实际结束但仍未通过（含等待7609.93秒、退出码1、清理通过），日志SHA-256
+`4532af7ebdd0cb9050065a08edbc1a56cbee39d2c5bef274d56ba956383532ee`，新失败原因待定位。
+不将夹具准备修正本身或两项补丁回归算作全部凭据竞争通过。
+
+ARM64独立X探测347.12秒通过，使用既有BuildKit专用QEMU（SHA-256
+`239ff153cde81b6a6ab2c48eef9cff234751caa8e9d841363eace8db51e000e8`）只读挂入原42任务
+引擎，运行已验证的c9dae9ef ARM镜像。实际shell/Node均为aarch64/arm64，Node调用自身及
+shell子进程成功，清理及原amd64 tag不变；没有修改宿主全局binfmt。原生日志SHA-256
+`eef8dc785744a5caf2e26fc9069ef38b9389d05eb7a30788d9f43c3759bfa4a9`，回执
+`immich-arm-exec-smoke-x-1105-result.json`。仅证明模拟子进程执行可用，配置后的ARM应用、
+OIDC、媒体及恢复仍须实测。
+
+Y诊断已在AB清理后启动，仅重启保留的失败S2工作区，原900秒应用ping等待与原生stop不变，
+每30秒在finance任务0700目录采集已核验归属的组件健康和末120行日志（0600），不导出原始
+日志、运行配置或凭据，不建新用户，也不覆盖S2原回执。公开两驱动包3315字节，SHA-256
+`067cefd3bfbf347a4e1da17aca69fc1a55f4c49cd4d3dad6add6d592c310e033`；回执
+`immich-startup-y{,-child}-1105-result.json`。这是启动诊断，不是全新工作区/整体验收通过。
+当前全部非手机范围继续未完成，未提交、推送或发布。
+
+### 2026-11-05 完整编译凭据竞争通过，HTTP与ARM接续
+
+Y诊断最终1257.14秒、首次应用ping仍未在原900秒内就绪，原生stop清理通过；父任务
+1265.15秒结束。原机已保留组件日志，不把“未看到错误”扩大为产品无缺陷。只读资源观测
+见finance任务诊断脚本：高内存/磁盘等待与长期装载同时出现，但不足以替代业务验收。
+
+AD仅首个原案例的诊断109.08秒通过、清理通过：父进程原生依赖载入约30.066秒，从父载入
+完成到收到子进程就绪约41.365秒，原60秒准备及8秒锁观察窗口均未改。原未知sub撤权在
+首次建号前落地、旧回调被拒绝、下一秒准入可建号通过。日志SHA-256
+`b4ff9d358531089b918f72a19545e0199901eb63b3dfb1a88cbeea4e9381177b`，不计为完整套件通过。
+
+随后AF以同一d72f1296/5454df53、同一fbe05e8c测试源码和相同窗口运行完整编译凭据竞争，
+212.09秒通过，容器/卷/网络原集合恢复。包括原生补丁2项、首次旧回调拒绝、已存在用户的
+旧管理员角色回调拒绝、跨进程session/delegate/key/share/rotate锁竞争、分享事务失败回滚、
+原授权时间继承、同ID key轮换旧请求拒绝、错误sub/iat/外来或过期来源/删除用户拒绝及精确
+撤权秒边界；对应IMMI-R-010接收端派生凭据并发子项。日志SHA-256
+`c11b7004f19ebe40da349d0461ac64229f06472692a344fd53f29f69cc417b2f`，回执
+`immich-credential-ready-af-1105-result.json`。先前W/Z/AB失败全部保留；AF不是实际Samba
+事件、完整HTTP/WebSocket、浏览器或整工作区恢复通过证据。
+
+AH已在清理后启动完整未改变的签名OIDC HTTP/WebSocket/媒体/真实ENOSPC复验，沿用固定
+应用/PG/Valkey，60秒HTTP、既有业务断言及签名负例不变，仅保留完整stdout/stderr诊断。
+外层异常清理也按新建夹具目录和精确label核验自有容器/卷/网络，不操作其他资源。公开驱动
+6306字节，SHA-256`2bd28e3f8280a182e987c70862768bb61234319dcd064730bec160a10816924c`；回执
+`immich-native-http-ah-1105-result.json`。193.71秒失败，清理通过，日志SHA-256
+`00f5e5349ad711abb5632afe5306d3e67753f9dab8d35500035aad6d3817295d`。首次普通访问拒绝且
+数据库仍为空，首个管理员回调成功；第二个普通账号的回调返回500，应用诊断指向OIDC发现
+超时。后续HTTP、WebSocket、真实上传与满盘未执行，IMMI-R-008/009/010/011仍未闭合。
+
+本机已启动已有Docker Desktop（Linux ARM64），仅使用公开源码和全新合成账号；没有接收
+finance运行配置、管理员口令或会话。产品15文件与冻结Q逐项相同。本机AE在公开GitHub
+pgvector下载EOF处失败，AG的回环取包探测失败且临时服务器已关闭，均未进入业务测试。
+AI在专用本机测试构建目录用同一已校验0.8.2源码包替换下载步骤为COPY并再次校验，其他
+编译/运行源码保持；这是测试专用构建输入处理，原finance正式F2制品证据保持独立。AI构建
+了真实Linux ARM64镜像：PG `b739c691f34590aa81c1eed5be4f2aea80dbe7962bfd41a989971ab098d62b83`，
+Immich `556013ce76240f7dd96a9b00fd9342519505bc288fadbffc6361dc9459acd6ec`。AJ复用这两个制品，
+编译凭据竞争19.77秒通过，运行前后的容器/卷/网络集合一致；日志SHA-256
+`38a4ac97de21e0f5650368f267f954c3b03bf6f9aa681cc8af3cbcf5d98b8f74`。同轮HTTP套件因本机磁盘
+耗尽中断，未取得通过证据；用户接管本机Docker，后续不在本机运行或清理。该子项不替代
+真实IAM、完整应用或Btrfs恢复验收。
+
+AF之前的公开源码/驱动和严格筛选阶段结果已归档finance任务根
+`archives/20261105-llng-immich-ac-source-finite.tar.gz`，10项72736字节，SHA-256
+`140d34dad118b2945059b7babfa4cb7494cba5c4e39dce077534e49ad01a236f`，无原始日志、回执、
+运行配置或凭据；不包含AF/AH/AI最终结果。所有既定非手机要求仍须通过才可发布。
+
+### 2026-11-05 切换到 ln 的隔离验收
+
+按用户指定，完整Linux/Btrfs复验转到 `ln`。在 `/data/anas-release-test-ln-1105` 启用专用存储、
+套接字及独立网络和挂载命名空间，隔离引擎初始无容器。原引擎仅用于只读检查，启动前后
+均有51个容器、42个运行中；配置指纹有差异，启动窗口事件只有既有容器的exec活动，
+未记录容器启停、重启或更新。隔离回执为测试根下的 `private/isolation-result.json`。
+
+经用户确认向该主机传输3407个源码、测试及文档文件，包大小11107553字节，SHA-256
+`a40a36d6cfa15ccc657b105fafffe47f2ab64d243c9efbe709f9e0adf2e9a95e`；归档及文件逐项校验通过。
+基线为finance已冻结源码及P、R、AB补丁，加AH所用HTTP测试诊断，未传已有环境、凭据、
+报告或二进制。仍需在该环境验证原有非手机条件，任何待执行项均不据环境准备放行。
+
+### 2026-11-06 ln 独立原生套件通过，完整工作区继续验收
+
+同源码 Go 1.26.10 构建 `anas` 的 SHA-256 为
+`afd6d6c185d5230f43f1fca2a9dac5dcfa8272202617998196dbf85fd87bc42a`，与 finance h 一致；
+`anas-helper` 为 `38737df55df4c659cc17a243df8a65e83efefd7d6a004d4158336727672917d3`。
+独立 Linux amd64 引擎构建的 Immich image ID 为
+`sha256:386994e281c391319372de8810979f77d139e5817f81c8307c763284456be9af`，
+PostgreSQL 为 `sha256:c8d691cc36723a64d39daf06696d63547c73e52947b985dad921286fcc9518cb`。
+首次构建在旧 Docker 前端拒绝 `ADD --checksum` 时退出，未运行用例；改用 Dockerfile
+1.6.0 前端 `sha256:ac85f380a63b13dfcefa89046420e1781752bab202122f8f50032edf31be0021`
+后成功，Dockerfile 与 pgvector 校验值均未改。Valkey 仅替换为可达镜像源，索引摘要不变。
+
+原生签名 OIDC / HTTP / WebSocket / 真实 AOF 满盘套件完成，构建及测试共 378.74 秒，
+34 个通过标记，日志 SHA-256 `c8f997b3858b6de2fbfc0d4ff1c611ee66ea265fbd58d1cbe37c09e77fd8b450`。
+覆盖首次普通访客拒绝、管理员与普通用户登录、改邮箱保留绑定、同邮箱冲突、登录竞态及
+软删除保护、照片/视频原件校验、缩略图和相册（IMMI-R-001—R-005、R-007 的对应子项）；
+覆盖签名退出、重放/有效期边界及已建立 WebSocket 撤权（IMMI-R-008—R-010 的接收端子项）；
+还覆盖 Valkey AOF 重启保留任务、真实满盘拒绝上传、数据库回滚及恢复后成功重试
+（IMMI-R-011 的队列子项）。回执 `private/native-retry-result.json`，原始日志留在 ln。
+清理后独立引擎零容器、零卷，仅三个默认网络；原引擎排序后的状态指纹与验收前基线一致。
+
+签名夹具不是实际 Casdoor/Samba 或浏览器验收。完整工作区首次准备在公开仓库拉取
+`anas-samba-dc:4.23.6-r13` 时收到 `manifest unknown`，尚未创建工作区；原容器状态指纹一致。
+回执 `private/full-result.json`，失败日志 SHA-256
+`b2ebb8747687ece411999eb9d6df5a60f41798f86d98f6b552fd9984dda48710`。用同一冻结源码和仓库
+镜像构建配置接续构建缺失依赖，Samba 4.23.6 已构建，安装包版本为
+`4.23.6+dfsg-1ubuntu2.2`，镜像 `sha256:bd722b2492b17bbd13f548b108b4684ae0a1b939250d8d98ca715f2e76604e64`。
+完整验收回执为 `private/full-local-deps-result.json`；双角色 Chromium 测试仅在完整验收
+通过、测试容器清理、原容器状态核对均通过后启动，回执为 `private/browser-pinned-result.json`。
+当前候选真实目录事件、受控升级、故障恢复、全工作区备份和真实浏览器仍未放行；
+不使用上述子项推定 IMMI-R-012 或全部非手机范围通过。
+
+### 2026-11-13 在 nans 接续固定候选验收
+
+用户指定 `nan@nans.lan` 并明确允许同一候选源码包及本任务必要源码增量传入该主机。
+从 ln 取回原归档，SHA-256 仍为
+`a40a36d6cfa15ccc657b105fafffe47f2ab64d243c9efbe709f9e0adf2e9a95e`，11107553 字节；
+在 nans 逐项核验 3407 个源码、测试和文档文件。未传 ln 的运行配置、用户数据、凭据、
+会话或候选二进制。本轮测试的是该冻结基线，不把其结果扩展为之后工作树变更的验收。
+
+补查 ln 的最终回执：`private/full-local-deps-result.json` 在 preflight 阶段失败，
+未进入完整工作区业务流程；`private/browser-pinned-result.json` 因前置未通过而退出，
+未执行浏览器用例。上节独立签名 HTTP 的通过基线保留，完整工作区与浏览器继续待验。
+
+nans 为 Linux amd64、16 核、约 14GB 内存，`/srv` 为真实 Btrfs、可用约 4TB。
+专用目录 `/srv/anas-release-test-nans-1113`，独立 Docker/socket/containerd/网络与挂载
+命名空间；原 Docker 启用前后均零容器，未改原服务配置。隔离回执位于测试目录
+`private/isolation-result.json`。同一源码构建 CLI、固定 PG/Immich/Casdoor 及所需依赖后，
+执行原有真实 Casdoor/Samba、受控升级、故障与整工作区恢复套件；通过并清理后才接续
+管理员/普通用户 Chromium 原入口。应用原900秒就绪、目录传播和浏览器断言未放宽。
+
+主任务 `anas-release-test-nans-1113-full.service`，回执 `private/full-local-deps-result.json`；
+浏览器任务 `anas-release-test-nans-1113-browser.service`，回执
+`private/browser-pinned-result.json`。日志与合成测试数据仅在 nans 专用目录，未进入 Git。
+固定源码主驱动 SHA-256 `03b27b8484380f9c9decf5529d460cb0e4af8afd276644824d7b8225e52282be`，
+浏览器驱动 `0c028f2aed37fd16dfa9364dce36224b4005b9b3aa27401e130b039a7db3b278`。
+IMMI-R-001—R-005、R-007—R-012 的真实 IAM/网页/恢复待执行项仍阻止发布。
+
+### 2026-11-14 nans 构建插件缺失修复及失败处接续
+
+检查上轮最终回执：主任务 636.74 秒结束于 `build-current-postgres`，未执行工作区业务。
+同源 CLI 两个摘要与上节固定基线一致；测试夹具自检 39 项通过。失败原因为 Docker CLI
+缺少 buildx，并非 PostgreSQL 构建或业务断言失败；日志 SHA-256
+`90bd9f73d5cf9c8b8e23d90cfc91e206f07d802c22f4e74919da012f92931d64`。
+浏览器在前置检查退出，未执行。原 Docker 仍零容器、前后状态核对一致。
+
+从 nans 官方 Ubuntu 包索引下载 `docker-buildx 0.30.1-0ubuntu1`，按索引 SHA-256
+`96f1bf0fb16cefcd9063c2034b949383e46b1b47c26a376e3a569e42ffdf281e` 验证后仅在本任务目录解包，
+以专用 HOME 下的 CLI 插件链接启用，不安装系统包、不修改原 Docker 或其配置。
+从已通过的 CLI/夹具检查后接续，保留原失败回执；新回执为 `private/full-buildx-result.json`，
+浏览器为 `private/browser-buildx-result.json`。两项任务分别为
+`anas-release-test-nans-1114-full.service` 和 `anas-release-test-nans-1114-browser.service`。
+驱动还将最终失败映射为非零退出码，避免 systemd 的正常退出被误当作验收通过；结论仍以
+阶段回执和适用需求断言为准。产品源码、就绪预算和验收范围未改，剩余业务验收继续未完成。
+
+同日接续中又核实两类测试环境问题：浏览器上一轮失败留下的诊断目录触发全新目录保护，
+新一轮在业务前退出；后续改用每轮独立的工具、依赖和证据目录，保留历史记录，不删除或
+绕过保护。Ubuntu 索引在原镜像源较慢，实测更换公开镜像源后已完成 Samba 主镜像及
+目录事件服务构建，软件源签名校验保留。Traefik 与 Ubuntu 的固定镜像层分别遇到
+`unexpected EOF`，仅对镜像传输做最多三次重试，不重放失败的业务断言；之后均已获取成功。
+Traefik 原失败日志 SHA-256 `d50a137b4a732affd4c6dfdd3b0c6613e3a9b3c2372d7497c79b88461b7a2497`，
+Ubuntu 原失败日志 `66a12349ab4d9a20d6be85e58f8ad6cba33c955405802f375ebd1bfcb7928632`。
+
+全部依赖及旧扩展测试镜像准备完成后，当前主任务到达 Casdoor 构建；Go 依赖改用已实测
+可达的官方源，保留校验和全部原生回归。当前回执为 `private/full-transport-result.json`，
+浏览器为 `private/browser-transport-result.json`；对应 `anas-release-test-nans-1114-full-transport`
+和 `anas-release-test-nans-1114-browser-transport` 两个 service，另有同源 Casdoor 预构建任务。
+前几次在工作区创建前停止或失败的回执全部保留，不能计为工作区或浏览器通过。
+
+还核对了 finance 既有正式 Casdoor amd64 制品：95473152 字节，SHA-256
+`8b79f9a3f2db7f0aa51460655ed0912e6e6fe6c4aa0ecf99263f8ead1c34551d`，正式构建及 helper/Hook
+回归已通过；其47个构建/Hook文件与 nans 冻结候选的按路径/摘要汇总均为
+`506c6c1fdf809b90ddafab8b2c403b9c66a5954f4c50e6b0b843d5c183d38569`。用户随后明确允许将该
+镜像传入 nans 复用。归档传输及重新校验通过，核对47文件实际内容、镜像架构及内部摘要
+后载入独立引擎，image ID 为
+`sha256:d55d8a37447151af915d5d995289dc30e7a37895c4b56f62d43ada4731442064`。重复冷构建及其
+旧队列在工作区创建前停止；此接续不替代 nans 真实 IAM、目录事件、备份恢复或网页验收。
+
+候选接续回执 `private/candidate-handoff-result.json`。新主任务为
+`anas-release-test-nans-1114-full-candidate.service`，回执 `private/full-candidate-result.json`；
+双角色浏览器为 `anas-release-test-nans-1114-browser-candidate.service`，回执
+`private/browser-candidate-result.json`。工作区预检查已通过并进入真实部署，工作区为
+`/srv/anas-immich-workspace-1113a9f2`。仅将本机同源构建产生的公开 Go 模块/编译缓存以 Btrfs
+复制到新工作区，未复制应用数据库、用户、Secret 或旧工作区数据；原业务断言和900秒
+应用就绪时限不变。完整工作区和浏览器结果尚未取得，仍不放行。
+
+### 2026-11-14 nans 完整 amd64 组合及双角色网页通过
+
+`full-candidate-result.json` 最终 4218.89 秒通过，17 个检查组全部通过，原生 stop 清理通过，
+原 Docker 容器状态指纹前后一致。基线仍为上述 a40a36d6 源码、afd6d6c1 CLI、d55d8a37
+Casdoor 正式候选；本机构建 Immich image ID 为
+`sha256:e539c50d03b15e8e54385f83bb30902277548df46d7e2a2f2feefcb484035cff`，PG 为
+`sha256:d2250158612f53e0506591e96afe4aa68ed7aadd75bf11f57a4ec88748880163`。
+IMMI-R-001—R-005 的真实 Casdoor 建号/绑定/冲突/写入拒绝/并发/软删除通过；R-007 的照片、
+视频、hash/缩略图/相册通过；R-011 的 repeat/restart 数据与队列保留通过。五种真实目录
+变更均使旧 Bearer、Cookie、API key 和分享失效，绑定/媒体及另一用户保留（R-010），最终
+恢复后重测耗时为：停用61.834秒、移出准入组61.817秒、删除58.780秒、先退出55.613秒、
+失去管理员角色62.031秒。此前 O 的角色丢失超时保留为历史失败，不延续为当前未修复结论。
+
+真实 PG 0.8.1→0.8.2 受控扩展升级、两个普通角色 Consumer、原 HNSW/媒体/共享数据、
+维护成功后故意失败的启动/回退保护、实际 SIGKILL 后的冻结候选重试、匹配旧/新恢复点，
+以及全工作区备份恢复的配置、Secret、身份、媒体、相册和实际镜像核对均通过（R-012 及
+配套 RDBEXT/UPGRADE 子项）。这不是已发布旧 Module 的虚构升级证据。
+原机报告 `...1113a9f2.reports/report.json` SHA-256
+`7189847bd3313502e0fcdc8c66e8d92fde79fc326827f6068ccad7b18bebe060`；工作区日志
+`private/full-candidate-workspace.log` 为
+`e04bed13f68003cbedddd5ece52ccc28bd21aa22ebfef919d7a2ae1ae5cd0fdc`；主回执为
+`b03db34ba9ee91016f6a3df9850de72b6fbed1e2210f61a87ccfcd5658940af9`。
+
+网页首轮在启动后立即断言时遇到暂时404，并非镜像身份不符；有界准备探测观察到10.24秒
+时 ping、登录页及 IAM discovery 均200。后续又定位到测试驱动把 node_modules 内容直接
+挂到 `/deps`，破坏 Node 依赖查找，Playwright 在生成报告前退出。修复为保留
+`/deps/node_modules` 层级并先离线验证三个固定依赖的解析；保留原始失败回执和证据目录。
+所有原 UI 操作、300秒用例/90秒页面等待及安全断言不变，每轮目录独立。
+
+`private/browser-layout-result.json` 最终333.10秒通过，管理员和普通用户均通过原生OIDC、
+引导、UI照片/视频上传及原件hash/缩略图、相册、RP退出和直接IAM退出，旧Cookie/Bearer
+失效及再次OIDC要求IAM登录（R-007—R-009 网页子项）。管理员报告 SHA-256
+`3093b2dbecbe3bbc996706d5b8cd2bccb480c903555dfb2464a3c785350c68f8`，普通用户为
+`6f31576609b35a2d8c4613031b3948eadeddd7c916a7639f640049267006ca4c`。测试会话注销、账号恢复
+启用、临时凭据删除和原生 stop 均通过，独立引擎零残留容器。网页及运行数据未导出。
+
+以上关闭当前 amd64 真实组合/网页的执行缺口；保留已通过独立签名、WS、满盘和编译竞争
+证据各自的源码/制品基线。按通用发布清单，当前 ARM64 应用启动及健康检查仍需补齐，
+正式发布制品和共享发布门禁仍需收口；不把这些 amd64 结论扩展为两个平台均已发布。
+
+上述冻结源码、三个公开驱动、有限结果及校验清单已在 nans 归档为
+`/srv/anas-release-test-nans-1113/archives/20261114-immich-amd64-source-finite.tar.gz`，
+6项、11121898字节，SHA-256
+`6fc9d0907ff794f2e336adc0c10122248e38cbd2e2d41b073799332fdfa3f382`。
+归档不含原始报告、日志、凭据、会话或业务数据；原始证据仍留上述原机专用路径。
+
+ARM64 接续使用官方 BuildKit v0.32.2 公开工具，归档 SHA-256
+`2975d0f651ad96ba8b80b9992ae1f9a964f4408569af5b6dc36544165c3926af`；QEMU 摘要
+`239ff153cde81b6a6ab2c48eef9cff234751caa8e9d841363eace8db51e000e8`。
+工具仅在任务目录及现有专用命名空间运行，不安装系统包、不注册宿主 binfmt。
+第一轮正式 ARM64 镜像构建成功，目标 Node 实际19项通过、0失败；驱动因按 TAP 解析
+当前 Node 的另一种报告格式而误判。保留 `private/arm-current-result.json` 失败回执，
+固定测试报告器为 TAP 后以 `private/arm-tap-result.json` 接续，全部原断言保留。
+这项修复不改变产品镜像源码；实际 ARM64 应用启动、声明健康检查和完整原生夹具仍以
+接续最终回执为准，不以镜像构建或19项测试替代。
+
+### 2026-11-14 nans ARM64 实际配置与完整运行夹具通过
+
+`private/arm-tap-result.json` 最终362.11秒通过，目标 Node 19项、完整原生运行断言35项
+全部通过，含新增的 ARM64 声明健康检查断言。正式镜像由未修改的冻结 Dockerfile 构建，
+归档368460800字节，SHA-256
+`17f948ee613b266ba8a14b27e05b280b737a5e7a9cf0f7252ac7b31997b39cf2`；config摘要
+`a85e8a5be92f8e71d444fc7215749bbdc4355129f6073c9897155cc2da0a48d5`，实际载入image ID
+`sha256:933b7c75ec89c39d93f4e746a4f2c1712c6b2332fbcf347fc988385422dc2cf0`。
+
+应用 Node 实际为arm64、uname为aarch64；普通PG角色启动、声明healthy、OIDC/身份冲突及
+入口拒绝、照片/视频hash及缩略图/相册、AOF重启队列、签名退出/错误token/重放/并发、
+Cookie/Bearer/API key/分享及真实WS断连、密钥旋转竞争和旧截止重试、新会话保留、真实
+4MiB AOF ENOSPC与上传事务回滚/健康重试全部通过。对应R-001—R-005及R-007—R-011
+的接收端/运行子项；真实Casdoor目录及全恢复仍以同日amd64完整组合为证。
+
+运行使用专用只读QEMU挂载和测试适配镜像，只适配启动/健康检查及node/ffmpeg命令入口，
+不修改原功能断言或时间预算。适配镜像明确禁止发布；待发布的是上述正式ARM64镜像。
+本次是模拟执行的真实目标架构应用，不声明原生ARM主机硬件验收。最终精确资源清理通过，
+临时BuildKit已停止，原引擎和独立引擎均零容器，未注册宿主binfmt。
+
+回执SHA-256 `bfafa7b76a3c855f7fa65aaa22b994c99e2d7efa45702d253836c1fc1b3b280e`，
+原生运行日志 `0ae1f656605e9ed7ed86677cbef24c9881aee58177c5884a721dc2e849d0da93`，
+Node日志 `e966594a8f49d6da1f1051c6461a5ba640ee0b2b4c660dbe53e669e8ee40d7f5`。
+源码/正式镜像/两个公开驱动/白名单有限结果/校验清单已在nans原地归档
+`/srv/anas-release-test-nans-1113/archives/20261114-immich-arm64-source-formal-finite.tar.gz`，
+6项、377422400字节，SHA-256
+`d57a9f747f9de3cbbd01474466896cb474c949005fd06f0de84815efbaf66b3f`；不含运行凭据、
+配置、会话或原始业务日志。原始证据保留原机私有目录。
+
+另核对当前工作树27项Immich运行/测试输入与冻结清单：26项一致，唯一变化是
+`presentation.yml` 新增八语Module展示名称/摘要，未修改应用、Hook、Compose或测试。
+该差异单独记录，不能把冻结源包摘要冒充整个当前工作树摘要。R-006及R-013—R-014的
+既有配置/文档边界保持；当前Hook完整包本机复验通过。非手机业务结果不自动关闭共享
+Casdoor故障投递、历史版本往返、正式Module包及发布门禁。
+
+同日共享Casdoor目录投递故障路径已在当前R正式镜像完整补测通过，含接收端失败、持久
+重试、订阅器重启、重新授权后只撤销旧会话、原生改名/禁用/递归组/删除及同名标签隔离。
+精确695.75秒轮次、失败夹具修复、最终摘要和耐久归档归
+[Casdoor配套计划](../../../casdoor/dev-docs/plans/casdoor-iam.md#2026-11-14-当前-provider-的真实故障重试补测)。
+该共享故障缺口不再保留为当前阻塞；非手机业务M2/M3收口，正式制品与共享门禁M4仍未
+完成，计划不归档、不将模块晋级release。
+
+### 2026-11-14 后续IAM密码修复与中断边界
+
+当前R的SAML Provider协议验收已通过，证据归Casdoor配套计划；不声明Immich接入SAML。
+同一计划另记录真实AD改密链路的unicodePwd事件过滤及前一密码宽限期修复，原生构建、
+受信LDAPS正反例和IAM改密子项通过，但完整故障重试于06:36:41 UTC被同时停止测试单元及
+重建隔离mount的外部操作中断。后接原生Immich密码回归尚未开始，不能把排队当作通过。
+
+原a40a36d6冻结候选的完整amd64、两角色实际网页和ARM64协议/运行通过历史保留；新的
+共享Samba候选为84ae7d59/016f1d61镜像，不能不注明依赖基线就沿用旧组合的所有证据。
+M4保持实施中、生命周期仍developing；恢复隔离环境、核对残留注册/假账号并完成当前组合
+后续验证与正式源码/制品及共享门禁前不发布，不放宽原已确认非手机范围。
+中断证据与公开最小增量在nans耐久归档
+`/srv/anas-release-test-nans-1113/archives/20261114-casdoor-password-interrupted-source-finite.tar.gz`，
+SHA-256 `6f6879e4a908846837e750303be0e8e6d97c7b148d74b92b416e991b4a1c2f35`；原始数据仍留
+原机私有目录。详细恢复边界、SAML通过和中断阶段见[Casdoor配套计划](../../../casdoor/dev-docs/plans/casdoor-iam.md)。
+
+### 2026-12-02 修复后 Samba、Casdoor 轮换与 Immich 改密组合
+
+在 nans 恢复原工作区，并完成 Casdoor 恢复管理员、签名与受管客户端轮换后，使用新建
+的普通目录账号通过原生 Immich OIDC 登录并上传一张合成照片。实际 AD 改密后
+61.106 秒，原 Bearer 和 Cookie 访问均返回 401；另一普通用户原有会话仍返回 200。
+用新密码重新登录后，应用 userId、目录 anchor 与普通用户角色保持，下载原照片字节相同。
+同时核对 Samba 的前一密码宽限期为 0。此轮验证了已修复的 Samba、Casdoor R 与原
+Immich amd64 镜像的组合；手机继续按已确认范围延期。
+
+nans 的 `/srv/anas-release-test-nans-1113/private/resume-1202b/immich.json` 记录
+270.50 秒，SHA-256 为 `2df32c13f056584dc8167893db19a869e0a59982bea5e5e63604163629d3a6a0`。
+假账号已删除、同伴测试会话已注销，两份 Cookie 文件已清理，原生 stop 成功，专属引擎
+为 0 个容器。默认引擎全量容器清单有变化，因此原驱动 `cleanup_passed` 及整轮为
+false。`immich-scope.json` 单独核实上述业务及清理结果，检查时默认引擎没有任务前缀
+容器，可查询事件也没有 11 个任务容器名的事件。M4 的正式制品与共享升级门禁保持开放。
+
+改密回执和本次使用的公开驱动随 Casdoor 轮换证据一并归档在 nans
+`/srv/anas-release-test-nans-1113/archives/20261202-casdoor-rotations-immich-password-source-finite.tar.gz`，
+SHA-256 为 `331aa86703d336afa1bae7eeaccdbc01d9b03ca52ac1518f08f2e3ea8a554e75`。

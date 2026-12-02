@@ -198,8 +198,10 @@ host/SMB writes bypass S3 authorization, metadata, policies, and future version 
 - the Admin API is private and lifecycle-only, with no public or WebUI management surface;
 - experimental versioning/object lock are disabled, with no WORM claim;
 - external IAM integration, STS, notifications, replication, and multi-node HA are absent;
-- full AWS S3 parity, virtual-host style, real recovery, and upgrades remain unverified;
-- status stays `developing` until real client and recovery acceptance passes.
+- full AWS S3 parity and virtual-host style remain unverified;
+- the fixed candidate passed consistent empty-workspace restore on amd64 and protocol/isolation/rotation checks on both target architectures; exact baselines are in the plan;
+- the upgrade catalog records a first release, with no historical-release upgrade claim; later releases need actual upgrade coverage;
+- status stays `developing` until final artifact and release gates are closed.
 
 ## Technical documentation
 

@@ -16,10 +16,22 @@ applications:
     display_name:
       zh-CN: MeshCentral
       en: MeshCentral
+      zh-TW: "MeshCentral"
+      ja: "MeshCentral"
+      ko: "MeshCentral"
+      fr: "MeshCentral"
+      de: "MeshCentral"
+      es: "MeshCentral"
     url_from: MESHCENTRAL_DOMAIN_FULL
     summary:
       zh-CN: "远程设备管理"
       en: "Remote device management"
+      zh-TW: "遠端裝置管理"
+      ja: "リモートデバイス管理"
+      ko: "원격 장치 관리"
+      fr: "Gestion des appareils à distance"
+      de: "Fernverwaltung von Geräten"
+      es: "Gestión remota de dispositivos"
     description:
       zh-CN: "远程设备管理。"
       en: "Remote device management."
@@ -95,7 +107,7 @@ config:
     db_type:
       enum: [auto, postgres, mariadb]
     iam_protocol:
-      enum: [auto, oidc, saml]
+      enum: [auto, oidc]
   exports:
     - ANAS_IAM_CLIENT__MESHCENTRAL__*
   # The container connects to the resolved database and binds to LDAP with

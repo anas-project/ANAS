@@ -88,10 +88,11 @@ func TestServerBuildPinsAndVerifiesPatchedUpstreamSource(t *testing.T) {
 		"patches/0003-oidc-logout-delivery-logging.patch",
 		"patches/0004-postgres-token-user-filter.patch",
 		"patches/0010-oidc-silent-authorization.patch",
-		"go test ./routers -run 'TestAnasSilentAuthorization|TestAnasPortalEntry|TestAnasPortalNavigationHTML'",
+		"go test -json -trimpath ./object ./routers ./controllers",
+		"TestAnasSilentAuthorization|TestAnasPortalEntry|TestAnasPortalNavigationHTML",
 		"patches/0013-portal-entry.patch",
 		"patches/0014-portal-navigation-and-cards.patch",
-		"go test ./object -run '^TestAnasApplicationCards$'",
+		"^TestAnasApplicationCards$",
 		"patch -p1",
 		"COPY --chmod=0755 --from=casdoor-server /out/server /server",
 	} {

@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"html/template"
 	"io"
 	"net/http"
 	"net/url"
@@ -131,31 +130,31 @@ func (h *handler) mailRoutes(w http.ResponseWriter, r *http.Request, s ledger.Se
 		return false
 	}
 	if r.Method != "GET" && r.Method != "POST" {
-		fail(w, ledger.ErrNotFound)
+		pageFailure(w, r, token, ledger.ErrNotFound)
 		return true
 	}
 	if h.config.MailAccess == nil || !h.config.ANAS || !ledger.ValidMailID(s.Subject) {
-		fail(w, errMail)
+		pageFailure(w, r, token, errMail)
 		return true
 	}
 	flows, ok := h.store.(mailFlows)
 	if !ok {
-		fail(w, errMail)
+		pageFailure(w, r, token, errMail)
 		return true
 	}
 	if r.Method == "POST" {
 		r.Body = http.MaxBytesReader(w, r.Body, 1024)
 		if r.URL.Path != "/settings/mail/connect" || r.URL.RawQuery != "" || len(r.Header.Values("Origin")) != 1 || r.Header.Get("Origin") != h.config.URL || r.ParseForm() != nil || len(r.PostForm) != 1 || len(r.PostForm["csrf"]) != 1 || subtle.ConstantTimeCompare([]byte(r.PostForm.Get("csrf")), []byte(ledger.CSRF(token))) != 1 {
-			fail(w, ledger.ErrInvalid)
+			pageFailure(w, r, token, ledger.ErrInvalid)
 			return true
 		}
 	} else if r.URL.Path != "/settings/mail" {
-		fail(w, ledger.ErrNotFound)
+		pageFailure(w, r, token, ledger.ErrNotFound)
 		return true
 	}
 	d, err := h.discoverMail(r.Context())
 	if err != nil {
-		fail(w, err)
+		pageFailure(w, r, token, err)
 		return true
 	}
 	c := h.config.MailAccess
@@ -163,7 +162,7 @@ func (h *handler) mailRoutes(w http.ResponseWriter, r *http.Request, s ledger.Se
 	if r.Method == "POST" {
 		state, e := flows.BeginMailFlow(r.Context(), token, b)
 		if e != nil {
-			fail(w, e)
+			pageFailure(w, r, token, e)
 			return true
 		}
 		var link struct {
@@ -173,7 +172,7 @@ func (h *handler) mailRoutes(w http.ResponseWriter, r *http.Request, s ledger.Se
 			Expires       time.Time `json:"expires_at"`
 		}
 		if e = h.mailCall(r.Context(), "/link-requests", map[string]string{"identity_domain": b.IdentityDomain, "owner_anchor": b.OwnerAnchor, "state": state}, &link); e != nil {
-			fail(w, e)
+			pageFailure(w, r, token, e)
 			return true
 		}
 		u, e := url.Parse(link.URL)
@@ -182,11 +181,11 @@ func (h *handler) mailRoutes(w http.ResponseWriter, r *http.Request, s ledger.Se
 			q, e = url.ParseQuery(u.RawQuery)
 		}
 		if e != nil || u.Fragment != "" || u.User != nil || u.Scheme+"://"+u.Host+u.EscapedPath() != d.ConfigurationURL || len(q) != 1 || len(q["link_request"]) != 1 || !strings.HasPrefix(q.Get("link_request"), "mwl_") || len(q.Get("link_request")) != 68 || link.ProviderID != b.ProviderID || link.ApplicationID != b.ApplicationID || !link.Expires.After(time.Now()) || link.Expires.After(time.Now().Add(6*time.Minute)) {
-			fail(w, errMail)
+			pageFailure(w, r, token, errMail)
 			return true
 		}
 		if _, e = hex.DecodeString(q.Get("link_request")[4:]); e != nil {
-			fail(w, errMail)
+			pageFailure(w, r, token, errMail)
 			return true
 		}
 		http.Redirect(w, r, link.URL, http.StatusSeeOther)
@@ -194,13 +193,13 @@ func (h *handler) mailRoutes(w http.ResponseWriter, r *http.Request, s ledger.Se
 	}
 	subs, err := h.mailSubscriptions(r.Context(), d, s)
 	if err != nil {
-		fail(w, err)
+		pageFailure(w, r, token, err)
 		return true
 	}
 	if r.URL.RawQuery != "" {
 		q, e := url.ParseQuery(r.URL.RawQuery)
 		if e != nil || len(q) != 2 || len(q["state"]) != 1 || len(q["subscription_id"]) != 1 || !ledger.ValidMailID(q.Get("subscription_id")) {
-			fail(w, ledger.ErrInvalid)
+			pageFailure(w, r, token, ledger.ErrInvalid)
 			return true
 		}
 		found := false
@@ -210,11 +209,11 @@ func (h *handler) mailRoutes(w http.ResponseWriter, r *http.Request, s ledger.Se
 			}
 		}
 		if !found {
-			fail(w, ledger.ErrUnauthorized)
+			pageFailure(w, r, token, ledger.ErrUnauthorized)
 			return true
 		}
 		if err = flows.CompleteMailFlow(r.Context(), token, q.Get("state"), b); err != nil {
-			fail(w, err)
+			pageFailure(w, r, token, err)
 			return true
 		}
 		http.Redirect(w, r, "/settings/mail", http.StatusSeeOther)
@@ -224,19 +223,17 @@ func (h *handler) mailRoutes(w http.ResponseWriter, r *http.Request, s ledger.Se
 	if data, ok := h.store.(deliveryRepository); ok {
 		receipts, err = data.MailReceipts(r.Context(), s.LedgerID)
 		if err != nil {
-			fail(w, err)
+			pageFailure(w, r, token, err)
 			return true
 		}
 	}
 	ready := mailDeliverySupported(d)
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_ = mailSettings.Execute(w, struct {
-		CSRF string
+	p := newPage(r, token, "nav_mail")
+	render(w, 200, mailSettings, p.Lang, struct {
+		page
 		Subscriptions []mailSubscription
-		Receipts []ledger.MailReceipt
-		Ready bool
-	}{ledger.CSRF(token), subs, receipts, ready})
+		Receipts      []ledger.MailReceipt
+		Ready         bool
+	}{p, subs, receipts, ready})
 	return true
 }
-
-var mailSettings = template.Must(template.New("mail").Parse(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/bookkeeping.css"><title>邮件配置</title><main><h1>邮件配置</h1><p>在 Mail 中选择邮箱、过滤条件、正文模式和历史范围，保存后生效。无需额外授权弹窗。</p><p>{{if .Ready}}当前支持签名邮件接收、完整原文保存与遗漏恢复。{{else}}Provider 内容能力尚未就绪，投递尚未启用。{{end}}</p><form method="post" action="/settings/mail/connect"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>前往 Mail 配置</button></form><ul>{{range .Subscriptions}}<li>订阅 {{.ID}}：{{if .Revoked}}已撤销{{else}}{{.DeliveryStatus}}，历史：{{.BackfillStatus}}，待处理：{{.Pending}} {{.LastError}}{{end}}</li>{{else}}<li>尚未配置订阅</li>{{end}}</ul><h2>邮件接收记录</h2><ul>{{range .Receipts}}<li>{{.Event.MessageID}}：{{.Status}} {{.Error}} <a href="/api/mail/received/{{.Event.ProviderID}}/{{.Event.MessageID}}/raw">下载已保存原文</a><form method="post" action="/api/mail/received/{{.Event.ProviderID}}/{{.Event.MessageID}}/retry"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button>重新补取</button></form></li>{{else}}<li>暂无接收记录</li>{{end}}</ul><a href="/">返回账本</a></main></html>`))

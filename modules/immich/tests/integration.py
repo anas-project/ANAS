@@ -348,7 +348,7 @@ except BaseException as error:
     report['failure']=str(error);print('FAIL: '+str(error),flush=True)
     for container in containers:
         try:
-            logfile=root/(container+'.log');logfile.write_text(docker('logs','--tail','120',container));os.chmod(logfile,0o600)
+            logfile=root/(container+'.log');logfile.write_text(subprocess.run(['docker','logs','--tail','120',container],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True).stdout);os.chmod(logfile,0o600)
         except BaseException:pass
     raise
 finally:

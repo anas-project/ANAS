@@ -1,0 +1,41 @@
+--- a/storage/file-piece.go
++++ b/storage/file-piece.go
+@@ -256,11 +256,10 @@
+ 	if !renamed {
+ 		return
+ 	}
+-	err = os.Chmod(f.safeOsPath, filePerm&^0o222)
+-	if err != nil {
+-		me.logger().Info("error setting promoted file to read-only", "file", f.safeOsPath, "err", err)
+-		err = nil
+-	}
++	// ANAS: completion promotes the same native file without replacing its
++	// existing mode or ACL mask. Userdata ownership/permissions are managed
++	// by the file Provider and the process's creation policy, not torrent
++	// completion. Hash verification and part-file promotion stay unchanged.
+ 	return
+ }
+ 
+--- a/storage/file-io-common.go
++++ b/storage/file-io-common.go
+@@ -9,7 +9,7 @@
+ 	"github.com/anacrolix/missinggo/v2/panicif"
+ )
+ 
+-// Opens file for write, creating dirs and fixing permissions as necessary.
++// Opens file for write, creating missing dirs without changing existing permissions.
+ func openFileExtra(p string, osRdwr int) (f *os.File, err error) {
+ 	panicif.NotZero(osRdwr & ^(os.O_RDONLY | os.O_RDWR | os.O_WRONLY))
+ 	flag := osRdwr | os.O_CREATE
+@@ -22,11 +22,6 @@
+ 		if err != nil {
+ 			return
+ 		}
+-	} else if errors.Is(err, fs.ErrPermission) {
+-		err = os.Chmod(p, filePerm)
+-		if err != nil {
+-			return
+-		}
+ 	} else {
+ 		return
+ 	}

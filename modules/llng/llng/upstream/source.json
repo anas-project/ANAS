@@ -1,0 +1,10 @@
+{
+  "repository": "https://github.com/LemonLDAPNG/lemonldap-ng-docker",
+  "commit": "1732d930fc15dbda2401c57d05c00b5d02c3e246",
+  "archive_sha256": "5252e9302f3474caed58cb3798776aa70a0386d850c56ec91231bf6d6463e8a6",
+  "files": {
+    "LICENSE": "c03cea027b4b40e4402fabd08557736727ec3d5bc54ad64ab6472de432198cad",
+    "lemonldap.dpkg.cfg": "825848694c1bbde9dacf556b1f24b3087f7679b44b67c81310222ca5a7494d1f",
+    "docker-entrypoint.sh": "b52d02de0355f2ca3657a1cc2435ba92b932b871a1c0caf449e4564d1b8cbce0"
+  }
+}

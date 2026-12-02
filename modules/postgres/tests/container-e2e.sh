@@ -27,9 +27,11 @@ trap cleanup EXIT
 docker network create "$network" >/dev/null
 docker volume create "$volume" >/dev/null
 start() {
+    local selected_image=$1
+    shift
     docker run -d --name "$container" --network "$network" \
         -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=ProviderTest1 \
-        -v "$volume:/var/lib/postgresql" "$1" >/dev/null
+        -v "$volume:/var/lib/postgresql" "$selected_image" "$@" >/dev/null
     for ((attempt=0; attempt<120; attempt++)); do
         if docker exec -e PGPASSWORD=ProviderTest1 "$container" psql -X -h 127.0.0.1 -U postgres -d postgres -c 'SELECT 1' >/dev/null 2>&1; then return; fi
         sleep 1
@@ -59,6 +61,23 @@ application_sql() {
 }
 
 start "$image"
+credential() {
+    printf '%s' "$2" | docker exec -i "$container" /usr/local/bin/anas-postgres-credential "$1"
+}
+assert "$(credential probe ProviderTest1)" match
+assert "$(credential probe IncorrectTest1)" mismatch
+assert "$(credential reconcile RotatedProviderTest2)" reconciled
+assert "$(credential probe RotatedProviderTest2)" match
+assert "$(credential probe ProviderTest1)" mismatch
+reject docker exec -e PGPASSWORD=ProviderTest1 "$container" psql -X -h 127.0.0.1 -U postgres -d postgres -c 'SELECT 1'
+# A stale bootstrap credential cannot silently repair an independently changed
+# running database. The existing transaction's restart/rollback must restore it.
+reject credential reconcile ProviderTest1
+docker rm -f "$container" >/dev/null
+start "$image"
+assert "$(credential probe ProviderTest1)" match
+assert "$(credential probe RotatedProviderTest2)" mismatch
+echo 'PASS: real credential probe/reconcile, retired password rejection and startup recovery'
 docker exec "$container" /usr/local/bin/anas-postgres-extensions inspect
 provision ensure vector,earthdistance
 provision ensure vector,earthdistance
@@ -118,7 +137,9 @@ if [[ -n "$old_image" ]]; then
     docker volume rm "$volume" >/dev/null
     docker volume create "$volume" >/dev/null
     # Fixed fixture uses the real 0.8.1 binary/control/SQL and legacy trust HBA.
-    start "$old_image"
+    # Also support the original audited 0.8.1 image with an explicit native
+    # command override. Actual hashes below must still prove the MD5 state.
+    start "$old_image" postgres -c password_encryption=md5
     # Official initdb can keep its bootstrap administrator SCRAM even when
     # the old server defaults to MD5; deliberately reproduce the older stored
     # administrator credential too, before asserting the actual legacy state.

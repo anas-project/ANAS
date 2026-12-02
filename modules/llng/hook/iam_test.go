@@ -1,3 +1,4 @@
+// TEST_CASES: LLNG-READY-T-015
 package main
 
 import (
@@ -95,7 +96,7 @@ OIDC_RP__IMMICH__ATTR01=anas_role,anasRole,1
 OIDC_RP__IMMICH__ATTR02=email,mail,1
 `
 			if withSAML {
-				setup += "SAML_SP__IMMICH__ATTR01=anas_role,anasRole,1\n" + samlLoop
+				setup += "SAML_SP__IMMICH__ATTR01=anas_role,anasRole,1\nSAML_SP__IMMICH__ATTR02=saml_mail,mail,1\nSAML_SP__IMMICH__ATTR03=application_groups,groups,0\n" + samlLoop
 			}
 			cmd := exec.Command("bash", "-c", setup+oidcLoop)
 			cmd.Env = append(os.Environ(), "ROLE_CALLS="+logPath)
@@ -115,15 +116,24 @@ OIDC_RP__IMMICH__ATTR02=email,mail,1
 				t.Fatalf("reserved role was exported from LDAP:\n%s", actual)
 			}
 			wantMacros := 1
-			if withSAML {
-				wantMacros++
-			}
 			if got := strings.Count(actual, `macros anasRole inGroup("Admins") ? 'admin' : 'user'`); got != wantMacros {
 				t.Fatalf("trusted macro count = %d, want %d:\n%s", got, wantMacros, actual)
 			}
 			for _, want := range []string{"oidcRPMetaDataExportedVars/immich anas_role anasRole", "ldapExportedVars mail mail"} {
 				if !strings.Contains(actual, want) {
 					t.Fatalf("OIDC configuration missing %q:\n%s", want, actual)
+				}
+			}
+			if withSAML {
+				for _, want := range []string{
+					`samlSPMetaDataMacros/immich anasRole inGroup("Admins") ? 'admin' : 'user'`,
+					"samlSPMetaDataExportedAttributes/immich anasRole 1;anas_role;;",
+					"samlSPMetaDataExportedAttributes/immich mail 1;saml_mail;;",
+					"samlSPMetaDataExportedAttributes/immich groups 0;application_groups;;",
+				} {
+					if !strings.Contains(actual, want) {
+						t.Fatalf("SAML source-to-attribute mapping missing %q:\n%s", want, actual)
+					}
 				}
 			}
 		})
@@ -469,6 +479,38 @@ func TestOIDCBackChannelLogoutIsRendered(t *testing.T) {
 	}
 }
 
+func TestPolicyLogoutRegistration(t *testing.T) {
+	const p = "ANAS_IAM_CLIENT__IMMICH__"
+	base := map[string]string{
+		"ANAS_IDENTITY_OIDC_CLIENTS": "immich", "LLNG_DOMAIN_FULL": "https://auth.test",
+		"ANAS_IAM_BINDING__IMMICH__INTERFACE": "oidc",
+		p + "CLIENT_ID":                       "immich", p + "CLIENT_SECRET": "synthetic-secret",
+		p + "OIDC_LOGOUT_URI":     "https://photos.test/api/oauth/backchannel-logout",
+		p + "OIDC_LOGOUT_METHODS": "backchannel", p + "OIDC_CAEP_EVENTS": "session-revoked",
+	}
+	if err := publishIAMEndpoints(base); err != nil || base["ANAS_IAM_BINDING__IMMICH__OIDC_CAEP_EVENTS"] != "session-revoked" {
+		t.Fatalf("policy capability not published: %v", err)
+	}
+	for _, change := range []map[string]string{nil, {p + "OIDC_CAEP_EVENTS": "unknown"}, {p + "OIDC_LOGOUT_METHODS": "frontchannel"}, {p + "OIDC_LOGOUT_URI": ""}, {p + "OIDC_LOGOUT_SESSION_REQUIRED": "true"}} {
+		e := cloneMap(base)
+		for k, v := range change {
+			e[k] = v
+		}
+		err := applyClientRegistrations(e)
+		if change == nil {
+			if err != nil || e["LLNG_POLICY_CLIENT_IDS"] != "immich" || e["OIDC_RP__IMMICH__LOGOUT_SESSION_REQUIRED"] != "1" {
+				t.Fatalf("valid policy registration rejected: %v", err)
+			}
+			e["ANAS_IDENTITY_OIDC_CLIENTS"] = ""
+			if err := applyClientRegistrations(e); err != nil || e["LLNG_POLICY_CLIENT_IDS"] != "" {
+				t.Fatalf("removed policy client did not converge: %v", err)
+			}
+		} else if err == nil {
+			t.Fatalf("invalid policy registration accepted: %v", change)
+		}
+	}
+}
+
 func TestApplyClientRegistrationsRequiresMandatoryFields(t *testing.T) {
 	if err := applyClientRegistrations(map[string]string{"ANAS_IDENTITY_OIDC_CLIENTS": "meshcentral"}); err == nil {
 		t.Fatal("expected a missing CLIENT_ID to be rejected")
@@ -488,5 +530,31 @@ func TestAnchorSubjectRejectsNetbirdBeforePublishingOrRegistering(t *testing.T) 
 		if e["OIDC_RP_APPS"] != "" || e["ANAS_IAM_PORTAL_URL"] != "" {
 			t.Fatal("unsafe registration must fail before publishing endpoints or clients")
 		}
+	}
+}
+
+func TestMailSessionBoundLogoutRegistration(t *testing.T) {
+	const p = "ANAS_IAM_CLIENT__MAIL__"
+	e := map[string]string{
+		"ANAS_IDENTITY_OIDC_CLIENTS": "mail",
+		p + "CLIENT_ID":              "anas-mail", p + "PUBLIC_CLIENT": "true",
+		p + "REDIRECT_URIS":       "https://mail.example.test/oidc/callback",
+		p + "OIDC_LOGOUT_URI":     "https://mail.example.test/oidc/backchannel-logout",
+		p + "OIDC_LOGOUT_METHODS": "backchannel", p + "OIDC_LOGOUT_SESSION_REQUIRED": "true",
+	}
+	if err := applyClientRegistrations(e); err != nil {
+		t.Fatal(err)
+	}
+	for key, want := range map[string]string{
+		"OIDC_RP__MAIL__PUBLIC_CLIENT": "1", "OIDC_RP__MAIL__LOGOUT_TYPE": "back",
+		"OIDC_RP__MAIL__LOGOUT_SESSION_REQUIRED": "1",
+		"OIDC_RP__MAIL__LOGOUT_URI":              "https://mail.example.test/oidc/backchannel-logout",
+	} {
+		if e[key] != want {
+			t.Fatalf("%s = %q, want %q", key, e[key], want)
+		}
+	}
+	if e["LLNG_POLICY_CLIENT_IDS"] != "" || e[p+"OIDC_CAEP_EVENTS"] != "" {
+		t.Fatal("ordinary session logout became a subject-wide policy subscription")
 	}
 }

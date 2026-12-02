@@ -18,7 +18,7 @@ services:
       - "${ANAS_APP_CATALOG_DIR}/assets:/usr/share/lemonldap-ng/portal/htdocs/static/common/apps/anas-catalog:ro"
       - "./conf/application-list.json:/opt/anas/application-list.json:ro"
       - "./conf/account-policies.json:/opt/anas/account-policies.json:ro"
-      - "./conf/portal-palette.css:/usr/share/lemonldap-ng/portal/htdocs/static/anas/palette.css:ro"
+      - "./conf/portal-palette.css:/opt/anas/portal-palette.css:ro"
     tmpfs:
       # Explicitly cover the remaining inherited VOLUME declarations. These
       # contain generated runtime configuration/locks, not authoritative data.
@@ -78,7 +78,6 @@ services:
       - "${DATA_PATH}/llng/dirwatch:/var/lib/anas-dirwatch"
       - "${LLNG_DIRWATCH_EVENTS_DIR}:/var/lib/anas-directory-events:ro"
       - "${ANAS_TLS_CERTS_DIR}:/certs:ro"
-      - "./conf/account-policies.json:/opt/anas/account-policies.json:ro"
     env_file:
       - .env
     environment:

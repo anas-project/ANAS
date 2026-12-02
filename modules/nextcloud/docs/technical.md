@@ -15,7 +15,7 @@
 | `traefik` | Module | — |
 | `eturnal` | Module | — |
 | `samba_dc` | Module | — |
-| `iam` | Capability | `oidc, saml` |
+| `iam` | Capability | `oidc` |
 | `relational_database` | Contract | `>=1.0.0 <2.0.0`; `postgres, mariadb` |
 
 ## Compose 拓扑
@@ -40,13 +40,13 @@
 | `nextcloud.db_type` | enum (`auto`, `postgres`, `mariadb`) | — | `auto` | `static` | `NEXTCLOUD_DB_TYPE` | 否 | 否 | 否 | 否：`migrate-nextcloud-database` | `data_migrate` | 关系数据库类型或自动选择 |
 | `nextcloud.domain_prefix` | string | — | `nc` | `static` | `NEXTCLOUD_DOMAIN_PREFIX` | 否 | 否 | 否 | 是 | `reconcile` | 服务域名前缀 |
 | `nextcloud.files_trash_delete` | bool | — | `false` | `static` | `NEXTCLOUD_FILES_TRASH_DELETE` | 否 | 否 | 否 | 是 | `container_recreate` | 是否允许手动永久删除和清空回收站，对应官方 files.trash.delete |
-| `nextcloud.iam_protocol` | enum (`auto`, `oidc`, `saml`) | — | `auto` | `static` | `NEXTCLOUD_IAM_PROTOCOL` | 否 | 否 | 否 | 是 | `container_recreate` | IAM 登录协议 |
+| `nextcloud.iam_protocol` | enum (`auto`, `oidc`) | — | `auto` | `static` | `NEXTCLOUD_IAM_PROTOCOL` | 否 | 否 | 否 | 是 | `container_recreate` | IAM 登录协议 |
 | `nextcloud.language` | string | — | — | `inherited` | `NEXTCLOUD_LANGUAGE` | 否 | 是 | 否 | 是 | `reconcile` | 界面回退语言 |
 | `nextcloud.locale` | string | — | — | `inherited` | `NEXTCLOUD_LOCALE` | 否 | 是 | 否 | 是 | `reconcile` | 区域格式回退值 |
 | `nextcloud.log_level` | string | — | `2` | `static` | `NEXTCLOUD_LOG_LEVEL` | 否 | 否 | 否 | 是 | `container_recreate` | 日志级别 |
 | `nextcloud.memories_enabled` | bool | — | `true` | `static` | `NEXTCLOUD_MEMORIES_ENABLED` | 否 | 否 | 否 | 是 | `reconcile` | 是否启用 Memories |
 | `nextcloud.memory_limit` | string | — | `1G` | `static` | `NEXTCLOUD_MEMORY_LIMIT` | 否 | 否 | 否 | 是 | `container_recreate` | 内存限制 |
-| `nextcloud.phone_region` | string | — | `CN` | `static` | `NEXTCLOUD_PHONE_REGION` | 否 | 否 | 否 | 是 | `container_recreate` | 默认电话区域 |
+| `nextcloud.phone_region` | string | — | — | — | `NEXTCLOUD_PHONE_REGION` | 否 | 否 | 否 | 是 | `container_recreate` | 默认电话区域 |
 | `nextcloud.rm_skeleton_files` | bool | — | `false` | `static` | `NEXTCLOUD_RM_SKELETON_FILES` | 否 | 否 | 否 | 是 | `container_recreate` | 是否删除默认骨架文件 |
 | `nextcloud.talk_enabled` | bool | — | `true` | `static` | `NEXTCLOUD_TALK_ENABLED` | 否 | 否 | 否 | 是 | `container_recreate` | 是否启用 Talk |
 | `nextcloud.trashbin_retention_obligation` | string | — | `60,365` | `static` | `NEXTCLOUD_TRASHBIN_RETENTION_OBLIGATION` | 否 | 否 | 否 | 是 | `container_recreate` | 自动清理至少保留 60 天、365 天到期；`disabled` 关闭自动清理 |
@@ -58,20 +58,34 @@
 
 从 r10 起，Office 配置由容器内的 `anas-office-activate.sh` 在后台初始化。Nextcloud 先完成自己的任务并发布健康状态，使依赖它的 Collabora 可以启动；后台任务最多等待900秒，使用现有 CA 信任检查 `/hosting/discovery`，只在返回 discovery 后执行官方 `richdocuments:activate-config`。命令失败会在截止时间内重试，超时明确记录失败。每次容器启动清除旧 `/run/nextcloud-office.ready`，只有官方激活成功才重新建立标记。编辑验收在真实 discovery、受管挂载与该标记全部就绪后开始，不能以单独的 Nextcloud 健康探针代替 Office 就绪。该修复的真实主机完整验收仍待本轮验证。
 
+## 分块上传失败清理
+
+镜像构建和启动任务执行 `anas-nextcloud-upload-fix.php`，修正固定 Nextcloud 34.0.2 的
+`UploadFolder::createFile` 异常清理。`File::put` 已负责删除本次请求的临时文件，外层再次按分块名删除
+会误删另一请求已经成功提交的分块，最终 `MOVE` 因总大小不符返回 400。修复移除外层删除，保留原异常和
+原生大小校验。安装器只接受已知源代码片段，支持重复执行，未知上游实现会阻断初始化。
+
+回归入口为 `php modules/nextcloud/tests/upload-retry-test.php <UploadFolder.php>`，需要 PHP 8.3+。
+测试覆盖成功写入及旧请求失败晚于重试成功的顺序。2026-11-07 LN `34.0.2-r7` 加本补丁已验证真实 WebDAV 截断请求与重试，修复前合并 400、修复后合并 201；通过 `:9000` HTTPS 入口下载的 2 MiB 合成内容逐字节一致。浏览器原大文件复测仍待执行。证据和原始文件备份保存在 LN `/data/anas-ops/nextcloud-upload-fix-20261107/`，普通临时账号探针在初始化请求超时，成功验证使用已有恢复管理员。DAV 官方完整性检查会报告该定制文件的 `INVALID_HASH`，保留原校验逻辑和签名。
+
+当前网页上传器默认最多重试分块请求 5 次，使用指数退避，锁冲突和可重试网络/服务端错误可以触发重试，
+507 空间不足不重试。同一页面里的上传状态保存在内存中，重试会修正进度统计。
+刷新或关闭页面后的上传会话与本地文件恢复未实现，服务端保留分块本身不能保证网页断点续传。
+
 ## 身份与授权数据流
 
-LDAPS provisioning 管理用户和 Group；OIDC 是默认登录协议，SAML 仍受支持。两条链路通过 `anasIdentityAnchor` 关联既有 LDAP 账号。Samba `Admins` 动态映射 Nextcloud 管理员权限。普通目录密码修改通过受限 password bind 服务账号回写，而不是数据库管理员账号。
+LDAPS provisioning 管理用户和 Group；OIDC 是唯一登录协议，通过 `anasIdentityAnchor` 关联既有 LDAP 账号。Samba `Admins` 动态映射 Nextcloud 管理员权限。普通目录密码修改通过受限 password bind 服务账号回写，而不是数据库管理员账号。
 
 ### IAM 发起登出
 
-固定 `user_oidc 8.11.0` 注册 `/index.php/apps/user_oidc/backchannel-logout/anas`、`backchannel` 与 session-required，并保存 ID Token/`sid` 以进行会话粒度撤销；Module 登出同时使用已注册 post-logout URI。管理员删除 IAM session/停用账号只有在 Provider 固定版本真实发送通知的 E2E 通过后才计为后台双向登出。固定 `user_saml 8.2.0` 注册 `/index.php/apps/user_saml/saml/sls` 的 Redirect binding；Redirect/POST 都是浏览器 SLO，不能推断为后台撤销。Provider 未发布 SLO（当前 Casdoor）时 Hook 清除旧端点并仅本地登出。每次 apply 会重建当前协议声明，清掉旧域名和相反协议字段。
+固定 `user_oidc 8.11.0` 注册 `/index.php/apps/user_oidc/backchannel-logout/anas`、`backchannel` 与 session-required，并保存 ID Token/`sid` 以进行会话粒度撤销；Module 登出同时使用已注册 post-logout URI。管理员删除 IAM session/停用账号只有在 Provider 固定版本真实发送通知的 E2E 通过后才计为后台双向登出。SAML 已移除；每次 apply 重建 OIDC 声明，清掉旧域名字段和原 SAML 部署遗留的 SAML 字段，启动任务停用遗留的 `user_saml`。
 
 Web 与 cron 容器都会在 ANAS 内部 CA 存在时安装它。`user_ldap` 会在 cron 后台任务中周期更新目录属性，因此 cron 不仅共享 Nextcloud 数据，也必须共享 `/certs` 信任材料；CA 安装或 trust store 更新失败会阻断 cron 启动，公有 CA 则直接使用系统 trust store。
 
 | 能力 | 当前声明 |
 | --- | --- |
 | Directory / LDAPS | ldaps (`users, groups`) |
-| IAM | oidc, saml |
+| IAM | oidc |
 | Group | `APP_nextcloud` / `APP_all`；同步 groups |
 | 目录密码回写 | restricted password-bind identity |
 
@@ -90,8 +104,7 @@ Web 与 cron 容器都会在 ANAS 内部 CA 存在时安装它。`user_ldap` 会
 - **匹配键**：OIDC 使用 `--unique-uid=0 --mapping-uid=sub` 直接查找 LDAP anchor UID；
   Provider 的 `sub` 必须等于目录 anchor。LDAP 搜索属性与默认登录过滤器均加入 anchor，
   供首次登录同步使用；自定义登录过滤器也必须包含 `(anasIdentityAnchor=%uid)` 或配置的实际属性。
-  登录名与显示名仍使用人类可读的目录属性。SAML 的 `general-uid_mapping` 和
-  `user_id_ldap_mapping` 仍取显式 anchor 属性。
+  登录名与显示名仍使用人类可读的目录属性。
 - **每次登录刷新什么**：`ldapUserDisplayName`（显示名）、`ldapEmailAttribute`（邮箱）与
   `ldapNestedGroups` 展开后的组成员。**不刷新** `owncloud_name`——上游映射表建立后不重写这一列，
   改名后 anchor UID 保持不变。
@@ -116,7 +129,7 @@ Casdoor 隔离验收已证明 UID 与 anchor 相同，改名后同账号、原�
 统一 anchor UID 配置不需要额外的 LDAP 身份查询代码。官方 8.11.0 已包含 issuer 校验和
 重复 back-channel logout 的上游修复；制品升级与原样插件实机验收的结果见本轮验收记录。
 新用户登录、改名与目录撤权使用 `server-casdoor-nextcloud-identity-e2e.py` 检查真实会话和文件。
-SAML 应用会话、其他 Provider、设备 token 撤销和完整发布生命周期仍是独立验收项。
+其他 Provider、设备 token 撤销和完整发布生命周期仍是独立验收项。
 
 ## 管理面与 Secret 生命周期
 
@@ -145,8 +158,6 @@ anas admin local rotate nextcloud break_glass --prompt -w /srv/anas
 - `ANAS_LOCAL_ADMIN__NEXTCLOUD__BREAK_GLASS__PASSWORD`
 - `NEXTCLOUD_IMAGINARY_SECRET`
 - `NEXTCLOUD_OIDC_CLIENT_SECRET`
-- `NEXTCLOUD_SAML_SP_CERT`
-- `NEXTCLOUD_SAML_SP_PRIVATE_KEY`
 - `NEXTCLOUD_TALK_INTERNAL_SECRET`
 - `SAMBA_DC_PASSWORD_BIND_DN`
 - `SAMBA_DC_PASSWORD_BIND_PASSWORD`
@@ -246,13 +257,13 @@ Runner 为本 Module 创建专属数据库、用户和稳定生成凭据。修�
 
 ## 当前限制
 
-切换 OIDC/SAML 需要重建并协调 IAM 注册；切换数据库不会迁移现有数据。
+只支持 OIDC；原 `iam_protocol: saml` 配置需改为 `oidc` 或 `auto`。切换数据库不会迁移现有数据。
 
 ## 回收站测试覆盖
 
 Hook 测试覆盖默认值、显式覆盖、occ 参数类型和写入失败。真实 E2E 入口为 `test-env/scripts/server-nextcloud-trashbin-e2e.sh`，已加入 domain-separation 的 `full` 测试级别。脚本先核对真实生效配置，再用唯一临时本地用户验证 WebDAV 单项删除、清空与还原，随后验证启用手动删除及关闭自动清理。结束或断言失败时恢复两项原配置、删除用户，报告权限为 0600。
 
-保留期边界使用容器真实服务计算合成时间戳，不代表 cron 长期运行验收。执行必须显式指定专用隔离 Docker socket、workspace、前缀和入口 IP。真实环境尚未执行，状态见[测试计划](../dev-docs/plans/nextcloud-trashbin.md)及[验收要求](../dev-docs/requirements/nextcloud-trashbin.md)。
+保留期边界由容器中的 Expiration 服务计算，输入为合成的文件年龄。执行时必须显式指定测试专用的 Docker socket、工作区、容器前缀和入口 IP。两种架构分别记录镜像摘要、WebDAV 状态码、还原内容及清理结果。见[测试计划](../dev-docs/plans/archived/nextcloud-trashbin.md)及[验收要求](../dev-docs/requirements/nextcloud-trashbin.md)。
 
 ## 应用目录
 
@@ -269,3 +280,16 @@ Runner 生成七档 PNG 和 deployment 目录制品，只有显式消费目录�
 ### 应用图标来源
 
 应用入口的512px PNG由 `applications.icons.source` 声明。`assets/icon-source.json` 保存官方出处、原件摘要、是否重绘及生成输入；官方原件一同保留。`node scripts/application-themes.mjs --check` 校验来源与原始/简约两套包；修改矢量后用 `--render` 重新生成，不在运行时加载SVG或下载外部图片。全站主题沿用共享应用目录，个人主题只影响门户。
+
+
+### ANAS OIDC logout
+
+ANAS 配置任务等 Apache 开始监听本地 80 端口、且 `occ status` 确认安装完成后再写配置，避免与官方安装器同时写入 `config.php`。固定版本的应用先校验发布包 SHA-256，再解包启用。显式应用商店镜像仍提供下载地址，校验使用同一摘要。
+
+镜像构建会设置扩展的读取和目录遍历权限，确保 `www-data` 可安装全部文件。复制或启用扩展失败时，启动任务退出，健康检查保持未就绪。
+
+ARM64 镜像通过 PHP 配置禁用跟踪 JIT，保留 OPcache 的字节码缓存。这样可以避开上游 ARM64 跟踪 JIT 可能导致的 Web 进程卡顿。Web 和 cron 使用同一镜像配置。[上游问题](https://github.com/nextcloud/docker/issues/2576)
+
+启动配置使用 user_oidc 8.11.0 的 `--clientsecret-env`，命令行只包含变量名。LDAP 绑定密码经 stdin 交给小型 PHP 入口，再使用原生 `ldap:set-config` 的内存输入，保留上游的加密存储与缓存清理；失败只输出固定错误，不回显原生参数。
+
+OIDC 安装任务启用随镜像交付的 `anas_oidc_logout` 小扩展，不改写签名的 user_oidc 文件。它仅接管 ANAS Provider 的原生 SLS：捕获退出参数、先撤销本地 token/session，再读取 discovery；短期 HttpOnly Cookie、匿名服务端会话及 HMAC 绑定一次性 state、client 与 Provider 配置。固定回调验证后消耗 state，再返回受管门户/原首页；IAM 故障显示本地已退出并提供限时重试，重试不保存 ID Token。回调错误、过期、跨浏览器、重放或已有新登录均拒绝，不清理其他会话。恢复管理员及其他 Provider 保持原生流程。

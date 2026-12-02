@@ -1,0 +1,54 @@
+// TEST_CASES: GPD-T-019
+// Focused pinned production-source tests, not the entire upstream suite.
+package download
+
+import (
+	"errors"
+	"sync"
+	"testing"
+
+	"github.com/GopeedLab/gopeed/pkg/base"
+)
+
+type anasConfigFailure struct { Storage; failure error }
+func (s *anasConfigFailure) Put(bucket,key string,value any) error {
+	if bucket==bucketConfig {return s.failure}
+	return s.Storage.Put(bucket,key,value)
+}
+
+func TestANASConfigFailureKeepsPreviousPublishedValue(t *testing.T) {
+	old:=&base.DownloaderStoreConfig{MaxRunning:2,DownloadDir:"/downloads"}
+	store:=NewMemStorage();if err:=store.Setup([]string{bucketConfig});err!=nil {t.Fatal(err)}
+	if err:=store.Put(bucketConfig,"config",old);err!=nil {t.Fatal(err)}
+	failure:=errors.New("fixture config store failure")
+	d:=&Downloader{cfg:&DownloaderConfig{DownloaderStoreConfig:old},storage:&anasConfigFailure{Storage:store,failure:failure}}
+	if err:=d.PutConfig(&base.DownloaderStoreConfig{MaxRunning:3,DownloadDir:"/downloads"});!errors.Is(err,failure) {t.Fatal("failed save accepted",err)}
+	got,err:=d.GetConfig()
+	if err!=nil || got!=old || got.MaxRunning!=2 {t.Fatal("uncommitted config was published")}
+	var saved base.DownloaderStoreConfig
+	if ok,err:=store.Get(bucketConfig,"config",&saved);err!=nil || !ok || saved.MaxRunning!=2 {t.Fatal("durable old config lost")}
+}
+
+func TestANASConfigReadersAndWritersSharePublicationLock(t *testing.T) {
+	store:=NewMemStorage();if err:=store.Setup([]string{bucketConfig});err!=nil {t.Fatal(err)}
+	d:=&Downloader{cfg:&DownloaderConfig{DownloaderStoreConfig:&base.DownloaderStoreConfig{MaxRunning:2,DownloadDir:"/downloads"}},storage:store}
+	var workers sync.WaitGroup
+	for n:=0;n<8;n++ {workers.Add(1);go func(n int){defer workers.Done();for i:=0;i<100;i++ {
+		if n%2==0 {if err:=d.PutConfig(&base.DownloaderStoreConfig{MaxRunning:2,DownloadDir:"/downloads"});err!=nil {t.Error(err)}} else {cfg,err:=d.GetConfig();if err!=nil || cfg.MaxRunning!=2 || cfg.DownloadDir!="/downloads" {t.Error("invalid config snapshot")}}
+	}}(n)}
+	workers.Wait()
+}
+
+func TestANASSeedingDefaultsPersistInReopenedNativeStore(t *testing.T) {
+	root:=t.TempDir();store:=NewBoltStorage(root)
+	if err:=store.Setup([]string{bucketConfig});err!=nil {t.Fatal(err)}
+	cfg:=&base.DownloaderStoreConfig{MaxRunning:2,DownloadDir:"/downloads",ProtocolConfig:map[string]any{"bt":map[string]any{"seedKeep":false,"seedRatio":2.5,"seedTime":int64(120)}}}
+	d:=&Downloader{cfg:&DownloaderConfig{DownloaderStoreConfig:&base.DownloaderStoreConfig{}},storage:store}
+	if err:=d.PutConfig(cfg);err!=nil {t.Fatal(err)}
+	if err:=store.Close();err!=nil {t.Fatal(err)}
+	reopened:=NewBoltStorage(root);defer reopened.Close()
+	var saved base.DownloaderStoreConfig
+	if ok,err:=reopened.Get(bucketConfig,"config",&saved);err!=nil || !ok || saved.MaxRunning!=2 || saved.DownloadDir!="/downloads" {t.Fatal("native config reopen",err)}
+	bt,ok:=saved.ProtocolConfig["bt"].(map[string]any)
+	if !ok || bt["seedKeep"]!=false || bt["seedRatio"]!=2.5 || bt["seedTime"]!=float64(120) {t.Fatal("saved seed defaults changed")}
+}

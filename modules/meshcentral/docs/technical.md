@@ -50,7 +50,7 @@ provisioning 使用，不构成浏览器登录或故障回退入口。
 | `meshcentral.db_name` | string | — | `meshcentral` | `static` | `MESHCENTRAL_DB_NAME` | 否 | 否 | 否 | 否：`migrate-meshcentral-database` | `data_migrate` | 应用数据库名 |
 | `meshcentral.db_type` | enum (`auto`, `postgres`, `mariadb`) | — | `auto` | `static` | `MESHCENTRAL_DB_TYPE` | 否 | 否 | 否 | 否：`migrate-meshcentral-database` | `data_migrate` | 关系数据库类型或自动选择 |
 | `meshcentral.domain_prefix` | string | — | `meshcentral` | `static` | `MESHCENTRAL_DOMAIN_PREFIX` | 否 | 否 | 否 | 是 | `container_recreate` | 服务域名前缀 |
-| `meshcentral.iam_protocol` | enum (`auto`, `oidc`, `saml`) | — | `auto` | `static` | `MESHCENTRAL_IAM_PROTOCOL` | 否 | 否 | 否 | 是 | `container_recreate` | IAM 登录协议 |
+| `meshcentral.iam_protocol` | enum (`auto`, `oidc`) | — | `auto` | `static` | `MESHCENTRAL_IAM_PROTOCOL` | 否 | 否 | 否 | 是 | `container_recreate` | IAM 登录协议 |
 | `meshcentral.mps_port` | int | `1..65535` | `4433` | `static` | `MESHCENTRAL_MPS_PORT` | 否 | 否 | 否 | 是 | `container_recreate` | MPS 端口 |
 
 参数库存的权威来源是 `module.yml`；CLI 负责合并默认值、类型、required、环境变量映射、敏感性和变更执行器。技术文档不得另造可设置参数。
@@ -202,3 +202,16 @@ Runner 生成七档 PNG 和 deployment 目录制品，只有显式消费目录�
 ### 应用图标来源
 
 应用入口的512px PNG由 `applications.icons.source` 声明。`assets/icon-source.json` 保存官方出处、原件摘要、是否重绘及生成输入；官方原件一同保留。`node scripts/application-themes.mjs --check` 校验来源与原始/简约两套包；修改矢量后用 `--render` 重新生成，不在运行时加载SVG或下载外部图片。全站主题沿用共享应用目录，个人主题只影响门户。
+
+
+## 当前 OIDC 退出修复候选
+
+固定上游 1.2.4 在每次登录时将 TokenSet 放入共享的退出地址，并记录地址和完整配置，可能造成跨会话退出提示混用及令牌/客户端秘密入日志。`protect-oidc-logout.js` 保留 discovery 的退出端点，移除这些敏感日志；精确源码锚点漂移或重复应用时构建失败。已对 npm 完整性校验后的 1.2.4 源码应用并通过语法与失败关闭检查。
+
+候选通过固定源码补丁接入原生 OIDC 登录、Cookie 解密后的检查、控制和中继 WebSocket。`oidc-session.js` 保留原生 `user/<domain>/~oidc:<anchor>` 和会话随机值 `x`，不以名称或邮箱补建身份；普通后台通知只撤销对应 sid，目录策略事件采用原始截止时间，关闭相应已建立连接后才确认。`oidc-state.js` 原子持久保存引用摘要，损坏、替换和写失败均拒绝继续；旧原生 Cookie 没有对应会话记录时要求重新登录。目录策略还按原生创建时间撤销旧分享能力。
+
+`/anas-oidc/backchannel-logout` 使用固定新增依赖 `jose 6.2.4` 验证 RS256/ES256、精确 issuer/client、有效期、jti、事件和协商的 CAEP subject，复用 discovery 的 HTTPS JWKS，不增加服务。应用 `/logout` 先持久撤销本地会话，再用缓存的 IAM 退出端点发送 state；`/anas-oidc/logout-callback` 同时绑定签名原生匿名 Cookie 与 Secure/HttpOnly/Lax 浏览器 Cookie，期限300秒，仅消费一次，已有新登录时返回409并保留它。
+
+公开会话 Cookie 强制 Secure；精确 Traefik 地址同时进入原生 TLS offload 与 trustedProxy，原生会话期限两小时。健康检查改用仅回环可访问的 `/anas-oidc/health`，验证初始化和私有状态，不通过匿名登录重定向创建 Cookie。内部 CA 通过 `NODE_EXTRA_CA_CERTS` 加入 Node 信任链，保留系统信任。
+
+候选函数级测试含真实 RSA/EC 签名、私有文件与重启、旧 Cookie/中继、连接关闭、浏览器状态和损坏存储反例；对完整固定 npm 源码应用补丁及五个 JS 文件语法检查通过。尚未完成正式镜像构建、双 Provider 原生 Cookie/设备中继及双架构验收，不能据此声明双向退出已验收。入口 `bash test-env/scripts/meshcentral-oidc-revocation-unit.sh` 会在临时目录安装固定 JOSE 依赖并运行相关 Node/Hook 测试。

@@ -22,6 +22,12 @@ esac
 # separately at /var/lib/lemonldap-ng/conf and sessions are stored in the DB.
 /usr/local/bin/anas-llng-restore-runtime
 
+# Sealed Hook files are root-readable. Publish only this non-secret stylesheet
+# for Nginx; account policies are projected into native LLNG configuration by
+# the root configurator and consumed there by both unprivileged processes.
+install -m 0644 /opt/anas/portal-palette.css \
+  /usr/share/lemonldap-ng/portal/htdocs/static/anas/palette.css
+
 # Configuration uses the separate loopback reload listener while workers start.
 # Every portal request waits for complete rules, including a loopback proxy.
 cat >/etc/nginx/anas-ready.conf <<'NGINX'

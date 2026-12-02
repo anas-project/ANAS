@@ -4,6 +4,9 @@ use strict;
 use warnings;
 use JSON qw(encode_json decode_json);
 use Digest::SHA qw(sha256_hex);
+use Crypt::PRNG qw(random_bytes);
+use Time::HiRes ();
+use Anas::LLNG::PolicyRecipients;
 use Lemonldap::NG::Portal;
 use Lemonldap::NG::Portal::Plugins::AnasDirectory;
 use Lemonldap::NG::Common::Apache::Session;
@@ -24,7 +27,8 @@ sub new {
         # receive an explicit acknowledgement from the registered application.
         $response->code(502) unless $response->code == 200 || $response->code == 204;
     });
-    return bless {%args, directory => Lemonldap::NG::Portal::Plugins::AnasDirectory->new(p => $p, conf => $p->conf)}, $class;
+    return bless {%args, recipients => Anas::LLNG::PolicyRecipients->new,
+        directory => Lemonldap::NG::Portal::Plugins::AnasDirectory->new(p => $p, conf => $p->conf)}, $class;
 }
 
 sub request {
@@ -186,17 +190,52 @@ sub plan {
         }
         $actions{'oidc:' . $id} = {type => 'remove', store => 'oidc', id => $id} if $remove;
     }
+    # API keys/shares may outlive every SSO and refresh token. Keep their
+    # recipient references independently and re-read current LDAP policy.
+    my %policy = map {$_ => 1} grep {length}
+        split /,/, ($p->conf->{customPluginsParams}->{anasPolicyClients} // '');
+    if (%policy) {
+        my $records = $self->{recipients}->records;
+        for my $key (sort keys %$records) {
+            my $record = $records->{$key};
+            next unless $policy{$record->{client}};
+            my $rp = $oidc->getRP($record->{client});
+            die "policy client configuration missing\n" unless $rp;
+            my $state = Anas::LLNG::PolicyRecipients->state($p, $self->{directory},
+                $rp, $profile->($record->{anchor}), $self->{admin_group},
+                $self->request($profile->($record->{anchor}) // {}));
+            next if $state->{allowed} == $record->{state}->{allowed}
+                && $state->{admin} == $record->{state}->{admin};
+            my $id = $key . ':' . $record->{version};
+            if (($record->{state}->{allowed} && !$state->{allowed})
+                || ($record->{state}->{admin} && !$state->{admin})) {
+                $actions{'policy-notify:' . $id} = {type => 'notify', rp => $rp,
+                    client => $record->{client}, policy_cutoff => Time::HiRes::time(),
+                    session => {anasIdentityAnchor => $record->{anchor}}};
+            }
+            $actions{'policy-state:' . $id} = {type => 'policy-state', key => $key,
+                version => $record->{version}, state => $state};
+        }
+    }
     return \%actions;
 }
 
 sub apply {
     my ($self, $action) = @_;
+    if ($action->{type} eq 'policy-state') {
+        $self->{recipients}->advance($action->{key}, $action->{version}, $action->{state});
+        return;
+    }
     if ($action->{type} eq 'notify') {
         my $p = $self->{portal};
         my $oidc = $p->loadedModules->{'Lemonldap::NG::Portal::Issuer::OpenIDConnect'};
         my $options = $p->conf->{oidcRPMetaDataOptions}->{$action->{rp}};
         die "logout client configuration changed\n" unless $options
             && ($options->{oidcRPMetaDataOptionsClientID} // '') eq $action->{client};
+        if (exists $action->{policy_cutoff}) {
+            $self->policyLogout($oidc, $action, $options);
+            return;
+        }
         unless (($options->{oidcRPMetaDataOptionsLogoutType} // '') eq 'back'
                 && $options->{oidcRPMetaDataOptionsLogoutUrl}) {
             my %accepted = map {$_ => 1} grep {length} split /,/,
@@ -239,6 +278,40 @@ sub apply {
         $ok = 1;
     }
     die "session mutation failed\n" unless $ok;
+}
+
+sub policyLogout {
+    my ($self, $oidc, $action, $options) = @_;
+    my %policy = map {$_ => 1} grep {length}
+        split /,/, ($self->{portal}->conf->{customPluginsParams}->{anasPolicyClients} // '');
+    die "policy logout not registered\n" unless $policy{$action->{client}}
+        && ($options->{oidcRPMetaDataOptionsLogoutType} // '') eq 'back'
+        && $options->{oidcRPMetaDataOptionsLogoutUrl};
+    my $req = $self->request($action->{session});
+    my $subject = $oidc->getUserIDForRP($req, $action->{rp}, $action->{session});
+    die "policy subject changed\n" unless defined($subject)
+        && $subject eq $action->{session}->{anasIdentityAnchor};
+    my $now = time;
+    my $cutoff = $action->{policy_cutoff};
+    die "invalid policy cutoff\n" unless defined($cutoff) && $cutoff > 0 && $cutoff <= $now + 5;
+    my $issuer = $oidc->get_issuer($req);
+    my $payload = {iss => $issuer, sub => $subject, aud => $oidc->getAudiences($action->{rp}),
+        iat => $now, exp => $now + 120, jti => unpack('H*', random_bytes(24)),
+        sub_id => {format => 'iss_sub', iss => $issuer, sub => $subject},
+        events => {'http://schemas.openid.net/event/backchannel-logout' => {},
+            'https://schemas.openid.net/secevent/caep/event-type/session-revoked' => {
+                initiating_entity => 'policy', event_timestamp => $cutoff}}};
+    my $alg = $oidc->getSignAlg($action->{rp});
+    die "policy logout requires asymmetric signing\n" unless $alg =~ /\A(?:RS(?:256|384|512)|ES(?:256|384|512)|EdDSA)\z/;
+    my $jwt = $oidc->createJWT($payload, $alg, $action->{rp});
+    die "policy logout signing failed\n" unless $jwt;
+    $jwt = $oidc->encryptToken($action->{rp}, $jwt,
+        $options->{oidcRPMetaDataOptionsLogoutEncKeyMgtAlg},
+        $options->{oidcRPMetaDataOptionsLogoutEncContentEncAlg});
+    die "policy logout encryption failed\n" unless $jwt;
+    my $response = $oidc->ua->post($options->{oidcRPMetaDataOptionsLogoutUrl},
+        {logout_token => $jwt}, 'Content-Type' => 'application/x-www-form-urlencoded');
+    die "policy logout delivery pending\n" unless $response->code == 200 || $response->code == 204;
 }
 
 1;
