@@ -1083,7 +1083,7 @@ bash test-env/scripts/server-mail-directory-schema-e2e.sh addresses
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-068`
 - 需求复核摘要：`sha256:b47d081a1cb29f4e1110ebd339b5dccf7d3ed4cceb9ac2b02a87c1f1a225e65c`
-- 实现复核摘要：`sha256:b8c157af792c6e6113db01cf775737f02e3ceb923ef1e7a0af5087a7f798fc0f`
+- 实现复核摘要：`sha256:de048246750f43b7db21d006f499995bd359350a948e6c78df6f960ab227f4ac`
 - Fixture：目录模型、正式读取/投影、finance 专用 PG 和实际 DMS；目录授权及供应商事实受控，不代表完整管理员移交；覆盖 Cloudflare→VPS 未完成规则阻止移交，及剩余默认地址已确认转发规则的严格匹配；2026-10-30 管理入口改归邮件，本用例仍只验内部移交子集，不证明新增管理员页面已完成；共享withdrawal夹具保留原入口和业务断言；schema40 Union独立使用SQL37历史source经正常迁移建立legacy-unverified，再登记受控deployment facts，不作为新来源E activation。 另登记schema43 NativeDirect零来源受控PG契约：fresh anas_mail_model_1025，管理员/Directory/Portal/Native为明确受控typed输入，仅验证实际PG持久化、当前策略/成员/epoch/CAS、原reservation fence和首次消费；不证明实际DMS、AD、Full、内容迁移或公网最终投递，执行状态由配对计划单列。
 - 目标能力：`go`、`postgres`、`ssh`、`private-docker`
 - Oracle 来源：`database`、`return-value`、`error-contract`、`api`、`runtime`、`network`
@@ -7027,7 +7027,7 @@ python3 test-env/scripts/mail-outbound-results-browser-handoff.py --binding "$MA
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-068`
 - 需求复核摘要：`sha256:b47d081a1cb29f4e1110ebd339b5dccf7d3ed4cceb9ac2b02a87c1f1a225e65c`
-- 实现复核摘要：`sha256:03f67eafc952692ef4d4395134795d06e6bee6aed4bc6eb03d28e2457fedf896`
+- 实现复核摘要：`sha256:b2aa52b3e8423f0a47f56d068dbb4dc35a57f4b285c112dce85dc88ae4180ef5`
 - Fixture：冻结 schema37，现有目录接口模型、真实受控 TLS 及 net/http 权限边界、持久 Portal 私有 journal、受控浏览器；四 PG 顶层各 fresh model DB/独立 role。没有正式 AD/Portal/Mail 服务或公开来源实机。 上述schema37四PG为已保存历史子集；另有私有schema40 native receiving迁移/Union子集，正常基础产品仍schema32。Union独立使用SQL37旧source经正常Migrate38/39/40建立legacy-unverified，再登记受控deployment facts；生产missing-gate拒绝和原业务断言保持，不作为E activation或完整R068证明。 另登记schema43 NativeDirect零来源受控PG契约：fresh anas_mail_model_1025，管理员/Directory/Portal/Native为明确受控typed输入，仅验证实际PG持久化、当前策略/成员/epoch/CAS、原reservation fence和首次消费；不证明实际DMS、AD、Full、内容迁移或公网最终投递，执行状态由配对计划单列。
 - 目标能力：`go`、`database`、`filesystem`、`process`、`browser`
 - Oracle 来源：`api`、`database`、`error-contract`、`return-value`、`runtime`、`ui`

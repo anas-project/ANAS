@@ -858,6 +858,10 @@ func (s Store) AddressTransferRecovery(ctx context.Context, a SetupVerificationA
 	}
 	out.Material = v
 	e = s.DB.QueryRowContext(ctx, `SELECT id::text,step,expires_at FROM mail.address_transfer_effect WHERE operation_id=$1 AND state IN('started','unknown') ORDER BY started_at,id LIMIT 1`, id).Scan(&out.ID, &out.Step, &out.ExpiresAt)
+	if errors.Is(e, sql.ErrNoRows) {
+		// Nothing started or unknown: recovery has nothing to resolve.
+		return out, ErrTransferChanged
+	}
 	return out, e
 }
 func (s Store) RecordAddressTransferReplacement(ctx context.Context, a SetupVerificationAuthority, id string, version int64, p Projection, sources []VerifiedWithdrawalSource, startedAt time.Time, native ...*sourceproof.NativeReceivingEvidence) (AddressTransferView, error) {

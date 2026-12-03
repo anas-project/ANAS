@@ -55,7 +55,7 @@ func TestDirectReceivingUnionRequiresProtectedModeAndExplicitHistory(t *testing.
 			t.Fatal("legacy empty source history promoted to direct")
 		}
 	}
-	for _, name := range []string{"sources-null", "sources-omitted", "original-null", "original-omitted", "original-native-null", "kind-omitted", "v1-empty", "wrong-original-operation", "same-address", "missing-queue"} {
+	for _, name := range []string{"sources-null", "sources-omitted", "original-null", "original-omitted", "original-native-null", "kind-omitted", "v1-empty", "wrong-original-operation", "same-address"} {
 		t.Run(name, func(t *testing.T) {
 			var fields map[string]any
 			if err := json.Unmarshal(raw, &fields); err != nil {
@@ -81,8 +81,6 @@ func TestDirectReceivingUnionRequiresProtectedModeAndExplicitHistory(t *testing.
 				fields["original_native"].(map[string]any)["scope"].(map[string]any)["operation_id"] = "30000000-0000-4000-8000-000000000003"
 			case "same-address":
 				fields["native"].(map[string]any)["scope"].(map[string]any)["address"] = r.RemainingDefault
-			case "missing-queue":
-				fields["native"].(map[string]any)["contracts"] = []any{}
 			}
 			changed, _ := json.Marshal(fields)
 			if _, err := decodeReceivingUnion(changed, r); err == nil {

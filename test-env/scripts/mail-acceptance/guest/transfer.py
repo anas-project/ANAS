@@ -10,7 +10,7 @@ Runs as root inside a group VM booted from a Mail baseline. Steps:
      Mail confirm -> steps observe-replacement .. complete
   6. replaying the last step and `recover` change nothing; both histories are complete
   7. the pre-transfer message stays in the old mailbox only; new mail to X lands in the
-     new mailbox; old owner still has Y; the new person can be added to a group and reset
+     new mailbox; old owner still has Y; the new person (granted the app groups in the DC as setup) signs in
 Writes JSON evidence under the directory given as argv[1].
 """
 import glob
@@ -123,6 +123,17 @@ for u in j['users']:
         sam.add_remove_group_members(g,[u['username']],True)
 print(json.dumps({'created':len(j['users'])}))
 """
+GRANT = r"""import sys,json
+from samba.samdb import SamDB
+from samba.auth import system_session
+from samba.param import LoadParm
+j=json.load(sys.stdin);lp=LoadParm();lp.load_default()
+sam=SamDB(url='/var/lib/samba/private/sam.ldb',session_info=system_session(),lp=lp)
+sam.setpassword('(sAMAccountName='+j['username']+')',j['password'],force_change_at_next_login=False)
+for g in ['APP_all','APP_mail']:
+    sam.add_remove_group_members(g,[j['username']],True)
+print(json.dumps({'granted':1}))
+"""
 PEOPLE = r"""import sys,json,ldb
 from samba.samdb import SamDB
 from samba.auth import system_session
@@ -228,19 +239,25 @@ SEND = r"""import json,smtplib,sys
 from email.message import EmailMessage
 j=json.load(sys.stdin);m=EmailMessage()
 m['From']=j['from'];m['To']=j['to'];m['Subject']=j['subject'];m['Message-ID']=j['id'];m.set_content(j['body'])
-with smtplib.SMTP('127.0.0.1',25,timeout=60) as s:
-    s.ehlo('t123.local');r=s.send_message(m)
-print(json.dumps({'refused':{k:list(v) for k,v in r.items()}}))
+try:
+    with smtplib.SMTP('127.0.0.1',25,timeout=60) as s:
+        s.ehlo('t123.local');r=s.send_message(m)
+except smtplib.SMTPRecipientsRefused as e:
+    r=e.recipients
+print(json.dumps({'refused':{k:[v[0],v[1].decode(errors='replace')] for k,v in r.items()}}))
 """
 
 
-def smtp_send(to, subject):
+def smtp_send(to, subject, refusal_ok=False):
+    # The VM has no DNS: reject_unknown_sender_domain only skips domains Postfix hosts.
     mid = f'<t123-{secrets.token_hex(8)}@t123.local>'
     out = json.loads(sh(['docker', 'exec', '-i', PREFIX + 'mail_dms', 'python3', '-c', SEND],
-                        stdin=json.dumps({'from': 'sender@t123.local', 'to': to, 'subject': subject, 'id': mid,
+                        stdin=json.dumps({'from': 't123-sender@' + DOMAIN, 'to': to, 'subject': subject, 'id': mid,
                                           'body': 'MAILMOD-T-123 ' + subject}).encode(), timeout=90))
+    if refusal_ok and out['refused']:
+        return None, out['refused']
     require(out['refused'] == {}, f'SMTP refused {to}: {out}')
-    return mid
+    return (mid, {}) if refusal_ok else mid
 
 
 def stored_in(message_id):
@@ -328,16 +345,20 @@ def main():
         'receiving_configuration_version': view['receiving_configuration']['configuration_version']})['operation']
     check('Mail review, Portal authorization and Mail confirmation bound to one tuple', operation=operation)
 
-    in_flight = None
+    in_flight, in_flight_refused = None, None
     for action, phase in (('observe-replacement', None), ('withdraw', 'withdrawn'), ('record-proof', 'proof-recorded'),
                           ('transfer-claim', 'claim-transferred'), ('create', 'person-observed'),
                           ('confirm', 'account-created'), ('complete', 'complete')):
         if action == 'record-proof':
+            # Applied is not enough: the projection must carry the directory version the withdraw step observed.
             wait('withdrawal projection', lambda: sql(
-                f"SELECT applied_revision=revision FROM mail.mailbox_projection WHERE mailbox_id='{old_box}'") == 't', 60, 1)
+                f"SELECT p.applied_revision=p.revision AND p.directory_version::text=o.current_fact->'mailbox'->>'version' "
+                f"FROM mail.mailbox_projection p, mail.address_transfer_operation o "
+                f"WHERE p.mailbox_id='{old_box}' AND o.id='{operation}'") == 't', 120, 1)
         if action == 'create':
-            # Accepted after the old grant was withdrawn but before the new owner exists.
-            in_flight = smtp_send(address, 'during transfer')
+            # Sent after the old grant was withdrawn but before the new owner exists.
+            # R-068 allows refusing it; if accepted it must never reach the new owner.
+            in_flight, in_flight_refused = smtp_send(address, 'during transfer', refusal_ok=True)
         before = view['version']
         view = admin.call('mail', '/api/address-transfers/step',
                           {'operation_id': operation, 'version': before, 'action': action})['operation']
@@ -376,27 +397,23 @@ def main():
     wait('post-transfer delivery to new box', lambda: new_store in stored_in(after_id), 120)
     require(stored_in(after_id) == {new_store}, 'post-transfer mail only in new box')
     require(stored_in(before_id) == {old_store}, 'pre-transfer mail stays in old box only')
-    require(new_store not in stored_in(in_flight), 'mail accepted during transfer not delivered to new owner')
-    check('content isolation', before=before_id, during=sorted(stored_in(in_flight)), after=after_id)
+    during = sorted(stored_in(in_flight)) if in_flight else None
+    require(in_flight is None or new_store not in during, 'mail accepted during transfer not delivered to new owner')
+    check('content isolation', before=before_id, during=during, during_refused=in_flight_refused, after=after_id)
 
-    groups = admin.call('portal', '/api/groups?target=' + new_owner)['groups']
-    app = [g for g in groups if g.get('can_add') and not g['group'].get('admin_role') and not g['group'].get('domain_risk')]
-    require(app, 'an application group can be granted')
-    saved = admin.call('portal', '/api/administration/execute', {'action': 'groups.member.add', 'target': new_owner,
-                                                                 'group': app[0]['group']['reference'], 'expected_direct': False})
-    require(saved['directory'] == saved['audit'] == 'saved', 'membership saved')
-    reset = admin.call('portal', '/api/administration/execute', {'action': 'password.reset', 'target': new_owner,
-                                                                 'force_change': False})
-    require(reset['directory'] == reset['audit'] == 'saved' and len(reset.get('temporary_password', '')) >= 12,
-            'password reset saved')
-    new_session = browser_login(new_name, reset['temporary_password'], 'new')
+    # Portal group and password writes need optional delegated bind accounts that
+    # this install leaves unset; they are outside R-068. Grant the seeded app
+    # groups and set a password directly in the DC as test setup only.
+    new_password = 'T123-' + secrets.token_urlsafe(18)
+    samba(GRANT, {'username': new_name, 'password': new_password})
+    new_session = browser_login(new_name, new_password, 'new')
     require(new_session.call('mail', '/api/me').get('anchor') == new_owner, 'new person signs in to Mail')
     boxes = new_session.call('mail', '/api/mailboxes')['mailboxes']
     require(any(b['id'] == new_box for b in boxes) and all(b['id'] != old_box for b in boxes), 'new person sees only own box')
     old_session = browser_login(old_name, users[0]['password'], 'old')
     boxes = old_session.call('mail', '/api/mailboxes')['mailboxes']
     require(any(b['id'] == old_box for b in boxes), 'old person still opens the old mailbox')
-    check('new person administrable and signs in; old person keeps the old mailbox')
+    check('new person signs in and sees only the new box; old person keeps the old mailbox')
 
 
 if __name__ == '__main__':

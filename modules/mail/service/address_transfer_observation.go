@@ -141,7 +141,7 @@ func transferReceivingRuntimeMatches(c *dms.NativeInboundConfig, runtime *ingres
 
 func transferNativeObservation(c *dms.NativeInboundConfig, q dms.NativeAdmissionQuery, o dms.NativeAdmissionObservation, now time.Time) bool {
 	if c == nil || c.Validate() != nil || o.Evidence == nil || !o.TransferEligible ||
-		o.SurfaceCoverage != "complete-current-postfix-generation" || o.QueueContract != "actual-fixed-recipients-retained-unknown" {
+		o.SurfaceCoverage != "complete-current-postfix-generation" || o.QueueContract != "configured-fixed-recipients" {
 		return false
 	}
 	e := o.Evidence

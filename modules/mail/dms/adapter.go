@@ -76,6 +76,7 @@ type Adapter struct {
 	accessMailRoot      string // fixed /var/mail in production; isolated test root only
 	accessCommand       func(context.Context, string, ...string) (string, error)
 	nativeProof         *nativeProof
+	nativeLog           nativeLogCursor
 }
 
 func canonicalProjection(p store.Projection) bool {

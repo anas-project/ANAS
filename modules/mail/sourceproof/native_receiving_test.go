@@ -24,7 +24,7 @@ func nativeEvidenceFixture() *NativeReceivingEvidence {
 	return evidence
 }
 func TestNativeReceivingExactClosureAndCurrentPolicy(t *testing.T) {
-	for _, mode := range []string{"complete", "missing-closure", "wrong-retained-claim", "new-listener", "old-worker-generation", "unreviewed-queue-version", "incomplete-envelope", "stale"} {
+	for _, mode := range []string{"complete", "no-queue-witness", "missing-closure", "wrong-retained-claim", "unreviewed-queue-version", "incomplete-envelope", "stale"} {
 		t.Run(mode, func(t *testing.T) {
 			e := nativeEvidenceFixture()
 			switch mode {
@@ -32,10 +32,9 @@ func TestNativeReceivingExactClosureAndCurrentPolicy(t *testing.T) {
 				e.OriginalBindings[0].ClosedBy = nil
 			case "wrong-retained-claim":
 				e.OriginalBindings[0].ClosedBy.ClaimVersion = e.OriginalBindings[0].Pin.ClaimVersion
-			case "new-listener":
-				e.Services = append(e.Services, "smtpd/pass")
-			case "old-worker-generation":
-				e.CurrentMaster.Birth = "201"
+			case "no-queue-witness":
+				// Production deliveries finish before a transfer read; witnesses are optional.
+				e.Contracts = []NativeQueueWitness{}
 			case "unreviewed-queue-version":
 				e.Contracts[0].PostfixVersion = "3.10.1"
 			case "incomplete-envelope":
@@ -44,7 +43,7 @@ func TestNativeReceivingExactClosureAndCurrentPolicy(t *testing.T) {
 				e.CheckedAt = e.CheckedAt.Add(-2 * time.Minute)
 				e.Contracts[0].CheckedAt = e.CheckedAt
 			}
-			if got := e.FreshAt(time.Now().UTC()); got != (mode == "complete") {
+			if got := e.FreshAt(time.Now().UTC()); got != (mode == "complete" || mode == "no-queue-witness") {
 				t.Fatal("typed receiving gate", mode, got)
 			}
 		})

@@ -1352,7 +1352,7 @@
         "MAILMOD-R-068"
       ],
       "requirement_digest": "sha256:b47d081a1cb29f4e1110ebd339b5dccf7d3ed4cceb9ac2b02a87c1f1a225e65c",
-      "implementation_digest": "sha256:b8c157af792c6e6113db01cf775737f02e3ceb923ef1e7a0af5087a7f798fc0f",
+      "implementation_digest": "sha256:de048246750f43b7db21d006f499995bd359350a948e6c78df6f960ab227f4ac",
       "fixture": "目录模型、正式读取/投影、finance 专用 PG 和实际 DMS；目录授权及供应商事实受控，不代表完整管理员移交；覆盖 Cloudflare→VPS 未完成规则阻止移交，及剩余默认地址已确认转发规则的严格匹配；2026-10-30 管理入口改归邮件，本用例仍只验内部移交子集，不证明新增管理员页面已完成；共享withdrawal夹具保留原入口和业务断言；schema40 Union独立使用SQL37历史source经正常迁移建立legacy-unverified，再登记受控deployment facts，不作为新来源E activation。 另登记schema43 NativeDirect零来源受控PG契约：fresh anas_mail_model_1025，管理员/Directory/Portal/Native为明确受控typed输入，仅验证实际PG持久化、当前策略/成员/epoch/CAS、原reservation fence和首次消费；不证明实际DMS、AD、Full、内容迁移或公网最终投递，执行状态由配对计划单列。",
       "capabilities": [
         "go",
@@ -8870,7 +8870,7 @@
       ],
       "sensitive_data": "真实DSN/role密码只在0600输入，机器票据/person session/CreateBind从不打印或跨端转发；公开审查只代码/文件SHA与安全分类计数。",
       "requirement_digest": "sha256:b47d081a1cb29f4e1110ebd339b5dccf7d3ed4cceb9ac2b02a87c1f1a225e65c",
-      "implementation_digest": "sha256:03f67eafc952692ef4d4395134795d06e6bee6aed4bc6eb03d28e2457fedf896"
+      "implementation_digest": "sha256:b2aa52b3e8423f0a47f56d068dbb4dc35a57f4b285c112dce85dc88ae4180ef5"
     },
     {
       "id": "MAILMOD-T-114",

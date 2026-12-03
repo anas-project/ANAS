@@ -172,7 +172,9 @@ func nativeStateValid(state diskState) bool {
 			}
 		}
 	}
-	return n.Sequence == int64(len(n.Admissions))
+	// Admissions whose queue file Postfix removed are released, so the
+	// retained list may be shorter than the sequence; sequences never reuse.
+	return int64(len(n.Admissions)) <= n.Sequence
 }
 
 // Called only by Apply under the original Adapter.mu, before files are changed.

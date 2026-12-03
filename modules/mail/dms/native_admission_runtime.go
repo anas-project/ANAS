@@ -587,6 +587,21 @@ func (a *Adapter) startNativeAdmission(ctx context.Context, postfixUID, postfixG
 	var listener *net.UnixListener
 	wg.Add(1)
 	go func() {
+		// Release finished admissions so the bounded list never fills up.
+		defer wg.Done()
+		ticker := time.NewTicker(15 * time.Second)
+		defer ticker.Stop()
+		for {
+			_ = a.ReleaseFinishedNativeAdmissions(ctx)
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+			}
+		}
+	}()
+	wg.Add(1)
+	go func() {
 		defer wg.Done()
 		ticker := time.NewTicker(250 * time.Millisecond)
 		defer ticker.Stop()

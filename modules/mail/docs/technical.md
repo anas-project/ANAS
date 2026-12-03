@@ -889,6 +889,10 @@ readiness 复用已验证的当前部署、PG 启动代、草稿修订、来源�
 
 容器重启（主机重启或 `docker restart`）时，docker-mailserver 保留已改写的 Postfix 配置，但跳过 `user-patches.sh`；旧安装 seal 绑定上一个容器实例，原生 admission 监听器因此不会启动，入站 SMTP 全部暂时拒绝。入口的 `prepare` 在 supervisord 启动 Postfix 之前检查 DMS 重启标记 `/CONTAINER_START`：标记存在且启用原生入站时，执行同一个 `install-native-admission` 生产步骤，按当前实例重写 seal；新容器仍由 `user-patches.sh` 在 DMS 初始配置之后安装。重装失败只写错误日志，不中止容器：入站 SMTP 保持 tempfail，`/readyz` 报告不可用，IMAP 等其他服务照常运行。
 
+原生准入记录不再无限保留。DMS 每 15 秒、每次读取原生接收证据前以及每次新准入前，增量读取 `/var/log/mail/mail.log` 及轮转后的 `mail.log.1`，只采信 `postfix/qmgr` 的固定 `<队列 ID>: removed` 记录。队列文件被删除后（已投递、退信或被删除）不会再投递，对应准入记录即被释放，序号不回退。读不到或漏掉的日志只会让记录继续保留，不会误释放。因此 `max_admissions` 限制的是同时未完成的入站邮件数，而不是累计收件数；超出时仍返回暂时失败，由发信方重试。原生接收证据中的 `retained_unknown_admissions` 因此可以小于 `sequence`。
+
+原生接收证据不再要求每个声明的 SMTP 服务都有当前 Postfix 进程的实时队列快照（队列见证）：正常邮件不到一秒即投递完成，生产中取不到这种快照。固定内部收件人改写改由安装封印（绑定当前容器实例）以及读取时重新核对的 Hook、监听和配置指纹保证；已有的队列见证仍须逐项精确有效。只要还有收件人为待移交地址、Postfix 尚未完成的准入记录，DMS 就不给出接收证据，移交步骤返回可重试的 `transfer-receiving-coverage-required`，待这些邮件投递完成并被释放后再继续。DMS 观察结果中的 `queue_contract` 相应改为 `configured-fixed-recipients`。
+
 安装服务级 milter 宏列表时，Postfix `postconf -P` 不接受值内空格；生产入口先移除该项旧覆盖，读回单个服务，再以 `postconf -M` 的 `-o {name=value}` 形式写入，保留该服务的其他参数。无空格及空值仍用 `-P`，原完整读回核验与安装时限不变。
 
 正常安装还显式置空 `virtual_alias_domains`，由 `/etc/postfix/vhost` 确定托管域，地址别名仍通过 `virtual_alias_maps` 重写。Postfix 没有 `pid_directory` 配置参数；运行身份继续读取固定队列目录下真实的 `pid/master.pid` 并核验 master 进程，不能依赖不存在的参数。
@@ -918,7 +922,7 @@ readiness 按当前草稿和精确归属重新读原记录，再消费当前 Cor
 
 ### 原生直收的地址移交接收证明（R068）
 
-显式 `native_inbound.receiving_mode=direct` 且正常运行配置没有云来源时，R068 复用现有完整 Native 接收面证据：原地址与剩余默认地址必须不同，保留原 owner/mailbox/claim、完整当前 Postfix 代次、所有受声明服务的实际队列合同、旧地址关闭边界和剩余默认地址的确切受管 pin。独立 Direct canary 的同地址查询不能替代这份移交证明，也不产生公网或出站送达结论。
+显式 `native_inbound.receiving_mode=direct` 且正常运行配置没有云来源时，R068 复用现有完整 Native 接收面证据：原地址与剩余默认地址必须不同，保留原 owner/mailbox/claim、完整当前 Postfix 代次、待移交地址无未完成入站邮件、旧地址关闭边界和剩余默认地址的确切受管 pin。独立 Direct canary 的同地址查询不能替代这份移交证明，也不产生公网或出站送达结论。
 
 受保护的服务构造器把 Direct mode 和原配置摘要传入 Store；服务观察同时要求正常 ingress runtime 的 Direct policy 与同一个受认证 DMS client 匹配。客户端空来源数组本身不授权。只有该模式能写入 `anas.address-withdrawal-receiving-union/v2`、`receiving_kind=native-direct`，其中 current/original sources 都是明确的 `[]`，原 Native 证据、首次观察时间和同一操作/移交 tuple 必须保留。旧 cloud union/v1 和 legacy arrays 仍要求至少一个云来源；旧空数组、NULL 或旧云证明不能因模式设置转换成 Direct 证明。
 

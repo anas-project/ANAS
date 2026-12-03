@@ -70,6 +70,8 @@ func (a *Adapter) ReadNativeAdmission(ctx context.Context, q NativeAdmissionQuer
 	if _, err := a.nativeCoverage(ctx); err != nil {
 		return out, err
 	}
+	// Finished deliveries no longer count as retained admissions.
+	_ = a.ReleaseFinishedNativeAdmissions(ctx)
 	// Missing queues stay unknown; only an actual completed read can add a
 	// contract witness. No receipt is inferred from an empty inventory.
 	_ = a.refreshNativeQueueWitnesses(ctx)
@@ -120,7 +122,7 @@ func (a *Adapter) ReadNativeAdmission(ctx context.Context, q NativeAdmissionQuer
 		if evidence, err := nativeReceivingEvidence(state, q, original, remaining, master, runtimeDigest, instance, out.CheckedAt); err == nil {
 			out.Evidence = evidence
 			out.SurfaceCoverage = "complete-current-postfix-generation"
-			out.QueueContract = "actual-fixed-recipients-retained-unknown"
+			out.QueueContract = "configured-fixed-recipients"
 			out.TransferEligible = true
 		}
 	}
@@ -190,7 +192,7 @@ func (c *Client) ReadNativeAdmission(ctx context.Context, q NativeAdmissionQuery
 		}
 	} else {
 		e := out.Evidence
-		if !out.TransferEligible || out.SurfaceCoverage != "complete-current-postfix-generation" || out.QueueContract != "actual-fixed-recipients-retained-unknown" ||
+		if !out.TransferEligible || out.SurfaceCoverage != "complete-current-postfix-generation" || out.QueueContract != "configured-fixed-recipients" ||
 			!e.FreshAt(now) || e.Scope != nativeReceivingScope(q) || e.Generation != out.Generation ||
 			e.ConfigurationSHA256 != out.ConfigurationSHA256 || e.Sequence != out.Sequence || !e.CheckedAt.Equal(out.CheckedAt) ||
 			!reflect.DeepEqual(e.OriginalBindings, out.OriginalBindings) || e.RemainingDefault != out.RemainingDefault {

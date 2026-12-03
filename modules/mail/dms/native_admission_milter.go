@@ -498,6 +498,11 @@ func (a *Adapter) finishNativeMilter(state *nativeMilterMessage, client net.Conn
 		}
 		queueInput = append(queueInput, input)
 	}
+	// Read only the log lines added since the last pass, so a burst larger
+	// than the limit does not wait for the 15-second release loop.
+	release, done := context.WithTimeout(context.Background(), 2*time.Second)
+	_ = a.ReleaseFinishedNativeAdmissions(release)
+	done()
 	record, err := a.reserveNative(state.queue, hex.EncodeToString(state.digest.Sum(nil)), pins, queueInput...)
 	if err != nil {
 		return err

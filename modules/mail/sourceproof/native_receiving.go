@@ -179,8 +179,8 @@ func (e NativeReceivingEvidence) Validate() error {
 		!digest.MatchString(e.CurrentRuntimeSHA256) || !nativeProofProcess(e.CurrentMaster, "master") ||
 		!strings.HasPrefix(e.ContainerInstance, "pid:[") || len(e.ContainerInstance) > 128 ||
 		e.InitialQueueBoundary != "pre-start-empty-or-virgin" || e.Sequence < 0 || e.Sequence > MaxInteger ||
-		e.RetainedUnknownAdmissions != e.Sequence || len(e.Domains) < 1 || len(e.Domains) > 100 ||
-		len(e.Services) < 1 || len(e.Services) > 8 || len(e.Contracts) < len(e.Services) || len(e.Contracts) > 128 ||
+		e.RetainedUnknownAdmissions < 0 || e.RetainedUnknownAdmissions > e.Sequence || len(e.Domains) < 1 || len(e.Domains) > 100 ||
+		len(e.Services) < 1 || len(e.Services) > 8 || len(e.Contracts) > 128 ||
 		len(e.OriginalBindings) < 1 || len(e.OriginalBindings) > 32768 || e.CheckedAt.IsZero() {
 		return ErrInvalid
 	}
@@ -236,7 +236,9 @@ func (e NativeReceivingEvidence) Validate() error {
 	if !exactClaim {
 		return ErrInvalid
 	}
-	seen, current := map[string]bool{}, map[string]bool{}
+	// Queue witnesses are optional: production deliveries finish before any
+	// transfer read could observe them. Present witnesses must still be exact.
+	seen := map[string]bool{}
 	for _, witness := range e.Contracts {
 		peer := witness.Peer
 		key := NativeContractKey(peer)
@@ -257,14 +259,6 @@ func (e NativeReceivingEvidence) Validate() error {
 			}
 		}
 		seen[key] = true
-		if peer.Master == e.CurrentMaster && peer.RuntimeSHA256 == e.CurrentRuntimeSHA256 && peer.Instance == e.ContainerInstance {
-			current[peer.Service] = true
-		}
-	}
-	for _, service := range e.Services {
-		if !current[service] {
-			return ErrInvalid
-		}
 	}
 	return nil
 }

@@ -15,6 +15,11 @@ import (
 // They are not actual queue evidence or native/public acceptance.
 func nativeQueueParserFixture(t *testing.T) (nativeAdmission, nativeQueueTools, []byte, []byte, []byte) {
 	t.Helper()
+	_, record, tools, inventory, envelope, message := nativeQueueAdapterFixture(t)
+	return record, tools, inventory, envelope, message
+}
+func nativeQueueAdapterFixture(t *testing.T) (*Adapter, nativeAdmission, nativeQueueTools, []byte, []byte, []byte) {
+	t.Helper()
 	a, in := nativeFixture(t)
 	if _, err := a.Apply(t.Context(), in); err != nil {
 		t.Fatal(err)
@@ -45,7 +50,7 @@ func nativeQueueParserFixture(t *testing.T) (nativeAdmission, nativeQueueTools, 
 	qpath := "deferred/Q/" + record.QueueID
 	fixed := nativeTarget(managed)
 	envelope := []byte(fmt.Sprintf("*** ENVELOPE RECORDS %s ***\nmessage_size: 200 100 3 0 180 0\nmessage_arrival_time: Tue Jan  2 00:00:00 2024\nsender: sender@example.org\nnamed_attribute: rewrite_context=remote\noriginal_recipient: alice@example.test\ncanceled_recipient: %s\noriginal_recipient: outside@example.org\nrecipient: outside@example.org\npointer_record: 600\noriginal_recipient: %s\nrecipient: %s\npointer_record: 200\n*** MESSAGE CONTENTS %s ***\n*** HEADER EXTRACTED %s ***\n*** MESSAGE FILE END %s ***\n", qpath, fixed, fixed, fixed, qpath, qpath, qpath))
-	return record, tools, inventory, envelope, message
+	return a, record, tools, inventory, envelope, message
 }
 func TestNativeQueueCompleteEnvelopeAndFilteredBody(t *testing.T) {
 	for _, mode := range []string{"complete", "hidden-completed-extra", "missing-cancel", "wrong-original", "truncated", "count-mismatch", "body-mismatch", "missing-queue", "unreviewed-version"} {

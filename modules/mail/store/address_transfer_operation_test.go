@@ -150,6 +150,9 @@ func TestPostgreSQLAddressTransferOnceUnknownAndReconnect(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	if _, e = s.AddressTransferRecovery(ctx, a, r.OperationID); !errors.Is(e, ErrTransferChanged) {
+		t.Fatal("recovery without a started effect must report nothing to recover", e)
+	}
 	type result struct {
 		effect AddressTransferEffect
 		err    error

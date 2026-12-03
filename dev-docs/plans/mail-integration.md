@@ -9271,3 +9271,16 @@ Chrome 官方控制台当前在 `nan.hlong.wang` 筛选下只显示一条禁用�
 冻结执行器 dea471dd… 与 inner 08838656… 已在 nans 完成 stage/help 和首次真实准入（1422=0）；自有容器为空，资源余量合格。toolchain 1423=0、git 1424=0，均清理合格且确认无原容器残留。dependencies 已以原句柄 1426 唯一派发，本记录时正在等待原返回，不得重放；build 尚未派发。逐阶段原回执及续点：/Users/whl/Documents/anas/test-env/reports/mail-acceptance-final-20261115-r1/control/mail-checkpoint328-20261123-r1/root/continuation-20261123-r1/continuation-20261124-isolated-r1/continuation-20261124-session-r1/continuation-20261126-r1/r192-independent-source-r1/post-r192-release-preparation-20261202-r1/documentation-preparation/docs-build-current-preparation-r1/docs-build-runtime-progress-r1.json。新 VM 未启动，整体发布仍未通过。
 
 文档构建依赖步骤已从原句柄 1426 取得终态。SSH 外层、客户端及容器均明确退出 1，原记录确认容器正常移除且不存在，后续构建未派发。证据位于 `remote-verification-r1/docs-build-runtime-dependencies-outer-result.json`，SHA-256 `628e5a3b38aeb4d225907397370639062e41bc11bbbff196690d3b336a173be0`。
+
+## T123-NANS-RUNNER-B2-20261203-R1
+
+2026-12-03 在 nans 新运行器上推进 MAILMOD-T-123（R-068）。基线 `20261203T045836Z-baseline-llng-5cf69f04de` 通过；正式组运行 `20261203T051734Z` 前 6 项 PASS 后在 observe-replacement 返回 412。原因及修复：
+
+- 原生准入记录从不释放，累计到 `max_admissions` 后入站 SMTP 永久 451。方案 A：DMS 按 `postfix/qmgr` 的 `<队列 ID>: removed` 日志释放已完成记录。nans 实测上限 64 时连续 150 封全部接受，剩余 0。
+- 接收证据要求每个声明 SMTP 服务都有当前 Postfix 的实时队列快照，正常投递不到一秒完成，生产无法取得（R190 依赖测试专用的 LMTP 暂停）。用户选定方案 B2：去掉该要求，改由安装封印及读取时的 Hook/监听/配置指纹保证；待移交地址仍有未完成入站邮件时返回可重试的 412。
+- 已完成的移交执行 `recover` 时因无待恢复副作用返回 503，现改为 409（无可恢复）。
+- 测试脚本修正（不改判据）：record-proof 前等待邮箱投影带上 withdraw 观察到的目录版本；移交窗口内发往 X 的邮件允许被拒（实测 550），若接受仍须不进入新箱；门户组/密码写入依赖本安装未配置的可选委派绑定账号，不属 R-068，改为在 DC 内授予 APP_all/APP_mail 并设密码作为测试准备。
+
+结果：在基线 5cf69f04 VM 中替换为未提交工作树构建的 `anas-mail-dms`（SHA-256 `9f04c7f1ddf4ddc2ec6ec714045bb2994989f06fce45e18457d81680bb56e064`）与 `anas-mail`（`017345aa54f334fb93c59b108f74a5cc78359bef1cc61ee811b18400d0e7b514`）后，T-123 全部 12 项 PASS（`{"passed": true}`）。日志 nans `~/trial/b2-trial9.log`（4709 字节，SHA-256 `e10d23af5a15edfa5e9d252fe6615e9056be69a13f13c72160b9564a9befa8fe`）；VM 内 JSON 证据随 VM 删除，未归档。
+
+这是替换二进制的试运行，不是正式运行器从提交构建的结果，R-068 不据此记为通过。下一步：提交后由运行器按新提交重建基线并正式运行 T-123，归档证据后更新 R-068 状态。

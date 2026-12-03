@@ -397,10 +397,28 @@ func nativeReceivingScope(q NativeAdmissionQuery) sourceproof.NativeReceivingSco
 		Address: q.Address, ClaimVersion: q.ClaimVersion, RemainingDefault: q.RemainingDefault, Revision: q.Revision,
 		Fingerprint: q.Fingerprint, Epoch: q.Epoch, Withdrawn: q.Withdrawn}
 }
+func nativeAddressPending(n *nativeAdmissionState, address string) bool {
+	for _, record := range n.Admissions {
+		for _, pin := range record.Recipients {
+			if pin.Address == address {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func nativeReceivingEvidence(state diskState, q NativeAdmissionQuery, original []nativeBinding, remaining nativeRecipientPin,
 	master nativeProcessIdentity, runtimeDigest, instance string, now time.Time) (*sourceproof.NativeReceivingEvidence, error) {
 	n := state.NativeAdmission
 	if n == nil || !nativeStateValid(state) || !serviceKey.MatchString(runtimeDigest) {
+		return nil, ErrNativeAdmission
+	}
+	// A managed message for the transferring address that Postfix has not yet
+	// finished could still be delivered under the old binding: wait for it.
+	// The fixed queue rewrite itself is covered by the install seal and the
+	// runtime hook/configuration checks, not by a live queue snapshot.
+	if nativeAddressPending(n, q.Address) {
 		return nil, ErrNativeAdmission
 	}
 	contracts := map[string]nativeQueueWitness{}
@@ -410,17 +428,6 @@ func nativeReceivingEvidence(state diskState, q NativeAdmissionQuery, original [
 			if _, exists := contracts[key]; !exists {
 				contracts[key] = *record.Queue.Witness
 			}
-		}
-	}
-	// Every retained reservation, including old master generations and unknown
-	// outcomes, must have the original runtime's demonstrated fixed-queue contract.
-	// A newer successful queue never repairs an old unproven generation.
-	for _, record := range n.Admissions {
-		if record.Queue == nil {
-			return nil, ErrNativeAdmission
-		}
-		if _, known := contracts[nativeQueueContractKey(record.Queue.Input.Peer)]; !known {
-			return nil, ErrNativeAdmission
 		}
 	}
 	keys := make([]string, 0, len(contracts))
