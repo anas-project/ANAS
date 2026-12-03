@@ -554,6 +554,27 @@ func (a *Adapter) PrepareNativeStartup() error {
 	raw = append(raw, []byte("\n/usr/local/bin/anas-mail-dms install-native-admission\n")...)
 	return atomicFile(path, raw, 0700)
 }
+
+// docker-mailserver writes this marker after its first setup. A restarted
+// container keeps the modified Postfix files but skips user-patches.sh, so the
+// seal bound to the previous container instance must be rewritten here.
+var dmsRestartMarker = "/CONTAINER_START"
+var configureNativeAdmission = ConfigureNativeAdmission
+
+// ReinstallNativeAdmissionAfterRestart runs from the entrypoint, before
+// supervisord starts Postfix. A new container (no marker) is left to the
+// user-patches command, which runs after docker-mailserver's own setup.
+func (a *Adapter) ReinstallNativeAdmissionAfterRestart(ctx context.Context) error {
+	if a.NativeInbound == nil {
+		return nil
+	}
+	if _, err := os.Lstat(dmsRestartMarker); errors.Is(err, os.ErrNotExist) {
+		return nil
+	} else if err != nil {
+		return ErrNativeAdmission
+	}
+	return configureNativeAdmission(ctx, a.NativeInbound)
+}
 func (a *Adapter) startNativeAdmission(ctx context.Context, postfixUID, postfixGID int) func() {
 	if a.NativeInbound == nil {
 		return func() {}

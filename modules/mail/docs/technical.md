@@ -887,6 +887,8 @@ readiness 复用已验证的当前部署、PG 启动代、草稿修订、来源�
 
 正常 `install-native-admission` 生产入口只在 Postfix 已停止时处理 direct 服务转换。受保护 descriptor 必须通过原 Validate，实际完整旧 smtpd 集合必须仅以 `smtpd/pass` 替代目标集合中的 `smtp/inet`，且旧 frontend/pass 必须符合已确认的 DMS 16 原服务形状。它保留旧 smtpd 参数，将 `smtp/inet` 改为 smtpd 并移除旧 pass，逐项核对其他 master 服务未变；已满足完整 direct 集合时不改 master。未知额外服务、失败或读回漂移均 fail closed，不写安装 seal，也不自动重试修补。原安装父预算 60 秒、原命令子预算 3 秒保持；原安装完整配置核验、正常启动及运行期覆盖检查保持，观察器不能调用这个配置生产步骤，也不会在停止状态下提前 reload。
 
+容器重启（主机重启或 `docker restart`）时，docker-mailserver 保留已改写的 Postfix 配置，但跳过 `user-patches.sh`；旧安装 seal 绑定上一个容器实例，原生 admission 监听器因此不会启动，入站 SMTP 全部暂时拒绝。入口的 `prepare` 在 supervisord 启动 Postfix 之前检查 DMS 重启标记 `/CONTAINER_START`：标记存在且启用原生入站时，执行同一个 `install-native-admission` 生产步骤，按当前实例重写 seal；新容器仍由 `user-patches.sh` 在 DMS 初始配置之后安装。重装失败只写错误日志，不中止容器：入站 SMTP 保持 tempfail，`/readyz` 报告不可用，IMAP 等其他服务照常运行。
+
 安装服务级 milter 宏列表时，Postfix `postconf -P` 不接受值内空格；生产入口先移除该项旧覆盖，读回单个服务，再以 `postconf -M` 的 `-o {name=value}` 形式写入，保留该服务的其他参数。无空格及空值仍用 `-P`，原完整读回核验与安装时限不变。
 
 正常安装还显式置空 `virtual_alias_domains`，由 `/etc/postfix/vhost` 确定托管域，地址别名仍通过 `virtual_alias_maps` 重写。Postfix 没有 `pid_directory` 配置参数；运行身份继续读取固定队列目录下真实的 `pid/master.pid` 并核验 master 进程，不能依赖不存在的参数。

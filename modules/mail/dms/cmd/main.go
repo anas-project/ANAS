@@ -158,7 +158,17 @@ func prepare(cfg config) error {
 	if err := a.PrepareNativeStartup(); err != nil {
 		return err
 	}
-	return a.PrepareInputs()
+	if err := a.PrepareInputs(); err != nil {
+		return err
+	}
+	// Like a failed user-patches.sh on first start, this leaves inbound SMTP
+	// tempfailing (and /readyz unavailable) rather than stopping IMAP.
+	ctx, done := context.WithTimeout(context.Background(), 60*time.Second)
+	defer done()
+	if err := a.ReinstallNativeAdmissionAfterRestart(ctx); err != nil {
+		fmt.Fprintln(os.Stderr, "DMS native admission reinstall after restart failed:", err)
+	}
+	return nil
 }
 func main() {
 	if err := run(); err != nil {

@@ -3,6 +3,10 @@
 !access/**
 !smtpconfig/
 !smtpconfig/**
+!sourceproof/
+!sourceproof/**
+!cloudflare/
+!cloudflare/**
 !ingress/
 !ingress/**
 !store/
