@@ -9342,4 +9342,20 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
 - **R-068 结论：通过。** 先前 `observe-replacement` 的单次 503 在本轮未再出现；原因未取得诊断证据，作为未证实观察保留。
 - **非阻塞遗留：** 不可移交地址的拒绝状态码不一致（Portal/Mail 503、地址接口 200 + `directory: conflict`）。
 
-下一步：R-068 无阻塞项；状态码一致性是否处理待用户决定。
+下一步：用户确认统一拒绝状态码，见下节。
+
+## T123-REFUSAL-CODES-20261204-R1
+
+2026-12-04 按用户确认统一移交拒绝状态码：确定拒绝返回 409，暂时无法确认才返回 503。
+
+- **门户（`1eea9073`、`dc97a7eb`）。** 用户名或 UPN 已占用时在任何目录写入前拒绝：`POST /api/mail-transfers` 返回 `409 username_unavailable`，日志记 `unknown`/`prepare`/`conflict` 且不再恢复读回，重放同样 409；机器入口在读日志后、权限检查前对该准备返回 `409 preparation_refused`。首次正式运行（`20261204T095125Z-transfer-llng-1eea907304`，证据 SHA-256 `54dcf13c622a97fb669b9bfb9a194f531768c63560b90a7e48f28005b10ce5af`）发现被拒准备没有权限绑定，`inspect` 先返回 403，Mail 仍为 503；`dc97a7eb` 把检查提前后修复。
+- **Mail。** 审阅区分门户 404/409 与故障：`transfer-preparation-invalid`、`transfer-address-protected`、`replacement-default-invalid` 均为 409；无法确认仍为 `503 transfer-not-confirmed`。两端移交页面显示对应八语言提示，可换名或重新准备。
+- **未改：** 地址维护 `POST /api/addresses` 维持“已受理并记审计返回 200，正文 `directory` 给结果”的既有约定，Mail 与门户页面均依赖该形态；T-123 现明确断言 200 + `directory: conflict`。
+- **测试。** 新增 `TestAddressTransferReviewDefiniteRefusalsAreNotUnavailable`、`TestPortalTransferClientSeparatesRefusalFromOutage`、`TestPortalTransferUsernameConflictIsFinalRefusal`、`TestPortalTransferInspectReportsRefusedPreparation`；mail 与 user_portal `go test ./...` 通过；T-116 实现摘要已复核更新。T-123 改为断言确切状态码与错误码。
+- **正式复验。** 基线 `20261204T100341Z-baseline-llng-dc97a7ebe5`（`9ab4dc9fdb7ef753a241679306256dfcafb29d6be21f657c68c1b0f50cf5800e`）通过；T-123 连续 3 次 15 项全部通过：
+  - `20261204T101411Z-transfer-llng-dc97a7ebe5` `306484e5b1f973fa965a172d0bc7c8c11865318042e503074735244290e9dec6`
+  - `20261204T101729Z-transfer-llng-dc97a7ebe5` `b38616b6bae6a609b759936fdaf53e9932259f3e045819399f36f1cd53eada39`
+  - `20261204T102103Z-transfer-llng-dc97a7ebe5` `d2fce567b972985179f2dc026c145b64a53de3a3d7768b7b0428f63f00b265c2`
+- **R-068 维持通过。** 页面文案的浏览器显示未单独实测（仅语法与词表加载检查）。
+
+下一步：无。
