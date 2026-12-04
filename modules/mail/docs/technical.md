@@ -776,6 +776,8 @@ Mail 审阅先把完整内容存入 PG，再次核对当前 Mail 会话后，通
 
 旧址声明移走后，目录同步会把它从旧箱投影中移除，代次再增加一次。`transfer-claim` 准入时，Mail 在持有邮箱和投影行锁的事务中保存当时完整的旧箱资源、授权代次和同意代次，确认读回后才把同一移交记录写入该效果。`create`、`confirm` 和 `complete` 及其 Portal 回调只接受已应用且不含该地址的投影；沿用原同意时，代次须恰好比保存值多一，完整指纹须等于保存资源仅去掉该已撤下声明后的结果。其他变化、撤权、过期或缺少保存内容均拒绝，原会话、双方确认和截止保持不变。投影未完成时，Mail 在任何人员授权和收件检查前最多只读等待 30 秒，仍未完成则返回 `409 transfer-mailbox-update-pending`；此时没有效果开始，可重试同一步骤。每步开始前仍重新获取绑定当前投影的收件证明，不沿用旧证明。升级前未保存旧箱资源的操作，须在旧箱投影完成后由双方重新确认。无需数据库迁移。
 
+`withdraw` 撤下旧址后，旧箱已打开的网页邮件、IMAP 等会话由后台撤权任务关闭，失败时数秒后重试。证明要求这些任务全部完成，因此 `record-proof` 在接收观察和效果开始前同样最多只读等待 30 秒；仍未完成则返回可重试的 `409 transfer-mailbox-update-pending`，不会开始效果。此前在撤权未完成时发出的 `record-proof` 会在效果开始后被拒绝并留下结果未知的效果。
+
 默认替换和撤销继续使用现有 `additional.default`／`alias.remove` 的版本化目录请求。未知回复只能以原请求、actor、GUID、策略、LastResult 和版本的完整回读确认，不能根据碰巧相同的最终地址状态推断成功。原 `RecordAddressWithdrawal` 仍要求 DMS 与来源/公开规则的真实关闭证据；新只读观察覆盖完整有界规则分页、来源代际、旧地址缺席及剩余默认地址，不能调用 Prepare、Synchronize、provider 写入或发送。无来源／direct-only 场景暂不能满足该移交证明，外部 403 也不会被本地模型替代。
 
 目录声明的所有权变更是一个旧版本 CAS，保留原 ownership history，并指向 Portal 已持久准备的精确新 owner、mailbox 和 creation operation。门户的 `StartCreation` 原子选择唯一 User Add，随后分段确认 objectGUID 和完成目录资源；已经 started 或结果未知不能重新 Add。已接受的旧来源邮件仍指向原 mailbox，旧邮箱、草稿和 Roundcube 不迁移。完成目录操作不产生 `ready`、发送验证或首次启用证明。

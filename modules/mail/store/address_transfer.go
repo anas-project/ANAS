@@ -39,6 +39,15 @@ type withdrawalSourceVersion struct {
 // RecordAddressWithdrawal persists a replayable proof, not an address grant.
 // The caller supplies no proof UUID. Old addresses and mailbox keys stay put.
 // An identical operation reuses its original proof after a lost reply.
+// AddressTransferRevocationPending reports unfinished session revocations of
+// the old mailbox, the same condition RecordAddressWithdrawal refuses.
+func (s Store) AddressTransferRevocationPending(ctx context.Context, mailbox, owner string) (bool, error) {
+	var pending bool
+	err := s.DB.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM mail.revocation_task t JOIN mail.web_session s ON s.id=t.session_id
+	 WHERE t.completed_at IS NULL AND (t.mailbox_id=$1 OR t.mailbox_id IS NULL AND s.owner_anchor=$2))`, mailbox, owner).Scan(&pending)
+	return pending, err
+}
+
 func (s Store) RecordAddressWithdrawal(ctx context.Context, record directorymail.TransferRecord, verified VerifiedAddressWithdrawal) (directorymail.TransferRecord, error) {
 	if record.ProofID != "" {
 		return directorymail.TransferRecord{}, ErrAddressTransfer

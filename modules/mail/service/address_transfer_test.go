@@ -304,3 +304,36 @@ func TestAddressTransferWaitsForAppliedClaimRemoval(t *testing.T) {
 		t.Fatal("retryable wait was reported as another failure", w.Code, w.Body.String())
 	}
 }
+
+type transferRevocationStore struct {
+	addressTransferStore
+	pending []bool
+	reads   int
+	err     error
+}
+
+func (f *transferRevocationStore) AddressTransferRevocationPending(_ context.Context, mailbox, owner string) (bool, error) {
+	if mailbox != "old-box" || owner != "old-owner" {
+		return false, errors.New("wrong mailbox or owner")
+	}
+	i := min(f.reads, len(f.pending)-1)
+	f.reads++
+	return f.pending[i], f.err
+}
+
+func TestAddressTransferProofWaitsForOldSessionRevocation(t *testing.T) {
+	m := store.AddressTransferMaterial{View: store.AddressTransferView{Review: directorymail.TransferReview{FromMailbox: "old-box", FromOwner: "old-owner"}}}
+	data := &transferRevocationStore{pending: []bool{true, true, false}}
+	if err := (&addressTransferHandler{data: data}).waitRevocationsDone(t.Context(), m); err != nil || data.reads != 3 {
+		t.Fatal("wait did not end once revocations finished", data.reads, err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancel()
+	if err := (&addressTransferHandler{data: &transferRevocationStore{pending: []bool{true}}}).waitRevocationsDone(ctx, m); !errors.Is(err, store.ErrTransferPending) {
+		t.Fatal("unfinished revocation did not report the retryable pending error", err)
+	}
+	failed := &transferRevocationStore{pending: []bool{false}, err: store.ErrProjectionConflict}
+	if err := (&addressTransferHandler{data: failed}).waitRevocationsDone(t.Context(), m); !errors.Is(err, store.ErrProjectionConflict) {
+		t.Fatal("read failure was hidden", err)
+	}
+}

@@ -11,18 +11,29 @@ Runs as root inside a group VM booted from a Mail baseline. Steps:
   6. replaying the last step and `recover` change nothing; both histories are complete
   7. the pre-transfer message stays in the old mailbox only; new mail to X lands in the
      new mailbox; old owner still has Y; the new person (granted the app groups in the DC as setup) signs in
+  8. Roundcube state made in the old box before the transfer (draft with attachment, private
+     contact, a preference) survives there and is absent from the new box; the old box's reply
+     uses Y, X is no longer an identity, and stored headers are not rewritten
+  9. the old person's system primary address, the box's only default Y, and an ordinarily
+     removed alias cannot be transferred or reassigned
 Writes JSON evidence under the directory given as argv[1].
 """
 import glob
+import html
+import html.parser
 import http.client
+import http.cookiejar
 import json
 import secrets
 import shlex
 import ssl
 import subprocess
+import re
 import sys
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
 import uuid
 from pathlib import Path
 
@@ -198,7 +209,7 @@ def browser_login(username, password, label):
     from selenium.webdriver.common.keys import Keys
     opts = webdriver.ChromeOptions()
     for arg in ('--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--no-proxy-server',
-                '--ignore-certificate-errors', f'--user-data-dir=/tmp/t123-chrome-{label}'):
+                '--ignore-certificate-errors', f'--user-data-dir=/tmp/t123-chrome-{label}-{secrets.token_hex(4)}'):
         opts.add_argument(arg)
     opts.binary_location = '/usr/bin/chromium'
     driver = webdriver.Chrome(options=opts, service=webdriver.ChromeService('/usr/bin/chromedriver'))
@@ -267,8 +278,168 @@ def stored_in(message_id):
                   timeout=60).split())
 
 
+# -- Roundcube over HTTP, same handoff as the Go native Roundcube test ----------------
+class _Forms(html.parser.HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.action, self.fields = None, {}
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == 'form':
+            self.action = a.get('action')
+        elif tag == 'input' and a.get('name'):
+            self.fields[a['name']] = a.get('value') or ''
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kw):
+        return None
+
+
+class Webmail:
+    def __init__(self, session, mailbox_id, label):
+        self.label, self.log = label, []
+        jar = http.cookiejar.CookieJar()
+        for c in session.cookies:
+            jar.set_cookie(http.cookiejar.Cookie(0, c['name'], c['value'], None, False, c['domain'], True, False,
+                                                 c.get('path') or '/', True, True, None, False, None, None, {}))
+        self.opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=session.ctx),
+                                                  urllib.request.HTTPCookieProcessor(jar), _NoRedirect)
+        WEBMAILS.append(self)
+        start = json.loads(self.request('POST', ORIGIN['mail'] + '/api/webmail/start', ORIGIN['mail'],
+                                        {'mailbox_id': mailbox_id}, expect=(200,))[1])
+        _, raw, _ = self.request('POST', start['post_to'], ORIGIN['mail'], start['fields'], expect=(200,))
+        to, fields = self.form(raw)
+        _, raw, _ = self.request('POST', to, ORIGIN['webmail'], fields, expect=(200,))
+        to, fields = self.form(raw)
+        _, _, headers = self.request('POST', to, ORIGIN['mail'], fields, expect=(302, 303))
+        page = self.get(urllib.parse.urljoin(to, headers['Location']))
+        self.token = self.match(r'"request_token"\s*:\s*"([^"\\]{1,256})"', page, 'request token')
+
+    @staticmethod
+    def form(raw):
+        f = _Forms()
+        f.feed(raw.decode(errors='replace'))
+        require(f.action, 'handoff form')
+        return f.action, f.fields
+
+    @staticmethod
+    def match(pattern, text, label):
+        m = re.search(pattern, text)
+        require(m, f'Roundcube {label}')
+        return m.group(1)
+
+    def request(self, method, url, origin=None, form=None, files=None, expect=(200,)):
+        headers, data = {}, None
+        if files:
+            boundary = 't123' + secrets.token_hex(12)
+            parts = []
+            for k, v in (form or {}).items():
+                parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+            for k, (name, ctype, body) in files.items():
+                parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"; filename="{name}"\r\n'
+                             f'Content-Type: {ctype}\r\n\r\n'.encode() + body + b'\r\n')
+            data = b''.join(parts) + f'--{boundary}--\r\n'.encode()
+            headers['Content-Type'] = 'multipart/form-data; boundary=' + boundary
+        elif form is not None:
+            data = urllib.parse.urlencode(form, doseq=True).encode()
+            headers['Content-Type'] = 'application/x-www-form-urlencoded'
+        if origin:
+            headers['Origin'] = origin
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+        if query.get('_remote') == ['1']:
+            headers.update({'X-Requested-With': 'XMLHttpRequest', 'X-Roundcube-Request': self.token})
+        try:
+            with self.opener.open(urllib.request.Request(url, data, headers, method=method), timeout=120) as r:
+                status, raw, hdrs = r.status, r.read(), r.headers
+        except urllib.error.HTTPError as e:
+            status, raw, hdrs = e.code, e.read(), e.headers
+        self.log.append({'method': method, 'url': url.split('?')[0] + '?' + urllib.parse.urlsplit(url).query.split('&_token')[0],
+                         'status': status})
+        if status not in expect:
+            raise Failed(f'Roundcube {self.label} {method} {url}: HTTP {status} {raw[:400]!r}')
+        return status, raw, hdrs
+
+    def get(self, path_or_url):
+        url = path_or_url if path_or_url.startswith('https://') else ORIGIN['webmail'] + path_or_url
+        status, raw, headers = self.request('GET', url, expect=(200, 302, 303))
+        if status != 200:
+            status, raw, headers = self.request('GET', urllib.parse.urljoin(url, headers['Location']))
+        return raw.decode(errors='replace')
+
+    def remote(self, path):
+        sep = '&' if '?' in path else '?'
+        raw = self.request('GET', ORIGIN['webmail'] + path + sep + '_remote=1&_token=' + urllib.parse.quote(self.token),
+                           ORIGIN['webmail'])[1]
+        return raw.decode(errors='replace')
+
+    def post(self, path, form, files=None):
+        form = dict(form, _token=self.token)
+        return self.request('POST', ORIGIN['webmail'] + path, ORIGIN['webmail'], form, files)[1].decode(errors='replace')
+
+    def compose(self, query=''):
+        page = self.get('/?_task=mail&_action=compose' + query)
+        cid = self.match(r'"compose_id"\s*:\s*"([A-Za-z0-9]{1,128})"', page, 'compose id')
+        select = self.match(r'(?s)(<select[^>]*name="_from".*?</select>)', page, 'sender select')
+        ids = {}
+        selected = None
+        for m in re.finditer(r'<option value="(\d+)"([^>]*)>([^<]*)</option>', select):
+            email = re.search(r'[\w.+-]+@[\w.-]+', html.unescape(m.group(3)))
+            ids[email.group(0).lower() if email else m.group(3)] = m.group(1)
+            if 'selected' in m.group(2):
+                selected = m.group(1)
+        return cid, ids, selected, page
+
+    def contacts(self):
+        return self.remote('/?_task=addressbook&_action=list&_source=0')
+
+    def timezone(self):
+        page = self.get('/?_task=settings&_action=edit-prefs&_section=general&_framed=1')
+        return self.match(r'<option value="([^"]+)" selected', page[page.find('name="_timezone"'):], 'timezone')
+
+
+DUMP = r"""import json,os,sys
+marker=sys.argv[1].encode();out={}
+for root,_,files in os.walk('/var/mail'):
+    for f in files:
+        p=os.path.join(root,f)
+        try: b=open(p,'rb').read(1<<20)
+        except OSError: continue
+        if marker in b: out[p]=b.decode(errors='replace')
+print(json.dumps(out))
+"""
+
+
+def mail_files(marker):
+    """Maildir files in DMS that contain marker: {path: content} (read-only)."""
+    return json.loads(sh(['docker', 'exec', PREFIX + 'mail_dms', 'python3', '-c', DUMP, marker], timeout=60))
+
+
+def header(content, name):
+    head = content.split('\n\n', 1)[0].replace('\r', '')
+    m = re.search(r'^' + name + r':[ \t]*(.*(?:\n[ \t].*)*)', head, re.M | re.I)
+    return m.group(1).replace('\n', ' ').strip() if m else None
+
+
+def refused(call, label):
+    """A write that must not succeed. The caller then checks nothing changed;
+    the status is recorded (some refusals are reported as 503)."""
+    try:
+        value = call()
+    except Failed as e:
+        require(re.search(r'HTTP [45]\d\d', str(e)), f'{label} refused: {e}')
+        return str(e)[:300]
+    raise Failed(f'{label} was accepted: {json.dumps(value)[:300]}')
+
+
 # -- main flow ------------------------------------------------------------------
 SESSIONS = []
+WEBMAILS = []
+
+
+def old_store_of(box):
+    return sql(f"SELECT storage_ref FROM mail.mailbox WHERE id='{box}'")
 
 
 def main():
@@ -311,6 +482,27 @@ def main():
         f"SELECT applied_revision=revision FROM mail.mailbox_projection WHERE mailbox_id='{old_box}'") == 't', 180)
     check('old additional mailbox has X as alias and Y as default', mailbox=old_box, address=address,
           remaining=remaining)
+
+    # Roundcube state the old person makes in the old box before the transfer.
+    old_pre = browser_login(old_name, users[0]['password'], 'old-pre')
+    rc = Webmail(old_pre, old_box, 'old-pre')
+    marker = 't123-state-' + tag
+    cid, idents, _, _ = rc.compose()
+    require(address in idents and remaining in idents, f'old box identities before transfer: {idents}')
+    rc.post(f'/?_task=mail&_action=upload&_id={cid}&_uploadid=upload{tag}&_from=compose&_remote=1', {},
+            files={'_attachments[]': (marker + '.txt', 'text/plain', ('attachment ' + marker + '\n').encode())})
+    saved = rc.post('/?_task=mail&_action=send', {'_id': cid, '_draft': '1', '_from': idents[address],
+                    '_to': f'{admin_name}@{DOMAIN}', '_subject': 'draft ' + marker, '_message': 'draft body ' + marker,
+                    '_charset': 'UTF-8', '_remote': '1'})
+    require('message_saved' in saved or 'set_draft_id' in saved, f'draft saved: {saved[:300]}')
+    rc.post('/?_task=addressbook&_action=save&_source=0&_framed=1', {
+        '_firstname': 'Contact', '_surname': marker, '_email[]': f'{marker}@example.test', '_subtype_email[]': 'home'})
+    require(marker in rc.contacts(), 'private contact saved')
+    rc.post('/?_task=settings&_action=save-prefs&_section=general&_framed=1', {'_section': 'general', '_timezone': 'Asia/Tokyo'})
+    require(rc.timezone() == 'Asia/Tokyo', 'Roundcube preference saved')
+    draft = wait('draft stored in old box', lambda: {p: c for p, c in mail_files('draft body ' + marker).items()
+                                                      if old_store_of(old_box) in p}, 60)
+    check('old box has a draft with attachment, a private contact and a preference', drafts=sorted(draft))
 
     before_id = smtp_send(address, 'before transfer')
     old_store = sql(f"SELECT storage_ref FROM mail.mailbox WHERE id='{old_box}'")
@@ -415,6 +607,84 @@ def main():
     require(any(b['id'] == old_box for b in boxes), 'old person still opens the old mailbox')
     check('new person signs in and sees only the new box; old person keeps the old mailbox')
 
+    rc = Webmail(old_session, old_box, 'old-post')
+    require(marker in rc.contacts(), 'private contact kept in old box')
+    require(rc.timezone() == 'Asia/Tokyo', 'Roundcube preference kept in old box')
+    kept = mail_files('draft body ' + marker)
+    require(kept and all(old_store in p and new_store not in p for p in kept), f'draft only in old box: {sorted(kept)}')
+    content = next(iter(kept.values()))
+    require(marker + '.txt' in content and address in (header(content, 'From') or ''),
+            'draft keeps its attachment and original From header')
+    rc_new = Webmail(new_session, new_box, 'new')
+    require(marker not in rc_new.contacts(), 'new box has no old private contact')
+    require(rc_new.timezone() != 'Asia/Tokyo', 'new box does not inherit the old preference')
+    _, new_idents, _, _ = rc_new.compose()
+    require(set(new_idents) == {address}, f'new box identities: {new_idents}')
+    check('old Roundcube state kept in old box only', drafts=sorted(kept))
+
+    listing = rc.remote('/?_task=mail&_action=list&_mbox=INBOX')
+    uid = next((m.group(1) for m in re.finditer(r'add_message_row\((\d+),(\{.*?\}),', listing)
+                if 'before transfer' in m.group(2)), None)
+    require(uid, 'pre-transfer message listed in old box')
+    cid, idents, selected, _ = rc.compose(f'&_reply_uid={uid}&_mbox=INBOX')
+    require(address not in idents and remaining in idents, f'old box identities after transfer: {idents}')
+    require(selected == idents[remaining], 'reply defaults to the current address Y')
+    reply_marker = 't123-reply-' + tag
+    sent = rc.post('/?_task=mail&_action=send', {'_id': cid, '_from': selected, '_to': f'{admin_name}@{DOMAIN}',
+                   '_subject': 'Re: before transfer', '_message': reply_marker, '_charset': 'UTF-8', '_remote': '1'})
+    require('sent_successfully' in sent, f'reply accepted: {sent[:300]}')
+    forged = rc.post('/?_task=mail&_action=send', {'_id': rc.compose()[0], '_from': address, '_to': f'{admin_name}@{DOMAIN}',
+                     '_subject': 'forged', '_message': 'forged ' + tag, '_charset': 'UTF-8', '_remote': '1'})
+    require('sent_successfully' not in forged, 'old box cannot send as X')
+    admin_store = sql("SELECT m.storage_ref FROM mail.mailbox m JOIN mail.address a ON a.mailbox_id=m.id "
+                      f"WHERE a.address='{admin_name}@{DOMAIN}' AND a.state='active'")
+    copies = wait('reply delivered', lambda: (lambda f: f if any(admin_store in p for p in f) else None)(
+        mail_files(reply_marker)), 120)
+    for path, content in copies.items():
+        require(remaining in (header(content, 'From') or '') and address not in (header(content, 'From') or ''),
+                f'reply From is Y: {path}')
+        require(before_id in (header(content, 'In-Reply-To') or ''), f'reply threads to the original: {path}')
+    original = {p: c for p, c in mail_files(before_id).items() if header(c, 'Message-ID') == before_id}
+    require(original and all(old_store in p for p in original), 'original message only in old box')
+    require(all(address in (header(c, 'To') or '') for c in original.values()), 'original To header not rewritten')
+    check('old box replies from Y; X is no longer an identity; history headers unchanged', copies=sorted(copies))
+
+    primary = f'{old_name}@{DOMAIN}'
+
+    prepared_status = {}
+
+    def review_for(username, addr):
+        # Portal may refuse the preparation itself (an existing person's name is
+        # not a transfer target); Mail must refuse the review either way.
+        prep = str(uuid.uuid4())
+        admin.call('portal', '/api/mail-transfers', {'operation_id': prep, 'account': dict(account, username=username)},
+                   expect=tuple(range(200, 600)))
+        prepared_status[username] = admin.calls[-1]['status']
+        return admin.call('mail', '/api/address-transfers/review', {
+            'operation_id': str(uuid.uuid4()), 'preparation_id': prep, 'from_owner': old_owner, 'address': addr,
+            'replacement_default': remaining if addr != remaining else address})
+    refusals = {'primary': refused(lambda: review_for(old_name, primary), 'system primary address transfer'),
+                'only-default': refused(lambda: review_for(remaining.split('@')[0], remaining), 'only default address transfer')}
+    removed = f't123gone{tag}@{DOMAIN}'
+    address_write('alias.add', removed, old_box)
+    address_write('alias.remove', removed, old_box)
+    admin_owner = ids[admin_name]['anchor']
+    view = admin.call('mail', '/api/addresses?owner=' + admin_owner)['view']
+    # The address API reports a directory refusal in the body ("directory": "conflict").
+    reassigned = admin.call('mail', '/api/addresses?owner=' + admin_owner, {
+        'operation_id': str(uuid.uuid4()), 'version': view['version'], 'action': 'additional.create', 'address': removed},
+        expect=tuple(range(200, 600)))
+    require(admin.calls[-1]['status'] >= 400 or reassigned.get('directory') == 'conflict',
+            f'removed alias reassignment refused: {reassigned}')
+    refusals['removed-alias'] = {'status': admin.calls[-1]['status'], 'response': reassigned}
+    # alias.remove keeps the claim as retained; wait for the projection to show it.
+    rows = wait('reserved addresses projected', lambda: (lambda r: r if len(r) == 3 else None)(sql_json(
+        "SELECT a.address,a.state,a.kind,m.owner_anchor FROM mail.address a JOIN mail.mailbox m ON m.id=a.mailbox_id "
+        f"WHERE a.address IN ('{primary}','{remaining}','{removed}')")), 120)
+    require(all(r['owner_anchor'] == old_owner for r in rows), f'reserved addresses stay with old owner: {rows}')
+    check('primary, only-default and removed addresses cannot be transferred or reassigned', refusals=refusals,
+          portal_prepare=prepared_status, rows=rows)
+
 
 if __name__ == '__main__':
     result = {'case': 'MAILMOD-T-123', 'requirement': 'MAILMOD-R-068', 'passed': False}
@@ -425,6 +695,7 @@ if __name__ == '__main__':
         result['error'] = f'{type(e).__name__}: {e}'
     result['checks'] = CHECKS
     save('api-calls.json', {label: s.calls for label, s in SESSIONS})
+    save('webmail-calls.json', {w.label: w.log for w in WEBMAILS})
     OUT.mkdir(parents=True, exist_ok=True, mode=0o700)
     save('result.json', result)
     print(json.dumps({k: result[k] for k in ('passed', 'error') if k in result}))

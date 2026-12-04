@@ -44,6 +44,7 @@ type addressTransferStore interface {
 	AddressTransferRecovery(context.Context, store.SetupVerificationAuthority, string) (store.AddressTransferEffect, error)
 	RecordAddressTransferReplacement(context.Context, store.SetupVerificationAuthority, string, int64, store.Projection, []store.VerifiedWithdrawalSource, time.Time, ...*sourceproof.NativeReceivingEvidence) (store.AddressTransferView, error)
 	MailboxProjection(context.Context, string) (store.Projection, error)
+	AddressTransferRevocationPending(context.Context, string, string) (bool, error)
 	BindAddressTransferReceivingCoverage(context.Context, store.SetupVerificationAuthority, string, int64, store.Projection, []store.VerifiedWithdrawalSource, *sourceproof.NativeReceivingEvidence) (store.AddressTransferView, error)
 	RecordAddressWithdrawal(context.Context, directorymail.TransferRecord, store.VerifiedAddressWithdrawal) (directorymail.TransferRecord, error)
 	ReadAddressTransferProof(context.Context, string) (directorymail.TransferRecord, error)
@@ -418,15 +419,32 @@ func (t *addressTransferHandler) confirm(w http.ResponseWriter, r *http.Request)
 const transferSettleWait = 30 * time.Second
 
 func (t *addressTransferHandler) waitClaimSettled(ctx context.Context, m store.AddressTransferMaterial) error {
+	return waitTransferSettled(ctx, func(read context.Context) (bool, error) {
+		p, e := t.data.MailboxProjection(read, m.View.Review.FromMailbox)
+		return e == nil && store.TransferClaimSettled(p, m.View.Review.Address), e
+	})
+}
+
+// Withdrawal revokes the old mailbox's open sessions in the background (one
+// retry takes seconds). The proof requires them finished, so record-proof
+// waits read-only before starting its effect instead of failing after it.
+func (t *addressTransferHandler) waitRevocationsDone(ctx context.Context, m store.AddressTransferMaterial) error {
+	return waitTransferSettled(ctx, func(read context.Context) (bool, error) {
+		pending, e := t.data.AddressTransferRevocationPending(read, m.View.Review.FromMailbox, m.View.Review.FromOwner)
+		return e == nil && !pending, e
+	})
+}
+
+func waitTransferSettled(ctx context.Context, settled func(context.Context) (bool, error)) error {
 	work, done := context.WithTimeout(ctx, transferSettleWait)
 	defer done()
 	tick := time.NewTicker(500 * time.Millisecond)
 	defer tick.Stop()
 	for {
 		read, cancel := context.WithTimeout(work, 3*time.Second)
-		p, e := t.data.MailboxProjection(read, m.View.Review.FromMailbox)
+		ok, e := settled(read)
 		cancel()
-		if e == nil && store.TransferClaimSettled(p, m.View.Review.Address) {
+		if ok {
 			return nil
 		}
 		if e != nil && work.Err() == nil {
@@ -490,6 +508,11 @@ func (t *addressTransferHandler) step(w http.ResponseWriter, r *http.Request) {
 	var sources []store.VerifiedWithdrawalSource
 	var native *sourceproof.NativeReceivingEvidence
 	if action == "record-proof" {
+		// Waiting precedes the receiving observation, so it ages nothing.
+		if e := t.waitRevocationsDone(r.Context(), m); e != nil {
+			transferFailure(w, e)
+			return
+		}
 		var e error
 		p, sources, native, e = t.observeReceiving(r.Context(), m, true)
 		if e != nil {

@@ -8870,7 +8870,7 @@
       ],
       "sensitive_data": "真实DSN/role密码只在0600输入，机器票据/person session/CreateBind从不打印或跨端转发；公开审查只代码/文件SHA与安全分类计数。",
       "requirement_digest": "sha256:b47d081a1cb29f4e1110ebd339b5dccf7d3ed4cceb9ac2b02a87c1f1a225e65c",
-      "implementation_digest": "sha256:b2aa52b3e8423f0a47f56d068dbb4dc35a57f4b285c112dce85dc88ae4180ef5"
+      "implementation_digest": "sha256:d93a61d39e0dbdb3f745a470a81b53158751af0b727f7164180b7dbd102d485c"
     },
     {
       "id": "MAILMOD-T-114",
