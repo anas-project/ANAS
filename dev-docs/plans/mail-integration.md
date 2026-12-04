@@ -9434,4 +9434,12 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
   - 此前安装的 Worker 来源没有这两项，需要重新安装为新来源。
 - **未改的同类问题：** 安装失败（包括观察 Token 被拒绝）仍统一显示 install-unknown，原因只在安装器内部可见。
 
-下一步：提交观察 Token 修复后在 nans 正式重跑 T-124，按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。
+### SOURCE-ENABLE-20261205-R4（`6f0c1ee4`，失败）
+
+- 基线 `20261204T224746Z-baseline-llng-6f0c1ee434` 通过（sha256 `ca84a965…`）。T-124 运行 `20261204T225911Z-source-enable-llng-6f0c1ee434` 前 9 步通过；public-send 在 2.3 s 后返回 503（sha256 `5f0e67be…`），云端清理回读无残留。
+- 临时诊断构建（仅试跑 VM，未提交）定位到两个产品缺陷：
+  - **Worker ID 未写入：** commit 请求由 `preparedFromJournal` 从安装日志重建来源描述，没有填入准备时得到的 Worker ID，保存的是占位值，`workers/workers/<id>` 返回 404。单元测试原先只覆盖 prepare 路径。现在 commit 路径从日志取 Worker ID，日志里没有时拒绝。
+  - **zone 字段白名单过时：** Cloudflare 的 zone 对象新增 `vanity_name_servers_ips`，严格字段白名单把整次读取判为未确认。已加入该字段。
+- 两项回归（T-126 的 commit 路径断言、T-119 的 zone 字段用例）在去掉修复时失败，修复后通过。
+
+下一步：提交以上修复后在 nans 正式重跑 T-124，按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。

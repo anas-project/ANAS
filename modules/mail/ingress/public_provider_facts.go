@@ -270,7 +270,7 @@ func (p *publicProvider) mx(ctx context.Context, source RuntimeSource, scope sou
 	}
 	fields, err := publicObject(response.result, "id", "name", "status", "paused", "type", "development_mode", "name_servers", "original_name_servers",
 		"original_registrar", "original_dnshost", "modified_on", "created_on", "activated_on", "meta", "owner", "account", "tenant", "tenant_unit",
-		"permissions", "plan", "betas", "verification_key", "vanity_name_servers", "cname_suffix")
+		"permissions", "plan", "betas", "verification_key", "vanity_name_servers", "vanity_name_servers_ips", "cname_suffix")
 	if err != nil {
 		return fail(err)
 	}

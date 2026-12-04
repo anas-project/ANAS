@@ -93,6 +93,12 @@ func TestRuntimeHandoffRecordsPublicIngressAndObservation(t *testing.T) {
 	if _, err := ingress.NewPublicIngressObserver(sources[0], "https://mail.example.com"); err != nil {
 		t.Fatal("stored source cannot be observed", err)
 	}
+	// The commit request rebuilds the source from the journal; it must carry
+	// the same Worker ID, not the pre-provisioning placeholder.
+	committed, err := j.preparedFromJournal(req)
+	if err != nil || committed.Specification().PublicIngress == nil || *committed.Specification().PublicIngress != want {
+		t.Fatal("committed source lost the Worker ID", err)
+	}
 	// A copy must not share the description with the prepared source.
 	spec.PublicIngress.Bucket = "changed"
 	if prepared.Specification().PublicIngress.Bucket != want.Bucket {

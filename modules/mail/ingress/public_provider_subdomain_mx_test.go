@@ -25,6 +25,10 @@ func TestPublicProviderMXZoneTemplateForSubdomain(t *testing.T) {
 	}{
 		{name: "subdomain_zone_template", domain: "nan.example.net", want: true},
 		{name: "apex_zone_template", domain: "example.net", want: true},
+		// Cloudflare's zone object now carries this field (seen on nans 2026-12-05).
+		{name: "zone_with_vanity_name_server_ips", domain: "nan.example.net", want: true, change: func(zone map[string]any, _, _ *rows) {
+			zone["vanity_name_servers_ips"] = map[string]any{}
+		}},
 		{name: "template_wrong_zone", domain: "nan.example.net", change: func(_ map[string]any, expected, _ *rows) {
 			(*expected)[0]["name"] = "other.example.net"
 		}},

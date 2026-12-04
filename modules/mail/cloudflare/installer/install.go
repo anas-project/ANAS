@@ -167,6 +167,12 @@ func (j *Journal) preparedFromJournal(runtime RuntimeRequest) (PreparedSource, e
 		return PreparedSource{}, err
 	}
 	spec.ID, spec.Generation, spec.Origin = private.SourceID, private.Generation, j.state.EndpointOrigin
+	// validateRuntimeRequest only has a placeholder; the committed source must
+	// name the Worker that preparation created.
+	if !accountID.MatchString(j.state.WorkerID) {
+		return PreparedSource{}, ErrJournal
+	}
+	spec.PublicIngress.WorkerID = j.state.WorkerID
 	credentials.Reader, credentials.Control, credentials.Notification = private.Reader, private.Control, private.NotifyToken
 	if !validWorkerOrigin(j.state.Spec.Worker, spec.Origin) || ingress.ValidateSources([]ingress.RuntimeSource{{SourceSpec: spec, Credentials: credentials}}, runtime.AllowedDomains) != nil {
 		return PreparedSource{}, ErrJournal
