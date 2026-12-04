@@ -316,6 +316,20 @@ func directTransferPG43Prepare(t *testing.T, ctx context.Context, s Store, a Set
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A lost DMS readback re-confirmed by the reconciler advances the epoch
+	// again without changing the withdrawn projection.
+	if err = s.InvalidateMailboxProjection(ctx, resource.ID); err != nil {
+		t.Fatal(err)
+	}
+	if p, err = s.StageMailbox(ctx, resource, p.Revision); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.BeginAddressTransferEffect(ctx, a, review.OperationID, view.Version, "record-proof"); !errors.Is(err, ErrTransferChanged) {
+		t.Fatal("unconfirmed re-staged projection carried consent", err)
+	}
+	if p, err = s.ConfirmMailbox(ctx, resource.ID, p.Revision, p.Fingerprint); err != nil {
+		t.Fatal(err)
+	}
 	request.FromClaimVersion = fact.ClaimVersion
 	request.FromMailboxVersion = fact.Mailbox.Version
 	native := directTransferPG43Native(t, p, request, policy, active)
@@ -336,7 +350,7 @@ func directTransferPG43Prepare(t *testing.T, ctx context.Context, s Store, a Set
 		t.Fatal("withdrawal changed the original authority")
 	}
 	var consent int64
-	if err = s.DB.QueryRowContext(ctx, `SELECT consent_epoch FROM mail.address_transfer_operation WHERE id=$1`, review.OperationID).Scan(&consent); err != nil || p.Epoch != consent+1 {
+	if err = s.DB.QueryRowContext(ctx, `SELECT consent_epoch FROM mail.address_transfer_operation WHERE id=$1`, review.OperationID).Scan(&consent); err != nil || p.Epoch < consent+2 {
 		t.Fatal("original consent epoch was rewritten", err)
 	}
 	proof, err := s.RecordAddressWithdrawal(ctx, request, verified)

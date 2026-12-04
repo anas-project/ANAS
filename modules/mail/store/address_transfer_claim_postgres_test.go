@@ -175,7 +175,7 @@ func TestPostgreSQLAddressTransferClaimRemovalCarriesConsent(t *testing.T) {
 				x.record()
 			}
 			var consent int64
-			if err := db.QueryRowContext(ctx, `SELECT consent_epoch FROM mail.address_transfer_operation WHERE id=$1`, x.view.ID).Scan(&consent); err != nil || p.Epoch != consent+2 {
+			if err := db.QueryRowContext(ctx, `SELECT consent_epoch FROM mail.address_transfer_operation WHERE id=$1`, x.view.ID).Scan(&consent); err != nil || p.Epoch < consent+2 {
 				t.Fatal("original consent changed or epoch not advanced twice", consent, p.Epoch, err)
 			}
 			// Old receiving evidence names the previous projection and is not reused.
@@ -224,7 +224,7 @@ func TestPostgreSQLAddressTransferClaimRemovalCarriesConsent(t *testing.T) {
 			x.refused(ErrTransferChanged)
 		})
 	}
-	t.Run("another-epoch-with-the-same-resource", func(t *testing.T) {
+	t.Run("another-epoch-with-the-same-resource-admitted", func(t *testing.T) {
 		x := start(t)
 		x.record()
 		x.apply(x.stage(x.removed()))
@@ -232,8 +232,13 @@ func TestPostgreSQLAddressTransferClaimRemovalCarriesConsent(t *testing.T) {
 			t.Fatal(err)
 		}
 		x.refused(ErrTransferChanged)
+		// Re-confirming the same removed resource advances the epoch again;
+		// the exact applied projection, not the epoch count, is the authority.
 		x.apply(x.stage(x.removed()))
-		x.refused(ErrTransferChanged)
+		x.bind()
+		if _, err := x.begin("create"); err != nil {
+			t.Fatal("re-confirmed identical projection refused", err)
+		}
 	})
 	t.Run("withheld-mailbox", func(t *testing.T) {
 		x := start(t)

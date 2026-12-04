@@ -9313,3 +9313,15 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
 **待确认的非阻塞问题。** 对不可移交地址的拒绝状态码不一致：Portal 为已存在人员名准备账号返回 `503 observation_unavailable`，Mail 审阅无效准备返回 `503 transfer-not-confirmed`，地址接口对已占用地址返回 200 且正文 `directory: conflict`。均未释放地址，但 503 易被理解为可重试的临时故障。
 
 下一步：提交后由运行器从新提交重建基线并正式运行扩展版 T-123，通过后更新 R-068。
+
+## T123-EXTENDED-FORMAL-20261204-R1
+
+2026-12-04 从提交 `8a49443f`（扩展 T-123 与 record-proof 撤权等待）正式运行。
+
+- **运行器修复。** 基线两次在 `apt-get update` 超时 900 秒（`20261204T053635Z-baseline-llng-8a49443f06`、`20261204T055242Z-baseline-llng-8a49443f06`）：Debian 云镜像把源地址放在 `/etc/apt/mirrors/*.list`，原替换只改 `sources.list*`，从未切到 TUNA。`fe8637a8` 补上该目录。
+- **基线 `20261204T061043Z-baseline-llng-fe8637a81c` 通过**，证据 SHA-256 `d04041d9283c395f6d0916944d43f372220afb78785a0957ff2cc067f827985a`。
+- **正式 T-123 不稳定，R-068 仍未通过。** 6 次正式运行 5 次 15 项全 PASS（例：`20261204T062506Z-transfer-llng-fe8637a81c`，SHA-256 `660b0ec8eadad0f9a1f98fcf6aa51addf393427aba1650ad99da0424a17986c2`）；首次 `20261204T062134Z-transfer-llng-fe8637a81c`（SHA-256 `d2ae199d302848b52b2d987e8306326a25731403145400154d59d63c7c4622cf`）在 `observe-replacement` 得到 `503 transfer-not-confirmed`。
+- **诊断试运行复现另一失败。** 保留 VM `20261204T064726Z-transfer-llng-fe8637a81c`（试运行副本强制保留，证据在 nans `~/trial/evidence/`）中换入带诊断日志的临时二进制循环运行，第 3 轮 `record-proof` 得到 `409 transfer-changed`。数据库读回：`consent_epoch=2`，旧箱投影与 mailbox `authorization_epoch=4`，withdraw 效果 `observed`，无 record-proof 效果或证明行，撤权任务 14:59:16 已完成（早于 14:59:33 的请求）。`transferProjectionAuthority` 只接受 `projected-consent == 1`，故此后 record-proof 永久拒绝，移交停在 `withdrawn`。
+- **判断。** withdraw 后只发生一次 DMS reload，但 epoch 增加两次。最可能是对账器先看到目录两阶段写入的中间状态（地址 pending，`StageMailbox` +1、不下发 DMS），再看到最终状态（再 +1）。这是时序相关的产品缺陷，违反 R-068 的可恢复要求。`observe-replacement` 的 503 未取得诊断日志，推测同属对账中间态，未证实。
+
+下一步：等待用户确认修复方案（见回复）。

@@ -464,7 +464,7 @@ func transferClaimAuthority(ctx context.Context, tx *sql.Tx, v AddressTransferMa
 	}
 	var observed transferClaimObservation
 	if json.Unmarshal(raw, &observed) != nil || observed.Result == nil || *observed.Result != *v.Proof ||
-		observed.Consent != consent || observed.Epoch < consent || p.Epoch != observed.Epoch+1 {
+		observed.Consent != consent || observed.Epoch < consent || p.Epoch <= observed.Epoch {
 		return ErrTransferChanged
 	}
 	expected, ok := transferClaimRemoved(*v.Proof, observed.Before)
@@ -508,7 +508,11 @@ func transferProjectionAuthority(ctx context.Context, tx *sql.Tx, v AddressTrans
 	if consent == projected {
 		return nil
 	}
-	if step == "default" || step == "withdraw" || consent < 1 || projected-consent != 1 {
+	// The effect may advance the epoch more than once: the reconciler can stage
+	// a directory write's pending state, or re-confirm a lost DMS readback.
+	// Every advance already closed old grants; the exact applied projection
+	// checked below is the authority.
+	if step == "default" || step == "withdraw" || consent < 1 || projected <= consent {
 		return ErrTransferChanged
 	}
 	var effectID string
