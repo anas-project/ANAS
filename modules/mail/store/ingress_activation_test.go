@@ -313,6 +313,20 @@ func TestIngressActivationPublicSMTPIsOnlyAcceptanceAndNeverReplayProof(t *testi
 			t.Fatal("actual bounded negative cannot be retained", state)
 		}
 	}
+	// Recipient retries during rule propagation may span the wait plus one
+	// exchange, never more.
+	long := d
+	for _, tc := range []struct {
+		span  time.Duration
+		valid bool
+	}{{InboundPublicRecipientWait + InboundPublicSMTPTimeout, true}, {InboundPublicRecipientWait + InboundPublicSMTPTimeout + 2*time.Second, false}} {
+		long.StartedAt = now.Add(-tc.span)
+		r := good
+		r.StartedAt, r.FinishedAt = long.StartedAt, now
+		if validPublicSMTP(long, r) != tc.valid {
+			t.Fatal("recipient wait bound not enforced", tc.span)
+		}
+	}
 	if IngressActivationActionBudget("prepare") != 120*time.Second || IngressActivationActionBudget("public-send") != 300*time.Second || IngressActivationActionBudget("activate") != 180*time.Second || SetupVerificationLeaseDuration != time.Minute || SetupVerificationChecksLeaseDuration != 2*time.Minute {
 		t.Fatal("existing/new lease boundaries changed")
 	}

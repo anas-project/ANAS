@@ -9442,4 +9442,11 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
   - **zone 字段白名单过时：** Cloudflare 的 zone 对象新增 `vanity_name_servers_ips`，严格字段白名单把整次读取判为未确认。已加入该字段。
 - 两项回归（T-126 的 commit 路径断言、T-119 的 zone 字段用例）在去掉修复时失败，修复后通过。
 
-下一步：提交以上修复后在 nans 正式重跑 T-124，按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。
+### SOURCE-ENABLE-20261205-R5（`9af2ea76`，失败）
+
+- 基线 `20261204T232031Z-baseline-llng-9af2ea769f` 通过（sha256 `553adc9c…`）。T-124 运行 `20261204T233107Z-source-enable-llng-9af2ea769f`（sha256 `254f2d4b…`）通过 public-rule 及之前所有步骤；public-send 返回 409 `source-verification-unconfirmed`，云端清理读回无残留。
+- 数据库记录为 `rejected / public-smtp-rejected`，阶段 recipient、SMTP 550。手工探测确认 Cloudflare MX 对未生效地址回复 “550 5.1.1 Address does not exist”。
+- 传播探测（nans，临时 drop 规则，结束后删除、读回 0 条）：新建精确规则在 2.6–41.0 s 仍为 550，48.8 s 起返回 250。Mail 在规则写入后数秒内单次发送，因此必然被拒。这是产品缺陷，真实用户同样会遇到。
+- 修复：RCPT 阶段被拒时（DATA 前，未投递）在 120 s 内每 10 s 重连重试；每次交换仍限 30 s，并为后续观察保留至少 1 分钟步骤许可；其他失败和 DATA 之后的结果不重试。存储层的结果时长上限相应放宽到 120 + 30 s。T-119 新增传播重试用例，去掉修复时失败。
+
+下一步：提交后在 nans 正式重跑 T-124，按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。

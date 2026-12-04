@@ -12,6 +12,10 @@ import (
 
 const InboundPublicSMTPTimeout = 30 * time.Second
 
+// InboundPublicRecipientWait bounds how long public-send keeps retrying a
+// recipient refusal while a new provider rule propagates to the MX.
+const InboundPublicRecipientWait = 120 * time.Second
+
 type SetupVerificationPublicDispatch struct {
 	Claim             SetupVerificationInboundClaim `json:"-"`
 	Scope             sourceproof.Scope             `json:"-"`
@@ -37,7 +41,7 @@ func ValidSetupVerificationPublicDispatch(d SetupVerificationPublicDispatch, now
 	return d.Claim.Action == "public-send" && d.Claim.Mode == InboundAutomaticPublic && d.Scope.Validate() == nil && d.Peer.Validate() == nil && d.Scope.SourceID == d.Claim.SourceID && d.Scope.Generation == d.Claim.Generation && d.Scope.Address == d.Claim.Target.Address && d.Sender == d.Recipient && d.Recipient == d.Scope.Address && verificationAddress(d.Sender) && len(d.Raw) > 0 && len(d.Raw) <= 4096 && !d.StartedAt.IsZero() && !d.StartedAt.After(now) && now.Sub(d.StartedAt) <= 5*time.Second && now.Before(d.Claim.Host.LeaseUntil)
 }
 func validPublicSMTP(d SetupVerificationPublicDispatch, r SetupVerificationPublicSMTPResult) bool {
-	if r.StartedAt.Before(d.StartedAt) || r.FinishedAt.Before(r.StartedAt) || r.FinishedAt.After(time.Now().UTC().Add(time.Second)) || r.StartedAt.After(d.Claim.Host.LeaseUntil) || r.FinishedAt.Sub(r.StartedAt) > InboundPublicSMTPTimeout+time.Second || r.Bytes < 0 || r.Bytes > int64(len(d.Raw)) {
+	if r.StartedAt.Before(d.StartedAt) || r.FinishedAt.Before(r.StartedAt) || r.FinishedAt.After(time.Now().UTC().Add(time.Second)) || r.StartedAt.After(d.Claim.Host.LeaseUntil) || r.FinishedAt.Sub(r.StartedAt) > InboundPublicRecipientWait+InboundPublicSMTPTimeout+time.Second || r.Bytes < 0 || r.Bytes > int64(len(d.Raw)) {
 		return false
 	}
 	switch r.Stage {

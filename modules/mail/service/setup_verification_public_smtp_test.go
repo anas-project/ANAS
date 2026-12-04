@@ -138,3 +138,87 @@ func TestIngressActivationPublicSMTPNoProxyNoPrivateTrustOrReplay(t *testing.T) 
 		}
 	}
 }
+
+// A new provider rule reaches the MX after a delay; until then the MX refuses
+// the recipient before DATA. Only that refusal reconnects, within the bound.
+func TestIngressActivationPublicSMTPRecipientWaitsForRulePropagation(t *testing.T) {
+	for _, tc := range []struct {
+		name               string
+		refusals, mailCode int
+		lease              time.Duration
+		dials              int
+		state              string
+	}{
+		{"propagates", 2, 0, 5 * time.Minute, 3, "accepted"},
+		{"sender-refused", 0, 550, 5 * time.Minute, 1, "rejected"},
+		{"lease-too-short", 2, 0, time.Minute, 1, "rejected"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			d := publicSMTPTestDispatch()
+			d.Claim.Host.LeaseUntil = d.StartedAt.Add(tc.lease)
+			a, e := newPublicSMTPAttempt(d, d.StartedAt)
+			if e != nil {
+				t.Fatal(e)
+			}
+			cert, roots := canarySMTPCertificate(t, d.Peer.Host)
+			client, _ := newPublicSMTPClient("mail.example.com")
+			client.roots, client.recipientPause = roots, time.Millisecond
+			dials, data := 0, 0
+			client.dial = func(context.Context, string, string) (net.Conn, error) {
+				dials++
+				refuse := dials <= tc.refusals
+				left, right := net.Pipe()
+				go func() {
+					defer right.Close()
+					_ = right.SetDeadline(time.Now().Add(5 * time.Second))
+					fmt.Fprint(right, "220 controlled\r\n")
+					r := bufio.NewReader(right)
+					r.ReadString('\n')
+					fmt.Fprint(right, "250-controlled\r\n250 STARTTLS\r\n")
+					r.ReadString('\n')
+					fmt.Fprint(right, "220 proceed\r\n")
+					s := tls.Server(right, &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12})
+					if s.Handshake() != nil {
+						return
+					}
+					text := textproto.NewConn(s)
+					for {
+						line, e := text.ReadLine()
+						if e != nil {
+							return
+						}
+						switch {
+						case strings.HasPrefix(line, "EHLO"):
+							text.PrintfLine("250 controlled")
+						case strings.HasPrefix(line, "MAIL"):
+							if tc.mailCode != 0 {
+								text.PrintfLine("%d refused", tc.mailCode)
+							} else {
+								text.PrintfLine("250 ok")
+							}
+						case strings.HasPrefix(line, "RCPT"):
+							if refuse {
+								text.PrintfLine("550 5.1.1 Address does not exist")
+							} else {
+								text.PrintfLine("250 ok")
+							}
+						case line == "DATA":
+							data++
+							text.PrintfLine("354 go")
+							text.ReadDotLines()
+							text.PrintfLine("250 queued")
+						default:
+							text.PrintfLine("221 bye")
+							return
+						}
+					}
+				}()
+				return publicSMTPTestConn{Conn: left, remote: &net.TCPAddr{IP: net.ParseIP("8.8.8.8"), Port: 25}}, nil
+			}
+			got := client.submit(t.Context(), a)
+			if got.State != tc.state || dials != tc.dials || data > 1 || (tc.state == "accepted") != (data == 1) {
+				t.Fatal("wrong recipient retry", got.State, got.Stage, dials, data)
+			}
+		})
+	}
+}

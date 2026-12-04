@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"github.com/anas-project/ANAS/modules/mail/sourceproof"
 	"github.com/anas-project/ANAS/modules/mail/store"
@@ -18,6 +19,9 @@ import (
 type publicSMTPClient struct {
 	hello string
 	dial  func(context.Context, string, string) (net.Conn, error)
+	// Tests only: production keeps nil roots (system trust) and the default pause.
+	roots          *x509.CertPool
+	recipientPause time.Duration
 }
 type publicSMTPAttempt struct {
 	used     atomic.Bool
@@ -60,8 +64,12 @@ func actualPublicPeer(connection net.Conn, want sourceproof.PublicPeer) bool {
 
 // Only the pre-observed public MX numeric address is dialed. There is no DNS
 // resolution at connect, proxy, alternate MX, second recipient, AUTH, lab root,
-// insecure TLS, retry or fallback to cleartext. The complete exchange+close is
-// one30s bound clamped to the original durable dispatch permission.
+// insecure TLS or fallback to cleartext. Each exchange+close is one 30s bound.
+// A freshly written provider rule can take about a minute to reach the MX, so
+// a recipient refusal (before DATA, nothing submitted) reconnects after a pause
+// within InboundPublicRecipientWait; every other outcome ends the attempt. A
+// retry also leaves a minute of the dispatch permission for the observation
+// that follows acceptance.
 func (c *publicSMTPClient) submit(ctx context.Context, a *publicSMTPAttempt) (out store.SetupVerificationPublicSMTPResult) {
 	out = store.SetupVerificationPublicSMTPResult{State: "not-submitted", Reason: "canary-input-invalid", Stage: "validation", StartedAt: time.Now().UTC()}
 	defer func() { out.FinishedAt = time.Now().UTC() }()
@@ -76,7 +84,27 @@ func (c *publicSMTPClient) submit(ctx context.Context, a *publicSMTPAttempt) (ou
 	if c == nil || c.dial == nil || !sourceproof.PublicHostname(c.hello) || !store.ValidSetupVerificationPublicDispatch(d, out.StartedAt) {
 		return out
 	}
-	until := out.StartedAt.Add(store.InboundPublicSMTPTimeout)
+	last := out.StartedAt.Add(store.InboundPublicRecipientWait)
+	for {
+		result := c.exchange(ctx, d, out)
+		pause := c.recipientPause
+		if pause <= 0 {
+			pause = 10 * time.Second
+		}
+		next := time.Now().Add(pause)
+		if result.State != "rejected" || result.Stage != "recipient" || next.After(last) || !next.Add(store.InboundPublicSMTPTimeout + time.Minute).Before(d.Claim.Host.LeaseUntil) {
+			return result
+		}
+		select {
+		case <-ctx.Done():
+			return result
+		case <-time.After(pause):
+		}
+	}
+}
+
+func (c *publicSMTPClient) exchange(ctx context.Context, d store.SetupVerificationPublicDispatch, out store.SetupVerificationPublicSMTPResult) store.SetupVerificationPublicSMTPResult {
+	until := time.Now().Add(store.InboundPublicSMTPTimeout)
 	if d.Claim.Host.LeaseUntil.Before(until) {
 		until = d.Claim.Host.LeaseUntil
 	}
@@ -111,9 +139,9 @@ func (c *publicSMTPClient) submit(ctx context.Context, a *publicSMTPAttempt) (ou
 	if available, _ := client.Extension("STARTTLS"); !available {
 		return publicSMTPFailure(out, store.ErrIngressChanged, "public-tls-unverified", false)
 	}
-	// nil RootCAs is intentional system trust, separate from all managed private
+	// nil roots is intentional system trust, separate from all managed private
 	// source/DMS trust. ServerName is the same actually observed MX hostname.
-	secure := &tls.Config{MinVersion: tls.VersionTLS12, ServerName: d.Peer.Host}
+	secure := &tls.Config{MinVersion: tls.VersionTLS12, ServerName: d.Peer.Host, RootCAs: c.roots}
 	if e = client.StartTLS(secure); e != nil {
 		return publicSMTPFailure(out, e, "public-tls-unverified", false)
 	}
