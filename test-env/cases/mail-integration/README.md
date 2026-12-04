@@ -132,6 +132,9 @@
 | `MAILMOD-T-119` | contract | `MAILMOD-R-065`、`MAILMOD-R-070` | internal/api/httpapi/service_mail_publication_test.go<br>internal/runner/mail_publication_binding_test.go<br>internal/runner/mail_verification_public_ingress_drift_test.go<br>cmd/anasd/mail_publication_test.go<br>modules/mail/cloudflare/worker-origin.test.mjs<br>modules/mail/cloudrelay/source_origin_test.go<br>modules/mail/ingress/activation_bounds_test.go<br>modules/mail/ingress/activation_steps_test.go<br>modules/mail/ingress/public_dns_expiry_test.go<br>modules/mail/ingress/public_dns_test.go<br>modules/mail/ingress/public_observation_test.go<br>modules/mail/ingress/public_provider_subdomain_mx_test.go<br>modules/mail/ingress/public_worker_metadata_test.go<br>modules/mail/ingress/source_origin_test.go<br>modules/mail/service/ingress_event_publication_test.go<br>modules/mail/service/setup_ingress_pages_integration_test.go<br>modules/mail/service/setup_publication_host_test.go<br>modules/mail/service/setup_verification_inbound_cancel_budget_test.go<br>modules/mail/service/setup_verification_inbound_test.go<br>modules/mail/service/setup_verification_public_smtp_test.go<br>modules/mail/sourceproof/origin_test.go<br>modules/mail/store/ingress_activation_clock_postgres_test.go<br>modules/mail/store/ingress_activation_clock_test.go<br>modules/mail/store/ingress_activation_postgres_test.go<br>modules/mail/store/ingress_activation_test.go<br>modules/mail/store/ingress_activation_view_test.go<br>modules/mail/store/ingress_forward_target_order_postgres_test.go<br>modules/mail/store/ingress_forward_target_order_test.go<br>test-env/playwright/mail-verification-inbound-ui.test.mjs<br>modules/mail/store/setup_receiver_postgres_test.go<br>internal/api/httpapi/service_mail_direct_publication_test.go<br>internal/runner/mail_direct_publication_test.go<br>internal/runner/mail_direct_snapshot_test.go |
 | `MAILMOD-T-120` | contract | `MAILMOD-R-062` | modules/mail/service/ingress_switch_http_test.go<br>modules/mail/service/ingress_switch_readback_test.go<br>modules/mail/service/ingress_switch_runtime_test.go<br>modules/mail/service/setup_ingress_pages_integration_test.go<br>modules/mail/store/ingress_switch_contract_test.go<br>modules/mail/store/ingress_switch_existing_test.go<br>modules/mail/store/ingress_switch_locks_test.go<br>modules/mail/store/ingress_switch_observation_test.go<br>test-env/playwright/mail-ingress-switch-ui.test.mjs<br>modules/mail/service/ingress_switch_normal_test.go<br>modules/mail/store/ingress_switch_postgres_test.go |
 | `MAILMOD-T-122` | e2e | `MAILMOD-R-065`、`MAILMOD-R-070` | test-env/playwright/mail-verification-checks-actual-observe.mjs<br>test-env/scripts/mail-outbound-browser-tools.py<br>test-env/scripts/mail-verification-checks-browser-handoff.py<br>test-env/scripts/mail-verification-checks-core-adapter.py<br>test-env/scripts/server-mail-verification-checks-e2e.py<br>test-env/scripts/server-mail-verification-checks-owner.py<br>test-env/fixtures/mail-verification-checks/close_runtime.py<br>test-env/playwright/mail-verification-checks-capture-contract.test.mjs<br>test-env/playwright/mail-verification-checks-observer-contract.test.mjs<br>test-env/scripts/mail-verification-checks-owner-contract-test.py<br>test-env/scripts/mail-verification-checks-runner-contract-test.py<br>test-env/scripts/mail-verification-checks-prestop-contract-test.py<br>test-env/scripts/mail-verification-checks-timestamp-contract-test.py |
+| `MAILMOD-T-124` | e2e | `MAILMOD-R-065`、`MAILMOD-R-070`、`MAILMOD-R-077` | test-env/scripts/mail-acceptance/guest/source_enable.py<br>test-env/scripts/mail-acceptance/groups.py |
+| `MAILMOD-T-125` | unit | `MAILMOD-R-077` | modules/mail/dms/native_switch_test.go |
+| `MAILMOD-T-126` | unit | `MAILMOD-R-065` | modules/mail/cloudflare/installer/public_ingress_handoff_test.go |
 
 ## `MAILMOD-T-001` 真实门户登录、IAM 会话自动复用与 Roundcube 交接
 
@@ -376,7 +379,7 @@ python3 test-env/scripts/run-mail-revocation-fault-e2e.py 38 44
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-063`、`MAILMOD-R-064`、`MAILMOD-R-065`、`MAILMOD-R-066`、`MAILMOD-R-054`、`MAILMOD-R-070`、`MAILMOD-R-076`
 - 需求复核摘要：`sha256:fa9068d18a09b57d3d6770d5cecbe549bd54306cc9214d5381e99d4d1b9e0f66`
-- 实现复核摘要：`sha256:abd7da687ca2ffb028d64f0483e6b5b7fa750031cf3425929a017334beeb10f6`
+- 实现复核摘要：`sha256:c6cd35c7e090fbdadc6ffe10b6ba6972eda41834a530d32a1a05bb655552e7b4`
 - Fixture：正式隔离Core/IAM/AD/Go/PostgreSQL/DMS/Roundcube；六步向导、实际草稿与分层只读核验子集，完整云部署、配置绑定端到端验证和最终启用另按配套计划验收
 - 目标能力：`browser`、`ssh`、`oidc`、`ldaps`、`private-docker`、`https`
 - Oracle 来源：`ui`、`network`、`api`、`database`
@@ -1207,7 +1210,7 @@ go test -race ./modules/mail/dms/...
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-069`、`MAILMOD-R-038`、`MAILMOD-R-047`
 - 需求复核摘要：`sha256:22e787e02888d69a86e169e42268dbb151d1ea5c79348180e494cf1e67ce081e`
-- 实现复核摘要：`sha256:fb03b2d258a3c7d391bded537cd07dbfcf9fadaed04c4c904bae416cf500345a`
+- 实现复核摘要：`sha256:30bad5f28750c878e3a101131b33a1d79edbe145dfd134f14ccb7fcb03498aed`
 - Fixture：受控浏览器和固定 DMS/Postfix，使用独立 Docker daemon、合成 SMTP 服务器与合成 DNS/域名；不连接业务队列
 - 目标能力：`ssh`、`private-docker`、`tls`、`smtp`、`postgres`
 - Oracle 来源：`runtime`、`network`、`database`
@@ -1327,7 +1330,7 @@ go test ./modules/mail/service -run TestMailboxPageRequiresCurrentPersonnelAndRe
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-070`、`MAILMOD-R-071`
 - 需求复核摘要：`sha256:9a1c49e16d9b83e7e7088af47f7790f44e9ed8bee82926e7f4a55be2512fc55d`
-- 实现复核摘要：`sha256:20b196839ae1375f667c3e2a24da56b2c7efe380ca8298a3672ad24e9a855518`
+- 实现复核摘要：`sha256:50dd97635c0336a9c5cac6cbcb578721c802f5b27ae824258226d6615de205bc`
 - Fixture：受控管理员及用户页面与独立 DMS/Postfix，使用合成邮箱和专用 Docker daemon
 - 目标能力：`browser`、`private-docker`、`tls`
 - Oracle 来源：`runtime`、`api`、`ui`
@@ -1381,7 +1384,7 @@ go test ./modules/mail/dms -run TestOutboundStatus
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-073`
 - 需求复核摘要：`sha256:62c831cb00a33b8d26c61126c09ca2b55016dcd891393760176a75e2b637ca12`
-- 实现复核摘要：`sha256:08192a13c4c667c3408bad47caae6fbc0b99e195c218a474d3682df7570565e1`
+- 实现复核摘要：`sha256:23ee5d95a6b7aebc14b044cf22758bc5b0eb809097962fc1451a107f1a7976bc`
 - Fixture：受控管理员页面和合成草稿，公网监听与 DNS 不发生变更
 - 目标能力：`browser`
 - Oracle 来源：`api`、`ui`
@@ -1848,7 +1851,7 @@ go test -race ./modules/mail/cloudflare/installer
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-072`
 - 需求复核摘要：`sha256:33ffb2ebebd7d7ea598378773afbd646c1eb4c755f281dbea90dcc17bff912aa`
-- 实现复核摘要：`sha256:780b89e2f961d94e546a802111f579bd153d979d80f378c55a3a0820b9217155`
+- 实现复核摘要：`sha256:e1cca2943a2bb1e1fb7947be215ffd61cca16a8a6cac4872d01c70dd52494232`
 - Fixture：明确授权的 Cloudflare 测试账号、私有日志及随机 Worker/R2 空桶
 - 目标能力：`network`、`cloudflare`、`filesystem`
 - Oracle 来源：`network`、`api`、`filesystem`
@@ -1899,7 +1902,7 @@ go test -run TestCloudflareReservationReal ./modules/mail/cloudflare/installer
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-072`
 - 需求复核摘要：`sha256:33ffb2ebebd7d7ea598378773afbd646c1eb4c755f281dbea90dcc17bff912aa`
-- 实现复核摘要：`sha256:e9272ecc39d691b52804aba4c2602a418f9fba2c71ba69f45acf938eaa91c0b0`
+- 实现复核摘要：`sha256:7d8cb0c2e0e0e7ebd160c760ba9526b96918d58b01a6b3d5a82513049acafb64`
 - Fixture：授权 Cloudflare 测试账号、随机 Worker/R2 与只供测试清理使用的独立见证
 - 目标能力：`network`、`cloudflare`、`filesystem`
 - Oracle 来源：`network`、`api`、`filesystem`
@@ -2001,7 +2004,7 @@ go test -race ./modules/mail/cloudflare/installer
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-072`
 - 需求复核摘要：`sha256:33ffb2ebebd7d7ea598378773afbd646c1eb4c755f281dbea90dcc17bff912aa`
-- 实现复核摘要：`sha256:03191d376ebf09d9be7a11ae41693027f73bbb96fdcc62210f630976ba676ca6`
+- 实现复核摘要：`sha256:025aa199af47dd6d0238b59cbfb0f0fba4aae80626fb16e66d6bbf4171b05615`
 - Fixture：授权测试账号、随机 Worker/R2 空桶、虚构收件域和合成源凭据
 - 目标能力：`network`、`cloudflare`、`filesystem`
 - Oracle 来源：`network`、`api`、`filesystem`
@@ -2055,7 +2058,7 @@ go test -run TestCloudflareVersionReal ./modules/mail/cloudflare/installer
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-072`
 - 需求复核摘要：`sha256:33ffb2ebebd7d7ea598378773afbd646c1eb4c755f281dbea90dcc17bff912aa`
-- 实现复核摘要：`sha256:5fa2948085393469720af3620ef17bc6b817c0160381da09289983f3cccd99db`
+- 实现复核摘要：`sha256:9582ab4959b0ec216fa3341d45ec9ed7570cde32fe8c06466fd3e15f1303b8c5`
 - Fixture：授权 Cloudflare 测试账号、随机 Worker/R2 空桶及仅测试使用的版本见证
 - 目标能力：`network`、`cloudflare`、`filesystem`
 - Oracle 来源：`network`、`api`、`filesystem`
@@ -2207,7 +2210,7 @@ go test -race ./modules/mail/cloudflare/installer
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-072`
 - 需求复核摘要：`sha256:33ffb2ebebd7d7ea598378773afbd646c1eb4c755f281dbea90dcc17bff912aa`
-- 实现复核摘要：`sha256:535dae9fa952ae01248698ca5f6d1912b383363f0c43640abcc18e4aeb5e2d1e`
+- 实现复核摘要：`sha256:483cad5155a6f0e39b0567c6e501509656364496da10557cbb2043c330296fa5`
 - Fixture：授权 Cloudflare 测试账号、随机 Worker/R2 空桶和私有操作日志
 - 目标能力：`network`、`cloudflare`、`filesystem`
 - Oracle 来源：`network`、`api`、`filesystem`
@@ -2258,7 +2261,7 @@ go test -run TestCloudflareScheduleReal ./modules/mail/cloudflare/installer
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-070`、`MAILMOD-R-073`、`MAILMOD-R-076`、`MAILMOD-R-050`
 - 需求复核摘要：`sha256:97a94d5c18768c8cd33224050d9082c59e253e3c97a5b01cb23cff5dd254683f`
-- 实现复核摘要：`sha256:c1970e34e36398aa03c38d0c626422a611e1a12b25fd588883e5b7984f154a20`
+- 实现复核摘要：`sha256:a5a0f027d6d154d50b20eeadee2e185705eaee1634d7aff4731b0dbc67a6c595`
 - Fixture：受控身份目录、DNS 和 SMTP 响应与隔离浏览器；另有显式启用的 finance 测试域 DNS 和已授权 OSA 的 SMTP 观察
 - 目标能力：`filesystem`、`browser`、`network`
 - Oracle 来源：`api`
@@ -2321,7 +2324,7 @@ node test-env/playwright/mail-setup-ui.test.mjs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-075`
 - 需求复核摘要：`sha256:876e6784a8bbc02a14ad7204da054fbcb6741f159a153909b04b57d3be06d9f9`
-- 实现复核摘要：`sha256:e63ead09bc86e251c04fe7014780482a21d4e71f33fb234620112f5ef994b3bc`
+- 实现复核摘要：`sha256:1fe157ed58960d300e7b2f1d3e0c474f5e374ba1e88591d5ad216ab110a33e1a`
 - Fixture：受控门户草稿与八语言浏览器
 - 目标能力：`filesystem`、`browser`
 - Oracle 来源：`api`
@@ -2424,7 +2427,7 @@ go test ./modules/mail/cloudrelay
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-072`、`MAILMOD-R-046`
 - 需求复核摘要：`sha256:3359bbe8d7d6dd0c5271918e59c1f5f971860598629e9d6bfdd197aa21606a60`
-- 实现复核摘要：`sha256:1fd432276b192f9c98036f08ae133d47df4e93d2546f94a59b41638e6185cb29`
+- 实现复核摘要：`sha256:5e7fcfa8bea04f4dbbb66f6ba0f9c3f54a211b21ca82ff7df804a5843ed47c78`
 - Fixture：受控 Cloudflare 客户端与私有操作日志
 - 目标能力：`filesystem`
 - Oracle 来源：`api`
@@ -2473,7 +2476,7 @@ go test ./modules/mail/cloudflare/installer
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-072`、`MAILMOD-R-046`
 - 需求复核摘要：`sha256:3359bbe8d7d6dd0c5271918e59c1f5f971860598629e9d6bfdd197aa21606a60`
-- 实现复核摘要：`sha256:2fc5e2a2b3fad07eac40e3d45c5e0f8643bb9f61c7d41e60c43309ddc496bddc`
+- 实现复核摘要：`sha256:999bd5644e8c41ee22252e387ae6f8989ca46f642eb9ba7e94d5181e2b8f4365`
 - Fixture：随机隔离 Worker/R2，授权私有账号和代理
 - 目标能力：`filesystem`、`network`、`cloudflare`
 - Oracle 来源：`api`
@@ -2525,7 +2528,7 @@ go test -run TestCloudflareEndpointReal ./modules/mail/cloudflare/installer
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-072`、`MAILMOD-R-046`
 - 需求复核摘要：`sha256:3359bbe8d7d6dd0c5271918e59c1f5f971860598629e9d6bfdd197aa21606a60`
-- 实现复核摘要：`sha256:f2419a23a75f613d56eab40821f5bd79e974cb37df89844d9c24c4e4e175dbe7`
+- 实现复核摘要：`sha256:5c3174ac12ea6d840d065a51b0e4925a4689e30d9ef30e13fe64e288f84a6a09`
 - Fixture：受控资源、定时和入口客户端
 - 目标能力：`filesystem`
 - Oracle 来源：`api`
@@ -2599,7 +2602,7 @@ go test ./modules/mail/cloudflare/installer
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-072`、`MAILMOD-R-046`
 - 需求复核摘要：`sha256:3359bbe8d7d6dd0c5271918e59c1f5f971860598629e9d6bfdd197aa21606a60`
-- 实现复核摘要：`sha256:e0573ffa2185b7ba1be1377d76516609af339798a3807e14116cc386dca57ec1`
+- 实现复核摘要：`sha256:4cbbd3c003777b7f8185cee41aeaeb6cf17218ac5f3122382be2de55556fa085`
 - Fixture：随机隔离 Worker/R2 和明确授权凭据
 - 目标能力：`filesystem`、`network`、`cloudflare`
 - Oracle 来源：`api`
@@ -2653,7 +2656,7 @@ go test -run TestCloudflareEndpointReal ./modules/mail/cloudflare/installer
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-046`、`MAILMOD-R-070`、`MAILMOD-R-072`
 - 需求复核摘要：`sha256:d324f9f6aecaa07b34c8ef1060561b2af8058078799e5a948470bc10ebb7d822`
-- 实现复核摘要：`sha256:937d229d50e17f90b67bfef378f1741a88b7fc128e439c0987b1c26d41eda3c3`
+- 实现复核摘要：`sha256:88a56f53b15a9c2b42641681c8f8075b459a0f71ddcb584410e632a77953492d`
 - Fixture：已授权测试域的受限只读/规则凭据
 - 目标能力：`filesystem`、`network`、`cloudflare`
 - Oracle 来源：`api`
@@ -3423,7 +3426,7 @@ go test -race -run '^TestRelayInstall' ./modules/mail/cloudflare/installer
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-046`、`MAILMOD-R-048`、`MAILMOD-R-062`、`MAILMOD-R-072`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:ee969a5ce53ac46d45cdf1fae8bf8c8f918dc430e5dc504f2365651c204114da`
-- 实现复核摘要：`sha256:62f54ea98b7c2ac6f1bc0f3a83bbd504b9435c403b8b3ecb7583daae67e3995d`
+- 实现复核摘要：`sha256:dbe558e269b35fa67dfa8b23704b1a449a58fad8d079fa64bfe5b464a90601bc`
 - Fixture：合成凭据、受控 TLS 来源、管理员会话和隔离工作区
 - 目标能力：`filesystem`、`https`
 - Oracle 来源：`filesystem`、`api`
@@ -4154,7 +4157,7 @@ go test -race -run '^TestMailVPS' ./internal/api/httpapi ./cmd/anasd
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-072`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:6b5aa12519479d68b368a59cc71934d417185eb093f3e5ceb24216321d8cdc5a`
-- 实现复核摘要：`sha256:8a7a989111069dd3d34191be01dc3707dbbe44a138c6624c014761dabfc87d5d`
+- 实现复核摘要：`sha256:124d8fe09b2d9b0d524e8a6ea4fc5e589669371b3fa5b22c1ea071a8d7ddc570`
 - Fixture：隔离目录与合成凭据、受控授权或浏览器替身
 - 目标能力：`filesystem`、`network`
 - Oracle 来源：`filesystem`、`api`
@@ -4626,7 +4629,7 @@ python3 test-env/scripts/server-mail-dms-runtime-e2e.py
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-046`、`MAILMOD-R-072`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:a72b1d6c7279f1787f5d3c487f53e53a4c84fe9346cc9849c32ec3263203b641`
-- 实现复核摘要：`sha256:d3dcb2bd350415a79ab44177b49cbe82d474bb1dc950b72439622e7edde16b42`
+- 实现复核摘要：`sha256:b0ec0af3b585dd60154bf99c4c71b04abdd2d6e95147f70e0f0648859e747ed0`
 - Fixture：私有目录、真实 Unix 套接字和受控 TLS、服务令牌及工作区
 - 目标能力：`filesystem`、`network`、`https`
 - Oracle 来源：`api`、`filesystem`、`network`
@@ -5961,7 +5964,7 @@ python3 test-env/scripts/server-mail-direct-mx-e2e.py --fixture OWNED_FORMAL_FIX
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-054`、`MAILMOD-R-061`
 - 需求复核摘要：`sha256:2090cca23c0e33146df1be4d56fd9fe13592fa0df24829e98a336ede54c842db`
-- 实现复核摘要：`sha256:e7d2a74a687313872bda9551be701f10b02d31b4320972647267b58b72a346cd`
+- 实现复核摘要：`sha256:795347eebfa65cc0ef1d8c981a57ac051fd74077fb82c5c38a41a56bc16e8c05`
 - Fixture：独立自有 VM 的专用 PostgreSQL 测试数据库、冻结 Linux 测试 ELF、实际 TLS 故障源；受控浏览器另列为界面组件证据
 - 目标能力：`ssh`、`database`、`filesystem`、`https`、`browser`
 - Oracle 来源：`api`、`database`、`network`、`runtime`、`ui`
@@ -6033,7 +6036,7 @@ node test-env/playwright/mail-setup-ui.test.mjs
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-038`、`MAILMOD-R-046`、`MAILMOD-R-064`
 - 需求复核摘要：`sha256:c4b677466f74429d53d407f6e53de9ef3f823519f424128232aaffb70b1d8fd2`
-- 实现复核摘要：`sha256:c0847101e426330cbb752c219f16fd98d40411ed9fdbc5e93fd9572946f3c6d4`
+- 实现复核摘要：`sha256:fc2ad34490141aafc20e7f120dbfa75894f38981293ea9c04304212eb17725b7`
 - Fixture：当前冻结源码；无敏感环境值且Secrets为空的实际Hook请求，以及独立完整部署/恢复请求；真实Core管理API另由T098/T099/T100验收
 - 目标能力：`go`、`filesystem`、`process`
 - Oracle 来源：`runtime`、`filesystem`
@@ -6055,6 +6058,7 @@ node test-env/playwright/mail-setup-ui.test.mjs
 - 对非法路由、来源标识/地址/域/容量等反例保持原公开约束
 - 分别调用完整SMTP/source解析和calculate/render_env/runtime_restore路径；对于需认证的中继或来源，缺失其必需凭据仍失败；直接发送保留不要求上游凭据的规则
 - 结合实际冻结旧Hook的公开合法配置拒绝反例与修复后的相同输入验证边界修复；正常Core/API和后续部署使用原实际E2E断言补证
+- 只读validate同时收到直接收件声明（native_inbound receiving_mode=direct）与云来源时拒绝；同一直接收件声明在无云来源时仍通过
 
 可观察断言：
 
@@ -6068,6 +6072,7 @@ node test-env/playwright/mail-setup-ui.test.mjs
 - 非法公开路由或来源描述仍明确拒绝
 - 需要认证的中继或来源缺少必需Secret时，calculate/render_env/runtime_restore及完整解析仍拒绝
 - 不能在validate使用假的占位密码、读取秘密或更改Core权限来通过测试
+- 直接收件声明与云来源并存时validate拒绝，配置事务不能保存calculate必然拒绝的组合
 
 清理：
 
@@ -6077,13 +6082,13 @@ node test-env/playwright/mail-setup-ui.test.mjs
 执行入口：
 
 ```bash
-go test ./modules/mail/smtpconfig ./modules/mail/ingress ./modules/mail/hook -count=1 -timeout=5m -run '^Test(PublicRoutingValidation|PublicSourceValidation|HookValidateABIRequiresOnlyPublicConfiguration|HookPrivatePhasesStillRequireCompleteManagedInputs)'
+go test ./modules/mail/smtpconfig ./modules/mail/ingress ./modules/mail/hook -count=1 -timeout=5m -run '^Test(PublicRoutingValidation|PublicSourceValidation|HookValidateABIRequiresOnlyPublicConfiguration|HookValidateRejectsDirectDeclarationWithCloudSources|HookPrivatePhasesStillRequireCompleteManagedInputs)'
 ```
 
 有效性验证入口：
 
 ```bash
-go test ./modules/mail/smtpconfig ./modules/mail/ingress ./modules/mail/hook -count=1 -timeout=5m -run '^Test(PublicRoutingValidation|PublicSourceValidation|HookValidateABIRequiresOnlyPublicConfiguration|HookPrivatePhasesStillRequireCompleteManagedInputs)'
+go test ./modules/mail/smtpconfig ./modules/mail/ingress ./modules/mail/hook -count=1 -timeout=5m -run '^Test(PublicRoutingValidation|PublicSourceValidation|HookValidateABIRequiresOnlyPublicConfiguration|HookValidateRejectsDirectDeclarationWithCloudSources|HookPrivatePhasesStillRequireCompleteManagedInputs)'
 ```
 
 ## `MAILMOD-T-104` 原生DMS重建容器的持久空队列与严格镜像初始形态回归
@@ -7276,7 +7281,7 @@ python3 test-env/scripts/mail-outbound-delivery-browser-handoff.py --binding "$M
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`
 - 需求复核摘要：`sha256:f035ec7ef4000ef0e1b538071fedade81a2f9e22ff31fa54684b7fcbc05ecb51`
-- 实现复核摘要：`sha256:96c4b75a78ccd691c325d4e2f455bc6060b3164aa69afc5642bd083f501708c4`
+- 实现复核摘要：`sha256:dbbd35fb150b695d995b19f9f8d0d0e47a651f92e4a5a40d7032bca8bac2a8b2`
 - Fixture：当前 schema39 集成源中的 E 契约；受控 Core/LDAP/source/provider/DNS/TLS/SMTP、临时 ledger 与真实产品 DOM；六个真实 PG 函数各用独立 model 库。冻结 schema38 六PG输入及其实际结果保持独立，不能冒充当前39或公网启用验收。
 - 目标能力：`go`、`database`、`filesystem`、`process`、`browser`
 - Oracle 来源：`api`、`database`、`filesystem`、`error-contract`、`return-value`、`runtime`、`ui`
@@ -7537,4 +7542,167 @@ python3 test-env/scripts/mail-verification-checks-runner-contract-test.py
 python3 test-env/scripts/mail-verification-checks-owner-contract-test.py
 python3 test-env/scripts/mail-verification-checks-prestop-contract-test.py --helper-source "$MAIL_CHECKS_PRESTOP_HELPER_SOURCE" --sha256 "$MAIL_CHECKS_PRESTOP_HELPER_SHA256"
 python3 test-env/scripts/mail-verification-checks-timestamp-contract-test.py
+```
+
+## `MAILMOD-T-124` nans正式安装上由直接收件无损切换到Worker/R2并正向启用入站
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`、`MAILMOD-R-077`
+- 需求复核摘要：`sha256:99a5a623829a4304b989add052c2bbd506fdc8357ec6a6dbfc7c6cd7cd3b22ee`
+- 实现复核摘要：`sha256:12cbdc849960f1eb3dc87f1d8866f22de9aeea04e3ebf7ef9f7783aa21348b5d`
+- Fixture：nans验收runner的source-enable组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
+- Oracle 来源：`runtime`、`network`、`database`
+- 有效性证明：`counterexample`
+- 有效性证据：dc97a7eb基线试跑中，修复前依次因测试配置'{}'凭据导致install-unknown、缺少apply导致来源不生效、DMS拒绝native_inbound变更而失败；断言能区分这些失败
+- 超时：`60m`
+- 敏感数据：Cloudflare令牌仅经文件传入，请求日志中的*_token字段替换为<redacted>；证据不含令牌、Secret或密码。
+
+前置条件：
+
+- 用户已确认每次运行在其Cloudflare账号新建再删除测试Worker、R2桶与精确路由规则；不修改DNS、既有Worker/桶或catch-all规则
+- 令牌只在nans与VM内以0600保存，运行结束删除，日志与证据不含令牌值
+- 出站发件未配置，enabled与/readyz仍按设计为未启用
+
+执行步骤：
+
+- 以管理员身份登录Mail，保存Worker/R2草稿；无来源时核验不可启用
+- 管理员以anas config set把直接收件声明改为新代次的非直接声明；DMS排空后采用，Mail恢复健康
+- Mail经Core服务API安装新Worker与R2（prepare、commit，结果未知时以同一操作ID重试），管理员apply后来源在Mail中active
+- 对管理员本人邮箱执行automatic-public-mx-once入站验证直至activated，记录来源链路与公网路径证明及本地交付
+- 核验所有入站检查通过、inbound_enabled=true，出站未验证故enabled=false
+- runner删除本次创建的路由规则、Worker、R2对象与桶并回读无残留
+
+可观察断言：
+
+- 切换前后无邮件丢失，DMS采用新代次后服务健康
+- 来源经Core安装、apply后active，入站验证activated且邮件在本地邮箱
+- inbound_enabled=true且各入站检查通过或不适用；未把出站未验证显示为整体启用
+- 云资源清理回读无残留
+
+反例与故障路径：
+
+- 无来源时不可启用
+- 出站未验证时enabled保持false
+
+清理：
+
+- runner在VM停止后删除本次Worker、R2对象与桶及指向该Worker的路由规则并回读无残留
+- 删除VM内令牌文件与一次性VM磁盘
+
+执行入口：
+
+```bash
+python3 test-env/scripts/mail-acceptance/run.py group source-enable --commit <FULLSHA>
+```
+
+有效性验证入口：
+
+```bash
+python3 test-env/scripts/mail-acceptance/run.py group source-enable --commit <FULLSHA>
+```
+
+## `MAILMOD-T-125` DMS原生收件声明先排空再切换的启动迁移
+
+- 级别：`unit`
+- 覆盖需求：`MAILMOD-R-077`
+- 需求复核摘要：`sha256:ca2dbd82a5eb7cfbfeae54d4b0b0cf326c64f8b0a2e19d9ebec2c41a09258d40`
+- 实现复核摘要：`sha256:fb6e1f9f93b27c06dea5cdc322aa6c8f1dff7452bebf6d91d20b54d5e6d37347`
+- Fixture：临时状态目录与临时Postfix队列目录；已有直接收件声明、已应用邮箱投影及收件绑定的DMS状态；不含真实Postfix或公网
+- 目标能力：`go`、`filesystem`
+- Oracle 来源：`filesystem`
+- 有效性证明：`counterexample`
+- 有效性证据：修改前DMS对任何native_inbound变更均拒绝启动（nans试跑20261204T184954Z-source-enable-llng-dc97a7ebe5的DMS日志“native recipient admission unavailable”并由Core回滚）；新回归同时约束排空后采用与未排空/复用代次拒绝
+- 超时：`5m`
+- 敏感数据：仅使用测试内合成邮箱与收件声明；不读取或输出任何凭据。
+
+前置条件：
+
+- 仅本地DMS状态迁移回归，不表示真实容器重建、Core回滚或公网切换已通过；真实切换由nans的MAILMOD-T-124覆盖
+
+执行步骤：
+
+- 旧声明排空（无保留接收记录、队列为空）后以新代次启动准备：采用新声明、为新代次重建绑定、邮箱状态不变，旧原生状态原样写入native-history/<旧代次>.json，新代次可接收
+- 存在保留接收记录、队列有邮件、改配置沿用旧代次、复用已归档代次时启动准备拒绝，状态文件不变且不写归档
+- 归档后写新状态前中断，再次启动准备可完成同一切换
+
+可观察断言：
+
+- 仅在旧代次排空时采用新声明，且新声明使用从未用过的代次
+- 旧原生状态原样留存，邮箱状态不受影响
+- 拒绝时不修改状态、不写归档，便于Core保留原部署后重试
+
+反例与故障路径：
+
+- 保留接收记录或队列非空时拒绝
+- 同代次改配置或复用已归档代次时拒绝
+
+清理：
+
+- 仅清理本测试创建的临时状态与队列目录，保持工作树既有改动和暂存区
+- 不操作远端scope、宿主Docker、DNS或真实服务凭据
+
+执行入口：
+
+```bash
+go test ./modules/mail/dms -count=1 -timeout=5m -run '^TestNativeSwitch'
+```
+
+有效性验证入口：
+
+```bash
+go test ./modules/mail/dms -count=1 -timeout=5m -run '^TestNativeSwitch'
+```
+
+## `MAILMOD-T-126` Worker/R2安装写入公网入口描述与只读观察Token
+
+- 级别：`unit`
+- 覆盖需求：`MAILMOD-R-065`
+- 需求复核摘要：`sha256:c1aba4ef28ed8652f1322bb11b4a63ba5ee47b04b72288dc98f55eb6c0a97cdf`
+- 实现复核摘要：`sha256:6af3602e6595d730e7994a2224d546ff7d92303dcdfbe64444e2b98b5339c5d0`
+- Fixture：临时安装日志目录、伪造的Cloudflare读写客户端与HTTP往返；不访问真实Cloudflare或公网
+- 目标能力：`go`、`filesystem`
+- Oracle 来源：`filesystem`
+- 有效性证明：`counterexample`
+- 有效性证据：修改前Worker安装从不写public_ingress和观察Token：nans运行20261204T212150Z-source-enable-llng-0184481302的public-send以public ingress observation unavailable返回503；新回归要求两项均被写入且可创建观察器
+- 超时：`5m`
+- 敏感数据：仅使用测试内合成Token与账号ID；不读取或输出任何凭据。
+
+前置条件：
+
+- 仅安装器单元回归，不表示真实Cloudflare授权或公网入站已通过；真实安装与入站验证由nans的MAILMOD-T-124覆盖
+
+执行步骤：
+
+- 观察Token预检依次读取zone与账号Worker脚本列表：均成功时通过；任一被拒绝返回观察拒绝，zone不符或结果为空返回未知；部署Token不能用作观察Token
+- 准备成功后来源描述带public_ingress（账号ID、准备时得到的Worker ID、R2桶），凭据带观察Token；按存储形式解析后可创建公网入口观察器
+- 观察预检被拒绝时不创建Worker、R2或端点，缺少观察Token时拒绝准备
+
+可观察断言：
+
+- 真实安装产生的来源可供公网入口观察使用
+- 观察Token只读预检先于任何云端写入
+- 可写的部署Token不会作为观察Token保存
+
+反例与故障路径：
+
+- zone或脚本读取被拒绝
+- zone ID不符或脚本结果为空
+- 缺少观察Token或与部署Token相同
+
+清理：
+
+- 仅清理本测试创建的临时目录，保持工作树既有改动和暂存区
+- 不操作远端scope、宿主Docker、DNS或真实服务凭据
+
+执行入口：
+
+```bash
+go test ./modules/mail/cloudflare/installer -count=1 -timeout=5m -run '^(TestObservationPreflightReadsZoneAndScripts|TestRuntimeHandoffRecordsPublicIngressAndObservation|TestObservationDenialCreatesNoResources)$'
+```
+
+有效性验证入口：
+
+```bash
+go test ./modules/mail/cloudflare/installer -count=1 -timeout=5m -run '^(TestObservationPreflightReadsZoneAndScripts|TestRuntimeHandoffRecordsPublicIngressAndObservation|TestObservationDenialCreatesNoResources)$'
 ```
