@@ -267,3 +267,27 @@ func TestPortalTransferReviewConcurrentAndStartedEffects(t *testing.T) {
 		t.Fatal("uncertain journal write reported success", e)
 	}
 }
+
+func TestPortalTransferInspectReportsRefusedPreparation(t *testing.T) {
+	f := newTransferReviewFixture(t)
+	intent := portalTransferRecordFixture(t)
+	intent.Actor, intent.ActorGUID, intent.PortalConfigVersion = f.record.Actor, f.record.ActorGUID, f.record.PortalConfigVersion
+	started := cloneTransferRecord(intent)
+	started.Revision, started.Phase, started.Step = 2, "prepare-started", "prepare"
+	refused := cloneTransferRecord(started)
+	refused.Revision, refused.Phase, refused.Result = 3, "unknown", "conflict"
+	for i, r := range []transferJournalRecord{intent, started, refused} {
+		if e := f.s.transfers.journal.append(uint64(i), r); e != nil {
+			t.Fatal(e)
+		}
+	}
+	now := time.Now().UTC()
+	raw, _ := json.Marshal(directorymail.TransferPeerRequest{Schema: "anas.mail-address-transfer-peer/v1", PreparationID: refused.ID, Actor: refused.Actor, ActorGUID: refused.ActorGUID, MailCheckedAt: now, MailExpiresAt: now.Add(time.Minute)})
+	r := httptest.NewRequest("POST", "https://portal.example/internal/mail-address-transfer/inspect", strings.NewReader(string(raw)))
+	r.SetPathValue("action", "inspect")
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("X-ANAS-Mail-Transfer-Ticket", "mat1-"+strings.Repeat("a", 64))
+	w := httptest.NewRecorder()
+	f.s.mailTransferPeer(transferReviewWriter{w}, r)
+	f.want(w, 409, "preparation_refused")
+}

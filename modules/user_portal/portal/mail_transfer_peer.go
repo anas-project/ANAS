@@ -135,6 +135,12 @@ func (s *Server) mailTransferPeer(w http.ResponseWriter, r *http.Request) {
 		failure(w, 404, "not_found")
 		return
 	}
+	// A refused preparation never gained an authority binding; report the
+	// refusal itself rather than missing authority.
+	if transferPrepareRefused(record) {
+		failure(w, 409, "preparation_refused")
+		return
+	}
 	authority, e := s.transferPeerAuthority(r.Context(), record, request, action == "inspect")
 	if e != nil {
 		failure(w, 403, "current_creation_authority_required")
@@ -146,10 +152,6 @@ func (s *Server) mailTransferPeer(w http.ResponseWriter, r *http.Request) {
 	defer stop()
 	switch action {
 	case "inspect":
-		if transferPrepareRefused(record) {
-			failure(w, 409, "preparation_refused")
-			return
-		}
 		if record.Phase == "unknown" || strings.HasSuffix(record.Phase, "-started") {
 			record, e = s.recoverPortalTransfer(work, record)
 			if e != nil {
