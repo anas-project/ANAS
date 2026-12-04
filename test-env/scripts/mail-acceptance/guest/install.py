@@ -106,7 +106,9 @@ def nested(value, key):
 # -- system ------------------------------------------------------------------
 def cmd_system(_a):
     env = dict(os.environ, DEBIAN_FRONTEND='noninteractive')
-    for path in [Path('/etc/apt/sources.list'), *Path('/etc/apt/sources.list.d').glob('*')]:
+    # Debian cloud images keep the archive URL in /etc/apt/mirrors/*.list (mirror+file: sources).
+    for path in [Path('/etc/apt/sources.list'), *Path('/etc/apt/sources.list.d').glob('*'),
+                 *Path('/etc/apt/mirrors').glob('*.list')]:
         if path.is_file():
             path.write_text(re.sub(r'https?://(deb|security)\.debian\.org', 'http://mirrors.tuna.tsinghua.edu.cn',
                                    path.read_text()))
