@@ -780,6 +780,8 @@ Mail 审阅先把完整内容存入 PG，再次核对当前 Mail 会话后，通
 
 撤下或声明移走后，旧箱代次可能推进多次：对账器可能先看到目录两阶段写入的中间状态并暂存一次投影，或在 DMS 读回丢失后重新确认同一投影。每次推进都已关闭旧访问许可，因此上述沿用原同意的判断只要求代次增加，授权依据是已应用投影的完整指纹精确匹配。此前要求恰好推进一次，这种时序下 `record-proof` 会永久返回 `409 transfer-changed`，移交停在 `withdrawn`。
 
+审阅对确定的拒绝返回 409，不再与暂时不可用混用 503：门户明确拒绝该准备或准备不是 `prepared`／地址不符时为 `transfer-preparation-invalid`；目录判定地址为系统主地址或受保护地址时为 `transfer-address-protected`；独立箱交出默认地址而替代地址不是同箱另一个有效别名（即唯一默认地址）时为 `replacement-default-invalid`。门户或目录无法确认时仍返回 `503 transfer-not-confirmed`，可稍后重试。地址维护接口 `POST /api/addresses` 维持原约定：已受理并记审计的请求返回 200，正文 `directory` 给出 `saved`、`conflict`、`protected` 等结果。
+
 默认替换和撤销继续使用现有 `additional.default`／`alias.remove` 的版本化目录请求。未知回复只能以原请求、actor、GUID、策略、LastResult 和版本的完整回读确认，不能根据碰巧相同的最终地址状态推断成功。原 `RecordAddressWithdrawal` 仍要求 DMS 与来源/公开规则的真实关闭证据；新只读观察覆盖完整有界规则分页、来源代际、旧地址缺席及剩余默认地址，不能调用 Prepare、Synchronize、provider 写入或发送。无来源／direct-only 场景暂不能满足该移交证明，外部 403 也不会被本地模型替代。
 
 目录声明的所有权变更是一个旧版本 CAS，保留原 ownership history，并指向 Portal 已持久准备的精确新 owner、mailbox 和 creation operation。门户的 `StartCreation` 原子选择唯一 User Add，随后分段确认 objectGUID 和完成目录资源；已经 started 或结果未知不能重新 Add。已接受的旧来源邮件仍指向原 mailbox，旧邮箱、草稿和 Roundcube 不迁移。完成目录操作不产生 `ready`、发送验证或首次启用证明。

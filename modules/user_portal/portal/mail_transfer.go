@@ -206,6 +206,12 @@ func transferPublicResult(r transferJournalRecord) directorymail.TransferPeerRes
 	return directorymail.TransferPeerResult{Review: r.Review, ReviewSHA256: digest, Schema: "anas.mail-address-transfer-result/v1", PreparationID: r.ID, Phase: r.Phase, Revision: r.Revision, Preparation: r.Preparation, PersonGUID: r.PersonGUID, RequiresPasswordReset: r.PersonGUID != "", Reason: r.Result}
 }
 
+// transferPrepareRefused reports a preparation refused before any directory
+// write. It is final: recovery never turns it into a prepared account.
+func transferPrepareRefused(r transferJournalRecord) bool {
+	return r.Phase == "unknown" && r.Step == "prepare" && r.Result == "conflict" && r.Preparation == nil
+}
+
 func (s *Server) prepareMailTransfer(w http.ResponseWriter, r *http.Request) {
 	r, cancel := transferDeadline(w, r, transferPortalPrepareBudget)
 	defer cancel()
@@ -263,6 +269,9 @@ func (s *Server) prepareMailTransfer(w http.ResponseWriter, r *http.Request) {
 			})
 			if err == nil {
 				record, e = s.transferRecordStep(record, "prepared", "prepare", "prepared", &transferDirectoryObservation{Registration: reg})
+			} else if errors.Is(err, directorymail.ErrConflict) {
+				// The username or UPN is taken; nothing was written.
+				record, e = s.transferRecordStep(record, "unknown", "prepare", "conflict", nil)
 			} else {
 				record, e = s.transferRecordStep(record, "unknown", "prepare", "not-confirmed", nil)
 			}
@@ -273,6 +282,10 @@ func (s *Server) prepareMailTransfer(w http.ResponseWriter, r *http.Request) {
 			failure(w, 503, "coordination_unavailable")
 			return
 		}
+	}
+	if transferPrepareRefused(record) {
+		failure(w, 409, "username_unavailable")
+		return
 	}
 	if record.Phase == "prepare-started" || record.Phase == "unknown" && record.Step == "prepare" {
 		record, e = s.recoverPortalTransfer(r.Context(), record)

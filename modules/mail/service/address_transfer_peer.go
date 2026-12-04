@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -21,6 +22,10 @@ import (
 var errAddressTransfer = errors.New("mail transfer current authority or observation unavailable")
 
 var errTransferPortalReview = errors.New("mail transfer review is not bound in portal")
+
+// errPortalRefused is a definite Portal refusal (404/409), not an outage. It
+// still matches errAddressTransfer, so other callers keep failing closed.
+var errPortalRefused = fmt.Errorf("mail transfer refused by portal: %w", errAddressTransfer)
 
 type addressTransferHost interface {
 	TransferTicket(context.Context, serviceauth.MailTransferEnvelope) (serviceauth.MailTransferTicketResult, error)
@@ -128,6 +133,9 @@ func (c *portalTransferClient) Call(ctx context.Context, action string, in direc
 	}
 	defer response.Body.Close()
 	body, e := io.ReadAll(io.LimitReader(response.Body, 16385))
+	if e == nil && (response.StatusCode == 404 || response.StatusCode == 409) {
+		return directorymail.TransferPeerResult{}, errPortalRefused
+	}
 	if e != nil || len(body) > 16384 || response.StatusCode != 200 || directorymail.CanonicalTransferJSON(bytes.TrimSpace(body), &out) != nil {
 		return directorymail.TransferPeerResult{}, errAddressTransfer
 	}

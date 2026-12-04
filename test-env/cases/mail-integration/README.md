@@ -7027,7 +7027,7 @@ python3 test-env/scripts/mail-outbound-results-browser-handoff.py --binding "$MA
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-068`
 - 需求复核摘要：`sha256:b47d081a1cb29f4e1110ebd339b5dccf7d3ed4cceb9ac2b02a87c1f1a225e65c`
-- 实现复核摘要：`sha256:b7dcbb021757eed44d276f37a978a6f8ea5bad17c77ad07a0ac0746abf1373ef`
+- 实现复核摘要：`sha256:665fa6446e9b97238c475b46a28289fcdf1faa4d9d40055f828260a0102f1d2b`
 - Fixture：冻结 schema37，现有目录接口模型、真实受控 TLS 及 net/http 权限边界、持久 Portal 私有 journal、受控浏览器；四 PG 顶层各 fresh model DB/独立 role。没有正式 AD/Portal/Mail 服务或公开来源实机。 上述schema37四PG为已保存历史子集；另有私有schema40 native receiving迁移/Union子集，正常基础产品仍schema32。Union独立使用SQL37旧source经正常Migrate38/39/40建立legacy-unverified，再登记受控deployment facts；生产missing-gate拒绝和原业务断言保持，不作为E activation或完整R068证明。 另登记schema43 NativeDirect零来源受控PG契约：fresh anas_mail_model_1025，管理员/Directory/Portal/Native为明确受控typed输入，仅验证实际PG持久化、当前策略/成员/epoch/CAS、原reservation fence和首次消费；不证明实际DMS、AD、Full、内容迁移或公网最终投递，执行状态由配对计划单列。
 - 目标能力：`go`、`database`、`filesystem`、`process`、`browser`
 - Oracle 来源：`api`、`database`、`error-contract`、`return-value`、`runtime`、`ui`

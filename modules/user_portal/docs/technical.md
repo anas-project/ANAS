@@ -284,6 +284,8 @@ LLNG 普通门户退出登记按会话 `sid` 通知，保留其他独立浏览�
 
 独立 `/mail-transfer` 页面与 `POST /api/mail-transfers`、`POST /api/mail-transfers/{id}/authorize`、`GET /api/mail-transfers/{id}` 只管理本端持久准备和明确确认；普通 `/api/users` 不新增释放地址或越过冲突的选项。PrepareAccount 只准备精确新 owner 的待建 mailbox/creation operation，不能占用原地址。固定机器入口 `/internal/mail-address-transfer/{action}` 仅接受 Core 目的专属一次票据和规范请求体，不接受浏览器 cookie、Origin 或被转发的 Authorization。
 
+用户名或 UPN 已被占用时，准备在任何目录写入之前被拒绝，`POST /api/mail-transfers` 返回 `409 username_unavailable`，日志记为 `unknown`/`prepare`/`conflict` 且不做恢复读回；同一操作重放仍返回 409，机器入口 `inspect` 对它返回 `409 preparation_refused`。页面提示换用户名并清除该准备编号。其他准备失败仍可能已有部分写入，按结果未知处理，读回失败返回 `503 observation_unavailable`。
+
 浏览器 `authorize` 接口的 `confirmed:false` 仅在审阅为空时更新最长 90 秒的会话授权，用于授权过期、门户重启或准备结果未知后的恢复，不算确认。`confirmed:true` 必须已有审阅，并绑定其完整摘要；审阅绑定后不能再用 `confirmed:false` 替换授权。两种请求都检查当前会话、CSRF、人员权限、配置和操作版本。页面在绑定前显示“继续授权”，绑定后显示完整内容和确认按钮；旧页面版本冲突时，须重新读取并勾选确认。服务间 `review` 负责绑定，`authorize` 只核对。
 
 Portal 使用自身当前服务 grant 通过正常 HTTPS Core 消费 Mail 的前向票据；每个实际 LDAP 写入前，另用自身反向 grant 领取精确 `authority` 票据并回调固定受信 Mail origin。票据绑定双方服务、workspace、action、body digest 和原有效期，不能提供人员权限。Portal 自己重新检查真实 session/family/generation、IAM 身份、目录稳定 GUID、当前管理/创建权限与近期认证；Mail 回调只按原 operation/effect 的服务器保存会话重读当前权限、配置、epoch 和明确确认。两边证明最多 5 秒、原确认最多 90 秒，慢请求不能延长它们。

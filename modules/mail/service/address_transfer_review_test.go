@@ -4,6 +4,8 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"net/http"
 	"net/http/httptest"
 	"reflect"
 	"strings"
@@ -11,6 +13,7 @@ import (
 	"time"
 
 	"github.com/anas-project/ANAS/internal/directorymail"
+	"github.com/anas-project/ANAS/internal/serviceauth"
 	"github.com/anas-project/ANAS/modules/mail/store"
 )
 
@@ -41,10 +44,14 @@ func (f *transferReviewStore) ConfirmAddressTransfer(context.Context, store.Setu
 
 type transferReviewDirectory struct {
 	*transferCallbackDirectory
-	fact directorymail.TransferClaimFact
+	fact   directorymail.TransferClaimFact
+	errors map[string]error
 }
 
-func (f *transferReviewDirectory) TransferClaim(context.Context, string, string, string) (directorymail.TransferClaimFact, error) {
+func (f *transferReviewDirectory) TransferClaim(_ context.Context, _, _, address string) (directorymail.TransferClaimFact, error) {
+	if e := f.errors[address]; e != nil {
+		return directorymail.TransferClaimFact{}, e
+	}
 	return f.fact, nil
 }
 func (f *transferReviewDirectory) TransferTargetIntent(context.Context, directorymail.TransferPreparation) (directorymail.AccountIntent, error) {
@@ -63,6 +70,12 @@ type transferReviewPeer struct {
 
 func (f *transferReviewPeer) Call(_ context.Context, action string, in directorymail.TransferPeerRequest) (directorymail.TransferPeerResult, error) {
 	*f.trace = append(*f.trace, action)
+	if action == "inspect" && f.mode == "inspect-refused" {
+		return directorymail.TransferPeerResult{}, errPortalRefused
+	}
+	if action == "inspect" && f.mode == "inspect-down" {
+		return directorymail.TransferPeerResult{}, errAddressTransfer
+	}
 	f.invalid = f.invalid || !in.Valid(action, time.Now()) || action != "inspect" && in.AuthorizationID != f.authority
 	if action == "review" {
 		if f.onReview != nil {
@@ -212,5 +225,62 @@ func TestAddressTransferReviewRechecksMailAuthority(t *testing.T) {
 	f.peer.onReview = func() { f.dir.admin = false }
 	if w := f.post(transferReviewID(20)); w.Code == 200 || f.count("review") != 1 {
 		t.Fatal("authority revoked during binding still returned review", w.Code, f.trace)
+	}
+}
+
+func TestAddressTransferReviewDefiniteRefusalsAreNotUnavailable(t *testing.T) {
+	for _, c := range []struct {
+		name, replacement, code string
+		status                  int
+		edit                    func(*transferReviewFixture)
+	}{
+		{"portal-refused", "", "transfer-preparation-invalid", 409, func(f *transferReviewFixture) { f.peer.mode = "inspect-refused" }},
+		{"portal-down", "", "transfer-not-confirmed", 503, func(f *transferReviewFixture) { f.peer.mode = "inspect-down" }},
+		{"not-prepared", "", "transfer-preparation-invalid", 409, func(f *transferReviewFixture) { f.peer.preparation.Stage = "creating" }},
+		{"protected", "", "transfer-address-protected", 409, func(f *transferReviewFixture) {
+			f.records.errors = map[string]error{f.peer.preparation.Address: directorymail.ErrProtected}
+		}},
+		{"only-default", "taken@example.test", "replacement-default-invalid", 409, func(f *transferReviewFixture) {
+			f.records.fact.ClaimKind = "additional"
+			f.records.errors = map[string]error{"taken@example.test": directorymail.ErrConflict}
+		}},
+		{"replacement-unavailable", "taken@example.test", "transfer-not-confirmed", 503, func(f *transferReviewFixture) {
+			f.records.fact.ClaimKind = "additional"
+			f.records.errors = map[string]error{"taken@example.test": directorymail.ErrUnknown}
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := newTransferReviewFixture(t)
+			c.edit(f)
+			w := httptest.NewRecorder()
+			f.h.review(w, receivingControllerRequest(f.h, map[string]any{"operation_id": transferReviewID(20), "preparation_id": f.peer.preparation.ID, "from_owner": f.records.fact.Owner, "address": f.peer.preparation.Address, "replacement_default": c.replacement}))
+			var body map[string]string
+			_ = json.Unmarshal(w.Body.Bytes(), &body)
+			if w.Code != c.status || body["error"] != c.code || f.count("store") != 0 {
+				t.Fatal("refusal status", w.Code, body, f.trace)
+			}
+		})
+	}
+}
+
+type transferTicketHost struct{ *transferCallbackHost }
+
+func (transferTicketHost) TransferTicket(context.Context, serviceauth.MailTransferEnvelope) (serviceauth.MailTransferTicketResult, error) {
+	return serviceauth.MailTransferTicketResult{Ticket: "mat1-" + strings.Repeat("a", 64)}, nil
+}
+
+func TestPortalTransferClientSeparatesRefusalFromOutage(t *testing.T) {
+	for status, want := range map[int]error{404: errPortalRefused, 409: errPortalRefused, 503: errAddressTransfer} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(status)
+			_, _ = w.Write([]byte(`{"error":"x"}`))
+		}))
+		c := &portalTransferClient{origin: server.URL, client: server.Client(), host: transferTicketHost{&transferCallbackHost{}}}
+		input := transferPeerInput(store.SetupVerificationAuthority{Owner: transferReviewID(1)}, transferReviewID(2), transferReviewID(3), time.Now().Add(time.Minute))
+		_, e := c.Call(context.Background(), "inspect", input)
+		server.Close()
+		if !errors.Is(e, errAddressTransfer) || errors.Is(e, errPortalRefused) != (want == errPortalRefused) {
+			t.Fatal("Portal status", status, "mapped to", e)
+		}
 	}
 }

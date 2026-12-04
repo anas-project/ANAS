@@ -422,13 +422,13 @@ def header(content, name):
     return m.group(1).replace('\n', ' ').strip() if m else None
 
 
-def refused(call, label):
-    """A write that must not succeed. The caller then checks nothing changed;
-    the status is recorded (some refusals are reported as 503)."""
+def refused(call, label, status, code):
+    """A write that must be refused definitely (not reported as unavailable).
+    The caller then checks nothing changed."""
     try:
         value = call()
     except Failed as e:
-        require(re.search(r'HTTP [45]\d\d', str(e)), f'{label} refused: {e}')
+        require(f'HTTP {status} ' in str(e) and f'"{code}"' in str(e), f'{label} refused with {status} {code}: {e}')
         return str(e)[:300]
     raise Failed(f'{label} was accepted: {json.dumps(value)[:300]}')
 
@@ -659,22 +659,28 @@ def main():
         prep = str(uuid.uuid4())
         admin.call('portal', '/api/mail-transfers', {'operation_id': prep, 'account': dict(account, username=username)},
                    expect=tuple(range(200, 600)))
-        prepared_status[username] = admin.calls[-1]['status']
+        last = admin.calls[-1]
+        prepared_status[username] = [last['status'], (last['response'] or {}).get('error')]
         return admin.call('mail', '/api/address-transfers/review', {
             'operation_id': str(uuid.uuid4()), 'preparation_id': prep, 'from_owner': old_owner, 'address': addr,
             'replacement_default': remaining if addr != remaining else address})
-    refusals = {'primary': refused(lambda: review_for(old_name, primary), 'system primary address transfer'),
-                'only-default': refused(lambda: review_for(remaining.split('@')[0], remaining), 'only default address transfer')}
+    refusals = {'primary': refused(lambda: review_for(old_name, primary), 'system primary address transfer',
+                                   409, 'transfer-preparation-invalid'),
+                'only-default': refused(lambda: review_for(remaining.split('@')[0], remaining), 'only default address transfer',
+                                        409, 'replacement-default-invalid')}
+    # A person's username cannot be a transfer target: Portal refuses it definitely.
+    require(prepared_status == {old_name: [409, 'username_unavailable'], remaining.split('@')[0]: [200, None]}, f'Portal preparation status: {prepared_status}')
     removed = f't123gone{tag}@{DOMAIN}'
     address_write('alias.add', removed, old_box)
     address_write('alias.remove', removed, old_box)
     admin_owner = ids[admin_name]['anchor']
     view = admin.call('mail', '/api/addresses?owner=' + admin_owner)['view']
-    # The address API reports a directory refusal in the body ("directory": "conflict").
+    # The address API answers an accepted, audited request with 200 and reports
+    # the directory refusal in the body ("directory": "conflict").
     reassigned = admin.call('mail', '/api/addresses?owner=' + admin_owner, {
         'operation_id': str(uuid.uuid4()), 'version': view['version'], 'action': 'additional.create', 'address': removed},
         expect=tuple(range(200, 600)))
-    require(admin.calls[-1]['status'] >= 400 or reassigned.get('directory') == 'conflict',
+    require(admin.calls[-1]['status'] == 200 and reassigned.get('directory') == 'conflict',
             f'removed alias reassignment refused: {reassigned}')
     refusals['removed-alias'] = {'status': admin.calls[-1]['status'], 'response': reassigned}
     # alias.remove keeps the claim as retained; wait for the projection to show it.

@@ -112,7 +112,11 @@ func (d *LDAPDirectory) PrepareTransferAccount(ctx context.Context, r transferJo
 	defer close()
 	// A conflicting address is intentional; username and UPN must still be free.
 	rows, e := conn.Search(ldap.NewSearchRequest(d.config.BaseDN, ldap.ScopeWholeSubtree, ldap.NeverDerefAliases, 2, 10, false, "(|(sAMAccountName="+ldap.EscapeFilter(r.Account.Username)+")(userPrincipalName="+ldap.EscapeFilter(upn)+"))", []string{"objectGUID"}, directorymail.DomainSearchControls()))
-	if e != nil || rows == nil || len(rows.Referrals) != 0 || len(rows.Entries) != 0 {
+	if e != nil || rows == nil || len(rows.Referrals) != 0 {
+		return directorymail.PrimaryRegistration{}, directorymail.ErrUnknown
+	}
+	// Refused before any directory write: the caller may report it as final.
+	if len(rows.Entries) != 0 {
 		return directorymail.PrimaryRegistration{}, directorymail.ErrConflict
 	}
 	resources, e := directorymail.NewPrimaryDirectory(&transferGuardedLDAP{conn, ctx, check}, d.config.BaseDN)

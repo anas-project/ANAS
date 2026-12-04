@@ -230,3 +230,30 @@ func TestPortalTransferReviewConsentBindsActualStoredTuple(t *testing.T) {
 		t.Fatal("expired explicit consent revived")
 	}
 }
+
+func TestPortalTransferUsernameConflictIsFinalRefusal(t *testing.T) {
+	start := portalTransferRecordFixture(t)
+	step := func(r transferJournalRecord, phase, result string) transferJournalRecord {
+		next := cloneTransferRecord(r)
+		next.Revision++
+		next.UpdatedAt = next.UpdatedAt.Add(time.Nanosecond)
+		next.Phase, next.Step, next.Result = phase, "prepare", result
+		if !transferJournalTransition(r, next) {
+			t.Fatal("journal refused", r.Phase, "->", phase, result)
+		}
+		return next
+	}
+	started := step(start, "prepare-started", "")
+	refused := step(started, "unknown", "conflict")
+	if !transferPrepareRefused(refused) {
+		t.Fatal("username conflict before any write is not final")
+	}
+	if transferPrepareRefused(step(started, "unknown", "not-confirmed")) || transferPrepareRefused(started) {
+		t.Fatal("an unconfirmed preparation was reported as refused")
+	}
+	prepared := portalTransferPreparedFixture(t, start)
+	prepared.Phase, prepared.Result, prepared.Review = "unknown", "conflict", nil
+	if transferPrepareRefused(prepared) {
+		t.Fatal("a preparation with a reserved target was reported as refused")
+	}
+}

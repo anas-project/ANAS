@@ -146,6 +146,10 @@ func (s *Server) mailTransferPeer(w http.ResponseWriter, r *http.Request) {
 	defer stop()
 	switch action {
 	case "inspect":
+		if transferPrepareRefused(record) {
+			failure(w, 409, "preparation_refused")
+			return
+		}
 		if record.Phase == "unknown" || strings.HasSuffix(record.Phase, "-started") {
 			record, e = s.recoverPortalTransfer(work, record)
 			if e != nil {

@@ -122,6 +122,9 @@ func transferFailure(w http.ResponseWriter, e error) {
 	} else if errors.Is(e, store.ErrSessionDenied) || errors.Is(e, directorymail.ErrDenied) {
 		status = 403
 		code = "transfer-current-authority-required"
+	} else if errors.Is(e, directorymail.ErrProtected) {
+		status = 409
+		code = "transfer-address-protected"
 	} else if errors.Is(e, errTransferPortalReview) {
 		status = 409
 		code = "transfer-portal-review-required"
@@ -242,7 +245,12 @@ func (t *addressTransferHandler) review(w http.ResponseWriter, r *http.Request) 
 	work, done := context.WithTimeout(r.Context(), 190*time.Second)
 	portal, e := t.peer.Call(work, "inspect", transferPeerInput(a, guid, in.PreparationID, until))
 	done()
-	if e != nil || portal.Authority == nil || portal.Preparation == nil || portal.Preparation.Stage != "prepared" || portal.Preparation.Address != in.Address {
+	if errors.Is(e, errPortalRefused) || e == nil && portal.Preparation != nil && (portal.Preparation.Stage != "prepared" || portal.Preparation.Address != in.Address) {
+		// Portal answered: this preparation cannot carry this address.
+		loginError(w, 409, "transfer-preparation-invalid")
+		return
+	}
+	if e != nil || portal.Authority == nil || portal.Preparation == nil {
 		transferFailure(w, errAddressTransfer)
 		return
 	}
@@ -262,8 +270,14 @@ func (t *addressTransferHandler) review(w http.ResponseWriter, r *http.Request) 
 		work, done = context.WithTimeout(r.Context(), 180*time.Second)
 		replacement, e := t.directory.TransferClaim(work, a.Owner, in.FromOwner, in.Replacement)
 		done()
+		if e != nil && !errors.Is(e, directorymail.ErrConflict) && !errors.Is(e, directorymail.ErrProtected) {
+			transferFailure(w, e)
+			return
+		}
+		// The replacement must be another active alias of the same mailbox;
+		// without one, the mailbox's only default address cannot be released.
 		if e != nil || replacement.Mailbox.ID != fact.Mailbox.ID || replacement.ClaimKind != "alias" || replacement.ClaimState != "active" || replacement.ManagementVersion != fact.ManagementVersion {
-			transferFailure(w, errAddressTransfer)
+			loginError(w, 409, "replacement-default-invalid")
 			return
 		}
 		remaining, version = in.Replacement, replacement.ClaimVersion
