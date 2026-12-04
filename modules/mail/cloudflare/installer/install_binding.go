@@ -36,10 +36,11 @@ func (j *Journal) bindInstallRequest(request InstallRequest) error {
 		Drain         []string                `json:"drain"`
 		TotalCapacity int64                   `json:"total_capacity"`
 		OperationID   string                  `json:"operation_id"`
+		Observation   string                  `json:"observation"`
 	}{"anas.mail-install-input/v1", j.state.Spec, request.Runtime.Domains, request.Runtime.AllowedDomains,
 		request.Runtime.CapacityBytes, request.Runtime.DeliveredDays, request.Runtime.NotificationOrigin,
 		request.Runtime.Proxy, request.Runtime.ZoneID, request.Existing, request.DrainIDs,
-		request.TotalCapacity, request.OperationID}
+		request.TotalCapacity, request.OperationID, request.Runtime.ObservationToken}
 	raw, err := json.Marshal(value)
 	if err != nil || len(raw) > 1<<20 {
 		return ErrJournal

@@ -136,7 +136,7 @@ config:
 	}
 	defer secondJournal.Close()
 	secondCloud := &fakeEndpoint{fakeSchedule: fakeSchedule{fakeDeployment: fakeDeployment{fakeCloud: fakeCloud{workerOK: true, bucketOK: true}, vacant: true, matches: true, active: true}}, label: "account-name"}
-	secondReq := RuntimeRequest{Domains: []string{"other.test"}, AllowedDomains: []string{"example.test", "other.test"}, CapacityBytes: 2 << 30, DeliveredDays: 7, ZoneID: strings.Repeat("1", 32), RoutingToken: strings.Repeat("S", 32)}
+	secondReq := RuntimeRequest{Domains: []string{"other.test"}, AllowedDomains: []string{"example.test", "other.test"}, CapacityBytes: 2 << 30, DeliveredDays: 7, ZoneID: strings.Repeat("1", 32), RoutingToken: strings.Repeat("S", 32), ObservationToken: strings.Repeat("P", 40)}
 	second, err := secondJournal.prepareRuntime(t.Context(), secondCloud, secondReq)
 	if err != nil {
 		t.Fatal(err)
@@ -193,7 +193,7 @@ config:
 	}
 	defer thirdJournal.Close()
 	thirdCloud := &fakeEndpoint{fakeSchedule: fakeSchedule{fakeDeployment: fakeDeployment{fakeCloud: fakeCloud{workerOK: true, bucketOK: true}, vacant: true, matches: true, active: true}}, label: "account-name"}
-	thirdReq := RuntimeRequest{Domains: []string{"example.test"}, AllowedDomains: secondReq.AllowedDomains, CapacityBytes: 2 << 30, DeliveredDays: 7, ZoneID: strings.Repeat("1", 32), RoutingToken: strings.Repeat("T", 32)}
+	thirdReq := RuntimeRequest{Domains: []string{"example.test"}, AllowedDomains: secondReq.AllowedDomains, CapacityBytes: 2 << 30, DeliveredDays: 7, ZoneID: strings.Repeat("1", 32), RoutingToken: strings.Repeat("T", 32), ObservationToken: strings.Repeat("Q", 40)}
 	third, err := thirdJournal.prepareRuntime(t.Context(), thirdCloud, thirdReq)
 	if err != nil {
 		t.Fatal(err)

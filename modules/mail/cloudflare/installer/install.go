@@ -42,7 +42,7 @@ type InstallObserver interface {
 // is public configuration only: it is not evidence of usable mail delivery.
 // On an unknown result the caller must retry the same operation and inputs.
 func (j *Journal) InstallRuntime(ctx context.Context, cloud *Cloudflare, service application.ConfigService, provision InstallObserver, commit application.ConfigCommitObserver, request InstallRequest) (ingress.SourceSpec, error) {
-	if cloud == nil || cloud.token == request.Runtime.RoutingToken {
+	if cloud == nil || cloud.token == request.Runtime.RoutingToken || cloud.token == request.Runtime.ObservationToken {
 		return ingress.SourceSpec{}, ErrJournal
 	}
 	return j.installRuntime(ctx, cloud, service, provision, commit, request)
@@ -63,7 +63,7 @@ func (j *Journal) installRuntime(ctx context.Context, cloud runtimeClient, servi
 // workspace configuration. The caller must authorize the administrator before
 // calling it; the observer must also audit and recheck its service grant.
 func (j *Journal) PrepareInstallRuntime(ctx context.Context, cloud *Cloudflare, observer InstallObserver, request InstallRequest) (ingress.SourceSpec, error) {
-	if cloud == nil || cloud.token == request.Runtime.RoutingToken {
+	if cloud == nil || cloud.token == request.Runtime.RoutingToken || cloud.token == request.Runtime.ObservationToken {
 		return ingress.SourceSpec{}, ErrJournal
 	}
 	return j.prepareInstall(ctx, cloud, observer, request)

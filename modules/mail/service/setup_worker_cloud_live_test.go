@@ -56,10 +56,12 @@ func TestWorkerAdminThroughRealHostCloud(t *testing.T) {
 		Zone   string `json:"zone_id"`
 		Domain string `json:"allowed_domain"`
 		Token  string `json:"token"`
+		// Observation is a read-only token (Zone Read, Workers Scripts Read).
+		Observation string `json:"observation_token"`
 	}
 	readCloudTestCredential(t, os.Getenv("MAIL_CLOUDFLARE_TEST_CREDENTIAL_FILE"), &deployment)
 	readCloudTestCredential(t, os.Getenv("MAIL_CLOUDFLARE_ROUTING_TEST_CREDENTIAL_FILE"), &routing)
-	if routing.Domain != "mail-poc.bengbu.cc.cd" || routing.Zone != "0d84033826bc3cd0c283efdb57a90f7a" || deployment.Token == routing.Token {
+	if routing.Domain != "mail-poc.bengbu.cc.cd" || routing.Zone != "0d84033826bc3cd0c283efdb57a90f7a" || deployment.Token == routing.Token || routing.Observation == "" || routing.Observation == routing.Token || routing.Observation == deployment.Token {
 		t.Fatal("authorized isolated domain and independent tokens required")
 	}
 	worker, operation := os.Getenv("MAIL_WORKER_TEST_NAME"), os.Getenv("MAIL_WORKER_TEST_OPERATION")
@@ -113,7 +115,7 @@ func TestWorkerAdminThroughRealHostCloud(t *testing.T) {
 	}
 	var source string
 	for _, action := range []string{"prepare", "commit", "commit"} {
-		body := map[string]any{"revision": 3, "action": action, "operation_id": operation, "account_id": deployment.Account, "zone_id": routing.Zone, "worker": worker, "bucket": worker, "drain_ids": []string{}, "capacity_bytes": 16 << 20, "routing_token": routing.Token}
+		body := map[string]any{"revision": 3, "action": action, "operation_id": operation, "account_id": deployment.Account, "zone_id": routing.Zone, "worker": worker, "bucket": worker, "drain_ids": []string{}, "capacity_bytes": 16 << 20, "routing_token": routing.Token, "observation_token": routing.Observation}
 		if action == "prepare" {
 			body["deployment_token"] = deployment.Token
 		}

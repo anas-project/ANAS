@@ -103,7 +103,7 @@ func TestInstallRuntimeCommitRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	cloud := &fakeEndpoint{fakeSchedule: fakeSchedule{fakeDeployment: fakeDeployment{fakeCloud: fakeCloud{workerOK: true, bucketOK: true}, vacant: true, matches: true, active: true}}, label: "account-name"}
-	runtime := RuntimeRequest{Domains: []string{"example.test"}, AllowedDomains: []string{"example.test"}, CapacityBytes: 2 << 30, DeliveredDays: 7, NotificationOrigin: "https://notify.example.test", ZoneID: strings.Repeat("1", 32), RoutingToken: strings.Repeat("R", 32)}
+	runtime := RuntimeRequest{Domains: []string{"example.test"}, AllowedDomains: []string{"example.test"}, CapacityBytes: 2 << 30, DeliveredDays: 7, NotificationOrigin: "https://notify.example.test", ZoneID: strings.Repeat("1", 32), RoutingToken: strings.Repeat("R", 32), ObservationToken: strings.Repeat("O", 40)}
 	service, workspace := installWorkspace(t)
 	audit := &provisionAudit{}
 	request := InstallRequest{Runtime: runtime, TotalCapacity: runtime.CapacityBytes, OperationID: "cfg-0123456789abcdef0123456789abcdef"}
@@ -276,7 +276,7 @@ func TestInstallSeparatePrepareAndCommitRechecksAuthority(t *testing.T) {
 		t.Fatal(err)
 	}
 	cloud := &fakeEndpoint{fakeSchedule: fakeSchedule{fakeDeployment: fakeDeployment{fakeCloud: fakeCloud{workerOK: true, bucketOK: true}, vacant: true, matches: true, active: true}}, label: "account-name"}
-	runtime := RuntimeRequest{Domains: []string{"example.test"}, AllowedDomains: []string{"example.test"}, CapacityBytes: 2 << 30, DeliveredDays: 7, NotificationOrigin: "https://notify.example.test", ZoneID: strings.Repeat("1", 32), RoutingToken: strings.Repeat("R", 32)}
+	runtime := RuntimeRequest{Domains: []string{"example.test"}, AllowedDomains: []string{"example.test"}, CapacityBytes: 2 << 30, DeliveredDays: 7, NotificationOrigin: "https://notify.example.test", ZoneID: strings.Repeat("1", 32), RoutingToken: strings.Repeat("R", 32), ObservationToken: strings.Repeat("O", 40)}
 	request := InstallRequest{Runtime: runtime, TotalCapacity: runtime.CapacityBytes, OperationID: "cfg-0123456789abcdef0123456789abcdef"}
 	service, workspace := installWorkspace(t)
 	audit := &provisionAudit{}
@@ -441,6 +441,7 @@ func TestInstallRecoversMultiSourceAfterLostCommitReply(t *testing.T) {
 	cloud := &fakeEndpoint{fakeSchedule: fakeSchedule{fakeDeployment: fakeDeployment{fakeCloud: fakeCloud{workerOK: true, bucketOK: true}, vacant: true, matches: true, active: true}}, label: "account-name"}
 	secondRuntime := runtime
 	secondRuntime.RoutingToken = strings.Repeat("S", 32)
+	secondRuntime.ObservationToken = strings.Repeat("P", 40)
 	request := InstallRequest{Runtime: secondRuntime, Existing: existing, DrainIDs: []string{firstSource.ID}, TotalCapacity: 4 << 30, OperationID: "cfg-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
 	if _, err := second.installRuntime(t.Context(), cloud, lostConfigReply{service}, &provisionAudit{}, noopObserver{}, request); !errors.Is(err, ErrUnknown) {
 		t.Fatal("lost commit reply was not unknown", err)

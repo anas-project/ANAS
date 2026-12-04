@@ -22,11 +22,15 @@ type RuntimeRequest struct {
 	Proxy              string `json:"-"`
 	ZoneID             string
 	RoutingToken       string `json:"-"`
+	// ObservationToken is a read-only token (Zone Read, Workers Scripts Read)
+	// stored with the source for public ingress observation.
+	ObservationToken string `json:"-"`
 }
 
 type runtimeClient interface {
 	endpointClient
 	preflightRouting(context.Context, string, string, string) error
+	preflightObservation(context.Context, string, string, string, string) error
 }
 
 func (r RuntimeRequest) String() string   { return "[private mail installation request]" }
@@ -54,6 +58,10 @@ func (p PreparedSource) Specification() ingress.SourceSpec {
 	if s.CloudflareForward != nil {
 		cf := *s.CloudflareForward
 		s.CloudflareForward = &cf
+	}
+	if s.PublicIngress != nil {
+		pi := *s.PublicIngress
+		s.PublicIngress = &pi
 	}
 	return s
 }
@@ -114,6 +122,10 @@ func (p PreparedSource) Merge(existing []ingress.RuntimeSource, allowed []string
 			cf := *merged[i].CloudflareForward
 			merged[i].CloudflareForward = &cf
 		}
+		if merged[i].PublicIngress != nil {
+			pi := *merged[i].PublicIngress
+			merged[i].PublicIngress = &pi
+		}
 	}
 	return PreparedConfiguration{sources: merged}, nil
 }
@@ -130,6 +142,10 @@ func (p PreparedConfiguration) Specifications() []ingress.SourceSpec {
 		if spec.CloudflareForward != nil {
 			cf := *spec.CloudflareForward
 			spec.CloudflareForward = &cf
+		}
+		if spec.PublicIngress != nil {
+			pi := *spec.PublicIngress
+			spec.PublicIngress = &pi
 		}
 		result[i] = spec
 	}
@@ -153,7 +169,7 @@ func (p PreparedConfiguration) WriteCredentials(w io.Writer) error {
 // handoff. It does not publish address rules, change ANAS configuration, write
 // Secret Store, activate mail or prove notification delivery.
 func (j *Journal) PrepareRuntime(ctx context.Context, c *Cloudflare, req RuntimeRequest) (PreparedSource, error) {
-	if c == nil || c.token == req.RoutingToken {
+	if c == nil || c.token == req.RoutingToken || c.token == req.ObservationToken {
 		return PreparedSource{}, ErrJournal
 	}
 	return j.prepareRuntime(ctx, c, req)
@@ -178,6 +194,9 @@ func (j *Journal) prepareRuntime(ctx context.Context, c runtimeClient, req Runti
 	if err := c.preflightRouting(ctx, req.ZoneID, req.RoutingToken, req.Proxy); err != nil {
 		return PreparedSource{}, err
 	}
+	if err := c.preflightObservation(ctx, j.state.Spec.AccountID, req.ZoneID, req.ObservationToken, req.Proxy); err != nil {
+		return PreparedSource{}, err
+	}
 	result, err := j.provision(ctx, c, inputs, req.Proxy)
 	if err != nil {
 		return PreparedSource{}, err
@@ -187,6 +206,7 @@ func (j *Journal) prepareRuntime(ctx context.Context, c runtimeClient, req Runti
 		return PreparedSource{}, err
 	}
 	spec.ID, spec.Generation, spec.Origin = result.SourceID, result.Generation, result.Origin
+	spec.PublicIngress.WorkerID = j.state.WorkerID
 	creds.Reader, creds.Control, creds.Notification = private.Reader, private.Control, private.NotifyToken
 	if ingress.ValidateSources([]ingress.RuntimeSource{{SourceSpec: spec, Credentials: creds}}, req.AllowedDomains) != nil {
 		return PreparedSource{}, ErrJournal
@@ -202,8 +222,11 @@ func (j *Journal) validateRuntimeRequest(req RuntimeRequest) (ingress.SourceSpec
 		return ingress.SourceSpec{}, ingress.SourceCredentials{}, sourceInputs{}, ErrJournal
 	}
 	const id = "11111111-1111-4111-8111-111111111111"
-	spec := ingress.SourceSpec{ID: id, Generation: id, Provider: "worker-r2", Mode: "active", Origin: "https://preflight.example.test", Domains: append([]string(nil), req.Domains...), CapacityBytes: req.CapacityBytes, DeliveredDays: req.DeliveredDays, Notifications: req.NotificationOrigin != "", Cloudflare: &ingress.CloudflareRuleSpec{ZoneID: req.ZoneID, Worker: j.state.Spec.Worker}}
-	creds := ingress.SourceCredentials{Reader: strings.Repeat("a", 64), Control: strings.Repeat("b", 64), Proxy: req.Proxy, Routing: req.RoutingToken}
+	spec := ingress.SourceSpec{ID: id, Generation: id, Provider: "worker-r2", Mode: "active", Origin: "https://preflight.example.test", Domains: append([]string(nil), req.Domains...), CapacityBytes: req.CapacityBytes, DeliveredDays: req.DeliveredDays, Notifications: req.NotificationOrigin != "", Cloudflare: &ingress.CloudflareRuleSpec{ZoneID: req.ZoneID, Worker: j.state.Spec.Worker},
+		// The Worker ID is known after provisioning; a placeholder lets the
+		// source rules run before any provider call.
+		PublicIngress: &ingress.PublicIngressSpec{AccountID: j.state.Spec.AccountID, WorkerID: strings.Repeat("0", 32), Bucket: j.state.Spec.Bucket}}
+	creds := ingress.SourceCredentials{Reader: strings.Repeat("a", 64), Control: strings.Repeat("b", 64), Proxy: req.Proxy, Routing: req.RoutingToken, Observation: req.ObservationToken}
 	if spec.Notifications {
 		creds.Notification = strings.Repeat("c", 64)
 	}

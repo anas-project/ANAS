@@ -53,7 +53,7 @@ func TestMailInstallServiceGrantAndReauthorization(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	body := `{"actor":"anchor","action":"prepare","operation_id":"cfg-0123456789abcdef0123456789abcdef","account_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker":"mail-worker","bucket":"mail-bucket","zone_id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","domains":["example.test"],"allowed_domains":["example.test"],"drain_ids":[],"capacity_bytes":10,"total_capacity_bytes":10,"delivered_days":7,"deployment_token":"private-deploy-token","routing_token":"private-route-token"}`
+	body := `{"actor":"anchor","action":"prepare","operation_id":"cfg-0123456789abcdef0123456789abcdef","account_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker":"mail-worker","bucket":"mail-bucket","zone_id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","domains":["example.test"],"allowed_domains":["example.test"],"drain_ids":[],"capacity_bytes":10,"total_capacity_bytes":10,"delivered_days":7,"deployment_token":"private-deploy-token","routing_token":"private-route-token","observation_token":"private-observation-token"}`
 	path := "/api/v1/service/workspaces/main/applications/mail/mail-ingress-install"
 	invoke := func(path, token, input string, tlsEnabled bool) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(http.MethodPost, path, strings.NewReader(input))
@@ -83,6 +83,9 @@ func TestMailInstallServiceGrantAndReauthorization(t *testing.T) {
 		{path, "mail-token", strings.Replace(body, `"action":"prepare"`, `"ACTION":"prepare"`, 1), true, 400},
 		{path, "mail-token", strings.Replace(body, `"action":"prepare"`, `"action":"unknown"`, 1), true, 400},
 		{path, "mail-token", body, false, 404},
+		// A worker-r2 source needs its read-only observation token.
+		{path, "mail-token", strings.Replace(body, `,"observation_token":"private-observation-token"`, ``, 1), true, 400},
+		{path, "mail-token", strings.Replace(body, `"observation_token":"private-observation-token"`, `"observation_token":"short"`, 1), true, 400},
 	} {
 		before := calls
 		response = invoke(tc.path, tc.token, tc.body, tc.tls)
@@ -149,7 +152,7 @@ func TestMailInstallRechecksServiceGrantBeforeSuccess(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			body := `{"actor":"anchor","action":"prepare","operation_id":"cfg-0123456789abcdef0123456789abcdef","account_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker":"mail-worker","bucket":"mail-bucket","zone_id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","domains":["example.test"],"allowed_domains":["example.test"],"drain_ids":[],"capacity_bytes":10,"total_capacity_bytes":10,"delivered_days":7,"deployment_token":"private-deploy-token","routing_token":"private-route-token"}`
+			body := `{"actor":"anchor","action":"prepare","operation_id":"cfg-0123456789abcdef0123456789abcdef","account_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker":"mail-worker","bucket":"mail-bucket","zone_id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","domains":["example.test"],"allowed_domains":["example.test"],"drain_ids":[],"capacity_bytes":10,"total_capacity_bytes":10,"delivered_days":7,"deployment_token":"private-deploy-token","routing_token":"private-route-token","observation_token":"private-observation-token"}`
 			r := httptest.NewRequest(http.MethodPost, "/api/v1/service/workspaces/main/applications/mail/mail-ingress-install", strings.NewReader(body))
 			r.TLS = &tls.ConnectionState{}
 			r.Header.Set("Authorization", "Bearer mail-token")

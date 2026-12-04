@@ -21,7 +21,7 @@ func handoffFixture(t *testing.T) (*Journal, *fakeEndpoint, RuntimeRequest) {
 	}
 	t.Cleanup(func() { _ = j.Close() })
 	cloud := &fakeEndpoint{fakeSchedule: fakeSchedule{fakeDeployment: fakeDeployment{fakeCloud: fakeCloud{workerOK: true, bucketOK: true}, vacant: true, matches: true, active: true}}, label: "account-name"}
-	return j, cloud, RuntimeRequest{Domains: []string{"example.test"}, AllowedDomains: []string{"example.test"}, CapacityBytes: 2 << 30, DeliveredDays: 7, NotificationOrigin: "https://notify.example.test", ZoneID: strings.Repeat("1", 32), RoutingToken: strings.Repeat("R", 32)}
+	return j, cloud, RuntimeRequest{Domains: []string{"example.test"}, AllowedDomains: []string{"example.test"}, CapacityBytes: 2 << 30, DeliveredDays: 7, NotificationOrigin: "https://notify.example.test", ZoneID: strings.Repeat("1", 32), RoutingToken: strings.Repeat("R", 32), ObservationToken: strings.Repeat("O", 40)}
 }
 
 func TestRuntimeHandoffMatchesExistingConfiguration(t *testing.T) {

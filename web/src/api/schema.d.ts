@@ -3801,6 +3801,8 @@ export interface operations {
                     notification_origin?: string;
                     deployment_token?: string;
                     routing_token?: string;
+                    /** @description Read-only Cloudflare token (Zone Read, Workers Scripts Read) stored with a worker-r2 source so Mail can observe its public receiving path. Rejected for other providers. */
+                    observation_token?: string;
                     /** Format: uuid */
                     source_id?: string;
                     /** Format: uuid */

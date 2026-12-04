@@ -60,8 +60,10 @@ func TestCloudflareInstallAndWorkspaceCommitReal(t *testing.T) {
 		Zone   string `json:"zone_id"`
 		Domain string `json:"allowed_domain"`
 		Token  string `json:"token"`
+		// Observation is a read-only token (Zone Read, Workers Scripts Read).
+		Observation string `json:"observation_token"`
 	}
-	if err != nil || len(raw) > 16384 || json.Unmarshal(raw, &routing) != nil || routing.Zone != "0d84033826bc3cd0c283efdb57a90f7a" || routing.Domain != "mail-poc.bengbu.cc.cd" {
+	if err != nil || len(raw) > 16384 || json.Unmarshal(raw, &routing) != nil || routing.Zone != "0d84033826bc3cd0c283efdb57a90f7a" || routing.Domain != "mail-poc.bengbu.cc.cd" || routing.Observation == "" {
 		t.Fatal("authorized routing fixture required")
 	}
 	cloud, spec, dir := liveCloudFixture(t)
@@ -80,7 +82,7 @@ func TestCloudflareInstallAndWorkspaceCommitReal(t *testing.T) {
 		}
 	}()
 	service, workspace := installWorkspace(t)
-	request := InstallRequest{Runtime: RuntimeRequest{Domains: []string{routing.Domain}, AllowedDomains: []string{routing.Domain}, CapacityBytes: 16 << 20, DeliveredDays: 7, ZoneID: routing.Zone, RoutingToken: routing.Token, Proxy: os.Getenv("MAIL_CLOUDFLARE_TEST_PROXY")}, TotalCapacity: 16 << 20, OperationID: "cfg-0123456789abcdef0123456789abcdef"}
+	request := InstallRequest{Runtime: RuntimeRequest{Domains: []string{routing.Domain}, AllowedDomains: []string{routing.Domain}, CapacityBytes: 16 << 20, DeliveredDays: 7, ZoneID: routing.Zone, RoutingToken: routing.Token, ObservationToken: routing.Observation, Proxy: os.Getenv("MAIL_CLOUDFLARE_TEST_PROXY")}, TotalCapacity: 16 << 20, OperationID: "cfg-0123456789abcdef0123456789abcdef"}
 	audit := &provisionAudit{}
 	prepared, err := j.PrepareInstallRuntime(t.Context(), cloud, audit, request)
 	if err != nil || prepared.ID == "" {

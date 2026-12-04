@@ -60,7 +60,7 @@ func TestInstallRequiresExplicitRevisionAndNonNullNetworkMode(t *testing.T) {
 					data.state.Draft.Inbound = "worker-r2"
 					installer := &fakeWorkerInstaller{}
 					h.install, calls = installer, func() int { return installer.calls }
-					input = workerInstallInput{Revision: 0, Action: "prepare", OperationID: "cfg-0123456789abcdef0123456789abcdef", AccountID: "account", ZoneID: "zone", Worker: "worker", Bucket: "bucket", CapacityBytes: 1 << 30, DeploymentToken: "private-deployment-token", RoutingToken: "private-routing-token"}
+					input = workerInstallInput{Revision: 0, Action: "prepare", OperationID: "cfg-0123456789abcdef0123456789abcdef", AccountID: "account", ZoneID: "zone", Worker: "worker", Bucket: "bucket", CapacityBytes: 1 << 30, DeploymentToken: "private-deployment-token", RoutingToken: "private-routing-token", ObservationToken: "private-observation-token"}
 				case "relay":
 					installer := &fakeRelayInstaller{}
 					h.install, calls = installer, func() int { return installer.relayCalls }

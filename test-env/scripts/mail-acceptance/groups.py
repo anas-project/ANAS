@@ -118,9 +118,9 @@ def _cf(token, method, path):
 
 
 def _copy_tokens(run, out):
-    """The test needs the deployment and routing tokens in the request it sends to Mail."""
+    """The test needs the deployment, routing and read-only observation tokens in its Mail request."""
     subprocess.run(run.vm.ssh_argv(f'install -d -m 0700 {GUEST_CF}'), check=True, timeout=30)
-    run.vm.copy_to([CF_DIR / 'cf-mgmt-token', CF_DIR / 'cf-routing-token'], GUEST_CF + '/', timeout=60)
+    run.vm.copy_to([CF_DIR / 'cf-mgmt-token', CF_DIR / 'cf-routing-token', CF_DIR / 'cf-observe-token'], GUEST_CF + '/', timeout=60)
     subprocess.run(run.vm.ssh_argv(f'chmod 0600 {GUEST_CF}/*'), check=True, timeout=30)
 
 

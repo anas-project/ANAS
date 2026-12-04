@@ -41,6 +41,7 @@ type ServiceMailInstallRequest struct {
 	NotificationOrigin string   `json:"notification_origin,omitempty"`
 	DeploymentToken    string   `json:"deployment_token,omitempty"`
 	RoutingToken       string   `json:"routing_token"`
+	ObservationToken   string   `json:"observation_token,omitempty"`
 	SourceID           string   `json:"source_id,omitempty"`
 	Generation         string   `json:"generation,omitempty"`
 	SourceOrigin       string   `json:"source_origin,omitempty"`
@@ -89,7 +90,7 @@ func mailInstallFields(raw []byte) bool {
 		}
 	}()
 	allowed := map[string]bool{}
-	for _, key := range strings.Fields("actor action provider operation_id account_id worker bucket zone_id domains allowed_domains drain_ids capacity_bytes total_capacity_bytes delivered_days notification_origin deployment_token routing_token source_id generation source_origin reader_token control_token notification_token ipv4_only ssh_host ssh_port ssh_user ssh_host_key ssh_private_key tls_certificate tls_private_key smtp_hostname forward_domain destination_token") {
+	for _, key := range strings.Fields("actor action provider operation_id account_id worker bucket zone_id domains allowed_domains drain_ids capacity_bytes total_capacity_bytes delivered_days notification_origin deployment_token routing_token observation_token source_id generation source_origin reader_token control_token notification_token ipv4_only ssh_host ssh_port ssh_user ssh_host_key ssh_private_key tls_certificate tls_private_key smtp_hostname forward_domain destination_token") {
 		allowed[key] = true
 	}
 	for key := range object {
@@ -122,13 +123,13 @@ func (h *handler) invokeServiceMailInstall(w http.ResponseWriter, r *http.Reques
 	worker := input.Provider == "" || input.Provider == "worker-r2"
 	sshFields := input.SSHHost != "" || input.SSHPort != 0 || input.SSHUser != "" || input.SSHHostKey != "" || input.SSHPrivateKey != "" || input.TLSCertificate != "" || input.TLSPrivateKey != "" || input.SMTPHostname != ""
 	legacyActionInvalid := input.Action != "prepare" && input.Action != "commit"
-	workerInvalid := legacyActionInvalid || sshFields || input.ForwardDomain != "" || input.DestinationToken != "" || len(input.RoutingToken) < 16 || len(input.RoutingToken) > 512 || input.Action == "prepare" && (len(input.DeploymentToken) < 16 || len(input.DeploymentToken) > 512) || input.Action == "commit" && input.DeploymentToken != "" || input.SourceID != "" || input.Generation != "" || input.SourceOrigin != "" || input.ReaderToken != "" || input.ControlToken != "" || input.NotificationToken != "" || input.IPv4Only
+	workerInvalid := legacyActionInvalid || sshFields || input.ForwardDomain != "" || input.DestinationToken != "" || len(input.RoutingToken) < 16 || len(input.RoutingToken) > 512 || len(input.ObservationToken) < 16 || len(input.ObservationToken) > 512 || input.Action == "prepare" && (len(input.DeploymentToken) < 16 || len(input.DeploymentToken) > 512) || input.Action == "commit" && input.DeploymentToken != "" || input.SourceID != "" || input.Generation != "" || input.SourceOrigin != "" || input.ReaderToken != "" || input.ControlToken != "" || input.NotificationToken != "" || input.IPv4Only
 	relayInvalid := legacyActionInvalid || sshFields || input.ForwardDomain != "" || input.DestinationToken != "" || !serviceMailSourceID.MatchString(input.SourceID) || !serviceMailSourceID.MatchString(input.Generation) || len(input.SourceOrigin) == 0 || len(input.SourceOrigin) > 512 || !serviceMailSecret.MatchString(input.ReaderToken) || !serviceMailSecret.MatchString(input.ControlToken) || input.ReaderToken == input.ControlToken || (input.NotificationOrigin == "") != (input.NotificationToken == "") || input.NotificationToken != "" && (!serviceMailSecret.MatchString(input.NotificationToken) || input.NotificationToken == input.ReaderToken || input.NotificationToken == input.ControlToken) || input.AccountID != "" || input.Worker != "" || input.Bucket != "" || input.ZoneID != "" || input.RoutingToken != "" || input.DeploymentToken != ""
 	forwardSet := input.ForwardDomain != "" || input.AccountID != "" || input.ZoneID != "" || input.RoutingToken != "" || input.DestinationToken != ""
 	forwardDomain, forwardDomainErr := directorymail.Domain(input.ForwardDomain, "")
 	forwardInvalid := forwardSet && (!serviceMailCloudflareID.MatchString(input.AccountID) || !serviceMailCloudflareID.MatchString(input.ZoneID) || forwardDomainErr != nil || forwardDomain != input.ForwardDomain || !serviceMailCloudflareToken.MatchString(input.RoutingToken) || !serviceMailCloudflareToken.MatchString(input.DestinationToken) || input.RoutingToken == input.DestinationToken)
 	autoInvalid := input.Action != "publish" && input.Action != "activate" && input.Action != "prepare" && input.Action != "commit" || forwardInvalid || len(input.SourceOrigin) == 0 || len(input.SourceOrigin) > 512 || len(input.SSHHost) == 0 || len(input.SSHHost) > 253 || input.SSHPort < 1 || input.SSHPort > 65535 || len(input.SSHUser) == 0 || len(input.SSHUser) > 32 || len(input.SSHHostKey) == 0 || len(input.SSHHostKey) > 8192 || len(input.SSHPrivateKey) == 0 || len(input.SSHPrivateKey) > 65536 || len(input.TLSCertificate) == 0 || len(input.TLSCertificate) > 32768 || len(input.TLSPrivateKey) == 0 || len(input.TLSPrivateKey) > 32768 || len(input.SMTPHostname) == 0 || len(input.SMTPHostname) > 253 || input.SourceID != "" || input.Generation != "" || input.ReaderToken != "" || input.ControlToken != "" || input.NotificationToken != "" || input.Worker != "" || input.Bucket != "" || input.DeploymentToken != ""
-	if commonInvalid || worker && workerInvalid || input.Provider == "cloud-relay" && relayInvalid || input.Provider == "vps-ssh" && autoInvalid || !worker && input.Provider != "cloud-relay" && input.Provider != "vps-ssh" {
+	if commonInvalid || worker && workerInvalid || !worker && input.ObservationToken != "" || input.Provider == "cloud-relay" && relayInvalid || input.Provider == "vps-ssh" && autoInvalid || !worker && input.Provider != "cloud-relay" && input.Provider != "vps-ssh" {
 		writeProblem(w, http.StatusBadRequest, "invalid_request", "mail installation request is invalid")
 		return
 	}

@@ -9419,4 +9419,19 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
 - 原因：安装脚本以 umask 077 运行，`resolved.conf.d` 目录被建成 0700，systemd-resolved 以自身用户运行，读不到 DoT 配置，仍走被劫持的明文 DNS。保留 VM 中改权限并清 BIND 缓存后，`api.cloudflare.com` 经 BIND 正常解析且 DNSSEC 校验通过。
 - 修正：显式设目录 0755、文件 0644；`system` 步骤检查 `resolvectl status` 含 `+DNSOverTLS`，否则失败。
 
-下一步：用含 DoT 修正的新提交重建基线，在 nans 正式重跑 T-124，按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。
+### SOURCE-ENABLE-20261205-R3（`01844813`，失败）
+
+- 基线 `20261204T211134Z-baseline-llng-0184481302` 通过（sha256 `6a15b029…`）。T-124 运行 `20261204T212150Z-source-enable-llng-0184481302`（sha256 `e94d3b91…`）中 DNS 修正生效：public-rule 首次通过（真实路由规则创建、清理时删除）。随后 `public-send` 在 51 ms 内返回 `503 verification-unavailable`，云端清理回读无残留。
+- **根因（产品缺陷，已定位，未修）：**
+  - 临时诊断构建（仅试跑 VM，未提交）显示，失败来自 `ObservePublicIngress` 的前置配置检查，即 `public ingress observation unavailable`：运行时来源没有 `public_ingress`。
+  - 公网入口观察需要两样东西：`SourceSpec.PublicIngress`（账号 ID、Worker ID、R2 桶），以及只读的 `Credentials.Observation` 令牌（读取 zone、Worker 脚本与部署版本）。
+  - 仓库内没有任何生产代码填写这两项：Worker 安装、Core 安装 API、页面都没有。所以任何真实安装的 Worker/R2 来源都无法完成 public-send，也就无法启用入站。
+  - 现有单元测试直接构造这两项，所以没有发现。
+- **修复（用户 2026-12-05 确认“新增只读观察 Token”）：**
+  - Worker 安装页、Mail `worker-install`、Core `mail-ingress-install`、安装器新增必填 `observation_token`（Zone Read、Workers Scripts Read）。该 Token 须与部署 Token、路由 Token 及其他来源的 Token 都不同，非 Worker 来源请求带它时拒绝。
+  - 安装器在任何云端写入前读取 zone 和账号 Worker 脚本列表完成预检，被拒绝时不创建资源。准备完成后来源描述写入 `public_ingress`（账号 ID、Worker ID、R2 桶），凭据写入观察 Token，并纳入安装请求绑定。
+  - 新增 `MAILMOD-T-126` 单元回归。Core、Mail 和页面的既有测试补上新字段；T-124 使用 nans 已有的只读 `cf-observe-token`。
+  - 此前安装的 Worker 来源没有这两项，需要重新安装为新来源。
+- **未改的同类问题：** 安装失败（包括观察 Token 被拒绝）仍统一显示 install-unknown，原因只在安装器内部可见。
+
+下一步：提交观察 Token 修复后在 nans 正式重跑 T-124，按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。

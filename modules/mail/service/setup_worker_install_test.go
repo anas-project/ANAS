@@ -73,7 +73,7 @@ func TestWorkerInstallClientCallsActualRestrictedHostRoute(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	input := workerInstallRequest{Actor: "anchor", Action: "prepare", OperationID: "cfg-0123456789abcdef0123456789abcdef", AccountID: strings.Repeat("a", 32), ZoneID: strings.Repeat("b", 32), Worker: "anas-worker", Bucket: "anas-bucket", Domains: []string{"example.test"}, AllowedDomains: []string{"example.test"}, DrainIDs: []string{}, CapacityBytes: 1024, TotalCapacityBytes: 2048, DeliveredDays: 7, DeploymentToken: "private-deployment-token", RoutingToken: "private-routing-token"}
+	input := workerInstallRequest{Actor: "anchor", Action: "prepare", OperationID: "cfg-0123456789abcdef0123456789abcdef", AccountID: strings.Repeat("a", 32), ZoneID: strings.Repeat("b", 32), Worker: "anas-worker", Bucket: "anas-bucket", Domains: []string{"example.test"}, AllowedDomains: []string{"example.test"}, DrainIDs: []string{}, CapacityBytes: 1024, TotalCapacityBytes: 2048, DeliveredDays: 7, DeploymentToken: "private-deployment-token", RoutingToken: "private-routing-token", ObservationToken: "private-observation-token"}
 	result, err := client.Install(t.Context(), input)
 	if err != nil || calls != 1 || result.State != "prepared" {
 		t.Fatal("restricted service protocol failed", err)
@@ -95,14 +95,14 @@ func (f *fakeWorkerInstaller) Install(_ context.Context, r workerInstallRequest)
 }
 
 func TestWorkerInstallRequiresCurrentAdministratorAndSavedDraft(t *testing.T) {
-	for _, mode := range []string{"prepare", "commit", "origin", "duplicate", "case-duplicate", "case-only", "not-admin", "revoked-before", "revoked-after", "changed-after", "content-after", "read-after", "stale", "domain", "missing-client"} {
+	for _, mode := range []string{"prepare", "commit", "origin", "duplicate", "case-duplicate", "case-only", "not-admin", "revoked-before", "revoked-after", "changed-after", "content-after", "read-after", "stale", "domain", "missing-client", "no-observation"} {
 		t.Run(mode, func(t *testing.T) {
 			h, login, _, dir := loginFixture(t)
 			data := &setupHTTPStore{httpStore: login, state: store.SetupState{Revision: 3, Draft: store.SetupDraft{Inbound: "worker-r2", Domain: "example.test", LimitsConfirmed: true, Limits: store.SetupLimits{CloudBytes: 2 << 30, DeliveredDays: 7}, NotificationURL: "https://mail.example.test"}}}
 			d := &setupHTTPDirectory{httpDirectory: dir, admin: true}
 			install := &fakeWorkerInstaller{}
 			h.store, h.directory, h.install = data, d, install
-			body := `{"revision":3,"action":"prepare","operation_id":"cfg-0123456789abcdef0123456789abcdef","account_id":"account","zone_id":"zone","worker":"worker","bucket":"bucket","drain_ids":[],"capacity_bytes":1073741824,"deployment_token":"private-deployment-token","routing_token":"private-routing-token"}`
+			body := `{"revision":3,"action":"prepare","operation_id":"cfg-0123456789abcdef0123456789abcdef","account_id":"account","zone_id":"zone","worker":"worker","bucket":"bucket","drain_ids":[],"capacity_bytes":1073741824,"deployment_token":"private-deployment-token","routing_token":"private-routing-token","observation_token":"private-observation-token"}`
 			origin := "https://mail.example.test"
 			switch mode {
 			case "commit":
@@ -137,6 +137,8 @@ func TestWorkerInstallRequiresCurrentAdministratorAndSavedDraft(t *testing.T) {
 				data.state.Draft.Domain = "other.test"
 			case "missing-client":
 				h.install = nil
+			case "no-observation":
+				body = strings.Replace(body, `,"observation_token":"private-observation-token"`, "", 1)
 			}
 			r := httptest.NewRequest("POST", "https://mail.example.test/api/setup/worker-install", strings.NewReader(body))
 			r.AddCookie(&http.Cookie{Name: sessionCookie, Value: "session-secret"})
@@ -144,7 +146,7 @@ func TestWorkerInstallRequiresCurrentAdministratorAndSavedDraft(t *testing.T) {
 			r.Header.Set("Content-Type", "application/json")
 			w := httptest.NewRecorder()
 			h.ServeHTTP(w, r)
-			want := map[string]int{"prepare": 200, "commit": 200, "origin": 403, "duplicate": 400, "case-duplicate": 400, "case-only": 400, "not-admin": 403, "revoked-before": 403, "revoked-after": 403, "changed-after": 503, "content-after": 503, "read-after": 503, "stale": 409, "domain": 409, "missing-client": 503}[mode]
+			want := map[string]int{"no-observation": 400, "prepare": 200, "commit": 200, "origin": 403, "duplicate": 400, "case-duplicate": 400, "case-only": 400, "not-admin": 403, "revoked-before": 403, "revoked-after": 403, "changed-after": 503, "content-after": 503, "read-after": 503, "stale": 409, "domain": 409, "missing-client": 503}[mode]
 			if w.Code != want || strings.Contains(w.Body.String(), "private-") {
 				t.Fatal("install guard", w.Code, w.Body.String())
 			}
@@ -157,7 +159,7 @@ func TestWorkerInstallRequiresCurrentAdministratorAndSavedDraft(t *testing.T) {
 				}
 			}
 			if mode == "prepare" || mode == "commit" {
-				if install.calls != 1 || install.request.Actor != fixtureAnchor || install.request.TotalCapacityBytes != 2<<30 || install.request.NotificationOrigin != "https://mail.example.test" || strings.Contains(w.Body.String(), "enabled\":true") {
+				if install.calls != 1 || install.request.ObservationToken != "private-observation-token" || install.request.Actor != fixtureAnchor || install.request.TotalCapacityBytes != 2<<30 || install.request.NotificationOrigin != "https://mail.example.test" || strings.Contains(w.Body.String(), "enabled\":true") {
 					t.Fatal("bad installation binding", install.calls)
 				}
 			}
@@ -193,7 +195,7 @@ func TestWorkerInstallHostClientValidatesTLSAndRedactsFailures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := client.Install(t.Context(), workerInstallRequest{Action: "prepare", RoutingToken: "private-routing-token"})
+	result, err := client.Install(t.Context(), workerInstallRequest{Action: "prepare", RoutingToken: "private-routing-token", ObservationToken: "private-observation-token"})
 	if err != nil || result.State != "prepared" || requests != 1 {
 		t.Fatal("TLS host request failed", err)
 	}

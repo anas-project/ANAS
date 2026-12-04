@@ -79,6 +79,7 @@ func TestMailRelayServiceRestrictedGrant(t *testing.T) {
 		{strings.Replace(body, `"provider":"cloud-relay"`, `"provider":"unknown"`, 1), "mail-token", true, 400},
 		{strings.Replace(body, `"control_token":"`+control+`"`, `"control_token":"`+reader+`"`, 1), "mail-token", true, 400},
 		{strings.Replace(body, `"source_origin":`, `"worker":"other","source_origin":`, 1), "mail-token", true, 400},
+		{strings.Replace(body, `"source_origin":`, `"observation_token":"private-observation-token","source_origin":`, 1), "mail-token", true, 400},
 		{strings.Replace(body, `"notification_token":"`+notify+`"`, `"notification_token":""`, 1), "mail-token", true, 400},
 		{strings.Replace(body, `"source_id":`, `"source_id":"11111111-1111-4111-8111-111111111111","source_id":`, 1), "mail-token", true, 400},
 	} {

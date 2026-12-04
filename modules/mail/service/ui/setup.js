@@ -446,8 +446,11 @@ const workerWords={
  ja:['Worker の設置','先に下書きを保存します。別々のトークンを使い、要求後に消去します。復旧用に操作 ID を控えてください。','操作 ID','受信元の容量（バイト）','旧受信元 ID（カンマ区切り）','デプロイ用トークン','ルート用トークン','Worker を準備','受信元設定を保存','処理中…','準備完了。確認して設定を保存してください。','保存済み。デプロイと実際の配信確認が必要です。','競合。操作と下書きを確認してください。','結果不明。操作 ID を保管し状態を確認してください。','先に下書きと制限を保存してください。'],
  ko:['Worker 설치','먼저 초안을 저장하세요. 배포와 라우팅 토큰을 분리하며 요청 후 지웁니다. 복구할 작업 ID를 보관하세요.','작업 ID','원본 용량(바이트)','이전 원본 ID (쉼표 구분)','배포 토큰','라우팅 토큰','Worker 준비','원본 설정 저장','처리 중…','준비 완료. 확인 후 설정을 저장하세요.','설정 저장됨. 배포와 실제 전달 확인이 필요합니다.','충돌: 작업과 초안을 확인하세요.','결과 미확인: 작업 ID를 보관하고 상태를 확인하세요.','먼저 초안과 제한을 저장하세요.']
 };
+// Stored with the source so Mail can later read the zone and Worker version it receives through.
+const workerObservationWords={en:'Read-only observation token (Zone Read, Workers Scripts Read)','zh-CN':'只读观察 Token（Zone Read、Workers Scripts Read）','zh-TW':'唯讀觀察 Token（Zone Read、Workers Scripts Read）',de:'Schreibgeschütztes Beobachtungs-Token (Zone Read, Workers Scripts Read)',es:'Token de observación de solo lectura (Zone Read, Workers Scripts Read)',fr:'Jeton d’observation en lecture seule (Zone Read, Workers Scripts Read)',ja:'読み取り専用の監視用トークン（Zone Read、Workers Scripts Read）',ko:'읽기 전용 관찰 토큰(Zone Read, Workers Scripts Read)'};
 function renderWorker(){$('worker-note').textContent=t('workerNote');$('relay-note').textContent=t('relayNote');$('vps-note').textContent=t('vpsNote');const w=workerWords[language]||workerWords.en;const active=workerAvailable&&$('inbound').value==='worker-r2';$('worker-installer').hidden=!active;
  for(const [id,index]of Object.entries({'worker-title':0,'worker-capacity-label':3,'worker-drain-label':4,'worker-deploy-label':5,'worker-routing-label':6,'worker-prepare':7,'worker-commit':8}))$(id).textContent=w[index];
+ $('worker-observation-label').textContent=workerObservationWords[language]||workerObservationWords.en;
  const ready=active&&!workerBusy&&!relayBusy&&!vpsBusy&&!busy&&savedDraft===JSON.stringify(collect())&&$('limits_confirmed').checked;
  $('worker-prepare').disabled=!ready;$('worker-commit').disabled=!ready;
  $('worker-result').textContent=workerBusy?w[9]:workerResult?w[workerResult]+(workerResult===13&&workerUnknownOperation?' ('+workerUnknownOperation+')':''):active&&!ready?w[14]:'';}
@@ -1218,7 +1221,7 @@ $('dns-check').addEventListener('click',async()=>{if(dnsBusy||busy)return;const 
  }catch{if(current===dnsGeneration)dnsResult={status:'unknown'};}finally{if(current===dnsGeneration){dnsBusy=false;renderDNS();}}});
 function newWorkerOperation(){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);return 'cfg-'+Array.from(bytes,v=>v.toString(16).padStart(2,'0')).join('');}
 try{$('worker-operation').value=newWorkerOperation();$('relay-operation').value=newWorkerOperation();$('vps-operation').value=newWorkerOperation();$('outbound-operation').value=newWorkerOperation();}catch{$('worker-operation').value='';$('relay-operation').value='';$('vps-operation').value='';$('outbound-operation').value='';}
-$('setup-form').addEventListener('input',event=>{if(workerResult!==13&&event.target.id!=='worker-deploy-token'&&event.target.id!=='worker-routing-token')workerResult='';renderWorker();renderVPS();});
+$('setup-form').addEventListener('input',event=>{if(workerResult!==13&&event.target.id!=='worker-deploy-token'&&event.target.id!=='worker-routing-token'&&event.target.id!=='worker-observation-token')workerResult='';renderWorker();renderVPS();});
 $('setup-form').addEventListener('input',()=>renderOutboundApply());
 $('outbound-apply').addEventListener('click',async()=>{if(busy||workerBusy||relayBusy||vpsBusy||outboundBlocked||outboundDone||!outboundAvailable||savedDraft!==JSON.stringify(collect()))return;
  const draftAtStart=savedDraft,body={revision,operation_id:$('outbound-operation').value,password:$('outbound-password').value};$('outbound-password').value='';busy=true;outboundApplyResult=5;render();
@@ -1230,19 +1233,19 @@ $('outbound-apply').addEventListener('click',async()=>{if(busy||workerBusy||rela
 // value or written to storage. Within one wizard visit they stay in their
 // fields so later installation steps do not ask for them again; they are
 // cleared after the final step succeeds, on request, or when the page is left.
-const secretFields=['worker-deploy-token','worker-routing-token','relay-reader','relay-control','relay-notification','vps-sshkey','vps-tlskey','vps-routing','vps-destination','outbound-password'];
+const secretFields=['worker-deploy-token','worker-routing-token','worker-observation-token','relay-reader','relay-control','relay-notification','vps-sshkey','vps-tlskey','vps-routing','vps-destination','outbound-password'];
 function clearSecrets(){for(const id of secretFields)$(id).value='';}
 addEventListener('pagehide',clearSecrets);
 function workerInputs(){return {operation_id:$('worker-operation').value.trim(),account_id:$('worker-account').value.trim(),zone_id:$('worker-zone').value.trim(),worker:$('worker-name').value.trim(),bucket:$('worker-bucket').value.trim(),capacity_bytes:Number($('worker-capacity').value),drain_ids:$('worker-drain').value.split(',').map(v=>v.trim()).filter(Boolean)};}
 function relayInputs(){return {operation_id:$('relay-operation').value.trim(),source_id:$('relay-source-id').value.trim(),generation:$('relay-generation').value.trim(),capacity_bytes:Number($('relay-capacity').value),drain_ids:$('relay-drain').value.split(',').map(v=>v.trim()).filter(Boolean),ipv4_only:$('relay-ipv4').checked};}
 function vpsInputs(){const value={operation_id:$('vps-operation').value.trim(),ssh_host:$('vps-host').value.trim(),ssh_port:Number($('vps-port').value),ssh_user:$('vps-user').value.trim(),ssh_host_key:$('vps-hostkey').value,tls_certificate:$('vps-cert').value,smtp_hostname:$('vps-smtp').value.trim(),capacity_bytes:Number($('vps-capacity').value),drain_ids:$('vps-drain').value.split(',').map(v=>v.trim()).filter(Boolean),ipv4_only:$('vps-ipv4').checked};if($('inbound').value==='cloud-relay')Object.assign(value,{account_id:$('vps-account').value.trim(),zone_id:$('vps-zone').value.trim(),forward_domain:$('vps-domain').value.trim()});return value;}
 async function installWorker(action){if(workerBusy||relayBusy||vpsBusy||busy||savedDraft!==JSON.stringify(collect()))return;workerBusy=true;workerResult='';workerUnknownOperation='';const draftAtStart=savedDraft;renderWorker();
- const inputs=workerInputs(),inputsAtStart=JSON.stringify(inputs),body={revision,action,...inputs,routing_token:$('worker-routing-token').value};
+ const inputs=workerInputs(),inputsAtStart=JSON.stringify(inputs),body={revision,action,...inputs,routing_token:$('worker-routing-token').value,observation_token:$('worker-observation-token').value};
  if(action==='prepare')body.deployment_token=$('worker-deploy-token').value;
  try{const response=await fetch('/api/setup/worker-install',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(215000)});
   if(response.status===401){location.assign('/login');return;}if(response.status===409){workerResult=12;return;}if(!response.ok)throw Error('unknown');const result=await response.json();
   if(draftAtStart!==savedDraft||draftAtStart!==JSON.stringify(collect())||inputsAtStart!==JSON.stringify(workerInputs())||result.enabled!==false||result.state!==(action==='prepare'?'prepared':'configured'))throw Error('unknown');workerResult=action==='prepare'?10:11;if(action==='commit')clearSecrets();
- }catch{workerResult=13;workerUnknownOperation=inputs.operation_id;}finally{body.routing_token='';body.deployment_token='';workerBusy=false;renderWorker();}}
+ }catch{workerResult=13;workerUnknownOperation=inputs.operation_id;}finally{body.routing_token='';body.observation_token='';body.deployment_token='';workerBusy=false;renderWorker();}}
 $('worker-prepare').addEventListener('click',()=>void installWorker('prepare'));
 $('worker-commit').addEventListener('click',()=>void installWorker('commit'));
 $('setup-form').addEventListener('input',event=>{if(relayResult!==11&&!['relay-reader','relay-control','relay-notification'].includes(event.target.id))relayResult='';renderRelay();});

@@ -280,6 +280,10 @@ func (c *endpointTestClient) preflightRouting(context.Context, string, string, s
 	return nil
 }
 
+func (c *endpointTestClient) preflightObservation(context.Context, string, string, string, string) error {
+	return nil
+}
+
 func (c *endpointTestClient) readSchedules(context.Context, string, string, string) ([]string, error) {
 	if c.scheduled {
 		return []string{maintenanceCron}, nil
@@ -328,7 +332,7 @@ func TestCloudflareEndpointReal(t *testing.T) {
 	}()
 	inputs := sourceInputs{Domains: []string{"isolation.example.test"}, CapacityBytes: 16 << 20, DeliveredDays: 7}
 	proxy := os.Getenv("MAIL_CLOUDFLARE_TEST_PROXY")
-	req := RuntimeRequest{Domains: inputs.Domains, AllowedDomains: inputs.Domains, CapacityBytes: inputs.CapacityBytes, DeliveredDays: inputs.DeliveredDays, Proxy: proxy, ZoneID: strings.Repeat("1", 32), RoutingToken: strings.Repeat("R", 32)}
+	req := RuntimeRequest{Domains: inputs.Domains, AllowedDomains: inputs.Domains, CapacityBytes: inputs.CapacityBytes, DeliveredDays: inputs.DeliveredDays, Proxy: proxy, ZoneID: strings.Repeat("1", 32), RoutingToken: strings.Repeat("R", 32), ObservationToken: strings.Repeat("O", 40)}
 	prepared, runErr := j.prepareRuntime(t.Context(), client, req)
 	if runErr != nil && j.state.Stage != "endpoint-issued" && j.state.Stage != "endpoint-configured" && j.state.Stage != "endpoint-verified" {
 		t.Fatal("preparation stopped at", j.state.Stage, "with", runErr)

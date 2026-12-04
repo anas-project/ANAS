@@ -305,12 +305,12 @@ test('Worker setup sends transient tokens only to the installer and requires a s
   for(const [id,value]of Object.entries({additional_mailboxes:2,aliases:10,mailbox_bytes:2147483648,messages_per_minute:30,cloud_bytes:2147483648,delivered_days:7}))await (await wizardControl(page,'#'+id)).fill(String(value));
   await (await wizardControl(page,'#limits_confirmed')).check();await (await wizardControl(page,'#save')).click();await expect(page.locator('#worker-prepare')).toBeEnabled();
   const operation=await page.locator('#worker-operation').inputValue();if(!/^cfg-[0-9a-f]{32}$/.test(operation))throw Error('operation ID missing');
-  for(const [id,value]of Object.entries({'worker-account':'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','worker-zone':'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','worker-name':'anas-worker','worker-bucket':'anas-bucket','worker-deploy-token':'synthetic-deploy-token','worker-routing-token':'synthetic-routing-token'}))await (await wizardControl(page,'#'+id)).fill(value);
+  for(const [id,value]of Object.entries({'worker-account':'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','worker-zone':'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','worker-name':'anas-worker','worker-bucket':'anas-bucket','worker-deploy-token':'synthetic-deploy-token','worker-routing-token':'synthetic-routing-token','worker-observation-token':'synthetic-observation-token'}))await (await wizardControl(page,'#'+id)).fill(value);
   await (await wizardControl(page,'#worker-prepare')).click();await expect(page.locator('#worker-result')).toContainText('准备完成');await expect(page.locator('#worker-deploy-token')).toHaveValue('synthetic-deploy-token');await expect(page.locator('#worker-routing-token')).toHaveValue('synthetic-routing-token');
   // The confirmed wizard keeps secrets only in these inputs for subsequent
   // steps, and clears all of them after configuration commit.
-  await (await wizardControl(page,'#worker-commit')).click();await expect(page.locator('#worker-result')).toContainText('仍需部署');await expect(page.locator('#worker-deploy-token')).toBeEmpty();await expect(page.locator('#worker-routing-token')).toBeEmpty();
-  if(installs.length!==2||installs[0].operation_id!==operation||installs[1].operation_id!==operation||installs[1].deployment_token||installs[1].routing_token!=='synthetic-routing-token')throw Error('incorrect installer request');
+  await (await wizardControl(page,'#worker-commit')).click();await expect(page.locator('#worker-result')).toContainText('仍需部署');await expect(page.locator('#worker-deploy-token')).toBeEmpty();await expect(page.locator('#worker-routing-token')).toBeEmpty();await expect(page.locator('#worker-observation-token')).toBeEmpty();
+  if(installs.length!==2||installs[0].operation_id!==operation||installs[1].operation_id!==operation||installs[1].deployment_token||installs[1].routing_token!=='synthetic-routing-token'||installs[1].observation_token!=='synthetic-observation-token')throw Error('incorrect installer request');
   if(JSON.stringify(requests).includes('synthetic-')||await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))!=='{}')throw Error('credentials persisted');
   await expect(page.locator('#enable')).toHaveCount(0);await (await wizardControl(page,'#domain')).fill('edited.test');await expect(page.locator('#worker-prepare')).toBeDisabled();
  }finally{await context.close();}
@@ -321,10 +321,10 @@ test('Worker installation does not show success after an in-flight draft edit',a
   await (await wizardControl(page,'#inbound')).selectOption('worker-r2');await (await wizardControl(page,'#domain')).fill('example.test');
   for(const [id,value]of Object.entries({additional_mailboxes:2,aliases:10,mailbox_bytes:2147483648,messages_per_minute:30,cloud_bytes:2147483648,delivered_days:7}))await (await wizardControl(page,'#'+id)).fill(String(value));
   await (await wizardControl(page,'#limits_confirmed')).check();await (await wizardControl(page,'#save')).click();await expect(page.locator('#worker-prepare')).toBeEnabled();
-  for(const [id,value]of Object.entries({'worker-account':'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','worker-zone':'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','worker-name':'anas-worker','worker-bucket':'anas-bucket','worker-deploy-token':'synthetic-deploy-token','worker-routing-token':'synthetic-routing-token'}))await (await wizardControl(page,'#'+id)).fill(value);
+  for(const [id,value]of Object.entries({'worker-account':'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','worker-zone':'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','worker-name':'anas-worker','worker-bucket':'anas-bucket','worker-deploy-token':'synthetic-deploy-token','worker-routing-token':'synthetic-routing-token','worker-observation-token':'synthetic-observation-token'}))await (await wizardControl(page,'#'+id)).fill(value);
   await (await wizardControl(page,'#worker-prepare')).click();await expect.poll(()=>typeof release).toBe('function');await (await wizardControl(page,'#domain')).fill('changed.test');release();await expect.poll(()=>finished).toBe(1);
   await expect(page.locator('#worker-result')).toContainText('Outcome unknown');await expect(page.locator('#worker-prepare')).toBeDisabled();await expect(page.locator('#worker-deploy-token')).toHaveValue('synthetic-deploy-token');await expect(page.locator('#worker-routing-token')).toHaveValue('synthetic-routing-token');
-  await (await wizardControl(page,'#clear-secrets')).click();await expect(page.locator('#worker-deploy-token')).toBeEmpty();await expect(page.locator('#worker-routing-token')).toBeEmpty();
+  await (await wizardControl(page,'#clear-secrets')).click();await expect(page.locator('#worker-deploy-token')).toBeEmpty();await expect(page.locator('#worker-routing-token')).toBeEmpty();await expect(page.locator('#worker-observation-token')).toBeEmpty();
   expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).toBe('{}');
  }finally{release?.();await context.close();}
 });
@@ -527,7 +527,7 @@ for(const [field,value]of [['worker-operation','cfg-9999999999999999999999999999
   await (await wizardControl(page,'#inbound')).selectOption('worker-r2');await (await wizardControl(page,'#domain')).fill('example.test');
   for(const [id,v]of Object.entries({additional_mailboxes:2,aliases:10,mailbox_bytes:2147483648,messages_per_minute:30,cloud_bytes:2147483648,delivered_days:7}))await (await wizardControl(page,'#'+id)).fill(String(v));
   await (await wizardControl(page,'#limits_confirmed')).check();await (await wizardControl(page,'#save')).click();
-  for(const [id,v]of Object.entries({'worker-account':'a'.repeat(32),'worker-zone':'b'.repeat(32),'worker-name':'anas-worker','worker-bucket':'anas-bucket','worker-deploy-token':'private-deploy','worker-routing-token':'private-routing'}))await (await wizardControl(page,'#'+id)).fill(v);
+  for(const [id,v]of Object.entries({'worker-account':'a'.repeat(32),'worker-zone':'b'.repeat(32),'worker-name':'anas-worker','worker-bucket':'anas-bucket','worker-deploy-token':'private-deploy','worker-routing-token':'private-routing','worker-observation-token':'private-observation'}))await (await wizardControl(page,'#'+id)).fill(v);
   const originalOperation=await page.locator('#worker-operation').inputValue();await (await wizardControl(page,'#worker-prepare')).click();await expect.poll(()=>typeof release).toBe('function');
   if(field==='worker-operation'){
    // Deliberate DOM-tampering negative for a generated hidden identity, not a
@@ -536,7 +536,7 @@ for(const [field,value]of [['worker-operation','cfg-9999999999999999999999999999
   }else await (await wizardControl(page,'#'+field)).fill(value);
   release();await expect.poll(()=>finished).toBe(1);
   await expect(page.locator('#worker-result')).toContainText('Outcome unknown');await expect(page.locator('#worker-result')).toContainText(originalOperation);await expect(page.locator('#worker-result')).not.toContainText('Prepared;');await expect(page.locator('#worker-routing-token')).toHaveValue('private-routing');await (await wizardControl(page,'#worker-bucket')).fill('other-bucket');await expect(page.locator('#worker-result')).toContainText(originalOperation);
-  await (await wizardControl(page,'#clear-secrets')).click();await expect(page.locator('#worker-deploy-token')).toBeEmpty();await expect(page.locator('#worker-routing-token')).toBeEmpty();expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).toBe('{}');
+  await (await wizardControl(page,'#clear-secrets')).click();await expect(page.locator('#worker-deploy-token')).toBeEmpty();await expect(page.locator('#worker-routing-token')).toBeEmpty();await expect(page.locator('#worker-observation-token')).toBeEmpty();expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).toBe('{}');
  }finally{release?.();await context.close();}
 });
 test('outbound SMTP check reports the entered connection without credentials or delivery claims',async()=>{

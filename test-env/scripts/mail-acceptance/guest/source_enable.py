@@ -103,7 +103,7 @@ def summary(v):
 
 def main():
     t.OUT.mkdir(parents=True, exist_ok=True, mode=0o700)
-    tokens = {n: (CF / f'cf-{n}-token').read_text().strip() for n in ('mgmt', 'routing')}
+    tokens = {n: (CF / f'cf-{n}-token').read_text().strip() for n in ('mgmt', 'routing', 'observe')}
     tag = secrets.token_hex(3)
     password = 'Ma1!' + secrets.token_urlsafe(24)
     users_dn, base_dn = t.SAMBA['SAMBA_DC_BASE_USERS_DN'], t.SAMBA['SAMBA_DC_BASE_DN']
@@ -156,7 +156,7 @@ def main():
     (t.OUT / 'cloud-resources.json').write_text(json.dumps(RESULT['cloud']))
     install = {'revision': revision, 'operation_id': 'cfg-' + secrets.token_hex(16), 'account_id': ACCOUNT,
                'zone_id': ZONE, 'worker': name, 'bucket': name, 'capacity_bytes': 2147483648, 'drain_ids': [],
-               'routing_token': tokens['routing']}
+               'routing_token': tokens['routing'], 'observation_token': tokens['observe']}
 
     def install_step(body):
         # A new workers.dev endpoint becomes reachable a little later; the product

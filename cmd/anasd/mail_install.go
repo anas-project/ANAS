@@ -271,7 +271,7 @@ func newMailInstallHandler(root string, writer consoleaudit.Appender) func(conte
 		}
 		defer journal.Close()
 		input := call.Request
-		request := installer.InstallRequest{Runtime: installer.RuntimeRequest{Domains: input.Domains, AllowedDomains: domains, CapacityBytes: input.CapacityBytes, DeliveredDays: input.DeliveredDays, NotificationOrigin: input.NotificationOrigin, ZoneID: input.ZoneID, RoutingToken: input.RoutingToken}, DrainIDs: input.DrainIDs, TotalCapacity: input.TotalCapacityBytes, OperationID: input.OperationID}
+		request := installer.InstallRequest{Runtime: installer.RuntimeRequest{Domains: input.Domains, AllowedDomains: domains, CapacityBytes: input.CapacityBytes, DeliveredDays: input.DeliveredDays, NotificationOrigin: input.NotificationOrigin, ZoneID: input.ZoneID, RoutingToken: input.RoutingToken, ObservationToken: input.ObservationToken}, DrainIDs: input.DrainIDs, TotalCapacity: input.TotalCapacityBytes, OperationID: input.OperationID}
 		request, err = journal.RequestWithCurrentSources(request, current)
 		if err != nil {
 			return httpapi.ServiceMailInstallResult{}, httpapi.ErrMailInstallConflict

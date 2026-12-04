@@ -10,16 +10,21 @@ import (
 type fakeEndpoint struct {
 	fakeSchedule
 	label                                     string
-	routingErr                                error
+	routingErr, observationErr                error
 	enabled, previews                         bool
 	writes, probes                            int
-	routingReads                              int
+	routingReads, observationReads            int
 	lost, probeFailure, driftOnProbe, delayed bool
 }
 
 func (f *fakeEndpoint) preflightRouting(context.Context, string, string, string) error {
 	f.routingReads++
 	return f.routingErr
+}
+
+func (f *fakeEndpoint) preflightObservation(context.Context, string, string, string, string) error {
+	f.observationReads++
+	return f.observationErr
 }
 
 func (f *fakeEndpoint) accountSubdomain(context.Context, string) (string, error) { return f.label, nil }

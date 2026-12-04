@@ -258,7 +258,7 @@ paths:
               additionalProperties: false
               required: [actor, action, operation_id, domains, allowed_domains, drain_ids, capacity_bytes, total_capacity_bytes, delivered_days]
               oneOf:
-                - required: [account_id, worker, bucket, zone_id, routing_token]
+                - required: [account_id, worker, bucket, zone_id, routing_token, observation_token]
                   properties:
                     provider: {type: string, enum: [worker-r2]}
                     action: {type: string, enum: [prepare, commit]}
@@ -287,6 +287,10 @@ paths:
                 notification_origin: {type: string}
                 deployment_token: {type: string, writeOnly: true}
                 routing_token: {type: string, writeOnly: true}
+                observation_token:
+                  type: string
+                  writeOnly: true
+                  description: Read-only Cloudflare token (Zone Read, Workers Scripts Read) stored with a worker-r2 source so Mail can observe its public receiving path. Rejected for other providers.
                 source_id: {type: string, format: uuid}
                 generation: {type: string, format: uuid}
                 source_origin: {type: string}

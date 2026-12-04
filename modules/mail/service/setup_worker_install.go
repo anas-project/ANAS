@@ -29,7 +29,7 @@ var (
 	errInstallDrift  = errors.New("mail installation conflict")
 )
 
-const workerInstallFields = "revision action operation_id account_id worker bucket zone_id drain_ids capacity_bytes deployment_token routing_token"
+const workerInstallFields = "revision action operation_id account_id worker bucket zone_id drain_ids capacity_bytes deployment_token routing_token observation_token"
 
 type workerInstallInput struct {
 	Revision        int64    `json:"revision"`
@@ -43,6 +43,9 @@ type workerInstallInput struct {
 	CapacityBytes   int64    `json:"capacity_bytes"`
 	DeploymentToken string   `json:"deployment_token,omitempty"`
 	RoutingToken    string   `json:"routing_token"`
+	// ObservationToken is read-only (zone and Worker scripts); it lets Mail
+	// observe the public receiving path later and is stored with the source.
+	ObservationToken string `json:"observation_token"`
 }
 
 func (workerInstallInput) String() string   { return "[private worker installation input]" }
@@ -54,6 +57,7 @@ type workerInstallRequest struct {
 	CapacityBytes, TotalCapacityBytes                             int64
 	DeliveredDays                                                 int
 	NotificationOrigin, DeploymentToken, RoutingToken             string
+	ObservationToken                                              string
 }
 
 // Wire field names follow the service API contract and never go to the browser.
@@ -75,7 +79,8 @@ func (r workerInstallRequest) wire() any {
 		NotificationOrigin string   `json:"notification_origin,omitempty"`
 		DeploymentToken    string   `json:"deployment_token,omitempty"`
 		RoutingToken       string   `json:"routing_token"`
-	}{r.Actor, r.Action, r.OperationID, r.AccountID, r.Worker, r.Bucket, r.ZoneID, r.Domains, r.AllowedDomains, r.DrainIDs, r.CapacityBytes, r.TotalCapacityBytes, r.DeliveredDays, r.NotificationOrigin, r.DeploymentToken, r.RoutingToken}
+		ObservationToken   string   `json:"observation_token"`
+	}{r.Actor, r.Action, r.OperationID, r.AccountID, r.Worker, r.Bucket, r.ZoneID, r.Domains, r.AllowedDomains, r.DrainIDs, r.CapacityBytes, r.TotalCapacityBytes, r.DeliveredDays, r.NotificationOrigin, r.DeploymentToken, r.RoutingToken, r.ObservationToken}
 }
 func (workerInstallRequest) String() string   { return "[private worker installation request]" }
 func (workerInstallRequest) GoString() string { return "[private worker installation request]" }
@@ -272,7 +277,7 @@ func (s *loginHandler) setupWorkerInstall(w http.ResponseWriter, r *http.Request
 	var input workerInstallInput
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
-	if err != nil || !installRequestJSON(raw, workerInstallFields) || decoder.Decode(&input) != nil || input.Revision < 0 || !installOperation.MatchString(input.OperationID) || input.Action != "prepare" && input.Action != "commit" || input.CapacityBytes < 1 || len(input.DrainIDs) > 8 || len(input.RoutingToken) < 16 || len(input.RoutingToken) > 512 || input.Action == "prepare" && (len(input.DeploymentToken) < 16 || len(input.DeploymentToken) > 512) || input.Action == "commit" && input.DeploymentToken != "" {
+	if err != nil || !installRequestJSON(raw, workerInstallFields) || decoder.Decode(&input) != nil || input.Revision < 0 || !installOperation.MatchString(input.OperationID) || input.Action != "prepare" && input.Action != "commit" || input.CapacityBytes < 1 || len(input.DrainIDs) > 8 || len(input.RoutingToken) < 16 || len(input.RoutingToken) > 512 || len(input.ObservationToken) < 16 || len(input.ObservationToken) > 512 || input.Action == "prepare" && (len(input.DeploymentToken) < 16 || len(input.DeploymentToken) > 512) || input.Action == "commit" && input.DeploymentToken != "" {
 		loginError(w, 400, "invalid-install")
 		return
 	}
@@ -320,7 +325,7 @@ func (s *loginHandler) setupWorkerInstall(w http.ResponseWriter, r *http.Request
 		loginError(w, 409, "draft-changed")
 		return
 	}
-	request := workerInstallRequest{Actor: person.Anchor, Action: input.Action, OperationID: input.OperationID, AccountID: input.AccountID, Worker: input.Worker, Bucket: input.Bucket, ZoneID: input.ZoneID, Domains: []string{draft.Domain}, AllowedDomains: allowed, DrainIDs: input.DrainIDs, CapacityBytes: input.CapacityBytes, TotalCapacityBytes: draft.Limits.CloudBytes, DeliveredDays: draft.Limits.DeliveredDays, NotificationOrigin: draft.NotificationURL, DeploymentToken: input.DeploymentToken, RoutingToken: input.RoutingToken}
+	request := workerInstallRequest{Actor: person.Anchor, Action: input.Action, OperationID: input.OperationID, AccountID: input.AccountID, Worker: input.Worker, Bucket: input.Bucket, ZoneID: input.ZoneID, Domains: []string{draft.Domain}, AllowedDomains: allowed, DrainIDs: input.DrainIDs, CapacityBytes: input.CapacityBytes, TotalCapacityBytes: draft.Limits.CloudBytes, DeliveredDays: draft.Limits.DeliveredDays, NotificationOrigin: draft.NotificationURL, DeploymentToken: input.DeploymentToken, RoutingToken: input.RoutingToken, ObservationToken: input.ObservationToken}
 	result, err := s.install.Install(r.Context(), request)
 	if err != nil {
 		if errors.Is(err, errInstallDrift) {
