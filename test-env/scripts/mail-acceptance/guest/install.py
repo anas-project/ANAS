@@ -121,6 +121,14 @@ def cmd_system(_a):
     if names not in hosts.read_text():
         with hosts.open('a') as f:
             f.write(f'{ENTRY_IP} {names}\n')
+    # The nans LAN answers every plain DNS query (any server) with proxy fake-IPs,
+    # which fail DNSSEC; Samba DC's validating BIND, the DNS server modules use,
+    # then returns SERVFAIL for signed names such as api.cloudflare.com. Give the
+    # guest resolver (BIND's forwarder) encrypted upstreams that return real answers.
+    dot = Path('/etc/systemd/resolved.conf.d/anas-test-dot.conf')
+    dot.parent.mkdir(exist_ok=True)
+    dot.write_text('[Resolve]\nDNS=1.1.1.1#cloudflare-dns.com 223.5.5.5#dns.alidns.com\nDNSOverTLS=yes\nDomains=~.\n')
+    run(['systemctl', 'restart', 'systemd-resolved'])
     run(['systemctl', 'enable', '--now', 'docker'])
     run(['docker', 'compose', 'version'])
 

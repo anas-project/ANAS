@@ -9391,4 +9391,26 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
 - **可观测性缺口（未改）：** Core 把来源快照冲突等多种原因统一映射为 install-unknown，Core 与 Mail 均不记录原因，本轮只能用临时诊断程序定位。
 - **试跑环境注意：** 保留 VM 内手工 import/编辑 Secret Store 及多次失败 apply 后曾进入 `postgres_recovery_required`，该 VM 已销毁，此状态不作为产品结论。
 
-下一步：提交后为新提交构建镜像与基线，在 nans 正式运行 `run.py group source-enable`（T-124 含直接收件 → Worker/R2 的真实切换），按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。
+（已执行，见下节）下一步：提交后为新提交构建镜像与基线，在 nans 正式运行 `run.py group source-enable`（T-124 含直接收件 → Worker/R2 的真实切换），按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。
+
+### SOURCE-ENABLE-20261205-R1（`2af743cf`，失败）
+
+- 基线 `20261204T195022Z-baseline-llng-2af743cf14` 通过（证据 sha256 `1d20d088…`）。T-124 运行 `20261204T200151Z-source-enable-llng-2af743cf14` 失败（证据 sha256 `c722e08f…`）。
+- **已通过的步骤：**
+  - 管理员登录；
+  - 无来源不能启用；
+  - 直接收件 → 非直接的真实切换（R-077 路径在真实 DMS 上生效）；
+  - 经 Core 安装 Worker/R2；
+  - apply 后来源生效；
+  - inbound prepare、source-route。
+- **失败点：** `public-rule` 步骤 60 ms 内返回 `503 verification-unavailable`，步骤原因 `inbound-observation-unavailable`。云端清理回读无残留。
+- **根因（测试环境，非 Mail 缺陷）：**
+  - 临时诊断构建（仅试跑 VM，未提交）显示，Mail 查询 Cloudflare 规则列表时解析 `api.cloudflare.com` 失败：`lookup … on 127.0.0.11:53: server misbehaving`。
+  - Mail 容器的 DNS 是 `LOCAL_DNS_SERVER`（宿主 IP 上 Samba DC 的 BIND），BIND 开启 DNSSEC 校验，并转发给客户机 systemd-resolved。
+  - nans 局域网劫持所有明文 DNS（含直连 1.1.1.1、223.5.5.5），统一返回代理 fake-IP（198.18.x）。带签名的域名（`cloudflare.com`）因此校验失败，返回 SERVFAIL；未签名的 `workers.dev` 不受影响，所以 source-route 正常。
+  - `dig +cd` 能取到 fake-IP，可证实是校验失败。
+- **测试环境修正：** 基线 `system` 步骤让客户机 systemd-resolved 改用 DoT 上游（1.1.1.1、223.5.5.5）。在保留 VM 内验证后，BIND 与 Mail 容器都能解析出真实地址，真实 IP 的 HTTPS 访问返回 200。
+- **发现（未改，不在 Mail 范围）：** 若用户网络同样劫持 DNS 并返回 fake-IP（国内路由器透明代理的常见配置），Samba DC 的校验型 BIND 会让所有使用 `LOCAL_DNS_SERVER` 的 Module 无法解析带 DNSSEC 签名的域名。是否处理需另行决定。
+- **可观测性缺口（未改）：** Mail 把规则 API 的网络错误映射为 `ErrUnavailable` → 503，且不记录原因；本轮只能用临时日志构建定位。
+
+下一步：用含 DoT 修正的新提交重建基线，在 nans 正式重跑 T-124，按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。
