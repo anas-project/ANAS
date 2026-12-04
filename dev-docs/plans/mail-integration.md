@@ -84,7 +84,7 @@ D1 已退出待确认清单，无需再次确认相同范围。现有 `MAIL-R-*`
 | M2：Go 登录、Roundcube 交接与协议授权 | R-008—R-013 | 实施中；本轮 R-008/R-009/R-010 取得完整判据证据，实际 SSO、单次交接与单箱协议绑定通过；其余凭据撤销/故障协议矩阵仍有缺口，见 §4.228 |
 | M3：邮箱、别名与管理页面 | R-004—R-007、R-014—R-017、R-033、R-067—R-068 | 实施中；附加箱/别名、LDAP/ACL/CAS、旧箱原生内容及完整原生接收覆盖子集通过。2026-12-04 扩展版 T-123 从 `e273de4a` 连续 6 次正式通过，R-068 完整通过，见文末 |
 | M4：公司目录、事件与多端撤权 | R-019—R-027、R-034 | 实施中；本轮真实公司目录及 R-034 双依赖故障/消费者重启完整通过；R-023 全入口时限及目录事件其余现场矩阵待补齐，见 §4.228 |
-| M5：云端收件、外部 SMTP 与配置引导 | R-038—R-041、R-043—R-050、R-052、R-054、R-056—R-066、R-069—R-076 | 实施中；正式云接入与引导已有候选实现，真实单地址 Cloudflare→VPS→finance 通知及收件子集见 §4.214—4.215；多地址、故障恢复及完整部署验收仍未完成，D8 保留/容量策略已确认 |
+| M5：云端收件、外部 SMTP 与配置引导 | R-038—R-041、R-043—R-050、R-052、R-054、R-056—R-066、R-069—R-077 | 实施中；正式云接入与引导已有候选实现，真实单地址 Cloudflare→VPS→finance 通知及收件子集见 §4.214—4.215；多地址、故障恢复及完整部署验收仍未完成，D8 保留/容量策略已确认 |
 | M6：持久保存、恢复及发布证据 | R-028—R-031、R-035—R-037 | 实施中；正式一致恢复 R-029/R-030/R-031 通过，续轮四项停机故障补齐 R-035；R-036 剩余恢复故障负向、R-037 短期凭据恢复重放与发布证据仍待补齐，见 §4.228—4.229 |
 
 M1 → M2 → M3；M4 的目录读取可在 M1 后推进，最终撤权依赖 M2。M5 的配置与接口准备可在 M1 后推进，完整云端验收依赖 M2/M3，云端恢复部分与 M6 联合执行。M6 的保存清单从 M1 就维护，最终验收待 M3/M4/M5 完成并汇总前五阶段结果，不重复认领需求 ID。二期共享联系人不建一期里程碑，不把尚未实现的共享 CRUD 算作遗漏或已交付。
@@ -96,6 +96,7 @@ M1 → M2 → M3；M4 的目录读取可在 M1 后推进，最终撤权依赖 M2
 - **A 实现未完成**（不依赖外部资源，可先做）
   - [ ] R-039、R-065、R-070：所选收件来源的真实存取、可信目标分箱、本地最终交付，及配置核验后正向启用。
   - [ ] R-062：显式收件来源切换已有源码与 CLI，补正常受管配置下的完整替换与安全续行实测。
+  - [ ] R-077（2026-12-05 用户确认新增）：已部署收件方式的无损变更，先排空旧代次再采用新声明；随 T-124 在 nans 实测直接收件 → Worker/R2。
 - **B 外部受阻**（需要用户提供或开通外部资源）
   - [ ] Cloudflare Email Routing/Workers/R2 权限：R-040、R-041、R-056、R-057、R-059、R-060。
   - [ ] nan.hlong.wang 可用的 Resend/eusend 发件域资格及真实往返：R-043、R-044、R-049。
@@ -279,6 +280,7 @@ M1 → M2 → M3；M4 的目录读取可在 M1 后推进，最终撤权依赖 M2
 | MAILMOD-R-074 | 本人逐封逐收件人状态 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：Original R074 unit + e2e criterion is fully supported by retained T114 11 top-level/85 subtests, same-source U… | 2026-12-02 | 通过 |
 | MAILMOD-R-075 | VPS 直接收件和受限安装候选 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：剩余 不经 Cloudflare 的独立公网 VPS MX/25持久收件及 NAS 认证取回、离线/容量/重复/最终入箱 | 2026-12-02 | 外部受阻 |
 | MAILMOD-R-076 | 逐步引导和只读 MX 观察候选；§4.227 分步向导显示服务端分项状态 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：Recommendation: sufficient for the original guidance/state-separation/unverified-blocking requirement. | 2026-12-02 | 通过 |
+| MAILMOD-R-077 | DMS 启动时“先排空再切换”迁移与 Hook 只读校验（`MAILMOD-T-125` 单元）；正式验收随 `MAILMOD-T-124` 在 nans 由直接收件切到 Worker/R2 | 未执行：单元测试通过，真实切换待新基线后在 nans 运行 |
 
 ### 4.1 Worker/R2 独立原型验证（2026-10-24）
 
@@ -9377,3 +9379,16 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
 - **R-068 维持通过。** 页面文案的浏览器显示未单独实测（仅语法与词表加载检查）。
 
 下一步：无。
+
+## SOURCE-ENABLE-TRIAL-20261205-R1
+
+2026-12-05 开始执行发布前清单 A 组（R-039/R-065/R-070 入站正向启用）。新增 nans 验收组 `source-enable`（`MAILMOD-T-124`）：管理员登录、保存 Worker/R2 草稿、经 Core 安装真实 Worker 与 R2、入站验证、核验 inbound 启用。每次运行由 runner 删除本次创建的 Worker、R2 桶和精确路由规则并回读无残留。试跑均在 `dc97a7eb` 基线的保留 VM 中进行，属诊断，不作验收结论。
+
+- **测试环境问题（已改，未提交）：** 基线安装脚本把 `ingress_credentials` 写为 `'{}'`、`ingress_sources` 写为 `'[]'`（产品默认均为空），Core 来源快照判定“有凭据无来源”冲突，Worker 安装返回 `503 install-unknown`。改为不写这两个键。服务客户端补授 `mail.ingress.install`、`mail.outbound.configure`。T-124 对 install-unknown 按页面提示以同一操作 ID 重试（新建 workers.dev 端点需时间生效）；commit 只保存期望配置，测试随后执行 Core apply。
+- **真实云安装：** 第 3 次试跑 prepare 与 commit 在真实 Cloudflare 账号成功（Worker `anas-acc-2d5a70` 等），清理回读无残留；未应用前来源不生效，属预期。
+- **产品缺陷（已修）：** Hook 只读 `validate` 未拒绝“`native_inbound` 直接收件 + 云来源”，配置事务可保存 calculate 必然拒绝的组合。`validateConfiguration` 补检查；`TestHookValidateRejectsDirectDeclarationWithCloudSources` 去掉修复时失败、修复后通过。
+- **产品限制 → 新需求 R-077：** DMS 首次部署后要求持久状态与 `native_inbound` 完全一致，任何变更（含直接收件改为非直接、换代次）均拒绝启动，Core 回滚旧部署；已部署的直接收件无法改用云来源。用户确认按“先排空再切换”实现：`prepareNativeAdmission` 在无保留接收记录且队列为空（或重建容器的空队列）时，把旧状态原样存到 `native-history/<旧代次>.json`，再以新代次重新初始化；未排空、同代次改配置、复用已归档代次均拒绝且不改状态；归档后崩溃可同样重试。非直接模式下 25 端口仍经原生准入正常接收，切换期间按旧 MX 到达的邮件不会被 5xx 拒收。`MAILMOD-T-125` 单元测试通过，mail `go test ./...` 通过。
+- **可观测性缺口（未改）：** Core 把来源快照冲突等多种原因统一映射为 install-unknown，Core 与 Mail 均不记录原因，本轮只能用临时诊断程序定位。
+- **试跑环境注意：** 保留 VM 内手工 import/编辑 Secret Store 及多次失败 apply 后曾进入 `postgres_recovery_required`，该 VM 已销毁，此状态不作为产品结论。
+
+下一步：提交后为新提交构建镜像与基线，在 nans 正式运行 `run.py group source-enable`（T-124 含直接收件 → Worker/R2 的真实切换），按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。

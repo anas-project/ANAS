@@ -66,7 +66,8 @@
     "MAILMOD-R-073",
     "MAILMOD-R-074",
     "MAILMOD-R-075",
-    "MAILMOD-R-076"
+    "MAILMOD-R-076",
+    "MAILMOD-R-077"
   ],
   "cases": [
     {
@@ -7531,7 +7532,7 @@
         "MAILMOD-R-064"
       ],
       "requirement_digest": "sha256:c4b677466f74429d53d407f6e53de9ef3f823519f424128232aaffb70b1d8fd2",
-      "implementation_digest": "sha256:c0847101e426330cbb752c219f16fd98d40411ed9fdbc5e93fd9572946f3c6d4",
+      "implementation_digest": "sha256:fc2ad34490141aafc20e7f120dbfa75894f38981293ea9c04304212eb17725b7",
       "fixture": "当前冻结源码；无敏感环境值且Secrets为空的实际Hook请求，以及独立完整部署/恢复请求；真实Core管理API另由T098/T099/T100验收",
       "capabilities": [
         "go",
@@ -7549,7 +7550,8 @@
         "校验合法来源描述及标识引用、来源身份与域路由约束、active/draining容量约束；不解析或制造私有来源认证材料",
         "对非法路由、来源标识/地址/域/容量等反例保持原公开约束",
         "分别调用完整SMTP/source解析和calculate/render_env/runtime_restore路径；对于需认证的中继或来源，缺失其必需凭据仍失败；直接发送保留不要求上游凭据的规则",
-        "结合实际冻结旧Hook的公开合法配置拒绝反例与修复后的相同输入验证边界修复；正常Core/API和后续部署使用原实际E2E断言补证"
+        "结合实际冻结旧Hook的公开合法配置拒绝反例与修复后的相同输入验证边界修复；正常Core/API和后续部署使用原实际E2E断言补证",
+        "只读validate同时收到直接收件声明（native_inbound receiving_mode=direct）与云来源时拒绝；同一直接收件声明在无云来源时仍通过"
       ],
       "implementation": {
         "files": [
@@ -7558,7 +7560,7 @@
           "modules/mail/hook/public_validation_test.go"
         ],
         "commands": [
-          "go test ./modules/mail/smtpconfig ./modules/mail/ingress ./modules/mail/hook -count=1 -timeout=5m -run '^Test(PublicRoutingValidation|PublicSourceValidation|HookValidateABIRequiresOnlyPublicConfiguration|HookPrivatePhasesStillRequireCompleteManagedInputs)'"
+          "go test ./modules/mail/smtpconfig ./modules/mail/ingress ./modules/mail/hook -count=1 -timeout=5m -run '^Test(PublicRoutingValidation|PublicSourceValidation|HookValidateABIRequiresOnlyPublicConfiguration|HookValidateRejectsDirectDeclarationWithCloudSources|HookPrivatePhasesStillRequireCompleteManagedInputs)'"
         ]
       },
       "assertions": [
@@ -7570,7 +7572,8 @@
       "negative_cases": [
         "非法公开路由或来源描述仍明确拒绝",
         "需要认证的中继或来源缺少必需Secret时，calculate/render_env/runtime_restore及完整解析仍拒绝",
-        "不能在validate使用假的占位密码、读取秘密或更改Core权限来通过测试"
+        "不能在validate使用假的占位密码、读取秘密或更改Core权限来通过测试",
+        "直接收件声明与云来源并存时validate拒绝，配置事务不能保存calculate必然拒绝的组合"
       ],
       "oracle": {
         "sources": [
@@ -7581,7 +7584,7 @@
       "validity": {
         "method": "counterexample",
         "commands": [
-          "go test ./modules/mail/smtpconfig ./modules/mail/ingress ./modules/mail/hook -count=1 -timeout=5m -run '^Test(PublicRoutingValidation|PublicSourceValidation|HookValidateABIRequiresOnlyPublicConfiguration|HookPrivatePhasesStillRequireCompleteManagedInputs)'"
+          "go test ./modules/mail/smtpconfig ./modules/mail/ingress ./modules/mail/hook -count=1 -timeout=5m -run '^Test(PublicRoutingValidation|PublicSourceValidation|HookValidateABIRequiresOnlyPublicConfiguration|HookValidateRejectsDirectDeclarationWithCloudSources|HookPrivatePhasesStillRequireCompleteManagedInputs)'"
         ],
         "evidence": "合法公开配置在原冻结Hook的无Secret validate中实际失败；新回归同时约束公开校验成功、非法结构拒绝和完整私有阶段缺凭据拒绝。真实管理API失败与修复后验收各自留证。"
       },
@@ -9440,6 +9443,140 @@
       "sensitive_data": "真实session、Config/Secret、private PG/body/receipt只在scope0700/0600；公开结果只固定安全字段，工具只记录固定诊断枚举与耗时，不输出任意异常正文。",
       "requirement_digest": "sha256:f035ec7ef4000ef0e1b538071fedade81a2f9e22ff31fa54684b7fcbc05ecb51",
       "implementation_digest": "sha256:995ec7c55f3965a9b60fc5cf96ad82efedf58fd95feacdcf3872b7ee1dd1ad83"
+    },
+    {
+      "id": "MAILMOD-T-124",
+      "title": "nans正式安装上由直接收件无损切换到Worker/R2并正向启用入站",
+      "status": "active",
+      "level": "e2e",
+      "requirements": [
+        "MAILMOD-R-065",
+        "MAILMOD-R-070",
+        "MAILMOD-R-077"
+      ],
+      "requirement_digest": "sha256:99a5a623829a4304b989add052c2bbd506fdc8357ec6a6dbfc7c6cd7cd3b22ee",
+      "implementation_digest": "sha256:7cf93766c7d1d18999ae03540292b8aa92000f9afdaea714a0dbfbab4a351e3e",
+      "fixture": "nans验收runner的source-enable组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user",
+      "capabilities": [
+        "ssh",
+        "docker",
+        "filesystem",
+        "https",
+        "database",
+        "process",
+        "network"
+      ],
+      "preconditions": [
+        "用户已确认每次运行在其Cloudflare账号新建再删除测试Worker、R2桶与精确路由规则；不修改DNS、既有Worker/桶或catch-all规则",
+        "令牌只在nans与VM内以0600保存，运行结束删除，日志与证据不含令牌值",
+        "出站发件未配置，enabled与/readyz仍按设计为未启用"
+      ],
+      "timeout": "60m",
+      "steps": [
+        "以管理员身份登录Mail，保存Worker/R2草稿；无来源时核验不可启用",
+        "管理员以anas config set把直接收件声明改为新代次的非直接声明；DMS排空后采用，Mail恢复健康",
+        "Mail经Core服务API安装新Worker与R2（prepare、commit，结果未知时以同一操作ID重试），管理员apply后来源在Mail中active",
+        "对管理员本人邮箱执行automatic-public-mx-once入站验证直至activated，记录来源链路与公网路径证明及本地交付",
+        "核验所有入站检查通过、inbound_enabled=true，出站未验证故enabled=false",
+        "runner删除本次创建的路由规则、Worker、R2对象与桶并回读无残留"
+      ],
+      "implementation": {
+        "files": [
+          "test-env/scripts/mail-acceptance/guest/source_enable.py",
+          "test-env/scripts/mail-acceptance/groups.py"
+        ],
+        "commands": [
+          "python3 test-env/scripts/mail-acceptance/run.py group source-enable --commit <FULLSHA>"
+        ]
+      },
+      "assertions": [
+        "切换前后无邮件丢失，DMS采用新代次后服务健康",
+        "来源经Core安装、apply后active，入站验证activated且邮件在本地邮箱",
+        "inbound_enabled=true且各入站检查通过或不适用；未把出站未验证显示为整体启用",
+        "云资源清理回读无残留"
+      ],
+      "negative_cases": [
+        "无来源时不可启用",
+        "出站未验证时enabled保持false"
+      ],
+      "oracle": {
+        "sources": [
+          "runtime",
+          "network",
+          "database"
+        ]
+      },
+      "validity": {
+        "method": "counterexample",
+        "commands": [
+          "python3 test-env/scripts/mail-acceptance/run.py group source-enable --commit <FULLSHA>"
+        ],
+        "evidence": "dc97a7eb基线试跑中，修复前依次因测试配置'{}'凭据导致install-unknown、缺少apply导致来源不生效、DMS拒绝native_inbound变更而失败；断言能区分这些失败"
+      },
+      "cleanup": [
+        "runner在VM停止后删除本次Worker、R2对象与桶及指向该Worker的路由规则并回读无残留",
+        "删除VM内令牌文件与一次性VM磁盘"
+      ],
+      "sensitive_data": "Cloudflare令牌仅经文件传入，请求日志中的*_token字段替换为<redacted>；证据不含令牌、Secret或密码。"
+    },
+    {
+      "id": "MAILMOD-T-125",
+      "title": "DMS原生收件声明先排空再切换的启动迁移",
+      "status": "active",
+      "level": "unit",
+      "requirements": [
+        "MAILMOD-R-077"
+      ],
+      "requirement_digest": "sha256:ca2dbd82a5eb7cfbfeae54d4b0b0cf326c64f8b0a2e19d9ebec2c41a09258d40",
+      "implementation_digest": "sha256:fb6e1f9f93b27c06dea5cdc322aa6c8f1dff7452bebf6d91d20b54d5e6d37347",
+      "fixture": "临时状态目录与临时Postfix队列目录；已有直接收件声明、已应用邮箱投影及收件绑定的DMS状态；不含真实Postfix或公网",
+      "capabilities": [
+        "go",
+        "filesystem"
+      ],
+      "preconditions": [
+        "仅本地DMS状态迁移回归，不表示真实容器重建、Core回滚或公网切换已通过；真实切换由nans的MAILMOD-T-124覆盖"
+      ],
+      "timeout": "5m",
+      "steps": [
+        "旧声明排空（无保留接收记录、队列为空）后以新代次启动准备：采用新声明、为新代次重建绑定、邮箱状态不变，旧原生状态原样写入native-history/<旧代次>.json，新代次可接收",
+        "存在保留接收记录、队列有邮件、改配置沿用旧代次、复用已归档代次时启动准备拒绝，状态文件不变且不写归档",
+        "归档后写新状态前中断，再次启动准备可完成同一切换"
+      ],
+      "implementation": {
+        "files": [
+          "modules/mail/dms/native_switch_test.go"
+        ],
+        "commands": [
+          "go test ./modules/mail/dms -count=1 -timeout=5m -run '^TestNativeSwitch'"
+        ]
+      },
+      "assertions": [
+        "仅在旧代次排空时采用新声明，且新声明使用从未用过的代次",
+        "旧原生状态原样留存，邮箱状态不受影响",
+        "拒绝时不修改状态、不写归档，便于Core保留原部署后重试"
+      ],
+      "negative_cases": [
+        "保留接收记录或队列非空时拒绝",
+        "同代次改配置或复用已归档代次时拒绝"
+      ],
+      "oracle": {
+        "sources": [
+          "filesystem"
+        ]
+      },
+      "validity": {
+        "method": "counterexample",
+        "commands": [
+          "go test ./modules/mail/dms -count=1 -timeout=5m -run '^TestNativeSwitch'"
+        ],
+        "evidence": "修改前DMS对任何native_inbound变更均拒绝启动（nans试跑20261204T184954Z-source-enable-llng-dc97a7ebe5的DMS日志“native recipient admission unavailable”并由Core回滚）；新回归同时约束排空后采用与未排空/复用代次拒绝"
+      },
+      "cleanup": [
+        "仅清理本测试创建的临时状态与队列目录，保持工作树既有改动和暂存区",
+        "不操作远端scope、宿主Docker、DNS或真实服务凭据"
+      ],
+      "sensitive_data": "仅使用测试内合成邮箱与收件声明；不读取或输出任何凭据。"
     }
   ]
 }

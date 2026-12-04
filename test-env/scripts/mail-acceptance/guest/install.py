@@ -358,7 +358,8 @@ def cmd_console(_a):
     credentials = CONSOLE / 'credentials'
     con = Console()
     grants = {'mail-transfer': ('mail.verification.read', 'mail.address-transfer.issue',
-                                'mail.address-transfer.authority.consume'),
+                                'mail.address-transfer.authority.consume', 'mail.ingress.install',
+                                'mail.outbound.configure'),
               'portal-transfer': ('mail.address-transfer.consume', 'mail.address-transfer.authority.issue')}
     cfg = {'api_version': 'anas.console-config/v1', 'mode': 'lan', 'port': CONSOLE_PORT,
            'allowed_dns_hosts': [f'anas.{DOMAIN}', f'portal.{DOMAIN}'], 'console_store': str(CONSOLE / 'store'),
@@ -435,8 +436,7 @@ def cmd_enable_mail(_a):
         mail_management_policy=json.dumps({'domains': [DOMAIN], 'protected_addresses': [], 'max_additional': 2,
                                            'max_aliases': 10, 'capacity_bytes': 2147483648, 'send_per_minute': 30}))
     cfg['modules']['mail'] = {'config': {
-        'native_inbound': json.dumps(native, separators=(',', ':')), 'ingress_sources': '[]',
-        'ingress_credentials': '{}', 'ingress_capacity_bytes': '0', 'service_api_url': svc['origin'],
+        'native_inbound': json.dumps(native, separators=(',', ':')), 'service_api_url': svc['origin'],
         'service_api_workspace': svc['workspace'], 'service_api_credentials_dir': svc['mail_credentials_dir'],
         'service_api_socket_dir': svc['socket_dir']}}
     cfg['modules']['bookkeeping'] = {}

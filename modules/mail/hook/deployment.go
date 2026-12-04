@@ -64,12 +64,18 @@ func validateConfiguration(e map[string]string) error {
 	if err != nil {
 		return errors.New("mail requires a complete explicit limits policy")
 	}
-	if _, err := dms.ParseNativeInbound(e["MAIL_NATIVE_INBOUND"], policy.Domains); err != nil {
+	native, err := dms.ParseNativeInbound(e["MAIL_NATIVE_INBOUND"], policy.Domains)
+	if err != nil {
 		return errors.New("mail native inbound descriptor invalid")
 	}
 	sources, err := ingress.ParseSourceDescriptions(e["MAIL_INGRESS_SOURCES"], policy.Domains)
 	if err != nil {
 		return err
+	}
+	// Both inputs are public, so the conflict that calculate enforces is
+	// rejected here too; a transaction must not save an undeployable mix.
+	if native != nil && native.ReceivingMode == "direct" && len(sources) != 0 {
+		return errors.New("mail direct declaration conflicts with cloud sources")
 	}
 	if _, err := cloudCapacity(e, sources); err != nil {
 		return err

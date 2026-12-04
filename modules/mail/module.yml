@@ -160,7 +160,7 @@ config:
       description: Deliver outbound SMTP passwords only through the private DMS runtime binding.
     native_inbound:
       effect: container_recreate
-      description: Explicit native SMTP admission generation, complete smtpd service set and bounded durable queue reservations. Optional receiving_mode=direct declares NAS direct receipt and requires no ingress sources plus smtp/inet. Set through normal managed configuration and publish; it never changes DNS, publishes port 25 or proves delivery. Unset is unknown coverage; configuration alone never authorizes address transfer.
+      description: Explicit native SMTP admission generation, complete smtpd service set and bounded durable queue reservations. Optional receiving_mode=direct declares NAS direct receipt and requires no ingress sources plus smtp/inet. Set through normal managed configuration and publish; a changed declaration needs a new generation and takes effect only after the old one is drained (no retained admission, empty queue). It never changes DNS, publishes port 25 or proves delivery. Unset is unknown coverage; configuration alone never authorizes address transfer.
     ingress_sources:
       effect: container_recreate
       description: Explicit managed cloud sources, retention limits and optional Cloudflare zone/Worker binding; draining sources continue retrieval.

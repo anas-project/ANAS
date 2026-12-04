@@ -143,7 +143,7 @@ Mail 的普通 OIDC 客户端注册要求 `OIDC_LOGOUT_SESSION_REQUIRED=true`，
 
 当前 Hook 声明 calculate/validate/render_env/runtime_restore，要求已准备的 Samba 邮件资源/应用组、通用 OIDC 和 Go/Webmail 两份 PostgreSQL Resource。calculate 登记 public PKCE 客户端，在既有 Secret Store 保存五个稳定且不同的服务/加密键；render_env/runtime_restore 生成三个私有 runtime JSON，不回显到普通 Env。Go 的认证与运行投影获得 AD reader，地址管理另获独立受限 address_writer，DMS 获得固定协议校验凭据，Roundcube 获得交接凭据和自己的数据库连接，不交付 creator、域管理员或人员密码；address_writer 仅在 Go 私有 identity binding 中交付。Root 负责冻结、私有文件和 Resource 生命周期；Hook 不执行 Docker、SQL 或远程命令。Go 读取配置/TLS 后降到 UID/GID 65532，根文件系统只读，没有宿主发布端口。隔离环境已通过正式 apply、三个服务健康和 Go 降权；能力列表、双 Provider、云接入及完整恢复仍待实测。
 
-Core 不向只读 `validate` 交付秘密值。`validateConfiguration` 使用 `smtpconfig.ParseRouting` 校验公开发送路由，使用 `ingress.ParseSourceDescriptions` 校验公开来源描述，并保留标识引用、域策略和来源总容量检查；它不读取 `MAIL_OUTBOUND_PASSWORDS` 或 `MAIL_INGRESS_CREDENTIALS`，不补造凭据，也不证明 Secret 已存在。`calculate`、`render_env` 和 `runtime_restore` 则统一经 `deploymentSettings` 调用完整的 `smtpconfig.Parse` 与 `ingress.ParseSources`，仍严格校验所需凭据、一一对应、角色隔离和跨来源去重；`render_env`/`runtime_restore` 随后才经 `runtimeFiles` 生成私有绑定。公开校验或配置保存均不代表已部署、来源已可取信或公网收发已就绪。
+Core 不向只读 `validate` 交付秘密值。`validateConfiguration` 使用 `smtpconfig.ParseRouting` 校验公开发送路由，使用 `ingress.ParseSourceDescriptions` 校验公开来源描述，并保留标识引用、域策略和来源总容量检查；`native_inbound` 声明直接收件时若同时存在云来源也会拒绝，避免配置事务保存无法部署的组合；它不读取 `MAIL_OUTBOUND_PASSWORDS` 或 `MAIL_INGRESS_CREDENTIALS`，不补造凭据，也不证明 Secret 已存在。`calculate`、`render_env` 和 `runtime_restore` 则统一经 `deploymentSettings` 调用完整的 `smtpconfig.Parse` 与 `ingress.ParseSources`，仍严格校验所需凭据、一一对应、角色隔离和跨来源去重；`render_env`/`runtime_restore` 随后才经 `runtimeFiles` 生成私有绑定。公开校验或配置保存均不代表已部署、来源已可取信或公网收发已就绪。
 
 `/healthz` 仅检查基础服务和数据库；`/readyz` 按当前部署的完整证据返回 200，否则返回 503。未配置内部身份绑定时，其他路径均为 404。容器基础健康不等于完整邮件就绪。数据库初始化失败不会打开 HTTP 监听，错误日志不输出连接串或密码。没有本地管理员、静态凭据回退或开放的邮箱操作 API。
 
@@ -341,6 +341,8 @@ Cloudflare 安装器新增只读预检候选 `modules/mail/cloudflare/install-pr
 直接收件隔离反例证实，普通 SMTP 可伪造云导入追踪头并误导本机回执。修复候选为普通 SMTP 清除该保留头，云导入使用容器回环上的独立 Postfix SMTP 和 cleanup 服务，并保留其他原生头检查；归档原文不变。由于上游容器可能在启动脚本失败后继续运行，提交及未决回执观察前均核对规则文件和 Postfix 服务配置，无法确认时保持待重试或未知，不报告成功。修复仍需真实 DMS 伪造、原有过滤与恢复回归验收，不能据此开放公网 25；旧版本和测试结果见根计划。
 
 2026-11-03 的原生投递证明候选已接入同一个 Go DMS 控制进程，不新增部署服务或第三方库。配置 HTTP 先提供首个邮箱引导；待原生进程及 Postfix 持久队列初始化完成后才绑定私有套接字，就绪检查核对其实际 inode，避免上游迁移目录后留下陈旧套接字；云导入专用 Milter 代理只连接固定单一 Rspamd，回读其实际端点、专用服务、协议版本、临时拒绝策略和空 content_filter，配置漂移拒绝确认。源原文不变；私有传输副本将换行规范为 SMTP CRLF、替换全部保留追踪头，缺少 Date／Message-ID 时由私有意图补齐。代理要求完整输入逐字节匹配，再见证并重建已支持的加头、修改／删除头及正文替换；涉及隐藏头索引的插入、信封修改或其他未验证操作拒绝。
+
+收件方式变更（2026-12-05，R-077）：DMS 启动时若 `native_inbound` 与持久状态不同，只在旧代次已排空时采用新声明，即没有保留的接收记录、且 Postfix 队列为空（含重建容器时已证明为空的持久队列）。新声明必须使用从未用过的代次；旧原生状态先原样写入状态目录 `native-history/<旧代次>.json`（0600），再以新代次重新初始化收件绑定，邮箱状态不变。未排空、改配置却沿用代次或复用已归档代次时拒绝启动，Core 回滚并保留原部署，管理员排空后重试；归档后、写新状态前中断可同样重试。改为非直接收件后 25 端口仍经原生准入接收，按旧 MX 到达的邮件不会被永久拒收。移除 `native_inbound` 仍不支持。
 
 私有 LMTP 监听核对 Postfix 对端 UID、唯一目标、单次随机意图及完整过滤副本。调用者增加的唯一前导本机 Received 不进入 Dovecot；由私有事实及独立随机 nonce 构造、持久保存的 Received 替换它，其他头顺序、折叠和正文不能忽略或改写。Sieve 若匹配这一条本机追踪头，会看到新的控制进程记录；归档原文及其他头保持其既定语义。所有处理文件在 `/var/mail-state/anas-control/delivery-proof/`，与 intake 原文一起纳入 DATA_PATH 恢复。
 

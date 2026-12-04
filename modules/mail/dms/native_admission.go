@@ -1,6 +1,7 @@
 package dms
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -8,6 +9,7 @@ import (
 	"github.com/anas-project/ANAS/modules/mail/sourceproof"
 	"math"
 	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"sort"
@@ -370,7 +372,7 @@ func (a *Adapter) prepareNativeAdmission(roots []string) error {
 	if a.NativeInbound.Validate() != nil {
 		return ErrNativeAdmission
 	}
-	state, err := a.load()
+	state, err := a.loadState()
 	if err != nil {
 		return err
 	}
@@ -381,7 +383,15 @@ func (a *Adapter) prepareNativeAdmission(roots []string) error {
 		return nil
 	}
 	if state.NativeAdmission != nil {
-		return nil
+		if reflect.DeepEqual(state.NativeAdmission.Config, *a.NativeInbound) {
+			return nil
+		}
+		if err := a.archiveDrainedNativeAdmission(state, roots); err != nil {
+			return err
+		}
+		// The old generation is archived; start the new one exactly like a
+		// first preparation over the same proven-empty queue.
+		state.NativeAdmission = nil
 	}
 	pending, queueErr := queuePending(roots)
 	if pending || queueErr != nil && !virginQueue(a.StateDir, roots) && !recreatedQueueEmpty(a.StateDir, roots) {
@@ -399,6 +409,47 @@ func (a *Adapter) prepareNativeAdmission(roots []string) error {
 	}
 	return a.save(state)
 }
+
+// archiveDrainedNativeAdmission permits a changed native_inbound declaration
+// (for example leaving direct receipt for a cloud source) only after the old
+// generation is fully drained: no retained admission and an empty Postfix
+// queue. The new declaration must use a generation never used before. The old
+// native state is kept unchanged under native-history/<generation>.json before
+// the new state is written, so a crash between the two steps retries the same
+// archive. Otherwise startup refuses and Core keeps the previous deployment.
+func (a *Adapter) archiveDrainedNativeAdmission(state diskState, roots []string) error {
+	old := state.NativeAdmission
+	if !nativeStateValid(state) || old.Config.Generation == a.NativeInbound.Generation || len(old.Admissions) != 0 {
+		return ErrNativeAdmission
+	}
+	pending, queueErr := queuePending(roots)
+	if pending || queueErr != nil && !recreatedQueueEmpty(a.StateDir, roots) {
+		return ErrNativeAdmission
+	}
+	dir := filepath.Join(a.StateDir, nativeHistoryDir)
+	if _, err := os.Lstat(filepath.Join(dir, a.NativeInbound.Generation+".json")); !errors.Is(err, os.ErrNotExist) {
+		return ErrNativeAdmission
+	}
+	raw, err := json.Marshal(old)
+	if err != nil {
+		return ErrNativeAdmission
+	}
+	path := filepath.Join(dir, old.Config.Generation+".json")
+	if existing, err := os.ReadFile(path); err == nil {
+		if !bytes.Equal(existing, raw) {
+			return ErrNativeAdmission
+		}
+		return nil
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return ErrNativeAdmission
+	}
+	if os.MkdirAll(dir, 0700) != nil || atomicFile(path, raw, 0600) != nil {
+		return ErrNativeAdmission
+	}
+	return nil
+}
+
+const nativeHistoryDir = "native-history"
 
 func nativeTarget(pin nativeRecipientPin) string { return pin.ProtocolLogin + "@" + ProtocolRealm }
 

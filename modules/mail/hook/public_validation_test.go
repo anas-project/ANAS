@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/anas-project/ANAS/modules/mail/dms"
 )
 
 func publicValidationConfig(r *request) {
@@ -68,5 +70,27 @@ func TestHookPrivatePhasesStillRequireCompleteManagedInputs(t *testing.T) {
 				r.Env[key] = previous
 			}
 		})
+	}
+}
+
+func TestHookValidateRejectsDirectDeclarationWithCloudSources(t *testing.T) {
+	r := hookFixture()
+	r.Phase = "validate"
+	r.Secrets = map[string]string{}
+	direct, _ := json.Marshal(&dms.NativeInboundConfig{Schema: "anas.mail-native-admission-runtime/v1", Generation: "11111111-1111-4111-8111-111111111111", SMTPHost: "mx.example.net", ReceivingMode: "direct", SMTPDServices: []string{"smtp/inet"}, QueueRouteVersion: "protocol-login-target/v1", AdmissionVersion: "rcpt-eom-atomic/v1", MaxAdmissions: 8, Domains: []string{"example.test"}})
+	r.Env["MAIL_NATIVE_INBOUND"] = string(direct)
+	validate := func() error {
+		raw, _ := json.Marshal(r)
+		var out bytes.Buffer
+		return run(bytes.NewReader(raw), &out)
+	}
+	if err := validate(); err != nil {
+		t.Fatal("direct declaration without cloud sources rejected", err)
+	}
+	publicValidationConfig(&r)
+	delete(r.Env, "MAIL_OUTBOUND_PASSWORDS")
+	delete(r.Env, "MAIL_INGRESS_CREDENTIALS")
+	if err := validate(); err == nil {
+		t.Fatal("validate accepted a direct declaration mixed with cloud sources")
 	}
 }

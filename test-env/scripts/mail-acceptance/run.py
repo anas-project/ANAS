@@ -197,7 +197,8 @@ def cmd_group(args):
         raise SystemExit(f'no baseline for {args.commit} {args.provider}; run: run.py baseline --commit {args.commit}')
     run = Run('group', args.name, args.commit, args.provider)
     run.state['baseline'] = {'path': str(baseline), 'sha256': sha256(baseline.with_suffix('.json'))}
-    result = execute(run, groups.GROUPS[args.name], backing=baseline, keep_vm=args.keep_vm)
+    plan = groups.GROUPS[args.name]
+    result = execute(run, plan, backing=baseline, keep_vm=args.keep_vm, network=getattr(plan, 'network', False))
     return 0 if result == 'passed' else 1
 
 

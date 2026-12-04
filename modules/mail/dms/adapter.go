@@ -93,6 +93,19 @@ func canonicalProjection(p store.Projection) bool {
 }
 
 func (a *Adapter) load() (diskState, error) {
+	state, err := a.loadState()
+	if err != nil {
+		return diskState{}, err
+	}
+	if !a.nativeStateConfiguration(state) {
+		return diskState{}, ErrNativeAdmission
+	}
+	return state, nil
+}
+
+// loadState reads and checks the state file without requiring its native
+// configuration to equal the current one; only startup migration uses it.
+func (a *Adapter) loadState() (diskState, error) {
 	state := diskState{Schema: "anas.dms-state/v1", Boxes: map[string]entry{}}
 	raw, err := os.ReadFile(filepath.Join(a.StateDir, "state.json"))
 	if errors.Is(err, os.ErrNotExist) {
@@ -117,9 +130,6 @@ func (a *Adapter) load() (diskState, error) {
 		if box.Projection.Mailbox.ID != id || !canonicalProjection(box.Projection) || !validPasswordHash(box.PasswordHash) {
 			return diskState{}, ErrUnavailable
 		}
-	}
-	if !a.nativeStateConfiguration(state) {
-		return diskState{}, ErrNativeAdmission
 	}
 	return state, nil
 }

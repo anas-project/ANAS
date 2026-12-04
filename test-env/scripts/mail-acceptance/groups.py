@@ -1,3 +1,4 @@
+# TEST_CASES: MAILMOD-T-124
 """Install steps (baseline) and requirement groups.
 
 A baseline is one VM with Core, the console and Mail installed for a commit and
@@ -7,6 +8,9 @@ networking disabled and run their checks inside the guest.
 import hashlib
 import json
 import subprocess
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 GUEST_INPUTS = '/home/anas-test/inputs'
@@ -97,4 +101,84 @@ def transfer(run):
                        stderr=subprocess.DEVNULL, timeout=120)
 
 
-GROUPS = {'transfer': transfer}
+CF_DIR = Path('~/.config/anas-mail-test').expanduser()
+CF_API = 'https://api.cloudflare.com/client/v4'
+GUEST_CF = '/home/anas-test/cf'
+
+
+def _cf(token, method, path):
+    """One Cloudflare API call from nans; the token never leaves this process."""
+    req = urllib.request.Request(CF_API + path, method=method,
+                                 headers={'Authorization': 'Bearer ' + (CF_DIR / f'cf-{token}-token').read_text().strip()})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.status, json.loads(r.read() or b'{}')
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read() or b'{}')
+
+
+def _copy_tokens(run, out):
+    """The test needs the deployment and routing tokens in the request it sends to Mail."""
+    subprocess.run(run.vm.ssh_argv(f'install -d -m 0700 {GUEST_CF}'), check=True, timeout=30)
+    run.vm.copy_to([CF_DIR / 'cf-mgmt-token', CF_DIR / 'cf-routing-token'], GUEST_CF + '/', timeout=60)
+    subprocess.run(run.vm.ssh_argv(f'chmod 0600 {GUEST_CF}/*'), check=True, timeout=30)
+
+
+def _cloud_cleanup(run, out):
+    """Remove the Worker, its routing rules and the R2 bucket this run created; read back absence."""
+    names = run.dir / 'evidence' / 't124' / 'cloud-resources.json'
+    if not names.is_file():
+        return {'created': None}
+    c = json.loads(names.read_text())
+    account, zone, worker, bucket = c['account'], c['zone'], c['worker'], c['bucket']
+    done = {'rules': [], 'objects': 0}
+    status, rules = _cf('routing', 'GET', f'/zones/{zone}/email/routing/rules?per_page=50')
+    for rule in rules.get('result') or []:
+        if any(a.get('type') == 'worker' and worker in (a.get('value') or []) for a in rule.get('actions', [])):
+            s, _ = _cf('routing', 'DELETE', f'/zones/{zone}/email/routing/rules/{rule["id"]}')
+            done['rules'].append({'matchers': [m.get('value') for m in rule.get('matchers', [])], 'delete': s})
+    done['worker_delete'] = _cf('mgmt', 'DELETE', f'/accounts/{account}/workers/scripts/{worker}?force=true')[0]
+    while True:
+        s, listed = _cf('mgmt', 'GET', f'/accounts/{account}/r2/buckets/{bucket}/objects?per_page=1000')
+        keys = [o['key'] for o in listed.get('result') or []]
+        if s == 404 or not keys:
+            break
+        for key in keys:
+            _cf('mgmt', 'DELETE', f'/accounts/{account}/r2/buckets/{bucket}/objects/{urllib.parse.quote(key, safe="")}')
+            done['objects'] += 1
+    done['bucket_delete'] = _cf('mgmt', 'DELETE', f'/accounts/{account}/r2/buckets/{bucket}')[0]
+    # Read back: no worker, no bucket, no rule pointing at the worker.
+    _, scripts = _cf('observe', 'GET', f'/accounts/{account}/workers/scripts')
+    _, buckets = _cf('mgmt', 'GET', f'/accounts/{account}/r2/buckets')
+    _, rules = _cf('routing', 'GET', f'/zones/{zone}/email/routing/rules?per_page=50')
+    left = {'worker': any(x['id'] == worker for x in scripts.get('result') or []),
+            'bucket': any(b['name'] == bucket for b in (buckets.get('result') or {}).get('buckets', [])),
+            'rules': sum(1 for r in rules.get('result') or [] for a in r.get('actions', [])
+                         if a.get('type') == 'worker' and worker in (a.get('value') or []))}
+    done['left'] = left
+    out.write(json.dumps(done, indent=1))
+    if left['worker'] or left['bucket'] or left['rules']:
+        raise RuntimeError(f'cloud resources remain: {left}')
+    return done
+
+
+def source_enable(run):
+    """MAILMOD-R-039/R-065/R-070 inbound via MAILMOD-T-124 (needs guest networking)."""
+    run.step('copy-guest-scripts', func=_copy_guest_scripts, timeout=120)
+    run.step('copy-cloudflare-tokens', func=_copy_tokens, timeout=120)
+    run.step('wait-healthy', guest=f'{INSTALL} wait-healthy', timeout=900)
+    try:
+        run.step('MAILMOD-T-124', guest=f'cd {GUEST_INPUTS}/guest && sudo python3 source_enable.py /srv/anas-acc/t124 {GUEST_CF}',
+                 timeout=3600)
+    finally:
+        out = run.dir / 'evidence'
+        out.mkdir(exist_ok=True)
+        subprocess.run(run.vm.ssh_argv(f'sudo rm -rf {GUEST_CF}; sudo tar -C /srv/anas-acc -cf - t124'),
+                       stdout=(out / 't124.tar').open('wb'), stderr=subprocess.DEVNULL, timeout=120)
+        subprocess.run(['tar', '-C', str(out), '-xf', str(out / 't124.tar')], timeout=60)
+        run.step('cloud-cleanup', func=_cloud_cleanup, timeout=900)
+
+
+source_enable.network = True
+
+GROUPS = {'transfer': transfer, 'source-enable': source_enable}
