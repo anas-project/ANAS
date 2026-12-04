@@ -128,7 +128,12 @@ def cmd_system(_a):
     dot = Path('/etc/systemd/resolved.conf.d/anas-test-dot.conf')
     dot.parent.mkdir(exist_ok=True)
     dot.write_text('[Resolve]\nDNS=1.1.1.1#cloudflare-dns.com 223.5.5.5#dns.alidns.com\nDNSOverTLS=yes\nDomains=~.\n')
+    # systemd-resolved reads drop-ins as its own user; this script runs with umask 077.
+    dot.parent.chmod(0o755)
+    dot.chmod(0o644)
     run(['systemctl', 'restart', 'systemd-resolved'])
+    if '+DNSOverTLS' not in subprocess.run(['resolvectl', 'status'], capture_output=True, text=True).stdout:
+        raise SystemExit('systemd-resolved did not enable DNS over TLS')
     run(['systemctl', 'enable', '--now', 'docker'])
     run(['docker', 'compose', 'version'])
 

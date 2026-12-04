@@ -9413,4 +9413,10 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
 - **发现（未改，不在 Mail 范围）：** 若用户网络同样劫持 DNS 并返回 fake-IP（国内路由器透明代理的常见配置），Samba DC 的校验型 BIND 会让所有使用 `LOCAL_DNS_SERVER` 的 Module 无法解析带 DNSSEC 签名的域名。是否处理需另行决定。
 - **可观测性缺口（未改）：** Mail 把规则 API 的网络错误映射为 `ErrUnavailable` → 503，且不记录原因；本轮只能用临时日志构建定位。
 
+### SOURCE-ENABLE-20261205-R2（`23716951`，失败）
+
+- 基线 `20261204T204822Z-baseline-llng-237169516e` 通过（sha256 `12f00c3b…`）。T-124 运行 `20261204T205842Z-source-enable-llng-237169516e` 仍在 public-rule 返回 503（sha256 `932ec449…`），云端清理回读无残留。
+- 原因：安装脚本以 umask 077 运行，`resolved.conf.d` 目录被建成 0700，systemd-resolved 以自身用户运行，读不到 DoT 配置，仍走被劫持的明文 DNS。保留 VM 中改权限并清 BIND 缓存后，`api.cloudflare.com` 经 BIND 正常解析且 DNSSEC 校验通过。
+- 修正：显式设目录 0755、文件 0644；`system` 步骤检查 `resolvectl status` 含 `+DNSOverTLS`，否则失败。
+
 下一步：用含 DoT 修正的新提交重建基线，在 nans 正式重跑 T-124，按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。
