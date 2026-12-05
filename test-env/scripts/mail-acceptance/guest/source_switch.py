@@ -143,7 +143,8 @@ def main():
     t.wait('alias projected', lambda: se.find_box(admin, alias), 300, 5)
     se.inbound_verify(admin, revision, b['id'], box['id'], alias)
     # While a draining source and its paired target coexist, normal sync reports the
-    # explicit switch as pending, so dependencies (and inbound_enabled) wait for the switch.
+    # explicit switch as pending, so dependencies (and inbound_enabled) wait while any
+    # address on the shared domain is still bound to the draining source.
     after_b = se.summary(se.verify(admin, revision))
     inbound_checks = ['activation', 'source_access', 'cloud_storage', 'routing', 'local_delivery', 'dns', 'limits']
     t.require(all(after_b['checks'].get(c) in ('passed', 'not-applicable') for c in inbound_checks),
@@ -205,8 +206,14 @@ def main():
     sent = send_public(address, f'after-switch-{tag}')
     arrives(b['id'], box['id'], b_before, 'post-switch message')
     t.check('after the switch mail to the address arrives through B', sent=sent)
-    after_switch = se.wait_inbound_enabled(admin, revision)
-    t.check('readiness reports inbound enabled once the switch is complete', verify=after_switch)
+    # admin@ stays on draining A by design, so the pair is still an open switch and
+    # dependencies keep reporting it pending; only the source checks must hold.
+    after_switch = se.summary(se.verify(admin, revision))
+    t.require(all(after_switch['checks'].get(c) in ('passed', 'not-applicable') for c in inbound_checks),
+              f'source checks after the switch: {after_switch}')
+    bound = t.sql_json(f"SELECT source_id::text FROM mail.ingress_binding WHERE address='admin@{DOMAIN}'")
+    t.require([r['source_id'] for r in bound] == [a['id']], f'admin@ still bound only to A: {bound}')
+    t.check('source checks hold after the switch; admin@ still bound only to A', verify=after_switch, admin_bindings=bound)
     owners_after = t.sql_json("SELECT mailbox_id::text, snapshot->'resource'->>'OwnerAnchor' AS owner "
                               "FROM mail.mailbox_projection ORDER BY 1")
     t.require(owners_after == owners_before, f'mailbox owners unchanged: {owners_before} -> {owners_after}')
