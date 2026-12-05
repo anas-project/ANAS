@@ -26,6 +26,7 @@ import http.client
 import json
 import secrets
 import ssl
+import subprocess
 import sys
 import time
 import uuid
@@ -100,6 +101,30 @@ def summary(v):
             'outbound_verified': v.get('outbound_verified'),
             'checks': {c['id']: c['state'] for c in v.get('checks', [])}}
 
+
+
+def _dump_inbound_failure(views):
+    """Keep what a stalled inbound verification needs for diagnosis; logs roll."""
+    (t.OUT / 'inbound-views.json').write_text(json.dumps(views, indent=1))
+    rows = {}
+    for name, query in [
+            ('canary', 'SELECT * FROM mail.setup_verification_inbound'),
+            ('public_send', 'SELECT state,reason,started_at,finished_at FROM mail.setup_verification_public_ingress'),
+            ('messages', 'SELECT id,message_id,phase,native_state,attempts,next_attempt,last_error,created_at,updated_at FROM mail.ingress_message'),
+            ('admission', 'SELECT * FROM mail.ingress_admission'),
+            ('poll', 'SELECT * FROM mail.ingress_poll'),
+            ('steps', 'SELECT * FROM mail.ingress_activation_step')]:
+        try:
+            rows[name] = t.sql_json(query)
+        except Exception as e:
+            rows[name] = f'unavailable: {e}'
+    (t.OUT / 'inbound-rows.json').write_text(json.dumps(rows, indent=1, default=str))
+    for name, cmd in [('dms-log.txt', ['docker', 'logs', '--tail', '3000', t.PREFIX + 'mail_dms']),
+                      ('rspamd-log.txt', ['docker', 'exec', t.PREFIX + 'mail_dms', 'tail', '-n', '400', '/var/log/mail/rspamd.log'])]:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        lines = [l for l in (r.stdout + r.stderr).splitlines()
+                 if not any(x in l for x in ('postscreen', 'lost connection after RSET', 'removed (canceled)', 'connect from localhost', 'client=localhost'))]
+        (t.OUT / name).write_text('\n'.join(lines[-1500:]) + '\n')
 
 def main():
     t.OUT.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -198,25 +223,29 @@ def main():
         'address': f'{USERNAME}@{DOMAIN}', 'stimulus_mode': 'automatic-public-mx-once'}, timeout=100)
     views = [started]
     view = call(admin, '/api/setup/verification/inbound?operation_id=' + op)['inbound']
-    deadline = time.monotonic() + 1800
-    while view['state'] != 'activated':
-        t.require(time.monotonic() < deadline, 'inbound verification did not finish')
-        actions = [a for a in STEP_ORDER if a in view['permitted_actions']]
-        if not actions:
-            # e.g. waiting for the puller; read again
-            time.sleep(10)
-            view = call(admin, '/api/setup/verification/inbound?operation_id=' + op)['inbound']
-            views.append(view)
-            t.require(view['run_state'] not in ('failed', 'unknown', 'expired', 'invalidated', 'cancelled'),
-                      f'inbound run {view["run_state"]}: {view["reason"]}')
-            continue
-        name_ = actions[0]
-        reply = call(admin, f'/api/setup/verification/inbound/{name_}', {
-            'operation_id': op, 'version': view['version'], 'gate_version': view['gate_version'],
-            'stimulus_mode': view['mode']}, timeout=360)
-        view = reply['inbound']
-        views.append({'action': name_, **view})
-        print('step', name_, view['state'], view['reason'], flush=True)
+    try:
+        deadline = time.monotonic() + 1800
+        while view['state'] != 'activated':
+            t.require(time.monotonic() < deadline, 'inbound verification did not finish')
+            actions = [a for a in STEP_ORDER if a in view['permitted_actions']]
+            if not actions:
+                # e.g. waiting for the puller; read again
+                time.sleep(10)
+                view = call(admin, '/api/setup/verification/inbound?operation_id=' + op)['inbound']
+                views.append(view)
+                t.require(view['run_state'] not in ('failed', 'unknown', 'expired', 'invalidated', 'cancelled'),
+                          f'inbound run {view["run_state"]}: {view["reason"]}')
+                continue
+            name_ = actions[0]
+            reply = call(admin, f'/api/setup/verification/inbound/{name_}', {
+                'operation_id': op, 'version': view['version'], 'gate_version': view['gate_version'],
+                'stimulus_mode': view['mode']}, timeout=360)
+            view = reply['inbound']
+            views.append({'action': name_, **view})
+            print('step', name_, view['state'], view['reason'], flush=True)
+    except BaseException:
+        _dump_inbound_failure(views)
+        raise
     t.require(view['source_chain_verified'] and view['public_path_verified'] and view['native_state'] == 'stored',
               f'activated view proofs: {view}')
     (t.OUT / 'inbound-views.json').write_text(json.dumps(views, indent=1))
