@@ -9457,4 +9457,10 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
 - 修复（测试环境）：`guest/install.py` 在 VM 主机 OUTPUT 链拒绝经外网口发出的明文 53 端口流量（IPv4/IPv6），只保留 DoT 路径。诊断 VM 上验证：抓包不再有主机明文 DNS 外发，DNSBL 查询不再出现伪造命中。
 - 跨模块提醒（未处理）：在劫持 53 端口的网络中，Samba DC 的 BIND 自身递归会得到伪造回答，DMS 反垃圾可能误拒正常邮件。
 
+### SOURCE-ENABLE-20261205-R7（`da133082`／`7e8082e4`，失败，测试环境）
+
+- 基线 `20261205T010712Z-baseline-llng-da1330829e` 通过（sha256 `015d6c69…`）。T-124 `20261205T011737Z-source-enable-llng-da1330829e`（sha256 `99cc7b3a…`）在 public-send 后停在 `chosen` 直到超时，现场日志已滚动；云端清理读回无残留。`7e8082e4` 给 T-124 增加失败诊断留存（轮询视图、相关数据库行、DMS/Rspamd 日志摘录）。
+- 保留 VM 的运行 `20261205T020439Z-source-enable-llng-7e8082e453` 显示仍是 Rspamd 以 14.6 分拒收，DNSBL 再次全部"命中"。原因：R6 的 iptables 规则只在基线的 system 步骤里设置，组运行从基线磁盘重新启动后规则丢失。
+- 修复（测试环境）：改为 systemd oneshot 单元 `anas-test-dns-egress.service`，开机恢复规则，安装时检查规则存在。在该 VM 上启用后，同一测试邮件以 127.0.0.1 重扫三次均为 1.0 分（无动作），DNSBL 只返回 server fail，不再有伪造命中。
+
 下一步：提交后在 nans 正式重跑基线和 T-124，按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。
