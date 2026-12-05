@@ -7281,7 +7281,7 @@ python3 test-env/scripts/mail-outbound-delivery-browser-handoff.py --binding "$M
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`
 - 需求复核摘要：`sha256:f035ec7ef4000ef0e1b538071fedade81a2f9e22ff31fa54684b7fcbc05ecb51`
-- 实现复核摘要：`sha256:fd721ea378f2b75a47fe4a6e521e63021697e4648b49323987d3d0016773595b`
+- 实现复核摘要：`sha256:876424e76a153ae4e9c2357638aab36c1fb31c8e20a746286e9d8730798e2784`
 - Fixture：当前 schema39 集成源中的 E 契约；受控 Core/LDAP/source/provider/DNS/TLS/SMTP、临时 ledger 与真实产品 DOM；六个真实 PG 函数各用独立 model 库。冻结 schema38 六PG输入及其实际结果保持独立，不能冒充当前39或公网启用验收。
 - 目标能力：`go`、`database`、`filesystem`、`process`、`browser`
 - Oracle 来源：`api`、`database`、`filesystem`、`error-contract`、`return-value`、`runtime`、`ui`
