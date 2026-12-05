@@ -9463,4 +9463,12 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
 - 保留 VM 的运行 `20261205T020439Z-source-enable-llng-7e8082e453` 显示仍是 Rspamd 以 14.6 分拒收，DNSBL 再次全部"命中"。原因：R6 的 iptables 规则只在基线的 system 步骤里设置，组运行从基线磁盘重新启动后规则丢失。
 - 修复（测试环境）：改为 systemd oneshot 单元 `anas-test-dns-egress.service`，开机恢复规则，安装时检查规则存在。在该 VM 上启用后，同一测试邮件以 127.0.0.1 重扫三次均为 1.0 分（无动作），DNSBL 只返回 server fail，不再有伪造命中。
 
-下一步：提交后在 nans 正式重跑基线和 T-124，按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。
+### SOURCE-ENABLE-20261205-R8（`b6a7ec9c`／`72257671`，失败，测试环境 DNS 阻塞）
+
+- `b6a7ec9c` 的开机单元挂在 network-pre.target 上，与 cloud-init 形成启动顺序循环：一次运行 systemd 丢弃 cloud-init-network，VM 启动超时；`72257671` 改为只排在 Docker 之前，循环消失。
+- 基线 `20261205T030407Z-baseline-llng-72257671c3` 通过（sha256 `b4e21a84…`）。T-124 `20261205T031504Z-source-enable-llng-72257671c3`（sha256 `6e4e6749…`）及前一次 `20261205T025126Z-…-b6a7ec9c3a` 均在 prepare 返回 503 `verification-unavailable`：Mail 拉取 Worker 为 `source-unavailable`，prepare 为 `inbound-observation-unavailable`。云端清理读回无残留。
+- 保留 VM 诊断：禁止明文 DNS 外发后，BIND 只剩转发到 systemd-resolved 这一条路。resolved 不把 DNSSEC 证明记录传给 BIND，BIND 无法证明"已签名父域下的未签名域名"（`workers.dev`、`surbl.org` 等）确实未签名，返回 SERVFAIL；此前这些名字靠 BIND 自己的明文递归（路由器假 IP）才解析成功，同一路径也污染了 DNSBL。
+- 已试且不足：resolved 改 `DNSSEC=allow-downgrade` 后已签名域名正常，未签名子域仍 SERVFAIL；1.1.1.1 的 DoT 在该网络超时；alidns 对 `workers.dev` 返回污染 IP（经路由器透明代理仍可访问）。
+- 产品侧提醒（未处理）：Samba DC 的 BIND 以 systemd-resolved 为转发器时，一旦自身递归不可用，就无法校验已签名父域下的未签名域名。
+
+下一步：待确认测试环境 DNS 方案（见对话）后重跑 T-124；之后按结果记录 R-039/R-065/R-070/R-077，再做 R-062。
