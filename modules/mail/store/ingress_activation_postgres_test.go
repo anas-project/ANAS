@@ -895,8 +895,11 @@ func (f *activationPGFixture) public(t *testing.T, c SetupVerificationInboundCla
 func (f *activationPGFixture) publication(t *testing.T, c SetupVerificationInboundClaim) application.MailPublicationBindingResult {
 	t.Helper()
 	host := f.host(t, c)
-	expires := host.CheckedAt.Add(time.Minute)
-	return application.MailPublicationBindingResult{Schema: "anas.mail-publication-binding/v1", State: "complete", Reason: "bound", CheckedAt: host.CheckedAt, ExpiresAt: &expires, Handle: "mpb-" + strings.Repeat("c", 64), Binding: host.Binding, Verification: &host}
+	checked := host.CheckedAt
+	// Core reads the verification first and stamps the binding afterwards.
+	host.CheckedAt = checked.Add(-time.Millisecond)
+	expires := checked.Add(time.Minute)
+	return application.MailPublicationBindingResult{Schema: "anas.mail-publication-binding/v1", State: "complete", Reason: "bound", CheckedAt: checked, ExpiresAt: &expires, Handle: "mpb-" + strings.Repeat("c", 64), Binding: host.Binding, Verification: &host}
 }
 func TestPostgreSQLIngressActivationPublicOnceAndRestoredAuthorityFence(t *testing.T) {
 	f := activationPGNew(t, InboundAutomaticPublic)

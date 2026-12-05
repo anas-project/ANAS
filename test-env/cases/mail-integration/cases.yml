@@ -9224,7 +9224,7 @@
       ],
       "sensitive_data": "配置、DSN、凭据、私有receipt/material和来源原文仅受控私有输入/0600证据；公开结果只安全原因、时间/计数与代码摘要，不输出Secret值或值摘要。",
       "requirement_digest": "sha256:f035ec7ef4000ef0e1b538071fedade81a2f9e22ff31fa54684b7fcbc05ecb51",
-      "implementation_digest": "sha256:fd721ea378f2b75a47fe4a6e521e63021697e4648b49323987d3d0016773595b"
+      "implementation_digest": "sha256:876424e76a153ae4e9c2357638aab36c1fb31c8e20a746286e9d8730798e2784"
     },
     {
       "id": "MAILMOD-T-120",

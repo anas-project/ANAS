@@ -9,8 +9,10 @@ import (
 	"time"
 )
 
+// Core binds after its own fresh verification read, so the binding observation
+// may be later than, but never earlier than, the verification it carries.
 func validInboundPublicationBinding(c SetupVerificationInboundClaim, r application.MailPublicationBindingResult, now time.Time) bool {
-	if r.Verification == nil || !inboundHostValid(c, *r.Verification, now) || !r.Verification.CheckedAt.Equal(r.CheckedAt) || r.ExpiresAt == nil || !r.ExpiresAt.Equal(r.CheckedAt.Add(time.Minute)) || !ingressPublicationHandle.MatchString(r.Handle) {
+	if r.Verification == nil || !inboundHostValid(c, *r.Verification, now) || r.CheckedAt.Before(r.Verification.CheckedAt) || r.ExpiresAt == nil || !r.ExpiresAt.Equal(r.CheckedAt.Add(time.Minute)) || !ingressPublicationHandle.MatchString(r.Handle) {
 		return false
 	}
 	copy := r

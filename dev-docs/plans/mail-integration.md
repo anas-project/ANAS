@@ -9479,4 +9479,10 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
 - 根因：`RecordSetupVerificationPublicSMTP` 把 SMTP 结果原样写入 JSON（纳秒精度），同时把 `finished_at` 写入 PostgreSQL（微秒精度）；`validateInboundPublicChain` 要求两者完全相等，Linux 上几乎必然不等，公网链路永远判为未完成。原 PG 测试用数据库时间（已是微秒）做夹具，掩盖了问题。
 - 修复：记录前把结果的开始和结束时间截断到微秒；激活校验的 SMTP 时长上限同步为 R5 的 120 + 30 s（原仍为 30 s，重试超过 30 s 的发送也会被判失败）。T-119 的 PG 测试改用带纳秒的时间，去掉修复时在同一状态失败、修复后通过（本地一次性 PostgreSQL 18）。
 
+### SOURCE-ENABLE-20261205-R10（`5d331f13`，失败，产品缺陷）
+
+- 基线 `20261205T050339Z-baseline-llng-5d331f1344` 通过。T-124 `20261205T051403Z-source-enable-llng-5d331f1344`（sha256 `40672b81…`）首次出现 `activate` 动作（R9 修复生效），但 activate 返回 409 `source-verification-unconfirmed`，步骤原因 `inbound-observation-unavailable`。云端清理读回无残留。
+- 临时诊断构建（仅试跑 VM `20261205T052305Z-…`，未提交）定位到 `validInboundPublicationBinding`：要求 Core 发布绑定结果的 `CheckedAt` 与其携带的 `Verification.CheckedAt` 完全相等。Core 的 Bind 先做一次新的验证读取，再用新的当前时间标记绑定结果；接口注释也写明 `Verification` 是原样的 A 结果。真实时钟下两者几乎不可能相等，激活永远失败。原 PG 测试夹具让两者相同，掩盖了问题。
+- 修复：改为要求绑定时间不早于验证时间，与直接收件路径（`setup_direct.go`）的既有规则一致。PG 夹具改为验证早于绑定 1 ms；去掉修复时以同样的 "mail source activation required" 失败，修复后四个激活 PG 测试全部通过（本地一次性 PostgreSQL 18）。
+
 下一步：提交后在 nans 正式重跑基线和 T-124，按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。
