@@ -832,6 +832,8 @@ T116 的新增组件、五项受控浏览器检查、真实 PostgreSQL，以及�
 
 普通协调器通过 `IngressNormalRouteSelection` 在 repeatable-read 只读事务中核对已部署 source/generation、模式、域名、结构指纹与当前来源启用门禁。对 draining 来源以及与其共享域的 active 目标，本地范围取“数据库已知仍开放、经认证远端仍开放、当前地址声明仍有效”的精确 tuple 交集；它不复活远端已关闭路由，也不因配置模式扩大目标。未配对的普通 active 来源保留原来的新地址发布流程。
 
+已激活来源的 publication 观察在 Core apply、Mail 或 Postgres 重启后会失效且不自动恢复。此时：draining 来源只保留或撤下已发布路由，仍按上述交集正常同步，撤权的地址照常关闭；active 来源继续接收已确认地址的邮件，但不发布新地址，记为来源待验证（`mail-source-activation-pending`），直到管理员重新验证。两种情况都只影响该来源自身的路由，不再阻塞其他邮箱投影的确认。依赖检查在 active 来源待验证期间显示失败。
+
 Local 与 Public 分别计算：原 Worker 的精确 ID、已观察指纹及时间，或已创建 Forward 规则的原 tuple 与声明历史，才构成已有公开事实。关闭本地路由不会自动删除仍有效的旧公开事实。公开事实未知或 Local/Public 范围不一致时，整次 provider 同步暂停并返回 `explicit-switch-pending`；不能把省略地址解释为删除许可。只有所有适用本地同步均已成功，且没有认证、网络、存储、上下文、配置或数据库错误时，该等待状态才允许确认本地投影，不表示公网就绪或切换完成。
 
 账号或邮箱 disabled、以及投影 pending 本身不撤销原有有效收件声明；地址 retained/removed、owner/claim 改变或权威目录确认资源不存在才会缩减对应范围。只读选择不提供任何写许可，不调用目标 Prepare、目的地创建或切换预检；真实变更仍须现有 Stage/Issue 的当前权限、epoch、lease 与精确 provider 身份守卫。组件正负对照与独立 PG 结果按各自冻结输入记录，不能合称最终部署或公网验收通过。

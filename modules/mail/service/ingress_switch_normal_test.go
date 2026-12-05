@@ -131,7 +131,8 @@ func (c *normalConn) QueryContext(_ context.Context, query string, args []driver
 		if _, ok := m.sources[source]; !ok {
 			return normalResult(1), nil
 		}
-		return normalResult(1, []driver.Value{m.allowed[source]}), nil
+		draining := len(args) > 2 && args[2].Value == true
+		return normalResult(1, []driver.Value{m.allowed[source] || draining && m.policies[source] == "activated"}), nil
 	case strings.HasPrefix(query, "SELECT policy FROM mail.ingress_source_activation"):
 		return normalResult(1, []driver.Value{m.policies[source]}), nil
 	case strings.HasPrefix(query, "SELECT mode,domains,structural_fingerprint,provenance"):
@@ -587,6 +588,39 @@ func TestIngressNormalCoordinatorSelectionAndSafety(t *testing.T) {
 		}
 		if !reflect.DeepEqual(normalOpen(t, f.sources[0]), []store.IngressRoute{f.routes[0]}) {
 			t.Fatal("staged source closed old tuple")
+		}
+	})
+	t.Run("lapsed-publication-draining-source-still-withdraws", func(t *testing.T) {
+		// Installing a replacement applies a new deployment, which ends the old
+		// source's publication probe. Withdrawal of a revoked address must still run.
+		f := normalFixture(t, "draining")
+		f.model.allowed[f.sources[0].id] = false
+		f.model.policies[f.sources[0].id] = "activated"
+		p := &f.model.projections[0]
+		p.resource.DefaultAddress = "second@example.test"
+		p.resource.Addresses = p.resource.Addresses[1:]
+		p.resource.Addresses[0].Kind = "primary"
+		e := f.runtime.Synchronize(t.Context(), nil)
+		if e != nil || len(normalOpen(t, f.sources[0])) != 0 || f.sources[0].providerCalls["synchronize"] != 1 {
+			t.Fatal("lapsed draining source kept a revoked tuple", e)
+		}
+	})
+	t.Run("lapsed-publication-active-source-holds-only-itself", func(t *testing.T) {
+		f := normalFixture(t, "draining", "active")
+		f.model.allowed[f.sources[1].id] = false
+		f.model.policies[f.sources[1].id] = "activated"
+		e := f.runtime.Synchronize(t.Context(), nil)
+		if !onlyActivationSourcePending(e) || f.sources[0].providerCalls["synchronize"] != 1 || f.sources[1].providerCalls["synchronize"] != 0 || f.sources[1].sourceWrites != 0 {
+			t.Fatal("lapsed active source blocked others or published", e)
+		}
+	})
+	t.Run("missing-activation-policy-still-fails", func(t *testing.T) {
+		f := normalFixture(t, "active")
+		f.model.allowed[f.sources[0].id] = false
+		f.model.policies[f.sources[0].id] = "unknown"
+		e := f.runtime.Synchronize(t.Context(), nil)
+		if e == nil || onlyActivationSourcePending(e) || !errors.Is(e, store.ErrIngressActivationRequired) {
+			t.Fatal("unknown gate downgraded to pending", e)
 		}
 	})
 	t.Run("unknown-source-readback-not-adopted", func(t *testing.T) {

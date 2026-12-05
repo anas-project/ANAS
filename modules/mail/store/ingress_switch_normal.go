@@ -48,7 +48,7 @@ func (s Store) IngressNormalRouteSelection(ctx context.Context, source IngressSw
 		return out, ErrIngressSwitchConflict
 	}
 	var allowed bool
-	e = tx.QueryRowContext(ctx, `SELECT active_step_id IS NULL AND (policy='legacy-unverified' OR (policy='activated' AND activated_postgres_at=pg_postmaster_start_time() AND publication_state='observed' AND publication_expires_at>clock_timestamp())) FROM mail.ingress_source_activation WHERE source_id=$1 AND generation=$2`, source.ID, source.Generation).Scan(&allowed)
+	e = tx.QueryRowContext(ctx, ingressNormalGateQuery, source.ID, source.Generation, mode == "draining").Scan(&allowed)
 	if e != nil {
 		return out, ingressError(e)
 	}

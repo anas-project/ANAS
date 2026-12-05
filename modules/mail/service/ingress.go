@@ -236,7 +236,7 @@ func (r *ingressRuntime) Synchronize(ctx context.Context, ready map[string]strin
 	var failures []error
 	admitted := make([]ingressEntry, 0, len(ordered))
 	for _, entry := range ordered {
-		allowed, e := r.store.IngressNormalPublicationAllowed(ctx, entry.spec.ID, entry.spec.Generation)
+		allowed, e := r.store.IngressNormalPublicationAllowed(ctx, entry.spec.ID, entry.spec.Generation, entry.spec.Mode == "draining")
 		if e != nil {
 			return e
 		}
@@ -248,7 +248,11 @@ func (r *ingressRuntime) Synchronize(ctx context.Context, ready map[string]strin
 		if e != nil {
 			return e
 		}
-		if policy == "staged" {
+		// A staged source awaits activation. An activated active source whose
+		// publication probe lapsed (Core apply, restart) keeps receiving its
+		// confirmed claims and publishes nothing new until re-verified; either
+		// way it holds only its own routes, never every mailbox projection.
+		if policy == "staged" || policy == "activated" {
 			stagedPending = true
 		} else {
 			failures = append(failures, store.ErrIngressActivationRequired)

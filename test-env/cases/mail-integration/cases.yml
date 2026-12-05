@@ -741,7 +741,7 @@
         "MAILMOD-R-062"
       ],
       "requirement_digest": "sha256:8e1bc661defa34035f46457b342483f6d57b8e703b9184354ad613f6405fd3c6",
-      "implementation_digest": "sha256:8d0a9984ecc858cb9564571a3bb4a69951e615443a0a9ca026cf2536be1867a0",
+      "implementation_digest": "sha256:3bc8abd04d0362e9ca1292402e4709a83b96d1f03fc5d3af800794aaa118efda",
       "fixture": "Node 内置测试及条件写语义的 R2 替身；Go 路由默认使用受控 RoundTripper，另有显式启用的 Cloudflare 账号目标只读子例",
       "capabilities": [
         "node",
@@ -9331,7 +9331,7 @@
       ],
       "sensitive_data": "DSN/原权限材料只0600私有输入；公共历史/界面仅固定安全字段与原公开操作ID，不泄露Secret、receipt、nonce、内部provider原始错误或凭据摘要。",
       "requirement_digest": "sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3",
-      "implementation_digest": "sha256:5a98e3da8c56f9133083e8132f555bd7ee535e48256b79d6346e569868b3bdf5"
+      "implementation_digest": "sha256:0d1bd5435c78cf7127d361d55a6e0ef7b4e66492f2eec9d4c4d378535d8fcc06"
     },
     {
       "id": "MAILMOD-T-122",
