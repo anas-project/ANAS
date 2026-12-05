@@ -140,7 +140,7 @@ def main():
         'operation_id': str(uuid.uuid4()), 'version': view['version'], 'action': 'alias.add',
         'address': alias, 'mailbox_id': box['id']})
     t.require(added.get('directory') == 'saved', f'alias added: {added}')
-    t.wait('alias projected', lambda: alias in (se.own_box(admin, address).get('addresses') or []), 300, 5)
+    t.wait('alias projected', lambda: se.find_box(admin, alias), 300, 5)
     se.inbound_verify(admin, revision, b['id'], box['id'], alias)
     after_b = se.wait_inbound_enabled(admin, revision)
     t.check('B activated by verification on a new alias', alias=alias, verify=after_b)

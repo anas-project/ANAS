@@ -342,9 +342,16 @@ def wait_inbound_enabled(admin, revision):
     return after
 
 
+def find_box(admin, address):
+    """The ready mailbox holding the address, or None while it is absent or pending."""
+    return next((b for b in call(admin, '/api/mailboxes')['mailboxes']
+                 if address in (b.get('addresses') or []) and b.get('status') == 'ready'), None)
+
+
 def own_box(admin, address):
-    return next(b for b in call(admin, '/api/mailboxes')['mailboxes']
-                if address in (b.get('addresses') or []) and b.get('status') == 'ready')
+    box = find_box(admin, address)
+    t.require(box is not None, f'ready mailbox holds {address}')
+    return box
 
 
 def main():
