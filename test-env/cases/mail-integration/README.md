@@ -135,6 +135,7 @@
 | `MAILMOD-T-124` | e2e | `MAILMOD-R-065`、`MAILMOD-R-070`、`MAILMOD-R-077` | test-env/scripts/mail-acceptance/guest/source_enable.py<br>test-env/scripts/mail-acceptance/groups.py |
 | `MAILMOD-T-125` | unit | `MAILMOD-R-077` | modules/mail/dms/native_switch_test.go |
 | `MAILMOD-T-126` | unit | `MAILMOD-R-065` | modules/mail/cloudflare/installer/public_ingress_handoff_test.go |
+| `MAILMOD-T-127` | e2e | `MAILMOD-R-062` | test-env/scripts/mail-acceptance/guest/source_switch.py<br>test-env/scripts/mail-acceptance/guest/source_enable.py<br>test-env/scripts/mail-acceptance/groups.py |
 
 ## `MAILMOD-T-001` 真实门户登录、IAM 会话自动复用与 Roundcube 交接
 
@@ -7549,7 +7550,7 @@ python3 test-env/scripts/mail-verification-checks-timestamp-contract-test.py
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`、`MAILMOD-R-077`
 - 需求复核摘要：`sha256:99a5a623829a4304b989add052c2bbd506fdc8357ec6a6dbfc7c6cd7cd3b22ee`
-- 实现复核摘要：`sha256:7e1deca02abe278bed237b33d6dd1cfeb115e8020a75d14f2490f8abc7a19e44`
+- 实现复核摘要：`sha256:c54eb9bef0b85393a7ce4fbcf92585db3edb5187d1aee97b8afca615e40e5c8e`
 - Fixture：nans验收runner的source-enable组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
 - Oracle 来源：`runtime`、`network`、`database`
@@ -7705,4 +7706,67 @@ go test ./modules/mail/cloudflare/installer -count=1 -timeout=5m -run '^(TestObs
 
 ```bash
 go test ./modules/mail/cloudflare/installer -count=1 -timeout=5m -run '^(TestObservationPreflightReadsZoneAndScripts|TestRuntimeHandoffRecordsPublicIngressAndObservation|TestObservationDenialCreatesNoResources)$'
+```
+
+## `MAILMOD-T-127` nans正式安装上两个Worker/R2来源之间按地址显式切换收件
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-062`
+- 需求复核摘要：`sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3`
+- 实现复核摘要：`sha256:afda8bc088ef0811ff618b859be1fef57cf9b104d21093472b5380746b78273e`
+- Fixture：nans验收runner的source-switch组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
+- Oracle 来源：`runtime`、`network`、`database`
+- 有效性证明：`counterexample`
+- 有效性证据：首次正式运行前尚无反例证据；断言分别核对来源ID、步骤状态与HTTP状态，能区分未切换、隐式切换与重复执行
+- 超时：`90m`
+- 敏感数据：Cloudflare令牌仅经文件传入，请求日志中的*_token字段替换为<redacted>；证据不含令牌、Secret或密码。
+
+前置条件：
+
+- 用户已确认每次运行在其Cloudflare账号新建再删除测试Worker、R2桶与精确路由规则（本案例两套）；不修改DNS、既有Worker/桶或catch-all规则
+- 令牌只在nans与VM内以0600保存，运行结束删除，日志与证据不含令牌值
+- 测试经公网MX向测试域发送两封真实邮件，发件人与收件人均为测试收件人
+
+执行步骤：
+
+- 按T-124安装并经入站验证激活来源A
+- 以drain_ids=[A]安装来源B并apply：A变为draining、B为active未激活，未发生隐式切换
+- 管理员给本人邮箱加别名，对该别名执行入站验证激活B
+- 经公网MX发往nan_mail_user@的邮件仍经A到达
+- 管理员发起nan_mail_user@由A到B的切换：原样重放幂等，同操作ID改内容被拒
+- 逐步执行target-local、destination、close-old-public、target-public、verify-public、close-old-local；每步读回，重放步骤操作ID返回原记录，旧版本请求被拒
+- 经公网MX发往nan_mail_user@的邮件改经B到达；admin@未被切换；邮箱归属、出站草稿与非直接收件声明不变；A仍为draining
+- runner删除本次两套路由规则、Worker、R2对象与桶并回读无残留
+
+可观察断言：
+
+- 切换只由管理员显式请求与逐步动作推进，每步持久记录并读回
+- 新来源激活前不能作为切换目标；切换前旧来源继续收信
+- 重放请求与步骤幂等，改动请求与过期版本被拒
+- 切换后邮件经新来源到达，未切换地址仍由旧来源承接
+- 邮箱归属、出站配置与收件声明不变，不自动改为NAS直接收件
+- 云资源清理回读无残留
+
+反例与故障路径：
+
+- 同操作ID改地址的启动请求被拒
+- 过期版本的步骤请求被拒
+- 未列入切换的地址不被隐式切换
+
+清理：
+
+- runner在VM停止前停止Mail，在VM停止后删除本次两个Worker、R2对象与桶及指向它们的路由规则并回读无残留
+- 删除VM内令牌文件与一次性VM磁盘
+
+执行入口：
+
+```bash
+python3 test-env/scripts/mail-acceptance/run.py group source-switch --commit <FULLSHA>
+```
+
+有效性验证入口：
+
+```bash
+python3 test-env/scripts/mail-acceptance/run.py group source-switch --commit <FULLSHA>
 ```
