@@ -7549,7 +7549,7 @@ python3 test-env/scripts/mail-verification-checks-timestamp-contract-test.py
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`、`MAILMOD-R-077`
 - 需求复核摘要：`sha256:99a5a623829a4304b989add052c2bbd506fdc8357ec6a6dbfc7c6cd7cd3b22ee`
-- 实现复核摘要：`sha256:03cb80a4a1bd7c786a7bded84f18911d5cd3a9081ba192c87ea33b9c10eb1b95`
+- 实现复核摘要：`sha256:881e57735e5849402d4ddd220174aecb9ae4eb0db20a127e169ac0a58fd3d51c`
 - Fixture：nans验收runner的source-enable组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
 - Oracle 来源：`runtime`、`network`、`database`
