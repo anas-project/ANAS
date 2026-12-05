@@ -224,11 +224,11 @@ func TestIngressSwitchRuntimeOnceAndUnknown(t *testing.T) {
 			data.finishErr = tc.finishErr
 			driver := &switchReviewDriver{err: tc.driverErr}
 			var observed, checked atomic.Int64
-			observer := func(ctx context.Context, f, fg, to, tg string) (store.IngressSwitchDeployment, error) {
+			observer := func(ctx context.Context, f, fg, to, tg string) (store.IngressSwitchDeployment, func(), error) {
 				if observed.Add(1) == tc.failObserve {
-					return store.IngressSwitchDeployment{}, store.ErrIngressSwitchConflict
+					return store.IngressSwitchDeployment{}, nil, store.ErrIngressSwitchConflict
 				}
-				return store.IngressSwitchDeployment{}, nil
+				return store.IngressSwitchDeployment{}, func() {}, nil
 			}
 			check := func(ctx context.Context) error {
 				if e := ctx.Err(); e != nil {
@@ -268,13 +268,53 @@ func TestIngressSwitchRuntimeOnceAndUnknown(t *testing.T) {
 			}
 		})
 	}
+	t.Run("observation-lock-held-through-the-store-write", func(t *testing.T) {
+		// The coordinator probes under the same lock and advances the probe
+		// version; a probe between the observation and the store write would
+		// make the store refuse the deployment as changed.
+		data := newSwitchReviewData()
+		driver := &switchReviewDriver{}
+		var probe sync.Mutex
+		var unlocked atomic.Int64
+		observer := func(context.Context, string, string, string, string) (store.IngressSwitchDeployment, func(), error) {
+			if !probe.TryLock() {
+				return store.IngressSwitchDeployment{}, nil, store.ErrIngressSwitchRequired
+			}
+			return store.IngressSwitchDeployment{}, sync.OnceFunc(func() { unlocked.Add(1); probe.Unlock() }), nil
+		}
+		var heldAtPrepare atomic.Bool
+		data.prepareBarrier = func(context.Context) error {
+			if probe.TryLock() {
+				probe.Unlock()
+			} else {
+				heldAtPrepare.Store(true)
+			}
+			return nil
+		}
+		s := newIngressSwitchService(context.Background(), data, observer, driver)
+		check := func(ctx context.Context) error { return ctx.Err() }
+		if _, created, e := s.Step(context.Background(), store.SetupVerificationAuthority{}, switchReviewStep(data.view), check); e != nil || !created {
+			t.Fatalf("step not created: %v", e)
+		}
+		s.close()
+		if !heldAtPrepare.Load() {
+			t.Fatal("observation lock released before the step was prepared")
+		}
+		if !probe.TryLock() {
+			t.Fatal("observation lock never released")
+		}
+		probe.Unlock()
+		if unlocked.Load() < 1 {
+			t.Fatal("step observation did not release")
+		}
+	})
 	t.Run("existing-start-and-history-never-observe-or-dispatch", func(t *testing.T) {
 		data := newSwitchReviewData()
 		driver := &switchReviewDriver{}
 		var observations atomic.Int64
-		s := newIngressSwitchService(context.Background(), data, func(context.Context, string, string, string, string) (store.IngressSwitchDeployment, error) {
+		s := newIngressSwitchService(context.Background(), data, func(context.Context, string, string, string, string) (store.IngressSwitchDeployment, func(), error) {
 			observations.Add(1)
-			return store.IngressSwitchDeployment{}, nil
+			return store.IngressSwitchDeployment{}, func() {}, nil
 		}, driver)
 		defer s.close()
 		input := switchReviewRequest(data.view)
@@ -319,8 +359,8 @@ func TestIngressSwitchRuntimeCloseOrdering(t *testing.T) {
 			}
 		}
 		driver := &switchReviewDriver{}
-		s := newIngressSwitchService(context.Background(), data, func(context.Context, string, string, string, string) (store.IngressSwitchDeployment, error) {
-			return store.IngressSwitchDeployment{}, nil
+		s := newIngressSwitchService(context.Background(), data, func(context.Context, string, string, string, string) (store.IngressSwitchDeployment, func(), error) {
+			return store.IngressSwitchDeployment{}, func() {}, nil
 		}, driver)
 		t.Cleanup(s.close)
 		type response struct {
@@ -366,8 +406,8 @@ func TestIngressSwitchRuntimeCloseOrdering(t *testing.T) {
 			case <-ctx.Done():
 			}
 		}
-		s := newIngressSwitchService(context.Background(), data, func(context.Context, string, string, string, string) (store.IngressSwitchDeployment, error) {
-			return store.IngressSwitchDeployment{}, nil
+		s := newIngressSwitchService(context.Background(), data, func(context.Context, string, string, string, string) (store.IngressSwitchDeployment, func(), error) {
+			return store.IngressSwitchDeployment{}, func() {}, nil
 		}, driver)
 		t.Cleanup(s.close)
 		check := func(ctx context.Context) error { return ctx.Err() }

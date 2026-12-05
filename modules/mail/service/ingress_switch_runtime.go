@@ -78,19 +78,28 @@ type ingressSwitchPublicationStore interface {
 // This is one bounded real observation of an existing private handle. It does
 // not capture a new handle, install, apply configuration, or renew a human
 // claim. A busy observer fails closed instead of waiting or retrying.
-func (s *loginHandler) observeIngressSwitchDeployment(ctx context.Context, fromID, fromGeneration, targetID, targetGeneration string) (store.IngressSwitchDeployment, error) {
+//
+// On success the caller must call release after the store write that uses the
+// deployment. Until then no coordinator probe can advance the probe version the
+// deployment carries.
+func (s *loginHandler) observeIngressSwitchDeployment(ctx context.Context, fromID, fromGeneration, targetID, targetGeneration string) (store.IngressSwitchDeployment, func(), error) {
 	var empty store.IngressSwitchDeployment
 	runtime, ok := s.sources.(*ingressRuntime)
 	if !ok || runtime == nil || runtime.publicationHost == nil || fromID == targetID || !runtime.publicationMu.TryLock() {
-		return empty, store.ErrIngressSwitchRequired
+		return empty, nil, store.ErrIngressSwitchRequired
 	}
-	defer runtime.publicationMu.Unlock()
 	from, fromOK := runtime.entries[fromID]
 	target, targetOK := runtime.entries[targetID]
 	if !fromOK || !targetOK || from.spec.ID != fromID || target.spec.ID != targetID || from.spec.Generation != fromGeneration || target.spec.Generation != targetGeneration || from.spec.Mode != "draining" || target.spec.Mode != "active" {
-		return empty, store.ErrIngressSwitchConflict
+		runtime.publicationMu.Unlock()
+		return empty, nil, store.ErrIngressSwitchConflict
 	}
-	return observeIngressSwitchPublication(ctx, from.spec, target.spec, s.origin.String(), runtime.store, runtime.publicationHost)
+	d, err := observeIngressSwitchPublication(ctx, from.spec, target.spec, s.origin.String(), runtime.store, runtime.publicationHost)
+	if err != nil {
+		runtime.publicationMu.Unlock()
+		return empty, nil, err
+	}
+	return d, sync.OnceFunc(runtime.publicationMu.Unlock), nil
 }
 
 func observeIngressSwitchPublication(ctx context.Context, from, target ingress.SourceSpec, origin string, data ingressSwitchPublicationStore, publication ingressPublicationHost) (store.IngressSwitchDeployment, error) {
@@ -184,7 +193,7 @@ type ingressSwitchDriver interface {
 	ExecuteIngressSwitchStep(context.Context, store.IngressSwitchClaim, func(context.Context) error) (store.IngressSwitchExternalResult, error)
 }
 
-type ingressSwitchDeploymentObserver func(context.Context, string, string, string, string) (store.IngressSwitchDeployment, error)
+type ingressSwitchDeploymentObserver func(context.Context, string, string, string, string) (store.IngressSwitchDeployment, func(), error)
 
 type ingressSwitchService struct {
 	data     ingressSwitchStore
@@ -265,11 +274,12 @@ func (s *ingressSwitchService) Start(ctx context.Context, a store.SetupVerificat
 	if s.observe == nil || s.driver == nil || s.base.Err() != nil {
 		return view, false, store.ErrIngressSwitchRequired
 	}
-	deployment, err := s.observe(ctx, input.FromSource, input.FromGeneration, input.TargetSource, input.TargetGeneration)
+	deployment, release, err := s.observe(ctx, input.FromSource, input.FromGeneration, input.TargetSource, input.TargetGeneration)
 	if err != nil {
 		return view, false, err
 	}
 	if err = check(ctx); err != nil {
+		release()
 		return view, false, err
 	}
 	created := false
@@ -278,6 +288,7 @@ func (s *ingressSwitchService) Start(ctx context.Context, a store.SetupVerificat
 		view, created, e = s.data.StartIngressSwitch(work, a, input, deployment)
 		return e
 	})
+	release()
 	return view, created, err
 }
 
@@ -324,11 +335,12 @@ func (s *ingressSwitchService) Step(ctx context.Context, a store.SetupVerificati
 			<-s.slots
 		}
 	}()
-	deployment, err := s.observe(ctx, view.FromSource, view.FromGeneration, view.TargetSource, view.TargetGeneration)
+	deployment, release, err := s.observe(ctx, view.FromSource, view.FromGeneration, view.TargetSource, view.TargetGeneration)
 	if err != nil {
 		return view, false, err
 	}
 	if err = check(ctx); err != nil {
+		release()
 		return view, false, err
 	}
 	var claim store.IngressSwitchClaim
@@ -338,6 +350,7 @@ func (s *ingressSwitchService) Step(ctx context.Context, a store.SetupVerificati
 		claim, view, created, e = s.data.PrepareIngressSwitchStep(work, a, input, deployment)
 		return e
 	})
+	release()
 	if err != nil || !created {
 		return view, false, err
 	}
@@ -380,10 +393,11 @@ func (s *ingressSwitchService) execute(claim store.IngressSwitchClaim, check fun
 		if err := check(work); err != nil {
 			return err
 		}
-		deployment, err := s.observe(work, claim.FromSource, claim.FromGeneration, claim.TargetSource, claim.TargetGeneration)
+		deployment, release, err := s.observe(work, claim.FromSource, claim.FromGeneration, claim.TargetSource, claim.TargetGeneration)
 		if err != nil {
 			return err
 		}
+		defer release()
 		if err = check(work); err != nil {
 			return err
 		}
@@ -397,10 +411,11 @@ func (s *ingressSwitchService) execute(claim store.IngressSwitchClaim, check fun
 		reason = "authorization-changed"
 		return
 	}
-	deployment, err := s.observe(ctx, claim.FromSource, claim.FromGeneration, claim.TargetSource, claim.TargetGeneration)
+	deployment, release, err := s.observe(ctx, claim.FromSource, claim.FromGeneration, claim.TargetSource, claim.TargetGeneration)
 	if err != nil {
 		return
 	}
+	defer release()
 	if check(ctx) != nil {
 		reason = "authorization-changed"
 		return

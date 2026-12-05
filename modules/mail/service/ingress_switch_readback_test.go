@@ -183,15 +183,15 @@ func TestIngressSwitchReadbackOriginalHistory(t *testing.T) {
 			driver.err = tc.driverErr
 			var checked, observed atomic.Int64
 			proof := store.IngressSwitchDeployment{CheckedAt: data.readClaim.StartedAt.Add(2 * time.Millisecond)}
-			observer := ingressSwitchDeploymentObserver(func(ctx context.Context, from, fg, to, tg string) (store.IngressSwitchDeployment, error) {
+			observer := ingressSwitchDeploymentObserver(func(ctx context.Context, from, fg, to, tg string) (store.IngressSwitchDeployment, func(), error) {
 				observed.Add(1)
 				if from != data.readClaim.FromSource || fg != data.readClaim.FromGeneration || to != data.readClaim.TargetSource || tg != data.readClaim.TargetGeneration {
-					return store.IngressSwitchDeployment{}, store.ErrIngressSwitchConflict
+					return store.IngressSwitchDeployment{}, nil, store.ErrIngressSwitchConflict
 				}
 				if tc.coreError {
-					return proof, switchReviewUnknown
+					return proof, nil, switchReviewUnknown
 				}
-				return proof, nil
+				return proof, func() {}, nil
 			})
 			if tc.noCore {
 				observer = nil

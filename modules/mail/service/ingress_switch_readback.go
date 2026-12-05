@@ -101,9 +101,10 @@ func (s *ingressSwitchService) executeReadback(data ingressSwitchReadbackStore, 
 	}
 	var deployment store.IngressSwitchDeployment
 	if s.observe != nil {
-		observed, err := s.observe(ctx, claim.FromSource, claim.FromGeneration, claim.TargetSource, claim.TargetGeneration)
+		observed, release, err := s.observe(ctx, claim.FromSource, claim.FromGeneration, claim.TargetSource, claim.TargetGeneration)
 		if err == nil {
 			deployment = observed
+			defer release()
 		}
 	}
 	// A missing current Core proof must not discard an actual original-ID GET.
