@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# TEST_CASES: MAILMOD-T-124
+# TEST_CASES: MAILMOD-T-124, MAILMOD-T-127
 """MAILMOD-T-124: Worker/R2 inbound source install, verification and enable on a formal install.
 
 Covers the positive inbound clauses of MAILMOD-R-039, R-065 and R-070. Runs as root inside a
@@ -164,11 +164,15 @@ def _disable_dnsbl():
     t.wait('Rspamd DNSBL module disabled', disabled, 300, 5)
     t.check('acceptance VM DMS runs without DNSBL lookups', file=str(conf))
 
-def main():
-    t.OUT.mkdir(parents=True, exist_ok=True, mode=0o700)
-    _disable_dnsbl()
-    tokens = {n: (CF / f'cf-{n}-token').read_text().strip() for n in ('mgmt', 'routing', 'observe')}
-    tag = secrets.token_hex(3)
+CLOUD = {'account': ACCOUNT, 'zone': ZONE, 'resources': []}
+
+
+def read_tokens():
+    return {n: (CF / f'cf-{n}-token').read_text().strip() for n in ('mgmt', 'routing', 'observe')}
+
+
+def seed_admin():
+    """Seed `nan_mail_user` as an administrator, wait for the Mail projection, sign in."""
     password = 'Ma1!' + secrets.token_urlsafe(24)
     users_dn, base_dn = t.SAMBA['SAMBA_DC_BASE_USERS_DN'], t.SAMBA['SAMBA_DC_BASE_DN']
     if t.people([USERNAME])[USERNAME] is None:
@@ -187,24 +191,24 @@ def main():
     require_me = call(admin, '/api/me')
     t.require(require_me.get('anchor') == anchor, 'same person in Mail')
     t.check('test recipient seeded as administrator and signed in', anchor=anchor)
+    return admin, anchor
 
-    # 2-3. Save a worker-r2 draft; before any source exists it cannot be enabled.
-    saved = call(admin, '/api/setup')
-    revision = saved['state']['revision']
-    draft = {'inbound': 'worker-r2', 'domain': DOMAIN, 'source_url': '', 'ingress_secret_ref': '',
-             'notification_url': '', 'notification_secret_ref': '',
-             'outbound': {'provider': '', 'host': '', 'port': 0, 'tls': '', 'username': '', 'secret_ref': ''},
-             'limits': {'additional_mailboxes': 2, 'aliases': 10, 'mailbox_bytes': 2147483648,
-                        'messages_per_minute': 30, 'cloud_bytes': 2147483648, 'delivered_days': 7},
-             'limits_confirmed': True}
-    saved = call(admin, '/api/setup', {'revision': revision, 'draft': draft}, method='PUT')
-    revision = saved['state']['revision']
-    before = summary(verify(admin, revision))
-    t.require(before['can_enable'] is False and before['inbound_enabled'] is False and before['enabled'] is False,
-              f'no source: cannot enable {before}')
-    t.check('without a source setup cannot be enabled', verify=before)
 
-    # 3a. Direct receipt and cloud sources are exclusive: switch to plain native admission.
+def save_draft(admin, revision, draft):
+    return call(admin, '/api/setup', {'revision': revision, 'draft': draft}, method='PUT')['state']['revision']
+
+
+def worker_draft(cloud_bytes):
+    return {'inbound': 'worker-r2', 'domain': DOMAIN, 'source_url': '', 'ingress_secret_ref': '',
+            'notification_url': '', 'notification_secret_ref': '',
+            'outbound': {'provider': '', 'host': '', 'port': 0, 'tls': '', 'username': '', 'secret_ref': ''},
+            'limits': {'additional_mailboxes': 2, 'aliases': 10, 'mailbox_bytes': 2147483648,
+                       'messages_per_minute': 30, 'cloud_bytes': cloud_bytes, 'delivered_days': 7},
+            'limits_confirmed': True}
+
+
+def drop_direct_receipt(admin):
+    """Direct receipt and cloud sources are exclusive: switch to plain native admission."""
     native = json.loads(yaml.safe_load(Path(host.WORKSPACE / 'config.yml').read_text())
                         ['modules']['mail']['config']['native_inbound'])
     if native.get('receiving_mode') == 'direct':
@@ -214,13 +218,17 @@ def main():
              json.dumps(native, separators=(',', ':')))
         t.wait('Mail healthy after native_inbound change', lambda: call_ok(admin, '/healthz'), 600, 5)
     t.check('direct receipt declaration replaced before the cloud source install', native_inbound=native)
+    return native
 
-    name = f'anas-acc-{tag}'
-    RESULT['cloud'] = {'account': ACCOUNT, 'zone': ZONE, 'worker': name, 'bucket': name}
-    (t.OUT / 'cloud-resources.json').write_text(json.dumps(RESULT['cloud']))
+
+def install_worker(admin, revision, tokens, name, capacity, drain_ids=()):
+    """Install a Worker/R2 source through Mail and Core, apply it, return the active source."""
+    CLOUD['resources'].append({'worker': name, 'bucket': name})
+    RESULT['cloud'] = CLOUD
+    (t.OUT / 'cloud-resources.json').write_text(json.dumps(CLOUD))
     install = {'revision': revision, 'operation_id': 'cfg-' + secrets.token_hex(16), 'account_id': ACCOUNT,
-               'zone_id': ZONE, 'worker': name, 'bucket': name, 'capacity_bytes': 2147483648, 'drain_ids': [],
-               'routing_token': tokens['routing'], 'observation_token': tokens['observe']}
+               'zone_id': ZONE, 'worker': name, 'bucket': name, 'capacity_bytes': capacity,
+               'drain_ids': list(drain_ids), 'routing_token': tokens['routing'], 'observation_token': tokens['observe']}
 
     def install_step(body):
         # A new workers.dev endpoint becomes reachable a little later; the product
@@ -228,7 +236,7 @@ def main():
         for attempt in range(1, 11):
             value = call(admin, '/api/setup/worker-install', body, expect=(200, 503), timeout=240)
             if admin.calls[-1]['status'] == 200:
-                RESULT.setdefault('install_attempts', {})[body['action']] = attempt
+                RESULT.setdefault('install_attempts', {})[f"{name}:{body['action']}"] = attempt
                 return value
             time.sleep(30)
         raise t.Failed(f"worker-install {body['action']}: still unknown after 10 attempts")
@@ -238,36 +246,37 @@ def main():
     committed = install_step({**install, 'action': 'commit'})
     t.require(committed.get('state') == 'configured' and committed.get('enabled') is False, f'commit: {committed}')
     source_id = committed.get('source_id')
-    t.check('Mail installed the Worker and R2 source through Core', prepared=prepared, committed=committed)
+    t.check(f'Mail installed the Worker and R2 source {name} through Core', prepared=prepared, committed=committed,
+            drain_ids=list(drain_ids))
     applied = core('apply', '-w', host.WORKSPACE, '--allow-risky', '-y', '--json', timeout=1800)
     t.check('administrator applied the committed configuration', active_deployment=applied.get('active_deployment'))
+    return t.wait('active source in Mail', lambda: source_mode(admin, source_id, 'active'), 600, 5)
 
-    # 4. The committed source is active in the running Mail service.
-    def active():
-        for s in call(admin, '/api/ingress').get('sources', []):
-            if s.get('id') == source_id and s.get('mode') == 'active' and DOMAIN in (s.get('domains') or []):
-                return s
-        return None
-    source = t.wait('active source in Mail', active, 600, 5)
-    # The administrator saves the installed source address shown by Mail into the draft;
-    # readiness binds activation proofs only to the source the saved draft names.
+
+def source_mode(admin, source_id, mode):
+    for s in call(admin, '/api/ingress').get('sources', []):
+        if s.get('id') == source_id and s.get('mode') == mode and DOMAIN in (s.get('domains') or []):
+            return s
+    return None
+
+
+def save_source_address(admin, revision, draft, source):
+    """The administrator saves the installed source address shown by Mail into the draft;
+    readiness binds activation proofs only to the source the saved draft names."""
     t.require(str(source.get('origin', '')).startswith('https://') and source['origin'].endswith('.workers.dev'),
               f'installed source address shown: {source.get("origin")}')
     draft = {**draft, 'source_url': source['origin']}
-    saved = call(admin, '/api/setup', {'revision': revision, 'draft': draft}, method='PUT')
-    revision = saved['state']['revision']
+    revision = save_draft(admin, revision, draft)
     t.check('installed source address saved in the draft', source_url=source['origin'], revision=revision)
-    mid = verify(admin, revision)
-    t.require(mid['inbound_enabled'] is False and mid['can_enable'] is False, f'installed but unverified: {summary(mid)}')
-    t.check('installed source is active but not yet enableable', source=source, verify=summary(mid))
+    return revision, draft
 
-    # 5. Inbound verification on the admin's own mailbox.
-    box = next(b for b in call(admin, '/api/mailboxes')['mailboxes']
-               if f'{USERNAME}@{DOMAIN}' in (b.get('addresses') or []) and b.get('status') == 'ready')
+
+def inbound_verify(admin, revision, source_id, box_id, address):
+    """Automatic public-MX inbound verification on one of the admin's addresses, through activate."""
     op = 'verify-' + secrets.token_hex(16)
     started = call(admin, '/api/setup/verification/inbound', {
-        'operation_id': op, 'revision': revision, 'source_id': source_id, 'mailbox_id': box['id'],
-        'address': f'{USERNAME}@{DOMAIN}', 'stimulus_mode': 'automatic-public-mx-once'}, timeout=100)
+        'operation_id': op, 'revision': revision, 'source_id': source_id, 'mailbox_id': box_id,
+        'address': address, 'stimulus_mode': 'automatic-public-mx-once'}, timeout=100)
     views = [started]
     view = call(admin, '/api/setup/verification/inbound?operation_id=' + op)['inbound']
     try:
@@ -295,20 +304,21 @@ def main():
         raise
     t.require(view['source_chain_verified'] and view['public_path_verified'] and view['native_state'] == 'stored',
               f'activated view proofs: {view}')
-    (t.OUT / 'inbound-views.json').write_text(json.dumps(views, indent=1))
-    t.check('public MX -> Worker -> R2 -> Mail -> DMS stored and activated', state=view['state'],
+    (t.OUT / f'inbound-views-{source_id}.json').write_text(json.dumps(views, indent=1))
+    t.check('public MX -> Worker -> R2 -> Mail -> DMS stored and activated', source=source_id, state=view['state'],
             steps=[(s['name'], s['state']) for s in view['steps']])
-
     # The canary landed in the target mailbox and nowhere else.
     stored = t.sql_json("SELECT state,mailbox_id::text,address,native_started_at IS NOT NULL AS native "
                         f"FROM mail.setup_verification_inbound WHERE id='{view['canary_id']}'")
-    t.require(len(stored) == 1 and stored[0]['mailbox_id'] == box['id'], f'canary row {stored}')
+    t.require(len(stored) == 1 and stored[0]['mailbox_id'] == box_id, f'canary row {stored}')
     t.check('verification message bound to the selected mailbox', canary=stored[0])
+    return view
 
-    # 6. Inbound is enableable; overall stays off without outbound proof.
-    # Until activation every coordinator cycle reports activation-required, so the
-    # dependency check is failed; it passes after the next complete cycle (15 s
-    # period plus the route rules written for the newly activated source).
+
+def wait_inbound_enabled(admin, revision):
+    """Until activation every coordinator cycle reports activation-required, so the
+    dependency check is failed; it passes after the next complete cycle (15 s
+    period plus the route rules written for the newly activated source)."""
     full = verify(admin, revision)
     deadline = time.monotonic() + 180
     while summary(full)['inbound_enabled'] is not True and time.monotonic() < deadline:
@@ -320,12 +330,48 @@ def main():
     inbound_checks = ['activation', 'source_access', 'cloud_storage', 'routing', 'local_delivery', 'dns', 'limits']
     t.require(after['inbound_enabled'] is True, f'inbound enabled: {after}')
     t.require(all(after['checks'].get(c) in ('passed', 'not-applicable') for c in inbound_checks), f'inbound checks: {after}')
+    return after
+
+
+def own_box(admin, address):
+    return next(b for b in call(admin, '/api/mailboxes')['mailboxes']
+                if address in (b.get('addresses') or []) and b.get('status') == 'ready')
+
+
+def main():
+    t.OUT.mkdir(parents=True, exist_ok=True, mode=0o700)
+    _disable_dnsbl()
+    tokens = read_tokens()
+    admin, _ = seed_admin()
+
+    # 2-3. Save a worker-r2 draft; before any source exists it cannot be enabled.
+    revision = call(admin, '/api/setup')['state']['revision']
+    draft = worker_draft(2147483648)
+    revision = save_draft(admin, revision, draft)
+    before = summary(verify(admin, revision))
+    t.require(before['can_enable'] is False and before['inbound_enabled'] is False and before['enabled'] is False,
+              f'no source: cannot enable {before}')
+    t.check('without a source setup cannot be enabled', verify=before)
+    drop_direct_receipt(admin)
+
+    # 3-4. Install, apply; the committed source is active in the running Mail service.
+    source = install_worker(admin, revision, tokens, f'anas-acc-{secrets.token_hex(3)}', 2147483648)
+    revision, draft = save_source_address(admin, revision, draft, source)
+    mid = verify(admin, revision)
+    t.require(mid['inbound_enabled'] is False and mid['can_enable'] is False, f'installed but unverified: {summary(mid)}')
+    t.check('installed source is active but not yet enableable', source=source, verify=summary(mid))
+
+    # 5. Inbound verification on the admin's own mailbox.
+    address = f'{USERNAME}@{DOMAIN}'
+    inbound_verify(admin, revision, source['id'], own_box(admin, address)['id'], address)
+
+    # 6. Inbound is enableable; overall stays off without outbound proof.
+    after = wait_inbound_enabled(admin, revision)
     t.require(after['enabled'] is False and after['outbound_verified'] is False, f'outbound still unverified: {after}')
     ready = call(admin, '/readyz', expect=(200, 503))
     t.check('inbound enabled from actual proofs; outbound remains unverified', verify=after,
             readyz={'status': admin.calls[-1]['status'],
                     'checks': {c['id']: c['state'] for c in ready.get('checks', [])}})
-
 
 if __name__ == '__main__':
     result = {'case': 'MAILMOD-T-124', 'requirements': ['MAILMOD-R-039', 'MAILMOD-R-065', 'MAILMOD-R-070'],

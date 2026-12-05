@@ -1,4 +1,4 @@
-# TEST_CASES: MAILMOD-T-124
+# TEST_CASES: MAILMOD-T-124, MAILMOD-T-127
 """Install steps (baseline) and requirement groups.
 
 A baseline is one VM with Core, the console and Mail installed for a commit and
@@ -125,14 +125,25 @@ def _copy_tokens(run, out):
     subprocess.run(run.vm.ssh_argv(f'chmod 0600 {GUEST_CF}/*'), check=True, timeout=30)
 
 
-def _cloud_cleanup(run, out):
-    """Remove the Worker, its routing rules and the R2 bucket this run created; read back absence."""
-    names = run.dir / 'evidence' / 't124' / 'cloud-resources.json'
-    if not names.is_file():
-        return {'created': None}
-    c = json.loads(names.read_text())
-    account, zone, worker, bucket = c['account'], c['zone'], c['worker'], c['bucket']
-    done = {'rules': [], 'objects': 0}
+def _cloud_cleanup(case):
+    def cleanup(run, out):
+        """Remove the Workers, their routing rules and the R2 buckets this run created; read back absence."""
+        names = run.dir / 'evidence' / case / 'cloud-resources.json'
+        if not names.is_file():
+            return {'created': None}
+        c = json.loads(names.read_text())
+        resources = c.get('resources') or [{'worker': c['worker'], 'bucket': c['bucket']}]
+        done = [_cloud_remove(c['account'], c['zone'], r['worker'], r['bucket']) for r in resources]
+        out.write(json.dumps(done, indent=1))
+        left = [d['left'] for d in done if any(d['left'].values())]
+        if left:
+            raise RuntimeError(f'cloud resources remain: {left}')
+        return done
+    return cleanup
+
+
+def _cloud_remove(account, zone, worker, bucket):
+    done = {'worker': worker, 'rules': [], 'objects': 0}
     for _ in range(3):  # a rule written just before Mail stopped may appear on a later listing
         status, rules = _cf('routing', 'GET', f'/zones/{zone}/email/routing/rules?per_page=50')
         mine = [r for r in rules.get('result') or []
@@ -157,38 +168,47 @@ def _cloud_cleanup(run, out):
     _, scripts = _cf('observe', 'GET', f'/accounts/{account}/workers/scripts')
     _, buckets = _cf('mgmt', 'GET', f'/accounts/{account}/r2/buckets')
     _, rules = _cf('routing', 'GET', f'/zones/{zone}/email/routing/rules?per_page=50')
-    left = {'worker': any(x['id'] == worker for x in scripts.get('result') or []),
-            'bucket': any(b['name'] == bucket for b in (buckets.get('result') or {}).get('buckets', [])),
-            'rules': sum(1 for r in rules.get('result') or [] for a in r.get('actions', [])
-                         if a.get('type') == 'worker' and worker in (a.get('value') or []))}
-    done['left'] = left
-    out.write(json.dumps(done, indent=1))
-    if left['worker'] or left['bucket'] or left['rules']:
-        raise RuntimeError(f'cloud resources remain: {left}')
+    done['left'] = {'worker': any(x['id'] == worker for x in scripts.get('result') or []),
+                    'bucket': any(b['name'] == bucket for b in (buckets.get('result') or {}).get('buckets', [])),
+                    'rules': sum(1 for r in rules.get('result') or [] for a in r.get('actions', [])
+                                 if a.get('type') == 'worker' and worker in (a.get('value') or []))}
     return done
 
 
-def source_enable(run):
-    """MAILMOD-R-039/R-065/R-070 inbound via MAILMOD-T-124 (needs guest networking)."""
+def _cloud_case(run, case_id, case, script):
+    """Run one Cloudflare-backed guest case, collect its evidence, stop Mail, remove cloud resources."""
     run.step('copy-guest-scripts', func=_copy_guest_scripts, timeout=120)
     run.step('copy-cloudflare-tokens', func=_copy_tokens, timeout=120)
     run.step('wait-healthy', guest=f'{INSTALL} wait-healthy', timeout=900)
     try:
-        run.step('MAILMOD-T-124', guest=f'cd {GUEST_INPUTS}/guest && sudo python3 source_enable.py /srv/anas-acc/t124 {GUEST_CF}',
-                 timeout=3600)
+        run.step(case_id, guest=f'cd {GUEST_INPUTS}/guest && sudo python3 {script} /srv/anas-acc/{case} {GUEST_CF}',
+                 timeout=5400)
     finally:
         out = run.dir / 'evidence'
         out.mkdir(exist_ok=True)
-        subprocess.run(run.vm.ssh_argv(f'sudo rm -rf {GUEST_CF}; sudo tar -C /srv/anas-acc -cf - t124'),
-                       stdout=(out / 't124.tar').open('wb'), stderr=subprocess.DEVNULL, timeout=120)
-        subprocess.run(['tar', '-C', str(out), '-xf', str(out / 't124.tar')], timeout=60)
-        # A running Mail keeps publishing routing rules for its source; stop it so
+        subprocess.run(run.vm.ssh_argv(f'sudo rm -rf {GUEST_CF}; sudo tar -C /srv/anas-acc -cf - {case}'),
+                       stdout=(out / f'{case}.tar').open('wb'), stderr=subprocess.DEVNULL, timeout=120)
+        subprocess.run(['tar', '-C', str(out), '-xf', str(out / f'{case}.tar')], timeout=60)
+        # A running Mail keeps publishing routing rules for its sources; stop it so
         # the cleanup cannot race a rule written after its listing.
         subprocess.run(run.vm.ssh_argv('sudo docker stop -t 30 acc_mail'), stdout=subprocess.DEVNULL,
                        stderr=subprocess.DEVNULL, timeout=120)
-        run.step('cloud-cleanup', func=_cloud_cleanup, timeout=900)
+        run.step('cloud-cleanup', func=_cloud_cleanup(case), timeout=900)
+
+
+def source_enable(run):
+    """MAILMOD-R-039/R-065/R-070/R-077 inbound via MAILMOD-T-124 (needs guest networking)."""
+    _cloud_case(run, 'MAILMOD-T-124', 't124', 'source_enable.py')
 
 
 source_enable.network = True
 
-GROUPS = {'transfer': transfer, 'source-enable': source_enable}
+
+def source_switch(run):
+    """MAILMOD-R-062 explicit Worker/R2 -> Worker/R2 switch via MAILMOD-T-127 (needs guest networking)."""
+    _cloud_case(run, 'MAILMOD-T-127', 't127', 'source_switch.py')
+
+
+source_switch.network = True
+
+GROUPS = {'transfer': transfer, 'source-enable': source_enable, 'source-switch': source_switch}
