@@ -9522,4 +9522,15 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
 - 修复：runner 另外复制 `cf-routing-b-token`、`cf-observe-b-token`，T-127 用它们安装 B；缺少时在开始前失败。需用户在 Cloudflare 另建这两个 Token（权限同现有 routing、observe Token）。
 - 观察：Worker→Worker 切换要求管理员为新来源准备新的 Cloudflare Token，与 Token 隔离设计一致，但会增加切换时的准备工作，可在用户文档中说明。
 
-下一步：用户提供第二对 Token 后，在 nans 正式重跑 T-127 和 T-124 回归，按结果记录 R-062；R-039/R-065/R-070 剩余条款另行安排。
+- 2026-12-05 用户在 Cloudflare 新建 `anas-nan-routing-b-20261205`、`anas-nan-observe-b-20261205`（权限同 routing/observe，2027-03-05 到期），保存于 nans `~/.config/anas-mail-test/`。
+- 第二轮（`ff9c67f9`，失败，测试缺陷）：基线 `20261205T150204Z-baseline-llng-ff9c67f926` 通过（sha256 `b6f59e19…`）。T-127 `20261205T151230Z-source-switch-llng-ff9c67f926`（sha256 `70db146a…`）中 B 安装成功、A 转为 draining；添加别名得到 403 `recent-authentication-required`（地址变更要求 5 分钟内登录，测试会话已约 10 分钟）。`e083bcf8` 改为添加别名前重新登录。
+- 第三轮（`28b955a7`）：`20261205T154024Z-source-switch-llng-28b955a7b9`（sha256 `1d1c9c3a…`）在 A 的 public-rule 步骤得到一次 503 `verification-unavailable`，未保留 VM，原因未定位；同提交保留 VM 重跑 `20261205T154732Z-source-switch-llng-28b955a7b9`（sha256 `38fe5777…`）该步通过，记为偶发、待观察。后者在别名添加后因 `own_box` 遇到 `pending` 邮箱直接抛 `StopIteration`；`a0c6e4a6` 改为等待邮箱 ready。
+- 第四轮（`6a888da9`，失败，产品阻塞）：基线 `20261205T160203Z-baseline-llng-6a888da94d` 通过（sha256 `212eda20…`）。T-127 `20261205T161236Z-source-switch-llng-6a888da94d`（sha256 `04397b9b…`）别名保存成功，但邮箱 5 分钟内一直 `pending`。保留 VM 定位：
+  - 两个邮箱投影（含未改动的 `admin@`）的 `last_error` 都是 `source-routes-unconfirmed`；
+  - A 的 `ingress_source_activation.publication_state='terminal'`，`publication_reason='workspace_busy'`：安装 B 时 Core 正在 apply，Mail 的周期 publication 观察拿到 `workspace_busy`，按“结果不明即失效、不自动重新绑定”的现行设计终止 A 的 handle；
+  - `ingressRuntime.Synchronize` 对“已激活但 publication 不可用”的来源追加 `ErrIngressActivationRequired`，使所有邮箱投影无法确认。B 仍为 `staged`，不受影响。
+  - 排除项：Cloudflare 规则读取在容器内重复 20 次均成功；`rule_read: unavailable` 来自上述门禁，不是网络或 Token 问题。
+  
+  结论：按现行设计，来源激活后的任何 apply、Mail 重启或 Core 忙都会让已激活来源失去正常发布资格，并阻塞全部邮箱变更，直到该来源重新验证。安装第二个来源必然经过 apply，因此 R-062 的“A 继续服务、B 验证后再切换”流程在产品层面被阻塞。云资源已清理并读回无残留，保留 VM 已停止。
+
+下一步：待用户决定 publication 失效后的恢复方式（见对话），再修改产品并在 nans 重跑 T-127 与 T-124；切换顺序与 `drop` catch-all 的风险仍待用户决定；R-039/R-065/R-070 剩余条款另行安排。
