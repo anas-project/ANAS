@@ -9471,4 +9471,6 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
 - 已试且不足：resolved 改 `DNSSEC=allow-downgrade` 后已签名域名正常，未签名子域仍 SERVFAIL；1.1.1.1 的 DoT 在该网络超时；alidns 对 `workers.dev` 返回污染 IP（经路由器透明代理仍可访问）。
 - 产品侧提醒（未处理）：Samba DC 的 BIND 以 systemd-resolved 为转发器时，一旦自身递归不可用，就无法校验已签名父域下的未签名域名。
 
-下一步：待确认测试环境 DNS 方案（见对话）后重跑 T-124；之后按结果记录 R-039/R-065/R-070/R-077，再做 R-062。
+- 用户确认方案（2026-12-05）：撤销明文 DNS 外发拦截，恢复 R5 前的 VM 网络；仅在验收 VM 的 DMS 中通过 `rspamd/custom-commands.conf` 写入 `disable-module rbl` 关闭 DNSBL 查询，T-124 开始时写入、重启 DMS 并以 `rspamadm configdump rbl` 确认已关闭。生产配置不变；T-124 验证入站链路，不验证垃圾邮件评分。
+
+下一步：提交后在 nans 正式重跑基线和 T-124，按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。

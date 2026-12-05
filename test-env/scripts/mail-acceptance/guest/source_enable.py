@@ -126,8 +126,27 @@ def _dump_inbound_failure(views):
                  if not any(x in l for x in ('postscreen', 'lost connection after RSET', 'removed (canceled)', 'connect from localhost', 'client=localhost'))]
         (t.OUT / name).write_text('\n'.join(lines[-1500:]) + '\n')
 
+
+def _disable_dnsbl():
+    """Acceptance-VM only: the nans router forges plain-DNS answers, so every
+    DNSBL lookup looks "listed" and Rspamd rejects the inbound canary as spam.
+    T-124 verifies the ingress chain, not spam scoring; production keeps RBLs."""
+    conf = host.WORKSPACE / 'data/mail/dms-config/rspamd/custom-commands.conf'
+    conf.parent.mkdir(parents=True, exist_ok=True)
+    conf.write_text('disable-module rbl\n')
+    conf.parent.chmod(0o755)
+    conf.chmod(0o644)
+    subprocess.run(['docker', 'restart', t.PREFIX + 'mail_dms'], check=True, capture_output=True, timeout=180)
+    def disabled():
+        r = subprocess.run(['docker', 'exec', t.PREFIX + 'mail_dms', 'rspamadm', 'configdump', 'rbl'],
+                           capture_output=True, text=True, timeout=60)
+        return r.returncode == 0 and 'enabled = false' in r.stdout
+    t.wait('Rspamd DNSBL module disabled', disabled, 300, 5)
+    t.check('acceptance VM DMS runs without DNSBL lookups', file=str(conf))
+
 def main():
     t.OUT.mkdir(parents=True, exist_ok=True, mode=0o700)
+    _disable_dnsbl()
     tokens = {n: (CF / f'cf-{n}-token').read_text().strip() for n in ('mgmt', 'routing', 'observe')}
     tag = secrets.token_hex(3)
     password = 'Ma1!' + secrets.token_urlsafe(24)
