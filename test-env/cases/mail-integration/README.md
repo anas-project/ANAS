@@ -7550,7 +7550,7 @@ python3 test-env/scripts/mail-verification-checks-timestamp-contract-test.py
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`、`MAILMOD-R-077`
 - 需求复核摘要：`sha256:99a5a623829a4304b989add052c2bbd506fdc8357ec6a6dbfc7c6cd7cd3b22ee`
-- 实现复核摘要：`sha256:1a6970788ee1b5d58c738a8993c980d5d3b31c002ab80e54ad1e29d95905045c`
+- 实现复核摘要：`sha256:ccae627605de9ec20a5efe20bea46fca8c28eef88257c8f8899aa993076bd82a`
 - Fixture：nans验收runner的source-enable组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
 - Oracle 来源：`runtime`、`network`、`database`
@@ -7713,7 +7713,7 @@ go test ./modules/mail/cloudflare/installer -count=1 -timeout=5m -run '^(TestObs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-062`
 - 需求复核摘要：`sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3`
-- 实现复核摘要：`sha256:08d3fe27dde37c30ad569b8d31904af5c5d04dfe7addbd7c40e1bc2699ae60b8`
+- 实现复核摘要：`sha256:de5abab046a6581c8ae2af11026beea24e3c54f479880078b3b87d53b1119d17`
 - Fixture：nans验收runner的source-switch组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
 - Oracle 来源：`runtime`、`network`、`database`
