@@ -9533,4 +9533,18 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
   
   结论：按现行设计，来源激活后的任何 apply、Mail 重启或 Core 忙都会让已激活来源失去正常发布资格，并阻塞全部邮箱变更，直到该来源重新验证。安装第二个来源必然经过 apply，因此 R-062 的“A 继续服务、B 验证后再切换”流程在产品层面被阻塞。云资源已清理并读回无残留，保留 VM 已停止。
 
-下一步：待用户决定 publication 失效后的恢复方式（见对话），再修改产品并在 nans 重跑 T-127 与 T-124；切换顺序与 `drop` catch-all 的风险仍待用户决定；R-039/R-065/R-070 剩余条款另行安排。
+- 2026-12-05 用户决定采用方案 1：来源的 publication 失效后只暂停该来源，其他邮箱照常。`c06d09ce` 首版放宽 draining 门禁不足（路由许可与同步仍需 publication 戳），`6a8b4872` 改为：已激活的 draining 来源 publication 失效时整体暂停、不计入待定依赖；已激活的 active 来源只挂起自身；未知策略仍失败。同提交给测试的 Cloudflare 调用加网络错误重试。`732991a6` 把访客 DoT 改为 1.1.1.1/1.0.0.1/8.8.8.8（alidns 对 `*.workers.dev` 返回污染结果，曾使 T-124 安装 10 次 `install-unknown`）。
+- 第五至七轮（`85c4f013`、`6a8b4872`、`732991a6`，失败）：
+  - T-127 `20261205T180902Z-source-switch-llng-85c4f0130f`（`b9db789f…`）、`20261205T185550Z-source-switch-llng-6a8b487250`（`66a2e3d4…`）：暂停的 A 在切换前仍收信；B 激活后 `dependencies` 为 failed，这是 draining 与 active 共享域名时的设计状态，测试改为只核对来源检查。
+  - T-127 `20261205T194011Z-source-switch-llng-732991a689`（`0603c8b2…`）：切换开始 409 `source-switch-precondition-changed`。原因：Core 的 `CheckedAt` 为纳秒，PostgreSQL 存微秒，比较永远不等。`23046952` 修复（存储与比较统一到微秒，T-120 夹具改用纳秒时间）。
+  - T-124 `20261205T182707Z-source-enable-llng-85c4f0130f`（`4d174952…`，清理遇 SSL EOF，已手工删除并读回无残留）、`20261205T191039Z-source-enable-llng-6a8b487250`（`e6925dd7…`）、`20261205T195315Z-source-enable-llng-732991a689`（`7323b804…`，public-rule 503）。
+- 第八轮（`23046952`）：基线 `20261205T201228Z-baseline-llng-230469524a`（`8a0dcd39…`）通过。T-127 `20261205T202313Z-source-switch-llng-230469524a`（`e1bc6b8b…`）：开始、target-local、destination 通过，close-old-public 409。原因：切换观察 B 后先释放 publication 锁再写库，协调器的周期探测可在其间推进 `publication_probe_version`。`8874ce70` 改为持锁到写库结束（start/step/authorize/finish/readback），单元测试含反向对照。
+- 第九轮（`8874ce70`）：基线 `20261205T204301Z-baseline-llng-8874ce7047`（`56242695…`）通过。T-127 `20261205T205342Z-source-switch-llng-8874ce7047`（`a2780245…`）：六步全部 observed 并读回、切换 complete，切换后邮件经 B 到达；仅测试自加的“切换后收件启用”断言失败——`admin@` 按用例仍留在 A，配对仍是未完成切换，依赖检查按设计为待定。`fcc92e5c` 改为核对来源检查通过且 `admin@` 只绑定 A。T-124 `20261205T211307Z-source-enable-llng-8874ce7047`（`2ed72fd1…`）**通过**。
+- 第十轮（`fcc92e5c`，失败，测试环境）：基线 `20261205T212427Z-baseline-llng-fcc92e5c9e`（`921c9a03…`）通过。T-127 两次均在 A 的入站验证中途得到 503 `verification-unavailable`：
+  - `20261205T213513Z-source-switch-llng-fcc92e5c9e`（`ac5db50b…`）在 public-rule 授权前失败；保留 VM 看到同一秒 dockerd 解析 `api.cloudflare.com` 超时（容器 → Docker 内置 DNS → Samba `named` → systemd-resolved DoT）。resolved 统计 263 次事务 59 次超时。
+  - `20261205T214705Z-source-switch-llng-fcc92e5c9e`（`ac516d40…`）在 public-send 失败，约 7 秒，未见对应 DNS 报错；resolved 215 次事务 57 次超时。
+  - Mail 对这类错误统一返回 503 并记 `inbound-observation-unavailable`，不记底层原因，现有证据无法区分 DNS、Cloudflare 或 SMTP；此前 `20261205T154024Z`、`20261205T195315Z` 的同类 503 也属此类。产品业务逻辑本轮未见新缺陷。
+  
+  云资源每轮清理并读回无残留，保留 VM 已停止。R-062 仍未通过：切换流程已完整跑通一次，但尚无一次全部断言通过的正式运行。
+
+下一步：待用户决定如何处理测试 VM 的间歇网络失败（改善访客 DNS，或为 Mail 增加失败原因日志/只读请求重试）后重跑 T-127；切换顺序与 `drop` catch-all 的风险仍待用户决定；R-039/R-065/R-070 剩余条款另行安排。
