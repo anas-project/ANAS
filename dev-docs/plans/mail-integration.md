@@ -245,7 +245,7 @@ M1 → M2 → M3；M4 的目录读取可在 M1 后推进，最终撤权依赖 M2
 | MAILMOD-R-036 | 不一致状态的访问门禁 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：当前四类实际故障已完整组合：Secret preflight meta_incomplete；file late restore_failed+持久guard阻apply； | 2026-12-02 | 通过 |
 | MAILMOD-R-037 | v15 启动撤销及实际进程重启子集通过 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：root已读11个实际组件与5个生产源后接受pass_with_composite_actual_evidence：A真实Core冷备份/空恢复+持久fence、仍未过期Go拒绝、旧RC匿名授权消失+新IAM/nativ… | 2026-12-02 | 通过 |
 | MAILMOD-R-038 | Tutorial 草稿/权限/域选择候选已实现 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：Retained independent UI choice/draft and ordinary-user refusal evidence plus actual normal ConfigService/manag… | 2026-12-02 | 通过 |
-| MAILMOD-R-039 | 测试子域与真实 SMTP/来源读取子集通过 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：剩余 完成入口验证、规则、本地映射及实际投递后才显示公网可用；所选 Cloudflare 来源真实入口验证及规则/目标状态 | 2026-12-02 | 实现未完成 |
+| MAILMOD-R-039 | 测试子域与真实 SMTP/来源读取子集通过；Worker/R2 正向链路通过 | 2026-12-05 T-124 `20261205T084449Z-source-enable-llng-0d077f1f82`（`0d077f1f`，sha256 `525d2d36…`，基线 `20261205T083429Z-baseline-llng-0d077f1f82` sha256 `d6180d9a…`）：所选 Worker/R2 来源经真实 public MX → Worker → R2 → Mail → DMS 存入并激活后，入站才判为可用（激活前 `inbound_enabled=false`）。剩余：自管云不可达、暂存未就绪、缺少验证、MX/目标冲突、转发回环的具体原因显示 | 2026-12-05 | 部分通过 |
 | MAILMOD-R-040 | 逐地址规则与持久意图候选已接线 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：剩余 真实受管主地址、别名及独立箱 Cloudflare 规则启停/增删与生效确认 | 2026-12-02 | 外部受阻 |
 | MAILMOD-R-041 | 可信目标及旧绑定候选，真实 Worker 受控外部可见头子集通过 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：剩余 两种云端来源均按可验证目标分箱并在撤址后拒绝新投递 | 2026-12-02 | 外部受阻 |
 | MAILMOD-R-042 | 用户取消 | 2026-10-26 明确不使用 SMTP2GO；移出一期及阻塞清单，不复用 ID | 2026-10-26 | 已废弃 |
@@ -268,19 +268,19 @@ M1 → M2 → M3；M4 的目录读取可在 M1 后推进，最终撤权依赖 M2
 | MAILMOD-R-062 | 路由持久 CAS/版本、公共规则及总容量预留候选已实现 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：剩余 正常受管配置中的完整收件来源替换与安全续行；管理员显式 active→draining 后逐地址关闭、旧积压继续补取、归属与出站保持 | 2026-12-02 | 实现未完成 |
 | MAILMOD-R-063 | 管理员 Tutorial 及确认方案选择，MAILMOD-T-005；2026-11-11 六步向导候选见 §4.227 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：R063 is Tutorial selection/re-entry/guidance and unverified gating. | 2026-12-02 | 通过 |
 | MAILMOD-R-064 | 材料、官方指引及仅接受 Secret 引用 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：Original materials/permissions guidance plus actual full T099 current-source twelve-combination matrix and nor… | 2026-12-02 | 通过 |
-| MAILMOD-R-065 | v16 草稿、版本竞争与未核验不启用 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：剩余 完成所选云源存取/可信分箱/本地交付或直接收件核验后可据实际证据启用；真实所选外部路径的端到端启用前提 | 2026-12-02 | 实现未完成 |
+| MAILMOD-R-065 | v16 草稿、版本竞争与未核验不启用；云来源按实际证据启用通过 | 2026-12-05 T-124 `20261205T084449Z-source-enable-llng-0d077f1f82`（`0d077f1f`，sha256 `525d2d36…`，基线 `20261205T083429Z-baseline-llng-0d077f1f82` sha256 `d6180d9a…`）：无来源和已安装未核验时不可启用；云端存取、原文往返、路由、本地存入、DNS、限额、依赖全部通过后 `inbound_enabled=true`，出站未核验时总启用仍为否。剩余：直接收件按 R-073 核验后启用的真实路径 | 2026-12-05 | 部分通过 |
 | MAILMOD-R-066 | 日期/官方来源、共享限额及未知状态 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：Direct cloud_storage remains correctly not-applicable.Unknown is an allowed actual result; | 2026-12-02 | 通过 |
 | MAILMOD-R-067 | 建号地址冲突查询及处理选择 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：Composite actual pass recommendation.Original whole-run failed because its observer expected 200; | 2026-12-02 | 通过 |
 | MAILMOD-R-068 | 2026-12-04 运行器从 `e273de4a` 连续 6 次正式运行扩展版 MAILMOD-T-123，每次 15 项全部通过：冲突准备、三方确认绑定、按序移交、重放/恢复幂等、单次归属转移、在途邮件隔离、新旧人员各见其箱；原箱草稿/附件/私人联系人/Roundcube 偏好保留且不进新箱；旧箱回复使用 Y、X 不再可发信、历史头未改写；系统主地址、唯一默认地址和普通移除别名不获释放。见文末 T123-EXTENDED-FORMAL-20261204-R2 | 无 | 2026-12-04 | 通过 |
 | MAILMOD-R-069 | 直发候选、隔离原生 TLS/明文回退及 finance 草稿页面子集通过 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：T101 now proves actual controlled MX/A and private TCP25, explicit default and managed-domain direct routes wi… | 2026-12-02 | 通过 |
-| MAILMOD-R-070 | 入站来源观测及出站运行路由只读候选 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：剩余 按实际部署检查必要端到端入站/出站并将真实结果纳入配置核验；所选公网路径必要的外部真实收发条件 | 2026-12-02 | 实现未完成 |
+| MAILMOD-R-070 | 入站检查按实际部署核验通过 | 2026-12-05 T-124 `20261205T084449Z-source-enable-llng-0d077f1f82`（`0d077f1f`，sha256 `525d2d36…`，基线 `20261205T083429Z-baseline-llng-0d077f1f82` sha256 `d6180d9a…`）：配置核验按实际来源分别给出入站、DNS（公网 DoH）、依赖、授权和端到端结果及原因，草稿/安装/激活分开显示。剩余：出站最终投递纳入核验的真实路径 | 2026-12-05 | 部分通过 |
 | MAILMOD-R-071 | 普通用户收发状态提示 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：No additional current-formal repeat is needed. | 2026-12-02 | 通过 |
 | MAILMOD-R-072 | Worker 与 VPS 受限安装候选 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：依 root §328 原判据对账关闭 R072：复用既有安装/冲突/受限凭据/中断恢复与真实 Debian/systemd 证据，加 §327 唯一实际 Worker/R2 PrepareRuntime、独立 immu… | 2026-12-02 | 通过 |
 | MAILMOD-R-073 | 直接收件草稿与离线风险提示 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：剩余 受管域公开 MX/A/AAAA、NAS 外网25/TLS及直接地址/别名交付、离线网络故障和恢复 | 2026-12-02 | 外部受阻 |
 | MAILMOD-R-074 | 本人逐封逐收件人状态 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：Original R074 unit + e2e criterion is fully supported by retained T114 11 top-level/85 subtests, same-source U… | 2026-12-02 | 通过 |
 | MAILMOD-R-075 | VPS 直接收件和受限安装候选 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：剩余 不经 Cloudflare 的独立公网 VPS MX/25持久收件及 NAS 认证取回、离线/容量/重复/最终入箱 | 2026-12-02 | 外部受阻 |
 | MAILMOD-R-076 | 逐步引导和只读 MX 观察候选；§4.227 分步向导显示服务端分项状态 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：Recommendation: sufficient for the original guidance/state-separation/unverified-blocking requirement. | 2026-12-02 | 通过 |
-| MAILMOD-R-077 | DMS 启动时“先排空再切换”迁移与 Hook 只读校验（`MAILMOD-T-125` 单元）；正式验收随 `MAILMOD-T-124` 在 nans 由直接收件切到 Worker/R2 | 未执行：单元测试通过，真实切换待新基线后在 nans 运行 |
+| MAILMOD-R-077 | DMS 启动时“先排空再切换”迁移与 Hook 只读校验（`MAILMOD-T-125` 单元）；正式验收随 `MAILMOD-T-124` 在 nans 由直接收件切到 Worker/R2 | 通过：T-125 单元通过；T-124 `20261205T084449Z-source-enable-llng-0d077f1f82`（`0d077f1f`，sha256 `525d2d36…`，基线 `20261205T083429Z-baseline-llng-0d077f1f82` sha256 `d6180d9a…`） 在已排空的直接收件基线上换新代次切到 Worker/R2，DMS 采用新声明并实际收到验证信 |
 
 ### 4.1 Worker/R2 独立原型验证（2026-10-24）
 
@@ -9499,4 +9499,10 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
 - 保留的 VM 显示：核验在激活后 5 s 发出，此时 Mail 正在为新激活来源写 `admin@` 路由规则（`issued`）。激活前协调器每轮都按设计返回“需要激活”，所以 `dependencies` 自 Mail 重启后从未成功过；激活后要等下一轮完整周期（15 s 一轮，加上路由规则写入）才通过。属于测试检查过早，不是产品缺陷。
 - 修复：T-124 激活后最多 180 s 每 10 s 重新核验，直到 `inbound_enabled` 为真；超时则留存核验回复、激活行和 Mail 日志后失败。
 
-下一步：提交后在 nans 正式重跑基线和 T-124，按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。
+### SOURCE-ENABLE-20261205-R13（`0d077f1f`，通过）
+
+- 基线 `20261205T083429Z-baseline-llng-0d077f1f82` 通过（sha256 `d6180d9a…`）。T-124 `20261205T084449Z-source-enable-llng-0d077f1f82` 通过（259.7 s，sha256 `525d2d36…`）：DNSBL 关闭确认；无来源不可启用；直接收件声明换为新代次；Core 安装 Worker/R2 并 apply；Mail 显示来源地址 `https://anas-acc-719358.<子域>.workers.dev` 并存入草稿；激活前不可启用；公网 MX → Worker → R2 → Mail → DMS 存入并激活，验证信绑定所选邮箱；激活后入站检查全部通过、`inbound_enabled=true`，出站未核验故总启用为否。
+- 云端清理：Worker、R2（3 个对象）和本次规则均删除，读回 `worker=false bucket=false rules=0`；用户的 catch-all 规则未动。
+- 结论：R-077 通过；R-039、R-065、R-070 的 Worker/R2 入站正向条款通过，其余条款见上表，仍未完成。
+
+下一步：做 R-062（来源之间切换）；R-039/R-065/R-070 剩余条款另行安排。
