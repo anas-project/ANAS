@@ -104,6 +104,8 @@ def main():
     t.OUT.mkdir(parents=True, exist_ok=True, mode=0o700)
     se._disable_dnsbl()
     tokens = se.read_tokens()
+    for n in ('routing-b', 'observe-b'):
+        t.require((se.CF / f'cf-{n}-token').is_file(), f'second source token cf-{n}-token provided')
     admin, anchor = se.seed_admin()
     tag = secrets.token_hex(3)
     address = f'{USERNAME}@{DOMAIN}'
@@ -122,7 +124,10 @@ def main():
                                "FROM mail.mailbox_projection ORDER BY 1")
 
     # 2. Source B drains A. Installing B switches nothing by itself.
-    b = se.install_worker(admin, revision, tokens, f'anas-acc-{tag}-b', GIB, drain_ids=[a['id']])
+    # A source's routing and observation tokens may not be shared with another source.
+    tokens_b = {'mgmt': tokens['mgmt'], 'routing': (se.CF / 'cf-routing-b-token').read_text().strip(),
+                'observe': (se.CF / 'cf-observe-b-token').read_text().strip()}
+    b = se.install_worker(admin, revision, tokens_b, f'anas-acc-{tag}-b', GIB, drain_ids=[a['id']])
     drained = t.wait('A draining in Mail', lambda: se.source_mode(admin, a['id'], 'draining'), 300, 5)
     t.check('installing B turns A draining; B active but not yet activated', a=drained, b=b)
     revision, draft = se.save_source_address(admin, revision, draft, b)
@@ -218,7 +223,7 @@ if __name__ == '__main__':
     except Exception as e:
         result['error'] = f'{type(e).__name__}: {e}'
     finally:
-        for n in ('mgmt', 'routing', 'observe'):
+        for n in ('mgmt', 'routing', 'observe', 'routing-b', 'observe-b'):
             (se.CF / f'cf-{n}-token').unlink(missing_ok=True)
     result['checks'] = t.CHECKS
     result.update(se.RESULT)
