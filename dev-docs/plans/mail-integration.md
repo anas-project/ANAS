@@ -9493,4 +9493,10 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
 - 根因二（产品）：就绪 DNS 检查用 Mail 容器的本地 DNS（Samba AD）。nans 上邮件域即 AD 域，本地区域没有 MX，判为无收件路由；公网证明用的是 Cloudflare DoH。按用户决定（“检查改用公网 DoH”）：配置核验和 `/api/setup/dns` 改用同一 DoH。NXDOMAIN、空 MX 现报“未知”而非“未找到”/“空 MX”。
 - 待查（`dependencies`）：来源安装前通过、安装后失败，即协调器周期（发布绑定观察或邮箱对账）出错。本轮没有 Mail 日志，下一轮保留 VM 收集。
 
-下一步：提交后在 nans 正式重跑基线和 T-124（保留 VM 以便查 `dependencies`），按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。
+### SOURCE-ENABLE-20261205-R12（`d234a8d2`，失败，测试缺陷）
+
+- 基线 `20261205T081304Z-baseline-llng-d234a8d272` 通过（sha256 `57e07348…`）。T-124 `20261205T082332Z-source-enable-llng-d234a8d272`（sha256 `add02627…`）激活成功，R11 两处修复生效：`inbound_configuration`、`dns`、`source_access`、`cloud_storage`、`routing`、`local_delivery`、`limits`、`activation` 全部通过，只剩 `dependencies` 失败。云端清理读回无残留。
+- 保留的 VM 显示：核验在激活后 5 s 发出，此时 Mail 正在为新激活来源写 `admin@` 路由规则（`issued`）。激活前协调器每轮都按设计返回“需要激活”，所以 `dependencies` 自 Mail 重启后从未成功过；激活后要等下一轮完整周期（15 s 一轮，加上路由规则写入）才通过。属于测试检查过早，不是产品缺陷。
+- 修复：T-124 激活后最多 180 s 每 10 s 重新核验，直到 `inbound_enabled` 为真；超时则留存核验回复、激活行和 Mail 日志后失败。
+
+下一步：提交后在 nans 正式重跑基线和 T-124，按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。

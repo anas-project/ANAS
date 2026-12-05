@@ -306,7 +306,14 @@ def main():
     t.check('verification message bound to the selected mailbox', canary=stored[0])
 
     # 6. Inbound is enableable; overall stays off without outbound proof.
+    # Until activation every coordinator cycle reports activation-required, so the
+    # dependency check is failed; it passes after the next complete cycle (15 s
+    # period plus the route rules written for the newly activated source).
     full = verify(admin, revision)
+    deadline = time.monotonic() + 180
+    while summary(full)['inbound_enabled'] is not True and time.monotonic() < deadline:
+        time.sleep(10)
+        full = verify(admin, revision)
     after = summary(full)
     if after['inbound_enabled'] is not True:
         _dump_readiness_failure(full)
