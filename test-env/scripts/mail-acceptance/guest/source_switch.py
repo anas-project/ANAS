@@ -134,6 +134,7 @@ def main():
 
     # 3. B is activated through an alias A never routed.
     alias = f'switch-{tag}@{DOMAIN}'
+    admin = se.fresh_admin()
     view = se.call(admin, '/api/addresses?owner=' + anchor)['view']
     added = se.call(admin, '/api/addresses?owner=' + anchor, {
         'operation_id': str(uuid.uuid4()), 'version': view['version'], 'action': 'alias.add',

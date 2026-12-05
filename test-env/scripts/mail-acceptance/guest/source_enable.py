@@ -171,6 +171,14 @@ def read_tokens():
     return {n: (CF / f'cf-{n}-token').read_text().strip() for n in ('mgmt', 'routing', 'observe')}
 
 
+ADMIN_PASSWORD = ['']
+
+
+def fresh_admin():
+    """Sign in again: Mail address changes need a sign-in from the last five minutes."""
+    return t.browser_login(USERNAME, ADMIN_PASSWORD[0], 'admin-' + secrets.token_hex(2))
+
+
 def seed_admin():
     """Seed `nan_mail_user` as an administrator, wait for the Mail projection, sign in."""
     password = 'Ma1!' + secrets.token_urlsafe(24)
@@ -187,6 +195,7 @@ def seed_admin():
     t.wait('Mail projection', lambda: int(t.sql(
         "SELECT count(*) FROM mail.mailbox m JOIN mail.mailbox_projection p ON p.mailbox_id=m.id "
         f"WHERE m.owner_anchor='{anchor}' AND p.applied_revision=p.revision")) >= 1, 240)
+    ADMIN_PASSWORD[0] = password
     admin = t.browser_login(USERNAME, password, 'admin')
     require_me = call(admin, '/api/me')
     t.require(require_me.get('anchor') == anchor, 'same person in Mail')
