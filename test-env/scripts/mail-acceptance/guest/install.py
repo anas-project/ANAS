@@ -143,11 +143,13 @@ def cmd_system(_a):
     # DNS on the uplink so only the DoT path above answers.
     uplink = subprocess.run(['ip', '-o', 'route', 'get', '1.1.1.1'], capture_output=True, text=True, check=True).stdout.split(' dev ')[1].split()[0]
     # Group runs boot from the baseline disk, so the rules must come back on boot.
+    # Order only before Docker (and so BIND): tying it to network-pre.target
+    # made an ordering cycle with cloud-init, and systemd dropped cloud-init.
     starts = ''.join(f'ExecStart=/usr/sbin/{tool} -I OUTPUT -o {uplink} -p {proto} --dport 53 -j REJECT{extra}\n'
                      for tool in ('iptables', 'ip6tables')
                      for proto, extra in (('udp', ''), ('tcp', ' --reject-with tcp-reset')))
     unit = Path('/etc/systemd/system/anas-test-dns-egress.service')
-    unit.write_text('[Unit]\nDescription=Refuse plain DNS on the lab uplink\nBefore=network-pre.target\nWants=network-pre.target\n\n'
+    unit.write_text('[Unit]\nDescription=Refuse plain DNS on the lab uplink\nBefore=docker.service\n\n'
                     '[Service]\nType=oneshot\nRemainAfterExit=yes\n' + starts + '\n[Install]\nWantedBy=multi-user.target\n')
     unit.chmod(0o644)
     run(['systemctl', 'daemon-reload'])
