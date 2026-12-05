@@ -92,7 +92,7 @@ func (c *publicSMTPClient) submit(ctx context.Context, a *publicSMTPAttempt) (ou
 			pause = 10 * time.Second
 		}
 		next := time.Now().Add(pause)
-		if result.State != "rejected" || result.Stage != "recipient" || next.After(last) || !next.Add(store.InboundPublicSMTPTimeout + time.Minute).Before(d.Claim.Host.LeaseUntil) {
+		if result.State != "rejected" || result.Stage != "recipient" || next.After(last) || !next.Add(store.InboundPublicSMTPTimeout+time.Minute).Before(d.Claim.Host.LeaseUntil) {
 			return result
 		}
 		select {

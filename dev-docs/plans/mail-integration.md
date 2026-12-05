@@ -9473,4 +9473,10 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
 
 - 用户确认方案（2026-12-05）：撤销明文 DNS 外发拦截，恢复 R5 前的 VM 网络；仅在验收 VM 的 DMS 中通过 `rspamd/custom-commands.conf` 写入 `disable-module rbl` 关闭 DNSBL 查询，T-124 开始时写入、重启 DMS 并以 `rspamadm configdump rbl` 确认已关闭。生产配置不变；T-124 验证入站链路，不验证垃圾邮件评分。
 
+### SOURCE-ENABLE-20261205-R9（`de8aadcb`，失败，产品缺陷）
+
+- 基线 `20261205T035632Z-baseline-llng-de8aadcbe4` 通过（sha256 `f0613c3e…`）。T-124 `20261205T040729Z-source-enable-llng-de8aadcbe4`（sha256 `168ac63d…`）首次走通入站链路：DNSBL 关闭确认、public-send 20.6 s 被接受、Worker→R2→Mail 拉取→DMS 存入（`stored`）、来源链路验证通过（12:14:33）。但直到运行过期（12:27:45）都没有出现 `activate` 动作，最终 `historical-revalidation-required`。云端清理读回无残留。
+- 根因：`RecordSetupVerificationPublicSMTP` 把 SMTP 结果原样写入 JSON（纳秒精度），同时把 `finished_at` 写入 PostgreSQL（微秒精度）；`validateInboundPublicChain` 要求两者完全相等，Linux 上几乎必然不等，公网链路永远判为未完成。原 PG 测试用数据库时间（已是微秒）做夹具，掩盖了问题。
+- 修复：记录前把结果的开始和结束时间截断到微秒；激活校验的 SMTP 时长上限同步为 R5 的 120 + 30 s（原仍为 30 s，重试超过 30 s 的发送也会被判失败）。T-119 的 PG 测试改用带纳秒的时间，去掉修复时在同一状态失败、修复后通过（本地一次性 PostgreSQL 18）。
+
 下一步：提交后在 nans 正式重跑基线和 T-124，按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。

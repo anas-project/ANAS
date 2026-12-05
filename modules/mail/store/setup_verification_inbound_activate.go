@@ -40,7 +40,7 @@ func validateInboundPublicChain(ctx context.Context, tx *sql.Tx, c SetupVerifica
 	if task != child.chosen || nativeID != task || nativeMailbox != child.mailbox || nativeState != "stored" || !verificationUUID(lease) || !ingressDigest.MatchString(rawHash) || json.Unmarshal(raw, &o) != nil || !o.valid() || o.Key() != task || o.binding().Key() != child.binding || o.SourceID != child.source || o.Generation != child.generation || o.OwnerAnchor != child.owner || o.MailboxID != child.mailbox || o.ExpectedSHA256 != "" && o.ExpectedSHA256 != rawHash || o.Origin == nil {
 		return ErrIngressActivationRequired
 	}
-	if state != "accepted" || finished == nil || finished.Before(started) || json.Unmarshal(smtpRaw, &smtp) != nil || smtp.State != "accepted" || smtp.Reason != "public-mx-accepted" || smtp.Stage != "ack" || smtp.SMTPCode != 250 || smtp.Bytes != int64(len(child.raw)) || !smtp.FinishedAt.Equal(*finished) || smtp.StartedAt.Before(started) || smtp.FinishedAt.Sub(smtp.StartedAt) > InboundPublicSMTPTimeout+time.Second {
+	if state != "accepted" || finished == nil || finished.Before(started) || json.Unmarshal(smtpRaw, &smtp) != nil || smtp.State != "accepted" || smtp.Reason != "public-mx-accepted" || smtp.Stage != "ack" || smtp.SMTPCode != 250 || smtp.Bytes != int64(len(child.raw)) || !smtp.FinishedAt.Equal(*finished) || smtp.StartedAt.Before(started) || smtp.FinishedAt.Sub(smtp.StartedAt) > InboundPublicRecipientWait+InboundPublicSMTPTimeout+time.Second {
 		return ErrIngressActivationRequired
 	}
 	before, e := decodePublicObservation(preRaw)

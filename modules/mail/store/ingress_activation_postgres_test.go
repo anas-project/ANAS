@@ -925,8 +925,9 @@ func TestPostgreSQLIngressActivationPublicOnceAndRestoredAuthorityFence(t *testi
 	if _, e = f.s.BeginSetupVerificationPublicSend(f.ctx, f.authority, c, before, f.host(t, c)); e == nil {
 		t.Fatal("one public SMTP intent acquired twice")
 	}
-	started := activationPGNow(t, f.s, f.ctx)
-	finished := activationPGNow(t, f.s, f.ctx)
+	// Real SMTP clocks carry nanoseconds that PostgreSQL drops.
+	started := activationPGNow(t, f.s, f.ctx).Add(123 * time.Nanosecond)
+	finished := activationPGNow(t, f.s, f.ctx).Add(321 * time.Nanosecond)
 	result := SetupVerificationPublicSMTPResult{State: "accepted", Reason: "public-mx-accepted", Stage: "ack", SMTPCode: 250, Bytes: int64(len(dispatch.Raw)), StartedAt: started, FinishedAt: finished}
 	if e = f.s.RecordSetupVerificationPublicSMTP(f.ctx, dispatch, result); e != nil {
 		t.Fatal(e)

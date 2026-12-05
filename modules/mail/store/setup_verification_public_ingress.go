@@ -209,6 +209,9 @@ func (s Store) BeginSetupVerificationPublicSend(ctx context.Context, a SetupVeri
 // This path does not reactivate a run or grant permission; even a late result
 // remains history. A failed/unknown COMMIT never permits a second submission.
 func (s Store) RecordSetupVerificationPublicSMTP(ctx context.Context, d SetupVerificationPublicDispatch, result SetupVerificationPublicSMTPResult) error {
+	// PostgreSQL keeps microseconds. The JSON copy must hold the same instants
+	// as finished_at, or activation can never match the two.
+	result.StartedAt, result.FinishedAt = result.StartedAt.Truncate(time.Microsecond), result.FinishedAt.Truncate(time.Microsecond)
 	if !validPublicSMTP(d, result) {
 		return ErrSetupVerificationInvalid
 	}
