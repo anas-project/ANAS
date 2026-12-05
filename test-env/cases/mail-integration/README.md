@@ -640,7 +640,7 @@ python3 test-env/scripts/server-mail-store-runtime-e2e.py
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-040`、`MAILMOD-R-041`、`MAILMOD-R-046`、`MAILMOD-R-048`、`MAILMOD-R-052`、`MAILMOD-R-057`、`MAILMOD-R-058`、`MAILMOD-R-054`、`MAILMOD-R-062`
 - 需求复核摘要：`sha256:8e1bc661defa34035f46457b342483f6d57b8e703b9184354ad613f6405fd3c6`
-- 实现复核摘要：`sha256:8d0a9984ecc858cb9564571a3bb4a69951e615443a0a9ca026cf2536be1867a0`
+- 实现复核摘要：`sha256:3bc8abd04d0362e9ca1292402e4709a83b96d1f03fc5d3af800794aaa118efda`
 - Fixture：Node 内置测试及条件写语义的 R2 替身；Go 路由默认使用受控 RoundTripper，另有显式启用的 Cloudflare 账号目标只读子例
 - 目标能力：`node`、`go`
 - Oracle 来源：`runtime`、`api`
@@ -7387,7 +7387,7 @@ npm run test:mail-verification-inbound-ui
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-062`
 - 需求复核摘要：`sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3`
-- 实现复核摘要：`sha256:5a98e3da8c56f9133083e8132f555bd7ee535e48256b79d6346e569868b3bdf5`
+- 实现复核摘要：`sha256:0d1bd5435c78cf7127d361d55a6e0ef7b4e66492f2eec9d4c4d378535d8fcc06`
 - Fixture：当前schema39显式来源切换Store/normal coordinator/HTTP、受控HTTPS/SQL与真实产品DOM；四PG按各自冻结版本独立fresh model库。测试夹具沿a5c7278目录状态修复，再仅补bdf55a noProvider.Removed字段；生产finish仅b6ad9c显式timestamptz修正。受控输入不当作真实provider、LDAP或物理恢复，版本化实PG事实与原失败另存配套计划。
 - 目标能力：`go`、`database`、`process`、`browser`
 - Oracle 来源：`api`、`database`、`error-contract`、`return-value`、`runtime`、`ui`
