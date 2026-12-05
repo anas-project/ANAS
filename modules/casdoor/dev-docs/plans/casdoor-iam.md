@@ -2,7 +2,7 @@
 doc_type: plan
 status: implementing
 created: 2026-08-26
-updated: 2026-12-02
+updated: 2026-12-05
 ---
 
 # Casdoor IAM Provider 实施计划
@@ -702,3 +702,42 @@ Hook main.go仅相差解释unicodePwd的注释，行为行相同。源码基线�
 归档为 `/srv/anas-release-test-nans-1113/archives/20261202-casdoor-rotations-immich-password-source-finite.tar.gz`，
 18481 字节，SHA-256 `331aa86703d336afa1bae7eeaccdbc01d9b03ca52ac1518f08f2e3ea8a554e75`。
 原始运行日志保留在同机任务私有目录。
+
+### 2026-12-04 NetBird 在 Casdoor 下的缺口实测（测试专用放行）
+
+用户决定 LLNG 弃用后只测 Casdoor，故在 nans 隔离环境（任务区 `private/netbird-casdoor-1204d`）
+用 Casdoor 测 NetBird 0.76.1。仅测试副本去掉 Hook 中的 NetBird 拒绝；产品仍拒绝。部署
+`20261204T162303Z-6caa60f7` 含 netbird、eturnal、casdoor、postgres、samba_dc、traefik。
+第 3 轮跑通，结论是 **NetBird 不通过**：
+
+- 首个应用组用户以 anchor 作为 `sub` 和用户 ID 成为 owner；无应用组用户被 IAM 拒绝。
+- 目录管理员登录后仍是待审批 `user`（blocked、pending），访问返回 403，未映射为管理员。
+- 目录撤权后约 9 秒新登录被拒；但已有 Dashboard ID Token 与 PAT 调用管理 API 仍返回 200，
+  约 8 分钟后复查仍为 200。NetBird 内手动封禁后两者立即 403。
+- 管理日志不含令牌；4 个测试账号已删除，容器和卷为 0，工作区已删除。
+
+缺口在 NetBird 一侧（无角色映射、无后台退出/CAEP 接收端），与 IAM 提供者无关。Casdoor Hook
+拒绝理由已从被否定的 DIRKEY-R-013 投影改为上述实测理由。
+
+本轮另发现：PostgreSQL Adminer 引入的 `oauth2_proxy` 声明 CAEP，但其属性未显式声明 `sub:<anchor>`
+（Casdoor 实际发出的 `sub` 已是 anchor，只是注册检查要求显式声明），
+Casdoor 渲染报 `oidc client oauth2_proxy CAEP requires directory anchor sub`。本轮以
+`adminer_enabled: false` 绕过。2026-12-05 已在 oauth2_proxy Hook 修复：向 IAM 申请
+`sub:<anchor>`。
+
+### 2026-12-05 CAEP Consumer 声明 anchor sub 的真实渲染
+
+在 nans 隔离环境用当前源码执行真实 `anas init` 与 `anas render`（不建镜像、不起容器）：
+
+- 修复前 Casdoor + MeshCentral 渲染失败：`oidc client meshcentral CAEP requires directory anchor sub`。
+  MeshCentral 账号 ID 取自 anchor claim，Casdoor 发出的 `sub` 也已是 anchor，失败只因注册未显式声明。
+- MeshCentral Hook 补上 `sub:<anchor>:1` 后渲染通过；Casdoor + PostgreSQL（Adminer 开启）带 oauth2_proxy
+  修复后渲染通过；含 NetBird 的配置按新理由被拒。
+- 仅为渲染验证，未做部署和浏览器流程。证据
+  `/srv/anas-release-test-nans-1113/archives/20261205-casdoor-caep-render-1205a/evidence.tgz`，8 KB，SHA-256
+  `f46dc2e5d9dcdfd58e37683f11d4709d3a63cf81a5013994ed1ac2990efc113e`；测试工作区已删除，模块代理和任务引擎已停止。前两轮失败分别是该渲染错误和构建容器内 Go 下载经
+HTTP/2 卡住；后者改由网络命名空间内 HTTP 代理提供预取模块缓存解决。
+
+证据归档 `/srv/anas-release-test-nans-1113/archives/20261204-netbird-casdoor-1204d/evidence.tgz`，
+28 KB，SHA-256 `66915e5041dcadf8b8acfbd6f8313be0b236d88458b3a996d3a92f3778053f6a`
+（不含源码、模块缓存与私密配置）。测试代理与任务 Docker 引擎已停止。

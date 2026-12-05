@@ -9,7 +9,7 @@ Webhook 和 CalDAV。
 | 项目 | 值 |
 | --- | --- |
 | Module | `vikunja` |
-| 版本 / revision | `2.4.0-r5` |
+| 版本 / revision | `2.8.0-r1` |
 | 状态 | `developing` |
 | 类别 | `app` |
 | 运行时 | `compose` |
@@ -51,13 +51,13 @@ Vikunja 使用 OIDC Authorization Code Flow。Module 注册 confidential client�
 或管理员组成员可以在 IAM 完成登录；切换 IAM Provider 可能改变 `(issuer, sub)` 并创建新账号，
 当前不自动合并。
 
-Vikunja `2.4.0-r4` 会保存登录时的 ID Token。ANAS 的固定源码补丁在用户点击退出后先捕获当前
+Vikunja `2.8.0` 会保存登录时的 ID Token。ANAS 的固定源码补丁在用户点击退出后先捕获当前
 token/provider，再立即删除浏览器 token、认证状态和本地缓存；随后用已捕获 token 在最多 5 秒内
 尽力删除 Vikunja 服务端 session，并从缓存的 discovery metadata 生成携带 `id_token_hint`、
 `client_id` 和已登记 post-logout URI 的 RP-Initiated Logout 请求。IAM 或服务端注销不可用不会
 恢复本地 session。当前版本没有标准 IAM→Vikunja front-/back-channel receiver，所以 Module
-不发布 `OIDC_LOGOUT_*`，不声明双向登出或管理员后台撤销；r4 真实浏览器复验完成前仍标为
-“修复已实现、待验收”。
+不发布 `OIDC_LOGOUT_*`，不声明双向登出或管理员后台撤销。上游 2.7.1 起，退出会使退出前签发的
+访问令牌一并失效；`2.8.0-r1` 已在 LLNG 下通过真实浏览器的正常退出和 IAM 故障退出复验。
 
 | 能力 | 当前声明 |
 | --- | --- |
@@ -86,7 +86,7 @@ Vikunja 会按新的 `(issuer, sub)` JIT 建出第二个账号，原有任务、
 | `mail` 改变 | 从 `email` claim 读取；是否在后续登录刷新未经复核。Vikunja 的邮箱有唯一性约束，旧地址仍挂在原账号上时，用同一地址的新账号会建号失败 | `推断` |
 | `displayName` 与其他 profile 属性 | 从 `name` claim 读取；刷新时机未经复核 | `推断` |
 | 直接或递归组成员变更 | **只影响能否登录**，在 IAM 侧按 `APP_vikunja`/`APP_all`/管理员组判定，该用户下次登录时生效。**应用内 team 与项目权限完全由 Vikunja 数据库拥有，目录组不投影到 team**，组变更对已授出的项目权限没有任何影响 | 准入门禁生效：`已验证`，入口同上（矩阵覆盖准入与拒绝用例）；team 不受目录组影响：`已验证`（Hook 与上游配置中不存在任何 group→team 映射） |
-| 账号停用 | 下次登录被 IAM 拒绝。**已有 Vikunja session 与用户自建的 API token 不会失效**：固定 `2.4.0` 没有标准 IAM→Vikunja front-/back-channel receiver，API token 也不经过登录 | 无 receiver：`已验证`（固定版本能力审查，见[Module IAM / OIDC 支持清单](/reference/module-iam-support)的登出矩阵）；API token 的存活：`推断` |
+| 账号停用 | 下次登录被 IAM 拒绝。**已有 Vikunja session 与用户自建的 API token 不会失效**：固定 `2.8.0` 没有标准 IAM→Vikunja front-/back-channel receiver，API token 也不经过登录 | 无 receiver：`已验证`（固定版本能力审查，见[Module IAM / OIDC 支持清单](/reference/module-iam-support)的登出矩阵）；API token 的存活：`推断` |
 | 账号删除 | 同上，Vikunja 账号连同其项目、任务、附件与 CalDAV 订阅原样保留；**资产不会自动转交** | `推断` |
 | 标识符回收再分配 | 取决于 Provider：`sub` 是内部不可变 id 时（`authentik`、`casdoor`）新人得到新账号（fail-closed）；`sub` 取自被回收的登录名时（`llng`）新人直接接上旧账号的全部项目（**fail-open**）。邮箱唯一性约束在前一种情况下会让建号失败 | `推断` |
 
@@ -212,7 +212,7 @@ Secret 保存在调用方自己的 Secret 存储中。Webhook 接收端必须验
 
 > 本节由 `localization.yml` 生成；请勿手工编辑。 / Generated from `localization.yml`; do not edit manually.
 
-- Module version / 版本：`2.4.0-r5`（reviewed 2026-08-21）
+- Module version / 版本：`2.8.0-r1`（reviewed 2026-08-21）
 - Timezone / 时区：`configured` — Vikunja service.timezone and the default timezone for new users inherit ANAS TZ; signed-in users may override their own timezone.
 - Language scope / 语言范围：Vikunja Web UI and localized notifications
 - Selection / 选择方式：`application`
@@ -224,5 +224,5 @@ Secret 保存在调用方自己的 Secret 存储中。Webhook 接收端必须验
 
 Evidence / 证据：
 
-- [v2.4.0 — SUPPORTED_LOCALES and DEFAULT_LANGUAGE](https://github.com/go-vikunja/vikunja/blob/v2.4.0/frontend/src/i18n/index.ts)
+- [v2.8.0 — SUPPORTED_LOCALES and DEFAULT_LANGUAGE](https://github.com/go-vikunja/vikunja/blob/v2.8.0/frontend/src/i18n/index.ts)
 <!-- generated:localization:end -->

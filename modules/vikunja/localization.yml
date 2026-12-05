@@ -1,7 +1,7 @@
 api_version: anas.module-localization/v1
 module: vikunja
-module_version: 2.4.0
-module_revision: 5
+module_version: 2.8.0
+module_revision: 1
 reviewed_at: 2026-08-21
 timezone:
   status: configured
@@ -16,7 +16,7 @@ language:
   fallback: New users inherit the matched ANAS default language; unsupported values warn and fall back to English, while saved user preferences take precedence.
   supported: [en, de-DE, de-CH, ru-RU, fr-FR, vi-VN, it-IT, cs-CZ, pl-PL, nl-NL, pt-PT, zh-CN, zh-TW, no-NO, es-ES, da-DK, ja-JP, hu-HU, ar-SA, fa-IR, sl-SI, pt-BR, hr-HR, uk-UA, lt-LT, bg-BG, ko-KR, tr-TR, fi-FI, he-IL, sv-SE, el-GR]
   evidence:
-    - version: v2.4.0
-      url: https://github.com/go-vikunja/vikunja/blob/v2.4.0/frontend/src/i18n/index.ts
+    - version: v2.8.0
+      url: https://github.com/go-vikunja/vikunja/blob/v2.8.0/frontend/src/i18n/index.ts
       path: SUPPORTED_LOCALES and DEFAULT_LANGUAGE
   notes: Browser language is used when the account has no saved language; the ANAS value is a new-user default and does not override an existing preference. Canonical de-CH maps to Vikunja's upstream de-swiss key.

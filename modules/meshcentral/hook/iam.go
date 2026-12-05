@@ -40,7 +40,11 @@ func publishMeshcentralOIDCRegistration(e map[string]string, allowGroups string,
 		e[meshcentralIAMClientPrefix+"OIDC_LOGOUT_SESSION_REQUIRED"] = "false"
 	}
 	e[meshcentralIAMClientPrefix+"SCOPES"] = "openid,profile,email"
-	e[meshcentralIAMClientPrefix+"ATTRIBUTES"] = "name:displayName:1,preferred_username:sAMAccountName:1,email:mail:1," + e["SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE"] + ":" + e["SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE"] + ":1,groups:groups:0"
+	// Revocation notices name the subject in sub, which must be the directory
+	// anchor (the account ID itself comes from the anchor claim). An IAM that
+	// offers CAEP (Casdoor) refuses the registration unless sub is declared.
+	anchor := e["SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE"]
+	e[meshcentralIAMClientPrefix+"ATTRIBUTES"] = "sub:" + anchor + ":1,name:displayName:1,preferred_username:sAMAccountName:1,email:mail:1," + anchor + ":" + anchor + ":1,groups:groups:0"
 	e[meshcentralIAMClientPrefix+"ALLOW_GROUPS"] = allowGroups
 	e[meshcentralIAMClientPrefix+"DOMAIN"] = e["MESHCENTRAL_DOMAIN"]
 	return nil

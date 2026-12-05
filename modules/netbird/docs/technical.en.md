@@ -3,7 +3,7 @@
 This page records the current implementation, security boundaries, and verification entry points for `netbird`. User instructions are in the [English README](../README.en.md).
 
 <!-- generated:module-identity:start -->
-> Status: current implementation; based on `0.76.1-r6` / `anas.module/v1`.
+> Status: current implementation; based on `0.76.1-r7` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 ## Required modules, capabilities, and contracts
@@ -20,7 +20,7 @@ This page records the current implementation, security boundaries, and verificat
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
 | `anas_dashboard` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mirror-netbird-dashboard:2.90.9` | `traefik` | 0 |
-| `anas_management` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-netbird-management:0.76.1-r6` | `traefik` | 2 |
+| `anas_management` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-netbird-management:0.76.1-r7` | `traefik` | 2 |
 | `anas_relay` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mirror-netbird-relay:0.76.1` | `traefik` | 0 |
 | `anas_signal` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mirror-netbird-signal:0.76.1` | `traefik` | 1 |
 <!-- generated:compose-topology:end -->
@@ -36,7 +36,7 @@ This page records the current implementation, security boundaries, and verificat
 
 ## Identity and authorization data flow
 
-It declares an OIDC consumer and application group, but administrator-role mapping remains a release blocker.
+It declares an OIDC consumer and application group; administrator-role mapping and directory revocation remain release blockers, and LLNG rejects registration.
 
 ### Logout boundary
 
@@ -55,36 +55,71 @@ There is currently no generic `anas user/group/password` command. Directory-back
 
 One-to-one with the README's *Directory attribute changes*.
 
-- **Which table and field persist identity**: NetBird management's own data store, where the user id
-  is the ID Token's `sub`. The Module keeps no directory replica and no mapping table.
-- **How the matching key is configured**: `hook/main.go` renders
-  `NETBIRD_AUTH_USER_ID_CLAIM = "sub"` and `management.json.envsubst` substitutes it into
-  `AuthUserIDClaim`. **That field is configurable** — upstream accepts any claim name, which is the
-  key difference between NetBird and Forgejo or Vikunja: it has no "missing configurable identity
-  field" gap in the sense of `DIRKEY-R-004`.
-- **Refreshed at each login**: not re-checked. The Module registers the `name`, `cn`,
-  `sAMAccountName`, and `email` claims, but whether upstream overwrites an existing user row with them
-  has not been verified on the pinned version.
-- **Which interface performs revocation**: only the Provider's admission decision. The pinned
-  Dashboard `2.90.9` has no IAM→Module notification endpoint; peers and setup keys are managed by the
-  NetBird management API and can only be revoked explicitly through the management interface or that
-  API.
-- **Reconciliation or event-subscription path**: none. The Module keeps no directory replica and falls
-  outside the directory event subscription requirement.
-- **Where there is no automatic path, the technical obstacle**: a **missing receiver**, not a missing
-  immutable id. Upstream has no OIDC back-channel logout endpoint and no interface that disables peers
-  in bulk from directory state. Peer credentials are long-lived credentials NetBird issues itself and
-  by design never pass through an interactive login, so no "converges at the next sign-in" mechanism
-  applies to them.
+- **Which table and field persist identity**: NetBird management's own data store (`users.id`),
+  whose value is the ID Token `sub` = `anasIdentityAnchor`. The Module keeps no directory replica and
+  no mapping table.
+- **How the matching key is configured**: `hook/main.go` publishes the mandatory attribute
+  `sub:anasIdentityAnchor:1` and renders `NETBIRD_AUTH_USER_ID_CLAIM=sub`, which
+  `management.json.envsubst` substitutes into `AuthUserIDClaim`.
+- **Token source**: pinned `0.76.1` HTTP API and gRPC login accept only JWTs with
+  `aud=AUTH_AUDIENCE`. LLNG issues opaque access tokens by default, so the Hook renders
+  `NETBIRD_TOKEN_SOURCE=idToken` (Dashboard) and `NETBIRD_AUTH_PKCE_USE_ID_TOKEN=true` (the
+  `netbird up` PKCE flow). The CLI callback `http://localhost:53000` is registered with the IAM and
+  rendered as `NETBIRD_AUTH_PKCE_REDIRECT_URL` from one constant. Upstream hands the PKCE configuration,
+  including the client secret, to every client, and the Dashboard carries it in its browser
+  configuration; the secret cannot be treated as confidential.
+- **Refreshed at each login**: nothing. `management/server/account.go` reads the JWT `email` and
+  `name` only when `NewRegularUser`/`newAccount` creates the user; later logins update only the last
+  login time.
+- **Roles**: `newAccount` makes the first user the owner; later users get `user`, and new accounts
+  default to `UserApprovalRequired=true`. Upstream has no claim-to-role configuration; the directory
+  administrator group is not projected into a NetBird role.
+- **Which interface performs revocation**: only the Provider's admission. The pinned version has no
+  IAM→Module notification endpoint and management does no token introspection. The only complete
+  revocation primitive is an administrator blocking the user (`PUT /api/users/{id}`): `SaveOrAddUsers`
+  in `user.go` expires all of the user's peers, and `permissions.ValidateUserPermissions` refuses their
+  JWT and PAT requests. The Module holds no administrator credential to call it and has no directory
+  event source.
+- **Peers and long-lived credentials**: SSO-enrolled peers carry a `UserID` and follow the account's
+  `PeerLoginExpiration` (on by default for new accounts, 24 hours); setup-key peers have an empty
+  `UserID` and never expire. Only owner/admin/network_admin roles hold `modules.Pats` permissions;
+  PATs last up to 365 days.
+- **Reconciliation or event-subscription path**: none.
 
-**`DIRKEY-R-013` projection verdict: ordinary-user URL projection (pinned source verified
-2026-10-03).** Version `0.76.1` copies `AuthUserIDClaim` into `UserAuth.UserId` in
-`shared/auth/jwt/extractor.go`. `management/server/http/handlers/users/pat_handler.go` registers
-`/users/{userId}/tokens`, and `GetAllPATs` in `management/server/user.go` permits a user to read
-their own personal access tokens. This cannot be exempted as an administrator-only view.
-The Casdoor r10 hook rejects Netbird registration until the consumer projection is corrected.
-Using a username, another stable claim or a derived id violates the unique-anchor binding rule.
-This is source call-path evidence, not Netbird UI E2E acceptance.
+**`DIRKEY-R-010`/`DIRKEY-R-013` projection verdict (pinned `0.76.1` and Dashboard `2.90.9` source
+re-reviewed 2026-12-03): no anchor projection into ordinary users' URLs.** The 2026-10-03 verdict
+assumed `GetAllPATs` lets an ordinary user read their own tokens, but it first calls
+`ValidateUserPermissions(…, modules.Pats, …)`, and the ordinary `user` role in
+`permissions/roles/user.go` is denied for every module; upstream's `Test_PATs_GetAll` integration test
+also expects ordinary users to fail. The Dashboard shows the profile entry `/team/user?id=<id>`
+(`UserDropdown.tsx`) only in the unrestricted view, and new accounts default to
+`RegularUsersViewBlocked=true`. The anchor therefore appears only in administrator-view URLs, API
+paths, and API response bodies, which `DIRKEY-R-010` allows as management views. The verdict depends
+on administrators keeping that setting on; turning it off creates the projection. The Module does not
+enforce the setting automatically (that would need a direct management-database write or a patched
+image). This is source call-path evidence without host E2E yet.
+
+**Both the Casdoor and LLNG combinations are rejected**: the directory administrator-role mapping
+and the directory revocation of Dashboard tokens, SSO peers, and PATs are missing. Measured on nans on
+2026-12-04 with Casdoor (the guard was lifted in the test copy only; LLNG gave the same result): the
+first application-group user became owner under the anchor; a directory administrator stayed a
+pending `user` and got 403; about 9 seconds after directory revocation new logins were refused, but
+the existing Dashboard ID token and PAT still returned 200 on management APIs until the ID token
+expires; blocking the user inside NetBird made both return 403 at once. The gap is on the NetBird
+side, independent of the IAM provider. Closing the gap needs one of:
+
+1. A patched management build (from the pinned source): add a back-channel/CAEP receiver that blocks
+   the user as the system initiator on directory revocation, unblocks on re-admitted login, and syncs
+   the administrator role from a claim. High complexity: a maintained Go source patch and build chain,
+   plus telling ordinary logout apart from directory revocation and recovering from failed
+   block/unblock.
+2. A new synchronisation service in the Module: hold a NetBird service-user PAT, subscribe to
+   directory events, and call the management API to block/unblock and set roles. Medium-to-high
+   complexity: a new standalone service, a long-lived administrator credential and its bootstrap, and
+   state in two places that needs reconciliation.
+
+Both need user confirmation before implementation. The Casdoor hook now states the measured reason
+above; the Authelia hook still rejects NetBird with the old projection reason.
 
 ## Management surfaces and secret lifecycle
 

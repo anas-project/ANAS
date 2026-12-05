@@ -45,16 +45,21 @@ ping() {
 	}
 }
 
-func TestTrustedOIDCRoleUsesGroupMacro(t *testing.T) {
+func TestTrustedOIDCRoleUsesPerRPGroupMacro(t *testing.T) {
 	body, err := os.ReadFile("../llng/root/root/llng-config.sh")
 	if err != nil {
 		t.Fatal(err)
 	}
 	source := string(body)
-	for _, want := range []string{`.ldapExportedVars.anasRole`, `if [ "$attr" = "anasRole" ]`, `lemonldap_ng_cli_addkey macros anasRole`, `? 'admin' : 'user'`, `elif [ "$attr" != "groups" ]`} {
+	// The OIDC role must be a per-RP macro: LLNG evaluates global macros
+	// before groups, so a global inGroup() macro always yields 'user'.
+	for _, want := range []string{`.ldapExportedVars.anasRole`, `.oidcRPMetaDataMacros`, `.macros.anasRole`, `if [ "$attr" = "anasRole" ]`, `lemonldap_ng_cli_addkey oidcRPMetaDataMacros/$app anasRole`, `? 'admin' : 'user'`, `elif [ "$attr" != "groups" ]`} {
 		if !strings.Contains(source, want) {
 			t.Fatalf("trusted role setup missing %q", want)
 		}
+	}
+	if strings.Contains(source, `lemonldap_ng_cli_addkey macros anasRole`) {
+		t.Fatal("global anasRole macro is evaluated before groups")
 	}
 }
 
@@ -115,9 +120,13 @@ OIDC_RP__IMMICH__ATTR02=email,mail,1
 			if strings.Contains(actual, "ldapExportedVars anasRole") {
 				t.Fatalf("reserved role was exported from LDAP:\n%s", actual)
 			}
-			wantMacros := 1
-			if got := strings.Count(actual, `macros anasRole inGroup("Admins") ? 'admin' : 'user'`); got != wantMacros {
-				t.Fatalf("trusted macro count = %d, want %d:\n%s", got, wantMacros, actual)
+			if got := strings.Count(actual, `oidcRPMetaDataMacros/immich anasRole inGroup("Admins") ? 'admin' : 'user'`); got != 1 {
+				t.Fatalf("per-RP trusted macro count = %d, want 1:\n%s", got, actual)
+			}
+			for _, line := range strings.Split(actual, "\n") {
+				if strings.HasPrefix(line, "macros anasRole") {
+					t.Fatalf("global anasRole macro is evaluated before groups:\n%s", actual)
+				}
 			}
 			for _, want := range []string{"oidcRPMetaDataExportedVars/immich anas_role anasRole", "ldapExportedVars mail mail"} {
 				if !strings.Contains(actual, want) {
@@ -487,11 +496,16 @@ func TestPolicyLogoutRegistration(t *testing.T) {
 		p + "CLIENT_ID":                       "immich", p + "CLIENT_SECRET": "synthetic-secret",
 		p + "OIDC_LOGOUT_URI":     "https://photos.test/api/oauth/backchannel-logout",
 		p + "OIDC_LOGOUT_METHODS": "backchannel", p + "OIDC_CAEP_EVENTS": "session-revoked",
+		p + "OIDC_LOGOUT_SESSION_REQUIRED": "false", p + "ATTRIBUTES": "sub:anasIdentityAnchor:1,email:mail:1",
+		"SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE": "anasIdentityAnchor",
 	}
 	if err := publishIAMEndpoints(base); err != nil || base["ANAS_IAM_BINDING__IMMICH__OIDC_CAEP_EVENTS"] != "session-revoked" {
 		t.Fatalf("policy capability not published: %v", err)
 	}
-	for _, change := range []map[string]string{nil, {p + "OIDC_CAEP_EVENTS": "unknown"}, {p + "OIDC_LOGOUT_METHODS": "frontchannel"}, {p + "OIDC_LOGOUT_URI": ""}, {p + "OIDC_LOGOUT_SESSION_REQUIRED": "true"}} {
+	for _, change := range []map[string]string{nil, {p + "OIDC_CAEP_EVENTS": "unknown"}, {p + "OIDC_LOGOUT_METHODS": "frontchannel"}, {p + "OIDC_LOGOUT_URI": ""}, {p + "OIDC_LOGOUT_SESSION_REQUIRED": "true"},
+		{p + "OIDC_LOGOUT_SESSION_REQUIRED": ""}, {p + "ATTRIBUTES": "email:mail:1"}, {p + "ATTRIBUTES": "sub:anasIdentityAnchor:0"},
+		{p + "ATTRIBUTES": "sub:anasIdentityAnchor:1,sub:mail:1"}, {p + "ATTRIBUTES": "sub:mail:1"},
+		{"SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE": "objectGUID", p + "ATTRIBUTES": "sub:objectGUID:1"}} {
 		e := cloneMap(base)
 		for k, v := range change {
 			e[k] = v
@@ -520,12 +534,12 @@ func TestApplyClientRegistrationsRequiresMandatoryFields(t *testing.T) {
 	}
 }
 
-func TestAnchorSubjectRejectsNetbirdBeforePublishingOrRegistering(t *testing.T) {
+func TestNetbirdRejectedBeforePublishingOrRegisteringUntilRevocationExists(t *testing.T) {
 	for _, operation := range []func(map[string]string) error{publishIAMEndpoints, applyClientRegistrations} {
 		e := map[string]string{"ANAS_IDENTITY_OIDC_CLIENTS": "NeTbIrD"}
 		err := operation(e)
-		if err == nil || !strings.Contains(err.Error(), "DIRKEY-R-013") {
-			t.Fatalf("unsafe subject projection was not rejected: %v", err)
+		if err == nil || !strings.Contains(err.Error(), "LLNG-READY-R-003") {
+			t.Fatalf("netbird without a revocation boundary was not rejected: %v", err)
 		}
 		if e["OIDC_RP_APPS"] != "" || e["ANAS_IAM_PORTAL_URL"] != "" {
 			t.Fatal("unsafe registration must fail before publishing endpoints or clients")
@@ -556,5 +570,29 @@ func TestMailSessionBoundLogoutRegistration(t *testing.T) {
 	}
 	if e["LLNG_POLICY_CLIENT_IDS"] != "" || e[p+"OIDC_CAEP_EVENTS"] != "" {
 		t.Fatal("ordinary session logout became a subject-wide policy subscription")
+	}
+}
+
+// Ordinary logout carries sid for every back-channel receiver, including one
+// that accepts subject-only notifications without negotiating CAEP.
+func TestOrdinaryLogoutAlwaysCarriesSID(t *testing.T) {
+	const p = "ANAS_IAM_CLIENT__BOOKKEEPING__"
+	e := map[string]string{
+		"ANAS_IDENTITY_OIDC_CLIENTS": "bookkeeping",
+		p + "CLIENT_ID":              "anas-bookkeeping", p + "PUBLIC_CLIENT": "true",
+		p + "ATTRIBUTES":          "sub:anasIdentityAnchor:1",
+		p + "OIDC_LOGOUT_URI":     "https://books.example.test/oidc/backchannel-logout",
+		p + "OIDC_LOGOUT_METHODS": "backchannel", p + "OIDC_LOGOUT_SESSION_REQUIRED": "false",
+	}
+	if err := applyClientRegistrations(e); err != nil {
+		t.Fatal(err)
+	}
+	if e["OIDC_RP__BOOKKEEPING__LOGOUT_SESSION_REQUIRED"] != "1" || e["LLNG_POLICY_CLIENT_IDS"] != "" {
+		t.Fatalf("ordinary logout lost sid or became a policy subscription: %q %q",
+			e["OIDC_RP__BOOKKEEPING__LOGOUT_SESSION_REQUIRED"], e["LLNG_POLICY_CLIENT_IDS"])
+	}
+	e[p+"ATTRIBUTES"] = "sub:sAMAccountName:1"
+	if err := applyClientRegistrations(e); err == nil {
+		t.Fatal("sub mapped to a non-anchor attribute was accepted")
 	}
 }

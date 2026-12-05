@@ -8,7 +8,7 @@
 | 项目 | 值 |
 | --- | --- |
 | Module | `llng` |
-| 版本 / revision | `2.23.4-r13` |
+| 版本 / revision | `2.23.4-r16` |
 | 状态 | `developing` |
 | 类别 | `identity` |
 | 运行时 | `compose` |
@@ -54,8 +54,9 @@ Samba AD 是用户和 Group 来源。Portal 使用目录认证，IAM 向 Consume
 `whatToTrace=anasIdentityAnchor` 使持久凭据在改名后继续有效。LLNG 不建立用户副本，普通会话的
 主键是 session ID，持久会话由 anchor 定位。
 
-Netbird 会把 `sub` 放入普通用户 API URL，尚无 anchor 投影例外；calculate 和 render_env
-均拒绝 LLNG + Netbird OIDC 组合（`DIRKEY-R-013`）。Nextcloud 新部署已获内部 UID 和技术路径
+NetBird 固定 0.76.1 不再把 anchor 投影到普通用户 URL（复核见 NetBird 技术文档），但没有
+目录管理员角色映射，也不能在目录撤权时撤销 Dashboard 令牌、SSO peer 与个人访问令牌；
+calculate 和 render_env 仍拒绝 LLNG + NetBird OIDC 组合（`LLNG-READY-R-003`）。Nextcloud 新部署已获内部 UID 和技术路径
 使用 anchor 的明确例外，仍用目录属性显示姓名。
 
 | 目录变化 | LLNG 的动作 | 证据 |
@@ -169,7 +170,7 @@ apply/reconcile。Samba 的旧密码宽限期可能使原密码短时间内仍�
 
 > 本节由 `localization.yml` 生成；请勿手工编辑。 / Generated from `localization.yml`; do not edit manually.
 
-- Module version / 版本：`2.23.4-r13`（reviewed 2026-10-23）
+- Module version / 版本：`2.23.4-r16`（reviewed 2026-10-23）
 - Timezone / 时区：`container` — LLNG receives TZ through the module .env; no deployment-wide application timezone is forced.
 - Language scope / 语言范围：LemonLDAP::NG Portal and language selector
 - Selection / 选择方式：`browser`

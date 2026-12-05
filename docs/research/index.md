@@ -22,7 +22,7 @@
 | [Incus 网络可视化开源项目](./incus-network-visualization-research.md) | 类 AWS VPC 控制台的 Incus 网络可视化候选、概念对应与控制台视图建议 | 2026-09-28 | 2026-09-28 |
 | [Mastodon 相关开源自部署服务](./mastodon-related-self-hosted-services-research.md) | Mastodon、兼容联邦微博与相邻 ActivityPub 服务选型 | 2026-08-21 | 2026-08-21 |
 | [开源自部署 IAM 与 ANAS 适配](./self-hosted-open-source-iam-research.md) | 第三方身份、Passkey、密码写回、应用门户和 Provider 选型 | 2026-08-20 | 2026-08-20 |
-| [Authelia 作为 IAM Module](./authelia-iam-feasibility.md) | 29 个 Module 的协议盘点、上游议题、官方 CLI 和目录锚点补丁 | 2026-11-28 | 2026-12-02 |
+| [Authelia 作为 IAM Module](./authelia-iam-feasibility.md) | 按准入要求逐项核对；仅 OIDC，登录与锚点主体可满足，上游 4.40 PR 补用户登出通知，目录撤权仍缺，未达发布 | 2026-12-04 | 2026-12-04 |
 | [BIND 9 开源 Web 管理工具](./bind9-open-source-web-management-research.md) | 标准 BIND、BIND9-DLZ 与管理/监控选型 | 2026-08-19 | 2026-08-19 |
 | [开源自部署邮件服务](./self-hosted-open-source-mail-services-research.md) | 完整邮件服务与外部转发能力 | 2026-08-19 | 2026-08-19 |
 | [开源自部署邮件转发服务](./self-hosted-open-source-email-forwarding-research.md) | 透明转发与隐私别名服务 | 2026-08-19 | 2026-08-19 |
@@ -50,6 +50,7 @@
 | [Docker 与 Podman 双环境兼容性](./docker-podman-compatibility.md) | Compose/API 复用、rootful 范围、引擎身份与网络阻碍及 PoC 边界 | 2026-10-03 | 2026-10-03 |
 | [Casdoor 应用目录与权限过滤](./casdoor-app-catalog.md) | 固定源码 12 场景实验、默认允许/管理员绕过、元数据与页面缺口 | 2026-10-03 | 2026-10-03 |
 | [用户门户的身份与目录能力](./user-portal-identity-capabilities.md) | Casdoor 当前本人权限、原生配置再认证与联合登出，Samba 改密/最小 ACL/稳定成员操作；门户未实现 | 2026-10-12 | 2026-10-12 |
+| [Casdoor 上游升级与补丁缩减](./casdoor-upstream-patch-reduction.md) | 14 个补丁对 v4.34.0/v4.29.0 的覆盖与试打；v4.30 起企业许可证阻碍分发；撤权补丁无法由标准协议替代；未构建未实测 | 2026-12-05 | 2026-12-05 |
 | [Casdoor 目录主体标识符可行性](./casdoor-directory-subject.md) | 固定源码配置边界、统一锚点候选补丁与尚未完成的 Consumer/E2E 条件 | 2026-10-03 | 2026-10-03 |
 | [LLNG Passkey/WebAuthn 与 Samba 共享边界](./llng-passkey-webauthn-samba-sharing.md) | LLNG 分阶段启用、凭据存储与多 IAM 共享边界 | 2026-08-21 | 2026-08-21 |
 | [Immich 接入可行性](./immich-module-integration.md) | 前稿上游证据、本地复用基础；专属 Redis、OIDC-only 与下一版本通用资源方案的决策边界 | 2026-10-02 | 2026-10-01（沿用前稿；本次仅更新本地设计） |

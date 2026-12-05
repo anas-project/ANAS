@@ -192,7 +192,15 @@ func registerIAMClient(e map[string]string, secrets *secretStore) error {
 		e[iamClientPrefix+"OIDC_LOGOUT_SESSION_REQUIRED"] = "false"
 	}
 	e[iamClientPrefix+"SCOPES"] = "openid,profile,email"
-	e[iamClientPrefix+"ATTRIBUTES"] = "cn:cn:1,sAMAccountName:sAMAccountName:1,preferred_username:sAMAccountName:1,email:email:1,groups:groups:1"
+	attributes := "cn:cn:1,sAMAccountName:sAMAccountName:1,preferred_username:sAMAccountName:1,email:email:1,groups:groups:1"
+	// Revocation notices name the subject by its directory anchor, and the gate
+	// matches them against the ID token's sub. Declare that dependency: an IAM
+	// that offers CAEP (Casdoor) refuses the registration unless the consumer
+	// explicitly requests the anchor as sub.
+	if anchor := strings.TrimSpace(e["SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE"]); anchor != "" {
+		attributes = "sub:" + anchor + ":1," + attributes
+	}
+	e[iamClientPrefix+"ATTRIBUTES"] = attributes
 	e[iamClientPrefix+"DOMAIN"] = e["OAUTH2_PROXY_DOMAIN"]
 
 	groups, err := platformAdminGroup(e)

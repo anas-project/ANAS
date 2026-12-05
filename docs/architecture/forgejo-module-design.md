@@ -76,7 +76,7 @@ LDAP 用户的接口——绑定只能落回用户名或邮箱。§2.1 的四条
 
 | 目录侧变更 | Forgejo 侧的收敛路径 |
 | --- | --- |
-| 账号停用、删除、移出 `APP_forgejo` | **无自动路径**：Module 不持有目录副本，固定版本也没有 IAM 主动 logout receiver（`LOGOUT-R-008`）。管理员必须在 Forgejo 停用或删除该账号 |
+| 账号停用、删除、移出 `APP_forgejo` | **无自动路径**：Module 不持有目录副本。上游固定版本没有 IAM 主动 logout receiver；ANAS 镜像以源码补丁提供 OIDC back-channel 接收端（`LOGOUT-R-008`），但它只结束 Web 会话，不停用账号、不吊销 token/SSH key。管理员必须在 Forgejo 停用或删除该账号 |
 | 组成员变更 | 该用户下次 OIDC 登录时随 groups 声明到达 team（`FORGEJO-R-060`）。依赖的 `--group-team-map` / `--group-team-map-removal` 已于 2026-09-20 在固定镜像上实测存在 |
 | 改名、邮箱变更 | **同一个账号**：Forgejo 按 OIDC `sub` 认人（`sub` 存进 `login_name`），用户名取 `preferred_username` 且只在建号时写一次，因此改名后用户名冻结在旧值，仓库路径仍是 `/old/...`；邮箱同样不刷新。`sub` 若不稳定才会建出第二个账号。17.0.1 协议探针已验证；`FJPROBE-T-004` 的真实目录改名仍待验收 |
 
@@ -129,6 +129,9 @@ Forgejo 不消费的 anchor claim 同样不做——上面那条路用的是 `su
 [互操作基线 §1.1](/developer/forgejo-interop)。第 1、2 点没有新增入口；
 LDAP 仍无组同步选项，未发现认证源 REST API、独立会话撤销 API 或 IAM logout receiver。
 第 4 点中的管理员 token API 已出现并实测创建/删除，不能沿用旧版端点不存在的假设。
+2026-12-03 源码检索 `forgejo-src-17.0.1` 仍无 `backchannel`/`logout_token`/`end_session`；ANAS 因此在镜像构建中以
+固定校验和源码加补丁提供 OIDC back-channel 接收端，实现与撤销边界见 Module 技术文档《OIDC 后台退出接收端》。
+这是 ANAS 补丁，不是上游能力；升级固定版本时须重新应用补丁并复跑其测试。
 `prohibit_login` 只带自身字段即可停用测试 OIDC 用户，四条访问路径在停用期间均被阻断；
 HTTP 200 停用页不代表私有数据可读，也不代表已销毁 session。`EditUserOption` 没有 `new_name`。
 **不恢复双链路**；`FJPROBE-T-003` 的 `sub`/`login_name` 前提已实测，自动目录对账仍是独立设计工作。

@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/base64"
+	"os"
 	"strings"
 	"testing"
 )
@@ -101,4 +102,87 @@ func TestNetbirdPublishesTheCommonApplicationGroupContract(t *testing.T) {
 			t.Fatalf("NetBird must not invent an IAM-to-Module receiver: %s=%q", suffix, got)
 		}
 	}
+}
+
+func TestNetbirdRequestsTheDirectoryAnchorAsItsUserID(t *testing.T) {
+	env := map[string]string{"NETBIRD_DOMAIN_PREFIX": "vpn", "BASE_DOMAIN": "example.test", "TRAEFIK_BASE_PORT": "443"}
+	if err := calcNetbird(env, "", &secretStore{values: map[string]string{}}); err != nil {
+		t.Fatal(err)
+	}
+	attrs := splitCSV(env["ANAS_IAM_CLIENT__NETBIRD__ATTRIBUTES"])
+	if len(attrs) == 0 || attrs[0] != "sub:anasIdentityAnchor:1" {
+		t.Fatalf("attributes = %v, want a mandatory anchor sub first", attrs)
+	}
+	for _, attr := range attrs[1:] {
+		parts := strings.Split(attr, ":")
+		if parts[0] == "sub" || parts[1] == "anasIdentityAnchor" {
+			t.Fatalf("anchor must only be the sub, never a display or login claim: %q", attr)
+		}
+	}
+	if !contains(attrs, "name:displayName:1") {
+		t.Fatalf("attributes = %v, want the display name from displayName", attrs)
+	}
+}
+
+func TestNetbirdRegistersTheDashboardAndCLIRedirects(t *testing.T) {
+	env := map[string]string{"NETBIRD_DOMAIN_PREFIX": "vpn", "BASE_DOMAIN": "example.test", "TRAEFIK_BASE_PORT": "443"}
+	if err := calcNetbird(env, "", &secretStore{values: map[string]string{}}); err != nil {
+		t.Fatal(err)
+	}
+	got := splitCSV(env["ANAS_IAM_CLIENT__NETBIRD__REDIRECT_URIS"])
+	want := []string{"https://vpn.example.test:443/auth", "https://vpn.example.test:443/silent-auth", "http://localhost:53000"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("redirect URIs = %v, want %v", got, want)
+	}
+}
+
+func TestModuleNetbirdPresentsTheIDTokenToManagement(t *testing.T) {
+	env := map[string]string{
+		"ANAS_IAM_BINDING__NETBIRD__INTERFACE":          "oidc",
+		"ANAS_IAM_BINDING__NETBIRD__OIDC_DISCOVERY_URL": "https://auth.example/.well-known/openid-configuration",
+	}
+	if err := moduleNetbird(env, ""); err != nil {
+		t.Fatal(err)
+	}
+	for key, want := range map[string]string{
+		"NETBIRD_AUTH_USER_ID_CLAIM":     "sub",
+		"NETBIRD_TOKEN_SOURCE":           "idToken",
+		"NETBIRD_AUTH_PKCE_USE_ID_TOKEN": "true",
+		"NETBIRD_AUTH_PKCE_REDIRECT_URL": cliRedirectURL,
+		"AUTH_AUDIENCE":                  "netbird",
+	} {
+		if got := env[key]; got != want {
+			t.Fatalf("%s = %q, want %q", key, got, want)
+		}
+	}
+}
+
+// The management image renders these values; a template that kept a literal
+// would silently drift from the redirect registered with the IAM.
+func TestManagementTemplateConsumesTheRenderedPKCEValues(t *testing.T) {
+	tmpl, err := os.ReadFile("../management/root/root/management.json.envsubst")
+	if err != nil {
+		t.Fatal(err)
+	}
+	start, err := os.ReadFile("../management/root/root/start.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"NETBIRD_AUTH_PKCE_REDIRECT_URL", "NETBIRD_AUTH_PKCE_USE_ID_TOKEN"} {
+		if !strings.Contains(string(tmpl), "$"+name) || !strings.Contains(string(start), "$"+name) {
+			t.Fatalf("%s must be substituted by start.sh into management.json", name)
+		}
+	}
+	if strings.Contains(string(tmpl), "localhost:53000") || strings.Contains(string(tmpl), `"UseIDToken": false`) {
+		t.Fatal("management.json must not hard-code the PKCE redirect or access-token use")
+	}
+}
+
+func contains(items []string, want string) bool {
+	for _, item := range items {
+		if item == want {
+			return true
+		}
+	}
+	return false
 }

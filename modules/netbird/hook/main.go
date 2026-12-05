@@ -11,6 +11,11 @@ import (
 	"strings"
 )
 
+// cliRedirectURL is the loopback callback the NetBird client listens on for
+// SSO peer login. It is registered with the IAM and rendered into
+// management.json from this single value.
+const cliRedirectURL = "http://localhost:53000"
+
 // The runner sends the module-hook ABI it speaks; this unreleased format has no legacy aliases.
 var supportedHookABIs = []string{"anas.module-hook/v1"}
 
@@ -174,10 +179,16 @@ func calcNetbird(e map[string]string, workdir string, secrets *secretStore) erro
 		}
 		e[client+"CLIENT_SECRET"] = v
 	}
-	e[client+"REDIRECT_URIS"] = e["NETBIRD_DOMAIN_FULL"] + "/auth," + e["NETBIRD_DOMAIN_FULL"] + "/silent-auth"
+	// The CLI redirect lets `netbird up` enrol peers through SSO; such peers
+	// carry the user's id and expire with the account's peer login
+	// expiration, unlike setup-key peers.
+	e[client+"REDIRECT_URIS"] = e["NETBIRD_DOMAIN_FULL"] + "/auth," + e["NETBIRD_DOMAIN_FULL"] + "/silent-auth," + cliRedirectURL
 	e[client+"POST_LOGOUT_REDIRECT_URIS"] = e["NETBIRD_DOMAIN_FULL"]
 	e[client+"SCOPES"] = "openid,profile,email"
-	e[client+"ATTRIBUTES"] = "name:displayName:1,cn:cn:1,sAMAccountName:sAMAccountName:1,email:email:1"
+	// sub is NetBird's user id. Request the directory anchor explicitly and
+	// mandatorily so a Provider that cannot supply it fails closed
+	// (DIRKEY-R-009); the human-readable name comes from displayName.
+	e[client+"ATTRIBUTES"] = "sub:anasIdentityAnchor:1,name:displayName:1,cn:cn:1,sAMAccountName:sAMAccountName:1,email:email:1"
 	e[client+"ALLOW_GROUPS"] = allowGroups
 	e[client+"DOMAIN"] = e["NETBIRD_DOMAIN"]
 	if !validBase64Secret(e["NETBIRD_DATASTORE_ENC_KEY"], 32) {
@@ -224,6 +235,14 @@ func moduleNetbird(e map[string]string, _ string) error {
 	e["AUTH_AUTHORITY"] = e[binding+"OIDC_ISSUER_URL"]
 	e["NETBIRD_AUTH_AUTHORITY"] = e["AUTH_AUTHORITY"]
 	e["NETBIRD_AUTH_USER_ID_CLAIM"] = "sub"
+	// The management API validates JWTs whose aud is AUTH_AUDIENCE. Providers
+	// such as LLNG issue opaque access tokens, while the ID Token is always a
+	// signed JWT with aud = client id and carries the anchor sub plus the
+	// name/email claims NetBird stores at user creation. Both the Dashboard
+	// and SSO peer login therefore present the ID Token.
+	e["NETBIRD_TOKEN_SOURCE"] = "idToken"
+	e["NETBIRD_AUTH_PKCE_USE_ID_TOKEN"] = "true"
+	e["NETBIRD_AUTH_PKCE_REDIRECT_URL"] = cliRedirectURL
 	e["NETBIRD_AUTH_DEVICE_AUTH_USE_ID_TOKEN"] = "false"
 	e["NETBIRD_RELAY_ENDPOINT"] = "rels://" + e["NETBIRD_DOMAIN_PORT"] + "/relay"
 	e["AUTH_SUPPORTED_SCOPES"] = "openid profile email"

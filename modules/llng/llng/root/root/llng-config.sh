@@ -53,7 +53,7 @@ config_version=$( $lemonldap_ng_cli info | grep -oP 'Num\s+:\s+\K\d+' )
 
 cat /var/lib/lemonldap-ng/conf/lmConf-$config_version.json \
   | jq -f /opt/anas/authentication.jq \
-  | jq '.reloadUrls = {localhost: "http://127.0.0.1:8089/reload"} | del(.locationRules, .oidcRPMetaDataOptions, .oidcRPMetaDataExportedVars, .samlSPMetaDataXML, .samlSPMetaDataOptions, .samlSPMetaDataExportedAttributes, .samlSPMetaDataMacros, .applicationList."1apps", .applicationList."1sample", .applicationList."2administration", .applicationList."3documentation", .ldapExportedVars.anasRole) | .applicationList |= with_entries(select(.key | test("^[0-9]+anas-") | not))' \
+  | jq '.reloadUrls = {localhost: "http://127.0.0.1:8089/reload"} | del(.locationRules, .oidcRPMetaDataOptions, .oidcRPMetaDataExportedVars, .samlSPMetaDataXML, .samlSPMetaDataOptions, .samlSPMetaDataExportedAttributes, .samlSPMetaDataMacros, .oidcRPMetaDataMacros, .macros.anasRole, .applicationList."1apps", .applicationList."1sample", .applicationList."2administration", .applicationList."3documentation", .ldapExportedVars.anasRole) | .applicationList |= with_entries(select(.key | test("^[0-9]+anas-") | not))' \
   | jq --slurpfile apps /opt/anas/application-list.json --rawfile policies /opt/anas/account-policies.json '.applicationList += $apps[0] | .customPluginsParams.anasAccountPolicies = $policies' \
   | jq --arg domain "$LLNG_MANAGER_DOMAIN" --arg group "$SAMBA_DC_ADMIN_GROUP_NAME" '. + {locationRules: {($domain): {default: "inGroup(\"\($group)\")"}}}' \
   > /tmp/config_new.json
@@ -320,9 +320,12 @@ for app in $OIDC_RP_APPS; do
         if [ "$attr" = "anasRole" ]; then
           # OIDC-only workspaces must derive the reserved role independently
           # of SAML configuration, and must never re-export it from LDAP.
+          # A per-RP macro is evaluated when the claim is issued. A global
+          # macro would run before LLNG computes groups (setMacros precedes
+          # setGroups by default), so inGroup() would always yield 'user'.
           role_admin_group=${SAMBA_DC_ADMIN_GROUP_NAME//\\/\\\\}
           role_admin_group=${role_admin_group//\"/\\\"}
-          $lemonldap_ng_cli_addkey macros anasRole "inGroup(\"$role_admin_group\") ? 'admin' : 'user'"
+          $lemonldap_ng_cli_addkey oidcRPMetaDataMacros/$app anasRole "inGroup(\"$role_admin_group\") ? 'admin' : 'user'"
         elif [ "$attr" != "groups" ]; then
           $lemonldap_ng_cli_addkey ldapExportedVars "$attr" "$attr"
         fi

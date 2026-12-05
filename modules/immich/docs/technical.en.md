@@ -138,7 +138,7 @@ eight concurrent requests can revoke sessions, and replay across restart preserv
 Generic OIDC_LOGOUT registration is reused. API keys and shares remain valid after these logout paths.
 
 Directory admission loss negotiates `OIDC_CAEP_EVENTS=session-revoked` through existing registration.
-Runner checks Provider support, backchannel, and subject-wide semantics. Pinned Casdoor supports it; other combinations fail. The sender reuses LDAP sync, deletion transactions, and native
+Runner checks Provider support, backchannel, and subject-wide semantics. Pinned Casdoor and LLNG (from `2.23.4-r14`; on 2026-12-04 nans revoked the old session, API key and share within 9 seconds) support it; other combinations fail. The sender reuses LDAP sync, deletion transactions, and native
 durable tasks with the directory anchor and shared-PG detection time, even without an AccessToken.
 Trusted Admins-role loss persists notification in the native membership/group-update/delete transaction, even while admission remains allowed; the next native callback refreshes the role. Ordinary logout omits the policy member. The receiver validates signature, issuer/audience, sub_id,
 policy and event time with the original OIDC backchannel member. Only the selected

@@ -36,6 +36,19 @@ func TestCalculatePublishesForgejoOIDCAndLauncher(t *testing.T) {
 	if got := env[iamClientPrefix+"REDIRECT_URIS"]; got != "https://git.example.test:443/user/oauth2/anas/callback" {
 		t.Fatalf("redirect URI = %q", got)
 	}
+	for key, want := range map[string]string{
+		"OIDC_LOGOUT_URI":              "https://git.example.test:443/user/oauth2/anas/backchannel-logout",
+		"OIDC_LOGOUT_METHODS":          "backchannel",
+		"OIDC_LOGOUT_SESSION_REQUIRED": "true",
+	} {
+		if got := env[iamClientPrefix+key]; got != want {
+			t.Fatalf("%s = %q, want %q", key, got, want)
+		}
+	}
+	// The receiver is a server-to-server endpoint, never the browser logout page.
+	if strings.HasSuffix(env[iamClientPrefix+"OIDC_LOGOUT_URI"], "/user/logout") {
+		t.Fatal("the local logout page must not be registered as a back-channel endpoint")
+	}
 	if got := env[iamClientPrefix+"ALLOW_GROUPS"]; got != "APP_forgejo,APP_all,Admins" {
 		t.Fatalf("allow groups = %q", got)
 	}
@@ -623,5 +636,36 @@ func TestOIDCGroupTeamMapValidationAndPayload(t *testing.T) {
 	}
 	if calls != 1 {
 		t.Fatal("mapping was not sent")
+	}
+}
+
+func TestImageBuildsTheBackchannelReceiverFromPinnedSource(t *testing.T) {
+	dockerfile, err := os.ReadFile("../forgejo/Dockerfile")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"ARG FORGEJO_SOURCE_SHA256=d6b32ac77e71af0737f30613d985a0dc335b694b8b989d609a0cc88972f2fd4d",
+		`sha256sum -c -`,
+		"COPY oidclogout/ modules/oidclogout/",
+		"patch -p1 < /tmp/0001-oidc-backchannel-logout.patch",
+		"go test -mod=vendor -count=1 ./modules/oidclogout/",
+		"COPY --from=forgejo --chown=root:root /forgejo /app/gitea/gitea",
+	} {
+		if !strings.Contains(string(dockerfile), want) {
+			t.Fatalf("Dockerfile lacks %q", want)
+		}
+	}
+	patch, err := os.ReadFile("../forgejo/patches/0001-oidc-backchannel-logout.patch")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`routes.Post("/user/oauth2/{provider}/backchannel-logout", auth.AnasBackchannelLogout)`,
+		"oidclogout.LoginSession(source.Name, gothUser.IDToken)",
+	} {
+		if !strings.Contains(string(patch), want) {
+			t.Fatalf("patch lacks %q", want)
+		}
 	}
 }

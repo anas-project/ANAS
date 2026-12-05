@@ -148,7 +148,7 @@ Webhook。
 
 | ID | 要求 | 验证方式 |
 | --- | --- | --- |
-| `VIK-R-001` | `vikunja` 必须是固定 `2.4.0` 上游与固定镜像 revision 的 `app` Module；真实发布验收完成前保持 `developing`，不得使用 `latest` | 静态 |
+| `VIK-R-001` | `vikunja` 必须是固定 `2.8.0` 上游与固定镜像 revision 的 `app` Module；真实发布验收完成前保持 `developing`，不得使用 `latest` | 静态 |
 | `VIK-R-002` | Vikunja 只能通过 Traefik HTTPS 暴露，不得发布额外宿主端口；容器必须使用部署 DNS、信任内部 CA 且不得关闭 OIDC TLS 验证 | 静态 + 单元 |
 | `VIK-R-003` | 健康检查必须验证 HTTP 服务和数据库；Vikunja 业务进程必须以非 root 运行，初始化入口降权后不得保留额外权限 | 单元 |
 | `VIK-R-004` | Module 必须消费 `relational_database >=1.0.0 <2.0.0`，支持 `postgres` 与 `mariadb`、默认 PostgreSQL，并把 MariaDB binding 映射为上游 `mysql` | 单元 |

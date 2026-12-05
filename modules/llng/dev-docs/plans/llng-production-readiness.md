@@ -2,10 +2,12 @@
 doc_type: plan
 status: implementing
 created: 2026-10-23
-updated: 2026-12-02
+updated: 2026-12-05
 ---
 
 # LLNG 上线实施计划
+
+> **2026-12-05 用户决定重新启用 LLNG**（撤销 2026-12-04 的弃用），Module 状态恢复为 `developing`，本计划继续推进。依据是同日开源 IAM 调研：没有候选能零补丁满足要求，按源码补丁数 LLNG 最少。应用侧须遵守统一的 [IAM 退出与撤权契约](../../../../docs/architecture/iam-logout-revocation.md)。弃用期间的结论与证据仍有效。
 
 > 本轮范围（2026-11-02 用户确认）：应用侧 OIDC；IAM 保留并验证 SAML 提供能力，不新增应用侧 SAML 适配。应用/SP 的 SAML 接入及 SLO 后置，旧轮次的未执行记录仍保留。用户另已确认增加 Nextcloud 小型退出扩展，补齐一次性 state 与 IAM 故障时本地优先退出。当前各里程碑仍等待本轮实际验收收口。
 
@@ -511,13 +513,13 @@ d 候选 `20261102T172151Z-4b30d3a1` 首次启动在前置 Samba 健康检查失
 
 用户已确认全部现有 OIDC Consumer 首批覆盖以及高复杂度。当前集合为 user_portal、Nextcloud、Immich、Vikunja、MeshCentral、Forgejo、NetBird、oauth2_proxy、mail、bookkeeping；不因部分仍 developing 而悄然移出矩阵。逐组合验证稳定 anchor、准入、管理员角色、普通退出的会话隔离、目录撤权和实际旧凭据；Vikunja 只沿用既有的应用旧会话后台退出例外。
 
-- [ ] user_portal、Nextcloud：完成当前正式镜像与退出扩展的真实回归，保留首次新装失败。
+- [x] user_portal、Nextcloud：完成当前正式镜像与退出扩展的真实回归，保留首次新装失败；2026-12-05 在 r15 新装复验双向退出与目录撤权通过。
 - [ ] Immich：增加协商的 CAEP 策略事件，并验证中央会话结束后旧 key/share 的实际撤权、原截止时间重试及新凭据保留。
 - [ ] MeshCentral、Forgejo：补原生会话接收端及目录同步/权限收敛，不用前置登录页替代旧 Cookie 和已建立连接的断言。
 - [ ] NetBird：修正 anchor 的公开 API 投影，补真实角色与 Dashboard/peer/长期凭据的撤权边界，再移除拒绝注册守卫。
-- [ ] oauth2_proxy：补网关旧 Cookie 的可持久撤销与本地优先退出，验证受保护服务访问及未受影响会话。
-- [ ] mail、bookkeeping：在本轮 LLNG 基线上复验现有标准接收端、目录身份和真实会话，既有其他 Provider 结果不自动继承。
-- [ ] Vikunja：复验本轮准入、原生 RP 退出与明确记录的后台限制。
+- [x] oauth2_proxy：当前 Linux amd64 候选已在 LLNG 与实际 Adminer 组合验证旧 Cookie 持久撤销、本地优先退出、双向退出及未受影响会话。
+- [x] mail、bookkeeping：2026-12-05 在 LLNG `2.23.4-r15` 上复验双向退出、目录身份与移组/停用/删除撤权，全部通过（见下文 r15 小节）。
+- [x] Vikunja：`2.8.0-r1` 已在 nans 复验准入、原生 RP 退出与明确记录的后台限制（见 2026-12-03 升级验收）。
 
 CAEP 候选复用原生签名和既有 dirwatch 私有存储，新增最小接收对象引用及两项历史策略标志；没有新增服务或目录授权来源。需要该引用是因为 API key/分享可在中央会话与 refresh token 全部消失后继续存在。先持久保存通知，再推进版本；原截止时间不得因重试或重启移动。当前 Hook 回归通过，原生 Perl/真实 LLNG→Immich 链路仍在验证；源码单测输入增量18 SHA-256 `41ae468afff03e9847a7a581bdede816e5f18f28da043854b35fc4f39e1aef81` 与随后 Request 替身修正分开保留。它没有替换正在新装的正式候选源码，不据此宣称已交付 CAEP。
 
@@ -950,3 +952,191 @@ R-006 的签名断言、目录准入与角色保留前次固定制品的独立�
 R-001 的持久配置启动通过。原生 `anas stop` 后容器数为零，`anas start` 在 117.94 秒内启动同一活动部署和 19 个容器。工作区配置、凭据存储和 CA 逐字一致，LLNG 持久化的 OIDC 签名公钥保持一致且 JWKS 端点可用，数据库重启后仍有 497,024 行 Memories 数据。首次用 `apply --deployment` 启动活动部署被 CLI 按契约拒绝，随后使用文档指定的 `start` 复验。成功回执 `persistent-start2.json` 的 SHA-256 为 `40be5b90719752b6bb833510f17619ed1f704898611f4a47316a029faaa8aeae`。
 
 验收后原生停止 19 个任务容器，确认专属容器和卷均为零。删除本轮工作区及其中两个 Btrfs 子卷。任务专属 Docker 和 containerd 均已停止，没有剩余的验收单元或 BuildKit 进程。nans 的 `/srv/anas-release-test-nans-1113/archives/20261202-llng-fresh-2206/final.json` 记录 20 项回执和原始日志的路径与校验和，清单的 SHA-256 为 `3838896f2aec75e9f1e6aba13231d18f0abde4ffc56037e01068f8f75d7474cd`。
+
+### 2026-12-03 OAuth2 Proxy 与 Vikunja 接续验收
+
+在 nans 使用 LLNG `2.23.4-r13`、OAuth2 Proxy `7.15.3-r6` 和 PostgreSQL `18.4.0-r5` 验收 R-003、R-010 的实际 Adminer 准入与会话边界。首个网关部署中两个合成管理员均能访问实际 Adminer。检查容器挂载发现 Compose 引用了 Runner 未提供的 `ANAS_MODULE_DATA_PATH`，撤权存储因此落到测试主机的 `/logout`。停止该部署，根据上轮建目录时间、本轮合成 issuer 的文件归属及无进程使用的证据，清理了该测试目录和本轮文件。原始记录在 nans `private/oidc-matrix-1203a/` 的 `mount-defect.json`、`gateway-stop-clean.json` 和 `isolated-stray-removed.json`。
+
+改用 Runner 提供的 `DATA_PATH`，将撤权存储限定在工作区的 `data/oauth2_proxy/logout/`。在 nans 以空 Compose 环境验证缺少 `DATA_PATH` 会拒绝渲染。修复后的 Compose SHA-256 为 `ce39e8e52abd59b127f1f08fd57973c678196709a53af2b95e38aea0ec779250`，负例回执为 `mount-placeholder-rejected.json`。
+
+修复后空工作区的原生构建与 apply 成功，部署 `20261202T161545Z-38104b90` 的 10 个容器均属本任务。容器实际绑定工作区的 `data/oauth2_proxy/logout/`，测试主机的 `/logout` 未被重新创建。`gateway-fixed-deploy.json` 的 SHA-256 为 `436d20266c6e287b61db14ff5403e39a56b34132b6d440fa606961c94d3c9184`。
+
+- 两个管理员可访问实际 Adminer，匿名与已完成 LLNG 登录的普通用户被拒绝。网关发起退出后，LLNG 的原生确认页返回匹配 state，旧会话失效而另一管理员保留访问。移除目标管理员组后，旧会话在 4.634 秒内被拒，重新登录也无法取得访问。网关重启后两份被撤销的旧会话仍失效，另一名管理员仍能访问。9 项通过，`gateway-browser4.json` 的 SHA-256 为 `a6ae66d440c773dfb26492899c9d673b224a40227f194e4285a8259f2e71b3b6`。
+- IAM 主动退出结束目标网关会话。暂停本任务 LLNG 时，网关先结束本地会话，另一用户保留访问；恢复 IAM 后，原始退出流程回到正确回调并通过 state 验证。4 项通过，`gateway-outage.json` 的 SHA-256 为 `9bbe974610d1ce7582701c55d1b8e433b309ff00e81cb026a6a23bf38f0dc6bf`。
+- 首轮浏览器探针启动时路由未就绪，随后两轮依次修正了普通用户拒绝的判据，以及在真实 LLNG 页面提交原生退出确认。失败回执保留。成功轮均删除了合成账号，原生 stop 将专属容器与卷清为零，修复后工作区和两个 Btrfs 子卷已删除。
+
+网关的 16 项有限回执和原始日志摘要归档到 nans 的 `/srv/anas-release-test-nans-1113/archives/20261203-llng-gateway-1203b/final.json`，清单 SHA-256 为 `8ad3d4e1021d8c11be457c78bfa25f60bfe38ba8c9ba1258cc5d2ad6c59a38bc`。
+
+Vikunja `2.4.0-r5` 的原生 Linux amd64 构建、安装和前端退出补丁的两个 Vitest 用例均通过。复验制品 `sha256:943028745bf8241e3a2b30bdee36398c06f49994883a9999b42ec2cf9f951bdc` 使用部署 `20261202T165437Z-a091d54e`。第一次准入脚本缺少 PostgreSQL SCRAM 认证，后续使用容器内已有凭据进行实际查询。首轮浏览器退出也曾因菜单标签匹配过窄而中断。两轮失败回执保留。
+
+- R-010 准入子项通过。直接 `APP_vikunja`、`APP_all` 和 `Admins` 账号通过真实 OIDC 和 PostgreSQL JIT 建号，无应用组及禁用账号被拒。五个账号均已删除。`vikunja-admission2.json` 的 SHA-256 为 `74fcd5a58e1693dbd514e73eaad7f8c201c5e3c3c25589db59ff61da32a9ea4c`。
+- R-010 应用发起退出仍阻塞。正常退出时浏览器清除会话，提交 `id_token_hint` 和登记的回跳地址，LLNG 会话结束。IAM 暂停时浏览器也清除本地会话。两次退出接口均返回 200，退出前签发的应用访问令牌在两种场景下仍取得 HTTP 200。另一名用户始终保持自己的会话。既有例外只涵盖 IAM 后台主动撤销 Vikunja 应用会话。`vikunja-logout2.json` 的 SHA-256 为 `f97348d50335a84a08fc4f507390a199356f413dc765eda35848fbf5a670c0a4`。
+- 上游在 2.7.1 的发布说明中确认修复退出后访问令牌继续有效的问题，当前正式版为 2.8.0。升级需要重验前端退出补丁、数据库迁移、准入和两类退出，等待确定升级方案。[2.7.1 发布说明](https://vikunja.io/changelog/vikunja-2.7.1-was-released/) [2.8.0 正式版本](https://github.com/go-vikunja/vikunja/releases/tag/v2.8.0)
+
+两轮 Vikunja 测试工作区均已清理，专属容器、卷和验收单元为零，Docker 和 containerd 已停止。nans 的 `/srv/anas-release-test-nans-1113/archives/20261203-vikunja-oidc-1203c/final.json` 保存 15 项回执及原始日志摘要，清单 SHA-256 为 `df922bb37a0e8c695a6fe7a89e71c14cd192f7a04aacd2c7d3001cc46a7d1ab8`。R-010 整体保持未完成。
+
+### 2026-12-03 Vikunja 2.8.0 升级验收
+
+按用户确认把 Vikunja 从 `2.4.0-r5` 升级为 `2.8.0-r1`（上游 commit `6e788bf`，源码包 SHA-256 `120642eb6355871bedd1fe149af7e747c4686270d1cffb9d9c173c9b07c59217`）。上游 2.7.1 起在 HTTP 路径拒绝 session 已删除的用户 JWT，正是上节阻塞的原因。前端本地优先退出补丁按 2.8 的生成客户端重写，构建阶段运行补丁的三个用例及上游 OIDC 退出用例。2.5—2.8 每个版本都有前向数据库迁移，`data_breaking` 列出这五个版本。
+
+nans 使用同一 LLNG `2.23.4-r13`、PostgreSQL `18.4.0-r5` 与任务专属引擎，按旧版安装 → 写入数据 → 原地升级 → 读回 → 准入 → 两类退出的顺序执行。第三轮全部通过（366.34 秒）：
+
+- 升级：`2.4.0-r5` 新装后由真实目录账号经 OIDC 建立项目和任务；以新源码 `build`/`apply` 原地升级后，同一账号读回原项目与任务，迁移记录由 128 增至 163。
+- R-010 准入：直接 `APP_vikunja`、`APP_all`、`Admins` 通过，无应用组与禁用账号被拒。
+- R-010 应用发起退出：正常退出与 IAM 暂停两种情况下，浏览器都先清本地会话，`/api/v2/logout` 返回 200，退出前的访问令牌均返回 401；正常退出提交 `id_token_hint` 和登记回跳，LLNG 会话结束；另一用户会话始终保持。
+
+首轮在旧版部署后路由未就绪即打开页面而失败；第二轮通过升级与数据读回，但准入脚本被多套了一层缺少环境变量的隔离包装，未执行任何账号（返回 2）。两轮失败记录保留，均为测试夹具问题，产品未改。三轮都删除了测试账号，原生 stop 后专属容器与卷为零，工作区与 Btrfs 子卷已删除，任务 Docker 和 containerd 已停止。nans 的 `/srv/anas-release-test-nans-1113/archives/20261203-vikunja280-upgrade-1203d/final.json` 记录 52 项回执、驱动和日志的校验和，清单 SHA-256 为 `a13f3b2fc72dd286d12b2b2a2a07f107f5f9da7b1e013d373cfde2e79616b265`。
+
+本轮只覆盖 amd64 与 LLNG；Vikunja 仍无 IAM 后台退出接收端，既有例外不变。R-010 的其他 Consumer 仍未闭合。
+
+### 2026-12-03 Forgejo 原生后台退出验收
+
+Forgejo 升为 `17.0.1-r2`：改由官方源码包（SHA-256 `d6b32ac77e71af0737f30613d985a0dc335b694b8b989d609a0cc88972f2fd4d`）构建，补丁新增 `POST /user/oauth2/{provider}/backchannel-logout`，以标准库校验 Logout Token 并按 sid 结束对应会话；Hook 发布 `OIDC_LOGOUT_URI`、`OIDC_LOGOUT_METHODS=backchannel`、`OIDC_LOGOUT_SESSION_REQUIRED=true`。同时修正既有 Compose 缺陷：`actions_preflight` 与 `actions_controller` 各带一份同标签 build，新标签首次构建时两者并发导出，报 `image already exists`；改为仅 preflight 持有 build，controller 只引用镜像，与 LLNG dirwatch 相同，`check-shared-build` 的期望数相应改为 1。
+
+nans 以 LLNG `2.23.4-r13`、PostgreSQL `18.4.0-r5`、Samba、Traefik 与任务专属引擎新装，第四轮业务断言全部通过（168.02 秒，部署 `20261203T054128Z-83a9208c`，Forgejo 镜像 `sha256:68463c3afc81f495894a59aee2d3a16a54641a48269740cd10582f5d382326e6`）：
+
+- 同一目录账号在两个浏览器各建一个 LLNG 会话，另一账号一个会话，三者均登录 Forgejo。
+- 浏览器 A 在 LLNG 退出后，A 的 Forgejo 会话即失效（`/user/settings` 由 200 变为 303，约 0.004 秒），同账号的 B 会话与另一账号均保持 200。
+- Forgejo 日志不含 JWT 片段（`eyJ`）。
+
+前三轮未进入部署：第一、二轮 Actions controller 的 incus CLI 构建在构建容器内经 HTTP/2 下载 Go 模块时多次 `unexpected EOF`，而同一网络命名空间以 HTTP/1.1 下载正常；以 HTTP/1.1 预取 incus 依赖、校验记录和签名树头，追加进夹具的本地模块缓存（不覆盖既有文件），宿主断网复现确认保留 Go 默认校验时可离线构建。更正（2026-12-05）：该 `file://` 路径在 Docker 构建容器内不可见，第三、四轮 incus 阶段实际很可能经公网回退重试成功，而非命中本地缓存；后续改在任务网络命名空间内以 127.0.0.1 HTTP 提供缓存。第三轮暴露上述 Compose 竞争。第四轮清理阶段断言“stop 后卷为零”失败，留存的是 `forgejo_actions_state`，按 `technical.md` 该卷须跨重建保留，属驱动断言过严；已手工删除该测试卷与工作区。四轮均删除测试账号，专属容器与卷为零，任务 Docker 与 containerd 已停止。证据在 nans `/srv/anas-release-test-nans-1113/archives/20261203-forgejo-bcl-1203e/evidence.tgz`，SHA-256 `85907cf8c3a70422c5d053b862eb4a474ca2a21ffcb8a3680aa5daf48a1ed34a`。
+
+本轮只覆盖 amd64、LLNG 与后台退出；Forgejo 的目录同步与权限收敛、MeshCentral 仍未验收，上方清单项保持未完成。
+
+### 2026-12-04 NetBird 撤权缺口实测（测试专用放行）
+
+为把 NetBird 的拒绝理由从源码判断变成实测，nans 在隔离副本里仅对测试源码去掉 LLNG Hook 的 NetBird 拒绝（`if false && …`，标注 TEST-ONLY），产品源码未改。以 `0.76.1-r7`、LLNG `2.23.4-r13`、eturnal、PostgreSQL、Samba、Traefik 新装；三个上游镜像按 `.github/mirrors.json` 的 digest 从 Docker Hub 拉取后打本地标签。第三轮通过（370.82 秒，部署 `20261204T144321Z-600bfee3`）：
+
+- 登录：Dashboard 携带 LLNG ID Token（JWT，`aud=netbird`、issuer 一致、`sub` 为目录 anchor），首个 `APP_netbird` 用户成为 owner，用户 ID 即 anchor。无应用组用户停在 LLNG，未获得令牌。
+- 角色映射缺口：目录 `Admins` 成员登录后在 NetBird 中为 `user`、待审批、被阻止，API 返回 403；目录管理员不会成为 NetBird 管理员，需 owner 手工批准和提权。
+- 撤权缺口：owner 批准并提权一名应用组用户为 admin，其创建 PAT 与 setup key 后，目录停用该账号并移出 `APP_netbird`。之后新登录被 LLNG 拒绝，但已签发的 Dashboard ID Token（剩余约 3598 秒）与 PAT 访问 `/api/users/current`、`/api/users`、`/api/setup-keys` 均仍返回 200。
+- 原生封禁有效：owner 以 `PUT /api/users/{id}` 设 `is_blocked=true` 后，同一 ID Token 与 PAT 立即 403。方案 1/2 要自动化的正是这一原语。
+- 管理端日志不含 JWT 或 PAT 原文。
+
+前两轮失败于测试就绪判定：management 首次启动需在线下载约 28 MB 的 GeoLite2 库（nans 约 78 秒），期间 API 由 Traefik 返回 502，而驱动只检查了 Dashboard 首页。改为同时等待 `/api/users` 返回 401 后通过。这也说明产品缺少 management 健康检查，`apply` 完成时 API 可能尚不可用，且首启依赖外网下载；记录为观察，尚未修改。四个测试账号均删除，专属容器与卷为零，工作区已删除。证据 nans `/srv/anas-release-test-nans-1113/archives/20261204-netbird-gap-1204a/evidence.tgz`，SHA-256 `1cdeac29a8b17f33ef11bcdeac379eeaaa845a0553ff5f4101b02af89c536aec`。
+
+结论：LLNG-READY-R-003 的拒绝理由实测成立，NetBird 清单项保持未完成，等待用户选择补齐方案。本轮未测 SSO/setup-key peer 的持续连接。
+
+### 2026-12-04 Immich CAEP 目录撤权与 OIDC 角色缺陷修复
+
+首轮在 nans 实测时发现实际缺陷：OIDC 的 `anas_role` 对所有人都是 `user`。原实现用全局 `macros anasRole = inGroup("Admins")`，而 LLNG 默认先 setMacros 再 setGroups（`Portal/Main/Run.pm` 的 `groupsAndMacros`，未设 `groupsBeforeMacros`），全局宏求值时会话尚无组。Immich 因此以“首个注册账号必须是管理员”拒绝目录管理员（回调 400）。改为与 SAML 相同的按 RP 宏 `oidcRPMetaDataMacros/<client>/anasRole`，在签发 claim 时计算；重建注册同时删除旧全局 `macros.anasRole` 和全部 RP 宏。LLNG 镜像内容变化，升为 `2.23.4-r14`；`TestTrustedOIDCRoleAttributeLoop` 在 Linux Bash 5 上实际执行通过（macOS Bash 3 跳过）。
+
+以 r14 与 Immich `3.2.4-r2`（ML 关闭）、PostgreSQL、Samba、Traefik 新装，第六轮通过（288.89 秒，部署 `20261204T151259Z-c63e54e4`）：
+
+- 目录 `Admins` 成员首个登录成为 Immich 管理员。
+- 应用组用户登录后建立会话、API key 与相册分享链接，三者均 200；另一用户同样建立。
+- 目录把该用户移出 `APP_immich` 后 9.10 秒内，LLNG 发出 CAEP `session-revoked`，旧会话、API key、分享链接均 401；另一用户三项保持 200；该用户新登录停在 LLNG。
+- 重新加入应用组后可再登录并新建三项凭据；旧凭据仍 401；90 秒后新凭据仍 200，说明通知重试没有用原截止时间以外的时间撤销新授权。
+- Immich 日志不含 JWT。
+
+前五轮均为测试夹具或环境问题，以及上述缺陷：Valkey 镜像未在 nans（按 `.github/mirrors.json` digest 拉取并打标签，ML 镜像的本地副本 digest 一致后打标签）；autoLaunch 跳转中点击按钮超时（改为先等待 LLNG 表单）；邮件 claim 域名来自目录（只比对本地部分）；首个账号须为管理员（夹具增加 `Admins` 用户先登录，从而暴露角色缺陷）。回调响应曾把测试会话 accessToken 写入私有结果，归档前已脱敏并修正探针。三个测试账号已删除，专属容器与卷为零，工作区已删除。证据 nans `/srv/anas-release-test-nans-1113/archives/20261204-immich-caep-1204b/evidence.tgz`，SHA-256 `f07f0c6223b8ebc9bb16645b27d80fbda8b46b51ee536efe734b095a61216f4a`。
+
+本轮只覆盖 amd64 与 LLNG；ARM64、Immich 移动端与 WebSocket 断连未测，Immich 清单项因此暂不勾选。
+
+### 2026-12-04 MeshCentral 原生连接的退出与目录撤权
+
+以 LLNG `2.23.4-r14`、MeshCentral `1.2.4-r9`、PostgreSQL、Samba、Traefik 新装，第三轮通过（305.92 秒，部署 `20261204T153042Z-a94c342b`）。探针在已登录页面内直接建立原生 `control.ashx` 与成对 `meshrelay.ashx` 连接，不用前置登录页代替：
+
+- 同一用户两个 LLNG 会话（a1、a2）与另一用户 b 各自建立控制和中继连接并实际传输数据，账号 ID 为 `user//~oidc:<anchor>`，均非站点管理员。
+- 在 a1 的浏览器 LLNG 退出后，a1 原 Cookie 不能再认证控制连接；a2 与 b 的已建立连接保持。
+- 目录把该用户移出 `APP_meshcentral` 后 6.02 秒内，a2 的已建立控制与中继连接被服务端关闭；旧 Cookie 和旧控制令牌重放均被拒；b 的连接保持；该用户重新登录无法认证控制连接。
+- 重新加入应用组后可登录并建立连接，90 秒后连接仍在，未被通知重试误撤。
+- MeshCentral 日志不含 JWT。
+
+前两轮为驱动问题：首页返回 302 跳转登录而就绪判定要求 200；重新准入后页面仍在跳转即执行脚本。另把“撤权后无法登录”从只看浏览器落点改为实际尝试控制连接认证。两个测试账号已删除，专属容器与卷为零，工作区已删除，任务 Docker 与 containerd 已停止。证据 nans `/srv/anas-release-test-nans-1113/archives/20261204-meshcentral-1204c/evidence.tgz`，SHA-256 `5668faccf43cb9f594c72819a2ad2866bd48251d98256baf89a5caf9533cbe72`。
+
+未覆盖：应用内 `/logout` 发起的退出（既有 finance 脚本覆盖过该方向）、真实 Agent 设备中继、ARM64。Forgejo 的目录同步与权限收敛仍未验收，因此 MeshCentral/Forgejo 合并的清单项保持未完成。
+
+### 2026-12-05 r15 契约对齐与 OIDC Consumer 矩阵
+
+按 [IAM 退出与撤权契约](../../../../docs/architecture/iam-logout-revocation.md) 修正 Provider 侧缺口，LLNG 镜像内容变化，升为 `2.23.4-r15`：
+
+- 注册：OIDC Client 的 `sub` 只能映射到 `anasIdentityAnchor`；`SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE` 不是该属性、或 `sub` 指向其他来源时渲染即拒绝。只有显式 `OIDC_LOGOUT_SESSION_REQUIRED=false` 且映射 `sub:anasIdentityAnchor:1` 的 Client 才注册为 CAEP 策略接收端（原为“非 true 即视为 false”）。
+- 普通退出：凡发布 `OIDC_LOGOUT_URI` 的 Client 一律 `LogoutSessionRequired=1`，Logout Token 总带 `sid`；bookkeeping 原先因未声明而收不到 `sid`。
+- 发码与刷新复核准入：新增 `oidcGotTokenRequest` 钩子，在授权码兑换与 refresh 前按 anchor 重查目录启用状态与 RP 规则；不准入则删除该授权码/刷新令牌并返回 `invalid_grant`，目录不可用返回 503 且保留令牌。
+- 策略撤权：`event_timestamp` 改为原截止时间向上取整的整数秒，重试不变；dirwatch 在待办计划持久化后即推进游标，失败条目按 5 秒起翻倍、上限 300 秒退避重试，`health.json` 增加 `oldest_pending` 与 `last_error`。
+- 单元：`go test ./...`（hook）与镜像内 `prove`（`oidc.t`、`watch.t`、`policy.t` 等）通过。
+
+未改、记录为偏差：`sid` 按“SSO 会话 × RP”计算（上游 `getSidFromSession`），并非每次授权一个，改为逐次授权需上游补丁；普通退出由上游一次性发送，不进 dirwatch 重试队列；策略事件只发给经 LLNG 实际授权过的应用。（三项均已在 r16 关闭，见下节。）
+
+nans 隔离环境（`/srv/anas-release-test-nans-1113`，任务专属引擎）新装验收，镜像标签 `ghcr.io/anas-project/anas-llng:2.23.4-r15`，各工作区各自构建同一源码：
+
+| 组 / 轮次 | 部署 | LLNG 镜像 ID | 结果 |
+| --- | --- | --- | --- |
+| base-r1 | `20261204T192346Z-6e0aca8a` | `sha256:691ce4117fda1a4cfdcbb29640a2424d8f7602b86e3cfcb2b3f21560c0945fb8` | 注册断言通过；镜像内 prove 因 macOS 打包带入 `._*.t` 失败，删除后在 g1 通过 |
+| g1-r1（user_portal、oauth2_proxy+Adminer、MeshCentral、Immich） | `20261204T192827Z-83f62078` | `sha256:a8baaf6abec9df50a0615be1f92c1e6596e3ee04b39037f79f063255abf22813` | prove 通过；前三者全部通过；Immich 因探针未等待 SPA 跳转失败 |
+| immich-r1 | `20261204T194047Z-92bcff6f` | `sha256:225f896b117736be4ff3905a13c49b4e33d2118760485f3e3bee33bb5b7840ec` | 18 项全部通过（315.84 秒） |
+| g2-r1（Nextcloud、Forgejo、Vikunja） | `20261204T194613Z-602c5fe5` | `sha256:3318c855634602b4538db4ca74dda2e57d0b7dc98eb72f6deb26d28a7e274648` | 全部通过（781.23 秒），含下列已接受限制 |
+| g3-r1 | — | — | 构建前失败：mail 要求 samba_dc 显式开启邮件目录资源，驱动未配置 |
+| g3-r2（mail、bookkeeping，附 user_portal） | `20261204T200151Z-de105b91` | `sha256:c405e5956d33d4f22ff4a7e5aac1c6e96bdc1cfd230e029856ce842a7b1ecaaf` | 全部通过（601.35 秒）；新工作区无旧邮件数据，`mail_initial_snapshot_id` 用占位引用，未启用 service API 与原生收信 |
+
+每个应用的断言：同一用户两个 LLNG 会话加另一用户；IAM 退出只结束对应 `sid` 的应用会话；应用发起退出结束应用会话与 IAM 会话；目录移出应用组、停用、删除后旧会话失效且新登录被拒，另一用户保持；重新加入后可登录，60 秒后新会话未被通知重试误撤；最后读取 dirwatch 健康状态。
+
+- 注册：每个后台退出 RP 实测 `LogoutSessionRequired=1`；Immich、MeshCentral、oauth2_proxy 注册为策略接收端；`sub` 映射为空或 anchor。
+- 撤权耗时：Immich 移组 6.05 秒、停用 4.02 秒、删除 8.05 秒；Nextcloud 6–8 秒；bookkeeping 2–6 秒；mail 0.1 秒内（自身目录访问检查先于 LLNG 通知生效）；其余均在 150 秒轮询窗口内。dirwatch `pending=0`、`last_error=null`。
+- user_portal 无应用组门槛，移组项不适用（会话保持）；停用、删除通过。
+- Forgejo 应用内 `/user/logout` 只清本地会话、不发起 IAM 退出（模块文档已写明未接 RP-Initiated Logout，LOGOUT-R-021 仍未关闭），实测 IAM 会话保持；IAM 退出、停用、删除、移组均通过。
+- Vikunja 无后台接收端（用户已接受的限制）：IAM 退出、停用、删除、移组后旧会话仍在，新登录被拒；健康状态 `limited_clients=["vikunja"]`。
+- Gopeed：阻塞，未执行。其 Hook 要求真实 anasd/hostd service API 与以 anchor 为键的 `gopeed.users`，模块文档规定只在 ln KVM 实验 VM 测试，本任务禁止使用 ln。
+- NetBird：LLNG Hook 继续拒绝注册，结论见 2026-12-04 实测，本轮不变。
+
+应用侧观察（本轮未改）：Immich 无条件注册 CAEP，不检查绑定是否支持（对 LLNG/Casdoor 无害）；Nextcloud、Forgejo、mail、user_portal 未协商 CAEP，策略撤权只经受影响 SSO 会话的按 `sid` 退出到达，因此应用密码、PAT 等长期凭据不会被撤销；Forgejo 目录同步与管理员角色撤销、各应用的管理员组移除本轮未测。
+
+结论：LLNG-READY-R-003 在 user_portal、oauth2_proxy、MeshCentral、Immich、Nextcloud、Forgejo、mail、bookkeeping 上通过（Vikunja 按限制记录、Gopeed 阻塞）；LLNG-READY-R-010 仍未完成：Gopeed 阻塞，NetBird 拒绝，管理员角色撤销、ARM64 与应用侧 SAML 未测。按 LLNG 组合：LOGOUT-R-015/016（Nextcloud OIDC）、R-019/020（MeshCentral，本轮未重测中继）、R-022（Forgejo IAM→Module）、R-027/028（oauth2_proxy）本轮通过；R-023 通过、R-024 按不支持记录（Vikunja）；R-021（Forgejo Module→IAM）未实现；R-017/018（SAML）与 R-025/026（NetBird）未执行。所有测试账号已删除，专属容器、卷与工作区为零。g3-r1 遗留的空工作区（两个 btrfs 子卷）已手工删除；任务 Docker、containerd 与两个 Go 模块代理已停止。证据 nans `/srv/anas-release-test-nans-1113/archives/20261205-llng-matrix-1205e/evidence.tgz`（不含私有配置与源码），SHA-256 `c5ae3a012372548be60e05464c8ab026185f34220c4f048a1d8bf5d7bae61572`。
+
+### 2026-12-05 r16 逐次授权 sid 与普通退出重试
+
+关闭 r15 记录的三项偏差（契约 §5.1、§5.4、§5.5），镜像升为 `2.23.4-r16`。第三项按用户 2026-12-05 的决定（只登记登录过的用户，不保存目录副本）实现，契约 §5.5 同步写入不保存用户目录的 Provider 的例外。
+
+补丁与改动（相对 r15 源码，`+新增/−删除` 行）：
+
+| 文件 | 行数 | 内容 |
+| --- | --- | --- |
+| `llng/patches/0001-oidc-authorization-sid.patch`（新增，上游 Issuer `OpenIDConnect.pm`） | +43/−7 | 授权码兑换生成随机 `sid` 写入 ID Token 与刷新令牌，刷新沿用；会话按授权写 `_anasOidcSid_<sid>`；IAM 退出先写 `_anasLogoutStarted`，此后该会话的授权码兑换返回 `invalid_grant`；退出按记录逐个授权发送，失败触发 `anasBackChannelLogoutFailed`；`id_token_hint` 接受记录中的 `sid` |
+| `llng/Dockerfile` | +6/−1 | 构建时 `patch -p1 --forward` 应用补丁，失败即中止，随后卸载 `patch` |
+| `llng/AnasOIDC.pm` | +35/−8 | 失败钩子写入退出待办；门户后台退出请求超时 10 秒；用户授权任一应用时登记为所有协商 CAEP 应用的策略接收对象（记录当时准入状态），被请求的 CAEP 应用仍要求准入 |
+| `llng/PolicyRecipients.pm` | +29/−0 | `logout-outbox/` 写入（0600、fsync）与读取校验 |
+| `llng/DirectoryWatch.pm` | +13/−0 | 每轮把待办并入 `pending.json` 后删除，沿用退避与健康字段 |
+| `llng/DirectoryRevoke.pm` | +18/−7 | 目录撤权按记录的每个 `sid` 通知，只删除已通知的记录 |
+| `llng/tests/sid.t`（新增）、`revoke.t`、`watch.t`、`oidc.t` | +48、+15、+32、+23/−3 | 补丁后的 Issuer、逐 sid 撤权、待办接收与退避、CAEP 全量登记 |
+
+镜像内 `prove`：8 个文件 177 项通过（r16u）。
+
+nans 隔离环境实测（同一源码，各轮各自构建；契约检查用专用用户，只属于 A、B 两个应用组）：
+
+| 组 / 轮次 | 部署 | LLNG 镜像 ID | 结果 |
+| --- | --- | --- | --- |
+| g1-r16j（user_portal、oauth2_proxy+Adminer、MeshCentral、Immich） | `20261205T003124Z-90e5102a` | `sha256:7d44cb1bdbd2a24e21657650f6b71f649ed6b1f4a3e38c7bee4b0857b1f74927` | 原有矩阵 68 项全部通过；契约检查 1、2 通过；检查 3 因探针在 dirwatch 首次投递前读取健康状态而失败（探针缺陷，已改为轮询） |
+| g1-r16s（Immich 矩阵 + 契约，A=MeshCentral，B=Immich） | `20261205T024230Z-7c5572ec` | `sha256:6b3704a41b872be0c34c631129f949f9528cae2de03523c0d129f815b0e29aaa` | 18 项矩阵与 4 项契约检查全部通过 |
+| g1-r16u（最终源码，完整 g1 矩阵） | `20261205T040218Z-dd5d5681` | `sha256:bc78be896855a363c8b261a057cf1078838165dba92c14c042bff9044dd38061` | prove 177 项、原有矩阵 68 项与契约检查 1–4 通过；检查 5 因探针把记录中的字符串 `"1"` 按数字严格比较而失败（登记本身已成功，见下行） |
+| g1-r16v（最终源码，Immich 矩阵 + 契约） | `20261205T042242Z-7fad9294` | `sha256:300ecf51cde384f835ee7ae34e35eacc9b9628244ebbde6d617de1e7583d6698` | 18 项矩阵与 5 项契约检查全部通过 |
+| g2-r16a（Nextcloud、Forgejo、Vikunja；A=Nextcloud，B=Forgejo） | `20261205T030118Z-1a389de3` | `sha256:cfb1c777126f9d7b2c64aaa265f87545c8b257acb7eefdc681c31491cf36bd32` | 原有矩阵 51 项与 4 项契约检查全部通过（Vikunja 仍按无后台接收端限制记录） |
+
+契约检查（g1-r16s）：
+
+- `contract_login_two_apps_one_iam_session`：同一 IAM 会话登录 A、B，通过。
+- `contract_app_revocation_keeps_other_app`：只把用户移出 A 的应用组，A 会话 8.09 秒内结束，B 会话与 IAM 会话保持。
+- `contract_old_retry_spares_new_authorization`：A 暂停（`docker pause`）期间移出 A 组产生重试，随即重新加入，保持暂停约 6 分钟让退避达到 300 秒上限；恢复后在同一 IAM 会话内只清 A 的 Cookie 重新授权，0.40 秒登录成功，此时仍有 2 项旧重试待投递；230.33 秒后投递完毕，新授权与 B 均保持。
+- `contract_logout_retry_after_receiver_outage`：A 暂停时执行 IAM 退出，B 在 0.02 秒内结束，失败的 A 退出进入待办（pending=1）；A 恢复 24.23 秒后 A 会话结束；另一 IAM 会话中的 A 会话保持；最终 `pending=0`。
+
+- `contract_policy_reaches_caep_app_without_grant`（r16v，§5.5）：另一用户只登录 user_portal，即被登记为 Immich、MeshCentral、oauth2-proxy 的策略接收对象；随后移出 MeshCentral 应用组，该用户从未经 LLNG 登录 MeshCentral，MeshCentral 仍在 8 秒内记录了针对其锚点的策略截止时间，`pending=0`。
+
+g2 三个应用都不是 CAEP 接收端，第三项改动在 g2 不生效，g2-r16a 结果沿用。
+
+g2-r16a（A=Nextcloud，B=Forgejo）：检查 1 中 A 6.26 秒结束、B 与 IAM 会话保持；检查 2 新授权 5.95 秒建立时仍有 1 项旧重试待投递，246.11 秒后投递完毕，新授权与 B 保持；检查 3 中 B 0.06 秒结束、失败退出入待办，Nextcloud 恢复后 0.05 秒自行结束 A 会话（其会话校验依赖已删除的 IAM 会话），探针结束时该重试仍待投递（`pending=1`）。因此重试到达后结束会话由 g1 的 MeshCentral 证明，Nextcloud 未单独证明。
+
+本轮发现并修复：r16 首版中，IAM 退出逐个发送期间 Immich 页面自动重新登录，在已通知 Immich 之后又兑换出新授权，IAM 会话删除后该 Immich 会话残留（r16i，Traefik 记录 00:20:33 Immich 已收到 200，00:20:34 新会话产生）。补丁改为退出开始即拒绝该会话的授权码兑换，r16j 起 LLNG 日志出现 `User session is being logged out`，B 均及时结束。另把 `sid` 记录从单个 JSON 字段改为每次授权一个字段，避免并发兑换互相覆盖。
+
+探针调整（不涉及产品）：接收端停机由断开 Traefik 网络改为 `docker pause`（长时间断网后重连，Traefik 5 分钟内仍无法转发，r16q）；重新授权前关闭旧应用页并断言旧会话不再出示；检查 2 断言新授权建立时旧重试仍待投递，确保检查的是“旧重试晚于新授权到达”。r16b–r16i、r16k–r16r 为排查轮次，结论已并入上文。
+
+观察（本轮未改）：
+
+- 重新加入应用组不触发 dirwatch 的相关事件，存活 SSO 会话的组属性要到下次周期对账（移出后 ≤300 秒）才刷新；MeshCentral 依赖 `groups` 声明，在此之前拒绝该用户重新登录（回调成功后重定向回 `/auth-oidc` 并返回 500）。属于重新准入延迟，不影响撤权。
+- MeshCentral 每次登录在 LLNG 留下两次授权码兑换，只持有其中一个 `sid`；多出的授权在退出时同样被通知，无害。
+- 访问令牌 JWT 与 UserInfo 中的 `sid` 仍为上游派生值，契约不使用。
+- 补丁前已存在的 SSO 会话没有逐次授权记录，仍按派生 `sid` 通知一次。
+
+结论：LLNG-READY-R-003 在 r16 下维持 r15 的通过范围，并新增逐次授权 `sid`、退出期间拒绝新授权、普通退出重试与无授权 CAEP 应用的策略投递实测通过；LLNG-READY-R-010 仍未完成（Gopeed 阻塞、NetBird 拒绝、管理员角色撤销、ARM64 与应用侧 SAML 未测）。按契约 §5.5 例外，从未经 LLNG 授权过任何应用、只持有更早其他 IAM 签发应用凭据的用户不在策略投递范围内。
+
+清理：所有测试账号已删除，每轮专属容器、卷、btrfs 子卷与工作区为零（保留用于排查的 r16i、r16m、r16o–r16r、r16t、r16u 栈已逐一删除）；任务 Docker、containerd 与两个 Go 模块代理已停止；nans `/tmp` 下本任务的检查脚本已删除。证据 nans `/srv/anas-release-test-nans-1113/archives/20261205-llng-r16/evidence.tgz`（驱动、探针、各轮结果、日志与 sid 哈希快照，不含私有配置与源码），SHA-256 `0cc80f52021d5e1d55e8fa15deb6e3e5c8b56a63c9f1799d675465182341dd3f`。
+

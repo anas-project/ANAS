@@ -45,7 +45,7 @@ Casdoor r10 已统一取 anchor，其他 Provider 的签发侧仍待整改与验
 
 | Module | 是否可用 OIDC 登录 | 当前认证路径 | 结论 | 匹配键 |
 | --- | --- | --- | --- | --- |
-| `netbird` | 是 | 直接消费 IAM/OIDC | 已实现 OIDC；Casdoor/LLNG anchor-sub 组合拒绝当前投影 | OIDC `sub`（`AuthUserIDClaim` 可配置）；随 Provider 而稳定 |
+| `netbird` | 是 | 直接消费 IAM/OIDC（Dashboard 与 SSO peer 登录均使用 ID Token） | 已实现 OIDC；r7 复核普通用户 URL 无 anchor 投影，但缺目录管理员角色映射与 Dashboard 令牌/peer/PAT 撤权，LLNG 仍拒绝注册（`LLNG-READY-R-003`），Casdoor/Authelia 仍按旧投影理由拒绝 | OIDC `sub` = `anasIdentityAnchor`（必需属性） |
 | `oauth2_proxy` | 是 | 直接消费 IAM/OIDC，并为 ForwardAuth consumer 提供门禁 | 已实现 | 无持久键；透传 `sub`，控制台取 `sha256(issuer‖sub)` |
 | `ddns_updater` | 间接 | 经 `oauth2_proxy` + Traefik ForwardAuth | 已实现 | 无持久键；跟随网关 |
 | `nextcloud` | 是 | 官方 `user_oidc 8.11.0`；LDAPS provision 用户/组；SAML 已移除 | developing；Casdoor 真实改名、原文件与 OIDC Cookie 撤权通过，其他 Provider、客户端和完整发布生命周期待验收 | 身份锚点同时作为 LDAP UUID 和新账号 UID；OIDC 按 `sub` 直接匹配 |
@@ -72,10 +72,10 @@ Casdoor r10 已统一取 anchor，其他 Provider 的签发侧仍待整改与验
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Nextcloud `user_oidc 8.11.0` | RP logout + `/index.php/apps/user_oidc/backchannel-logout/anas` | RP-Initiated Logout | `sid` back-channel | 单个 OIDC session；同用户多 session/client 属安全矩阵必测项 | RP logout 需要；back-channel 不需要 | IAM 不可用时本地 session 必须先失效；Provider 不通知时标受限 | Authentik 浏览器/管理员删 session 已有 E2E；LLNG 浏览器已有 E2E；Casdoor Provider 已通过真实标准 Consumer 的用户/管理员 exact-`sid`、多会话隔离和重放矩阵，r11 真实 Nextcloud 改名/组撤权旧 Cookie 通过；完整统一浏览器矩阵仍待复验 |
 | MeshCentral `1.2.4` | discovery/provider RP logout + post-logout URI | 上游支持 | 无标准 receiver | 应用 Cookie/session | 必须 | 本地 session 先失效；IAM 不可用不得卡住本地退出 | 统一 Playwright 矩阵已实现；`state`、中央 session 结果未在当前主机 fixture 验收，故为“上游支持、待接入” |
-| Forgejo `15.0.7` | `/user/logout` | 仅清应用 session | 无标准 receiver | Forgejo database session | 否 | 本地 session 清除；不声明 IAM session 同步失效 | Hook/容器 helper 单元测试与固定版本文档审查已完成；真实浏览器 E2E 待验收 |
+| Forgejo `17.0.1`（ANAS 源码补丁） | `/user/logout`；`/user/oauth2/anas/backchannel-logout` | 仅清应用 session（未接 RP-Initiated Logout） | `sid` back-channel（上游无 receiver，镜像以固定源码补丁提供；`OIDC_LOGOUT_SESSION_REQUIRED=true`） | 登录时绑定 `sid` 的单个 Forgejo database session；仅 `sub` 时为该账号全部 Web session；PAT、SSH/GPG/部署密钥、OAuth grant 不撤销 | 应用退出需要；back-channel 不需要 | 本地 session 清除；取不到 IAM 密钥返回 503 且不删会话；无效/重放 token 400 | 候选：Hook、验证/匹配单元测试与 Forgejo 包内 DB 测试通过；真实 LLNG 旧 Cookie、事件流与多会话隔离 E2E 待验收 |
 | Immich `3.2.4` | discovery RP logout + `/api/oauth/backchannel-logout` | 原生路径与服务端断连，本机通过 | Authentik r15；标准 logout + 协商的 CAEP policy session-revoked | 普通退出为 session；策略事件撤旧 grant 的 session/key/share/WS | RP logout 需要 | 原事件时间重试保留新凭据；旧回调与凭据竞态拒绝 | developing；本机通过，真实 IAM/目录链/移动端待验收 |
-| Vikunja `2.4.0` | discovery `end_session_endpoint` + `id_token_hint` + post-logout URI | 上游支持 | 无标准 receiver | Vikunja server-side session | 必须 | 上游先删除本地 session；组装 Provider 登出 URL 失败不阻断本地退出 | Hook/容器入口单元测试与上游固定版本源码审查已完成；真实浏览器 E2E 待验收 |
-| NetBird Dashboard `2.90.9` | discovery `end_session_endpoint` + post-logout URI | 上游支持 | 无标准 receiver | Dashboard 本地认证状态 | 必须 | 本地状态先失效；无通知不声明 IAM→Module | 统一 Playwright 矩阵已实现；`state`、中央 session 结果未在当前主机 fixture 验收，故为“上游支持、待接入” |
+| Vikunja `2.8.0` | discovery `end_session_endpoint` + `id_token_hint` + post-logout URI | 上游支持 | 无标准 receiver | Vikunja server-side session | 必须 | 上游先删除本地 session；组装 Provider 登出 URL 失败不阻断本地退出 | Hook/容器入口单元测试与上游固定版本源码审查已完成；真实浏览器 E2E 待验收 |
+| NetBird Dashboard `2.90.9` | discovery `end_session_endpoint` + post-logout URI | 上游支持 | 无标准 receiver；management 只校验 ID Token 有效期，目录撤权后 Dashboard 最迟在 ID Token 过期时失效，SSO peer 最迟在 peer 登录有效期（默认 24 小时）后失效，setup-key peer 与 PAT 不失效 | Dashboard 本地认证状态 | 必须 | 本地状态先失效；无通知不声明 IAM→Module | 统一 Playwright 矩阵已实现；`state`、中央 session 结果未在当前主机 fixture 验收，故为“上游支持、待接入” |
 | oauth2-proxy `7.15.3` | `/oauth2/sign_out` | 仅清网关 Cookie | 无 | oauth2-proxy Cookie；不含 IAM/后端 session | 否 | IAM 停止仍清 Cookie，受保护服务重新认证 | 不发布 `OIDC_LOGOUT_*`，不配置 `backend-logout-url`；IAM 不可用 Playwright case 已实现待隔离 fixture |
 
 Provider 固定为 Authentik `2026.5.6`、LLNG `2.23.4`、Casdoor `3.143.0`。SAML HTTP-POST 与 Redirect 都是浏览器 binding，不能由 `post` 字面值推断为后台撤销。Casdoor 只登记显式 OIDC back-channel URI，并在声明消失/协议切换时清理旧值；用户/管理员 exact-`sid` 通知已通过真实标准 Consumer E2E。固定版本没有 SAML SLO 消费路径，因此不发布 SLO。

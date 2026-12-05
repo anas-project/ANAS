@@ -114,6 +114,9 @@ func TestMeshcentralPublishesOIDCRegistration(t *testing.T) {
 		"ANAS_IAM_CLIENT__MESHCENTRAL__REDIRECT_URIS":               "https://meshcentral.nas.test:9000/auth-oidc-callback",
 		"MESHCENTRAL_DOMAIN_FULL":                                   "https://meshcentral.nas.test:9000",
 	}
+	if attrs := "," + env[meshcentralIAMClientPrefix+"ATTRIBUTES"] + ","; !strings.Contains(attrs, ",sub:anasIdentityAnchor:1,") {
+		t.Errorf("MeshCentral must declare the directory anchor as sub: %s", attrs)
+	}
 	for key, want := range checks {
 		if got := env[key]; got != want {
 			t.Errorf("%s = %q, want %q", key, got, want)

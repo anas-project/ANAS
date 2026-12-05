@@ -3,7 +3,7 @@ use warnings;
 use Test::More;
 use Lemonldap::NG::Portal::Plugins::AnasOIDC;
 use Lemonldap::NG::Portal::Main;
-use Lemonldap::NG::Portal::Main::Constants qw(PE_OK PE_ERROR PE_RENEWSESSION PE_REDIRECT);
+use Lemonldap::NG::Portal::Main::Constants qw(PE_OK PE_ERROR PE_RENEWSESSION PE_REDIRECT PE_SENDRESPONSE);
 
 { package TestIssuer;
   sub getRP { $_[1] eq 'unknown' ? undef : $_[1] }
@@ -109,5 +109,88 @@ for my $wrong ('state', 'session', 'subject') {
         my $bad = Lemonldap::NG::Portal::Plugins::AnasOIDC->new;
         ok(!$bad->init, 'missing or malformed policy projection fails closed');
     }
+}
+{
+    # Code exchange and refresh re-check the directory (contract section 5.6).
+    package TokenSession; sub data { $_[0]->{data} } sub remove { $_[0]->{removed} = 1 }
+    package TokenIssuer;
+    sub getAuthorizationCode { $_[0]->{codes}->{$_[1]} }
+    sub getRefreshToken { $_[0]->{refresh}->{$_[1]} }
+    sub sendOIDCError { "error:$_[2]:$_[3]" }
+    package TokenPortal;
+    sub getApacheSession { $_[0]->{sessions}->{$_[1]} }
+    sub conf { $_[0]->{conf} }
+    sub buildRule { my $rule = $_[1]; sub { $_[1]->{hGroups}->{$rule} } }
+    package TokenDirectory;
+    sub profile { die "directory unavailable\n" if $_[0]->{down}; $_[0]->{profiles}->{$_[1]} }
+    sub enabled { $_[1] && $_[1]->{enabled} }
+    package TokenRequest;
+    sub param { $_[0]->{params}->{$_[1]} }
+    sub data { $_[0]->{data} ||= {} }
+    sub response { $_[0]->{response} = $_[1] if @_ > 1; $_[0]->{response} }
+    package main;
+    no warnings qw(redefine once);
+    local *Lemonldap::NG::Portal::Plugins::AnasOIDC::logger = sub { bless {}, 'TokenLogger' };
+    { package TokenLogger; sub warn {} }
+    my $anchor = '11111111-2222-4333-8444-555555555555';
+    my $session = bless {data => {anasIdentityAnchor => $anchor}}, 'TokenSession';
+    my $directory = bless {profiles => {$anchor => {enabled => 1, hGroups => {APP_x => {}}}}}, 'TokenDirectory';
+    my $token_conf = {oidcRPMetaDataOptions => {x => {oidcRPMetaDataOptionsRule => 'APP_x'}}};
+    my $portal = bless {sessions => {sso => $session}, conf => $token_conf}, 'TokenPortal';
+    my $issuer = bless {}, 'TokenIssuer';
+    my $plugin = Lemonldap::NG::Portal::Plugins::AnasOIDC->new(
+        conf => $token_conf, oidc => $issuer, directory => $directory, p => $portal);
+    local *Lemonldap::NG::Portal::Plugins::AnasOIDC::conf = sub { $token_conf };
+    my $fresh = sub {
+        $issuer->{codes} = {c => bless {data => {user_session_id => 'sso'}}, 'TokenSession'};
+        $issuer->{refresh} = {online => bless({data => {user_session_id => 'sso'}}, 'TokenSession'),
+            offline => bless({data => {anasIdentityAnchor => $anchor}}, 'TokenSession')};
+    };
+    my $call = sub {
+        my ($grant, %params) = @_;
+        my $req = bless {params => \%params}, 'TokenRequest';
+        return ($plugin->checkTokenRequest($req, 'x', $grant), $req->{response});
+    };
+    $fresh->();
+    is(($call->('authorization_code', code => 'c'))[0], PE_OK, 'admitted user exchanges code');
+    is(($call->('refresh_token', refresh_token => 'online'))[0], PE_OK, 'admitted user refreshes online grant');
+    is(($call->('refresh_token', refresh_token => 'offline'))[0], PE_OK, 'admitted user refreshes offline grant');
+    is(($call->('refresh_token', refresh_token => 'unknown'))[0], PE_OK, 'unknown token left to native error');
+    is(($call->('client_credentials'))[0], PE_OK, 'other grants untouched');
+    $directory->{profiles}->{$anchor}->{hGroups} = {};
+    my ($status, $response) = $call->('authorization_code', code => 'c');
+    is_deeply([$status, $response], [PE_SENDRESPONSE, 'error:invalid_grant:400'], 'removed app group cannot exchange code');
+    ok($issuer->{codes}->{c}->{removed}, 'refused code is removed');
+    ($status, $response) = $call->('refresh_token', refresh_token => 'online');
+    is_deeply([$status, $response], [PE_SENDRESPONSE, 'error:invalid_grant:400'], 'removed app group cannot refresh');
+    ok($issuer->{refresh}->{online}->{removed}, 'refused refresh token is removed');
+    $fresh->();
+    $directory->{profiles}->{$anchor} = {enabled => 0, hGroups => {APP_x => {}}};
+    is(($call->('refresh_token', refresh_token => 'offline'))[0], PE_SENDRESPONSE, 'disabled user cannot refresh offline grant');
+    delete $directory->{profiles}->{$anchor};
+    $fresh->();
+    is(($call->('authorization_code', code => 'c'))[0], PE_SENDRESPONSE, 'deleted user cannot exchange code');
+    $fresh->();
+    $directory->{down} = 1;
+    ($status, $response) = $call->('refresh_token', refresh_token => 'online');
+    is_deeply([$status, $response], [PE_SENDRESPONSE, 'error:temporarily_unavailable:503'], 'directory outage fails closed');
+}
+# Section 5.5: any authorization registers the user with every negotiated CAEP application.
+{
+    my (@registered, %allowed);
+    no warnings qw(redefine once);
+    local *Lemonldap::NG::Portal::Plugins::AnasOIDC::p = sub { undef };
+    local *Lemonldap::NG::Portal::Plugins::AnasOIDC::logger = sub { bless {}, 'TestLogger' };
+    local *Anas::LLNG::PolicyRecipients::state = sub { return +{allowed => $allowed{$_[3]} ? 1 : 0, admin => 0} };
+    local *Anas::LLNG::PolicyRecipients::new = sub { bless {}, $_[0] };
+    local *Anas::LLNG::PolicyRecipients::register = sub { push @registered, [$_[2], $_[3]->{allowed}] };
+    use warnings qw(redefine once);
+    local $conf->{customPluginsParams}->{anasPolicyClients} = 'photos,mesh';
+    $directory->{denied} = 0;
+    %allowed = (photos => 1);
+    is($plugin->checkAuthorization($req, {client_id => 'confidential'}), PE_OK, 'ordinary application authorized');
+    is_deeply(\@registered, [['mesh', 0], ['photos', 1]], 'user registered with every CAEP application, with its current admission');
+    @registered = ();
+    is($plugin->checkAuthorization($req, {client_id => 'mesh'}), PE_ERROR, 'requested CAEP application still requires admission');
 }
 done_testing();

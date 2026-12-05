@@ -19,7 +19,7 @@
 | `LLNG-READY-T-006` | e2e | `LLNG-READY-R-003`、`LLNG-READY-R-010` | test-env/playwright/llng-nextcloud.spec.mjs<br>test-env/playwright/llng-nextcloud.config.mjs<br>test-env/scripts/llng-directory-fixture.py<br>test-env/scripts/llng-event-status.py |
 | `LLNG-READY-T-007` | e2e | `LLNG-READY-R-009` | test-env/scripts/llng-resource-benchmark.py<br>test-env/scripts/llng-resource-comparison.py |
 | `LLNG-READY-T-008` | e2e | `LLNG-READY-R-001` | test-env/scripts/llng-upgrade-fixture.py<br>test-env/playwright/llng-upgrade.spec.mjs<br>test-env/playwright/llng-upgrade.config.mjs |
-| `LLNG-READY-T-009` | unit | `LLNG-READY-R-001`、`LLNG-READY-R-002`、`LLNG-READY-R-003`、`LLNG-READY-R-010` | modules/llng/llng/tests/native-perl-e2e.sh<br>modules/llng/llng/tests/policy.t<br>modules/llng/llng/tests/watch.t<br>modules/llng/llng/tests/health.t |
+| `LLNG-READY-T-009` | unit | `LLNG-READY-R-001`、`LLNG-READY-R-002`、`LLNG-READY-R-003`、`LLNG-READY-R-010` | modules/llng/llng/tests/native-perl-e2e.sh<br>modules/llng/llng/tests/policy.t<br>modules/llng/llng/tests/watch.t<br>modules/llng/llng/tests/health.t<br>modules/llng/llng/tests/sid.t |
 | `LLNG-READY-T-010` | e2e | `LLNG-READY-R-006` | test-env/playwright/llng-saml-native.mjs<br>test-env/fixtures/casdoor-saml-consumer/main.go<br>test-env/fixtures/casdoor-saml-consumer/main_test.go<br>test-env/scripts/saml-consumer-unit.sh |
 | `LLNG-READY-T-011` | unit | `LLNG-READY-R-003`、`LLNG-READY-R-010` | modules/oauth2_proxy/hook/main_test.go<br>modules/oauth2_proxy/oauth2_proxy/logout_test.go<br>modules/oauth2_proxy/oauth2_proxy/revocations_test.go<br>test-env/scripts/oauth2-proxy-revocation-unit.sh |
 | `LLNG-READY-T-012` | unit | `LLNG-READY-R-003`、`LLNG-READY-R-010` | modules/meshcentral/meshcentral/protect-oidc-logout.test.js |
@@ -546,7 +546,7 @@ npm run e2e:llng-upgrade
 - 级别：`unit`
 - 覆盖需求：`LLNG-READY-R-001`、`LLNG-READY-R-002`、`LLNG-READY-R-003`、`LLNG-READY-R-010`
 - 需求复核摘要：`sha256:aad94cd6dc77e21d551b6bdcf93f48ae37dc7b7055131eec24ae50a22a5a6ea3`
-- 实现复核摘要：`sha256:c7da9fabfb9c6affc310a8e723a2a609650c87c5515cd2ea1ef75029dcf10b36`
+- 实现复核摘要：`sha256:90a6119c2b45831fcd0b75ae77cd79b18dded8309c59c1f46efcc22a65045fe3`
 - Fixture：固定 LLNG 镜像的原生 Perl；无网络、只读根目录、独立 tmpfs，全部身份和 token 均为公开合成值
 - 目标能力：`docker`、`linux`、`llng`
 - Oracle 来源：`return-value`、`filesystem`
@@ -566,6 +566,7 @@ npm run e2e:llng-upgrade
 - 在 SSO/access/refresh grant 全空时撤销管理员角色
 - 阻断接收端、重复 reconcile 并重启消费者，再确认原始截止时间
 - 验证重新授予后再次撤销的版本及损坏状态失败
+- 在打补丁的原生 Issuer 上执行 IAM 退出扇出，并让失败普通退出经共享目录进入持久待办
 
 可观察断言：
 
@@ -576,6 +577,8 @@ npm run e2e:llng-upgrade
 - 每次投递使用新 jti，但原截止时间跨重试和重启不变
 - 仅接收端 200/204 确认；错误目标、未来截止时间和损坏状态均拒绝
 - 目录健康探针仅读取原状态，禁止初始化 Portal；pending、过期、缺失与损坏仍拒绝健康
+- IAM 退出按每次授权的 sid 各发一次，只有失败的那次交给重试；补丁前会话按派生 sid 通知
+- 失败普通退出以 0600 文件交接后并入待办，按退避重试同一 sid，成功后离开待办
 
 反例与故障路径：
 
@@ -662,7 +665,7 @@ node test-env/playwright/llng-saml-native.mjs
 - 级别：`unit`
 - 覆盖需求：`LLNG-READY-R-003`、`LLNG-READY-R-010`
 - 需求复核摘要：`sha256:256a75726d3037a83980aa24be0413bee17e6ae5f6bcfda30b094a4da7856838`
-- 实现复核摘要：`sha256:147034efd7d4233bdd6f0bcba0d2b13015131547c9bdb8b4adc936115a5d890d`
+- 实现复核摘要：`sha256:fd038ff949b605a392d6a08f086a1582f6d1c3e26cfa7995e2f3aaf8eaa971cb`
 - Fixture：固定 go-oidc 3.21.0、真实 RSA/JWKS HTTP/TLS 夹具、私有临时状态文件及现有网关 bridge
 - 目标能力：`docker`、`linux`、`llng`
 - Oracle 来源：`return-value`、`api`、`filesystem`
@@ -821,7 +824,7 @@ node modules/meshcentral/meshcentral/oidc-state.test.js
 - 级别：`unit`
 - 覆盖需求：`LLNG-READY-R-003`、`LLNG-READY-R-010`
 - 需求复核摘要：`sha256:256a75726d3037a83980aa24be0413bee17e6ae5f6bcfda30b094a4da7856838`
-- 实现复核摘要：`sha256:a10f87b214b80926da095243ecc6510a677ff5cff1ec5e56c9a0edb8d3ecf195`
+- 实现复核摘要：`sha256:dddc2b1ac594dd5da79bae653a1fa0bcbbf58476e8a2ed1bbb01f4cb51c5ce82`
 - Fixture：固定 JOSE 真实 RSA/EC 签名、临时私有状态、合成原生 Cookie/中继和连接
 - 目标能力：`node`、`npm`、`go`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
@@ -874,7 +877,7 @@ bash test-env/scripts/meshcentral-oidc-revocation-unit.sh
 - 级别：`unit`
 - 覆盖需求：`LLNG-READY-R-006`
 - 需求复核摘要：`sha256:277a61c85c146e5b6e265db3786e97c45a70dcafced96a63dc65a94247470fd3`
-- 实现复核摘要：`sha256:0ba9b3fcbe94bcdaafc15162436d3c57acacdaefc7042e741134683db789fcfc`
+- 实现复核摘要：`sha256:c4538272bac055cfd91d063024fa77c4ce36f7839491392c3106ea055cef0ea8`
 - Fixture：Linux Bash4+ 执行实际 SAML/OIDC 注册脚本片段并捕获原生 CLI 参数
 - 目标能力：`linux`、`go`、`bash4`
 - Oracle 来源：`return-value`、`error-contract`

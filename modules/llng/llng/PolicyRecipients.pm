@@ -5,6 +5,7 @@ use warnings;
 use JSON qw(decode_json);
 use Fcntl qw(:flock);
 use Digest::SHA qw(sha256_hex);
+use Crypt::PRNG ();
 use lib '/opt/anas';
 require DirectoryJournal;
 
@@ -54,6 +55,36 @@ sub transaction {
 }
 
 sub records { $_[0]->transaction() }
+
+# The portal and the directory watcher share this private directory. A failed
+# ordinary logout is written here, fsynced, and moved into the watcher's
+# pending plan, which owns retries from then on.
+sub queueLogout {
+    my ($self, $action) = @_;
+    my $dir = "$self->{dir}/logout-outbox";
+    mkdir $dir, 0700 unless -d $dir;
+    Anas::LLNG::DirectoryJournal->save("$dir/" . unpack('H*', Crypt::PRNG::random_bytes(16)) . '.json',
+        {%$action, queued => time});
+}
+
+sub takeLogouts {
+    my ($self) = @_;
+    my $dir = "$self->{dir}/logout-outbox";
+    opendir my $dh, $dir or return {};
+    my %items;
+    for my $name (sort grep {/\A[0-9a-f]{32}\.json\z/} readdir $dh) {
+        open my $fh, '<', "$dir/$name" or next;
+        local $/;
+        my $item = eval {decode_json(<$fh>)};
+        close $fh;
+        # A partially written file is never renamed into place; skip anything else.
+        next unless ref($item) eq 'HASH' && ($item->{type} // '') eq 'notify'
+            && ref($item->{session}) eq 'HASH' && length($item->{session}->{_oidc_sid} // '');
+        $items{"$dir/$name"} = $item;
+    }
+    closedir $dh;
+    return \%items;
+}
 
 sub state {
     my ($class, $portal, $directory, $rp, $profile, $admin, $req) = @_;

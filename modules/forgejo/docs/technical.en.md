@@ -195,7 +195,7 @@ guest kernel-operation set. Project-level host-device/raw/privileged restriction
 workloads still use VMs. See the [Chinese design](/architecture/forgejo-module-design), section 4.3.
 
 <!-- generated:module-identity:start -->
-> Status: current implementation; based on `17.0.1-r1` / `anas.module/v1`.
+> Status: current implementation; based on `17.0.1-r2` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 ## Compose topology
@@ -209,9 +209,9 @@ This topology declaration is not native mTLS, isolation or one-job acceptance ev
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_forgejo` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo:17.0.1-r1` | `actions-control, db, traefik` | 2 |
-| `anas_forgejo_actions_controller` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo-actions-controller:17.0.1-r1` | `actions-control, compute-control` | 2 |
-| `anas_forgejo_actions_preflight` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo-actions-controller:17.0.1-r1` | `actions-control, compute-control` | 1 |
+| `anas_forgejo` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo:17.0.1-r2` | `actions-control, db, traefik` | 2 |
+| `anas_forgejo_actions_controller` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo-actions-controller:17.0.1-r2` | `actions-control, compute-control` | 2 |
+| `anas_forgejo_actions_preflight` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo-actions-controller:17.0.1-r2` | `actions-control, compute-control` | 1 |
 <!-- generated:compose-topology:end -->
 
 Web/API port 3000 is reachable only through Traefik. Built-in SSH container port 2222 is published directly as
@@ -265,8 +265,44 @@ process argv inside the container, but never in host `docker exec` argv, hook ou
 therefore uses manual `migrate` rotation rather than the unified transaction.
 
 External JIT registration is enabled, open registration and automatic account linking are disabled, and sessions
-use the database provider. The pinned version clears only its local session on `/user/logout`; the Module declares
-no RP-Initiated or IAM-initiated logout receiver.
+use the database provider. `/user/logout` clears only the application session and registers no post-logout URI
+(RP-Initiated Logout is not integrated).
+
+### OIDC back-channel logout receiver
+
+Upstream 17.0.1 has no OIDC Back-Channel Logout receiver (the source contains no `backchannel`, `logout_token` or
+`end_session`). The image build recompiles `/app/gitea/gitea` from Forgejo's official source release
+`forgejo-src-17.0.1.tar.gz` (vendored modules, built frontend and bindata included; SHA-256 `d6b32ac7…f2fd4d`, equal
+to upstream's published `.sha256`); the runtime image, paths and user remain upstream's rootless image. The change
+has two parts:
+
+- `forgejo/oidclogout/`: standard-library-only verification and matching logic, copied unchanged into the Forgejo
+  tree as `modules/oidclogout`; its unit tests run during the build. It reads `issuer` and `jwks_uri` (HTTPS only)
+  from the `anas` auth source's discovery document, caches keys for 5 minutes and refetches at most every 30
+  seconds on an unknown `kid`; accepts only RS256/ES256 (RSA ≥2048, P-256); rejects `crit` and non-logout `typ`;
+  checks `iss`, `aud` (with several audiences `azp` must be this client), `iat` no older than 5 minutes and no more
+  than 30 seconds ahead, optional `exp`, `jti`, exactly the back-channel event (an empty object), no `nonce`, and
+  at least one valid `sid`/`sub`. `jti` replay state lives in process memory and covers the `iat` window; after a
+  restart the same token may be processed once more within that window, which can only delete again the Forgejo
+  sessions of an IdP session that has already ended.
+- `forgejo/patches/0001-oidc-backchannel-logout.patch`: when OIDC sign-in writes `uid`, the same session
+  regeneration also writes `anas_oidc_provider/sid/sub` (from the ID Token returned by the token endpoint); it
+  registers `POST /user/oauth2/{provider}/backchannel-logout` without session/CSRF middleware; the handler walks the
+  `session` table, decodes rows with Forgejo's own gob decoder, deletes matches, and sends the same eventsource
+  `logout` event as `/user/logout`, so that session's established event streams close and its pages leave. The
+  ANAS OIDC source uses `--skip-local-2fa`, so the local 2FA branch is never taken.
+
+Matching: with a `sid`, only sessions recorded with the same provider and `sid` (and the same `sub` when the token
+carries one) end. A `sub`-only token resolves the account through `external_login_user` for that source and ends
+all its Web sessions and `long_term_authorization_sso` tokens. Local sessions such as break-glass, other users and
+the same user's other IdP sessions are untouched. Responses: 200 on success (including no match), 400 for an
+invalid or replayed token, 404 for an unknown provider, 503 when keys are unavailable, 500 on a database failure
+with the `jti` released for retry; all with `Cache-Control: no-store`. Logs carry only SHA-256 prefixes of
+`jti`/`sid` and counts, never the token.
+
+Long-lived credentials outside logout: access tokens (PATs), SSH/GPG/deploy keys, grants Forgejo issued as an
+OAuth provider, Actions/Runner credentials and the non-SSO local "remember me" token. They are independent of
+sign-in sessions and ordinary logout must not delete them; directory revocation still follows the next section.
 
 The current Module consumes no directory capability, configures no LDAP source, publishes or consumes no
 `anasIdentityAnchor`, and supports no SAML source. The pinned version exposes no interface that joins an OIDC
@@ -279,9 +315,10 @@ own organizations and teams. The decision and the upgrade re-check trigger are i
 
 With OIDC as the only path the Module keeps no directory copy, so it falls outside the scope of the
 [directory event subscription requirement](https://github.com/anas-project/ANAS/blob/master/dev-docs/requirements/directory-event-subscription.md)
-and runs no watcher. On the OIDC side, `LOGOUT-R-007`/`R-008` record that the pinned version can neither end the
-IAM central session nor receive an IAM-initiated logout. Neither direction has an automatic path, so per
-`DIRSYNC-R-014` this is the missing side and its fallback:
+and runs no watcher. On the OIDC side, `LOGOUT-R-007`/`R-008`: application logout does not end the
+IAM central session; IAM-initiated logout ends the matching Web sessions through the receiver above, but covers
+sessions only, not the account or long-lived credentials after a directory disable/revocation. Directory
+revocation has no automatic path, so per `DIRSYNC-R-014` this is the missing side and its fallback:
 
 | Directory change | How Forgejo converges |
 | --- | --- |
@@ -312,9 +349,9 @@ One-to-one with the README's *Directory attribute changes*.
   anchor claim. That is exactly why the dual path fails in §2.2.
 - **Refreshed at each login**: the groups claim, feeding team membership and the site-administrator
   mapping. Username, email, and display name are **not** refreshed.
-- **Which interface performs revocation**: none. The Module registers no directory-event watcher and
-  the pinned version exposes no IAM-initiated logout receiver, so there is no automatic revocation
-  interface at all. Only an administrator, through Forgejo's admin UI or API, can revoke; the CLI has no `prohibit_login` subcommand.
+- **Which interface performs revocation**: no directory revocation interface. The Module registers no
+  directory-event watcher; the OIDC back-channel receiver only ends Web sessions and neither disables the
+  account nor revokes tokens/SSH keys. Only an administrator, through Forgejo's admin UI or API, can revoke; the CLI has no `prohibit_login` subcommand.
 - **Reconciliation path**: none today. The entry point that would unlock one is below.
 - **Technical obstacle**: upstream's OAuth2 source accepts no configurable identity field, and
   `ACCOUNT_LINKING` can only fall back to username or email. This is a gap in the sense of

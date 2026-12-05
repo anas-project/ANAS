@@ -152,15 +152,22 @@ func applyClientRegistrations(e map[string]string) error {
 		e[dst+"LOGOUT_REDIRECT_URI"] = e[src+"POST_LOGOUT_REDIRECT_URIS"]
 		e[dst+"LOGOUT_URI"] = e[src+"OIDC_LOGOUT_URI"]
 		e[dst+"LOGOUT_TYPE"] = selectOIDCLogoutType(e[src+"OIDC_LOGOUT_METHODS"])
+		if err := validateSubjectAttributes(e, app, src); err != nil {
+			return err
+		}
 		if caep := e[src+"OIDC_CAEP_EVENTS"]; caep != "" {
-			if caep != "session-revoked" || e[dst+"LOGOUT_TYPE"] != "back" || e[dst+"LOGOUT_URI"] == "" || e[src+"OIDC_LOGOUT_SESSION_REQUIRED"] == "true" {
+			if caep != "session-revoked" || e[dst+"LOGOUT_TYPE"] != "back" || e[dst+"LOGOUT_URI"] == "" || e[src+"OIDC_LOGOUT_SESSION_REQUIRED"] != "false" {
 				return fmt.Errorf("invalid policy logout registration for %s", app)
+			}
+			if !hasAnchorSubject(e, src) {
+				return fmt.Errorf("policy logout registration for %s must declare sub:%s:1", app, anchorAttribute(e))
 			}
 			e["LLNG_POLICY_CLIENT_IDS"] = addCSV(e["LLNG_POLICY_CLIENT_IDS"], e[src+"CLIENT_ID"])
 		}
-		// A CAEP receiver permits subject-only policy notifications, but its
-		// ordinary browser logout must still identify the native session.
-		if e[src+"OIDC_LOGOUT_SESSION_REQUIRED"] == "true" || e[src+"OIDC_CAEP_EVENTS"] != "" {
+		// Ordinary logout always identifies the native session (sid), even
+		// when the consumer also accepts subject-only policy notifications
+		// (docs/architecture/iam-logout-revocation.md section 4).
+		if e[dst+"LOGOUT_URI"] != "" {
 			e[dst+"LOGOUT_SESSION_REQUIRED"] = "1"
 		} else {
 			e[dst+"LOGOUT_SESSION_REQUIRED"] = "0"
@@ -268,12 +275,48 @@ func applyClientAttributes(e map[string]string, src, dst string) {
 	}
 }
 
-// Netbird projects sub into ordinary users' API URLs. It has no approved
-// directory-anchor projection exception (DIRKEY-R-013).
+// LLNG reads the directory anchor under this fixed name (UserIDAttr,
+// AnasDirectory and the directory watcher). Other names cannot be honoured.
+const llngAnchorAttribute = "anasIdentityAnchor"
+
+func anchorAttribute(e map[string]string) string {
+	return defaultValue(e["SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE"], llngAnchorAttribute)
+}
+
+// The subject of every token is the directory anchor. A registration may omit
+// the sub mapping (UserIDAttr still sets it) but must not map it elsewhere.
+func validateSubjectAttributes(e map[string]string, app, src string) error {
+	if anchorAttribute(e) != llngAnchorAttribute {
+		return fmt.Errorf("LLNG requires directory anchor attribute %s, got %q", llngAnchorAttribute, e["SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE"])
+	}
+	for _, attribute := range splitCSV(e[src+"ATTRIBUTES"]) {
+		parts := strings.Split(attribute, ":")
+		if strings.TrimSpace(parts[0]) == "sub" && (len(parts) < 2 || strings.TrimSpace(parts[1]) != llngAnchorAttribute) {
+			return fmt.Errorf("oidc client %s maps sub to a non-anchor attribute", app)
+		}
+	}
+	return nil
+}
+
+func hasAnchorSubject(e map[string]string, src string) bool {
+	for _, attribute := range splitCSV(e[src+"ATTRIBUTES"]) {
+		parts := strings.Split(attribute, ":")
+		if len(parts) == 3 && parts[0] == "sub" && parts[1] == llngAnchorAttribute && parts[2] == "1" {
+			return true
+		}
+	}
+	return false
+}
+
+// NetBird 0.76.1 keeps the anchor sub out of ordinary users' URLs (regular
+// users have no PAT permission and see the restricted Dashboard), but it maps
+// no directory administrator role and cannot revoke Dashboard tokens, SSO
+// peers or personal access tokens when the directory removes access. The
+// combination stays rejected until that boundary exists (LLNG-READY-R-003).
 func validateSubjectConsumers(e map[string]string) error {
 	for _, app := range splitCSV(e["ANAS_IDENTITY_OIDC_CLIENTS"]) {
 		if strings.EqualFold(app, "netbird") {
-			return fmt.Errorf("LLNG cannot register netbird: it projects the directory identity anchor into user API URLs (DIRKEY-R-013)")
+			return fmt.Errorf("LLNG cannot register netbird: it has no directory admin-role mapping or revocation of Dashboard tokens, peers and access tokens (LLNG-READY-R-003)")
 		}
 	}
 	return nil

@@ -105,7 +105,7 @@ database_user_present() {
   case "$db_type" in
     postgres)
       "$docker_cmd" exec "${prefix}postgres" sh -lc \
-        'psql -U "$POSTGRES_USER" -d vikunja -A -t -c "select username from users"' |
+        'PGPASSWORD="$POSTGRES_PASSWORD" psql -X --no-password -h 127.0.0.1 -U "$POSTGRES_USER" -d vikunja -A -t -c "select username from users"' |
         grep -Fxq "$username"
       ;;
     mariadb)

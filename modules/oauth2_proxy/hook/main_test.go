@@ -59,10 +59,11 @@ func TestOAuth2ProxyNegotiatesPolicyLogoutOnlyWithProvider(t *testing.T) {
 // permissive one.
 func TestGateFollowsTheDirectoryAdministratorGroup(t *testing.T) {
 	env := map[string]string{
-		"OAUTH2_PROXY_REDIRECT_URL": "https://gate.example/oauth2/callback",
-		"OAUTH2_PROXY_DOMAIN_FULL":  "https://gate.example",
-		"OAUTH2_PROXY_DOMAIN":       "gate.example",
-		"SAMBA_DC_ADMIN_GROUP_NAME": "NAS Admins",
+		"OAUTH2_PROXY_REDIRECT_URL":          "https://gate.example/oauth2/callback",
+		"OAUTH2_PROXY_DOMAIN_FULL":           "https://gate.example",
+		"OAUTH2_PROXY_DOMAIN":                "gate.example",
+		"SAMBA_DC_ADMIN_GROUP_NAME":          "NAS Admins",
+		"SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE": "anasIdentityAnchor",
 	}
 	if err := registerIAMClient(env, &secretStore{values: map[string]string{}}); err != nil {
 		t.Fatal(err)
@@ -73,7 +74,7 @@ func TestGateFollowsTheDirectoryAdministratorGroup(t *testing.T) {
 	if got := env["ANAS_PROXY_PLATFORM_ADMIN_GROUP"]; got != "NAS Admins" {
 		t.Fatalf("proxy assertion group = %q, want the resolved administrator group", got)
 	}
-	for _, claim := range []string{"groups:groups:1", "email:email:1", "preferred_username:sAMAccountName:1"} {
+	for _, claim := range []string{"sub:anasIdentityAnchor:1", "groups:groups:1", "email:email:1", "preferred_username:sAMAccountName:1"} {
 		if !strings.Contains(","+env[iamClientPrefix+"ATTRIBUTES"]+",", ","+claim+",") {
 			t.Fatalf("the gate must request the claim consumed by its upstream or identity bridge: %s", claim)
 		}

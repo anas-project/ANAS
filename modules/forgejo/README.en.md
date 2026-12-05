@@ -8,7 +8,7 @@ Self-hosted Git collaboration with HTTP/SSH Git, code review, issues, wiki, Git 
 | Item | Value |
 | --- | --- |
 | Module | `forgejo` |
-| Version / revision | `17.0.1-r1` |
+| Version / revision | `17.0.1-r2` |
 | Status | `developing` |
 | Category | `app` |
 | Runtime | `compose` |
@@ -57,8 +57,25 @@ usernames must still never be recycled: Forgejo's emails are globally unique, so
 belongs to the old account a newcomer's first login fails to create one. (A 17.0.1 protocol probe verified identity, repository path and old email retention with a stable `sub`.
 Identifier recycling remains inferred; real LLNG/Casdoor directory renames require separate acceptance.)
 
-Forgejo `/user/logout` clears the application session only. The pinned version exposes neither a stable
-RP-Initiated Logout integration for this Module nor an IAM-initiated front/back-channel receiver.
+**IAM-initiated logout (OIDC Back-Channel Logout).** Upstream Forgejo 17.0.1 has no back-channel receiver, so
+the ANAS image rebuilds Forgejo from the checksum-pinned official source release with
+`POST /user/oauth2/anas/backchannel-logout` added, and registers `OIDC_LOGOUT_METHODS=backchannel` and
+`OIDC_LOGOUT_SESSION_REQUIRED=true` with the IAM. Sign-in stores the ID Token's `sid`/`sub` in that Forgejo
+session; a notification's Logout Token is verified against the IAM's published signing keys (signature, `iss`,
+`aud`, `events`, age, `jti` replay, and `nonce` rejected), then only the Forgejo Web sessions recorded with that
+`sid` are deleted and their open pages' event streams are closed. The same user's sessions in other browsers and
+other users are unaffected. A `sub`-only notification ends every Web session of that account and its OIDC
+"remember me" token.
+
+Logout does **not** revoke independent long-lived credentials: access tokens, SSH/GPG/deploy keys, grants
+Forgejo issued as an OAuth provider, and Actions-related credentials stay valid. They are not sign-in sessions
+and the requirements forbid ordinary logout from deleting them; leavers and disabled accounts still follow the
+fallback below. After a `sid` logout that browser's OIDC "remember me" token remains, but it only bounces to the
+IAM with `prompt=none`, so it cannot sign in silently once the central session has ended. Sessions created before
+upgrading to this image carry no `sid` and end only through a `sub`-only notification or expiry.
+
+Forgejo `/user/logout` still clears only the application session and does not end the IAM central session (no
+RP-Initiated Logout), so full bidirectional single logout is not claimed.
 
 ### Directory attribute changes
 

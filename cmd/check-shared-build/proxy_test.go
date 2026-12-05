@@ -16,7 +16,7 @@ func TestComposeExternalModuleProxyIsExplicitAndBoundToBuildArgs(t *testing.T) {
 		module, context string
 		services        int
 	}{
-		{"forgejo", "./actions-controller", 2},
+		{"forgejo", "./actions-controller", 1},
 		{"ai_agent", "./orchestrator", 1},
 	} {
 		t.Run(item.module, func(t *testing.T) {
@@ -117,7 +117,7 @@ func TestAllComputeComposeBuildsForwardRegistryAndNetworkSelectors(t *testing.T)
 		services        int
 	}{
 		{"incus", "./provisioner", 1},
-		{"forgejo", "./actions-controller", 2},
+		{"forgejo", "./actions-controller", 1},
 		{"ai_agent", "./orchestrator", 1},
 	} {
 		t.Run(item.module, func(t *testing.T) {

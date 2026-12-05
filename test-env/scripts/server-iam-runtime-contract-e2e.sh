@@ -7,7 +7,7 @@ source "$script_dir/server-require-isolated-docker.sh"
 docker_cmd=${DOCKER_CMD:-docker}
 prefix=${ANAS_TEST_CONTAINER_PREFIX:-anas_anchor_}
 provider=${ANAS_TEST_IAM_PROVIDER:?ANAS_TEST_IAM_PROVIDER must be llng}
-# LLNG r12 rejects Netbird's unapproved anchor projection.
+# LLNG rejects NetBird until its revocation boundary exists (LLNG-READY-R-003).
 if [ "$provider" = llng ]; then
   apps=${ANAS_TEST_IAM_APPS:-nextcloud,meshcentral}
 else

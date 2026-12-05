@@ -5,7 +5,7 @@ Incomplete WireGuard overlay network module.
 > [!WARNING]
 > Lifecycle is `developing`; use it for development and validation only, not recommended production deployments.
 
-Casdoor r10 rejects Netbird registration: pinned 0.76.1 projects OIDC sub into ordinary users' personal-access-token API URLs, violating DIRKEY-R-013. Correct the consumer projection before enabling the combination; see the technical document for source evidence.
+LLNG, Casdoor, and Authelia currently all reject NetBird registration. The r7 review found that pinned 0.76.1 does not project the anchor into ordinary users' URLs (`DIRKEY-R-010`); LLNG now rejects it because the directory administrator-role mapping and revocation boundary are missing (`LLNG-READY-R-003`). See *Revocation boundary* below.
 
 ## Quick facts
 
@@ -13,7 +13,7 @@ Casdoor r10 rejects Netbird registration: pinned 0.76.1 projects OIDC sub into o
 | Item | Value |
 | --- | --- |
 | Module | `netbird` |
-| Version / revision | `0.76.1-r6` |
+| Version / revision | `0.76.1-r7` |
 | Status | `developing` |
 | Category | `network` |
 | Runtime | `compose` |
@@ -44,7 +44,12 @@ identity:
 
 ## Identity, users, and groups
 
-It declares an OIDC consumer and application group, but administrator-role mapping remains a release blocker.
+It declares an OIDC consumer and application group, but administrator-role mapping remains a release
+blocker: pinned 0.76.1 cannot grant roles from a claim, so **the first admitted user to sign in to
+NetBird becomes the owner**; later users are ordinary `user`s and, by default, wait for NetBird
+administrator approval (`UserApprovalRequired` is on for new accounts). The directory `Admins` group
+does not become a NetBird administrator. The intended administrator should sign in first after
+deployment.
 
 Pinned Dashboard `2.90.9` discovers the provider logout endpoint and initiates RP logout, but exposes no standard IAM-to-Dashboard notification endpoint. ANAS upgrades it to “Module-initiated logout” only after the browser matrix verifies `state`, local-session invalidation first, and termination of the central session. The current status is “upstream support, integration pending”; browserless bidirectional logout is not declared.
 
@@ -59,41 +64,52 @@ There is currently no generic `anas user/group/password` command. Directory-back
 
 ### Directory attribute changes
 
-**Matching key**: the OIDC `sub`. The management configuration sets `AuthUserIDClaim` explicitly to
-`sub`, and NetBird uses it as its own user id. **Whether this key survives a directory rename depends
-on which IAM Provider the deployment selected** — `authentik` (an internal user UUID) and `casdoor`
-(an immutable User ID) keep `sub` unchanged across a rename; `llng` derives `sub` from the login name
-by default, so after a rename it changes, NetBird treats the same person as a new user, and their
-peers, setup keys, and access-policy memberships all stay behind on the old one.
+**Matching key: OIDC `sub` = `anasIdentityAnchor`.** The Hook requests the anchor explicitly as the
+mandatory attribute `sub:anasIdentityAnchor:1` (login fails when the Provider cannot supply it; there
+is no fallback to the username). Management sets `AuthUserIDClaim` to `sub`, and NetBird uses it as
+its own user id. Both the Dashboard and `netbird up` SSO login present the ID Token to management
+(`NETBIRD_TOKEN_SOURCE=idToken`, PKCE `UseIDToken=true`): LLNG access tokens are not JWTs, while the
+ID Token's `aud` is the client id and it carries the anchor `sub` plus `name`/`email`.
 
-**This Module does not currently request the `anasIdentityAnchor` claim**: the claims it registers are
-`name:displayName`, `cn:cn`, `sAMAccountName:sAMAccountName`, and `email:email`. The `sAMAccountName`
-is used for display only and enters no persistent key; `sub` is the only persistent key.
-
-That `AuthUserIDClaim` is configurable is this Module's opportunity in M2: once the subject identifier
-becomes the anchor, the field can stay as it is (`sub` already *is* the anchor) or be pointed at the
-anchor claim instead. Neither path needs a new upstream capability.
+**Anchor projection (`DIRKEY-R-010`)**: in the pinned version the ordinary `user` role has no
+personal-access-token permission, and the Dashboard's restricted view for regular users (on by
+default for new accounts) hides the profile page whose URL carries the user id. The anchor therefore
+appears only in administrator-view URLs and API paths (`/team/user?id=…`, `/api/users/{id}/…`) and in
+API response bodies. **Administrators must not turn off "Restrict dashboard for regular users" in
+Settings**; with it off, an ordinary user's profile URL carries the anchor.
 
 | Directory change | What NetBird does | Evidence |
 | --- | --- | --- |
-| `sAMAccountName` changes | The same user when the Provider's `sub` is stable, and NetBird creates nothing; the displayed name comes from the `name` claim. When the Provider's `sub` is the login name (`llng`), a second user appears | `inferred` (from the rendered `NETBIRD_AUTH_USER_ID_CLAIM = "sub"` and each Provider's subject-identifier shape; NetBird has no identity E2E) |
-| `mail` changes | Read from the `email` claim; the refresh timing has not been re-checked, and it takes no part in account binding | `inferred` |
-| `displayName` and other profile attributes | Read from the `name`/`cn` claims; the refresh timing has not been re-checked | `inferred` |
-| Direct or recursive group membership changes | **Affect only whether the person can log in**, decided on the IAM side against `APP_netbird`/`APP_all`/the administrator group and taking effect at the next login. **NetBird's groups, access policies, and administrator role are owned by NetBird's own database and directory groups are not projected into them**; the administrator role mapping itself remains a release blocker | directory groups not being projected: `verified` (no group→role mapping exists in the Hook or the management configuration); admission and moment of convergence: `inferred` |
-| Account disabled | The next login is refused by the IAM. **Existing Dashboard sessions do not expire** (the pinned Dashboard `2.90.9` has no IAM→Module receiver); more importantly, **registered peers and setup keys never pass through an interactive login at all**, so the VPN tunnels keep working | absence of a receiver: `verified` (see the logout matrix in [Module IAM / OIDC support](/en/reference/module-iam-support)); survival of peers and setup keys: `inferred` |
-| Account deleted | As above, and the NetBird user keeps its peers and setup keys untouched; **peer ownership is never transferred or deregistered automatically** | `inferred` |
-| Identifier recycled and reassigned | Depends on the Provider: where `sub` is an internal immutable id the newcomer gets a new user (fail-closed); where `sub` is the recycled login name (`llng`) the newcomer lands directly on the old user's peers and policy memberships (**fail-open** — which hands an already-established VPN access to a new person) | `inferred` |
+| `sAMAccountName` changes | `sub` is the anchor and does not change; the same NetBird user keeps its peers and groups | source call path `verified`; host acceptance `pending` |
+| `mail` changes | `email` is written only when NetBird first creates the user and is not refreshed at later logins; it takes no part in binding | source `verified` (the JWT `email`/`name` are read only at user creation) |
+| `displayName` and other profile attributes | As above; the display name stays at the first-login value | source `verified` |
+| Direct or recursive group membership changes | Affect only IAM admission (`APP_netbird`/`APP_all`/administrator group). NetBird's groups, access policies, and roles are owned by NetBird's database; directory groups are not projected into them | not projected: `verified`; admission: `inferred` |
+| Account disabled, deleted, or removed from the application group | See *Revocation boundary* below: new logins are refused; existing Dashboard tokens and SSO peers keep working within their lifetimes; setup-key peers and personal access tokens are unaffected | source `verified`; host acceptance `pending` |
+| Identifier recycled and reassigned | The new directory object gets a new anchor, so the newcomer gets a new NetBird user and never lands on the old one (fail-closed) | `inferred` |
 
-**Fallback path** — what operations must do for every "no automatic path" row above:
+#### Revocation boundary
 
-1. When a person is disabled or deleted in the directory, **delete that user in the NetBird management
-   interface and revoke every peer and setup key they own, one by one**. Disabling the directory
-   account does not tear down an established tunnel — this is the highest revocation risk in this
-   Module;
-2. Before deleting the user, transfer any peers that must survive to a successor or re-own them under
-   a service account;
-3. When group revocation must take effect immediately, change NetBird's access policies separately;
-   a directory group change never propagates into a policy.
+| Credential | After the directory disables the user or removes the group | Basis |
+| --- | --- | --- |
+| New logins | The IAM refuses to issue an ID Token, so Dashboard and SSO peer logins fail | IAM admission rule |
+| Existing Dashboard session | No notification receiver; management only checks the ID Token signature and expiry. Once the central IAM session is revoked, silent renewal fails and the session ends no later than ID Token expiry | no receiver: `verified` |
+| SSO-enrolled peers | Must re-authenticate through SSO when the account's peer login expiration (on by default for new accounts, 24 hours) elapses, and the IAM then refuses | source `verified` |
+| Setup-key peers | Not owned by a person, never expire; the tunnel keeps working | source `verified` |
+| Personal access tokens (PATs) | Only owner/admin/network_admin can create them, valid up to 365 days, unaffected by directory revocation | source `verified` |
+| Service-user tokens | Unrelated to directory users; managed by NetBird administrators | by design |
+
+The pinned NetBird has no OIDC back-channel/front-channel receiver and no interface that blocks users
+from directory state, so no `OIDC_LOGOUT_URI` is registered. Automatic revocation needs a patched
+management build or a new synchronisation service and has not been implemented.
+
+**Fallback path** — operations after a directory disable, delete, or group removal:
+
+1. **Block the user** on the NetBird Dashboard Users page: upstream then refuses their Dashboard and
+   PAT requests and expires every SSO peer they own, tearing down the tunnels. If the person was an
+   administrator, also delete their personal access tokens;
+2. Revoke setup keys the person created or used, and delete setup-key peers that are no longer needed;
+3. Transfer peers that must survive to a successor or a service account first; when group revocation
+   must take effect immediately, change NetBird's access policies separately.
 
 ## Administrator login and IAM-outage recovery
 

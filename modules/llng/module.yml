@@ -2,7 +2,7 @@ api_version: anas.module/v1
 kind: Module
 name: llng
 version: 2.23.4
-revision: 13
+revision: 16
 app_version: 2.23.4
 abi:
   supports:
@@ -135,6 +135,7 @@ config:
     - SAMBA_DC_BASE_GROUPS_DN
     - SAMBA_DC_BASE_GROUPS_ROLE_DN
     - SAMBA_DC_BASE_USERS_DN
+    - SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE
     - SAMBA_DC_LDAPS_PORT
     - SAMBA_DC_LDAPS_SERVER_URL
     - SAMBA_DC_PASSWORD_BIND_DN

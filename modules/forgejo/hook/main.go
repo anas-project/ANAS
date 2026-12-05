@@ -217,6 +217,11 @@ func calculate(e map[string]string, secrets *secretStore) ([]string, error) {
 	e[iamClientPrefix+"CLIENT_ID"] = e["FORGEJO_OIDC_CLIENT_ID"]
 	e[iamClientPrefix+"CLIENT_SECRET"] = oidcSecret
 	e[iamClientPrefix+"REDIRECT_URIS"] = e["FORGEJO_DOMAIN_FULL"] + "/user/oauth2/anas/callback"
+	// The image's patched receiver binds each Forgejo web session to the ID
+	// Token's sid at sign-in, so it can end exactly the notified session.
+	e[iamClientPrefix+"OIDC_LOGOUT_URI"] = e["FORGEJO_DOMAIN_FULL"] + "/user/oauth2/anas/backchannel-logout"
+	e[iamClientPrefix+"OIDC_LOGOUT_METHODS"] = "backchannel"
+	e[iamClientPrefix+"OIDC_LOGOUT_SESSION_REQUIRED"] = "true"
 	e[iamClientPrefix+"SCOPES"] = "openid,profile,email,groups"
 	e[iamClientPrefix+"ATTRIBUTES"] = "name:displayName:1,preferred_username:sAMAccountName:1,email:mail:1,groups:groups:0"
 	// Claim projection is independent from admission: team membership must

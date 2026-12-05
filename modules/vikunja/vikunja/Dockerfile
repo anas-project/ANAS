@@ -1,6 +1,6 @@
-ARG VIKUNJA_VERSION=2.4.0
-ARG VIKUNJA_SOURCE_COMMIT=907850feae3866ae9b16ea1c7b84a4d77273415a
-ARG VIKUNJA_SOURCE_SHA256=a89e64ffd6e79aad06531ee8f79f0b1b36f648c8d8696efddac9eb23ad6f8e3e
+ARG VIKUNJA_VERSION=2.8.0
+ARG VIKUNJA_SOURCE_COMMIT=6e788bf87cebe50e2b8d034b213fcf94ae5449ee
+ARG VIKUNJA_SOURCE_SHA256=120642eb6355871bedd1fe149af7e747c4686270d1cffb9d9c173c9b07c59217
 ARG DOCKER_HUB_REGISTRY=docker.io
 ARG GO_BUILDER_REGISTRY=docker.io
 ARG GHCR_REGISTRY=ghcr.io
@@ -10,7 +10,7 @@ ARG NPM_REGISTRY_URL=https://registry.npmjs.org
 ARG GOPROXY_URL
 ARG BUILD_GITHUB_DOWNLOAD_PROXY_PREFIX
 
-FROM --platform=$BUILDPLATFORM ${DOCKER_HUB_REGISTRY}/library/node:24.18.0-alpine AS frontendbuilder
+FROM --platform=$BUILDPLATFORM ${DOCKER_HUB_REGISTRY}/library/node:24.21.0-alpine AS frontendbuilder
 ARG VIKUNJA_VERSION
 ARG VIKUNJA_SOURCE_COMMIT
 ARG VIKUNJA_SOURCE_SHA256
@@ -38,20 +38,20 @@ COPY patches/0001-logout-local-session-first.patch /tmp/0001-logout-local-sessio
 RUN patch -p1 < /tmp/0001-logout-local-session-first.patch
 WORKDIR /build/frontend
 RUN npm config set registry "$NPM_REGISTRY_URL" && \
-    npm install -g pnpm@11.13.1 && \
+    npm install -g pnpm@12.16.1 && \
     pnpm config set registry "$NPM_REGISTRY_URL" && \
     pnpm install --frozen-lockfile
 RUN echo "{\"VERSION\": \"${VIKUNJA_VERSION}\"}" > src/version.json && \
-    pnpm vitest run src/stores/auth.logout.test.ts && \
+    pnpm vitest run src/stores/auth.logout.test.ts src/stores/auth.oidcLogout.test.ts && \
     pnpm run build && \
     rm -rf node_modules .cache
 
-FROM --platform=$BUILDPLATFORM ${GHCR_REGISTRY}/techknowlogick/xgo:go-1.26.x AS apibuilder
+FROM --platform=$BUILDPLATFORM ${GHCR_REGISTRY}/techknowlogick/xgo:go-1.27.x AS apibuilder
 WORKDIR /go/src/code.vikunja.io/api
 COPY --from=frontendbuilder /build ./
 ARG GOPROXY_URL
 RUN if [ -n "$GOPROXY_URL" ]; then go env -w GOPROXY="$GOPROXY_URL"; fi && \
-    go install github.com/magefile/mage@v1.15.0 && \
+    go install github.com/magefile/mage@v1.17.2 && \
     mv /go/bin/mage /usr/local/go/bin
 ARG TARGETOS
 ARG TARGETARCH
@@ -73,7 +73,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
 FROM scratch
 LABEL org.opencontainers.image.source="https://github.com/anas-project/ANAS" \
       org.opencontainers.image.upstream-source="https://github.com/go-vikunja/vikunja" \
-      org.opencontainers.image.upstream-revision="907850feae3866ae9b16ea1c7b84a4d77273415a" \
+      org.opencontainers.image.upstream-revision="6e788bf87cebe50e2b8d034b213fcf94ae5449ee" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later"
 WORKDIR /app/vikunja
 EXPOSE 3456

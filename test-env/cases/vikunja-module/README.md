@@ -28,7 +28,7 @@
 
 - 级别：`unit`
 - 覆盖需求：`VIK-R-001`、`VIK-R-002`、`VIK-R-003`、`VIK-R-004`、`VIK-R-005`、`VIK-R-006`、`VIK-R-007`、`VIK-R-008`、`VIK-R-009`、`VIK-R-010`、`VIK-R-011`、`VIK-R-012`、`VIK-R-013`、`VIK-R-014`、`VIK-R-015`、`VIK-R-016`、`VIK-R-028`
-- 需求复核摘要：`sha256:4e6ab7db4302d264c32e0ecc479254154a12cc6e58c306a9bb5a9ea8af71a809`
+- 需求复核摘要：`sha256:9f6103e05102d156fcd16620dae35a572461e9009e949b991583202da279ba78`
 - 实现复核摘要：`sha256:7765d277a27fcefdfe63a4ba49a9a50fc6f2ed786b3ffc894e07ff497c909dd9`
 - Fixture：Vikunja Module manifest、Hook 输入和入口临时目录
 - 目标能力：`go`、`shell`、`module-manifest`
@@ -232,7 +232,7 @@ bash test-env/scripts/server-vikunja-e2e.sh upgrade
 - 级别：`e2e`
 - 覆盖需求：`VIK-R-021`
 - 需求复核摘要：`sha256:1d00bb4f40bb6d3f384cfb4431526261f53a4366ff600f4e6426927477c61309`
-- 实现复核摘要：`sha256:1c2bd0e3c3cd9ab78cacd2ce45ff477d358f4bcb56769eacb2a8231930b16408`
+- 实现复核摘要：`sha256:ba41044ea00f5c131a6d53a766d3a4166cdd9a7c38ebd4bb548409ce80b37586`
 - Fixture：Samba AD、LLNG、MariaDB、Vikunja 与 Chromium
 - 目标能力：`docker`、`llng`、`playwright`、`chromium`
 - Oracle 来源：`ui`、`api`、`database`

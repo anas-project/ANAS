@@ -292,9 +292,14 @@ characters in names. LLNG already returns actual directory groups and needs no e
 
 OIDC consumers that distinguish directory admission loss from ordinary logout may request
 `ANAS_IAM_CLIENT__<APP>__OIDC_CAEP_EVENTS=session-revoked` in the existing generic registration.
+The [IAM logout and revocation contract](../architecture/iam-logout-revocation.md) is normative for the token format and
+both sides' obligations.
 The Provider publishes its supported set in `ANAS_IAM_BINDING__<APP>__OIDC_CAEP_EVENTS` during
 calculate. Runner validates the intersection, backchannel URI, and subject-wide semantics
 (`OIDC_LOGOUT_SESSION_REQUIRED=false`); unknown values, wrong protocols, and unsupported Providers fail.
+Notifications identify the subject by `sub`, so a Consumer that requests CAEP must declare
+`sub:<SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE>:1` in `ATTRIBUTES`; Casdoor refuses to render without it. This
+is an ANAS registration convention, not a clause of the CAEP specification.
 The pinned Casdoor/Immich implementation adds the [CAEP session-revoked](https://openid.net/specs/openid-caep-1_0.html)
 event member to existing signed backchannel delivery; ordinary logout omits it. This does not declare
 a complete SSF/CAEP deployment. Applications use the original event time and verified identity to

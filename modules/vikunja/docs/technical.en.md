@@ -4,7 +4,7 @@ This document records the `vikunja` implementation, security boundary, and verif
 module maintainers. See the [English README](../README.en.md) for user operations.
 
 <!-- generated:module-identity:start -->
-> Status: current implementation; based on `2.4.0-r5` / `anas.module/v1`.
+> Status: current implementation; based on `2.8.0-r1` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 ## Module, capability, and contract dependencies
@@ -20,15 +20,15 @@ module maintainers. See the [English README](../README.en.md) for user operation
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_vikunja` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-vikunja:2.4.0-r5` | `db, traefik` | 2 |
+| `anas_vikunja` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-vikunja:2.8.0-r1` | `db, traefik` | 2 |
 <!-- generated:compose-topology:end -->
 
 `anas_vikunja` exposes Web/API only as `3456/tcp` on the Traefik network and publishes no host port. `db` is
 the resolved PostgreSQL or MariaDB external network. Deployment DNS resolves the IAM public name, and the ANAS
 internal CA is mounted read-only into the Go system-roots directory.
 
-The image builds the upstream `v2.4.0` commit `907850f` source archive after checking its fixed SHA-256. It
-applies only `0001-logout-local-session-first.patch` and runs the patch's two Vitest regressions during the
+The image builds the upstream `v2.8.0` commit `6e788bf` source archive after checking its fixed SHA-256. It
+applies only `0001-logout-local-session-first.patch` and runs the patch's three Vitest regressions plus the upstream OIDC logout test during the
 build; the final runtime remains scratch. Docker creates a new bind mount as root, so the Dockerfile starts the
 static `anas-vikunja-entrypoint` with numeric identity `0:0`. Its root phase creates and `lchown`s only
 `/app/vikunja/files`, then sets groups/gid/uid to `1000:1000`, applies umask `0027`, and execs the patched
@@ -78,14 +78,17 @@ application teams and permissions. There is no LDAPS, group synchronization, or 
 
 ### Logout boundary
 
-Vikunja 2.4.0 stores the provider key and raw ID Token in its session. The r4 frontend patch first captures the
+Vikunja 2.8.0 stores the provider key and raw ID Token in its session. The frontend patch first captures the
 bearer token and provider key, immediately calls `removeToken()`, clears `localStorage`, resets the Pinia
 authenticated/user/session state, and stores `justLoggedOut`; all of this happens before any awaited HTTP
-request. It then calls `/api/v1/user/logout` with the captured bearer and a five-second timeout. The backend
+request. It then calls `/api/v2/logout` with the captured bearer and a five-second `AbortSignal` limit. The backend
 reads the ID Token, builds an RP-Initiated Logout URL containing `id_token_hint`, `client_id`, and
 `post_logout_redirect_uri`, then deletes and commits the server session. URL errors do not block server-side
 deletion, and cached `end_session_endpoint` metadata avoids live discovery. HTTP failure or timeout skips the
 server/IAM step without restoring the already-cleared browser state.
+
+Since 2.7.1 upstream rejects user JWTs whose session was deleted on the HTTP path, so an application-initiated
+logout also invalidates access tokens issued before it; in 2.4.0 such tokens still reached the API after logout.
 
 This version has no standard endpoint for an OIDC Logout Token or front-channel iframe. The hook therefore omits
 `OIDC_LOGOUT_URI/METHODS/SESSION_REQUIRED`; IAM-initiated logout and administrator revocation without a browser
@@ -107,7 +110,7 @@ One-to-one with the README's *Directory attribute changes*.
 - **Refreshed at each login**: not re-checked. Upstream reads email/name/preferred_username in
   `getOrCreateUser`, but whether it overwrites an existing row has not been verified on the pinned
   version.
-- **Which interface performs revocation**: none. The pinned `2.4.0` has neither an OIDC Logout Token
+- **Which interface performs revocation**: none. The pinned `2.8.0` has neither an OIDC Logout Token
   receiver nor a front-channel iframe endpoint, so the Hook omits
   `OIDC_LOGOUT_URI/METHODS/SESSION_REQUIRED`. User-created API tokens likewise never pass through a
   login, and no interface can revoke them from directory state.

@@ -4,7 +4,7 @@
 [中文 README](../README.md)。
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `2.4.0-r5` / `anas.module/v1`.
+> 状态：当前实现；对应 `2.8.0-r1` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 ## 依赖的 Module、Capability 与 Contract
@@ -20,15 +20,15 @@
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_vikunja` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-vikunja:2.4.0-r5` | `db, traefik` | 2 |
+| `anas_vikunja` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-vikunja:2.8.0-r1` | `db, traefik` | 2 |
 <!-- generated:compose-topology:end -->
 
 `anas_vikunja` 只在 Traefik network 的 `3456/tcp` 提供 Web/API，没有宿主端口。`db` 是
 Runner 解析的 PostgreSQL 或 MariaDB external network。容器使用部署 DNS 访问 IAM 域名，并把
 ANAS 内部 CA 只读挂载到 Go system-roots 目录。
 
-镜像从上游 `v2.4.0` commit `907850f` 的源码压缩包构建，并用固定 SHA-256 校验；只应用
-`0001-logout-local-session-first.patch`，构建阶段运行补丁自带的两个 Vitest 回归用例。最终仍是
+镜像从上游 `v2.8.0` commit `6e788bf` 的源码压缩包构建，并用固定 SHA-256 校验；只应用
+`0001-logout-local-session-first.patch`，构建阶段运行补丁自带的三个及上游 OIDC 退出 Vitest 回归用例。最终仍是
 scratch runtime。Docker 首次创建 bind mount 时目录属于 root，因此 Dockerfile 用数值身份
 `0:0` 启动静态 `anas-vikunja-entrypoint`：root 阶段只创建并 `lchown`
 `/app/vikunja/files` 树，随后设置 groups/gid/uid 为 `1000:1000`、umask 为 `0027`，再 `exec`
@@ -77,14 +77,17 @@ team 与权限继续由 Vikunja 数据库拥有；没有 LDAPS、Group 同步或
 
 ### 登出边界
 
-2.4.0 在 Vikunja session 中保存 provider key 和原始 ID Token。r4 前端补丁先捕获 bearer token
+2.8.0 在 Vikunja session 中保存 provider key 和原始 ID Token。前端补丁先捕获 bearer token
 和 provider key，立即执行 `removeToken()`、清空 `localStorage`、重置 Pinia authenticated/user/
 session 状态并写入 `justLoggedOut`；这些操作发生在任何 awaited HTTP 请求之前。随后用捕获的
-bearer token 调用 `/api/v1/user/logout`，并将请求 timeout 限制为 5 秒。后端读出 ID Token，构造
+bearer token 调用 `/api/v2/logout`，并用 `AbortSignal` 将请求限制为 5 秒。后端读出 ID Token，构造
 含 `id_token_hint`、`client_id`、`post_logout_redirect_uri` 的 RP-Initiated Logout URL，再删除并
 提交服务端 session。URL 解析失败只记录分类错误，不阻塞服务端删除；缓存的
 `end_session_endpoint` 避免 IAM 故障时重新 discovery。HTTP 失败或超时只会跳过服务端/IAM
 注销，不会恢复已经删除的浏览器本地状态。
+
+上游自 2.7.1 起在 HTTP 路径上拒绝其 session 已被删除的用户 JWT，因此应用发起退出后，
+退出前签发的访问令牌也随服务端 session 一起失效；2.4.0 中这类令牌在退出后仍可访问 API。
 
 该版本没有接收 OIDC Logout Token 或 front-channel iframe 的标准 endpoint。Hook 因此省略
 `OIDC_LOGOUT_URI/METHODS/SESSION_REQUIRED`；IAM 主动退出和管理员无浏览器撤销不能清除已存在的
@@ -104,7 +107,7 @@ Vikunja session。真实浏览器尚需验证 `state`、旧 Cookie、IAM Cookie 
   **不请求 anchor claim**：请求了也没有地方能让上游用它认人。
 - **每次登录刷新什么**：未经复核。上游在 `getOrCreateUser` 里会读取 email/name/preferred_username，
   但是否覆盖已有行尚未在固定版本上验证。
-- **撤权经哪个接口**：没有。固定 `2.4.0` 没有 OIDC Logout Token receiver，也没有 front-channel
+- **撤权经哪个接口**：没有。固定 `2.8.0` 没有 OIDC Logout Token receiver，也没有 front-channel
   iframe endpoint，因此 Hook 省略 `OIDC_LOGOUT_URI/METHODS/SESSION_REQUIRED`。用户自建的 API token
   同样不经过登录，没有任何接口能按目录状态吊销它们。
 - **对账或事件订阅路径**：没有。Module 不保有目录副本，因此不落入目录事件订阅要求的范围，

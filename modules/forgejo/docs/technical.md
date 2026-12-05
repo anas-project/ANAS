@@ -171,7 +171,7 @@ Rootless engine 还依赖 guest 内 UID 1002 的真实 systemd 用户会话：�
 [Forgejo 设计](/architecture/forgejo-module-design#_4-3-单作业执行实例)。
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `17.0.1-r1` / `anas.module/v1`.
+> 状态：当前实现；对应 `17.0.1-r2` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 ## Compose 拓扑
@@ -184,9 +184,9 @@ Compose 2.33.1+。这是连接配置，不是 mTLS、隔离或 one-job 实机验
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_forgejo` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo:17.0.1-r1` | `actions-control, db, traefik` | 2 |
-| `anas_forgejo_actions_controller` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo-actions-controller:17.0.1-r1` | `actions-control, compute-control` | 2 |
-| `anas_forgejo_actions_preflight` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo-actions-controller:17.0.1-r1` | `actions-control, compute-control` | 1 |
+| `anas_forgejo` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo:17.0.1-r2` | `actions-control, db, traefik` | 2 |
+| `anas_forgejo_actions_controller` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo-actions-controller:17.0.1-r2` | `actions-control, compute-control` | 2 |
+| `anas_forgejo_actions_preflight` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo-actions-controller:17.0.1-r2` | `actions-control, compute-control` | 1 |
 <!-- generated:compose-topology:end -->
 
 Web/API 仅在 Traefik network 暴露 `3000/tcp`；内置 SSH server 的容器端口 `2222/tcp` 直接发布为
@@ -241,8 +241,37 @@ groups claim。应用过滤打开时准入组为 `APP_forgejo,APP_all,<admin gro
 这一上游限制也是 OIDC secret 使用 `rotation_mode: migrate` 而非统一事务轮换的原因。
 
 自动外部注册开启，开放注册关闭，账号自动 linking 关闭。外部用户不能删除自己或管理应用密码，
-仍可管理 SSH/GPG keys。session 使用数据库 provider。固定版本只提供本地 `/user/logout`，不登记
-post-logout URI 或 IAM 主动 logout receiver。
+仍可管理 SSH/GPG keys。session 使用数据库 provider。本地 `/user/logout` 只清应用 session，不登记
+post-logout URI（未接 RP-Initiated Logout）。
+
+### OIDC 后台退出接收端
+
+上游 17.0.1 没有 OIDC Back-Channel Logout receiver（源码检索无 `backchannel`/`logout_token`/
+`end_session`）。镜像构建从 Forgejo 官方源码包 `forgejo-src-17.0.1.tar.gz`（内含 vendor、前端产物与
+bindata；SHA-256 `d6b32ac7…f2fd4d`，与上游发布的 `.sha256` 一致）重新编译 `/app/gitea/gitea`，运行镜像、路径与
+用户仍是上游 rootless 镜像。改动分两部分：
+
+- `forgejo/oidclogout/`：只依赖 Go 标准库的验证与匹配逻辑，原样复制为 Forgejo 树内
+  `modules/oidclogout`，构建时先跑其单元测试。从 auth source `anas` 的 discovery 读取 `issuer` 与 `jwks_uri`
+  （须 HTTPS），密钥缓存 5 分钟，遇未知 `kid` 至多每 30 秒重取一次；只接受 RS256/ES256（RSA ≥2048、P-256），
+  拒绝 `crit`、非 logout 的 `typ`；校验 `iss`、`aud`（多 audience 时 `azp` 必须是本 client）、`iat` 不早于 5 分钟且
+  不晚于 30 秒、可选 `exp`、`jti`、唯一的 back-channel event（空对象）、无 `nonce`、至少一个合法 `sid`/`sub`。
+  `jti` 防重放保存在进程内存，覆盖 `iat` 时效窗口；重启后时效窗口内的同一 token 可再处理一次，只会再次
+  删除已结束的 IdP 会话对应的 Forgejo 会话。
+- `forgejo/patches/0001-oidc-backchannel-logout.patch`：OIDC 登录成功写 `uid` 时，同一次会话再生成写入
+  `anas_oidc_provider/sid/sub`（取自 token endpoint 返回的 ID Token）；注册无 session/CSRF 中间件的
+  `POST /user/oauth2/{provider}/backchannel-logout`；处理时遍历 `session` 表、用 Forgejo 自身的 gob 解码判定，
+  删除匹配行，并向该用户发送与 `/user/logout` 相同的 eventsource `logout` 事件，使该会话已建立的事件流断开、
+  页面离开。ANAS 配置的 OIDC source 带 `--skip-local-2fa`，不经过本地 2FA 分支。
+
+匹配规则：带 `sid` 时只结束记录了同一 provider、同一 `sid`（且 token 带 `sub` 时 `sub` 也一致）的会话；只带
+`sub` 时经 `external_login_user` 找到该 source 下的账号，结束该账号全部 Web 会话及
+`long_term_authorization_sso` 令牌。break-glass 等本地会话、其他用户和同一用户其他 IdP 会话不受影响。
+响应：成功（含无匹配）200，token 无效或重放 400，未知 provider 404，取不到密钥 503，数据库失败 500 且释放
+`jti` 以便重试；均带 `Cache-Control: no-store`。日志只记录 `jti`/`sid` 的 SHA-256 前缀与结束数量，不记录 token。
+
+不在退出范围内的长期凭据：access token（PAT）、SSH/GPG/部署密钥、Forgejo 作为 OAuth 提供方的 grant、
+Actions/Runner 凭据、非 SSO 的本地“记住我”令牌。它们独立于登录会话，普通退出不得误删；目录撤权仍按下节处理。
 
 当前 Module 不消费目录 Capability，不配置 LDAP source，不发布或消费 `anasIdentityAnchor`，也不支持
 SAML。固定版本没有"按不可变 ID 把 OIDC 身份关联到预配 LDAP 用户"的接口——OIDC source 只能按用户名或
@@ -252,8 +281,9 @@ SAML。固定版本没有"按不可变 ID 把 OIDC 身份关联到预配 LDAP �
 ## 单链路身份的边界
 
 只有 OIDC 一条链路意味着 Module 不保存目录副本，因此不落入[目录事件订阅要求](https://github.com/anas-project/ANAS/blob/master/dev-docs/requirements/directory-event-subscription.md)
-的适用范围，没有目录事件 watcher 进程；OIDC 一侧按 `LOGOUT-R-007`/`R-008`，固定版本既不能结束 IAM 中央会话，
-也没有 IAM 主动 logout receiver。两个方向都没有自动路径，按 `DIRSYNC-R-014` 在此声明缺失方向与兜底：
+的适用范围，没有目录事件 watcher 进程；OIDC 一侧按 `LOGOUT-R-007`/`R-008`，应用退出不结束 IAM 中央会话；IAM 主动退出经上节接收端结束对应
+Web 会话，但只覆盖会话，不覆盖目录停用/撤权后的账号与长期凭据。目录撤权没有自动路径，按 `DIRSYNC-R-014`
+在此声明缺失方向与兜底：
 
 | 目录侧变更 | Forgejo 侧的收敛路径 |
 | --- | --- |
@@ -278,8 +308,8 @@ Git HTTP/SSH push 均失败，已有 Web 会话只能得到 HTTP 200 的停用�
 - **匹配键**：`login_name` 里的 `sub`。Module 自己不选择这个键，它由上游的 OAuth2 source 实现
   固定；固定版本没有"按 anchor claim 绑定既有账号"的配置项，这就是 §2.2 里双链路不成立的原因。
 - **每次登录刷新什么**：groups 声明 → team 与站点管理员映射。**不刷新**用户名、邮箱和显示名。
-- **撤权经哪个接口**：没有。Module 不注册目录事件 watcher，固定版本也没有 IAM 主动 logout
-  receiver，因此没有任何自动撤权接口。撤权由管理员经 Forgejo 管理端或 API 执行；CLI 不提供 `prohibit_login` 子命令。
+- **撤权经哪个接口**：没有目录撤权接口。Module 不注册目录事件 watcher；OIDC 后台退出接收端只结束
+  Web 会话，不停用账号、不吊销 token/SSH key。撤权由管理员经 Forgejo 管理端或 API 执行；CLI 不提供 `prohibit_login` 子命令。
 - **对账路径**：当前没有。可解开的入口见下一条。
 - **技术阻碍**：上游 OAuth2 source 不接受可配置的身份字段，`ACCOUNT_LINKING` 只能按用户名或
   邮箱回退绑定。这是 `DIRKEY-R-004` 意义上的缺口，按 `DIRKEY-R-005` 在每次变更固定版本时复核

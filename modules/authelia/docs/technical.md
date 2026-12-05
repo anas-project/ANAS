@@ -4,7 +4,9 @@ Provider 按 Runner 下发的 OIDC 消费方清单渲染应用准入组和回调
 
 ## 账号绑定与已知限制
 
-服务基于 Authelia 4.39.28。构建时验证上游源包和 Web 资源的 SHA-256。公共主体补丁使用配置项 `public_subject_from_uuid_username` 将不可回收的目录 UUID 用作新公共主体，保留数据库和反向查找。数据库已有不同映射时登录会失败。首次切换前应核对应用保存的 issuer、subject 和应用账号 ID，备份原数据库与签名密钥。修改 `domain_prefix` 会改变 issuer。
+服务基于 Authelia 4.39.28。构建时验证上游源包和 Web 资源的 SHA-256。Hook 将 `authentication_backend.ldap.attributes.username` 设为 `anasIdentityAnchor`，用户仍可用 `sAMAccountName` 登录。`identity_providers.oidc.public_subject_from_uuid_username` 启用后，新用户的公共 `sub` 直接取该属性的标准小写 UUID v4 文本。
+
+补丁的 `identity_providers.oidc.preserve_existing_public_subject` 允许独立部署在切换时继续签发同一规范用户名的旧公共 `sub`。ANAS 使用默认值 `false`，以满足目录锚点要求；旧映射与锚点冲突时拒绝授权并保留记录。若更换 LDAP 属性也改变了规范用户名，必须另行迁移查找键才能关联旧映射。首次切换前应核对应用保存的 issuer、subject 和应用账号 ID，备份原数据库与签名密钥。修改 `domain_prefix` 会改变 issuer。
 
 第二份补丁在每个客户端已获准的 scope 内映射指定属性，让 `preferred_username` 来自 AD 登录名，`groups` 遵守该客户端的投影。新 Forgejo 用户已验证使用人类可读的用户名。既有 Forgejo 账号若在原版下已把锚点用作仓库路径，升级会保留该路径。
 

@@ -2,7 +2,7 @@ api_version: anas.module/v1
 kind: Module
 name: forgejo
 version: 17.0.1
-revision: 1
+revision: 2
 app_version: 17.0.1
 abi:
   supports:

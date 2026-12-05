@@ -8,8 +8,9 @@ IAM provider for OIDC and SAML with directory users imported from Samba AD over 
 > rotation, and lifecycle acceptance pass. See the
 > [2026-10-06 release acceptance](dev-docs/plans/casdoor-iam.md).
 > OIDC is the primary supported protocol. SAML application-session logout is future work and does
-> not block the current OIDC release. Netbird registration is rejected because
-> it projects `sub` into ordinary users' API URLs.
+> not block the current OIDC release. NetBird registration is rejected: it maps
+> no directory administrator role, and existing Dashboard tokens and PATs keep working after directory
+> revocation (measured on nans on 2026-12-04).
 
 ## Quick facts
 

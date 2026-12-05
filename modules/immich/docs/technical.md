@@ -117,7 +117,7 @@ ML 关闭后照片/视频上传仍保留，依赖 ML 的搜索/识别功能关�
 OIDC_LOGOUT 注册。API key/分享的独立验证不被普通或 backchannel logout 撤销。
 
 目录准入丧失通过现有注册的 `OIDC_CAEP_EVENTS=session-revoked` 协商；Runner 检查 Provider 支持、
-backchannel 与 subject-wide 语义，当前保留的 Casdoor 发布此能力，LLNG 不支持并拒绝启用。
+backchannel 与 subject-wide 语义，当前保留的 Casdoor 与 LLNG（`2.23.4-r14` 起，2026-12-04 nans 实测旧会话/API key/分享 9 秒内撤销）发布此能力。
 发送端复用 LDAP 全量/事件触发同步、删除事务和原生持久任务，使用目录 anchor 与共享 PG 检测时间，
 不依赖仍存在的 AccessToken。受信 Admins 角色丧失在原生 membership/组更新和删除事务内立即持久入队；准入仍允许也撤销旧授权，下一次原生 callback 更新角色。普通 logout 不含策略成员。接收端验证签名、issuer/audience、sub_id
 及 [CAEP session-revoked](https://openid.net/specs/openid-caep-1_0.html) 的 policy/事件时间，保留原生 OIDC

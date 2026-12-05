@@ -2,7 +2,7 @@ package main
 
 import "testing"
 
-func TestAnchorSubjectRejectsNetbirdProjection(t *testing.T) {
+func TestNetbirdRejectedWithoutRoleMappingAndRevocation(t *testing.T) {
 	for _, protocol := range []string{"OIDC", "SAML"} {
 		e := map[string]string{"ANAS_IDENTITY_" + protocol + "_CLIENTS": "nextcloud,netbird"}
 		if err := publishIAMEndpoints(e); err == nil {

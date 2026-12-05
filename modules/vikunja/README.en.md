@@ -9,7 +9,7 @@ webhooks, and CalDAV.
 | Item | Value |
 | --- | --- |
 | Module | `vikunja` |
-| Version / revision | `2.4.0-r5` |
+| Version / revision | `2.8.0-r1` |
 | Status | `developing` |
 | Category | `app` |
 | Runtime | `compose` |
@@ -52,14 +52,15 @@ Local password login and public registration are disabled. With Samba applicatio
 members of `APP_vikunja`, `APP_all`, or the administrator group can complete IAM login. Switching IAM
 providers can change `(issuer, sub)` and create another account; this release does not merge them.
 
-Vikunja `2.4.0-r4` stores the login ID Token. The pinned ANAS source patch captures the current token/provider,
+Vikunja `2.8.0` stores the login ID Token. The pinned ANAS source patch captures the current token/provider,
 then immediately clears the browser token, authentication state, and local cache. It next uses the captured
 token for a best-effort server-session deletion bounded to five seconds and builds the RP-Initiated Logout
 request from cached discovery metadata with `id_token_hint`, `client_id`, and the registered post-logout URI.
 An unavailable IAM or server logout cannot restore the local session. This version has no standard
 IAM-to-Vikunja front- or back-channel receiver, so the module publishes no `OIDC_LOGOUT_*` fields and makes
-no bidirectional-logout or administrator-revocation claim. r4 remains “fix implemented, pending acceptance”
-until the real-browser regression passes.
+no bidirectional-logout or administrator-revocation claim. Since upstream 2.7.1, logout also invalidates
+access tokens issued before it; `2.8.0-r1` passed the real-browser normal and IAM-outage logout regression
+under LLNG.
 
 | Capability | Current declaration |
 | --- | --- |
@@ -92,7 +93,7 @@ part in identifying anyone**.
 | `mail` changes | Read from the `email` claim; whether later logins refresh it has not been re-checked. Vikunja constrains emails to be unique, so while the old address still belongs to the old account a new account using it fails to be created | `inferred` |
 | `displayName` and other profile attributes | Read from the `name` claim; the refresh timing has not been re-checked | `inferred` |
 | Direct or recursive group membership changes | **Affect only whether the person can log in**, decided on the IAM side against `APP_vikunja`/`APP_all`/the administrator group and taking effect at the user's next login. **Teams and project permissions inside the application are owned entirely by the Vikunja database, and directory groups are not projected onto teams**, so a group change has no effect whatsoever on permissions already granted | admission gating taking effect: `verified`, same entry (the matrix covers both admitted and denied cases); teams being independent of directory groups: `verified` (neither the Hook nor the upstream configuration contains any group→team mapping) |
-| Account disabled | The next login is refused by the IAM. **Existing Vikunja sessions and user-created API tokens do not expire**: the pinned `2.4.0` has no standard IAM→Vikunja front-/back-channel receiver, and API tokens never pass through a login | absence of a receiver: `verified` (pinned-version capability review, see the logout matrix in [Module IAM / OIDC support](/en/reference/module-iam-support)); how long API tokens survive: `inferred` |
+| Account disabled | The next login is refused by the IAM. **Existing Vikunja sessions and user-created API tokens do not expire**: the pinned `2.8.0` has no standard IAM→Vikunja front-/back-channel receiver, and API tokens never pass through a login | absence of a receiver: `verified` (pinned-version capability review, see the logout matrix in [Module IAM / OIDC support](/en/reference/module-iam-support)); how long API tokens survive: `inferred` |
 | Account deleted | As above, and the Vikunja account keeps its projects, tasks, attachments, and CalDAV subscriptions untouched; **assets are never handed over automatically** | `inferred` |
 | Identifier recycled and reassigned | Depends on the Provider: where `sub` is an internal immutable id (`authentik`, `casdoor`) the newcomer gets a new account (fail-closed); where `sub` is the recycled login name (`llng`) the newcomer lands directly on the old account and all of its projects (**fail-open**). In the former case the email uniqueness constraint makes account creation fail | `inferred` |
 

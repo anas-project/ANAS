@@ -3,7 +3,7 @@
 本文面向 Module 维护者，记录 `netbird` 当前实现、安全边界和验证入口。用户操作见[中文 README](../README.md)。
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `0.76.1-r6` / `anas.module/v1`.
+> 状态：当前实现；对应 `0.76.1-r7` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 ## 依赖的 Module、Capability 与 Contract
@@ -20,7 +20,7 @@
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
 | `anas_dashboard` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mirror-netbird-dashboard:2.90.9` | `traefik` | 0 |
-| `anas_management` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-netbird-management:0.76.1-r6` | `traefik` | 2 |
+| `anas_management` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-netbird-management:0.76.1-r7` | `traefik` | 2 |
 | `anas_relay` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mirror-netbird-relay:0.76.1` | `traefik` | 0 |
 | `anas_signal` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mirror-netbird-signal:0.76.1` | `traefik` | 1 |
 <!-- generated:compose-topology:end -->
@@ -36,7 +36,7 @@
 
 ## 身份与授权数据流
 
-声明为 OIDC Consumer，并需要应用 Group，但管理员角色映射仍是发布阻塞项。
+声明为 OIDC Consumer，并需要应用 Group；管理员角色映射与目录撤权仍是发布阻塞项，LLNG 拒绝注册。
 
 ### 登出边界
 
@@ -55,28 +55,50 @@
 
 与 README 的《目录属性变更说明》一一对应。
 
-- **身份存在哪张表/哪个字段**：NetBird management 自己的数据存储，用户 id 即 ID Token 的 `sub`。
-  Module 不持有目录副本，也没有映射表。
-- **匹配键怎么配出来的**：`hook/main.go` 渲染 `NETBIRD_AUTH_USER_ID_CLAIM = "sub"`，
-  `management.json.envsubst` 把它填进 `AuthUserIDClaim`。**这个字段是可配置的**——上游接受任意
-  claim 名，这是 NetBird 与 Forgejo、Vikunja 的关键差别：它没有 `DIRKEY-R-004` 意义上的
-  "缺可配置身份字段"缺口。
-- **每次登录刷新什么**：未经复核。Module 注册的 claim 是 `name`、`cn`、`sAMAccountName`、`email`，
-  上游是否用它们覆盖已有用户行尚未在固定版本上验证。
-- **撤权经哪个接口**：只有 Provider 侧的准入判定。固定 Dashboard `2.90.9` 没有 IAM→Module 通知
-  endpoint；peer 与 setup key 由 NetBird management API 管理，只能经管理界面或 API 显式撤销。
-- **对账或事件订阅路径**：没有。Module 不保有目录副本，不落入目录事件订阅要求的范围。
-- **没有自动路径的地方，技术阻碍是什么**：**缺 receiver**，不是缺不可变 ID。上游没有 OIDC
-  back-channel logout endpoint，也没有"按目录状态批量禁用 peer"的接口。peer 凭据是 NetBird 自己
-  签发的长期凭据，设计上就不经过交互登录，因此任何"下次登录时收敛"的机制对它们都不成立。
+- **身份存在哪张表/哪个字段**：NetBird management 自己的数据存储（`users.id`），值即 ID Token 的
+  `sub` = `anasIdentityAnchor`。Module 不持有目录副本，也没有映射表。
+- **匹配键怎么配出来的**：`hook/main.go` 发布必需属性 `sub:anasIdentityAnchor:1`，渲染
+  `NETBIRD_AUTH_USER_ID_CLAIM=sub`，`management.json.envsubst` 填进 `AuthUserIDClaim`。
+- **令牌来源**：固定 `0.76.1` 的 HTTP API 与 gRPC 登录只接受 `aud=AUTH_AUDIENCE` 的 JWT。LLNG 默认签发
+  不透明 access token，故 Hook 渲染 `NETBIRD_TOKEN_SOURCE=idToken`（Dashboard）与
+  `NETBIRD_AUTH_PKCE_USE_ID_TOKEN=true`（`netbird up` 的 PKCE 流程）。CLI 回调
+  `http://localhost:53000` 由同一常量登记到 IAM 并渲染为 `NETBIRD_AUTH_PKCE_REDIRECT_URL`。上游会把
+  PKCE 配置（含 client secret）下发给客户端，Dashboard 也在浏览器配置中携带它；该 secret 不能视为保密。
+- **每次登录刷新什么**：不刷新。`management/server/account.go` 只在 `NewRegularUser`/`newAccount`
+  建用户时读取 JWT 的 `email` 与 `name`；之后的登录只更新最近登录时间。
+- **角色**：`newAccount` 让首个用户成为 owner，后续用户为 `user`，新账户默认
+  `UserApprovalRequired=true`。上游没有按 claim 授予角色的配置；目录管理员组不投影为 NetBird 角色。
+- **撤权经哪个接口**：只有 Provider 侧准入。固定版本没有 IAM→Module 通知 endpoint，management 也不做
+  令牌内省。唯一的全面撤权原语是管理员把用户设为 blocked（`PUT /api/users/{id}`）：`user.go` 的
+  `SaveOrAddUsers` 会让该用户全部 peer 登录过期，`permissions.ValidateUserPermissions` 拒绝其 JWT 与
+  PAT 请求。Module 没有可以调用它的管理员凭据，也没有目录事件来源。
+- **peer 与长期凭据**：SSO 加入的 peer 带 `UserID`，受账户 `PeerLoginExpiration`（新账户默认开启、
+  24 小时）约束；setup-key peer 的 `UserID` 为空，不过期。PAT 只有 owner/admin/network_admin 角色有
+  `modules.Pats` 权限，最长 365 天。
+- **对账或事件订阅路径**：没有。
 
-**`DIRKEY-R-013` 投影结论：存在普通用户 URL 投影（2026-10-03 固定源码已验证）。**
-固定 `0.76.1` 的 `shared/auth/jwt/extractor.go` 将 `AuthUserIDClaim` 原值写入 `UserAuth.UserId`。
-`management/server/http/handlers/users/pat_handler.go` 注册 `/users/{userId}/tokens`，
-`management/server/user.go` 的 `GetAllPATs` 允许用户读取自己的个人访问令牌，故不能只按管理员
-视图豁免。Casdoor r10 的 Hook 会拒绝注册 Netbird，避免 anchor 进入该普通用户 API URL。
-改成用户名、其他稳定 claim 或派生 id 不符合唯一锚点绑定要求；先修正 Consumer 投影，再开放组合。
-本结论是源码调用路径验证，未运行 Netbird 用户界面 E2E。
+**`DIRKEY-R-010`/`DIRKEY-R-013` 投影结论（2026-12-03 复核固定 `0.76.1` 与 Dashboard `2.90.9` 源码）：
+普通用户 URL 无 anchor 投影。** 2026-10-03 的结论认为 `GetAllPATs` 允许普通用户读取自己的令牌，
+但它先调用 `ValidateUserPermissions(…, modules.Pats, …)`，而 `permissions/roles/user.go` 的普通
+`user` 角色对所有模块都是拒绝；上游集成测试 `Test_PATs_GetAll` 也期望普通用户失败。Dashboard 只在
+非受限视图显示个人设置入口 `/team/user?id=<id>`（`UserDropdown.tsx`），新账户默认
+`RegularUsersViewBlocked=true`。因此 anchor 只出现在管理员视图的 URL、API 路径和 API 响应体中，
+属于 `DIRKEY-R-010` 允许的管理视图。此结论依赖管理员保持该设置开启；关闭后即形成投影。Module 没有
+自动强制该设置（需要直接改 management 数据库或补丁版镜像）。本结论是源码调用路径验证，尚无实机 E2E。
+
+**Casdoor 与 LLNG 组合均被拒绝**：缺少目录管理员角色映射，以及 Dashboard 令牌、SSO peer、PAT 的
+目录撤权。2026-12-04 在 nans 用 Casdoor 实测（测试副本临时放行，LLNG 下结果相同）：首个应用组用户
+以 anchor 成为 owner；目录管理员登录后仍是待审批 `user`，访问被 403；目录撤权后约 9 秒新登录被拒，
+但已有 Dashboard ID Token 与 PAT 调用管理 API 仍返回 200，到 ID Token 过期前一直有效；在 NetBird
+内手动封禁后两者立即 403。缺口在 NetBird 一侧，与 IAM 提供者无关。补齐需要二选一：
+
+1. 补丁版 management（从固定源码构建）：增加后台退出/CAEP 接收端，在目录撤权事件上以系统身份封禁
+   用户、在重新准入登录时解封，并按 claim 同步管理员角色。复杂度高：要维护 Go 源码补丁与构建链，
+   并区分普通退出和目录撤权，处理封禁/解封的失败恢复。
+2. Module 内新增同步服务：持有 NetBird 服务账号 PAT，订阅目录事件后调用 management API 封禁/解封与
+   设置角色。复杂度中到高：新增独立服务、长期管理员凭据与引导流程，且数据分处两地需要对账。
+
+两者都需用户确认后再实施。Casdoor Hook 已改为上述实测理由；Authelia Hook 仍以旧的投影理由拒绝。
 
 ## 管理面与 Secret 生命周期
 

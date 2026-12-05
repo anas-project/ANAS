@@ -93,9 +93,9 @@
             "TokenEndpoint": "$NETBIRD_AUTH_TOKEN_ENDPOINT",
             "Scope": "$AUTH_SUPPORTED_SCOPES",
             "RedirectURLs": [
-                "http://localhost:53000"
+                "$NETBIRD_AUTH_PKCE_REDIRECT_URL"
             ],
-            "UseIDToken": false
+            "UseIDToken": $NETBIRD_AUTH_PKCE_USE_ID_TOKEN
         }
     }
 }

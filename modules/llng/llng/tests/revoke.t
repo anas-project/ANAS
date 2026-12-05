@@ -1,6 +1,7 @@
 use strict;
 use warnings;
 use Test::More;
+use JSON ();
 use FindBin;
 use lib "$FindBin::Bin/..";
 require DirectoryRevoke;
@@ -18,6 +19,7 @@ require DirectoryRevoke;
 { package TestOIDC;
   sub getRP { $_[1] }
   sub getSidFromSession { $_[2]->{_oidc_sid} // $_[2]->{_session_storage_id} }
+  sub _anasSids { my %s; for (sort keys %{$_[1]}) { push @{$s{$_[1]->{$_}}}, $1 if /^_anasOidcSid_(.+)$/ } \%s }
   sub rpOptions { $_[0]->{options} }
   our $callback_failure = 0;
   our @scopes;
@@ -107,4 +109,17 @@ is($options->{oidcRPMetaDataOptionsLogoutSessionRequired}, 1, 'failed callback a
 $TestOIDC::callback_failure = 0;
 $revoker->apply({type => 'notify', %{$revoker->notification('a', {%$old, _session_storage_id => 'browser-a'})}});
 is($TestOIDC::scopes[-1], 1, 'ordinary session notification continues to carry its own sid');
+# Patched issuer: one notification per authorization sid, never the derived one.
+my $multi = {%$old, hGroups => {A => 1, B => 1}, _oidcConnectedRPIDs => 'a,b',
+    '_anasOidcSid_sid-a1' => 'a', '_anasOidcSid_sid-a2' => 'a', '_anasOidcSid_sid-b' => 'b'};
+$directory->{profiles}->{fixture} = {%$multi, hGroups => {B => 1}};
+delete $portal->{conf}->{oidcRPMetaDataExportedVars}->{a}->{groups};
+$revoker->{stores}->{global} = {s1 => $multi};
+$plan = $revoker->plan;
+my @sids = sort map {$_->{session}->{_oidc_sid}} grep {$_->{type} eq 'notify'} values %$plan;
+is_deeply(\@sids, ['sid-a1', 'sid-a2'], 'each authorization of the removed client is notified with its own sid');
+$revoker->{session} = bless {data => {%$multi, '_anasOidcSid_sid-a3' => 'a'}}, 'TestSession';
+$revoker->apply($plan->{'global:s1'});
+is_deeply([sort grep {/^_anasOidcSid_/} keys %{$revoker->{session}->{data}}], ['_anasOidcSid_sid-a3', '_anasOidcSid_sid-b'],
+    'only notified authorizations are forgotten; a later one and other clients stay recorded');
 done_testing;

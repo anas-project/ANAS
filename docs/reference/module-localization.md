@@ -14,18 +14,18 @@
 | [ddns_go](#ddns_go) | 6.17.4-r7 | container | supported | application | not_consumed | not_consumed | 2 |
 | [ddns_updater](#ddns_updater) | 2.10.0-r5 | application | fixed | fixed | not_consumed | not_consumed | 1 |
 | [eturnal](#eturnal) | 1.12.2-r7 | container | not_applicable | none | not_applicable | not_applicable | 0 |
-| [forgejo](#forgejo) | 17.0.1-r1 | configured | supported | application | fallback | not_consumed | 31 |
+| [forgejo](#forgejo) | 17.0.1-r2 | configured | supported | application | fallback | not_consumed | 31 |
 | [freeradius](#freeradius) | 3.2.10-r5 | container | not_applicable | none | not_applicable | not_applicable | 0 |
 | [gopeed](#gopeed) | 0.1.0-r1 | utc | supported | application | not_consumed | not_consumed | 3 |
 | [immich](#immich) | 3.2.4-r2 | container | supported | browser | not_consumed | not_consumed | 88 |
 | [incus](#incus) | 7.3.0-r4 | not_applicable | not_applicable | none | not_consumed | not_consumed | 0 |
 | [lam](#lam) | 9.6.0-r9 | application | supported | deployment_default | applied | not_consumed | 15 |
 | [lego](#lego) | 5.3.1-r6 | container | not_applicable | none | not_applicable | not_applicable | 0 |
-| [llng](#llng) | 2.23.4-r13 | container | supported | browser | not_consumed | not_consumed | 17 |
+| [llng](#llng) | 2.23.4-r14 | container | supported | browser | not_consumed | not_consumed | 17 |
 | [mail](#mail) | 0.1.0-r1 | configured | supported | application | applied | not_consumed | 8 |
 | [mariadb](#mariadb) | 12.3.2-r5 | container | supported | browser | not_consumed | not_consumed | 47 |
 | [meshcentral](#meshcentral) | 1.2.4-r9 | container | supported | browser | not_consumed | not_consumed | 30 |
-| [netbird](#netbird) | 0.76.1-r6 | partial | fixed | fixed | not_consumed | not_consumed | 1 |
+| [netbird](#netbird) | 0.76.1-r7 | partial | fixed | fixed | not_consumed | not_consumed | 1 |
 | [nextcloud](#nextcloud) | 34.0.2-r12 | partial | supported | browser | fallback | fallback | 58 |
 | [oauth2_proxy](#oauth2_proxy) | 7.15.3-r6 | container | fixed | fixed | not_consumed | not_consumed | 1 |
 | [postgres](#postgres) | 18.4.0-r5 | container | supported | browser | not_consumed | not_consumed | 47 |
@@ -34,7 +34,7 @@
 | [traefik](#traefik) | 3.7.10-r8 | container | fixed | fixed | not_consumed | not_consumed | 1 |
 | [user_portal](#user_portal) | 0.1.0-r1 | container | supported | application | applied | not_consumed | 2 |
 | [versitygw](#versitygw) | 1.7.0-r4 | container | not_applicable | none | not_consumed | not_consumed | 0 |
-| [vikunja](#vikunja) | 2.4.0-r5 | configured | supported | application | fallback | not_consumed | 32 |
+| [vikunja](#vikunja) | 2.8.0-r1 | configured | supported | application | fallback | not_consumed | 32 |
 
 ## ai_agent
 
@@ -124,7 +124,7 @@
 
 ## forgejo
 
-- **Version / 版本：** `17.0.1-r1`; reviewed 2026-10-30
+- **Version / 版本：** `17.0.1-r2`; reviewed 2026-10-30
 - **Timezone / 时区：** `configured` — Forgejo time.DEFAULT_UI_LOCATION inherits ANAS TZ; signed-in users may retain their own UI preference.
 - **Language / 语言：** `supported`, `application` — Forgejo Web UI
 - **ANAS globals / 全局默认：** `default_language=fallback`; `default_locale=not_consumed`
@@ -198,7 +198,7 @@
 
 ## llng
 
-- **Version / 版本：** `2.23.4-r13`; reviewed 2026-10-23
+- **Version / 版本：** `2.23.4-r14`; reviewed 2026-10-23
 - **Timezone / 时区：** `container` — LLNG receives TZ through the module .env; no deployment-wide application timezone is forced.
 - **Language / 语言：** `supported`, `browser` — LemonLDAP::NG Portal and language selector
 - **ANAS globals / 全局默认：** `default_language=not_consumed`; `default_locale=not_consumed`
@@ -241,7 +241,7 @@
 
 ## netbird
 
-- **Version / 版本：** `0.76.1-r6`; reviewed 2026-08-13
+- **Version / 版本：** `0.76.1-r7`; reviewed 2026-08-13
 - **Timezone / 时区：** `partial` — Dashboard, signal, and management receive the module environment; the relay service does not currently receive TZ.
 - **Language / 语言：** `fixed`, `fixed` — NetBird Dashboard v2.90.9
 - **ANAS globals / 全局默认：** `default_language=not_consumed`; `default_locale=not_consumed`
@@ -335,11 +335,11 @@
 
 ## vikunja
 
-- **Version / 版本：** `2.4.0-r5`; reviewed 2026-08-21
+- **Version / 版本：** `2.8.0-r1`; reviewed 2026-08-21
 - **Timezone / 时区：** `configured` — Vikunja service.timezone and the default timezone for new users inherit ANAS TZ; signed-in users may override their own timezone.
 - **Language / 语言：** `supported`, `application` — Vikunja Web UI and localized notifications
 - **ANAS globals / 全局默认：** `default_language=fallback`; `default_locale=not_consumed`
 - **Fallback / 回退：** New users inherit the matched ANAS default language; unsupported values warn and fall back to English, while saved user preferences take precedence.
 - **Supported / 支持语言：** `en`, `de-DE`, `de-CH`, `ru-RU`, `fr-FR`, `vi-VN`, `it-IT`, `cs-CZ`, `pl-PL`, `nl-NL`, `pt-PT`, `zh-CN`, `zh-TW`, `no-NO`, `es-ES`, `da-DK`, `ja-JP`, `hu-HU`, `ar-SA`, `fa-IR`, `sl-SI`, `pt-BR`, `hr-HR`, `uk-UA`, `lt-LT`, `bg-BG`, `ko-KR`, `tr-TR`, `fi-FI`, `he-IL`, `sv-SE`, `el-GR`
 - **Notes / 说明：** Browser language is used when the account has no saved language; the ANAS value is a new-user default and does not override an existing preference. Canonical de-CH maps to Vikunja's upstream de-swiss key.
-- **Evidence / 证据：** [v2.4.0 — SUPPORTED_LOCALES and DEFAULT_LANGUAGE](https://github.com/go-vikunja/vikunja/blob/v2.4.0/frontend/src/i18n/index.ts)
+- **Evidence / 证据：** [v2.8.0 — SUPPORTED_LOCALES and DEFAULT_LANGUAGE](https://github.com/go-vikunja/vikunja/blob/v2.8.0/frontend/src/i18n/index.ts)

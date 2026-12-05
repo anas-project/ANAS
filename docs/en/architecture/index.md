@@ -529,6 +529,7 @@ Chinese is the source language for the detailed design set. The pages below link
 - [module-specific commands, typed parameters, and shared CLI/API execution](/architecture/module-command-capability-design);
 - [administrator account lifecycle](/architecture/admin-account-system);
 - [IAM capability, protocol selection, and bidirectional logout registration](/en/architecture/iam-capability-design);
+- the normative [IAM logout and revocation contract](/en/architecture/iam-logout-revocation) that every IAM provider and application follows;
 - [application catalog visibility and authorization](/architecture/app-catalog-design);
 - [independent user portal and delegated account-management design](/architecture/user-portal-design);
 - [dynamic DNS capability selection](/architecture/dynamic-dns-capability-design);

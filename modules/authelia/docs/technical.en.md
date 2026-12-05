@@ -4,7 +4,9 @@ The provider renders allow groups and callbacks from the OIDC client list suppli
 
 ## Account binding and current limitations
 
-The build verifies SHA-256 digests for the Authelia 4.39.28 source and web assets. The public subject patch enables `public_subject_from_uuid_username` to assign the immutable directory UUID to new public subjects. It retains database-backed reverse lookup and rejects a conflicting stored mapping. Before switching an existing client, verify its issuer, subject and application account ID, and back up the database and signing keys. Changing `domain_prefix` changes the issuer.
+The build verifies SHA-256 digests for the Authelia 4.39.28 source and web assets. The hook sets `authentication_backend.ldap.attributes.username` to `anasIdentityAnchor`. Users can sign in with their `sAMAccountName`. With `identity_providers.oidc.public_subject_from_uuid_username` enabled, a new public `sub` takes the canonical, lowercase UUID v4 text from that attribute.
+
+Standalone deployments can enable `identity_providers.oidc.preserve_existing_public_subject` to continue issuing the stored public subject for the same canonical username after the switch. ANAS uses the default of `false` to meet its directory anchor requirement. A conflicting stored mapping causes authorization to fail and the record is retained. If changing the LDAP attribute also changes the canonical username, migrate the lookup key to retain the account link. Before switching an existing client, verify its issuer, subject and application account ID, and back up the database and signing keys. Changing `domain_prefix` changes the issuer.
 
 The second patch maps attributes within each client's granted scopes. It publishes the AD login as `preferred_username` and projects the groups configured for the client. A fresh Forgejo registration used a human-readable username. An existing account whose repository URL already contained the directory UUID retained that URL after the upgrade.
 

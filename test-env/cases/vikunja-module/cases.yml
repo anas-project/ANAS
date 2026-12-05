@@ -54,7 +54,7 @@ cases:
       - VIK-R-015
       - VIK-R-016
       - VIK-R-028
-    requirement_digest: sha256:4e6ab7db4302d264c32e0ecc479254154a12cc6e58c306a9bb5a9ea8af71a809
+    requirement_digest: sha256:9f6103e05102d156fcd16620dae35a572461e9009e949b991583202da279ba78
     implementation_digest: sha256:7765d277a27fcefdfe63a4ba49a9a50fc6f2ed786b3ffc894e07ff497c909dd9
     fixture: Vikunja Module manifest、Hook 输入和入口临时目录
     capabilities: [go, shell, module-manifest]
@@ -192,7 +192,7 @@ cases:
     level: e2e
     requirements: [VIK-R-021]
     requirement_digest: sha256:1d00bb4f40bb6d3f384cfb4431526261f53a4366ff600f4e6426927477c61309
-    implementation_digest: sha256:1c2bd0e3c3cd9ab78cacd2ce45ff477d358f4bcb56769eacb2a8231930b16408
+    implementation_digest: sha256:ba41044ea00f5c131a6d53a766d3a4166cdd9a7c38ebd4bb548409ce80b37586
     fixture: Samba AD、LLNG、MariaDB、Vikunja 与 Chromium
     capabilities: [docker, llng, playwright, chromium]
     preconditions: [一次性目录账号可创建且 LLNG fixture 独立运行]

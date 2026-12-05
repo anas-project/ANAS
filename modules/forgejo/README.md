@@ -9,7 +9,7 @@
 | 项目 | 值 |
 | --- | --- |
 | Module | `forgejo` |
-| 版本 / revision | `17.0.1-r1` |
+| 版本 / revision | `17.0.1-r2` |
 | 状态 | `developing` |
 | 类别 | `app` |
 | 运行时 | `compose` |
@@ -53,8 +53,21 @@ Module 登记 confidential OIDC client `forgejo`，回调地址为
 的邮箱全局唯一，旧地址还挂在原账号上时，新人首次登录会因冲突建号失败。（17.0.1 协议探针已验证稳定 `sub` 下的身份、仓库路径和旧邮箱保持；标识符回收冲突仍为推断，
 真实 LLNG/Casdoor 目录改名另行验收。）
 
-Forgejo `/user/logout` 只清除应用 session。固定版本没有可由本 Module 稳定登记的 RP-Initiated
-Logout 或 IAM 主动 front/back-channel receiver，因此不声明单点登出与后台会话撤销。
+**IAM 主动退出（OIDC 后台退出）。** 上游 Forgejo 17.0.1 没有后台退出接收端，ANAS 镜像从固定校验和的
+官方源码包重建 Forgejo，补上 `POST /user/oauth2/anas/backchannel-logout`，并向 IAM 登记
+`OIDC_LOGOUT_METHODS=backchannel`、`OIDC_LOGOUT_SESSION_REQUIRED=true`。登录时把 ID Token 的
+`sid`/`sub` 写入该 Forgejo 会话；收到通知后用 IAM 公开签名密钥验证 Logout Token（签名、`iss`、`aud`、
+`events`、时效、`jti` 防重放，拒绝带 `nonce` 的 token），只删除记录了该 `sid` 的 Forgejo Web 会话，并让这个
+会话已打开页面的事件流断开；同一用户在其他浏览器的会话和其他用户不受影响。只带 `sub` 的通知结束该账号的
+全部 Web 会话及其 OIDC“记住我”令牌。
+
+退出**不吊销**独立的长期凭据：access token、SSH/GPG/部署密钥、Forgejo 作为 OAuth 提供方签发的授权、
+Actions 相关凭据都继续有效——它们不是登录会话，按需求也不得被普通退出误删；离职/停用仍按下文兜底路径处理。
+按 `sid` 退出时该浏览器的 OIDC“记住我”令牌保留，但它只会以 `prompt=none` 回到 IAM 重新认证，中央会话已结束时
+不能静默登录。升级到本镜像前建立的会话没有记录 `sid`，只能被只带 `sub` 的通知或会话过期结束。
+
+Forgejo `/user/logout` 仍只清除应用 session，不结束 IAM 中央会话（未接 RP-Initiated Logout），因此不声明
+完整的双向单点登出。
 
 ### 目录属性变更说明
 
@@ -222,7 +235,7 @@ Actions controller 的状态在 Docker named volume `forgejo_actions_state` 里�
 
 > 本节由 `localization.yml` 生成；请勿手工编辑。 / Generated from `localization.yml`; do not edit manually.
 
-- Module version / 版本：`17.0.1-r1`（reviewed 2026-10-30）
+- Module version / 版本：`17.0.1-r2`（reviewed 2026-10-30）
 - Timezone / 时区：`configured` — Forgejo time.DEFAULT_UI_LOCATION inherits ANAS TZ; signed-in users may retain their own UI preference.
 - Language scope / 语言范围：Forgejo Web UI
 - Selection / 选择方式：`application`

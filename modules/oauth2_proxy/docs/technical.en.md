@@ -60,7 +60,7 @@ The candidate keeps the existing bootstrap process. `/oauth2/sign_out` first dur
 
 `/oauth2/backchannel-logout` uses the repository's existing `go-oidc v3.21.0` dependency for signatures and issuer/audience/expiry checks, then validates events, nonce, sid, jti and issuance time. Ordinary notifications target one sid. Negotiated CAEP notifications require a bound subject and retain the original event cutoff across retries. ForwardAuth checks revocations after native authentication and before granting access. Backend application sessions retain their separate acceptance boundary.
 
-Private JSON under the workspace's `data/oauth2_proxy/logout/` directory stores only hashed references, expirations and policy cutoffs, with atomic replacement and fsync before acknowledgement. Compose requires the Runner's `DATA_PATH` to bind this directory. Corruption and persistence failures fail closed. The entrypoint prepares that directory and permanently drops to upstream UID 65532 before discovery, listeners or the child process. No service is added. Unit tests pass; formal images and real IAM/protected-route acceptance remain pending.
+Private JSON under the workspace's `data/oauth2_proxy/logout/` directory stores only hashed references, expirations and policy cutoffs, with atomic replacement and fsync before acknowledgement. Compose requires the Runner's `DATA_PATH` to bind this directory. Corruption and persistence failures fail closed. The entrypoint prepares that directory and permanently drops to upstream UID 65532 before discovery, listeners or the child process. No service is added.
 | Capability | Current declaration |
 | --- | --- |
 | Directory / LDAPS | unsupported/not applicable |
@@ -89,9 +89,10 @@ One-to-one with the README's *Directory attribute changes*.
   equal the expected group; and `exp` must be later than both `now` and `auth_time`. Any failure
   yields `ErrUnauthenticated`. This is not a decision taken once at login — every ForwardAuth request
   is judged.
+- **Subject identifier**: the Hook requests `sub:<SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE>`, so the ID token `sub` is the directory anchor and matches the subject in revocation notices. Casdoor always issues the anchor as `sub`, but it refuses to render a CAEP consumer that does not declare this claim explicitly (found on nans on 2026-12-04).
 - **Revocation interface**: the candidate `/oauth2/backchannel-logout` handles sid notifications and negotiated CAEP policy events separately. IAM remains authoritative for passwords and group admission.
 - **Event path**: no direct directory subscriber; signed IAM notifications persist across restart. Cookie normalization follows the pinned upstream [loading implementation](https://github.com/oauth2-proxy/oauth2-proxy/blob/v7.15.3/pkg/sessions/cookie/session_store.go), preventing chunk repacking or ignored duplicate parts from bypassing revocation.
-- **Acceptance boundary**: local-first handling, one-time state, real RSA/JWKS verification, negative cases, old-credential denial and durable state unit tests pass. Formal images and actual LLNG/protected-route sessions are still pending.
+- **Acceptance boundary**: unit tests pass for local-first logout, one-time state, RSA/JWKS verification, denial of old credentials, and persistent state. A Linux amd64 deployment with the current LLNG and Adminer passed admission, logout in both directions, administrator group removal, gateway restart, and IAM outage checks. Track other providers and target architectures separately. [LLNG acceptance record](../../llng/dev-docs/plans/llng-production-readiness.md#2026-12-03-oauth2-proxy-与-vikunja-接续验收)
 
 **`DIRKEY-R-013` projection verdict: unaffected (`verified`).** The subject identifier appears in
 exactly two places along this path: the `X-Anas-Identity-Subject` HTTP response header (passed between

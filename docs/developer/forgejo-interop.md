@@ -90,7 +90,7 @@ finance 的独立 Docker/netns、PostgreSQL 和测试 OIDC Provider 上执行
 | 停用的实际范围 | 已有 Web 会话显示 HTTP 200 的 **Account is suspended** 页面，私有文件不可读；API token 为 403，Git HTTP/SSH push 均失败。不是 session/凭据删除证明 |
 | 管理员凭据 API | `/admin/users/{u}/tokens` 创建和删除已实测，管理员 SSH key 创建/删除通过；15.0.7 的 token 端点不存在结论不能用于新版 |
 | LDAP / OIDC CLI | LDAP 仍无组同步或独立不可变 ID 字段；OAuth CLI 仍有 group-team-map/removal，无按自定义 claim 绑定既有 LDAP 用户的入口 |
-| 认证源、会话、登出 | 固定实例 Swagger 无对应 admin auth/session/logout 路由，探测四个候选端点均为 404；v17.0.1 Web 路由仍只有本地登出，未发现标准 IAM logout receiver。不能据此宣称 cookie 已撤销 |
+| 认证源、会话、登出 | 固定实例 Swagger 无对应 admin auth/session/logout 路由，探测四个候选端点均为 404；v17.0.1 上游 Web 路由仍只有本地登出，未发现标准 IAM logout receiver。不能据此宣称 cookie 已撤销；ANAS 镜像另以源码补丁增加 OIDC back-channel 接收端（Module 技术文档），不改变此上游结论 |
 | 管理员改名 | 实例 `EditUserOption` 没有 `new_name` 字段；不宣称管理端 API 可自动重命名 |
 | PostgreSQL 升级与恢复 | 15.0.7→17.0.1、重建测试数据库并恢复旧数据/配置→15.0.7、再次升级均通过 Git HTTP/SSH、LFS 和包数据核对 |
 

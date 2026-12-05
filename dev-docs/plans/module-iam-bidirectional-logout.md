@@ -54,7 +54,7 @@ updated: 2026-11-05
 | R-020 | 原生会话矩阵（待实现/执行） | LLNG + MeshCentral 1.2.4 候选 | — | 待执行：真实旧 Cookie/控制与中继凭据、精确 sid、已建立连接、独立会话和跨重启 |
 | R-021 | 原生会话矩阵（待实现/执行） | LLNG + 当前固定 Forgejo 候选 | — | 待执行：原生本地优先、标准 IAM 退出、一次性 state 与原会话拒绝 |
 | R-022 | 原生会话矩阵（待实现/执行） | LLNG + 当前固定 Forgejo 候选 | — | 待执行：原生接收端、精确 sid、独立会话及目录角色收敛 |
-| R-023 | `server-iam-logout-matrix-e2e.sh` | LLNG + Vikunja `2.4.0` | — | 待执行：RP logout 与 IAM-down 本地优先失效 |
+| R-023 | `server-iam-logout-matrix-e2e.sh` | LLNG + Vikunja `2.8.0` | — | 待执行：RP logout 与 IAM-down 本地优先失效 |
 | R-025 | `server-iam-logout-matrix-e2e.sh` | LLNG + NetBird Dashboard `2.90.9` | — | 待执行：通过前保持“上游支持、待接入” |
 | R-026 | 原生会话矩阵（待实现/执行） | LLNG + NetBird 候选 | — | 待执行：Dashboard/API sid、目录策略对 peer/长期凭据/角色的截止时间及跨重启 |
 | R-027 | `server-iam-logout-matrix-e2e.sh` | LLNG + oauth2-proxy `7.15.3` | — | 待执行：暂停 IAM 后验证网关 Cookie 清理 |
@@ -65,7 +65,7 @@ updated: 2026-11-05
 | R-034 | 原生会话矩阵（待实现/执行） | Casdoor + MeshCentral 1.2.4 候选 | — | 待执行：真实旧 Cookie/控制与中继凭据、精确 sid、已建立连接、独立会话和跨重启 |
 | R-035 | 原生会话矩阵（待实现/执行） | Casdoor + 当前固定 Forgejo 候选 | — | 待执行：原生本地优先、标准 IAM 退出、一次性 state 与原会话拒绝 |
 | R-036 | 原生会话矩阵（待实现/执行） | Casdoor + 当前固定 Forgejo 候选 | — | 待执行：原生接收端、精确 sid、独立会话及目录角色收敛 |
-| R-037 | `server-iam-logout-matrix-e2e.sh` | Casdoor + Vikunja `2.4.0` | — | 待执行：RP logout 与 IAM-down 本地优先失效 |
+| R-037 | `server-iam-logout-matrix-e2e.sh` | Casdoor + Vikunja `2.8.0` | — | 待执行：RP logout 与 IAM-down 本地优先失效 |
 | R-039 | `server-iam-logout-matrix-e2e.sh` | Casdoor + NetBird Dashboard `2.90.9` | — | 待执行：通过前保持“上游支持、待接入” |
 | R-040 | 原生会话矩阵（待实现/执行） | Casdoor + NetBird 候选 | — | 待执行：Dashboard/API sid、目录策略对 peer/长期凭据/角色的截止时间及跨重启 |
 | R-041 | `server-iam-logout-matrix-e2e.sh` | Casdoor + oauth2-proxy `7.15.3` | — | 待执行：暂停 IAM 后验证网关 Cookie 清理 |

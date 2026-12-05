@@ -57,10 +57,10 @@ modules:
     transitions:
       - {id: eturnal-r5-r6, from: 1.12.2-r5, to: 1.12.2-r7, suite: modules-app}
   - name: forgejo
-    current: 17.0.1-r1
+    current: 17.0.1-r2
     # Still developing: this records the next first-release baseline, not a
     # successful native upgrade.
-    baseline: {id: forgejo-first-release-r2, version: 17.0.1-r1, reason: no_prior_release}
+    baseline: {id: forgejo-first-release-r2, version: 17.0.1-r2, reason: no_prior_release}
   - name: freeradius
     current: 3.2.10-r5
     transitions:
@@ -89,9 +89,9 @@ modules:
     transitions:
       - {id: lego-r4-r5, from: 5.3.1-r4, to: 5.3.1-r6, suite: modules-ddns}
   - name: llng
-    current: 2.23.4-r13
+    current: 2.23.4-r14
     transitions:
-      - {id: llng-r9-r12, from: 2.23.2-r9, to: 2.23.4-r13, suite: modules-app}
+      - {id: llng-r9-r12, from: 2.23.2-r9, to: 2.23.4-r14, suite: modules-app}
   - name: mail
     current: 0.1.0-r1
     # Developing module; no previous ANAS release. This is not acceptance evidence.
@@ -105,9 +105,9 @@ modules:
     transitions:
       - {id: meshcentral-r6-r8, from: 1.2.4-r6, to: 1.2.4-r9, suite: modules-app}
   - name: netbird
-    current: 0.76.1-r6
+    current: 0.76.1-r7
     transitions:
-      - {id: netbird-r4-r5, from: 0.76.1-r4, to: 0.76.1-r6, suite: modules-app}
+      - {id: netbird-r4-r5, from: 0.76.1-r4, to: 0.76.1-r7, suite: modules-app}
   - name: nextcloud
     current: 34.0.2-r12
     transitions:
@@ -141,8 +141,8 @@ modules:
     current: 1.7.0-r4
     baseline: {id: versitygw-first-release-r3, version: 1.7.0-r4, reason: no_prior_release}
   - name: vikunja
-    current: 2.4.0-r5
-    baseline: {id: vikunja-first-release-r4, version: 2.4.0-r5, reason: no_prior_release}
+    current: 2.8.0-r1
+    baseline: {id: vikunja-first-release-r4, version: 2.8.0-r1, reason: no_prior_release}
 
 suites:
   - id: core-workspace-compatibility

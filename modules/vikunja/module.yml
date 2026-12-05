@@ -1,9 +1,9 @@
 api_version: anas.module/v1
 kind: Module
 name: vikunja
-version: 2.4.0
-revision: 5
-app_version: 2.4.0
+version: 2.8.0
+revision: 1
+app_version: 2.8.0
 abi:
   supports:
     - anas.module-hook/v1
@@ -108,9 +108,10 @@ resources:
           policy: generated
         deletion_policy: retain
 upgrade:
-  # No pinned release through 2.4.0 declares an on-disk break. Real upgrade and
-  # rollback E2E remains a release gate while this module is developing.
-  data_breaking: []
+  # Every upstream minor after 2.4.0 ships forward-only xorm schema migrations
+  # (pkg/migration), so an older binary cannot be assumed to read the newer
+  # database. Real upgrade E2E remains a release gate while developing.
+  data_breaking: ["2.5.0", "2.6.0", "2.7.0", "2.7.1", "2.8.0"]
 config:
   must_resolve:
     - language

@@ -2,6 +2,7 @@
 use strict;
 use warnings;
 use Test::More;
+use POSIX ();
 use File::Temp qw(tempdir);
 use JSON qw(decode_json);
 use FindBin;
@@ -88,7 +89,10 @@ ok(!exists($payload->{sid}) && !exists($payload->{nonce}), 'policy event is subj
 is_deeply($payload->{aud}, ['photos'], 'policy event targets only the registered application');
 is_deeply($payload->{sub_id}, {format => 'iss_sub', iss => 'https://auth.example/', sub => $anchor}, 'policy event carries the bound issuer and subject');
 my $event = 'https://schemas.openid.net/secevent/caep/event-type/session-revoked';
-is($payload->{events}->{$event}->{event_timestamp}, $notification->{policy_cutoff}, 'retry keeps the original security cutoff');
+is($payload->{events}->{$event}->{event_timestamp}, POSIX::ceil($notification->{policy_cutoff}), 'retry keeps the original security cutoff');
+like($payload->{events}->{$event}->{event_timestamp}, qr/\A[1-9][0-9]*\z/, 'event timestamp is integer Unix seconds');
+is_deeply($payload->{events}->{$event}->{initiating_entity}, 'policy', 'policy initiated');
+is(scalar(keys %{$payload->{events}}), 2, 'policy event has exactly two members');
 ok(exists($payload->{events}->{'http://schemas.openid.net/event/backchannel-logout'}), 'ordinary logout event accompanies the policy event');
 like($payload->{jti}, qr/\A[0-9a-f]{48}\z/, 'delivery uses an unpredictable fresh token id');
 my $first_id = $payload->{jti}; $revoker->apply($notification);

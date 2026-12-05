@@ -246,10 +246,14 @@ Forgejo 用它请求 team 映射组及管理员组。Casdoor 将其纳入既有�
 当前 Casdoor 对象 ID 与 watcher 名单不支持含逗号、斜线或控制字符的组名，必须明确拒绝。LLNG
 原本返回实际目录组集合，无须另造一份成员副本。
 
+退出与撤权的完整格式和双方义务以 [IAM 退出与撤权契约](../architecture/iam-logout-revocation.md) 为准。
 需要区分目录准入丧失与普通退出的 OIDC Consumer，可请求现有通用注册字段
 `ANAS_IAM_CLIENT__<APP>__OIDC_CAEP_EVENTS=session-revoked`。Provider 在自己的 calculate Hook 发布
 `ANAS_IAM_BINDING__<APP>__OIDC_CAEP_EVENTS` 支持集合；Runner 校验交集、backchannel URI 和
 subject-wide (`OIDC_LOGOUT_SESSION_REQUIRED=false`) 语义，未知值、错协议或未支持 Provider 拒绝。
+通知以 `sub` 标识主体，因此请求 CAEP 的 Consumer 必须在 `ATTRIBUTES` 中声明
+`sub:<SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE>:1`；Casdoor 缺少该声明时拒绝渲染。这是 ANAS 注册约定，不是
+CAEP 规范条款。
 当前固定 Casdoor/Immich 实现采用 [CAEP session-revoked](https://openid.net/specs/openid-caep-1_0.html)
 事件成员及原有签名 backchannel 投递，普通 logout 不携带该成员；没有声明完整 SSF/CAEP 部署。
 应用应按原事件时间和已验证身份定位旧凭据，持久重试不得扩大到恢复准入后的新凭据。

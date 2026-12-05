@@ -4,7 +4,7 @@ use strict;
 use Mouse;
 use JSON qw(from_json);
 use Digest::SHA qw(sha256_hex);
-use Lemonldap::NG::Portal::Main::Constants qw(PE_OK PE_ERROR);
+use Lemonldap::NG::Portal::Main::Constants qw(PE_OK PE_ERROR PE_SENDRESPONSE);
 use Lemonldap::NG::Portal::Plugins::AnasDirectory;
 use Anas::LLNG::PolicyRecipients;
 extends 'Lemonldap::NG::Portal::Lib::OIDCPlugin';
@@ -13,7 +13,8 @@ extends 'Lemonldap::NG::Portal::Lib::OIDCPlugin';
 # validation. Mark only requests that actually completed a fresh authentication.
 use constant afterData => 'authenticatedNow';
 use constant endAuth => 'recordAuthentication';
-use constant hook => { oidcGotRequest => 'checkAuthorization', samlGotAuthnRequest => 'checkDirectory' };
+use constant hook => { oidcGotRequest => 'checkAuthorization', oidcGotTokenRequest => 'checkTokenRequest',
+    samlGotAuthnRequest => 'checkDirectory', anasBackChannelLogoutFailed => 'queueLogout' };
 
 has directory => (is => 'ro', lazy => 1, default => sub {
     Lemonldap::NG::Portal::Plugins::AnasDirectory->new(p => $_[0]->p, conf => $_[0]->conf);
@@ -28,6 +29,9 @@ has reauthTokens => (is => 'ro', lazy => 1, default => sub {
 sub init {
     my ($self) = @_;
     return 0 unless $self->SUPER::init;
+    # Native logout notifies applications one by one; LWP's 180 s default would let
+    # one unreachable receiver delay the others. Failures are retried by dirwatch.
+    if (my $oidc = eval { $self->oidc }) { $oidc->ua->timeout(10) }
     if ($self->conf->{customPluginsParams}->{anasAccountClients}) {
         my $policies = eval {
             from_json($self->conf->{customPluginsParams}->{anasAccountPolicies} // '');
@@ -197,15 +201,23 @@ sub checkAuthorization {
     delete $request->{prompt} if $reauth{$client};
     my $status = $self->checkDirectory($req);
     return $status unless $status == PE_OK;
-    my %policy = map {$_ => 1} grep {length}
+    my @policy = sort grep {length}
         split /,/, ($self->conf->{customPluginsParams}->{anasPolicyClients} // '');
-    if ($policy{$client}) {
+    if (@policy) {
+        # LLNG keeps no directory copy, so any authorization registers this user
+        # with every negotiated CAEP application: a later policy withdrawal then
+        # reaches them even without an LLNG grant for that application
+        # (docs/architecture/iam-logout-revocation.md 5.5).
         my $ok = eval {
-            my $state = Anas::LLNG::PolicyRecipients->state($self->p, $self->directory,
-                $rp, $req->sessionInfo, $self->conf->{customPluginsParams}->{anasAdminGroup}, $req);
-            die "policy admission denied\n" unless $state->{allowed};
-            Anas::LLNG::PolicyRecipients->new->register(
-                $req->sessionInfo->{anasIdentityAnchor}, $client, $state);
+            my $recipients = Anas::LLNG::PolicyRecipients->new;
+            for my $policyClient (@policy) {
+                my $policyRP = $self->oidc->getRP($policyClient)
+                    or die "policy client configuration missing\n";
+                my $state = Anas::LLNG::PolicyRecipients->state($self->p, $self->directory,
+                    $policyRP, $req->sessionInfo, $self->conf->{customPluginsParams}->{anasAdminGroup}, $req);
+                die "policy admission denied\n" if $policyClient eq $client && !$state->{allowed};
+                $recipients->register($req->sessionInfo->{anasIdentityAnchor}, $policyClient, $state);
+            }
             1;
         };
         unless ($ok) {
@@ -214,6 +226,73 @@ sub checkAuthorization {
         }
     }
     return PE_OK;
+}
+
+# Re-check directory status and client admission when a code is exchanged or a
+# refresh token is used (docs/architecture/iam-logout-revocation.md 5.6). The
+# directory watcher also removes grants, but this closes the window before it
+# runs. Other grant types and unknown tokens are left to the native issuer.
+sub checkTokenRequest {
+    my ($self, $req, $rp, $grant) = @_;
+    my $anchor;
+    my $ok = eval {
+        if ($grant eq 'authorization_code') {
+            my $code = $self->oidc->getAuthorizationCode($req->param('code') // '');
+            return 1 unless $code;
+            my $session = $self->p->getApacheSession($code->data->{user_session_id} // '');
+            $anchor = $session && $session->data->{anasIdentityAnchor};
+            # Never leave a refused code redeemable.
+            $code->remove unless $anchor && $self->tokenAdmitted($req, $rp, $anchor);
+        } elsif ($grant eq 'refresh_token') {
+            my $refresh = $self->oidc->getRefreshToken($req->param('refresh_token') // '');
+            return 1 unless $refresh;
+            $anchor = $refresh->data->{anasIdentityAnchor};
+            if (my $id = $refresh->data->{user_session_id}) {
+                my $session = $self->p->getApacheSession($id);
+                $anchor = $session && $session->data->{anasIdentityAnchor};
+            }
+            $refresh->remove unless $anchor && $self->tokenAdmitted($req, $rp, $anchor);
+        } else {
+            return 1;
+        }
+        die "token admission denied\n" unless $anchor && $self->tokenAdmitted($req, $rp, $anchor);
+        1;
+    };
+    return PE_OK if $ok;
+    my $unavailable = $@ !~ /^token admission denied/;
+    $self->logger->warn($unavailable ? 'ANAS token admission check failed' : 'ANAS token admission denied');
+    $req->response($self->oidc->sendOIDCError($req,
+        $unavailable ? 'temporarily_unavailable' : 'invalid_grant', $unavailable ? 503 : 400));
+    return PE_SENDRESPONSE;
+}
+
+# Hand a failed ordinary logout to the directory watcher's durable retry queue
+# (docs/architecture/iam-logout-revocation.md 5.4). Only identifiers persist;
+# the watcher signs a fresh logout token on every attempt.
+sub queueLogout {
+    my ($self, $req, $rp, $info) = @_;
+    my $ok = eval {
+        Anas::LLNG::PolicyRecipients->new->queueLogout({type => 'notify', rp => $rp,
+            client => $self->conf->{oidcRPMetaDataOptions}->{$rp}->{oidcRPMetaDataOptionsClientID},
+            session => {anasIdentityAnchor => $info->{anasIdentityAnchor},
+                _oidc_logout_sub => $self->oidc->getUserIDForRP($req, $rp, $info),
+                _oidc_sid => $info->{_oidc_sid}}});
+        1;
+    };
+    $self->logger->error('ANAS logout retry could not be queued') unless $ok;
+    return PE_OK;
+}
+
+# Cached per request: the code and refresh branches call it twice.
+sub tokenAdmitted {
+    my ($self, $req, $rp, $anchor) = @_;
+    return $req->data->{anasTokenAdmitted} if exists $req->data->{anasTokenAdmitted};
+    my $profile = $self->directory->profile($anchor);
+    my $rule = $self->p->buildRule($self->conf->{oidcRPMetaDataOptions}->{$rp}->{oidcRPMetaDataOptionsRule},
+        'ANAS token admission');
+    die "invalid client admission rule\n" unless $rule;
+    return $req->data->{anasTokenAdmitted} = ($self->directory->enabled($profile)
+        && $rule->($req, $profile)) ? 1 : 0;
 }
 
 1;

@@ -2,7 +2,7 @@
 doc_type: requirement
 status: current
 created: 2026-10-23
-updated: 2026-11-03
+updated: 2026-12-05
 ---
 
 # LLNG 上线要求

@@ -3,7 +3,7 @@
 This page records the current implementation, security boundaries, and verification entry points for `llng`. User instructions are in the [English README](../README.en.md).
 
 <!-- generated:module-identity:start -->
-> Status: current implementation; based on `2.23.4-r13` / `anas.module/v1`.
+> Status: current implementation; based on `2.23.4-r16` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 The upstream version was updated to 2.23.4 on 2026-10-23. Host testing exposed a startup race:
@@ -20,8 +20,9 @@ and LLNG configuration, and separate durable cursor, pending notifications and h
 It debounces for two seconds, calls at most once every five seconds and reconciles every
 300 seconds. The healthy-dependency target is revocation within 60 seconds; host acceptance
 is still pending. Notifications are durably saved before native grants are removed. Only
-HTTP 200/204 acknowledges a native back-channel logout; failures retain the cursor and retry
-while other directory changes continue to be evaluated. A corrupt cursor triggers full
+HTTP 200/204 acknowledges a native back-channel logout. The cursor advances once the plan is
+durable; a failing receiver stays in `pending.json` and retries with backoff from 5 s doubling to
+5 min, without blocking other accounts or later directory events. A corrupt cursor triggers full
 reconciliation; corrupt pending notifications require recovery, not silent deletion.
 Consumers without background logout remain visibly pending by default.
 `llng.background_logout_exceptions` explicitly lists accepted OIDC client IDs, comma-separated
@@ -70,8 +71,8 @@ directory watcher explicitly consumes Lego's `ANAS_TLS_TRUST_BUNDLE_NAME` for it
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_llng` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r13` | `traefik, db` | 8 |
-| `anas_llng_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r13` | `traefik, db` | 4 |
+| `anas_llng` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r16` | `traefik, db` | 8 |
+| `anas_llng_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r16` | `traefik, db` | 4 |
 <!-- generated:compose-topology:end -->
 
 ## Configuration contract
@@ -172,8 +173,8 @@ names, display names, email and array-valued groups. The adapter maps the generi
 source to Samba AD's `mail` session variable, preserving the consumer's OIDC/SAML output
 claim name. Reading an AD attribute named `email` loses the actual address and prevents
 OIDC consumers that require an email from completing login. Other explicit sources remain unchanged.
-`hook/iam.go` rejects Netbird's `sub`
-URL projection at calculate and render_env boundaries; Nextcloud's anchor UID follows the
+`hook/iam.go` rejects NetBird at calculate and render_env boundaries
+because it lacks a directory admin-role mapping and revocation boundary (`LLNG-READY-R-003`); Nextcloud's anchor UID follows the
 approved `DIRKEY-R-010` exception.
 
 `test-env/scripts/server-llng-nextcloud-identity-e2e.py` uses the test host's existing
@@ -387,9 +388,14 @@ Do not configure the removed `LLNG_PASSWORD`; it does not create an upstream adm
 
 ## Trusted OIDC application role source
 
-The reserved generic OIDC ATTRIBUTES source `anasRole` uses an `inGroup` macro to derive admin/user
-from the trusted administrator group. The same-named LDAP exported variable is removed so user
-attributes cannot impersonate roles. Other ordinary directory claims retain their existing mapping.
+The reserved generic OIDC ATTRIBUTES source `anasRole` is registered as a per-RP macro,
+`oidcRPMetaDataMacros/<client>/anasRole`, which derives admin/user with `inGroup` from the trusted
+administrator group when the claim is issued, matching SAML's `samlSPMetaDataMacros`. A global `macros`
+entry cannot work: LLNG runs setMacros before setGroups by default, so the session has no groups when a
+global macro is evaluated and everyone receives `user` (an actual defect in r13 and earlier; Immich
+therefore refused a directory administrator as its first administrator). Rebuilding registrations removes
+the old global `macros.anasRole` and all RP macros, and removes the same-named LDAP exported variable so
+user attributes cannot impersonate roles. Other ordinary directory claims retain their existing mapping.
 
 ## Application catalog
 
@@ -431,6 +437,53 @@ The existing private dirwatch directory stores `policy-recipients.json`: anchor/
 The build explicitly sets both new Perl namespace directories to `0755` and public code files to `0644`. COPY file permissions alone can leave new parent directories without traversal permission. Native tests first load the actual plugin and recipient module as UID33, then run synthetic state tests, so root-only tests cannot hide a runtime permissions failure.
 
 The directory health probe reads only committed status without loading the portal. Pending revocations and the existing 360-second freshness bound still fail readiness.
+`health.json` also records `oldest_pending` (when the oldest item was queued) and `last_error` (time and a fixed error class, never tokens or directory values).
+
+### Contract alignment (r15–r16)
+
+Per the [IAM logout and revocation contract](../../../docs/en/architecture/iam-logout-revocation.md):
+
+- **Registration**: the Hook rejects OIDC registrations that map `sub` to anything other than
+  `anasIdentityAnchor`. A `session-revoked` registration must declare `sub:anasIdentityAnchor:1` and
+  set `OIDC_LOGOUT_SESSION_REQUIRED=false`. Render fails when `SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE` is
+  not `anasIdentityAnchor`, because `UserIDAttr`, directory lookups and the watcher use that name.
+- **Ordinary logout**: every client with a back-channel URL gets `LogoutSessionRequired=1`, so
+  ordinary logout always carries `sid`, also for receivers that accept `sub` only (e.g. Bookkeeping).
+- **Admission re-check**: `AnasOIDC` hooks native `oidcGotTokenRequest`. Code exchange and refresh
+  (online and offline) read Samba live; a disabled or deleted account, or one no longer matching the
+  RP rule, gets `invalid_grant` and the code or refresh token is deleted. A directory outage returns
+  503 `temporarily_unavailable` without deleting the grant.
+- **Event time**: `event_timestamp` is when the worker first planned the revocation, rounded up to
+  integer seconds when sent and unchanged across retries.
+- **Per-authorization `sid` (r16)**: the upstream patch `llng/patches/0001-oidc-authorization-sid.patch`
+  (Issuer `OpenIDConnect.pm`, +43/−7 lines, applied with `patch -p1` at build time) gives every
+  authorization code exchange a random `sid`, carried in the ID Token and the refresh token; ID Tokens
+  issued on refresh keep it. The SSO session records each authorization in its own field
+  `_anasOidcSid_<sid>` (value: the client ID), so concurrent exchanges never overwrite each other. IAM
+  logout first sets `_anasLogoutStarted` on the session, after which every code exchange for it
+  returns `invalid_grant`; then it sends one Logout Token per recorded authorization. An application
+  page that silently signs in again during logout (such as Immich's auto-launch) therefore cannot
+  create an authorization that the loop would miss. and the `id_token_hint` bypass check
+  accepts any recorded `sid`. A directory revocation notifies every `sid` of the affected client and
+  removes only the notified `sid` records, so other applications in the same browser session keep their
+  authorizations, and a retry for an old authorization never hits a later one of the same
+  application. SSO sessions created before the patch have no record and are notified once with the
+  native derived `sid`. The `sid` in JWT access tokens and UserInfo stays the native derived value;
+  the contract does not use either.
+- **Ordinary logout retry (r16)**: when a native delivery fails, the patch fires the
+  `anasBackChannelLogoutFailed` hook. `AnasOIDC` writes the client, anchor and that `sid` (no token)
+  with fsync to the shared private directory `/var/lib/anas-dirwatch/logout-outbox/`. Each dirwatch
+  round moves these files into its existing durable `pending.json` and deletes them; they are retried
+  with the same backoff, a freshly signed Logout Token each time, and counted in the same health
+  fields. No extra queue or service. The portal's back-channel request timeout drops from LWP's
+  default 180 s to 10 s, so one unreachable application does not delay native sequential logout of
+  the others.
+- **Policy revocation scope (r16)**: when a user authorizes any application through LLNG, `AnasOIDC`
+  registers the user as a policy recipient of every negotiated CAEP application (`policy-recipients.json`,
+  with the admission state at that time), even one the user never signed in to through LLNG. Later policy
+  revocations are delivered by anchor to those applications, whether or not an LLNG session or token
+  remains. LLNG keeps no directory copy, so under the contract's section 5.5 exception, users who never
+  authorized any application through LLNG and hold only credentials from an earlier IAM are not covered.
 
 
 ## SAML attribute mapping and roles

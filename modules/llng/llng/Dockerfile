@@ -47,9 +47,13 @@ RUN set -eu; \
     sed -i "s|${bootstrap_mirror%/}|${APT_MIRROR_URL%/}|g" /etc/apt/sources.list.d/debian.sources; \
   fi
 
+# Minimal upstream source patches; see each patch header.
+COPY patches/ /tmp/llng-patches/
+
 RUN apt-get -o APT::Update::Error-Mode=any update \
   && apt-get install -y \
     /tmp/llng-packages/*.deb \
+    patch \
     nginx cron anacron dumb-init curl ca-certificates \
     liblasso-perl libio-string-perl libconvert-base32-perl libdigest-hmac-perl libyaml-perl vim \
     default-mysql-client \
@@ -61,6 +65,8 @@ RUN apt-get -o APT::Update::Error-Mode=any update \
     netcat-openbsd \
     postgresql-client \
   && test "$(dpkg-query -W -f='${Version}' liblemonldap-ng-portal-perl)" = 2.23.4-1 \
+  && for p in /tmp/llng-patches/*.patch; do patch -p1 --forward --no-backup-if-mismatch -d /usr/share/perl5 < "$p" || exit 1; done \
+  && apt-get purge -y patch \
   && printf '\ndaemon off;\n' >> /etc/nginx/nginx.conf \
   && cp -a /etc/lemonldap-ng /etc/lemonldap-ng-orig \
   && cp -a /var/lib/lemonldap-ng/conf /var/lib/lemonldap-ng/conf-orig \
@@ -72,7 +78,7 @@ RUN apt-get -o APT::Update::Error-Mode=any update \
   && cp /etc/nginx/sites-enabled-orig/* /etc/nginx/sites-enabled/ \
   && ln -sf /dev/stdout /var/log/nginx/access.log \
   && ln -sf /dev/stderr /var/log/nginx/error.log \
-  && rm -rf /var/lib/apt/lists/* /tmp/llng-packages
+  && rm -rf /var/lib/apt/lists/* /tmp/llng-packages /tmp/llng-patches
 
 COPY --chmod=0755 enable-chinese-language.sh /usr/local/bin/anas-llng-enable-chinese-language
 COPY --chmod=0755 configure-password-guidance.sh /usr/local/bin/anas-llng-configure-password-guidance

@@ -6,6 +6,7 @@ use JSON qw(encode_json decode_json);
 use Digest::SHA qw(sha256_hex);
 use Crypt::PRNG qw(random_bytes);
 use Time::HiRes ();
+use POSIX ();
 use Anas::LLNG::PolicyRecipients;
 use Lemonldap::NG::Portal;
 use Lemonldap::NG::Portal::Plugins::AnasDirectory;
@@ -30,6 +31,8 @@ sub new {
     return bless {%args, recipients => Anas::LLNG::PolicyRecipients->new,
         directory => Lemonldap::NG::Portal::Plugins::AnasDirectory->new(p => $p, conf => $p->conf)}, $class;
 }
+
+sub takeLogouts { $_[0]->{recipients}->takeLogouts }
 
 sub request {
     my ($self, $data) = @_;
@@ -105,7 +108,7 @@ sub notification {
     }
     my $info = {anasIdentityAnchor => $data->{anasIdentityAnchor},
         _oidc_logout_sub => $data->{anasIdentityAnchor},
-        _oidc_sid => $oidc->getSidFromSession($rp, $data)};
+        _oidc_sid => $data->{_oidc_sid} // $oidc->getSidFromSession($rp, $data)};
     return {rp => $rp, client => $options->{oidcRPMetaDataOptionsClientID}, session => $info,
         subject_scoped => $subjectScoped};
 }
@@ -143,13 +146,21 @@ sub plan {
         }
         my $current = $profile->($anchor);
         my $enabled = $self->{directory}->enabled($current);
-        my @remove;
+        my (@remove, @remove_sids);
         for my $client (grep {length} split /,/, ($old->{_oidcConnectedRPIDs} // '')) {
             my $rp = $oidc->getRP($client);
             die "connected client configuration missing\n" unless $rp;
             if ($self->affected($rp, $old, $current)) {
-                my $n = $self->notification($rp, {%$old, _session_storage_id => $id});
-                $actions{'notify:' . sha256_hex($id . ':' . $client)} = {type => 'notify', %$n};
+                # One notification per authorization (patched issuer records
+                # each sid); sessions from before the patch keep the derived sid.
+                my @sids = @{$oidc->_anasSids($old)->{$client} // []};
+                @sids = (undef) unless @sids;
+                for my $sid (@sids) {
+                    my $n = $self->notification($rp, {%$old, _session_storage_id => $id,
+                        defined($sid) ? (_oidc_sid => $sid) : ()});
+                    $actions{'notify:' . sha256_hex(join ':', $id, $client, $sid // '')} = {type => 'notify', %$n};
+                    push @remove_sids, $sid if defined $sid;
+                }
                 $revoked{$id}->{$client} = 1;
                 push @remove, $client;
             }
@@ -160,10 +171,10 @@ sub plan {
         } else {
             my %fields = %$current;
             # Protocol registrations belong to the native issuer, not LDAP.
-            delete $fields{_oidcConnectedRPIDs};
+            delete @fields{'_oidcConnectedRPIDs', grep {/^_anasOidcSid_/} keys %fields};
             my %previous = map {$_ => $old->{$_}} keys %fields;
             $actions{'global:' . $id} = {type => 'update', store => 'global', id => $id,
-                fields => \%fields, remove_clients => \@remove}
+                fields => \%fields, remove_clients => \@remove, remove_sids => \@remove_sids}
                 if @remove || $json->encode(\%previous) ne $json->encode(\%fields);
         }
         # SAML SOAP support is handled separately. Never acknowledge an event
@@ -269,7 +280,9 @@ sub apply {
         die "session mutation failed\n" unless $data;
         my %remove = map {$_ => 1} @{$action->{remove_clients} // []};
         $data->{$_} = $action->{fields}->{$_}
-            for grep {$_ ne '_oidcConnectedRPIDs'} keys %{$action->{fields}};
+            for grep {$_ ne '_oidcConnectedRPIDs' && !/^_anasOidcSid_/} keys %{$action->{fields}};
+        # Forget only the notified authorizations; a newer one stays recorded.
+        delete $data->{"_anasOidcSid_$_"} for @{$action->{remove_sids} // []};
         if (%remove) {
             $data->{_oidcConnectedRPIDs} = join(',', grep {!$remove{$_}}
                 split /,/, ($data->{_oidcConnectedRPIDs} // ''));
@@ -292,8 +305,11 @@ sub policyLogout {
     die "policy subject changed\n" unless defined($subject)
         && $subject eq $action->{session}->{anasIdentityAnchor};
     my $now = time;
+    # Integer Unix seconds, rounded up so a credential created in the same
+    # second as the captured directory change is still revoked.
     my $cutoff = $action->{policy_cutoff};
     die "invalid policy cutoff\n" unless defined($cutoff) && $cutoff > 0 && $cutoff <= $now + 5;
+    $cutoff = POSIX::ceil($cutoff);
     my $issuer = $oidc->get_issuer($req);
     my $payload = {iss => $issuer, sub => $subject, aud => $oidc->getAudiences($action->{rp}),
         iat => $now, exp => $now + 120, jti => unpack('H*', random_bytes(24)),

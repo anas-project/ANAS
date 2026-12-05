@@ -3,7 +3,7 @@
 本文面向 Module 维护者，记录 `llng` 当前实现、安全边界和验证入口。用户操作见[中文 README](../README.md)。
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `2.23.4-r13` / `anas.module/v1`.
+> 状态：当前实现；对应 `2.23.4-r16` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 2026-10-23 上游升级到 2.23.4。服务器回归发现原启动脚本读取 `ping` 首行后提前关闭管道，
@@ -19,7 +19,8 @@
 下的游标、待通知列表和健康状态。2 秒防抖、至少 5 秒调用间隔、300 秒全量核对；事件突发
 从首条事件计时，不随新事件无限延期。目标为健康依赖下 60 秒内撤权，实机验收尚未完成。
 先同步落盘待通知列表，再删除受影响的 LLNG 凭据并调用原生后台登出；只有应用明确返回
-200/204 才确认通知成功。失败不提交游标，继续处理其他账户并重试。游标损坏触发全量核对；
+200/204 才确认通知成功。待办写盘后即提交游标：单个接收端失败只留在 `pending.json` 中按
+5 秒起倍增、最长 5 分钟的退避重试，不阻塞其他账户和后续目录事件。游标损坏触发全量核对；
 待通知文件损坏必须恢复该文件，不能丢弃未完成通知。读日志、配置或目录失败均不确认消费。
 仅支持浏览器登出或没有登出接收接口的 Consumer 默认保留失败状态，不能声明后台撤权完成。
 `llng.background_logout_exceptions` 可显式列出已接受此限制的 OIDC client ID（逗号分隔，
@@ -58,8 +59,8 @@ LDAPS 明确使用 `/certs/` 中受信任 CA 文件，保持证书验证，两�
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_llng` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r13` | `traefik, db` | 8 |
-| `anas_llng_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r13` | `traefik, db` | 4 |
+| `anas_llng` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r16` | `traefik, db` | 8 |
+| `anas_llng_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r16` | `traefik, db` | 4 |
 <!-- generated:compose-topology:end -->
 
 ## 配置契约
@@ -185,8 +186,8 @@ anchor，不依赖 Consumer 是否显式请求同名 claim。通用属性契约�
 姓名、邮箱与数组类型的组。Adapter 将通用 `email` 来源映射到 Samba AD 的 `mail` 会话变量，
 OIDC/SAML 输出字段名保持 Consumer 的声明；不能把 `email` 当作 AD 属性读取，否则真实
 邮箱会缺失，要求邮箱的 OIDC Consumer 会拒绝登录。其他明确属性来源保持原值。
-Netbird 的 `sub` URL 投影在 `hook/iam.go` 的 calculate/render_env
-边界被拒绝；Nextcloud 的 anchor UID 遵守已确认的 `DIRKEY-R-010` 例外。
+NetBird 因缺目录管理员角色映射与撤权边界（`LLNG-READY-R-003`），在 `hook/iam.go` 的
+calculate/render_env 边界被拒绝；Nextcloud 的 anchor UID 遵守已确认的 `DIRKEY-R-010` 例外。
 
 验收入口为 `test-env/scripts/server-llng-nextcloud-identity-e2e.py`，使用测试主机已有
 `cryptography` 验证 RS256 签名，不引入产品运行时依赖。它验证真实授权码、UserInfo、refresh、
@@ -330,8 +331,12 @@ Runner 为本 Module 创建专属数据库、用户和稳定生成凭据。修�
 
 ## 受信 OIDC 应用角色来源
 
-通用 OIDC ATTRIBUTES 的保留来源 `anasRole` 使用 `inGroup` 宏从受信管理员组计算 admin/user，
-并删除同名 LDAP exported variable，防止用户属性冒充角色。其他普通目录 claims 仍按原逻辑导出。
+通用 OIDC ATTRIBUTES 的保留来源 `anasRole` 使用按 RP 注册的 `oidcRPMetaDataMacros/<client>/anasRole`，
+在签发 claim 时以 `inGroup` 从受信管理员组计算 admin/user，与 SAML 的 `samlSPMetaDataMacros` 一致。
+不能用全局 `macros`：LLNG 默认先执行 setMacros 再执行 setGroups，全局宏求值时会话尚无组，所有人都得到
+`user`（r13 及以前的实际缺陷，Immich 因此拒绝目录管理员成为首个管理员）。重建注册时删除旧的全局
+`macros.anasRole` 与全部 RP 宏，并删除同名 LDAP exported variable，防止用户属性冒充角色。其他普通目录
+claims 仍按原逻辑导出。
 
 ## 应用目录
 
@@ -371,6 +376,42 @@ Debian slim 的初始 CA 包通过 Debian 签名的 HTTP 仓库引导安装；�
 构建明确将新 Perl 命名空间的两个父目录设为 `0755`、公开代码文件设为 `0644`。只设置 COPY 文件权限会让新增父目录缺少遍历权限；原生测试入口先以 UID33 加载实际插件和接收对象模块，再执行合成状态测试，防止 root 测试掩盖实际服务的权限失败。
 
 目录消费者的健康探针只读取已提交状态，不为每次探针加载完整 Portal；既有 pending 与 360 秒时限保持。
+`health.json` 另记录 `oldest_pending`（最早待办写入时间）与 `last_error`（时间和固定错误类别，不含令牌或目录值）。
+
+### 契约对齐（r15–r16）
+
+按 [IAM 退出与撤权契约](../../../docs/architecture/iam-logout-revocation.md)：
+
+- **注册**：Hook 渲染时拒绝把 `sub` 映射到 `anasIdentityAnchor` 以外属性的 OIDC 注册；请求
+  `session-revoked` 的注册必须声明 `sub:anasIdentityAnchor:1`，且 `OIDC_LOGOUT_SESSION_REQUIRED`
+  必须为 `false`。`SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE` 不是 `anasIdentityAnchor` 时拒绝渲染，因为
+  `UserIDAttr`、目录查询和 watcher 都固定使用该名称。
+- **普通退出**：凡登记了后台退出地址的客户端，`LogoutSessionRequired` 一律为 1，普通退出总带
+  `sid`；只接受 `sub` 的接收端（如 Bookkeeping）也会收到 `sid`。
+- **复查准入**：`AnasOIDC` 挂接原生 `oidcGotTokenRequest`，在授权码兑换和刷新令牌（在线与离线）
+  时实时读取 Samba，账号停用/删除或不再满足该 RP 规则时返回 `invalid_grant` 并删除该授权码或刷新
+  令牌；目录不可用时返回 503 `temporarily_unavailable`，不删除授权。
+- **事件时间**：`event_timestamp` 为 worker 首次规划该撤权时的时间，发送时向上取整为整数秒，
+  重试保持不变。
+- **逐次授权 `sid`（r16）**：上游补丁 `llng/patches/0001-oidc-authorization-sid.patch`（Issuer
+  `OpenIDConnect.pm`，+43/−7 行，构建时以 `patch -p1` 应用）让每次授权码兑换生成随机 `sid`，写入 ID
+  Token 与刷新令牌，刷新签发的 ID Token 沿用原 `sid`；SSO 会话为每次授权写一个独立字段
+  `_anasOidcSid_<sid>`（值为客户端 ID），并发兑换互不覆盖。IAM 退出先在会话上写 `_anasLogoutStarted`，此后
+  该会话的授权码兑换一律返回 `invalid_grant`，再按记录逐个授权发送 Logout Token；这样退出期间应用页面
+  自动重新登录（例如 Immich 的自动跳转）不会产生漏通知的新授权。`id_token_hint` 免确认检查接受列表中的
+  `sid`。目录撤权对受影响客户端的每个 `sid` 各发一次通知，并只从会话中移除已通知的 `sid` 记录，同一
+  浏览器会话里其他应用的授权不受影响；旧授权的重试不会命中同一应用后来的新授权。补丁前已存在的
+  SSO 会话没有记录，仍按原生派生 `sid` 通知一次。访问令牌 JWT 与 UserInfo 中的 `sid` 仍为原生派生值，
+  契约不使用这两处。
+- **普通退出重试（r16）**：原生发送失败时，补丁触发 `anasBackChannelLogoutFailed` 钩子，`AnasOIDC`
+  把客户端、锚点与该 `sid`（不含任何令牌）fsync 写入共享私有目录
+  `/var/lib/anas-dirwatch/logout-outbox/`；dirwatch 每轮把这些文件并入既有持久待办 `pending.json`
+  后删除，按同一退避重试，每次重新签发 Logout Token，健康字段同样计入。不另设队列或服务。门户的后台退出请求超时由 LWP 默认 180 秒降为 10 秒，原生逐个发送时一个不可达的应用不会拖住其他应用的退出。
+- **策略撤权范围（r16）**：用户经 LLNG 授权任一应用时，`AnasOIDC` 把该用户登记为所有协商 CAEP 应用的
+  策略接收对象（`policy-recipients.json`，记录当时的准入状态），即使从未经 LLNG 登录过该应用；之后的策略撤权
+  按锚点投递给这些应用，与是否仍有 LLNG 会话或令牌无关。LLNG 不保存目录副本，因此按契约 §5.5 的例外，
+  从未经 LLNG 授权过任何应用、只持有更早其他 IAM 签发的应用凭据的用户不在覆盖范围内。
+
 
 
 ## SAML 属性映射与角色

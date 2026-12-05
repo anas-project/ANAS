@@ -38,7 +38,19 @@ my $adapter = bless {dir => $dir, fail => 1, applied => []}, 'TestAdapter';
 my $watch = worker($adapter);
 event(1);
 $watch->tick(100);
-is($watch->{cursor}, 0, 'callback failure does not commit journal');
+is($watch->{cursor}, 1, 'durable plan commits journal although a receiver fails');
+{ open my $hf, '<', "$dir/health.json"; my $hh = do {local $/; decode_json(<$hf>)}; close $hf;
+  is($hh->{pending}, 1, 'health counts the pending callback');
+  is($hh->{oldest_pending}, 100, 'health exposes the oldest pending item');
+  like($hh->{last_error}->{error}, qr/\Atemporary application outage\z/, 'health keeps only the fixed error class'); }
+@{$adapter->{applied}} = ();
+$watch->tick(105);
+is_deeply($adapter->{applied}, ['notify'], 'first retry after 5 seconds');
+$watch->tick(110); $watch->tick(114);
+is_deeply($adapter->{applied}, ['notify'], 'second retry backs off to 10 seconds');
+$watch->tick(115);
+is_deeply($adapter->{applied}, ['notify', 'notify'], 'retry continues after backoff');
+@{$adapter->{applied}} = ('remove', 'notify');
 is_deeply($adapter->{applied}, ['remove', 'notify'], 'native grant removal precedes callback');
 ok(-f "$dir/pending.json", 'failed callback retained durably');
 my $restart = worker($adapter);
@@ -95,4 +107,36 @@ $policy_adapter->{ready} = 1;
 $resumed_policy->tick(1302);
 is($policy_adapter->{attempts}->[-1], 101, 'restart delivers the original cutoff even when a new plan was generated');
 is(scalar(keys %{$resumed_policy->{pending}}), 0, 'only successful receiver acknowledgement clears policy delivery');
+# Failed ordinary logouts handed over by the portal join the durable plan.
+{ package OutboxAdapter;
+  sub plan { {} }
+  sub takeLogouts { $_[0]->{recipients}->takeLogouts }
+  sub apply { my ($self, $action) = @_; push @{$self->{sent}}, $action->{session}->{_oidc_sid};
+    die "receiver down\n" if $self->{down}; return }
+}
+{
+    require Anas::LLNG::PolicyRecipients;
+    my $state = tempdir(CLEANUP => 1);
+    my $recipients = Anas::LLNG::PolicyRecipients->new(dir => $state);
+    $recipients->queueLogout({type => 'notify', rp => 'rp', client => 'app',
+        session => {anasIdentityAnchor => 'a', _oidc_logout_sub => 'a', _oidc_sid => 'sid-1'}});
+    my @files = glob("$state/logout-outbox/*.json");
+    is(scalar @files, 1, 'portal hands a failed logout to the shared private directory');
+    is((stat $files[0])[2] & 0777, 0600, 'queued logout is private');
+    my $outbox = bless {recipients => $recipients, down => 1, sent => []}, 'OutboxAdapter';
+    my $w = Anas::LLNG::DirectoryWatch->new(state => $state, adapter => $outbox, log => sub {},
+        journal => Anas::LLNG::DirectoryJournal->new(path => "$state/none.jsonl", attributes => {}));
+    $w->{reconciled} = 1000;
+    $w->tick(1001);
+    is_deeply($outbox->{sent}, ['sid-1'], 'queued logout is attempted');
+    ok(!glob("$state/logout-outbox/*.json"), 'handoff file removed once the plan owns it');
+    my ($key) = keys %{Anas::LLNG::DirectoryJournal->load("$state/pending.json")->{pending}};
+    like($key, qr/\Alogout:[0-9a-f]{32}\z/, 'failed delivery stays in the durable plan');
+    $w->tick(1003);
+    is(scalar @{$outbox->{sent}}, 1, 'retry waits for backoff');
+    $outbox->{down} = 0;
+    $w->tick(1007);
+    is_deeply($outbox->{sent}, ['sid-1', 'sid-1'], 'receiver back up receives the same sid');
+    is(scalar keys %{Anas::LLNG::DirectoryJournal->load("$state/pending.json")->{pending}}, 0, 'delivered logout leaves the plan');
+}
 done_testing;

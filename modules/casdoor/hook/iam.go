@@ -173,13 +173,15 @@ func renderInitData(e map[string]string) (string, error) {
 	return string(b) + "\n", nil
 }
 
-// Netbird uses sub verbatim in ordinary users' /users/{userId}/tokens API.
-// An anchor subject cannot be issued to this consumer until that projection
-// is removed (DIRKEY-R-010 / DIRKEY-R-013).
+// NetBird 0.76.1 cannot follow the directory: it maps no administrator role
+// from claims (directory admins land as pending users), and a directory
+// revocation only stops new logins. Dashboard ID tokens and PATs keep working
+// because NetBird has no back-channel or CAEP receiver. Measured on nans
+// 2026-12-04 with Casdoor; see modules/netbird/docs/technical.md.
 func validateSubjectConsumers(e map[string]string) error {
 	for _, app := range append(splitCSV(e["ANAS_IDENTITY_OIDC_CLIENTS"]), splitCSV(e["ANAS_IDENTITY_SAML_CLIENTS"])...) {
 		if strings.EqualFold(app, "netbird") {
-			return fmt.Errorf("Casdoor cannot register netbird: it projects the directory identity anchor into user API URLs (DIRKEY-R-013)")
+			return fmt.Errorf("Casdoor cannot register netbird: NetBird maps no directory administrator role and keeps Dashboard tokens and PATs after directory revocation")
 		}
 	}
 	return nil

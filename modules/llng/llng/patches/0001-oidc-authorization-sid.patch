@@ -1,0 +1,119 @@
+ANAS: per-authorization OIDC sid, logout fence and durable retry of failed back-channel logout.
+Applied to liblemonldap-ng-portal-perl 2.23.4-1 under /usr/share/perl5 (patch -p1).
+See modules/llng/docs/technical.md and docs/architecture/iam-logout-revocation.md 5.1/5.4.
+
+--- a/Lemonldap/NG/Portal/Issuer/OpenIDConnect.pm
++++ b/Lemonldap/NG/Portal/Issuer/OpenIDConnect.pm
+@@ -1405,8 +1405,10 @@
+             return 0;
+         }
+ 
+-        my $sid = $payload->{sid};
+-        if ( $self->getSidFromSession( $rp, $req->{sessionInfo} ) ne $sid ) {
++        my $sid = $payload->{sid} // '';
++        my $client_id = $self->rpOptions->{$rp}->{oidcRPMetaDataOptionsClientID};
++        unless ( grep { $_ eq $sid } $self->getSidFromSession( $rp, $req->{sessionInfo} ),
++            @{ $self->_anasSids( $req->{sessionInfo} )->{$client_id} // [] } ) {
+             $self->userLogger->info(
+                     "ID Token hint `sid` does not match user session,"
+                   . " forcing confirmation" );
+@@ -1668,6 +1670,12 @@
+         return $self->sendOIDCError( $req, 'invalid_grant', 400 );
+     }
+ 
++    # ANAS: a session being logged out issues no new authorization
++    if ( $apacheSession->data->{_anasLogoutStarted} ) {
++        $self->userLogger->warn("User session is being logged out");
++        return $self->sendOIDCError( $req, 'invalid_grant', 400 );
++    }
++
+     my $user_id = $self->getUserIDForRP( $req, $rp, $apacheSession->data );
+ 
+     $self->logger->debug("Found corresponding user: $user_id");
+@@ -1695,7 +1703,8 @@
+     # Generate refresh_token
+     my $refresh_token = undef;
+ 
+-    my $sid  = $self->getSidFromSession( $rp, $apacheSession->data );
++    # ANAS: every authorization gets its own sid, kept by its refresh token
++    my $sid  = $self->generateNonce;
+     my $user = $apacheSession->data->{ $self->conf->{whatToTrace} };
+ 
+     # For offline access, the refresh token isn't tied to the session ID
+@@ -1785,6 +1794,7 @@
+             ( $nonce   ? ( nonce   => $nonce )   : () ),
+             ( $at_hash ? ( at_hash => $at_hash ) : () ),
+         },
++        $sid,
+     );
+ 
+     unless ($id_token) {
+@@ -1826,6 +1836,9 @@
+         %update = ( %update, _oidcConnectedRPIDs => "$client_id,$cRPID" );
+     }
+ 
++    # One key per authorization: concurrent code exchanges never overwrite each other
++    $update{"_anasOidcSid_$sid"} = $client_id;
++
+     if (%update) {
+         $self->p->updateSession( $req, \%update, $apacheSession->id );
+     }
+@@ -2000,7 +2013,8 @@
+             {
+                 ( $nonce   ? ( nonce   => $nonce )   : () ),
+                 ( $at_hash ? ( at_hash => $at_hash ) : () ),
+-            }
++            },
++            $refreshSession->data->{_oidc_sid},
+         );
+ 
+         unless ($id_token) {
+@@ -2518,6 +2532,11 @@
+     my ( $self, $req ) = @_;
+     $req->data->{dropCsp} = 1 if $self->conf->{oidcDropCspHeaders};
+     my $code = PE_OK;
++
++    # ANAS: refuse new code exchanges before notifying, so none slips past the loop
++    if ( my $id = $req->userData->{_session_id} ) {
++        $self->p->updateSession( $req, { _anasLogoutStarted => time }, $id );
++    }
+     if ( my $s = $req->userData->{_oidcConnectedRPIDs} ) {
+         my @rps = grep /\w/, split( ',', $s );
+         foreach my $client_id (@rps) {
+@@ -2554,9 +2573,15 @@
+ 
+                 # BACK CHANNEL
+                 elsif ( $rpConf->{oidcRPMetaDataOptionsLogoutType} eq 'back' ) {
+-                    my $c =
+-                      $self->_backChannelLogout( $req, $rp, $req->userData );
+-                    $code = $c if $c;
++                    my @sids = @{ $self->_anasSids( $req->userData )->{$client_id} // [] };
++                    @sids = ( $self->getSidFromSession( $rp, $req->userData ) ) unless @sids;
++                    for my $sid (@sids) {
++                        my $info = { %{ $req->userData }, _oidc_sid => $sid };
++                        my $c = $self->_backChannelLogout( $req, $rp, $info );
++                        next unless $c;
++                        $code = $c;
++                        $self->p->processHook( $req, 'anasBackChannelLogoutFailed', $rp, $info );
++                    }
+                 }
+             }
+         }
+@@ -2565,6 +2590,17 @@
+ }
+ 
+ # Internal methods
++
++# ANAS: sids of each client's authorizations within this SSO session
++sub _anasSids {
++    my ( $self, $sessionInfo ) = @_;
++    my %sids;
++    for ( sort keys %$sessionInfo ) {
++        push @{ $sids{ $sessionInfo->{$_} } }, $1 if /^_anasOidcSid_(.+)$/;
++    }
++    return \%sids;
++}
++
+ sub _backChannelLogout {
+     my ( $self, $req, $rp, $sessionInfo ) = @_;
+ 

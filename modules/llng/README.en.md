@@ -8,7 +8,7 @@ SSO portal, application launcher, and OIDC/SAML identity provider.
 | Item | Value |
 | --- | --- |
 | Module | `llng` |
-| Version / revision | `2.23.4-r13` |
+| Version / revision | `2.23.4-r16` |
 | Status | `developing` |
 | Category | `identity` |
 | Runtime | `compose` |
@@ -55,9 +55,11 @@ Password login still uses `sAMAccountName`; Passkeys look up the immutable ancho
 `whatToTrace=anasIdentityAnchor` keeps persistent credentials valid across renames. LLNG keeps no
 user replica. Ordinary sessions use session IDs; persistent sessions are located by the anchor.
 
-Netbird exposes `sub` in ordinary users' API URLs without an approved anchor-projection
-exception. Both calculate and render_env reject the LLNG + Netbird OIDC combination
-(`DIRKEY-R-013`). Fresh Nextcloud deployments have an explicitly approved exception for
+Pinned NetBird 0.76.1 no longer projects the anchor into ordinary users' URLs (see the
+NetBird technical document), but it maps no directory administrator role and cannot revoke
+Dashboard tokens, SSO peers or personal access tokens when the directory removes access.
+Both calculate and render_env still reject the LLNG + NetBird OIDC combination
+(`LLNG-READY-R-003`). Fresh Nextcloud deployments have an explicitly approved exception for
 anchor UIDs and technical paths; human names still come from directory attributes.
 
 | Directory change | LLNG behavior | Evidence |

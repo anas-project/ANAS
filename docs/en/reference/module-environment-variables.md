@@ -278,7 +278,7 @@ attributes.
   disabled through `VIKUNJA_SERVICE_ENABLEREGISTRATION=false` and
   `VIKUNJA_AUTH_LOCAL_ENABLED=false` respectively.
 - Catalog entry: manifest applications and `VIKUNJA_APPLICATION_URL`. This module publishes no `OIDC_LOGOUT_*`
-  receiver; Vikunja `2.4.0` offers only application-initiated RP-Initiated
+  receiver; Vikunja `2.8.0` offers only application-initiated RP-Initiated
   Logout, with no standard IAM→module front-channel or back-channel notification
   entry point.
 
@@ -290,7 +290,8 @@ attributes.
   `NETBIRD_RELAY_ENDPOINT`.
 - OIDC: `AUTH_AUDIENCE`, `AUTH_AUTHORITY`, `AUTH_CLIENT_ID`,
   `AUTH_CLIENT_SECRET`, `AUTH_SUPPORTED_SCOPES`, `NETBIRD_AUTH_AUTHORITY`,
-  `NETBIRD_AUTH_OIDC_CONFIGURATION_ENDPOINT`, `NETBIRD_AUTH_USER_ID_CLAIM`.
+  `NETBIRD_AUTH_OIDC_CONFIGURATION_ENDPOINT`, `NETBIRD_AUTH_USER_ID_CLAIM`,
+  `NETBIRD_TOKEN_SOURCE`, `NETBIRD_AUTH_PKCE_USE_ID_TOKEN`, `NETBIRD_AUTH_PKCE_REDIRECT_URL`.
 - Secrets: `NETBIRD_DATASTORE_ENC_KEY`, `NETBIRD_RELAY_AUTH_SECRET`.
 - IAM registration: `ANAS_IAM_CLIENT__NETBIRD__*`.
 - Catalog entry: manifest applications, with URL from `NETBIRD_DOMAIN_FULL`.

@@ -78,6 +78,9 @@ config:
     - TRAEFIK_BASE_PORT
     - ANAS_IAM_BINDING_*
     - SAMBA_DC_ADMIN_GROUP_NAME
+    # Issued as the OIDC sub so directory revocation notices match the gate's
+    # sessions under every IAM.
+    - SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE
     # The issuer-neutral certificate contract: the identity provider presents
     # an internally issued certificate on a domain that cannot obtain a public
     # one, and this module has to trust it to complete OIDC discovery.
