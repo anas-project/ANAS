@@ -245,7 +245,9 @@ func (f *switchPGFixture) deployment(t *testing.T) IngressSwitchDeployment {
 	if c.SourceID == "" {
 		t.Fatal("component target publication absent")
 	}
-	at := activationPGNow(t, f.s, f.ctx)
+	// Core reports nanoseconds while PostgreSQL stores microseconds; the
+	// switch must still match its own committed observation.
+	at := activationPGNow(t, f.s, f.ctx).Add(-211 * time.Nanosecond)
 	until := at.Add(time.Minute)
 	result := application.MailPublicationBindingResult{Schema: "anas.mail-publication-binding/v1", State: "complete", Reason: "bound", Handle: c.Handle, Binding: c.Binding, CheckedAt: at, ExpiresAt: &until}
 	if e = f.s.RecordIngressPublicationObservation(f.ctx, c, result); e != nil {

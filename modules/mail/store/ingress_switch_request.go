@@ -224,7 +224,8 @@ func (s Store) StartIngressSwitch(ctx context.Context, a SetupVerificationAuthor
 		return zero, false, e
 	}
 	var binding *application.MailVerificationPublicBinding
-	if handle != deployment.Publication.Handle || operation != deployment.Publication.OperationID || checked == nil || !checked.Equal(deployment.CheckedAt) || json.Unmarshal(bindingRaw, &binding) != nil || !verificationBindingEqual(binding, deployment.Binding) {
+	// PostgreSQL keeps microseconds; Core reports nanoseconds.
+	if handle != deployment.Publication.Handle || operation != deployment.Publication.OperationID || checked == nil || !checked.Equal(deployment.CheckedAt.Truncate(time.Microsecond)) || json.Unmarshal(bindingRaw, &binding) != nil || !verificationBindingEqual(binding, deployment.Binding) {
 		return zero, false, ErrIngressSwitchConflict
 	}
 	targets, e := resolveIngressSwitchTargets(ctx, tx, r.Addresses)

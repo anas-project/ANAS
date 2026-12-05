@@ -90,7 +90,7 @@ func (s Store) RecordIngressPublicationObservation(ctx context.Context, c Ingres
 	if json.Unmarshal(raw, &current.Binding) != nil || g.policy != "activated" || g.activatedPG == nil || !g.activatedPG.Equal(g.postgres) || g.version != c.GateVersion || current.OperationID != c.OperationID || current.Handle != c.Handle || current.ProbeVersion != c.ProbeVersion || state == "terminal" || !verificationBindingEqual(current.Binding, c.Binding) || !ValidateIngressPublicationResult(c, r, g.now) {
 		return ErrIngressActivationRequired
 	}
-	result, e := tx.ExecContext(ctx, `UPDATE mail.ingress_source_activation SET publication_probe_version=publication_probe_version+1,publication_state='observed',publication_checked_at=$2,publication_expires_at=$3,publication_reason='bound' WHERE source_id=$1 AND generation=$4 AND gate_version=$5 AND publication_probe_version=$6 AND activated_postgres_at=pg_postmaster_start_time() AND $2<=clock_timestamp() AND $2>=clock_timestamp()-interval '5 seconds' AND $3>clock_timestamp()`, c.SourceID, r.CheckedAt, *r.ExpiresAt, c.Generation, c.GateVersion, c.ProbeVersion)
+	result, e := tx.ExecContext(ctx, `UPDATE mail.ingress_source_activation SET publication_probe_version=publication_probe_version+1,publication_state='observed',publication_checked_at=$2,publication_expires_at=$3,publication_reason='bound' WHERE source_id=$1 AND generation=$4 AND gate_version=$5 AND publication_probe_version=$6 AND activated_postgres_at=pg_postmaster_start_time() AND $2<=clock_timestamp() AND $2>=clock_timestamp()-interval '5 seconds' AND $3>clock_timestamp()`, c.SourceID, r.CheckedAt.Truncate(time.Microsecond), r.ExpiresAt.Truncate(time.Microsecond), c.Generation, c.GateVersion, c.ProbeVersion)
 	if e != nil {
 		return e
 	}

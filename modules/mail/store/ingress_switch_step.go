@@ -118,7 +118,7 @@ func ingressSwitchDeploymentMatches(ctx context.Context, tx *sql.Tx, r ingressSw
 	if e != nil {
 		return e
 	}
-	if checked == nil || !checked.Equal(d.CheckedAt) || run != r.activationRun || handle != r.publicationHandle || operation != r.publicationOperation {
+	if checked == nil || !checked.Equal(d.CheckedAt.Truncate(time.Microsecond)) || run != r.activationRun || handle != r.publicationHandle || operation != r.publicationOperation {
 		return ErrIngressSwitchConflict
 	}
 	raw, e := json.Marshal(d.Binding)
