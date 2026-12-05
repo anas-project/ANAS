@@ -136,6 +136,15 @@ def cmd_system(_a):
         raise SystemExit('systemd-resolved did not enable DNS over TLS')
     run(['systemctl', 'enable', '--now', 'docker'])
     run(['docker', 'compose', 'version'])
+    # BIND still falls back to its own plain-DNS recursion (and DNSSEC DS
+    # lookups) toward root servers, and resolved still tries the DHCP DNS. The
+    # lab router answers those with fake records, which made Rspamd see every
+    # DNSBL as listed and reject the inbound canary as spam. Refuse host plain
+    # DNS on the uplink so only the DoT path above answers.
+    uplink = subprocess.run(['ip', '-o', 'route', 'get', '1.1.1.1'], capture_output=True, text=True, check=True).stdout.split(' dev ')[1].split()[0]
+    for tool in ('iptables', 'ip6tables'):
+        run([tool, '-I', 'OUTPUT', '-o', uplink, '-p', 'udp', '--dport', '53', '-j', 'REJECT'])
+        run([tool, '-I', 'OUTPUT', '-o', uplink, '-p', 'tcp', '--dport', '53', '-j', 'REJECT', '--reject-with', 'tcp-reset'])
 
 
 # -- btrfs -------------------------------------------------------------------

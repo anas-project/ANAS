@@ -9449,4 +9449,12 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
 - 传播探测（nans，临时 drop 规则，结束后删除、读回 0 条）：新建精确规则在 2.6–41.0 s 仍为 550，48.8 s 起返回 250。Mail 在规则写入后数秒内单次发送，因此必然被拒。这是产品缺陷，真实用户同样会遇到。
 - 修复：RCPT 阶段被拒时（DATA 前，未投递）在 120 s 内每 10 s 重连重试；每次交换仍限 30 s，并为后续观察保留至少 1 分钟步骤许可；其他失败和 DATA 之后的结果不重试。存储层的结果时长上限相应放宽到 120 + 30 s。T-119 新增传播重试用例，去掉修复时失败。
 
-下一步：提交后在 nans 正式重跑 T-124，按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。
+### SOURCE-ENABLE-20261205-R6（`f2733d91`，失败，测试环境）
+
+- 基线 `20261204T234523Z-baseline-llng-f2733d9121` 通过（sha256 `a25da3e8…`）。T-124 运行 `20261204T235611Z-source-enable-llng-f2733d9121`（sha256 `54218201…`）中 public-send 通过（重试后 42 s 被接受），之后停在 `awaiting-source-copy` 直到 30 分钟超时；云端清理读回无残留。
+- 保留 VM 的诊断运行 `20261205T003146Z-source-enable-llng-f2733d9121` 定位到：Mail 已从 R2 取回测试邮件并匹配成功（`chosen`），但 DMS 的 Rspamd 以 14.6 分判为垃圾邮件拒收（`native-rejected`）。命中项为 PH_SURBL_MULTI、MW_SURBL_MULTI、URIBL_* 等，连 `localhost.localdomain`、`verification.invalid` 也"在黑名单中"；Rspamd 同时记录 “likely DNS spoofing”。同一邮件在 DNS 恢复后重扫为 -1.0 分（无动作）。
+- 根因：Samba DC 的 BIND 除转发到 systemd-resolved（DoT）外，仍会自己用明文 53 端口向根服务器递归（含 DNSSEC DS 查询），systemd-resolved 也会尝试 DHCP 下发的 DNS。nans 路由器劫持所有明文 53 端口查询并伪造回答，污染了 DNSBL 结果。属测试网络问题，不是 Mail 缺陷；DMS 把拒收结果持久保存、后续只查状态不重投，这一行为正确。
+- 修复（测试环境）：`guest/install.py` 在 VM 主机 OUTPUT 链拒绝经外网口发出的明文 53 端口流量（IPv4/IPv6），只保留 DoT 路径。诊断 VM 上验证：抓包不再有主机明文 DNS 外发，DNSBL 查询不再出现伪造命中。
+- 跨模块提醒（未处理）：在劫持 53 端口的网络中，Samba DC 的 BIND 自身递归会得到伪造回答，DMS 反垃圾可能误拒正常邮件。
+
+下一步：提交后在 nans 正式重跑基线和 T-124，按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。
