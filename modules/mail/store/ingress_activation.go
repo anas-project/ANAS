@@ -429,20 +429,14 @@ func issueIngressPermission(ctx context.Context, tx *sql.Tx, p IngressRoutePermi
 // This local predicate is for replacement/cutover eligibility, not a proof of
 // current provider status. A source-chain-only canary can never withdraw an old
 // draining source even when its exact single receive binding is functioning.
-// IngressNormalPublicationAllowed reports whether ordinary synchronization may
-// run for the source. A draining source only keeps or withdraws routes it has
-// already published, so its activation suffices; a lapsed publication probe
-// (Core apply, restart) must not stop it from withdrawing revoked addresses.
-func (s Store) IngressNormalPublicationAllowed(ctx context.Context, source, generation string, draining bool) (bool, error) {
+func (s Store) IngressNormalPublicationAllowed(ctx context.Context, source, generation string) (bool, error) {
 	if !verificationUUID(source) || !verificationUUID(generation) {
 		return false, ErrIngressChanged
 	}
 	var allowed bool
-	e := s.DB.QueryRowContext(ctx, ingressNormalGateQuery, source, generation, draining).Scan(&allowed)
+	e := s.DB.QueryRowContext(ctx, `SELECT active_step_id IS NULL AND (policy='legacy-unverified' OR (policy='activated' AND activated_postgres_at=pg_postmaster_start_time() AND publication_state='observed' AND publication_expires_at>clock_timestamp())) FROM mail.ingress_source_activation WHERE source_id=$1 AND generation=$2`, source, generation).Scan(&allowed)
 	return allowed, ingressError(e)
 }
-
-const ingressNormalGateQuery = `SELECT active_step_id IS NULL AND (policy='legacy-unverified' OR (policy='activated' AND ($3 OR (activated_postgres_at=pg_postmaster_start_time() AND publication_state='observed' AND publication_expires_at>clock_timestamp())))) FROM mail.ingress_source_activation WHERE source_id=$1 AND generation=$2`
 
 func ingressOperationGateMatches(version, probe int64, step string, p IngressRoutePermission, cutover ...string) bool {
 	actual := ""

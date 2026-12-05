@@ -131,8 +131,7 @@ func (c *normalConn) QueryContext(_ context.Context, query string, args []driver
 		if _, ok := m.sources[source]; !ok {
 			return normalResult(1), nil
 		}
-		draining := len(args) > 2 && args[2].Value == true
-		return normalResult(1, []driver.Value{m.allowed[source] || draining && m.policies[source] == "activated"}), nil
+		return normalResult(1, []driver.Value{m.allowed[source]}), nil
 	case strings.HasPrefix(query, "SELECT policy FROM mail.ingress_source_activation"):
 		return normalResult(1, []driver.Value{m.policies[source]}), nil
 	case strings.HasPrefix(query, "SELECT mode,domains,structural_fingerprint,provenance"):
@@ -590,19 +589,19 @@ func TestIngressNormalCoordinatorSelectionAndSafety(t *testing.T) {
 			t.Fatal("staged source closed old tuple")
 		}
 	})
-	t.Run("lapsed-publication-draining-source-still-withdraws", func(t *testing.T) {
+	t.Run("lapsed-publication-draining-source-pauses-without-blocking", func(t *testing.T) {
 		// Installing a replacement applies a new deployment, which ends the old
-		// source's publication probe. Withdrawal of a revoked address must still run.
-		f := normalFixture(t, "draining")
+		// source's publication probe. The old source pauses; nothing else waits.
+		f := normalFixture(t, "draining", "active")
 		f.model.allowed[f.sources[0].id] = false
 		f.model.policies[f.sources[0].id] = "activated"
-		p := &f.model.projections[0]
-		p.resource.DefaultAddress = "second@example.test"
-		p.resource.Addresses = p.resource.Addresses[1:]
-		p.resource.Addresses[0].Kind = "primary"
+		before := normalOpen(t, f.sources[0])
 		e := f.runtime.Synchronize(t.Context(), nil)
-		if e != nil || len(normalOpen(t, f.sources[0])) != 0 || f.sources[0].providerCalls["synchronize"] != 1 {
-			t.Fatal("lapsed draining source kept a revoked tuple", e)
+		if e != nil && !onlyForwardPending(e) {
+			t.Fatal("lapsed draining source blocked synchronization", e)
+		}
+		if f.sources[0].providerCalls["synchronize"] != 0 || f.sources[0].sourceWrites != 0 || !reflect.DeepEqual(normalOpen(t, f.sources[0]), before) {
+			t.Fatal("lapsed draining source published or withdrew without a probe")
 		}
 	})
 	t.Run("lapsed-publication-active-source-holds-only-itself", func(t *testing.T) {

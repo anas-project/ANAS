@@ -640,7 +640,7 @@ python3 test-env/scripts/server-mail-store-runtime-e2e.py
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-040`、`MAILMOD-R-041`、`MAILMOD-R-046`、`MAILMOD-R-048`、`MAILMOD-R-052`、`MAILMOD-R-057`、`MAILMOD-R-058`、`MAILMOD-R-054`、`MAILMOD-R-062`
 - 需求复核摘要：`sha256:8e1bc661defa34035f46457b342483f6d57b8e703b9184354ad613f6405fd3c6`
-- 实现复核摘要：`sha256:3bc8abd04d0362e9ca1292402e4709a83b96d1f03fc5d3af800794aaa118efda`
+- 实现复核摘要：`sha256:c2da6055f152264c9cd2fe3c2812ba11f3ff1162486055daff663dea6bcc23a7`
 - Fixture：Node 内置测试及条件写语义的 R2 替身；Go 路由默认使用受控 RoundTripper，另有显式启用的 Cloudflare 账号目标只读子例
 - 目标能力：`node`、`go`
 - Oracle 来源：`runtime`、`api`
@@ -7387,7 +7387,7 @@ npm run test:mail-verification-inbound-ui
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-062`
 - 需求复核摘要：`sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3`
-- 实现复核摘要：`sha256:0d1bd5435c78cf7127d361d55a6e0ef7b4e66492f2eec9d4c4d378535d8fcc06`
+- 实现复核摘要：`sha256:414e8e51cb73d3f015fee83940dc6e2c1e4df1d50df340b0f3bb453060d7ac71`
 - Fixture：当前schema39显式来源切换Store/normal coordinator/HTTP、受控HTTPS/SQL与真实产品DOM；四PG按各自冻结版本独立fresh model库。测试夹具沿a5c7278目录状态修复，再仅补bdf55a noProvider.Removed字段；生产finish仅b6ad9c显式timestamptz修正。受控输入不当作真实provider、LDAP或物理恢复，版本化实PG事实与原失败另存配套计划。
 - 目标能力：`go`、`database`、`process`、`browser`
 - Oracle 来源：`api`、`database`、`error-contract`、`return-value`、`runtime`、`ui`
@@ -7550,7 +7550,7 @@ python3 test-env/scripts/mail-verification-checks-timestamp-contract-test.py
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`、`MAILMOD-R-077`
 - 需求复核摘要：`sha256:99a5a623829a4304b989add052c2bbd506fdc8357ec6a6dbfc7c6cd7cd3b22ee`
-- 实现复核摘要：`sha256:ccae627605de9ec20a5efe20bea46fca8c28eef88257c8f8899aa993076bd82a`
+- 实现复核摘要：`sha256:19befbd3c380e8515a7a834bd1d7db8c0626d943b871befa80d2f8b43b2f4677`
 - Fixture：nans验收runner的source-enable组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
 - Oracle 来源：`runtime`、`network`、`database`
@@ -7713,7 +7713,7 @@ go test ./modules/mail/cloudflare/installer -count=1 -timeout=5m -run '^(TestObs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-062`
 - 需求复核摘要：`sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3`
-- 实现复核摘要：`sha256:de5abab046a6581c8ae2af11026beea24e3c54f479880078b3b87d53b1119d17`
+- 实现复核摘要：`sha256:d68cc4c81b3f5d4abfe692d308dc3aa721bde642192d822e5a348e3792090924`
 - Fixture：nans验收runner的source-switch组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
 - Oracle 来源：`runtime`、`network`、`database`

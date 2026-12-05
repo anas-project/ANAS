@@ -236,7 +236,7 @@ func (r *ingressRuntime) Synchronize(ctx context.Context, ready map[string]strin
 	var failures []error
 	admitted := make([]ingressEntry, 0, len(ordered))
 	for _, entry := range ordered {
-		allowed, e := r.store.IngressNormalPublicationAllowed(ctx, entry.spec.ID, entry.spec.Generation, entry.spec.Mode == "draining")
+		allowed, e := r.store.IngressNormalPublicationAllowed(ctx, entry.spec.ID, entry.spec.Generation)
 		if e != nil {
 			return e
 		}
@@ -248,10 +248,15 @@ func (r *ingressRuntime) Synchronize(ctx context.Context, ready map[string]strin
 		if e != nil {
 			return e
 		}
-		// A staged source awaits activation. An activated active source whose
-		// publication probe lapsed (Core apply, restart) keeps receiving its
-		// confirmed claims and publishes nothing new until re-verified; either
-		// way it holds only its own routes, never every mailbox projection.
+		// A Core apply or restart ends an activated source's publication probe
+		// for good. Such a source keeps receiving its confirmed claims (intake
+		// rechecks each claim) but neither publishes nor withdraws routes until
+		// it is verified again; it pauses only itself, never every mailbox.
+		// A draining source is never verified again, so its pause is not a
+		// pending dependency; an active one stays pending re-verification.
+		if policy == "activated" && entry.spec.Mode == "draining" {
+			continue
+		}
 		if policy == "staged" || policy == "activated" {
 			stagedPending = true
 		} else {

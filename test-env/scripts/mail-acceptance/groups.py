@@ -111,11 +111,16 @@ def _cf(token, method, path):
     """One Cloudflare API call from nans; the token never leaves this process."""
     req = urllib.request.Request(CF_API + path, method=method,
                                  headers={'Authorization': 'Bearer ' + (CF_DIR / f'cf-{token}-token').read_text().strip()})
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            return r.status, json.loads(r.read() or b'{}')
-    except urllib.error.HTTPError as e:
-        return e.code, json.loads(e.read() or b'{}')
+    for attempt in range(5):  # cleanup must survive a dropped TLS connection; deletes are idempotent
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.status, json.loads(r.read() or b'{}')
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read() or b'{}')
+        except (urllib.error.URLError, OSError):
+            if attempt == 4:
+                raise
+            time.sleep(5 * (attempt + 1))
 
 
 def _copy_tokens(run, out):
