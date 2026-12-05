@@ -142,7 +142,12 @@ def main():
     t.require(added.get('directory') == 'saved', f'alias added: {added}')
     t.wait('alias projected', lambda: se.find_box(admin, alias), 300, 5)
     se.inbound_verify(admin, revision, b['id'], box['id'], alias)
-    after_b = se.wait_inbound_enabled(admin, revision)
+    # While a draining source and its paired target coexist, normal sync reports the
+    # explicit switch as pending, so dependencies (and inbound_enabled) wait for the switch.
+    after_b = se.summary(se.verify(admin, revision))
+    inbound_checks = ['activation', 'source_access', 'cloud_storage', 'routing', 'local_delivery', 'dns', 'limits']
+    t.require(all(after_b['checks'].get(c) in ('passed', 'not-applicable') for c in inbound_checks),
+              f'B source checks: {after_b}')
     t.check('B activated by verification on a new alias', alias=alias, verify=after_b)
 
     # 4. Before the switch the old source still receives nan_mail_user@.
@@ -200,6 +205,8 @@ def main():
     sent = send_public(address, f'after-switch-{tag}')
     arrives(b['id'], box['id'], b_before, 'post-switch message')
     t.check('after the switch mail to the address arrives through B', sent=sent)
+    after_switch = se.wait_inbound_enabled(admin, revision)
+    t.check('readiness reports inbound enabled once the switch is complete', verify=after_switch)
     owners_after = t.sql_json("SELECT mailbox_id::text, snapshot->'resource'->>'OwnerAnchor' AS owner "
                               "FROM mail.mailbox_projection ORDER BY 1")
     t.require(owners_after == owners_before, f'mailbox owners unchanged: {owners_before} -> {owners_after}')

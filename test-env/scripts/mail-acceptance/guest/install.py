@@ -125,9 +125,11 @@ def cmd_system(_a):
     # which fail DNSSEC; Samba DC's validating BIND, the DNS server modules use,
     # then returns SERVFAIL for signed names such as api.cloudflare.com. Give the
     # guest resolver (BIND's forwarder) encrypted upstreams that return real answers.
+    # Only unfiltered resolvers: a mainland resolver answers *.workers.dev with
+    # unrelated addresses, so a failover to it broke Worker installs intermittently.
     dot = Path('/etc/systemd/resolved.conf.d/anas-test-dot.conf')
     dot.parent.mkdir(exist_ok=True)
-    dot.write_text('[Resolve]\nDNS=1.1.1.1#cloudflare-dns.com 223.5.5.5#dns.alidns.com\nDNSOverTLS=yes\nDomains=~.\n')
+    dot.write_text('[Resolve]\nDNS=1.1.1.1#cloudflare-dns.com 1.0.0.1#cloudflare-dns.com 8.8.8.8#dns.google\nDNSOverTLS=yes\nDomains=~.\n')
     # systemd-resolved reads drop-ins as its own user; this script runs with umask 077.
     dot.parent.chmod(0o755)
     dot.chmod(0o644)
@@ -481,7 +483,7 @@ def main():
     s = sub.add_parser('images')
     s.add_argument('dir')
     s = sub.add_parser('core-base')
-    s.add_argument('provider', choices=('casdoor', 'llng'))
+    s.add_argument('provider', choices=('llng',))
     sub.add_parser('console')
     sub.add_parser('enable-mail')
     sub.add_parser('wait-healthy')
