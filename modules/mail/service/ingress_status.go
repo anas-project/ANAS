@@ -20,6 +20,7 @@ type ingressReport struct {
 	Generation       string                       `json:"generation"`
 	Provider         string                       `json:"provider"`
 	Mode             string                       `json:"mode"`
+	Origin           string                       `json:"origin"`
 	Domains          []string                     `json:"domains"`
 	Local            *store.IngressStatus         `json:"local"`
 	LocalCheck       string                       `json:"local_check"`
@@ -95,7 +96,7 @@ func (r *ingressRuntime) Inspect(ctx context.Context) []ingressReport {
 			defer wg.Done()
 			work, cancel := context.WithTimeout(ctx, 4*time.Second)
 			defer cancel()
-			v := ingressReport{ID: entry.spec.ID, Generation: entry.spec.Generation, Provider: entry.spec.Provider, Mode: entry.spec.Mode, Domains: entry.spec.Domains, LocalCheck: "unavailable", CloudCheck: "unavailable", RuleRead: "not-configured", CheckedAt: time.Now().UTC(), HistoryCheck: "unavailable", HistoryRecording: "unavailable"}
+			v := ingressReport{ID: entry.spec.ID, Generation: entry.spec.Generation, Provider: entry.spec.Provider, Origin: entry.spec.Origin, Mode: entry.spec.Mode, Domains: entry.spec.Domains, LocalCheck: "unavailable", CloudCheck: "unavailable", RuleRead: "not-configured", CheckedAt: time.Now().UTC(), HistoryCheck: "unavailable", HistoryRecording: "unavailable"}
 			spec := entry.spec
 			v.binding = &spec
 			local, e := r.store.IngressSummary(work, entry.spec.ID, entry.spec.Generation)

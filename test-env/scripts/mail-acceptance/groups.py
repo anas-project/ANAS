@@ -8,6 +8,7 @@ networking disabled and run their checks inside the guest.
 import hashlib
 import json
 import subprocess
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -132,11 +133,16 @@ def _cloud_cleanup(run, out):
     c = json.loads(names.read_text())
     account, zone, worker, bucket = c['account'], c['zone'], c['worker'], c['bucket']
     done = {'rules': [], 'objects': 0}
-    status, rules = _cf('routing', 'GET', f'/zones/{zone}/email/routing/rules?per_page=50')
-    for rule in rules.get('result') or []:
-        if any(a.get('type') == 'worker' and worker in (a.get('value') or []) for a in rule.get('actions', [])):
+    for _ in range(3):  # a rule written just before Mail stopped may appear on a later listing
+        status, rules = _cf('routing', 'GET', f'/zones/{zone}/email/routing/rules?per_page=50')
+        mine = [r for r in rules.get('result') or []
+                if any(a.get('type') == 'worker' and worker in (a.get('value') or []) for a in r.get('actions', []))]
+        if not mine:
+            break
+        for rule in mine:
             s, _ = _cf('routing', 'DELETE', f'/zones/{zone}/email/routing/rules/{rule["id"]}')
             done['rules'].append({'matchers': [m.get('value') for m in rule.get('matchers', [])], 'delete': s})
+        time.sleep(5)
     done['worker_delete'] = _cf('mgmt', 'DELETE', f'/accounts/{account}/workers/scripts/{worker}?force=true')[0]
     while True:
         s, listed = _cf('mgmt', 'GET', f'/accounts/{account}/r2/buckets/{bucket}/objects?per_page=1000')
@@ -176,6 +182,10 @@ def source_enable(run):
         subprocess.run(run.vm.ssh_argv(f'sudo rm -rf {GUEST_CF}; sudo tar -C /srv/anas-acc -cf - t124'),
                        stdout=(out / 't124.tar').open('wb'), stderr=subprocess.DEVNULL, timeout=120)
         subprocess.run(['tar', '-C', str(out), '-xf', str(out / 't124.tar')], timeout=60)
+        # A running Mail keeps publishing routing rules for its source; stop it so
+        # the cleanup cannot race a rule written after its listing.
+        subprocess.run(run.vm.ssh_argv('sudo docker stop -t 30 acc_mail'), stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=120)
         run.step('cloud-cleanup', func=_cloud_cleanup, timeout=900)
 
 

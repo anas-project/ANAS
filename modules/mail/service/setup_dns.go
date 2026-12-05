@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/anas-project/ANAS/internal/directorymail"
+	"github.com/anas-project/ANAS/modules/mail/ingress"
 )
 
 // setupDNS is an explicit read-only observation of the administrator's input.
@@ -96,7 +97,7 @@ type setupDNSObservation struct {
 func (s *loginHandler) observeSetupDNS(parent context.Context, domain, expectedMX string) setupDNSObservation {
 	lookup := s.lookupMX
 	if lookup == nil {
-		lookup = net.DefaultResolver.LookupMX
+		lookup = ingress.LookupPublicMX
 	}
 	ctx, cancel := context.WithTimeout(parent, 5*time.Second)
 	defer cancel()
@@ -147,7 +148,7 @@ func (s *loginHandler) observeSetupDNS(parent context.Context, domain, expectedM
 	if status == "observed" {
 		lookupIP := s.lookupIP
 		if lookupIP == nil {
-			lookupIP = net.DefaultResolver.LookupIP
+			lookupIP = ingress.LookupPublicIP
 		}
 		// DNS observations do not connect to the returned addresses. Keep MX
 		// and per-host A/AAAA results separate so a partial resolver failure

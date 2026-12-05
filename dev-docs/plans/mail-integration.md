@@ -9485,4 +9485,12 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
 - 临时诊断构建（仅试跑 VM `20261205T052305Z-…`，未提交）定位到 `validInboundPublicationBinding`：要求 Core 发布绑定结果的 `CheckedAt` 与其携带的 `Verification.CheckedAt` 完全相等。Core 的 Bind 先做一次新的验证读取，再用新的当前时间标记绑定结果；接口注释也写明 `Verification` 是原样的 A 结果。真实时钟下两者几乎不可能相等，激活永远失败。原 PG 测试夹具让两者相同，掩盖了问题。
 - 修复：改为要求绑定时间不早于验证时间，与直接收件路径（`setup_direct.go`）的既有规则一致。PG 夹具改为验证早于绑定 1 ms；去掉修复时以同样的 "mail source activation required" 失败，修复后四个激活 PG 测试全部通过（本地一次性 PostgreSQL 18）。
 
-下一步：提交后在 nans 正式重跑基线和 T-124，按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。
+### SOURCE-ENABLE-20261205-R11（`c09e599a`，失败，产品缺陷＋测试缺陷）
+
+- 基线通过。T-124 `20261205T055809Z-source-enable-llng-c09e599a2c`（sha256 `c219014a…`）首次完成 activate：public MX → Worker → R2 → Mail → DMS 存入并激活，验证信绑定到所选邮箱。随后 `/api/setup/verify` 仍报 `inbound_enabled=false`：`inbound_configuration`、`dns`、`dependencies` 失败，`activation` 等仍未投影为通过。
+- 清理残留：runner 列出规则后，Mail 又为 `admin@` 写入一条指向测试 Worker 的规则（规则 `14b9962e…`），清理时没有删到。已手工删除并读回 0 条（只剩用户原有 catch-all）。修复：runner 在云端清理前先停掉 VM 里的 Mail（`docker stop acc_mail`），并最多重复三轮“列出→删除本次 Worker 的规则”。
+- 根因一（产品）：就绪判断要求草稿 `source_url` 等于已安装来源的地址，但 Worker 地址由 Core 生成，安装后页面和 API 都不显示，管理员无从填写；测试草稿一直为空。按用户决定（“显示地址，管理员保存”）：`GET /api/ingress` 每个来源返回非机密 `origin`，配置页显示并可一键填入草稿；T-124 在来源生效后保存该地址再核验。
+- 根因二（产品）：就绪 DNS 检查用 Mail 容器的本地 DNS（Samba AD）。nans 上邮件域即 AD 域，本地区域没有 MX，判为无收件路由；公网证明用的是 Cloudflare DoH。按用户决定（“检查改用公网 DoH”）：配置核验和 `/api/setup/dns` 改用同一 DoH。NXDOMAIN、空 MX 现报“未知”而非“未找到”/“空 MX”。
+- 待查（`dependencies`）：来源安装前通过、安装后失败，即协调器周期（发布绑定观察或邮箱对账）出错。本轮没有 Mail 日志，下一轮保留 VM 收集。
+
+下一步：提交后在 nans 正式重跑基线和 T-124（保留 VM 以便查 `dependencies`），按结果记录 R-039/R-065/R-070/R-077；之后做 R-062。

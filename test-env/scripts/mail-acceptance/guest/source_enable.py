@@ -13,7 +13,8 @@ group VM booted from a Mail baseline, with guest networking on. Steps:
      receipt and cloud sources are exclusive; Mail installs a new Worker and R2 bucket through
      the Core service API (prepare, then commit)
   4. commit only saves the desired configuration, so the administrator applies it with
-     `anas apply`; the committed source then becomes active in Mail
+     `anas apply`; the committed source then becomes active in Mail, which shows its address;
+     the administrator saves that address in the draft
   5. inbound verification on the admin's own mailbox in automatic-public-mx-once mode: Mail
      submits one message to the public Cloudflare MX; the Worker stores it in R2; Mail pulls it
      and delivers it to the mailbox; activate records the proofs
@@ -127,6 +128,25 @@ def _dump_inbound_failure(views):
         (t.OUT / name).write_text('\n'.join(lines[-1500:]) + '\n')
 
 
+def _dump_readiness_failure(full):
+    """Keep the verify reply, activation/publication rows and the Mail log; the
+    coordinator records only a generic dependency error."""
+    (t.OUT / 'readiness-verify.json').write_text(json.dumps(full, indent=1))
+    rows = {}
+    for name, query in [
+            ('activation', 'SELECT source_id,generation,policy,publication_state,publication_reason,gate_version,'
+                           'publication_probe_version,activated_postgres_at,pg_postmaster_start_time() AS pg_started '
+                           'FROM mail.ingress_source_activation'),
+            ('activation_all', 'SELECT * FROM mail.ingress_source_activation')]:
+        try:
+            rows[name] = t.sql_json(query)
+        except Exception as e:
+            rows[name] = f'unavailable: {e}'
+    (t.OUT / 'readiness-rows.json').write_text(json.dumps(rows, indent=1, default=str))
+    r = subprocess.run(['docker', 'logs', '--tail', '1500', t.PREFIX + 'mail'], capture_output=True, text=True, timeout=60)
+    (t.OUT / 'mail-log.txt').write_text(r.stdout + r.stderr)
+
+
 def _disable_dnsbl():
     """Acceptance-VM only: the nans router forges plain-DNS answers, so every
     DNSBL lookup looks "listed" and Rspamd rejects the inbound canary as spam.
@@ -229,6 +249,14 @@ def main():
                 return s
         return None
     source = t.wait('active source in Mail', active, 600, 5)
+    # The administrator saves the installed source address shown by Mail into the draft;
+    # readiness binds activation proofs only to the source the saved draft names.
+    t.require(str(source.get('origin', '')).startswith('https://') and source['origin'].endswith('.workers.dev'),
+              f'installed source address shown: {source.get("origin")}')
+    draft = {**draft, 'source_url': source['origin']}
+    saved = call(admin, '/api/setup', {'revision': revision, 'draft': draft}, method='PUT')
+    revision = saved['state']['revision']
+    t.check('installed source address saved in the draft', source_url=source['origin'], revision=revision)
     mid = verify(admin, revision)
     t.require(mid['inbound_enabled'] is False and mid['can_enable'] is False, f'installed but unverified: {summary(mid)}')
     t.check('installed source is active but not yet enableable', source=source, verify=summary(mid))
@@ -278,7 +306,10 @@ def main():
     t.check('verification message bound to the selected mailbox', canary=stored[0])
 
     # 6. Inbound is enableable; overall stays off without outbound proof.
-    after = summary(verify(admin, revision))
+    full = verify(admin, revision)
+    after = summary(full)
+    if after['inbound_enabled'] is not True:
+        _dump_readiness_failure(full)
     inbound_checks = ['activation', 'source_access', 'cloud_storage', 'routing', 'local_delivery', 'dns', 'limits']
     t.require(after['inbound_enabled'] is True, f'inbound enabled: {after}')
     t.require(all(after['checks'].get(c) in ('passed', 'not-applicable') for c in inbound_checks), f'inbound checks: {after}')

@@ -1010,6 +1010,7 @@ async function loadSourceHistory(older=false){
  finally{sourceHistoryBusy=false;renderSourceHistory();}
 }
 
+const sourceOriginWords={"en":["Source address","Use as saved source address"],"zh-CN":["来源地址","填入方案的来源地址"],"zh-TW":["來源位址","填入方案的來源位址"],"de":["Quelladresse","Als gespeicherte Quelladresse übernehmen"],"es":["Dirección de origen","Usar como dirección de origen guardada"],"fr":["Adresse de la source","Utiliser comme adresse de source enregistrée"],"ja":["ソースのアドレス","プランのソースアドレスに入力"],"ko":["소스 주소","계획의 소스 주소로 입력"]};
 function renderRuntime(){
  $('runtime-title').textContent=rt(0);$('runtime-note').textContent=rt(1)+' '+runtimeDetail('pollIntervalNote');$('runtime-refresh').textContent=rt(2);$('runtime-refresh').disabled=runtimeBusy;
  $('runtime-status').textContent=runtimeBusy?rt(22):runtimeError?rt(4):runtimeSources.length?'':rt(3);
@@ -1018,7 +1019,7 @@ function renderRuntime(){
   const cards=runtimeSources.map(v=>{const card=create('article'),title=create('h3',`${v.provider==='worker-r2'?'Cloudflare Worker + R2':'VPS'} · ${rt(v.mode==='active'?11:v.mode==='draining'?12:21)}`),details=create('dl');
   card.append(title,create('p',(v.domains||[]).join(', ')));const row=(label,value)=>details.append(create('dt',label),create('dd',String(value)));
    const cloudStates={'rate-limited':'rateLimited','source-missing':'sourceMissing','source-expired':'sourceExpired'};
-   row('Source ID',v.id||rt(21));row(t('checkSource'),Object.hasOwn(cloudStates,v.cloud_check)?runtimeDetail(cloudStates[v.cloud_check]):observedState(v.cloud_check));row(rt(5),runtimeTime(v.local?.last_poll));
+   row('Source ID',v.id||rt(21));if(v.origin){const ow=sourceOriginWords[language]||sourceOriginWords.en,use=create('button',ow[1]);use.type='button';use.disabled=busy||$('inbound').value!==v.provider||$('source_url').value===v.origin;use.addEventListener('click',()=>{$('source_url').value=v.origin;$('source_url').dispatchEvent(new Event('input',{bubbles:true}));renderRuntime();});details.append(create('dt',ow[0]),create('dd',v.origin),create('dd'));details.lastChild.append(use);}row(t('checkSource'),Object.hasOwn(cloudStates,v.cloud_check)?runtimeDetail(cloudStates[v.cloud_check]):observedState(v.cloud_check));row(rt(5),runtimeTime(v.local?.last_poll));
    row(runtimeDetail('lastAttempt'),runtimeTime(v.local?.last_attempt));row(runtimeDetail('pollInterval'),runtimeInterval(v.local?.last_interval_seconds));
    row(runtimeDetail('nextPoll'),runtimeTime(v.local?.next_poll));row(runtimeDetail('retryAfter'),runtimeTime(v.local?.retry_after));row(runtimeDetail('failureCount'),runtimeCount(v.local?.failure_count));
    row(runtimeDetail('pollError'),v.local?runtimeErrorText(v.local.poll_error):rt(21));row(rt(6),v.local?`${runtimeCount(v.local.backlog)} / ${runtimeCount(v.local.task_errors)}`:rt(21));
