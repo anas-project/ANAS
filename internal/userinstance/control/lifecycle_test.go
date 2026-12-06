@@ -10,7 +10,6 @@ import (
 	"time"
 
 	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
-	"github.com/anas-project/ANAS/modules/gopeed/config"
 )
 
 type runtimeCall struct{ instance, action, generation string }
@@ -98,7 +97,7 @@ func (f *fakeRuntime) set(id, state, health string) {
 }
 func bindings() []Binding                    { return []Binding{{a, "private-1"}, {b, "private-2"}} }
 func admitted(context.Context, string) error { return nil }
-func lifecycle(t *testing.T, cfg config.Config, f engineRuntime.API, admit Admission) *Lifecycle {
+func lifecycle(t *testing.T, cfg Settings, f engineRuntime.API, admit Admission) *Lifecycle {
 	t.Helper()
 	l, err := NewLifecycle(t.Context(), cfg, bindings(), f, admit)
 	if err != nil {
@@ -376,7 +375,7 @@ func TestLifecycleLeasesAndEngineWorkPreventIdleStop(t *testing.T) {
 	}
 	r.Close()
 	r.Close()
-	for _, work := range []Work{{Known: false}, {Known: true, SeedingRequired: true}, {Known: true, Checking: 1}, {Known: true, PostProcessing: 1}, {Known: true, Queued: 1}} {
+	for _, work := range []Work{{Known: false}, {Known: true, Hold: "seeding_required"}, {Known: true, Hold: "background_work"}, {Hold: "background_work"}} {
 		d, err = l.StopIfIdle(t.Context(), a, func(context.Context) (Work, error) { return work, nil })
 		if err != nil || d.Stop {
 			t.Fatal("background work stopped")
@@ -592,10 +591,8 @@ func TestFullAdmissionReclaimsOnlyQuietIdlePeer(t *testing.T) {
 		work Work
 		err  error
 	}{
-		{"downloading", Work{Known: true, Downloading: 1}, nil},
-		{"queued", Work{Known: true, Queued: 1}, nil},
-		{"post-processing", Work{Known: true, PostProcessing: 1}, nil},
-		{"seeding", Work{Known: true, SeedingRequired: true}, nil},
+		{"background work", Work{Known: true, Hold: "background_work"}, nil},
+		{"seeding", Work{Known: true, Hold: "seeding_required"}, nil},
 		{"unknown work", Work{}, nil},
 		{"observation failure", Work{Known: true}, errors.New("socket")},
 	} {

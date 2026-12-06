@@ -85,7 +85,7 @@ func runIdleStops(ctx context.Context, lifecycle *control.Lifecycle, observers m
 				return
 			}
 			if observer := observers[anchor]; observer != nil && lifecycle.IdleDue(anchor, time.Now()) {
-				_, _ = lifecycle.StopIfIdle(ctx, anchor, observer.Observe)
+				_, _ = lifecycle.StopIfIdle(ctx, anchor, control.Observer(observer.Observe))
 			}
 		}
 	}

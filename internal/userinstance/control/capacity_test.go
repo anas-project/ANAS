@@ -2,31 +2,33 @@ package control
 
 import (
 	"errors"
-	"os"
 	"sync"
 	"sync/atomic"
 	"testing"
-
-	"github.com/anas-project/ANAS/modules/gopeed/config"
 )
 
 const a = "00000000-0000-4000-8000-000000000001"
 const b = "00000000-0000-4000-8000-000000000002"
 const c = "00000000-0000-4000-8000-000000000003"
 
-func settings(t *testing.T) config.Config {
+const userMemory = 536870912
+
+// settings mirrors a two-person Module configuration: two running slots and
+// room for the controller plus two instances.
+func settings(t *testing.T) Settings {
 	t.Helper()
-	body, err := os.ReadFile("../testdata/config.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	cfg, err := config.Decode(body)
-	if err != nil {
+	cfg := Settings{MaxRunningUsers: 2, IdleTimeoutSeconds: 600, StartupTimeoutSeconds: 60, StopTimeoutSeconds: 30,
+		RuntimeMemoryBudgetBytes: 1342177280, ControllerMemoryLimitBytes: 268435456,
+		Users: map[string]User{
+			"record_a": {Anchor: a, Enabled: true, MemoryLimitBytes: userMemory, Restart: "policy-a"},
+			"record_b": {Anchor: b, Enabled: true, MemoryLimitBytes: userMemory, Restart: "policy-b"},
+		}}
+	if err := cfg.Validate(); err != nil {
 		t.Fatal(err)
 	}
 	return cfg
 }
-func pool(t *testing.T, cfg config.Config) *Capacity {
+func pool(t *testing.T, cfg Settings) *Capacity {
 	t.Helper()
 	p, err := NewCapacity(cfg, nil)
 	if err != nil {
@@ -60,7 +62,7 @@ func TestConcurrentWakeupsConsumeOneReservation(t *testing.T) {
 
 func TestAtomicRunningLimitAcrossUsers(t *testing.T) {
 	cfg := settings(t)
-	cfg.Users["record_c"] = config.User{Anchor: c, Enabled: true}
+	cfg.Users["record_c"] = User{Anchor: c, Enabled: true, MemoryLimitBytes: userMemory}
 	p := pool(t, cfg)
 	var admitted atomic.Int64
 	var wg sync.WaitGroup
@@ -204,8 +206,7 @@ func TestReconfigureAndCallerMutationCannotBypassAllocation(t *testing.T) {
 		t.Fatal("record rename changed ownership", err)
 	}
 	u := cfg.Users["renamed"]
-	zero := int64(0)
-	u.Overrides.FileServeBPS = &zero
+	u.Restart = "changed policy"
 	cfg.Users["renamed"] = u
 	if err := p.Reconfigure(cfg); !errors.Is(err, ErrRestartRequired) {
 		t.Fatal("unapplied policy claimed effective", err)

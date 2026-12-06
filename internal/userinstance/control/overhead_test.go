@@ -67,7 +67,10 @@ func TestIdleChecksWaitForActivityAndBackOffBusyWork(t *testing.T) {
 		t.Fatal("live response scheduled a scan")
 	}
 	observed := 0
-	observe := func(context.Context) (Work, error) { observed++; return Work{Known: true, SeedingRequired: true}, nil }
+	observe := func(context.Context) (Work, error) {
+		observed++
+		return Work{Known: true, Hold: "seeding_required"}, nil
+	}
 	if _, err = l.StopIfIdle(t.Context(), a, observe); err != nil || observed != 0 {
 		t.Fatal("inflight response queried engine")
 	}

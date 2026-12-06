@@ -198,7 +198,7 @@ cases:
     level: contract
     requirements: [GPD-R-020]
     requirement_digest: sha256:f3b4b1a68955b86560aebe1fa18508c18e735dff957539fbcfde32a734e2474f
-    implementation_digest: sha256:6c870d3c72d2fdebf1664213cbbdecf2b8ad88015b16db4ab6dff2903a6c5e1d
+    implementation_digest: sha256:c9b874ddc27cb8d364f63f8079f9a53b0c0c0388ac6151a73840da692d6ada16
     fixture: 本机真实TLS OIDC签名验证、认证状态文件、Unix HTTP代理和生命周期；容器运行时明确为测试替身
     capabilities: [go, filesystem, process, network]
     preconditions:
@@ -213,12 +213,12 @@ cases:
     implementation:
       files:
         - modules/gopeed/auth/gateway_lifecycle_test.go
-        - modules/gopeed/control/lifecycle_test.go
-        - modules/gopeed/control/external_generation_test.go
+        - internal/userinstance/control/lifecycle_test.go
+        - internal/userinstance/control/external_generation_test.go
       commands:
-        - go test ./modules/gopeed/auth ./modules/gopeed/control -count=1 -run '^Test(GatewayFreshOIDC|GatewayLoginCapacity|LifecycleRechecksAdmission)'
-        - go test ./modules/gopeed/control -race -count=1 -run '^TestFullAdmission'
-        - go test ./modules/gopeed/control -race -count=1 -run '^TestLifecycleObservesExternalGenerationBeforeWake$'
+        - go test ./modules/gopeed/auth ./internal/userinstance/control -count=1 -run '^Test(GatewayFreshOIDC|GatewayLoginCapacity|LifecycleRechecksAdmission)'
+        - go test ./internal/userinstance/control -race -count=1 -run '^TestFullAdmission'
+        - go test ./internal/userinstance/control -race -count=1 -run '^TestLifecycleObservesExternalGenerationBeforeWake$'
     assertions:
       - native设置成功不代表授权仍有效；发布前再次核对当前准入，拒绝返回lease，实际后端命中为零
       - 拒绝发布不释放未知运行名额，也不把普通会话退出等同策略停机；独立撤权确认退出后才释放
@@ -234,7 +234,7 @@ cases:
     validity:
       method: fault-injection
       commands:
-        - go test ./modules/gopeed/auth ./modules/gopeed/control -count=1 -run '^Test(GatewayFreshOIDC|GatewayLoginCapacity|LifecycleRechecksAdmission)'
+        - go test ./modules/gopeed/auth ./internal/userinstance/control -count=1 -run '^Test(GatewayFreshOIDC|GatewayLoginCapacity|LifecycleRechecksAdmission)'
       evidence: 先运行确定性反例，修改前因撤权仍返回lease而失败；修改后通过，并以真正Unix HTTP listener的零命中验证没有误发布。签名与网络是真实组件，运行时仍是假实现，未将其标为Docker/IAM正式组合e2e
     cleanup: [关闭测试TLS/Unix服务和流、释放认证文件锁并删除本次短路径临时目录；不操作宿主服务]
     timeout: 2m
@@ -1231,7 +1231,7 @@ cases:
     level: e2e
     requirements: [GPD-R-004, GPD-R-006, GPD-R-007, GPD-R-008, GPD-R-010, GPD-R-011, GPD-R-013, GPD-R-021, GPD-R-048, GPD-R-049, GPD-R-054]
     requirement_digest: sha256:af393b1d67b46f9cf663ffdc1dcb809d79ddff10fe4e6cbabad4601c2b9d16f4
-    implementation_digest: sha256:6fbb93271ca0a40853e944b35bef4a77da171472a63cb3e1f31dec0db9c5c7d8
+    implementation_digest: sha256:1e03c5edc9c2053bbcb4211282cf6ea0176d5f2da765ebdbd4170bdfaac1d244
     fixture: nans新标记KVM客户机、正式Gopeed Module/Hook两代Core发布、独立真实LLNG2.23.4和AD；TLS传输及依赖声明仍为固定fixture，不等于完整Traefik或IAM发行安装
     capabilities: [go, linux, docker, filesystem, process, network, browser]
     preconditions:
@@ -1249,9 +1249,9 @@ cases:
       files:
         - internal/runner/gopeed_origin_linux_test.go
         - test-env/playwright/gopeed-published-origin.mjs
-        - modules/gopeed/control/external_generation_test.go
+        - internal/userinstance/control/external_generation_test.go
       commands:
-        - go test ./modules/gopeed/control -race -count=1 -run '^TestLifecycleObservesExternalGenerationBeforeWake$'
+        - go test ./internal/userinstance/control -race -count=1 -run '^TestLifecycleObservesExternalGenerationBeforeWake$'
         - go test ./internal/runner -count=1 -run '^TestGopeedInstalledFormalOrigin$'
         - node test-env/playwright/gopeed-published-origin.mjs
     assertions:

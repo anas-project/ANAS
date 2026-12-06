@@ -9,16 +9,16 @@ import (
 
 	"github.com/anas-project/ANAS/internal/deployment"
 	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
-	"github.com/anas-project/ANAS/modules/gopeed/config"
 )
 
-var ErrLifecycleConfig = errors.New("invalid Gopeed lifecycle wiring")
+var ErrLifecycleConfig = errors.New("invalid user instance lifecycle wiring")
 
 // Admission must check current IAM admission AND local account revocation.
 // It is not satisfied by a browser-provided anchor or an old signed ID token.
 type Admission func(context.Context, string) error
 
-// EnginePreparation applies the fixed engine policy and confirms API readiness.
+// EnginePreparation applies the Module's fixed application policy and confirms
+// API readiness.
 type EnginePreparation func(context.Context, string) error
 
 // Binding is private administrator-frozen wiring. The instance ID is opaque;
@@ -54,7 +54,7 @@ type Lifecycle struct {
 	observe             WorkObserver
 }
 
-// WorkObserver reads one person's engine work through the trusted native
+// WorkObserver reads one person's application work through the trusted native
 // client. It is used only to find an idle peer when admission is full.
 type WorkObserver func(context.Context, string) (Work, error)
 
@@ -68,20 +68,21 @@ func (l *Lifecycle) SetWorkObserver(observe WorkObserver) { l.observe = observe 
 // NewLifecycle inspects every registered instance before admitting traffic.
 // Failed observations reserve capacity as unknown, including disabled users.
 // Recovery never starts an instance. IAM admission must be wired before use.
-func NewLifecycle(ctx context.Context, c config.Config, bindings []Binding, api engineRuntime.API, admit Admission) (*Lifecycle, error) {
+func NewLifecycle(ctx context.Context, c Settings, bindings []Binding, api engineRuntime.API, admit Admission) (*Lifecycle, error) {
 	return NewLifecycleWithEngine(ctx, c, bindings, api, admit, nil)
 }
 
 // prepare configures/checks the fixed private engine only during a wake, never
 // for a steady request. Its success is scoped to the observed generation.
-func NewLifecycleWithEngine(ctx context.Context, c config.Config, bindings []Binding, api engineRuntime.API, admit Admission, prepare EnginePreparation) (*Lifecycle, error) {
+func NewLifecycleWithEngine(ctx context.Context, c Settings, bindings []Binding, api engineRuntime.API, admit Admission, prepare EnginePreparation) (*Lifecycle, error) {
 	if c.Validate() != nil || api == nil || admit == nil || len(bindings) != len(c.Users) {
 		return nil, ErrLifecycleConfig
 	}
 	l := &Lifecycle{api: api, admit: admit, users: map[string]*managedUser{}, revoked: map[string]bool{}, revocationVersion: map[string]uint64{}, startup: c.StartupTimeoutSeconds, stop: c.StopTimeoutSeconds, idle: c.IdleTimeoutSeconds, changes: make(chan struct{}, 1), prepare: prepare}
 	seen := map[string]bool{}
 	for _, b := range bindings {
-		_, enabled, exists := c.EffectivePolicy(b.Anchor)
+		configured, exists := c.user(b.Anchor)
+		enabled := configured.Enabled
 		if !exists || l.users[b.Anchor] != nil || !deployment.ValidManagedInstanceID(b.Instance) || seen[b.Instance] {
 			return nil, ErrLifecycleConfig
 		}
@@ -111,8 +112,8 @@ func NewLifecycleWithEngine(ctx context.Context, c config.Config, bindings []Bin
 		if err == nil && r.Ready() {
 			phase = Running
 		}
-		policy, _, _ := c.EffectivePolicy(anchor)
-		observations = append(observations, Allocation{anchor, phase, policy.MemoryLimitBytes})
+		configured, _ := c.user(anchor)
+		observations = append(observations, Allocation{anchor, phase, configured.MemoryLimitBytes})
 	}
 	var err error
 	l.capacity, err = NewCapacity(c, observations)

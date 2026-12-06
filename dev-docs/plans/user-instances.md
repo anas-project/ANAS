@@ -10,9 +10,9 @@ updated: 2026-12-06
 验收依据是[每用户实例框架要求](../requirements/user-instances.md)的需求矩阵，设计见
 [每用户实例框架设计](../../docs/architecture/user-instances.md)。本文只回答先做什么、还剩什么。
 
-**当前状态：实施中（M1 第一步）。** 2026-12-06 用户确认方向（框架化、按应用组授权、首次访问自动开通、每 Module
-默认运行策略、两个控制台、门户不单独放控制台图标）并要求落成文档。同日开始 M1：anasd 实例客户端已移到
-共享包，其余三个包未动。没有远端操作。
+**当前状态：实施中（M1，四个包已抽两个）。** 2026-12-06 用户确认方向（框架化、按应用组授权、首次访问自动开通、每 Module
+默认运行策略、两个控制台、门户不单独放控制台图标）并要求落成文档。同日开始 M1：anasd 实例客户端和
+生命周期控制已移到共享包，登录会话与转发两部分未动。没有远端操作。
 
 ## 1. 现有基础
 
@@ -20,7 +20,7 @@ updated: 2026-12-06
 | --- | --- | --- |
 | 已登记实例的 `inspect/start/stop` | `internal/deployment/managed_instances.go`、anasd 服务 API | 保留；新增开通动作，登记从“apply 冻结名单”改为“冻结模板 + 运行时登记表” |
 | OIDC 登录与会话 | `modules/gopeed/auth` | 抽为共享代码 |
-| 唤醒、空闲停止、撤权、容量 | `modules/gopeed/control` | 抽为共享代码；后台工作探针留作 Module 适配 |
+| 唤醒、空闲停止、撤权、容量 | 原 `modules/gopeed/control` | 已移到 `internal/userinstance/control`（2026-12-06）；Gopeed 包只剩配置与引擎工作状态的适配 |
 | anasd 客户端 | 原 `modules/gopeed/runtime` | 已移到 `internal/userinstance/instanceclient`（2026-12-06） |
 | 反向代理 | `modules/gopeed/gateway/http.go` | 通用部分抽出；做种页、限速、文件绑定留在 Gopeed |
 | 应用组 | manifest `identity.application_group` | 直接作为使用权来源 |
@@ -39,7 +39,7 @@ updated: 2026-12-06
 
 | 里程碑 | 需求 ID | 状态 |
 | --- | --- | --- |
-| M1：抽取共享网关，Gopeed 行为不变 | R-003、R-004、R-008、R-021、R-022、R-025—R-027、R-031、R-041、R-042 | 实施中；anasd 实例客户端已抽出并把 Module 名改为参数，Gopeed 全部单元测试通过；`control`、`auth`、`gateway` 待抽，见 §3.1 |
+| M1：抽取共享网关，Gopeed 行为不变 | R-003、R-004、R-008、R-021、R-022、R-025—R-027、R-031、R-041、R-042 | 实施中；anasd 实例客户端与生命周期控制已抽出，Gopeed 全部单元测试通过；`auth`、`gateway` 待抽，见 §3.1 |
 | M2：声明、模板冻结、开通动作与登记表 | R-001、R-002、R-005、R-009—R-015、R-017—R-019 | 未开始 |
 | M3：隔离网络与应用自带 OIDC | R-006、R-007、R-016、R-032 | 未开始 |
 | M4：运行策略与撤权 | R-020、R-023、R-024、R-028—R-030 | 未开始 |
@@ -53,7 +53,7 @@ updated: 2026-12-06
 | 包 | 状态 | 抽取时要处理的耦合 |
 | --- | --- | --- |
 | anasd 实例客户端 | 已完成（2026-12-06）；`go test ./internal/userinstance/... ./modules/gopeed/...` 通过，`GOOS=linux go vet ./internal/runner/` 通过；Linux 专属的 runner 测试只做了编译检查，未运行 | — |
-| `control` | 待办 | 直接使用 Gopeed 的 `config.Config` 与 `config.Policy`（人数、内存预算、超时、每人内存上限、策略变化需重启的判断）；`Work` 结构带下载和做种字段。需要换成中性的设置和“是否有后台工作”输入，测试随包迁移 |
+| `control` | 已完成（2026-12-06）。共享包的输入是中性的 `Settings`（运行名额、内存预算、三个超时、每人内存上限和一个“变了就要先停机”的不透明策略值）与 `Work`（观测是否可信、需要保持运行的原因）。Gopeed 把完整生效策略作为该策略值，把队列、下载、后处理归为 `background_work`，做种归为 `seeding_required`，停机判断与迁移前一致。原测试随包迁移并改用中性输入，Gopeed 侧新增适配测试；`go test -race` 两个 control 包通过，Linux 专属 runner 测试仍只做编译检查 | — |
 | `auth` | 待办 | Cookie 名、状态文件 schema 名和错误文案写死 Gopeed；只依赖 `config.ValidAnchor`。恢复页、状态页留在 Gopeed |
 | `gateway` 的转发部分 | 待办 | 与引擎客户端、限速、文件绑定、做种页混在一起；先分出通用转发，再补 WebSocket 与 SSE |
 

@@ -1,5 +1,7 @@
-// Package control implements Gopeed's local lifecycle decisions. It has no
-// Docker client or privileged actions; the runtime must confirm its outcomes.
+// Package control implements the local lifecycle decisions shared by every
+// per-user-instance Module: admission capacity, wake, idle stop and revocation.
+// It has no Docker client or privileged actions; the runtime must confirm its
+// outcomes. Module-specific policy enters only through Settings and Work.
 package control
 
 import (
@@ -7,15 +9,13 @@ import (
 	"math"
 	"sort"
 	"sync"
-
-	"github.com/anas-project/ANAS/modules/gopeed/config"
 )
 
 var (
-	ErrDenied          = errors.New("Gopeed user is not enabled or provisioned")
-	ErrCapacity        = errors.New("Gopeed running-user or memory capacity exhausted")
-	ErrTransition      = errors.New("Gopeed instance transition is not confirmed")
-	ErrRestartRequired = errors.New("stop the affected Gopeed instance before changing its policy")
+	ErrDenied          = errors.New("user instance owner is not enabled or provisioned")
+	ErrCapacity        = errors.New("user instance running-user or memory capacity exhausted")
+	ErrTransition      = errors.New("user instance transition is not confirmed")
+	ErrRestartRequired = errors.New("stop the affected user instance before changing its policy")
 )
 
 type Phase string
@@ -46,14 +46,9 @@ type allocation struct {
 	generation uint64
 }
 
-type userPolicy struct {
-	enabled bool
-	policy  config.Policy
-}
-
 type Capacity struct {
 	mu                 sync.Mutex
-	users              map[string]userPolicy
+	users              map[string]User
 	active             map[string]allocation
 	maxRunning         int64
 	budget, controller int64
@@ -63,7 +58,7 @@ type Capacity struct {
 // NewCapacity takes a verified runtime inventory at controller startup. It
 // never starts containers. Disabled but still running users consume capacity.
 // Over-budget recovered state is retained, so it can be stopped safely.
-func NewCapacity(c config.Config, observed []Allocation) (*Capacity, error) {
+func NewCapacity(c Settings, observed []Allocation) (*Capacity, error) {
 	if err := c.Validate(); err != nil {
 		return nil, err
 	}
@@ -72,7 +67,7 @@ func NewCapacity(c config.Config, observed []Allocation) (*Capacity, error) {
 	for _, observation := range observed {
 		u, exists := p.users[observation.Anchor]
 		_, duplicate := p.active[observation.Anchor]
-		if !exists || duplicate || !validPhase(observation.Phase) || observation.MemoryLimitBytes != u.policy.MemoryLimitBytes {
+		if !exists || duplicate || !validPhase(observation.Phase) || observation.MemoryLimitBytes != u.MemoryLimitBytes {
 			return nil, ErrTransition
 		}
 		p.generation++
@@ -86,10 +81,10 @@ func NewCapacity(c config.Config, observed []Allocation) (*Capacity, error) {
 
 func validPhase(p Phase) bool { return p == Starting || p == Running || p == Stopping || p == Unknown }
 
-func (p *Capacity) configure(c config.Config) {
-	p.users = make(map[string]userPolicy, len(c.Users))
+func (p *Capacity) configure(c Settings) {
+	p.users = make(map[string]User, len(c.Users))
 	for _, u := range c.Users {
-		p.users[u.Anchor] = userPolicy{u.Enabled, u.Overrides.Apply(c.DefaultUserPolicy)}
+		p.users[u.Anchor] = u
 	}
 	p.maxRunning, p.budget, p.controller = c.MaxRunningUsers, c.RuntimeMemoryBudgetBytes, c.ControllerMemoryLimitBytes
 }
@@ -100,7 +95,7 @@ func (p *Capacity) Reserve(anchor string) (Reservation, bool, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	u, exists := p.users[anchor]
-	if !exists || !u.enabled {
+	if !exists || !u.Enabled {
 		return Reservation{}, false, ErrDenied
 	}
 	if a, exists := p.active[anchor]; exists {
@@ -110,14 +105,14 @@ func (p *Capacity) Reserve(anchor string) (Reservation, bool, error) {
 		return p.ticket(a), false, nil
 	}
 	used, ok := p.memory()
-	if !ok || int64(len(p.active)) >= p.maxRunning || used > p.budget || u.policy.MemoryLimitBytes > p.budget-used {
+	if !ok || int64(len(p.active)) >= p.maxRunning || used > p.budget || u.MemoryLimitBytes > p.budget-used {
 		return Reservation{}, false, ErrCapacity
 	}
 	if p.generation == math.MaxUint64 {
 		return Reservation{}, false, ErrTransition
 	}
 	p.generation++
-	a := allocation{Allocation: Allocation{anchor, Starting, u.policy.MemoryLimitBytes}, generation: p.generation}
+	a := allocation{Allocation: Allocation{anchor, Starting, u.MemoryLimitBytes}, generation: p.generation}
 	p.active[anchor] = a
 	return p.ticket(a), true, nil
 }
@@ -226,7 +221,7 @@ func (p *Capacity) trackObserved(anchor string) (Reservation, error) {
 		return Reservation{}, ErrTransition
 	}
 	p.generation++
-	a := allocation{Allocation: Allocation{anchor, Unknown, u.policy.MemoryLimitBytes}, generation: p.generation}
+	a := allocation{Allocation: Allocation{anchor, Unknown, u.MemoryLimitBytes}, generation: p.generation}
 	p.active[anchor] = a
 	return p.ticket(a), nil
 }
@@ -249,7 +244,7 @@ func (p *Capacity) Snapshot() CapacitySnapshot {
 // Reconfigure cannot pretend changed runtime limits are already applied. The
 // lifecycle caller must stop/reconcile affected instances first. Disabling is
 // accepted immediately but retains its slot until ConfirmStopped.
-func (p *Capacity) Reconfigure(c config.Config) error {
+func (p *Capacity) Reconfigure(c Settings) error {
 	if err := c.Validate(); err != nil {
 		return err
 	}
@@ -265,8 +260,8 @@ func (p *Capacity) Reconfigure(c config.Config) error {
 		return ErrCapacity
 	}
 	for anchor := range p.active {
-		policy, _, exists := c.EffectivePolicy(anchor)
-		if !exists || policy != p.users[anchor].policy {
+		u, exists := c.user(anchor)
+		if old := p.users[anchor]; !exists || u.MemoryLimitBytes != old.MemoryLimitBytes || u.Restart != old.Restart {
 			return ErrRestartRequired
 		}
 	}

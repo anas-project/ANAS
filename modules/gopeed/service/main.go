@@ -144,12 +144,12 @@ func run(ctx context.Context, args []string) (result error) {
 	if err != nil {
 		return err
 	}
-	lifecycle.SetWorkObserver(func(ctx context.Context, anchor string) (control.Work, error) {
+	lifecycle.SetWorkObserver(control.AnchorObserver(func(ctx context.Context, anchor string) (control.Work, error) {
 		if observer := observers[anchor]; observer != nil {
 			return observer.Observe(ctx)
 		}
 		return control.Work{}, control.ErrTransition
-	})
+	}))
 	proxy = gateway.New(c, lifecycle, func(ctx context.Context, anchor string) error {
 		// This demand-driven read is diagnostic. Only the host-verified startup
 		// action can grant authority; socket status cannot establish that proof.

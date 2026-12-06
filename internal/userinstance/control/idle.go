@@ -2,13 +2,13 @@ package control
 
 import "time"
 
-// Work is produced by an authenticated engine adapter. Known must be false
-// when listing tasks/config/extension state fails or leaves unobserved work.
-// A completed BT task can still set SeedingRequired even with zero upload.
+// Work is produced by the Module's authenticated application adapter. Known
+// must be false when the observation failed or left any work unobserved. Hold
+// names why the instance has to keep running ("background_work", for
+// example); it is empty when nothing requires the process.
 type Work struct {
-	Known                                                    bool
-	Queued, Downloading, Resolving, Checking, PostProcessing int64
-	OtherWork, SeedingRequired                               bool
+	Known bool
+	Hold  string
 }
 
 type Activity struct {
@@ -34,17 +34,14 @@ func EvaluateIdle(now time.Time, timeout time.Duration, a Activity) IdleDecision
 	if timeout <= 0 || now.IsZero() || reference.IsZero() || reference.After(now) {
 		return keep("activity_unknown")
 	}
-	if !a.Work.Known || a.InflightResponses < 0 || a.Work.Queued < 0 || a.Work.Downloading < 0 || a.Work.Resolving < 0 || a.Work.Checking < 0 || a.Work.PostProcessing < 0 {
+	if !a.Work.Known || a.InflightResponses < 0 {
 		return keep("work_unknown")
 	}
 	if a.InflightResponses > 0 {
 		return keep("response_inflight")
 	}
-	if a.Work.Queued > 0 || a.Work.Downloading > 0 || a.Work.Resolving > 0 || a.Work.Checking > 0 || a.Work.PostProcessing > 0 || a.Work.OtherWork {
-		return keep("background_work")
-	}
-	if a.Work.SeedingRequired {
-		return keep("seeding_required")
+	if a.Work.Hold != "" {
+		return keep(a.Work.Hold)
 	}
 	if now.Sub(reference) < timeout {
 		return keep("recent_request")
