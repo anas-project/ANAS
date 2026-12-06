@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/anas-project/ANAS/internal/appcatalog"
+	shared "github.com/anas-project/ANAS/internal/userinstance/auth"
 )
 
 // Status pages replace bare protocol errors for top-level page loads. They
@@ -20,9 +21,9 @@ const (
 	StatusCapacityFull = "capacity_full"
 	StatusSpaceLow     = "space_low"
 	StatusUnavailable  = "unavailable"
-	StatusNotEnabled   = "not_enabled"
-	StatusLoginFailed  = "login_failed"
-	StatusSignedOut    = "signed_out"
+	StatusNotEnabled   = shared.StatusNotEnabled
+	StatusLoginFailed  = shared.StatusLoginFailed
+	StatusSignedOut    = shared.StatusSignedOut
 )
 
 type statusText struct{ Title, Body, Action, ActionHref string }

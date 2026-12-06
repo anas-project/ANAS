@@ -1,4 +1,5 @@
-// Package auth binds shared OIDC verification to Gopeed browser sessions.
+// Package auth binds shared OIDC verification to the browser sessions of a
+// per-user-instance Module. Each Module runs its own server under its own name.
 // Durable revocation boundaries are separate from ephemeral browser sessions:
 // restarting always invalidates cookies and never revives an old session.
 package auth
@@ -11,15 +12,23 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"time"
 
 	"github.com/anas-project/ANAS/internal/iamoidc"
 	"github.com/anas-project/ANAS/internal/securefs"
-	"github.com/anas-project/ANAS/modules/gopeed/config"
 )
 
-var ErrDenied = errors.New("Gopeed authentication denied")
-var ErrState = errors.New("Gopeed authentication state unavailable")
+var ErrDenied = errors.New("user instance authentication denied")
+var ErrState = errors.New("user instance authentication state unavailable")
+
+var anchorPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+
+// ValidAnchor reports whether value is a permanent directory identity key in
+// canonical form. The all-zero key never names a person.
+func ValidAnchor(value string) bool {
+	return anchorPattern.MatchString(value) && value != "00000000-0000-0000-0000-000000000000"
+}
 
 type policy struct {
 	Cutoff         time.Time `json:"cutoff"`
@@ -41,12 +50,12 @@ type state struct {
 
 // openState takes a lifetime process lock: only one controller may own browser
 // and lifecycle admission. It does not overwrite corrupt or missing old state.
-func openState(ctx context.Context, dir, issuer, clientID string) (state, *os.File, error) {
+func openState(ctx context.Context, dir, schema, issuer, clientID string) (state, *os.File, error) {
 	var empty state
 	if !filepath.IsAbs(dir) {
 		return empty, nil, ErrState
 	}
-	d, entries, err := securefs.OpenDirectory(dir, "Gopeed authentication directory")
+	d, entries, err := securefs.OpenDirectory(dir, "user instance authentication directory")
 	if err != nil {
 		return empty, nil, ErrState
 	}
@@ -54,7 +63,7 @@ func openState(ctx context.Context, dir, issuer, clientID string) (state, *os.Fi
 	if securefs.SyncCreatedDirectoryEntries(entries) != nil {
 		return empty, nil, ErrState
 	}
-	lock, created, err := securefs.OpenNamedFile(filepath.Join(dir, "controller.lock"), "Gopeed controller lock")
+	lock, created, err := securefs.OpenNamedFile(filepath.Join(dir, "controller.lock"), "user instance controller lock")
 	if err != nil {
 		return empty, nil, ErrState
 	}
@@ -64,13 +73,13 @@ func openState(ctx context.Context, dir, issuer, clientID string) (state, *os.Fi
 	}
 	failed := func() (state, *os.File, error) { securefs.Unlock(lock); lock.Close(); return empty, nil, ErrState }
 	path := filepath.Join(dir, "revocations.json")
-	f, err := securefs.OpenExistingNamedFile(path, "Gopeed revocation state")
+	f, err := securefs.OpenExistingNamedFile(path, "user instance revocation state")
 	if errors.Is(err, os.ErrNotExist) {
 		// If the lifetime lock predates us, state loss must not reset cutoffs.
 		if !created {
 			return failed()
 		}
-		s := state{Schema: "anas.gopeed-auth/v1", Issuer: issuer, ClientID: clientID, Subjects: map[string]time.Time{}, Authorizations: map[string]time.Time{}, Enrollment: map[string]bool{}, Sessions: map[string]time.Time{}, Policies: map[string]policy{}, Events: map[string]time.Time{}}
+		s := state{Schema: schema, Issuer: issuer, ClientID: clientID, Subjects: map[string]time.Time{}, Authorizations: map[string]time.Time{}, Enrollment: map[string]bool{}, Sessions: map[string]time.Time{}, Policies: map[string]policy{}, Events: map[string]time.Time{}}
 		b, _ := json.Marshal(s)
 		if securefs.ReplaceFile(dir, "revocations.json", b) != nil {
 			return failed()
@@ -86,7 +95,7 @@ func openState(ctx context.Context, dir, issuer, clientID string) (state, *os.Fi
 	// This is a canonical local snapshot, not an action-ABI frame (whose
 	// 64 KiB wire limit is intentionally smaller). Canonical round-trip also
 	// rejects duplicates, unknown/missing fields and ambiguous encodings.
-	if err != nil || len(raw) > 4<<20 || json.Unmarshal(raw, &s) != nil || s.Schema != "anas.gopeed-auth/v1" || s.Issuer != issuer || s.ClientID != clientID || s.Subjects == nil || s.Authorizations == nil || s.Enrollment == nil || s.Sessions == nil || s.Policies == nil || s.Events == nil {
+	if err != nil || len(raw) > 4<<20 || json.Unmarshal(raw, &s) != nil || s.Schema != schema || s.Issuer != issuer || s.ClientID != clientID || s.Subjects == nil || s.Authorizations == nil || s.Enrollment == nil || s.Sessions == nil || s.Policies == nil || s.Events == nil {
 		return failed()
 	}
 	canonical, err := json.Marshal(s)
@@ -94,22 +103,22 @@ func openState(ctx context.Context, dir, issuer, clientID string) (state, *os.Fi
 		return failed()
 	}
 	for anchor, cutoff := range s.Subjects {
-		if !config.ValidAnchor(anchor) || cutoff.IsZero() {
+		if !ValidAnchor(anchor) || cutoff.IsZero() {
 			return failed()
 		}
 	}
 	for anchor, p := range s.Policies {
-		if !config.ValidAnchor(anchor) || p.Cutoff.IsZero() {
+		if !ValidAnchor(anchor) || p.Cutoff.IsZero() {
 			return failed()
 		}
 	}
 	for anchor, cutoff := range s.Authorizations {
-		if !config.ValidAnchor(anchor) || cutoff.IsZero() {
+		if !ValidAnchor(anchor) || cutoff.IsZero() {
 			return failed()
 		}
 	}
 	for anchor := range s.Enrollment {
-		if !config.ValidAnchor(anchor) {
+		if !ValidAnchor(anchor) {
 			return failed()
 		}
 	}
@@ -121,7 +130,7 @@ func (s *Server) persistLocked() error {
 		return ErrState
 	}
 	b, err := json.Marshal(s.state)
-	if err != nil || len(b) > 4<<20 || securefs.VerifyOpenNamedFile(s.lock, filepath.Join(s.options.StateDirectory, "controller.lock"), "Gopeed controller lock") != nil || securefs.ReplaceFile(s.options.StateDirectory, "revocations.json", b) != nil {
+	if err != nil || len(b) > 4<<20 || securefs.VerifyOpenNamedFile(s.lock, filepath.Join(s.options.StateDirectory, "controller.lock"), "user instance controller lock") != nil || securefs.ReplaceFile(s.options.StateDirectory, "revocations.json", b) != nil {
 		s.failed = true
 		for _, session := range s.sessions {
 			session.cancel()
@@ -251,7 +260,7 @@ func (s *Server) ReconcileEnrollment(users map[string]bool) error {
 		return ErrState
 	}
 	for anchor := range users {
-		if !config.ValidAnchor(anchor) {
+		if !ValidAnchor(anchor) {
 			return ErrState
 		}
 	}

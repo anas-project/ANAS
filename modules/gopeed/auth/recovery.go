@@ -60,23 +60,9 @@ var recoveryTexts = map[string]recoveryText{
 	},
 }
 
-func (s *Server) recoveryRequired(v *session) bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	p := s.state.Policies[v.identity.Anchor]
-	return p.ResumeRequired || p.Pending
-}
-
-func (s *Server) recovery(w http.ResponseWriter, r *http.Request, v *session) {
-	if r.Method != http.MethodGet {
-		w.Header().Set("Allow", http.MethodGet)
-		deny(w, http.StatusMethodNotAllowed)
-		return
-	}
-	if s.CheckFresh(r.Context(), v.identity.Anchor) != nil {
-		deny(w, http.StatusUnauthorized)
-		return
-	}
+// serveRecovery runs behind the shared server, which has already required GET
+// and a fresh identity for the caller.
+func serveRecovery(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
 	w.Header().Set("X-Frame-Options", "DENY")
 	switch r.URL.Path {
@@ -110,9 +96,9 @@ func (s *Server) recovery(w http.ResponseWriter, r *http.Request, v *session) {
 	}
 }
 
-// shell serves the account menu (and the cold-start wake script) to any live
+// serveShell serves the account menu (and the cold-start wake script) to any live
 // session, including one that must resume first: sign-out stays reachable.
-func (s *Server) shell(w http.ResponseWriter, r *http.Request) {
+func serveShell(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		w.Header().Set("Allow", http.MethodGet)
 		deny(w, http.StatusMethodNotAllowed)
@@ -126,3 +112,21 @@ func (s *Server) shell(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 	_, _ = w.Write(body)
 }
+
+// serveStatusStyle is public, static and identity-free: status pages without
+// a session (signed out, not enabled) must still render styled.
+func serveStatusStyle(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		deny(w, http.StatusMethodNotAllowed)
+		return
+	}
+	body, err := recoveryAssets.ReadFile("recovery.css")
+	if err != nil {
+		deny(w, http.StatusServiceUnavailable)
+		return
+	}
+	w.Header().Set("Content-Type", "text/css; charset=utf-8")
+	_, _ = w.Write(body)
+}
+
+func deny(w http.ResponseWriter, status int) { http.Error(w, http.StatusText(status), status) }
