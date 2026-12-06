@@ -127,15 +127,43 @@ def cmd_system(_a):
     # guest resolver (BIND's forwarder) encrypted upstreams that return real answers.
     # Only unfiltered resolvers: a mainland resolver answers *.workers.dev with
     # unrelated addresses, so a failover to it broke Worker installs intermittently.
+    # Only Google: DoT to 1.1.1.1/1.0.0.1 is reset or stalls on this network, and each
+    # return to a blocked server cost a lookup timeout. Stale answers cover short
+    # upstream stalls for names already seen (api.cloudflare.com, the Workers).
     dot = Path('/etc/systemd/resolved.conf.d/anas-test-dot.conf')
     dot.parent.mkdir(exist_ok=True)
-    dot.write_text('[Resolve]\nDNS=1.1.1.1#cloudflare-dns.com 1.0.0.1#cloudflare-dns.com 8.8.8.8#dns.google\nDNSOverTLS=yes\nDomains=~.\n')
+    dot.write_text('[Resolve]\nDNS=8.8.8.8#dns.google 8.8.4.4#dns.google\nDNSOverTLS=yes\nDomains=~.\n'
+                   'StaleRetentionSec=1d\n')
     # systemd-resolved reads drop-ins as its own user; this script runs with umask 077.
     dot.parent.chmod(0o755)
     dot.chmod(0o644)
+    # The uplink's DHCP server (QEMU's 10.0.2.3) would stay a second DNS route; the
+    # global DoT setting then sends every query over TLS to 10.0.2.3:853, which never
+    # answers, and a lookup without a positive answer waits for it and times out.
+    links = []
+    for network in Path('/run/systemd/network').glob('*.network'):
+        drop = Path('/etc/systemd/network') / f'{network.name}.d' / 'anas-test-no-dhcp-dns.conf'
+        drop.parent.mkdir(parents=True, exist_ok=True)
+        drop.write_text('[DHCPv4]\nUseDNS=no\n\n[DHCPv6]\nUseDNS=no\n\n[IPv6AcceptRA]\nUseDNS=no\n')
+        for d in (drop.parent.parent, drop.parent):
+            d.chmod(0o755)
+        drop.chmod(0o644)
+        links += re.findall(r'(?m)^Name=(\S+)', network.read_text())
+    run(['networkctl', 'reload'])
+    if links:
+        run(['networkctl', 'reconfigure', *links])
     run(['systemctl', 'restart', 'systemd-resolved'])
-    if '+DNSOverTLS' not in subprocess.run(['resolvectl', 'status'], capture_output=True, text=True).stdout:
+    status = subprocess.run(['resolvectl', 'status'], capture_output=True, text=True).stdout
+    if '+DNSOverTLS' not in status:
         raise SystemExit('systemd-resolved did not enable DNS over TLS')
+    def link_dns(text):
+        return [b.splitlines()[0] for b in re.split(r'(?m)^(?=Link )', text)[1:] if 'DNS Servers:' in b]
+    deadline = time.monotonic() + 30
+    while (servers := link_dns(status)) and time.monotonic() < deadline:
+        time.sleep(1)
+        status = subprocess.run(['resolvectl', 'status'], capture_output=True, text=True).stdout
+    if servers:
+        raise SystemExit(f'a network link still supplies DNS servers: {servers}')
     run(['systemctl', 'enable', '--now', 'docker'])
     run(['docker', 'compose', 'version'])
 
