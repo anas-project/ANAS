@@ -38,6 +38,7 @@
 | [备份与恢复统一执行](backup-execution.md) | 目的地并发安全、统一目的地登记、job 记录与合流、CLI 在线/离线执行、hostd 执行与恢复确认、宿主串行；验收依据见[要求](../requirements/backup-execution.md) | 实施中 |
 | [共享应用层迁移](application-layer-migration.md) | 依赖测绘、子进程边界注入化、三个服务实现迁移与断开 `anasd` 对 runner 的链接；验收依据见[要求](../requirements/application-layer-migration.md) | 提案 |
 | [运行问题记录](runtime-issues.md) | 记录格式与去重、写入方、CLI 与控制台查看；验收依据见[要求](../requirements/runtime-issues.md) | 实施中 |
+| [每用户实例框架](user-instances.md) | 抽取 Gopeed 共享网关、模板冻结与 anasd 开通、运行策略与撤权、控制台、Hermes Agent 接入；验收依据见[要求](../requirements/user-instances.md) | 提案 |
 | [管理控制台界面改版](console-redesign.md) | 外壳与主题、参数展示元数据、设置页、页面重做与八语言验收；验收依据见[要求](../requirements/console-redesign.md) | 实施中 |
 | [Module 资源运行方式](module-resource-profiles.md) | 下一版本：复用配置/依赖/plan/apply，分批覆盖全部 Module；本版 Immich 无需等待 | 提案 |
 | [workspace 与备份体系](workspace-backup.md) | [备份与恢复指南](../../docs/guide/backup-and-restore.md)、[backup 契约](../../docs/reference/contracts/backup.md) | 实施中 |

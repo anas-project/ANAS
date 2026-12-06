@@ -46,6 +46,7 @@
 | [Samba 身份锚点 OID 与既有目录迁移要求](samba-identity-anchor.md) | IANA PEN、正式 OID、新目录安装、既有目录迁移与回退安全 | 12/12 已完成 |
 | [备份与恢复统一执行要求](backup-execution.md) | CLI 与控制台共用的执行入口、job 记录与目的地登记，工作区/目的地/宿主三层排他与离线恢复路径 | 0/16 已完成 |
 | [运行问题记录要求](runtime-issues.md) | 运行中出现的错误的记录格式、去重与解决、写入方，以及 CLI 与控制台查看 | 0/9 已完成 |
+| [每用户实例框架要求](user-instances.md) | 无多用户隔离的应用每人一个容器：声明与模板、应用组授权、首次访问开通、运行策略、撤权、两个控制台、接入规则；Gopeed 与 Hermes Agent 为消费者 | 0/44 已完成 |
 | [版本升级 E2E 测试要求](upgrade-testing.md) | Core、Web 与全部内置 Module 的真实旧版升级、数据往返和发布门禁 | 13/30 已完成 |
 | [Workspace 临时存储要求](workspace-temp-storage.md) | Module 临时目录、切换、清理与恢复；各项验收基线见[归档计划](../plans/archived/workspace-temp-storage.md) | 40/40 已完成 |
 | [管理控制台界面改版要求](console-redesign.md) | 主题与暗色、分组导航与 workspace 地址、任务与危险操作交互、Module 参数八语言元数据与设置页、内置应用目录名称与简介八语言、八种界面语言与文档 | 0/68 已完成 |

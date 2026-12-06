@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | [userdata 统一文件接入层](userdata-file-access.md) | 个人准备/SMB/运行投影候选，隔离内核子集通过 | 公共 Contract、Samba 个人目录、真实身份/mount/跨 UID 应用准备；完整组合、共享与撤权恢复待验收，基本文件接入不强依赖 hostd |
 | [Gopeed 用户独立实例接入](gopeed-integration.md) | Hook 已消费统一文件声明，完整宿主门禁适配待完成 | 复用 anasd/Compose 与统一文件层；真实 Samba UID、个人/公共 Downloads、跨 UID 状态/IPC 和独立资源能力，旧候选不计新接法验收 |
+| [每用户实例框架](user-instances.md) | 提案，未实现 | 无多用户隔离的应用每人一个容器：共享网关、应用组授权、首次访问开通、运行策略、控制台与接入规则；从 Gopeed 抽取，Hermes Agent 为第二个消费者 |
 | [用户私有文件区](user-private-files.md) | 独立区域方向已确认，内部候选 | 保留原独立区候选；合适 Module 已确认优先 Samba Home/Share，Gopeed 未发布不做旧候选迁移 |
 | [Samba FS 用户文件接入规范](/developer/samba-fs-file-access) | 规则已确认，接线待实施 | 个人/公共用途目录、四种共享配置、UID/用户组和 ACL、适用 Module；Home/Share 优先、公共写入者共同编辑/覆盖/删除、首期基础权限已确认，个人运行候选不代表整体发布 |
 | [门户会话与临时操作反馈](portal-session-feedback.md) | 已确认，实施与隔离验收中 | 登录入口衔接、退出回匿名首页、按应用名称显示本次操作状态；不依赖用户通知系统 |

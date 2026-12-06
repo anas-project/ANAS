@@ -2,10 +2,12 @@
 doc_type: architecture
 status: proposed
 created: 2026-11-03
-updated: 2026-11-08
+updated: 2026-12-06
 ---
 
 # Gopeed 用户独立实例接入方案
+
+> 2026-12-06：用户确认把本文的通用机制抽成[每用户实例框架](user-instances.md)，Gopeed 是第一个消费者。开通方式随之改变：使用权看应用组，首次访问自动开通，不再由管理员逐人预配。下文关于“管理员预配停止状态的实例”的描述是迁移前的设计，以框架设计和 [Gopeed 需求 §0](https://github.com/anas-project/ANAS/blob/master/modules/gopeed/dev-docs/requirements/gopeed-module.md) 为准；其余内容不变。
 
 > 状态：用户已选择“官方 Web UI + ANAS 登录 + 每用户独立容器，按需启动、真正空闲后停止”，并确认失去准入时停止本人实例、保留文件与进度。正式目标见 [Gopeed Module 需求](https://github.com/anas-project/ANAS/blob/master/modules/gopeed/dev-docs/requirements/gopeed-module.md)，阶段、阻塞和验收记录见[实施计划](https://github.com/anas-project/ANAS/blob/master/modules/gopeed/dev-docs/plans/gopeed-module.md)。本文为实现设计提案，当前没有可安装 Module，正式验收 0/54；既有 PoC 不扩展为本方案通过。本文不是当前操作指南。
 

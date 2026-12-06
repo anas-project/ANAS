@@ -128,6 +128,7 @@ export const zhSidebar: DefaultTheme.Sidebar = {
         { text: 'userdata 统一文件接入（待实现）', link: '/architecture/userdata-file-access' },
         { text: '用户私有文件区（提案）', link: '/architecture/user-private-files' },
         { text: 'Gopeed 用户独立实例（提案）', link: '/architecture/gopeed-integration' },
+        { text: '每用户实例框架（提案）', link: '/architecture/user-instances' },
         { text: 'Forgejo Module', link: '/architecture/forgejo-module-design' },
         { text: 'Immich Module 接入', link: '/architecture/immich-module-design' },
         { text: 'Module 资源运行方式（下一版本）', link: '/architecture/module-resource-profiles' },
@@ -312,6 +313,7 @@ export const enSidebar: DefaultTheme.Sidebar = {
         { text: 'Object storage capability design', link: '/en/architecture/object-storage-capability-design' },
         { text: 'Unified userdata access (Chinese)', link: '/architecture/userdata-file-access' },
         { text: 'User private files: proposal (Chinese)', link: '/architecture/user-private-files' },
+        { text: 'Per-user instance framework: proposal (Chinese)', link: '/architecture/user-instances' },
         { text: 'Gopeed per-user integration: proposal (Chinese)', link: '/architecture/gopeed-integration' }
       ]
     }
