@@ -27,7 +27,7 @@ import (
 
 	"github.com/anas-project/ANAS/internal/deployment"
 	"github.com/anas-project/ANAS/internal/runtimelimits"
-	engineRuntime "github.com/anas-project/ANAS/modules/gopeed/runtime"
+	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 )
 
 func selectiveApplyFixture() bool { return os.Getenv("ANAS_GOPEED_SELECTIVE") == "1" }
@@ -297,7 +297,7 @@ func exerciseSelectiveGopeedApply(t *testing.T, workspace string, previous *engi
 	}
 	httpClient := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}}, Timeout: 40 * time.Second}
 	defer httpClient.CloseIdleConnections()
-	api, err := engineRuntime.NewClient(engineRuntime.Options{Origin: httpFixtureAPI, Workspace: "main", DeploymentID: id, TokenFile: "/fixture/http-credentials/downloads/token", HTTPClient: httpClient})
+	api, err := engineRuntime.NewClient(engineRuntime.Options{Module: "gopeed", Origin: httpFixtureAPI, Workspace: "main", DeploymentID: id, TokenFile: "/fixture/http-credentials/downloads/token", HTTPClient: httpClient})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -343,7 +343,7 @@ func exerciseSelectiveGopeedApply(t *testing.T, workspace string, previous *engi
 	if noopID == id || container(bobName) != bobBefore || container(aliceName) != aliceReady {
 		t.Fatal("no-op apply disturbed running users")
 	}
-	api, err = engineRuntime.NewClient(engineRuntime.Options{Origin: httpFixtureAPI, Workspace: "main", DeploymentID: noopID, TokenFile: "/fixture/http-credentials/downloads/token", HTTPClient: httpClient})
+	api, err = engineRuntime.NewClient(engineRuntime.Options{Module: "gopeed", Origin: httpFixtureAPI, Workspace: "main", DeploymentID: noopID, TokenFile: "/fixture/http-credentials/downloads/token", HTTPClient: httpClient})
 	if err != nil {
 		t.Fatal(err)
 	}

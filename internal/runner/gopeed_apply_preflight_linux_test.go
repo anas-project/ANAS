@@ -19,7 +19,7 @@ import (
 
 	"github.com/anas-project/ANAS/internal/application"
 	"github.com/anas-project/ANAS/internal/compose"
-	engineRuntime "github.com/anas-project/ANAS/modules/gopeed/runtime"
+	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 )
 
 func applyPreflightFixture() bool { return os.Getenv("ANAS_GOPEED_APPLY_PREFLIGHT") == "1" }

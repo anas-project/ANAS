@@ -15,11 +15,11 @@ import (
 	"github.com/anas-project/ANAS/internal/fileaccess"
 	"github.com/anas-project/ANAS/internal/runtimeguard"
 	"github.com/anas-project/ANAS/internal/securefs"
+	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 	"github.com/anas-project/ANAS/modules/gopeed/auth"
 	"github.com/anas-project/ANAS/modules/gopeed/control"
 	native "github.com/anas-project/ANAS/modules/gopeed/engine/client"
 	"github.com/anas-project/ANAS/modules/gopeed/gateway"
-	engineRuntime "github.com/anas-project/ANAS/modules/gopeed/runtime"
 	"path/filepath"
 )
 
@@ -68,7 +68,7 @@ func run(ctx context.Context, args []string) (result error) {
 		return gateway.ErrConfig
 	}
 	client := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}}}
-	api, err := engineRuntime.NewClient(engineRuntime.Options{Origin: c.ServiceOrigin, Workspace: c.Workspace, DeploymentID: c.DeploymentID, DeploymentFile: c.DeploymentFile, TokenFile: c.TokenFile, HTTPClient: client})
+	api, err := engineRuntime.NewClient(engineRuntime.Options{Module: "gopeed", Origin: c.ServiceOrigin, Workspace: c.Workspace, DeploymentID: c.DeploymentID, DeploymentFile: c.DeploymentFile, TokenFile: c.TokenFile, HTTPClient: client})
 	if err != nil {
 		return err
 	}

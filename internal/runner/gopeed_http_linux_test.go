@@ -35,9 +35,9 @@ import (
 	"github.com/anas-project/ANAS/internal/consoleauth"
 	"github.com/anas-project/ANAS/internal/consolestate"
 	"github.com/anas-project/ANAS/internal/iamoidc"
+	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 	"github.com/anas-project/ANAS/modules/gopeed/config"
 	"github.com/anas-project/ANAS/modules/gopeed/gateway"
-	engineRuntime "github.com/anas-project/ANAS/modules/gopeed/runtime"
 	"github.com/go-jose/go-jose/v4"
 )
 
@@ -410,7 +410,7 @@ func exerciseGopeedHTTPProcesses(t *testing.T, workspace string, child *exec.Cmd
 	if os.WriteFile(filepath.Join(workspace, "http-service-ready"), []byte("ready"), 0600) != nil {
 		t.Fatal("service ready")
 	}
-	runtimeClient, err := engineRuntime.NewClient(engineRuntime.Options{Origin: httpFixtureAPI, Workspace: "main", DeploymentID: "dep-admission", TokenFile: tokenPath, HTTPClient: client})
+	runtimeClient, err := engineRuntime.NewClient(engineRuntime.Options{Module: "gopeed", Origin: httpFixtureAPI, Workspace: "main", DeploymentID: "dep-admission", TokenFile: tokenPath, HTTPClient: client})
 	if err != nil {
 		t.Fatal(err)
 	}

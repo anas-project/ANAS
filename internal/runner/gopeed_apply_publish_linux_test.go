@@ -30,9 +30,9 @@ import (
 	"github.com/anas-project/ANAS/internal/hostaction"
 	"github.com/anas-project/ANAS/internal/jobexecutor"
 	"github.com/anas-project/ANAS/internal/modulestore"
+	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 	gopeedconfig "github.com/anas-project/ANAS/modules/gopeed/config"
 	"github.com/anas-project/ANAS/modules/gopeed/gateway"
-	engineRuntime "github.com/anas-project/ANAS/modules/gopeed/runtime"
 	"gopkg.in/yaml.v3"
 )
 
@@ -586,7 +586,7 @@ func exerciseGopeedPublication(t *testing.T, workspace string, previous *engineR
 			verifyFormalGopeedArtifact(t, workspace, id)
 		}
 		checkResourceRecords := retainResourceRecords()
-		api, err := engineRuntime.NewClient(engineRuntime.Options{Origin: httpFixtureAPI, Workspace: "main", DeploymentID: id, TokenFile: "/fixture/http-credentials/downloads/token", HTTPClient: httpClient})
+		api, err := engineRuntime.NewClient(engineRuntime.Options{Module: "gopeed", Origin: httpFixtureAPI, Workspace: "main", DeploymentID: id, TokenFile: "/fixture/http-credentials/downloads/token", HTTPClient: httpClient})
 		if err != nil {
 			t.Fatal(err)
 		}

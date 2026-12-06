@@ -28,7 +28,7 @@ import (
 	"testing"
 	"time"
 
-	engineRuntime "github.com/anas-project/ANAS/modules/gopeed/runtime"
+	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 	"gopkg.in/yaml.v3"
 )
 

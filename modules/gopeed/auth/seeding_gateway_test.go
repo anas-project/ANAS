@@ -14,11 +14,11 @@ import (
 	"testing"
 	"time"
 
+	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 	"github.com/anas-project/ANAS/modules/gopeed/auth"
 	"github.com/anas-project/ANAS/modules/gopeed/control"
 	native "github.com/anas-project/ANAS/modules/gopeed/engine/client"
 	"github.com/anas-project/ANAS/modules/gopeed/gateway"
-	engineRuntime "github.com/anas-project/ANAS/modules/gopeed/runtime"
 )
 
 type seedBackend struct {

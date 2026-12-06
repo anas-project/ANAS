@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	engineRuntime "github.com/anas-project/ANAS/modules/gopeed/runtime"
+	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 )
 
 // An administrator may start and stop the registered engine after controller

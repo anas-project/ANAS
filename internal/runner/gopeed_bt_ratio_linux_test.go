@@ -19,8 +19,8 @@ import (
 	"testing"
 	"time"
 
+	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 	native "github.com/anas-project/ANAS/modules/gopeed/engine/client"
-	engineRuntime "github.com/anas-project/ANAS/modules/gopeed/runtime"
 )
 
 // TEST_CASES: GPD-T-020

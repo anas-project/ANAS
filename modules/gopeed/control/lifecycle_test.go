@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
+	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 	"github.com/anas-project/ANAS/modules/gopeed/config"
-	engineRuntime "github.com/anas-project/ANAS/modules/gopeed/runtime"
 )
 
 type runtimeCall struct{ instance, action, generation string }

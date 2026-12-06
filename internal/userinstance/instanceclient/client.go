@@ -1,6 +1,7 @@
-// Package runtime consumes the existing anasd service API. It has no Docker
-// access and cannot register, create, remove or reconfigure an instance.
-package runtime
+// Package instanceclient consumes the anasd managed-instance service API on
+// behalf of one Module. It has no Docker access and cannot register, create,
+// remove or reconfigure an instance.
+package instanceclient
 
 import (
 	"bytes"
@@ -23,10 +24,11 @@ import (
 )
 
 var (
-	ErrConfig         = errors.New("invalid Gopeed runtime client configuration")
-	ErrRequest        = errors.New("invalid Gopeed runtime request")
-	ErrDenied         = errors.New("Gopeed runtime service permission denied")
-	ErrUnknown        = errors.New("Gopeed runtime outcome is unconfirmed")
+	ErrConfig         = errors.New("invalid user instance client configuration")
+	ErrRequest        = errors.New("invalid user instance request")
+	ErrDenied         = errors.New("user instance service permission denied")
+	ErrUnknown        = errors.New("user instance outcome is unconfirmed")
+	modulePattern     = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 	workspacePattern  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$`)
 	generationPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 )
@@ -53,10 +55,12 @@ type API interface {
 }
 
 // Options come only from trusted deployment wiring, never from browser fields.
+// Module is the manifest name of the Module whose instances are controlled.
 // TokenFile must be inside an administrator-delivered read-only directory so
 // atomic token replacement remains visible. A file bind mount pins old tokens.
 type Options struct {
 	Origin, Workspace, DeploymentID, TokenFile string
+	Module                                     string
 	DeploymentFile                             string
 	HTTPClient                                 *http.Client
 }
@@ -71,7 +75,7 @@ func NewClient(o Options) (*Client, error) {
 	u, err := url.Parse(o.Origin)
 	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil ||
 		(u.Path != "" && u.Path != "/") || u.RawPath != "" || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" ||
-		!workspacePattern.MatchString(o.Workspace) || deployment.ValidateID(o.DeploymentID) != nil ||
+		!workspacePattern.MatchString(o.Workspace) || !modulePattern.MatchString(o.Module) || deployment.ValidateID(o.DeploymentID) != nil ||
 		len(o.DeploymentID) > 256 || strings.ContainsAny(o.DeploymentID, "\r\n") ||
 		!filepath.IsAbs(o.TokenFile) || o.DeploymentFile != "" && !filepath.IsAbs(o.DeploymentFile) || o.HTTPClient == nil {
 		return nil, ErrConfig
@@ -84,7 +88,7 @@ func NewClient(o Options) (*Client, error) {
 	if c.Timeout <= 0 || c.Timeout > 310*time.Second {
 		c.Timeout = 310 * time.Second
 	}
-	return &Client{endpoint: strings.TrimRight(o.Origin, "/") + "/api/v1/service/workspaces/" + url.PathEscape(o.Workspace) + "/applications/gopeed/instances/", deployment: o.DeploymentID, deploymentFile: o.DeploymentFile, tokenFile: o.TokenFile, client: c}, nil
+	return &Client{endpoint: strings.TrimRight(o.Origin, "/") + "/api/v1/service/workspaces/" + url.PathEscape(o.Workspace) + "/applications/" + o.Module + "/instances/", deployment: o.DeploymentID, deploymentFile: o.DeploymentFile, tokenFile: o.TokenFile, client: c}, nil
 }
 
 // Control makes one attempt only. A lost reply to a mutation must be resolved

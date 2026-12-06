@@ -19,9 +19,9 @@ import (
 	"github.com/anas-project/ANAS/internal/fileaccess"
 	"github.com/anas-project/ANAS/internal/iamoidc"
 	"github.com/anas-project/ANAS/internal/securefs"
+	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 	"github.com/anas-project/ANAS/modules/gopeed/config"
 	"github.com/anas-project/ANAS/modules/gopeed/gateway"
-	engineRuntime "github.com/anas-project/ANAS/modules/gopeed/runtime"
 	"gopkg.in/yaml.v3"
 )
 
@@ -130,7 +130,7 @@ func render(r request, c config.Config, derived map[string]string) (response, er
 	if ca == "" || ca == "." || filepath.Base(ca) != ca || strings.ContainsAny(ca, "\\\x00\r\n") {
 		return response{}, errBinding
 	}
-	if _, err := engineRuntime.NewClient(engineRuntime.Options{Origin: r.Env["GOPEED_SERVICE_API_URL"], Workspace: r.Env["GOPEED_SERVICE_API_WORKSPACE"], DeploymentID: r.Env["ANAS_DEPLOYMENT_ID"], TokenFile: "/run/anas/service/token", HTTPClient: http.DefaultClient}); err != nil {
+	if _, err := engineRuntime.NewClient(engineRuntime.Options{Module: "gopeed", Origin: r.Env["GOPEED_SERVICE_API_URL"], Workspace: r.Env["GOPEED_SERVICE_API_WORKSPACE"], DeploymentID: r.Env["ANAS_DEPLOYMENT_ID"], TokenFile: "/run/anas/service/token", HTTPClient: http.DefaultClient}); err != nil {
 		return response{}, errBinding
 	}
 	const prefix = "ANAS_IAM_BINDING__GOPEED__"

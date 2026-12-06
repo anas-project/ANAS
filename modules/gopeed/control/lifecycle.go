@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/anas-project/ANAS/internal/deployment"
+	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 	"github.com/anas-project/ANAS/modules/gopeed/config"
-	engineRuntime "github.com/anas-project/ANAS/modules/gopeed/runtime"
 )
 
 var ErrLifecycleConfig = errors.New("invalid Gopeed lifecycle wiring")

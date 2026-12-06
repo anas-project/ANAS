@@ -1,4 +1,4 @@
-package runtime
+package instanceclient
 
 import (
 	"context"
@@ -27,7 +27,7 @@ func fixture(t *testing.T, client *http.Client) Options {
 	if err := os.WriteFile(path, []byte("fixture-token-one\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	return Options{Origin: "https://anas.example", Workspace: "main", DeploymentID: "dep-001", TokenFile: path, HTTPClient: client}
+	return Options{Module: "gopeed", Origin: "https://anas.example", Workspace: "main", DeploymentID: "dep-001", TokenFile: path, HTTPClient: client}
 }
 
 func resultJSON() string {
@@ -43,7 +43,7 @@ func TestClientRejectsUntrustedWiringAndRequests(t *testing.T) {
 			t.Errorf("accepted origin %q", origin)
 		}
 	}
-	for _, change := range []func(*Options){func(o *Options) { o.Workspace = "../other" }, func(o *Options) { o.DeploymentID = "../other" }, func(o *Options) { o.TokenFile = "token" }, func(o *Options) { o.HTTPClient = nil }} {
+	for _, change := range []func(*Options){func(o *Options) { o.Workspace = "../other" }, func(o *Options) { o.Module = "" }, func(o *Options) { o.Module = "../gopeed" }, func(o *Options) { o.Module = "Gopeed" }, func(o *Options) { o.Module = "a/b" }, func(o *Options) { o.DeploymentID = "../other" }, func(o *Options) { o.TokenFile = "token" }, func(o *Options) { o.HTTPClient = nil }} {
 		o := base
 		change(&o)
 		if _, err := NewClient(o); !errors.Is(err, ErrConfig) {
@@ -255,5 +255,22 @@ func TestClientReadsCurrentDeploymentAcrossAtomicProjectionReplacement(t *testin
 	}
 	if len(observed) != 2 || observed[0] != "dep-001" || observed[1] != "dep-002" {
 		t.Fatal("retained client used stale deployment")
+	}
+}
+
+func TestClientAddressesOnlyTheConfiguredModule(t *testing.T) {
+	var paths []string
+	base := fixture(t, &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+		paths = append(paths, r.URL.Path)
+		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": []string{"application/json"}}, Body: io.NopCloser(strings.NewReader(resultJSON()))}, nil
+	})})
+	base.Module = "hermes_agent"
+	c, err := NewClient(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = c.Control(context.Background(), "private-1", "inspect", "", 5)
+	if len(paths) != 1 || paths[0] != "/api/v1/service/workspaces/main/applications/hermes_agent/instances/private-1/actions/inspect" {
+		t.Fatalf("paths = %q", paths)
 	}
 }

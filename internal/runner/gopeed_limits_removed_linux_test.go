@@ -9,7 +9,7 @@ import (
 	"github.com/anas-project/ANAS/internal/deployment"
 	"github.com/anas-project/ANAS/internal/hostaction"
 	"github.com/anas-project/ANAS/internal/jobexecutor"
-	engineRuntime "github.com/anas-project/ANAS/modules/gopeed/runtime"
+	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 )
 
 // The host speed-limit policy and shared-pool recovery scenarios were removed

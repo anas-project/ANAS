@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	engineRuntime "github.com/anas-project/ANAS/modules/gopeed/runtime"
+	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 )
 
 func adRecoveryFixture() bool { return os.Getenv("ANAS_GOPEED_AD_RECOVERY") == "1" }

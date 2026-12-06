@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
+	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 	"github.com/anas-project/ANAS/modules/gopeed/control"
 	native "github.com/anas-project/ANAS/modules/gopeed/engine/client"
 	"github.com/anas-project/ANAS/modules/gopeed/gateway"
-	engineRuntime "github.com/anas-project/ANAS/modules/gopeed/runtime"
 )
 
 func btSeedingFixture() bool { return os.Getenv("ANAS_GOPEED_BT_SEEDING") == "1" }

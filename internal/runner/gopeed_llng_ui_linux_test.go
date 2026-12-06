@@ -23,7 +23,7 @@ import (
 	"testing"
 	"time"
 
-	engineRuntime "github.com/anas-project/ANAS/modules/gopeed/runtime"
+	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 )
 
 func llngUIFixture() bool { return os.Getenv("ANAS_GOPEED_LLNG_UI") == "1" }

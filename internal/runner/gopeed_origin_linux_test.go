@@ -26,7 +26,7 @@ import (
 	"testing"
 	"time"
 
-	engineRuntime "github.com/anas-project/ANAS/modules/gopeed/runtime"
+	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 )
 
 const publishedGopeedOrigin = "https://gopeed.fixture.test:18447"

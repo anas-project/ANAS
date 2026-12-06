@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/anas-project/ANAS/internal/fileaccess"
-	engineRuntime "github.com/anas-project/ANAS/modules/gopeed/runtime"
+	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 )
 
 func adUIFixture() bool { return os.Getenv("ANAS_GOPEED_AD") == "1" }
