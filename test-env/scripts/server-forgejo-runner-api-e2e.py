@@ -125,7 +125,7 @@ LEVEL = Error
             if server.poll() is not None:raise RuntimeError('fixture server exited before readiness')
             try:
                 version=api('GET','/api/v1/version')
-                if version.get('version','').split('+',1)[0]!='15.0.7':raise RuntimeError('unexpected Forgejo fixture version')
+                if version.get('version','').split('+',1)[0]!=args.forgejo_version:raise RuntimeError('unexpected Forgejo fixture version')
                 break
             except (OSError,urllib.error.URLError):
                 if time.monotonic()>deadline:raise RuntimeError('fixture server readiness timeout') from None
@@ -157,7 +157,7 @@ LEVEL = Error
         required={'TestNativeForgejoScopedRunnerAPI','TestNativeForgejoScopedRunnerAPI/anas-api-lab-repo','TestNativeForgejoScopedRunnerAPI/anas-api-org'}
         passed={e.get('Test') for e in events if e.get('Action')=='pass'}
         success=result.returncode==0 and required.issubset(passed) and not any(e.get('Action') in ('fail','skip') for e in events) and any(e.get('Action')=='pass' and not e.get('Test') for e in events)
-        summary={'real_scoped_runner_api':success,'forgejo_version':'15.0.7','required_passes':len(required),'registrations_absent':True,'real_job_executed':False}
+        summary={'real_scoped_runner_api':success,'forgejo_version':args.forgejo_version,'required_passes':len(required),'registrations_absent':True,'real_job_executed':False}
         (root/'summary.json').write_text(json.dumps(summary))
         print(json.dumps(summary),flush=True)
         if not success:raise RuntimeError('real scoped Runner API test failed; private JSONL retained')
@@ -173,7 +173,7 @@ LEVEL = Error
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    for name in ('vm-id','forgejo','tests','test2json','report-root'):parser.add_argument('--'+name,required=True)
+    for name in ('vm-id','forgejo','forgejo-version','tests','test2json','report-root'):parser.add_argument('--'+name,required=True)
     try:run(parser.parse_args())
     except Exception as error:
         print(json.dumps({'passed':False,'error_type':type(error).__name__,'message':str(error) if type(error) is RuntimeError else 'private API fixture failed'}),file=sys.stderr)

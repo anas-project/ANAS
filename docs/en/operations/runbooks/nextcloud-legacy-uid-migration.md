@@ -20,7 +20,7 @@ Read the same person's identity from the directory, IAM provider, and Nextcloud:
 | Item | Value to establish before migration |
 | --- | --- |
 | Directory object | Current login name, DN, and immutable `anasIdentityAnchor`, or the configured anchor attribute |
-| IAM | The Casdoor directory user's `ExternalId`, or the equivalent provider field, equals the anchor |
+| IAM | The current IAM provider field that carries the directory user anchor (the OIDC `sub` for LLNG) equals the anchor |
 | OIDC | The current client's `sub` comes from the anchor; Nextcloud maps its UID from `sub` |
 | Nextcloud | `ldap_user_mapping.directory_uuid` equals that anchor, `owncloud_name` is the old internal UID, and the account backend is LDAP |
 

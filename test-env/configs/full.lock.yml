@@ -1,12 +1,5 @@
 api_version: anas.module-lock/v1
 modules:
-    casdoor:
-        version: 3.143.0
-        revision: 12
-        app_version: 3.143.0
-        lifecycle: developing
-        source: bundle:casdoor
-        digest: sha256:6acbfa4d6bf0f0ff26978e20eb2b043d70ed5542acfbaffa9f7e1244c3c281a9
     collabora:
         version: 26.4.2
         revision: 7
@@ -49,6 +42,13 @@ modules:
         lifecycle: release
         source: bundle:lego
         digest: sha256:108b6684ac7a8c3616fa36598a67343245bcb20bd5c682719181b75c7c459dc4
+    llng:
+        version: 2.23.4
+        revision: 16
+        app_version: 2.23.4
+        lifecycle: developing
+        source: bundle:llng
+        digest: sha256:7dcf763706b07423dd2e67600ba401af2237b77fc4619b5f35e3fec0dcb39c68
     mariadb:
         version: 12.3.2
         revision: 5
@@ -117,29 +117,29 @@ contracts:
         version: 1.0.0
         digest: sha256:b0ed967a15c6251876c4a6796c6e509e7e041298958099ad5d039c36114fd4c6
 iam:
-    provider: casdoor
+    provider: llng
 bindings:
-    casdoor:
-        relational_database: postgres
-        relational_database.interface: postgres
     ddns_updater:
         forward_auth: oauth2_proxy
         forward_auth.interface: http
+    llng:
+        relational_database: postgres
+        relational_database.interface: postgres
     meshcentral:
-        iam: casdoor
+        iam: llng
         iam.interface: oidc
         relational_database: postgres
         relational_database.interface: postgres
     netbird:
-        iam: casdoor
+        iam: llng
         iam.interface: oidc
     nextcloud:
-        iam: casdoor
+        iam: llng
         iam.interface: oidc
         relational_database: postgres
         relational_database.interface: postgres
     oauth2_proxy:
-        iam: casdoor
+        iam: llng
         iam.interface: oidc
 snapshot:
     backend: none

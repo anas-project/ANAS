@@ -210,7 +210,7 @@ func TestRewriteSiteLinksFallsBackToTheRepositoryWhenThePageIsAbsent(t *testing.
 	absent := func(string) bool { return false }
 	cases := map[string]string{
 		"[design](/architecture/forgejo-module-design)":      "[design](https://github.com/anas-project/ANAS/blob/master/docs/architecture/forgejo-module-design.md)",
-		"[runbook](/en/operations/casdoor-iam.md)":           "[runbook](https://github.com/anas-project/ANAS/blob/master/docs/en/operations/casdoor-iam.md)",
+		"[runbook](/en/operations/traefik.md)":               "[runbook](https://github.com/anas-project/ANAS/blob/master/docs/en/operations/traefik.md)",
 		"[support](/reference/module-iam-support.md#passwd)": "[support](https://github.com/anas-project/ANAS/blob/master/docs/reference/module-iam-support.md#passwd)",
 		"[index](/research/)":                                "[index](https://github.com/anas-project/ANAS/blob/master/docs/research/index.md)",
 	}
@@ -233,9 +233,9 @@ func TestRewriteSiteLinksKeepsLinksTheSiteCanServe(t *testing.T) {
 	// Generated Module pages are written to --docs-root as the build proceeds and
 	// assets are never dead-link checked, so neither may be rewritten away.
 	for _, source := range []string{
-		"[other](/reference/modules/casdoor/)",
+		"[other](/reference/modules/llng/)",
 		"[catalog](/reference/modules)",
-		"[english](/en/reference/modules/casdoor/technical)",
+		"[english](/en/reference/modules/llng/technical)",
 		"[diagram](/research/assets/topology.svg)",
 		"[upstream](https://example.invalid/docs/guide)",
 		"[sibling](./technical)",
@@ -252,7 +252,7 @@ func TestRewriteSiteLinksKeepsLinksTheSiteCanServe(t *testing.T) {
 
 func TestDocumentationPageResolverAcceptsEveryVitePressPageForm(t *testing.T) {
 	docsRoot := t.TempDir()
-	for _, name := range []string{"reference/module-iam-support.md", "architecture/index.md", "operations/casdoor-iam.md"} {
+	for _, name := range []string{"reference/module-iam-support.md", "architecture/index.md", "operations/traefik.md"} {
 		if err := writePage(filepath.Join(docsRoot, filepath.FromSlash(name)), []byte("# page\n")); err != nil {
 			t.Fatal(err)
 		}
@@ -265,7 +265,7 @@ func TestDocumentationPageResolverAcceptsEveryVitePressPageForm(t *testing.T) {
 		"/reference/module-iam-support#anchor",
 		"/architecture/",
 		"/architecture",
-		"/operations/casdoor-iam",
+		"/operations/traefik",
 	} {
 		if !resolves(target) {
 			t.Errorf("resolves(%q) = false, want true", target)
@@ -279,8 +279,8 @@ func TestDocumentationPageResolverAcceptsEveryVitePressPageForm(t *testing.T) {
 }
 
 func TestRewriteTechnicalLinksCollapsesPathsThatLeaveTheModule(t *testing.T) {
-	got := rewriteTechnicalLinks("[e2e](../../../test-env/scripts/server-casdoor-oidc-e2e.sh)", "casdoor", "master", false)
-	want := "[e2e](https://github.com/anas-project/ANAS/blob/master/test-env/scripts/server-casdoor-oidc-e2e.sh)"
+	got := rewriteTechnicalLinks("[e2e](../../../test-env/scripts/server-llng-e2e.sh)", "llng", "master", false)
+	want := "[e2e](https://github.com/anas-project/ANAS/blob/master/test-env/scripts/server-llng-e2e.sh)"
 	if got != want {
 		t.Fatalf("rewritten link = %q, want %q", got, want)
 	}
@@ -291,22 +291,22 @@ func TestRewriteTechnicalLinksCollapsesPathsThatLeaveTheModule(t *testing.T) {
 }
 
 func TestRewriteTechnicalLinksKeepsModuleRelativePathsUnderTheModule(t *testing.T) {
-	got := rewriteTechnicalLinks("[hook](../hook/main.go)", "casdoor", "deadbeef", false)
-	want := "[hook](https://github.com/anas-project/ANAS/blob/deadbeef/modules/casdoor/hook/main.go)"
+	got := rewriteTechnicalLinks("[hook](../hook/main.go)", "llng", "deadbeef", false)
+	want := "[hook](https://github.com/anas-project/ANAS/blob/deadbeef/modules/llng/hook/main.go)"
 	if got != want {
 		t.Fatalf("rewritten link = %q, want %q", got, want)
 	}
 }
 
 func TestRewriteTechnicalLinksMapsCoreDocumentationIntoTheSite(t *testing.T) {
-	got := rewriteTechnicalLinks("[requirement](../../../docs/requirements/casdoor-iam.md)", "casdoor", "master", false)
-	want := "[requirement](/requirements/casdoor-iam.md)"
+	got := rewriteTechnicalLinks("[requirement](../../../docs/requirements/llng-iam.md)", "llng", "master", false)
+	want := "[requirement](/requirements/llng-iam.md)"
 	if got != want {
 		t.Fatalf("rewritten link = %q, want %q", got, want)
 	}
 	// The site link then falls under the same resolver as a README link.
 	fallback := rewriteSiteLinks(got, "master", func(string) bool { return false })
-	if fallback != "[requirement](https://github.com/anas-project/ANAS/blob/master/docs/requirements/casdoor-iam.md)" {
+	if fallback != "[requirement](https://github.com/anas-project/ANAS/blob/master/docs/requirements/llng-iam.md)" {
 		t.Fatalf("fallback = %q", fallback)
 	}
 }

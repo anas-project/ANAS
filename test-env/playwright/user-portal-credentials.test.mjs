@@ -42,8 +42,6 @@ async function fixture({admin=true,available=true,recent=true,hold=false,fail=fa
     }
     if(path==='/api/me/preferences')return json({preferences:request.postDataJSON()});
     if(path==='/api/logout/complete')return json({iam_endpoint:origin+'/mock-iam-logout'});
-    if(path==='/mock-iam-logout')return json({status:'ok'});
-    if(path==='/api/get-account')return json({status:'error',msg:'Please login first'});
     return route.abort();
   });
   await page.goto(origin);

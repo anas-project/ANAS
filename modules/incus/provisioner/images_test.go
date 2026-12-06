@@ -306,3 +306,82 @@ func sha256String(body []byte) string {
 	sum := sha256.Sum256(body)
 	return fmt.Sprintf("%x", sum[:])
 }
+
+// Incus 7.0.2 counts stored project images against limits.disk. The limit
+// carries the allowlisted images on top of the instance budget, so an instance
+// using its whole quota still fits (INCUS-R-030).
+func TestProjectDiskLimitCarriesImageAllowance(t *testing.T) {
+	container, vm := testLease(t, "container"), testLease(t, "vm")
+	if projectDiskLimit(container) != "320GiB" || projectDiskLimit(vm) != "331680MiB" {
+		t.Fatal("a lease without stored images must keep its instance budget unchanged")
+	}
+	container.ImageBytes, vm.ImageBytes = 93<<20+1, 93<<20+1
+	if got := projectDiskLimit(container); got != "327774MiB" {
+		t.Fatalf("container limits.disk = %q, want 320GiB + 94MiB", got)
+	}
+	if got := projectDiskLimit(vm); got != "331774MiB" {
+		t.Fatalf("VM limits.disk = %q, want 8 x (40GiB + 500MiB) + 94MiB", got)
+	}
+	container.VolumeGiB = 10
+	if got := projectDiskLimit(container); got != "338014MiB" {
+		t.Fatalf("container with volumes limits.disk = %q", got)
+	}
+}
+
+func TestEnsureBudgetsStoredAllowlistImagesAndInspectAgrees(t *testing.T) {
+	d := newFakeDaemon(t)
+	d.imageFilter = func(image *imageRecord) { image.Size = 93<<20 + 1 }
+	l := testLease(t, "container")
+	l.ImageAllowlist = append(l.ImageAllowlist, strings.Repeat("b", 64))
+	c := d.clientFor(t)
+	if _, err := ensure(context.Background(), c, l); err != nil {
+		t.Fatalf("ensure: %v", err)
+	}
+	if got := d.projects[l.Sandbox]["limits.disk"]; got != "327867MiB" {
+		t.Fatalf("limits.disk = %q, want 320GiB + 2 x (93MiB + 1 byte) rounded up", got)
+	}
+	result, err := inspect(context.Background(), c, l)
+	if err != nil || !result.Ready || !result.QuotaEnforced {
+		t.Fatalf("inspect must accept the image allowance it reads back: %+v %v", result, err)
+	}
+	// A quota without the allowance is drift, not a ready lease.
+	d.projects[l.Sandbox]["limits.disk"] = "320GiB"
+	if result, err := inspect(context.Background(), c, l); err != nil || result.Ready {
+		t.Fatalf("inspect accepted a limit without the image allowance: %+v %v", result, err)
+	}
+}
+
+func TestEnsureBudgetsImageBeforeImportAndConvergesToDaemonSize(t *testing.T) {
+	d := newFakeDaemon(t)
+	l := testLease(t, "container")
+	metadata := bytes.Repeat([]byte("m"), 1<<20)
+	rootfs := bytes.Repeat([]byte("r"), 2<<20+7)
+	sum := sha256String(append(metadata, rootfs...))
+	l.ImageAllowlist = []string{sum}
+	d.missingImages[sum] = true
+	l.ImageSupplyFile = writeSupplyFixture(t, l, metadata, rootfs, strings.Repeat("c", 64))
+	c := d.clientFor(t)
+	if _, err := ensure(context.Background(), c, l); err != nil {
+		t.Fatalf("ensure: %v", err)
+	}
+	want := fmt.Sprintf("%dMiB", 320*1024+4)
+	if d.limitAtImport != want {
+		t.Fatalf("limit at import = %q, want %q: the import must already be budgeted", d.limitAtImport, want)
+	}
+	if got := d.projects[l.Sandbox]["limits.disk"]; got != want {
+		t.Fatalf("limits.disk after import = %q, want %q", got, want)
+	}
+	// The daemon's own figure wins when it differs from the artifact parts.
+	record := d.importedImages[sum]
+	record.Size = 5 << 20
+	d.importedImages[sum] = record
+	if _, err := ensure(context.Background(), c, l); err != nil {
+		t.Fatalf("second ensure: %v", err)
+	}
+	if got := d.projects[l.Sandbox]["limits.disk"]; got != fmt.Sprintf("%dMiB", 320*1024+5) {
+		t.Fatalf("limits.disk did not converge to the daemon-reported size: %q", got)
+	}
+	if result, err := inspect(context.Background(), c, l); err != nil || !result.Ready {
+		t.Fatalf("inspect after convergence: %+v %v", result, err)
+	}
+}

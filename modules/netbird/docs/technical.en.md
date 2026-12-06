@@ -99,7 +99,7 @@ on administrators keeping that setting on; turning it off creates the projection
 enforce the setting automatically (that would need a direct management-database write or a patched
 image). This is source call-path evidence without host E2E yet.
 
-**Both the Casdoor and LLNG combinations are rejected**: the directory administrator-role mapping
+**The LLNG combination is rejected**: the directory administrator-role mapping
 and the directory revocation of Dashboard tokens, SSO peers, and PATs are missing. Measured on nans on
 2026-12-04 with Casdoor (the guard was lifted in the test copy only; LLNG gave the same result): the
 first application-group user became owner under the anchor; a directory administrator stayed a
@@ -118,8 +118,8 @@ side, independent of the IAM provider. Closing the gap needs one of:
    complexity: a new standalone service, a long-lived administrator credential and its bootstrap, and
    state in two places that needs reconciliation.
 
-Both need user confirmation before implementation. The Casdoor hook now states the measured reason
-above; the Authelia hook still rejects NetBird with the old projection reason.
+Both need user confirmation before implementation. (The Casdoor and Authelia modules were deleted on
+2026-12-06.)
 
 ## Management surfaces and secret lifecycle
 

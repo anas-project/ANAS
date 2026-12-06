@@ -2,7 +2,7 @@
 doc_type: plan
 status: implementing
 created: 2026-08-28
-updated: 2026-11-05
+updated: 2026-12-06
 ---
 
 # Module IAM 双向登出实施计划
@@ -13,13 +13,16 @@ updated: 2026-11-05
 只在真实 Provider、固定 Consumer 和真实会话证据齐全时升级状态，不以 Hook、render 或空 Playwright
 报告替代 E2E。
 
+2026-12-06 用户决定删除 Casdoor 与 Authelia Module。Casdoor 专属 R-029—R-042 已在需求矩阵废弃；下文 Casdoor 证据与待执行项保留为历史，不计入 LLNG 验收。
+
 ## 1. 需求归属与状态
 
 | 里程碑 | 需求 ID | 状态 |
 | --- | --- | --- |
-| M0：已确认的例外与 SAML 降级边界 | R-024、R-038 | 已完成；历史不支持记录保留，全部 OIDC Consumer 新范围另归 M2；R-031—R-032 随 Nextcloud 移除 SAML 废弃 |
-| M1：Nextcloud OIDC 双向登出复验 | R-015—R-016、R-029—R-030 | 实施中；R-017—R-018 随 Nextcloud 移除 SAML 废弃；历史路径已有证据，统一固定版本矩阵待重跑 |
-| M2：全部适用应用的双向 OIDC | R-019—R-023、R-025—R-028、R-033—R-037、R-039—R-042 | 实施中；保留的 Provider 统一矩阵待跑；旧 Authentik 证据只保留历史边界 |
+| M0：已确认的例外与 SAML 降级边界 | R-024 | 已完成；历史不支持记录保留，全部 OIDC Consumer 新范围另归 M2；R-031—R-032 随 Nextcloud 移除 SAML 废弃；R-038 随删除 Casdoor 废弃 |
+| M1：Nextcloud OIDC 双向登出复验 | R-015—R-016 | 已完成；2026-12-05 LLNG r15/r16 nans 新装矩阵通过（§11）；R-029—R-030 随删除 Casdoor 废弃；R-017—R-018 随 Nextcloud 移除 SAML 废弃 |
+| M2：全部适用应用的双向 OIDC | R-019—R-023、R-027—R-028 | 实施中；r15/r16 结果见 §11；R-021、R-022 于 2026-12-06 nans r17 候选通过（§12）；R-020/R-028 仍有未测子项；R-033—R-037、R-039—R-042 随删除 Casdoor 废弃；旧 Authentik 证据只保留历史边界 |
+| M3：后续版本（移出本版发布） | R-025—R-026 | 未开始；2026-12-06 用户确认 NetBird 移出本版，LLNG Hook 仍拒绝注册 NetBird |
 
 ## 2. 实施检查表
 
@@ -48,17 +51,22 @@ updated: 2026-11-05
 
 | 需求 ID | 脚本 | 环境 | 执行日期 | 结果 |
 | --- | --- | --- | --- | --- |
-| R-015 | `server-iam-logout-matrix-e2e.sh` | LLNG + Nextcloud OIDC + Chromium | — | 待重跑：Module→IAM、原 Cookie 与静默恢复 |
-| R-016 | `server-llng-oidc-login-e2e.sh`、统一 logout matrix | LLNG + Nextcloud OIDC | 历史已通过；本轮待重跑 | 历史 Portal 浏览器登出已有会话断言；管理员无浏览器结果待明确 |
-| R-019 | `server-iam-logout-matrix-e2e.sh` | LLNG + MeshCentral `1.2.4` | — | 待执行：通过前保持“上游支持、待接入” |
-| R-020 | 原生会话矩阵（待实现/执行） | LLNG + MeshCentral 1.2.4 候选 | — | 待执行：真实旧 Cookie/控制与中继凭据、精确 sid、已建立连接、独立会话和跨重启 |
-| R-021 | 原生会话矩阵（待实现/执行） | LLNG + 当前固定 Forgejo 候选 | — | 待执行：原生本地优先、标准 IAM 退出、一次性 state 与原会话拒绝 |
-| R-022 | 原生会话矩阵（待实现/执行） | LLNG + 当前固定 Forgejo 候选 | — | 待执行：原生接收端、精确 sid、独立会话及目录角色收敛 |
-| R-023 | `server-iam-logout-matrix-e2e.sh` | LLNG + Vikunja `2.8.0` | — | 待执行：RP logout 与 IAM-down 本地优先失效 |
-| R-025 | `server-iam-logout-matrix-e2e.sh` | LLNG + NetBird Dashboard `2.90.9` | — | 待执行：通过前保持“上游支持、待接入” |
-| R-026 | 原生会话矩阵（待实现/执行） | LLNG + NetBird 候选 | — | 待执行：Dashboard/API sid、目录策略对 peer/长期凭据/角色的截止时间及跨重启 |
-| R-027 | `server-iam-logout-matrix-e2e.sh` | LLNG + oauth2-proxy `7.15.3` | — | 待执行：暂停 IAM 后验证网关 Cookie 清理 |
-| R-028 | 网关原生会话矩阵（待执行） | LLNG + oauth2-proxy 7.15.3 候选 | — | 待执行：真实旧 Cookie、精确 sid、跨重启及策略截止时间；本轮单元/JWKS 结果不替代 |
+| R-015 | LLNG r15/r16 nans 矩阵驱动（证据包见 §11） | LLNG 2.23.4-r15/r16 + Nextcloud（g2） | 2026-12-05 | 通过：应用发起退出同时结束 Nextcloud 与 IAM 会话，旧会话失效，另一用户保持 |
+| R-016 | 同上 | 同上 | 2026-12-05 | 通过：IAM 浏览器退出只结束对应 `sid` 的会话；无浏览器的目录移组/停用/删除 6–8 秒撤销；r16 逐次授权 `sid` 与 A/B 契约检查通过 |
+| R-016 | `release-lifecycle.mjs` `life5` | nans LLNG r17 候选 + Nextcloud | 2026-12-06 | 管理员无浏览器删除会话：真实结果为不发通知、123 秒后两端仍为 200，见 §12 |
+| R-015 | PORTAL-T-010 `t010n` | nans LLNG r18 + Nextcloud r13 | 2026-12-06 | 通过（含 IAM Cookie 丢失后重新认证再退出），见 §13 |
+| R-016 | `t010n` `portal`；`release-lifecycle.mjs` `life6d` | 同上 | 2026-12-06 | 浏览器 Portal 退出通过；管理员无浏览器删除会话真实结果与 r17 相同（不发通知），见 §13。按 `sid` 的 back-channel 精确撤销沿用 §11（r13 未改 `user_oidc` 后台通知处理） |
+| R-019 | 同上 | LLNG r15/r16 + MeshCentral（g1） | 2026-12-05 | LLNG 计划记为通过：应用发起退出结束应用与 IAM 会话；本表待按判据逐项（`state`、静默恢复）复核后再计入里程碑 |
+| R-020 | 同上 | 同上 | 2026-12-05 | 部分：签名后台通知、精确 `sid`、目录撤权与另一会话保留通过；中继/已建立连接本轮未重测，跨重启未测 |
+| R-021 | — | LLNG r15/r16 + Forgejo | 2026-12-05 | 未实现：Forgejo `/user/logout` 只清本地会话，不发起 IAM 退出，实测 IAM 会话保持 |
+| R-021 | `forgejo-llng-logout.mjs` `fglogout1` | nans LLNG r17 候选 + Forgejo（:443 回调修复后） | 2026-12-06 | 通过，见 §12 |
+| R-022 | LLNG r15/r16 nans 矩阵驱动 | LLNG r15/r16 + Forgejo（g2） | 2026-12-05 | 部分：IAM 退出按 `sid` 结束 Forgejo 会话、旧会话失效、另一会话保持，目录移组/停用/删除通过；跨重启持久与管理员角色撤销未测 |
+| R-022 | `fglogout1`、`fglogout2` | nans LLNG r17 候选 + Forgejo | 2026-12-06 | 通过：sid、跨重启与管理员角色撤销（10 秒），见 §12 |
+| R-023 | 同上 | LLNG r15/r16 + Vikunja 2.8.0 | 2026-12-05 | LLNG 计划记为通过；IAM 不可用时本地优先失效本轮未单独记录，待复核 |
+| R-025 | `server-iam-logout-matrix-e2e.sh` | LLNG + NetBird Dashboard `2.90.9` | — | 移出本版（M3）；待执行：通过前保持“上游支持、待接入” |
+| R-026 | 原生会话矩阵（待实现/执行） | LLNG + NetBird 候选 | — | 移出本版（M3）；待执行：Dashboard/API sid、目录策略对 peer/长期凭据/角色的截止时间及跨重启 |
+| R-027 | LLNG r15/r16 nans 矩阵驱动 | LLNG r15/r16 + oauth2-proxy + Adminer（g1） | 2026-12-05 | LLNG 计划记为通过；IAM 故障时本地旧 Cookie 拒绝本轮未单独记录，待复核 |
+| R-028 | 同上 | 同上 | 2026-12-05 | 部分：后台通知、精确 `sid`、策略撤权与新授权保留通过；撤权跨网关重启未测 |
 | R-029 | `server-iam-logout-matrix-e2e.sh` | Casdoor + Nextcloud OIDC + Chromium | — | 待执行：Provider Consumer fixture 不能替代本组合 |
 | R-030 | `server-casdoor-oidc-logout-e2e.sh`、统一 logout matrix | Casdoor + 标准 Consumer / Nextcloud receiver | 2026-08-27；Nextcloud 待重跑 | Provider exact-`sid`、多会话隔离和重放已通过；固定 Nextcloud receiver 待复验 |
 | R-033 | `server-iam-logout-matrix-e2e.sh` | Casdoor + MeshCentral `1.2.4` | — | 待执行：通过前保持“上游支持、待接入” |
@@ -414,3 +422,71 @@ O轮新增原生登录事务helper：只接收fresh callback证明和已存在�
 结果 `nextcloud-arm-build-1104-result.json`，1941.12秒，均在finance本任务目录。
 这关闭ARM64构建/PHP执行缺口；实际ARM64登录、退出、目录事件、升级恢复尚未完成，
 不能据此将LOGOUT-R-015/016/029/030或整体发布计为通过。
+
+## 11. 2026-12-05 LLNG r15/r16 矩阵结果（2026-12-06 写回）
+
+来源：[LLNG 上线计划](../../modules/llng/dev-docs/plans/llng-production-readiness.md)“2026-12-05 r15 契约对齐与 OIDC Consumer 矩阵”和“r16 逐次授权 sid 与普通退出重试”两节。
+nans 隔离环境 `/srv/anas-release-test-nans-1113`，每轮新装，LLNG `2.23.4-r15`（g2 镜像
+`sha256:3318c855634602b4538db4ca74dda2e57d0b7dc98eb72f6deb26d28a7e274648`）与 `2.23.4-r16`（g2-r16a 镜像
+`sha256:cfb1c777126f9d7b2c64aaa265f87545c8b257acb7eefdc681c31491cf36bd32`）。每个应用的断言：同一用户两个
+LLNG 会话加另一用户；IAM 退出只结束对应 `sid`；应用发起退出；目录移组、停用、删除后旧会话失效且新登录被拒；
+重新加入后可登录。证据包 SHA-256：r15 `c5ae3a012372548be60e05464c8ab026185f34220c4f048a1d8bf5d7bae61572`，
+r16 `0cc80f52021d5e1d55e8fa15deb6e3e5c8b56a63c9f1799d675465182341dd3f`，均在 nans
+`/srv/anas-release-test-nans-1113/archives/`。
+
+结论：R-015、R-016 通过，M1 完成。R-022 的会话与准入部分通过，但判据中的跨重启持久和管理员角色撤销未测，
+不计为通过；R-021 在 Forgejo 未实现（应用 `/user/logout` 不发起 IAM 退出），M2 保持实施中。R-024 继续按
+Vikunja 不支持记录。2026-12-06 用户确认 NetBird（R-025/026）移出本版，归 M3；R-017/018 已因 Nextcloud 移除
+SAML 废弃。Nextcloud 本版只验收 amd64，§“2026-11-04 Nextcloud ARM64 正式构建”的结果保留为历史，
+arm64 已从 `.github/modules.json`、`.github/images.json` 的 nextcloud 条目移除。
+
+## 12. 2026-12-06 nans r17 候选发布验收
+
+环境：nans 隔离 Docker（前缀 `anas_oidcm1203_`，域 `llngtest.invalid:18443`），r2 栈 `/srv/llngrel-r2`（已删除），
+LLNG `2.23.4-r17` 候选。证据：nans `/srv/anas-release-test-nans-1113/archives/20261206-llng-release/evidence-r2.tgz`
+（JSON 中的测试口令与 API key 已替换为 `[redacted]`），SHA-256
+`3f017afe5d5db8fa00fa3a7e7b08aac2af38f19369d069359e0a664449e6f9c3`。
+
+本轮修复：Forgejo Hook 生成的 IAM 回调地址在入口端口为 443 时不再带 `:443`，否则与 LLNG 登记的
+`post_logout_redirect_uri` 不一致，退出回调被拒（见 Forgejo 变更记录）。
+
+| 需求 ID | 运行 | 结果 |
+| --- | --- | --- |
+| R-016 | `release-lifecycle.mjs` `life5`（管理员无浏览器删除一个 LLNG 会话） | 按判据记录真实结果：管理员经 LLNG 会话存储删除一个会话后等待 123 秒，该会话对应的 Nextcloud 会话与 LLNG `/mysession` 仍为 200，另一会话保持 200。直接删除会话存储不触发 back-channel 通知，也未立即使 LLNG 本身的该会话失效（LLNG 各 worker 有本地会话缓存）。浏览器 Portal 退出路径已在 §11 通过。报告 SHA-256 `199b8bc8bdf7850806292030f341a6a2be69b555d2151cad3acb1a2d39287d4b` |
+| R-021 | `forgejo-llng-logout.mjs` `fglogout1` | 通过：Forgejo 先结束本地会话，再带 `id_token_hint`、`client_id`、登记回跳与 `state` 转到 LLNG；回调只接受一次同 `state` 并删除 state Cookie；中央会话结束、旧 Cookie 被拒、再次登录要求凭据；重放或伪造 `state` 返回 400；另一浏览器两端会话保持；LLNG 暂停时 `/user/logout` 仍结束 Forgejo 会话且不到达完成回调（7 项） |
+| R-022 | `fglogout1`（sid 与重启）、`fglogout2`（管理员角色） | 通过：LLNG 退出按 `sid` 结束对应 Forgejo 会话、保留另一会话；Forgejo 重启后已结束会话仍被拒、另一会话可用；移出目录管理员组后 10 秒结束现有会话，再次登录不再是站点管理员。`fglogout1` 的管理员段因登录页 90 秒超时中断，单独以 `fglogout2` 重跑通过。报告 SHA-256 `af04df4d…`（fglogout1）、`74d1351e…`（fglogout2） |
+
+结论：R-021、R-022 本轮通过，M2 的 Forgejo 两项关闭；R-016 的管理员无浏览器路径已记录真实结果（不发通知），
+不改变 §11 的通过结论。M2 其余未测子项（R-020 中继/跨重启、R-028 网关跨重启）不变。
+
+2026-12-06 补充（PORTAL-T-010 场景，详见[门户计划](../../modules/user_portal/dev-docs/plans/archived/user-portal.md)“2026-12-06 nans LLNG
+承接验收”）：IAM Cookie 丢失后重新登录，应用持有的 `id_token_hint` 的 `sid` 属于被替换的旧中央会话，LLNG 原先因此停在退出
+确认页。已改 LLNG 补丁：免确认只要求 `sub` 一致（`sid` 不再要求属于当前会话），重建后 LLNG 直接回跳。Nextcloud 回调
+`/apps/anas_oidc_logout/complete` 在退出页仍有飞行中请求时可能读不到会话中的一次性 state 而返回 403；已按用户决定改为只用签名 Cookie（Nextcloud r13），结果见下节。
+
+## 13. 2026-12-06/07 Nextcloud r13 与 LLNG r18 发布复验
+
+变更：Nextcloud `34.0.2-r13`（r2 镜像 `sha256:50aeb5add63b75787fee9bd89ce2a9bdc7a79c394f14bdfed84834d6038815e6`）只改
+`anas_oidc_logout` 退出回调：一次性 state 只保存在 5 分钟 HMAC 签名 `__Host-` Cookie 中，不再依赖 Nextcloud 服务端会话
+（用户 2026-12-06 决定，接受“有效期内同一浏览器可重放回调”的剩余风险；`__Host-` 前缀要求 Path=/，因此未限定到回调路径）。
+LLNG `2.23.4-r18`（退出确认只要求 `sub` 一致，见 LLNG 上线计划“r18 退出确认修复与复验”）。环境：nans r2 栈
+（`/srv/llngrel-r2`，前缀 `anas_oidcm1203_`，域 `llngtest.invalid:18443`，amd64）；该栈本轮重建后未部署 Forgejo。
+
+| 需求 ID | 运行 | 结果 |
+| --- | --- | --- |
+| R-015 | PORTAL-T-010 `t010n`（`nextcloud`、`nextcloud-after-central-cookie-loss`、`nextcloud-without-portal`） | 通过：Nextcloud 发起退出先结束本地会话再结束 LLNG 中央会话并回跳门户，旧 Cookie 被拒、不静默恢复；IAM Cookie 丢失后重新认证再退出也完成（r17 下失败的两个场景）。报告 SHA-256 `016cf8bd…`，证据 `evidence-t010n.tgz` SHA-256 `a65b294c7f2addfdfe17a9e7d54daf080296d862359029fb2ce5166f09907197` |
+| R-016 | 浏览器 Portal 路径：`t010n` `portal`；管理员无浏览器路径：`release-lifecycle.mjs` `life6d` | 浏览器 Portal 退出后 Nextcloud 会话结束（通过）。管理员经 LLNG 会话存储删除一个会话后 123 秒，该会话的 Nextcloud 会话与 LLNG `/mysession` 仍为 200、另一会话 200——与 r17 相同的真实结果（直接删会话存储不发 back-channel），按判据记录 |
+| 生命周期（重复 apply、重启、备份/恢复） | `life6d`（部署 `20261206T170254Z-63e0afa4` 重复 apply 后） | 通过：重复 apply 与重启 Immich、Valkey、Nextcloud、LLNG 后身份与数据不变；全 workspace 备份（send，`20261206T172138Z-083030cc`）后删除相册与 Nextcloud 文件，恢复后 Nextcloud 文件、Immich 相册、Valkey 键与 SSO 身份一致，共享 PostgreSQL 的其他 Consumer（vikunja 2 行、nextcloud 9 行）不变 |
+
+运行说明：`life6`、`life6b`、`life6c` 未完成，均非产品失败——`life6` 缺少 Immich 种子状态（`immich8` 要求空 Immich 库，r2 已有
+T-010 账号；改以 `immich9` 只跑 r002/r007 生成种子，5 项通过）；`life6b` 的驱动在重复 apply 后等待不存在的 `git.` 主机
+（本栈无 Forgejo，驱动改为只等待实际部署的主机）；`life6c` 重复 apply 与重启两项通过后，在共享库对照查询不存在的 `forgejo`
+数据库时出错。判据不变（“共享 PostgreSQL 其他 Consumer 行数不变”），对照集合按本栈实际部署的 Consumer 取 vikunja、nextcloud：
+`release-lifecycle.mjs` 增加 `ANAS_LIFECYCLE_PEERS`（缺省仍为 forgejo、vikunja、nextcloud）。Forgejo 属本版范围，其生命周期
+不由本轮覆盖，结果以 Forgejo 自身计划为准。报告 SHA-256：`life6d` `f6d502cd88c1dd00a3e4745c5975791679fffacb3b77bf3635b97af49305c13f`；
+`immich9`、`life6b`—`life6d` 报告归档于 nans `/srv/anas-release-test-nans-1113/archives/20261206-llng-release/evidence-nc13-life.tgz`，
+SHA-256 `b96537ba0a8602d72a9c05d0627983c1d3eef3354c3ebf2bc9a4fc840a594275`（已核对不含测试口令、API key 与 JWT）。
+
+清理：`life6d` 的备份目录 `/srv/llngrel-r2-backup` 内两个子卷按记录路径逐一删除后移除目录。r2 栈保留，供后续晋升。
+
+结论：Nextcloud r13 下 R-015、R-016 与生命周期/备份恢复项通过；M1 结论不变。

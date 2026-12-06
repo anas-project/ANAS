@@ -134,9 +134,14 @@ func TestWorkspaceConfigRejectsTwoIAMProviders(t *testing.T) {
 		t.Fatal(err)
 	}
 	reg := map[string]Module{}
-	for _, name := range []string{"lego", "traefik", "samba_dc", "llng", "casdoor"} {
+	for _, name := range []string{"lego", "traefik", "samba_dc", "llng"} {
 		reg[name] = modules[name]
 	}
+	// A second IAM provider is a renamed copy of LLNG; only the provided
+	// capability matters for the conflict.
+	second := modules["llng"]
+	second.Name = "iam_fixture"
+	reg["iam_fixture"] = second
 	body := "module_source: official\nmodules:\n  lego: {}\nglobal:\n  base_domain: nas.test\n  email: admin@nas.test\n"
 	service, _ := newConfigApplicationTestServiceWithRegistry(t, body, false, reg)
 	snapshot, err := service.GetConfig(context.Background())
@@ -144,10 +149,10 @@ func TestWorkspaceConfigRejectsTwoIAMProviders(t *testing.T) {
 		t.Fatal(err)
 	}
 	candidate := publicCandidateFromConfigSnapshot(t, snapshot)
-	candidate.Document["modules"] = map[string]any{"lego": map[string]any{}, "traefik": map[string]any{}, "samba_dc": map[string]any{"config": map[string]any{"domain": "nas.test"}}, "llng": map[string]any{}, "casdoor": map[string]any{}}
+	candidate.Document["modules"] = map[string]any{"lego": map[string]any{}, "traefik": map[string]any{}, "samba_dc": map[string]any{"config": map[string]any{"domain": "nas.test"}}, "llng": map[string]any{}, "iam_fixture": map[string]any{}}
 	candidate.Sensitive = map[string]application.ConfigSensitiveMutation{}
 	_, err = service.ValidateConfig(context.Background(), candidate)
-	if applicationError, ok := application.ErrorOf(err); !ok || applicationError.Code != "config_iam_provider_conflict" || !strings.Contains(err.Error(), "casdoor, llng") {
+	if applicationError, ok := application.ErrorOf(err); !ok || applicationError.Code != "config_iam_provider_conflict" || !strings.Contains(err.Error(), "iam_fixture, llng") {
 		t.Fatalf("two IAM providers = %v", err)
 	}
 }

@@ -106,11 +106,11 @@ input 与敏感 taint。Secret 明文不会进入输出，也不会进入 Module
   "api_version": "anas.dev/cli/v1", "ok": true,
   "config": "/data/ws/config.yml",
   "module_root": "/srv/anas/modules",
-  "modules": ["samba_dc", "postgres", "casdoor", "nextcloud"],
+  "modules": ["samba_dc", "postgres", "llng", "nextcloud"],
   "iam": {
-    "provider": "casdoor",
-    "providers": { "oidc": "casdoor" },
-    "consumers": [{ "module": "nextcloud", "interface": "oidc", "provider": "casdoor" }]
+    "provider": "llng",
+    "providers": { "oidc": "llng" },
+    "consumers": [{ "module": "nextcloud", "interface": "oidc", "provider": "llng" }]
   },
   "capability_bindings": { "nextcloud": { "relational_database": "postgres" } },
   "module_plans": {
@@ -281,7 +281,7 @@ anas start|restart|stop [MODULE...] [-w WORKSPACE] [--json]
   "api_version": "anas.dev/cli/v1", "ok": true,
   "workspace": "/data/ws", "action": "stop",
   "deployment_id": "20260731T101500Z-a1b2c3d4",
-  "modules": ["postgres", "casdoor", "traefik"]
+  "modules": ["postgres", "llng", "traefik"]
 }
 ```
 

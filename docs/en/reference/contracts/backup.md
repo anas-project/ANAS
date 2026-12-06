@@ -498,7 +498,7 @@ anas backup plan --to <dest> --mode <mode> [--snapshot <id>] [--parent <id>]
   "includes": ["config", "lock", "secrets", "state", "deployment", "data"],
   "excludes": ["history_deployments", "caches"],
   "stop_containers": true,
-  "containers_to_stop": ["anas_traefik", "anas_casdoor", "anas_nextcloud"],
+  "containers_to_stop": ["anas_traefik", "anas_llng", "anas_nextcloud"],
   "estimated_downtime_seconds": 240,
   "warnings": [
     { "code": "plaintext_secrets_leaving_host", "message": "…" }
@@ -634,7 +634,7 @@ anas backup list --to <dest> [--json]
       "size_bytes": 204010496,
       "deployment_id": "20260728T131040Z-cd6fc061",
       "config_digest": "sha256:…",
-      "modules": { "nextcloud": "30.0.1", "casdoor": "3.143.0" },
+      "modules": { "nextcloud": "30.0.1", "llng": "2.23.4" },
       "complete": true
     }
   ]

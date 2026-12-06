@@ -48,7 +48,7 @@ func TestCredentialsCurrentAuthorityAndRecentAuthentication(t *testing.T) {
 		{"non-administrator", "access_denied", func(f *fixture) { f.server.config.Administration = false }},
 		{"role-removed", "access_denied", func(f *fixture) { p := f.person; p.Groups = p.Groups[1:]; f.directory.people[p.Anchor] = p }},
 		{"disabled-account", "authentication_required", func(f *fixture) { p := f.person; p.Disabled = true; f.directory.people[p.Anchor] = p }},
-		{"IAM-policy-removed", "access_denied", func(f *fixture) { f.permission.IsEnabled = false }},
+		{"IAM-policy-removed", "access_denied", func(f *fixture) { denied := false; f.policy.Allowed = &denied }},
 		{"IAM-application", "access_denied", func(f *fixture) { f.server.catalog.Applications[0].Access.Mode = "iam" }},
 		{"user-application", "access_denied", func(f *fixture) { f.server.catalog.Applications[0].Kind = "user" }},
 		{"external-application", "access_denied", func(f *fixture) { f.server.catalog.Applications[0].Source.Kind = "external" }},

@@ -2,10 +2,14 @@
 doc_type: plan
 status: implementing
 created: 2026-10-03
-updated: 2026-10-30
+updated: 2026-12-06
 ---
 
 # 应用目录实施计划
+
+> 2026-12-06 用户决定删除 Casdoor 与 Authelia Module，LLNG 是唯一 IAM Provider。下文 Casdoor 相关待办不再执行，其历史证据保留但不计入 LLNG 验收；Casdoor 专属判据的处理以配对需求为准，未标记为通过。
+
+> 2026-12-06 用户确认：本主题不是 nextcloud 与 user_portal 晋升 release 的门禁，这两个 Module 可在本主题未完成时按各自判据验收发布；本主题的判据与里程碑不变，继续实施。范围记录见[发布状态与依赖验证计划](release-validation.md#2026-12-06-八个-module-晋升-release-的范围决定)。
 
 验收依据为 [应用目录要求](../requirements/app-catalog.md)，实现机制见
 [协议设计](../../docs/architecture/app-catalog-design.md)。未指定发布日期，不沿用旧方案的兼容阶段。
@@ -43,7 +47,7 @@ platform_admin 门禁。运行的 TestGate* 与 TestBundledAdminerResolvesOnASin
 | --- | --- | --- |
 | M1：声明与配置 | R-001—R-009、R-019、R-020、R-030—R-034、R-040、R-041 | 实施中；验收未完成 |
 | M2：图标与共享制品 | R-010—R-015 | 实施中；验收未完成 |
-| M3：原生适配与第二阶段门户 | R-016—R-018、R-021、R-022、R-026、R-035—R-039 | 实施中；Casdoor/LLNG 原生适配，独立门户第二阶段 |
+| M3：原生适配与第二阶段门户 | R-016—R-018、R-021、R-022、R-026、R-035—R-039 | 实施中；LLNG 原生适配（Casdoor 已于 2026-12-06 删除），独立门户第二阶段 |
 | M4：覆盖、切换与验收 | R-023—R-025、R-027—R-029 | 实施中；验收未完成 |
 
 ### M1：声明与配置

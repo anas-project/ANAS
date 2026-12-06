@@ -621,3 +621,100 @@ func TestSnapshotImagesDockerRoundTrip(t *testing.T) {
 	}
 	t.Log("real Docker round trip preserved the old container image ID and the moved fixture tag")
 }
+
+// A disabled optional service (Adminer) has no container and its image was
+// never pulled. It cannot have written data, so the recovery inventory records
+// it as absent instead of refusing every PostgreSQL snapshot.
+func TestSnapshotImagesRecordNeverPulledInactiveServiceAsAbsent(t *testing.T) {
+	oldID := "sha256:" + strings.Repeat("c", 64)
+	for _, listed := range []string{"", "sha256:" + strings.Repeat("d", 64)} {
+		previous, detector := snapshotImageDockerCommand, snapshotImagesComposeDetect
+		snapshotImagesComposeDetect = func(context.Context, bool) (compose.CLI, error) { return compose.CLI{}, nil }
+		snapshotImageDockerCommand = func(_ context.Context, _ []string, out io.Writer, args ...string) error {
+			joined := strings.Join(args, " ")
+			switch {
+			case strings.HasPrefix(joined, "ps --all") && strings.Contains(joined, "service=adminer"):
+				return nil
+			case strings.HasPrefix(joined, "ps --all") && args[len(args)-1] == "{{.ID}}":
+				_, err := fmt.Fprintln(out, "old-container")
+				return err
+			case strings.HasPrefix(joined, "ps --all"):
+				return nil
+			case strings.HasPrefix(joined, "container inspect"):
+				_, err := fmt.Fprintln(out, oldID)
+				return err
+			case strings.HasPrefix(joined, "image inspect") && strings.HasSuffix(joined, "adminer-tag"):
+				return fmt.Errorf("no such image")
+			case strings.HasPrefix(joined, "image inspect"):
+				_, err := fmt.Fprintln(out, oldID)
+				return err
+			case strings.HasPrefix(joined, "image ls"):
+				_, err := fmt.Fprint(out, listed)
+				return err
+			case strings.HasPrefix(joined, "image save"):
+				for _, arg := range args[4:] {
+					if arg != oldID {
+						return fmt.Errorf("saved unexpected image %s", arg)
+					}
+				}
+				writeUntaggedRecoveryArchive(t, args[3])
+				return nil
+			case strings.HasPrefix(joined, "image load"):
+				return nil
+			case strings.HasPrefix(joined, "image tag"):
+				if args[2] != oldID {
+					return fmt.Errorf("retained unexpected image %s", args[2])
+				}
+				return nil
+			default:
+				return fmt.Errorf("unexpected image command %v", args)
+			}
+		}
+		path := filepath.Join(t.TempDir(), "compose")
+		if err := os.WriteFile(path, []byte(`#!/bin/sh
+case "$*" in
+  *"config --format json"*) printf '%s' '{"services":{"service":{"image":"server-tag"},"adminer":{"image":"adminer-tag"}}}';;
+  *) exit 1;;
+esac
+`), 0700); err != nil {
+			t.Fatal(err)
+		}
+		workspace := t.TempDir()
+		artifact, dir := recoveryImageFixture(t, workspace, "server-tag")
+		if err := os.WriteFile(filepath.Join(dir, "docker-compose.yml"), []byte("services:\n  service:\n    image: server-tag\n  adminer:\n    image: adminer-tag\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		inventory, err := prepareSnapshotImageInventory(artifact, compose.CLI{Bin: []string{path}}, nil, false)
+		if listed != "" {
+			if err == nil {
+				t.Fatal("an inspect failure on a present image must still refuse the inventory")
+			}
+			snapshotImageDockerCommand, snapshotImagesComposeDetect = previous, detector
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		root := t.TempDir()
+		if _, err := copyDeploymentTree(artifact, snapshotArtifactDir(root)); err != nil {
+			t.Fatal(err)
+		}
+		if err := saveSnapshotImages(root, artifact, inventory); err != nil {
+			t.Fatal(err)
+		}
+		if err := loadSnapshotImages(root); err != nil {
+			t.Fatal(err)
+		}
+		if err := pinRestoredSnapshotImages(root, artifact); err != nil {
+			t.Fatal(err)
+		}
+		body, _ := os.ReadFile(filepath.Join(dir, "docker-compose.yml"))
+		if !strings.Contains(string(body), oldID) || !strings.Contains(string(body), "image: adminer-tag") {
+			t.Fatalf("restore must pin the running image and keep the absent service reference:\n%s", body)
+		}
+		if err := retainSnapshotImageInventory(stateDir(workspace), &snapshotImageInventory{metadata: inventory.metadata, ctx: context.Background()}); err != nil {
+			t.Fatal(err)
+		}
+		snapshotImageDockerCommand, snapshotImagesComposeDetect = previous, detector
+	}
+}

@@ -3,7 +3,7 @@
 This page records the current implementation, security boundaries, and verification entry points for `llng`. User instructions are in the [English README](../README.en.md).
 
 <!-- generated:module-identity:start -->
-> Status: current implementation; based on `2.23.4-r16` / `anas.module/v1`.
+> Status: current implementation; based on `2.23.4-r18` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 The upstream version was updated to 2.23.4 on 2026-10-23. Host testing exposed a startup race:
@@ -30,8 +30,12 @@ and empty by default (for example `vikunja`). Only clients without a background 
 record a durable limitation in `pending.json.limitations` and health `limited_clients` after
 native grants are revoked, allowing the event cursor to advance. Their application sessions
 can remain valid. Errors from a configured receiver always remain pending and retry. This
-setting does not provide logout support or exempt other clients or SAML; an upgraded client
-with a receiver automatically receives real notifications. See the
+setting does not provide logout support or exempt other OIDC clients; an upgraded client
+with a receiver automatically receives real notifications. A SAML SP (browser-only SLO) and a
+session from before identity anchors have no background channel either: after the central
+session and grants are revoked, such items are recorded in `limitations` as `saml` or
+`legacy-identity` and logged, instead of staying pending forever and failing the health check.
+The SP's own session can remain valid. See the
 [implementation plan](../dev-docs/plans/llng-production-readiness.md) for actual results.
 
 Public Nginx access logs include only address, time, method, path, status and byte count,
@@ -71,8 +75,8 @@ directory watcher explicitly consumes Lego's `ANAS_TLS_TRUST_BUNDLE_NAME` for it
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_llng` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r16` | `traefik, db` | 8 |
-| `anas_llng_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r16` | `traefik, db` | 4 |
+| `anas_llng` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r18` | `traefik, db` | 8 |
+| `anas_llng_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r18` | `traefik, db` | 4 |
 <!-- generated:compose-topology:end -->
 
 ## Configuration contract
@@ -94,7 +98,7 @@ directory watcher explicitly consumes Lego's `ANAS_TLS_TRUST_BUNDLE_NAME` for it
 ## Identity and authorization data flow
 
 Samba AD supplies users and groups. The Portal authenticates against the directory, and IAM publishes OIDC/SAML endpoints and group attributes to consumers. `Admins` may enter the Manager.
-The OIDC issuer preserves the trailing slash returned by pinned `2.23.4` discovery, which consumers must compare exactly; the discovery URL remains `/.well-known/openid-configuration` below the Portal root.
+The OIDC issuer preserves the trailing slash returned by pinned `2.23.4` discovery, which consumers must compare exactly; the discovery URL remains `/.well-known/openid-configuration` below the Portal root. Every OIDC consumer also receives `OIDC_END_SESSION_URL`, the discovery `end_session_endpoint` (`<portal>/oauth2/logout`), for logout-return settings such as Immich that need an explicit endpoint.
 
 ### Application-session logout
 
@@ -164,6 +168,13 @@ variable. Authorization-code issuance, `_generateIDToken` and logout in
 `Issuer/OpenIDConnect.pm`, plus `Lib/OpenIDConnect.pm::buildUserInfoResponse`, use this
 method. Online refresh sessions save `_oidc_logout_sub` for subsequent logout notifications.
 Refresh and access tokens may be opaque session IDs; they need not be JWTs containing `sub`.
+
+**Upgrade breaking change (user decision 2026-12-07):** r9 and earlier issued the username as the OIDC
+`sub`; r12 switched it to `anasIdentityAnchor`, and from r15 the Hook rejects mapping `sub` to any other
+attribute. After upgrading from the released 2.23.2-r9, applications that match accounts by `sub` (such as
+Vikunja) see a new subject and create a new account instead of reusing the old one. The upgrade does not
+migrate application accounts; an administrator must re-link or merge the old accounts in each application.
+LLNG's own configuration, database, central sessions and signing keys are preserved as usual.
 
 Each RP Rule requires `defined($anasIdentityAnchor) and $anasIdentityAnchor ne ""` together
 with its original application-group rule. An SSO session missing the anchor cannot obtain
@@ -428,11 +439,11 @@ Ordinary portal logout uses `LogoutSessionRequired=1` and revokes only its curre
 
 Debian slim bootstraps its initial CA package from a signed Debian HTTP repository, then restores a configured HTTPS build mirror immediately. APT signatures and subsequent TLS verification remain enabled.
 
-### CAEP policy revocation (candidate; end-to-end acceptance pending)
+### CAEP policy revocation
 
 OIDC consumers requesting `session-revoked` receive a separate policy notification. Ordinary browser logout retains the native sid. Directory policy events reuse native JWT signing, registered receiver URLs and the HTTP client, adding the original cutoff and `iss_sub` without a sid. Retries may refresh JWT expiry and jti, but retain the cutoff so later grants survive. Only HTTP 200/204 acknowledges delivery.
 
-The existing private dirwatch directory stores `policy-recipients.json`: anchor/client references, the previous admission/admin flags and a monotonic version, with no passwords, tokens or profile. This retains delivery recipients after central sessions end; all authorization decisions still read Samba. First authorization persists the recipient before proceeding and fails closed on storage errors. Later logins cannot overwrite a pending transition. The worker persists notifications and state advances before applying them, preserves cutoffs across restart, and uses a new generation for a subsequent withdrawal after regrant. Workspace backup includes this state; corruption fails explicitly rather than discarding recipients. Real LLNG-to-Immich acceptance is pending and the module remains developing.
+The existing private dirwatch directory stores `policy-recipients.json`: anchor/client references, the previous admission/admin flags and a monotonic version, with no passwords, tokens or profile. This retains delivery recipients after central sessions end; all authorization decisions still read Samba. First authorization persists the recipient before proceeding and fails closed on storage errors. Later logins only raise, never lower, a pending state (r17). The worker persists notifications and state advances before applying them, preserves cutoffs across restart, and uses a new generation for a subsequent withdrawal after regrant. Workspace backup includes this state; corruption fails explicitly rather than discarding recipients. On 2026-12-06 nans passed the real LLNG-to-Immich admin-demotion revocation (IMMI-R-010: the old session, API key and share failed within 11 seconds).
 
 The build explicitly sets both new Perl namespace directories to `0755` and public code files to `0644`. COPY file permissions alone can leave new parent directories without traversal permission. Native tests first load the actual plugin and recipient module as UID33, then run synthetic state tests, so root-only tests cannot hide a runtime permissions failure.
 
@@ -456,15 +467,17 @@ Per the [IAM logout and revocation contract](../../../docs/en/architecture/iam-l
 - **Event time**: `event_timestamp` is when the worker first planned the revocation, rounded up to
   integer seconds when sent and unchanged across retries.
 - **Per-authorization `sid` (r16)**: the upstream patch `llng/patches/0001-oidc-authorization-sid.patch`
-  (Issuer `OpenIDConnect.pm`, +43/−7 lines, applied with `patch -p1` at build time) gives every
+  (Issuer `OpenIDConnect.pm`, +47/−12 lines, applied with `patch -p1` at build time) gives every
   authorization code exchange a random `sid`, carried in the ID Token and the refresh token; ID Tokens
   issued on refresh keep it. The SSO session records each authorization in its own field
   `_anasOidcSid_<sid>` (value: the client ID), so concurrent exchanges never overwrite each other. IAM
   logout first sets `_anasLogoutStarted` on the session, after which every code exchange for it
   returns `invalid_grant`; then it sends one Logout Token per recorded authorization. An application
   page that silently signs in again during logout (such as Immich's auto-launch) therefore cannot
-  create an authorization that the loop would miss. and the `id_token_hint` bypass check
-  accepts any recorded `sid`. A directory revocation notifies every `sid` of the affected client and
+  create an authorization that the loop would miss. The `id_token_hint` confirmation bypass
+  requires only that `sub` match the current user, not that its `sid` belong to the current session:
+  after the IAM cookie is lost and the user signs in again, the application's hint comes from the
+  replaced parent session, and logout ends only this browser's session. A directory revocation notifies every `sid` of the affected client and
   removes only the notified `sid` records, so other applications in the same browser session keep their
   authorizations, and a retry for an old authorization never hits a later one of the same
   application. SSO sessions created before the patch have no record and are notified once with the
@@ -485,6 +498,29 @@ Per the [IAM logout and revocation contract](../../../docs/en/architecture/iam-l
   remains. LLNG keeps no directory copy, so under the contract's section 5.5 exception, users who never
   authorized any application through LLNG and hold only credentials from an earlier IAM are not covered.
 
+
+### Entry, portal password change and language (r17)
+
+- **Portal home**: when user_portal is bound, the hook takes the origin of its first redirect URI
+  (`scheme://host/`) as `LLNG_PORTAL_HOME_URL`, stored in `customPluginsParams.anasPortalHome`. When a user
+  opens the LLNG root directly (no `url`/`logout` parameter, not a JSON request) and signs in, the
+  `forAuthUser` hook of `AnasOIDC` sets the portal home as the return target instead of leaving the user on
+  the LLNG application menu. Application logins that carry a return URL are unchanged. Without a bound
+  portal the native behaviour is kept.
+- **Portal password-change entry**: the entrypoint writes the portal home to `static/anas/portal.json`; the
+  theme adds a link under the password login form to the portal's `#/recover` page, carrying the current
+  language. The expired-password page (which already has a new-password field) does not show it.
+- **Language fallback**: LLNG's portal script picks the language only from its cookie and Accept-Language and
+  ignores OIDC `ui_locales`. The theme reads `ui_locales` from the query, the base64 `url` parameter or the
+  return URL in the form, and applies it after load with native `translatePage`: zh-CN→zh, zh-TW→zh_TW,
+  otherwise an exact match among LLNG's languages, else English — the same fallback as the portal (for
+  example ja, ko and de show English).
+- **Policy recipients only rise on login (r17)**: a later login raises an admission or admin flag that is 0
+  in the recipient record to 1 and bumps the version, but never lowers one. Previously, a user who signed in
+  and became an application admin before dirwatch had observed the regrant left the record unchanged, so the
+  later demotion looked like "no change" and sent no revocation; the login now records the rise and the
+  demotion is delivered. Lowering is still done only by the worker when it plans a revocation, so a new
+  login still cannot hide a pending withdrawal.
 
 ## SAML attribute mapping and roles
 

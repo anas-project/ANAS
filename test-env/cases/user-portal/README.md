@@ -11,12 +11,12 @@
 
 | 用例 ID | 级别 | 需求 ID | 实现 |
 | --- | --- | --- | --- |
-| `PORTAL-T-001` | unit | `PORTAL-R-002`、`PORTAL-R-003`、`PORTAL-R-004`、`PORTAL-R-005`、`PORTAL-R-007`、`PORTAL-R-012`、`PORTAL-R-016`、`PORTAL-R-018`、`PORTAL-R-025`、`PORTAL-R-035`、`PORTAL-R-037`、`PORTAL-R-038`、`PORTAL-R-039`、`PORTAL-R-032`、`PORTAL-R-034`、`PORTAL-R-041`、`PORTAL-R-080`、`PORTAL-R-082` | modules/user_portal/portal/server_test.go<br>modules/user_portal/hook/main_test.go<br>internal/appcatalog/bundle_umask_test.go<br>modules/user_portal/portal/browser_logout_test.go<br>modules/user_portal/browserlogout/targets_test.go<br>modules/immich/hook/main_test.go<br>modules/nextcloud/hook/iam_test.go<br>modules/casdoor/hook/iam_test.go |
-| `PORTAL-T-002` | e2e | `PORTAL-R-001`、`PORTAL-R-002`、`PORTAL-R-003`、`PORTAL-R-004`、`PORTAL-R-005`、`PORTAL-R-007`、`PORTAL-R-008`、`PORTAL-R-010`、`PORTAL-R-011`、`PORTAL-R-018`、`PORTAL-R-019`、`PORTAL-R-020`、`PORTAL-R-021`、`PORTAL-R-022`、`PORTAL-R-023`、`PORTAL-R-024`、`PORTAL-R-025`、`PORTAL-R-027`、`PORTAL-R-028`、`PORTAL-R-029`、`PORTAL-R-030`、`PORTAL-R-031`、`PORTAL-R-032`、`PORTAL-R-033`、`PORTAL-R-034`、`PORTAL-R-039`、`PORTAL-R-041` | test-env/scripts/user-portal-server-browser.py<br>test-env/scripts/user-portal-prepare-directory.py<br>test-env/playwright/user-portal-e2e.mjs<br>test-env/scripts/user-portal-fixture-control.py |
-| `PORTAL-T-003` | e2e | `PORTAL-R-007`、`PORTAL-R-020`、`PORTAL-R-025`、`PORTAL-R-026`、`PORTAL-R-032`、`PORTAL-R-034`、`PORTAL-R-035`、`PORTAL-R-036`、`PORTAL-R-037`、`PORTAL-R-038`、`PORTAL-R-039` | test-env/scripts/user-portal-server-browser.py<br>test-env/scripts/user-portal-prepare-directory.py<br>test-env/playwright/user-portal-e2e.mjs<br>test-env/scripts/user-portal-fixture-control.py<br>test-env/scripts/user-portal-runtime-fault.py<br>test-env/scripts/user-portal-ldap-reply-proxy.py<br>test-env/scripts/user-portal-audit-fault.py |
-| `PORTAL-T-004` | e2e | `PORTAL-R-002`、`PORTAL-R-003`、`PORTAL-R-030` | test-env/scripts/user-portal-server-browser.py<br>test-env/scripts/user-portal-prepare-directory.py<br>test-env/playwright/user-portal-e2e.mjs<br>test-env/scripts/user-portal-fixture-control.py |
+| `PORTAL-T-001` | unit | `PORTAL-R-002`、`PORTAL-R-003`、`PORTAL-R-004`、`PORTAL-R-005`、`PORTAL-R-007`、`PORTAL-R-012`、`PORTAL-R-016`、`PORTAL-R-018`、`PORTAL-R-025`、`PORTAL-R-035`、`PORTAL-R-037`、`PORTAL-R-038`、`PORTAL-R-039`、`PORTAL-R-032`、`PORTAL-R-034`、`PORTAL-R-041`、`PORTAL-R-080`、`PORTAL-R-082` | modules/user_portal/portal/server_test.go<br>modules/user_portal/portal/llng_account_test.go<br>modules/user_portal/hook/main_test.go<br>internal/appcatalog/bundle_umask_test.go<br>modules/user_portal/portal/browser_logout_test.go<br>modules/user_portal/browserlogout/targets_test.go<br>modules/immich/hook/main_test.go<br>modules/nextcloud/hook/iam_test.go |
+| `PORTAL-T-002` | e2e | `PORTAL-R-001`、`PORTAL-R-002`、`PORTAL-R-003`、`PORTAL-R-004`、`PORTAL-R-005`、`PORTAL-R-007`、`PORTAL-R-008`、`PORTAL-R-010`、`PORTAL-R-011`、`PORTAL-R-018`、`PORTAL-R-019`、`PORTAL-R-020`、`PORTAL-R-021`、`PORTAL-R-022`、`PORTAL-R-023`、`PORTAL-R-024`、`PORTAL-R-025`、`PORTAL-R-027`、`PORTAL-R-028`、`PORTAL-R-029`、`PORTAL-R-030`、`PORTAL-R-031`、`PORTAL-R-032`、`PORTAL-R-033`、`PORTAL-R-034`、`PORTAL-R-039`、`PORTAL-R-041` | test-env/scripts/user-portal-prepare-directory.py<br>test-env/playwright/user-portal-e2e.mjs<br>test-env/playwright/fixture-control.mjs<br>test-env/scripts/user-portal-fixture-control.py |
+| `PORTAL-T-003` | e2e | `PORTAL-R-007`、`PORTAL-R-020`、`PORTAL-R-025`、`PORTAL-R-026`、`PORTAL-R-032`、`PORTAL-R-034`、`PORTAL-R-035`、`PORTAL-R-036`、`PORTAL-R-037`、`PORTAL-R-038`、`PORTAL-R-039` | test-env/scripts/user-portal-prepare-directory.py<br>test-env/playwright/user-portal-e2e.mjs<br>test-env/playwright/fixture-control.mjs<br>test-env/scripts/user-portal-fixture-control.py<br>test-env/scripts/user-portal-runtime-fault.py<br>test-env/scripts/user-portal-ldap-reply-proxy.py<br>test-env/scripts/user-portal-audit-fault.py |
+| `PORTAL-T-004` | e2e | `PORTAL-R-002`、`PORTAL-R-003`、`PORTAL-R-030` | test-env/scripts/user-portal-prepare-directory.py<br>test-env/playwright/user-portal-e2e.mjs<br>test-env/playwright/fixture-control.mjs<br>test-env/scripts/user-portal-fixture-control.py |
 | `PORTAL-T-005` | e2e | `PORTAL-R-016` | test-env/scripts/user-portal-prepare-directory.py<br>modules/user_portal/portal/native_test.go |
-| `PORTAL-T-006` | unit | `PORTAL-R-045`、`PORTAL-R-046`、`PORTAL-R-048`、`PORTAL-R-049`、`PORTAL-R-050`、`PORTAL-R-051`、`PORTAL-R-052`、`PORTAL-R-053`、`PORTAL-R-055`、`PORTAL-R-056`、`PORTAL-R-057`、`PORTAL-R-058`、`PORTAL-R-059`、`PORTAL-R-062`、`PORTAL-R-063`、`PORTAL-R-064`、`PORTAL-R-065`、`PORTAL-R-066`、`PORTAL-R-067`、`PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075`、`PORTAL-R-077`、`PORTAL-R-081` | modules/user_portal/portal/administration_test.go<br>modules/user_portal/portal/create_test.go<br>modules/user_portal/tools/test_provision_directory.py<br>test-env/playwright/user-portal-ui.test.mjs |
+| `PORTAL-T-006` | unit | `PORTAL-R-045`、`PORTAL-R-046`、`PORTAL-R-048`、`PORTAL-R-049`、`PORTAL-R-050`、`PORTAL-R-051`、`PORTAL-R-052`、`PORTAL-R-053`、`PORTAL-R-055`、`PORTAL-R-056`、`PORTAL-R-057`、`PORTAL-R-058`、`PORTAL-R-059`、`PORTAL-R-062`、`PORTAL-R-063`、`PORTAL-R-064`、`PORTAL-R-065`、`PORTAL-R-066`、`PORTAL-R-067`、`PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075`、`PORTAL-R-077`、`PORTAL-R-081` | modules/user_portal/portal/administration_test.go<br>modules/user_portal/portal/create_test.go<br>modules/user_portal/portal/create_plain_test.go<br>modules/user_portal/tools/test_provision_directory.py<br>test-env/playwright/user-portal-ui.test.mjs |
 | `PORTAL-T-007` | e2e | `PORTAL-R-042`、`PORTAL-R-077`、`PORTAL-R-044`、`PORTAL-R-045`、`PORTAL-R-046`、`PORTAL-R-047`、`PORTAL-R-048`、`PORTAL-R-049`、`PORTAL-R-050`、`PORTAL-R-051`、`PORTAL-R-052`、`PORTAL-R-053`、`PORTAL-R-054`、`PORTAL-R-055`、`PORTAL-R-056`、`PORTAL-R-057`、`PORTAL-R-058`、`PORTAL-R-059`、`PORTAL-R-060`、`PORTAL-R-062`、`PORTAL-R-063`、`PORTAL-R-064`、`PORTAL-R-065`、`PORTAL-R-066`、`PORTAL-R-067`、`PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075` | test-env/playwright/user-portal-account-management.mjs<br>test-env/scripts/user-portal-account-fixture.py<br>modules/user_portal/portal/account_native_test.go<br>modules/user_portal/tools/provision-directory.py |
 | `PORTAL-T-008` | e2e | `PORTAL-R-055`、`PORTAL-R-057`、`PORTAL-R-068` | modules/user_portal/portal/directory_owner_test.go<br>modules/user_portal/portal/owner_native_test.go<br>test-env/scripts/user-portal-owner-isolated.py<br>test-env/playwright/user-portal-ui.test.mjs |
 | `PORTAL-T-009` | contract | `PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075` | test-env/playwright/user-portal-ui.test.mjs<br>modules/user_portal/portal/administration_test.go |
@@ -27,8 +27,8 @@
 - 级别：`unit`
 - 覆盖需求：`PORTAL-R-002`、`PORTAL-R-003`、`PORTAL-R-004`、`PORTAL-R-005`、`PORTAL-R-007`、`PORTAL-R-012`、`PORTAL-R-016`、`PORTAL-R-018`、`PORTAL-R-025`、`PORTAL-R-035`、`PORTAL-R-037`、`PORTAL-R-038`、`PORTAL-R-039`、`PORTAL-R-032`、`PORTAL-R-034`、`PORTAL-R-041`、`PORTAL-R-080`、`PORTAL-R-082`
 - 需求复核摘要：`sha256:79fc78a28bd813c6dfe9cd6d5d1ece80353008a137a1631b53422eb4826038f0`
-- 实现复核摘要：`sha256:1e3a445a7dcba969fa15e544023a079a3fa04eae4eb0c801b333dccc1e6c7348`
-- Fixture：固定候选；e2e 使用用户确认的测试主机独立 namespace、Docker endpoint、Samba/Casdoor/Traefik 和随机测试账号
+- 实现复核摘要：`sha256:6c613c8b766f2f9587e16b366a8de296d22247a1d26d16cec6ad282637425dfe`
+- Fixture：固定候选；e2e 使用用户确认的测试主机独立 namespace、Docker endpoint、Samba/LLNG/Traefik 和随机测试账号
 - 目标能力：`go`、`https-test-server`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
 - 有效性证明：`counterexample`
@@ -74,9 +74,9 @@ go test ./modules/user_portal/portal ./modules/user_portal/hook ./modules/user_p
 - 级别：`e2e`
 - 覆盖需求：`PORTAL-R-001`、`PORTAL-R-002`、`PORTAL-R-003`、`PORTAL-R-004`、`PORTAL-R-005`、`PORTAL-R-007`、`PORTAL-R-008`、`PORTAL-R-010`、`PORTAL-R-011`、`PORTAL-R-018`、`PORTAL-R-019`、`PORTAL-R-020`、`PORTAL-R-021`、`PORTAL-R-022`、`PORTAL-R-023`、`PORTAL-R-024`、`PORTAL-R-025`、`PORTAL-R-027`、`PORTAL-R-028`、`PORTAL-R-029`、`PORTAL-R-030`、`PORTAL-R-031`、`PORTAL-R-032`、`PORTAL-R-033`、`PORTAL-R-034`、`PORTAL-R-039`、`PORTAL-R-041`
 - 需求复核摘要：`sha256:7c6a615e4a940bceda959a73fad84d98a7853370d9f6799ee933b2a37d079efa`
-- 实现复核摘要：`sha256:2e0c5d05db721e363b60897add96119e8c063646c8e90a9140eca5f0b426ef1c`
-- Fixture：固定候选；e2e 使用用户确认的测试主机独立 namespace、Docker endpoint、Samba/Casdoor/Traefik 和随机测试账号
-- 目标能力：`go`、`oidc`、`ldaps`、`casdoor`、`private-docker`
+- 实现复核摘要：`sha256:211178bfae69dcd65524b8087cdf64f3edb15bb402707e48d24f8139bd9540a3`
+- Fixture：固定候选；e2e 使用用户确认的测试主机独立 namespace、Docker endpoint、Samba/LLNG/Traefik 和随机测试账号
+- 目标能力：`go`、`oidc`、`ldaps`、`llng`、`private-docker`
 - Oracle 来源：`ui`、`api`、`runtime`、`report`
 - 有效性证明：`counterexample`
 - 有效性证据：普通用户、范围外目标、过期认证、错误原密码、弱密码、成员冲突和 IAM 不可达反例
@@ -85,11 +85,11 @@ go test ./modules/user_portal/portal ./modules/user_portal/hook ./modules/user_p
 
 前置条件：
 
-- PORTAL_PROBE_ROOT/PORTAL_TEST_REMOTE_ROOT 指向独立夹具；原生 Go 验收指定 PORTAL_NATIVE_FIXTURE
-- T-002 默认 browser；T-003 设置 PORTAL_TEST_MODE=faults；T-004 设置 boundary
-- 测试数据需预置；依次运行 browser、faults、原生目录、boundary，再核对最终审计；boundary 会重建身份，不得在它之后运行原生目录；凭据仅在 0700/0600 私有输入文件
-- 服务器内部模式设 PORTAL_TEST_LOCAL_FIXTURE=1、DOCKER_HOST 为该 run 的私有 socket，PORTAL_TEST_RESOLVED_IP 为 run.json 的 ip；使用锁定 Playwright 1.62.1 工具容器
-- 近期认证测试窗口默认 60 秒；PORTAL_TEST_RECENT_WINDOW_SECONDS 必须与隔离服务配置相同，生产默认 300 秒
+- 一次性 LLNG 发布栈（测试主机独立 netns 和 Docker endpoint）；在 Samba 内以 user-portal-prepare-directory.py prepare 建立 pud<8 位十六进制> 前缀夹具，并按其锚点导入 user_portal 的 delegation_rules（操作组、目标组、可编辑组）和 protected_users 后重新部署门户
+- 浏览器在 Playwright 1.62.1 工具容器运行：PORTAL_E2E_ROOT=/out，私有输入 /out/private/browser.private.json；宿主侧夹具与故障步骤经 ANAS_TEST_CONTROL_DIR 控制通道调用 user-portal-fixture-control.py / user-portal-runtime-fault.py，其根目录是 run 私有 portal-e2e 目录（run.json 记录容器前缀、socket、工作区和源码）
+- T-002 默认 browser；T-003 设置 PORTAL_TEST_MODE=faults；T-004 设置 boundary；T-005 以 PORTAL_NATIVE_FIXTURE 指向 portal-e2e/private/ldap.json
+- 每轮使用新夹具；依次运行 browser、faults、原生目录、boundary，再核对最终审计；boundary 会重建身份，不得在它之后运行原生目录；凭据仅在 0700/0600 私有输入文件
+- 近期认证窗口取门户配置 recent_window_seconds（发布栈为 30 秒，生产默认 300 秒）
 - 页面以 DOM 和实际 API 结果判定就绪，不能使用网络空闲代替认证结果
 
 执行步骤：
@@ -126,9 +126,9 @@ node test-env/playwright/user-portal-e2e.mjs
 - 级别：`e2e`
 - 覆盖需求：`PORTAL-R-007`、`PORTAL-R-020`、`PORTAL-R-025`、`PORTAL-R-026`、`PORTAL-R-032`、`PORTAL-R-034`、`PORTAL-R-035`、`PORTAL-R-036`、`PORTAL-R-037`、`PORTAL-R-038`、`PORTAL-R-039`
 - 需求复核摘要：`sha256:a34c0af1019dc8e6a77336f03b3e8ad18e3953b8af227a01d6a1e97c1069b5c1`
-- 实现复核摘要：`sha256:3fc7fecda3c5e565e766b80204b6db17addb5bd2c1fa43a00ceb707d2798e4cb`
-- Fixture：固定候选；e2e 使用用户确认的测试主机独立 namespace、Docker endpoint、Samba/Casdoor/Traefik 和随机测试账号
-- 目标能力：`go`、`oidc`、`ldaps`、`casdoor`、`private-docker`
+- 实现复核摘要：`sha256:8c2788c387972b66a480180c141cbcc9c057f2f85eeb6985c4e7f4dda8b98cbe`
+- Fixture：固定候选；e2e 使用用户确认的测试主机独立 namespace、Docker endpoint、Samba/LLNG/Traefik 和随机测试账号
+- 目标能力：`go`、`oidc`、`ldaps`、`llng`、`private-docker`
 - Oracle 来源：`api`、`network`、`filesystem`、`runtime`、`report`
 - 有效性证明：`fault-injection`
 - 有效性证据：修改已经保存后丢失回复、审计文件链接/路径替换、重启未完成意图不得重放或误报；实际审计上下文、差异和失败记录完整且无密码/token
@@ -137,11 +137,11 @@ node test-env/playwright/user-portal-e2e.mjs
 
 前置条件：
 
-- PORTAL_PROBE_ROOT/PORTAL_TEST_REMOTE_ROOT 指向独立夹具；原生 Go 验收指定 PORTAL_NATIVE_FIXTURE
-- T-002 默认 browser；T-003 设置 PORTAL_TEST_MODE=faults；T-004 设置 boundary
-- 测试数据需预置；依次运行 browser、faults、原生目录、boundary，再核对最终审计；boundary 会重建身份，不得在它之后运行原生目录；凭据仅在 0700/0600 私有输入文件
-- 服务器内部模式设 PORTAL_TEST_LOCAL_FIXTURE=1、DOCKER_HOST 为该 run 的私有 socket，PORTAL_TEST_RESOLVED_IP 为 run.json 的 ip；使用锁定 Playwright 1.62.1 工具容器
-- 近期认证测试窗口默认 60 秒；PORTAL_TEST_RECENT_WINDOW_SECONDS 必须与隔离服务配置相同，生产默认 300 秒
+- 一次性 LLNG 发布栈（测试主机独立 netns 和 Docker endpoint）；在 Samba 内以 user-portal-prepare-directory.py prepare 建立 pud<8 位十六进制> 前缀夹具，并按其锚点导入 user_portal 的 delegation_rules（操作组、目标组、可编辑组）和 protected_users 后重新部署门户
+- 浏览器在 Playwright 1.62.1 工具容器运行：PORTAL_E2E_ROOT=/out，私有输入 /out/private/browser.private.json；宿主侧夹具与故障步骤经 ANAS_TEST_CONTROL_DIR 控制通道调用 user-portal-fixture-control.py / user-portal-runtime-fault.py，其根目录是 run 私有 portal-e2e 目录（run.json 记录容器前缀、socket、工作区和源码）
+- T-002 默认 browser；T-003 设置 PORTAL_TEST_MODE=faults；T-004 设置 boundary；T-005 以 PORTAL_NATIVE_FIXTURE 指向 portal-e2e/private/ldap.json
+- 每轮使用新夹具；依次运行 browser、faults、原生目录、boundary，再核对最终审计；boundary 会重建身份，不得在它之后运行原生目录；凭据仅在 0700/0600 私有输入文件
+- 近期认证窗口取门户配置 recent_window_seconds（发布栈为 30 秒，生产默认 300 秒）
 - 页面以 DOM 和实际 API 结果判定就绪，不能使用网络空闲代替认证结果
 
 执行步骤：
@@ -165,14 +165,14 @@ node test-env/playwright/user-portal-e2e.mjs
 
 ```bash
 node test-env/playwright/user-portal-e2e.mjs
-python3 test-env/scripts/user-portal-runtime-fault.py $PORTAL_TEST_REMOTE_ROOT audit-contract
+python3 test-env/scripts/user-portal-runtime-fault.py $PORTAL_E2E_FIXTURE_ROOT audit-contract
 ```
 
 有效性验证入口：
 
 ```bash
 node test-env/playwright/user-portal-e2e.mjs
-python3 test-env/scripts/user-portal-runtime-fault.py $PORTAL_TEST_REMOTE_ROOT audit-contract
+python3 test-env/scripts/user-portal-runtime-fault.py $PORTAL_E2E_FIXTURE_ROOT audit-contract
 ```
 
 ## `PORTAL-T-004` 实际回调、保护和身份复用边界
@@ -180,9 +180,9 @@ python3 test-env/scripts/user-portal-runtime-fault.py $PORTAL_TEST_REMOTE_ROOT a
 - 级别：`e2e`
 - 覆盖需求：`PORTAL-R-002`、`PORTAL-R-003`、`PORTAL-R-030`
 - 需求复核摘要：`sha256:8b486f828f28db2c032c93545e4585a737c6f714c2487dd485886cf1312097b7`
-- 实现复核摘要：`sha256:2e0c5d05db721e363b60897add96119e8c063646c8e90a9140eca5f0b426ef1c`
-- Fixture：固定候选；e2e 使用用户确认的测试主机独立 namespace、Docker endpoint、Samba/Casdoor/Traefik 和随机测试账号
-- 目标能力：`go`、`oidc`、`ldaps`、`casdoor`、`private-docker`
+- 实现复核摘要：`sha256:211178bfae69dcd65524b8087cdf64f3edb15bb402707e48d24f8139bd9540a3`
+- Fixture：固定候选；e2e 使用用户确认的测试主机独立 namespace、Docker endpoint、Samba/LLNG/Traefik 和随机测试账号
+- 目标能力：`go`、`oidc`、`ldaps`、`llng`、`private-docker`
 - Oracle 来源：`api`、`runtime`、`report`
 - 有效性证明：`counterexample`
 - 有效性证据：伪造 callback、受保护人员/组、同名同 DN 新对象不得取得旧会话
@@ -191,11 +191,11 @@ python3 test-env/scripts/user-portal-runtime-fault.py $PORTAL_TEST_REMOTE_ROOT a
 
 前置条件：
 
-- PORTAL_PROBE_ROOT/PORTAL_TEST_REMOTE_ROOT 指向独立夹具；原生 Go 验收指定 PORTAL_NATIVE_FIXTURE
-- T-002 默认 browser；T-003 设置 PORTAL_TEST_MODE=faults；T-004 设置 boundary
-- 测试数据需预置；依次运行 browser、faults、原生目录、boundary，再核对最终审计；boundary 会重建身份，不得在它之后运行原生目录；凭据仅在 0700/0600 私有输入文件
-- 服务器内部模式设 PORTAL_TEST_LOCAL_FIXTURE=1、DOCKER_HOST 为该 run 的私有 socket，PORTAL_TEST_RESOLVED_IP 为 run.json 的 ip；使用锁定 Playwright 1.62.1 工具容器
-- 近期认证测试窗口默认 60 秒；PORTAL_TEST_RECENT_WINDOW_SECONDS 必须与隔离服务配置相同，生产默认 300 秒
+- 一次性 LLNG 发布栈（测试主机独立 netns 和 Docker endpoint）；在 Samba 内以 user-portal-prepare-directory.py prepare 建立 pud<8 位十六进制> 前缀夹具，并按其锚点导入 user_portal 的 delegation_rules（操作组、目标组、可编辑组）和 protected_users 后重新部署门户
+- 浏览器在 Playwright 1.62.1 工具容器运行：PORTAL_E2E_ROOT=/out，私有输入 /out/private/browser.private.json；宿主侧夹具与故障步骤经 ANAS_TEST_CONTROL_DIR 控制通道调用 user-portal-fixture-control.py / user-portal-runtime-fault.py，其根目录是 run 私有 portal-e2e 目录（run.json 记录容器前缀、socket、工作区和源码）
+- T-002 默认 browser；T-003 设置 PORTAL_TEST_MODE=faults；T-004 设置 boundary；T-005 以 PORTAL_NATIVE_FIXTURE 指向 portal-e2e/private/ldap.json
+- 每轮使用新夹具；依次运行 browser、faults、原生目录、boundary，再核对最终审计；boundary 会重建身份，不得在它之后运行原生目录；凭据仅在 0700/0600 私有输入文件
+- 近期认证窗口取门户配置 recent_window_seconds（发布栈为 30 秒，生产默认 300 秒）
 - 页面以 DOM 和实际 API 结果判定就绪，不能使用网络空闲代替认证结果
 
 执行步骤：
@@ -232,9 +232,9 @@ node test-env/playwright/user-portal-e2e.mjs
 - 级别：`e2e`
 - 覆盖需求：`PORTAL-R-016`
 - 需求复核摘要：`sha256:2c9bfd8039bcca34a0e35da476086c926fec464e741a32b6a4478093ffe3434b`
-- 实现复核摘要：`sha256:825cc5c34bea39474e8bbf87c6f4e588e9e1b7b1205b5a6138f44422354e7b22`
-- Fixture：固定候选；e2e 使用用户确认的测试主机独立 namespace、Docker endpoint、Samba/Casdoor/Traefik 和随机测试账号
-- 目标能力：`go`、`oidc`、`ldaps`、`casdoor`、`private-docker`
+- 实现复核摘要：`sha256:c953556b132b129ac36127f84b047573a289a2e3b8081373d21fa2a71555e75f`
+- Fixture：固定候选；e2e 使用用户确认的测试主机独立 namespace、Docker endpoint、Samba/LLNG/Traefik 和随机测试账号
+- 目标能力：`go`、`oidc`、`ldaps`、`llng`、`private-docker`
 - Oracle 来源：`network`、`return-value`、`error-contract`、`report`
 - 有效性证明：`counterexample`
 - 有效性证据：错误 CA/服务器名、明文、范围外对象/属性和共享改密绑定组写入必须拒绝
@@ -243,11 +243,11 @@ node test-env/playwright/user-portal-e2e.mjs
 
 前置条件：
 
-- PORTAL_PROBE_ROOT/PORTAL_TEST_REMOTE_ROOT 指向独立夹具；原生 Go 验收指定 PORTAL_NATIVE_FIXTURE
-- T-002 默认 browser；T-003 设置 PORTAL_TEST_MODE=faults；T-004 设置 boundary
-- 测试数据需预置；依次运行 browser、faults、原生目录、boundary，再核对最终审计；boundary 会重建身份，不得在它之后运行原生目录；凭据仅在 0700/0600 私有输入文件
-- 服务器内部模式设 PORTAL_TEST_LOCAL_FIXTURE=1、DOCKER_HOST 为该 run 的私有 socket，PORTAL_TEST_RESOLVED_IP 为 run.json 的 ip；使用锁定 Playwright 1.62.1 工具容器
-- 近期认证测试窗口默认 60 秒；PORTAL_TEST_RECENT_WINDOW_SECONDS 必须与隔离服务配置相同，生产默认 300 秒
+- 一次性 LLNG 发布栈（测试主机独立 netns 和 Docker endpoint）；在 Samba 内以 user-portal-prepare-directory.py prepare 建立 pud<8 位十六进制> 前缀夹具，并按其锚点导入 user_portal 的 delegation_rules（操作组、目标组、可编辑组）和 protected_users 后重新部署门户
+- 浏览器在 Playwright 1.62.1 工具容器运行：PORTAL_E2E_ROOT=/out，私有输入 /out/private/browser.private.json；宿主侧夹具与故障步骤经 ANAS_TEST_CONTROL_DIR 控制通道调用 user-portal-fixture-control.py / user-portal-runtime-fault.py，其根目录是 run 私有 portal-e2e 目录（run.json 记录容器前缀、socket、工作区和源码）
+- T-002 默认 browser；T-003 设置 PORTAL_TEST_MODE=faults；T-004 设置 boundary；T-005 以 PORTAL_NATIVE_FIXTURE 指向 portal-e2e/private/ldap.json
+- 每轮使用新夹具；依次运行 browser、faults、原生目录、boundary，再核对最终审计；boundary 会重建身份，不得在它之后运行原生目录；凭据仅在 0700/0600 私有输入文件
+- 近期认证窗口取门户配置 recent_window_seconds（发布栈为 30 秒，生产默认 300 秒）
 - 页面以 DOM 和实际 API 结果判定就绪，不能使用网络空闲代替认证结果
 
 执行步骤：
@@ -284,7 +284,7 @@ go test ./modules/user_portal/portal -tags portal_native -run TestNativeDirector
 - 级别：`unit`
 - 覆盖需求：`PORTAL-R-045`、`PORTAL-R-046`、`PORTAL-R-048`、`PORTAL-R-049`、`PORTAL-R-050`、`PORTAL-R-051`、`PORTAL-R-052`、`PORTAL-R-053`、`PORTAL-R-055`、`PORTAL-R-056`、`PORTAL-R-057`、`PORTAL-R-058`、`PORTAL-R-059`、`PORTAL-R-062`、`PORTAL-R-063`、`PORTAL-R-064`、`PORTAL-R-065`、`PORTAL-R-066`、`PORTAL-R-067`、`PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075`、`PORTAL-R-077`、`PORTAL-R-081`
 - 需求复核摘要：`sha256:57066333bf972c91ff1797b9be69b6ab32546f405299661c7a67f6edd9d377f9`
-- 实现复核摘要：`sha256:269d4e646707cd856208f5a57b418709f9b341110cd9baccec6776b409294def`
+- 实现复核摘要：`sha256:879faa29f5117fdd865ebdd39ef4b5dbcc913acee03ecde1d2fdcd1edfc2945f`
 - Fixture：内存目录与 HTTPS 服务、无 Samba 写入的配置守卫和生产静态资源配模拟 API；不使用真实账号
 - 目标能力：`go`、`https-test-server`、`python3`、`playwright-chromium`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
@@ -336,9 +336,9 @@ node test-env/playwright/user-portal-ui.test.mjs
 - 级别：`e2e`
 - 覆盖需求：`PORTAL-R-042`、`PORTAL-R-077`、`PORTAL-R-044`、`PORTAL-R-045`、`PORTAL-R-046`、`PORTAL-R-047`、`PORTAL-R-048`、`PORTAL-R-049`、`PORTAL-R-050`、`PORTAL-R-051`、`PORTAL-R-052`、`PORTAL-R-053`、`PORTAL-R-054`、`PORTAL-R-055`、`PORTAL-R-056`、`PORTAL-R-057`、`PORTAL-R-058`、`PORTAL-R-059`、`PORTAL-R-060`、`PORTAL-R-062`、`PORTAL-R-063`、`PORTAL-R-064`、`PORTAL-R-065`、`PORTAL-R-066`、`PORTAL-R-067`、`PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075`
 - 需求复核摘要：`sha256:58272a367aaedf58a0b2ff9c7d27a3549e380f6ecbb85171b938d52f33a13b39`
-- 实现复核摘要：`sha256:6ac8e144aa317ed88c67926dccaacc06b61df31a397901be14d6bf8e2be93063`
+- 实现复核摘要：`sha256:b50ef04199d44e060ab4f61ceac2c254c8903b649e3a231b530684b4784fddf9`
 - Fixture：本轮固定候选；finance 仅使用带专属标记和稳定标识的测试人员/组，不修改已有人员密码或成员关系
-- 目标能力：`oidc`、`ldaps`、`casdoor`、`private-browser`
+- 目标能力：`oidc`、`ldaps`、`llng`、`private-browser`
 - Oracle 来源：`ui`、`api`、`runtime`、`report`
 - 有效性证明：`counterexample`
 - 有效性证据：普通用户枚举、越界字段、并发覆盖、系统组混入、本人降权、域级凭据及确认旁路
@@ -389,7 +389,7 @@ node test-env/playwright/user-portal-account-management.mjs
 - 级别：`e2e`
 - 覆盖需求：`PORTAL-R-055`、`PORTAL-R-057`、`PORTAL-R-068`
 - 需求复核摘要：`sha256:343b85b4a48ed846aa64633ed4c545a54ac6fedae2b5b8d1cd50742d5d518b03`
-- 实现复核摘要：`sha256:804365fa63bf0ae76ae7fce4a04be7aca49ac0447e5fca25dfeb2ccb0ac959af`
+- 实现复核摘要：`sha256:315300c5b48135d4084f0dcce4b7d89323b97ccdd8ddb21eeb77092a8b9b9a46`
 - Fixture：完全断网的 owner.test 假域，无生产信任或现有目录凭据；使用本轮生产 Go 适配器
 - 目标能力：`go`、`docker`、`openssl`、`python3`、`ldaps`
 - Oracle 来源：`return-value`、`api`、`runtime`、`report`
@@ -447,7 +447,7 @@ go test ./modules/user_portal/portal -run 'TestDomainOwnershipSteps|TestOwnerDes
 - 级别：`contract`
 - 覆盖需求：`PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075`
 - 需求复核摘要：`sha256:bb64be25264c4ab7aaf1a7157482eb6c68898247fe5d89e8104a36985a083bbc`
-- 实现复核摘要：`sha256:b5e9fee8c388942753479575a5e7a88ed4c6ceffa6005e9c095caca681eedb2e`
+- 实现复核摘要：`sha256:62fc3bdc29e76a752b49a39cf921536e95da90c70f6e1a7d126c76edbabe4c8a`
 - Fixture：生产前端加隔离模拟 API 和 Go 目录替身
 - 目标能力：`go`、`playwright`
 - Oracle 来源：`ui`、`api`、`error-contract`
@@ -494,9 +494,9 @@ node test-env/playwright/user-portal-ui.test.mjs
 - 级别：`e2e`
 - 覆盖需求：`PORTAL-R-041`、`PORTAL-R-077`、`PORTAL-R-078`、`PORTAL-R-079`、`PORTAL-R-081`、`PORTAL-R-082`
 - 需求复核摘要：`sha256:a9f8b7de1b9e5d00d99eb544c7689a46fd621e5cbb64b4cd006af990757a1649`
-- 实现复核摘要：`sha256:5c62e82a936ad4352bd26591cecf59234b3acc667afb6c509919cb8e3ce0589b`
+- 实现复核摘要：`sha256:5b283efeaf0e5a86d113945174a76eab8eb72614a380f2dc707b54b3022e20b5`
 - Fixture：finance 已授权测试栈的新前缀人员；独立 Chromium/Chrome 上下文和显式记录的正常域名/SSH 入口；浏览器可为本机或已授权 LN 临时工具容器，服务目标始终是 finance，不使用真实账号或注入认证状态
-- 目标能力：`playwright-chromium`、`casdoor`、`nextcloud`、`immich`、`private-input`
+- 目标能力：`playwright-chromium`、`llng`、`nextcloud`、`immich`、`private-input`
 - Oracle 来源：`ui`、`api`、`runtime`、`report`
 - 有效性证明：`counterexample`
 - 有效性证据：真实网页回调、浏览器 API 状态、旧凭据、页面刷新和并行浏览器；保留失败与未执行场景；登录前 120 秒内仅轮询原生身份就绪，记录每次观测，不重登或放宽退出判据

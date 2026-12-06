@@ -8,9 +8,40 @@ import re
 import subprocess
 import sys
 
+import os
+
 root = pathlib.Path('/home/whl/anas-llng-ready-test-20261023')
 docker = ['docker', '-H', 'unix:///run/anas-llng-test-1023.sock']
 result = {}
+if os.environ.get('ANAS_LLNG_FIXTURE_HOST') and not {'--sessions', '--session-client'} & set(sys.argv):
+    # ANAS-managed disposable stack: the producer is the Samba anchor service writing
+    # <data>/samba_dc/events; the consumer state lives in <data>/llng/dirwatch.
+    host = json.loads(pathlib.Path(os.environ['ANAS_LLNG_FIXTURE_HOST']).read_text())
+    docker = ['docker', '-H', host['docker_host']]
+    data = pathlib.Path(host['data_source'])
+    def running(name):
+        r = subprocess.run(docker + ['inspect', '--format', '{{.State.Running}} {{if .State.Health}}{{.State.Health.Status}}{{end}}',
+                                     host['prefix'] + name], capture_output=True, text=True)
+        return r.stdout.split() if r.returncode == 0 else []
+    seqs = []
+    for path in [data / 'samba_dc/events/events.jsonl.1', data / 'samba_dc/events/events.jsonl']:
+        for line in path.read_bytes().splitlines() if path.exists() else []:
+            try:
+                seqs.append(json.loads(line)['seq'])
+            except ValueError:
+                pass  # an incomplete tail record (partial_journal fault) is not published yet
+    producer = running('samba_dc_anchor')
+    result['producer'] = {'ready': producer[:2] == ['true', 'healthy'], 'last_published_seq': max(seqs, default=0)}
+    for key, path in [('consumer', data / 'llng/dirwatch/health.json'), ('cursor', data / 'llng/dirwatch/cursor.json')]:
+        try:
+            value = json.loads(path.read_text())
+            result[key] = {k: value[k] for k in ['pending', 'cursor', 'reconciled', 'checked', 'limited_clients'] if k in value}
+        except (FileNotFoundError, ValueError):
+            result[key] = {'unavailable': True}
+    result['configured'] = (data / 'llng/conf/.anas-ready').exists()
+    result['consumer']['running'] = running('llng_dirwatch')[:1] == ['true']
+    print(json.dumps(result))
+    sys.exit(0)
 if '--session-client' in sys.argv:
     request = json.load(sys.stdin)
     cookie = request['cookie']

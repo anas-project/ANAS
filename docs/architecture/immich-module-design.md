@@ -63,7 +63,7 @@ Immich 仍会保存应用用户记录；“没有本地账号”在这里表示�
   不把 anchor 用作公开 URL、storage label 或文件路径。
 
 Hook 已注册 anchor `sub` 与受信 `anas_role`，由现有 Admins 判据生成 admin/user。
-Authentik/LLNG 映射已接线；Casdoor 无此受信条件表达时拒绝该请求。Web/移动端和实际 IAM
+Authentik/LLNG 映射已接线。Web/移动端和实际 IAM
 组合仍需验收，不能仅据配置与源码宣称初始化通过。
 [配置来源](https://github.com/immich-app/immich/blob/v3.2.4/server/src/repositories/config.repository.ts)；
 [首个管理员约束](https://github.com/immich-app/immich/blob/v3.2.4/server/src/services/base.service.ts)。

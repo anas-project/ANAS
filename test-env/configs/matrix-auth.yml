@@ -1,5 +1,5 @@
-# The LLNG identity path. Casdoor is exercised by full.yml and the other
-# matrices, so this is where the alternative provider stays covered.
+# The LLNG identity path with its MariaDB driver. full.yml and the other
+# matrices cover LLNG on PostgreSQL.
 modules:
   samba_dc: {}
   mariadb: {}

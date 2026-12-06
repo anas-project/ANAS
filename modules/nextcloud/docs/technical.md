@@ -5,7 +5,7 @@
 本文面向 Module 维护者，记录 `nextcloud` 当前实现、安全边界和验证入口。用户操作见[中文 README](../README.md)。
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `34.0.2-r12` / `anas.module/v1`.
+> 状态：当前实现；对应 `34.0.2-r13` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 ## 依赖的 Module、Capability 与 Contract
@@ -24,8 +24,8 @@
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
 | `anas_imaginary` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mirror-nextcloud-imaginary:2026.07.30-d5e7ffac6e1a` | `nextcloud` | 0 |
-| `anas_nextcloud` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-nextcloud:34.0.2-r12` | `nextcloud, db, traefik` | 3 |
-| `anas_nextcloud-cron` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-nextcloud:34.0.2-r12` | `nextcloud, db` | 2 |
+| `anas_nextcloud` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-nextcloud:34.0.2-r13` | `nextcloud, db, traefik` | 3 |
+| `anas_nextcloud-cron` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-nextcloud:34.0.2-r13` | `nextcloud, db` | 2 |
 | `anas_nextcloud-push` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mirror-nextcloud-notify-push:2026.07.30-7c156254927e` | `nextcloud, db, traefik` | 1 |
 | `anas_nextcloud-redis` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mirror-redis:8.10.0-alpine` | `nextcloud` | 1 |
 | `anas_talk` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mirror-nextcloud-talk:2026.07.30-2b9a7d12d3e6` | `nextcloud, traefik` | 1 |
@@ -121,15 +121,15 @@ Web 与 cron 容器都会在 ANAS 内部 CA 存在时安装它。`user_ldap` 会
 
 **`DIRKEY-R-013` 投影结论：Nextcloud 全新部署采用已确认的例外。** 内部 UID、
 WebDAV/API 技术路径和内部数据目录使用 anchor；它不替代登录名和显示名称。
-Casdoor 隔离验收已证明 UID 与 anchor 相同，改名后同账号、原文件保留；其他 Provider 和
+历史 Casdoor 隔离验收曾证明 UID 与 anchor 相同，改名后同账号、原文件保留（Casdoor 已于 2026-12-06 删除）；LLNG 和
 客户端界面体验仍需回归，不能沿用旧用户名 UID 的历史结果。
 
 ### r11 的 user_oidc 制品
 
 统一 anchor UID 配置不需要额外的 LDAP 身份查询代码。官方 8.11.0 已包含 issuer 校验和
 重复 back-channel logout 的上游修复；制品升级与原样插件实机验收的结果见本轮验收记录。
-新用户登录、改名与目录撤权使用 `server-casdoor-nextcloud-identity-e2e.py` 检查真实会话和文件。
-其他 Provider、设备 token 撤销和完整发布生命周期仍是独立验收项。
+历史上新用户登录、改名与目录撤权由已删除的 `server-casdoor-nextcloud-identity-e2e.py` 检查真实会话和文件。
+LLNG、设备 token 撤销和完整发布生命周期仍是独立验收项。
 
 ## 管理面与 Secret 生命周期
 
@@ -292,4 +292,4 @@ ARM64 镜像通过 PHP 配置禁用跟踪 JIT，保留 OPcache 的字节码缓�
 
 启动配置使用 user_oidc 8.11.0 的 `--clientsecret-env`，命令行只包含变量名。LDAP 绑定密码经 stdin 交给小型 PHP 入口，再使用原生 `ldap:set-config` 的内存输入，保留上游的加密存储与缓存清理；失败只输出固定错误，不回显原生参数。
 
-OIDC 安装任务启用随镜像交付的 `anas_oidc_logout` 小扩展，不改写签名的 user_oidc 文件。它仅接管 ANAS Provider 的原生 SLS：捕获退出参数、先撤销本地 token/session，再读取 discovery；短期 HttpOnly Cookie、匿名服务端会话及 HMAC 绑定一次性 state、client 与 Provider 配置。固定回调验证后消耗 state，再返回受管门户/原首页；IAM 故障显示本地已退出并提供限时重试，重试不保存 ID Token。回调错误、过期、跨浏览器、重放或已有新登录均拒绝，不清理其他会话。恢复管理员及其他 Provider 保持原生流程。
+OIDC 安装任务启用随镜像交付的 `anas_oidc_logout` 小扩展，不改写签名的 user_oidc 文件。它仅接管 ANAS Provider 的原生 SLS：捕获退出参数、先撤销本地 token/session，再读取 discovery；一次性 state、client 与 Provider 配置只保存在 5 分钟有效、HttpOnly、Secure 的 HMAC 签名 `__Host-` Cookie 中，不依赖 Nextcloud 服务端会话（旧页面仍在飞行的请求会覆盖 Redis 中的会话，曾导致正确回调 403）。固定回调验证后清除该 Cookie，再返回受管门户/原首页；IAM 故障显示本地已退出并提供限时重试，重试不保存 ID Token。回调错误、过期、跨浏览器（无 Cookie）、篡改或已有新登录均拒绝，不清理其他会话。接受的剩余风险：有效期内仍持有该 Cookie 的同一浏览器可重放回调，效果只是重复一次本地跳转（用户 2026-12-06 决定，不为此增加共享缓存）。恢复管理员及其他 Provider 保持原生流程。

@@ -1,14 +1,14 @@
-# The widest module set that can run together. Casdoor is the primary IAM;
-# llng is covered by matrix-auth.yml. Only one
-# IAM can be active at a time, so the two providers cannot share a config.
-# Blocked at render: retained NetBird coverage violates DIRKEY-R-013 with
-# both remaining IAM providers. Keep the failure until its consumer is fixed.
+# The widest module set that can run together. LLNG is the only IAM provider;
+# matrix-auth.yml covers its MariaDB driver.
+# Blocked at render: LLNG refuses to register the retained NetBird consumer
+# (LLNG-READY-R-003; formerly DIRKEY-R-013).
+# Keep the failure until its consumer is fixed.
 modules:
   samba_dc: {}
   samba_fs: {}
   postgres: {}
   mariadb: {}
-  casdoor: {}
+  llng: {}
   nextcloud: {}
   collabora: {}
   meshcentral: {}
@@ -25,7 +25,7 @@ modules:
       dns_provider: cloudflare
 identity:
   iam:
-    provider: casdoor
+    provider: llng
 global:
   # Runtime distribution and build-time mirrors are deliberately independent.
   chinese_speedup: true

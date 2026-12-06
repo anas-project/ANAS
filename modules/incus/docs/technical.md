@@ -35,7 +35,7 @@ guest 烘焙使用独立的 `CHINESE_BUILD_SPEEDUP`：发布脚本经 recipe CLI
   `{instance, address, port, label?}`，见下文「HTTP 发布与端口绑定的宿主侧」。
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `7.3.0-r4` / `anas.module/v1`.
+> 状态：当前实现；对应 `7.3.0-r5` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 ## 依赖的 Module、Capability 与 Contract
@@ -52,7 +52,7 @@ guest 烘焙使用独立的 `CHINESE_BUILD_SPEEDUP`：发布脚本经 recipe CLI
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_incus_provision` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-incus-provisioner:7.3.0-r4` | `incus` | 0 |
+| `anas_incus_provision` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-incus-provisioner:7.3.0-r5` | `incus` | 0 |
 <!-- generated:compose-topology:end -->
 
 只有一个 run-only 服务。它没有 `ports`、没有 Traefik label、没有卷、也不挂载宿主 socket——本
@@ -352,6 +352,14 @@ Contract 说的是每实例上限，Incus project 说的是项目总量，`proje
 | `quota.memory_mib` | `limits.memory` | `max_instances × memory_mib` MiB |
 | `quota.disk_gib` | `limits.disk` | 容器档 `max_instances × disk_gib` GiB；VM 档 `max_instances × (disk_gib GiB + 500 MiB)` |
 | `volumes.total_gib` | `limits.disk` | 在上一行之上再加 `total_gib` GiB；同时写 `restricted.devices.disk=managed` 与 `features.storage.volumes=true` |
+| `images`（白名单） | `limits.disk` | 再加本 project 内白名单镜像的 `size` 之和，合计向上取整到 MiB；有余量时整个值以 MiB 写出 |
+
+镜像余量：镜像存在各租约 project 内（`features.images=true`）。Incus 7.0 LTS 的安全回补 `ea088a23a9`
+（GHSA-9pvj-5r2h-r873，进入 7.0.2 后续构建）把 project 内存放的镜像计入 `limits.disk`；不留余量时，导入白名单镜像后
+用满单实例磁盘配额的实例会被 `Reached maximum aggregate value` 拒绝（2026-12-06 nans 实测）。`ensure` 在导入前按已存在镜像
+的大小与镜像供给中缺失镜像的制品分片大小预算，导入和校验后再按 daemon 报告的 `size` 收敛；`inspect` 读取同一组大小核对配额。
+因此消费者在 project 上看到的 `limits.disk` 会比 `max_instances × disk_gib` 大出镜像大小；单实例上限仍是 `disk_gib`。
+例：容器档 1 实例 × 4 GiB、白名单镜像 93 MiB 余 1 字节，写入 `4190MiB`。
 
 声明了 `volumes` 的租约要求 daemon 支持 `restricted.storage-pools.access`（Incus 7.0 LTS 起），否则受管磁盘
 可以落到 daemon 的任意存储池，`ensure` 在写入前失败、`inspect` 不报告就绪。卷在执行宿主的 `INCUS_STORAGE_POOL`

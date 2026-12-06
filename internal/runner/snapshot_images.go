@@ -35,6 +35,10 @@ type snapshotServiceImage struct {
 	Module  string `yaml:"module"`
 	Service string `yaml:"service"`
 	ID      string `yaml:"id"`
+	// Absent marks a service that has no container and whose configured image
+	// was never on this host, such as a disabled optional Adminer. It never
+	// ran for this deployment, so no data depends on its binary; it has no ID.
+	Absent bool `yaml:"absent,omitempty"`
 }
 
 type snapshotImageMetadata struct {
@@ -203,7 +207,14 @@ func prepareSnapshotImageInventory(artifact string, cli compose.CLI, ctx context
 			if id == "" {
 				var output bytes.Buffer
 				if err := snapshotImageDockerCommand(ctx, inventory.environment, &output, "image", "inspect", "--format", "{{.Id}}", ref); err != nil {
-					return nil, fmt.Errorf("capture inactive image for %s.%s: %w", name, inventory.metadata.Services[index].Service, err)
+					// Only a confirmed absence is accepted; any other failure
+					// still refuses an incomplete recovery inventory.
+					var listed bytes.Buffer
+					if listErr := snapshotImageDockerCommand(ctx, inventory.environment, &listed, "image", "ls", "--quiet", "--no-trunc", ref); listErr != nil || strings.TrimSpace(listed.String()) != "" {
+						return nil, fmt.Errorf("capture inactive image for %s.%s: %w", name, inventory.metadata.Services[index].Service, err)
+					}
+					inventory.metadata.Services[index].Absent = true
+					continue
 				}
 				id = strings.TrimSpace(output.String())
 				if !recoveryImageIDPattern.MatchString(id) {
@@ -215,7 +226,7 @@ func prepareSnapshotImageInventory(artifact string, cli compose.CLI, ctx context
 			inventory.metadata.Services[index].ID = id
 		}
 	}
-	if len(inventory.metadata.Services) == 0 {
+	if presentSnapshotImages(inventory.metadata.Services) == 0 {
 		return nil, fmt.Errorf("PostgreSQL recovery requires Compose service images")
 	}
 	return inventory, nil
@@ -243,6 +254,9 @@ func retainSnapshotImageInventory(base string, inventory *snapshotImageInventory
 	workspaceHash := sha256.Sum256([]byte(filepath.Clean(base)))
 	repository := fmt.Sprintf("anas-recovery-%x", workspaceHash[:16])
 	for _, service := range inventory.metadata.Services {
+		if service.Absent {
+			continue
+		}
 		if !recoveryImageIDPattern.MatchString(service.ID) {
 			return fmt.Errorf("invalid retained recovery image ID")
 		}
@@ -304,7 +318,7 @@ func saveSnapshotImages(root, sourceArtifact string, inventory *snapshotImageInv
 	}
 	ids, seen := []string{}, map[string]bool{}
 	for _, service := range inventory.metadata.Services {
-		if !seen[service.ID] {
+		if !service.Absent && !seen[service.ID] {
 			ids = append(ids, service.ID)
 			seen[service.ID] = true
 		}
@@ -376,14 +390,18 @@ func loadSnapshotImageMetadata(root string) (*snapshotImageMetadata, error) {
 	if err := readYAML(snapshotMetaEntry(root, snapshotImagesIndex), &metadata); err != nil {
 		return nil, fmt.Errorf("recovery image metadata is missing or unreadable: %w", err)
 	}
-	if !supportedDeploymentVersion(manifest.APIVersion) || validateDeploymentID(manifest.ID) != nil || metadata.DeploymentID != manifest.ID || len(metadata.Services) == 0 || !recoveryImageIDPattern.MatchString(metadata.ArchiveSHA256) {
+	if !supportedDeploymentVersion(manifest.APIVersion) || validateDeploymentID(manifest.ID) != nil || metadata.DeploymentID != manifest.ID || presentSnapshotImages(metadata.Services) == 0 || !recoveryImageIDPattern.MatchString(metadata.ArchiveSHA256) {
 		return nil, fmt.Errorf("invalid recovery image metadata")
 	}
 	seen := map[string]bool{}
 	for _, image := range metadata.Services {
 		module, exists := manifest.Modules[image.Module]
 		key := image.Module + "." + image.Service
-		if !exists || module.RuntimeType != "compose" || image.Service == "" || seen[key] || !recoveryImageIDPattern.MatchString(image.ID) {
+		validID := recoveryImageIDPattern.MatchString(image.ID)
+		if image.Absent {
+			validID = image.ID == ""
+		}
+		if !exists || module.RuntimeType != "compose" || image.Service == "" || seen[key] || !validID {
 			return nil, fmt.Errorf("invalid recovery service image metadata")
 		}
 		seen[key] = true
@@ -474,7 +492,7 @@ func loadSnapshotImages(root string, options ...snapshotOptions) error {
 	}
 	seen := map[string]bool{}
 	for _, image := range metadata.Services {
-		if seen[image.ID] {
+		if image.Absent || seen[image.ID] {
 			continue
 		}
 		seen[image.ID] = true
@@ -499,7 +517,12 @@ func pinRestoredSnapshotImages(root, targetArtifact string) error {
 		return err
 	}
 	byModule := map[string]map[string]string{}
+	absent := map[string]bool{}
 	for _, image := range metadata.Services {
+		if image.Absent {
+			absent[image.Module+"."+image.Service] = true
+			continue
+		}
 		if byModule[image.Module] == nil {
 			byModule[image.Module] = map[string]string{}
 		}
@@ -542,6 +565,10 @@ func pinRestoredSnapshotImages(root, targetArtifact string) error {
 		}
 		for i := 0; i < len(services.Content); i += 2 {
 			serviceName := services.Content[i].Value
+			if absent[name+"."+serviceName] {
+				// Never started here; keep its configured reference.
+				continue
+			}
 			imageID := byModule[name][serviceName]
 			if imageID == "" {
 				return fmt.Errorf("recovery image inventory is incomplete for a Compose service")
@@ -625,4 +652,14 @@ func verifySnapshotImagesTar(path string) error {
 		return fmt.Errorf("recovery images are missing or corrupt in metadata archive")
 	}
 	return nil
+}
+
+func presentSnapshotImages(services []snapshotServiceImage) int {
+	count := 0
+	for _, service := range services {
+		if !service.Absent {
+			count++
+		}
+	}
+	return count
 }

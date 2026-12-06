@@ -13,7 +13,7 @@ import (
 )
 
 func TestPublicPKCERegistrationAndDefaultPortOrigin(t *testing.T) {
-	r := request{ABI: "anas.module-hook/v1", Phase: "calculate", Env: map[string]string{"ANAS_IAM_BINDING__USER_PORTAL__OIDC_SELF_ACCOUNT_API_SCHEMA": "casdoor-account/v1", "USER_PORTAL_DOMAIN_PREFIX": "portal", "BASE_DOMAIN": "example.net", "TRAEFIK_BASE_PORT": "443", "ANAS_IAM_BINDING__USER_PORTAL__INTERFACE": "oidc", "ANAS_IAM_BINDING__USER_PORTAL__OIDC_ISSUER_URL": "https://iam.example.net"}}
+	r := request{ABI: "anas.module-hook/v1", Phase: "calculate", Env: map[string]string{"ANAS_IAM_BINDING__USER_PORTAL__OIDC_SELF_ACCOUNT_API_SCHEMA": "llng-account/v1", "USER_PORTAL_DOMAIN_PREFIX": "portal", "BASE_DOMAIN": "example.net", "TRAEFIK_BASE_PORT": "443", "ANAS_IAM_BINDING__USER_PORTAL__INTERFACE": "oidc", "ANAS_IAM_BINDING__USER_PORTAL__OIDC_ISSUER_URL": "https://iam.example.net"}}
 	out, err := handle(r)
 	if err != nil {
 		t.Fatal(err)
@@ -36,9 +36,16 @@ func TestPublicPKCERegistrationAndDefaultPortOrigin(t *testing.T) {
 }
 
 func TestLogoutScopeMatchesProvider(t *testing.T) {
-	for schema, want := range map[string]string{"casdoor-account/v1": "false", "llng-account/v1": "true"} {
+	for schema, want := range map[string]string{"llng-account/v1": "true", "other-account/v1": ""} {
 		r := request{Phase: "calculate", Env: map[string]string{"ANAS_IAM_BINDING__USER_PORTAL__OIDC_SELF_ACCOUNT_API_SCHEMA": schema, "USER_PORTAL_DOMAIN_PREFIX": "portal", "BASE_DOMAIN": "example.net", "TRAEFIK_BASE_PORT": "443", "ANAS_IAM_BINDING__USER_PORTAL__INTERFACE": "oidc", "ANAS_IAM_BINDING__USER_PORTAL__OIDC_ISSUER_URL": "https://iam.example.net/"}}
 		out, err := handle(r)
+		if want == "" {
+			// Only the LLNG self-account API is supported; any other schema is refused.
+			if err == nil {
+				t.Fatalf("%s accepted", schema)
+			}
+			continue
+		}
 		if err != nil || out.Env["ANAS_IAM_CLIENT__USER_PORTAL__OIDC_LOGOUT_SESSION_REQUIRED"] != want {
 			t.Fatalf("%s logout scope: %v, %v", schema, out.Env, err)
 		}
@@ -47,7 +54,7 @@ func TestLogoutScopeMatchesProvider(t *testing.T) {
 
 func TestLanguageInheritanceAndUnsupportedFallback(t *testing.T) {
 	for _, tc := range []struct{ selected, inherited, want string }{{"", "zh-CN", "zh-CN"}, {"ru", "zh-CN", "en"}, {"fr-CA", "zh-CN", "fr"}, {"", "zh-Hant-TW", "zh-TW"}, {"zh-CN", "en", "zh-CN"}, {"", "", "en"}} {
-		r := request{Phase: "calculate", Env: map[string]string{"ANAS_IAM_BINDING__USER_PORTAL__OIDC_SELF_ACCOUNT_API_SCHEMA": "casdoor-account/v1", "USER_PORTAL_LANGUAGE": tc.selected, "DEFAULT_LANGUAGE": tc.inherited, "USER_PORTAL_DOMAIN_PREFIX": "portal", "BASE_DOMAIN": "example.net", "TRAEFIK_BASE_PORT": "443", "ANAS_IAM_BINDING__USER_PORTAL__INTERFACE": "oidc", "ANAS_IAM_BINDING__USER_PORTAL__OIDC_ISSUER_URL": "https://iam.example.net"}}
+		r := request{Phase: "calculate", Env: map[string]string{"ANAS_IAM_BINDING__USER_PORTAL__OIDC_SELF_ACCOUNT_API_SCHEMA": "llng-account/v1", "USER_PORTAL_LANGUAGE": tc.selected, "DEFAULT_LANGUAGE": tc.inherited, "USER_PORTAL_DOMAIN_PREFIX": "portal", "BASE_DOMAIN": "example.net", "TRAEFIK_BASE_PORT": "443", "ANAS_IAM_BINDING__USER_PORTAL__INTERFACE": "oidc", "ANAS_IAM_BINDING__USER_PORTAL__OIDC_ISSUER_URL": "https://iam.example.net"}}
 		out, err := handle(r)
 		if err != nil || out.Env["USER_PORTAL_LANGUAGE"] != tc.want {
 			t.Fatal(tc, out.Env["USER_PORTAL_LANGUAGE"], err)
@@ -57,7 +64,7 @@ func TestLanguageInheritanceAndUnsupportedFallback(t *testing.T) {
 
 func TestIssuerRetainsExactTrailingSlash(t *testing.T) {
 	const issuer = "https://iam.example.net/"
-	r := request{Phase: "calculate", Env: map[string]string{"ANAS_IAM_BINDING__USER_PORTAL__OIDC_SELF_ACCOUNT_API_SCHEMA": "casdoor-account/v1", "USER_PORTAL_DOMAIN_PREFIX": "portal", "BASE_DOMAIN": "example.net", "TRAEFIK_BASE_PORT": "443", "ANAS_IAM_BINDING__USER_PORTAL__INTERFACE": "oidc", "ANAS_IAM_BINDING__USER_PORTAL__OIDC_ISSUER_URL": issuer}}
+	r := request{Phase: "calculate", Env: map[string]string{"ANAS_IAM_BINDING__USER_PORTAL__OIDC_SELF_ACCOUNT_API_SCHEMA": "llng-account/v1", "USER_PORTAL_DOMAIN_PREFIX": "portal", "BASE_DOMAIN": "example.net", "TRAEFIK_BASE_PORT": "443", "ANAS_IAM_BINDING__USER_PORTAL__INTERFACE": "oidc", "ANAS_IAM_BINDING__USER_PORTAL__OIDC_ISSUER_URL": issuer}}
 	out, err := handle(r)
 	if err != nil || out.Env["USER_PORTAL_ISSUER"] != issuer {
 		t.Fatalf("issuer identity changed: %q, %v", out.Env["USER_PORTAL_ISSUER"], err)
@@ -85,7 +92,7 @@ func TestRenderLogoutRuleUsesFrozenCatalogIncludingHiddenApplications(t *testing
 	if err := os.WriteFile(path, data, 0600); err != nil {
 		t.Fatal(err)
 	}
-	r := request{Phase: "render_env", Env: map[string]string{"ANAS_IAM_BINDING__USER_PORTAL__OIDC_SELF_ACCOUNT_API_SCHEMA": "casdoor-account/v1", "USER_PORTAL_DOMAIN_PREFIX": "portal", "BASE_DOMAIN": "example.test", "TRAEFIK_BASE_PORT": "9000", "ANAS_IAM_BINDING__USER_PORTAL__INTERFACE": "oidc", "ANAS_IAM_BINDING__USER_PORTAL__OIDC_ISSUER_URL": "https://iam.example.test:9000", "ANAS_APP_CATALOG_FILE": path}}
+	r := request{Phase: "render_env", Env: map[string]string{"ANAS_IAM_BINDING__USER_PORTAL__OIDC_SELF_ACCOUNT_API_SCHEMA": "llng-account/v1", "USER_PORTAL_DOMAIN_PREFIX": "portal", "BASE_DOMAIN": "example.test", "TRAEFIK_BASE_PORT": "9000", "ANAS_IAM_BINDING__USER_PORTAL__INTERFACE": "oidc", "ANAS_IAM_BINDING__USER_PORTAL__OIDC_ISSUER_URL": "https://iam.example.test:9000", "ANAS_APP_CATALOG_FILE": path}}
 	out, err := handle(r)
 	if err != nil {
 		t.Fatal(err)

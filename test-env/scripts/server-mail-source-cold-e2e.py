@@ -117,7 +117,7 @@ def main():
         base = run.scope/'formal-r1'
         target = module.canonical(base/'restore-r100'/'workspace')
         backups = module.canonical(base/'r100-cold-backups')
-        target_prefix = ('mfrc' if run.cfg['provider'] == 'casdoor' else 'mfrl')+args.expected_vm_id[-12:-6]+'_'
+        target_prefix = 'mfrl'+args.expected_vm_id[-12:-6]+'_'
         require(target != run.workspace and not target.is_relative_to(run.workspace)
                 and not run.workspace.is_relative_to(target), 'source and target workspaces overlap')
 

@@ -1779,6 +1779,8 @@ Provider 已增加归属、精确作用域和写后读回校验，测试 fake �
 ### 7.4 磁盘配额的存储前提
 
 Project 的 `limits.disk` 是声明总量上限，不能单凭该键存在断言 guest 根磁盘已经受限。
+Incus 7.0.2 起 project 内存放的镜像也计入 `limits.disk`（GHSA-9pvj-5r2h-r873），Provider 因此在该值上再加白名单镜像
+大小之和作为余量，消费者看到的总量随之变大，单实例上限不变；算法见 `modules/incus/docs/technical.md` 的配额映射。
 2026-09-11 在隔离的发行版 Incus 6.0.5 daemon 上，dir 驱动因底层缺少 project quota 警告并跳过
 限额，旧 Provider 仍报告 quota_enforced=true。源码基线 v7.3.0 的 dir 路径也包含相同跳过行为。
 [上游 dir 文档](https://linuxcontainers.org/incus/docs/main/reference/storage_dir/#quotas)要求底层

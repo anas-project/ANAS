@@ -18,7 +18,7 @@ The physical host is only read (Docker inventory, services, nft and routes)
 before and after, and the two snapshots must match.
 """
 from pathlib import Path
-import hashlib, json, os, re, secrets, shlex, socket, stat, subprocess, sys, time
+import grp, hashlib, json, os, re, secrets, shlex, socket, stat, subprocess, sys, time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from incus_vm_cleanup import finalize_vm, require_no_loopback_listeners
@@ -29,7 +29,13 @@ INPUTS = ('server-incus-lifecycle-e2e.py', 'server-incus-network-e2e.py', 'provi
           'test2json', 'vm-incus.tar.xz', 'vm-disk.qcow2', 'ct-incus.tar.xz', 'ct-root.tar.xz', 'install-common.sh')
 STAGES = ('container', 'volumes', 'vm', 'network')
 VM_FILES = ('lab.qcow2', 'guest-key', 'guest-key.pub', 'known_hosts', 'seed.iso', 'meta-data', 'network-config', 'user-data')
-QEMU_UID, QEMU_GID = 1000, 108
+# QEMU runs as the lab host's first user with only the host's own kvm group;
+# the group id differs between hosts (108 on ln, 992 on nans).
+QEMU_UID = 1000
+
+
+def qemu_gid():
+    return grp.getgrnam('kvm').gr_gid
 GUEST_INPUTS = '/opt/anas-lifecycle-inputs'
 
 
@@ -145,7 +151,7 @@ def prepare(name, base, base_sha, port, install):
                         str(vm/'user-data'), str(vm/'meta-data'), str(vm/'network-config')], stdout=out, stderr=subprocess.STDOUT, check=True)
     subprocess.run(['qemu-img', 'create', '-q', '-f', 'qcow2', '-F', 'qcow2', '-b', str(base), str(vm/'lab.qcow2'), '56G'], check=True)
     lab = {'base': str(base), 'base_sha256': base_sha, 'instance_id': identity, 'port': port, 'cpus': 3, 'memory_mib': 3584,
-           'root': str(root), 'qemu_uid': QEMU_UID, 'qemu_gid': QEMU_GID}
+           'root': str(root), 'qemu_uid': QEMU_UID, 'qemu_gid': qemu_gid()}
     (root/'lab.json').write_text(json.dumps(lab, sort_keys=True) + '\n')
     (root/'guest-ssh').write_text('#!/bin/bash\nset -euo pipefail\nroot=' + str(root) + '\nexec ssh -i "$root/vm/guest-key" '
                                   '-o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new '
@@ -183,8 +189,10 @@ def run(name, generation):
     for item, digest in manifest['artifacts'].items():
         if sha256(src/item) != digest:
             raise SystemExit('input changed after preparation: ' + item)
-    if subprocess.run(['pgrep', '-x', 'qemu-system-x86'], stdout=subprocess.DEVNULL).returncode == 0:
-        raise SystemExit('another QEMU is running; one lab VM at a time')
+    # One lifecycle lab VM at a time. A shared test host may run other
+    # sessions' VMs; the RAM admission below is what keeps them apart.
+    if subprocess.run(['pgrep', '-f', '--', '-name anas-incus-lifecycle-'], stdout=subprocess.DEVNULL).returncode == 0:
+        raise SystemExit('another lifecycle lab VM is running; one lab VM at a time')
     os.umask(0o077)
     memory = require_memory_budget(lab['memory_mib'])
     (reports/'memory-admission.json').write_text(json.dumps(memory, sort_keys=True) + '\n')
@@ -192,7 +200,7 @@ def run(name, generation):
     with socket.socket() as probe:
         probe.bind(('127.0.0.1', lab['port']))
     argv = ['timeout', '--signal=TERM', '--kill-after=15s', '7200', 'sudo', '-n', '/usr/bin/setpriv',
-            '--reuid=%d' % QEMU_UID, '--regid=%d' % QEMU_GID,
+            '--reuid=%d' % QEMU_UID, '--regid=%d' % lab['qemu_gid'],
             '--clear-groups', '--bounding-set=-all', '--inh-caps=-all', '--ambient-caps=-all', '--no-new-privs',
             '/usr/bin/qemu-system-x86_64', '-name', lab['instance_id'], '-machine', 'q35,accel=kvm', '-cpu', 'host',
             '-smp', str(lab['cpus']), '-m', str(lab['memory_mib']),

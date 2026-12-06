@@ -1,10 +1,11 @@
 # Directory event journal
 
-> Current scope (2026-10-10): Authentik has been removed. Casdoor is primary and LLNG remains available. Authentik comparisons, commands and acceptance records below describe historical baselines; removed commands are not executable and do not demonstrate Casdoor acceptance.
+> Current scope (2026-12-06): the user decided to delete the Casdoor and Authelia modules; LLNG is the only IAM provider. Authentik was removed on 2026-10-10. Authentik and Casdoor descriptions, commands and acceptance records below describe historical baselines; those modules and commands no longer exist.
 
 
 > Status: **partially implemented**. The Samba audit follower plus the
-> `AUTHENTIK_DIRWATCH_*` and `CASDOOR_DIRWATCH_*` subscribers are implemented.
+> LLNG `LLNG_DIRWATCH_*` subscriber are implemented (the earlier
+> `AUTHENTIK_DIRWATCH_*` and `CASDOOR_DIRWATCH_*` subscribers were deleted with their modules).
 > The product contract now requires every IAM provider and every direct LDAP/LDAPS
 > consumer to subscribe; the remaining consumers and full retention-gap acceptance
 > are tracked in the directory-event-subscription plan.
@@ -171,6 +172,9 @@ Samba's dsdb audit records only writes performed on the local DC. A second
 domain controller needs its own producer.
 
 ## Casdoor session revocation proposal
+
+> Historical: the Casdoor module was deleted on 2026-12-06. LLNG implements the resulting
+> [IAM logout and revocation contract](/architecture/iam-logout-revocation).
 
 **Status: OIDC implementation integrated in Casdoor r10; deployment acceptance in progress.** This section refines the Casdoor part of
 `DIRSYNC-R-013` and reliable recovery in `DIRSYNC-R-008`–`R-010`. It extends the

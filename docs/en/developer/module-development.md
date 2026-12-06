@@ -250,7 +250,7 @@ in the repository under `dev-docs/`; this section summarises the Module-author s
 
 A Module reads only its own `ANAS_IAM_BINDING__<APP>__*` values and publishes
 its own `ANAS_IAM_CLIENT__<APP>__*` request from the `calculate` Hook. It must
-not branch on a Provider name or generate LLNG-, Casdoor-, or other
+not branch on a Provider name or generate LLNG- or other
 Provider-private settings.
 
 An OIDC Module that accepts IAM-initiated logout publishes:
@@ -286,9 +286,7 @@ credentials. Each fixed Provider combination requires its own verification.
 Consumers needing directory groups for application permissions beyond admission may publish
 `ANAS_IAM_CLIENT__<APP>__CLAIM_GROUPS` as a JSON array of group names. Providers project trusted directory
 membership without adding those groups to `ALLOW_GROUPS`, creating directory groups, or trusting editable user
-attributes. Forgejo requests its team-mapping and administrator groups this way. Casdoor includes them in its
-existing group/role projection and change checks; its IDs and watcher list reject comma, slash, and control
-characters in names. LLNG already returns actual directory groups and needs no extra membership copy.
+attributes. Forgejo requests its team-mapping and administrator groups this way. LLNG already returns actual directory groups and needs no extra membership copy.
 
 OIDC consumers that distinguish directory admission loss from ordinary logout may request
 `ANAS_IAM_CLIENT__<APP>__OIDC_CAEP_EVENTS=session-revoked` in the existing generic registration.
@@ -298,9 +296,9 @@ The Provider publishes its supported set in `ANAS_IAM_BINDING__<APP>__OIDC_CAEP_
 calculate. Runner validates the intersection, backchannel URI, and subject-wide semantics
 (`OIDC_LOGOUT_SESSION_REQUIRED=false`); unknown values, wrong protocols, and unsupported Providers fail.
 Notifications identify the subject by `sub`, so a Consumer that requests CAEP must declare
-`sub:<SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE>:1` in `ATTRIBUTES`; Casdoor refuses to render without it. This
+`sub:<SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE>:1` in `ATTRIBUTES`; LLNG refuses to render without it. This
 is an ANAS registration convention, not a clause of the CAEP specification.
-The pinned Casdoor/Immich implementation adds the [CAEP session-revoked](https://openid.net/specs/openid-caep-1_0.html)
+The pinned LLNG/Immich implementation adds the [CAEP session-revoked](https://openid.net/specs/openid-caep-1_0.html)
 event member to existing signed backchannel delivery; ordinary logout omits it. This does not declare
 a complete SSF/CAEP deployment. Applications use the original event time and verified identity to
 target old credentials; durable retries must preserve credentials issued after admission is restored.
@@ -423,9 +421,8 @@ sensitive reads, real apply, successful rotation, verification rollback, and
 the direct entry point. Stable support requires a real-container test proving
 the old password fails and the new password succeeds.
 
-Current status is explicit: Casdoor declares the fixed `admin_casdoor`
-`break_glass` account, and Traefik declares an ANAS-default `primary` account;
-both have application apply/rotate handlers. MeshCentral now enforces OIDC-only
+Current status is explicit: Traefik declares an ANAS-default `primary` account
+with application apply/rotate handlers. MeshCentral now enforces OIDC-only
 and rejects local and LDAP passwords in its central authenticator, so it has no
 same-domain `break_glass` bypass. LAM's main login accepts enabled Samba `Admins`
 group members using their own directory credentials; its module password only
@@ -619,7 +616,7 @@ Compose consumers declare `identity.group_catalog: true` and mount `${ANAS_IDENT
 
 ### Required icons for new modules
 
-Every module with a human web entry or IAM sign-in application must keep a dedicated PNG of at least 512×512 in `assets/` and declare it through `applications[].icons.source`. Generic placeholders are not acceptable. Prefer official high-resolution PNG/vector artwork; redraw from the original mark only when needed. Keep originals, attribution, checksums and `icon-source.json`, identifying generated artwork. Runner produces rounded PNGs at 16/32/48/64/128/256/512 while retaining original sources. Casdoor uses 512px to avoid enlarging low-resolution images.
+Every module with a human web entry or IAM sign-in application must keep a dedicated PNG of at least 512×512 in `assets/` and declare it through `applications[].icons.source`. Generic placeholders are not acceptable. Prefer official high-resolution PNG/vector artwork; redraw from the original mark only when needed. Keep originals, attribution, checksums and `icon-source.json`, identifying generated artwork. Runner produces rounded PNGs at 16/32/48/64/128/256/512 while retaining original sources. The IAM sign-in portal uses 512px to avoid enlarging low-resolution images.
 
 An IAM client without a catalog card still declares hidden branding (see `user_portal`: `hidden: true`, `access.mode: iam`, `visibility.mode: authenticated`). This enriches its native login logo without a visible self-link. Overrides cannot expose an ungated IAM brand. Gated applications retain access filtering. Only backends without human entry points use `applications_not_published` with a reason.
 Update both built-in themes and attribution for a new entry, run `node scripts/application-themes.mjs --render` / `--check`, and verify native IAM application, sign-in and reauthentication logos. See the [theme guide](/en/guide/application-themes).

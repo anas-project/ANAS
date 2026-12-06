@@ -10,7 +10,7 @@ abi:
 title: PostgreSQL
 description: PostgreSQL database service with optional Adminer UI.
 category: database
-status: developing
+status: release
 applications:
   - name: postgres-adminer
     display_name:

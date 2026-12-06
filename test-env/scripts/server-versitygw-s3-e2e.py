@@ -16,6 +16,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
 
 spec = importlib.util.spec_from_file_location("workspace_helpers", pathlib.Path(__file__).with_name("immich-workspace-e2e.py"))
 helpers = importlib.util.module_from_spec(spec)
@@ -124,6 +125,26 @@ class Suite:
         self.report["images"] = json.loads(helpers.command(["docker", "inspect", self.prefix + "versitygw", "--format", "{{json .Image}}"] ))
         assert self.report["images"] == self.args.image_id, "runtime candidate image changed"
 
+    def wait_ready(self, label):
+        """apply/restart/start return once containers are started, not when
+        Traefik routes to a healthy gateway. Wait for both before any client
+        request so a startup window is never read as an S3 result."""
+        self.phase = label + "-readiness"
+        host = self.input["Endpoint"].split("://", 1)[1].split("/", 1)[0]
+        name, port = host.rsplit(":", 1)
+        deadline = time.monotonic() + 180
+        while time.monotonic() < deadline:
+            health = subprocess.run(["docker", "inspect", self.prefix + "versitygw", "--format", "{{.State.Health.Status}}"], capture_output=True, timeout=30)
+            if health.stdout.decode().strip() == "healthy":
+                probe = subprocess.run(["curl", "-sS", "-o", "/dev/null", "-w", "%{http_code}", "--cacert", self.input["CAFile"], "--max-time", "10",
+                                        "--resolve", name + ":" + port + ":" + self.args.host_ip, "https://" + host + "/"], capture_output=True, timeout=30)
+                # Anonymous S3 access is refused by the gateway itself (403);
+                # 404 is Traefik without a route yet.
+                if probe.stdout.decode() == "403":
+                    return
+            time.sleep(2)
+        raise RuntimeError("gateway did not become healthy and routed: " + label)
+
     def sdk(self, label, mode, first=None):
         self.phase = label
         request = dict(self.input, Mode=mode)
@@ -213,6 +234,7 @@ config:
     def verify(self):
         fixture = self.fixture
         self.load()
+        self.wait_ready("deployed")
         original = dict(self.input["First"])
         self.sdk("s3-protocol-and-two-resource-isolation", "exercise")
         self.provider("ensure-idempotent", original, "ensure")
@@ -225,12 +247,15 @@ config:
         self.cli("repeat-apply", "apply", "-w", self.workspace, "--module-root", fixture, "--update-lock", "-y")
         self.load()
         assert self.input["First"] == original
+        self.wait_ready("repeat-apply")
         self.cli("restart", "restart", "-w", self.workspace)
+        self.wait_ready("restart")
         self.sdk("restart-persistence", "verify")
         self.verify_recovery()
 
     def verify_recovery(self):
         original = dict(self.input["First"])
+        self.wait_ready("pre-recovery")
         self.sdk("pre-recovery-resource-state", "verify")
         self.backups.mkdir(mode=0o700)
         hashes = {str(path.relative_to(self.workspace)): helpers.digest(path) for path in (self.workspace / "config.yml", self.workspace / ".anas/secrets.yml")}
@@ -251,6 +276,7 @@ config:
             self.cli("restored-start", "start", "-w", self.workspace)
         self.load()
         assert self.input["First"] == original
+        self.wait_ready("restored")
         self.sdk("empty-workspace-resource-object-and-iam-restore", "verify")
         self.report.update(status="passed", backup_id=created["backup_id"])
 

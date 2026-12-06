@@ -221,33 +221,31 @@ a placeholder contract that has not been migrated.
 | Name | Category | Status | Description |
 | --- | --- | --- | --- |
 | [`ai_agent`](/en/reference/modules/ai_agent/) | `app` | `developing` | Runs AI agents inside Forgejo issues, freezes approved documents as the execution basis, and drives isolated work instances through the compute contract. |
-| [`authelia`](/en/reference/modules/authelia/) | `identity` | `developing` | OpenID Connect provider backed by Samba AD. |
 | [`bookkeeping`](/en/reference/modules/bookkeeping/) | `app` | `developing` | Personal bookkeeping with OIDC, PostgreSQL originals and signed Mail subscriptions. |
-| [`casdoor`](/en/reference/modules/casdoor/) | `identity` | `developing` | IAM provider serving OIDC and SAML with Samba AD-backed sign-in. |
 | [`collabora`](/en/reference/modules/collabora/) | `app` | `release` | Online document editing backend for Nextcloud. |
 | [`ddns_go`](/en/reference/modules/ddns_go/) | `network` | `release` | Dynamic DNS updater with first-class IPv6 and Chinese DNS vendor coverage. |
 | [`ddns_updater`](/en/reference/modules/ddns_updater/) | `network` | `release` | Dynamic DNS updater for the base domain and wildcard host. |
 | [`eturnal`](/en/reference/modules/eturnal/) | `communication` | `release` | TURN service used by realtime communication modules. |
-| [`forgejo`](/en/reference/modules/forgejo/) | `app` | `developing` | Self-hosted Git collaboration with HTTP/SSH access, Git LFS, packages, and OIDC authentication. |
+| [`forgejo`](/en/reference/modules/forgejo/) | `app` | `release` | Self-hosted Git collaboration with HTTP/SSH access, Git LFS, packages, and OIDC authentication. |
 | [`freeradius`](/en/reference/modules/freeradius/) | `network` | `developing` | RADIUS server module scaffold. |
 | [`gopeed`](/en/reference/modules/gopeed/) | `app` | `developing` | Gopeed candidate with ANAS OIDC and on-demand per-user containers. Engines start only after host-verified limit, network and space checks; formal release acceptance is pending. |
-| [`immich`](/en/reference/modules/immich/) | `app` | `developing` | Photo and video upload, mobile backup, albums, and search with OIDC-only accounts. |
-| [`incus`](/en/reference/modules/incus/) | `compute` | `developing` | Provisions restricted Incus projects, quotas and per-consumer certificates for the compute contract. |
+| [`immich`](/en/reference/modules/immich/) | `app` | `release` | Photo and video upload, mobile backup, albums, and search with OIDC-only accounts. |
+| [`incus`](/en/reference/modules/incus/) | `compute` | `release` | Provisions restricted Incus projects, quotas and per-consumer certificates for the compute contract. |
 | [`lam`](/en/reference/modules/lam/) | `identity` | `release` | Web UI for LDAP account administration. |
 | [`lego`](/en/reference/modules/lego/) | `certificate` | `release` | Issues and stores wildcard certificates used by Traefik and domain services. |
-| [`llng`](/en/reference/modules/llng/) | `identity` | `developing` | SSO portal, SAML/OIDC identity provider, and app launcher. |
+| [`llng`](/en/reference/modules/llng/) | `identity` | `release` | SSO portal, SAML/OIDC identity provider, and app launcher. |
 | [`mail`](/en/reference/modules/mail/) | `app` | `developing` | Mail management with directory-owned addresses, DMS and Roundcube; phase-one integration remains under validation. |
 | [`mariadb`](/en/reference/modules/mariadb/) | `database` | `release` | MariaDB database service with optional Adminer UI. |
 | [`meshcentral`](/en/reference/modules/meshcentral/) | `app` | `release` | Remote device management with OIDC-only authentication and LDAP directory synchronization. |
 | [`netbird`](/en/reference/modules/netbird/) | `network` | `developing` | Incomplete WireGuard overlay network scaffold; excluded from recommended deployments. |
-| [`nextcloud`](/en/reference/modules/nextcloud/) | `app` | `developing` | File sync, sharing, office integration, memories, and Talk. |
+| [`nextcloud`](/en/reference/modules/nextcloud/) | `app` | `release` | File sync, sharing, office integration, memories, and Talk. |
 | [`oauth2_proxy`](/en/reference/modules/oauth2_proxy/) | `identity` | `release` | Authenticated gate in front of services that have no login of their own. |
-| [`postgres`](/en/reference/modules/postgres/) | `database` | `developing` | PostgreSQL database service with optional Adminer UI. |
+| [`postgres`](/en/reference/modules/postgres/) | `database` | `release` | PostgreSQL database service with optional Adminer UI. |
 | [`samba_dc`](/en/reference/modules/samba_dc/) | `identity` | `release` | Active Directory compatible domain controller, LDAP source, and BIND9-DLZ DNS server. |
 | [`samba_fs`](/en/reference/modules/samba_fs/) | `storage` | `release` | File sharing service joined to the Samba domain. |
 | [`traefik`](/en/reference/modules/traefik/) | `network` | `release` | HTTPS reverse proxy and dashboard for all web-facing services. |
-| [`user_portal`](/en/reference/modules/user_portal/) | `identity` | `developing` | Authorized applications, personal accounts and delegated directory administration. |
-| [`versitygw`](/en/reference/modules/versitygw/) | `storage` | `developing` | S3-compatible API backed by a dedicated POSIX directory. |
+| [`user_portal`](/en/reference/modules/user_portal/) | `identity` | `release` | Authorized applications, personal accounts and delegated directory administration. |
+| [`versitygw`](/en/reference/modules/versitygw/) | `storage` | `release` | S3-compatible API backed by a dedicated POSIX directory. |
 | [`vikunja`](/en/reference/modules/vikunja/) | `app` | `developing` | Task and project management with OIDC-only authentication, multiple views, API, webhooks, and CalDAV. |
 <!-- generated:builtin-module-inventory:end -->
 

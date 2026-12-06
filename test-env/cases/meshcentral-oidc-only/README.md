@@ -20,8 +20,8 @@
 - 级别：`unit`
 - 覆盖需求：`MCO-R-001`、`MCO-R-005`
 - 需求复核摘要：`sha256:07df139e12a9f44b5bce801538a3a15f6be83e388a5fc248ac4d3cf36f24b0e5`
-- 实现复核摘要：`sha256:be956dcffe17122e30d50a1f228b7c5c1cdf8b0f232d70a304d7880e850e2efe`
-- Fixture：固定 MeshCentral 上游登录处理器片段与仓库双 Provider YAML fixture
+- 实现复核摘要：`sha256:85c2706d8274919a5598a7708ae5c665d91d31965c0bfb9e208d723fcf328d0c`
+- Fixture：固定 MeshCentral 上游登录处理器片段与仓库 LLNG YAML fixture
 - 目标能力：`node`、`go`、`module-manifest`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
 - 有效性证明：`counterexample`
@@ -36,12 +36,12 @@
 执行步骤：
 
 - 对固定上游片段应用 OIDC-only 补丁并注入锚点变化和重复应用
-- 加载 Casdoor 与 LLNG fixture 并执行配置导入所有权校验
+- 加载 LLNG fixture 并执行配置导入所有权校验
 
 可观察断言：
 
 - 密码认证器和 HTTP handler 同时被阻断，未知锚点与重复补丁失败
-- 双 Provider fixture 不包含 Runner-owned 原始网络输入并可被当前 Module registry 导入
+- LLNG fixture 不包含 Runner-owned 原始网络输入并可被当前 Module registry 导入
 
 反例与故障路径：
 

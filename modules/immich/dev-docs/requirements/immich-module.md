@@ -28,9 +28,9 @@ updated: 2026-11-02
 
 本矩阵是验收规范来源；验证证据和完成状态在配套计划维护。
 
-当前 finance 接入目标保留 Casdoor。固定 Casdoor `3.143.0-r11` 的可选受信角色映射与策略撤权
-须独立验证 IMMI-R-001—R-005、R-008—R-010，不能复用 Authentik 通过结果推断 Casdoor 通过。
-这两个能力使用现有 IAM 声明，普通 OIDC Consumer 不必请求；不增加 Immich 专属 Casdoor 配置。
+2026-12-06 用户决定删除 Casdoor 与 Authelia Module，当前 IAM 为 LLNG。LLNG 的可选受信角色映射与策略撤权
+须独立验证 IMMI-R-001—R-005、R-008—R-010，不能复用 Authentik 或 Casdoor 的历史通过结果推断 LLNG 通过。
+这两个能力使用现有 IAM 声明，普通 OIDC Consumer 不必请求；不增加 Immich 专属 Provider 配置。
 用户于 2026-11-02 明确确认：本轮先验收手机以外的全部既定测试，通过即可发布。真实手机客户端上传、后台备份及移动会话退出/撤权后置，不作为本轮 release 条件；不声明移动端已验收。其他身份、安全、媒体、目录撤权、恢复及发布门禁保持不变。
 
 | ID | 要求 | 验证方式 |

@@ -195,7 +195,7 @@ func registerIAMClient(e map[string]string, secrets *secretStore) error {
 	attributes := "cn:cn:1,sAMAccountName:sAMAccountName:1,preferred_username:sAMAccountName:1,email:email:1,groups:groups:1"
 	// Revocation notices name the subject by its directory anchor, and the gate
 	// matches them against the ID token's sub. Declare that dependency: an IAM
-	// that offers CAEP (Casdoor) refuses the registration unless the consumer
+	// that offers CAEP may refuse the registration unless the consumer
 	// explicitly requests the anchor as sub.
 	if anchor := strings.TrimSpace(e["SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE"]); anchor != "" {
 		attributes = "sub:" + anchor + ":1," + attributes

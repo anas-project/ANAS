@@ -2,10 +2,12 @@
 doc_type: plan
 status: implementing
 created: 2026-09-03
-updated: 2026-12-02
+updated: 2026-12-06
 ---
 
 # 版本升级 E2E 测试实施计划
+
+> 2026-12-06 用户决定删除 Casdoor 与 Authelia Module，LLNG 是唯一 IAM Provider。下文 Casdoor 相关待办不再执行，其历史证据保留但不计入 LLNG 验收；Casdoor 专属判据的处理以配对需求为准，未标记为通过。
 
 验收依据是[版本升级 E2E 测试要求](../requirements/upgrade-testing.md)。当前已建立统一 catalog、精确
 基线校验和 Core 真实旧版升级 E2E；服务器 Module runner 与数据探针已经落地，尚需在隔离测试服务器
@@ -152,7 +154,7 @@ workspace；Docker client 配置构建代理时，还会拒绝未用 `noProxy` �
 | R-014 | `server-module-upgrade-e2e.sh` | `image-release/46-2 → worktree`，四组隔离 Docker suite | — | 待执行 |
 | R-016 | `server-upgrade-seed-markers.sh` + verify | 旧端持久标记、升级/往返逐阶段核对 | — | 待执行 |
 | R-017 | app/authentik upgrade probes | `modules-authentik20` 补修 root-only blueprint staging；run23/fresh run24 识别代理 403，probe 强制直连并验证 OAuth2 provider、公开 discovery 与精确 issuer | 2026-09-05 | fresh run24 通过 / 完整往返待执行 |
-| R-018 | `server-module-upgrade-e2e.sh` | 旧 deployment 回退与新 deployment 再应用 | — | 待执行 |
+| R-018 | `server-module-upgrade-e2e.sh` | 旧 deployment 回退与新 deployment 再应用 | 2026-12-06 | `modules-postgres` 快照恢复往返与拒绝直接回退负向用例通过；其他组待执行 |
 | R-019 | isolation/netns guard + `test-upgrade-workspace-cleanup.sh` | 专属 Docker socket/data-root、匹配 namespace 与受限 Btrfs-aware 清理；真实 suite 待执行 | 2026-09-05 | 单元通过 / e2e 待执行 |
 | R-021 | `server-upgrade-write-report.sh` | JSON/JUnit/Markdown 脱敏格式已验证；真实 suite 证据待采集 | — | 待执行 |
 | R-026 | `test-upgrade-service-readiness.sh` + server suite | readiness 状态组合单元测试；真实旧端/往返阶段待执行 | 2026-09-05 | 单元通过 / e2e 待执行 |
@@ -421,3 +423,94 @@ LLNG 登录探针发送原生页面的完整隐藏字段，校验实际会话 Co
 原生 stop 将 18 个任务容器清理为零，隔离引擎与 containerd 已停止。保留冷快照、原始日志和失败回执。nans 的 `/srv/anas-release-test-nans-1113/archives/20261202-seven-modules-1753/final.json` 收录 48 项证据，SHA-256 为 `e44640e4cc75732d2f273037ea65b85b36a4425c6ff0a4c087158af4ce2ad604`。DDNS 仍需受控测试 DNS 区及旧版 OAuth2 Proxy 的 issuer 兼容路径。
 
 同日从 14 个已逐一校验的当前源码输入，在 nans 以 `GOPROXY=off` 单独运行 `ddns_go`、`ddns_updater` Hook 与 `ddns-go/reconcile` 的 Go 测试，全部退出 0。有限回执 `private/fresh-llng-2206/ddns-unit/result.json` 的 SHA-256 为 `738439e95d617dcbea70ae6ed80bb9d0367fcc1585115c60440b18e8b7a93f84`。本次未向真实 DNS 区写入记录，历史 DDNS 组的端到端结论保持待验收。
+
+### 2026-12-06 PostgreSQL 独立升级组 `modules-postgres`：通过
+
+用户 2026-12-06 决定：PostgreSQL 的升级往返放进独立组，不再等被阻塞的 `modules-app`；回退接受用快照恢复完成。
+
+新增内容：
+
+- catalog 增加 transition `postgres-r3-r5-restore`（18.4.0-r3→18.4.0-r5）与 suite `modules-postgres`。配置只选 Traefik 与
+  PostgreSQL，目标只有 `postgres`；Traefik 及其依赖 Lego 保持旧发布版。`modules-app` 原有的 `postgres-r3-r4` 不变。
+- suite runner 是 `server-module-upgrade-restore-e2e.sh`，它只给共用 runner 设 `ANAS_UPGRADE_ROLLBACK=snapshot-restore`。
+  这一模式下：播种后停旧服务、用当前 CLI 拍冷快照；回退一步改为 `anas snapshot restore` 后 `start`，并核对活跃部署回到旧部署、
+  配置摘要不变；恢复同时回退了 Secret Store，原新部署因 `credential_store_mismatch` 不能再激活（这是正确的拒绝），
+  所以“再应用”是从恢复后的旧状态重新构建目标并激活。其他 suite 默认 `switch`，行为不变。
+
+nans 实测（独立网络命名空间 `anas-e2e-rel1206` 与独立 Docker 29.1.3，工作区在 Btrfs `/srv`）：
+
+| 轮次 | 结果 |
+| --- | --- |
+| 1 | 旧端 `old-apply` 失败：nans 没有 Go，旧 Lego Hook 无法 `go run`。测试环境缺口，补预编译 Hook 后重跑 |
+| 2 | 播种通过，冷快照失败 `image_capture_failed`：当前 CLI 要求未启用的 Adminer 也有本地镜像。**产品缺陷**，见下 |
+| 探查 | 同一缺陷在当前 CLI 新建的 Traefik+PostgreSQL 工作区（Adminer 默认关闭）上复现；修复后 `snapshot create` 通过 |
+| 3 | 升级、快照恢复回退均通过；再应用用旧方式切回原新部署被 `credential_store_mismatch` 拒绝。按上面改为重新升级 |
+| 4 | **通过**：`module_upgrade=pass round_trip=true`，三个阶段各 2 个持久标记、3 个服务；清理完成 |
+
+第 4 轮旧部署 `20261205T205140Z-43b33ae1`，冷快照 `20261205T205233Z-95b1f891`，再应用部署 `20261205T205419Z-590ec9b6`，
+配置摘要 `5b54e8ef8351e9b459df62f351cf9183381e160009322b5c4a7d6b90058381b7`。隔离 daemon 的容器启动事件依次为：
+旧 r3（`anas-mirror-postgres:18.4-alpine`）→ 升级后 `anas-postgres:18.4.0-r5`
+（`sha256:500497569e45f57189433a7f959b70d0d78ed972c28b18df29b0eff6eaf9f61a`）→ 恢复后按 ID 固定的旧镜像
+`sha256:448df360ee1b78c2e8627f2a1ba3c7c3493bc6a33bf19d838843b6249dd0782b` → 再应用的 r5。
+
+缺陷与修复：快照/备份的 PostgreSQL 恢复镜像清单要求每个 Compose service 都有本地镜像。未启用的可选 service（Adminer）
+从未拉取，于是所有 Adminer 关闭的 PostgreSQL 工作区都无法 `snapshot create`，`anas build` 在有活跃部署时也会以
+`postgres_recovery_images_missing` 失败——从已发布版本升级会直接卡住。修复在 `internal/runner/snapshot_images.go`：
+没有容器、且所配镜像经 `docker image ls` 确认不在本机的 service 记为 `absent`，不进 archive，恢复时保留原镜像引用；
+其他查询失败仍拒绝。单元测试 `TestSnapshotImagesRecordNeverPulledInactiveServiceAsAbsent` 覆盖两种情况，
+在 Linux（nans）上与快照、PostgreSQL 重新加入相关测试一起通过；快照契约文档（中英）已同步。
+
+测试输入：旧端为 `image-release/46-2` 源码包（SHA-256 `eb81d7daf7401f2307120ce14a797e7620105f21db9a279ba86e901b4926c2bd`），
+新端为当前工作树（含本修复，源码包 SHA-256 `56a6935f7a3bdaf9b59c6b344f74f654698ac8186a57e568fb6d0443e0c0b19b`）；
+新 CLI SHA-256 `1fe23d49dc9ba4dfb0bcef540aadbe36ce142cecec7d26c6707e0acb076ce0ed`。Hook 在 Mac 交叉编译为预编译文件
+（nans 无 Go），摘要在证据包 `inputs.sha256`。r5 未发布，按 `.github/images.json` 用其 Dockerfile 在隔离 daemon 构建。
+
+证据：nans `/srv/anas-e2e-rel1206-evidence/20261206-pg-upgrade-pg1206.tar.gz`（24,119 bytes，85 项，SHA-256
+`43fa33350caffc6d4341a0732cfbc19893a6e8e7772d9b2dbea876803cafa602`），含四轮报告目录、日志、探查、容器启动事件与输入摘要，
+不含 Secret。隔离环境与工作区已清理。
+
+`go run ./cmd/check-upgrade-tests` 只报已有的 `ai_agent` 版本不一致（catalog r3，module.yml r4），与本组无关；
+`scripts/ci/module-upgrade-fixture-compatibility.sh` 依赖该校验，因此本机未单独跑，旧/新两端 `init` 已由实机轮次覆盖。
+按需求编号（仅 `postgres-r3-r5-restore` 这一 transition）：
+
+- UPGRADE-R-014、R-016、R-019：通过（真实 46-2 旧二进制与旧发布镜像、当前二进制与 helper；持久标记三阶段一致；独立 socket、data-root 与网络命名空间门禁）。
+- UPGRADE-R-018（第 4 轮时）：往返按用户接受的“快照恢复即回退”完成并逐阶段验证。“直接 `anas rollback` 被拒绝”的负向用例本组没有执行，
+  依据仍是 2026-12-02 九目标诊断里的 `postgres_restore_required` 与单元测试。
+- UPGRADE-R-017（第 4 轮时）：只验证了服务健康与数据目录标记，没有在升级前后核对 SQL 数据或数据库连接；本计划 §3 的“扩展到业务对象”仍未完成。
+
+2026-12-06 补测（用户要求 R-017、R-018 完整通过）：
+
+- 负向用例：恢复模式的 runner（`server-module-upgrade-e2e.sh`）在升级验证后、快照恢复前执行
+  `anas rollback <旧部署> --allow-risky --json`，必须失败且错误码为 `postgres_restore_required`，活动部署仍为新部署，
+  随后以 `rollback-refused` 阶段重跑数据核对。
+- SQL 数据核对：本组的 seed/verify 换成 `server-upgrade-seed-postgres-sql.sh` / `server-upgrade-verify-postgres-sql.sh`
+  （公共部分 `server-upgrade-postgres-sql.sh`）。它们先跑原有持久标记，再用服务自己的密码经 TCP 登录 PostgreSQL：
+  播种建库 `anas_upgrade_e2e` 和一行 `seed`；每个阶段核对 `seed` 行内容与完整行集合，再写入本阶段一行。
+  预期行集合：升级后 `seed`；拒绝回退后 `seed,upgraded`；快照恢复后 `seed`（恢复点在升级前，升级后写的行应消失）；
+  再应用后 `rolled-back,seed`。
+
+nans 实测（独立网络命名空间 `anas-e2e-pg1207`、独立 Docker 29.1.3，工作区在 `/srv`）：
+
+| 轮次 | 结果 |
+| --- | --- |
+| 1 | 播种 SQL 步骤失败：新脚本没有从活动部署导出容器名前缀（测试脚本缺陷，未执行断言）；改为复用 `server-upgrade-export-runtime.sh` |
+| 2 | **通过**：`module_upgrade=pass round_trip=true`；`rollback_direct=refused code=postgres_restore_required`；四个阶段 SQL 行集合与预期一致，服务器版本均为 18.4 |
+
+第 2 轮旧部署 `20261206T120221Z-7ceff63e`，冷快照 `20261206T120315Z-04eaec2c`，再应用部署 `20261206T120500Z-f008c7b5`。
+拒绝信息：`PostgreSQL provider postgres major migration or downgrade requires an ANAS matching-data restore; an older image cannot open the current data`。
+r5 镜像在隔离 daemon 中按 `.github/images.json` 重新构建，ID `sha256:56325e0e65de6f64b6d6079046331cd244249c8b611f953273bbb28a9efd0ce5`。
+输入：旧端 `image-release/46-2` 源码包 `eb81d7da…c2bd`（同第 4 轮）；新端为基线 `8874ce70` 加当前工作树，源码包
+`e3ab7d39b0fc61b84df117d9967fc854d258c1c6ded2379a31ebea4c8c96ea34`；新 CLI `bbddb323071f38d3f3fb92bc5c9e4d57d6ac946b2392396e04d7ddc0dd9264cd`；
+其余摘要见证据包 `pg/inputs.sha256`。
+
+证据：nans `/srv/anas-e2e-rel1206-evidence/20261206-incus-allowance-pg-sql.tar.gz`（3,369,773 bytes，SHA-256
+`def63929799dbfedd85a47dd3f0209cdce4f42ae42e1e1adb79090ccf81c83aa`）的 `pg/`：两轮报告目录（含 `rollback-direct.json`）、日志、
+容器启动事件与输入摘要，不含 Secret。隔离环境、工作区和测试根目录已清理（只删除创建时记录的精确路径）。
+
+按需求编号（`postgres-r3-r5-restore`）：
+
+- UPGRADE-R-017：**通过**。服务健康、持久标记之外，SQL 数据经真实密码连接在升级、拒绝回退、恢复、再应用四个阶段逐行核对。
+- UPGRADE-R-018：**通过**。旧版→新版→旧部署（快照恢复）→新部署往返逐阶段验证，拒绝直接回退的负向用例通过且不改变部署与数据。
+- UPGRADE-R-014、R-016、R-019：本轮再次通过。
+
+M3 其余组（`modules-app` 等）状态不变。

@@ -2,10 +2,12 @@
 doc_type: plan
 status: implementing
 created: 2026-09-20
-updated: 2026-12-02
+updated: 2026-12-06
 ---
 
 # 目录身份键实施计划
+
+> 2026-12-06 用户决定删除 Casdoor 与 Authelia Module，LLNG 是唯一 IAM Provider。下文 Casdoor 相关待办不再执行，其历史证据保留但不计入 LLNG 验收；Casdoor 专属判据的处理以配对需求为准，未标记为通过。
 
 验收依据是[目录身份键要求](../requirements/directory-identity-key.md)的需求矩阵。规则本身在
 2026-09-20 成文,触发它的是 Forgejo 身份收敛为 OIDC-only 时发现的一件事:改名之后按用户名对账
@@ -112,7 +114,7 @@ updated: 2026-12-02
 [固定源码可行性核实](../../docs/research/casdoor-directory-subject.md)。两份生产补丁已接入 r10 Dockerfile；源码测试仍**不记为 `R-008` 的实机通过**。独立实机结果见
 [2026-10-04 验收记录](../reviews/2026-10-04-casdoor-directory-identity-acceptance.md)。
 2026-10-06：Casdoor r10 正式双架构构建、OIDC/真实 Nextcloud、轮换、恢复和生命周期验收通过，
-已标为 `release`，见 [发布验收](../../modules/casdoor/dev-docs/plans/casdoor-iam.md)。
+已标为 `release`，见 [发布验收](https://github.com/anas-project/ANAS/blob/e9511188/modules/casdoor/dev-docs/plans/casdoor-iam.md)。
 SAML 应用会话/SLO 仍待实现；其他 Provider、Consumer 和客户端的待办不因此变为完成。
 产品尚未发版，无需迁移或兼容映射。
 
@@ -438,4 +440,4 @@ LLNG，且有 9 个旧 UID 的 LDAP 映射，范围与 finance 单账号修复�
 
 ## 2026-12-02 Authelia OIDC 候选
 
-DIRKEY-R-008 的隔离对照验证了原版、新用户补丁和官方 CLI 预设映射三种路径。候选签名令牌和 UserInfo 的公共主体与单独读取的 Samba 二进制、文本锚点一致。Forgejo 同 issuer 下的原账号及私有仓库经 AD 改名保持归属。DIRKEY-R-010、R-013 仍有迁移限制：原版先前把锚点写入仓库 URL 的账号会保留原路径；补丁下新注册的 Forgejo 用户使用 AD 登录名。测试范围、制品与证据定位见[Authelia 计划](../../modules/authelia/dev-docs/plans/authelia-oidc.md)。
+DIRKEY-R-008 的隔离对照验证了原版、新用户补丁和官方 CLI 预设映射三种路径。候选签名令牌和 UserInfo 的公共主体与单独读取的 Samba 二进制、文本锚点一致。Forgejo 同 issuer 下的原账号及私有仓库经 AD 改名保持归属。DIRKEY-R-010、R-013 仍有迁移限制：原版先前把锚点写入仓库 URL 的账号会保留原路径；补丁下新注册的 Forgejo 用户使用 AD 登录名。测试范围、制品与证据定位见[Authelia 计划](https://github.com/anas-project/ANAS/blob/e9511188/modules/authelia/dev-docs/plans/authelia-oidc.md)。

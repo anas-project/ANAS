@@ -9,8 +9,8 @@
 | 项目 | 值 |
 | --- | --- |
 | Module | `forgejo` |
-| 版本 / revision | `17.0.1-r2` |
-| 状态 | `developing` |
+| 版本 / revision | `17.0.1-r3` |
+| 状态 | `release` |
 | 类别 | `app` |
 | 运行时 | `compose` |
 <!-- generated:module-facts:end -->
@@ -51,7 +51,7 @@ Module 登记 confidential OIDC client `forgejo`，回调地址为
 取 `preferred_username` 且只在建号时写一次，因此目录改名之后仍是同一个账号，只是 Forgejo 里的用户名
 冻结在旧值，仓库路径仍然是 `/old/...`；邮箱同样不刷新。邮箱别名与用户名仍然不得回收再分配——Forgejo
 的邮箱全局唯一，旧地址还挂在原账号上时，新人首次登录会因冲突建号失败。（17.0.1 协议探针已验证稳定 `sub` 下的身份、仓库路径和旧邮箱保持；标识符回收冲突仍为推断，
-真实 LLNG/Casdoor 目录改名另行验收。）
+真实 LLNG 目录改名另行验收。）
 
 **IAM 主动退出（OIDC 后台退出）。** 上游 Forgejo 17.0.1 没有后台退出接收端，ANAS 镜像从固定校验和的
 官方源码包重建 Forgejo，补上 `POST /user/oauth2/anas/backchannel-logout`，并向 IAM 登记
@@ -66,8 +66,17 @@ Actions 相关凭据都继续有效——它们不是登录会话，按需求也
 按 `sid` 退出时该浏览器的 OIDC“记住我”令牌保留，但它只会以 `prompt=none` 回到 IAM 重新认证，中央会话已结束时
 不能静默登录。升级到本镜像前建立的会话没有记录 `sid`，只能被只带 `sub` 的通知或会话过期结束。
 
-Forgejo `/user/logout` 仍只清除应用 session，不结束 IAM 中央会话（未接 RP-Initiated Logout），因此不声明
-完整的双向单点登出。
+**应用发起退出（OIDC RP-Initiated Logout）。** 在 Forgejo 点“退出”（`POST /user/logout`）时，先删除本地
+Forgejo 会话，再把浏览器送到 IAM discovery 公布的 `end_session_endpoint`，带上登录时保存的 ID Token
+（`id_token_hint`）、`client_id`、向 IAM 登记的 `post_logout_redirect_uri`
+（`https://<Forgejo 域名>/user/oauth2/anas/logout-callback`）和随机一次性 `state`。IAM 结束中央会话，
+并用后台退出通知同一 SSO 会话里的其他应用；返回 Forgejo 时只有 `state` 与本浏览器 5 分钟有效的 Cookie
+一致才转回首页，否则返回 400。同一用户在其他浏览器的 Forgejo 会话不受影响。
+
+限制：IAM 不可用（discovery 取不到）或未发布 `end_session_endpoint` 时只做本地退出，不跳转、不提示已统一
+退出；break-glass 等本地账号的会话只做本地退出。浏览器已离开 Forgejo 后 IAM 页面故障不会恢复本地会话。
+升级到 revision 3 前登录的会话没有保存 ID Token，退出时仍跳转 IAM，但不带 `id_token_hint`（LLNG 是否
+接受取决于其配置）；重新登录后即恢复正常。
 
 ### 目录属性变更说明
 
@@ -235,7 +244,7 @@ Actions controller 的状态在 Docker named volume `forgejo_actions_state` 里�
 
 > 本节由 `localization.yml` 生成；请勿手工编辑。 / Generated from `localization.yml`; do not edit manually.
 
-- Module version / 版本：`17.0.1-r2`（reviewed 2026-10-30）
+- Module version / 版本：`17.0.1-r3`（reviewed 2026-10-30）
 - Timezone / 时区：`configured` — Forgejo time.DEFAULT_UI_LOCATION inherits ANAS TZ; signed-in users may retain their own UI preference.
 - Language scope / 语言范围：Forgejo Web UI
 - Selection / 选择方式：`application`

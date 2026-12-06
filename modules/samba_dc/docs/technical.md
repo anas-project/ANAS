@@ -345,7 +345,7 @@ ANAS 显式组注册表也包含 Unix Admins。注册只表示所有权，不表
 审计跟读器只提交以换行结尾的完整记录；写入尚未结束时保留该行起点，下次重新读取，
 包括 UTF-8 字符跨写入边界的情况。轮转文件的残缺尾行不会与新文件拼接。
 
-邮件正式引导候选由 `mail_directory_enabled` 显式启用，要求管理员提供完整 `mail_management_policy`、已收敛旧主地址的 `mail_initial_source_domain` 与已验证的全量快照引用 `mail_initial_snapshot_id`。新增两个独立生成的受限服务身份供门户建号/地址维护，reader 复用既有 LDAP reader，primary_writer 复用 Anchor Worker 身份。固定启动脚本在 Samba daemon 停止时检查单一可写 schema-master，按已确认的两类非登录对象安装 schema、建立/核对角色与 OU/ACL，并调用既有主箱导入器。任一步失败不写完成标记；重启可幂等继续。完成标记固定初始源域、快照与角色 SID，之后仅核查，禁止重导旧域或采用替换角色。导入前仍须通过 ANAS 停止外部写入者并验证完整快照；单元不能证明该前提。私有迁移证据保存在 DATA_PATH/samba_dc/mail-bootstrap，须纳入恢复集合；无业务域实测前不宣称可部署完成。Anchor 容器仅接收所需 ANCHOR_* 绑定及 TZ，不再通过整份 .env 接收目录管理员或其他写角色秘密。
+邮件正式引导候选由 `mail_directory_enabled` 显式启用，要求管理员提供完整 `mail_management_policy`、已收敛旧主地址的 `mail_initial_source_domain` 与已验证的全量快照引用 `mail_initial_snapshot_id`。新增两个独立生成的受限服务身份供门户建号/地址维护，reader 复用既有 LDAP reader，primary_writer 复用 Anchor Worker 身份。固定启动脚本在 Samba daemon 停止时检查单一可写 schema-master，按已确认的两类非登录对象安装 schema、建立/核对角色与 OU/ACL，并调用既有主箱导入器。任一步失败不写完成标记；重启可幂等继续。完成标记固定初始源域、快照与角色 SID，之后仅核查，禁止重导旧域或采用替换角色。导入前仍须通过 ANAS 停止外部写入者并验证完整快照；单元不能证明该前提。私有迁移证据保存在 DATA_PATH/samba_dc/mail-bootstrap，须纳入恢复集合；无业务域实测前不宣称可部署完成。Anchor 容器仅接收所需 ANCHOR_* 绑定及 TZ，不再通过整份 .env 接收目录管理员或其他写角色秘密。未启用时（默认）门户建号不预留地址，人员仍获得系统主地址；首次启用时主箱导入会为这些已收敛的人员补建主箱与占用。引导完成后只核查，不会补建启用后又关闭期间新建的人员。
 
 正式引导遇到尚未映射的旧 SMTP 别名时，在主箱导入写入前停止，不能凭旧 proxy 值猜测分箱。`server-mail-bootstrap-runtime-e2e.py` 为真实隔离引导及公司目录两阶段脚本；完成前仅作为待执行用例，不外推业务域或完整生命周期验收。
 

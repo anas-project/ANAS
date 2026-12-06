@@ -490,7 +490,7 @@ class Run:
         cold = private(self.a.cold_state)
         target = self.scope/'formal-r1'/'restore-r108'/'workspace'
         backups = self.scope/'formal-r1'/'r108-cold-backups'
-        target_prefix = ('mh8c' if self.cfg['provider'] == 'casdoor' else 'mh8l')+self.a.expected_vm_id[-12:-6]+'_'
+        target_prefix = 'mh8l'+self.a.expected_vm_id[-12:-6]+'_'
         require(cold.get('schema') == 'anas.mail-source-history-cold-state/v1'
                 and cold.get('vm_id') == self.a.expected_vm_id
                 and cold.get('source_workspace') == self.state['source_workspace']

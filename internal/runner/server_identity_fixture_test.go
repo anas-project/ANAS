@@ -16,7 +16,6 @@ func TestServerIdentityFixturesUsePublicConfiguration(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, name := range []string{
-		"server-identity-app-e2e.yml",
 		"server-identity-app-llng-e2e.yml",
 	} {
 		t.Run(name, func(t *testing.T) {

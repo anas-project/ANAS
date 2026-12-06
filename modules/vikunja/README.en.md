@@ -76,8 +76,8 @@ Vikunja; manage directory accounts and passwords in Samba AD/LAM or another dire
 
 **Matching key**: the OIDC `(issuer, sub)` pair. Vikunja attaches to no directory of its own;
 everything it knows about who someone is comes from the ID Token. **Whether this key survives a
-directory rename depends entirely on which IAM Provider the deployment selected** — `authentik` (an
-internal user UUID) and `casdoor` (an immutable User ID) both keep `sub` unchanged across a rename;
+directory rename depends entirely on which IAM Provider the deployment selected** — the historical `authentik` (an
+internal user UUID) and the deleted `casdoor` (an immutable User ID) both kept `sub` unchanged across a rename;
 `llng` derives `sub` from the login name by default, so after a rename it changes, Vikunja creates a
 second account just in time under the new `(issuer, sub)`, and the existing tasks, lists, and team
 memberships all stay behind on the old account — **with no automatic merge**. Switching IAM Provider
@@ -95,7 +95,7 @@ part in identifying anyone**.
 | Direct or recursive group membership changes | **Affect only whether the person can log in**, decided on the IAM side against `APP_vikunja`/`APP_all`/the administrator group and taking effect at the user's next login. **Teams and project permissions inside the application are owned entirely by the Vikunja database, and directory groups are not projected onto teams**, so a group change has no effect whatsoever on permissions already granted | admission gating taking effect: `verified`, same entry (the matrix covers both admitted and denied cases); teams being independent of directory groups: `verified` (neither the Hook nor the upstream configuration contains any group→team mapping) |
 | Account disabled | The next login is refused by the IAM. **Existing Vikunja sessions and user-created API tokens do not expire**: the pinned `2.8.0` has no standard IAM→Vikunja front-/back-channel receiver, and API tokens never pass through a login | absence of a receiver: `verified` (pinned-version capability review, see the logout matrix in [Module IAM / OIDC support](/en/reference/module-iam-support)); how long API tokens survive: `inferred` |
 | Account deleted | As above, and the Vikunja account keeps its projects, tasks, attachments, and CalDAV subscriptions untouched; **assets are never handed over automatically** | `inferred` |
-| Identifier recycled and reassigned | Depends on the Provider: where `sub` is an internal immutable id (`authentik`, `casdoor`) the newcomer gets a new account (fail-closed); where `sub` is the recycled login name (`llng`) the newcomer lands directly on the old account and all of its projects (**fail-open**). In the former case the email uniqueness constraint makes account creation fail | `inferred` |
+| Identifier recycled and reassigned | Depends on the Provider: where `sub` is an internal immutable id (historically `authentik`, `casdoor`) the newcomer gets a new account (fail-closed); where `sub` is the recycled login name (`llng`) the newcomer lands directly on the old account and all of its projects (**fail-open**). In the former case the email uniqueness constraint makes account creation fail | `inferred` |
 
 **Fallback path** — what operations must do for every "no automatic path" row above:
 

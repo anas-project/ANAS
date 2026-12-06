@@ -80,8 +80,8 @@
         "MAILMOD-R-008"
       ],
       "requirement_digest": "sha256:1c1b185b19946c3aea699623c494a2ffea2119be5f43678757680d012e014b99",
-      "implementation_digest": "sha256:ca63c54f6b25ea0a30fa12aa865f24319400a945f7605fb51791ffaaeb029f15",
-      "fixture": "正式 ANAS lock/render/apply 的独立邮件工作区，固定 Go/DMS/Roundcube 和实际 AD；Casdoor、LLNG 分别运行，不使用 PoC 身份服务",
+      "implementation_digest": "sha256:a3a14bea0039d9ac9b9cc6b63f2ab99245f1479b062c1081a600bd3a046c6307",
+      "fixture": "正式 ANAS lock/render/apply 的独立邮件工作区，固定 Go/DMS/Roundcube 和实际 AD；使用 LLNG，不使用 PoC 身份服务",
       "capabilities": [
         "browser",
         "ssh",
@@ -94,7 +94,7 @@
         "MAIL_FORMAL_BROWSER_INPUT 是绝对路径的 0600 合成凭据文件，父目录 0700；MAIL_FORMAL_BROWSER_OUTPUT 是独立 0700 证据目录",
         "MAIL_FORMAL_CHROME_EXECUTABLE 可指定本机已有 Chrome；使用隔离临时资料，不访问日常浏览器会话",
         "独立 SSH 转发将测试 namespace 的 10000 转到本机 127.0.0.1:10000；只接受 *.mail-lab.test 测试 origin",
-        "私有输入从正式服务绑定导出 CA/叶证书及四个 origin，provider 为 casdoor 或 llng；已确认至少一个本人邮箱投影"
+        "私有输入从正式服务绑定导出 CA/叶证书及四个 origin，provider 为 llng；已确认至少一个本人邮箱投影"
       ],
       "steps": [
         "先独立验证真实证书链与域名，再启动仅信任该叶 SPKI 的隔离浏览器",
@@ -151,8 +151,8 @@
         "MAILMOD-R-024"
       ],
       "requirement_digest": "sha256:f5a3d737e54615b454d7f51fdf63cd0d683f37b395353421221b60293a28e45a",
-      "implementation_digest": "sha256:32a829ca6e22ef710e468c7de0f37679701e7ea613f29d48e74c59de1645d75d",
-      "fixture": "正式 ANAS lock/render/apply 的独立邮件工作区，固定 Go/DMS/Roundcube 和实际 AD；Casdoor、LLNG 分别运行，不使用 PoC 身份服务",
+      "implementation_digest": "sha256:397f589698a3d1f29e6637f1be645717077941c7a9f9160ce87bdba60c8733bb",
+      "fixture": "正式 ANAS lock/render/apply 的独立邮件工作区，固定 Go/DMS/Roundcube 和实际 AD；使用 LLNG，不使用 PoC 身份服务",
       "capabilities": [
         "browser",
         "ssh",
@@ -165,7 +165,7 @@
         "MAIL_FORMAL_BROWSER_INPUT 是绝对路径的 0600 合成凭据文件，父目录 0700；MAIL_FORMAL_BROWSER_OUTPUT 是独立 0700 证据目录",
         "MAIL_FORMAL_CHROME_EXECUTABLE 可指定本机已有 Chrome；使用隔离临时资料，不访问日常浏览器会话",
         "独立 SSH 转发将测试 namespace 的 10000 转到本机 127.0.0.1:10000；只接受 *.mail-lab.test 测试 origin",
-        "私有输入从正式服务绑定导出 CA/叶证书及四个 origin，provider 为 casdoor 或 llng；已确认至少一个本人邮箱投影",
+        "私有输入从正式服务绑定导出 CA/叶证书及四个 origin，provider 为 llng；已确认至少一个本人邮箱投影",
         "使用 --central-logout 参数；实际 IAM end-session 与邮件 logout callback 已注册"
       ],
       "steps": [
@@ -224,8 +224,8 @@
         "MAILMOD-R-020"
       ],
       "requirement_digest": "sha256:e41003c324c506aad021e686f0781a18e1f9c7b67504c5d02758fdb43b5155aa",
-      "implementation_digest": "sha256:fbc1b097842616d97e27e0c32cb6c71b2d00a3c8b0996dd8dbfd4ca5e8739512",
-      "fixture": "正式 ANAS lock/render/apply 的独立邮件工作区，固定 Go/DMS/Roundcube 和实际 AD；Casdoor、LLNG 分别运行，不使用 PoC 身份服务",
+      "implementation_digest": "sha256:a0fc8975a0790ad4f215321b4551bc0b03e37cacfa95620d13d10dd4648960f3",
+      "fixture": "正式 ANAS lock/render/apply 的独立邮件工作区，固定 Go/DMS/Roundcube 和实际 AD；使用 LLNG，不使用 PoC 身份服务",
       "capabilities": [
         "browser",
         "ssh",
@@ -238,7 +238,7 @@
         "MAIL_FORMAL_BROWSER_INPUT 是绝对路径的 0600 合成凭据文件，父目录 0700；MAIL_FORMAL_BROWSER_OUTPUT 是独立 0700 证据目录",
         "MAIL_FORMAL_CHROME_EXECUTABLE 可指定本机已有 Chrome；使用隔离临时资料，不访问日常浏览器会话",
         "独立 SSH 转发将测试 namespace 的 10000 转到本机 127.0.0.1:10000；只接受 *.mail-lab.test 测试 origin",
-        "私有输入从正式服务绑定导出 CA/叶证书及四个 origin，provider 为 casdoor 或 llng；已确认至少一个本人邮箱投影",
+        "私有输入从正式服务绑定导出 CA/叶证书及四个 origin，provider 为 llng；已确认至少一个本人邮箱投影",
         "使用 --company-directory 参数；测试人员属于 APP_mail 且具有公司目录主地址"
       ],
       "steps": [
@@ -294,7 +294,7 @@
         "MAILMOD-R-034"
       ],
       "requirement_digest": "sha256:84ee4db268f110e81c0001484e497032379276fbbcff9db1be817105a718fde8",
-      "implementation_digest": "sha256:ddb97a0b1fda1b4aca547d2bcea9f94362d1ddd3c56cfe11006fc84a1ff4ee92",
+      "implementation_digest": "sha256:8047a697399b36218cd3849f0ea53ff817ac57d014044188ce059809ee626f69",
       "fixture": "finance formal-runtime-26 正式隔离工作区、独立 Docker socket/data-root；当前运行制品须包含撤权先于在线授权初始化的修复",
       "capabilities": [
         "browser",
@@ -308,7 +308,7 @@
         "MAIL_FORMAL_BROWSER_INPUT 是绝对路径的 0600 合成凭据文件，父目录 0700；MAIL_FORMAL_BROWSER_OUTPUT 是独立 0700 证据目录",
         "MAIL_FORMAL_CHROME_EXECUTABLE 可指定本机已有 Chrome；使用隔离临时资料，不访问日常浏览器会话",
         "独立 SSH 转发将测试 namespace 的 10000 转到本机 127.0.0.1:10000；只接受 *.mail-lab.test 测试 origin",
-        "私有输入从正式服务绑定导出 CA/叶证书及四个 origin，provider 为 casdoor 或 llng；已确认至少一个本人邮箱投影",
+        "私有输入从正式服务绑定导出 CA/叶证书及四个 origin，provider 为 llng；已确认至少一个本人邮箱投影",
         "SSH whl@finance.hlong.wang 可用；已运行的 browser-N 夹具至少剩余 30 分钟，命令第一个参数为 N，第二个参数为未使用的运行编号",
         "仅支持准备好的 mail-lab.test 域及 anas-mail-test-1024 daemon；不得用业务 Docker 或目录代替",
         "服务和数据库健康，输入人员已具有真实 ready 邮箱；新建证据目录不得存在"
@@ -381,7 +381,7 @@
         "MAILMOD-R-076"
       ],
       "requirement_digest": "sha256:fa9068d18a09b57d3d6770d5cecbe549bd54306cc9214d5381e99d4d1b9e0f66",
-      "implementation_digest": "sha256:c6cd35c7e090fbdadc6ffe10b6ba6972eda41834a530d32a1a05bb655552e7b4",
+      "implementation_digest": "sha256:7fbec1db94eaa50c864bfe53091ff9126bc6b99eb1ba88c0489f9d3b3d352b31",
       "fixture": "正式隔离Core/IAM/AD/Go/PostgreSQL/DMS/Roundcube；六步向导、实际草稿与分层只读核验子集，完整云部署、配置绑定端到端验证和最终启用另按配套计划验收",
       "capabilities": [
         "browser",
@@ -5885,7 +5885,7 @@
         "MAILMOD-R-035"
       ],
       "requirement_digest": "sha256:240cfe87748bc9f1110006dc5e0deb5688eab68d7225c55abcdf999f8c45e122",
-      "implementation_digest": "sha256:8b7b1b3ce98c58e831b4013ac760b74842e9fdf5a20784ab27ed811b916769c4",
+      "implementation_digest": "sha256:e702d5fe6623d0cd875671006046626944ea396ec6e330e6e2dad32292157a21",
       "fixture": "独立模拟 Compose 停机事务；明确启用时在 finance 专用 Docker daemon 的无网络临时容器验证",
       "capabilities": [
         "filesystem",
@@ -6106,7 +6106,7 @@
         "MAILMOD-R-036"
       ],
       "requirement_digest": "sha256:9eff30d00433299d6e7081413f612260fcff8bdd0966a66121e833ea6c609945",
-      "implementation_digest": "sha256:e8c48844e8b9cc0d5a0e07f9a4cd6dd6ec9093c5aaad905de24c6d950fe548d1",
+      "implementation_digest": "sha256:40694395ed827657aa21d3075b8ce566901164524410ea2246195aad61c7e533",
       "fixture": "当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用",
       "capabilities": [
         "ssh",
@@ -6185,7 +6185,7 @@
         "MAILMOD-R-037"
       ],
       "requirement_digest": "sha256:58ddc084d4f4c358b59888f025562c91e5b2ed0ad56f7555a40222f811f8ea90",
-      "implementation_digest": "sha256:c4bfd816b0828e9f6fd3c7a8d5bf9cafbd75be47584f8303483c4ff7d84b46b7",
+      "implementation_digest": "sha256:7efac8f092c187eee0819be60b5d3729213ee7b8789141c73a40734b424458d6",
       "fixture": "当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用",
       "capabilities": [
         "ssh",
@@ -6263,7 +6263,7 @@
         "MAILMOD-R-032"
       ],
       "requirement_digest": "sha256:b30fa60a4e48cf87e28e9d1191a58ba335aba6e56da2377c536537db5c3ae9da",
-      "implementation_digest": "sha256:2c367157a64c3b9e6e56635d00fbee1a7dd677ee39910aa3d3d622fa2041e0bb",
+      "implementation_digest": "sha256:88a6d01543afdd3b1a14f62bcf938acb014d2c600e65aae0f24d7f985036de20",
       "fixture": "当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用",
       "capabilities": [
         "ssh",
@@ -6340,7 +6340,7 @@
         "MAILMOD-R-017"
       ],
       "requirement_digest": "sha256:c89477af891389414260925439d8bd9ae7410633eadc6db051e83dff28ea3f33",
-      "implementation_digest": "sha256:e61f538ff694d76d13cb0984bf832d18ddea166e8ea0a1a947c6929c6a2a7895",
+      "implementation_digest": "sha256:b258132826ca5925ce02de7e119a05fe153ad7b80ad990c2e637effffb03665a",
       "fixture": "当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用",
       "capabilities": [
         "ssh",
@@ -6513,7 +6513,7 @@
         "MAILMOD-R-067"
       ],
       "requirement_digest": "sha256:a762ac98a4171ccf7ab3cdff819ef0c27772be800735371507ae88303bce7f1a",
-      "implementation_digest": "sha256:175070cf79f67cafe3746567d72904a638070b82158b430109fbaa08dcaa3b20",
+      "implementation_digest": "sha256:36739c607eb381f1d1798a7e5759e24ba69491234d50ad881050f01665338a71",
       "fixture": "当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用",
       "capabilities": [
         "ssh",
@@ -6608,7 +6608,7 @@
         "MAILMOD-R-026"
       ],
       "requirement_digest": "sha256:6f66349060ecce8171d6c901885d6a3b05a1dfd98017b1c4056cf6b59d5c300c",
-      "implementation_digest": "sha256:4e2cdb5411666f7de2c283efb15c95cc33cdd4f3d7a939f31e59ed6de09f0da4",
+      "implementation_digest": "sha256:57a627c7a8a3d339c660ef0c6e5bb36cad92dcd739c5100c722ec902c0288d09",
       "fixture": "当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用",
       "capabilities": [
         "ssh",
@@ -6839,7 +6839,7 @@
         "MAILMOD-R-071"
       ],
       "requirement_digest": "sha256:18fad132435a98155759f6a92675ae7a193ad0f55e7e1dc8247f9bbc2f458dd1",
-      "implementation_digest": "sha256:0206282528b2c997f68aeb6763e8cf56e8eee2f164427a9df627f69c3f306e97",
+      "implementation_digest": "sha256:4cec99e0b72c875ec6f7545891fba925c52a9051ee21b65b9a26b117e59bf085",
       "fixture": "当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用",
       "capabilities": [
         "ssh",
@@ -6999,7 +6999,7 @@
         "MAILMOD-R-076"
       ],
       "requirement_digest": "sha256:2c463e373279f4eb4d8373d856c744f5a755a753dd86477657710ca28f9916bb",
-      "implementation_digest": "sha256:21809ba87324aaf05e9ba161659ffaee0af895e5458994e74f82ae8aac50d6a9",
+      "implementation_digest": "sha256:9a546966f3f14267174b4d497314ea51fb1c105aa30908994589817e57e44f05",
       "fixture": "当前冻结正式 Core/Mail 的真实 IAM、Samba 与 PostgreSQL；实际管理员和普通人员登录及 240 秒内的 T087 私有浏览器捕获；不访问提供商接口",
       "capabilities": [
         "https",
@@ -7067,7 +7067,7 @@
       "status": "active",
       "level": "e2e",
       "requirement_digest": "sha256:f2acbdb52deb963870181a016edb69b3f65b10fb9138720723df81250d6fd6b6",
-      "implementation_digest": "sha256:a60d9b5542c340cca4bfc2bd505e0b87dc17a9e31acf7ebb09bac738d33ad158",
+      "implementation_digest": "sha256:3e57029c7ac79eaa7a5cc8308b6d08b4b64603f5f741056e897828605e7b8863",
       "fixture": "已授权独立 QEMU guest 中当前正式 Core、Mail、真实 IAM/Samba/PostgreSQL 与正常原生 DMS；官方独立 anasd 制品；owner-only 私有输入",
       "capabilities": [
         "ssh",
@@ -7151,7 +7151,7 @@
       "status": "active",
       "level": "e2e",
       "requirement_digest": "sha256:f93e3493486df5b52ccdb57be5c7801274ecb7f6e3af70191c28f1cf7a9febc9",
-      "implementation_digest": "sha256:cc3ab9820c05b2b2f7ac02a6bd878e7ab831a6d820329ff64d8001687dc2bccb",
+      "implementation_digest": "sha256:dbba03112cb47bff82f32a2e8e72ceca00b78b2b1913204fbb603e91eb0e8907",
       "fixture": "已授权独立 QEMU guest 中当前正式 Core、Mail、真实 IAM/Samba/PostgreSQL 与正常原生 DMS；官方独立 anasd 制品；owner-only 私有输入",
       "capabilities": [
         "ssh",
@@ -7233,7 +7233,7 @@
       "status": "active",
       "level": "e2e",
       "requirement_digest": "sha256:f73cf6ef3df0c32264927b39e12f3ab8d93bdc720313ce08f96f74f03d96bf75",
-      "implementation_digest": "sha256:ba3a41fa1868e0c2c6cc1bbf7c5be90d1fac4a4e346b6962acd5acce8afb38d9",
+      "implementation_digest": "sha256:7c96f34b47fa99ce8f5dceff7f9b71c40a10d162037d2f3916fe16498bac78e2",
       "fixture": "已授权独立 QEMU guest 中当前正式 Core、Mail、真实 IAM/Samba/PostgreSQL 与正常原生 DMS；官方独立 anasd 制品；owner-only 私有输入",
       "capabilities": [
         "ssh",
@@ -8041,7 +8041,7 @@
       ],
       "sensitive_data": "实际 credentials、Secret、会话、原 MIME、SQL明细及 HTTP 原件仅0700/0600私有目录；公开只安全类别/计数/时间/布尔与公开制品 SHA，不输出凭据值或摘要。",
       "requirement_digest": "sha256:68e0d5e24094424989b6531ca728b5a95113511bbce5cfa03f6de271b615f607",
-      "implementation_digest": "sha256:ebbfa4aed00bd3a36aa93369e2eb115e6b783eb7a87dbdff2208b54ffde768a2"
+      "implementation_digest": "sha256:9ea89607dec7f98e164179101af55366bf59fc647d926711ba6a2844a2749f75"
     },
     {
       "id": "MAILMOD-T-107",
@@ -8742,7 +8742,7 @@
       ],
       "sensitive_data": "真实会话/收件人/native凭据/DSN与原始邮件仅本scope0600私有输入证据，不公开值或个体凭据摘要；公共结果只固定状态类别、时间、计数与源码制品摘要。",
       "requirement_digest": "sha256:a7f03c86e714b636fa7511e863a2248f386eaf215c1ab62a3981a2e2fd03403c",
-      "implementation_digest": "sha256:81f525e1d34c2c33e1cf37bf0b00e97c521333cb91bdda794e2e9d025af46205"
+      "implementation_digest": "sha256:9f8176adc15b8144072018a6158e365c8d890d3236fc734769e13785ff9c1e2d"
     },
     {
       "id": "MAILMOD-T-116",
@@ -9070,7 +9070,7 @@
       ],
       "sensitive_data": "真实会话、SMTP凭据、原始MIME/DSN、私有native/PG/queue/owner数据只在专属0700目录/0600原件；公共结果不输出秘密值或个体秘密摘要。",
       "requirement_digest": "sha256:f718386c6e55d10d363bb9bc5d8ac0b15e797078d3d0050c94f7f102a88bf7a9",
-      "implementation_digest": "sha256:40b9b0b818cf7a3f3a42f5593c2a4f54791c64d7fd1eac04e402215cf24b8070"
+      "implementation_digest": "sha256:8240b78256a0dba8f02f5573a191257c0279f57a7f1eaefe7ed87c62fc739b86"
     },
     {
       "id": "MAILMOD-T-119",
@@ -9647,7 +9647,7 @@
         "MAILMOD-R-062"
       ],
       "requirement_digest": "sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3",
-      "implementation_digest": "sha256:1f4f1e41cbaa46cb2d62496b4c4696b287bac3f158cd62ac26f1ff76eff2cb5d",
+      "implementation_digest": "sha256:d68cc4c81b3f5d4abfe692d308dc3aa721bde642192d822e5a348e3792090924",
       "fixture": "nans验收runner的source-switch组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user",
       "capabilities": [
         "ssh",

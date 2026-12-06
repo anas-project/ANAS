@@ -195,7 +195,7 @@ guest kernel-operation set. Project-level host-device/raw/privileged restriction
 workloads still use VMs. See the [Chinese design](/architecture/forgejo-module-design), section 4.3.
 
 <!-- generated:module-identity:start -->
-> Status: current implementation; based on `17.0.1-r2` / `anas.module/v1`.
+> Status: current implementation; based on `17.0.1-r3` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 ## Compose topology
@@ -209,9 +209,9 @@ This topology declaration is not native mTLS, isolation or one-job acceptance ev
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_forgejo` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo:17.0.1-r2` | `actions-control, db, traefik` | 2 |
-| `anas_forgejo_actions_controller` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo-actions-controller:17.0.1-r2` | `actions-control, compute-control` | 2 |
-| `anas_forgejo_actions_preflight` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo-actions-controller:17.0.1-r2` | `actions-control, compute-control` | 1 |
+| `anas_forgejo` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo:17.0.1-r3` | `actions-control, db, traefik` | 2 |
+| `anas_forgejo_actions_controller` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo-actions-controller:17.0.1-r3` | `actions-control, compute-control` | 2 |
+| `anas_forgejo_actions_preflight` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo-actions-controller:17.0.1-r3` | `actions-control, compute-control` | 1 |
 <!-- generated:compose-topology:end -->
 
 Web/API port 3000 is reachable only through Traefik. Built-in SSH container port 2222 is published directly as
@@ -265,13 +265,16 @@ process argv inside the container, but never in host `docker exec` argv, hook ou
 therefore uses manual `migrate` rotation rather than the unified transaction.
 
 External JIT registration is enabled, open registration and automatic account linking are disabled, and sessions
-use the database provider. `/user/logout` clears only the application session and registers no post-logout URI
-(RP-Initiated Logout is not integrated).
+use the database provider. `/user/logout` clears the application session first, then starts RP-Initiated Logout
+as described below; the hook registers `POST_LOGOUT_REDIRECT_URIS=<FORGEJO_DOMAIN_FULL>/user/oauth2/anas/logout-callback`.
+On port 443 `FORGEJO_DOMAIN_FULL` omits `:443`: Forgejo drops the default port from `ROOT_URL` and builds its
+callback URIs from it, and LLNG matches registered URIs as exact strings, so both sides must agree.
 
-### OIDC back-channel logout receiver
+### OIDC logout in both directions (back-channel receiver and RP-Initiated Logout)
 
-Upstream 17.0.1 has no OIDC Back-Channel Logout receiver (the source contains no `backchannel`, `logout_token` or
-`end_session`). The image build recompiles `/app/gitea/gitea` from Forgejo's official source release
+Upstream 17.0.1 has neither an OIDC Back-Channel Logout receiver nor RP-Initiated Logout (the source contains no
+`backchannel`, `logout_token`, `end_session` or `post_logout`; `SignOut` only destroys the local session and
+returns home), and no setting replaces them. The image build recompiles `/app/gitea/gitea` from Forgejo's official source release
 `forgejo-src-17.0.1.tar.gz` (vendored modules, built frontend and bindata included; SHA-256 `d6b32ac7…f2fd4d`, equal
 to upstream's published `.sha256`); the runtime image, paths and user remain upstream's rootless image. The change
 has two parts:
@@ -285,12 +288,27 @@ has two parts:
   at least one valid `sid`/`sub`. `jti` replay state lives in process memory and covers the `iat` window; after a
   restart the same token may be processed once more within that window, which can only delete again the Forgejo
   sessions of an IdP session that has already ended.
-- `forgejo/patches/0001-oidc-backchannel-logout.patch`: when OIDC sign-in writes `uid`, the same session
-  regeneration also writes `anas_oidc_provider/sid/sub` (from the ID Token returned by the token endpoint); it
+- `forgejo/patches/0001-oidc-logout.patch` (one patch for both directions): when OIDC sign-in writes `uid`, the
+  same session regeneration also writes `anas_oidc_provider/sid/sub` and the raw ID Token `anas_oidc_id_token`
+  (from the token endpoint's ID Token; not kept above 8 KiB); it
   registers `POST /user/oauth2/{provider}/backchannel-logout` without session/CSRF middleware; the handler walks the
   `session` table, decodes rows with Forgejo's own gob decoder, deletes matches, and sends the same eventsource
   `logout` event as `/user/logout`, so that session's established event streams close and its pages leave. The
   ANAS OIDC source uses `--skip-local-2fa`, so the local 2FA branch is never taken.
+
+RP-Initiated Logout (app-initiated): in upstream `SignOut` the patch first reads the provider and ID Token from the
+session, runs upstream `HandleSignOut` (deletes the database session, clears the remember cookie; the eventsource
+`logout` event is unchanged), and only then looks up `end_session_endpoint`, reusing the back-channel discovery
+cache (HTTPS only, 5-second timeout). With an endpoint it creates a 32-byte random `state`, stores it in an
+HttpOnly, SameSite=Lax, 5-minute `anas_oidc_logout_state` cookie and answers 303 to the endpoint with
+`id_token_hint`, `client_id`, `post_logout_redirect_uri` and `state` (the endpoint's own query is kept). Without an
+OIDC record in the session (local accounts such as break-glass), an unknown source, unavailable discovery or no
+published endpoint, it returns home: local-only logout. The new `GET /user/oauth2/{provider}/logout-callback`
+always deletes the state cookie first; only a `state` equal to the cookie (constant-time compare) gets a 303 home,
+anything else gets 400 `invalid sign-out response`; both with `Cache-Control: no-store` and
+`Referrer-Policy: no-referrer`. After ending its central session the IAM sends back-channel notifications to the
+other RPs of that SSO session (Forgejo included, which then has no matching session and answers 200). Sessions
+signed in before the upgrade have no saved ID Token, so the redirect carries no `id_token_hint`.
 
 Matching: with a `sid`, only sessions recorded with the same provider and `sid` (and the same `sub` when the token
 carries one) end. A `sub`-only token resolves the account through `external_login_user` for that source and ends
@@ -315,8 +333,8 @@ own organizations and teams. The decision and the upgrade re-check trigger are i
 
 With OIDC as the only path the Module keeps no directory copy, so it falls outside the scope of the
 [directory event subscription requirement](https://github.com/anas-project/ANAS/blob/master/dev-docs/requirements/directory-event-subscription.md)
-and runs no watcher. On the OIDC side, `LOGOUT-R-007`/`R-008`: application logout does not end the
-IAM central session; IAM-initiated logout ends the matching Web sessions through the receiver above, but covers
+and runs no watcher. On the OIDC side, `LOGOUT-R-021`/`R-022`: application logout ends the local session
+first and then the IAM central session; IAM-initiated logout ends the matching Web sessions through the receiver above, but covers
 sessions only, not the account or long-lived credentials after a directory disable/revocation. Directory
 revocation has no automatic path, so per `DIRSYNC-R-014` this is the missing side and its fallback:
 
@@ -537,16 +555,15 @@ are accepted, and the 30-minute idle gate on 17.0.1 made 120 real queue requests
 errors use fixed messages, preserve caller cancellation, and do
 not echo endpoints or private diagnostics. Unknown JSON fields remain allowed for API compatibility.
 
-`test-env/scripts/server-forgejo-runner-api-e2e.py` runs an independent, loopback-only Forgejo 15.0.7 /
-SQLite as an ordinary user inside an explicitly identified disposable QEMU VM. The actual production
+`test-env/scripts/server-forgejo-runner-api-e2e.py` runs an independent, loopback-only Forgejo / SQLite of the
+version given by `--forgejo-version` (the fixture's reported version must match) as an ordinary user inside an
+explicitly identified disposable QEMU VM; the guest needs `git` for Forgejo's migration. The actual production
 client exercises jobs/create/delete for repository and organization scopes, followed by independent
 registration-empty readback. Random account passwords stay out of argv and test inputs are private.
 This does not establish account-privilege convergence, the database matrix or real one-job execution.
-**This script has not been rerun on 17.0.1**: it still requires a 15.0.7 fixture, so the result above is a
-15.0.7 baseline only. On 17.0.1, the shared client's coverage of the real repository/organization scoped Runner
-API comes from other tests: signed orphan-registration recovery (implementation plan §14.1, R-046/R-068) and
-the amd64 container/VM Runner full-workflow acceptance (§17.12–§17.14). They are not an item-by-item rerun of
-this script.
+It passed on 15.0.7 (2026-09-22) and again on the pinned 17.0.1 (2026-12-06, the official rootless image's
+static binary, in a disposable QEMU VM on the test server): both scopes passed and registrations were confirmed
+absent afterwards. The empty-queue body shape on 17.0.1 is still not recorded separately.
 
 ## Engine admission before Runner token input (2026-09-22)
 
@@ -585,7 +602,7 @@ the target URL. Native IAM display limitations and end-to-end acceptance are tra
 ## 2026-10-30: PostgreSQL, group mapping and lost-state recovery
 
 The Hook requests team-mapping and administrator groups through the generic `CLAIM_GROUPS` JSON array.
-Casdoor registers trusted membership projections separately from `ALLOW_GROUPS`; this neither grants application
+The provider projects trusted membership separately from `ALLOW_GROUPS`; this neither grants application
 admission nor creates directory groups. LLNG already returns actual directory groups.
 
 The current candidate is `17.0.1-r1` and accepts PostgreSQL only. Legacy MySQL/MariaDB settings fail without

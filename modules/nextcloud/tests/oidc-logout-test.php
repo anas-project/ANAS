@@ -102,9 +102,22 @@ namespace {
     check(!str_contains(implode('', $response->cookies), 'virtual-token'), 'ID token retained in cookie');
     $f['request']->cookies = $response->cookies;
     check($f['controller']->complete(str_repeat('b', 64))->status === 403, 'wrong state accepted');
-    check($f['controller']->complete(str_repeat('a', 64))->status === 302, 'matching callback rejected');
-    check($f['controller']->complete(str_repeat('a', 64))->status === 403, 'original cookies replayed after state consumption');
-    $checks[] = 'local-first/state/wrong-state/replay/no-token-cookie/no-store';
+    $original = $f['request']->cookies;
+    // In-flight requests from the old page may rewrite the server session; the
+    // signed cookie alone must still complete the callback.
+    $f['session']->values = ['unrelated' => 'rewritten by an in-flight request'];
+    $done = $f['controller']->complete(str_repeat('a', 64));
+    check($done->status === 302, 'matching callback rejected after session rewrite');
+    check(($done->cookies['__Host-anas_oidc_logout'] ?? null) === '', 'completion did not clear the state cookie');
+    $f['request']->cookies = $done->cookies;
+    check($f['controller']->complete(str_repeat('a', 64))->status === 403, 'callback replayed after the browser cleared its cookie');
+    // Accepted residual risk: the same browser still holding the cookie may
+    // replay within the TTL (it only repeats the local redirect), never after it.
+    $f['request']->cookies = $original;
+    check($f['controller']->complete(str_repeat('a', 64))->status === 302, 'same-browser replay inside the TTL changed behaviour');
+    $f['clock']->now += 300;
+    check($f['controller']->complete(str_repeat('a', 64))->status === 403, 'replay accepted after the TTL');
+    $checks[] = 'local-first/state/wrong-state/session-rewrite/replay-after-clear/replay-within-ttl/replay-after-ttl/no-token-cookie/no-store';
 
     $f = fixture(); $f['discovery']->failed = true;
     $response = $f['controller']->start();
@@ -121,7 +134,7 @@ namespace {
         $f = fixture(); $response = $f['controller']->start(); $f['request']->cookies = $response->cookies;
         if ($scenario === 'new-login') { $f['users']->loggedIn = true; }
         if ($scenario === 'client-change') { $f['provider']->client = 'replacement-client'; }
-        if ($scenario === 'foreign-browser') { unset($f['session']->values['anas_oidc_logout.state']); }
+        if ($scenario === 'foreign-browser') { $f['request']->cookies = []; } // another browser has no state cookie
         if ($scenario === 'tampered-cookie') { $f['request']->cookies['__Host-anas_oidc_logout'] .= 'changed'; }
         check(in_array($f['controller']->complete(str_repeat('a', 64))->status, [403, 409], true), $scenario . ' accepted');
         $checks[] = $scenario;

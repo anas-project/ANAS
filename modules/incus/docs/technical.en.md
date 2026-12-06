@@ -43,7 +43,7 @@ provisioning design; the deletion list is in the
   see "Host side of HTTP publication and port bindings" below.
 
 <!-- generated:module-identity:start -->
-> Status: current implementation; based on `7.3.0-r4` / `anas.module/v1`.
+> Status: current implementation; based on `7.3.0-r5` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 ## Module, capability and contract dependencies
@@ -61,7 +61,7 @@ requested isolation tier without exposing low-level devices or privilege setting
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_incus_provision` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-incus-provisioner:7.3.0-r4` | `incus` | 0 |
+| `anas_incus_provision` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-incus-provisioner:7.3.0-r5` | `incus` | 0 |
 <!-- generated:compose-topology:end -->
 
 There is a single run-only service. It has no `ports`, no Traefik label, no volumes, and mounts no host
@@ -432,6 +432,16 @@ The contract states per-instance limits while an Incus project states project-wi
 | `quota.memory_mib` | `limits.memory` | `max_instances × memory_mib` MiB |
 | `quota.disk_gib` | `limits.disk` | containers `max_instances × disk_gib` GiB; VMs `max_instances × (disk_gib GiB + 500 MiB)` |
 | `volumes.total_gib` | `limits.disk` | `total_gib` GiB on top of the row above; also writes `restricted.devices.disk=managed` and `features.storage.volumes=true` |
+| `images` (allowlist) | `limits.disk` | plus the `size` of the allowlisted images stored in the project, totalled and rounded up to MiB; with an allowance the whole value is written in MiB |
+
+Image allowance: images live in each lease project (`features.images=true`). The Incus 7.0 LTS security backport
+`ea088a23a9` (GHSA-9pvj-5r2h-r873, in later 7.0.2 builds) counts images stored in a project against `limits.disk`;
+without an allowance, an instance using its full per-instance disk quota is refused with `Reached maximum aggregate
+value` once the allowlisted image is imported (measured on nans on 2026-12-06). `ensure` budgets present images by
+size and missing ones by their image-supply artifact part sizes before importing, then converges to the daemon-reported
+`size` after import and verification; `inspect` reads the same sizes to check the quota. The `limits.disk` a consumer
+sees on the project is therefore larger than `max_instances × disk_gib` by the image sizes; the per-instance limit is
+still `disk_gib`. Example: container tier, 1 instance × 4 GiB, allowlisted image of 93 MiB plus 1 byte → `4190MiB`.
 
 A lease declaring `volumes` needs a daemon with `restricted.storage-pools.access` (Incus 7.0 LTS and newer);
 otherwise a managed disk could land on any pool of the daemon, so `ensure` fails before writing and `inspect`

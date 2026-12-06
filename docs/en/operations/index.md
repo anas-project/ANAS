@@ -11,8 +11,6 @@ This section is for administrators maintaining an ANAS host:
 - [Storage](storage.md)
 - [Networking](networking.md)
 - [Troubleshooting](troubleshooting.md)
-- [Casdoor IAM](casdoor-iam.md): recovery administrator, credential rotation,
-  backup/restore, provider switching, and deprecation boundaries.
 - [`samba-tool` user and group management](runbooks/samba-tool-user-management.md)
 - [Migrate a legacy Nextcloud LDAP UID](runbooks/nextcloud-legacy-uid-migration.md)
 

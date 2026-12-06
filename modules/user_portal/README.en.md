@@ -9,14 +9,14 @@ An independent application directory, personal account and delegated LDAP admini
 | --- | --- |
 | Module | `user_portal` |
 | Version / revision | `0.1.0-r1` |
-| Status | `developing` |
+| Status | `release` |
 | Category | `identity` |
 | Runtime | `compose` |
 <!-- generated:module-facts:end -->
 
 ## Dependencies, capabilities and contracts
 
-Requires Traefik, Samba AD and Casdoor. OIDC only; native self-account APIs currently restrict this version to Casdoor. No database.
+Requires Traefik, Samba AD and LLNG. OIDC only; the self-account read uses LLNG's restricted `/anas-account` endpoint, so no other IAM is supported. No database.
 
 ## Minimal configuration
 
@@ -31,9 +31,9 @@ The default URL is `https://portal.<base_domain>`. Portal and IAM must share an 
 
 Authorization Code + S256 PKCE. Signature, issuer, audience, nonce, request binding and expiry are verified on the server. Only a protected opaque cookie reaches the browser. The immutable anchor in sub binds identity; names, email and DNs do not.
 
-The user's own token reads native UserInfo/get-account. No application API secret is delivered to the portal process. Cards, search and icons require current IAM/AD state and an explicit fixed positive-group policy. Old-password change uses LDAP delete/add and never falls back to reset. ANAS administrator writes require dedicated restricted binds and recent authentication. System operations also require personal domain rights and per-operation verification. Additional delegated roles still require a complete rule.
+The user's own token reads LLNG UserInfo and `/anas-account`. No application API secret is delivered to the portal process. Cards, search and icons require current IAM/AD state and an explicit fixed positive-group policy. Old-password change uses LDAP delete/add and never falls back to reset. ANAS administrator writes require dedicated restricted binds and recent authentication. System operations also require personal domain rights and per-operation verification. Additional delegated roles still require a complete rule.
 
-Sign-out clears the portal session before the browser calls the discovery logout endpoint without any token. Failures remain unconfirmed and can be retried. `/oidc/backchannel-logout` verifies native logout tokens. Bidirectional logout and administrator revocation are not declared accepted until the paired plan has real-session E2E evidence.
+Sign-out clears the portal session, then sends the browser to the discovery standard OIDC logout endpoint (`end_session_endpoint`) carrying only the verified `id_token_hint`, never the access token. Failures remain unconfirmed and can be retried. `/oidc/backchannel-logout` verifies native logout tokens. Bidirectional logout and administrator revocation are not declared accepted until the paired plan has real-session E2E evidence.
 
 | Directory change | Implementation and evidence |
 | --- | --- |
@@ -52,7 +52,7 @@ Fallback: repair directory/IAM and sign in again; dependency failures deny acces
 
 Users may edit given name, surname and display name. Email, login name and anchors remain read-only; no alias writes exist before mail integration. Profiles recheck exact field values immediately before writing and serialize portal profile writes, followed by one old-value LDAP Modify. This does not provide a global transaction with external directory tools. The category switch controls both user and administration subcategories, preserves the two main groups, and persists per browser, while form outcomes are visible next to the operation. Unsupported languages select English.
 
-`administration_enabled` binds the directory provider's registered ANAS administrator role to its stable identity, not a Casdoor native administrator flag or a name prefix. Registered groups are categorized by purpose; system groups require the advanced risk view. Self password reset, self removal from administrator paths and removal of the last confirmed available administrator are rejected. Computers, service and trust accounts are excluded.
+`administration_enabled` binds the directory provider's registered ANAS administrator role to its stable identity, not an IAM native administrator flag or a name prefix. Registered groups are categorized by purpose; system groups require the advanced risk view. Self password reset, self removal from administrator paths and removal of the last confirmed available administrator are rejected. Computers, service and trust accounts are excluded.
 
 Before enabling writes, an operator runs `tools/provision-directory.py` inside the selected Samba DC, supplying private JSON on stdin with confirmation `provision-user-portal-scoped-writers`, the actual base_dn and separate random profile/reset/group/create passwords. It creates `svc_portal_profile`, `svc_portal_reset`, `svc_portal_group` and `svc_portal_create` and adds attribute/object ACLs, without domain roles or resetting existing service passwords. Configure the resulting DNs/passwords in the portal and redeploy. Keep input under a 0700 directory in a 0600 file, never in argv, Git or logs. This is an operator tool, not a portal endpoint.
 
@@ -62,7 +62,7 @@ The profile writer only writes the three name fields. Reset covers ordinary pers
 
 ## Administrator login and IAM recovery
 
-No local administrator or IAM bypass exists. Use Casdoor's own recovery procedure; the portal permits logout retries and no degraded authorization.
+No local administrator or IAM bypass exists. Use LLNG's own recovery procedure; the portal permits logout retries and no degraded authorization.
 
 ## Management commands
 
@@ -125,7 +125,7 @@ Enumeration, details, profile, password, group and domain operations are restric
 
 `POST /api/users` accepts only `username`, the three `profile` fields and `force_change`. Login names allow up to 20 ASCII letters, digits, underscores, dots and hyphens and must form a valid system address. The server determines mail, UPN suffix, DN, random initial password and anchors and writes them in one native LDAP Add without administrator membership. Recent authentication, CSRF, current administrator authority and durable audit are required. Conflicts and unknown results must not be retried automatically. The temporary password appears only in the successful response; a change at next sign-in is required by default.
 
-Creation authorization limit: on finance Samba 4.23.6 the dedicated creator also owns its new user object and can edit that object’s DACL (access-control list). A temporary native Owner Rights rule did not remove this ability. Child-creation ACLs alone therefore do not prove strict isolation from later privileged accounts. Before adding domain-risk membership, the portal uses the operator's personal domain bind to transfer the user object's owner to Domain Admins in the same domain and verifies it by readback. Membership failure retains the new owner, with separate results. This cannot revoke other ACLs or group privileges held by a custom creation bind. No global Owner Rights policy or Casdoor patch has been applied; see the [technical documentation](docs/technical.en.md#ownership-before-domain-risk-membership).
+Creation authorization limit: on finance Samba 4.23.6 the dedicated creator also owns its new user object and can edit that object’s DACL (access-control list). A temporary native Owner Rights rule did not remove this ability. Child-creation ACLs alone therefore do not prove strict isolation from later privileged accounts. Before adding domain-risk membership, the portal uses the operator's personal domain bind to transfer the user object's owner to Domain Admins in the same domain and verifies it by readback. Membership failure retains the new owner, with separate results. This cannot revoke other ACLs or group privileges held by a custom creation bind. No global Owner Rights policy or IAM patch has been applied; see the [technical documentation](docs/technical.en.md#ownership-before-domain-risk-membership).
 
 Ordinary user operations and ANAS administrator role changes reuse real authentication within five minutes. Role changes retain an in-page, one-use confirmation without another password prompt. System/OS privilege groups and protected-account operations still require the operator’s own domain password and native AD rights for each request. Personal password changes still need the old password. Sign-out offers a homepage link, retaining retries and an unconfirmed status if IAM logout fails. Cross-application observations and limits are recorded in plan §19.
 

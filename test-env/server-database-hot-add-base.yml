@@ -1,11 +1,11 @@
 modules:
   samba_dc: {}
   postgres: {}
-  casdoor: {}
+  llng: {}
   traefik: {}
 identity:
   iam:
-    provider: casdoor
+    provider: llng
 global:
   base_domain: nas.test
   email: admin@nas.test

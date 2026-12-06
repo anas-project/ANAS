@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 # TEST_CASES: S3-T-001
-"""Shared guarded Linux workspace helpers for native Casdoor/Immich acceptance.
+"""Shared guarded Linux workspace helpers for native Immich acceptance.
 
-No SSH targets, host provisioning, hand-written Compose, fake IAM, or SQL-created
+Suite still models the provider of the retired Casdoor/Immich entry point. The
+Casdoor Module was deleted on 2026-12-06 and no LLNG workspace entry exists
+yet, so Suite has no executable entry; server-versitygw-s3-e2e.py reuses only
+the generic helpers. No SSH targets, host provisioning, hand-written Compose, fake IAM, or SQL-created
 Immich accounts. The shell entry point supplies the existing daemon/netns guards.
 """
 import argparse
@@ -883,10 +886,10 @@ samba-tool "$@" -H ldap://127.0.0.1 -A "$auth_file"'''
                            "immich-workspace-e2e", *args, data=data).decode()
 
     def directory_sync(self, *args, **kwargs):
-        raise NotImplementedError("use immich-casdoor-workspace-e2e.py and its native provider checks")
+        raise NotImplementedError("provider-specific checks belong to an IAM entry point; none exists")
 
     def login(self, *args, **kwargs):
-        raise NotImplementedError("use immich-casdoor-workspace-e2e.py and its native provider checks")
+        raise NotImplementedError("provider-specific checks belong to an IAM entry point; none exists")
 
     def verify_entry_restrictions(self, state):
         """Exercise native controllers with real OIDC roles, retaining bindings."""
@@ -958,13 +961,13 @@ samba-tool "$@" -H ldap://127.0.0.1 -A "$auth_file"'''
         self.wait(lambda: int(self.sql("immich", "SELECT floor(EXTRACT(EPOCH FROM clock_timestamp()))::bigint;")) > cutoff)
 
     def identity_lifecycle(self, *args, **kwargs):
-        raise NotImplementedError("use immich-casdoor-workspace-e2e.py and its native provider checks")
+        raise NotImplementedError("provider-specific checks belong to an IAM entry point; none exists")
 
     def directory_revocation(self, *args, **kwargs):
-        raise NotImplementedError("use immich-casdoor-workspace-e2e.py and its native provider checks")
+        raise NotImplementedError("provider-specific checks belong to an IAM entry point; none exists")
 
     def verify_directory_event_delivery(self, *args, **kwargs):
-        raise NotImplementedError("use immich-casdoor-workspace-e2e.py and its native provider checks")
+        raise NotImplementedError("provider-specific checks belong to an IAM entry point; none exists")
 
     def upload(self, token, name, content, mime):
         path = self.reports / name
@@ -1064,7 +1067,7 @@ samba-tool "$@" -H ldap://127.0.0.1 -A "$auth_file"'''
 
 
     def run(self, *args, **kwargs):
-        raise NotImplementedError("use immich-casdoor-workspace-e2e.py and its native provider checks")
+        raise NotImplementedError("provider-specific checks belong to an IAM entry point; none exists")
 
     def verify_seed_lifecycle(self, state, old_modules):
         """Check unchanged apply and restart before a version transition."""
@@ -1153,7 +1156,7 @@ samba-tool "$@" -H ldap://127.0.0.1 -A "$auth_file"'''
         return backup_id, expected_images
 
     def verify_post_restore_lifecycle(self, *args, **kwargs):
-        raise NotImplementedError("use immich-casdoor-workspace-e2e.py and its native provider checks")
+        raise NotImplementedError("provider-specific checks belong to an IAM entry point; none exists")
 
     def preserve_failure_evidence(self):
         # Only lifecycle state from this freshly allocated workspace is kept.
@@ -1251,6 +1254,5 @@ samba-tool "$@" -H ldap://127.0.0.1 -A "$auth_file"'''
         self.report["cleanup"]["workspace_removed"] = not self.workspace.exists()
 
 
-# Executable acceptance entry point: immich-casdoor-workspace-e2e.py.
 if __name__ == "__main__":
-    raise SystemExit("Use immich-casdoor-workspace-e2e.py; this file only provides shared harness helpers.")
+    raise SystemExit("This file only provides shared harness helpers; it has no executable entry point.")

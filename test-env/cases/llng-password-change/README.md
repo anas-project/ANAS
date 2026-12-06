@@ -71,7 +71,7 @@ bash test-env/scripts/server-llng-password-config-e2e.sh
 - 级别：`e2e`
 - 覆盖需求：`LLNG-PWD-R-003`、`LLNG-PWD-R-005`
 - 需求复核摘要：`sha256:8cfdbe57a381d74713e3fe3d243ab5861db25cd9a2f074c5fb8b6e2383700132`
-- 实现复核摘要：`sha256:e0cb72c777fe93897c81553eb253b8b1727c72ba44f53e728bca62018f1512fa`
+- 实现复核摘要：`sha256:a1def47cc95470f86eadcbdca175cff843151894b1fe626576c5881deb0094c8`
 - Fixture：独立 Samba pwdLastSet=0 用户，真实 LLNG Module 与 Vikunja 2.4.0、TLS 代理
 - 目标能力：`docker`、`ssh`、`samba`、`browser`
 - Oracle 来源：`api`、`ui`
@@ -129,7 +129,7 @@ npm run e2e:llng-password-oidc
 - 级别：`e2e`
 - 覆盖需求：`LLNG-PWD-R-004`、`LLNG-PWD-R-005`
 - 需求复核摘要：`sha256:d70aad83ad51ee5cf11ecf6e5a3fccf6bd7cc89571c81fba7a7637ef33290f20`
-- 实现复核摘要：`sha256:e0cb72c777fe93897c81553eb253b8b1727c72ba44f53e728bca62018f1512fa`
+- 实现复核摘要：`sha256:a1def47cc95470f86eadcbdca175cff843151894b1fe626576c5881deb0094c8`
 - Fixture：独立 Samba 域缩短 maxPwdAge 后真正到期的用户及同一 LLNG/Vikunja 栈
 - 目标能力：`docker`、`ssh`、`samba`、`browser`
 - Oracle 来源：`api`、`ui`、`return-value`

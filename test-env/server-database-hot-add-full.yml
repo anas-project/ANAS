@@ -1,7 +1,7 @@
 modules:
   samba_dc: {}
   postgres: {}
-  casdoor: {}
+  llng: {}
   nextcloud:
     config:
       talk_enabled: "false"
@@ -9,7 +9,7 @@ modules:
   traefik: {}
 identity:
   iam:
-    provider: casdoor
+    provider: llng
 global:
   base_domain: nas.test
   email: admin@nas.test

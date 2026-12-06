@@ -10,9 +10,9 @@ Packages contain data only: local PNG bytes, names, colors and provenance. Scrip
 
 Missing application artwork retains its original icon. An unavailable selected theme falls back to the site default with a preferences notice. Packages never define application permissions or URLs. Corrupt files remain preserved in the private data volume for offline investigation and are not selectable.
 
-## Site default and Casdoor
+## Site default and the IAM sign-in portal
 
-Native Casdoor application icons are global. Personal portal choices never change them. To change the site default, set the source configuration:
+The IAM (LLNG) sign-in portal uses the site default for application icons and colors. Personal portal choices never change them. To change the site default, set the source configuration:
 
 ```yaml
 application_catalog:

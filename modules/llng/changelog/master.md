@@ -1,6 +1,14 @@
 # Unreleased
 
+## Changed
+
+- **不兼容（从 2.23.2-r9 升级）**：OIDC `sub` 已由用户名改为目录锚点 `anasIdentityAnchor`（r12 起设置 `oidcRPMetaDataOptionsUserIDAttr`，r15 起强制）。升级后应用看到新主体，按 `sub` 匹配账号的应用（如 Vikunja）会新建账号而不复用旧账号；管理员须在应用内手工重新关联或合并旧账号。LLNG 的配置、数据库、中央会话与签名公钥保留。（2026-12-07 用户确认）
+
 ## Fixed
+
+- LLNG r17：直接登录 LLNG 后回到绑定的门户首页；密码登录页增加转到门户改密页的入口；按 OIDC `ui_locales` 显示登录页语言，不支持的语言回落英语。修复再次登录不提升策略接收对象标志，导致在 dirwatch 观察到重新授予管理员之前登录的用户之后降权时不向 Immich 等 CAEP 应用发撤权。dirwatch 对没有后台退出通道的 SAML SP 和旧版无锚点会话，在撤销中央会话后记为限制并写日志，不再留下永不完成的待办使健康检查一直失败。LLNG 现为每个 OIDC Consumer 发布 `OIDC_END_SESSION_URL`（discovery 的 `end_session_endpoint`），Immich 配置 `browser_logout_return_url` 后可在 LLNG 下渲染。
+
+- LLNG r18：IAM Cookie 丢失后重新登录，再从 Nextcloud 等应用退出时，LLNG 不再停在退出确认页：`id_token_hint` 免确认只要求用户一致，不再要求其 `sid` 属于当前会话（补丁 `0001-oidc-authorization-sid.patch` 变更，故不沿用已发布的 r17）。
 
 - 按契约补齐 LLNG（r16）：新增上游补丁 `0001-oidc-authorization-sid.patch`（+43/−7 行），每次授权生成独立 `sid` 并在刷新时保留，退出开始即拒绝该会话新的授权码兑换，IAM 退出和目录撤权按授权逐个通知，撤销一个应用不影响同一浏览器会话中的其他应用，旧重试不会结束同一应用的新授权；普通退出投递失败时写入 dirwatch 既有持久待办，按退避重试并每次重新签名。用户经 LLNG 授权任一应用即登记为所有协商 CAEP 应用的策略接收对象，策略撤权可到达从未经 LLNG 登录过的这些应用。
 

@@ -266,7 +266,7 @@ class Fixture:
         self.scope, self.workspace = Path(config['scope']), Path(config['workspace'])
         self.prefix, self.docker = config['prefix'], Path(config['docker'])
         require(re.fullmatch(r'[a-z][a-z0-9_]{5,47}_', self.prefix), 'exact test prefix required')
-        require(config['provider'] in ['casdoor', 'llng'] and config['domain'] == 'nan.hlong.wang',
+        require(config['provider'] == 'llng' and config['domain'] == 'nan.hlong.wang',
                 'authorized fixture identity differs')
         for item in [self.scope, self.workspace, self.docker, config['core'], config['docker_root'], self.output]:
             no_symlinks(item)

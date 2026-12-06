@@ -5,7 +5,7 @@ The startup task writes two official Nextcloud system settings through `occ conf
 This page records the current implementation, security boundaries, and verification entry points for `nextcloud`. User instructions are in the [English README](../README.en.md).
 
 <!-- generated:module-identity:start -->
-> Status: current implementation; based on `34.0.2-r12` / `anas.module/v1`.
+> Status: current implementation; based on `34.0.2-r13` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 ## Required modules, capabilities, and contracts
@@ -24,8 +24,8 @@ This page records the current implementation, security boundaries, and verificat
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
 | `anas_imaginary` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mirror-nextcloud-imaginary:2026.07.30-d5e7ffac6e1a` | `nextcloud` | 0 |
-| `anas_nextcloud` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-nextcloud:34.0.2-r12` | `nextcloud, db, traefik` | 3 |
-| `anas_nextcloud-cron` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-nextcloud:34.0.2-r12` | `nextcloud, db` | 2 |
+| `anas_nextcloud` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-nextcloud:34.0.2-r13` | `nextcloud, db, traefik` | 3 |
+| `anas_nextcloud-cron` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-nextcloud:34.0.2-r13` | `nextcloud, db` | 2 |
 | `anas_nextcloud-push` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mirror-nextcloud-notify-push:2026.07.30-7c156254927e` | `nextcloud, db, traefik` | 1 |
 | `anas_nextcloud-redis` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mirror-redis:8.10.0-alpine` | `nextcloud` | 1 |
 | `anas_talk` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mirror-nextcloud-talk:2026.07.30-2b9a7d12d3e6` | `nextcloud, traefik` | 1 |
@@ -133,16 +133,16 @@ One-to-one with the README's *Directory attribute changes*.
 
 **`DIRKEY-R-013` projection verdict: an approved exception for fresh Nextcloud deployments.**
 The internal UID, technical WebDAV/API paths and internal storage directories use the anchor.
-Login and display names remain separate. Isolated Casdoor acceptance verifies matching UID and anchor,
-account continuity after rename and original-file access. Other-provider and client-interface regressions
+Login and display names remain separate. Historical isolated Casdoor acceptance verified matching UID and anchor,
+account continuity after rename and original-file access (Casdoor was deleted on 2026-12-06). LLNG and client-interface regressions
 remain pending; historical username-UID results do not cover this configuration.
 
 ### user_oidc artifact in r11
 
 Unified anchor UIDs need no additional LDAP identity lookup code. Official 8.11.0 includes upstream
 issuer validation and repeated back-channel logout fixes. The current acceptance record documents
-artifact upgrade and unmodified-plugin results. `server-casdoor-nextcloud-identity-e2e.py` checks
-real sessions and files for first login, rename and directory revocation. Other providers, device-token revocation and the complete release lifecycle remain separate acceptance items.
+artifact upgrade and unmodified-plugin results. The deleted `server-casdoor-nextcloud-identity-e2e.py` historically checked
+real sessions and files for first login, rename and directory revocation. LLNG, device-token revocation and the complete release lifecycle remain separate acceptance items.
 
 ## Management surfaces and secret lifecycle
 
@@ -309,4 +309,4 @@ The ARM64 image disables PHP tracing JIT and retains OPcache bytecode caching. T
 
 Startup uses user_oidc 8.11.0's `--clientsecret-env`, so OS arguments contain only the variable name. The LDAP bind password enters a small PHP launcher through stdin and becomes in-memory input to the native `ldap:set-config`, preserving encrypted storage and cache invalidation. Failures report a fixed message without echoing native arguments.
 
-The OIDC install task enables the bundled `anas_oidc_logout` app without modifying signed user_oidc files. It intercepts only the managed ANAS provider SLS, revokes local tokens/sessions before discovery, and binds a one-time state to a short-lived HttpOnly cookie, anonymous server session, HMAC, client and provider configuration. The fixed callback consumes state before returning to the managed portal or original home. IAM failure shows local sign-out with a bounded retry; the retry retains no ID token. Invalid, expired, foreign-browser, replayed callbacks and callbacks after a new login are rejected without clearing another session. Recovery administrators and other providers retain native behavior.
+The OIDC install task enables the bundled `anas_oidc_logout` app without modifying signed user_oidc files. It intercepts only the managed ANAS provider SLS, revokes local tokens/sessions before discovery, and keeps the one-time state, client and provider configuration only in a five-minute HttpOnly, Secure, HMAC-signed `__Host-` cookie, without depending on the Nextcloud server session (requests still in flight from the old page overwrite the Redis-stored session, which previously turned a valid callback into a 403). The fixed callback clears that cookie before returning to the managed portal or original home. IAM failure shows local sign-out with a bounded retry; the retry retains no ID token. Invalid, expired, foreign-browser (no cookie), tampered callbacks and callbacks after a new login are rejected without clearing another session. Accepted residual risk: within the TTL, the same browser still holding the cookie can replay the callback, which only repeats the local redirect (user decision 2026-12-06; no shared cache is added for this). Recovery administrators and other providers retain native behavior.

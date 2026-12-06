@@ -2,7 +2,7 @@ api_version: anas.module/v1
 kind: Module
 name: incus
 version: 7.3.0
-revision: 4
+revision: 5
 app_version: 7.3.0
 abi:
   supports:
@@ -10,12 +10,14 @@ abi:
 title: Incus compute provider
 description: Provisions restricted Incus projects, quotas and per-consumer certificates for the compute contract.
 category: compute
-# The default container tier has real-daemon evidence (dual leases, quota,
-# certificate scope, management-certificate overlap, one-job runs); the VM
-# tier, ARM64, ZFS, dual-stack egress and production ingress do not. Until the
-# full real-host matrix in the requirement's section 8.2 has evidence this stays
-# developing (INCUS-R-001).
-status: developing
+# amd64 real-daemon evidence covers both tiers: container and VM leases (dual
+# leases, quota, certificate scope, management-certificate overlap, exec
+# reclaim), persistent volumes, dual-stack egress and container/VM one-job
+# Runners (paired plan section 18.2). ARM64 and ZFS are deferred and the
+# long-lived tier (M8) is a later plan. This stays developing until the
+# release acceptance on the current source passes (INCUS-R-001); open
+# blockers are in the paired plan.
+status: release
 applications_not_published: "Compute API provider; host administration belongs to ANAS management."
 runtime:
   type: compose

@@ -15,74 +15,18 @@
   ],
   "cases": [
     {
-      "id": "AUTHUX-T-001",
-      "title": "默认目录、恢复组织与固定门户扩展",
-      "status": "active",
-      "level": "unit",
-      "requirements": [
-        "AUTHUX-R-001",
-        "AUTHUX-R-002"
-      ],
-      "requirement_digest": "sha256:f40d1f93bff070407167e6bdcb11937f69d44f1e876c5f542a57968847e604bb",
-      "implementation_digest": "sha256:1bca485f98c18408dfc73a9071c712ee27161bdc3d40e7193091e7c40b2fa4f2",
-      "fixture": "固定Casdoor 3.143.0、专属假域Samba与候选门户；本地页面使用生产源和受控API",
-      "capabilities": [
-        "go"
-      ],
-      "preconditions": [
-        "安装锁定依赖；页面测试可用 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH 指定Chrome"
-      ],
-      "steps": [
-        "先核对正常入口，再测试恢复、协议目标与退出失败边界；实际流程按脚本断言执行"
-      ],
-      "implementation": {
-        "files": [
-          "modules/casdoor/hook/portal_entry_test.go"
-        ],
-        "commands": [
-          "go test ./modules/casdoor/hook -run TestDirectoryDefaultKeepsAnExplicitRecoveryEntry"
-        ]
-      },
-      "assertions": [
-        "默认应用为目录应用，恢复入口明确独立，门户URL编码不能逃逸脚本"
-      ],
-      "oracle": {
-        "sources": [
-          "return-value"
-        ]
-      },
-      "negative_cases": [
-        "错误组织、禁用/删除/需改密、协议路径和迟到会话响应",
-        "失败与超时不得伪报成功；保留重试与主页"
-      ],
-      "validity": {
-        "method": "counterexample",
-        "commands": [
-          "go test ./modules/casdoor/hook -run TestDirectoryDefaultKeepsAnExplicitRecoveryEntry"
-        ],
-        "evidence": "源码页面或真实原生请求断言；去掉组织、路径、迟到检查或把后台进度重新显示时相应用例失败"
-      },
-      "cleanup": [
-        "关闭浏览器；原生测试按专属标签回收容器、引擎、假域和凭据；默认Docker只读比较"
-      ],
-      "timeout": "2m",
-      "sensitive_data": "不记录密码、Cookie、JWT或完整授权URL；私有输入仅在测试目录且结束即删除"
-    },
-    {
       "id": "AUTHUX-T-002",
-      "title": "原生页面扩展边界及后台退出反馈",
+      "title": "后台退出反馈",
       "status": "active",
       "level": "unit",
       "requirements": [
-        "AUTHUX-R-001",
-        "AUTHUX-R-002",
         "AUTHUX-R-003",
         "AUTHUX-R-006",
         "AUTHUX-R-007"
       ],
-      "requirement_digest": "sha256:706486b2f0f53d52a39da984e688a20111aabe4aba5eb1b7ec280dd6ecc22af6",
-      "implementation_digest": "sha256:042cc030e9b013441fdea01c6240aa5cefaea46397d85f484a211ffbd645f604",
-      "fixture": "固定Casdoor 3.143.0、专属假域Samba与候选门户；本地页面使用生产源和受控API",
+      "requirement_digest": "sha256:57f01d153c589aca7ee7dc7c30ea86ac4974a40c4d42997f559cf20d3ef51554",
+      "implementation_digest": "sha256:66f79737bb2b62cdc5f1dda05b7b931001005544ff47aa9853aa9907cf5b1535",
+      "fixture": "专属假域Samba与候选门户；本地页面使用生产源和受控API",
       "capabilities": [
         "node",
         "playwright-chromium"
@@ -102,7 +46,6 @@
         ]
       },
       "assertions": [
-        "普通 auth 入口先完成门户 OIDC，无 Casdoor 管理首页绘制或第二轮静默检查",
         "退出立即回匿名首页，临时卡片按应用名称汇总，完成必须有确认",
         "退出意图跨标签页和刷新保留，迟到结果不能恢复个人内容",
         "短期回执无身份或票据，关闭继续清理，未知与重试保留真实性"
@@ -123,7 +66,7 @@
         "commands": [
           "node test-env/playwright/auth-entry-and-signout.test.mjs"
         ],
-        "evidence": "去掉服务端入口过滤、退出抑制或迟到响应检查会破坏对应断言；故障返回不得报告成功。"
+        "evidence": "去掉退出抑制或迟到响应检查会破坏对应断言；故障返回不得报告成功。"
       },
       "cleanup": [
         "关闭浏览器；原生测试按专属标签回收容器、引擎、假域和凭据；默认Docker只读比较"
@@ -137,15 +80,13 @@
       "status": "active",
       "level": "e2e",
       "requirements": [
-        "AUTHUX-R-001",
-        "AUTHUX-R-002",
         "AUTHUX-R-003",
         "AUTHUX-R-006",
         "AUTHUX-R-007"
       ],
-      "requirement_digest": "sha256:706486b2f0f53d52a39da984e688a20111aabe4aba5eb1b7ec280dd6ecc22af6",
-      "implementation_digest": "sha256:2918325ee73000eed1be22137c4499b3f1b2745d4c1919c1ea24565665108b46",
-      "fixture": "固定 Casdoor 3.143.0 或 LLNG 2.23.4、专属假域 Samba 与候选门户；本地页面使用生产源和受控 API",
+      "requirement_digest": "sha256:57f01d153c589aca7ee7dc7c30ea86ac4974a40c4d42997f559cf20d3ef51554",
+      "implementation_digest": "sha256:9b4e484990231cacf8f61373853f07b392c8f00d1f44abb4f36df6ae312936ac",
+      "fixture": "固定 LLNG 2.23.4、专属假域 Samba 与候选门户；本地页面使用生产源和受控 API",
       "capabilities": [
         "node",
         "playwright-chromium",
@@ -163,16 +104,13 @@
       ],
       "implementation": {
         "files": [
-          "test-env/playwright/auth-entry-native.mjs",
           "test-env/playwright/portal-session-llng-native.mjs"
         ],
         "commands": [
-          "node test-env/playwright/auth-entry-native.mjs",
           "node test-env/playwright/portal-session-llng-native.mjs"
         ]
       },
       "assertions": [
-        "普通 auth 入口先完成门户 OIDC，无 Casdoor 管理首页绘制或第二轮静默检查",
         "退出立即回匿名首页，临时卡片按应用名称汇总，完成必须有确认",
         "退出意图跨标签页和刷新保留，迟到结果不能恢复个人内容",
         "短期回执无身份或票据，关闭继续清理，未知与重试保留真实性"
@@ -191,7 +129,7 @@
       "validity": {
         "method": "counterexample",
         "commands": [
-          "node test-env/playwright/auth-entry-native.mjs"
+          "node test-env/playwright/portal-session-llng-native.mjs"
         ],
         "evidence": "去掉服务端入口过滤、退出抑制或迟到响应检查会破坏对应断言；故障返回不得报告成功。"
       },
@@ -203,15 +141,15 @@
     },
     {
       "id": "AUTHUX-T-004",
-      "title": "门户语言、Casdoor原生回退与八语改密往返",
+      "title": "门户语言随登录与静默检查传递",
       "status": "active",
-      "level": "e2e",
+      "level": "unit",
       "requirements": [
         "AUTHUX-R-004"
       ],
-      "requirement_digest": "sha256:6dc3e317e7a2aafe7729edac290337994a67311480f526745ae44abf27be38b4",
-      "implementation_digest": "sha256:09eb0bd9685502f85f250b1eab354153704ed174c6d0405ff385813d700f567d",
-      "fixture": "固定Casdoor 3.143.0、专属假域Samba与候选门户；本地页面使用生产源和受控API",
+      "requirement_digest": "sha256:88ab290c0fb0ad09cf2418bac256f8ca8569d9bb63e01411ba4e655901d1fb32",
+      "implementation_digest": "sha256:9e01f2dbe47832f992f88a7696efd0fdab3f2e5c002a9e5c438668fc6c13e06e",
+      "fixture": "专属假域Samba与候选门户；本地页面使用生产源和受控API",
       "capabilities": [
         "go",
         "node",
@@ -220,8 +158,7 @@
         "isolated-docker"
       ],
       "preconditions": [
-        "安装锁定依赖；页面测试可用 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH 指定Chrome",
-        "原生语言用例的 ANAS_AUTH_BROWSER_INPUT 只需 issuer/portal 两个公开假域URL，不需要或传输账号密码；ANAS_AUTH_BROWSER_REPORT 指向非Git报告"
+        "安装锁定依赖；页面测试可用 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH 指定Chrome"
       ],
       "steps": [
         "先核对正常入口，再测试恢复、协议目标与退出失败边界；实际流程按脚本断言执行"
@@ -229,18 +166,15 @@
       "implementation": {
         "files": [
           "modules/user_portal/portal/oidc_language_test.go",
-          "test-env/playwright/auth-language.test.mjs",
-          "test-env/playwright/auth-language-native.mjs"
+          "test-env/playwright/auth-language.test.mjs"
         ],
         "commands": [
           "go test ./modules/user_portal/portal -run \"TestAuthorizationLanguage|TestLoginNormalizesLanguage\"",
-          "node test-env/playwright/auth-language.test.mjs",
-          "node test-env/playwright/auth-language-native.mjs"
+          "node test-env/playwright/auth-language.test.mjs"
         ]
       },
       "assertions": [
-        "八种门户语言传到原生登录及改密往返，原生六语按确认方案回退",
-        "原生选择器变更更新单语提示与固定改密URL；OAuth/恢复目标和账号偏好优先级不变"
+        "八种门户语言随门户登录、静默检查和标准 OIDC ui_locales 传递；不支持或非法语言不进入授权请求"
       ],
       "oracle": {
         "sources": [
@@ -257,191 +191,14 @@
         "method": "counterexample",
         "commands": [
           "go test ./modules/user_portal/portal -run \"TestAuthorizationLanguage|TestLoginNormalizesLanguage\"",
-          "node test-env/playwright/auth-language.test.mjs",
-          "node test-env/playwright/auth-language-native.mjs"
+          "node test-env/playwright/auth-language.test.mjs"
         ],
-        "evidence": "删除标准/原生语言传递、回退映射或固定链接语言，Go/页面与原生八语断言失败"
+        "evidence": "删除门户语言传递或标准化，Go/页面八语断言失败"
       },
       "cleanup": [
         "关闭浏览器；原生测试按专属标签回收容器、引擎、假域和凭据；默认Docker只读比较"
       ],
       "timeout": "8m",
-      "sensitive_data": "不记录密码、Cookie、JWT或完整授权URL；私有输入仅在测试目录且结束即删除"
-    },
-    {
-      "id": "AUTHUX-T-005",
-      "title": "AD 诊断分类与失败响应边界",
-      "status": "active",
-      "level": "unit",
-      "requirements": [
-        "AUTHUX-R-005"
-      ],
-      "requirement_digest": "sha256:c0b185d3c622650c279d41405f8a200c531a258fe2caaf04a8575906f84a5ce9",
-      "implementation_digest": "sha256:11f0c17aeca558860626baa78fac8530f766414319aac15df0fbff81c7b6ddbd",
-      "fixture": "固定Casdoor 3.143.0、专属假域Samba与候选门户；本地页面使用生产源和受控API",
-      "capabilities": [
-        "go"
-      ],
-      "preconditions": [
-        "固定上游源码先应用既有补丁及 0011；单元脚本使用 ANAS_CASDOOR_TEST_SOURCE 指向该目录"
-      ],
-      "steps": [
-        "先核对正常入口，再测试恢复、协议目标与退出失败边界；实际流程按脚本断言执行"
-      ],
-      "implementation": {
-        "files": [
-          "test-env/scripts/casdoor-password-state-test.sh"
-        ],
-        "commands": [
-          "sh test-env/scripts/casdoor-password-state-test.sh"
-        ]
-      },
-      "assertions": [
-        "仅 ANAS AD 用户 Bind 的 532/773 返回受限失败，其他诊断、组织和连接类型不识别",
-        "控制器维持错误响应，不进入认证、MFA 或令牌交付"
-      ],
-      "oracle": {
-        "sources": [
-          "return-value",
-          "ui",
-          "api"
-        ]
-      },
-      "negative_cases": [
-        "错误组织、禁用/删除/需改密、协议路径和迟到会话响应",
-        "失败与超时不得伪报成功；保留重试与主页"
-      ],
-      "validity": {
-        "method": "counterexample",
-        "commands": [
-          "sh test-env/scripts/casdoor-password-state-test.sh"
-        ],
-        "evidence": "删除诊断/组织/状态/固定目标校验，或绕过旧密码目录修改时，对应单元、页面与实际假域流程断言失败"
-      },
-      "cleanup": [
-        "关闭浏览器；原生测试按专属标签回收容器、引擎、假域和凭据；默认Docker只读比较"
-      ],
-      "timeout": "3m",
-      "sensitive_data": "不记录密码、Cookie、JWT或完整授权URL；私有输入仅在测试目录且结束即删除"
-    },
-    {
-      "id": "AUTHUX-T-006",
-      "title": "固定恢复跳转及迟到/无关响应反例",
-      "status": "active",
-      "level": "unit",
-      "requirements": [
-        "AUTHUX-R-005"
-      ],
-      "requirement_digest": "sha256:c0b185d3c622650c279d41405f8a200c531a258fe2caaf04a8575906f84a5ce9",
-      "implementation_digest": "sha256:a0f211d9ee6efa102ac845c3481f6e323dec1955d96d85b99dd6679e2b17f314",
-      "fixture": "固定Casdoor 3.143.0、专属假域Samba与候选门户；本地页面使用生产源和受控API",
-      "capabilities": [
-        "node",
-        "playwright-chromium"
-      ],
-      "preconditions": [
-        "安装锁定 Node/Playwright 依赖；可指定本机 Chrome"
-      ],
-      "steps": [
-        "先核对正常入口，再测试恢复、协议目标与退出失败边界；实际流程按脚本断言执行"
-      ],
-      "implementation": {
-        "files": [
-          "test-env/playwright/casdoor-password-state.test.mjs"
-        ],
-        "commands": [
-          "node test-env/playwright/casdoor-password-state.test.mjs"
-        ]
-      },
-      "assertions": [
-        "普通、OAuth、SAML 登录失败只到固定门户并保留语言/原因，密码字段清空",
-        "恢复管理员、错误协议、普通失败、HTTP 失败、异常认证数据及迟到结果不跳转"
-      ],
-      "oracle": {
-        "sources": [
-          "return-value",
-          "ui",
-          "api"
-        ]
-      },
-      "negative_cases": [
-        "错误组织、禁用/删除/需改密、协议路径和迟到会话响应",
-        "失败与超时不得伪报成功；保留重试与主页"
-      ],
-      "validity": {
-        "method": "counterexample",
-        "commands": [
-          "node test-env/playwright/casdoor-password-state.test.mjs"
-        ],
-        "evidence": "删除诊断/组织/状态/固定目标校验，或绕过旧密码目录修改时，对应单元、页面与实际假域流程断言失败"
-      },
-      "cleanup": [
-        "关闭浏览器；原生测试按专属标签回收容器、引擎、假域和凭据；默认Docker只读比较"
-      ],
-      "timeout": "3m",
-      "sensitive_data": "不记录密码、Cookie、JWT或完整授权URL；私有输入仅在测试目录且结束即删除"
-    },
-    {
-      "id": "AUTHUX-T-007",
-      "title": "真实 Samba 强制改密、到期和重新登录",
-      "status": "active",
-      "level": "e2e",
-      "requirements": [
-        "AUTHUX-R-005"
-      ],
-      "requirement_digest": "sha256:c0b185d3c622650c279d41405f8a200c531a258fe2caaf04a8575906f84a5ce9",
-      "implementation_digest": "sha256:c3c4432743d2a8075b1cb7b1146f12b68e92d4b8a4394029987c410e78e85689",
-      "fixture": "固定Casdoor 3.143.0、专属假域Samba与候选门户；本地页面使用生产源和受控API",
-      "capabilities": [
-        "node",
-        "playwright-chromium",
-        "ssh",
-        "isolated-docker",
-        "native-oidc"
-      ],
-      "preconditions": [
-        "专属假域 Samba、Casdoor 和门户已启动；脚本只接受 *.mailschema.invalid",
-        "ANAS_AUTH_BROWSER_INPUT/ANAS_AUTH_BROWSER_REPORT 为测试机私有输入/公开摘要路径；ANAS_PASSWORD_SCENARIO 选择控制器已准备的状态",
-        "浏览器和假域密码均留在 ln 专属引擎内，不跨主机导出"
-      ],
-      "steps": [
-        "先核对正常入口，再测试恢复、协议目标与退出失败边界；实际流程按脚本断言执行"
-      ],
-      "implementation": {
-        "files": [
-          "test-env/playwright/casdoor-password-state-native.mjs"
-        ],
-        "commands": [
-          "node test-env/playwright/casdoor-password-state-native.mjs"
-        ]
-      },
-      "assertions": [
-        "实际 Samba 状态触发受限失败并引导，IAM/门户保持匿名，URL 无秘密或令牌",
-        "错误旧密码与伪造 reason 不可改密，正确旧密码完成目录改密后可重新正常登录",
-        "错误密码、禁用、锁定和不存在不误跳；原生恢复、正常 OAuth 和后台退出回归"
-      ],
-      "oracle": {
-        "sources": [
-          "return-value",
-          "ui",
-          "api"
-        ]
-      },
-      "negative_cases": [
-        "错误组织、禁用/删除/需改密、协议路径和迟到会话响应",
-        "失败与超时不得伪报成功；保留重试与主页"
-      ],
-      "validity": {
-        "method": "counterexample",
-        "commands": [
-          "node test-env/playwright/casdoor-password-state-native.mjs"
-        ],
-        "evidence": "删除诊断/组织/状态/固定目标校验，或绕过旧密码目录修改时，对应单元、页面与实际假域流程断言失败"
-      },
-      "cleanup": [
-        "关闭浏览器；原生测试按专属标签回收容器、引擎、假域和凭据；默认Docker只读比较"
-      ],
-      "timeout": "20m",
       "sensitive_data": "不记录密码、Cookie、JWT或完整授权URL；私有输入仅在测试目录且结束即删除"
     },
     {
@@ -454,7 +211,7 @@
       ],
       "requirement_digest": "sha256:f559a7ffdde2e98821a1002f1c87ae5cdef8c274f9bd6bc88b1c7ca5f607943f",
       "implementation_digest": "sha256:1faf3135d51f7b073668a7a9b0a0c07fdab9a644700ed22cd5982f0e2c49bad9",
-      "fixture": "固定Casdoor 3.143.0、专属假域Samba与候选门户；本地页面使用生产源和受控API",
+      "fixture": "专属假域Samba与候选门户；本地页面使用生产源和受控API",
       "capabilities": [
         "go"
       ],
@@ -498,64 +255,6 @@
       "sensitive_data": "不记录密码、Cookie、JWT或完整授权URL；私有输入仅在测试目录且结束即删除"
     },
     {
-      "id": "AUTHUX-T-009",
-      "title": "Casdoor 服务端入口、内部导航和内部客户端卡片过滤",
-      "status": "active",
-      "level": "unit",
-      "requirements": [
-        "AUTHUX-R-001",
-        "AUTHUX-R-002"
-      ],
-      "requirement_digest": "sha256:f40d1f93bff070407167e6bdcb11937f69d44f1e876c5f542a57968847e604bb",
-      "implementation_digest": "sha256:fcdaca75b074017b733119ec299e89e79f6493a1509fef7f956c222f32aa5984",
-      "fixture": "固定Casdoor 3.143.0、专属假域Samba与候选门户；本地页面使用生产源和受控API",
-      "capabilities": [
-        "go",
-        "node"
-      ],
-      "preconditions": [
-        "安装锁定依赖；页面测试可用 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH 指定Chrome"
-      ],
-      "steps": [
-        "先核对正常入口，再测试恢复、协议目标与退出失败边界；实际流程按脚本断言执行"
-      ],
-      "implementation": {
-        "files": [
-          "test-env/scripts/casdoor-portal-entry-test.sh",
-          "test-env/playwright/casdoor-native-navigation.test.mjs"
-        ],
-        "commands": [
-          "sh test-env/scripts/casdoor-portal-entry-test.sh",
-          "node test-env/playwright/casdoor-native-navigation.test.mjs"
-        ]
-      },
-      "assertions": [
-        "Casdoor HTML 前的固定入口过滤及恢复/协议/任意跳转反例",
-        "内部首页链接及 history 导航交给同源入口规则，恢复/协议/其他页面保持原流程；原生卡片不显示受管 reauth 客户端，认证登记仍存在"
-      ],
-      "oracle": {
-        "sources": [
-          "return-value"
-        ]
-      },
-      "negative_cases": [
-        "错误组织、禁用/删除/需改密、协议路径和迟到会话响应",
-        "失败与超时不得伪报成功；保留重试与主页"
-      ],
-      "validity": {
-        "method": "counterexample",
-        "commands": [
-          "sh test-env/scripts/casdoor-portal-entry-test.sh"
-        ],
-        "evidence": "反例断言拒绝旧会话恢复、未登记目标和协议路径改写。"
-      },
-      "cleanup": [
-        "关闭浏览器；原生测试按专属标签回收容器、引擎、假域和凭据；默认Docker只读比较"
-      ],
-      "timeout": "2m",
-      "sensitive_data": "不记录密码、Cookie、JWT或完整授权URL；私有输入仅在测试目录且结束即删除"
-    },
-    {
       "id": "AUTHUX-T-010",
       "title": "LLNG 当前会话退出与目录安全撤销分离",
       "status": "active",
@@ -565,7 +264,7 @@
         "AUTHUX-R-007"
       ],
       "requirement_digest": "sha256:bafcec330b09ed8bc01821cde027b18914fbf17d84df440efdfe8c16779d6768",
-      "implementation_digest": "sha256:cb249418dbcf7b9ad63a0cf7ad4d1884db05c6ee812c552ed40e8c5cb231a062",
+      "implementation_digest": "sha256:a77e809b2bf5dcd8219288a11977a08e63e7828039495fb2abb765a19a57d1c7",
       "fixture": "固定 LLNG 2.23.4、真实 Hook 渲染与 Perl 原生扩展测试",
       "capabilities": [
         "go",
@@ -589,7 +288,7 @@
         ]
       },
       "assertions": [
-        "LLNG 普通退出携带 sid，Casdoor 注册保持原兼容行为",
+        "LLNG 普通退出携带 sid",
         "重新认证客户端的目录撤销按用户通知父应用；成功或失败都恢复原生按会话注销设置"
       ],
       "oracle": {
@@ -614,6 +313,134 @@
       ],
       "timeout": "2m",
       "sensitive_data": "不记录密码、Cookie、JWT或完整授权URL；私有输入仅在测试目录且结束即删除"
+    },
+    {
+      "id": "AUTHUX-T-011",
+      "title": "LLNG 目录登录入口直达门户与语言传递",
+      "status": "active",
+      "level": "e2e",
+      "requirements": [
+        "AUTHUX-R-001",
+        "AUTHUX-R-002",
+        "AUTHUX-R-004"
+      ],
+      "requirement_digest": "sha256:20e06b8bb8f6f2fb76ecfeb75bec2daf504bffe7eccacf8287b4a0811e262733",
+      "implementation_digest": "sha256:a2b6eccc850eaf24704434908f1ee2bbf6177329fbee101c9d9b9dcc99f9f9aa",
+      "fixture": "nans 任务专属引擎上的 LLNG、候选门户与 llngtest.invalid 假域 Samba；一名不属于管理员组的普通测试账号",
+      "capabilities": [
+        "node",
+        "playwright-chromium",
+        "ssh",
+        "isolated-docker",
+        "native-oidc"
+      ],
+      "preconditions": [
+        "ANAS_AUTH_BROWSER_INPUT 为本轮0600假域输入（portal、iam、manager、username、password），ANAS_AUTH_BROWSER_REPORT 指向非Git报告；不得使用生产账号",
+        "ANAS_TEST_ENTRY_IP 指向测试入口；PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH 可指定本机Chrome"
+      ],
+      "steps": [
+        "匿名直接打开 LLNG 入口并以目录账号登录，确认落到门户首页",
+        "已有会话再次打开入口、普通账号访问 Manager、携带不可信 url 参数登录",
+        "按门户八语打开门户，检查静默检查与登录请求的 ui_locales、LLNG 页面语言及改密入口回到门户改密页"
+      ],
+      "implementation": {
+        "files": [
+          "test-env/playwright/auth-llng-entry-native.mjs"
+        ],
+        "commands": [
+          "node test-env/playwright/auth-llng-entry-native.mjs"
+        ]
+      },
+      "assertions": [
+        "直接打开 LLNG 入口登录后进入门户首页，URL 不含令牌，/api/me 为 200",
+        "普通目录账号不能打开 LLNG Manager",
+        "门户语言经 ui_locales 传给 LLNG，LLNG 页面无未翻译空白标签",
+        "LLNG 登录页改密入口打开门户改密页并保持同一语言"
+      ],
+      "oracle": {
+        "sources": [
+          "ui",
+          "api",
+          "return-value"
+        ]
+      },
+      "negative_cases": [
+        "不可信 url 参数不能成为登录后目标",
+        "非管理员访问 Manager 必须失败"
+      ],
+      "validity": {
+        "method": "counterexample",
+        "commands": [
+          "node test-env/playwright/auth-llng-entry-native.mjs"
+        ],
+        "evidence": "LLNG 停留在应用菜单、丢失 ui_locales、改密入口缺失或丢失语言时对应断言失败；2026-12-07 nans r3（LLNG r18）执行 37/37 通过。"
+      },
+      "cleanup": [
+        "关闭浏览器；按专属标签回收测试会话、容器与假域凭据"
+      ],
+      "timeout": "10m",
+      "sensitive_data": "不记录密码、Cookie、JWT或完整授权URL；私有输入仅在测试目录且结束即删除"
+    },
+    {
+      "id": "AUTHUX-T-012",
+      "title": "LLNG 页内改密后完成原始 OIDC 请求（复用 LLNG 改密用例）",
+      "status": "active",
+      "level": "e2e",
+      "requirements": [
+        "AUTHUX-R-005"
+      ],
+      "requirement_digest": "sha256:650309e1e4274a5e5648f70debae164252624e3b950db9efbea81e25ef89b6ae",
+      "implementation_digest": "sha256:a1def47cc95470f86eadcbdca175cff843151894b1fe626576c5881deb0094c8",
+      "fixture": "nans 任务专属引擎上的 LLNG、Vikunja 与 llngtest.invalid 假域 Samba；pwdLastSet=0 用户与临时缩短 maxPwdAge 后真正到期的用户",
+      "capabilities": [
+        "docker",
+        "ssh",
+        "samba",
+        "browser"
+      ],
+      "preconditions": [
+        "只使用一次性测试域账号；浏览器凭据 JSON 文件权限为 0600",
+        "ANAS_TEST_PASSWORD_FLOW=reset 或 expired"
+      ],
+      "steps": [
+        "从 Vikunja 发起 OIDC，先提交错误旧密码",
+        "以正确旧/临时密码进入 LLNG 页内改密表单并改密",
+        "以新密码重新登录，核对原 OIDC 请求回跳与应用会话"
+      ],
+      "implementation": {
+        "files": [
+          "test-env/playwright/llng-password-oidc.config.mjs",
+          "test-env/playwright/llng-password-oidc.spec.mjs"
+        ],
+        "commands": [
+          "npm run e2e:llng-password-oidc"
+        ]
+      },
+      "assertions": [
+        "错误旧密码不产生改密表单或会话",
+        "773/532 用户在 LLNG 页内改密后重新登录，回跳 state 与原请求一致且只回调一次，应用用户 API 200"
+      ],
+      "oracle": {
+        "sources": [
+          "api",
+          "ui"
+        ]
+      },
+      "negative_cases": [
+        "错误旧密码"
+      ],
+      "validity": {
+        "method": "counterexample",
+        "commands": [
+          "npm run e2e:llng-password-oidc"
+        ],
+        "evidence": "同一浏览器事务先提交错误密码再完成改密与应用 API 验证；不覆盖 AUTHUX-R-005 另列的语言显示及锁定/禁用/不存在/网络故障反例。"
+      },
+      "cleanup": [
+        "恢复测试域 maxPwdAge，关闭浏览器，删除临时凭据与专用测试栈"
+      ],
+      "timeout": "5m",
+      "sensitive_data": "关闭 trace、截图、视频；报告不保存密码、token、授权码或 state 值"
     }
   ]
 }

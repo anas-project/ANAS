@@ -1,10 +1,10 @@
 # IAM logout and revocation contract
 
-> Status (2026-12-05): **normative**. Implemented by Casdoor; LLNG and the remaining consumers are being adapted.
+> Status (2026-12-05): **normative**. Implemented by LLNG; the remaining consumers are being adapted. On 2026-12-06 the user decided to delete the Casdoor and Authelia modules.
 > The [Chinese original](/architecture/iam-logout-revocation) is the source text.
 
 This page fixes the format of "logout" and "revocation" notices between an IAM provider and an OIDC consumer
-module, and the obligations of both sides. It is distilled from the implemented Casdoor design. **Every
+module, and the obligations of both sides. It was originally distilled from the now-deleted Casdoor module design. **Every
 existing and future IAM provider (including LLNG) and every application module must follow it.** Acceptance
 criteria stay in the bidirectional-logout and IAM-provider requirement documents under `dev-docs/requirements/`;
 this page is their technical contract. Fix the documents first if the two disagree.
@@ -136,14 +136,17 @@ provider issuer; `aud` is the app's client ID; `iat`, `exp` (a few minutes at mo
 
 ## 7. Reference implementations
 
-- Provider: the Casdoor module (patches `0006`, `0007`, `0012` and `anas_casdoor_dirwatch`).
+- Provider: the LLNG module — the authorization-code session `sid` patch `modules/llng/llng/patches/0001-oidc-authorization-sid.patch`,
+  the OIDC revocation extension `AnasOIDC.pm`, the directory event watcher `DirectoryWatch.pm`, revocation delivery
+  `DirectoryRevoke.pm`, and per-application recipient calculation `PolicyRecipients.pm` (all under `modules/llng/llng/`);
+  see the [LLNG technical documentation](/en/reference/modules/llng/technical).
 - Consumer receivers: the oauth2_proxy gateway (`modules/oauth2_proxy/oauth2_proxy/logout.go`), MeshCentral
   (`modules/meshcentral/meshcentral/oidc-session.js`), and the Immich and Gopeed modules.
-- LLNG and any other provider must implement this contract and must not substitute provider-private fields or formats.
+- Any other provider must implement this contract and must not substitute provider-private fields or formats.
 
 ## 8. Relation to standards
 
 Ordinary logout is plain OIDC Back-Channel Logout. Policy revocation adds a standard CAEP event member to the same
 logout token, because the standard protocol cannot express "directory revocation" versus "user logout",
-per-application revocation, or the original event time. Casdoor, LLNG and the applications ANAS integrates have
+per-application revocation, or the original event time. LLNG and the applications ANAS integrates have
 no SSF implementation; moving to full SSF would need more patches and is not adopted.

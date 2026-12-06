@@ -36,7 +36,7 @@ cases:
     level: "e2e"
     requirements: ["GROUPCAT-R-002", "GROUPCAT-R-004", "GROUPCAT-R-005"]
     requirement_digest: "sha256:e20316076465a4f2a2b2bdc5dc32b82a9cf1c095f5f3434786636eb24ca8f9aa"
-    implementation_digest: "sha256:ac8d9629d3eed2c225fb7bacf4714d0ea5dcc62cfea129553233458c6b80dd10"
+    implementation_digest: "sha256:17dd2d52844117b88b00f8c5559e1f39af12e382bc90f091112f7a411435360b"
     fixture: "finance 指定测试服务和不发布端口、无网络、无生产信任的 owner.test 假域"
     capabilities: ["docker", "samba", "playwright", "ldaps"]
     preconditions: ["完整恢复点已验证；候选镜像与原生测试二进制已固定；不在 finance 域创建高权测试身份"]

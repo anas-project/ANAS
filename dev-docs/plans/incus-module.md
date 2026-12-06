@@ -2,7 +2,7 @@
 doc_type: plan
 status: implementing
 created: 2026-08-23
-updated: 2026-10-30
+updated: 2026-12-06
 ---
 
 # Incus compute Provider 实施计划
@@ -34,11 +34,11 @@ Provider”拆出来独立跟踪。Forgejo 计划 M2 只保留“作为消费者
 | M4a：取消后清理验收 | R-025 | 已完成；超时/取消补偿回归和真实运行中容器 SIGTERM 回收通过；独立 VM 运行矩阵仍归 M6 |
 | M5：Forgejo 迁移为 Contract 消费者 | R-026、R-028 | 已完成 |
 | M5a：one-job 行为等价验收 | R-027 | 已完成；默认系统容器档真实正常/失败/SIGTERM/SIGKILL 保留状态恢复及注册/根盘回收通过；VM/ARM64 和正式镜像发布仍归 M6/M12 |
-| M6：真实 Incus 宿主验收 | R-007、R-008、R-029—R-034 | 已完成；Debian 13 / Incus 7.0.1 同一环境两档实例全流程、同名双租约隔离、daemon 配额、管理证书重叠/撤销、exec 取消回收与两档时延基线通过（2026-09-26，嵌套 KVM，[两档生命周期](../reviews/2026-09-26-incus-vm-tier-lifecycle.md)）；容器档 controller crash 回收见 M5a；ARM64、ZFS 与目标 NAS 裸机时延未覆盖 |
+| M6：真实 Incus 宿主验收 | R-007、R-008、R-029—R-034 | 已完成；2026-12-06 曾因 Zabbly Incus 7.0.2 把项目镜像计入 `limits.disk` 重新打开，按用户决定给配额加白名单镜像余量后，当前源码在 7.0.2 构建 202611302340 上 container/volumes/vm/network 四阶段复验通过（§18.3）；历史基线：Debian 13 / Incus 7.0.1 同一环境两档实例全流程、同名双租约隔离、daemon 配额、管理证书重叠/撤销、exec 取消回收与两档时延基线通过（2026-09-26，嵌套 KVM，[两档生命周期](../reviews/2026-09-26-incus-vm-tier-lifecycle.md)）；容器档 controller crash 回收见 M5a；ARM64、ZFS 与目标 NAS 裸机时延未覆盖 |
 | M7：非特权系统容器 interface | R-035—R-036 | 已完成；单元层，e2e 归 M6 |
 | M8a：共享构建校验 | R-038 | 已完成；校验与 CI 已接入 |
 | M8b：staging 共享构建路径 | R-084 | 已完成；三个镜像的源码/staging 六次无缓存实际构建、缺少覆盖路径反例、输入/业务二进制及固定 CLI 摘要比对通过；不代表完整 Core 部署验收 |
-| M8：长驻实例档预留 | R-039—R-042、R-046 | 未开始；2026-09-28 起也覆盖用户手动创建、当主机使用的虚拟机（需求 §2 预留），实施前另定需求 |
+| M8：长驻实例档预留（后续计划，非本版发布范围） | R-039—R-042、R-046 | 未开始；2026-12-06 用户确认拆到后续计划，不阻塞 incus 本版晋升 release；2026-09-28 起也覆盖用户手动创建、当主机使用的虚拟机（需求 §2 预留），实施前另定需求 |
 | M9：网络 IPv6 姿态与 image_policy 预留 | R-043、R-045、R-052 | 已完成 |
 | M9a：双栈出网验收 | R-044 | 已完成；IPv6 启用/关闭两种租约的真实出网均经各自网桥 masquerade（2026-09-26，[两档生命周期](../reviews/2026-09-26-incus-vm-tier-lifecycle.md)）；伪造子网外源地址由 Provider 自有网桥 ACL 丢弃，实机上游计数为 0 且漂移可检出、可修复（2026-09-27，[来源围栏](../reviews/2026-09-27-incus-source-fence-acl.md)）；同租约 guest 间 IPv6 冒用不在该围栏范围内；2026-10-11 按 M10a 租约网络模型（`lease` 前缀网桥、出站档位写入租约 ACL）更新测试脚本后实机复验通过（§8.4） |
 | M10：宿主 Incus 供给（安装、发行版矩阵、控制台边界） | R-047、R-048、R-050、R-051、R-057、R-094、R-107、R-108、R-109 | 已完成；三个一级发行版以 Zabbly 7.0.1 各通过 23 项审批/卸载（2026-09-26），未适配的 Debian 14 在同一审批链路保持关闭且不改宿主（2026-09-27），真实 Core 自动投影、撤销后拒绝与移除消费者撤销（2026-09-26）通过；ARM64、真实 Forgejo/AI Agent 业务部署与失败 intent 的运维恢复未作验收 |
@@ -781,6 +781,10 @@ R-046 只在未来启用 `any` 时验收，不把它作为本轮阻塞。
 2026-10-11：持久卷从本阶段拆出为 M15 先行交付（§8.10）；R-041 中持久卷的部分届时直接复用 M15，本阶段剩余的是
 长驻 interface/lifecycle、任意命令开关、稳定入站的长驻用法与 `image_policy: any`。
 
+2026-12-06：用户确认 M8 拆到后续计划，不属于本版发布范围。启动时另建需求与计划，把这五个 ID 连同上述剩余范围
+迁过去；迁移前它们仍在本计划登记，只为满足需求覆盖门禁，不表示本版要完成。本版 incus 发布仍只验收 amd64
+（2026-10-30 决定不变），`.github/modules.json` 中 incus 的 arm64 条目本次未改。
+
 ### 8.4 M9：IPv6 与默认隔离档
 
 现有实现已提供 IPv6 姿态、bridge NAT、默认容器档及拒绝 `any` 的行为。
@@ -1334,6 +1338,7 @@ restricted 键并调整 `limits.disk`，共享客户端加卷的增删挂卸与�
 5. M8 长驻档和 M14 后续发行版保持预留。完成文档整理不表示这些阶段已实施。
 6. M15 租约持久卷的容器档实现与指定实机验收已完成（§8.10）；VM/ARM64 和内置消费者业务接入不由该结果覆盖。
 7. 2026-10-30 本机回归与发布复核见 §16：源码可交叉编译，不代表当前完整发布矩阵通过；同步合并竞争仍需反例，当前共享 Core/Linux 回归和全仓门禁尚未全绿。
+8. 2026-12-06 发布复验曾被阻塞（§18.3）：Incus 7.0 LTS 自 7.0.2 起把项目内存储的镜像计入 project `limits.disk`。已按用户当天决定在 `projectDiskLimit` 加白名单镜像余量，nans 四阶段复验通过，阻塞解除。
 
 2026-09-10 文档整理仅核对代码与契约、修正进度表达；本轮没有执行真实 Incus、Docker 镜像构建或
 one-job 验收。旧清单中的共享构建决策和客户端提取阻塞已经移除。
@@ -1841,3 +1846,76 @@ ln 第一轮安装 Incus 7.0.2 成功，container 日志输出 23 项原生检�
 2026-11-01正式Runner字节签收：Forgejo§17.15记录ln持久待发布包，两档原不可变修订及指纹不变，使用正式Record/重复登记/Bundle与真实amd64 Module打包验证。两个包payload、命名Freeze/全字节校验、缺件/篡改/错误架构/历史key替换反例及真实预编译Hook全部通过。源码catalog仍为空；完整images仅在独立打包副本，不向Git加入大镜像文件、不虚构加密签名或公开发布。技术文档中旧“导入/恢复未实现”表述已按当前verifyImages调用链纠正。伴随Samba正式全量构建与Core接续仍执行中，宿主Docker继续只读。
 
 2026-11-02待发布收尾：Forgejo§17.16的全量Samba原Dockerfile构建及实际同image ID健康观察、完整Core r5全部通过；Core0、QEMU正常退出0、当前测试盘/身份回收、10项每轮宿主严格对照全等。两档Runner原字节及Module待发布包均保存在ln持久目录，未执行公开分发。额外跨日对照routes6因既有网桥两条临时动态地址的内核本地路由增加而失败，原比较未过滤，容器/Docker/网络/卷跨日一致；具体分类及每轮证据集中在Forgejo配对计划，未操作宿主Docker。M8五项长驻实例预留不属于本轮Runner范围，保持未开始；ARM64仍延期。
+
+### 18.3 2026-12-06 nans 当前源码发布复验：Incus 7.0.2 镜像计入配额，加镜像余量后通过
+
+目的：在当前源码上重跑核心验收（两档实例、多消费者隔离、Secret 注入、Runner），作为晋升 `release` 的依据。
+范围按 2026-12-06 用户确认：只验 amd64，M8（R-039—R-042、R-046）拆到后续计划。
+
+环境：nans.lan 一次性外层 Debian 13 VM（2 vCPU/1536 MiB，嵌套 KVM），Zabbly Incus 7.0.2 构建 202611302340；
+外层基础镜像 Debian 13 genericcloud SHA-256 `9f9426098bc304df13ad8e5009529264f99f2ea5a3c9f0fda9759f74d25ee5a0`（SHA512 已核对）；
+LXC 镜像 images.linuxcontainers.org debian/trixie/amd64/default 20261205_05:24（`incus.tar.xz` `cf1721c5ca0e5df896773792827b93020a0a85cc214a4373eb46d4b0f7842cb1`）。
+源码为基线提交 `732991a6` 加当前工作树，源码包 SHA-256 `e8aac2a018f275d1400adadb31e6262bb8c1449e4825207af688791b4027d8e5`。
+
+owner 脚本 `test-env/scripts/server-incus-lifecycle-lab.py` 为在共享测试机上运行做了两处修改，单元测试通过：
+QEMU 进程的组改为读取宿主 `kvm` 组 ID（nans 为 992，不再写死）；“同时只跑一个实验 VM”的检查只匹配本实验的 VM 名，不再把同机其他会话的 QEMU 当成冲突。
+
+| 轮次 | 结果 |
+| --- | --- |
+| r1 完整四阶段 | container 阶段失败：创建用满根盘配额的实例时 daemon 返回 `Reached maximum aggregate value 4GiB for limits.disk`；后续阶段未执行。外层正常关机，10 项宿主基线全等 |
+| r2 保留现场探查 | 手工复现：project `limits.disk=4GiB` 并导入镜像（占用约 93 MB）后，4GiB 根盘被拒、3GiB 根盘可建 |
+| r3 network 阶段单跑 | 同一原因失败 |
+
+根因：Incus 7.0 LTS 的安全回补 `ea088a23a9`（“incusd/project: Count stored images against limits.disk”，GHSA-9pvj-5r2h-r873，2026-11-27）
+已进入 Zabbly 7.0.2 构建 202611302340。Provider 打开了 `features.images=true`，镜像存在租约 project 内；而
+`modules/incus/provisioner/ops.go` 的 `projectDiskLimit` 只算 `max_instances × disk_gib`（VM 另加 500MiB 状态卷）加卷容量，
+没有镜像余量。10-30 的 ln 通过基线用的是此回补之前的 7.0.2 构建。
+
+结论（修复前，已由本节后文复验取代）：R-029—R-034、R-044、R-166 在当前 Zabbly LTS 上**未通过**；VM 与 volumes 阶段未执行。§18.2 的历史通过基线保留，
+但不能代表当前源码与当前上游版本。修复方式会改变租约配额的含义，需产品决定，例如：
+
+1. 在 `limits.disk` 里给镜像留额度（如白名单 guest 镜像大小之和），消费者可见配额随之变大；
+2. 关闭租约 project 的 `features.images`，镜像放在 default project 并只授权使用，需要重新核对证书范围和 R-085 边界；
+3. 固定在回补之前的 Incus 版本——安全回补不宜回退，不建议。
+
+决定后修改 Provider 与单元测试，再在 nans 上重跑四阶段与 Runner 消费侧。
+
+证据：nans `/srv/anas-e2e-rel1206-evidence/20261206-incus-pg-s3-rel1206.tar.gz`（909,875 bytes，SHA-256
+`cefd849f8a8dc01f5ccaf09817e18de2677724af39aa0945d6d50fc755e0318a`）的 `incus/` 目录：r1/r2/r3 报告与外层日志、所用 owner 脚本、
+LXC 校验文件和 `source.json`；不含密钥或 VM 磁盘。实验 VM、磁盘、身份与网络已清理。
+
+
+2026-12-06 用户决定（看过另一做法的成本后重新选择）：采用方案 1，镜像仍存各租约 project，Provider 在 `projectDiskLimit`
+的 `limits.disk` 上加白名单镜像大小之和作为余量。实现：`ensure` 导入前按已存在镜像 `size` 与镜像供给中缺失镜像的制品分片
+大小预算，导入、校验后按 daemon 报告的 `size` 收敛；`inspect` 用同一组大小核对 `quotaEnforced`/project 围栏。消费者看到的
+`limits.disk` 因而包含镜像余量，单实例上限仍为 `disk_gib`。单元测试见 `modules/incus/provisioner/images_test.go`
+（`TestProjectDiskLimitCarriesImageAllowance` 等三项），需求见 incus 需求 §3 第 6 条，技术说明见 `modules/incus/docs/technical.md`。
+
+修复后复验（同一 nans 宿主、同一 Zabbly 7.0.2 构建 202611302340、同一 Debian 13 外层基础镜像与 LXC 20261205_05:24 镜像）：
+源码为基线提交 `8874ce70` 加当前工作树（含方案 1）；Provider `d69746592188e50c01e59a0f23925dfcf1e149d43b7378cae25c5c4e05533c2e`，
+`computeclient.test` `ad0dd60a…`，输入摘要见证据包 `incus/manifest.json`。外层 VM 3 vCPU/3584 MiB。
+
+| 轮次 | 结果 |
+| --- | --- |
+| r1 | 测试环境问题：owner 脚本以 root 运行，实验目录归 root，QEMU（uid 1000）无法建 QMP socket，启动即退出；未执行断言 |
+| r2 完整四阶段 | **通过**：container 23 项、volumes 12 项、vm 21 项、network 7 项检查全部通过；各阶段退出码 0，外层正常关机，10 项宿主基线全等，实验 VM 文件已删除 |
+
+按需求编号：
+
+| 需求 | 结果 |
+| --- | --- |
+| R-029—R-032 | 通过：两档 `ensure`/重复 `ensure`/`inspect` 就绪（含镜像余量后的配额核对）、同名双项目隔离、daemon 配额与设备围栏、运行中管理证书轮换。用满 4 GiB 根盘的实例在导入白名单镜像后可建：container 写入 4,291,690,496 字节（上限 4,294,967,296） |
+| R-033 | 通过：两档 exec 取消与实例回收 |
+| R-034 | 通过，记录基线：container ready 537ms、exec 74ms、reclaim 935ms、wall 1546ms；VM ready 23470ms、exec 154ms、reclaim 764ms、wall 24389ms；首次两租约 VM ready 28345/24594ms（nans 嵌套 KVM，不代表目标 NAS） |
+| R-044 | 通过：IPv6 租约双栈 masquerade、关闭 IPv6 租约只走 IPv4、伪造源被丢弃、正向对照 |
+| R-166 | 通过：container 档卷 12 项（容量、跨池、宿主路径、快照导出围栏等） |
+| VM 档 | 通过：vm 阶段 21 项，含真实 VM 实例生命周期与隔离 |
+
+证据：nans `/srv/anas-e2e-rel1206-evidence/20261206-incus-allowance-pg-sql.tar.gz`（3,369,773 bytes，SHA-256
+`def63929799dbfedd85a47dd3f0209cdce4f42ae42e1e1adb79090ccf81c83aa`）的 `incus/`：r2 报告与日志（含 `lifecycle-evidence.tgz`，
+外层归档 SHA-256 `5fd88a993742c69693e81b8985b2b14eec22e6ad2255faefd7620e0937d92d55`）、r1 失败报告、`source.json`、LXC 校验文件、
+所用 owner 脚本；不含密钥与 VM 磁盘。实验根目录、临时安装的 xorriso 已清理；宿主 Incus 未被使用。
+
+## 2026-12-06 晋升 release
+
+M6 在当前上游（Zabbly Incus 7.0.2）上按用户 2026-12-06 选定的配额方案重验通过（见 §18.3），M8 按用户决定拆到后续计划，ARM64 按决定暂缓（发布清单只保留 amd64）。`modules/incus/module.yml` 改为 `status: release`、revision 5（含 `projectDiskLimit` 镜像余量改动）。实测镜像构建自同一源码但标签仍为 r4；发布批次的制品 ID 在发布记录中登记。

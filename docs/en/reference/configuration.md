@@ -5,11 +5,11 @@ This reference distinguishes settings with a structured `config.yml` entry from 
 ## Summary
 
 <!-- generated:configuration-summary:start -->
-- Built-in Modules: `29`
-- Declared parameters: `266` total (`18` global and `248` Module-owned; `244` structured Module parameters and `4` bare `env.*` parameters)
+- Built-in Modules: `27`
+- Declared parameters: `261` total (`18` global and `243` Module-owned; `239` structured Module parameters and `4` bare `env.*` parameters)
 - Resolution phases: `input_required` `14`, `must_resolve` `48`, unknown types `0`
-- Type distribution: `bool` `29`, `enum` `35`, `int` `47`, `string` `155`
-- Default-source distribution: `generated` `12`, `host` `8`, `inherited` `11`, `none` `22`, `runtime` `5`, `static` `208`
+- Type distribution: `bool` `29`, `enum` `34`, `int` `46`, `string` `152`
+- Default-source distribution: `generated` `12`, `host` `8`, `inherited` `11`, `none` `22`, `runtime` `5`, `static` `203`
 <!-- generated:configuration-summary:end -->
 - Control fields under `modules`, `administration`, `identity`, `dynamic_dns`, `rollback`, and `secrets` are structured but are not parameter-to-environment mappings, so they are not included in the parameter inventory.
 - Top-level `env:` is an intentionally open escape hatch for valid environment keys. Input is canonicalized to uppercase and must match `[A-Z_][A-Z0-9_]*`. The raw-only inventory below covers keys explicitly consumed by this repository, not every possible environment key.
@@ -229,7 +229,7 @@ selected on the console's selection page it writes `provider: auto`, and the nex
 `provider` can be saved, but `anas plan` refuses it and names the missing `dynamic_dns.dns_provider`.
 
 <!-- generated:configuration-constraints:start -->
-Current explicit portable constraints: `60`.
+Current explicit portable constraints: `59`.
 
 | Parameter path | Portable constraints |
 | --- | --- |
@@ -243,7 +243,6 @@ Current explicit portable constraints: `60`.
 | `ai_agent.repository_allowlist` | <code>pattern=&#34;^(?:[A-Za-z0-9._-]{1,64}/[A-Za-z0-9._-]{1,100}(?:,[A-Za-z0-9._-]{1,64}/[A-Za-z0-9._-]{1,100})*)?$&#34;</code> |
 | `bookkeeping.domain_prefix` | <code>min_length=1; max_length=63; pattern=&#34;^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$&#34;</code> |
 | `bookkeeping.max_original_bytes` | <code>minimum=1; maximum=1073740800</code> |
-| `casdoor.ldap_auto_sync_minutes` | <code>minimum=1</code> |
 | `eturnal.port` | <code>minimum=1; maximum=65535</code> |
 | `forgejo.actions_runner_image` | <code>format=&#34;json_object&#34;</code> |
 | `forgejo.domain_prefix` | <code>min_length=1; max_length=63; pattern=&#34;^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$&#34;</code> |
@@ -300,9 +299,7 @@ Current explicit portable constraints: `60`.
 | --- | ---: | --- |
 | `global` | 18 | `global.base_domain`<br>`global.chinese_build_speedup`<br>`global.chinese_speedup`<br>`global.container_prefix`<br>`global.default_language`<br>`global.default_locale`<br>`global.dns_server`<br>`global.email`<br>`global.host_ip`<br>`global.host_lan_arp_check`<br>`global.host_lan_bridge_ip`<br>`global.host_lan_ip`<br>`global.ipv4`<br>`global.ipv6`<br>`global.network_prefix`<br>`global.temp_path`<br>`global.timezone`<br>`global.virtual_domain` |
 | `ai_agent` | 13 | `ai_agent.agent_runtime_images`<br>`ai_agent.agent_runtimes`<br>`ai_agent.daily_budget_usd`<br>`ai_agent.db_name`<br>`ai_agent.db_type`<br>`ai_agent.domain_prefix`<br>`ai_agent.egress_allowlist`<br>`ai_agent.enabled`<br>`ai_agent.execution_isolation`<br>`ai_agent.job_wallclock_minutes`<br>`ai_agent.language`<br>`ai_agent.reconcile_interval_seconds`<br>`ai_agent.repository_allowlist` |
-| `authelia` | 1 | `authelia.domain_prefix` |
 | `bookkeeping` | 5 | `bookkeeping.db_type`<br>`bookkeeping.domain_prefix`<br>`bookkeeping.iam_protocol`<br>`bookkeeping.mail_interface`<br>`bookkeeping.max_original_bytes` |
-| `casdoor` | 4 | `casdoor.db_name`<br>`casdoor.db_type`<br>`casdoor.domain_prefix`<br>`casdoor.ldap_auto_sync_minutes` |
 | `collabora` | 5 | `collabora.admin_password`<br>`collabora.admin_username`<br>`collabora.auto_save`<br>`collabora.domain_prefix`<br>`collabora.log_level` |
 | `ddns_go` | 10 | `ddns_go.dns_provider`<br>`ddns_go.domain_prefix`<br>`ddns_go.interval`<br>`ddns_go.ipv4_gettype`<br>`ddns_go.ipv4_interface`<br>`ddns_go.ipv4_urls`<br>`ddns_go.ipv6_gettype`<br>`ddns_go.ipv6_interface`<br>`ddns_go.ipv6_urls`<br>`ddns_go.web_enabled` |
 | `ddns_updater` | 10 | `ddns_updater.dns_provider`<br>`ddns_updater.domain_prefix`<br>`ddns_updater.forward_auth_interface`<br>`ddns_updater.publicip_dns_providers`<br>`ddns_updater.publicip_fetchers`<br>`ddns_updater.publicip_ipv4_providers`<br>`ddns_updater.publicip_ipv6_providers`<br>`ddns_updater.publicip_providers`<br>`ddns_updater.ttl`<br>`ddns_updater.zone_identifier` |
@@ -360,12 +357,12 @@ For example, `anas config set samba_fs.share_guest_read_only Yes` accepts the lo
 <!-- generated:configuration-effects:start -->
 | Module parameter effect | Parameters | Change outcome |
 | --- | ---: | --- |
-| `container_recreate` | 174 | Re-render and recreate the affected container or Compose project |
+| `container_recreate` | 171 | Re-render and recreate the affected container or Compose project |
 | `credential_rotate` | 11 | Use a credential-rotation transaction to update application state and the Secret Store together |
-| `data_migrate` | 22 | Migrate persistent data, a database, or membership before activation |
+| `data_migrate` | 21 | Migrate persistent data, a database, or membership before activation |
 | `hot_reload` | 16 | Apply through the declared management command; the current executor may conservatively recreate the container |
 | `immutable` | 4 | Use a replacement or dedicated migration workflow |
-| `reconcile` | 21 | Reconcile application, API, or file state through the Module lifecycle |
+| `reconcile` | 20 | Reconcile application, API, or file state through the Module lifecycle |
 <!-- generated:configuration-effects:end -->
 
 ### Actual execution boundary in this release
@@ -405,7 +402,7 @@ The following results answer whether the upstream service can apply a change in 
 | `nextcloud.language`, `nextcloud.locale` | Yes | The actual system configuration written by `occ` was immediately readable with the same container ID |
 | `samba_fs.share_access_mode`, `samba_fs.share_guest_read_only` | Yes, with a new handler | `smbcontrol all reload-config` made a running `smbd` publish the changed configuration while ACLs changed online. The existing `fix_perm.sh` cannot yet accept explicit inputs from a new deployment |
 | `nextcloud.memories_enabled` | Conditional | Nextcloud supports online app enable/disable, but enabling may also download a pinned release, modify the database, and start places initialization. This needs a transaction, progress, and verification rather than a lone `occ app:enable` |
-| `casdoor.domain_prefix`, `llng.domain_prefix`, `nextcloud.domain_prefix` | No | Their complete effect includes Traefik Docker labels. Docker 24.0.7 cannot change a container label with `docker update`; at least the routed containers must be recreated while IAM clients/metadata are reconciled |
+| `llng.domain_prefix`, `nextcloud.domain_prefix` | No | Their complete effect includes Traefik Docker labels. Docker 24.0.7 cannot change a container label with `docker update`; at least the routed containers must be recreated while IAM clients/metadata are reconciled |
 | `lego.dns_provider` | No | A one-shot `docker exec` can receive a new provider, but PID 1's cron environment retains the old value and later renewals revert to the old provider |
 | `global.virtual_domain` | No | Lego retains the old mode in its long-lived environment, and certificate replacement also requires every TLS consumer to reload or recreate; one certificate command cannot complete the global effect |
 
@@ -421,7 +418,6 @@ The table below states what every owner's inputs ultimately change. Each named p
 | `global` | `host_lan_ip`, `host_lan_bridge_ip`, `host_lan_arp_check` | Pin the host-LAN container and host bridge addresses and control occupancy probing; all three are optional, and the ARP check runs unless explicitly disabled |
 | `global` | `timezone`, `default_language`, `default_locale` | Produce final `TZ`/BCP 47 defaults and deliver them only to applications declaring support |
 | `global` | `chinese_speedup`, `chinese_build_speedup` | Select runtime image/download mirrors and build-time image/package mirrors; the latter rebuilds images |
-| `casdoor` | `db_name`, `db_type`, `domain_prefix`, `ldap_auto_sync_minutes` | Select the PostgreSQL resource and generate IAM URLs, OIDC/SAML applications, LDAPS import configuration, and the synchronization interval |
 | `collabora` | `admin_username`, `admin_password`, `auto_save`, `domain_prefix`, `log_level` | Map explicitly to upstream `username`/`password` and generate `extra_params`, server name, and route |
 | `ddns_go` | `dns_provider`, `domain_prefix`, `interval`, `ipv4_gettype`, `ipv4_interface`, `ipv4_urls`, `ipv6_gettype`, `ipv6_interface`, `ipv6_urls`, `web_enabled` | Generate ddns-go desired state, polling arguments, address discovery, local login, and the host-network route |
 | `ddns_updater` | `dns_provider`, `domain_prefix`, `forward_auth_interface`, `publicip_fetchers`, `publicip_providers`, `publicip_ipv4_providers`, `publicip_ipv6_providers`, `publicip_dns_providers`, `ttl`, `zone_identifier` | Generate updater JSON, public-address probes, DNS-provider/Cloudflare-zone configuration, and the IAM-gated route |
@@ -562,4 +558,4 @@ The first rejects declared parameters with no runtime consumer. If the only cons
 
 ### Application icon theme
 
-`application_catalog.icon_theme` defaults to `original`; `soft` selects the built-in minimal theme. `custom` requires `theme_file`, a local data-only JSON package relative to the workspace configuration directory. The native plan binds package content and apply freezes PNG assets for both the portal and Casdoor. Personal portal selections do not change the global theme. See the [theme guide](/en/guide/application-themes).
+`application_catalog.icon_theme` defaults to `original`; `soft` selects the built-in minimal theme. `custom` requires `theme_file`, a local data-only JSON package relative to the workspace configuration directory. The native plan binds package content and apply freezes PNG assets for both the portal and the IAM sign-in portal. Personal portal selections do not change the global theme. See the [theme guide](/en/guide/application-themes).

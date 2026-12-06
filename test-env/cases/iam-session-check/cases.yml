@@ -143,7 +143,7 @@
     },
     {
       "id": "PORTALSSO-T-003",
-      "title": "Casdoor 与 LLNG 原生 iframe 授权",
+      "title": "LLNG 原生 iframe 授权",
       "status": "active",
       "level": "e2e",
       "requirements": [
@@ -155,7 +155,7 @@
       ],
       "requirement_digest": "sha256:07e35700e7faffeb4801ad6054d953d288a1cf1cb50d0401708d8eeeab4c70b5",
       "implementation_digest": "sha256:8044f65a8c21e50f1ed41e8343b0ca8b43ae990cd86063a3e352d99c6ef7a2fa",
-      "fixture": "ln 的专属 Docker socket/root/netns、全新 mailschema.invalid AD、固定 Casdoor 与 LLNG 2.23.4",
+      "fixture": "ln 的专属 Docker socket/root/netns、全新 mailschema.invalid AD、固定 LLNG 2.23.4",
       "capabilities": [
         "node",
         "playwright-chromium",

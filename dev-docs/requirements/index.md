@@ -8,19 +8,19 @@
 | [Gopeed 四任务布局对照](gopeed-layout-comparison.md) | ln 四实例各一 BT 与单实例四 BT 的同速率/并发/预算资源对照 | 5/5 已完成 |
 | [Gopeed 两实例资源实测](gopeed-resource-poc.md) | ln 两实例空闲、HTTP/BT 并发与真实做种的资源归因和既有 Docker 保护 | 5/5 已完成 |
 | [Gopeed 两用户隔离验证](gopeed-isolation-poc.md) | 独立实例的 HTTP(S)/BT 下载、任务/文件隔离与远程实验边界 | 6/6 已完成 |
-| [IAM 登录入口与后台登出体验](auth-entry-and-signout.md) | 普通目录入口、独立恢复入口、门户跳转、静默退出、语言传递与八语改密提示、AD 强制改密/到期引导 | 7/7 已完成 |
+| [IAM 登录入口与后台登出体验](auth-entry-and-signout.md) | 普通目录入口、独立恢复入口、门户跳转、静默退出、语言传递与八语改密提示、AD 强制改密/到期引导 | 3/7 已完成 |
 | [Mail Access Webhook API](mail-access.md) | 模块登记、用户订阅、配置跳转、身份绑定、稳定邮件 ID、正文／分页及历史与遗漏恢复 | 69/69 已完成 |
 | [ln 硬件看门狗](ln-hardware-watchdog.md) | Intel OC 回移植、systemd 喂狗与停止喂狗复位实测 | 6/6 已完成 |
 | [邮件 Module 与目录集成](mail-integration.md) | Go 管理、DMS/Roundcube、AD/IAM、云端持久收件与 Resend/兼容 SMTP 代发、配置 Tutorial、撤权及恢复；M1/M2 内部基础及 M3 目录管理候选已开始，含主箱迁移、系统主址与附加箱/别名；完整功能未验收 | 0/73 已完成 |
 | [发布状态与依赖验证](release-validation.md) | release Module筛选、开发依赖提醒与实测基线审查、保留既有发现目录 | 0/2 已完成 |
 | [DMS 与 Roundcube 组合验证](mail-webmail-poc.md) | 隔离环境的统一登录、别名收发、AD 通讯录与撤权、恢复及方案比较 | 20/20 已完成 |
 | [anasd 服务授权与门户后台凭据](service-api.md) | 服务身份、API/对象范围、自动令牌交付和门户 5 分钟认证复制 | 20/20 已完成 |
-| [应用图标与可导入主题](application-themes.md) | 全部内置应用图标、两套内置主题、管理员导入、个人选择与Casdoor全站默认 | 13/16 已完成 |
+| [应用图标与可导入主题](application-themes.md) | 全部内置应用图标、两套内置主题、管理员导入、个人选择与全站默认 | 13/16 已完成 |
 | [分组共享清单](identity-group-catalog.md) | Module 声明、共享只读清单、Samba 同源建组与门户介绍 | 6/6 已完成 |
 | [目录主邮箱与门户建号](directory-primary-email.md) | 系统生成主邮箱、独立邮箱后缀、指定人员 OU、原生创建与已有地址迁移 | 7/7 已完成 |
 | [relational_database 扩展生命周期要求](relational-database-extensions.md) | 最小 PostgreSQL 扩展声明、固定版本、权限和就绪、受控升级与 ANAS 恢复 | 19/19 已完成 |
 | [项目审查整改要求](project-quality-hardening.md) | 共享 Agent 规则、补偿失败、索引语义与前端门禁 | 6/6 已完成 |
-| [应用目录要求](app-catalog.md) | 非 IAM/多入口、用户与管理两级分组、中英文展示、七档图标与共享制品、外部配置、权限过滤、Adminer、Casdoor 优先与独立门户交付 | 0/41 已完成 |
+| [应用目录要求](app-catalog.md) | 非 IAM/多入口、用户与管理两级分组、中英文展示、七档图标与共享制品、外部配置、权限过滤、Adminer、LLNG 适配与独立门户交付 | 0/41 已完成 |
 | [新 IAM Provider 准入与实施要求](iam-provider.md) | 目录、OIDC/SAML、身份锚点、安全和 E2E 验收 | 无矩阵（未采用 ID） |
 | [Changelog 要求](changelog.md) | Core 与 Module 变更记录的位置、写入时机、发布改名与门禁 | 0/33 已完成 |
 | [Compose 执行边界要求](compose-execution-boundary.md) | Docker endpoint 绑定、Compose 子进程失败归因与补偿输出边界 | 2/17 已完成 |
@@ -29,18 +29,18 @@
 | [无序 Capability 依赖要求](weak-capability-dependency.md) | 存在性强制但不参与排序的依赖、calculate 与渲染两阶段边界、守门人成环的解法 | 14/15 已完成 |
 | [Samba 目录事件订阅与实时同步要求](directory-event-subscription.md) | IAM Provider 与所有 LDAP/LDAPS Module 的事件订阅、可靠消费、全量兜底、准入丧失会话撤销与 LDAP+OIDC 双接入验收 | 0/14 已完成 |
 | [目录身份键要求](directory-identity-key.md) | anchor 是唯一持久身份键,标签只用于登录/搜索/显示;主体标识符取 anchor、Module 与 Provider 两侧义务与缺口声明 | 7/13 已完成 |
-| [使用 OIDC/SAML 的 Module 双向登出要求](module-iam-bidirectional-logout.md) | RP/SP 发起登出、IAM 发起登出、通用注册、安全和真实会话 E2E | 2/24 已完成 |
+| [使用 OIDC/SAML 的 Module 双向登出要求](module-iam-bidirectional-logout.md) | RP/SP 发起登出、IAM 发起登出、通用注册、安全和真实会话 E2E | 3/12 已完成 |
 | [控制台首次初始化](console-initial-setup.md) | 无工作区时在 Web 完成环境检查、软件安装、建并登记工作区 | 1/20 已完成 |
 | [命令行经 anasd 执行](cli-via-anasd.md) | 终端 socket 与 `anas` 组授权、命令转发（输出、交互、取消）、参数边界、任务记录与直接模式 | 0/22 已完成 |
 | [Web API 与管理前端要求](web-api-admin-console.md) | 管理控制台的范围、访问与证书、认证与角色、安全和验收 | 155/155 已完成 |
 | [共享应用层迁移要求](application-layer-migration.md) | 把三个共享服务实现迁出 CLI 包、按类型而非运行时开关表达子进程边界 | 0/10 已完成 |
 | [LLM Gateway 要求（待讨论）](llm-gateway.md) | 模型凭据集中、虚拟 key、预算执行点、用量归因与审计；问题域已锁定，矩阵待讨论后补 | 无矩阵（未采用 ID） |
 | [Module 专属命令能力要求](module-command-capability.md) | Module 命令声明、发现、类型化执行、CLI/anasd 共享服务与权限边界 | 23/34 已完成 |
-| [凭据轮换覆盖面与语义要求](credential-rotation.md) | 五类凭据的覆盖面、资源凭据两侧契约、跨类清单与 PostgreSQL 认证基线 | 0/18 已完成 |
+| [凭据轮换覆盖面与语义要求](credential-rotation.md) | 五类凭据的覆盖面、资源凭据两侧契约、跨类清单与 PostgreSQL 认证基线 | 2/18 已完成 |
 | [统一动作 ABI 要求](action-abi.md) | job 模型、事件重放、协作式取消、并发合流与大块数据边界 | 0/9 已完成 |
 | [宿主特权动作通道要求](host-action-channel.md) | 具名特权动作、socket 激活、二段确认与动作清单治理 | 0/18 已完成 |
 | [Incus compute Provider Module 集成要求](incus-module.md) | `compute` Provider（`incus_container`/`incus_vm` 两档）、多消费者隔离、Secret 注入边界与 Forgejo 迁移 | 136/141 已完成 |
-| [VersityGW S3 兼容 Module 集成要求](versitygw-module.md) | `object_storage/s3` Capability、per-Resource bucket/凭据、POSIX backend、安全和验收 | 29/32 已完成 |
+| [VersityGW S3 兼容 Module 集成要求](versitygw-module.md) | `object_storage/s3` Capability、per-Resource bucket/凭据、POSIX backend、安全和验收 | 32/32 已完成 |
 | [需求 ID 矩阵采用范围与门禁要求](requirement-id-adoption.md) | 门禁可见性、豁免清单、双向登出矩阵范围与迁移后的扫描边界 | 8/14 已完成 |
 | [文档驱动测试生成与远程执行要求](document-driven-test-automation.md) | 需求到用例/完整测试代码、SSH 专用服务器执行、隔离与报告证据 | 14/32 已完成 |
 | [Samba 身份锚点 OID 与既有目录迁移要求](samba-identity-anchor.md) | IANA PEN、正式 OID、新目录安装、既有目录迁移与回退安全 | 12/12 已完成 |
@@ -71,7 +71,6 @@
 - [AI Agent 编排集成要求](../../modules/ai_agent/dev-docs/requirements/ai-agent.md)
 - [Forgejo Module 集成要求](../../modules/forgejo/dev-docs/requirements/forgejo-module.md)
 - [Vikunja Module 集成要求](../../modules/vikunja/dev-docs/requirements/vikunja-module.md)
-- [Casdoor IAM Provider 集成要求](../../modules/casdoor/dev-docs/requirements/casdoor-iam.md)
 - [MeshCentral OIDC-only 验收要求](../../modules/meshcentral/dev-docs/requirements/meshcentral-oidc-only.md)
 - [Nextcloud 回收站配置验收要求](../../modules/nextcloud/dev-docs/requirements/nextcloud-trashbin.md)
 - [记账工具需求草稿（讨论中）](../../modules/bookkeeping/dev-docs/requirements/bookkeeping.md)

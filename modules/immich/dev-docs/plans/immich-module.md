@@ -12,7 +12,7 @@ updated: 2026-12-02
 > 2026-10-10 历史范围：Authentik 已按用户要求从仓库移除；保留历史版本/证据，当前新部署选择 Casdoor。更新后的 PG r5 / Immich r2 / Casdoor r12 harness 只有本机验证，尚未实机重跑，不能继承下文不同制品的通过结论。
 
 
-当前核查（2026-10-19）：用户的旧 Immich 网页会话在门户退出后刷新仍返回认证 API 200；正常网页、较早授权与新 IAM 会话必须补测。历史有效 Logout Token/接收端检查仍保留，但不代表退出通知覆盖全部既有会话。新增仓库 T-010 及逐来源结果见[门户计划 §20](../../../../modules/user_portal/dev-docs/plans/archived/user-portal.md#20-2026-10-19-e2e-覆盖核查分类范围调整与旧会话反例)。本轮 finance 的 admin 已有系统生成邮箱，不能再把该主机缺邮箱当作当前阻塞；新域初始化按目录主邮箱计划验收。真实移动端与跨主题完整矩阵继续待验，M2/M3 不标完成。
+当前核查（2026-10-19）：用户的旧 Immich 网页会话在门户退出后刷新仍返回认证 API 200；正常网页、较早授权与新 IAM 会话必须补测。历史有效 Logout Token/接收端检查仍保留，但不代表退出通知覆盖全部既有会话。新增仓库 T-010 及逐来源结果见[门户计划 §20](../../../user_portal/dev-docs/plans/archived/user-portal.md#20-2026-10-19-e2e-覆盖核查分类范围调整与旧会话反例)。本轮 finance 的 admin 已有系统生成邮箱，不能再把该主机缺邮箱当作当前阻塞；新域初始化按目录主邮箱计划验收。真实移动端与跨主题完整矩阵继续待验，M2/M3 不标完成。
 
 验收依据是[需求矩阵](../requirements/immich-module.md)，实现见[技术文档](../../docs/technical.md)。
 固定 Immich 3.2.4、PG 18.4/pgvector 0.8.2、Valkey 9.1.1；版本变化须重审补丁锚点和上游行为。
@@ -1724,7 +1724,7 @@ Casdoor故障投递、历史版本往返、正式Module包及发布门禁。
 同日共享Casdoor目录投递故障路径已在当前R正式镜像完整补测通过，含接收端失败、持久
 重试、订阅器重启、重新授权后只撤销旧会话、原生改名/禁用/递归组/删除及同名标签隔离。
 精确695.75秒轮次、失败夹具修复、最终摘要和耐久归档归
-[Casdoor配套计划](../../../casdoor/dev-docs/plans/casdoor-iam.md#2026-11-14-当前-provider-的真实故障重试补测)。
+[Casdoor配套计划](https://github.com/anas-project/ANAS/blob/e9511188/modules/casdoor/dev-docs/plans/casdoor-iam.md#2026-11-14-当前-provider-的真实故障重试补测)。
 该共享故障缺口不再保留为当前阻塞；非手机业务M2/M3收口，正式制品与共享门禁M4仍未
 完成，计划不归档、不将模块晋级release。
 
@@ -1742,7 +1742,7 @@ M4保持实施中、生命周期仍developing；恢复隔离环境、核对残�
 中断证据与公开最小增量在nans耐久归档
 `/srv/anas-release-test-nans-1113/archives/20261114-casdoor-password-interrupted-source-finite.tar.gz`，
 SHA-256 `6f6879e4a908846837e750303be0e8e6d97c7b148d74b92b416e991b4a1c2f35`；原始数据仍留
-原机私有目录。详细恢复边界、SAML通过和中断阶段见[Casdoor配套计划](../../../casdoor/dev-docs/plans/casdoor-iam.md)。
+原机私有目录。详细恢复边界、SAML通过和中断阶段见[Casdoor配套计划](https://github.com/anas-project/ANAS/blob/e9511188/modules/casdoor/dev-docs/plans/casdoor-iam.md)。
 
 ### 2026-12-02 修复后 Samba、Casdoor 轮换与 Immich 改密组合
 
@@ -1763,3 +1763,23 @@ false。`immich-scope.json` 单独核实上述业务及清理结果，检查时�
 改密回执和本次使用的公开驱动随 Casdoor 轮换证据一并归档在 nans
 `/srv/anas-release-test-nans-1113/archives/20261202-casdoor-rotations-immich-password-source-finite.tar.gz`，
 SHA-256 为 `331aa86703d336afa1bae7eeaccdbc01d9b03ca52ac1518f08f2e3ea8a554e75`。
+
+### 2026-12-06 nans LLNG r17 候选生命周期复验
+
+环境：nans 隔离 Docker r2 栈（`/srv/llngrel-r2`，已删除），LLNG `2.23.4-r17` 候选，部署 `20261205T220933Z-da598ab1`；
+驱动 `test-env/playwright/release-lifecycle.mjs`，真实 OIDC 登录，Immich 两个资产加相册与 API key、Nextcloud 文件、
+Immich Valkey 键作为种子数据。证据见 nans `/srv/anas-release-test-nans-1113/archives/20261206-llng-release/evidence-r2.tgz`
+（SHA-256 `3f017afe5d5db8fa00fa3a7e7b08aac2af38f19369d069359e0a664449e6f9c3`）。
+
+| 需求 ID | 运行 | 结果 |
+| --- | --- | --- |
+| IMMI-R-011 | `life2`；2026-12-06 `immi011a`/`immi011c` | 重复 apply 与重启通过：重复 apply 后身份、资产原始字节哈希与缩略图、相册、Valkey 键、配置/Secret 摘要和镜像不变；重启 Immich、其 Valkey、Nextcloud 与 LLNG 后身份与数据不变。队列存储满（ENOSPC）于 2026-12-06 在 nans 隔离 Docker 重跑通过（见本节末段），本行通过 |
+| IMMI-R-012 | `life5`（`life2`—`life4` 均停在驱动控制步骤：备份结果解析与恢复后在容器启动前查询 LLNG 容器；`anas` 备份/恢复本身成功，驱动修正后 `life5` 重跑） | 通过：全 workspace 备份（send 模式，`20261205T224142Z-e20d7d59`）后删除相册与 Nextcloud 文件，恢复后资产哈希、缩略图、相册两项资产、同一 SSO 身份、Nextcloud 文件哈希、Valkey 键、配置/Secret 摘要与匹配镜像一致，共享 PostgreSQL 其他 Consumer（forgejo、vikunja、nextcloud）行数不变。报告 SHA-256 `199b8bc8bdf7850806292030f341a6a2be69b555d2151cad3acb1a2d39287d4b` |
+
+IMMI-R-011 队列满重跑（2026-12-06，nans 隔离 Docker，Immich `ghcr.io/anas-project/anas-immich:3.2.4-r2`、PostgreSQL
+`anas-postgres:18.4.0-r5`、Valkey `sha256:70739f85…`）：`modules/immich/tests/valkey-e2e.py`（`immi011a`）在 4 MiB tmpfs 上产生真实
+AOF ENOSPC，模块写探针退出 1、Docker 判为 unhealthy，旧 `ping` 探针仍为 0；`modules/immich/tests/integration.py`（`immi011c`）36 项
+检查通过，其中满队列时照片上传返回 500、数据库无新增资产行，恢复队列后同一照片重传并完成元数据处理。测试容器与卷已删除。
+报告 SHA-256：`valkey-e2e` `141d7e29423cca48899931c12ba619e61cbd9aaebee029dbfb6e27b6d80f006c`，`integration`
+`91d98f392ec584e3a9a5f1cdf25dee7e51835dcc729f30bfe88866e355f318bb`；归档见 nans
+`/srv/anas-release-test-nans-1113/archives/20261206-llng-release/evidence-1206b.tgz`（SHA-256 `7d813eaede2f8ebebf843fdcf0bbe67f8446495342ce32e319794e5bea55661f`）。这是容器级 tmpfs 满，不是主机磁盘耗尽。

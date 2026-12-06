@@ -85,7 +85,7 @@ finance 的独立 Docker/netns、PostgreSQL 和测试 OIDC Provider 上执行
 | 检查 | 17.0.1 结果与边界 |
 | --- | --- |
 | OIDC group→team | 真实登录加入/移除映射 team，管理员降权，保留手工 team；产品 helper 的新增、更新、清空通过。映射移除不是目录实时同步 |
-| 身份和改名 | `login_name` 逐字节等于稳定 `sub`；用户名/邮箱声明改变后仍为同一用户 ID、旧用户名、旧邮箱和原仓库。真实 LLNG/Casdoor 目录改名仍未验收 |
+| 身份和改名 | `login_name` 逐字节等于稳定 `sub`；用户名/邮箱声明改变后仍为同一用户 ID、旧用户名、旧邮箱和原仓库。真实 LLNG 目录改名仍未验收 |
 | 最小停用请求 | 管理员 `PATCH /admin/users/{u}` 只带 `prohibit_login` 被接受 |
 | 停用的实际范围 | 已有 Web 会话显示 HTTP 200 的 **Account is suspended** 页面，私有文件不可读；API token 为 403，Git HTTP/SSH push 均失败。不是 session/凭据删除证明 |
 | 管理员凭据 API | `/admin/users/{u}/tokens` 创建和删除已实测，管理员 SSH key 创建/删除通过；15.0.7 的 token 端点不存在结论不能用于新版 |
@@ -97,7 +97,7 @@ finance 的独立 Docker/netns、PostgreSQL 和测试 OIDC Provider 上执行
 这些结果不自动覆盖 §1 的全部 AI Agent 探针、真实 IAM Provider、ARM64、完整 ANAS apply、
 凭据轮换或 Actions guest。单链路结论保持；永久撤权仍显式删除凭据，不能把停用期阻断当成永久吊销。
 
-后续在正式 Dockerfile 构建的 amd64 镜像上，普通 ANAS apply 和真实 Samba AD + Casdoor/LLNG
+后续在正式 Dockerfile 构建的 amd64 镜像上，普通 ANAS apply 和真实 Samba AD + LLNG
 浏览器矩阵均通过：包括 group→team 加入/登录移除、管理员降权、独立准入拒绝、手工 team 保留、
 IAM 停机拒绝新会话及恢复保持用户 ID。此矩阵没有执行真实目录改名，不能补记上表的改名边界。
 实际制品、源码和私有证据摘要见 [Forgejo 配对计划 §16](https://github.com/anas-project/ANAS/blob/master/modules/forgejo/dev-docs/plans/archived/forgejo-module.md)。

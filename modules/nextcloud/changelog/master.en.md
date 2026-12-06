@@ -6,6 +6,8 @@
 
 ### Fixed
 
+- Nextcloud r13: returning from Nextcloud after a portal or IAM sign-out no longer fails with 403 when requests still in flight from the old page overwrite the server session. The one-time state now lives only in a five-minute signed cookie; within that time the same browser can replay the callback, which only repeats the local redirect (accepted residual risk).
+
 - Preserve chunks committed by a successful retry when an older upload request fails later, preventing missing chunks and a final assembly 400.
 
 - Use the pinned OIDC app's environment input for its client secret, and pass the LDAP password through stdin to the native console command instead of OS arguments.

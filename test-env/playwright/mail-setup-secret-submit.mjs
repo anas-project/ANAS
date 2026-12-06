@@ -23,7 +23,7 @@ async function capture(file){
  assert.equal(a.schema,'anas.mail-restore-private/v1');assert.equal(proof.success,true);
  for(const check of ['fresh_Go_session_has_current_ready_mailbox','fresh_Roundcube_mailbox_opens_through_actual_passwordless_handoff'])assert.ok(proof.checks.includes(check));
  assert.ok(Date.now()-Date.parse(a.captured_at)>=-1000&&Date.now()-Date.parse(a.captured_at)<240000);
- assert.ok(['casdoor','llng'].includes(a.provider));assert.equal(a.origins.mail,'https://mail.nan.hlong.wang:10000');return a;
+ assert.equal(a.provider,'llng');assert.equal(a.origins.mail,'https://mail.nan.hlong.wang:10000');return a;
 }
 assert.ok(path.isAbsolute(output));assert.equal(await fs.realpath(path.dirname(output)),path.dirname(output));
 await fs.mkdir(output,{mode:0o700});const secret=path.join(output,'private');await fs.mkdir(secret,{mode:0o700});

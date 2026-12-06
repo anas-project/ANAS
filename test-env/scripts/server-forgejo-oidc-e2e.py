@@ -2,7 +2,7 @@
 """Real Forgejo OIDC add/remove mapping probe with a test-only OIDC issuer.
 
 Requires the disposable PostgreSQL upgrade fixture. This is protocol-level
-integration evidence, not LLNG/Casdoor browser or directory acceptance.
+integration evidence, not LLNG browser or directory acceptance.
 """
 import base64
 import hashlib

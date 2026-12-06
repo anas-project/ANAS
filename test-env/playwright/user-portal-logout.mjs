@@ -8,11 +8,17 @@ import {createHash} from 'node:crypto';
 import {chromium,expect} from '@playwright/test';
 
 const root=process.env.PORTAL_LOGOUT_ROOT;
-if(!root||!/^\/(?:tmp|home\/whl)\/anas-portal-admin-[A-Za-z0-9-]+$/.test(root))throw Error('Owned private account fixture required');
+// An LLNG release stack passes its private browser result directory (/out) from the test-host runner.
+if(!root||!/^(?:\/(?:tmp|home\/whl)\/anas-portal-admin-[A-Za-z0-9-]+|\/out)$/.test(root))throw Error('Owned private account fixture required');
 const f=JSON.parse(fs.readFileSync(path.join(root,'private/browser.private.json')));
 if(!/^pua[0-9a-f]{8}$/.test(f.prefix)||!f.users.manager.username.startsWith(f.prefix))throw Error('Owned fixture identities required');
 const portal=new URL(f.origin);
-if(portal.protocol!=='https:'||portal.hostname!=='portal.finance.hlong.wang')throw Error('Confirmed finance fixture required');
+const llng=f.iam==='llng';
+if(portal.protocol!=='https:'||(llng?root!=='/out':portal.hostname!=='portal.finance.hlong.wang'))throw Error('Confirmed finance fixture required');
+// Casdoor reports its session at /api/get-account; LLNG answers /mysession/?whoami with the traced anchor.
+// Immich identifies the person by mail; finance mail uses the site domain.
+const mailDomain=f.mail_domain||portal.hostname.slice(7);
+const iamEndpoint=llng?'/mysession/?whoami':'/api/get-account';
 const origins={portal:portal.origin,iam:portal.origin.replace('://portal.', '://auth.'),nextcloud:portal.origin.replace('://portal.', '://nc.'),immich:portal.origin.replace('://portal.', '://photos.')};
 const entryMode=f.entry_mode||'forward';
 if(!['forward','direct'].includes(entryMode))throw Error('Unknown browser entry mode');
@@ -47,7 +53,7 @@ const safeText=value=>String(value).replace(/https?:\S+/g,'[URL]').replaceAll(f.
 async function probe(context,app){
  let pages=probes.get(context);if(!pages){pages={};probes.set(context,pages);}
  if(!pages[app]){
-  const endpoint={portal:'/api/bootstrap',iam:'/api/get-account',nextcloud:'/status.php',immich:'/api/server/config'}[app];
+  const endpoint={portal:'/api/bootstrap',iam:iamEndpoint,nextcloud:'/status.php',immich:'/api/server/config'}[app];
   pages[app]=await context.newPage();await pages[app].goto(origins[app]+endpoint,{waitUntil:'domcontentloaded',timeout:120000});
  }
  return pages[app];
@@ -55,21 +61,21 @@ async function probe(context,app){
 async function browserGet(context,app,endpoint,bearer){
  const page=await probe(context,app);
  return page.evaluate(async input=>{
-  const response=await fetch(input.endpoint,{cache:'no-store',signal:AbortSignal.timeout(15000),credentials:input.bearer?'omit':'include',headers:input.bearer?{Authorization:'Bearer '+input.bearer}:input.app==='nextcloud'?{'OCS-APIRequest':'true'}:input.app==='iam'?{'Accept-Language':'en'}:{}});
+  const response=await fetch(input.endpoint,{cache:'no-store',signal:AbortSignal.timeout(15000),credentials:input.bearer?'omit':'include',headers:input.bearer?{Authorization:'Bearer '+input.bearer}:input.app==='nextcloud'?{'OCS-APIRequest':'true'}:input.app==='iam'?{'Accept-Language':'en',Accept:'application/json'}:{}});
   return {status:response.status,body:await response.json().catch(()=>({}))};
  },{app,endpoint,bearer});
 }
 async function state(context){
  const result={};
- for(const [app,endpoint]of Object.entries({portal:'/api/me',iam:'/api/get-account',nextcloud:'/ocs/v2.php/cloud/user?format=json',immich:'/api/users/me'})){
+ for(const [app,endpoint]of Object.entries({portal:'/api/me',iam:iamEndpoint,nextcloud:'/ocs/v2.php/cloud/user?format=json',immich:'/api/users/me'})){
   const started=Date.now();
   try{
   const r=await browserGet(context,app,endpoint),j=r.body;
-  const identity=app==='portal'?j.person?.anchor:app==='iam'?j.data?.name:app==='nextcloud'?j.ocs?.data?.id:j.email;
-  const expected=app==='iam'?f.users.manager.username:app==='immich'?f.users.manager.username+'@'+portal.hostname.slice(7):f.users.manager.anchor;
-  const authenticated=app==='iam'?j.status==='ok'&&!!identity:r.status===200&&!!identity;
+  const identity=app==='portal'?j.person?.anchor:app==='iam'?(llng?(typeof j.result==='string'?j.result:''):j.data?.name):app==='nextcloud'?j.ocs?.data?.id:j.email;
+  const expected=app==='iam'?(llng?f.users.manager.anchor:f.users.manager.username):app==='immich'?f.users.manager.username+'@'+mailDomain:f.users.manager.anchor;
+  const authenticated=app==='iam'&&!llng?j.status==='ok'&&!!identity:r.status===200&&!!identity;
   // A 5xx or invalid response is unavailable, never proof of logout.
-  const signedOut=app==='iam'?r.status===200&&j.status==='error'&&j.msg==='Please login first':r.status===401;
+  const signedOut=app==='iam'?(llng?r.status===401&&j.error==='9':r.status===200&&j.status==='error'&&j.msg==='Please login first'):r.status===401;
   result[app]={status:r.status,duration_ms:Date.now()-started,authenticated,signed_out:signedOut,...(app==='iam'?{native_status:j.status}:{}),...(authenticated?{identity_matches:identity===expected}:{})};
   }catch{
    result[app]={status:null,duration_ms:Date.now()-started,authenticated:false,signed_out:false,unavailable:true};
@@ -94,10 +100,10 @@ async function completeAuthorization(page,allowPassword=true){
   if(host!==new URL(origins.iam).hostname){await page.waitForTimeout(200);if(new URL(page.url()).hostname!==new URL(origins.iam).hostname)return;}
   const account=page.getByText(new RegExp('^.*\\('+f.users.manager.username+'\\)$'));
   if(!selectedAccount&&await account.isVisible().catch(()=>false)){await account.click({noWaitAfter:true});selectedAccount=true;continue;}
-  const user=page.locator('.login-username-input input,input.login-username-input,form#normal_login input#input').first();
+  const user=page.locator(llng?'input[name=user]':'.login-username-input input,input.login-username-input,form#normal_login input#input').first();
   if(allowPassword&&!submitted&&await user.isVisible().catch(()=>false)){
-   await user.fill(f.users.manager.username);await page.locator('input[type=password]').fill(f.passwords.manager);
-   await page.locator('button.login-button,form#normal_login button[type=submit]').first().click({noWaitAfter:true});submitted=true;
+   await user.fill(f.users.manager.username);await page.locator(llng?'input[name=password]':'input[type=password]').first().fill(f.passwords.manager);
+   await page.locator(llng?'form:has(input[name=user]) [type=submit]':'button.login-button,form#normal_login button[type=submit]').first().click({noWaitAfter:true});submitted=true;
   }
   if(submitted&&new URL(page.url()).hostname!==new URL(origins.iam).hostname)return;
   await page.waitForTimeout(300);
@@ -188,6 +194,8 @@ try{
      await toggle.check();check(language+': category headings can be restored',await page.locator('[data-kind=admin] .category-heading').count()>0);
      await page.screenshot({path:path.join(evidence,'categories-'+language+'.png')});
     }
+    // The language choice is an account preference; restore English for the later scenarios.
+    await page.locator('#language').selectOption('en');await page.getByLabel('Show categories',{exact:true}).waitFor();
     row.status='passed';continue;
    }
 
@@ -199,7 +207,7 @@ try{
    stage('verify original browser sessions');row.before=await readyState(context,expectedSessions,'original browser');check(withoutPortal?'native apps match the test user without a portal login':'all four native sessions match the test user',expectedSessions(row.before));
    const oldBearer=(await context.cookies(origins.immich)).find(c=>c.name==='immich_access_token')?.value;check('real Immich web callback supplied its session cookie',!!oldBearer);
    const bearerBefore=await browserGet(context,'immich','/api/users/me',oldBearer);
-   check('original Immich bearer is valid before logout',bearerBefore.status===200&&bearerBefore.body.email===f.users.manager.username+'@'+portal.hostname.slice(7),{status:bearerBefore.status});
+   check('original Immich bearer is valid before logout',bearerBefore.status===200&&bearerBefore.body.email===f.users.manager.username+'@'+mailDomain,{status:bearerBefore.status});
    // Keep this independent browser alive across sources. Every source rechecks
    // its identity before and after logout; never reauthenticate it to hide a
    // session that an earlier source incorrectly revoked.
@@ -222,10 +230,19 @@ try{
     // Also drop the provider's cached sign-in, as with expired IAM site data;
     // retaining its cached token could silently restore the old parent session.
     const iam=await probe(context,'iam');await iam.evaluate(()=>localStorage.clear());
-    await context.clearCookies({domain:new URL(origins.iam).hostname});
+    // LLNG scopes its SSO cookie to the parent domain; drop it by name instead of by IAM host.
+    await context.clearCookies(llng?{name:'lemonldap'}:{domain:new URL(origins.iam).hostname});
     row.after_iam_site_data_loss=await state(context);
     check('only IAM site data was lost while old application sessions remain valid',row.after_iam_site_data_loss.iam.signed_out&&['portal','nextcloud','immich'].every(app=>row.after_iam_site_data_loss[app].authenticated&&row.after_iam_site_data_loss[app].identity_matches));
-    await pages.portal.close();pages.portal=await pageSession(context,'portal');
+    await pages.portal.close();
+    if(llng){
+     // The portal keeps its own session, so /login goes straight home. Re-authenticate at
+     // LLNG itself; a direct LLNG sign-in returns to the bound portal home page.
+     stage('native IAM reauthentication');
+     const page=await context.newPage();await page.goto(origins.iam+'/',{waitUntil:'domcontentloaded'});await completeAuthorization(page);
+     await page.waitForURL(u=>u.origin===origins.portal,{waitUntil:'domcontentloaded',timeout:120000});
+     await expect(page.locator('body[data-page=home]')).toHaveCount(1,{timeout:120000});pages.portal=page;
+    }else pages.portal=await pageSession(context,'portal');
     row.before_logout=await state(context);check('old app cookies remain valid after native IAM reauthentication',Object.values(row.before_logout).every(s=>s.authenticated&&s.identity_matches));
    }
    stage('native logout: '+source);
@@ -286,13 +303,16 @@ try{
    stage('verify other browser after logout');row.other_after=await state(other);check('the other browser remains signed in',Object.values(row.other_after).every(s=>s.authenticated&&s.identity_matches),{},false);
    stage('refresh applications after logout');
    for(const app of ['nextcloud','immich']){
-    if(new URL(pages[app].url()).origin!==origins[app])await pages[app].goto(origins[app],{waitUntil:'commit'});else await pages[app].reload({waitUntil:'commit'});
+    // A reload can be aborted by the app's own in-flight redirect; opening the app root is the same refresh.
+    if(new URL(pages[app].url()).origin!==origins[app])await pages[app].goto(origins[app],{waitUntil:'commit'});else await pages[app].reload({waitUntil:'commit'}).catch(()=>pages[app].goto(origins[app],{waitUntil:'commit'}));
    }
    await pages.portal.goto(origins.portal+'/login',{waitUntil:'commit'});
    row.after_refresh=await state(context);check('refresh cannot silently restore any application',Object.values(row.after_refresh).every(s=>s.signed_out),{},false);
    row.visible_immich_identity=await pages.immich.getByRole('button',{name:new RegExp(f.users.manager.username+'@')}).isVisible();
    check('refreshed Immich is unauthenticated and shows no account',row.after_refresh.immich.signed_out&&!row.visible_immich_identity,{},false);
-   await pages.immich.screenshot({path:path.join(evidence,'logout-'+source+'.png')});
+   // Evidence only: a background-tab capture timeout is recorded, never treated as a logout result.
+   await pages.immich.bringToFront().catch(()=>{});
+   await pages.immich.screenshot({path:path.join(evidence,'logout-'+source+'.png'),timeout:30000}).catch(e=>{row.screenshot_error=safeText(e.message).split('\n')[0];});
    if(source==='portal'){
     stage('explicit new login invalidates cached exit results');
     // Cancel this tab's pending login document before starting a fresh flow.
@@ -310,7 +330,7 @@ try{
    row.status=row.checks.every(c=>c.pass)?'passed':'failed';
   }catch(e){
    row.status='failed';row.error=safeText(e.message).split('\n')[0];row.error_detail=safeText(e.message).slice(0,2200);row.pages=[];
-   for(const page of context?.pages()||[]){const url=new URL(page.url());const headings=await page.locator('h1,h2,.warning,.error,[role=alert]').allTextContents({timeout:3000}).catch(()=>[]);row.pages.push({host:url.hostname,path:url.pathname,title:safeText(await page.title().catch(()=>'')),headings:headings.map(s=>safeText(s).slice(0,300)),pending:[...(page.logoutPendingRequests?.values()||[])].map(({started,...data})=>({...data,duration_ms:Date.now()-started}))});}
+   for(const page of context?.pages()||[]){const url=new URL(page.url());const headings=await page.locator("h1,h2,.warning,.error,[role=alert],.alert,form[action*='logout']").allTextContents({timeout:3000}).catch(()=>[]);row.pages.push({host:url.hostname,path:url.pathname,title:safeText(await page.title().catch(()=>'')),headings:headings.map(s=>safeText(s).slice(0,300)),pending:[...(page.logoutPendingRequests?.values()||[])].map(({started,...data})=>({...data,duration_ms:Date.now()-started}))});}
    if(nativeMenu){
     const native=source.startsWith('nextcloud')?'nextcloud':'immich';
     const nativePage=context?.pages().find(p=>new URL(p.url()).origin===origins[native]&&!new URL(p.url()).pathname.startsWith('/api/'));

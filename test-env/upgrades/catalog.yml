@@ -34,12 +34,6 @@ modules:
     current: 0.1.0-r1
     # First ANAS packaging candidate; this is not an installation/upgrade pass.
     baseline: {id: bookkeeping-first-release-r1, version: 0.1.0-r1, reason: no_prior_release}
-  - name: casdoor
-    current: 3.143.0-r13
-    baseline: {id: casdoor-first-release-r13, version: 3.143.0-r13, reason: no_prior_release}
-    transitions:
-      - {id: casdoor-r8-r11, from: 3.143.0-r8, to: 3.143.0-r13, suite: modules-casdoor}
-      - {id: casdoor-r10-r11, from: 3.143.0-r10, to: 3.143.0-r13, suite: modules-casdoor}
   - name: collabora
     current: 26.4.2-r7
     transitions:
@@ -57,10 +51,10 @@ modules:
     transitions:
       - {id: eturnal-r5-r6, from: 1.12.2-r5, to: 1.12.2-r7, suite: modules-app}
   - name: forgejo
-    current: 17.0.1-r2
+    current: 17.0.1-r3
     # Still developing: this records the next first-release baseline, not a
     # successful native upgrade.
-    baseline: {id: forgejo-first-release-r2, version: 17.0.1-r2, reason: no_prior_release}
+    baseline: {id: forgejo-first-release-r3, version: 17.0.1-r3, reason: no_prior_release}
   - name: freeradius
     current: 3.2.10-r5
     transitions:
@@ -76,10 +70,10 @@ modules:
     # This is an inventory baseline, not successful upgrade evidence.
     baseline: {id: immich-first-release-r1, version: 3.2.4-r2, reason: no_prior_release}
   - name: incus
-    current: 7.3.0-r4
+    current: 7.3.0-r5
     # Still developing: this records the next first-release baseline, not a
     # successful native upgrade or permission to bypass Incus acceptance.
-    baseline: {id: incus-first-release-r2, version: 7.3.0-r4, reason: no_prior_release}
+    baseline: {id: incus-first-release-r2, version: 7.3.0-r5, reason: no_prior_release}
   - name: lam
     current: 9.6.0-r9
     transitions:
@@ -89,9 +83,9 @@ modules:
     transitions:
       - {id: lego-r4-r5, from: 5.3.1-r4, to: 5.3.1-r6, suite: modules-ddns}
   - name: llng
-    current: 2.23.4-r14
+    current: 2.23.4-r18
     transitions:
-      - {id: llng-r9-r12, from: 2.23.2-r9, to: 2.23.4-r14, suite: modules-app}
+      - {id: llng-r9-r12, from: 2.23.2-r9, to: 2.23.4-r18, suite: modules-app}
   - name: mail
     current: 0.1.0-r1
     # Developing module; no previous ANAS release. This is not acceptance evidence.
@@ -109,9 +103,9 @@ modules:
     transitions:
       - {id: netbird-r4-r5, from: 0.76.1-r4, to: 0.76.1-r7, suite: modules-app}
   - name: nextcloud
-    current: 34.0.2-r12
+    current: 34.0.2-r13
     transitions:
-      - {id: nextcloud-r7-r11, from: 34.0.2-r7, to: 34.0.2-r12, suite: modules-app}
+      - {id: nextcloud-r7-r11, from: 34.0.2-r7, to: 34.0.2-r13, suite: modules-app}
   - name: oauth2_proxy
     current: 7.15.3-r6
     transitions:
@@ -120,6 +114,8 @@ modules:
     current: 18.4.0-r5
     transitions:
       - {id: postgres-r3-r4, from: 18.4.0-r3, to: 18.4.0-r5, suite: modules-app}
+      # Standalone round trip outside modules-app; rollback is a snapshot restore.
+      - {id: postgres-r3-r5-restore, from: 18.4.0-r3, to: 18.4.0-r5, suite: modules-postgres}
   - name: samba_dc
     current: 4.23.6-r13
     transitions:
@@ -169,15 +165,6 @@ suites:
     verify: test-env/scripts/server-upgrade-verify-app.sh
     report: test-env/scripts/server-upgrade-write-report.sh
     modules: [collabora, eturnal, lam, llng, meshcentral, netbird, nextcloud, postgres, samba_dc, traefik]
-  - id: modules-casdoor
-    kind: module
-    runner: test-env/scripts/server-module-upgrade-e2e.sh
-    config: test-env/upgrades/configs/modules-casdoor.yml
-    targets: test-env/upgrades/configs/modules-casdoor.targets
-    seed: test-env/scripts/server-upgrade-seed-markers.sh
-    verify: test-env/scripts/server-upgrade-verify-casdoor.sh
-    report: test-env/scripts/server-upgrade-write-report.sh
-    modules: [casdoor]
   - id: modules-ddns
     kind: module
     runner: test-env/scripts/server-module-upgrade-e2e.sh
@@ -187,3 +174,12 @@ suites:
     verify: test-env/scripts/server-upgrade-verify-markers.sh
     report: test-env/scripts/server-upgrade-write-report.sh
     modules: [ddns_go, ddns_updater, lego, oauth2_proxy]
+  - id: modules-postgres
+    kind: module
+    runner: test-env/scripts/server-module-upgrade-restore-e2e.sh
+    config: test-env/upgrades/configs/modules-postgres.yml
+    targets: test-env/upgrades/configs/modules-postgres.targets
+    seed: test-env/scripts/server-upgrade-seed-postgres-sql.sh
+    verify: test-env/scripts/server-upgrade-verify-postgres-sql.sh
+    report: test-env/scripts/server-upgrade-write-report.sh
+    modules: [postgres]

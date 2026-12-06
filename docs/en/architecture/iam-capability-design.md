@@ -1,19 +1,19 @@
 # IAM multi-implementation and protocol capability design
 
-> Current scope (2026-10-10): Authentik has been removed. Casdoor is primary and LLNG remains available. Authentik comparisons, commands and acceptance records below describe historical baselines; removed commands are not executable and do not demonstrate Casdoor acceptance.
+> Current scope (2026-12-06): the user decided to delete the Casdoor and Authelia modules; LLNG is the only built-in IAM provider. Authentik was removed on 2026-10-10. Authentik, Casdoor and Authelia comparisons, commands and acceptance records below describe historical baselines; those modules and commands no longer exist.
 
-> 2026-12-02. Authelia is a developing OIDC-only provider. All built-in IAM consumers declare OIDC only. Historical Nextcloud SAML examples below apply to test fixtures and extensions declaring SAML.
+> 2026-12-02. All built-in IAM consumers declare OIDC only. Historical Nextcloud SAML examples below apply to test fixtures and extensions declaring SAML.
 
 
 ## 1. Goals and hard constraints
 
 ANAS should let application modules integrate with different IAM
-implementations — LemonLDAP::NG (LLNG), Authentik, and Casdoor, for example —
+implementations — LemonLDAP::NG (LLNG), and historically Authentik and Casdoor, for example —
 without branching on the IAM's name inside an application hook.
 
 > **Implementation status**: phases A–D have all landed. The Keycloak scaffold
-> has been deleted from the repository, and switching `iam.provider` between
-> `llng`, `authentik`, and `casdoor` requires no change to any consumer module.
+> has been deleted from the repository, and switching `iam.provider` (historically
+> between `llng`, `authentik`, and `casdoor`) requires no change to any consumer module.
 > Deviations from the body of this document are collected in §12.
 
 The design follows four hard constraints, which determine every trade-off below:
@@ -54,14 +54,14 @@ and the error names the `identity.iam.*_provider` to set and the eligible IAMs.
 
 ### 1.1 Direct consequences of the eligibility condition
 
-An OIDC-only implementation (Authelia, for example) can now register as an IAM
+An OIDC-only implementation can now register as an IAM
 provider and serve as `identity.iam.oidc_provider`; the repository has no such
 module today.
 
-The dual-protocol providers already implemented are LLNG, Authentik, and the
-`developing` Casdoor. Keycloak also meets the eligibility condition, but the
-scaffold that used to be in the repository has been deleted and it is out of
-support.
+LLNG is now the only built-in dual-protocol provider. Authentik and Casdoor
+implemented the same contract and were deleted on 2026-10-10 and 2026-12-06.
+Keycloak also meets the eligibility condition, but its former scaffold has been
+deleted; all three are out of support.
 
 These implementations cover two opposite endpoint models, which is not
 coincidence but a selection criterion. Authentik binds an Application to a
@@ -69,7 +69,7 @@ Provider one to one, and its SAML endpoints hang under the application slug
 (`/application/saml/<slug>/metadata/`, `/application/saml/<slug>/`, and so on),
 with each provider getting its own EntityID; by default its OIDC also generates a
 different issuer and discovery URL per application slug. LLNG's IdP endpoints are
-a deployment-level singleton shared by every SP. Casdoor is a hybrid shape: a
+a deployment-level singleton shared by every SP. The deleted Casdoor was a hybrid shape: a
 singleton OIDC issuer and SAML SSO endpoint, with SAML metadata distinguished by
 an Application query parameter. Only by supporting all of these shapes does the
 contract become genuinely general.
@@ -149,8 +149,8 @@ The rules:
   ```yaml
   identity:
     iam:
-      oidc_provider: casdoor
-      saml_provider: llng
+      oidc_provider: llng
+      saml_provider: example_saml
   ```
 - **There is no application-level provider override.** An application chooses
   only the protocol, and the protocol decides the IAM.
@@ -214,7 +214,7 @@ only v2.
 
 ### 4.1 IAM providers and the eligibility condition
 
-LLNG, Authentik, and Casdoor all use the same capability declaration:
+LLNG (and historically Authentik and Casdoor) use the same capability declaration:
 
 ```yaml
 abi:
@@ -345,7 +345,7 @@ available providers: llng[oidc,saml]
 ```
 
 ```text
-module "authelia" declares capability iam with interfaces [oidc];
+module "example_oidc" declares capability iam with interfaces [oidc];
 an IAM provider must declare both oidc and saml
 ```
 
@@ -509,10 +509,9 @@ provider translates into its own attribute mapping (LLNG expands it into
 `ATTR01`/`ATTR02`…).
 
 The provider's `render_env` hook reads every general registration request and
-translates it into LLNG's, Authentik's, or Casdoor's private configuration: LLNG
-writes `OIDC_RP_*` / `SAML_SP_*` for its configuration scripts to consume,
-Authentik generates a declarative blueprint creating Application and Provider
-objects, and Casdoor generates managed init data. Private variables must no
+translates it into the provider's private configuration: LLNG writes
+`OIDC_RP_*` / `SAML_SP_*` for its configuration scripts to consume (historically
+Authentik generated a declarative blueprint and Casdoor managed init data). Private variables must no
 longer be generated by an application module.
 
 Because the current lifecycle completes every `calculate` first and then runs
@@ -542,9 +541,9 @@ notification endpoint. Environment ownership continues to belong to the consumer
 and only the selected provider, which consumes `ANAS_IAM_CLIENT_*` explicitly,
 receives these fields at render time.
 
-Public PKCE consumers may publish `PUBLIC_CLIENT=true` and omit `CLIENT_SECRET`. The current Casdoor Hook implements this; support is not implied for other providers. No application API secret is delivered to the consumer. Casdoor may generate its own secret during native import, while the portal exchanges codes using PKCE only. Native `tokenFields` explicitly includes `Groups` for UserInfo; JWT custom attributes alone do not select UserInfo groups.
+Public PKCE consumers may publish `PUBLIC_CLIENT=true` and omit `CLIENT_SECRET`. The current LLNG Hook implements this (native Public plus RequirePKCE); support is not implied for other providers. No application API secret is delivered to the consumer, and codes are exchanged using PKCE only.
 
-The portal also publishes `REAUTHENTICATION_CLIENT_ID` and `REAUTHENTICATION_REDIRECT_URI`. Casdoor creates a separate native application with automatic sign-in and signin session disabled. The client IDs must differ. The portal still verifies signed `auth_time` and the same identity. This configuration adds no upstream Casdoor patch.
+The portal also publishes `REAUTHENTICATION_CLIENT_ID` and `REAUTHENTICATION_REDIRECT_URI`. LLNG creates a separate public RP with the same attributes and admission groups. The client IDs must differ. The portal still verifies signed `auth_time` and the same identity. See `modules/llng/hook/iam.go` and `modules/user_portal/hook/main.go`.
 
 ## 7. The lock file and switching semantics
 
@@ -677,14 +676,12 @@ The integration test matrix:
 | --- | --- | --- | --- | --- | --- |
 | LLNG | OIDC, SAML | Deployment-level singleton | Passes | Not applicable | Passes |
 | Authentik | OIDC, SAML | Per-app | Passes | Not applicable | Passes |
-| Casdoor | OIDC, SAML | Hybrid: singleton issuer/SSO, per-app metadata | Unit/render integrated, E2E outstanding | Unit/render integrated, E2E outstanding | No SLO; login E2E outstanding |
+| Casdoor (deleted 2026-12-06) | OIDC, SAML | Hybrid: singleton issuer/SSO, per-app metadata | Historical: E2E not completed | Historical: E2E not completed | Historical: no SLO |
 
 The matrix must cover both endpoint shapes, or §6.2's per-consumer endpoint
-contract is in effect unverified. Casdoor stays `developing` until the permanent
-directory anchor, `ALLOW_GROUPS`, account-deactivation propagation, and a real
-client login/revocation flow pass acceptance; dual-protocol manifest eligibility
-by itself does not mean those directory and authorization semantics are
-qualified. The "Nextcloud OIDC" column is not applicable for the reason in §12.
+contract is in effect unverified. Dual-protocol manifest eligibility by itself
+does not mean the permanent directory anchor, `ALLOW_GROUPS`, account-deactivation
+propagation, or real client login/revocation semantics are qualified. The "Nextcloud OIDC" column is not applicable for the reason in §12.
 
 Tests should not merely check that the container is running; they should request
 OIDC discovery / SAML metadata, complete one redirect flow, and confirm the
@@ -812,7 +809,7 @@ docker tag  <mirror>/goauthentik/server:2024.10.5 ghcr.io/goauthentik/server:202
 The images that currently need this: `linuxserver/baseimage-ubuntu` (both noble
 and jammy), `ylianst/meshcentral`, and `goauthentik/server`.
 
-An OIDC provider may publish `OIDC_SELF_ACCOUNT_API_SCHEMA` per binding to identify the native self-account response contract. The current `casdoor-account/v1` profile names the existing `/api/userinfo` and `/api/get-account` format, including anas organization state, groups and policies; it adds no API. user_portal rejects absent or unknown profiles and reads only its own binding.
+An OIDC provider may publish `OIDC_SELF_ACCOUNT_API_SCHEMA` per binding to identify the native self-account response contract. The only current profile, `llng-account/v1`, names LLNG's `/oauth2/userinfo` and `/anas-account` responses (current subject, enabled state, groups and per-application admission). user_portal rejects absent or unknown profiles and reads only its own binding.
 
 
-The optional per-consumer OIDC binding field `OIDC_END_SESSION_URL` identifies the provider’s verified native end-session endpoint and agrees with discovery. It is neither a callback nor a notification receiver, and must not be a guessed logout page. Casdoor currently publishes it. Consumers require it only for native return configuration that needs an explicit endpoint; otherwise they retain discovery.
+The optional per-consumer OIDC binding field `OIDC_END_SESSION_URL` identifies the provider’s verified native end-session endpoint and agrees with discovery. It is neither a callback nor a notification receiver, and must not be a guessed logout page. LLNG publishes it as its discovery `end_session_endpoint` (`<portal>/oauth2/logout`; previously only the deleted Casdoor did). Consumers require it only for native return configuration that needs an explicit endpoint; otherwise they retain discovery.

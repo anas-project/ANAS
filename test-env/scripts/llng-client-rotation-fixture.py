@@ -10,31 +10,42 @@ import json
 import os
 import pathlib
 import secrets
+import ssl
 import subprocess
 import sys
 import urllib.parse
 
-root = pathlib.Path('/home/whl/anas-llng-ready-test-20261023')
-docker = ['docker', '-H', 'unix:///run/anas-llng-test-1023.sock']
-main = 'anas_llng_test_1023_llng'
-cloud = 'anas_llng_test_1023_nextcloud'
+# Defaults: the 2026-10-23 finance stack. ANAS_LLNG_FIXTURE_HOST names a JSON file for another
+# disposable stack (prefix, docker_host, root, conf_source, label=null, entry_ip, nextcloud_host);
+# there the expected client secret is the provider container's rendered value and the probe uses
+# the stack's HTTPS entry.
+host = json.loads(pathlib.Path(os.environ['ANAS_LLNG_FIXTURE_HOST']).read_text()) if os.environ.get('ANAS_LLNG_FIXTURE_HOST') else {}
+root = pathlib.Path(host.get('root', '/home/whl/anas-llng-ready-test-20261023'))
+conf_dir = pathlib.Path(host.get('conf_source', str(root / 'data/llng/conf')))
+label = host.get('label', 'llng-ready-20261023')
+docker = ['docker', '-H', host.get('docker_host', 'unix:///run/anas-llng-test-1023.sock')]
+prefix = host.get('prefix', 'anas_llng_test_1023_')
+main = prefix + 'llng'
+cloud = prefix + 'nextcloud'
+cloud_host = host.get('nextcloud_host', 'cloud') + '.llngtest.invalid:18443'
 backup = root / 'client-rotation-backup'
 action = sys.argv[1]
 assert action in {'prepare', 'provider', 'consumer', 'probe', 'rollback'}
 os.umask(0o077)
 for name in [main, cloud]:
     info = json.loads(subprocess.check_output(docker + ['inspect', name]))[0]
-    assert info['Config']['Labels']['anas.test.run'] == 'llng-ready-20261023'
+    assert label is None or info['Config']['Labels']['anas.test.run'] == label
     if name == main:
-        assert any(m['Source'] == str(root / 'data/llng/conf') for m in info['Mounts'])
+        assert any(m['Source'] == str(conf_dir) for m in info['Mounts'])
+        rendered = dict(e.split('=', 1) for e in info['Config']['Env']).get('OIDC_RP__NEXTCLOUD__CLIENT_SECRET')
 
 if action == 'prepare':
-    conf_file = max((root / 'data/llng/conf').glob('lmConf-*.json'), key=lambda p: int(p.stem.split('-')[1]))
+    conf_file = max(conf_dir.glob('lmConf-*.json'), key=lambda p: int(p.stem.split('-')[1]))
     conf = json.loads(conf_file.read_text())
     rp = conf['oidcRPMetaDataOptions']['nextcloud']
     assert rp['oidcRPMetaDataOptionsClientID'] == 'nextcloud'
     original = rp['oidcRPMetaDataOptionsClientSecret']
-    assert original == json.loads((root / 'secrets.json').read_text())['nextcloud_oidc']
+    assert original == (rendered if host else json.loads((root / 'secrets.json').read_text())['nextcloud_oidc'])
     backup.mkdir(mode=0o700)
     (backup / 'secrets.json').write_text(json.dumps({'original': original, 'replacement': secrets.token_urlsafe(48)}))
 
@@ -96,11 +107,14 @@ if action == 'probe':
     result = {}
     for name, secret in values.items():
         # Only the isolated internal HTTP leg is used; no code or token is minted.
-        conn = http.client.HTTPConnection('10.253.26.2', 80, timeout=20)
+        if host:
+            conn = http.client.HTTPSConnection(host['entry_ip'], 18443, timeout=20, context=ssl._create_unverified_context())
+        else:
+            conn = http.client.HTTPConnection('10.253.26.2', 80, timeout=20)
         body = urllib.parse.urlencode({'client_id': 'nextcloud', 'client_secret': secret,
             'grant_type': 'authorization_code', 'code': 'deliberately-invalid-rotation-probe',
-            'redirect_uri': 'https://cloud.llngtest.invalid:18443/apps/user_oidc/code'})
-        conn.request('POST', '/oauth2/token', body, {'Host': 'auth.llngtest.invalid',
+            'redirect_uri': 'https://' + cloud_host + '/apps/user_oidc/code'})
+        conn.request('POST', '/oauth2/token', body, {'Host': 'auth.llngtest.invalid' + (':18443' if host else ''),
             'Content-Type': 'application/x-www-form-urlencoded'})
         response = conn.getresponse()
         data = json.loads(response.read()); conn.close()

@@ -20,7 +20,6 @@ umask 077
 
 case "$provider" in
   llng) provider_version=2.23.4 ;;
-  casdoor) provider_version=3.143.0 ;;
   *) printf 'unsupported IAM provider: %s\n' "$provider" >&2; exit 2 ;;
 esac
 
@@ -52,9 +51,7 @@ for app in "${app_list[@]}"; do
     nextcloud)
       app_version='34.0.2 / user_oidc 8.11.0 / user_saml 8.2.0'
       run_case "$app" module "$app_version"
-      if [ "$provider" != casdoor ]; then
-        run_case "$app" iam "$app_version"
-      fi
+      run_case "$app" iam "$app_version"
       ;;
     meshcentral)
       [ "$protocol" = oidc ] || { printf 'MeshCentral has no SAML logout case\n' >&2; exit 2; }

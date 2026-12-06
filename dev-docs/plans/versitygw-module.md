@@ -2,14 +2,14 @@
 doc_type: plan
 status: implementing
 created: 2026-08-21
-updated: 2026-12-02
+updated: 2026-12-06
 ---
 
 # VersityGW S3 兼容 Module 实施计划
 
 验收依据是[VersityGW S3 兼容 Module 集成要求](../requirements/versitygw-module.md)的需求矩阵。
-M1、M1.1 Capability 与 M1.2 Resource 扩展已完成；M2 已取得 finance amd64 的真实 SDK、Resource、
-重启和空 workspace 恢复证据，以及 ARM64 模拟运行证据。ARM64 owner 冲突及显式轮换补验也已通过，最终发布门禁仍待完成。
+M1、M1.1 Capability 与 M1.2 Resource 扩展已完成；M2 的 amd64 真实 SDK、Resource、重启和空 workspace
+恢复已于 2026-12-06 在 nans 用当前源码复验通过（见文末）。`module.yml` 的 `status` 由发布评审统一修改。
 
 ## 1. 里程碑
 
@@ -18,7 +18,7 @@ M1、M1.1 Capability 与 M1.2 Resource 扩展已完成；M2 已取得 finance am
 | M1：Module、Hook、安全入口、文档与静态门禁 | R-001—R-013 | 已完成 |
 | M1.1：`object_storage/s3` Capability、统一输出与隔离 | R-016—R-023 | 已完成 |
 | M1.2：`object_storage` Contract、per-Module bucket/凭据与 lifecycle | R-024—R-028、R-030—R-032 | 已完成 |
-| M2：真实 S3 客户端、恢复与发布验收 | R-014—R-015、R-029 | 实施中；amd64 完整通过，ARM64 协议/隔离/owner 冲突/轮换/重启通过，最终发布门禁待完成 |
+| M2：真实 S3 客户端、恢复与发布验收 | R-014—R-015、R-029 | 已完成；amd64，2026-12-06 nans 当前源码完整复验通过，首发无旧版升级起点；ARM64 模拟结果保留为后续基线，本版不验收 |
 
 ## 2. M1 检查表
 
@@ -84,7 +84,7 @@ M2 必须记录固定镜像 digest、客户端版本、path-style 配置与对�
 
 ## 8. 当前阻塞
 
-- finance 任务专属 Docker/network namespace 已完成 amd64 SDK、Resource 和空 workspace 恢复；ARM64 正式构建及原生模拟协议运行也已通过。当前源码的最终发布门禁仍未闭合，因此保持 `developing`。
+- 无验收阻塞：2026-12-06 nans 当前源码 amd64 复验通过 R-014/R-015/R-029（见文末）。`status: release` 待发布评审修改 `module.yml`。下面两条里“门禁未收口”是当时的记录。
 - 当前模块文档生成检查通过；11月4日最新需求/用例目录校验通过（34份活跃需求文档、1082项要求；23主题、259个活动用例；Mail Access 已由并行任务归档）。此前 Mail 摘要陈旧失败保留。Contract生成与站点构建保留各自当时的通过基线；冻结I基线120包与唯一失败包J重验、11项非root宿主原生回归均已通过，具体摘要见文末，不覆盖此后移动中的整个工作树。
 - 首发范围已从既有升级catalog与远端成功发布基线核实，无历史正式版升级起点；此前等待用户确认的阻塞撤销，不制造旧版升级记录。用户已确认保留候选修订号，发布规则修复及本机/finance回归通过，预演保留r4，最终bundle复建逐字节一致。全仓prepare仍有另行Gopeed元数据漂移，未执行或计为通过；本模块最终发布门禁尚未整体收口，未对外发布。
 - 上游 POSIX versioning 仍为实验性；首期不启用，也不承诺 object lock/WORM。
@@ -244,3 +244,45 @@ app/base两组旧新init通过，但modules-casdoor配置在不含Casdoor的旧�
 ### 2026-12-02 VersityGW 候选复核
 
 对照 nans 冻结候选与当前工作树，11 个运行、配置及测试输入的差异限于 `presentation.yml` 和 `module.yml` 的首发说明注释。镜像、对象存储 Provider 和凭据传递实现沿用上文双架构 SDK、隔离、轮换及恢复的验收基线。升级目录仍将本版登记为 `no_prior_release`。本轮未重复执行这组 SDK 用例，最终发布状态随[共享升级计划](upgrade-testing.md)核定。
+
+### 2026-12-06 本版只验收 amd64
+
+用户确认 versitygw 本版发布只验收 amd64。上文 2026-11-03 的 ARM64（QEMU 模拟）协议、隔离、owner 冲突、
+轮换与重启结果保留为后续基线，不计入本版，也不阻塞本版。`.github/modules.json` 与 `.github/images.json`
+已把 versitygw 改为只含 `linux/amd64`。恢复 ARM64 发布时，用当时候选重跑上述 ARM64 用例后再加回 arm64。
+
+### 2026-12-06 nans 当前源码复验与发布结算
+
+用当前工作树（基线提交 `732991a6`，源码包 SHA-256 `e8aac2a018f275d1400adadb31e6262bb8c1449e4825207af688791b4027d8e5`）
+在 nans 的独立网络命名空间、独立 Docker/containerd 与真实 Btrfs 上重跑 `S3-T-001`。候选镜像由正式 Dockerfile
+在该引擎内构建，ID `sha256:ff1f22db79d11baf098add1e1bebe233b382788fd57d2a360771dc68df42e9cf`，构建阶段的上游
+环境传密回归通过；proxy.golang.org 首次下载停滞，改用 `GO_MODULE_PROXY=https://goproxy.cn,direct` 重建（与
+`chinese_build_speedup` 同一构建参数，go.sum 校验不变）。CLI SHA-256 `4b38c3368ef1910c30c7bf7c9cc59238b212173ffae58ec339b33fce6351f6e5`，
+SDK 客户端 `b17c7f1a536d8a69006ecf4b8140a75c49710c874e157f5843127896aa80a33b`。
+
+| 轮次 | 结果 | 处理 |
+| --- | --- | --- |
+| r1 | 失败于 apply：CLI 把命令转给 nans 上运行的 anasd，anasd 拒绝 `--module-root` | 测试环境问题；之后在私有挂载命名空间里遮住 `/run/anas` 直接以 root 执行，没有改 anasd |
+| r2 | 部署成功；apply 返回时 VersityGW 尚未健康，Traefik 还没有路由，第一次 SDK 请求得到 404；`--verify-existing` 复验时 restart 后同样在健康前发请求 | 驱动缺少就绪等待。`server-versitygw-s3-e2e.py` 增加 `wait_ready`：等待容器健康且匿名请求得到网关自身的 403 后再发客户端请求，断言未改 |
+| r3（新 workspace） | 通过，11 组检查 | — |
+
+r3 结果按需求：
+
+| 需求 | 结果 |
+| --- | --- |
+| S3-R-014 | 通过：官方 AWS SDK 25 项协议断言（bucket CRUD、ListObjectsV2、range、multipart、presigned URL、错误凭据与跨账号拒绝），重复 apply、restart 后对象保持；对象样本 SHA-256 `60b114c56b6c6512786077d020a10144309c1bd64ff44982baa8af4fc5a21bfd` |
+| S3-R-015 | 通过：`backup create/verify` 后空 workspace `init` + `restore` + 启动，原 Resource 凭据、IAM 与对象可读，备份 `20261205T195636Z-c6d9491c` |
+| S3-R-029 | 通过：ensure 幂等、inspect、他人 bucket 的 owner 冲突被拒且对方不受影响、单 principal `rotate_credential` 后旧凭据被拒、对账回受管凭据 |
+
+发布结算：升级目录对 versitygw 的 `versitygw-first-release-r3`（`no_prior_release`）仍成立，最新成功发布基线
+`image-release/46-2` 不含该 Module，按 UPGRADE-R-004 不需要旧版往返；`go run ./cmd/check-release-modules`
+当前把 versitygw 列为排除项（`developing`），它自身不依赖任何 `developing` Module。本版只发布 amd64，
+`.github` 两份清单已只含 `linux/amd64`。M2 判据全部通过；状态改为 `release` 由发布评审执行。
+
+`S3-T-001` 的实现摘要随驱动修改更新为 `sha256:9ffb57165bbe2f729f47abfcb2ead4f36c4d1de9e047250b9b3e05fadd3f5305`；
+该摘要同时覆盖并行任务尚未提交的共享 helper `immich-workspace-e2e.py`，若那边再改需要重算。
+
+证据：nans `/srv/anas-e2e-rel1206-evidence/20261206-incus-pg-s3-rel1206.tar.gz`
+（154 项，909,875 字节，SHA-256 `cefd849f8a8dc01f5ccaf09817e18de2677724af39aa0945d6d50fc755e0318a`，与 PostgreSQL、Incus 同包），
+`s3/` 下含三轮报告与日志（r3 日志 SHA-256 `dd2781e3a48666256ccbbddc0f7f854d0e414f82067af9f95d2c5d2c23e01fd8`），不含 Secret 或 fixture 副本。
+测试 workspace、独立引擎、网络命名空间和 iptables 规则已全部清理。

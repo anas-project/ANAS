@@ -8,8 +8,8 @@
 | 项目 | 值 |
 | --- | --- |
 | Module | `llng` |
-| 版本 / revision | `2.23.4-r16` |
-| 状态 | `developing` |
+| 版本 / revision | `2.23.4-r18` |
+| 状态 | `release` |
 | 类别 | `identity` |
 | 运行时 | `compose` |
 <!-- generated:module-facts:end -->
@@ -170,7 +170,7 @@ apply/reconcile。Samba 的旧密码宽限期可能使原密码短时间内仍�
 
 > 本节由 `localization.yml` 生成；请勿手工编辑。 / Generated from `localization.yml`; do not edit manually.
 
-- Module version / 版本：`2.23.4-r16`（reviewed 2026-10-23）
+- Module version / 版本：`2.23.4-r18`（reviewed 2026-10-23）
 - Timezone / 时区：`container` — LLNG receives TZ through the module .env; no deployment-wide application timezone is forced.
 - Language scope / 语言范围：LemonLDAP::NG Portal and language selector
 - Selection / 选择方式：`browser`

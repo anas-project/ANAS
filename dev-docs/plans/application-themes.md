@@ -2,10 +2,12 @@
 doc_type: plan
 status: implementing
 created: 2026-10-20
-updated: 2026-11-03
+updated: 2026-12-06
 ---
 
 # 应用图标与可导入主题实施计划
+
+> 2026-12-06 用户决定删除 Casdoor 与 Authelia Module，LLNG 是唯一 IAM Provider。下文 Casdoor 相关待办不再执行，其历史证据保留但不计入 LLNG 验收；Casdoor 专属判据的处理以配对需求为准，未标记为通过。
 
 范围与验收依据见[要求](../requirements/application-themes.md)，机制见[设计](../../docs/architecture/application-themes.md)。
 不重新声明既有 PORTALUX 主题能力完成度；它的 22/22 与 finance 115 项历史通过基线保留在原归档计划。

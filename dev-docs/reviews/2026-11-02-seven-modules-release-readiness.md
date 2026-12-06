@@ -15,7 +15,7 @@ user_portal 的已确认功能验收最完整，但仍不能把历史定向部�
 
 | Module / 当前版本 | 结论 | 主要阻断项与执行记录 |
 | --- | --- | --- |
-| Casdoor `3.143.0-r13` | 不通过：有确认缺陷 | 撤权任务重复增长及已删除用户阻塞后续撤权；r10 历史发布通过不能覆盖新增补丁后的 r13。见[重开的计划](../../modules/casdoor/dev-docs/plans/casdoor-iam.md) |
+| Casdoor `3.143.0-r13` | 不通过：有确认缺陷 | 撤权任务重复增长及已删除用户阻塞后续撤权；r10 历史发布通过不能覆盖新增补丁后的 r13。见[重开的计划](https://github.com/anas-project/ANAS/blob/e9511188/modules/casdoor/dev-docs/plans/casdoor-iam.md) |
 | LLNG `2.23.4-r13` | 不通过：矩阵未闭合 | M2/M5/M6 仍含未覆盖 Consumer 和 SAML；首批范围尚未确认；Nextcloud 原生退出的 state/IAM 故障边界未收口。见[上线计划](../../modules/llng/dev-docs/plans/llng-production-readiness.md) |
 | Nextcloud `34.0.2-r12` | 不通过：强制验收未执行 | 回收站 NCT-R-001、R-003—R-009 的真实配置、WebDAV 删除/恢复与清理验收未执行；完整 Provider/协议登出及实际旧版升级仍缺收口。见[回收站计划](../../modules/nextcloud/dev-docs/plans/archived/nextcloud-trashbin.md)、[登出计划](../plans/module-iam-bidirectional-logout.md) |
 | Immich `3.2.4-r2` | 不通过：真实客户端缺证据 | IMMI-R-007—R-009 的真实手机上传、后台备份、退出/撤权未验收；当前固定组合还受 Casdoor 撤权缺陷影响。见[私有计划](../../modules/immich/dev-docs/plans/immich-module.md) |
@@ -35,9 +35,9 @@ user_portal 的已确认功能验收最完整，但仍不能把历史定向部�
 连续重试三次，得到 **3 条 pending，期望 1 条**。与 2026-10-20 的 6547 条积压属于同一路径。
 现有单元测试通过并未覆盖这条重试组合。影响 DIRSYNC-R-009/013 及当前发布的故障收敛要求。
 
-代码：[时间生成](../../modules/casdoor/casdoor/helper/directory_revocation.go#L119)、
-[去重](../../modules/casdoor/casdoor/helper/directory_revocation.go#L197)、
-[同步顺序](../../modules/casdoor/casdoor/helper/directory_watch.go#L415)。
+代码：[时间生成](https://github.com/anas-project/ANAS/blob/e9511188/modules/casdoor/casdoor/helper/directory_revocation.go#L119)、
+[去重](https://github.com/anas-project/ANAS/blob/e9511188/modules/casdoor/casdoor/helper/directory_revocation.go#L197)、
+[同步顺序](https://github.com/anas-project/ANAS/blob/e9511188/modules/casdoor/casdoor/helper/directory_watch.go#L415)。
 修复应保留同一次目录变化的撤权时间，同时允许重新准入后的下一次撤权产生独立任务。
 
 ### REL7-002 / P1：已删除用户的任务能阻塞其他用户的撤权
@@ -50,8 +50,8 @@ user_portal 的已确认功能验收最完整，但仍不能把历史定向部�
 当前真实处理函数对第二个任务的调用数为 **0，期望 1**。这复核了历史问题仍存在于当前调用路径，
 没有重新制造真实服务器故障。修复需保证已捕获的撤权意图安全处理及独立任务继续推进，不能简单丢弃全部失败任务。
 
-代码：[提前返回](../../modules/casdoor/casdoor/helper/directory_revocation.go#L237)、
-[缺失用户检查](../../modules/casdoor/casdoor/patches/0006-directory-revocation.patch#L248)。
+代码：[提前返回](https://github.com/anas-project/ANAS/blob/e9511188/modules/casdoor/casdoor/helper/directory_revocation.go#L237)、
+[缺失用户检查](https://github.com/anas-project/ANAS/blob/e9511188/modules/casdoor/casdoor/patches/0006-directory-revocation.patch#L248)。
 既有 DIRSYNC-R-013 的有界会话撤销不满足；Casdoor 计划已重开，保留 r10 历史通过基线。
 
 ### REL7-003 / P2：PostgreSQL 和 VersityGW 将明文凭据传入进程参数

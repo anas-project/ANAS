@@ -3,7 +3,7 @@
 > 本轮发布范围（2026-11-02 用户确认）：Web/API 及其身份、媒体、退出/撤权、恢复和发布门禁。真实手机上传、后台备份及移动会话验收后置，不阻塞本轮发布；不声明移动端已验收。
 
 照片和视频上传、手机备份、相册、分享与搜索。当前状态为 developing：已经实现部署与固定版本入口保护，
-历史实机证据保留；当前 Casdoor/PostgreSQL 组合的完整复验和发布门禁尚未收口。
+历史实机证据保留；当前 LLNG/PostgreSQL 组合的完整复验和发布门禁尚未收口（2026-12-06 用户决定删除 Casdoor 与 Authelia Module）。
 
 ## 快速信息
 
@@ -12,7 +12,7 @@
 | --- | --- |
 | Module | `immich` |
 | 版本 / revision | `3.2.4-r2` |
-| 状态 | `developing` |
+| 状态 | `release` |
 | 类别 | `app` |
 | 运行时 | `compose` |
 <!-- generated:module-facts:end -->
@@ -27,7 +27,7 @@
 ```yaml
 identity:
   iam:
-    provider: casdoor
+    provider: llng
 modules:
   immich:
     config:
@@ -36,9 +36,9 @@ modules:
       video_concurrency: 1
 ```
 
-默认入口 `https://photos.<BASE_DOMAIN>:<TRAEFIK_BASE_PORT>`。本版选定 Casdoor，当前 Module 已发布所需
-受信管理员 roleClaim 和目录策略撤权能力。固定 r11 的历史 Immich 验收与 r12 目录/网关验收
-范围不同，当前 Immich 镜像组合仍需独立复验。LLNG 未发布所需策略撤权能力，配置阶段拒绝。
+默认入口 `https://photos.<BASE_DOMAIN>:<TRAEFIK_BASE_PORT>`。当前 IAM 为 LLNG，其 Module
+（`2.23.4-r14` 起）已发布所需受信管理员 roleClaim 和目录策略撤权能力。历史 Casdoor 验收不适用于 LLNG，
+当前 Immich 镜像组合仍需独立复验。
 不开启本地密码登录或本地管理员 setup。首个登录者必须属于受信管理员组并取得 `anas_role=admin`；
 普通首访客不会变成管理员。没有应用内应急密码账号，IAM 故障时应恢复 IAM/目录/DNS/CA。
 
@@ -52,7 +52,7 @@ OIDC sub 请求 Samba 永久 anchor，并保存为 Immich oauthId。内部 user.
 | --- | --- |
 | 登录名、邮箱、显示名改变 | sub 应保持 anchor；同 sub 命中原 id。资料不保证自动刷新，真实 IAM 改名待验收 |
 | 组改变 | IAM 在新登录时判断 APP_immich/APP_all/管理员组；admin/user role 在 OIDC 回调更新 |
-| 账号停用、删除或撤销准入 | 固定 Casdoor 完成 LDAP 同步/删除时发送已协商的签名策略事件；接收端撤销旧 session/API key/分享，真实目录链路仍待验收 |
+| 账号停用、删除或撤销准入 | LLNG 目录监听在账号停用、删除或撤销准入时发送已协商的签名策略事件；接收端撤销旧 session/API key/分享，真实目录链路仍待验收 |
 | anchor 回收或替换 | 不支持换绑；真实 PG fixture 已验证并发唯一和软删除后拒绝新绑定，真实 IAM/主机仍待验收 |
 
 上游支持普通 RP 退出和 `/api/oauth/backchannel-logout`；Module 已登记 backchannel URI。

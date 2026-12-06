@@ -83,7 +83,7 @@ type fixture struct {
 	iam        *httptest.Server
 	session    Session
 	person     Person
-	permission Permission
+	policy     IAMApplicationPolicy
 	key        *rsa.PrivateKey
 	claims     map[string]any
 	seenForm   map[string]string
@@ -99,18 +99,19 @@ func newFixture(t *testing.T) *fixture {
 	f.key = key
 	f.person = Person{PasswordStateKnown: true, Anchor: "actor-anchor", Username: "alice", DN: "CN=Alice,OU=People,DC=example", GUID: "actor-guid", Groups: []Group{{Anchor: "operator-group", Name: "Operators", Direct: true}, {Anchor: "app-group", Name: "Apps", Direct: true}}, KnownGroups: map[string]string{"Operators": "operator-group", "Apps": "app-group"}}
 	f.directory = &fakeDirectory{people: map[string]Person{f.person.Anchor: f.person, "target-anchor": {Anchor: "target-anchor", Username: "bob", DN: "CN=Bob,OU=People,DC=example", GUID: "target-guid", Groups: []Group{{Anchor: "scope-group", Name: "Scope", Direct: true}}}}, groups: map[string]Group{"editable-group": {Anchor: "editable-group", Name: "Editable", GUID: "editable-guid"}}}
-	f.permission = Permission{Owner: "anas", Name: "permission-app-anas-catalog-tool", Model: "built-in/user-model-built-in", State: "Approved", Effect: "Allow", ResourceType: "Application", Groups: []string{"anas/Apps"}, Resources: []string{"app-anas-catalog-tool"}, Actions: []string{"Read"}, IsEnabled: true}
+	allowed := true
+	f.policy = IAMApplicationPolicy{Name: "tool", Groups: []string{"Apps"}, Allowed: &allowed}
 	f.iam = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/.well-known/openid-configuration":
-			json.NewEncoder(w).Encode(map[string]any{"issuer": f.iam.URL, "authorization_endpoint": f.iam.URL + "/authorize", "token_endpoint": f.iam.URL + "/token", "userinfo_endpoint": f.iam.URL + "/api/userinfo", "jwks_uri": f.iam.URL + "/jwks", "end_session_endpoint": f.iam.URL + "/api/logout", "id_token_signing_alg_values_supported": []string{"RS256"}})
+			json.NewEncoder(w).Encode(map[string]any{"issuer": f.iam.URL, "authorization_endpoint": f.iam.URL + "/authorize", "token_endpoint": f.iam.URL + "/token", "userinfo_endpoint": f.iam.URL + "/oauth2/userinfo", "jwks_uri": f.iam.URL + "/jwks", "end_session_endpoint": f.iam.URL + "/oauth2/logout", "id_token_signing_alg_values_supported": []string{"RS256"}})
 		case "/jwks":
 			json.NewEncoder(w).Encode(map[string]any{"keys": []any{map[string]any{"kty": "RSA", "kid": "test", "alg": "RS256", "use": "sig", "n": base64.RawURLEncoding.EncodeToString(key.PublicKey.N.Bytes()), "e": base64.RawURLEncoding.EncodeToString(big.NewInt(int64(key.PublicKey.E)).Bytes())}}})
-		case "/api/userinfo":
-			json.NewEncoder(w).Encode(map[string]any{"sub": "actor-anchor", "groups": []string{"anas/Operators", "anas/Apps"}})
-		case "/api/get-account":
-			json.NewEncoder(w).Encode(map[string]any{"status": "ok", "data": map[string]any{"owner": "anas", "externalId": "actor-anchor", "isDeleted": false, "isForbidden": false, "groups": []string{"anas/Operators", "anas/Apps"}, "permissions": []Permission{f.permission}, "accessToken": "discard-this-extra-token"}})
+		case "/oauth2/userinfo":
+			json.NewEncoder(w).Encode(map[string]any{"sub": "actor-anchor"})
+		case "/anas-account":
+			json.NewEncoder(w).Encode(map[string]any{"schema": "llng-account/v1", "subject": "actor-anchor", "name": "alice", "enabled": true, "groups": []string{"Operators", "Apps"}, "applications": []IAMApplicationPolicy{f.policy}})
 		case "/token":
 			r.ParseForm()
 			f.seenForm = map[string]string{}
@@ -123,7 +124,7 @@ func newFixture(t *testing.T) *fixture {
 		}
 	}))
 	t.Cleanup(f.iam.Close)
-	c := Config{URL: "https://portal.example", Issuer: f.iam.URL, ClientID: "portal", ReauthClientID: "portal-reauth", RecentWindow: 5 * time.Minute, SessionTTL: time.Hour, AuditDir: filepath.Join(t.TempDir(), "audit"), AuditMaxBytes: 1 << 20, Rules: []Rule{{ID: "helpdesk", OperatorGroups: []string{"operator-group"}, Actions: []string{"users.read", "password.reset", "account.unlock", "audit.read", "groups.member.add", "groups.member.remove"}, TargetUserGroups: []string{"scope-group"}, EditableGroups: []string{"editable-group"}}}}
+	c := Config{URL: "https://portal.example", Issuer: f.iam.URL, AccountSchema: "llng-account/v1", ClientID: "portal", ReauthClientID: "portal-reauth", RecentWindow: 5 * time.Minute, SessionTTL: time.Hour, AuditDir: filepath.Join(t.TempDir(), "audit"), AuditMaxBytes: 1 << 20, Rules: []Rule{{ID: "helpdesk", OperatorGroups: []string{"operator-group"}, Actions: []string{"users.read", "password.reset", "account.unlock", "audit.read", "groups.member.add", "groups.member.remove"}, TargetUserGroups: []string{"scope-group"}, EditableGroups: []string{"editable-group"}}}}
 	c.UsersDN, c.BaseDN = "OU=People,DC=example", "DC=example"
 	o, err := newOIDC(context.Background(), c, f.iam.Client())
 	if err != nil {
@@ -170,20 +171,12 @@ func (f *fixture) request(method, path, body string) *httptest.ResponseRecorder 
 
 func TestPermissionUsesCurrentDirectoryAndExactPolicy(t *testing.T) {
 	f := newFixture(t)
-	u := IAMAccount{Permissions: []Permission{f.permission}, Groups: []string{"anas/Apps"}}
+	u := IAMAccount{Schema: "llng-account/v1", Applications: []IAMApplicationPolicy{f.policy}, Groups: []string{"anas/Apps"}}
 	app := f.server.catalog.Applications[0]
 	if !applicationAllowed(f.server.catalog, app, u, f.person) {
 		t.Fatal("valid binding denied")
 	}
-	for _, change := range []func(*Permission){func(p *Permission) { p.IsEnabled = false }, func(p *Permission) { p.State = "Pending" }, func(p *Permission) { p.Model = "" }, func(p *Permission) { p.Users = []string{"anas/alice"} }, func(p *Permission) { p.Actions = []string{"Write"} }} {
-		p := f.permission
-		change(&p)
-		u.Permissions = []Permission{p}
-		if applicationAllowed(f.server.catalog, app, u, f.person) {
-			t.Fatal("invalid policy accepted")
-		}
-	}
-	u.Permissions = []Permission{f.permission}
+	// Policy shape checks live in TestLLNGApplicationRequiresNativePolicyCatalogAndCurrentGroupIdentity.
 	p := f.person
 	p.Groups = nil
 	if applicationAllowed(f.server.catalog, app, u, p) {

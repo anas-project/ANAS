@@ -19,7 +19,7 @@ async function privateFile(file){
  return JSON.parse(await fs.readFile(file,'utf8'));
 }
 const input=await privateFile(inputFile);
-assert.ok(['casdoor','llng'].includes(input.provider));
+assert.equal(input.provider,'llng');
 assert.ok(typeof input.password==='string'&&input.password.length>=8);
 assert.ok(typeof input.username==='string'&&input.username.length>0);
 const domain=input.domain||'nan.hlong.wang';

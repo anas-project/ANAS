@@ -37,7 +37,7 @@
 `features.domain: true` 的 Module，并保留完整 FQDN：
 
 ```text
-inner/cloud.nas.example.net/nextcloud,inner/auth.nas.example.net/casdoor
+inner/cloud.nas.example.net/nextcloud,inner/auth.nas.example.net/llng
 ```
 
 协议不包含 `SAMBA_DC_DOMAIN`，也不使用旧的“只保留第一个 label”含义。reconciler 按

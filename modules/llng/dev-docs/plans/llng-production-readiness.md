@@ -2,7 +2,7 @@
 doc_type: plan
 status: implementing
 created: 2026-10-23
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # LLNG 上线实施计划
@@ -19,13 +19,13 @@ updated: 2026-12-05
 
 | 里程碑 | 需求 ID | 状态 |
 | --- | --- | --- |
-| M1a：版本与启动基线 | LLNG-READY-R-001 | 实施中；2026-11-05 当前双架构构建与原生回归通过，当前新装/持久配置及升级全链待验，历史通过基线保留 |
-| M1b：资源比较 | LLNG-READY-R-009 | 已完成；保留原同负载实测基线 |
-| M2：目录事件与会话撤权 | LLNG-READY-R-002、LLNG-READY-R-003 | 实施中 |
+| M1a：版本与启动基线 | LLNG-READY-R-001 | 已完成；2026-12-06 nans r17 候选全新安装与 2.23.2→2.23.4 旧版升级通过；本版只验收 amd64 |
+| M1b：LLNG 资源测量 | LLNG-READY-R-009 | 已完成；2026-12-06 nans 对 r17 候选只测 LLNG 自身（含必需目录消费者），2026-10-23 finance 比较保留为历史基线 |
+| M2：目录事件与会话撤权 | LLNG-READY-R-002、LLNG-READY-R-003 | 已完成（本版范围）；2026-12-06 nans r17 g1 矩阵 73 项、T-001 17/17 与原生 Perl 190 项通过，Vikunja 按限制记录（见“2026-12-06 M2 收口与 r17 镜像基线”） |
 | M3：Passkey | LLNG-READY-R-004 | 已完成 |
 | M4：门户与主题 | LLNG-READY-R-005、LLNG-READY-R-007 | 已完成 |
-| M5：全部适用 Consumer，OIDC 优先、SAML 后置 | LLNG-READY-R-006、LLNG-READY-R-010 | 实施中 |
-| M6：恢复与轮换 | LLNG-READY-R-008 | 实施中；当前候选恢复原身份、签名公钥及 Passkey 已实测，适用轮换按制品基线核对 |
+| M5：全部适用 Consumer，OIDC 优先、SAML 后置 | LLNG-READY-R-006、LLNG-READY-R-010 | 已完成（本版范围）；2026-12-06 nans SAML 8/8 与 Forgejo/Immich 管理员角色撤销通过；不含 Gopeed、NetBird、应用侧 SAML 与 ARM64（见“2026-12-06 发布范围”） |
+| M6：恢复与轮换 | LLNG-READY-R-008 | 已完成；2026-12-06 nans r17 候选空库恢复、损坏归档拒绝及签名键/客户端/服务凭据轮换全部通过 |
 
 ## 检查表
 
@@ -34,10 +34,10 @@ updated: 2026-12-05
 - [x] 修复启动 ping 管道提前退出导致的 SIGPIPE；新增延迟回复正例与解析失败反例。
 - [x] 完成版本回归、旧版本升级与资源比较，记录最终镜像。
 - [x] 修复邮件接入复测发现的 PostgreSQL 驱动首次加载超时及常驻工作进程重载失败；固定入口预加载，实际冷启动与持久配置重启后门户/Go/Roundcube OIDC 均通过，见邮件计划 §4.26。
-- [ ] 实现并验收事件消费与真实会话撤权。
+- [x] 实现并验收事件消费与真实会话撤权（本版范围，2026-12-06 nans r17）。
 - [x] 实现并验收 Passkey 与目录状态边界。
 - [x] 实现并验收现有门户、近期认证与主题。
-- [ ] 完成 SAML 与全部适用应用矩阵。
+- [x] 完成 SAML 与全部适用应用矩阵（本版范围，2026-12-06 nans）。
 - [ ] 完成空环境恢复、凭据轮换和发布门禁；全部通过后才能标记 release。
 
 ## e2e 执行记录
@@ -45,15 +45,22 @@ updated: 2026-12-05
 | 需求 ID | 脚本 | 环境 | 执行日期 | 结果 |
 | --- | --- | --- | --- | --- |
 | LLNG-READY-R-001 | 历史升级/改密；正式邮件接入的实际 OIDC 冷启动 | finance 独立 Docker | 2026-10-26 | 2026-10-23 的 2.23.2→2.23.4/五项改密通过基线保留；2026-10-26 重开后以入口预加载修复 Pg 首次 TIMEOUT，固定运行镜像的冷启动及持久配置重启后实际门户/邮件 OIDC 通过；完整发布和其他消费者范围仍未完成 |
+| LLNG-READY-R-001 | T-008 `llng-upgrade.spec.mjs` 与全新部署 | nans 隔离 Docker（r17 候选） | 2026-12-06 | 全新安装与 2.23.2→2.23.4 升级通过，见“2026-12-06 nans 发布验收” |
 | LLNG-READY-R-002 | `journal.t`、`watch.t`、`llng-portal.spec.mjs` | finance 独立域 | 2026-10-23 | 真实 LDAPS→审计→事件→后台登出、回调失败/重启、日志半行/重复轮转/缺口/损坏游标恢复通过 |
 | LLNG-READY-R-003 | `DirectoryRevoke.pm`、`llng-portal.spec.mjs` | finance 独立域/实际 user_portal | 2026-10-23 | 禁用、直接/嵌套组撤权、另一用户及无关客户端保持通过；Vikunja 例外真实差异通过，删除（中央会话）、锁定及管理员角色撤权通过；其他消费者仍待验 |
+| LLNG-READY-R-002 | T-001 `llng-portal.spec.mjs`、原生 `journal.t`/`watch.t` | nans 隔离 Docker（r17） | 2026-12-06 | 通过：游标、接收端故障、重启与不完整尾记录；Perl 190 项两次通过 |
+| LLNG-READY-R-003 | g1 矩阵 `xrun.py`（g1-r17c）、T-001 `llng-portal.spec.mjs` | nans 隔离 Docker（r17） | 2026-12-06 | 通过：4 应用 73 项与 T-001 17/17，见“2026-12-06 M2 收口与 r17 镜像基线” |
 | LLNG-READY-R-004 | `llng-passkey.spec.mjs` | Chromium 虚拟认证器/独立域 | 2026-10-23 | 原生及门户矩阵、重启/空库恢复、真实删除与同名重建拒绝旧凭据、重新登记全部通过 |
 | LLNG-READY-R-005 | `llng-public-oidc.spec.mjs`、`llng-portal.spec.mjs` | finance 独立域 | 2026-10-23 | 公共协议、真实门户登录/应用交集/密码与 Passkey 近期认证/普通用户边界通过；本人资料/密码写入与委派管理通过；门户双向退出、IAM 故障时本地退出及一次性 state 边界通过 |
 | LLNG-READY-R-006 | T-010、固定 crewjam SP 与原生 LLNG | finance 隔离假域/正式 df3c2e5d 镜像 | 2026-11-03 | df3c2e5d 协议10项/浏览器8项通过；95e820b0 新注册别名协议10项及清理通过；双架构与整体矩阵仍未完成。应用侧 SAML/SLO 仍后置 |
+| LLNG-READY-R-006 | T-010 `llng-saml-native.mjs`、`llng-saml-fixture.py` | nans 隔离 Docker（r17 候选） | 2026-12-06 | 8/8 通过（含篡改断言拒绝），见同节 |
 | LLNG-READY-R-007 | `llng-theme.spec.mjs`，原生 CSS/JS 与应用目录配色 | 中英文桌面与窄屏浏览器 | 2026-10-23 | 最终候选四组浏览器检查与窄屏中文截图复查通过 |
 | LLNG-READY-R-008 | `llng-recovery-fixture.py`、`llng-recovery.spec.mjs` | finance 新建空数据库/配置目录 | 2026-10-23 | 空库恢复、既有 Passkey/身份、损坏归档/既有目标拒绝、OIDC 签名与客户端秘密、LDAP/SCRAM 凭据轮换和回滚通过；SAML 签名过渡随 SP 后续验收 |
+| LLNG-READY-R-008 | T-005 恢复/损坏归档/三类轮换 | nans 隔离 Docker（r17 候选） | 2026-12-06 | 全部通过，见同节 |
 | LLNG-READY-R-009 | `llng-resource-comparison.py`、`llng-resource-benchmark.py` | finance 同主机/目录/PG | 2026-10-23 | 双方各 60/60，已计必需消费者；共享主机压力与 swap 限制已记录 |
+| LLNG-READY-R-009 | T-007 `llng-resource-benchmark.py`（只测 LLNG） | nans 隔离 Docker（r17 候选） | 2026-12-06 | 60/60，llng 负载约 190 MiB、59% 单核，耗时中位 476 ms，见同节 |
 | LLNG-READY-R-010 | 实际门户、Nextcloud、Vikunja 浏览器与目录事件套件 | finance 隔离环境 | 2026-10-23 | 三个 OIDC 应用部分矩阵通过，Vikunja 后台退出例外已确认；本轮全部10个现有 OIDC Consumer 已确认；Nextcloud 原生 HTTP 退出/state补验通过，目录/浏览器和其余消费者未完成；IAM SAML 协议/浏览器及新注册别名协议补验通过 |
+| LLNG-READY-R-010 | LOGOUT-R-022、IMMI-R-010 管理员角色撤销 | nans 隔离 Docker（r17 修复后） | 2026-12-06 | Forgejo 10 秒、Immich 11 秒撤销管理员会话与凭据，见同节 |
 
 ## 基线与当前结果
 
@@ -1140,3 +1147,151 @@ g2-r16a（A=Nextcloud，B=Forgejo）：检查 1 中 A 6.26 秒结束、B 与 IAM
 
 清理：所有测试账号已删除，每轮专属容器、卷、btrfs 子卷与工作区为零（保留用于排查的 r16i、r16m、r16o–r16r、r16t、r16u 栈已逐一删除）；任务 Docker、containerd 与两个 Go 模块代理已停止；nans `/tmp` 下本任务的检查脚本已删除。证据 nans `/srv/anas-release-test-nans-1113/archives/20261205-llng-r16/evidence.tgz`（驱动、探针、各轮结果、日志与 sid 哈希快照，不含私有配置与源码），SHA-256 `0cc80f52021d5e1d55e8fa15deb6e3e5c8b56a63c9f1799d675465182341dd3f`。
 
+### 2026-12-06 发布范围与 ARM64 后续项
+
+用户确认本版只验收 amd64；Gopeed、NetBird 与应用侧 SAML 移出本版；R-001 旧版升级不豁免；
+R-009 只测 LLNG 自身。`.github/modules.json`、`.github/images.json` 已把 llng bundle 与镜像改为只含
+`linux/amd64`，避免发布未在本版验收的 arm64 制品。本节不改变已有结果。
+
+本版 R-010 结算范围（以 r16 为当前结果，见上两节）：user_portal、oauth2_proxy+Adminer、MeshCentral、
+Immich、Nextcloud、Forgejo、mail、bookkeeping 的撤权与会话矩阵已通过；Vikunja 按已接受限制记录；
+管理员角色撤销尚未测，仍阻止 R-010 完成。Forgejo 应用发起退出（LOGOUT-R-021）未实现，归双向登出计划。
+
+移出本版、留作后续的项目（不计为通过，也不阻塞本版）：
+
+| 项目 | 现有证据 | 后续动作 |
+| --- | --- | --- |
+| ARM64 镜像与运行 | 2026-11-05 AC 与 2026-12-02 nans 的 ARM64 构建及 137 项原生 Perl 回归（QEMU，见上文） | 恢复 ARM64 发布时用当时候选重跑构建、原生回归和 OIDC Consumer 矩阵，再把 arm64 加回发布目录 |
+| Gopeed 撤权与会话 | r15 阻塞：需真实 anasd/hostd 与 ln KVM 实验 VM | 随 Gopeed 发布另行验收 |
+| NetBird（LOGOUT-R-025/026） | Hook 拒绝注册（2026-12-04） | 补齐 Dashboard/peer/PAT 撤权后再验收 |
+| 应用侧 SAML / SLO | IAM SAML 提供能力按 R-006 验证；应用侧未接入 | 有应用接入 SAML 时另立判据 |
+
+### 2026-12-06 nans 发布验收（r17 候选）
+
+结论：本版范围内 LLNG 的 R-001、R-006、R-008、R-009 与 R-010（管理员角色撤销）全部通过。原写“本计划无剩余
+阻塞项”有误：M2（R-002、R-003）同属本版范围，结果见下节“2026-12-06 M2 收口与 r17 镜像基线”。
+
+基线：nans 隔离 Docker（socket `/run/anas-release-test-nans-1113.sock`，前缀 `anas_oidcm1203_`，域
+`llngtest.invalid:18443`），amd64。工作区源码为当前 master 工作树加本任务变更；r17 修复见下。
+r1 栈部署 `20261205T204509Z-777564d0`；该栈数据目录 20:56 被同机另一会话的清理误删，之后新建 r2 栈
+（部署 `20261205T210838Z-2e329c5a`，工作区移到 `/srv/llngrel-r2`，避免同类清理匹配）。被测 LLNG 镜像
+`sha256:44b538108845a7708d414cf62500273e76074e012799cab9f4294afdef5761de`（2.23.4-1）：代码与 r17 一致，
+被测源码快照里只有 `module.yml`、`docker-compose.yml`、`localization.yml` 的 revision 标签仍为 r16。
+
+本轮修复（r17）：
+
+- `PolicyRecipients.pm`：之后的登录只抬高 `allowed`/`admin` 标记、不再降低，抬高时生成新版本让并发撤权计划重试。
+  此前同一用户先以普通身份、后以管理员身份登录时，管理员标记丢失，失去管理员组后不发撤权（IMMI-R-010 实测发现）。
+  `policy.t` 新增回归，原生 Perl 8 个文件 188 项通过。
+- 测试夹具：主机参数改由 `ANAS_LLNG_FIXTURE_HOST` 指定，finance 默认值不变；容器内浏览器经控制目录调用宿主夹具
+  （`fixture-control.mjs`）；新增并入库 SAML 夹具 `test-env/scripts/llng-saml-fixture.py`；按“只测 LLNG”重写
+  `llng-resource-benchmark.py`（T-007）。
+- 测试判定修正（非产品缺陷）：LLNG 每个 worker 按 `checkTime=1` 在各自下一次请求时才重载配置，改密钥后数秒内
+  请求可能落到旧配置 worker，轮换用例改为“连续多次结果一致”才算切换完成；恢复夹具的就绪判断改为本次启动后
+  写入的就绪标记且容器健康（否则 Traefik 尚未路由，入口 404）；ANAS samba_dc 每次启动重写 smb.conf 并固定
+  `old password allowed period = 0`，该栈上服务凭据用例按“旧 LDAP 密码立即失效”断言（finance 的 1 分钟窗口不变）。
+
+| 需求 ID | 用例 / 运行 | 结果 |
+| --- | --- | --- |
+| LLNG-READY-R-001 | r2 全新部署；T-008 `upgrade5` | 通过：全新安装后入口全部 200；旧版 2.23.2 镜像 `sha256:58f81c29…`（源码 058d5c2c）建立真实身份后升级到 2.23.4，表内容、旧中央会话、签名公钥与 Vikunja 应用身份均保留，候选恢复且旧基线保留 |
+| LLNG-READY-R-006 | T-010 `saml3`（固定 crewjam 验证器） | 通过 8/8：直接组、改名、嵌套组、APP_all、管理员角色均得到签名断言且 NameID/属性为锚点；篡改断言被拒；无准入组与缺锚点被拒；目录状态复原 |
+| LLNG-READY-R-008 | T-005 `rot-key-4`、`rot-client-3`、`rot-service-3`、`rec-enroll/base/restored-2`、`rec-fail-5` | 通过：签名键发布→提升→提前退役→回滚，真实门户与 Nextcloud 身份不变；客户端密钥轮换拒绝不匹配/退役密钥并可回滚；专用 LDAP/SCRAM 凭据轮换拒绝退役密钥、新会话写库；空库恢复（`sessions` 158、`psessions` 4、`oidcsessions` 59、`samlsessions` 26 行一致，pending 13 条）后门户/备用 Passkey、Vikunja 身份与签名公钥一致，回滚成功；损坏归档被校验和与原生导入双重拒绝，原表与配置保留 |
+| LLNG-READY-R-009 | T-007 `bench1` | 实测见下表 |
+| LLNG-READY-R-010 | LOGOUT-R-022 `forgejo-logout6/8`、IMMI-R-010 `immich6`（r1，修复后部署） | 通过：Forgejo 重启后会话保持、失去管理员组后 10 秒内会话结束且再次登录不再是站点管理员；Immich 失去管理员组后 11 秒内撤销会话、API key 与分享链接 |
+
+R-009 实测（LLNG 2.23.4-1，`LLNG_WORKERS=2`，容器无内存/CPU 限制；主机 16 核、14 GiB，开始/结束
+loadavg 2.05/1.39，内存压力 avg10 0.48/0.00；单用户预热 4 次、空闲 30 秒、并发 2 执行 60 次全新授权+密码表单+换码+UserInfo，
+直连 LLNG 容器 HTTP，不含浏览器/TLS/代理耗时）：
+
+| 组件 | 空闲 working set 中位/最大 | 空闲 CPU（单核%） | 负载 working set 中位/最大 | 负载 CPU（单核%） | swap |
+| --- | --- | --- | --- | --- | --- |
+| llng | 185.6 / 188.1 MiB | 0.18 | 190.3 / 191.4 MiB | 59.1 | 0 |
+| llng_dirwatch（必需目录事件消费者） | 76.6 / 77.2 MiB | 0.38 | 76.6 / 76.8 MiB | 0.19 | 0 |
+
+60/60 成功且 subject 一致；耗时中位 475.8 ms、p95 596.9 ms、最大 632.0 ms；吞吐 4.11 次登录/秒。
+容量建议（非实测承诺）：两进程合计常驻约 270 MiB，建议为 LLNG 预留至少 384 MiB 内存；登录高峰按两 worker
+约 4 次/秒估算，需要更高并发时增加 worker 并重新测量。
+
+证据：nans `/srv/anas-release-test-nans-1113/archives/20261206-llng-release/`：`evidence.tgz`
+（r1/r2 各轮控制台、报告与夹具输出及驱动，不含口令、Passkey 私钥、数据库转储与源码）SHA-256
+`5f21ac115b79f324d7297a8c239fffe220154dcb1ad549878cdec162f098578a`（2026-12-06 重新打包，把 JSON 中的测试账号口令与 API key 替换为 `[redacted]`；原包 `3b36a8c7…` 已被替换）；`resources-llng.json` SHA-256
+`8fad5ba684589b503ada4bc48b198a1e31468de9e9db95512b83cebb1a4c6bec`。测试栈清理结果记录在发布验证计划。
+
+### 2026-12-06 M2 收口与 r17 镜像基线
+
+结论：本版范围内 LLNG-READY-R-002、R-003 通过，M2 完成。Vikunja 按已接受限制记录（IAM 后台退出不撤销其应用会话）。
+
+r17 镜像基线（amd64，标签 `ghcr.io/anas-project/anas-llng:2.23.4-r17`，`module.yml` revision 17）：
+
+| 运行 | 镜像 ID | 说明 |
+| --- | --- | --- |
+| r2 栈 rb17 重建（部署 `20261205T224943Z-c4e9d19b`） | `sha256:50bcd5b5fc3227221a37ffcee848310c93c7de0a11d3cf3272e73ee8f5aef6a1` | 本节 T-001 与 prove 使用 |
+| r2 栈门户/Nextcloud 重建后（部署 `20261206T000202Z-fb9ab72a`） | `sha256:381496525d1a…`、`sha256:9ff00d4a09ad579a51e9a44a973a182d49d77d536211a75fc136871cb91f47d7` | 与上行 config 和 RootFS 各层逐一相同，仅顶层 ID 不同 |
+| g1 新装 `g1-r17c`（部署 `20261206T004346Z-79016124`） | `sha256:88f6455ae8b83457809593855d0365c457b7045abd2dbc0fea92872b7fb685fc` | 创建时间 `2026-12-05T22:50:02Z` 与 rb17 构建相同，34 层；发布前以此为最后实测 ID |
+
+同一源码多次构建得到不同顶层 ID，因此发布制品须与上述层内容核对，而不是只比顶层 ID。被测源码为当前工作树的
+`modules/llng`（revision 17）；之后对 `modules/llng/hook` 的改动（OIDC Consumer 的 `OIDC_END_SESSION_URL`，以及并行
+会话的 `LLNG_PORTAL_HOME_URL`）只改 Hook 渲染，不进入镜像。
+
+本轮相关修复与驱动调整：
+
+- 产品：LLNG Hook 为 OIDC Consumer 发布 `OIDC_END_SESSION_URL`（`<portal>/oauth2/logout`，与 discovery 一致）；此前
+  Immich 渲染要求该变量，门户退出无法串联 Immich。`iam_test.go` 增加断言，zh/en 技术文档、IAM 能力设计与变更记录已同步。
+- 测试判定（非产品缺陷）：`llng-portal.spec.mjs` 的游标断言改为 r16 起的设计——计划写入 `pending.json` 后即提交游标，
+  接收端失败不阻挡游标；`llng-event-status.py` 主机模式跳过事件日志末尾的不完整记录。
+- 夹具（只影响 nans）：门户与应用 A 分别用 `APP_nextcloud`、`APP_immich`（门户本身不按组准入，组撤权改用 Nextcloud 会话
+  判定；写入账号只对应用目录登记的组有 `member` 写权）；最短密码期限用测试 PSO 置 0；finance 默认值不变。
+
+| 需求 ID | 运行 | 结果 |
+| --- | --- | --- |
+| LLNG-READY-R-002 | T-001 `t001c`（r2，镜像 `50bcd5b5…`）；g1-r17c 与 rb17 原生 Perl | 通过：真实目录事件→计划持久化→游标提交；接收端故障不阻挡游标、恢复后补发；重启后游标不回退；日志末尾不完整记录被跳过且不阻塞后续事件；原生 `journal.t`、`watch.t` 等 8 个文件 190 项在 rb17 与 g1-r17c 两次通过 |
+| LLNG-READY-R-003 | g1-r17c（user_portal、oauth2_proxy+Adminer、MeshCentral、Immich，73 项）；T-001 `t001c` 17/17 | 通过：每个应用两个会话加另一用户；IAM 退出只结束对应 `sid`，应用发起退出结束应用与 IAM 会话；移组、停用、删除结束现有会话（MeshCentral/Immich 约 0.01 秒，Adminer 网关 6 秒），另一用户保持，新登录被拒，重新准入后可登录且旧撤权重试不误伤新会话；契约项（两应用共用一个 IAM 会话、撤销一个应用保留另一个、接收端中断后退出重试、无授权 CAEP 应用收到策略）通过。user_portal 不按组准入，移组项按“不适用、会话保留”记录。T-001 覆盖门户停用/组撤权、委派重置/解锁与 Vikunja 限制。管理员角色撤销见上节 R-010（Forgejo 10 秒、Immich 11 秒）。Nextcloud、Forgejo、mail、bookkeeping 的目录撤权最后一次矩阵为 r16（g2/g3）；r17 只改 `PolicyRecipients.pm` 的标记合并，r17 下 Nextcloud 与 Forgejo 的退出另由 PORTAL-T-010、LOGOUT-R-021/022 实测 |
+
+另记（不属 R-002/R-003 判据）：管理员直接在会话存储删除一个 LLNG 会话不发 back-channel 通知，123 秒后该会话及其
+Nextcloud 会话仍有效（LOGOUT-R-016 已按“记录真实结果”写入双向登出计划 §12）；门户在 IAM Cookie 丢失并原生重新
+认证后的联合退出未完成（Nextcloud 携带属于已替换中央会话的 `id_token_hint` 时，LLNG 停在自身退出页不回跳），见门户
+计划“2026-12-06 nans LLNG 承接验收”，可能影响 R-005“联合退出”结论，待确认。
+
+清理：g1-r17c 删除 7 个测试账号，专属容器、卷与工作区为零；中途因驱动镜像标签检查（r16 写死）与 Docker Hub 拉取
+EOF 中断的 g1-r17a/r17b，前者由驱动自身清理，后者只建了工作区两个子卷，已按记录路径逐一删除。r2 栈经驱动 `clean`
+删除，备份目录内 4 个子卷按记录路径删除。两个 Go 模块代理已停止；任务 Docker/containerd 保留，供门户建号决定后的复测。
+证据：nans `/srv/anas-release-test-nans-1113/archives/20261206-llng-release/`：`evidence-r2.tgz`
+SHA-256 `3f017afe5d5db8fa00fa3a7e7b08aac2af38f19369d069359e0a664449e6f9c3`（r2 各轮，JSON 中口令与 API key 已替换），
+`evidence-g1-r17.tgz` SHA-256 `27f5b307737e278e33330934fa75f3e0fce005ad29696f909e6edc84d9e4daca`（g1-r17a/b/c 结果、日志与驱动，不含私有配置）。
+
+## 2026-12-06 晋升 release
+
+M1a—M6 在本版范围内全部完成（范围决定见[发布状态与依赖验证计划](../../../../dev-docs/plans/release-validation.md)），`modules/llng/module.yml` 改为 `status: release`（revision 17），与 postgres 同批晋升。发布基线为 g1-r17c 实测镜像 `sha256:88f6455ae8b83457809593855d0365c457b7045abd2dbc0fea92872b7fb685fc` 对应的源码；该源码中 `DirectoryRevoke.pm`、`DirectoryWatch.pm`、`hook/iam.go` 与当前工作树逐字节一致。
+
+## 2026-12-06 r18 退出确认修复与复验
+
+起因：r17 下门户在 IAM Cookie 丢失、原生重新认证后的联合退出未完成（上节“另记”）：Nextcloud 携带属于已被替换的中央
+会话的 `id_token_hint` 时，LLNG 停在自身退出确认页，不回跳应用。
+
+修复（r18，`modules/llng` revision 18，镜像标签 `ghcr.io/anas-project/anas-llng:2.23.4-r18`）：
+`0001-oidc-authorization-sid.patch` 中的退出确认规则 `_check_bypass_confirm` 改为只要求 `id_token_hint` 的 `sub` 与
+当前会话用户一致即免确认，不再要求 hint 属于当前中央会话。同一用户重新认证后的应用退出可直接完成；其他用户的
+hint 仍需确认。
+
+基线：nans r2 栈（`/srv/llngrel-r2`，前缀 `anas_oidcm1203_`，域 `llngtest.invalid:18443`，amd64）。LLNG 镜像 ID
+`sha256:e675a6f2e26151848aa1257430913c3b4bda1630f29a2ab635ca3be58e5c93fe`（T-010、bench2、prove；g1-r18a 在同一 Docker 上以同一源码重建出
+`sha256:78f42c7f…` 并占用同一标签，`upgrade7` 及之后 r2 的 llng 容器使用后者）；部署 `20261206T151024Z-0ceee647`（LLNG r18），
+之后 `20261206T160842Z-d824b73b`（门户恢复）、`20261206T161348Z-388f4edb`（Nextcloud r13，门户计划 T-010 根因二修复），
+LLNG 镜像不变。
+
+| 需求 ID | 运行（r18） | 结果 |
+| --- | --- | --- |
+| LLNG-READY-R-001 | r2 全新部署；T-008 `upgrade6`（失败，保留为决定依据）与 `upgrade7`（按 2026-12-07 决定的判据） | **通过（按已记录的不兼容变化）**：全新部署入口全部 200。`upgrade6` 在升级目录边 `llng-r9-r12`（旧镜像 `2.23.2-r9` `sha256:38268362…`）上，启动旧版、提升到 2.23.4、表内容保留、回滚恢复均通过，仅 Vikunja 应用身份断言失败：r9 签发 `sub`=用户名，r12 起为目录锚点（r15 起强制），应用新建第二个账号。2026-12-07 用户决定：r9→当前保留为支持的升级路径，作为不兼容变化记入变更记录，应用账号由管理员手工重新关联或合并（唯一已部署实例将手工处理）；测试身份断言改为“旧账号不被复用、出现新账号”，其他判据不变。`upgrade7`（新数据库与基线目录，Vikunja 先清空测试账号）1 项通过：旧版 2.23.2 建立应用身份（Vikunja 账号 3，subject `reluser`），提升到 2.23.4（`tables_preserved: true`，签名公钥一致，旧中央会话仍有效），升级后应用身份为新账号 4（subject 为锚点 `ecced99a-…`），候选恢复、旧基线保留 |
+| LLNG-READY-R-003 | g1-r18a 矩阵（user_portal、oauth2_proxy+Adminer、MeshCentral、Immich，含原生 Perl 与契约项）；门户计划 T-010 `t010n` | 通过：g1-r18a（全新部署 `20261206T162547Z-57e5d7de`，同源码重建镜像 `sha256:78f42c7fb94ea23d7a8ca2c253665198a0aa1a45ec4c6f47a337ae5a7b94393e`）74 项全部通过：每个应用两会话加另一用户，IAM 退出只结束对应 `sid`（0.003—0.006 秒），应用发起退出结束应用与 IAM 会话；移组、停用、删除结束现有会话（MeshCentral/Immich ≤0.011 秒，门户约 0.11 秒，Adminer 网关约 6 秒），另一用户保持、新登录被拒、重新准入后可登录；契约项（两应用共用一个 IAM 会话、撤销一个应用保留另一个、旧撤权重试不误伤新授权、接收端中断后退出重试、无授权 CAEP 应用收到策略）通过；原生 Perl 8 个文件 190 项通过；日志无 JWT；7 个测试账号删除，专属容器、卷与工作区为零。user_portal 移组按“不适用、会话保留”记录（同 r17c）。T-010 `t010n` 10/10 通过（148 项），含 `portal-after-central-cookie-loss`（本修复场景） |
+| LLNG-READY-R-009 | T-007 `bench2` | 通过：60/60 成功；中位 424.5 ms、p95 525.3 ms、最大 756.1 ms，4.28 次登录/秒；llng 空闲 181.9/183.8 MiB、负载 186.6/187.3 MiB（CPU 57.2%），dirwatch 约 76.5 MiB，swap 0。与 r17 量级一致，容量建议不变 |
+| 原生 Perl | `prove`（r2 r18 镜像内）；g1-r18a | 通过：两次均为 8 个文件 190 项 |
+
+沿用 r17c 结论（r18 只改退出确认规则，未触及相关代码路径）：R-002（目录事件游标与补发，`DirectoryWatch.pm`/`journal`
+未改）、R-006（SAML）、R-008（密钥/凭据轮换与恢复）、R-010（管理员角色撤销，`PolicyRecipients.pm` 未改）。
+
+证据：nans `/srv/anas-release-test-nans-1113/archives/20261206-llng-release/`：`evidence-t010n.tgz` SHA-256
+`a65b294c7f2addfdfe17a9e7d54daf080296d862359029fb2ce5166f09907197`；`evidence-r18.tgz` SHA-256
+`724d92fe31591469f7554a8e842278855556197504ccdee93881d09683dec580`（`upgrade6`/`upgrade7` 控制台、夹具输出与报告，`bench2` 与
+`resources-llng-r18.json`，`prove` 输出，g1-r18a 结果 JSON SHA-256 `b8e4efe8…`；已核对不含测试账号口令与 JWT，不含 Playwright 跟踪）。
+
+结论：r18 下 LLNG-READY-R-001（按 2026-12-07 不兼容变化判据）、R-003、R-009 通过，R-002、R-006、R-008、R-010 沿用 r17c；本版范围内无剩余阻塞项。

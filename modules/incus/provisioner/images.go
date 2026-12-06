@@ -22,6 +22,75 @@ type imageRecord struct {
 	Fingerprint  string `json:"fingerprint"`
 	Architecture string `json:"architecture"`
 	Type         string `json:"type"`
+	Size         int64  `json:"size"`
+}
+
+// storedImageBytes sums the daemon-reported size of the allowlisted images
+// present in the lease project: the same figure Incus counts against the
+// project's limits.disk. Images outside the allowlist are not budgeted.
+func storedImageBytes(ctx context.Context, c *client, l lease) (int64, error) {
+	var total int64
+	for _, pin := range l.ImageAllowlist {
+		var image imageRecord
+		err := c.do(ctx, "GET", "/1.0/images/"+pin+"?project="+url.QueryEscape(l.Sandbox), nil, &image)
+		if isNotFound(err) {
+			continue
+		}
+		if err != nil {
+			return 0, err
+		}
+		if image.Size < 0 {
+			return 0, fmt.Errorf("compute image %s reports an invalid size", pin)
+		}
+		total += image.Size
+	}
+	return total, nil
+}
+
+// plannedImageBytes adds, for each allowlisted image the project lacks, the
+// size of the trusted artifact ensure is about to import (Incus records an
+// imported split image as its two files).
+func plannedImageBytes(ctx context.Context, c *client, l lease) (int64, error) {
+	total := int64(0)
+	supply, err := loadImageSupply(l.ImageSupplyFile)
+	if err != nil {
+		return 0, err
+	}
+	for _, pin := range l.ImageAllowlist {
+		var image imageRecord
+		err := c.do(ctx, "GET", "/1.0/images/"+pin+"?project="+url.QueryEscape(l.Sandbox), nil, &image)
+		switch {
+		case err == nil && image.Size >= 0:
+			total += image.Size
+		case err == nil:
+			return 0, fmt.Errorf("compute image %s reports an invalid size", pin)
+		case isNotFound(err):
+			if artifact, ok := supply.find(pin, l.ImageArchitecture, "incus_"+l.Isolation); ok {
+				for _, part := range artifact.Release.Artifact.Parts {
+					total += part.Size
+				}
+			}
+		default:
+			return 0, err
+		}
+	}
+	return total, nil
+}
+
+// convergeImageAllowance rewrites limits.disk when the stored images differ
+// from what ensure budgeted, so readiness compares against the real sizes.
+func convergeImageAllowance(ctx context.Context, c *client, l *lease) error {
+	actual, err := storedImageBytes(ctx, c, *l)
+	if err != nil || actual == l.ImageBytes {
+		return err
+	}
+	l.ImageBytes = actual
+	var current project
+	if err := c.do(ctx, "GET", "/1.0/projects/"+l.Sandbox, nil, &current); err != nil {
+		return err
+	}
+	current.Config["limits.disk"] = projectDiskLimit(*l)
+	return c.do(ctx, "PUT", "/1.0/projects/"+l.Sandbox, project{Description: current.Description, Config: current.Config}, nil)
 }
 
 func verifyImages(ctx context.Context, c *client, l lease) error {

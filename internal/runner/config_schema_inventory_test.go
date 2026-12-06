@@ -85,7 +85,6 @@ func TestBundledParameterSchemaEvidenceInventory(t *testing.T) {
 		"ai_agent.repository_allowlist":       {Pattern: repositoryListPattern},
 		"bookkeeping.domain_prefix":           {MinLength: &minimumDNSLabelLength, MaxLength: &maximumDNSLabelLength, Pattern: `^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`},
 		"bookkeeping.max_original_bytes":      {Minimum: &minimumOne, Maximum: &maximumBookkeepingOriginalBytes},
-		"casdoor.ldap_auto_sync_minutes":      {Minimum: &minimumOne},
 		"forgejo.actions_runner_image":        {Format: configschema.FormatJSONObject},
 		"forgejo.oidc_group_team_map":         {Format: configschema.FormatJSONObject, MaxLength: &maximumGroupTeamMapBytes},
 		"forgejo.domain_prefix":               {MinLength: &minimumDNSLabelLength, MaxLength: &maximumDNSLabelLength, Pattern: `^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`},

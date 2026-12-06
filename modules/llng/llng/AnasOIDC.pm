@@ -13,6 +13,7 @@ extends 'Lemonldap::NG::Portal::Lib::OIDCPlugin';
 # validation. Mark only requests that actually completed a fresh authentication.
 use constant afterData => 'authenticatedNow';
 use constant endAuth => 'recordAuthentication';
+use constant forAuthUser => 'portalHome';
 use constant hook => { oidcGotRequest => 'checkAuthorization', oidcGotTokenRequest => 'checkTokenRequest',
     samlGotAuthnRequest => 'checkDirectory', anasBackChannelLogoutFailed => 'queueLogout' };
 
@@ -139,6 +140,7 @@ sub takePdata {
 # authorization request, subject and newly authenticated session.
 sub recordAuthentication {
     my ($self, $req) = @_;
+    $self->portalHome($req);
     return PE_OK unless $req->data->{anasAuthenticatedNow};
     my $id = $self->takePdata($req, 'anasReauthChallenge');
     return PE_OK unless $id;
@@ -149,6 +151,19 @@ sub recordAuthentication {
         digest => $challenge->{digest}, subject => $challenge->{subject}, session => $req->id,
     });
     push @{$req->pdata->{keepPdata}}, 'anasReauthProof';
+    return PE_OK;
+}
+
+# AUTHUX-R-002: the bare LLNG entry ends on the ANAS portal home, not the native
+# application menu. Any request that names its own target (url, OIDC/SAML issuer
+# routes, recent authentication, logout) keeps it; the URL is configuration,
+# never a request parameter, and carries no token.
+sub portalHome {
+    my ($self, $req) = @_;
+    my $home = $self->conf->{customPluginsParams}->{anasPortalHome} or return PE_OK;
+    return PE_OK if $req->urldc || $req->param('url') || $req->param('logout') || $req->wantJSON;
+    return PE_OK unless ($req->path_info // '/') =~ m{\A/?\z};
+    $req->urldc($home);
     return PE_OK;
 }
 

@@ -451,7 +451,7 @@ to_deployment: 20260728T131040Z-cd6fc061     # 同上
 deployment_id: 20260728T131040Z-cd6fc061
 config_digest: sha256:…
 lock_digest: sha256:…
-modules: { nextcloud: "30.0.1", casdoor: "2024.10.5" }
+modules: { nextcloud: "30.0.1", llng: "2.23.4" }
 artifact_copy: hardlink  # reflink | hardlink | copy，实际用到的降级档位
 complete: true           # 最后写入；缺失即中断产物，不可恢复
 ```
@@ -747,6 +747,8 @@ coverage:
 无法完整覆盖其内容。真实容器镜像 ID 与经过完整性校验的 Docker archive 进入
 `meta/compose-images.yml`、`meta/compose-images.tar`，沿既有备份 metadata 通道传输。
 恢复加载 archive，并仅将恢复制品的 service 镜像固定为原 ID，不重打其他部署的镜像标签。
+没有容器、且所配镜像从未在本机出现的 service（例如未启用的 Adminer）记为 `absent`：它没有在该部署运行过，
+不可能写过数据，因此不进 archive，恢复时保留原镜像引用；镜像查询的其他失败仍拒绝生成恢复点。
 镜像归档会增加空间和停机时间。删除扩展声明后仍可能保留扩展，因此普通 PG 请求及保留的 Provider 同样受保护。
 手动 PG snapshot 也先捕获实际镜像，沿既有容器事务停全 workspace，快照完成后再恢复运行；
 容器运行状态无法可靠读取时拒绝生成。恢复前的 PG 保护快照在停写前捕获当前运行镜像。

@@ -1,6 +1,6 @@
 # 管理员账号系统设计
 
-> 当前范围（2026-10-10）：Authentik 已移除，Casdoor 为主力，保留 LLNG。文中 Authentik 对比、命令及验收记录属于历史基线；移除的命令不可执行，也不代表 Casdoor 已通过相同验收。
+> 当前范围（2026-12-06）：用户决定删除 Casdoor 与 Authelia Module，LLNG 是唯一 IAM Provider；Authentik 已于 2026-10-10 移除。文中 Authentik、Casdoor 对比、命令及验收记录属于历史基线；对应命令不可执行，也不代表 LLNG 已通过相同验收。
 
 
 > 状态：**当前模型**。目录角色 `Admins` 契约、`anas admin local` 的本地账号清单与轮换、

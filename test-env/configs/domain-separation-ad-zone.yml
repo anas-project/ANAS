@@ -7,12 +7,12 @@ modules:
       application_dns_mode: auto
   samba_fs: {}
   postgres: {}
-  casdoor: {}
+  llng: {}
   nextcloud: {}
   lam: {}
 identity:
   iam:
-    provider: casdoor
+    provider: llng
 global:
   base_domain: nas.test.example
   email: admin@nas.test.example

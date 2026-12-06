@@ -36,7 +36,7 @@
 | `MAILACCESS-T-023` | e2e | `MAILACCESS-R-009`、`MAILACCESS-R-020`、`MAILACCESS-R-044`、`MAILACCESS-R-057`、`MAILACCESS-R-068` | modules/mail/service/mail_delivery_permissions_postgres_test.go |
 | `MAILACCESS-T-024` | e2e | `MAILACCESS-R-005`、`MAILACCESS-R-009`、`MAILACCESS-R-010`、`MAILACCESS-R-021`、`MAILACCESS-R-034`、`MAILACCESS-R-051` | test-env/playwright/mail-access-install-native.mjs |
 | `MAILACCESS-T-025` | e2e | `MAILACCESS-R-020`、`MAILACCESS-R-068` | test-env/scripts/server-mail-access-installed-content.py<br>modules/mail/service/mail_delivery_owner_test.go |
-| `MAILACCESS-T-026` | e2e | `MAILACCESS-R-033` | test-env/playwright/mail-access-install-native.mjs<br>modules/casdoor/casdoor/helper/directory_password_test.go |
+| `MAILACCESS-T-026` | e2e | `MAILACCESS-R-033` | test-env/playwright/mail-access-install-native.mjs |
 | `MAILACCESS-T-027` | e2e | `MAILACCESS-R-028`、`MAILACCESS-R-047`、`MAILACCESS-R-048`、`MAILACCESS-R-049`、`MAILACCESS-R-050`、`MAILACCESS-R-052`、`MAILACCESS-R-053`、`MAILACCESS-R-054`、`MAILACCESS-R-070` | test-env/scripts/server-mail-access-installed-content.py<br>test-env/playwright/mail-access-install-native.mjs |
 | `MAILACCESS-T-028` | e2e | `MAILACCESS-R-006`、`MAILACCESS-R-007`、`MAILACCESS-R-014`、`MAILACCESS-R-024`、`MAILACCESS-R-037`、`MAILACCESS-R-038`、`MAILACCESS-R-052`、`MAILACCESS-R-064` | test-env/scripts/server-mail-access-installed-content.py |
 | `MAILACCESS-T-029` | e2e | `MAILACCESS-R-019`、`MAILACCESS-R-023`、`MAILACCESS-R-029`、`MAILACCESS-R-047`、`MAILACCESS-R-054` | test-env/scripts/server-mail-access-installed-content.py<br>test-env/scripts/server-mail-access-cold-restore.py<br>modules/mail/service/mail_delivery_owner_test.go<br>modules/mail/store/mail_delivery_projection_test.go |
@@ -1372,7 +1372,7 @@ python3 test-env/scripts/server-mail-access-installed-content.py --phase mailbox
 - 级别：`e2e`
 - 覆盖需求：`MAILACCESS-R-033`
 - 需求复核摘要：`sha256:c2975359752c62975364436d0cbac67ac5bfbc2b16cf10e7e22497088008433c`
-- 实现复核摘要：`sha256:ad3c93c88831553fb7671748e1c6ec2df1ee5122b028f916194712592b4ee10d`
+- 实现复核摘要：`sha256:5f4e5f686a43f315ef3795567213bb92904c916c3a486092e1fdf30dea0350aa`
 - Fixture：本轮新正式Core、Casdoor、Mail与自助门户；本人附加箱已有显式活动订阅
 - 目标能力：`docker`、`postgresql`、`browser`、`ssh`
 - Oracle 来源：`ui`、`api`、`error-contract`

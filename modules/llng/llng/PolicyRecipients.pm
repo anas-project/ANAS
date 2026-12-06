@@ -108,12 +108,25 @@ sub register {
     my $key = $self->key($anchor, $client);
     $self->transaction(sub {
         my ($records) = @_;
-        # A later login must not hide a transition awaiting directory delivery.
-        return 0 if $records->{$key};
-        $records->{$key} = {anchor => $anchor, client => $client,
-            version => 1, state => {allowed => $state->{allowed} ? 1 : 0,
-                admin => $state->{admin} ? 1 : 0}};
-        return 1;
+        my $record = $records->{$key};
+        unless ($record) {
+            $records->{$key} = {anchor => $anchor, client => $client,
+                version => 1, state => {allowed => $state->{allowed} ? 1 : 0,
+                    admin => $state->{admin} ? 1 : 0}};
+            return 1;
+        }
+        # A later login never lowers a flag: that would hide a withdrawal awaiting
+        # directory delivery. It does raise one the application has just been
+        # granted (a regrant the watcher has not observed yet), so the next loss
+        # is still delivered. A new generation makes a concurrent plan retry.
+        my $raised = 0;
+        for my $flag (qw(allowed admin)) {
+            next unless $state->{$flag} && !$record->{state}->{$flag};
+            $record->{state}->{$flag} = 1;
+            $raised = 1;
+        }
+        $record->{version}++ if $raised;
+        return $raised;
     });
 }
 

@@ -113,6 +113,9 @@ func (d *LDAPDirectory) Create(op NewAccount, anchor string, binary []byte, pass
 		return "unavailable"
 	}
 	defer conn.Close()
+	if d.config.Mail == nil {
+		return d.createWithoutMail(conn, op, anchor, binary, password, address, upn)
+	}
 	return d.createWithMail(conn, op, anchor, binary, password, address, upn)
 }
 
@@ -208,25 +211,7 @@ func (d *LDAPDirectory) createWithMail(conn directorymail.ResourceLDAP, op NewAc
 	if err != nil {
 		return "unknown"
 	}
-	req := ldap.NewAddRequest("CN="+ldap.EscapeDN(op.Username)+","+d.config.UsersDN, nil)
-	for name, values := range map[string][]string{
-		"objectClass": {"top", "person", "organizationalPerson", "user"},
-		"cn":          {op.Username}, "sAMAccountName": {op.Username}, "userPrincipalName": {upn},
-		"displayName": {op.Profile.DisplayName}, "mail": {address}, "userAccountControl": {"512"},
-		"unicodePwd": {passwordValue(password)}, "mS-DS-ConsistencyGuid": {string(binary)}, d.config.AnchorAttribute: {anchor},
-	} {
-		req.Attribute(name, values)
-	}
-	if op.Profile.GivenName != "" {
-		req.Attribute("givenName", []string{op.Profile.GivenName})
-	}
-	if op.Profile.Surname != "" {
-		req.Attribute("sn", []string{op.Profile.Surname})
-	}
-	if op.ForceChange {
-		req.Attribute("pwdLastSet", []string{"0"})
-	}
-	addErr := conn.Add(req)
+	addErr := conn.Add(newAccountAddRequest(d.config, op, anchor, binary, password, address, upn))
 	person, result = d.creationPerson(conn, op, anchor, binary, address, upn)
 	if result != "" || person == nil {
 		// Even a timeout or a definitive rejection leaves durable pending intent.
@@ -234,6 +219,30 @@ func (d *LDAPDirectory) createWithMail(conn directorymail.ResourceLDAP, op NewAc
 		return "unknown"
 	}
 	return finishPrimaryCreation(resources, registration, person, addErr == nil)
+}
+
+// Without the mail directory (samba_dc.mail_directory_enabled=false) there is
+// no OU=Addresses,OU=Mail to reserve in. The account still gets its generated
+// primary mail attribute; the duplicate preflight covers sAMAccountName, UPN,
+// mail and proxyAddresses. Enabling the mail directory later backfills primary
+// address records from existing accounts.
+func (d *LDAPDirectory) createWithoutMail(conn directorymail.ResourceLDAP, op NewAccount, anchor string, binary []byte, password, address, upn string) string {
+	if person, result := d.creationPerson(conn, op, anchor, binary, address, upn); result != "" || person != nil {
+		if result == "" {
+			result = "conflict"
+		}
+		return result
+	}
+	addErr := conn.Add(newAccountAddRequest(d.config, op, anchor, binary, password, address, upn))
+	person, result := d.creationPerson(conn, op, anchor, binary, address, upn)
+	switch {
+	case addErr == nil && result == "" && person != nil:
+		return "saved"
+	case ldap.IsErrorWithCode(addErr, ldap.LDAPResultEntryAlreadyExists) && person == nil:
+		return "conflict"
+	}
+	// A timeout or an unconfirmed Add never returns the password as if saved.
+	return "unknown"
 }
 
 func finishPrimaryCreation(resources *directorymail.PrimaryDirectory, registration directorymail.PrimaryRegistration, person *ldap.Entry, acknowledged bool) string {
@@ -248,4 +257,26 @@ func finishPrimaryCreation(resources *directorymail.PrimaryDirectory, registrati
 		return "unknown"
 	}
 	return "saved"
+}
+
+func newAccountAddRequest(c Config, op NewAccount, anchor string, binary []byte, password, address, upn string) *ldap.AddRequest {
+	req := ldap.NewAddRequest("CN="+ldap.EscapeDN(op.Username)+","+c.UsersDN, nil)
+	for name, values := range map[string][]string{
+		"objectClass": {"top", "person", "organizationalPerson", "user"},
+		"cn":          {op.Username}, "sAMAccountName": {op.Username}, "userPrincipalName": {upn},
+		"displayName": {op.Profile.DisplayName}, "mail": {address}, "userAccountControl": {"512"},
+		"unicodePwd": {passwordValue(password)}, "mS-DS-ConsistencyGuid": {string(binary)}, c.AnchorAttribute: {anchor},
+	} {
+		req.Attribute(name, values)
+	}
+	if op.Profile.GivenName != "" {
+		req.Attribute("givenName", []string{op.Profile.GivenName})
+	}
+	if op.Profile.Surname != "" {
+		req.Attribute("sn", []string{op.Profile.Surname})
+	}
+	if op.ForceChange {
+		req.Attribute("pwdLastSet", []string{"0"})
+	}
+	return req
 }

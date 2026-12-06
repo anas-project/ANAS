@@ -11,9 +11,15 @@ import pathlib
 import subprocess
 import sys
 
-root = pathlib.Path('/home/whl/anas-llng-ready-test-20261023')
-docker = ['docker', '-H', 'unix:///run/anas-llng-test-1023.sock']
-container = 'anas_llng_test_1023_llng'
+# Defaults: the 2026-10-23 finance stack. ANAS_LLNG_FIXTURE_HOST names a JSON file for another
+# disposable stack (prefix, docker_host, root, conf_source, label=null); see llng-upgrade-fixture.py.
+host = json.loads(pathlib.Path(os.environ['ANAS_LLNG_FIXTURE_HOST']).read_text()) if os.environ.get('ANAS_LLNG_FIXTURE_HOST') else {}
+root = pathlib.Path(host.get('root', '/home/whl/anas-llng-ready-test-20261023'))
+conf_dir = pathlib.Path(host.get('conf_source', str(root / 'data/llng/conf')))
+label = host.get('label', 'llng-ready-20261023')
+docker = ['docker', '-H', host.get('docker_host', 'unix:///run/anas-llng-test-1023.sock')]
+prefix = host.get('prefix', 'anas_llng_test_1023_')
+container = prefix + 'llng'
 backup = root / 'rotation-backup'
 key_name = 'anas-rotation-20261023'
 key_id = 'llng-test-rotated-20261023'
@@ -21,17 +27,17 @@ action = sys.argv[1]
 assert action in {'prepare', 'promote', 'retire', 'rollback', 'refresh-consumer-cache'}
 os.umask(0o077)
 info = json.loads(subprocess.check_output(docker + ['inspect', container]))[0]
-assert info['Config']['Labels']['anas.test.run'] == 'llng-ready-20261023'
-assert any(m['Source'] == str(root / 'data/llng/conf') for m in info['Mounts'])
-assert (root / 'data/llng/conf/.anas-ready').exists()
+assert label is None or info['Config']['Labels']['anas.test.run'] == label
+assert any(m['Source'] == str(conf_dir) for m in info['Mounts'])
+assert (conf_dir / '.anas-ready').exists()
 
 if action == 'refresh-consumer-cache':
     # user_oidc 8.11 caches JWKS for one hour and rejects an unknown kid before
     # reaching its refresh retry. Publish first, invalidate only this provider's
     # timestamp, then perform a real login before promoting the new signer.
-    cloud = 'anas_llng_test_1023_nextcloud'
+    cloud = prefix + 'nextcloud'
     cloud_info = json.loads(subprocess.check_output(docker + ['inspect', cloud]))[0]
-    assert cloud_info['Config']['Labels']['anas.test.run'] == 'llng-ready-20261023'
+    assert label is None or cloud_info['Config']['Labels']['anas.test.run'] == label
     result = subprocess.run(docker + ['exec', '-u', '33:33', cloud, 'php', '/var/www/html/occ',
         'config:app:delete', 'user_oidc', 'provider-1-jwksCacheTimestamp'], capture_output=True)
     if result.returncode:
@@ -41,7 +47,7 @@ if action == 'refresh-consumer-cache':
 
 if action == 'prepare':
     backup.mkdir(mode=0o700)
-    files = list((root / 'data/llng/conf').glob('lmConf-*.json'))
+    files = list(conf_dir.glob('lmConf-*.json'))
     path = max(files, key=lambda p: int(p.stem.split('-')[1]))
     conf = json.loads(path.read_text())
     original = {k: conf.get(k) for k in ['keys', 'oidcServiceSignatureKey']}

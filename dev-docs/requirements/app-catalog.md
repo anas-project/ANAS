@@ -2,15 +2,17 @@
 doc_type: requirement
 status: current
 created: 2026-10-03
-updated: 2026-10-11
+updated: 2026-12-06
 ---
 
 # 应用目录要求
 
 需求方向已确定；第一阶段实现各 IAM 原生能力，第二阶段实现自己的门户。
 本文规定用户和管理员在 IAM 原生列表与第二阶段独立门户发现应用的行为，包含非 IAM 登录应用与手工配置的外部条目。
-协议设计见 [应用目录](../../docs/architecture/app-catalog-design.md)，验证依据见
+协议设计见 [应用目录](../../docs/architecture/app-catalog-design.md)，历史验证依据见
 [固定 Casdoor 调研](../../docs/research/casdoor-app-catalog.md)，交付见 [计划](../plans/app-catalog.md)。
+
+2026-12-06 用户决定删除 Casdoor 与 Authelia Module，LLNG 是唯一 IAM Provider。原以 Casdoor 为首要验收 Provider 的判据改由 LLNG 承接，尚未验收；历史 Casdoor 证据不计入 LLNG。
 
 实施分两阶段：第一阶段只使用各 IAM 原生应用列表与权限能力，协议保留完整元数据；
 第二阶段自己的门户满足完整展示、语言切换、分组和严格过滤要求。下列稳定 ID 保持不变，
@@ -76,7 +78,7 @@ updated: 2026-10-11
 
 ## 3. 权限
 
-Casdoor 是主力 IAM；权限语义以固定版本资料、源码和实验为依据。
+LLNG 是唯一 IAM；权限语义以固定版本资料、源码和实验为依据。
 第一版只提供正向组允许列表及映射到目录组的 platform_admin，不宣称支持任意权限脚本。
 缺失规则、空允许组、未知组、失效策略及不支持的条件不能退回允许所有人。
 
@@ -92,14 +94,14 @@ Adminer 必须有 platform_admin ForwardAuth 与数据库账号登录两层；�
 
 产品未发版，新目录协议直接替代 APPS_LIST，不设计兼容桥、双写或旧字段迁移。
 这不授权删除业务数据或静默切换 IAM 身份绑定。
-Casdoor 首先完整交付全部字段和安全语义；按 2026-10-10 用户决定，Authentik 从当前未发版版本
-移除，包括模块、发布清单与可执行配置；不保留兼容别名或自动改绑。LLNG 按能力另行验收；未验证的适配不能标为已支持。
+按 2026-10-10 用户决定，Authentik 从当前未发版版本移除；按 2026-12-06 用户决定，Casdoor 与 Authelia
+同样移除，包括模块、发布清单与可执行配置；不保留兼容别名或自动改绑。LLNG 按能力验收；未验证的适配不能标为已支持。
 
 所有现有 Module 都进入人员入口盘点，新 Module 同步声明入口或不适用原因。
 源码实验只证明固定函数行为；完整支持必须同时验证生成配置、真实 API/浏览器、权限反例、
 图标加载、入口点击和 Adminer 双层认证。
 
-第二阶段应用目录交付为独立部署的门户网站，继续使用 Casdoor 作为首要验收 IAM。
+第二阶段应用目录交付为独立部署的门户网站，使用 LLNG 作为验收 IAM。
 2026-10-11 已确认的 LDAP 本人/首次/过期改密、范围受限的重置/解锁/分组、
 审计及近期认证由 [门户矩阵](../../modules/user_portal/dev-docs/requirements/user-portal.md) 与 [门户设计](../../docs/architecture/user-portal-design.md)
 独立记录；原应用目录 ID 和验收范围保持。账号创建/启停、找回、MFA 等仍是后续候选。
@@ -135,7 +137,7 @@ Casdoor 首先完整交付全部字段和安全语义；按 2026-10-10 用户决
 | `APPCAT-R-023` | 启用的两套 Adminer 必须由 platform_admin ForwardAuth 保护，普通用户直接访问也必须被拒绝 | e2e |
 | `APPCAT-R-024` | 通过平台管理员网关后 Adminer 仍必须要求数据库授权，不得自动注入共享超级用户凭据 | e2e |
 | `APPCAT-R-025` | Module 覆盖清单必须由 inventory 派生，每个 Module 均有人员入口声明或不发布原因 | CI |
-| `APPCAT-R-026` | Casdoor 必须作为新协议首要验收 Provider，完整展示全部必需信息并执行规定过滤 | e2e |
+| `APPCAT-R-026` | LLNG（2026-12-06 起替代已删除的 Casdoor）必须作为新协议首要验收 Provider，完整展示全部必需信息并执行规定过滤 | e2e |
 | `APPCAT-R-027` | Authentik 必须从当前未发版模块、发布清单、推荐及可执行配置移除，旧选择明确拒绝且不得自动改绑或删除业务数据 | 审阅 |
 | `APPCAT-R-028` | 新协议交付必须移除旧 APPS_LIST 目录读写路径，不保留双写、别名或旧配置迁移 | CI |
 | `APPCAT-R-029` | 完整支持声明必须绑定固定版本的权限正反例与 API/浏览器证据，源码实验不得计作部署验收 | e2e + 审阅 |

@@ -106,6 +106,7 @@ sub tick {
         if ($ok) {
             if (ref($result) eq 'HASH' && $result->{limitation}) {
                 $self->{limitations}->{$result->{limitation}} = {reason => 'no-backchannel', last_seen => $now};
+                $self->{log}->("directory revoke skipped for $result->{limitation}: no background logout");
             }
             delete $self->{pending}->{$key};
             delete $self->{retry}->{$key};

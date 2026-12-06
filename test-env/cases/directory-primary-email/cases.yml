@@ -86,9 +86,9 @@ cases:
     level: "e2e"
     requirements: ["MAIL-R-003", "MAIL-R-005", "MAIL-R-006"]
     requirement_digest: "sha256:5faf909d01a66e43edcec804eb6d6d4e56cb61d2c9e81bb56723544896eb6095"
-    implementation_digest: "sha256:0de66dfd4f7062458b169967ab9bf65fe7a814b35535b5a52a78d86e7b7b47ad"
+    implementation_digest: "sha256:472790bf7ea8d5c261b1b227c5fd084c96b4add848641f85c293a2c1728086ea"
     fixture: "原生用例仅使用用户已授权 finance 测试栈的临时 OU/账号；凭据保留在同机私有文件"
-    capabilities: ["playwright-chromium", "casdoor", "samba", "private-input"]
+    capabilities: ["playwright-chromium", "llng", "samba", "private-input"]
     preconditions: ["e2e 必须核对私有输入、候选源码和镜像基线；设置 PORTAL_MAIL_ROOT/PORTAL_ACCOUNT_ROOT；T-005 在选定 Samba DC 容器执行，可经标准输入传送同一源码；迁移实验先于生产 Worker 激活执行"]
     steps: ["执行固定入口，核对正反例及目录回读结果"]
     implementation:
@@ -111,7 +111,7 @@ cases:
     level: "e2e"
     requirements: ["MAIL-R-002", "MAIL-R-003"]
     requirement_digest: "sha256:6ec3f65bd75e3740808e3a2a7f265231a19ea9f0aabe2a1d033b18d562ed9d3f"
-    implementation_digest: "sha256:0789adef77850ad5ee1bd868e79284f6f1f3b3bc34167d1a77b7d29a2c8acf83"
+    implementation_digest: "sha256:c9e7f90d5099c52dd18ab8d2439706d2e24f3377795519f3d2af2ea59147e654"
     fixture: "finance 临时 OU 验证普通用户类授权；完全断网假域执行镜像内生产管理员创建分支，所有高权主体仅在假域"
     capabilities: ["samba", "private-input", "docker", "go", "openssl"]
     preconditions: ["e2e 必须核对私有输入、候选源码和镜像基线；设置 PORTAL_MAIL_ROOT/PORTAL_ACCOUNT_ROOT；T-005 在选定 Samba DC 容器执行，可经标准输入传送同一源码；迁移实验先于生产 Worker 激活执行"]

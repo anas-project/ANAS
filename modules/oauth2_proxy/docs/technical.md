@@ -81,7 +81,7 @@ Hook 把它解析成目录里管理员组的真实名称（`SAMBA_DC_ADMIN_GROUP
 - **每次请求重新判定什么**：`iss` 必须等于期望 issuer、`sub` 非空且不含分隔字符、语义角色必须是
   `platform_admin`、目录组必须等于期望组、`exp` 必须晚于 `now` 与 `auth_time`。任一不满足即
   `ErrUnauthenticated`。这不是"登录时判定一次"，而是每个 ForwardAuth 请求都判。
-- **主体标识**：Hook 向 IAM 申请 `sub:<SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE>`，ID Token 的 `sub` 即目录 anchor，与撤权通知中的主体一致。Casdoor 的 `sub` 本就固定为 anchor，但它要求开启 CAEP 的应用显式声明这一点，缺少声明时拒绝渲染（2026-12-04 nans 实测发现）。
+- **主体标识**：Hook 向 IAM 申请 `sub:<SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE>`，ID Token 的 `sub` 即目录 anchor，与撤权通知中的主体一致。提供 CAEP 的 Provider 要求开启 CAEP 的应用显式声明这一点，缺少声明时拒绝渲染（2026-12-04 nans 实测发现）。
 - **撤权经哪个接口**：候选接收端为 `/oauth2/backchannel-logout`，正常 sid 通知与协商后的 CAEP 策略通知分别处理；原生密码和组准入继续由 IAM 判定。
 - **对账或事件订阅路径**：不直接订阅目录；消费 IAM 的已签通知，重启保留撤权。Cookie 归一化按固定上游的[实际加载规则](https://github.com/oauth2-proxy/oauth2-proxy/blob/v7.15.3/pkg/sessions/cookie/session_store.go)处理，分片重组、无关分片和重复名字不能绕过撤权。
 - **验收边界**：本地优先、一次性回跳、真实 RSA/JWKS 验签、旧凭据拒绝和持久化状态单测已通过。已在 Linux amd64 的当前 LLNG 与 Adminer 组合验证准入、双向退出、管理员移组、网关重启和 IAM 故障。其他 Provider 和目标架构按各自范围验收。[LLNG 实机记录](../../llng/dev-docs/plans/llng-production-readiness.md#2026-12-03-oauth2-proxy-与-vikunja-接续验收)

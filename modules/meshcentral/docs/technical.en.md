@@ -1,6 +1,6 @@
 # MeshCentral technical implementation
 
-Authentik was removed on 2026-10-10. Its runtime results below are historical and the scripts are retired. LLNG checks remain; Casdoor combinations require independent acceptance.
+Authentik was removed on 2026-10-10. Its runtime results below are historical and the scripts are retired. LLNG checks remain and do not inherit old provider results; the Casdoor and Authelia modules were deleted on 2026-12-06.
 
 
 This page records the current implementation, security boundaries, and verification entry points for `meshcentral`. User instructions are in the [English README](../README.en.md).

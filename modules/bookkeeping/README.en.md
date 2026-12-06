@@ -71,7 +71,7 @@ OIDC tests use temporary local TLS listeners and synthetic RSA tokens. PostgreSQ
 
 The real two-user entry is `bash test-env/scripts/bookkeeping-iam-test.sh`. `BOOKKEEPING_LIVE_CONFIG` must identify a private 0600 JSON file containing `database_url`, the absolute candidate `binary`, TLS `cert`/`key`, `client_secret`, and two `users` with `Email`/`Password`/`ID`. Use a loopback database named `bookkeeping_test_*`, isolated test domains, Dex port 5556, application HTTP 18080 and fixture TLS 19443. The test starts the actual candidate and verifies wrong passwords, cross-user read/write denial and old-cookie rejection after logout. Use only disposable test identities and databases.
 
-The M2 remote run on 2026-11-01 passed 20 top-level tests with no failures or skips. These are standalone Dex/PostgreSQL protocol and API results; browser UI, ANAS installation and Casdoor/LLNG combinations remain unverified.
+The M2 remote run on 2026-11-01 passed 20 top-level tests with no failures or skips. These are standalone Dex/PostgreSQL protocol and API results; browser UI, ANAS installation and the LLNG combination remain unverified.
 
 Mail-original ingestion and persistent recovery have an implementation candidate; complete backup/recovery, upgrade and real deployment acceptance remain pending. Do not use this candidate for real accounts. All confirmed requirements remain in scope; see the [implementation plan](dev-docs/plans/bookkeeping.md), [technical notes](docs/technical.en.md) and [Chinese foundation design](docs/architecture/bookkeeping.md).
 

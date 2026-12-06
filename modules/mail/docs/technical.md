@@ -29,7 +29,7 @@
 
 ## 身份校验与短期登录流程
 
-`identity/oidc.go` 复用已有 go-oidc，使用 HTTPS discovery、同源认证/token/JWKS 端点及 RS256 签名验证；HTTP 请求拒绝重定向。授权码使用 S256 PKCE、随机 state/nonce，兑换校验 issuer、audience/azp、nonce、人员 anchor、认证时间及可选 access-token hash，不把 email 或用户名当身份。此库只确认 IAM 身份，不自动授予邮箱或创建会话；Casdoor/LLNG 真实浏览器组合验收尚未执行。
+`identity/oidc.go` 复用已有 go-oidc，使用 HTTPS discovery、同源认证/token/JWKS 端点及 RS256 签名验证；HTTP 请求拒绝重定向。授权码使用 S256 PKCE、随机 state/nonce，兑换校验 issuer、audience/azp、nonce、人员 anchor、认证时间及可选 access-token hash，不把 email 或用户名当身份。此库只确认 IAM 身份，不自动授予邮箱或创建会话；LLNG 真实浏览器组合验收尚未执行。
 
 `store/login_flow.go` 创建 5 分钟流程，数据库保存 state 与浏览器 secret 的 SHA-256、nonce、PKCE verifier 和到期时间。HTTP 调用方将浏览器 secret 放在 Secure/HttpOnly/SameSite=Lax Cookie；回调须先按 state 和浏览器绑定原子删除，再兑换授权码。错误浏览器不消费流程，8 路并发只有一个成功，重启不丢绑定，过期记录在新建流程时回收。内部 HTTP 登录调用该流程，正式 Hook/Compose 通过私有 runtime 文件交付身份配置；已完成隔离三组件启动，真实双 Provider 登录仍须分别验收。该流程不替代 Roundcube 交接码。
 
@@ -582,7 +582,7 @@ Worker 和 VPS 通知只接受包含各协议字段一次的明确 JSON 回执�
 
 AD 的受限写身份从 Samba 提供，只进入私有 `identity/config.json` 的 `Addresses`；原 reader 继续用于认证、目录与运行投影。PostgreSQL v26 的 `mail.address_audit` 在目录写入前持久记录操作者、目标及操作意图，再写结果；中断保持 unknown，审计失败不报告完整成功。原生目录占用仍是权威，不把审计表变成地址副本。目录保存不表示 DMS 或公网收发就绪。
 
-本轮为本地代码、Go 与浏览器候选验证。真实 AD 写身份 ACL、v25→v26 数据库升级、Casdoor/LLNG 再认证及正式部署仍需按根计划验收。
+本轮为本地代码、Go 与浏览器候选验证。真实 AD 写身份 ACL、v25→v26 数据库升级、LLNG 再认证及正式部署仍需按根计划验收。
 
 ## 旧 Mail API 基础（历史候选）
 

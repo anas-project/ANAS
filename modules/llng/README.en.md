@@ -8,8 +8,8 @@ SSO portal, application launcher, and OIDC/SAML identity provider.
 | Item | Value |
 | --- | --- |
 | Module | `llng` |
-| Version / revision | `2.23.4-r16` |
-| Status | `developing` |
+| Version / revision | `2.23.4-r18` |
+| Status | `release` |
 | Category | `identity` |
 | Runtime | `compose` |
 <!-- generated:module-facts:end -->

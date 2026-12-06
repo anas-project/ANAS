@@ -15,9 +15,9 @@ ARG TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -ldflags="-s -w" -o /anas-forgejo-entrypoint ./entrypoint.go ./actions_account.go
 
-# Upstream Forgejo has no OIDC Back-Channel Logout receiver. Rebuild the same
-# release with the ANAS receiver (oidclogout/ plus one source patch); the
-# runtime image, paths and user stay upstream's.
+# Upstream Forgejo has neither an OIDC Back-Channel Logout receiver nor
+# RP-Initiated Logout. Rebuild the same release with both (oidclogout/ plus one
+# source patch); the runtime image, paths and user stay upstream's.
 FROM --platform=$BUILDPLATFORM ${GO_BUILDER_REGISTRY}/library/golang:1.26.10-alpine AS forgejo
 ARG FORGEJO_VERSION
 ARG FORGEJO_SOURCE_SHA256
@@ -30,8 +30,8 @@ RUN url="${FORGEJO_SOURCE_URL:-https://codeberg.org/forgejo/forgejo/releases/dow
     tar -xzf /tmp/forgejo-src.tar.gz --strip-components=1 && \
     rm /tmp/forgejo-src.tar.gz
 COPY oidclogout/ modules/oidclogout/
-COPY patches/0001-oidc-backchannel-logout.patch /tmp/0001-oidc-backchannel-logout.patch
-RUN patch -p1 < /tmp/0001-oidc-backchannel-logout.patch
+COPY patches/0001-oidc-logout.patch /tmp/0001-oidc-logout.patch
+RUN patch -p1 < /tmp/0001-oidc-logout.patch
 ARG TARGETOS
 ARG TARGETARCH
 # PostgreSQL only, so no CGO/SQLite. Version strings match the official build.

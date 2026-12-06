@@ -5,7 +5,7 @@ Incomplete WireGuard overlay network module.
 > [!WARNING]
 > Lifecycle is `developing`; use it for development and validation only, not recommended production deployments.
 
-LLNG, Casdoor, and Authelia currently all reject NetBird registration. The r7 review found that pinned 0.76.1 does not project the anchor into ordinary users' URLs (`DIRKEY-R-010`); LLNG now rejects it because the directory administrator-role mapping and revocation boundary are missing (`LLNG-READY-R-003`). See *Revocation boundary* below.
+LLNG, the only current IAM provider, rejects NetBird registration. The r7 review found that pinned 0.76.1 does not project the anchor into ordinary users' URLs (`DIRKEY-R-010`); LLNG now rejects it because the directory administrator-role mapping and revocation boundary are missing (`LLNG-READY-R-003`). See *Revocation boundary* below.
 
 ## Quick facts
 

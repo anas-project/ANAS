@@ -15,12 +15,12 @@
 | `LLNG-READY-T-002` | e2e | `LLNG-READY-R-004`、`LLNG-READY-R-005` | test-env/playwright/llng-passkey.spec.mjs<br>test-env/playwright/llng-passkey.config.mjs<br>test-env/playwright/llng-portal-passkey.spec.mjs<br>test-env/playwright/llng-portal-passkey.config.mjs<br>test-env/scripts/llng-passkey-fixture.py<br>test-env/scripts/llng-directory-fixture.py<br>modules/user_portal/portal/llng_passkey_test.go<br>test-env/playwright/llng-passkey-lifecycle.spec.mjs<br>test-env/playwright/llng-passkey-lifecycle.config.mjs |
 | `LLNG-READY-T-003` | e2e | `LLNG-READY-R-005` | test-env/playwright/llng-public-oidc.spec.mjs<br>test-env/playwright/llng-public-oidc.config.mjs |
 | `LLNG-READY-T-004` | e2e | `LLNG-READY-R-007` | test-env/playwright/llng-theme.spec.mjs<br>test-env/playwright/llng-theme.config.mjs |
-| `LLNG-READY-T-005` | e2e | `LLNG-READY-R-008` | test-env/scripts/llng-recovery-fixture.py<br>test-env/playwright/llng-recovery.spec.mjs<br>test-env/playwright/llng-recovery.config.mjs<br>test-env/scripts/llng-rotation-fixture.py<br>test-env/playwright/llng-key-rotation.spec.mjs<br>test-env/playwright/llng-key-rotation.config.mjs<br>test-env/scripts/llng-client-rotation-fixture.py<br>test-env/playwright/llng-client-rotation.spec.mjs<br>test-env/playwright/llng-client-rotation.config.mjs<br>test-env/scripts/llng-service-rotation-fixture.py<br>test-env/playwright/llng-service-rotation.spec.mjs<br>test-env/playwright/llng-service-rotation.config.mjs<br>test-env/playwright/llng-recovery-failure.spec.mjs<br>test-env/playwright/llng-recovery-failure.config.mjs |
+| `LLNG-READY-T-005` | e2e | `LLNG-READY-R-008` | test-env/scripts/llng-recovery-fixture.py<br>test-env/playwright/llng-recovery.spec.mjs<br>test-env/playwright/llng-recovery.config.mjs<br>test-env/scripts/llng-rotation-fixture.py<br>test-env/playwright/llng-key-rotation.spec.mjs<br>test-env/playwright/llng-key-rotation.config.mjs<br>test-env/scripts/llng-client-rotation-fixture.py<br>test-env/playwright/llng-client-rotation.spec.mjs<br>test-env/playwright/llng-client-rotation.config.mjs<br>test-env/scripts/llng-service-rotation-fixture.py<br>test-env/playwright/llng-service-rotation.spec.mjs<br>test-env/playwright/llng-service-rotation.config.mjs<br>test-env/playwright/llng-recovery-failure.spec.mjs<br>test-env/playwright/llng-recovery-failure.config.mjs<br>test-env/playwright/fixture-control.mjs |
 | `LLNG-READY-T-006` | e2e | `LLNG-READY-R-003`、`LLNG-READY-R-010` | test-env/playwright/llng-nextcloud.spec.mjs<br>test-env/playwright/llng-nextcloud.config.mjs<br>test-env/scripts/llng-directory-fixture.py<br>test-env/scripts/llng-event-status.py |
-| `LLNG-READY-T-007` | e2e | `LLNG-READY-R-009` | test-env/scripts/llng-resource-benchmark.py<br>test-env/scripts/llng-resource-comparison.py |
-| `LLNG-READY-T-008` | e2e | `LLNG-READY-R-001` | test-env/scripts/llng-upgrade-fixture.py<br>test-env/playwright/llng-upgrade.spec.mjs<br>test-env/playwright/llng-upgrade.config.mjs |
+| `LLNG-READY-T-007` | e2e | `LLNG-READY-R-009` | test-env/scripts/llng-resource-benchmark.py |
+| `LLNG-READY-T-008` | e2e | `LLNG-READY-R-001` | test-env/scripts/llng-upgrade-fixture.py<br>test-env/playwright/llng-upgrade.spec.mjs<br>test-env/playwright/llng-upgrade.config.mjs<br>test-env/playwright/fixture-control.mjs |
 | `LLNG-READY-T-009` | unit | `LLNG-READY-R-001`、`LLNG-READY-R-002`、`LLNG-READY-R-003`、`LLNG-READY-R-010` | modules/llng/llng/tests/native-perl-e2e.sh<br>modules/llng/llng/tests/policy.t<br>modules/llng/llng/tests/watch.t<br>modules/llng/llng/tests/health.t<br>modules/llng/llng/tests/sid.t |
-| `LLNG-READY-T-010` | e2e | `LLNG-READY-R-006` | test-env/playwright/llng-saml-native.mjs<br>test-env/fixtures/casdoor-saml-consumer/main.go<br>test-env/fixtures/casdoor-saml-consumer/main_test.go<br>test-env/scripts/saml-consumer-unit.sh |
+| `LLNG-READY-T-010` | e2e | `LLNG-READY-R-006` | test-env/playwright/llng-saml-native.mjs<br>test-env/fixtures/saml-consumer/main.go<br>test-env/fixtures/saml-consumer/main_test.go<br>test-env/scripts/saml-consumer-unit.sh<br>test-env/scripts/llng-saml-fixture.py<br>test-env/playwright/fixture-control.mjs |
 | `LLNG-READY-T-011` | unit | `LLNG-READY-R-003`、`LLNG-READY-R-010` | modules/oauth2_proxy/hook/main_test.go<br>modules/oauth2_proxy/oauth2_proxy/logout_test.go<br>modules/oauth2_proxy/oauth2_proxy/revocations_test.go<br>test-env/scripts/oauth2-proxy-revocation-unit.sh |
 | `LLNG-READY-T-012` | unit | `LLNG-READY-R-003`、`LLNG-READY-R-010` | modules/meshcentral/meshcentral/protect-oidc-logout.test.js |
 | `LLNG-READY-T-013` | unit | `LLNG-READY-R-003`、`LLNG-READY-R-010` | modules/meshcentral/meshcentral/oidc-state.test.js |
@@ -33,7 +33,7 @@
 - 级别：`e2e`
 - 覆盖需求：`LLNG-READY-R-002`、`LLNG-READY-R-003`、`LLNG-READY-R-005`
 - 需求复核摘要：`sha256:260280b30597eb0bfe09c4de8bf328439c51cd293ce6d6a86474882904acad0f`
-- 实现复核摘要：`sha256:99dd6cb6d5979ce4fe959ad13b5a80eee358c4056a3f79dc58721d251cffaaa9`
+- 实现复核摘要：`sha256:ef03070735dfd104a96753207d8339ff77a0b7993f57987ad22ca1eb0f244d9f`
 - Fixture：finance 独立 Docker、独立 LLNGTEST.INVALID Samba 域、实际 LLNG 2.23.4 与 user_portal/Vikunja，Chromium 虚拟认证器
 - 目标能力：`docker`、`ssh`、`browser`、`samba`、`llng`
 - Oracle 来源：`api`、`ui`、`filesystem`、`return-value`
@@ -109,7 +109,7 @@ npm run e2e:llng-portal
 - 级别：`e2e`
 - 覆盖需求：`LLNG-READY-R-004`、`LLNG-READY-R-005`
 - 需求复核摘要：`sha256:5ba1a1538fd71d31e01ad4dbcd895412d4c27e5cf0fa919440d30358c78ff9d4`
-- 实现复核摘要：`sha256:64ba7c1e1d7f97908e66f3225ca541a528030760dacda66367f3ac14af617842`
+- 实现复核摘要：`sha256:b82f43f9c9bfbc17c44b3909bbfc5a2e81f6cc84d28d9273e3df00613f4a7434`
 - Fixture：finance 独立 Docker、独立 LLNGTEST.INVALID Samba 域、实际 LLNG 2.23.4 与 user_portal/Vikunja，Chromium 虚拟认证器
 - 目标能力：`docker`、`ssh`、`browser`、`samba`、`llng`
 - Oracle 来源：`api`、`ui`、`filesystem`、`return-value`
@@ -294,7 +294,7 @@ npm run e2e:llng-theme
 - 级别：`e2e`
 - 覆盖需求：`LLNG-READY-R-008`
 - 需求复核摘要：`sha256:95e448a52c61edad49771cd6230d151bd012f18ed4a4ccbf49736b26808d3016`
-- 实现复核摘要：`sha256:c9e1b6a5d14079a953b736a45f4b9cdcb1f8b5169de28e4a7711543f4be4bf63`
+- 实现复核摘要：`sha256:a1c3fa3ce49836b6c1315f2f20274141c0f7f4412babfa794ea954f8e0cb1f0c`
 - Fixture：finance 独立 Docker、独立 LLNGTEST.INVALID Samba 域、实际 LLNG 2.23.4 与 user_portal/Vikunja，Chromium 虚拟认证器
 - 目标能力：`docker`、`ssh`、`browser`、`samba`、`llng`
 - Oracle 来源：`api`、`ui`、`filesystem`、`return-value`
@@ -370,7 +370,7 @@ npm run e2e:llng-recovery
 - 级别：`e2e`
 - 覆盖需求：`LLNG-READY-R-003`、`LLNG-READY-R-010`
 - 需求复核摘要：`sha256:256a75726d3037a83980aa24be0413bee17e6ae5f6bcfda30b094a4da7856838`
-- 实现复核摘要：`sha256:de03583129cdfaa2ae38073c497622d8e6a9d653cd4327810b0f1e0cd07f9beb`
+- 实现复核摘要：`sha256:b7d9491cfa36fd87a0a5fe58be3f9437c5e55cf9145cd10197cdd35ac7bf610a`
 - Fixture：finance 独立 Docker 与 Samba 域；LLNG 2.23.4；实际 Nextcloud 34.0.2-r12 / user_oidc 8.11.0 / user_ldap
 - 目标能力：`docker`、`ssh`、`browser`、`samba`、`llng`
 - Oracle 来源：`api`、`ui`、`filesystem`、`return-value`
@@ -431,67 +431,66 @@ npm run e2e:llng-nextcloud
 npm run e2e:llng-nextcloud
 ```
 
-## `LLNG-READY-T-007` 同主机 Casdoor 与 LLNG 资源比较
+## `LLNG-READY-T-007` LLNG 自身资源与登录耗时测量
 
 - 级别：`e2e`
 - 覆盖需求：`LLNG-READY-R-009`
-- 需求复核摘要：`sha256:203d3c1b304bdc0bbd206f5b245c1ccc3d69338178540034e447dd8016450aff`
-- 实现复核摘要：`sha256:fe4f6d32baaaaa4278fe7edc8f6a45ff86183cfa02f5bcf9757e8d9dc5d8f4e2`
-- Fixture：finance 独立 Docker、相同 Samba/PostgreSQL 与单个临时用户；依次启动 Provider 和必需事件消费者
-- 目标能力：`docker`、`ssh`、`browser`、`samba`、`llng`
-- Oracle 来源：`api`、`ui`、`filesystem`、`return-value`
+- 需求复核摘要：`sha256:610555504fb1e4ed5935ce594790a44b98bc2925283d7f7b2e27cd3d67bca16c`
+- 实现复核摘要：`sha256:13d2be8e85a049aabb920abfc843b4e490548bac2014ffc7bdf85ba7aae98aa1`
+- Fixture：ANAS 部署的隔离 LLNG、Samba 与 PostgreSQL；单个临时用户；直接 HTTP 访问 LLNG 容器
+- 目标能力：`docker`、`samba`、`llng`
+- Oracle 来源：`api`、`filesystem`、`return-value`
 - 有效性证明：`counterexample`
 - 有效性证据：每次请求校验真实授权码、签名令牌存在和 UserInfo subject；错误及缺失会话不能计作成功
 - 超时：`20m`
-- 敏感数据：不得记录密码、token、Cookie、授权码或 Passkey 私钥；禁用 trace/视频，截图只允许匿名主题页面
+- 敏感数据：不得记录密码、token、Cookie 或授权码
 
 前置条件：
 
-- 仅在 finance 指定独立 socket 的夹具运行，生产服务不参与
-- 私有 secrets.json 提供单个临时用户凭据；两者使用同一目录及数据库服务
-- 先完成浏览器故障验收，避免测试之间互相中断
+- 仅在指定隔离 socket 的测试栈运行，生产服务不参与
+- ANAS_LLNG_FIXTURE_HOST 指明前缀与 socket，临时用户凭据经 stdin 传入
+- 不与其他浏览器或夹具测试并行
 
 执行步骤：
 
-- 核对容器、共享依赖与资源限制
-- 分别预热四次，采样空闲 30 秒
-- 并发二执行 60 次全新 OIDC 授权、换码及 UserInfo
-- 恢复原有隔离服务并记录共享主机负载
+- 记录 LLNG 与必需目录事件消费者的镜像、限制、worker 数与主机负载
+- 预热四次，采样空闲 30 秒
+- 并发二执行 60 次全新 OIDC 授权、密码表单、换码及 UserInfo
+- 再次记录主机负载并写聚合报告
 
 可观察断言：
 
-- 两个 Provider 均完成 60 次请求并保持同一 subject
-- 计入必需目录消费者及共享依赖
-- 记录 working set、swap、CPU、延迟和版本基线；不将微基准当作容量承诺
+- 60 次登录全部成功并保持同一 subject
+- 计入必需目录事件消费者
+- 记录 working set、swap、CPU、延迟、吞吐、容器限制、worker 数、版本与镜像；实测与容量建议分开
 
 反例与故障路径：
 
 - 认证、换码或 UserInfo 失败即停止并记录失败
-- 缺少必需进程或就绪超时不得记为完成
+- 缺少必需进程不得记为完成
 
 清理：
 
-- 恢复原先运行的隔离服务
 - 只保存聚合报告，不保存令牌、Cookie 或密码
 
 执行入口：
 
 ```bash
-python3 test-env/scripts/llng-resource-comparison.py
+python3 test-env/scripts/llng-resource-benchmark.py <report.json>
 ```
 
 有效性验证入口：
 
 ```bash
-python3 test-env/scripts/llng-resource-comparison.py
+python3 test-env/scripts/llng-resource-benchmark.py <report.json>
 ```
 
 ## `LLNG-READY-T-008` 历史 2.23.2 到 2.23.4 的真实持久状态升级
 
 - 级别：`e2e`
 - 覆盖需求：`LLNG-READY-R-001`
-- 需求复核摘要：`sha256:8b92ff0ab15074374feb82440b67810f1bf6de60502b24fd4b8d65629bdbfb96`
-- 实现复核摘要：`sha256:73a475ec8b69d6fccce53a09024438e5a86b9342187e7d5eca62319881907c87`
+- 需求复核摘要：`sha256:a91d3493078209f29800d005a8e106a976a0e90c26022a3669654ffc85c10e7a`
+- 实现复核摘要：`sha256:4cf32cb1a81efae7d0facd3b5dee014556fa5ca46a5678651b323f98fca90624`
 - Fixture：finance 独立 Docker、历史提交 058d5c2 的 2.23.2 Module、当前候选 2.23.4、单独配置目录和数据库
 - 目标能力：`docker`、`ssh`、`browser`、`samba`、`llng`
 - Oracle 来源：`api`、`ui`、`filesystem`、`return-value`
@@ -511,7 +510,7 @@ python3 test-env/scripts/llng-resource-comparison.py
 - 启动历史 Module，核对实际原生包版本
 - 通过真实 Vikunja 登录记录应用身份、中央会话与公开签名密钥
 - 以当前候选镜像升级同一份原生配置与数据库
-- 核对数据库内容、旧中央会话和实际应用身份，再恢复原候选服务
+- 核对数据库内容、旧中央会话与签名公钥保留；应用身份按已记录的不兼容变化改为新账号（旧 `sub` 为用户名、新 `sub` 为目录锚点），再恢复原候选服务
 
 可观察断言：
 
@@ -545,8 +544,8 @@ npm run e2e:llng-upgrade
 
 - 级别：`unit`
 - 覆盖需求：`LLNG-READY-R-001`、`LLNG-READY-R-002`、`LLNG-READY-R-003`、`LLNG-READY-R-010`
-- 需求复核摘要：`sha256:aad94cd6dc77e21d551b6bdcf93f48ae37dc7b7055131eec24ae50a22a5a6ea3`
-- 实现复核摘要：`sha256:90a6119c2b45831fcd0b75ae77cd79b18dded8309c59c1f46efcc22a65045fe3`
+- 需求复核摘要：`sha256:bfe79eca75af407ea473b3188cc0989ec1d6e6a7fd7aa9ea18cc7aeb21a17d47`
+- 实现复核摘要：`sha256:134e539b389e07de08a6beb6a64ffb8e9f2ddf29f2ef112403d8731a7f96b84b`
 - Fixture：固定 LLNG 镜像的原生 Perl；无网络、只读根目录、独立 tmpfs，全部身份和 token 均为公开合成值
 - 目标能力：`docker`、`linux`、`llng`
 - Oracle 来源：`return-value`、`filesystem`
@@ -613,7 +612,7 @@ bash modules/llng/llng/tests/native-perl-e2e.sh --isolated-server "$ANAS_TEST_LL
 - 级别：`e2e`
 - 覆盖需求：`LLNG-READY-R-006`
 - 需求复核摘要：`sha256:277a61c85c146e5b6e265db3786e97c45a70dcafced96a63dc65a94247470fd3`
-- 实现复核摘要：`sha256:daf29b14895921d7c5fdce6d56c6b84d67028f305ec5a6a048c018ad921cad43`
+- 实现复核摘要：`sha256:4ed26ee28b41fad4701d30fb9db44a3f65d918fcf771ab0cd2635db53bfaa1b6`
 - Fixture：finance 隔离 LLNG 2.23.4、Samba 假域、固定 crewjam SAML 验证器与同机浏览器
 - 目标能力：`node`、`playwright-chromium`、`native-saml`、`isolated-docker`
 - Oracle 来源：`return-value`、`api`
@@ -877,7 +876,7 @@ bash test-env/scripts/meshcentral-oidc-revocation-unit.sh
 - 级别：`unit`
 - 覆盖需求：`LLNG-READY-R-006`
 - 需求复核摘要：`sha256:277a61c85c146e5b6e265db3786e97c45a70dcafced96a63dc65a94247470fd3`
-- 实现复核摘要：`sha256:c4538272bac055cfd91d063024fa77c4ce36f7839491392c3106ea055cef0ea8`
+- 实现复核摘要：`sha256:2c0492991e7e55b991afb249b1add8dd1a1db7bfec35db08c94df94ef94845d4`
 - Fixture：Linux Bash4+ 执行实际 SAML/OIDC 注册脚本片段并捕获原生 CLI 参数
 - 目标能力：`linux`、`go`、`bash4`
 - Oracle 来源：`return-value`、`error-contract`

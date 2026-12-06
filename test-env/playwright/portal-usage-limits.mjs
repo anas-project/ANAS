@@ -1,7 +1,7 @@
 // TEST_CASES: FILEACCESS-T-036
 // Portal usage limits against a real installed workspace: Core (anasd + hostd),
-// samba_dc, samba_fs on Btrfs, Casdoor and the user portal, driven through the
-// real Casdoor sign-in. Runs only inside the disposable portal VM; the host
+// samba_dc, samba_fs on Btrfs, LLNG and the user portal, driven through the
+// real LLNG sign-in. Runs only inside the disposable portal VM; the host
 // checks (Btrfs qgroups, SMB writes) go through the helper given in
 // PORTAL_QUOTA_HOST, which runs fixed commands as root in that VM.
 //
@@ -57,9 +57,10 @@ async function login(browser, who) {
   const page = await context.newPage();
   await page.goto(portal, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.getByRole('link', { name: 'Sign in', exact: true }).click();
-  await page.locator('.login-username-input input, input.login-username-input').fill(who.username, { timeout: 60000 });
-  await page.locator('input[type=password]').fill(who.password);
-  await page.locator('button.login-button').click({ noWaitAfter: true });
+  const name = page.locator('input[name="user"]').first();
+  await name.fill(who.username, { timeout: 60000 });
+  await page.locator('input[name="password"]').first().fill(who.password);
+  await page.locator('form').filter({ has: name }).locator('[type="submit"]').first().click({ noWaitAfter: true });
   await page.waitForURL(u => u.origin === new URL(portal).origin && u.pathname === '/', { waitUntil: 'domcontentloaded', timeout: 60000 });
   const me = await api(page, '/api/me');
   if (me.status !== 200) throw new Error('portal login failed for ' + who.username);

@@ -7,37 +7,46 @@ import shutil
 import subprocess
 import sys
 
-root = pathlib.Path('/home/whl/anas-llng-ready-test-20261023')
-docker = ['docker', '-H', 'unix:///run/anas-llng-test-1023.sock']
+# ANAS_LLNG_FIXTURE_HOST names a host JSON for an ANAS-managed disposable stack (prefix,
+# docker_host, root, data_source). There the producer is <prefix>samba_dc_anchor writing
+# <data>/samba_dc/events, the consumer state is <data>/llng/dirwatch, and the callback fault
+# is an extra file-provider route in the stack's Traefik dynamic directory.
+host = json.loads(pathlib.Path(os.environ['ANAS_LLNG_FIXTURE_HOST']).read_text()) if os.environ.get('ANAS_LLNG_FIXTURE_HOST') else {}
+root = pathlib.Path(host.get('root', '/home/whl/anas-llng-ready-test-20261023'))
+docker = ['docker', '-H', host.get('docker_host', 'unix:///run/anas-llng-test-1023.sock')]
 action = sys.argv[1]
 assert action in {'block_callback', 'restore_callback', 'restart_consumer', 'stop_consumer',
                   'start_consumer', 'partial_journal', 'complete_journal', 'rotated_duplicate',
                   'retained_gap', 'corrupt_cursor', 'restore_journal'}
-container = 'anas_llng_test_1023_llng_dirwatch'
+prefix = host.get('prefix', 'anas_llng_test_1023_')
+container = prefix + 'llng_dirwatch'
+data = pathlib.Path(host['data_source']) if host else root / 'data'
+state = data / ('llng/dirwatch' if host else 'dirwatch')
 info = json.loads(subprocess.check_output(docker + ['inspect', container]))[0]
-assert info['Config']['Labels']['anas.test.run'] == 'llng-ready-20261023'
-assert any(m['Source'] == str(root / 'data/dirwatch') for m in info['Mounts'])
+if not host:
+    assert info['Config']['Labels']['anas.test.run'] == 'llng-ready-20261023'
+assert any(m['Source'] == str(state) for m in info['Mounts'])
 def control(verb, name):
     subprocess.run(docker + [verb, name], check=True, stdout=subprocess.DEVNULL)
 
-events = root / 'data/directory-events'
+events = data / ('samba_dc/events' if host else 'directory-events')
 journal = events / 'events.jsonl'
 backup = root / 'journal-fault-backup'
-producer = 'anas_llng_test_1023_anchor'
+producer = prefix + ('samba_dc_anchor' if host else 'anchor')
 if action in {'restart_consumer', 'stop_consumer', 'start_consumer'}:
     control(action.split('_')[0], container)
 elif action in {'partial_journal', 'rotated_duplicate', 'retained_gap', 'corrupt_cursor'}:
     assert not info['State']['Running'], 'stop the disposable consumer before the journal fault'
     assert not backup.exists(), 'restore the previous fault before starting another'
     producer_info = json.loads(subprocess.check_output(docker + ['inspect', producer]))[0]
-    assert producer_info['Config']['Labels']['anas.test.run'] == 'llng-ready-20261023'
+    assert host or producer_info['Config']['Labels']['anas.test.run'] == 'llng-ready-20261023'
     assert any(m['Source'] == str(events) for m in producer_info['Mounts'])
     control('stop', producer)
-    backup.mkdir(mode=0o700)
+    backup.mkdir(mode=0o700, parents=True)
     for name in ['events.jsonl', 'events.jsonl.1']:
         if (events / name).exists():
             shutil.copy2(events / name, backup / name)
-    cursor_path = root / 'data/dirwatch/cursor.json'
+    cursor_path = state / 'cursor.json'
     cursor = int(json.loads(cursor_path.read_text())['cursor'])
     rows = {}
     for path in backup.iterdir():
@@ -78,6 +87,19 @@ elif action in {'complete_journal', 'restore_journal'}:
         shutil.rmtree(backup)
         control('start', producer)
         control('start', container)
+elif host:
+    traefik = json.loads(subprocess.check_output(docker + ['inspect', prefix + 'traefik']))[0]
+    dynamic = pathlib.Path(next(m['Source'] for m in traefik['Mounts'] if m['Destination'] == '/run/anas'))
+    fault = dynamic / 'anas-test-logout-fault.yml'
+    if action == 'block_callback':
+        # Nothing listens on this loopback port inside Traefik, so the callback gets 502.
+        fault.write_text(json.dumps({'http': {
+            'routers': {'anas-test-logout-fault': {'rule': 'Host(`portal.llngtest.invalid`) && Path(`/oidc/backchannel-logout`)',
+                                                   'priority': 10000, 'entryPoints': ['https'], 'tls': {}, 'service': 'anas-test-logout-fault'}},
+            'services': {'anas-test-logout-fault': {'loadBalancer': {'servers': [{'url': 'http://127.0.0.1:18089'}]}}}}}))
+        fault.chmod(0o644)
+    elif fault.exists():
+        fault.unlink()
 else:
     path = root / 'traefik.json'
     config = json.loads(path.read_text())

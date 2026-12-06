@@ -1,20 +1,35 @@
 // TEST_CASES: LLNG-READY-T-010
 // Protocol-only SP: signed assertions are verified by the pinned crewjam fixture.
 import assert from 'node:assert/strict';
+import {controlFixture, controlled} from './fixture-control.mjs';
 import {readFile, writeFile} from 'node:fs/promises';
 import {execFileSync, spawnSync} from 'node:child_process';
-import {chromium, expect as nativeExpect} from '@playwright/test';
+import {chromium, request as httpRequest, expect as nativeExpect} from '@playwright/test';
 const expect = nativeExpect.configure({timeout: 60000});
 const cfg = JSON.parse(await readFile(process.env.ANAS_SAML_BROWSER_INPUT, 'utf8'));
 assert.equal(new URL(cfg.issuer).hostname, 'auth.llngtest.invalid');
 assert.equal(cfg.entity_id, 'urn:anas:e2e:llng:saml');
 assert.equal(process.platform, 'linux');
-assert.equal(process.env.DOCKER_HOST, 'unix:///run/anas-release-test-1102.sock');
-const browser = await chromium.connect(process.env.ANAS_TEST_BROWSER_WS_ENDPOINT);
+// Directory modes come from test-env/scripts/llng-saml-fixture.py: run locally on the finance
+// release host, or by the disposable stack's runner through its control channel.
+if (!controlled()) assert.equal(process.env.DOCKER_HOST, 'unix:///run/anas-release-test-1102.sock');
+const browser = process.env.ANAS_TEST_BROWSER_WS_ENDPOINT
+  ? await chromium.connect(process.env.ANAS_TEST_BROWSER_WS_ENDPOINT)
+  : await chromium.launch({headless: true, args: [`--host-resolver-rules=MAP *.llngtest.invalid ${process.env.ANAS_TEST_ENTRY_IP || '127.0.0.1'}`, '--no-proxy-server']});
 const report = {passed: false, checks: []};
 const contexts = [];
-function mode(name) {
-  execFileSync('docker', ['exec', 'anas_release_llng_1102f_samba_dc', 'python3', '/tmp/anas-release-saml.py', name], {stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000});
+function fixture(...args) {
+  if (controlled()) return controlFixture('llng-saml-fixture', ...args);
+  return execFileSync('python3', [new URL('../scripts/llng-saml-fixture.py', import.meta.url).pathname, ...args], {stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000});
+}
+const mode = name => fixture('mode', name);
+if (cfg.register) fixture('register');
+if (!cfg.metadata) {
+  // IdP metadata as LLNG publishes it.
+  const api = await httpRequest.newContext({ignoreHTTPSErrors: true});
+  const r = await api.get(cfg.issuer + '/saml/metadata'); assert.equal(r.status(), 200);
+  cfg.metadata = cfg.evidence_dir + '/idp-metadata.xml'; await writeFile(cfg.metadata, await r.body(), {mode: 0o600});
+  await api.dispose();
 }
 async function assertion(name, allowed, username = cfg.username, role = 'user') {
   mode(name);
@@ -66,11 +81,13 @@ try {
   await assertion('admin', true, cfg.username, 'admin');
   await assertion('denied', false);
   await assertion('missing-anchor', false);
+  await mode('restore');
   report.passed = true;
 } catch (error) {
   report.error_class = error.name;
   await writeFile(cfg.evidence_dir + '/browser-error.private.txt', String(error.stack), {mode: 0o600});
 } finally {
+  if (!report.passed) try { mode('restore'); } catch {}
   for (const context of contexts) await context.close();
   await browser.close();
   await writeFile(process.env.ANAS_SAML_BROWSER_REPORT, JSON.stringify(report, null, 2) + '\n', {mode: 0o600});

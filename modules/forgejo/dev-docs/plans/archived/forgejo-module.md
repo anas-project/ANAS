@@ -33,6 +33,11 @@ updated: 2026-11-11
      `null` 还是 `[]` 也未单独记录。17.0.1 下共享客户端的真实 Runner API 覆盖来自 §14.1 的 R-046/R-068
      签名孤儿回收与 §17.3 空闲门禁（120 次真实队列请求）、§17.12—§17.14 的完整工作流，不等于逐项重跑。
      下次改固定版本或发布前应把脚本版本参数化并在 17.0.1 重跑。
+     **2026-12-06 已完成**：脚本增加必填 `--forgejo-version`（夹具自报版本须一致），在 nans 一次性 QEMU VM
+     `anas-runner-bake-x6b4b7`（Debian 12 genericcloud，普通用户、无 Docker，cloud-init 装 git；运行后 VM 及磁盘已删除）
+     以官方 `17.0.1-rootless` 镜像（`sha256:5ef02fbc…`）中的静态二进制（SHA-256 `346b206e…`）重跑：repo/org 两个 scope
+     通过、事后 registration 为空（`real_scoped_runner_api: true`）。基础镜像从本机缓存取得，未访问 codeberg。证据 nans `/srv/anas-release-test-nans-1113/archives/20261206-llng-release/evidence-1206b.tgz`
+     `fj/result/`，SHA-256 `7d813eaede2f8ebebf843fdcf0bbe67f8446495342ce32e319794e5bea55661f`。空队列响应体形式仍未单独记录。
 - **端口同步疑点已排除**（2026-10-30 评审登记，复核于 2026-11-11）：评审担心
   `incus.ports.sync` 按 `ActionCoalesce` 把新激活并入已读旧部署的运行中作业。当前
   `internal/hostaction/registry.go` 中 `incus.ports.sync` 与 `incus.traefik.sync` 都是
@@ -1376,3 +1381,21 @@ r4内核/虚拟机日志的有限分类未见OOM、进程被杀、I/O、EXT4、�
 本轮最终检查：需求覆盖31文档/1003条、测试目录18主题/204活动用例、需求/计划索引、151文档状态均通过；VitePress完整构建16.46秒。七份公开检查日志持久包`reports/anas-runner-release-completion-checks-20261102.tgz`，2,970bytes、SHA256 `e89d3661211ba7924aeda876d964e52eb79e1f16c4a110fab9f56602f1d17ccd`。之后仅同步私有计划索引状态和落地快照，并重新生成/验证两种索引；未改变生产代码或已签收制品。
 
 归档后独立读回通过：整包SHA/长度、146个成员、每文件摘要、按摘要去重的公开输入及全部source_refs逐项核对，无解包写入；`reports/checkpoint-independent-readback.json`保留结果。当前交付可以进入下一次正式发布操作；本轮不提交Git、不上传OCI或公开Release。
+
+### 18. 应用发起退出（LOGOUT-R-021，2026-12-06，实现完成、实机待验）
+
+验收条件属于 `module-iam-bidirectional-logout` 要求 `LOGOUT-R-021`，结论由该配套计划结算；本节只记录
+Forgejo 侧实现基线，不重开本计划已通过的首发范围。
+
+- 上游复核：固定 `forgejo-src-17.0.1.tar.gz`（SHA-256 `d6b32ac7…f2fd4d`）检索无 `end_session`/`post_logout`，
+  `SignOut` 只销毁本地 session，无可替代配置；因此沿用既有唯一源码补丁，改名为 `0001-oidc-logout.patch`
+  （536 行，其中两份 ANAS 新文件 440 行，上游文件改动 `auth.go` +9、`oauth.go` +10/−4、`web.go` +5）。
+- 行为：登录时另存 ID Token；`/user/logout` 先执行上游 `HandleSignOut`，再 303 到 discovery
+  `end_session_endpoint`（`id_token_hint`、`client_id`、`post_logout_redirect_uri`、一次性 `state` + 5 分钟 Cookie）；
+  `GET /user/oauth2/anas/logout-callback` 仅接受与 Cookie 一致的 `state`。取不到端点时仅本地退出。
+  Hook 登记 `POST_LOGOUT_REDIRECT_URIS`，Module revision 3。
+- 本地结果：`oidclogout` 与 Hook 单元通过；补丁对校验后的源码包 `patch --dry-run` 干净应用；补丁后树内
+  `go vet ./routers/web/auth/ ./modules/oidclogout/` 通过，`go test -tags 'sqlite sqlite_unlock_notify' ./routers/web/auth/`
+  全包通过（含新增 `TestAnasRPInitiatedLogout` 与既有 `TestAnasBackchannelLogout`）。未构建正式镜像。
+- 待执行：nans.lan 上 LLNG × Forgejo 真实浏览器 E2E（本地先失效、中央会话结束、一次性 state、原 Cookie 不能静默恢复、
+  另一浏览器会话保留、IAM 不可用时仍本地退出且无统一完成提示）。

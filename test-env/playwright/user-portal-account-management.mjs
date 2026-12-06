@@ -3,9 +3,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 const {chromium}=await import(process.env.PORTAL_PLAYWRIGHT_MODULE||'@playwright/test');
 const root=process.env.PORTAL_ACCOUNT_ROOT;
-if(!root||!/^\/home\/whl\/anas-portal-admin-[A-Za-z0-9-]+$/.test(root))throw new Error('owned same-host fixture required');
+// The finance run owns a same-host root; an LLNG release stack passes its private
+// browser result directory (/out) from the disposable test-host runner instead.
+if(!root||!/^(\/home\/whl\/anas-portal-admin-[A-Za-z0-9-]+|\/out)$/.test(root))throw new Error('owned same-host fixture required');
 const f=JSON.parse(fs.readFileSync(path.join(root,'private/browser.private.json'),'utf8'));
-if(!/^pua[0-9a-f]{8}$/.test(f.prefix)||new URL(f.origin).hostname!=='portal.finance.hlong.wang')throw new Error('owned finance fixture required');
+const llng=f.iam==='llng';
+if(!/^pua[0-9a-f]{8}$/.test(f.prefix)||(!llng&&new URL(f.origin).hostname!=='portal.finance.hlong.wang')||(llng&&root!=='/out'))throw new Error('owned finance fixture required');
+const portalHost=new URL(f.origin).hostname,iamHost=portalHost.replace(/^portal\./,'auth.'),siteDomain=portalHost.replace(/^portal\./,'');
 const report={baseline:f.baseline,checks:[],browser:'',test_tls_note:'Browser context trusts fixture transport; native Go and HTTPS probes independently validate CA and server name.',started_at:new Date().toISOString()};
 const secretValues=[...Object.values(f.passwords),f.new_password];
 function check(ids,name,pass,detail={}) {
@@ -13,12 +17,12 @@ function check(ids,name,pass,detail={}) {
   fs.writeFileSync(path.join(root,'evidence/account-browser-progress.json'),JSON.stringify(report));
   if(!pass)throw new Error(name);
 }
-const browser=await chromium.launch({executablePath:f.executable,headless:true,args:['--no-sandbox','--no-proxy-server','--host-resolver-rules=MAP *.finance.hlong.wang '+f.entry_ip+',EXCLUDE localhost']});
+const browser=await chromium.launch({executablePath:f.executable,headless:true,args:['--no-sandbox','--no-proxy-server','--host-resolver-rules=MAP *.'+siteDomain+' '+f.entry_ip+',EXCLUDE localhost']});
 report.browser=browser.version();
 const contexts=[];
 async function context(locale='en',viewport={width:1440,height:1000}) {
   const c=await browser.newContext({locale,viewport,ignoreHTTPSErrors:true});contexts.push(c);
-  await c.route('**/*',r=>['portal.finance.hlong.wang','auth.finance.hlong.wang'].includes(new URL(r.request().url()).hostname)?r.continue():r.abort());
+  await c.route('**/*',r=>[portalHost,iamHost].includes(new URL(r.request().url()).hostname)?r.continue():r.abort());
   return c;
 }
 async function api(p,url,body,extra={}) {
@@ -28,22 +32,30 @@ async function api(p,url,body,extra={}) {
     return {status:response.status,data:await response.json()};
   },{url,body,extra});
 }
-async function login(alias,c) {
-  const p=await c.newPage();await p.goto(f.origin,{waitUntil:'domcontentloaded',timeout:45000});
-  await p.getByRole('link',{name:'Sign in',exact:true}).press('Enter');
+// Casdoor and LLNG present different native sign-in forms; both receive the same account.
+async function iamSignIn(p,alias) {
+  if(llng){
+    const user=p.locator('input[name=user]').first();await user.fill(f.users[alias].username,{timeout:45000});
+    await p.locator('input[name=password]').first().fill(f.passwords[alias]);
+    await p.locator('form').filter({has:user}).locator('[type=submit]').first().click({noWaitAfter:true});return;
+  }
   await p.locator('.login-username-input input,input.login-username-input').fill(f.users[alias].username,{timeout:45000});
   await p.locator('input[type=password]').fill(f.passwords[alias]);
   await p.locator('button.login-button').click({noWaitAfter:true});
-  await p.waitForURL(u=>u.hostname==='portal.finance.hlong.wang'&&u.pathname==='/',{timeout:45000,waitUntil:'domcontentloaded'});
+}
+async function login(alias,c) {
+  const p=await c.newPage();await p.goto(f.origin,{waitUntil:'domcontentloaded',timeout:45000});
+  await p.getByRole('link',{name:'Sign in',exact:true}).press('Enter');
+  await iamSignIn(p,alias);
+  await p.waitForURL(u=>u.hostname===portalHost&&u.pathname==='/',{timeout:45000,waitUntil:'domcontentloaded'});
   await p.locator('body[data-page=home]').waitFor({state:'attached'});return p;
 }
 async function reauth(p,alias) {
   await p.evaluate(async()=>{const b=await fetch('/api/bootstrap').then(r=>r.json());const form=document.createElement('form');form.method='post';form.action='/api/reauth';const input=document.createElement('input');input.name='csrf';input.value=b.csrf;form.append(input);document.body.append(form);form.submit();});
-  await p.waitForURL(u=>u.hostname==='auth.finance.hlong.wang',{timeout:45000});
+  await p.waitForURL(u=>u.hostname===iamHost,{timeout:45000});
   await p.locator('input[type=password]').waitFor({state:'visible',timeout:45000});
-  await p.locator('.login-username-input input,input.login-username-input').fill(f.users[alias].username);
-  await p.locator('input[type=password]').fill(f.passwords[alias]);await p.locator('button.login-button').click({noWaitAfter:true});
-  await p.waitForURL(u=>u.hostname==='portal.finance.hlong.wang'&&u.pathname==='/',{timeout:45000,waitUntil:'domcontentloaded'});
+  await iamSignIn(p,alias);
+  await p.waitForURL(u=>u.hostname===portalHost&&u.pathname==='/',{timeout:45000,waitUntil:'domcontentloaded'});
   check(['UX-026',59],'OIDC re-sign-in still establishes recent authentication '+alias,(await api(p,'/api/me')).data.recent_authentication);
 }
 async function domain(p,op,password=f.passwords.domain) {
@@ -61,7 +73,7 @@ async function confirmedRole(p,operation,password) {
 }
 async function saved(p,operation) {
   const r=await api(p,'/api/administration/execute',operation);
-  check([48,59],'ordinary typed action '+operation.action,r.status===200&&r.data.directory==='saved');return r;
+  check([48,59],'ordinary typed action '+operation.action,r.status===200&&r.data.directory==='saved',{status:r.status,error:r.data&&r.data.error,directory:r.data&&r.data.directory});return r;
 }
 try {
   const anonymous=await (await context()).newPage();await anonymous.goto(f.origin,{waitUntil:'domcontentloaded'});
@@ -77,7 +89,8 @@ try {
     check([42],'login has no horizontal overflow '+locale+' '+width,!horizontal);
     await anonymous.screenshot({path:path.join(root,'evidence/login-'+locale+'-'+width+'.png'),fullPage:true});
   }
-  await anonymous.goto(f.origin+'?lang=fr',{waitUntil:'domcontentloaded'});
+  // French is a supported portal language now; Russian is not and must resolve to English.
+  await anonymous.goto(f.origin+'?lang=ru',{waitUntil:'domcontentloaded'});
   await anonymous.waitForFunction(()=>document.documentElement.lang==='en');check([42],'unsupported language resolves to English',await anonymous.locator('html').getAttribute('lang')==='en');
   const normalContext=await context(),normal=await login('normal',normalContext);
   let me=(await api(normal,'/api/me')).data;
@@ -105,9 +118,9 @@ try {
   check([44,45],'saved profile immediately refreshes the visible account summary',await normal.locator('.person-details').getByText('门户测试用户',{exact:true}).isVisible());
   let current=(await api(normal,'/api/me')).data;
   check([44,45],'profile form persists names and stable identity',current.person.given_name==='测试'&&current.person.surname==='用户'&&current.person.display_name==='门户测试用户'&&current.person.anchor===me.person.anchor&&current.person.username===me.person.username&&current.person.email===me.person.email);
-  // The mailbox notice lives in the Email section of My account.
-  await normal.getByRole('link',{name:'Email',exact:true}).click();await normal.locator('body[data-page=account-mail]').waitFor({state:'attached'});
-  check([47],'email is read-only without a mail backend',!await normal.locator('input[name=email],input[name=mail]').count()&&await normal.getByText('Your primary address is generated by the system.',{exact:false}).isVisible());
+  // Address management moved to the Mail module, so My account has no Email page; the
+  // profile lists the system-managed primary address as read-only text.
+  check([47],'email is read-only without a mail backend',!await normal.locator('input[name=email],input[name=mail]').count()&&(!current.person.email||await normal.locator('.person-details').getByText(current.person.email,{exact:false}).first().isVisible()));
   let result=await api(normal,'/api/me/profile',{action:'profile.update',target:current.person.anchor,profile_version:current.profile_version,profile:{given_name:'Profile',surname:'Version',display_name:'Profile Version'}});
   check([45,46],'profile update accepts a current version',result.status===200&&result.data.directory==='saved');
   result=await api(normal,'/api/me/profile',{profile_version:current.profile_version,profile:{given_name:'Stale',surname:'Version',display_name:'Stale Version'}});
@@ -125,7 +138,8 @@ try {
   check([48,62],'administrator sees six tagged people in configured personnel OU',personnel.count===6&&personnel.users.some(p=>p.anchor===f.users.target.anchor)&&personnel.users.every(p=>!p.domain_risk)&&!personnel.users.some(p=>p.anchor===f.users.outside.anchor));
   check([62],'outside personnel stable references are rejected',(await api(manager,'/api/users/'+f.users.outside.anchor)).status===403&&(await api(manager,'/api/groups?target='+f.users.outside.anchor)).status===403);
   check([62],'service accounts are excluded',(await api(manager,'/api/users?q=svc_portal_')).data.count===0);
-  check([63],'ordinary user cannot create a person',(await api(normal,'/api/users',{username:f.prefix+'denied',profile:{given_name:'No',surname:'Role',display_name:'No Role'},force_change:true})).status===403);
+  const denied=await api(normal,'/api/users',{username:f.prefix+'denied',profile:{given_name:'No',surname:'Role',display_name:'No Role'},force_change:true});
+  check([63],'ordinary user cannot create a person',denied.status===403,{status:denied.status,error:denied.data&&denied.data.error});
   check([63],'only configured administrators receive create action',me.actions.includes('user.create'));
   for(const field of ['mail','dn','groups','userAccountControl'])check([64,65],'creation rejects client-controlled '+field,(await api(manager,'/api/users',{username:f.prefix+'invalid',profile:{display_name:'Invalid'},force_change:true,[field]:field==='groups'?[]:'forbidden'})).status===400);
   check([73],'creation rejects removed reason field',(await api(manager,'/api/users',{username:f.prefix+'removed',profile:{display_name:'Removed'},reason:'removed field'})).status===400);
@@ -216,7 +230,7 @@ try {
   result=await api(manager,'/api/administration/execute',op('groups.member.add',f.users.normal.anchor,{group:editable.group.reference,expected_direct:false}));check([30],'stale membership cannot overwrite',result.status===409&&result.data.error==='conflict');
   await saved(manager,op('groups.member.remove',f.users.normal.anchor,{group:editable.group.reference,expected_direct:true}));
   report.stage='wait-for-real-recent-authentication-expiry';
-  const expiringOperation=op('groups.member.add',f.users.normal.anchor,{group:extra.group.reference,expected_direct:false}),expiringProof=(await api(domainPage,'/api/administration/prepare',expiringOperation)).data.proof;
+  const expiringOperation=op('groups.member.add',f.users.normal.anchor,{group:extra.group.reference,expected_direct:false}),expiringProof=(await api(domainPage,'/api/administration/prepare',expiringOperation)).data.proof;const expiringPreparedAt=Date.now();
   let expired=false;
   for(let i=0;i<70;i++) {
     const authentication=await api(manager,'/api/me');
@@ -241,7 +255,7 @@ try {
   manager.on('request',countUnlock);
   await zone.getByRole('button',{name:'Unlock account',exact:true}).click();await manager.getByRole('dialog').getByRole('button',{name:'Confirm operation',exact:true}).click();
   const reauthDialog=manager.getByRole('dialog',{name:'Confirm your identity'});await reauthDialog.waitFor();
-  check(['UX-028'],'expired recent authentication opens the in-page password dialog for the signed-in person',(await reauthDialog.innerText()).includes(f.users.manager.username)&&!manager.url().includes('auth.finance'));
+  check(['UX-028'],'expired recent authentication opens the in-page password dialog for the signed-in person',(await reauthDialog.innerText()).includes(f.users.manager.username)&&new URL(manager.url()).hostname!==iamHost);
   await reauthDialog.getByRole('button',{name:'Cancel',exact:true}).click();
   check(['UX-028'],'cancelling the password dialog does not retry the operation',!await manager.getByRole('dialog').count()&&unlockWrites.length===1);
   await zone.getByRole('button',{name:'Unlock account',exact:true}).click();await manager.getByRole('dialog').getByRole('button',{name:'Confirm operation',exact:true}).click();await reauthDialog.waitFor();
@@ -254,9 +268,12 @@ try {
   manager.off('request',countUnlock);
   const reauthAudit=(await api(manager,'/api/audit')).data.records.filter(r=>r.action==='session.reauth');
   check(['UX-027'],'password re-authentication audits success and failure without passwords',reauthAudit.some(r=>r.directory==='saved')&&reauthAudit.some(r=>r.directory==='denied')&&secretValues.every(secret=>!JSON.stringify(reauthAudit).includes(secret)));
+  // The proof lives 120 s; a short recent-authentication window can reach this point sooner.
+  await new Promise(resolve=>setTimeout(resolve,Math.max(0,125000-(Date.now()-expiringPreparedAt))));
   await reauth(domainPage,'domain');
+  await reauth(manager,'manager');
   result=await api(domainPage,'/api/administration/execute',{...expiringOperation,proof:expiringProof,actor_password:f.passwords.domain});
-  check([56],'expired confirmation rejected after fresh OIDC',result.status===403&&result.data.error==='confirmation_required');
+  check([56],'expired confirmation rejected after fresh OIDC',result.status===403&&result.data.error==='confirmation_required',{status:result.status,error:result.data&&result.data.error});
   report.stage='native-domain-operations';
   // A domain credential from the manager is valid for that other user, not for
   // the signed-in domain operator. Both accounts use distinct random passwords.
@@ -351,15 +368,16 @@ try {
   // This account suite deliberately allows only portal/IAM traffic. Other
   // application frames may be unconfirmed; their complete logout and isolation
   // have their own PORTAL-T-010 suite. Require the actual confirmed IAM result.
-  const iamHost=new URL(f.origin.replace('://portal.','://auth.')).host;
-  await normal.getByText(iamHost+': Signed out',{exact:true}).waitFor({timeout:120000});
+  // AUTHUX-R-003 replaced the retired PORTAL-R-076 result page: sign-out returns to the
+  // anonymous homepage and lists per-service results in a temporary feedback card.
+  await normal.locator('#logout-feedback').waitFor({timeout:120000});
+  const iamRow=normal.locator('.logout-results li').filter({hasText:'Single sign-on'});
+  await iamRow.locator('[data-status=signed_out]').waitFor({state:'attached',timeout:120000});
   report.logout_results=await normal.locator('.logout-results li').allTextContents();
-  check([76],'sign-out provides a homepage link',await normal.getByRole('link',{name:'Return to homepage',exact:true}).getAttribute('href')==='/');
-  await normal.getByRole('link',{name:'Return to homepage',exact:true}).click();await normal.getByRole('link',{name:'Sign in',exact:true}).waitFor();
-  check([76],'homepage button returns to the anonymous homepage',new URL(normal.url()).pathname==='/'&&(await api(normal,'/api/me')).status===401);
+  await normal.getByRole('link',{name:'Sign in',exact:true}).waitFor();
   check([41],'portal and IAM logout succeed through the page',(await api(normal,'/api/me')).status===401);
   await normal.goto(f.origin+'/login',{waitUntil:'domcontentloaded',timeout:120000});await normal.locator('input[type=password]').waitFor({state:'visible',timeout:45000});
-  check([41],'the same IAM browser cookie no longer signs in silently',new URL(normal.url()).hostname==='auth.finance.hlong.wang');
+  check([41],'the same IAM browser cookie no longer signs in silently',new URL(normal.url()).hostname===iamHost);
   report.status='passed';
 } catch(error) {
   report.status='failed';report.error=secretValues.reduce((text,secret)=>secret?text.replaceAll(secret,'[secret]'):text,error.message);throw new Error('account browser acceptance failed');

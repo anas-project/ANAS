@@ -132,3 +132,16 @@ func TestOwnershipPartialOutcomeAndAudit(t *testing.T) {
 		t.Fatal("partial audit lost")
 	}
 }
+
+func TestModificationResultSeparatesWrongOldPassword(t *testing.T) {
+	req := ldap.NewModifyRequest("<GUID=x>", nil)
+	req.Delete("unicodePwd", []string{"old"})
+	wrong := &ldap.Error{ResultCode: ldap.LDAPResultConstraintViolation, Err: errors.New("00000056: Constraint violation - check_password_restrictions: The old password specified doesn't match!")}
+	policy := &ldap.Error{ResultCode: ldap.LDAPResultConstraintViolation, Err: errors.New("0000052D: Constraint violation - check_password_restrictions: the password is too short. It should be equal or longer than 8 characters!")}
+	if got := modificationResult(wrong, req); got != "credentials_rejected" {
+		t.Fatalf("wrong old password: %s", got)
+	}
+	if got := modificationResult(policy, req); got != "password_policy_rejected" {
+		t.Fatalf("policy: %s", got)
+	}
+}

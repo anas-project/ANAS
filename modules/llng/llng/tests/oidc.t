@@ -193,4 +193,31 @@ for my $wrong ('state', 'session', 'subject') {
     @registered = ();
     is($plugin->checkAuthorization($req, {client_id => 'mesh'}), PE_ERROR, 'requested CAEP application still requires admission');
 }
+# AUTHUX-R-002: only the bare entry without its own target lands on the portal home.
+{ package TestHomeRequest;
+  sub urldc { $_[0]->{urldc} = $_[1] if @_ > 1; $_[0]->{urldc} }
+  sub param { $_[0]->{params}->{$_[1]} }
+  sub path_info { $_[0]->{path} }
+  sub wantJSON { $_[0]->{json} }
+}
+{
+    # conf is a weak reference: keep both configurations alive for the whole block.
+    my ($homeConf, $offConf) = ({customPluginsParams => {anasPortalHome => 'https://portal.example/'}}, {customPluginsParams => {}});
+    my $home = Lemonldap::NG::Portal::Plugins::AnasOIDC->new(conf => $homeConf);
+    my $bare = bless {path => '/', params => {}}, 'TestHomeRequest';
+    is($home->portalHome($bare), PE_OK, 'portal home keeps native processing');
+    is($bare->{urldc}, 'https://portal.example/', 'bare entry targets the configured portal home');
+    for my $own ({path => '/', params => {url => 'aHR0cHM6Ly9hcHAuZXhhbXBsZS8='}}, {path => '/', params => {logout => 1}},
+                 {path => '/', params => {}, urldc => 'https://app.example/'}, {path => '/oauth2/authorize', params => {}},
+                 {path => '/', params => {}, json => 1}) {
+        my $r = bless {%$own}, 'TestHomeRequest';
+        $home->portalHome($r);
+        is($r->{urldc}, $own->{urldc}, 'a request with its own target or route is unchanged');
+    }
+    my $off = Lemonldap::NG::Portal::Plugins::AnasOIDC->new(conf => $offConf);
+    my $plain = bless {path => '/', params => {}}, 'TestHomeRequest';
+    $off->portalHome($plain);
+    is($plain->{urldc}, undef, 'without a portal registration the native menu stays');
+}
+
 done_testing();

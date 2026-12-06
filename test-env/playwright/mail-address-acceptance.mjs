@@ -18,7 +18,7 @@ async function privateJSON(file){
 }
 const fixture=await privateJSON(fixtureFile);
 assert.equal(fixture.schema,'anas.mail-address-browser-fixture/v1');
-assert.ok(['casdoor','llng'].includes(fixture.provider));
+assert.equal(fixture.provider,'llng');
 assert.deepEqual(Object.keys(fixture.subjects).sort(),['admin','owner','peer']);
 for(const key of ['additional','alias','race'])assert.match(fixture.addresses[key],/^r091[-a-z0-9_]+@nan\.hlong\.wang$/);
 assert.equal(new Set(Object.values(fixture.addresses)).size,Object.values(fixture.addresses).length);

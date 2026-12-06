@@ -6,11 +6,11 @@
 ## 结论
 
 <!-- generated:configuration-summary:start -->
-- 内置 Module：`29`
-- 已声明参数：共 `266` 个（全局 `18` 个、Module 所有 `248` 个；结构化 Module 参数 `244` 个、裸 `env.*` 参数 `4` 个）
+- 内置 Module：`27`
+- 已声明参数：共 `261` 个（全局 `18` 个、Module 所有 `243` 个；结构化 Module 参数 `239` 个、裸 `env.*` 参数 `4` 个）
 - 解析阶段：`input_required` `14` 个、`must_resolve` `48` 个、未知类型 `0` 个
-- 类型分布：`bool` `29`、`enum` `35`、`int` `47`、`string` `155`
-- 默认值来源分布：`generated` `12`、`host` `8`、`inherited` `11`、`none` `22`、`runtime` `5`、`static` `208`
+- 类型分布：`bool` `29`、`enum` `34`、`int` `46`、`string` `152`
+- 默认值来源分布：`generated` `12`、`host` `8`、`inherited` `11`、`none` `22`、`runtime` `5`、`static` `203`
 <!-- generated:configuration-summary:end -->
 - `modules`、`administration`、`identity`、`dynamic_dns`、`rollback` 的控制字段
   和 `secrets` 也有结构化 schema，但它们不是“参数到环境变量”的映射，因此不计入
@@ -203,7 +203,7 @@ JSON 清单中的 `type` 取 `string`、`bool`、`int` 或 `enum`；`enum` 同�
 但 `anas plan` 会拒绝并指出缺少 `dynamic_dns.dns_provider`。
 
 <!-- generated:configuration-constraints:start -->
-当前显式可移植约束：`60` 项。
+当前显式可移植约束：`59` 项。
 
 | 参数路径 | 可移植约束 |
 | --- | --- |
@@ -217,7 +217,6 @@ JSON 清单中的 `type` 取 `string`、`bool`、`int` 或 `enum`；`enum` 同�
 | `ai_agent.repository_allowlist` | <code>pattern=&#34;^(?:[A-Za-z0-9._-]{1,64}/[A-Za-z0-9._-]{1,100}(?:,[A-Za-z0-9._-]{1,64}/[A-Za-z0-9._-]{1,100})*)?$&#34;</code> |
 | `bookkeeping.domain_prefix` | <code>min_length=1; max_length=63; pattern=&#34;^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$&#34;</code> |
 | `bookkeeping.max_original_bytes` | <code>minimum=1; maximum=1073740800</code> |
-| `casdoor.ldap_auto_sync_minutes` | <code>minimum=1</code> |
 | `eturnal.port` | <code>minimum=1; maximum=65535</code> |
 | `forgejo.actions_runner_image` | <code>format=&#34;json_object&#34;</code> |
 | `forgejo.domain_prefix` | <code>min_length=1; max_length=63; pattern=&#34;^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$&#34;</code> |
@@ -274,9 +273,7 @@ JSON 清单中的 `type` 取 `string`、`bool`、`int` 或 `enum`；`enum` 同�
 | --- | ---: | --- |
 | `global` | 18 | `global.base_domain`<br>`global.chinese_build_speedup`<br>`global.chinese_speedup`<br>`global.container_prefix`<br>`global.default_language`<br>`global.default_locale`<br>`global.dns_server`<br>`global.email`<br>`global.host_ip`<br>`global.host_lan_arp_check`<br>`global.host_lan_bridge_ip`<br>`global.host_lan_ip`<br>`global.ipv4`<br>`global.ipv6`<br>`global.network_prefix`<br>`global.temp_path`<br>`global.timezone`<br>`global.virtual_domain` |
 | `ai_agent` | 13 | `ai_agent.agent_runtime_images`<br>`ai_agent.agent_runtimes`<br>`ai_agent.daily_budget_usd`<br>`ai_agent.db_name`<br>`ai_agent.db_type`<br>`ai_agent.domain_prefix`<br>`ai_agent.egress_allowlist`<br>`ai_agent.enabled`<br>`ai_agent.execution_isolation`<br>`ai_agent.job_wallclock_minutes`<br>`ai_agent.language`<br>`ai_agent.reconcile_interval_seconds`<br>`ai_agent.repository_allowlist` |
-| `authelia` | 1 | `authelia.domain_prefix` |
 | `bookkeeping` | 5 | `bookkeeping.db_type`<br>`bookkeeping.domain_prefix`<br>`bookkeeping.iam_protocol`<br>`bookkeeping.mail_interface`<br>`bookkeeping.max_original_bytes` |
-| `casdoor` | 4 | `casdoor.db_name`<br>`casdoor.db_type`<br>`casdoor.domain_prefix`<br>`casdoor.ldap_auto_sync_minutes` |
 | `collabora` | 5 | `collabora.admin_password`<br>`collabora.admin_username`<br>`collabora.auto_save`<br>`collabora.domain_prefix`<br>`collabora.log_level` |
 | `ddns_go` | 10 | `ddns_go.dns_provider`<br>`ddns_go.domain_prefix`<br>`ddns_go.interval`<br>`ddns_go.ipv4_gettype`<br>`ddns_go.ipv4_interface`<br>`ddns_go.ipv4_urls`<br>`ddns_go.ipv6_gettype`<br>`ddns_go.ipv6_interface`<br>`ddns_go.ipv6_urls`<br>`ddns_go.web_enabled` |
 | `ddns_updater` | 10 | `ddns_updater.dns_provider`<br>`ddns_updater.domain_prefix`<br>`ddns_updater.forward_auth_interface`<br>`ddns_updater.publicip_dns_providers`<br>`ddns_updater.publicip_fetchers`<br>`ddns_updater.publicip_ipv4_providers`<br>`ddns_updater.publicip_ipv6_providers`<br>`ddns_updater.publicip_providers`<br>`ddns_updater.ttl`<br>`ddns_updater.zone_identifier` |
@@ -332,12 +329,12 @@ Nextcloud 管理员密码不属于配置参数，必须通过托管 `break_glass
 <!-- generated:configuration-effects:start -->
 | Module 参数 effect | 参数数 | 修改结果 |
 | --- | ---: | --- |
-| `container_recreate` | 174 | 重新渲染，并重建受影响容器或 Compose project |
+| `container_recreate` | 171 | 重新渲染，并重建受影响容器或 Compose project |
 | `credential_rotate` | 11 | 通过凭据轮换事务同步应用状态与 Secret Store |
-| `data_migrate` | 22 | 激活前迁移持久数据、数据库或成员身份 |
+| `data_migrate` | 21 | 激活前迁移持久数据、数据库或成员身份 |
 | `hot_reload` | 16 | 通过声明的管理命令应用；当前执行器可能保守地重建容器 |
 | `immutable` | 4 | 使用替换或专用迁移流程 |
-| `reconcile` | 21 | 通过 Module 生命周期调和应用、API 或文件状态 |
+| `reconcile` | 20 | 通过 Module 生命周期调和应用、API 或文件状态 |
 <!-- generated:configuration-effects:end -->
 
 ### 当前版本的实际执行边界
@@ -379,7 +376,7 @@ deployment 记录，但不会选择容器执行 `down/up`；若 activation 失�
 | `nextcloud.language`, `nextcloud.locale` | 可以 | `occ` 写入的实际系统配置可立即读回，容器 ID 不变 |
 | `samba_fs.share_access_mode`, `samba_fs.share_guest_read_only` | 可以，但需新 handler | `smbcontrol all reload-config` 使运行中 `smbd` 发布新配置，ACL 同时在线修改；现有 `fix_perm.sh` 还不能接收新 deployment 的显式输入 |
 | `nextcloud.memories_enabled` | 有条件可以 | Nextcloud 支持在线 app enable/disable；启用时还可能下载固定版本、修改数据库并启动 places 初始化，必须实现事务、进度与 verify，不能只执行一个 `occ app:enable` |
-| `casdoor.domain_prefix`, `llng.domain_prefix`, `nextcloud.domain_prefix` | 不可以 | 完整效果包含 Traefik Docker label；Docker 24.0.7 的 `docker update` 不支持修改容器 label，必须至少重建带路由的容器，并同步 IAM client/metadata |
+| `llng.domain_prefix`, `nextcloud.domain_prefix` | 不可以 | 完整效果包含 Traefik Docker label；Docker 24.0.7 的 `docker update` 不支持修改容器 label，必须至少重建带路由的容器，并同步 IAM client/metadata |
 | `lego.dns_provider` | 不可以 | 可以为一次 `docker exec` 临时传入新 provider，但 PID 1 的 cron 环境仍保留旧值，后续续期会退回旧 provider |
 | `global.virtual_domain` | 不可以 | Lego 长期进程仍持有旧模式，而且证书替换后各 TLS 消费者还需各自 reload/recreate；不能靠一次证书脚本完成全局效果 |
 
@@ -400,7 +397,6 @@ Collabora、Nextcloud 和数据库镜像的保留设置都在 Hook、容器脚�
 | `global` | `host_lan_ip`, `host_lan_bridge_ip`, `host_lan_arp_check` | 固定 host-LAN 容器与宿主桥地址，并控制地址占用探测；三项均为可选，未关闭探测时默认执行 ARP 检查 |
 | `global` | `timezone`, `default_language`, `default_locale` | 生成最终 `TZ`/BCP 47 默认值；只下发给声明支持的应用 |
 | `global` | `chinese_speedup`, `chinese_build_speedup` | 分别切换运行时镜像/下载源和构建期镜像/包源；后者要求重建镜像 |
-| `casdoor` | `db_name`, `db_type`, `domain_prefix`, `ldap_auto_sync_minutes` | 选择 PostgreSQL Resource，生成 IAM URL、OIDC/SAML Application、LDAPS 导入配置和同步周期 |
 | `collabora` | `admin_username`, `admin_password`, `auto_save`, `domain_prefix`, `log_level` | 显式映射到上游 `username`/`password`，并生成 `extra_params`、server name 和 Traefik route |
 | `ddns_go` | `dns_provider`, `domain_prefix`, `interval`, `ipv4_gettype`, `ipv4_interface`, `ipv4_urls`, `ipv6_gettype`, `ipv6_interface`, `ipv6_urls`, `web_enabled` | 生成 ddns-go desired-state 文件、轮询参数、地址发现方式、本地登录和 host-network 路由 |
 | `ddns_updater` | `dns_provider`, `domain_prefix`, `forward_auth_interface`, `publicip_fetchers`, `publicip_providers`, `publicip_ipv4_providers`, `publicip_ipv6_providers`, `publicip_dns_providers`, `ttl`, `zone_identifier` | 生成 updater JSON、公共地址探测器、DNS provider/Cloudflare zone 配置和受 IAM gate 保护的路由 |
@@ -562,4 +558,4 @@ Module 部署产物中至少出现一次。`test-lifecycle.sh` 在真实 Docker 
 
 ### 应用图标主题
 
-`application_catalog.icon_theme` 缺省为 `original`，`soft` 选择内置简约主题；`custom` 必须同时填写 `theme_file`，指向workspace配置目录内的数据主题JSON包。原生计划摘要包含主题内容，apply把PNG冻结到门户与Casdoor共享目录。个人选择只影响门户，不修改全站默认。详见[主题指南](/guide/application-themes)。
+`application_catalog.icon_theme` 缺省为 `original`，`soft` 选择内置简约主题；`custom` 必须同时填写 `theme_file`，指向workspace配置目录内的数据主题JSON包。原生计划摘要包含主题内容，apply把PNG冻结到门户与 IAM 登录门户共享目录。个人选择只影响门户，不修改全站默认。详见[主题指南](/guide/application-themes)。

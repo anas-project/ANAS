@@ -21,7 +21,8 @@ server.minimum_version = ssl.TLSVersion.TLSv1_2
 server.load_cert_chain(lp.get('tls certfile'), lp.get('tls keyfile'))
 upstream = ssl.create_default_context(cafile='/certs/anas-trust-bundle.crt')
 upstream.minimum_version = ssl.TLSVersion.TLSv1_2
-server_name = os.environ['SAMBA_DC_DC_DOMAIN']
+# Verify Samba under the name the portal itself uses for LDAPS.
+server_name = os.environ.get('PORTAL_PROXY_SERVER_NAME') or os.environ['SAMBA_DC_DC_DOMAIN']
 marker = Path('/tmp/anas-portal-drop-next-reply')
 evidence = Path('/tmp/anas-portal-proxy-result.json')
 lock = threading.Lock()

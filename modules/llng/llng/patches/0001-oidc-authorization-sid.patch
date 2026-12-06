@@ -4,19 +4,28 @@ See modules/llng/docs/technical.md and docs/architecture/iam-logout-revocation.m
 
 --- a/Lemonldap/NG/Portal/Issuer/OpenIDConnect.pm
 +++ b/Lemonldap/NG/Portal/Issuer/OpenIDConnect.pm
-@@ -1405,8 +1405,10 @@
+@@ -1405,13 +1405,14 @@
              return 0;
          }
  
 -        my $sid = $payload->{sid};
 -        if ( $self->getSidFromSession( $rp, $req->{sessionInfo} ) ne $sid ) {
+-            $self->userLogger->info(
+-                    "ID Token hint `sid` does not match user session,"
+-                  . " forcing confirmation" );
+-            return 0;
+-        }
++        # ANAS: sids are per authorization, and the hint may come from a parent
++        # session this user replaced (IAM cookie lost, then signed in again).
++        # Logout ends only this browser's session, so a matching sub is enough.
 +        my $sid = $payload->{sid} // '';
 +        my $client_id = $self->rpOptions->{$rp}->{oidcRPMetaDataOptionsClientID};
-+        unless ( grep { $_ eq $sid } $self->getSidFromSession( $rp, $req->{sessionInfo} ),
-+            @{ $self->_anasSids( $req->{sessionInfo} )->{$client_id} // [] } ) {
-             $self->userLogger->info(
-                     "ID Token hint `sid` does not match user session,"
-                   . " forcing confirmation" );
++        $self->userLogger->info("ID Token hint `sid` is not in the current session")
++          unless grep { $_ eq $sid } $self->getSidFromSession( $rp, $req->{sessionInfo} ),
++          @{ $self->_anasSids( $req->{sessionInfo} )->{$client_id} // [] };
+         $self->logger->debug("Bypass logout confirm for RP $rp");
+         return 1;
+ 
 @@ -1668,6 +1670,12 @@
          return $self->sendOIDCError( $req, 'invalid_grant', 400 );
      }

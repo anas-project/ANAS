@@ -11,7 +11,7 @@ const { chromium } = await import(pathToFileURL(harness + '/playwright-core/inde
 const input = JSON.parse(await fs.readFile(fixture + '/browser-input.json', 'utf8'));
 assert.equal(input.origin, 'https://git.fj-iam.test:19000');
 assert.equal(input.issuer, 'https://auth.fj-iam.test:19000');
-assert.ok(['casdoor', 'llng'].includes(input.provider));
+assert.equal(input.provider, 'llng');
 assert.match(input.username, /^fj(?:user|admin|deny)[a-f0-9]{8}$/);
 assert.ok(typeof input.password === 'string' && input.password.length >= 20);
 assert.ok(['allowed', 'denied', 'unavailable'].includes(input.expect));
@@ -80,8 +80,7 @@ try {
       await user.fill(input.username);
       await page.locator('input[type=password]').first().fill(input.password);
       const form = user.locator('xpath=ancestor::form[1]');
-      const submit = input.provider === 'casdoor' ? page.locator('button.login-button').first()
-        : form.locator('button[type=submit],input[type=submit]').first();
+      const submit = form.locator('button[type=submit],input[type=submit]').first();
       await submit.click({ noWaitAfter: true });
       try {
         await page.waitForURL(url => url.origin === input.origin, { timeout: 45_000, waitUntil: 'domcontentloaded' });
@@ -97,9 +96,7 @@ try {
           body.replaceAll(input.password, '[redacted]'), { mode: 0o600 });
         rejected = /denied|not.?authori[sz]ed|not.*permission|not.*allowed|拒绝|不允许|无权|权限/i
           .test(body)
-          || new URL(page.url()).searchParams.get('error') === 'access_denied'
-          || (input.provider === 'casdoor' && result.issuer_login_responses.some(reply =>
-            reply.http_status === 200 && reply.status === 'error' && reply.message === 'Unauthorized operation'));
+          || new URL(page.url()).searchParams.get('error') === 'access_denied';
       }
     }
   } catch (error) {

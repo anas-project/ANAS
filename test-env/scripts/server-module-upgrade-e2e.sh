@@ -23,6 +23,12 @@ suite=${ANAS_UPGRADE_SUITE:-}
 from_identity=${ANAS_UPGRADE_FROM:-}
 to_identity=${ANAS_UPGRADE_TO:-}
 current_build_ghcr_registry=${ANAS_UPGRADE_CURRENT_BUILD_GHCR_REGISTRY:-}
+# switch: the old deployment is reactivated by `anas rollback`, data untouched.
+# snapshot-restore: the target refuses rollback over its upgraded data
+# (PostgreSQL returns postgres_restore_required), so the round trip returns
+# through a cold snapshot of the seeded old workspace. Set only by a suite
+# runner wrapper registered in the upgrade catalog.
+rollback_mode=${ANAS_UPGRADE_ROLLBACK:-switch}
 report_writer=$(realpath "$(dirname -- "$0")/server-upgrade-write-report.sh")
 workspace_cleaner=$(realpath "$(dirname -- "$0")/server-upgrade-clean-workspace.sh")
 old_compat=$(realpath "$(dirname -- "$0")/server-upgrade-old-compat.sh")
@@ -50,6 +56,8 @@ esac
 [[ "$suite" =~ ^modules-[a-z0-9-]+$ ]] || fail "ANAS_UPGRADE_SUITE must name a modules-* catalog suite"
 [[ "$from_identity" =~ ^[A-Za-z0-9._/@+-]+$ ]] || fail "ANAS_UPGRADE_FROM must be a value-free source identity"
 [[ "$to_identity" =~ ^[A-Za-z0-9._/@+-]+$ ]] || fail "ANAS_UPGRADE_TO must be a value-free source identity"
+[[ "$rollback_mode" == switch || "$rollback_mode" == snapshot-restore ]] ||
+  fail "ANAS_UPGRADE_ROLLBACK must be switch or snapshot-restore"
 if [[ -n "$current_build_ghcr_registry" ]]; then
   [[ "$current_build_ghcr_registry" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[1-9][0-9]{0,4})?$ ]] ||
     fail "ANAS_UPGRADE_CURRENT_BUILD_GHCR_REGISTRY must be a registry host with an optional port"
@@ -195,55 +203,104 @@ seeded=true
 
 phase=retire-old-compat-before-upgrade
 "$old_compat" "$old_modules" "$workspace" cleanup | tee "$report_dir/old-compat-retire-before-upgrade.txt"
+old_snapshot=
+if [[ "$rollback_mode" == snapshot-restore ]]; then
+  # Cold, so the database files are not captured mid-write. The current CLI
+  # takes it because it is the one that will restore it.
+  phase=snapshot-old
+  "$old_anas" stop -w "$workspace" >"$report_dir/old-stop-before-snapshot.txt"
+  "$new_anas" snapshot create -w "$workspace" --label upgrade-e2e-old --json -y >"$report_dir/old-snapshot.json"
+  old_snapshot=$(sed -n 's/^[[:space:]]*"id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$report_dir/old-snapshot.json" | head -n 1)
+  [[ "$old_snapshot" =~ ^[A-Za-z0-9._-]+$ ]] || fail "cold snapshot of the old workspace has no valid id"
+  printf 'old_snapshot=%s\n' "$old_snapshot"
+fi
 
 phase=inspect-old-deployment
 "$new_anas" deployments inspect "$old_deployment" -w "$workspace" --json >"$report_dir/inspect-old-deployment.json"
-phase=new-build-targets
 # `apply --build` builds the entire selected dependency closure. That would
 # rebuild old, unassigned dependency artifacts from floating Dockerfile inputs
 # and destroy the suite boundary. Build only the catalog-owned targets, then
-# activate that sealed deployment without another build.
-if [[ -n "$current_build_ghcr_registry" ]]; then
-  printf 'current_build_registry_override=GHCR_REGISTRY scope=current-target-build registry=%s\n' \
-    "$current_build_ghcr_registry" | tee "$report_dir/current-build-registry.txt"
-  env "GHCR_REGISTRY=$current_build_ghcr_registry" \
-    "$new_anas" build "${target_modules[@]}" -w "$workspace" --module-root "$suite_modules" --update-lock --json >"$report_dir/new-build-targets.json"
-else
-  printf '%s\n' 'current_build_registry_override=none' >"$report_dir/current-build-registry.txt"
-  "$new_anas" build "${target_modules[@]}" -w "$workspace" --module-root "$suite_modules" --update-lock --json >"$report_dir/new-build-targets.json"
-fi
-new_deployment=$(sed -n 's/.*"deployment_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$report_dir/new-build-targets.json" | tail -n 1)
-[[ "$new_deployment" =~ ^[A-Za-z0-9._-]+$ && "$new_deployment" != "$old_deployment" ]] || fail "target build did not create a valid new deployment identity"
-phase=new-apply
-"$new_anas" apply --deployment "$new_deployment" -w "$workspace" --allow-risky --json >"$report_dir/new-apply.json"
-activated_deployment=$(sed -n 's/^active_deployment: //p' "$workspace/.anas/state/active.yml")
-[[ "$activated_deployment" == "$new_deployment" ]] || fail "upgrade did not activate the target-built deployment"
-[[ "$(sha256sum "$workspace/config.yml" | awk '{print $1}')" == "$config_digest" ]] || fail "upgrade changed managed config"
+# activate that sealed deployment without another build. $1 names the reports.
+build_and_activate_targets() {
+  local label=$1
+  phase=$label-build-targets
+  if [[ -n "$current_build_ghcr_registry" ]]; then
+    printf 'current_build_registry_override=GHCR_REGISTRY scope=current-target-build registry=%s\n' \
+      "$current_build_ghcr_registry" | tee "$report_dir/current-build-registry.txt"
+    env "GHCR_REGISTRY=$current_build_ghcr_registry" \
+      "$new_anas" build "${target_modules[@]}" -w "$workspace" --module-root "$suite_modules" --update-lock --json >"$report_dir/$label-build-targets.json"
+  else
+    printf '%s\n' 'current_build_registry_override=none' >"$report_dir/current-build-registry.txt"
+    "$new_anas" build "${target_modules[@]}" -w "$workspace" --module-root "$suite_modules" --update-lock --json >"$report_dir/$label-build-targets.json"
+  fi
+  new_deployment=$(sed -n 's/.*"deployment_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$report_dir/$label-build-targets.json" | tail -n 1)
+  [[ "$new_deployment" =~ ^[A-Za-z0-9._-]+$ && "$new_deployment" != "$old_deployment" ]] || fail "target build did not create a valid new deployment identity"
+  phase=$label-apply
+  "$new_anas" apply --deployment "$new_deployment" -w "$workspace" --allow-risky --json >"$report_dir/$label-apply.json"
+  activated_deployment=$(sed -n 's/^active_deployment: //p' "$workspace/.anas/state/active.yml")
+  [[ "$activated_deployment" == "$new_deployment" ]] || fail "upgrade did not activate the target-built deployment"
+  [[ "$(sha256sum "$workspace/config.yml" | awk '{print $1}')" == "$config_digest" ]] || fail "upgrade changed managed config"
+}
+build_and_activate_targets new
 config_preserved=true
 phase=verify-upgraded
 ANAS_UPGRADE_PHASE=upgraded ANAS_UPGRADE_WORKSPACE="$workspace" "$verify"
 upgraded=true
+
+if [[ "$rollback_mode" == snapshot-restore ]]; then
+  # Negative boundary (UPGRADE-R-018): the target refuses a direct rollback
+  # over its upgraded data, and the refusal must leave the deployment and data
+  # exactly as they were.
+  phase=rollback-direct-refused
+  if "$new_anas" rollback "$old_deployment" -w "$workspace" --allow-risky --json \
+      >"$report_dir/rollback-direct.json" 2>"$report_dir/rollback-direct.err"; then
+    fail "direct rollback over upgraded data was not refused"
+  fi
+  grep -q 'postgres_restore_required' "$report_dir/rollback-direct.json" "$report_dir/rollback-direct.err" ||
+    fail "direct rollback was refused for a reason other than postgres_restore_required"
+  [[ "$(sed -n 's/^active_deployment: //p' "$workspace/.anas/state/active.yml")" == "$new_deployment" ]] ||
+    fail "refused rollback changed the active deployment"
+  ANAS_UPGRADE_PHASE=rollback-refused ANAS_UPGRADE_WORKSPACE="$workspace" "$verify"
+  printf 'rollback_direct=refused code=postgres_restore_required\n'
+fi
 
 # Every current in-tree Module declares an explicit data_breaking boundary.
 # A round trip proves that a supposedly compatible revision really remains
 # readable by both artifacts and that the immutable old artifact stayed usable.
 phase=prepare-old-compat-before-rollback
 "$old_compat" "$old_modules" "$workspace" prepare-rollback | tee "$report_dir/old-compat-prepare-rollback.txt"
-phase=rollback
-"$new_anas" rollback "$old_deployment" -w "$workspace" --json >"$report_dir/rollback.json"
+if [[ "$rollback_mode" == snapshot-restore ]]; then
+  phase=rollback-restore
+  "$new_anas" snapshot restore "$old_snapshot" -w "$workspace" -y --json >"$report_dir/rollback.json"
+  [[ "$(sed -n 's/^active_deployment: //p' "$workspace/.anas/state/active.yml")" == "$old_deployment" ]] ||
+    fail "snapshot restore did not reactivate the old deployment"
+  [[ "$(sha256sum "$workspace/config.yml" | awk '{print $1}')" == "$config_digest" ]] || fail "snapshot restore changed managed config"
+  phase=rollback-start
+  "$new_anas" start -w "$workspace" >"$report_dir/rollback-start.txt"
+else
+  phase=rollback
+  "$new_anas" rollback "$old_deployment" -w "$workspace" --json >"$report_dir/rollback.json"
+fi
 phase=verify-rolled-back
 ANAS_UPGRADE_PHASE=rolled-back ANAS_UPGRADE_WORKSPACE="$workspace" "$verify"
 rolled_back=true
 phase=retire-old-compat-before-reapply
 "$old_compat" "$old_modules" "$workspace" cleanup | tee "$report_dir/old-compat-retire-before-reapply.txt"
-phase=reapply
-# A successful rollback changes the formerly active deployment from `active`
-# to `previous`. `apply --deployment` intentionally accepts only a sealed
-# `ready` deployment, so use the deployment switch operation to reactivate the
-# already-built current artifact. Although the CLI command is named rollback,
-# the explicit target is the newer deployment and this is the forward half of
-# the round trip.
-"$new_anas" rollback "$new_deployment" -w "$workspace" --allow-risky --json >"$report_dir/reapply.json"
+if [[ "$rollback_mode" == snapshot-restore ]]; then
+  # The restore also rewound the Secret Store, so the earlier current
+  # deployment no longer matches it and is refused (credential_store_mismatch).
+  # The forward half is the same upgrade again from the restored old state.
+  build_and_activate_targets reapply
+else
+  phase=reapply
+  # A successful rollback changes the formerly active deployment from `active`
+  # to `previous`. `apply --deployment` intentionally accepts only a sealed
+  # `ready` deployment, so use the deployment switch operation to reactivate the
+  # already-built current artifact. Although the CLI command is named rollback,
+  # the explicit target is the newer deployment and this is the forward half of
+  # the round trip.
+  "$new_anas" rollback "$new_deployment" -w "$workspace" --allow-risky --json >"$report_dir/reapply.json"
+fi
 phase=verify-reapplied
 ANAS_UPGRADE_PHASE=reapplied ANAS_UPGRADE_WORKSPACE="$workspace" "$verify"
 reapplied=true

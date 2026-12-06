@@ -103,6 +103,15 @@ done
 # on every container start and never becomes persistent configuration drift.
 /usr/local/bin/anas-llng-configure-password-guidance
 
+# PORTALUX-R-033: the login page's change-password entry (theme.js) opens the
+# portal's restricted recovery page; its address comes from configuration only.
+portal_home=/usr/share/lemonldap-ng/portal/htdocs/static/anas/portal.json
+if [ -n "${LLNG_PORTAL_HOME_URL:-}" ]; then
+  jq -n --arg home "$LLNG_PORTAL_HOME_URL" '{home: $home}' >"$portal_home"
+else
+  rm -f "$portal_home"
+fi
+
 ca="/certs/${ANAS_TLS_INTERNAL_CA_NAME:-anas-internal-ca.crt}"
 if [ -s "$ca" ]; then
   install -m 0644 "$ca" /usr/local/share/ca-certificates/anas-internal-ca.crt

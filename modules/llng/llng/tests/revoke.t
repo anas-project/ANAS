@@ -122,4 +122,12 @@ $revoker->{session} = bless {data => {%$multi, '_anasOidcSid_sid-a3' => 'a'}}, '
 $revoker->apply($plan->{'global:s1'});
 is_deeply([sort grep {/^_anasOidcSid_/} keys %{$revoker->{session}->{data}}], ['_anasOidcSid_sid-a3', '_anasOidcSid_sid-b'],
     'only notified authorizations are forgotten; a later one and other clients stay recorded');
+# Browser-only SAML SP: the SSO session is still revoked; the SP itself is a
+# recorded limitation, never a pending item that blocks health forever.
+my $saml = {%$old, _oidcConnectedRPIDs => '', _lassoSessionDumpI => 'dump'};
+$directory->{profiles}->{fixture} = {%$saml, disabled => 1};
+$revoker->{stores}->{global} = {s1 => $saml};
+$plan = $revoker->plan;
+is($plan->{'global:s1'}->{type}, 'remove', 'disabled SAML user still loses the SSO session');
+is_deeply($revoker->apply($plan->{'saml:s1'}), {limitation => 'saml'}, 'SAML SP completes as a recorded limitation');
 done_testing;

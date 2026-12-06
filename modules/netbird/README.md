@@ -5,7 +5,7 @@
 > [!WARNING]
 > 当前生命周期为 `developing`，仅用于开发和验证，不属于推荐生产部署。
 
-LLNG、Casdoor 与 Authelia 当前都拒绝注册 NetBird。r7 复核后，固定 0.76.1 不会把 anchor 投影到普通用户 URL（`DIRKEY-R-010`）；LLNG 的拒绝理由改为目录管理员角色映射与撤权边界缺失（`LLNG-READY-R-003`），详见下文《撤权边界》。
+当前唯一 IAM Provider LLNG 拒绝注册 NetBird。r7 复核后，固定 0.76.1 不会把 anchor 投影到普通用户 URL（`DIRKEY-R-010`）；LLNG 的拒绝理由改为目录管理员角色映射与撤权边界缺失（`LLNG-READY-R-003`），详见下文《撤权边界》。
 
 ## 快速信息
 

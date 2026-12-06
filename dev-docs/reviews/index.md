@@ -58,4 +58,4 @@
 | [AI Agent 编排设计审查](../../modules/ai_agent/dev-docs/reviews/2026-09-05-orchestration-design-review.md) | 2026-09-05 工作树，HEAD `455770b` | 编排设计、凭据边界与事件状态审查（随组件迁至 `modules/ai_agent/`） |
 
 
-本轮临时存储、目录身份键及 Casdoor 的测试验收结论已统一维护在[临时存储计划](../plans/archived/workspace-temp-storage.md)、[目录身份键计划](../plans/directory-identity-key.md)及[Casdoor 计划](../../modules/casdoor/dev-docs/plans/casdoor-iam.md)，不再另存重复验收报告。原始证据在 Git 忽略的 `test-env/reports/2026-10-07-review-consolidation/` 保留本机副本；未建立共享归档。
+本轮临时存储、目录身份键及 Casdoor 的测试验收结论已统一维护在[临时存储计划](../plans/archived/workspace-temp-storage.md)、[目录身份键计划](../plans/directory-identity-key.md)及[Casdoor 计划](https://github.com/anas-project/ANAS/blob/e9511188/modules/casdoor/dev-docs/plans/casdoor-iam.md)，不再另存重复验收报告。原始证据在 Git 忽略的 `test-env/reports/2026-10-07-review-consolidation/` 保留本机副本；未建立共享归档。

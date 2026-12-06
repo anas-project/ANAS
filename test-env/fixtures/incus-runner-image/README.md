@@ -198,13 +198,15 @@ or relax project/device restrictions to mask the unresolved failure. See the
 
 `server-forgejo-runner-api-e2e.py` uses the same exact disposable QEMU identity
 but must run as the ordinary `anas-test` user, not root. It starts a fresh
-loopback-only Forgejo 15.0.7 with SQLite, generates a temporary credential outside
+loopback-only Forgejo with SQLite (version given by `--forgejo-version`;
+the guest needs `git`), generates a temporary credential outside
 argv, and runs the production client's repository/organization API tests:
 
 ```sh
 python3 test-env/scripts/server-forgejo-runner-api-e2e.py \
   --vm-id anas-runner-bake-abc123 \
-  --forgejo /absolute/verified-forgejo-15.0.7 \
+  --forgejo /absolute/verified-forgejo-17.0.1 \
+  --forgejo-version 17.0.1 \
   --tests /absolute/actions-controller.test \
   --test2json /absolute/test2json \
   --report-root /absolute/new-forgejo-api-report

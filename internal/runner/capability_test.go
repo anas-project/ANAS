@@ -546,13 +546,13 @@ func TestIAMBindingIsRecordedInLock(t *testing.T) {
 }
 
 func TestIAMProviderMayServeOneProtocol(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "authelia")
+	dir := filepath.Join(t.TempDir(), "oidc_idp")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
 	manifest := `api_version: anas.module/v1
 kind: Module
-name: authelia
+name: oidc_idp
 version: 1.0.0
 revision: 1
 status: developing
@@ -568,7 +568,7 @@ capabilities:
 	if err := os.WriteFile(filepath.Join(dir, "module.yml"), []byte(manifest), 0600); err != nil {
 		t.Fatal(err)
 	}
-	mod, err := loadModuleManifest(dir, "authelia")
+	mod, err := loadModuleManifest(dir, "oidc_idp")
 	if err != nil {
 		t.Fatalf("OIDC-only IAM rejected: %v", err)
 	}

@@ -64,7 +64,9 @@ class LogoutController extends Controller {
             'discovery' => $provider->getDiscoveryEndpoint(),
             'return' => $provider->getPostLogoutUri(),
         ];
-        $this->session->set('anas_oidc_logout.state', $context['state']);
+        // The one-time state lives only in the signed cookie below. Requests still in
+        // flight from the old page may rewrite the server session (Redis, no locking),
+        // so the callback must not depend on it.
         // Commit the local revocation and anonymous flow before a slow IAM call.
         $this->session->close();
         // Discovery is deliberately after the local token/session revocation.
@@ -91,7 +93,6 @@ class LogoutController extends Controller {
             return $this->message('Sign-out configuration changed / 退出配置已改变', 409);
         }
         $target = $provider->getPostLogoutUri() ?: $this->urls->getAbsoluteURL('/');
-        $this->session->remove('anas_oidc_logout.state');
         $response = new RedirectResponse($target);
         $response->addCookie(self::COOKIE, '', (new \DateTime())->setTimestamp(1), 'Lax');
         return $this->privateResponse($response);
@@ -171,10 +172,8 @@ class LogoutController extends Controller {
             $context['expires'] > $this->clock->getTime() + self::TTL || !hash_equals($context['state'], $state)) {
             return null;
         }
-        $pending = $this->session->get('anas_oidc_logout.state');
-        if (!is_string($pending) || !hash_equals($pending, $state)) {
-            return null;
-        }
+        // Accepted residual risk: within the TTL the same browser, holding this
+        // cookie, can replay the callback; it only repeats the local redirect.
         return $context;
     }
 

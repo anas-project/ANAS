@@ -7,26 +7,24 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 | Module | Version | Timezone | Language | Selection | Global language | Global locale | Count |
 | --- | --- | --- | --- | --- | --- | --- | ---: |
 | [ai_agent](#ai_agent) | 0.1.0-r4 | configured | supported | deployment_default | applied | not_consumed | 2 |
-| [authelia](#authelia) | 4.39.28-r1 | container | supported | browser | not_consumed | not_consumed | 58 |
 | [bookkeeping](#bookkeeping) | 0.1.0-r1 | configured | supported | application | applied | not_consumed | 8 |
-| [casdoor](#casdoor) | 3.143.0-r13 | container | supported | application | applied | not_consumed | 2 |
 | [collabora](#collabora) | 26.4.2-r7 | container | supported | integration | not_consumed | not_consumed | 43 |
 | [ddns_go](#ddns_go) | 6.17.4-r7 | container | supported | application | not_consumed | not_consumed | 2 |
 | [ddns_updater](#ddns_updater) | 2.10.0-r5 | application | fixed | fixed | not_consumed | not_consumed | 1 |
 | [eturnal](#eturnal) | 1.12.2-r7 | container | not_applicable | none | not_applicable | not_applicable | 0 |
-| [forgejo](#forgejo) | 17.0.1-r2 | configured | supported | application | fallback | not_consumed | 31 |
+| [forgejo](#forgejo) | 17.0.1-r3 | configured | supported | application | fallback | not_consumed | 31 |
 | [freeradius](#freeradius) | 3.2.10-r5 | container | not_applicable | none | not_applicable | not_applicable | 0 |
 | [gopeed](#gopeed) | 0.1.0-r1 | utc | supported | application | not_consumed | not_consumed | 3 |
 | [immich](#immich) | 3.2.4-r2 | container | supported | browser | not_consumed | not_consumed | 88 |
-| [incus](#incus) | 7.3.0-r4 | not_applicable | not_applicable | none | not_consumed | not_consumed | 0 |
+| [incus](#incus) | 7.3.0-r5 | not_applicable | not_applicable | none | not_consumed | not_consumed | 0 |
 | [lam](#lam) | 9.6.0-r9 | application | supported | deployment_default | applied | not_consumed | 15 |
 | [lego](#lego) | 5.3.1-r6 | container | not_applicable | none | not_applicable | not_applicable | 0 |
-| [llng](#llng) | 2.23.4-r14 | container | supported | browser | not_consumed | not_consumed | 17 |
+| [llng](#llng) | 2.23.4-r18 | container | supported | browser | not_consumed | not_consumed | 17 |
 | [mail](#mail) | 0.1.0-r1 | configured | supported | application | applied | not_consumed | 8 |
 | [mariadb](#mariadb) | 12.3.2-r5 | container | supported | browser | not_consumed | not_consumed | 47 |
 | [meshcentral](#meshcentral) | 1.2.4-r9 | container | supported | browser | not_consumed | not_consumed | 30 |
 | [netbird](#netbird) | 0.76.1-r7 | partial | fixed | fixed | not_consumed | not_consumed | 1 |
-| [nextcloud](#nextcloud) | 34.0.2-r12 | partial | supported | browser | fallback | fallback | 58 |
+| [nextcloud](#nextcloud) | 34.0.2-r13 | partial | supported | browser | fallback | fallback | 58 |
 | [oauth2_proxy](#oauth2_proxy) | 7.15.3-r6 | container | fixed | fixed | not_consumed | not_consumed | 1 |
 | [postgres](#postgres) | 18.4.0-r5 | container | supported | browser | not_consumed | not_consumed | 47 |
 | [samba_dc](#samba_dc) | 4.23.6-r13 | system | not_applicable | none | not_applicable | not_applicable | 0 |
@@ -47,17 +45,6 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 - **Notes / 说明：** The two values are the languages the orchestrator's own strings exist in. Agent replies are model output and are not translated by this module.
 - **Evidence / 证据：** [0.1.0 — agentLanguages](https://github.com/anas-project/ANAS/blob/master/modules/ai_agent/hook/main.go)
 
-## authelia
-
-- **Version / 版本：** `4.39.28-r1`; reviewed 2026-12-02
-- **Timezone / 时区：** `container` — The Compose service consumes TZ.
-- **Language / 语言：** `supported`, `browser` — Authelia sign-in portal
-- **ANAS globals / 全局默认：** `default_language=not_consumed`; `default_locale=not_consumed`
-- **Fallback / 回退：** Upstream browser language selection with English fallback.
-- **Supported / 支持语言：** `af-ZA`, `ar-SA`, `bg-BG`, `cs-CZ`, `cy-GB`, `da-DK`, `de-DE`, `el-GR`, `en`, `es-ES`, `et-EE`, `eu-ES`, `fi-FI`, `fil-PH`, `fr-FR`, `ga-IE`, `hi-IN`, `hr-HR`, `hu-HU`, `id-ID`, `it-IT`, `ja-JP`, `ko-KR`, `ku-TR`, `lt-LT`, `lv-LV`, `ms-MY`, `mt-MT`, `nb-NO`, `ne-NP`, `nl-NL`, `no-NO`, `pl-PL`, `pt-BR`, `pt-PT`, `ro-RO`, `ru-RU`, `sc-IT`, `sk-SK`, `sl-SI`, `so-SO`, `sr`, `ss-ZA`, `su-ID`, `sv-SE`, `sw-KE`, `ta-IN`, `th-TH`, `tr-TR`, `ty-PF`, `uk-UA`, `vec-IT`, `vi-VN`, `yi-DE`, `zh-CN`, `zh-HK`, `zh-SG`, `zh-TW`
-- **Notes / 说明：** Upstream locale aliases srp and tl-PH are recorded under sr and fil-PH.
-- **Evidence / 证据：** [v4.39.28 — internal/server/locales](https://github.com/authelia/authelia/tree/v4.39.28/internal/server/locales)
-
 ## bookkeeping
 
 - **Version / 版本：** `0.1.0-r1`; reviewed 2026-11-11
@@ -68,17 +55,6 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 - **Supported / 支持语言：** `zh-CN`, `zh-TW`, `en`, `ja`, `ko`, `fr`, `de`, `es`
 - **Notes / 说明：** Unit tests cover selection, fallback and dictionary completeness; real ANAS installation and IAM browser acceptance remain pending. Portal launch links carrying lang are an uncommitted candidate not yet tested end to end with this application; the IAM sign-in page language is not passed through yet.
 - **Evidence / 证据：** [0.1.0 — modules/bookkeeping/service/i18n.go](https://github.com/anas-project/ANAS/blob/master/modules/bookkeeping/service/i18n.go)
-
-## casdoor
-
-- **Version / 版本：** `3.143.0-r13`; reviewed 2026-08-27
-- **Timezone / 时区：** `container` — Casdoor receives TZ through the module environment; no separate application timezone is forced.
-- **Language / 语言：** `supported`, `application` — Casdoor Web UI default
-- **ANAS globals / 全局默认：** `default_language=applied`; `default_locale=not_consumed`
-- **Fallback / 回退：** ANAS maps zh-prefixed defaults to zh and all other values to en; users may change the UI language in Casdoor.
-- **Supported / 支持语言：** `en`, `zh`
-- **Notes / 说明：** This inventory records the two ANAS-selected defaults, not every translation shipped by upstream.
-- **Evidence / 证据：** [v3.143.0 — web/src/locales English and Chinese resources](https://github.com/casdoor/casdoor/tree/v3.143.0/web/src/locales)
 
 ## collabora
 
@@ -124,7 +100,7 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 
 ## forgejo
 
-- **Version / 版本：** `17.0.1-r2`; reviewed 2026-10-30
+- **Version / 版本：** `17.0.1-r3`; reviewed 2026-10-30
 - **Timezone / 时区：** `configured` — Forgejo time.DEFAULT_UI_LOCATION inherits ANAS TZ; signed-in users may retain their own UI preference.
 - **Language / 语言：** `supported`, `application` — Forgejo Web UI
 - **ANAS globals / 全局默认：** `default_language=fallback`; `default_locale=not_consumed`
@@ -167,7 +143,7 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 
 ## incus
 
-- **Version / 版本：** `7.3.0-r4`; reviewed 2026-09-21
+- **Version / 版本：** `7.3.0-r5`; reviewed 2026-09-21
 - **Timezone / 时区：** `not_applicable` — The provisioner is a one-shot process with no scheduling, retention or timestamp output; the remote Incus daemon keeps its own clock.
 - **Language / 语言：** `not_applicable`, `none` — no user interface; the provisioner emits machine-readable JSON only
 - **ANAS globals / 全局默认：** `default_language=not_consumed`; `default_locale=not_consumed`
@@ -198,7 +174,7 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 
 ## llng
 
-- **Version / 版本：** `2.23.4-r14`; reviewed 2026-10-23
+- **Version / 版本：** `2.23.4-r18`; reviewed 2026-10-23
 - **Timezone / 时区：** `container` — LLNG receives TZ through the module .env; no deployment-wide application timezone is forced.
 - **Language / 语言：** `supported`, `browser` — LemonLDAP::NG Portal and language selector
 - **ANAS globals / 全局默认：** `default_language=not_consumed`; `default_locale=not_consumed`
@@ -252,7 +228,7 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 
 ## nextcloud
 
-- **Version / 版本：** `34.0.2-r12`; reviewed 2026-08-21
+- **Version / 版本：** `34.0.2-r13`; reviewed 2026-08-21
 - **Timezone / 时区：** `partial` — Main, cron, push, Imaginary, and Talk services receive TZ; Redis has no localization behavior.
 - **Language / 语言：** `supported`, `browser` — Nextcloud Web UI
 - **ANAS globals / 全局默认：** `default_language=fallback`; `default_locale=fallback`

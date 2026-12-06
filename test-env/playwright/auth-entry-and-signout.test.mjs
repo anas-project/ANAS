@@ -4,16 +4,10 @@ import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {chromium,expect} from '@playwright/test';
 const iam='https://auth.example.test',portal='https://portal.example.test',photos='https://photos.example.test';
-const script=(await readFile(new URL('../../modules/casdoor/hook/portal-entry.js',import.meta.url),'utf8')).replace('__ANAS_PORTAL_URL__',JSON.stringify(portal+'/')).replace('__ANAS_PORTAL_REDIRECT__','true');
 const ui=new URL('../../modules/user_portal/portal/ui/',import.meta.url);
 let browser;
 before(async()=>{browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{})});});
 after(async()=>{await browser?.close();});
-for(const path of ['/login/built-in','/login/oauth/authorize','/login/saml/authorize/admin/app-test','/account','/apps'])test(path+': recovery extension does not replace native routing or poll account',async()=>{
- const context=await browser.newContext(),page=await context.newPage();let calls=0;
- await context.route('**/*',async route=>{if(new URL(route.request().url()).pathname==='/api/get-account')calls++;await route.fulfill({contentType:'text/html',body:'<main>Native Casdoor</main><script>'+script+'</script>'});});
- try{await page.goto(iam+path);await expect(page.locator('main')).toHaveText('Native Casdoor');assert.equal(page.url(),iam+path);assert.equal(calls,0);}finally{await context.close();}
-});
 function gate(){let release;const promise=new Promise(r=>release=r);return{promise,release};}
 async function fixture(options={}){
  const context=await browser.newContext(),page=await context.newPage();
@@ -27,21 +21,21 @@ async function fixture(options={}){
    if(p==='/api/auth/logout'){state.module++;if(options.moduleGate)await options.moduleGate.promise;if(state.failModule)return route.abort();state.moduleActive=false;return json({successful:true});}
   }
   if(u.origin===iam){
-   if(p==='/api/logout'){state.iam++;if(options.iamGate)await options.iamGate.promise;return json({status:'ok'});}
-   if(p==='/api/get-account')return json({status:'error',msg:'Please login first'});
+   if(p==='/oauth2/logout'){state.iam++;if(options.iamGate)await options.iamGate.promise;return route.fulfill({contentType:'text/html',body:'<script>location.replace('+JSON.stringify(portal+'/oidc/logout-callback')+')</script>'});}
   }
+  if(p==='/oidc/logout-callback')return route.fulfill({contentType:'text/html',body:(await readFile(new URL('index.html',ui),'utf8')).replace('<head>','<head><meta name="anas-oidc-logout" content="confirmed">')});
   if(p==='/'||p==='/signed-out'){if(request.isNavigationRequest()&&request.frame()===page.mainFrame())state.documents++;return route.fulfill({contentType:'text/html',body:await readFile(new URL('index.html',ui),'utf8')});}
   if(p.startsWith('/static/'))return route.fulfill({contentType:p.endsWith('.js')?'text/javascript':p.endsWith('.svg')?'image/svg+xml':'text/css',body:await readFile(new URL(p.slice(8),ui),'utf8')});
   if(p==='/api/bootstrap')return json({authenticated:state.authenticated,silent_login_allowed:!state.suppressed,csrf:'fixture',language:options.language||'en'});
   if(p==='/api/me')return json({person:{anchor:'fixture',username:'alice',display_name:'Alice'},csrf:'fixture',actions:[]});
   if(p==='/api/apps')return json({groups:[]});
-  if(p==='/api/logout/complete'){state.local++;if(options.localGate)await options.localGate.promise;state.authenticated=false;state.suppressed=true;return json({local:'logged_out',iam_endpoint:iam+'/api/logout',targets:[target]});}
+  if(p==='/api/logout/complete'){state.local++;if(options.localGate)await options.localGate.promise;state.authenticated=false;state.suppressed=true;return json({local:'logged_out',iam_endpoint:iam+'/oauth2/logout',iam_redirect:iam+'/oauth2/logout',targets:[target]});}
   if(p==='/login'){state.checks++;return route.fulfill({contentType:'text/html',body:'<h1>Explicit login</h1>'});}
   return route.fulfill({status:404,contentType:'application/json',body:'{}'});
  });
  await page.goto(portal+'/');await expect(page.locator('#logout')).toBeVisible();return{context,page,state};
 }
-test('logout immediately shows stable home; one named card follows local, IAM and module confirmation',async()=>{
+test('logout immediately shows stable home; one named card follows local, module and IAM confirmation',async()=>{
  const localGate=gate(),iamGate=gate(),moduleGate=gate(),f=await fixture({localGate,iamGate,moduleGate});
  try{
   await f.page.locator('#logout').click();await expect.poll(()=>f.state.local).toBe(1);
@@ -49,12 +43,14 @@ test('logout immediately shows stable home; one named card follows local, IAM an
   await expect(f.page.getByText('Alice',{exact:true})).toHaveCount(0);await expect(f.page.locator('#logout-feedback')).toBeVisible();
   const signin=f.page.locator('.hero a[href^="/login"]');const position=await signin.boundingBox();
   await expect(f.page.locator('.logout-results')).toBeHidden();await expect(f.page.locator('#notice')).toBeHidden();
-  localGate.release();await expect.poll(()=>f.state.iam).toBe(1);
-  iamGate.release();await expect.poll(()=>f.state.module).toBe(1);
+  // Application bridges finish first; the standard OIDC IAM sign-out redirect comes last.
+  localGate.release();await expect.poll(()=>f.state.module).toBe(1);assert.equal(f.state.iam,0);
   await f.page.locator('#logout-feedback summary').click();await expect(f.page.locator('.logout-results')).toContainText('Immich');
   assert.equal(await f.page.locator('#logout-feedback').textContent().then(s=>s.includes('photos.example.test')),false);
   assert.deepEqual(await signin.boundingBox(),position);
-  moduleGate.release();await expect(f.page.locator('.operation-summary')).toHaveText('This browser has signed out of IAM and the connected applications.');
+  moduleGate.release();await expect.poll(()=>f.state.iam).toBe(1);
+  iamGate.release();await expect(f.page.locator('.operation-summary')).toHaveText('This browser has signed out of IAM and the connected applications.');
+  assert.deepEqual(await signin.boundingBox(),position);
   assert.equal(f.state.documents,1);assert.equal(f.state.checks,0);assert.equal(f.state.moduleActive,false);
   const receipt=await f.page.evaluate(()=>sessionStorage.getItem('anas.portal.logout'));assert.doesNotMatch(receipt,/https:|nonce|ticket|Alice|fixture-user/);
  }finally{localGate.release();iamGate.release();moduleGate.release();await f.context.close();}
@@ -64,6 +60,8 @@ test('dismissing feedback keeps cleanup alive and refresh never silently signs i
   await f.page.locator('#logout').click();await expect.poll(()=>f.state.module).toBe(1);
   await f.page.getByRole('button',{name:'Dismiss',exact:true}).click();await expect(f.page.locator('#logout-feedback')).toHaveCount(0);
   moduleGate.release();await expect.poll(()=>f.state.moduleActive).toBe(false);
+  // Let the IAM sign-out redirect return before reloading the result page.
+  await expect.poll(()=>f.page.evaluate(()=>document.querySelector('meta[name=anas-oidc-logout]')?.content).catch(()=>'')).toBe('confirmed');
   await f.page.reload();await expect(f.page.locator('body')).toHaveAttribute('data-page','login');assert.equal(f.state.checks,0);
   await f.page.locator('.hero a[href^="/login"]').click();await expect(f.page.getByRole('heading',{name:'Explicit login'})).toBeVisible();assert.equal(f.state.checks,1);
  }finally{moduleGate.release();await f.context.close();}

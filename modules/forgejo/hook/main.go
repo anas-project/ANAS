@@ -162,7 +162,13 @@ func calculate(e map[string]string, secrets *secretStore) ([]string, error) {
 	}
 	e["FORGEJO_DOMAIN"] = e["FORGEJO_DOMAIN_PREFIX"] + "." + e["BASE_DOMAIN"]
 	e["FORGEJO_DOMAIN_PORT"] = e["FORGEJO_DOMAIN"] + ":" + e["TRAEFIK_BASE_PORT"]
+	// Forgejo drops the scheme's default port from ROOT_URL (RFC 3986 6.2.3) and
+	// builds its OIDC callback URIs from that, while the IAM matches registered
+	// URIs as exact strings. Leave :443 out so both sides use the same URI.
 	e["FORGEJO_DOMAIN_FULL"] = "https://" + e["FORGEJO_DOMAIN_PORT"]
+	if e["TRAEFIK_BASE_PORT"] == "443" {
+		e["FORGEJO_DOMAIN_FULL"] = "https://" + e["FORGEJO_DOMAIN"]
+	}
 	e["FORGEJO_LOCAL_RECOVERY_URL"] = e["FORGEJO_DOMAIN_FULL"] + "/user/login"
 	e["FORGEJO_SSH_CLONE_BASE"] = "ssh://git@" + e["FORGEJO_DOMAIN"] + ":" + e["FORGEJO_SSH_PORT"] + "/"
 
@@ -217,6 +223,10 @@ func calculate(e map[string]string, secrets *secretStore) ([]string, error) {
 	e[iamClientPrefix+"CLIENT_ID"] = e["FORGEJO_OIDC_CLIENT_ID"]
 	e[iamClientPrefix+"CLIENT_SECRET"] = oidcSecret
 	e[iamClientPrefix+"REDIRECT_URIS"] = e["FORGEJO_DOMAIN_FULL"] + "/user/oauth2/anas/callback"
+	// /user/logout ends the local session first, then sends the browser to the
+	// provider's discovery end_session_endpoint; the IAM returns here with the
+	// one-time state the patched callback checks.
+	e[iamClientPrefix+"POST_LOGOUT_REDIRECT_URIS"] = e["FORGEJO_DOMAIN_FULL"] + "/user/oauth2/anas/logout-callback"
 	// The image's patched receiver binds each Forgejo web session to the ID
 	// Token's sid at sign-in, so it can end exactly the notified session.
 	e[iamClientPrefix+"OIDC_LOGOUT_URI"] = e["FORGEJO_DOMAIN_FULL"] + "/user/oauth2/anas/backchannel-logout"

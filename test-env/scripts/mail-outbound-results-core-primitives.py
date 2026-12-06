@@ -383,9 +383,9 @@ class Run:
         self.scope = Path('/var/lib/anas-mail-go-test-'+suffix)
         inputs = Path('/opt/anas-mail-formal-'+suffix)
         provider = cfg.get('provider')
-        require(provider in ['casdoor', 'llng'], 'only the two explicitly owned formal providers permitted')
+        require(provider == 'llng', 'only the explicitly owned formal LLNG provider permitted')
         expected = {'scope': str(self.scope), 'workspace': str(self.scope/'formal-r1'/provider/'workspace'),
-                    'prefix': ('mfc' if provider == 'casdoor' else 'mfl')+suffix[:6]+'_',
+                    'prefix': 'mfl'+suffix[:6]+'_',
                     'docker': '/opt/anas-mail-go-test-'+suffix+'/bin/docker',
                     'docker_host': 'unix:///run/anas-mail-test-'+suffix+'.sock',
                     'docker_root': str(self.scope/'docker'), 'core': str(inputs/'bin/anas'),

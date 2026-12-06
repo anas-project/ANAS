@@ -9,7 +9,7 @@ abi:
 title: ANAS User Portal
 description: Authorized applications, personal accounts and delegated directory administration.
 category: identity
-status: developing
+status: release
 applications:
   - name: user-portal
     display_name: {en: "ANAS Portal", zh-CN: "ANAS 门户", zh-TW: "ANAS 入口網站", ja: "ANAS ポータル", ko: "ANAS 포털", fr: "Portail ANAS", de: "ANAS-Portal", es: "Portal ANAS"}

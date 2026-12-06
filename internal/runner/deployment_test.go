@@ -115,21 +115,21 @@ func TestDeploymentIDRejectsPathTraversal(t *testing.T) {
 
 func TestChangedOrAddedModulesSkipsIdenticalRenderedModules(t *testing.T) {
 	current := &deploymentManifest{
-		ModuleOrder: []string{"postgres", "casdoor"},
+		ModuleOrder: []string{"postgres", "llng"},
 		Modules: map[string]deploymentModule{
 			"postgres": {Name: "postgres", RenderDigest: "sha256:postgres"},
-			"casdoor":  {Name: "casdoor", RenderDigest: "sha256:auth-old"},
+			"llng":     {Name: "llng", RenderDigest: "sha256:auth-old"},
 		},
 	}
 	target := &deploymentManifest{
-		ModuleOrder: []string{"postgres", "casdoor", "nextcloud"},
+		ModuleOrder: []string{"postgres", "llng", "nextcloud"},
 		Modules: map[string]deploymentModule{
 			"postgres":  {Name: "postgres", RenderDigest: "sha256:postgres"},
-			"casdoor":   {Name: "casdoor", RenderDigest: "sha256:auth-new"},
+			"llng":      {Name: "llng", RenderDigest: "sha256:auth-new"},
 			"nextcloud": {Name: "nextcloud", RenderDigest: "sha256:nextcloud"},
 		},
 	}
-	want := []string{"casdoor", "nextcloud"}
+	want := []string{"llng", "nextcloud"}
 	if got := changedOrAddedModules(current, target); !reflect.DeepEqual(got, want) {
 		t.Fatalf("activation selection = %v, want %v", got, want)
 	}
@@ -137,22 +137,22 @@ func TestChangedOrAddedModulesSkipsIdenticalRenderedModules(t *testing.T) {
 
 func TestChangedOrRemovedModulesSelectsOldArtifactsInDependencyOrder(t *testing.T) {
 	current := &deploymentManifest{
-		ModuleOrder: []string{"postgres", "casdoor", "legacy"},
+		ModuleOrder: []string{"postgres", "llng", "legacy"},
 		Modules: map[string]deploymentModule{
 			"postgres": {Name: "postgres", RenderDigest: "sha256:postgres"},
-			"casdoor":  {Name: "casdoor", RenderDigest: "sha256:auth-old"},
+			"llng":     {Name: "llng", RenderDigest: "sha256:auth-old"},
 			"legacy":   {Name: "legacy", RenderDigest: "sha256:legacy"},
 		},
 	}
 	target := &deploymentManifest{
-		ModuleOrder: []string{"postgres", "casdoor", "nextcloud"},
+		ModuleOrder: []string{"postgres", "llng", "nextcloud"},
 		Modules: map[string]deploymentModule{
 			"postgres":  {Name: "postgres", RenderDigest: "sha256:postgres"},
-			"casdoor":   {Name: "casdoor", RenderDigest: "sha256:auth-new"},
+			"llng":      {Name: "llng", RenderDigest: "sha256:auth-new"},
 			"nextcloud": {Name: "nextcloud", RenderDigest: "sha256:nextcloud"},
 		},
 	}
-	want := []string{"casdoor", "legacy"}
+	want := []string{"llng", "legacy"}
 	if got := changedOrRemovedModules(current, target); !reflect.DeepEqual(got, want) {
 		t.Fatalf("deactivation selection = %v, want %v", got, want)
 	}

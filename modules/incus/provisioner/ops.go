@@ -52,6 +52,11 @@ type lease struct {
 	// Daemon is read from the target daemon by ensure and inspect, never
 	// taken from the environment: it decides which restriction keys exist.
 	Daemon daemonRestrictions
+	// ImageBytes is the size of the allowlisted images stored in the lease
+	// project, read from the daemon by ensure and inspect. Incus 7.0.2 and
+	// later count stored project images against limits.disk, so the project
+	// limit carries them on top of the instance and volume budget.
+	ImageBytes int64
 }
 
 // daemonRestrictions records which restriction keys newer than Incus 6.0 LTS
@@ -570,10 +575,18 @@ func ensureProfile(ctx context.Context, c *client, l lease, bridge string, slots
 // the accounting cannot drift with a daemon default.
 const vmStateVolumeSize = "500MiB"
 
-// projectDiskLimit is max_instances times what one instance may occupy.
+// projectDiskLimit is max_instances times what one instance may occupy, plus
+// the volume capacity and the allowlisted images the project stores. Without
+// the image allowance an instance using its whole disk quota could never be
+// created once the daemon counts images (Incus 7.0.2, GHSA-9pvj-5r2h-r873).
+// The allowance is rounded up to whole MiB.
 func projectDiskLimit(l lease) string {
+	imageMiB := (l.ImageBytes + (1<<20 - 1)) >> 20
 	if l.Isolation == "vm" {
-		return fmt.Sprintf("%dMiB", l.MaxInstances*(l.DiskGiB*1024+500)+l.VolumeGiB*1024)
+		return fmt.Sprintf("%dMiB", int64(l.MaxInstances*(l.DiskGiB*1024+500)+l.VolumeGiB*1024)+imageMiB)
+	}
+	if imageMiB > 0 {
+		return fmt.Sprintf("%dMiB", int64((l.MaxInstances*l.DiskGiB+l.VolumeGiB)*1024)+imageMiB)
 	}
 	return fmt.Sprintf("%dGiB", l.MaxInstances*l.DiskGiB+l.VolumeGiB)
 }
@@ -676,6 +689,11 @@ func ensureLease(ctx context.Context, c *client, l lease) (ensureResult, error) 
 	// Refuse before changing projects, networks, profiles or certificate trust.
 	if !volumePoolFenced(l) {
 		return ensureResult{}, fmt.Errorf("incus daemon cannot restrict a project to one storage pool (projects_restricted_storage_pool_access); persistent volumes need Incus 7.0 LTS or newer")
+	}
+	// Budget the images before importing any: an import is itself checked
+	// against limits.disk, and running instances may already use their quota.
+	if l.ImageBytes, err = plannedImageBytes(ctx, c, l); err != nil {
+		return ensureResult{}, err
 	}
 	supported, err := readQuotaPool(ctx, c, l)
 	if err != nil {
@@ -785,6 +803,9 @@ func ensureLease(ctx context.Context, c *client, l lease) (ensureResult, error) 
 		}
 	}
 	if err := verifyImages(ctx, c, l); err != nil {
+		return result, err
+	}
+	if err := convergeImageAllowance(ctx, c, &l); err != nil {
 		return result, err
 	}
 	if err := ensureCertificate(ctx, c, l); err != nil {
@@ -898,6 +919,9 @@ func inspectProject(ctx context.Context, c *client, l lease) (inspectResult, err
 func inspect(ctx context.Context, c *client, l lease) (inspectResult, error) {
 	var err error
 	if l.Daemon, err = readDaemonRestrictions(ctx, c); err != nil {
+		return inspectResult{}, err
+	}
+	if l.ImageBytes, err = storedImageBytes(ctx, c, l); err != nil {
 		return inspectResult{}, err
 	}
 	if l.LegacyBridge, err = ownedLegacyBridge(ctx, c, l); err != nil {

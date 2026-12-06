@@ -33,7 +33,8 @@ func ConfiguredTheme(config Config, root string) (apptheme.Theme, error) {
 }
 
 // ApplyIconTheme freezes the selected images into the existing directory.
-// Casdoor and the portal therefore consume identical default icon bytes.
+// Every catalog consumer (the IAM application list and the portal) therefore
+// uses identical default icon bytes.
 func ApplyIconTheme(config Config, root string, catalog Catalog, assets Assets, files map[string][]byte) (Catalog, Assets, map[string][]byte, error) {
 	theme, err := ConfiguredTheme(config, root)
 	if err != nil {

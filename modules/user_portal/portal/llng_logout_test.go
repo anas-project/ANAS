@@ -13,7 +13,6 @@ import (
 
 func TestLLNGLogoutDestroysLocalSessionWhenProviderIsUnavailable(t *testing.T) {
 	f := newFixture(t)
-	f.server.config.AccountSchema = "llng-account/v1"
 	f.session.IDToken = "verified-original-id-token"
 	f.server.store.sessions[f.session.ID] = f.session
 	f.iam.Close()

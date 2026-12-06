@@ -1739,7 +1739,7 @@
         "MAILACCESS-R-033"
       ],
       "requirement_digest": "sha256:c2975359752c62975364436d0cbac67ac5bfbc2b16cf10e7e22497088008433c",
-      "implementation_digest": "sha256:ad3c93c88831553fb7671748e1c6ec2df1ee5122b028f916194712592b4ee10d",
+      "implementation_digest": "sha256:5f4e5f686a43f315ef3795567213bb92904c916c3a486092e1fdf30dea0350aa",
       "fixture": "本轮新正式Core、Casdoor、Mail与自助门户；本人附加箱已有显式活动订阅",
       "capabilities": [
         "docker",
@@ -1759,8 +1759,7 @@
       ],
       "implementation": {
         "files": [
-          "test-env/playwright/mail-access-install-native.mjs",
-          "modules/casdoor/casdoor/helper/directory_password_test.go"
+          "test-env/playwright/mail-access-install-native.mjs"
         ],
         "commands": [
           "node test-env/playwright/mail-access-install-native.mjs --phase session-lifecycle"

@@ -14,7 +14,7 @@ await fs.mkdir(root,{recursive:true,mode:0o700});
 assert.equal((await fs.lstat(root)).mode&0o777,0o700);
 const stat=await fs.lstat(file);assert.ok(stat.isFile()&&!stat.isSymbolicLink());assert.ok(stat.size<=1024*1024);assert.equal(stat.mode&0o777,0o600);
 const input=JSON.parse(await fs.readFile(file,'utf8'));
-assert.ok(['casdoor','llng'].includes(input.provider));
+assert.equal(input.provider,'llng');
 assert.ok(typeof input.password==='string'&&input.password.length>=8);
 assert.ok(typeof input.username==='string'&&input.username.length>0);
 for(const key of ['mail_origin','portal_origin','webmail_origin','iam_issuer']){

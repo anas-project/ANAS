@@ -2,7 +2,7 @@
 
 > Release scope confirmed on 2026-11-02: Web/API identity, media, logout/revocation, recovery and release gates. Real mobile upload, background backup and mobile-session acceptance are deferred and do not block this release; mobile acceptance is not claimed.
 
-Authentik was removed on 2026-10-10. Casdoor is the current selected provider. Authentik evidence below remains historical; the updated Casdoor harness is not itself a new real-host pass.
+Authentik was removed on 2026-10-10, and on 2026-12-06 the user decided to delete the Casdoor and Authelia modules; LLNG is the current provider. Authentik and Casdoor evidence and harnesses below remain historical and are not a new LLNG real-host pass.
 
 
 See the [README](../README.en.md) for operation. This page documents implemented code and keeps real-host
@@ -138,7 +138,7 @@ eight concurrent requests can revoke sessions, and replay across restart preserv
 Generic OIDC_LOGOUT registration is reused. API keys and shares remain valid after these logout paths.
 
 Directory admission loss negotiates `OIDC_CAEP_EVENTS=session-revoked` through existing registration.
-Runner checks Provider support, backchannel, and subject-wide semantics. Pinned Casdoor and LLNG (from `2.23.4-r14`; on 2026-12-04 nans revoked the old session, API key and share within 9 seconds) support it; other combinations fail. The sender reuses LDAP sync, deletion transactions, and native
+Runner checks Provider support, backchannel, and subject-wide semantics. Pinned LLNG (from `2.23.4-r14`; on 2026-12-04 nans revoked the old session, API key and share within 9 seconds) supports it; other combinations fail. The sender reuses LDAP sync, deletion transactions, and native
 durable tasks with the directory anchor and shared-PG detection time, even without an AccessToken.
 Trusted Admins-role loss persists notification in the native membership/group-update/delete transaction, even while admission remains allowed; the next native callback refreshes the role. Ordinary logout omits the policy member. The receiver validates signature, issuer/audience, sub_id,
 policy and event time with the original OIDC backchannel member. Only the selected
@@ -190,13 +190,11 @@ revocation boundaries; no automatic mount parameter is exposed.
   `test-env/scripts/server-immich-e2e.sh` additionally requires an isolated test daemon.
 - [Private requirements](../dev-docs/requirements/immich-module.md) and [plan/evidence](../dev-docs/plans/immich-module.md).
 
-`valkey-e2e.py` reads the actual Compose health command and exercises bounded ENOSPC. The guarded
-`test-env/scripts/server-immich-workspace-e2e.sh` runs actual ANAS new/repeated apply, restart and full
-workspace backup/restore. The current entry uses Samba AD, Casdoor, and a second PG consumer and
-requires a caller-selected Linux/Btrfs host, isolated daemon, and test network namespace.
-Authentik-specific flows were retired; the shared Python file is only imported by the Casdoor harness.
-Real-host records below belong to their historical artifacts. The new Casdoor/Immich/PostgreSQL
-revision combination still requires an independent rerun.
+`valkey-e2e.py` reads the actual Compose health command and exercises bounded ENOSPC. The historical
+entry `test-env/scripts/server-immich-workspace-e2e.sh` ran actual ANAS new/repeated apply, restart and full
+workspace backup/restore with Samba AD, Casdoor and a second PG consumer; it was deleted with the Casdoor
+module on 2026-12-06. Authentik-specific flows were retired as well. Real-host records below belong to their
+historical artifacts; the LLNG/Immich/PostgreSQL combination still requires an independent rerun.
 
 The driver passes HTTP tokens, Cookies, API keys, and credential-bearing URLs through curl configuration stdin. Request-body files use mode0600 and are removed on success or failure, keeping test credentials out of process arguments. Photo/video uploads retain native multipart requests; driver checks do not replace real application acceptance.
 

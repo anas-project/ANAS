@@ -1,3 +1,4 @@
+// TEST_CASES: PORTAL-T-001
 package main
 
 import (
@@ -22,7 +23,7 @@ func TestLLNGSelfAccountBindsCurrentFactsToTokenSubject(t *testing.T) {
 		{"different-subject", "other", "llng-account/v1", true, nil, 200, false},
 		{"disabled", "identity", "llng-account/v1", false, nil, 200, false},
 		{"missing-status", "identity", "llng-account/v1", nil, nil, 200, false},
-		{"wrong-schema", "identity", "casdoor-account/v1", true, nil, 200, false},
+		{"wrong-schema", "identity", "other-account/v1", true, nil, 200, false},
 		{"duplicate-groups", "identity", "llng-account/v1", true, []string{"Admins", "Admins"}, 200, false},
 		{"directory-failure", "identity", "llng-account/v1", true, nil, 503, false},
 	} {

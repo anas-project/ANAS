@@ -65,6 +65,9 @@ else . end
 | if (env.LLNG_ACCOUNT_CLIENT_IDS // "") != "" then
     .customPluginsParams.anasAccountClients = env.LLNG_ACCOUNT_CLIENT_IDS
   else del(.customPluginsParams.anasAccountClients) end
+| if (env.LLNG_PORTAL_HOME_URL // "") != "" then
+    .customPluginsParams.anasPortalHome = env.LLNG_PORTAL_HOME_URL
+  else del(.customPluginsParams.anasPortalHome) end
 | .customPluginsParams.anasAdminGroup = env.SAMBA_DC_ADMIN_GROUP_NAME
 | if (env.LLNG_POLICY_CLIENT_IDS // "") != "" then
     .customPluginsParams.anasPolicyClients = env.LLNG_POLICY_CLIENT_IDS

@@ -171,7 +171,7 @@ Rootless engine 还依赖 guest 内 UID 1002 的真实 systemd 用户会话：�
 [Forgejo 设计](/architecture/forgejo-module-design#_4-3-单作业执行实例)。
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `17.0.1-r2` / `anas.module/v1`.
+> 状态：当前实现；对应 `17.0.1-r3` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 ## Compose 拓扑
@@ -184,9 +184,9 @@ Compose 2.33.1+。这是连接配置，不是 mTLS、隔离或 one-job 实机验
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_forgejo` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo:17.0.1-r2` | `actions-control, db, traefik` | 2 |
-| `anas_forgejo_actions_controller` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo-actions-controller:17.0.1-r2` | `actions-control, compute-control` | 2 |
-| `anas_forgejo_actions_preflight` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo-actions-controller:17.0.1-r2` | `actions-control, compute-control` | 1 |
+| `anas_forgejo` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo:17.0.1-r3` | `actions-control, db, traefik` | 2 |
+| `anas_forgejo_actions_controller` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo-actions-controller:17.0.1-r3` | `actions-control, compute-control` | 2 |
+| `anas_forgejo_actions_preflight` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-forgejo-actions-controller:17.0.1-r3` | `actions-control, compute-control` | 1 |
 <!-- generated:compose-topology:end -->
 
 Web/API 仅在 Traefik network 暴露 `3000/tcp`；内置 SSH server 的容器端口 `2222/tcp` 直接发布为
@@ -241,13 +241,16 @@ groups claim。应用过滤打开时准入组为 `APP_forgejo,APP_all,<admin gro
 这一上游限制也是 OIDC secret 使用 `rotation_mode: migrate` 而非统一事务轮换的原因。
 
 自动外部注册开启，开放注册关闭，账号自动 linking 关闭。外部用户不能删除自己或管理应用密码，
-仍可管理 SSH/GPG keys。session 使用数据库 provider。本地 `/user/logout` 只清应用 session，不登记
-post-logout URI（未接 RP-Initiated Logout）。
+仍可管理 SSH/GPG keys。session 使用数据库 provider。`/user/logout` 先清应用 session，再按下节发起
+RP-Initiated Logout；Hook 登记 `POST_LOGOUT_REDIRECT_URIS=<FORGEJO_DOMAIN_FULL>/user/oauth2/anas/logout-callback`。
+端口为 443 时 `FORGEJO_DOMAIN_FULL` 不带 `:443`：Forgejo 会从 `ROOT_URL` 去掉默认端口并以此生成回调地址，
+LLNG 按字符串精确比对已登记 URI，两边必须一致。
 
-### OIDC 后台退出接收端
+### OIDC 双向退出（后台退出接收端与 RP-Initiated Logout）
 
-上游 17.0.1 没有 OIDC Back-Channel Logout receiver（源码检索无 `backchannel`/`logout_token`/
-`end_session`）。镜像构建从 Forgejo 官方源码包 `forgejo-src-17.0.1.tar.gz`（内含 vendor、前端产物与
+上游 17.0.1 既没有 OIDC Back-Channel Logout receiver，也没有 RP-Initiated Logout（源码检索无
+`backchannel`/`logout_token`/`end_session`/`post_logout`，`SignOut` 只销毁本地 session 并跳回首页），
+也没有可替代的配置项。镜像构建从 Forgejo 官方源码包 `forgejo-src-17.0.1.tar.gz`（内含 vendor、前端产物与
 bindata；SHA-256 `d6b32ac7…f2fd4d`，与上游发布的 `.sha256` 一致）重新编译 `/app/gitea/gitea`，运行镜像、路径与
 用户仍是上游 rootless 镜像。改动分两部分：
 
@@ -258,11 +261,23 @@ bindata；SHA-256 `d6b32ac7…f2fd4d`，与上游发布的 `.sha256` 一致）�
   不晚于 30 秒、可选 `exp`、`jti`、唯一的 back-channel event（空对象）、无 `nonce`、至少一个合法 `sid`/`sub`。
   `jti` 防重放保存在进程内存，覆盖 `iat` 时效窗口；重启后时效窗口内的同一 token 可再处理一次，只会再次
   删除已结束的 IdP 会话对应的 Forgejo 会话。
-- `forgejo/patches/0001-oidc-backchannel-logout.patch`：OIDC 登录成功写 `uid` 时，同一次会话再生成写入
-  `anas_oidc_provider/sid/sub`（取自 token endpoint 返回的 ID Token）；注册无 session/CSRF 中间件的
+- `forgejo/patches/0001-oidc-logout.patch`（两个方向共用一个补丁）：OIDC 登录成功写 `uid` 时，同一次会话再生成写入
+  `anas_oidc_provider/sid/sub` 及原始 ID Token `anas_oidc_id_token`（取自 token endpoint 返回的 ID Token，
+  超过 8 KiB 不保存）；注册无 session/CSRF 中间件的
   `POST /user/oauth2/{provider}/backchannel-logout`；处理时遍历 `session` 表、用 Forgejo 自身的 gob 解码判定，
   删除匹配行，并向该用户发送与 `/user/logout` 相同的 eventsource `logout` 事件，使该会话已建立的事件流断开、
   页面离开。ANAS 配置的 OIDC source 带 `--skip-local-2fa`，不经过本地 2FA 分支。
+
+RP-Initiated Logout（应用发起退出）：补丁在上游 `SignOut` 中先读出会话里的 provider 与 ID Token，执行上游
+`HandleSignOut`（删除数据库 session、清 remember Cookie，事件流 `logout` 事件照旧），之后才取 `end_session_endpoint`：
+复用后台退出同一份 discovery 缓存（须 HTTPS，5 秒超时）。有端点时生成 32 字节随机 `state`，写入 HttpOnly、
+SameSite=Lax、5 分钟的 `anas_oidc_logout_state` Cookie，303 跳到端点并带 `id_token_hint`、`client_id`、
+`post_logout_redirect_uri`、`state`（保留端点自带查询参数）。会话没有 OIDC 记录（break-glass 等本地账号）、
+source 不存在、discovery 取不到或未公布端点时，直接回首页，即仅本地退出。新增
+`GET /user/oauth2/{provider}/logout-callback`：无论结果都先删除 state Cookie；`state` 与 Cookie 常量时间比较
+一致才 303 回首页，否则 400 `invalid sign-out response`；带 `Cache-Control: no-store`、`Referrer-Policy: no-referrer`。
+IAM 结束中央会话后会向同一 SSO 会话的其他 RP 发后台通知（含 Forgejo 自己，此时已无匹配会话，返回 200）。
+升级前登录的会话没有保存 ID Token，跳转不带 `id_token_hint`。
 
 匹配规则：带 `sid` 时只结束记录了同一 provider、同一 `sid`（且 token 带 `sub` 时 `sub` 也一致）的会话；只带
 `sub` 时经 `external_login_user` 找到该 source 下的账号，结束该账号全部 Web 会话及
@@ -281,7 +296,7 @@ SAML。固定版本没有"按不可变 ID 把 OIDC 身份关联到预配 LDAP �
 ## 单链路身份的边界
 
 只有 OIDC 一条链路意味着 Module 不保存目录副本，因此不落入[目录事件订阅要求](https://github.com/anas-project/ANAS/blob/master/dev-docs/requirements/directory-event-subscription.md)
-的适用范围，没有目录事件 watcher 进程；OIDC 一侧按 `LOGOUT-R-007`/`R-008`，应用退出不结束 IAM 中央会话；IAM 主动退出经上节接收端结束对应
+的适用范围，没有目录事件 watcher 进程；OIDC 一侧按 `LOGOUT-R-021`/`R-022`，应用退出先结束本地会话再结束 IAM 中央会话；IAM 主动退出经上节接收端结束对应
 Web 会话，但只覆盖会话，不覆盖目录停用/撤权后的账号与长期凭据。目录撤权没有自动路径，按 `DIRSYNC-R-014`
 在此声明缺失方向与兜底：
 
@@ -508,13 +523,13 @@ controller HTTP 客户端拒绝所有重定向，避免 Basic auth、注册或�
 取消身份，但不回显 endpoint、工具响应或私密错误文本。未知 JSON 字段仍允许，以兼容 API 扩展。
 
 `test-env/scripts/server-forgejo-runner-api-e2e.py` 在指定的可销毁 QEMU VM 中，以普通用户
-启动独立、仅监听回环地址的 Forgejo 15.0.7 / SQLite。共享生产客户端实际访问 repo/org 两种
+启动独立、仅监听回环地址的 Forgejo / SQLite，版本由 `--forgejo-version` 指定且须与夹具自报版本一致；
+VM 内需有 `git`（Forgejo 迁移需要）。共享生产客户端实际访问 repo/org 两种
 scope 的 jobs/create/delete，脚本独立读回 registration 已清空。一次性账号密码不放入命令参数，
 测试配置为私有文件；这不是站点管理员权限收敛、生产数据库矩阵或真实 one-job 验收。
-**该脚本未在 17.0.1 重跑**：它仍硬性校验夹具版本为 15.0.7，上面的结论只是 15.0.7 基线。
-17.0.1 下共享客户端对真实 repo/org scoped Runner API 的覆盖来自另一组测试——签名孤儿注册回收
-（实施计划 §14.1，R-046/R-068）以及 amd64 容器/VM Runner 完整工作流验收（§17.12—§17.14）；
-它们不等于对该脚本逐项重跑。
+该脚本在 15.0.7（2026-09-22）通过，并于 2026-12-06 在固定版本 17.0.1（官方 rootless 镜像内的静态二进制，
+测试服务器上的一次性 QEMU VM）重跑通过：两种 scope 均通过，事后确认 registration 已清空。17.0.1 空队列
+响应体的具体形式仍未单独记录。
 
 ## Runner token 读取前的引擎准入（2026-09-22）
 
@@ -549,8 +564,8 @@ Runner 生成七档 PNG 和 deployment 目录制品，只有显式消费目录�
 ## 2026-10-30：PostgreSQL、组映射与状态丢失恢复
 
 当前候选为 `17.0.1-r1`，数据库只支持 PostgreSQL；旧 MySQL/MariaDB 明确拒绝且保留数据。
-Hook 将 team 映射组及管理员组以通用 `CLAIM_GROUPS` JSON 数组交给 IAM，供 Casdoor 注册受信成员
-投射。它与 `ALLOW_GROUPS` 分离，不授予应用准入，不创建目录组。LLNG 已返回实际目录组集合。
+Hook 将 team 映射组及管理员组以通用 `CLAIM_GROUPS` JSON 数组交给 IAM，由 Provider 投射受信成员；
+它与 `ALLOW_GROUPS` 分离，不授予应用准入，不创建目录组。LLNG 已返回实际目录组集合。
 旧 `auto` 配置若已绑定 MariaDB，Core 也会依据 Resource state 或当前部署记录拒绝引擎变更，
 不会把同一应用指向新建的 PostgreSQL 空库。
 `oidc_group_team_map` 使用 `{"IAM组":{"组织":["team"]}}`，经 Hook stdin 传给 helper，再显式设置

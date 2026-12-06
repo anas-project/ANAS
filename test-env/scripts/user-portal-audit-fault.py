@@ -10,9 +10,11 @@ import select
 import sys
 
 root=Path(sys.argv[1])
-if not re.fullmatch(r'/home/whl/anas-user-portal-e2e-test-[A-Za-z0-9-]+',str(root)):
+if not re.fullmatch(r'/srv/anas-release-test-[A-Za-z0-9-]+/private/[A-Za-z0-9-]+/[a-z0-9]+/portal-e2e',str(root)):
     raise SystemExit('isolated fixture required')
-audit=root/'workspace/data/user_portal/audit/audit.jsonl'
+workspace=Path(json.loads((root/'run.json').read_text())['workspace'])
+assert re.fullmatch(r'/srv/[a-z0-9-]+',str(workspace)) and (workspace/'.anas').is_dir()
+audit=workspace/'data/user_portal/audit/audit.jsonl'
 assert audit.resolve()==audit and not audit.is_symlink()
 initial=audit.stat().st_size
 libc=ctypes.CDLL(None,use_errno=True)

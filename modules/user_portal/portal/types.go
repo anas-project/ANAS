@@ -57,9 +57,9 @@ func loadConfig() (Config, error) {
 	c := Config{URL: e("URL"), Issuer: e("ISSUER"), ClientID: e("CLIENT_ID"), ReauthClientID: e("REAUTH_CLIENT_ID"), Catalog: e("CATALOG"), CAFile: e("CA_FILE"), AuditDir: e("AUDIT_DIR"), Language: e("LANGUAGE"), LDAPURL: e("LDAP_URL"), LDAPBindDN: e("LDAP_BIND_DN"), LDAPBindPassword: os.Getenv("USER_PORTAL_LDAP_BIND_PASSWORD"), BaseDN: e("BASE_DN"), UsersDN: e("USERS_DN"), AnchorAttribute: e("ANCHOR_ATTRIBUTE"), PasswordBindDN: e("PASSWORD_BIND_DN"), PasswordBindPassword: os.Getenv("USER_PORTAL_PASSWORD_BIND_PASSWORD"), GroupBindDN: e("GROUP_BIND_DN"), GroupBindPassword: os.Getenv("USER_PORTAL_GROUP_BIND_PASSWORD"), ProxyHost: e("PROXY_HOST"), RecentWindow: 5 * time.Minute, SessionTTL: 2 * time.Hour, AuditMaxBytes: 64 << 20}
 	c.AccountSchema = e("ACCOUNT_SCHEMA")
 	if c.AccountSchema == "" {
-		c.AccountSchema = "casdoor-account/v1"
+		c.AccountSchema = "llng-account/v1"
 	}
-	if c.AccountSchema != "casdoor-account/v1" && c.AccountSchema != "llng-account/v1" {
+	if c.AccountSchema != "llng-account/v1" {
 		return c, errors.New("unsupported self-account API schema")
 	}
 	c.ProfileBindDN, c.ProfileBindPassword = e("PROFILE_BIND_DN"), os.Getenv("USER_PORTAL_PROFILE_BIND_PASSWORD")

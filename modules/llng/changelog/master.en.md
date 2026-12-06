@@ -1,6 +1,14 @@
 # Unreleased
 
+## Changed
+
+- **Breaking (upgrading from 2.23.2-r9):** the OIDC `sub` changed from the username to the directory anchor `anasIdentityAnchor` (set through `oidcRPMetaDataOptionsUserIDAttr` since r12, mandatory since r15). After the upgrade, applications see a new subject; those that match accounts by `sub` (such as Vikunja) create a new account instead of reusing the old one. An administrator must re-link or merge the old accounts in each application. LLNG configuration, database, central sessions and signing keys are preserved. (User decision 2026-12-07)
+
 ## Fixed
+
+- LLNG r17: signing in directly at LLNG returns to the bound portal home; the password login page links to the portal password-change page; the login page follows OIDC `ui_locales`, falling back to English for unsupported languages. Fixed: a later login did not raise the policy-recipient flags, so a user who signed in before dirwatch saw an admin regrant got no revocation sent to CAEP applications such as Immich when demoted again. dirwatch now records a SAML SP (no background logout channel) or a pre-anchor session as a logged limitation after revoking the central session, instead of leaving a pending item that never completes and keeps the health check failing. LLNG now publishes `OIDC_END_SESSION_URL` (the discovery `end_session_endpoint`) for every OIDC consumer, so Immich renders under LLNG with `browser_logout_return_url` set.
+
+- LLNG r18: after the IAM cookie is lost and the user signs in again, signing out from an application such as Nextcloud no longer stops at the LLNG logout confirmation page: the `id_token_hint` bypass requires only the same user, not that its `sid` belong to the current session (patch `0001-oidc-authorization-sid.patch` changed, so the released r17 is not reused).
 
 - Contract alignment for LLNG (r16): a new upstream patch `0001-oidc-authorization-sid.patch` (+43/−7 lines) gives every authorization its own `sid`, kept on refresh, and refuses new code exchanges for a session once its logout starts; IAM logout and directory revocation notify each authorization separately, so revoking one application leaves other applications in the same browser session alone and an old retry never ends a later authorization of the same application. Failed ordinary logouts join dirwatch's existing durable queue and are retried with backoff, re-signed each time.A user who authorizes any application through LLNG is registered as a policy recipient of every negotiated CAEP application, so policy revocation also reaches those the user never signed in to through LLNG.
 

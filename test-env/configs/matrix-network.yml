@@ -8,7 +8,7 @@ modules:
   lego: {}
   samba_dc: {}
   postgres: {}
-  casdoor: {}
+  llng: {}
   ddns_updater:
     config:
       dns_provider: cloudflare
@@ -18,7 +18,7 @@ modules:
   freeradius: {}
 identity:
   iam:
-    provider: casdoor
+    provider: llng
 global:
   base_domain: nas.test
   email: admin@nas.test

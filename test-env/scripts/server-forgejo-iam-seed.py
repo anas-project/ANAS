@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """Seed the owned custom AD group after Samba readiness, before IAM starts.
 
-Run inside the dedicated acceptance namespace with casdoor or llng as argument.
+Run inside the dedicated acceptance namespace with llng as argument.
 This creates test directory data; the production Hook never creates claim groups.
 """
 import subprocess,json,time,os,sys
 from pathlib import Path
 r=Path('/home/whl/anas-fj-iam-20261030'); provider=sys.argv[1]
-assert provider in ['casdoor','llng']
+assert provider == 'llng'
 assert os.path.samestat(os.stat('/run/netns/anas-fj-iam-1030'),os.stat('/proc/self/ns/net'))
 b=['docker','-H',os.environ.get('DOCKER_HOST','unix:///run/anas-fj-iam-1030-docker.sock')]
 assert subprocess.check_output(b+['info','--format','{{.DockerRootDir}}']).decode().strip()==str(r/'docker')
-prefix='fjic_' if provider=='casdoor' else 'fjil_'; workspace=r/(provider+'-work')
+prefix='fjil_'; workspace=r/(provider+'-work')
 deadline=time.monotonic()+700
 while True:
  p=subprocess.run(b+['inspect',prefix+'samba_dc'],capture_output=True)

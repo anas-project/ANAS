@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-// TEST_CASES: LLNG-PWD-T-002, LLNG-PWD-T-003
+// TEST_CASES: LLNG-PWD-T-002, LLNG-PWD-T-003, AUTHUX-T-012
 
 const domain = process.env.ANAS_TEST_DOMAIN || 'llngtest.invalid';
 export default defineConfig({

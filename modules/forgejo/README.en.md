@@ -8,8 +8,8 @@ Self-hosted Git collaboration with HTTP/SSH Git, code review, issues, wiki, Git 
 | Item | Value |
 | --- | --- |
 | Module | `forgejo` |
-| Version / revision | `17.0.1-r2` |
-| Status | `developing` |
+| Version / revision | `17.0.1-r3` |
+| Status | `release` |
 | Category | `app` |
 | Runtime | `compose` |
 <!-- generated:module-facts:end -->
@@ -55,7 +55,7 @@ account is created. After a directory rename it is still the same account, with 
 the old value and repository paths still under `/old/...`; the email is not refreshed either. Mail aliases and
 usernames must still never be recycled: Forgejo's emails are globally unique, so while the old address still
 belongs to the old account a newcomer's first login fails to create one. (A 17.0.1 protocol probe verified identity, repository path and old email retention with a stable `sub`.
-Identifier recycling remains inferred; real LLNG/Casdoor directory renames require separate acceptance.)
+Identifier recycling remains inferred; real LLNG directory renames require separate acceptance.)
 
 **IAM-initiated logout (OIDC Back-Channel Logout).** Upstream Forgejo 17.0.1 has no back-channel receiver, so
 the ANAS image rebuilds Forgejo from the checksum-pinned official source release with
@@ -74,8 +74,19 @@ fallback below. After a `sid` logout that browser's OIDC "remember me" token rem
 IAM with `prompt=none`, so it cannot sign in silently once the central session has ended. Sessions created before
 upgrading to this image carry no `sid` and end only through a `sub`-only notification or expiry.
 
-Forgejo `/user/logout` still clears only the application session and does not end the IAM central session (no
-RP-Initiated Logout), so full bidirectional single logout is not claimed.
+**App-initiated logout (OIDC RP-Initiated Logout).** Clicking "Sign out" in Forgejo (`POST /user/logout`)
+first deletes the local Forgejo session, then sends the browser to the IAM's discovery `end_session_endpoint`
+with the ID Token saved at sign-in (`id_token_hint`), `client_id`, the `post_logout_redirect_uri` registered
+with the IAM (`https://<Forgejo domain>/user/oauth2/anas/logout-callback`) and a random one-time `state`. The
+IAM ends its central session and notifies the other apps in that SSO session through back-channel logout. On
+return, Forgejo continues to its home page only when `state` matches this browser's 5-minute cookie; otherwise
+it answers 400. The same user's Forgejo sessions in other browsers are unaffected.
+
+Limits: when the IAM is unavailable (discovery cannot be loaded) or publishes no `end_session_endpoint`, logout
+stays local, with no redirect and no claim of a single logout; sessions of local accounts such as break-glass
+also end locally only. An IAM page failure after the browser has left Forgejo does not restore the local
+session. Sessions signed in before revision 3 have no saved ID Token: logout still goes to the IAM but without
+`id_token_hint` (whether LLNG accepts that depends on its configuration); signing in again restores the full flow.
 
 ### Directory attribute changes
 

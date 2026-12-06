@@ -91,7 +91,7 @@ print(json.dumps({role:{'anchor':str(user(name).get('anasIdentityAnchor',[''])[0
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--provider', choices=['casdoor', 'llng'], required=True)
+    parser.add_argument('--provider', choices=['llng'], required=True)
     parser.add_argument('--browser-ws-file', help='private JSON file for an existing SSH loopback browser server')
     parser.add_argument('--hosting-only', action='store_true', help='run hosting smoke separately from IAM acceptance')
     args = parser.parse_args()
@@ -107,7 +107,7 @@ def main():
         assert parsed.path.startswith('/') and not parsed.query and not parsed.fragment
     assert os.path.samestat(os.stat('/run/netns/anas-fj-iam-1030'), os.stat('/proc/self/ns/net'))
     os.umask(0o077)
-    prefix = 'fjic_' if args.provider == 'casdoor' else 'fjil_'
+    prefix = 'fjil_'
     workspace = ROOT / (args.provider + '-work')
     active = yaml.safe_load((workspace / '.anas/state/active.yml').read_text())['active_deployment']
     deployment = workspace / '.anas/deployments' / active
@@ -143,7 +143,6 @@ def main():
         'forgejo': '894ebdf369d8a812dc8476bd1ea5bb81273bb3bdbdf67c5cc590ea97450b3119',
         'samba_dc': 'deb2d9c936cf23da2568237c1cdce2a0014683e387b70c5ec80f4c4a8605771b',
         'llng': 'f79cbb658aafd35c689dfb366ba2d7d8d3d41df6c90cfe3900a6501d1ed1d7e2',
-        'casdoor': '50456c6d25c7350fc72cbf7de4955ec5ef29acc7381802630b9003f8f1759fc8',
     }
     report['images'] = {}
     for suffix in ['samba_dc', 'forgejo', args.provider]:
@@ -153,7 +152,7 @@ def main():
         assert any(value.endswith('@sha256:' + expected_images[suffix]) for value in image.get('RepoDigests', [])), \
             'unexpected acceptance image baseline: ' + suffix
         report['images'][suffix] = {'container_image': live['Image'], 'repo_digests': image['RepoDigests'],
-            'origin': 'imported dependency' if suffix == 'casdoor' else 'formal Dockerfile build'}
+            'origin': 'formal Dockerfile build'}
     proxy = owned(prefix + 'traefik')
     owned_socket_paths = {'/run/anas-fj-iam-1030-docker.sock', str(ROOT / 'docker-api.sock')}
     assert any(mount['Destination'] == '/var/run/docker.sock' and mount['Source'] in owned_socket_paths

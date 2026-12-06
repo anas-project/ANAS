@@ -10,7 +10,7 @@ abi:
 title: VersityGW S3 gateway
 description: S3-compatible API backed by a dedicated POSIX directory.
 category: storage
-status: developing
+status: release
 applications_not_published: "S3 API endpoint has no independent browser UI."
 runtime:
   type: compose

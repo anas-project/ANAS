@@ -1,5 +1,4 @@
-# Keep the same published IAM dependency at both endpoints. Casdoor's first
-# installation and candidate transitions have their own fixture.
+# Keep the same published IAM dependency at both endpoints.
 modules:
   traefik: {}
   lego: {}

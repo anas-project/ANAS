@@ -3,7 +3,7 @@
 本文面向 Module 维护者，记录 `llng` 当前实现、安全边界和验证入口。用户操作见[中文 README](../README.md)。
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `2.23.4-r16` / `anas.module/v1`.
+> 状态：当前实现；对应 `2.23.4-r18` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 2026-10-23 上游升级到 2.23.4。服务器回归发现原启动脚本读取 `ping` 首行后提前关闭管道，
@@ -27,7 +27,10 @@
 默认空；例如 `vikunja`）。仅在确实没有后台接收端时，撤销 LLNG 中央授权后将该客户端
 记录在持久 `pending.json.limitations` 和健康摘要 `limited_clients`，允许事件游标推进；
 应用自己的旧会话仍可能有效。已配置接收端的 HTTP/签名等错误继续重试，不受例外影响。
-该选项不提供后台退出能力，也不豁免其他客户端或 SAML；升级后具备接收端即恢复实际通知。
+该选项不提供后台退出能力，也不豁免其他 OIDC 客户端；升级后具备接收端即恢复实际通知。
+SAML SP 只有浏览器 SLO，旧版无身份锚点的会话也没有后台通道：撤销中央会话和授权后，
+这类待办直接以 `saml`/`legacy-identity` 记入 `limitations` 并写日志，不再永久挂起导致健康检查失败；
+SP 自己的会话仍可能有效。
 公开 Nginx 请求日志只保留地址、时间、方法、路径、状态和字节数，省略查询参数及 Referer。
 Nginx 自带请求错误日志无法脱敏原始 URL，因此公开虚拟主机关闭该日志；保留上述状态日志
 和原生 LLNG 服务错误。生产环境应使用默认 `warn`，不启用会打印协议令牌的上游 debug 日志。
@@ -59,8 +62,8 @@ LDAPS 明确使用 `/certs/` 中受信任 CA 文件，保持证书验证，两�
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_llng` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r16` | `traefik, db` | 8 |
-| `anas_llng_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r16` | `traefik, db` | 4 |
+| `anas_llng` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r18` | `traefik, db` | 8 |
+| `anas_llng_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r18` | `traefik, db` | 4 |
 <!-- generated:compose-topology:end -->
 
 ## 配置契约
@@ -82,7 +85,7 @@ LDAPS 明确使用 `/certs/` 中受信任 CA 文件，保持证书验证，两�
 ## 身份与授权数据流
 
 Samba AD 是用户和 Group 来源。Portal 使用目录认证，IAM 向 Consumer 发布 OIDC/SAML 端点和 Group 属性。`Admins` 可进入 Manager。
-OIDC issuer 保留固定 `2.23.4` discovery 返回的尾斜杠，Consumer 必须按该精确值校验；discovery URL 仍为 Portal 根路径下的 `/.well-known/openid-configuration`。
+OIDC issuer 保留固定 `2.23.4` discovery 返回的尾斜杠，Consumer 必须按该精确值校验；discovery URL 仍为 Portal 根路径下的 `/.well-known/openid-configuration`。每个 OIDC Consumer 另获得 `OIDC_END_SESSION_URL`，即 discovery 的 `end_session_endpoint`（`<Portal>/oauth2/logout`），供 Immich 等需要显式端点的退出返回配置使用。
 
 ### 应用会话登出
 
@@ -179,6 +182,11 @@ r12 的 `llng-config.sh` 在重建 RP 时明确设置
 `Lib/OpenIDConnect.pm::buildUserInfoResponse` 都调用它；在线 refresh session 另存
 `_oidc_logout_sub`，供其会话终止时发送同一主体的通知。Refresh token / access token 可为
 不透明的会话 ID，不能因为不是 JWT 就要求它们包含 `sub`。
+
+**升级不兼容（2026-12-07 用户确认）**：r9 及更早版本签发的 OIDC `sub` 是用户名；r12 起改为 `anasIdentityAnchor`，
+r15 起 Hook 拒绝把 `sub` 映射到其他属性。从已发布的 2.23.2-r9 升级后，按 `sub` 匹配账号的应用（如 Vikunja）看到新主体，
+不会复用旧账号，而是新建账号；升级不会迁移应用侧账号，管理员须在应用内手工重新关联或合并旧账号。LLNG 自身的配置、
+数据库、中央会话与签名公钥照常保留。
 
 每个 RP 的 Rule 都包含 `defined($anasIdentityAnchor) and $anasIdentityAnchor ne ""`，
 再与原应用组规则取交集；缺 anchor 的 SSO 会话不能取得授权码。`ldapExportedVars` 始终加载
@@ -367,11 +375,11 @@ PostgreSQL 会话后端显式依赖 `libdbd-pg-perl`。入口在启动 FastCGI �
 
 Debian slim 的初始 CA 包通过 Debian 签名的 HTTP 仓库引导安装；若配置 HTTPS 构建镜像，安装 CA 后立即切回该 HTTPS 地址。APT 签名和后续 TLS 校验均保持开启。
 
-### CAEP 策略撤权（当前候选，尚待端到端验收）
+### CAEP 策略撤权
 
 为声明 `session-revoked` 的 OIDC Consumer 增加独立策略通知。普通浏览器退出仍使用原生 sid；目录撤权复用原生 JWT 签名、接收地址和 HTTP 客户端，另带策略事件、原始撤权截止时间与 `iss_sub`，不带 sid。重试可以刷新 JWT 的有效期和 jti，但不能移动截止时间，以免撤销其后获得的新授权；只有接收端 200/204 才算确认。
 
-`policy-recipients.json` 在既有私有 dirwatch 目录保存 anchor/client 引用、最后的准入/管理员标志及递增版本，不保存密码、Token、profile 或授权事实。它让中央会话结束后的 API key/分享仍可收到撤权；所有新准入和撤权决策继续实时读取 Samba。首次授权先持久记录接收对象，写入失败则拒绝该授权；新登录不覆盖尚待处理的策略状态。worker 先持久保存通知和状态更新，再执行，重启保留原截止时间，重新授予后再次撤权使用新版本。该文件随 workspace 一致备份，损坏时明确失败，不能静默清空。当前实现尚未通过真实 LLNG→Immich 的完整链路，不据此提升发布状态。
+`policy-recipients.json` 在既有私有 dirwatch 目录保存 anchor/client 引用、最后的准入/管理员标志及递增版本，不保存密码、Token、profile 或授权事实。它让中央会话结束后的 API key/分享仍可收到撤权；所有新准入和撤权决策继续实时读取 Samba。首次授权先持久记录接收对象，写入失败则拒绝该授权；新登录只提升、不降低尚待处理的策略状态（r17）。worker 先持久保存通知和状态更新，再执行，重启保留原截止时间，重新授予后再次撤权使用新版本。该文件随 workspace 一致备份，损坏时明确失败，不能静默清空。2026-12-06 nans 已通过真实 LLNG→Immich 管理员降权撤权（IMMI-R-010，11 秒内旧会话、API key 与分享失效）。
 
 构建明确将新 Perl 命名空间的两个父目录设为 `0755`、公开代码文件设为 `0644`。只设置 COPY 文件权限会让新增父目录缺少遍历权限；原生测试入口先以 UID33 加载实际插件和接收对象模块，再执行合成状态测试，防止 root 测试掩盖实际服务的权限失败。
 
@@ -394,12 +402,13 @@ Debian slim 的初始 CA 包通过 Debian 签名的 HTTP 仓库引导安装；�
 - **事件时间**：`event_timestamp` 为 worker 首次规划该撤权时的时间，发送时向上取整为整数秒，
   重试保持不变。
 - **逐次授权 `sid`（r16）**：上游补丁 `llng/patches/0001-oidc-authorization-sid.patch`（Issuer
-  `OpenIDConnect.pm`，+43/−7 行，构建时以 `patch -p1` 应用）让每次授权码兑换生成随机 `sid`，写入 ID
+  `OpenIDConnect.pm`，+47/−12 行，构建时以 `patch -p1` 应用）让每次授权码兑换生成随机 `sid`，写入 ID
   Token 与刷新令牌，刷新签发的 ID Token 沿用原 `sid`；SSO 会话为每次授权写一个独立字段
   `_anasOidcSid_<sid>`（值为客户端 ID），并发兑换互不覆盖。IAM 退出先在会话上写 `_anasLogoutStarted`，此后
   该会话的授权码兑换一律返回 `invalid_grant`，再按记录逐个授权发送 Logout Token；这样退出期间应用页面
-  自动重新登录（例如 Immich 的自动跳转）不会产生漏通知的新授权。`id_token_hint` 免确认检查接受列表中的
-  `sid`。目录撤权对受影响客户端的每个 `sid` 各发一次通知，并只从会话中移除已通知的 `sid` 记录，同一
+  自动重新登录（例如 Immich 的自动跳转）不会产生漏通知的新授权。`id_token_hint` 免确认只要求
+  `sub` 与当前用户一致，不再要求 `sid` 属于当前会话：IAM Cookie 丢失后重新登录时，应用持有的提示来自被替换的旧
+  父会话，而退出只结束当前浏览器的会话。目录撤权对受影响客户端的每个 `sid` 各发一次通知，并只从会话中移除已通知的 `sid` 记录，同一
   浏览器会话里其他应用的授权不受影响；旧授权的重试不会命中同一应用后来的新授权。补丁前已存在的
   SSO 会话没有记录，仍按原生派生 `sid` 通知一次。访问令牌 JWT 与 UserInfo 中的 `sid` 仍为原生派生值，
   契约不使用这两处。
@@ -413,6 +422,23 @@ Debian slim 的初始 CA 包通过 Debian 签名的 HTTP 仓库引导安装；�
   从未经 LLNG 授权过任何应用、只持有更早其他 IAM 签发的应用凭据的用户不在覆盖范围内。
 
 
+
+### 入口、门户改密与语言（r17）
+
+- **门户首页**：绑定 user_portal 时，Hook 取其第一个回调地址的源（`scheme://host/`）作为
+  `LLNG_PORTAL_HOME_URL`，写入 `customPluginsParams.anasPortalHome`。用户直接打开 LLNG 根路径
+  （没有 `url`/`logout` 参数，也不是 JSON 请求）并登录成功后，`AnasOIDC` 的 `forAuthUser` 钩子把回跳
+  目标设为门户首页，不再停在 LLNG 应用菜单；带回跳地址的应用登录不变。未绑定门户时保持原生行为。
+- **门户改密入口**：入口脚本把门户首页写入 `static/anas/portal.json`；主题在密码登录表单下加入指向门户
+  `#/recover` 的改密链接，并带上当前语言。到期改密页面（已有新密码输入框）不显示该链接。
+- **语言回落**：LLNG 门户脚本只按 cookie 和 Accept-Language 选语言，忽略 OIDC `ui_locales`。主题从
+  查询参数、base64 编码的 `url` 参数或表单中的回跳地址读取 `ui_locales`，页面加载后用原生
+  `translatePage` 应用：zh-CN→zh，zh-TW→zh_TW，其余在 LLNG 已有语言中精确匹配，否则用英语，
+  与门户的回落规则一致（例如 ja、ko、de 显示英语）。
+- **策略接收对象只升不降（r17）**：再次登录会把接收对象记录中为 0 的准入或管理员标志提升为 1 并递增
+  版本，但从不降低。此前若用户在 dirwatch 观察到“重新加入管理员组”之前就登录并在应用里取得管理员
+  身份，之后的降权因记录状态“未变化”而不发撤权；现在登录时即记录提升，降权可正常投递。降低仍只由
+  worker 在规划撤权时完成，所以新登录依旧不能掩盖待投递的撤权。
 
 ## SAML 属性映射与角色
 

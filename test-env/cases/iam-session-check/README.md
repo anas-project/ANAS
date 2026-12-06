@@ -117,13 +117,13 @@ node test-env/playwright/portal-iam-session-check.test.mjs
 node test-env/playwright/portal-iam-session-check.test.mjs
 ```
 
-## `PORTALSSO-T-003` Casdoor 与 LLNG 原生 iframe 授权
+## `PORTALSSO-T-003` LLNG 原生 iframe 授权
 
 - 级别：`e2e`
 - 覆盖需求：`PORTALSSO-R-001`、`PORTALSSO-R-002`、`PORTALSSO-R-003`、`PORTALSSO-R-004`、`PORTALSSO-R-006`
 - 需求复核摘要：`sha256:07e35700e7faffeb4801ad6054d953d288a1cf1cb50d0401708d8eeeab4c70b5`
 - 实现复核摘要：`sha256:8044f65a8c21e50f1ed41e8343b0ca8b43ae990cd86063a3e352d99c6ef7a2fa`
-- Fixture：ln 的专属 Docker socket/root/netns、全新 mailschema.invalid AD、固定 Casdoor 与 LLNG 2.23.4
+- Fixture：ln 的专属 Docker socket/root/netns、全新 mailschema.invalid AD、固定 LLNG 2.23.4
 - 目标能力：`node`、`playwright-chromium`、`ssh`、`isolated-docker`、`native-oidc`、`samba`
 - Oracle 来源：`return-value`、`api`、`ui`
 - 有效性证明：`counterexample`

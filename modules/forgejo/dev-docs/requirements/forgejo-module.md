@@ -102,7 +102,7 @@ controller 实际只调用获批 scope 下的 `actions/runners` 列表、创建�
 | `FORGEJO-R-045` | 已按 job handle 启动但因并发组等原因尚未领取任务的 one-job Runner 必须受 10 分钟 waiting TTL 约束；超时后注销 registration、销毁执行实例/root disk 并退避重试，不能无限轮询占用 VM | 单元 + e2e |
 | `FORGEJO-R-046` | controller state volume 丢失后仍必须能回收孤立执行实例与孤立 Runner registration；回收不得只依赖 state 中记录的 identity，也不得只发生在关闭开关时 | 单元 |
 | `FORGEJO-R-050` | 本轮首发必须在 PostgreSQL + amd64 完成真实启动、Git/LFS/Package smoke、备份恢复；ARM64 经用户确认暂缓且不列入本轮通过门槛，后续恢复该范围时同等验收；存在已发布旧版本后还必须完成其升级回滚，首发不要求未发布开发版本兼容 | e2e |
-| `FORGEJO-R-051` | LLNG/Casdoor 必须分别完成 OIDC 登录、Group 准入/拒绝、管理员映射、降权和 IAM-down 恢复验收 | e2e |
+| `FORGEJO-R-051` | LLNG（历史上还包括 2026-12-06 删除的 Casdoor）必须完成 OIDC 登录、Group 准入/拒绝、管理员映射、降权和 IAM-down 恢复验收 | e2e |
 | `FORGEJO-R-052` | Actions E2E 必须证明一个 `actions_enabled` 操作同时改变服务端和 Runner desired state，且系统不存在第二个用户可见 Runner 开关 | e2e |
 | `FORGEJO-R-053` | Actions E2E 必须证明获批 repo/org 能运行无 Secret 的容器构建，未获批仓库无 Runner，正常/失败/取消/controller crash 后不残留执行实例、磁盘或 token | e2e |
 | `FORGEJO-R-054` | 纯代码托管 Module 可以先于 Runner 执行面达到 `release`，但在 `FORGEJO-R-052` 与 `FORGEJO-R-053` 完成前不得把 Actions 功能标为可用或 release | 审阅 |

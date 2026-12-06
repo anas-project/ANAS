@@ -64,7 +64,7 @@ owned by `runner`, and only `samba_dc`, which consumes it explicitly through
 `features.domain: true` and preserves the full FQDN:
 
 ```text
-inner/cloud.nas.example.net/nextcloud,inner/auth.nas.example.net/casdoor
+inner/cloud.nas.example.net/nextcloud,inner/auth.nas.example.net/llng
 ```
 
 The protocol does not include `SAMBA_DC_DOMAIN`, and does not use the old

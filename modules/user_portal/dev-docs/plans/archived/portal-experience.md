@@ -2,12 +2,12 @@
 doc_type: plan
 status: done
 created: 2026-10-20
-updated: 2026-11-01
+updated: 2026-12-07
 ---
 
 # 门户多语言、主题与界面重做实施计划
 
-**状态：已完成并归档（2026-10-22）。** M6 页内近期认证 finance 实机 121/121 通过，见 §8；前一轮 finance 验收 115/115 与 R-001—R-025 结果保留在 §6—§7。 规范来源为[门户多语言、主题与界面重做要求](../../requirements/portal-experience.md) PORTALUX-R-001—R-022；
+**状态：2026-12-07 完成并重新归档（2026-12-06 因 PORTALUX-R-033 改由 LLNG 承接而重新打开，原 2026-10-22 完成并归档）。** M6 页内近期认证 finance 实机 121/121 通过，见 §8；前一轮 finance 验收 115/115 与 R-001—R-025 结果保留在 §6—§7。 规范来源为[门户多语言、主题与界面重做要求](../../requirements/portal-experience.md) PORTALUX-R-001—R-022；
 目录语言键与回退由[应用目录计划](../../../../../dev-docs/plans/app-catalog.md)交付 APPCAT-R-040、R-041。
 没有独立架构文档；实现说明写入[模块技术文档](../../../docs/technical.md)与[门户设计](../../../../../docs/architecture/user-portal-design.md)。
 
@@ -30,7 +30,8 @@ updated: 2026-11-01
 | M4：界面重写 | R-016、R-018、R-020—R-022 | 已完成；本机通过，R-021/R-022 finance 实机通过，见 §6 |
 | M5：建号与重置结果交付 | R-023—R-025 | 已完成；本机界面通过，见 §7 |
 | M6：页内近期认证与界面调整 | R-026—R-030 | 已完成；本机通过，R-026—R-028 finance 实机通过，R-031 已由 R-032 替代，见 §8 |
-| M7：改密入口与清晰结果 | R-032—R-033 | 已完成；finance真实浏览器验证通过，见 §9 |
+| M7：改密入口与清晰结果 | R-032 | 已完成；finance真实浏览器验证通过，见 §9 |
+| M7a：LLNG 登录页改密入口 | R-033 | 已完成；2026-12-07 nans LLNG r18 新栈 AUTHUX-T-011/PORTALUX-T-007 通过，见末节 |
 
 ## 3. 实施检查表
 
@@ -254,3 +255,29 @@ finance活动部署仍为 `20261030T045229Z-5a28887a`。新门户镜像
 下一步：用户刷新已打开的门户以载入新版静态资源；无需其他操作。
 
 本轮公开验收包 `acceptance.tar.gz` 为124666 bytes，SHA256 `4e06b56c2c01e41a10d6989d5ed369e7f88d6d41ee60bdd69445b02b735f1a71`，已封存远端acceptance目录并逐文件回读校验。
+
+## 2026-12-06 R-033 改由 LLNG 承接（重新打开）
+
+Casdoor 已删除，用户确认 PORTALUX-R-033 改由 LLNG 承接、ID 不变，判据已改写为“LLNG 原生登录页提供改密入口，
+转到门户受限恢复页并保留语言”。§9 的 Casdoor 原生入口通过记录保留为历史基线，不计入 LLNG；
+[LLNG 改密计划](../../../../llng/dev-docs/plans/llng-password-change.md)验证的是 LLNG 页内改密，不覆盖本项。
+本计划因此从 `archived/` 移回并保持 partial，R-032 结果不变。
+
+用例调整：PORTALUX-T-006 只保留 R-032（其改密入口断言针对 Casdoor 页面）；R-033 暂不在
+`requirement_scope`，LLNG 侧入口的浏览器断言已写入根主题用例 AUTHUX-T-011（尚未执行），R-033 的专属用例在
+nans 验收轮补入。下一步：在 nans 用当前 LLNG 与门户候选执行 AUTHUX-T-011，并记录 R-033 结果。
+
+## 2026-12-07 R-033 nans LLNG 实测（完成）
+
+环境：nans 新建 r3 栈（`/srv/llngrel-r3`，前缀 `anas_oidcm1203_`，域 `llngtest.invalid:18443`，amd64，当前工作树源码），部署 `20261206T174047Z-a3994b6c`；LLNG `2.23.4-r18` 镜像 `sha256:b1e9731500b4c4e8ff126b7cbb40958aa38ae5157ba8b16929116dd7bca4f92f`，门户 `0.1.0-r1` `sha256:bc6d9b6fe9789671feb4497c2df978570cf94265eada16420d6a7a1b1b9d3078`，Vikunja `2.8.0-r1` `sha256:53a257f17348dfdbfa2de9982f817aed82ba732f0900c3b0d7c68e6c7af3f359`。驱动 `test-env/playwright/auth-llng-entry-native.mjs`（运行 `authux-t011g`，普通目录账号 `APP_all`，不在管理员组）。
+
+| 需求 ID | 用例 / 运行 | 结果 |
+| --- | --- | --- |
+| PORTALUX-R-033 | PORTALUX-T-007 / AUTHUX-T-011 `authux-t011g` | 通过：门户八种语言（zh-CN、zh-TW、en、ja、ko、fr、de、es）各自打开 LLNG 登录页，改密入口均打开门户受限恢复页且保持同一语言（8/8）；普通目录账号不能打开 LLNG Manager，LLNG 无独立恢复管理员入口；LLNG 改密以用户本人凭据写 AD（`ldapChangePasswordAsUser=1`，LLNG-PWD-T-001 `pwd-t001` 新装与持久化检查通过），未增加 IAM 目录写权限。37 项检查全过，报告 SHA-256 `3d6f2bf871a701ee592203c9987d0274a2353510f2ee9058f1ce47806b50ed61`。判据中的“自动引导”按 AUTHUX-R-005 验收，结果见[入口与登出计划](../../../../../dev-docs/plans/auth-entry-and-signout.md)同日一节 |
+
+此前 2026-12-05 在 r1 栈（LLNG r17 开发构建，部署 `20261205T200939Z-27451dcc`）的 `authux-t011f` 同为 37/37；其后 LLNG Hook
+改为由门户登记回调推导门户首页（`LLNG_PORTAL_HOME_URL`），因此以当前源码新建 r3 栈重跑，不沿用 r1 结果。
+用例：新增 PORTALUX-T-007（同一驱动的改密入口断言），R-033 补入 `requirement_scope`。
+证据：nans `/srv/anas-release-test-nans-1113/archives/20261206-llng-release/evidence-authux-r3.tgz`，SHA-256 `dbb51b258ce5cb295fae90271321259bcef789d480bdec647331bf82bc8903f9`（r3 `run.json`、`authux-t011g` 报告、LLNG 改密三项报告与输出；已核对不含测试口令与 JWT）。测试栈 r3 已按记录路径删除。
+
+结论：R-001—R-033 适用项全部通过，本计划完成并移回 `archived/`。

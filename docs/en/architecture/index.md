@@ -140,7 +140,7 @@ Chinese and English use the catalog language rules; unsupported languages select
 Account creation/disable, recovery without the old password, MFA, cross-application session management,
 favorites, access requests and external notifications remain later candidates.
 
-Casdoor handles login, Samba AD owns users/groups/passwords, and the read-only catalog owns metadata.
+The IAM provider (LLNG) handles login, Samba AD owns users/groups/passwords, and the read-only catalog owns metadata.
 The stable registered ANAS administrator role authorizes personnel administration; enabled domain
 actions additionally require the operator's own AD rights and a fresh per-operation password.
 The separate scoped delegation path still requires each complete rule to cover the actor, action,
@@ -155,11 +155,11 @@ LDAP save, IAM synchronization and external session state are reported separatel
 The high-complexity staged direction was confirmed on 2026-10-11.
 Fixed-version experiments verify Samba old-password change (including first-login/expired accounts),
 scoped attribute/object ACLs, and GUID/SID single-member operations with concurrent additions and DN reuse rejection.
-Casdoor supports secret-free PKCE code exchange and genuine auth_time, but max_age=0/prompt=login reuse
+The original Casdoor experiments (that provider was deleted on 2026-12-06) showed secret-free PKCE code exchange and genuine auth_time, but max_age=0/prompt=login reuse
 old authentication, while ordinary application credentials expose broad APIs. Follow-up experiments
 verify native UserInfo/get-account reads with the user's own token, fixed group-policy checks,
 a separate client with automatic sign-in disabled plus validated auth_time, and discovery-based OIDC logout.
-No new Casdoor patch or custom authorization endpoint is required for these paths.
+Those Casdoor-specific paths no longer apply; LLNG uses its own `/anas-account` self-account response and a separate public reauthentication RP.
 get-user can hide account state; enforce alone ignores disabled/pending policy state.
 The portal must check these facts explicitly. LDAP assertion is unsupported; member-value scope
 and cross-object protection races require portal checks. The Linux/amd64 release image passed 95 runtime checks, including audit failures, and all 41 portal criteria. Multi-object transactions remain outside the supported directory capabilities. See the [capability research](/research/user-portal-identity-capabilities).
@@ -171,7 +171,7 @@ New criteria are tracked separately in
 The [application catalog design](/architecture/app-catalog-design) covers
 non-SSO apps, separate admin interfaces and external config entries. It defines seven PNG icon sizes,
 immutable read-only deployment bundles, names, summaries/details, documentation links, category lists,
-ordering and explicit server-side filtering. Catalog text accepts eight language keys (zh-CN, zh-TW, en, ja, ko, fr, de, es); built-in entries still need Chinese and English. Casdoor is the primary target; Authentik was removed on 2026-10-10; LLNG remains available.
+ordering and explicit server-side filtering. Catalog text accepts eight language keys (zh-CN, zh-TW, en, ja, ko, fr, de, es); built-in entries still need Chinese and English. LLNG is the only IAM target; Authentik was removed on 2026-10-10 and Casdoor and Authelia on 2026-12-06.
 
 The portal groups authorized entries first into User applications (`kind: user`), then Administration
 (`kind: admin`), with category subgroups inside each. An entry appears once under its first category;
@@ -195,19 +195,18 @@ then existing Chinese text for external entries; this does not change the select
 There is no legacy catalog compatibility bridge. The confirmed first stage uses each IAM's native
 application list. Hooks project deployment-default language text (unsupported languages select English),
 icons and native group rules; all translations and seven PNG sizes remain in the immutable shared bundle.
-Casdoor keeps its native default-allow, administrator bypass and silentSignin behavior, and hidden IAM
-registrations may remain visible. LLNG receives flattened purpose/category labels with native group rules. Provider limitations and placeholder icons appear in plan output.
+The deleted Casdoor provider kept its native default-allow, administrator bypass and silentSignin behavior. LLNG receives flattened purpose/category labels with native group rules. Provider limitations and placeholder icons appear in plan output.
 The second stage builds our own portal to satisfy full display, live language switching and strict filtering.
 Local Unix Docker bind endpoints are supported; remote endpoints are rejected during plan.
 Existing Adminer ForwardAuth remains in place. Native Casdoor/LLNG and dual Adminer host/browser acceptance completed on the recorded phase-one baseline. The user has now selected a separately deployed portal website for phase two. The previous in-process page proposal was superseded; the first-version account scope is confirmed and tracked in the separate portal matrix.
 
-## Directory events and Casdoor sessions
+## Directory events and IAM sessions
 
 The existing [directory event journal](/architecture/directory-event-journal) observes local Samba AD
-writes and feeds the Casdoor watcher. Revision r10 implements per-application OIDC session/token
-revocation, a durable pending-work file and bounded delivery retry in the existing watcher. Independent
-OIDC session identifiers preserve later grants when old notifications are retried. Source and helper
-tests pass; deployment acceptance is in progress. SAML SLO remains unavailable.
+writes and feeds the IAM provider's directory watcher. LLNG implements per-application OIDC revocation
+through `DirectoryWatch.pm`, `DirectoryRevoke.pm` and `PolicyRecipients.pm` following the
+[IAM logout and revocation contract](/en/architecture/iam-logout-revocation). The earlier Casdoor r10
+watcher was deleted with that module on 2026-12-06. SAML SLO remains unavailable.
 The [relational_database extension lifecycle](/architecture/relational-database-extension-lifecycle)
 now has implementation for extension names, strict validation, the fixed PostgreSQL 18.4/Alpine + pgvector 0.8.2
 combination, SCRAM authentication, application-role readiness, and a Provider maintenance barrier. A changed
@@ -1109,7 +1108,7 @@ Primary addresses are now designed as Samba-managed `username@mail_domain` value
 ## Application icon themes
 
 The [Chinese icon theme design](/architecture/application-themes) defines original/minimal artwork,
-data-only theme packages, account selections and the shared global Casdoor default. It reuses the
+data-only theme packages, account selections and the shared site default. It reuses the
 portal process/data volume and frozen application catalog. Administrator import does not deploy
 configuration or require IAM write credentials. Implementation and real-host acceptance remain
 tracked in the paired cross-module plan.

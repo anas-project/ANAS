@@ -14,6 +14,7 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -291,10 +292,16 @@ func TestLoginSessionRecordsOnlyProtocolIdentifiers(t *testing.T) {
 		body, _ := json.Marshal(claims)
 		return enc([]byte(`{"alg":"RS256"}`)) + "." + enc(body) + ".sig"
 	}
-	got := LoginSession("anas", idToken(map[string]any{"sid": testSID, "sub": testSub, "email": "u@example.test"}))
-	want := map[string]any{SessionProvider: "anas", SessionSID: testSID, SessionSubject: testSub}
-	if len(got) != len(want) || got[SessionSID] != testSID || got[SessionSubject] != testSub || got[SessionProvider] != "anas" {
+	raw := idToken(map[string]any{"sid": testSID, "sub": testSub, "email": "u@example.test"})
+	got := LoginSession("anas", raw)
+	want := map[string]any{SessionProvider: "anas", SessionSID: testSID, SessionSubject: testSub, SessionIDToken: raw}
+	if len(got) != len(want) || got[SessionSID] != testSID || got[SessionSubject] != testSub || got[SessionProvider] != "anas" || got[SessionIDToken] != raw {
 		t.Fatalf("values = %#v", got)
+	}
+	// An oversized token is no logout hint, but the session is still bound.
+	big := idToken(map[string]any{"sid": testSID, "pad": strings.Repeat("x", MaxIDTokenBytes)})
+	if got := LoginSession("anas", big); got[SessionSID] != testSID || got[SessionIDToken] != nil {
+		t.Fatalf("oversized values = %#v", got)
 	}
 	if got := LoginSession("anas", idToken(map[string]any{"email": "u@example.test"})); got != nil {
 		t.Fatalf("values without sid/sub = %#v", got)
@@ -357,5 +364,82 @@ func TestMatchesEndsOnlyTheNotifiedSessions(t *testing.T) {
 	}
 	if Matches(target, "anas", Logout{}, 5) {
 		t.Error("an empty logout must never match")
+	}
+}
+
+func TestProviderPublishesEndSessionOnlyOverHTTPS(t *testing.T) {
+	var issuer, endSession string
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/jwks" {
+			_, _ = w.Write(jwks(t, "ec"))
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]string{"issuer": issuer, "jwks_uri": issuer + "jwks", "end_session_endpoint": endSession})
+	}))
+	defer server.Close()
+	issuer = server.URL + "/"
+	now := testNow
+	for _, tc := range []struct{ published, want string }{
+		{issuer + "oauth2/logout", issuer + "oauth2/logout"},
+		{"http://auth.example.test/logout", ""},
+		{"", ""},
+	} {
+		endSession = tc.published
+		p := NewProvider(server.URL+"/.well-known/openid-configuration", testClient)
+		p.Client, p.Now = server.Client(), func() time.Time { return now }
+		got, err := p.EndSession(context.Background())
+		if err != nil || got != tc.want {
+			t.Fatalf("end_session %q: got %q, err %v", tc.published, got, err)
+		}
+	}
+	// Unreachable metadata is an error, so the caller logs out locally only.
+	p := NewProvider("https://127.0.0.1:1/.well-known/openid-configuration", testClient)
+	p.Client = &http.Client{Timeout: time.Second}
+	if _, err := p.EndSession(context.Background()); !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("unreachable err = %v", err)
+	}
+}
+
+func TestLogoutURLAndState(t *testing.T) {
+	state, err := NewState()
+	if err != nil || len(state) != 43 {
+		t.Fatalf("state = %q, err = %v", state, err)
+	}
+	if other, _ := NewState(); other == state {
+		t.Fatal("states must be random")
+	}
+	raw, err := LogoutURL("https://auth.example.test/oauth2/logout?confirm=0", testClient, "a.b.c",
+		"https://git.example.test/user/oauth2/anas/logout-callback", state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u, _ := url.Parse(raw)
+	q := u.Query()
+	if u.Host != "auth.example.test" || u.Path != "/oauth2/logout" || q.Get("confirm") != "0" || q.Get("id_token_hint") != "a.b.c" ||
+		q.Get("client_id") != testClient || q.Get("state") != state ||
+		q.Get("post_logout_redirect_uri") != "https://git.example.test/user/oauth2/anas/logout-callback" {
+		t.Fatalf("logout URL = %s", raw)
+	}
+	// Without a stored ID Token the request still names the client.
+	if raw, err := LogoutURL("https://auth.example.test/logout", testClient, "", "https://git.example.test/cb", state); err != nil || strings.Contains(raw, "id_token_hint") {
+		t.Fatalf("hintless URL = %s, err = %v", raw, err)
+	}
+	for _, bad := range [][5]string{
+		{"http://auth.example.test/logout", testClient, "", "https://git.example.test/cb", state},
+		{"https://auth.example.test/logout", "", "", "https://git.example.test/cb", state},
+		{"https://auth.example.test/logout", testClient, "", "http://git.example.test/cb", state},
+		{"https://auth.example.test/logout", testClient, "", "https://git.example.test/cb", ""},
+	} {
+		if _, err := LogoutURL(bad[0], bad[1], bad[2], bad[3], bad[4]); err == nil {
+			t.Fatalf("accepted %v", bad)
+		}
+	}
+	if !StateMatches(state, state) {
+		t.Fatal("equal states must match")
+	}
+	for _, pair := range [][2]string{{state, ""}, {"", state}, {"", ""}, {state, state + "x"}, {"a\nb", "a\nb"}} {
+		if StateMatches(pair[0], pair[1]) {
+			t.Fatalf("matched %q", pair)
+		}
 	}
 }

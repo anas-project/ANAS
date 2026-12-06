@@ -18,7 +18,7 @@
 - 级别：`e2e`
 - 覆盖需求：`S3-R-014`、`S3-R-015`、`S3-R-029`
 - 需求复核摘要：`sha256:1e4daec377d94aababa969f109d8e41f643958da6a2967867b255f75414f9809`
-- 实现复核摘要：`sha256:320faa751e3764aa5942065c5bcf2d3ea58356d5d9d0d3d10fd0fc523b9f0a91`
+- 实现复核摘要：`sha256:9ffb57165bbe2f729f47abfcb2ead4f36c4d1de9e047250b9b3e05fadd3f5305`
 - Fixture：用户指定 Linux/Btrfs 主机的专属 netns、空隔离 Docker、固定 VersityGW 1.7.0 候选与两个私有 Resource Consumer；官方 AWS SDK for Go v2
 - 目标能力：`linux`、`btrfs`、`isolated-docker`、`native-s3`、`go`、`python3`、`bash`
 - Oracle 来源：`api`、`return-value`、`error-contract`、`filesystem`

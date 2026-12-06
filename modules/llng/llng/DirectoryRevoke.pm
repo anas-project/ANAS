@@ -267,7 +267,11 @@ sub apply {
             $self->request($action->{session}), $action->{rp}, $action->{session});
         return;
     }
-    die "SAML application logout requires browser or SOAP support\n" if $action->{type} eq 'unsupported';
+    # A SAML SP (browser-only SLO) or a session from before identity anchors
+    # has no background logout channel. The central SSO session and grants
+    # are still revoked by their own actions; record the protocol as a
+    # limitation instead of leaving an item that can never complete.
+    return {limitation => $action->{protocol}} if $action->{type} eq 'unsupported';
     my $session = $self->session($action->{store}, $action->{id});
     return unless $session; # Idempotent retry after a successful deletion.
     my $ok;

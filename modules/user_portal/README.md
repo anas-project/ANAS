@@ -9,14 +9,14 @@
 | --- | --- |
 | Module | `user_portal` |
 | 版本 / revision | `0.1.0-r1` |
-| 状态 | `developing` |
+| 状态 | `release` |
 | 类别 | `identity` |
 | 运行时 | `compose` |
 <!-- generated:module-facts:end -->
 
 ## 依赖的 Module、Capability 与 Contract
 
-需要 Traefik、Samba AD 和 Casdoor；只接入 OIDC。首版的当前本人读取使用 Casdoor 原生 API，暂不支持其他 IAM。没有数据库。
+需要 Traefik、Samba AD 和 LLNG；只接入 OIDC。当前本人读取使用 LLNG 的受限 `/anas-account` 接口，暂不支持其他 IAM。没有数据库。
 
 ## 最简配置
 
@@ -31,9 +31,9 @@ modules:
 
 OIDC Authorization Code + PKCE/S256。服务端验证签名、issuer、audience、nonce、请求绑定和有效期，浏览器只持有受保护 Cookie。匹配键为 `sub` 中的 immutable anchor，AD 名称和邮箱不参与会话绑定。
 
-Casdoor 用户自己的 token 读取 UserInfo/get-account；后端不持有应用通用 API secret。卡片、搜索和图标在当前 IAM/AD 校验及固定正向组策略检查后返回。LDAP 改密使用原密码 delete/new add，不退化为 reset。ANAS 管理员写入使用专用受限绑定及近期认证；系统权限操作还要求本人域权限和逐次验证。额外委派角色继续要求完整规则。
+用户自己的 token 读取 LLNG UserInfo 与 `/anas-account`；后端不持有应用通用 API secret。卡片、搜索和图标在当前 IAM/AD 校验及固定正向组策略检查后返回。LDAP 改密使用原密码 delete/new add，不退化为 reset。ANAS 管理员写入使用专用受限绑定及近期认证；系统权限操作还要求本人域权限和逐次验证。额外委派角色继续要求完整规则。
 
-退出先撤销门户会话，再从浏览器调用 discovery 的原生登出端点，不传递 token。IAM 失败时明确显示未确认，允许重试。原生 back-channel receiver 为 `/oidc/backchannel-logout`；真实双向登出和无浏览器撤销结论以配套计划中对应制品的 E2E 记录为准。
+退出先撤销门户会话，再让浏览器跳转到 discovery 的标准 OIDC 登出端点（`end_session_endpoint`），只携带已验证的 `id_token_hint`，不暴露 access token。IAM 失败时明确显示未确认，允许重试。原生 back-channel receiver 为 `/oidc/backchannel-logout`；真实双向登出和无浏览器撤销结论以配套计划中对应制品的 E2E 记录为准。
 
 | 目录侧变更 | 当前实现及证据等级 |
 | --- | --- |
@@ -52,7 +52,7 @@ Casdoor 用户自己的 token 读取 UserInfo/get-account；后端不持有应�
 
 个人资料允许修改名、姓、显示名；邮箱、登录名、锚点只读，未接邮件模块不提供别名写入。资料在写入前逐字复核版本及旧值，门户内串行写入；同一 LDAP Modify 检查旧属性值。外部目录工具的并发不属于全局事务保证。分类开关同时控制用户应用和后台管理的小分类，保留两大组并记住当前浏览器偏好；密码/资料结果显示在表单旁。未支持语言仍回退英文。
 
-`administration_enabled` 使用目录 Provider 注册的管理员组并绑定稳定标识，不以 Casdoor 原生管理员或名称前缀授权。默认管理列表只展示明确注册的 ANAS 组，按应用、能力、文件资源和角色分类；高级视图说明系统权限风险。不能重置本人密码、移出自身管理员路径或移除最后一个可确认的可用管理员。计算机、服务和信任主体不进入人员管理。
+`administration_enabled` 使用目录 Provider 注册的管理员组并绑定稳定标识，不以 IAM 原生管理员或名称前缀授权。默认管理列表只展示明确注册的 ANAS 组，按应用、能力、文件资源和角色分类；高级视图说明系统权限风险。不能重置本人密码、移出自身管理员路径或移除最后一个可确认的可用管理员。计算机、服务和信任主体不进入人员管理。
 
 启用写入前，部署者在选定 Samba DC 内运行 `tools/provision-directory.py`，以私有标准输入提供确认串、实际 base_dn 和 profile/reset/group/create 四个随机密码；确认串为 `provision-user-portal-scoped-writers`。脚本创建 `svc_portal_profile`、`svc_portal_reset`、`svc_portal_group`、`svc_portal_create`，只增加特定属性/对象 ACL，不给服务账号域角色、不修改已有服务密码。随后将四个 DN/密码填入对应门户配置并重新部署。输入须保留在 0700 目录/0600 文件，不进入命令行、Git 或日志。该脚本是管理员运行的目录配置工具，不是门户 API。
 
@@ -62,7 +62,7 @@ Casdoor 用户自己的 token 读取 UserInfo/get-account；后端不持有应�
 
 ## 管理员登录与 IAM 故障恢复
 
-没有本地管理员或可绕过 IAM 的直接管理入口。IAM 故障时使用 Casdoor 自身的恢复流程；门户只允许重试退出，不启用降级授权。
+没有本地管理员或可绕过 IAM 的直接管理入口。IAM 故障时使用 LLNG 自身的恢复流程；门户只允许重试退出，不启用降级授权。
 
 ## 管理命令
 
@@ -142,7 +142,7 @@ Evidence / 证据：
 
 `POST /api/users` 只接收 `username`、三项 `profile`、`force_change`。登录名限 20 位 ASCII 字母、数字、下划线、点、连字符，并须能组成系统邮箱。邮箱、UPN 后缀、目标 DN、初始随机密码和锚点由服务器决定，一次原生 LDAP Add 写入；不授予管理组。该动作需要近期认证、CSRF、当前管理员权限和持久审计；冲突或结果未知不得自动重试。临时密码只在成功响应显示一次，默认要求下次修改。
 
-建号授权边界：finance Samba 4.23.6 的专用创建者同时成为新用户对象所有者，能修改该对象的 DACL（访问控制表）；临时原生 Owner Rights 规则未移除该能力。因此仅配置子对象创建 ACL 不能证明与后续高权限账号严格隔离。门户在添加域风险组成员前，使用操作者本人域绑定将用户对象所有者移交给同域 Domain Admins，回读确认后再添加成员；成员操作失败保留新所有者，分别报告结果。移交不会撤销自定义创建绑定已有的其他 ACL 或组权限。没有向正式 OU 添加全局 Owner Rights 规则，也没有新增 Casdoor 补丁，详情见[技术文档](docs/technical.md#域风险组的对象所有权)。
+建号授权边界：finance Samba 4.23.6 的专用创建者同时成为新用户对象所有者，能修改该对象的 DACL（访问控制表）；临时原生 Owner Rights 规则未移除该能力。因此仅配置子对象创建 ACL 不能证明与后续高权限账号严格隔离。门户在添加域风险组成员前，使用操作者本人域绑定将用户对象所有者移交给同域 Domain Admins，回读确认后再添加成员；成员操作失败保留新所有者，分别报告结果。移交不会撤销自定义创建绑定已有的其他 ACL 或组权限。没有向正式 OU 添加全局 Owner Rights 规则，也没有新增 IAM 补丁，详情见[技术文档](docs/technical.md#域风险组的对象所有权)。
 
 普通用户操作和 ANAS 管理员角色变更可复用 5 分钟内真实认证；角色变更仍须页内一次性确认，无需重复密码。系统/操作系统权限组及受保护账号操作保留每次本人域密码和原生 AD 权限验证。本人改密仍需原密码。退出结果页提供“返回主页”，IAM 失败保留重试且不报告完整成功。跨应用退出的实测范围及限制见配套计划 §19。
 

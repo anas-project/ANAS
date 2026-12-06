@@ -87,7 +87,7 @@ import subprocess
 source = pathlib.Path('/usr/local/bin/structure.sh').read_text()
 start = source.index('# deal with admin\n')
 end = source.index('\n# ', start + 1)
-bootstrap = source[:source.index('# waiting for samba startup')] + source[start:end]
+bootstrap = source[:source.index('# Wait for the local LDAP listener')] + source[start:end]
 if not db.search(base=base, expression='(sAMAccountName=Admins)', attrs=['cn']):
     db.newgroup('Admins')
 for name, mail_domain in [('moduleadmin', 'owner.test'), ('moduleadmin2', 'hlong.wang')]:

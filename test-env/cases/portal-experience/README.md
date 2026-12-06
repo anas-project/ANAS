@@ -15,7 +15,8 @@
 | `PORTALUX-T-002` | unit | `PORTALUX-R-006`、`PORTALUX-R-007`、`PORTALUX-R-008`、`PORTALUX-R-009`、`PORTALUX-R-010`、`PORTALUX-R-013`、`PORTALUX-R-026`、`PORTALUX-R-027` | modules/user_portal/portal/prefs_test.go<br>modules/user_portal/portal/reauth_password_test.go |
 | `PORTALUX-T-003` | unit | `PORTALUX-R-003`、`PORTALUX-R-004`、`PORTALUX-R-005`、`PORTALUX-R-011`、`PORTALUX-R-012`、`PORTALUX-R-014`、`PORTALUX-R-015`、`PORTALUX-R-016`、`PORTALUX-R-018`、`PORTALUX-R-020`、`PORTALUX-R-021`、`PORTALUX-R-023`、`PORTALUX-R-024`、`PORTALUX-R-025`、`PORTALUX-R-028`、`PORTALUX-R-029`、`PORTALUX-R-030`、`PORTALUX-R-032` | test-env/playwright/user-portal-experience.test.mjs |
 | `PORTALUX-T-004` | e2e | `PORTALUX-R-006`、`PORTALUX-R-021`、`PORTALUX-R-022`、`PORTALUX-R-026`、`PORTALUX-R-027`、`PORTALUX-R-028` | test-env/playwright/user-portal-account-management.mjs |
-| `PORTALUX-T-006` | e2e | `PORTALUX-R-032`、`PORTALUX-R-033` | test-env/playwright/iam-appearance-finance.mjs<br>test-env/scripts/application-themes-directory-fixture.py |
+| `PORTALUX-T-006` | e2e | `PORTALUX-R-032` | test-env/playwright/iam-appearance-finance.mjs<br>test-env/scripts/application-themes-directory-fixture.py |
+| `PORTALUX-T-007` | e2e | `PORTALUX-R-033` | test-env/playwright/auth-llng-entry-native.mjs |
 
 ## `PORTALUX-T-001` 八种界面语言与语言匹配
 
@@ -163,9 +164,9 @@ node test-env/playwright/user-portal-experience.test.mjs
 - 级别：`e2e`
 - 覆盖需求：`PORTALUX-R-006`、`PORTALUX-R-021`、`PORTALUX-R-022`、`PORTALUX-R-026`、`PORTALUX-R-027`、`PORTALUX-R-028`
 - 需求复核摘要：`sha256:6052ef019b9961b4776f53059292a3cad1c6aec1a3148a33995ad76b67573c65`
-- 实现复核摘要：`sha256:0de66dfd4f7062458b169967ab9bf65fe7a814b35535b5a52a78d86e7b7b47ad`
+- 实现复核摘要：`sha256:472790bf7ea8d5c261b1b227c5fd084c96b4add848641f85c293a2c1728086ea`
 - Fixture：finance 新制品与带专属标记的普通测试人员；不授予域权限
-- 目标能力：`oidc`、`ldaps`、`casdoor`、`private-browser`
+- 目标能力：`oidc`、`ldaps`、`llng`、`private-browser`
 - Oracle 来源：`ui`、`api`、`report`
 - 有效性证明：`counterexample`
 - 有效性证据：偏好未保存或页面横向溢出时对应检查失败
@@ -207,8 +208,8 @@ node test-env/playwright/user-portal-account-management.mjs
 ## `PORTALUX-T-006` finance原生改密入口及清晰结果
 
 - 级别：`e2e`
-- 覆盖需求：`PORTALUX-R-032`、`PORTALUX-R-033`
-- 需求复核摘要：`sha256:ea7ee83cfb9e2e26f1578ce9ddf11de73eaebf2b08647251c2cb0057c648a71d`
+- 覆盖需求：`PORTALUX-R-032`
+- 需求复核摘要：`sha256:31bf9658deab007a8a79b86c9cd4b5be698b510a8457a1a0a0df05913d3dd0ae`
 - 实现复核摘要：`sha256:b7b9c2465d1a408d1b4902d6e12d88fd02bc0b70687b5f7d3e89fbb3036f9356`
 - Fixture：finance原生IAM与门户、同主机专用临时账号
 - 目标能力：`ssh`、`node`、`browser`、`docker`、`native-oidc`、`samba-ad`
@@ -252,4 +253,54 @@ node test-env/playwright/iam-appearance-finance.mjs
 
 ```bash
 node test-env/playwright/iam-appearance-finance.mjs
+```
+
+## `PORTALUX-T-007` LLNG 登录页改密入口转到门户受限恢复页并保持语言
+
+- 级别：`e2e`
+- 覆盖需求：`PORTALUX-R-033`
+- 需求复核摘要：`sha256:cfaa4c2dcfecbb68ae3164369e9f44d7c548a9390e5792259330cc1c136869a0`
+- 实现复核摘要：`sha256:a2b6eccc850eaf24704434908f1ee2bbf6177329fbee101c9d9b9dcc99f9f9aa`
+- Fixture：nans 任务专属引擎上的 LLNG、候选门户与 llngtest.invalid 假域 Samba；一名不属于管理员组的普通测试账号
+- 目标能力：`node`、`playwright-chromium`、`ssh`、`isolated-docker`、`native-oidc`
+- Oracle 来源：`ui`、`api`
+- 有效性证明：`counterexample`
+- 有效性证据：改密入口缺失、未转到门户或丢失语言时对应断言失败；2026-12-07 nans r3 执行通过
+- 超时：`10m`
+- 敏感数据：不记录密码、Cookie、JWT 或完整授权 URL
+
+前置条件：
+
+- 与 AUTHUX-T-011 共用输入：ANAS_AUTH_BROWSER_INPUT 为 0600 假域输入，ANAS_AUTH_BROWSER_REPORT 指向非 Git 报告
+
+执行步骤：
+
+- 按门户八语打开 LLNG 登录页
+- 点击改密入口，核对进入门户受限恢复页且语言不变
+- 普通账号访问 LLNG Manager
+
+可观察断言：
+
+- 八种语言下 LLNG 登录页改密入口均打开门户改密页并保持同一语言
+- 普通目录账号不能打开 LLNG Manager
+
+反例与故障路径：
+
+- 改密入口缺失或丢失语言
+- 非管理员访问 Manager 必须失败
+
+清理：
+
+- 关闭浏览器；按专属标签回收测试会话、容器与假域凭据
+
+执行入口：
+
+```bash
+node test-env/playwright/auth-llng-entry-native.mjs
+```
+
+有效性验证入口：
+
+```bash
+node test-env/playwright/auth-llng-entry-native.mjs
 ```

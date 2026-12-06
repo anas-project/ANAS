@@ -1,3 +1,4 @@
+// TEST_CASES: LLNG-PWD-T-002, LLNG-PWD-T-003, AUTHUX-T-012
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 

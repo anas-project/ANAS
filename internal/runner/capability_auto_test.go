@@ -240,7 +240,7 @@ func TestAutoSelectionRefusesToGuessBetweenProviders(t *testing.T) {
 	a := forwardAuthApp(t, map[string]string{
 		"core":         fixtureCoreModule,
 		"oauth2_proxy": strings.Replace(fixtureForwardAuthProvider, "%s", "oauth2_proxy", 1),
-		"authelia":     strings.Replace(fixtureForwardAuthProvider, "%s", "authelia", 1),
+		"forward_gate": strings.Replace(fixtureForwardAuthProvider, "%s", "forward_gate", 1),
 		"ddns_go":      fixtureGatedConsumer,
 	}, &config.File{Modules: config.NewModuleSelection("ddns_go")})
 
@@ -248,7 +248,7 @@ func TestAutoSelectionRefusesToGuessBetweenProviders(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected an error when two modules provide the capability")
 	}
-	for _, want := range []string{"authelia", "oauth2_proxy", "forward_auth.provider"} {
+	for _, want := range []string{"forward_gate", "oauth2_proxy", "forward_auth.provider"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error %q does not mention %q", err.Error(), want)
 		}

@@ -79,8 +79,7 @@ func handle(r request) (response, error) {
 	if e[b+"INTERFACE"] != "oidc" {
 		return out, errors.New("user portal requires OIDC")
 	}
-	schema := e[b+"OIDC_SELF_ACCOUNT_API_SCHEMA"]
-	if schema != "casdoor-account/v1" && schema != "llng-account/v1" {
+	if e[b+"OIDC_SELF_ACCOUNT_API_SCHEMA"] != "llng-account/v1" {
 		return out, errors.New("user portal requires the supported self-account API schema")
 	}
 	domain := e["USER_PORTAL_DOMAIN_PREFIX"] + "." + e["BASE_DOMAIN"]
@@ -93,18 +92,14 @@ func handle(r request) (response, error) {
 	if err != nil || u.Scheme != "https" || u.Host == "" {
 		return out, errors.New("missing verified OIDC issuer")
 	}
-	logoutSessionRequired := "false"
-	if schema == "llng-account/v1" {
-		logoutSessionRequired = "true"
-	}
 	out.Env = map[string]string{
 		"USER_PORTAL_DOMAIN": domain, "USER_PORTAL_URL": base, "USER_PORTAL_ISSUER": issuer,
-		"USER_PORTAL_ACCOUNT_SCHEMA": schema,
+		"USER_PORTAL_ACCOUNT_SCHEMA": "llng-account/v1",
 		"USER_PORTAL_CLIENT_ID":      "user-portal", "USER_PORTAL_REAUTH_CLIENT_ID": "user-portal-reauth",
 		p + "CLIENT_ID": "user-portal", p + "PUBLIC_CLIENT": "true", p + "REDIRECT_URIS": base + "/oidc/callback",
 		p + "SCOPES": "openid,profile,email", p + "ATTRIBUTES": "preferred_username:sAMAccountName:1,email:email:1,groups:groups:1",
 		p + "DOMAIN": domain, p + "REAUTHENTICATION_CLIENT_ID": "user-portal-reauth", p + "REAUTHENTICATION_REDIRECT_URI": base + "/oidc/reauth-callback",
-		p + "OIDC_LOGOUT_URI": base + "/oidc/backchannel-logout", p + "OIDC_LOGOUT_METHODS": "backchannel", p + "OIDC_LOGOUT_SESSION_REQUIRED": logoutSessionRequired,
+		p + "OIDC_LOGOUT_URI": base + "/oidc/backchannel-logout", p + "OIDC_LOGOUT_METHODS": "backchannel", p + "OIDC_LOGOUT_SESSION_REQUIRED": "true",
 		p + "POST_LOGOUT_REDIRECT_URIS": base + "/oidc/logout-callback",
 		"USER_PORTAL_LDAP_URL":          e["SAMBA_DC_LDAPS_SERVER_URL_PORT"],
 		"USER_PORTAL_LDAP_BIND_DN":      e["SAMBA_DC_LDAP_BIND_DN"], "USER_PORTAL_LDAP_BIND_PASSWORD": e["SAMBA_DC_LDAP_BIND_PASSWORD"],

@@ -77,26 +77,24 @@ func (s *Server) logoutResponse(w http.ResponseWriter, session Session, publish 
 		}
 	}
 	response := map[string]any{"iam_endpoint": s.oidc.logout, "local": "logged_out", "targets": targets}
-	if s.config.AccountSchema == "llng-account/v1" {
-		// Local logout has already happened. Discovery is cached at startup, so
-		// an unavailable provider cannot prevent local session destruction.
-		f := Flow{State: randomID(), Cookie: randomID(), Logout: true, Expires: time.Now().Add(5 * time.Minute)}
-		if !s.store.addFlow(f) {
-			failure(w, 503, "capacity_reached")
-			return
-		}
-		cookie(w, logoutCookie, f.Cookie, 300)
-		u, _ := url.Parse(s.oidc.logout)
-		q := u.Query()
-		q.Set("client_id", s.config.ClientID)
-		q.Set("post_logout_redirect_uri", s.config.URL+"/oidc/logout-callback")
-		q.Set("state", f.State)
-		if session.IDToken != "" {
-			q.Set("id_token_hint", session.IDToken)
-		}
-		u.RawQuery = q.Encode()
-		response["iam_redirect"] = u.String()
+	// Local logout has already happened. Discovery is cached at startup, so
+	// an unavailable provider cannot prevent local session destruction.
+	f := Flow{State: randomID(), Cookie: randomID(), Logout: true, Expires: time.Now().Add(5 * time.Minute)}
+	if !s.store.addFlow(f) {
+		failure(w, 503, "capacity_reached")
+		return
 	}
+	cookie(w, logoutCookie, f.Cookie, 300)
+	u, _ := url.Parse(s.oidc.logout)
+	q := u.Query()
+	q.Set("client_id", s.config.ClientID)
+	q.Set("post_logout_redirect_uri", s.config.URL+"/oidc/logout-callback")
+	q.Set("state", f.State)
+	if session.IDToken != "" {
+		q.Set("id_token_hint", session.IDToken)
+	}
+	u.RawQuery = q.Encode()
+	response["iam_redirect"] = u.String()
 	respond(w, 200, response)
 }
 

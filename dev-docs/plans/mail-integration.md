@@ -2,10 +2,13 @@
 doc_type: plan
 status: implementing
 created: 2026-10-24
-updated: 2026-12-02
+updated: 2026-12-06
 ---
 
 # 邮件 Module 与目录集成计划
+
+> 2026-12-06 用户决定删除 Casdoor 与 Authelia Module，LLNG 是唯一 IAM Provider。下文 Casdoor 相关待办不再执行，其历史证据保留但不计入 LLNG 验收；Casdoor 专属判据的处理以配对需求为准，未标记为通过。
+> 仍以 Casdoor 夹具建模的历史邮件脚本（`mail-access-install-prepare.py`、`server-mail-recycled-identity-e2e.py`、`server-mail-journal-recovery-e2e.py`、`server-mail-native-authorization-e2e.py`、`server-mail-outbound-*-e2e.py`、`server-mail-restore-faults-e2e.py`、`server-mail-directory-evolution-e2e.py`、`server-mail-access-*.py` 及对应 Playwright 驱动）引用已删除的 Casdoor 镜像，不能直接重跑；回归需要这些场景时先改为 LLNG 夹具（`test-env/scripts/mail-acceptance` 已只支持 LLNG）。
 
 本计划承接[正式要求](../requirements/mail-integration.md)，安排 Go + PostgreSQL + DMS + Roundcube 的 Module 实现。本主题覆盖邮件 Module 与 Samba/IAM/门户的协作，继续归根 dev-docs。当前保持 developing / implementing。2026-11-14 在 nan 的隔离环境中，以 `nan.hlong.wang` 完成了 Casdoor 和 LLNG 的真实 Core 安装、基本浏览器链路、应用读信授权、原生故障矩阵，以及正式停机备份到空工作区的恢复；R-029/R-030/R-031 的恢复和 R-034 的 AD 故障撤权取得完整判据证据。§4.228 对 72 项有效要求的冻结结论为 9 项完整通过、39 项尚未闭合、23 项受阻、R-072 实际 systemd 启动失败；这是上轮历史证据，不是实现完成百分比。续轮 §4.229 已关闭该启动缺陷并通过实际启动/收件/重启，增加绑定已保存修订的只读配置核验，并以四项正式 Core 停机故障补齐 R-035 整条验收。逐封逐收件人发送状态现已按原 R-074 单元与 e2e 判据完成验收；完整跨人员地址移交、最终正向启用/readiness 闭环及公网实测仍未完成，M1—M6 均保持实施中；续轮未把全部 72 项重新执行一遍。
 
@@ -105,6 +108,15 @@ M1 → M2 → M3；M4 的目录读取可在 M1 后推进，最终撤权依赖 M2
 - **C 当前提交回归与发布收尾**
   - [ ] 用 `test-env/scripts/mail-acceptance` 在 nans 对发布候选提交做回归：按近期改动范围重跑受影响的已通过项，至少覆盖安装/冷启动、登录与交接、地址管理、撤权和备份恢复。
   - [ ] 执行发布门禁，记录源码/制品摘要和共享证据位置；全部适用项通过后标 done 并归档。
+
+后续项（2026-12-06，选项 B，不阻塞本版）：未启用邮件目录时门户建号不预留地址。首次启用时
+`bootstrap-mail-directory` 的主箱导入为这些人员补建主箱与占用；但引导完成后只核查，邮件目录启用后又关闭期间新建的
+人员，再次启用时不会补建。需要时另立判据，补“再次启用时的补建”或禁止启用后关闭。
+
+未验证观察（2026-12-06，nans r2，不阻塞本版）：在已运行、邮件目录关闭的 LLNG 测试栈上就地开启
+（`config import` 后 `apply --allow-risky`），候选 samba_dc 的 `bootstrap-mail-directory` 失败（脚本按设计不输出原因），
+健康检查超时后运行器回滚到原容器；栈内当时有门户写入账号与 PORTAL-T-007 夹具对象。初始化即开启的新栈引导正常。
+原因未定位，是否为缺陷待在独立快照上重现后判定；“已有部署后开启”是真实使用路径，建议补一次专门验证。
 
 遗留观察：MAILMOD-T-123 首次正式运行在 `observe-replacement` 出现一次 503，此后 9 次正式运行未复现，原因未定位；移交页面的新提示未经浏览器实测。二者不新增验收条件，若在回归中复现则按 R-068 重开。
 

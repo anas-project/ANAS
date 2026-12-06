@@ -86,7 +86,7 @@
 属于 `DIRKEY-R-010` 允许的管理视图。此结论依赖管理员保持该设置开启；关闭后即形成投影。Module 没有
 自动强制该设置（需要直接改 management 数据库或补丁版镜像）。本结论是源码调用路径验证，尚无实机 E2E。
 
-**Casdoor 与 LLNG 组合均被拒绝**：缺少目录管理员角色映射，以及 Dashboard 令牌、SSO peer、PAT 的
+**LLNG 组合被拒绝**：缺少目录管理员角色映射，以及 Dashboard 令牌、SSO peer、PAT 的
 目录撤权。2026-12-04 在 nans 用 Casdoor 实测（测试副本临时放行，LLNG 下结果相同）：首个应用组用户
 以 anchor 成为 owner；目录管理员登录后仍是待审批 `user`，访问被 403；目录撤权后约 9 秒新登录被拒，
 但已有 Dashboard ID Token 与 PAT 调用管理 API 仍返回 200，到 ID Token 过期前一直有效；在 NetBird
@@ -98,7 +98,7 @@
 2. Module 内新增同步服务：持有 NetBird 服务账号 PAT，订阅目录事件后调用 management API 封禁/解封与
    设置角色。复杂度中到高：新增独立服务、长期管理员凭据与引导流程，且数据分处两地需要对账。
 
-两者都需用户确认后再实施。Casdoor Hook 已改为上述实测理由；Authelia Hook 仍以旧的投影理由拒绝。
+两者都需用户确认后再实施。（Casdoor 与 Authelia Module 已于 2026-12-06 删除。）
 
 ## 管理面与 Secret 生命周期
 

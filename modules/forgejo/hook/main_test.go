@@ -30,16 +30,24 @@ func TestCalculatePublishesForgejoOIDCAndLauncher(t *testing.T) {
 	if _, err := calculate(env, secrets); err != nil {
 		t.Fatal(err)
 	}
-	if got := env["FORGEJO_DOMAIN_FULL"]; got != "https://git.example.test:443" {
+	if got := env["FORGEJO_DOMAIN_FULL"]; got != "https://git.example.test" {
 		t.Fatalf("domain = %q", got)
 	}
-	if got := env[iamClientPrefix+"REDIRECT_URIS"]; got != "https://git.example.test:443/user/oauth2/anas/callback" {
+	other := forgejoCalculateEnv()
+	other["TRAEFIK_BASE_PORT"] = "18443"
+	if _, err := calculate(other, &secretStore{values: map[string]string{}}); err != nil {
+		t.Fatal(err)
+	} else if got := other["FORGEJO_DOMAIN_FULL"]; got != "https://git.example.test:18443" {
+		t.Fatalf("non-default port domain = %q", got)
+	}
+	if got := env[iamClientPrefix+"REDIRECT_URIS"]; got != "https://git.example.test/user/oauth2/anas/callback" {
 		t.Fatalf("redirect URI = %q", got)
 	}
 	for key, want := range map[string]string{
-		"OIDC_LOGOUT_URI":              "https://git.example.test:443/user/oauth2/anas/backchannel-logout",
+		"OIDC_LOGOUT_URI":              "https://git.example.test/user/oauth2/anas/backchannel-logout",
 		"OIDC_LOGOUT_METHODS":          "backchannel",
 		"OIDC_LOGOUT_SESSION_REQUIRED": "true",
+		"POST_LOGOUT_REDIRECT_URIS":    "https://git.example.test/user/oauth2/anas/logout-callback",
 	} {
 		if got := env[iamClientPrefix+key]; got != want {
 			t.Fatalf("%s = %q, want %q", key, got, want)
@@ -52,7 +60,7 @@ func TestCalculatePublishesForgejoOIDCAndLauncher(t *testing.T) {
 	if got := env[iamClientPrefix+"ALLOW_GROUPS"]; got != "APP_forgejo,APP_all,Admins" {
 		t.Fatalf("allow groups = %q", got)
 	}
-	if got := env["FORGEJO_APPLICATION_URL"]; got != "https://git.example.test:443/user/oauth2/anas" {
+	if got := env["FORGEJO_APPLICATION_URL"]; got != "https://git.example.test/user/oauth2/anas" {
 		t.Fatalf("launcher URI = %q", got)
 	}
 	if env["FORGEJO_OIDC_CLIENT_SECRET"] == "" || env["FORGEJO_SECRET_KEY"] == "" || env["FORGEJO_ACTIONS_CONTROLLER_PASSWORD"] == "" {
@@ -648,7 +656,7 @@ func TestImageBuildsTheBackchannelReceiverFromPinnedSource(t *testing.T) {
 		"ARG FORGEJO_SOURCE_SHA256=d6b32ac77e71af0737f30613d985a0dc335b694b8b989d609a0cc88972f2fd4d",
 		`sha256sum -c -`,
 		"COPY oidclogout/ modules/oidclogout/",
-		"patch -p1 < /tmp/0001-oidc-backchannel-logout.patch",
+		"patch -p1 < /tmp/0001-oidc-logout.patch",
 		"go test -mod=vendor -count=1 ./modules/oidclogout/",
 		"COPY --from=forgejo --chown=root:root /forgejo /app/gitea/gitea",
 	} {
@@ -656,13 +664,17 @@ func TestImageBuildsTheBackchannelReceiverFromPinnedSource(t *testing.T) {
 			t.Fatalf("Dockerfile lacks %q", want)
 		}
 	}
-	patch, err := os.ReadFile("../forgejo/patches/0001-oidc-backchannel-logout.patch")
+	patch, err := os.ReadFile("../forgejo/patches/0001-oidc-logout.patch")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
 		`routes.Post("/user/oauth2/{provider}/backchannel-logout", auth.AnasBackchannelLogout)`,
 		"oidclogout.LoginSession(source.Name, gothUser.IDToken)",
+		"oidclogout.SessionIDToken},",
+		// Local sign-out first, then the IAM's end_session_endpoint.
+		"HandleSignOut(ctx)\n+\tif target := anasEndSessionURL(ctx, provider, idToken); target != \"\" {",
+		`m.Get("/{provider}/logout-callback", auth.AnasLogoutCallback)`,
 	} {
 		if !strings.Contains(string(patch), want) {
 			t.Fatalf("patch lacks %q", want)

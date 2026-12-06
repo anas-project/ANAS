@@ -403,6 +403,9 @@ func TestPublishIAMEndpointsRepeatsTheSingletonForEveryConsumer(t *testing.T) {
 	if got := e["ANAS_IAM_BINDING__MESHCENTRAL__OIDC_DISCOVERY_URL"]; got != "https://auth.nas.test:9000/.well-known/openid-configuration" {
 		t.Fatalf("meshcentral discovery = %q", got)
 	}
+	if got := e["ANAS_IAM_BINDING__MESHCENTRAL__OIDC_END_SESSION_URL"]; got != "https://auth.nas.test:9000/oauth2/logout" {
+		t.Fatalf("meshcentral end session = %q", got)
+	}
 	if got := e["ANAS_IAM_BINDING__MESHCENTRAL__OIDC_ISSUER_URL"]; got != "https://auth.nas.test:9000/" {
 		t.Fatalf("meshcentral issuer = %q", got)
 	}
@@ -594,5 +597,21 @@ func TestOrdinaryLogoutAlwaysCarriesSID(t *testing.T) {
 	e[p+"ATTRIBUTES"] = "sub:sAMAccountName:1"
 	if err := applyClientRegistrations(e); err == nil {
 		t.Fatal("sub mapped to a non-anchor attribute was accepted")
+	}
+}
+
+// AUTHUX-R-002: the bare LLNG entry ends on the portal home taken from the portal's registered callback.
+func TestPortalHomeFromUserPortalRegistration(t *testing.T) {
+	p := "ANAS_IAM_CLIENT__USER_PORTAL__"
+	e := map[string]string{
+		"ANAS_IDENTITY_OIDC_CLIENTS": "user_portal", p + "CLIENT_ID": "user-portal", p + "PUBLIC_CLIENT": "true",
+		p + "REDIRECT_URIS": "https://portal.example.test:18443/oidc/callback", p + "DOMAIN": "portal.example.test",
+	}
+	if err := applyClientRegistrations(e); err != nil || e["LLNG_PORTAL_HOME_URL"] != "https://portal.example.test:18443/" {
+		t.Fatalf("portal home = %q, %v", e["LLNG_PORTAL_HOME_URL"], err)
+	}
+	e["ANAS_IDENTITY_OIDC_CLIENTS"] = ""
+	if err := applyClientRegistrations(e); err != nil || e["LLNG_PORTAL_HOME_URL"] != "" {
+		t.Fatalf("removed portal kept its home: %q, %v", e["LLNG_PORTAL_HOME_URL"], err)
 	}
 }

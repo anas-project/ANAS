@@ -702,8 +702,8 @@ func registryReservedRuntimeKeys(reg map[string]Module) []string {
 // registryReservedNamespaceKeys is deliberately narrower than the exact-key
 // registry above. These values are owned independently of any Module and thus
 // also reserve a namespace prefix. Per-Module IAM/local-admin keys must remain
-// exact-only: a casdoor-owned CASDOOR_LOCAL_ADMIN__... value, for example,
-// must not make the CASDOOR prefix itself illegal.
+// exact-only: an llng-owned LLNG_LOCAL_ADMIN__... value, for example,
+// must not make the LLNG prefix itself illegal.
 func registryReservedNamespaceKeys() []string {
 	keys := []string{
 		"ALL_MODS_NAME", "USE_HOST_LAN_REQUIRED_MODS_NAME", "USE_HOST_LAN_OPTIONAL_MODS_NAME", "DOMAINS",

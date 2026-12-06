@@ -1216,16 +1216,8 @@ async function runLogout(data) {
   const update=()=>{saveLogout();renderLogout();};update();
   const central=state.results[1];
   if(central.status!=='signed_out'){
-    central.status='working';update();
-    if(!data.iam_redirect)try{
-      const r=await fetch(data.iam_endpoint,{method:'POST',credentials:'include',headers:{'Accept-Language':'en'},signal:AbortSignal.timeout(15000)}),j=await r.json();
-      if(!r.ok||j.status!=='ok'&&!(j.status==='error'&&j.msg==='Please login first')){central.status='failed';}
-      else{
-        const check=await fetch(new URL('/api/get-account',data.iam_endpoint),{credentials:'include',headers:{'Accept-Language':'en'},cache:'no-store',signal:AbortSignal.timeout(15000)}),identity=await check.json();
-        central.status=check.ok&&identity.status==='error'&&identity.msg==='Please login first'?'signed_out':identity.status==='ok'?'failed':'unknown';
-      }
-    }catch{central.status='unknown';}
-    update();
+    // The IAM sign-out is the standard OIDC redirect issued by the portal backend.
+    central.status=data.iam_redirect?'working':'failed';update();
   }
   await Promise.all(targets.map(async(target,index)=>{
     const result=state.results[index+2];if(result.status==='signed_out')return;

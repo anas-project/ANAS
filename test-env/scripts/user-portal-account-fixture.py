@@ -109,7 +109,9 @@ for alias in ['normal', 'manager', 'domain', 'target', 'privileged', 'other', 'o
     replace(dn, 'userPrincipalName', [name + '@' + os.environ['SAMBA_DC_DOMAIN']])
     users[alias] = anchored(dn); objects.append(users[alias])
 # A registered address on a different, out-of-scope principal must block creation.
-replace(users['outside']['dn'], 'mail', [f['prefix'] + 'reserved@' + os.environ['SAMBA_DC_DOMAIN']])
+# The portal derives new addresses from the mail domain, which differs from the AD domain once
+# samba_dc.mail_directory_enabled sets samba_dc.mail_domain.
+replace(users['outside']['dn'], 'mail', [f['prefix'] + 'reserved@' + (os.environ.get('SAMBA_DC_MAIL_DOMAIN') or os.environ['SAMBA_DC_DOMAIN'])])
 for alias in ['manager', 'domain', 'target', 'other']:
     member(os.environ['SAMBA_DC_ADMIN_GROUP_DN'], users[alias]['dn'])
 if isolated_domain_privileges:

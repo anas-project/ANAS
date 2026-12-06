@@ -2,7 +2,7 @@ api_version: anas.module/v1
 kind: Module
 name: llng
 version: 2.23.4
-revision: 16
+revision: 18
 app_version: 2.23.4
 abi:
   supports:
@@ -10,7 +10,7 @@ abi:
 title: LemonLDAP::NG
 description: SSO portal, SAML/OIDC identity provider, and app launcher.
 category: identity
-status: developing
+status: release
 applications:
   - name: llng-admin
     display_name:

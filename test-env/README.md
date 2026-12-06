@@ -1,14 +1,12 @@
 # ANAS Refactor Test Environment
 
-Authentik was removed on 2026-10-10. Current executable fixtures use Casdoor (primary) or LLNG. Historical Authentik evidence remains in dated plans; no result is reassigned to Casdoor. Generic fixture changes here require separate real-host reruns before acceptance.
+Authentik was removed on 2026-10-10, and the Casdoor and Authelia Modules on 2026-12-06. Current executable fixtures use LLNG. Historical Authentik and Casdoor evidence remains in dated plans; no result is reassigned to LLNG. Generic fixture changes here require separate real-host reruns before acceptance.
 
-Fixtures retaining NetBird are currently blocked at render: both remaining IAM
-providers reject its ordinary-user URL projection of the directory identity anchor
-(`DIRKEY-R-013`). Coverage and the rejection remain in place; see the
+Fixtures retaining NetBird are currently blocked at render: LLNG refuses to
+register it (`LLNG-READY-R-003`; earlier `DIRKEY-R-013`). Coverage and the rejection remain in place; see the
 [application catalog plan](../dev-docs/plans/app-catalog.md). Upgrade configs keep
 NetBird/Eturnal and the DDNS group's existing IAM dependency on LLNG, which exists
-at both release endpoints. Casdoor has a separate first-install/candidate fixture;
-this does not establish its pending candidate-upgrade or Consumer session results.
+at both release endpoints.
 
 
 This directory defines an isolated test environment for validating the Go
@@ -194,13 +192,12 @@ case, normal closure and qualification.
 and full-data restore fixture; `scripts/server-forgejo-oidc-e2e.py` uses a test
 issuer for focused upstream API and session probes.
 
-`scripts/server-forgejo-iam-e2e.py --provider casdoor|llng` and
+`scripts/server-forgejo-iam-e2e.py --provider llng` and
 `playwright/forgejo-iam-native.mjs` exercise the real directory/IAM/browser path
 after a successful ordinary ANAS apply. This harness is bound to the owned
 finance fixture `/home/whl/anas-fj-iam-20261030`, Docker socket
 `/run/anas-fj-iam-1030-docker.sock`, and netns `anas-fj-iam-1030`.
-Run one Provider at a time because Samba uses the namespace's host network.
-Before each apply, start `scripts/server-forgejo-iam-seed.py casdoor|llng` in
+Before each apply, start `scripts/server-forgejo-iam-seed.py llng` in
 the namespace. It waits for the owned Samba container to become healthy, then
 creates the marked test AD group before IAM starts. Production claim projection
 requires existing groups and does not create them. The denied test user belongs
@@ -213,7 +210,7 @@ admin downgrade, mapped-team removal, manual-team preservation, and IAM outage
 and recovery, followed by Git HTTP/SSH push/clone and LFS/package byte
 roundtrips. It verifies the live image digests and the proxy's owned Docker socket.
 Credentials and raw browser evidence stay in the private fixture.
-`--hosting-only` writes a separate `casdoor-hosting-probe` or `llng-hosting-probe`
+`--hosting-only` writes a separate `llng-hosting-probe`
 report and runs Git/LFS/package smoke without implying IAM acceptance.
 
 On a memory-constrained server, `forgejo-iam-browser-server.mjs` can run a
@@ -352,8 +349,7 @@ ANAS_TEST_PASSWORD="$(< /path/to/0600-password-file)" \
 Use `ANAS_TEST_APPS` to select cases. Nextcloud runs Module- and IAM-initiated
 logout; MeshCentral and NetBird assert RP logout `state`, local invalidation, and
 central-session termination; oauth2-proxy pauses the selected IAM container and
-asserts local gateway-cookie clearing. SAML runs Nextcloud Redirect SLO and the
-Casdoor no-SLO/local-only result. The Shell fixture retains responsibility for
+asserts local gateway-cookie clearing. SAML runs Nextcloud Redirect SLO. The Shell fixture retains responsibility for
 container lifecycle and administrative session/account actions.
 
 Runtime state is written under `.anas-test/` at the refactor root:
@@ -461,74 +457,9 @@ Do not commit `.anas-test/` or generated secrets.
      ./test-env/scripts/server-anchor-e2e.sh
    ```
 
-10. Casdoor directory event subscription runtime test
+10. Database resource hot-add test
 
-    Against an isolated deployment rendered from
-    `server-casdoor-directory-events-e2e.yml` (including a real Nextcloud
-    Consumer registration), proves that a Samba account is
-    absent while the Casdoor subscriber is stopped and is imported promptly
-    when the subscriber resumes. It also covers attribute refresh, burst
-    debouncing, health, and cursor durability. The fixture stretches Casdoor's
-    scheduled sync to one day so the event path is the only actor inside the
-    assertion window.
-
-    ```sh
-    DOCKER_HOST=unix:///run/anas-casdoor-docker.sock \
-    ANAS_TEST_CONTAINER_PREFIX=anas_casdoor_ \
-      ./test-env/scripts/server-casdoor-directory-events-e2e.sh
-    ```
-
-10a. Casdoor directory authority reconciliation runtime test
-
-    Against an isolated Casdoor deployment with a Consumer declaring
-    `APP_nextcloud`, verifies permanent-anchor assignment, direct and recursive
-    group convergence and revocation, disable/re-enable, rename continuity,
-    and soft-delete convergence. Protocol login and final application
-    authorization remain separate E2Es.
-
-    ```sh
-    DOCKER_HOST=unix:///run/anas-casdoor-docker.sock \
-    ANAS_TEST_CONTAINER_PREFIX=anas_casdoor_ \
-      ./test-env/scripts/server-casdoor-directory-authority-e2e.sh
-    ```
-
-10b. Casdoor OIDC Authorization Code runtime test
-
-    Uses a real confidential Consumer registration to exchange an authorization
-    code and verify the RS256 ID token against discovery/JWKS. The shared Samba
-    matrix covers direct `APP_nextcloud`, `APP_all`, `Admins`, recursive groups,
-    no-group and disabled denial, then disable, group removal, rename, and delete.
-    The Consumer fixture keys materialized accounts by `anasIdentityAnchor` and
-    verifies the final application permission without printing its client secret.
-
-    ```sh
-    DOCKER_HOST=unix:///run/anas-casdoor-docker.sock \
-    ANAS_TEST_CONTAINER_PREFIX=anas_casdoor_ \
-      ./test-env/scripts/server-casdoor-oidc-e2e.sh
-    ```
-
-10c. Casdoor SAML SP-initiated runtime test
-
-    Uses the pinned Go SAML Consumer fixture to generate a Redirect-binding
-    AuthnRequest and validate the POST response, assertion signature, metadata
-    trust, request ID, Destination, Issuer, Audience, NameID, time conditions,
-    directory attributes, groups, permanent anchor, and final application
-    permission against the same Samba lifecycle matrix.
-
-    Email assertions use the current Samba `mail` value, including after a
-    rename. HTTPS verifies the Consumer's mounted CA; `CASDOOR_SAML_CA_FILE`
-    overrides its container path when needed. Temporary OIDC/SAML registrations
-    restore both login and post-logout redirects from the managed declaration.
-
-    ```sh
-    DOCKER_HOST=unix:///run/anas-casdoor-docker.sock \
-    ANAS_TEST_CONTAINER_PREFIX=anas_casdoor_ \
-      ./test-env/scripts/server-casdoor-saml-e2e.sh
-    ```
-
-11. Database resource hot-add test
-
-    Applies a PostgreSQL/Casdoor baseline, then adds Nextcloud. It proves the
+    Applies a PostgreSQL/LLNG baseline, then adds Nextcloud. It proves the
     runner creates a dedicated `nextcloud` role and database through the
     one-shot provider operation without recreating PostgreSQL, and that an
     idempotent re-apply recreates neither PostgreSQL nor Nextcloud.
@@ -618,8 +549,7 @@ Do not commit `.anas-test/` or generated secrets.
     compare the resulting user IDs/display names/identity anchors, and validate
     every registered application's generic env, provider translation, and app
     runtime binding. They retain the original Nextcloud cookie after IAM logout:
-    the LLNG matrix covers browser logout; Casdoor session revocation uses its
-    separate native protocol probes.
+    the LLNG matrix covers browser logout.
     NetBird is included in the registration/runtime contract;
     its browser-only dashboard callback remains outside this curl-based session
     probe while the module is marked experimental.

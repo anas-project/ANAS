@@ -17,19 +17,6 @@
     ]
   },
   {
-    "module": "authelia",
-    "repository": "anas-module-authelia",
-    "platforms": [
-      "linux/amd64",
-      "linux/arm64"
-    ],
-    "shared_contexts": [
-      "go.mod",
-      "go.sum",
-      "contracts"
-    ]
-  },
-  {
     "module": "bookkeeping",
     "repository": "anas-module-bookkeeping",
     "platforms": [
@@ -41,19 +28,6 @@
       "go.sum",
       "contracts",
       "modules/mail/access"
-    ]
-  },
-  {
-    "module": "casdoor",
-    "repository": "anas-module-casdoor",
-    "platforms": [
-      "linux/amd64",
-      "linux/arm64"
-    ],
-    "shared_contexts": [
-      "go.mod",
-      "go.sum",
-      "contracts"
     ]
   },
   {
@@ -112,8 +86,7 @@
     "module": "forgejo",
     "repository": "anas-module-forgejo",
     "platforms": [
-      "linux/amd64",
-      "linux/arm64"
+      "linux/amd64"
     ],
     "shared_contexts": [
       "go.mod",
@@ -183,8 +156,7 @@
     "module": "incus",
     "repository": "anas-module-incus",
     "platforms": [
-      "linux/amd64",
-      "linux/arm64"
+      "linux/amd64"
     ],
     "shared_contexts": [
       "go.mod",
@@ -228,8 +200,7 @@
     "module": "llng",
     "repository": "anas-module-llng",
     "platforms": [
-      "linux/amd64",
-      "linux/arm64"
+      "linux/amd64"
     ],
     "shared_contexts": [
       "go.mod",
@@ -299,8 +270,7 @@
     "module": "nextcloud",
     "repository": "anas-module-nextcloud",
     "platforms": [
-      "linux/amd64",
-      "linux/arm64"
+      "linux/amd64"
     ],
     "shared_contexts": [
       "go.mod",
@@ -403,8 +373,7 @@
     "module": "versitygw",
     "repository": "anas-module-versitygw",
     "platforms": [
-      "linux/amd64",
-      "linux/arm64"
+      "linux/amd64"
     ],
     "shared_contexts": [
       "go.mod",

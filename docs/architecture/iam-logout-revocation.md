@@ -1,9 +1,9 @@
 # IAM 退出与撤权契约
 
-> 状态：**规范已确认**（2026-12-05）。Casdoor 已实现；LLNG 与其余 Consumer 按本文适配中。
+> 状态：**规范已确认**（2026-12-05）。LLNG 按本文实现；其余 Consumer 按本文适配中。2026-12-06 用户决定删除 Casdoor 与 Authelia Module。
 
 本文规定 IAM Provider 与 OIDC Consumer Module 之间“退出”和“撤权”通知的统一格式与双方义务。
-它由 Casdoor 的已实现方案整理而来，**所有现有和新增的 IAM Provider（含 LLNG）与应用 Module 都必须遵守**。
+它最初由已删除的 Casdoor Module 方案整理而来，**所有现有和新增的 IAM Provider（含 LLNG）与应用 Module 都必须遵守**。
 验收条件仍在[双向登出要求](https://github.com/anas-project/ANAS/blob/master/dev-docs/requirements/module-iam-bidirectional-logout.md)
 与[IAM Provider 准入要求](https://github.com/anas-project/ANAS/blob/master/dev-docs/requirements/iam-provider.md)中；
 本文是这些要求的技术契约，二者冲突时先修正文档再实施。
@@ -122,15 +122,16 @@
 
 ## 7. 参考实现
 
-- Provider：Casdoor Module（补丁 `0006`、`0007`、`0012` 与 `anas_casdoor_dirwatch`），见
-  [Casdoor 技术实现](https://github.com/anas-project/ANAS/blob/master/modules/casdoor/docs/technical.md)。
+- Provider：LLNG Module——授权码会话 `sid` 补丁 `modules/llng/llng/patches/0001-oidc-authorization-sid.patch`、
+  OIDC 撤权扩展 `modules/llng/llng/AnasOIDC.pm`、目录事件监听 `DirectoryWatch.pm`、撤权投递 `DirectoryRevoke.pm`
+  与按应用准入计算接收方 `PolicyRecipients.pm`（均在 `modules/llng/llng/`），见 [LLNG 技术实现](/reference/modules/llng/technical)。
 - Consumer 接收端：oauth2_proxy 网关（`modules/oauth2_proxy/oauth2_proxy/logout.go`）、
   MeshCentral（`modules/meshcentral/meshcentral/oidc-session.js`），以及 Immich、Gopeed 的 Module 实现。
-- LLNG 等其他 Provider 必须按本文补齐，不得以 Provider 私有字段或格式替代。
+- 其他 Provider 必须按本文补齐，不得以 Provider 私有字段或格式替代。
 
 ## 8. 与标准的关系
 
 普通退出完全是标准 OIDC Back-Channel Logout。策略撤权在同一 Logout Token 中加入标准 CAEP 事件成员，
 标准协议本身无法表达“目录撤权”与“用户退出”的区别、按应用撤权和原始事件时间，因此由本契约补足。
-目前 Casdoor、LLNG 和 ANAS 接入的应用都没有 SSF 实现，改走完整 SSF 需要更多补丁，暂不采用；
-背景见[Casdoor 上游升级与补丁缩减](../research/casdoor-upstream-patch-reduction.md)。
+目前 LLNG 和 ANAS 接入的应用都没有 SSF 实现，改走完整 SSF 需要更多补丁，暂不采用；
+背景见历史研究[Casdoor 上游升级与补丁缩减](../research/casdoor-upstream-patch-reduction.md)。

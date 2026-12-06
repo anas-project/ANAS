@@ -2,7 +2,7 @@
 doc_type: requirement
 status: current
 created: 2026-08-21
-updated: 2026-11-03
+updated: 2026-12-06
 ---
 
 # 使用 OIDC/SAML 的 Module 双向登出要求
@@ -14,6 +14,10 @@ IAM Provider 自身的注册、通知和安全要求继续由[新 IAM Provider �
 关键词“必须”“不得”“应该”具有规范性。
 
 2026-11-03 用户确认首批覆盖全部现有 OIDC Consumer，继续补齐撤权与会话适配并接受高复杂度。网关复用同一通用 Consumer，LLNG/Casdoor 两个 Provider 的既有格随实际接收端升级；旧版本“不支持”结论保留在历史执行记录，候选单元测试不能代替真实组合验收。
+
+2026-12-06 用户决定删除 Casdoor 与 Authelia Module，LLNG 是唯一 IAM Provider。Casdoor 专属 R-029—R-042 随该决定废弃，保留原 ID 和历史记录；不得换名计入 LLNG，LLNG 组合按 R-015—R-028 验收。
+
+同日用户确认本版发布范围：NetBird（R-025/026）与应用侧 SAML 移出本版，判据保留并归后续里程碑；R-017/018 已随 Nextcloud 移除 SAML 废弃。其余 LLNG 组合不豁免。
 
 ## 1. 目标与适用范围
 
@@ -376,8 +380,7 @@ token 过期时间都不能替代。
 
 ## 11. Provider × Module × 登出方向需求矩阵
 
-本矩阵是验收规范来源。Authentik 专属 R-001—R-014 随 2026-10-10 用户移除决定废弃，保留原 ID 和历史记录；不得换名计入 Casdoor。当前固定 Provider 版本为 LLNG `2.23.2`、
-Casdoor `3.143.0`；Consumer 版本与 endpoint 以[支持清单](../../docs/reference/module-iam-support.md#固定版本登出矩阵)
+本矩阵是验收规范来源。Authentik 专属 R-001—R-014 随 2026-10-10 用户移除决定废弃，Casdoor 专属 R-029—R-042 随 2026-12-06 用户删除决定废弃，均保留原 ID 和历史记录，不得换名计入其他 Provider。当前固定 Provider 版本为 LLNG `2.23.2`；Consumer 版本与 endpoint 以[支持清单](../../docs/reference/module-iam-support.md#固定版本登出矩阵)
 为准。表中的“不支持”同样是必须保持的结论：对应 Module 不得发布通知 endpoint，也不得把本地
 Cookie 清理写成 IAM 会话已结束。Nextcloud 的 OIDC 与 SAML 是两个独立组合，不能互相代替证据。
 
@@ -411,20 +414,20 @@ Cookie 清理写成 IAM 会话已结束。Nextcloud 的 OIDC 与 SAML 是两个�
 | `LOGOUT-R-026` | LLNG × NetBird OIDC × IAM→Module 须验证标准签名后台通知并精确撤销 Dashboard/API sid，其他会话和用户保留；跨重启持久，目录策略撤权按原截止时间收敛既有 peer/长期凭据和角色，恢复准入不得复活已撤旧凭据 | 单元 + e2e |
 | `LOGOUT-R-027` | LLNG × oauth2-proxy OIDC × Module→IAM 须先持久撤销网关 Cookie/会话再发起标准 IAM 退出；以一次性浏览器 state 验证回跳和中央退出，保留独立会话，IAM 故障时本地旧 Cookie 仍拒绝且不得伪报统一完成；不配置无超时 `backend-logout-url` | e2e |
 | `LOGOUT-R-028` | LLNG × oauth2-proxy OIDC × IAM→Module 须验证标准签名后台通知并精确撤销 sid，真实旧 Cookie 在受保护路由拒绝、另一会话/用户保留；撤权跨网关重启持久；协商的策略事件保留原截止时间和新授权，不得把网关拒绝等同于后端自身 session 已删除 | 单元 + e2e |
-| `LOGOUT-R-029` | Casdoor × Nextcloud OIDC × Module→IAM 必须完成 RP-Initiated Logout，先撤销 Nextcloud 会话，再结束中央会话并阻止静默恢复 | e2e |
-| `LOGOUT-R-030` | Casdoor × Nextcloud OIDC × IAM→Module 必须使用标准 back-channel Logout Token 按 exact `sid` 撤销目标会话；Provider 标准 Consumer 证据不得替代固定 Nextcloud receiver 复验 | e2e |
+| `LOGOUT-R-029` | Casdoor × Nextcloud OIDC × Module→IAM 必须完成 RP-Initiated Logout，先撤销 Nextcloud 会话，再结束中央会话并阻止静默恢复（已废弃：2026-12-06 删除 Casdoor） | e2e |
+| `LOGOUT-R-030` | Casdoor × Nextcloud OIDC × IAM→Module 必须使用标准 back-channel Logout Token 按 exact `sid` 撤销目标会话；Provider 标准 Consumer 证据不得替代固定 Nextcloud receiver 复验（已废弃：2026-12-06 删除 Casdoor） | e2e |
 | `LOGOUT-R-031` | Casdoor × Nextcloud SAML × Module→IAM 不支持：固定 Provider 没有 SAML SLO 消费路径，Nextcloud 必须只做本地登出且清除旧 IdP SLO 配置（已废弃：Nextcloud 已移除 SAML） | 单元 + 源码审阅 |
 | `LOGOUT-R-032` | Casdoor × Nextcloud SAML × IAM→Module 不支持：Provider 不得发布未经验证的 SLO endpoint/binding，Nextcloud 不得保留旧 SLS 注册（已废弃：Nextcloud 已移除 SAML） | 单元 + 源码审阅 |
-| `LOGOUT-R-033` | Casdoor × MeshCentral OIDC × Module→IAM 只有在 `state`、本地先失效、中央会话结束和不能静默恢复全部通过后才能声明“支持应用发起登出”；此前必须标为“上游支持、待接入” | e2e |
-| `LOGOUT-R-034` | Casdoor × MeshCentral OIDC × IAM→Module 须验证标准签名后台通知并精确定位 sid；真实旧 Cookie、控制/中继认证凭据及已建立连接失效，其他会话和用户保留；撤权跨应用重启持久，目录策略撤权保留原截止时间并阻止旧凭据恢复 | 单元 + e2e |
-| `LOGOUT-R-035` | Casdoor × Forgejo OIDC × Module→IAM 须先撤销原生应用 session，再以标准 IAM 退出和一次性浏览器 state 完成中央退出；原会话不能静默恢复，保留独立会话，IAM 故障不得阻断本地退出或伪报统一完成 | 单元 + e2e |
-| `LOGOUT-R-036` | Casdoor × Forgejo OIDC × IAM→Module 须验证标准签名后台通知并精确撤销 sid 对应的原生 session，真实旧 Cookie 拒绝且独立会话保留；跨重启持久，目录准入及管理员角色撤销按既有目录订阅要求收敛 | 单元 + e2e |
-| `LOGOUT-R-037` | Casdoor × Vikunja OIDC × Module→IAM 必须从 discovery 使用 `end_session_endpoint` 和原 `id_token_hint`，先撤销本地 session；IAM 不可用时本地登出仍须成功 | e2e |
-| `LOGOUT-R-038` | Casdoor × Vikunja OIDC × IAM→Module 不支持：固定版本没有标准通知 receiver，Module 必须省略全部 `OIDC_LOGOUT_*` | 单元 + 审阅 |
-| `LOGOUT-R-039` | Casdoor × NetBird Dashboard OIDC × Module→IAM 只有在 `state`、本地先失效、中央会话结束和不能静默恢复全部通过后才能声明“支持应用发起登出”；此前必须标为“上游支持、待接入” | e2e |
-| `LOGOUT-R-040` | Casdoor × NetBird OIDC × IAM→Module 须验证标准签名后台通知并精确撤销 Dashboard/API sid，其他会话和用户保留；跨重启持久，目录策略撤权按原截止时间收敛既有 peer/长期凭据和角色，恢复准入不得复活已撤旧凭据 | 单元 + e2e |
-| `LOGOUT-R-041` | Casdoor × oauth2-proxy OIDC × Module→IAM 须先持久撤销网关 Cookie/会话再发起标准 IAM 退出；以一次性浏览器 state 验证回跳和中央退出，保留独立会话，IAM 故障时本地旧 Cookie 仍拒绝且不得伪报统一完成；不配置无超时 `backend-logout-url` | e2e |
-| `LOGOUT-R-042` | Casdoor × oauth2-proxy OIDC × IAM→Module 须验证标准签名后台通知并精确撤销 sid，真实旧 Cookie 在受保护路由拒绝、另一会话/用户保留；撤权跨网关重启持久；协商的策略事件保留原截止时间和新授权，不得把网关拒绝等同于后端自身 session 已删除 | 单元 + e2e |
+| `LOGOUT-R-033` | Casdoor × MeshCentral OIDC × Module→IAM 只有在 `state`、本地先失效、中央会话结束和不能静默恢复全部通过后才能声明“支持应用发起登出”；此前必须标为“上游支持、待接入”（已废弃：2026-12-06 删除 Casdoor） | e2e |
+| `LOGOUT-R-034` | Casdoor × MeshCentral OIDC × IAM→Module 须验证标准签名后台通知并精确定位 sid；真实旧 Cookie、控制/中继认证凭据及已建立连接失效，其他会话和用户保留；撤权跨应用重启持久，目录策略撤权保留原截止时间并阻止旧凭据恢复（已废弃：2026-12-06 删除 Casdoor） | 单元 + e2e |
+| `LOGOUT-R-035` | Casdoor × Forgejo OIDC × Module→IAM 须先撤销原生应用 session，再以标准 IAM 退出和一次性浏览器 state 完成中央退出；原会话不能静默恢复，保留独立会话，IAM 故障不得阻断本地退出或伪报统一完成（已废弃：2026-12-06 删除 Casdoor） | 单元 + e2e |
+| `LOGOUT-R-036` | Casdoor × Forgejo OIDC × IAM→Module 须验证标准签名后台通知并精确撤销 sid 对应的原生 session，真实旧 Cookie 拒绝且独立会话保留；跨重启持久，目录准入及管理员角色撤销按既有目录订阅要求收敛（已废弃：2026-12-06 删除 Casdoor） | 单元 + e2e |
+| `LOGOUT-R-037` | Casdoor × Vikunja OIDC × Module→IAM 必须从 discovery 使用 `end_session_endpoint` 和原 `id_token_hint`，先撤销本地 session；IAM 不可用时本地登出仍须成功（已废弃：2026-12-06 删除 Casdoor） | e2e |
+| `LOGOUT-R-038` | Casdoor × Vikunja OIDC × IAM→Module 不支持：固定版本没有标准通知 receiver，Module 必须省略全部 `OIDC_LOGOUT_*`（已废弃：2026-12-06 删除 Casdoor） | 单元 + 审阅 |
+| `LOGOUT-R-039` | Casdoor × NetBird Dashboard OIDC × Module→IAM 只有在 `state`、本地先失效、中央会话结束和不能静默恢复全部通过后才能声明“支持应用发起登出”；此前必须标为“上游支持、待接入”（已废弃：2026-12-06 删除 Casdoor） | e2e |
+| `LOGOUT-R-040` | Casdoor × NetBird OIDC × IAM→Module 须验证标准签名后台通知并精确撤销 Dashboard/API sid，其他会话和用户保留；跨重启持久，目录策略撤权按原截止时间收敛既有 peer/长期凭据和角色，恢复准入不得复活已撤旧凭据（已废弃：2026-12-06 删除 Casdoor） | 单元 + e2e |
+| `LOGOUT-R-041` | Casdoor × oauth2-proxy OIDC × Module→IAM 须先持久撤销网关 Cookie/会话再发起标准 IAM 退出；以一次性浏览器 state 验证回跳和中央退出，保留独立会话，IAM 故障时本地旧 Cookie 仍拒绝且不得伪报统一完成；不配置无超时 `backend-logout-url`（已废弃：2026-12-06 删除 Casdoor） | e2e |
+| `LOGOUT-R-042` | Casdoor × oauth2-proxy OIDC × IAM→Module 须验证标准签名后台通知并精确撤销 sid，真实旧 Cookie 在受保护路由拒绝、另一会话/用户保留；撤权跨网关重启持久；协商的策略事件保留原截止时间和新授权，不得把网关拒绝等同于后端自身 session 已删除（已废弃：2026-12-06 删除 Casdoor） | 单元 + e2e |
 
 ## 12. 规范依据
 

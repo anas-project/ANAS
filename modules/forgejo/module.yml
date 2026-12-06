@@ -2,7 +2,7 @@ api_version: anas.module/v1
 kind: Module
 name: forgejo
 version: 17.0.1
-revision: 2
+revision: 3
 app_version: 17.0.1
 abi:
   supports:
@@ -10,7 +10,7 @@ abi:
 title: Forgejo
 description: Self-hosted Git collaboration with HTTP/SSH access, Git LFS, packages, and OIDC authentication.
 category: app
-status: developing
+status: release
 applications:
   - name: forgejo
     display_name:

@@ -11,7 +11,7 @@ updated: 2026-12-02
 依据是[凭据库存与 deployment 驱动轮换设计](../../docs/architecture/credential-rotation.md)；
 发现来源是[凭据轮换机制审查](../reviews/2026-09-04-credential-rotation-review.md)。
 
-**当前状态：M4 的 PostgreSQL 认证前置子项已实施，整体仍实施中；其余里程碑未开始。**
+**当前状态：M4 已完成（amd64，2026-12-06 nans 复验）；整体仍实施中，其余里程碑未开始。**
 已实现的事务型轮换器不在本计划范围内——本计划只补它覆盖不到的部分。
 
 排序原则是**先修表述、再补声明位、最后动认证基线**：前两者风险低且能立即减少误解，最后一项要
@@ -25,7 +25,7 @@ updated: 2026-12-02
 | M1：资源凭据声明位与两侧契约 | R-001—R-005、R-016—R-018 | 未开始 |
 | M2：compute 客户端证书接入 + `lease_secret` 专属命令 | R-006、R-007、R-015 | 未开始 |
 | M3：跨类清单与轮换时效 | R-010、R-011 | 未开始 |
-| M4：PostgreSQL 认证基线修正 | R-012、R-014 | 实施中；当前 f2 双架构容器及旧认证迁移通过，amd64 同源 CLI 三入口与注入失败恢复通过，最终制品/发布门禁待闭合；ARM64 为真实程序的 QEMU 运行 |
+| M4：PostgreSQL 认证基线修正 | R-012、R-014 | 已完成；amd64，2026-12-06 nans 当前源码复验 CLI 三入口轮换、旧 trust/MD5→SCRAM 与扩展迁移通过；注入失败恢复沿用 2026-11-02/04 finance 证据；共享升级往返另见升级计划 |
 
 覆盖统计：18 项需求全部有且只有一个里程碑归属。
 
@@ -99,7 +99,7 @@ SCRAM HBA 和管理员口令投影；Provider ensure 为普通 Resource 角色�
 | --- | --- | --- | --- | --- |
 | R-006 | 待新增 `test-env/scripts/server-resource-credential-rotation-e2e.sh` | compute 租约 + 运行中实例 | — | 待执行 |
 | R-010 | 待新增 `test-env/scripts/server-credential-inventory-e2e.sh` | 五类凭据齐备的部署 | — | 待执行 |
-| R-012 | `postgres-rotation-native.py`、`postgres-rollback-native.py`，见文末基线 | finance 隔离 amd64，原生 ANAS CLI 与两个真实 Resource；ARM64 为 QEMU | 2026-11-02—03 | amd64 单项、模块、全量轮换及 dry-run、旧口令拒绝、失败回滚通过；ARM 启动/健康、Resource、探针/轮换与重启数据保持通过，详见 f2 基线 |
+| R-012 | `postgres-rotation-native.py`、`postgres-rollback-native.py`，见文末基线；2026-12-06 `pg-rotation-cli.py` | finance 隔离 amd64，原生 ANAS CLI 与两个真实 Resource；ARM64 为 QEMU；2026-12-06 nans 当前源码 | 2026-11-02—03、2026-12-06 | 2026-12-06 nans 三入口 dry-run/实际轮换/Resource 保持复验通过；amd64 单项、模块、全量轮换及 dry-run、旧口令拒绝、失败回滚通过；ARM 启动/健康、Resource、探针/轮换与重启数据保持通过，详见 f2 基线 |
 | R-016 | 待新增 `test-env/scripts/server-resource-credential-rotation-e2e.sh` | 登录测试挡住「ALTER 成功但连不上」 | — | 待执行 |
 | R-018 | 待新增 `test-env/scripts/server-resource-credential-rotation-e2e.sh` | 消费者未拿到新值时 healthcheck 失败并回滚 | — | 待执行 |
 | R-014 | `modules/postgres/tests/container-e2e.sh --local-task-fixture`；服务器包装 `test-env/scripts/server-relational-database-extensions-e2e.sh` | finance 原生 linux/amd64，PG18.4/Alpine，旧 trust→SCRAM及Resource账号创建 | 2026-10-03 | 本地及finance原生amd64真实trust/MD5→SCRAM通过；ANAS新装/重复apply/重启通过 |
@@ -300,3 +300,29 @@ vector0.8.1与原HNSW索引，再由当前入口完成SCRAM及0.8.2迁移；未�
 ### 2026-12-02 PostgreSQL 候选复核
 
 对照 nans 的冻结候选与当前工作树，PostgreSQL 的 16 个运行、配置及测试输入中，仅新增或修改了 `presentation.yml`。认证、轮换、扩展迁移和恢复仍对应上文 finance 的 amd64 及 QEMU ARM64 基线。本轮 nans 组合验收使用同一 PostgreSQL 候选作为 IAM 数据库，观察到普通账号真实登录、会话分离及退出。此次组合结果只补充数据库在线运行证据。模块发布仍须通过[共享升级计划](upgrade-testing.md)中的适用门禁。
+
+### 2026-12-06 nans 当前源码复验（M4 结算）
+
+源码为当前工作树（基线提交 `732991a6`，源码包 SHA-256 `e8aac2a018f275d1400adadb31e6262bb8c1449e4825207af688791b4027d8e5`），
+在 nans 的独立网络命名空间与独立 Docker/containerd 中执行。正式 Dockerfile 构建的 amd64 镜像
+`anas-postgres:18.4.0-r5` ID `sha256:7674103dd7fb2e8887da3f23a01d1ba8c17468307e12a1cb61b2088fdef875a5`，旧状态夹具镜像
+`sha256:2898ed598f845581df6f1f4b632bdb5d3f6487915ed84a5fb6f551485ea56148`（pgvector 0.8.1）。CLI SHA-256 `4b38c3368ef1910c30c7bf7c9cc59238b212173ffae58ec339b33fce6351f6e5`，
+PostgreSQL Hook 预编译 SHA-256 `d501af1b2aa8af60eb4b7e28c687d9521f027c39c1c7df3397eff1f03ea05e4b`。
+
+| 需求 | 用例 | 结果 |
+| --- | --- | --- |
+| CRED-R-012 | 私有驱动 `pg-rotation-cli.py`（SHA-256 `aeca484ef7949759dd9d2215b61e122158808764aa50e39b9739cbb3fb716fa7`），两个私有 Consumer 各持一个真实 `relational_database` Resource | 通过：`anas credential list` 显示 `postgres.superuser` 为 `reconcile`/可轮换；单项、`--module postgres`、`--all` 三种入口各自先 `--dry-run`（deployment 与口令不变、旧口令仍可登录），再实际轮换（新 deployment、新口令可登录、旧口令被拒）；每次轮换后两个 Resource 的账号、口令、数据不变且跨库访问被拒；`restart` 后新口令与数据保持。共 12 项检查 |
+| CRED-R-014 | `modules/postgres/tests/container-e2e.sh --isolated-server <当前镜像> <旧夹具>`，36 秒 | 通过 3 组：凭据 probe/reconcile、旧口令拒绝与启动恢复；新装/重复 ensure/重启、普通角色 SQL、扩展依赖、鉴权与隔离、只读 inspect；既有 trust 数据目录与 MD5 角色迁移到 SCRAM、pgvector 0.8.1→0.8.2、部分升级重试、普通角色索引与另一 Consumer 数据保持。日志 SHA-256 `814298bfaf50e798985bdfb977f5234320acf9d8cdde7815b5a0403237693499`；容器、卷、网络无遗留 |
+
+本轮没有重跑“验证屏障注入失败后回滚”的子项；它的通过证据仍是 2026-11-02 与 2026-11-04 的 finance 记录，
+此后 PostgreSQL 的运行文件只增加了 `presentation.yml`（2026-12-02 复核）。ARM64 按本版范围不验收，历史 QEMU 结果保留。
+CRED-R-012/R-014 的判据至此全部有 amd64 通过结果，M4 完成。
+
+同日 PostgreSQL 18.4.0-r3→r5 的升级往返在独立升级组 `modules-postgres` 通过（快照恢复作为回退，用户已接受），
+途中发现并修复：Adminer 关闭时快照恢复镜像清单要求 Adminer 镜像，导致 `snapshot create` 与有活跃部署时的 `anas build` 失败。
+当天补测了直接回退被拒（`postgres_restore_required`）的负向用例与四阶段 SQL 数据核对，均通过；结果与证据见[升级计划](upgrade-testing.md) 2026-12-06 记录。
+
+首轮 container E2E 因测试用独立 containerd 的 cgroup 挂载不全，`docker run` 退出码 125（1 秒，未执行断言），
+修正测试环境后重跑通过；首轮日志一并保留。证据：nans
+`/srv/anas-e2e-rel1206-evidence/20261206-incus-pg-s3-rel1206.tar.gz`（SHA-256
+`cefd849f8a8dc01f5ccaf09817e18de2677724af39aa0945d6d50fc755e0318a`）的 `pg/` 目录，不含 Secret。测试资源已清理。

@@ -104,6 +104,12 @@ Provider 的固定 profile 决定，不成为消费者可传入的低层配置�
    配置处理；不得写入 README、`config list` 输出、deployment manifest 或日志。
 5. Provider 在写入后必须**读回**并断言目标 project 存在、`restricted=true` 且四项配额均已设置；
    任一条件不满足必须 fail closed，且不得继续登记消费者证书。
+6. 镜像存在各租约 project 内（`features.images=true`）。Incus 7.0.2 起（安全修复 GHSA-9pvj-5r2h-r873）把
+   project 内存放的镜像计入 `limits.disk`，所以 Provider 必须在 `limits.disk` 上加入白名单镜像大小之和
+   作为余量（按 daemon 报告的镜像 `size`，合计向上取整到 MiB），使用满单实例磁盘配额的实例仍能创建。
+   消费者在 project 上看到的 `limits.disk` 因此大于 `max_instances × disk_gib`（另加卷容量与 VM 状态卷）；
+   单实例上限仍由 `quota.disk_gib` 决定。`inspect` 用同一算法核对配额。（2026-12-06 用户决定，取代当天
+   曾讨论的“镜像放 default project”做法。）
 
 ## 4. 多消费者隔离
 

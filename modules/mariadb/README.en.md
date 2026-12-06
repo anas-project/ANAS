@@ -47,6 +47,25 @@ The root password is a provider credential, not a module-local administrator. Wh
 
 This module declares no account managed by `anas admin local`; `credential` and `rotate` are unavailable for it.
 
+### Session expiry when Adminer is reached through OAuth2 Proxy
+
+With Adminer enabled, a browser request first goes through Traefik ForwardAuth to `oauth2_proxy` and only then
+reaches Adminer. The three sessions expire independently; signing out of one never clears the other two.
+
+| Layer | Credential | When it expires | Explicit sign-out |
+| --- | --- | --- | --- |
+| IAM session | SSO session of the IAM Provider (currently LLNG) | Per the IAM Provider's own session lifetime, or when an administrator deletes the session | Sign out at the IAM portal; this does not remove the gateway cookie or the Adminer session |
+| Gateway cookie | `_oauth2_proxy`, scoped to `.<base_domain>` and shared by every gated service | A fixed 168 hours after sign-in (`--cookie-expire=168h`). `--cookie-refresh` is not set, so the gateway does not go back to IAM in between, and an expired ID token does not end the cookie early | `/oauth2/sign_out` clears only the gateway cookie. After a revocation on the IAM side, the gateway's revocation notices reject the old cookie; see the [oauth2_proxy README](../oauth2_proxy/README.en.md) for scope and acceptance status |
+| Adminer session | `adminer_sid`, a PHP browser-session cookie (no expiry), with session data in the container's `/tmp` | The cookie goes away when the browser closes. Server-side data follows the image's PHP default `session.gc_maxlifetime=1440`: after 24 idle minutes it may be garbage-collected, at no fixed time; recreating the container clears it | Adminer's "Logout". Choosing "Permanent login" also writes an `adminer_permanent` cookie valid for 30 days, with the password encrypted by `/tmp/adminer.key` inside the container; after the container is recreated that cookie can no longer be decrypted |
+
+What follows from this:
+
+- Once the gateway cookie expires, reaching Adminer requires a new IAM sign-in. That only guards the entry: if the Adminer session is still alive, passing the gateway again lands directly in the signed-in database view.
+- Logging out of Adminer does not affect the gateway or IAM, and signing out of IAM does not clear the Adminer session. On a shared computer, log out of Adminer first, then sign out of IAM and visit `/oauth2/sign_out`.
+- Adminer signs in with database accounts, independent of the IAM identity; disabling an IAM account does not revoke a database password the person already knows.
+
+This is based on a review of the pinned Adminer 5.5.0 and oauth2-proxy 7.15.3 source and image configuration, not on a timed browser E2E.
+
 ## Database support
 
 This module provides `relational_database/mariadb` contract, version `1.0.0`。

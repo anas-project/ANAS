@@ -7,7 +7,7 @@ updated: 2026-08-23
 
 # Vikunja Module 集成要求
 
-2026-10-10：用户要求移除 Authentik；其专属验收项保留原 ID 并标已废弃，旧通过记录仅适用于原基线。保留的 LLNG 用例继续回归；Casdoor 组合需单独验收，不能继承旧 Provider 结果。
+2026-10-10：用户要求移除 Authentik；其专属验收项保留原 ID 并标已废弃，旧通过记录仅适用于原基线。保留的 LLNG 用例继续回归，不能继承旧 Provider 结果；Casdoor 与 Authelia Module 已于 2026-12-06 删除。
 
 
 本文规定 ANAS 集成 Vikunja 时必须交付的用户结果、边界、安全约束和验收标准。候选比较与

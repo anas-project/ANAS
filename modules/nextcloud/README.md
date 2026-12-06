@@ -10,8 +10,8 @@
 | 项目 | 值 |
 | --- | --- |
 | Module | `nextcloud` |
-| 版本 / revision | `34.0.2-r12` |
-| 状态 | `developing` |
+| 版本 / revision | `34.0.2-r13` |
+| 状态 | `release` |
 | 类别 | `app` |
 | 运行时 | `compose` |
 <!-- generated:module-facts:end -->
@@ -38,7 +38,7 @@ modules:
 ```yaml
 identity:
   iam:
-    provider: casdoor
+    provider: llng
 ```
 
 ## 回收站配置
@@ -90,7 +90,7 @@ Nextcloud 的账号密码策略不另建一套规则：界面预检的最小长�
 `ldapExpertUUIDGroupAttr` 和 `ldapExpertUsernameAttr` 均取 anchor 属性，OIDC 使用
 `--unique-uid=0 --mapping-uid=sub`，Provider 必须使 `sub` 等于同一 anchor。
 LDAP 搜索属性和登录过滤器同时允许 anchor 匹配，确保新用户首次登录能够导入。
-Casdoor 与 LLNG r12 的 anchor `sub` 组合均已实机验证；其他 Provider 的历史验收不覆盖本次配置。
+LLNG r12 的 anchor `sub` 组合已实机验证；历史 Casdoor 组合也曾通过，但该 Module 已于 2026-12-06 删除。其他 Provider 的历史验收不覆盖本次配置。
 
 此配置面向无需迁移的全新部署；既有 LDAP 映射不会因修改属性配置而重写 UID。
 登录名仍使用 `sAMAccountName`，显示名称仍使用 `displayName`；内部 UID、WebDAV/API 路径和
@@ -98,9 +98,9 @@ Casdoor 与 LLNG r12 的 anchor `sub` 组合均已实机验证；其他 Provider
 
 | 目录侧变更 | Nextcloud 的行为 | 证据 |
 | --- | --- | --- |
-| `sAMAccountName` 改变 | OIDC 按 `sub` 直接匹配 anchor UID；改名保持内部 UID 和文件归属 | Casdoor + Nextcloud 真实登录与文件：`已验证`，入口 `server-casdoor-nextcloud-identity-e2e.py`；其他 Provider 的 r11 回归待运行 |
+| `sAMAccountName` 改变 | OIDC 按 `sub` 直接匹配 anchor UID；改名保持内部 UID 和文件归属 | 历史 Casdoor + Nextcloud 真实登录与文件：`已验证`（入口 `server-casdoor-nextcloud-identity-e2e.py` 已随 Casdoor 删除）；LLNG 的 r11 回归待运行 |
 | `mail` 改变 | 下次同步或登录时从 `ldapEmailAttribute` 刷新。它不参与账号绑定；Nextcloud 的邮箱没有全局唯一约束，不会因此建号失败 | `推断` |
-| `displayName` 与其他 profile 属性 | 从 `ldapUserDisplayName` 刷新，时机是 LDAP 同步与登录；不是实时 | Casdoor + 官方 8.11.0：HTML 与 OCS 显示姓名而非 anchor UID，`已验证`，入口同上；刷新时机：`推断` |
+| `displayName` 与其他 profile 属性 | 从 `ldapUserDisplayName` 刷新，时机是 LDAP 同步与登录；不是实时 | 历史 Casdoor + 官方 8.11.0：HTML 与 OCS 显示姓名而非 anchor UID，`已验证`，入口同上；刷新时机：`推断` |
 | 直接或递归组成员变更 | `ldapNestedGroups=1`，授权在 LDAP 同步与登录时生效；`Admins` 经 `ldap:promote-group` 动态映射为应用管理员。订阅目录事件后可缩短到事件传播时间，但不是实时 | 组映射与管理员映射：`已验证`，入口同上；收敛时刻：`推断` |
 | 账号停用 | 登录被拒：`NEXTCLOUD_USER_LOGIN_FILTER` 含 `(!(userAccountControl:...=2))`。但**用户过滤器不含该条件**，账号在 Nextcloud 里继续存在；**已有 session、App 密码与 WebDAV/CalDAV 客户端凭据不经过登录过滤器，是否随之失效未经复核** | 登录过滤器含停用条件：`已验证`（Hook 渲染，见技术文档）；App 密码与已有 session 的结果：`推断` |
 | 账号删除 | 用户掉出用户过滤器，Nextcloud 按 `user_ldap` 的删除检测把它标为已删除并保留映射记录；**文件不会自动转交**，必须由管理员显式转移 | `推断` |
@@ -211,7 +211,7 @@ anas status -w /srv/anas
 
 > 本节由 `localization.yml` 生成；请勿手工编辑。 / Generated from `localization.yml`; do not edit manually.
 
-- Module version / 版本：`34.0.2-r12`（reviewed 2026-08-21）
+- Module version / 版本：`34.0.2-r13`（reviewed 2026-08-21）
 - Timezone / 时区：`partial` — Main, cron, push, Imaginary, and Talk services receive TZ; Redis has no localization behavior.
 - Language scope / 语言范围：Nextcloud Web UI
 - Selection / 选择方式：`browser`

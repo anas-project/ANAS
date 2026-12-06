@@ -2,11 +2,15 @@
 doc_type: plan
 status: implementing
 created: 2026-08-27
-updated: 2026-12-02
-updated: 2026-10-03
+updated: 2026-12-06
+updated: 2026-12-06
 ---
 
 # Samba 目录事件订阅与实时同步实施计划
+
+> 2026-12-06 用户决定删除 Casdoor 与 Authelia Module，LLNG 是唯一 IAM Provider。下文 Casdoor 相关待办不再执行，其历史证据保留但不计入 LLNG 验收；Casdoor 专属判据的处理以配对需求为准，未标记为通过。
+
+> 2026-12-06 用户确认：本主题不是 nextcloud 与 user_portal 晋升 release 的门禁，这两个 Module 可在本主题未完成时按各自判据验收发布；本主题的判据与里程碑不变，继续实施。范围记录见[发布状态与依赖验证计划](release-validation.md#2026-12-06-八个-module-晋升-release-的范围决定)。
 
 验收依据是[Samba 目录事件订阅与实时同步要求](../requirements/directory-event-subscription.md)的需求矩阵，
 既有事件格式、生产者和游标设计见[Directory event journal](../../docs/architecture/directory-event-journal.md)。
@@ -137,8 +141,8 @@ Authentik→Immich 的真实链和全 workspace 灾备需明确授权的专用 L
 
 ## 2026-11-02 Casdoor 故障路径复核
 
-当前源码 HEAD `6e6a777ed6e9765ad2aca4222851b7a5ed1dd4ac` 加工作树。DIRSYNC-R-009/013 的 Casdoor 失败重试路径不通过：临时 overlay 在相同准入撤销后令 LDAP 同步连续失败，三次 sync 得到三条不同时间的策略任务；首个已删除用户错误又阻止后续独立用户 revoke。M1/M3 保持实施中，r10 健康固定组合历史通过保留。源码及本机反例结果、证据路径和下一步由[重开的 Casdoor 计划](../../modules/casdoor/dev-docs/plans/casdoor-iam.md)维护；本轮没有修改产品代码或执行真实目录事件。
+当前源码 HEAD `6e6a777ed6e9765ad2aca4222851b7a5ed1dd4ac` 加工作树。DIRSYNC-R-009/013 的 Casdoor 失败重试路径不通过：临时 overlay 在相同准入撤销后令 LDAP 同步连续失败，三次 sync 得到三条不同时间的策略任务；首个已删除用户错误又阻止后续独立用户 revoke。M1/M3 保持实施中，r10 健康固定组合历史通过保留。源码及本机反例结果、证据路径和下一步由[重开的 Casdoor 计划](https://github.com/anas-project/ANAS/blob/e9511188/modules/casdoor/dev-docs/plans/casdoor-iam.md)维护；本轮没有修改产品代码或执行真实目录事件。
 
 ## 2026-12-02 Authelia OIDC 候选
 
-DIRSYNC-R-013 本次未通过。专属 Samba 中移除普通用户的嵌套准入组后，新的授权请求被拒，另一名获准用户保持通过。两分钟后原 Forgejo 会话仍能访问同一私有仓库。已恢复测试目录成员关系。实现与证据位置见[Authelia 计划](../../modules/authelia/dev-docs/plans/authelia-oidc.md)。
+DIRSYNC-R-013 本次未通过。专属 Samba 中移除普通用户的嵌套准入组后，新的授权请求被拒，另一名获准用户保持通过。两分钟后原 Forgejo 会话仍能访问同一私有仓库。已恢复测试目录成员关系。实现与证据位置见[Authelia 计划](https://github.com/anas-project/ANAS/blob/e9511188/modules/authelia/dev-docs/plans/authelia-oidc.md)。

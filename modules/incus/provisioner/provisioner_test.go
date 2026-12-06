@@ -67,6 +67,7 @@ type fakeDaemon struct {
 	missingImages             map[string]bool
 	importedImages            map[string]imageRecord
 	lastImportProject         string
+	limitAtImport             string
 	lastImportFingerprint     string
 	importFingerprintOverride string
 	asyncWaits                int
@@ -209,9 +210,10 @@ func newFakeDaemon(t *testing.T) *fakeDaemon {
 		}
 		sum := sha256.Sum256(append(metadata, rootfs...))
 		pin := hex.EncodeToString(sum[:])
-		d.importedImages[pin] = imageRecord{Fingerprint: pin, Architecture: "x86_64", Type: imageType}
+		d.importedImages[pin] = imageRecord{Fingerprint: pin, Architecture: "x86_64", Type: imageType, Size: int64(len(metadata) + len(rootfs))}
 		delete(d.missingImages, pin)
 		d.lastImportProject = r.URL.Query().Get("project")
+		d.limitAtImport = d.projects[d.lastImportProject]["limits.disk"]
 		d.lastImportFingerprint = pin
 		w.WriteHeader(http.StatusAccepted)
 		json.NewEncoder(w).Encode(incusResponse{Type: "async", Status: "Operation created", Operation: "/1.0/operations/11111111-1111-4111-8111-111111111111"})
@@ -666,6 +668,9 @@ func TestEnsureFailsClosedWhenProjectReadsBackUnrestricted(t *testing.T) {
 	mux.HandleFunc("/1.0/networks/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 404, "not found")
 	})
+	mux.HandleFunc("/1.0/images/", func(w http.ResponseWriter, r *http.Request) {
+		writeError(w, 404, "not found")
+	})
 	mux.HandleFunc("/1.0/projects/", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPut {
 			writeSync(w, nil)
@@ -702,6 +707,9 @@ func TestEnsureFailsClosedWithoutQuota(t *testing.T) {
 		writeSync(w, map[string]any{"api_extensions": []string{}})
 	})
 	mux.HandleFunc("/1.0/networks/", func(w http.ResponseWriter, r *http.Request) {
+		writeError(w, 404, "not found")
+	})
+	mux.HandleFunc("/1.0/images/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 404, "not found")
 	})
 	mux.HandleFunc("/1.0/projects/", func(w http.ResponseWriter, r *http.Request) {

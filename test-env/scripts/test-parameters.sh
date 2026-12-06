@@ -123,7 +123,6 @@ constraint_cases = {
     "samba_dc.domain": {"format": "dns_name"},
     "eturnal.port": {"minimum": 1, "maximum": 65535},
     "samba_dc.max_log_size": {"minimum": 1},
-    "casdoor.ldap_auto_sync_minutes": {"minimum": 1},
 }
 for path, constraints in constraint_cases.items():
     assert by_path[path].get("constraints") == constraints, (
@@ -232,7 +231,6 @@ effect_cases = {
     "global.default_language": ("reconcile", "in_place", "localization"),
     "global.default_locale": ("reconcile", "in_place", "localization"),
     "global.virtual_domain": ("reconcile", "requires_recreate", "certificate_mode"),
-    "casdoor.domain_prefix": ("reconcile", "requires_recreate", "docker_route"),
     "forgejo.language": ("reconcile", "requires_recreate", "forgejo_localization"),
     "llng.domain_prefix": ("reconcile", "requires_recreate", "docker_route"),
     "lego.dns_provider": ("reconcile", "requires_recreate", "long_lived_env"),

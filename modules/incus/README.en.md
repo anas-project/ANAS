@@ -17,8 +17,8 @@ instances is introduced.
 | Item | Value |
 | --- | --- |
 | Module | `incus` |
-| Version / revision | `7.3.0-r4` |
-| Status | `developing` |
+| Version / revision | `7.3.0-r5` |
+| Status | `release` |
 | Category | `compute` |
 | Runtime | `compose` |
 <!-- generated:module-facts:end -->

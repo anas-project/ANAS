@@ -4,7 +4,7 @@ modules:
   postgres: {}
   mariadb: {}
   samba_dc: {}
-  casdoor: {}
+  llng: {}
   nextcloud: {}
   collabora: {}
   forgejo: {}
@@ -12,7 +12,7 @@ modules:
   vikunja: {}
 identity:
   iam:
-    provider: casdoor
+    provider: llng
 global:
   base_domain: nas.test
   email: admin@nas.test

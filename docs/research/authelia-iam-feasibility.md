@@ -8,7 +8,7 @@ evidence_as_of: 2026-12-04
 
 结论：Authelia 可以接入 ANAS 作为 **仅 OIDC 的 IAM Provider，用于开发和受限部署**；按[新 IAM Provider 准入要求](../../dev-docs/requirements/iam-provider.md)，**目前不能达到发布质量**。登录、目录认证、应用准入和身份主体这些部分可以满足；登出通知、目录事件撤权和 SAML 是上游固定版缺少的能力，ANAS 侧无法用配置补齐。上游 v4.40.0 计划带来应用发起登出和后台登出，但只在用户显式登出时通知应用，目录撤权仍需 ANAS 另行补齐，见[上游规划](#上游规划)。
 
-本报告重新从源码、要求文档和上游现状核对，不沿用 2026-12-02 版结论。执行结果以[实施计划](../../modules/authelia/dev-docs/plans/authelia-oidc.md)为准。
+本报告重新从源码、要求文档和上游现状核对，不沿用 2026-12-02 版结论。执行结果以[实施计划](https://github.com/anas-project/ANAS/blob/e9511188/modules/authelia/dev-docs/plans/authelia-oidc.md)为准。
 
 ## 核对基线
 
@@ -99,7 +99,7 @@ v4.40.0 里程碑 12 月 4 日为 65 项关闭、28 项未关闭，无截止日�
 上游目前没有这样的 PR，任何人都没有提交过。
 
 - 相关讨论都已关闭：[#2313](https://github.com/authelia/authelia/issues/2313)（2021，要求在 OIDC 中返回 LDAP UUID）、[#6634](https://github.com/authelia/authelia/issues/6634)（2024，要求把 LDAP UUID 放进请求头，not planned）、[#11091](https://github.com/authelia/authelia/issues/11091)（2026-01，从用户文件声明标识符，not planned，维护者建议用 `authelia storage user identifiers` CLI）。
-- ANAS 已准备好上游候选补丁（基于 master，含 `public_subject_from_uuid_username` 和 `preserve_existing_public_subject` 两个选项、文档、schema 与测试），见[实施计划](../../modules/authelia/dev-docs/plans/authelia-oidc.md)。按 Authelia 的 AI 政策，需由提交人审阅、撰写正文并在首行披露 AI 参与后才能提交。
+- ANAS 已准备好上游候选补丁（基于 master，含 `public_subject_from_uuid_username` 和 `preserve_existing_public_subject` 两个选项、文档、schema 与测试），见[实施计划](https://github.com/anas-project/ANAS/blob/e9511188/modules/authelia/dev-docs/plans/authelia-oidc.md)。按 Authelia 的 AI 政策，需由提交人审阅、撰写正文并在首行披露 AI 参与后才能提交。
 - 风险：维护者此前对相近需求都选择“用 CLI 管理映射”，接受概率不确定。#13809、#13134 也修改了主体与 `internal/model/user_opaque_identifier.go` 一带的代码，候选补丁要在 4.40 合并后重新对齐。
 
 ## 维护成本

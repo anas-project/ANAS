@@ -551,7 +551,7 @@ to_deployment: 20260728T131040Z-cd6fc061     # same
 deployment_id: 20260728T131040Z-cd6fc061
 config_digest: sha256:…
 lock_digest: sha256:…
-modules: { nextcloud: "30.0.1", casdoor: "2024.10.5" }
+modules: { nextcloud: "30.0.1", llng: "2.23.4" }
 artifact_copy: hardlink  # reflink | hardlink | copy, the degradation step actually used
 complete: true           # written last; its absence marks an interrupted product that cannot be restored
 ```
@@ -895,7 +895,10 @@ Btrfs recovery point; `--no-snapshot` cannot bypass it. Nested subvolumes, exter
 symlinks are refused because the parent snapshot cannot capture their contents. Exact container image IDs and
 an integrity-checked Docker archive travel in `meta/compose-images.yml` and `meta/compose-images.tar` through
 the existing backup channel. Restore loads the archive and pins only the restored artifact's service images;
-it does not retag images used by other deployments. The archive increases space and outage requirements.
+it does not retag images used by other deployments. A service with no container whose configured image was
+never on this host (for example a disabled Adminer) is recorded as `absent`: it never ran for that deployment
+and cannot have written data, so it is left out of the archive and restore keeps its configured reference. Any
+other image lookup failure still refuses the recovery point. The archive increases space and outage requirements.
 Ordinary PG requests and retained Providers receive the same protection because extensions can remain after their requests are removed.
 Manual PG snapshots also capture actual images, stop the whole workspace through the existing container transaction,
 and resume it after capture. An uncertain running-container inventory refuses capture. PG pre-restore snapshots

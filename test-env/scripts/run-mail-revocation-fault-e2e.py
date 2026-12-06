@@ -5,7 +5,7 @@ assert len(sys.argv)==3
 fixture_run,run_id=sys.argv[1:];assert all(re.fullmatch('[0-9]{1,6}',v) for v in [fixture_run,run_id])
 repo=Path(__file__).resolve().parents[2];file=Path(os.environ['MAIL_FORMAL_BROWSER_INPUT']);out=Path(os.environ['MAIL_FORMAL_BROWSER_OUTPUT'])
 assert file.is_absolute() and out.is_absolute() and file.is_file() and not file.is_symlink() and file.stat().st_mode&0o777==0o600 and file.parent.stat().st_mode&0o777==0o700 and file.stat().st_size<=1024*1024
-provider=json.loads(file.read_text())['provider'];assert provider in ['casdoor','llng']
+provider=json.loads(file.read_text())['provider'];assert provider == 'llng'
 out.mkdir(mode=0o700);remote='/home/whl/anas-mail-runtime-20261026';scope=remote+'/formal-runtime-26';host='whl@finance.hlong.wang'
 assert not (out/'result.json').exists()
 

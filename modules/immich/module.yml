@@ -9,7 +9,7 @@ abi:
 title: Immich
 description: Photo and video upload, mobile backup, albums, and search with OIDC-only accounts.
 category: app
-status: developing
+status: release
 applications:
   - name: immich
     display_name: {zh-CN: Immich, en: Immich, zh-TW: "Immich", ja: "Immich", ko: "Immich", fr: "Immich", de: "Immich", es: "Immich"}

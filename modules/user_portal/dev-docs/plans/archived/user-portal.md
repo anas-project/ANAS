@@ -2,12 +2,12 @@
 doc_type: plan
 status: done
 created: 2026-10-11
-updated: 2026-12-02
+updated: 2026-12-07
 ---
 
 # 独立用户门户实施计划
 
-**状态：2026-10-20 finance 当前制品的账号管理107项、十场景联动退出148项、实际菜单退出30项及匿名回调竞态7项全部通过；清理、证据封存和最终门禁结果见§21.11—21.13。历史失败与旧通过基线分别保留。§18 的 R-074 已按新要求退役；邮件后端 PoC、完整 Module/Provider 矩阵不属于本轮。**
+**状态：2026-12-07 完成并重新归档。** 2026-12-06 因 Casdoor 删除、PORTAL-R 改由 LLNG 承接验收而重新打开；LLNG 下 PORTAL-T-001—T-010 全部通过（结果见“2026-12-06 nans LLNG 承接验收”及其后各节），PORTAL-R 适用项全部通过，R-074 退役、R-076 废弃按既有决定记录。原 2026-10-20 finance 通过结果保留为历史基线。 2026-10-20 finance 当前制品的账号管理107项、十场景联动退出148项、实际菜单退出30项及匿名回调竞态7项全部通过；清理、证据封存和最终门禁结果见§21.11—21.13。历史失败与旧通过基线分别保留。§18 的 R-074 已按新要求退役；邮件后端 PoC、完整 Module/Provider 矩阵不属于本轮。
 规范来源为 [门户要求](../../requirements/user-portal.md) PORTAL-R-001—R-082（十项旧要求已退役），
 实现机制见 [独立用户门户设计](../../../../../docs/architecture/user-portal-design.md)。
 原应用目录 APPCAT-R-001—R-039 仍归 [应用目录计划](../../../../../dev-docs/plans/app-catalog.md)；
@@ -1807,3 +1807,166 @@ nans 上的 ARM64 目标测试以普通账号运行。首轮通过 280 项，跳
 和真实目录、Casdoor 组合；邮件管理和全部 Consumer 的业务边界各归其配套计划。
 
 同一正式门户与 LLNG 也通过两普通用户的八项浏览器断言。备份并恢复到空工作区后，备份前登记的虚拟 Passkey 可在门户完成登录，`/api/me` 返回同一身份锚点并确认本次使用了 Passkey。登录、签名公钥和测试账号清理结果见 [LLNG 配套计划](../../../../llng/dev-docs/plans/llng-production-readiness.md)。
+
+## 2026-12-06 nans LLNG 承接验收（T-002—T-005、T-007、T-008、T-010 通过）
+
+Casdoor 已删除，PORTAL-R 的 Casdoor 结果不能沿用，需用 LLNG 重测。环境：nans 隔离 Docker r2 栈（`/srv/llngrel-r2`，
+已删除），LLNG `2.23.4-r17` 候选，域 `llngtest.invalid:18443`，`entry_mode=direct`。驱动按 LLNG 改造：登录表单
+选择器、IAM 主机（`portal.`→`auth.`）、IAM 会话探针 `/mysession/?whoami`（401 且 `error=9` 记为已退出）、只清
+`lemonldap` Cookie 模拟 IAM 站点数据丢失；finance 默认值不变。证据：nans
+`/srv/anas-release-test-nans-1113/archives/20261206-llng-release/evidence-r2.tgz`，SHA-256
+`3f017afe5d5db8fa00fa3a7e7b08aac2af38f19369d069359e0a664449e6f9c3`。
+
+本轮修复（产品）：LLNG Hook 为 OIDC Consumer 发布 `OIDC_END_SESSION_URL`（`<portal>/oauth2/logout`，与 discovery
+一致）；此前 Immich 渲染要求该变量而 LLNG 不提供，门户退出无法串联 Immich。
+
+PORTAL-T-007（账号与平台管理）首轮（部署 `20261205T232039Z-e78bba60`，`t007d`）37/38：真实建号返回
+`directory: unavailable`，因门户建号总在 `OU=Addresses,OU=Mail` 预留地址，而该 OU 只在
+`samba_dc.mail_directory_enabled=true` 时存在（默认 false）。报告 SHA-256
+`fe46526ffcc269b6bd9dbc838a1e8c59af29bb5a1b27bf4b1ba163a5d82630be`。
+
+2026-12-06 选项 B 修复（产品决定）：邮件目录关闭时建号不做地址预留，仍以全域 sAMAccountName、UPN、mail、
+proxyAddresses 预检后单次 Add 并回读确认，失败报 `unknown`；开启时预留流程不变（`portal/create.go`，单元测试
+`create_plain_test.go` 覆盖两种模式）。重跑邮件目录关闭（r2 部署 `20261206T121046Z-93cd1914`，`t007off12`）：
+**120/120 通过**，报告 SHA-256 `e4e22116ec8e332d1e5e5aa7ce36b3acf41d3b72b40ba5e12dfcf4e4e8ce722f`。覆盖 PORTAL-R-005、
+R-020—R-025、R-028、R-030—R-032、R-034、R-041、R-042、R-044—R-053、R-055—R-060、R-062—R-067、R-069、R-071—R-073、
+R-075、R-077 及 PORTALUX-R-006、R-021、R-026—R-028，全部通过。
+邮件目录开启（新建 r2，`samba_dc.mail_directory_enabled=true`、`mail_domain=llngtest.invalid`，初始化即启用，引导导入
+通过；门户建号身份改用 samba_dc 预置的 mail creator，部署 `20261206T133319Z-27aeb3b6`，`t007on2`）：**120/120 通过**，
+报告 SHA-256 `840b41f51b194414ddf9a2e64d66800cefb8e2d66ca916bbd3d4b28529896031`。全部 T-007 重跑（`t007off`—`t007off12`、`t007on1`—`t007on2`）的非私密证据归档于同目录 `evidence-t007.tgz`，
+SHA-256 `dede2f3dc2f8b7ddabe83710526fbaced333b2d52f8fe73320e58e94078ac3ea`；新账号在 `OU=Addresses,OU=Mail` 留有
+状态 `active`/`complete` 的主地址声明，确认开启模式仍走预留流程。首轮 `t007on1` 在 R-067 失败系夹具缺陷：占用地址
+写在 AD 域名上，而开启后新地址取 `mail_domain`；夹具改用 `SAMBA_DC_MAIL_DOMAIN`（关闭时其值即 AD 域名）。
+另：在已运行的 r2 上就地开启邮件目录时，候选 samba_dc 的 `bootstrap-mail-directory` 失败（脚本按设计不输出原因），
+运行器回滚到原容器；原因未定位（可能与已有夹具对象有关），本轮改用初始化即开启，此项不属本 ID 范围，未判定缺陷。
+
+重跑中修正的测试脚本问题（非产品缺陷）：`iamHost` 在同一块内重复声明导致暂时性死区；R-056 用例假设准备与执行
+之间超过 120 秒确认时限，30 秒近期认证窗口下实际约 40 秒，改为显式等到时限后执行，并随后为 manager 重新认证；
+退出断言按 AUTHUX-R-003 的临时反馈卡改写（PORTAL-R-076 已废弃），以“统一登录”行 `signed_out` 为准。夹具注意：
+`t007prep` 改动的新用户会在约 20 秒后被 LLNG dirwatch 对账，期间已建立的门户会话会被撤销（预期的目录变更撤销），
+驱动须在准备后等待对账完成再开跑（本轮等 190 秒）。
+
+PORTAL-T-010（跨应用退出，部署 `20261206T000202Z-fb9ab72a`，完整运行 `t010g` 及定向 `t010d`—`t010f`）：
+
+| 场景 | 结果 |
+| --- | --- |
+| 分类开关（categories） | 通过（t010e、t010g；t010d 中 `/api/me/preferences` 一次 62 秒挂起导致失败） |
+| 门户退出（portal）、Immich 退出、Immich 未开门户 | 通过（t010d、t010g） |
+| Nextcloud 退出 | t010d 通过；t010g 全部退出断言通过后截图失败（浏览器协议错误） |
+| Nextcloud 未开门户 | t010d 通过；t010g 失败：完成回调 `/apps/anas_oidc_logout/complete` 返回 403“退出响应无效或已过期”，原因未定位 |
+| 门户/Nextcloud/Immich 在 IAM Cookie 丢失后、门户部分失败重试 | 失败（见下文根因与修复） |
+
+根因一（LLNG，已修复）：ANAS 补丁 `0001-oidc-authorization-sid.patch` 按授权生成 `sid`；IAM Cookie 丢失后在 LLNG 重新
+登录得到新中央会话，Nextcloud 持有的 `id_token_hint` 的 `sid` 属于被替换的旧会话，`_check_bypass_confirm` 因 `sid`
+不在当前会话而强制显示 LLNG 退出确认页（`GET /oauth2/logout` 200 并加载 `confirm.min.js`），浏览器停住。当时日志中的
+`https://nc.llngtest.invalid:18443/ is not allowed` 来自 Nextcloud 容器（10.232.2.9）的服务端请求，与浏览器链路无关。
+修复：免确认只要求 `sub` 与当前用户一致，`sid` 不在当前会话时只记日志（退出只结束本浏览器会话，`sid` 检查不提供额外
+保护；`modules/llng/llng/patches/0001-oidc-authorization-sid.patch`，+47/−12 行，技术文档与 changelog 同步）。
+重建 llng 后（部署 `20261206T142400Z-99d44ccc`）LLNG 对该请求直接 302 回跳。
+
+环境更正：14:01 的 r2 重新部署漏配 nextcloud/immich 的 `browser_logout_return_url`
+（`https://portal.llngtest.invalid:18443/signed-out?native=1`），`t010j` 中 Nextcloud/Immich 退出因此回到应用自身首页而非门户，
+不计为产品结果；补配并重建（部署 `20261206T144443Z-ec1a9769`）后重跑。测试脚本修正（非产品缺陷）：Immich 退出后截图改为
+先切到前台、30 秒超时且失败只记 `screenshot_error`；刷新应用时 reload 被应用自身跳转中断则改为直接打开应用首页。
+
+重跑结果（部署 `20261206T144443Z-ec1a9769`，Chromium 151.0.7922.34）：
+
+| 运行 | 结果 |
+| --- | --- |
+| `t010k` | 8/10；两项仅截图失败（检查全过），`nextcloud-after-central-cookie-loss` 首次通过 |
+| `t010l`（驱动 `8ca3c2d6…`） | 9/10、146 项检查全过；`nextcloud-after-central-cookie-loss` 在刷新步骤遇 reload 中断（脚本问题，已改） |
+| `t010m`（驱动 `4fc550b7…`，报告 SHA-256 `6215a5a4404530d089843d2841f9b27df4ec9335049290ac499c955b354b93d3`） | 9/10；`nextcloud-after-central-cookie-loss` 失败，见根因二 |
+
+根因二（Nextcloud `anas_oidc_logout`，未修复，待决定）：LLNG 已 302 回跳到 `/apps/anas_oidc_logout/complete`，但该回调返回
+403“退出响应无效或已过期”（`t010g` 的 nextcloud-without-portal 也是此现象）。访问日志显示 `/apps/user_oidc/sls` 返回 303 后，
+仪表盘页仍在飞行中的请求（notifications、notify_push、头像、脚本块）带旧会话 Cookie 到达；Nextcloud 会话（Redis 存储，无锁）
+被这些请求替换或覆盖，`complete` 读不到 `start()` 存入会话的一次性 state。设计（技术文档）有意以“HMAC 签名 Cookie + 匿名服务端
+会话”绑定一次性 state，改动属于安全机制取舍，需确认方案后再改。
+
+`t010k`—`t010m` 与 T-008 `t008b` 的非私密证据归档于 nans `/srv/anas-release-test-nans-1113/archives/20261206-llng-release/evidence-1206b.tgz`，SHA-256 `7d813eaede2f8ebebf843fdcf0bbe67f8446495342ce32e319794e5bea55661f`（已核对不含夹具口令或 JWT）。
+
+PORTAL-T-008（域风险加组前的所有权移交，断网 `owner.test` 假域，与 IAM 无关）：nans 隔离 Docker，候选
+`anas-samba-dc:4.23.6-r13`（镜像 ID `sha256:514ce435d17f…`），`portal_native` 测试二进制 SHA-256
+`8bb9a81046eab81ffd8f6e31f70fa683902e6dae5cfe1f8849e30814dde5d544`，单元
+`TestDomainOwnershipSteps|TestOwnerDescriptorBounds|TestOwnershipPartialOutcomeAndAudit` 本地通过。首轮 `t008a` 生产适配器
+6/6 通过后在目录核对阶段失败：脚本按旧 `structure.sh` 中的 `# waiting for samba startup` 标记截取引导段，r13 已改为
+`# Wait for the local LDAP listener`（测试脚本过期，非产品缺陷），已改标记。重跑 `t008b`：**通过**，适配器 8/8、目录回读
+13/13（所有权与域组成员、原创建者不能改 DACL、拒绝目标未升权、两种管理员引导及邮件即时可读），容器及匿名卷已删除，
+`network=none`、未改生产目录。结果 SHA-256 `1d3a898375b0027922073fe01604b345dd93274f1ec631e260ab1858def4a55d`。
+PORTAL-R-055、R-057、R-068 在本轮通过。
+
+结论（2026-12-06 更新）：PORTAL-T-007 在 LLNG 下全部通过（邮件目录关闭、开启各一轮）；T-008 通过（R-055、R-057、R-068）；
+T-010 的 LLNG 根因已修复，10 个场景中 9 个在 `t010m` 通过，`nextcloud-after-central-cookie-loss` 因 Nextcloud 退出回调的会话
+state 竞态失败（根因二），PORTAL-R-078、R-081 未完成，其余 T-010 场景所涉 R-041、R-077、R-079、R-082 在 `t010m` 通过。本地 T-001
+单元部分、T-006、T-009 通过。T-002—T-005 未在 LLNG 下重跑：旧驱动依赖独立 `portal.portal.test` 隔离栈（`DC=portal,DC=test`
+目录夹具、自定义应用目录和委派规则、LDAP 回复代理与审计故障注入，路径守卫为 finance 的 `/home/whl/anas-user-portal-e2e-test-*`），
+只有登录步骤与已移除的 `reason` 字段属 Casdoor/旧接口；其判据与 IAM 无关，没有只适用于 Casdoor 的用例。按 T-007 的 LLNG
+报告，T-002—T-004 的需求中仍未在 LLNG 下覆盖的是 R-001、R-008、R-010、R-011、R-019、R-026、R-027、R-029、R-033、R-036，
+T-005 的 R-016 原生边界亦未重跑，需把夹具与故障工具移植到 nans r2 后重跑。
+
+### 2026-12-06 T-002—T-005 移植到 LLNG 并在 nans r2 通过
+
+移植内容（不改判据）：夹具改为在 r2 Samba 内按 `pud<8 位十六进制>` 前缀建立（人员位于 People 下，复用
+`provision-directory.py` 已授予的生产范围写入账号；仅可编辑组 `allowed` 显式授予组写入权，`other` 不授予作为目录 ACL 反例；
+`outside` 位于 Admins OU 之外的人员基准外），按夹具锚点导入 `delegation_rules`、`protected_users` 后重新部署门户；驱动
+`user-portal-e2e.mjs` 改为 LLNG 登录与再认证、读取发布运行器私有输入，宿主侧夹具与故障步骤经 `fixture-control.mjs`
+控制通道执行；去掉已移除的 `reason` 字段（T-002 另以 `reason` 验证重置请求结构严格，返回 400）；应用可见性以
+`APP_nextcloud` 组的 Nextcloud 为正例、Immich 为反例。旧 finance 专用运行器 `user-portal-server-browser.py` 退役。
+没有只适用于 Casdoor 的检查项。
+
+运行中发现并修复两处：
+
+- 产品缺陷（R-018）：Samba 4.23 对错误原密码返回约束冲突（Constraint violation），附 `00000056`（WERR_INVALID_PASSWORD），
+  门户误报为 `password_policy_rejected`。`directory.go` 的 `modificationResult` 改为据此返回 `credentials_rejected`，
+  并新增单元测试 `TestModificationResultSeparatesWrongOldPassword`。user_portal 仍为 developing/revision 1，未发布，无需升修订号。
+- 测试脚本：LDAP 回复代理改为按门户使用的 LDAPS 主机名校验 Samba 证书（原用 `SAMBA_DC_DC_DOMAIN`，与证书不符，门户经代理
+  启动失败），并新增 `proxy-stop`；审计契约的 R-034 判据把“失败”从已不再使用的通用标签 `rejected` 扩展为当前的失败标签
+  （`conflict`、`password_policy_rejected`、`credentials_rejected`、`unknown`，另保留 `rejected`），仍要求同时存在 `denied`。
+
+最终一轮（夹具 `pud9fb08539`，r2 部署 `20261206T160248Z-c098a481`，门户镜像 `sha256:40af283302cd…`，含上述修复；
+顺序 browser → faults → 原生目录 → boundary → 审计契约）：
+
+| 用例 | 结果 | 需求 |
+|---|---|---|
+| PORTAL-T-002（`pud-browser-h`） | 48/48 通过 | R-001、R-002、R-003、R-004、R-005、R-007、R-008、R-010、R-011、R-018、R-019、R-020、R-021、R-022、R-023、R-024、R-025、R-027、R-028、R-029、R-030、R-031、R-032、R-033、R-034、R-039、R-041 通过（附带 R-006、R-009、R-013、R-014、R-015、R-017、R-040 检查也通过） |
+| PORTAL-T-003（`pud-faults-h` 28/28 + 审计契约 6/6） | 通过 | R-007、R-020、R-025、R-026、R-032、R-034、R-035、R-036、R-037、R-038、R-039 通过 |
+| PORTAL-T-004（`pud-boundary-a`） | 7/7 通过 | R-002、R-003、R-030 通过 |
+| PORTAL-T-005（`TestNativeDirectoryBoundary`，测试二进制 SHA-256 `cf3574a1b6f784c52c963b64cb783de34542311fc8a5570469abb48116f6be64`） | 13/13 通过 | R-016 通过（错误 CA、错误服务器名、明文被拒；人员基准外重置、范围外组、越权属性、只读与共享改密绑定写组均为 LDAP 50） |
+
+审计契约在 faults 运行之后按上述判据修正后对同一审计文件复核；其余脚本在最终一轮前已定稿。驱动 SHA-256
+`a122304633103438ce1056763668dc7f78f16338d767242326868c0a34ea1cf2`，`runtime-fault.py`
+`b07ba62ae259b302a8f27dcbb219b27c4ac9b16faa7fe63496eab18f321b35d4`，`directory.go`
+`61a95c4ab54ca68d5ba40eb21db22dfc89cf7dc10f5679147e315504e343d63a`。非私密证据归档于 nans
+`/srv/anas-release-test-nans-1113/archives/20261206-llng-release/evidence-portal-t002-t005.tgz`，SHA-256
+`45d0294ea8da250503eefc38221eba0ff88c5fb442799e0164fea56eac85e629`（已核对不含夹具口令）。清理：门户配置恢复为空委派规则并重新部署，
+五轮夹具的 Samba 对象按标记全部删除（剩余 0），代理文件、审计故障残留文件和私有夹具目录按记录路径删除。
+
+### 2026-12-06 T-010 根因二修复后全量重跑（Nextcloud r13）
+
+用户决定（2026-12-06）：Nextcloud 退出回调只用签名 Cookie，不增加共享缓存，接受“有效期内同一浏览器可重放回调”的剩余风险
+（见需求文档同日决定段）。实现：`anas_oidc_logout` 的一次性 state 只保存在已有的 5 分钟 HMAC 签名 `__Host-` Cookie 中，
+`start()` 不再写、`complete()` 不再校验 Nextcloud 服务端会话；Cookie 保持 `__Host-` 前缀（浏览器强制 Path=/，因此未改为
+回调路径作用域）。单元反例改写：服务端会话被覆盖后回调仍成功；完成后浏览器清除 Cookie 再重放被拒；有效期内持原 Cookie
+重放按剩余风险成功、过期后被拒；跨浏览器改为“没有该 Cookie”被拒；篡改、换 client、新登录仍拒绝。`oidc-logout-test.php`
+在 r13 镜像内通过。Nextcloud 升为 `34.0.2-r13`（module.yml、localization、compose、升级目录与生成文档同步），r2 镜像 ID
+`sha256:50aeb5add63b75787fee9bd89ce2a9bdc7a79c394f14bdfed84834d6038815e6`。
+
+`t010n`（LLNG r18 `sha256:e675a6f2…`，Nextcloud r13，全部 10 个场景）：**通过** 10/10，148 项检查无失败；
+`nextcloud-after-central-cookie-loss` 与 `nextcloud-without-portal` 均通过。报告 `cross-application-logout.json` SHA-256
+`016cf8bd48ae10a64874ddc37f046b6124d4abdb58ba1c1e21fb61af7ed54cc1`；证据归档 nans
+`/srv/anas-release-test-nans-1113/archives/20261206-llng-release/evidence-t010n.tgz`，SHA-256
+`a65b294c7f2addfdfe17a9e7d54daf080296d862359029fb2ce5166f09907197`。PORTAL-R-041、R-077、R-078、R-079、R-081、R-082 通过。
+
+结论（2026-12-06 再更新）：T-002—T-005、T-007、T-008、T-010 在 LLNG 下全部通过；本地 T-001 单元部分、T-006、T-009 通过。
+
+### 2026-12-07 收口：本地单元/契约用例复跑与归档
+
+本地（macOS arm64，当前工作树）：PORTAL-T-001 `go test ./modules/user_portal/portal ./modules/user_portal/hook ./modules/user_portal/browserlogout ./internal/appcatalog`
+通过；PORTAL-T-006 `go test -race ./modules/user_portal/portal`（87.3 秒）、`test_provision_directory.py` 通过；PORTAL-T-006/T-009
+`user-portal-ui.test.mjs` 30/30 通过（本机 Chrome，经 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`）、`TestAdministrationWithoutReasons` 通过。
+用例溯源：T-001/T-006/T-009 的实现摘要因测试代码由 Casdoor 改为 LLNG 账号接口而过期，已复核差异（断言与反例不变；应用策略形状反例移到
+`llng_account_test.go` 的 `TestLLNGApplicationRequiresNativePolicyCatalogAndCurrentGroupIdentity`，该文件补入 T-001 实现清单并声明
+`TEST_CASES`）后更新摘要。T-001 为单元级用例，没有 e2e 部分；门户真实页面与目录行为由 T-002—T-005、T-007、T-010 在 LLNG 下覆盖。
+
+结论：PORTAL-T-001—T-010 在 LLNG 下全部通过，本计划完成并移回 `archived/`。证据见上文各节（`evidence-portal-t002-t005.tgz`、
+`evidence-t007.tgz`、`evidence-t010n.tgz` 等，nans `/srv/anas-release-test-nans-1113/archives/20261206-llng-release/`）。

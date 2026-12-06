@@ -89,7 +89,6 @@ See the [technical implementation](./relational_database-technical.md) for provi
 | provider | `postgres` | `1.0.0` | `postgres` | `providers/relational_database/provider.yml` |
 | consumer | `ai_agent` | `>=1.0.0 <2.0.0` | `postgres` | - |
 | consumer | `bookkeeping` | `>=1.0.0 <2.0.0` | `postgres` | - |
-| consumer | `casdoor` | `>=1.0.0 <2.0.0` | `postgres` | - |
 | consumer | `forgejo` | `>=1.0.0 <2.0.0` | `postgres` | - |
 | consumer | `immich` | `>=1.0.0 <2.0.0` | `postgres` | - |
 | consumer | `llng` | `>=1.0.0 <2.0.0` | `postgres`, `mariadb` | - |

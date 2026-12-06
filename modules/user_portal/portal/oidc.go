@@ -92,16 +92,6 @@ func (o *OIDC) authorizeURL(f Flow) string {
 	}
 	if appcatalog.SupportedKey(f.Language) {
 		q.Set("ui_locales", f.Language)
-		if o.config.AccountSchema == "casdoor-account/v1" {
-			language := f.Language
-			switch language {
-			case "zh-CN", "zh-TW":
-				language = "zh"
-			case "ko":
-				language = "en"
-			}
-			q.Set("language", language)
-		}
 	}
 	u.RawQuery = q.Encode()
 	return u.String()
@@ -153,7 +143,7 @@ func (o *OIDC) exchange(ctx context.Context, f Flow, code string) (Authenticatio
 		return a, errDenied
 	}
 	a = Authentication{Subject: t.Subject, SID: claims.SID, AccessToken: tokens.AccessToken, IDToken: tokens.IDToken, AuthTime: time.Unix(claims.AuthTime, 0), Expires: t.Expiry}
-	a.Passkey = o.config.AccountSchema == "llng-account/v1" && has(claims.AMR, "webauthn") && !has(claims.AMR, "pwd")
+	a.Passkey = has(claims.AMR, "webauthn") && !has(claims.AMR, "pwd")
 	if claims.AuthTime <= 0 || t.IssuedAt.IsZero() || t.IssuedAt.After(time.Now().Add(30*time.Second)) || a.AuthTime.After(t.IssuedAt.Add(30*time.Second)) || !t.Expiry.After(t.IssuedAt) {
 		return Authentication{}, errDenied
 	}
@@ -167,18 +157,12 @@ func recent(authTime time.Time, window time.Duration, now time.Time) bool {
 	return authTime.Unix() > 0 && !authTime.After(now.Add(30*time.Second)) && !authTime.Before(now.Add(-window))
 }
 
-type Permission struct {
-	Owner, Name, Model, Adapter, State, Effect, ResourceType, ExpireTime string
-	Groups, Resources, Actions, Roles, Users, Domains                    []string
-	IsEnabled                                                            bool
-}
 type IAMAccount struct {
 	Schema                  string
 	Applications            []IAMApplicationPolicy
 	Owner, Name, ExternalId string
 	IsForbidden, IsDeleted  *bool
 	Groups                  []string
-	Permissions             []Permission
 }
 
 type IAMApplicationPolicy struct {
@@ -208,35 +192,6 @@ func (o *OIDC) get(ctx context.Context, path, token string, out any) error {
 }
 
 func (o *OIDC) account(ctx context.Context, a Authentication) (IAMAccount, error) {
-	if o.config.AccountSchema == "llng-account/v1" {
-		return o.llngAccount(ctx, a)
-	}
-	var info struct {
-		Sub    string
-		Groups []string
-	}
-	if err := o.get(ctx, "/api/userinfo", a.AccessToken, &info); err != nil {
-		return IAMAccount{}, err
-	}
-	var response struct {
-		Status string
-		Data   *IAMAccount
-	}
-	if err := o.get(ctx, "/api/get-account", a.AccessToken, &response); err != nil {
-		return IAMAccount{}, err
-	}
-	if info.Sub != a.Subject || response.Status != "ok" || response.Data == nil {
-		return IAMAccount{}, errDenied
-	}
-	u := *response.Data
-	if u.ExternalId != a.Subject || u.Owner != "anas" || u.IsDeleted == nil || u.IsForbidden == nil || *u.IsDeleted || *u.IsForbidden || !sameSet(info.Groups, u.Groups) {
-		return IAMAccount{}, errDenied
-	}
-	// Ignore any extra accessToken minted by get-account; it never leaves this backend.
-	return u, nil
-}
-
-func (o *OIDC) llngAccount(ctx context.Context, a Authentication) (IAMAccount, error) {
 	var info struct{ Sub string }
 	if err := o.get(ctx, "/oauth2/userinfo", a.AccessToken, &info); err != nil {
 		return IAMAccount{}, err
@@ -290,44 +245,16 @@ func applicationAllowed(c appcatalog.Catalog, app appcatalog.Application, u IAMA
 	if !app.Enabled || app.Hidden || len(app.Groups) == 0 {
 		return false
 	}
-	if u.Schema == "llng-account/v1" {
-		var policy *IAMApplicationPolicy
-		for i := range u.Applications {
-			if u.Applications[i].Name == app.Name {
-				if policy != nil {
-					return false
-				}
-				policy = &u.Applications[i]
-			}
-		}
-		return policy != nil && policy.Allowed != nil && *policy.Allowed && sameSet(policy.Groups, app.Groups) && currentApplicationGroup(app, u, person)
-	}
-	resource := "app-anas-catalog-" + app.Name
-	if primary, ok := c.IAMApplication(app.Access.Client); app.Access.Mode == "iam" && ok && primary.Name == app.Name {
-		resource = "app-anas-" + strings.ToLower(strings.ReplaceAll(app.Access.Client, "_", "-"))
-	}
-	expected := []string{}
-	for _, g := range app.Groups {
-		expected = append(expected, "anas/"+g)
-	}
-	var policy *Permission
-	for i := range u.Permissions {
-		p := &u.Permissions[i]
-		if p.Owner == "anas" && p.Name == "permission-"+resource {
+	var policy *IAMApplicationPolicy
+	for i := range u.Applications {
+		if u.Applications[i].Name == app.Name {
 			if policy != nil {
 				return false
 			}
-			policy = p
+			policy = &u.Applications[i]
 		}
 	}
-	if policy == nil {
-		return false
-	}
-	p := policy
-	if !p.IsEnabled || p.State != "Approved" || p.Effect != "Allow" || p.ResourceType != "Application" || p.Model != "built-in/user-model-built-in" || p.Adapter != "" || p.ExpireTime != "" || len(p.Roles) > 0 || len(p.Users) > 0 || len(p.Domains) > 0 || !sameSet(p.Resources, []string{resource}) || !sameSet(p.Actions, []string{"Read"}) || !sameSet(p.Groups, expected) {
-		return false
-	}
-	return currentApplicationGroup(app, u, person)
+	return policy != nil && policy.Allowed != nil && *policy.Allowed && sameSet(policy.Groups, app.Groups) && currentApplicationGroup(app, u, person)
 }
 
 func currentApplicationGroup(app appcatalog.Application, u IAMAccount, person Person) bool {

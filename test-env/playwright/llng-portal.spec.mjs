@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { controlled, controlFixture, entry } from './fixture-control.mjs';
 
 const portal = 'https://portal.llngtest.invalid:18443';
 const credentials = JSON.parse(readFileSync(process.env.ANAS_TEST_CREDENTIAL_FILE, 'utf8')).portal;
@@ -27,7 +28,7 @@ async function password(page, credential) {
 
 test('actual user_portal with LLNG: account, application policy and fresh OIDC interaction', async ({page, context}) => {
   page.setDefaultTimeout(30_000);
-  await expect.poll(async () => (await context.request.get('https://127.0.0.1:18443/health',
+  await expect.poll(async () => (await context.request.get(entry() + '/health',
     {headers: {Host: 'portal.llngtest.invalid:18443'}})).status(), {timeout: 45_000}).toBe(200);
   await context.addInitScript(() => {PublicKeyCredential.isConditionalMediationAvailable = async () => false;});
   await page.goto(portal + '/login');
@@ -64,17 +65,25 @@ function ssh(args) {
   return execFileSync('ssh', ['-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=10',
     process.env.ANAS_TEST_SSH_HOST, ...args], {timeout: 60_000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']});
 }
+// On an ANAS-managed disposable stack the runner performs these host steps through the
+// control channel with the same repository scripts; finance keeps the SSH path.
 function directory(action, user) {
+  if (controlled()) return controlFixture('llng-directory-fixture', action, user);
   return ssh(['sudo', 'docker', '-H', 'unix:///run/anas-llng-test-1023.sock', 'exec', 'anas_llng_test_1023_samba',
     'python3', '/fixture/llng-directory-fixture.py', action, user]);
 }
 function eventStatus() {
+  if (controlled()) return controlFixture('llng-event-status');
   return JSON.parse(ssh(['sudo', 'python3', '/home/whl/anas-llng-ready-test-20261023/llng-event-status.py']));
 }
 
 function eventFault(action) {
+  if (controlled()) return controlFixture('llng-event-fixture', action);
   return ssh(['sudo', 'python3', '/home/whl/anas-llng-ready-test-20261023/llng-event-fixture.py', action]);
 }
+// The fixture's Vikunja OIDC client ID and the delegated group's display name.
+const vikunjaClient = process.env.ANAS_TEST_VIKUNJA_CLIENT || 'vikunja-test';
+const appAGroup = process.env.ANAS_TEST_APP_A_GROUP || 'LLNG App A';
 
 for (const boundary of ['locked', 'admin-role']) {
   test(`actual directory ${boundary} revokes the old portal cookie after access is restored`, async ({browser}) => {
@@ -100,7 +109,7 @@ for (const boundary of ['locked', 'admin-role']) {
           && Number(s.cursor.cursor) >= s.producer.last_published_seq;
       }, {timeout: 60_000, intervals: [2000]}).toBe(true);
       directory(boundary === 'locked' ? 'unlocked' : 'add_admin', 'portalnormal');
-      const status = async value => (await value.context.request.get('https://127.0.0.1:18443/api/me',
+      const status = async value => (await value.context.request.get(entry() + '/api/me',
         {headers: {Host: 'portal.llngtest.invalid:18443', Cookie: value.cookie}})).status();
       expect(await status(affected)).toBe(401);
       expect(await status(peer)).toBe(200);
@@ -152,7 +161,7 @@ for (const origin of ['application', 'provider', 'unavailable-provider']) {
         }
         expect(statePresent).toBe(true);
       }
-      const status = async value => (await value.context.request.get('https://127.0.0.1:18443/api/me',
+      const status = async value => (await value.context.request.get(entry() + '/api/me',
         {headers: {Host: 'portal.llngtest.invalid:18443', Cookie: value.cookie}})).status();
       expect(await status(affected)).toBe(401); expect(await status(peer)).toBe(200);
       expect(privateCalls).toBe(0);
@@ -186,29 +195,32 @@ test('failed background logout survives consumer restart and retries without cro
     eventFault('block_callback');
     await expect.poll(async () => {
       try {
-        return (await affected.context.request.post('https://127.0.0.1:18443/oidc/backchannel-logout',
+        return (await affected.context.request.post(entry() + '/oidc/backchannel-logout',
           {headers: {Host: 'portal.llngtest.invalid:18443'}, data: ''})).status();
       } catch (_) { return 0; } // The test proxy is restarting to install the fault.
     }, {timeout: 20_000}).toBe(502);
     const before = Number(eventStatus().cursor.cursor);
     directory('disable', 'portalnormal');
     await expect.poll(() => eventStatus().consumer.pending, {timeout: 60_000, intervals: [2000]}).toBeGreaterThan(0);
-    expect(Number(eventStatus().cursor.cursor)).toBe(before);
+    // The failed notification is persisted in pending.json before the cursor commits; a
+    // failing receiver must not hold the cursor (iam-logout-revocation section 5.4).
+    const committed = Number(eventStatus().cursor.cursor);
+    expect(committed).toBeGreaterThan(before);
     directory('enable', 'portalnormal');
     eventFault('restart_consumer');
     const restarted = eventStatus();
     expect(restarted.consumer.pending).toBeGreaterThan(0);
-    expect(Number(restarted.cursor.cursor)).toBe(before);
+    expect(Number(restarted.cursor.cursor)).toBeGreaterThanOrEqual(committed);
     eventFault('restore_callback');
     await expect.poll(() => {
       const s = eventStatus();
       return s.consumer.pending === 0 && Number(s.cursor.cursor) >= s.producer.last_published_seq;
     }, {timeout: 60_000, intervals: [2000]}).toBe(true);
-    const status = async value => (await value.context.request.get('https://127.0.0.1:18443/api/me',
+    const status = async value => (await value.context.request.get(entry() + '/api/me',
       {headers: {Host: 'portal.llngtest.invalid:18443', Cookie: value.cookie}})).status();
     expect(await status(affected)).toBe(401);
     expect(await status(other)).toBe(200);
-    console.log('Failed callback retained its cursor and durable notification across restart; retry revoked only the affected old cookie');
+    console.log('Failed callback kept its durable notification across restart without holding the cursor; retry revoked only the affected old cookie');
   } finally {
     eventFault('restore_callback'); directory('enable', 'portalnormal');
     for (const context of contexts) await context.close();
@@ -248,7 +260,7 @@ test('native Samba event revokes old real portal cookie and preserves another us
     console.log('Native event and acknowledged application logout completed in ' + (Date.now() - start) + ' ms');
     directory('enable', 'portalnormal');
     async function oldCookieStatus(value) {
-      return (await value.context.request.get('https://127.0.0.1:18443/api/me',
+      return (await value.context.request.get(entry() + '/api/me',
         {headers: {Host: 'portal.llngtest.invalid:18443', Cookie: value.cookie}})).status();
     }
     expect(await oldCookieStatus(affected)).toBe(401);
@@ -285,15 +297,15 @@ test('accepted Vikunja limitation retains its application session while central 
       const s = eventStatus();
       return s.producer.last_published_seq > before && s.consumer.pending === 0
         && Number(s.cursor.cursor) >= s.producer.last_published_seq
-        && s.consumer.limited_clients.includes('vikunja-test');
+        && s.consumer.limited_clients.includes(vikunjaClient);
     }, {timeout: 60_000, intervals: [2000]}).toBe(true);
     eventFault('restart_consumer');
     await expect.poll(() => eventStatus().consumer.running, {timeout: 20_000}).toBe(true);
-    expect(eventStatus().consumer.limited_clients).toContain('vikunja-test');
+    expect(eventStatus().consumer.limited_clients).toContain(vikunjaClient);
     directory('enable', 'portalnormal');
-    expect((await context.request.get('https://127.0.0.1:18443/api/me',
+    expect((await context.request.get(entry() + '/api/me',
       {headers: {Host: 'portal.llngtest.invalid:18443', Cookie: cookie}})).status()).toBe(401);
-    expect((await context.request.get('https://127.0.0.1:18443/api/v1/user',
+    expect((await context.request.get(entry() + '/api/v1/user',
       {headers: {Host: 'tasks.llngtest.invalid:18443', Authorization: 'Bearer ' + token}})).status()).toBe(200);
     await context.addCookies(iamCookies);
     await page.goto(auth + '/?lmAuth=1_Password');
@@ -323,7 +335,7 @@ test('portal self profile and password writes preserve CSRF and identity boundar
     const wrong = await api(page, '/api/password/change', {old_password: credentials.portalnormal.password + '-wrong', new_password: next, confirm_password: next});
     expect(wrong.status).toBe(409);
     const changed = await api(page, '/api/password/change', {old_password: credentials.portalnormal.password, new_password: next, confirm_password: next});
-    expect(changed.status).toBe(200); expect(changed.data.directory).toBe('saved');
+    expect(changed.status, JSON.stringify(changed.data)).toBe(200); expect(changed.data.directory).toBe('saved');
     expect(changed.data.reauthenticate).toBe(true);
     expect((await api(page, '/api/me')).status).toBe(401);
     await context.clearCookies();
@@ -336,6 +348,27 @@ test('portal self profile and password writes preserve CSRF and identity boundar
   }
 });
 
+// The application gated by the fixture's "LLNG Portal" group. The finance fixture gates the
+// portal itself; an ANAS stack admits every anchored person to the portal, so it names a
+// group-gated application instead (ANAS_TEST_GROUP_APP=nextcloud).
+const groupApp = process.env.ANAS_TEST_GROUP_APP || '';
+async function gatedSession(page, context) {
+  if (!groupApp) {
+    const cookie = (await context.cookies(portal)).map(c => c.name + '=' + c.value).join('; ');
+    return {status: async () => (await context.request.get(entry() + '/api/me',
+      {headers: {Host: 'portal.llngtest.invalid:18443', Cookie: cookie}})).status()};
+  }
+  if (groupApp !== 'nextcloud') throw new Error('unsupported ANAS_TEST_GROUP_APP');
+  const nc = 'https://nc.llngtest.invalid:18443';
+  await page.goto(nc + '/apps/user_oidc/login/1', {waitUntil: 'domcontentloaded'});
+  await page.waitForFunction(() => Boolean(window.OC?.getCurrentUser?.()?.uid), null, {timeout: 90_000});
+  const cookie = (await context.cookies(nc)).map(c => c.name + '=' + c.value).join('; ');
+  const status = async () => (await context.request.get(entry() + '/ocs/v2.php/cloud/user?format=json',
+    {headers: {Host: 'nc.llngtest.invalid:18443', Cookie: cookie, 'OCS-APIRequest': 'true'}, maxRedirects: 0})).status();
+  expect(await status()).toBe(200);
+  return {status};
+}
+
 for (const nested of [false, true]) {
   test(`directory ${nested ? 'nested' : 'direct'} portal group removal preserves the same user's Vikunja session`, async ({page, context}) => {
     await context.addInitScript(() => {PublicKeyCredential.isConditionalMediationAvailable = async () => false;});
@@ -344,7 +377,7 @@ for (const nested of [false, true]) {
     try {
       await page.goto(portal + '/login'); await password(page, credentials.portalnormal);
       expect((await api(page, '/api/me')).status).toBe(200);
-      const cookie = (await context.cookies(portal)).map(c => c.name + '=' + c.value).join('; ');
+      const gated = await gatedSession(page, context);
       await page.goto('https://tasks.llngtest.invalid:18443');
       await expect.poll(async () => {
         if (new URL(page.url()).hostname !== 'tasks.llngtest.invalid') return 0;
@@ -364,11 +397,10 @@ for (const nested of [false, true]) {
         return s.producer.last_published_seq > before && s.consumer.pending === 0 && Number(s.cursor.cursor) >= s.producer.last_published_seq;
       }, {timeout: 60_000, intervals: [2000]}).toBe(true);
       directory(nested ? 'add_nested' : 'add_portal', 'portalnormal');
-      expect((await context.request.get('https://127.0.0.1:18443/api/me',
-        {headers: {Host: 'portal.llngtest.invalid:18443', Cookie: cookie}})).status()).toBe(401);
-      expect((await context.request.get('https://127.0.0.1:18443/api/v1/user',
+      expect(await gated.status()).toBe(401);
+      expect((await context.request.get(entry() + '/api/v1/user',
         {headers: {Host: 'tasks.llngtest.invalid:18443', Authorization: 'Bearer ' + token}})).status()).toBe(200);
-      console.log('Affected portal old cookie revoked; same user in unaffected real Vikunja remains authenticated');
+      console.log(`Affected ${groupApp || 'portal'} old cookie revoked; same user in unaffected real Vikunja remains authenticated`);
     } finally {
       if (nested) { directory('add_nested', 'portalnormal'); directory('unnest_portal', 'portalnormal'); }
       else directory('add_portal', 'portalnormal');
@@ -400,11 +432,11 @@ test('actual portal delegated reset, unlock and group membership stay within the
     expect((await api(page, '/api/users/' + me.person.anchor)).status).toBe(403);
     expect((await api(page, '/api/users/' + me.person.anchor + '/reset', {force_change: false})).status).toBe(403);
     const groups = (await api(page, '/api/groups?target=' + target)).data.groups;
-    expect(groups).toHaveLength(1); expect(groups[0].group.name).toBe('LLNG App A');
+    expect(groups).toHaveLength(1); expect(groups[0].group.name).toBe(appAGroup);
     const group = groups[0].group.anchor;
     await ensureRecent();
     const removed = await api(page, '/api/groups/' + group + '/member', {target, add: false, expected_direct: true});
-    expect(removed.status).toBe(200); expect(removed.data.directory).toBe('saved');
+    expect(removed.status, JSON.stringify(removed.data)).toBe(200); expect(removed.data.directory).toBe('saved');
     expect((await api(page, '/api/groups?target=' + target)).data.groups[0].direct).toBe(false);
     expect((await api(page, '/api/groups/' + group + '/member', {target, add: true, expected_direct: true})).status).toBe(409);
     await ensureRecent();
@@ -479,7 +511,7 @@ for (const fault of ['partial_journal', 'rotated_duplicate', 'retained_gap', 'co
       }, {timeout: 60_000, intervals: [2000]}).toBe(true);
       eventFault('restore_journal'); journalFault = false;
       directory('enable', 'portalother');
-      const status = async value => (await value.context.request.get('https://127.0.0.1:18443/api/me',
+      const status = async value => (await value.context.request.get(entry() + '/api/me',
         {headers: {Host: 'portal.llngtest.invalid:18443', Cookie: value.cookie}})).status();
       expect(await status(affected)).toBe(401);
       expect(await status(other)).toBe(200);

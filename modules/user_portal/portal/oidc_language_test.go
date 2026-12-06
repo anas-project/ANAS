@@ -7,35 +7,30 @@ import (
 )
 
 func TestAuthorizationLanguagePreservesNativeFlows(t *testing.T) {
-	for _, schema := range []string{"casdoor-account/v1", "llng-account/v1"} {
-		o := &OIDC{config: Config{URL: "https://portal.example", ClientID: "portal", ReauthClientID: "reauth", AccountSchema: schema}, authorize: "https://iam.example/login/oauth/authorize"}
-		for language, native := range map[string]string{"zh-CN": "zh", "zh-TW": "zh", "en": "en", "ja": "ja", "ko": "en", "fr": "fr", "de": "de", "es": "es", "": "", "ru": "", "en&redirect_uri=bad": ""} {
-			for _, reauth := range []bool{false, true} {
-				u, err := url.Parse(o.authorizeURL(Flow{Language: language, Reauth: reauth, State: "state", Nonce: "nonce", Verifier: "verifier"}))
-				if err != nil {
-					t.Fatal(err)
-				}
-				q := u.Query()
-				want := language
-				if native == "" {
-					want = ""
-				}
-				if q.Get("ui_locales") != want {
-					t.Fatal(language, q)
-				}
-				expectedNative := native
-				if schema != "casdoor-account/v1" {
-					expectedNative = ""
-				}
-				if q.Get("language") != expectedNative {
-					t.Fatal(schema, language, q)
-				}
-				if q.Get("state") != "state" || q.Get("nonce") != "nonce" || q.Get("code_challenge_method") != "S256" {
-					t.Fatal("OIDC data changed")
-				}
-				if reauth && (q.Get("client_id") != "reauth" || q.Get("prompt") != "login" || q.Get("max_age") != "0") {
-					t.Fatal("recent authentication changed")
-				}
+	o := &OIDC{config: Config{URL: "https://portal.example", ClientID: "portal", ReauthClientID: "reauth", AccountSchema: "llng-account/v1"}, authorize: "https://iam.example/oauth2/authorize"}
+	for language, supported := range map[string]bool{"zh-CN": true, "zh-TW": true, "en": true, "ja": true, "ko": true, "fr": true, "de": true, "es": true, "": false, "ru": false, "en&redirect_uri=bad": false} {
+		for _, reauth := range []bool{false, true} {
+			u, err := url.Parse(o.authorizeURL(Flow{Language: language, Reauth: reauth, State: "state", Nonce: "nonce", Verifier: "verifier"}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			q := u.Query()
+			want := language
+			if !supported {
+				want = ""
+			}
+			if q.Get("ui_locales") != want {
+				t.Fatal(language, q)
+			}
+			// Only the standard OIDC parameter is sent; no provider-specific one.
+			if q.Has("language") {
+				t.Fatal(language, q)
+			}
+			if q.Get("state") != "state" || q.Get("nonce") != "nonce" || q.Get("code_challenge_method") != "S256" {
+				t.Fatal("OIDC data changed")
+			}
+			if reauth && (q.Get("client_id") != "reauth" || q.Get("prompt") != "login" || q.Get("max_age") != "0") {
+				t.Fatal("recent authentication changed")
 			}
 		}
 	}
@@ -43,7 +38,6 @@ func TestAuthorizationLanguagePreservesNativeFlows(t *testing.T) {
 
 func TestLoginNormalizesLanguageBeforeNativeAuthorization(t *testing.T) {
 	f := newFixture(t)
-	f.server.oidc.config.AccountSchema = "casdoor-account/v1"
 	for language, want := range map[string]string{"zh-Hant-HK": "zh-TW", "fr-CA": "fr", "ru": "en", "ko": "ko"} {
 		r := silentRequest(f, "/login?lang="+url.QueryEscape(language))
 		if r.Code != 303 {

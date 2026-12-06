@@ -2,10 +2,12 @@
 doc_type: plan
 status: partial
 created: 2026-10-31
-updated: 2026-11-03
+updated: 2026-12-07
 ---
 
 # IAM 登录入口与后台登出实施计划
+
+> 2026-12-06 用户决定删除 Casdoor 与 Authelia Module，LLNG 是唯一 IAM Provider。下文 Casdoor 相关待办不再执行，其历史证据保留但不计入 LLNG 验收；Casdoor 专属判据的处理以配对需求为准，未标记为通过。
 
 2026-11-02 重新打开：以下旧实现说明及验收表保留历史基线，新范围以末尾本轮记录为准。
 
@@ -15,11 +17,11 @@ updated: 2026-11-03
 
 | 里程碑 | 需求 ID | 状态 |
 | --- | --- | --- |
-| M1：默认组织与恢复入口 | R-001 | 已完成 |
-| M2：入口在 HTML 前衔接门户 OIDC | R-002 | 已完成 |
+| M1：LLNG 目录登录入口 | R-001 | 实施中；2026-12-06 改由 LLNG 承接，Casdoor 历史通过不计入，待 nans 实测 |
+| M2：LLNG 入口登录后直接进入门户 | R-002 | 实施中；2026-12-06 改由 LLNG 承接，Casdoor 历史通过不计入，待核对实现并在 nans 实测 |
 | M3：退出首页与临时结果 | R-003 | 已完成 |
-| M4：门户与 Casdoor 语言传递及改密提示 | R-004 | 已完成 |
-| M5：AD 强制改密与到期识别、受限引导 | R-005 | 已完成 |
+| M4：门户向 LLNG 传递语言及改密入口提示 | R-004 | 实施中；门户侧 `ui_locales` 传递有单元/界面用例（AUTHUX-T-004）；LLNG 侧显示与改密入口待 nans 实测（AUTHUX-T-011） |
+| M5：LLNG 识别 AD 532/773 并引导到门户改密页 | R-005 | 实施中；2026-12-06 改由 LLNG 承接；LLNG 当前使用原生页内改密（PE22/PE25），转门户的实现与实测均待完成 |
 | M6：主动退出抑制与迟到结果 | R-006 | 已完成 |
 | M7：临时回执与重试 | R-007 | 已完成 |
 
@@ -351,3 +353,42 @@ AUTHUX-T-003 的原生门户驱动补支持 finance 同机的 Playwright 连接�
 
 
 随后当前LLNG95/门户ac946的本机Chrome b轮6/6通过，含原生一次回跳确认、两浏览器隔离、重新认证及真实目录撤销；测试账号/中央会话/本机凭据清理通过。实际源和报告摘要见上述LLNG计划，a轮依赖未启动造成的部分反馈记录保留，不把子矩阵通过扩大为全应用整体发布通过。
+
+## 2026-12-06 R-001/002/004/005 改由 LLNG 承接
+
+用户确认四项判据改由 LLNG 承接、ID 不变，判据原文已在需求中改写。上文 Casdoor 时期的通过记录只保留为历史，
+不计入 LLNG。逐项核对现有 LLNG 证据：
+
+| 需求 | 现有 LLNG 证据 | 是否覆盖 | 状态 |
+| --- | --- | --- | --- |
+| R-001 | AUTHUX-T-003 与 LLNG 上线计划 2026-12-02 门户 8 项：经门户发起的真实目录登录 | 只覆盖门户发起的登录，不覆盖直接打开 LLNG 入口及管理权限边界 | 2026-12-07 AUTHUX-T-011 通过，见末节 |
+| R-002 | 同上 | 同上，未验证直接打开 LLNG 根入口后进入门户 | 2026-12-07 AUTHUX-T-011 通过，见末节 |
+| R-004 | AUTHUX-T-004 门户侧八语 `ui_locales`（单元/页面）；LLNG-READY-T-004 原生中英文主题 | 门户侧覆盖；LLNG 是否按 `ui_locales` 显示、改密入口是否带语言未验证 | 2026-12-07 AUTHUX-T-011 通过，见末节 |
+| R-005 | [LLNG 改密计划](../../modules/llng/dev-docs/plans/llng-password-change.md)：PE25/PE22 页内改密、错误旧密码 PE5、原 OIDC 回跳 | 覆盖（2026-12-06 用户确认采用 LLNG 页内改密，判据与 LLNG-PWD-R-003/004/005 一致）；但证据基线是 LLNG 2.23.2 候选镜像 | 2026-12-07 当前制品重跑：LLNG-PWD 部分通过，需求另列反例未测，见末节 |
+
+用例目录调整：AUTHUX-T-002/003 不再映射 R-001/R-002（其入口断言针对 Casdoor）；新增 AUTHUX-T-011
+（`test-env/playwright/auth-llng-entry-native.mjs`）覆盖 R-001、R-002、R-004 的 LLNG 侧，驱动已写但尚未执行；
+R-005 暂不在 `requirement_scope`；2026-12-06 确认采用 LLNG 页内改密后，由重跑 LLNG 改密用例（LLNG-PWD-R-003/004/005）承接，重跑后补入映射。
+
+注意：R-005 要求改到门户改密，而已完成的 LLNG-PWD-R-003/R-004 验收的是 LLNG 页内改密后继续原 OIDC 请求。
+两者是否并存（例如改密后是否仍须回到原 OIDC 请求）需用户确认，本次未改 LLNG 改密要求。
+
+## 2026-12-07 nans LLNG r18 新栈实测（R-001/002/004 通过，R-005 部分）
+
+环境：nans 新建 r3 栈（`/srv/llngrel-r3`，前缀 `anas_oidcm1203_`，域 `llngtest.invalid:18443`，amd64，当前工作树源码），部署 `20261206T174047Z-a3994b6c`；LLNG `2.23.4-r18` 镜像 `sha256:b1e9731500b4c4e8ff126b7cbb40958aa38ae5157ba8b16929116dd7bca4f92f`，门户 `0.1.0-r1` `sha256:bc6d9b6fe9789671feb4497c2df978570cf94265eada16420d6a7a1b1b9d3078`，Vikunja `2.8.0-r1` `sha256:53a257f17348dfdbfa2de9982f817aed82ba732f0900c3b0d7c68e6c7af3f359`。r1 栈 2026-12-05 的 `authux-t011f`（LLNG r17 开发构建，部署 `20261205T200939Z-27451dcc`）同为 37/37，但其后
+LLNG Hook 改为由门户登记回调推导门户首页（`LLNG_PORTAL_HOME_URL`，R-002 所依赖），r18 只改退出确认、与本组判据无关；
+为按当前代码验收，以当前源码新建 r3 栈重跑，不沿用 r1 结果。
+
+| 需求 ID | 用例 / 运行 | 结果 |
+| --- | --- | --- |
+| AUTHUX-R-001 | AUTHUX-T-011 `authux-t011g` | 通过：匿名打开 LLNG 入口显示目录登录表单；无独立恢复管理员入口；普通目录账号（非管理员组）不能打开 LLNG Manager |
+| AUTHUX-R-002 | 同上 | 通过：直接打开 LLNG 入口登录后进入门户首页，URL 不含令牌；已有 LLNG 会话再次打开入口直接回门户首页；不可信 `url` 参数不成为登录后目标 |
+| AUTHUX-R-004 | 同上 | 通过：门户八语的静默检查与登录请求均带 `ui_locales`；LLNG 按固定回退显示（zh-CN→zh、zh-TW→zh_TW、fr/es 原生，ja/ko/de 因 LLNG 无该语言包回退 en），无未翻译标签；改密入口打开门户改密页并保持语言。37 项检查，报告 SHA-256 `3d6f2bf871a701ee592203c9987d0274a2353510f2ee9058f1ce47806b50ed61` |
+| AUTHUX-R-005 | AUTHUX-T-012（LLNG-PWD-T-001/002/003：`pwd-t001`、`pwd-reset`、`pwd-expired`） | **部分通过**：LLNG 改密开关新装与持久化检查通过；`pwdLastSet=0`（773）与自然到期（532，`maxPwdAge` 临时缩短后恢复）两类用户从 Vikunja 发起 OIDC，错误旧密码不出改密表单也无 SSO 会话，正确旧密码出 PE25/PE22 表单，改密（PE35）后重新登录，回调 `state` 与原请求一致且只回调一次，Vikunja 用户 API 200。报告 SHA-256 `392973a7…`（reset）、`1dd5aa0e…`（expired）。**未覆盖**：改密表单按所传语言显示；锁定、禁用、不存在账号与网络故障不得取得改密表单/会话/授权码；URL 不传密码/令牌未单独断言 |
+
+证据：nans `/srv/anas-release-test-nans-1113/archives/20261206-llng-release/evidence-authux-r3.tgz`，SHA-256 `dbb51b258ce5cb295fae90271321259bcef789d480bdec647331bf82bc8903f9`（已核对不含测试口令与 JWT）。测试栈 r3 已按记录路径删除。
+
+用例：AUTHUX-R-005 补入 `requirement_scope`，新增 AUTHUX-T-012（复用 LLNG 改密驱动，覆盖范围如上）；AUTHUX-T-011 改为已执行。
+
+结论：R-001、R-002、R-004 通过；R-005 判据中“与 LLNG-PWD-R-003/004/005 一致”的部分通过，但需求原文另列的语言显示及
+锁定/禁用/不存在/网络故障反例未实测。计划保持 partial，待确认：补测这些反例，或按 LLNG-PWD-R-003/004/005 收窄 R-005。

@@ -6,7 +6,7 @@
 
 ## 依赖的 Module、Capability 与 Contract
 
-原生 OIDC binding 负责发行者，Provider 的本人账户 API 用于当前 IAM 事实读取，Samba AD 用于当前状态、组和密码。支持 Casdoor 与 LLNG 账户格式；门户不使用 SAML 或数据库。
+原生 OIDC binding 负责发行者，Provider 的本人账户 API 用于当前 IAM 事实读取，Samba AD 用于当前状态、组和密码。支持 LLNG 账户格式；门户不使用 SAML 或数据库。
 
 Issuer 保留 Provider binding 的精确值，包括可选的根路径尾斜杠；只有构造端点 URL 时
 去掉重复分隔符，discovery 和 token 校验仍使用原值。其他 issuer 路径仍不支持。
@@ -54,7 +54,7 @@ LLNG 的实现和实机验收进度见 LLNG 上线计划。
 
 ## Hook 与 IAM
 
-Hook 仅发布自己的 ANAS_IAM_CLIENT__USER_PORTAL__ 注册，PUBLIC_CLIENT 表示不向门户交付应用 API secret 的 PKCE 客户端。REAUTHENTICATION_CLIENT_ID/REAUTHENTICATION_REDIRECT_URI 由 Provider 生成单独原生应用，关闭自动登录与 signin session；近期窗口仍按签名 auth_time 校验，不能只依赖 max_age/prompt。没有新增 Casdoor 上游补丁。
+Hook 仅发布自己的 ANAS_IAM_CLIENT__USER_PORTAL__ 注册，PUBLIC_CLIENT 表示不向门户交付应用 API secret 的 PKCE 客户端。REAUTHENTICATION_CLIENT_ID/REAUTHENTICATION_REDIRECT_URI 由 Provider 生成单独原生应用，关闭自动登录与 signin session；近期窗口仍按签名 auth_time 校验，不能只依赖 max_age/prompt。没有新增 IAM 上游补丁。
 
 ## 数据流与安全
 
@@ -71,7 +71,7 @@ Hook 仅发布自己的 ANAS_IAM_CLIENT__USER_PORTAL__ 注册，PUBLIC_CLIENT �
 
 启用邮件目录管理时，邮箱页不再提示别名功能尚未提供，而说明地址变更仍需邮件服务确认。此文案不改变既有目录授权、写入或下游就绪规则；未启用管理时保留原提示。
 
-`administration_enabled` 使用目录 Provider 注册的管理员组并绑定稳定标识，不以 Casdoor 原生管理员或名称前缀授权。默认管理列表只展示明确注册的 ANAS 组，按应用、能力、文件资源和角色分类；高级视图说明系统权限风险。不能重置本人密码、移出自身管理员路径或移除最后一个可确认的可用管理员。计算机、服务和信任主体不进入人员管理。
+`administration_enabled` 使用目录 Provider 注册的管理员组并绑定稳定标识，不以 IAM 原生管理员或名称前缀授权。默认管理列表只展示明确注册的 ANAS 组，按应用、能力、文件资源和角色分类；高级视图说明系统权限风险。不能重置本人密码、移出自身管理员路径或移除最后一个可确认的可用管理员。计算机、服务和信任主体不进入人员管理。
 
 启用写入前，部署者在选定 Samba DC 内运行 `tools/provision-directory.py`，以私有标准输入提供确认串、实际 base_dn 和 profile/reset/group/create 四个随机密码；确认串为 `provision-user-portal-scoped-writers`。脚本创建 `svc_portal_profile`、`svc_portal_reset`、`svc_portal_group`、`svc_portal_create`，只增加特定属性/对象 ACL，不给服务账号域角色、不修改已有服务密码。随后将四个 DN/密码填入对应门户配置并重新部署。输入须保留在 0700 目录/0600 文件，不进入命令行、Git 或日志。该脚本是管理员运行的目录配置工具，不是门户 API。
 
@@ -99,19 +99,19 @@ Hook 仅发布自己的 ANAS_IAM_CLIENT__USER_PORTAL__ 注册，PUBLIC_CLIENT �
 
 ## 验证
 
-`go test ./modules/user_portal/portal ./modules/user_portal/hook` 覆盖 OIDC 时间/身份绑定、策略/AD 拒绝、CSRF、审计失败及不重放。关联 Casdoor Hook 和 appcatalog 一同验证。界面用例 `node test-env/playwright/user-portal-ui.test.mjs` 与 `node test-env/playwright/user-portal-experience.test.mjs` 使用生产静态资源和模拟 API。服务器与浏览器入口、固定制品和逐 ID 验收结论维护在配套门户计划，未执行不算通过。
+`go test ./modules/user_portal/portal ./modules/user_portal/hook` 覆盖 OIDC 时间/身份绑定、策略/AD 拒绝、CSRF、审计失败及不重放。关联 appcatalog 一同验证。界面用例 `node test-env/playwright/user-portal-ui.test.mjs` 与 `node test-env/playwright/user-portal-experience.test.mjs` 使用生产静态资源和模拟 API。服务器与浏览器入口、固定制品和逐 ID 验收结论维护在配套门户计划，未执行不算通过。
 
 ## 当前限制
 
 历史首版基线的真实浏览器主要流程、LDAP TLS/ACL、写入未知与审计故障已通过；本轮扩展的验证状态以配套计划为准。逐 ID 结论及剩余项见 Module 私有计划。跨对象事务不在能力范围；其他应用退出不由本门户推断。正式 Dockerfile 已构建，Linux/amd64 制品在 finance 完成 95 项运行检查及 41 项首版判据。下载加速保持 TLS 校验。临时 reset 密码只在成功响应返回一次。外部应用会话状态不由门户猜测。英语技术文档与中文说明等价。
 
-账号锁定或密码状态无法确认时关闭普通访问；只读状态不得把未知显示为正常。UserInfo/get-account 的当前状态字段缺失亦拒绝。审计查询按一次当前人员范围快照过滤。
+账号锁定或密码状态无法确认时关闭普通访问；只读状态不得把未知显示为正常。UserInfo 或 `/anas-account` 的当前状态字段缺失亦拒绝。审计查询按一次当前人员范围快照过滤。
 
 提交前审查修复了公开改密的身份限流响应差异和无效成员请求的审计身份遗漏。本地回归通过；历史 95/95 与 41/41 属于修复前制品，当前正式制品需重新构建并在 finance 复验。
 
-账户 API 格式由 `ANAS_IAM_BINDING__USER_PORTAL__OIDC_SELF_ACCOUNT_API_SCHEMA` 声明，支持
-`casdoor-account/v1` 和 `llng-account/v1`，不按 IAM Module 名分支。Casdoor 保留原生本人
-接口；LLNG 使用原生 UserInfo 及受限 `/anas-account` 插件接口，核对 token 主体、当前 AD
+账户 API 格式由 `ANAS_IAM_BINDING__USER_PORTAL__OIDC_SELF_ACCOUNT_API_SCHEMA` 声明，只支持
+`llng-account/v1`，其他格式拒绝渲染（2026-12-06 用户决定删除 Casdoor 与 Authelia Module，
+原 `casdoor-account/v1` 路径随之删除）。LLNG 使用原生 UserInfo 及受限 `/anas-account` 插件接口，核对 token 主体、当前 AD
 状态和实际准入规则，再与门户目录及应用配置取交集。缺字段、目录故障、规则不一致或重复
 应用策略均拒绝。不增加门户持有的 IAM 管理员凭据。LLNG 实际门户验收仍在上线计划中进行。
 LLNG 通过已验证签名、issuer、audience、nonce 和时间的 ID Token `amr` 声明识别 Passkey：必须包含 `webauthn` 且不含 `pwd`。只有这类会话允许 AD 强制改密或密码到期；缺失或格式错误的登录方式不得获得豁免。当前目录禁用、锁定、账号到期、未知状态和稳定身份检查保持生效，写入前同样复核。本人改密仍要求旧密码。近期认证过期时，Passkey 会话通过原生 OIDC 重新验证，返回后重新提交操作；密码会话保留页内密码核验。域级操作继续要求本人 AD 密码，不由 Passkey 代替。
@@ -126,13 +126,13 @@ Go 依赖采用 coreos/go-oidc 验证 OIDC 与签名登出，go-ldap 提交受�
 
 人员枚举、详情、姓名、密码、分组及域级操作均以 Provider 的用户 OU 及子 OU 为边界。ANAS 管理员可用“新建用户”创建普通人员；后端使用 `create_bind_dn/password` 指定的授权绑定，而不是使用前台操作者的域权限。推荐独立 `svc_portal_create`，授予用户 OU 的 user 创建权限，以及固定 Mail OU 内两类邮件资源的创建、读取和指定状态属性写权；不给已有人员的额外写权或资源 ACL 修改权。门户角色和后端目录授权分别检查。若指定域管理员作为创建绑定，门户进程会长期持有该账号既有权限，逐次域级验证并不能隔离这份凭据；默认专用受限绑定可避免这一点。
 
-`POST /api/users` 只接收 `username`、三项 `profile`、`force_change`。登录名限 20 位 ASCII 字母、数字、下划线、点、连字符，并须能组成系统邮箱。邮箱、UPN 后缀、目标 DN、初始随机密码和锚点由服务器决定。候选源码先保存待执行主箱意图及唯一地址占用，再比较更新配置版本选出创建者，以一次原生 LDAP Add 写入人员，不授予管理组。回读核对人员 DN、二进制/文本锚点、objectGUID、姓名/地址及普通用户类型后，绑定 objectGUID 并分步提交地址和主箱。AD 提交不代表 DMS、云路由或 Webmail 已就绪。域级冲突预查询使用 critical 当前域搜索控制，并拒绝意外目录引用；不把部分读取当成无冲突。
+`POST /api/users` 只接收 `username`、三项 `profile`、`force_change`。登录名限 20 位 ASCII 字母、数字、下划线、点、连字符，并须能组成系统邮箱。邮箱、UPN 后缀、目标 DN、初始随机密码和锚点由服务器决定。候选源码先保存待执行主箱意图及唯一地址占用，再比较更新配置版本选出创建者，以一次原生 LDAP Add 写入人员，不授予管理组。回读核对人员 DN、二进制/文本锚点、objectGUID、姓名/地址及普通用户类型后，绑定 objectGUID 并分步提交地址和主箱。AD 提交不代表 DMS、云路由或 Webmail 已就绪。域级冲突预查询使用 critical 当前域搜索控制，并拒绝意外目录引用；不把部分读取当成无冲突。未启用邮件目录（`samba_dc.mail_directory_enabled=false`，门户没有邮件管理配置）时不预留地址：同一域级预查询覆盖登录名、UPN、`mail` 与 SMTP `proxyAddresses`，通过后直接以一次 Add 创建带系统主地址的人员，回读核对后返回；Add 响应丢失或回读不一致记为未知，不返回密码。之后首次启用邮件目录时，`bootstrap-mail-directory` 调用的主箱导入会为这些人员补建主箱与地址占用。
 
 该动作需要近期认证、CSRF、当前管理员权限和持久审计；冲突或结果未知不得自动重试。密码不进入邮件操作记录，只有本次人员 Add 已确认且完整目录提交成功才在响应显示一次；对同一操作的内部核对不会重置密码或把另一份随机密码当成原密码。创建已开始但找不到匹配人员时保留 `creating`/未知，不自动重建人员或释放地址。内部恢复尚无管理员页面/API，HTTP 再次建号也不会复用旧人员标识。
 
 这条候选路径要求 `anas.mail-directory/v1` schema、固定 OU 和受限 ACL 已就绪，缺失时关闭建号，不退回仅预查询。Samba 开发工具 `install-mail-directory.py` 已提供显式 OU/ACL 准备，并分离 reader、creator、address_writer、primary_writer；候选建号只使用 creator。现有 `tools/provision-directory.py` 尚未自动调用该工具或创建地址维护账号，正式初始化、所有主地址写入口及既有地址协调仍在邮件集成计划中；不能仅更新门户镜像就视为升级完成，业务域尚未应用该变更。
 
-建号授权边界：finance Samba 4.23.6 的专用创建者同时成为新用户对象所有者，能修改该对象的 DACL（访问控制表）；临时原生 Owner Rights 规则未移除该能力。因此仅配置子对象创建 ACL 不能证明与后续高权限账号严格隔离。门户在加入域风险组前执行下一节的所有者移交并核对结果；默认创建绑定不应授予额外域权限。没有向正式 OU 添加全局 Owner Rights 规则，也没有新增 Casdoor 补丁。
+建号授权边界：finance Samba 4.23.6 的专用创建者同时成为新用户对象所有者，能修改该对象的 DACL（访问控制表）；临时原生 Owner Rights 规则未移除该能力。因此仅配置子对象创建 ACL 不能证明与后续高权限账号严格隔离。门户在加入域风险组前执行下一节的所有者移交并核对结果；默认创建绑定不应授予额外域权限。没有向正式 OU 添加全局 Owner Rights 规则，也没有新增 IAM 补丁。
 
 
 ### 邮箱与个人别名管理候选
@@ -188,18 +188,18 @@ ANAS 管理员角色组（含嵌套继承该角色的组）的加入和移出需
 
 ### 应用图标主题
 
-`theme` 继续表示系统/浅色/深色；账号偏好的 `icon_theme` 独立选择图标主题，空值跟随全站默认。内置 `original` 保留原图，`soft` 是简约几何风格。个人设置不修改 Casdoor。全站默认从 `application_catalog.icon_theme` 冻结到现有共享目录，Casdoor 继续使用原生 Application.logo。
+`theme` 继续表示系统/浅色/深色；账号偏好的 `icon_theme` 独立选择图标主题，空值跟随全站默认。内置 `original` 保留原图，`soft` 是简约几何风格。个人设置不修改 IAM。全站默认从 `application_catalog.icon_theme` 冻结到现有共享目录，供 IAM 与门户共用。
 
 当前 ANAS 管理员可在 `#/admin/themes` 导入和导出数据主题包，导入要求 CSRF 与近期认证；导入后全站可选，不自动改变任何偏好或执行 apply。协议为 `anas.application-theme/v1`，仅接受名称、允许的十六进制配色、PNG 字节及出处；拒绝任意 CSS/脚本/SVG/外链图片和未知字段。每图512–2048px正方形、最多2MiB；每包最多32MiB、128图，私有库最多8个导入主题且总计32MiB。正文与背景等文字配对要求至少4.5:1对比度。
 
 `GET /api/themes` 只返回主题显示信息，不含应用全集。`GET /api/assets/{name}/{size}?theme=ID` 先验证所属应用当前权限再读取主题图；缺图保留原图，失效选择回退全站默认并在设置页提示。`GET /api/themes/{id}/export` 只允许管理员读取完整包；配置冻结而不在可写库中的全站主题不提供下载。`themes/*.json` 与偏好一样保存在私有数据卷，0700目录/0600文件，原子写入，重启读取；同名不同内容拒绝覆盖，损坏文件保留但不列为可用。
 
-图标来源、共享制品及管理员设置方式见[主题指南](/guide/application-themes)。新增验证入口为 `node scripts/application-themes.mjs --check`、`go test ./internal/apptheme ./internal/appcatalog ./modules/user_portal/portal ./modules/casdoor/hook` 和 `node --test test-env/playwright/application-themes.test.mjs`；真实主机结论仍以跨Module配套计划为准。
+图标来源、共享制品及管理员设置方式见[主题指南](/guide/application-themes)。新增验证入口为 `node scripts/application-themes.mjs --check`、`go test ./internal/apptheme ./internal/appcatalog ./modules/user_portal/portal` 和 `node --test test-env/playwright/application-themes.test.mjs`；真实主机结论仍以跨Module配套计划为准。
 
 ### 原生 IAM 登录外观与改密入口
 
-从门户点击登录会将当时的明暗模式传为 Casdoor 原生 `theme=dark/default`；系统模式在点击时解析，已打开的 IAM 标签页不会实时跟随。门户以 `hidden: true` 的专属品牌声明给 IAM 登录及再次验证页提供512px圆角logo，不增加可见自链或准入组。
-Casdoor 的 ANAS 目录登录页按当前语言提供首次／到期改密入口。应用配置使用原生 `forgetUrl`，默认目录应用忽略该字段时，由现有页面扩展将原生 `/forget` 链接修正到固定门户 `/#/recover`。该页验证旧/临时密码后写入 AD；本地恢复管理员保留 Casdoor 原生找回页面。Samba 强制改密会先拒绝 LDAP 登录；r13 按 AUTHUX-R-005 识别这类失败并引导至同一受限页面，不增加 IAM 目录写权限。
+从门户点击登录会将当时的明暗模式作为 `theme=dark/default` 参数传给 IAM；系统模式在点击时解析，已打开的 IAM 标签页不会实时跟随。门户以 `hidden: true` 的专属品牌声明给 IAM 登录及再次验证页提供512px圆角logo，不增加可见自链或准入组。
+门户固定的 `/#/recover` 页面验证旧/临时密码后写入 AD，不增加 IAM 目录写权限。原 Casdoor 登录页的首次／到期改密入口与 AUTHUX-R-005 失败引导随 Casdoor Module 删除（2026-12-06）；LLNG 是否提供同等入口待用户确认。
 
 ### 非 IAM 后台登录信息
 
@@ -226,12 +226,12 @@ LLNG 门户退出使用 discovery 的标准 `end_session_endpoint`。`POST /api/
 `/oidc/logout-callback` 和随机 state 的浏览器跳转。state 保存在既有有界一次性流程存储中，
 绑定独立 Secure/HttpOnly Cookie；过期、错浏览器、错误流程及重放不确认中央退出。
 回调不创建登录会话，界面仅根据服务端确认展示结果；离开后未收到回调时保留部分完成并允许
-重试。IAM 不可达不影响本地失效。Casdoor 的既有原生浏览器退出路径继续使用原接口。
+重试。IAM 不可达不影响本地失效。
 ID Token 只保留在内存会话并用于标准退出提示，不进入持久状态、日志或审计。
 
 退出完成提示仅确认结果列表中的项目，不据此声称未列出的应用或不支持通知的应用也已退出。
 
-邮件受管接线候选：Samba 明确启用目录邮箱并提供完整限额政策及独立 creator 身份后，Hook 固定门户建号身份，不接受与其冲突的自定义建号绑定。门户 runtime 仅保存冲突检查政策，不再交付地址写入 Secret；地址写身份由邮件 Module 的私有 binding 接收；启动时从只读输入复制为当前启动身份所有的 0600 文件，完成配置读取后沿用现有降权过程。禁用时私有空输入清除旧运行副本；runtime_restore 可重建绑定。新增 DAC_OVERRIDE 只用于根身份读取主机 0600 输入，服务请求阶段仍为 UID 65532。门户依赖通用 OIDC 能力，不再强制绑定 casdoor Module。Samba 自动引导、完整双方 Provider、正式容器及业务部署尚待验证。
+邮件受管接线候选：Samba 明确启用目录邮箱并提供完整限额政策及独立 creator 身份后，Hook 固定门户建号身份，不接受与其冲突的自定义建号绑定。门户 runtime 仅保存冲突检查政策，不再交付地址写入 Secret；地址写身份由邮件 Module 的私有 binding 接收；启动时从只读输入复制为当前启动身份所有的 0600 文件，完成配置读取后沿用现有降权过程。禁用时私有空输入清除旧运行副本；runtime_restore 可重建绑定。新增 DAC_OVERRIDE 只用于根身份读取主机 0600 输入，服务请求阶段仍为 UID 65532。门户依赖通用 OIDC 能力，不强制绑定特定 IAM Module。Samba 自动引导、完整双方 Provider、正式容器及业务部署尚待验证。
 
 
 正式启动先按已打开的固定 DATA 挂载描述符检查根目录：仅接受无其他用户写权限的 root 目录或已有 UID 65532、0700 的目录，将 root 挂载目录连同既有私有子目录交给 UID/GID 65532 后再降权。Core 创建的 root:0700 根目录必须处理，否则即使 audit 子目录归属正确，降权后仍不能访问。拒绝外国所有者、可共同写入或已暴露的既有目录，不递归修改未知文件；原生正式启动和 root 容器权限回归结果见根计划。
@@ -269,16 +269,16 @@ iframe 回调只暂存验证结果 30 秒，不直接建立门户登录；结果
 sessionStorage 回执最多保留 10 分钟，仅操作 ID、到期、应用名称和状态，不含账号、URL、票据或 token；进行中断恢复为未知。成功卡片 8 秒后消退，失败/未知可关闭或重试。无需用户通知数据库或推送服务。本轮是否已部署及逐项验收见[专项计划](../../../dev-docs/plans/auth-entry-and-signout.md)。
 
 
-登录、隐藏检查和重新认证把当前语言传给 IAM；Casdoor 使用原生六语，繁体回退简体、韩语回退英文。其改密入口提供门户八语提示并以 lang 返回受限改密页，匿名页面接受该语言，账号已登录后的偏好优先级不变。
+登录、隐藏检查和重新认证以标准 `ui_locales` 把当前语言传给 IAM；匿名页面接受 `lang` 参数，账号已登录后的偏好优先级不变。
 
 
-Casdoor r13 的受限登录错误可带 expired/change_required 引导到门户改密页，表单内以八语显示原因。reason 查询参数不构成认证或权限凭据；原 /api/password/recover 的 CSRF、限流、目录状态重读、旧密码核验及审计规则不变，完成后重新正常登录。
+门户改密页接受 expired/change_required 的 reason 参数并以八语显示原因。reason 查询参数不构成认证或权限凭据；原 /api/password/recover 的 CSRF、限流、目录状态重读、旧密码核验及审计规则不变，完成后重新正常登录。
 
 受限改密页可从 `username` 查询参数预填用户名（最多64字符且不含控制字符），保持可编辑；所有密码字段保持空白，忽略 URL 中的密码参数，仍由用户重新填写旧密码并经目录验证。
 
 收藏仅通过现有偏好接口保存，成功后更新星标和常用区域，不重新构建工作台或请求应用目录；搜索文字、分类选择、现有卡片、焦点与滚动位置保留。保存失败恢复星标状态并显示错误。
 
-LLNG 普通门户退出登记按会话 `sid` 通知，保留其他独立浏览器。目录安全事件经重新认证客户端转交父应用时仍按用户撤销；不把重新认证客户端的 sid 当作父应用会话。Casdoor 保持已有注册契约。
+LLNG 普通门户退出登记按会话 `sid` 通知，保留其他独立浏览器。目录安全事件经重新认证客户端转交父应用时仍按用户撤销；不把重新认证客户端的 sid 当作父应用会话。
 
 ## 专用地址移交建号协调
 

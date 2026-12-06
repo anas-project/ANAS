@@ -23,7 +23,7 @@ function requireEnvironment() {
   for (const [name, value] of Object.entries({ ANAS_TEST_IAM_PROVIDER: provider, ANAS_TEST_APP: app, ANAS_TEST_USERNAME: username, ANAS_TEST_PASSWORD: password })) {
     if (!value) throw new Error(`${name} is required`);
   }
-  if (!["llng", "casdoor"].includes(provider)) throw new Error(`unsupported IAM provider ${provider}`);
+  if (provider !== "llng") throw new Error(`unsupported IAM provider ${provider}`);
   if (!["oidc", "saml"].includes(protocol)) throw new Error(`unsupported IAM protocol ${protocol}`);
   if (!bases[app]) throw new Error(`unsupported application ${app}`);
 }
@@ -62,18 +62,9 @@ async function submit(page) {
 }
 
 async function loginProvider(page) {
-  if (provider === "llng") {
-    await page.locator('input[name="user"]').fill(username);
-    await page.locator('input[name="password"]').fill(password);
-    await submit(page);
-  } else {
-    const user = await firstVisible(page, ['input[name="username"]', 'input[placeholder*="Username" i]', 'input[type="text"]']);
-    const pass = await firstVisible(page, ['input[name="password"]', 'input[placeholder*="Password" i]', 'input[type="password"]']);
-    if (!user || !pass) throw new Error("casdoor login fields were not visible");
-    await user.fill(username);
-    await pass.fill(password);
-    await submit(page);
-  }
+  await page.locator('input[name="user"]').fill(username);
+  await page.locator('input[name="password"]').fill(password);
+  await submit(page);
 
   // Some provider policies display an explicit consent/continue stage.
   for (let attempt = 0; attempt < 3 && new URL(page.url()).hostname === `auth.${domain}`; attempt += 1) {
@@ -139,8 +130,7 @@ async function moduleLogout(page) {
 }
 
 async function providerLogout(page) {
-  if (provider === "llng") await page.goto(`${bases.iam}/?logout=1`);
-  else await page.goto(`${bases.iam}/api/logout`);
+  await page.goto(`${bases.iam}/?logout=1`);
 }
 
 function docker(action, container) {
@@ -182,10 +172,6 @@ test(`${provider || "unset"}/${protocol}/${app || "unset"} logout`, async ({ pag
     if (paused) docker("unpause", pauseContainer);
   }
 
-  if (protocol === "saml" && provider === "casdoor") {
-    expect(logoutNavigations.some((url) => /SAMLRequest|SAMLResponse/.test(url))).toBe(false);
-    return;
-  }
   if (app === "oauth2_proxy") return;
 
   if (protocol === "saml") {

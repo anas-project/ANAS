@@ -66,7 +66,7 @@ go test ./internal/groupcatalog ./internal/runner -run 'Test(IdentityCatalog|Exp
 - 级别：`e2e`
 - 覆盖需求：`GROUPCAT-R-002`、`GROUPCAT-R-004`、`GROUPCAT-R-005`
 - 需求复核摘要：`sha256:e20316076465a4f2a2b2bdc5dc32b82a9cf1c095f5f3434786636eb24ca8f9aa`
-- 实现复核摘要：`sha256:ac8d9629d3eed2c225fb7bacf4714d0ea5dcc62cfea129553233458c6b80dd10`
+- 实现复核摘要：`sha256:17dd2d52844117b88b00f8c5559e1f39af12e382bc90f091112f7a411435360b`
 - Fixture：finance 指定测试服务和不发布端口、无网络、无生产信任的 owner.test 假域
 - 目标能力：`docker`、`samba`、`playwright`、`ldaps`
 - Oracle 来源：`runtime`、`ui`、`api`、`report`

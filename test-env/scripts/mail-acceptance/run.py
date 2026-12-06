@@ -2,8 +2,8 @@
 """Mail Module acceptance runner for the nans test server.
 
 Usage (on nans, as nan):
-  run.py baseline --commit SHA [--provider casdoor|llng]
-  run.py group NAME --commit SHA [--provider casdoor|llng] [--keep-vm]
+  run.py baseline --commit SHA [--provider llng]
+  run.py group NAME --commit SHA [--provider llng] [--keep-vm]
   run.py images --commit SHA      (after prepare.py uploaded the products)
   run.py list
 
@@ -229,11 +229,11 @@ def main():
         if name == 'group':
             s.add_argument('name')
         s.add_argument('--commit', required=True)
-        s.add_argument('--provider', choices=('casdoor', 'llng'), default='llng')
+        s.add_argument('--provider', choices=('llng',), default='llng')
         s.add_argument('--keep-vm', action='store_true', help='leave a failed VM running for inspection')
     s = sub.add_parser('images', help='build container images for an uploaded commit')
     s.add_argument('--commit', required=True)
-    s.add_argument('--provider', choices=('casdoor', 'llng'), default='llng')
+    s.add_argument('--provider', choices=('llng',), default='llng')
     sub.add_parser('list')
     args = p.parse_args()
     os.umask(0o077)

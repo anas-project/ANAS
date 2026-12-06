@@ -1,19 +1,19 @@
 # IAM 多实现与协议能力设计
 
-> 当前范围（2026-10-10）：Authentik 已移除，Casdoor 为主力，保留 LLNG。文中 Authentik 对比、命令及验收记录属于历史基线；移除的命令不可执行，也不代表 Casdoor 已通过相同验收。
+> 当前范围（2026-12-06）：用户决定删除 Casdoor 与 Authelia Module，LLNG 是唯一内置 IAM Provider。2026-10-10 已移除 Authentik。文中 Authentik、Casdoor、Authelia 的对比、命令及验收记录属于历史基线；对应 Module 和命令已不存在。
 
-> 2026-12-02：Authelia 是仅提供 OIDC 的开发中实现。当前所有内置 IAM 消费方只声明 OIDC。本文早期以 Nextcloud 演示的 SAML 分支仅适用于测试替身或另行声明 SAML 的扩展 Module。
+> 2026-12-02：当前所有内置 IAM 消费方只声明 OIDC。本文早期以 Nextcloud 演示的 SAML 分支仅适用于测试替身或另行声明 SAML 的扩展 Module。
 
 
 > 状态：**当前模型**。阶段 A–D 已全部落地，详见下方实现状态说明。
 
 ## 1. 目标与硬约束
 
-ANAS 应允许应用 Module 对接不同 IAM 实现，例如 LemonLDAP::NG（LLNG）、Authentik 和 Casdoor，
+ANAS 应允许应用 Module 对接不同 IAM 实现，例如 LemonLDAP::NG（LLNG）以及历史上的 Authentik 和 Casdoor，
 而不在应用 Hook 中按 IAM 名称写分支。
 
 > **实现状态**：阶段 A–D 已全部落地。仓库中的 Keycloak scaffold 已删除，
-> `iam.provider` 在 `llng`、`authentik` 与 `casdoor` 之间切换不需要改动任何消费方 Module。
+> 更换 `iam.provider`（历史上在 `llng`、`authentik` 与 `casdoor` 之间）不需要改动任何消费方 Module。
 > 与本文档正文的偏差集中记录在 §12。
 
 本设计遵循四条硬约束，它们决定了后面所有取舍：
@@ -47,18 +47,18 @@ ANAS 应允许应用 Module 对接不同 IAM 实现，例如 LemonLDAP::NG（LLN
 
 ### 1.1 准入条件的直接后果
 
-只提供 OIDC 的实现（例如 Authelia）现在可以作为 IAM provider 注册，用作
+只提供 OIDC 的实现现在可以作为 IAM provider 注册，用作
 `identity.iam.oidc_provider`；仓库当前没有这样的 Module。
 
-已实现的双协议提供方是 LLNG、Authentik 和处于 `developing` 的 Casdoor。Keycloak
-虽然也满足准入条件，但仓库中原有的 scaffold 已删除，不在支持范围内。
+当前唯一内置的双协议提供方是 LLNG。Authentik、Casdoor 曾实现同一契约，已分别于 2026-10-10、
+2026-12-06 删除；Keycloak 虽然也满足准入条件，但原有 scaffold 已删除，均不在支持范围内。
 
 这些实现覆盖两种相反的端点模型，这不是巧合而是选型标准：Authentik 的 Application 与
 Provider 一对一绑定，SAML 端点挂在应用 slug 下
 （`/application/saml/<slug>/metadata/`、
 `/application/saml/<slug>/` 等），每个 Provider 有独立的
 EntityID；OIDC 默认也按应用 slug 生成不同 issuer 与 discovery URL。LLNG 的 IdP
-端点是部署级单例，所有 SP 共用；Casdoor 则是 OIDC issuer/SAML SSO 单例、SAML
+端点是部署级单例，所有 SP 共用；已删除的 Casdoor 曾是 OIDC issuer/SAML SSO 单例、SAML
 metadata 通过 Application 查询参数区分的混合形状。同时支持这些形状，契约才算真的通用。
 
 因此**不能假设 IdP 端点是部署级单例**。§6.2 的端点契约按消费方发布，以覆盖这
@@ -120,8 +120,8 @@ identity:
   ```yaml
   identity:
     iam:
-      oidc_provider: casdoor
-      saml_provider: llng
+      oidc_provider: llng
+      saml_provider: example_saml
   ```
 - **不存在应用级 provider 覆盖。** 应用只选择协议，由协议决定 IAM。
 - 如果 `modules` 显式列出 identity.iam 没有选中的 IAM Module，Runner 报错。
@@ -168,7 +168,7 @@ v1/v2 双读：所有 Module 一次性切到 v2，Runner 只认识 v2。
 
 ### 4.1 IAM 提供方与准入条件
 
-LLNG、Authentik 与 Casdoor 都使用同一能力声明：
+LLNG（以及历史上的 Authentik 与 Casdoor）使用同一能力声明：
 
 ```yaml
 abi:
@@ -282,7 +282,7 @@ available providers: llng[oidc,saml]
 ```
 
 ```text
-module "authelia" declares capability iam with interfaces [oidc];
+module "example_oidc" declares capability iam with interfaces [oidc];
 an IAM provider must declare both oidc and saml
 ```
 
@@ -417,9 +417,9 @@ SAML 客户端使用同一前缀，发布 `SP_METADATA_URL`、`SP_ENTITY_ID`、`
 `ATTRIBUTES` 的格式是 `name:source:required` 的逗号列表，由 Provider 翻译成自己
 的属性映射（LLNG 展开成 `ATTR01`/`ATTR02`…）。
 
-Provider 的 `render_env` Hook 读取所有通用注册请求，翻译成 LLNG、Authentik 或 Casdoor 的
-私有配置：LLNG 写 `OIDC_RP_*` / `SAML_SP_*` 供其配置脚本消费，Authentik 生成
-声明式 blueprint 创建 Application 与 Provider 对象，Casdoor 生成受管 init data。
+Provider 的 `render_env` Hook 读取所有通用注册请求，翻译成 Provider 的
+私有配置：LLNG 写 `OIDC_RP_*` / `SAML_SP_*` 供其配置脚本消费（历史上 Authentik 生成
+声明式 blueprint，Casdoor 生成受管 init data）。
 私有变量不得再由应用 Module 生成。
 
 由于当前生命周期先完成所有 `calculate`，再执行所有 `render_env`，这个方向与现有
@@ -440,9 +440,9 @@ Runner 在所有 `calculate` 完成后、Provider `render_env` 前校验登出�
 标准通知 endpoint。环境所有权继续由消费方持有，只有显式消费 `ANAS_IAM_CLIENT_*` 的所选
 Provider 在 render 阶段收到这些字段。
 
-公开 PKCE 消费方可以发布 `PUBLIC_CLIENT=true` 并省略 `CLIENT_SECRET`；目前由 Casdoor Hook 实现，不能推断其他 Provider 也支持。Provider 不向消费方交付应用 API secret。Casdoor 原生导入可能自动生成自己的 secret，但门户环境不消费它，代码交换只使用 PKCE。公开客户端的 UserInfo 通过原生 `tokenFields` 显式选择 `Groups`；仅有 JWT 自定义属性不等于 UserInfo 会返回组。
+公开 PKCE 消费方可以发布 `PUBLIC_CLIENT=true` 并省略 `CLIENT_SECRET`；目前由 LLNG Hook 实现（映射为原生 Public 与 RequirePKCE），不能推断其他 Provider 也支持。Provider 不向消费方交付应用 API secret，代码交换只使用 PKCE。
 
-门户另发布 `REAUTHENTICATION_CLIENT_ID` 与 `REAUTHENTICATION_REDIRECT_URI`，Casdoor 为其建立独立原生应用，关闭自动登录和 signin session。两个 client ID 必须不同；门户仍验证同一身份的签名 `auth_time`，不能把关闭自动登录当作近期认证证据。原生配置接线见 `modules/casdoor/hook/iam.go` 与 `modules/user_portal/hook/main.go`，没有新增 Casdoor 上游补丁。
+门户另发布 `REAUTHENTICATION_CLIENT_ID` 与 `REAUTHENTICATION_REDIRECT_URI`，LLNG 为其建立独立公开 RP，复制相同属性和准入组。两个 client ID 必须不同；门户仍验证同一身份的签名 `auth_time`，不能把独立 RP 当作近期认证证据。原生配置接线见 `modules/llng/hook/iam.go` 与 `modules/user_portal/hook/main.go`。
 
 ## 7. 锁文件与切换语义
 
@@ -547,11 +547,10 @@ Runner 单元测试：
 | --- | --- | --- | --- | --- | --- |
 | LLNG | OIDC, SAML | 部署级单例 | 成功 | 不适用 | 成功 |
 | Authentik | OIDC, SAML | per-app | 成功 | 不适用 | 成功 |
-| Casdoor | OIDC, SAML | 混合：issuer/SSO 单例，metadata per-app | 单元/渲染已接入，E2E 待验 | 单元/渲染已接入，E2E 待验 | 无 SLO；登录 E2E 待验 |
+| Casdoor（2026-12-06 已删除） | OIDC, SAML | 混合：issuer/SSO 单例，metadata per-app | 历史：E2E 未完成 | 历史：E2E 未完成 | 历史：无 SLO |
 
-矩阵必须同时覆盖两种端点形状，否则 §6.2 的按消费方端点契约实际上未被验证。Casdoor
-保持 `developing`，直到目录永久锚点、`ALLOW_GROUPS`、账号停用传播及真实客户端登录/
-撤销流程通过验收；双协议清单准入本身不代表这些目录与授权语义已经合格。
+矩阵必须同时覆盖两种端点形状，否则 §6.2 的按消费方端点契约实际上未被验证。双协议清单准入
+本身不代表目录永久锚点、`ALLOW_GROUPS`、账号停用传播及真实客户端登录/撤销等语义已经合格。
 "Nextcloud OIDC"列不适用，原因见 §12。
 
 测试不仅检查容器为 running，还应请求 OIDC discovery/SAML metadata，完成一次重定向
@@ -655,7 +654,7 @@ docker tag  <mirror>/goauthentik/server:2024.10.5 ghcr.io/goauthentik/server:202
 当前需要这样处理的镜像：`linuxserver/baseimage-ubuntu`（noble 与 jammy）、
 `ylianst/meshcentral`、`goauthentik/server`。
 
-OIDC Provider 可在每个绑定发布 `OIDC_SELF_ACCOUNT_API_SCHEMA`，说明原生本人账户 API 的响应契约，而不是供消费者按 Module 名分支。当前 `casdoor-account/v1` 指 `/api/userinfo` 与 `/api/get-account` 的既有 Casdoor 格式、anas 组织状态/组/权限字段；不创建新 API。user_portal 缺失或不认识此格式即拒绝配置，仍只使用自己的绑定。
+OIDC Provider 可在每个绑定发布 `OIDC_SELF_ACCOUNT_API_SCHEMA`，说明原生本人账户 API 的响应契约，而不是供消费者按 Module 名分支。当前唯一格式 `llng-account/v1` 指 LLNG 的 `/oauth2/userinfo` 与 `/anas-account` 响应（当前主体、启用状态、组与按应用准入）。user_portal 缺失或不认识此格式即拒绝配置，仍只使用自己的绑定。
 
 
-可选的逐 Consumer OIDC Binding 字段 `OIDC_END_SESSION_URL` 表示 Provider 已验证的原生 end-session endpoint，与 discovery 一致；它不是回调页、通知接收端或任意推测的 `/logout`。目前 Casdoor 发布此字段，Consumer 仅在启用需要显式 native endpoint 的退出返回配置时要求它；未启用时沿用 discovery。
+可选的逐 Consumer OIDC Binding 字段 `OIDC_END_SESSION_URL` 表示 Provider 已验证的原生 end-session endpoint，与 discovery 一致；它不是回调页、通知接收端或任意推测的 `/logout`。LLNG 发布为 discovery 中的 `end_session_endpoint`（`<门户>/oauth2/logout`；此前只有已删除的 Casdoor 发布），Consumer 仅在启用需要显式 native endpoint 的退出返回配置时要求它；未启用时沿用 discovery。

@@ -58,29 +58,6 @@ for config in "$CONFIG_DIR"/*.yml; do
         exit 1
       fi
       ;;
-    iam-casdoor)
-      grep -Fq 'ANAS_IAM_BINDING__NEXTCLOUD__OIDC_DISCOVERY_URL=https://auth.casdoor.example.test:9000/.well-known/openid-configuration' \
-        "$latest/modules/nextcloud/.env"
-      grep -Fq 'ANAS_IAM_CLIENT__NEXTCLOUD__CLIENT_ID=nextcloud' \
-        "$latest/modules/casdoor/.env"
-      grep -Fq 'defaultLanguage = "zh"' "$latest/modules/casdoor/conf/app.conf"
-      grep -Fq '"name": "app-anas-nextcloud"' "$latest/modules/casdoor/conf/init_data.template.json"
-      grep -Fq '"id": "anas-samba-ad"' "$latest/modules/casdoor/conf/init_data.template.json"
-      grep -Fq '"name": "admin_casdoor"' "$latest/modules/casdoor/conf/init_data.template.json"
-      grep -Fq 'CASDOOR_DIRWATCH_EVENTS_DIR=' "$latest/modules/casdoor/.env"
-      grep -Fq 'CASDOOR_DIRWATCH_LDAP_ID=anas/anas-samba-ad' "$latest/modules/casdoor/.env"
-      grep -Fq 'CASDOOR_DIRWATCH_ENDPOINT=http://anas_casdoor:8000' "$latest/modules/casdoor/.env"
-      grep -Fq 'CASDOOR_DIRWATCH_MANAGED_GROUPS=APP_nextcloud,APP_all,Admins' "$latest/modules/casdoor/.env"
-      grep -Fq 'CASDOOR_DIRWATCH_IDENTITY_ANCHOR_ATTRIBUTE=anasIdentityAnchor' "$latest/modules/casdoor/.env"
-      grep -Fq '"name": "permission-app-anas-nextcloud"' "$latest/modules/casdoor/conf/init_data.template.json"
-      grep -Fq '"value": "ExternalId"' "$latest/modules/casdoor/conf/init_data.template.json"
-      grep -Fq '"value": "Roles"' "$latest/modules/casdoor/conf/init_data.template.json"
-      grep -Fq 'anas_casdoor_dirwatch:' "$latest/modules/casdoor/docker-compose.yml"
-      if grep -Fq 'ANAS_IAM_BINDING__NEXTCLOUD__SAML_SLO_URL=' "$latest/modules/casdoor/.env"; then
-        echo "Casdoor render invented an unsupported SAML SLO endpoint" >&2
-        exit 1
-      fi
-      ;;
     iam-saml-llng)
       grep -Fq 'ANAS_IAM_CLIENT__NEXTCLOUD__SAML_SLS_BINDINGS=redirect' \
         "$latest/modules/nextcloud/.env"
@@ -125,12 +102,12 @@ assert fs["SAMBA_DC_DNS_SEARCH"] == ad_domain
 for module, web_key, web_host in (
     ("lam", "LAM_DOMAIN", "lam." + base_domain),
     ("nextcloud", "NEXTCLOUD_DOMAIN", "nc." + base_domain),
-    ("casdoor", "CASDOOR_DOMAIN", "auth." + base_domain),
+    ("llng", "LLNG_DOMAIN", "auth." + base_domain),
 ):
     values = env(module)
     assert values[web_key] == web_host
-    if module == "casdoor":
-        assert values["CASDOOR_LDAP_BASE_DN"] == dc["SAMBA_DC_BASE_USERS_DN"]
+    if module == "llng":
+        assert values["SAMBA_DC_BASE_USERS_DN"] == dc["SAMBA_DC_BASE_USERS_DN"]
     else:
         assert values["SAMBA_DC_BASE_DN"] == "DC=test,DC=example"
 PY

@@ -1,7 +1,7 @@
 ---
 doc_type: architecture
 status: partial
-updated: 2026-10-11
+updated: 2026-12-06
 ---
 
 # 应用目录协议
@@ -11,7 +11,7 @@ updated: 2026-10-11
 [应用目录要求](https://github.com/anas-project/ANAS/blob/master/dev-docs/requirements/app-catalog.md)
 `APPCAT-R-001`—`APPCAT-R-039`；进度见
 [实施计划](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/app-catalog.md)。
-Casdoor 是首要交付目标；2026-10-10 用户要求直接移除 Authentik，当前保留 Casdoor 与 LLNG。
+2026-10-10 用户要求直接移除 Authentik；2026-12-06 用户决定删除 Casdoor 与 Authelia Module，LLNG 是唯一 IAM Provider。下文 Casdoor 相关投射、实验与验收仅为历史设计依据。
 未发版不增加旧 Provider 兼容别名、自动改绑或业务数据迁移。
 2026-10-04 补充多语言：首期支持简体中文 `zh-CN` 和英文 `en`，应用与分类的展示字段使用语言映射。
 2026-10-08 明确两级展示：先分用户应用和后台管理两个大组，再在大组内按主分类分小组。
@@ -387,7 +387,7 @@ application_catalog:
 
 ## 6. Casdoor 与 LLNG
 
-### Casdoor（首要目标，第一阶段原生投射）
+### Casdoor（历史；Module 已于 2026-12-06 删除）
 
 现有模型可对应 `Name/DisplayName/Logo/Order/HomepageUrl/Description`，但一个 `Logo` 和一段
 `Description` 不能完整承载本协议。`Category` 是 Default/Agent 协议分类，`Tags` 带登录限制，
@@ -413,7 +413,7 @@ hidden/禁用的 IAM client 对象可能仍被枚举。配置解析拒绝空或�
 第二阶段实现自己的门户，完成全部文案、两级分组、附加分类筛选、七档图标选择、原样链接和严格
 认证后过滤；推荐组件部署位置与复杂度见 §10；仍是提案，本次不实施新的 API 或页面。
 
-### LLNG（保留，能力须另验）
+### LLNG（当前唯一 Provider，能力须另验）
 
 按新协议实现适配，不保留 `APPS_LIST` 兼容层。
 LLNG 2.23.2 的菜单数据支持递归，但默认 Portal 模板只渲染一层 category；真实运行曾遗漏
@@ -445,9 +445,9 @@ PostgreSQL/MariaDB Adminer 的目标声明均为 `kind: admin`、`access.mode: f
 
 | 入口 | 纳入方式 |
 | --- | --- |
-| Nextcloud、Forgejo、Vikunja、MeshCentral、NetBird 人员 UI | 用户条目；按各自实际协议与准入声明；平台存在不代表所有 Casdoor 组合已验收 |
+| Nextcloud、Forgejo、Vikunja、MeshCentral、NetBird 人员 UI | 用户条目；按各自实际协议与准入声明；平台存在不代表所有 IAM 组合已验收 |
 | LAM、DDNS、Traefik Dashboard、Collabora 管理台、数据库 Adminer | 分别核实 native/local/ForwardAuth，作为管理入口；本地登录不冒充 SSO |
-| Casdoor 管理 UI、LLNG Manager/Test | 单独管理入口；日常门户不为自己生成循环卡片，恢复入口隐藏 |
+| LLNG Manager/Test | 单独管理入口；日常门户不为自己生成循环卡片，恢复入口隐藏 |
 | Collabora 文档编辑、SMB、TURN、纯 API 服务 | 没有独立可打开的 HTTP 人员入口时显式标“不发布”，不伪造地址 |
 | Immich 等后续 Module | 按同一 schema 声明，其独立接入状态不被本目录设计提前标记完成 |
 
@@ -493,11 +493,11 @@ Module 的消费声明固定为 `application_catalog: { consumes: true }`，由 
 用户新增决定：第二阶段交付独立门户网站，并增加 LDAP 本人改密及获权管理员的分组、
 密码重置功能。此前 Casdoor 同进程页面提案不再作为推荐部署方案；第一阶段原生功能与历史验收不变。
 
-独立门户使用 Casdoor OIDC 登录，消费同一只读目录与七档图标，提供自己的受保护 API。
+独立门户使用 IAM（LLNG）OIDC 登录，消费同一只读目录与七档图标，提供自己的受保护 API。
 完整应用目录仍遵守本协议：当前账号与权限过滤、策略失效拒绝、原样 URL、中英文切换、
 未知语言直接英文、两级分组与空组隐藏；原生 API/旧图标旁路仍须处理，独立页面不会自动解决泄漏。
 
-Casdoor 继续负责 IAM 认证与应用授权事实；Samba AD 继续负责真实用户、组与密码。
+IAM Provider（LLNG）继续负责认证与应用授权事实；Samba AD 继续负责真实用户、组与密码。
 门户不维护另一套用户/组数据库，也不使用原生管理员绕过或旧 JWT groups 代替当前授权。
 原生用户 token 的 UserInfo/get-account 当前本人读取与固定组过滤已完成能力实验，
 按此路径接线，当前不新增 Casdoor 受限接口或源码补丁；门户与资产保护仍未实现。

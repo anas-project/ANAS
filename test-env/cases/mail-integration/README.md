@@ -142,8 +142,8 @@
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-001`、`MAILMOD-R-008`
 - 需求复核摘要：`sha256:1c1b185b19946c3aea699623c494a2ffea2119be5f43678757680d012e014b99`
-- 实现复核摘要：`sha256:ca63c54f6b25ea0a30fa12aa865f24319400a945f7605fb51791ffaaeb029f15`
-- Fixture：正式 ANAS lock/render/apply 的独立邮件工作区，固定 Go/DMS/Roundcube 和实际 AD；Casdoor、LLNG 分别运行，不使用 PoC 身份服务
+- 实现复核摘要：`sha256:a3a14bea0039d9ac9b9cc6b63f2ab99245f1479b062c1081a600bd3a046c6307`
+- Fixture：正式 ANAS lock/render/apply 的独立邮件工作区，固定 Go/DMS/Roundcube 和实际 AD；使用 LLNG，不使用 PoC 身份服务
 - 目标能力：`browser`、`ssh`、`oidc`、`ldaps`、`private-docker`、`https`
 - Oracle 来源：`ui`、`network`、`api`
 - 有效性证明：`counterexample`
@@ -156,7 +156,7 @@
 - MAIL_FORMAL_BROWSER_INPUT 是绝对路径的 0600 合成凭据文件，父目录 0700；MAIL_FORMAL_BROWSER_OUTPUT 是独立 0700 证据目录
 - MAIL_FORMAL_CHROME_EXECUTABLE 可指定本机已有 Chrome；使用隔离临时资料，不访问日常浏览器会话
 - 独立 SSH 转发将测试 namespace 的 10000 转到本机 127.0.0.1:10000；只接受 *.mail-lab.test 测试 origin
-- 私有输入从正式服务绑定导出 CA/叶证书及四个 origin，provider 为 casdoor 或 llng；已确认至少一个本人邮箱投影
+- 私有输入从正式服务绑定导出 CA/叶证书及四个 origin，provider 为 llng；已确认至少一个本人邮箱投影
 
 执行步骤：
 
@@ -200,8 +200,8 @@ node test-env/playwright/mail-formal-sso.mjs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-024`
 - 需求复核摘要：`sha256:f5a3d737e54615b454d7f51fdf63cd0d683f37b395353421221b60293a28e45a`
-- 实现复核摘要：`sha256:32a829ca6e22ef710e468c7de0f37679701e7ea613f29d48e74c59de1645d75d`
-- Fixture：正式 ANAS lock/render/apply 的独立邮件工作区，固定 Go/DMS/Roundcube 和实际 AD；Casdoor、LLNG 分别运行，不使用 PoC 身份服务
+- 实现复核摘要：`sha256:397f589698a3d1f29e6637f1be645717077941c7a9f9160ce87bdba60c8733bb`
+- Fixture：正式 ANAS lock/render/apply 的独立邮件工作区，固定 Go/DMS/Roundcube 和实际 AD；使用 LLNG，不使用 PoC 身份服务
 - 目标能力：`browser`、`ssh`、`oidc`、`ldaps`、`private-docker`、`https`
 - Oracle 来源：`ui`、`network`、`api`
 - 有效性证明：`counterexample`
@@ -214,7 +214,7 @@ node test-env/playwright/mail-formal-sso.mjs
 - MAIL_FORMAL_BROWSER_INPUT 是绝对路径的 0600 合成凭据文件，父目录 0700；MAIL_FORMAL_BROWSER_OUTPUT 是独立 0700 证据目录
 - MAIL_FORMAL_CHROME_EXECUTABLE 可指定本机已有 Chrome；使用隔离临时资料，不访问日常浏览器会话
 - 独立 SSH 转发将测试 namespace 的 10000 转到本机 127.0.0.1:10000；只接受 *.mail-lab.test 测试 origin
-- 私有输入从正式服务绑定导出 CA/叶证书及四个 origin，provider 为 casdoor 或 llng；已确认至少一个本人邮箱投影
+- 私有输入从正式服务绑定导出 CA/叶证书及四个 origin，provider 为 llng；已确认至少一个本人邮箱投影
 - 使用 --central-logout 参数；实际 IAM end-session 与邮件 logout callback 已注册
 
 执行步骤：
@@ -259,8 +259,8 @@ node test-env/playwright/mail-formal-sso.mjs --central-logout
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-019`、`MAILMOD-R-020`
 - 需求复核摘要：`sha256:e41003c324c506aad021e686f0781a18e1f9c7b67504c5d02758fdb43b5155aa`
-- 实现复核摘要：`sha256:fbc1b097842616d97e27e0c32cb6c71b2d00a3c8b0996dd8dbfd4ca5e8739512`
-- Fixture：正式 ANAS lock/render/apply 的独立邮件工作区，固定 Go/DMS/Roundcube 和实际 AD；Casdoor、LLNG 分别运行，不使用 PoC 身份服务
+- 实现复核摘要：`sha256:a0fc8975a0790ad4f215321b4551bc0b03e37cacfa95620d13d10dd4648960f3`
+- Fixture：正式 ANAS lock/render/apply 的独立邮件工作区，固定 Go/DMS/Roundcube 和实际 AD；使用 LLNG，不使用 PoC 身份服务
 - 目标能力：`browser`、`ssh`、`oidc`、`ldaps`、`private-docker`、`https`
 - Oracle 来源：`ui`、`network`、`api`
 - 有效性证明：`counterexample`
@@ -273,7 +273,7 @@ node test-env/playwright/mail-formal-sso.mjs --central-logout
 - MAIL_FORMAL_BROWSER_INPUT 是绝对路径的 0600 合成凭据文件，父目录 0700；MAIL_FORMAL_BROWSER_OUTPUT 是独立 0700 证据目录
 - MAIL_FORMAL_CHROME_EXECUTABLE 可指定本机已有 Chrome；使用隔离临时资料，不访问日常浏览器会话
 - 独立 SSH 转发将测试 namespace 的 10000 转到本机 127.0.0.1:10000；只接受 *.mail-lab.test 测试 origin
-- 私有输入从正式服务绑定导出 CA/叶证书及四个 origin，provider 为 casdoor 或 llng；已确认至少一个本人邮箱投影
+- 私有输入从正式服务绑定导出 CA/叶证书及四个 origin，provider 为 llng；已确认至少一个本人邮箱投影
 - 使用 --company-directory 参数；测试人员属于 APP_mail 且具有公司目录主地址
 
 执行步骤：
@@ -316,7 +316,7 @@ node test-env/playwright/mail-formal-sso.mjs --company-directory
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-034`
 - 需求复核摘要：`sha256:84ee4db268f110e81c0001484e497032379276fbbcff9db1be817105a718fde8`
-- 实现复核摘要：`sha256:ddb97a0b1fda1b4aca547d2bcea9f94362d1ddd3c56cfe11006fc84a1ff4ee92`
+- 实现复核摘要：`sha256:8047a697399b36218cd3849f0ea53ff817ac57d014044188ce059809ee626f69`
 - Fixture：finance formal-runtime-26 正式隔离工作区、独立 Docker socket/data-root；当前运行制品须包含撤权先于在线授权初始化的修复
 - 目标能力：`browser`、`ssh`、`oidc`、`ldaps`、`private-docker`、`https`
 - Oracle 来源：`ui`、`network`、`database`、`runtime`
@@ -330,7 +330,7 @@ node test-env/playwright/mail-formal-sso.mjs --company-directory
 - MAIL_FORMAL_BROWSER_INPUT 是绝对路径的 0600 合成凭据文件，父目录 0700；MAIL_FORMAL_BROWSER_OUTPUT 是独立 0700 证据目录
 - MAIL_FORMAL_CHROME_EXECUTABLE 可指定本机已有 Chrome；使用隔离临时资料，不访问日常浏览器会话
 - 独立 SSH 转发将测试 namespace 的 10000 转到本机 127.0.0.1:10000；只接受 *.mail-lab.test 测试 origin
-- 私有输入从正式服务绑定导出 CA/叶证书及四个 origin，provider 为 casdoor 或 llng；已确认至少一个本人邮箱投影
+- 私有输入从正式服务绑定导出 CA/叶证书及四个 origin，provider 为 llng；已确认至少一个本人邮箱投影
 - SSH whl@finance.hlong.wang 可用；已运行的 browser-N 夹具至少剩余 30 分钟，命令第一个参数为 N，第二个参数为未使用的运行编号
 - 仅支持准备好的 mail-lab.test 域及 anas-mail-test-1024 daemon；不得用业务 Docker 或目录代替
 - 服务和数据库健康，输入人员已具有真实 ready 邮箱；新建证据目录不得存在
@@ -380,7 +380,7 @@ python3 test-env/scripts/run-mail-revocation-fault-e2e.py 38 44
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-063`、`MAILMOD-R-064`、`MAILMOD-R-065`、`MAILMOD-R-066`、`MAILMOD-R-054`、`MAILMOD-R-070`、`MAILMOD-R-076`
 - 需求复核摘要：`sha256:fa9068d18a09b57d3d6770d5cecbe549bd54306cc9214d5381e99d4d1b9e0f66`
-- 实现复核摘要：`sha256:c6cd35c7e090fbdadc6ffe10b6ba6972eda41834a530d32a1a05bb655552e7b4`
+- 实现复核摘要：`sha256:7fbec1db94eaa50c864bfe53091ff9126bc6b99eb1ba88c0489f9d3b3d352b31`
 - Fixture：正式隔离Core/IAM/AD/Go/PostgreSQL/DMS/Roundcube；六步向导、实际草稿与分层只读核验子集，完整云部署、配置绑定端到端验证和最终启用另按配套计划验收
 - 目标能力：`browser`、`ssh`、`oidc`、`ldaps`、`private-docker`、`https`
 - Oracle 来源：`ui`、`network`、`api`、`database`
@@ -4760,7 +4760,7 @@ go test ./modules/mail/service -run ^TestRoundcubeNativeMailProtocol$
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-035`
 - 需求复核摘要：`sha256:240cfe87748bc9f1110006dc5e0deb5688eab68d7225c55abcdf999f8c45e122`
-- 实现复核摘要：`sha256:8b7b1b3ce98c58e831b4013ac760b74842e9fdf5a20784ab27ed811b916769c4`
+- 实现复核摘要：`sha256:e702d5fe6623d0cd875671006046626944ea396ec6e330e6e2dad32292157a21`
 - Fixture：独立模拟 Compose 停机事务；明确启用时在 finance 专用 Docker daemon 的无网络临时容器验证
 - 目标能力：`filesystem`、`docker`、`ssh`
 - Oracle 来源：`filesystem`、`runtime`
@@ -4936,7 +4936,7 @@ python3 test-env/scripts/server-mail-backup-stop-faults-e2e.py --vm-id OWNED_QEM
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-036`
 - 需求复核摘要：`sha256:9eff30d00433299d6e7081413f612260fcff8bdd0966a66121e833ea6c609945`
-- 实现复核摘要：`sha256:e8c48844e8b9cc0d5a0e07f9a4cd6dd6ec9093c5aaad905de24c6d950fe548d1`
+- 实现复核摘要：`sha256:40694395ed827657aa21d3075b8ce566901164524410ea2246195aad61c7e533`
 - Fixture：当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`
 - Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
@@ -4999,7 +4999,7 @@ python3 test-env/scripts/server-mail-restore-faults-e2e.py --case identity --att
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-037`
 - 需求复核摘要：`sha256:58ddc084d4f4c358b59888f025562c91e5b2ed0ad56f7555a40222f811f8ea90`
-- 实现复核摘要：`sha256:c4bfd816b0828e9f6fd3c7a8d5bf9cafbd75be47584f8303483c4ff7d84b46b7`
+- 实现复核摘要：`sha256:7efac8f092c187eee0819be60b5d3729213ee7b8789141c73a40734b424458d6`
 - Fixture：当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`
 - Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
@@ -5059,7 +5059,7 @@ python3 test-env/scripts/server-mail-restore-replay-e2e.py restart-fence --fixtu
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-024`、`MAILMOD-R-025`、`MAILMOD-R-032`
 - 需求复核摘要：`sha256:b30fa60a4e48cf87e28e9d1191a58ba335aba6e56da2377c536537db5c3ae9da`
-- 实现复核摘要：`sha256:2c367157a64c3b9e6e56635d00fbee1a7dd677ee39910aa3d3d622fa2041e0bb`
+- 实现复核摘要：`sha256:88a6d01543afdd3b1a14f62bcf938acb014d2c600e65aae0f24d7f985036de20`
 - Fixture：当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`
 - Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
@@ -5116,7 +5116,7 @@ node test-env/playwright/mail-formal-sso.mjs --iam-outage
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-003`、`MAILMOD-R-005`、`MAILMOD-R-006`、`MAILMOD-R-014`、`MAILMOD-R-015`、`MAILMOD-R-017`
 - 需求复核摘要：`sha256:c89477af891389414260925439d8bd9ae7410633eadc6db051e83dff28ea3f33`
-- 实现复核摘要：`sha256:e61f538ff694d76d13cb0984bf832d18ddea166e8ea0a1a947c6929c6a2a7895`
+- 实现复核摘要：`sha256:b258132826ca5925ce02de7e119a05fe153ad7b80ad990c2e637effffb03665a`
 - Fixture：当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`
 - Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
@@ -5240,7 +5240,7 @@ python3 test-env/scripts/server-mail-directory-revocation-e2e.py --case CASE --f
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-002`、`MAILMOD-R-003`、`MAILMOD-R-004`、`MAILMOD-R-005`、`MAILMOD-R-006`、`MAILMOD-R-007`、`MAILMOD-R-014`、`MAILMOD-R-016`、`MAILMOD-R-017`、`MAILMOD-R-033`、`MAILMOD-R-067`
 - 需求复核摘要：`sha256:a762ac98a4171ccf7ab3cdff819ef0c27772be800735371507ae88303bce7f1a`
-- 实现复核摘要：`sha256:175070cf79f67cafe3746567d72904a638070b82158b430109fbaa08dcaa3b20`
+- 实现复核摘要：`sha256:36739c607eb381f1d1798a7e5759e24ba69491234d50ad881050f01665338a71`
 - Fixture：当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`
 - Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
@@ -5311,7 +5311,7 @@ node test-env/playwright/mail-recycled-identity.mjs ACTUAL_NEW_IDENTITY_INPUT NE
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-019`、`MAILMOD-R-020`、`MAILMOD-R-022`、`MAILMOD-R-026`
 - 需求复核摘要：`sha256:6f66349060ecce8171d6c901885d6a3b05a1dfd98017b1c4056cf6b59d5c300c`
-- 实现复核摘要：`sha256:4e2cdb5411666f7de2c283efb15c95cc33cdd4f3d7a939f31e59ed6de09f0da4`
+- 实现复核摘要：`sha256:57a627c7a8a3d339c660ef0c6e5bb36cad92dcd739c5100c722ec902c0288d09`
 - Fixture：当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`
 - Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
@@ -5491,7 +5491,7 @@ python3 test-env/scripts/server-mail-temp-attachment-e2e.py --fixture OWNED_FIXT
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-071`
 - 需求复核摘要：`sha256:18fad132435a98155759f6a92675ae7a193ad0f55e7e1dc8247f9bbc2f458dd1`
-- 实现复核摘要：`sha256:0206282528b2c997f68aeb6763e8cf56e8eee2f164427a9df627f69c3f306e97`
+- 实现复核摘要：`sha256:4cec99e0b72c875ec6f7545891fba925c52a9051ee21b65b9a26b117e59bf085`
 - Fixture：当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`
 - Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
@@ -5615,7 +5615,7 @@ python3 test-env/scripts/server-mail-outbound-delivery-observe-e2e.py --fixture 
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-038`、`MAILMOD-R-063`、`MAILMOD-R-064`、`MAILMOD-R-065`、`MAILMOD-R-066`、`MAILMOD-R-076`
 - 需求复核摘要：`sha256:2c463e373279f4eb4d8373d856c744f5a755a753dd86477657710ca28f9916bb`
-- 实现复核摘要：`sha256:21809ba87324aaf05e9ba161659ffaee0af895e5458994e74f82ae8aac50d6a9`
+- 实现复核摘要：`sha256:9a546966f3f14267174b4d497314ea51fb1c105aa30908994589817e57e44f05`
 - Fixture：当前冻结正式 Core/Mail 的真实 IAM、Samba 与 PostgreSQL；实际管理员和普通人员登录及 240 秒内的 T087 私有浏览器捕获；不访问提供商接口
 - 目标能力：`https`、`filesystem`、`browser`
 - Oracle 来源：`api`、`filesystem`、`network`、`ui`
@@ -5677,7 +5677,7 @@ node test-env/playwright/mail-setup-options.mjs ACTUAL_ADMIN_BROWSER_INPUT ACTUA
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-038`、`MAILMOD-R-046`、`MAILMOD-R-064`、`MAILMOD-R-069`
 - 需求复核摘要：`sha256:f2acbdb52deb963870181a016edb69b3f65b10fb9138720723df81250d6fd6b6`
-- 实现复核摘要：`sha256:a60d9b5542c340cca4bfc2bd505e0b87dc17a9e31acf7ebb09bac738d33ad158`
+- 实现复核摘要：`sha256:3e57029c7ac79eaa7a5cc8308b6d08b4b64603f5f741056e897828605e7b8863`
 - Fixture：已授权独立 QEMU guest 中当前正式 Core、Mail、真实 IAM/Samba/PostgreSQL 与正常原生 DMS；官方独立 anasd 制品；owner-only 私有输入
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`browser`
 - Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
@@ -5742,7 +5742,7 @@ python3 test-env/scripts/server-mail-outbound-core-e2e.py --fixture OWNED_FORMAL
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-046`、`MAILMOD-R-064`
 - 需求复核摘要：`sha256:f93e3493486df5b52ccdb57be5c7801274ecb7f6e3af70191c28f1cf7a9febc9`
-- 实现复核摘要：`sha256:cc3ab9820c05b2b2f7ac02a6bd878e7ab831a6d820329ff64d8001687dc2bccb`
+- 实现复核摘要：`sha256:dbba03112cb47bff82f32a2e8e72ceca00b78b2b1913204fbb603e91eb0e8907`
 - Fixture：已授权独立 QEMU guest 中当前正式 Core、Mail、真实 IAM/Samba/PostgreSQL 与正常原生 DMS；官方独立 anasd 制品；owner-only 私有输入
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`browser`
 - Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
@@ -5806,7 +5806,7 @@ node test-env/playwright/mail-setup-secret-submit.mjs FRESH_ADMIN_BROWSER FRESH_
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-048`、`MAILMOD-R-054`、`MAILMOD-R-058`、`MAILMOD-R-061`、`MAILMOD-R-062`
 - 需求复核摘要：`sha256:f73cf6ef3df0c32264927b39e12f3ab8d93bdc720313ce08f96f74f03d96bf75`
-- 实现复核摘要：`sha256:ba3a41fa1868e0c2c6cc1bbf7c5be90d1fac4a4e346b6962acd5acce8afb38d9`
+- 实现复核摘要：`sha256:7c96f34b47fa99ce8f5dceff7f9b71c40a10d162037d2f3916fe16498bac78e2`
 - Fixture：已授权独立 QEMU guest 中当前正式 Core、Mail、真实 IAM/Samba/PostgreSQL 与正常原生 DMS；官方独立 anasd 制品；owner-only 私有输入
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`browser`
 - Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`
@@ -6374,7 +6374,7 @@ go test ./modules/mail/service -count=1 -timeout=120s -run '^TestIngressStorageB
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-054`
 - 需求复核摘要：`sha256:68e0d5e24094424989b6531ca728b5a95113511bbce5cfa03f6de271b615f607`
-- 实现复核摘要：`sha256:ebbfa4aed00bd3a36aa93369e2eb115e6b783eb7a87dbdff2208b54ffde768a2`
+- 实现复核摘要：`sha256:9ea89607dec7f98e164179101af55366bf59fc647d926711ba6a2844a2749f75`
 - Fixture：唯一 owner 新建的独立 LLNG 完整环境、正常冻结 schema31 官方产品/镜像/包、实际 PostgreSQL Mail 数据、独立持久 cloudrelay、真实管理员会话及空 Btrfs 恢复目标；一封自有 clean 消息，不包含公网 Cloudflare 或旧 T100 八阶段全量验收
 - 目标能力：`go`、`database`、`filesystem`、`process`、`network`、`browser`、`docker`、`btrfs`
 - Oracle 来源：`api`、`database`、`filesystem`、`runtime`、`ui`
@@ -6962,7 +6962,7 @@ go test ./modules/mail/ingress -count=1 -timeout=2m -run '^TestNativePendingCons
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-045`
 - 需求复核摘要：`sha256:a7f03c86e714b636fa7511e863a2248f386eaf215c1ab62a3981a2e2fd03403c`
-- 实现复核摘要：`sha256:81f525e1d34c2c33e1cf37bf0b00e97c521333cb91bdda794e2e9d025af46205`
+- 实现复核摘要：`sha256:9f8176adc15b8144072018a6158e365c8d890d3236fc734769e13785ff9c1e2d`
 - Fixture：冻结schema32正式制品ceaa450b…及公开包f78a1c3a…，独立nan@nans.lan测试VM/唯一owner；真实Core ConfigService/Secret、正常Console与Mail登录、受控TLS SMTP peer、原生Postfix采集timer/reader、真实PG/API/DOM。
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`browser`、`process`、`network`
 - Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`、`error-contract`
@@ -7209,7 +7209,7 @@ go test ./modules/mail/store -count=1 -timeout=2m -run '^TestPostgreSQLOutboundD
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-074`
 - 需求复核摘要：`sha256:f718386c6e55d10d363bb9bc5d8ac0b15e797078d3d0050c94f7f102a88bf7a9`
-- 实现复核摘要：`sha256:40b9b0b818cf7a3f3a42f5593c2a4f54791c64d7fd1eac04e402215cf24b8070`
+- 实现复核摘要：`sha256:8240b78256a0dba8f02f5573a191257c0279f57a7f1eaefe7ed87c62fc739b86`
 - Fixture：最终正常schema39完整源码、正常5ELF及官方mail Hook/bundle/public pack；真实产品摘要必须在构建及根审后绑定。CASE4公开禁用源码与运行时绑定副本分开；A/B/C仍各自fresh隔离VM，真实LLNG人员、native授权、ConfigService/Secret、原生Postfix/PG及本人UI。
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`browser`、`process`、`network`
 - Oracle 来源：`api`、`database`、`filesystem`、`network`、`runtime`、`ui`、`error-contract`
@@ -7713,7 +7713,7 @@ go test ./modules/mail/cloudflare/installer -count=1 -timeout=5m -run '^(TestObs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-062`
 - 需求复核摘要：`sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3`
-- 实现复核摘要：`sha256:1f4f1e41cbaa46cb2d62496b4c4696b287bac3f158cd62ac26f1ff76eff2cb5d`
+- 实现复核摘要：`sha256:d68cc4c81b3f5d4abfe692d308dc3aa721bde642192d822e5a348e3792090924`
 - Fixture：nans验收runner的source-switch组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
 - Oracle 来源：`runtime`、`network`、`database`

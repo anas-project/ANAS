@@ -10,8 +10,8 @@ File sync, sharing, online office, Memories, and Talk platform.
 | Item | Value |
 | --- | --- |
 | Module | `nextcloud` |
-| Version / revision | `34.0.2-r12` |
-| Status | `developing` |
+| Version / revision | `34.0.2-r13` |
+| Status | `release` |
 | Category | `app` |
 | Runtime | `compose` |
 <!-- generated:module-facts:end -->
@@ -38,7 +38,7 @@ This module also requires a deployment-level IAM provider, for example:
 ```yaml
 identity:
   iam:
-    provider: casdoor
+    provider: llng
 ```
 
 ## Trash bin configuration
@@ -90,7 +90,7 @@ Nextcloud does not maintain a second account-password policy. Its minimum-length
 `ldapExpertUUIDUserAttr`, `ldapExpertUUIDGroupAttr` and `ldapExpertUsernameAttr` use the anchor attribute.
 OIDC uses `--unique-uid=0 --mapping-uid=sub`; the provider must issue the same anchor as `sub`.
 LDAP search attributes and the login filter also match the anchor so first login can import a new user.
-Casdoor and LLNG r12 combinations with anchor `sub` are verified. Historical results for other providers do not cover this configuration.
+The LLNG r12 combination with anchor `sub` is verified. A historical Casdoor combination also passed, but that module was deleted on 2026-12-06. Historical results for other providers do not cover this configuration.
 
 This configuration targets fresh deployments without migration. Changing the attribute does not
 rewrite existing LDAP mappings. Login names remain `sAMAccountName`, and display names remain
@@ -98,9 +98,9 @@ rewrite existing LDAP mappings. Login names remain `sAMAccountName`, and display
 
 | Directory change | What Nextcloud does | Evidence |
 | --- | --- | --- |
-| `sAMAccountName` changes | OIDC matches the anchor UID directly through `sub`; rename preserves the internal UID and file ownership | Real Casdoor + Nextcloud login and file: `verified`, entry `server-casdoor-nextcloud-identity-e2e.py`; r11 regressions with other providers remain pending |
+| `sAMAccountName` changes | OIDC matches the anchor UID directly through `sub`; rename preserves the internal UID and file ownership | Historical real Casdoor + Nextcloud login and file: `verified` (entry `server-casdoor-nextcloud-identity-e2e.py` was deleted with Casdoor); the LLNG r11 regression remains pending |
 | `mail` changes | Refreshed from `ldapEmailAttribute` at the next sync or login. It takes no part in account binding, and Nextcloud puts no global uniqueness constraint on email, so account creation never fails over it | `inferred` |
-| `displayName` and other profile attributes | Refreshed from `ldapUserDisplayName` at LDAP sync and at login; not in real time | Casdoor + official 8.11.0: HTML and OCS display the human-readable name rather than the anchor UID, `verified`, same entry; refresh timing: `inferred` |
+| `displayName` and other profile attributes | Refreshed from `ldapUserDisplayName` at LDAP sync and at login; not in real time | Historical Casdoor + official 8.11.0: HTML and OCS display the human-readable name rather than the anchor UID, `verified`, same entry; refresh timing: `inferred` |
 | Direct or recursive group membership changes | `ldapNestedGroups=1`; authorization takes effect at LDAP sync and at login. `Admins` is mapped dynamically to application administration through `ldap:promote-group`. Directory-event subscription shortens this to the event propagation time but never makes it real-time | group and administrator mapping: `verified`, same entry; moment of convergence: `inferred` |
 | Account disabled | Login is refused: `NEXTCLOUD_USER_LOGIN_FILTER` carries `(!(userAccountControl:...=2))`. But **the user filter does not carry that condition**, so the account keeps existing in Nextcloud; **existing sessions, app passwords, and WebDAV/CalDAV client credentials do not pass through the login filter, and whether they stop working has not been re-checked** | login filter carrying the disabled condition: `verified` (Hook rendering, see the technical document); the outcome for app passwords and existing sessions: `inferred` |
 | Account deleted | The user drops out of the user filter and `user_ldap`'s deletion detection marks it deleted while keeping the mapping row; **files are never re-owned automatically** and an administrator has to transfer them explicitly | `inferred` |

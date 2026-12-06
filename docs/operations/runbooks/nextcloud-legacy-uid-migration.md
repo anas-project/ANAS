@@ -20,7 +20,7 @@ English: [Migrate a legacy Nextcloud LDAP UID to the directory UUID](/en/operati
 | 项目 | 迁移前应确认的值 |
 | --- | --- |
 | 目录对象 | 当前登录名、DN、不可变的 `anasIdentityAnchor` 或实际配置的 anchor 属性 |
-| IAM | Casdoor 的目录用户 `ExternalId`，或当前 Provider 的等价字段，与 anchor 相等 |
+| IAM | 当前 IAM Provider 中表示目录用户锚点的字段（LLNG 为 OIDC `sub`），与 anchor 相等 |
 | OIDC | 当前 client 的 `sub` 来源为 anchor；Nextcloud 的 UID 映射为 `sub` |
 | Nextcloud | `ldap_user_mapping.directory_uuid` 为该 anchor，`owncloud_name` 为旧内部 UID；账号后端是 LDAP |
 

@@ -486,6 +486,11 @@ func modificationResult(err error, req *ldap.ModifyRequest) string {
 		}
 		var e *ldap.Error
 		if errors.As(err, &e) {
+			// AD and Samba report a wrong old password as a constraint violation
+			// carrying WERR_INVALID_PASSWORD (00000056), not as a policy failure.
+			if e.ResultCode == ldap.LDAPResultConstraintViolation && e.Err != nil && strings.HasPrefix(e.Err.Error(), "00000056") {
+				return "credentials_rejected"
+			}
 			if e.ResultCode == ldap.LDAPResultConstraintViolation {
 				return "password_policy_rejected"
 			}

@@ -2,5 +2,5 @@
 # TEST_CASES: LLNG-READY-T-010
 set -euo pipefail
 root=$(cd -- "$(dirname -- "$0")/../.." && pwd)
-cd "$root/test-env/fixtures/casdoor-saml-consumer"
+cd "$root/test-env/fixtures/saml-consumer"
 go test ./...

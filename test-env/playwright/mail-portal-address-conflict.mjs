@@ -18,7 +18,7 @@ async function privateJSON(file){
 }
 const fixture=await privateJSON(fixtureFile);assert.equal(fixture.schema,'anas.mail-portal-conflict-fixture/v1');
 const inputs={admin:await privateJSON(fixture.admin_input),ordinary:await privateJSON(fixture.ordinary_input)};
-assert.equal(inputs.admin.provider,inputs.ordinary.provider);assert.ok(['casdoor','llng'].includes(inputs.admin.provider));
+assert.equal(inputs.admin.provider,inputs.ordinary.provider);assert.equal(inputs.admin.provider,'llng');
 assert.notEqual(inputs.admin.username,inputs.ordinary.username);
 const origins={portal:inputs.admin.portal_origin,mail:inputs.admin.mail_origin,webmail:inputs.admin.webmail_origin,iam:inputs.admin.iam_issuer};
 for(const [key,host]of Object.entries({portal:'portal',mail:'mail',webmail:'webmail',iam:'auth'}))assert.equal(origins[key],'https://'+host+'.nan.hlong.wang:10000');

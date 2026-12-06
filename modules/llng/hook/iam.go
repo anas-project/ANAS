@@ -80,6 +80,9 @@ func publishIAMEndpoints(e map[string]string) error {
 			// that exact value rather than the route's slashless base URL.
 			e[p+"OIDC_ISSUER_URL"] = base + "/"
 			e[p+"OIDC_DISCOVERY_URL"] = base + "/.well-known/openid-configuration"
+			// The discovery end_session_endpoint; consumers such as Immich send the
+			// browser here to end the central session after their own logout.
+			e[p+"OIDC_END_SESSION_URL"] = base + "/oauth2/logout"
 			e[p+"OIDC_SELF_ACCOUNT_API_SCHEMA"] = "llng-account/v1"
 			e[p+"OIDC_CAEP_EVENTS"] = "session-revoked"
 		case "saml":
@@ -111,6 +114,7 @@ func applyClientRegistrations(e map[string]string) error {
 	e["LLNG_ACCOUNT_CLIENT_IDS"] = ""
 	e["LLNG_POLICY_CLIENT_IDS"] = ""
 	e["LLNG_REAUTH_PARENT_CLIENTS"] = "{}"
+	e["LLNG_PORTAL_HOME_URL"] = ""
 	reauthParents := map[string]string{}
 	clientIDs := map[string]bool{}
 	rpNames := map[string]bool{}
@@ -176,6 +180,13 @@ func applyClientRegistrations(e map[string]string) error {
 		e[dst+"RULE"] = clientAdmissionRule(e[src+"ALLOW_GROUPS"], e["SAMBA_DC_ADMIN_GROUP_NAME"])
 		if app == "user_portal" {
 			e["LLNG_ACCOUNT_CLIENT_IDS"] = addCSV(e["LLNG_ACCOUNT_CLIENT_IDS"], e[src+"CLIENT_ID"])
+			// AUTHUX-R-002: the bare LLNG entry lands on the portal home, taken
+			// from the portal's own registered callback origin.
+			if uris := splitCSV(e[src+"REDIRECT_URIS"]); len(uris) > 0 {
+				if u, err := url.Parse(uris[0]); err == nil && u.Scheme == "https" && u.Host != "" {
+					e["LLNG_PORTAL_HOME_URL"] = u.Scheme + "://" + u.Host + "/"
+				}
+			}
 		}
 		e[dst+"DOMAIN"] = e[src+"DOMAIN"]
 		applyClientAttributes(e, src, dst)

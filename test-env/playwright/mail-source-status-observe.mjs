@@ -91,7 +91,7 @@ async function observe(){
   assert.equal(a.provider,'llng');assert.deepEqual(Object.keys(a.origins).sort(),['iam','mail','portal']);
   assert.equal(a.cookies.length,1);
  }
- assert.ok(['casdoor','llng'].includes(a.provider));
+ assert.equal(a.provider,'llng');
  assert.equal(a.origins.mail,'https://mail.nan.hlong.wang:10000');
  assert.match(wanted.id,/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/);
  assert.match(wanted.generation,/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/);

@@ -252,7 +252,7 @@ Core在任何启动尝试之后遇到错误，都以写前核验的原始容器I
 
 `/_anas/shell.js` 由认证层对任何有效会话提供（包括待恢复状态），恢复页和做种页也加载它。它在页面顶部中间显示“账户”菜单：打开 Gopeed、做种管理、退出登录。退出先读取本人 CSRF，再走既有 `POST /oidc/logout` 和 IAM end-session；失败只提示重试。菜单语言跟随页面或浏览器语言（英语、简体/繁体中文）。
 
-在官方 UI 中，该脚本观察同源 XHR/fetch：401 时整页转到 `/oidc/login`，避免官方前端跳到 ANAS 已禁用的用户名密码页；带 `X-ANAS-Download-State: resume_required` 的 403 时转到 `/_anas/recovery`。认证层只在本人会话有效但仍需显式恢复时设置该头。未登录的顶层页面加载（`Sec-Fetch-Mode: navigate` 的 GET）同样跳转登录；其他未登录请求仍为 401。脚本没有轮询，不保存凭据，不选择用户，不接受外部返回地址。浏览器内只做过固定桩页验证，官方 Flutter UI 中的实际布局和 Casdoor/LLNG 退出仍待实机验收。
+在官方 UI 中，该脚本观察同源 XHR/fetch：401 时整页转到 `/oidc/login`，避免官方前端跳到 ANAS 已禁用的用户名密码页；带 `X-ANAS-Download-State: resume_required` 的 403 时转到 `/_anas/recovery`。认证层只在本人会话有效但仍需显式恢复时设置该头。未登录的顶层页面加载（`Sec-Fetch-Mode: navigate` 的 GET）同样跳转登录；其他未登录请求仍为 401。脚本没有轮询，不保存凭据，不选择用户，不接受外部返回地址。浏览器内只做过固定桩页验证，官方 Flutter UI 中的实际布局和 LLNG 退出仍待实机验收。
 
 ### 状态页、冷启动与拒绝提示
 

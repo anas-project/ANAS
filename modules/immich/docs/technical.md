@@ -2,7 +2,7 @@
 
 > 本轮发布范围（2026-11-02 用户确认）：Web/API 及其身份、媒体、退出/撤权、恢复和发布门禁。真实手机上传、后台备份及移动会话验收后置，不阻塞本轮发布；不声明移动端已验收。
 
-2026-10-10 已移除 Authentik，当前选择 Casdoor。下文 Authentik 证据保留为历史；更新后的 Casdoor harness 不等于新基线实机通过。
+2026-10-10 已移除 Authentik；2026-12-06 用户决定删除 Casdoor 与 Authelia Module，当前 IAM 为 LLNG。下文 Authentik、Casdoor 证据与 harness 保留为历史，不等于 LLNG 新基线实机通过。
 
 
 用户操作见[README](../README.md)。本页描述已落地代码；真实主机未验收的结论保持开放。
@@ -117,7 +117,7 @@ ML 关闭后照片/视频上传仍保留，依赖 ML 的搜索/识别功能关�
 OIDC_LOGOUT 注册。API key/分享的独立验证不被普通或 backchannel logout 撤销。
 
 目录准入丧失通过现有注册的 `OIDC_CAEP_EVENTS=session-revoked` 协商；Runner 检查 Provider 支持、
-backchannel 与 subject-wide 语义，当前保留的 Casdoor 与 LLNG（`2.23.4-r14` 起，2026-12-04 nans 实测旧会话/API key/分享 9 秒内撤销）发布此能力。
+backchannel 与 subject-wide 语义，当前 LLNG（`2.23.4-r14` 起，2026-12-04 nans 实测旧会话/API key/分享 9 秒内撤销）发布此能力。
 发送端复用 LDAP 全量/事件触发同步、删除事务和原生持久任务，使用目录 anchor 与共享 PG 检测时间，
 不依赖仍存在的 AccessToken。受信 Admins 角色丧失在原生 membership/组更新和删除事务内立即持久入队；准入仍允许也撤销旧授权，下一次原生 callback 更新角色。普通 logout 不含策略成员。接收端验证签名、issuer/audience、sub_id
 及 [CAEP session-revoked](https://openid.net/specs/openid-caep-1_0.html) 的 policy/事件时间，保留原生 OIDC
@@ -159,10 +159,9 @@ DB_VECTOR_EXTENSION=pgvector 避免镜像扩展候选改变自动路线。Provid
 - [私有需求](../dev-docs/requirements/immich-module.md)与[计划/记录](../dev-docs/plans/immich-module.md)。
 
 `valkey-e2e.py` 读取实际 Compose 探针，在有界临时文件系统执行满盘反例。
-`test-env/scripts/server-immich-workspace-e2e.sh` 执行真实 ANAS CLI 新装、重复 apply、重启及全 workspace
-备份/恢复；当前入口使用 Samba AD/Casdoor 和第二 PG 消费者，须调用者指定 Linux/Btrfs、独立 daemon/netns。
-Authentik 专属流程已退役，共用 Python 文件仅供 Casdoor harness 导入。下文实机记录属于各自历史制品，
-新 Casdoor/Immich/PostgreSQL revision 组合仍须独立复验。
+历史入口 `test-env/scripts/server-immich-workspace-e2e.sh` 曾用 Samba AD/Casdoor 和第二 PG 消费者执行真实 ANAS CLI
+新装、重复 apply、重启及全 workspace 备份/恢复；该入口已随 Casdoor Module 于 2026-12-06 删除。
+Authentik 专属流程亦已退役。下文实机记录属于各自历史制品，LLNG/Immich/PostgreSQL 组合仍须独立复验。
 
 驱动的 HTTP token、Cookie、API key 和带凭据的 URL 经 curl 配置 stdin 传递；请求正文临时文件为0600，成功或失败均删除，避免测试凭据进入进程参数。照片/视频仍通过原生 multipart 上传；这些驱动检查不替代真实应用验收。
 

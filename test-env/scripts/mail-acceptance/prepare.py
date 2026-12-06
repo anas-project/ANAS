@@ -23,7 +23,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-MODULES = ['lego', 'samba_dc', 'postgres', 'traefik', 'casdoor', 'llng', 'bookkeeping', 'mail', 'user_portal']
+MODULES = ['lego', 'samba_dc', 'postgres', 'traefik', 'llng', 'bookkeeping', 'mail', 'user_portal']
 REPO = Path(__file__).resolve().parents[3]
 REMOTE_ROOT = 'anas-mail-acceptance'
 

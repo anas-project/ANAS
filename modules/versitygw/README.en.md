@@ -10,7 +10,7 @@ filesystem gateway, not a distributed object store.
 | --- | --- |
 | Module | `versitygw` |
 | Version / revision | `1.7.0-r4` |
-| Status | `developing` |
+| Status | `release` |
 | Category | `storage` |
 | Runtime | `compose` |
 <!-- generated:module-facts:end -->

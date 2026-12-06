@@ -36,7 +36,6 @@ test-env/.remote-test/
 # change, and so a revision bump, in scripts/ci/module-revisions.sh.
 /modules/*/hook/hook
 /modules/ai_agent/orchestrator/orchestrator
-/modules/casdoor/casdoor/helper/helper
 /modules/ddns_go/ddns-go/reconcile/reconcile
 /modules/forgejo/actions-controller/actions-controller
 /modules/forgejo/forgejo/forgejo

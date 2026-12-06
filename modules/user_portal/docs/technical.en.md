@@ -6,7 +6,7 @@
 
 ## Dependencies, capabilities and contracts
 
-Native OIDC binding supplies the issuer; provider self-account APIs supply current IAM facts; Samba AD supplies current users, groups and passwords. Casdoor and LLNG account schemas are supported. The portal uses neither SAML nor a database.
+Native OIDC binding supplies the issuer; provider self-account APIs supply current IAM facts; Samba AD supplies current users, groups and passwords. The LLNG account schema is supported. The portal uses neither SAML nor a database.
 
 The issuer remains byte-for-byte identical to the provider binding, including an optional root slash.
 Only endpoint URL construction removes that slash to avoid a doubled path separator; token and discovery
@@ -54,7 +54,7 @@ Source builds reuse the repository's `DOCKER_HUB_REGISTRY`, `GOPROXY_URL` and `C
 
 ## Hook and IAM
 
-The hook publishes only its own USER_PORTAL client registration. PUBLIC_CLIENT registers PKCE without delivering an application API secret to the portal. Native import may generate a provider-side secret that the portal does not consume. REAUTHENTICATION_CLIENT_ID/REAUTHENTICATION_REDIRECT_URI request a separate native application with automatic/session sign-in disabled. Signed auth_time is still checked; max_age/prompt alone are insufficient. No new Casdoor upstream patch is added.
+The hook publishes only its own USER_PORTAL client registration. PUBLIC_CLIENT registers PKCE without delivering an application API secret to the portal. Native import may generate a provider-side secret that the portal does not consume. REAUTHENTICATION_CLIENT_ID/REAUTHENTICATION_REDIRECT_URI request a separate native application with automatic/session sign-in disabled. Signed auth_time is still checked; max_age/prompt alone are insufficient. No new IAM upstream patch is added.
 
 ## Data flow and security
 
@@ -69,7 +69,7 @@ Base LDAP actions are limited to the three name fields, password change/reset, p
 
 Users may edit given name, surname and display name. Email, login name and anchors remain read-only; no alias writes exist before mail integration. Profiles recheck exact field values immediately before writing and serialize portal profile writes, followed by one old-value LDAP Modify. AD name matching is case-insensitive; external directory tools do not share a global transaction. The category switch controls both user and administration subcategories, preserves the two main groups, and persists per browser, while form outcomes are visible next to the operation and saved names immediately refresh the visible account summary. Unsupported languages select English.
 
-`administration_enabled` binds the directory provider's registered ANAS administrator role to its stable identity, not a Casdoor native administrator flag or a name prefix. Registered groups are categorized by purpose; system groups require the advanced risk view. Self password reset, self removal from administrator paths and removal of the last confirmed available administrator are rejected. Computers, service and trust accounts are excluded.
+`administration_enabled` binds the directory provider's registered ANAS administrator role to its stable identity, not an IAM native administrator flag or a name prefix. Registered groups are categorized by purpose; system groups require the advanced risk view. Self password reset, self removal from administrator paths and removal of the last confirmed available administrator are rejected. Computers, service and trust accounts are excluded.
 
 Before enabling writes, an operator runs `tools/provision-directory.py` inside the selected Samba DC, supplying private JSON on stdin with confirmation `provision-user-portal-scoped-writers`, the actual base_dn and separate random profile/reset/group/create passwords. It creates `svc_portal_profile`, `svc_portal_reset`, `svc_portal_group` and `svc_portal_create` and adds attribute/object ACLs, without domain roles or resetting existing service passwords. Configure the resulting DNs/passwords in the portal and redeploy. Keep input under a 0700 directory in a 0600 file, never in argv, Git or logs. This is an operator tool, not a portal endpoint.
 
@@ -97,7 +97,7 @@ The private audit.jsonl and `preferences/preferences.json` belong to workspace d
 
 ## Verification
 
-`go test ./modules/user_portal/portal ./modules/user_portal/hook` covers OIDC identity/time binding, policy/AD denial, CSRF, audit failures and no replay. Casdoor hooks/appcatalog are checked together. The UI suites `node test-env/playwright/user-portal-ui.test.mjs` and `node test-env/playwright/user-portal-experience.test.mjs` use the production static assets with mocked APIs. Server/browser entrypoints, fixed artifacts and per-ID outcomes belong in the paired plan. Unexecuted criteria remain unaccepted.
+`go test ./modules/user_portal/portal ./modules/user_portal/hook` covers OIDC identity/time binding, policy/AD denial, CSRF, audit failures and no replay. appcatalog is checked together. The UI suites `node test-env/playwright/user-portal-ui.test.mjs` and `node test-env/playwright/user-portal-experience.test.mjs` use the production static assets with mocked APIs. Server/browser entrypoints, fixed artifacts and per-ID outcomes belong in the paired plan. Unexecuted criteria remain unaccepted.
 
 ## Current limits
 
@@ -108,8 +108,8 @@ Locked accounts or unconfirmed password state cannot use ordinary portal access.
 Pre-commit review fixed recovery identity-limit disclosure and missing actor attribution for invalid member requests. Local regressions pass; the historical 95/95 and 41/41 results apply to the earlier image. Rebuild and revalidate the current release image on finance before closing acceptance.
 
 The binding declares `ANAS_IAM_BINDING__USER_PORTAL__OIDC_SELF_ACCOUNT_API_SCHEMA`, supporting
-`casdoor-account/v1` and `llng-account/v1` without branching on module names. Casdoor retains its native
-self-account APIs. LLNG uses native UserInfo and the restricted `/anas-account` plugin endpoint to
+only `llng-account/v1`; other schemas are refused at render (on 2026-12-06 the user decided to delete the
+Casdoor and Authelia Modules, removing the former `casdoor-account/v1` path). LLNG uses native UserInfo and the restricted `/anas-account` plugin endpoint to
 check the token subject, current AD state and actual admission rules, then intersects these facts with
 the portal's directory and catalog. Missing fields, directory failures, inconsistent rules and duplicate
 application policies deny access. No IAM administrator credential is added to the portal. Real LLNG
@@ -126,13 +126,13 @@ Go dependencies use coreos/go-oidc for OIDC and signed logout verification, go-l
 
 Enumeration, details, profile, password, group and domain operations are restricted to the provider user OU and its descendants. ANAS administrators can create ordinary people with “New user”. The backend uses the designated `create_bind_dn/password`, independently of the frontend operator's domain credentials. Prefer `svc_portal_create` with user-object creation in that OU and creation/read/specific state-attribute writes for the two mail resource classes in the fixed Mail OU. It receives no extra writes to existing people or permission to change resource ACLs. Portal roles and directory permissions are separate checks. Configuring a domain administrator as the creation bind would store that account’s existing privileges in the portal process. Per-request domain verification does not isolate that credential; the dedicated scoped bind avoids it.
 
-`POST /api/users` accepts only `username`, the three `profile` fields and `force_change`. Login names allow up to 20 ASCII letters, digits, underscores, dots and hyphens and must form a valid system address. The server determines mail, UPN suffix, DN, random initial password and anchors. Candidate source first persists pending primary-mailbox intent and the unique address claim, then elects a creator with an atomic configuration-version update. One native LDAP Add creates the person without administrator membership. Readback verifies DN, binary/text anchors, objectGUID, profile/address and normal-user class before binding objectGUID and committing the claim and mailbox in separate steps. Directory commit does not establish DMS, cloud-route or Webmail readiness. Domain-wide collision preflight uses a critical current-domain search control and rejects unexpected referrals; partial results never establish a clear namespace.
+`POST /api/users` accepts only `username`, the three `profile` fields and `force_change`. Login names allow up to 20 ASCII letters, digits, underscores, dots and hyphens and must form a valid system address. The server determines mail, UPN suffix, DN, random initial password and anchors. Candidate source first persists pending primary-mailbox intent and the unique address claim, then elects a creator with an atomic configuration-version update. One native LDAP Add creates the person without administrator membership. Readback verifies DN, binary/text anchors, objectGUID, profile/address and normal-user class before binding objectGUID and committing the claim and mailbox in separate steps. Directory commit does not establish DMS, cloud-route or Webmail readiness. Domain-wide collision preflight uses a critical current-domain search control and rejects unexpected referrals; partial results never establish a clear namespace. Without the mail directory (`samba_dc.mail_directory_enabled=false`, so the portal has no mail-management configuration) creation reserves no address: the same domain-wide preflight covers login name, UPN, `mail` and SMTP `proxyAddresses`, then one Add creates the person with the system primary address and readback confirms it; a lost Add response or mismatching readback is reported as unknown and returns no password. When the mail directory is enabled for the first time, the primary-mailbox import run by `bootstrap-mail-directory` creates the mailbox and address claim for these people.
 
 Recent authentication, CSRF, current administrator authority and durable audit are required. Conflicts and unknown results must not be retried automatically. Passwords never enter mail operation records. The response reveals a password only when this call's person Add was acknowledged and the full directory commit succeeded. Internal reconciliation neither resets it nor presents a newly generated password as the original. A started creation without a matching person remains `creating`/unknown; it neither recreates the person nor releases the address. Internal recovery has no administrator UI/API yet, and another HTTP creation does not reuse the old person identity.
 
 This candidate path requires the `anas.mail-directory/v1` schema, fixed OUs and scoped ACLs. Missing prerequisites close creation rather than falling back to preflight alone. The Samba development `install-mail-directory.py` explicitly prepares OUs/ACLs with separate reader, creator, address_writer and primary_writer roles; candidate creation uses only creator. Existing `tools/provision-directory.py` does not automatically invoke it or create the address-writer account. Automatic initialization, all primary-address writers and existing-address reconciliation remain in the mail integration plan; updating only the portal image is not a completed upgrade. The business domain has not received this change.
 
-Creation authorization limit: on finance Samba 4.23.6 the dedicated creator also owns its new user object and can edit that object’s DACL (access-control list). A temporary native Owner Rights rule did not remove this ability. Child-creation ACLs alone therefore do not prove strict isolation from later privileged accounts. The portal performs and verifies the ownership transfer below before domain-risk membership. Do not grant additional domain privileges to the default creation bind. No global Owner Rights policy or Casdoor patch has been applied.
+Creation authorization limit: on finance Samba 4.23.6 the dedicated creator also owns its new user object and can edit that object’s DACL (access-control list). A temporary native Owner Rights rule did not remove this ability. Child-creation ACLs alone therefore do not prove strict isolation from later privileged accounts. The portal performs and verifies the ownership transfer below before domain-risk membership. Do not grant additional domain privileges to the default creation bind. No global Owner Rights policy or IAM patch has been applied.
 
 
 ### Mailbox and personal-alias management candidate
@@ -188,18 +188,18 @@ When a native IAM backchannel revokes the portal session between bootstrap and c
 
 ### Application icon themes
 
-`theme` still selects system/light/dark; the independent account preference `icon_theme` selects artwork, with an empty value following the site default. Built-in `original` preserves source icons; `soft` provides minimal geometric artwork. Personal choices never change Casdoor. `application_catalog.icon_theme` freezes the global default into the existing shared catalog, and Casdoor continues using native Application.logo.
+`theme` still selects system/light/dark; the independent account preference `icon_theme` selects artwork, with an empty value following the site default. Built-in `original` preserves source icons; `soft` provides minimal geometric artwork. Personal choices never change the IAM. `application_catalog.icon_theme` freezes the global default into the existing shared catalog that the IAM and the portal share.
 
 Current ANAS administrators can import and export data themes at `#/admin/themes`. Import requires CSRF and recent authentication; it makes a theme globally selectable without changing preferences or running apply. `anas.application-theme/v1` accepts names, allowed hexadecimal color tokens, PNG bytes and attribution only. Arbitrary CSS/scripts/SVG/remote images and unknown fields are rejected. Each source is a square 512–2048px PNG of at most 2MiB; a package allows 128 images and 32MiB, while the private library allows eight imported themes and 32MiB in total. Text/background pairs require at least 4.5:1 contrast.
 
 `GET /api/themes` returns presentation information without an application inventory. `GET /api/assets/{name}/{size}?theme=ID` checks current application access before serving themed artwork. Missing images retain originals; unavailable choices fall back to the site default with a settings notice. `GET /api/themes/{id}/export` restricts full packages to administrators; a configured global theme absent from the writable library is not downloadable. Private `themes/*.json` uses 0700 directories, 0600 files, atomic writes and restart loading. Conflicting IDs are never overwritten; corrupt files remain preserved and unselectable.
 
-See the [theme guide](/en/guide/application-themes) for provenance and configuration. Added validation commands are `node scripts/application-themes.mjs --check`, `go test ./internal/apptheme ./internal/appcatalog ./modules/user_portal/portal ./modules/casdoor/hook` and `node --test test-env/playwright/application-themes.test.mjs`. Cross-module plan records remain authoritative for real-host acceptance.
+See the [theme guide](/en/guide/application-themes) for provenance and configuration. Added validation commands are `node scripts/application-themes.mjs --check`, `go test ./internal/apptheme ./internal/appcatalog ./modules/user_portal/portal` and `node --test test-env/playwright/application-themes.test.mjs`. Cross-module plan records remain authoritative for real-host acceptance.
 
 ### Native IAM appearance and password entry
 
-Portal sign-in passes the resolved current color mode as Casdoor's native `theme=dark/default`; system mode is resolved on click, without live synchronization of already-open IAM tabs. A `hidden: true` portal branding entry supplies a 512px rounded logo for sign-in and reauthentication without adding a visible self-link or access groups.
-ANAS directory sign-in pages expose a localized first/expired-password link configured through native `forgetUrl`. When the default directory application ignores that field, the existing page adapter corrects its native `/forget` link to the fixed portal `/#/recover` page. That page verifies the old/temporary password before writing AD. The local recovery administrator keeps Casdoor's native recovery flow. Samba rejects LDAP binds before login when a change is mandatory. The earlier entry-link baseline remains available; r13 adds failed-bind guidance under AUTHUX-R-005 without any additional directory grant.
+Portal sign-in passes the resolved current color mode to the IAM as `theme=dark/default`; system mode is resolved on click, without live synchronization of already-open IAM tabs. A `hidden: true` portal branding entry supplies a 512px rounded logo for sign-in and reauthentication without adding a visible self-link or access groups.
+The fixed portal `/#/recover` page verifies the old/temporary password before writing AD, without any additional IAM directory grant. The Casdoor sign-in page's first/expired-password link and the AUTHUX-R-005 failed-bind guidance were removed with the Casdoor Module (2026-12-06); whether LLNG provides an equivalent entry awaits user confirmation.
 
 ### Login details for backends without IAM
 
@@ -227,13 +227,12 @@ the local session, then returns a browser navigation containing `client_id`, the
 bounded one-time flow store binds state to a separate Secure/HttpOnly cookie. Expired, wrong-browser,
 wrong-purpose and replayed callbacks cannot confirm central logout. The callback never creates a
 login session. The UI displays the server-confirmed result; returning without a callback leaves a
-partial result that can be retried. IAM unavailability cannot prevent local logout. Casdoor retains
-its existing native browser logout API. ID tokens remain in memory and are used only as the standard
+partial result that can be retried. IAM unavailability cannot prevent local logout. ID tokens remain in memory and are used only as the standard
 logout hint; they do not enter persistent state, logs or audit records.
 
 The completion message confirms only the listed results; it does not claim logout for unlisted applications or applications without a notification receiver.
 
-Candidate managed mail wiring: after Samba explicitly enables directory mail with a complete limits policy and a separate creator identity, the Hook fixes portal account creation to the prepared creator and rejects conflicting custom bindings. The portal receives conflict-check policy only; the mail service receives the address writer in its private identity binding. Startup copies read-only host input into a current-owner 0600 file before configuration loading and the existing privilege drop. A private empty input clears the old runtime copy when disabled; runtime_restore reconstructs it. DAC_OVERRIDE permits root bootstrap to read the host 0600 input; requests still run as UID 65532. The portal depends on generic OIDC capability without a mandatory casdoor Module. Automatic Samba bootstrap, both actual providers, formal container wiring and business deployment remain unverified.
+Candidate managed mail wiring: after Samba explicitly enables directory mail with a complete limits policy and a separate creator identity, the Hook fixes portal account creation to the prepared creator and rejects conflicting custom bindings. The portal receives conflict-check policy only; the mail service receives the address writer in its private identity binding. Startup copies read-only host input into a current-owner 0600 file before configuration loading and the existing privilege drop. A private empty input clears the old runtime copy when disabled; runtime_restore reconstructs it. DAC_OVERRIDE permits root bootstrap to read the host 0600 input; requests still run as UID 65532. The portal depends on generic OIDC capability without a mandatory IAM Module. Automatic Samba bootstrap, both actual providers, formal container wiring and business deployment remain unverified.
 
 
 Formal startup checks the fixed DATA mount through its opened descriptor. It accepts a root-owned directory without group/other write access or an existing UID 65532 directory with mode 0700, hands the root mount and private child stores to UID/GID 65532, then drops privileges. Core creates the mount as root:0700; handing over only the audit child leaves it unreachable after the drop. Foreign owners, shared-writable mounts and exposed existing stores fail closed. Unknown files are not recursively changed. Native startup and root-container permission results belong in the root plan.
@@ -275,16 +274,16 @@ Explicit logout sets a same-origin HttpOnly/Secure/SameSite suppression marker, 
 The sessionStorage receipt expires within 10 minutes and contains only an operation ID, expiry, product names and statuses, with no account, URL, ticket or token. Interrupted work becomes unknown. Success fades after 8 seconds; incomplete results can be dismissed or retried. No notification database or push service is required. Deployment and per-requirement acceptance belong in the [topic plan](../../../dev-docs/plans/auth-entry-and-signout.md).
 
 
-Sign-in, hidden checks and reauthentication pass the current language to IAM. Casdoor uses six native languages, falling back from Traditional to Simplified Chinese and from Korean to English. Its recovery hint supports all eight portal languages and returns lang to the restricted password page. Anonymous pages accept that language; authenticated account preferences retain priority.
+Sign-in, hidden checks and reauthentication pass the current language to IAM as standard `ui_locales`. Anonymous pages accept a `lang` parameter; authenticated account preferences retain priority.
 
 
-Casdoor r13 may guide expired/change_required failed logins to the portal recovery form with an eight-language reason. The reason query is not authentication or permission evidence. Existing /api/password/recover CSRF, rate limits, directory-state rereads, old-password verification and auditing stay unchanged. Users sign in normally after changing the password.
+The portal recovery form accepts an expired/change_required reason and shows it in eight languages. The reason query is not authentication or permission evidence. Existing /api/password/recover CSRF, rate limits, directory-state rereads, old-password verification and auditing stay unchanged. Users sign in normally after changing the password.
 
 The restricted recovery page can prefill an editable username from the `username` query parameter (up to 64 characters, without control characters). All password fields remain empty, password parameters in the URL are ignored, and the user must re-enter the old password for directory verification.
 
 Pinning uses the existing preferences endpoint and updates only star states and the pinned section after saving. It does not rebuild the workspace or fetch the application catalog; search text, category selection, existing cards, focus and scroll position are preserved. A failed save restores the star state and shows the error.
 
-Ordinary portal logout with LLNG requests session-scoped `sid` notifications, preserving independent browsers. Directory security revocation forwarded from a reauthentication client remains subject-scoped for its parent application; a child sid never identifies a parent session. Casdoor retains its existing registration contract.
+Ordinary portal logout with LLNG requests session-scoped `sid` notifications, preserving independent browsers. Directory security revocation forwarded from a reauthentication client remains subject-scoped for its parent application; a child sid never identifies a parent session.
 
 ## Dedicated account creation for address transfer
 

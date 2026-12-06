@@ -3,11 +3,16 @@ import {createHash, createPublicKey, randomBytes, verify} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {expect, test} from '@playwright/test';
+import {controlFixture, controlled, entry} from './fixture-control.mjs';
 
 const auth = 'https://auth.llngtest.invalid:18443';
 const credential = JSON.parse(readFileSync(process.env.ANAS_TEST_CREDENTIAL_FILE, 'utf8')).portal.portalnormal;
 const newKid = 'llng-test-rotated-20261023';
+// Finance defaults; another disposable stack names its own Nextcloud host and portal callback.
+const cloudHost = process.env.ANAS_TEST_NEXTCLOUD_HOST || 'cloud';
+const redirect = process.env.ANAS_TEST_PORTAL_REDIRECT || 'https://tasks.llngtest.invalid:18443/oidc/callback';
 function rotate(action) {
+  if (controlled()) return controlFixture('llng-rotation-fixture', action);
   if (process.env.ANAS_TEST_SSH_HOST !== 'whl@finance.hlong.wang') throw new Error('isolated finance fixture required');
   execFileSync('ssh', ['-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=10',
     process.env.ANAS_TEST_SSH_HOST, 'sudo', 'python3', '/home/whl/anas-llng-ready-test-20261023/llng-rotation-fixture.py', action],
@@ -31,14 +36,19 @@ test('native OIDC key publication, promotion, retirement boundary and rollback p
   const context = await browser.newContext({ignoreHTTPSErrors: true, serviceWorkers: 'block'});
   await context.addInitScript(() => {PublicKeyCredential.isConditionalMediationAvailable = async () => false;});
   const page = await context.newPage();
-  await page.route('https://tasks.llngtest.invalid:18443/**', route => route.fulfill({contentType: 'text/html', body: '<p>Protocol callback received</p>'}));
-  const api = (path, options = {}) => context.request.fetch('https://127.0.0.1:18443' + path,
+  await page.route(new URL(redirect).origin + '/**', route => route.fulfill({contentType: 'text/html', body: '<p>Protocol callback received</p>'}));
+  const api = (path, options = {}) => context.request.fetch(entry() + path,
     {...options, headers: {Host: 'auth.llngtest.invalid:18443', ...options.headers}});
   const jwks = async () => (await (await api('/oauth2/jwks')).json()).keys;
+  // Each LLNG worker reloads a saved configuration on its next request after its check interval
+  // (checkTime=1), so a change is settled only once consecutive requests all see it.
+  const settled = check => expect.poll(async () => {
+    for (let i = 0; i < 4; i++) if (!(await check())) return false;
+    return true;
+  }, {timeout: 30_000}).toBe(true);
   async function issue() {
     await context.clearCookies();
     const verifier = randomBytes(32).toString('base64url'), state = randomBytes(20).toString('hex'), nonce = randomBytes(20).toString('hex');
-    const redirect = 'https://tasks.llngtest.invalid:18443/oidc/callback';
     const query = new URLSearchParams({client_id: 'user-portal', redirect_uri: redirect, response_type: 'code',
       scope: 'openid profile', state, nonce, lmAuth: '1_Password', code_challenge_method: 'S256',
       code_challenge: createHash('sha256').update(verifier).digest('base64url')});
@@ -68,16 +78,16 @@ test('native OIDC key publication, promotion, retirement boundary and rollback p
     const other = await browser.newContext({ignoreHTTPSErrors: true});
     await other.addInitScript(() => {PublicKeyCredential.isConditionalMediationAvailable = async () => false;});
     try {
-      const target = `https://${app}.llngtest.invalid:18443`;
+      const target = `https://${app === 'cloud' ? cloudHost : app}.llngtest.invalid:18443`;
       const p = await other.newPage();
-      await p.goto(target + (app === 'portal' ? '/login' : '/apps/user_oidc/login/1'));
+      await p.goto(target + (app === 'portal' ? '/login' : '/apps/user_oidc/login/' + (process.env.ANAS_TEST_NEXTCLOUD_PROVIDER_ID || '1')));
       await password(p);
       await expect.poll(() => new URL(p.url()).origin, {timeout: 60_000}).toBe(target);
       let lastStatus;
       await expect.poll(async () => {
         const cookies = (await other.cookies(target)).map(c => c.name + '=' + c.value).join('; ');
-        const response = await other.request.get('https://127.0.0.1:18443' + (app === 'portal' ? '/api/me' : '/ocs/v2.php/cloud/user?format=json'),
-          {headers: {Host: `${app}.llngtest.invalid:18443`, Cookie: cookies, 'OCS-APIRequest': 'true'}});
+        const response = await other.request.get(entry() + (app === 'portal' ? '/api/me' : '/ocs/v2.php/cloud/user?format=json'),
+          {headers: {Host: new URL(target).host, Cookie: cookies, 'OCS-APIRequest': 'true'}});
         const data = await response.json().catch(() => ({}));
         const status = JSON.stringify({app, status: response.status(), path: new URL(p.url()).pathname,
           responseFields: Object.keys(data), userPresent: Boolean(app === 'portal' ? data.person : data.ocs?.data?.id)});
@@ -89,20 +99,23 @@ test('native OIDC key publication, promotion, retirement boundary and rollback p
   let prepared = false;
   try {
     const baseline = await issue();
+    const baselineKids = (await jwks()).map(k => k.kid).join();
     prepared = true; rotate('prepare');
-    await expect.poll(async () => (await jwks()).some(k => k.kid === newKid)).toBe(true);
+    await settled(async () => (await jwks()).some(k => k.kid === newKid));
     expect((await issue()).kid).toBe(baseline.kid);
     rotate('refresh-consumer-cache');
     await consumer('cloud', baseline.sub);
     rotate('promote');
-    const current = await issue(); expect(current.kid).toBe(newKid); expect(current.sub).toBe(baseline.sub);
+    let current;
+    await expect.poll(async () => (current = await issue()).kid, {timeout: 30_000}).toBe(newKid);
+    expect(current.sub).toBe(baseline.sub);
     expect(valid(baseline.token, await jwks())).toBe(true);
     for (const app of ['portal', 'cloud']) await consumer(app, baseline.sub);
     rotate('retire');
-    await expect.poll(async () => (await jwks()).some(k => k.kid === baseline.kid)).toBe(false);
-    expect(valid(baseline.token, await jwks())).toBe(false);
+    await settled(async () => !valid(baseline.token, await jwks()));
     expect(valid(current.token, await jwks())).toBe(true);
     rotate('rollback'); prepared = false;
+    await settled(async () => (await jwks()).map(k => k.kid).join() === baselineKids);
     expect((await issue()).kid).toBe(baseline.kid);
     console.log('Native key overlap retained old-token verification; new signing key worked with actual portal and Nextcloud; early retirement rejected old tokens; rollback restored signing');
   } finally {

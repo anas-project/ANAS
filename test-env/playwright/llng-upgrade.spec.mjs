@@ -1,19 +1,21 @@
 // TEST_CASES: LLNG-READY-T-008
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
+import {controlFixture, controlled, entry} from './fixture-control.mjs';
 import {expect, test} from '@playwright/test';
 
 const auth = 'https://auth.llngtest.invalid:18443';
 const app = 'https://tasks.llngtest.invalid:18443';
 const credential = JSON.parse(readFileSync(process.env.ANAS_TEST_CREDENTIAL_FILE, 'utf8')).portal.portalnormal;
 function fixture(action) {
+  if (controlled()) return controlFixture('llng-upgrade-fixture', action);
   if (process.env.ANAS_TEST_SSH_HOST !== 'whl@finance.hlong.wang') throw new Error('isolated finance fixture required');
   return JSON.parse(execFileSync('ssh', ['-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=10',
     process.env.ANAS_TEST_SSH_HOST, 'sudo', 'python3', '/home/whl/anas-llng-ready-test-20261023/llng-upgrade-fixture.py', action],
     {encoding: 'utf8', timeout: 240_000, stdio: 'pipe'}));
 }
 
-test('historical 2.23.2 Module upgrades native persistent state to 2.23.4 with the same real application identity', async ({page, context}) => {
+test('historical 2.23.2 Module upgrades native persistent state to 2.23.4; application identity changes as documented', async ({page, context}) => {
   page.setDefaultTimeout(30_000); page.setDefaultNavigationTimeout(60_000);
   await context.addInitScript(() => {PublicKeyCredential.isConditionalMediationAvailable = async () => false;});
   const cdp = await context.newCDPSession(page);
@@ -36,7 +38,7 @@ test('historical 2.23.2 Module upgrades native persistent state to 2.23.4 with t
     return current();
   }
   async function publicKeys() {
-    const response = await context.request.get('https://127.0.0.1:18443/oauth2/jwks', {headers: {Host: 'auth.llngtest.invalid:18443'}});
+    const response = await context.request.get(entry() + '/oauth2/jwks', {headers: {Host: 'auth.llngtest.invalid:18443'}});
     expect(response.status()).toBe(200);
     return (await response.json()).keys.map(({kid, n, e, kty}) => ({kid, n, e, kty}));
   }
@@ -56,8 +58,12 @@ test('historical 2.23.2 Module upgrades native persistent state to 2.23.4 with t
     await context.addCookies(iamCookies);
     await page.goto(auth + '/?lmAuth=1_Password');
     await expect(page.locator('input[name=user]')).toHaveCount(0);
-    expect(await identity()).toBe(oldID);
-    console.log('Upgrade preserved table contents, old central session, public signing key and actual Vikunja identity: ' + JSON.stringify(promoted));
+    // Documented break (user decision 2026-12-07): from r12 the OIDC sub is anasIdentityAnchor, not
+    // the username issued by 2.23.2-r9, so the application does not reuse the old account and creates a
+    // new one. An administrator re-links or merges the old account by hand.
+    const newID = await identity();
+    expect(newID).not.toBe(oldID);
+    console.log('Upgrade preserved table contents, old central session and public signing key; Vikunja identity changed as documented: ' + JSON.stringify({...promoted, old_app_user: oldID, new_app_user: newID}));
   } finally {
     if (started) console.log(JSON.stringify(fixture('restore')));
   }

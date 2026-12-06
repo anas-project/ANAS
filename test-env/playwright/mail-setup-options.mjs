@@ -29,7 +29,7 @@ async function actualBrowser(file){
  for(const [kind,host]of Object.entries({mail:'mail',webmail:'webmail',portal:'portal',iam:'auth'})){
   assert.equal(value.origins[kind],`https://${host}.nan.hlong.wang:10000`);
  }
- assert.ok(['casdoor','llng'].includes(value.provider));
+ assert.equal(value.provider,'llng');
  return value;
 }
 assert.ok(path.isAbsolute(output));assert.equal(await fs.realpath(path.dirname(output)),path.dirname(output));

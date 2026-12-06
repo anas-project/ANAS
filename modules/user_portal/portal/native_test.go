@@ -11,11 +11,13 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"strings"
+	"regexp"
 	"testing"
 
 	"github.com/go-ldap/ldap/v3"
 )
+
+var nativeFixtureRoot = regexp.MustCompile(`^/srv/anas-release-test-[A-Za-z0-9-]+/private/[A-Za-z0-9-]+/[a-z0-9]+/portal-e2e$`)
 
 // This exercises the shipped directory adapter against a separately prepared
 // isolated Samba fixture. Credentials are read only from its private input.
@@ -25,7 +27,8 @@ func TestNativeDirectoryBoundary(t *testing.T) {
 		t.Skip("isolated fixture not supplied")
 	}
 	root := filepath.Dir(filepath.Dir(input))
-	if !strings.HasPrefix(root, "/home/whl/anas-user-portal-e2e-test-") || filepath.Base(input) != "ldap.json" {
+	// The owned fixture root is the release runner's private portal-e2e directory.
+	if !nativeFixtureRoot.MatchString(root) || filepath.Base(input) != "ldap.json" {
 		t.Fatal("isolated fixture required")
 	}
 	var f struct {
@@ -49,7 +52,7 @@ func TestNativeDirectoryBoundary(t *testing.T) {
 	json.Unmarshal(raw["old"], &f.Old)
 	json.Unmarshal(raw["services"], &f.Services)
 	json.Unmarshal(raw["anchors"], &f.Anchors)
-	if f.Base != "DC=portal,DC=test" {
+	if f.Base == "" || len(f.Anchors) == 0 {
 		t.Fatal("test directory required")
 	}
 	roots := x509.NewCertPool()
@@ -97,11 +100,11 @@ func TestNativeDirectoryBoundary(t *testing.T) {
 		conn.Close()
 	}
 	record("plaintext refused", err != nil, err)
-	a, err := d.Person(f.Anchors["pscopea"])
+	a, err := d.Person(f.Anchors["scopea"])
 	if err != nil {
 		t.Fatal("scoped target unavailable")
 	}
-	b, err := d.Person(f.Anchors["pscopeb"])
+	b, err := d.Person(f.Anchors["scopeb"])
 	if err != nil {
 		t.Fatal("outside target unavailable")
 	}
@@ -111,15 +114,14 @@ func TestNativeDirectoryBoundary(t *testing.T) {
 		proof.Close()
 	}
 	record("original fixture password proves native identity", proofErr == nil, proofErr)
-	allowed, err := d.Group(f.Anchors["PortalAllowed"])
+	allowed, err := d.Group(f.Anchors["allowed"])
 	if err != nil {
 		t.Fatal("allowed group unavailable")
 	}
-	other, err := d.Group(f.Anchors["PortalOther"])
+	other, err := d.Group(f.Anchors["other"])
 	if err != nil {
 		t.Fatal("other group unavailable")
 	}
-	record("reset outside delegated OU denied", d.ResetPassword(b, "Aa1!"+randomID(), false) == "denied", nil)
 	record("group binding outside group denied", d.Member(other, a, true) == "denied", nil)
 	modify := func(service, object, attribute string, values []string) error {
 		bind := f.Services[service]
@@ -135,7 +137,7 @@ func TestNativeDirectoryBoundary(t *testing.T) {
 	for _, item := range []struct {
 		name, service, object, attribute string
 		values                           []string
-	}{{"reset binding cannot enable account", "reset", a.GUID, "userAccountControl", []string{"512"}}, {"reset binding cannot change profile", "reset", a.GUID, "mail", []string{"forbidden@portal.test"}}, {"group binding cannot change other attribute", "group", allowed.GUID, "description", []string{"forbidden"}}, {"readonly binding cannot reset password", "readonly", b.GUID, "unicodePwd", []string{passwordValue("Aa1!" + randomID())}}} {
+	}{{"reset binding denied outside the people base", "reset", f.Anchors["outside"], "pwdLastSet", []string{"0"}}, {"reset binding cannot enable account", "reset", a.GUID, "userAccountControl", []string{"512"}}, {"reset binding cannot change profile", "reset", a.GUID, "mail", []string{"forbidden@example.invalid"}}, {"group binding cannot change other attribute", "group", allowed.GUID, "description", []string{"forbidden"}}, {"readonly binding cannot reset password", "readonly", b.GUID, "unicodePwd", []string{passwordValue("Aa1!" + randomID())}}} {
 		err := modify(item.service, item.object, item.attribute, item.values)
 		var e *ldap.Error
 		record(item.name, errors.As(err, &e) && e.ResultCode == ldap.LDAPResultInsufficientAccessRights, err)

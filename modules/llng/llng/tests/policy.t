@@ -24,6 +24,15 @@ $recipients->advance($key, 1, {allowed => 0, admin => 0});
 is($recipients->records->{$key}->{version}, 2, 'committed update can be retried without duplicating a transition');
 $recipients->advance($key, 2, {allowed => 1, admin => 1});
 is($recipients->records->{$key}->{version}, 3, 'regrant creates a distinct generation for a later withdrawal');
+$recipients->advance($key, 3, {allowed => 1, admin => 0});
+$recipients->register($anchor, 'photos', {allowed => 1, admin => 1});
+is_deeply([@{$recipients->records->{$key}}{qw(version state)}], [5, {allowed => 1, admin => 1}],
+    'a login granted admin before the watcher saw the regrant raises the flag, so its loss is delivered');
+$recipients->register($anchor, 'photos', {allowed => 1, admin => 1});
+is($recipients->records->{$key}->{version}, 5, 'a login with unchanged flags does not create a generation');
+$recipients->advance($key, 4, {allowed => 1, admin => 1});
+is_deeply([@{$recipients->records->{$key}}{qw(version state)}], [5, {allowed => 1, admin => 1}],
+    'the watcher\'s own regrant update from the older generation is absorbed');
 eval {$recipients->advance($key, 8, {allowed => 0, admin => 0})};
 like($@, qr/version changed/, 'unexpected future update is rejected');
 eval {$recipients->register('../foreign', 'photos', {allowed => 1})};

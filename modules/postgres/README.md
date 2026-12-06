@@ -9,7 +9,7 @@
 | --- | --- |
 | Module | `postgres` |
 | 版本 / revision | `18.4.0-r5` |
-| 状态 | `developing` |
+| 状态 | `release` |
 | 类别 | `database` |
 | 运行时 | `compose` |
 <!-- generated:module-facts:end -->
@@ -46,6 +46,25 @@ modules:
 超级用户密码是 Provider 凭据，不是本地管理员。Adminer 启用后使用数据库账号登录。
 
 本 Module 没有由 `anas admin local` 管理的本地账号。Provider 超级用户凭据以 `postgres.superuser` 接入统一生命周期，可用 `anas credential rotate postgres.superuser -w /srv/anas`，或随 `anas credential rotate --module postgres` / `--all` 执行。Resource 账号口令仍不在此轮换范围。
+
+### 经 OAuth2 Proxy 进入 Adminer 时的会话失效
+
+启用 Adminer 后，浏览器请求先经 Traefik ForwardAuth 交给 `oauth2_proxy`，通过后才到达 Adminer。
+三层会话各自失效，任何一层退出都不会清除另外两层。
+
+| 层 | 凭据 | 何时失效 | 主动退出 |
+| --- | --- | --- | --- |
+| IAM 会话 | IAM Provider（当前为 LLNG）的 SSO 会话 | 按 IAM Provider 自身的会话时长，或管理员删除会话 | 在 IAM 门户退出；不删除网关 Cookie 和 Adminer 会话 |
+| 网关 Cookie | `_oauth2_proxy`，作用域 `.<base_domain>`，所有经网关的服务共用 | 自登录起固定 168 小时（`--cookie-expire=168h`）。未配置 `--cookie-refresh`，期间不回 IAM 刷新，ID Token 到期也不会让 Cookie 提前失效 | `/oauth2/sign_out` 只清网关 Cookie。IAM 侧撤销后由网关的撤权通知拒绝旧 Cookie，范围与验收状态见 [oauth2_proxy README](../oauth2_proxy/README.md) |
+| Adminer 会话 | `adminer_sid`，PHP 浏览器会话 Cookie（无过期时间），会话数据存放在容器 `/tmp` | 关闭浏览器时 Cookie 消失。服务端数据按镜像的 PHP 默认值 `session.gc_maxlifetime=1440`：空闲超过 24 分钟后可被概率回收，具体时刻不确定；容器重建时全部清空 | 点击 Adminer 的“退出”。若登录时勾选“永久登录”，另写 30 天有效的 `adminer_permanent` Cookie，口令用容器内 `/tmp/adminer.key` 加密，容器重建后该 Cookie 无法再解密 |
+
+由此产生的行为：
+
+- 网关 Cookie 失效后，必须重新经 IAM 登录才能再到达 Adminer。这只挡住入口；若 Adminer 会话仍在，重新通过网关后会直接回到已登录的数据库界面。
+- 退出 Adminer 不影响网关和 IAM，在 IAM 退出也不清 Adminer 会话。共用电脑上离开时应先在 Adminer 退出，再退出 IAM 并访问 `/oauth2/sign_out`。
+- Adminer 用数据库账号登录，与 IAM 身份无关；停用 IAM 账号不会撤销已知的数据库口令。
+
+以上依据固定 Adminer 5.5.0 与 oauth2-proxy 7.15.3 的源码和镜像配置核对，未做真实浏览器的计时 E2E。
 
 ## 数据库支持
 

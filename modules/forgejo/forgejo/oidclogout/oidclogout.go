@@ -1,11 +1,12 @@
-// Package oidclogout is ANAS's OpenID Connect Back-Channel Logout receiver
-// logic for Forgejo, which has no receiver of its own.
+// Package oidclogout is ANAS's OpenID Connect logout logic for Forgejo, which
+// has neither a Back-Channel Logout receiver nor RP-Initiated Logout of its own.
 //
 // It is deliberately standard-library only: these exact files are unit-tested
 // in the ANAS repository and copied unchanged into the pinned Forgejo source
 // tree (as forgejo.org/modules/oidclogout) by the image build. The Forgejo-side
-// glue -- recording the IdP session at login, the HTTP route and the database
-// session deletion -- lives in patches/0001-oidc-backchannel-logout.patch.
+// glue -- recording the IdP session at login, the HTTP routes, the database
+// session deletion and the /user/logout redirect -- lives in
+// patches/0001-oidc-logout.patch.
 package oidclogout
 
 import (
@@ -14,8 +15,10 @@ import (
 	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -36,6 +39,11 @@ const (
 	SessionProvider = "anas_oidc_provider"
 	SessionSID      = "anas_oidc_sid"
 	SessionSubject  = "anas_oidc_sub"
+	// SessionIDToken keeps the sign-in ID Token as the id_token_hint of a
+	// later RP-Initiated Logout.
+	SessionIDToken = "anas_oidc_id_token"
+	// StateCookie binds one RP-Initiated Logout to the browser that started it.
+	StateCookie = "anas_oidc_logout_state"
 )
 
 const (
@@ -49,6 +57,10 @@ const (
 	// A token signed with an unknown kid may trigger a refetch, at most this often.
 	refetchInterval = 30 * time.Second
 	maxDocument     = 1 << 20
+	// MaxIDTokenBytes bounds the ID Token kept in the session as a logout hint.
+	MaxIDTokenBytes = 8192
+	// StateMaxAge is how long the browser has to come back from the IAM.
+	StateMaxAge = 5 * time.Minute
 )
 
 var (
@@ -273,11 +285,12 @@ type Provider struct {
 	Client                 *http.Client
 	Now                    func() time.Time
 
-	mu      sync.Mutex
-	issuer  string
-	keys    KeySet
-	fetched time.Time
-	replay  *ReplayCache
+	mu         sync.Mutex
+	issuer     string
+	endSession string
+	keys       KeySet
+	fetched    time.Time
+	replay     *ReplayCache
 }
 
 // NewProvider returns a Provider with a bounded HTTP client and replay cache.
@@ -346,11 +359,15 @@ func (p *Provider) material(ctx context.Context, now time.Time, unknownKey bool)
 		return p.issuer, p.keys, nil
 	}
 	var meta struct {
-		Issuer  string `json:"issuer"`
-		JWKSURI string `json:"jwks_uri"`
+		Issuer     string `json:"issuer"`
+		JWKSURI    string `json:"jwks_uri"`
+		EndSession string `json:"end_session_endpoint"`
 	}
 	if err := p.getJSON(ctx, p.DiscoveryURL, &meta); err != nil || !httpsURL(meta.Issuer) || !httpsURL(meta.JWKSURI) {
 		return p.stale(now)
+	}
+	if !httpsURL(meta.EndSession) {
+		meta.EndSession = "" // absent or unusable: logout stays local
 	}
 	body, err := p.get(ctx, meta.JWKSURI)
 	if err != nil {
@@ -360,8 +377,54 @@ func (p *Provider) material(ctx context.Context, now time.Time, unknownKey bool)
 	if err != nil {
 		return p.stale(now)
 	}
-	p.issuer, p.keys, p.fetched = meta.Issuer, keys, now
+	p.issuer, p.endSession, p.keys, p.fetched = meta.Issuer, meta.EndSession, keys, now
 	return p.issuer, p.keys, nil
+}
+
+// EndSession returns the provider's discovery end_session_endpoint, or "" when
+// it publishes none. An error means the metadata could not be loaded.
+func (p *Provider) EndSession(ctx context.Context) (string, error) {
+	if _, _, err := p.material(ctx, p.now(), false); err != nil {
+		return "", err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.endSession, nil
+}
+
+// LogoutURL builds the OpenID Connect RP-Initiated Logout request: the
+// endpoint's own query is kept and id_token_hint, client_id,
+// post_logout_redirect_uri and state are set.
+func LogoutURL(endpoint, clientID, idToken, postLogoutRedirect, state string) (string, error) {
+	target, err := url.Parse(endpoint)
+	if err != nil || !httpsURL(endpoint) || clientID == "" || !httpsURL(postLogoutRedirect) || !reference(state, 128) {
+		return "", ErrInvalid
+	}
+	query := target.Query()
+	if idToken != "" {
+		query.Set("id_token_hint", idToken)
+	}
+	query.Set("client_id", clientID)
+	query.Set("post_logout_redirect_uri", postLogoutRedirect)
+	query.Set("state", state)
+	target.RawQuery = query.Encode()
+	return target.String(), nil
+}
+
+// NewState returns a fresh unguessable logout state.
+func NewState() (string, error) {
+	random := make([]byte, 32)
+	if _, err := rand.Read(random); err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(random), nil
+}
+
+// StateMatches reports whether the state the IAM returned equals the one the
+// browser's cookie carries. Both must be present.
+func StateMatches(returned, cookie string) bool {
+	return reference(returned, 128) && reference(cookie, 128) &&
+		subtle.ConstantTimeCompare([]byte(returned), []byte(cookie)) == 1
 }
 
 // stale keeps serving the last good keys through a brief provider outage
@@ -455,7 +518,8 @@ func (c *ReplayCache) Release(id string) {
 
 // LoginSession returns the session values to store at OIDC sign-in, taken from
 // the ID Token the token endpoint just returned to Forgejo (goth has already
-// checked its iss, aud and exp). Nothing is returned without a sid or sub.
+// checked its iss, aud and exp). Nothing is returned without a sid or sub. The
+// raw token is kept, when small enough, as the later id_token_hint.
 func LoginSession(provider, idToken string) map[string]any {
 	parts := strings.Split(idToken, ".")
 	if provider == "" || len(parts) != 3 {
@@ -481,6 +545,9 @@ func LoginSession(provider, idToken string) map[string]any {
 	}
 	if len(values) == 1 {
 		return nil
+	}
+	if len(idToken) <= MaxIDTokenBytes {
+		values[SessionIDToken] = idToken
 	}
 	return values
 }

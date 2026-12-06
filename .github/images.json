@@ -14,20 +14,6 @@
     ]
   },
   {
-    "module": "authelia",
-    "image": "anas-authelia",
-    "context": "modules/authelia/authelia",
-    "dockerfile": "modules/authelia/authelia/Dockerfile",
-    "platforms": "linux/amd64,linux/arm64"
-  },
-  {
-    "module": "casdoor",
-    "image": "anas-casdoor",
-    "context": "modules/casdoor/casdoor",
-    "dockerfile": "modules/casdoor/casdoor/Dockerfile",
-    "platforms": "linux/amd64,linux/arm64"
-  },
-  {
     "module": "ddns_go",
     "image": "anas-ddns-go",
     "context": "modules/ddns_go/ddns-go",
@@ -46,14 +32,14 @@
     "image": "anas-forgejo",
     "context": "modules/forgejo/forgejo",
     "dockerfile": "modules/forgejo/forgejo/Dockerfile",
-    "platforms": "linux/amd64,linux/arm64"
+    "platforms": "linux/amd64"
   },
   {
     "module": "forgejo",
     "image": "anas-forgejo-actions-controller",
     "context": "modules/forgejo/actions-controller",
     "dockerfile": "modules/forgejo/actions-controller/Dockerfile",
-    "platforms": "linux/amd64,linux/arm64",
+    "platforms": "linux/amd64",
     "shared_paths": [
       "go.mod",
       "go.sum",
@@ -103,7 +89,7 @@
     "image": "anas-incus-provisioner",
     "context": "modules/incus/provisioner",
     "dockerfile": "modules/incus/provisioner/Dockerfile",
-    "platforms": "linux/amd64,linux/arm64",
+    "platforms": "linux/amd64",
     "shared_paths": [
       "go.mod",
       "go.sum",
@@ -133,7 +119,7 @@
     "image": "anas-llng",
     "context": "modules/llng/llng",
     "dockerfile": "modules/llng/llng/Dockerfile",
-    "platforms": "linux/amd64,linux/arm64"
+    "platforms": "linux/amd64"
   },
   {
     "module": "mail",
@@ -195,7 +181,7 @@
     "image": "anas-nextcloud",
     "context": "modules/nextcloud/nextcloud",
     "dockerfile": "modules/nextcloud/nextcloud/Dockerfile",
-    "platforms": "linux/amd64,linux/arm64"
+    "platforms": "linux/amd64"
   },
   {
     "module": "oauth2_proxy",
@@ -273,7 +259,7 @@
     "image": "anas-versitygw",
     "context": "modules/versitygw/versitygw",
     "dockerfile": "modules/versitygw/versitygw/Dockerfile",
-    "platforms": "linux/amd64,linux/arm64"
+    "platforms": "linux/amd64"
   },
   {
     "module": "vikunja",

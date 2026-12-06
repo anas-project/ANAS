@@ -38,7 +38,7 @@ const index = moduleIndex([
   module("forgejo", { requires: ["traefik", "postgres"], required_capabilities: ["iam"] }),
   module("postgres"),
   module("samba_dc", { provides: ["directory"] }),
-  module("casdoor", { provides: ["iam"] }),
+  module("iam_fixture", { provides: ["iam"] }),
   module("llng", { provides: ["iam"] }),
 ])
 
@@ -57,7 +57,7 @@ describe("Module selection", () => {
 
   it("names the providers of a capability no selected Module provides", () => {
     const selected = selectModule(new Set(), "forgejo", index)
-    expect(missingCapabilities(selected, index)).toEqual([{ capability: "iam", neededBy: ["forgejo"], providers: ["casdoor", "llng"] }])
+    expect(missingCapabilities(selected, index)).toEqual([{ capability: "iam", neededBy: ["forgejo"], providers: ["iam_fixture", "llng"] }])
     expect(missingCapabilities(new Set([...selected, "llng"]), index)).toEqual([])
   })
 
@@ -175,7 +175,7 @@ describe("splitIAMProviders", () => {
     expect(splitIAMProviders({ identity: { iam: { provider: "llng" } } })).toBeNull()
   })
   it("names the IAM of each protocol, falling back to provider", () => {
-    expect(splitIAMProviders({ identity: { iam: { oidc_provider: " LLNG ", saml_provider: "casdoor" } } })).toEqual({ oidc: "llng", saml: "casdoor", providers: ["casdoor", "llng"] })
+    expect(splitIAMProviders({ identity: { iam: { oidc_provider: " LLNG ", saml_provider: "saml_idp" } } })).toEqual({ oidc: "llng", saml: "saml_idp", providers: ["llng", "saml_idp"] })
     expect(splitIAMProviders({ identity: { iam: { provider: "llng", oidc_provider: "llng" } } })).toEqual({ oidc: "llng", saml: "llng", providers: ["llng"] })
   })
 })

@@ -41,7 +41,6 @@
     "e2e:llng-password-oidc": "playwright test --config test-env/playwright/llng-password-oidc.config.mjs",
     "e2e:vikunja-llng-browser": "playwright test --config test-env/playwright/vikunja-llng-browser.config.mjs",
     "e2e:vikunja-load-browser": "playwright test --config test-env/playwright/vikunja-load-browser.config.mjs",
-    "e2e:immich-browser": "playwright test --config test-env/playwright/immich-browser.config.mjs",
     "e2e:llng-passkey": "playwright test --config test-env/playwright/llng-passkey.config.mjs",
     "e2e:llng-passkey-lifecycle": "playwright test --config=test-env/playwright/llng-passkey-lifecycle.config.mjs",
     "e2e:llng-portal": "playwright test --config test-env/playwright/llng-portal.config.mjs",

@@ -44,7 +44,7 @@ func TestAuthenticatedGatewayCannotStartWithoutMandatoryEnforcement(t *testing.T
 	}
 	g := gateway.New(gateway.Config{Policy: policy, Instances: []gateway.Instance{{Anchor: anchorA, ID: bindings[0].Instance, Socket: "/nonexistent/socket", Token: strings.Repeat("f", 64)}}}, lifecycle, nil, nil)
 	// Install the real gateway behind the real OIDC/browser middleware. This
-	// still uses a local test Provider, not Casdoor/LLNG/Docker acceptance.
+	// still uses a local test Provider, not LLNG/Docker acceptance.
 	f.server.Close()
 	f.options.Next = g
 	f.server, err = auth.New(t.Context(), f.options)

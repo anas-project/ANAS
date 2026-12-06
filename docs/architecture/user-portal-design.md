@@ -6,6 +6,8 @@ updated: 2026-10-20
 
 # 独立用户门户设计
 
+> 2026-12-06 用户决定删除 Casdoor 与 Authelia Module，LLNG 是唯一 IAM Provider。下文涉及 Casdoor 的原生行为、实验与验收仅为历史设计依据，不适用于 LLNG。
+
 **状态：首版及已确认的界面、账号管理和当前浏览器联动退出已实现并在finance复验通过；逐项结果、制品与历史失败保留在配套计划。** 2026-10-11 用户确认“应用入口 +
 个人账号 + 委派用户管理”的首版建议及已说明的高复杂度方向。本文细化接线和失败边界；
 平台管理使用 ANAS 注册管理员角色；另保留配置显式限定范围的委派路径。
@@ -26,7 +28,7 @@ updated: 2026-10-20
 
 ## 1. 当前范围与页面
 
-Casdoor 负责日常登录，Samba AD 是用户、组、密码和账号状态的事实来源；
+IAM Provider（当前为 LLNG）负责日常登录，Samba AD 是用户、组、密码和账号状态的事实来源；
 应用文案与图标来自现有只读目录。门户不建立另一套用户/组数据库。
 
 | 页面 | 当前能力 |
@@ -54,7 +56,7 @@ Casdoor 负责日常登录，Samba AD 是用户、组、密码和账号状态的
 
 ### 2.1 平台管理员
 
-`administration_enabled` 启用当前 ANAS 注册 Admins 组的 anchor/GUID 角色；Casdoor 原生管理员或同名组不替代该身份。
+`administration_enabled` 启用当前 ANAS 注册 Admins 组的 anchor/GUID 角色；IAM 原生管理员或同名组不替代该身份。
 角色管理Provider人员OU及子OU的账号，不包含服务、计算机和信任主体。默认分组按 Provider 显式注册表及 GUID 识别并按用途分类；未注册/系统组只在页面底部默认折叠的高级视图展示风险。
 管理员不能重置本人密码、移除自身管理路径或最后一个可用管理员；姓名修改仍限定三个字段及版本。
 
@@ -116,7 +118,7 @@ OIDC 注册、Secret 注入及 deployment 文件共享。Module 名称为 `user_
 ```mermaid
 flowchart LR
     Browser[浏览器] --> Portal[独立门户 页面和API]
-    Portal --> IAM[Casdoor OIDC和受限授权读取]
+    Portal --> IAM[LLNG OIDC和本人账户读取]
     Portal --> Bundle[只读应用目录和图标]
     Portal --> Directory[Samba AD LDAPS查询和受限写入]
     Directory --> Events[现有目录事件链路]
@@ -169,7 +171,7 @@ BuildView 只排版已授权条目，不能代替认证/授权。
 原生本人读取路径与拒绝反例已通过能力实验；当前不新增受限接口或源码补丁。
 User 类型 key 配合原生 API permission 的组织内单策略读取已验证为备用路径，首版不交付此额外凭据。
 接口认证、调用范围和原生目录/图标旁路仍须完成产品反例。
-Casdoor 是首要实现；LLNG 的已有目录适配及最终适用判据不被取消，另记验收。
+LLNG 是当前唯一实现（Casdoor 已于 2026-12-06 删除）；其目录适配及最终适用判据另记验收。
 
 退出从门户受 CSRF/Origin 保护的 POST 发起，先使本地会话失效并丢弃后端 token。
 固定退出结果页由浏览器向服务器校验过的 discovery `end_session_endpoint` 发起

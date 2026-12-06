@@ -9,7 +9,7 @@
 | --- | --- |
 | Module | `versitygw` |
 | 版本 / revision | `1.7.0-r4` |
-| 状态 | `developing` |
+| 状态 | `release` |
 | 类别 | `storage` |
 | 运行时 | `compose` |
 <!-- generated:module-facts:end -->

@@ -7,7 +7,7 @@ import (
 
 func TestExternalCatalogConfigurationIsStrict(t *testing.T) {
 	source := `modules:
-  casdoor: {}
+  llng: {}
 application_catalog:
   entries:
     - name: external
@@ -38,7 +38,7 @@ application_catalog:
 		strings.Replace(source, "{en: External}", "{en: ''}", 1),
 		strings.Replace(source, "url: https://external.example/", "url: javascript:alert(1)", 1),
 		strings.Replace(source, "name: external", "name: external\n      client_secret: exposed", 1),
-		"modules: {casdoor: {}}\napplication_catalog:\n  overrides:\n    external:\n      url: https://override.example/\n",
+		"modules: {llng: {}}\napplication_catalog:\n  overrides:\n    external:\n      url: https://override.example/\n",
 	} {
 		if _, err := Parse([]byte(bad)); err == nil {
 			t.Fatal("invalid catalog accepted")

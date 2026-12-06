@@ -572,7 +572,7 @@ go test ./modules/gopeed/auth -count=1 -run '^TestGatewayCapacityFailureIsSpecif
 前置条件：
 
 - 外层owner验证缓存输入摘要、新VM身份、内核marker及独立Docker data-root，测试前后记录ln十项只读宿主基线；不操作原有容器
-- LLNG人员为公开Demo账户和明确anchor映射，不是实际AD或完整ANAS LLNG镜像，也不代表Casdoor组合支持
+- LLNG人员为公开Demo账户和明确anchor映射，不是实际AD或完整ANAS LLNG镜像
 - UI字节来自固定官方发布包，逐文件校验后嵌入同一源码commit的引擎；不是重新运行Flutter完整构建流水线
 - 浏览器只接受指定客户机origin/issuer与该轮证书SPKI；没有任意URL/生产凭据输入，不跟随外部资源
 
@@ -1503,7 +1503,7 @@ go test ./internal/runner -race -count=1 -run '^TestSelectiveComparison'
 
 - 级别：`e2e`
 - 覆盖需求：`GPD-R-004`、`GPD-R-006`、`GPD-R-007`、`GPD-R-008`、`GPD-R-010`、`GPD-R-011`、`GPD-R-013`、`GPD-R-021`、`GPD-R-048`、`GPD-R-049`、`GPD-R-054`
-- 需求复核摘要：`sha256:af393b1d67b46f9cf663ffdc1dcb809d79ddff10fe4e6cbabad4601c2b9d16f4`
+- 需求复核摘要：`sha256:671a8b82047aba9b058faa2ffe5d07514404af0061a79db3d4c4b7f489cdfeba`
 - 实现复核摘要：`sha256:419e291a229d382f32654f6a192cf48646600afbc5c01dc58437f100693bc5c6`
 - Fixture：nans新标记KVM客户机、正式Gopeed Module/Hook两代Core发布、独立真实LLNG2.23.4和AD；TLS传输及依赖声明仍为固定fixture，不等于完整Traefik或IAM发行安装
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`、`browser`
@@ -1679,7 +1679,7 @@ python3 test-env/fixtures/file-access-install/release_identity_fixture_test.py
 
 - 级别：`e2e`
 - 覆盖需求：`GPD-R-004`、`GPD-R-006`、`GPD-R-007`、`GPD-R-008`、`GPD-R-010`、`GPD-R-011`、`GPD-R-013`、`GPD-R-021`、`GPD-R-048`、`GPD-R-049`、`GPD-R-053`、`GPD-R-054`
-- 需求复核摘要：`sha256:9cddf6876948800ad231dac33177aa3396ade5dde920485d3e91e08a2a55536d`
+- 需求复核摘要：`sha256:6e1b07f98cc160aef78eb9b48c1d2dbdf72943c219937810d0246cbb95523a3a`
 - 实现复核摘要：`sha256:a388fbccbd8b017a5cd3007425c05d6ce0611e9e0a8fb05d3e30e9954e0a6471`
 - Fixture：新标记nans客户机和准确原发行镜像，真实Core发布四个Module、原数据库Provider与原生IAM；测试AD/证书bootstrap和Core loopback适配明确保留，非全套发行安装
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`network`、`browser`

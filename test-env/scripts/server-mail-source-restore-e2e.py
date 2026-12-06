@@ -117,7 +117,7 @@ class Run:
         self.inputs = canonical('/opt/anas-mail-formal-'+suffix)
         self.workspace = canonical(self.cfg['workspace'])
         provider = self.cfg['provider']
-        require(provider in ['casdoor', 'llng'], 'formal provider differs')
+        require(provider == 'llng', 'formal provider differs')
         source = self.scope/'formal-r1'/provider/'workspace'
         target = self.scope/'formal-r1'/'restore-r100'/'workspace'
         want_workspace = target if args.phase.startswith('restored-') else source
@@ -523,7 +523,7 @@ class Run:
         cold = private(self.a.cold_state)
         target = self.scope/'formal-r1'/'restore-r100'/'workspace'
         backups = self.scope/'formal-r1'/'r100-cold-backups'
-        target_prefix = ('mfrc' if self.cfg['provider'] == 'casdoor' else 'mfrl')+self.a.expected_vm_id[-12:-6]+'_'
+        target_prefix = 'mfrl'+self.a.expected_vm_id[-12:-6]+'_'
         require(cold.get('schema') == 'anas.mail-source-cold-state/v1'
                 and cold.get('vm_id') == self.a.expected_vm_id
                 and cold.get('source_workspace') == self.state['source_workspace']

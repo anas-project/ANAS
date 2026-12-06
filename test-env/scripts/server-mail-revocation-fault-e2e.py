@@ -3,7 +3,7 @@ import hashlib,json,re,subprocess,time,sys,signal
 # TEST_CASES: MAILMOD-T-004
 assert len(sys.argv)==4
 fixture_run,run_id,provider=sys.argv[1:]
-assert all(re.fullmatch('[0-9]{1,6}',v) for v in [fixture_run,run_id]) and provider in ['casdoor','llng']
+assert all(re.fullmatch('[0-9]{1,6}',v) for v in [fixture_run,run_id]) and provider == 'llng'
 root=Path('/home/whl/anas-mail-runtime-20261026');scope=root/'formal-runtime-26';prefix='anas_mail_formal26_'+provider+'_';wrapper=root/'docker-test'
 evidence=scope/('evidence-'+provider+'-r034-'+run_id);assert not evidence.exists();evidence.mkdir(mode=0o700)
 abort=scope/('r034-'+run_id+'-abort');assert not abort.exists()

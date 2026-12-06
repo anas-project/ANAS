@@ -71,7 +71,7 @@ OIDC 测试使用本机临时 TLS 端口和合成 RSA 令牌，不访问真实 I
 
 真实双用户测试入口为 `bash test-env/scripts/bookkeeping-iam-test.sh`，要求 `BOOKKEEPING_LIVE_CONFIG` 指向 0600 JSON 文件，包含 `database_url`、候选 `binary` 绝对路径、TLS `cert`／`key`、`client_secret` 和两个 `users`（`Email`／`Password`／`ID`）。专用数据库名须以 `bookkeeping_test_` 开头并位于回环；独立命名空间内配置两个测试域名、Dex 5556 和候选 HTTP 18080／TLS 19443。该用例会启动实际候选程序，验证错误密码、跨用户读取／写入拒绝及退出后的旧 Cookie。测试账号与配置不得指向生产身份或数据库。
 
-2026-11-01 的 M2 远端回归为 20 项顶层测试通过、0 失败、0 跳过；这是独立 Dex／PostgreSQL 的协议及 API 结果，不代表浏览器、ANAS 安装或 Casdoor／LLNG 组合已验收。
+2026-11-01 的 M2 远端回归为 20 项顶层测试通过、0 失败、0 跳过；这是独立 Dex／PostgreSQL 的协议及 API 结果，不代表浏览器、ANAS 安装或 LLNG 组合已验收。
 
 邮件原件接入与持久恢复已有实现候选，完整备份恢复、升级和真实部署验证尚未完成。请勿用于真实个人账务。需求／计划中的已确认功能仍全部保留，具体进度见[实施计划](dev-docs/plans/bookkeeping.md)，实现边界见[技术说明](docs/technical.md)和[基础设计](docs/architecture/bookkeeping.md)。
 

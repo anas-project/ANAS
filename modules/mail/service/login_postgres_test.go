@@ -71,7 +71,7 @@ func loginTestDatabase(t *testing.T) *sql.DB {
 }
 
 // Real PostgreSQL + real TLS/OIDC protocol + actual HTTP handlers, with a
-// simulated issuer and directory. This is not Casdoor/LLNG or AD acceptance.
+// simulated issuer and directory. This is not LLNG or AD acceptance.
 func TestPostgreSQLLoginHTTPProtocol(t *testing.T) {
 	db := loginTestDatabase(t)
 	data := store.Store{DB: db}

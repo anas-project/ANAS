@@ -21,7 +21,6 @@ BUILDS = {
     'anas-samba-dc-anchor': ('modules/samba_dc/anchor_worker', 'modules/samba_dc/anchor_worker/Dockerfile', False),
     'anas-postgres': ('modules/postgres/postgres', 'modules/postgres/postgres/Dockerfile', False),
     'anas-traefik': ('modules/traefik/traefik', 'modules/traefik/traefik/Dockerfile', False),
-    'anas-casdoor': ('modules/casdoor/casdoor', 'modules/casdoor/casdoor/Dockerfile', False),
     'anas-llng': ('modules/llng/llng', 'modules/llng/llng/Dockerfile', False),
     'anas-bookkeeping': ('modules/bookkeeping', 'modules/bookkeeping/service/Dockerfile', True),
     'anas-mail': ('modules/mail', 'modules/mail/service/Dockerfile', True),
@@ -38,7 +37,7 @@ BUILD_ARGS = {'CHINESE_BUILD_SPEEDUP': 'true', 'APT_MIRROR_URL': 'https://mirror
               'APK_MIRROR_URL': 'https://mirrors.tuna.tsinghua.edu.cn', 'NPM_REGISTRY_URL': 'https://registry.npmmirror.com',
               'GOPROXY_URL': GOPROXY, 'GO_MODULE_PROXY': GOPROXY,
               'BUILD_GITHUB_DOWNLOAD_PROXY_PREFIX': 'https://files.m.daocloud.io/'}
-COMPOSE_MODULES = ('lego', 'samba_dc', 'postgres', 'traefik', 'casdoor', 'llng', 'bookkeeping', 'mail', 'user_portal')
+COMPOSE_MODULES = ('lego', 'samba_dc', 'postgres', 'traefik', 'llng', 'bookkeeping', 'mail', 'user_portal')
 
 
 def compose_tags(src):
@@ -50,7 +49,7 @@ def compose_tags(src):
     return tags
 
 
-PROVIDER_IMAGES = {'casdoor': 'anas-casdoor', 'llng': 'anas-llng'}
+PROVIDER_IMAGES = {'llng': 'anas-llng'}
 
 
 def build_all(commit_dir, log, provider):

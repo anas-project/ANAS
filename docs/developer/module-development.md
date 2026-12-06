@@ -210,7 +210,7 @@ Module 设计必须遵守以下边界。规范来源是[使用 OIDC/SAML 的 Mod
 ### Provider-neutral 注册
 
 Module 只读取自己的 `ANAS_IAM_BINDING__<APP>__*`，并在 `calculate` Hook 发布自己的
-`ANAS_IAM_CLIENT__<APP>__*`。不得按 Provider 名称分支，也不得生成 LLNG、Casdoor 或其他实现的私有字段。
+`ANAS_IAM_CLIENT__<APP>__*`。不得按 Provider 名称分支，也不得生成 LLNG 或其他实现的私有字段。
 
 OIDC Module 支持 IAM 主动登出时发布：
 
@@ -236,14 +236,13 @@ apply 必须清除另一协议或旧域名的残留字段。
 `<claim>:anasRole:1`。`anasRole` 是 ANAS 的逻辑属性来源，不是 LDAP 属性或 OIDC 标准 claim；
 Provider 根据受信 `SAMBA_DC_ADMIN_GROUP_NAME` 组成员资格计算 `admin` / `user`，不得读取用户可编辑
 profile/Properties。Consumer 自行选择 claim 名和应用的 `roleClaim`；不需要两级角色的 Module 不声明。
-此映射不改变 `sub`，也不替代目录变更后旧会话和独立凭据的撤销。当前 Casdoor 的固定
-实现负责受信组计算；支持情况必须有对应版本验证，不能将一方通过结果推广到另一方。
+此映射不改变 `sub`，也不替代目录变更后旧会话和独立凭据的撤销。当前 LLNG 的固定
+实现按 RP 宏负责受信组计算；支持情况必须有对应版本验证，不能将一方通过结果推广到另一方。
 
 Consumer 需要把准入组之外的目录组用于应用内权限映射时，可发布
 `ANAS_IAM_CLIENT__<APP>__CLAIM_GROUPS`，值为组名的 JSON 数组。Provider 必须从真实目录成员资格
 生成这些组的 claim 投射，不能把组名追加到 `ALLOW_GROUPS`，也不能据此创建目录组或信任用户自报属性。
-Forgejo 用它请求 team 映射组及管理员组。Casdoor 将其纳入既有受信组/role 投射和变更核对；
-当前 Casdoor 对象 ID 与 watcher 名单不支持含逗号、斜线或控制字符的组名，必须明确拒绝。LLNG
+Forgejo 用它请求 team 映射组及管理员组。LLNG
 原本返回实际目录组集合，无须另造一份成员副本。
 
 退出与撤权的完整格式和双方义务以 [IAM 退出与撤权契约](../architecture/iam-logout-revocation.md) 为准。
@@ -252,9 +251,9 @@ Forgejo 用它请求 team 映射组及管理员组。Casdoor 将其纳入既有�
 `ANAS_IAM_BINDING__<APP>__OIDC_CAEP_EVENTS` 支持集合；Runner 校验交集、backchannel URI 和
 subject-wide (`OIDC_LOGOUT_SESSION_REQUIRED=false`) 语义，未知值、错协议或未支持 Provider 拒绝。
 通知以 `sub` 标识主体，因此请求 CAEP 的 Consumer 必须在 `ATTRIBUTES` 中声明
-`sub:<SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE>:1`；Casdoor 缺少该声明时拒绝渲染。这是 ANAS 注册约定，不是
+`sub:<SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE>:1`；LLNG 缺少该声明时拒绝渲染。这是 ANAS 注册约定，不是
 CAEP 规范条款。
-当前固定 Casdoor/Immich 实现采用 [CAEP session-revoked](https://openid.net/specs/openid-caep-1_0.html)
+当前固定 LLNG/Immich 实现采用 [CAEP session-revoked](https://openid.net/specs/openid-caep-1_0.html)
 事件成员及原有签名 backchannel 投递，普通 logout 不携带该成员；没有声明完整 SSF/CAEP 部署。
 应用应按原事件时间和已验证身份定位旧凭据，持久重试不得扩大到恢复准入后的新凭据。
 
@@ -371,8 +370,8 @@ management:
    显式敏感、apply 真实更新、rotate 成功、验证失败回滚、直登入口；声明为稳定支持前必须
    在真实容器上验证旧密码失效和新密码成功。
 
-当前状态必须显式记录：Casdoor 声明固定 `admin_casdoor` 的 `break_glass`，Traefik 声明模板
-用户名的 `primary`，两者都有真实 apply/rotate handler；MeshCentral 当前强制 OIDC-only，
+当前状态必须显式记录：Traefik 声明模板
+用户名的 `primary`，有真实 apply/rotate handler；MeshCentral 当前强制 OIDC-only，
 并在中心认证器拒绝本地和 LDAP 密码认证，因此没有同 domain 的 `break_glass` 绕过入口。
 LAM 主登录使用目录账号并限制为已启用的 Samba `Admins` 组成员；每位用户使用自己的
 `sAMAccountName` 和目录密码。其 Module 私有密码只保护无用户名的配置/profile 编辑器。
@@ -553,7 +552,7 @@ README 和技术说明写明实际认证方式及原因，不得用 `access.mode
 
 ### 新 Module 必须提供应用图标
 
-凡有人员网页入口或注册IAM登录应用的Module，都必须在 `assets/` 保存专属至少512×512的PNG，并在 `applications[].icons.source` 声明，不能使用通用占位图。优先使用官方高清PNG或矢量；缺失时按原标志重绘。保留原件、出处、摘要及 `icon-source.json`，重绘须注明生成方式。Runner从原图生成16/32/48/64/128/256/512七档圆角PNG，原件保持不变；Casdoor使用512px，避免放大低分辨率图片。
+凡有人员网页入口或注册IAM登录应用的Module，都必须在 `assets/` 保存专属至少512×512的PNG，并在 `applications[].icons.source` 声明，不能使用通用占位图。优先使用官方高清PNG或矢量；缺失时按原标志重绘。保留原件、出处、摘要及 `icon-source.json`，重绘须注明生成方式。Runner从原图生成16/32/48/64/128/256/512七档圆角PNG，原件保持不变；IAM 登录门户使用512px，避免放大低分辨率图片。
 
 不需要目录卡片的IAM客户端仍须提供隐藏品牌声明（如 `user_portal` 的 `hidden: true`、`access.mode: iam`、`visibility.mode: authenticated`）。该声明只补齐原生登录logo，不生成可见自链；无准入组的IAM品牌不得通过override取消隐藏。有准入组的应用仍用既有access过滤。没有任何人员入口的纯后端Module才使用 `applications_not_published` 写明原因。
 新增入口时同时更新两套内置主题和来源记录，运行 `node scripts/application-themes.mjs --render` / `--check`，并验证原生IAM应用列表、登录及再次验证logo。主题来源与导入边界见[主题指南](/guide/application-themes)。

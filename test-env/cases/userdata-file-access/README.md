@@ -1954,13 +1954,13 @@ go test ./internal/runner -count=1 -run '^TestHomeQuotaInstalledFullChain$' -v
 go test ./internal/runner -count=1 -run '^TestHomeQuotaInstalledFullChain$' -v
 ```
 
-## `FILEACCESS-T-036` 一次性VM内真实安装的Core、hostd、Casdoor登录与门户界面的用量上限和开关
+## `FILEACCESS-T-036` 一次性VM内真实安装的Core、hostd、LLNG登录与门户界面的用量上限和开关
 
 - 级别：`e2e`
 - 覆盖需求：`FILEACCESS-R-032`、`FILEACCESS-R-033`、`FILEACCESS-R-034`、`FILEACCESS-R-038`
 - 需求复核摘要：`sha256:d8d637adec0d43e4e9b400b1a48a0789aebc14dfa7fc25df98883dcab074be90`
-- 实现复核摘要：`sha256:447315ab9fd6db43167f6bda8c90bf6365b68a742d1cb7ecd1bae53c5e991c6f`
-- Fixture：测试主机上的一次性Debian 13 QEMU虚拟机（用户态NAT只出站，仅回环SSH，无共享目录），第二块磁盘为Btrfs工作区；VM内用当前源码的发布包经install.sh安装anasd与hostd，部署traefik、lego内部CA、samba_dc、samba_fs、postgres、Casdoor与门户，Debian Chromium加playwright-core
+- 实现复核摘要：`sha256:000640413eb0fafa808fdc49d783d53534ceb82099d081382fbc83f550145c1b`
+- Fixture：测试主机上的一次性Debian 13 QEMU虚拟机（用户态NAT只出站，仅回环SSH，无共享目录），第二块磁盘为Btrfs工作区；VM内用当前源码的发布包经install.sh安装anasd与hostd，部署traefik、lego内部CA、samba_dc、samba_fs、postgres、LLNG与门户，Debian Chromium加playwright-core
 - 目标能力：`linux`、`docker`、`filesystem`、`process`、`network`、`browser`
 - Oracle 来源：`ui`、`api`、`filesystem`、`runtime`、`network`、`return-value`、`error-contract`
 - 有效性证明：`counterexample`
@@ -1977,7 +1977,7 @@ go test ./internal/runner -count=1 -run '^TestHomeQuotaInstalledFullChain$' -v
 
 执行步骤：
 
-- 管理员与alice经Casdoor真实登录门户，alice经SMB首登建Home
+- 管理员与alice经LLNG真实登录门户，alice经SMB首登建Home
 - 管理员在用户详情页看到“不可用”和开启说明、没有上限表单；直接提交上限被拒绝
 - 在“用户”页开启用量限制，核对宿主配额已开启
 - 给alice设0.2 GB上限，核对内核qgroup上限；经SMB写160 MiB成功，页面用量等于内核统计

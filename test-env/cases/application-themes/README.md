@@ -14,7 +14,7 @@
 | `APPTHEME-T-001` | unit | `APPTHEME-R-002`、`APPTHEME-R-003`、`APPTHEME-R-005`、`APPTHEME-R-015` | internal/apptheme/theme_test.go |
 | `APPTHEME-T-002` | contract | `APPTHEME-R-001`、`APPTHEME-R-002`、`APPTHEME-R-003` | scripts/application-themes.mjs |
 | `APPTHEME-T-003` | unit | `APPTHEME-R-004`、`APPTHEME-R-006`、`APPTHEME-R-007`、`APPTHEME-R-008`、`APPTHEME-R-009`、`APPTHEME-R-010`、`APPTHEME-R-013` | modules/user_portal/portal/themes_test.go |
-| `APPTHEME-T-004` | contract | `APPTHEME-R-009`、`APPTHEME-R-011`、`APPTHEME-R-012`、`APPTHEME-R-015` | internal/appcatalog/themes_test.go<br>modules/casdoor/hook/themes_test.go<br>internal/appcatalog/catalog_test.go<br>internal/runner/application_catalog_test.go |
+| `APPTHEME-T-004` | contract | `APPTHEME-R-009`、`APPTHEME-R-011`、`APPTHEME-R-012`、`APPTHEME-R-015` | internal/appcatalog/themes_test.go<br>internal/appcatalog/catalog_test.go<br>internal/runner/application_catalog_test.go |
 | `APPTHEME-T-005` | unit | `APPTHEME-R-003`、`APPTHEME-R-008`、`APPTHEME-R-009`、`APPTHEME-R-013`、`APPTHEME-R-014` | test-env/playwright/application-themes.test.mjs |
 | `APPTHEME-T-006` | e2e | `APPTHEME-R-003`、`APPTHEME-R-004`、`APPTHEME-R-007`、`APPTHEME-R-008`、`APPTHEME-R-010`、`APPTHEME-R-011`、`APPTHEME-R-013`、`APPTHEME-R-014` | test-env/playwright/application-themes-finance.mjs<br>test-env/scripts/application-themes-directory-fixture.py |
 | `APPTHEME-T-007` | unit | `APPTHEME-R-016` | modules/user_portal/portal/oidc_theme_test.go<br>test-env/playwright/user-portal-experience.test.mjs |
@@ -24,8 +24,8 @@
 
 - 级别：`unit`
 - 覆盖需求：`APPTHEME-R-002`、`APPTHEME-R-003`、`APPTHEME-R-005`、`APPTHEME-R-015`
-- 需求复核摘要：`sha256:0d7e94b9b64d787ba0d3d0aa8fffcb19aef26376823f51b64e4a5386c496bf43`
-- 实现复核摘要：`sha256:b036fb950821547c9b1ba68330db12bf9cf7e89d7b33432a9635f13750212137`
+- 需求复核摘要：`sha256:0ba8af3b3f1093cc9d57fe28501049ceb75a7ab0cba22c95a56832b8c9c27b1f`
+- 实现复核摘要：`sha256:a71faf26c271c6276138caa43a781ab9a505f4a8b044b3ab23a11e242c9f4277`
 - Fixture：生产代码、内置主题及隔离临时目录/模拟API；不修改线上数据
 - 目标能力：`go`
 - Oracle 来源：`return-value`、`filesystem`
@@ -158,17 +158,17 @@ go test ./modules/user_portal/portal -run Theme
 go test ./modules/user_portal/portal -run Theme
 ```
 
-## `APPTHEME-T-004` 原生计划摘要、冻结图片及Casdoor投射
+## `APPTHEME-T-004` 原生计划摘要与冻结图片
 
 - 级别：`contract`
 - 覆盖需求：`APPTHEME-R-009`、`APPTHEME-R-011`、`APPTHEME-R-012`、`APPTHEME-R-015`
-- 需求复核摘要：`sha256:ebef4ad37ef89f42a7a85be5b88f06e69e051e03471b4225c3f5e87289a5a855`
-- 实现复核摘要：`sha256:398f12497df84cb0367a789f6bd29c53f26a96da1ff6f50a4f2817ba1d0f39c9`
+- 需求复核摘要：`sha256:0967a2dfcbd21073828960c44427c0429f55ae734e629bbb9cc218078eef54dd`
+- 实现复核摘要：`sha256:9f667bba34519ccde2e84cf08294f0e95f344b32affccc6cc4922a69ea683736`
 - Fixture：生产代码、内置主题及隔离临时目录/模拟API；不修改线上数据
 - 目标能力：`go`
 - Oracle 来源：`return-value`、`filesystem`
 - 有效性证明：`counterexample`
-- 有效性证据：删去摘要绑定或logo同源投射会使断言失败
+- 有效性证据：删去摘要绑定会使断言失败
 - 超时：`5m`
 - 敏感数据：仅内存测试身份；无真实目录凭据
 
@@ -182,7 +182,7 @@ go test ./modules/user_portal/portal -run Theme
 
 可观察断言：
 
-- 内容变化改变摘要；冻结制品不依赖原包；保留原图和缺图，Casdoor原生logo精确指向同一512px圆角图片；拒绝保留ID与符号链接
+- 内容变化改变摘要；冻结制品不依赖原包；保留原图和缺图；拒绝保留ID与符号链接
 - 隐藏IAM品牌不能通过override暴露，仍需由本Module注册对应客户端
 
 反例与故障路径：
@@ -196,14 +196,14 @@ go test ./modules/user_portal/portal -run Theme
 执行入口：
 
 ```bash
-go test ./internal/appcatalog ./modules/casdoor/hook
+go test ./internal/appcatalog
 go test ./internal/runner -run TestCatalogHiddenIAMBrand
 ```
 
 有效性验证入口：
 
 ```bash
-go test ./internal/appcatalog ./modules/casdoor/hook
+go test ./internal/appcatalog
 go test ./internal/runner -run TestCatalogHiddenIAMBrand
 ```
 
@@ -253,17 +253,17 @@ node test-env/playwright/application-themes.test.mjs
 node test-env/playwright/application-themes.test.mjs
 ```
 
-## `APPTHEME-T-006` finance原生OIDC、持久化与Casdoor同源图片
+## `APPTHEME-T-006` finance原生OIDC、持久化与全站图片
 
 - 级别：`e2e`
 - 覆盖需求：`APPTHEME-R-003`、`APPTHEME-R-004`、`APPTHEME-R-007`、`APPTHEME-R-008`、`APPTHEME-R-010`、`APPTHEME-R-011`、`APPTHEME-R-013`、`APPTHEME-R-014`
-- 需求复核摘要：`sha256:5560b5b038c80d97e34e1cafb3544f8e191bb0d150bf182de64bb65d398c08b9`
-- 实现复核摘要：`sha256:e0f1823066f471ff7d0b7894e73145544096cd4e3309c632b98e53fa60273c2f`
+- 需求复核摘要：`sha256:23c375cc1e2c8014e5cb5ee5211bcd69e4abe4cbcfdf2cc7682978b952bca6fc`
+- 实现复核摘要：`sha256:7e7b17dd5d0e1b7dd3365129054ebffe35e2c72d1aecb7d2b75959ee1301b169`
 - Fixture：finance专属pua账号，同主机私有凭据和独立浏览器上下文；两阶段跨门户重启验收
 - 目标能力：`ssh`、`node`、`browser`、`docker`、`native-oidc`、`samba-ad`
 - Oracle 来源：`ui`、`filesystem`、`return-value`
 - 有效性证明：`counterexample`
-- 有效性证据：移除权限检查、持久存储或共享logo后命名断言失败
+- 有效性证据：移除权限检查、持久存储或全站默认图标后命名断言失败
 - 超时：`15m`
 - 敏感数据：临时密码仅留finance的0700/0600私有目录；不转移到工作站或其他服务器
 
@@ -280,7 +280,7 @@ node test-env/playwright/application-themes.test.mjs
 
 可观察断言：
 
-- 原生OIDC临时管理员导入；匿名和普通用户拒绝；重启和新浏览器读取个人选择；当前权限控制图片；Casdoor与门户全站图标字节相同且个人覆盖不改变Casdoor
+- 原生OIDC临时管理员导入；匿名和普通用户拒绝；重启和新浏览器读取个人选择；当前权限控制图片；个人覆盖不改变全站默认图标
 
 反例与故障路径：
 
@@ -354,7 +354,7 @@ node test-env/playwright/user-portal-experience.test.mjs
 
 - 级别：`e2e`
 - 覆盖需求：`APPTHEME-R-011`、`APPTHEME-R-015`、`APPTHEME-R-016`
-- 需求复核摘要：`sha256:1c8c47504741dd48273ab9301c71556788176e608f774e5c0ed1cf82162c65a0`
+- 需求复核摘要：`sha256:f4a9757ad27b73430502998fa1d5f622225eb8bf355e29f4512d8ba93dc5dc67`
 - 实现复核摘要：`sha256:b7b9c2465d1a408d1b4902d6e12d88fd02bc0b70687b5f7d3e89fbb3036f9356`
 - Fixture：finance原生OIDC与一次性浏览器，仅本机临时账号
 - 目标能力：`ssh`、`node`、`browser`、`docker`、`native-oidc`、`samba-ad`

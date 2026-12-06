@@ -160,9 +160,9 @@ python3 test-env/scripts/directory-primary-mail-native.py
 - 级别：`e2e`
 - 覆盖需求：`MAIL-R-003`、`MAIL-R-005`、`MAIL-R-006`
 - 需求复核摘要：`sha256:5faf909d01a66e43edcec804eb6d6d4e56cb61d2c9e81bb56723544896eb6095`
-- 实现复核摘要：`sha256:0de66dfd4f7062458b169967ab9bf65fe7a814b35535b5a52a78d86e7b7b47ad`
+- 实现复核摘要：`sha256:472790bf7ea8d5c261b1b227c5fd084c96b4add848641f85c293a2c1728086ea`
 - Fixture：原生用例仅使用用户已授权 finance 测试栈的临时 OU/账号；凭据保留在同机私有文件
-- 目标能力：`playwright-chromium`、`casdoor`、`samba`、`private-input`
+- 目标能力：`playwright-chromium`、`llng`、`samba`、`private-input`
 - Oracle 来源：`return-value`、`runtime`、`report`
 - 有效性证明：`counterexample`
 - 有效性证据：门户不接受任意邮箱/DN；创建时邮箱/临时密码/身份同时生效；重名不覆盖；普通用户无建号权；此入口不代替 LAM 浏览器验收
@@ -206,7 +206,7 @@ node test-env/playwright/user-portal-account-management.mjs
 - 级别：`e2e`
 - 覆盖需求：`MAIL-R-002`、`MAIL-R-003`
 - 需求复核摘要：`sha256:6ec3f65bd75e3740808e3a2a7f265231a19ea9f0aabe2a1d033b18d562ed9d3f`
-- 实现复核摘要：`sha256:0789adef77850ad5ee1bd868e79284f6f1f3b3bc34167d1a77b7d29a2c8acf83`
+- 实现复核摘要：`sha256:c9e7f90d5099c52dd18ab8d2439706d2e24f3377795519f3d2af2ea59147e654`
 - Fixture：finance 临时 OU 验证普通用户类授权；完全断网假域执行镜像内生产管理员创建分支，所有高权主体仅在假域
 - 目标能力：`samba`、`private-input`、`docker`、`go`、`openssl`
 - Oracle 来源：`return-value`、`runtime`、`report`

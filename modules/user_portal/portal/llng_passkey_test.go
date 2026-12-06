@@ -19,7 +19,6 @@ func TestPasskeyEvidenceRequiresVerifiedLLNGAMR(t *testing.T) {
 		{"proof-of-possession-is-ambiguous", "llng-account/v1", []string{"pop"}, false, false},
 		{"missing-method", "llng-account/v1", nil, false, false},
 		{"contradictory-method", "llng-account/v1", []string{"pwd", "webauthn"}, false, false},
-		{"other-provider", "casdoor-account/v1", []string{"webauthn"}, false, false},
 		{"malformed-method", "llng-account/v1", "webauthn", false, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -344,7 +344,7 @@ identity:
   directory:
     provider: samba_dc
   iam:
-    provider: casdoor
+    provider: llng
     default_protocol: saml
 administration:
   bootstrap:
@@ -356,7 +356,7 @@ administration:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.IAM.Provider != "casdoor" || cfg.IAM.DefaultProtocol != "saml" {
+	if cfg.IAM.Provider != "llng" || cfg.IAM.DefaultProtocol != "saml" {
 		t.Fatalf("normalized IAM view = %+v", cfg.IAM)
 	}
 	env := cfg.BaseEnv()
@@ -401,7 +401,7 @@ func TestOIDCIsTheDefaultIAMProtocol(t *testing.T) {
   nextcloud: {}
 identity:
   iam:
-    provider: casdoor
+    provider: llng
 `), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -568,7 +568,7 @@ func TestLoadRejectsTopLevelIAMAlias(t *testing.T) {
 	if err := os.WriteFile(path, []byte(`modules:
   nextcloud: {}
 iam:
-  provider: casdoor
+  provider: llng
 `), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -976,11 +976,11 @@ func TestIAMProvidersCanBeSplitPerProtocol(t *testing.T) {
 		}
 		return Load(path)
 	}
-	cfg, err := load(t, "    oidc_provider: \" LLNG \"\n    saml_provider: casdoor\n")
+	cfg, err := load(t, "    oidc_provider: \" LLNG \"\n    saml_provider: saml_idp\n")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.IAM.ProviderFor("oidc") != "llng" || cfg.IAM.ProviderFor("saml") != "casdoor" || strings.Join(cfg.IAM.Providers(), ",") != "llng,casdoor" {
+	if cfg.IAM.ProviderFor("oidc") != "llng" || cfg.IAM.ProviderFor("saml") != "saml_idp" || strings.Join(cfg.IAM.Providers(), ",") != "llng,saml_idp" {
 		t.Fatalf("iam = %+v", cfg.IAM)
 	}
 	cfg, err = load(t, "    provider: llng\n    oidc_provider: llng\n")
@@ -990,7 +990,7 @@ func TestIAMProvidersCanBeSplitPerProtocol(t *testing.T) {
 	if cfg.IAM.ProviderFor("saml") != "llng" || strings.Join(cfg.IAM.Providers(), ",") != "llng" {
 		t.Fatalf("iam = %+v, want one IAM for both protocols", cfg.IAM)
 	}
-	if _, err := load(t, "    provider: llng\n    saml_provider: casdoor\n"); err == nil || !strings.Contains(err.Error(), "identity.iam.saml_provider") {
+	if _, err := load(t, "    provider: llng\n    saml_provider: saml_idp\n"); err == nil || !strings.Contains(err.Error(), "identity.iam.saml_provider") {
 		t.Fatalf("error = %v, want provider/saml_provider conflict", err)
 	}
 }

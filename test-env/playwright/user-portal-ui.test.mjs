@@ -16,22 +16,22 @@ async function fixture(admin=false,delayRefresh=false,creation=false) {
   const waiting=new Promise(resolve=>{refreshStarted=resolve;});
   const gate=new Promise(resolve=>{releaseRefresh=resolve;});
   const person={anchor:'actor',username:'alice',given_name:'Alice',surname:'Wang',display_name:'Alice Wang',email:'',groups:[],password_state_known:true};
-  let creationWrites=0;
+  let creationWrites=0,signedOut=false;
   const me={person,mail_domain:'finance.hlong.wang',csrf:'fixture-csrf',actions:admin?['users.read',...(creation?['user.create']:[])]:[],administration:admin,profile_editable:true,profile_version:'v1'};
   await context.route('**/*',async route=>{
     const request=route.request(),url=new URL(request.url()),path=url.pathname;
     const json=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
     if(path==='/')return route.fulfill({contentType:'text/html',body:await readFile(new URL('index.html',directory),'utf8')});
+    if(path==='/oidc/logout-callback')return route.fulfill({contentType:'text/html',body:(await readFile(new URL('index.html',directory),'utf8')).replace('<head>','<head><meta name="anas-oidc-logout" content="'+(url.searchParams.get('error')?'failed':'confirmed')+'">')});
     if(path.startsWith('/static/'))return route.fulfill({contentType:path.endsWith('.js')?'text/javascript':path.endsWith('.svg')?'image/svg+xml':'text/css',body:await readFile(new URL(path.slice(8),directory),'utf8')});
-    if(path==='/api/bootstrap')return json({language:url.searchParams.get('lang')==='zh-CN'?'zh-CN':'en',authenticated:true,csrf:me.csrf});
+    if(path==='/api/bootstrap')return json({language:url.searchParams.get('lang')==='zh-CN'?'zh-CN':'en',authenticated:!signedOut,csrf:me.csrf});
     if(path==='/api/apps')return json({groups:[]});
     if(path==='/api/me/preferences')return json({preferences:request.postDataJSON()});
     if(path==='/api/me/profile'||path==='/api/administration/execute'){
       saved=true;return json({directory:'saved',audit:'saved',request_id:'saved-write-id'});
     }
-    if(path==='/api/logout'||path==='/api/logout/complete')return json({local:'logged_out',iam_endpoint:origin+'/mock-iam-logout'});
-    if(path==='/mock-iam-logout')return json({status:'ok'});
-    if(path==='/api/get-account')return json({status:'error',msg:'Please login first'});
+    if(path==='/api/logout'||path==='/api/logout/complete'){signedOut=true;return json({local:'logged_out',iam_endpoint:origin+'/mock-iam-logout',iam_redirect:origin+'/mock-iam-logout'});}
+    if(path==='/mock-iam-logout')return route.fulfill({status:302,headers:{location:origin+'/oidc/logout-callback'}});
     if(path==='/api/users'){if(request.method()==='POST'){creationWrites++;return json({directory:'saved',audit:'saved',request_id:'created-write-id',target:'created-anchor',temporary_password:'OneTime-Fixture-Only9!'});}return json({users:[person],count:1});}
     if(path==='/api/groups')return json({groups:[]});
     if(path==='/api/me'||path==='/api/users/actor'){
@@ -72,8 +72,9 @@ test('a late profile refresh cannot restore the browser account after sign-out',
     await page.getByRole('button',{name:'Save',exact:true}).click();await waiting;
     await page.getByRole('button',{name:'Sign out',exact:true}).click();
     await expect(page.getByText('This browser has signed out of IAM and the connected applications.',{exact:true})).toBeVisible();
-    const refreshed=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/me');
-    releaseRefresh();await (await refreshed).finished();
+    // The IAM sign-out redirect replaces the document; a late refresh must not
+    // restore the account in the returned page either.
+    releaseRefresh();
     // Let the fetch/json handler finish before the language control reads me.
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     await expect(page.locator('.bottom-nav')).toHaveCount(0);
@@ -209,7 +210,7 @@ for(const language of ['en','zh-CN'])for(const failed of [false,true])test(`${la
  const {context,page}=await fixture();
  try{
   await page.locator('#language').selectOption(language);
-  if(failed)await page.route('**/mock-iam-logout',route=>route.fulfill({status:503,contentType:'application/json',body:'{}'}));
+  if(failed)await page.route('**/mock-iam-logout',route=>route.fulfill({status:302,headers:{location:origin+'/oidc/logout-callback?error=access_denied'}}));
   await page.getByRole('button',{name:language==='en'?'Sign out':'退出登录',exact:true}).click();
   await expect(page.locator('body[data-page=login]')).toHaveCount(1);assert.equal(new URL(page.url()).pathname,'/');
   if(failed)await expect(page.getByRole('button',{name:language==='en'?'Retry sign-out':'重试退出'})).toBeVisible();
@@ -280,7 +281,7 @@ for(const adapter of ['immich','nextcloud'])test(`${adapter}: native bridge revo
   }
   return route.abort();
  });
- await page.route('**/api/logout/complete?*',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({local:'logged_out',iam_endpoint:origin+'/mock-iam-logout',targets:[target],flow:'fixture-flow'})}));
+ await page.route('**/api/logout/complete?*',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({local:'logged_out',iam_endpoint:origin+'/mock-iam-logout',iam_redirect:origin+'/mock-iam-logout',targets:[target],flow:'fixture-flow'})}));
  try{
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
   await expect(page.getByText('This browser has signed out of IAM and the connected applications.',{exact:true})).toBeVisible();
@@ -293,7 +294,7 @@ for(const adapter of ['immich','nextcloud'])test(`${adapter}: native bridge revo
 
 test('unavailable bridge is partial; same-origin fresh tickets allow retry after local logout and language change',async()=>{
  const {context,page}=await fixture();const appOrigin='https://photos.example.test',nonce='r'.repeat(43);let failed=true,retries=0;
- const data={local:'logged_out',iam_endpoint:origin+'/mock-iam-logout',flow:'fixture-flow',targets:[{origin:appOrigin,url:appOrigin+'/.well-known/anas/browser-logout?ticket=fixture',nonce}]};
+ const data={local:'logged_out',iam_endpoint:origin+'/mock-iam-logout',iam_redirect:origin+'/mock-iam-logout',flow:'fixture-flow',targets:[{origin:appOrigin,url:appOrigin+'/.well-known/anas/browser-logout?ticket=fixture',nonce}]};
  await context.route(appOrigin+'/**',async route=>{
   if(new URL(route.request().url()).pathname==='/.well-known/anas/browser-logout')return route.fulfill({contentType:'text/html',body:'<script>const config='+JSON.stringify({parent:origin,nonce,adapter:'immich'})+';'+await readFile(new URL('logout-bridge.js',directory),'utf8')+'</script>'});
   return route.fulfill({status:failed?503:401,contentType:'application/json',body:'{}'});
@@ -315,7 +316,7 @@ test('unavailable bridge is partial; same-origin fresh tickets allow retry after
 test('forged bridge messages cannot report completion and a silent bridge times out',async()=>{
  const {context,page}=await fixture();const appOrigin='https://photos.example.test',nonce='s'.repeat(43);
  await page.clock.install();
- await page.route('**/api/logout/complete?*',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({local:'logged_out',iam_endpoint:origin+'/mock-iam-logout',flow:'fixture-flow',targets:[{origin:appOrigin,url:appOrigin+'/.well-known/anas/browser-logout?ticket=fixture',nonce}]})}));
+ await page.route('**/api/logout/complete?*',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({local:'logged_out',iam_endpoint:origin+'/mock-iam-logout',iam_redirect:origin+'/mock-iam-logout',flow:'fixture-flow',targets:[{origin:appOrigin,url:appOrigin+'/.well-known/anas/browser-logout?ticket=fixture',nonce}]})}));
  await context.route(appOrigin+'/**',route=>route.fulfill({contentType:'text/html',body:'<title>Silent bridge</title>'}));
  try{
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
@@ -343,10 +344,10 @@ for(const mode of ['manual','automatic'])test(`anonymous native callback: ${mode
   if(path==='/api/bootstrap')return json({language:'en',authenticated:false,csrf:'anonymous-native-csrf'});
   if(path==='/api/logout/complete'){
    if(route.request().headers()['x-csrf-token']!=='anonymous-native-csrf')throw Error('Native callback omitted CSRF');
-   completions++;return json({local:'logged_out',iam_endpoint:origin+'/mock-iam-logout',targets:[],flow:'native-flow'});
+   completions++;return json({local:'logged_out',iam_endpoint:origin+'/mock-iam-logout',iam_redirect:origin+'/mock-iam-logout',targets:[],flow:'native-flow'});
   }
-  if(path==='/mock-iam-logout')return json({status:'ok'});
-  if(path==='/api/get-account')return json({status:'error',msg:'Please login first'});
+  if(path==='/mock-iam-logout')return route.fulfill({status:302,headers:{location:origin+'/oidc/logout-callback'}});
+  if(path==='/oidc/logout-callback')return route.fulfill({contentType:'text/html',body:(await readFile(new URL('index.html',directory),'utf8')).replace('<head>','<head><meta name="anas-oidc-logout" content="'+(new URL(route.request().url()).searchParams.get('error')?'failed':'confirmed')+'">')});
   return route.abort();
  });
  try{
@@ -375,10 +376,10 @@ for(const outcome of ['revoked','repeated-csrf','server-csrf','unavailable'])tes
    if(outcome==='unavailable')return json({error:'identity_unavailable'},503);
    if(outcome==='server-csrf')return json({error:'csrf_rejected'},500);
    if(outcome==='repeated-csrf'||tokens.length===1)return json({error:'csrf_rejected'},403);
-   accepted++;return json({local:'logged_out',iam_endpoint:origin+'/mock-iam-logout',targets:[]});
+   accepted++;return json({local:'logged_out',iam_endpoint:origin+'/mock-iam-logout',iam_redirect:origin+'/mock-iam-logout',targets:[]});
   }
-  if(path==='/mock-iam-logout'){iamWrites++;return json({status:'ok'});}
-  if(path==='/api/get-account')return json({status:'error',msg:'Please login first'});
+  if(path==='/mock-iam-logout'){iamWrites++;return route.fulfill({status:302,headers:{location:origin+'/oidc/logout-callback'}});}
+  if(path==='/oidc/logout-callback')return route.fulfill({contentType:'text/html',body:(await readFile(new URL('index.html',directory),'utf8')).replace('<head>','<head><meta name="anas-oidc-logout" content="'+(new URL(route.request().url()).searchParams.get('error')?'failed':'confirmed')+'">')});
   return route.abort();
  });
  try{
