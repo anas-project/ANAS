@@ -8,7 +8,7 @@ SSO portal, application launcher, and OIDC/SAML identity provider.
 | Item | Value |
 | --- | --- |
 | Module | `llng` |
-| Version / revision | `2.23.4-r18` |
+| Version / revision | `2.23.4-r19` |
 | Status | `release` |
 | Category | `identity` |
 | Runtime | `compose` |
@@ -156,9 +156,10 @@ anas status -w /srv/anas
 
 The Module enables `ldapChangePasswordAsUser=1` and `ldapAllowResetExpiredPassword=1`
 in both its initial configuration and startup reconciliation of persisted configurations.
-LLNG uses its native AD backend over certificate-verified LDAPS; no upstream patch is needed.
+LLNG uses its native AD backend over certificate-verified LDAPS.
 A correct current password opens the mandatory-change form for `pwdLastSet=0`, or the
-expired-password form for genuine expiry. After a successful change, users must sign in
+expired-password form for genuine expiry. Locked or disabled accounts never see the form
+(r19 patch `0002-ad-change-form-bind-codes.patch`). After a successful change, users must sign in
 again with the new password; changing it does not create an SSO session. See the
 [acceptance plan](dev-docs/plans/llng-password-change.md) for actual OIDC callback evidence.
 

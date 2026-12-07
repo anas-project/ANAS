@@ -8,7 +8,7 @@
 | [Gopeed 四任务布局对照](gopeed-layout-comparison.md) | ln 四实例各一 BT 与单实例四 BT 的同速率/并发/预算资源对照 | 5/5 已完成 |
 | [Gopeed 两实例资源实测](gopeed-resource-poc.md) | ln 两实例空闲、HTTP/BT 并发与真实做种的资源归因和既有 Docker 保护 | 5/5 已完成 |
 | [Gopeed 两用户隔离验证](gopeed-isolation-poc.md) | 独立实例的 HTTP(S)/BT 下载、任务/文件隔离与远程实验边界 | 6/6 已完成 |
-| [IAM 登录入口与后台登出体验](auth-entry-and-signout.md) | 普通目录入口、独立恢复入口、门户跳转、静默退出、语言传递与八语改密提示、AD 强制改密/到期引导 | 3/7 已完成 |
+| [IAM 登录入口与后台登出体验](auth-entry-and-signout.md) | 普通目录入口、独立恢复入口、门户跳转、静默退出、语言传递与八语改密提示、AD 强制改密/到期引导 | 7/7 已完成 |
 | [Mail Access Webhook API](mail-access.md) | 模块登记、用户订阅、配置跳转、身份绑定、稳定邮件 ID、正文／分页及历史与遗漏恢复 | 69/69 已完成 |
 | [ln 硬件看门狗](ln-hardware-watchdog.md) | Intel OC 回移植、systemd 喂狗与停止喂狗复位实测 | 6/6 已完成 |
 | [邮件 Module 与目录集成](mail-integration.md) | Go 管理、DMS/Roundcube、AD/IAM、云端持久收件与 Resend/兼容 SMTP 代发、配置 Tutorial、撤权及恢复；M1/M2 内部基础及 M3 目录管理候选已开始，含主箱迁移、系统主址与附加箱/别名；完整功能未验收 | 0/73 已完成 |

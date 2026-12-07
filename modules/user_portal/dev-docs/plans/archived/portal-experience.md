@@ -273,7 +273,7 @@ nans 验收轮补入。下一步：在 nans 用当前 LLNG 与门户候选执行
 
 | 需求 ID | 用例 / 运行 | 结果 |
 | --- | --- | --- |
-| PORTALUX-R-033 | PORTALUX-T-007 / AUTHUX-T-011 `authux-t011g` | 通过：门户八种语言（zh-CN、zh-TW、en、ja、ko、fr、de、es）各自打开 LLNG 登录页，改密入口均打开门户受限恢复页且保持同一语言（8/8）；普通目录账号不能打开 LLNG Manager，LLNG 无独立恢复管理员入口；LLNG 改密以用户本人凭据写 AD（`ldapChangePasswordAsUser=1`，LLNG-PWD-T-001 `pwd-t001` 新装与持久化检查通过），未增加 IAM 目录写权限。37 项检查全过，报告 SHA-256 `3d6f2bf871a701ee592203c9987d0274a2353510f2ee9058f1ce47806b50ed61`。判据中的“自动引导”按 AUTHUX-R-005 验收，结果见[入口与登出计划](../../../../../dev-docs/plans/auth-entry-and-signout.md)同日一节 |
+| PORTALUX-R-033 | PORTALUX-T-007 / AUTHUX-T-011 `authux-t011g` | 通过：门户八种语言（zh-CN、zh-TW、en、ja、ko、fr、de、es）各自打开 LLNG 登录页，改密入口均打开门户受限恢复页且保持同一语言（8/8）；普通目录账号不能打开 LLNG Manager，LLNG 无独立恢复管理员入口；LLNG 改密以用户本人凭据写 AD（`ldapChangePasswordAsUser=1`，LLNG-PWD-T-001 `pwd-t001` 新装与持久化检查通过），未增加 IAM 目录写权限。37 项检查全过，报告 SHA-256 `3d6f2bf871a701ee592203c9987d0274a2353510f2ee9058f1ce47806b50ed61`。判据中的“自动引导”按 AUTHUX-R-005 验收，结果见[入口与登出计划](../../../../../dev-docs/plans/archived/auth-entry-and-signout.md)同日一节 |
 
 此前 2026-12-05 在 r1 栈（LLNG r17 开发构建，部署 `20261205T200939Z-27451dcc`）的 `authux-t011f` 同为 37/37；其后 LLNG Hook
 改为由门户登记回调推导门户首页（`LLNG_PORTAL_HOME_URL`），因此以当前源码新建 r3 栈重跑，不沿用 r1 结果。

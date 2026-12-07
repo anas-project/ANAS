@@ -1,6 +1,7 @@
 # TEST_CASES: LLNG-READY-T-006
 # TEST_CASES: LLNG-READY-T-002
 # TEST_CASES: LLNG-READY-T-001
+# TEST_CASES: AUTHUX-T-012
 """Mutate only marked portal acceptance identities in the disposable LLNG AD.
 
 Default (finance): runs inside the fixture Samba container with /fixture and the fixture JSON.
@@ -19,13 +20,16 @@ import time
 import uuid
 
 NAMES = {'portalnormal', 'portalother', 'portalmanager', 'portaltarget'}
+RUN_USER_ACTIONS = {'locked', 'unlocked', 'disable', 'enable', 'state'}
 if os.environ.get('ANAS_LLNG_FIXTURE_HOST'):
     host = json.loads(pathlib.Path(os.environ['ANAS_LLNG_FIXTURE_HOST']).read_text())
     action, name = sys.argv[1:3]
-    assert name in NAMES
     users = json.loads(pathlib.Path(host['users_file']).read_text())
+    # A user the run itself created (AUTHUX-T-012 password flow) may only be locked, disabled or restored.
+    run_user = name not in NAMES and name in users and action in RUN_USER_ACTIONS
+    assert name in NAMES or run_user
     config = {'domain_dn': host['domain_dn'], 'smb_conf': host['smb_conf'], 'groups': host['portal_fixture']['groups'],
-              'password': users[name]['password'] if action == 'restore_password' else ''}
+              'password': users[name]['password'] if action == 'restore_password' else '', 'run_user': run_user}
     result = subprocess.run(['docker', '-H', host['docker_host'], 'exec', '-i', '-e', 'ANAS_FIXTURE_CONFIG',
                              host['prefix'] + host.get('samba', 'samba_dc'), 'python3', '-', action, name],
                             input=pathlib.Path(__file__).read_bytes(), capture_output=True, timeout=120,
@@ -45,7 +49,7 @@ lp.load(managed['smb_conf'] if managed else '/var/lib/samba/etc/smb.conf')
 db = SamDB(url='/var/lib/samba/private/sam.ldb', session_info=system_session(), lp=lp)
 assert str(db.domain_dn()).lower() == (managed['domain_dn'] if managed else 'dc=llngtest,dc=invalid')
 action, name = sys.argv[1:3]
-assert name in NAMES
+assert name in NAMES or (managed and managed.get('run_user') and action in RUN_USER_ACTIONS)
 if managed:
     # Same shape as the finance fixture file, resolved by name in the stack's directory.
     def anchor_of(row):

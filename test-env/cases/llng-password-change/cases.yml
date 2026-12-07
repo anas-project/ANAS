@@ -36,7 +36,7 @@ cases:
     level: e2e
     requirements: [LLNG-PWD-R-003, LLNG-PWD-R-005]
     requirement_digest: sha256:8cfdbe57a381d74713e3fe3d243ab5861db25cd9a2f074c5fb8b6e2383700132
-    implementation_digest: sha256:a1def47cc95470f86eadcbdca175cff843151894b1fe626576c5881deb0094c8
+    implementation_digest: sha256:17c2eaf29a1c03f5440416fa3150d9f57126ffda26432091586ac7a6c6848674
     fixture: 独立 Samba pwdLastSet=0 用户，真实 LLNG Module 与 Vikunja 2.4.0、TLS 代理
     capabilities: [docker, ssh, samba, browser]
     preconditions: [只使用一次性测试域账号, 浏览器凭据 JSON 文件权限为 0600, ANAS_TEST_PASSWORD_FLOW=reset]
@@ -61,7 +61,7 @@ cases:
     level: e2e
     requirements: [LLNG-PWD-R-004, LLNG-PWD-R-005]
     requirement_digest: sha256:d70aad83ad51ee5cf11ecf6e5a3fccf6bd7cc89571c81fba7a7637ef33290f20
-    implementation_digest: sha256:a1def47cc95470f86eadcbdca175cff843151894b1fe626576c5881deb0094c8
+    implementation_digest: sha256:17c2eaf29a1c03f5440416fa3150d9f57126ffda26432091586ac7a6c6848674
     fixture: 独立 Samba 域缩短 maxPwdAge 后真正到期的用户及同一 LLNG/Vikunja 栈
     capabilities: [docker, ssh, samba, browser]
     preconditions: [pwdLastSet 非零且计算属性带 0x800000, 查询账号密码不参与到期, ANAS_TEST_PASSWORD_FLOW=expired]

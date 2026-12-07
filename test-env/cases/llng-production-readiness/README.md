@@ -33,7 +33,7 @@
 - 级别：`e2e`
 - 覆盖需求：`LLNG-READY-R-002`、`LLNG-READY-R-003`、`LLNG-READY-R-005`
 - 需求复核摘要：`sha256:260280b30597eb0bfe09c4de8bf328439c51cd293ce6d6a86474882904acad0f`
-- 实现复核摘要：`sha256:ef03070735dfd104a96753207d8339ff77a0b7993f57987ad22ca1eb0f244d9f`
+- 实现复核摘要：`sha256:eb4809fac857c590573eab084a74600f0059820a3f9a6d6253743c0402bd9dd8`
 - Fixture：finance 独立 Docker、独立 LLNGTEST.INVALID Samba 域、实际 LLNG 2.23.4 与 user_portal/Vikunja，Chromium 虚拟认证器
 - 目标能力：`docker`、`ssh`、`browser`、`samba`、`llng`
 - Oracle 来源：`api`、`ui`、`filesystem`、`return-value`
@@ -109,7 +109,7 @@ npm run e2e:llng-portal
 - 级别：`e2e`
 - 覆盖需求：`LLNG-READY-R-004`、`LLNG-READY-R-005`
 - 需求复核摘要：`sha256:5ba1a1538fd71d31e01ad4dbcd895412d4c27e5cf0fa919440d30358c78ff9d4`
-- 实现复核摘要：`sha256:b82f43f9c9bfbc17c44b3909bbfc5a2e81f6cc84d28d9273e3df00613f4a7434`
+- 实现复核摘要：`sha256:cb7030951d477ce43095b4d6eccad6a8629f76a0e0d6a040e3167a59d186f014`
 - Fixture：finance 独立 Docker、独立 LLNGTEST.INVALID Samba 域、实际 LLNG 2.23.4 与 user_portal/Vikunja，Chromium 虚拟认证器
 - 目标能力：`docker`、`ssh`、`browser`、`samba`、`llng`
 - Oracle 来源：`api`、`ui`、`filesystem`、`return-value`
@@ -370,7 +370,7 @@ npm run e2e:llng-recovery
 - 级别：`e2e`
 - 覆盖需求：`LLNG-READY-R-003`、`LLNG-READY-R-010`
 - 需求复核摘要：`sha256:256a75726d3037a83980aa24be0413bee17e6ae5f6bcfda30b094a4da7856838`
-- 实现复核摘要：`sha256:b7d9491cfa36fd87a0a5fe58be3f9437c5e55cf9145cd10197cdd35ac7bf610a`
+- 实现复核摘要：`sha256:a08c7fa2be5da871b5a6602b2fa70906a3c790a57b240bbc6dce872e90456d0f`
 - Fixture：finance 独立 Docker 与 Samba 域；LLNG 2.23.4；实际 Nextcloud 34.0.2-r12 / user_oidc 8.11.0 / user_ldap
 - 目标能力：`docker`、`ssh`、`browser`、`samba`、`llng`
 - Oracle 来源：`api`、`ui`、`filesystem`、`return-value`

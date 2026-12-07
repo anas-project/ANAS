@@ -6,7 +6,7 @@
 
 2026-11-03（Asia/Singapore）检查 finance:10000，代理日志样本覆盖约 01:50–02:06，结合主机资源采样、当前用户门户浏览器已完成请求及当前工作树调用路径。不是完整流量统计或新的功能验收，也未提交生产密码。
 
-线上门户镜像 `sha256:0d2242e54dcbe054c11ac9f61fdaab5ef462543a3f70f6176476b81b5411668b`；Casdoor 镜像 `sha256:3744fcff0697eae6840158d221f2f60d64b2989ace0aa950b0cc2f2f979f5bd2`。对应已有发布记录见 [IAM 入口计划](../plans/auth-entry-and-signout.md)。源码解释基于当前文件及已有冻结部署记录，本轮未重新提取生产二进制源码。
+线上门户镜像 `sha256:0d2242e54dcbe054c11ac9f61fdaab5ef462543a3f70f6176476b81b5411668b`；Casdoor 镜像 `sha256:3744fcff0697eae6840158d221f2f60d64b2989ace0aa950b0cc2f2f979f5bd2`。对应已有发布记录见 [IAM 入口计划](../plans/archived/auth-entry-and-signout.md)。源码解释基于当前文件及已有冻结部署记录，本轮未重新提取生产二进制源码。
 
 ## 已观察的事实
 

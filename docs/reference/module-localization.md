@@ -19,7 +19,7 @@
 | [incus](#incus) | 7.3.0-r5 | not_applicable | not_applicable | none | not_consumed | not_consumed | 0 |
 | [lam](#lam) | 9.6.0-r9 | application | supported | deployment_default | applied | not_consumed | 15 |
 | [lego](#lego) | 5.3.1-r6 | container | not_applicable | none | not_applicable | not_applicable | 0 |
-| [llng](#llng) | 2.23.4-r18 | container | supported | browser | not_consumed | not_consumed | 17 |
+| [llng](#llng) | 2.23.4-r19 | container | supported | browser | not_consumed | not_consumed | 17 |
 | [mail](#mail) | 0.1.0-r1 | configured | supported | application | applied | not_consumed | 8 |
 | [mariadb](#mariadb) | 12.3.2-r5 | container | supported | browser | not_consumed | not_consumed | 47 |
 | [meshcentral](#meshcentral) | 1.2.4-r9 | container | supported | browser | not_consumed | not_consumed | 30 |
@@ -174,7 +174,7 @@
 
 ## llng
 
-- **Version / 版本：** `2.23.4-r18`; reviewed 2026-10-23
+- **Version / 版本：** `2.23.4-r19`; reviewed 2026-10-23
 - **Timezone / 时区：** `container` — LLNG receives TZ through the module .env; no deployment-wide application timezone is forced.
 - **Language / 语言：** `supported`, `browser` — LemonLDAP::NG Portal and language selector
 - **ANAS globals / 全局默认：** `default_language=not_consumed`; `default_locale=not_consumed`

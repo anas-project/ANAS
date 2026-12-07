@@ -2,7 +2,7 @@
 doc_type: plan
 status: implementing
 created: 2026-10-23
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # LLNG 上线实施计划
@@ -492,7 +492,7 @@ LLNG-READY-R-002/003/010 的未覆盖 Consumer、R-006 的 SAML、R-008 的 SAML
 
 ### 2026-11-02 门户退出联调修复
 
-本轮门户 AUTHUX-R-003/007 原生验收重现了普通退出按 subject 连带撤销另一浏览器的门户会话。用户确认先修复 LLNG。门户改为登记会话 sid，重新认证父应用的目录安全撤销显式保持 subject 范围；不新增服务，不改变当前生产 IAM。真实 LLNG/Samba 联调 6/6 与四组 Perl、Hook Go 回归通过，含重新认证和禁用账号后目标会话撤销、另一用户保持有效。实现基线、失败历史和清理记录统一归根 [入口与退出计划](../../../../dev-docs/plans/auth-entry-and-signout.md) 的 2026-11-02 节。此记录只覆盖该缺陷，不替代本计划其余矩阵验收。
+本轮门户 AUTHUX-R-003/007 原生验收重现了普通退出按 subject 连带撤销另一浏览器的门户会话。用户确认先修复 LLNG。门户改为登记会话 sid，重新认证父应用的目录安全撤销显式保持 subject 范围；不新增服务，不改变当前生产 IAM。真实 LLNG/Samba 联调 6/6 与四组 Perl、Hook Go 回归通过，含重新认证和禁用账号后目标会话撤销、另一用户保持有效。实现基线、失败历史和清理记录统一归根 [入口与退出计划](../../../../dev-docs/plans/archived/auth-entry-and-signout.md) 的 2026-11-02 节。此记录只覆盖该缺陷，不替代本计划其余矩阵验收。
 
 构建基础层首轮因 Debian slim 尚无 CA 而无法连接 HTTPS 构建镜像，未放松 TLS/签名校验；已使用 Debian 签名 HTTP 仓库引导 CA 后恢复 HTTPS，第二轮已进入软件包安装。ARM 工具仅从固定官方 BuildKit v0.32.2 镜像提取，QEMU 10.2.3；任务独立 BuildKit socket `/run/anas-release-buildkit-1102.sock`，只连任务 containerd，namespace `anas-release-arm-build-1102`，未注册宿主 binfmt。ARM 冒烟已真实执行 `uname -m` 并导出 OCI，正式 LLNG ARM64 尚待完成，不能据此关闭 R-001。
 
@@ -1295,3 +1295,31 @@ LLNG 镜像不变。
 `resources-llng-r18.json`，`prove` 输出，g1-r18a 结果 JSON SHA-256 `b8e4efe8…`；已核对不含测试账号口令与 JWT，不含 Playwright 跟踪）。
 
 结论：r18 下 LLNG-READY-R-001（按 2026-12-07 不兼容变化判据）、R-003、R-009 通过，R-002、R-006、R-008、R-010 沿用 r17c；本版范围内无剩余阻塞项。
+
+## 2026-12-07 r19 AD 改密表单修复与复验
+
+来源：AUTHUX-R-005 补测（[登录入口计划](../../../../dev-docs/plans/archived/auth-entry-and-signout.md)）发现锁定（Bind `data 775`）且须改密的用户凭有效临时密码仍看到改密表单。
+上游 `Auth/AD.pm` `authenticate` 在 Bind 失败时只显式拒绝 `52e`，其余错误只要 `pwdLastSet=0` 或到期标志即进入改密。
+源码变更：新增补丁 `llng/patches/0002-ad-change-form-bind-codes.patch`（+8 行，只在 Bind 错误为 532/773 时进入改密/到期路径，其余失败按原错误拒绝）；
+revision 18→19（module.yml、localization、compose、README、技术文档与变更记录）；升级目录边 `llng-r9-r12` 的 `to` 改为 `2.23.4-r19`，不另加 r18→r19 边。
+
+镜像标识说明：r18 的 `e675a6f2…`、`78f42c7f…`、`b1e97315…` 及 r4 重建 `2c2faa0f…` 平台清单同为
+`sha256:2d36c26076707238eb177de39cba85fd04285717cabc2038ac3192e2fde7f7c5`（配置与各层字节相同），镜像 ID 不同只因 BuildKit 构建证明清单（provenance）每次不同；r18 内容未变。
+
+基线：nans r4 栈（`/srv/llngrel-r4`，前缀 `anas_oidcm1203_`，域 `llngtest.invalid:18443`，amd64，当前工作树源码），全新部署 `20261206T180335Z-9b4fe762`（r18），
+重建 LLNG 部署 `20261206T181513Z-6760bb3a`；LLNG r19 镜像 ID `sha256:c39e01952a3728c12ceabb697946389b930d94049ba169bbc79147ec53f95887`，
+平台清单 `sha256:63503c0d1ed7304dea40b5c9fffdfd5ba24edb394357be94e31950ae171ccf24`。
+
+| 需求 ID | 用例 / 运行（r19） | 结果 |
+| --- | --- | --- |
+| LLNG-READY-R-001 | T-008 `upgrade8`（目录边 r9→r19） | 通过（按 2026-12-07 不兼容变化判据）：旧版 2.23.2-r9（`sha256:38268362…`）建立应用身份，提升到 r19 表内容保留、旧中央会话与签名公钥保留，Vikunja 身份按记录变为新账号（3→4），候选恢复、旧基线保留 |
+| LLNG-READY-R-003（缩减复核） | 原生 Perl `prove`；AUTHUX-T-011 `authux-t011j`；LLNG-PWD-T-001 `pwd-t001` | 通过：8 文件 190 项；直接登录、门户回跳、Manager 权限边界、八语言与退出 37 项（报告 SHA-256 `3d6f2bf8…`，与 r18 相同）；改密开关新装与持久化。补丁只改认证失败分支，成功登录、会话、退出与撤权代码未变，故未重跑 g1 多应用矩阵（r18 g1-r18a 74 项沿用） |
+| AUTHUX-R-005（跨主题） | AUTHUX-T-012 `authux-t012d`/`t012e` | 通过：锁定、停用、不存在为 PE5，目录不可达为 PE6，均无表单/会话/授权码/令牌；773/532 改密并回原 OIDC 请求 |
+
+观察（非 r19 回归）：r4 上 dirwatch 健康检查失败，2 个撤权待办报 `client has no background logout capability`。起点 18:11 为 r18 上锁定/停用已有
+Vikunja 会话的测试用户；Vikunja（developing）无后台退出，测试栈未设 `LLNG_BACKGROUND_LOGOUT_EXCEPTIONS=vikunja`，按设计保留待办并使健康失败。
+
+证据：nans `/srv/anas-release-test-nans-1113/archives/20261206-llng-release/evidence-authux-r19.tgz`，SHA-256
+`b86f39b0421db7272d5212cab75a823a5e0ad1dc3a2df2298edcda6653d6c733`（已核对不含测试口令与 JWT）。
+
+结论：r19 下 LLNG-READY-R-001、R-003（缩减复核）通过，其余沿用 r18；无剩余阻塞项。

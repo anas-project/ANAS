@@ -3,7 +3,7 @@
 本文面向 Module 维护者，记录 `llng` 当前实现、安全边界和验证入口。用户操作见[中文 README](../README.md)。
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `2.23.4-r18` / `anas.module/v1`.
+> 状态：当前实现；对应 `2.23.4-r19` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 2026-10-23 上游升级到 2.23.4。服务器回归发现原启动脚本读取 `ping` 首行后提前关闭管道，
@@ -62,8 +62,8 @@ LDAPS 明确使用 `/certs/` 中受信任 CA 文件，保持证书验证，两�
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_llng` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r18` | `traefik, db` | 8 |
-| `anas_llng_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r18` | `traefik, db` | 4 |
+| `anas_llng` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r19` | `traefik, db` | 8 |
+| `anas_llng_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r19` | `traefik, db` | 4 |
 <!-- generated:compose-topology:end -->
 
 ## 配置契约
@@ -127,9 +127,12 @@ SAML 每个 SP 显式设置请求的 NameID format、ForceNameIDFormat 和
 
 `lmConf.json` 为新安装设置 `ldapChangePasswordAsUser=1` 和
 `ldapAllowResetExpiredPassword=1`；`llng-config.sh` 每次启动通过 CLI 重写两项，覆盖历史
-持久配置。未增加 Module 参数、独立服务或 LLNG 源码补丁。
+持久配置。未增加 Module 参数或独立服务。
 
 原生 `Auth/AD.pm` 将 `pwdLastSet=0` 映射为 PE25，真正到期映射为 PE22；错误旧密码为 PE5。
+上游只要 Bind 失败且 `pwdLastSet=0` 或密码已到期就进入改密表单，锁定（775）账号凭有效临时密码也能看到表单。
+r19 起补丁 `0002-ad-change-form-bind-codes.patch` 只在 Bind 错误为 532（到期）或 773（须改密）时进入改密，
+锁定、停用等其他失败直接拒绝，不显示表单（AUTHUX-R-005）。
 `Password/AD.pm` 经 `Lib/Net/LDAP.pm` 提交带旧密码的 `unicodePwd` delete/add，Samba 裁决，
 无需让到期用户先成功 LDAP Bind，也无需赋予查询账号管理员重置权限。
 `Auth/LDAP.pm` 在成功后返回 PE35 和登录表单，不创建会话；用户需用新密码继续原认证请求。

@@ -2,7 +2,7 @@
 doc_type: plan
 status: implementing
 created: 2026-11-02
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # 发布状态与依赖验证实施计划
@@ -91,6 +91,11 @@ g1-r17a/b/c 栈及其测试账号已删除（专属容器、卷、工作区为�
   LLNG 因退出确认补丁变更升为 revision 18（镜像 ID `sha256:e675a6f2…`），r17 基线作废，r18 复验结果见 LLNG 上线计划
   “r18 退出确认修复与复验”。LLNG R-001 按用户决定（2026-12-07）保留 r9→r18 升级路径，但应用账号不保留（`sub` 自 r12
   改为 `anasIdentityAnchor`），需管理员手工重新关联。
+  2026-12-07 AUTHUX-R-005 补测发现锁定（AD Bind 775）且须改密的用户仍可看到改密表单，LLNG 加补丁
+  `0002-ad-change-form-bind-codes.patch` 升为 revision 19（平台清单 `sha256:63503c0d…`，镜像 ID `sha256:c39e0195…`）；
+  升级路径改为 r9→r19。r19 复验（改密、原生 Perl、r9→r19 升级、缩减复核）全部通过，见 LLNG 上线计划
+  “r19 AD 改密表单修复与复验”；[登录入口计划](archived/auth-entry-and-signout.md)已完成归档。
+  r18 各次重建镜像 ID 不同仅因 BuildKit 构建证明清单，平台清单相同，内容未变。
 - 证据：nans `/srv/anas-release-test-nans-1113/archives/20261206-llng-release/`（SHA256SUMS 同目录）；
   逐项结果见各模块配对计划。
 - `go run ./cmd/check-release-modules` 通过（无待审依赖）。

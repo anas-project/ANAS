@@ -2,7 +2,7 @@ api_version: anas.module/v1
 kind: Module
 name: llng
 version: 2.23.4
-revision: 18
+revision: 19
 app_version: 2.23.4
 abi:
   supports:

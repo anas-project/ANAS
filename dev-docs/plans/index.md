@@ -12,7 +12,6 @@
 | --- | --- | --- |
 | [userdata 统一文件接入](userdata-file-access.md) | 原生Samba/Provider、真实AD/Winbind与LLNG/官方UI移组停用子集通过；完整发布、公共用途及目录恢复待完成 | 实施中 |
 | [应用图标与可导入主题](application-themes.md) | [主题指南](../../docs/guide/application-themes.md)、[机制](../../docs/architecture/application-themes.md)、finance主题29项及IAM外观41项验收 | 实施中 |
-| [IAM 登录入口与后台登出](auth-entry-and-signout.md) | 登录直接进入门户、退出首页与临时结果，保留语言与改密 | 部分实施 |
 | [发布状态与依赖验证](release-validation.md) | 既有发布分支的状态筛选、依赖审查门禁及本轮线上验证 | 实施中 |
 | [邮件 Module 与目录集成](mail-integration.md) | 六阶段正式实现、地址占用、统一认证、目录撤权、云端持久收件、配置 Tutorial 与恢复；原型子集已验证，M1/M2 内部基础及 M3 AD 资源/占用、主址、门户建号检测及邮件附加箱/别名候选实施中；正式引导、投影与建号冲突移交待完成 | 实施中 |
 | [应用目录](app-catalog.md) | 无旧协议兼容的新目录、用户与管理两级分组、中英文、共享资产、LLNG 原生适配、Authentik 移除、第二阶段独立门户，账号首版另按门户计划、全 Module 覆盖与外部条目 | 实施中 |
@@ -51,6 +50,7 @@
 
 | 文档 | 结论去向 | 状态 |
 | --- | --- | --- |
+| [IAM 登录入口与后台登出](archived/auth-entry-and-signout.md) | [门户会话反馈](../../docs/architecture/portal-session-feedback.md)、[LLNG 技术说明](../../modules/llng/docs/technical.md)；R-001—R-007 由 LLNG 承接并在 nans r19 实测通过 | 已完成（已归档） |
 | [Mail Access Webhook API](archived/mail-access.md) | [正式Contract](../../docs/reference/module-contracts/mail_access.md)、[接入规范](../../docs/architecture/mail-access-webhooks.md)、[Module技术说明](../../modules/mail/docs/technical.md)；69项验收与ln耐久证据 | 已完成（已归档） |
 | [Gopeed 两用户隔离验证](archived/gopeed-isolation-poc.md) | [Web 下载器研究](../../docs/research/web-downloader-anas-integration.md)、六项 PoC 与 ln 只读 Docker 边界 | 已完成（已归档） |
 | [Gopeed 两实例资源实测](archived/gopeed-resource-poc.md) | [Web 下载器研究 §12](../../docs/research/web-downloader-anas-integration.md)、ln 六阶段资源与真实上传、47 个容器基线不变 | 已完成（已归档） |

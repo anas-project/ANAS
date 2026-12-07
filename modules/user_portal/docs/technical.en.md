@@ -271,7 +271,7 @@ Sign-out immediately clears visible personal data and uses history.replaceState 
 
 Explicit logout sets a same-origin HttpOnly/Secure/SameSite suppression marker, lasting 30 days or until explicit login; bootstrap exposes silent_login_allowed. Login flows bind to their prior session and rotate it atomically. Replaced sessions cannot access APIs; until their original expiry their CSRF binding may only revoke successors in the same browser family, covering callback/logout races. Tabs share logout intent and reject stale responses. BFcache restoration clears personal DOM before checking current state.
 
-The sessionStorage receipt expires within 10 minutes and contains only an operation ID, expiry, product names and statuses, with no account, URL, ticket or token. Interrupted work becomes unknown. Success fades after 8 seconds; incomplete results can be dismissed or retried. No notification database or push service is required. Deployment and per-requirement acceptance belong in the [topic plan](../../../dev-docs/plans/auth-entry-and-signout.md).
+The sessionStorage receipt expires within 10 minutes and contains only an operation ID, expiry, product names and statuses, with no account, URL, ticket or token. Interrupted work becomes unknown. Success fades after 8 seconds; incomplete results can be dismissed or retried. No notification database or push service is required. Deployment and per-requirement acceptance belong in the [topic plan](../../../dev-docs/plans/archived/auth-entry-and-signout.md).
 
 
 Sign-in, hidden checks and reauthentication pass the current language to IAM as standard `ui_locales`. Anonymous pages accept a `lang` parameter; authenticated account preferences retain priority.

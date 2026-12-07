@@ -8,7 +8,7 @@
 | 项目 | 值 |
 | --- | --- |
 | Module | `llng` |
-| 版本 / revision | `2.23.4-r18` |
+| 版本 / revision | `2.23.4-r19` |
 | 状态 | `release` |
 | 类别 | `identity` |
 | 运行时 | `compose` |
@@ -149,9 +149,10 @@ anas status -w /srv/anas
 
 LLNG 通过校验证书的 LDAPS 将用户改密直接写回 Samba AD。Module 在初始配置及每次启动时
 启用 `ldapChangePasswordAsUser=1`、`ldapAllowResetExpiredPassword=1`，因此已有持久配置
-也会收敛到原生用户改密流程，不需要 LLNG 源码补丁。
+也会收敛到原生用户改密流程。
 
 用户输入正确原密码后，`pwdLastSet=0` 显示强制改密表单，真正到期的密码显示到期改密表单。
+账号被锁定或停用时不显示改密表单（r19 补丁 `0002-ad-change-form-bind-codes.patch`）。
 提交成功会显示成功提示，**随后仍需用新密码登录一次**；原生流程不会在改密提交时创建 SSO。
 实际 OIDC 应用回跳的基线与结果见[配套计划](dev-docs/plans/llng-password-change.md)。
 
@@ -170,7 +171,7 @@ apply/reconcile。Samba 的旧密码宽限期可能使原密码短时间内仍�
 
 > 本节由 `localization.yml` 生成；请勿手工编辑。 / Generated from `localization.yml`; do not edit manually.
 
-- Module version / 版本：`2.23.4-r18`（reviewed 2026-10-23）
+- Module version / 版本：`2.23.4-r19`（reviewed 2026-10-23）
 - Timezone / 时区：`container` — LLNG receives TZ through the module .env; no deployment-wide application timezone is forced.
 - Language scope / 语言范围：LemonLDAP::NG Portal and language selector
 - Selection / 选择方式：`browser`

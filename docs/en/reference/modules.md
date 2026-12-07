@@ -22,7 +22,7 @@ This page is generated from the current Module manifests. The checked-in page an
 | [Incus compute provider](/en/reference/modules/incus/) | `7.3.0-r5` | `release` | `compute` | Provisions restricted Incus projects, quotas and per-consumer certificates for the compute contract. |
 | [LDAP Account Manager](/en/reference/modules/lam/) | `9.6.0-r9` | `release` | `identity` | Web UI for LDAP account administration. |
 | [Lego ACME certificates](/en/reference/modules/lego/) | `5.3.1-r6` | `release` | `certificate` | Issues and stores wildcard certificates used by Traefik and domain services. |
-| [LemonLDAP::NG](/en/reference/modules/llng/) | `2.23.4-r18` | `release` | `identity` | SSO portal, SAML/OIDC identity provider, and app launcher. |
+| [LemonLDAP::NG](/en/reference/modules/llng/) | `2.23.4-r19` | `release` | `identity` | SSO portal, SAML/OIDC identity provider, and app launcher. |
 | [ANAS Mail](/en/reference/modules/mail/) | `0.1.0-r1` | `developing` | `app` | Mail management with directory-owned addresses, DMS and Roundcube; phase-one integration remains under validation. |
 | [MariaDB](/en/reference/modules/mariadb/) | `12.3.2-r5` | `release` | `database` | MariaDB database service with optional Adminer UI. |
 | [MeshCentral](/en/reference/modules/meshcentral/) | `1.2.4-r9` | `release` | `app` | Remote device management with OIDC-only authentication and LDAP directory synchronization. |

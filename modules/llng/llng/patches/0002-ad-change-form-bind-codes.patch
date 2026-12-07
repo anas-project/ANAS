@@ -1,0 +1,23 @@
+ANAS: open the AD password-change form only for bind errors 532/773.
+Applied to liblemonldap-ng-portal-perl 2.23.4-1 under /usr/share/perl5 (patch -p1).
+Upstream shows the form for any failed bind when pwdLastSet is 0 or the password
+expired, so a locked (775) account with its valid temporary password got the form
+(AUTHUX-R-005). See modules/llng/docs/technical.md.
+
+--- a/Lemonldap/NG/Portal/Auth/AD.pm
++++ b/Lemonldap/NG/Portal/Auth/AD.pm
+@@ -90,6 +90,14 @@
+             }
+         }
+ 
++        # ANAS: only bind errors 532 (expired) and 773 (must change) prove the
++        # password; locked (775), disabled (533) and any other failure is refused
++        # before the expired/pwdLastSet checks can open the change form.
++        my ($adCode) =
++          ( $req->data->{ldapError} // '' ) =~ /LdapErr: .* data ([^,]+),/;
++        return $res
++          unless defined $adCode and ( $adCode eq '532' or $adCode eq '773' );
++
+         # Check specific AD attributes
+         my $mask = 0xf00000;    # mask to get the 8 at 6th position
+         my $expired_flag =

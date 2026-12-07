@@ -1,7 +1,7 @@
 services:
   anas_llng:
     container_name: ${CONTAINER_PREFIX}llng
-    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r18
+    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r19
     build:
       context: ./llng
       network: ${DOCKER_BUILD_NETWORK:-default}
@@ -59,7 +59,7 @@ services:
 
   anas_llng_dirwatch:
     container_name: ${CONTAINER_PREFIX}llng_dirwatch
-    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r18
+    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r19
     restart: unless-stopped
     user: "33:33"
     entrypoint: ["/opt/anas/directory-watch.pl"]

@@ -4,7 +4,7 @@
 
 > 需求来源：[`auth-entry-and-signout.md`](../../../dev-docs/requirements/auth-entry-and-signout.md)
 >
-> 实施计划：[`auth-entry-and-signout.md`](../../../dev-docs/plans/auth-entry-and-signout.md)
+> 实施计划：[`auth-entry-and-signout.md`](../../../dev-docs/plans/archived/auth-entry-and-signout.md)
 > 本文由同目录 `cases.yml` 生成；修改用例后运行 `go run ./cmd/gen-test-case-docs`。
 
 ## 覆盖总览
@@ -17,7 +17,7 @@
 | `AUTHUX-T-008` | unit | `AUTHUX-R-006` | modules/user_portal/portal/session_feedback_test.go |
 | `AUTHUX-T-010` | unit | `AUTHUX-R-003`、`AUTHUX-R-007` | modules/user_portal/hook/main_test.go<br>modules/llng/hook/authentication_test.go<br>test-env/scripts/llng-session-scope-test.sh |
 | `AUTHUX-T-011` | e2e | `AUTHUX-R-001`、`AUTHUX-R-002`、`AUTHUX-R-004` | test-env/playwright/auth-llng-entry-native.mjs |
-| `AUTHUX-T-012` | e2e | `AUTHUX-R-005` | test-env/playwright/llng-password-oidc.config.mjs<br>test-env/playwright/llng-password-oidc.spec.mjs |
+| `AUTHUX-T-012` | e2e | `AUTHUX-R-005` | test-env/playwright/llng-password-oidc.config.mjs<br>test-env/playwright/llng-password-oidc.spec.mjs<br>test-env/scripts/llng-directory-fixture.py |
 
 ## `AUTHUX-T-002` 后台退出反馈
 
@@ -318,43 +318,54 @@ node test-env/playwright/auth-llng-entry-native.mjs
 node test-env/playwright/auth-llng-entry-native.mjs
 ```
 
-## `AUTHUX-T-012` LLNG 页内改密后完成原始 OIDC 请求（复用 LLNG 改密用例）
+## `AUTHUX-T-012` LLNG 页内改密：语言、拒绝场景与原始 OIDC 请求（复用 LLNG 改密用例）
 
 - 级别：`e2e`
 - 覆盖需求：`AUTHUX-R-005`
 - 需求复核摘要：`sha256:650309e1e4274a5e5648f70debae164252624e3b950db9efbea81e25ef89b6ae`
-- 实现复核摘要：`sha256:a1def47cc95470f86eadcbdca175cff843151894b1fe626576c5881deb0094c8`
-- Fixture：nans 任务专属引擎上的 LLNG、Vikunja 与 llngtest.invalid 假域 Samba；pwdLastSet=0 用户与临时缩短 maxPwdAge 后真正到期的用户
+- 实现复核摘要：`sha256:6ee62cbd13679f7b3df4e057bb3528d8baf4e8a8185a3d620de1a0193c42991d`
+- Fixture：nans 任务专属引擎上的 LLNG、用户门户、Vikunja 与 llngtest.invalid 假域 Samba；pwdLastSet=0 用户与临时缩短 maxPwdAge 后真正到期的用户；控制目录执行锁定/停用测试用户与暂停 samba_dc
 - 目标能力：`docker`、`ssh`、`samba`、`browser`
 - Oracle 来源：`api`、`ui`
 - 有效性证明：`counterexample`
-- 有效性证据：同一浏览器事务先提交错误密码再完成改密与应用 API 验证；不覆盖 AUTHUX-R-005 另列的语言显示及锁定/禁用/不存在/网络故障反例。
-- 超时：`5m`
+- 有效性证据：拒绝场景使用本可进入改密表单的有效临时密码，同一用户随后正常进入表单并完成改密，作为正向对照；锁定由目录计算标志 0x10 确认；语言比较以英文文本为反例。
+- 超时：`20m`
 - 敏感数据：关闭 trace、截图、视频；报告不保存密码、token、授权码或 state 值
 
 前置条件：
 
 - 只使用一次性测试域账号；浏览器凭据 JSON 文件权限为 0600
 - ANAS_TEST_PASSWORD_FLOW=reset 或 expired
+- reset 模式需要 ANAS_TEST_CONTROL_DIR，由宿主侧执行 llng-directory-fixture（只改本次运行创建的测试用户）和 pause/unpause samba_dc
 
 执行步骤：
 
+- 从门户以 8 种语言发起登录（ui_locales），以正确旧/临时密码进入改密表单，核对 LLNG 显示语言与提示文本，不改密、不建会话
+- reset 模式：从 Vikunja 发起 OIDC，分别在测试用户锁定、停用、用户不存在、目录不可达（暂停 samba_dc）时提交可进入改密表单的密码，之后恢复
 - 从 Vikunja 发起 OIDC，先提交错误旧密码
 - 以正确旧/临时密码进入 LLNG 页内改密表单并改密
 - 以新密码重新登录，核对原 OIDC 请求回跳与应用会话
+- 全程记录请求与页面 URL，核对不含密码、令牌或令牌参数
 
 可观察断言：
 
-- 错误旧密码不产生改密表单或会话
+- 改密表单按门户所传语言显示（LLNG currentLanguage 为预期语言、可见标签无空白、非英文语言的提示文本不同于英文）
+- 错误旧密码、锁定、停用、不存在和目录不可达均不出现改密表单、不产生 LLNG 会话 Cookie、不回调授权码、应用无令牌
 - 773/532 用户在 LLNG 页内改密后重新登录，回跳 state 与原请求一致且只回调一次，应用用户 API 200
+- 所有请求与页面 URL 不含所用密码、应用令牌，也不含 access_token/id_token/refresh_token/token/password 参数
 
 反例与故障路径：
 
 - 错误旧密码
+- 账号锁定
+- 账号停用
+- 用户不存在
+- 目录不可达（网络故障）
+- URL 携带密码或令牌
 
 清理：
 
-- 恢复测试域 maxPwdAge，关闭浏览器，删除临时凭据与专用测试栈
+- 解锁、启用测试用户并恢复 samba_dc，恢复测试域 maxPwdAge，关闭浏览器，删除临时凭据与专用测试栈
 
 执行入口：
 

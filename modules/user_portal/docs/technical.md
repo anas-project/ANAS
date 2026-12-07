@@ -266,7 +266,7 @@ iframe 回调只暂存验证结果 30 秒，不直接建立门户登录；结果
 
 后端主动退出设置 HttpOnly/Secure/SameSite 的同源抑制标记（30 天或显式登录清除），bootstrap 返回 silent_login_allowed。登录流程绑定原会话，回调原子旋转；被替换的会话不能访问 API，只在原到期时间内允许其 CSRF 撤销同浏览器后继会话，覆盖回调与退出并发。浏览器同步退出意图、拒绝迟到响应，恢复 BFcache 时先清除个人 DOM 再检查当前状态。
 
-sessionStorage 回执最多保留 10 分钟，仅操作 ID、到期、应用名称和状态，不含账号、URL、票据或 token；进行中断恢复为未知。成功卡片 8 秒后消退，失败/未知可关闭或重试。无需用户通知数据库或推送服务。本轮是否已部署及逐项验收见[专项计划](../../../dev-docs/plans/auth-entry-and-signout.md)。
+sessionStorage 回执最多保留 10 分钟，仅操作 ID、到期、应用名称和状态，不含账号、URL、票据或 token；进行中断恢复为未知。成功卡片 8 秒后消退，失败/未知可关闭或重试。无需用户通知数据库或推送服务。本轮是否已部署及逐项验收见[专项计划](../../../dev-docs/plans/archived/auth-entry-and-signout.md)。
 
 
 登录、隐藏检查和重新认证以标准 `ui_locales` 把当前语言传给 IAM；匿名页面接受 `lang` 参数，账号已登录后的偏好优先级不变。

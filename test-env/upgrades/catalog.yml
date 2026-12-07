@@ -83,9 +83,9 @@ modules:
     transitions:
       - {id: lego-r4-r5, from: 5.3.1-r4, to: 5.3.1-r6, suite: modules-ddns}
   - name: llng
-    current: 2.23.4-r18
+    current: 2.23.4-r19
     transitions:
-      - {id: llng-r9-r12, from: 2.23.2-r9, to: 2.23.4-r18, suite: modules-app}
+      - {id: llng-r9-r12, from: 2.23.2-r9, to: 2.23.4-r19, suite: modules-app}
   - name: mail
     current: 0.1.0-r1
     # Developing module; no previous ANAS release. This is not acceptance evidence.

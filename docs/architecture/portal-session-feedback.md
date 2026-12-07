@@ -88,4 +88,4 @@ Casdoor 的固定门户目标来自受管 portal application 的已登记元数�
 
 确认实施后，分别验收：无/有 IAM/有门户会话的入口组合，受控账号管理与恢复入口，AD 改密和语言，退出首页不跳动，应用名称与各类结果，刷新/后退/多标签页不自动登录，通知数据库不可用时仍能退出，以及关闭页面后的未知结果。
 
-先在 ln 专用隔离栈验证，不修改默认 Docker 容器；通过后再定向部署 finance:10000 并保留回退。2026-11-02 本轮功能已在 ln 验收并部署 finance:10000；验收边界、失败重试和回退见[实施计划](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/auth-entry-and-signout.md)。全仓无关文档门禁仍待清理。
+先在 ln 专用隔离栈验证，不修改默认 Docker 容器；通过后再定向部署 finance:10000 并保留回退。2026-11-02 本轮功能已在 ln 验收并部署 finance:10000；验收边界、失败重试和回退见[实施计划](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/archived/auth-entry-and-signout.md)。全仓无关文档门禁仍待清理。
