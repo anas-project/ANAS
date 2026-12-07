@@ -2,14 +2,14 @@
 """Build Mail acceptance products for one Git commit and upload them to nans.
 
 Usage (on the Mac, from the repository):
-  test-env/scripts/mail-acceptance/prepare.py [--commit SHA] [--host nan@nans.lan]
+  test-env/scripts/mail-acceptance/prepare.py [--commit SHA] [--host nan@nans.lan] [--arch arm64]
 
 Produces, from a clean `git worktree` of the commit:
-  bin/anas, bin/anasd        linux/amd64 Core binaries (release build flags)
+  bin/anas, bin/anasd        linux/<arch> Core binaries (release build flags; amd64 by default)
   bundles/<module>.tar.gz    official bundles from cmd/package-module
   source.tar.gz              `git archive` of the commit, for image builds on nans
   products.json              commit, file sizes and SHA-256
-and copies them to <host>:anas-mail-acceptance/commits/<sha>/. Images are built
+and copies them to <host>:anas-mail-acceptance/commits/<sha>/ (<sha>-arm64/ for arm64). Images are built
 on nans afterwards with `run.py images --commit SHA`.
 """
 import argparse
@@ -42,6 +42,7 @@ def main():
     p.add_argument('--commit', default='HEAD')
     p.add_argument('--host', default='nan@nans.lan')
     p.add_argument('--keep', action='store_true', help='keep the local build directory')
+    p.add_argument('--arch', choices=('amd64', 'arm64'), default='amd64')
     args = p.parse_args()
 
     commit = subprocess.check_output(['git', '-C', str(REPO), 'rev-parse', args.commit + '^{commit}'], text=True).strip()
@@ -52,7 +53,7 @@ def main():
     (out / 'bundles').mkdir()
     try:
         sh(['git', '-C', str(REPO), 'worktree', 'add', '--detach', str(tree), commit])
-        env = dict(os.environ, CGO_ENABLED='0', GOOS='linux', GOARCH='amd64')
+        env = dict(os.environ, CGO_ENABLED='0', GOOS='linux', GOARCH=args.arch)
         date = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
         ldflags = ('-s -w -X github.com/anas-project/ANAS/internal/buildinfo.Version=0.0.0-mailacc.' + commit[:10]
                    + ' -X github.com/anas-project/ANAS/internal/buildinfo.Commit=' + commit
@@ -60,22 +61,33 @@ def main():
         for name in ('anas', 'anasd'):
             sh(['go', 'build', '-trimpath', '-ldflags', ldflags, '-o', str(out / 'bin' / name), './cmd/' + name],
                cwd=tree, env=env)
+        catalog = ['--catalog', '.github/modules.json']
+        if args.arch != 'amd64':
+            # Test-only: llng is published for amd64 alone, but its Dockerfile builds natively per
+            # architecture. Add the target platform in a scratch catalog; the repository's stays unchanged.
+            data = json.loads((tree / '.github/modules.json').read_text())
+            for entry in data['modules'] if isinstance(data, dict) else data:
+                if entry['module'] in MODULES and 'linux/' + args.arch not in entry['platforms']:
+                    entry['platforms'].append('linux/' + args.arch)
+            (tree / '.github/modules.acceptance.json').write_text(json.dumps(data, indent=1))
+            catalog = ['--catalog', '.github/modules.acceptance.json']
         for module in MODULES:
-            sh(['go', 'run', './cmd/package-module', '--module', module, '--platform', 'linux/amd64',
-                '--output', str(out / 'bundles' / f'{module}.tar.gz')], cwd=tree)
+            sh(['go', 'run', './cmd/package-module', '--module', module, '--platform', 'linux/' + args.arch,
+                *catalog, '--output', str(out / 'bundles' / f'{module}.tar.gz')], cwd=tree)
         sh(['git', '-C', str(REPO), 'archive', '--format=tar.gz', '-o', str(out / 'source.tar.gz'), commit])
         files = {str(f.relative_to(out)): {'bytes': f.stat().st_size, 'sha256': sha256(f)}
                  for f in sorted(out.rglob('*')) if f.is_file()}
-        (out / 'products.json').write_text(json.dumps({'commit': commit, 'built': date, 'modules': MODULES,
+        (out / 'products.json').write_text(json.dumps({'commit': commit, 'arch': args.arch, 'built': date, 'modules': MODULES,
                                                        'files': files}, indent=1))
-        remote = f'{REMOTE_ROOT}/commits/{commit}'
+        name = commit if args.arch == 'amd64' else f'{commit}-{args.arch}'
+        remote = f'{REMOTE_ROOT}/commits/{name}'
         sh(['ssh', args.host, f'rm -rf {remote}.part && mkdir -p {remote}.part'])
         sh(['scp', '-q', '-r', *[str(x) for x in sorted(out.iterdir())], f'{args.host}:{remote}.part/'])
         verify = ('cd ' + remote + '.part && python3 -c "import json,hashlib,sys;'
                   'd=json.load(open(\'products.json\'));'
                   'bad=[k for k,v in d[\'files\'].items() if hashlib.sha256(open(k,\'rb\').read()).hexdigest()!=v[\'sha256\']];'
                   'sys.exit(\'mismatch: \'+\' \'.join(bad) if bad else 0)"'
-                  f' && rm -rf ../{commit} && mv ../{commit}.part ../{commit}')
+                  f' && rm -rf ../{name} && mv ../{name}.part ../{name}')
         sh(['ssh', args.host, verify])
         # The runner itself is synced from the working tree; run.json records its file hashes.
         sh(['rsync', '-a', '--delete', '--exclude', '__pycache__', str(Path(__file__).resolve().parent) + '/',

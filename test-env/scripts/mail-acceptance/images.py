@@ -52,7 +52,7 @@ def compose_tags(src):
 PROVIDER_IMAGES = {'llng': 'anas-llng'}
 
 
-def build_all(commit_dir, log, provider):
+def build_all(commit_dir, log, provider, arch='amd64'):
     src = commit_dir / 'src'
     if not src.is_dir():
         src.mkdir()
@@ -75,7 +75,7 @@ def build_all(commit_dir, log, provider):
             manifest[ref] = previous[name]
             continue
         started = time.monotonic()
-        argv = ['docker', 'buildx', 'build', '--builder', BUILDER, '--platform', 'linux/amd64',
+        argv = ['docker', 'buildx', 'build', '--builder', BUILDER, '--platform', 'linux/' + arch,
                 '--progress', 'plain', '-t', ref, '--output', f'type=docker,dest={dest}']
         if name in BUILDS:
             context, dockerfile, shared = BUILDS[name]

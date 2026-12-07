@@ -50,6 +50,7 @@ STATE = ROOT / 'install-state.json'
 DOMAIN = 'nan.hlong.wang'
 ENTRY_IP = os.environ.get('ANAS_ACC_ENTRY_IP', '10.0.2.15')
 SPEEDUP = os.environ.get('ANAS_ACC_CHINESE_SPEEDUP', '').lower() == 'true'
+PLATFORM = 'linux/' + {'x86_64': 'amd64', 'aarch64': 'arm64'}[os.uname().machine]
 PREFIX = 'acc_'
 CONSOLE_PORT = 19699
 CONSOLE_ORIGIN = f'https://anas.{DOMAIN}:{CONSOLE_PORT}'
@@ -211,6 +212,7 @@ class ModuleRegistry:
         self.routes = {}
         self.server = None
         self.hosts_before = None
+        self.dnat = None
 
     def _artifact(self, repository, release, kind, media, body):
         def digest(b):
@@ -243,7 +245,7 @@ class ModuleRegistry:
             self._artifact(fields['repository'], fields['release'], 'application/vnd.anas.module.v1',
                            'application/vnd.anas.module.bundle.v1.tar+gzip', body)
             catalog.append({'module': fields['name'], 'repository': fields['repository'],
-                            'release': fields['release'], 'platforms': ['linux/amd64']})
+                            'release': fields['release'], 'platforms': [PLATFORM]})
         body = json.dumps({'api_version': 'anas.module-catalog/v1', 'source_commit': 'mail-acceptance',
                            'modules': catalog}, sort_keys=True, separators=(',', ':')).encode()
         self._artifact('anas-module-catalog', 'stable', 'application/vnd.anas.module.catalog.v1',
@@ -275,19 +277,29 @@ class ModuleRegistry:
                 self.end_headers()
                 self.wfile.write(body)
 
-        self.server = http.server.ThreadingHTTPServer(('127.0.0.1', 443), Handler)
+        # A host whose 443 is taken (mm2: v2ray) sets ANAS_ACC_REGISTRY_PORT; a loopback-only DNAT
+        # then sends 127.0.0.3:443 to it for the duration of init and is removed on exit.
+        port = int(os.environ.get('ANAS_ACC_REGISTRY_PORT') or 443)
+        self.ip = '127.0.0.1' if port == 443 else '127.0.0.3'
+        self.server = http.server.ThreadingHTTPServer((self.ip, port), Handler)
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         tls.load_cert_chain(cert, key)
         self.server.socket = tls.wrap_socket(self.server.socket, server_side=True)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         hosts = Path('/etc/hosts')
         self.hosts_before = hosts.read_text()
-        hosts.write_text(self.hosts_before + '\n127.0.0.1 ghcr.io # ANAS acceptance module registry\n')
+        hosts.write_text(self.hosts_before + f'\n{self.ip} ghcr.io # ANAS acceptance module registry\n')
+        if port != 443:
+            self.dnat = ['-d', self.ip + '/32', '-p', 'tcp', '--dport', '443', '-j', 'DNAT',
+                         '--to-destination', f'{self.ip}:{port}']
+            run(['iptables', '-t', 'nat', '-I', 'OUTPUT', '1', *self.dnat])
         self.env = dict(core_env(), SSL_CERT_FILE=str(cert), ANAS_MODULE_CACHE=str(self.dir / 'cache'),
                         ANAS_DEFAULT_SOURCE='official')
         return self
 
     def __exit__(self, *exc):
+        if self.dnat:
+            run(['iptables', '-t', 'nat', '-D', 'OUTPUT', *self.dnat], check=False)
         if self.hosts_before is not None:
             Path('/etc/hosts').write_text(self.hosts_before)
         if self.server:

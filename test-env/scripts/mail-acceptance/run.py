@@ -4,7 +4,8 @@
 Usage (on nans, as nan):
   run.py baseline --commit SHA [--provider llng]
   run.py group NAME --commit SHA [--provider llng] [--keep-vm]
-  run.py images --commit SHA      (after prepare.py uploaded the products)
+  run.py images --commit SHA [--arch arm64]  (after prepare.py uploaded the products;
+                                 arm64 needs qemu binfmt on the build host)
   run.py list
 
 Each run gets its own directory under runs/ with run.json, written after every
@@ -203,12 +204,12 @@ def cmd_group(args):
 
 
 def cmd_images(args):
-    commit_dir = ROOT / 'commits' / args.commit
+    commit_dir = ROOT / 'commits' / (args.commit if args.arch == 'amd64' else f'{args.commit}-{args.arch}')
     if not (commit_dir / 'products.json').is_file():
         raise SystemExit(f'products for {args.commit} not uploaded')
     (commit_dir / 'images').mkdir(exist_ok=True)
     with (commit_dir / 'images' / 'build.log').open('ab') as log:
-        manifest = images.build_all(commit_dir, log, args.provider)
+        manifest = images.build_all(commit_dir, log, args.provider, args.arch)
     print(json.dumps({'commit': args.commit, 'images': len(manifest)}))
     return 0
 
@@ -234,6 +235,7 @@ def main():
     s = sub.add_parser('images', help='build container images for an uploaded commit')
     s.add_argument('--commit', required=True)
     s.add_argument('--provider', choices=('llng',), default='llng')
+    s.add_argument('--arch', choices=('amd64', 'arm64'), default='amd64')
     sub.add_parser('list')
     args = p.parse_args()
     os.umask(0o077)
