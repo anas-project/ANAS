@@ -12,6 +12,10 @@ Subcommands, run in this order by the runner's baseline plan:
 
 Inputs are in /home/anas-test/inputs: bin/anas, bin/anasd, bundles/*.tar.gz.
 State: /srv/anas-acc/{workspace,console,registry}. Domain: nan.hlong.wang.
+
+Direct host install (no VM): skip `system`, and set ANAS_ACC_ENTRY_IP to the
+host's LAN address. ANAS_ACC_CHINESE_SPEEDUP=true turns on
+global.chinese_speedup while keeping the preloaded ghcr.io image names.
 """
 import argparse
 import hashlib
@@ -44,7 +48,8 @@ WORKSPACE = ROOT / 'workspace'
 CONSOLE = ROOT / 'console'
 STATE = ROOT / 'install-state.json'
 DOMAIN = 'nan.hlong.wang'
-ENTRY_IP = '10.0.2.15'
+ENTRY_IP = os.environ.get('ANAS_ACC_ENTRY_IP', '10.0.2.15')
+SPEEDUP = os.environ.get('ANAS_ACC_CHINESE_SPEEDUP', '').lower() == 'true'
 PREFIX = 'acc_'
 CONSOLE_PORT = 19699
 CONSOLE_ORIGIN = f'https://anas.{DOMAIN}:{CONSOLE_PORT}'
@@ -299,7 +304,9 @@ def base_config(provider):
             'global': {'base_domain': DOMAIN, 'email': 'admin@' + DOMAIN, 'timezone': 'Asia/Shanghai',
                        'default_language': 'zh-CN', 'virtual_domain': True, 'host_ip': ENTRY_IP,
                        'container_prefix': PREFIX, 'network_prefix': PREFIX,
-                       'chinese_speedup': False, 'chinese_build_speedup': False}}
+                       'chinese_speedup': SPEEDUP, 'chinese_build_speedup': False},
+            # Speedup would point images at the CNB mirror; the loaded images are named for ghcr.io.
+            **({'env': {'ANAS_IMAGE_REGISTRY': 'ghcr.io/anas-project'}} if SPEEDUP else {})}
 
 
 def wait_healthy(suffixes, timeout=900):

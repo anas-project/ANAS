@@ -21,6 +21,7 @@ Writes JSON evidence under the directory given as argv[1].
 import glob
 import html
 import html.parser
+import os
 import http.client
 import http.cookiejar
 import json
@@ -38,7 +39,7 @@ import uuid
 from pathlib import Path
 
 DOMAIN = 'nan.hlong.wang'
-ENTRY_IP = '10.0.2.15'
+ENTRY_IP = os.environ.get('ANAS_ACC_ENTRY_IP', '10.0.2.15')
 PORT = 10000
 PREFIX = 'acc_'
 WORKSPACE = Path('/srv/anas-acc/workspace')
@@ -211,8 +212,12 @@ def browser_login(username, password, label):
     for arg in ('--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--no-proxy-server',
                 '--ignore-certificate-errors', f'--user-data-dir=/tmp/t123-chrome-{label}-{secrets.token_hex(4)}'):
         opts.add_argument(arg)
-    opts.binary_location = '/usr/bin/chromium'
-    driver = webdriver.Chrome(options=opts, service=webdriver.ChromeService('/usr/bin/chromedriver'))
+    # Direct host runs on Ubuntu use the snap: ANAS_ACC_CHROMIUM='' (its driver finds the browser)
+    # and ANAS_ACC_CHROMEDRIVER=/snap/bin/chromium.chromedriver.
+    if chromium := os.environ.get('ANAS_ACC_CHROMIUM', '/usr/bin/chromium'):
+        opts.binary_location = chromium
+    driver = webdriver.Chrome(options=opts, service=webdriver.ChromeService(
+        os.environ.get('ANAS_ACC_CHROMEDRIVER', '/usr/bin/chromedriver')))
     driver.set_page_load_timeout(60)
     try:
         driver.get(ORIGIN['portal'] + '/login')

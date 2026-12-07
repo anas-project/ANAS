@@ -9565,4 +9565,9 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
   
   结果：基线 `20261206T155558Z-baseline-llng-40f25df7b8`（`c8ee50e5…`）通过；T-124 `20261206T161226Z-source-enable-llng-40f25df7b8`（`7cf0647f…`）**通过**；T-127 `20261206T160632Z-source-switch-llng-40f25df7b8`（`c55e576f…`）失败：A 的 public-send 中 Cloudflare MX 已 250 接收测试信，随后约 4 秒内发送后观察失败，步骤记为 `unknown`。该时段无任何 DNS 超时（DNS 失败只出现在 VM 启动阶段）；Mail 的公网 DNS 观察并不走访客 DNS，而是固定以 DoH 访问 `1.1.1.1:443`，在同一 VM 内用 Mail 自身观察代码连续 120 次检查 `nan.hlong.wang` 全部成功。失败原因仍不明：Mail 对这类错误不记录底层原因，现有证据无法定位。云资源清理读回无残留，VM 已停止。
 
-下一步：访客 DNS 已按用户选择修复；T-127 剩余的间歇失败与 DNS 无关，需用户决定是否为 Mail 增加失败原因日志以定位，之后重跑 T-127；切换顺序与 `drop` catch-all 的风险仍待用户决定；R-039/R-065/R-070 剩余条款另行安排。
+- 第十二轮（finance 直装，`763acef4`，失败，测试环境）：按用户要求清除 finance 旧部署（21 个 `anas_finance_*` 容器、8 个网络、27 个 Btrfs 子卷、原 anasd/hostd 单元与二进制），不用虚拟机，以 `guest/install.py` 直装最新版 Core + anasd + Mail（`ANAS_ACC_ENTRY_IP=192.168.0.222`、`ANAS_ACC_CHINESE_SPEEDUP=true`，域名仍为 `nan.hlong.wang`，状态在 `/srv/anas-acc`）。12 个容器均 healthy，Mail 容器 `CHINESE_SPEEDUP=true`（公网 DNS 核验只用阿里 DoH）。
+  - T-124 在 worker-install prepare 连续 10 次 503 `install-unknown`。Cloudflare API 从宿主和 Mail 网络命名空间均可达；但 finance 宿主解析 `*.workers.dev` 得到污染地址（如 `128.242.245.212`、Facebook 段 IPv6），anasd 的 `probeEndpoint` 直连 Worker 失败。境外 DoT/DoH 在 finance 均不可达，Mail 拉取 Worker 也会同样受阻。
+  - 云资源 `anas-acc-4a6a3d`（Worker、R2 1 个对象）已从 nans 删除并读回无残留。证据在 finance `/srv/anas-acc/t124/`（私有临时位置）。
+  - 结论：大陆网络下 Worker/R2 来源需要能访问 `workers.dev` 的通道（来源已支持 `proxy` 字段，测试尚未传入）。T-127 未在 finance 运行。
+
+下一步：访客 DNS 已按用户选择修复；T-127 剩余的间歇失败与 DNS 无关，需用户决定是否为 Mail 增加失败原因日志以定位，之后重跑 T-127；切换顺序与 `drop` catch-all 的风险仍待用户决定；R-039/R-065/R-070 剩余条款另行安排；finance 上 Worker/R2 测试需用户决定 `workers.dev` 访问方式（来源代理或回到 nans）。
