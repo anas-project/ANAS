@@ -13,6 +13,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"os"
 	"sort"
 	"strings"
 	"time"
@@ -23,40 +24,84 @@ import (
 
 const publicDoHOrigin = "https://cloudflare-dns.com/dns-query"
 const publicDNSQueryTimeout = 30 * time.Second
+const publicDNSAttemptTimeout = 10 * time.Second
 const publicDNSMaxRecords = 64
 const publicDNSMaxBytes = 65535
 const publicDNSMaxTTL = 604800
 
 var ErrPublicObservation = errors.New("public ingress observation unavailable")
 
-type publicDNS struct {
+// publicDoHServer is one fixed public DoH resolver: a TLS name verified
+// against the system roots and the literal address it is dialled at.
+type publicDoHServer struct{ host, address string }
+
+// The public check never uses the local resolver: when the mail domain is
+// also the AD domain, the local zone has no public MX. Servers are tried in
+// order; only a transport or HTTP failure moves to the next one, never a DNS
+// answer the parser rejects.
+var publicDoHServers = []publicDoHServer{
+	{"cloudflare-dns.com", "1.1.1.1"}, {"cloudflare-dns.com", "1.0.0.1"},
+	{"dns.google", "8.8.8.8"}, {"dns.google", "8.8.4.4"},
+}
+
+// With global.chinese_speedup the check uses AliDNS directly: the resolvers
+// above are reset or time out from many mainland networks. AliDNS answers MX
+// and the MX hosts' addresses correctly but rewrites some names such as
+// *.workers.dev, which this check does not query.
+var publicDoHSpeedupServers = []publicDoHServer{{"dns.alidns.com", "223.5.5.5"}, {"dns.alidns.com", "223.6.6.6"}}
+
+func publicDoHServerList() []publicDoHServer {
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("CHINESE_SPEEDUP")), "true") {
+		return publicDoHSpeedupServers
+	}
+	return publicDoHServers
+}
+
+type publicDoHEndpoint struct {
+	origin    string
 	http      *http.Client
 	transport *http.Transport
 }
 
+type publicDNS struct{ servers []publicDoHEndpoint }
+
 func newPublicDNS(roots *x509.CertPool) *publicDNS {
-	dialer := &net.Dialer{Timeout: publicDNSQueryTimeout}
+	d := &publicDNS{}
+	for _, server := range publicDoHServerList() {
+		d.servers = append(d.servers, newPublicDoHEndpoint(roots, server))
+	}
+	return d
+}
+
+func newPublicDoHEndpoint(roots *x509.CertPool, server publicDoHServer) publicDoHEndpoint {
+	dialer := &net.Dialer{Timeout: publicDNSAttemptTimeout}
 	transport := &http.Transport{
 		Proxy: nil, DisableCompression: true, ForceAttemptHTTP2: false,
-		TLSClientConfig:     &tls.Config{MinVersion: tls.VersionTLS12, RootCAs: roots, ServerName: "cloudflare-dns.com"},
+		TLSClientConfig:     &tls.Config{MinVersion: tls.VersionTLS12, RootCAs: roots, ServerName: server.host},
 		TLSHandshakeTimeout: 10 * time.Second, ResponseHeaderTimeout: 10 * time.Second,
 		MaxResponseHeaderBytes: 32 << 10, IdleConnTimeout: 30 * time.Second,
 	}
+	target := server.host + ":443"
 	transport.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
-		if address != "cloudflare-dns.com:443" || network != "tcp" {
+		if address != target || network != "tcp" {
 			return nil, ErrPublicObservation
 		}
 		// No OS resolver, hosts file, proxy or caller-supplied endpoint.
-		return dialer.DialContext(ctx, "tcp4", "1.1.1.1:443")
+		return dialer.DialContext(ctx, "tcp4", net.JoinHostPort(server.address, "443"))
 	}
-	return &publicDNS{http: &http.Client{Transport: transport, Timeout: publicDNSQueryTimeout,
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
-		transport: transport}
+	return publicDoHEndpoint{origin: "https://" + server.host + "/dns-query", transport: transport,
+		http: &http.Client{Transport: transport, Timeout: publicDNSAttemptTimeout,
+			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 }
 
 func (d *publicDNS) close() {
-	if d != nil && d.transport != nil {
-		d.transport.CloseIdleConnections()
+	if d == nil {
+		return
+	}
+	for _, server := range d.servers {
+		if server.transport != nil {
+			server.transport.CloseIdleConnections()
+		}
 	}
 }
 
@@ -273,8 +318,38 @@ func publicDNSExactWire(raw []byte) bool {
 	return offset == len(raw)
 }
 
+// exchange performs one DoH round trip. A failure here moves the query to the
+// next server; it never reaches the DNS parser. The returned time is taken
+// before the response body closes so a TTL never starts after the answer was read.
+func (e publicDoHEndpoint) exchange(ctx context.Context, wire []byte) ([]byte, time.Time, error) {
+	if e.http == nil {
+		return nil, time.Time{}, ErrPublicObservation
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, e.origin, bytes.NewReader(wire))
+	if err != nil {
+		return nil, time.Time{}, ErrPublicObservation
+	}
+	request.Header.Set("Content-Type", "application/dns-message")
+	request.Header.Set("Accept", "application/dns-message")
+	response, err := e.http.Do(request)
+	if err != nil {
+		return nil, time.Time{}, ErrPublicObservation
+	}
+	defer response.Body.Close()
+	media, _, err := mime.ParseMediaType(response.Header.Get("Content-Type"))
+	if response.StatusCode != http.StatusOK || err != nil || media != "application/dns-message" ||
+		response.Header.Get("Content-Encoding") != "" || response.ContentLength > publicDNSMaxBytes {
+		return nil, time.Time{}, ErrPublicObservation
+	}
+	raw, err := io.ReadAll(io.LimitReader(response.Body, publicDNSMaxBytes+1))
+	if err != nil || len(raw) > publicDNSMaxBytes {
+		return nil, time.Time{}, ErrPublicObservation
+	}
+	return raw, time.Now().UTC(), nil
+}
+
 func (d *publicDNS) query(ctx context.Context, host string, qtype dnsmessage.Type) (publicDNSAnswer, error) {
-	if d == nil || d.http == nil || !sourceproof.PublicHostname(host) {
+	if d == nil || len(d.servers) == 0 || !sourceproof.PublicHostname(host) {
 		return publicDNSAnswer{}, ErrPublicObservation
 	}
 	queryCtx, cancel := context.WithTimeout(ctx, publicDNSQueryTimeout)
@@ -293,31 +368,20 @@ func (d *publicDNS) query(ctx context.Context, host string, qtype dnsmessage.Typ
 	if err != nil {
 		return publicDNSAnswer{}, ErrPublicObservation
 	}
-	request, err := http.NewRequestWithContext(queryCtx, http.MethodPost, publicDoHOrigin, bytes.NewReader(wire))
+	var raw []byte
+	var checked time.Time
+	for _, server := range d.servers {
+		if raw, checked, err = server.exchange(queryCtx, wire); err == nil {
+			break
+		}
+	}
 	if err != nil {
-		return publicDNSAnswer{}, ErrPublicObservation
-	}
-	request.Header.Set("Content-Type", "application/dns-message")
-	request.Header.Set("Accept", "application/dns-message")
-	response, err := d.http.Do(request)
-	if err != nil {
-		return publicDNSAnswer{}, ErrPublicObservation
-	}
-	defer response.Body.Close()
-	media, _, err := mime.ParseMediaType(response.Header.Get("Content-Type"))
-	if response.StatusCode != http.StatusOK || err != nil || media != "application/dns-message" ||
-		response.Header.Get("Content-Encoding") != "" || response.ContentLength > publicDNSMaxBytes {
-		return publicDNSAnswer{}, ErrPublicObservation
-	}
-	raw, err := io.ReadAll(io.LimitReader(response.Body, publicDNSMaxBytes+1))
-	if err != nil || len(raw) > publicDNSMaxBytes {
 		return publicDNSAnswer{}, ErrPublicObservation
 	}
 	answer, err := parsePublicDNS(raw, id, host, qtype)
 	if err != nil {
 		return publicDNSAnswer{}, err
 	}
-	checked := time.Now().UTC()
 	answer.expiresAt = observedFact(checked, checked, answer.ttl).ExpiresAt
 	return answer, nil
 }

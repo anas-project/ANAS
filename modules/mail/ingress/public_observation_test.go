@@ -319,8 +319,10 @@ func TestPublicProviderStrictJSONAndReadOnlyBoundary(t *testing.T) {
 	if _, err = roots.provider.transport.DialContext(ctx, "tcp", "foreign.example.net:443"); err == nil {
 		t.Fatal("arbitrary provider host dialed")
 	}
-	if _, err = roots.dns.transport.DialContext(ctx, "tcp", "127.0.0.1:443"); err == nil {
-		t.Fatal("arbitrary DNS host dialed")
+	for _, server := range roots.dns.servers {
+		if _, err = server.transport.DialContext(ctx, "tcp", "127.0.0.1:443"); err == nil {
+			t.Fatal("arbitrary DNS host dialed")
+		}
 	}
 	var requests atomic.Int32
 	p := &publicProvider{http: &http.Client{Transport: publicTestRoundTrip(func(r *http.Request) (*http.Response, error) {

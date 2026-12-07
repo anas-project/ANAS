@@ -201,11 +201,13 @@ func TestPublicDNSVerifiedLocalTLSAndNoRedirect(t *testing.T) {
 			defer server.Close()
 			dns := newPublicDNS(roots)
 			defer dns.close()
-			if dns.transport.Proxy != nil || dns.transport.TLSClientConfig.InsecureSkipVerify || dns.transport.TLSClientConfig.ServerName != "cloudflare-dns.com" || dns.http.Timeout != 30*time.Second {
+			dns.servers = dns.servers[:1]
+			first := dns.servers[0]
+			if first.transport.Proxy != nil || first.transport.TLSClientConfig.InsecureSkipVerify || first.transport.TLSClientConfig.ServerName != "cloudflare-dns.com" || first.http.Timeout != publicDNSAttemptTimeout || first.origin != publicDoHOrigin {
 				t.Fatal("production DNS trust boundary changed")
 			}
 			address := server.Listener.Addr().String()
-			dns.transport.DialContext = func(ctx context.Context, network, target string) (net.Conn, error) {
+			first.transport.DialContext = func(ctx context.Context, network, target string) (net.Conn, error) {
 				if target != "cloudflare-dns.com:443" {
 					t.Error("redirect or arbitrary DoH endpoint")
 				}
@@ -234,13 +236,17 @@ func TestPublicDNSVerifiedLocalTLSAndNoRedirect(t *testing.T) {
 
 type publicTestRoundTrip func(*http.Request) (*http.Response, error)
 
+func publicTestDNS(client *http.Client) *publicDNS {
+	return &publicDNS{servers: []publicDoHEndpoint{{origin: publicDoHOrigin, http: client}}}
+}
+
 func (f publicTestRoundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 func publicTestResponse(code int, kind string, body []byte) *http.Response {
 	return &http.Response{StatusCode: code, Header: http.Header{"Content-Type": []string{kind}}, ContentLength: int64(len(body)), Body: io.NopCloser(bytes.NewReader(body))}
 }
 func publicMockDNS(t *testing.T, change func(string, dnsmessage.Type, *dnsmessage.Message)) *publicDNS {
 	t.Helper()
-	return &publicDNS{http: &http.Client{Transport: publicTestRoundTrip(func(r *http.Request) (*http.Response, error) {
+	return publicTestDNS(&http.Client{Transport: publicTestRoundTrip(func(r *http.Request) (*http.Response, error) {
 		if r.Method != http.MethodPost || r.URL.String() != publicDoHOrigin {
 			t.Error("nonfixed DNS path")
 			return nil, ErrPublicObservation
@@ -264,5 +270,18 @@ func publicMockDNS(t *testing.T, change func(string, dnsmessage.Type, *dnsmessag
 			return nil, err
 		}
 		return publicTestResponse(200, "application/dns-message", body), nil
-	})}}
+	})})
+}
+
+func TestPublicDoHServerListFollowsChineseSpeedup(t *testing.T) {
+	t.Setenv("CHINESE_SPEEDUP", "")
+	if got := publicDoHServerList(); len(got) == 0 || got[0].host != "cloudflare-dns.com" {
+		t.Fatalf("default list = %v", got)
+	}
+	t.Setenv("CHINESE_SPEEDUP", "true")
+	for _, server := range publicDoHServerList() {
+		if server.host != "dns.alidns.com" {
+			t.Fatalf("speedup list includes %v", server)
+		}
+	}
 }

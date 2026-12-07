@@ -44,7 +44,7 @@ func TestPublicDNSExpiryDoesNotRestartAfterLaterReads(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			var earlierClosed atomic.Value
-			dns := &publicDNS{http: &http.Client{Transport: publicTestRoundTrip(func(r *http.Request) (*http.Response, error) {
+			dns := publicTestDNS(&http.Client{Transport: publicTestRoundTrip(func(r *http.Request) (*http.Response, error) {
 				if r.Method != http.MethodPost || r.URL.String() != publicDoHOrigin {
 					t.Error("unexpected DNS transport")
 					return nil, ErrPublicObservation
@@ -82,7 +82,7 @@ func TestPublicDNSExpiryDoesNotRestartAfterLaterReads(t *testing.T) {
 					result.Body = &publicTTLObservedBody{ReadCloser: result.Body, closed: &earlierClosed}
 				}
 				return result, nil
-			})}}
+			})})
 			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 			defer cancel()
 			observation, _, err := dns.observe(ctx, "example.net", "", nil)

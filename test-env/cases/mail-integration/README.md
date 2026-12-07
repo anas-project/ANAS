@@ -7282,7 +7282,7 @@ python3 test-env/scripts/mail-outbound-delivery-browser-handoff.py --binding "$M
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`
 - 需求复核摘要：`sha256:f035ec7ef4000ef0e1b538071fedade81a2f9e22ff31fa54684b7fcbc05ecb51`
-- 实现复核摘要：`sha256:876424e76a153ae4e9c2357638aab36c1fb31c8e20a746286e9d8730798e2784`
+- 实现复核摘要：`sha256:408b2cfc948c696b023953ac6606b8519e656d7fa8b73ded1e4cb2b4d561f453`
 - Fixture：当前 schema39 集成源中的 E 契约；受控 Core/LDAP/source/provider/DNS/TLS/SMTP、临时 ledger 与真实产品 DOM；六个真实 PG 函数各用独立 model 库。冻结 schema38 六PG输入及其实际结果保持独立，不能冒充当前39或公网启用验收。
 - 目标能力：`go`、`database`、`filesystem`、`process`、`browser`
 - Oracle 来源：`api`、`database`、`filesystem`、`error-contract`、`return-value`、`runtime`、`ui`
@@ -7713,7 +7713,7 @@ go test ./modules/mail/cloudflare/installer -count=1 -timeout=5m -run '^(TestObs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-062`
 - 需求复核摘要：`sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3`
-- 实现复核摘要：`sha256:d68cc4c81b3f5d4abfe692d308dc3aa721bde642192d822e5a348e3792090924`
+- 实现复核摘要：`sha256:1f4f1e41cbaa46cb2d62496b4c4696b287bac3f158cd62ac26f1ff76eff2cb5d`
 - Fixture：nans验收runner的source-switch组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
 - Oracle 来源：`runtime`、`network`、`database`

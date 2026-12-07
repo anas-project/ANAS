@@ -20,6 +20,7 @@ services:
     environment:
       TZ: ${TZ}
       MAIL_IDENTITY_CONFIG: /run/anas/mail-identity/config.json
+      CHINESE_SPEEDUP: ${CHINESE_SPEEDUP:-false}
       MAIL_DB_HOST: ${MAIL_DB_HOST}
       MAIL_DB_PORT: ${MAIL_DB_PORT}
       MAIL_DB_NAME: ${MAIL_DB_NAME}
