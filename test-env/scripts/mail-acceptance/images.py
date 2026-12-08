@@ -5,13 +5,15 @@ using the host's default builder: base images come from the host cache, and
 the built images are exported as files, not tagged in the host daemon. Tags match the module Compose files (ghcr.io/anas-project/<image>:<tag>).
 """
 import json
+import os
 import re
 import subprocess
 import tarfile
 import time
 from pathlib import Path
 
-BUILDER = 'default'
+# Docker < 27's default (docker driver) cannot export tarballs; such hosts use a docker-container builder.
+BUILDER = os.environ.get('ANAS_ACC_BUILDER', 'default')
 REGISTRY = 'ghcr.io/anas-project'
 
 # image -> (context, dockerfile, needs shared context). Mirrors use FROM-only builds.
@@ -57,7 +59,10 @@ def build_all(commit_dir, log, provider, arch='amd64'):
     if not src.is_dir():
         src.mkdir()
         with tarfile.open(commit_dir / 'source.tar.gz') as tar:
-            tar.extractall(src, filter='data')
+            try:
+                tar.extractall(src, filter='data')
+            except TypeError:  # Python < 3.8.17 (mm2) has no extraction filters; the archive is our own git archive
+                tar.extractall(src)
     out = commit_dir / 'images'
     out.mkdir(exist_ok=True)
     tags = compose_tags(src)
@@ -80,7 +85,8 @@ def build_all(commit_dir, log, provider, arch='amd64'):
         if name in BUILDS:
             context, dockerfile, shared = BUILDS[name]
             argv += ['-f', str(src / dockerfile)]
-            for key, value in BUILD_ARGS.items():
+            # Hosts outside mainland China (mm2) build from upstream: ANAS_ACC_BUILD_SPEEDUP=false.
+            for key, value in (BUILD_ARGS if os.environ.get('ANAS_ACC_BUILD_SPEEDUP') != 'false' else {}).items():
                 argv += ['--build-arg', f'{key}={value}']
             if shared:
                 argv += ['--build-context', f'shared={src}']
