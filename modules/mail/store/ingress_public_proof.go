@@ -3,6 +3,7 @@ package store
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"github.com/anas-project/ANAS/modules/mail/sourceproof"
 	"io"
 	"net/netip"
@@ -138,14 +139,30 @@ func decodePublicObservation(raw []byte) (sourceproof.PublicObservation, error) 
 }
 
 func ingressDNSMatches(v sourceproof.DNSObservation, domain string, peer sourceproof.PublicPeer, now time.Time) bool {
-	if !v.Fact.FreshAt(now) || v.Domain != domain || v.AddressHost != peer.Host || peer.Validate() != nil || len(v.MX) == 0 || len(v.MX) > 64 || len(v.Addresses) == 0 || len(v.Addresses) > 64 {
-		return false
+	return ingressDNSProblem(v, domain, peer, now) == ""
+}
+
+// ingressDNSProblem names the first DNS check that fails, or returns "".
+func ingressDNSProblem(v sourceproof.DNSObservation, domain string, peer sourceproof.PublicPeer, now time.Time) string {
+	switch {
+	case !v.Fact.FreshAt(now):
+		return "dns-not-fresh"
+	case v.Domain != domain:
+		return "dns-domain-mismatch"
+	case peer.Validate() != nil:
+		return "peer-invalid"
+	case v.AddressHost != peer.Host:
+		return "dns-address-host-mismatch"
+	case len(v.MX) == 0 || len(v.MX) > 64:
+		return "dns-mx-count"
+	case len(v.Addresses) == 0 || len(v.Addresses) > 64:
+		return "dns-address-count"
 	}
 	matchedHost, matchedIP := false, false
 	seen := map[string]bool{}
 	for _, r := range v.MX {
 		if !sourceproof.PublicHostname(r.Host) || r.TTL == 0 || seen[r.Host] {
-			return false
+			return "dns-mx-invalid"
 		}
 		seen[r.Host] = true
 		if r.Host == peer.Host {
@@ -155,14 +172,20 @@ func ingressDNSMatches(v sourceproof.DNSObservation, domain string, peer sourcep
 	seen = map[string]bool{}
 	for _, r := range v.Addresses {
 		if !sourceproof.GloballyRoutable(r.Address) || r.TTL == 0 || seen[r.Address.String()] {
-			return false
+			return "dns-address-invalid"
 		}
 		seen[r.Address.String()] = true
 		if r.Address == peer.Address {
 			matchedIP = true
 		}
 	}
-	return matchedHost && matchedIP
+	if !matchedHost {
+		return "peer-not-in-mx"
+	}
+	if !matchedIP {
+		return "peer-address-not-in-dns"
+	}
+	return ""
 }
 func ingressMXEqual(a, b []sourceproof.MXRecord) bool {
 	if len(a) == 0 || len(a) != len(b) {
@@ -189,21 +212,95 @@ func ingressMXEqual(a, b []sourceproof.MXRecord) bool {
 // layer. No overall browser/provider pass flag is accepted; SMTP and the source
 // origin/raw/native chain are additional requirements checked by activation.
 func ValidatePublicIngressObservation(scope sourceproof.Scope, v sourceproof.PublicObservation, now time.Time) bool {
-	if scope.Validate() != nil || v.Scope != scope || v.StartedAt.IsZero() || v.CheckedAt.Before(v.StartedAt) || v.CheckedAt.After(now) || v.ExpiresAt.Before(now) || v.ExpiresAt.After(v.CheckedAt.Add(sourceproof.PublicObservationMaxAge)) {
-		return false
+	return PublicIngressObservationProblem(scope, v, now) == ""
+}
+
+// PublicIngressObservationProblem names the first check that rejects a public
+// observation, or returns "". The name is for logs and errors only.
+func PublicIngressObservationProblem(scope sourceproof.Scope, v sourceproof.PublicObservation, now time.Time) string {
+	switch {
+	case scope.Validate() != nil:
+		return "scope-invalid"
+	case v.Scope != scope:
+		return "scope-mismatch"
+	case v.StartedAt.IsZero() || v.CheckedAt.Before(v.StartedAt) || v.CheckedAt.After(now):
+		return "observation-time-invalid"
+	case v.ExpiresAt.Before(now):
+		return "observation-expired"
+	case v.ExpiresAt.After(v.CheckedAt.Add(sourceproof.PublicObservationMaxAge)):
+		return "observation-expiry-too-far"
 	}
 	_, domain, _ := strings.Cut(scope.Address, "@")
-	if !ingressDNSMatches(v.DNS, domain, v.Peer, now) {
-		return false
+	if p := ingressDNSProblem(v.DNS, domain, v.Peer, now); p != "" {
+		return p
+	}
+	ruleOK := func(action, target string) string {
+		switch {
+		case scope.RuleID == "":
+			return "rule-id-missing"
+		case !v.ProviderDNS.FreshAt(now):
+			return "provider-dns-not-fresh"
+		case !ingressMXEqual(v.DNS.MX, v.ProviderMX):
+			return "provider-mx-differs-from-public-mx"
+		case !v.Rule.Fact.FreshAt(now):
+			return "rule-not-fresh"
+		case v.Rule.ID != scope.RuleID || v.Rule.Address != scope.Address:
+			return "rule-mismatch"
+		case v.Rule.Action != action || v.Rule.Target != target:
+			return "rule-target-mismatch"
+		}
+		return ""
 	}
 	switch scope.Path {
 	case sourceproof.PathWorker:
-		return scope.RuleID != "" && v.ProviderDNS.FreshAt(now) && ingressMXEqual(v.DNS.MX, v.ProviderMX) && v.Rule.Fact.FreshAt(now) && v.Rule.ID == scope.RuleID && v.Rule.Address == scope.Address && v.Rule.Action == "worker" && v.Rule.Target == v.Artifact.WorkerName && v.Artifact.WorkerName != "" && v.Artifact.Fact.FreshAt(now) && v.Artifact.WorkerID != "" && v.Artifact.VersionID != "" && v.Artifact.Bucket != "" && v.Artifact.EntryVersion == "worker-email/v1" && v.Destination.Fact.State == "not-applicable" && v.ForwardPeer == nil
+		if p := ruleOK("worker", v.Artifact.WorkerName); p != "" {
+			return p
+		}
+		switch {
+		case v.Artifact.WorkerName == "" || v.Artifact.WorkerID == "" || v.Artifact.VersionID == "" || v.Artifact.Bucket == "" || v.Artifact.EntryVersion != "worker-email/v1":
+			return "worker-artifact-incomplete"
+		case !v.Artifact.Fact.FreshAt(now):
+			return "worker-artifact-not-fresh"
+		case v.Destination.Fact.State != "not-applicable" || v.ForwardPeer != nil:
+			return "unexpected-forward-facts"
+		}
+		return ""
 	case sourceproof.PathCloudflareForward:
 		_, forwardDomain, ok := strings.Cut(v.Destination.Address, "@")
-		return ok && scope.RuleID != "" && scope.DestinationID != "" && v.ProviderDNS.FreshAt(now) && ingressMXEqual(v.DNS.MX, v.ProviderMX) && v.Rule.Fact.FreshAt(now) && v.Rule.ID == scope.RuleID && v.Rule.Address == scope.Address && v.Rule.Action == "forward" && v.Rule.Target == v.Destination.Address && v.Destination.Fact.FreshAt(now) && v.Destination.ID == scope.DestinationID && v.ForwardPeer != nil && ingressDNSMatches(v.ForwardDNS, forwardDomain, *v.ForwardPeer, now) && v.Artifact.Fact.State == "not-applicable"
+		if !ok || scope.DestinationID == "" {
+			return "destination-missing"
+		}
+		if p := ruleOK("forward", v.Destination.Address); p != "" {
+			return p
+		}
+		switch {
+		case !v.Destination.Fact.FreshAt(now):
+			return "destination-not-fresh"
+		case v.Destination.ID != scope.DestinationID:
+			return "destination-mismatch"
+		case v.ForwardPeer == nil:
+			return "forward-peer-missing"
+		case v.Artifact.Fact.State != "not-applicable":
+			return "unexpected-worker-facts"
+		}
+		if p := ingressDNSProblem(v.ForwardDNS, forwardDomain, *v.ForwardPeer, now); p != "" {
+			return "forward-" + p
+		}
+		return ""
 	case sourceproof.PathSelfManagedRelay:
-		return v.ProviderDNS.State == "not-applicable" && v.Rule.Fact.State == "not-applicable" && v.Destination.Fact.State == "not-applicable" && v.Artifact.Fact.State == "not-applicable" && v.ForwardPeer == nil
+		if v.ProviderDNS.State != "not-applicable" || v.Rule.Fact.State != "not-applicable" || v.Destination.Fact.State != "not-applicable" || v.Artifact.Fact.State != "not-applicable" || v.ForwardPeer != nil {
+			return "unexpected-provider-facts"
+		}
+		return ""
 	}
-	return false
+	return "path-unknown"
+}
+
+// publicObservationRejected wraps ErrIngressActivationRequired with the
+// failing check so the service can log why a step was refused.
+func publicObservationRejected(stage string, scope sourceproof.Scope, v sourceproof.PublicObservation, now time.Time) error {
+	if p := PublicIngressObservationProblem(scope, v, now); p != "" {
+		return fmt.Errorf("%w: %s public observation: %s", ErrIngressActivationRequired, stage, p)
+	}
+	return nil
 }

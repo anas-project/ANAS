@@ -165,6 +165,11 @@ func TestIngressActivationPublicObservationRequiresEveryActualLayer(t *testing.T
 			if ValidatePublicIngressObservation(s, v, now) {
 				t.Fatal("partial or foreign public evidence accepted")
 			}
+			if want := map[string]string{"peer-not-in-dns": "peer-address-not-in-dns", "mx-not-in-dns": "dns-address-host-mismatch", "expired-dns": "dns-not-fresh", "mx-preference-drift": "provider-mx-differs-from-public-mx", "forward-peer-missing": "forward-peer-missing"}[tc.name]; want != "" {
+				if got := PublicIngressObservationProblem(s, v, now); got != want {
+					t.Fatalf("problem = %q, want %q", got, want)
+				}
+			}
 		})
 	}
 	_, v := activationPublicFixture(sourceproof.PathWorker, now)

@@ -7,6 +7,7 @@ import (
 	"github.com/anas-project/ANAS/modules/mail/ingress"
 	"github.com/anas-project/ANAS/modules/mail/sourceproof"
 	"github.com/anas-project/ANAS/modules/mail/store"
+	"log"
 	"net/http"
 	"strings"
 	"sync"
@@ -76,6 +77,8 @@ func inboundReply(w http.ResponseWriter, v store.SetupVerificationInboundView) {
 }
 func inboundError(w http.ResponseWriter, e error) {
 	if errors.Is(e, store.ErrIngressActivationRequired) || errors.Is(e, store.ErrIngressHeld) || errors.Is(e, store.ErrIngressChanged) {
+		// The response stays generic; the log names the check that failed.
+		log.Printf("mail: setup verification inbound refused: %v", e)
 		loginError(w, 409, "source-verification-unconfirmed")
 		return
 	}

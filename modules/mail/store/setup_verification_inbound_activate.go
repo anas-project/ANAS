@@ -120,8 +120,8 @@ func (s Store) ActivateSetupVerificationInbound(ctx context.Context, a SetupVeri
 	if e != nil {
 		return zero, e
 	}
-	if !ValidatePublicIngressObservation(scope, public, v.now) {
-		return zero, ErrIngressActivationRequired
+	if e = publicObservationRejected("activate", scope, public, v.now); e != nil {
+		return zero, e
 	}
 	if e = validateInboundPublicChain(ctx, tx, c, child, v.now); e != nil {
 		return zero, e
@@ -160,8 +160,8 @@ func (s Store) ActivateSetupVerificationInbound(ctx context.Context, a SetupVeri
 	if e = inboundCommitClock(ctx, tx, &v, &g, c, child, binding.CheckedAt); e != nil {
 		return zero, e
 	}
-	if !ValidatePublicIngressObservation(scope, public, v.now) {
-		return zero, ErrIngressActivationRequired
+	if e = publicObservationRejected("activate", scope, public, v.now); e != nil {
+		return zero, e
 	}
 	if e = tx.Commit(); e != nil {
 		return zero, e

@@ -280,6 +280,8 @@ Worker 取信入口协调候选仅对已确认的独立 Worker 构造 `workers.d
 
 Worker/R2 安装还要求一个只读观察 Token（Zone Read、Workers Scripts Read）。它必须与部署 Token、路由 Token 以及其他来源的 Token 都不同。准备前先用它读取 zone 和账号的 Worker 脚本列表；被拒绝或结果无法确认时不创建资源。安装成功后，来源描述 `ingress_sources` 带 `public_ingress`（账号 ID、Worker ID、R2 桶），观察 Token 与其他来源凭据一起存入敏感配置 `ingress_credentials`。入站验证的 public-send 和启用步骤用这两项读取公网 MX、Worker 当前部署版本和 R2 绑定；缺少任一项时，公网入口观察返回不可用，入站无法启用。在此之前安装的 Worker 来源没有这两项，需要用新的来源重新安装。
 
+public-send 和启用步骤因公网观察或步骤许可不符被拒时，接口仍只返回 `409 source-verification-unconfirmed`；Mail 服务日志另记一行 `mail: setup verification inbound refused: ...`，写明哪一步、哪项检查失败（例如 `public-send before public observation: provider-mx-differs-from-public-mx`）。日志只含检查名，不含凭据、地址或 DNS 内容。
+
 公网发送只连接事先观察到的 MX。新写入的 Cloudflare 路由规则约需一分钟才在 MX 生效，此前 MX 会在 RCPT 阶段以 550 拒绝收件人。由于这时还没有发送 DATA，邮件没有投递，公网发送会在 120 秒内每 10 秒重新连接再试；每次交换仍限 30 秒，并始终为后续观察保留至少一分钟的步骤许可。其他拒绝、TLS 或连接失败以及 DATA 之后的任何结果都不重试。
 
 配置核验和 `/api/setup/dns` 的收件 MX 及其 A/AAAA 查询改用与公网收件证明相同的 DoH 查询，不再用邮件容器的本地 DNS。邮件域同时是 AD 域时，本地区域没有公网 MX，原先会误判为没有收件路由。只返回 NOERROR 空答案时报“未找到”；NXDOMAIN、空 MX（`MX 0 .`）和非公网地址被严格解析拒绝，报“未知”。`GET /api/ingress` 的每个来源新增非机密的 `origin`；配置页在来源卡片上显示该地址，并可一键填入草稿的来源地址。Worker/R2 安装后，管理员须保存这个地址，就绪判断才能把激活证明对应到该来源。

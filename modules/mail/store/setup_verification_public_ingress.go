@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"github.com/anas-project/ANAS/internal/application"
 	"github.com/anas-project/ANAS/modules/mail/sourceproof"
 	"time"
@@ -166,8 +167,14 @@ func (s Store) BeginSetupVerificationPublicSend(ctx context.Context, a SetupVeri
 	if e = inboundCommitClock(ctx, tx, &v, &g, c, child, host.CheckedAt); e != nil {
 		return zero, e
 	}
-	if !inboundHostValid(c, host, v.now) || before.StartedAt.Before(c.StartedAt) || !ValidatePublicIngressObservation(scope, before, v.now) {
-		return zero, ErrIngressActivationRequired
+	if !inboundHostValid(c, host, v.now) {
+		return zero, fmt.Errorf("%w: public-send host binding invalid", ErrIngressActivationRequired)
+	}
+	if before.StartedAt.Before(c.StartedAt) {
+		return zero, fmt.Errorf("%w: public-send observation started before claim", ErrIngressActivationRequired)
+	}
+	if e = publicObservationRejected("public-send before", scope, before, v.now); e != nil {
+		return zero, e
 	}
 	raw, e := encodePublicObservation(before)
 	if e != nil {
@@ -196,8 +203,8 @@ func (s Store) BeginSetupVerificationPublicSend(ctx context.Context, a SetupVeri
 	if e = inboundCommitClock(ctx, tx, &v, &g, c, child, host.CheckedAt); e != nil {
 		return zero, e
 	}
-	if !ValidatePublicIngressObservation(scope, before, v.now) {
-		return zero, ErrIngressActivationRequired
+	if e = publicObservationRejected("public-send before (commit)", scope, before, v.now); e != nil {
+		return zero, e
 	}
 	if e = tx.Commit(); e != nil {
 		return zero, e
@@ -329,8 +336,18 @@ func (s Store) CompleteSetupVerificationPublicSend(ctx context.Context, a SetupV
 		return zero, e
 	}
 	var result SetupVerificationPublicSMTPResult
-	if state != "accepted" || finished == nil || json.Unmarshal(rawResult, &result) != nil || !validPublicSMTP(d, result) || !inboundHostValid(c, host, v.now) || after.Peer != before.Peer || after.Scope != before.Scope || after.StartedAt.Before(*finished) || !ValidatePublicIngressObservation(scope, after, v.now) {
-		return zero, ErrIngressActivationRequired
+	switch {
+	case state != "accepted" || finished == nil || json.Unmarshal(rawResult, &result) != nil || !validPublicSMTP(d, result):
+		return zero, fmt.Errorf("%w: public-send SMTP result not accepted (%s)", ErrIngressActivationRequired, state)
+	case !inboundHostValid(c, host, v.now):
+		return zero, fmt.Errorf("%w: public-send host binding invalid", ErrIngressActivationRequired)
+	case after.Peer != before.Peer || after.Scope != before.Scope:
+		return zero, fmt.Errorf("%w: public-send peer or scope changed", ErrIngressActivationRequired)
+	case after.StartedAt.Before(*finished):
+		return zero, fmt.Errorf("%w: public-send after-observation started before SMTP finished", ErrIngressActivationRequired)
+	}
+	if e = publicObservationRejected("public-send after", scope, after, v.now); e != nil {
+		return zero, e
 	}
 	raw, e := encodePublicObservation(after)
 	if e != nil {
@@ -350,8 +367,8 @@ func (s Store) CompleteSetupVerificationPublicSend(ctx context.Context, a SetupV
 	if e = inboundCommitClock(ctx, tx, &v, &g, c, child, host.CheckedAt); e != nil {
 		return zero, e
 	}
-	if !ValidatePublicIngressObservation(scope, after, v.now) {
-		return zero, ErrIngressActivationRequired
+	if e = publicObservationRejected("public-send after (commit)", scope, after, v.now); e != nil {
+		return zero, e
 	}
 	return out, tx.Commit()
 }
