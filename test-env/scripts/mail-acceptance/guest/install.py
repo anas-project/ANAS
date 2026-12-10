@@ -309,7 +309,12 @@ class ModuleRegistry:
 
 # -- core --------------------------------------------------------------------
 def base_config(provider):
-    return {'modules': {'samba_dc': {'config': {'anchor_scan_interval': 10}},
+    samba = {'anchor_scan_interval': 10}
+    # BIND validates DNSSEC; some cloud resolvers (mm2: Oracle 169.254.169.254 via resolved) drop it,
+    # so every external name fails. Such hosts set e.g. ANAS_ACC_DNS_FORWARDERS='1.1.1.1; 8.8.8.8;'.
+    if os.environ.get('ANAS_ACC_DNS_FORWARDERS'):
+        samba['dns_forwarders'] = os.environ['ANAS_ACC_DNS_FORWARDERS']
+    return {'modules': {'samba_dc': {'config': samba},
                         'postgres': {'config': {'adminer_enabled': False}},
                         'traefik': {'config': {'base_port': 10000}}, 'user_portal': {}},
             'identity': {'iam': {'provider': provider}},

@@ -9570,4 +9570,8 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
   - 云资源 `anas-acc-4a6a3d`（Worker、R2 1 个对象）已从 nans 删除并读回无残留。证据在 finance `/srv/anas-acc/t124/`（私有临时位置）。
   - 结论：大陆网络下 Worker/R2 来源需要能访问 `workers.dev` 的通道（来源已支持 `proxy` 字段，测试尚未传入）。T-127 未在 finance 运行。
 
+- 第十三轮（mm2 直装，arm64，产物 `7d4396bf`，镜像为 nans 交叉构建的 `d7ff3ce2`，产品代码相同；失败）：mm2（Oracle 境外 arm64，1 核 5.9 GB，另有代理服务）按用户要求直接安装。测试环境调整：root 专用 Compose 5.8.1、永久 4 GB swap、Chromium snap、测试专用 Python 包目录；安装期模块仓库经回环 DNAT（127.0.0.3:443→18443）避开 v2ray 占用的 443；宿主 INPUT 放行 Docker 网桥（`br+`、`docker0`，写入 `rules.v4`），否则容器访问宿主 IP 上的 Samba/traefik 被 REJECT；Samba DNS 上游改为 `1.1.1.1; 8.8.8.8;`（Oracle 解析器丢弃 DNSSEC，BIND 校验失败）。llng 的发布目录只含 amd64，arm64 包使用测试专用目录追加平台，仓库目录未改。
+  - T-124：DMS、管理员登录、无来源不可启用、Worker/R2 安装（`anas-acc-068118`，finance 上失败的一步此处通过）、配置提交、来源地址、prepare/source-route/public-rule 均通过；public-send 返回 409 `source-verification-unconfirmed`。该错误由 `ErrIngressActivationRequired/Held/Changed` 合并而来，最可能是发送前公网观察未通过 `ValidatePublicIngressObservation`，但 Mail 不记录具体条件，事务回滚后观察也未保存，无法确定。
+  - 云资源（Worker、R2 1 个对象、1 条路由规则）已从 nans 删除并读回无残留。证据在 mm2 `/srv/anas-acc/t124/`（私有临时位置）。T-127 未运行。
+
 下一步：访客 DNS 已按用户选择修复；T-127 剩余的间歇失败与 DNS 无关，需用户决定是否为 Mail 增加失败原因日志以定位，之后重跑 T-127；切换顺序与 `drop` catch-all 的风险仍待用户决定；R-039/R-065/R-070 剩余条款另行安排；finance 上 Worker/R2 测试需用户决定 `workers.dev` 访问方式（来源代理或回到 nans）。
