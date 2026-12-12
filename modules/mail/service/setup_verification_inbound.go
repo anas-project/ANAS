@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"github.com/anas-project/ANAS/internal/application"
 	"github.com/anas-project/ANAS/modules/mail/ingress"
 	"github.com/anas-project/ANAS/modules/mail/sourceproof"
@@ -516,7 +517,8 @@ func (s *loginHandler) sendInboundPublic(w http.ResponseWriter, r *http.Request,
 		return zero, e
 	}
 	if result.State != "accepted" {
-		return zero, store.ErrIngressActivationRequired
+		// Stage and Reason are fixed classifications, never server text.
+		return zero, fmt.Errorf("%w: public SMTP %s at %s: %s", store.ErrIngressActivationRequired, result.State, result.Stage, result.Reason)
 	}
 	post, stop := context.WithTimeout(r.Context(), 60*time.Second)
 	after, e := s.observeInboundPublic(post, c, scope, &before.Peer)
