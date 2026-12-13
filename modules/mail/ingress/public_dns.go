@@ -370,8 +370,17 @@ func (d *publicDNS) query(ctx context.Context, host string, qtype dnsmessage.Typ
 	}
 	var raw []byte
 	var checked time.Time
-	for _, server := range d.servers {
-		if raw, checked, err = server.exchange(queryCtx, wire); err == nil {
+	for i, server := range d.servers {
+		// Each server gets an equal share of the time left, so a server that
+		// stalls (rather than refusing) cannot consume the whole query budget
+		// and starve the fallbacks.
+		serverCtx, stop := queryCtx, context.CancelFunc(func() {})
+		if deadline, ok := queryCtx.Deadline(); ok {
+			serverCtx, stop = context.WithTimeout(queryCtx, time.Until(deadline)/time.Duration(len(d.servers)-i))
+		}
+		raw, checked, err = server.exchange(serverCtx, wire)
+		stop()
+		if err == nil {
 			break
 		}
 	}

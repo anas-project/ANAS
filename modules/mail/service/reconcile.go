@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"log"
 	"sync"
 	"time"
 
@@ -52,6 +53,7 @@ type mailCoordinator struct {
 	mu             sync.RWMutex
 	lastSuccess    time.Time
 	lastError      string
+	lastDetail     string // last logged error text, so a repeating failure logs once
 	companyEnabled bool
 	sources        interface {
 		Synchronize(context.Context, map[string]string) error
@@ -340,11 +342,21 @@ func (c *mailCoordinator) loop(ctx context.Context) {
 }
 func (c *mailCoordinator) recordResult(err error) {
 	c.mu.Lock()
+	detail := ""
 	if err == nil {
 		c.lastSuccess = time.Now().UTC()
 		c.lastError = ""
 	} else {
 		c.lastError = "mailbox-reconciliation-incomplete"
+		detail = err.Error()
 	}
+	changed := detail != c.lastDetail
+	c.lastDetail = detail
 	c.mu.Unlock()
+	// The dependencies check only reports a fixed class; log the cause once per change.
+	if changed && detail != "" {
+		log.Printf("mail: reconciliation incomplete: %s", detail)
+	} else if changed {
+		log.Printf("mail: reconciliation recovered")
+	}
 }

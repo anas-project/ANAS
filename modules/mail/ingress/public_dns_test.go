@@ -285,3 +285,33 @@ func TestPublicDoHServerListFollowsChineseSpeedup(t *testing.T) {
 		}
 	}
 }
+
+// A first server that stalls must leave time for the next one.
+func TestPublicDNSStalledServerFallsBack(t *testing.T) {
+	stalled := &http.Client{Transport: publicTestRoundTrip(func(r *http.Request) (*http.Response, error) {
+		<-r.Context().Done()
+		return nil, r.Context().Err()
+	})}
+	working := &http.Client{Transport: publicTestRoundTrip(func(r *http.Request) (*http.Response, error) {
+		if err := r.Context().Err(); err != nil {
+			return nil, err
+		}
+		body, _ := io.ReadAll(r.Body)
+		var q dnsmessage.Message
+		if err := q.Unpack(body); err != nil {
+			t.Fatal(err)
+		}
+		msg := dnsWireFixture(t, q.ID, "example.net", dnsmessage.TypeMX)
+		raw, err := msg.Pack()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return publicTestResponse(200, "application/dns-message", raw), nil
+	})}
+	d := &publicDNS{servers: []publicDoHEndpoint{{origin: publicDoHOrigin, http: stalled}, {origin: publicDoHOrigin, http: working}}}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	if _, err := d.query(ctx, "example.net", dnsmessage.TypeMX); err != nil {
+		t.Fatalf("fallback not reached: %v", err)
+	}
+}

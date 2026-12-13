@@ -280,13 +280,13 @@ Worker 取信入口协调候选仅对已确认的独立 Worker 构造 `workers.d
 
 Worker/R2 安装还要求一个只读观察 Token（Zone Read、Workers Scripts Read）。它必须与部署 Token、路由 Token 以及其他来源的 Token 都不同。准备前先用它读取 zone 和账号的 Worker 脚本列表；被拒绝或结果无法确认时不创建资源。安装成功后，来源描述 `ingress_sources` 带 `public_ingress`（账号 ID、Worker ID、R2 桶），观察 Token 与其他来源凭据一起存入敏感配置 `ingress_credentials`。入站验证的 public-send 和启用步骤用这两项读取公网 MX、Worker 当前部署版本和 R2 绑定；缺少任一项时，公网入口观察返回不可用，入站无法启用。在此之前安装的 Worker 来源没有这两项，需要用新的来源重新安装。
 
-public-send 和启用步骤因公网观察或步骤许可不符被拒时，接口仍只返回 `409 source-verification-unconfirmed`；Mail 服务日志另记一行 `mail: setup verification inbound refused: ...`，写明哪一步、哪项检查失败（例如 `public-send before public observation: provider-mx-differs-from-public-mx`）。公网 SMTP 未被接受时，日志写明阶段和原因分类（例如连接超时）。公网观察失败返回 503 `verification-unavailable` 时，日志行 `mail: setup verification inbound failed: ...` 列出各层（dns、provider-mx、rule、destination、artifact、forward-dns）的状态和原因分类，以及是否超时。Worker 安装的 prepare/commit 失败时，接口仍返回 `install-unknown` 或 `install-conflict`，anasd 日志另记 `mail install <操作 ID> <步骤> failed: ...`，写明失败的安装步骤和状态码。日志只含检查名和分类，不含凭据、地址或 DNS 内容。
+public-send 和启用步骤因公网观察或步骤许可不符被拒时，接口仍只返回 `409 source-verification-unconfirmed`；Mail 服务日志另记一行 `mail: setup verification inbound refused: ...`，写明哪一步、哪项检查失败（例如 `public-send before public observation: provider-mx-differs-from-public-mx`）。公网 SMTP 未被接受时，日志写明阶段和原因分类（例如连接超时）。公网观察失败返回 503 `verification-unavailable` 时，日志行 `mail: setup verification inbound failed: ...` 列出各层（dns、provider-mx、rule、destination、artifact、forward-dns）的状态和原因分类，以及是否超时。Worker 安装的 prepare/commit 失败时，接口仍返回 `install-unknown` 或 `install-conflict`，anasd 日志另记 `mail install <操作 ID> <步骤> failed: ...`，写明失败的安装步骤和状态码。Mail 后台协调失败（配置核验的“依赖”项显示 `dependencies-unavailable`）时，日志记一次 `mail: reconciliation incomplete: ...` 写明原因，恢复后记 `mail: reconciliation recovered`。日志只含检查名和分类，不含凭据、地址或 DNS 内容。
 
 公网发送只连接事先观察到的 MX。新写入的 Cloudflare 路由规则约需一分钟才在 MX 生效，此前 MX 会在 RCPT 阶段以 550 拒绝收件人。由于这时还没有发送 DATA，邮件没有投递，公网发送会在 120 秒内每 10 秒重新连接再试；每次交换仍限 30 秒，并始终为后续观察保留至少一分钟的步骤许可。其他拒绝、TLS 或连接失败以及 DATA 之后的任何结果都不重试。
 
 配置核验和 `/api/setup/dns` 的收件 MX 及其 A/AAAA 查询改用与公网收件证明相同的 DoH 查询，不再用邮件容器的本地 DNS。邮件域同时是 AD 域时，本地区域没有公网 MX，原先会误判为没有收件路由。只返回 NOERROR 空答案时报“未找到”；NXDOMAIN、空 MX（`MX 0 .`）和非公网地址被严格解析拒绝，报“未知”。`GET /api/ingress` 的每个来源新增非机密的 `origin`；配置页在来源卡片上显示该地址，并可一键填入草稿的来源地址。Worker/R2 安装后，管理员须保存这个地址，就绪判断才能把激活证明对应到该来源。
 
-公网 DNS 查询按固定顺序依次尝试 DoH 服务器，单台超时 10 秒，整次查询仍以 30 秒为上限；只有连接、TLS 或 HTTP 失败才换下一台，DNS 答案本身的错误不会换服务器重试。默认顺序为 Cloudflare（`1.1.1.1`、`1.0.0.1`）、Google（`8.8.8.8`、`8.8.4.4`）。开启 `global.chinese_speedup`（容器环境 `CHINESE_SPEEDUP=true`）时只用阿里 DNS（`dns.alidns.com`，`223.5.5.5`、`223.6.6.6`），因为大陆网络常连不上境外 DoH。每台服务器都按其主机名校验证书，只连事先固定的 IP。
+公网 DNS 查询按固定顺序依次尝试 DoH 服务器，单台超时 10 秒，且不超过剩余时间按剩余服务器数平分的份额，整次查询仍以 30 秒为上限；调用方时限较短时（例如配置核验的 DNS 检查只有 5 秒），卡住不应答的服务器也不会耗尽全部时间，后面的服务器仍有机会。只有连接、TLS 或 HTTP 失败才换下一台，DNS 答案本身的错误不会换服务器重试。默认顺序为 Cloudflare（`1.1.1.1`、`1.0.0.1`）、Google（`8.8.8.8`、`8.8.4.4`）。开启 `global.chinese_speedup`（容器环境 `CHINESE_SPEEDUP=true`）时只用阿里 DNS（`dns.alidns.com`，`223.5.5.5`、`223.6.6.6`），因为大陆网络常连不上境外 DoH。每台服务器都按其主机名校验证书，只连事先固定的 IP。
 
 管理员的已绑定来源状态另显示 Cloudflare 规则读取结果：有界读取成功、认证失败、不可用或未配置。它不返回规则正文，也不证明写权限、地址路由或投递；显示该观察不改变启用条件。
 
