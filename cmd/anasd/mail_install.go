@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"log"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -287,6 +288,11 @@ func newMailInstallHandler(root string, writer consoleaudit.Appender) func(conte
 			source, err = journal.CommitPreparedRuntime(ctx, mailInstallConfigService{ConfigService: service, validator: snapshot.Validator}, observer, observer, request)
 		} else {
 			return httpapi.ServiceMailInstallResult{}, httpapi.ErrMailInstallConflict
+		}
+		if err != nil {
+			// The reply stays generic; the log names the failed step. Installer
+			// errors carry step names and status codes, never tokens.
+			log.Printf("mail install %s %s failed: %v", input.OperationID, input.Action, err)
 		}
 		if errors.Is(err, installer.ErrConflict) {
 			return httpapi.ServiceMailInstallResult{}, httpapi.ErrMailInstallConflict

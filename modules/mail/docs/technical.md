@@ -280,7 +280,7 @@ Worker 取信入口协调候选仅对已确认的独立 Worker 构造 `workers.d
 
 Worker/R2 安装还要求一个只读观察 Token（Zone Read、Workers Scripts Read）。它必须与部署 Token、路由 Token 以及其他来源的 Token 都不同。准备前先用它读取 zone 和账号的 Worker 脚本列表；被拒绝或结果无法确认时不创建资源。安装成功后，来源描述 `ingress_sources` 带 `public_ingress`（账号 ID、Worker ID、R2 桶），观察 Token 与其他来源凭据一起存入敏感配置 `ingress_credentials`。入站验证的 public-send 和启用步骤用这两项读取公网 MX、Worker 当前部署版本和 R2 绑定；缺少任一项时，公网入口观察返回不可用，入站无法启用。在此之前安装的 Worker 来源没有这两项，需要用新的来源重新安装。
 
-public-send 和启用步骤因公网观察或步骤许可不符被拒时，接口仍只返回 `409 source-verification-unconfirmed`；Mail 服务日志另记一行 `mail: setup verification inbound refused: ...`，写明哪一步、哪项检查失败（例如 `public-send before public observation: provider-mx-differs-from-public-mx`）。公网 SMTP 未被接受时，日志写明阶段和原因分类（例如连接超时）。公网观察失败返回 503 `verification-unavailable` 时，日志行 `mail: setup verification inbound failed: ...` 列出各层（dns、provider-mx、rule、destination、artifact、forward-dns）的状态和原因分类，以及是否超时。日志只含检查名和分类，不含凭据、地址或 DNS 内容。
+public-send 和启用步骤因公网观察或步骤许可不符被拒时，接口仍只返回 `409 source-verification-unconfirmed`；Mail 服务日志另记一行 `mail: setup verification inbound refused: ...`，写明哪一步、哪项检查失败（例如 `public-send before public observation: provider-mx-differs-from-public-mx`）。公网 SMTP 未被接受时，日志写明阶段和原因分类（例如连接超时）。公网观察失败返回 503 `verification-unavailable` 时，日志行 `mail: setup verification inbound failed: ...` 列出各层（dns、provider-mx、rule、destination、artifact、forward-dns）的状态和原因分类，以及是否超时。Worker 安装的 prepare/commit 失败时，接口仍返回 `install-unknown` 或 `install-conflict`，anasd 日志另记 `mail install <操作 ID> <步骤> failed: ...`，写明失败的安装步骤和状态码。日志只含检查名和分类，不含凭据、地址或 DNS 内容。
 
 公网发送只连接事先观察到的 MX。新写入的 Cloudflare 路由规则约需一分钟才在 MX 生效，此前 MX 会在 RCPT 阶段以 550 拒绝收件人。由于这时还没有发送 DATA，邮件没有投递，公网发送会在 120 秒内每 10 秒重新连接再试；每次交换仍限 30 秒，并始终为后续观察保留至少一分钟的步骤许可。其他拒绝、TLS 或连接失败以及 DATA 之后的任何结果都不重试。
 
