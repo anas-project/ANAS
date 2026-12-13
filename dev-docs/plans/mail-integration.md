@@ -9576,4 +9576,11 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
   - 2026-12-13 重跑（Mail 镜像为 `5ec50db9` 的 arm64 构建，加了拒绝原因日志；其余镜像沿用；先回滚到启用 Mail 前的快照再重新启用）：结果相同，public-send 409。日志为 `mail source activation required`，来自发送后 SMTP 结果不是 accepted 的分支。在 mm2 宿主上直接测试，到 `route1.mx.cloudflare.net` 和 Gmail MX 的 25 端口都超时：Oracle Cloud 默认封锁出站 25 端口。这是测试环境限制，不是产品缺陷；该分支的日志随后也补上了阶段和原因分类。public-send 必须从能出站 25 端口的主机发出，所以 mm2 无法通过 T-124/T-127，T-127 未运行。云资源（`anas-acc-5ffde7` Worker、R2 1 个对象、1 条规则）已删除，读回无残留；证据在 mm2 `/srv/anas-acc/t124/` 与 `/tmp/t124-r2.log`。
   - 2026-12-13 T-123（按用户要求暂不验收依赖出站 25 端口的项目，改测其他服务）：Mail 回滚到启用前快照后重新启用（同一镜像组，Mail 为 `5ec50db9` arm64），在 mm2 宿主直接运行 `transfer.py`，15 项全部通过：Portal→IAM→Mail 登录、附加箱/别名、Roundcube 草稿附件/联系人/偏好、本机 SMTP 收件、冲突准备与三方确认、按序移交、重放/恢复幂等、内容隔离、新旧人员各见其箱、旧箱回复身份和不可移交地址。说明 R-068 在 arm64 单核主机上同样成立；不改变 R-068 已有结论。证据在 mm2 `/srv/anas-acc/t123/` 与 `/tmp/t123.log`（私有临时位置）。
 
+- 第十四轮（nans，2026-12-13，T-127 三次，均失败；同时测 nans 出站 25 端口）：
+  - 出站 25 端口：nans 的出站同样经代理（假 IP 198.18.x），到 Cloudflare MX（route1/route2）和 Outlook MX 的 25 端口能连通并收到 220 横幅，到 Gmail MX 超时，QQ MX（直连真实 IP）被封。Mail 验收只连 Cloudflare MX，满足要求。
+  - `a17e10e3`（基线 `20261213T035639Z-baseline-llng-a17e10e337` 通过）：T-127 `20261213T040709Z-source-switch-llng-a17e10e337`（`124a6c53…`）在 A 的 Worker 安装 prepare 处连续 10 次 503 `install-unknown`。当时 anasd 不记录原因，随后 `d485eac0` 补上 anasd 安装失败日志。
+  - `d485eac0`：T-127 `20261213T043331Z-source-switch-llng-d485eac036`（`31305fd1…`）首次走完全程：A 与 B 的入站验证均激活，切换六步全部 observed 并读回、切换 complete，切换后邮件经 B 到达。只在最后的“切换后来源检查”失败：`dns` 为 `dns-unavailable`，`routing_access` 为 `routing-access-unavailable`，`routing` 未核验，`dependencies` 失败。排查发现产品缺陷：DoH 服务器列表共用一个超时，配置核验的 DNS 检查只有 5 秒且先试 1.1.1.1，1.1.1.1 卡住时后备服务器轮不到。`9cb26219` 改为每台服务器分得剩余时间的一份（加了先卡住再回退的单元测试，修复前失败、修复后通过），并让 Mail 后台协调失败时记录原因。
+  - `9cb26219`：T-127 `20261213T052159Z-source-switch-llng-9cb2621996`（`566a1689…`）又在 A 的 Worker 安装失败。新日志和安装日志显示，Worker 版本上传请求已发出（`version-issued`），但没有拿到结果；按设计结果未知时不重发，之后 9 次重试都直接返回 `cloud operation outcome unknown`。上传失败的底层错误仍未记录，推测是 nans 经代理访问 `api.cloudflare.com` 不稳定。
+  - 结论：R-062 仍未通过，但切换流程本身已在真实环境完整跑通一次。剩余失败分两类：(1) 云 API 请求丢结果后，安装卡在“结果未知”无法自动恢复；(2) 切换后来源检查，需在 DoH 修复后再次确认。三次运行的云资源都已删除并读回无残留，保留的 VM 已停止。
+
 下一步：访客 DNS 已按用户选择修复；T-127 剩余的间歇失败与 DNS 无关，需用户决定是否为 Mail 增加失败原因日志以定位，之后重跑 T-127；切换顺序与 `drop` catch-all 的风险仍待用户决定；R-039/R-065/R-070 剩余条款另行安排；finance 上 Worker/R2 测试需用户决定 `workers.dev` 访问方式（来源代理或回到 nans）。
