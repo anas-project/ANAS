@@ -6,7 +6,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
+	"log"
+	"net"
 	"net/http"
 	"regexp"
 	"strings"
@@ -80,21 +83,61 @@ func (c *Cloudflare) request(ctx context.Context, method, path string, body any)
 	if body != nil {
 		request.Header.Set("Content-Type", "application/json")
 	}
+	started := time.Now()
 	res, err := c.http.Do(request)
 	if err != nil {
+		logRequestFailure(method, path, started, "send", err)
 		return 0, response{}, ErrUnknown
 	}
 	defer res.Body.Close()
 	limited := io.LimitReader(res.Body, 1<<20+1)
 	raw, err := io.ReadAll(limited)
 	if err != nil || len(raw) > 1<<20 {
+		logRequestFailure(method, path, started, "read-body", err)
 		return 0, response{}, ErrUnknown
 	}
 	var result response
 	if err := json.Unmarshal(raw, &result); err != nil {
+		log.Printf("mail cloudflare %s %s: status %d with a non-JSON body after %s", method, redactPath(path), res.StatusCode, time.Since(started).Round(time.Millisecond))
 		return res.StatusCode, response{}, ErrUnknown
 	}
 	return res.StatusCode, result, nil
+}
+
+var pathID = regexp.MustCompile(`[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`)
+
+// redactPath keeps the API shape of a request path and drops account, worker
+// and version identifiers.
+func redactPath(path string) string {
+	path, _, _ = strings.Cut(path, "?")
+	return pathID.ReplaceAllString(path, ":id")
+}
+
+// logRequestFailure records only the failure class and elapsed time: no token,
+// body or provider text reaches the log.
+func logRequestFailure(method, path string, started time.Time, stage string, err error) {
+	class := "error"
+	var netErr net.Error
+	switch {
+	case err == nil:
+		class = "oversized"
+	case errors.Is(err, context.DeadlineExceeded) || errors.As(err, &netErr) && netErr.Timeout():
+		class = "timeout"
+	case errors.Is(err, context.Canceled):
+		class = "canceled"
+	case errors.As(err, &netErr):
+		class = "network"
+	}
+	log.Printf("mail cloudflare %s %s: %s %s after %s", method, redactPath(path), stage, class, time.Since(started).Round(time.Millisecond))
+}
+
+// responseCodes lists the provider's numeric error codes for a log line.
+func responseCodes(r response) []int {
+	codes := []int{}
+	for _, e := range r.Errors {
+		codes = append(codes, e.Code)
+	}
+	return codes
 }
 
 func conflict(status int, r response, code int) bool {

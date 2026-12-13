@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"log"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -247,6 +248,7 @@ func (c *Cloudflare) createVersion(ctx context.Context, account, workerID string
 		ID string `json:"id"`
 	}
 	if status < 200 || status >= 300 || !result.Success || json.Unmarshal(result.Result, &version) != nil || !uuid.MatchString(version.ID) {
+		log.Printf("mail cloudflare worker version upload not confirmed: status %d success %t codes %v", status, result.Success, responseCodes(result))
 		return "", ErrUnknown
 	}
 	return version.ID, nil
