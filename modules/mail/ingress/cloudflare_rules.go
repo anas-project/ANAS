@@ -7,12 +7,16 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"log"
+	"net"
 	"net/http"
 	"reflect"
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/anas-project/ANAS/internal/directorymail"
 )
@@ -116,14 +120,19 @@ func (c *CloudflareRules) request(ctx context.Context, method, path string, inpu
 	if input != nil {
 		r.Header.Set("Content-Type", "application/json")
 	}
+	started := time.Now()
 	response, e := c.source.http.Do(r)
 	if e != nil {
+		logCloudflareFailure(method, "email/routing/rules", started, "send "+requestErrorClass(e))
 		if method != "GET" {
 			return ruleEnvelope{}, ErrRuleUnknown
 		}
 		return ruleEnvelope{}, ErrUnavailable
 	}
 	defer response.Body.Close()
+	if response.StatusCode < 200 || response.StatusCode >= 300 {
+		logCloudflareFailure(method, "email/routing/rules", started, fmt.Sprintf("status %d", response.StatusCode))
+	}
 	if response.StatusCode == 401 || response.StatusCode == 403 {
 		return ruleEnvelope{}, ErrAuthentication
 	}
@@ -151,6 +160,7 @@ func (c *CloudflareRules) request(ctx context.Context, method, path string, inpu
 	data, e := io.ReadAll(io.LimitReader(response.Body, (2<<20)+1))
 	var out ruleEnvelope
 	if e != nil || len(data) > 2<<20 || json.Unmarshal(data, &out) != nil || !out.Success || len(out.Result) == 0 || bytes.Equal(out.Result, []byte("null")) {
+		logCloudflareFailure(method, "email/routing/rules", started, "body not a successful result")
 		if method != "GET" {
 			return ruleEnvelope{}, ErrRuleUnknown
 		}
@@ -255,4 +265,23 @@ func (c *CloudflareRules) Delete(ctx context.Context, expected CloudflareRule) e
 		return ErrRuleUnknown
 	}
 	return nil
+}
+
+// logCloudflareFailure records a failed Cloudflare call by method, API area,
+// failure class and elapsed time only: no token, zone, address or body text.
+func logCloudflareFailure(method, area string, started time.Time, class string) {
+	log.Printf("mail cloudflare %s %s: %s after %s", method, area, class, time.Since(started).Round(time.Millisecond))
+}
+
+func requestErrorClass(err error) string {
+	var netErr net.Error
+	switch {
+	case errors.Is(err, context.DeadlineExceeded) || errors.As(err, &netErr) && netErr.Timeout():
+		return "timeout"
+	case errors.Is(err, context.Canceled):
+		return "canceled"
+	case errors.As(err, &netErr):
+		return "network"
+	}
+	return "error"
 }

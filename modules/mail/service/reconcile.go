@@ -53,7 +53,7 @@ type mailCoordinator struct {
 	mu             sync.RWMutex
 	lastSuccess    time.Time
 	lastError      string
-	lastDetail     string // last logged error text, so a repeating failure logs once
+	failureLogged  map[string]bool // error texts logged in the current failure streak
 	companyEnabled bool
 	sources        interface {
 		Synchronize(context.Context, map[string]string) error
@@ -349,14 +349,31 @@ func (c *mailCoordinator) recordResult(err error) {
 	} else {
 		c.lastError = "mailbox-reconciliation-incomplete"
 		detail = err.Error()
+		// sourceReconciliationError prints a fixed code; add the cause it wraps.
+		var source sourceReconciliationError
+		if errors.As(err, &source) && source.cause != nil {
+			detail += " (cause: " + source.cause.Error() + ")"
+		}
 	}
-	changed := detail != c.lastDetail
-	c.lastDetail = detail
+	// The dependencies check only reports a fixed class. Log each distinct cause
+	// once per failure streak (two callers may alternate different errors).
+	logNew, recovered := false, false
+	if detail != "" {
+		if c.failureLogged == nil {
+			c.failureLogged = map[string]bool{}
+		}
+		logNew = !c.failureLogged[detail] && len(c.failureLogged) < 32
+		if logNew {
+			c.failureLogged[detail] = true
+		}
+	} else if len(c.failureLogged) > 0 {
+		recovered = true
+		c.failureLogged = nil
+	}
 	c.mu.Unlock()
-	// The dependencies check only reports a fixed class; log the cause once per change.
-	if changed && detail != "" {
+	if logNew {
 		log.Printf("mail: reconciliation incomplete: %s", detail)
-	} else if changed {
+	} else if recovered {
 		log.Printf("mail: reconciliation recovered")
 	}
 }
