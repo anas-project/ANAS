@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/x509"
 	"encoding/json"
+	"fmt"
 	"net/url"
 	"strings"
 	"sync"
@@ -228,7 +229,37 @@ func (o *PublicIngressObserver) ObservePublicIngress(ctx context.Context, scope 
 	}
 	if failed {
 		result.ExpiresAt = time.Time{}
-		return result, ErrPublicObservation
+		return result, publicObservationFailure(result, now, ctx.Err())
 	}
 	return result, nil
+}
+
+// publicObservationFailure wraps ErrPublicObservation with each layer's fixed
+// state/reason class so a log line can say which read failed. It never carries
+// provider text, addresses or credentials.
+func publicObservationFailure(r sourceproof.PublicObservation, now time.Time, ctxErr error) error {
+	parts := []string{}
+	for _, layer := range []struct {
+		name string
+		fact sourceproof.Fact
+	}{{"dns", r.DNS.Fact}, {"provider-mx", r.ProviderDNS}, {"rule", r.Rule.Fact}, {"destination", r.Destination.Fact}, {"artifact", r.Artifact.Fact}, {"forward-dns", r.ForwardDNS.Fact}} {
+		if layer.fact.State == "not-applicable" {
+			continue
+		}
+		state := layer.fact.State
+		if state == "" {
+			state = "missing"
+		}
+		if layer.fact.Reason != "" {
+			state += "/" + layer.fact.Reason
+		}
+		if layer.fact.State == "observed" && !layer.fact.FreshAt(now) {
+			state += "/stale"
+		}
+		parts = append(parts, layer.name+"="+state)
+	}
+	if ctxErr != nil {
+		parts = append(parts, "deadline="+ctxErr.Error())
+	}
+	return fmt.Errorf("%w: %s", ErrPublicObservation, strings.Join(parts, " "))
 }

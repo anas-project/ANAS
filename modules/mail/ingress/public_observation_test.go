@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/netip"
 	"reflect"
@@ -340,5 +341,25 @@ func TestPublicProviderStrictJSONAndReadOnlyBoundary(t *testing.T) {
 	raw, _ := json.Marshal(sourceproof.PublicObservation{Scope: sourceproof.Scope{Address: "private"}, Peer: sourceproof.PublicPeer{Host: "private"}})
 	if !reflect.DeepEqual(raw, []byte("{}")) {
 		t.Fatal("private field exported")
+	}
+}
+
+func TestPublicObservationFailureNamesLayers(t *testing.T) {
+	now := time.Now().UTC()
+	r := sourceproof.PublicObservation{}
+	r.DNS.Fact = sourceproof.Fact{State: "observed", CheckedAt: now, ExpiresAt: now.Add(time.Minute)}
+	r.ProviderDNS = sourceproof.Fact{State: "unavailable", Reason: "provider-timeout"}
+	r.Destination.Fact = sourceproof.Fact{State: "not-applicable"}
+	e := publicObservationFailure(r, now, context.DeadlineExceeded)
+	if !errors.Is(e, ErrPublicObservation) {
+		t.Fatal("not an observation error")
+	}
+	for _, want := range []string{"dns=observed", "provider-mx=unavailable/provider-timeout", "rule=missing", "deadline="} {
+		if !strings.Contains(e.Error(), want) {
+			t.Fatalf("%q missing %q", e, want)
+		}
+	}
+	if strings.Contains(e.Error(), "destination") {
+		t.Fatalf("not-applicable layer logged: %q", e)
 	}
 }

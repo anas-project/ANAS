@@ -83,6 +83,9 @@ func inboundError(w http.ResponseWriter, e error) {
 		loginError(w, 409, "source-verification-unconfirmed")
 		return
 	}
+	if !errors.Is(e, store.ErrSessionDenied) && !errors.Is(e, store.ErrSetupVerificationInvalid) {
+		log.Printf("mail: setup verification inbound failed: %v", e)
+	}
 	verificationLedgerError(w, e)
 }
 func inboundReason(e error) string {
