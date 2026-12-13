@@ -94,7 +94,11 @@ func (r *ingressRuntime) Inspect(ctx context.Context) []ingressReport {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			work, cancel := context.WithTimeout(ctx, 4*time.Second)
+			// Local summary, cloud status and the routing-rule read share this
+			// window. Over a slow (proxied) path a single Cloudflare call can take
+			// several seconds, so 4s left routing_access unknown; 12s still fits the
+			// 25s response deadline alongside the parallel DNS check.
+			work, cancel := context.WithTimeout(ctx, 12*time.Second)
 			defer cancel()
 			v := ingressReport{ID: entry.spec.ID, Generation: entry.spec.Generation, Provider: entry.spec.Provider, Origin: entry.spec.Origin, Mode: entry.spec.Mode, Domains: entry.spec.Domains, LocalCheck: "unavailable", CloudCheck: "unavailable", RuleRead: "not-configured", CheckedAt: time.Now().UTC(), HistoryCheck: "unavailable", HistoryRecording: "unavailable"}
 			spec := entry.spec

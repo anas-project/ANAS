@@ -99,7 +99,7 @@ func (s *loginHandler) observeSetupDNS(parent context.Context, domain, expectedM
 	if lookup == nil {
 		lookup = ingress.LookupPublicMX
 	}
-	ctx, cancel := context.WithTimeout(parent, 5*time.Second)
+	ctx, cancel := context.WithTimeout(parent, 10*time.Second)
 	defer cancel()
 	// Absolute DNS names avoid resolver search suffixes changing the domain
 	// being checked. Responses retain the canonical names entered by the user.

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"mime"
 	"net/http"
 	"strings"
@@ -55,8 +56,11 @@ func ingressSwitchError(w http.ResponseWriter, err error) {
 	case errors.Is(err, store.ErrIngressSwitchUnknown):
 		loginError(w, http.StatusConflict, "source-switch-outcome-unknown")
 	case errors.Is(err, store.ErrIngressSwitchConflict), errors.Is(err, store.ErrIngressSwitchRequired), errors.Is(err, store.ErrIngressChanged), errors.Is(err, store.ErrIngressActivationRequired):
+		// Four internal causes share this reply; the log keeps which one.
+		log.Printf("mail: source switch refused: %v", err)
 		loginError(w, http.StatusConflict, "source-switch-precondition-changed")
 	default:
+		log.Printf("mail: source switch unavailable: %v", err)
 		loginError(w, http.StatusServiceUnavailable, "source-switch-unavailable")
 	}
 }
