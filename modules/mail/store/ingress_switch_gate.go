@@ -126,7 +126,7 @@ func lockIngressSwitchChild(ctx context.Context, tx *sql.Tx, c IngressSwitchClai
 // Rechecked after all source and target lock waits; an earlier sampled DB time
 // or an updated lease would hide expiry. The original Core time is retained.
 func ingressSwitchStepCurrent(ctx context.Context, tx *sql.Tx, c IngressSwitchClaim, child ingressSwitchChild, step ingressSwitchStepRecord, requireAuthorization bool) error {
-	if !ingressSwitchClaimValid(c) || !child.matches(c) || !step.matches(c) || nextIngressSwitchAction(child.state) != c.Action || step.state != "prepared" || step.issued != nil || step.operation != "" {
+	if !ingressSwitchClaimValid(c) || !child.matches(c) || !step.matches(c) || nextIngressSwitchAction(child.state, child.reason) != c.Action || step.state != "prepared" || step.issued != nil || step.operation != "" {
 		return ErrIngressSwitchConflict
 	}
 	currentSession, e := verificationSession(ctx, tx, c.authority, false)

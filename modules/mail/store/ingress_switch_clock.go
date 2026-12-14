@@ -44,7 +44,7 @@ func ingressSwitchAuthorityCurrent(ctx context.Context, tx *sql.Tx, c IngressSwi
 	if e != nil {
 		return e
 	}
-	if !child.matches(c) || nextIngressSwitchAction(child.state) != c.Action {
+	if !child.matches(c) || nextIngressSwitchAction(child.state, child.reason) != c.Action {
 		return ErrIngressSwitchConflict
 	}
 	if e = ingressSwitchChildCurrent(ctx, tx, child); e != nil {

@@ -188,16 +188,22 @@ func ingressSwitchResultRecorded(ctx context.Context, tx *sql.Tx, c IngressSwitc
 	return nil
 }
 
-func ingressSwitchAdvance(action string) (string, string) {
+func ingressSwitchAdvance(action, from string) (string, string) {
 	switch action {
 	case "target-local":
 		return "target-local-confirmed", "destination-pending"
 	case "destination":
-		return "destination-confirmed", "old-public-close-pending"
-	case "close-old-public":
-		return "old-public-closed", "target-public-pending"
+		return "destination-confirmed", "target-public-pending"
 	case "target-public":
-		return "target-public-confirmed", "public-path-pending"
+		if from == "old-public-closed" { // older order
+			return "target-public-confirmed", "public-path-pending"
+		}
+		return "target-public-confirmed", "old-public-close-pending"
+	case "close-old-public":
+		if from == "target-public-confirmed" {
+			return "old-public-closed", "public-path-pending"
+		}
+		return "old-public-closed", "target-public-pending"
 	case "verify-public":
 		return "public-path-confirmed", "old-local-close-pending"
 	case "close-old-local":
@@ -248,7 +254,7 @@ func (s Store) FinishIngressSwitchStep(ctx context.Context, c IngressSwitchClaim
 	if e != nil || sid != c.sessionID {
 		return out, ErrSessionDenied
 	}
-	if step.state != "issued" || step.issued == nil || nextIngressSwitchAction(child.state) != c.Action || !step.postgres.Equal(gates[c.TargetSource].postgres) || now.Before(step.started) || !now.Before(step.until) || !ingressSwitchResultValid(c, result, now) || d.CheckedAt.Before(result.CheckedAt) {
+	if step.state != "issued" || step.issued == nil || nextIngressSwitchAction(child.state, child.reason) != c.Action || !step.postgres.Equal(gates[c.TargetSource].postgres) || now.Before(step.started) || !now.Before(step.until) || !ingressSwitchResultValid(c, result, now) || d.CheckedAt.Before(result.CheckedAt) {
 		return out, ErrIngressSwitchConflict
 	}
 	if e = ingressSwitchDeploymentMatches(ctx, tx, request, d, gates, []string{child.address}); e != nil {
@@ -282,7 +288,7 @@ func (s Store) FinishIngressSwitchStep(ctx context.Context, c IngressSwitchClaim
 	if e != nil || len(raw) > 2*1024*1024 {
 		return out, ErrIngressSwitchConflict
 	}
-	state, reason := ingressSwitchAdvance(c.Action)
+	state, reason := ingressSwitchAdvance(c.Action, child.state)
 	if state == "" {
 		return out, ErrIngressSwitchConflict
 	}

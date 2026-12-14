@@ -10,7 +10,7 @@ const ui=new URL('../../modules/mail/service/ui/',import.meta.url),origin='https
 const uid=n=>String(n).padStart(8,'0')+'-1111-4111-8111-111111111111';
 const from=uid(1),fromGeneration=uid(2),target=uid(3),targetGeneration=uid(4),owner=uid(5),mailbox=uid(6),actor=uid(7);
 const oldID='verify-'+'a'.repeat(32),addresses=['alpha@example.test','beta@example.test'];
-const actions=['target-local','destination','close-old-public','target-public','verify-public','close-old-local'];
+const actions=['target-local','destination','target-public','close-old-public','verify-public','close-old-local'];
 const states=['target-local-confirmed','destination-confirmed','old-public-closed','target-public-confirmed','public-path-confirmed','complete'];
 const words=vm.runInNewContext((await readFile(new URL('setup-source-switch-words.js',ui),'utf8'))+'\nsourceSwitchWords');
 let browser;

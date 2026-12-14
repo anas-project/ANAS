@@ -3,13 +3,13 @@
 // checks the original view again, and is reauthorized by the server.
 const $=id=>document.getElementById(id),base='/api/ingress/switch';
 const operationPattern=/^verify-[a-f0-9]{32}$/,uuidPattern=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
-const actions=['target-local','destination','close-old-public','target-public','verify-public','close-old-local'];
+const actions=['target-local','destination','target-public','close-old-public','verify-public','close-old-local'];
 const viewKeys='operation_id version from_source_id from_generation target_source_id target_generation original_actor state reason requires_revalidation created_at updated_at checked_at children'.split(' ');
 const childKeys='address mailbox_id state reason updated_at completed_at allowed_actions steps'.split(' ');
 const stepKeys='operation_id step_id action actor state reason started_at finished_at readbacks'.split(' ');
 const readbackKeys='readback_id request_version actor state reason started_at finished_at advanced_child'.split(' ');
 const operationStates=['pending','complete','blocked'];
-const childStates=['pending','target-local-confirmed','destination-confirmed','old-public-closed','target-public-confirmed','public-path-confirmed','complete','conflict'];
+const childStates=['pending','target-local-confirmed','destination-confirmed','target-public-confirmed','old-public-closed','public-path-confirmed','complete','conflict'];
 const stepStates=['prepared','issued','observed','failed','unknown'];
 const reasonGroups={
   reasonPending:['explicit-switch-pending','target-local-pending','destination-pending','old-public-close-pending','target-public-pending','public-path-pending','old-local-close-pending','step-prepared','external-outcome-pending','readback-pending'],

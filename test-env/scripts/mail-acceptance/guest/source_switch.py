@@ -14,9 +14,11 @@ networking on. Steps:
   4. a real message to nan_mail_user@ through the public MX still arrives through A
   5. the administrator starts a switch of nan_mail_user@ from A to B: an unchanged replay is
      idempotent, a changed request under the same operation ID is refused
-  6. the six steps run one by one (target-local, destination, close-old-public, target-public,
+  6. the six steps run one by one (target-local, destination, target-public, close-old-public,
      verify-public, close-old-local); a replayed step operation ID returns the recorded step,
-     a stale version is refused; every step is read back
+     a stale version is refused; every step is read back. Public rules are make-before-break:
+     right after target-public Cloudflare holds both A's and B's enabled rule for the address,
+     so it never falls through to the zone catch-all; after close-old-public only B's remains
   7. a real message to nan_mail_user@ now arrives through B; admin@ still routes through A
      (no implicit switch); mailbox owners, the outbound draft and the non-direct receiving
      declaration are unchanged; A stays listed as draining
@@ -41,8 +43,33 @@ import transfer as t
 
 DOMAIN = t.DOMAIN
 USERNAME = se.USERNAME
-ACTIONS = ['target-local', 'destination', 'close-old-public', 'target-public', 'verify-public', 'close-old-local']
+ACTIONS = ['target-local', 'destination', 'target-public', 'close-old-public', 'verify-public', 'close-old-local']
 GIB = 1024 ** 3
+
+
+def cf_rules(token_name):
+    token = (se.CF / f'cf-{token_name}-token').read_text().strip()
+    req = urllib.request.Request(f'https://api.cloudflare.com/client/v4/zones/{se.ZONE}/email/routing/rules?per_page=50',
+                                 headers={'Authorization': f'Bearer {token}'})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r).get('result') or []
+
+
+def rules_for(address, rules):
+    out = []
+    for r in rules:
+        if any(m.get('value') == address for m in r.get('matchers', [])):
+            workers = [v for a in r.get('actions', []) if a.get('type') == 'worker' for v in a.get('value') or []]
+            out.append({'id': r['id'], 'enabled': r.get('enabled'), 'workers': workers})
+    return out
+
+
+def public_rule_workers(address, workers):
+    """Require exactly one enabled Cloudflare rule per given Worker for the address."""
+    found = rules_for(address, cf_rules('routing-b'))
+    got = sorted(w for r in found if r['enabled'] for w in r['workers'])
+    t.require(len(found) == len(workers) and got == sorted(workers), f'{address} public rules {found}, want {workers}')
+    return found
 
 
 def public_mx():
@@ -193,13 +220,19 @@ def main():
         replayed = se.call(admin, '/api/ingress/switch/step', body, expect=(200,))['switch']
         again = [s for s in replayed['children'][0]['steps'] if s['operation_id'] == body['step_operation_id']]
         t.require(len(again) == 1 and again[0]['step_id'] == step['step_id'], f'{action} replay: {again}')
-        steps.append({'action': action, 'state': step['state'], 'reason': step['reason'],
-                      'child': done['children'][0]['state'], 'readbacks': len(step.get('readbacks') or [])})
+        record = {'action': action, 'state': step['state'], 'reason': step['reason'],
+                  'child': done['children'][0]['state'], 'readbacks': len(step.get('readbacks') or [])}
+        if action == 'target-public':
+            record['rules'] = public_rule_workers(address, [f'anas-acc-{tag}-a', f'anas-acc-{tag}-b'])
+        elif action == 'close-old-public':
+            record['rules'] = public_rule_workers(address, [f'anas-acc-{tag}-b'])
+        steps.append(record)
         print('switch step', action, step['state'], done['children'][0]['state'], flush=True)
     final = switch_read(admin, op)
     t.require(final['state'] == 'complete' and final['children'][0]['state'] == 'complete', f'switch final {final}')
     (t.OUT / 'switch-view.json').write_text(json.dumps(final, indent=1))
-    t.check('six explicit steps observed and read back; switch complete', steps=steps)
+    t.check('six explicit steps observed and read back; target rule created before the old one closed; '
+            'switch complete', steps=steps)
 
     # 7. After the switch: new mail arrives through B; nothing else changed.
     b_before = stored_count(b['id'], box['id'])

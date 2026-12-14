@@ -127,6 +127,7 @@ func (s SwitchExecutor) applyWorker(ctx context.Context, claim store.IngressSwit
 	closing := claim.Action == "close-old-public"
 	remote := map[string]CloudflareRule{}
 	var existing CloudflareRule
+	var old store.CloudflareRuleFact
 	present := false
 	readStart := time.Now().UTC()
 	if closing {
@@ -143,7 +144,18 @@ func (s SwitchExecutor) applyWorker(ctx context.Context, claim store.IngressSwit
 			return out, ErrRuleConflict
 		}
 	} else {
-		if err = switchWindow(ctx, 45*time.Second, func(work context.Context) error { var e error; remote, e = s.Worker.read(work, wanted); return e }); err != nil {
+		if err = switchDB(ctx, func(work context.Context) error {
+			var e error
+			old, e = s.Store.IngressSwitchOldPublicRule(work, claim)
+			return e
+		}); err != nil {
+			return out, err
+		}
+		if err = switchWindow(ctx, 45*time.Second, func(work context.Context) error {
+			var e error
+			remote, e = s.Worker.readBeside(work, wanted, old)
+			return e
+		}); err != nil {
 			return out, err
 		}
 		for address, r := range remote {
@@ -175,7 +187,11 @@ func (s SwitchExecutor) applyWorker(ctx context.Context, claim store.IngressSwit
 		}
 		out.OperationID = claim.StepID
 		out.StartedAt = time.Now().UTC()
-		if err = switchWindow(ctx, 45*time.Second, func(work context.Context) error { var e error; remote, e = s.Worker.read(work, wanted); return e }); err != nil {
+		if err = switchWindow(ctx, 45*time.Second, func(work context.Context) error {
+			var e error
+			remote, e = s.Worker.readBeside(work, wanted, old)
+			return e
+		}); err != nil {
 			return out, err
 		}
 		out.CheckedAt = time.Now().UTC()
@@ -279,7 +295,11 @@ func (s SwitchExecutor) applyWorker(ctx context.Context, claim store.IngressSwit
 	}); err != nil {
 		return out, err
 	}
-	if err = switchWindow(ctx, 45*time.Second, func(work context.Context) error { var e error; remote, e = s.Worker.read(work, wanted); return e }); err != nil {
+	if err = switchWindow(ctx, 45*time.Second, func(work context.Context) error {
+		var e error
+		remote, e = s.Worker.readBeside(work, wanted, old)
+		return e
+	}); err != nil {
 		return out, err
 	}
 	last, ok := remote[claim.Target.Address]
@@ -420,8 +440,20 @@ func (s SwitchExecutor) applyForward(ctx context.Context, claim store.IngressSwi
 		return out, nil
 	}
 	var remote map[string]CloudflareRule
+	var old store.CloudflareRuleFact
+	if err = switchDB(ctx, func(work context.Context) error {
+		var e error
+		old, e = s.Store.IngressSwitchOldPublicRule(work, claim)
+		return e
+	}); err != nil {
+		return out, err
+	}
 	readStart := time.Now().UTC()
-	if err = switchWindow(ctx, 45*time.Second, func(work context.Context) error { var e error; remote, e = c.Inspect(work, []Route{route}); return e }); err != nil {
+	if err = switchWindow(ctx, 45*time.Second, func(work context.Context) error {
+		var e error
+		remote, e = c.InspectBeside(work, []Route{route}, old)
+		return e
+	}); err != nil {
 		return out, err
 	}
 	readCheckedAt := time.Now().UTC()
@@ -451,7 +483,11 @@ func (s SwitchExecutor) applyForward(ctx context.Context, claim store.IngressSwi
 		}
 		out.OperationID = claim.StepID
 		out.StartedAt = time.Now().UTC()
-		if err = switchWindow(ctx, 45*time.Second, func(work context.Context) error { var e error; remote, e = c.Inspect(work, []Route{route}); return e }); err != nil {
+		if err = switchWindow(ctx, 45*time.Second, func(work context.Context) error {
+			var e error
+			remote, e = c.InspectBeside(work, []Route{route}, old)
+			return e
+		}); err != nil {
 			return out, err
 		}
 		last, ok := remote[route.Address]
@@ -499,7 +535,11 @@ func (s SwitchExecutor) applyForward(ctx context.Context, claim store.IngressSwi
 	}); err != nil {
 		return out, err
 	}
-	if err = switchWindow(ctx, 45*time.Second, func(work context.Context) error { var e error; remote, e = c.Inspect(work, []Route{route}); return e }); err != nil {
+	if err = switchWindow(ctx, 45*time.Second, func(work context.Context) error {
+		var e error
+		remote, e = c.InspectBeside(work, []Route{route}, old)
+		return e
+	}); err != nil {
 		return out, err
 	}
 	last, ok := remote[route.Address]

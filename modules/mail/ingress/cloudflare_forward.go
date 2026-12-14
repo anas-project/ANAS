@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/anas-project/ANAS/internal/directorymail"
+	"github.com/anas-project/ANAS/modules/mail/store"
 )
 
 // ErrDestinationPending means Cloudflare has not verified the exact delivery
@@ -451,6 +452,12 @@ func (c *CloudflareForwardRules) request(ctx context.Context, method, path strin
 // Returned matches are observations only: callers must prove ownership from
 // their durable ledger before using or deleting any existing rule.
 func (c *CloudflareForwardRules) Inspect(ctx context.Context, routes []Route) (map[string]CloudflareRule, error) {
+	return c.InspectBeside(ctx, routes, store.CloudflareRuleFact{})
+}
+
+// InspectBeside also tolerates the old source's exact recorded rule for the
+// address while a switch has created the new rule but not yet closed the old.
+func (c *CloudflareForwardRules) InspectBeside(ctx context.Context, routes []Route, old store.CloudflareRuleFact) (map[string]CloudflareRule, error) {
 	if c == nil || c.rules == nil || len(routes) > 5000 {
 		return nil, ErrConfiguration
 	}
@@ -494,6 +501,9 @@ func (c *CloudflareForwardRules) Inspect(ctx context.Context, routes []Route) (m
 			count++
 			address := rule.Matchers[0].Value
 			route, expected := wanted[strings.ToLower(address)]
+			if old.ID != "" && rule.ID == old.ID && !wantedNames[rule.Name] && ruleFact(rule) == old {
+				continue
+			}
 			if wantedNames[rule.Name] || expected && rule.Matchers[0].Type == "literal" && rule.Matchers[0].Field == "to" {
 				if !expected || !c.owns(rule, route) || found[route.Address].ID != "" {
 					return nil, ErrRuleConflict

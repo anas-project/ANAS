@@ -63,6 +63,12 @@ func cloudflareErrorCode(e error) string {
 	}
 }
 func (s *CloudflareRuleSync) read(ctx context.Context, wanted map[string]bool) (map[string]CloudflareRule, error) {
+	return s.readBeside(ctx, wanted, store.CloudflareRuleFact{})
+}
+
+// readBeside also tolerates one foreign rule: the old source's exact recorded
+// rule, which stays until the switch closes it after the new rule exists.
+func (s *CloudflareRuleSync) readBeside(ctx context.Context, wanted map[string]bool, old store.CloudflareRuleFact) (map[string]CloudflareRule, error) {
 	c := s.Client
 	rows, e := c.List(ctx)
 	if e != nil {
@@ -80,7 +86,7 @@ func (s *CloudflareRuleSync) read(ctx context.Context, wanted map[string]bool) (
 				return nil, ErrRuleConflict
 			}
 			out[address] = r
-		} else {
+		} else if old.ID == "" || r.ID != old.ID || ruleFact(r) != old {
 			for _, m := range r.Matchers {
 				if m.Type == "literal" && m.Field == "to" && wanted[strings.ToLower(m.Value)] {
 					return nil, ErrRuleConflict

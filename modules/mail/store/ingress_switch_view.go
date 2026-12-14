@@ -6,17 +6,32 @@ import (
 	"time"
 )
 
-func nextIngressSwitchAction(state string) string {
+// The public rules are switched make-before-break: target-public creates the
+// target's rule while the old one still receives, then close-old-public removes
+// the old one, so the address never falls through to the zone catch-all (which
+// may drop mail). Children advanced by an older version closed the old rule
+// first; their recorded reason (written atomically with the state by
+// ingressSwitchAdvance) keeps them on that order until they finish.
+func nextIngressSwitchAction(state, reason string) string {
 	switch state {
 	case "pending":
 		return "target-local"
 	case "target-local-confirmed":
 		return "destination"
 	case "destination-confirmed":
-		return "close-old-public"
-	case "old-public-closed":
+		if reason == "old-public-close-pending" { // older order: close the old rule first
+			return "close-old-public"
+		}
 		return "target-public"
 	case "target-public-confirmed":
+		if reason == "public-path-pending" { // older order: old rule already closed
+			return "verify-public"
+		}
+		return "close-old-public"
+	case "old-public-closed":
+		if reason == "target-public-pending" { // older order: target rule not yet created
+			return "target-public"
+		}
 		return "verify-public"
 	case "public-path-confirmed":
 		return "close-old-local"
@@ -37,6 +52,7 @@ func ingressSwitchView(ctx context.Context, tx *sql.Tx, r ingressSwitchRecord) (
 		out.Reason = "postgres-restarted"
 	}
 	rows, e := tx.QueryContext(ctx, `SELECT id::text,address,mailbox_id::text,state,reason,updated_at,completed_at FROM mail.ingress_switch_child WHERE request_id=$1 ORDER BY address`, r.id)
+	rawReasons := []string{}
 	if e != nil {
 		return out, e
 	}
@@ -48,6 +64,7 @@ func ingressSwitchView(ctx context.Context, tx *sql.Tx, r ingressSwitchRecord) (
 			rows.Close()
 			return out, e
 		}
+		rawReasons = append(rawReasons, v.Reason)
 		v.Reason = safeIngressSwitchReason(v.Reason)
 		ids = append(ids, id)
 		out.Children = append(out.Children, v)
@@ -105,7 +122,7 @@ func ingressSwitchView(ctx context.Context, tx *sql.Tx, r ingressSwitchRecord) (
 		if !epochCurrent || r.state != "pending" || hasLivePrepared {
 			continue
 		}
-		if action := nextIngressSwitchAction(out.Children[i].State); action != "" {
+		if action := nextIngressSwitchAction(out.Children[i].State, rawReasons[i]); action != "" {
 			out.Children[i].AllowedActions = []string{action}
 		}
 	}

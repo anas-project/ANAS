@@ -203,7 +203,7 @@ func (s Store) PrepareIngressSwitchStep(ctx context.Context, a SetupVerification
 	if e != nil {
 		return claim, view, false, e
 	}
-	if nextIngressSwitchAction(c.state) != input.Action {
+	if nextIngressSwitchAction(c.state, c.reason) != input.Action {
 		return claim, view, false, ErrIngressSwitchConflict
 	}
 	if e = ingressSwitchChildCurrent(ctx, tx, c); e != nil {
@@ -336,4 +336,29 @@ func rebindIngressSwitchPublication(ctx context.Context, tx *sql.Tx, r ingressSw
 	}
 	r.gateVersion, r.activationRun, r.publicationOperation, r.publicationHandle, r.binding = target.version, run, operation, handle, d.Binding
 	return r, nil
+}
+
+// IngressSwitchOldPublicRule returns the old source's still-recorded public
+// rule for a target-public claim's address, or an empty fact. The target's
+// provider tolerates exactly this rule beside its own new one, because the
+// switch creates the target rule before it closes the old one.
+func (s Store) IngressSwitchOldPublicRule(ctx context.Context, c IngressSwitchClaim) (CloudflareRuleFact, error) {
+	var out CloudflareRuleFact
+	if c.Action != "target-public" || c.SourceID != c.TargetSource || c.FromSource == "" || c.FromSource == c.TargetSource {
+		return out, ErrIngressSwitchConflict
+	}
+	e := s.DB.QueryRowContext(ctx, `SELECT rule_id,fingerprint FROM mail.cloudflare_rule WHERE source_id=$1 AND generation=$2 AND address=$3 AND rule_id IS NOT NULL`, c.FromSource, c.FromGeneration, c.Target.Address).Scan(&out.ID, &out.Fingerprint)
+	if errors.Is(e, sql.ErrNoRows) {
+		e = s.DB.QueryRowContext(ctx, `SELECT rule_id,fingerprint FROM mail.forward_rule WHERE source_id=$1 AND address=$2 AND state='created'`, c.FromSource, c.Target.Address).Scan(&out.ID, &out.Fingerprint)
+	}
+	if errors.Is(e, sql.ErrNoRows) {
+		return CloudflareRuleFact{}, nil
+	}
+	if e != nil {
+		return CloudflareRuleFact{}, e
+	}
+	if out == (CloudflareRuleFact{}) || !out.valid() {
+		return CloudflareRuleFact{}, ErrIngressSwitchConflict
+	}
+	return out, nil
 }

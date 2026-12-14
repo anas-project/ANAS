@@ -23,7 +23,6 @@ import json
 import secrets
 import subprocess
 import sys
-import urllib.request
 import uuid
 from pathlib import Path
 
@@ -121,21 +120,7 @@ def settle_after_restart(admin, op, address, action, step_op, restarted):
     return record
 
 
-def cf_rules(token_name):
-    token = (se.CF / f'cf-{token_name}-token').read_text().strip()
-    req = urllib.request.Request(f'https://api.cloudflare.com/client/v4/zones/{se.ZONE}/email/routing/rules?per_page=50',
-                                 headers={'Authorization': f'Bearer {token}'})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r).get('result') or []
-
-
-def rules_for(address, rules):
-    out = []
-    for r in rules:
-        if any(m.get('value') == address for m in r.get('matchers', [])):
-            workers = [v for a in r.get('actions', []) if a.get('type') == 'worker' for v in a.get('value') or []]
-            out.append({'id': r['id'], 'enabled': r.get('enabled'), 'workers': workers})
-    return out
+cf_rules, rules_for = sw.cf_rules, sw.rules_for
 
 
 def main():
@@ -240,15 +225,17 @@ def main():
             children=states)
 
     # 5. Finish the other address; exactly one rule per address, at B.
+    worker_a, worker_b = f'anas-acc-{tag}-a', f'anas-acc-{tag}-b'
     for action in sw.ACTIONS:
         admin, record = run_step(admin, op, other, action)
+        if action == 'target-public':
+            record['rules'] = sw.public_rule_workers(other, [worker_a, worker_b])
         steps.append(record)
     final = sw.switch_read(admin, op)
     t.require(final['state'] == 'complete' and all(c['state'] == 'complete' for c in final['children']),
               f'switch final {final}')
     (t.OUT / 'switch-view.json').write_text(json.dumps(final, indent=1))
     rules = cf_rules('routing-b')
-    worker_a, worker_b = f'anas-acc-{tag}-a', f'anas-acc-{tag}-b'
     seen = {address: rules_for(address, rules) for address in (user, other)}
     for address, found in seen.items():
         t.require(len(found) == 1 and found[0]['workers'] == [worker_b] and found[0]['enabled'],

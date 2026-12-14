@@ -256,7 +256,7 @@ func (s Store) advanceIngressSwitchReadback(ctx context.Context, c IngressSwitch
 	if e != nil {
 		return out, false, e
 	}
-	if state != "history-only" || step.state != "issued" && step.state != "unknown" || step.issued == nil || step.operation != c.OriginalOperationID || result.OperationID != step.operation || result.StartedAt.Before(c.StartedAt) || result.StartedAt.Before(*step.issued) || nextIngressSwitchAction(child.state) != c.Action {
+	if state != "history-only" || step.state != "issued" && step.state != "unknown" || step.issued == nil || step.operation != c.OriginalOperationID || result.OperationID != step.operation || result.StartedAt.Before(c.StartedAt) || result.StartedAt.Before(*step.issued) || nextIngressSwitchAction(child.state, child.reason) != c.Action {
 		return out, false, ErrIngressSwitchConflict
 	}
 	var now, pg time.Time
@@ -290,7 +290,7 @@ func (s Store) advanceIngressSwitchReadback(ctx context.Context, c IngressSwitch
 	if e = ingressSwitchReadbackCurrent(ctx, tx, c, d, raw); e != nil {
 		return out, false, e
 	}
-	next, reason := ingressSwitchAdvance(c.Action)
+	next, reason := ingressSwitchAdvance(c.Action, child.state)
 	if next == "" {
 		return out, false, ErrIngressSwitchConflict
 	}

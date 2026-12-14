@@ -947,7 +947,6 @@ func TestPostgreSQLIngressSwitchOnceUnknownAndExactProviderIdentity(t *testing.T
 		}
 	})
 	f.noProvider(t, v.OperationID, address, "destination")
-	f.noProvider(t, v.OperationID, address, "close-old-public")
 	pc := f.prepareStep(t, v.OperationID, address, "target-public")
 	f.authorize(t, pc)
 	routes, e := s.IngressSwitchRoutes(ctx, pc)

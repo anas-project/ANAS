@@ -646,3 +646,32 @@ func TestForwardRuleRejectsAmbiguousProviderFields(t *testing.T) {
 		}
 	}
 }
+
+// Make-before-break: the target tolerates only the old source's exact recorded
+// rule for the same address beside its own new rule.
+func TestForwardInspectBesideToleratesOnlyExactOldRule(t *testing.T) {
+	source, c, route, target, _ := forwardFixture(t)
+	owned := CloudflareRule{ID: strings.Repeat("4", 32), Name: c.rules.name(route.Address), Enabled: true, Source: "api", Actions: []CloudflareAction{{Type: "forward", Value: []string{target}}}, Matchers: []CloudflareMatcher{{Type: "literal", Field: "to", Value: route.Address}}}
+	oldRule := CloudflareRule{ID: strings.Repeat("5", 32), Name: "ANAS Mail old-source/old-generation/" + route.Address, Enabled: true, Source: "api", Actions: []CloudflareAction{{Type: "worker", Value: []string{"old-worker"}}}, Matchers: []CloudflareMatcher{{Type: "literal", Field: "to", Value: route.Address}}}
+	source.http.Transport = routeTransport(func(r *http.Request) (*http.Response, error) {
+		payload, _ := json.Marshal(map[string]any{"success": true, "result": []CloudflareRule{oldRule, owned}, "result_info": map[string]any{"page": 1, "per_page": 50, "count": 2, "total_count": 2}})
+		return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(string(payload)))}, nil
+	})
+	raw, _ := json.Marshal(oldRule)
+	parsed, ok := parseForwardRule(raw)
+	if !ok {
+		t.Fatal("old rule fixture invalid")
+	}
+	exact := ruleFact(parsed)
+	if found, err := c.InspectBeside(t.Context(), []Route{route}, exact); err != nil || len(found) != 1 || found[route.Address].ID != owned.ID {
+		t.Fatal("exact old rule beside the new one was refused", found, err)
+	}
+	if _, err := c.Inspect(t.Context(), []Route{route}); !errors.Is(err, ErrRuleConflict) {
+		t.Fatal("old rule accepted without the recorded fact", err)
+	}
+	drifted := exact
+	drifted.Fingerprint = strings.Repeat("f", 64)
+	if _, err := c.InspectBeside(t.Context(), []Route{route}, drifted); !errors.Is(err, ErrRuleConflict) {
+		t.Fatal("changed old rule accepted", err)
+	}
+}

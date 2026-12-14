@@ -178,3 +178,32 @@ func TestCloudflareRuleRemovalRejectsForeignOrChangedManagedRule(t *testing.T) {
 		})
 	}
 }
+
+// Make-before-break for Worker targets: only the old source's exact recorded
+// rule may stay beside the target's own rule for the same address.
+func TestWorkerReadBesideToleratesOnlyExactOldRule(t *testing.T) {
+	source, client, own := cloudRuleFixture(t)
+	oldRule := CloudflareRule{ID: strings.Repeat("5", 32), Name: "ANAS Mail old-source/old-generation/alice@example.test", Enabled: true, Source: "api", Actions: []CloudflareAction{{Type: "forward", Value: []string{"old@in.example.test"}}}, Matchers: []CloudflareMatcher{{Type: "literal", Field: "to", Value: "alice@example.test"}}}
+	source.http.Transport = routeTransport(func(r *http.Request) (*http.Response, error) {
+		return routeResponse(200, map[string]any{"success": true, "result": []CloudflareRule{oldRule, own}, "result_info": map[string]any{"page": 1, "per_page": 50, "count": 2, "total_count": 2}}), nil
+	})
+	sync := CloudflareRuleSync{Client: client}
+	wanted := map[string]bool{"alice@example.test": true}
+	raw, _ := json.Marshal(oldRule)
+	var parsed CloudflareRule
+	if json.Unmarshal(raw, &parsed) != nil || !normalizeRule(&parsed) {
+		t.Fatal("old rule fixture invalid")
+	}
+	exact := ruleFact(parsed)
+	if found, err := sync.readBeside(t.Context(), wanted, exact); err != nil || len(found) != 1 || found["alice@example.test"].ID != own.ID {
+		t.Fatal("exact old rule beside the new one was refused", found, err)
+	}
+	if _, err := sync.read(t.Context(), wanted); !errors.Is(err, ErrRuleConflict) {
+		t.Fatal("old rule accepted without the recorded fact", err)
+	}
+	drifted := exact
+	drifted.Fingerprint = strings.Repeat("f", 64)
+	if _, err := sync.readBeside(t.Context(), wanted, drifted); !errors.Is(err, ErrRuleConflict) {
+		t.Fatal("changed old rule accepted", err)
+	}
+}

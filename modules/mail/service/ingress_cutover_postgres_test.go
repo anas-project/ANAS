@@ -482,8 +482,9 @@ func TestPostgreSQLWorkerToForwardCutoverPreservesOldUntilVerified(t *testing.T)
 		t.Fatal("destination readback resent CREATE")
 	}
 	mu.Unlock()
-	// Safety 3: drift of the exact old public rule rejects withdrawal. Correct
-	// current readback permits only a new explicit step, never an implicit retry.
+	// Safety 3: drift of the exact old public rule rejects creating the target
+	// rule beside it (make-before-break tolerates only the recorded old rule).
+	// Correct current readback permits only a new explicit step, never a retry.
 	var driftID string
 	mu.Lock()
 	for id, r := range rules {
@@ -495,7 +496,7 @@ func TestPostgreSQLWorkerToForwardCutoverPreservesOldUntilVerified(t *testing.T)
 		}
 	}
 	mu.Unlock()
-	f.failedStep(op, address, "close-old-public", ingress.ErrRuleConflict)
+	f.failedStep(op, address, "target-public", ingress.ErrRuleConflict)
 	f.assertLocal(oldID, true)
 	mu.Lock()
 	r := rules[driftID]
@@ -503,7 +504,7 @@ func TestPostgreSQLWorkerToForwardCutoverPreservesOldUntilVerified(t *testing.T)
 	rules[driftID] = r
 	mu.Unlock()
 	for _, a := range f.selected {
-		for _, action := range []string{"close-old-public", "target-public", "verify-public", "close-old-local"} {
+		for _, action := range []string{"target-public", "close-old-public", "verify-public", "close-old-local"} {
 			f.step(op, a, action)
 		}
 	}
@@ -572,6 +573,9 @@ func TestPostgreSQLWorkerToForwardCutoverPreservesOldUntilVerified(t *testing.T)
 	if destinationPosts != beforeDest+2 {
 		t.Fatal("second direction destination was recreated")
 	}
+	mu.Unlock()
+	f.step(op2, address, "target-public")
+	mu.Lock()
 	loseForwardDelete = true
 	mu.Unlock()
 	lost := f.failedStep(op2, address, "close-old-public", nil)
@@ -580,10 +584,10 @@ func TestPostgreSQLWorkerToForwardCutoverPreservesOldUntilVerified(t *testing.T)
 	if counters() != beforeRead {
 		t.Fatal("lost DELETE was repeated during readback")
 	}
-	for _, action := range []string{"target-public", "verify-public", "close-old-local"} {
+	for _, action := range []string{"verify-public", "close-old-local"} {
 		f.step(op2, address, action)
 	}
-	for _, action := range []string{"close-old-public", "target-public", "verify-public", "close-old-local"} {
+	for _, action := range []string{"target-public", "close-old-public", "verify-public", "close-old-local"} {
 		f.step(op2, alias, action)
 	}
 	f.complete(op2)
@@ -604,6 +608,7 @@ func TestPostgreSQLWorkerToForwardCutoverPreservesOldUntilVerified(t *testing.T)
 		f.step(op3, a, "target-local")
 		f.step(op3, a, "destination")
 	}
+	f.step(op3, address, "target-public")
 	mu.Lock()
 	for id, r := range rules {
 		if r.Matchers[0].Value == address {
@@ -628,10 +633,10 @@ func TestPostgreSQLWorkerToForwardCutoverPreservesOldUntilVerified(t *testing.T)
 	if counters() != beforeRead {
 		t.Fatal("reverse lost DELETE was resent")
 	}
-	for _, action := range []string{"target-public", "verify-public", "close-old-local"} {
+	for _, action := range []string{"verify-public", "close-old-local"} {
 		f.step(op3, address, action)
 	}
-	for _, action := range []string{"close-old-public", "target-public", "verify-public", "close-old-local"} {
+	for _, action := range []string{"target-public", "close-old-public", "verify-public", "close-old-local"} {
 		f.step(op3, alias, action)
 	}
 	f.complete(op3)
