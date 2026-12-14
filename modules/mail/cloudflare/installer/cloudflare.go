@@ -132,6 +132,9 @@ func logRequestFailure(method, path string, started time.Time, stage string, err
 	case errors.As(err, &netErr):
 		class = "network"
 	}
+	if err != nil {
+		class = cloudflare.FailureCause(err)
+	}
 	log.Printf("mail cloudflare %s %s: %s %s after %s", method, redactPath(path), stage, class, time.Since(started).Round(time.Millisecond))
 }
 

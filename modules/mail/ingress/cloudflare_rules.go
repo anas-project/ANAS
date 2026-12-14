@@ -8,9 +8,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/anas-project/ANAS/modules/mail/cloudflare"
 	"io"
 	"log"
-	"net"
 	"net/http"
 	"reflect"
 	"regexp"
@@ -123,7 +123,7 @@ func (c *CloudflareRules) request(ctx context.Context, method, path string, inpu
 	started := time.Now()
 	response, e := c.source.retrying().Do(r)
 	if e != nil {
-		logCloudflareFailure(method, "email/routing/rules", started, "send "+requestErrorClass(e))
+		logCloudflareFailure(method, "email/routing/rules", started, "send "+cloudflare.FailureCause(e))
 		if method != "GET" {
 			return ruleEnvelope{}, ErrRuleUnknown
 		}
@@ -271,17 +271,4 @@ func (c *CloudflareRules) Delete(ctx context.Context, expected CloudflareRule) e
 // failure class and elapsed time only: no token, zone, address or body text.
 func logCloudflareFailure(method, area string, started time.Time, class string) {
 	log.Printf("mail cloudflare %s %s: %s after %s", method, area, class, time.Since(started).Round(time.Millisecond))
-}
-
-func requestErrorClass(err error) string {
-	var netErr net.Error
-	switch {
-	case errors.Is(err, context.DeadlineExceeded) || errors.As(err, &netErr) && netErr.Timeout():
-		return "timeout"
-	case errors.Is(err, context.Canceled):
-		return "canceled"
-	case errors.As(err, &netErr):
-		return "network"
-	}
-	return "error"
 }

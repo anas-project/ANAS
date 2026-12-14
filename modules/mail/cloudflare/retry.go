@@ -41,6 +41,9 @@ func (t retryGET) RoundTrip(r *http.Request) (*http.Response, error) {
 		if response != nil {
 			response.Body.Close()
 		}
+		if err != nil {
+			class = FailureCause(err)
+		}
 		log.Printf("mail cloudflare GET %s: %s, retry %d of %d", r.URL.Host, class, attempt, RetryGETAttempts-1)
 		timer := time.NewTimer(wait)
 		select {
