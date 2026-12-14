@@ -25,7 +25,7 @@ func TestPostgreSQLSetupDirectSchema42To43Readiness(t *testing.T) {
 	s := Store{DB: db}
 	var database string
 	var absent bool
-	if e := db.QueryRowContext(ctx, "SELECT current_database(),to_regnamespace('mail') IS NULL").Scan(&database, &absent); e != nil || database != "anas_mail_model_1025" || !absent || len(migrations) != 43 || migrations[41] != setupNotificationSchema || migrations[42] != setupDirectSchema {
+	if e := db.QueryRowContext(ctx, "SELECT current_database(),to_regnamespace('mail') IS NULL").Scan(&database, &absent); e != nil || database != "anas_mail_model_1025" || !absent || len(migrations) < 43 || migrations[41] != setupNotificationSchema || migrations[42] != setupDirectSchema {
 		t.Fatal("direct43 requires fresh isolated model DB and exact schema43", e)
 	}
 	activationPGPrefix(t, s, ctx, 42)
@@ -71,9 +71,7 @@ func TestPostgreSQLSetupDirectSchema42To43Readiness(t *testing.T) {
 	if e = db.QueryRowContext(ctx, "SELECT string_agg(version::text||':'||checksum,',' ORDER BY version) FROM mail.schema_migration WHERE version<=42").Scan(&oldChecksums); e != nil {
 		t.Fatal(e)
 	}
-	if e = s.Migrate(ctx); e != nil {
-		t.Fatal("actual 42 to 43 migration", e)
-	}
+	migrateThrough(t, s, ctx, 43) // actual 42 to 43 migration
 	afterTables := activationPGTables(t, s, ctx)
 	originalTables := []string{}
 	newTables := 0

@@ -70,13 +70,33 @@ func (s SwitchExecutor) Readback(ctx context.Context, c store.IngressSwitchReadb
 				if s.Forward == nil {
 					return ErrConfiguration
 				}
-				actual, e = s.Forward.Read(w, c.Rule.ID, c.Target)
+				if c.Action == "close-old-public" {
+					actual, e = s.Forward.readAny(w, c.Rule.ID)
+				} else {
+					actual, e = s.Forward.Read(w, c.Rule.ID, c.Target)
+				}
 			}
 			return e
 		})
 		absent := errors.Is(err, ErrGone)
 		if err != nil && !absent {
 			return out, err
+		}
+		if !absent && c.Action == "close-old-public" && ruleFact(actual) != c.Rule {
+			// Handed over in place by target-public: the old rule is gone and
+			// its ID holds exactly the target's confirmed rule.
+			var handed store.CloudflareRuleFact
+			if err = switchDB(read, func(w context.Context) error {
+				var e error
+				handed, e = s.Store.IngressSwitchHandedRule(w, c.TargetSource, c.TargetGeneration, c.Target.Address)
+				return e
+			}); err != nil {
+				return out, err
+			}
+			if handed.ID == "" || handed.ID != actual.ID || ruleFact(actual) != handed {
+				return out, ErrRuleConflict
+			}
+			absent = true
 		}
 		fact := store.CloudflareRuleFact{}
 		if !absent {

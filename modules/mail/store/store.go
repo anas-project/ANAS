@@ -92,6 +92,9 @@ var forwardDestinationSchema string
 //go:embed forward_rules.sql
 var forwardRuleSchema string
 
+//go:embed forward_rule_handover.sql
+var forwardRuleHandoverSchema string
+
 //go:embed submission_request.sql
 var submissionRequestSchema string
 
@@ -116,7 +119,7 @@ var ingressObservationSchema string
 //go:embed address_transfer_receiving.sql
 var addressTransferReceivingSchema string
 
-var migrations = []string{schema, sessionSchema, loginFlowSchema, iamLogoutSchema, webmailHandoffSchema, mailboxProjectionSchema, protocolCredentialSchema, submissionSchema, revocationTaskSchema, submissionIdentitySchema, logoutFlowSchema, directoryCursorSchema, companySchema, admissionGroupSchema, runtimeStartSchema, setupSchema, ingressSchema, ingressNotificationSchema, ingressRouteSchema, cloudflareRuleSchema, ingressReservationSchema, addressTransferSchema, forwardDestinationSchema, forwardRuleSchema, submissionRequestSchema, addressAuditSchema, mailAPISchema, mailWebhookSchema, mailDeliverySchema, ingressPollBackoffSchema, ingressObservationSchema, outboundObservationSchema, setupVerificationSchema, setupVerificationChecksSchema, outboundDeliverySchema, setupVerificationCanarySchema, addressTransferOperationSchema, ingressActivationSchema, ingressSwitchSchema, addressTransferReceivingSchema, setupReceiverSchema, setupNotificationSchema, setupDirectSchema}
+var migrations = []string{schema, sessionSchema, loginFlowSchema, iamLogoutSchema, webmailHandoffSchema, mailboxProjectionSchema, protocolCredentialSchema, submissionSchema, revocationTaskSchema, submissionIdentitySchema, logoutFlowSchema, directoryCursorSchema, companySchema, admissionGroupSchema, runtimeStartSchema, setupSchema, ingressSchema, ingressNotificationSchema, ingressRouteSchema, cloudflareRuleSchema, ingressReservationSchema, addressTransferSchema, forwardDestinationSchema, forwardRuleSchema, submissionRequestSchema, addressAuditSchema, mailAPISchema, mailWebhookSchema, mailDeliverySchema, ingressPollBackoffSchema, ingressObservationSchema, outboundObservationSchema, setupVerificationSchema, setupVerificationChecksSchema, outboundDeliverySchema, setupVerificationCanarySchema, addressTransferOperationSchema, ingressActivationSchema, ingressSwitchSchema, addressTransferReceivingSchema, setupReceiverSchema, setupNotificationSchema, setupDirectSchema, forwardRuleHandoverSchema}
 
 var (
 	ErrAddressUnavailable    = errors.New("mail address is unavailable")

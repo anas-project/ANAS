@@ -29,7 +29,7 @@ func TestPostgreSQLDirectAddressTransferZeroSources(t *testing.T) {
 	db, ctx := testDatabase(t)
 	var name string
 	var absent bool
-	if err := db.QueryRowContext(ctx, `SELECT current_database(),to_regnamespace('mail') IS NULL`).Scan(&name, &absent); err != nil || name != "anas_mail_model_1025" || !absent || len(migrations) != 43 {
+	if err := db.QueryRowContext(ctx, `SELECT current_database(),to_regnamespace('mail') IS NULL`).Scan(&name, &absent); err != nil || name != "anas_mail_model_1025" || !absent || len(migrations) < 43 {
 		t.Fatal("requires fresh isolated model database and exact schema43", err)
 	}
 	s := Store{DB: db}
@@ -37,7 +37,7 @@ func TestPostgreSQLDirectAddressTransferZeroSources(t *testing.T) {
 		t.Fatal("actual schema43 migration", err)
 	}
 	var maximum, count int
-	if err := db.QueryRowContext(ctx, `SELECT max(version),count(*) FROM mail.schema_migration`).Scan(&maximum, &count); err != nil || maximum != 43 || count != 43 {
+	if err := db.QueryRowContext(ctx, `SELECT max(version),count(*) FROM mail.schema_migration`).Scan(&maximum, &count); err != nil || maximum != len(migrations) || count != len(migrations) {
 		t.Fatal("exact actual schema43", err)
 	}
 	id := func() string {

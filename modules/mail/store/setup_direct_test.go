@@ -115,7 +115,7 @@ func TestSetupDirectPublicationBindsOriginalHandleAndCurrentNative(t *testing.T)
 	}
 }
 func TestSetupDirectSchemaAppendsWithoutOldMigrationMutation(t *testing.T) {
-	if len(migrations) != 43 || migrations[40] != setupReceiverSchema || migrations[41] != setupNotificationSchema || migrations[42] != setupDirectSchema {
+	if len(migrations) != 44 || migrations[43] != forwardRuleHandoverSchema || migrations[40] != setupReceiverSchema || migrations[41] != setupNotificationSchema || migrations[42] != setupDirectSchema {
 		t.Fatal("direct schema registration")
 	}
 	if strings.Contains(setupDirectSchema, "ALTER TABLE") || strings.Contains(setupDirectSchema, "INSERT INTO") || !strings.Contains(setupDirectSchema, "current_native jsonb") {

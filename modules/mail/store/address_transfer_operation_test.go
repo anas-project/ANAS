@@ -41,7 +41,7 @@ func TestAddressTransferPrivateMaterialAndPhaseBoundaries(t *testing.T) {
 			}
 		}
 	}
-	if len(migrations) != 43 || migrations[36] != addressTransferOperationSchema || migrations[37] != ingressActivationSchema || migrations[38] != ingressSwitchSchema || migrations[39] != addressTransferReceivingSchema || migrations[40] != setupReceiverSchema || migrations[41] != setupNotificationSchema || migrations[42] != setupDirectSchema {
+	if len(migrations) != 44 || migrations[43] != forwardRuleHandoverSchema || migrations[36] != addressTransferOperationSchema || migrations[37] != ingressActivationSchema || migrations[38] != ingressSwitchSchema || migrations[39] != addressTransferReceivingSchema || migrations[40] != setupReceiverSchema || migrations[41] != setupNotificationSchema || migrations[42] != setupDirectSchema {
 		t.Fatal("actual schema37 through schema43 registrations missing")
 	}
 	for n, want := range deliveryLegacyMigrationChecksums {

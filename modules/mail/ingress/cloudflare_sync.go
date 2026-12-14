@@ -67,7 +67,7 @@ func (s *CloudflareRuleSync) read(ctx context.Context, wanted map[string]bool) (
 }
 
 // readBeside also tolerates one foreign rule: the old source's exact recorded
-// rule, which stays until the switch closes it after the new rule exists.
+// rule for the address, which target-public then rewrites in place.
 func (s *CloudflareRuleSync) readBeside(ctx context.Context, wanted map[string]bool, old store.CloudflareRuleFact) (map[string]CloudflareRule, error) {
 	c := s.Client
 	rows, e := c.List(ctx)

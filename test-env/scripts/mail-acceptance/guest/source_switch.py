@@ -16,9 +16,10 @@ networking on. Steps:
      idempotent, a changed request under the same operation ID is refused
   6. the six steps run one by one (target-local, destination, target-public, close-old-public,
      verify-public, close-old-local); a replayed step operation ID returns the recorded step,
-     a stale version is refused; every step is read back. Public rules are make-before-break:
-     right after target-public Cloudflare holds both A's and B's enabled rule for the address,
-     so it never falls through to the zone catch-all; after close-old-public only B's remains
+     a stale version is refused; every step is read back. The public rule is handed over in
+     place: right after target-public Cloudflare holds one enabled rule for the address, A's
+     rule ID now pointing at B, so it never falls through to the zone catch-all;
+     close-old-public keeps that same rule
   7. a real message to nan_mail_user@ now arrives through B; admin@ still routes through A
      (no implicit switch); mailbox owners, the outbound draft and the non-direct receiving
      declaration are unchanged; A stays listed as draining
@@ -69,6 +70,13 @@ def public_rule_workers(address, workers):
     found = rules_for(address, cf_rules('routing-b'))
     got = sorted(w for r in found if r['enabled'] for w in r['workers'])
     t.require(len(found) == len(workers) and got == sorted(workers), f'{address} public rules {found}, want {workers}')
+    return found
+
+
+def handed_rule(address, before, worker):
+    """After target-public: still one rule for the address, the same ID as A's, now at B."""
+    found = public_rule_workers(address, [worker])
+    t.require(found[0]['id'] == before[0]['id'], f'{address} rule handed over in place: {before} -> {found}')
     return found
 
 
@@ -204,6 +212,8 @@ def main():
         t.require(action in child['allowed_actions'], f'{action} allowed: {child}')
         body = {'operation_id': op, 'version': current['version'], 'address': address, 'action': action,
                 'step_operation_id': 'verify-' + secrets.token_hex(16)}
+        if action == 'target-public':
+            rule_a = public_rule_workers(address, [f'anas-acc-{tag}-a'])
         se.call(admin, '/api/ingress/switch/step', body, expect=(202, 200), timeout=120)
         if index == 0:
             stale = se.call(admin, '/api/ingress/switch/step', {**body, 'step_operation_id': 'verify-' + secrets.token_hex(16)},
@@ -223,9 +233,9 @@ def main():
         record = {'action': action, 'state': step['state'], 'reason': step['reason'],
                   'child': done['children'][0]['state'], 'readbacks': len(step.get('readbacks') or [])}
         if action == 'target-public':
-            record['rules'] = public_rule_workers(address, [f'anas-acc-{tag}-a', f'anas-acc-{tag}-b'])
+            record['rules'] = handed_rule(address, rule_a, f'anas-acc-{tag}-b')
         elif action == 'close-old-public':
-            record['rules'] = public_rule_workers(address, [f'anas-acc-{tag}-b'])
+            record['rules'] = handed_rule(address, rule_a, f'anas-acc-{tag}-b')
         steps.append(record)
         print('switch step', action, step['state'], done['children'][0]['state'], flush=True)
     final = switch_read(admin, op)

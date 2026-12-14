@@ -339,9 +339,9 @@ func rebindIngressSwitchPublication(ctx context.Context, tx *sql.Tx, r ingressSw
 }
 
 // IngressSwitchOldPublicRule returns the old source's still-recorded public
-// rule for a target-public claim's address, or an empty fact. The target's
-// provider tolerates exactly this rule beside its own new one, because the
-// switch creates the target rule before it closes the old one.
+// rule for a target-public claim's address, or an empty fact. Cloudflare keeps
+// one rule per address, so target-public rewrites exactly this rule into the
+// target's rule in place (same ID) instead of creating a second one.
 func (s Store) IngressSwitchOldPublicRule(ctx context.Context, c IngressSwitchClaim) (CloudflareRuleFact, error) {
 	var out CloudflareRuleFact
 	if c.Action != "target-public" || c.SourceID != c.TargetSource || c.FromSource == "" || c.FromSource == c.TargetSource {
@@ -350,6 +350,31 @@ func (s Store) IngressSwitchOldPublicRule(ctx context.Context, c IngressSwitchCl
 	e := s.DB.QueryRowContext(ctx, `SELECT rule_id,fingerprint FROM mail.cloudflare_rule WHERE source_id=$1 AND generation=$2 AND address=$3 AND rule_id IS NOT NULL`, c.FromSource, c.FromGeneration, c.Target.Address).Scan(&out.ID, &out.Fingerprint)
 	if errors.Is(e, sql.ErrNoRows) {
 		e = s.DB.QueryRowContext(ctx, `SELECT rule_id,fingerprint FROM mail.forward_rule WHERE source_id=$1 AND address=$2 AND state='created'`, c.FromSource, c.Target.Address).Scan(&out.ID, &out.Fingerprint)
+	}
+	if errors.Is(e, sql.ErrNoRows) {
+		return CloudflareRuleFact{}, nil
+	}
+	if e != nil {
+		return CloudflareRuleFact{}, e
+	}
+	if out == (CloudflareRuleFact{}) || !out.valid() {
+		return CloudflareRuleFact{}, ErrIngressSwitchConflict
+	}
+	return out, nil
+}
+
+// IngressSwitchHandedRule returns the target source's confirmed public rule for
+// an address, or an empty fact. After target-public handed the old source's
+// rule over in place, the old rule's ID holds exactly this fact: closing the
+// old public path then only clears the old source's ledger, never the rule.
+func (s Store) IngressSwitchHandedRule(ctx context.Context, target, generation, address string) (CloudflareRuleFact, error) {
+	var out CloudflareRuleFact
+	if target == "" || generation == "" || address == "" {
+		return out, ErrIngressSwitchConflict
+	}
+	e := s.DB.QueryRowContext(ctx, `SELECT rule_id,fingerprint FROM mail.cloudflare_rule WHERE source_id=$1 AND generation=$2 AND address=$3 AND rule_id IS NOT NULL AND observed_at IS NOT NULL`, target, generation, address).Scan(&out.ID, &out.Fingerprint)
+	if errors.Is(e, sql.ErrNoRows) {
+		e = s.DB.QueryRowContext(ctx, `SELECT r.rule_id,r.fingerprint FROM mail.forward_rule r JOIN mail.forward_source f ON f.source_id=r.source_id WHERE r.source_id=$1 AND f.generation=$2 AND r.address=$3 AND r.state='created'`, target, generation, address).Scan(&out.ID, &out.Fingerprint)
 	}
 	if errors.Is(e, sql.ErrNoRows) {
 		return CloudflareRuleFact{}, nil

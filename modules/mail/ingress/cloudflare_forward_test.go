@@ -647,8 +647,8 @@ func TestForwardRuleRejectsAmbiguousProviderFields(t *testing.T) {
 	}
 }
 
-// Make-before-break: the target tolerates only the old source's exact recorded
-// rule for the same address beside its own new rule.
+// Before a forwarding target hands the rule over, only the old source's exact
+// recorded rule for the same address is tolerated.
 func TestForwardInspectBesideToleratesOnlyExactOldRule(t *testing.T) {
 	source, c, route, target, _ := forwardFixture(t)
 	owned := CloudflareRule{ID: strings.Repeat("4", 32), Name: c.rules.name(route.Address), Enabled: true, Source: "api", Actions: []CloudflareAction{{Type: "forward", Value: []string{target}}}, Matchers: []CloudflareMatcher{{Type: "literal", Field: "to", Value: route.Address}}}
@@ -673,5 +673,32 @@ func TestForwardInspectBesideToleratesOnlyExactOldRule(t *testing.T) {
 	drifted.Fingerprint = strings.Repeat("f", 64)
 	if _, err := c.InspectBeside(t.Context(), []Route{route}, drifted); !errors.Is(err, ErrRuleConflict) {
 		t.Fatal("changed old rule accepted", err)
+	}
+}
+
+// replaceRule rewrites the old rule in place; readAny sees a rule by ID
+// whoever owns it, so a switch can tell a handed-over rule from a missing one.
+func TestForwardReplaceKeepsIDAndReadAnySeesForeignRule(t *testing.T) {
+	source, c, route, target, _ := forwardFixture(t)
+	id := strings.Repeat("5", 32)
+	answer := CloudflareRule{ID: id, Name: c.rules.name(route.Address), Enabled: true, Source: "api", Actions: []CloudflareAction{{Type: "forward", Value: []string{target}}}, Matchers: []CloudflareMatcher{{Type: "literal", Field: "to", Value: route.Address}}}
+	var method string
+	source.http.Transport = routeTransport(func(r *http.Request) (*http.Response, error) {
+		method = r.Method
+		payload, _ := json.Marshal(map[string]any{"success": true, "result": answer})
+		return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(string(payload)))}, nil
+	})
+	if got, err := c.replaceRule(t.Context(), id, route); err != nil || got.ID != id || method != http.MethodPut {
+		t.Fatal("replace did not PUT the old rule ID", got, err, method)
+	}
+	answer.Actions = []CloudflareAction{{Type: "worker", Value: []string{"old-worker"}}}
+	if _, err := c.replaceRule(t.Context(), id, route); !errors.Is(err, ErrRuleUnknown) {
+		t.Fatal("replace accepted a rule that is not this source's", err)
+	}
+	if _, err := c.Read(t.Context(), id, route); !errors.Is(err, ErrRuleConflict) {
+		t.Fatal("Read accepted a foreign rule", err)
+	}
+	if got, err := c.readAny(t.Context(), id); err != nil || got.ID != id || method != http.MethodGet {
+		t.Fatal("readAny did not return the foreign rule", got, err)
 	}
 }

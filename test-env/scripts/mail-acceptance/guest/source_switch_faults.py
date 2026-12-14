@@ -227,9 +227,11 @@ def main():
     # 5. Finish the other address; exactly one rule per address, at B.
     worker_a, worker_b = f'anas-acc-{tag}-a', f'anas-acc-{tag}-b'
     for action in sw.ACTIONS:
+        if action == 'target-public':
+            rule_a = sw.public_rule_workers(other, [worker_a])
         admin, record = run_step(admin, op, other, action)
         if action == 'target-public':
-            record['rules'] = sw.public_rule_workers(other, [worker_a, worker_b])
+            record['rules'] = sw.handed_rule(other, rule_a, worker_b)
         steps.append(record)
     final = sw.switch_read(admin, op)
     t.require(final['state'] == 'complete' and all(c['state'] == 'complete' for c in final['children']),

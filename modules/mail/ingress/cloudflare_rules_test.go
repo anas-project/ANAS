@@ -179,8 +179,8 @@ func TestCloudflareRuleRemovalRejectsForeignOrChangedManagedRule(t *testing.T) {
 	}
 }
 
-// Make-before-break for Worker targets: only the old source's exact recorded
-// rule may stay beside the target's own rule for the same address.
+// Before a Worker target hands the rule over, only the old source's exact
+// recorded rule for the same address is tolerated.
 func TestWorkerReadBesideToleratesOnlyExactOldRule(t *testing.T) {
 	source, client, own := cloudRuleFixture(t)
 	oldRule := CloudflareRule{ID: strings.Repeat("5", 32), Name: "ANAS Mail old-source/old-generation/alice@example.test", Enabled: true, Source: "api", Actions: []CloudflareAction{{Type: "forward", Value: []string{"old@in.example.test"}}}, Matchers: []CloudflareMatcher{{Type: "literal", Field: "to", Value: "alice@example.test"}}}
@@ -205,5 +205,38 @@ func TestWorkerReadBesideToleratesOnlyExactOldRule(t *testing.T) {
 	drifted.Fingerprint = strings.Repeat("f", 64)
 	if _, err := sync.readBeside(t.Context(), wanted, drifted); !errors.Is(err, ErrRuleConflict) {
 		t.Fatal("changed old rule accepted", err)
+	}
+}
+
+// Replace rewrites the old rule in place with a PUT to its ID and accepts only
+// a response that keeps the ID and is now exactly this source's rule.
+func TestWorkerReplaceKeepsIDAndRequiresOwnRule(t *testing.T) {
+	source, client, own := cloudRuleFixture(t)
+	id := strings.Repeat("5", 32)
+	answer := own
+	answer.ID = id
+	var method, path string
+	var sent CloudflareRule
+	source.http.Transport = routeTransport(func(r *http.Request) (*http.Response, error) {
+		method, path = r.Method, r.URL.Path
+		_ = json.NewDecoder(r.Body).Decode(&sent)
+		return routeResponse(200, map[string]any{"success": true, "result": answer}), nil
+	})
+	got, err := client.Replace(t.Context(), id, "alice@example.test")
+	if err != nil || got.ID != id || method != http.MethodPut || !strings.HasSuffix(path, "/email/routing/rules/"+id) {
+		t.Fatal("replace did not PUT the old rule ID", got, err, method, path)
+	}
+	if sent.Name != client.name("alice@example.test") || len(sent.Actions) != 1 || sent.Actions[0].Value[0] != client.worker || !sent.Enabled {
+		t.Fatal("replace body is not this source's rule", sent)
+	}
+	answer.ID = strings.Repeat("6", 32)
+	if _, err := client.Replace(t.Context(), id, "alice@example.test"); !errors.Is(err, ErrRuleUnknown) {
+		t.Fatal("replace accepted a different rule ID", err)
+	}
+	answer = own
+	answer.ID = id
+	answer.Actions = []CloudflareAction{{Type: "worker", Value: []string{"someone-else"}}}
+	if _, err := client.Replace(t.Context(), id, "alice@example.test"); !errors.Is(err, ErrRuleUnknown) {
+		t.Fatal("replace accepted a rule that is not this source's", err)
 	}
 }

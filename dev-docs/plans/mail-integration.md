@@ -9529,6 +9529,7 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
   
   每次运行新建并删除两套 Worker/R2 和规则。T-124 的安装与验证流程改为共用函数，步骤不变，因此 T-124 一并回归。
 - 发现的风险（未处理，待定）：切换步骤顺序是先删旧公开规则（`close-old-public`），再建新规则（`target-public`）。两步之间该地址没有专属规则，按区域 catch-all 处理；nans 区域的 catch-all 为 `drop`，这段时间到达的邮件会被接受后丢弃，而不是退回让发件方重试。文档写明“不承诺原子切换”，但 R-062/R-077 的“不得丢失”精神与此冲突，需要用户决定是否调整步骤顺序或要求 catch-all 不为 drop。
+- 2026-12-15 用户选择“先建后删”。`fc5888e0` 把顺序改为 target-public → close-old-public，B 建规则时只容忍 A 已登记且未变的同地址规则，旧顺序推进中的地址按原因继续旧顺序；单元测试与 4 个 store PostgreSQL 切换测试通过（T-080 服务 PG 测试在 master 上即因夹具过期在激活阶段失败，未能验证）。nans 实测失败：基线 `20261214T201926Z-baseline-llng-fc5888e0ed`（`ad3e0fed…`）通过；T-127 `20261214T203055Z-source-switch-llng-fc5888e0ed`（`e6aaaf84…`）与 T-128 `20261214T204417Z-source-switch-faults-llng-fc5888e0ed`（`4af40ee2…`）都在 target-public 失败，Mail 日志为 `mail cloudflare POST email/routing/rules: status 409`：A 的同地址规则存在时，Cloudflare 拒绝再建一条同地址规则，“两条并存”的前提不成立。步骤被记为 `unknown/original-outcome-unknown`（创建明确被拒也记为结果未知，属设计债）。两轮云资源清理 exit 0，保留 VM 已停止。`fc5888e0` 在 master 上会使所有新切换卡在 target-public，待用户决定替代方案。
 
 - 首次正式运行（`2d4b791b`，失败，测试环境）：基线 `20261205T095431Z-baseline-llng-2d4b791b26` 通过（sha256 `8745d90e…`）。T-127 `20261205T100454Z-source-switch-llng-2d4b791b26`（sha256 `38279fd8…`）中 A 安装并激活成功；B 的 prepare 成功，commit 被 Core 以 409 拒绝。原因是测试给 B 复用了 A 的路由与观察 Token，而 `ingress/config.go` 要求各来源的 Token 互不相同，合并后的来源集合校验失败。属测试环境缺口，不是产品缺陷。两套云资源均清理并读回无残留。
 - 修复：runner 另外复制 `cf-routing-b-token`、`cf-observe-b-token`，T-127 用它们安装 B；缺少时在开始前失败。需用户在 Cloudflare 另建这两个 Token（权限同现有 routing、observe Token）。

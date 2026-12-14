@@ -241,6 +241,27 @@ func (c *CloudflareRules) Create(ctx context.Context, address string) (Cloudflar
 	}
 	return out, nil
 }
+
+// Replace rewrites an existing rule, such as another source's rule for the
+// same address, into this source's rule while keeping its ID. Cloudflare
+// refuses a second rule for one address, so a switch hands the rule over in
+// place instead of creating beside it. The caller records intent first and
+// reads back afterwards, as for Create.
+func (c *CloudflareRules) Replace(ctx context.Context, id, address string) (CloudflareRule, error) {
+	if !c.addressAllowed(address) || !cloudflareID.MatchString(id) {
+		return CloudflareRule{}, ErrConfiguration
+	}
+	in := CloudflareRule{Name: c.name(address), Enabled: true, Actions: []CloudflareAction{{Type: "worker", Value: []string{c.worker}}}, Matchers: []CloudflareMatcher{{Type: "literal", Field: "to", Value: address}}}
+	v, e := c.request(ctx, "PUT", "/"+id, in)
+	if e != nil {
+		return CloudflareRule{}, e
+	}
+	var out CloudflareRule
+	if json.Unmarshal(v.Result, &out) != nil || !normalizeRule(&out) || out.ID != id || !c.owns(out) || !out.Enabled || out.Name != in.Name || out.Matchers[0].Value != address {
+		return CloudflareRule{}, ErrRuleUnknown
+	}
+	return out, nil
+}
 func (c *CloudflareRules) Delete(ctx context.Context, expected CloudflareRule) error {
 	if !c.owns(expected) {
 		return ErrRuleConflict

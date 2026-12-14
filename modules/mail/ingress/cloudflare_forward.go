@@ -456,7 +456,7 @@ func (c *CloudflareForwardRules) Inspect(ctx context.Context, routes []Route) (m
 }
 
 // InspectBeside also tolerates the old source's exact recorded rule for the
-// address while a switch has created the new rule but not yet closed the old.
+// address, which a switch's target-public then rewrites in place.
 func (c *CloudflareForwardRules) InspectBeside(ctx context.Context, routes []Route, old store.CloudflareRuleFact) (map[string]CloudflareRule, error) {
 	if c == nil || c.rules == nil || len(routes) > 5000 {
 		return nil, ErrConfiguration
@@ -546,6 +546,46 @@ func (c *CloudflareForwardRules) createRule(ctx context.Context, route Route) (C
 		return CloudflareRule{}, ErrRuleUnknown
 	}
 	return out, nil
+}
+
+// replaceRule rewrites an existing rule (the old source's rule for this
+// address) into this source's forwarding rule, keeping its ID. It is used only
+// after destination verification and durable issue, like createRule.
+func (c *CloudflareForwardRules) replaceRule(ctx context.Context, id string, route Route) (CloudflareRule, error) {
+	target, err := c.target(route)
+	if err != nil {
+		return CloudflareRule{}, err
+	}
+	if !cloudflareID.MatchString(id) {
+		return CloudflareRule{}, ErrConfiguration
+	}
+	input := CloudflareRule{Name: c.rules.name(route.Address), Enabled: true, Actions: []CloudflareAction{{Type: "forward", Value: []string{target}}}, Matchers: []CloudflareMatcher{{Type: "literal", Field: "to", Value: route.Address}}}
+	result, err := c.request(ctx, http.MethodPut, "/"+id, input)
+	if err != nil {
+		return CloudflareRule{}, err
+	}
+	out, valid := parseForwardRule(result.Result)
+	if !valid || out.ID != id || !c.owns(out, route) || !out.Enabled {
+		return CloudflareRule{}, ErrRuleUnknown
+	}
+	return out, nil
+}
+
+// readAny returns the rule with this ID whoever owns it. Only a switch uses
+// it, to see whether the old source's rule is still there or was handed over.
+func (c *CloudflareForwardRules) readAny(ctx context.Context, id string) (CloudflareRule, error) {
+	if !cloudflareID.MatchString(id) {
+		return CloudflareRule{}, ErrConfiguration
+	}
+	result, err := c.request(ctx, http.MethodGet, "/"+id, nil)
+	if err != nil {
+		return CloudflareRule{}, err
+	}
+	actual, valid := parseForwardRule(result.Result)
+	if !valid || actual.ID != id {
+		return CloudflareRule{}, ErrIdentity
+	}
+	return actual, nil
 }
 
 // Read requires the complete expected binding, not merely the rule ID.

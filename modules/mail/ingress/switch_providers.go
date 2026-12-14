@@ -127,7 +127,7 @@ func (s SwitchExecutor) applyWorker(ctx context.Context, claim store.IngressSwit
 	closing := claim.Action == "close-old-public"
 	remote := map[string]CloudflareRule{}
 	var existing CloudflareRule
-	var old store.CloudflareRuleFact
+	var old, handed store.CloudflareRuleFact
 	present := false
 	readStart := time.Now().UTC()
 	if closing {
@@ -141,7 +141,10 @@ func (s SwitchExecutor) applyWorker(ctx context.Context, claim store.IngressSwit
 		}
 		present = readErr == nil
 		if present && (!c.owns(existing) || ruleFact(existing) != fact.Fact) {
-			return out, ErrRuleConflict
+			if handed, err = s.handedOver(ctx, claim, existing); err != nil {
+				return out, err
+			}
+			present = false
 		}
 	} else {
 		if err = switchDB(ctx, func(work context.Context) error {
@@ -167,6 +170,11 @@ func (s SwitchExecutor) applyWorker(ctx context.Context, claim store.IngressSwit
 		existing, present = remote[claim.Target.Address]
 		if present && !existing.Enabled {
 			return out, ErrRuleConflict
+		}
+		if !present && old.ID != "" {
+			if old, err = s.oldRuleStill(ctx, old, func(work context.Context, id string) (CloudflareRule, error) { return c.Read(work, id) }); err != nil {
+				return out, err
+			}
 		}
 	}
 	readCheckedAt := time.Now().UTC()
@@ -248,8 +256,8 @@ func (s SwitchExecutor) applyWorker(ctx context.Context, claim store.IngressSwit
 			}
 		}
 		err = switchWindow(ctx, 30*time.Second, func(work context.Context) error {
-			_, e := c.Read(work, operation.Expected.ID)
-			if errors.Is(e, ErrGone) {
+			r, e := c.Read(work, operation.Expected.ID)
+			if errors.Is(e, ErrGone) || e == nil && handed.ID != "" && ruleFact(r) == handed {
 				return nil
 			}
 			if e == nil {
@@ -274,7 +282,11 @@ func (s SwitchExecutor) applyWorker(ctx context.Context, claim store.IngressSwit
 	var created, actual CloudflareRule
 	if err = switchWindow(ctx, 30*time.Second, func(work context.Context) error {
 		var e error
-		created, e = c.Create(work, claim.Target.Address)
+		if old.ID != "" {
+			created, e = c.Replace(work, old.ID, claim.Target.Address)
+		} else {
+			created, e = c.Create(work, claim.Target.Address)
+		}
 		return e
 	}); err != nil {
 		return out, errors.Join(ErrRuleUnknown, err)
@@ -369,17 +381,21 @@ func (s SwitchExecutor) applyForward(ctx context.Context, claim store.IngressSwi
 			return out, ErrRuleUnknown
 		}
 		var actual CloudflareRule
+		var handed store.CloudflareRuleFact
 		readStart := time.Now().UTC()
 		readErr := switchWindow(ctx, 30*time.Second, func(work context.Context) error {
 			var e error
-			actual, e = c.Read(work, current.Fact.ID, route)
+			actual, e = c.readAny(work, current.Fact.ID)
 			return e
 		})
 		if readErr != nil && !errors.Is(readErr, ErrGone) {
 			return out, readErr
 		}
 		if readErr == nil && ruleFact(actual) != current.Fact {
-			return out, ErrRuleConflict
+			if handed, err = s.handedOver(ctx, claim, actual); err != nil {
+				return out, err
+			}
+			readErr = ErrGone // the old rule no longer exists; its ID now holds the target's
 		}
 		if current.State == "removed" && !errors.Is(readErr, ErrGone) {
 			return out, ErrRuleConflict
@@ -416,8 +432,8 @@ func (s SwitchExecutor) applyForward(ctx context.Context, claim store.IngressSwi
 			}
 		}
 		err = switchWindow(ctx, 30*time.Second, func(work context.Context) error {
-			_, e := c.Read(work, current.Fact.ID, route)
-			if errors.Is(e, ErrGone) {
+			r, e := c.readAny(work, current.Fact.ID)
+			if errors.Is(e, ErrGone) || e == nil && handed.ID != "" && ruleFact(r) == handed {
 				return nil
 			}
 			if e == nil {
@@ -465,6 +481,10 @@ func (s SwitchExecutor) applyForward(ctx context.Context, claim store.IngressSwi
 		}
 	} else if present || found && current.State != "prepared" {
 		return out, ErrRuleUnknown
+	} else if old.ID != "" {
+		if old, err = s.oldRuleStill(ctx, old, c.readAny); err != nil {
+			return out, err
+		}
 	}
 	if err = authorize(ctx); err != nil {
 		return out, err
@@ -516,7 +536,15 @@ func (s SwitchExecutor) applyForward(ctx context.Context, claim store.IngressSwi
 	out.OperationID = claim.StepID
 	out.StartedAt = time.Now().UTC()
 	var created CloudflareRule
-	if err = switchWindow(ctx, 30*time.Second, func(work context.Context) error { var e error; created, e = c.createRule(work, route); return e }); err != nil {
+	if err = switchWindow(ctx, 30*time.Second, func(work context.Context) error {
+		var e error
+		if old.ID != "" {
+			created, e = c.replaceRule(work, old.ID, route)
+		} else {
+			created, e = c.createRule(work, route)
+		}
+		return e
+	}); err != nil {
 		return out, errors.Join(ErrRuleUnknown, err)
 	}
 	if err = switchDB(context.WithoutCancel(ctx), func(work context.Context) error {
@@ -550,4 +578,44 @@ func (s SwitchExecutor) applyForward(ctx context.Context, claim store.IngressSwi
 	out.Rule = &fact
 	out.CheckedAt = time.Now().UTC()
 	return out, nil
+}
+
+// oldRuleStill reads the old source's recorded rule by ID before target-public
+// hands it over. It returns the fact to replace, or an empty fact when the rule
+// is already gone (then the target creates its own rule). A changed rule is a
+// conflict: only the exact recorded old rule may be rewritten.
+func (s SwitchExecutor) oldRuleStill(ctx context.Context, old store.CloudflareRuleFact, read func(context.Context, string) (CloudflareRule, error)) (store.CloudflareRuleFact, error) {
+	var r CloudflareRule
+	err := switchWindow(ctx, 30*time.Second, func(work context.Context) error { var e error; r, e = read(work, old.ID); return e })
+	if errors.Is(err, ErrGone) {
+		return store.CloudflareRuleFact{}, nil
+	}
+	if err != nil {
+		return old, err
+	}
+	if !r.Enabled || ruleFact(r) != old {
+		return old, ErrRuleConflict
+	}
+	return old, nil
+}
+
+// handedOver accepts a close-old-public rule whose ID now holds exactly the
+// target source's confirmed rule: target-public rewrote it in place. Anything
+// else at that ID is a conflict.
+func (s SwitchExecutor) handedOver(ctx context.Context, claim store.IngressSwitchClaim, actual CloudflareRule) (store.CloudflareRuleFact, error) {
+	if claim.Action != "close-old-public" || claim.SourceID != claim.FromSource || claim.TargetSource == claim.FromSource {
+		return store.CloudflareRuleFact{}, ErrRuleConflict
+	}
+	var handed store.CloudflareRuleFact
+	if err := switchDB(ctx, func(work context.Context) error {
+		var e error
+		handed, e = s.Store.IngressSwitchHandedRule(work, claim.TargetSource, claim.TargetGeneration, claim.Target.Address)
+		return e
+	}); err != nil {
+		return handed, err
+	}
+	if handed.ID == "" || handed.ID != actual.ID || ruleFact(actual) != handed {
+		return store.CloudflareRuleFact{}, ErrRuleConflict
+	}
+	return handed, nil
 }

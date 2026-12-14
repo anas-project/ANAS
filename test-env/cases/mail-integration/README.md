@@ -381,7 +381,7 @@ python3 test-env/scripts/run-mail-revocation-fault-e2e.py 38 44
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-063`、`MAILMOD-R-064`、`MAILMOD-R-065`、`MAILMOD-R-066`、`MAILMOD-R-054`、`MAILMOD-R-070`、`MAILMOD-R-076`
 - 需求复核摘要：`sha256:fa9068d18a09b57d3d6770d5cecbe549bd54306cc9214d5381e99d4d1b9e0f66`
-- 实现复核摘要：`sha256:7fbec1db94eaa50c864bfe53091ff9126bc6b99eb1ba88c0489f9d3b3d352b31`
+- 实现复核摘要：`sha256:6cde83d4469265de1933e37a0b365bcb555ba37e88264da84ac3c02f12d9a85a`
 - Fixture：正式隔离Core/IAM/AD/Go/PostgreSQL/DMS/Roundcube；六步向导、实际草稿与分层只读核验子集，完整云部署、配置绑定端到端验证和最终启用另按配套计划验收
 - 目标能力：`browser`、`ssh`、`oidc`、`ldaps`、`private-docker`、`https`
 - Oracle 来源：`ui`、`network`、`api`、`database`
@@ -641,7 +641,7 @@ python3 test-env/scripts/server-mail-store-runtime-e2e.py
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-040`、`MAILMOD-R-041`、`MAILMOD-R-046`、`MAILMOD-R-048`、`MAILMOD-R-052`、`MAILMOD-R-057`、`MAILMOD-R-058`、`MAILMOD-R-054`、`MAILMOD-R-062`
 - 需求复核摘要：`sha256:8e1bc661defa34035f46457b342483f6d57b8e703b9184354ad613f6405fd3c6`
-- 实现复核摘要：`sha256:5ddecdcc9c0d95472da9a7baf25c26958fbdf59a8ed7e0ff3170047801e71c28`
+- 实现复核摘要：`sha256:09b2cebfd5fef22911f3fcbe8f4960f5f56fb7cd1aebf1315aab7ac761cf7ca5`
 - Fixture：Node 内置测试及条件写语义的 R2 替身；Go 路由默认使用受控 RoundTripper，另有显式启用的 Cloudflare 账号目标只读子例
 - 目标能力：`node`、`go`
 - Oracle 来源：`runtime`、`api`
@@ -1088,7 +1088,7 @@ bash test-env/scripts/server-mail-directory-schema-e2e.sh addresses
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-068`
 - 需求复核摘要：`sha256:b47d081a1cb29f4e1110ebd339b5dccf7d3ed4cceb9ac2b02a87c1f1a225e65c`
-- 实现复核摘要：`sha256:7a1979042b2ac343855bea8fc42a31da720119c0be1b29b84952dd4a5eb5ca26`
+- 实现复核摘要：`sha256:feeb1f21e21ae7a1dc02ef6a7b9b1f24643b8240726550e2c19d786f1c40b7b6`
 - Fixture：目录模型、正式读取/投影、finance 专用 PG 和实际 DMS；目录授权及供应商事实受控，不代表完整管理员移交；覆盖 Cloudflare→VPS 未完成规则阻止移交，及剩余默认地址已确认转发规则的严格匹配；2026-10-30 管理入口改归邮件，本用例仍只验内部移交子集，不证明新增管理员页面已完成；共享withdrawal夹具保留原入口和业务断言；schema40 Union独立使用SQL37历史source经正常迁移建立legacy-unverified，再登记受控deployment facts，不作为新来源E activation。 另登记schema43 NativeDirect零来源受控PG契约：fresh anas_mail_model_1025，管理员/Directory/Portal/Native为明确受控typed输入，仅验证实际PG持久化、当前策略/成员/epoch/CAS、原reservation fence和首次消费；不证明实际DMS、AD、Full、内容迁移或公网最终投递，执行状态由配对计划单列。
 - 目标能力：`go`、`postgres`、`ssh`、`private-docker`
 - Oracle 来源：`database`、`return-value`、`error-contract`、`api`、`runtime`、`network`
@@ -1386,7 +1386,7 @@ go test ./modules/mail/dms -run TestOutboundStatus
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-073`
 - 需求复核摘要：`sha256:62c831cb00a33b8d26c61126c09ca2b55016dcd891393760176a75e2b637ca12`
-- 实现复核摘要：`sha256:23ee5d95a6b7aebc14b044cf22758bc5b0eb809097962fc1451a107f1a7976bc`
+- 实现复核摘要：`sha256:729ed477d7de861d1fa3f96a0363e1ac18476659530efff8a17209ca4d2625f2`
 - Fixture：受控管理员页面和合成草稿，公网监听与 DNS 不发生变更
 - 目标能力：`browser`
 - Oracle 来源：`api`、`ui`
@@ -2263,7 +2263,7 @@ go test -run TestCloudflareScheduleReal ./modules/mail/cloudflare/installer
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-070`、`MAILMOD-R-073`、`MAILMOD-R-076`、`MAILMOD-R-050`
 - 需求复核摘要：`sha256:97a94d5c18768c8cd33224050d9082c59e253e3c97a5b01cb23cff5dd254683f`
-- 实现复核摘要：`sha256:a5a0f027d6d154d50b20eeadee2e185705eaee1634d7aff4731b0dbc67a6c595`
+- 实现复核摘要：`sha256:7546c9c8b01bbd1cb246b2c2430453ad045bd61bc4322ccfbbd78a95992ebc82`
 - Fixture：受控身份目录、DNS 和 SMTP 响应与隔离浏览器；另有显式启用的 finance 测试域 DNS 和已授权 OSA 的 SMTP 观察
 - 目标能力：`filesystem`、`browser`、`network`
 - Oracle 来源：`api`
@@ -4550,7 +4550,7 @@ node test-env/fixtures/mail-vps-notification-live/run.mjs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-041`、`MAILMOD-R-052`、`MAILMOD-R-056`、`MAILMOD-R-057`、`MAILMOD-R-058`、`MAILMOD-R-059`、`MAILMOD-R-062`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:3b5b55bd51803567be020deada5cfc2765670cd349dc46b18b432a4094d446a2`
-- 实现复核摘要：`sha256:ca54d2e03bd46e53a7dd420d915b02cd9c47c3c81628ae615a0012e1fbe69ad2`
+- 实现复核摘要：`sha256:cd92d78a8af46d8b18c818e423faca90e9fe4b4488246ad8494412b180d3e3c5`
 - Fixture：finance 专用隔离 Docker daemon 的正式 VPS 来源、PostgreSQL、DMS 及 Roundcube；另提供显式启用的 OSA 来源跨主机 TLS 隧道夹具
 - 目标能力：`database`、`smtp`、`https`、`docker`、`ssh`
 - Oracle 来源：`api`、`database`、`network`、`runtime`
@@ -7034,7 +7034,7 @@ python3 test-env/scripts/mail-outbound-results-browser-handoff.py --binding "$MA
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-068`
 - 需求复核摘要：`sha256:b47d081a1cb29f4e1110ebd339b5dccf7d3ed4cceb9ac2b02a87c1f1a225e65c`
-- 实现复核摘要：`sha256:f804764e5aa15405c9ff8a8e9ebfa583041aafac8cd5781bb19dcc0d20abe899`
+- 实现复核摘要：`sha256:3b6f07b4e0ad66ac295bfe1aa3a6ac67800e0834a280fb07b2043c0b0895c404`
 - Fixture：冻结 schema37，现有目录接口模型、真实受控 TLS 及 net/http 权限边界、持久 Portal 私有 journal、受控浏览器；四 PG 顶层各 fresh model DB/独立 role。没有正式 AD/Portal/Mail 服务或公开来源实机。 上述schema37四PG为已保存历史子集；另有私有schema40 native receiving迁移/Union子集，正常基础产品仍schema32。Union独立使用SQL37旧source经正常Migrate38/39/40建立legacy-unverified，再登记受控deployment facts；生产missing-gate拒绝和原业务断言保持，不作为E activation或完整R068证明。 另登记schema43 NativeDirect零来源受控PG契约：fresh anas_mail_model_1025，管理员/Directory/Portal/Native为明确受控typed输入，仅验证实际PG持久化、当前策略/成员/epoch/CAS、原reservation fence和首次消费；不证明实际DMS、AD、Full、内容迁移或公网最终投递，执行状态由配对计划单列。
 - 目标能力：`go`、`database`、`filesystem`、`process`、`browser`
 - Oracle 来源：`api`、`database`、`error-contract`、`return-value`、`runtime`、`ui`
@@ -7714,7 +7714,7 @@ go test ./modules/mail/cloudflare/installer -count=1 -timeout=5m -run '^(TestObs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-062`
 - 需求复核摘要：`sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3`
-- 实现复核摘要：`sha256:51dfc7170a1bb9aefd174b07dce3581f79335929e73d3a7514ae1311c7cec033`
+- 实现复核摘要：`sha256:38acebcf2f514f1aa42c9b0298e89b7014e0f99220df92c466e577a27baa92fb`
 - Fixture：nans验收runner的source-switch组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
 - Oracle 来源：`runtime`、`network`、`database`
@@ -7737,7 +7737,7 @@ go test ./modules/mail/cloudflare/installer -count=1 -timeout=5m -run '^(TestObs
 - 管理员给本人邮箱加别名，对该别名执行入站验证激活B
 - 经公网MX发往nan_mail_user@的邮件仍经A到达
 - 管理员发起nan_mail_user@由A到B的切换：原样重放幂等，同操作ID改内容被拒
-- 逐步执行target-local、destination、target-public、close-old-public、verify-public、close-old-local；每步读回，重放步骤操作ID返回原记录，旧版本请求被拒；target-public后Cloudflare同时有A与B各一条启用规则，close-old-public后只剩B的（先建后删，地址不落到兜底规则）
+- 逐步执行target-local、destination、target-public、close-old-public、verify-public、close-old-local；每步读回，重放步骤操作ID返回原记录，旧版本请求被拒；target-public后该地址仍只有一条启用规则，且是原A规则的同一ID改指向B（原地交接，地址不落到兜底规则），close-old-public后仍是这一条B规则
 - 经公网MX发往nan_mail_user@的邮件改经B到达；admin@未被切换；邮箱归属、出站草稿与非直接收件声明不变；A仍为draining
 - runner删除本次两套路由规则、Worker、R2对象与桶并回读无残留
 
@@ -7778,7 +7778,7 @@ python3 test-env/scripts/mail-acceptance/run.py group source-switch --commit <FU
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-062`
 - 需求复核摘要：`sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3`
-- 实现复核摘要：`sha256:d29ff1583c8ea6c37ef7fe36915e8e583dfc56f09152770289f542c87dde1ed0`
+- 实现复核摘要：`sha256:9a3c8de311237513aded9c79144d6d852d652267c69866075646e25d3047ec2b`
 - Fixture：nans验收runner的source-switch-faults组：同T-127（一次性VM，Core、控制台、Mail正式安装，开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user）
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
 - Oracle 来源：`runtime`、`network`、`database`

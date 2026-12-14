@@ -109,7 +109,6 @@ func TestPostgreSQLWorkerToForwardCutoverPreservesOldUntilVerified(t *testing.T)
 	pendingDestinations := map[string]bool{}
 	verified := true
 	newDestinationsPending := false
-	loseForwardDelete := false
 	writes, deletes := 0, 0
 	selectedWrites, selectedDeletes, destinationPosts := 0, 0, 0
 	requests := []string{}
@@ -239,16 +238,27 @@ func TestPostgreSQLWorkerToForwardCutoverPreservesOldUntilVerified(t *testing.T)
 				http.NotFound(w, r)
 				return
 			}
+			if r.Method == http.MethodPut {
+				// Cloudflare updates the rule in place: same ID and origin.
+				var in ingress.CloudflareRule
+				if json.NewDecoder(r.Body).Decode(&in) != nil || len(in.Matchers) != 1 || in.Matchers[0].Value != rule.Matchers[0].Value {
+					http.Error(w, "invalid", 400)
+					return
+				}
+				in.ID, in.Source, in.Priority = id, rule.Source, rule.Priority
+				rules[id] = in
+				writes++
+				if in.Matchers[0].Value == address || in.Matchers[0].Value == alias {
+					selectedWrites++
+				}
+				emit(in, false)
+				return
+			}
 			if r.Method == http.MethodDelete {
 				delete(rules, id)
 				deletes++
 				if rule.Matchers[0].Value == address || rule.Matchers[0].Value == alias {
 					selectedDeletes++
-				}
-				if loseForwardDelete && rule.Actions[0].Type == "forward" {
-					loseForwardDelete = false
-					http.Error(w, "synthetic lost response", http.StatusServiceUnavailable)
-					return
 				}
 				emit(map[string]string{"id": id}, false)
 				return
@@ -482,8 +492,8 @@ func TestPostgreSQLWorkerToForwardCutoverPreservesOldUntilVerified(t *testing.T)
 		t.Fatal("destination readback resent CREATE")
 	}
 	mu.Unlock()
-	// Safety 3: drift of the exact old public rule rejects creating the target
-	// rule beside it (make-before-break tolerates only the recorded old rule).
+	// Safety 3: drift of the exact old public rule rejects handing it over
+	// (target-public rewrites only the recorded, unchanged old rule in place).
 	// Correct current readback permits only a new explicit step, never a retry.
 	var driftID string
 	mu.Lock()
@@ -534,11 +544,20 @@ func TestPostgreSQLWorkerToForwardCutoverPreservesOldUntilVerified(t *testing.T)
 	verified = true
 	mu.Unlock()
 	assertSelectedRulesSame(firstForwardRules)
-	if c := counters(); c[0] != 4 || c[1] != 2 {
+	if c := counters(); c[0] != 4 || c[1] != 0 {
 		t.Fatal("first direction selected write/delete count", c)
 	}
-	// Safety 5 and positive direction 2: forward -> forward. Lost DELETE reply
-	// means unknown; only a new bounded read intent of that exact ID can settle.
+	assertSameRuleIDs := func(got map[string]ingress.CloudflareRule) {
+		t.Helper()
+		for id := range initialRules {
+			if _, ok := got[id]; !ok {
+				t.Fatal("public rule was not handed over in place", id)
+			}
+		}
+	}
+	assertSameRuleIDs(firstForwardRules)
+	// Positive direction 2: forward -> forward. Both sources record the same
+	// provider rule ID until the old one closes; nothing is deleted.
 	f.setMode(newID, "draining")
 	f.prepareTarget(secondID)
 	assertSelectedRulesSame(firstForwardRules)
@@ -574,31 +593,21 @@ func TestPostgreSQLWorkerToForwardCutoverPreservesOldUntilVerified(t *testing.T)
 		t.Fatal("second direction destination was recreated")
 	}
 	mu.Unlock()
-	f.step(op2, address, "target-public")
-	mu.Lock()
-	loseForwardDelete = true
-	mu.Unlock()
-	lost := f.failedStep(op2, address, "close-old-public", nil)
-	beforeRead := counters()
-	f.reconcile(lost)
-	if counters() != beforeRead {
-		t.Fatal("lost DELETE was repeated during readback")
-	}
-	for _, action := range []string{"verify-public", "close-old-local"} {
-		f.step(op2, address, action)
-	}
-	for _, action := range []string{"target-public", "close-old-public", "verify-public", "close-old-local"} {
-		f.step(op2, alias, action)
+	for _, a := range f.selected {
+		for _, action := range []string{"target-public", "close-old-public", "verify-public", "close-old-local"} {
+			f.step(op2, a, action)
+		}
 	}
 	f.complete(op2)
 	f.assertLocal(newID, false)
 	f.assertLocal(secondID, true)
 	secondForwardRules := selectedRuleSnapshot("forward")
-	if c := counters(); c[0] != 6 || c[1] != 4 {
+	if c := counters(); c[0] != 6 || c[1] != 0 {
 		t.Fatal("second direction selected write/delete count", c)
 	}
-	// Safety 6 and positive direction 3: forward -> Worker, including exact
-	// old-rule drift and an unknown DELETE. No other Worker can be adopted.
+	assertSameRuleIDs(secondForwardRules)
+	// Safety 5 and positive direction 3: forward -> Worker. After the handover
+	// a drifted rule at the old ID is not accepted as handed over.
 	f.setMode(secondID, "draining")
 	f.prepareTarget(returnID)
 	assertSelectedRulesSame(secondForwardRules)
@@ -625,15 +634,8 @@ func TestPostgreSQLWorkerToForwardCutoverPreservesOldUntilVerified(t *testing.T)
 	r = rules[driftID]
 	r.Enabled = true
 	rules[driftID] = r
-	loseForwardDelete = true
 	mu.Unlock()
-	lost = f.failedStep(op3, address, "close-old-public", nil)
-	beforeRead = counters()
-	f.reconcile(lost)
-	if counters() != beforeRead {
-		t.Fatal("reverse lost DELETE was resent")
-	}
-	for _, action := range []string{"verify-public", "close-old-local"} {
+	for _, action := range []string{"close-old-public", "verify-public", "close-old-local"} {
 		f.step(op3, address, action)
 	}
 	for _, action := range []string{"target-public", "close-old-public", "verify-public", "close-old-local"} {
@@ -648,9 +650,10 @@ func TestPostgreSQLWorkerToForwardCutoverPreservesOldUntilVerified(t *testing.T)
 			t.Fatal("wrong final Worker")
 		}
 	}
-	if c := counters(); c[0] != 8 || c[1] != 6 {
+	if c := counters(); c[0] != 8 || c[1] != 0 {
 		t.Fatal("all three selected directions were not exact", c)
 	}
+	assertSameRuleIDs(finalRules)
 	for _, id := range []string{oldID, newID, secondID} {
 		f.assertLocal(id, false)
 	}

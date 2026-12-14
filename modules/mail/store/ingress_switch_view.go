@@ -6,10 +6,11 @@ import (
 	"time"
 )
 
-// The public rules are switched make-before-break: target-public creates the
-// target's rule while the old one still receives, then close-old-public removes
-// the old one, so the address never falls through to the zone catch-all (which
-// may drop mail). Children advanced by an older version closed the old rule
+// The public rule is handed over in place: target-public rewrites the old
+// source's rule for the address into the target's rule (same Cloudflare rule
+// ID, which allows only one rule per address), then close-old-public only
+// clears the old source's ledger. The address never falls through to the zone
+// catch-all (which may drop mail). Children advanced by an older version closed the old rule
 // first; their recorded reason (written atomically with the state by
 // ingressSwitchAdvance) keeps them on that order until they finish.
 func nextIngressSwitchAction(state, reason string) string {
