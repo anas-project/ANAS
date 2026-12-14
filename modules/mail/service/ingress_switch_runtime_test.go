@@ -612,7 +612,12 @@ func TestIngressSwitchPublicationObserverExactReadback(t *testing.T) {
 					t.Fatal("observer captured/renewed or changed the original Core scope")
 				}
 			}
-			if p.failures > 0 && (p.failureClaim.OperationID != p.original.OperationID || p.failureClaim.Handle != p.original.Handle || p.failureReason != "publication_binding_unknown") {
+			// Without a reason returned by Core the failure is transient.
+			wantReason := "observation_unavailable"
+			if application.MailPublicationBindingReason(p.result.Reason) && p.result.Reason != "bound" && (p.hostErr != nil || !store.ValidateIngressPublicationResult(p.original, p.result, time.Now().UTC())) {
+				wantReason = p.result.Reason
+			}
+			if p.failures > 0 && (p.failureClaim.OperationID != p.original.OperationID || p.failureClaim.Handle != p.original.Handle || p.failureReason != wantReason) {
 				t.Fatal("failure was not attached to the original private handle")
 			}
 			if tc.success {
@@ -673,5 +678,19 @@ func TestSwitchObservationWaitsForBusyPublicationLock(t *testing.T) {
 	defer cancel()
 	if _, _, err := h.observeIngressSwitchDeployment(ctx, "a", "1", "b", "1"); !errors.Is(err, context.DeadlineExceeded) || errors.Is(err, store.ErrIngressSwitchRequired) {
 		t.Fatalf("lock wait not bounded by the request: %v", err)
+	}
+}
+
+// Busy or restarting Core answers keep the handle; binding-level answers end it.
+func TestTransientPublicationReasons(t *testing.T) {
+	for _, r := range []string{"observation_unavailable", "workspace_busy", "runtime_not_healthy", "runtime_transition", "configuration_transaction"} {
+		if !store.TransientPublicationReason(r) {
+			t.Errorf("%s ended the publication handle", r)
+		}
+	}
+	for _, r := range []string{"publication_binding_unknown", "publication_binding_revoked", "publication_binding_changed", "runtime_binding_mismatch", "runtime_changed", "deployment_changed", "authorization_changed"} {
+		if store.TransientPublicationReason(r) {
+			t.Errorf("%s kept the publication handle", r)
+		}
 	}
 }

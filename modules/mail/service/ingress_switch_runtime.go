@@ -133,7 +133,7 @@ func observeIngressSwitchPublication(ctx context.Context, from, target ingress.S
 		return empty, store.ErrIngressSwitchConflict
 	}
 	resolved := false
-	failure := "publication_binding_unknown"
+	failure := "observation_unavailable" // transient unless Core returns a reason
 	defer func() {
 		if !resolved {
 			negative, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)

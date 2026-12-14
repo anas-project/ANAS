@@ -337,6 +337,9 @@ func (s Store) FailIngressSwitchStep(ctx context.Context, c IngressSwitchClaim, 
 	if step.state == "issued" || step.issued != nil || step.operation != "" {
 		state = "unknown"
 		reason = "original-outcome-unknown"
+	} else if reason == "original-outcome-unknown" {
+		// Nothing was sent to the provider, so there is no unknown outcome.
+		reason = "external-unavailable"
 	}
 	reason = safeIngressSwitchReason(reason)
 	_, e = tx.ExecContext(ctx, `UPDATE mail.ingress_switch_step SET state=$2,reason=$3,finished_at=clock_timestamp() WHERE id=$1`, c.StepID, state, reason)

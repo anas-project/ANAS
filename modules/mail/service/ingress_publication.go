@@ -48,7 +48,9 @@ func (r *ingressRuntime) ObservePublicationBindings(ctx context.Context) error {
 		go func(index int, claim store.IngressPublicationClaim) {
 			defer group.Done()
 			results[index].claim = claim
-			results[index].reason = "publication_binding_unknown"
+			// No usable Core answer (timeout, transport, stale timestamp) is
+			// transient; only a reason Core itself returned can end the handle.
+			results[index].reason = "observation_unavailable"
 			if r.publicationHost == nil {
 				results[index].err = store.ErrIngressActivationRequired
 				return

@@ -7388,7 +7388,7 @@ npm run test:mail-verification-inbound-ui
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-062`
 - 需求复核摘要：`sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3`
-- 实现复核摘要：`sha256:f36c1a3682150987f3265aecfa017f86096d8557a054f09232481f70c223a4d4`
+- 实现复核摘要：`sha256:09bd442c002aa1ee53173a0330ffbb72015b2e9457d97269b4ea5090a7211d8b`
 - Fixture：当前schema39显式来源切换Store/normal coordinator/HTTP、受控HTTPS/SQL与真实产品DOM；四PG按各自冻结版本独立fresh model库。测试夹具沿a5c7278目录状态修复，再仅补bdf55a noProvider.Removed字段；生产finish仅b6ad9c显式timestamptz修正。受控输入不当作真实provider、LDAP或物理恢复，版本化实PG事实与原失败另存配套计划。
 - 目标能力：`go`、`database`、`process`、`browser`
 - Oracle 来源：`api`、`database`、`error-contract`、`return-value`、`runtime`、`ui`

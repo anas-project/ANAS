@@ -100,8 +100,23 @@ func (s Store) RecordIngressPublicationObservation(ctx context.Context, c Ingres
 	return tx.Commit()
 }
 
+// transientPublicationReasons are Core answers (or a missing answer) that say
+// nothing about the binding itself: Core is busy, mid-transaction, or the Mail
+// runtime is restarting. They leave the last confirmation in place, so publish
+// stays allowed only until its one-minute expiry, and the next observation may
+// confirm the same handle again. Every other reason ends the handle.
+var transientPublicationReasons = map[string]bool{
+	"observation_unavailable": true, "workspace_unavailable": true, "workspace_busy": true,
+	"configuration_transaction": true, "runtime_transition": true, "runtime_not_observed": true,
+	"runtime_not_healthy": true, "managed_configuration_unavailable": true, "runtime_binding_unavailable": true,
+}
+
+// TransientPublicationReason reports whether a failed observation keeps the handle.
+func TransientPublicationReason(reason string) bool { return transientPublicationReasons[reason] }
+
 // A concurrent real failure wins against a later successful observation. No
 // handle is renewed or re-captured when Core has restarted/lost its registry.
+// A transient reason only records why the last observation failed.
 func (s Store) FailIngressPublicationObservation(ctx context.Context, c IngressPublicationClaim, reason string) error {
 	if !verificationUUID(c.SourceID) || !verificationUUID(c.Generation) || !ingressPublicationHandle.MatchString(c.Handle) {
 		return ErrIngressChanged
@@ -116,6 +131,12 @@ func (s Store) FailIngressPublicationObservation(ctx context.Context, c IngressP
 	defer tx.Rollback()
 	if _, e = lockIngressGate(ctx, tx, c.SourceID, c.Generation); e != nil {
 		return e
+	}
+	if TransientPublicationReason(reason) {
+		if _, e = tx.ExecContext(ctx, `UPDATE mail.ingress_source_activation SET publication_reason=$5 WHERE source_id=$1 AND generation=$2 AND publication_operation=$3 AND publication_handle=$4 AND publication_state<>'terminal'`, c.SourceID, c.Generation, c.OperationID, c.Handle, reason); e != nil {
+			return e
+		}
+		return tx.Commit()
 	}
 	_, e = tx.ExecContext(ctx, `UPDATE mail.ingress_source_activation SET publication_state='terminal',publication_probe_version=publication_probe_version+1,publication_checked_at=NULL,publication_expires_at=NULL,publication_reason=$5 WHERE source_id=$1 AND generation=$2 AND publication_operation=$3 AND publication_handle=$4`, c.SourceID, c.Generation, c.OperationID, c.Handle, reason)
 	if e != nil {

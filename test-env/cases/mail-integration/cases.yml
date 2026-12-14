@@ -9331,7 +9331,7 @@
       ],
       "sensitive_data": "DSN/原权限材料只0600私有输入；公共历史/界面仅固定安全字段与原公开操作ID，不泄露Secret、receipt、nonce、内部provider原始错误或凭据摘要。",
       "requirement_digest": "sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3",
-      "implementation_digest": "sha256:f36c1a3682150987f3265aecfa017f86096d8557a054f09232481f70c223a4d4"
+      "implementation_digest": "sha256:09bd442c002aa1ee53173a0330ffbb72015b2e9457d97269b4ea5090a7211d8b"
     },
     {
       "id": "MAILMOD-T-122",
