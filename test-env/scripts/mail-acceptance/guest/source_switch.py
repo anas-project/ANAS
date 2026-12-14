@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# TEST_CASES: MAILMOD-T-127
+# TEST_CASES: MAILMOD-T-127, MAILMOD-T-128
 """MAILMOD-T-127: explicit per-address switch between two Worker/R2 sources on a formal install.
 
 Covers MAILMOD-R-062. Runs as root inside a group VM booted from a Mail baseline, with guest

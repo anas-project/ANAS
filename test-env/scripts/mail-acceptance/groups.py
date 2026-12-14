@@ -1,4 +1,4 @@
-# TEST_CASES: MAILMOD-T-124, MAILMOD-T-127
+# TEST_CASES: MAILMOD-T-124, MAILMOD-T-127, MAILMOD-T-128
 """Install steps (baseline) and requirement groups.
 
 A baseline is one VM with Core, the console and Mail installed for a commit and
@@ -219,4 +219,14 @@ def source_switch(run):
 
 source_switch.network = True
 
-GROUPS = {'transfer': transfer, 'source-enable': source_enable, 'source-switch': source_switch}
+
+
+def source_switch_faults(run):
+    """MAILMOD-R-062 switch fault paths (restart mid-write, partial switch) via MAILMOD-T-128."""
+    _cloud_case(run, 'MAILMOD-T-128', 't128', 'source_switch_faults.py')
+
+
+source_switch_faults.network = True
+
+GROUPS = {'transfer': transfer, 'source-enable': source_enable, 'source-switch': source_switch,
+          'source-switch-faults': source_switch_faults}

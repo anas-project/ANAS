@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# TEST_CASES: MAILMOD-T-124, MAILMOD-T-127
+# TEST_CASES: MAILMOD-T-124, MAILMOD-T-127, MAILMOD-T-128
 """MAILMOD-T-124: Worker/R2 inbound source install, verification and enable on a formal install.
 
 Covers the positive inbound clauses of MAILMOD-R-039, R-065 and R-070. Runs as root inside a

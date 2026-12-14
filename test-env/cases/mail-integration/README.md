@@ -136,6 +136,7 @@
 | `MAILMOD-T-125` | unit | `MAILMOD-R-077` | modules/mail/dms/native_switch_test.go |
 | `MAILMOD-T-126` | unit | `MAILMOD-R-065` | modules/mail/cloudflare/installer/public_ingress_handoff_test.go |
 | `MAILMOD-T-127` | e2e | `MAILMOD-R-062` | test-env/scripts/mail-acceptance/guest/source_switch.py<br>test-env/scripts/mail-acceptance/guest/source_enable.py<br>test-env/scripts/mail-acceptance/groups.py |
+| `MAILMOD-T-128` | e2e | `MAILMOD-R-062` | test-env/scripts/mail-acceptance/guest/source_switch_faults.py<br>test-env/scripts/mail-acceptance/guest/source_switch.py<br>test-env/scripts/mail-acceptance/guest/source_enable.py<br>test-env/scripts/mail-acceptance/groups.py |
 
 ## `MAILMOD-T-001` 真实门户登录、IAM 会话自动复用与 Roundcube 交接
 
@@ -640,7 +641,7 @@ python3 test-env/scripts/server-mail-store-runtime-e2e.py
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-040`、`MAILMOD-R-041`、`MAILMOD-R-046`、`MAILMOD-R-048`、`MAILMOD-R-052`、`MAILMOD-R-057`、`MAILMOD-R-058`、`MAILMOD-R-054`、`MAILMOD-R-062`
 - 需求复核摘要：`sha256:8e1bc661defa34035f46457b342483f6d57b8e703b9184354ad613f6405fd3c6`
-- 实现复核摘要：`sha256:c2da6055f152264c9cd2fe3c2812ba11f3ff1162486055daff663dea6bcc23a7`
+- 实现复核摘要：`sha256:f80acf3e6b6ffcd55f521f7e3911c96f5b93fd0f7f21a0af2c36f60510cf1ef4`
 - Fixture：Node 内置测试及条件写语义的 R2 替身；Go 路由默认使用受控 RoundTripper，另有显式启用的 Cloudflare 账号目标只读子例
 - 目标能力：`node`、`go`
 - Oracle 来源：`runtime`、`api`
@@ -7282,7 +7283,7 @@ python3 test-env/scripts/mail-outbound-delivery-browser-handoff.py --binding "$M
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`
 - 需求复核摘要：`sha256:f035ec7ef4000ef0e1b538071fedade81a2f9e22ff31fa54684b7fcbc05ecb51`
-- 实现复核摘要：`sha256:408b2cfc948c696b023953ac6606b8519e656d7fa8b73ded1e4cb2b4d561f453`
+- 实现复核摘要：`sha256:1f387090e6c1346b84a3c5ed6e721d9e49b9936b4c64de1158b63a7ba6dc8652`
 - Fixture：当前 schema39 集成源中的 E 契约；受控 Core/LDAP/source/provider/DNS/TLS/SMTP、临时 ledger 与真实产品 DOM；六个真实 PG 函数各用独立 model 库。冻结 schema38 六PG输入及其实际结果保持独立，不能冒充当前39或公网启用验收。
 - 目标能力：`go`、`database`、`filesystem`、`process`、`browser`
 - Oracle 来源：`api`、`database`、`filesystem`、`error-contract`、`return-value`、`runtime`、`ui`
@@ -7387,7 +7388,7 @@ npm run test:mail-verification-inbound-ui
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-062`
 - 需求复核摘要：`sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3`
-- 实现复核摘要：`sha256:d70050d29ca3ade3c30445b2ce56caca0abcc532c392329a377309a90f4dbdbc`
+- 实现复核摘要：`sha256:f36c1a3682150987f3265aecfa017f86096d8557a054f09232481f70c223a4d4`
 - Fixture：当前schema39显式来源切换Store/normal coordinator/HTTP、受控HTTPS/SQL与真实产品DOM；四PG按各自冻结版本独立fresh model库。测试夹具沿a5c7278目录状态修复，再仅补bdf55a noProvider.Removed字段；生产finish仅b6ad9c显式timestamptz修正。受控输入不当作真实provider、LDAP或物理恢复，版本化实PG事实与原失败另存配套计划。
 - 目标能力：`go`、`database`、`process`、`browser`
 - Oracle 来源：`api`、`database`、`error-contract`、`return-value`、`runtime`、`ui`
@@ -7550,7 +7551,7 @@ python3 test-env/scripts/mail-verification-checks-timestamp-contract-test.py
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`、`MAILMOD-R-077`
 - 需求复核摘要：`sha256:99a5a623829a4304b989add052c2bbd506fdc8357ec6a6dbfc7c6cd7cd3b22ee`
-- 实现复核摘要：`sha256:19befbd3c380e8515a7a834bd1d7db8c0626d943b871befa80d2f8b43b2f4677`
+- 实现复核摘要：`sha256:e88d4d1740ff407c1502d8185514943e1149fe2bf50dbd3c67c531fcc0ce4274`
 - Fixture：nans验收runner的source-enable组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
 - Oracle 来源：`runtime`、`network`、`database`
@@ -7713,7 +7714,7 @@ go test ./modules/mail/cloudflare/installer -count=1 -timeout=5m -run '^(TestObs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-062`
 - 需求复核摘要：`sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3`
-- 实现复核摘要：`sha256:1f4f1e41cbaa46cb2d62496b4c4696b287bac3f158cd62ac26f1ff76eff2cb5d`
+- 实现复核摘要：`sha256:3575ec1a7082e2bb47a01aca677308c19adb7e90f9d5860d1605b3c596fb7b67`
 - Fixture：nans验收runner的source-switch组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
 - Oracle 来源：`runtime`、`network`、`database`
@@ -7770,4 +7771,68 @@ python3 test-env/scripts/mail-acceptance/run.py group source-switch --commit <FU
 
 ```bash
 python3 test-env/scripts/mail-acceptance/run.py group source-switch --commit <FULLSHA>
+```
+
+## `MAILMOD-T-128` nans正式安装上来源切换的故障路径：目标未激活、写入中途重启与部分切换
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-062`
+- 需求复核摘要：`sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3`
+- 实现复核摘要：`sha256:da3f5da3849ff32beaf67d0e7312f016c4f2b6739e46e3163cc1f1934c65a113`
+- Fixture：nans验收runner的source-switch-faults组：同T-127（一次性VM，Core、控制台、Mail正式安装，开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user）
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
+- Oracle 来源：`runtime`、`network`、`database`
+- 有效性证明：`counterexample`
+- 有效性证据：首次正式运行前尚无反例证据；断言分别核对HTTP状态、步骤状态与读回记录、按来源计数的入库邮件和Cloudflare规则列表，能区分重发写入、隐式切换与重复规则
+- 超时：`120m`
+- 敏感数据：Cloudflare令牌仅经文件传入，请求日志中的*_token字段替换为<redacted>；证据不含令牌、Secret或密码。
+
+前置条件：
+
+- 用户已确认每次运行在其Cloudflare账号新建再删除测试Worker、R2桶与精确路由规则（本案例两套）；不修改DNS、既有Worker/桶或catch-all规则
+- 来源B需另一对路由与只读观察Token（同一Token不能被两个来源共用），保存为nans上的cf-routing-b-token与cf-observe-b-token
+- 令牌只在nans与VM内以0600保存，运行结束删除，日志与证据不含令牌值
+- 测试经公网MX向测试域发送六封真实邮件（nan_mail_user@三封、admin@三封）
+
+执行步骤：
+
+- 按T-127安装并激活来源A，以drain_ids=[A]安装来源B；B激活前发起到B的切换被拒
+- 管理员给本人邮箱加别名并经入站验证激活B；发往nan_mail_user@与admin@的邮件仍经A到达
+- 对nan_mail_user@与admin@发起同一次切换，只为nan_mail_user@逐步执行六步；其target-public步（Cloudflare写入）被接受后立即SIGKILL重启Mail容器，回应丢失
+- 重启后该步保持未决，只能用显式reconcile动作读回结算（不重发写入），结算为observed后继续余下各步
+- 部分切换状态下，发往nan_mail_user@的邮件经B到达，未执行步骤的admin@仍经draining的A到达
+- 完成admin@的六步，切换complete；Cloudflare中每个地址只有一条启用的规则且指向B，没有指向A或重复的规则；admin@此后经B到达
+- 邮箱归属、出站草稿与非直接收件声明不变
+- runner删除本次两套路由规则、Worker、R2对象与桶并回读无残留
+
+可观察断言：
+
+- 新来源激活前不能作为切换目标
+- 写入回应丢失与进程重启后，步骤不被自动重发，只经显式reconcile读回结算后续行
+- 部分切换时已切换地址经新来源到达，未切换地址仍由旧来源接收并补取
+- 回应丢失不产生重复规则：每个地址最终只有一条指向新来源的规则
+- 邮箱归属、出站配置与收件声明不变，不自动改为NAS直接收件
+- 云资源清理回读无残留
+
+反例与故障路径：
+
+- 目标来源未激活时的切换请求被拒
+- 写入回应丢失后未经reconcile不能执行下一步
+- 部分切换中未执行步骤的地址不被隐式切换
+
+清理：
+
+- runner在VM停止前停止Mail，在VM停止后删除本次两个Worker、R2对象与桶及指向它们的路由规则并回读无残留
+- 删除VM内令牌文件与一次性VM磁盘
+
+执行入口：
+
+```bash
+python3 test-env/scripts/mail-acceptance/run.py group source-switch-faults --commit <FULLSHA>
+```
+
+有效性验证入口：
+
+```bash
+python3 test-env/scripts/mail-acceptance/run.py group source-switch-faults --commit <FULLSHA>
 ```
