@@ -120,7 +120,7 @@ func (c *CloudflareForwardRules) VerifyDestination(ctx context.Context, id strin
 		return ErrConfiguration
 	}
 	req.Header.Set("Authorization", "Bearer "+c.destinationToken)
-	response, err := c.rules.source.http.Do(req)
+	response, err := c.rules.source.retrying().Do(req)
 	if err != nil {
 		return ErrUnavailable
 	}
@@ -203,7 +203,7 @@ func (c *CloudflareForwardRules) CheckDestinationAbsent(ctx context.Context, rou
 			return ErrConfiguration
 		}
 		req.Header.Set("Authorization", "Bearer "+c.destinationToken)
-		response, err := c.rules.source.http.Do(req)
+		response, err := c.rules.source.retrying().Do(req)
 		if err != nil {
 			return ErrUnavailable
 		}
@@ -287,7 +287,7 @@ func (c *CloudflareForwardRules) createDestination(ctx context.Context, route Ro
 	}
 	req.Header.Set("Authorization", "Bearer "+c.destinationToken)
 	req.Header.Set("Content-Type", "application/json")
-	response, err := c.rules.source.http.Do(req)
+	response, err := c.rules.source.retrying().Do(req)
 	if err != nil {
 		return "", ErrRuleUnknown
 	}
@@ -404,7 +404,7 @@ func (c *CloudflareForwardRules) request(ctx context.Context, method, path strin
 	if input != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	response, err := c.rules.source.http.Do(req)
+	response, err := c.rules.source.retrying().Do(req)
 	if err != nil {
 		if method != http.MethodGet {
 			return forwardEnvelope{}, ErrRuleUnknown

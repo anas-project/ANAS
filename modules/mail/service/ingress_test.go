@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"errors"
+	"github.com/anas-project/ANAS/modules/mail/cloudflare"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -102,7 +103,11 @@ func TestIngressCutoverChecksReplacementBeforeOldSource(t *testing.T) {
 			if mode == "offline" || mode == "direct-offline" {
 				want = ingress.ErrUnavailable
 			}
-			if !errors.Is(err, want) || reads.Load() != 1 || mutations.Load() != 0 {
+			wantReads := int32(1)
+			if mode == "offline" || mode == "direct-offline" { // 503 reads are resent
+				wantReads = cloudflare.RetryGETAttempts
+			}
+			if !errors.Is(err, want) || reads.Load() != wantReads || mutations.Load() != 0 {
 				t.Fatal("read-only replacement classification changed", err, reads.Load(), mutations.Load())
 			}
 

@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/anas-project/ANAS/modules/mail/cloudflare"
 	"io"
 	"net"
 	"net/http"
@@ -288,7 +289,7 @@ func (c *SourceClient) authenticatedRequest(ctx context.Context, method, path st
 	if body != nil {
 		r.Header.Set("Content-Type", "application/json")
 	}
-	response, err := c.http.Do(r)
+	response, err := c.retrying().Do(r)
 	if err != nil {
 		return nil, ErrUnavailable
 	}
@@ -494,4 +495,10 @@ func (c *SourceClient) Acknowledge(ctx context.Context, message SourceMessage, r
 		return ErrIdentity
 	}
 	return nil
+}
+
+// retrying returns a client that shares this source's transport and limits
+// but resends failed GETs (see cloudflare.RetryGET). Writes are sent once.
+func (c *SourceClient) retrying() *http.Client {
+	return &http.Client{Transport: cloudflare.RetryGET(c.http.Transport), Timeout: c.http.Timeout, CheckRedirect: c.http.CheckRedirect}
 }

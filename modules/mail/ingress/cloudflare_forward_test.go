@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/anas-project/ANAS/modules/mail/cloudflare"
 	"io"
 	"net/http"
 	"strings"
@@ -369,7 +370,11 @@ func TestForwardDestinationRequiresExactVerifiedAccountObject(t *testing.T) {
 					t.Fatal("unsafe response accepted or leaked", err)
 				}
 			}
-			if calls != 1 {
+			want := 1
+			if mode == "unavailable" { // a failed read is resent (cloudflare.RetryGET)
+				want = cloudflare.RetryGETAttempts
+			}
+			if calls != want {
 				t.Fatal("unexpected requests", calls)
 			}
 		})

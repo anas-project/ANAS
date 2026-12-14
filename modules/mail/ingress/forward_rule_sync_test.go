@@ -4,6 +4,7 @@ package ingress
 import (
 	"context"
 	"errors"
+	"github.com/anas-project/ANAS/modules/mail/cloudflare"
 	"net/http"
 	"strings"
 	"testing"
@@ -183,7 +184,8 @@ func TestForwardRuleSyncPreservesIntentsAndReadback(t *testing.T) {
 					return routeResponse(200, map[string]any{"success": true, "result": rows, "result_info": map[string]any{"page": 1, "per_page": 50, "count": len(rows), "total_count": len(rows)}}), nil
 				}
 				reads++
-				if mode == "lost-read" && reads == 1 {
+				// Fail every resend of the first read so the call itself fails.
+				if mode == "lost-read" && reads <= cloudflare.RetryGETAttempts {
 					return nil, errors.New("private result")
 				}
 				if mode == "changed" {

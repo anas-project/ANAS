@@ -121,7 +121,7 @@ func (c *CloudflareRules) request(ctx context.Context, method, path string, inpu
 		r.Header.Set("Content-Type", "application/json")
 	}
 	started := time.Now()
-	response, e := c.source.http.Do(r)
+	response, e := c.source.retrying().Do(r)
 	if e != nil {
 		logCloudflareFailure(method, "email/routing/rules", started, "send "+requestErrorClass(e))
 		if method != "GET" {

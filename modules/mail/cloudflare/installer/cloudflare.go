@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"github.com/anas-project/ANAS/modules/mail/cloudflare"
 	"io"
 	"log"
 	"net"
@@ -48,6 +49,9 @@ func NewCloudflare(token string) (*Cloudflare, error) {
 		return nil, ErrJournal
 	}
 	return &Cloudflare{token: token, http: &http.Client{
+		// Reads are resent on connection failures; writes keep their
+		// journaled "outcome unknown" handling.
+		Transport:     cloudflare.RetryGET(http.DefaultTransport),
 		Timeout:       20 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}}, nil

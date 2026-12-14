@@ -6,6 +6,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
+	"github.com/anas-project/ANAS/modules/mail/cloudflare"
 	"io"
 	"mime"
 	"net"
@@ -57,7 +58,7 @@ func newPublicProvider(roots *x509.CertPool, dns *publicDNS) *publicProvider {
 		// channel. No proxy, hosts file, private CA or default resolver.
 		return dialer.DialContext(ctx, "tcp", net.JoinHostPort(records[0].Address.String(), "443"))
 	}
-	return &publicProvider{http: &http.Client{Transport: transport, Timeout: publicProviderReadTimeout,
+	return &publicProvider{http: &http.Client{Transport: cloudflare.RetryGET(transport), Timeout: publicProviderReadTimeout,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, transport: transport}
 }
 func (p *publicProvider) close() {
