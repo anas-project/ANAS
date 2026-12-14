@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"reflect"
 	"sort"
 	"sync"
@@ -85,8 +86,15 @@ type ingressSwitchPublicationStore interface {
 func (s *loginHandler) observeIngressSwitchDeployment(ctx context.Context, fromID, fromGeneration, targetID, targetGeneration string) (store.IngressSwitchDeployment, func(), error) {
 	var empty store.IngressSwitchDeployment
 	runtime, ok := s.sources.(*ingressRuntime)
-	if !ok || runtime == nil || runtime.publicationHost == nil || fromID == targetID || !runtime.publicationMu.TryLock() {
+	if !ok || runtime == nil || runtime.publicationHost == nil || fromID == targetID {
 		return empty, nil, store.ErrIngressSwitchRequired
+	}
+	// The background publication observer holds this lock for one pass (each
+	// host call up to 25s). Wait for it instead of refusing the switch: a busy
+	// lock is not a changed precondition. The wait is bounded so the
+	// observation itself still fits the 80s switch request window.
+	if err := waitIngressPublicationLock(ctx, &runtime.publicationMu, ingressSwitchLockWait); err != nil {
+		return empty, nil, err
 	}
 	from, fromOK := runtime.entries[fromID]
 	target, targetOK := runtime.entries[targetID]
@@ -427,4 +435,22 @@ func (s *ingressSwitchService) execute(claim store.IngressSwitchClaim, check fun
 	if err == nil {
 		resolved = true
 	}
+}
+
+const ingressSwitchLockWait = 30 * time.Second
+
+// waitIngressPublicationLock takes mu, waiting at most max or until ctx ends.
+func waitIngressPublicationLock(ctx context.Context, mu *sync.Mutex, max time.Duration) error {
+	work, done := context.WithTimeout(ctx, max)
+	defer done()
+	tick := time.NewTicker(10 * time.Millisecond)
+	defer tick.Stop()
+	for !mu.TryLock() {
+		select {
+		case <-work.Done():
+			return fmt.Errorf("mail source publication busy: %w", work.Err())
+		case <-tick.C:
+		}
+	}
+	return nil
 }

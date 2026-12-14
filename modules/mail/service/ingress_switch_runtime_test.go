@@ -655,3 +655,23 @@ func TestIngressSwitchPublicationObserverExactReadback(t *testing.T) {
 		}
 	})
 }
+
+// A background publication pass holding the lock must delay, not refuse, a
+// switch observation (nans T-127 got 409 source-switch-precondition-changed).
+func TestSwitchObservationWaitsForBusyPublicationLock(t *testing.T) {
+	runtime := &ingressRuntime{entries: map[string]ingressEntry{}, publicationHost: &switchReviewPublication{}}
+	h := &loginHandler{sources: runtime}
+	runtime.publicationMu.Lock()
+	go func() { time.Sleep(200 * time.Millisecond); runtime.publicationMu.Unlock() }()
+	// Past the lock the unknown sources are a conflict, never "switch required".
+	if _, _, err := h.observeIngressSwitchDeployment(t.Context(), "a", "1", "b", "1"); !errors.Is(err, store.ErrIngressSwitchConflict) {
+		t.Fatalf("busy lock refused the switch: %v", err)
+	}
+	runtime.publicationMu.Lock()
+	defer runtime.publicationMu.Unlock()
+	ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
+	defer cancel()
+	if _, _, err := h.observeIngressSwitchDeployment(ctx, "a", "1", "b", "1"); !errors.Is(err, context.DeadlineExceeded) || errors.Is(err, store.ErrIngressSwitchRequired) {
+		t.Fatalf("lock wait not bounded by the request: %v", err)
+	}
+}
