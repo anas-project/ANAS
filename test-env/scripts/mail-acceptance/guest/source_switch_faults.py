@@ -181,8 +181,12 @@ def main():
     t.require(added.get('directory') == 'saved', f'alias added: {added}')
     t.wait('alias projected', lambda: se.find_box(admin, alias), 300, 5)
     se.inbound_verify(admin, revision, b['id'], box['id'], alias)
-    other_box = se.find_box(admin, other)
-    t.require(other_box, f'{other} has a mailbox')
+    # /api/mailboxes lists only the signed-in administrator's own mailboxes; admin@ belongs
+    # to another person, so its mailbox comes from its binding on A.
+    bound = t.sql_json(f"SELECT mailbox_id::text AS id FROM mail.ingress_binding WHERE address='{other}' "
+                       f"AND source_id='{a['id']}'")
+    t.require(len(bound) == 1, f'{other} bound to A: {bound}')
+    other_box = {'id': bound[0]['id']}
     for address, mailbox in ((user, box['id']), (other, other_box['id'])):
         before = sw.stored_count(a['id'], mailbox)
         sw.send_public(address, f'before-{tag}')

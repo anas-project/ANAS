@@ -7778,7 +7778,7 @@ python3 test-env/scripts/mail-acceptance/run.py group source-switch --commit <FU
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-062`
 - 需求复核摘要：`sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3`
-- 实现复核摘要：`sha256:da3f5da3849ff32beaf67d0e7312f016c4f2b6739e46e3163cc1f1934c65a113`
+- 实现复核摘要：`sha256:b5dce43b6bca8a4e65de3c7d9dd06e356c979c213e777a805903feb3c7938481`
 - Fixture：nans验收runner的source-switch-faults组：同T-127（一次性VM，Core、控制台、Mail正式安装，开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user）
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
 - Oracle 来源：`runtime`、`network`、`database`
