@@ -113,10 +113,10 @@ def settle_after_restart(admin, op, address, action, step_op, restarted):
         record.update(reconciled=step['state'], readbacks=readbacks)
         t.require(step['state'] == 'observed', f'{action} settled by readback: {step}')
     elif kind == 'not-issued':
-        # Killed before the provider call: nothing to settle; the same action runs again.
+        # Killed before the provider call: nothing to settle; main re-verifies the
+        # target and runs the same action again.
         t.require(action in child['allowed_actions'], f'{action} offered again: {child}')
-        admin, again = run_step(admin, op, address, action)
-        record['rerun'] = again
+        record['rerun'] = True
     print('switch step after restart', address, action, record, flush=True)
     return record
 
@@ -200,11 +200,30 @@ def main():
     t.require(len(first['children']) == 2, f'two children: {first}')
     steps = []
     for action in sw.ACTIONS:
-        admin, record = run_step(admin, op, user, action, restart=(action == 'target-public'))
-        steps.append(record)
-    restarted = next(s for s in steps if s['action'] == 'target-public')
-    t.check('Mail killed during a Cloudflare write; the step settled by explicit read-back, then the switch continued',
-            step=restarted)
+        if action != 'target-public':
+            admin, record = run_step(admin, op, user, action)
+            steps.append(record)
+            continue
+        admin, restarted = run_step(admin, op, user, action, restart=True)
+        # A Mail restart ends B's publication binding (Core binds the exact container
+        # start). The switch cannot continue on it: the next step is refused until the
+        # administrator re-verifies B, then the same switch rebinds and continues.
+        view = sw.switch_read(admin, op)
+        child = next(c for c in view['children'] if c['address'] == user)
+        if child['allowed_actions']:
+            refused = se.call(admin, '/api/ingress/switch/step', {
+                'operation_id': op, 'version': view['version'], 'address': user,
+                'action': child['allowed_actions'][0], 'step_operation_id': new_op()}, expect=(409, 503))
+            restarted['before_reverify'] = refused
+        admin = se.fresh_admin()
+        se.inbound_verify(admin, revision, b['id'], box['id'], alias)
+        restarted['reverified'] = True
+        if restarted.get('rerun'):
+            admin, again = run_step(admin, op, user, action)
+            restarted['rerun'] = again
+        steps.append(restarted)
+    t.check('Mail killed during a Cloudflare write: the step was not resent; after re-verifying B the same switch '
+            'rebound to the new binding and continued', step=restarted)
     partial = sw.switch_read(admin, op)
     states = {c['address']: c['state'] for c in partial['children']}
     t.require(states[user] == 'complete' and states[other] != 'complete' and partial['state'] != 'complete',

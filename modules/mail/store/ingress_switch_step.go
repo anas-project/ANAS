@@ -218,6 +218,9 @@ func (s Store) PrepareIngressSwitchStep(ctx context.Context, a SetupVerification
 		g.postgres = pg
 		gates[k] = g
 	}
+	if r, e = rebindIngressSwitchPublication(ctx, tx, r, d, gates); e != nil {
+		return claim, view, false, e
+	}
 	if e = ingressSwitchDeploymentMatches(ctx, tx, r, d, gates, []string{c.address}); e != nil {
 		return claim, view, false, e
 	}
@@ -287,4 +290,50 @@ func (s Store) PrepareIngressSwitchStep(ctx context.Context, a SetupVerification
 		return IngressSwitchClaim{}, view, false, e
 	}
 	return claim, view, true, nil
+}
+
+// rebindIngressSwitchPublication moves an unfinished switch to the target's
+// current publication binding after the administrator re-verified the target.
+// Any Mail restart ends the old binding (Core binds the exact container start),
+// so without this the switch could never continue. Only the target's proof
+// changes: same sources, generations and structures, the target activated by a
+// new verification on the same PostgreSQL, no step of this switch issued or
+// unknown (those are settled by reconcile first). The caller still runs
+// ingressSwitchDeploymentMatches against the rebound record in this transaction.
+func rebindIngressSwitchPublication(ctx context.Context, tx *sql.Tx, r ingressSwitchRecord, d IngressSwitchDeployment, gates map[string]ingressGate) (ingressSwitchRecord, error) {
+	if d.Publication.Handle == r.publicationHandle && d.Publication.OperationID == r.publicationOperation {
+		return r, nil
+	}
+	target, from := gates[r.target], gates[r.from]
+	in := IngressSwitchRequest{FromSource: r.from, FromGeneration: r.fromGeneration, TargetSource: r.target, TargetGeneration: r.targetGeneration, Addresses: []string{}}
+	if r.state != "pending" || !ingressSwitchDeploymentValid(in, d, target.now) || d.From.Structure != r.fromStructure || d.Target.Structure != r.targetStructure || target.policy != "activated" || !ingressGateMayPublish(target) || target.step != "" || from.step != "" || !r.postgres.Equal(target.postgres) || target.version != d.Publication.GateVersion || target.probeVersion != d.Publication.ProbeVersion {
+		return r, ErrIngressSwitchConflict
+	}
+	var unresolved int
+	if e := tx.QueryRowContext(ctx, `SELECT count(*) FROM mail.ingress_switch_step s JOIN mail.ingress_switch_child c ON c.id=s.child_id WHERE c.request_id=$1 AND s.state IN('issued','unknown')`, r.id).Scan(&unresolved); e != nil {
+		return r, e
+	}
+	if unresolved != 0 {
+		return r, ErrIngressSwitchUnknown
+	}
+	var run, handle, operation string
+	if e := tx.QueryRowContext(ctx, `SELECT activated_run_id::text,publication_handle,publication_operation FROM mail.ingress_source_activation WHERE source_id=$1 AND generation=$2`, r.target, r.targetGeneration).Scan(&run, &handle, &operation); e != nil {
+		return r, ingressSwitchError(e)
+	}
+	if handle != d.Publication.Handle || operation != d.Publication.OperationID || run == r.activationRun {
+		return r, ErrIngressSwitchConflict
+	}
+	raw, e := json.Marshal(d.Binding)
+	if e != nil {
+		return r, e
+	}
+	res, e := tx.ExecContext(ctx, `UPDATE mail.ingress_switch_request SET target_gate_version=$2,target_activation_run=$3,target_publication_operation=$4,target_publication_handle=$5,observed_binding=$6,updated_at=clock_timestamp() WHERE id=$1 AND state='pending' AND target_publication_handle=$7`, r.id, target.version, run, operation, handle, raw, r.publicationHandle)
+	if e != nil {
+		return r, e
+	}
+	if n, e := res.RowsAffected(); e != nil || n != 1 {
+		return r, ErrIngressSwitchConflict
+	}
+	r.gateVersion, r.activationRun, r.publicationOperation, r.publicationHandle, r.binding = target.version, run, operation, handle, d.Binding
+	return r, nil
 }

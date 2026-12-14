@@ -7773,12 +7773,12 @@ python3 test-env/scripts/mail-acceptance/run.py group source-switch --commit <FU
 python3 test-env/scripts/mail-acceptance/run.py group source-switch --commit <FULLSHA>
 ```
 
-## `MAILMOD-T-128` nans正式安装上来源切换的故障路径：目标未激活、写入中途重启与部分切换
+## `MAILMOD-T-128` nans正式安装上来源切换的故障路径：目标未激活、写入中途重启后重新验证续行与部分切换
 
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-062`
 - 需求复核摘要：`sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3`
-- 实现复核摘要：`sha256:b5dce43b6bca8a4e65de3c7d9dd06e356c979c213e777a805903feb3c7938481`
+- 实现复核摘要：`sha256:e75da59bb03616b9b0d9aa795474332b9edbed7a1d0e2e452538dd0616da52f2`
 - Fixture：nans验收runner的source-switch-faults组：同T-127（一次性VM，Core、控制台、Mail正式安装，开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user）
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
 - Oracle 来源：`runtime`、`network`、`database`
@@ -7799,7 +7799,7 @@ python3 test-env/scripts/mail-acceptance/run.py group source-switch --commit <FU
 - 按T-127安装并激活来源A，以drain_ids=[A]安装来源B；B激活前发起到B的切换被拒
 - 管理员给本人邮箱加别名并经入站验证激活B；发往nan_mail_user@与admin@的邮件仍经A到达
 - 对nan_mail_user@与admin@发起同一次切换，只为nan_mail_user@逐步执行六步；其target-public步（Cloudflare写入）被接受后立即SIGKILL重启Mail容器，回应丢失
-- 重启后该步保持未决，只能用显式reconcile动作读回结算（不重发写入），结算为observed后继续余下各步
+- 重启后该步不被自动重发（未发出则记为失败，已发出则只能用显式reconcile读回结算）；Mail重启使B的发布绑定失效，下一步被拒；管理员重新对B做入站验证后，同一切换改绑到B的新绑定并继续余下各步
 - 部分切换状态下，发往nan_mail_user@的邮件经B到达，未执行步骤的admin@仍经draining的A到达
 - 完成admin@的六步，切换complete；Cloudflare中每个地址只有一条启用的规则且指向B，没有指向A或重复的规则；admin@此后经B到达
 - 邮箱归属、出站草稿与非直接收件声明不变
@@ -7808,7 +7808,7 @@ python3 test-env/scripts/mail-acceptance/run.py group source-switch --commit <FU
 可观察断言：
 
 - 新来源激活前不能作为切换目标
-- 写入回应丢失与进程重启后，步骤不被自动重发，只经显式reconcile读回结算后续行
+- 写入回应丢失与进程重启后，步骤不被自动重发；重启使目标的发布绑定失效时切换不能继续，管理员重新验证目标后同一切换改绑新绑定续行
 - 部分切换时已切换地址经新来源到达，未切换地址仍由旧来源接收并补取
 - 回应丢失不产生重复规则：每个地址最终只有一条指向新来源的规则
 - 邮箱归属、出站配置与收件声明不变，不自动改为NAS直接收件
@@ -7817,7 +7817,7 @@ python3 test-env/scripts/mail-acceptance/run.py group source-switch --commit <FU
 反例与故障路径：
 
 - 目标来源未激活时的切换请求被拒
-- 写入回应丢失后未经reconcile不能执行下一步
+- Mail重启后、重新验证目标前，切换的下一步被拒
 - 部分切换中未执行步骤的地址不被隐式切换
 
 清理：
