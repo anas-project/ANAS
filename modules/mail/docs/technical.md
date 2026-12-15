@@ -495,7 +495,7 @@ VPS 候选程序提供 `cloudrelay preflight PRIVATE_CONFIG_PATH`：使用同一
 
 `cloudrelay prepare-install PRIVATE_CONFIG_PATH` 将本机预检与既有封存初始化连接起来：新来源要求证书通过系统信任、明确配置 SMTP、当前磁盘余量足够且两端口可绑定；随后按同一配置快照初始化。已有目录只通过封存身份和存储核验才能作为重试，运行中占用端口不阻止读取既有状态。末尾重新读取配置；初始化后的配置漂移或操作失败返回结果未知，需要保留配置与目录检查恢复，不得盲目重建。此命令尚不安装或启动服务，也不证明域名、公网连通性、Webhook 或实际投递。
 
-VPS systemd 单元候选使用 `DynamicUser`、私有 `StateDirectory` 和 systemd `LoadCredential`，仅授予绑定低端口所需的 `CAP_NET_BIND_SERVICE`。`run-systemd` 在同一进程中读取受限凭据、验证来源目录必须为状态目录下 `data/source`，检查后初始化并运行，避免准备与运行使用不同配置；数据目录不接受符号链接。配置由 systemd 从 `/etc/anas-mail-relay/runtime.json` 提供，服务启动状态仍不能证明公网收信或投递。受限自动安装候选可发布该单元；证书续期、凭据轮换、真实主机安装与完整恢复仍需实现和验收。
+VPS systemd 单元候选使用 `DynamicUser`、私有 `StateDirectory` 和 systemd `LoadCredential`，仅授予绑定低端口所需的 `CAP_NET_BIND_SERVICE`。`run-systemd` 在同一进程中读取受限凭据、验证来源目录必须为状态目录下 `data/source`，检查后初始化并运行，避免准备与运行使用不同配置；数据目录不接受符号链接。配置由 systemd 从 `/etc/anas-mail-relay/runtime.json` 提供，服务启动状态仍不能证明公网收信或投递。`LoadCredential` 需要 systemd 247 及以上，例如 Ubuntu 20.04 的 systemd 245 不支持，该单元无法在其上运行；当前安装前检查不识别这一点，失败只在启动服务时出现。受限自动安装候选可发布该单元；证书续期、凭据轮换、真实主机安装与完整恢复仍需实现和验收。
 
 `run-systemd` 使用独立的只读凭据读取器，固定打开凭据目录中的 `runtime.json`，并在初始化前后通过同一个已打开目录重新核验配置。目录路径逐级拒绝符号链接及其他身份可写的父目录；凭据必须位于只读 tmpfs/ramfs，文件必须是单链接普通文件。读取器支持服务 UID 持有的文件 `0400` / 目录 `0500`，以及 systemd 保留 root 所有权的文件 `0440` / 目录 `0550`；后一种权限中的组位是 ACL 掩码，实际 ACL 必须只允许 root 与当前服务 UID 读取，不能增加其他用户或组权限。普通 `PRIVATE_CONFIG_PATH` 仍要求当前用户持有的私有文件，不因兼容 systemd 而接受普通组可读配置。
 
@@ -505,7 +505,7 @@ VPS systemd 单元候选使用 `DynamicUser`、私有 `StateDirectory` 和 syste
 
 `cloudrelay activate-systemd PRIVATE_CONFIG_PATH` 是受限启用候选：以发布锁核验绑定和材料、重载并核对 systemd 单元归属，检查新来源目录不存在、证书信任、磁盘和端口后记录持久意图，再分别启用并启动固定单元。启用或启动回执丢失时只按实际状态确认；无法确认或来源目录已出现时停止，不能盲目重发。重复调用在服务已运行时检查动态用户、程序和受认证本机来源；已发启动意图但服务已停止时返回未知，不自动覆盖管理员的停止操作。`active-local-verified` 不证明公网路由、Webhook 或投递。此入口仅供 root 本机执行，受限 SSH 助手可代为调用；部分故障仍需人工恢复，证书/凭据轮换与升级尚未实现。
 
-VPS 远程安装候选增加固定 `cloudrelay bootstrap` 入口：仅 root 可执行，从标准输入接收受限 JSON，只允许发布、启用或检查固定服务，不接受可执行文件、命令或文件路径。配置规范化后暂存于 `/run` 的 root 私有目录，正常结束即删除；进程异常中断可能留下该私有临时目录，需按运维流程核验清理。SSH 客户端仅使用专用私钥与预先核对的主机公钥，命令固定为 `sudo -n /usr/local/libexec/anas-mail-relay-bootstrap/cloudrelay bootstrap`，不使用 SSH agent 或交互式认证；配置通过 SSH 标准输入发送，错误或连接中断不自动重试。VPS 须先由管理员安装固定助手，并为该部署账号配置强制命令与仅允许此精确 sudo 命令的规则；受限账号安装入口见下文；实际远程主机及完整安装仍待验收。程序使用项目已有 `golang.org/x/crypto/ssh`，没有新增第三方依赖。
+VPS 远程安装候选增加固定 `cloudrelay bootstrap` 入口：仅 root 可执行，从标准输入接收受限 JSON，只允许发布、启用或检查固定服务，不接受可执行文件、命令或文件路径。配置规范化后暂存于 `/run` 的 root 私有目录，正常结束即删除；进程异常中断可能留下该私有临时目录，需按运维流程核验清理。SSH 客户端仅使用专用私钥与预先核对的主机公钥，握手只协商该公钥的算法（RSA 为 rsa-sha2-512/256），因此主机同时持有 ECDSA、RSA 等其他主机密钥时仍出示所固定的那把；命令固定为 `sudo -n /usr/local/libexec/anas-mail-relay-bootstrap/cloudrelay bootstrap`，不使用 SSH agent 或交互式认证；配置通过 SSH 标准输入发送，错误或连接中断不自动重试。VPS 须先由管理员安装固定助手，并为该部署账号配置强制命令与仅允许此精确 sudo 命令的规则；受限账号安装入口见下文；实际远程主机及完整安装仍待验收。程序使用项目已有 `golang.org/x/crypto/ssh`，没有新增第三方依赖。
 
 VPS 发布的配置、程序和单元分别记录持久意图和完成标记：完成后文件或程序目录被删除时，旧操作拒绝重建；只有未完成且暂存文件完整匹配时才能续行。意图已写但目标和暂存均缺失、部分暂存或标记损坏时保留未知，需运维核验；不从已存在的文件推断整个安装完成。启动检查也要求三项完成标记齐全。
 

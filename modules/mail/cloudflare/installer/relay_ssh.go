@@ -53,6 +53,16 @@ func validateRelaySSHConfig(c RelaySSHConfig) (ssh.PublicKey, ssh.Signer, error)
 	return key, signer, nil
 }
 
+// pinnedHostKeyAlgorithms offers only the pinned key's algorithms, so a server
+// holding several host keys presents the pinned one instead of whichever the
+// client would otherwise prefer.
+func pinnedHostKeyAlgorithms(key ssh.PublicKey) []string {
+	if key.Type() == ssh.KeyAlgoRSA {
+		return []string{ssh.KeyAlgoRSASHA512, ssh.KeyAlgoRSASHA256}
+	}
+	return []string{key.Type()}
+}
+
 // RelaySSHBootstrap sends only a fixed bootstrap operation over a host-key
 // pinned SSH session. The SSH principal must be restricted server-side to the
 // matching forced command and sudoers rule. It neither uploads executables nor
@@ -101,7 +111,7 @@ func relaySSHBootstrapAuthorized(ctx context.Context, sshConfig RelaySSHConfig, 
 	if conn.SetDeadline(deadline) != nil {
 		return "", ErrUnknown
 	}
-	clientConn, channels, requests, err := ssh.NewClientConn(conn, address, &ssh.ClientConfig{User: sshConfig.User, Auth: []ssh.AuthMethod{ssh.PublicKeys(signer)}, HostKeyCallback: ssh.FixedHostKey(key), Timeout: 20 * time.Second})
+	clientConn, channels, requests, err := ssh.NewClientConn(conn, address, &ssh.ClientConfig{User: sshConfig.User, Auth: []ssh.AuthMethod{ssh.PublicKeys(signer)}, HostKeyCallback: ssh.FixedHostKey(key), HostKeyAlgorithms: pinnedHostKeyAlgorithms(key), Timeout: 20 * time.Second})
 	if err != nil {
 		return "", ErrUnknown
 	}

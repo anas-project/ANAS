@@ -4,7 +4,9 @@ package installer
 import (
 	"bytes"
 	"context"
+	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/elliptic"
 	"crypto/rand"
 	"encoding/json"
 	"encoding/pem"
@@ -29,6 +31,13 @@ type sshFixture struct {
 }
 
 func newSSHFixture(t *testing.T, response string, exit uint32, closeEarly bool) *sshFixture {
+	t.Helper()
+	return newSSHFixtureWithHostKeys(t, response, exit, closeEarly)
+}
+
+// newSSHFixtureWithHostKeys pins an Ed25519 host key; the server also holds the
+// extra host keys, as a typical OpenSSH host holds ECDSA and RSA keys.
+func newSSHFixtureWithHostKeys(t *testing.T, response string, exit uint32, closeEarly bool, extra ...ssh.Signer) *sshFixture {
 	t.Helper()
 	_, hostPrivate, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
@@ -78,6 +87,9 @@ func newSSHFixture(t *testing.T, response string, exit uint32, closeEarly bool) 
 			}
 			return nil, nil
 		}}
+		for _, k := range extra {
+			conf.AddHostKey(k)
+		}
 		conf.AddHostKey(hostSigner)
 		server, channels, requests, e := ssh.NewServerConn(conn, conf)
 		if e != nil {
@@ -146,6 +158,22 @@ func TestRelaySSHBootstrapPinnedHostAndFixedCommand(t *testing.T) {
 		t.Fatal("SSH credential printed")
 	}
 }
+func TestRelaySSHBootstrapPinnedKeyAmongSeveralHostKeys(t *testing.T) {
+	ecdsaKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := ssh.NewSignerFromKey(ecdsaKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := newSSHFixtureWithHostKeys(t, `{"state":"published"}`, 0, false, other)
+	if state, err := RelaySSHBootstrap(context.Background(), f.config, "publish", cloudrelay.RuntimeConfig{}); err != nil || state != "published" {
+		t.Fatal(state, err)
+	}
+	<-f.calls
+}
+
 func TestRelaySSHBootstrapRejectsWrongHostAndAmbiguousResult(t *testing.T) {
 	t.Run("host key", func(t *testing.T) {
 		f := newSSHFixture(t, `{"state":"published"}`, 0, false)

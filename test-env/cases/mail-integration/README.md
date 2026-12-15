@@ -3854,7 +3854,7 @@ go test -race -run '^TestBootstrap' ./modules/mail/cloudrelay
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-072`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:6b5aa12519479d68b368a59cc71934d417185eb093f3e5ceb24216321d8cdc5a`
-- 实现复核摘要：`sha256:3ebae6e29c0eeb67790ac22651f7ae075a27bd40ab6651c03ebbcc59ee3f682d`
+- 实现复核摘要：`sha256:29961ba4422a5cdb5ef34d1bbbbe0faa528cad7e7d875a368f966163c245b0cf`
 - Fixture：回环 SSH 服务、合成主机与客户端密钥及私有配置
 - 目标能力：`network`
 - Oracle 来源：`filesystem`、`api`
