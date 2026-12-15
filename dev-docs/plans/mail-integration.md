@@ -101,9 +101,9 @@ M1 → M2 → M3；M4 的目录读取可在 M1 后推进，最终撤权依赖 M2
   - [x] R-062：显式收件来源切换已有源码与 CLI，补正常受管配置下的完整替换与安全续行实测。
   - [ ] R-077（2026-12-05 用户确认新增）：已部署收件方式的无损变更，先排空旧代次再采用新声明；随 T-124 在 nans 实测直接收件 → Worker/R2。
 - **B 外部受阻**（需要用户提供或开通外部资源）
-  - [ ] Cloudflare Email Routing/Workers/R2 权限：R-040、R-041、R-056、R-057、R-059、R-060。
+  - [ ] Cloudflare Email Routing/Workers/R2 权限：R-040、R-041、R-056、R-057、R-059、R-060。2026-12-15 T-129/T-130 后 R-060 通过；R-040/041/057/059 部分通过，剩余见 CLOUD-INTAKE-20261215；R-056 及通知部分需公网可达的 Mail 地址。
   - [ ] nan.hlong.wang 可用的 Resend/eusend 发件域资格及真实往返：R-043、R-044、R-049。
-  - [ ] 公网 25 端口与独立外网观察点（NAS 直收、自管云 VPS）：R-050、R-073、R-075。
+  - [ ] 公网 25 端口与独立外网观察点（NAS 直收、自管云 VPS）：R-050、R-073、R-075。2026-12-15 自管 VPS（mm2）T-130 通过，R-075 剩容量；nans 所在网络运营商封入站 25，R-073/R-050 无法在此网络验收。
   - 若首发不含某种收件/外发方式，须由用户确认缩小范围；不得静默豁免。
 - **C 当前提交回归与发布收尾**
   - [ ] 用 `test-env/scripts/mail-acceptance` 在 nans 对发布候选提交做回归：按近期改动范围重跑受影响的已通过项，至少覆盖安装/冷启动、登录与交接、地址管理、撤权和备份恢复。
@@ -258,8 +258,8 @@ M1 → M2 → M3；M4 的目录读取可在 M1 后推进，最终撤权依赖 M2
 | MAILMOD-R-037 | v15 启动撤销及实际进程重启子集通过 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：root已读11个实际组件与5个生产源后接受pass_with_composite_actual_evidence：A真实Core冷备份/空恢复+持久fence、仍未过期Go拒绝、旧RC匿名授权消失+新IAM/nativ… | 2026-12-02 | 通过 |
 | MAILMOD-R-038 | Tutorial 草稿/权限/域选择候选已实现 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：Retained independent UI choice/draft and ordinary-user refusal evidence plus actual normal ConfigService/manag… | 2026-12-02 | 通过 |
 | MAILMOD-R-039 | 测试子域与真实 SMTP/来源读取子集通过；Worker/R2 正向链路通过 | 2026-12-05 T-124 `20261205T084449Z-source-enable-llng-0d077f1f82`（`0d077f1f`，sha256 `525d2d36…`，基线 `20261205T083429Z-baseline-llng-0d077f1f82` sha256 `d6180d9a…`）：所选 Worker/R2 来源经真实 public MX → Worker → R2 → Mail → DMS 存入并激活后，入站才判为可用（激活前 `inbound_enabled=false`）。剩余：自管云不可达、暂存未就绪、缺少验证、MX/目标冲突、转发回环的具体原因显示 | 2026-12-05 | 部分通过 |
-| MAILMOD-R-040 | 逐地址规则与持久意图候选已接线 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：剩余 真实受管主地址、别名及独立箱 Cloudflare 规则启停/增删与生效确认 | 2026-12-02 | 外部受阻 |
-| MAILMOD-R-041 | 可信目标及旧绑定候选，真实 Worker 受控外部可见头子集通过 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：剩余 两种云端来源均按可验证目标分箱并在撤址后拒绝新投递 | 2026-12-02 | 外部受阻 |
+| MAILMOD-R-040 | 真实 Worker 规则增删/重加/重启收敛，不动未纳管规则 | 2026-12-15 nans `1c0d8571`：T-129 `20261215T103541Z-cloud-intake-llng-1c0d85714c`（`50341326…`）、T-130 `20261215T101413Z-vps-intake-llng-1c0d85714c`（`6dde560b…`），见 CLOUD-INTAKE-20261215：真实增删、重新加入、重启后单条收敛、未纳管规则不变均通过；剩余 `25451f4d` 一次重启后无规则的间歇失败未定位，超时/限流仅单元 | 2026-12-15 | 部分通过 |
+| MAILMOD-R-041 | 两种来源信封分箱与撤址拒收真实通过 | 2026-12-15 nans `1c0d8571`：T-129 `20261215T103541Z-cloud-intake-llng-1c0d85714c`（`50341326…`）、T-130 `20261215T101413Z-vps-intake-llng-1c0d85714c`（`6dde560b…`），见 CLOUD-INTAKE-20261215：Worker 与 VPS 均按信封分箱，伪造头/Bcc 不改归属，撤址后（含遗留规则）SMTP 拒收、主地址照常；剩余 来源无法证明目标时隔离并报告 | 2026-12-15 | 部分通过 |
 | MAILMOD-R-042 | 用户取消 | 2026-10-26 明确不使用 SMTP2GO；移出一期及阻塞清单，不复用 ID | 2026-10-26 | 已废弃 |
 | MAILMOD-R-043 | Resend/兼容 SMTP 配置与原生候选已实现 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：剩余 本轮已验证发件域通过 Resend SMTP 投递主地址、别名、独立箱并取得外部正文/附件结果 | 2026-12-02 | 外部受阻 |
 | MAILMOD-R-044 | 外部代发授权与回复回箱 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：剩余 公开回复仍回到所属箱且供应商 Return-Path 改写不改变身份 | 2026-12-02 | 外部受阻 |
@@ -272,10 +272,10 @@ M1 → M2 → M3；M4 的目录读取可在 M1 后推进，最终撤权依赖 M2
 | MAILMOD-R-052 | 正式 Consumer/账本/原生入库与回执重试子集通过 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：Recommendation: sufficient combined unit + actual PG/native/production-relay evidence for the stated paginatio… | 2026-12-02 | 通过 |
 | MAILMOD-R-054 | 管理员来源状态、固定错误与 Tutorial 卡片候选已实现 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：The original R054 status, retention/limits, safe failure classification and durable history clauses are eviden… | 2026-12-02 | 通过 |
 | MAILMOD-R-056 | 正式 Worker/Go HMAC 通知、持久提示及唤醒候选已接线 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：剩余 Worker/R2 路径同样先持久保存再认证通知并完成实际取信 | 2026-12-02 | 外部受阻 |
-| MAILMOD-R-057 | 原生最终回执队列复用风险修复中 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：剩余 Worker/R2 实际持久区分通知与逐目标最终交付并执行有效幂等回执 | 2026-12-02 | 外部受阻 |
+| MAILMOD-R-057 | 两种来源最终回执幂等真实通过 | 2026-12-15 nans `1c0d8571`：T-129 `20261215T103541Z-cloud-intake-llng-1c0d85714c`（`50341326…`）、T-130 `20261215T101413Z-vps-intake-llng-1c0d85714c`（`6dde560b…`），见 CLOUD-INTAKE-20261215：Worker 与 VPS 记录最终回执，重放 200、冲突 409、交付记录不变；剩余 通知送达记录与迟到通知不回退（Mail 地址不在公网，Webhook 无法送达） | 2026-12-15 | 部分通过 |
 | MAILMOD-R-058 | 正式 Consumer/PG 已验部分并发和回执恢复；实际通知及完整恢复待完成 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：Two completed stored tasks and one rejected unfinished task survive cold recovery. | 2026-12-02 | 通过 |
-| MAILMOD-R-059 | 通知失败后的周期补取 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：剩余 两种真实独立来源在 NAS 离线期间保留已收邮件并恢复补取/确认/抑重 | 2026-12-02 | 外部受阻 |
-| MAILMOD-R-060 | Worker/R2 正式来源协议候选已有真实云子集 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：剩余 Worker/R2 和自管云分别在独立于 NAS 的云端持久接收且 NAS 离线不改路由 | 2026-12-02 | 外部受阻 |
+| MAILMOD-R-059 | 两种来源离线保留与补取真实通过 | 2026-12-15 nans `1c0d8571`：T-129 `20261215T103541Z-cloud-intake-llng-1c0d85714c`（`50341326…`）、T-130 `20261215T101413Z-vps-intake-llng-1c0d85714c`（`6dde560b…`），见 CLOUD-INTAKE-20261215：NAS 离线期间 Worker/VPS 保留原文与目标，恢复后补取、确认、不重复导入；剩余 通知超时/重试的真实验证（同 R-056） | 2026-12-15 | 部分通过 |
+| MAILMOD-R-060 | Worker/R2 与自管 VPS 云端持久保存 | 2026-12-15 nans `1c0d8571`：T-129 `20261215T103541Z-cloud-intake-llng-1c0d85714c`（`50341326…`）、T-130 `20261215T101413Z-vps-intake-llng-1c0d85714c`（`6dde560b…`），见 CLOUD-INTAKE-20261215：两种来源均先在云端持久保存原文与可信目标，Mail 停止期间路由不变，恢复后补取入箱 | 2026-12-15 | 通过 |
 | MAILMOD-R-061 | 正式 Go 持续取信与 60 秒调度候选已实现 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：All three actual 18-field comparisons completed without mismatch. | 2026-12-02 | 通过 |
 | MAILMOD-R-062 | 管理员显式按地址切换收件来源：逐地址持久记录、每步读回、重放幂等；目标未就绪不切；重启后不重发写入，重新验证目标后同一切换改绑续行；部分切换时未切换地址仍由旧来源接收补取；不改归属、出站，不转 NAS 直投 | 2026-12-15 nans：T-127 `20261214T160906Z-source-switch-llng-19237b1844`（`8884f418…`）正常路径通过；T-128 `20261214T185659Z-source-switch-faults-llng-5aed9d0052`（`1248637d…`）故障路径通过。写入已发出后回应丢失的 reconcile 分支与 Cloudflare 429 限流由 T-120 存储/单元层覆盖，用户确认接受为完成 | 2026-12-15 | 通过 |
 | MAILMOD-R-063 | 管理员 Tutorial 及确认方案选择，MAILMOD-T-005；2026-11-11 六步向导候选见 §4.227 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：R063 is Tutorial selection/re-entry/guidance and unverified gating. | 2026-12-02 | 通过 |
@@ -290,7 +290,7 @@ M1 → M2 → M3；M4 的目录读取可在 M1 后推进，最终撤权依赖 M2
 | MAILMOD-R-072 | Worker 与 VPS 受限安装候选 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：依 root §328 原判据对账关闭 R072：复用既有安装/冲突/受限凭据/中断恢复与真实 Debian/systemd 证据，加 §327 唯一实际 Worker/R2 PrepareRuntime、独立 immu… | 2026-12-02 | 通过 |
 | MAILMOD-R-073 | 直接收件草稿与离线风险提示 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：剩余 受管域公开 MX/A/AAAA、NAS 外网25/TLS及直接地址/别名交付、离线网络故障和恢复 | 2026-12-02 | 外部受阻 |
 | MAILMOD-R-074 | 本人逐封逐收件人状态 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：Original R074 unit + e2e criterion is fully supported by retained T114 11 top-level/85 subtests, same-source U… | 2026-12-02 | 通过 |
-| MAILMOD-R-075 | VPS 直接收件和受限安装候选 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：剩余 不经 Cloudflare 的独立公网 VPS MX/25持久收件及 NAS 认证取回、离线/容量/重复/最终入箱 | 2026-12-02 | 外部受阻 |
+| MAILMOD-R-075 | VPS 直接收件真实通过（容量除外） | 2026-12-15 nans `1c0d8571`：T-129 `20261215T103541Z-cloud-intake-llng-1c0d85714c`（`50341326…`）、T-130 `20261215T101413Z-vps-intake-llng-1c0d85714c`（`6dde560b…`），见 CLOUD-INTAKE-20261215：经受限 SSH 安装 VPS 中转，公网 MX→VPS→NAS→DMS 入站验证激活；未绑定/已移除地址在 VPS 拒收；离线保留、恢复补取、重复抑制、最终入箱均通过；剩余 容量 | 2026-12-15 | 部分通过 |
 | MAILMOD-R-076 | 逐步引导和只读 MX 观察候选；§4.227 分步向导显示服务端分项状态 | 2026-12-02 逐项判定（`mail-requirement-assessment-20261202.json`，SHA256 `2a2a35c4…`，nans 证据目录）：Recommendation: sufficient for the original guidance/state-separation/unverified-blocking requirement. | 2026-12-02 | 通过 |
 | MAILMOD-R-077 | DMS 启动时“先排空再切换”迁移与 Hook 只读校验（`MAILMOD-T-125` 单元）；正式验收随 `MAILMOD-T-124` 在 nans 由直接收件切到 Worker/R2 | 通过：T-125 单元通过；T-124 `20261205T084449Z-source-enable-llng-0d077f1f82`（`0d077f1f`，sha256 `525d2d36…`，基线 `20261205T083429Z-baseline-llng-0d077f1f82` sha256 `d6180d9a…`） 在已排空的直接收件基线上换新代次切到 Worker/R2，DMS 采用新声明并实际收到验证信 |
 
@@ -9600,3 +9600,81 @@ T-123 未覆盖、本轮无真机结果的条款：原箱草稿、附件、私�
   - 结论：T-127 已在 `19237b18` 上于 nans 通过一次（此前 `d485eac0` 走完切换但最后的来源检查失败）。R-062 仍未整体通过：本次只覆盖正常路径的完整切换；限流、部分成功、响应丢失与重启后的安全续行仍需单独验收。原结论如下：R-062 仍未通过，但切换流程本身已在真实环境完整跑通一次。剩余失败分两类：(1) 云 API 请求丢结果后，安装卡在“结果未知”无法自动恢复；(2) 切换后来源检查，需在 DoH 修复后再次确认。三次运行的云资源都已删除并读回无残留，保留的 VM 已停止。
 
 下一步：访客 DNS 已按用户选择修复；T-127 剩余的间歇失败与 DNS 无关，需用户决定是否为 Mail 增加失败原因日志以定位，之后重跑 T-127；切换顺序与 `drop` catch-all 的风险仍待用户决定；R-039/R-065/R-070 剩余条款另行安排；finance 上 Worker/R2 测试需用户决定 `workers.dev` 访问方式（来源代理或回到 nans）。
+
+### CLOUD-INTAKE-20261215（T-129 Worker/R2、T-130 自管 VPS，`1c0d8571`）
+
+新增两个 nans 验收组，覆盖 R-040/R-041/R-057/R-059/R-060 的 Worker 部分，以及 R-075 和上述各项的自管 VPS 部分：
+- `cloud-intake`（`MAILMOD-T-129`）：逐地址规则增删、按信封分箱、NAS 离线保管与最终回执。
+- `vps-intake`（`MAILMOD-T-130`）：经受限 SSH 安装 VPS 中转，测公网 MX→VPS→NAS 取信与离线保管。
+
+**测试环境**
+
+- 测试 VPS：mm2 上以主机网络运行的 Debian 12 systemd 容器 `anas-acc-vps`。
+  - sshd 2222，SMTP 25，HTTPS 8465；mm2 iptables 放行规则带注释 `anas-acc-vps`。
+  - 宿主目录 `/root/anas-acc-vps/` 存固定主机密钥和 `reset.sh`（每轮前重建容器，并重做 root 的 `publish-bootstrap`、`bootstrap-install-access`）。
+  - mm2 宿主是 systemd 245，不支持 `LoadCredential`，因此不能直接装在宿主上。
+  - 容器内须 `mount --make-rshared /`，否则 systemd 的凭据挂载取不到文件。这是容器夹具的问题，不是产品问题。
+- 测试 DNS：用户授权建了两条记录，测试结束后删除；记录 ID 在 nans `/root/anas-vps-dns.json`。
+  - `vps.nan.hlong.wang MX 10 mx.vps.nan.hlong.wang`
+  - `mx.vps.nan.hlong.wang A 140.238.244.119`
+- 证书：Let's Encrypt 证书经 lego DNS-01 签发。
+- 基线：runner 新增 `--domain`，VPS 测试域使用独立基线。
+
+**本轮发现并修复的产品缺陷**
+
+- `3d688648`：VPS 安装固定了管理员提供的 SSH 主机公钥，却未限制握手协商的主机密钥算法。主机同时有 ECDSA/RSA 密钥时，服务端出示的不是被固定的那把，`publish` 一直 `install-unknown`。现在只协商被固定公钥的算法；`TestRelaySSHBootstrapPinnedKeyAmongSeveralHostKeys` 在不修复时失败。
+- `1c0d8571`：中转安装生成的来源缺少 `PublicIngress.SMTPHost`，直连 VPS 来源的公网观察永远失败，入站验证无法完成。现在直连 VPS 记录 SMTP 主机名；`TestRelayCandidateCarriesPublicSMTPHost` 覆盖。经 Cloudflare 转发的 VPS 来源仍缺观察令牌，暂不能完成公网核验。
+
+**已记录未改的产品行为**
+
+Mail 容器经 Samba DC DNS 解析来源地址，默认 AD DNS 域即邮件域，且不转发缺失名称。因此 VPS 主机若在邮件域下（如 `mx.<邮件域>`），须先在内部 AD DNS 加 A 记录。已写入技术文档；T-130 以管理员身份用 `samba-tool` 添加。
+
+**测试缺陷（已改）**
+
+- 读取 Worker 读取令牌的位置不对：改为从 Mail 运行时配置的宿主挂载读取。
+- Cloudflare 拒绝 Python 默认 UA（错误 1010）。
+- 列表消息 ID 位于 `metadata.message_id`。
+- 请求日志脱敏扩展到 `*_private_key`。
+- 失败时保存 Mail 日志与规则表。
+
+**结果（证据在 nans `~/anas-mail-acceptance-evidence/`）**
+
+- 基线（均为 `1c0d8571`）：
+  - 默认域 `20261215T102433Z-baseline-llng-1c0d85714c`，qcow2 `41679032…`
+  - VPS 域 `20261215T100219Z-baseline-llng-1c0d85714c`，qcow2 `d9c22101…`
+- T-129 `20261215T103541Z-cloud-intake-llng-1c0d85714c`（`50341326…`）**通过**，覆盖：
+  - 别名和独立箱各得一条受管规则。
+  - 伪造 To/Cc/Received/Delivered-To 与 Bcc 只按信封分箱，Worker 记录的 `accepted_address` 为信封收件人。
+  - 别名移除后删规则、关闭绑定；测试另建遗留规则后，发往该别名仍在 SMTP 被拒，Mail 不动该遗留规则，主地址照常收件。
+  - 重新加入得到新规则；加入后立即重启只剩一条规则。
+  - Mail 停止期间 Worker 保留原文与目标、规则不变；恢复后补取、DMS 入库、NAS 确认，Worker 记录最终回执，再次重启不重复导入。
+  - 回执重放 200、冲突摘要 409。
+  - 未纳管规则不变。
+- T-129 间歇失败：`25451f4d` 上的 `20261215T092956Z-cloud-intake-llng-25451f4d14`（`13a76db6…`）在“加别名后立即重启 Mail”一步 10 分钟内没有出现恰好一条受管规则。同一步在前后各一轮通过，当轮未保存规则表与 Mail 日志，原因未定位。测试已补失败时记录所见规则和规则操作。
+- T-130 `20261215T101413Z-vps-intake-llng-1c0d85714c`（`6dde560b…`）**通过**，覆盖：
+  - 内部 DNS 记录后经受限 SSH 完成 publish/activate/prepare/commit，apply 后来源生效。
+  - 验证前云端存取、收件路由、本地存入、激活分别显示未核验原因。
+  - 公网 MX→VPS→NAS→DMS 入站验证激活，入站可启用。
+  - 在 VM 内拒绝 Mail 到 VPS HTTPS 的连接后，来源访问变为 `unknown/source-observation-unavailable`，恢复后重新通过。
+  - 信封分箱、伪造头和 Bcc 同 T-129。
+  - 未绑定和已移除地址在 VPS SMTP 被拒。
+  - NAS 离线期间 VPS 保留原文与目标，恢复后补取、确认，VPS 记录最终回执，不重复导入。
+  - 回执幂等，冲突回执 409。
+
+**判定**
+
+- R-060 通过：两种来源都先在独立云端持久保存，NAS 离线不改路由。
+- R-040 部分通过：真实环境的增删、重新加入、重启收敛、不动未纳管规则均通过。剩余：
+  - 上述间歇失败。
+  - 超时和限流只有单元覆盖。
+- R-041 部分通过：两种来源的信封分箱、伪造头、Bcc、撤址后拒收均通过。剩余：来源无法证明目标时隔离并报告。
+- R-057 部分通过：两种来源最终回执幂等、冲突拒绝。剩余：通知送达记录，以及迟到通知不回退状态。测试 VM 的 Mail 地址不在公网，Webhook 无法送达，同 R-056。
+- R-059 部分通过：两种来源离线保留与恢复补取、确认、抑重均通过。剩余：通知超时和重试。
+- R-075 部分通过：安装、收件人授权、离线恢复、重复投递和最终入箱均通过。剩余：容量。
+- R-039 剩余条款：“缺少验证”已显示具体原因。“自管云不可达”只显示通用的 `source-observation-unavailable`，不能区分不可达与其他读取失败，不算通过。暂存未就绪、MX/目标冲突、转发回环仍未测。
+
+下一步：
+- 补测 R-075 容量、R-041 隔离、R-040 间歇失败。
+- Webhook 相关项（R-056/R-057/R-059 通知部分）需要公网可达的 Mail 地址。
+- R-043/R-044/R-049 等用户提供 Resend 密钥。
+- NAS 直收（R-073/R-050）受运营商封 25 端口阻塞，需用户决定。

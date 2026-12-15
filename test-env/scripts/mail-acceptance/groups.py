@@ -1,4 +1,4 @@
-# TEST_CASES: MAILMOD-T-124, MAILMOD-T-127, MAILMOD-T-128
+# TEST_CASES: MAILMOD-T-124, MAILMOD-T-127, MAILMOD-T-128, MAILMOD-T-129, MAILMOD-T-130
 """Install steps (baseline) and requirement groups.
 
 A baseline is one VM with Core, the console and Mail installed for a commit and
@@ -15,6 +15,10 @@ import urllib.request
 from pathlib import Path
 
 GUEST_INPUTS = '/home/anas-test/inputs'
+# Test mail domain. Another domain (e.g. the VPS direct-receipt domain) gets its own baseline;
+# run.py sets it from --domain for both `baseline` and `group`.
+DEFAULT_DOMAIN = 'nan.hlong.wang'
+DOMAIN = DEFAULT_DOMAIN
 INSTALL = f'sudo python3 {GUEST_INPUTS}/guest/install.py'
 
 
@@ -27,7 +31,8 @@ def sha256(path):
 
 
 def baseline_path(root, commit, provider):
-    return root / 'baselines' / f'{commit}-{provider}.qcow2'
+    suffix = '' if DOMAIN == DEFAULT_DOMAIN else f'-{DOMAIN}'
+    return root / 'baselines' / f'{commit}-{provider}{suffix}.qcow2'
 
 
 def _copy_inputs(run, out):
@@ -37,6 +42,7 @@ def _copy_inputs(run, out):
     vm.copy_to([run.products / 'bin', run.products / 'bundles', run.products / 'images', here / 'guest'],
                GUEST_INPUTS + '/', timeout=1800)
     subprocess.run(vm.ssh_argv(f'chmod 0755 {GUEST_INPUTS}/bin/*'), check=True, timeout=30)
+    subprocess.run(vm.ssh_argv(f'printf %s {DOMAIN} > {GUEST_INPUTS}/domain'), check=True, timeout=30)
 
 
 def install(run):
@@ -64,7 +70,7 @@ def save_baseline(run):
     subprocess.run(['qemu-img', 'convert', '-O', 'qcow2', str(run.vm.disk), str(part)], check=True, timeout=3600)
     part.replace(dest)
     dest.chmod(0o400)
-    meta = {'commit': run.commit, 'provider': run.provider, 'run_id': run.id,
+    meta = {'commit': run.commit, 'provider': run.provider, 'domain': DOMAIN, 'run_id': run.id,
             'products_sha256': run.state['products_sha256'], 'bytes': dest.stat().st_size, 'sha256': sha256(dest)}
     dest.with_suffix('.json').write_text(json.dumps(meta, indent=1))
     run.state['baseline'] = meta
@@ -228,5 +234,45 @@ def source_switch_faults(run):
 
 source_switch_faults.network = True
 
-GROUPS = {'transfer': transfer, 'source-enable': source_enable, 'source-switch': source_switch,
+def cloud_intake(run):
+    """Worker/R2 half of MAILMOD-R-040/R-041/R-057/R-059/R-060 via MAILMOD-T-129."""
+    _cloud_case(run, 'MAILMOD-T-129', 't129', 'cloud_intake.py')
+
+
+cloud_intake.network = True
+
+def _copy_vps_inputs(run, out):
+    """T-130 needs the restricted SSH key, the VPS certificate and the VPS description (vps.json)."""
+    names = ['vps-deploy', 'vps-cert.crt', 'vps-cert.key', 'vps.json']
+    missing = [n for n in names if not (CF_DIR / n).is_file()]
+    if missing:
+        raise RuntimeError(f'VPS inputs missing in {CF_DIR}: {missing}')
+    subprocess.run(run.vm.ssh_argv(f'install -d -m 0700 {GUEST_CF}'), check=True, timeout=30)
+    run.vm.copy_to([CF_DIR / n for n in names], GUEST_CF + '/', timeout=60)
+    subprocess.run(run.vm.ssh_argv(f'chmod 0600 {GUEST_CF}/*'), check=True, timeout=30)
+
+
+def vps_intake(run):
+    """MAILMOD-R-075 and the VPS half of R-041/R-057/R-059/R-060 via MAILMOD-T-130.
+
+    Needs a baseline for the VPS domain (--domain) and a VPS prepared by its root
+    (relay bootstrap published, restricted account installed). The relay this run installs
+    stays on the VPS; reset the VPS before the next run."""
+    run.step('copy-guest-scripts', func=_copy_guest_scripts, timeout=120)
+    run.step('copy-vps-inputs', func=_copy_vps_inputs, timeout=120)
+    run.step('wait-healthy', guest=f'{INSTALL} wait-healthy', timeout=900)
+    try:
+        run.step('MAILMOD-T-130', guest=f'cd {GUEST_INPUTS}/guest && sudo python3 vps_intake.py /srv/anas-acc/t130 {GUEST_CF}',
+                 timeout=5400)
+    finally:
+        out = run.dir / 'evidence'
+        out.mkdir(exist_ok=True)
+        subprocess.run(run.vm.ssh_argv(f'sudo rm -rf {GUEST_CF}; sudo tar -C /srv/anas-acc -cf - t130'),
+                       stdout=(out / 't130.tar').open('wb'), stderr=subprocess.DEVNULL, timeout=120)
+        subprocess.run(['tar', '-C', str(out), '-xf', str(out / 't130.tar')], timeout=60)
+
+
+vps_intake.network = True
+
+GROUPS = {'transfer': transfer, 'cloud-intake': cloud_intake, 'vps-intake': vps_intake, 'source-enable': source_enable, 'source-switch': source_switch,
           'source-switch-faults': source_switch_faults}

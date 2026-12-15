@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# TEST_CASES: MAILMOD-T-124, MAILMOD-T-127, MAILMOD-T-128
+# TEST_CASES: MAILMOD-T-124, MAILMOD-T-127, MAILMOD-T-128, MAILMOD-T-129, MAILMOD-T-130
 """MAILMOD-T-124: Worker/R2 inbound source install, verification and enable on a formal install.
 
 Covers the positive inbound clauses of MAILMOD-R-039, R-065 and R-070. Runs as root inside a
@@ -68,8 +68,8 @@ def call(session, path, body=None, *, method=None, expect=(200,), timeout=120):
     except ValueError:
         value = {'raw': raw[:500].decode(errors='replace')}
     logged = body
-    if isinstance(body, dict) and ('deployment_token' in body or 'routing_token' in body):
-        logged = {k: ('<redacted>' if k.endswith('_token') else v) for k, v in body.items()}
+    if isinstance(body, dict) and any(k.endswith(('_token', '_private_key')) for k in body):
+        logged = {k: ('<redacted>' if k.endswith(('_token', '_private_key')) else v) for k, v in body.items()}
     session.calls.append({'kind': 'mail', 'method': method, 'path': path, 'body': logged,
                           'status': resp.status, 'response': value})
     if resp.status not in expect:
@@ -120,7 +120,8 @@ def _dump_inbound_failure(views):
         except Exception as e:
             rows[name] = f'unavailable: {e}'
     (t.OUT / 'inbound-rows.json').write_text(json.dumps(rows, indent=1, default=str))
-    for name, cmd in [('dms-log.txt', ['docker', 'logs', '--tail', '3000', t.PREFIX + 'mail_dms']),
+    for name, cmd in [('mail-log.txt', ['docker', 'logs', '--tail', '1500', t.PREFIX + 'mail']),
+                      ('dms-log.txt', ['docker', 'logs', '--tail', '3000', t.PREFIX + 'mail_dms']),
                       ('rspamd-log.txt', ['docker', 'exec', t.PREFIX + 'mail_dms', 'tail', '-n', '400', '/var/log/mail/rspamd.log'])]:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
         lines = [l for l in (r.stdout + r.stderr).splitlines()

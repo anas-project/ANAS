@@ -38,7 +38,8 @@ import urllib.request
 import uuid
 from pathlib import Path
 
-DOMAIN = 'nan.hlong.wang'
+DOMAIN = (Path('/home/anas-test/inputs/domain').read_text().strip()
+          if Path('/home/anas-test/inputs/domain').is_file() else 'nan.hlong.wang')
 ENTRY_IP = os.environ.get('ANAS_ACC_ENTRY_IP', '10.0.2.15')
 PORT = 10000
 PREFIX = 'acc_'

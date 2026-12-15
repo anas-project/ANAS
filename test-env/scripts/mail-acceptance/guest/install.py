@@ -47,7 +47,9 @@ ROOT = Path('/srv/anas-acc')
 WORKSPACE = ROOT / 'workspace'
 CONSOLE = ROOT / 'console'
 STATE = ROOT / 'install-state.json'
-DOMAIN = 'nan.hlong.wang'
+# A baseline may use another test domain (written by the runner; see groups.py).
+DOMAIN = (Path('/home/anas-test/inputs/domain').read_text().strip()
+          if Path('/home/anas-test/inputs/domain').is_file() else 'nan.hlong.wang')
 ENTRY_IP = os.environ.get('ANAS_ACC_ENTRY_IP', '10.0.2.15')
 SPEEDUP = os.environ.get('ANAS_ACC_CHINESE_SPEEDUP', '').lower() == 'true'
 PLATFORM = 'linux/' + {'x86_64': 'amd64', 'aarch64': 'arm64'}[os.uname().machine]

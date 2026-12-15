@@ -2,8 +2,8 @@
 """Mail Module acceptance runner for the nans test server.
 
 Usage (on nans, as nan):
-  run.py baseline --commit SHA [--provider llng]
-  run.py group NAME --commit SHA [--provider llng] [--keep-vm]
+  run.py baseline --commit SHA [--provider llng] [--domain D]
+  run.py group NAME --commit SHA [--provider llng] [--domain D] [--keep-vm]
   run.py images --commit SHA [--arch arm64]  (after prepare.py uploaded the products;
                                  arm64 needs qemu binfmt on the build host)
   run.py list
@@ -195,7 +195,8 @@ def cmd_group(args):
         raise SystemExit(f'unknown group {args.name}; known: {", ".join(groups.GROUPS)}')
     baseline = groups.baseline_path(ROOT, args.commit, args.provider)
     if not baseline.is_file():
-        raise SystemExit(f'no baseline for {args.commit} {args.provider}; run: run.py baseline --commit {args.commit}')
+        raise SystemExit(f'no baseline for {args.commit} {args.provider} {args.domain}; '
+                         f'run: run.py baseline --commit {args.commit} --domain {args.domain}')
     run = Run('group', args.name, args.commit, args.provider)
     run.state['baseline'] = {'path': str(baseline), 'sha256': sha256(baseline.with_suffix('.json'))}
     plan = groups.GROUPS[args.name]
@@ -232,12 +233,16 @@ def main():
         s.add_argument('--commit', required=True)
         s.add_argument('--provider', choices=('llng',), default='llng')
         s.add_argument('--keep-vm', action='store_true', help='leave a failed VM running for inspection')
+        s.add_argument('--domain', default=groups.DEFAULT_DOMAIN,
+                       help='test mail domain; another domain has its own baseline (e.g. the VPS test domain)')
     s = sub.add_parser('images', help='build container images for an uploaded commit')
     s.add_argument('--commit', required=True)
     s.add_argument('--provider', choices=('llng',), default='llng')
     s.add_argument('--arch', choices=('amd64', 'arm64'), default='amd64')
     sub.add_parser('list')
     args = p.parse_args()
+    if hasattr(args, 'domain'):
+        groups.DOMAIN = args.domain
     os.umask(0o077)
     return {'baseline': cmd_baseline, 'group': cmd_group, 'images': cmd_images,
             'list': cmd_list}[args.command](args)

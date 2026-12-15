@@ -51,6 +51,7 @@
     "MAILMOD-R-057",
     "MAILMOD-R-058",
     "MAILMOD-R-059",
+    "MAILMOD-R-060",
     "MAILMOD-R-061",
     "MAILMOD-R-062",
     "MAILMOD-R-063",
@@ -9455,7 +9456,7 @@
         "MAILMOD-R-077"
       ],
       "requirement_digest": "sha256:99a5a623829a4304b989add052c2bbd506fdc8357ec6a6dbfc7c6cd7cd3b22ee",
-      "implementation_digest": "sha256:e88d4d1740ff407c1502d8185514943e1149fe2bf50dbd3c67c531fcc0ce4274",
+      "implementation_digest": "sha256:e1d03c20f4a3b28c597cedb8200a675021a8ccc63515098f337e51c71a1fb729",
       "fixture": "nans验收runner的source-enable组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user",
       "capabilities": [
         "ssh",
@@ -9647,7 +9648,7 @@
         "MAILMOD-R-062"
       ],
       "requirement_digest": "sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3",
-      "implementation_digest": "sha256:38acebcf2f514f1aa42c9b0298e89b7014e0f99220df92c466e577a27baa92fb",
+      "implementation_digest": "sha256:6a574d279ca651da72b0f10b716606b1b081b204b7cc7b627bb2dce1861ae3e3",
       "fixture": "nans验收runner的source-switch组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user",
       "capabilities": [
         "ssh",
@@ -9727,7 +9728,7 @@
         "MAILMOD-R-062"
       ],
       "requirement_digest": "sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3",
-      "implementation_digest": "sha256:9a3c8de311237513aded9c79144d6d852d652267c69866075646e25d3047ec2b",
+      "implementation_digest": "sha256:236aac6425f1d69a8236654222124ea679d474c46d7d7288ab8cad6e90c14d6f",
       "fixture": "nans验收runner的source-switch-faults组：同T-127（一次性VM，Core、控制台、Mail正式安装，开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user）",
       "capabilities": [
         "ssh",
@@ -9798,6 +9799,181 @@
         "删除VM内令牌文件与一次性VM磁盘"
       ],
       "sensitive_data": "Cloudflare令牌仅经文件传入，请求日志中的*_token字段替换为<redacted>；证据不含令牌、Secret或密码。"
+    },
+    {
+      "id": "MAILMOD-T-129",
+      "title": "nans正式安装上Worker/R2逐地址规则、信封分箱、NAS离线保管与最终回执",
+      "status": "active",
+      "level": "e2e",
+      "requirements": [
+        "MAILMOD-R-040",
+        "MAILMOD-R-041",
+        "MAILMOD-R-057",
+        "MAILMOD-R-059",
+        "MAILMOD-R-060"
+      ],
+      "requirement_digest": "sha256:83e3cc12d8a566345a99c0131cd7c93dc1f3369682ee7013bd92486d617f2a3d",
+      "implementation_digest": "sha256:595e7a809bc1737a281fd4e6a3570ee909e33a315e5a84c903c7a458b95bfe9e",
+      "fixture": "nans验收runner的cloud-intake组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user",
+      "capabilities": [
+        "ssh",
+        "docker",
+        "filesystem",
+        "https",
+        "database",
+        "process",
+        "network"
+      ],
+      "preconditions": [
+        "用户已确认每次运行在其Cloudflare账号新建再删除测试Worker、R2桶与精确路由规则；不修改DNS、既有Worker/桶或catch-all规则",
+        "测试自建一条模拟清理失败的遗留规则（名称acceptance leftover），用后删除；runner另按Worker清理所有指向测试Worker的规则",
+        "令牌只在nans与VM内以0600保存，运行结束删除，日志与证据不含令牌值；Worker读取令牌只在VM内从Mail运行时配置文件读取、不写证据",
+        "测试经公网MX向测试域发送多封真实邮件，信封发件人与收件人均为测试地址"
+      ],
+      "timeout": "120m",
+      "steps": [
+        "按T-124安装并经入站验证激活Worker/R2来源A，记录该来源未纳管的全部规则",
+        "alias.add与additional.create后各出现一条指向该Worker的受管规则",
+        "信封发往附加箱地址、To/Cc/Received/Delivered-To写其他地址的邮件只进附加箱；信封发往别名、头部To写附加箱地址（Bcc）的邮件只进本人箱；Worker记录的accepted_address为信封收件人",
+        "alias.remove后受管规则被删除、Worker绑定关闭；测试建一条指向该Worker的遗留规则后，发往已移除别名的公网邮件在SMTP被拒、本人箱无新增，Mail不改动该遗留规则；主地址仍可收件",
+        "重新alias.add得到新受管规则并再次收件",
+        "alias.add后立即重启Mail，最终该地址只有一条受管规则",
+        "停止Mail（NAS离线）后公网邮件被Worker接收并在R2保留原文与目标，期间Cloudflare规则不变；启动Mail后拉取、存入DMS并完成，NAS记录确认/完成，Worker记录最终回执；再次重启并经过两个轮询周期不重复导入",
+        "同一最终回执重放被接受，不同摘要的回执返回409，交付记录不变",
+        "结束时该来源未纳管的规则不变；runner删除本次规则、Worker、R2对象与桶并回读无残留"
+      ],
+      "implementation": {
+        "files": [
+          "test-env/scripts/mail-acceptance/guest/cloud_intake.py",
+          "test-env/scripts/mail-acceptance/guest/source_switch.py",
+          "test-env/scripts/mail-acceptance/guest/source_enable.py",
+          "test-env/scripts/mail-acceptance/groups.py"
+        ],
+        "commands": [
+          "python3 test-env/scripts/mail-acceptance/run.py group cloud-intake --commit <FULLSHA>"
+        ]
+      },
+      "assertions": [
+        "受管规则随地址新增、移除、重新加入而创建或删除，重启后收敛为一条，不改动未纳管规则",
+        "分箱只依据信封收件人，伪造头部与Bcc不改变归属",
+        "已移除地址即使云端仍有遗留规则也不能投递新邮件，其他地址照常收件",
+        "NAS离线期间云端保留原文与目标且不改路由，恢复后补取、确认且不重复导入",
+        "NAS完成与Worker最终回执分别持久记录，回执幂等，冲突回执被拒"
+      ],
+      "negative_cases": [
+        "伪造To/Cc/Received/Delivered-To头",
+        "Bcc收件",
+        "发往已移除别名（有遗留规则）",
+        "冲突摘要的最终回执",
+        "重启后重复导入"
+      ],
+      "oracle": {
+        "sources": [
+          "runtime",
+          "network",
+          "database"
+        ]
+      },
+      "validity": {
+        "method": "counterexample",
+        "commands": [
+          "python3 test-env/scripts/mail-acceptance/run.py group cloud-intake --commit <FULLSHA>"
+        ],
+        "evidence": "首次正式运行前尚无反例证据；断言分别核对规则ID与数量、每箱新增行、Worker元数据和HTTP状态，能区分按头部分箱、遗留规则投递和重复导入"
+      },
+      "cleanup": [
+        "runner在VM停止前停止Mail，在VM停止后删除本次Worker、R2对象与桶及指向它们的路由规则并回读无残留",
+        "删除VM内令牌文件与一次性VM磁盘"
+      ],
+      "sensitive_data": "Cloudflare令牌仅经文件传入，请求日志中的*_token字段替换为<redacted>；证据不含令牌、Secret或密码。"
+    },
+    {
+      "id": "MAILMOD-T-130",
+      "title": "nans正式安装经受限SSH安装自管VPS直接收件、信封分箱、NAS离线保管与最终回执",
+      "status": "active",
+      "level": "e2e",
+      "requirements": [
+        "MAILMOD-R-041",
+        "MAILMOD-R-057",
+        "MAILMOD-R-059",
+        "MAILMOD-R-060",
+        "MAILMOD-R-075"
+      ],
+      "requirement_digest": "sha256:271b2ceacfbf5041c29d75b8995e761307666d0bacff6b4eff666c0d190cdb98",
+      "implementation_digest": "sha256:a3c2d67e7893d41bcc7d44a998dffb845352a280bd6aa631b7ff80389a892fd8",
+      "fixture": "nans验收runner的vps-intake组：以VPS测试域（--domain vps.nan.hlong.wang）建的提交基线启动的一次性VM，开启访客网络；测试VPS为mm2上以主机网络运行的Debian 12 systemd容器（sshd 2222、SMTP 25、HTTPS 8465），测试域MX指向该VPS并有公网信任证书；公开测试收件人nan_mail_user",
+      "capabilities": [
+        "ssh",
+        "docker",
+        "filesystem",
+        "https",
+        "database",
+        "process",
+        "network"
+      ],
+      "preconditions": [
+        "用户已授权在测试区域建立vps.nan.hlong.wang的MX与mx.vps.nan.hlong.wang的A记录，测试结束后删除",
+        "VPS root已执行cloudrelay publish-bootstrap与bootstrap-install-access，为测试公钥安装受限anasmaildeploy账号；VPS防火墙为测试临时放行25、2222、8465",
+        "SSH私钥、证书私钥只在nans与VM内以0600保存，运行结束删除，日志与证据不含其值；VPS读取令牌只在VM内从Mail运行时配置文件读取、不写证据",
+        "测试经公网MX向测试域发送多封真实邮件，信封发件人与收件人均为测试地址"
+      ],
+      "timeout": "120m",
+      "steps": [
+        "保存vps-direct草稿（来源地址为VPS HTTPS源站），替换直接收件声明；管理员在内部AD DNS区域添加VPS主机A记录（AD DNS域即邮件域、不转发缺失名称）；Mail经受限SSH依次publish、activate、prepare、commit安装VPS来源，管理员apply后来源生效；入站验证前，配置核验对云端存取、收件路由、本地存入与激活分别显示未核验原因",
+        "在本人箱以automatic-public-mx-once完成入站验证：Mail向测试域公网MX（VPS 25端口）投信，VPS保存，Mail拉取并存入DMS；入站可启用；在VM内拒绝Mail到VPS HTTPS源站的连接后，来源访问检查不再通过并显示原因，恢复连接后重新通过",
+        "alias.add与additional.create后，信封发往附加箱地址、伪造To/Cc/Received/Delivered-To的邮件只进附加箱；信封发往别名、头部To写附加箱地址（Bcc）的邮件只进本人箱；VPS记录的accepted_address为信封收件人",
+        "从未绑定的地址在SMTP被拒；alias.remove后绑定关闭，VPS拒收该别名，主地址仍可收件",
+        "停止Mail（NAS离线）后VPS接收并保留公网邮件原文与目标、NAS不导入；启动Mail后拉取、存入DMS并完成，VPS记录最终回执；再次重启并经过两个轮询周期不重复导入",
+        "同一最终回执重放被接受，不同摘要的回执返回409，交付记录不变"
+      ],
+      "implementation": {
+        "files": [
+          "test-env/scripts/mail-acceptance/guest/vps_intake.py",
+          "test-env/scripts/mail-acceptance/guest/cloud_intake.py",
+          "test-env/scripts/mail-acceptance/guest/source_enable.py",
+          "test-env/scripts/mail-acceptance/groups.py"
+        ],
+        "commands": [
+          "python3 test-env/scripts/mail-acceptance/run.py group vps-intake --commit <FULLSHA> --domain vps.nan.hlong.wang"
+        ]
+      },
+      "assertions": [
+        "Mail只经受限SSH账号完成VPS来源安装，安装后来源地址与草稿一致",
+        "公网MX到VPS、NAS拉取与DMS入库的入站验证链路完成",
+        "未核验与VPS不可达分别显示具体原因，不以安装成功代替投递证明",
+        "分箱只依据信封收件人，伪造头部与Bcc不改变归属",
+        "未绑定和已移除地址在VPS的SMTP阶段被拒，其他地址照常收件",
+        "NAS离线期间VPS保留原文与目标，恢复后补取、确认且不重复导入",
+        "NAS完成与VPS最终回执分别持久记录，回执幂等，冲突回执被拒"
+      ],
+      "negative_cases": [
+        "伪造To/Cc/Received/Delivered-To头",
+        "Bcc收件",
+        "VPS源站不可达",
+        "发往从未绑定的地址",
+        "发往已移除别名",
+        "冲突摘要的最终回执",
+        "重启后重复导入"
+      ],
+      "oracle": {
+        "sources": [
+          "runtime",
+          "network",
+          "database"
+        ]
+      },
+      "validity": {
+        "method": "counterexample",
+        "commands": [
+          "python3 test-env/scripts/mail-acceptance/run.py group vps-intake --commit <FULLSHA> --domain vps.nan.hlong.wang"
+        ],
+        "evidence": "首次正式运行前尚无反例证据；断言分别核对安装状态、每箱新增行、VPS元数据和HTTP状态，能区分按头部分箱、拒收失效和重复导入"
+      },
+      "cleanup": [
+        "删除VM内SSH私钥、证书与VPS描述文件及一次性VM磁盘",
+        "本次安装的中继留在VPS容器内；下次运行前由VPS root执行/root/anas-acc-vps/reset.sh重建容器；全部VPS测试结束后删除容器、镜像、防火墙放行规则与两条测试DNS记录"
+      ],
+      "sensitive_data": "SSH与证书私钥仅经文件传入，请求日志中的私钥字段替换为<redacted>；证据不含私钥、令牌、Secret或密码。"
     }
   ]
 }
