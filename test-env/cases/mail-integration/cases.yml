@@ -658,7 +658,7 @@
         "MAILMOD-R-058"
       ],
       "requirement_digest": "sha256:ffe2c2cab0c79e18001e6570f5bc075ae5f32c97575211cbbe249b9771c085be",
-      "implementation_digest": "sha256:5169a439dd29d3079e9ee06700fb57e8c7efd6de8cf57862a493626e27c8c1aa",
+      "implementation_digest": "sha256:09316d760b6276b926e117c90593700c78a78706a4355ef3faf82209a862115b",
       "fixture": "finance 专用无网 PostgreSQL、受控本机 TLS 来源和受控 Native 接口；不冒充真实 Worker/R2 或原生 DMS 完整组合",
       "capabilities": [
         "ssh",

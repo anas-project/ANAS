@@ -103,6 +103,21 @@ func sourceFixture(t *testing.T, mode string) (*SourceClient, SourceMessage, str
 			if mode == "truncated" || mode == "oversized" {
 				w.(http.Flusher).Flush()
 			}
+			if mode == "slow" || mode == "stall" {
+				// Slow: steady progress for longer than the client's whole-request
+				// limit. Stall: half the body, then no data past the idle limit.
+				half := len(body) / 2
+				for i := 0; i < len(body); i++ {
+					io.WriteString(w, body[i:i+1])
+					w.(http.Flusher).Flush()
+					if mode == "slow" {
+						time.Sleep(200 * time.Millisecond / time.Duration(len(body)))
+					} else if i == half {
+						time.Sleep(400 * time.Millisecond)
+					}
+				}
+				return
+			}
 			io.WriteString(w, body)
 		case "/v1/messages/message-1/ack":
 			var input struct {
@@ -250,5 +265,31 @@ func TestSourceRejectsUnsafeEndpointsAndNeverFollowsRedirectsOrDisablesTrust(t *
 	transport := c.http.Transport.(*http.Transport)
 	if transport.Proxy != nil || transport.TLSClientConfig.InsecureSkipVerify || transport.TLSClientConfig.MinVersion < tls.VersionTLS12 {
 		t.Fatal("source transport relaxed trust or adopted an ambient proxy")
+	}
+}
+
+func TestSourceDownloadIsBoundByProgressNotWholeRequestTime(t *testing.T) {
+	previous := downloadIdle
+	downloadIdle = 150 * time.Millisecond
+	defer func() { downloadIdle = previous }()
+	c, m, raw, _ := sourceFixture(t, "slow")
+	c.http.Timeout = 50 * time.Millisecond
+	var staged bytes.Buffer
+	if _, err := c.Download(t.Context(), m, &staged); err != nil || staged.String() != raw {
+		t.Fatal("steadily progressing download cut by the whole-request limit", err)
+	}
+	c, m, _, _ = sourceFixture(t, "stall")
+	staged.Reset()
+	if _, err := c.Download(t.Context(), m, &staged); !errors.Is(err, ErrUnavailable) {
+		t.Fatal("stalled download not abandoned", err)
+	}
+}
+
+func TestTaskWindowCoversMaximumMessageAtSlowLink(t *testing.T) {
+	if TaskWindow(0) != 90*time.Second || TaskWindow(-1) != 90*time.Second {
+		t.Fatal("base window", TaskWindow(0))
+	}
+	if got := TaskWindow(dms.IntakeMaxBytes); got != 90*time.Second+800*time.Second {
+		t.Fatal("25 MiB window", got)
 	}
 }

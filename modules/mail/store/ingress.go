@@ -294,7 +294,7 @@ func (s Store) ClaimIngress(ctx context.Context, source string) (IngressTask, er
  (a.state IN ('released','chosen') OR a.state='held' AND (a.raw_charged OR EXISTS(SELECT 1 FROM mail.ingress_source_activation g WHERE g.source_id=m.source_id AND g.generation=m.generation AND g.policy='activated' AND g.activated_postgres_at=pg_postmaster_start_time() AND g.publication_state='observed' AND g.publication_expires_at>clock_timestamp())) OR a.state='candidate' AND
  (a.raw_charged OR c.expires_at>clock_timestamp() AND c.revoked_at IS NULL AND c.closed_at IS NULL AND c.postgres_started_at=pg_postmaster_start_time()))))
  AND (lease_until IS NULL OR lease_until<=clock_timestamp()) ORDER BY next_attempt,id FOR UPDATE SKIP LOCKED LIMIT 1),
- claimed AS (UPDATE mail.ingress_message t SET attempts=attempts+1,lease_until=clock_timestamp()+interval '2 minutes',lease_token=$2
+ claimed AS (UPDATE mail.ingress_message t SET attempts=attempts+1,lease_until=clock_timestamp()+interval '2 minutes'+make_interval(secs=>COALESCE((t.observation->>'bytes')::bigint,0)/32768),lease_token=$2
  FROM candidate WHERE t.id=candidate.id RETURNING t.*)
  SELECT id,lease_token::text,COALESCE(sha256,''),phase,native_state,last_error,observation,attempts,COALESCE(expected_sha256,'') FROM claimed`, source, lease))
 	if errors.Is(err, sql.ErrNoRows) {

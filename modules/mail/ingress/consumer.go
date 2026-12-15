@@ -472,12 +472,24 @@ func (c *Consumer) runTask(ctx context.Context, t store.IngressTask) (store.Ingr
 	return t, "", nil
 }
 
+// TaskWindow bounds one accepted task: 90s plus the time to download the
+// message at 32 KiB/s, so a slow NAS link can still drain a 25 MiB message
+// (about 15 minutes). The store's task lease adds 30s to the same formula.
+func TaskWindow(bytes int64) time.Duration {
+	if bytes < 0 {
+		bytes = 0
+	}
+	return 90*time.Second + time.Duration(bytes/32768)*time.Second
+}
+
 // Work resumes already accepted, immutable tasks without an AD read. A failed
 // cloud list or directory outage cannot block native/acknowledgement recovery.
 func (c *Consumer) Work(ctx context.Context) error {
 	if !c.valid() {
 		return ErrConfiguration
 	}
+	// Claiming stops after 90s; a claimed task keeps its own size-based window.
+	parent := ctx
 	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
 	var firstError error
@@ -496,7 +508,7 @@ func (c *Consumer) Work(ctx context.Context) error {
 			_ = c.Ledger.ReleaseIngress(ctx, t, "source-generation-changed")
 			return ErrIdentity
 		}
-		taskCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
+		taskCtx, cancel := context.WithTimeout(parent, TaskWindow(t.Observation.Bytes))
 		updated, code, workErr := c.runTask(taskCtx, t)
 		cancel()
 		// Keep the original lease when a failed DB update returned no task.
@@ -504,7 +516,7 @@ func (c *Consumer) Work(ctx context.Context) error {
 			t = updated
 		}
 		t.Failure = FailureDetails(workErr, started)
-		release, done := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+		release, done := context.WithTimeout(context.WithoutCancel(parent), 3*time.Second)
 		err = c.Ledger.ReleaseIngress(release, t, code)
 		done()
 		if err != nil {

@@ -278,6 +278,9 @@ func (c *SourceClient) request(ctx context.Context, method, path string, body []
 	return c.authenticatedRequest(ctx, method, path, body, c.cfg.Token)
 }
 func (c *SourceClient) authenticatedRequest(ctx context.Context, method, path string, body []byte, token string) (*http.Response, error) {
+	return c.send(ctx, c.retrying(), method, path, body, token)
+}
+func (c *SourceClient) send(ctx context.Context, client *http.Client, method, path string, body []byte, token string) (*http.Response, error) {
 	if err := c.checkRetry(ctx); err != nil {
 		return nil, err
 	}
@@ -289,7 +292,7 @@ func (c *SourceClient) authenticatedRequest(ctx context.Context, method, path st
 	if body != nil {
 		r.Header.Set("Content-Type", "application/json")
 	}
-	response, err := c.retrying().Do(r)
+	response, err := client.Do(r)
 	if err != nil {
 		return nil, ErrUnavailable
 	}
@@ -429,7 +432,15 @@ func (c *SourceClient) Download(ctx context.Context, message SourceMessage, dest
 	if !c.validMessage(message) || destination == nil {
 		return "", ErrConfiguration
 	}
-	response, err := c.request(ctx, "GET", messagePath(message, "raw"), nil)
+	// The body is bounded by the caller's task window and by progress, not by
+	// the 30s whole-request limit: a slow link must still drain large mail.
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	idle := time.AfterFunc(downloadIdle, cancel)
+	defer idle.Stop()
+	client := c.retrying()
+	client.Timeout = 0
+	response, err := c.send(ctx, client, "GET", messagePath(message, "raw"), nil, c.cfg.Token)
 	if err != nil {
 		var copyFailure *SourceCopyFailure
 		if errors.As(err, &copyFailure) && copyFailure.OccurredAt != nil &&
@@ -446,7 +457,7 @@ func (c *SourceClient) Download(ctx context.Context, message SourceMessage, dest
 		return "", ErrIntegrity
 	}
 	h := sha256.New()
-	size, err := io.Copy(io.MultiWriter(destination, h), io.LimitReader(response.Body, message.Bytes+1))
+	size, err := io.Copy(io.MultiWriter(destination, h), &progressReader{r: io.LimitReader(response.Body, message.Bytes+1), idle: idle})
 	if err != nil {
 		return "", ErrUnavailable
 	}
@@ -499,6 +510,22 @@ func (c *SourceClient) Acknowledge(ctx context.Context, message SourceMessage, r
 
 // retrying returns a client that shares this source's transport and limits
 // but resends failed GETs (see cloudflare.RetryGET). Writes are sent once.
+// downloadIdle aborts a message download that receives no data for this long.
+var downloadIdle = 30 * time.Second
+
+type progressReader struct {
+	r    io.Reader
+	idle *time.Timer
+}
+
+func (p *progressReader) Read(b []byte) (int, error) {
+	n, err := p.r.Read(b)
+	if n > 0 {
+		p.idle.Reset(downloadIdle)
+	}
+	return n, err
+}
+
 func (c *SourceClient) retrying() *http.Client {
 	return &http.Client{Transport: cloudflare.RetryGET(c.http.Transport), Timeout: c.http.Timeout, CheckRedirect: c.http.CheckRedirect}
 }

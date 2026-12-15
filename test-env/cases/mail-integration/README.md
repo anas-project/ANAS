@@ -583,7 +583,7 @@ python3 test-env/scripts/server-mail-dms-runtime-e2e.py
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-052`、`MAILMOD-R-058`
 - 需求复核摘要：`sha256:ffe2c2cab0c79e18001e6570f5bc075ae5f32c97575211cbbe249b9771c085be`
-- 实现复核摘要：`sha256:5169a439dd29d3079e9ee06700fb57e8c7efd6de8cf57862a493626e27c8c1aa`
+- 实现复核摘要：`sha256:09316d760b6276b926e117c90593700c78a78706a4355ef3faf82209a862115b`
 - Fixture：finance 专用无网 PostgreSQL、受控本机 TLS 来源和受控 Native 接口；不冒充真实 Worker/R2 或原生 DMS 完整组合
 - 目标能力：`ssh`、`private-docker`、`postgres`、`https`
 - Oracle 来源：`database`、`api`、`network`、`filesystem`
