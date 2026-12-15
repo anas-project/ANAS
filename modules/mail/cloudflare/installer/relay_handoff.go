@@ -18,13 +18,16 @@ type RelayRequest struct {
 	DeliveredDays      int
 	NotificationOrigin string
 	IPv4Only           bool
-	CloudflareForward  *ingress.CloudflareForwardSpec
-	Reader             string `json:"-"`
-	Control            string `json:"-"`
-	Notification       string `json:"-"`
-	Proxy              string `json:"-"`
-	Routing            string `json:"-"`
-	Destination        string `json:"-"`
+	// SMTPHost is the relay's public MX host; public verification checks that
+	// the domain's MX names it.
+	SMTPHost          string
+	CloudflareForward *ingress.CloudflareForwardSpec
+	Reader            string `json:"-"`
+	Control           string `json:"-"`
+	Notification      string `json:"-"`
+	Proxy             string `json:"-"`
+	Routing           string `json:"-"`
+	Destination       string `json:"-"`
 }
 
 func (r RelayRequest) String() string   { return "[private relay installation request]" }
@@ -45,6 +48,11 @@ func relayCandidate(req RelayRequest) (PreparedSource, error) {
 	if req.CloudflareForward != nil {
 		binding := *req.CloudflareForward
 		spec.CloudflareForward = &binding
+	}
+	// Direct VPS only: a Cloudflare-forwarded relay's public observation also
+	// needs an observation token, which this installer does not take yet.
+	if req.SMTPHost != "" && req.CloudflareForward == nil {
+		spec.PublicIngress = &ingress.PublicIngressSpec{SMTPHost: req.SMTPHost}
 	}
 	creds := ingress.SourceCredentials{Reader: req.Reader, Control: req.Control, Notification: req.Notification, Proxy: req.Proxy, Routing: req.Routing, Destination: req.Destination}
 	if ingress.ValidateSources([]ingress.RuntimeSource{{SourceSpec: spec, Credentials: creds}}, req.AllowedDomains) != nil {

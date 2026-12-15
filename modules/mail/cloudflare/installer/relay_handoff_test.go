@@ -223,3 +223,18 @@ func TestRelayHandoffRejectsReplayedNotificationProof(t *testing.T) {
 		t.Fatalf("replayed proof accepted: %v", err)
 	}
 }
+
+func TestRelayCandidateCarriesPublicSMTPHost(t *testing.T) {
+	req := RelayRequest{SourceID: "0f8fad5b-d9cb-469f-a165-70867728950e", Generation: "7c9e6679-7425-40de-944b-e07fc1f90ae7", Origin: "https://relay.example.com", Domains: []string{"example.com"}, AllowedDomains: []string{"example.com"}, CapacityBytes: 8 << 20, DeliveredDays: 7, SMTPHost: "mx.example.com", Reader: strings.Repeat("a", 64), Control: strings.Repeat("b", 64)}
+	direct, err := relayCandidate(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := direct.Specification().PublicIngress; p == nil || p.SMTPHost != "mx.example.com" {
+		t.Fatalf("direct relay public ingress %+v", p)
+	}
+	req.SMTPHost = "mx.example.test"
+	if _, err := relayCandidate(req); err == nil {
+		t.Fatal("non-public SMTP host accepted")
+	}
+}

@@ -118,7 +118,7 @@ func provisionFixture(t *testing.T) RelayProvisionInput {
 		t.Fatal(err)
 	}
 	now := time.Now()
-	cert := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "relay.example.test"}, NotBefore: now.Add(-time.Minute), NotAfter: now.Add(time.Hour), DNSNames: []string{"relay.example.test"}, IPAddresses: []net.IP{net.ParseIP("127.0.0.1")}, KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}
+	cert := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "relay.example.test"}, NotBefore: now.Add(-time.Minute), NotAfter: now.Add(time.Hour), DNSNames: []string{"relay.example.test", "mx.example.com"}, IPAddresses: []net.IP{net.ParseIP("127.0.0.1")}, KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}
 	der, err := x509.CreateCertificate(rand.Reader, cert, cert, &key.PublicKey, key)
 	if err != nil {
 		t.Fatal(err)
@@ -127,7 +127,7 @@ func provisionFixture(t *testing.T) RelayProvisionInput {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return RelayProvisionInput{OperationID: "cfg-0123456789abcdef0123456789abcdef", Origin: "https://relay.example.test:18448", AllowedDomains: []string{"example.test"}, SSH: provisionSSH(t), Template: cloudrelay.RuntimeConfig{Schema: "anas.mail-vps-runtime/v1", Directory: "/var/lib/anas-mail-relay/data/source", Domains: []string{"example.test"}, CapacityBytes: 8 << 20, DeliveredDays: 7, Listen: "0.0.0.0:18448", CertificateHost: "relay.example.test", TLSCertificate: string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})), TLSPrivateKey: string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: private})), SMTPListen: "0.0.0.0:25", SMTPHostname: "relay.example.test", NotificationOrigin: "https://nas.example.test"}}
+	return RelayProvisionInput{OperationID: "cfg-0123456789abcdef0123456789abcdef", Origin: "https://relay.example.test:18448", AllowedDomains: []string{"example.test"}, SSH: provisionSSH(t), Template: cloudrelay.RuntimeConfig{Schema: "anas.mail-vps-runtime/v1", Directory: "/var/lib/anas-mail-relay/data/source", Domains: []string{"example.test"}, CapacityBytes: 8 << 20, DeliveredDays: 7, Listen: "0.0.0.0:18448", CertificateHost: "relay.example.test", TLSCertificate: string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})), TLSPrivateKey: string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: private})), SMTPListen: "0.0.0.0:25", SMTPHostname: "mx.example.com", NotificationOrigin: "https://nas.example.test"}}
 }
 func provisionDir(t *testing.T) string {
 	t.Helper()

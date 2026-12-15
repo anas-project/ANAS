@@ -3326,7 +3326,7 @@ go test -race -run '^TestInitializeRuntime' ./modules/mail/cloudrelay
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-046`、`MAILMOD-R-048`、`MAILMOD-R-056`、`MAILMOD-R-062`、`MAILMOD-R-072`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:09d9e48c4ded96266d7b2d6a88c54ce203ad5230f3d55a54bd05292343b91ab2`
-- 实现复核摘要：`sha256:c2c0ed9fff53d8a3f0a09a7b671369bb7e73dcd2309e5b325b90fe54d1628658`
+- 实现复核摘要：`sha256:d982dffa0afcb00db4580fb68c5af93052334d394bc2869b04f06f6e61a9f9ea`
 - Fixture：隔离 VPS 来源、TLS、合成凭据和真实隔离工作区配置事务
 - 目标能力：`filesystem`、`https`
 - Oracle 来源：`filesystem`、`api`
@@ -3904,7 +3904,7 @@ go test -race -run '^TestRelaySSHBootstrap' ./modules/mail/cloudflare/installer
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-072`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:6b5aa12519479d68b368a59cc71934d417185eb093f3e5ceb24216321d8cdc5a`
-- 实现复核摘要：`sha256:08a35d38c91e58ba48163aed32ec3582fc99b3461d5c58d3434959ce7ef4e609`
+- 实现复核摘要：`sha256:34cba5b04df20d907e31291990a0476cff289499818c55b0a318635f9c3bc615`
 - Fixture：隔离操作目录、合成 SSH 密钥和 TLS 配置
 - 目标能力：`filesystem`
 - Oracle 来源：`filesystem`、`api`
@@ -3954,7 +3954,7 @@ go test -race -run '^TestRelayProvisionGenerates|^TestRelayProvisionRefuses' ./m
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-072`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:6b5aa12519479d68b368a59cc71934d417185eb093f3e5ceb24216321d8cdc5a`
-- 实现复核摘要：`sha256:554dad9ee865b9a8c85a48541c018c13d9ca35af825e0a66976773953acd5562`
+- 实现复核摘要：`sha256:c9944358e87df2a87c0e4f274705bed9e7b08993bedfc00d147a0ff69a54aace`
 - Fixture：合成来源、受控 SSH 服务、撤权及审计替身
 - 目标能力：`filesystem`、`network`
 - Oracle 来源：`filesystem`、`api`
@@ -4005,7 +4005,7 @@ go test -race -run '^TestRelayProvisionRemote' ./modules/mail/cloudflare/install
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-072`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:6b5aa12519479d68b368a59cc71934d417185eb093f3e5ceb24216321d8cdc5a`
-- 实现复核摘要：`sha256:88ac42eb05b02c778e3601995eb9a9446d555b3f0883aec8aac9b1095c84d062`
+- 实现复核摘要：`sha256:8b20e12875088856c8087fb6ab5fea568c0ba1dfa0d135de65d5bfb29a8e60fc`
 - Fixture：合成 SSH 结果、受控 TLS 来源及真实隔离工作区事务
 - 目标能力：`filesystem`、`network`
 - Oracle 来源：`filesystem`、`api`

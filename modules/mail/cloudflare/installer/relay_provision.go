@@ -182,7 +182,7 @@ func (r provisionRecord) output(input RelayProvisionInput) (PreparedRelayProvisi
 	if cloudrelay.ValidateRuntimeConfig(cfg) != nil {
 		return PreparedRelayProvision{}, ErrConflict
 	}
-	source := RelayRequest{SourceID: cfg.SourceID, Generation: cfg.Generation, Origin: r.Origin, Domains: append([]string(nil), cfg.Domains...), AllowedDomains: append([]string(nil), r.AllowedDomains...), CapacityBytes: cfg.CapacityBytes, DeliveredDays: cfg.DeliveredDays, NotificationOrigin: cfg.NotificationOrigin, IPv4Only: r.IPv4Only, CloudflareForward: r.CloudflareForward, Reader: cfg.Reader, Control: cfg.Control, Notification: cfg.NotificationSecret, Routing: input.Routing, Destination: input.Destination}
+	source := RelayRequest{SourceID: cfg.SourceID, Generation: cfg.Generation, Origin: r.Origin, Domains: append([]string(nil), cfg.Domains...), AllowedDomains: append([]string(nil), r.AllowedDomains...), CapacityBytes: cfg.CapacityBytes, DeliveredDays: cfg.DeliveredDays, NotificationOrigin: cfg.NotificationOrigin, IPv4Only: r.IPv4Only, SMTPHost: cfg.SMTPHostname, CloudflareForward: r.CloudflareForward, Reader: cfg.Reader, Control: cfg.Control, Notification: cfg.NotificationSecret, Routing: input.Routing, Destination: input.Destination}
 	if _, err := relayCandidate(source); err != nil {
 		return PreparedRelayProvision{}, ErrConflict
 	}
