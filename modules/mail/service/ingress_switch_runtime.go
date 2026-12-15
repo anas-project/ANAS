@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"reflect"
 	"sort"
 	"sync"
@@ -413,6 +414,9 @@ func (s *ingressSwitchService) execute(claim store.IngressSwitchClaim, check fun
 	}
 	result, err := s.driver.ExecuteIngressSwitchStep(ctx, claim, authorize)
 	if err != nil {
+		// Provider and observation errors carry fixed classes only: no
+		// address, token or provider text.
+		log.Printf("mail: source switch step %s not confirmed: %v", claim.Action, err)
 		return
 	}
 	if check(ctx) != nil {
