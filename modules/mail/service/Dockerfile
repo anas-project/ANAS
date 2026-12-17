@@ -31,6 +31,7 @@ COPY --from=shared internal/runtimequota ./internal/runtimequota
 COPY --from=shared internal/securefs ./internal/securefs
 COPY --from=shared internal/serviceauth ./internal/serviceauth
 COPY cloudflare ./modules/mail/cloudflare
+COPY cloudrelay ./modules/mail/cloudrelay
 COPY sourceproof ./modules/mail/sourceproof
 ARG TARGETOS
 ARG TARGETARCH

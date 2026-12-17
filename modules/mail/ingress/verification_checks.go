@@ -113,7 +113,7 @@ func ReadVerificationSource(ctx context.Context, spec SourceSpec, c *SourceClien
 	}
 	if actual.CapacityBytes != spec.CapacityBytes || actual.DeliveredDays != spec.DeliveredDays || actual.Notifications != expectedNotifications || actual.ForwardDomain != expectedForward {
 		status.State, status.Reason = "failed", "source-config-mismatch"
-	} else if actual.UsedBytes == actual.CapacityBytes || actual.PendingReservations == 64 || actual.PressureScan || actual.Alert != nil {
+	} else if actual.StoragePressure() {
 		status.State, status.Reason = "failed", "source-storage-pressure"
 	} else {
 		status.State, status.Reason = "passed", "source-status-observed"

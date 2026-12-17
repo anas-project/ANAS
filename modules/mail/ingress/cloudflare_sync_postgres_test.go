@@ -68,6 +68,54 @@ func cfFixtureDatabase(t *testing.T) (store.Store, context.Context) {
 	return data, ctx
 }
 
+// Mirror the legacy source state backfilled by migrations 38 and 39, as in
+// store's seedUpgradedIngressSource. These tests exercise ordinary coordination
+// of an existing source. They do not grant activation or claim a public proof.
+func cfFixtureSource(t *testing.T, data store.Store, ctx context.Context, source, generation, owner, provider string) {
+	t.Helper()
+	t.Cleanup(func() {
+		clean, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		for _, table := range []string{
+			"cloudflare_rule_operation", "cloudflare_rule", "forward_rule", "forward_destination", "forward_source",
+			"ingress_binding", "ingress_route_operation", "ingress_poll", "ingress_cutover_source",
+			"ingress_source_staged_budget", "ingress_source_activation", "ingress_route_state",
+		} {
+			if _, err := data.DB.ExecContext(clean, `DELETE FROM mail.`+table+` WHERE source_id=$1`, source); err != nil {
+				t.Error("source cleanup", table, err)
+			}
+		}
+		for _, q := range []string{
+			`DELETE FROM mail.mailbox_projection WHERE mailbox_id IN(SELECT id FROM mail.mailbox WHERE owner_anchor=$1)`,
+			`DELETE FROM mail.address WHERE mailbox_id IN(SELECT id FROM mail.mailbox WHERE owner_anchor=$1)`,
+			`DELETE FROM mail.mailbox WHERE owner_anchor=$1`,
+			`DELETE FROM mail.person WHERE anchor=$1`,
+		} {
+			if _, err := data.DB.ExecContext(clean, q, owner); err != nil {
+				t.Error("mailbox cleanup", err)
+			}
+		}
+	})
+	empty, err := RouteFingerprint(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = data.DB.ExecContext(ctx, `INSERT INTO mail.ingress_route_state(source_id,generation,fingerprint,reserved_capacity_bytes,source_identity_fingerprint) VALUES($1,$2,$3,$4,$5)`, source, generation, empty, int64(2<<30), strings.Repeat("a", 64)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = data.DB.ExecContext(ctx, `INSERT INTO mail.ingress_source_activation(source_id,generation,policy,reason) VALUES($1,$2,'legacy-unverified','legacy-provenance-unverified')`, source, generation); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = data.DB.ExecContext(ctx, `INSERT INTO mail.ingress_source_staged_budget(source_id) VALUES($1)`, source); err != nil {
+		t.Fatal(err)
+	}
+	if err = data.ConfigureIngressCutoverSources(ctx, []store.IngressSwitchSource{{
+		ID: source, Generation: generation, Mode: "active", Provider: provider, Structure: strings.Repeat("b", 64), Domains: []string{"example.test"},
+	}}); err != nil {
+		t.Fatal("deployed source binding", err)
+	}
+}
+
 // Actual PostgreSQL + production coordinator + actual TLS, with a controlled
 // Cloudflare API. Native DMS/AD and actual provider interoperability are separate.
 func TestPostgreSQLCloudflareRuleSyncRecoversLostRepliesAndRejectsDrift(t *testing.T) {
@@ -75,20 +123,7 @@ func TestPostgreSQLCloudflareRuleSyncRecoversLostRepliesAndRejectsDrift(t *testi
 	source, generation, owner, box, version := cfFixtureUUID(t), cfFixtureUUID(t), cfFixtureUUID(t), cfFixtureUUID(t), cfFixtureUUID(t)
 	address := "cf" + strings.ReplaceAll(box, "-", "") + "@example.test"
 	r := identity.MailboxResource{ID: box, OwnerAnchor: owner, Kind: "primary", DefaultAddress: address, State: "active", Version: version, OperationID: version, OperationState: "complete", Addresses: []identity.AddressResource{{Address: address, Kind: "primary", State: "active", Version: version, OperationID: version, OperationState: "complete"}}}
-	t.Cleanup(func() {
-		clean, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		for _, q := range []string{`DELETE FROM mail.cloudflare_rule_operation WHERE source_id=$1`, `DELETE FROM mail.cloudflare_rule WHERE source_id=$1`, `DELETE FROM mail.ingress_binding WHERE source_id=$1`, `DELETE FROM mail.ingress_route_operation WHERE source_id=$1`, `DELETE FROM mail.ingress_route_state WHERE source_id=$1`} {
-			if _, e := data.DB.ExecContext(clean, q, source); e != nil {
-				t.Error(e)
-			}
-		}
-		for _, q := range []string{`DELETE FROM mail.mailbox_projection WHERE mailbox_id IN(SELECT id FROM mail.mailbox WHERE owner_anchor=$1)`, `DELETE FROM mail.address WHERE mailbox_id IN(SELECT id FROM mail.mailbox WHERE owner_anchor=$1)`, `DELETE FROM mail.mailbox WHERE owner_anchor=$1`, `DELETE FROM mail.person WHERE anchor=$1`} {
-			if _, e := data.DB.ExecContext(clean, q, owner); e != nil {
-				t.Error(e)
-			}
-		}
-	})
+	cfFixtureSource(t, data, ctx, source, generation, owner, "worker-r2")
 	p, e := data.StageMailbox(ctx, r, "")
 	if e != nil {
 		t.Fatal(e)
@@ -108,6 +143,7 @@ func TestPostgreSQLCloudflareRuleSyncRecoversLostRepliesAndRejectsDrift(t *testi
 	var mu sync.Mutex
 	rows := map[string]CloudflareRule{}
 	posts, deletes := 0, 0
+	rateLimited, readAfterLimit := false, false
 	loseCreate, loseDelete := true, true
 	zone, worker, key := strings.Repeat("1", 32), "anas-mail-isolated-rule", strings.Repeat("k", 40)
 	base := "/client/v4/zones/" + zone + "/email/routing/rules"
@@ -124,6 +160,9 @@ func TestPostgreSQLCloudflareRuleSyncRecoversLostRepliesAndRejectsDrift(t *testi
 			json.NewEncoder(w).Encode(map[string]any{"success": true, "result": value})
 		}
 		if req.Method == "GET" && req.URL.Path == base {
+			if rateLimited {
+				readAfterLimit = true
+			}
 			list := []CloudflareRule{}
 			for _, r := range rows {
 				list = append(list, r)
@@ -132,7 +171,6 @@ func TestPostgreSQLCloudflareRuleSyncRecoversLostRepliesAndRejectsDrift(t *testi
 			return
 		}
 		if req.Method == "POST" && req.URL.Path == base {
-			posts++
 			var value CloudflareRule
 			if json.NewDecoder(req.Body).Decode(&value) != nil || len(value.Matchers) != 1 {
 				w.WriteHeader(400)
@@ -144,6 +182,15 @@ func TestPostgreSQLCloudflareRuleSyncRecoversLostRepliesAndRejectsDrift(t *testi
 				w.WriteHeader(500)
 				return
 			}
+			if !rateLimited {
+				rateLimited = true
+				w.WriteHeader(http.StatusTooManyRequests)
+				return
+			}
+			if !readAfterLimit {
+				t.Error("retried rate-limited create before listing rules")
+			}
+			posts++
 			for _, r := range rows {
 				if r.Matchers[0].Value == value.Matchers[0].Value {
 					w.WriteHeader(409)
@@ -209,6 +256,18 @@ func TestPostgreSQLCloudflareRuleSyncRecoversLostRepliesAndRejectsDrift(t *testi
 		t.Fatal(e)
 	}
 	syncer := func() *CloudflareRuleSync { return &CloudflareRuleSync{Ledger: data, Client: provider} }
+	if e = syncer().Synchronize(ctx, routes); !errors.Is(e, ErrRateLimited) {
+		t.Fatal("missing rate-limit result", e)
+	}
+	// Advance just this operation's retry time after checking its durable state.
+	var issued string
+	e = data.DB.QueryRowContext(ctx, `UPDATE mail.cloudflare_rule_operation SET next_attempt=clock_timestamp()
+ WHERE source_id=$1 AND address=$2 AND action='create' AND state='issued' AND issued_at IS NOT NULL
+ AND last_error='cloudflare-rate-limited' AND attempts=1 AND next_attempt>issued_at
+ AND lease_token IS NULL AND result_id IS NULL RETURNING id`, source, address).Scan(&issued)
+	if e != nil {
+		t.Fatal("rate-limited operation not awaiting retry", e)
+	}
 	initialSync := syncer()
 	if e = initialSync.Synchronize(ctx, routes); !errors.Is(e, ErrRuleUnknown) {
 		t.Fatal("lost create response reported success", e)
@@ -219,6 +278,13 @@ func TestPostgreSQLCloudflareRuleSyncRecoversLostRepliesAndRejectsDrift(t *testi
 	}
 	if e = syncer().Synchronize(ctx, routes); e != nil {
 		t.Fatal("new process could not reconcile issued creation", e)
+	}
+	var confirmed bool
+	e = data.DB.QueryRowContext(ctx, `SELECT o.state='confirmed' AND o.confirmed_at IS NOT NULL AND o.last_error=''
+ AND o.result_id=b.rule_id AND o.result_fingerprint=b.fingerprint
+ FROM mail.cloudflare_rule_operation o JOIN mail.cloudflare_rule b USING(source_id,address) WHERE o.id=$1`, issued).Scan(&confirmed)
+	if e != nil || !confirmed {
+		t.Fatal("original operation did not converge on the observed rule", e)
 	}
 	healthy := syncer()
 	if e = healthy.Synchronize(ctx, routes); e != nil {
@@ -279,6 +345,9 @@ func TestPostgreSQLCloudflareRuleSyncRecoversLostRepliesAndRejectsDrift(t *testi
 	mu.Unlock()
 	if e = syncer().Synchronize(ctx, routes); e != nil {
 		t.Fatal("matching independent readback did not recover", e)
+	}
+	if e = data.ProjectionFailed(ctx, box, p.Revision, "directory-resource-missing"); e != nil {
+		t.Fatal(e)
 	}
 	remove, e := data.StageSourceRoutes(ctx, source, generation, nil, nil)
 	if e != nil {

@@ -379,16 +379,98 @@ func TestSetupReadinessRejectsExpiredOrChangedProofAtUse(t *testing.T) {
 	}
 }
 
+func TestSetupReadinessRequiresConfiguredDirectVPSHostForMXConflict(t *testing.T) {
+	for _, tc := range []struct {
+		name, host, state, reason string
+	}{
+		{"matching", "mx.example.test", "pending", "dns-observed-not-route-verified"},
+		{"no-smtp-binding", "", "pending", "dns-observed-not-route-verified"},
+		{"forward-domain", "mx.delivery.example.test", "pending", "dns-observed-not-route-verified"},
+		{"different", "different.example.test", "failed", "dns-mx-conflict"},
+		{"mixed", "mx.example.test", "failed", "dns-mx-conflict"},
+		{"unavailable", "different.example.test", "unknown", "dns-unavailable"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h, data, _, source := verificationFixture(t)
+			data.state.Draft.Inbound = "vps-direct"
+			report := &source.reports[0]
+			report.Provider, report.binding.Provider = "cloud-relay", "cloud-relay"
+			if tc.host != "" {
+				report.binding.PublicIngress = &ingress.PublicIngressSpec{SMTPHost: tc.host}
+			}
+			switch tc.name {
+			case "forward-domain":
+				data.state.Draft.Inbound = "cloud-relay"
+				report.binding.CloudflareForward = &ingress.CloudflareForwardSpec{Domain: "delivery.example.test"}
+			case "mixed":
+				h.lookupMX = func(context.Context, string) ([]*net.MX, error) {
+					return []*net.MX{{Host: "mx.example.test.", Pref: 10}, {Host: "other.example.test.", Pref: 20}}, nil
+				}
+			case "unavailable":
+				h.lookupMX = func(context.Context, string) ([]*net.MX, error) { return nil, &net.DNSError{IsTimeout: true} }
+			}
+			w := verificationRequest(h, `{"revision":3}`, nil)
+			var result setupVerification
+			if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &result) != nil {
+				t.Fatal("verification response", w.Code)
+			}
+			if got := verificationCheck(t, result, "dns"); got.State != tc.state || got.Reason != tc.reason || got.Action != "check-receiving-dns" || result.InboundEnabled {
+				t.Fatal("incorrect DNS verdict before a public proof", got)
+			}
+		})
+	}
+}
+
+func TestSetupReadinessAcceptsSameMXSetAndRetainedIPv6Peer(t *testing.T) {
+	h, data, _, _ := readinessProofFixture(t)
+	public := &data.evidence.Public
+	public.DNS.MX = append([]sourceproof.MXRecord{{Host: "other.example.net", Preference: 20, TTL: 60}}, public.DNS.MX...)
+	public.ProviderMX = public.DNS.MX
+	public.Peer.Address = netip.MustParseAddr("2606:4700:4700::1111")
+	public.DNS.Addresses[0].Address = public.Peer.Address
+	h.lookupMX = func(context.Context, string) ([]*net.MX, error) {
+		return []*net.MX{{Host: "mx.example.net.", Pref: 10}, {Host: "other.example.net.", Pref: 20}}, nil
+	}
+	h.lookupIP = func(_ context.Context, family, _ string) ([]net.IP, error) {
+		if family == "ip6" {
+			return []net.IP{net.ParseIP("2606:4700:4700::1001"), net.ParseIP("2606:4700:4700::1111")}, nil
+		}
+		return nil, &net.DNSError{IsNotFound: true}
+	}
+	w := verificationRequest(h, `{"revision":3}`, nil)
+	var result setupVerification
+	if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &result) != nil {
+		t.Fatal("verification response", w.Code)
+	}
+	if got := verificationCheck(t, result, "dns"); got.State != "passed" || got.Reason != "current-dns-matches-original-public-proof" || !result.InboundEnabled {
+		t.Fatal("unchanged MX set and retained peer should remain verified", got)
+	}
+}
+
 func TestSetupReadinessDoesNotMaskFreshDNSFailureOrChangedPeer(t *testing.T) {
-	for _, mode := range []string{"mx-failed", "mx-changed", "preference-changed", "peer-removed", "address-unknown"} {
-		t.Run(mode, func(t *testing.T) {
+	for _, tc := range []struct {
+		name, state, reason string
+	}{
+		{"mx-failed", "failed", "dns-no-receiving-route"},
+		{"mx-changed", "failed", "dns-mx-conflict"},
+		{"extra-mx", "failed", "dns-mx-conflict"},
+		{"preference-changed", "failed", "dns-mx-conflict"},
+		{"peer-removed", "failed", "dns-target-conflict"},
+		{"address-unknown", "unknown", "dns-unavailable"},
+		{"address-not-found", "unknown", "dns-unavailable"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
 			h, _, _, _ := readinessProofFixture(t)
-			switch mode {
+			switch tc.name {
 			case "mx-failed":
 				h.lookupMX = func(context.Context, string) ([]*net.MX, error) { return nil, &net.DNSError{IsNotFound: true} }
 			case "mx-changed":
 				h.lookupMX = func(context.Context, string) ([]*net.MX, error) {
 					return []*net.MX{{Host: "other.example.net.", Pref: 10}}, nil
+				}
+			case "extra-mx":
+				h.lookupMX = func(context.Context, string) ([]*net.MX, error) {
+					return []*net.MX{{Host: "mx.example.net.", Pref: 10}, {Host: "other.example.net.", Pref: 20}}, nil
 				}
 			case "preference-changed":
 				h.lookupMX = func(context.Context, string) ([]*net.MX, error) {
@@ -398,14 +480,18 @@ func TestSetupReadinessDoesNotMaskFreshDNSFailureOrChangedPeer(t *testing.T) {
 				h.lookupIP = func(context.Context, string, string) ([]net.IP, error) { return []net.IP{net.ParseIP("8.8.8.8")}, nil }
 			case "address-unknown":
 				h.lookupIP = func(context.Context, string, string) ([]net.IP, error) { return nil, &net.DNSError{IsTimeout: true} }
+			case "address-not-found":
+				h.lookupIP = func(context.Context, string, string) ([]net.IP, error) { return nil, &net.DNSError{IsNotFound: true} }
 			}
 			w := verificationRequest(h, `{"revision":3}`, nil)
 			var result setupVerification
 			if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &result) != nil {
 				t.Fatal("verification response", w.Code)
 			}
-			if verificationCheck(t, result, "dns").State == "passed" || result.CanEnable || result.Enabled {
-				t.Fatal("older positive proof masked new DNS observation")
+			got := verificationCheck(t, result, "dns")
+			if got.State != tc.state || got.Reason != tc.reason || got.Action != "check-receiving-dns" || got.ObservedAt != nil ||
+				result.InboundEnabled || result.CanEnable || result.Enabled {
+				t.Fatal("older positive proof masked new DNS observation", got)
 			}
 		})
 	}

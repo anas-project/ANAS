@@ -81,6 +81,7 @@ func TestCLIApplyFailedCandidateRequiresExactMaintenanceIntentAndRecoveryPoint(t
 }
 
 func TestCLIApplyRetriesFailedFrozenMaintenanceCandidateAfterHookFailure(t *testing.T) {
+	prepareApplyStorage(t)
 	fakeBtrfs(t)
 	fakeRecoveryImageCommands(t, "sha256:"+strings.Repeat("b", 64))
 	workspace, before := newSnapshotWorkspace(t)

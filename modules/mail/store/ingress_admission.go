@@ -39,6 +39,9 @@ func prepareIngressAdmission(ctx context.Context, tx *sql.Tx, o IngressObservati
 	}
 	out.g = g
 	if e = lockIngressTargets(ctx, tx, []string{o.MailboxID}); e != nil {
+		if errors.Is(e, ErrIngressChanged) {
+			return out, ErrIngressTarget
+		}
 		return out, e
 	}
 	return out, nil

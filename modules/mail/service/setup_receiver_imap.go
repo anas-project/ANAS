@@ -126,6 +126,43 @@ func (c *receiverIMAP) command(command string) ([]string, error) {
 	return c.completion(tag)
 }
 
+// Require exactly one UID across all search hints, including rewritten IDs.
+func (c *receiverIMAP) uniqueUID(criteria []string) (uint32, error) {
+	var uid uint32
+	for _, key := range criteria {
+		rows, err := c.command("UID SEARCH " + key)
+		if err != nil {
+			return 0, err
+		}
+		seen := false
+		for _, line := range rows {
+			if line != "* SEARCH" && !strings.HasPrefix(line, "* SEARCH ") {
+				continue
+			}
+			fields := strings.Fields(line)
+			if seen || len(fields) > 3 {
+				return 0, errSetupReceiver
+			}
+			seen = true
+			if len(fields) == 2 {
+				continue
+			}
+			n, err := strconv.ParseUint(fields[2], 10, 32)
+			if err != nil || n == 0 || uid != 0 && uid != uint32(n) {
+				return 0, errSetupReceiver
+			}
+			uid = uint32(n)
+		}
+		if !seen {
+			return 0, errSetupReceiver
+		}
+	}
+	if uid == 0 {
+		return 0, errSetupReceiver
+	}
+	return uid, nil
+}
+
 var receiverValidity = regexp.MustCompile(`^\* STATUS ("(?:[^"\\]|\\.)*"|[^ ()]+) \(UIDVALIDITY ([1-9][0-9]*)\)$`)
 
 func (c *receiverIMAP) validity(mailbox string) (uint32, error) {
@@ -231,6 +268,13 @@ func captureSetupReceiverIMAP(ctx context.Context, conn net.Conn, until time.Tim
 	if err != nil {
 		return zero, errSetupReceiver
 	}
+	// 126 rejects read-only EXAMINE without a client ID after login.
+	netease126 := strings.EqualFold(credentials.Host, "imap.126.com")
+	if netease126 {
+		if _, err = c.command(`ID ("name" "ANAS Mail" "version" "1.0")`); err != nil {
+			return zero, err
+		}
+	}
 	if _, err = c.command("EXAMINE " + receiverQuote(credentials.Mailbox)); err != nil {
 		return zero, err
 	}
@@ -239,29 +283,16 @@ func captureSetupReceiverIMAP(ctx context.Context, conn net.Conn, until time.Tim
 		return zero, err
 	}
 	messageID := "<anas-verification." + claim.Material.Nonce + "@" + strings.Split(claim.Material.Sender, "@")[1] + ">"
-	rows, err := c.command("UID SEARCH HEADER Message-ID " + receiverQuote(messageID))
+	header := "HEADER Message-ID " + receiverQuote(messageID)
+	body := "BODY " + receiverQuote(claim.Material.Nonce)
+	criteria := []string{"OR " + header + " " + body}
+	if netease126 {
+		// 126 returns an empty OR even when BODY alone finds the message.
+		criteria = []string{header, body}
+	}
+	uid, err := c.uniqueUID(criteria)
 	if err != nil {
 		return zero, err
-	}
-	var uid uint32
-	matches := 0
-	for _, line := range rows {
-		if !strings.HasPrefix(line, "* SEARCH") {
-			continue
-		}
-		matches++
-		fields := strings.Fields(line)
-		if len(fields) != 3 || fields[1] != "SEARCH" {
-			return zero, errSetupReceiver
-		}
-		n, err := strconv.ParseUint(fields[2], 10, 32)
-		if err != nil || n == 0 {
-			return zero, errSetupReceiver
-		}
-		uid = uint32(n)
-	}
-	if matches != 1 || uid == 0 {
-		return zero, errSetupReceiver
 	}
 	raw, err := c.fetch(uid)
 	if err != nil || !store.SetupReceiverMessageMatches(claim.Material, raw) {

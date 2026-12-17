@@ -31,6 +31,7 @@ import (
 var (
 	ErrConfiguration  = errors.New("mail source configuration invalid")
 	ErrUnavailable    = errors.New("mail source unavailable")
+	ErrUnreachable    = fmt.Errorf("mail source connection failed: %w", ErrUnavailable)
 	ErrAuthentication = errors.New("mail source credentials rejected")
 	ErrIdentity       = errors.New("mail source identity or protocol changed")
 	ErrIntegrity      = errors.New("mail source content changed")
@@ -176,26 +177,45 @@ func NewSourceClient(cfg SourceConfig) (*SourceClient, error) {
 	return &SourceClient{cfg: cfg, http: &http.Client{Transport: transport, Timeout: 30 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
 func (c *SourceClient) Close() { c.http.CloseIdleConnections() }
+
+var errSourceTarget = fmt.Errorf("source delivery target unconfirmed: %w", ErrIdentity)
+
 func (c *SourceClient) validMessage(message SourceMessage) bool {
+	return c.messageError(message) == nil
+}
+
+func (c *SourceClient) messageError(message SourceMessage) error {
+	m := message.Metadata
+	if !c.validRecord(message) {
+		return ErrIdentity
+	}
+	if m.MailboxID == "" || m.OwnerAnchor == "" || m.AcceptedAddress == "" || m.ClaimVersion == "" || !c.validMessageOrigin(message) {
+		return errSourceTarget
+	}
+	return nil
+}
+
+// Reject malformed records before distinguishing an unproven target from
+// a bad response. The optional legacy origin may be absent.
+func (c *SourceClient) validRecord(message SourceMessage) bool {
 	m := message.Metadata
 	if m.SourceID != c.cfg.ID || message.Sequence < 1 || message.Sequence > 9007199254740991 || message.Bytes < 1 || message.Bytes > dms.IntakeMaxBytes || !etagPattern.MatchString(message.ETag) || message.ReceivedAt.IsZero() || message.ReceivedAt.After(time.Now().Add(5*time.Minute)) {
 		return false
 	}
-	if m.SHA256 != "" && !secretPattern.MatchString(m.SHA256) {
+	if m.ValidateSourceFields() != nil {
 		return false
 	}
-	// SHA is computed during the bounded download if not yet supplied by the
-	// source; all remaining native metadata is validated before any I/O.
-	m.SHA256 = strings.Repeat("0", 64)
-	if m.Validate() != nil {
-		return false
+	if m.AcceptedAddress != "" {
+		domain := strings.Split(m.AcceptedAddress, "@")[1]
+		allowed := false
+		for _, candidate := range c.cfg.Domains {
+			allowed = allowed || candidate == domain
+		}
+		if !allowed {
+			return false
+		}
 	}
-	domain := strings.Split(m.AcceptedAddress, "@")[1]
-	allowed := false
-	for _, candidate := range c.cfg.Domains {
-		allowed = allowed || candidate == domain
-	}
-	if !allowed || !c.validMessageOrigin(message) {
+	if o := message.Origin; o != nil && (o.Validate() != nil || o.ObservedAt.After(message.ReceivedAt)) {
 		return false
 	}
 	if delivery := message.Delivery; delivery != nil {
@@ -251,8 +271,14 @@ func (c *SourceClient) Message(ctx context.Context, id, target string) (SourceMe
 	if err = sourceBoundedJSON(response.Body, &result, 4096); err != nil {
 		return SourceMessage{}, err
 	}
-	if result.Schema != sourceSchema || result.SourceID != c.cfg.ID || result.Generation != c.cfg.Generation || result.RouteRevision < 0 || result.RouteRevision > 9007199254740991 || !c.validMessage(result.Message) || !sourceOriginRevision(result.Message, result.RouteRevision) || result.Message.Metadata.MessageID != id || result.Message.Metadata.MailboxID != target {
+	if result.Schema != sourceSchema || result.SourceID != c.cfg.ID || result.Generation != c.cfg.Generation || result.RouteRevision < 0 || result.RouteRevision > 9007199254740991 || !sourceOriginRevision(result.Message, result.RouteRevision) || result.Message.Metadata.MessageID != id {
 		return SourceMessage{}, ErrIdentity
+	}
+	if e := c.messageError(result.Message); e != nil {
+		return SourceMessage{}, e
+	}
+	if result.Message.Metadata.MailboxID != target {
+		return SourceMessage{}, errSourceTarget
 	}
 	return result.Message, nil
 }
@@ -294,6 +320,12 @@ func (c *SourceClient) send(ctx context.Context, client *http.Client, method, pa
 	}
 	response, err := client.Do(r)
 	if err != nil {
+		// Only classify an actual dial failure. A rejected TLS certificate,
+		// a cancelled check or an HTTP error is not evidence of a failed dial.
+		var op *net.OpError
+		if ctx.Err() == nil && errors.As(err, &op) && op.Op == "dial" {
+			return nil, ErrUnreachable
+		}
 		return nil, ErrUnavailable
 	}
 	if response.StatusCode == http.StatusTooManyRequests {
@@ -389,6 +421,15 @@ func sourceBoundedJSON(body io.Reader, target any, limit int64) error {
 	}
 	return nil
 }
+
+// List still fails closed for ordinary readers. Only Poll may process the
+// independently verified peers, without advancing past the unproven item.
+type unconfirmedPage struct{ verified SourcePage }
+
+func (*unconfirmedPage) Error() string    { return errSourceTarget.Error() }
+func (*unconfirmedPage) GoString() string { return "[private source page]" }
+func (*unconfirmedPage) Unwrap() error    { return errSourceTarget }
+
 func (c *SourceClient) List(ctx context.Context, cursor string) (SourcePage, error) {
 	if len(cursor) > 2048 || strings.ContainsAny(cursor, "\x00\r\n") {
 		return SourcePage{}, ErrConfiguration
@@ -413,12 +454,31 @@ func (c *SourceClient) List(ctx context.Context, cursor string) (SourcePage, err
 		return SourcePage{}, ErrIdentity
 	}
 	seen := map[string]bool{}
+	missingMailbox := map[string]bool{}
+	verified := page.Messages[:0]
 	for _, m := range page.Messages {
 		key := m.Metadata.Key()
-		if !c.validMessage(m) || !sourceOriginRevision(m, page.RouteRevision) || seen[key] {
+		// Separate mailbox targets may share a message ID. A missing target
+		// makes another record with that ID ambiguous, even if it looks valid.
+		missing, repeated := missingMailbox[m.Metadata.MessageID]
+		if !sourceOriginRevision(m, page.RouteRevision) || seen[key] || repeated && (missing || m.Metadata.MailboxID == "") {
 			return SourcePage{}, ErrIdentity
 		}
 		seen[key] = true
+		missingMailbox[m.Metadata.MessageID] = m.Metadata.MailboxID == ""
+		switch c.messageError(m) {
+		case nil:
+			verified = append(verified, m)
+		case errSourceTarget:
+			continue
+		default:
+			return SourcePage{}, ErrIdentity
+		}
+	}
+	if len(verified) != len(page.Messages) {
+		clear(page.Messages[len(verified):])
+		page.Messages = verified
+		return SourcePage{}, &unconfirmedPage{verified: page}
 	}
 	return page, nil
 }

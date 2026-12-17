@@ -92,10 +92,16 @@ func TestCloudflareVPSFixtureGuardWithSourceClient(t *testing.T) {
 	}
 	page := ingress.SourcePage{Schema: "anas.mail-source/v1", SourceID: sourceID, Generation: generation, RouteRevision: 1, Messages: []ingress.SourceMessage{message("verification", 1), message("synthetic", 2)}}
 	var verificationRequests, syntheticRequests atomic.Int32
+	var missingTarget atomic.Bool
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/v1/messages":
-			_ = json.NewEncoder(w).Encode(page)
+			result := page
+			if missingTarget.Load() {
+				result.Messages = []ingress.SourceMessage{page.Messages[0], page.Messages[1]}
+				result.Messages[1].Metadata.MailboxID = ""
+			}
+			_ = json.NewEncoder(w).Encode(result)
 		case "/v1/messages/verification/raw":
 			verificationRequests.Add(1)
 			http.Error(w, "unexpected verification access", http.StatusInternalServerError)
@@ -133,6 +139,11 @@ func TestCloudflareVPSFixtureGuardWithSourceClient(t *testing.T) {
 	consumer := ingress.Consumer{Ledger: ledger, Source: guard, Native: guardUnusedNative{}, Directory: t.TempDir(), SourceID: sourceID, Generation: generation}
 	if err = consumer.Poll(context.Background()); err != nil || len(ledger.staged) != 1 || ledger.staged[0].MessageID != "synthetic" {
 		t.Fatal("consumer staged unexpected source messages", err)
+	}
+	missingTarget.Store(true)
+	ledger.staged = nil
+	if err = consumer.Poll(t.Context()); !errors.Is(err, ingress.ErrIdentity) || len(ledger.staged) != 0 {
+		t.Fatal("partial page bypassed the verification filter", err)
 	}
 	if verificationRequests.Load() != 0 {
 		t.Fatal("consumer accessed verification body")

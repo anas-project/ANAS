@@ -8,20 +8,29 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
 )
 
-func temporaryTestApp(t *testing.T) (*app, *temporaryDockerSnapshot) {
+// The Apply fixtures use a scripted Compose runtime. On non-Linux hosts
+// there is no Linux filesystem probe and the temp root may be a symlink.
+func prepareApplyStorage(t *testing.T) {
 	t.Helper()
-	workspace, err := filepath.EvalSymlinks(t.TempDir())
+	if runtime.GOOS == "linux" {
+		return
+	}
+	root, err := filepath.EvalSymlinks(os.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Mkdir(filepath.Join(workspace, ".anas"), 0700); err != nil {
-		t.Fatal(err)
-	}
+	t.Setenv("TMPDIR", root)
+	useTemporaryStorageFixture(t)
+}
+
+func useTemporaryStorageFixture(t *testing.T) *temporaryDockerSnapshot {
+	t.Helper()
 	oldFilesystem, oldDocker, oldMarker := temporaryFilesystemProbe, temporaryDockerObservation, temporaryDockerObservationIsReal
 	temporaryFilesystemProbe = func(path string) (TemporaryFilesystem, uint64, uint64, error) {
 		if _, err := os.Stat(path); err != nil {
@@ -35,6 +44,19 @@ func temporaryTestApp(t *testing.T) (*app, *temporaryDockerSnapshot) {
 	t.Cleanup(func() {
 		temporaryFilesystemProbe, temporaryDockerObservation, temporaryDockerObservationIsReal = oldFilesystem, oldDocker, oldMarker
 	})
+	return observation
+}
+
+func temporaryTestApp(t *testing.T) (*app, *temporaryDockerSnapshot) {
+	t.Helper()
+	workspace, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(workspace, ".anas"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	observation := useTemporaryStorageFixture(t)
 	declaration := TemporaryDirectory{Name: "documents", Service: "app", Target: "/temporary", Lifecycle: "container", UID: os.Getuid(), GID: os.Getgid(), Mode: "0700", MinFreeBytes: 1024, MinFreeInodes: 2}
 	module := Module{Name: "demo", RuntimeType: "compose", SourceDir: filepath.Join(workspace, ".anas", "deployments", "deployment-one", "modules", "demo"), TemporaryDirectories: []TemporaryDirectory{declaration}}
 	a := &app{workspace: workspace, base: stateDir(workspace), artifactRoot: filepath.Join(stateDir(workspace), "deployments", "deployment-one", "modules"), env: map[string]string{"CONTAINER_PREFIX": "anas_"}, reg: map[string]Module{"demo": module}, order: []string{"demo"}}

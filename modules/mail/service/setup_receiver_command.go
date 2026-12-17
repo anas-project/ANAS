@@ -224,6 +224,11 @@ func setupReceiverCommand(args []string, out io.Writer) error {
 		return errSetupReceiver
 	}
 	defer db.Close()
+	// Match service startup. The bootstrap identity can read the private
+	// configuration, but the runtime identity owns the host client token.
+	if err := dropPrivileges(); err != nil {
+		return errSetupReceiver
+	}
 	// Schema deployment belongs to normal service startup, not this read-only
 	// observation command. In particular this command does not migrate/restart.
 	login, err := loginFromPrepared(ctx, *cfg, store.Store{DB: db}, trust, native)

@@ -1,5 +1,7 @@
 # Gopeed 技术说明
 
+服务镜像从共享构建上下文引入 internal/userinstance。
+
 状态：内部接线候选。当前 file_access、身份/挂载投影、窄范围准备与宿主启动检查已有源码及隔离内核验证；没有旧 private 授权兼容分支。完整镜像与真实部署尚未验收，见[需求](../dev-docs/requirements/gopeed-module.md)和[计划](../dev-docs/plans/gopeed-module.md)。
 
 ## 配置解析

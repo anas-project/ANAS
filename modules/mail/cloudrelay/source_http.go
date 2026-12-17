@@ -161,7 +161,7 @@ func NewSourceHandler(store *OriginalStore, reader, control string, notifier *No
 			w.Header().Set("Content-Type", "message/rfc822")
 			w.Header().Set("ETag", strconv.Quote(message.ETag))
 			w.Header().Set("Content-Length", strconv.Itoa(len(body)))
-			_, _ = w.Write(body)
+			writeOriginal(w, body)
 			return
 		}
 		if len(parts) == 4 && parts[3] == "ack" && r.Method == http.MethodPost {
@@ -195,6 +195,28 @@ func NewSourceHandler(store *OriginalStore, reader, control string, notifier *No
 		http.Error(w, "not found", http.StatusNotFound)
 	}), nil
 }
+
+// The server's WriteTimeout is absolute. Renew it only for an authenticated
+// original, after each successful chunk, bounded by the consumer's task window.
+func writeOriginal(w http.ResponseWriter, body []byte) {
+	controller := http.NewResponseController(w)
+	end := time.Now().Add(ingress.TaskWindow(int64(len(body))))
+	for len(body) > 0 {
+		deadline := time.Now().Add(60 * time.Second)
+		if deadline.After(end) {
+			deadline = end
+		}
+		if err := controller.SetWriteDeadline(deadline); err != nil && !errors.Is(err, http.ErrNotSupported) {
+			return
+		}
+		size := min(len(body), 64<<10)
+		if n, err := w.Write(body[:size]); err != nil || n != size {
+			return
+		}
+		body = body[size:]
+	}
+}
+
 func sourceJSONResponse(w http.ResponseWriter, v any) {
 	sourceJSONStatusResponse(w, v, http.StatusOK)
 }

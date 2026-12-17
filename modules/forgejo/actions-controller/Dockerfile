@@ -1,7 +1,7 @@
 ARG DOCKER_HUB_REGISTRY=docker.io
 ARG GO_BUILDER_REGISTRY=${DOCKER_HUB_REGISTRY}
 
-FROM --platform=$BUILDPLATFORM ${GO_BUILDER_REGISTRY}/library/golang:1.26.10-alpine AS controller-build
+FROM --platform=$BUILDPLATFORM ${GO_BUILDER_REGISTRY}/library/golang:1.26.12-alpine AS controller-build
 WORKDIR /src
 # The controller compiles against the repository's shared compute client, which
 # lives outside this image's own Docker context. `shared` is a named build
@@ -25,7 +25,7 @@ ENV GOFLAGS=-mod=mod GOPROXY=off
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -ldflags="-s -w" -o /out/anas-forgejo-actions-controller ./modules/forgejo/actions-controller
 
-FROM --platform=$BUILDPLATFORM ${GO_BUILDER_REGISTRY}/library/golang:1.26.10-alpine AS incus-build
+FROM --platform=$BUILDPLATFORM ${GO_BUILDER_REGISTRY}/library/golang:1.26.12-alpine AS incus-build
 ARG TARGETOS
 ARG TARGETARCH
 # The pinned upstream CLI also uses this operator-selected module proxy.

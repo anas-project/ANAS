@@ -2,9 +2,11 @@
 package ingress
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"strings"
 	"testing"
@@ -51,6 +53,31 @@ func TestSourceStatusRejectsFalseQuotaIdentityAndRawErrors(t *testing.T) {
 				}
 			} else if !errors.Is(e, ErrIdentity) {
 				t.Fatal("invalid provider observation accepted", e)
+			}
+		})
+	}
+}
+
+func TestStatusDistinguishesDialFailureFromUnavailableResponse(t *testing.T) {
+	for _, mode := range []string{"dial", "read", "http", "cancel"} {
+		t.Run(mode, func(t *testing.T) {
+			c, _, _ := routeFixture(t)
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			c.http.Transport = routeTransport(func(r *http.Request) (*http.Response, error) {
+				if mode == "http" {
+					return routeResponse(500, "private"), nil
+				}
+				op := mode
+				if mode == "cancel" {
+					cancel()
+					op = "dial"
+				}
+				return nil, &net.OpError{Op: op, Net: "tcp", Err: errors.New("private")}
+			})
+			_, err := c.Status(ctx)
+			if !errors.Is(err, ErrUnavailable) || errors.Is(err, ErrUnreachable) != (mode == "dial") || strings.Contains(err.Error(), "private") {
+				t.Fatalf("unexpected source failure: %v", err)
 			}
 		})
 	}

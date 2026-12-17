@@ -326,8 +326,17 @@ func ConfigureNativeAdmission(ctx context.Context, c *NativeInboundConfig) (inst
 		}
 	}
 	stage = "postfix-stopped-processes"
-	if nativePostfixStopped() != nil {
-		return ErrNativeAdmission
+	// Startup helpers may still be exiting. Require a complete clean
+	// process scan before changing any Postfix configuration.
+	for attempt := 0; nativePostfixStopped() != nil; attempt++ {
+		if attempt >= 10 {
+			return ErrNativeAdmission
+		}
+		select {
+		case <-ctx.Done():
+			return ErrNativeAdmission
+		case <-time.After(100 * time.Millisecond):
+		}
 	}
 	stage = "direct-services"
 	run := nativeCommand(command)

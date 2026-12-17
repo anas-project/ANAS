@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -70,6 +71,26 @@ func sourceFixture(t *testing.T, mode string) (*SourceClient, SourceMessage, str
 				p.Messages[0].Metadata.AcceptedAddress = "alice@foreign.example"
 			case "duplicate":
 				p.Messages = append(p.Messages, m)
+			case "missing-target", "ambiguous-target", "ambiguous-first", "duplicate-target", "malformed-peer", "malformed-sender":
+				p.Messages[0].Metadata.MailboxID = ""
+				peer := m
+				peer.Metadata.MessageID = "message-2"
+				peer.Sequence = 2
+				p.Messages = append(p.Messages, peer)
+				switch mode {
+				case "ambiguous-target":
+					p.Messages[1].Metadata.MessageID = m.Metadata.MessageID
+				case "ambiguous-first":
+					p.Messages = []SourceMessage{m, p.Messages[0]}
+				case "duplicate-target":
+					p.Messages[0].Metadata.MailboxID = m.Metadata.MailboxID
+					p.Messages[0].Metadata.OwnerAnchor = ""
+					p.Messages[1] = m
+				case "malformed-peer":
+					p.Messages[1].Metadata.SourceID = generation
+				case "malformed-sender":
+					p.Messages[0].Metadata.EnvelopeFrom = "Alice <alice@example.test>"
+				}
 			case "noncanonical-owner":
 				p.Messages[0].Metadata.OwnerAnchor = "alice"
 			case "stalled-cursor":
@@ -171,15 +192,28 @@ func TestSourceNotificationLookupRechecksTrustedTarget(t *testing.T) {
 		t.Fatal("message lookup", e)
 	}
 	c, m, _, _ = sourceFixture(t, "wrong-message-target")
-	if _, e := c.Message(t.Context(), m.Metadata.MessageID, m.Metadata.MailboxID); !errors.Is(e, ErrIdentity) {
+	if _, e := c.Message(t.Context(), m.Metadata.MessageID, m.Metadata.MailboxID); !errors.Is(e, ErrIdentity) || sourceErrorCode(e) != "source-binding-unconfirmed" {
 		t.Fatal("foreign notification target accepted", e)
 	}
 	if _, e := c.Message(t.Context(), "../foreign", m.Metadata.MailboxID); !errors.Is(e, ErrConfiguration) {
 		t.Fatal("notification path accepted", e)
 	}
 }
+
+func TestSourceClientUnconfirmedTargetStillFailsList(t *testing.T) {
+	client, message, _, _ := sourceFixture(t, "missing-target")
+	page, err := client.List(t.Context(), "")
+	if !errors.Is(err, ErrIdentity) || !errors.Is(err, errSourceTarget) || page.Messages != nil || page.Cursor != nil {
+		t.Fatal("partial response escaped List", err)
+	}
+	if display := fmt.Sprintf("%v %+v %#v", err, err, err); strings.Contains(display, message.Metadata.AcceptedAddress) || strings.Contains(display, "message-2") {
+		t.Fatal("partial page exposed by error")
+	}
+}
+
 func TestSourceClientRejectsForeignNamespaceProtocolAndCursor(t *testing.T) {
-	for _, mode := range []string{"wrong-source", "wrong-generation", "foreign-domain", "duplicate", "noncanonical-owner", "stalled-cursor", "unknown-field", "authentication", "redirect"} {
+	for _, mode := range []string{"wrong-source", "wrong-generation", "foreign-domain", "duplicate", "noncanonical-owner", "stalled-cursor", "unknown-field", "authentication", "redirect",
+		"ambiguous-target", "ambiguous-first", "duplicate-target", "malformed-peer", "malformed-sender"} {
 		t.Run(mode, func(t *testing.T) {
 			c, _, _, _ := sourceFixture(t, mode)
 			cursor := ""
@@ -194,7 +228,7 @@ func TestSourceClientRejectsForeignNamespaceProtocolAndCursor(t *testing.T) {
 			if mode == "redirect" {
 				expected = ErrUnavailable
 			}
-			if !errors.Is(err, expected) || strings.Contains(err.Error(), "never-echo") {
+			if !errors.Is(err, expected) || errors.Is(err, errSourceTarget) || strings.Contains(err.Error(), "never-echo") {
 				t.Fatal("unsafe source page accepted", err)
 			}
 		})

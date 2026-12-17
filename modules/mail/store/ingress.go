@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/mail"
 	"regexp"
 	"strings"
@@ -16,6 +17,10 @@ import (
 )
 
 var ErrIngressChanged = errors.New("mail source binding or delivery changed")
+
+// ErrIngressTarget identifies a single unconfirmed delivery target. Other
+// ErrIngressChanged failures may invalidate the entire source or poll.
+var ErrIngressTarget = fmt.Errorf("unconfirmed ingress target: %w", ErrIngressChanged)
 var ErrIngressIdle = errors.New("no due mail source delivery")
 var ingressDigest = regexp.MustCompile(`^[a-f0-9]{64}$`)
 var ingressMessageID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$`)
@@ -219,11 +224,14 @@ func (s Store) StageIngress(ctx context.Context, o IngressObservation) (IngressT
 	var first int64
 	var last sql.NullInt64
 	err = tx.QueryRowContext(ctx, `SELECT first_sequence,closed_sequence FROM mail.ingress_binding WHERE id=$1 FOR SHARE`, o.binding().Key()).Scan(&first, &last)
+	if errors.Is(err, sql.ErrNoRows) {
+		return IngressTask{}, ErrIngressTarget
+	}
 	if err != nil {
 		return IngressTask{}, ingressError(err)
 	}
 	if o.Sequence < first || last.Valid && o.Sequence > last.Int64 {
-		return IngressTask{}, ErrIngressChanged
+		return IngressTask{}, ErrIngressTarget
 	}
 	if !last.Valid {
 		// A directory withdrawal must not wait for an unreachable cloud control
@@ -245,7 +253,7 @@ func (s Store) StageIngress(ctx context.Context, o IngressObservation) (IngressT
 				}
 			}
 			if !valid || p.Mailbox.OwnerAnchor != o.OwnerAnchor || p.Error == "directory-resource-missing" {
-				return IngressTask{}, ErrIngressChanged
+				return IngressTask{}, ErrIngressTarget
 			}
 		}
 	}

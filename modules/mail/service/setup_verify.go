@@ -215,6 +215,9 @@ func (s *loginHandler) verifySetup(ctx context.Context, state store.SetupState) 
 		switch result.DNS.Status {
 		case "observed":
 			status, reason = "pending", "dns-observed-not-route-verified"
+			if setupRelayMXConflict(result.DNS, selected) {
+				status, reason = "failed", "dns-mx-conflict"
+			}
 		case "not-found", "null-mx", "invalid-mx":
 			status, reason = "failed", "dns-no-receiving-route"
 		}
@@ -234,12 +237,20 @@ func (s *loginHandler) verifySetup(ctx context.Context, state store.SetupState) 
 				}
 			case "authentication-failed":
 				status, reason = "failed", "source-authentication-failed"
+			case "unreachable":
+				status, reason = "failed", "source-unreachable"
+			case "rate-limited":
+				reason = "source-rate-limited"
 			case "configuration-changed", "identity-changed":
 				status, reason = "failed", "source-configuration-changed"
 			}
 		}
 		add("source_access", "authorization", status, reason, "check-source-access", true)
-		add("cloud_storage", "end-to-end", "unknown", "storage-roundtrip-unverified", "complete-delivery-verification", true)
+		if selected != nil && selected.CloudCheck == "observed" && selected.Cloud != nil && selected.Cloud.StoragePressure() {
+			add("cloud_storage", "end-to-end", "failed", "source-storage-pressure", "check-source-access", true)
+		} else {
+			add("cloud_storage", "end-to-end", "unknown", "storage-roundtrip-unverified", "complete-delivery-verification", true)
+		}
 	}
 	if draft.Inbound == "worker-r2" || draft.Inbound == "cloud-relay" {
 		status, reason := "unknown", "routing-access-unavailable"
@@ -258,7 +269,11 @@ func (s *loginHandler) verifySetup(ctx context.Context, state store.SetupState) 
 	// Existing route revisions and complete counters are useful observations,
 	// but neither identifies a canary bound to this saved configuration. They
 	// cannot supply a positive enablement proof, even if non-zero or recent.
-	add("routing", "end-to-end", "unknown", "recipient-routing-unverified", "complete-delivery-verification", true)
+	if selected != nil && selected.Local != nil && selected.Local.RouteError == "cloudflare-rule-conflict" {
+		add("routing", "end-to-end", "failed", "cloudflare-rule-conflict", "check-source-access", true)
+	} else {
+		add("routing", "end-to-end", "unknown", "recipient-routing-unverified", "complete-delivery-verification", true)
+	}
 	localReason := "local-delivery-unverified"
 	if selected != nil && selected.Local != nil && selected.Local.Complete > 0 {
 		localReason = "historical-delivery-not-verification"

@@ -33,7 +33,7 @@ func (e SetupDirectEvidence) Current(b *application.MailVerificationPublicBindin
 func directHistoricalRecord(v verificationRun, c setupDirectRow) (setupDirectRecord, bool) {
 	var p setupDirectRecord
 	if !verificationDecode(c.proof, &p, 400000) || p.Schema != "anas.mail-direct-original-proof/v1" || !reflect.DeepEqual(p.Native.Query, c.query) || !p.Native.ValidAt(p.Native.CheckedAt) ||
-		!c.query.CreatedAt.Equal(c.created) || !c.query.ExpiresAt.Equal(c.expires) || p.StartedAt.Before(c.created) || p.Deadline.After(c.expires) || !p.StartedAt.Before(p.Deadline) ||
+		!c.query.CreatedAt.Equal(c.created) || !c.query.ExpiresAt.Truncate(time.Microsecond).Equal(c.expires) || p.StartedAt.Before(c.created) || p.Deadline.After(c.expires) || !p.StartedAt.Before(p.Deadline) ||
 		p.Native.CheckedAt.Before(p.StartedAt) || !p.Native.CheckedAt.Before(p.Deadline) || p.Public.StartedAt.Before(p.Native.CheckedAt) || !p.Public.CheckedAt.Before(p.Deadline) ||
 		!p.Public.ValidAt(v.draft.Domain, c.query.Policy.SMTPHost, p.Public.CheckedAt) || !c.before.ValidAt(v.draft.Domain, c.query.Policy.SMTPHost, p.Native.ServerTLS.ReceivedAt) ||
 		!DirectPublicSameRoute(c.before, p.Public) || c.before.RejectsKnownLocalPeer(p.Native.ServerTLS.Peer) || p.Public.RejectsKnownLocalPeer(p.Native.ServerTLS.Peer) {

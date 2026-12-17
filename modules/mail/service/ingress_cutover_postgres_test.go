@@ -1318,15 +1318,17 @@ func (f *t080ExplicitFixture) failedStep(operation, address, action string, expe
 	if e = f.data.DB.QueryRowContext(f.ctx, `SELECT state,reason,issued_at FROM mail.ingress_switch_step WHERE id=$1`, c.StepID).Scan(&state, &reason, &issued); e != nil {
 		f.t.Fatal(e)
 	}
+	wantReason := "original-outcome-unknown"
 	if expected == ingress.ErrRuleConflict {
 		if issued != nil || state != "failed" {
 			f.t.Fatal("preflight conflict became an issued effect")
 		}
+		wantReason = "external-unavailable"
 	} else if issued == nil || state != "unknown" {
 		f.t.Fatal("actual once-issued failure did not stay unknown")
 	}
-	if reason != "original-outcome-unknown" {
-		f.t.Fatal("durable failure reason differs from production execute vocabulary")
+	if reason != wantReason {
+		f.t.Fatalf("%s failure reason = %q, want %q", action, reason, wantReason)
 	}
 	v := f.view(operation)
 	exact := 0

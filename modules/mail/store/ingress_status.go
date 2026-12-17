@@ -113,8 +113,22 @@ func (s Store) IngressSummary(ctx context.Context, source, generation string) (I
 	if e != nil && !errors.Is(e, sql.ErrNoRows) {
 		return out, e
 	}
-	out.RouteError = ingressStatusError(out.RouteError)
+	out.RouteError = ingressRouteStatusError(out.RouteError)
 	return out, tx.Commit()
+}
+
+// Only route operations use the fixed Cloudflare codes. Poll, notice and
+// delivery observations have a separate, schema-constrained vocabulary.
+func ingressRouteStatusError(code string) string {
+	switch code {
+	case "cloudflare-not-configured", "cloudflare-authentication", "cloudflare-rate-limited",
+		"cloudflare-outcome-unknown", "cloudflare-rule-missing", "cloudflare-rule-conflict",
+		"cloudflare-destination-pending", "cloudflare-batch-pending",
+		"cloudflare-request-rejected", "cloudflare-unavailable":
+		return code
+	default:
+		return ingressStatusError(code)
+	}
 }
 
 // Status never echoes a stored remote error or arbitrary database text.
@@ -125,7 +139,6 @@ func ingressStatusError(code string) string {
 		"source-unavailable", "local-staging-unavailable", "local-cleanup-unconfirmed", "ledger-unavailable",
 		"native-unconfirmed", "native-prepared", "native-submitting", "native-queued", "native-unknown",
 		"native-retryable", "native-rejected", "native-cleanup-unconfirmed",
-		"cloudflare-not-configured",
 		"source-read-failed", "source-state-unrecognized", "source-write-unconfirmed", "source-readback-failed", "source-readback-unconfirmed":
 		return code
 	default:

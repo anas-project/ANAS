@@ -204,7 +204,7 @@ func TestIAMExplicitProtocolOutsideAnyOfFails(t *testing.T) {
 	}
 }
 
-func TestBundledNetBirdStructuredSAMLReachesCapabilityResolver(t *testing.T) {
+func TestBundledNetBirdRejectsStructuredSAML(t *testing.T) {
 	reg, err := loadRegistry(repoRoot(t))
 	if err != nil {
 		t.Fatal(err)
@@ -227,9 +227,6 @@ global:
 	if err != nil {
 		t.Fatalf("Core topology enum rejected a known IAM protocol: %v", err)
 	}
-	if err := validateConfiguredParameterSchema(cfg, reg); err != nil {
-		t.Fatalf("bundled parameter schema rejected the generic IAM selector: %v", err)
-	}
 	env, owners := configBaseEnvWithRegistry(cfg, reg)
 	a := &app{
 		cfg: cfg, reg: reg, env: env, envOwner: owners,
@@ -237,8 +234,8 @@ global:
 		registryOnlyResolution: true,
 	}
 	_, err = a.resolveOrder(cfg.Modules.Order)
-	if err == nil || !strings.Contains(err.Error(), "netbird supports [oidc]") {
-		t.Fatalf("error = %v, want capability resolver to reject SAML for NetBird", err)
+	if err == nil || !strings.Contains(err.Error(), "netbird.iam_protocol accepts one of auto, oidc") {
+		t.Fatalf("error = %v, want bundled NetBird schema to reject SAML", err)
 	}
 }
 

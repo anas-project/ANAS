@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"io"
 
 	"github.com/anas-project/ANAS/modules/mail/dms"
@@ -39,6 +40,11 @@ func (s cloudflareVPSFixtureSource) List(ctx context.Context, cursor string) (in
 		return ingress.SourcePage{}, ingress.ErrIdentity
 	}
 	page, err := s.source.List(ctx, cursor)
+	// The real source can attach verified peers to an identity failure.
+	// They have not passed this fixture's verification-message filter.
+	if errors.Is(err, ingress.ErrIdentity) {
+		return ingress.SourcePage{}, ingress.ErrIdentity
+	}
 	if err != nil {
 		return ingress.SourcePage{}, err
 	}

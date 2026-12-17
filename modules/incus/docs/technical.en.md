@@ -1061,7 +1061,7 @@ container event arrives. This retries admission, without treating an already que
 
 ## Provider image compiler
 
-The Provider image pins Go 1.26.10, matching go.mod and this acceptance security baseline. Shared-source
+The Provider image pins Go 1.26.12, matching go.mod and this acceptance security baseline. Shared-source
 compilation retains `GOPROXY=off`; a floating 1.26 tag must not silently select or download a toolchain.
 Formal-image acceptance records the actual base-image digest and compiled artifact. Runtime test data
 is excluded from build contexts.

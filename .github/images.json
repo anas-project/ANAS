@@ -72,6 +72,7 @@
       "internal/computenet",
       "internal/configschema",
       "internal/localization",
+      "internal/userinstance",
       "internal/fileaccess",
       "cmd/anas-file-access-prepare",
       "cmd/anas-file-access-guard"
@@ -135,7 +136,22 @@
       "internal/configschema",
       "internal/appcatalog",
       "internal/apptheme",
-      "internal/localization"
+      "internal/localization",
+      "internal/actionabi",
+      "internal/application",
+      "internal/buildinfo",
+      "internal/computeclient",
+      "internal/computeimage",
+      "internal/computeingress",
+      "internal/computenet",
+      "internal/deployment",
+      "internal/dotenv",
+      "internal/fileaccess",
+      "internal/privatefiles",
+      "internal/processgroup",
+      "internal/runtimequota",
+      "internal/securefs",
+      "internal/serviceauth"
     ]
   },
   {
@@ -152,7 +168,21 @@
       "internal/configschema",
       "internal/appcatalog",
       "internal/apptheme",
-      "internal/localization"
+      "internal/localization",
+      "internal/actionabi",
+      "internal/application",
+      "internal/buildinfo",
+      "internal/computeclient",
+      "internal/computeimage",
+      "internal/computeingress",
+      "internal/computenet",
+      "internal/deployment",
+      "internal/dotenv",
+      "internal/fileaccess",
+      "internal/privatefiles",
+      "internal/processgroup",
+      "internal/runtimequota",
+      "internal/securefs"
     ]
   },
   {

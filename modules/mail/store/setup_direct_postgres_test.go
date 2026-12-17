@@ -129,11 +129,14 @@ func TestPostgreSQLSetupDirectSchema42To43Readiness(t *testing.T) {
 	}
 	public := func() sourceproof.DirectPublic {
 		at := activationPGNow(t, s, ctx)
-		return sourceproof.DirectPublic{Domain: draft.Domain, Host: policy.SMTPHost, MX: []sourceproof.DirectMX{{Host: policy.SMTPHost, Preference: 10, TTL: 300}}, Addresses: []sourceproof.DirectAddress{{Address: "1.1.1.1", TTL: 300, SMTP: "smtp-greeting", TLS: "verified", CheckedAt: at}}, StartedAt: at, CheckedAt: at, ExpiresAt: at.Add(4 * time.Minute)}
+		return sourceproof.DirectPublic{Domain: draft.Domain, Host: policy.SMTPHost, MX: []sourceproof.DirectMX{{Host: policy.SMTPHost, Preference: 10, TTL: 300}}, Addresses: []sourceproof.DirectAddress{{Address: "1.1.1.1", TTL: 300, SMTP: "smtp-greeting", TLS: "verified", CheckedAt: at}}, StartedAt: at, CheckedAt: at, ExpiresAt: at.Add(4*time.Minute + 449*time.Nanosecond)}
 	}
 	prepared, e := s.PrepareSetupDirect(ctx, authority, request.OperationID, run.Version, policy, public())
 	if e != nil {
 		t.Fatal("production direct prepare", e)
+	}
+	if !prepared.Query.ExpiresAt.Equal(prepared.Query.ExpiresAt.Truncate(time.Microsecond)) {
+		t.Fatal("sub-microsecond deadline not normalized")
 	}
 	assertReadiness(false)
 	claim, e := s.ClaimSetupDirectObservation(ctx, authority, request.OperationID, prepared.Host.Version)

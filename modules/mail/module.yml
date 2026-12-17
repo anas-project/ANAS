@@ -7,9 +7,9 @@ app_version: 0.1.0
 abi:
   supports: [anas.module-hook/v1]
 title: ANAS Mail
-description: Mail management with directory-owned addresses, DMS and Roundcube; phase-one integration remains under validation.
+description: Mail management with directory-owned addresses, DMS and Roundcube.
 category: app
-status: developing
+status: release
 applications:
   - name: mail
     display_name: {en: "ANAS Mail", zh-CN: "ANAS 邮件", zh-TW: "ANAS 郵件", ja: "ANAS メール", ko: "ANAS 메일", fr: "ANAS Courrier", de: "ANAS Mail", es: "ANAS Correo"}

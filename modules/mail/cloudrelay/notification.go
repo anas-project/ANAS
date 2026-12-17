@@ -12,6 +12,7 @@ import (
 	"errors"
 	"io"
 	"mime"
+	"net"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -117,6 +118,15 @@ func notificationReceiptFields(raw []byte) bool {
 	return true
 }
 
+func notificationTransportFailure(err error, status int) NotificationResult {
+	check := "unreachable"
+	var networkErr net.Error
+	if errors.Is(err, context.DeadlineExceeded) || errors.As(err, &networkErr) && networkErr.Timeout() {
+		check = "timeout"
+	}
+	return NotificationResult{State: "failed", Check: check, HTTPStatus: status}
+}
+
 func (n *Notifier) Send(ctx context.Context, notice Notification, now time.Time) NotificationResult {
 	if n == nil || !identifier.MatchString(notice.ID) || !identifier.MatchString(notice.MailboxID) || !messageID.MatchString(notice.MessageID) || now.IsZero() {
 		return NotificationResult{State: "configuration-error", Check: "invalid-notice"}
@@ -146,17 +156,18 @@ func (n *Notifier) Send(ctx context.Context, notice Notification, now time.Time)
 	r.Header.Set("X-ANAS-Mail-Signature", hex.EncodeToString(mac.Sum(nil)))
 	response, err := n.client.Do(r)
 	if err != nil {
-		check := "unreachable"
-		if errors.Is(err, context.DeadlineExceeded) {
-			check = "timeout"
-		}
-		return NotificationResult{State: "failed", Check: check}
+		return notificationTransportFailure(err, 0)
 	}
 	defer response.Body.Close()
 	code := response.StatusCode
 	if code == 200 || code == 202 {
 		media, _, e := mime.ParseMediaType(response.Header.Get("Content-Type"))
 		raw, readErr := io.ReadAll(io.LimitReader(response.Body, 1025))
+		// Headers alone cannot confirm the durable hint. An interrupted
+		// receipt uses the same bounded retry as a failed connection.
+		if readErr != nil {
+			return notificationTransportFailure(readErr, code)
+		}
 		var receipt struct {
 			Schema     string `json:"schema"`
 			SourceID   string `json:"source_id"`
@@ -167,7 +178,7 @@ func (n *Notifier) Send(ctx context.Context, notice Notification, now time.Time)
 		decoder := json.NewDecoder(bytes.NewReader(raw))
 		decoder.DisallowUnknownFields()
 		var extra any
-		if e != nil || media != "application/json" || len(response.Header.Values("Content-Type")) != 1 || readErr != nil || len(raw) > 1024 || !notificationReceiptFields(raw) || decoder.Decode(&receipt) != nil || decoder.Decode(&extra) != io.EOF || receipt.Schema != notificationSchema || receipt.SourceID != n.source || receipt.Generation != n.generation || receipt.ID != notice.ID || !receipt.Accepted {
+		if e != nil || media != "application/json" || len(response.Header.Values("Content-Type")) != 1 || len(raw) > 1024 || !notificationReceiptFields(raw) || decoder.Decode(&receipt) != nil || decoder.Decode(&extra) != io.EOF || receipt.Schema != notificationSchema || receipt.SourceID != n.source || receipt.Generation != n.generation || receipt.ID != notice.ID || !receipt.Accepted {
 			return NotificationResult{State: "configuration-error", Check: "invalid-receipt", HTTPStatus: code}
 		}
 		return NotificationResult{State: "notified", HTTPStatus: code}

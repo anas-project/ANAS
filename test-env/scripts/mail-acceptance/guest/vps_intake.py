@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-# TEST_CASES: MAILMOD-T-130
+# TEST_CASES: MAILMOD-T-130, MAILMOD-T-131, MAILMOD-T-132
 """MAILMOD-T-130: self-managed VPS direct receipt, envelope binding, offline retention and final receipts.
 
-Covers MAILMOD-R-075 and the VPS half of R-041, R-057, R-059 and R-060 on a formal install whose
+Covers MAILMOD-R-039, R-075 and the VPS half of R-041, R-057, R-059 and R-060 on a formal install whose
 mail domain's public MX points at a test VPS (no Cloudflare on the mail path). The VPS root
 already published the relay bootstrap program and installed the restricted `anasmaildeploy`
 SSH account for the test key (operator steps, see the case cleanup). Runs as root inside a group
@@ -23,13 +23,20 @@ VM booted from a baseline for that domain, with guest networking on. Steps:
      records the envelope recipient as accepted_address
   4. an address Mail never bound is refused at SMTP; alias.remove closes the binding and the VPS
      then refuses the alias; the primary address still receives
-  5. Mail stopped (NAS offline): the VPS accepts and keeps a public message with its target and
-     imports nothing; after Mail starts it is pulled, stored and acknowledged, and the VPS holds
-     the final receipt. Another restart and two poll periods do not import it again
+  5. with Mail stopped, the VPS retains two messages. Exclude the first target from its
+     local binding, then start Mail. The primary still receives. Verify isolation and the
+     administrator's error history, restore the binding and verify one delivery to the original
+     additional box. Restart again and check for duplicates
   6. the final receipt is idempotent at the VPS: the same receipt is accepted again, a receipt
      with another digest is refused (409), the delivery record is unchanged
+  7. capacity (the relay is installed with 5 MiB, of which 4 MiB is the fixed control reserve):
+     with Mail stopped, three 300 KiB messages fit but a 192 KiB message gets 451 at DATA; the
+     accepted ones stay on the VPS. The VPS status and Mail verification both report pressure. After Mail starts and pulls them,
+     resending the refused message is accepted (delivered originals give way), delivered once,
+     and enough space remains for another message of that size, so the alert clears
 Writes JSON evidence under argv[1]; reads the VPS inputs from argv[2] (removed afterwards).
 """
+import hashlib
 import json
 import secrets
 import subprocess
@@ -45,6 +52,9 @@ import transfer as t
 DOMAIN = t.DOMAIN
 USERNAME = se.USERNAME
 GIB = 1024 ** 3
+CAPACITY = 5 * 1024 ** 2
+FILL = 300 * 1024
+RETRY = 192 * 1024
 INPUTS = Path(sys.argv[2]) if len(sys.argv) > 2 else Path('/root/vps')
 VPS = json.loads((INPUTS / 'vps.json').read_text()) if (INPUTS / 'vps.json').is_file() else {}
 
@@ -65,9 +75,24 @@ def internal_dns_record():
     t.check('administrator added the VPS host to the internal AD DNS zone', host=host, address=VPS['ip'])
 
 
+def reject_forward_loop(admin, revision):
+    # This must stop at input validation, before any SSH or Cloudflare call.
+    revision = se.save_draft(admin, revision, {**vps_draft(), 'inbound': 'cloud-relay'})
+    body = {'revision': revision, 'operation_id': 'cfg-' + secrets.token_hex(16), 'action': 'publish',
+            'capacity_bytes': CAPACITY, 'drain_ids': [], 'ssh_host': 'test.invalid', 'ssh_port': 2222,
+            'ssh_user': 'test', 'ssh_host_key': 'unused', 'ssh_private_key': 'unused',
+            'tls_certificate': 'unused', 'tls_private_key': 'unused', 'smtp_hostname': 'test.invalid',
+            'account_id': '1' * 32, 'zone_id': '2' * 32, 'routing_token': 'r' * 40, 'destination_token': 'd' * 40,
+            'forward_domain': DOMAIN}
+    result = se.call(admin, '/api/setup/vps-install', body, expect=(400,))
+    t.require(result == {'error': 'forwarding-loop'}, f'same-domain forwarding: {result}')
+    t.check('same-domain forwarding rejected before installation', reason=result['error'])
+    return revision
+
+
 def install_vps(admin, revision):
     """Install the relay on the VPS through Mail and Core, apply it, return the active source."""
-    body = {'revision': revision, 'operation_id': 'cfg-' + secrets.token_hex(16), 'capacity_bytes': GIB, 'drain_ids': [],
+    body = {'revision': revision, 'operation_id': 'cfg-' + secrets.token_hex(16), 'capacity_bytes': CAPACITY, 'drain_ids': [],
             'ssh_host': VPS['ssh_host'], 'ssh_port': VPS['ssh_port'], 'ssh_user': VPS['ssh_user'],
             'ssh_host_key': VPS['ssh_host_key'], 'ssh_private_key': (INPUTS / 'vps-deploy').read_text(),
             'tls_certificate': (INPUTS / 'vps-cert.crt').read_text(), 'tls_private_key': (INPUTS / 'vps-cert.key').read_text(),
@@ -106,6 +131,88 @@ def block_vps(on):
             pass
 
 
+def big_message(rcpt, subject, size):
+    line = 'ANAS T-130 capacity filler ' + 'x' * 47 + '\r\n'
+    return ci.message(rcpt, subject, []) + (line * (size // len(line))).encode()
+
+
+def submit_raw(rcpt, raw):
+    """One SMTP transaction to the VPS: (code, reply); 250 when accepted."""
+    smtp = ci.smtplib.SMTP(timeout=120, local_hostname=f'mailstore.{DOMAIN}')
+    try:
+        smtp.connect(VPS['ip'], 25)
+        smtp._host = VPS['smtp_hostname']
+        smtp.starttls(context=ci.ssl.create_default_context())
+        smtp.ehlo()
+        smtp.sendmail(rcpt, [rcpt], raw)
+        return 250, ''
+    except ci.smtplib.SMTPDataError as e:
+        return e.smtp_code, e.smtp_error.decode(errors='replace')
+    finally:
+        try:
+            smtp.quit()
+        except Exception:
+            pass
+
+
+def capacity(source, box, primary, tag, revision):
+    # 1 MiB available for originals. After 3 x 300 KiB, about 124 KiB remains.
+    # Once delivered, one 300 KiB original can give way to the 192 KiB resend,
+    # leaving about 232 KiB. An equal-sized resend would leave the alert active.
+    accepted = [big_message(primary, f'capacity-{tag}-{i}', FILL) for i in range(3)]
+    retry = big_message(primary, f'capacity-{tag}-retry', RETRY)
+    expected = {hashlib.sha256(raw).hexdigest() for raw in accepted}
+    refusal_digest = hashlib.sha256(retry).hexdigest()
+    vps_before = {m['metadata']['message_id'] for m in ci.worker_messages(source)}
+    own_before = {r['id'] for r in ci.box_rows(box['id'])}
+
+    def delivered(digests):
+        rows = [r for r in ci.box_rows(box['id']) if r['id'] not in own_before]
+        if len(rows) != len(digests) or {r['sha256'] for r in rows} != digests:
+            return None
+        return rows if all(r['completed'] and r['acked'] and r['native_state'] in ('stored', 'processed')
+                           and r['address'] == primary for r in rows) else None
+
+    subprocess.run(['docker', 'stop', '-t', '30', t.PREFIX + 'mail'], check=True, timeout=120)
+    try:
+        for raw in accepted:
+            code, reply = submit_raw(primary, raw)
+            t.require(code == 250, f'capacity filler accepted: {code} {reply}')
+        code, reply = submit_raw(primary, retry)
+        t.require(code == 451, f'capacity refusal at DATA is temporary: {code} {reply}')
+        kept = [m for m in ci.worker_messages(source) if m['metadata']['message_id'] not in vps_before]
+        t.require(len(kept) == len(accepted) and {m['metadata']['sha256'] for m in kept} == expected
+                  and all(not m.get('delivery') and m['metadata']['mailbox_id'] == box['id'] for m in kept),
+                  f'accepted originals kept on VPS: {kept}')
+        code_status, status = ci.worker(source, 'GET', '/v1/status')
+        t.require(code_status == 200 and status['capacity_bytes'] == CAPACITY
+                  and 0 <= CAPACITY - status['used_bytes'] < len(retry)
+                  and (status.get('alert') or {}).get('code') == 'capacity-or-admission-limit',
+                  f'VPS status alert {status}')
+    finally:
+        subprocess.run(['docker', 'start', t.PREFIX + 'mail'], check=True, timeout=120)
+    t.check('VPS full: 451 at DATA, accepted mail retained and capacity alert present',
+            accepted=sorted(expected), refused=refusal_digest, code=code, reply=reply, used=status['used_bytes'],
+            capacity=CAPACITY, required=len(retry))
+
+    t.wait('accepted mail pulled, stored and acknowledged', lambda: delivered(expected), 900, 15)
+    ci.wait_mail_http('capacity-restart')
+    blocked = ci.wait_failure(revision, 'cloud_storage', 'source-storage-pressure')
+    t.check('Mail reports the capacity alert and does not advertise inbound readiness', storage=blocked)
+    code, reply = submit_raw(primary, retry)
+    t.require(code == 250, f'resent message accepted after the NAS pulled: {code} {reply}')
+    rows = t.wait('resent message delivered once', lambda: delivered(expected | {refusal_digest}), 900, 15)
+    code_status, status = ci.worker(source, 'GET', '/v1/status')
+    t.require(code_status == 200 and status['capacity_bytes'] == CAPACITY
+              and CAPACITY - status['used_bytes'] >= len(retry) and status.get('alert') is None,
+              f'VPS has space for another message and clears alert: {status}')
+    storage = reasons(se.fresh_admin(), revision)['cloud_storage']
+    t.require(storage in [('unknown', 'storage-roundtrip-unverified'), ('passed', 'original-source-raw-roundtrip-proved')],
+              f'capacity recovered without inventing new proof: {storage}')
+    t.check('originals and resend delivered once, space recovered and alert cleared', storage=storage,
+            delivered=rows, used=status['used_bytes'], free=CAPACITY - status['used_bytes'], required=len(retry))
+
+
 def refused(rcpt, subject, label):
     """A public message to rcpt is refused at SMTP; retried while a binding change propagates."""
     deadline = time.monotonic() + 300
@@ -127,6 +234,7 @@ def main():
 
     # 1. vps-direct draft, install, apply.
     revision = se.call(admin, '/api/setup')['state']['revision']
+    revision = reject_forward_loop(admin, revision)
     revision = se.save_draft(admin, revision, vps_draft())
     se.drop_direct_receipt(admin)
     internal_dns_record()
@@ -149,14 +257,12 @@ def main():
     # VPS unreachable from the NAS: source access is no longer passed and says why; recovers.
     block_vps(True)
     try:
-        blocked = t.wait('source access no longer passed while the VPS is unreachable', lambda: (
-            lambda r: r if r['source_access'][0] != 'passed' else None)(reasons(admin, revision)), 600, 15)
+        blocked = ci.wait_failure(revision, 'source_access', 'source-unreachable')
     finally:
         block_vps(False)
-    t.wait('source access passed again after the VPS is reachable', lambda: (
-        lambda r: r if r['source_access'][0] == 'passed' else None)(reasons(admin, revision)), 600, 15)
-    t.check('VPS unreachable: source access not passed with its reason; passes again when reachable',
-            source_access=blocked['source_access'], inbound=se.summary(se.verify(admin, revision))['inbound_enabled'])
+    restored = se.wait_inbound_enabled(se.fresh_admin(), revision)
+    t.check('VPS connection failure distinguished from an unknown read, readiness restored after reconnecting',
+            source_access=blocked, inbound=restored['inbound_enabled'])
 
     # 3. Envelope binding.
     alias, extra = f'intake-{tag}@{DOMAIN}', f'extra-{tag}@{DOMAIN}'
@@ -196,34 +302,8 @@ def main():
     t.check('unbound and removed addresses refused at SMTP by the VPS; the primary still receives',
             unknown=unknown, closed=closed, removed=removed, primary=sent_primary, row=got_primary)
 
-    # 5. NAS offline: the VPS keeps the message; pulled once after Mail starts.
-    vps_before = {m['metadata']['message_id'] for m in ci.worker_messages(source)}
-    own_before = ci.box_rows(box['id'])
-    subprocess.run(['docker', 'stop', '-t', '30', t.PREFIX + 'mail'], check=True, timeout=120)
-    try:
-        sent_offline = ci.send_ok(primary, f'offline-{tag}')
-        kept = t.wait('message kept on the VPS while Mail is offline', lambda: [
-            m for m in ci.worker_messages(source) if m['metadata']['message_id'] not in vps_before
-            and m['metadata']['accepted_address'] == primary], 300, 10)
-        t.require(len(kept) == 1 and not kept[0].get('delivery') and kept[0]['bytes'] > 0, f'kept {kept}')
-        time.sleep(180)
-        t.require(t.sql(f"SELECT count(*) FROM mail.ingress_message WHERE message_id='{kept[0]['metadata']['message_id']}'") == '0',
-                  'not imported while offline')
-    finally:
-        subprocess.run(['docker', 'start', t.PREFIX + 'mail'], check=True, timeout=120)
-    t.check('Mail offline: the VPS accepted the message and kept original and target', sent=sent_offline, kept=kept[0])
-    got_offline = ci.new_row(box['id'], own_before, 'offline message pulled after Mail started', timeout=900)
-    done = ci.completed(got_offline['id'], 'offline message acknowledged and complete')
-    t.require(done['acked'] and done['native_state'] in ('stored', 'processed'), f'NAS state {done}')
-    record = ci.worker_message(source, done['message_id'], box['id'])
-    t.require((record.get('delivery') or {}).get('receipt_id') == done['id'] and record['delivery']['sha256'] == done['sha256'],
-              f'VPS final receipt {record.get("delivery")} for {done}')
-    subprocess.run(['docker', 'restart', '-t', '30', t.PREFIX + 'mail'], check=True, timeout=180)
-    time.sleep(150)
-    t.require(t.sql(f"SELECT count(*) FROM mail.ingress_message WHERE message_id='{done['message_id']}'") == '1'
-              and len(ci.box_rows(box['id'])) == len(own_before) + 1, 'not imported again after a restart')
-    t.check('after Mail started: pulled, stored in DMS, NAS acknowledged/complete, VPS holds the final receipt; '
-            'another restart and two poll periods import nothing again', nas=done, vps=record['delivery'])
+    # 5. Offline retention, isolation, recovery and restart.
+    done, record = ci.offline_recovery(source, primary, box['id'], extra, extra_box, tag)
 
     # 6. Final receipt idempotent at the VPS.
     receipt = {'id': done['id'], 'mailbox_id': box['id'], 'sha256': done['sha256'], 'state': record['delivery']['state']}
@@ -237,9 +317,12 @@ def main():
     t.check('same final receipt accepted again; a conflicting receipt refused; delivery record unchanged',
             replay=again[0], conflict=other)
 
+    # 7. Capacity.
+    capacity(source, box, primary, tag, revision)
+
 
 if __name__ == '__main__':
-    result = {'case': 'MAILMOD-T-130', 'requirements': ['MAILMOD-R-041', 'MAILMOD-R-057', 'MAILMOD-R-059',
+    result = {'case': 'MAILMOD-T-130', 'requirements': ['MAILMOD-R-039', 'MAILMOD-R-041', 'MAILMOD-R-057', 'MAILMOD-R-059',
                                                          'MAILMOD-R-060', 'MAILMOD-R-075'], 'passed': False}
     try:
         main()

@@ -1,6 +1,76 @@
 'use strict';
 // Named verification messages; every message has the same eight language keys.
 const setupVerificationWords = {
+  "sourceUnreachable": {
+    "en": "Cannot connect to the mail source. Check its HTTPS address and port.",
+    "zh-CN": "无法连接收件来源，请检查 HTTPS 地址和端口。",
+    "zh-TW": "無法連線到收件來源，請檢查 HTTPS 位址和連接埠。",
+    "de": "Die Mailquelle ist nicht erreichbar. Prüfen Sie HTTPS-Adresse und Port.",
+    "es": "No se puede conectar al origen del correo. Revise la dirección HTTPS y el puerto.",
+    "fr": "Connexion à la source impossible. Vérifiez l’adresse HTTPS et le port.",
+    "ja": "受信元に接続できません。HTTPS アドレスとポートを確認してください。",
+    "ko": "메일 수신 소스에 연결할 수 없습니다. HTTPS 주소와 포트를 확인하세요."
+  },
+  "sourceRateLimited": {
+    "en": "The source is limiting requests. Retry later.",
+    "zh-CN": "来源限制了请求频率，请稍后重试。",
+    "zh-TW": "來源限制了請求頻率，請稍後再試。",
+    "de": "Die Quelle begrenzt Anfragen. Versuchen Sie es später erneut.",
+    "es": "El origen limita las solicitudes. Vuelva a intentarlo más tarde.",
+    "fr": "La source limite les requêtes. Réessayez plus tard.",
+    "ja": "受信元がリクエストを制限しています。後で再試行してください。",
+    "ko": "수신 소스가 요청을 제한했습니다. 나중에 다시 시도하세요."
+  },
+  "storagePressure": {
+    "en": "Cloud storage cannot accept new mail right now. Check capacity and pending writes.",
+    "zh-CN": "云端暂时无法接收新邮件，请检查存储容量和待写入任务。",
+    "zh-TW": "雲端暫時無法接收新郵件，請檢查儲存容量和待寫入工作。",
+    "de": "Der Cloudspeicher kann derzeit keine neuen E-Mails annehmen. Prüfen Sie die Kapazität und ausstehende Schreibvorgänge.",
+    "es": "El almacenamiento en la nube no admite más correo por ahora. Revise la capacidad y las escrituras pendientes.",
+    "fr": "Le stockage cloud ne peut plus recevoir de messages pour le moment. Vérifiez la capacité et les écritures en attente.",
+    "ja": "現在クラウドに新しいメールを保存できません。容量と保留中の書き込みを確認してください。",
+    "ko": "현재 클라우드에서 새 메일을 받을 수 없습니다. 용량과 대기 중인 쓰기 작업을 확인하세요."
+  },
+  "mxConflict": {
+    "en": "MX records conflict with the receiving configuration. Check hosts and priorities.",
+    "zh-CN": "MX 记录与收件配置冲突，请检查主机和优先级。",
+    "zh-TW": "MX 記錄與收件設定衝突，請檢查主機和優先順序。",
+    "de": "Die MX-Einträge widersprechen der Empfangskonfiguration. Prüfen Sie Hosts und Prioritäten.",
+    "es": "Los registros MX no coinciden con la configuración de recepción. Revise hosts y prioridades.",
+    "fr": "Les enregistrements MX ne correspondent pas aux paramètres de réception. Vérifiez les hôtes et les priorités.",
+    "ja": "MX レコードが受信設定と一致しません。ホストと優先度を確認してください。",
+    "ko": "MX 레코드가 수신 설정과 충돌합니다. 호스트와 우선순위를 확인하세요."
+  },
+  "targetConflict": {
+    "en": "The MX target address has changed. Verify delivery again.",
+    "zh-CN": "MX 目标地址已变更，请重新验证投递。",
+    "zh-TW": "MX 目標位址已變更，請重新驗證投遞。",
+    "de": "Die MX-Zieladresse hat sich geändert. Prüfen Sie die Zustellung erneut.",
+    "es": "La dirección de destino MX cambió. Verifique de nuevo la entrega.",
+    "fr": "L’adresse de destination MX a changé. Vérifiez à nouveau la livraison.",
+    "ja": "MX の宛先アドレスが変わりました。配信を再確認してください。",
+    "ko": "MX 대상 주소가 변경되었습니다. 배달을 다시 확인하세요."
+  },
+  "routeConflict": {
+    "en": "Cloudflare routing rules conflict. Review the rules for this recipient.",
+    "zh-CN": "Cloudflare 收件规则冲突，请核对该地址的路由规则。",
+    "zh-TW": "Cloudflare 收件規則衝突，請核對該位址的路由規則。",
+    "de": "Konflikt bei den Cloudflare-Regeln. Prüfen Sie die Regeln für diesen Empfänger.",
+    "es": "Hay un conflicto en las reglas de Cloudflare. Revise las reglas de este destinatario.",
+    "fr": "Conflit entre les règles Cloudflare. Vérifiez celles du destinataire.",
+    "ja": "Cloudflare の受信ルールが競合しています。この宛先のルールを確認してください。",
+    "ko": "Cloudflare 수신 규칙이 충돌합니다. 해당 수신자의 규칙을 확인하세요."
+  },
+  "forwardingLoop": {
+    "en": "Use a forwarding domain different from the receiving domain to prevent a loop.",
+    "zh-CN": "转发域不能与收件域相同，否则会形成转发回环。",
+    "zh-TW": "轉寄網域不能與收件網域相同，否則會形成轉寄迴圈。",
+    "de": "Wählen Sie eine andere Weiterleitungsdomain als die Empfangsdomain, um eine Schleife zu vermeiden.",
+    "es": "Use un dominio de reenvío distinto al de recepción para evitar un bucle.",
+    "fr": "Utilisez un domaine de transfert distinct du domaine de réception pour éviter une boucle.",
+    "ja": "転送ループを避けるため、受信ドメインとは異なる転送先ドメインを使用してください。",
+    "ko": "전달 루프를 방지하려면 수신 도메인과 다른 전달 도메인을 사용하세요."
+  },
   "ready": {
     "en": "The required receiving and sending checks passed for this deployment.",
     "zh-CN": "当前部署的必需收发检查已通过。",

@@ -87,9 +87,9 @@ Actions controller 与 preflight 只读挂载固定的公开 `anas-internal-ca.c
 
 ## 计算控制器镜像的共享构建输入
 
-Forgejo entrypoint、controller 与镜像内 Incus CLI 的 Go 构建层固定为 `1.26.10-alpine`，
-避免复用缺少标准库安全修复的浮动旧层。仓库 Go 最低版本同步为 1.26.10；
-HTTP/SSH 依赖采用 `x/net v0.60.0` 与其要求的 `x/crypto v0.57.0`。
+Forgejo entrypoint、controller 与镜像内 Incus CLI 的 Go 构建层固定为 `1.26.12-alpine`，
+避免复用缺少标准库安全修复的浮动旧层。仓库 Go 最低版本同步为 1.26.12；
+HTTP/SSH 依赖采用 `x/net v0.64.0` 与其要求的 `x/crypto v0.60.0`。
 
 
 Actions controller 与一次性 compute 初始化服务共用同一 Dockerfile。源码 checkout 的

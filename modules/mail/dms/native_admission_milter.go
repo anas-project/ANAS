@@ -53,6 +53,7 @@ type nativeMilterMessage struct {
 	pendingPin                                       nativeRecipientPin
 	directConnect                                    *sourceproof.DirectSMTP
 	directTLSVersion, directCipher, directCipherBits string
+	pendingTLS                                       [3]string
 }
 
 func (s *nativeMilterMessage) write(conn net.Conn, tag byte, data []byte) error {
@@ -241,6 +242,9 @@ func (a *Adapter) proxyNativeMilter(ctx context.Context, client, server net.Conn
 		state.mu.Lock()
 		valid := true
 		output := data
+		if tag != 'M' {
+			state.pendingTLS = [3]string{}
+		}
 		switch tag {
 		case 'O':
 			valid = len(data) == 12 && !state.negotiated && binary.BigEndian.Uint32(data[:4]) == 6
@@ -260,7 +264,8 @@ func (a *Adapter) proxyNativeMilter(ctx context.Context, client, server net.Conn
 			state.active, state.eom, state.finished = true, false, false
 			state.upstreamAccepted = false
 			state.queue, state.daemon = "", ""
-			state.directTLSVersion, state.directCipher, state.directCipherBits = "", "", ""
+			state.directTLSVersion, state.directCipher, state.directCipherBits = state.pendingTLS[0], state.pendingTLS[1], state.pendingTLS[2]
+			state.pendingTLS = [3]string{}
 			state.pins = map[string]nativeRecipientPin{}
 			state.originals = map[string]string{}
 			state.digest = sha256.New()
@@ -326,6 +331,16 @@ func (a *Adapter) proxyNativeMilter(ctx context.Context, client, server net.Conn
 					state.connectionDaemon, seen = value, true
 				}
 			}
+			// smtpd supplies TLS before MAIL. The later cleanup process owns
+			// the queue ID but has no access to the SMTP TLS session.
+			if data[0] == 'M' {
+				var ok bool
+				state.pendingTLS, ok = nativeMailTLS(parts)
+				if !ok {
+					valid = false
+					break
+				}
+			}
 			// Only this message's trusted EOM group supplies queue authority.
 			if state.active && data[0] == 'E' {
 				seen := map[string]bool{}
@@ -343,12 +358,6 @@ func (a *Adapter) proxyNativeMilter(ctx context.Context, client, server net.Conn
 							break
 						}
 						state.queue = value
-					case "{tls_version}":
-						state.directTLSVersion = value
-					case "{cipher}":
-						state.directCipher = value
-					case "{cipher_bits}":
-						state.directCipherBits = value
 					case "{daemon_name}":
 						if state.daemon != "" && state.daemon != value {
 							valid = false
@@ -563,4 +572,28 @@ func nativeServiceDaemon(c *NativeInboundConfig, service string) string {
 		}
 	}
 	return ""
+}
+
+func nativeMailTLS(parts [][]byte) ([3]string, bool) {
+	var values [3]string
+	var seen [3]bool
+	for i := 0; i+1 < len(parts); i += 2 {
+		var idx int
+		switch string(parts[i]) {
+		case "{tls_version}":
+			idx = 0
+		case "{cipher}":
+			idx = 1
+		case "{cipher_bits}":
+			idx = 2
+		default:
+			continue
+		}
+		if seen[idx] {
+			return [3]string{}, false
+		}
+		seen[idx] = true
+		values[idx] = string(parts[i+1])
+	}
+	return values, true
 }

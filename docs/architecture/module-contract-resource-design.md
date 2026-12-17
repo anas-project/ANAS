@@ -211,7 +211,7 @@ Contract 声明虚假兼容性。
 | [`lam`](/reference/modules/lam/) | `identity` | `release` | Web UI for LDAP account administration. |
 | [`lego`](/reference/modules/lego/) | `certificate` | `release` | Issues and stores wildcard certificates used by Traefik and domain services. |
 | [`llng`](/reference/modules/llng/) | `identity` | `release` | SSO portal, SAML/OIDC identity provider, and app launcher. |
-| [`mail`](/reference/modules/mail/) | `app` | `developing` | Mail management with directory-owned addresses, DMS and Roundcube; phase-one integration remains under validation. |
+| [`mail`](/reference/modules/mail/) | `app` | `release` | Mail management with directory-owned addresses, DMS and Roundcube. |
 | [`mariadb`](/reference/modules/mariadb/) | `database` | `release` | MariaDB database service with optional Adminer UI. |
 | [`meshcentral`](/reference/modules/meshcentral/) | `app` | `release` | Remote device management with OIDC-only authentication and LDAP directory synchronization. |
 | [`netbird`](/reference/modules/netbird/) | `network` | `developing` | Incomplete WireGuard overlay network scaffold; excluded from recommended deployments. |

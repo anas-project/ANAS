@@ -30,6 +30,7 @@ COPY --from=shared internal/actionabi ./internal/actionabi
 COPY --from=shared internal/iamoidc ./internal/iamoidc
 COPY --from=shared internal/securefs ./internal/securefs
 COPY --from=shared internal/runtimeguard ./internal/runtimeguard
+COPY --from=shared internal/userinstance ./internal/userinstance
 COPY --from=shared internal/fileaccess ./internal/fileaccess
 COPY --from=shared cmd/anas-file-access-prepare ./cmd/anas-file-access-prepare
 COPY --from=shared cmd/anas-file-access-guard ./cmd/anas-file-access-guard

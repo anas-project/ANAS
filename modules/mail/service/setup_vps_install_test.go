@@ -104,6 +104,16 @@ func TestVPSInstallRequiresSavedDraftAndCurrentAdministrator(t *testing.T) {
 			if w.Code != want || strings.Contains(w.Body.String(), "private-ssh-key") || strings.Contains(w.Body.String(), "private-tls-key") {
 				t.Fatalf("unexpected response %d: %s", w.Code, w.Body.String())
 			}
+			if want == http.StatusBadRequest {
+				code := "invalid-install"
+				if mode == "forward-domain-conflict" {
+					code = "forwarding-loop"
+				}
+				var got map[string]string
+				if json.Unmarshal(w.Body.Bytes(), &got) != nil || len(got) != 1 || got["error"] != code {
+					t.Fatalf("expected only %q, got %s", code, w.Body.String())
+				}
+			}
 			if mode == "changed-after" || mode == "content-after" || mode == "read-after" {
 				if install.calls != 1 || !strings.Contains(w.Body.String(), "install-unknown") || strings.Contains(w.Body.String(), "private database failure") || strings.Contains(w.Body.String(), "source_id") {
 					t.Fatal("post-install uncertainty was not preserved")

@@ -35,6 +35,14 @@ func (m *SourceMessage) UnmarshalJSON(raw []byte) error {
 	if !ok {
 		return ErrIdentity
 	}
+	// A second or case-folded target field could replace a missing or
+	// conflicting value before the per-item binding check.
+	if _, ok := strictObject(fields["metadata"], map[string]bool{
+		"source_id": true, "message_id": true, "mailbox_id": true, "owner_anchor": true,
+		"accepted_address": true, "claim_version": true, "envelope_from": true, "sha256": true,
+	}); !ok {
+		return ErrIdentity
+	}
 	if origin, present := fields["origin"]; present && bytes.Equal(bytes.TrimSpace(origin), []byte("null")) {
 		return ErrIdentity
 	}

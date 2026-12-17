@@ -204,6 +204,9 @@ func prepareSetupDirect(ctx context.Context, h *loginHandler, in setupDirectComm
 	if directAuthority(ctx, h, in.Session, a, out.Query.Pin.MailboxID, out.Query.Pin.Epoch) != nil {
 		return zero, errSetupDirect
 	}
+	if h.dms == nil || h.dms.RegisterDirect(ctx, out.Query) != nil {
+		return zero, errSetupDirect
+	}
 	return out, nil
 }
 func observeSetupDirect(ctx context.Context, h *loginHandler, in setupDirectCommandInput) (time.Time, error) {
@@ -344,6 +347,10 @@ func setupDirectCommand(args []string, out io.Writer) error {
 		return errSetupDirect
 	}
 	defer db.Close()
+	// As in service startup, use the runtime identity for the host token.
+	if e = dropPrivileges(); e != nil {
+		return errSetupDirect
+	}
 	login, e := loginFromPrepared(ctx, *cfg, store.Store{DB: db}, trust, native)
 	if e != nil {
 		return errSetupDirect

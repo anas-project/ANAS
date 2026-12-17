@@ -146,6 +146,68 @@ func TestSourceNotificationRetryAndSeparateDelivery(t *testing.T) {
 		}
 	}
 }
+func TestSourceNotificationRetriesInterruptedReceiptBody(t *testing.T) {
+	for _, tc := range []struct {
+		name, check string
+		code        int
+	}{
+		{"stalled", "timeout", http.StatusAccepted},
+		{"truncated", "unreachable", http.StatusOK},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, source, _ := originalFixture(t, routeMax+1000)
+			if _, err := source.Store(routeOp3, "", []string{"alice@example.test"}, []byte("message")); err != nil {
+				t.Fatal(err)
+			}
+			var calls atomic.Int32
+			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if calls.Add(1) > 1 {
+					validNoticeReply(w, r)
+					return
+				}
+				_, _ = io.Copy(io.Discard, r.Body)
+				w.Header().Set("Content-Type", "application/json")
+				w.Header().Set("Content-Length", "128")
+				w.WriteHeader(tc.code)
+				_, _ = io.WriteString(w, "{")
+				w.(http.Flusher).Flush()
+				if tc.check == "timeout" {
+					select {
+					case <-r.Context().Done():
+					case <-time.After(3 * time.Second):
+					}
+				}
+			}))
+			defer server.Close()
+			n := notifierForServer(t, server)
+			n.client.Timeout = 500 * time.Millisecond
+			client, _, _ := sourceHTTPFixture(t, source)
+			now := time.Now().UTC().Add(time.Second)
+			attempt := func(delta time.Duration, want bool) *ingress.SourceNotification {
+				t.Helper()
+				if worked, err := source.ProcessNextNotification(t.Context(), n, now.Add(delta)); err != nil || worked != want {
+					t.Fatal("unexpected scheduler result", worked, err)
+				}
+				page, err := client.List(t.Context(), "")
+				if err != nil || len(page.Messages) != 1 || page.Messages[0].Delivery != nil || page.Messages[0].Notification == nil {
+					t.Fatal("missing notification or premature delivery", err)
+				}
+				return page.Messages[0].Notification
+			}
+			first := attempt(0, true)
+			if first.State != "failed" || first.Attempts != 1 || first.Check != tc.check || first.HTTPStatus != tc.code ||
+				first.NotifiedAt != nil || first.NextAttemptAt == nil || first.NextAttemptAt.Unix() != now.Unix()+60 {
+				t.Fatalf("body interruption consumed retry: %+v", first)
+			}
+			attempt(59*time.Second, false)
+			last := attempt(time.Minute, true)
+			if calls.Load() != 2 || last.State != "notified" || last.Attempts != 2 || last.Check != "" || last.NextAttemptAt != nil || last.NotifiedAt == nil {
+				t.Fatalf("retry did not confirm notification: %+v", last)
+			}
+		})
+	}
+}
+
 func TestSourceNotificationLateResultPreservesDelivery(t *testing.T) {
 	_, source, _ := originalFixture(t, routeMax+1000)
 	if _, err := source.Store(routeOp3, "", []string{"alice@example.test"}, []byte("message")); err != nil {
@@ -184,10 +246,14 @@ func TestSourceNotificationLateResultPreservesDelivery(t *testing.T) {
 }
 func TestSourceNotificationRecoversUnknownAndRejectsPending(t *testing.T) {
 	ledger, source, _ := originalFixture(t, routeMax+1000)
-	if _, err := source.Store(routeOp3, "", []string{"alice@example.test"}, []byte("message")); err != nil {
+	if _, err := source.Store(routeOp3, "", []string{"alice@example.test", "alias@example.test"}, []byte("message")); err != nil {
 		t.Fatal(err)
 	}
-	server := httptest.NewTLSServer(http.HandlerFunc(validNoticeReply))
+	var calls atomic.Int32
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		validNoticeReply(w, r)
+	}))
 	defer server.Close()
 	n := notifierForServer(t, server)
 	now := time.Now().UTC().Add(time.Second)
@@ -207,10 +273,17 @@ func TestSourceNotificationRecoversUnknownAndRejectsPending(t *testing.T) {
 	}
 	client, _, _ := sourceHTTPFixture(t, source)
 	page, err := client.List(t.Context(), "")
-	if err != nil || page.Messages[0].Notification == nil || page.Messages[0].Notification.State != "unknown" || page.Messages[0].Delivery != nil {
+	if err != nil || len(page.Messages) != 2 || page.Messages[0].Notification == nil || page.Messages[0].Notification.State != "unknown" || page.Messages[0].Delivery != nil || calls.Load() != 0 {
 		t.Fatalf("unknown state: %+v %v", page, err)
 	}
-	if worked, err := source.ProcessNextNotification(t.Context(), n, now.Add(10*time.Minute)); worked || err != nil {
+	if worked, err := source.ProcessNextNotification(t.Context(), n, now.Add(5*time.Minute)); !worked || err != nil {
+		t.Fatalf("next recipient blocked by interrupted final send: %v %v", worked, err)
+	}
+	page, err = source.sourceList(0, 2)
+	if err != nil || len(page.Messages) != 2 || page.Messages[1].Notification == nil || page.Messages[1].Notification.State != "notified" || page.Messages[1].Delivery != nil {
+		t.Fatalf("next notification missing or confused with delivery: %+v %v", page, err)
+	}
+	if worked, err := source.ProcessNextNotification(t.Context(), n, now.Add(10*time.Minute)); worked || err != nil || calls.Load() != 1 {
 		t.Fatalf("unknown retried: %v %v", worked, err)
 	}
 }

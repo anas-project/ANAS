@@ -11,10 +11,12 @@ import (
 	"errors"
 	"io"
 	"mime"
+	"mime/quotedprintable"
 	"net/mail"
 	"net/netip"
 	"net/url"
 	"reflect"
+	"regexp"
 	"strings"
 	"time"
 
@@ -78,9 +80,11 @@ func receiverSourceOrigins(b *application.MailVerificationPublicBinding) []strin
 	return origins
 }
 
-// Transport headers may be added by delivery. Every original fixed MIME/header
-// field and the whole original body must remain exact. Message-ID is only the
-// lookup hint; authenticated receiver bytes plus the private nonce are proof.
+// Accept simple relay-generated IDs, never another ANAS verification ID.
+var receiverRelayID = regexp.MustCompile(`^<[a-zA-Z0-9_-]+(\.[a-zA-Z0-9_-]+)*@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+>$`)
+
+// A relay can re-encode the fixed ASCII message. Require identical decoded
+// bytes including the complete nonce, and reject ambiguous headers.
 func SetupReceiverMessageMatches(material SetupVerificationCanaryMaterial, raw []byte) bool {
 	if !ValidSetupVerificationCanaryMaterial(material) || len(raw) == 0 || len(raw) > SetupReceiverMaximumBytes {
 		return false
@@ -93,16 +97,43 @@ func SetupReceiverMessageMatches(material SetupVerificationCanaryMaterial, raw [
 	if err != nil {
 		return false
 	}
-	for _, key := range []string{"From", "To", "Date", "Message-Id", "Subject", "Mime-Version", "Content-Type", "Content-Transfer-Encoding"} {
-		if len(actual.Header[key]) != 1 || len(expected.Header[key]) != 1 || actual.Header[key][0] != expected.Header[key][0] {
+	ids := actual.Header["Message-Id"]
+	if len(ids) != 1 {
+		return false
+	}
+	if id := ids[0]; id != expected.Header.Get("Message-ID") &&
+		(strings.HasPrefix(strings.ToLower(id), "<anas-verification.") || !receiverRelayID.MatchString(id)) {
+		return false
+	}
+	relayed := ids[0] != expected.Header.Get("Message-ID")
+	for _, key := range []string{"From", "To", "Subject", "Mime-Version", "Date", "Content-Type", "Content-Transfer-Encoding"} {
+		if len(actual.Header[key]) != 1 || len(expected.Header[key]) != 1 {
+			return false
+		}
+		if relayed && (key == "Date" || key == "Content-Type" || key == "Content-Transfer-Encoding") {
+			continue
+		}
+		if actual.Header[key][0] != expected.Header[key][0] {
 			return false
 		}
 	}
 	if len(actual.Header["Bcc"]) != 0 || len(actual.Header["Cc"]) != 0 {
 		return false
 	}
+	if relayed {
+		date, err := actual.Header.Date()
+		if err != nil || date.Before(material.CreatedAt.Truncate(time.Second)) || date.After(material.CreatedAt.Add(15*time.Minute)) {
+			return false
+		}
+	}
 	media, params, err := mime.ParseMediaType(actual.Header.Get("Content-Type"))
-	if err != nil || media != "text/plain" || len(params) != 1 || params["charset"] != "us-ascii" || actual.Header.Get("Content-Transfer-Encoding") != "7bit" {
+	if err != nil || media != "text/plain" || len(params) != 1 {
+		return false
+	}
+	encoding := actual.Header.Get("Content-Transfer-Encoding")
+	if relayed && params["charset"] == "utf-8" && encoding == "quoted-printable" {
+		actual.Body = quotedprintable.NewReader(actual.Body)
+	} else if params["charset"] != "us-ascii" || encoding != "7bit" {
 		return false
 	}
 	want, err := io.ReadAll(expected.Body)

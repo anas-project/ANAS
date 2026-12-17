@@ -130,11 +130,12 @@ test('R068 Mail can retry a step that waits for the old mailbox without calling 
  }finally{await f.context.close();}
 });
 test('R068 both pages define all eight complete localized confirmation contracts',async()=>{
- const expected=['en','zh-CN','zh-TW','de','es','fr','ja','ko'];let previous=null;const receiving=['needsSync','receivingDomains','receivingReview','receivingServices'];
+ const expected=['en','zh-CN','zh-TW','de','es','fr','ja','ko'];let previous=null;const mailOnly=['needsSync','receivingDomains','receivingReview','receivingServices','preparationInvalid','addressProtected','replacementInvalid'];
  for(const path of ['modules/mail/service/ui/address-transfer-words.js','modules/user_portal/portal/ui/mail-transfer-words.js']){
-  const context={window:{}};vm.runInNewContext(await readFile(new URL(path,root),'utf8'),context);const words=context.window.ANAS_TRANSFER_WORDS;assert.deepEqual(Object.keys(words),expected);const keys=Object.keys(words.en).sort();assert.equal(keys.length,path.includes('/mail/')?63:59);
+  const context={window:{}};vm.runInNewContext(await readFile(new URL(path,root),'utf8'),context);const words=context.window.ANAS_TRANSFER_WORDS;assert.deepEqual(Object.keys(words),expected);const keys=Object.keys(words.en).sort();assert.ok(keys.length>0);
   for(const lang of expected){assert.deepEqual(Object.keys(words[lang]).sort(),keys);for(const key of keys)assert.equal(typeof words[lang][key]==='string'&&words[lang][key].trim().length>0,true);}
-  const shared=structuredClone(words);if(path.includes('/mail/'))for(const lang of expected)for(const key of receiving){assert.equal(typeof shared[lang][key],'string');delete shared[lang][key];}
+  const shared=structuredClone(words);const pageOnly=path.includes('/mail/')?mailOnly:['usernameUnavailable'];for(const lang of expected)for(const key of pageOnly){assert.equal(typeof shared[lang][key],'string');delete shared[lang][key];}
+  assert.equal(Object.keys(shared.en).length,59);
   const sorted=Object.fromEntries(expected.map(lang=>[lang,Object.fromEntries(Object.entries(shared[lang]).sort(([a],[b])=>a<b?-1:1))])),canonical=JSON.stringify(sorted);if(previous!==null)assert.equal(canonical,previous);previous=canonical;
  }
 });

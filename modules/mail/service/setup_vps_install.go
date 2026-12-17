@@ -130,8 +130,12 @@ func (s *loginHandler) setupVPSInstall(w http.ResponseWriter, r *http.Request) {
 	}
 	if draft.Inbound == "cloud-relay" {
 		domain, e := directorymail.Domain(input.ForwardDomain, "")
-		if e != nil || domain != input.ForwardDomain || domain == draft.Domain || !vpsCloudflareID.MatchString(input.AccountID) || !vpsCloudflareID.MatchString(input.ZoneID) || !vpsCloudflareToken.MatchString(input.RoutingToken) || !vpsCloudflareToken.MatchString(input.DestinationToken) || input.RoutingToken == input.DestinationToken {
+		if e != nil || domain != input.ForwardDomain || !vpsCloudflareID.MatchString(input.AccountID) || !vpsCloudflareID.MatchString(input.ZoneID) || !vpsCloudflareToken.MatchString(input.RoutingToken) || !vpsCloudflareToken.MatchString(input.DestinationToken) || input.RoutingToken == input.DestinationToken {
 			loginError(w, 400, "invalid-install")
+			return
+		}
+		if domain == draft.Domain {
+			loginError(w, 400, "forwarding-loop")
 			return
 		}
 	} else if input.AccountID != "" || input.ZoneID != "" || input.ForwardDomain != "" || input.RoutingToken != "" || input.DestinationToken != "" {

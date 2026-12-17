@@ -7,6 +7,8 @@
 !sourceproof/**
 !cloudflare/
 !cloudflare/**
+!cloudrelay/
+!cloudrelay/**
 !ingress/
 !ingress/**
 !store/

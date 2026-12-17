@@ -8,6 +8,32 @@ import (
 	"testing"
 )
 
+func TestCloudflareRouteStatusOnlyExposesKnownCodes(t *testing.T) {
+	for _, code := range []string{
+		"cloudflare-not-configured", "cloudflare-authentication", "cloudflare-rate-limited",
+		"cloudflare-outcome-unknown", "cloudflare-rule-missing", "cloudflare-rule-conflict",
+		"cloudflare-destination-pending", "cloudflare-batch-pending",
+		"cloudflare-request-rejected", "cloudflare-unavailable",
+	} {
+		if got := ingressRouteStatusError(code); got != code {
+			t.Errorf("route error %q became %q", code, got)
+		}
+		if got := ingressStatusError(code); got != "unknown-error" {
+			t.Errorf("non-route observation accepted %q", code)
+		}
+	}
+	for _, code := range []string{"cloudflare-private-token", "cloudflare-unavailable: secret", "arbitrary error"} {
+		if got := ingressRouteStatusError(code); got != "unknown-error" {
+			t.Errorf("unrecognized route error exposed as %q", got)
+		}
+	}
+	for _, code := range []string{"", "source-readback-unconfirmed"} {
+		if got := ingressRouteStatusError(code); got != code {
+			t.Errorf("source route error %q became %q", code, got)
+		}
+	}
+}
+
 func TestPostgreSQLCloudflareRuleOperationsKeepLateResultsAndExactLease(t *testing.T) {
 	s, ctx, r, p, source, generation := sourceRouteFixture(t)
 	routes := []IngressRoute{routeFor(r)}

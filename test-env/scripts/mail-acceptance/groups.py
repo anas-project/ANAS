@@ -1,4 +1,4 @@
-# TEST_CASES: MAILMOD-T-124, MAILMOD-T-127, MAILMOD-T-128, MAILMOD-T-129, MAILMOD-T-130
+# TEST_CASES: MAILMOD-T-124, MAILMOD-T-127, MAILMOD-T-128, MAILMOD-T-129, MAILMOD-T-130, MAILMOD-T-131, MAILMOD-T-132
 """Install steps (baseline) and requirement groups.
 
 A baseline is one VM with Core, the console and Mail installed for a commit and
@@ -91,7 +91,9 @@ def collect(run):
 
 def _copy_guest_scripts(run, out):
     """Groups run the guest scripts of this runner, not the copy saved in the baseline."""
-    subprocess.run(run.vm.ssh_argv(f'rm -rf {GUEST_INPUTS}/guest'), check=True, timeout=30)
+    # Baseline diagnostics can leave a root-owned __pycache__. Move the entire
+    # old directory aside in the disposable overlay without touching its contents.
+    subprocess.run(run.vm.ssh_argv(f'mv {GUEST_INPUTS}/guest {GUEST_INPUTS}/guest.baseline'), check=True, timeout=30)
     run.vm.copy_to([Path(__file__).resolve().parent / 'guest'], GUEST_INPUTS + '/', timeout=60)
 
 
@@ -169,19 +171,40 @@ def _cloud_remove(account, zone, worker, bucket):
             done['rules'].append({'matchers': [m.get('value') for m in rule.get('matchers', [])], 'delete': s})
         time.sleep(5)
     done['worker_delete'] = _cf('mgmt', 'DELETE', f'/accounts/{account}/workers/scripts/{worker}?force=true')[0]
-    while True:
-        s, listed = _cf('mgmt', 'GET', f'/accounts/{account}/r2/buckets/{bucket}/objects?per_page=1000')
-        keys = [o['key'] for o in listed.get('result') or []]
-        if s == 404 or not keys:
+    base = f'/accounts/{account}/r2/buckets/{bucket}'
+    # A final object can appear between the empty listing and bucket deletion.
+    # On conflict, list this run's bucket again instead of replaying the test.
+    for attempt in range(3):
+        while True:
+            status, listed = _cf('mgmt', 'GET', base + '/objects?per_page=1000')
+            if status == 404:
+                break
+            if status != 200 or not isinstance(listed.get('result'), list):
+                raise RuntimeError(f'R2 object listing failed: HTTP {status}')
+            if not listed['result']:
+                break
+            for obj in listed['result']:
+                key = urllib.parse.quote(obj['key'], safe='')
+                code, _ = _cf('mgmt', 'DELETE', f'{base}/objects/{key}')
+                if code not in (200, 204, 404):
+                    raise RuntimeError(f'R2 object deletion failed: HTTP {code}')
+                done['objects'] += 1
+        code = 404 if status == 404 else _cf('mgmt', 'DELETE', base)[0]
+        done.setdefault('bucket_attempts', []).append(code)
+        done['bucket_delete'] = code
+        if code != 409 or attempt == 2:
             break
-        for key in keys:
-            _cf('mgmt', 'DELETE', f'/accounts/{account}/r2/buckets/{bucket}/objects/{urllib.parse.quote(key, safe="")}')
-            done['objects'] += 1
-    done['bucket_delete'] = _cf('mgmt', 'DELETE', f'/accounts/{account}/r2/buckets/{bucket}')[0]
+        time.sleep(5)
+    if done['bucket_delete'] not in (200, 204, 404):
+        raise RuntimeError(f"R2 bucket deletion failed: {done['bucket_attempts']}")
     # Read back: no worker, no bucket, no rule pointing at the worker.
-    _, scripts = _cf('observe', 'GET', f'/accounts/{account}/workers/scripts')
-    _, buckets = _cf('mgmt', 'GET', f'/accounts/{account}/r2/buckets')
-    _, rules = _cf('routing', 'GET', f'/zones/{zone}/email/routing/rules?per_page=50')
+    script_status, scripts = _cf('observe', 'GET', f'/accounts/{account}/workers/scripts')
+    bucket_status, buckets = _cf('mgmt', 'GET', f'/accounts/{account}/r2/buckets')
+    rule_status, rules = _cf('routing', 'GET', f'/zones/{zone}/email/routing/rules?per_page=50')
+    if (script_status, bucket_status, rule_status) != (200, 200, 200) or not (
+            isinstance(scripts.get('result'), list) and isinstance(rules.get('result'), list)
+            and isinstance(buckets.get('result'), dict) and isinstance(buckets['result'].get('buckets'), list)):
+        raise RuntimeError('Cloudflare cleanup readback unavailable')
     done['left'] = {'worker': any(x['id'] == worker for x in scripts.get('result') or []),
                     'bucket': any(b['name'] == bucket for b in (buckets.get('result') or {}).get('buckets', [])),
                     'rules': sum(1 for r in rules.get('result') or [] for a in r.get('actions', [])
@@ -252,7 +275,7 @@ def _copy_vps_inputs(run, out):
     subprocess.run(run.vm.ssh_argv(f'chmod 0600 {GUEST_CF}/*'), check=True, timeout=30)
 
 
-def vps_intake(run):
+def vps_intake(run, case='t130', script='vps_intake.py'):
     """MAILMOD-R-075 and the VPS half of R-041/R-057/R-059/R-060 via MAILMOD-T-130.
 
     Needs a baseline for the VPS domain (--domain) and a VPS prepared by its root
@@ -262,17 +285,42 @@ def vps_intake(run):
     run.step('copy-vps-inputs', func=_copy_vps_inputs, timeout=120)
     run.step('wait-healthy', guest=f'{INSTALL} wait-healthy', timeout=900)
     try:
-        run.step('MAILMOD-T-130', guest=f'cd {GUEST_INPUTS}/guest && sudo python3 vps_intake.py /srv/anas-acc/t130 {GUEST_CF}',
+        run.step('MAILMOD-T-' + case[1:], guest=f'cd {GUEST_INPUTS}/guest && sudo python3 {script} /srv/anas-acc/{case} {GUEST_CF}',
                  timeout=5400)
     finally:
         out = run.dir / 'evidence'
         out.mkdir(exist_ok=True)
-        subprocess.run(run.vm.ssh_argv(f'sudo rm -rf {GUEST_CF}; sudo tar -C /srv/anas-acc -cf - t130'),
-                       stdout=(out / 't130.tar').open('wb'), stderr=subprocess.DEVNULL, timeout=120)
-        subprocess.run(['tar', '-C', str(out), '-xf', str(out / 't130.tar')], timeout=60)
+        subprocess.run(run.vm.ssh_argv(f'sudo rm -rf {GUEST_CF}; sudo tar -C /srv/anas-acc -cf - {case}'),
+                       stdout=(out / f'{case}.tar').open('wb'), stderr=subprocess.DEVNULL, timeout=120)
+        subprocess.run(['tar', '-C', str(out), '-xf', str(out / f'{case}.tar')], timeout=60)
 
 
 vps_intake.network = True
 
+
+def _copy_tunnel(run, out):
+    here = Path(__file__).resolve().parent
+    patch = run.products / 'notification-origin.patch'
+    files = json.loads((run.products / 'products.json').read_text())['files']
+    if 'notification-origin.patch' not in files or sha256(patch) != files['notification-origin.patch']['sha256']:
+        raise RuntimeError('notification baseline required')
+    binary = here.parent / 'cloudflared'
+    run.vm.copy_to([binary], GUEST_INPUTS + '/', timeout=120)
+    return {'cloudflared_sha256': sha256(binary)}
+
+
+def cloud_notify(run):
+    run.step('copy-tunnel', func=_copy_tunnel, timeout=150)
+    _cloud_case(run, 'MAILMOD-T-131', 't131', 'notification.py')
+
+
+def vps_notify(run):
+    run.step('copy-tunnel', func=_copy_tunnel, timeout=150)
+    vps_intake(run, 't132', 'notification.py')
+
+
+cloud_notify.network = vps_notify.network = True
+
 GROUPS = {'transfer': transfer, 'cloud-intake': cloud_intake, 'vps-intake': vps_intake, 'source-enable': source_enable, 'source-switch': source_switch,
+          'cloud-notify': cloud_notify, 'vps-notify': vps_notify,
           'source-switch-faults': source_switch_faults}

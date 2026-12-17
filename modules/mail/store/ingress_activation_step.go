@@ -3,7 +3,6 @@ package store
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"github.com/anas-project/ANAS/internal/application"
 	"time"
 )
@@ -366,13 +365,4 @@ func (s Store) RecordIngressCanaryReconciliation(ctx context.Context, a SetupVer
 		}
 	}
 	return tx.Commit()
-}
-
-// Strict internal-only decoder used by component tests for evidence roundtrips.
-func decodeActivationResult(raw []byte) (IngressActivationExternalResult, error) {
-	var r IngressActivationExternalResult
-	if len(raw) > 32768 || json.Unmarshal(raw, &r) != nil {
-		return r, ErrIngressChanged
-	}
-	return r, nil
 }

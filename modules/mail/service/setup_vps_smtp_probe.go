@@ -120,15 +120,59 @@ func smtpProbeFailureReason(ctx context.Context, err error, fallback string) str
 	}
 }
 
+// textproto.ReadResponse accepts a final line cut short by EOF or a read
+// deadline. Only count complete SMTP replies within the shared byte budget.
+func readSMTPProbeResponse(r *bufio.Reader, expected int) (int, bool, error) {
+	advertised := false
+	for {
+		line, err := r.ReadString('\n')
+		if err != nil {
+			return 0, false, err
+		}
+		if len(line) < 6 || !strings.HasSuffix(line, "\r\n") || line[3] != ' ' && line[3] != '-' {
+			return 0, false, textproto.ProtocolError("invalid SMTP reply line")
+		}
+		code, err := strconv.Atoi(line[:3])
+		if err != nil || code < 100 || expected != 0 && code != expected {
+			return 0, false, textproto.ProtocolError("unexpected SMTP reply code")
+		}
+		if code == 250 {
+			fields := strings.Fields(line[4:])
+			if len(fields) > 0 && strings.EqualFold(fields[0], "STARTTLS") {
+				advertised = true
+			}
+		}
+		if line[3] == ' ' {
+			return code, advertised, nil
+		}
+		expected = code
+	}
+}
+
+// Keep TCP establishment separate from progress through the SMTP exchange.
+// A timeout waiting for the first reply is not a failed TCP connection.
+type smtpProbeProgress struct {
+	TCP   string `json:"tcp"`
+	Phase string `json:"phase"`
+}
+
 func smtpProbePortWithReason(ctx context.Context, dial func(context.Context, string, string) (net.Conn, error), address netip.Addr, host string, port int, mode string, roots *x509.CertPool) (string, string, string) {
+	var progress smtpProbeProgress
+	return progress.observe(ctx, dial, address, host, port, mode, roots)
+}
+
+func (p *smtpProbeProgress) observe(ctx context.Context, dial func(context.Context, string, string) (net.Conn, error), address netip.Addr, host string, port int, mode string, roots *x509.CertPool) (string, string, string) {
+	p.TCP, p.Phase = "unknown", "connect"
 	conn, err := dial(ctx, "tcp", net.JoinHostPort(address.String(), strconv.Itoa(port)))
 	if err != nil {
 		if errors.Is(err, syscall.ECONNREFUSED) {
+			p.TCP = "refused"
 			return "refused", "", ""
 		}
 		return "unknown", "", smtpProbeFailureReason(ctx, err, smtpProbeReasonConnect)
 	}
 	defer conn.Close()
+	p.TCP = "connected"
 	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 	defer stop()
 	deadline, ok := ctx.Deadline()
@@ -140,6 +184,7 @@ func smtpProbePortWithReason(ctx context.Context, dial func(context.Context, str
 	}
 	wire := conn
 	if mode == "tls" {
+		p.Phase = "tls"
 		secure := tls.Client(conn, &tls.Config{MinVersion: tls.VersionTLS12, ServerName: host, RootCAs: roots})
 		if err = secure.HandshakeContext(ctx); err != nil {
 			var certificate *tls.CertificateVerificationError
@@ -151,9 +196,9 @@ func smtpProbePortWithReason(ctx context.Context, dial func(context.Context, str
 		wire = secure
 	}
 	// Limit even malformed or multiline greetings, and never expose banner text.
+	p.Phase = "greeting"
 	buffer := bufio.NewReader(io.LimitReader(wire, 8192))
-	reader := textproto.NewReader(buffer)
-	code, _, err := reader.ReadResponse(0)
+	code, _, err := readSMTPProbeResponse(buffer, 0)
 	if err != nil {
 		return "unknown", "", smtpProbeFailureReason(ctx, err, smtpProbeReasonResponse)
 	}
@@ -168,32 +213,25 @@ func smtpProbePortWithReason(ctx context.Context, dial func(context.Context, str
 	if host == "" || buffer.Buffered() != 0 {
 		return "smtp-greeting", "unknown", smtpProbeReasonResponse
 	}
+	p.Phase = "ehlo"
 	if _, err = io.WriteString(conn, "EHLO anas.invalid\r\n"); err != nil {
 		return "smtp-greeting", "unknown", smtpProbeFailureReason(ctx, err, smtpProbeReasonResponse)
 	}
-	_, capabilities, err := reader.ReadResponse(250)
-	if err != nil {
+	_, advertised, err := readSMTPProbeResponse(buffer, 250)
+	if err != nil || buffer.Buffered() != 0 {
 		return "smtp-greeting", "unknown", smtpProbeFailureReason(ctx, err, smtpProbeReasonResponse)
-	}
-	advertised := false
-	for _, line := range strings.Split(capabilities, "\n") {
-		fields := strings.Fields(line)
-		if len(fields) > 0 && strings.EqualFold(fields[0], "STARTTLS") {
-			advertised = true
-		}
 	}
 	if !advertised {
 		return "smtp-greeting", "not-advertised", ""
 	}
-	if buffer.Buffered() != 0 {
-		return "smtp-greeting", "unknown", smtpProbeReasonResponse
-	}
+	p.Phase = "starttls"
 	if _, err = io.WriteString(conn, "STARTTLS\r\n"); err != nil {
 		return "smtp-greeting", "unknown", smtpProbeFailureReason(ctx, err, smtpProbeReasonResponse)
 	}
-	if _, _, err = reader.ReadResponse(220); err != nil || buffer.Buffered() != 0 {
+	if _, _, err = readSMTPProbeResponse(buffer, 220); err != nil || buffer.Buffered() != 0 {
 		return "smtp-greeting", "unknown", smtpProbeFailureReason(ctx, err, smtpProbeReasonResponse)
 	}
+	p.Phase = "tls"
 	tlsConn := tls.Client(conn, &tls.Config{MinVersion: tls.VersionTLS12, ServerName: host, RootCAs: roots})
 	if err = tlsConn.HandshakeContext(ctx); err != nil {
 		var certificate *tls.CertificateVerificationError

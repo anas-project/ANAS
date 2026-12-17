@@ -15,7 +15,7 @@
 | `GPD-T-002` | contract | `GPD-R-020`、`GPD-R-059` | internal/runner/managed_admission_test.go<br>internal/runner/managed_instances_test.go<br>internal/runtimelimits/network_test.go |
 | `GPD-T-003` | e2e | `GPD-R-020` | internal/runner/gopeed_admission_docker_linux_test.go<br>test-env/fixtures/file-access-install/admission-init/main.go<br>test-env/fixtures/file-access-install/run_vm.py<br>test-env/fixtures/file-access-install/guest-bootstrap.sh<br>test-env/fixtures/file-access-install/guest-init.sh |
 | `GPD-T-004` | e2e | `GPD-R-020` | internal/runner/gopeed_systemd_linux_test.go<br>internal/runner/gopeed_admission_docker_linux_test.go<br>test-env/fixtures/file-access-install/native-systemd-guest.sh |
-| `GPD-T-005` | contract | `GPD-R-020` | modules/gopeed/auth/gateway_lifecycle_test.go<br>modules/gopeed/control/lifecycle_test.go<br>modules/gopeed/control/external_generation_test.go |
+| `GPD-T-005` | contract | `GPD-R-020` | modules/gopeed/auth/gateway_lifecycle_test.go<br>internal/userinstance/control/lifecycle_test.go<br>internal/userinstance/control/external_generation_test.go |
 | `GPD-T-006` | contract | `GPD-R-020` | internal/consoleconfig/runtime_service_api_test.go<br>internal/runner/managed_workspace_linux_test.go<br>modules/gopeed/service/diagnostic_test.go |
 | `GPD-T-007` | e2e | `GPD-R-020` | internal/runner/gopeed_http_linux_test.go<br>internal/runner/gopeed_admission_docker_linux_test.go<br>test-env/fixtures/file-access-install/native-http-guest.sh |
 | `GPD-T-008` | e2e | `GPD-R-006`、`GPD-R-009`、`GPD-R-014`、`GPD-R-020`、`GPD-R-027`、`GPD-R-043`、`GPD-R-051`、`GPD-R-054` | internal/runner/gopeed_multi_http_linux_test.go<br>internal/runner/gopeed_http_linux_test.go<br>internal/runner/gopeed_admission_docker_linux_test.go<br>internal/runner/file_access_docker_linux_test.go<br>test-env/fixtures/file-access-install/native-multi-guest.sh |
@@ -39,7 +39,7 @@
 | `GPD-T-026` | e2e | `GPD-R-025`、`GPD-R-048`、`GPD-R-054` | internal/hostaction/runtime_sealed_linux_test.go<br>internal/hostaction/runtime_deployment_identity_test.go<br>internal/runner/gopeed_apply_publish_linux_test.go<br>internal/runner/file_access_verification_test.go |
 | `GPD-T-027` | e2e | `GPD-R-020`、`GPD-R-021`、`GPD-R-025`、`GPD-R-048`、`GPD-R-054` | internal/runner/gopeed_formal_hook_test.go<br>internal/runner/gopeed_formal_publish_linux_test.go |
 | `GPD-T-028` | e2e | `GPD-R-025`、`GPD-R-048`、`GPD-R-054` | internal/deployment/managed_selective_test.go<br>internal/runner/managed_selective_test.go<br>internal/runner/gopeed_selective_linux_test.go<br>internal/hostaction/runtime_selective_linux_test.go<br>internal/runtimelimits/isolation_stability_test.go<br>modules/gopeed/hook/selective_test.go<br>test-env/fixtures/file-access-install/native-ad-llng-ui-guest.sh |
-| `GPD-T-029` | e2e | `GPD-R-004`、`GPD-R-006`、`GPD-R-007`、`GPD-R-008`、`GPD-R-010`、`GPD-R-011`、`GPD-R-013`、`GPD-R-021`、`GPD-R-048`、`GPD-R-049`、`GPD-R-054` | internal/runner/gopeed_origin_linux_test.go<br>test-env/playwright/gopeed-published-origin.mjs<br>modules/gopeed/control/external_generation_test.go |
+| `GPD-T-029` | e2e | `GPD-R-004`、`GPD-R-006`、`GPD-R-007`、`GPD-R-008`、`GPD-R-010`、`GPD-R-011`、`GPD-R-013`、`GPD-R-021`、`GPD-R-048`、`GPD-R-049`、`GPD-R-054` | internal/runner/gopeed_origin_linux_test.go<br>test-env/playwright/gopeed-published-origin.mjs<br>internal/userinstance/control/external_generation_test.go |
 | `GPD-T-030` | e2e | `GPD-R-002`、`GPD-R-052`、`GPD-R-053`、`GPD-R-054` | modules/gopeed/service/release_build_test.go<br>test-env/fixtures/file-access-install/native-gopeed-release-guest.sh<br>test-env/fixtures/file-access-install/verify-gopeed-release.py<br>test-env/fixtures/file-access-install/release-build-dns.py<br>test-env/fixtures/file-access-install/release_build_dns_test.py<br>test-env/fixtures/file-access-install/verify-release-proxy.py<br>test-env/fixtures/file-access-install/verify-release-engine.py<br>test-env/fixtures/file-access-install/native-gopeed-release-check-guest.sh |
 | `GPD-T-031` | e2e | `GPD-R-004`、`GPD-R-053`、`GPD-R-054` | test-env/fixtures/file-access-install/native-gopeed-identity-release-guest.sh<br>test-env/fixtures/file-access-install/verify-release-identity.py<br>test-env/fixtures/file-access-install/release_identity_fixture_test.py |
 | `GPD-T-032` | e2e | `GPD-R-004`、`GPD-R-006`、`GPD-R-007`、`GPD-R-008`、`GPD-R-010`、`GPD-R-011`、`GPD-R-013`、`GPD-R-021`、`GPD-R-048`、`GPD-R-049`、`GPD-R-053`、`GPD-R-054` | internal/runner/gopeed_release_stack_linux_test.go<br>modules/gopeed/hook/provider_contract_test.go<br>test-env/fixtures/file-access-install/load-release-stack.py<br>test-env/playwright/gopeed-published-origin.mjs |
@@ -281,7 +281,7 @@ go test ./internal/runner -count=1 -run '^TestGopeedInstalledSystemdHostdAdmissi
 - 级别：`contract`
 - 覆盖需求：`GPD-R-020`
 - 需求复核摘要：`sha256:f3b4b1a68955b86560aebe1fa18508c18e735dff957539fbcfde32a734e2474f`
-- 实现复核摘要：`sha256:ff8303d320fbc61e22f9314fd935c06c3dcd4f59a127758c09e526f91e1516ca`
+- 实现复核摘要：`sha256:c9b874ddc27cb8d364f63f8079f9a53b0c0c0388ac6151a73840da692d6ada16`
 - Fixture：本机真实TLS OIDC签名验证、认证状态文件、Unix HTTP代理和生命周期；容器运行时明确为测试替身
 - 目标能力：`go`、`filesystem`、`process`、`network`
 - Oracle 来源：`api`、`filesystem`、`network`、`return-value`、`error-contract`
@@ -324,15 +324,15 @@ go test ./internal/runner -count=1 -run '^TestGopeedInstalledSystemdHostdAdmissi
 执行入口：
 
 ```bash
-go test ./modules/gopeed/auth ./modules/gopeed/control -count=1 -run '^Test(GatewayFreshOIDC|GatewayLoginCapacity|LifecycleRechecksAdmission)'
-go test ./modules/gopeed/control -race -count=1 -run '^TestFullAdmission'
-go test ./modules/gopeed/control -race -count=1 -run '^TestLifecycleObservesExternalGenerationBeforeWake$'
+go test ./modules/gopeed/auth ./internal/userinstance/control -count=1 -run '^Test(GatewayFreshOIDC|GatewayLoginCapacity|LifecycleRechecksAdmission)'
+go test ./internal/userinstance/control -race -count=1 -run '^TestFullAdmission'
+go test ./internal/userinstance/control -race -count=1 -run '^TestLifecycleObservesExternalGenerationBeforeWake$'
 ```
 
 有效性验证入口：
 
 ```bash
-go test ./modules/gopeed/auth ./modules/gopeed/control -count=1 -run '^Test(GatewayFreshOIDC|GatewayLoginCapacity|LifecycleRechecksAdmission)'
+go test ./modules/gopeed/auth ./internal/userinstance/control -count=1 -run '^Test(GatewayFreshOIDC|GatewayLoginCapacity|LifecycleRechecksAdmission)'
 ```
 
 ## `GPD-T-006` 精确实例服务授权与root读取非root工作区的边界
@@ -395,7 +395,7 @@ go test ./internal/consoleconfig ./internal/runner ./modules/gopeed/service -cou
 - 级别：`e2e`
 - 覆盖需求：`GPD-R-020`
 - 需求复核摘要：`sha256:f3b4b1a68955b86560aebe1fa18508c18e735dff957539fbcfde32a734e2474f`
-- 实现复核摘要：`sha256:8fd8ae773982e67cf7a408048409f8c79da37d79a6b4993c5f0f27087c422b5f`
+- 实现复核摘要：`sha256:b49136ecbfd2df7dc730f81adc4d7dc5fa113146691d6f529a2f2ea7770ebb6a`
 - Fixture：ln的新原生x86 KVM内独立Docker、真实root anasd及服务token、非root网关进程、systemd hostd与固定API引擎；合成签名OIDC及人员
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`
 - Oracle 来源：`api`、`runtime`、`filesystem`、`network`、`error-contract`
@@ -451,7 +451,7 @@ go test ./internal/runner -count=1 -run '^TestGopeedInstalledHTTPGateway$'
 - 级别：`e2e`
 - 覆盖需求：`GPD-R-006`、`GPD-R-009`、`GPD-R-014`、`GPD-R-020`、`GPD-R-027`、`GPD-R-043`、`GPD-R-051`、`GPD-R-054`
 - 需求复核摘要：`sha256:acee4a08e02ff44bae386bf0f699167fa47033d060ef58cf746a652fa14d1cb1`
-- 实现复核摘要：`sha256:f51272d316c6c4b30130984db8db0b1275a5562887480f5a71a717b9fb26d88d`
+- 实现复核摘要：`sha256:2ff8b8be182f0010a565d55cc48fd07d250e70c3de7903300f656d3266d41bbd`
 - Fixture：ln新建原生x86 KVM内两独立UID的真实引擎、实际anasd/网关/systemd hostd；OIDC人员和Provider目录身份明确合成
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`
 - Oracle 来源：`api`、`runtime`、`filesystem`、`network`、`error-contract`
@@ -511,7 +511,7 @@ go test ./internal/runner -count=1 -run '^TestGopeedInstalledMultiUserHTTP$'
 - 级别：`contract`
 - 覆盖需求：`GPD-R-051`
 - 需求复核摘要：`sha256:0339513a50f54041a01cc5980c9ec63590c33cea66011aeff704542c0874e0eb`
-- 实现复核摘要：`sha256:ccce37caf5c864970d4fd0676a9150c89aec9b66ddb051ec0df33f2756595c99`
+- 实现复核摘要：`sha256:1f2e27762ca77e91f9bf5364e62d859cc37fb833359ead404013cc523ab116be`
 - Fixture：本机真实TLS认证与Unix代理，容量/生命周期为生产代码、容器运行时明确替身
 - 目标能力：`go`、`filesystem`、`process`、`network`
 - Oracle 来源：`api`、`error-contract`、`return-value`
@@ -560,7 +560,7 @@ go test ./modules/gopeed/auth -count=1 -run '^TestGatewayCapacityFailureIsSpecif
 - 级别：`e2e`
 - 覆盖需求：`GPD-R-004`、`GPD-R-006`、`GPD-R-007`、`GPD-R-011`、`GPD-R-020`、`GPD-R-054`
 - 需求复核摘要：`sha256:0b4a24c3314c6e867cf70890bc8bcb24fcebacfb17975924f01a5308bce8a0dc`
-- 实现复核摘要：`sha256:395976afdd43ca638358442050de6eafe6168bce04d7d9e54bc50deeb405be57`
+- 实现复核摘要：`sha256:70fab4f78ee3f56d04405c5bd13a88947049d3de627516c868f85c4e2d9ecc0d`
 - Fixture：ln全新原生KVM内独立Docker/systemd、固定LLNG2.23.4原生Demo登录、同commit的Gopeed1.9.3官方UI和Unix补丁引擎、实际anasd/网关/hostd；浏览器仅经准确loopback转发
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`
 - Oracle 来源：`api`、`runtime`、`filesystem`、`network`、`error-contract`
@@ -626,7 +626,7 @@ node test-env/playwright/gopeed-llng-official-ui.mjs
 - 级别：`e2e`
 - 覆盖需求：`GPD-R-004`、`GPD-R-009`、`GPD-R-021`、`GPD-R-022`、`GPD-R-025`
 - 需求复核摘要：`sha256:040e5227ecd0ee41e01cc3ca12bfe3939ba052afade4c060518f9b5aa8a8f099`
-- 实现复核摘要：`sha256:c42110370fcb34f482949446bf11a5a12cbb6558adad12903f9ab06358443519`
+- 实现复核摘要：`sha256:899ad1daba88efbacaaa7853ceba45637d2cf15d59f5cd5a2210e594c04c5f94`
 - Fixture：ln新原生x86 KVM内全新Samba域/成员、固定LLNG加当前插件与官方Gopeed UI；同场真实LDAP、文件身份、管理服务和下载器
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`
 - Oracle 来源：`api`、`runtime`、`filesystem`、`network`、`error-contract`
@@ -685,7 +685,7 @@ go test ./internal/runner -count=1 -run '^TestGopeed(InstalledADLLNGUI|Directory
 - 级别：`e2e`
 - 覆盖需求：`GPD-R-009`、`GPD-R-010`、`GPD-R-013`、`GPD-R-025`、`GPD-R-054`
 - 需求复核摘要：`sha256:c638ef14c84df7bc8871e5345e3f858856b68799850afbb3929ca06265db471d`
-- 实现复核摘要：`sha256:be51b8bce7a2f799955622b6abe3306fc798ea7df4401c9fe60d84660685bffa`
+- 实现复核摘要：`sha256:389f29f58300278d13b13b10f2bfbe4cbe301f77bf1a826ef5cba170423a10e6`
 - Fixture：全新原生KVM内真实AD/Winbind、LLNG当前插件、独立原生会话库、官方UI与真实anasd/Core/hostd；浏览器分阶段恢复及准确回调路径的503故障注入
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`
 - Oracle 来源：`api`、`runtime`、`filesystem`、`network`、`return-value`、`error-contract`
@@ -850,7 +850,7 @@ go test ./modules/gopeed/auth -race -count=1 -run '^Test(RecoveryPage|NewRevocat
 - 级别：`e2e`
 - 覆盖需求：`GPD-R-009`、`GPD-R-010`、`GPD-R-013`、`GPD-R-017`、`GPD-R-021`、`GPD-R-022`、`GPD-R-025`、`GPD-R-054`
 - 需求复核摘要：`sha256:c6b1772bd34856996452ab09e1e7d9fd559ed946f28f394f29c5dceecb5a41b6`
-- 实现复核摘要：`sha256:45fb8652b84d30f4095c57f4253a92acc00daed2a8aa172725f66474cf7db792`
+- 实现复核摘要：`sha256:63d38acbce8a8a9318cc70caabdefa9f6b57a4ea21add56e3d9603d4bbd8815c`
 - Fixture：全新ln KVM中的真实AD/Winbind/LLNG/官方UI/anasd/Core/systemd hostd，两条受控2MiB原生HTTP任务
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`
 - Oracle 来源：`api`、`runtime`、`filesystem`、`network`、`return-value`、`error-contract`
@@ -907,7 +907,7 @@ node test-env/playwright/gopeed-ad-recovery.mjs
 - 级别：`e2e`
 - 覆盖需求：`GPD-R-002`、`GPD-R-017`、`GPD-R-023`、`GPD-R-025`、`GPD-R-054`
 - 需求复核摘要：`sha256:9dd99076bd8c7cc8c56340309115007fcf9e04db1128a217959794d93c7e64dc`
-- 实现复核摘要：`sha256:fa9f0bdc0f8b2237836c59644d900024b4ab300381a0eecbff3001508d1e0cc5`
+- 实现复核摘要：`sha256:a7106a5d5836e8490324eb140f0e9a86ee86a2bfc43556dae063715f760869bd`
 - Fixture：新原生x86客户机、真实AD/Winbind及LLNG/官方UI/当前控制链；source容器内仅固定两份私有torrent与标准BT peer
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`
 - Oracle 来源：`api`、`runtime`、`filesystem`、`network`、`return-value`、`error-contract`
@@ -965,7 +965,7 @@ go test ./internal/runner -count=1 -run '^Test(BTFixtureProtocolAndValidation|BT
 - 级别：`e2e`
 - 覆盖需求：`GPD-R-002`、`GPD-R-007`、`GPD-R-015`、`GPD-R-016`、`GPD-R-017`、`GPD-R-025`、`GPD-R-054`
 - 需求复核摘要：`sha256:cbf944c82428c4826b7f379a850cdb7c5fd53daab654170cfb952f4ea68c03c5`
-- 实现复核摘要：`sha256:771ebca1ac330ee136e64383489d81932caa834b1e6eefa26f76f315bb46d7f2`
+- 实现复核摘要：`sha256:66e7b9fb6a220952d63a11f040cb76cbea8ea3387bd545fb5c24b24c7cd16228`
 - Fixture：新原生ln KVM、真实AD/Winbind/LLNG/当前官方UI与anasd/Core/systemd hostd；准确source容器通过BT请求并校验用户实际上传
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`
 - Oracle 来源：`api`、`runtime`、`filesystem`、`network`、`return-value`、`error-contract`
@@ -1085,7 +1085,7 @@ go test ./internal/runner -count=1 -run '^TestGopeedInstalledSeedPersistence$'
 - 级别：`e2e`
 - 覆盖需求：`GPD-R-006`、`GPD-R-010`、`GPD-R-011`、`GPD-R-015`、`GPD-R-016`、`GPD-R-017`、`GPD-R-025`、`GPD-R-054`
 - 需求复核摘要：`sha256:5c04b3845531cf9ee1446f40396e60c1a5f4f81709fb4a6853be9b2df2342b41`
-- 实现复核摘要：`sha256:953439e9e5765120ac8cb948d0dbb7a16052d78e2cf584010dc2ecdc22749ce2`
+- 实现复核摘要：`sha256:10489e7dc16ba20049ee91785e2d256fc3520f64e704b8a934f8c56b3c7ed3c4`
 - Fixture：本机严格输入/原生Unix客户端/OIDC与生命周期契约，以及新ln KVM内真实AD/Winbind、原生LLNG、未修改官方UI和本人ANAS控制页
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`
 - Oracle 来源：`api`、`runtime`、`filesystem`、`network`、`return-value`、`error-contract`
@@ -1143,7 +1143,7 @@ go test ./modules/gopeed/auth ./modules/gopeed/engine/client -race -count=1 -run
 - 级别：`e2e`
 - 覆盖需求：`GPD-R-015`、`GPD-R-016`、`GPD-R-017`、`GPD-R-025`、`GPD-R-054`
 - 需求复核摘要：`sha256:9187c3fb8afe3fcd4d683d61d3399b98b589c4b64e70ac8925b9203b1e167fb4`
-- 实现复核摘要：`sha256:d33b08c1d068acdc8242586d4f3df8a01f05132afe2126d312916e77653a6461`
+- 实现复核摘要：`sha256:b8ede3d49dd82a3b0731e90d589081360ea870df042006e75884d48e2765000f`
 - Fixture：继承新原生KVM中实际AD/Winbind、LLNG、本人做种页及anasd/Core/systemd hostd；独立固定BT接收方和原生任务库
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`
 - Oracle 来源：`api`、`runtime`、`filesystem`、`network`、`return-value`、`error-contract`
@@ -1270,7 +1270,7 @@ python3 test-env/fixtures/file-access-install/verify-gopeed-completion.py --orig
 - 级别：`e2e`
 - 覆盖需求：`GPD-R-025`、`GPD-R-048`、`GPD-R-054`
 - 需求复核摘要：`sha256:7085bf3b19b61b06cc21e394986a40c100954f0f902f7418c827055f68b8bc18`
-- 实现复核摘要：`sha256:3876805527221a6a497b21bd1744d249b0765151e464949c3f72b1f1a7b63040`
+- 实现复核摘要：`sha256:a28e2b256c748539bb0a5ef309832133ca26c022a69119e26dbbc651b825b53f`
 - Fixture：本机真实配置交易/计划/公共Apply边界与记录命令的Docker反例；另在新nans客户机运行真实AD/LLNG/官方UI双用户和实际Docker状态
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`
 - Oracle 来源：`api`、`runtime`、`filesystem`、`return-value`、`error-contract`
@@ -1329,7 +1329,7 @@ go test ./internal/runner -count=1 -run '^TestGopeedInstalledApplyPreflight$'
 - 级别：`e2e`
 - 覆盖需求：`GPD-R-025`、`GPD-R-048`、`GPD-R-054`
 - 需求复核摘要：`sha256:7085bf3b19b61b06cc21e394986a40c100954f0f902f7418c827055f68b8bc18`
-- 实现复核摘要：`sha256:210c243957f28f9233f67846a2d30404b8cce1130ad61ba5cfdaa2c546a5dbc2`
+- 实现复核摘要：`sha256:c4b33377fba00478f142fc64c94d1d80625ef268d85882ec89fd03d79d2255df`
 - Fixture：新KVM客户机内真实AD/LLNG/官方UI及Core/materializer/hostd；明确使用固定网络的fixture Module renderer而非正式发布包
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`
 - Oracle 来源：`api`、`runtime`、`filesystem`、`network`、`return-value`、`error-contract`
@@ -1444,7 +1444,7 @@ go test ./internal/runner -count=1 -run '^TestGopeedModuleClaimsRequiredRuntimeI
 - 级别：`e2e`
 - 覆盖需求：`GPD-R-025`、`GPD-R-048`、`GPD-R-054`
 - 需求复核摘要：`sha256:7085bf3b19b61b06cc21e394986a40c100954f0f902f7418c827055f68b8bc18`
-- 实现复核摘要：`sha256:339599d0da58a8096405acdc66147728a8791da51171948055f40626879f0786`
+- 实现复核摘要：`sha256:e21e39cbaaa47e55a42d128332c9f431c211900a49323c4589a32b94d10eb3f7`
 - Fixture：新隔离Linux客户机中正式Gopeed Module/Hook与真实Core/hostd、实际Samba身份及HTTP正文；IAM/代理依赖元数据仍为明确替身
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`
 - Oracle 来源：`api`、`runtime`、`filesystem`、`network`、`return-value`、`error-contract`
@@ -1504,7 +1504,7 @@ go test ./internal/runner -race -count=1 -run '^TestSelectiveComparison'
 - 级别：`e2e`
 - 覆盖需求：`GPD-R-004`、`GPD-R-006`、`GPD-R-007`、`GPD-R-008`、`GPD-R-010`、`GPD-R-011`、`GPD-R-013`、`GPD-R-021`、`GPD-R-048`、`GPD-R-049`、`GPD-R-054`
 - 需求复核摘要：`sha256:671a8b82047aba9b058faa2ffe5d07514404af0061a79db3d4c4b7f489cdfeba`
-- 实现复核摘要：`sha256:419e291a229d382f32654f6a192cf48646600afbc5c01dc58437f100693bc5c6`
+- 实现复核摘要：`sha256:1e03c5edc9c2053bbcb4211282cf6ea0176d5f2da765ebdbd4170bdfaac1d244`
 - Fixture：nans新标记KVM客户机、正式Gopeed Module/Hook两代Core发布、独立真实LLNG2.23.4和AD；TLS传输及依赖声明仍为固定fixture，不等于完整Traefik或IAM发行安装
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`、`browser`
 - Oracle 来源：`ui`、`api`、`filesystem`、`runtime`、`network`、`report`
@@ -1548,7 +1548,7 @@ go test ./internal/runner -race -count=1 -run '^TestSelectiveComparison'
 执行入口：
 
 ```bash
-go test ./modules/gopeed/control -race -count=1 -run '^TestLifecycleObservesExternalGenerationBeforeWake$'
+go test ./internal/userinstance/control -race -count=1 -run '^TestLifecycleObservesExternalGenerationBeforeWake$'
 go test ./internal/runner -count=1 -run '^TestGopeedInstalledFormalOrigin$'
 node test-env/playwright/gopeed-published-origin.mjs
 ```
@@ -1680,7 +1680,7 @@ python3 test-env/fixtures/file-access-install/release_identity_fixture_test.py
 - 级别：`e2e`
 - 覆盖需求：`GPD-R-004`、`GPD-R-006`、`GPD-R-007`、`GPD-R-008`、`GPD-R-010`、`GPD-R-011`、`GPD-R-013`、`GPD-R-021`、`GPD-R-048`、`GPD-R-049`、`GPD-R-053`、`GPD-R-054`
 - 需求复核摘要：`sha256:6e1b07f98cc160aef78eb9b48c1d2dbdf72943c219937810d0246cbb95523a3a`
-- 实现复核摘要：`sha256:a388fbccbd8b017a5cd3007425c05d6ce0611e9e0a8fb05d3e30e9954e0a6471`
+- 实现复核摘要：`sha256:9146e52775a004b708279135ac66d65250d1ccd0d1738fb35acb49d77719b700`
 - Fixture：新标记nans客户机和准确原发行镜像，真实Core发布四个Module、原数据库Provider与原生IAM；测试AD/证书bootstrap和Core loopback适配明确保留，非全套发行安装
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`network`、`browser`
 - Oracle 来源：`ui`、`api`、`runtime`、`filesystem`、`network`、`report`
@@ -1910,7 +1910,7 @@ go test ./modules/samba_fs/fileaccess -count=1 -run '^TestGopeedInstalledSharedB
 - 级别：`e2e`
 - 覆盖需求：`GPD-R-004`、`GPD-R-006`、`GPD-R-007`、`GPD-R-008`、`GPD-R-010`、`GPD-R-011`、`GPD-R-013`、`GPD-R-021`、`GPD-R-022`、`GPD-R-023`、`GPD-R-048`、`GPD-R-054`
 - 需求复核摘要：`sha256:c5d45982dbbe2574ee90ccf18a6488c75cd7faabf505758d29bc1a6b3c206a6c`
-- 实现复核摘要：`sha256:6b72c2e9a259607eff56b555a8bf70c6dd6d2f96cb92b6f467c1c0b67c56fe9e`
+- 实现复核摘要：`sha256:4d31157b6811e5ed09e204b2dbba5186e8b743b10deb0b9bacabc99ee4a53760`
 - Fixture：新隔离nans客户机，当前正式Gopeed Hook/控制面/guard/修补引擎装入明确测试派生镜像；真实Core两代发布、原Traefik/LLNG/PostgreSQL、AD/Winbind及生产文件Provider；目录/证书bootstrap和Core服务适配保留
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`network`、`browser`
 - Oracle 来源：`ui`、`api`、`runtime`、`filesystem`、`network`、`report`

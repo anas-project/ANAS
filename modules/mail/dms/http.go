@@ -8,6 +8,8 @@ import (
 	"mime"
 	"net/http"
 	"strings"
+
+	"github.com/anas-project/ANAS/modules/mail/sourceproof"
 )
 
 type Handler struct {
@@ -51,6 +53,15 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == http.MethodPost && r.URL.Path == "/v1/native-direct/runtime/read" {
 		h.serveNativeDirectRuntime(w, r)
+		return
+	}
+	if r.Method == http.MethodPost && r.URL.Path == directRegisterPath {
+		var q sourceproof.DirectQuery
+		if !decode(w, r, &q) || h.Adapter.registerDirect(q) != nil {
+			reply(w, 400, map[string]string{"error": "invalid-direct-registration"})
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 	if r.Method == http.MethodPost && r.URL.Path == "/v1/native-direct/canary/read" {

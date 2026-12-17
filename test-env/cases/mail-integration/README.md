@@ -15,10 +15,10 @@
 | `MAILMOD-T-002` | e2e | `MAILMOD-R-024` | test-env/playwright/mail-formal-sso.mjs |
 | `MAILMOD-T-003` | e2e | `MAILMOD-R-019`、`MAILMOD-R-020` | test-env/playwright/mail-formal-sso.mjs |
 | `MAILMOD-T-004` | e2e | `MAILMOD-R-034` | test-env/playwright/mail-formal-sso.mjs<br>test-env/scripts/server-mail-revocation-fault-e2e.py<br>test-env/scripts/run-mail-revocation-fault-e2e.py<br>modules/samba_dc/hook/structure_script_test.go |
-| `MAILMOD-T-005` | e2e | `MAILMOD-R-063`、`MAILMOD-R-064`、`MAILMOD-R-065`、`MAILMOD-R-066`、`MAILMOD-R-054`、`MAILMOD-R-070`、`MAILMOD-R-076` | test-env/playwright/mail-formal-sso.mjs<br>test-env/playwright/mail-setup-ui.test.mjs<br>modules/mail/service/setup_test.go<br>modules/mail/store/setup_test.go<br>modules/mail/service/ingress_status_test.go<br>modules/mail/service/setup_verify_test.go<br>modules/mail/store/setup_receiver_postgres_test.go<br>modules/mail/service/setup_readiness_test.go<br>modules/mail/service/setup_receiver_test.go<br>modules/mail/store/setup_readiness_test.go<br>modules/mail/store/setup_receiver_test.go<br>modules/mail/service/setup_notification_observation_test.go<br>modules/mail/service/setup_notification_test.go<br>modules/mail/service/setup_notification_ui_test.mjs<br>modules/mail/store/setup_notification_postgres_test.go<br>modules/mail/store/setup_direct_postgres_test.go<br>modules/mail/store/setup_direct_test.go |
+| `MAILMOD-T-005` | e2e | `MAILMOD-R-039`、`MAILMOD-R-063`、`MAILMOD-R-064`、`MAILMOD-R-065`、`MAILMOD-R-066`、`MAILMOD-R-054`、`MAILMOD-R-070`、`MAILMOD-R-076` | test-env/playwright/mail-formal-sso.mjs<br>test-env/playwright/mail-setup-ui.test.mjs<br>modules/mail/service/setup_test.go<br>modules/mail/store/setup_test.go<br>modules/mail/service/ingress_status_test.go<br>modules/mail/service/setup_verify_test.go<br>modules/mail/store/setup_receiver_postgres_test.go<br>modules/mail/service/setup_readiness_test.go<br>modules/mail/service/setup_receiver_test.go<br>modules/mail/store/setup_readiness_test.go<br>modules/mail/store/setup_receiver_test.go<br>modules/mail/service/setup_notification_observation_test.go<br>modules/mail/service/setup_notification_test.go<br>modules/mail/service/setup_notification_ui_test.mjs<br>modules/mail/store/setup_notification_postgres_test.go<br>modules/mail/store/setup_direct_postgres_test.go<br>modules/mail/store/setup_direct_test.go |
 | `MAILMOD-T-006` | e2e | `MAILMOD-R-045` | modules/mail/dms/outbound_live_test.go<br>test-env/scripts/server-mail-dms-runtime-e2e.py<br>modules/mail/service/ingress_native_test.go |
 | `MAILMOD-T-007` | e2e | `MAILMOD-R-052`、`MAILMOD-R-058`、`MAILMOD-R-057` | modules/mail/dms/intake_live_test.go<br>modules/mail/dms/intake_forgery_live_test.go<br>modules/mail/dms/intake_trace_counterexample_live_test.go<br>modules/mail/dms/intake_test.go<br>test-env/fixtures/mail-filter-probe/experiment.py<br>test-env/fixtures/mail-filter-probe/milter_observation.py<br>test-env/fixtures/mail-filter-probe/copy_binding.py<br>test-env/fixtures/mail-filter-probe/test_copy_binding.py<br>test-env/scripts/server-mail-dms-runtime-e2e.py<br>modules/mail/service/ingress_native_test.go<br>test-env/fixtures/mail-filter-probe/copy_store.py<br>test-env/fixtures/mail-filter-probe/test_copy_store.py<br>test-env/scripts/test_mail_runtime_runners.py<br>modules/mail/dms/proof_message_test.go<br>modules/mail/dms/proof_store_test.go<br>modules/mail/dms/proof_crash_live_test.go<br>modules/mail/service/mail_delivery_address_native_test.go<br>test-env/fixtures/mail-filter-probe/native_copy_matrix.py<br>test-env/fixtures/mail-filter-probe/filter_edits.py |
-| `MAILMOD-T-008` | e2e | `MAILMOD-R-052`、`MAILMOD-R-058` | modules/mail/store/ingress_test.go<br>modules/mail/store/ingress_consumer_test.go<br>modules/mail/ingress/source_test.go<br>test-env/scripts/server-mail-store-runtime-e2e.py<br>test-env/scripts/test_mail_runtime_runners.py |
+| `MAILMOD-T-008` | e2e | `MAILMOD-R-041`、`MAILMOD-R-052`、`MAILMOD-R-058` | modules/mail/store/ingress_test.go<br>modules/mail/store/ingress_consumer_test.go<br>modules/mail/ingress/source_test.go<br>test-env/scripts/server-mail-store-runtime-e2e.py<br>test-env/scripts/test_mail_runtime_runners.py |
 | `MAILMOD-T-009` | unit | `MAILMOD-R-040`、`MAILMOD-R-041`、`MAILMOD-R-046`、`MAILMOD-R-048`、`MAILMOD-R-052`、`MAILMOD-R-057`、`MAILMOD-R-058`、`MAILMOD-R-054`、`MAILMOD-R-062` | modules/mail/cloudflare/worker.test.mjs<br>modules/mail/ingress/routes_test.go<br>modules/mail/ingress/status_test.go<br>modules/mail/ingress/config_test.go<br>modules/mail/hook/main_test.go<br>modules/mail/ingress/cloudflare_rules_test.go<br>modules/mail/ingress/cloudflare_forward_test.go<br>modules/mail/ingress/cloudflare_forward_live_test.go<br>modules/mail/ingress/forward_destination_sync_test.go<br>modules/mail/ingress/forward_rule_sync_test.go<br>modules/mail/ingress/forward_sync_test.go<br>modules/mail/ingress/forward_cutover_test.go<br>modules/mail/ingress/consumer_test.go<br>modules/mail/ingress/preflight_test.go<br>modules/mail/service/ingress_test.go<br>modules/mail/service/config_finance_readonly_test.go<br>modules/mail/ingress/cloudflare_vps_live_test.go<br>test-env/fixtures/mail-cloudflare-vps-forward-live/remote.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/prepare.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/dns.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/dns.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/destination-cleanup.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/destination-cleanup.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-probe.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-meta.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-meta-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-await.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/native-signal.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/native-signal.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/quick-tunnel.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/quick-tunnel.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/remote-tunnel.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/phase-diagnostic.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/phase-diagnostic.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/dns-readiness.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/dns-readiness.test.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-public.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-public-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-direct.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-direct-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-resend.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/send-resend-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verify-public.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verify-public-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-auth.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/verification-auth-test.py<br>test-env/fixtures/mail-cloudflare-vps-forward-live/wait-user.mjs<br>test-env/fixtures/mail-cloudflare-vps-forward-live/wait-user.test.mjs<br>modules/mail/service/ingress_switch_normal_test.go |
 | `MAILMOD-T-010` | e2e | `MAILMOD-R-041`、`MAILMOD-R-048`、`MAILMOD-R-052`、`MAILMOD-R-057`、`MAILMOD-R-058` | test-env/scripts/mail-cloudflare-runtime-e2e.mjs<br>test-env/fixtures/mail-cloudflare-runtime/fixture.mjs<br>modules/mail/ingress/cloudflare_smtp_live_test.go<br>modules/mail/service/ingress_worker_native_test.go<br>modules/mail/service/ingress_worker_tunnel_test.go<br>modules/mail/service/ingress_worker_tunnel_unit_test.go<br>test-env/fixtures/mail-cloudflare-native/worker-proxy.mjs<br>test-env/fixtures/mail-cloudflare-native/worker-proxy.test.mjs<br>test-env/fixtures/mail-cloudflare-native/socks-fetch.mjs<br>test-env/scripts/mail-cloudflare-native-e2e.mjs<br>test-env/scripts/mail-cloudflare-rcpt-check.py<br>test-env/scripts/mail-cloudflare-rcpt-check_test.py<br>test-env/scripts/mail-cloudflare-smtp-e2e.mjs<br>test-env/scripts/mail-cloudflare-smtp-send.py<br>test-env/scripts/mail-cloudflare-smtp-send_test.py<br>test-env/scripts/mail-cloudflare-direct-smtp-send.py<br>test-env/scripts/mail-cloudflare-direct-smtp-send_test.py |
 | `MAILMOD-T-011` | e2e | `MAILMOD-R-061` | modules/mail/store/ingress_schedule_test.go<br>test-env/scripts/server-mail-store-runtime-e2e.py |
@@ -83,7 +83,7 @@
 | `MAILMOD-T-070` | contract | `MAILMOD-R-072`、`MAILMOD-R-075` | modules/mail/cloudflare/installer/relay_provision_handoff_test.go<br>modules/mail/cloudflare/installer/relay_provision_test.go |
 | `MAILMOD-T-071` | contract | `MAILMOD-R-072`、`MAILMOD-R-075` | modules/mail/cloudflare/installer/relay_remote_bind_test.go |
 | `MAILMOD-T-072` | contract | `MAILMOD-R-072`、`MAILMOD-R-075` | internal/api/httpapi/service_mail_vps_test.go<br>cmd/anasd/mail_vps_install_test.go<br>cmd/anasd/mail_vps_install_host_test.go<br>cmd/anasd/mail_vps_install_full_test.go<br>cmd/anasd/mail_vps_install_real_linux_test.go<br>cmd/anasd/mail_vps_admin_socket_linux_test.go<br>test-env/scripts/mail-vps-access-crosshost.py |
-| `MAILMOD-T-073` | contract | `MAILMOD-R-072`、`MAILMOD-R-075` | modules/mail/service/setup_vps_install_test.go<br>test-env/playwright/mail-vps-install-ui.test.mjs<br>modules/mail/service/setup_install_fields_test.go<br>modules/mail/service/setup_vps_socket_live_linux_test.go<br>cmd/anasd/mail_vps_admin_socket_linux_test.go<br>test-env/scripts/mail-vps-access-crosshost.py |
+| `MAILMOD-T-073` | contract | `MAILMOD-R-039`、`MAILMOD-R-072`、`MAILMOD-R-075` | modules/mail/service/setup_vps_install_test.go<br>test-env/playwright/mail-vps-install-ui.test.mjs<br>modules/mail/service/setup_install_fields_test.go<br>modules/mail/service/setup_vps_socket_live_linux_test.go<br>cmd/anasd/mail_vps_admin_socket_linux_test.go<br>test-env/scripts/mail-vps-access-crosshost.py |
 | `MAILMOD-T-074` | contract | `MAILMOD-R-072`、`MAILMOD-R-075` | modules/mail/cloudflare/installer/relay_ssh_live_test.go<br>cmd/anasd/mail_vps_install_real_linux_test.go<br>test-env/scripts/mail-vps-access-crosshost.py |
 | `MAILMOD-T-075` | contract | `MAILMOD-R-072`、`MAILMOD-R-075` | modules/mail/cloudrelay/bootstrap_publish_test.go<br>modules/mail/cloudrelay/bootstrap_libexec_test.go |
 | `MAILMOD-T-076` | contract | `MAILMOD-R-072`、`MAILMOD-R-075` | modules/mail/cloudrelay/bootstrap_access_test.go<br>modules/mail/cloudrelay/bootstrap_account_test.go<br>modules/mail/cloudrelay/bootstrap_access_install_test.go<br>test-env/scripts/mail-bootstrap-access-isolated.sh<br>test-env/scripts/mail-vps-access-crosshost.py |
@@ -137,8 +137,11 @@
 | `MAILMOD-T-126` | unit | `MAILMOD-R-065` | modules/mail/cloudflare/installer/public_ingress_handoff_test.go |
 | `MAILMOD-T-127` | e2e | `MAILMOD-R-062` | test-env/scripts/mail-acceptance/guest/source_switch.py<br>test-env/scripts/mail-acceptance/guest/source_enable.py<br>test-env/scripts/mail-acceptance/groups.py |
 | `MAILMOD-T-128` | e2e | `MAILMOD-R-062` | test-env/scripts/mail-acceptance/guest/source_switch_faults.py<br>test-env/scripts/mail-acceptance/guest/source_switch.py<br>test-env/scripts/mail-acceptance/guest/source_enable.py<br>test-env/scripts/mail-acceptance/groups.py |
-| `MAILMOD-T-129` | e2e | `MAILMOD-R-040`、`MAILMOD-R-041`、`MAILMOD-R-057`、`MAILMOD-R-059`、`MAILMOD-R-060` | test-env/scripts/mail-acceptance/guest/cloud_intake.py<br>test-env/scripts/mail-acceptance/guest/source_switch.py<br>test-env/scripts/mail-acceptance/guest/source_enable.py<br>test-env/scripts/mail-acceptance/groups.py |
-| `MAILMOD-T-130` | e2e | `MAILMOD-R-041`、`MAILMOD-R-057`、`MAILMOD-R-059`、`MAILMOD-R-060`、`MAILMOD-R-075` | test-env/scripts/mail-acceptance/guest/vps_intake.py<br>test-env/scripts/mail-acceptance/guest/cloud_intake.py<br>test-env/scripts/mail-acceptance/guest/source_enable.py<br>test-env/scripts/mail-acceptance/groups.py |
+| `MAILMOD-T-129` | e2e | `MAILMOD-R-039`、`MAILMOD-R-040`、`MAILMOD-R-041`、`MAILMOD-R-057`、`MAILMOD-R-059`、`MAILMOD-R-060` | test-env/scripts/mail-acceptance/guest/cloud_intake.py<br>test-env/scripts/mail-acceptance/guest/source_switch.py<br>test-env/scripts/mail-acceptance/guest/source_enable.py<br>test-env/scripts/mail-acceptance/groups.py |
+| `MAILMOD-T-130` | e2e | `MAILMOD-R-039`、`MAILMOD-R-041`、`MAILMOD-R-057`、`MAILMOD-R-059`、`MAILMOD-R-060`、`MAILMOD-R-075` | test-env/scripts/mail-acceptance/guest/vps_intake.py<br>test-env/scripts/mail-acceptance/guest/cloud_intake.py<br>test-env/scripts/mail-acceptance/guest/source_enable.py<br>test-env/scripts/mail-acceptance/groups.py |
+| `MAILMOD-T-131` | e2e | `MAILMOD-R-056`、`MAILMOD-R-057`、`MAILMOD-R-059` | test-env/scripts/mail-acceptance/groups.py<br>test-env/scripts/mail-acceptance/guest/notification.py<br>test-env/scripts/mail-acceptance/guest/notification_checks.py<br>test-env/scripts/mail-acceptance/guest/source_enable.py<br>test-env/scripts/mail-acceptance/guest/cloud_intake.py<br>test-env/scripts/mail-acceptance/guest/vps_intake.py<br>test-env/scripts/mail-acceptance/prepare.py |
+| `MAILMOD-T-132` | e2e | `MAILMOD-R-056`、`MAILMOD-R-057`、`MAILMOD-R-059` | test-env/scripts/mail-acceptance/groups.py<br>test-env/scripts/mail-acceptance/guest/notification.py<br>test-env/scripts/mail-acceptance/guest/notification_checks.py<br>test-env/scripts/mail-acceptance/guest/source_enable.py<br>test-env/scripts/mail-acceptance/guest/cloud_intake.py<br>test-env/scripts/mail-acceptance/guest/vps_intake.py<br>test-env/scripts/mail-acceptance/prepare.py |
+| `MAILMOD-T-133` | e2e | `MAILMOD-R-050` | modules/mail/service/setup_vps_observation_test.go |
 
 ## `MAILMOD-T-001` 真实门户登录、IAM 会话自动复用与 Roundcube 交接
 
@@ -381,9 +384,9 @@ python3 test-env/scripts/run-mail-revocation-fault-e2e.py 38 44
 ## `MAILMOD-T-005` 真实管理员配置草稿、分步导航与分层只读核验子集
 
 - 级别：`e2e`
-- 覆盖需求：`MAILMOD-R-063`、`MAILMOD-R-064`、`MAILMOD-R-065`、`MAILMOD-R-066`、`MAILMOD-R-054`、`MAILMOD-R-070`、`MAILMOD-R-076`
-- 需求复核摘要：`sha256:fa9068d18a09b57d3d6770d5cecbe549bd54306cc9214d5381e99d4d1b9e0f66`
-- 实现复核摘要：`sha256:6cde83d4469265de1933e37a0b365bcb555ba37e88264da84ac3c02f12d9a85a`
+- 覆盖需求：`MAILMOD-R-039`、`MAILMOD-R-063`、`MAILMOD-R-064`、`MAILMOD-R-065`、`MAILMOD-R-066`、`MAILMOD-R-054`、`MAILMOD-R-070`、`MAILMOD-R-076`
+- 需求复核摘要：`sha256:99f85f4c9cc296dcfbee14a299c48944a93c2f60cb9ba7dab5d037459d1d1523`
+- 实现复核摘要：`sha256:b269f32bd5421bacc93484424cca044fe5f2e2b14583bd78c9dcb6c64b5c7e62`
 - Fixture：正式隔离Core/IAM/AD/Go/PostgreSQL/DMS/Roundcube；六步向导、实际草稿与分层只读核验子集，完整云部署、配置绑定端到端验证和最终启用另按配套计划验收
 - 目标能力：`browser`、`ssh`、`oidc`、`ldaps`、`private-docker`、`https`
 - Oracle 来源：`ui`、`network`、`api`、`database`
@@ -418,6 +421,7 @@ python3 test-env/scripts/run-mail-revocation-fault-e2e.py 38 44
 - 只读核验绑定修订与当前管理员，在网络观察后重新核验会话、角色和草稿；陈旧修订、角色撤销、会话撤销和歧义输入均不得返回旧通过状态
 - 草稿完整、来源读取认证或历史投递计数不提升为当前配置端到端通过；公开readyz仅返回安全分层概要且保持503，healthz存活独立
 - 来源公开绑定比对通知选择，DNS使用精确完整域名；向导状态聚合不能把未知枚举、DNS/依赖失败或部分通过误显示为全步通过
+- 来源连接失败、限流、暂存压力、MX 或目标 IP 变化和规则冲突分别显示具体原因。当前失败时历史投递记录不能使入站就绪。
 
 反例与故障路径：
 
@@ -581,9 +585,9 @@ python3 test-env/scripts/server-mail-dms-runtime-e2e.py
 ## `MAILMOD-T-008` PostgreSQL 取信账本、HTTPS 原文及确认丢失恢复子集
 
 - 级别：`e2e`
-- 覆盖需求：`MAILMOD-R-052`、`MAILMOD-R-058`
-- 需求复核摘要：`sha256:ffe2c2cab0c79e18001e6570f5bc075ae5f32c97575211cbbe249b9771c085be`
-- 实现复核摘要：`sha256:09316d760b6276b926e117c90593700c78a78706a4355ef3faf82209a862115b`
+- 覆盖需求：`MAILMOD-R-041`、`MAILMOD-R-052`、`MAILMOD-R-058`
+- 需求复核摘要：`sha256:97999f45f029faf6d5f8ba952d0ac34e06276c60340e90cc1107c5075b0c34a7`
+- 实现复核摘要：`sha256:da98118718439e6de66200940790c2384082e19d6b00b33193ae448773228da1`
 - Fixture：finance 专用无网 PostgreSQL、受控本机 TLS 来源和受控 Native 接口；不冒充真实 Worker/R2 或原生 DMS 完整组合
 - 目标能力：`ssh`、`private-docker`、`postgres`、`https`
 - Oracle 来源：`database`、`api`、`network`、`filesystem`
@@ -614,6 +618,7 @@ python3 test-env/scripts/server-mail-dms-runtime-e2e.py
 - 清理失败仍保留待恢复阶段；双确认后释放冗余原文，永久账本保留
 - 分页游标与来源代次持久且互斥、路由版本不能倒退；保留副本重扫不重复导入
 - 受控 TLS 来源与 Native 替身只证明消费合同，实际两种云源和真实 DMS 完整组合另验
+- 目标不明确或序号超出绑定区间时不入队，不能与全局准入错误混淆。
 
 反例与故障路径：
 
@@ -643,7 +648,7 @@ python3 test-env/scripts/server-mail-store-runtime-e2e.py
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-040`、`MAILMOD-R-041`、`MAILMOD-R-046`、`MAILMOD-R-048`、`MAILMOD-R-052`、`MAILMOD-R-057`、`MAILMOD-R-058`、`MAILMOD-R-054`、`MAILMOD-R-062`
 - 需求复核摘要：`sha256:8e1bc661defa34035f46457b342483f6d57b8e703b9184354ad613f6405fd3c6`
-- 实现复核摘要：`sha256:09b2cebfd5fef22911f3fcbe8f4960f5f56fb7cd1aebf1315aab7ac761cf7ca5`
+- 实现复核摘要：`sha256:750978a8732171fe94f0a25746a6643adcc08c2c9243a972b09261b6c30a34a8`
 - Fixture：Node 内置测试及条件写语义的 R2 替身；Go 路由默认使用受控 RoundTripper，另有显式启用的 Cloudflare 账号目标只读子例
 - 目标能力：`node`、`go`
 - Oracle 来源：`runtime`、`api`
@@ -711,6 +716,7 @@ python3 test-env/scripts/server-mail-store-runtime-e2e.py
 - 目标验证等待同时受创建时间和最长九分钟约束，仅在收到完整明确确认后继续；超时、输入结束或其他输入均停止并释放输入监听
 - 同一来源配置不能因重复或大小写变体而产生不同解释；规范来源与独立凭据仍可解析，错误不泄露秘密
 - 普通来源或凭据字段显式 null 不能被误当作零值，兼容可选云绑定对象的 null
+- 目标证据缺失时保留轮询检查点，后续有效邮件可跨页收取。进程重启不丢失原件，来源身份错误仍整页拒绝。
 
 反例与故障路径：
 
@@ -898,7 +904,7 @@ python3 test-env/scripts/server-mail-store-runtime-e2e.py
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-033`、`MAILMOD-R-052`、`MAILMOD-R-058`、`MAILMOD-R-041`、`MAILMOD-R-054`、`MAILMOD-R-048`、`MAILMOD-R-040`、`MAILMOD-R-036`、`MAILMOD-R-062`、`MAILMOD-R-066`
 - 需求复核摘要：`sha256:6960133b1f4cfe6a8dc0941edbf3d5d6ab44ce43b8808c9a722205baa8da38b0`
-- 实现复核摘要：`sha256:912584cc78eb37f2aa638062f4a61c2a3a0bf33d3c393db404544135b9fb9e38`
+- 实现复核摘要：`sha256:ecebb109a8a2eb971fb2ae22e7e61749605ae4faf3c59775458b7ec0c9e9a7fa`
 - Fixture：finance 专用 PostgreSQL、正式 RouteSync、受控 TLS 云源和 DMS 回读；不是真实 Cloudflare 或完整地址移交验收
 - 目标能力：`ssh`、`private-docker`、`postgres`、`https`
 - Oracle 来源：`database`、`api`、`network`
@@ -943,11 +949,13 @@ python3 test-env/scripts/server-mail-store-runtime-e2e.py
 - 逐地址目标的来源/账号/区域/投递域不可漂移；并发发起只有一个成功，已发起状态跨重建保留，迟到响应只记历史，不复活已撤销归属；非空 v22 来源升级不改变已有版本、序号和容量预留
 - 实际 PG 保存逐地址规则响应并要求独立回读；旧规则未确认删除时新地址版本不能建立规则，丢失删除回执可回读不存在恢复
 - 实际 PG 多地址协调中，主地址超时或待验证不阻止同箱别名建立规则；别名撤销先关闭本地来源，删除响应丢失后回读恢复，主地址规则保留
+- 首次创建收到429后记录错误及下次重试时间，重试前先回读。重试写入后丢失响应，重启读回仍只确认原操作和同一条规则。
 
 反例与故障路径：
 
 - 旧备份、未知操作、未确认 DMS、云回执丢失、并发旧请求晚到和目录中途改变
 - 模拟源不作为真实 Cloudflare、NAS 全量恢复或 R-068 地址移交通过
+- 规则创建先被限流，随后写入成功但响应丢失
 
 清理：
 
@@ -1025,7 +1033,7 @@ node test-env/scripts/mail-cloudflare-rules-e2e.mjs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-015`、`MAILMOD-R-014`
 - 需求复核摘要：`sha256:36ee31ff91a14ac471df01c0968f8d2d77a3ca86157b635b7f64e1737abcbeff`
-- 实现复核摘要：`sha256:7214acfa47235a7df680a5ffc34dd240681253ebc5b60d9dd6c12ddb97d2d743`
+- 实现复核摘要：`sha256:374898927533939bdaefdfb96c77f2c679643c1fdc0b05ba73368f28b93b7e4b`
 - Fixture：本机受控 IAM/目录 HTTP、正式邮件和门户 UI；专用 Docker 中的真实 PostgreSQL 与新建 MAILSCHEMA.INVALID 目录。真实 IAM 和完整邮件下游另验
 - 目标能力：`https`、`browser`、`ssh`、`docker`
 - Oracle 来源：`api`、`ui`、`database`
@@ -1214,7 +1222,7 @@ go test -race ./modules/mail/dms/...
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-069`、`MAILMOD-R-038`、`MAILMOD-R-047`
 - 需求复核摘要：`sha256:22e787e02888d69a86e169e42268dbb151d1ea5c79348180e494cf1e67ce081e`
-- 实现复核摘要：`sha256:30bad5f28750c878e3a101131b33a1d79edbe145dfd134f14ccb7fcb03498aed`
+- 实现复核摘要：`sha256:d1eced2e01abe4ae955fad89e42d771ec74a21660e52bc28bf310c3abb14321e`
 - Fixture：受控浏览器和固定 DMS/Postfix，使用独立 Docker daemon、合成 SMTP 服务器与合成 DNS/域名；不连接业务队列
 - 目标能力：`ssh`、`private-docker`、`tls`、`smtp`、`postgres`
 - Oracle 来源：`runtime`、`network`、`database`
@@ -1334,7 +1342,7 @@ go test ./modules/mail/service -run TestMailboxPageRequiresCurrentPersonnelAndRe
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-070`、`MAILMOD-R-071`
 - 需求复核摘要：`sha256:9a1c49e16d9b83e7e7088af47f7790f44e9ed8bee82926e7f4a55be2512fc55d`
-- 实现复核摘要：`sha256:50dd97635c0336a9c5cac6cbcb578721c802f5b27ae824258226d6615de205bc`
+- 实现复核摘要：`sha256:88506520ffd236868450a94552e6b0c6f88495902a9ca3a2e3a38e083a1a4f89`
 - Fixture：受控管理员及用户页面与独立 DMS/Postfix，使用合成邮箱和专用 Docker daemon
 - 目标能力：`browser`、`private-docker`、`tls`
 - Oracle 来源：`runtime`、`api`、`ui`
@@ -1388,7 +1396,7 @@ go test ./modules/mail/dms -run TestOutboundStatus
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-073`
 - 需求复核摘要：`sha256:62c831cb00a33b8d26c61126c09ca2b55016dcd891393760176a75e2b637ca12`
-- 实现复核摘要：`sha256:729ed477d7de861d1fa3f96a0363e1ac18476659530efff8a17209ca4d2625f2`
+- 实现复核摘要：`sha256:b9e44bcfe801a2ab91144cef4319b1ee36b42758fabe740fb798b835514fcd12`
 - Fixture：受控管理员页面和合成草稿，公网监听与 DNS 不发生变更
 - 目标能力：`browser`
 - Oracle 来源：`api`、`ui`
@@ -1440,7 +1448,7 @@ go test ./modules/mail/store ./modules/mail/service -run "TestDirectReceiving"
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-073`、`MAILMOD-R-057`、`MAILMOD-R-058`
 - 需求复核摘要：`sha256:f73c9d8baa55402222e14f35ef30b72e397c83493c0e928255cfb6b35c8add75`
-- 实现复核摘要：`sha256:d521d7ac16c85757b1517003edc78e325d592b9015795de7af0a70db3c3debba`
+- 实现复核摘要：`sha256:a8ad8b56c10dc0bf4e685bb6baab95afc37783b5a8f6cd64d0c8947866e6851a`
 - Fixture：隔离 DMS/Postfix/Dovecot 与合成用户和邮件，外部 SMTP 伪造内部跟踪头
 - 目标能力：`private-docker`、`smtp`、`tls`
 - Oracle 来源：`runtime`、`network`
@@ -2265,7 +2273,7 @@ go test -run TestCloudflareScheduleReal ./modules/mail/cloudflare/installer
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-070`、`MAILMOD-R-073`、`MAILMOD-R-076`、`MAILMOD-R-050`
 - 需求复核摘要：`sha256:97a94d5c18768c8cd33224050d9082c59e253e3c97a5b01cb23cff5dd254683f`
-- 实现复核摘要：`sha256:7546c9c8b01bbd1cb246b2c2430453ad045bd61bc4322ccfbbd78a95992ebc82`
+- 实现复核摘要：`sha256:b2f7d0a8dda38e438f7ce0f1be85cd9a73480ff2983a0e45ff566839e8e40a29`
 - Fixture：受控身份目录、DNS 和 SMTP 响应与隔离浏览器；另有显式启用的 finance 测试域 DNS 和已授权 OSA 的 SMTP 观察
 - 目标能力：`filesystem`、`browser`、`network`
 - Oracle 来源：`api`
@@ -2301,6 +2309,7 @@ go test -run TestCloudflareScheduleReal ./modules/mail/cloudflare/installer
 
 - 错误源和非法域不能触发 DNS
 - 查询中撤权不得返回记录
+- SMTP 问候、EHLO 或 STARTTLS 回复截断、超限、多行状态码不一致或带额外响应时，不得确认完整握手。保留 TCP 状态和实际停止的协议阶段
 
 清理：
 
@@ -2328,7 +2337,7 @@ node test-env/playwright/mail-setup-ui.test.mjs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-075`
 - 需求复核摘要：`sha256:876e6784a8bbc02a14ad7204da054fbcb6741f159a153909b04b57d3be06d9f9`
-- 实现复核摘要：`sha256:1fe157ed58960d300e7b2f1d3e0c474f5e374ba1e88591d5ad216ab110a33e1a`
+- 实现复核摘要：`sha256:152f68119b4286a1ec9e281006e31d27d12dc6d67a8665e9eb8fd02d5585b2d1`
 - Fixture：受控门户草稿与八语言浏览器
 - 目标能力：`filesystem`、`browser`
 - Oracle 来源：`api`
@@ -2532,7 +2541,7 @@ go test -run TestCloudflareEndpointReal ./modules/mail/cloudflare/installer
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-072`、`MAILMOD-R-046`
 - 需求复核摘要：`sha256:3359bbe8d7d6dd0c5271918e59c1f5f971860598629e9d6bfdd197aa21606a60`
-- 实现复核摘要：`sha256:5c3174ac12ea6d840d065a51b0e4925a4689e30d9ef30e13fe64e288f84a6a09`
+- 实现复核摘要：`sha256:4cac5381e74c5193c7b10a07ba5bce450e9008d83b655bce9522ab5d2e11a2a6`
 - Fixture：受控资源、定时和入口客户端
 - 目标能力：`filesystem`
 - Oracle 来源：`api`
@@ -2862,7 +2871,7 @@ go test -race -run '^TestOriginalStore' ./modules/mail/cloudrelay
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-041`、`MAILMOD-R-052`、`MAILMOD-R-057`、`MAILMOD-R-058`、`MAILMOD-R-062`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:bc7ad0b1837fbd23a22ab341ab4cfb4efb09d981ef1131b54f2d19b8233a40f4`
-- 实现复核摘要：`sha256:aecea2f474dfff5df9b01cd14a8831d567df938282407b6e63c5f2deedf9943c`
+- 实现复核摘要：`sha256:6b90ebd034982ebacc7d32ea3badbabfcd8796d675313c4fa89a23d34d1bf88c`
 - Fixture：私有文件系统、受控 TLS 与正式 NAS 来源客户端
 - 目标能力：`filesystem`、`https`
 - Oracle 来源：`api`、`filesystem`
@@ -2915,7 +2924,7 @@ go test -race -run '^TestSourceHTTP' ./modules/mail/cloudrelay
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-056`、`MAILMOD-R-057`、`MAILMOD-R-058`、`MAILMOD-R-059`
 - 需求复核摘要：`sha256:e2bb4ae069b8fc3eae0d9a0a4722b0c3947ce8500d718773f7e633e99dc465da`
-- 实现复核摘要：`sha256:8dfce8f62db35ce88603836b45d56964077424ebe4a9f0dbdc373a7feb94971d`
+- 实现复核摘要：`sha256:df636473d5d0b7dae8800cdfae5693b7d6013559a366d01d60d391fa1e23457d`
 - Fixture：候选 VPS 暂存、受控 TLS 与正式 NAS 通知处理器及替身登记器
 - 目标能力：`filesystem`、`https`
 - Oracle 来源：`api`、`filesystem`
@@ -3430,7 +3439,7 @@ go test -race -run '^TestRelayInstall' ./modules/mail/cloudflare/installer
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-046`、`MAILMOD-R-048`、`MAILMOD-R-062`、`MAILMOD-R-072`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:ee969a5ce53ac46d45cdf1fae8bf8c8f918dc430e5dc504f2365651c204114da`
-- 实现复核摘要：`sha256:dbe558e269b35fa67dfa8b23704b1a449a58fad8d079fa64bfe5b464a90601bc`
+- 实现复核摘要：`sha256:63a89b243c6f16c4e11f5301974d9ef0a13f3e75c2bf4f3fd96b8c58d05df757`
 - Fixture：合成凭据、受控 TLS 来源、管理员会话和隔离工作区
 - 目标能力：`filesystem`、`https`
 - Oracle 来源：`filesystem`、`api`
@@ -4107,7 +4116,7 @@ go test -race -run '^TestRelayRemotePlan' ./modules/mail/cloudflare/installer
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-072`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:6b5aa12519479d68b368a59cc71934d417185eb093f3e5ceb24216321d8cdc5a`
-- 实现复核摘要：`sha256:9b5a4cd2a3904d63d02d0f01b9a48916f8cd681527c231e82b1d8a1bf09dbd9c`
+- 实现复核摘要：`sha256:cf6571f62181b8bbabecf3519cc349eaa8ee37e7e19607bc5ebd5c6ceca9eeb2`
 - Fixture：隔离目录、合成凭据、受控 SSH 服务、实际回环 TLS 来源与工作区事务
 - 目标能力：`filesystem`、`network`
 - Oracle 来源：`filesystem`、`api`
@@ -4159,9 +4168,9 @@ go test -race -run '^TestMailVPS' ./internal/api/httpapi ./cmd/anasd
 ## `MAILMOD-T-073` 管理员 VPS 安装草稿绑定和浏览器凭据处理
 
 - 级别：`contract`
-- 覆盖需求：`MAILMOD-R-072`、`MAILMOD-R-075`
-- 需求复核摘要：`sha256:6b5aa12519479d68b368a59cc71934d417185eb093f3e5ceb24216321d8cdc5a`
-- 实现复核摘要：`sha256:124d8fe09b2d9b0d524e8a6ea4fc5e589669371b3fa5b22c1ea071a8d7ddc570`
+- 覆盖需求：`MAILMOD-R-039`、`MAILMOD-R-072`、`MAILMOD-R-075`
+- 需求复核摘要：`sha256:1e495073923f00887695fa8a99b7c98c13bd7ff78323dc2eeffacdfd4b71e2a4`
+- 实现复核摘要：`sha256:643b2c99ac2fd2f363287a339f1dae839500f3068516bc710c15a0a73db84d4a`
 - Fixture：隔离目录与合成凭据、受控授权或浏览器替身
 - 目标能力：`filesystem`、`network`
 - Oracle 来源：`filesystem`、`api`
@@ -4190,6 +4199,7 @@ go test -race -run '^TestMailVPS' ./internal/api/httpapi ./cmd/anasd
 - 受控管理员会话调用真实邮件 API，经非 root 容器、真实 anasd、SSH 助手和隔离 systemd 完成四步安装及来源 Secret 提交；可写入主地址与别名路由、SMTP 收件、验证签名通知并拉取原文
 - 显式启用 PostgreSQL 子例时，以非超级用户持久登记签名通知；重复登记不增加记录，冲突重复拒绝，来源记录通知已确认
 - 请求期间当前非敏感安装参数变化不能将旧请求结果显示为当前成功，结果未知展示实际提交的操作 ID；秘密不进入参数快照或草稿
+- 同域转发回环须在发起安装前拒绝，界面显示原因并允许纠正。
 
 反例与故障路径：
 
@@ -4552,7 +4562,7 @@ node test-env/fixtures/mail-vps-notification-live/run.mjs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-041`、`MAILMOD-R-052`、`MAILMOD-R-056`、`MAILMOD-R-057`、`MAILMOD-R-058`、`MAILMOD-R-059`、`MAILMOD-R-062`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:3b5b55bd51803567be020deada5cfc2765670cd349dc46b18b432a4094d446a2`
-- 实现复核摘要：`sha256:cd92d78a8af46d8b18c818e423faca90e9fe4b4488246ad8494412b180d3e3c5`
+- 实现复核摘要：`sha256:a0116b72b3518936b089c85be5e13cb976b8c377c88b1d13589a8bced9775f78`
 - Fixture：finance 专用隔离 Docker daemon 的正式 VPS 来源、PostgreSQL、DMS 及 Roundcube；另提供显式启用的 OSA 来源跨主机 TLS 隧道夹具
 - 目标能力：`database`、`smtp`、`https`、`docker`、`ssh`
 - Oracle 来源：`api`、`database`、`network`、`runtime`
@@ -5968,7 +5978,7 @@ python3 test-env/scripts/server-mail-direct-mx-e2e.py --fixture OWNED_FORMAL_FIX
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-054`、`MAILMOD-R-061`
 - 需求复核摘要：`sha256:2090cca23c0e33146df1be4d56fd9fe13592fa0df24829e98a336ede54c842db`
-- 实现复核摘要：`sha256:795347eebfa65cc0ef1d8c981a57ac051fd74077fb82c5c38a41a56bc16e8c05`
+- 实现复核摘要：`sha256:1ca322a6ceb3659f4049755a8d721fb5a8913549dd863f5ea032cceacb353d31`
 - Fixture：独立自有 VM 的专用 PostgreSQL 测试数据库、冻结 Linux 测试 ELF、实际 TLS 故障源；受控浏览器另列为界面组件证据
 - 目标能力：`ssh`、`database`、`filesystem`、`https`、`browser`
 - Oracle 来源：`api`、`database`、`network`、`runtime`、`ui`
@@ -6228,7 +6238,7 @@ python3 test-env/scripts/server-mail-secret-observation-e2e.py --fixture OWNED_F
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-054`
 - 需求复核摘要：`sha256:68e0d5e24094424989b6531ca728b5a95113511bbce5cfa03f6de271b615f607`
-- 实现复核摘要：`sha256:757ef62be36fa0beb6c21ee7988859a6a67f30706d25297c893deda31e314d23`
+- 实现复核摘要：`sha256:6a476ee8d829283c73ac76a46a6a7cc83fad58b0bf64d2727d256d4a96ba6efd`
 - Fixture：冻结的 schema31 候选、独立 PostgreSQL 测试数据库、临时文件系统来源回执、受控 Worker/R2 与 HTTP 响应、实际 setup DOM 的合成 API；不包含正常部署或真实来源页面及冷恢复场景
 - 目标能力：`go`、`database`、`filesystem`、`process`、`browser`
 - Oracle 来源：`api`、`database`、`filesystem`、`runtime`、`ui`
@@ -6809,7 +6819,7 @@ npm run test:mail-verification-checks-ui
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`
 - 需求复核摘要：`sha256:f035ec7ef4000ef0e1b538071fedade81a2f9e22ff31fa54684b7fcbc05ecb51`
-- 实现复核摘要：`sha256:1b6399d85cf99e913a350216e9347bf26c9b9462a6234a45ca6463df4b21a582`
+- 实现复核摘要：`sha256:ecb685b154e7cf99e1d1ce450fe03ecb5850b4ff99339f27bddbba3546260350`
 - Fixture：已审D r3与共享接线schema36；受控TLS SMTP/当前人员与宿主回执/真实Store方法的受控SQL transport；4PG各全新独立model库。实际宿主、DMS、完整公网来源或first enable另待正式场景。 已审DUI r2真实产品DOM与受控API；共享路由/embed在R06837后按独立hunk合入，保留地址转移与清Secret实现；新组合正式制品尚未实测。
 - 目标能力：`go`、`database`、`process`、`browser`
 - Oracle 来源：`api`、`database`、`error-contract`、`return-value`、`runtime`、`ui`
@@ -7036,7 +7046,7 @@ python3 test-env/scripts/mail-outbound-results-browser-handoff.py --binding "$MA
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-068`
 - 需求复核摘要：`sha256:b47d081a1cb29f4e1110ebd339b5dccf7d3ed4cceb9ac2b02a87c1f1a225e65c`
-- 实现复核摘要：`sha256:3b6f07b4e0ad66ac295bfe1aa3a6ac67800e0834a280fb07b2043c0b0895c404`
+- 实现复核摘要：`sha256:8428c0ee26047448f7e8a45e295718f4ab229929c294fb255deac8a4af019833`
 - Fixture：冻结 schema37，现有目录接口模型、真实受控 TLS 及 net/http 权限边界、持久 Portal 私有 journal、受控浏览器；四 PG 顶层各 fresh model DB/独立 role。没有正式 AD/Portal/Mail 服务或公开来源实机。 上述schema37四PG为已保存历史子集；另有私有schema40 native receiving迁移/Union子集，正常基础产品仍schema32。Union独立使用SQL37旧source经正常Migrate38/39/40建立legacy-unverified，再登记受控deployment facts；生产missing-gate拒绝和原业务断言保持，不作为E activation或完整R068证明。 另登记schema43 NativeDirect零来源受控PG契约：fresh anas_mail_model_1025，管理员/Directory/Portal/Native为明确受控typed输入，仅验证实际PG持久化、当前策略/成员/epoch/CAS、原reservation fence和首次消费；不证明实际DMS、AD、Full、内容迁移或公网最终投递，执行状态由配对计划单列。
 - 目标能力：`go`、`database`、`filesystem`、`process`、`browser`
 - Oracle 来源：`api`、`database`、`error-contract`、`return-value`、`runtime`、`ui`
@@ -7285,7 +7295,7 @@ python3 test-env/scripts/mail-outbound-delivery-browser-handoff.py --binding "$M
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`
 - 需求复核摘要：`sha256:f035ec7ef4000ef0e1b538071fedade81a2f9e22ff31fa54684b7fcbc05ecb51`
-- 实现复核摘要：`sha256:1f387090e6c1346b84a3c5ed6e721d9e49b9936b4c64de1158b63a7ba6dc8652`
+- 实现复核摘要：`sha256:ec6f483fa57c85d43d938f97b5e2f9c273c65ef5894501dfd3a6dfc7a1324e5e`
 - Fixture：当前 schema39 集成源中的 E 契约；受控 Core/LDAP/source/provider/DNS/TLS/SMTP、临时 ledger 与真实产品 DOM；六个真实 PG 函数各用独立 model 库。冻结 schema38 六PG输入及其实际结果保持独立，不能冒充当前39或公网启用验收。
 - 目标能力：`go`、`database`、`filesystem`、`process`、`browser`
 - Oracle 来源：`api`、`database`、`filesystem`、`error-contract`、`return-value`、`runtime`、`ui`
@@ -7553,7 +7563,7 @@ python3 test-env/scripts/mail-verification-checks-timestamp-contract-test.py
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`、`MAILMOD-R-077`
 - 需求复核摘要：`sha256:99a5a623829a4304b989add052c2bbd506fdc8357ec6a6dbfc7c6cd7cd3b22ee`
-- 实现复核摘要：`sha256:e1d03c20f4a3b28c597cedb8200a675021a8ccc63515098f337e51c71a1fb729`
+- 实现复核摘要：`sha256:88c8d82e3c76ba8378fd4fb98d046f6f3796e6310929fd90aadbb5c265f2f3ac`
 - Fixture：nans验收runner的source-enable组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
 - Oracle 来源：`runtime`、`network`、`database`
@@ -7716,7 +7726,7 @@ go test ./modules/mail/cloudflare/installer -count=1 -timeout=5m -run '^(TestObs
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-062`
 - 需求复核摘要：`sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3`
-- 实现复核摘要：`sha256:6a574d279ca651da72b0f10b716606b1b081b204b7cc7b627bb2dce1861ae3e3`
+- 实现复核摘要：`sha256:ddb54d982ad6a39333fe0850599a3f7650146d31b4b6069733b31781a53da9f9`
 - Fixture：nans验收runner的source-switch组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
 - Oracle 来源：`runtime`、`network`、`database`
@@ -7780,7 +7790,7 @@ python3 test-env/scripts/mail-acceptance/run.py group source-switch --commit <FU
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-062`
 - 需求复核摘要：`sha256:c1c21313ecee6762c42f7673409e69caf5d1b346b180f22b0bd5b860c83d82d3`
-- 实现复核摘要：`sha256:236aac6425f1d69a8236654222124ea679d474c46d7d7288ab8cad6e90c14d6f`
+- 实现复核摘要：`sha256:1c809f9e5784be8f2fa0779e2de7f1d484531eb3dda0d6e47de62bdd7a3ee2b5`
 - Fixture：nans验收runner的source-switch-faults组：同T-127（一次性VM，Core、控制台、Mail正式安装，开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user）
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
 - Oracle 来源：`runtime`、`network`、`database`
@@ -7842,9 +7852,9 @@ python3 test-env/scripts/mail-acceptance/run.py group source-switch-faults --com
 ## `MAILMOD-T-129` nans正式安装上Worker/R2逐地址规则、信封分箱、NAS离线保管与最终回执
 
 - 级别：`e2e`
-- 覆盖需求：`MAILMOD-R-040`、`MAILMOD-R-041`、`MAILMOD-R-057`、`MAILMOD-R-059`、`MAILMOD-R-060`
-- 需求复核摘要：`sha256:83e3cc12d8a566345a99c0131cd7c93dc1f3369682ee7013bd92486d617f2a3d`
-- 实现复核摘要：`sha256:595e7a809bc1737a281fd4e6a3570ee909e33a315e5a84c903c7a458b95bfe9e`
+- 覆盖需求：`MAILMOD-R-039`、`MAILMOD-R-040`、`MAILMOD-R-041`、`MAILMOD-R-057`、`MAILMOD-R-059`、`MAILMOD-R-060`
+- 需求复核摘要：`sha256:8b2f9fb7a03531d83a4fbae6ba4aa611f1d20e9abf7badfd097b2cc7a966356e`
+- 实现复核摘要：`sha256:e13d80153bd61eacb12c8a46a8345d6285b00c6a9ef51b6104582517e3b86530`
 - Fixture：nans验收runner的cloud-intake组：由提交基线启动的一次性VM（Core、控制台、Mail正式安装，基线声明直接收件），开启访客网络；用户确认的Cloudflare测试账号、区域与受限令牌；公开测试收件人nan_mail_user
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
 - Oracle 来源：`runtime`、`network`、`database`
@@ -7866,9 +7876,9 @@ python3 test-env/scripts/mail-acceptance/run.py group source-switch-faults --com
 - alias.add与additional.create后各出现一条指向该Worker的受管规则
 - 信封发往附加箱地址、To/Cc/Received/Delivered-To写其他地址的邮件只进附加箱；信封发往别名、头部To写附加箱地址（Bcc）的邮件只进本人箱；Worker记录的accepted_address为信封收件人
 - alias.remove后受管规则被删除、Worker绑定关闭；测试建一条指向该Worker的遗留规则后，发往已移除别名的公网邮件在SMTP被拒、本人箱无新增，Mail不改动该遗留规则；主地址仍可收件
-- 重新alias.add得到新受管规则并再次收件
-- alias.add后立即重启Mail，最终该地址只有一条受管规则
-- 停止Mail（NAS离线）后公网邮件被Worker接收并在R2保留原文与目标，期间Cloudflare规则不变；启动Mail后拉取、存入DMS并完成，NAS记录确认/完成，Worker记录最终回执；再次重启并经过两个轮询周期不重复导入
+- 在测试遗留规则仍存在时重新添加别名，核对收件规则冲突、未启用及原规则未变。仅删除本次测试遗留规则，核对新受管规则。旧的验证结果与当前邮箱版本不符时仍不得显示入站就绪。重新经公网验证主地址后核对入站恢复和别名实际收件。
+- alias.add后立即重启Mail，核对旧发布绑定失效并记录已有规则。暂停期间再加一个别名，确认本地投影完成但未发布。重新验证主地址后两个别名各有一条启用的规则且指向原Worker，若重启时已有规则则ID不变，一分钟后再次核对
+- 停止Mail后先投附加箱（To写主地址）再投主地址，云端保留两封原文和目标180秒，NAS未导入。核对Cloudflare规则未变。仅在一次性VM将附加地址本地绑定的结束序号临时改为首封序号减一。启动后核对隔离、主地址正常入箱和管理页故障记录。恢复原绑定，核对原文摘要、目标邮箱、最终回执及同一记录的恢复时间，再次重启并等两个轮询周期。
 - 同一最终回执重放被接受，不同摘要的回执返回409，交付记录不变
 - 结束时该来源未纳管的规则不变；runner删除本次规则、Worker、R2对象与桶并回读无残留
 
@@ -7879,6 +7889,8 @@ python3 test-env/scripts/mail-acceptance/run.py group source-switch-faults --com
 - 已移除地址即使云端仍有遗留规则也不能投递新邮件，其他地址照常收件
 - NAS离线期间云端保留原文与目标且不改路由，恢复后补取、确认且不重复导入
 - NAS完成与Worker最终回执分别持久记录，回执幂等，冲突回执被拒
+- 目标未确认的原文在来源端可读，不入队、不进任何邮箱、不确认，轮询游标不越过该页。管理员看到source-binding-unconfirmed，后续正常邮件照常投递。恢复后仅按原信封目标入箱一次。
+- 未纳管规则与新收件目标冲突时显示cloudflare-rule-conflict，无误接管或重复，冲突解除后恢复
 
 反例与故障路径：
 
@@ -7887,6 +7899,8 @@ python3 test-env/scripts/mail-acceptance/run.py group source-switch-faults --com
 - 发往已移除别名（有遗留规则）
 - 冲突摘要的最终回执
 - 重启后重复导入
+- 投递序号不在目标绑定的有效范围内
+- 重新添加的别名已有未纳管规则
 
 清理：
 
@@ -7905,12 +7919,12 @@ python3 test-env/scripts/mail-acceptance/run.py group cloud-intake --commit <FUL
 python3 test-env/scripts/mail-acceptance/run.py group cloud-intake --commit <FULLSHA>
 ```
 
-## `MAILMOD-T-130` nans正式安装经受限SSH安装自管VPS直接收件、信封分箱、NAS离线保管与最终回执
+## `MAILMOD-T-130` nans正式安装经受限SSH安装自管VPS直接收件、信封分箱、NAS离线保管、最终回执与容量恢复
 
 - 级别：`e2e`
-- 覆盖需求：`MAILMOD-R-041`、`MAILMOD-R-057`、`MAILMOD-R-059`、`MAILMOD-R-060`、`MAILMOD-R-075`
-- 需求复核摘要：`sha256:271b2ceacfbf5041c29d75b8995e761307666d0bacff6b4eff666c0d190cdb98`
-- 实现复核摘要：`sha256:a3c2d67e7893d41bcc7d44a998dffb845352a280bd6aa631b7ff80389a892fd8`
+- 覆盖需求：`MAILMOD-R-039`、`MAILMOD-R-041`、`MAILMOD-R-057`、`MAILMOD-R-059`、`MAILMOD-R-060`、`MAILMOD-R-075`
+- 需求复核摘要：`sha256:c8483b739feff8b7d92a490348a16b9b047d2b28efa584bde625aac4e1f97616`
+- 实现复核摘要：`sha256:9bd46c4d28adc8d44f6e5823ff289641af3c6e8325502f695a0863933f564f36`
 - Fixture：nans验收runner的vps-intake组：以VPS测试域（--domain vps.nan.hlong.wang）建的提交基线启动的一次性VM，开启访客网络；测试VPS为mm2上以主机网络运行的Debian 12 systemd容器（sshd 2222、SMTP 25、HTTPS 8465），测试域MX指向该VPS并有公网信任证书；公开测试收件人nan_mail_user
 - 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
 - Oracle 来源：`runtime`、`network`、`database`
@@ -7928,12 +7942,13 @@ python3 test-env/scripts/mail-acceptance/run.py group cloud-intake --commit <FUL
 
 执行步骤：
 
-- 保存vps-direct草稿（来源地址为VPS HTTPS源站），替换直接收件声明；管理员在内部AD DNS区域添加VPS主机A记录（AD DNS域即邮件域、不转发缺失名称）；Mail经受限SSH依次publish、activate、prepare、commit安装VPS来源，管理员apply后来源生效；入站验证前，配置核验对云端存取、收件路由、本地存入与激活分别显示未核验原因
-- 在本人箱以automatic-public-mx-once完成入站验证：Mail向测试域公网MX（VPS 25端口）投信，VPS保存，Mail拉取并存入DMS；入站可启用；在VM内拒绝Mail到VPS HTTPS源站的连接后，来源访问检查不再通过并显示原因，恢复连接后重新通过
+- 先验证转发域与收件域相同会在安装前返回forwarding-loop。保存vps-direct草稿（来源地址为VPS HTTPS源站），替换直接收件声明；管理员在内部AD DNS区域添加VPS主机A记录（AD DNS域即邮件域、不转发缺失名称）；Mail经受限SSH依次publish、activate、prepare、commit安装VPS来源，管理员apply后来源生效；入站验证前，配置核验对云端存取、收件路由、本地存入与激活分别显示未核验原因
+- 在本人箱以automatic-public-mx-once完成入站验证：Mail向测试域公网MX（VPS 25端口）投信，VPS保存，Mail拉取并存入DMS；入站可启用；在VM内拒绝Mail到VPS HTTPS源站的连接后，来源访问检查不再通过并显示原因，恢复连接后重新通过。核对source-unreachable与恢复后的入站状态。
 - alias.add与additional.create后，信封发往附加箱地址、伪造To/Cc/Received/Delivered-To的邮件只进附加箱；信封发往别名、头部To写附加箱地址（Bcc）的邮件只进本人箱；VPS记录的accepted_address为信封收件人
 - 从未绑定的地址在SMTP被拒；alias.remove后绑定关闭，VPS拒收该别名，主地址仍可收件
-- 停止Mail（NAS离线）后VPS接收并保留公网邮件原文与目标、NAS不导入；启动Mail后拉取、存入DMS并完成，VPS记录最终回执；再次重启并经过两个轮询周期不重复导入
+- 停止Mail后先投附加箱（To写主地址）再投主地址，云端保留两封原文和目标180秒，NAS未导入。仅在一次性VM将附加地址本地绑定的结束序号临时改为首封序号减一。启动后核对隔离、主地址正常入箱和管理页故障记录。恢复原绑定，核对原文摘要、目标邮箱、最终回执及同一记录的恢复时间，再次重启并等两个轮询周期。
 - 同一最终回执重放被接受，不同摘要的回执返回409，交付记录不变
+- VPS总容量5 MiB，控制数据保留4 MiB。停止Mail，投递三封约300 KiB的原文，再投递约192 KiB的第四封。核对DATA阶段451、原文留存和容量告警。启动Mail，前三封入箱并确认后重发第四封，逐封核对摘要、回执和可用空间。重发前后分别核对管理页存储压力提示出现和清除。
 
 可观察断言：
 
@@ -7944,6 +7959,9 @@ python3 test-env/scripts/mail-acceptance/run.py group cloud-intake --commit <FUL
 - 未绑定和已移除地址在VPS的SMTP阶段被拒，其他地址照常收件
 - NAS离线期间VPS保留原文与目标，恢复后补取、确认且不重复导入
 - NAS完成与VPS最终回执分别持久记录，回执幂等，冲突回执被拒
+- 空间不足时VPS暂拒第四封，已接受的三封均保留。NAS确认后重发成功，每封仅完成一次，剩余空间足够再收一封相同大小的邮件时告警清除
+- 目标未确认的原文在来源端可读，不入队、不进任何邮箱、不确认，轮询游标不越过该页。管理员看到source-binding-unconfirmed，后续正常邮件照常投递。恢复后仅按原信封目标入箱一次。
+- 同域回环在安装前明确拒绝。连接失败或存储压力均显示具体原因并阻止入站就绪，条件解除后清除对应提示。
 
 反例与故障路径：
 
@@ -7954,6 +7972,9 @@ python3 test-env/scripts/mail-acceptance/run.py group cloud-intake --commit <FUL
 - 发往已移除别名
 - 冲突摘要的最终回执
 - 重启后重复导入
+- VPS容量不足时在DATA阶段临时拒收
+- 投递序号不在目标绑定的有效范围内
+- 转发域与收件域相同
 
 清理：
 
@@ -7970,4 +7991,188 @@ python3 test-env/scripts/mail-acceptance/run.py group vps-intake --commit <FULLS
 
 ```bash
 python3 test-env/scripts/mail-acceptance/run.py group vps-intake --commit <FULLSHA> --domain vps.nan.hlong.wang
+```
+
+## `MAILMOD-T-131` nans 验证 Worker/R2 签名通知、轮询补取、迟到通知与离线重试
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-056`、`MAILMOD-R-057`、`MAILMOD-R-059`
+- 需求复核摘要：`sha256:a0d728d41e60d2563ee47709a1d7c1c61f9c31bc7f7b14226a00c00ea7ac6c04`
+- 实现复核摘要：`sha256:68340f128106d65112fb9031710c0f0e08be9d91d52f64293ce3a17e54c4ccc8`
+- Fixture：nans 验收 runner 的 cloud-notify 组使用一次性虚拟机、nan.hlong.wang 的真实公网 MX、Cloudflare 邮件路由、Worker 和 R2、Mail、PostgreSQL 和 DMS。仅用临时 Quick Tunnel 接收通知，测试范围不含标准部署自动提供公网地址。
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
+- Oracle 来源：`runtime`、`network`、`database`
+- 有效性证明：`counterexample`
+- 有效性证据：对照同一来源的即时通知和无通知轮询时间，核对篡改签名与原签名的响应差异。用来源逐次记录、NAS 通知与任务行、原文摘要和 DMS 副本数识别误确认、无限重试或重复投递。
+- 超时：`120m`
+- 敏感数据：Cloudflare 令牌及来源凭据仅从私有文件读取。签名重放使用的原始请求只保存在内存，证据不写入密钥、签名、密码或邮件正文。
+
+前置条件：
+
+- 用 prepare.py --notification 单独构建 Mail Hook 测试包并保留差异文件，运行 run.py baseline --commit <notification-baseline> 时使用带 -notify 后缀和摘要的独立产物目录。先在虚拟机私域登录，启用来源时让 MAIL_DOMAIN 和 MAIL_URL 使用临时隧道主机名，虚拟机内部证书只额外覆盖此次分配的主机名。虚拟机的 Samba 仅在自己的区域登记原有的 Mail 私域名。Mail 服务、Worker 和 VPS 中继沿用该基线代码。
+- 在 runner/../cloudflared 放置可执行的 Linux amd64 版 cloudflared。虚拟机可访问网络，允许通过临时 Quick Tunnel 转发经认证的 POST /api/ingress/notify，其他路径不对外开放。
+- 已准备授权的 Cloudflare 测试账号、区域和受限令牌，可在本次测试中新建和删除 Worker、R2 桶及精确路由规则。保留既有 DNS、Worker、桶和其他规则。
+- 公网 MX 可向测试域的 nan_mail_user 投递验证信和带唯一标记的测试邮件。凭据经私有文件提供。
+
+执行步骤：
+
+- 启动临时隧道，使用公共加密 DNS 核对入口后在本地域登录管理员账号。保存含通知地址的 Worker/R2 草稿，安装并应用测试来源，经公网 MX 验证主地址并激活收件。
+- 在一次成功轮询后投递第一封邮件。核对 v2 签名、来源和代次、通知 ID、消息 ID、邮箱与端点。比对 NAS 持久通知、任务创建和轮询时间，核对来源记录的 HTTP 202、通知时间以及独立的最终交付回执。
+- 第二封邮件的通知暂回 HTTP 503。等待正常轮询完成交付，确认 NAS 尚无这条通知。篡改签名后重放，再迟到重放原始签名通知，核对两次响应、通知行数和原交付回执。
+- 停止一次性虚拟机内的 Mail，投递第三封邮件。首轮通知返回 HTTP 202 响应头后延迟响应正文直至超时，后两次依次返回 HTTP 429 和 503。逐次回读来源的尝试次数、错误和下一次尝试时间，比较重试前后的原文摘要，耗尽后再观察 75 秒。
+- 恢复 Mail，等待轮询取回第三封邮件。逐封核对原文摘要、NAS 任务、DMS 实际邮箱中的副本数和来源最终回执，复查前两条通知记录及第三条通知耗尽状态。
+
+可观察断言：
+
+- 来源通知仅包含经认证的收件提示，不携带原文。第一封的通知持久登记后才唤醒取信，轮询和任务创建均早于上一轮成功后的 60 秒，来源记录一次已送达的通知。
+- 通知暂时失败时轮询仍能独立完成收件。第二封在上轮成功至少 59 秒后由轮询取回。篡改签名返回 401 且不入账，原签名迟到重放返回 202，只有一条有效通知，既有交付记录不变。
+- 第三封沿用同一通知 ID，首轮记录 timeout，随后两轮记录 http-response。两次重试的计划时间相隔 240 秒，实际发送距首次分别至少 55 秒、295 秒。第三次后状态为 exhausted，无下一次尝试或第四次请求。
+- 离线时原文和目标保留，无通知成功或交付标记。恢复后第三封由轮询取回，通知仍为 exhausted，NAS 不补造通知。
+- 三封邮件各有一个任务和一份正确邮箱中的 DMS 副本。来源最终回执的 ID、状态、摘要与 NAS 记录一致，来源原文仍可读取。
+
+反例与故障路径：
+
+- 通知暂时返回 HTTP 503
+- 签名被篡改
+- 原签名通知晚于邮件最终交付
+- 收到 HTTP 202 响应头后读取正文超时
+- Mail 停机期间连续失败直至耗尽
+- 恢复后重复导入或回退既有交付记录
+
+清理：
+
+- 恢复测试虚拟机内的 Mail，停止通知转发和 cloudflared，关闭临时隧道。
+- 停止测试 Mail 后删除本次创建的路由规则、Worker、R2 对象和桶，回读确认无残留。
+- 移除虚拟机内的临时凭据和一次性虚拟机磁盘，保留脱敏的测试证据。
+
+执行入口：
+
+```bash
+python3 test-env/scripts/mail-acceptance/run.py group cloud-notify --commit <notification-baseline>
+```
+
+有效性验证入口：
+
+```bash
+python3 test-env/scripts/mail-acceptance/run.py group cloud-notify --commit <notification-baseline>
+```
+
+## `MAILMOD-T-132` nans 验证自管 VPS 签名通知、轮询补取、迟到通知与离线重试
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-056`、`MAILMOD-R-057`、`MAILMOD-R-059`
+- 需求复核摘要：`sha256:a0d728d41e60d2563ee47709a1d7c1c61f9c31bc7f7b14226a00c00ea7ac6c04`
+- 实现复核摘要：`sha256:83a9d33665f0b2f8cb1d42a6697d1d51e8aa6f66c3a6411bd240b43be175b835`
+- Fixture：nans 验收 runner 的 vps-notify 组使用一次性虚拟机、vps.nan.hlong.wang 的真实公网 MX、受限 SSH 安装的 VPS 中继、Mail、PostgreSQL 和 DMS。仅用临时 Quick Tunnel 接收通知，测试范围不含标准部署自动提供公网地址。
+- 目标能力：`ssh`、`docker`、`filesystem`、`https`、`database`、`process`、`network`
+- Oracle 来源：`runtime`、`network`、`database`
+- 有效性证明：`counterexample`
+- 有效性证据：对照同一来源的即时通知和无通知轮询时间，核对篡改签名与原签名的响应差异。用来源逐次记录、NAS 通知与任务行、原文摘要和 DMS 副本数识别误确认、无限重试或重复投递。
+- 超时：`120m`
+- 敏感数据：SSH 私钥和证书私钥及来源凭据仅从私有文件读取。签名重放使用的原始请求只保存在内存，证据不写入密钥、签名、密码或邮件正文。
+
+前置条件：
+
+- 用 prepare.py --notification 单独构建 Mail Hook 测试包并保留差异文件，运行 run.py baseline --commit <notification-baseline> 时使用带 -notify 后缀和摘要的独立产物目录。先在虚拟机私域登录，启用来源时让 MAIL_DOMAIN 和 MAIL_URL 使用临时隧道主机名，虚拟机内部证书只额外覆盖此次分配的主机名。虚拟机的 Samba 仅在自己的区域登记原有的 Mail 私域名。Mail 服务、Worker 和 VPS 中继沿用该基线代码。
+- 在 runner/../cloudflared 放置可执行的 Linux amd64 版 cloudflared。虚拟机可访问网络，允许通过临时 Quick Tunnel 转发经认证的 POST /api/ingress/notify，其他路径不对外开放。
+- 测试域 MX 已指向隔离 VPS，已准备受信任的 HTTPS 证书和主机密钥，安装受限的 anasmaildeploy 账号及中继引导程序，开放测试用 SMTP、SSH 和来源 HTTPS 端口。
+- 公网 MX 可向测试域的 nan_mail_user 投递验证信和带唯一标记的测试邮件。凭据经私有文件提供。
+
+执行步骤：
+
+- 启动临时隧道，使用公共加密 DNS 核对入口后在本地域登录管理员账号。保存含通知地址的 vps-direct 草稿，经受限 SSH 安装并应用中继，经公网 MX 验证主地址并激活收件。
+- 在一次成功轮询后投递第一封邮件。核对 v2 签名、来源和代次、通知 ID、消息 ID、邮箱与端点。比对 NAS 持久通知、任务创建和轮询时间，核对来源记录的 HTTP 202、通知时间以及独立的最终交付回执。
+- 第二封邮件的通知暂回 HTTP 503。等待正常轮询完成交付，确认 NAS 尚无这条通知。篡改签名后重放，再迟到重放原始签名通知，核对两次响应、通知行数和原交付回执。
+- 停止一次性虚拟机内的 Mail，投递第三封邮件。首轮通知返回 HTTP 202 响应头后延迟响应正文直至超时，后两次依次返回 HTTP 429 和 503。逐次回读来源的尝试次数、错误和下一次尝试时间，比较重试前后的原文摘要，耗尽后再观察 75 秒。
+- 恢复 Mail，等待轮询取回第三封邮件。逐封核对原文摘要、NAS 任务、DMS 实际邮箱中的副本数和来源最终回执，复查前两条通知记录及第三条通知耗尽状态。
+
+可观察断言：
+
+- 来源通知仅包含经认证的收件提示，不携带原文。第一封的通知持久登记后才唤醒取信，轮询和任务创建均早于上一轮成功后的 60 秒，来源记录一次已送达的通知。
+- 通知暂时失败时轮询仍能独立完成收件。第二封在上轮成功至少 59 秒后由轮询取回。篡改签名返回 401 且不入账，原签名迟到重放返回 202，只有一条有效通知，既有交付记录不变。
+- 第三封沿用同一通知 ID，首轮记录 timeout，随后两轮记录 http-response。两次重试的计划时间相隔 240 秒，实际发送距首次分别至少 55 秒、295 秒。第三次后状态为 exhausted，无下一次尝试或第四次请求。
+- 离线时原文和目标保留，无通知成功或交付标记。恢复后第三封由轮询取回，通知仍为 exhausted，NAS 不补造通知。
+- 三封邮件各有一个任务和一份正确邮箱中的 DMS 副本。来源最终回执的 ID、状态、摘要与 NAS 记录一致，来源原文仍可读取。
+
+反例与故障路径：
+
+- 通知暂时返回 HTTP 503
+- 签名被篡改
+- 原签名通知晚于邮件最终交付
+- 收到 HTTP 202 响应头后读取正文超时
+- Mail 停机期间连续失败直至耗尽
+- 恢复后重复导入或回退既有交付记录
+
+清理：
+
+- 恢复测试虚拟机内的 Mail，停止通知转发和 cloudflared，关闭临时隧道。
+- 按 T-130 的隔离 VPS 清理步骤处理本次中继，在下一次测试前恢复测试容器，保留既有服务。
+- 移除虚拟机内的临时凭据和一次性虚拟机磁盘，保留脱敏的测试证据。
+
+执行入口：
+
+```bash
+python3 test-env/scripts/mail-acceptance/run.py group vps-notify --commit <notification-baseline> --domain vps.nan.hlong.wang
+```
+
+有效性验证入口：
+
+```bash
+python3 test-env/scripts/mail-acceptance/run.py group vps-notify --commit <notification-baseline> --domain vps.nan.hlong.wang
+```
+
+## `MAILMOD-T-133` 自管中继独立外网逐地址 SMTP 观察与 nans 时效核验
+
+- 级别：`e2e`
+- 覆盖需求：`MAILMOD-R-050`
+- 需求复核摘要：`sha256:02fd8a18f1d5c2b19a03d91143b463c872c99671253d42ed18b483d2c63645ca`
+- 实现复核摘要：`sha256:ab510030daeea9791b344b911557c84862ab809d0d135899a4c99981d7eead71`
+- Fixture：nans 作为验收端。另用获准的独立外网主机观察 vps.nan.hlong.wang 的隔离中继 mx.vps.nan.hlong.wang。两端采用同一源码构建的 Mail 命令。
+- 目标能力：`network`、`ssh`、`process`、`filesystem`
+- Oracle 来源：`runtime`、`network`
+- 有效性证明：`counterexample`
+- 有效性证据：真实检查逐项核对测试域记录、地址与 SMTP 结果。对照同一接收端拒收本机报告与独立报告，受控结果中改变时间、来源和单个地址时汇总必须随之失效或改变。
+- 超时：`5m`
+- 敏感数据：不提交身份凭据、邮件或未经筛选的 SMTP 问候。仅在私有证据目录保留主机名与公开路由结果。
+
+前置条件：
+
+- 核对独立节点的身份和网络位置，确认与 NAS 和目标中继不是同一网络。仅在已授权的测试节点执行，不能用 nans 自身的结果代替。
+- 测试域预期只有优先级 10 的 MX，指向 mx.vps.nan.hlong.wang，当前仅发布 A 140.238.244.119。按真实记录核验，未经确认的变更不得跳过。
+
+执行步骤：
+
+- 在 nans 运行同版本定向用例和一次本机连接对照。用空输入和本机结果核验未获取独立观察时的状态。
+- 通过验证过的连接在独立主机执行一次 anas-mail mail-observe-vps vps.nan.hlong.wang mx.vps.nan.hlong.wang。确认程序正常退出并原样保存输出，单独记录主机名和制品摘要。
+- 在有效期内把结果经可信通道交给 nans。用独立取得的主机名设置 MAIL_VPS_OBSERVER，原始结果文件路径设置 MAIL_VPS_REPORT。用同版 go test -c 生成的 service.test 在 nans 运行 TestRelayObservationNansLive，调用 --check 核对实际 MX、每个 A 和 AAAA 地址的握手、时间和状态。两项环境变量缺失导致的跳过不算通过。
+- 用受控用例验证 IPv4 与 IPv6 混合结果、拒绝、超时、观察节点故障、过期、身份不符和数据不一致。模拟第 3.152 秒才收齐的 EHLO 回复，对照 3 秒和 12 秒的单地址时限，另验无响应及上级时限更早到期。
+
+可观察断言：
+
+- 独立观察与授权测试域和预期中继匹配，保留时间、逐地址 TCP、SMTP、TLS 结果及协议阶段。核对 TCP 已连接、已到达 TLS 阶段、收到完整问候且证书验证成功。
+- 某个地址成功不能覆盖其他地址的失败。拒绝或异常问候与观察节点自身故障区分，未知不冒充公网可达或不可达。
+- 无独立节点、结果过期、观察者或目标不匹配、明细与汇总矛盾时不能判为可达。不得通过重新读取延长有效期。
+
+反例与故障路径：
+
+- 本机提交自身的结果，观察者不符或空输入
+- 某个地址拒绝，另一地址可达或未知
+- 结果过期、未来时间、无效地址、重复地址、非预期 MX、非原始输出
+- TCP 已连接后等待问候或 EHLO 超时，TCP 被拒绝却声称 TLS 已验证，缺失协议阶段
+
+清理：
+
+- 移除本轮临时可执行文件，保留主机快照、摘要、真实结果及失败证据。
+
+执行入口：
+
+```bash
+go test ./modules/mail/service -run '^TestVPSObservation'
+go test ./modules/mail/service -run '^TestRelayObservationNansLive$' -count=1 -v
+```
+
+有效性验证入口：
+
+```bash
+go test ./modules/mail/service -run '^TestVPSObservation'
 ```

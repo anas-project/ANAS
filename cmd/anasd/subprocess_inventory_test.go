@@ -63,6 +63,10 @@ var daemonReachableSubprocessInventory = map[string][]string{
 	// The terminal side of that relay: it reads the caller's locale variables
 	// to send them. Only runner.Main calls it, and anasd never calls Main.
 	"internal/runner/anasd_forward_linux.go": {"relayCommand os.Environ"},
+	// LaunchVerified is only called by the container file access guard.
+	// It replaces PID 1 with the verified executable using the container
+	// environment. The daemon imports fileaccess but never runs this entrypoint.
+	"internal/fileaccess/launch_linux.go": {"LaunchVerified os.Environ"},
 	// Module packaging shells out to go and git. It is a developer and release
 	// tool invoked from the CLI; no HTTP route builds a module package.
 	"internal/modulepackage/package.go": {

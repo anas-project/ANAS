@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# TEST_CASES: MAILMOD-T-131, MAILMOD-T-132
 """Build Mail acceptance products for one Git commit and upload them to nans.
 
 Usage (on the Mac, from the repository):
@@ -14,6 +15,7 @@ on nans afterwards with `run.py images --commit SHA`.
 """
 import argparse
 import datetime
+import difflib
 import hashlib
 import json
 import os
@@ -37,12 +39,40 @@ def sh(argv, **kw):
     return subprocess.run(argv, check=True, **kw)
 
 
+def notification_hook(tree, out):
+    """Give only the disposable Mail bundle a tunnel hostname, keeping the service images unchanged."""
+    name = 'modules/mail/hook/deployment.go'
+    path = tree / name
+    original = path.read_text()
+    before = '\ts.env["MAIL_DOMAIN"], s.env["MAIL_URL"] = host, origin(host)'
+    after = '\ts.env["ANAS_IAM_CLIENT__MAIL__REAUTHENTICATION_REDIRECT_URI"] = s.env["MAIL_URL"] + "/oidc/reauth-callback"'
+    if original.count(before) != 1 or original.count(after) != 1:
+        raise SystemExit('Mail Hook changed; review the notification fixture before building')
+    source = original.replace(before, '''\t// TEST_CASES: MAILMOD-T-131, MAILMOD-T-132. Disposable VM only.
+\t// Use the private Mail hostname until the cloud source is installed.
+\ttunnel := strings.TrimPrefix(e["MAIL_DOMAIN_PREFIX"], "acc-")
+\tif tunnel != e["MAIL_DOMAIN_PREFIX"] && (base == "nan.hlong.wang" || base == "vps.nan.hlong.wang") {
+\t\thost = "mail." + base
+\t} else {
+\t\ttunnel = ""
+\t}
+''' + before).replace(after, after + '''
+\tif tunnel != "" && len(s.sources) > 0 {
+\t\ts.env["MAIL_DOMAIN"] = tunnel + ".trycloudflare.com"
+\t\ts.env["MAIL_URL"] = "https://" + s.env["MAIL_DOMAIN"]
+\t}''')
+    patch = difflib.unified_diff(original.splitlines(True), source.splitlines(True), 'a/' + name, 'b/' + name)
+    (out / 'notification-origin.patch').write_text(''.join(patch))
+    path.write_text(source)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--commit', default='HEAD')
     p.add_argument('--host', default='nan@nans.lan')
     p.add_argument('--keep', action='store_true', help='keep the local build directory')
     p.add_argument('--arch', choices=('amd64', 'arm64'), default='amd64')
+    p.add_argument('--notification', action='store_true', help='build a separate Quick Tunnel test baseline for T-131/T-132')
     args = p.parse_args()
 
     commit = subprocess.check_output(['git', '-C', str(REPO), 'rev-parse', args.commit + '^{commit}'], text=True).strip()
@@ -71,6 +101,8 @@ def main():
                     entry['platforms'].append('linux/' + args.arch)
             (tree / '.github/modules.acceptance.json').write_text(json.dumps(data, indent=1))
             catalog = ['--catalog', '.github/modules.acceptance.json']
+        if args.notification:
+            notification_hook(tree, out)
         for module in MODULES:
             sh(['go', 'run', './cmd/package-module', '--module', module, '--platform', 'linux/' + args.arch,
                 *catalog, '--output', str(out / 'bundles' / f'{module}.tar.gz')], cwd=tree)
@@ -80,6 +112,8 @@ def main():
         (out / 'products.json').write_text(json.dumps({'commit': commit, 'arch': args.arch, 'built': date, 'modules': MODULES,
                                                        'files': files}, indent=1))
         name = commit if args.arch == 'amd64' else f'{commit}-{args.arch}'
+        if args.notification:
+            name += '-notify' + files['notification-origin.patch']['sha256'][:8]
         remote = f'{REMOTE_ROOT}/commits/{name}'
         sh(['ssh', args.host, f'rm -rf {remote}.part && mkdir -p {remote}.part'])
         sh(['scp', '-q', '-r', *[str(x) for x in sorted(out.iterdir())], f'{args.host}:{remote}.part/'])

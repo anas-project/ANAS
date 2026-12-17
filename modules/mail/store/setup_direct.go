@@ -130,6 +130,9 @@ func (s Store) PrepareSetupDirect(ctx context.Context, a SetupVerificationAuthor
 	if public.ExpiresAt.Before(expires) {
 		expires = public.ExpiresAt
 	}
+	// Keep the private query and PostgreSQL timestamptz at the same
+	// precision. Round down so the challenge never outlives the DNS fact.
+	expires = expires.Truncate(time.Microsecond)
 	q := sourceproof.DirectQuery{Schema: "anas.native-direct-canary-query/v1", CanaryID: id, Mode: InboundDirectExternalEML, Policy: p, Pin: pin, CreatedAt: v.now, ExpiresAt: expires, Raw: raw}
 	if !q.Valid() {
 		return zero, ErrSetupVerificationConflict

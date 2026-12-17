@@ -19,7 +19,7 @@ import (
 func nativeAdmissionMacros(c *NativeInboundConfig) map[string][]string {
 	m := map[string][]string{"milter_connect_macros": {"j", "{daemon_name}", "v"}, "milter_end_of_data_macros": {"i", "{daemon_name}"}}
 	if c != nil && c.ReceivingMode == "direct" {
-		m["milter_end_of_data_macros"] = append(m["milter_end_of_data_macros"], "{tls_version}", "{cipher}", "{cipher_bits}")
+		m["milter_mail_macros"] = []string{"{tls_version}", "{cipher}", "{cipher_bits}"}
 	}
 	return m
 }
@@ -85,14 +85,16 @@ func nativeDirectSMTPAtEOM(s *nativeMilterMessage, now time.Time) *sourceproof.D
 	}
 	return &v
 }
-func nativeDirectStateRecord(state diskState, q sourceproof.DirectQuery) (entry, nativeAdmission, error) {
+func (a *Adapter) nativeDirectStateRecord(state diskState, q sourceproof.DirectQuery) (entry, nativeAdmission, error) {
 	var zero nativeAdmission
 	n := state.NativeAdmission
 	if n == nil || !nativeStateValid(state) || n.Config.ReceivingMode != "direct" || n.Config.Generation != q.Policy.Generation || n.Config.SMTPHost != q.Policy.SMTPHost || nativeConfigDigest(&n.Config) != q.Policy.ConfigurationSHA256 {
 		return entry{}, zero, ErrNativeAdmission
 	}
 	box, ok := state.Boxes[q.Pin.MailboxID]
-	if !ok || !box.Applied || box.Projection.Mailbox.State != "active" || box.Projection.Resource.OperationState != "complete" || box.Projection.Resource.State != "active" || nativePin(box.Projection, q.Pin.Address, q.Pin.ClaimVersion, n.Config.Generation) != q.Pin {
+	// Mailbox is the pre-apply snapshot. DMS marks the entry applied
+	// after provisioning, while Mail updates its own mailbox row separately.
+	if !ok || !box.Applied || (box.Projection.Mailbox.State != "active" && box.Projection.Mailbox.State != "pending") || box.Projection.Resource.OperationState != "complete" || box.Projection.Resource.State != "active" || nativePin(box.Projection, q.Pin.Address, q.Pin.ClaimVersion, n.Config.Generation) != q.Pin {
 		return entry{}, zero, ErrNativeAdmission
 	}
 	found := false
@@ -104,23 +106,12 @@ func nativeDirectStateRecord(state diskState, q sourceproof.DirectQuery) (entry,
 	if !found {
 		return entry{}, zero, ErrNativeAdmission
 	}
-	body, e := sourceproof.DirectBody(q.Raw)
-	if e != nil {
+	watch := a.directWatchFor(q)
+	if watch == nil || watch.duplicate {
 		return entry{}, zero, ErrNativeAdmission
 	}
-	defer clear(body)
-	count := 0
-	var chosen nativeAdmission
-	for _, record := range n.Admissions {
-		if record.Queue == nil || record.Queue.Input.FilteredBodySHA256 != proofDigest(body) {
-			continue
-		}
-		// Count every matching canary reservation before eligibility: a duplicate or
-		// uncertain second admission cannot be hidden by selecting only a good one.
-		count++
-		chosen = record
-	}
-	if count != 1 || len(chosen.Recipients) != 1 || chosen.Recipients[0] != q.Pin || chosen.Queue.Input.Direct == nil || !chosen.Queue.Input.Direct.Valid() || chosen.Queue.Input.Direct.ReceivedAt.Before(q.CreatedAt) || !chosen.Queue.Input.Direct.ReceivedAt.Before(q.ExpiresAt) {
+	chosen := watch.record
+	if chosen.Queue == nil || chosen.Sequence > n.Sequence || len(chosen.Recipients) != 1 || chosen.Recipients[0] != q.Pin || chosen.Queue.Input.Direct == nil || !chosen.Queue.Input.Direct.Valid() || chosen.Queue.Input.Direct.ReceivedAt.Before(q.CreatedAt) || !chosen.Queue.Input.Direct.ReceivedAt.Before(q.ExpiresAt) {
 		return entry{}, zero, ErrNativeAdmission
 	}
 	return box, chosen, nil
@@ -163,7 +154,7 @@ func (a *Adapter) ReadNativeDirectCanary(ctx context.Context, q sourceproof.Dire
 	var box entry
 	var record nativeAdmission
 	if e == nil {
-		box, record, e = nativeDirectStateRecord(state, q)
+		box, record, e = a.nativeDirectStateRecord(state, q)
 	}
 	a.mu.Unlock()
 	if e != nil || record.Queue.Input.Peer.Master != master || record.Queue.Input.Peer.RuntimeSHA256 != runtimeHash || record.Queue.Input.Peer.Instance != instance || record.Queue.Input.Peer.Service != "smtp/inet" {
@@ -205,19 +196,23 @@ func (a *Adapter) ReadNativeDirectCanary(ctx context.Context, q sourceproof.Dire
 	if e != nil || afterMaster != master || afterRuntime != runtimeHash {
 		return out, ErrNativeAdmission
 	}
+	out = sourceproof.DirectReceipt{Schema: "anas.native-direct-stored-receipt/v1", Query: q, QueueID: record.QueueID, Sequence: record.Sequence, AdmissionNonceSHA256: proofDigest([]byte(record.Queue.Nonce)), WireSHA256: record.WireSHA256, Peer: record.Queue.Input.Peer, ServerTLS: *record.Queue.Input.Direct, GUID: guid, Raw: bytes.Clone(raw), RawSHA256: proofDigest(raw), CheckedAt: time.Now().UTC()}
+	if !out.ValidAt(time.Now().UTC()) {
+		return sourceproof.DirectReceipt{}, ErrNativeAdmission
+	}
 	a.mu.Lock()
 	state, e = a.load()
 	var after nativeAdmission
 	if e == nil {
-		_, after, e = nativeDirectStateRecord(state, q)
+		_, after, e = a.nativeDirectStateRecord(state, q)
+		if e == nil && reflect.DeepEqual(record, after) && a.directWatchFor(q) == &a.directPending && time.Now().Before(q.ExpiresAt) {
+			a.directObserved = a.directPending
+			a.directPending = directWatch{}
+		}
 	}
 	a.mu.Unlock()
 	if e != nil || !reflect.DeepEqual(record, after) {
 		return out, ErrNativeAdmission
-	}
-	out = sourceproof.DirectReceipt{Schema: "anas.native-direct-stored-receipt/v1", Query: q, QueueID: record.QueueID, Sequence: record.Sequence, AdmissionNonceSHA256: proofDigest([]byte(record.Queue.Nonce)), WireSHA256: record.WireSHA256, Peer: record.Queue.Input.Peer, ServerTLS: *record.Queue.Input.Direct, GUID: guid, Raw: bytes.Clone(raw), RawSHA256: proofDigest(raw), CheckedAt: time.Now().UTC()}
-	if !out.ValidAt(time.Now().UTC()) {
-		return sourceproof.DirectReceipt{}, ErrNativeAdmission
 	}
 	return out, nil
 }
@@ -275,8 +270,8 @@ func (c *Client) ReadNativeDirectCanary(ctx context.Context, q sourceproof.Direc
 // No error includes a host, canary, SMTP banner, process detail or MIME bytes.
 var nativeDirectPeerParameters = []string{"smtpd_authorized_xclient_hosts", "smtpd_authorized_xforward_hosts", "smtpd_upstream_proxy_protocol"}
 
-func nativeDirectRuntimeRecord(state diskState, q sourceproof.DirectRuntimeQuery) (nativeAdmission, error) {
-	_, r, e := nativeDirectStateRecord(state, q.Query)
+func (a *Adapter) nativeDirectRuntimeRecord(state diskState, q sourceproof.DirectRuntimeQuery) (nativeAdmission, error) {
+	_, r, e := a.nativeDirectStateRecord(state, q.Query)
 	if e != nil || r.QueueID != q.QueueID || r.Sequence != q.Sequence || proofDigest([]byte(r.Queue.Nonce)) != q.AdmissionNonceSHA256 || r.WireSHA256 != q.WireSHA256 || r.Queue.Input.Peer != q.Peer {
 		return nativeAdmission{}, ErrNativeAdmission
 	}
@@ -309,7 +304,7 @@ func (a *Adapter) ReadNativeDirectRuntime(ctx context.Context, q sourceproof.Dir
 	a.mu.Lock()
 	state, e := a.load()
 	if e == nil {
-		_, e = nativeDirectRuntimeRecord(state, q)
+		_, e = a.nativeDirectRuntimeRecord(state, q)
 	}
 	a.mu.Unlock()
 	if e != nil {
@@ -329,7 +324,7 @@ func (a *Adapter) ReadNativeDirectRuntime(ctx context.Context, q sourceproof.Dir
 	a.mu.Lock()
 	state, e = a.load()
 	if e == nil {
-		_, e = nativeDirectRuntimeRecord(state, q)
+		_, e = a.nativeDirectRuntimeRecord(state, q)
 	}
 	a.mu.Unlock()
 	if e != nil {
@@ -390,4 +385,114 @@ func (c *Client) ReadNativeDirectRuntime(ctx context.Context, q sourceproof.Dire
 		return sourceproof.DirectRuntimeObservation{}, ErrNativeAdmission
 	}
 	return out, nil
+}
+
+const directRegisterPath = "/v1/native-direct/canary/register"
+
+// Protected by Adapter.mu. Only the pending challenge and last observed proof
+// survive queue cleanup. Neither survives a DMS process restart.
+type directWatch struct {
+	queryDigest, bodyDigest string
+	expires                 time.Time
+	record                  nativeAdmission
+	duplicate               bool
+}
+
+func directQueryDigest(q sourceproof.DirectQuery) string {
+	raw, err := json.Marshal(q)
+	if err != nil {
+		return ""
+	}
+	defer clear(raw)
+	return proofDigest(raw)
+}
+
+func (a *Adapter) directWatchFor(q sourceproof.DirectQuery) *directWatch {
+	digest := directQueryDigest(q)
+	if digest != "" {
+		if a.directPending.queryDigest == digest {
+			return &a.directPending
+		}
+		if a.directObserved.queryDigest == digest {
+			return &a.directObserved
+		}
+	}
+	return nil
+}
+
+func (a *Adapter) registerDirect(q sourceproof.DirectQuery) error {
+	if !q.Valid() || a.NativeInbound == nil || a.NativeInbound.ReceivingMode != "direct" || nativeConfigDigest(a.NativeInbound) != q.Policy.ConfigurationSHA256 || a.NativeInbound.Generation != q.Policy.Generation || a.NativeInbound.SMTPHost != q.Policy.SMTPHost {
+		return ErrNativeAdmission
+	}
+	body, e := sourceproof.DirectBody(q.Raw)
+	if e != nil {
+		return ErrNativeAdmission
+	}
+	defer clear(body)
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	now := time.Now().UTC()
+	if !now.Before(q.ExpiresAt) || q.CreatedAt.After(now) {
+		return ErrNativeAdmission
+	}
+	pin, e := a.nativeRecipient(q.Pin.Address)
+	if e != nil || pin != q.Pin {
+		return ErrNativeAdmission
+	}
+	digest := proofDigest(body)
+	if a.directWatchFor(q) != nil {
+		return nil
+	}
+	if a.directObserved.bodyDigest == digest || a.directPending.bodyDigest == digest {
+		return ErrNativeAdmission
+	}
+	a.directPending = directWatch{queryDigest: directQueryDigest(q), bodyDigest: digest, expires: q.ExpiresAt}
+	return nil
+}
+
+// Count every matching reservation, even a second one that fails TLS or
+// recipient checks. A duplicate must never make the first copy eligible again.
+func (a *Adapter) captureDirect(r nativeAdmission) {
+	if r.Queue == nil {
+		return
+	}
+	if a.directPending.bodyDigest != "" && !time.Now().Before(a.directPending.expires) {
+		a.directPending = directWatch{}
+	}
+	for _, w := range []*directWatch{&a.directPending, &a.directObserved} {
+		if w.bodyDigest == "" || r.Queue.Input.FilteredBodySHA256 != w.bodyDigest {
+			continue
+		}
+		if w.record.Queue != nil {
+			w.duplicate = true
+			continue
+		}
+		w.record = r
+	}
+}
+
+func (c *Client) RegisterDirect(ctx context.Context, q sourceproof.DirectQuery) error {
+	if c == nil || !q.Valid() {
+		return ErrNativeAdmission
+	}
+	raw, e := json.Marshal(q)
+	if e != nil {
+		return ErrNativeAdmission
+	}
+	defer clear(raw)
+	req, e := http.NewRequestWithContext(ctx, http.MethodPost, c.base+directRegisterPath, bytes.NewReader(raw))
+	if e != nil {
+		return ErrNativeAdmission
+	}
+	req.Header.Set("Authorization", "Bearer "+c.token)
+	req.Header.Set("Content-Type", "application/json")
+	resp, e := c.http.Do(req)
+	if e != nil {
+		return ErrNativeAdmission
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		return ErrNativeAdmission
+	}
+	return nil
 }

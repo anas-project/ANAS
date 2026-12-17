@@ -80,17 +80,18 @@ async function replyJSON(response) {
   if (!reader) return null;
   const chunks = [];
   let size = 0;
-  try {
-    for (;;) {
-      const next = await reader.read();
-      if (next.done) break;
-      size += next.value.byteLength;
-      if (size > 1024) {
-        await reader.cancel();
-        return null;
-      }
-      chunks.push(next.value);
+  // Propagate transport errors even if the response headers arrived in time.
+  for (;;) {
+    const next = await reader.read();
+    if (next.done) break;
+    size += next.value.byteLength;
+    if (size > 1024) {
+      await reader.cancel().catch(() => {});
+      return null;
     }
+    chunks.push(next.value);
+  }
+  try {
     const raw = new Uint8Array(size);
     let offset = 0;
     for (const chunk of chunks) {
@@ -140,9 +141,9 @@ export async function sendNotification(config, notice, now) {
     await crypto.subtle.sign('HMAC', key, encoder.encode(timestamp + '.' + body))
   );
   const signal = AbortSignal.timeout(5000);
-  let response;
+  let http_status = 0, result;
   try {
-    response = await fetch(endpoint, {
+    const response = await fetch(endpoint, {
       method: 'POST',
       redirect: 'manual',
       signal,
@@ -153,12 +154,12 @@ export async function sendNotification(config, notice, now) {
       },
       body,
     });
+    http_status = response.status;
+    if (http_status === 200 || http_status === 202) result = await replyJSON(response);
   } catch {
-    return { state: 'failed', check: signal.aborted ? 'timeout' : 'unreachable', http_status: 0 };
+    return { state: 'failed', check: signal.aborted ? 'timeout' : 'unreachable', http_status };
   }
-  const http_status = response.status;
   if (http_status === 200 || http_status === 202) {
-    const result = await replyJSON(response);
     if (
       result &&
       Object.keys(result).sort().join(',') ===

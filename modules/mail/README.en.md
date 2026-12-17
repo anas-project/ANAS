@@ -5,12 +5,12 @@
 | --- | --- |
 | Module | `mail` |
 | Version / revision | `0.1.0-r1` |
-| Status | `developing` |
+| Status | `release` |
 | Category | `app` |
 | Runtime | `compose` |
 <!-- generated:module-facts:end -->
 
-Current candidates include Go mail management, the fixed DMS control process and the Roundcube plugin. Manifest/Compose wiring declares generic OIDC, read-only Samba access, independent database resources and private managed runtime bindings. **The finance candidate is deployed through HTTPS port 10000, with a real account entering Roundcube without a second login. Phase-one acceptance remains incomplete; cloud ingress and production outbound delivery are not enabled.** The [root plan](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/mail-integration.md) records scope, baselines and blockers; prototypes and isolated subsets do not establish complete acceptance.
+ANAS Mail manages directory-owned addresses, delivers mail to DMS and provides webmail through Roundcube. Configure and verify inbound and outbound routes separately before use.
 
 ## Dependencies and enablement prerequisites
 
@@ -29,7 +29,7 @@ modules:
       db_type: postgres
 ```
 
-This is a candidate configuration awaiting acceptance. Saving it does not make mail ready. Cloud ingress, Resend/compatible SMTP, Tutorial and consistent recovery still require the root plan’s actual checks before business enablement.
+After saving the configuration, verify receiving and final delivery separately in the setup wizard. Check the status of both paths before enabling mail.
 
 ## Personnel, mailboxes and administration
 
@@ -64,19 +64,19 @@ There is no local administrator or independent mailbox password. Go and the port
 | `mail.service_api_workspace` | string | — | `""` | `static` | `MAIL_SERVICE_API_WORKSPACE` | no | no | no | yes | `container_recreate` | Workspace ID for the restricted mail installer grant. |
 | `mail.webmail_domain_prefix` | string | — | `webmail` | `static` | `MAIL_WEBMAIL_DOMAIN_PREFIX` | no | no | no | yes | `container_recreate` | Separate Roundcube HTTPS subdomain on the same site with isolated browser sessions |
 
-### Outbound SMTP candidate configuration
+### Outbound SMTP configuration
 
 `outbound_routing` contains service endpoints, TLS mode, usernames and exact SMTP envelope-sender domain overrides. `outbound_passwords` is secret JSON keyed by service ID; use the existing managed `secrets.MAIL_OUTBOUND_PASSWORDS` input. The hook delivers passwords only to the private DMS binding, excluding Go and Roundcube.
 
 For example, routing can be `{"default":"resend","profiles":[{"id":"resend","provider":"resend","host":"smtp.resend.com","port":587,"tls":"starttls","username":"resend"}],"domains":{}}`. Supply the matching API key separately under that service ID. Compatible SMTP uses `provider: smtp`; implicit TLS uses `tls: tls`, such as eusend on port 465. Sending domains require separate provider verification; saving configuration does not establish public readiness.
 
-Direct delivery can also be explicitly selected, for example `{"default":"direct","profiles":[{"id":"direct","provider":"direct"}],"domains":{}}`, without upstream credentials. Direct delivery prefers TLS, permits plaintext if unsupported, and does not require peer certificate verification. Check outbound port 25, stable IP, PTR, SPF, DKIM, DMARC and actual delivery before claiming public readiness. No automatic direct fallback is configured, and route changes still require resolving the old queue. The current management page saves drafts only and cannot enable them.
+Direct delivery can also be explicitly selected, for example `{"default":"direct","profiles":[{"id":"direct","provider":"direct"}],"domains":{}}`, without upstream credentials. Direct delivery prefers TLS, permits plaintext if unsupported, and does not require peer certificate verification. Check outbound port 25, stable IP, PTR, SPF, DKIM, DMARC and actual delivery before claiming public readiness. No automatic direct fallback is configured, and route changes still require resolving the old queue.
 
-Finish the old queue before changing service or domain routes. Pending messages or unconfirmed queue state block a route change instead of silently resubmitting mail through another provider. During normal container recreation with saved routes, the pinned image may retain its exact initial empty directory layout only when the complete persistent queue is independently verified empty. This exception rejects unknown layouts, links and failed checks; it never deletes or resubmits mail. The isolated native TLS subset has passed; the administrator Tutorial and complete cloud acceptance remain in progress.
+Finish the old queue before changing service or domain routes. Pending messages or unconfirmed queue state block a route change instead of silently resubmitting mail through another provider. During normal container recreation with saved routes, the pinned image may retain its exact initial empty directory layout only when the complete persistent queue is independently verified empty. This exception rejects unknown layouts, links and failed checks; it never deletes or resubmits mail.
 
 ## Persistence, recovery and limits
 
-Administrators can open the candidate `/setup` guide from Mail home, choose receiving and sending methods, review prerequisites and plan limits, and save a non-secret draft. Drafts contain credential references only and persist in Mail PostgreSQL across browsers; saving a draft does not deploy cloud resources, alter existing routes or enable service. When the host provides the corresponding configuration capability, installation and sending actions have separate temporary secret inputs and hand credentials to the existing ANAS Secret manager. Direct receipt with Resend or generic SMTP also lets the administrator clear the current secret inputs from the “Deploy receiving” step, without exposing cloud-receiving installation forms. Leaving the page clears temporary secrets, and browser storage does not retain their values. Actual cloud verification and final enablement remain in progress.
+Administrators can open the `/setup` guide from Mail home, choose receiving and sending methods, review prerequisites and plan limits, and save a non-secret draft. Drafts contain credential references only and persist in Mail PostgreSQL across browsers; saving a draft does not deploy cloud resources, alter existing routes or enable service. When the host provides the corresponding configuration capability, installation and sending actions have separate temporary secret inputs and hand credentials to the existing ANAS Secret manager. Direct receipt with Resend or generic SMTP also lets the administrator clear the current secret inputs from the “Deploy receiving” step, without exposing cloud-receiving installation forms. Leaving the page clears temporary secrets, and browser storage does not retain their values.
 
 Read-only configuration validation checks public sending routes, source descriptions and their identifier references. It neither reads nor substitutes managed secrets, and a successful check does not prove that the credentials exist. Preparing deployment or reconstructing private runtime bindings still requires complete, correctly matched credentials. Saving configuration confirms only that it was saved; it does not establish deployment or public sending and receiving readiness.
 
@@ -88,16 +88,14 @@ The “Verify and enable” step can refresh receiving status to show actual sou
 
 The separate “Source fault and recovery records” area reads saved observations from this NAS database on demand, with bounded pages of older records. Notification metadata errors are classified separately from native mail tasks. Records retain the source and generation, safe fault category, actual observation count and times, and a later recovery observed for the same operation; a successful check does not delete earlier records. Authentication failures, rate limits, missing items and expired copies remain distinct. A plain 404/410 cannot prove that a retention period elapsed. A specific retention-window or capacity-pressure reason requires an authenticated source decision bound to the same message and target; old records without that decision remain unknown.
 
-The records cover observations saved in this database. They do not reconstruct events before upgrade or outside a restored database snapshot, or promise a complete account of offline events. An absent later recovery record does not imply another fresh failure, and waiting for an already known rate-limit deadline is not counted as another remote rejection. History storage failure is reported separately without hiding source/local state already observed. This candidate still requires its migration, actual-source/API/UI and recovery acceptance; it does not establish R054 or complete phase-one acceptance.
+The records cover observations saved in this database. They do not reconstruct events before upgrade or outside a restored database snapshot, or promise a complete account of offline events. An absent later recovery record does not imply another fresh failure, and waiting for an already known rate-limit deadline is not counted as another remote rejection. History storage failure is reported separately without hiding source/local state already observed.
 
-DMS content, queues/control state and Webmail temporary attachments use dedicated DATA_PATH/mail bindings. Go identities/addresses/sessions and Roundcube users/preferences use their respective PostgreSQL resources. Recovery must also include AD, IAM and required secrets. Quiescence, consistency checks and invalidation of restored credentials still need complete actual verification. `/readyz` projects current deployment evidence and returns 503 while required checks remain incomplete; starting processes does not complete phase one.
-
-Run go test ./modules/mail/...; actual checks require explicit isolated bindings and skipped tests establish no real-host pass.
+DMS content, queues/control state and Webmail temporary attachments use dedicated DATA_PATH/mail bindings. Go identities/addresses/sessions and Roundcube users/preferences use their respective PostgreSQL resources. Recovery must also include AD, IAM and required secrets. Verify consistency and invalidate old credentials during recovery. `/readyz` returns 503 if any required proof is missing, failed, unknown or expired.
 
 <!-- generated:localization:start -->
 <!-- generated:localization:end -->
 
-Mail Access content delivery now has a stable-ID, streaming MIME/attachment, Ed25519 delivery and persistent recovery candidate. See the technical guide for limits and exact interfaces, and the paired Mail Access plan for the actual acceptance baseline.
+Mail Access supports stable IDs, streaming MIME and attachment downloads, Ed25519 signatures and recovery. See the technical guide for interfaces and limits.
 
 ### Runtime checks and recorded history
 
@@ -119,7 +117,7 @@ Administrators can open `/setup/canary` from the **Send one verification message
 
 If the outcome is unknown, keep the operation identifier and use **Read recorded history**. This action does not recapture a runtime binding, prepare or resend mail. Inconsistent run and sending records remain unknown with sending disabled. Leaving or reopening the page does not restore sending consent from history. **Start a new verification** requires new explicit consent and authorizes another message; it is not a retry of the original send.
 
-Leaving clears current consent, recipient and operation identifier and aborts outstanding browser requests. These values are not written to browser storage. Leaving cannot withdraw a submission already started by the server. A local 250 after DATA proves native submission acceptance only, not next-hop acceptance or final recipient delivery. The page separately links to subsequent per-recipient results for your own mailbox; public sending/receiving remain unverified and first enablement is not completed. The page implementation and controlled UI results do not establish acceptance of new artifacts, the actual native path or the complete module.
+Leaving clears current consent, recipient and operation identifier and aborts outstanding browser requests. These values are not written to browser storage. Leaving cannot withdraw a submission already started by the server. A local 250 after DATA proves native submission acceptance only, not next-hop acceptance or final recipient delivery. The page separately links to subsequent per-recipient results for your own mailbox; public sending/receiving remain unverified and first enablement is not completed.
 
 ### Native outgoing result records
 
@@ -167,15 +165,7 @@ Each address shows the original request, version, step operation IDs, actors and
 
 An unknown reply retains the original operation and step IDs. Only an explicit read or reconciliation of that original step is allowed; no replacement step is generated to retry it. Readback history distinguishes a historical observation from advancement of the address and never extends the original mutation permission. Mail already accepted by the old source retains its original recipient binding. There is no old-message migration or shortcut around missing public proof. Leaving clears local confirmations and stops browser waiting without claiming server-side cancellation.
 
-Before checks are recorded, the same projection read also verifies the mailbox’s current authorization epoch: a mismatch preserves successful history, leaves the current attempt unknown and exposes no uncommitted positive result. This page and boundary wiring provide no new real PostgreSQL, public-path or deployed acceptance result; original failures and incomplete criteria remain.
-
-
-### Independent checks and history runtime candidate (MAILMOD-T-122)
-
-T122 uses the normal Full Console and `mail.verification.read` integration, current personnel authority and the real `/setup/checks` page. Its proposed sequence covers Start, two Checks, explicit reentry followed by Recheck, a stale-view guard and Cancel on one operation. History grants no new authority, and the browser cannot submit successful proof. Existing T113 component/PostgreSQL selectors and windows remain unchanged.
-
-The T122 runner, Mac owner, browser bridge and normal closer remain disabled candidates. The earlier source layer's 18 top-level/77 subchecks and the owner's new 5 top-level/29 subchecks are incremental controlled local evidence, not a real UI, PostgreSQL, final schema39 product or complete requirement pass. The complete 12590-second proposal and separate 450-second post-release allowance await actual admission. Normal foundation builds and health checks retain their full original windows; admission uses actual remaining time after the real normal39 foundation.
-
+Before checks are recorded, the same projection read also verifies the mailbox’s current authorization epoch: a mismatch preserves successful history, leaves the current attempt unknown and exposes no uncommitted positive result.
 
 ### Current receiving and sending status
 
@@ -183,11 +173,11 @@ The T122 runner, Mac owner, browser bridge and normal closer remain disabled can
 
 An unverified external receiver does not hide an already proved active receiving path. Sending additionally requires the original verification message to be observed in full in an independent receiving mailbox under the same configuration and owner. Native SMTP or upstream acceptance cannot substitute for that observation. A selected notification without delivery proof remains unverified independently of receiving.
 
-The notification v2 candidate signs the complete HTTPS destination used for delivery and refuses redirects. The NAS checks it against the fixed endpoint from its trusted deployment configuration. The page reports notification receipt and processing separately only when the original verification message, current source generation and target all match; expired, pending and unavailable observations have distinct explanations. Legacy v1 notices remain retrieval hints and cannot become this proof. Notification success cannot replace native mailbox storage or independent final receipt, and notification failure does not revoke proved receiving. The new durable migration and real public v2 delivery still await acceptance; an existing v1 deployment needs the corresponding artifact update and a separate observation.
+The notification v2 protocol signs the complete HTTPS destination used for delivery and refuses redirects. The NAS checks it against the fixed endpoint from its trusted deployment configuration. The page reports notification receipt and processing separately only when the original verification message, current source generation and target all match; expired, pending and unavailable observations have distinct explanations. Legacy v1 notices remain retrieval hints and cannot become this proof. Notification success cannot replace native mailbox storage or independent final receipt, and notification failure does not revoke proved receiving. Existing v1 deployments need an artifact update and a new verification.
 
-`/readyz` exposes coarse `inbound_enabled`, `outbound_verified` and overall `enabled/can_enable` fields. HTTP 200 requires every overall required check and explicit activation; other states return 503. `/healthz` remains local liveness. The page, component tests and isolated candidate do not establish deployment or full acceptance. See the [technical documentation](docs/technical.en.md) for the restricted maintenance entry and actual independent receiver observation.
+`/readyz` exposes coarse `inbound_enabled`, `outbound_verified` and overall `enabled/can_enable` fields. HTTP 200 requires every overall required check and explicit activation; other states return 503. `/healthz` remains local liveness. See the [technical documentation](docs/technical.en.md) for the restricted maintenance entry and actual independent receiver observation.
 
-### Explicit verification of pure NAS direct receiving (schema43 candidate)
+### Explicit verification of pure NAS direct receiving
 
 `native_inbound` gains the optional field `receiving_mode: "direct"`. An administrator sets it through the existing ANAS configuration, validation and publication flow. The deployment must have no cloud receiving sources and must declare its complete original native SMTP service set including `smtp/inet`. Normal publication writes the descriptor into the protected Go and DMS runtime files; Core reads that actual deployment to produce its binding. The field does not open TCP 25, change DNS or grant configuration write access. A wizard draft cannot replace this deployment declaration.
 
@@ -196,5 +186,3 @@ A normal direct deployment converts the verified managed DMS 16 `postscreen → 
 An administrator who explicitly selected direct receiving can prepare one message through the existing private maintenance command boundary, send that unchanged message manually from an external network to the selected owned mailbox, and then observe its actual delivery. The command requires a current administrator session, original directory authorization, the exact draft revision and current mailbox ownership. It sends no email, accepts no success reports and does not borrow the cloud source’s automatic public canary qualification. The prepared message expires under the original deployment binding and original DNS TTL; an expired or uncertain attempt requires fresh explicit authorization.
 
 The wizard separates deployed configuration, public SMTP receipt, TLS/certificate checks, recipient routing and unique complete mailbox delivery. Receiving becomes active only with the authenticated DMS observation of a public peer on `smtp/inet` using TLS, the original random message read back as a unique GUID and full MIME, the exact current mailbox projection, and independent current observations of configuration and process continuity. Separately, the NAS performs the original T037 system-CA and hostname checks at every current public MX address. This does not attest certificate validation by the external sender. Cloud source and cloud storage remain not applicable; independent final outbound receipt remains a separate verification.
-
-This section describes candidate production behavior. Local tests do not establish actual public delivery, Postfix EOM TLS macro interoperability, failure recovery or schema43 PostgreSQL migration acceptance. Those facts require subsequent controlled runtime evidence.

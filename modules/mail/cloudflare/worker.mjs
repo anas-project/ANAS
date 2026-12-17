@@ -396,6 +396,8 @@ function publicMessage(record) {
       : {}),
   };
 }
+const notificationFinished = (state) =>
+  ['notified', 'exhausted', 'configuration-error', 'unknown'].includes(state);
 export async function notify(env, id, target, now = Date.now()) {
   const cfg = settings(env),
     config = notificationConfiguration(env);
@@ -416,10 +418,18 @@ export async function notify(env, id, target, now = Date.now()) {
         binding,
         started_at: new Date(now).toISOString(),
       };
-    if (['notified', 'exhausted', 'configuration-error'].includes(n.state))
-      return { state: n.state };
-    if (!Number.isInteger(n.attempts) || n.attempts < 0 || n.attempts >= 3 || !UUID.test(n.id))
+    if (notificationFinished(n.state)) return { state: n.state };
+    if (!Number.isInteger(n.attempts) || n.attempts < 0 || n.attempts > 3 || !UUID.test(n.id))
       fail('notification-state-invalid');
+    if (n.attempts === 3) {
+      // The final send consumed its slot before I/O. A later scan cannot
+      // resend it, but the same in-flight request can still record its result.
+      if (n.state !== 'sending') fail('notification-state-invalid');
+      n.state = 'unknown';
+      if (await putControl(env, controlKey(cfg, id, target), record, current.etag))
+        return { state: n.state };
+      continue;
+    }
     const due = Date.parse(n.started_at) + [0, 60000, 300000][n.attempts];
     if (!Number.isFinite(due)) fail('notification-state-invalid');
     if (now < due) return { state: 'waiting' };
@@ -462,8 +472,7 @@ export async function notify(env, id, target, now = Date.now()) {
       return { state: n.state, attempted: true };
     record.notification = { ...n, ...result };
     if (result.state === 'failed' && n.attempts >= 3) record.notification.state = 'exhausted';
-    if (['notified', 'exhausted', 'configuration-error'].includes(record.notification.state))
-      delete record.notification.next_at;
+    if (notificationFinished(record.notification.state)) delete record.notification.next_at;
     if (await putControl(env, controlKey(cfg, id, target), record, current.etag))
       return { state: record.notification.state, attempted: true };
   }
@@ -489,7 +498,7 @@ export async function notifyDue(env, now = Date.now()) {
     if (record.state !== 'received' || record.message.delivery) continue;
     if (
       record.notification?.binding === binding &&
-      ['notified', 'exhausted', 'configuration-error'].includes(record.notification.state)
+      notificationFinished(record.notification.state)
     )
       continue;
     const result = await notify(env, id, target, now);

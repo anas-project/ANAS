@@ -26,10 +26,8 @@ products:
 
 modules:
   - name: ai_agent
-    current: 0.1.0-r3
-    # Still developing: this records the next first-release baseline, not a
-    # successful native upgrade.
-    baseline: {id: ai-agent-first-release-r2, version: 0.1.0-r3, reason: no_prior_release}
+    current: 0.1.0-r4
+    baseline: {id: ai-agent-first-release-r4, version: 0.1.0-r4, reason: no_prior_release}
   - name: bookkeeping
     current: 0.1.0-r1
     # First ANAS packaging candidate; this is not an installation/upgrade pass.
@@ -88,7 +86,6 @@ modules:
       - {id: llng-r9-r12, from: 2.23.2-r9, to: 2.23.4-r19, suite: modules-app}
   - name: mail
     current: 0.1.0-r1
-    # Developing module; no previous ANAS release. This is not acceptance evidence.
     baseline: {id: mail-first-release-r1, version: 0.1.0-r1, reason: no_prior_release}
   - name: mariadb
     current: 12.3.2-r5

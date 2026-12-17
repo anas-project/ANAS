@@ -31,7 +31,14 @@ test('VPS four steps bind the saved draft and do not persist private keys',async
    if(path.startsWith('/assets/'))return route.fulfill({contentType:path.endsWith('.js')?'text/javascript':'text/css',body:await readFile(new URL(path.slice(8),root),'utf8')});
    if(path==='/api/ingress')return route.fulfill({contentType:'application/json',body:'{"sources":[],"public_ready":false}'});
    if(path==='/api/setup/vps-install'){const body=req.postDataJSON();installs.push(body);return route.fulfill({contentType:'application/json',body:JSON.stringify({state:{publish:'published',activate:'activated',prepare:'prepared',commit:'configured'}[body.action],source_id:'11111111-1111-4111-8111-111111111111',enabled:false})});}
-   if(path==='/api/setup/verify'){verifications.push({method:req.method(),body:req.postDataJSON()});return route.fulfill({contentType:'application/json',body:JSON.stringify({revision:state.revision,checked_at:new Date().toISOString(),enabled:false,can_enable:false,checks:[{id:'draft',state:'passed',layer:'draft',required:true,reason:'draft-complete'},{id:'local_delivery',state:'unknown',layer:'end-to-end',required:true,reason:'local-delivery-unverified'}]})});}
+   if(path==='/api/setup/verify'){
+    verifications.push({method:req.method(),body:req.postDataJSON()});
+    const checked_at=new Date().toISOString();
+    return route.fulfill({json:{revision:state.revision,checked_at,enabled:false,can_enable:false,inbound_enabled:false,outbound_verified:false,checks:[
+     {id:'draft',state:'passed',layer:'draft',required:true,reason:'draft-complete',action:'none',checked_at},
+     {id:'local_delivery',state:'unknown',layer:'end-to-end',required:true,reason:'local-delivery-unverified',action:'complete-delivery-verification',checked_at}
+    ]}});
+   }
    if(path==='/api/setup'){if(req.method()==='PUT'){const body=req.postDataJSON();drafts.push(body);state={revision:state.revision+1,draft:body.draft};}return route.fulfill({contentType:'application/json',body:JSON.stringify({state,language:'zh-CN',enabled:false,checks:{},vps_install_available:true})});}
    throw Error('Unexpected request '+path);
   });
@@ -50,9 +57,20 @@ test('VPS four steps bind the saved draft and do not persist private keys',async
   await page.reload();await expect(page.locator('#setup-form')).toBeVisible();await goToStep(page,'deploy');
   const forwardingOperation=await page.locator('#vps-operation').inputValue();assert.match(forwardingOperation,/^cfg-[0-9a-f]{32}$/);assert.notEqual(forwardingOperation,operation);
   for(const [id,value] of Object.entries({'vps-host':'relay.example.test','vps-user':'installer','vps-hostkey':'synthetic-host-key','vps-cert':'synthetic-certificate','vps-smtp':'relay.example.test'}))await page.locator('#'+id).fill(value);
-  for(const [id,value] of Object.entries({'vps-account':'1'.repeat(32),'vps-zone':'2'.repeat(32),'vps-domain':'delivery.example.test'}))await page.locator('#'+id).fill(value);
+  for(const [id,value] of Object.entries({'vps-account':'1'.repeat(32),'vps-zone':'2'.repeat(32),'vps-domain':'example.test'}))await page.locator('#'+id).fill(value);
   const forwardSecrets={...directSecrets,'vps-routing':'r'.repeat(40),'vps-destination':'d'.repeat(40)};
   for(const [id,value] of Object.entries(forwardSecrets))await page.locator('#'+id).fill(value);
+  let rejectedDomain;
+  await context.route('https://mail.example.test/api/setup/vps-install',route=>{
+   rejectedDomain=route.request().postDataJSON().forward_domain;
+   return route.fulfill({status:400,json:{error:'forwarding-loop'}});
+  },{times:1});
+  await page.locator('#vps-publish').click();
+  await expect(page.locator('#vps-result')).toContainText('转发域不能与收件域相同');
+  assert.equal(rejectedDomain,state.draft.domain);
+  await checkSecretValues(page,forwardSecrets);
+  await page.locator('#vps-domain').fill('delivery.example.test');
+  await expect(page.locator('#vps-result')).toBeEmpty();
   for(const action of ['publish','activate','prepare','commit']){await page.locator('#vps-'+action).click();await expect(page.locator('#vps-result')).toContainText('此步骤已确认');await checkSecretValues(page,Object.fromEntries(Object.entries(forwardSecrets).map(([id,value])=>[id,action==='commit'?'':value])));}
   if(installs.length!==8||installs.slice(4).some((r,i)=>r.operation_id!==forwardingOperation||r.action!==['publish','activate','prepare','commit'][i]||r.account_id!=='1'.repeat(32)||r.zone_id!=='2'.repeat(32)||r.forward_domain!=='delivery.example.test'||r.routing_token!=='r'.repeat(40)||r.destination_token!=='d'.repeat(40)||r.ssh_private_key!==directSecrets['vps-sshkey']||r.tls_private_key!==directSecrets['vps-tlskey']))throw Error('forwarding inputs not passed to every step');
   if(JSON.stringify(drafts).includes('synthetic-')||await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))!=='{}')throw Error('secret persisted');

@@ -2,7 +2,6 @@
 package ingress
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,20 +20,7 @@ func TestPostgreSQLForwardSyncIndependentAddressesAndWithdrawal(t *testing.T) {
 	base := strings.ReplaceAll(box, "-", "")
 	primary, alias := "aprimary"+base+"@example.test", "zalias"+base+"@example.test"
 	resource := identity.MailboxResource{ID: box, OwnerAnchor: owner, Kind: "primary", DefaultAddress: primary, State: "active", Version: version, OperationID: version, OperationState: "complete", Addresses: []identity.AddressResource{{Address: primary, Kind: "primary", State: "active", Version: version, OperationID: version, OperationState: "complete"}, {Address: alias, Kind: "alias", State: "active", Version: aliasVersion, OperationID: aliasVersion, OperationState: "complete"}}}
-	t.Cleanup(func() {
-		clean, done := context.WithTimeout(context.Background(), 10*time.Second)
-		defer done()
-		for _, q := range []string{`DELETE FROM mail.forward_rule WHERE source_id=$1`, `DELETE FROM mail.forward_destination WHERE source_id=$1`, `DELETE FROM mail.forward_source WHERE source_id=$1`, `DELETE FROM mail.ingress_binding WHERE source_id=$1`, `DELETE FROM mail.ingress_route_operation WHERE source_id=$1`, `DELETE FROM mail.ingress_route_state WHERE source_id=$1`} {
-			if _, e := data.DB.ExecContext(clean, q, source); e != nil {
-				t.Error(e)
-			}
-		}
-		for _, q := range []string{`DELETE FROM mail.mailbox_projection WHERE mailbox_id IN(SELECT id FROM mail.mailbox WHERE owner_anchor=$1)`, `DELETE FROM mail.address WHERE mailbox_id IN(SELECT id FROM mail.mailbox WHERE owner_anchor=$1)`, `DELETE FROM mail.mailbox WHERE owner_anchor=$1`, `DELETE FROM mail.person WHERE anchor=$1`} {
-			if _, e := data.DB.ExecContext(clean, q, owner); e != nil {
-				t.Error(e)
-			}
-		}
-	})
+	cfFixtureSource(t, data, ctx, source, generation, owner, "cloud-relay")
 	projection, err := data.StageMailbox(ctx, resource, "")
 	if err != nil {
 		t.Fatal(err)

@@ -34,7 +34,7 @@ func TestIngressObservationRejectsUntrustedNamesBeforeDatabase(t *testing.T) {
 			case "digest":
 				bad.ExpectedSHA256 = "wrong"
 			}
-			if _, e := (Store{}).StageIngress(t.Context(), bad); !errors.Is(e, ErrIngressChanged) {
+			if _, e := (Store{}).StageIngress(t.Context(), bad); !errors.Is(e, ErrIngressChanged) || errors.Is(e, ErrIngressTarget) {
 				t.Fatal("untrusted observation accepted", e)
 			}
 		})
@@ -98,12 +98,22 @@ func TestPostgreSQLIngressBindingLedgerLeaseAndRecovery(t *testing.T) {
 	}
 	bad := o
 	bad.EnvelopeFrom = "forged@example.net"
-	if _, e = s.StageIngress(ctx, bad); !errors.Is(e, ErrIngressChanged) {
+	if _, e = s.StageIngress(ctx, bad); !errors.Is(e, ErrIngressChanged) || errors.Is(e, ErrIngressTarget) {
 		t.Fatal("metadata drift", e)
 	}
 	bad = o
+	bad.Generation = source
+	if _, e = s.StageIngress(ctx, bad); !errors.Is(e, ErrIngressChanged) || errors.Is(e, ErrIngressTarget) {
+		t.Fatal("foreign generation treated as a target error", e)
+	}
+	bad = o
+	bad.MailboxID = generation
+	if _, e = s.StageIngress(ctx, bad); !errors.Is(e, ErrIngressTarget) {
+		t.Fatal("missing mailbox", e)
+	}
+	bad = o
 	bad.OwnerAnchor = generation
-	if _, e = s.StageIngress(ctx, bad); !errors.Is(e, ErrIngressChanged) {
+	if _, e = s.StageIngress(ctx, bad); !errors.Is(e, ErrIngressChanged) || !errors.Is(e, ErrIngressTarget) {
 		t.Fatal("foreign owner", e)
 	}
 	if e = s.CloseIngressBinding(ctx, b, 12); e != nil {
@@ -118,7 +128,7 @@ func TestPostgreSQLIngressBindingLedgerLeaseAndRecovery(t *testing.T) {
 	bad = o
 	bad.MessageID = "past-fence"
 	bad.Sequence = 13
-	if _, e = s.StageIngress(ctx, bad); !errors.Is(e, ErrIngressChanged) {
+	if _, e = s.StageIngress(ctx, bad); !errors.Is(e, ErrIngressTarget) {
 		t.Fatal("post-removal message accepted", e)
 	}
 	// Mail accepted before closure remains the original box's work, including
@@ -213,7 +223,7 @@ func TestPostgreSQLIngressBindingLedgerLeaseAndRecovery(t *testing.T) {
 	}
 	bad = o
 	bad.ExpectedSHA256 = strings.Repeat("b", 64)
-	if _, e = s.StageIngress(ctx, bad); !errors.Is(e, ErrIngressChanged) {
+	if _, e = s.StageIngress(ctx, bad); !errors.Is(e, ErrIngressChanged) || errors.Is(e, ErrIngressTarget) {
 		t.Fatal("new cloud acknowledgement changed hash", e)
 	}
 	o.ExpectedSHA256 = digest

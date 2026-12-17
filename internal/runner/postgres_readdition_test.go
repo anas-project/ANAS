@@ -13,6 +13,7 @@ import (
 // These tests use real public Apply/activation and Hook subprocesses with a
 // logged Compose fixture. They prove admission/start behavior, not PG damage.
 func TestCLIApplyCannotReaddHistoricalPostgresOverRetainedData(t *testing.T) {
+	prepareApplyStorage(t)
 	for _, history := range []string{"retained-and-history", "history-only", "resource-only", "missing-history", "provider-renamed"} {
 		t.Run(history, func(t *testing.T) {
 			testPostgresReadditionAdmission(t, history)
@@ -123,6 +124,7 @@ func testPostgresReadditionAdmission(t *testing.T, history string) {
 }
 
 func TestCLIApplyAllowsFirstPostgresWithNoPriorPostgresRecords(t *testing.T) {
+	prepareApplyStorage(t)
 	for _, history := range []string{"fresh-workspace", "non-postgres-history"} {
 		t.Run(history, func(t *testing.T) {
 			workspace := newWorkspace(t)

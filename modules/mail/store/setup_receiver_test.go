@@ -36,10 +36,49 @@ func receiverStoreFixture(t *testing.T) (SetupReceiverClaim, SetupReceiverObserv
 	return c, o, p, before, after
 }
 
+func TestSetupReceiverRelayEncoding(t *testing.T) {
+	c, _, _, _, _ := receiverStoreFixture(t)
+	m := c.Material
+	original := string(m.Raw)
+	stamp := m.CreatedAt.UTC().Format(time.RFC1123Z)
+	sent := m.CreatedAt.UTC().Add(30 * time.Second).Format(time.RFC1123Z)
+	originalID := strings.Split(strings.Split(original, "Message-ID: ")[1], "\r\n")[0]
+	relay := strings.NewReplacer(originalID, "<relay-01@example.net>", stamp, sent,
+		"charset=us-ascii", `charset="utf-8"`, "7bit", "quoted-printable",
+		m.Nonce, m.Nonce[:50]+"=\r\n"+m.Nonce[50:]).Replace(original)
+	if !SetupReceiverMessageMatches(m, []byte(relay)) {
+		t.Fatal("relay wrapping with identical decoded bytes rejected")
+	}
+	for name, changed := range map[string]string{
+		"original ID":        strings.Replace(relay, "<relay-01@example.net>", originalID, 1),
+		"late date":          strings.Replace(relay, sent, m.CreatedAt.UTC().Add(time.Hour).Format(time.RFC1123Z), 1),
+		"early date":         strings.Replace(relay, sent, m.CreatedAt.UTC().Add(-time.Minute).Format(time.RFC1123Z), 1),
+		"duplicate date":     "Date: " + stamp + "\r\n" + relay,
+		"duplicate encoding": "Content-Transfer-Encoding: quoted-printable\r\n" + relay,
+		"wrong nonce":        strings.Replace(relay, "=\r\n", "=41", 1),
+		"wrong media":        strings.Replace(relay, "text/plain", "text/html", 1),
+		"extra body":         relay + "extra",
+	} {
+		if SetupReceiverMessageMatches(m, []byte(changed)) {
+			t.Error("accepted modified relay", name)
+		}
+	}
+}
+
 func TestSetupReceiverRequiresWholeOriginalMIMEAndUniqueHeaders(t *testing.T) {
 	c, o, _, _, _ := receiverStoreFixture(t)
 	if !SetupReceiverMessageMatches(c.Material, o.Raw) {
 		t.Fatal("original full MIME with transport headers rejected")
+	}
+	start := bytes.Index(o.Raw, []byte("Message-ID: "))
+	end := start + bytes.Index(o.Raw[start:], []byte("\r\n")) + 2
+	withID := func(header string) []byte {
+		return bytes.Replace(o.Raw, o.Raw[start:end], []byte(header), 1)
+	}
+	for _, id := range []string{"<12345678-1234-4234-8234-123456789abc@mail.example.net>", "<010601-test-000000@ap-northeast-1.amazonses.com>"} {
+		if !SetupReceiverMessageMatches(c.Material, withID("Message-ID: "+id+"\r\n")) {
+			t.Fatal("relay ID rejected", id)
+		}
 	}
 	for _, tc := range []struct {
 		name string
@@ -48,6 +87,9 @@ func TestSetupReceiverRequiresWholeOriginalMIMEAndUniqueHeaders(t *testing.T) {
 		{"nonce-changed", bytes.Replace(o.Raw, []byte("Verification nonce: "+c.Material.Nonce), []byte("Verification nonce: "+strings.Repeat("f", 64)), 1)},
 		{"recipient-changed", bytes.Replace(o.Raw, []byte("To: "+c.Material.Recipient), []byte("To: different@example.net"), 1)},
 		{"subject-changed", bytes.Replace(o.Raw, []byte("Subject: ANAS mail verification"), []byte("Subject: another message"), 1)},
+		{"message-id-missing", withID("")},
+		{"message-id-invalid", withID("Message-ID: invalid\r\n")},
+		{"message-id-conflict", withID("Message-ID: <anas-verification.other@example.net>\r\n")},
 		{"message-id-duplicate", append([]byte("Message-ID: <second@example.net>\r\n"), o.Raw...)},
 		{"recipient-duplicate", append([]byte("To: "+c.Material.Recipient+"\r\n"), o.Raw...)},
 		{"cc-added", append([]byte("Cc: other@example.net\r\n"), o.Raw...)},

@@ -33,6 +33,12 @@ type SourceAlert struct {
 	At   time.Time `json:"at"`
 }
 
+// StoragePressure reports whether an authenticated status currently prevents
+// confirming that the source can accept and retain another message.
+func (s SourceStatus) StoragePressure() bool {
+	return s.UsedBytes == s.CapacityBytes || s.PendingReservations == 64 || s.PressureScan || s.Alert != nil
+}
+
 func (c *SourceClient) Status(ctx context.Context) (SourceStatus, error) {
 	response, e := c.request(ctx, "GET", "/v1/status", nil)
 	if e != nil {
@@ -118,7 +124,7 @@ func (c *SourceClient) CheckReady(ctx context.Context, spec SourceSpec) error {
 			return ErrIdentity
 		}
 	}
-	if status.UsedBytes == status.CapacityBytes || status.PendingReservations == 64 || status.PressureScan || status.Alert != nil {
+	if status.StoragePressure() {
 		return ErrUnavailable
 	}
 	return nil

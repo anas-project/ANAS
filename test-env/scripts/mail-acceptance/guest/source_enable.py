@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# TEST_CASES: MAILMOD-T-124, MAILMOD-T-127, MAILMOD-T-128, MAILMOD-T-129, MAILMOD-T-130
+# TEST_CASES: MAILMOD-T-124, MAILMOD-T-127, MAILMOD-T-128, MAILMOD-T-129, MAILMOD-T-130, MAILMOD-T-131, MAILMOD-T-132
 """MAILMOD-T-124: Worker/R2 inbound source install, verification and enable on a formal install.
 
 Covers the positive inbound clauses of MAILMOD-R-039, R-065 and R-070. Runs as root inside a
@@ -50,15 +50,20 @@ RESULT = {}
 def call(session, path, body=None, *, method=None, expect=(200,), timeout=120):
     """Mail API call with a per-call timeout (inbound steps run up to 340 s)."""
     host = f'mail.{DOMAIN}'
-    conn = http.client.HTTPSConnection(host, t.PORT, context=session.ctx, timeout=timeout)
+    origin = t.ORIGIN['mail']
+    if hasattr(session, 'local_mail'):
+        conn, origin = session.local_mail(timeout)
+    else:
+        conn = http.client.HTTPSConnection(host, t.PORT, context=session.ctx, timeout=timeout)
     headers = {'Accept': 'application/json', 'Cache-Control': 'no-store',
                'Cookie': '; '.join(f"{c['name']}={c['value']}" for c in session.cookies
                                    if c['domain'].lstrip('.') == host)}
+    headers['Host'] = origin.removeprefix('https://')
     payload = None
     method = method or ('GET' if body is None else 'POST')
     if body is not None:
         payload = json.dumps(body).encode()
-        headers.update({'Origin': t.ORIGIN['mail'], 'Content-Type': 'application/json'})
+        headers.update({'Origin': origin, 'Content-Type': 'application/json'})
     conn.request(method, path, payload, headers)
     resp = conn.getresponse()
     raw = resp.read()
@@ -231,6 +236,19 @@ def drop_direct_receipt(admin):
     return native
 
 
+def worker_install_stages(operation):
+    """Keep only the phase names for this test operation, never the journal contents."""
+    path = host.CONSOLE / 'mail-installations' / 'main' / operation / 'journal.jsonl'
+    allowed = {'prepared', 'worker-issued', 'worker-created', 'worker-conflict', 'bucket-issued',
+               'bucket-conflict', 'reserved', 'version-issued', 'version-created', 'version-verified',
+               'schedule-issued', 'schedule-verified', 'endpoint-issued', 'endpoint-configured', 'endpoint-verified'}
+    try:
+        phases = [json.loads(line)['stage'] for line in path.read_text().splitlines()]
+        return [phase if phase in allowed else 'unknown' for phase in phases]
+    except (OSError, ValueError, TypeError, KeyError):
+        return ['unavailable']
+
+
 def install_worker(admin, revision, tokens, name, capacity, drain_ids=()):
     """Install a Worker/R2 source through Mail and Core, apply it, return the active source."""
     CLOUD['resources'].append({'worker': name, 'bucket': name})
@@ -251,7 +269,11 @@ def install_worker(admin, revision, tokens, name, capacity, drain_ids=()):
             time.sleep(30)
         raise t.Failed(f"worker-install {body['action']}: still unknown after 10 attempts")
 
-    prepared = install_step({**install, 'action': 'prepare', 'deployment_token': tokens['mgmt']})
+    try:
+        prepared = install_step({**install, 'action': 'prepare', 'deployment_token': tokens['mgmt']})
+    except t.Failed:
+        RESULT.setdefault('install_failure_stages', {})[name] = worker_install_stages(install['operation_id'])
+        raise
     t.require(prepared.get('state') == 'prepared' and prepared.get('enabled') is False, f'prepare: {prepared}')
     committed = install_step({**install, 'action': 'commit'})
     t.require(committed.get('state') == 'configured' and committed.get('enabled') is False, f'commit: {committed}')
@@ -314,8 +336,8 @@ def inbound_verify(admin, revision, source_id, box_id, address):
         raise
     t.require(view['source_chain_verified'] and view['public_path_verified'] and view['native_state'] == 'stored',
               f'activated view proofs: {view}')
-    (t.OUT / f'inbound-views-{source_id}.json').write_text(json.dumps(views, indent=1))
-    t.check('public MX -> Worker -> R2 -> Mail -> DMS stored and activated', source=source_id, state=view['state'],
+    (t.OUT / f'inbound-views-{source_id}-{op}.json').write_text(json.dumps(views, indent=1))
+    t.check('public MX -> configured source -> Mail -> DMS stored and activated', source=source_id, state=view['state'],
             steps=[(s['name'], s['state']) for s in view['steps']])
     # The canary landed in the target mailbox and nowhere else.
     stored = t.sql_json("SELECT state,mailbox_id::text,address,native_started_at IS NOT NULL AS native "

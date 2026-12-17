@@ -126,6 +126,8 @@ func (r *ingressRuntime) Inspect(ctx context.Context) []ingressReport {
 						v.CloudCheck = "configuration-changed"
 					}
 				}
+			} else if errors.Is(e, ingress.ErrUnreachable) {
+				v.CloudCheck = "unreachable"
 			} else if errors.Is(e, ingress.ErrAuthentication) {
 				v.CloudCheck = "authentication-failed"
 			} else if errors.Is(e, ingress.ErrIdentity) {

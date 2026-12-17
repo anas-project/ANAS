@@ -506,7 +506,7 @@ function renderVPS(){const w=vpsWords[language]||vpsWords.en,forward=$('inbound'
  const fw=vpsForwardWords[language]||vpsForwardWords.en;['vps-account-label','vps-zone-label','vps-domain-label','vps-routing-label','vps-destination-label','vps-forward-note'].forEach((id,i)=>$(id).textContent=fw[i]);$('vps-forward-fields').hidden=!forward;if(!forward){$('vps-routing').value='';$('vps-destination').value='';}
  const ready=active&&!vpsBusy&&!workerBusy&&!relayBusy&&!busy&&savedDraft===JSON.stringify(collect())&&$('limits_confirmed').checked;
  for(const action of ['publish','activate','prepare','commit'])$('vps-'+action).disabled=!ready;
- $('vps-result').textContent=vpsBusy?w[18]:vpsResult?w[vpsResult]+(vpsResult===21&&vpsUnknownOperation?' ('+vpsUnknownOperation+')':''):active&&!ready?w[22]:'';}
+ $('vps-result').textContent=vpsBusy?w[18]:vpsResult==='forwarding-loop'?verificationWord('forwardingLoop'):vpsResult?w[vpsResult]+(vpsResult===21&&vpsUnknownOperation?' ('+vpsUnknownOperation+')':''):active&&!ready?w[22]:'';}
 const ruleReadWords={
  en:['Cloudflare rule read (write access unverified)','Not configured'],
  'zh-CN':['Cloudflare 规则读取（写权限未验证）','未配置'],
@@ -519,6 +519,12 @@ const ruleReadWords={
 };
 // Named runtime labels; keep every supported language in each key.
 const runtimeDetailWords={
+ ruleOutcomeUnknown:{"en":"Rule update outcome unknown","zh-CN":"规则变更结果未知","zh-TW":"規則變更結果未知","de":"Ergebnis der Regeländerung unbekannt","es":"Resultado del cambio de regla desconocido","fr":"Résultat de la modification de règle inconnu","ja":"ルール変更の結果は不明","ko":"규칙 변경 결과 알 수 없음"},
+ ruleMissing:{"en":"Rule not found","zh-CN":"规则不存在","zh-TW":"規則不存在","de":"Regel nicht gefunden","es":"Regla no encontrada","fr":"Règle introuvable","ja":"ルールが見つかりません","ko":"규칙을 찾을 수 없음"},
+ ruleConflict:{"en":"Rule conflict","zh-CN":"规则冲突","zh-TW":"規則衝突","de":"Regelkonflikt","es":"Conflicto de reglas","fr":"Conflit de règles","ja":"ルールが競合しています","ko":"규칙 충돌"},
+ destinationPending:{"en":"Awaiting destination verification","zh-CN":"等待验证转发目标","zh-TW":"等待驗證轉寄目標","de":"Zielbestätigung ausstehend","es":"Verificación del destino pendiente","fr":"Vérification de la destination en attente","ja":"転送先の確認待ち","ko":"전달 대상 확인 대기 중"},
+ batchPending:{"en":"More rules pending","zh-CN":"仍有规则待同步","zh-TW":"仍有規則待同步","de":"Weitere Regeln ausstehend","es":"Quedan reglas pendientes","fr":"Autres règles en attente","ja":"未同期のルールがあります","ko":"동기화 대기 중인 규칙이 있음"},
+ requestRejected:{"en":"Request rejected","zh-CN":"请求被拒绝","zh-TW":"請求遭拒","de":"Anfrage abgelehnt","es":"Solicitud rechazada","fr":"Requête refusée","ja":"リクエストが拒否されました","ko":"요청 거부됨"},
  lastAttempt:{"en":"Last polling attempt","zh-CN":"最近轮询尝试","zh-TW":"最近輪詢嘗試","de":"Letzter Abrufversuch","es":"Último intento de consulta","fr":"Dernière tentative de relève","ja":"最終ポーリング試行","ko":"최근 폴링 시도"},
  nextPoll:{"en":"Next polling attempt","zh-CN":"下次轮询","zh-TW":"下次輪詢","de":"Nächster Abrufversuch","es":"Próxima consulta","fr":"Prochaine relève","ja":"次のポーリング","ko":"다음 폴링"},
  nextTaskAttempt:{"en":"Next mail task retry","zh-CN":"邮件任务下次重试","zh-TW":"郵件工作下次重試","de":"Nächster Wiederholungsversuch einer Mailaufgabe","es":"Próximo reintento de tarea de correo","fr":"Prochain nouvel essai d’une tâche de courrier","ja":"メール処理の次回再試行","ko":"메일 작업 다음 재시도"},
@@ -536,7 +542,7 @@ const runtimeDetailWords={
  sourceAuthentication:{"en":"Source authentication failed","zh-CN":"来源认证失败","zh-TW":"來源驗證失敗","de":"Quellauthentifizierung fehlgeschlagen","es":"Autenticación del origen fallida","fr":"Échec d’authentification de la source","ja":"受信元の認証に失敗","ko":"원본 인증 실패"},
  sourceContentChanged:{"en":"Source content changed","zh-CN":"来源内容已改变","zh-TW":"來源內容已變更","de":"Quellinhalt geändert","es":"Contenido del origen modificado","fr":"Contenu de la source modifié","ja":"受信元の内容が変更されました","ko":"원본 내용 변경됨"},
  sourceIdentityChanged:{"en":"Source identity changed","zh-CN":"来源身份已改变","zh-TW":"來源身分已變更","de":"Quellidentität geändert","es":"Identidad del origen modificada","fr":"Identité de la source modifiée","ja":"受信元の識別情報が変更されました","ko":"원본 식별 정보 변경됨"},
- sourceBindingUnconfirmed:{"en":"Source binding unconfirmed","zh-CN":"来源绑定未确认","zh-TW":"來源繫結未確認","de":"Quellbindung unbestätigt","es":"Vinculación del origen sin confirmar","fr":"Liaison de source non confirmée","ja":"受信元の関連付けは未確認","ko":"원본 연결 미확인"},
+ sourceBindingUnconfirmed:{"en":"Source binding unconfirmed. Check the delivery target before retrying.","zh-CN":"来源绑定未确认，请核对投递目标后重试。","zh-TW":"來源繫結未確認，請核對投遞目標後重試。","de":"Quellbindung unbestätigt. Prüfen Sie vor dem nächsten Versuch das Zustellziel.","es":"Vinculación del origen sin confirmar. Revise el destino antes de reintentar.","fr":"Liaison de source non confirmée. Vérifiez la destination avant de réessayer.","ja":"受信元の関連付けは未確認です。配信先を確認して再試行してください。","ko":"소스 연결이 확인되지 않았습니다. 배달 대상을 확인한 후 다시 시도하세요."},
  sourceGenerationChanged:{"en":"Source generation changed","zh-CN":"来源代次已改变","zh-TW":"來源代次已變更","de":"Quellgeneration geändert","es":"Generación del origen modificada","fr":"Génération de la source modifiée","ja":"受信元の世代が変更されました","ko":"원본 세대 변경됨"},
  localStagingUnavailable:{"en":"Local staging unavailable","zh-CN":"本地暂存不可用","zh-TW":"本機暫存無法使用","de":"Lokaler Zwischenspeicher nicht verfügbar","es":"Almacenamiento temporal local no disponible","fr":"Stockage temporaire local indisponible","ja":"ローカル一時保存を利用できません","ko":"로컬 임시 저장 사용 불가"},
  localCleanupUnconfirmed:{"en":"Local cleanup unconfirmed","zh-CN":"本地暂存清理未确认","zh-TW":"本機暫存清理未確認","de":"Lokale Bereinigung unbestätigt","es":"Limpieza local sin confirmar","fr":"Nettoyage local non confirmé","ja":"ローカル一時保存の削除は未確認","ko":"로컬 정리 미확인"},
@@ -567,6 +573,15 @@ const runtimeErrorKeys={
 };
 const runtimeErrorKey=value=>typeof value==='string'&&Object.hasOwn(runtimeErrorKeys,value)?runtimeErrorKeys[value]:'unknownError';
 const runtimeErrorText=value=>value===''?runtimeDetail('noneObserved'):runtimeDetail(runtimeErrorKey(value));
+function routeErrorText(code){
+ const labels={
+  'cloudflare-not-configured':rt(19),'cloudflare-authentication':rt(16),'cloudflare-rate-limited':runtimeDetail('rateLimited'),
+  'cloudflare-outcome-unknown':runtimeDetail('ruleOutcomeUnknown'),'cloudflare-rule-missing':runtimeDetail('ruleMissing'),
+  'cloudflare-rule-conflict':runtimeDetail('ruleConflict'),'cloudflare-destination-pending':runtimeDetail('destinationPending'),
+  'cloudflare-batch-pending':runtimeDetail('batchPending'),'cloudflare-request-rejected':runtimeDetail('requestRejected'),'cloudflare-unavailable':rt(14)
+ };
+ return typeof code==='string'&&Object.hasOwn(labels,code)?'Cloudflare · '+labels[code]:runtimeErrorText(code);
+}
 const runtimeCount=(value,min=0)=>Number.isSafeInteger(value)&&value>=min?value.toLocaleString(language):rt(21);
 const runtimeInterval=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=Number.MAX_SAFE_INTEGER?value.toLocaleString(language,{maximumFractionDigits:3}):rt(21);
 const runtimeTime=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))?new Date(value).toLocaleString(language):rt(21);
@@ -1019,13 +1034,14 @@ function renderRuntime(){
   const cards=runtimeSources.map(v=>{const card=create('article'),title=create('h3',`${v.provider==='worker-r2'?'Cloudflare Worker + R2':'VPS'} · ${rt(v.mode==='active'?11:v.mode==='draining'?12:21)}`),details=create('dl');
   card.append(title,create('p',(v.domains||[]).join(', ')));const row=(label,value)=>details.append(create('dt',label),create('dd',String(value)));
    const cloudStates={'rate-limited':'rateLimited','source-missing':'sourceMissing','source-expired':'sourceExpired'};
-   row('Source ID',v.id||rt(21));if(v.origin){const ow=sourceOriginWords[language]||sourceOriginWords.en,use=create('button',ow[1]);use.type='button';use.disabled=busy||$('inbound').value!==v.provider||$('source_url').value===v.origin;use.addEventListener('click',()=>{$('source_url').value=v.origin;$('source_url').dispatchEvent(new Event('input',{bubbles:true}));renderRuntime();});details.append(create('dt',ow[0]),create('dd',v.origin),create('dd'));details.lastChild.append(use);}row(t('checkSource'),Object.hasOwn(cloudStates,v.cloud_check)?runtimeDetail(cloudStates[v.cloud_check]):observedState(v.cloud_check));row(rt(5),runtimeTime(v.local?.last_poll));
+   row('Source ID',v.id||rt(21));if(v.origin){const ow=sourceOriginWords[language]||sourceOriginWords.en,use=create('button',ow[1]);use.type='button';use.disabled=busy||$('inbound').value!==v.provider||$('source_url').value===v.origin;use.addEventListener('click',()=>{$('source_url').value=v.origin;$('source_url').dispatchEvent(new Event('input',{bubbles:true}));renderRuntime();});details.append(create('dt',ow[0]),create('dd',v.origin),create('dd'));details.lastChild.append(use);}row(t('checkSource'),v.cloud_check==='unreachable'?verificationWord('sourceUnreachable'):Object.hasOwn(cloudStates,v.cloud_check)?runtimeDetail(cloudStates[v.cloud_check]):observedState(v.cloud_check));row(rt(5),runtimeTime(v.local?.last_poll));
    row(runtimeDetail('lastAttempt'),runtimeTime(v.local?.last_attempt));row(runtimeDetail('pollInterval'),runtimeInterval(v.local?.last_interval_seconds));
    row(runtimeDetail('nextPoll'),runtimeTime(v.local?.next_poll));row(runtimeDetail('retryAfter'),runtimeTime(v.local?.retry_after));row(runtimeDetail('failureCount'),runtimeCount(v.local?.failure_count));
    row(runtimeDetail('pollError'),v.local?runtimeErrorText(v.local.poll_error):rt(21));row(rt(6),v.local?`${runtimeCount(v.local.backlog)} / ${runtimeCount(v.local.task_errors)}`:rt(21));
    row(runtimeDetail('nextTaskAttempt'),runtimeTime(v.local?.next_attempt));row(runtimeDetail('taskErrorCounts'),runtimeErrorCounts(v.local?.error_counts));
    row(rt(7),v.cloud?`${runtimeCount(v.cloud.used_bytes)} / ${runtimeCount(v.cloud.capacity_bytes)}${v.cloud.alert?' · '+({en:'Capacity or admission limit','zh-CN':'容量或接收上限','zh-TW':'容量或接收上限',de:'Kapazitäts- oder Annahmegrenze',es:'Límite de capacidad o recepción',fr:'Limite de capacité ou réception',ja:'容量または受信上限',ko:'용량 또는 수신 한도'}[language]||'Capacity or admission limit'):''}`:rt(21));row(t('deliveredDays'),runtimeCount(v.cloud?.delivered_days,1));
-   row(rt(8),v.local?.route_observed_at?`${runtimeCount(v.local.route_revision)}${v.local.route_error?' · '+runtimeErrorText(v.local.route_error):''}`:rt(21));
+   const routeRevision=v.local?.route_observed_at?runtimeCount(v.local.route_revision):rt(21);
+   row(rt(8),v.local?.route_error?routeRevision+' · '+routeErrorText(v.local.route_error):routeRevision);
    if(v.provider==='worker-r2'){const rw=ruleReadWords[language]||ruleReadWords.en;row(rw[0],v.rule_read==='not-configured'?rw[1]:observedState(v.rule_read));}
    row(rt(9),v.cloud?rt(v.cloud.notifications==='configured'?18:v.cloud.notifications==='unconfigured'?19:v.cloud.notifications==='configuration-error'?20:21):rt(21));row(rt(23),runtimeCount(v.local?.expired_notices));row(rt(10),rt(21));card.append(details);return card;});
  $('runtime-sources').replaceChildren(...cards);
@@ -1108,6 +1124,8 @@ $('setup-form').addEventListener('input',()=>renderWizard());
 function discardVerification(reason=null){verification=null;verificationState=reason;verificationGeneration++;}
 const verificationWord=key=>setupVerificationWords[key]?.[language]??setupVerificationWords[key]?.en??setupVerificationWords.unavailable[language];
 const verificationReasons={
+ 'source-unreachable':'sourceUnreachable','source-rate-limited':'sourceRateLimited','source-storage-pressure':'storagePressure',
+ 'dns-mx-conflict':'mxConflict','dns-target-conflict':'targetConflict','cloudflare-rule-conflict':'routeConflict',
  'direct-deployment-declaration-required':'directDeployment','direct-external-receipt-required':'directPending','direct-server-tls-and-nas-certificate-unverified':'directPending',
  'current-direct-deployment-bound':'currentPolicy','manual-external-public-peer-received':'directObserved','direct-exact-recipient-projection-proved':'directObserved','direct-unique-guid-full-mime-proved':'directObserved',
  'explicit-manual-direct-proof-current':'directObserved','current-direct-mx-addresses-proved':'currentProof','server-tls-and-nas-ca-hostname-verified':'directTLSObserved','current-direct-proof-unavailable':'directCurrentUnknown',
@@ -1263,9 +1281,15 @@ async function installVPS(action){if(vpsBusy||relayBusy||workerBusy||busy||saved
  const inputs=vpsInputs(),inputsAtStart=JSON.stringify(inputs),body={revision,action,...inputs,ssh_private_key:$('vps-sshkey').value,tls_private_key:$('vps-tlskey').value};
  if($('inbound').value==='cloud-relay')Object.assign(body,{routing_token:$('vps-routing').value,destination_token:$('vps-destination').value});
  try{const response=await fetch('/api/setup/vps-install',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(215000)});
-  if(response.status===401){location.assign('/login');return;}if(response.status===409){vpsResult=20;return;}if(!response.ok)throw Error('unknown');const result=await response.json();
+  if(response.status===401){location.assign('/login');return;}if(response.status===409){vpsResult=20;return;}
+  if(response.status===400&&(await response.json())?.error==='forwarding-loop'){
+   if(draftAtStart===savedDraft&&draftAtStart===JSON.stringify(collect())&&inputsAtStart===JSON.stringify(vpsInputs()))vpsResult='forwarding-loop';
+   return;
+  }
+  if(!response.ok)throw Error('unknown');const result=await response.json();
   if(draftAtStart!==savedDraft||draftAtStart!==JSON.stringify(collect())||inputsAtStart!==JSON.stringify(vpsInputs())||result.enabled!==false||result.state!==({publish:'published',activate:'activated',prepare:'prepared',commit:'configured'})[action])throw Error('unknown');vpsResult=19;if(action==='commit')clearSecrets();
  }catch{vpsResult=21;vpsUnknownOperation=inputs.operation_id;}finally{body.ssh_private_key='';body.tls_private_key='';body.routing_token='';body.destination_token='';vpsBusy=false;render();}}
+$('vps-domain').addEventListener('input',()=>{if(vpsResult==='forwarding-loop'){vpsResult='';renderVPS();}});
 for(const action of ['publish','activate','prepare','commit'])$('vps-'+action).addEventListener('click',()=>void installVPS(action));
 {const requested=new URLSearchParams(location.search).get('lang');if(words[requested]){language=requested;$('language').dataset.chosen='true';}}
 render();load();

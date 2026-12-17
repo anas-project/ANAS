@@ -17,7 +17,9 @@ var mailPublicationHandle = regexp.MustCompile(`^mpb-[a-f0-9]{64}$`)
 var mailPublicationReceipt = regexp.MustCompile(`^mvr-[a-f0-9]{64}$`)
 
 func mailPublicationRequestValid(input application.MailPublicationBindingRequest) bool {
-	if !mailVerificationOperation.MatchString(input.OperationID) || !mailPublicationUUID.MatchString(input.SourceID) || !mailPublicationUUID.MatchString(input.Generation) {
+	cloud := input.Mode == "" && mailPublicationUUID.MatchString(input.SourceID) && mailPublicationUUID.MatchString(input.Generation)
+	direct := input.Mode == "nas-direct" && input.SourceID == "" && input.Generation == ""
+	if !mailVerificationOperation.MatchString(input.OperationID) || !(cloud || direct) {
 		return false
 	}
 	if input.Action == "bind" {
@@ -57,6 +59,9 @@ func mailPublicationHandler(writer consoleaudit.Appender, observer mailPublicati
 				"application": "mail", "actor_source": "service_declared", "declared_actor": actor,
 				"operation_id": call.Request.OperationID, "action": call.Request.Action,
 				"source_id": call.Request.SourceID, "generation": call.Request.Generation,
+			}
+			if call.Request.Mode == "nas-direct" {
+				details["mode"] = call.Request.Mode
 			}
 			if state != "" {
 				details["binding_state"], details["reason"] = state, reason

@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/anas-project/ANAS/modules/mail/dms"
@@ -107,6 +108,9 @@ type Consumer struct {
 	Source                          Source
 	Native                          Native
 	Directory, SourceID, Generation string
+
+	pollMu                 sync.Mutex
+	heldCursor, scanCursor string
 }
 
 var ErrStaging = errors.New("mail ingress local staging unavailable")
@@ -141,6 +145,8 @@ func sourceErrorCode(err error) string {
 		return "source-content-changed"
 	case errors.Is(err, ErrStaging):
 		return "local-staging-unavailable"
+	case errors.Is(err, errSourceTarget):
+		return "source-binding-unconfirmed"
 	case errors.Is(err, ErrIdentity):
 		return "source-identity-changed"
 	case errors.Is(err, store.ErrIngressChanged):
@@ -162,6 +168,10 @@ func (c *Consumer) Poll(ctx context.Context) (result error) {
 	if !c.valid() {
 		return ErrConfiguration
 	}
+	if !c.pollMu.TryLock() {
+		return store.ErrIngressIdle
+	}
+	defer c.pollMu.Unlock()
 	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
 	p, err := c.Ledger.ClaimIngressPoll(ctx, c.SourceID, c.Generation)
@@ -187,21 +197,49 @@ func (c *Consumer) Poll(ctx context.Context) (result error) {
 			result = &pollRetry{Until: until, Cause: result}
 		}
 	}()
+	// Always recheck the durable cursor first. While a target remains
+	// unconfirmed, scan ahead in bounded batches to stage other mail. The
+	// hint is disposable: recovery and restarts replay from the checkpoint.
+	cursor, revision := p.Cursor, p.RouteRevision
+	resume := ""
+	if c.heldCursor == p.Cursor {
+		resume = c.scanCursor
+	}
+	c.heldCursor, c.scanCursor = "", ""
+	var held error
 	for pageNumber := 0; pageNumber < 10; pageNumber++ {
-		page, e := c.Source.List(ctx, p.Cursor)
-		if e != nil {
+		page, e := c.Source.List(ctx, cursor)
+		if partial, ok := e.(*unconfirmedPage); ok {
+			page, held = partial.verified, errSourceTarget
+		} else if e != nil {
 			code = sourceErrorCode(e)
 			return e
 		}
-		if page.SourceID != c.SourceID || page.Generation != c.Generation || page.RouteRevision < p.RouteRevision {
+		if page.SourceID != c.SourceID || page.Generation != c.Generation || page.RouteRevision < revision {
 			code = "source-identity-changed"
 			return ErrIdentity
 		}
+		revision = page.RouteRevision
 		for _, message := range page.Messages {
 			if _, e = c.Ledger.StageIngress(ctx, observation(message, c.Generation)); e != nil {
+				if errors.Is(e, store.ErrIngressTarget) {
+					held = e
+					continue
+				}
 				code = sourceErrorCode(e)
 				return e
 			}
+		}
+		if held != nil {
+			if page.Cursor == nil {
+				cursor = ""
+				break
+			}
+			cursor = *page.Cursor
+			if pageNumber == 0 && resume != "" {
+				cursor = resume
+			}
+			continue
 		}
 		next := p.Cursor
 		if page.Cursor != nil {
@@ -213,10 +251,17 @@ func (c *Consumer) Poll(ctx context.Context) (result error) {
 			return e
 		}
 		p = updated
+		cursor = p.Cursor
 		if page.Cursor == nil {
-			code = ""
-			return nil
+			break
 		}
+	}
+	if held != nil {
+		if cursor != "" {
+			c.heldCursor, c.scanCursor = p.Cursor, cursor
+		}
+		code = sourceErrorCode(held)
+		return held
 	}
 	code = ""
 	return nil

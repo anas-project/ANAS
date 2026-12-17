@@ -48,7 +48,11 @@ func TestSMTPProbeR050WrappedReasons(t *testing.T) {
 			defer cancel()
 			err := fmt.Errorf("%s: %w", r050Private, &net.OpError{Op: "dial", Net: "tcp", Err: tc.err})
 			dial := func(context.Context, string, string) (net.Conn, error) { return nil, err }
-			status, tlsStatus, reason := smtpProbePortWithReason(ctx, dial, netip.MustParseAddr("8.8.8.8"), "smtp.example.test", 25, "starttls", nil)
+			var progress smtpProbeProgress
+			status, tlsStatus, reason := progress.observe(ctx, dial, netip.MustParseAddr("8.8.8.8"), "smtp.example.test", 25, "starttls", nil)
+			if progress.TCP != tc.status || progress.Phase != "connect" {
+				t.Fatalf("unexpected connection state %+v", progress)
+			}
 			if status != tc.status || tlsStatus != "" || reason != tc.reason {
 				t.Fatalf("reason mismatch: %q %q %q", status, tlsStatus, reason)
 			}
@@ -99,8 +103,17 @@ func TestSMTPProbeR050ProtocolReasons(t *testing.T) {
 		name, mode, status, tlsStatus, reason string
 	}{
 		{"malformed-greeting", "starttls", "unknown", "", "smtp-response-incomplete"},
+		{"truncated-greeting", "starttls", "unknown", "", "smtp-response-incomplete"},
+		{"partial-greeting-timeout", "starttls", "unknown", "", "timeout"},
+		{"bare-lf-greeting", "starttls", "unknown", "", "smtp-response-incomplete"},
 		{"unexpected-greeting", "starttls", "unexpected-banner", "", ""},
 		{"malformed-ehlo", "starttls", "smtp-greeting", "unknown", "smtp-response-incomplete"},
+		{"truncated-ehlo", "starttls", "smtp-greeting", "unknown", "smtp-response-incomplete"},
+		{"mixed-code-ehlo", "starttls", "smtp-greeting", "unknown", "smtp-response-incomplete"},
+		{"trailing-ehlo", "starttls", "smtp-greeting", "unknown", "smtp-response-incomplete"},
+		{"over-budget-ehlo", "starttls", "smtp-greeting", "unknown", "smtp-response-incomplete"},
+		{"complete-multiline", "starttls", "smtp-greeting", "not-advertised", ""},
+		{"truncated-starttls", "starttls", "smtp-greeting", "unknown", "smtp-response-incomplete"},
 		{"rejected-starttls", "starttls", "smtp-greeting", "unknown", "smtp-response-incomplete"},
 		{"malformed-starttls-handshake", "starttls", "smtp-greeting", "unknown", "tls-handshake-incomplete"},
 		{"malformed-implicit-handshake", "tls", "unknown", "unknown", "tls-handshake-incomplete"},
@@ -125,16 +138,43 @@ func TestSMTPProbeR050ProtocolReasons(t *testing.T) {
 					case "malformed-greeting":
 						_, _ = io.WriteString(server, r050Private+"\r\n")
 						return
+					case "truncated-greeting", "partial-greeting-timeout":
+						_, _ = io.WriteString(server, "220 "+r050Private)
+						if tc.name == "partial-greeting-timeout" {
+							<-ctx.Done()
+						}
+						return
+					case "bare-lf-greeting":
+						_, _ = io.WriteString(server, "220 "+r050Private+"\n")
+						return
 					case "unexpected-greeting":
 						_, _ = io.WriteString(server, "421 "+r050Private+"\r\n")
 						return
+					case "complete-multiline":
+						_, _ = io.WriteString(server, "220-test\r\n")
 					}
 					_, _ = io.WriteString(server, "220 "+r050Private+"\r\n")
 					reader := bufio.NewReader(server)
 					line, _ := reader.ReadString('\n')
 					commands = append(commands, strings.TrimSpace(line))
-					if tc.name == "malformed-ehlo" {
+					switch tc.name {
+					case "malformed-ehlo":
 						_, _ = io.WriteString(server, r050Private+"\r\n")
+						return
+					case "truncated-ehlo":
+						_, _ = io.WriteString(server, "250-test\r\n250 "+r050Private)
+						return
+					case "mixed-code-ehlo":
+						_, _ = io.WriteString(server, "250-test\r\n451 error\r\n250 OK\r\n")
+						return
+					case "trailing-ehlo":
+						_, _ = io.WriteString(server, "250 OK\r\n421 closing\r\n")
+						return
+					case "over-budget-ehlo":
+						_, _ = io.WriteString(server, "250 "+strings.Repeat("x", 8180)+"\r\n")
+						return
+					case "complete-multiline":
+						_, _ = io.WriteString(server, "250-test\r\n250 OK\r\n")
 						return
 					}
 					_, _ = io.WriteString(server, "250-test\r\n250 STARTTLS\r\n")
@@ -142,6 +182,10 @@ func TestSMTPProbeR050ProtocolReasons(t *testing.T) {
 					commands = append(commands, strings.TrimSpace(line))
 					if tc.name == "rejected-starttls" {
 						_, _ = io.WriteString(server, "454 "+r050Private+"\r\n")
+						return
+					}
+					if tc.name == "truncated-starttls" {
+						_, _ = io.WriteString(server, "220 "+r050Private)
 						return
 					}
 					_, _ = io.WriteString(server, "220 "+r050Private+"\r\n")
@@ -158,7 +202,20 @@ func TestSMTPProbeR050ProtocolReasons(t *testing.T) {
 				_, _ = io.WriteString(server, "not a TLS record "+r050Private)
 			}()
 			dial := func(context.Context, string, string) (net.Conn, error) { return client, nil }
-			status, tlsStatus, reason := smtpProbePortWithReason(ctx, dial, netip.MustParseAddr("8.8.8.8"), "smtp.example.test", 25, tc.mode, nil)
+			var progress smtpProbeProgress
+			status, tlsStatus, reason := progress.observe(ctx, dial, netip.MustParseAddr("8.8.8.8"), "smtp.example.test", 25, tc.mode, nil)
+			wantPhase := "greeting"
+			switch tc.name {
+			case "malformed-ehlo", "truncated-ehlo", "mixed-code-ehlo", "trailing-ehlo", "over-budget-ehlo", "complete-multiline":
+				wantPhase = "ehlo"
+			case "truncated-starttls", "rejected-starttls":
+				wantPhase = "starttls"
+			case "malformed-starttls-handshake", "malformed-implicit-handshake":
+				wantPhase = "tls"
+			}
+			if progress.TCP != "connected" || progress.Phase != wantPhase {
+				t.Fatalf("unexpected progress %+v, want phase %q", progress, wantPhase)
+			}
 			if status != tc.status || tlsStatus != tc.tlsStatus || reason != tc.reason {
 				t.Fatalf("wrong protocol observation %q %q %q", status, tlsStatus, reason)
 			}

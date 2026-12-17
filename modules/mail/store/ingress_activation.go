@@ -258,10 +258,6 @@ func (s Store) filterIngressRoutes(ctx context.Context, source, generation strin
 	return out, tx.Commit()
 }
 
-func ingressPermissionEqual(a, b IngressRoutePermission) bool {
-	return a.SourceID == b.SourceID && a.Generation == b.Generation && a.GateVersion == b.GateVersion && a.ProbeVersion == b.ProbeVersion && a.Purpose == b.Purpose && a.CanaryID == b.CanaryID && a.StepID == b.StepID && a.CutoverStepID == b.CutoverStepID && a.LeaseToken == b.LeaseToken && a.ExpiresAt.Equal(b.ExpiresAt) && a.RoutesFingerprint == b.RoutesFingerprint
-}
-
 // Marshaling internal DB facts is explicit. Permission/public binding structs
 // themselves retain json:"-" so they can never leak via a public response.
 func activationJSON(v any) ([]byte, error) {

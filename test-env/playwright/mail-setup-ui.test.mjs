@@ -8,10 +8,10 @@ before(async()=>{browser=await chromium.launch({headless:true,...(process.env.PL
 after(async()=>{await browser?.close();});
 const origin='https://mail.example.test',root=new URL('../../modules/mail/service/ui/',import.meta.url);
 const initial=()=>({revision:0,draft:{}});
-const result=(state,language)=>({state,language,enabled:false,outbound_status:'not-configured',checks:{source:'pending',limits:'pending',cloud_storage:state.draft.inbound==='direct'?'not-applicable':'unknown',routing:'unknown',local_delivery:'unknown',outbound:'pending',notification:state.draft.inbound==='direct'?'not-applicable':'not-configured',account_quota:state.draft.inbound==='direct'?'not-applicable':'unknown'}});
+const result=(state,language)=>({state,language,enabled:false,outbound_status:'not-configured',checks:{source:'pending',limits:'pending',cloud_storage:state.draft.inbound==='direct'?'not-applicable':'unknown',routing:'unknown',local_delivery:'unknown',outbound:'pending',notification:state.draft.inbound==='direct'?'not-applicable':'not-configured',account_quota:state.draft.inbound==='direct'&&state.draft.outbound?.provider==='direct'?'not-applicable':'unknown'}});
 // These responses exercise presentation only. Actual DNS/source/DMS checks
 // and administrator revocation are exercised by service and formal tests.
-const verificationResult=state=>{const checked_at=new Date().toISOString();return {revision:state.revision,enabled:false,can_enable:false,checked_at,checks:[
+const verificationResult=state=>{const checked_at=new Date().toISOString();return {revision:state.revision,enabled:false,can_enable:false,inbound_enabled:false,outbound_verified:false,checked_at,checks:[
  {id:'draft',layer:'draft',state:'passed',reason:'draft-complete',action:'none',required:true,checked_at},
  {id:'inbound_configuration',layer:'configuration',state:'passed',reason:'source-binding-matched',action:'none',required:true,checked_at},
  {id:'dns',layer:'dns',state:'failed',reason:'dns-no-receiving-route',action:'check-receiving-dns',required:true,checked_at},
@@ -77,6 +77,34 @@ test('saved-draft verification separates evidence, leaves data unchanged, and ex
  }finally{await context.close();}
 });
 
+test('saved-draft verification explains receiving failures and hides unrecognized reasons',async()=>{
+ const {context,page,getSaved}=await fixture('zh-CN');
+ try{
+  await saveVerificationDraft(page);
+  const verify=await wizardControl(page,'#verify');
+  for(const [id,layer,state,reason,message] of [
+   ['source_access','authorization','failed','source-unreachable','无法连接收件来源'],
+   ['source_access','authorization','unknown','source-rate-limited','来源限制了请求频率'],
+   ['cloud_storage','end-to-end','failed','source-storage-pressure','云端暂时无法接收新邮件'],
+   ['dns','dns','failed','dns-mx-conflict','MX 记录与收件配置冲突'],
+   ['dns','dns','failed','dns-target-conflict','MX 目标地址已变更'],
+   ['routing','end-to-end','failed','cloudflare-rule-conflict','Cloudflare 收件规则冲突'],
+   ['source_access','authorization','unknown','source-unreachable private-marker','核验未完成'],
+   ['routing','end-to-end','unknown','constructor','核验未完成']
+  ]){
+   const value=verificationResult(getSaved());
+   value.checks=[{id,layer,state,reason,action:id==='dns'?'check-receiving-dns':'check-source-access',required:true,checked_at:value.checked_at}];
+   await context.route(origin+'/api/setup/verify',route=>route.fulfill({json:value}),{times:1});
+   await verify.click();
+   const card=page.locator(`#verification-checks article[data-check="${id}"][data-status="${state}"]`);
+   await expect(card).toContainText(message);
+   await expect(card).not.toContainText(reason);
+   await expect(page.locator('#verification-status')).toContainText('启用仍被阻塞');
+  }
+  await expect(page.locator('#enable')).toHaveCount(0);
+ }finally{await context.close();}
+});
+
 test('saved-draft verification discards an in-flight result after an edit',async()=>{
  const {context,page,getSaved}=await fixture('zh-CN');let release;
  try{
@@ -117,6 +145,18 @@ test('saved-draft verification messages cover the eight supported interface lang
  const languages=['de','en','es','fr','ja','ko','zh-CN','zh-TW'];
  for(const [key,value]of Object.entries(values)){expect(Object.keys(value).sort()).toEqual(languages);for(const text of Object.values(value))expect(typeof text==='string'&&text.length>0).toBe(true);}
 });
+// Only the stalled request should time out quickly. Recovery uses the normal deadline.
+async function shortenNextTimeout(page,expected){
+ await page.evaluate(expected=>{
+  const timeout=AbortSignal.timeout;
+  AbortSignal.timeout=ms=>{
+   if(ms!==expected)return timeout.call(AbortSignal,ms);
+   AbortSignal.timeout=timeout;
+   return timeout.call(AbortSignal,250);
+  };
+ },expected);
+}
+
 test('source status timeout clears stale cards and allows a fresh observation',async()=>{
  const {context,page,setRuntime}=await fixture('zh-CN');let release;
  const stalled=async route=>{await new Promise(resolve=>{release=resolve;});try{await route.fulfill({contentType:'application/json',body:JSON.stringify({sources:[{provider:'worker-r2',mode:'active',domains:['stale.example'],cloud_check:'observed'}]})});}catch{}};
@@ -124,7 +164,7 @@ test('source status timeout clears stale cards and allows a fresh observation',a
   setRuntime([{provider:'worker-r2',mode:'active',domains:['old.example'],cloud_check:'observed'}]);
   await (await wizardControl(page,'#runtime-refresh')).click();await expect(page.locator('#runtime-sources')).toContainText('old.example');
   await context.route(origin+'/api/ingress',stalled);
-  await page.evaluate(()=>{const timeout=AbortSignal.timeout;AbortSignal.timeout=ms=>timeout.call(AbortSignal,ms===10000?50:ms);});
+  await shortenNextTimeout(page,10000);
   await (await wizardControl(page,'#runtime-refresh')).click();await expect(page.locator('#runtime-status')).toContainText('状态读取失败');
   await expect(page.locator('#runtime-sources article')).toHaveCount(0);await expect(page.locator('#runtime-refresh')).toBeEnabled();
   await context.unroute(origin+'/api/ingress',stalled);release?.();
@@ -142,7 +182,7 @@ test('lost draft save response requires reload before further changes or install
   for(const [id,value]of Object.entries({additional_mailboxes:2,aliases:10,mailbox_bytes:2147483648,messages_per_minute:30,cloud_bytes:2147483648,delivered_days:7}))await (await wizardControl(page,'#'+id)).fill(String(value));
   await (await wizardControl(page,'#limits_confirmed')).check();
   await context.route(origin+'/api/setup',lost);
-  await page.evaluate(()=>{const timeout=AbortSignal.timeout;AbortSignal.timeout=ms=>timeout.call(AbortSignal,ms===15000?50:ms);});
+  await shortenNextTimeout(page,15000);
   await (await wizardControl(page,'#save')).click();await expect(page.locator('#status')).toContainText('保存结果未确认');
   await expect(page.locator('#save')).toBeDisabled();await expect(page.locator('#worker-prepare')).toBeDisabled();await expect(await wizardControl(page,'#reload')).toBeVisible();
   await page.locator('#setup-form').evaluate(form=>form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
@@ -510,6 +550,38 @@ test('runtime status keeps absent details unknown and renders only recognized er
   await expect(page.locator('#runtime-sources')).not.toContainText(privateMarker);await expect(page.locator('#runtime-sources')).not.toContainText('toString');await expect(page.locator('#runtime-sources')).not.toContainText('undefined');
   setRuntime([{provider:'worker-r2',mode:'active',domains:['example.test'],cloud_check:'source-expired',local:{error_counts:null,last_attempt:'invalid',last_interval_seconds:'60',failure_count:-1}}]);await page.locator('#runtime-refresh').click();rows=await runtimeRows(page);expect(rows['Cloud source']).toBe('Source copy expired');expect(rows['Last polling attempt']).toBe('Unknown');expect(rows['Observed polling interval (seconds)']).toBe('Unknown');expect(rows['Consecutive polling failures']).toBe('Unknown');expect(rows['Unfinished mail tasks by error category']).toBe('Unknown');
   setRuntime([{provider:'worker-r2',mode:'active',domains:['example.test'],cloud_check:'constructor',rule_read:'toString',local:{error_counts:{'native-queued':privateMarker}}}]);await page.locator('#runtime-refresh').click();rows=await runtimeRows(page);expect(rows['Cloud source']).toBe('Unknown');expect(rows['Unfinished mail tasks by error category']).toBe('Unknown');await expect(page.locator('#runtime-sources')).not.toContainText(privateMarker);await expect(page.locator('#enable')).toHaveCount(0);
+ }finally{await context.close();}
+});
+test('runtime status identifies Cloudflare errors only on routes, even before the first observation',async()=>{
+ const {context,page,setRuntime}=await fixture('en');try{
+  const source={provider:'worker-r2',mode:'active',domains:['example.test']};
+  const refresh=await wizardControl(page,'#runtime-refresh');
+  const reasons={
+   'cloudflare-not-configured':'Not configured','cloudflare-authentication':'Authentication failed',
+   'cloudflare-rate-limited':'Rate limited','cloudflare-outcome-unknown':'Rule update outcome unknown',
+   'cloudflare-rule-missing':'Rule not found','cloudflare-rule-conflict':'Rule conflict',
+   'cloudflare-destination-pending':'Awaiting destination verification','cloudflare-batch-pending':'More rules pending',
+   'cloudflare-request-rejected':'Request rejected','cloudflare-unavailable':'Unavailable'
+  };
+  for(const [code,label] of Object.entries(reasons)){
+   setRuntime([{...source,local:{route_revision:0,route_observed_at:null,route_error:code,poll_error:code,error_counts:{[code]:1}}}]);
+   await refresh.click();const rows=await runtimeRows(page);
+   expect(rows['Route revision / error']).toBe('Unknown · Cloudflare · '+label);
+   expect(rows['Polling error']).toBe('Unknown error category');
+   expect(rows['Unfinished mail tasks by error category']).toBe('Unknown error category: 1');
+  }
+  for(const code of ['cloudflare-request-rejected private-marker','cloudflare-private-marker','constructor']){
+   setRuntime([{...source,local:{route_error:code}}]);await refresh.click();
+   expect((await runtimeRows(page))['Route revision / error']).toBe('Unknown · Unknown error category');
+   await expect(page.locator('#runtime-sources')).not.toContainText(code);
+  }
+  setRuntime([{...source,local:{route_revision:7,route_observed_at:'2026-11-14T19:00:00Z',route_error:'cloudflare-rule-conflict'}}]);
+  await refresh.click();expect((await runtimeRows(page))['Route revision / error']).toBe('7 · Cloudflare · Rule conflict');
+  const translations={'zh-CN':'规则冲突','zh-TW':'規則衝突',de:'Regelkonflikt',es:'Conflicto de reglas',fr:'Conflit de règles',ja:'ルールが競合しています',ko:'규칙 충돌'};
+  for(const [language,label] of Object.entries(translations)){
+   await page.locator('#language').selectOption(language);
+   await expect(page.locator('#runtime-sources')).toContainText('7 · Cloudflare · '+label);
+  }
  }finally{await context.close();}
 });
 test('runtime status detail labels support all eight interface languages',async()=>{

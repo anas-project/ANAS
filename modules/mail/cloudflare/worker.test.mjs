@@ -696,12 +696,73 @@ test(
     assert.equal((await fetchSourceRaw(env, m)).status, 200);
   }
 );
+test('an interrupted or timed-out 202 body retries the same notice', { timeout: 10000 }, async (t) => {
+  const keepAlive = setTimeout(() => {}, 7000);
+  t.after(() => clearTimeout(keepAlive));
+  const ids = [];
+  const env = notificationFixture(t, async (_url, options) => {
+    ids.push(JSON.parse(options.body).notification_id);
+    if (ids.length === 3) return noticeReceipt(options.body);
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"schema":'));
+        const interrupt = () => controller.error(new Error('interrupted'));
+        if (ids.length === 1) interrupt();
+        else options.signal.addEventListener('abort', interrupt, { once: true });
+      },
+    });
+    return new Response(body, { status: 202, headers: { 'Content-Type': 'application/json' } });
+  });
+  await update(env, [route]);
+  const m = await receive(mail(original), env);
+  const now = Date.now();
+  for (const [delay, check] of [[0, 'unreachable'], [60000, 'timeout']]) {
+    assert.equal((await notify(env, m.metadata.message_id, box, now + delay)).state, 'failed');
+    const page = await (await call(env, '/v1/messages')).json();
+    assert.equal(page.messages[0].notification.check, check);
+    assert.equal(page.messages[0].notification.http_status, 202);
+    assert.equal(page.messages[0].delivery, undefined);
+  }
+  assert.equal((await notify(env, m.metadata.message_id, box, now + 300000)).state, 'notified');
+  assert.equal(ids.length, 3);
+  assert.equal(new Set(ids).size, 1);
+  assert.equal((await fetchSourceRaw(env, m)).status, 200);
+});
+test('a lost third result cannot block another notice or cause a fourth send', async (t) => {
+  const sent = [];
+  const env = notificationFixture(t, async (_url, options) => {
+    sent.push(JSON.parse(options.body).message_id);
+    if (sent.length <= 3) return new Response('temporary', { status: 503 });
+    return noticeReceipt(options.body);
+  });
+  await update(env, [route]);
+  const first = await receive(mail(original), env);
+  const id = first.metadata.message_id, now = Date.now();
+  await notify(env, id, box, now);
+  await notify(env, id, box, now + 60000);
+  env.MAIL.beforePut = (key, bytes) => {
+    if (key.includes('/control/') && JSON.parse(new TextDecoder().decode(bytes)).notification.state === 'exhausted')
+      throw new Error('interrupted result write');
+  };
+  await assert.rejects(notify(env, id, box, now + 300000), /storage-unavailable/);
+  env.MAIL.beforePut = null;
+  const second = await receive(mail(original), env);
+  assert.equal((await notifyDue(env, now + 360000)).attempts, 1);
+  assert.equal((await notifyDue(env, now + 420000)).attempts, 0);
+  assert.equal((await notify(env, id, box, now + 480000)).state, 'unknown');
+  assert.deepEqual(sent, [id, id, id, second.metadata.message_id]);
+  const page = await (await call(env, '/v1/messages')).json();
+  assert.deepEqual(page.messages[0].notification, { state: 'unknown', attempts: 3 });
+  assert.equal(page.messages[1].notification.state, 'notified');
+  assert.equal((await fetchSourceRaw(env, first)).status, 200);
+});
 test('a late notification receipt cannot overwrite the native delivery receipt', async (t) => {
-  let release, started;
+  let release, started, calls = 0;
   const pending = new Promise((resolve) => {
     started = resolve;
   });
   const env = notificationFixture(t, async (_url, options) => {
+    if (++calls < 3) return new Response('temporary', { status: 503 });
     started();
     await new Promise((resolve) => {
       release = resolve;
@@ -710,8 +771,13 @@ test('a late notification receipt cannot overwrite the native delivery receipt',
   });
   await update(env, [route]);
   const m = await receive(mail(original), env);
-  const sending = notify(env, m.metadata.message_id, box);
+  const now = Date.now();
+  await notify(env, m.metadata.message_id, box, now);
+  await notify(env, m.metadata.message_id, box, now + 60000);
+  const sending = notify(env, m.metadata.message_id, box, now + 300000);
   await pending;
+  assert.equal((await notify(env, m.metadata.message_id, box, now + 300001)).state, 'unknown');
+  assert.equal(calls, 3);
   assert.equal((await confirm(env, m)).status, 200);
   release();
   assert.equal((await sending).state, 'notified');

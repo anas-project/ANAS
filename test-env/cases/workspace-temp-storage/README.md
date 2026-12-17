@@ -87,7 +87,7 @@ go test ./internal/config -run TestTemporary -count=1
 - 级别：`unit`
 - 覆盖需求：`TEMP-R-001`、`TEMP-R-003`、`TEMP-R-004`、`TEMP-R-005`、`TEMP-R-006`、`TEMP-R-007`
 - 需求复核摘要：`sha256:a023d2a3b639395d51c107ccde1dc932d555f93d548a801abdaf4b2b99fb82c2`
-- 实现复核摘要：`sha256:edb868ef98f70731cc9c4060835b572f85b65e326501fdbaae80c60457e09390`
+- 实现复核摘要：`sha256:42da8633c82aa809fbd2f7d3089a7ad76666945c9cbb15f2f56341f912571834`
 - Fixture：临时workspace与文件系统探针，Linux描述符删除实测
 - 目标能力：`go`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
@@ -184,7 +184,7 @@ go test ./internal/compose -run TestTemporary -count=1
 - 级别：`unit`
 - 覆盖需求：`TEMP-R-010`、`TEMP-R-011`、`TEMP-R-012`、`TEMP-R-023`、`TEMP-R-035`、`TEMP-R-043`
 - 需求复核摘要：`sha256:c9fe3a45177acd7ff7ca31af6907e654c6c6e2e30ec521674074e016a7f83767`
-- 实现复核摘要：`sha256:cd208be2311053ead2d52af58a158d21be7077e68b7a0b76d7ad51a514ece7ce`
+- 实现复核摘要：`sha256:7a459a44b0c7b44195c24e2be6599dcf2f31abb128022595c657f00f24ddbd62`
 - Fixture：持久registry和Docker观察替身、真实目录权限
 - 目标能力：`go`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
@@ -232,7 +232,7 @@ go test ./internal/runner -run TestTemporary -count=1
 - 级别：`unit`
 - 覆盖需求：`TEMP-R-017`、`TEMP-R-019`、`TEMP-R-020`、`TEMP-R-022`、`TEMP-R-039`
 - 需求复核摘要：`sha256:d757887644110801539512c0c1789e6c1668dab956c8027bf946cf34e3d5b5cc`
-- 实现复核摘要：`sha256:3d4daf80e88b26d1cf609db3d54f1aa27186c2141e453df7d7764f1fa03146bd`
+- 实现复核摘要：`sha256:386c72d401321c0631ff8d3e287469a89e08304cca02b849e47b21d403f2f30e`
 - Fixture：运行/停止容器inventory、host mount和Linux目录FD
 - 目标能力：`go`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
@@ -281,7 +281,7 @@ go test ./internal/runner -run TestTemporary -count=1
 - 级别：`contract`
 - 覆盖需求：`TEMP-R-021`、`TEMP-R-023`、`TEMP-R-024`、`TEMP-R-025`
 - 需求复核摘要：`sha256:703635d6fc38345b42924152c78a2a6634ad131952da94f16434e5765bf9ccd9`
-- 实现复核摘要：`sha256:c5538390deb2c9eb7264a029d1bf588f5588cc41afa16b2ac7d40bd377e02924`
+- 实现复核摘要：`sha256:db13ce39e794bbed07efc59da10abceddb70ec52c80c9cb6f8ff9220ace92599`
 - Fixture：容量探针可切换与真实registry、文本formatter
 - 目标能力：`go`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`

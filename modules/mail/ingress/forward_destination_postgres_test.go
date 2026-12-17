@@ -2,12 +2,10 @@
 package ingress
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/anas-project/ANAS/modules/mail/identity"
 	"github.com/anas-project/ANAS/modules/mail/store"
@@ -20,20 +18,7 @@ func TestPostgreSQLForwardDestinationCoordinator(t *testing.T) {
 			source, generation, owner, box, version := cfFixtureUUID(t), cfFixtureUUID(t), cfFixtureUUID(t), cfFixtureUUID(t), cfFixtureUUID(t)
 			address := "cf" + strings.ReplaceAll(box, "-", "") + "@example.test"
 			resource := identity.MailboxResource{ID: box, OwnerAnchor: owner, Kind: "primary", DefaultAddress: address, State: "active", Version: version, OperationID: version, OperationState: "complete", Addresses: []identity.AddressResource{{Address: address, Kind: "primary", State: "active", Version: version, OperationID: version, OperationState: "complete"}}}
-			t.Cleanup(func() {
-				clean, done := context.WithTimeout(context.Background(), 10*time.Second)
-				defer done()
-				for _, q := range []string{`DELETE FROM mail.forward_rule WHERE source_id=$1`, `DELETE FROM mail.forward_destination WHERE source_id=$1`, `DELETE FROM mail.forward_source WHERE source_id=$1`, `DELETE FROM mail.ingress_binding WHERE source_id=$1`, `DELETE FROM mail.ingress_route_operation WHERE source_id=$1`, `DELETE FROM mail.ingress_route_state WHERE source_id=$1`} {
-					if _, err := data.DB.ExecContext(clean, q, source); err != nil {
-						t.Error(err)
-					}
-				}
-				for _, q := range []string{`DELETE FROM mail.mailbox_projection WHERE mailbox_id IN(SELECT id FROM mail.mailbox WHERE owner_anchor=$1)`, `DELETE FROM mail.address WHERE mailbox_id IN(SELECT id FROM mail.mailbox WHERE owner_anchor=$1)`, `DELETE FROM mail.mailbox WHERE owner_anchor=$1`, `DELETE FROM mail.person WHERE anchor=$1`} {
-					if _, err := data.DB.ExecContext(clean, q, owner); err != nil {
-						t.Error(err)
-					}
-				}
-			})
+			cfFixtureSource(t, data, ctx, source, generation, owner, "cloud-relay")
 			p, err := data.StageMailbox(ctx, resource, "")
 			if err != nil {
 				t.Fatal(err)
@@ -147,6 +132,9 @@ func TestPostgreSQLForwardDestinationCoordinator(t *testing.T) {
 				}
 				if _, e := c.EnsureForwardRule(ctx, store.Store{DB: data.DB}, route); e != nil || rulePosts != 1 {
 					t.Fatal("rule repeated", e)
+				}
+				if e := data.ProjectionFailed(ctx, box, p.Revision, "directory-resource-missing"); e != nil {
+					t.Fatal(e)
 				}
 				if e := data.CloseIngressBinding(ctx, binding, 0); e != nil {
 					t.Fatal(e)

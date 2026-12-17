@@ -368,16 +368,6 @@ func (r *ingressRuntime) Synchronize(ctx context.Context, ready map[string]strin
 	return nil
 }
 
-func sharedIngressDomain(a, b ingress.SourceSpec) bool {
-	for _, domain := range a.Domains {
-		for _, other := range b.Domains {
-			if domain == other {
-				return true
-			}
-		}
-	}
-	return false
-}
 func (r *ingressRuntime) start(parent context.Context) {
 	if r == nil {
 		return

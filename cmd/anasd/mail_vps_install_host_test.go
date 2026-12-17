@@ -113,7 +113,7 @@ func TestMailVPSHostPublishesAndActivatesBoundSource(t *testing.T) {
 	}()
 	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	now := time.Now()
-	cert := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "relay.example.test"}, NotBefore: now.Add(-time.Minute), NotAfter: now.Add(time.Hour), DNSNames: []string{"relay.example.test"}, KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}
+	cert := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "relay.example.com"}, NotBefore: now.Add(-time.Minute), NotAfter: now.Add(time.Hour), DNSNames: []string{"relay.example.com"}, KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}
 	der, _ := x509.CreateCertificate(rand.Reader, cert, cert, &key.PublicKey, key)
 	keyDER, _ := x509.MarshalPKCS8PrivateKey(key)
 	_, portString, _ := net.SplitHostPort(listener.Addr().String())
@@ -128,7 +128,7 @@ func TestMailVPSHostPublishesAndActivatesBoundSource(t *testing.T) {
 			return errors.New("revoked")
 		}
 		return nil
-	}, Request: httpapi.ServiceMailInstallRequest{Actor: "anchor", Action: "publish", Provider: "vps-ssh", OperationID: "cfg-0123456789abcdef0123456789abcdef", Domains: []string{"example.test"}, AllowedDomains: []string{"example.test"}, CapacityBytes: 8 << 20, TotalCapacityBytes: 8 << 20, DeliveredDays: 7, SourceOrigin: "https://relay.example.test:18448", NotificationOrigin: "https://nas.example.test", SSHHost: "127.0.0.1", SSHPort: port, SSHUser: "relaydeploy", SSHHostKey: string(ssh.MarshalAuthorizedKey(hostSigner.PublicKey())), SSHPrivateKey: string(pem.EncodeToMemory(private)), TLSCertificate: string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})), TLSPrivateKey: string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: keyDER})), SMTPHostname: "relay.example.test"}}
+	}, Request: httpapi.ServiceMailInstallRequest{Actor: "anchor", Action: "publish", Provider: "vps-ssh", OperationID: "cfg-0123456789abcdef0123456789abcdef", Domains: []string{"example.test"}, AllowedDomains: []string{"example.test"}, CapacityBytes: 8 << 20, TotalCapacityBytes: 8 << 20, DeliveredDays: 7, SourceOrigin: "https://relay.example.com:18448", NotificationOrigin: "https://nas.example.test", SSHHost: "127.0.0.1", SSHPort: port, SSHUser: "relaydeploy", SSHHostKey: string(ssh.MarshalAuthorizedKey(hostSigner.PublicKey())), SSHPrivateKey: string(pem.EncodeToMemory(private)), TLSCertificate: string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})), TLSPrivateKey: string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: keyDER})), SMTPHostname: "relay.example.com"}}
 	handle := newMailInstallHandler(filepath.Join(parent, "installations"), writer)
 	first, err := handle(t.Context(), call)
 	if err != nil || first.State != "published" {

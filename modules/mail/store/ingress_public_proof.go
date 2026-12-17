@@ -138,10 +138,6 @@ func decodePublicObservation(raw []byte) (sourceproof.PublicObservation, error) 
 	return out, nil
 }
 
-func ingressDNSMatches(v sourceproof.DNSObservation, domain string, peer sourceproof.PublicPeer, now time.Time) bool {
-	return ingressDNSProblem(v, domain, peer, now) == ""
-}
-
 // ingressDNSProblem names the first DNS check that fails, or returns "".
 func ingressDNSProblem(v sourceproof.DNSObservation, domain string, peer sourceproof.PublicPeer, now time.Time) string {
 	switch {

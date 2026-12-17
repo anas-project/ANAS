@@ -7,7 +7,7 @@ ARG FORGEJO_SOURCE_URL=
 ARG FORGEJO_REGISTRY=codeberg.org
 ARG GO_BUILDER_REGISTRY=docker.io
 
-FROM --platform=$BUILDPLATFORM ${GO_BUILDER_REGISTRY}/library/golang:1.26.10-alpine AS helper
+FROM --platform=$BUILDPLATFORM ${GO_BUILDER_REGISTRY}/library/golang:1.26.12-alpine AS helper
 WORKDIR /src
 COPY entrypoint.go actions_account.go ./
 ARG TARGETOS
@@ -18,7 +18,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
 # Upstream Forgejo has neither an OIDC Back-Channel Logout receiver nor
 # RP-Initiated Logout. Rebuild the same release with both (oidclogout/ plus one
 # source patch); the runtime image, paths and user stay upstream's.
-FROM --platform=$BUILDPLATFORM ${GO_BUILDER_REGISTRY}/library/golang:1.26.10-alpine AS forgejo
+FROM --platform=$BUILDPLATFORM ${GO_BUILDER_REGISTRY}/library/golang:1.26.12-alpine AS forgejo
 ARG FORGEJO_VERSION
 ARG FORGEJO_SOURCE_SHA256
 ARG FORGEJO_SOURCE_URL

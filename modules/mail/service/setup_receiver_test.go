@@ -77,6 +77,8 @@ func receiverPipeServer(conn net.Conn, claim store.SetupReceiverClaim, mode stri
 				return
 			}
 			reply = tag + " OK authenticated\r\n"
+		case command == `ID ("name" "ANAS Mail" "version" "1.0")`:
+			reply = "* ID NIL\r\n" + tag + " OK identified\r\n"
 		case command == `EXAMINE "INBOX"`:
 			reply = "* 1 EXISTS\r\n" + tag + " OK [READ-ONLY] examined\r\n"
 		case command == `STATUS "INBOX" (UIDVALIDITY)`:
@@ -86,7 +88,14 @@ func receiverPipeServer(conn net.Conn, claim store.SetupReceiverClaim, mode stri
 				validity = 12
 			}
 			reply = fmt.Sprintf("* STATUS INBOX (UIDVALIDITY %d)\r\n%s OK status\r\n", validity, tag)
-		case strings.HasPrefix(command, "UID SEARCH HEADER Message-ID "):
+		case command == `UID SEARCH HEADER Message-ID "<anas-verification.`+claim.Material.Nonce+`@example.net>"`:
+			reply = "* SEARCH\r\n" + tag + " OK search\r\n"
+			if mode == "conflict-126" {
+				reply = "* SEARCH 28\r\n" + tag + " OK search\r\n"
+			}
+		case command == `UID SEARCH BODY "`+claim.Material.Nonce+`"`:
+			reply = "* SEARCH 27\r\n" + tag + " OK search\r\n"
+		case command == `UID SEARCH OR HEADER Message-ID "<anas-verification.`+claim.Material.Nonce+`@example.net>" BODY "`+claim.Material.Nonce+`"`:
 			ids := "27"
 			if mode == "duplicate-search" {
 				ids = "27 28"
@@ -97,6 +106,12 @@ func receiverPipeServer(conn net.Conn, claim store.SetupReceiverClaim, mode stri
 			reply = "* SEARCH " + ids + "\r\n" + tag + " OK search\r\n"
 		case command == "UID FETCH 27 (UID FLAGS RFC822.SIZE BODY.PEEK[])":
 			raw := append([]byte("Received: by receiver fixture\r\n"), claim.Material.Raw...)
+			if mode == "complete-relay" || mode == "relay-wrong-nonce" {
+				raw = bytes.Replace(raw, []byte("<anas-verification."+claim.Material.Nonce+"@example.net>"), []byte("<010601-test-000000@ap-northeast-1.amazonses.com>"), 1)
+			}
+			if mode == "relay-wrong-nonce" {
+				raw = bytes.Replace(raw, []byte(claim.Material.Nonce), []byte(strings.Repeat("b", 64)), 1)
+			}
 			if mode == "different-body" {
 				raw = bytes.Replace(raw, []byte("No action is required."), []byte("A changed complete body."), 1)
 			}
@@ -131,9 +146,14 @@ func receiverPipeServer(conn net.Conn, claim store.SetupReceiverClaim, mode stri
 }
 
 func TestSetupReceiverFiniteIMAPRequiresUniqueFullReadonlyMessage(t *testing.T) {
-	for _, mode := range []string{"complete-password", "complete-oauth", "authentication-failed", "duplicate-search", "empty-search", "wrong-fetch-uid", "duplicate-fetch-uid", "short-size", "oversized-literal", "different-body", "uidvalidity-changed"} {
+	for _, mode := range []string{"complete-password", "complete-126", "conflict-126", "complete-oauth", "complete-relay", "relay-wrong-nonce", "authentication-failed", "duplicate-search", "empty-search", "wrong-fetch-uid", "duplicate-fetch-uid", "short-size", "oversized-literal", "different-body", "uidvalidity-changed"} {
 		t.Run(mode, func(t *testing.T) {
 			claim, credentials := receiverServiceFixture(t)
+			wantCommands := 7
+			if strings.HasSuffix(mode, "-126") {
+				credentials.Host = "imap.126.com"
+				wantCommands += 2
+			}
 			if mode == "complete-oauth" {
 				credentials.Authentication = "XOAUTH2"
 				credentials.Password = ""
@@ -153,7 +173,7 @@ func TestSetupReceiverFiniteIMAPRequiresUniqueFullReadonlyMessage(t *testing.T) 
 			if (err == nil) != want {
 				t.Fatal("bounded IMAP result", mode, err)
 			}
-			if want && (observation.UID != 27 || observation.UIDValidity != 11 || !store.SetupReceiverMessageMatches(claim.Material, observation.Raw) || len(commands) != 7) {
+			if want && (observation.UID != 27 || observation.UIDValidity != 11 || !store.SetupReceiverMessageMatches(claim.Material, observation.Raw) || len(commands) != wantCommands || mode == "complete-126" && !strings.HasPrefix(commands[1], "ID ")) {
 				t.Fatal("incomplete receiver proof")
 			}
 			for _, command := range commands {
@@ -195,10 +215,7 @@ func TestSetupReceiverCommandRejectsReportsAndUnsafePrivateFiles(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			file := filepath.Join(dir, mode+".json")
 			body := append([]byte(nil), raw...)
-			perm := os.FileMode(0600)
 			switch mode {
-			case "world-readable":
-				perm = 0644
 			case "duplicate-operation":
 				body = append([]byte(`{"operation_id":"verify-`+strings.Repeat("b", 32)+`",`), raw[1:]...)
 			case "duplicate-receiver-host":
@@ -206,8 +223,14 @@ func TestSetupReceiverCommandRejectsReportsAndUnsafePrivateFiles(t *testing.T) {
 			case "report-import":
 				body = append([]byte(`{"receiver_result":{"state":"passed"},`), raw[1:]...)
 			}
-			if err = os.WriteFile(file, body, perm); err != nil {
+			if err = os.WriteFile(file, body, 0600); err != nil {
 				t.Fatal(err)
+			}
+			// A restrictive umask would otherwise turn the unsafe fixture into a valid file.
+			if mode == "world-readable" {
+				if err := os.Chmod(file, 0644); err != nil {
+					t.Fatal(err)
+				}
 			}
 			if mode == "symlink" {
 				link := file + ".link"

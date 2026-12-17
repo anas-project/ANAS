@@ -42,7 +42,7 @@ func TestSourceOriginMessageStrictLegacyAndIdentity(t *testing.T) {
 	if json.Unmarshal(raw, &decoded) != nil || decoded.Origin == nil || !decoded.Origin.Equal(*message.Origin) {
 		t.Fatal("wire lost origin")
 	}
-	for _, mode := range []string{"null", "duplicate", "folded", "unknown", "trailing", "oversize"} {
+	for _, mode := range []string{"null", "duplicate", "folded", "duplicate-target", "folded-target", "unknown", "trailing", "oversize"} {
 		t.Run(mode, func(t *testing.T) {
 			data := append([]byte(nil), raw...)
 			switch mode {
@@ -55,6 +55,10 @@ func TestSourceOriginMessageStrictLegacyAndIdentity(t *testing.T) {
 				data = append([]byte(`{"origin":null,`), raw[1:]...)
 			case "folded":
 				data = []byte(strings.Replace(string(raw), `"origin":`, `"Origin":`, 1))
+			case "duplicate-target":
+				data = []byte(strings.Replace(string(raw), `"mailbox_id":`, `"mailbox_id":"","mailbox_id":`, 1))
+			case "folded-target":
+				data = []byte(strings.Replace(string(raw), `"mailbox_id":`, `"Mailbox_id":`, 1))
 			case "unknown":
 				data = append([]byte(`{"ready":true,`), raw[1:]...)
 			case "trailing":
@@ -101,8 +105,12 @@ func TestSourceOriginMessageStrictLegacyAndIdentity(t *testing.T) {
 			case "repair-time":
 				origin.ObservedAt = copy.ReceivedAt.Add(time.Second)
 			}
-			if client.validMessage(copy) {
-				t.Fatal("origin escaped exact source tuple")
+			expected := errSourceTarget
+			if mode == "source" || mode == "repair-time" {
+				expected = ErrIdentity
+			}
+			if err := client.messageError(copy); err != expected {
+				t.Fatal("incorrect origin failure classification", err)
 			}
 		})
 	}

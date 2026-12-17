@@ -38,10 +38,12 @@ func TestComputeConsumersBuildFromDeclaredSharedPathsOffline(t *testing.T) {
 		t.Run(image.Module, func(t *testing.T) {
 			tree := t.TempDir()
 			target := "./" + image.Context
-			// Gopeed's context also contains the engine and controller helpers;
-			// its Dockerfile compiles the controller from the service package.
-			if image.Module == "gopeed" {
+			// These images use the module root as context but build a nested command.
+			switch image.Dockerfile {
+			case "modules/gopeed/service/Dockerfile", "modules/mail/service/Dockerfile":
 				target += "/service"
+			case "modules/mail/dms/Dockerfile":
+				target += "/dms/cmd"
 			}
 			for _, path := range append(append([]string(nil), image.Shared...), image.Context) {
 				source := filepath.Join(root, path)
@@ -84,7 +86,7 @@ func TestComputeConsumersBuildFromDeclaredSharedPathsOffline(t *testing.T) {
 			}
 		})
 	}
-	for _, module := range []string{"ai_agent", "forgejo", "gopeed"} {
+	for _, module := range []string{"ai_agent", "forgejo", "gopeed", "mail"} {
 		if !tested[module] {
 			t.Errorf("compute consumer %s was not compiled", module)
 		}

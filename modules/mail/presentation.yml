@@ -13,14 +13,14 @@ module:
     de: "ANAS Mail"
     es: "ANAS Correo"
   summary:
-    zh-CN: "邮件服务与网页邮箱，邮箱地址由目录统一管理（验证中）。"
-    zh-TW: "郵件服務與網頁信箱，信箱位址由目錄統一管理（驗證中）。"
-    en: "Mail service and webmail with addresses managed by the directory (under validation)."
-    ja: "ディレクトリでアドレスを管理するメールサービスと Web メール（検証中）です。"
-    ko: "디렉터리에서 주소를 관리하는 메일 서비스와 웹메일입니다(검증 중)."
-    fr: "Service de messagerie et webmail avec adresses gérées par l’annuaire (en validation)."
-    de: "Maildienst und Webmail mit vom Verzeichnis verwalteten Adressen (in Prüfung)."
-    es: "Servicio de correo y webmail con direcciones gestionadas por el directorio (en validación)."
+    zh-CN: "邮件服务与网页邮箱，邮箱地址由目录统一管理。"
+    zh-TW: "郵件服務與網頁信箱，信箱位址由目錄統一管理。"
+    en: "Mail service and webmail with addresses managed by the directory."
+    ja: "ディレクトリでアドレスを管理するメールサービスと Web メールです。"
+    ko: "디렉터리에서 주소를 관리하는 메일 서비스와 웹메일입니다."
+    fr: "Service de messagerie et webmail avec adresses gérées par l’annuaire."
+    de: "Maildienst und Webmail mit vom Verzeichnis verwalteten Adressen."
+    es: "Servicio de correo y webmail con direcciones gestionadas por el directorio."
 
 parameters:
   access_limits:
@@ -148,6 +148,26 @@ parameters:
       fr: "Secrets de lecture, contrôle, notification, routage et proxy par source ; transmis uniquement à la configuration privée du service de messagerie."
       de: "Lese-, Steuer-, Benachrichtigungs-, Routing- und Proxy-Geheimnisse je Quelle; nur an die private Konfiguration des Maildienstes geliefert."
       es: "Secretos de lectura, control, notificación, enrutamiento y proxy por fuente; solo se entregan a la configuración privada del servicio de correo."
+  native_inbound:
+    group: integration
+    label:
+      zh-CN: "本地 SMTP 收件策略"
+      zh-TW: "本機 SMTP 收件策略"
+      en: "Local SMTP receiving policy"
+      ja: "ローカル SMTP 受信ポリシー"
+      ko: "로컬 SMTP 수신 정책"
+      fr: "Politique de réception SMTP locale"
+      de: "Lokaler SMTP-Empfang"
+      es: "Política de recepción SMTP local"
+    help:
+      zh-CN: "填写受管 JSON，指定收件域、SMTP 服务和队列上限。更改前须排空队列。直收模式不自动修改 DNS 或开放端口 25。"
+      zh-TW: "填寫受管 JSON，指定收件網域、SMTP 服務與佇列上限。變更前須清空佇列。直收模式不會自動修改 DNS 或開放連接埠 25。"
+      en: "Set the domains, SMTP services and queue limit in managed JSON. Drain the queue before changes. Direct mode leaves DNS and port 25 unchanged."
+      ja: "管理用 JSON で受信ドメイン、SMTP サービス、キュー上限を指定します。変更前にキューを空にしてください。直接受信でも DNS とポート 25 は変更されません。"
+      ko: "관리 JSON에서 도메인, SMTP 서비스 및 대기열 한도를 지정하세요. 변경 전에 대기열을 비우세요. 직접 수신은 DNS와 포트 25를 변경하지 않습니다."
+      fr: "Indiquez les domaines, les services SMTP et la limite de file en JSON. Videz la file avant toute modification. La réception directe conserve le DNS et le port 25."
+      de: "Domänen, SMTP-Dienste und Warteschlangenlimit im verwalteten JSON festlegen. Vor Änderungen die Warteschlange leeren. Direktempfang lässt DNS und Port 25 unverändert."
+      es: "Indique los dominios, los servicios SMTP y el límite de la cola en JSON. Vacíe la cola antes de cambiar la configuración. La recepción directa no cambia el DNS ni el puerto 25."
   ingress_sources:
     group: integration
     format: json_object

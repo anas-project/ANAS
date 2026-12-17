@@ -137,24 +137,38 @@ func (m IntakeMetadata) Validate() error {
 	return nil
 }
 func (m IntakeMetadata) valid() bool {
-	if !uuid.MatchString(m.SourceID) || !sourceMessageID.MatchString(m.MessageID) || !uuid.MatchString(m.MailboxID) || !uuid.MatchString(m.OwnerAnchor) || !uuid.MatchString(m.ClaimVersion) || !intakeID.MatchString(m.SHA256) {
-		return false
+	return m.MailboxID != "" && m.OwnerAnchor != "" && m.ClaimVersion != "" &&
+		m.AcceptedAddress != "" && m.SHA256 != "" && m.ValidateSourceFields() == nil
+}
+
+// ValidateSourceFields validates a source listing before a digest is available
+// or a missing recipient can be isolated. Intake still requires Validate.
+func (m IntakeMetadata) ValidateSourceFields() error {
+	if !uuid.MatchString(m.SourceID) || !sourceMessageID.MatchString(m.MessageID) || m.SHA256 != "" && !intakeID.MatchString(m.SHA256) {
+		return ErrConflict
 	}
-	parts := strings.Split(m.AcceptedAddress, "@")
-	if len(parts) != 2 {
-		return false
+	for _, id := range []string{m.MailboxID, m.OwnerAnchor, m.ClaimVersion} {
+		if id != "" && !uuid.MatchString(id) {
+			return ErrConflict
+		}
 	}
-	address, err := directorymail.Address(parts[0], parts[1])
-	if err != nil || address != m.AcceptedAddress {
-		return false
+	if m.AcceptedAddress != "" {
+		parts := strings.Split(m.AcceptedAddress, "@")
+		if len(parts) != 2 {
+			return ErrConflict
+		}
+		address, err := directorymail.Address(parts[0], parts[1])
+		if err != nil || address != m.AcceptedAddress {
+			return ErrConflict
+		}
 	}
 	if m.EnvelopeFrom != "" {
 		from, err := mail.ParseAddress(m.EnvelopeFrom)
 		if err != nil || from.Name != "" || from.Address != m.EnvelopeFrom || len(m.EnvelopeFrom) > 254 || strings.ContainsAny(m.EnvelopeFrom, "\x00\r\n") {
-			return false
+			return ErrConflict
 		}
 	}
-	return true
+	return nil
 }
 func intakeState(value string) bool {
 	switch value {

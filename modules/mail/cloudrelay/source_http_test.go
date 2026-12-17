@@ -16,6 +16,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/anas-project/ANAS/modules/mail/dms"
@@ -39,6 +40,44 @@ func sourceHTTPFixture(t *testing.T, store *OriginalStore) (*ingress.SourceClien
 	}
 	t.Cleanup(client.Close)
 	return client, handler, server
+}
+
+type slowOriginalWriter struct {
+	*httptest.ResponseRecorder
+	deadline time.Time
+}
+
+func (w *slowOriginalWriter) SetWriteDeadline(deadline time.Time) error {
+	w.deadline = deadline
+	return nil
+}
+
+func (w *slowOriginalWriter) Write(p []byte) (int, error) {
+	time.Sleep(25 * time.Second)
+	if !time.Now().Before(w.deadline) {
+		return 0, os.ErrDeadlineExceeded
+	}
+	return w.ResponseRecorder.Write(p)
+}
+
+func TestOriginalRenewsWriteDeadlineWithinTaskWindow(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+		w := &slowOriginalWriter{httptest.NewRecorder(), start.Add(time.Minute)}
+		body := bytes.Repeat([]byte("a"), 3<<16)
+		writeOriginal(w, body)
+		if time.Since(start) <= time.Minute || !bytes.Equal(w.Body.Bytes(), body) {
+			t.Fatal("progressing transfer cut short")
+		}
+		if want := start.Add(ingress.TaskWindow(int64(len(body)))); !w.deadline.Equal(want) {
+			t.Fatalf("last deadline %v, want task limit %v", w.deadline, want)
+		}
+		w = &slowOriginalWriter{httptest.NewRecorder(), time.Now().Add(time.Minute)}
+		writeOriginal(w, bytes.Repeat([]byte("x"), 10<<16))
+		if w.Body.Len() != 4<<16 {
+			t.Fatalf("transfer did not stop at the task limit: %d bytes", w.Body.Len())
+		}
+	})
 }
 
 func TestSourceHTTPBriefLockContention(t *testing.T) {

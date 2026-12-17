@@ -77,6 +77,8 @@ type Adapter struct {
 	accessCommand       func(context.Context, string, ...string) (string, error)
 	nativeProof         *nativeProof
 	nativeLog           nativeLogCursor
+	directPending       directWatch
+	directObserved      directWatch
 }
 
 func canonicalProjection(p store.Projection) bool {

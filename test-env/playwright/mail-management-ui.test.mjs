@@ -119,7 +119,7 @@ test('account address conflict offers authorized maintenance and always rechecks
   const conflict=page.locator('.mail-address-conflict');await expect(conflict.getByText('alias@example.test',{exact:true})).toBeVisible();
   await expect(conflict).toContainText('Personal alias');await expect(conflict).toContainText('Original Owner');
   const maintain=conflict.getByRole('link',{name:'Manage existing mail address',exact:true});
-  await expect(maintain).toHaveAttribute('href','https://mail.example.test/addresses?owner=owner-anchor');await expect(maintain).toHaveAttribute('target','_blank');
+  await expect(maintain).toHaveAttribute('href','https://mail.example.test/addresses?owner=owner-anchor&lang=en');await expect(maintain).toHaveAttribute('target','_blank');
   await conflict.getByRole('button',{name:'Choose another username',exact:true}).click();await expect(form.locator('[name=username]')).toBeFocused();
   await conflict.getByRole('button',{name:'Check address again',exact:true}).click();
   await expect(conflict.getByRole('link',{name:'Manage existing mail address',exact:true})).toHaveCount(0);

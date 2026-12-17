@@ -273,6 +273,54 @@ func TestSetupVerificationRejectsSourceDriftAndUnavailableObservations(t *testin
 	}
 }
 
+func TestSetupVerificationKeepsCurrentFailuresOverPriorProof(t *testing.T) {
+	for _, tc := range []struct{ id, state, reason string }{
+		{"source_access", "failed", "source-unreachable"},
+		{"source_access", "unknown", "source-rate-limited"},
+		{"source_access", "unknown", "source-observation-unavailable"},
+		{"cloud_storage", "failed", "source-storage-pressure"},
+		{"routing", "failed", "cloudflare-rule-conflict"},
+	} {
+		t.Run(tc.reason, func(t *testing.T) {
+			h, _, _, sources := readinessProofFixture(t)
+			v := &sources.reports[0]
+			switch tc.reason {
+			case "source-unreachable":
+				v.CloudCheck = "unreachable"
+			case "source-rate-limited":
+				v.CloudCheck = "rate-limited"
+			case "source-observation-unavailable":
+				v.LocalCheck = "unavailable"
+			case "source-storage-pressure":
+				v.Cloud = &ingress.SourceStatus{CapacityBytes: 4096, UsedBytes: 4095, Alert: &ingress.SourceAlert{Code: "capacity-or-admission-limit"}}
+			case "cloudflare-rule-conflict":
+				v.Local.RouteError = tc.reason
+			}
+			verify := func() setupVerification {
+				w := verificationRequest(h, `{"revision":3}`, nil)
+				var result setupVerification
+				if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &result) != nil {
+					t.Fatal("verification response", w.Code)
+				}
+				return result
+			}
+			result := verify()
+			c := verificationCheck(t, result, tc.id)
+			if c.State != tc.state || c.Reason != tc.reason || result.InboundEnabled || result.CanEnable || result.Enabled {
+				t.Fatal("fresh failure hidden by previous proof", c)
+			}
+			if tc.id != "source_access" && !setupReadinessCheckPassed(result.Checks, "source_access") {
+				t.Fatal("storage or routing failure changed authentication")
+			}
+			v.CloudCheck, v.LocalCheck, v.Local.RouteError = "observed", "observed", ""
+			v.Cloud = &ingress.SourceStatus{CapacityBytes: 4096, UsedBytes: 2048}
+			if !verify().InboundEnabled {
+				t.Fatal("valid proof still blocked after recovery")
+			}
+		})
+	}
+}
+
 func TestSetupVerificationDistinguishesStaleAndFailedDependencies(t *testing.T) {
 	for _, mode := range []string{"missing", "stale", "future", "failed", "recent"} {
 		t.Run(mode, func(t *testing.T) {

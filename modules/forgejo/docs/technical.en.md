@@ -103,9 +103,9 @@ actual results must be recorded against the new artifacts separately.
 ## Shared build inputs for the compute controller image
 
 The Go build stages for the Forgejo entrypoint, controller and bundled Incus CLI are pinned to
-`1.26.10-alpine` to avoid reusing a floating older layer without standard-library security fixes.
-The repository minimum is Go 1.26.10; HTTP/SSH dependencies use `x/net v0.60.0` and its required
-`x/crypto v0.57.0`.
+`1.26.12-alpine` to avoid reusing a floating older layer without standard-library security fixes.
+The repository minimum is Go 1.26.12; HTTP/SSH dependencies use `x/net v0.64.0` and its required
+`x/crypto v0.60.0`.
 
 
 The Actions controller and one-shot compute initialization service use the same Dockerfile. A source

@@ -7,13 +7,13 @@
 > 状态：当前实现；对应 `0.1.0-r1` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
-当前已实现三组件部署接线、统一身份与单箱协议基础、AD 只读投影和公司通讯录接口；完整一期仍在实施，正式邮件要求仍在根 `dev-docs/requirements/mail-integration.md`，进度和证据在配套计划。没有把隔离原型的 Docker 命令、测试 Token、硬编码 finance 路径或 `doveadm save` 复制进正式服务。
+管理服务负责身份、地址和核验，DMS 负责邮件存储和协议，Roundcube 提供网页邮箱。需求见 `dev-docs/requirements/mail-integration.md`，验收结果见配套计划。 下文按实现阶段保留旧版本的限制与迁移条件。各阶段的待验收说明仅对应当时版本，当前判定见计划第 4 节。
 
 ## 边界与数据模型
 
 `store/schema.sql` 定义人员/组锚点、邮箱和统一地址表。邮箱、协议登录、存储引用及 Roundcube 用户键分别随机生成，不从 anchor、用户名或邮件地址派生。主箱唯一约束及按 anchor 的事务锁保证重复协调返回原资源；全局地址主键覆盖大小写规范化后的占用、保留和既有归属。地址改名未实现；人员认证通过 Go 的 OIDC/实时目录路径。正式协调器消费 AD 的稳定 mailbox_id，不通过 `EnsurePrimary` 创建第二份目录权威。
 
-新资源为 `pending`，人员目录状态为 `unknown`；没有“已保存即可以登录”的路径。普通移除保留地址占用；只有后述匹配持久证明的内部事务允许受限移交，没有通用地址删除接口。组准入锚点和只读公司通讯录已接线，真实事件到各端的收敛仍待验收；不创建二期共享联系人。
+新资源为 `pending`，人员目录状态为 `unknown`；没有“已保存即可以登录”的路径。普通移除保留地址占用；只有后述匹配持久证明的内部事务允许受限移交，没有通用地址删除接口。组准入锚点和只读公司通讯录已接线；不创建二期共享联系人。
 
 初始化以事务级 advisory lock 串行执行，校验内嵌 SQL 的 SHA-256，确认版本后才提交。并发冷初始化不竞争 DDL，失败不会留下部分迁移；不认识的版本或源码漂移拒绝启动。每个已应用版本都核对校验和并要求连续编号，未知后续版本、历史版本漂移或中间记录缺失均拒绝；`sessions.sql` 为 v2，`login_flows.sql` 为 v3，`iam_logout.sql` 为 v4，`webmail_handoffs.sql` 为 v5，`mailbox_projection.sql` 为 v6，`protocol_credentials.sql` 为 v7，`submissions.sql` 为 v8，`revocation_tasks.sql` 为 v9；已有迁移文本和校验和保持不变。不能修改已发布迁移后自动覆盖数据库。
 
@@ -97,17 +97,17 @@ v25 保留 v24 历史授权记录以继续限速，但不为历史记录伪造�
 
 `primaryGroupID` 单独变更也触发准入和公司组关系刷新。Samba Hook 在保留自定义过滤的同时补齐该字段，生产者只发布属性名；消费者在刷新与快照保存成功后才提交游标。此补正已有生产者/消费者回归，真实事件到多端收敛仍需单独实测。
 
-可选 DirectoryEvents 绑定启用固定只读 `/run/anas/directory-events/events.jsonl` 消费，v12 保存本 Module 的独立序列游标。每秒观察文件变化，合并突发事件后进行同一权威全量协调，正常兜底间隔 15 秒；失败保留游标、至少间隔 5 秒重试，撤权工作循环独立运行。轮换文件 `.1` 与当前文件一起读取；重复、缺口、生产者序列重置和消费者重启均处理。不完整尾行不提交；损坏/未知结构不推进，并继续定期权威核对。只在刷新成功或明确无关后比较保存游标，陈旧消费者不能覆盖进度。已接入邮箱/准入及公司目录刷新，正式 Compose 只读挂载事件日志；真实轮换/改名及 60 秒最终状态仍待验收。
+可选 DirectoryEvents 绑定启用固定只读 `/run/anas/directory-events/events.jsonl` 消费，v12 保存本 Module 的独立序列游标。每秒观察文件变化，合并突发事件后进行同一权威全量协调，正常兜底间隔 15 秒；失败保留游标、至少间隔 5 秒重试，撤权工作循环独立运行。轮换文件 `.1` 与当前文件一起读取；重复、缺口、生产者序列重置和消费者重启均处理。不完整尾行不提交；损坏/未知结构不推进，并继续定期权威核对。只在刷新成功或明确无关后比较保存游标，陈旧消费者不能覆盖进度。已接入邮箱/准入及公司目录刷新，正式 Compose 只读挂载事件日志。
 
 Roundcube CLI 初始化/升级数据库时不注册浏览器钩子；HTTP 请求仍全部校验。不能因启动了 Apache 就声称数据库可用，原生夹具另核对 session/users/identities/contacts 表已建立。
 
-## 公司通讯录候选
+## 公司通讯录
 
 可选 CompanyDirectory 与固定业务 GroupsDN 启用 company 只读来源。读取人员 OU 与业务组 OU，每页 250 个、每类最多 5000 个对象，按 anchor 验证唯一性；公开人员仅包含启用且未过期的正常人员、主地址及指定联系方式。服务/系统身份不公开。直接 member 和主组 SID 构成直接关系，递归组关系在有界图中展开并处理循环；不把组自动生成为可投递地址。源返回 LDAP 错误、引用、缺失分页确认或分段 member 范围时拒绝发布部分结果；当前尚不支持超过该成员范围的组，不能据此宣称任意目录规模通过。
 
 v13 在 PG 中原子保存一个完整、仅含公开字段的快照与指纹。AD 读取或写入失败保留旧快照；事件游标须等邮箱与公司目录两侧刷新成功后才能提交。原始 DN、SID、proxyAddresses、附加箱地址及服务秘密不进入快照。来源 API 使用固定 TLS 服务身份及当前单箱刷新许可，重新核验 AD/会话；只支持 sources/search/groups/contact，source 必须是 company，没有共享来源或写操作。搜索分页、组筛选与 ID 查询只查公开快照，不把浏览器自报的 owner/组名用于授权；超过 60 秒未成功刷新的数据拒绝查询，不无限使用旧目录。
 
-Roundcube 的 anas_company 后端只读查询该 API，并保留原有 SQL 私人联系人；发件人补全同时查询本人当前箱私人联系人及公司来源。界面只列人员主地址，组仅作筛选。可选 language 绑定映射八种 ANAS 语言到 Roundcube locale；company_directory 开关只由部署绑定交付。当前有单元与隔离 PG/固定 Roundcube 测试接线，真实 Samba 来源、完整公司目录和正式引导仍待验收。
+Roundcube 的 anas_company 后端只读查询该 API，并保留原有 SQL 私人联系人；发件人补全同时查询本人当前箱私人联系人及公司来源。界面只列人员主地址，组仅作筛选。可选 language 绑定映射八种 ANAS 语言到 Roundcube locale；company_directory 开关只由部署绑定交付。
 
 ## DMS 固定操作适配
 
@@ -121,7 +121,7 @@ Roundcube 在 Compose 中等待 DMS 的原生 `service_healthy`，让 DMS 启动
 
 changedetector 状态命令单独允许最多 10 秒，并服从调用方更短的截止时间；其他 DMS 固定命令仍保持原有 3 秒上限。私有 DMS 接口在该状态命令超时时返回 `native-initialization-timeout` 检查原因；仍报告未确认，不推断监测器已停止或启动。其他启动检查失败继续使用 `native-initialization`，不返回命令输出。
 
-适配通过固定 `doveconf`、`doveadm user`、`postmap` 命令和不执行 DATA 的本地 SMTP 收件人检查核对实际配置，未确认时返回 503，并给出固定检查环节；磁盘中的成功标记本身不算当前就绪。输入仍按完整状态检查，实际协议探测只针对所选箱。SMTP 探测允许 Postscreen 的首次延迟欢迎语，期限 12 秒，固定客户端上限 20 秒；各调用方仍可施加更短的撤权任务期限。命令不经过 shell，路径和过滤字段固定。人员会话踢线使用 `user_anas_sid`；单箱踢线使用 `user_anas_context`（会话 UUID + 点号 + 邮箱 UUID），均只执行固定 `doveadm kick -f`，不以邮箱名或全员踢线代替。当前单进程串行控制，原生 DMS 配置检测器消费生成输入；持久撤权工作循环已接线，正式目录协调器已接线，完整撤权和恢复验收仍待完成。
+适配通过固定 `doveconf`、`doveadm user`、`postmap` 命令和不执行 DATA 的本地 SMTP 收件人检查核对实际配置，未确认时返回 503，并给出固定检查环节；磁盘中的成功标记本身不算当前就绪。输入仍按完整状态检查，实际协议探测只针对所选箱。SMTP 探测允许 Postscreen 的首次延迟欢迎语，期限 12 秒，固定客户端上限 20 秒；各调用方仍可施加更短的撤权任务期限。命令不经过 shell，路径和过滤字段固定。人员会话踢线使用 `user_anas_sid`；单箱踢线使用 `user_anas_context`（会话 UUID + 点号 + 邮箱 UUID），均只执行固定 `doveadm kick -f`，不以邮箱名或全员踢线代替。当前单进程串行控制，原生 DMS 配置检测器消费生成输入；持久撤权工作循环已接线，正式目录协调器已接线。
 
 启动前固定 prepare 动作生成 Dovecot OAuth/零认证缓存、双向会话字段和 Rspamd 提交适配，复用现有 CA 信任。Rspamd 每封已认证提交请求 Go；失败或限速临时拒绝，403 拒绝发件，204 继续正常垃圾邮件检查，未添加测试用的 accept 覆盖。API 行为依据 [DMS 16.0.1 账号处理](https://github.com/docker-mailserver/docker-mailserver/blob/v16.0.1/target/scripts/helpers/accounts.sh)、[配置检测](https://github.com/docker-mailserver/docker-mailserver/blob/v16.0.1/target/scripts/helpers/change-detection.sh)和 [Rspamd HTTP API](https://docs.rspamd.com/lua/rspamd_http/)，兼容性必须由固定镜像实测确认。
 
@@ -131,7 +131,7 @@ v9 用同一数据库事务内的触发器，将会话撤销和邮箱授权版�
 
 `service/revocation.go` 的工作循环只依赖 PG 和固定 DMS 客户端，不调用 LDAP。开发绑定可增加 DMS（固定 HTTPS 9443 URL 和独立 ServiceToken），沿用 CAFile 的 TLS 信任并拒绝跳转；服务秘密不能与 Dovecot、sender 或 Roundcube 共用。数据库失败不能发送未登记任务；DMS 成功但完成记录失败仍保留重试，固定踢线幂等。该循环与新鲜 AD 读取/目录配置循环分别执行，目录故障不阻塞已有任务。新登录、协议认证和 SMTP 提交仍遵循已有失败关闭规则。
 
-触发器、租约并发/崩溃、精确单箱和后续修订由显式独立的 `MAIL_REVOCATION_TEST_CONFIG` 数据库验证；没有此配置时跳过，不标实机通过。恢复后的全局会话失效、实际已有连接踢出以及 60 秒传播目标仍须完整 Module 验收。
+触发器、租约并发/崩溃、精确单箱和后续修订由显式独立的 `MAIL_REVOCATION_TEST_CONFIG` 数据库验证；没有此配置时跳过，不标实机通过。
 
 ## 运行、身份与 Secret
 
@@ -141,7 +141,7 @@ v9 用同一数据库事务内的触发器，将会话撤销和邮箱授权版�
 
 Mail 的普通 OIDC 客户端注册要求 `OIDC_LOGOUT_SESSION_REQUIRED=true`，使 LLNG 的后台退出通知包含当前 IAM 会话的 `sid`。同一人员的另一独立登录不得因此被撤销；该注册不订阅 CAEP 人员级策略事件。接收器仍接受合法的 subject-only 安全撤权，并按其认证时间界限撤销受影响会话，不能为修复普通退出的范围而删除这条路径。实际 Provider 配置回读与独立登录保留结果见根计划中的验收证据。
 
-当前 Hook 声明 calculate/validate/render_env/runtime_restore，要求已准备的 Samba 邮件资源/应用组、通用 OIDC 和 Go/Webmail 两份 PostgreSQL Resource。calculate 登记 public PKCE 客户端，在既有 Secret Store 保存五个稳定且不同的服务/加密键；render_env/runtime_restore 生成三个私有 runtime JSON，不回显到普通 Env。Go 的认证与运行投影获得 AD reader，地址管理另获独立受限 address_writer，DMS 获得固定协议校验凭据，Roundcube 获得交接凭据和自己的数据库连接，不交付 creator、域管理员或人员密码；address_writer 仅在 Go 私有 identity binding 中交付。Root 负责冻结、私有文件和 Resource 生命周期；Hook 不执行 Docker、SQL 或远程命令。Go 读取配置/TLS 后降到 UID/GID 65532，根文件系统只读，没有宿主发布端口。隔离环境已通过正式 apply、三个服务健康和 Go 降权；能力列表、双 Provider、云接入及完整恢复仍待实测。
+当前 Hook 声明 calculate/validate/render_env/runtime_restore，要求已准备的 Samba 邮件资源/应用组、通用 OIDC 和 Go/Webmail 两份 PostgreSQL Resource。calculate 登记 public PKCE 客户端，在既有 Secret Store 保存五个稳定且不同的服务/加密键；render_env/runtime_restore 生成三个私有 runtime JSON，不回显到普通 Env。Go 的认证与运行投影获得 AD reader，地址管理另获独立受限 address_writer，DMS 获得固定协议校验凭据，Roundcube 获得交接凭据和自己的数据库连接，不交付 creator、域管理员或人员密码；address_writer 仅在 Go 私有 identity binding 中交付。Root 负责冻结、私有文件和 Resource 生命周期；Hook 不执行 Docker、SQL 或远程命令。Go 读取配置/TLS 后降到 UID/GID 65532，根文件系统只读，没有宿主发布端口。
 
 Core 不向只读 `validate` 交付秘密值。`validateConfiguration` 使用 `smtpconfig.ParseRouting` 校验公开发送路由，使用 `ingress.ParseSourceDescriptions` 校验公开来源描述，并保留标识引用、域策略和来源总容量检查；`native_inbound` 声明直接收件时若同时存在云来源也会拒绝，避免配置事务保存无法部署的组合；它不读取 `MAIL_OUTBOUND_PASSWORDS` 或 `MAIL_INGRESS_CREDENTIALS`，不补造凭据，也不证明 Secret 已存在。`calculate`、`render_env` 和 `runtime_restore` 则统一经 `deploymentSettings` 调用完整的 `smtpconfig.Parse` 与 `ingress.ParseSources`，仍严格校验所需凭据、一一对应、角色隔离和跨来源去重；`render_env`/`runtime_restore` 随后才经 `runtimeFiles` 生成私有绑定。公开校验或配置保存均不代表已部署、来源已可取信或公网收发已就绪。
 
@@ -195,20 +195,20 @@ Core 不向只读 `validate` 交付秘密值。`validateConfiguration` 使用 `s
 
 身份单元测试使用 TLS 模拟 IAM，覆盖签名、issuer/audience/azp、nonce、PKCE、过期/未来时间、重定向、目录边界、账号状态、组归属及读取故障。`TestPostgreSQLLoginFlows` 检查浏览器绑定、一次消费、并发及过期回收。新增 `TestPostgreSQLAdmissionAndLogout`、`TestPostgreSQLLoginLogoutRace` 验证持久撤权和竞争；`service/TestPostgreSQLLoginHTTPProtocol` 在同一显式测试库中使用真实 TLS/OIDC 模拟签发端及 HTTP 处理器，验证回调一次消费、资料授权及 LDAP 故障下退出，不冒充真实 IAM/AD 端到端通过。`MAIL_IDENTITY_TEST_CONFIG` 只用于显式授权的 finance 真实只读 LDAPS 夹具，包含服务绑定、公开 CA、测试人员/组和可选证书名，须 0600 并在测试后删除；不配置时跳过。使用既有服务账号读通 AD 不等于已验证其拒绝写入，也不等于正式邮件绑定已交付。
 
-当前 Compose 候选将 DMS 内容/状态/配置与 Webmail 临时附件保存到 DATA_PATH/mail；Go 与 Roundcube 的数据库由 PostgreSQL Provider 保存，不创建匿名卷。Module 仍为 developing；正式 render/冻结 Hook 和多平台 Module 包已有检查入口；隔离三组件 apply、AD 角色和投影回读已实测；IAM Provider 组合、完整备份/恢复和公网邮件管道仍待验收。
+Compose 将 DMS 邮件、状态、配置与网页邮箱临时附件保存到 DATA_PATH/mail。PostgreSQL 管理服务与 Roundcube 的数据库。构建管理服务时需包含 Cloudflare 安装程序及其依赖的 cloudrelay 包。
 
-正式绑定预留私有输入路径：Go 可在启动时读取 0600 配置与 TLS 后降为 UID/GID 65532，再开放监听和协调任务；Roundcube 自有 pre-setup 任务将私有输入复制为 www-data 可读的 0600 运行绑定，post-setup 任务必须确认 SQL 表可用。通讯录保留固定镜像的原生 addressbook 任务名称及模板映射，不修改上游文件。这些启动接线已在正式隔离容器执行；finance 已部署候选并验证三个主邮箱、旧址别名及真实登录交接，公网收发和完整一期仍未验收。
+正式绑定预留私有输入路径：Go 可在启动时读取 0600 配置与 TLS 后降为 UID/GID 65532，再开放监听和协调任务；Roundcube 自有 pre-setup 任务将私有输入复制为 www-data 可读的 0600 运行绑定，post-setup 任务必须确认 SQL 表可用。通讯录保留固定镜像的原生 addressbook 任务名称及模板映射，不修改上游文件。
 
 正式引导候选支持 `AdmissionGroups` 中 application/all/administrator 的初始固定 DN；v14 在 PG 保存逻辑角色对应的 AD anchor，首次只读查询必须确认全域唯一，事务冲突不得重绑定。已有角色启动时直接使用已存 anchor，不因组改名或同 DN 重建而重新采用新对象。它与显式 `Directory.AllowGroups` 互斥，缺组、歧义、数据库或目录故障均不开放权限。v14 原生迁移已在第 21 轮通过；正式隔离环境已确认三个角色锚点持久保存；组变更与恢复仍须验收。
 
 `TestLiveIsolatedSambaCompanyDirectory` 仅接受显式私有配置与 mailschema.invalid 全新测试域，使用真实受限 reader 经 LDAPS 验证公司来源、主组/嵌套关系、资料/禁用/组改名及隐私字段隔离。`server-mail-bootstrap-runtime-e2e.py` 在强制隔离 daemon 内先对停机目录取快照，再执行候选离线引导与两阶段只读 Go 检查。脚本存在不代表已运行或完整正式部署通过；结果归入根计划。
 
 
-## 正式部署接线候选
+## 部署与身份接入
 
 Manifest 现在声明 Go/DMS/Roundcube 三个服务、通用 OIDC、Samba/门户依赖、主库与 Webmail 独立数据库，以及实际管理应用入口。Go 和 Webmail 在同站点的不同 HTTPS 名称；`features.additional_domains: [MAIL_WEBMAIL_DOMAIN]` 由 Root 追加至既有 DNS 发布协议，并参与计算服务域名冲突检查。DMS 仅在 Module 私网通过 mailstore.<BASE_DOMAIN> 互联，没有 NAS 公网 SMTP 端口。内容、DMS 队列/控制数据、配置及 Webmail 临时附件位于 DATA_PATH/mail 的固定目录。
 
-当前候选已通过 Casdoor/LLNG 两套正式 CLI lock/render 与私有配置分离检查；OIDC 注册包含 APP_mail、APP_all 及 provider 管理员组。固定镜像运行层组装、正式 apply 和空账户 DMS 冷启动已实测；完整多阶段镜像构建、受限能力验收与两种真实 IAM 登录组合验证仍待完成；/readyz 仍保持未完成。外部收发、Tutorial、管理员移交及完整恢复仍待实施。上文早期基础阶段的隔离验证不能作为这些新部署绑定的通过结论。
+当前使用 LLNG 提供 OIDC。注册信息包括 APP_mail、APP_all 和提供方管理员组。容器健康与收发就绪分开检查，完整收发状态由 `/readyz` 返回。
 
 浏览器交接页面和 Go 管理首页使用 `Referrer-Policy: origin`，只发送固定来源而不发送路径或查询；HTML meta 与响应头一致。`no-referrer` 会使跨来源导航 POST 产生 `Origin: null`，导致严格来源校验失败，见 [Fetch 标准](https://fetch.spec.whatwg.org/#append-a-request-origin-header)。接口和错误响应继续使用 no-referrer；接收端不放宽为接受 null。交接码、签名及服务凭据不进入 URL。
 
@@ -386,7 +386,9 @@ R2 同一 key 每秒写入限制需要控制文档有界退避；邮件流已消
 
 Worker 的独立通知组件使用可选 `NOTIFY_ORIGIN`/独立 `NOTIFY_TOKEN`，仅向固定 `/api/ingress/notify` 发送来源、代次、通知/消息/箱 UUID，不含正文、邮件头或人员凭据。HMAC-SHA256 覆盖秒级时间及完整 JSON，HTTP 验证 TLS、禁止重定向、5 秒超时；仅匹配的 200/202 持久接收回执可记 notified。初次、60 秒、300 秒最多三次，发送前先占用尝试；通知未配置、错误或耗尽不影响原文保管和拉取。配置变更按新绑定重置尝试。通知成功与原生交付分开，迟到失败不覆盖后来成功，通知不能回退 delivery。
 
-Go 增加来源/代次/独立密钥校验、±300 秒窗口、严格 4 KiB 请求及常量时间签名比较。v18 追加通知表：先持久幂等提示再返回 202/唤醒；重复同一通知不重开已处理提示，改箱或改正文的同 ID 拒绝。解析提示后通过认证来源的定点元数据接口读取，再按既有许可入逐封账本；提示本身不授予分箱或登录权限。来源已过留存窗口记 expired 告警，不把未找到邮件当完成。源发送端/本机鉴权测试已通过；真实 PG、实际两源通知、服务监听和调度仍待接线或验收。
+Worker 和 VPS 的 5 秒时限覆盖响应头和回执正文。收到 200 或 202 后读取正文超时，来源记录 `timeout`，连接中断则记录 `unreachable`。两种情况均保留已收到的 HTTP 状态码，按既定计划重试。完整但无效的回执仍记为配置错误。第三次尝试已经登记却丢失发送结果时，后续扫描将该通知标为 `unknown` 并继续处理其他邮件。不会发送第四次，也不会据此标记邮件交付完成。
+
+Go 增加来源/代次/独立密钥校验、±300 秒窗口、严格 4 KiB 请求及常量时间签名比较。v18 追加通知表：先持久幂等提示再返回 202/唤醒；重复同一通知不重开已处理提示，改箱或改正文的同 ID 拒绝。解析提示后通过认证来源的定点元数据接口读取，再按既有许可入逐封账本；提示本身不授予分箱或登录权限。来源已过留存窗口记 expired 告警，不把未找到邮件当完成。
 
 ### 来源配置与持续执行候选
 
@@ -394,8 +396,9 @@ Go 增加来源/代次/独立密钥校验、±300 秒窗口、严格 4 KiB 请�
 
 Go 准备固定 `/var/lib/anas-mail-ingress`，绑定 DATA_PATH/mail/ingress，并在 root 引导时将该目录设为 65532:65532/0700，随后沿现有流程降权。只为这个固定目录增加启动 CHOWN；运行进程无 Docker socket。Scratch 镜像复制 Go 构建镜像已有的系统 CA。配置来源后在在线 AD/IAM 初始化之前启动一分钟列举及独立逐项/通知任务恢复；公开通知仍随正常 HTTP 启动，失联不阻止拉取。通知与轮询共享接收键和账本。单封邮件的取信任务时限为 90 秒加按 32 KiB/s 计算的下载时间（25 MiB 约 15 分钟），任务租约再多 30 秒；下载原文不受来源请求 30 秒总时限约束，改为 30 秒没有收到数据即放弃，因此慢速链路也能取完大邮件。
 
-源列举先快照接受序号和未完成上传边界，不能让分页跳过更早尚未发布的消息；固定占位或发布完成后再前进。NAS 保留尾页起点作增量读取；旧一致备份保留较早位置和待办，不按云已交付标记跳过。上述接线为候选，实际一分钟/新镜像完整启动、两云源、路由协调及 Tutorial 启用仍待验，readyz 保持未完成。
+VPS 中转只为通过认证的原文下载分块续期。每成功写入 64 KiB 后，下一块最多再等 60 秒，整个响应受同一封邮件的取信任务时限限制。其他 HTTPS 响应仍使用 60 秒写入时限。
 
+源列举先快照接受序号和未完成上传边界，不能让分页跳过更早尚未发布的消息；固定占位或发布完成后再前进。NAS 保留尾页起点作增量读取；旧一致备份保留较早位置和待办，不按云已交付标记跳过。上述接线为候选，实际一分钟/新镜像完整启动、两云源、路由协调及 Tutorial 启用仍待验，readyz 保持未完成。
 
 ### 云路由操作与恢复候选（v19）
 
@@ -408,19 +411,23 @@ DMS 临时不可用、登录撤权或其他地址修改中，保留当前 AD 快
 
 若云端清理尚未确认，新的本地接收任务还会核对当前目录投影中的完整地址和 claim version；撤下或 pending 的地址拒绝新增任务。已有任务继续执行，不受临时 AD 故障影响。云关闭已确认时，以永久关闭序号核验旧积压，保持原人员/箱。此保护不依赖人员登录状态。
 
-
 ### 收件运行状态候选
 
-管理员 `GET /api/ingress` 使用持久钉住的管理员组与新鲜 AD 身份，在实际观测前后均检查授权。最多八个来源各在四秒上下文内读取 PG 汇总及认证云 `/v1/status`；只返回本地最近成功取信、待办/错误数量、下一重试时间、过期提示、已确认路由版本，以及云已用/上限、保留天数、压力告警及通知配置。响应不包含凭据、任意原文 URL、邮件/人员标识或内部游标；数据库错误不直接回显。配置量与实际云容量/保留/通知不符显示 configuration-changed，认证与来源身份变更分别显示。未知云路由版本留下 source-state-unrecognized，不把成功读取容量当作路由已确认。
+管理员 `GET /api/ingress` 使用持久钉住的管理员组与新鲜 AD 身份，在实际观测前后均检查授权。最多八个来源各在十二秒上下文内读取 PG 汇总及认证云 `/v1/status`；只返回本地最近成功取信、待办/错误数量、下一重试时间、过期提示、已确认路由版本，以及云已用/上限、保留天数、压力告警及通知配置。响应不包含凭据、任意原文 URL、邮件/人员标识或内部游标；数据库错误不直接回显。配置量与实际云容量/保留/通知不符显示 configuration-changed，认证与来源身份变更分别显示。未知云路由版本留下 source-state-unrecognized，不把成功读取容量当作路由已确认。
 
 配置页读取上述状态时另设十秒浏览器期限；超时或网络错误清除旧状态卡片、显示读取失败并允许管理员重试。该期限不改变后台来源任务，也不将超时判作来源已停用或邮件丢失。
 
 本地摘要分别返回最近实际轮询开始 `last_attempt`、最近成功取信 `last_poll`、合并轮询退避与限流截止后的 `next_poll`、持久化的 429 等待截止 `retry_after`、连续失败次数 `failure_count`，以及未完成邮件任务各自的最早 `next_attempt`。`last_interval_seconds` 取最近两次实际轮询开始时间之差；不足两次时为 null，不能称为邮件投递延迟。`error_counts` 汇总未完成邮件任务的固定安全错误类别，不含地址、邮件标识、队列 ID 或上游错误原文；轮询与路由错误也只返回受限类别，其他值归为 `unknown-error`。
 
+路由摘要 `route_error` 保留 Cloudflare 同步产生的固定错误码，包括服务不可达、限流、等待目标验证和规则冲突。管理页在路由一栏解释这些错误，即使尚未读到路由版本，也显示已知的失败原因。存储的任意文本仍归为 `unknown-error`。
+
+配置检查区分来源连接失败、响应无法读取和来源限流。已认证的云端状态显示暂存受限，或收件地址与 Cloudflare 规则冲突时，即使曾有成功投递，入站也不能显示就绪。自管 VPS 直收还要核对配置的 SMTP 主机。核验时分别提示 MX 记录集变化与已验证目标地址变化，无法解析时保持未知。安装前拒绝转发域与收件域相同的配置。
+
+单封邮件无法确认投递目标时，轮询将原文留在来源端，不下载、不确认。管理员可从轮询状态和故障历史看到 `source-binding-unconfirmed`。其他目标明确的邮件仍可入箱。持久化游标停在受影响的页，每轮先复核该页，再向后检查，每轮最多十页，向后扫描的位置仅保存在内存。目标绑定可验证后，按原有去重机制补取并投递。来源身份异常或记录格式损坏仍会使整页检查失败。
+
 状态卡片显示云端实际 `cloud.delivered_days`，不使用草稿保留天数代替；即使与配置不同也展示实际观测值并保留 `configuration-changed`。来源限流、项目不存在和副本过期分别显示 `rate-limited`、`source-missing`、`source-expired`，云端状态不可用时保留同次读取的本地任务和重试信息。时间、计数与错误分类采用八语言具名文案；缺失、无效或无证据的值显示未知，空错误分类集合只表示未观察到任务错误。没有轮询退避记录不代表已经送达，记录的重试时间不保证执行或交付。前端也只映射已知错误分类，不直接显示未知字符串。
 
 Tutorial 增加八语言运行状态卡片及手动刷新；未绑定、不可用、已观测和未知账号额度分开显示。通知 configured 仅说明配置存在，不能当 NAS 接收或 DMS 交付成功。当前 `public_ready` 仍为 false，状态读取与保存草稿不启用服务。云路由写入后的独立回读必须仍匹配精确操作/版本/指纹，陈旧回读保持未确认。真实 PG/两云与公开完整收发验收按配对计划继续执行。
-
 
 ### 来源故障与恢复历史候选（v31）
 
@@ -437,7 +444,6 @@ v31 只追加 `mail.ingress_observation`，前 30 个迁移原文和校验值不
 HTTP 404 保持 `source-missing`，普通 410 保持 `source-copy-expired` 且清理原因未知。精确原因使用独立于原 26 个安全错误类别的 `reason`：仅 `retention-window-elapsed`、`capacity-pressure` 或 `unknown`。其中容量压力只指该受管来源自身为新接收腾出已确认副本空间，不代表云提供商的套餐额度判断。来源在第一次已交付对象清理意图持久化时固定原因和决策时间；重试及重启沿用原决定，不从对象缺失或当前压力反推。认证 metadata/raw 的 410 可返回严格八字段 `anas.mail-source-error/v1`，绑定 source_id、generation、message_id、mailbox_id、error、reason 和 occurred_at。客户端要求路径、目标及来源身份完全一致，限制响应大小和字段，并校验时间；已知邮件的决定时间不得早于接收或已确认交付。ACK 路径不解释这类诊断，也不改变确认顺序；旧占位或旧回执没有决策时返回 unknown/null。
 
 历史不补造迁移前记录，也不补写本数据库快照之外的事件，响应明确 `pre_migration_history_unknown=true`。持久性只适用于已成功保存且仍在当前恢复集合中的事实；不能宣称所有离线或灾难恢复窗口都有永久完整历史。没有恢复记录表示尚无对应后续恢复观察，不等于来源当前必然故障；历史恢复也不证明公网送达、无限保管或自动购买额度。T106 的三个原始真实 PostgreSQL 组件已在独立 R10 环境通过，包括冻结 schema31 的 30→31 迁移；首次夹具失败仍保留，修复后比较全部45张旧表及原迁移记录。R11 的 T108 已实际执行首次原生捕获并通过，随后 prepare 因干净认证场景出现一条 `native-queued` 故障历史而失败；后续来源故障/自然恢复、管理员 API/UI 和正常冷备份恢复阶段均未执行。T117 针对此契约完成 5 个顶层、59 个子例的增量本地验证，并保留同一跨 Adapter/HTTP/Client/Consumer 测试在旧生产代码上的失败；此前夹具失败也保留。修复后的 schema31 ELF 与官方包已正常重建，T108 原断言和完整时间预算未改，完整实机重试仍待执行，R054 仍未完整通过。
-
 
 ### Cloudflare 逐地址规则客户端候选
 
@@ -565,6 +571,14 @@ SMTP 连接探测通过 `checked_at` 保留检查时间，并分别记录连接�
 
 重新读取的草稿改变收件方案时，页面清除原有 SMTP 观察并丢弃尚未返回的旧检查；需要重新检查新方案。
 
+**自管中继的独立外网检查**
+
+管理员可通过已验证身份的连接，在独立于 NAS 和中继的外网主机上运行一次 `anas-mail mail-observe-vps DOMAIN MX_HOST`。使用已授权的投递域和预期中继全名。程序通过公共加密 DNS 核对 MX，分别查询 A 和 AAAA。路由不匹配、DNS 结果不完整或含非公网地址时不连接。仅对核实的最多 8 个地址连接固定 TCP 25，最多 4 个地址并发。每个地址建连最多 3 秒，含建连在内的完整握手最多 12 秒。整次检查含 DNS 查询最多 30 秒。若 DNS 记录更早到期，停止握手并报告未知。只读取问候、执行 EHLO 和可选 STARTTLS，不登录、不发信。
+
+保留观察节点退出成功后输出的原始 JSON。在接收端运行 `anas-mail mail-observe-vps --check OBSERVER DOMAIN MX_HOST < observation.json`。从已验证的连接独立取得观察节点主机名 `OBSERVER`。报告没有签名，主机名本身不能证明来源或网络独立性。只使用可信通道取得的同版本原件。没有节点或执行失败时用空输入，结果为 `unknown`。命令拒绝本机同名结果，核对目标、逐地址结果、时间和汇总。过期后重新检查返回未知，有效期取 DNS 最早到期时间且最长 5 分钟。
+
+结果为 `reachable`、`partial`、`unreachable` 或 `unknown`，每个地址保留 TCP、SMTP、TLS、最后到达的阶段、检查时间和适用的原因。例如 `tcp=connected`、`phase=greeting`、`reason=timeout` 表示已建立 TCP 连接，但在截止前未收到完整问候。其他阶段为等待执行（`pending`）、建立连接（`connect`）、问候应答（`ehlo`）、请求加密（`starttls`）和 TLS 握手（`tls`）。声称 TCP 未建立却已校验证书的结果会被拒绝。全部被拒绝或收到非预期问候才判不可达。观察端网络错误和超时单独记录。TLS 证书无效即使收到了问候也不会显示证书通过。所有 SMTP 连接检查要求响应行以 CRLF 完整结束，多行响应的状态码一致，截断或超限不能当作完整答复。命令不修改收件配置或启用状态，管理页的连接检查仍从 NAS 发起。
+
 Worker 安装、接入现有 VPS 和受限 VPS 安装的管理服务在宿主操作返回后再次读取原草稿，并再次核对当前管理员；草稿已变化或无法读取时返回结果未知，不将可能已经执行的操作说成当前草稿已生效。三个入口的页面还会比较提交时与返回时的非敏感安装参数，包括操作 ID、来源 ID 或 VPS 主机等；参数变化时显示结果未知。接入已有 VPS 时，宿主返回的来源 ID 必须与所选来源一致；安装回执只接受精确字段名，重复或大小写变体不能当作成功。敏感输入不参与页面快照，结果未知时显示本次原操作 ID 供检查，即使页面上输入的 ID 已变更。此核对不构成跨系统原子事务，仍须按操作记录核对实际状态。
 
 宿主入站安装和发信配置服务接口在返回成功前再次检查同一服务身份及工作区授权。调用期间授权撤销或身份变化时返回结果未知；操作可能已经执行，不应盲目重试。此复核不替代管理员目录检查，也不使跨系统操作和撤权原子化。
@@ -574,7 +588,6 @@ Worker 和 VPS 通知只接受包含各协议字段一次的明确 JSON 回执�
 从 Cloudflare 来源切换到不经 Cloudflare 的 VPS 时，协调器先检查新 VPS 并为当前主地址和别名准备、回读独立来源路由；同时保留旧来源上仍有效且已开放的路由和公开规则。此阶段返回直接 VPS 的 MX 切换未确认，不关闭旧来源，也不表示公网可用。实际 MX 切换、确认与旧来源退出尚未接通。
 
 云邮件每次明确可重试的本地提交在 SMTP 前先生成并持久保存独立随机投递意图，私有文件绑定原始来源、邮箱、地址版本及原文摘要；结果未知或已经排队时不重新生成或提交。保留既有 intake 状态名，另加私有 delivery_proof 标记；旧记录可以没有该意图或证明；内容不进入 API 回执或日志。2026-11-03 候选已连接同进程的私有 Milter／LMTP 证明与持久结果；只有完整新证明才可确认 processed，删除还须满足云确认和持久清理意图，不能仅凭这一份投递意图。
-
 
 ### 邮件内的地址管理（2026-10-30 候选）
 
@@ -609,10 +622,9 @@ AD 的受限写身份从 Samba 提供，只进入私有 `identity/config.json` �
 
 登记、Core 凭据和配置能力保留；内容后端绑定后，发现按下方 2026-11-03 候选规则声明 `webhooks`、`content` 与 `pagination`。没有内容后端时仍为 pending_implementation。邮件／事件 ID、签名、授权取件及遗漏恢复已经接入，真实正式安装、地址事实与完整验收范围见根 dev-docs/plans/archived/mail-access.md。
 
-
 ### 管理页面界面（2026-11-11）
 
-首页只在实际邮箱响应含有待同步邮箱时，每两秒重新读取 `/api/mailboxes`；确认就绪后自动启用打开按钮，不要求用户手动刷新。打开邮箱、退出及离开页面时停止刷新，并用请求代次丢弃在途旧响应，避免退出后重新显示邮箱。同步失败仍保持不可用；本地箱就绪不改变公网验证状态。2026-11-14 正式 Casdoor/AD/PG/DMS 夹具已验证实际目录变更、DMS 暂停期间的禁用状态和恢复后的同页自动就绪及 Roundcube 交接，证据见根计划 §4.230。
+首页只在实际邮箱响应含有待同步邮箱时，每两秒重新读取 `/api/mailboxes`；确认就绪后自动启用打开按钮，不要求用户手动刷新。打开邮箱、退出及离开页面时停止刷新，并用请求代次丢弃在途旧响应，避免退出后重新显示邮箱。同步失败仍保持不可用；本地箱就绪不改变公网验证状态。
 
 首页、`/addresses`、`/setup` 和 `/mail-access/settings` 共用 `mail.css` 中的同一套亮/暗配色、顶部导航、卡片和状态标记；样式只来自同源样式表，不放宽 CSP。界面语言优先取地址中的 `?lang=`，其次为服务默认语言；首页切换语言后，跳转其他管理页的链接带上同一 `lang`，不写入浏览器存储。Webhook 页仅在查询只含一个已知 `lang` 时正常显示，与 `link_request` 混用或取值未知仍返回 400。
 
@@ -623,7 +635,6 @@ Webhook 页按配置响应的 `delivery_status` 显示“投递可用”或“�
 `contracts/mail_access` 与 `providers/mail_access/provider.yml` 已声明 `webhook` 接口；Core 在 Secret Store 为资源生成固定应用 UUID／密钥，只向所属消费方投影。Provider 作业 `mail-access-provider ensure|inspect|revoke` 读取私有作业环境，返回非秘密元数据；登记只存摘要，安装重试不能覆盖地址、轮换或撤销。`installation_contract=true` 只表示该登记协议可用，不表示投递/内容能力可用。
 
 移除消费资源先在旧 Mail／数据库运行时撤销应用，失败阻止移除；元数据保留，旧安装回滚不会恢复订阅。重新接入须使用新资源身份并重新保存订阅。Core 自动轮换仍未实现。消费资源字段、Secret 投影名及操作边界见 `contracts/mail_access/docs/technical.md`。记账已接入服务端配置跳转和本地人员绑定，正式记账 Module 包装仍由记账 M7 跟踪。
-
 
 ### Mail Access 内容交付候选（2026-11-03）
 
@@ -848,7 +859,6 @@ GET 的原 request/write 为 25/30 秒，POST 入队为 80/85 秒；浏览器分
 
 回复丢失、HTTP 错误、版本漂移与离页均不会重发原变更；同页保留原公开 ID 以供核对，凭据、provider 回包及内部 claim 不进入 DOM 或浏览器持久存储。401/403 清除当前可见权限和确认，晚到回包不能恢复页面状态。T120 仍为候选受控 UI 范围，不外推真实 SQL39、公网切换、正常重启或完整 R062 通过。
 
-
 ### T122 owner、浏览器交接与正常关闭边界
 
 本候选将 MAILMOD-T-122 限定为 R065/R070 的检查、历史、明确复入及权限相关子句。一次固定序列为普通人员 capture、管理员 capture、实际 checks observer；原进程预算分别为 140、140、1775 秒，每项保留原 30 秒进程清理和 20 秒返回包络。三个任务共用 CASE4 的累计 30 秒工具检查，不为每个任务重置。浏览器层总计 2235 秒。原 B 900 秒仍为 865 秒逐步操作加 35 秒账务，五次验证 POST、六次验证 GET、C 135/140 与 B/History/Cancel 窗口不变；240 秒 capture freshness 是额外门禁。
@@ -857,15 +867,12 @@ GET 的原 request/write 为 25/30 秒，POST 入队为 80/85 秒；浏览器分
 
 只有唯一执行者观察到 default supervisor 的真实外层工具终结、原 exit 0 或 1 及 `normal_close_ready=true` 输出后，才可另外调用 closer。worker 私有 summary/result 或缺少 inspection 文件不能替代该外层回执。已知 capture exit1 保留为失败，但少于完整三个任务不自动恢复或关闭；observer 或后续 guest 断言失败仅在完整三任务、原草稿/Config/Secret 正常恢复、Full 停止、证据导出与 ACK 均确定时允许保留 FAIL 正常收尾。未知写入、body、fsync、进程、工具或 ACK 阻止重放和自动 close。零例仅接受确实从未派发且路径、意图及精确进程全部不存在，不以空账本代替证明。
 
-新增 owner 控制验证为两轮 4 顶层/27 子检查与 1 顶层/2 子检查，合计 5/29；旧生产 context 前像叠同新组产生 2 个实际断言失败。没有重跑旧业务、浏览器、PG、六源或 CASE4 组，也没有执行完整关闭尾。实际正常39制品、两角色、Mac 工具、scope、租期和外层执行回执仍须绑定后独立审查。
-
 
 ### CASE4 浏览器工具与正式运行副本
 
 逐封结果的浏览器验收在下一次真实运行前，绑定固定 Node、Chrome、Playwright 和 Python 的实际输入。T118 三个独立 scope 与 T122 分别使用自己的一份累计 30 秒工具检查账，不能逐次重置；它与原浏览器操作、清理及返回窗口分开计费。新增关闭诊断仅记录完成、拒绝或原 5 秒定时器先完成的固定类别和耗时，不记录任意异常正文。受控试验没有复现历史关闭失败，不能据此声称该真实失败已修复。
 
 仓库中的 T118 guest 与 browser bridge 保留已审的禁用模板；目录中的命令只说明入口。正常 schema39 完整源码和产品先分别冻结，再由唯一 owner 以实际产品、scope 和完整输入摘要生成独立可运行副本，保留整文件逆变证明。公开包源码与该运行时绑定副本明确区分，不将包的自身摘要写回包内源码，也不因绑定常量重新声称业务通过。三个 T118 场景的原完整门为 13665/13660/13090 秒，分别另计一次工具总额 30 秒；带原 65 秒保守启动余量后的实际前置门为 13760/13755/13185 秒。原自然等待 4800、正常关闭 1945 和独立 post-release 450 秒均保持；真正是否能启动只由实际余量决定。
-
 
 ### 当前配置 readiness 与独立收件观察
 
@@ -883,7 +890,11 @@ GET 的原 request/write 为 25/30 秒，POST 入队为 80/85 秒；浏览器分
 
 该命令必须在正常服务已应用 schema41 后使用，不自行迁移、重启或启动后台 worker。它通过现有受管登录配置和真实目录建立当前管理员权限，核对本人 mailbox grant/authorization epoch，读取同一原始、明确同意且已提交的 SMTP canary，复用 `OutboundDeliveryProofForSubmission` 的 credential/request/owner/mailbox/session/epoch/envelope/from/单收件人精确关联。前后都重新观察原运行主机绑定并复核当前权限。新命令不会发送邮件、授予新的发送同意、修改路由或写入收件邮箱。
 
-外部读取沿原有限 IMAP 协议：公开且独立于 Mail/Webmail/原生服务/已选来源的明确主机，固定 993、系统信任 TLS，单次总观察上限 90 秒、网络步骤上限 6 秒；登录后 EXAMINE、前置 UIDVALIDITY、唯一 Message-ID UID SEARCH、完整 `BODY.PEEK[]` 与精确 UID/大小、后置同一 UIDVALIDITY、LOGOUT。最终消费比对原 nonce、完整 MIME 固定字段与全文；传输可增加 Received 等头部。重复 UID、错正文、错收件人、短读取、TLS/权限/原绑定/时效变化均不能产生通过记录。无自动重连、重试、STORE、MOVE 或 DELETE。
+命令沿用服务引导顺序。先读取私有输入、身份配置和信任材料，再降权到服务账号，使用该账号持有的令牌向主机复核配置绑定。
+
+外部收件主机须公开且独立于 Mail、Webmail、原生服务和已选来源。使用 993 端口及系统信任的 TLS，单次观察上限 90 秒，每个网络步骤上限 6 秒。登录后仅对 `imap.126.com` 发送固定客户端名称和版本的 IMAP ID，再以 EXAMINE 只读打开邮箱。通常用一次 UID SEARCH 查原 Message-ID 或完整正文随机码。126 的合并查询可能漏报，改为分别检索两项。所有结果合并后必须恰好一个 UID。使用 `BODY.PEEK[]` 读取整封邮件，核对 UID 和大小，确认前后 UIDVALIDITY 一致后退出。无自动重连、重试、STORE、MOVE 或 DELETE。
+
+中继可以改写单一 Message-ID，不能换成另一封 ANAS 验证信的标识。仅当标识被中继改写时，允许日期落在原信生成起 15 分钟内，并支持 UTF-8 纯文本的 quoted-printable 编码。From、To、主题、MIME 版本和解码后的完整正文（含随机码）必须匹配。允许增加传输头。重复关键头、多封匹配、短读取、TLS、权限、原绑定或时效异常均不能通过。
 
 Migration41 仅在现有 canary 行增加一份原始 receiver_result 和记录时间，不新增服务、队列或 ready 开关。事务再次核对原 run version、当前权限、配置/目标及唯一原生证据后，写入原 `upstream-acceptance`/`final-delivery` 分层步骤并增加原 run version。readiness 在同一一致读中选取当前精确配置/主体/地址元组最新的原始结果，重新核对完整 MIME、原生身份、原始截止时间及当前投影；缺失外部结果保留出站未知，不能撤销入站通过。
 
@@ -930,15 +941,19 @@ SMTP 连接回调的 `{daemon_name}` 与最终 EOM 的该宏属于不同执行�
 /anas-mail mail-verify-direct observe /absolute/private/observe.json
 ```
 
-输入须为执行用户所有、单硬链接、0600、无符号链接的规范绝对路径文件；输出 EML 的目录须为同一用户所有、0700，文件以 0600 独占创建且不能覆盖。`prepare` 仅接受 `operation_id`（原 `verify-` ID）、`revision`、`session`、`mailbox_id`、`address`、`stimulus_mode="nas-direct-external-eml"`、`message_file`。`observe` 仅接受同一 `operation_id`、prepare 返回的 `version` 和当前 `session`。会话不得放入命令行或日志；接口没有 report/proof/receipt 导入字段。两个动作都沿原管理员会话、LDAP 管理组和精确本人邮箱授权核验。准备阶段先读实际运行绑定并执行原公网 DNS/逐地址 CA 检查，才持久化原随机完整邮件并导出 EML；标准输出仅含非秘密状态、版本和原到期时间。
+输入须为执行用户所有、单硬链接、0600、无符号链接的规范绝对路径文件；命令读取输入和启动配置后切换到服务账户，输出 EML 的目录须归服务账户（容器内 UID 65532）所有、权限为 0700，文件以 0600 独占创建且不能覆盖。`prepare` 仅接受 `operation_id`（原 `verify-` ID）、`revision`、`session`、`mailbox_id`、`address`、`stimulus_mode="nas-direct-external-eml"`、`message_file`。`observe` 仅接受同一 `operation_id`、prepare 返回的 `version` 和当前 `session`。会话不得放入命令行或日志；接口没有 report/proof/receipt 导入字段。两个动作都沿原管理员会话、LDAP 管理组和精确本人邮箱授权核验。准备阶段先读实际运行绑定并执行原公网 DNS/逐地址 CA 检查，才持久化原随机完整邮件并导出 EML；标准输出仅含非秘密状态、版本和原到期时间。
 
-管理员自行从外部网络将导出的 EML 原样发送一次，再在原有效期内执行 observe。选择手动模式不产生资格。DMS 的现有认证 UNIX smtpd 通道先绑定 root-owned executable、原 master/进程 birth、服务名和静态配置 seal，再记录 CONNECT 的数值公网 peer/端口及该 MAIL 的 EOM TLS 宏。direct 禁用并读回 global 与 `smtp/inet` 的 XCLIENT/XFORWARD/proxy protocol 地址代报入口；拒绝私网、loopback、link-local、保留地址、已知本机接口和当前 NAS 公网 MX 地址。客户端不能注入原受保护 admission header。原 canary 全 body 必须对应唯一受保护 admission；Dovecot 以其原 nonce 查询唯一 GUID，完整读取 MIME、校验原字段和 body，再查一次同一 GUID，并重读 runtime 和当前 pin。重复、改写、过期、投影漂移或缺少 TLS 均 fail closed。
+管理员自行从外部网络将导出的 EML 原样发送一次，再在原有效期内执行 observe。选择手动模式不产生资格。DMS 的现有认证 UNIX smtpd 通道先绑定 root-owned executable、原 master/进程 birth、服务名和静态配置 seal，再记录 CONNECT 的数值公网 peer/端口及同一事务中 smtpd 在 MAIL 阶段提供的 TLS 宏。direct 禁用并读回 global 与 `smtp/inet` 的 XCLIENT/XFORWARD/proxy protocol 地址代报入口；拒绝私网、loopback、link-local、保留地址、已知本机接口和当前 NAS 公网 MX 地址。客户端不能注入原受保护 admission header。原 canary 全 body 必须对应唯一受保护 admission；Dovecot 以其原 nonce 查询唯一 GUID，完整读取 MIME、校验原字段和 body，再查一次同一 GUID，并重读 runtime 和当前 pin。重复、改写、过期、投影漂移或缺少 TLS 均 fail closed。
+
+导出验证信前，Mail 通过经过认证的 `/v1/native-direct/canary/register` 向 DMS 登记验证信。DMS 在内存中各保留一份待验证和已观察的证明，仅为匹配的验证信保留准入证据。队列释放照常归还容量。重复匹配使证明失效，DMS 重启后须重新验证。已应用的投影可能保留邮箱初始 pending 状态，仍须核对当前收件人和准确的邮箱身份。cleanup 在 EOM 提供队列标识。安装前若进程尚未退出，每隔 100 毫秒复查一次，最多重试十次，通过后才修改配置。
+
+命令读取启动配置后切换到服务账户。Core 要求 `nas-direct` 的云来源和代次标识均为空，云模式则必须同时提供两项。验证截止时间按 PostgreSQL 的微秒精度写入，与旧 JSON 时间比较时也使用相同精度。续验保留首次交付时间。
 
 `/v1/native-direct/canary/read` 与 `/v1/native-direct/runtime/read` 都只在原 DMS service-token 边界内。后者只对原 canary/admission/peer/配置/pin 读取当前连续性，不再生成 GUID/落箱事实，也不更新历史收件时间。DB 正向写入仅由受限 observe 的原 claim 完成一次；失败可将该原 lease 标记 unknown，不能复活。后续原 coordinator 以 3 秒取 claim、25 秒 DNS/CA、并行 25 秒 Core publication 与 20 秒 DMS 连续性、3 秒 DB 写入及独立 3 秒负向收尾运行；direct 分支总观察预算 61 秒、含原 45 秒协调的外层预算 110 秒。云分支原 31/80 秒不变，运行验收 owner 的历史 caps 不变。原 proof 保持不可变，当前 observations 受真实 60 秒/原 DNS TTL 限制，未知或漂移终止原 publication handle，不能自动重新 capture。
 
 readiness 按当前草稿和精确归属重新读原记录，再消费当前 Core/DMS/DNS 事实。仅 direct 分支把 cloud source/storage 保留为 not-applicable；不会把 unknown 改成 passed。原 native 收件与完整落箱不提供出站最终接收资格。所选出站仍复用原独立 receiver 记录及 `OutboundDeliveryProofForSubmission` 全关联。浏览器中的新 DNS 失败也不能被旧 positive 覆盖。
 
-定向本地测试只证明各自覆盖的配置、协议和模型边界。schema43 实际迁移、真实外部邮件、Postfix 在 EOM 提供 TLS 宏的实际互操作、同配置启动与故障恢复必须分别提供原 owner 的实机证据，不能用 schema41/42 或已有云链 PASS 代替。
+定向本地测试只证明各自覆盖的配置、协议和模型边界。schema43 实际迁移、真实外部邮件、Postfix 在 MAIL 阶段提供 TLS 宏的实际互操作、同配置启动与故障恢复必须分别提供原 owner 的实机证据，不能用 schema41/42 或已有云链 PASS 代替。
 
 ### 原生直收的地址移交接收证明（R068）
 

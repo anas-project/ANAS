@@ -1,5 +1,6 @@
 .bin/
 .anas-test/
+/.anas-mail-r062-*/
 .gocache/
 .runtime*/
 node_modules/
@@ -26,6 +27,7 @@ test-env/.remote-test/
 /anasd
 /anas-helper
 /actions-controller
+/service
 
 # Binaries `go build` leaves in a Go program's own directory under modules/. Go
 # names the output after the last element of the import path: the directory,
@@ -40,6 +42,7 @@ test-env/.remote-test/
 /modules/forgejo/actions-controller/actions-controller
 /modules/forgejo/forgejo/forgejo
 /modules/incus/provisioner/provisioner
+/modules/mail/service/service
 /modules/oauth2_proxy/oauth2_proxy/bootstrap
 /modules/vikunja/vikunja/vikunja
 

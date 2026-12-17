@@ -357,6 +357,7 @@ func (a *Adapter) reserveNative(queue, wireDigest string, pins []nativeRecipient
 	if !nativeStateValid(state) || a.save(state) != nil {
 		return zero, ErrNativeAdmission
 	}
+	a.captureDirect(record)
 	return record, nil
 }
 

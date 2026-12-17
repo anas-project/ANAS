@@ -102,50 +102,80 @@ func setupReadinessOutboundPolicy(e store.SetupReadinessEvidence) bool {
 	return verificationOutboundPolicy(store.SetupVerificationChecksClaim{Host: store.SetupVerificationClaim{Binding: e.Binding}, Input: store.SetupVerificationChecksInput{Draft: e.Setup.Draft}})
 }
 
-// A new resolver failure or changed MX set is not overwritten by an older
-// positive observation. The actual peer must still be among today's addresses.
-func setupReadinessDNSMatches(d *setupDNSObservation, e store.SetupReadinessEvidence) bool {
-	if d == nil || d.Status != "observed" || d.Domain != e.Public.DNS.Domain ||
-		len(d.Records) != len(e.Public.DNS.MX) || len(d.Records) == 0 {
+// Direct VPS delivery requires every MX to name the configured SMTP host.
+// With Cloudflare forwarding that host belongs to a separate delivery domain.
+func setupRelayMXConflict(d *setupDNSObservation, selected *ingressReport) bool {
+	if d == nil || d.Status != "observed" || selected == nil || selected.Provider != "cloud-relay" ||
+		selected.binding == nil || selected.binding.CloudflareForward != nil {
 		return false
+	}
+	public := selected.binding.PublicIngress
+	if public == nil || public.SMTPHost == "" {
+		return false
+	}
+	for _, mx := range d.Records {
+		if mx.Host != public.SMTPHost {
+			return true
+		}
+	}
+	return false
+}
+
+// Compare the entire MX set before checking the previously verified peer.
+// A resolver failure alone does not establish that the target changed.
+func setupReadinessDNS(d *setupDNSObservation, e store.SetupReadinessEvidence) (state, reason string) {
+	if d == nil || d.Status != "observed" || d.Domain != e.Public.DNS.Domain ||
+		len(d.Records) == 0 || len(e.Public.DNS.MX) == 0 {
+		return "unknown", "dns-unavailable"
 	}
 	expected := make(map[string]uint16, len(e.Public.DNS.MX))
 	for _, mx := range e.Public.DNS.MX {
 		if _, duplicate := expected[mx.Host]; duplicate {
-			return false
+			return "unknown", "dns-unavailable"
 		}
 		expected[mx.Host] = mx.Preference
 	}
-	peerFound := false
-	for _, actual := range d.Records {
+	var peer *setupMXRecord
+	for i := range d.Records {
+		actual := &d.Records[i]
 		preference, ok := expected[actual.Host]
 		if !ok || preference != actual.Preference {
-			return false
+			return "failed", "dns-mx-conflict"
 		}
 		delete(expected, actual.Host)
-		if actual.Host != e.Public.Peer.Host {
-			continue
-		}
-		addresses, status := actual.A, actual.AStatus
-		if e.Public.Peer.Address.Is6() {
-			addresses, status = actual.AAAA, actual.AAAAStatus
-		}
-		if status != "observed" {
-			return false
-		}
-		for _, raw := range addresses {
-			address, err := netip.ParseAddr(raw)
-			if err == nil && address.Unmap() == e.Public.Peer.Address.Unmap() {
-				peerFound = true
-			}
+		if actual.Host == e.Public.Peer.Host {
+			peer = actual
 		}
 	}
-	return len(expected) == 0 && peerFound
+	if len(expected) != 0 {
+		return "failed", "dns-mx-conflict"
+	}
+	if peer == nil {
+		return "unknown", "dns-unavailable"
+	}
+	addresses, status := peer.A, peer.AStatus
+	if e.Public.Peer.Address.Is6() {
+		addresses, status = peer.AAAA, peer.AAAAStatus
+	}
+	if status != "observed" || len(addresses) == 0 {
+		return "unknown", "dns-unavailable"
+	}
+	for _, raw := range addresses {
+		address, err := netip.ParseAddr(raw)
+		if err != nil {
+			return "unknown", "dns-unavailable"
+		}
+		if address.Unmap() == e.Public.Peer.Address.Unmap() {
+			return "passed", "current-dns-matches-original-public-proof"
+		}
+	}
+	return "failed", "dns-target-conflict"
 }
 
 func setupReadinessReplace(checks []setupVerificationCheck, id, reason string, observed time.Time, now time.Time) {
 	for i := range checks {
-		if checks[i].ID == id {
+		// An earlier proof cannot override a failure observed by this request.
+		if checks[i].ID == id && checks[i].State != "failed" {
 			checks[i].State, checks[i].Reason, checks[i].Action = "passed", reason, "none"
 			checks[i].CheckedAt = now
 			checks[i].ObservedAt = &observed
@@ -228,8 +258,17 @@ func projectSetupReadiness(result setupVerification, state store.SetupState, e s
 			setupReadinessReplace(result.Checks, "routing_access", "original-route-write-and-delivery-proved", *e.PublicProofAt, now)
 		}
 	}
-	if setupReadinessDNSMatches(result.DNS, e) {
-		setupReadinessReplace(result.Checks, "dns", "current-dns-matches-original-public-proof", e.Public.DNS.Fact.CheckedAt, now)
+	for i := range result.Checks {
+		check := &result.Checks[i]
+		if check.ID != "dns" || check.State != "pending" {
+			continue
+		}
+		check.State, check.Reason = setupReadinessDNS(result.DNS, e)
+		check.CheckedAt = now
+		if check.State == "passed" {
+			check.Action = "none"
+			check.ObservedAt = &e.Public.DNS.Fact.CheckedAt
+		}
 	}
 	// This timestamp is emitted only after the store revalidates the original
 	// full receiver bytes against this exact current binding and native tuple.

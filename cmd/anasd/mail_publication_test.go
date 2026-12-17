@@ -110,3 +110,26 @@ func TestMailPublicationHostFailureBeforeAndAfterObservationIsClosed(t *testing.
 		})
 	}
 }
+
+func TestMailPublicationDirectScope(t *testing.T) {
+	_, call := publicationAuditFixture()
+	req := call.Request
+	req.Mode = "nas-direct"
+	if mailPublicationRequestValid(req) {
+		t.Fatal("direct mode accepted cloud identity")
+	}
+	req.SourceID, req.Generation = "", ""
+	if !mailPublicationRequestValid(req) {
+		t.Fatal("direct observe rejected")
+	}
+	req.Actor, req.Action, req.Handle, req.Receipt = call.Request.SourceID, "bind", "", "mvr-"+strings.Repeat("a", 64)
+	if !mailPublicationRequestValid(req) {
+		t.Fatal("direct bind rejected")
+	}
+	for _, mode := range []string{"", "other"} {
+		req.Mode = mode
+		if mailPublicationRequestValid(req) {
+			t.Fatal("missing or unknown scope accepted")
+		}
+	}
+}

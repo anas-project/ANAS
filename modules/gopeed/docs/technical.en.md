@@ -1,5 +1,7 @@
 # Gopeed technical guide
 
+The service build includes internal/userinstance from the shared context.
+
 Status: internal candidate with current file_access, identity/mount projection, narrow preparation and host admission code plus isolated kernel evidence. There is no legacy private-grant compatibility branch. Complete-image and installed-service acceptance remain pending; see the [requirements](../dev-docs/requirements/gopeed-module.md) and [plan](../dev-docs/plans/gopeed-module.md).
 
 ## Configuration parsing
