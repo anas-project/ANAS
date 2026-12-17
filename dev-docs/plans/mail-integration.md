@@ -7,7 +7,7 @@ updated: 2026-12-17
 
 # 邮件 Module 与目录集成计划
 
-> 2026-12-17 工作树发布前复查通过，nans 新装与移交通过。正式候选尚未提交，未发布。结果与证据见文末 MAIL-PREFLIGHT-RECHECK-20261217。
+> 2026-12-17 Mail 0.1.0-r1 已冻结，nans 已验证双架构包并完成 AMD64 新装和地址移交。发布进度见文末 MAIL-RELEASE-20261217。
 
 > 2026-12-06 用户决定删除 Casdoor 与 Authelia Module，LLNG 是唯一 IAM Provider。下文 Casdoor 相关待办不再执行，其历史证据保留但不计入 LLNG 验收；Casdoor 专属判据的处理以配对需求为准，未标记为通过。
 > 仍以 Casdoor 夹具建模的历史邮件脚本（`mail-access-install-prepare.py`、`server-mail-recycled-identity-e2e.py`、`server-mail-journal-recovery-e2e.py`、`server-mail-native-authorization-e2e.py`、`server-mail-outbound-*-e2e.py`、`server-mail-restore-faults-e2e.py`、`server-mail-directory-evolution-e2e.py`、`server-mail-access-*.py` 及对应 Playwright 驱动）引用已删除的 Casdoor 镜像，不能直接重跑；回归需要这些场景时先改为 LLNG 夹具（`test-env/scripts/mail-acceptance` 已只支持 LLNG）。
@@ -65,7 +65,7 @@ D1 已退出待确认清单，无需再次确认相同范围。现有 `MAIL-R-*`
 | M5：云端收件、外部 SMTP 与配置引导 | R-038—R-041、R-043—R-050、R-052、R-054、R-056—R-066、R-069—R-077 | 实施中 |
 | M6：持久保存、恢复及发布证据 | R-028—R-031、R-035—R-037 | 实施中 |
 
-各里程碑的功能判定已覆盖跨版本基线，正式候选提交及对应制品尚未冻结，里程碑保持实施中。
+各里程碑的功能判定已覆盖跨版本基线，冻结制品复验和发布情况见文末。
 
 M1 → M2 → M3；M4 的目录读取可在 M1 后推进，最终撤权依赖 M2。M5 的配置与接口准备可在 M1 后推进，完整云端验收依赖 M2/M3，云端恢复部分与 M6 联合执行。M6 的保存清单从 M1 就维护，最终验收待 M3/M4/M5 完成并汇总前五阶段结果，不重复认领需求 ID。二期共享联系人不建一期里程碑，不把尚未实现的共享 CRUD 算作遗漏或已交付。
 
@@ -92,7 +92,7 @@ M1 → M2 → M3；M4 的目录读取可在 M1 后推进，最终撤权依赖 M2
   - [x] 已补齐候选源码、参数展示、VPS 与页面回归，修复仓库门禁并复核依赖与发布状态。首次失败见 MAIL-PREFLIGHT-20261217。
   - [x] nans 上对前一轮工作树制品 `9075f0eb-wb49f017ee3b2` 完成受影响路径回归，包括安装与冷启动、登录与交接、地址管理、撤权、备份恢复及两种云来源收信。`9075f0eb-wdeaafa6f1149` 对入站改动重新安装并复测 T-129、T-130。通知专项在 `9075f0eb-w392a6edb27e8` 对应运行镜像及独立测试 Hook 上执行 T-131、T-132。
   - [x] 工作树快照在 nans 全新安装，冷启动及 R-068 地址移交 15 项均通过。
-  - [ ] 确定发布候选提交后核对源码、构建方式与制品差异，按变更范围用 `test-env/scripts/mail-acceptance` 重跑受影响项。
+  - [x] 冻结发布提交并核对源码、构建方式与制品差异，按变更范围用 `test-env/scripts/mail-acceptance` 重跑受影响项。
   - [ ] 执行发布门禁，记录源码/制品摘要和共享证据位置；全部适用项通过后标 done 并归档。
 
 后续项（2026-12-06，选项 B，不阻塞本版）：未启用邮件目录时门户建号不预留地址。首次启用时
@@ -552,3 +552,11 @@ nans 的 `~/anas-mail-acceptance-evidence/` 保留九次运行的原始归档，
 - nans 使用 `9075f0eb-w43e862b0002c`，LLNG，linux/amd64。R-001 新装 `20261217T075052Z-baseline-llng-9075f0eb-w` 通过，管理服务、DMS 和 Roundcube 均健康，归档 SHA256 `48544ac8…`。从基线 `24ec9976…` 冷启动后，R-068 的 T-123 `20261217T080152Z-transfer-llng-9075f0eb-w` 通过 15/15，归档 `d5377d58…`。覆盖移交前后分箱、权限、恢复与重放、旧箱状态和受保护地址拒绝移交。
 - 两次运行均正常关机。两份同名运行归档及 `mail-preflight-43e862b0002c.tar.gz` 位于 nans `~/anas-mail-acceptance-evidence/`。汇总包 SHA256 `fe3a51db2a3766bf7083fceec5e74a466cc130b0e38832b0672ba4fb88bf8811`，包含清单、构建失败记录、检查摘要、镜像摘要和主机快照。核对归档后删除了本轮临时构建目录、运行副本及隔离磁盘。
 - **判定** 工作树发布前复查通过。此次未向外部邮箱发信，未重做公网直收、云端和全部 73 项验收。正式发布仍需确定 Git 提交，用该提交重建并核对产物、按变化复验。保留实施中状态，未发布。
+
+### MAIL-RELEASE-20261217
+
+- 版本 `0.1.0-r1`，上次成功发布基线 `image-release/46-2`。初次源码 `c4e08f3c` 的 Linux CI 暴露 R-072 完整交接夹具仍用保留域。修正两份测试证书与 SMTP 主机名，nans 通过 `TestMailVPSFullHostHandoff` 和 `TestMailVPSHostPublishesAndActivatesBoundSource`。初次制品 `a91ab70f` 的归档保留在 nans，不用于发布。
+- 冻结提交 `da5e54aa129049c188e397fdaac38d04cf72bb28` 与 master `33615460` 内容一致。CI 随后暴露 GNU stat 输出污染权限值、清理测试的反例目录误入允许范围。独立修复 `c947780b` 仅改两个升级测试脚本。nans 七项升级脚本及 [GitHub CI](https://github.com/anas-project/ANAS/actions/runs/50023148930) 五个任务均通过。
+- 链接工作树构建的 Hook 缺少 Git 信息，已弃用。从独立干净克隆用 `cmd/package-module --module mail --platform all` 打包两次，逐字节相同。nans 核对全部 11 个输入文件、包清单、两种 ELF 架构和干净提交信息。包 SHA256 `f14ec05d1312d6a812534c2ba9c3b406912a07d2b75b17d7e58b2f175ea75ecf`。ARM64 仅核对二进制，未在本轮实机运行。
+- nans 重新构建 Mail、DMS、Roundcube，管理服务和 DMS 二进制分别与复查基线 `99761b3d…`、`d38afa34…` 一致。R-001 安装 `20261217T093652Z-baseline-llng-da5e54aa12` 通过，归档 SHA256 `0773dfd0…`。从该磁盘冷启动的 R-068 移交 `20261217T094818Z-transfer-llng-da5e54aa12` 通过 15/15，归档 `9d369bad…`。未重新外发。两台虚机均正常关闭。
+- 证据位于 nans `~/anas-mail-acceptance-evidence/`，含同名运行归档、`mail-0.1.0-r1-da5e54aa129049c188e397fdaac38d04cf72bb28.tar.gz` 和检查汇总 `mail-release-da5e54aa129049c188e397fdaac38d04cf72bb28.tar.gz`（SHA256 `d7f61d51f9d7364b993fd8f2e8e216b1e9016cdfbff2e21a4b9e19a6862e31bd`）。
