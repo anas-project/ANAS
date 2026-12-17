@@ -49,7 +49,11 @@ jq -e '
 grep -Fq 'failures="1"' "$fail_dir/modules-app.junit.xml"
 
 for report in "$pass_dir"/* "$fail_dir"/*; do
-  [[ "$(stat -f '%Lp' "$report" 2>/dev/null || stat -c '%a' "$report")" == 600 ]]
+  # GNU stat -f can print filesystem details even when it exits with an error.
+  if ! mode=$(stat -c '%a' "$report" 2>/dev/null); then
+    mode=$(stat -f '%Lp' "$report")
+  fi
+  [[ "$mode" == 600 ]]
 done
 
 printf 'upgrade_report_test=pass formats=json,junit,markdown success_and_failure=true\n'

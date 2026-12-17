@@ -4,11 +4,11 @@ set -euo pipefail
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 helper=$script_dir/server-upgrade-clean-workspace.sh
-work_dir=$(mktemp -d "${TMPDIR:-/tmp}/anas-upgrade-cleanup-test.XXXXXX")
+work_dir=$(mktemp -d "${TMPDIR:-/tmp}/anas-cleanup-test.XXXXXX")
 
 cleanup() {
   case "$work_dir" in
-    "${TMPDIR:-/tmp}"/anas-upgrade-cleanup-test.*|/tmp/anas-upgrade-cleanup-test.*) rm -rf -- "$work_dir" ;;
+    "${TMPDIR:-/tmp}"/anas-cleanup-test.*|/tmp/anas-cleanup-test.*) rm -rf -- "$work_dir" ;;
     *) echo "refusing to remove unexpected path: $work_dir" >&2 ;;
   esac
 }
