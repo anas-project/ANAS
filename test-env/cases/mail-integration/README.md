@@ -4116,7 +4116,7 @@ go test -race -run '^TestRelayRemotePlan' ./modules/mail/cloudflare/installer
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-072`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:6b5aa12519479d68b368a59cc71934d417185eb093f3e5ceb24216321d8cdc5a`
-- 实现复核摘要：`sha256:cf6571f62181b8bbabecf3519cc349eaa8ee37e7e19607bc5ebd5c6ceca9eeb2`
+- 实现复核摘要：`sha256:15cd7619c65d0d41d77e26d6576bbc76c680d59eddebbf64b0ec897d10d713f6`
 - Fixture：隔离目录、合成凭据、受控 SSH 服务、实际回环 TLS 来源与工作区事务
 - 目标能力：`filesystem`、`network`
 - Oracle 来源：`filesystem`、`api`
@@ -4229,7 +4229,7 @@ go test -race -run '^TestVPSInstallRequires' ./modules/mail/service
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-072`、`MAILMOD-R-075`
 - 需求复核摘要：`sha256:6b5aa12519479d68b368a59cc71934d417185eb093f3e5ceb24216321d8cdc5a`
-- 实现复核摘要：`sha256:a05f78b997abae7dd2d612c8d95e105c1da8894785f0d48cad374664f679cf9a`
+- 实现复核摘要：`sha256:f50b08a47c658caeafd4da8b50c80226041818287451725f29e522050b127130`
 - Fixture：显式提供的隔离真实 SSH 服务、一次性受限账号和助手；缺少夹具则跳过
 - 目标能力：`filesystem`、`network`
 - Oracle 来源：`api`

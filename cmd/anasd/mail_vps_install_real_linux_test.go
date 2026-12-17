@@ -50,7 +50,7 @@ func TestMailVPSRealHostPublish(t *testing.T) {
 		t.Fatal(err)
 	}
 	now := time.Now()
-	cert := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "relay.example.test"}, NotBefore: now.Add(-time.Minute), NotAfter: now.Add(time.Hour), DNSNames: []string{"relay.example.test"}, KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}
+	cert := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "relay.example.com"}, NotBefore: now.Add(-time.Minute), NotAfter: now.Add(time.Hour), DNSNames: []string{"relay.example.com"}, KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}
 	der, err := x509.CreateCertificate(rand.Reader, cert, cert, &key.PublicKey, key)
 	if err != nil {
 		t.Fatal(err)
@@ -65,7 +65,7 @@ func TestMailVPSRealHostPublish(t *testing.T) {
 		t.Fatal(err)
 	}
 	audit := &recordingConfigAuditAppender{}
-	call := httpapi.ServiceMailInstallCall{WorkspaceID: "main", WorkspacePath: workspace, ClientID: "mail-service", Reauthorize: func(context.Context) error { return nil }, Request: httpapi.ServiceMailInstallRequest{Actor: "anchor", Action: "publish", Provider: "vps-ssh", OperationID: "cfg-0123456789abcdef0123456789abcdef", Domains: []string{"example.test"}, AllowedDomains: []string{"example.test"}, CapacityBytes: 8 << 20, TotalCapacityBytes: 8 << 20, DeliveredDays: 7, SourceOrigin: "https://relay.example.test:18448", NotificationOrigin: "https://nas.example.test", SSHHost: "127.0.0.1", SSHPort: port, SSHUser: "anasmaildeploy", SSHHostKey: string(hostKey), SSHPrivateKey: string(private), TLSCertificate: string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})), TLSPrivateKey: string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: keyDER})), SMTPHostname: "relay.example.test"}}
+	call := httpapi.ServiceMailInstallCall{WorkspaceID: "main", WorkspacePath: workspace, ClientID: "mail-service", Reauthorize: func(context.Context) error { return nil }, Request: httpapi.ServiceMailInstallRequest{Actor: "anchor", Action: "publish", Provider: "vps-ssh", OperationID: "cfg-0123456789abcdef0123456789abcdef", Domains: []string{"example.test"}, AllowedDomains: []string{"example.test"}, CapacityBytes: 8 << 20, TotalCapacityBytes: 8 << 20, DeliveredDays: 7, SourceOrigin: "https://relay.example.com:18448", NotificationOrigin: "https://nas.example.test", SSHHost: "127.0.0.1", SSHPort: port, SSHUser: "anasmaildeploy", SSHHostKey: string(hostKey), SSHPrivateKey: string(private), TLSCertificate: string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})), TLSPrivateKey: string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: keyDER})), SMTPHostname: "relay.example.com"}}
 	handle := newMailInstallHandler(filepath.Join(parent, "installations"), audit)
 	success := os.Getenv("ANAS_TEST_VPS_PUBLISH_SUCCESS") == "1"
 	result, err := handle(t.Context(), call)

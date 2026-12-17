@@ -45,7 +45,7 @@ func TestMailVPSFullHostHandoff(t *testing.T) {
 		caDir = t.TempDir()
 		key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 		now := time.Now()
-		cert := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "isolated VPS test"}, NotBefore: now.Add(-time.Minute), NotAfter: now.Add(time.Hour), IPAddresses: []net.IP{net.ParseIP("127.0.0.1")}, DNSNames: []string{"relay.example.test"}, KeyUsage: x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}, IsCA: true, BasicConstraintsValid: true}
+		cert := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "isolated VPS test"}, NotBefore: now.Add(-time.Minute), NotAfter: now.Add(time.Hour), IPAddresses: []net.IP{net.ParseIP("127.0.0.1")}, DNSNames: []string{"relay.example.com"}, KeyUsage: x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}, IsCA: true, BasicConstraintsValid: true}
 		der, e := x509.CreateCertificate(rand.Reader, cert, cert, &key.PublicKey, key)
 		if e != nil {
 			t.Fatal(e)
@@ -175,7 +175,7 @@ func TestMailVPSFullHostHandoff(t *testing.T) {
 	parent := t.TempDir()
 	_ = os.Chmod(parent, 0700)
 	audit := &recordingConfigAuditAppender{}
-	call := httpapi.ServiceMailInstallCall{WorkspaceID: "main", WorkspacePath: workspace, ClientID: "mail-service", Reauthorize: func(context.Context) error { return nil }, Request: httpapi.ServiceMailInstallRequest{Actor: "anchor", Action: "publish", Provider: "vps-ssh", OperationID: "cfg-0123456789abcdef0123456789abcdef", Domains: []string{"example.test"}, AllowedDomains: []string{"example.test"}, CapacityBytes: 8 << 20, TotalCapacityBytes: 8 << 20, DeliveredDays: 7, SourceOrigin: "https://127.0.0.1:" + sourcePort, NotificationOrigin: "https://nas.example.test", SSHHost: "127.0.0.1", SSHPort: sshPort, SSHUser: "relaydeploy", SSHHostKey: string(ssh.MarshalAuthorizedKey(hostSigner.PublicKey())), SSHPrivateKey: string(pem.EncodeToMemory(clientBlock)), TLSCertificate: string(certPEM), TLSPrivateKey: string(keyPEM), SMTPHostname: "relay.example.test"}}
+	call := httpapi.ServiceMailInstallCall{WorkspaceID: "main", WorkspacePath: workspace, ClientID: "mail-service", Reauthorize: func(context.Context) error { return nil }, Request: httpapi.ServiceMailInstallRequest{Actor: "anchor", Action: "publish", Provider: "vps-ssh", OperationID: "cfg-0123456789abcdef0123456789abcdef", Domains: []string{"example.test"}, AllowedDomains: []string{"example.test"}, CapacityBytes: 8 << 20, TotalCapacityBytes: 8 << 20, DeliveredDays: 7, SourceOrigin: "https://127.0.0.1:" + sourcePort, NotificationOrigin: "https://nas.example.test", SSHHost: "127.0.0.1", SSHPort: sshPort, SSHUser: "relaydeploy", SSHHostKey: string(ssh.MarshalAuthorizedKey(hostSigner.PublicKey())), SSHPrivateKey: string(pem.EncodeToMemory(clientBlock)), TLSCertificate: string(certPEM), TLSPrivateKey: string(keyPEM), SMTPHostname: "relay.example.com"}}
 	forward := os.Getenv("ANAS_TEST_VPS_FORWARD") == "1"
 	if forward {
 		call.Request.AccountID, call.Request.ZoneID, call.Request.ForwardDomain = strings.Repeat("1", 32), strings.Repeat("2", 32), "delivery.example.test"
