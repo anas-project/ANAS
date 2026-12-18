@@ -103,8 +103,8 @@ cases:
     level: e2e
     requirements: [GPD-R-020]
     requirement_digest: sha256:f3b4b1a68955b86560aebe1fa18508c18e735dff957539fbcfde32a734e2474f
-    implementation_digest: sha256:4a33ae744106790b181e7300cbaf31f43e3d5cad4cd53cf1801ec7c20ef1f18f
-    fixture: 新建无网卡/宿主共享ARM64 VM，合成人员加真实目录准备，非root Core与任务journal、实际激活hostd、Docker、内核IFB/HTB和固定Gopeed API引擎
+    implementation_digest: sha256:af6f60e739d4148bbfe1f1a3b6c2a16854715a1abcb3a3c93d2187fd406de09b
+    fixture: 新建无网卡/宿主共享ARM64 VM，合成人员加真实目录准备，非root Core与任务journal、实际激活hostd、Docker、内核网络隔离和固定Gopeed API引擎
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
       - 必须显式 --gopeed-admission 与校验过的 --gopeed-binary，验证内核marker/PID1/独立Docker data-root；普通go test缺少条件为skip，不计运行通过
@@ -112,8 +112,8 @@ cases:
       - 合成人员与实际DirectoryPreparer，不代表本用例使用真实AD或OIDC；固定API构建无正式Flutter UI，不验证完整带宽稳态吞吐、BT、内存预算或正数硬限能力
     steps:
       - 非root Core冻结当前文件/限制声明，实际准备state/config/IPC并创建停止实例；经既有journal/lease建立实际HostActionService
-      - 验证未准备共享池时拒绝启动，经管理员受限动作准备后由真实hostd核对绑定/进程/veth/内核限制并放行
-      - 完成实际HTTP下载、停止重启和同任务/文件保留，运行时尝试重建共享池必须拒绝且原ready证明仍有效
+      - 验证可写部署清单被拒绝，恢复只读清单并经管理员受限动作检查工具后由真实hostd核对绑定/进程/veth/内核限制并放行
+      - 完成实际HTTP下载、停止重启和同任务/文件保留，运行时拒绝旧代次的准备请求，当前代次检查成功且原就绪证明仍有效
       - 注入低空间策略和不支持正数配额，检查未启动且generation不变
       - 在真实hostd已返回ready后分别注入grant撤销和最终审计失败，确认原实例退出与结果不ready
     implementation:
@@ -127,7 +127,7 @@ cases:
         - go test ./internal/runner -count=1 -run '^TestGopeedInstalledCoreHostdAdmission$'
     assertions:
       - 本用例不直接调用root guard release，必须经过实际非root客户端、任务队列和受认证的hostd后端
-      - 缺共享池/空间不足/不支持硬限不允许启动；运行中管理员动作不重建共享池且原实际限制继续验证
+      - 清单可写、空间不足或不支持硬限时不允许启动；运行中只接受当前代次，网络隔离与写入保护仍有效
       - 下载文件内容匹配独立源，UID/GID为20001/20000且0600，控制面为1000，重启保留同一任务与文件
       - 失败断言发生在实际ready之后，不以更早失败冒充审计/grant撤销；最终进程退出，不返回可用路由
       - Provider/controller/HTTP源三旁观服务的ID和StartedAt前后相同且仍运行，补偿只作用原登记引擎
@@ -135,7 +135,7 @@ cases:
     oracle:
       sources: [api, runtime, filesystem, error-contract, return-value]
     negative_cases:
-      - 未准备IFB池、运行中尝试prepare、超出实际空间的低水位、不受支持的正数目录配额
+      - 清单可写、运行中使用过期代次准备、超出实际空间的低水位、不受支持的正数目录配额
       - hostd成功放行后撤销grant及最终Record失败，检查真实退出和保留文件
       - 错UID/额外组/配置RW等原有安装反例在同次驱动独立执行，不以其替代本用例
     validity:
@@ -153,7 +153,7 @@ cases:
     level: e2e
     requirements: [GPD-R-020]
     requirement_digest: sha256:f3b4b1a68955b86560aebe1fa18508c18e735dff957539fbcfde32a734e2474f
-    implementation_digest: sha256:b2c029595bb50c7fced43f99e483e502db402b15cc549c2f86cb8562f3e2bfde
+    implementation_digest: sha256:a18a2f2bd1b46ce7dc31a173f93431de2f25e7ca1e2ddd1e16836b47d0b07ec2
     fixture: 全新native x86 KVM、真实systemd PID1、仓库hostd服务模板/生成只读profile，独立Docker及Core任务/下载链
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -164,7 +164,7 @@ cases:
       - 验证全部输入摘要，启动独立Docker，以systemd-run执行固定测试入口
       - 安装当前hostd和原始unit/socket，增加无额外权限的ExecStartPre探针及生成的精确只读文件profile
       - 探针实测NoNewPrivileges、工作区写入EROFS及未登记Home不可见，然后执行真实hostd
-      - 复用实际Core/任务队列/hostd/内核/Gopeed下载链，执行未准备、低空间、配额不支持、运行中prepare及晚期审计/grant失败反例
+      - 复用实际Core/任务队列/hostd/内核/Gopeed下载链，验证清单只读、低空间、配额不支持、运行中代次检查及放行后审计和授权失败
     implementation:
       files:
         - internal/runner/gopeed_systemd_linux_test.go
@@ -182,7 +182,7 @@ cases:
       sources: [runtime, filesystem, network, api, error-contract]
     negative_cases:
       - 直接写入只读工作区和读取隐藏Home、缺少sandbox或准入证明
-      - 未准备共享池、低空间、不支持正数硬配额、运行中重建池及成功放行后的审计/grant失败
+      - 清单可写、低空间、不支持正数硬配额、运行中使用过期代次准备及成功放行后的审计/grant失败
     validity:
       method: fault-injection
       commands:
@@ -290,7 +290,7 @@ cases:
     level: e2e
     requirements: [GPD-R-020]
     requirement_digest: sha256:f3b4b1a68955b86560aebe1fa18508c18e735dff957539fbcfde32a734e2474f
-    implementation_digest: sha256:b49136ecbfd2df7dc730f81adc4d7dc5fa113146691d6f529a2f2ea7770ebb6a
+    implementation_digest: sha256:4317538e2d11a93aefb75daa4d78daeedf32c4de9ed23992e3ba64c3fd8ffa86
     fixture: ln的新原生x86 KVM内独立Docker、真实root anasd及服务token、非root网关进程、systemd hostd与固定API引擎；合成签名OIDC及人员
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -335,7 +335,7 @@ cases:
     level: e2e
     requirements: [GPD-R-006, GPD-R-009, GPD-R-014, GPD-R-020, GPD-R-027, GPD-R-043, GPD-R-051, GPD-R-054]
     requirement_digest: sha256:acee4a08e02ff44bae386bf0f699167fa47033d060ef58cf746a652fa14d1cb1
-    implementation_digest: sha256:2ff8b8be182f0010a565d55cc48fd07d250e70c3de7903300f656d3266d41bbd
+    implementation_digest: sha256:7e03c2986c398dc9263ac48fe26370c9a378b67c850ecc6e7a20ffa31fa546f9
     fixture: ln新建原生x86 KVM内两独立UID的真实引擎、实际anasd/网关/systemd hostd；OIDC人员和Provider目录身份明确合成
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -421,7 +421,7 @@ cases:
     level: e2e
     requirements: [GPD-R-004, GPD-R-006, GPD-R-007, GPD-R-011, GPD-R-020, GPD-R-054]
     requirement_digest: sha256:0b4a24c3314c6e867cf70890bc8bcb24fcebacfb17975924f01a5308bce8a0dc
-    implementation_digest: sha256:70fab4f78ee3f56d04405c5bd13a88947049d3de627516c868f85c4e2d9ecc0d
+    implementation_digest: sha256:32069e4ab7e0b84a378b68b5cc0a5fe14a5253a0a18ff098e0f0f1f8d4f8e5a7
     fixture: ln全新原生KVM内独立Docker/systemd、固定LLNG2.23.4原生Demo登录、同commit的Gopeed1.9.3官方UI和Unix补丁引擎、实际anasd/网关/hostd；浏览器仅经准确loopback转发
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -482,7 +482,7 @@ cases:
     level: e2e
     requirements: [GPD-R-004, GPD-R-009, GPD-R-021, GPD-R-022, GPD-R-025]
     requirement_digest: sha256:040e5227ecd0ee41e01cc3ca12bfe3939ba052afade4c060518f9b5aa8a8f099
-    implementation_digest: sha256:899ad1daba88efbacaaa7853ceba45637d2cf15d59f5cd5a2210e594c04c5f94
+    implementation_digest: sha256:956d4bcb4d5a9e972546cc722a1d594c0cd6789a01bd932b5ae142f8f922ba70
     fixture: ln新原生x86 KVM内全新Samba域/成员、固定LLNG加当前插件与官方Gopeed UI；同场真实LDAP、文件身份、管理服务和下载器
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -537,7 +537,7 @@ cases:
     level: e2e
     requirements: [GPD-R-009, GPD-R-010, GPD-R-013, GPD-R-025, GPD-R-054]
     requirement_digest: sha256:c638ef14c84df7bc8871e5345e3f858856b68799850afbb3929ca06265db471d
-    implementation_digest: sha256:389f29f58300278d13b13b10f2bfbe4cbe301f77bf1a826ef5cba170423a10e6
+    implementation_digest: sha256:23f607e73546ff1b999951b05afef588b20ae81ef8c38dd34696c148e49c7567
     fixture: 全新原生KVM内真实AD/Winbind、LLNG当前插件、独立原生会话库、官方UI与真实anasd/Core/hostd；浏览器分阶段恢复及准确回调路径的503故障注入
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -548,9 +548,9 @@ cases:
       - 通过严格LDAPS将原Alice重新入组、Bob重新启用，观察真实事件及原生政策记录收敛，并确认原实例保持停止
       - 新浏览器填写真实AD密码；新登录仍拒绝任务访问，错误CSRF拒绝，同源显式resume后由管理API独立确认仍未启动
       - 仅在上述观察完成后读取本人原任务，验证新运行代次以及原任务ID和文件保留
-      - 在原TLS测试代理只让真实backchannel POST返回503，移出Alice准入组，检查真实事件和持久pending保存原cutoff且游标不提前提交
+      - 在原TLS测试代理只让真实backchannel POST返回503，移出Alice准入组，检查真实事件和持久待办保存原撤权时间，游标推进到该事件或之后
       - 精确停止并重启非root目录监听器，验证待投递通知及cutoff延续；再重新入组并以另一个浏览器context进行晚于cutoff的真实认证
-      - 恢复正常投递，等原生监听器重签并送达原通知；确认旧会话失效、新会话与另一人实例generation保持，游标提交且pending归零
+      - 恢复正常投递，等原生监听器重签并送达原通知；确认旧会话失效、新会话与另一人实例generation保持，游标覆盖重新准入事件且待办归零
     implementation:
       files:
         - internal/runner/gopeed_ad_recovery_linux_test.go
@@ -570,13 +570,13 @@ cases:
       - 实际LDAP重新准入不等于自动启动；实际新登录仍受resume_required限制，只有准确浏览器绑定与CSRF可以显式恢复
       - resume本身不唤醒容器，独立检查原停止代次；之后本人请求复用原实例、原任务ID和下载内容
       - 接收端503只影响固定通知路径，不影响原生登录或其他API；不生成测试token、不改签名或直接调用应用撤权
-      - pending在监听器重启和再次准入期间保留相同原cutoff，未确认前cursor不越过该事件
+      - 监听器重启后仍按原撤权时间重试；通知仍被拒绝时，游标已覆盖重新准入事件，原待办仍在
       - 晚到的真实签名通知使旧会话失效，但不得重设新会话的恢复闩锁或停止新授权/旁观实例；原文件保持
     oracle:
       sources: [api, runtime, filesystem, network, return-value, error-contract]
     negative_cases:
       - 错误CSRF、新登录直接访问引擎、仅重新入组/启用或仅显式resume导致自动唤醒
-      - 投递失败仍提前提交游标、监听器重启丢pending、再次准入更新原cutoff，以及晚到通知误停新实例
+      - 投递失败阻塞目录游标、监听器重启丢失待办、再次准入更新原cutoff，以及晚到通知误停新实例
       - 把测试代理扩大到普通API，或用伪造通知/直接撤权/替换目录及重建任务来满足断言
     validity:
       method: fault-injection
@@ -672,8 +672,8 @@ cases:
     level: e2e
     requirements: [GPD-R-009, GPD-R-010, GPD-R-013, GPD-R-017, GPD-R-021, GPD-R-022, GPD-R-025, GPD-R-054]
     requirement_digest: sha256:c6b1772bd34856996452ab09e1e7d9fd559ed946f28f394f29c5dceecb5a41b6
-    implementation_digest: sha256:63d38acbce8a8a9318cc70caabdefa9f6b57a4ea21add56e3d9603d4bbd8815c
-    fixture: 全新ln KVM中的真实AD/Winbind/LLNG/官方UI/anasd/Core/systemd hostd，两条受控2MiB原生HTTP任务
+    implementation_digest: sha256:25f7484c99cfa8803d7145f6fdd0be2da3db4a440b948d12ae170f712f63a0ba
+    fixture: nans.lan 新建隔离 KVM 中的真实AD/Winbind/LLNG/官方UI/anasd/Core/systemd hostd，两条受控2MiB原生HTTP任务
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
       - 复用明确--recovery隔离marker、固定输入、原子阶段交付及前后宿主基线；禁止在物理宿主运行客户机脚本
@@ -721,7 +721,7 @@ cases:
     level: e2e
     requirements: [GPD-R-002, GPD-R-017, GPD-R-023, GPD-R-025, GPD-R-054]
     requirement_digest: sha256:9dd99076bd8c7cc8c56340309115007fcf9e04db1128a217959794d93c7e64dc
-    implementation_digest: sha256:a7106a5d5836e8490324eb140f0e9a86ee86a2bfc43556dae063715f760869bd
+    implementation_digest: sha256:8d7f410bc17c723d6ee4e165341f06c2d65524670a13fbbb50110bf656656757
     fixture: 新原生x86客户机、真实AD/Winbind及LLNG/官方UI/当前控制链；source容器内仅固定两份私有torrent与标准BT peer
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -774,8 +774,8 @@ cases:
     level: e2e
     requirements: [GPD-R-002, GPD-R-007, GPD-R-015, GPD-R-016, GPD-R-017, GPD-R-025, GPD-R-054]
     requirement_digest: sha256:cbf944c82428c4826b7f379a850cdb7c5fd53daab654170cfb952f4ea68c03c5
-    implementation_digest: sha256:66e7b9fb6a220952d63a11f040cb76cbea8ea3387bd545fb5c24b24c7cd16228
-    fixture: 新原生ln KVM、真实AD/Winbind/LLNG/当前官方UI与anasd/Core/systemd hostd；准确source容器通过BT请求并校验用户实际上传
+    implementation_digest: sha256:648c435815ebea0f8847a166d28765a9efdfddff4307d6972fbe6b7bdc86ecfe
+    fixture: nans.lan 新建隔离 KVM、真实AD/Winbind/LLNG/当前官方UI与anasd/Core/systemd hostd；准确source容器通过BT请求并校验用户实际上传
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
       - 只接受固定--bt-seeding及既有严格客户机标记、独立Docker作用域和输入摘要；禁止在宿主或已有容器执行
@@ -881,8 +881,8 @@ cases:
     level: e2e
     requirements: [GPD-R-006, GPD-R-010, GPD-R-011, GPD-R-015, GPD-R-016, GPD-R-017, GPD-R-025, GPD-R-054]
     requirement_digest: sha256:5c04b3845531cf9ee1446f40396e60c1a5f4f81709fb4a6853be9b2df2342b41
-    implementation_digest: sha256:10489e7dc16ba20049ee91785e2d256fc3520f64e704b8a934f8c56b3c7ed3c4
-    fixture: 本机严格输入/原生Unix客户端/OIDC与生命周期契约，以及新ln KVM内真实AD/Winbind、原生LLNG、未修改官方UI和本人ANAS控制页
+    implementation_digest: sha256:7578074b82f7e8a78ed1f767ec366ea0a9376b31d41aca42eea2c3d1524d090e
+    fixture: 本机严格输入/原生Unix客户端/OIDC与生命周期契约，以及 nans.lan 新建隔离 KVM 内真实AD/Winbind、原生LLNG、未修改官方UI和本人ANAS控制页
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
       - 全部安装操作只能在准确新客户机，既有hostd/生命周期/身份/资源证明保持；缺标记会skip，不等于安装通过
@@ -1179,7 +1179,7 @@ cases:
     level: e2e
     requirements: [GPD-R-025, GPD-R-048, GPD-R-054]
     requirement_digest: sha256:7085bf3b19b61b06cc21e394986a40c100954f0f902f7418c827055f68b8bc18
-    implementation_digest: sha256:e21e39cbaaa47e55a42d128332c9f431c211900a49323c4589a32b94d10eb3f7
+    implementation_digest: sha256:036479ea94bf37adbbbd25742984949ae4e85182a966e4b97d1926bf0cf11364
     fixture: 新隔离Linux客户机中正式Gopeed Module/Hook与真实Core/hostd、实际Samba身份及HTTP正文；IAM/代理依赖元数据仍为明确替身
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -1613,7 +1613,7 @@ cases:
     level: e2e
     requirements: [GPD-R-004, GPD-R-006, GPD-R-007, GPD-R-008, GPD-R-021, GPD-R-022, GPD-R-023, GPD-R-048, GPD-R-053, GPD-R-054]
     requirement_digest: sha256:9e474c2dd73b23a2126a36bb85036297b322d03c6d503472fe81677d624ffe3f
-    implementation_digest: sha256:22c3c3a9fc553e1e454c44c04749c62c27aa2f88c823899db327260fee2374e3
+    implementation_digest: sha256:4a142fc1515575b64fb04f236bab93c2cea15f7e2cd9efc209a641a948b116df
     fixture: 新隔离构建VM执行原Gopeed/Traefik/LLNG多阶段Dockerfile，另一离线VM使用准确新镜像执行真实Core发布和公共目标浏览器；目录证书bootstrap与Core适配保留
     capabilities: [go, linux, docker, filesystem, network, browser]
     preconditions:

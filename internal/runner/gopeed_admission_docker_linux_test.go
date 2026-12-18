@@ -564,9 +564,18 @@ func TestGopeedAdmissionController(t *testing.T) {
 	}
 	still := observed
 	if !httpMode {
+		// hostd requires the frozen deployment to be read-only, even before the first start.
+		manifestPath := filepath.Join(root, "deployment.yml")
+		if err := os.Chmod(manifestPath, 0600); err != nil {
+			t.Fatal(err)
+		}
 		_, err = control("start", observed.Generation)
-		if err == nil {
-			t.Fatal("unprepared IFB pool started engine")
+		if restoreErr := os.Chmod(manifestPath, 0400); restoreErr != nil {
+			t.Fatal(restoreErr)
+		}
+		var problem *application.Error
+		if !errors.As(err, &problem) || problem.Code != "managed_instance_limits_unavailable" {
+			t.Fatal("writable deployment was not rejected by hostd", err)
 		}
 		still, err = control("inspect", "")
 		if err != nil || still.State != "created" || still.Generation != observed.Generation {
@@ -575,12 +584,12 @@ func TestGopeedAdmissionController(t *testing.T) {
 	}
 	limitDigest, _ := limits.Digest()
 	parameters := hostaction.RuntimeLimitsParameters{Schema: hostaction.RuntimeLimitsActionSchema, WorkspaceID: "main", DeploymentID: dep, Module: "gopeed", Instance: instanceID, Generation: still.Generation, LimitsDigest: limitDigest}
-	queued, err := queue.InvokeRuntimeLimits(t.Context(), "fixture-owner", "main", hostaction.ActionRuntimePrepare, parameters, "fixture-pool")
+	queued, err := queue.InvokeRuntimeLimits(t.Context(), "fixture-owner", "main", hostaction.ActionRuntimePrepare, parameters, "fixture-prepare")
 	if err != nil {
 		t.Fatal("enqueue preparation", err)
 	}
 	waitAdmissionJob(t, store, queued.Job.ID, true)
-	t.Log("REAL_ADMIN_POOL_PREPARED")
+	t.Log("REAL_ADMIN_PREREQUISITES_VERIFIED")
 	if httpMode {
 		if os.WriteFile(filepath.Join(workspace, "http-prepared"), []byte("current-binding-and-pool\n"), 0600) != nil {
 			t.Fatal("ready marker")
@@ -653,16 +662,22 @@ func TestGopeedAdmissionController(t *testing.T) {
 		if attempt == 0 {
 			live := parameters
 			live.Generation = started.Generation
-			job, err := queue.InvokeRuntimeLimits(t.Context(), "fixture-owner", "main", hostaction.ActionRuntimePrepare, live, "cannot-replace-live-pool")
+			// An earlier generation cannot prepare the newly started engine.
+			job, err := queue.InvokeRuntimeLimits(t.Context(), "fixture-owner", "main", hostaction.ActionRuntimePrepare, parameters, "stale-generation")
 			if err != nil {
 				t.Fatal(err)
 			}
 			waitAdmissionJob(t, store, job.Job.ID, false)
+			job, err = queue.InvokeRuntimeLimits(t.Context(), "fixture-owner", "main", hostaction.ActionRuntimePrepare, live, "live-generation")
+			if err != nil {
+				t.Fatal(err)
+			}
+			waitAdmissionJob(t, store, job.Job.ID, true)
 			proof, err := queue.CheckRuntimeLimits(t.Context(), live)
 			if err != nil || !proof.Ready {
-				t.Fatal("refused live preparation changed working limits", proof, err)
+				t.Fatal("live preparation changed working limits", proof, err)
 			}
-			t.Log("REAL_RUNNING_POOL_REPLACEMENT_REFUSED")
+			t.Log("REAL_STALE_PREPARE_REFUSED_LIVE_READY")
 		}
 		taskID = admissionAPI(t, filepath.Join(ipc, "api.sock"), taskID)
 		stopped, err := control("stop", started.Generation)
@@ -685,13 +700,13 @@ func TestGopeedAdmissionController(t *testing.T) {
 			v.QuotaBytes = 1 << 20
 			limits.Instances[instanceID] = v
 		}
-		if writeYAMLAtomic(filepath.Join(root, "deployment.yml"), manifest, 0600) != nil {
+		if writeYAMLAtomic(filepath.Join(root, "deployment.yml"), manifest, 0400) != nil {
 			t.Fatal("test policy")
 		}
 		_, rejected := control("start", before.Generation)
 		limits.MinFreeBytes = previousWatermark
 		limits.Instances[instanceID] = previousLimit
-		if writeYAMLAtomic(filepath.Join(root, "deployment.yml"), manifest, 0600) != nil {
+		if writeYAMLAtomic(filepath.Join(root, "deployment.yml"), manifest, 0400) != nil {
 			t.Fatal("restore test policy")
 		}
 		var problem *application.Error

@@ -494,27 +494,29 @@ func exerciseADRecovery(t *testing.T, workspace string, api *engineRuntime.Clien
 		t.Fatal("cursor before outage missing")
 	}
 	adDocker(t, "exec", adFixtureDC, "python3", "/fixture-input/change.py", "remove-alice")
+	// A durable notification owns the retry. A failed receiver must not block the directory cursor.
 	var cutoff string
 	var event uint64
 	adRecoveryWait(t, "failed native callback was not retained durably", 45*time.Second, func() bool {
 		event = adRecoveryEvent(previous, groupDN, "member")
 		cutoff, _ = adRecoveryPending(fileAccessTestAnchor)
 		cursor, pending, ok := adRecoveryCursor()
-		return ok && event > previous && cutoff != "" && pending > 0 && cursor < event && delivery.rejected.Load() > beforeRejected
+		return ok && event > previous && cutoff != "" && pending > 0 && cursor >= event && delivery.rejected.Load() > beforeRejected
 	})
 	oldRejected := delivery.rejected.Load()
 	restartFixtureDirectoryWatcher(t)
 	adRecoveryWait(t, "watcher restart lost or changed pending cutoff", 20*time.Second, func() bool {
 		current, n := adRecoveryPending(fileAccessTestAnchor)
-		cursor, _, ok := adRecoveryCursor()
-		return ok && current == cutoff && n > 0 && cursor < event && delivery.rejected.Load() > oldRejected
+		cursor, pending, ok := adRecoveryCursor()
+		return ok && current == cutoff && n > 0 && pending > 0 && cursor >= event && delivery.rejected.Load() > oldRejected
 	})
 	adDocker(t, "exec", adFixtureDC, "python3", "/fixture-input/change.py", "add-alice")
 	var regrantEvent uint64
 	adRecoveryWait(t, "readmission overwrote a pending revocation", 30*time.Second, func() bool {
 		regrantEvent = adRecoveryEvent(event, groupDN, "member")
 		current, _ := adRecoveryPending(fileAccessTestAnchor)
-		return regrantEvent > event && current == cutoff && adRecoveryPolicy(fileAccessTestAnchor)
+		cursor, pending, ok := adRecoveryCursor()
+		return ok && regrantEvent > event && cursor >= regrantEvent && pending > 0 && current == cutoff && adRecoveryPolicy(fileAccessTestAnchor)
 	})
 	t.Logf("REAL_AD_RETRY_RESTART_RETAINED event_seq=%d rejected_attempts=%d", event, delivery.rejected.Load()-beforeRejected)
 	publishADRecovery(t, "ad-recovery-reauth", "reauth", nil)

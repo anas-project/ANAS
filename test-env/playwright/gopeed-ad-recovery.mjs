@@ -154,6 +154,12 @@ try {
   stage = 'new-authentication-during-retry'; reply = 'ad-recovery-reauthenticated'; phase = 'reauthenticated';
   await signal('ad-recovery-reauth', 'reauth');
   const renewed = await login('alice');
+  // Keep the original cookie away from the shell's automatic 401 sign-in.
+  // Check it before releasing the delayed notification and again afterwards.
+  stage = 'original-session-before-delivery';
+  const original = await users[0].goto(origin + '/_anas/session', {waitUntil: 'domcontentloaded'});
+  if (original?.status() !== 200 || original.url() !== origin + '/_anas/session') throw Error('original session unavailable');
+  await ownTask(users[0], 0);
   await renewed.goto(origin + '/_anas/session', {waitUntil: 'domcontentloaded'});
   const currentState = await renewed.evaluate(async () => (await (await fetch('/_anas/session')).json()));
   if (currentState.resume_required || currentState.stop_pending) throw Error('unexpected fresh-session latch');
@@ -162,9 +168,14 @@ try {
 
   stage = 'delayed-native-notification'; reply = 'ad-recovery-result'; phase = 'complete';
   await signal('ad-recovery-delivered', 'delivered');
+  stage = 'old-session-denial';
   const previousDenied = await users[0].evaluate(async () => (await fetch('/api/v1/tasks')).status);
   if (previousDenied !== 401) throw Error('old session survived its policy boundary');
-  await ownTask(renewed, 0); await ownTask(users[1], 1);
+  stage = 'renewed-session-task';
+  await ownTask(renewed, 0);
+  stage = 'other-session-task';
+  await ownTask(users[1], 1);
+  stage = 'renewed-session-state';
   const finalState = await renewed.evaluate(async () => (await (await fetch('/_anas/session')).json()));
   if (finalState.resume_required || finalState.stop_pending || failures.length) throw Error('late notification affected new authority');
   checks.old_session_denied = true; checks.new_session_and_other_user_preserved = true; checks.credential_boundary = true;

@@ -97,7 +97,7 @@ T028包含离线mirror的路径/HEAD/Range反例、构建依赖源契约，以�
 
 测试专用 `admission-init` 作为客户机PID1，为固定hostd socket提供真实Accept=yes连接fd，使客户端的PID1/root peer检查仍执行。它只在准确内核marker和新建fixture中启动并回收子进程，不是产品服务管理器或正式systemd unit/capability sandbox验收。当前产品不新增daemon。固定版本/commit注入所有测试二进制，并写入该VM的root-owned安装登记；不更改已有系统登记。
 
-人员合成，但DirectoryPreparer、窄范围三能力准备、当前v5投影、受管Compose start/stop、journal/lease、hostd凭据/动作、IFB/HTB/veth和Gopeed API都实际运行。用隔离内部桥上的HTTP源执行下载，既无物理外网流量，也不把此测试视为真实AD/IAM或饱和稳态带宽测量。缺池/低空间/不支持硬限拒绝启动；运行中不能重建池；真实ready后撤权或最终审计失败必须确认原实例退出，旁观服务保持原generation。
+人员合成，但DirectoryPreparer、窄范围三能力准备、当前v5投影、受管Compose start/stop、journal/lease、hostd凭据/动作、veth 网络隔离和 Gopeed API都实际运行。用隔离内部桥上的HTTP源执行下载，既无物理外网流量，也不把此测试视为真实AD/IAM或饱和稳态带宽测量。部署清单可写、低空间或不支持硬限时拒绝启动。运行中拒绝过期代次的准备请求，按当前代次检查工具后仍须就绪。真实ready后撤权或最终审计失败必须确认原实例退出，旁观服务保持原generation。
 
 驱动要求新输出目录，保存每个独立检查和scope，VM退出与测试通过分开判断。最终VM必须回收自身磁盘/initramfs。此入口不验证正式UI/OIDC、服务HTTP授权入口、全部预算/BT/硬配额/目录事件及恢复；相关结果属于Gopeed计划与用例，不放入通用文件共享需求。
 
@@ -105,7 +105,7 @@ T028包含离线mirror的路径/HEAD/Range反例、构建依赖源契约，以�
 
 `native-systemd-guest.sh` 只能由外层受控实验 owner 在全新 x86 KVM 客户机运行：要求准确内核 marker、cloud instance 身份、systemd PID1，且不存在此前的 Docker socket、fixture 和 hostd 安装。输入须逐项校验摘要。它安装离线 Docker 工具、启动独立 data-root，再由 `systemd-run` 执行 `TestGopeedInstalledSystemdHostdAdmission`，不会在物理宿主安装服务或修改既有 Docker。
 
-测试使用仓库原始 hostd 服务模板、按安装器规则登记 UID/GID 的 socket，以及生产 `RuntimeWriteProfile` 生成的精确只读绑定。固定的启动前探针不授予额外权限，在同一个服务隔离环境内实际验证 `NoNewPrivileges`、工作区写入 EROFS 和未登记 Home 不可见；任一失败会阻止激活。实际 Core、任务队列、hostd、内核限流、API 引擎和晚期失败停机的断言复用原安装用例。
+测试使用仓库原始 hostd 服务模板、按安装器规则登记 UID/GID 的 socket，以及生产 `RuntimeWriteProfile` 生成的精确只读绑定。固定的启动前探针不授予额外权限，在同一个服务隔离环境内实际验证 `NoNewPrivileges`、工作区写入 EROFS 和未登记 Home 不可见；任一失败会阻止激活。实际 Core、任务队列、hostd、内核网络隔离、API 引擎和晚期失败停机的断言复用原安装用例。
 
 该入口不是公共 `install.sh` 下载与安装验证，也不等于运行了完整 anasd HTTP 服务、真实 IAM、正式 Gopeed UI、共享撤权或完整恢复。人员仍为明确合成身份。准确通过与失败轮次、制品摘要和宿主保护结果记入 Gopeed 计划 §35，不能从脚本存在或客户机关机推断用例通过。外层 owner 必须验证基础镜像、预置单次 SSH host key、记录物理宿主前后只读基线，并定向清理本次 VM、磁盘、密钥和转发端口。
 
@@ -143,6 +143,8 @@ UI 来自固定 Gopeed 1.9.3 官方发布包的内嵌文件，保留源提交与
 
 新域来自核验过、未含sam.ldb/secrets/keytab的固定Samba镜像，人员仅为本次临时账号。目录CLI使用只读AD绑定和实际Winbind，LLNG使用真实AD密码/anchor，浏览器沿当前官方UI操作。测试成员只运行文件身份需要的Winbind；这条组合不代替之前独立原生SMB验收或完整镜像重建。
 
+运行前从本轮固定的 LLNG 2.23.4 官方镜像提取 `/usr/share/perl5/Lemonldap/NG/Portal/{Issuer/OpenIDConnect.pm,Auth/AD.pm}`，按 `modules/llng/llng/Dockerfile` 应用 0001 和 0002 补丁。将补丁后的文件按相对 `/usr/share/perl5` 的路径放入 `/inputs/llng/` 并加入校验清单。测试只读挂载这两个文件，确保目录撤权能按授权识别会话。
+
 生产AuditFollower/normalize_change/EventJournal由一个仅客户机的读取程序跟随真实DSDB日志；它不是完整身份锚点维护daemon验收。实际移组/停用通过DC LDAP产生审计，不能写合成journal行或直接调用Gopeed撤权来冒充事件链。LLNG使用当前AnasOIDC与DirectoryWatch/DirectoryRevoke模块、真实原生会话及策略接收者记录；状态在客户机内保留到结束。没有新的HTTP管理接口。 测试在首次登录前按正式 `lmConf.json` 的会话/授权分离边界，给SSO与OIDC配置不同的原生File存储目录；这代替正式模板的两张独立SQL表，不将已发授权转移到空库，也不把官方默认的混合存储当作完整Module配置。
 
 目录变更客户端使用明确的测试管理员DN和严格LDAPS绑定：临时CA除服务器证书外还生成并验证签名CRL，保持 `tls verify peer=as_strict_as_possible`。在浏览器执行前只读核验同一修改客户端能查询准确anchor，并要求连接同一监听器但使用证书未包含的IP主机名时失败；不关闭证书校验或用本地sam.ldb修改代替网络审计。普通异常只输出阶段、类型及数字LDAP结果，完整异常仅写客户机内0600的私有诊断。
@@ -157,7 +159,7 @@ UI 来自固定 Gopeed 1.9.3 官方发布包的内嵌文件，保留源提交与
 
 同一受控 `native-ad-llng-ui-guest.sh` 只接受额外的固定 `--recovery` 选项，运行GPD-T-012；不接受任意测试名称或命令。它先走完整AD/IAM/UI子集，再用原账户和原实例核验重新入组/启用、实际新登录和同源显式resume。恢复阶段通过固定schema和原子文件交换有限的阶段结果，不开HTTP管理接口，也不导出浏览器cookie/JWT。
 
-故障注入只让真实回调经过的测试TLS代理返回503，不修改或生成token，不拦截普通API。监听器只按准确PID、UID和argv定向重启；持久pending与原cutoff必须继续存在，再次准入不能清空未交付通知。投递恢复后，真实旧会话应失效，新授权与另一人的实例不能被旧通知停止。Go管理API独立检查恢复动作自身未启动实例，随后本人请求复用原task ID和文件。
+故障注入只让真实回调经过的测试TLS代理返回503，不修改或生成token，不拦截普通API。监听器只按准确PID、UID和argv定向重启；持久pending与原cutoff必须继续存在，再次准入不能清空未交付通知。接收方持续返回 503 时，目录游标须覆盖撤权和后续重新准入事件，不能等待应用确认。投递恢复后，真实旧会话应失效，新授权与另一人的实例不能被旧通知停止。Go管理API独立检查恢复动作自身未启动实例，随后本人请求复用原task ID和文件。
 
 该用例不声称验证官方Flutter恢复按钮、全部故障/保留期溢出、生产数据库会话库或完整Provider发布镜像。实际结果、失败和ln保护状态记录于Gopeed计划§41；不能以浏览器成功、静态检查或正常关机单独判定通过。
 

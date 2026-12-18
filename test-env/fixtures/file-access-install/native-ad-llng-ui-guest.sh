@@ -102,6 +102,7 @@ sha256sum -c --strict checksums.sha256
 for required in anchor-worker/anchor_worker.py anchor-worker/event_journal.py anchor-worker/mail_policy.py \
   ad/configure.py ad/directory.sh ad/audit.py ad/change.py ad/with-contenv \
   llng/DirectoryWatch.pm llng/DirectoryRevoke.pm llng/DirectoryJournal.pm llng/PolicyRecipients.pm \
+  llng/Lemonldap/NG/Portal/Issuer/OpenIDConnect.pm llng/Lemonldap/NG/Portal/Auth/AD.pm \
   llng/AnasOIDC.pm llng/AnasDirectory.pm llng/directory-watch.pl; do
   test -s "/inputs/$required" || { echo 'required isolated identity input is missing' >&2; exit 1; }
 done

@@ -127,6 +127,13 @@ func TestFailGivesPagesToNavigationAndPlainTextToAPI(t *testing.T) {
 	if w.Code != 503 || w.Header().Get("X-ANAS-Download-State") != "capacity_full" || !strings.Contains(w.Body.String(), "<h1>Download capacity is full</h1>") {
 		t.Fatalf("navigation failure page: %q", w.Body.String())
 	}
+	page.Header.Set("Accept-Language", "zh-CN")
+	w = httptest.NewRecorder()
+	fail(w, page, 503, "space_low", "plain")
+	if w.Code != 503 || w.Header().Get("X-ANAS-Download-State") != "space_low" ||
+		!strings.Contains(w.Body.String(), "<h1>下载空间不足</h1>") || !strings.Contains(w.Body.String(), "下载已暂停") {
+		t.Fatalf("low space navigation: %q", w.Body.String())
+	}
 	api := httptest.NewRequest("GET", "https://downloads.example/api/v1/tasks", nil)
 	api.Header.Set("Sec-Fetch-Mode", "cors")
 	w = httptest.NewRecorder()

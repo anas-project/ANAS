@@ -309,6 +309,8 @@ func adLLNGArguments(args []string) []string {
 		"type=bind,src=" + adFixtureRoot + "/events,dst=/var/lib/anas-directory-events,readonly",
 		"type=bind,src=/fixture/llng-native/dirwatch,dst=/var/lib/anas-dirwatch",
 		"type=bind,src=/inputs/llng,dst=/opt/anas,readonly",
+		"type=bind,src=/inputs/llng/Lemonldap/NG/Portal/Issuer/OpenIDConnect.pm,dst=/usr/share/perl5/Lemonldap/NG/Portal/Issuer/OpenIDConnect.pm,readonly",
+		"type=bind,src=/inputs/llng/Lemonldap/NG/Portal/Auth/AD.pm,dst=/usr/share/perl5/Lemonldap/NG/Portal/Auth/AD.pm,readonly",
 		"type=bind,src=/inputs/llng/AnasOIDC.pm,dst=/usr/share/perl5/Lemonldap/NG/Portal/Plugins/AnasOIDC.pm,readonly",
 		"type=bind,src=/inputs/llng/AnasDirectory.pm,dst=/usr/share/perl5/Lemonldap/NG/Portal/Plugins/AnasDirectory.pm,readonly",
 		"type=bind,src=/inputs/llng/PolicyRecipients.pm,dst=/usr/share/perl5/Anas/LLNG/PolicyRecipients.pm,readonly",
