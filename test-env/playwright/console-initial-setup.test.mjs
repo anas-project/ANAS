@@ -3,7 +3,6 @@ import {test, before, after} from 'node:test';
 import {chromium, expect} from '@playwright/test';
 
 const root = new URL('../../internal/webui/dist/main/', import.meta.url);
-const origin = 'https://console.example.test';
 const account = {uid:1000, gid:1000, name:'lin', docker_access:true};
 let browser;
 before(async () => {
@@ -11,7 +10,7 @@ before(async () => {
 });
 after(async () => browser?.close());
 
-async function fixture(locale, reason, repairEffective = true) {
+async function fixture(locale, reason, repairEffective = true, origin = 'https://console.example.test') {
   const page = await browser.newPage({locale,viewport:{width:390,height:844}});
   let installed = false;
   const writes = [], jobs = new Map();
@@ -156,8 +155,14 @@ test('failed installation keeps the job log open and allows a new plan',async()=
 });
 
 test('a successful install job still needs a passing environment check', async()=>{
-  const {page,writes}=await fixture('en',undefined,false);
+  const {page,writes}=await fixture('en',undefined,false,'http://console.example.test');
   try {
+    const warning = page.locator('[data-lan-risk-banner]');
+    for (const colorScheme of ['light','dark']) {
+      await page.emulateMedia({colorScheme});
+      await expect(warning.locator('.el-alert__description')).toHaveCSS('color',
+        await warning.evaluate(el => getComputedStyle(el).color));
+    }
     await page.locator('[data-setup-plan-fix]').click();
     await page.locator('[data-setup-apply-fix]').click();
     await expect(page.locator('[data-setup-plan-fix]')).toBeEnabled();

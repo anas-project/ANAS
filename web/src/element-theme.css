@@ -122,7 +122,7 @@
   --el-tag-text-color: var(--accent-soft-text);
 }
 
-.el-alert .el-alert__description,
+.el-alert.is-light .el-alert__description,
 .el-alert .el-alert__title {
   color: inherit;
 }
