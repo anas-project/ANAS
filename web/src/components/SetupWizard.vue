@@ -230,8 +230,9 @@ const applyFix = () =>
     const value = await run<{ checks: SetupCheck[] }>(await confirmAndApply("packages", packagesPlan.value.job, props.csrf), true)
     packagesPlan.value = null
     if (value === undefined) return
-    fixed.value = done
+    fixed.value = null
     await runCheck()
+    if (!failure.value && missing.value.length === 0 && errors.value.length === 0) fixed.value = done
   })
 
 const planCreate = () =>

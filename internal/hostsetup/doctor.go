@@ -309,6 +309,11 @@ func BuildInstallPlan(env Env, groups []string, dockerSource string, speedup boo
 			plan.Packages = append(plan.Packages, "docker-ce", "docker-ce-cli", "containerd.io", "docker-buildx-plugin")
 		} else {
 			plan.Packages = append(plan.Packages, "docker.io")
+			// Debian 13 split the CLI into a recommendation. Our installer
+			// uses --no-install-recommends, but both checks require the CLI.
+			if env.OS.ID == "debian" && (env.OS.VersionID == "13" || env.OS.Codename == "trixie") {
+				plan.Packages = append(plan.Packages, "docker-cli")
+			}
 		}
 	}
 	if want[NeedCompose] || want[NeedDocker] {

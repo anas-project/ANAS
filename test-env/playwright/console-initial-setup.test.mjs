@@ -11,7 +11,7 @@ before(async () => {
 });
 after(async () => browser?.close());
 
-async function fixture(locale, reason) {
+async function fixture(locale, reason, repairEffective = true) {
   const page = await browser.newPage({locale,viewport:{width:390,height:844}});
   let installed = false;
   const writes = [], jobs = new Map();
@@ -53,7 +53,7 @@ async function fixture(locale, reason) {
     }});
     if (path === 'setup/workspace/plan') return enqueue({plan:{...body,owner:account,create_directory:true,extra_write_paths:[],console_config:'/etc/anas/anasd.yml'}});
     if (path.endsWith('/confirm')) return json({token:'test-only'});
-    if (path === 'setup/packages/apply') { installed=true; return enqueue({checks:[]}); }
+    if (path === 'setup/packages/apply') { installed=repairEffective; return enqueue({checks:[]}); }
     if (path === 'setup/workspace/apply') return enqueue({registered:true});
     return route.abort();
   });
@@ -152,5 +152,17 @@ test('failed installation keeps the job log open and allows a new plan',async()=
     await expect(page.locator('[data-setup-plan-fix]')).toBeEnabled();
     await fits(page,320);
     expect(writes.filter(p=>p.endsWith('/apply'))).toHaveLength(1);
+  } finally { await page.close(); }
+});
+
+test('a successful install job still needs a passing environment check', async()=>{
+  const {page,writes}=await fixture('en',undefined,false);
+  try {
+    await page.locator('[data-setup-plan-fix]').click();
+    await page.locator('[data-setup-apply-fix]').click();
+    await expect(page.locator('[data-setup-plan-fix]')).toBeEnabled();
+    expect(writes.at(-1)).toBe('setup/check');
+    await expect(page.locator('[data-setup-fixed]')).toHaveCount(0);
+    await expect(page.locator('[data-setup-next]')).toBeDisabled();
   } finally { await page.close(); }
 });

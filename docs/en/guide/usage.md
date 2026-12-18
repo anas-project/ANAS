@@ -139,6 +139,8 @@ anas doctor --install                          # install missing software, join 
 anas doctor --install --docker-source docker-ce --chinese-speedup
 ```
 
+On Debian 13, the setup wizard and `anas doctor --install` explicitly install `docker-cli` alongside the distribution’s Docker Engine so that checks and Compose can run.
+
 Each result is ok, note, warning (needs attention) or error (required software missing).
 Automatic installation supports Debian and Ubuntu; elsewhere doctor only checks and says what to
 install. `--docker-source` is `distro` (default: `docker.io` and the Compose v2 package, updated

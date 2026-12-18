@@ -131,6 +131,21 @@ func TestDoctorOnlyInstallsOnDebianAndUbuntu(t *testing.T) {
 	}
 }
 
+func TestInstallPlanDebianDistroCLI(t *testing.T) {
+	for _, tc := range []struct{ codename, packages string }{
+		{"trixie", "docker.io docker-cli docker-compose"},
+		{"bookworm", "docker.io docker-compose"},
+	} {
+		plan, err := BuildInstallPlan(fakeHost{}.env("debian", tc.codename, "amd64"), []string{NeedDocker, NeedCompose}, DockerSourceDistro, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Join(plan.Packages, " "); got != tc.packages || !strings.Contains(commandsText(plan), tc.packages) {
+			t.Errorf("%s: packages %q, commands %s", tc.codename, got, commandsText(plan))
+		}
+	}
+}
+
 func TestInstallPlanDistroUsesSystemSourcesWithoutSpeedup(t *testing.T) {
 	plan, err := BuildInstallPlan(fakeHost{}.env("ubuntu", "resolute", "amd64"), []string{NeedDocker, NeedCompose, NeedBtrfs}, DockerSourceDistro, false)
 	if err != nil {

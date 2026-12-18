@@ -115,6 +115,8 @@ anas doctor --install                          # 安装缺少的软件并加入 
 anas doctor --install --docker-source docker-ce --chinese-speedup
 ```
 
+在 Debian 13 上，初始化向导和 `anas doctor --install` 使用发行版源安装 Docker 时会同时安装 `docker-cli`，供环境复查和 Compose 使用。
+
 每项结果标为 ok、note（提示）、warning（需要注意）或 error（缺少必需软件）。自动安装只支持
 Debian 和 Ubuntu，其他发行版只检查并说明要装什么。`--docker-source` 取 `distro`（默认，
 `docker.io` 与 Compose v2 包，随系统更新）或 `docker-ce`（Docker 官方源，ANAS 内置并校验
