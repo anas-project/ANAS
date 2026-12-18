@@ -173,3 +173,30 @@ test('long addresses, aliases and controls fit mobile and desktop in every langu
   }
  }finally{await context.close();}
 });
+test('an empty mailbox list is distinct from a directory failure',async()=>{
+ const {context,page}=await fixture('en',(_,json)=>json({...view(),mailboxes:[]}));
+ try{
+  await expect(page.locator('#mailboxes .empty')).toHaveText('No mailboxes are available for this account yet.');
+  await expect(page.locator('#retry')).toBeHidden();
+  await expect(page.locator('#mailboxes button')).toHaveCount(0);
+ }finally{await context.close();}
+});
+
+test('opening a mailbox blocks repeated starts and recovers from a lost response',async()=>{
+ const {context,page}=await fixture();
+ const requests=[];
+ try{
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({colorScheme:'dark'});
+  await context.route(origin+'/api/webmail/start',route=>{requests.push(route);});
+  const open=page.locator('.mailbox button').first();
+  await open.click();
+  await expect.poll(()=>requests.length).toBe(1);
+  await expect(page.locator('#status')).toHaveText('Opening mailbox…');
+  await expect(open).toBeDisabled();
+  await requests[0].abort('connectionreset');
+  await expect(page.locator('#status')).toHaveText('Unable to open the mailbox. Try again.');
+  await expect(open).toBeEnabled();
+  expect(requests).toHaveLength(1);
+ }finally{await context.close();}
+});

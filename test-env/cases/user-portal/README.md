@@ -284,7 +284,7 @@ go test ./modules/user_portal/portal -tags portal_native -run TestNativeDirector
 - 级别：`unit`
 - 覆盖需求：`PORTAL-R-045`、`PORTAL-R-046`、`PORTAL-R-048`、`PORTAL-R-049`、`PORTAL-R-050`、`PORTAL-R-051`、`PORTAL-R-052`、`PORTAL-R-053`、`PORTAL-R-055`、`PORTAL-R-056`、`PORTAL-R-057`、`PORTAL-R-058`、`PORTAL-R-059`、`PORTAL-R-062`、`PORTAL-R-063`、`PORTAL-R-064`、`PORTAL-R-065`、`PORTAL-R-066`、`PORTAL-R-067`、`PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075`、`PORTAL-R-077`、`PORTAL-R-081`
 - 需求复核摘要：`sha256:57066333bf972c91ff1797b9be69b6ab32546f405299661c7a67f6edd9d377f9`
-- 实现复核摘要：`sha256:879faa29f5117fdd865ebdd39ef4b5dbcc913acee03ecde1d2fdcd1edfc2945f`
+- 实现复核摘要：`sha256:44458e38c657de7c5f57090dce8c39c49b1f6d0d92b68e8cb276c7a562b8002c`
 - Fixture：内存目录与 HTTPS 服务、无 Samba 写入的配置守卫和生产静态资源配模拟 API；不使用真实账号
 - 目标能力：`go`、`https-test-server`、`python3`、`playwright-chromium`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
@@ -389,7 +389,7 @@ node test-env/playwright/user-portal-account-management.mjs
 - 级别：`e2e`
 - 覆盖需求：`PORTAL-R-055`、`PORTAL-R-057`、`PORTAL-R-068`
 - 需求复核摘要：`sha256:343b85b4a48ed846aa64633ed4c545a54ac6fedae2b5b8d1cd50742d5d518b03`
-- 实现复核摘要：`sha256:315300c5b48135d4084f0dcce4b7d89323b97ccdd8ddb21eeb77092a8b9b9a46`
+- 实现复核摘要：`sha256:92e0205f9c097f5506311dc183f51b963ae6d7162a83585a3a1d868d5c0f04d0`
 - Fixture：完全断网的 owner.test 假域，无生产信任或现有目录凭据；使用本轮生产 Go 适配器
 - 目标能力：`go`、`docker`、`openssl`、`python3`、`ldaps`
 - Oracle 来源：`return-value`、`api`、`runtime`、`report`
@@ -447,7 +447,7 @@ go test ./modules/user_portal/portal -run 'TestDomainOwnershipSteps|TestOwnerDes
 - 级别：`contract`
 - 覆盖需求：`PORTAL-R-069`、`PORTAL-R-073`、`PORTAL-R-071`、`PORTAL-R-072`、`PORTAL-R-075`
 - 需求复核摘要：`sha256:bb64be25264c4ab7aaf1a7157482eb6c68898247fe5d89e8104a36985a083bbc`
-- 实现复核摘要：`sha256:62fc3bdc29e76a752b49a39cf921536e95da90c70f6e1a7d126c76edbabe4c8a`
+- 实现复核摘要：`sha256:ea2ec247deaf6cc3680881f564e58740358d0bbe0d2fbcc6c6776ff7600ccbd3`
 - Fixture：生产前端加隔离模拟 API 和 Go 目录替身
 - 目标能力：`go`、`playwright`
 - Oracle 来源：`ui`、`api`、`error-contract`

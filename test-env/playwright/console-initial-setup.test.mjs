@@ -136,7 +136,7 @@ test('translated check results and terminal fallback fit narrow screens',async()
 });
 
 test('failed installation keeps the job log open and allows a new plan',async()=>{
-  const {page,writes}=await fixture('en');
+  const {page,writes}=await fixture('en',undefined,false);
   try {
     await page.locator('[data-setup-plan-fix]').click();
     await expect(page.locator('[data-setup-apply-fix]')).toBeEnabled();
@@ -150,6 +150,14 @@ test('failed installation keeps the job log open and allows a new plan',async()=
     await expect(page.locator('[data-setup-log]')).toBeVisible();
     await expect(page.locator('[data-setup-plan-fix]')).toBeEnabled();
     await fits(page,320);
+    await page.unroute('**/api/v1/jobs/*');
+    await page.reload();
+    await expect(page.locator('[data-setup-plan-fix]')).toBeEnabled();
+    expect(writes.at(-1)).toBe('setup/check');
+    await expect(page.locator('[data-setup-next]')).toBeDisabled();
+    await page.locator('[data-setup-plan-fix]').click();
+    await expect(page.locator('[data-setup-apply-fix]')).toBeEnabled();
+    expect(writes.filter(p=>p==='setup/packages/plan')).toHaveLength(2);
     expect(writes.filter(p=>p.endsWith('/apply'))).toHaveLength(1);
   } finally { await page.close(); }
 });

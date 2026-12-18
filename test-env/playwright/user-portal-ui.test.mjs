@@ -10,6 +10,12 @@ before(async()=>{browser=await chromium.launch({headless:true,...(process.env.PL
 after(async()=>{await browser?.close();});
 const origin='https://portal.example.test';
 const directory=new URL('../../modules/user_portal/portal/ui/',import.meta.url);
+// A redirected request bypasses Playwright routing and would hit the network.
+// Start a new navigation so the isolated callback fixture handles both outcomes.
+function iamCallback(route,failed=false) {
+  const path='/oidc/logout-callback'+(failed?'?error=access_denied':'');
+  return route.fulfill({contentType:'text/html',body:'<script>location.replace('+JSON.stringify(path)+')</script>'});
+}
 async function fixture(admin=false,delayRefresh=false,creation=false) {
   const context=await browser.newContext(),page=await context.newPage();
   let saved=false,releaseRefresh,refreshStarted;
@@ -31,7 +37,7 @@ async function fixture(admin=false,delayRefresh=false,creation=false) {
       saved=true;return json({directory:'saved',audit:'saved',request_id:'saved-write-id'});
     }
     if(path==='/api/logout'||path==='/api/logout/complete'){signedOut=true;return json({local:'logged_out',iam_endpoint:origin+'/mock-iam-logout',iam_redirect:origin+'/mock-iam-logout'});}
-    if(path==='/mock-iam-logout')return route.fulfill({status:302,headers:{location:origin+'/oidc/logout-callback'}});
+    if(path==='/mock-iam-logout')return iamCallback(route);
     if(path==='/api/users'){if(request.method()==='POST'){creationWrites++;return json({directory:'saved',audit:'saved',request_id:'created-write-id',target:'created-anchor',temporary_password:'OneTime-Fixture-Only9!'});}return json({users:[person],count:1});}
     if(path==='/api/groups')return json({groups:[]});
     if(path==='/api/me'||path==='/api/users/actor'){
@@ -210,7 +216,7 @@ for(const language of ['en','zh-CN'])for(const failed of [false,true])test(`${la
  const {context,page}=await fixture();
  try{
   await page.locator('#language').selectOption(language);
-  if(failed)await page.route('**/mock-iam-logout',route=>route.fulfill({status:302,headers:{location:origin+'/oidc/logout-callback?error=access_denied'}}));
+  if(failed)await page.route('**/mock-iam-logout',route=>iamCallback(route,true));
   await page.getByRole('button',{name:language==='en'?'Sign out':'退出登录',exact:true}).click();
   await expect(page.locator('body[data-page=login]')).toHaveCount(1);assert.equal(new URL(page.url()).pathname,'/');
   if(failed)await expect(page.getByRole('button',{name:language==='en'?'Retry sign-out':'重试退出'})).toBeVisible();
@@ -346,7 +352,7 @@ for(const mode of ['manual','automatic'])test(`anonymous native callback: ${mode
    if(route.request().headers()['x-csrf-token']!=='anonymous-native-csrf')throw Error('Native callback omitted CSRF');
    completions++;return json({local:'logged_out',iam_endpoint:origin+'/mock-iam-logout',iam_redirect:origin+'/mock-iam-logout',targets:[],flow:'native-flow'});
   }
-  if(path==='/mock-iam-logout')return route.fulfill({status:302,headers:{location:origin+'/oidc/logout-callback'}});
+  if(path==='/mock-iam-logout')return iamCallback(route);
   if(path==='/oidc/logout-callback')return route.fulfill({contentType:'text/html',body:(await readFile(new URL('index.html',directory),'utf8')).replace('<head>','<head><meta name="anas-oidc-logout" content="'+(new URL(route.request().url()).searchParams.get('error')?'failed':'confirmed')+'">')});
   return route.abort();
  });
@@ -378,7 +384,7 @@ for(const outcome of ['revoked','repeated-csrf','server-csrf','unavailable'])tes
    if(outcome==='repeated-csrf'||tokens.length===1)return json({error:'csrf_rejected'},403);
    accepted++;return json({local:'logged_out',iam_endpoint:origin+'/mock-iam-logout',iam_redirect:origin+'/mock-iam-logout',targets:[]});
   }
-  if(path==='/mock-iam-logout'){iamWrites++;return route.fulfill({status:302,headers:{location:origin+'/oidc/logout-callback'}});}
+  if(path==='/mock-iam-logout'){iamWrites++;return iamCallback(route);}
   if(path==='/oidc/logout-callback')return route.fulfill({contentType:'text/html',body:(await readFile(new URL('index.html',directory),'utf8')).replace('<head>','<head><meta name="anas-oidc-logout" content="'+(new URL(route.request().url()).searchParams.get('error')?'failed':'confirmed')+'">')});
   return route.abort();
  });

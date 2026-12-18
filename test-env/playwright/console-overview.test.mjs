@@ -222,3 +222,59 @@ test('expired plan, guarded replan and stream disconnect never replay an apply',
   expect(writes.map(w=>[w.plan_job_id,w.allow_risky])).toEqual([['plan-1',false],['plan-2',false],['plan-3',true]]);
   expect(writes.every(w=>w.confirmation_token==='token-'+w.plan_job_id && w.step_up_proof==='test-proof')).toBe(true);
 });
+
+// CONSOLE-R-113, CONSOLEUX-R-001,042. Keep the main script unavailable throughout.
+test('emergency UI checks health independently when the main script returns 503', async t => {
+  const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+  t.after(() => browser.close());
+  const page = await browser.newPage({locale:'zh-TW', viewport:{width:390,height:844}});
+  const unexpected = [];
+  let mainRequests = 0, healthRequests = 0;
+  await page.route('**/*', route => {
+    const request = route.request();
+    const {origin:host,pathname} = new URL(request.url());
+    if (host === origin && request.method() === 'GET') {
+      if (pathname === '/assets/main.js') {
+        mainRequests++;
+        return route.fulfill({status:503,contentType:'text/javascript',body:''});
+      }
+      if (pathname === '/healthz') {
+        healthRequests++;
+        return healthRequests === 1
+          ? route.fulfill({status:503,json:{status:'unavailable'}})
+          : route.fulfill({json:{status:'ok'}});
+      }
+      const assets = {
+        '/':'main/index.html', '/assets/main.css':'main/assets/main.css',
+        '/emergency':'emergency/index.html', '/assets/emergency.js':'emergency/assets/emergency.js',
+        '/assets/emergency.css':'emergency/assets/emergency.css',
+      };
+      if (Object.hasOwn(assets, pathname))
+        return route.fulfill({path:fileURLToPath(new URL(assets[pathname],build))});
+    }
+    unexpected.push(request.method()+' '+request.url());
+    return route.abort();
+  });
+  await page.goto(origin);
+  expect(mainRequests).toBe(1);
+  await page.goto(origin+'/emergency');
+  await expect(page.locator('[data-emergency-ui]')).toBeVisible();
+  await expect(page.locator('#language-select')).toHaveValue('zh-TW');
+  for (const locale of ['zh-CN','zh-TW','en','ja','ko','fr','de','es']) {
+    await page.selectOption('#language-select',locale);
+    await expect(page.locator('html')).toHaveAttribute('lang',locale);
+    for (const width of [320,390,767,768,1440]) {
+      await page.setViewportSize({width,height:844});
+      expect(await page.evaluate(() => document.documentElement.scrollWidth),locale+' '+width).toBeLessThanOrEqual(width);
+    }
+  }
+  await page.selectOption('#theme-select','dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  await page.locator('#health-check').click();
+  await expect(page.locator('#health-result')).toContainText('503');
+  await page.locator('#health-check').click();
+  await expect(page.locator('#health-result')).toHaveAttribute('data-state','ok');
+  expect(healthRequests).toBe(2);
+  expect(mainRequests).toBe(1);
+  expect(unexpected).toEqual([]);
+});
