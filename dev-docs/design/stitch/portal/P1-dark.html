@@ -1,0 +1,459 @@
+<!DOCTYPE html><html lang="zh-CN" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>P1 手机深色</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#0F5C58',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-hover': '#0A4643',
+        'light-primary-container': '#E0EFED',
+        'light-on-primary-container': '#093B38',
+        'light-secondary': '#243B55',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E3EAF2',
+        'light-on-secondary-container': '#182B40',
+        'light-surface': '#F6F4EF',
+        'light-surface-dim': '#EAE6DD',
+        'light-surface-bright': '#FAF9F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1EEE8',
+        'light-surface-container': '#EBE7DF',
+        'light-surface-container-high': '#E4DFD5',
+        'light-on-surface': '#182B40',
+        'light-on-surface-variant': '#4A5B70',
+        'light-outline': '#7D8896',
+        'light-outline-variant': '#DEDAD0',
+        'light-success': '#166534',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#14532D',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#78350F',
+        'light-error': '#B91C1C',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'dark-primary': '#2DD4BF',
+        'dark-on-primary': '#052925',
+        'dark-primary-hover': '#5EEAD4',
+        'dark-primary-container': '#113B3B',
+        'dark-on-primary-container': '#86EAE0',
+        'dark-secondary': '#93C5FD',
+        'dark-on-secondary': '#0B2239',
+        'dark-secondary-container': '#1E324B',
+        'dark-on-secondary-container': '#DCE8F8',
+        'dark-surface': '#0E1724',
+        'dark-surface-dim': '#0A111B',
+        'dark-surface-bright': '#162233',
+        'dark-surface-container-lowest': '#131E2E',
+        'dark-surface-container-low': '#192639',
+        'dark-surface-container': '#1F2E44',
+        'dark-surface-container-high': '#263750',
+        'dark-on-surface': '#EEF2F7',
+        'dark-on-surface-variant': '#9FB0C4',
+        'dark-outline': '#6F8299',
+        'dark-outline-variant': '#2A3B52',
+        'dark-success': '#4ADE80',
+        'dark-on-success': '#052E16',
+        'dark-success-container': '#113825',
+        'dark-on-success-container': '#BBF7D0',
+        'dark-warning': '#FBBF24',
+        'dark-on-warning': '#3B1D00',
+        'dark-warning-container': '#3D2810',
+        'dark-on-warning-container': '#FDE68A',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#3F1519',
+        'dark-on-error-container': '#FECACA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Noto Sans SC"', 'sans-serif'],
+        'headline': ['"Noto Sans SC"', 'sans-serif'],
+        'title': ['"Noto Sans SC"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Noto Sans SC"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- 手机顶栏 -->
+    <header class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-b border-light-outline-variant dark:border-dark-outline-variant sticky top-0 z-20">
+      <div class="px-md h-14 flex items-center justify-between gap-sm">
+        <a href="#" class="flex items-center gap-sm min-h-[44px] focus-visible:outline-none">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="26" height="26" rx="6" fill="#0F5C58"></rect>
+            <path d="M14 6.5L7.5 21.5H10.4L11.8 18H16.2L17.6 21.5H20.5L14 6.5ZM12.7 15.6L14 12.1L15.3 15.6H12.7Z" fill="#FFFFFF"></path>
+          </svg>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">ANAS</span>
+        </a>
+
+        <div class="flex items-center gap-xs">
+          <button type="button" onclick="toggleTheme()" aria-label="切换浅色或深色主题" class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low cursor-pointer">
+            <span id="theme-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">dark_mode</span>
+          </button>
+          <button type="button" aria-label="林晓账号" class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low cursor-pointer">
+            <span class="w-8 h-8 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary inline-flex items-center justify-center font-label text-label-sm">林</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="flex-1 px-md py-md pb-24 flex flex-col gap-lg">
+
+      <!-- 问候与状态 -->
+      <section class="flex flex-col gap-xs">
+        <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">2026年12月18日 星期五 · home-lab</p>
+        <div class="flex items-baseline justify-between gap-sm">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">早上好，林晓</h1>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-success dark:text-dark-success">8 项服务正常</span>
+        </div>
+      </section>
+
+      <!-- 常用应用图标 -->
+      <section class="flex flex-col gap-sm">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">常用应用</h2>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">点击直达</span>
+        </div>
+        <div class="grid grid-cols-3 gap-sm">
+          <a href="../m1-mobile-dark/M1MobileDark.html" class="min-h-[84px] bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-sm flex flex-col items-center justify-center gap-xs">
+            <svg width="40" height="40" viewBox="0 0 52 52" fill="none" aria-hidden="true">
+              <rect x="2" y="2" width="48" height="48" rx="12" fill="#E3EAF2"></rect>
+              <rect x="10" y="15" width="32" height="22" rx="4" fill="#243B55"></rect>
+              <path d="M12 17L26 27.5L40 17" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+              <circle cx="38" cy="15" r="4.5" fill="#0F5C58" stroke="#FFFFFF" stroke-width="1.5"></circle>
+            </svg>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">邮件</span>
+          </a>
+          <a href="#all-apps" class="min-h-[84px] bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-sm flex flex-col items-center justify-center gap-xs">
+            <svg width="40" height="40" viewBox="0 0 52 52" fill="none" aria-hidden="true">
+              <rect x="2" y="2" width="48" height="48" rx="12" fill="#FEF3C7"></rect>
+              <path d="M10 16C10 14.3431 11.3431 13 13 13H21.5L24.5 16.5H39C40.6569 16.5 42 17.8431 42 19.5V35C42 36.6569 40.6569 38 39 38H13C11.3431 38 10 36.6569 10 35V16Z" fill="#D97706"></path>
+              <rect x="14" y="21" width="24" height="13" rx="2" fill="#FFFBEB"></rect>
+            </svg>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">文件</span>
+          </a>
+          <a href="#all-apps" class="min-h-[84px] bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-sm flex flex-col items-center justify-center gap-xs">
+            <svg width="40" height="40" viewBox="0 0 52 52" fill="none" aria-hidden="true">
+              <rect x="2" y="2" width="48" height="48" rx="12" fill="#FFE4E1"></rect>
+              <rect x="11" y="13" width="30" height="26" rx="4" fill="#E11D48"></rect>
+              <circle cx="19.5" cy="21" r="3" fill="#FEF08A"></circle>
+              <path d="M13 35L22 25L28 31L33 26.5L39 35H13Z" fill="#FFF1F2"></path>
+            </svg>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">照片</span>
+          </a>
+          <a href="#all-apps" class="min-h-[84px] bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-sm flex flex-col items-center justify-center gap-xs">
+            <svg width="40" height="40" viewBox="0 0 52 52" fill="none" aria-hidden="true">
+              <rect x="2" y="2" width="48" height="48" rx="12" fill="#E0EFED"></rect>
+              <rect x="13" y="11" width="26" height="30" rx="4" fill="#0F5C58"></rect>
+              <path d="M21 19H31M21 24H31M26 19V32" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"></path>
+            </svg>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">个人记账</span>
+          </a>
+          <a href="#all-apps" class="min-h-[84px] bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-sm flex flex-col items-center justify-center gap-xs">
+            <svg width="40" height="40" viewBox="0 0 52 52" fill="none" aria-hidden="true">
+              <rect x="2" y="2" width="48" height="48" rx="12" fill="#EDE9FE"></rect>
+              <circle cx="19" cy="17" r="4" fill="#5B21B6"></circle>
+              <circle cx="19" cy="35" r="4" fill="#5B21B6"></circle>
+              <circle cx="34" cy="23" r="4" fill="#7C3AED"></circle>
+              <path d="M19 21V31M19 26C26 26 34 27 34 27" stroke="#5B21B6" stroke-width="2.4" stroke-linecap="round"></path>
+            </svg>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">代码托管</span>
+          </a>
+          <a href="#all-apps" class="min-h-[84px] bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-sm flex flex-col items-center justify-center gap-xs">
+            <svg width="40" height="40" viewBox="0 0 52 52" fill="none" aria-hidden="true">
+              <rect x="2" y="2" width="48" height="48" rx="12" fill="#DBEAFE"></rect>
+              <rect x="12" y="12" width="28" height="28" rx="6" fill="#1D4ED8"></rect>
+              <path d="M19 26.5L23.5 31L33 21.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">任务管理</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- 分类搜索 -->
+      <section id="all-apps" class="flex flex-col gap-sm">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">全部应用</h2>
+        <label class="relative flex items-center w-full">
+          <span class="sr-only font-label text-label-sm" data-design-text-token="label-sm">搜索应用名称或简介</span>
+          <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+          <input id="app-search" type="search" oninput="filterApps()" placeholder="搜索应用名称或简介..." class="w-full min-h-[44px] pl-10 pr-md py-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant font-body text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+        </label>
+
+        <div class="flex flex-wrap gap-xs" role="tablist" aria-label="应用分类筛选">
+          <button type="button" onclick="filterCategory(&#39;all&#39;, this)" class="cat-tab min-h-[44px] px-md py-xs rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm cursor-pointer">全部</button>
+          <button type="button" onclick="filterCategory(&#39;沟通协作&#39;, this)" class="cat-tab min-h-[44px] px-md py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm cursor-pointer">沟通协作</button>
+          <button type="button" onclick="filterCategory(&#39;存储与媒体&#39;, this)" class="cat-tab min-h-[44px] px-md py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm cursor-pointer">存储与媒体</button>
+          <button type="button" onclick="filterCategory(&#39;效率与财务&#39;, this)" class="cat-tab min-h-[44px] px-md py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm cursor-pointer">效率与财务</button>
+          <button type="button" onclick="filterCategory(&#39;开发与运维&#39;, this)" class="cat-tab min-h-[44px] px-md py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm cursor-pointer">开发与运维</button>
+        </div>
+
+        <!-- 双列应用 -->
+        <div class="grid grid-cols-2 gap-sm items-stretch pt-xs">
+          <article class="app-card bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-sm flex flex-col justify-between gap-sm" data-category="沟通协作" data-name="邮件" data-desc="多域名邮箱与别名">
+            <div class="flex items-start justify-between gap-xs">
+              <div class="flex items-center gap-xs min-w-0">
+                <svg width="32" height="32" viewBox="0 0 40 40" fill="none" class="shrink-0" aria-hidden="true">
+                  <rect width="40" height="40" rx="8" fill="#E3EAF2"></rect>
+                  <rect x="8" y="12" width="24" height="16" rx="3" fill="#243B55"></rect>
+                  <path d="M9.5 13.5L20 21.5L30.5 13.5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"></path>
+                </svg>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">邮件</h3>
+              </div>
+              <button type="button" onclick="toggleFav(this)" aria-label="收藏邮件" class="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-light-warning dark:text-dark-warning cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              </button>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">多域名邮箱与别名收发</p>
+            <a href="../m1-mobile-dark/M1MobileDark.html" class="min-h-[44px] inline-flex items-center justify-center rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm">打开</a>
+          </article>
+
+          <article class="app-card bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-sm flex flex-col justify-between gap-sm" data-category="存储与媒体" data-name="文件" data-desc="私有云盘同步">
+            <div class="flex items-start justify-between gap-xs">
+              <div class="flex items-center gap-xs min-w-0">
+                <svg width="32" height="32" viewBox="0 0 40 40" fill="none" class="shrink-0" aria-hidden="true">
+                  <rect width="40" height="40" rx="8" fill="#FEF3C7"></rect>
+                  <path d="M8 13C8 11.8954 8.89543 11 10 11H16.5L19 14H30C31.1046 14 32 14.8954 32 16V27C32 28.1046 31.1046 29 30 29H10C8.89543 29 8 28.1046 8 27V13Z" fill="#D97706"></path>
+                </svg>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">文件</h3>
+              </div>
+              <button type="button" onclick="toggleFav(this)" aria-label="收藏文件" class="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-light-warning dark:text-dark-warning cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              </button>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">1.24 TB · WebDAV 挂载</p>
+            <a href="#" class="min-h-[44px] inline-flex items-center justify-center rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-sm">打开</a>
+          </article>
+
+          <article class="app-card bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-sm flex flex-col justify-between gap-sm" data-category="存储与媒体" data-name="照片" data-desc="原图备份与相册">
+            <div class="flex items-start justify-between gap-xs">
+              <div class="flex items-center gap-xs min-w-0">
+                <svg width="32" height="32" viewBox="0 0 40 40" fill="none" class="shrink-0" aria-hidden="true">
+                  <rect width="40" height="40" rx="8" fill="#FFE4E1"></rect>
+                  <rect x="8" y="10" width="24" height="20" rx="3" fill="#E11D48"></rect>
+                </svg>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">照片</h3>
+              </div>
+              <button type="button" onclick="toggleFav(this)" aria-label="收藏照片" class="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-light-warning dark:text-dark-warning cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              </button>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">18,420 张原图归档</p>
+            <a href="#" class="min-h-[44px] inline-flex items-center justify-center rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-sm">打开</a>
+          </article>
+
+          <article class="app-card bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-sm flex flex-col justify-between gap-sm" data-category="存储与媒体" data-name="下载" data-desc="离线任务队列">
+            <div class="flex items-start justify-between gap-xs">
+              <div class="flex items-center gap-xs min-w-0">
+                <svg width="32" height="32" viewBox="0 0 40 40" fill="none" class="shrink-0" aria-hidden="true">
+                  <rect width="40" height="40" rx="8" fill="#DCFCE7"></rect>
+                  <circle cx="20" cy="20" r="11" fill="#15803D"></circle>
+                </svg>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">下载</h3>
+              </div>
+              <button type="button" onclick="toggleFav(this)" aria-label="收藏下载" class="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]">star</span>
+              </button>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">2 个任务进行中</p>
+            <a href="#" class="min-h-[44px] inline-flex items-center justify-center rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-sm">打开</a>
+          </article>
+
+          <article class="app-card bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-sm flex flex-col justify-between gap-sm" data-category="效率与财务" data-name="个人记账" data-desc="加密账本与原件">
+            <div class="flex items-start justify-between gap-xs">
+              <div class="flex items-center gap-xs min-w-0">
+                <svg width="32" height="32" viewBox="0 0 40 40" fill="none" class="shrink-0" aria-hidden="true">
+                  <rect width="40" height="40" rx="8" fill="#E0EFED"></rect>
+                  <rect x="10" y="8" width="20" height="24" rx="3" fill="#0F5C58"></rect>
+                </svg>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">个人记账</h3>
+              </div>
+              <button type="button" onclick="toggleFav(this)" aria-label="收藏个人记账" class="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-light-warning dark:text-dark-warning cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              </button>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">本地加密账本与原件</p>
+            <a href="#" class="min-h-[44px] inline-flex items-center justify-center rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-sm">打开</a>
+          </article>
+
+          <article class="app-card bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-sm flex flex-col justify-between gap-sm" data-category="开发与运维" data-name="代码托管" data-desc="私有 Git 仓库">
+            <div class="flex items-start justify-between gap-xs">
+              <div class="flex items-center gap-xs min-w-0">
+                <svg width="32" height="32" viewBox="0 0 40 40" fill="none" class="shrink-0" aria-hidden="true">
+                  <rect width="40" height="40" rx="8" fill="#EDE9FE"></rect>
+                  <circle cx="15" cy="13" r="3" fill="#5B21B6"></circle>
+                  <circle cx="15" cy="27" r="3" fill="#5B21B6"></circle>
+                </svg>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">代码托管</h3>
+              </div>
+              <button type="button" onclick="toggleFav(this)" aria-label="收藏代码托管" class="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-light-warning dark:text-dark-warning cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              </button>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">14 个私有 Git 仓库</p>
+            <a href="#" class="min-h-[44px] inline-flex items-center justify-center rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-sm">打开</a>
+          </article>
+
+          <article class="app-card bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-sm flex flex-col justify-between gap-sm" data-category="效率与财务" data-name="任务管理" data-desc="待办与日程同步">
+            <div class="flex items-start justify-between gap-xs">
+              <div class="flex items-center gap-xs min-w-0">
+                <svg width="32" height="32" viewBox="0 0 40 40" fill="none" class="shrink-0" aria-hidden="true">
+                  <rect width="40" height="40" rx="8" fill="#DBEAFE"></rect>
+                  <rect x="9" y="9" width="22" height="22" rx="4.5" fill="#1D4ED8"></rect>
+                </svg>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">任务管理</h3>
+              </div>
+              <button type="button" onclick="toggleFav(this)" aria-label="收藏任务管理" class="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-light-warning dark:text-dark-warning cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              </button>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">5 项待办 · CalDAV</p>
+            <a href="#" class="min-h-[44px] inline-flex items-center justify-center rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-sm">打开</a>
+          </article>
+
+          <article class="app-card bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-sm flex flex-col justify-between gap-sm" data-category="开发与运维" data-name="远程桌面" data-desc="浏览器直连主机">
+            <div class="flex items-start justify-between gap-xs">
+              <div class="flex items-center gap-xs min-w-0">
+                <svg width="32" height="32" viewBox="0 0 40 40" fill="none" class="shrink-0" aria-hidden="true">
+                  <rect width="40" height="40" rx="8" fill="#E0F2FE"></rect>
+                  <rect x="8" y="10" width="24" height="16" rx="3" fill="#0369A1"></rect>
+                </svg>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">远程桌面</h3>
+              </div>
+              <button type="button" onclick="toggleFav(this)" aria-label="收藏远程桌面" class="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]">star</span>
+              </button>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">3 台主机在线</p>
+            <a href="#" class="min-h-[44px] inline-flex items-center justify-center rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-sm">打开</a>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- 手机底栏 -->
+    <nav aria-label="工作台底栏" class="fixed bottom-0 inset-x-0 z-30 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-t border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-4 h-16">
+      <a href="#" class="flex flex-col items-center justify-center gap-xs text-light-primary dark:text-dark-primary">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">工作台</span>
+      </a>
+      <a href="../m1-mobile-dark/M1MobileDark.html" class="flex flex-col items-center justify-center gap-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">mail</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">邮箱</span>
+      </a>
+      <a href="#all-apps" class="flex flex-col items-center justify-center gap-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">搜索</span>
+      </a>
+      <a href="../c1-mobile-dark/C1MobileDark.html" class="flex flex-col items-center justify-center gap-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">admin_panel_settings</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">控制台</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    let currentCat = 'all';
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.getElementById('theme-icon').textContent = isDark ? 'dark_mode' : 'light_mode';
+    }
+    function filterCategory(cat, btn) {
+      currentCat = cat;
+      document.querySelectorAll('.cat-tab').forEach(t => {
+        t.className = 'cat-tab min-h-[44px] px-md py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm cursor-pointer';
+      });
+      btn.className = 'cat-tab min-h-[44px] px-md py-xs rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm cursor-pointer';
+      filterApps();
+    }
+    function filterApps() {
+      const q = document.getElementById('app-search').value.trim().toLowerCase();
+      document.querySelectorAll('.app-card').forEach(card => {
+        const catMatch = currentCat === 'all' || card.dataset.category === currentCat;
+        const textMatch = !q || card.dataset.name.toLowerCase().includes(q) || card.dataset.desc.toLowerCase().includes(q);
+        card.hidden = !(catMatch && textMatch);
+      });
+    }
+    function toggleFav(btn) {
+      const icon = btn.querySelector('.material-symbols-outlined');
+      const isFilled = icon.style.fontVariationSettings.includes('1');
+      if (isFilled) {
+        icon.style.fontVariationSettings = "'FILL' 0";
+        btn.classList.remove('text-light-warning', 'dark:text-dark-warning');
+        btn.classList.add('text-light-on-surface-variant', 'dark:text-dark-on-surface-variant');
+      } else {
+        icon.style.fontVariationSettings = "'FILL' 1";
+        btn.classList.remove('text-light-on-surface-variant', 'dark:text-dark-on-surface-variant');
+        btn.classList.add('text-light-warning', 'dark:text-dark-warning');
+      }
+    }
+  </script>
+
+
+</body></html>

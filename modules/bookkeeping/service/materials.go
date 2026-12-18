@@ -212,4 +212,49 @@ func (h *handler) materialRoutes(w http.ResponseWriter, r *http.Request, s ledge
 	return false
 }
 
-const materialCSS = `:root{font:16px/1.6 system-ui,sans-serif;color:#172330;background:#f3f5f8}body{margin:0}header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;max-width:920px;margin:0 auto;padding:16px 24px}header form{margin:0}.brand{font-weight:600;color:#172330;text-decoration:none}header nav{display:flex;flex-wrap:wrap;gap:4px 14px}.languages{width:100%;font-size:.85rem}.languages a[aria-current]{font-weight:600;color:#172330;text-decoration:none}main{max-width:920px;margin:0 auto 36px;padding:24px;background:white;border-radius:12px;box-sizing:border-box}nav.trail{color:#526475}a{color:#1458a0}h1{font-size:1.8rem}section{background:#f5f8fc;padding:20px;border-radius:8px;margin:24px 0}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.cards section{margin:0}[role=alert]{color:#8a1f27}label{display:block}input[type=file]{max-width:100%;margin:12px 0}button,.button{display:inline-block;padding:9px 16px;border:0;border-radius:6px;color:white;background:#1458a0;cursor:pointer;font:inherit;text-decoration:none}.ghost{padding:6px 12px;color:#1458a0;background:transparent;border:1px solid #b9c7d6}.danger{background:#a32932}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:12px 8px;border-bottom:1px solid #dce3eb;overflow-wrap:anywhere}@media(max-width:600px){header{padding:12px 16px}main{margin:0;padding:18px 16px;border-radius:0}td,th{padding:9px 4px;font-size:.9rem}}`
+const materialCSS = `:root{color-scheme:light dark;font:16px/1.6 system-ui,sans-serif;--bg:#f5f7fa;--surface:#fff;--text:#172333;--muted:#506174;--line:#d3dfe7;--accent:#0f5c58;--on:#fff;--danger:#9d2932;--alert:#96212a}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1623;--surface:#152234;--text:#eff5fa;--muted:#bdccdc;--line:#394e67;--accent:#2dd4bf;--on:#062d2b;--alert:#ffacac}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);overflow-wrap:anywhere}
+header,main{width:min(100% - 32px,1040px);margin:auto}
+header,header nav{display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px}
+header{padding:16px 0;border-bottom:1px solid var(--line)}
+header form{margin-left:auto}
+.brand{font-weight:750;font-size:1.1rem;color:var(--text)}
+header a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.languages{width:100%;font-size:.875rem;gap:4px 14px}
+.languages a[aria-current]{font-weight:650;box-shadow:inset 0 -3px var(--accent)}
+main{margin-block:28px}
+a{color:var(--accent);text-underline-offset:4px}
+a:hover{text-decoration:underline}
+h1{font-size:clamp(1.45rem,4vw,2rem);line-height:1.3}
+h2{font-size:1.15rem;margin-top:0}
+h1+p,.trail{color:var(--muted)}
+section,main>form,table{background:var(--surface);padding:clamp(16px,3vw,24px);border:1px solid var(--line);border-radius:14px;margin:20px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}
+.cards section{margin:0;min-width:0}
+.cards ul{padding-inline-start:1.25rem}
+[role=alert]{color:var(--alert)}
+label{display:block}
+input[type=file]{display:block;width:100%;padding:18px;border:1px dashed var(--muted);border-radius:10px;margin:12px 0}
+input,button,.button{max-width:100%;font:inherit}
+button,.button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border:0;border-radius:8px;color:var(--on);background:var(--accent);cursor:pointer;text-decoration:none}
+.ghost{color:var(--accent);background:transparent;border:1px solid var(--line)}
+.danger{background:var(--danger);color:white}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+table{width:100%;border-spacing:0;padding:0}
+td,th{text-align:left;padding:12px;border-bottom:1px solid var(--line)}
+th{color:var(--muted)}
+tr:last-child td{border:0}
+@media(max-width:680px){
+  header{gap:4px 12px}
+  header nav:not(.languages){order:2;width:100%}
+  .languages{order:3}
+  header nav{gap:4px 12px}
+  table,tbody,tr,td{display:block}
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  tr{padding:12px;border-bottom:1px solid var(--line)}
+  td{padding:4px;border:0}
+  td[data-label]{display:grid;grid-template-columns:32% minmax(0,1fr);gap:8px}
+  td[data-label]::before{content:attr(data-label);color:var(--muted)}
+}`

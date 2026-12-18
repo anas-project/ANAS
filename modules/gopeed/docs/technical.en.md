@@ -118,13 +118,13 @@ engine/client observes info/config/extensions/tasks through the mapped Unix sock
 runtime.limits_file freezes with the current personal read-write file_access intent and managed instances into v5. It no longer accepts private-grant alternatives, uses an old registry or creates subvolumes. The exact Provider-authorized directory is checked without changing file ownership. Shared-pool, actual interface and startup proofs remain independent requirements.
 
 <!-- generated:module-identity:start -->
-> Status: current implementation; based on `0.1.0-r1` / `anas.module/v1`.
+> Status: current implementation; based on `0.1.0-r2` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `gateway` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-gopeed:0.1.0-r1` | `` | 0 |
+| `gateway` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-gopeed:0.1.0-r2` | `` | 0 |
 <!-- generated:compose-topology:end -->
 
 ## Configuration contract

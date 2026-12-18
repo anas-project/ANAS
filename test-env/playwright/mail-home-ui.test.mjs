@@ -118,3 +118,58 @@ test('chosen language travels to the other management pages and open failures sa
   await page.goto(origin+'/?lang=ja');await expect(page.getByRole('heading',{level:1})).toHaveText('自分のメールボックス');
  }finally{await context.close();}
 });
+
+test('mail home follows the OS and allows a temporary theme override without storing data',async()=>{
+ const {context,page}=await fixture('zh-CN');try{
+  await expect(page.locator('#theme')).toHaveAccessibleName('外观');
+  const background=()=>page.locator('body').evaluate(body=>getComputedStyle(body).backgroundColor);
+  await page.emulateMedia({colorScheme:'light'});
+  const light=await background();
+  await page.emulateMedia({colorScheme:'dark'});
+  const dark=await background();
+  expect(dark).not.toBe(light);
+  await page.selectOption('#theme','light');
+  expect(await background()).toBe(light);
+  await page.selectOption('#theme','dark');
+  await page.emulateMedia({colorScheme:'light'});
+  await page.selectOption('#language','de');
+  expect(await background()).toBe(dark);
+  await page.selectOption('#theme','system');
+  expect(await background()).toBe(light);
+  expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
+ }finally{await context.close();}
+});
+
+test('long addresses, aliases and controls fit mobile and desktop in every language',async()=>{
+ const address='a'.repeat(61)+'@example.test';
+ const data={...view(),can_configure:true,display_name:'Name'.repeat(40)};
+ data.mailboxes[0].addresses.push(address);
+ Object.assign(data.mailboxes[1],{address,addresses:[address],status:'ready'});
+ const {context,page}=await fixture('en',(route,json)=>json(data));try{
+  await expect(page.locator('.aliases li')).toHaveCount(2);
+  await expect(page.locator('.aliases :is(a,button)')).toHaveCount(0);
+  await expect(page.locator('#setup')).toBeVisible();
+  for(const lang of ['en','zh-CN','zh-TW','de','es','fr','ja','ko']){
+   await page.selectOption('#language',lang);
+   await expect(page.locator('.box-actions a').first()).toHaveAttribute('href','/outbound-delivery?mailbox_id=main&lang='+lang);
+   for(const width of [320,390,768,901,1440]){
+    await page.setViewportSize({width,height:844});
+    const issues=await page.evaluate(()=>{
+     const errors=[];
+     if(document.documentElement.scrollWidth>innerWidth)errors.push('page overflow');
+     for(const el of document.querySelectorAll('article,h2,.aliases li,button,a,select')){
+      if(el.hidden)continue;
+      const r=el.getBoundingClientRect();
+      if(el.scrollWidth>el.clientWidth+1)errors.push(el.outerHTML.slice(0,80));
+      if(el.matches('a,button,select')&&r.height<44)errors.push('small '+el.id);
+     }
+     const actions=document.querySelector('.box-actions').getBoundingClientRect();
+     const aliases=document.querySelector('.aliases').getBoundingClientRect();
+     if(innerWidth<=768&&actions.top<aliases.bottom)errors.push('actions before aliases');
+     return errors;
+    });
+    expect(issues,lang+' at '+width).toEqual([]);
+   }
+  }
+ }finally{await context.close();}
+});

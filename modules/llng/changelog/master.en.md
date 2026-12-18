@@ -2,6 +2,7 @@
 
 ## Changed
 
+- The sign-in page uses the application catalogue palette. Authentication options wrap on small screens and LLNG handles verification and redirects.
 - **Breaking (upgrading from 2.23.2-r9):** the OIDC `sub` changed from the username to the directory anchor `anasIdentityAnchor` (set through `oidcRPMetaDataOptionsUserIDAttr` since r12, mandatory since r15). After the upgrade, applications see a new subject; those that match accounts by `sub` (such as Vikunja) create a new account instead of reusing the old one. An administrator must re-link or merge the old accounts in each application. LLNG configuration, database, central sessions and signing keys are preserved. (User decision 2026-12-07)
 
 ## Fixed

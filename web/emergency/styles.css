@@ -5,6 +5,8 @@
   background: var(--bg);
 }
 
+* { box-sizing: border-box; }
+
 body {
   margin: 0;
   min-width: 320px;
@@ -15,13 +17,15 @@ body {
 main {
   display: grid;
   gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   width: min(40rem, calc(100% - 2rem));
   margin: 10vh auto 2rem;
   border: 1px solid var(--border);
   border-radius: 1rem;
   padding: clamp(1.25rem, 5vw, 2.5rem);
   background: var(--surface);
-  box-shadow: 0 1rem 3rem var(--shadow);
+  box-shadow: 0 2px 8px var(--shadow);
 }
 
 main > * {
@@ -91,4 +95,11 @@ select {
   color: var(--text);
   background: var(--surface);
   font: inherit;
+}
+
+button, select, input { min-height: 44px; max-width: 100%; }
+pre, code { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  main { margin-top: 1rem; padding: 1rem; }
+  .preferences label { display: grid; gap: 0.3rem; flex: 1 1 8rem; min-width: 0; }
 }

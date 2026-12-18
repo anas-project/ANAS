@@ -1,5 +1,7 @@
 # Gopeed Module
 
+状态、恢复访问和做种管理页跟随系统外观。做种管理需主动加载，打开管理页不会启动下载引擎。
+
 > 最新测试：按人明确的公共Downloads授权已接入正式Hook、冻结双用途挂载和服务端目标检查。真实HTTP／普通单文件BT四种Samba分享组合、私人权限和独立公共卷低水位通过；另在同一真实Core两代发布中通过官方页面公共选择、RO任务拒绝、归属保留和双向退出，见计划§62。浏览器组合使用当前程序与原UI的明确测试派生镜像，不是完整发行镜像重建；当前源码的原Dockerfile重建尚未完成（§64）。公共多文件torrent/magnet的暂停、重启与续传功能在隔离VM通过，但该轮严格宿主基线门禁未通过，整轮不计通过（§65）。共享迁移撤权、正数硬配额与完整恢复仍另验。
 
 状态：内部接线候选（developing）。当前代码按统一 `file_access/local_posix` 需求实现，不保留原 private 布局、同 UID 引擎或旧宿主授权的兼容分支。已有真实身份、文件及受管应用子集通过；完整发布安装及所有Provider/资源/恢复组合仍未验收，不能把限定实测当作上线证明。
@@ -52,7 +54,7 @@ go run ./modules/gopeed/cmd/gopeed-config < modules/gopeed/testdata/config.json
 | 项目 | 值 |
 | --- | --- |
 | Module | `gopeed` |
-| 版本 / revision | `0.1.0-r1` |
+| 版本 / revision | `0.1.0-r2` |
 | 状态 | `developing` |
 | 类别 | `app` |
 | 运行时 | `compose` |
@@ -63,7 +65,7 @@ go run ./modules/gopeed/cmd/gopeed-config < modules/gopeed/testdata/config.json
 
 > 本节由 `localization.yml` 生成；请勿手工编辑。 / Generated from `localization.yml`; do not edit manually.
 
-- Module version / 版本：`0.1.0-r1`（reviewed 2026-11-15）
+- Module version / 版本：`0.1.0-r2`（reviewed 2026-11-15）
 - Timezone / 时区：`utc` — Controller revocation timestamps use absolute time. Engine timezone integration has not been accepted.
 - Language scope / 语言范围：ANAS recovery confirmation and seeding control pages only; generic API diagnostics and upstream Flutter language selection remain independent
 - Selection / 选择方式：`application`

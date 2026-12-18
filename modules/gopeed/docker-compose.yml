@@ -2,7 +2,7 @@
 # Engines and private mounts are frozen before administrator activation.
 services:
   gateway:
-    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-gopeed:0.1.0-r1
+    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-gopeed:0.1.0-r2
     build:
       context: .
       dockerfile: service/Dockerfile

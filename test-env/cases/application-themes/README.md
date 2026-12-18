@@ -212,7 +212,7 @@ go test ./internal/runner -run TestCatalogHiddenIAMBrand
 - 级别：`unit`
 - 覆盖需求：`APPTHEME-R-003`、`APPTHEME-R-008`、`APPTHEME-R-009`、`APPTHEME-R-013`、`APPTHEME-R-014`
 - 需求复核摘要：`sha256:4f597e6d04b407b4e381b0a230c4f225bf24a45851e9e26852fda3def7017164`
-- 实现复核摘要：`sha256:8cfc9a30f4ab60adc08e5b90dfc3252b81de4e54ebad750756bdf0b49fae81de`
+- 实现复核摘要：`sha256:7e2f54127fd813f68b98b5cbdb2bf682d48856bf810e2969d7de3f1160c00cb7`
 - Fixture：生产代码、内置主题及隔离临时目录/模拟API；不修改线上数据
 - 目标能力：`node`、`browser`
 - Oracle 来源：`ui`
@@ -307,7 +307,7 @@ node test-env/playwright/application-themes-finance.mjs
 - 级别：`unit`
 - 覆盖需求：`APPTHEME-R-016`
 - 需求复核摘要：`sha256:56a68813510fb96b5fdb7740585ced0e17baad531ad14e74c7cc071ceca4f444`
-- 实现复核摘要：`sha256:5d945e6c80b3a7cfef904bded1d55ef38bf3c03bcc7d5b4b9ef89549ab14481d`
+- 实现复核摘要：`sha256:3f736b9ec8aaffd99b47f87bc00c4d7df92ae6b677860a8ed750087bd4c47f19`
 - Fixture：生产代码、内置主题及隔离临时目录/模拟API；不修改线上数据
 - 目标能力：`node`、`browser`
 - Oracle 来源：`ui`

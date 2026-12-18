@@ -1,10 +1,12 @@
 # ANAS 邮件
 
+发信结果按收件人列出。地址管理、邮件订阅和服务配置页跟随系统深浅色，手机上可通过分步导航复核配置。
+
 <!-- generated:module-facts:start -->
 | 项目 | 值 |
 | --- | --- |
 | Module | `mail` |
-| 版本 / revision | `0.1.0-r1` |
+| 版本 / revision | `0.1.0-r2` |
 | 状态 | `release` |
 | 类别 | `app` |
 | 运行时 | `compose` |
@@ -32,6 +34,8 @@ modules:
 保存配置后，请在设置向导中分别核验入站收件和出站最终投递。两条线路的状态都通过后再启用邮件服务。
 
 ## 人员、邮箱和管理员
+
+“我的邮箱”按邮箱列出本地状态和所属别名。别名与所属邮箱共用文件夹，不能单独打开。只有本地可用的邮箱提供打开操作和发信结果入口。公网收发验证状态单独显示。手机上操作位于邮箱卡片下方。外观默认跟随系统，可在本页切换浅色或深色，不写入账号偏好。
 
 人员以 IAM 验证的 `anasIdentityAnchor` 登录，准入须由实时 AD 的 APP_mail/APP_all/管理员组确认；组角色首次绑定后保存 anchor，改名保持身份，同 DN 新组不继承。主箱、附加箱、协议登录、存储路径与 Roundcube 用户键分别具有稳定标识，公开地址不作邮箱身份。
 
@@ -97,7 +101,7 @@ DMS 内容、队列/控制状态及 Webmail 临时附件采用 DATA_PATH/mail �
 
 > 本节由 `localization.yml` 生成；请勿手工编辑。 / Generated from `localization.yml`; do not edit manually.
 
-- Module version / 版本：`0.1.0-r1`（reviewed 2026-10-26）
+- Module version / 版本：`0.1.0-r2`（reviewed 2026-10-26）
 - Timezone / 时区：`configured` — The foundation inherits TZ; database timestamps are stored as timestamptz and diagnostics use RFC 3339 UTC.
 - Language scope / 语言范围：Optional candidate Go mail home and handoff/logout pages; formal module UI deployment remains pending.
 - Selection / 选择方式：`application`

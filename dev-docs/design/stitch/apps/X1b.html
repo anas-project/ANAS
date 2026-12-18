@@ -1,0 +1,290 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ANAS · 原件与上传</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#0F5C58',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-hover': '#0A4643',
+        'light-primary-container': '#E0EFED',
+        'light-on-primary-container': '#093B38',
+        'light-secondary': '#243B55',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E3EAF2',
+        'light-on-secondary-container': '#182B40',
+        'light-surface': '#F6F4EF',
+        'light-surface-dim': '#EAE6DD',
+        'light-surface-bright': '#FAF9F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1EEE8',
+        'light-surface-container': '#EBE7DF',
+        'light-surface-container-high': '#E4DFD5',
+        'light-on-surface': '#182B40',
+        'light-on-surface-variant': '#4A5B70',
+        'light-outline': '#7D8896',
+        'light-outline-variant': '#DEDAD0',
+        'light-success': '#166534',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#14532D',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#78350F',
+        'light-error': '#B91C1C',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'dark-primary': '#2DD4BF',
+        'dark-on-primary': '#052925',
+        'dark-primary-hover': '#5EEAD4',
+        'dark-primary-container': '#113B3B',
+        'dark-on-primary-container': '#86EAE0',
+        'dark-secondary': '#93C5FD',
+        'dark-on-secondary': '#0B2239',
+        'dark-secondary-container': '#1E324B',
+        'dark-on-secondary-container': '#DCE8F8',
+        'dark-surface': '#0E1724',
+        'dark-surface-dim': '#0A111B',
+        'dark-surface-bright': '#162233',
+        'dark-surface-container-lowest': '#131E2E',
+        'dark-surface-container-low': '#192639',
+        'dark-surface-container': '#1F2E44',
+        'dark-surface-container-high': '#263750',
+        'dark-on-surface': '#EEF2F7',
+        'dark-on-surface-variant': '#9FB0C4',
+        'dark-outline': '#6F8299',
+        'dark-outline-variant': '#2A3B52',
+        'dark-success': '#4ADE80',
+        'dark-on-success': '#052E16',
+        'dark-success-container': '#113825',
+        'dark-on-success-container': '#BBF7D0',
+        'dark-warning': '#FBBF24',
+        'dark-on-warning': '#3B1D00',
+        'dark-warning-container': '#3D2810',
+        'dark-on-warning-container': '#FDE68A',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#3F1519',
+        'dark-on-error-container': '#FECACA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Noto Sans SC"', 'sans-serif'],
+        'headline': ['"Noto Sans SC"', 'sans-serif'],
+        'title': ['"Noto Sans SC"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Noto Sans SC"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 顶栏 -->
+    <header class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-b border-light-outline-variant dark:border-dark-outline-variant sticky top-0 z-20">
+      <div class="max-w-[1160px] mx-auto px-md md:px-lg h-16 flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-md min-w-0">
+          <button type="button" onclick="toggleDrawer(true)" aria-label="打开应用菜单" class="md:hidden p-xs rounded border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+          <a href="../x1-accounting-home/AccountingHome.html" class="flex items-center gap-sm shrink-0">
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <rect x="1" y="1" width="26" height="26" rx="6" fill="#0F5C58"></rect>
+              <path d="M14 6.5L7.5 21.5H10.4L11.8 18H16.2L17.6 21.5H20.5L14 6.5ZM12.7 15.6L14 12.1L15.3 15.6H12.7Z" fill="#FFFFFF"></path>
+            </svg>
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md">个人记账</span>
+          </a>
+          <nav aria-label="记账导航" class="hidden md:flex items-center gap-xs">
+            <a href="../x1-accounting-home/AccountingHome.html" class="px-sm py-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-body text-body-sm">概览</a>
+            <a href="../x1b-receipts-uploads/ReceiptsUploads.html" class="px-sm py-xs rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm">原件与上传</a>
+            <a href="../x1c-accounting-mail-config/AccountingMailConfig.html" class="px-sm py-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-body text-body-sm">邮件配置</a>
+          </nav>
+        </div>
+        <div class="flex items-center gap-sm shrink-0">
+          <button type="button" onclick="toggleTheme()" aria-label="切换浅色或深色外观" class="inline-flex items-center gap-xs px-sm py-xs rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low cursor-pointer">
+            <span id="theme-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+            <span data-design-text-token="label-sm" class="hidden sm:inline font-label text-label-sm">外观</span>
+          </button>
+          <a href="../portal-workspace/PortalWorkspace.html" class="px-sm py-xs rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm">返回工作台</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- 移动端抽屉 -->
+    <div id="mobile-drawer" hidden class="fixed inset-0 z-50 md:hidden flex">
+      <div onclick="toggleDrawer(false)" class="fixed inset-0 bg-black/40"></div>
+      <aside class="relative w-64 max-w-[80vw] bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest min-h-full p-md flex flex-col gap-md z-10 border-r border-light-outline-variant dark:border-dark-outline-variant">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md">个人记账</span>
+          <button type="button" onclick="toggleDrawer(false)" aria-label="关闭菜单" class="p-xs rounded cursor-pointer"><span class="material-symbols-outlined text-[20px]">close</span></button>
+        </div>
+        <nav aria-label="移动端记账导航" class="flex flex-col gap-xs">
+          <a href="../x1-accounting-home/AccountingHome.html" class="px-sm py-xs rounded font-body text-body-md">概览</a>
+          <a href="../x1b-receipts-uploads/ReceiptsUploads.html" class="px-sm py-xs rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm">原件与上传</a>
+          <a href="../x1c-accounting-mail-config/AccountingMailConfig.html" class="px-sm py-xs rounded font-body text-body-md">邮件配置</a>
+        </nav>
+      </aside>
+    </div>
+
+    <main class="flex-1 max-w-[1160px] w-full mx-auto p-md md:p-lg flex flex-col gap-lg">
+      <div class="flex flex-col gap-xs">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg">原件与上传</h1>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">支持格式：PDF、PNG、JPG、EML；单文件大小上限 25 MiB。</p>
+      </div>
+
+      <!-- 上传区 -->
+      <section class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-dashed border-light-outline dark:border-dark-outline rounded-lg p-lg flex flex-col sm:flex-row sm:items-center justify-between gap-md">
+        <div class="flex items-start gap-sm">
+          <span class="material-symbols-outlined text-[24px] text-light-primary dark:text-dark-primary shrink-0" aria-hidden="true">upload_file</span>
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm">选择或拖拽账单原件到此处</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">仅保存原始文件，不自动修改内容；上传后立即计入个人存储配额。</span>
+          </div>
+        </div>
+        <button type="button" class="px-lg py-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-hover dark:hover:bg-dark-primary-hover font-label text-label-lg shrink-0 cursor-pointer">选择文件上传</button>
+      </section>
+
+      <!-- 无引用删除确认条 -->
+      <div id="delete-confirm" hidden role="alert" class="p-md rounded-lg bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container border border-light-error/30 dark:border-dark-error/40 flex flex-col sm:flex-row sm:items-center justify-between gap-sm">
+        <span data-design-text-token="body-sm" class="font-body text-body-sm">确认删除 <span class="font-mono">home-lab-硬盘采购收据.jpg</span>？删除后文件不可恢复。</span>
+        <div class="flex gap-sm shrink-0">
+          <button type="button" onclick="document.getElementById(&#39;delete-confirm&#39;).hidden = true" class="px-sm py-xs rounded border border-light-error/40 dark:border-dark-error/40 font-label text-label-sm cursor-pointer">取消</button>
+          <button type="button" onclick="document.getElementById(&#39;delete-confirm&#39;).hidden = true" class="px-sm py-xs rounded bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-label-sm cursor-pointer">确认不可恢复删除</button>
+        </div>
+      </div>
+
+      <!-- 桌面表格 -->
+      <section class="hidden md:block bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg overflow-hidden">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-light-surface-container-low dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant">
+            <tr class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <th class="p-md">来源</th>
+              <th class="p-md">文件名</th>
+              <th class="p-md">大小 / 时间</th>
+              <th class="p-md">引用数</th>
+              <th class="p-md">操作</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant font-body text-body-sm">
+            <tr>
+              <td class="p-md">邮件订阅</td>
+              <td class="p-md font-mono text-mono-sm break-all">2026-12-云服务账单-invoice.pdf</td>
+              <td class="p-md font-mono text-mono-sm">428 KiB · 今天 14:22</td>
+              <td class="p-md"><span class="px-xs py-xs rounded-sm bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-mono text-mono-sm">1</span></td>
+              <td class="p-md flex gap-xs">
+                <button type="button" class="px-sm py-xs rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm cursor-pointer">下载</button>
+                <button type="button" disabled title="存在引用，禁止删除" class="px-sm py-xs rounded border border-light-outline-variant dark:border-dark-outline-variant opacity-50 font-label text-label-sm">有引用禁删</button>
+              </td>
+            </tr>
+            <tr>
+              <td class="p-md">手动上传</td>
+              <td class="p-md font-mono text-mono-sm break-all">home-lab-硬盘采购收据.jpg</td>
+              <td class="p-md font-mono text-mono-sm">1.2 MiB · 昨天 19:05</td>
+              <td class="p-md"><span class="px-xs py-xs rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-mono-sm">0</span></td>
+              <td class="p-md flex gap-xs">
+                <button type="button" class="px-sm py-xs rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm cursor-pointer">下载</button>
+                <button type="button" onclick="document.getElementById(&#39;delete-confirm&#39;).hidden = false" class="px-sm py-xs rounded border border-light-error/40 dark:border-dark-error/40 text-light-error dark:text-dark-error font-label text-label-sm cursor-pointer">删除</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 手机卡片 -->
+      <section class="md:hidden flex flex-col gap-sm">
+        <div class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-md flex flex-col gap-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">邮件订阅 · 引用数 1</span>
+            <span class="font-mono text-mono-sm">428 KiB</span>
+          </div>
+          <div class="font-mono text-mono-sm break-all">2026-12-云服务账单-invoice.pdf</div>
+          <div class="flex gap-xs pt-xs">
+            <button type="button" class="px-sm py-xs rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm">下载</button>
+            <button type="button" disabled class="px-sm py-xs rounded border border-light-outline-variant dark:border-dark-outline-variant opacity-50 font-label text-label-sm">有引用禁删</button>
+          </div>
+        </div>
+        <div class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-md flex flex-col gap-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">手动上传 · 引用数 0</span>
+            <span class="font-mono text-mono-sm">1.2 MiB</span>
+          </div>
+          <div class="font-mono text-mono-sm break-all">home-lab-硬盘采购收据.jpg</div>
+          <div class="flex gap-xs pt-xs">
+            <button type="button" class="px-sm py-xs rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm">下载</button>
+            <button type="button" onclick="document.getElementById(&#39;delete-confirm&#39;).hidden = false" class="px-sm py-xs rounded border border-light-error/40 dark:border-dark-error/40 text-light-error dark:text-dark-error font-label text-label-sm">删除</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.getElementById('theme-icon').textContent = isDark ? 'light_mode' : 'dark_mode';
+    }
+    function toggleDrawer(open) {
+      document.getElementById('mobile-drawer').hidden = !open;
+    }
+  </script>
+
+
+</body></html>

@@ -1,0 +1,352 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ANAS · 我的账号</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#0F5C58',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-hover': '#0A4643',
+        'light-primary-container': '#E0EFED',
+        'light-on-primary-container': '#093B38',
+        'light-secondary': '#243B55',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E3EAF2',
+        'light-on-secondary-container': '#182B40',
+        'light-surface': '#F6F4EF',
+        'light-surface-dim': '#EAE6DD',
+        'light-surface-bright': '#FAF9F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1EEE8',
+        'light-surface-container': '#EBE7DF',
+        'light-surface-container-high': '#E4DFD5',
+        'light-on-surface': '#182B40',
+        'light-on-surface-variant': '#4A5B70',
+        'light-outline': '#7D8896',
+        'light-outline-variant': '#DEDAD0',
+        'light-success': '#166534',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#14532D',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#78350F',
+        'light-error': '#B91C1C',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'dark-primary': '#2DD4BF',
+        'dark-on-primary': '#052925',
+        'dark-primary-hover': '#5EEAD4',
+        'dark-primary-container': '#113B3B',
+        'dark-on-primary-container': '#86EAE0',
+        'dark-secondary': '#93C5FD',
+        'dark-on-secondary': '#0B2239',
+        'dark-secondary-container': '#1E324B',
+        'dark-on-secondary-container': '#DCE8F8',
+        'dark-surface': '#0E1724',
+        'dark-surface-dim': '#0A111B',
+        'dark-surface-bright': '#162233',
+        'dark-surface-container-lowest': '#131E2E',
+        'dark-surface-container-low': '#192639',
+        'dark-surface-container': '#1F2E44',
+        'dark-surface-container-high': '#263750',
+        'dark-on-surface': '#EEF2F7',
+        'dark-on-surface-variant': '#9FB0C4',
+        'dark-outline': '#6F8299',
+        'dark-outline-variant': '#2A3B52',
+        'dark-success': '#4ADE80',
+        'dark-on-success': '#052E16',
+        'dark-success-container': '#113825',
+        'dark-on-success-container': '#BBF7D0',
+        'dark-warning': '#FBBF24',
+        'dark-on-warning': '#3B1D00',
+        'dark-warning-container': '#3D2810',
+        'dark-on-warning-container': '#FDE68A',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#3F1519',
+        'dark-on-error-container': '#FECACA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Noto Sans SC"', 'sans-serif'],
+        'headline': ['"Noto Sans SC"', 'sans-serif'],
+        'title': ['"Noto Sans SC"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Noto Sans SC"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
+  <div class="min-h-[1024px] flex flex-col pb-16 md:pb-0" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 顶栏 -->
+    <header class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-b border-light-outline-variant dark:border-dark-outline-variant sticky top-0 z-20">
+      <div class="max-w-[1120px] mx-auto px-md md:px-xl h-16 flex items-center justify-between gap-md">
+        <div class="flex items-center gap-md">
+          <a href="../portal-workspace/PortalWorkspace.html" class="flex items-center gap-sm">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <rect x="1" y="1" width="26" height="26" rx="6" fill="#0F5C58"></rect>
+              <path d="M14 6.5L7.5 21.5H10.4L11.8 18H16.2L17.6 21.5H20.5L14 6.5ZM12.7 15.6L14 12.1L15.3 15.6H12.7Z" fill="#FFFFFF"></path>
+            </svg>
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">ANAS</span>
+          </a>
+          <div class="hidden md:block h-4 w-px bg-light-outline-variant dark:bg-dark-outline-variant" aria-hidden="true"></div>
+          <a href="../portal-workspace/PortalWorkspace.html" class="hidden md:inline-flex items-center gap-xs px-sm py-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">返回工作台</span>
+          </a>
+        </div>
+
+        <div class="flex items-center gap-sm">
+          <button type="button" onclick="toggleTheme()" aria-label="切换浅色或深色外观" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low cursor-pointer">
+            <span id="theme-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+          </button>
+          <a href="../p5-logout-result/LogoutResult.html" class="inline-flex items-center gap-xs px-sm py-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">退出</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主内容 -->
+    <main class="flex-1 max-w-[1120px] w-full mx-auto px-md md:px-xl py-lg md:py-xl flex flex-col gap-lg">
+
+      <!-- 账号标题与页签 -->
+      <section class="flex flex-col gap-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-md">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
+          <div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">我的账号</h1>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">管理个人资料、登录安全、所属分组与近期安全记录（工作区 home-lab）</p>
+          </div>
+          <span class="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container self-start">
+            <span class="w-1.5 h-1.5 rounded-full bg-light-success dark:bg-dark-success" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">账号状态正常</span>
+          </span>
+        </div>
+
+        <!-- 页签栏（桌面+手机可切换） -->
+        <nav aria-label="账号页签" class="flex flex-wrap items-center gap-xs">
+          <button type="button" onclick="switchTab(&#39;profile&#39;, this)" class="acct-tab px-md py-xs rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg cursor-pointer">资料</button>
+          <button type="button" onclick="switchTab(&#39;security&#39;, this)" class="acct-tab px-md py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-lg cursor-pointer">安全</button>
+          <button type="button" onclick="switchTab(&#39;groups&#39;, this)" class="acct-tab px-md py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-lg cursor-pointer">分组</button>
+          <button type="button" onclick="switchTab(&#39;logs&#39;, this)" class="acct-tab px-md py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-lg cursor-pointer">安全记录</button>
+        </nav>
+      </section>
+
+      <!-- 页签 1：资料（默认激活） -->
+      <div id="tab-profile" class="tab-panel grid grid-cols-1 lg:grid-cols-3 gap-lg items-start">
+        <!-- 左栏：头像、系统主邮箱只读、姓名编辑 -->
+        <section class="lg:col-span-2 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-lg flex flex-col gap-lg">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-md pb-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+            <span class="w-16 h-16 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary inline-flex items-center justify-center font-headline text-headline-lg shrink-0">林</span>
+            <div class="flex flex-col gap-xs min-w-0">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">林晓</h2>
+              <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant break-all">lin@example.org · 工作区管理员</p>
+            </div>
+            <button type="button" class="sm:ml-auto px-md py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-sm self-start sm:self-center cursor-pointer">更换头像</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">姓名</span>
+              <input type="text" value="林晓" class="w-full px-md py-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary">
+            </label>
+
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">系统主邮箱（只读）</span>
+              <input type="email" value="lin@example.org" readonly class="w-full px-md py-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono text-mono-sm cursor-not-allowed">
+            </label>
+          </div>
+
+          <!-- 主题语言与常用偏好 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-md pt-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">界面语言</span>
+              <select class="w-full px-md py-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-body-md">
+                <option>简体中文</option>
+                <option>English</option>
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">外观主题偏好</span>
+              <select class="w-full px-md py-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-body-md">
+                <option>浅色暖灰（默认）</option>
+                <option>深色墨蓝</option>
+                <option>跟随系统</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">常用偏好</span>
+            <label class="inline-flex items-center gap-sm cursor-pointer">
+              <input type="checkbox" checked class="rounded border-light-outline-variant dark:border-dark-outline-variant text-light-primary dark:text-dark-primary">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">登录后默认打开 Portal 用户工作台并展开常用应用</span>
+            </label>
+          </div>
+
+          <div class="flex justify-end pt-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <button type="button" class="px-lg py-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-hover dark:hover:bg-dark-primary-hover font-label text-label-lg cursor-pointer">保存资料修改</button>
+          </div>
+        </section>
+
+        <!-- 右栏：存储配额 + 安全区（改密与到期） -->
+        <div class="flex flex-col gap-lg">
+          <section class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-lg flex flex-col gap-md">
+            <div class="flex items-center justify-between">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">存储配额</h3>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">12%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-light-surface-container dark:bg-dark-surface-container overflow-hidden">
+              <div class="h-full w-[12%] bg-light-primary dark:bg-dark-primary rounded-full"></div>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">已使用 2.4 GB / 总配额 20.0 GB（含邮箱与个人网盘）</p>
+          </section>
+
+          <section class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-lg flex flex-col gap-md">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">安全与密码到期</h3>
+            <div class="flex flex-col gap-xs">
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">当前密码距到期剩余：<span class="font-mono text-light-on-surface dark:text-dark-on-surface tabular-nums">68 天</span>（2027-02-24 到期）</p>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">最近改密时间：2026-11-26</p>
+            </div>
+            <a href="../p4b-first-password-change/FirstPasswordChange.html" class="inline-flex items-center justify-center gap-xs px-md py-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-label-lg">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">key</span>
+              <span data-design-text-token="label-lg">修改登录密码</span>
+            </a>
+          </section>
+        </div>
+      </div>
+
+      <!-- 页签 2：安全 -->
+      <div id="tab-security" class="tab-panel hidden bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-lg flex flex-col gap-md">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">登录安全与改密</h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">密码有效期为 90 天，到期前 14 天将在登录页提示更新。</p>
+        <div class="flex flex-wrap items-center gap-md">
+          <a href="../p4b-first-password-change/FirstPasswordChange.html" class="px-md py-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">立即修改密码</a>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">到期日：2027-02-24</span>
+        </div>
+      </div>
+
+      <!-- 页签 3：分组 -->
+      <div id="tab-groups" class="tab-panel hidden bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-lg flex flex-col gap-md">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">所属分组</h2>
+        <div class="flex flex-wrap gap-sm">
+          <span class="px-md py-xs rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-mono text-mono-sm">workspace-admin</span>
+          <span class="px-md py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-sm">users</span>
+          <span class="px-md py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-sm">family-media</span>
+        </div>
+      </div>
+
+      <!-- 页签 4：安全记录 -->
+      <div id="tab-logs" class="tab-panel hidden bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-lg flex flex-col gap-sm">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">近期安全记录</h2>
+        <div class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+          <div class="py-sm flex flex-col sm:flex-row sm:items-center justify-between gap-xs">
+            <span data-design-text-token="body-md" class="font-body text-body-md">目录账号登录成功（Portal 工作台）</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">2026-12-18 09:02 · 192.168.10.45</span>
+          </div>
+          <div class="py-sm flex flex-col sm:flex-row sm:items-center justify-between gap-xs">
+            <span data-design-text-token="body-md" class="font-body text-body-md">修改账户密码成功</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">2026-11-26 21:14 · 192.168.10.45</span>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- 手机端底部导航栏 -->
+    <nav aria-label="手机端导航" class="md:hidden fixed bottom-0 inset-x-0 z-20 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-t border-light-outline-variant dark:border-dark-outline-variant h-14 px-md flex items-center justify-around">
+      <a href="../portal-workspace/PortalWorkspace.html" class="flex flex-col items-center gap-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">apps</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">工作台</span>
+      </a>
+      <a href="../my-mailboxes/MyMailboxes.html" class="flex flex-col items-center gap-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">mail</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">邮箱</span>
+      </a>
+      <a href="#" class="flex flex-col items-center gap-xs text-light-primary dark:text-dark-primary">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">我的账号</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.getElementById('theme-icon').textContent = isDark ? 'light_mode' : 'dark_mode';
+    }
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + id).classList.remove('hidden');
+      document.querySelectorAll('.acct-tab').forEach(t => {
+        t.className = 'acct-tab px-md py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-lg cursor-pointer';
+      });
+      btn.className = 'acct-tab px-md py-xs rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg cursor-pointer';
+    }
+  </script>
+
+
+</body></html>

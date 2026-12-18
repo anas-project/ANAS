@@ -1,0 +1,360 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ANAS · 部署计划</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#0F5C58',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-hover': '#0A4643',
+        'light-primary-container': '#E0EFED',
+        'light-on-primary-container': '#093B38',
+        'light-secondary': '#243B55',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E3EAF2',
+        'light-on-secondary-container': '#182B40',
+        'light-surface': '#F6F4EF',
+        'light-surface-dim': '#EAE6DD',
+        'light-surface-bright': '#FAF9F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1EEE8',
+        'light-surface-container': '#EBE7DF',
+        'light-surface-container-high': '#E4DFD5',
+        'light-on-surface': '#182B40',
+        'light-on-surface-variant': '#4A5B70',
+        'light-outline': '#7D8896',
+        'light-outline-variant': '#DEDAD0',
+        'light-success': '#166534',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#14532D',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#78350F',
+        'light-error': '#B91C1C',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'dark-primary': '#2DD4BF',
+        'dark-on-primary': '#052925',
+        'dark-primary-hover': '#5EEAD4',
+        'dark-primary-container': '#113B3B',
+        'dark-on-primary-container': '#86EAE0',
+        'dark-secondary': '#93C5FD',
+        'dark-on-secondary': '#0B2239',
+        'dark-secondary-container': '#1E324B',
+        'dark-on-secondary-container': '#DCE8F8',
+        'dark-surface': '#0E1724',
+        'dark-surface-dim': '#0A111B',
+        'dark-surface-bright': '#162233',
+        'dark-surface-container-lowest': '#131E2E',
+        'dark-surface-container-low': '#192639',
+        'dark-surface-container': '#1F2E44',
+        'dark-surface-container-high': '#263750',
+        'dark-on-surface': '#EEF2F7',
+        'dark-on-surface-variant': '#9FB0C4',
+        'dark-outline': '#6F8299',
+        'dark-outline-variant': '#2A3B52',
+        'dark-success': '#4ADE80',
+        'dark-on-success': '#052E16',
+        'dark-success-container': '#113825',
+        'dark-on-success-container': '#BBF7D0',
+        'dark-warning': '#FBBF24',
+        'dark-on-warning': '#3B1D00',
+        'dark-warning-container': '#3D2810',
+        'dark-on-warning-container': '#FDE68A',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#3F1519',
+        'dark-on-error-container': '#FECACA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Noto Sans SC"', 'sans-serif'],
+        'headline': ['"Noto Sans SC"', 'sans-serif'],
+        'title': ['"Noto Sans SC"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Noto Sans SC"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 桌面端左侧导航 -->
+    <aside class="hidden lg:flex w-60 shrink-0 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-r border-light-outline-variant dark:border-dark-outline-variant min-h-[1024px] flex-col justify-between p-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-lg">
+        <a href="../admin-console/AdminConsole.html" class="flex items-center gap-sm px-sm pt-xs">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="26" height="26" rx="6" fill="#0F5C58"></rect>
+            <path d="M14 6.5L7.5 21.5H10.4L11.8 18H16.2L17.6 21.5H20.5L14 6.5ZM12.7 15.6L14 12.1L15.3 15.6H12.7Z" fill="#FFFFFF"></path>
+          </svg>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md">ANAS 控制台</span>
+        </a>
+        <nav aria-label="控制台导航" class="flex flex-col gap-md">
+          <div class="flex flex-col gap-xs">
+            <a href="../admin-console/AdminConsole.html" class="flex items-center gap-sm px-sm py-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-body text-body-md">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">dashboard</span>
+              <span>概览</span>
+            </a>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="px-sm font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">工作区</span>
+            <a href="../c3-global-module-settings/GlobalModuleSettings.html" class="flex items-center gap-sm px-sm py-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-body text-body-md">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">tune</span>
+              <span>全局设置</span>
+            </a>
+            <a href="../c2-module-management/ModuleManagement.html" class="flex items-center gap-sm px-sm py-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-body text-body-md">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">extension</span>
+              <span>模块</span>
+            </a>
+            <a href="../c4-deploy-plan/DeployPlan.html" class="flex items-center gap-sm px-sm py-sm rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">deployed_code</span>
+              <span>部署</span>
+            </a>
+            <a href="../c5-lease-network/LeaseNetwork.html" class="flex items-center gap-sm px-sm py-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-body text-body-md">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">hub</span>
+              <span>网络</span>
+            </a>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="px-sm font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">运维</span>
+            <a href="../o1-backups-snapshots/BackupsSnapshots.html" class="flex items-center gap-sm px-sm py-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-body text-body-md">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">backup</span>
+              <span>备份与快照</span>
+            </a>
+            <a href="../o2-host-management/HostManagement.html" class="flex items-center gap-sm px-sm py-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-body text-body-md">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">dns</span>
+              <span>宿主</span>
+            </a>
+            <a href="../o3-tasks/Tasks.html" class="flex items-center gap-sm px-sm py-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-body text-body-md">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">checklist</span>
+              <span>任务</span>
+            </a>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="px-sm font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">安全</span>
+            <a href="../o4-audit-logs/AuditLogs.html" class="flex items-center gap-sm px-sm py-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-body text-body-md">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">receipt_long</span>
+              <span>审计</span>
+            </a>
+            <a href="../o5-access-certificates/AccessCertificates.html" class="flex items-center gap-sm px-sm py-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-body text-body-md">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">verified_user</span>
+              <span>访问与证书</span>
+            </a>
+          </div>
+        </nav>
+      </div>
+      <div class="pt-md border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <a href="../portal-workspace/PortalWorkspace.html" class="flex items-center gap-sm px-sm py-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-sm">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+          <span>返回用户工作台</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- 移动端抽屉 -->
+    <div id="mobile-drawer" hidden class="fixed inset-0 z-50 lg:hidden flex">
+      <div onclick="toggleDrawer(false)" class="fixed inset-0 bg-black/40"></div>
+      <aside class="relative w-64 max-w-[80vw] bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest min-h-full p-md flex flex-col justify-between z-10 border-r border-light-outline-variant dark:border-dark-outline-variant">
+        <div class="flex flex-col gap-md">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md">ANAS 控制台</span>
+            <button type="button" onclick="toggleDrawer(false)" aria-label="关闭导航" class="p-xs rounded cursor-pointer"><span class="material-symbols-outlined text-[20px]">close</span></button>
+          </div>
+          <nav aria-label="移动端控制台导航" class="flex flex-col gap-xs">
+            <a href="../admin-console/AdminConsole.html" class="px-sm py-xs rounded font-body text-body-md">概览</a>
+            <a href="../c3-global-module-settings/GlobalModuleSettings.html" class="px-sm py-xs rounded font-body text-body-md">全局设置</a>
+            <a href="../c2-module-management/ModuleManagement.html" class="px-sm py-xs rounded font-body text-body-md">模块</a>
+            <a href="../c4-deploy-plan/DeployPlan.html" class="px-sm py-xs rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg">部署</a>
+            <a href="../c5-lease-network/LeaseNetwork.html" class="px-sm py-xs rounded font-body text-body-md">网络</a>
+            <a href="../o1-backups-snapshots/BackupsSnapshots.html" class="px-sm py-xs rounded font-body text-body-md">备份与快照</a>
+            <a href="../o2-host-management/HostManagement.html" class="px-sm py-xs rounded font-body text-body-md">宿主</a>
+            <a href="../o3-tasks/Tasks.html" class="px-sm py-xs rounded font-body text-body-md">任务</a>
+            <a href="../o4-audit-logs/AuditLogs.html" class="px-sm py-xs rounded font-body text-body-md">审计</a>
+            <a href="../o5-access-certificates/AccessCertificates.html" class="px-sm py-xs rounded font-body text-body-md">访问与证书</a>
+          </nav>
+        </div>
+        <a href="../portal-workspace/PortalWorkspace.html" class="px-sm py-xs rounded border border-light-outline-variant dark:border-dark-outline-variant text-center font-label text-label-sm">返回用户工作台</a>
+      </aside>
+    </div>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-b border-light-outline-variant dark:border-dark-outline-variant h-16 px-md md:px-lg flex items-center justify-between gap-sm sticky top-0 z-20">
+        <div class="flex items-center gap-sm min-w-0">
+          <button type="button" onclick="toggleDrawer(true)" aria-label="打开控制台导航" class="lg:hidden p-xs rounded border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+          <div class="inline-flex items-center gap-xs px-sm py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+            <span class="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">workspaces</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">home-lab</span>
+          </div>
+          <div class="hidden sm:inline-flex items-center gap-xs px-sm py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low">
+            <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">schedule</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">会话剩余</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">42:15</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-sm shrink-0">
+          <button type="button" onclick="toggleTheme()" aria-label="切换浅色或深色外观" class="inline-flex items-center gap-xs px-sm py-xs rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low cursor-pointer">
+            <span id="theme-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+            <span data-design-text-token="label-sm" class="hidden sm:inline font-label text-label-sm">外观</span>
+          </button>
+          <div class="hidden md:inline-flex items-center gap-xs px-sm py-xs rounded bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">shield_person</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">管理员 · 林晓</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 p-md md:p-lg flex flex-col gap-lg max-w-[1160px] w-full">
+        <!-- 标题与三步进度：生成 → 差异 → 确认应用 -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg">部署计划</h1>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">计划编号 <span class="font-mono">plan-20261218-04</span> · 剩余有效时间 <span class="font-mono text-light-warning dark:text-dark-warning">08:45</span></p>
+          </div>
+          <div class="flex flex-wrap gap-sm">
+            <button type="button" class="px-md py-xs rounded border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-sm cursor-pointer">重新生成计划</button>
+            <button type="button" onclick="document.getElementById(&#39;rollback-modal&#39;).hidden = false" class="px-md py-xs rounded border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-sm cursor-pointer">回滚影响预览</button>
+          </div>
+        </div>
+
+        <nav aria-label="部署计划步骤" class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-md">
+          <ol class="grid grid-cols-3 gap-sm">
+            <li class="flex items-center gap-xs p-xs rounded text-light-success dark:text-dark-success">
+              <span class="w-5 h-5 rounded-full bg-light-success-container dark:bg-dark-success-container font-mono text-mono-sm inline-flex items-center justify-center shrink-0">✓</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm truncate">生成</span>
+            </li>
+            <li class="flex items-center gap-xs p-xs rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container">
+              <span class="w-5 h-5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-mono text-mono-sm inline-flex items-center justify-center shrink-0">2</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm truncate">差异</span>
+            </li>
+            <li class="flex items-center gap-xs p-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span class="w-5 h-5 rounded-full bg-light-surface-container dark:bg-dark-surface-container font-mono text-mono-sm inline-flex items-center justify-center shrink-0">3</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm truncate">确认应用</span>
+            </li>
+          </ol>
+        </nav>
+
+        <!-- 风险置顶 -->
+        <section role="alert" class="p-md rounded-lg bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container border border-light-error/30 dark:border-dark-error/40 flex items-start gap-sm">
+          <span class="material-symbols-outlined text-[22px] shrink-0 mt-0.5" aria-hidden="true">warning</span>
+          <div class="flex flex-col gap-xs">
+            <h2 data-design-text-token="title-sm" class="font-title text-title-sm">高影响变更风险提示（置顶）</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm">本次计划将升级并重启私有邮件服务（stalwart），预计造成 IMAP/SMTP 连接中断约 12 秒；文件空间存储配额将写入新挂载参数。</p>
+          </div>
+        </section>
+
+        <!-- 按模块显示新增/修改/删除、启停顺序与存储影响 -->
+        <section class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+          <div class="p-md flex flex-col gap-xs">
+            <div class="flex flex-wrap items-center justify-between gap-sm">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm">1. 私有邮件服务 (stalwart)</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-xs py-xs rounded-sm bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container">修改 · 启停顺序 #1</span>
+            </div>
+            <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">~ 镜像版本：v0.11.2 → v0.11.4 | + 新增出站中继超时参数 | 存储影响：保留既有卷，无迁移</p>
+          </div>
+          <div class="p-md flex flex-col gap-xs">
+            <div class="flex flex-wrap items-center justify-between gap-sm">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm">2. 文件空间 (opencloud)</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-xs py-xs rounded-sm bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container">修改 · 启停顺序 #2</span>
+            </div>
+            <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">~ 成员配额上限：50 GiB → 100 GiB | 存储影响：仅更新元数据，不重建磁盘目录</p>
+          </div>
+          <div class="p-md flex flex-col gap-xs">
+            <div class="flex flex-wrap items-center justify-between gap-sm">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm">3. 旧版临时测试容器 (sandbox-tmp)</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-xs py-xs rounded-sm bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container">删除 · 启停顺序 #3</span>
+            </div>
+            <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">- 移除已停用实例定义 | 存储影响：卸载临时目录，保留快照</p>
+          </div>
+        </section>
+
+        <!-- 确认词与执行 -->
+        <section class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-md md:p-lg flex flex-col sm:flex-row sm:items-end justify-between gap-md">
+          <label class="flex flex-col gap-xs flex-1">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">输入确认词 <span class="font-mono text-light-primary dark:text-dark-primary">home-lab</span> 以确认应用本次计划</span>
+            <input type="text" placeholder="home-lab" class="w-full sm:max-w-xs px-md py-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+          </label>
+          <a href="../o3-tasks/Tasks.html" class="px-lg py-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-hover dark:hover:bg-dark-primary-hover font-label text-label-lg text-center shrink-0">确认应用部署计划</a>
+        </section>
+
+        <!-- 回滚影响预览抽屉/提示 -->
+        <div id="rollback-modal" hidden class="p-md rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-md">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm">回滚预览：若应用失败，将自动回退 stalwart 至 v0.11.2 并恢复 opencloud 原配额，耗时约 15 秒。</span>
+          <button type="button" onclick="document.getElementById(&#39;rollback-modal&#39;).hidden = true" class="font-label text-label-sm text-light-primary dark:text-dark-primary shrink-0 cursor-pointer">收起</button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.getElementById('theme-icon').textContent = isDark ? 'light_mode' : 'dark_mode';
+    }
+    function toggleDrawer(open) {
+      document.getElementById('mobile-drawer').hidden = !open;
+    }
+  </script>
+
+
+</body></html>

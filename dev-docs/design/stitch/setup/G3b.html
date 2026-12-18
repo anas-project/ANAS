@@ -1,0 +1,237 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ANAS · 初始化完成</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#0F5C58',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-hover': '#0A4643',
+        'light-primary-container': '#E0EFED',
+        'light-on-primary-container': '#093B38',
+        'light-secondary': '#243B55',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E3EAF2',
+        'light-on-secondary-container': '#182B40',
+        'light-surface': '#F6F4EF',
+        'light-surface-dim': '#EAE6DD',
+        'light-surface-bright': '#FAF9F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1EEE8',
+        'light-surface-container': '#EBE7DF',
+        'light-surface-container-high': '#E4DFD5',
+        'light-on-surface': '#182B40',
+        'light-on-surface-variant': '#4A5B70',
+        'light-outline': '#7D8896',
+        'light-outline-variant': '#DEDAD0',
+        'light-success': '#166534',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#14532D',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#78350F',
+        'light-error': '#B91C1C',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'dark-primary': '#2DD4BF',
+        'dark-on-primary': '#052925',
+        'dark-primary-hover': '#5EEAD4',
+        'dark-primary-container': '#113B3B',
+        'dark-on-primary-container': '#86EAE0',
+        'dark-secondary': '#93C5FD',
+        'dark-on-secondary': '#0B2239',
+        'dark-secondary-container': '#1E324B',
+        'dark-on-secondary-container': '#DCE8F8',
+        'dark-surface': '#0E1724',
+        'dark-surface-dim': '#0A111B',
+        'dark-surface-bright': '#162233',
+        'dark-surface-container-lowest': '#131E2E',
+        'dark-surface-container-low': '#192639',
+        'dark-surface-container': '#1F2E44',
+        'dark-surface-container-high': '#263750',
+        'dark-on-surface': '#EEF2F7',
+        'dark-on-surface-variant': '#9FB0C4',
+        'dark-outline': '#6F8299',
+        'dark-outline-variant': '#2A3B52',
+        'dark-success': '#4ADE80',
+        'dark-on-success': '#052E16',
+        'dark-success-container': '#113825',
+        'dark-on-success-container': '#BBF7D0',
+        'dark-warning': '#FBBF24',
+        'dark-on-warning': '#3B1D00',
+        'dark-warning-container': '#3D2810',
+        'dark-on-warning-container': '#FDE68A',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#3F1519',
+        'dark-on-error-container': '#FECACA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Noto Sans SC"', 'sans-serif'],
+        'headline': ['"Noto Sans SC"', 'sans-serif'],
+        'title': ['"Noto Sans SC"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Noto Sans SC"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 顶栏 -->
+    <header class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-b border-light-outline-variant dark:border-dark-outline-variant">
+      <div class="max-w-[960px] mx-auto px-md md:px-xl h-16 flex items-center justify-between gap-md">
+        <div class="flex items-center gap-sm">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="26" height="26" rx="6" fill="#0F5C58"></rect>
+            <path d="M14 6.5L7.5 21.5H10.4L11.8 18H16.2L17.6 21.5H20.5L14 6.5ZM12.7 15.6L14 12.1L15.3 15.6H12.7Z" fill="#FFFFFF"></path>
+          </svg>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">ANAS 首次初始化</span>
+        </div>
+        <button type="button" onclick="toggleTheme()" aria-label="切换浅色或深色外观" class="inline-flex items-center gap-xs px-sm py-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low cursor-pointer">
+          <span id="theme-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">外观</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[960px] w-full mx-auto px-md md:px-xl py-lg flex flex-col gap-lg">
+
+      <!-- 三步向导（第 3 步完成） -->
+      <nav aria-label="初始化步骤" class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-md">
+        <ol class="grid grid-cols-3 gap-sm">
+          <li class="flex items-center gap-xs p-xs rounded text-light-success dark:text-dark-success">
+            <span class="w-5 h-5 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container font-mono text-mono-sm inline-flex items-center justify-center shrink-0">✓</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm truncate">检查环境</span>
+          </li>
+          <li class="flex items-center gap-xs p-xs rounded text-light-success dark:text-dark-success">
+            <span class="w-5 h-5 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container font-mono text-mono-sm inline-flex items-center justify-center shrink-0">✓</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm truncate">创建工作区</span>
+          </li>
+          <li class="flex items-center gap-xs p-xs rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container">
+            <span class="w-5 h-5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-mono text-mono-sm inline-flex items-center justify-center shrink-0">3</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm truncate">完成</span>
+          </li>
+        </ol>
+      </nav>
+
+      <!-- 完成结果与各阶段明细 -->
+      <section class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-lg md:p-xl flex flex-col gap-lg">
+        <div class="flex items-start gap-sm">
+          <span class="w-10 h-10 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container inline-flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">check_circle</span>
+          </span>
+          <div class="flex flex-col gap-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">工作区 home-lab 初始化完成</h1>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-balance text-light-on-surface-variant dark:text-dark-on-surface-variant">所有基础目录与控制面已就绪，现在可以前往首次部署选择并安装需要的应用。</p>
+          </div>
+        </div>
+
+        <div class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant border border-light-outline-variant dark:border-dark-outline-variant rounded-lg">
+          <div class="p-md flex items-center justify-between gap-sm">
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">1. 目录准备</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant break-all">/srv/anas/home-lab/{config,data,snapshots} 已建立并设置属主林晓</span>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-xs py-xs rounded-sm bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container shrink-0">已完成</span>
+          </div>
+          <div class="p-md flex items-center justify-between gap-sm">
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">2. 工作区初始化</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">加密密钥库与内部网络子网已初始化</span>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-xs py-xs rounded-sm bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container shrink-0">已完成</span>
+          </div>
+          <div class="p-md flex items-center justify-between gap-sm">
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">3. 工作区登记</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">已将 home-lab 写入控制面注册表并设为活动工作区</span>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-xs py-xs rounded-sm bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container shrink-0">已完成</span>
+          </div>
+          <div class="p-md flex items-center justify-between gap-sm">
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">4. 重启控制台</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">控制台服务已平滑重载并连接至新工作区</span>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-xs py-xs rounded-sm bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container shrink-0">已完成</span>
+          </div>
+        </div>
+
+        <div class="flex justify-end pt-sm">
+          <a href="../g4-first-deploy-overview/FirstDeployOverview.html" class="px-lg py-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-hover dark:hover:bg-dark-primary-hover font-label text-label-lg">下一步：首次部署 →</a>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.getElementById('theme-icon').textContent = isDark ? 'light_mode' : 'dark_mode';
+    }
+  </script>
+
+
+</body></html>

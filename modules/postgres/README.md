@@ -55,7 +55,7 @@ modules:
 | 层 | 凭据 | 何时失效 | 主动退出 |
 | --- | --- | --- | --- |
 | IAM 会话 | IAM Provider（当前为 LLNG）的 SSO 会话 | 按 IAM Provider 自身的会话时长，或管理员删除会话 | 在 IAM 门户退出；不删除网关 Cookie 和 Adminer 会话 |
-| 网关 Cookie | `_oauth2_proxy`，作用域 `.<base_domain>`，所有经网关的服务共用 | 自登录起固定 168 小时（`--cookie-expire=168h`）。未配置 `--cookie-refresh`，期间不回 IAM 刷新，ID Token 到期也不会让 Cookie 提前失效 | `/oauth2/sign_out` 只清网关 Cookie。IAM 侧撤销后由网关的撤权通知拒绝旧 Cookie，范围与验收状态见 [oauth2_proxy README](../oauth2_proxy/README.md) |
+| 网关 Cookie | `_oauth2_proxy`，作用域 `.<base_domain>`，所有经网关的服务共用 | 自登录起固定 168 小时（`--cookie-expire=168h`）。未配置 `--cookie-refresh`，期间不回 IAM 刷新，ID Token 到期也不会让 Cookie 提前失效 | `/oauth2/sign_out` 只清网关 Cookie。IAM 侧撤销后由网关的撤权通知拒绝旧 Cookie，范围与验收状态见 [oauth2_proxy README](https://github.com/anas-project/ANAS/blob/master/modules/oauth2_proxy/README.md) |
 | Adminer 会话 | `adminer_sid`，PHP 浏览器会话 Cookie（无过期时间），会话数据存放在容器 `/tmp` | 关闭浏览器时 Cookie 消失。服务端数据按镜像的 PHP 默认值 `session.gc_maxlifetime=1440`：空闲超过 24 分钟后可被概率回收，具体时刻不确定；容器重建时全部清空 | 点击 Adminer 的“退出”。若登录时勾选“永久登录”，另写 30 天有效的 `adminer_permanent` Cookie，口令用容器内 `/tmp/adminer.key` 加密，容器重建后该 Cookie 无法再解密 |
 
 由此产生的行为：

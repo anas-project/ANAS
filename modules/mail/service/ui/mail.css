@@ -89,15 +89,8 @@ main>.setup-actions{margin-bottom:1rem}
 .mailbox h2{font-size:1.1rem;margin:0 0 .5rem}
 .mailbox h3,.card h3{font-size:1rem;margin:0 0 .35rem}
 
-/* Home: mailbox grid */
-#mailboxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:1rem;margin-top:.5rem}
-#mailboxes .mailbox{display:flex;flex-direction:column;gap:.55rem}
-#mailboxes .mailbox h2{font-size:1.08rem;margin:0}
-#mailboxes .mailbox button{margin-top:auto;width:100%}
 .kind{display:inline-flex;align-self:flex-start;margin:0;padding:.12rem .6rem;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:.76rem;font-weight:700;letter-spacing:.02em}
 .kind.additional{background:var(--neutral-soft);color:var(--muted)}
-.aliases{display:flex;flex-wrap:wrap;gap:.35rem;list-style:none;margin:0;padding:0}
-.aliases li{padding:.12rem .55rem;border:1px solid var(--line);border-radius:999px;font-size:.82rem;color:var(--muted)}
 .state{display:inline-flex;align-items:center;gap:.45rem;margin:0 0 .4rem;color:var(--muted);font-size:.88rem;font-weight:550}
 .state::before{content:"";width:.55rem;height:.55rem;border-radius:50%;background:var(--muted)}
 .state[data-status=ready]{color:var(--ok)}.state[data-status=ready]::before{background:var(--ok)}
@@ -213,3 +206,135 @@ main>.setup-actions{margin-bottom:1rem}
 .mail-flow .flow-edge::before{content:"→";color:var(--accent);font-size:1.1rem}
 .mail-flow p{margin:.6rem 0 0;color:var(--muted);font-size:.82rem}
 @media (max-width:640px){.mail-flow ol{flex-direction:column;align-items:flex-start}.mail-flow .flow-edge{padding-left:.8rem}.mail-flow .flow-edge::before{content:"↓"}}
+
+/* Mail home only. Keep the browser's system preference until explicitly changed. */
+.mail-home[data-theme=light]{color-scheme:light}
+.mail-home[data-theme=dark]{color-scheme:dark}
+@supports (color:light-dark(black,white)){
+:root{
+  --bg:light-dark(#f5f7fa,#0e1623);--surface:light-dark(#fff,#152234);
+  --line:light-dark(#d9e2e9,#2b4058);--line-strong:light-dark(#bacad2,#506780);
+  --text:light-dark(#172333,#eff5fa);--muted:light-dark(#506174,#bdccdc);
+  --accent:light-dark(#0f5c58,#2dd4bf);--accent-hover:light-dark(#094744,#5eead4);
+  --on-accent:light-dark(#fff,#062d2b);--accent-soft:light-dark(#dbf3ef,#123b3c);
+  --surface-2:light-dark(#f6f9fb,#19293d);
+  --neutral-soft:light-dark(#edf2f6,#24354a);--focus:var(--accent);
+  --ok:light-dark(#166442,#86efbe);--ok-soft:light-dark(#e4f6ec,#143b32);
+  --warn:light-dark(#814b09,#fcd493);--warn-soft:light-dark(#fff7e7,#362b1a);
+  --warn-line:light-dark(#edd09b,#72552d);--bad:light-dark(#ad2828,#ffa6a6);
+  --bad-soft:light-dark(#fdecec,#492329);--shadow:none;
+}
+}
+.mail-home header{gap:12px;flex-wrap:wrap}
+.mail-home .brand{margin-right:auto;white-space:nowrap}
+.brand::before{
+  content:"A";display:grid;place-items:center;width:30px;height:30px;
+  color:var(--on-accent);background:var(--accent);font-size:20px;font-weight:500;box-shadow:none;
+}
+.mail-home :is(button,select,header a,.home-links a,.box-actions a){min-height:44px;font-size:14px}
+.mail-home .brand{font-size:17px}
+.mail-home button{transition:none}
+.mail-home nav a,.home-links a,.box-actions a{display:inline-flex;align-items:center;justify-content:center}
+.mail-home #person{max-width:18ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.preferences,.home-links,.box-actions,.badges{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.preferences select{padding:6px 8px}
+.home-intro{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:16px;margin-bottom:24px}
+.home-intro>div:first-child{flex:1 1 400px}
+.home-intro p{color:var(--muted);margin:8px 0 0}
+.home-links a,.box-actions a{border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);padding:6px 14px;font-weight:600;text-align:center}
+.home-links a:hover,.box-actions a:hover{background:var(--accent-soft);border-color:var(--accent);text-decoration:none}
+#mailboxes{display:grid;gap:16px}
+#mailboxes .mailbox{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  gap:18px;padding:24px;grid-template-areas:"info actions" "aliases aliases";
+}
+#mailboxes .mailbox:not(:has(.aliases)){grid-template-areas:"info actions"}
+.box-info{grid-area:info;position:relative;padding-left:64px}
+.box-info::before,.box-info::after{content:"";position:absolute;border-radius:12px;inset:0 auto auto 0;width:48px;height:48px;background:var(--accent-soft)}
+.box-info::after{
+  width:22px;height:16px;top:14px;left:11px;border:2px solid var(--accent);border-radius:4px;
+  background:linear-gradient(32deg,transparent 44%,var(--accent) 45% 56%,transparent 57%) left top/51% 10px no-repeat,
+    linear-gradient(-32deg,transparent 44%,var(--accent) 45% 56%,transparent 57%) right top/51% 10px no-repeat;
+}
+.box-info:has(.additional)::before{background:var(--neutral-soft)}
+.box-info:has(.additional)::after{border-color:var(--muted);background:linear-gradient(var(--muted),var(--muted)) center/100% 2px no-repeat}
+#mailboxes h2{font-size:20px;margin:0 0 9px}
+.badges :is(.kind,.state){font-size:13px;margin:0;border-radius:6px;padding:3px 9px}
+.badges .state{background:var(--neutral-soft)}
+.badges .state::before{flex:none}
+.badges .state[data-status=ready]{background:var(--ok-soft)}
+.badges .state[data-status=pending]{background:var(--warn-soft)}
+#mailboxes .aliases{grid-area:aliases;border-top:1px solid var(--line);list-style:none;margin:0;padding:14px 0 0 64px;display:grid;gap:8px}
+.aliases li{display:flex;gap:10px;align-items:baseline;font-size:14px}
+.aliases span{flex:none;color:var(--muted)}
+.aliases span::before{content:"↳";margin-right:8px}
+.box-actions{grid-area:actions}
+#mailboxes button:disabled{opacity:1;background:var(--neutral-soft);border-color:var(--line);color:var(--muted)}
+@media(max-width:900px){
+  .mail-home header{position:static;flex-direction:row;align-items:center;gap:6px}
+  .mail-home nav{width:100%;gap:4px}
+  .mail-home #person{margin-right:auto;flex:1;max-width:none}
+  .mail-home nav :is(a,button){padding-inline:8px}
+  #mailboxes .mailbox,#mailboxes .mailbox:not(:has(.aliases)){
+    display:flex;flex-direction:column;align-items:stretch;padding:16px;gap:16px;
+  }
+  .box-actions>*{flex:1 1 120px}
+  #mailboxes .aliases{padding-left:0}
+  .box-info{padding-left:48px}
+  .box-info::before{width:38px;height:38px}
+  .box-info::after{top:9px;left:6px}
+  #mailboxes h2{font-size:17px}
+}
+@media(max-width:600px){
+  .home-intro{gap:14px;margin-bottom:16px}
+  .home-links{width:100%}
+  .home-links a{flex:1 1 115px;padding-inline:8px}
+  .preferences{gap:4px}
+  .preferences select{max-width:26vw;padding-inline:4px}
+  .mail-home .brand{font-size:15px;gap:6px}
+  .brand::before{width:26px;height:26px}
+}
+
+/* Address, delivery, subscription and setup pages use the same surface hierarchy. */
+:root:not(.mail-home) main{overflow-wrap:anywhere;line-height:1.6}
+:root:not(.mail-home) :is(button,select,input:not([type=checkbox],[type=radio]),nav a){min-height:44px;max-width:100%}
+:root:not(.mail-home) nav a{display:inline-flex;align-items:center}
+:root:not(.mail-home) :is(button,.button){white-space:normal;overflow-wrap:anywhere}
+:root:not(.mail-home) :is(.card,.mailbox,.guide,.operation-dialog,fieldset,form,dl,dd){min-width:0;overflow-wrap:anywhere}
+:root:not(.mail-home) h1{margin-bottom:.6rem}
+:root:not(.mail-home) .brand{min-height:44px}
+#records{display:grid;gap:1rem}
+#records .mailbox ol{padding-inline-start:1.5rem}
+#records li{padding:.75rem;border-block-start:1px solid var(--line)}
+#records li::marker,.step-count{color:var(--accent);font-weight:650}
+#records dl{display:grid;grid-template-columns:minmax(7rem,1fr) minmax(0,3fr);gap:.4rem 1rem}
+#records dt{color:var(--muted)}
+#records dd{margin:0}
+#subscription-form,.mail-management>.profile-form,#people-search:not([hidden]){
+  padding:clamp(14px,3vw,24px);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)
+}
+.mail-management .card{background:var(--surface)}
+.mail-row{padding-block:.75rem}
+.mail-row .mono{min-width:0;overflow-wrap:anywhere}
+.operation-dialog{max-height:calc(100dvh - 2rem);overflow:auto}
+.dialog-actions{flex-wrap:wrap}
+.wizard-steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));counter-reset:step}
+.wizard-steps li{counter-increment:step;min-width:0;align-items:stretch;gap:.4rem}
+.wizard-steps button{height:100%;padding:.55rem;font-size:.9rem}
+.wizard-steps button::before{content:counter(step);font-weight:700}
+.wizard-steps .state{justify-content:center}
+.wizard-step>h2{font-size:1.35rem;margin-block:.5rem}
+.wizard-nav{padding-top:1rem;border-top:1px solid var(--line)}
+.guide :is(pre,code),.mailbox pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:920px){.wizard-steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){
+  :root:not(.mail-home) header{flex-direction:row;flex-wrap:wrap;align-items:center}
+  :root:not(.mail-home) main{padding:1.25rem .875rem 3rem}
+  .wizard-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wizard-steps .state{margin-bottom:.15rem}
+  #setup-form>.setup-actions{margin-inline:0;padding-inline:0;position:static}
+  .wizard-nav>*,.dialog-actions button,.profile-form button{flex:1 1 120px}
+  #records dl{grid-template-columns:minmax(0,1fr);gap:0}
+  #records dd{margin-bottom:.65rem}
+  #subscriptions,#interfaces,#address-options,.setup-fields{grid-template-columns:minmax(0,1fr)}
+}

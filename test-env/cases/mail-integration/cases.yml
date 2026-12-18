@@ -1627,7 +1627,7 @@
         "MAILMOD-R-071"
       ],
       "requirement_digest": "sha256:18fad132435a98155759f6a92675ae7a193ad0f55e7e1dc8247f9bbc2f458dd1",
-      "implementation_digest": "sha256:7c1663e712cf9571b3485b1e90c9dd8fe1b5de2111052c9ce57326b6b3bbcff3",
+      "implementation_digest": "sha256:7405ee1c6d948294afb6fe401ee62f37fc16aeed1276b1e3b0487c017fce78af",
       "fixture": "受控目录、会话和浏览器，显示本人邮箱的本地状态及当前未验证提示",
       "capabilities": [
         "browser"
@@ -6352,7 +6352,7 @@
         "MAILMOD-R-017"
       ],
       "requirement_digest": "sha256:c89477af891389414260925439d8bd9ae7410633eadc6db051e83dff28ea3f33",
-      "implementation_digest": "sha256:b258132826ca5925ce02de7e119a05fe153ad7b80ad990c2e637effffb03665a",
+      "implementation_digest": "sha256:59023205e5ee9d2bf28283b716a6560f3ac9f3098149d78a8c4b0bf0b80b1abe",
       "fixture": "当前冻结正式 Core/Mail 在自有 nan QEMU guest 的真实 Samba、PostgreSQL、DMS、Roundcube 与指定 IAM；原生协议和真实浏览器按分支使用",
       "capabilities": [
         "ssh",

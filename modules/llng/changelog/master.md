@@ -2,6 +2,7 @@
 
 ## Changed
 
+- 登录页沿用应用目录配色。手机上可切换登录方式，验证和跳转仍由 LLNG 处理。
 - **不兼容（从 2.23.2-r9 升级）**：OIDC `sub` 已由用户名改为目录锚点 `anasIdentityAnchor`（r12 起设置 `oidcRPMetaDataOptionsUserIDAttr`，r15 起强制）。升级后应用看到新主体，按 `sub` 匹配账号的应用（如 Vikunja）会新建账号而不复用旧账号；管理员须在应用内手工重新关联或合并旧账号。LLNG 的配置、数据库、中央会话与签名公钥保留。（2026-12-07 用户确认）
 
 ## Fixed

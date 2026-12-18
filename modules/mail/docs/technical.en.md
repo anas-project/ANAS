@@ -5,7 +5,7 @@ Backends do not derive personnel identity or authorization from arbitrary `X-For
 Roundcube keeps IP session binding and login IP logging disabled.
 
 <!-- generated:module-identity:start -->
-> Status: current implementation; based on `0.1.0-r1` / `anas.module/v1`.
+> Status: current implementation; based on `0.1.0-r2` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 The service manages identities, addresses and verification. DMS handles mail storage and protocols. Roundcube provides webmail. See `dev-docs/requirements/mail-integration.md` for requirements and the paired plan for verification results. Version-specific limitations and migration notes below refer to the implementation stage described. See section 4 of the plan for current results.
@@ -152,10 +152,10 @@ Core does not deliver secret values to read-only `validate`. `validateConfigurat
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_mail` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail:0.1.0-r1` | `proxy, database, mail` | 6 |
-| `anas_mail_access_provision` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail:0.1.0-r1` | `database` | 1 |
-| `anas_mail_dms` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail-dms:0.1.0-r1` | `mail` | 6 |
-| `anas_mail_webmail` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail-webmail:0.1.0-r1` | `proxy, mail, webmail_database` | 3 |
+| `anas_mail` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail:0.1.0-r2` | `proxy, database, mail` | 6 |
+| `anas_mail_access_provision` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail:0.1.0-r2` | `database` | 1 |
+| `anas_mail_dms` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail-dms:0.1.0-r2` | `mail` | 6 |
+| `anas_mail_webmail` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail-webmail:0.1.0-r2` | `proxy, mail, webmail_database` | 3 |
 <!-- generated:compose-topology:end -->
 
 ## Configuration contract

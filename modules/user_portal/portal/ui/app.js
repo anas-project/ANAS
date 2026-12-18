@@ -39,6 +39,7 @@ function loginLink(text,attrs={}) {
   return a;
 }
 const ICONS={
+  brand:'M4 20L12 4l8 16|M8 14h8',
   search:'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14|M20 20l-3.5-3.5', user:'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8|M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6',
   lock:'M5 10h14v11H5z|M8 10V7a4 4 0 0 1 8 0v3', users:'M9 4.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7|M3 20c1-3.5 3.5-5 6-5s5 1.5 6 5|M16 5a3 3 0 0 1 0 6|M17 14c2.2.4 3.6 2 4 5',
   mail:'M3 5h18v14H3z|M3 7l9 6 9-6', clock:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18|M12 7v5l3 2', grid:'M4 4h6.5v6.5H4z|M13.5 4H20v6.5h-6.5z|M4 13.5h6.5V20H4z|M13.5 13.5H20V20h-6.5z',
@@ -168,6 +169,8 @@ function applyIconThemeColors() {
   const dark=document.documentElement.dataset.theme==='dark'||document.documentElement.dataset.theme==='system'&&matchMedia('(prefers-color-scheme: dark)').matches;
   const palette=colors[dark?'dark':'light']||{};
   for(const key of themeColorTokens){document.documentElement.style.removeProperty('--'+key);if(/^#[0-9a-fA-F]{6}$/.test(palette[key]||''))document.documentElement.style.setProperty('--'+key,palette[key]);}
+  // Partial imports were contrast-checked against internal/apptheme.Defaults.
+  document.documentElement.toggleAttribute('data-custom-palette',Object.keys(palette).length>0);
   if(item)preference('anas.portal.themeColors',JSON.stringify(colors));
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyIconThemeColors);
@@ -214,9 +217,10 @@ function iconThemeCard(manage) {
 // --- shell -------------------------------------------------------------------
 function canManage() {return !!me&&me.actions.includes('users.read');}
 function route() {return location.hash.replace(/^#\/?/,'').split('/').filter(Boolean).map(part=>{try{return decodeURIComponent(part);}catch{return '';}});}
-function brand(href,suffix) {
+function brand(href,suffix,home=false) {
   const a=el('a',null,{href,class:'brand'}),mark=el('span',null,{class:'brand-mark','aria-hidden':'true'});
-  for(let i=0;i<4;i++)mark.append(el('span'));
+  if(home)mark.append(icon('brand',23));
+  else for(let i=0;i<4;i++)mark.append(el('span'));
   a.append(mark,el('span','ANAS'));if(suffix)a.append(el('span',suffix,{class:'brand-suffix'}));return a;
 }
 function languageSelect() {
@@ -236,16 +240,21 @@ function themeButton() {
   b.append(icon(theme==='dark'?'moon':theme==='light'?'sun':'monitor'));return b;
 }
 function renderCurrentShellControls() {
-  const old=document.querySelector('.theme-button');if(old)old.replaceWith(themeButton());
+  const old=document.querySelector('.theme-button');
+  if(old){
+    const focused=document.activeElement===old,next=themeButton();
+    old.replaceWith(next);
+    if(focused)next.focus({preventScroll:true});
+  }
   const radios=document.querySelectorAll('input[name=theme]');for(const r of radios)r.checked=r.value===document.documentElement.dataset.theme;
 }
 function navLink(href,text,iconName,active,extra='') {
   const a=withIcon(el('a',null,{href,class:'nav-link'+(extra?' '+extra:'')}),iconName);a.append(el('span',text));
   if(active)a.setAttribute('aria-current','page');return a;
 }
-function header(mode) {
+function header(mode,active) {
   const bar=el('header',null,{class:'topbar'}),inner=el('div',null,{class:'topbar-inner'});
-  inner.append(brand(me?'#/apps':'/',mode==='admin'?t('manage'):''));
+  inner.append(brand(me?'#/apps':'/',mode==='admin'?t('manage'):'',active==='apps'));
   if(me) {
     const search=withIcon(button('',openPalette,'search-trigger'),'search');
     search.append(el('span',t('commandPlaceholder'),{class:'search-label'}),el('kbd',navigator.platform.includes('Mac')?'⌘K':'Ctrl K'));
@@ -276,7 +285,7 @@ function renderShell(mode,active) {
   clearCredentialDialog();
   document.documentElement.lang=language;document.title=me?'ANAS · '+t('portal'):'ANAS';
   app.replaceChildren();app.className='shell shell-'+mode;
-  app.append(header(mode));
+  app.append(header(mode,active));
   const body=el('div',null,{class:'shell-body'});
   if(mode==='admin')body.append(adminSidebar(active));
   const main=el('main',null,{class:'page',id:'main'});main.append(noticeNode);
@@ -428,20 +437,22 @@ function pinButton(a) {
   b.dataset.pinApp=a.name;updatePinButton(b,a);return b;
 }
 function infoButton(a) {
-  const b=withIcon(button('',()=>appInfo(a),'icon-button info'),'info',16);
+  const b=withIcon(button(t('details'),()=>appInfo(a),'info'),'info',16);
   b.setAttribute('aria-label',t('appInfo',{name:a.display_name}));b.title=t('appInfo',{name:a.display_name});return b;
 }
-function applicationCard(a) {
-  const eligible=me?.administration&&a.credentials_available;
-  const card=el('article',null,{class:'card app-card'+(eligible?' has-credentials':'')});
+function applicationCard(a,category) {
+  const card=el('article',null,{class:'card app-card'});
   const main=appLink(a,null,{class:'app-main'});
-  const text=el('span',null,{class:'app-text'}),name=el('span',null,{class:'app-name'});
-  name.append(el('span',a.display_name),icon('external',13));
-  text.append(name,el('span',a.summary,{class:'app-summary'}));
-  main.append(appIcon(a),text);
-  const actions=el('div',null,{class:'app-actions'});actions.append(infoButton(a),pinButton(a));
-  if(eligible)actions.prepend(credentialButton(a));
-  card.append(main,actions);return card;
+  const text=el('span',null,{class:'app-text'});
+  text.append(el('span',a.display_name,{class:'app-name'}),el('span',category,{class:'app-category'}));
+  main.append(appIcon(a,40),text,el('span',a.summary,{class:'app-summary'}));
+  // The link covers the card. Its sibling buttons remain independent targets.
+  const actions=el('div',null,{class:'app-actions'});
+  const open=el('span',t('openApp'),{class:'app-open','aria-hidden':'true'});
+  open.append(icon('external',16));actions.append(open);
+  if(me?.administration&&a.credentials_available)actions.append(credentialButton(a));
+  actions.append(infoButton(a));
+  card.append(main,pinButton(a),actions);return card;
 }
 // Application details open in the page; the card itself stays a plain entry.
 function appInfo(a) {
@@ -509,10 +520,9 @@ window.addEventListener('pagehide',clearCredentialDialog);
 function pinnedSection() {
   const section=el('section',null,{class:'section','aria-labelledby':'pinned-title'}),head=el('div',null,{class:'section-head'});
   head.append(el('h2',t('pinned'),{id:'pinned-title'}));
-  const apps=prefs.pinned.map(name=>catalog.find(a=>a.name===name)).filter(Boolean);
-  let editing=section.dataset.editing==='true';
+  let editing=false;
   const edit=button(t('editPinned'),()=>{editing=!editing;draw();},'ghost small');
-  if(apps.length)head.append(edit);section.append(head);
+  head.append(edit);section.append(head);
   const grid=el('div',null,{class:'pinned-grid'});section.append(grid);
   async function move(from,to) {
     const list=[...prefs.pinned];const [item]=list.splice(from,1);list.splice(to,0,item);
@@ -520,7 +530,9 @@ function pinnedSection() {
   }
   function draw(focusIndex) {
     edit.textContent=t(editing?'done':'editPinned');edit.setAttribute('aria-pressed',String(editing));
+    grid.classList.toggle('editing',editing);
     grid.replaceChildren();const list=prefs.pinned.map(name=>catalog.find(a=>a.name===name)).filter(Boolean);
+    edit.hidden=!list.length;
     if(!list.length){grid.append(el('p',t('pinnedEmpty'),{class:'muted empty-inline'}));return;}
     list.forEach((a,index)=>{
       const tile=el('div',null,{class:'pin-tile'+(editing?' editing':''),draggable:'true','data-index':String(index)});
@@ -553,38 +565,48 @@ async function homePage(current=revision) {
   const chips=el('div',null,{class:'chips',role:'group','aria-label':t('all')});
   const toggle=el('label',null,{class:'check'}),checkbox=el('input',null,{type:'checkbox'});
   checkbox.checked=prefs.show_categories;toggle.append(checkbox,el('span',t('showCategories')));
-  controls.append(withIcon(el('div',null,{class:'search-field'}),'search',16),toggle);controls.firstChild.append(search);
-  section.append(controls,chips);
+  const field=withIcon(el('div',null,{class:'search-field'}),'search',16);field.append(search);
+  head2.append(toggle);controls.append(field,chips);section.append(controls);
   const cards=el('div');section.append(cards);content.append(section);
   let data;
   try{data=markLanguageLinks(await api('/api/apps'));}catch(error){notice(error.message,true);return;}
   if(current!==revision||!cards.isConnected)return;
   let selected='';const seen=new Set(),categories=[];
   for(const group of data.groups)for(const c of group.categories)if(!seen.has(c.id)){seen.add(c.id);categories.push(c);}
-  function drawChips() {
-    chips.replaceChildren();
-    for(const c of [{id:'',display_name:t('all')},...categories]){const chip=button(c.display_name,()=>{selected=c.id;drawChips();update();},'chip');chip.setAttribute('aria-pressed',String(selected===c.id));chips.append(chip);}
+  for(const c of [{id:'',display_name:t('all')},...categories]){
+    const chip=button(c.display_name,()=>{
+      selected=c.id;
+      for(const item of chips.children)item.setAttribute('aria-pressed',String(item===chip));
+      update();
+    },'chip');
+    chip.setAttribute('aria-pressed',String(selected===c.id));
+    chips.append(chip);
   }
   function draw() {
-    cards.replaceChildren();if(!data.groups.length){cards.append(el('div',t('empty'),{class:'card empty'}));return;}
+    cards.replaceChildren();
+    if(!data.groups.length){
+      const message=selected||search.value?'noResults':'empty';
+      cards.append(el('div',t(message),{class:'card empty',role:'status'}));
+      return;
+    }
     for(const group of data.groups) {
       const block=el('section',null,{'data-kind':group.kind||group.id,class:'app-group'});block.append(el('h3',group.display_name,{class:'group-title'}));
       if(!checkbox.checked) {
-        const grid=el('div',null,{class:'cards'});for(const c of group.categories)for(const a of c.applications)grid.append(applicationCard(a));block.append(grid);
+        const grid=el('div',null,{class:'cards'});for(const c of group.categories)for(const a of c.applications)grid.append(applicationCard(a,c.display_name));block.append(grid);
       } else for(const c of group.categories) {
         block.append(el('h4',c.display_name,{class:'category-heading'}));
-        const grid=el('div',null,{class:'cards'});for(const a of c.applications)grid.append(applicationCard(a));block.append(grid);
+        const grid=el('div',null,{class:'cards'});for(const a of c.applications)grid.append(applicationCard(a,c.display_name));block.append(grid);
       }
       cards.append(block);
     }
   }
-  drawChips();draw();
+  draw();
   checkbox.addEventListener('change',()=>{savePreferences({show_categories:checkbox.checked});draw();});
   let timer,queryRevision=0;
   async function update() {
     const q=++queryRevision;
     try {const next=await api('/api/apps?q='+encodeURIComponent(search.value)+(selected?'&category='+encodeURIComponent(selected):''));if(q===queryRevision&&cards.isConnected){data=markLanguageLinks(next);draw();}}
-    catch(error){if(cards.isConnected){cards.replaceChildren();notice(error.message,true);}}
+    catch(error){if(q===queryRevision&&cards.isConnected){cards.replaceChildren();notice(error.message,true);}}
   }
   search.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(update,250);});
 }

@@ -560,3 +560,93 @@ main:focus-visible {
     padding: 0.2rem 0;
   }
 }
+
+/* Give setup the full canvas, keeping console navigation behind the menu. */
+.app-shell.initial-setup {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.initial-setup .sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(18rem, 85vw);
+  z-index: 30;
+}
+
+.initial-setup .sidebar:not(.open) { display: none; }
+.initial-setup .sidebar-scrim {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  background: var(--overlay);
+}
+
+.initial-setup .sidebar-close,
+.initial-setup .menu-button {
+  display: inline-grid;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.initial-setup .page,
+.initial-setup .banners {
+  width: min(66rem, 100%);
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+
+.initial-setup .topbar {
+  gap: 0.5rem;
+  padding-inline: max(1rem, (100vw - 72rem) / 2);
+  border-color: var(--border-subtle);
+}
+
+.setup-brand {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.setup-brand .muted { font-size: 0.8rem; }
+.initial-setup .topbar-preference { display: block; }
+.initial-setup .topbar .el-select__wrapper,
+.initial-setup .topbar .el-button { min-height: 44px; }
+.setup-owner-options .el-select-dropdown__item {
+  height: auto;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  padding-block: 0.6rem;
+}
+
+@media (max-width: 767px) {
+  .initial-setup .topbar { position: static; padding: 0.5rem 0.75rem; }
+  .initial-setup .topbar-actions { width: 100%; }
+  .initial-setup .topbar-preference { flex: 1 1 7rem; min-width: 0; }
+  .initial-setup .setup-brand { flex: 1; }
+  .initial-setup .setup-brand .brand-mark { display: none; }
+  .initial-setup .page { padding: 1rem 0.75rem; }
+  .setup-owner-options { max-width: calc(100vw - 2rem); }
+}
+
+.entry-main { grid-template-columns: minmax(0, 1fr); }
+.entry-card { overflow-wrap: anywhere; }
+.entry-card :is(.el-button,.el-select__wrapper,.el-input__wrapper),
+.console-menu .el-menu-item a { min-height: 44px; }
+.entry-card .el-button { height: auto; white-space: normal; line-height: 1.45; }
+.console-menu .el-menu-item { border-radius: 0.6rem; margin-bottom: 0.15rem; }
+.console-menu .el-menu-item.is-active { box-shadow: inset 3px 0 var(--accent); }
+.workspace-name,.workspace-switcher,.topbar-actions { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .topbar .menu-button,.sidebar .sidebar-close { min-width: 44px; min-height: 44px; }
+  .entry-main { padding: 1.25rem 0.75rem; }
+  .entry-card .el-card__body { padding: 1rem; }
+  .workspace-switcher .el-select { max-width: 66vw; }
+  .sidebar-preferences .el-select__wrapper { min-height: 44px; }
+}

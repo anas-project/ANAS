@@ -6,7 +6,7 @@ titleTemplate: false
 hero:
   name: ANAS
   text: 可组合的 NAS 服务启动器
-  tagline: 从首次部署到备份恢复，以及 Module 开发和系统设计。
+  tagline: 从创建第一个工作区开始，部署应用、管理存储并设置备份。
   actions:
     - theme: brand
       text: 快速开始
@@ -21,12 +21,15 @@ hero:
 features:
   - title: 新用户
     details: 安装 ANAS，创建 workspace，并完成第一次部署。
+    linkText: 开始部署
     link: /getting-started/
   - title: 管理员
     details: 管理配置、服务生命周期、存储、备份与故障恢复。
+    linkText: 管理服务器
     link: /operations/
   - title: 开发者
     details: 理解仓库结构、Module 契约、CLI 接口和架构设计。
+    linkText: 开发模块
     link: /developer/
 ---
 

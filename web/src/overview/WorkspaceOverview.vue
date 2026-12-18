@@ -161,20 +161,21 @@ onMounted(() => void load())
 
     <template v-else>
       <section class="attention" :aria-label="text.overviewAttention">
-        <h3>{{ text.overviewAttention }}</h3>
-        <p v-if="attention.length === 0" class="status-badge tone-ok"><span aria-hidden="true">●</span> {{ text.overviewAllClear }}</p>
+        <h3>{{ text.overviewAttention }} <span v-if="attention.length" class="count-badge">{{ attention.length }}</span></h3>
+        <p v-if="!attention.length && (!jobs || (full && !modules) || !status)" class="muted" role="status">{{ text.state_unknown }}</p>
+        <p v-else-if="attention.length === 0" class="status-badge tone-ok"><span aria-hidden="true">●</span> {{ text.overviewAllClear }}</p>
         <ul v-else class="attention-list">
           <li v-for="item in attention" :key="item.key">
-            <a :href="item.href" :class="['status-badge', `tone-${item.tone}`]"><span aria-hidden="true">{{ item.tone === "danger" ? "✕" : "▲" }}</span> {{ item.text }}</a>
+            <a :href="item.href" :class="['status-badge', `tone-${item.tone}`]"><span aria-hidden="true">{{ item.tone === "danger" ? "✕" : "▲" }}</span> {{ item.text }} <span aria-hidden="true" class="attention-arrow">→</span></a>
           </li>
         </ul>
       </section>
 
       <div class="card-grid">
-        <a v-if="modules" class="summary-card" :href="href('modules')">
+        <a v-if="full" class="summary-card" :href="href('modules')">
           <h3>{{ text.navModules }}</h3>
-          <p class="summary-figure">{{ deployedModules.length }}</p>
-          <p class="badge-stack">
+          <p class="summary-figure">{{ modules ? deployedModules.length : text.state_unknown }}</p>
+          <p v-if="modules" class="badge-stack">
             <span class="status-badge tone-ok"><span aria-hidden="true">●</span> {{ text.state_running }} {{ moduleCounts.running }}</span>
             <span v-if="moduleCounts.attention" class="status-badge tone-warn"><span aria-hidden="true">▲</span> {{ text.overviewNeedsCheck }} {{ moduleCounts.attention }}</span>
             <span v-if="moduleCounts.stopped" class="status-badge tone-muted"><span aria-hidden="true">○</span> {{ text.state_stopped }} {{ moduleCounts.stopped }}</span>

@@ -6,7 +6,7 @@ evidence_as_of: 2026-12-04
 
 # Authelia 作为 ANAS IAM Module 的可行性
 
-结论：Authelia 可以接入 ANAS 作为 **仅 OIDC 的 IAM Provider，用于开发和受限部署**；按[新 IAM Provider 准入要求](../../dev-docs/requirements/iam-provider.md)，**目前不能达到发布质量**。登录、目录认证、应用准入和身份主体这些部分可以满足；登出通知、目录事件撤权和 SAML 是上游固定版缺少的能力，ANAS 侧无法用配置补齐。上游 v4.40.0 计划带来应用发起登出和后台登出，但只在用户显式登出时通知应用，目录撤权仍需 ANAS 另行补齐，见[上游规划](#上游规划)。
+结论：Authelia 可以接入 ANAS 作为 **仅 OIDC 的 IAM Provider，用于开发和受限部署**；按[新 IAM Provider 准入要求](https://github.com/anas-project/ANAS/blob/master/dev-docs/requirements/iam-provider.md)，**目前不能达到发布质量**。登录、目录认证、应用准入和身份主体这些部分可以满足；登出通知、目录事件撤权和 SAML 是上游固定版缺少的能力，ANAS 侧无法用配置补齐。上游 v4.40.0 计划带来应用发起登出和后台登出，但只在用户显式登出时通知应用，目录撤权仍需 ANAS 另行补齐，见[上游规划](#上游规划)。
 
 本报告重新从源码、要求文档和上游现状核对，不沿用 2026-12-02 版结论。执行结果以[实施计划](https://github.com/anas-project/ANAS/blob/e9511188/modules/authelia/dev-docs/plans/authelia-oidc.md)为准。
 
@@ -126,4 +126,4 @@ v4.40.0 里程碑 12 月 4 日为 65 项关闭、28 项未关闭，无截止日�
 - [RP-Initiated Logout PR #13809](https://github.com/authelia/authelia/pull/13809)、[Back-Channel Logout PR #13134](https://github.com/authelia/authelia/pull/13134)、[SAML #493](https://github.com/authelia/authelia/issues/493)
 - [Authelia 路线图](https://www.authelia.com/roadmap/)
 - [Authelia Releases](https://github.com/authelia/authelia/releases)
-- ANAS：[IAM 准入要求](../../dev-docs/requirements/iam-provider.md)、[目录身份键](../../dev-docs/requirements/directory-identity-key.md)、[目录事件订阅](../../dev-docs/requirements/directory-event-subscription.md)、[双向登出](../../dev-docs/requirements/module-iam-bidirectional-logout.md)
+- ANAS：[IAM 准入要求](https://github.com/anas-project/ANAS/blob/master/dev-docs/requirements/iam-provider.md)、[目录身份键](https://github.com/anas-project/ANAS/blob/master/dev-docs/requirements/directory-identity-key.md)、[目录事件订阅](https://github.com/anas-project/ANAS/blob/master/dev-docs/requirements/directory-event-subscription.md)、[双向登出](https://github.com/anas-project/ANAS/blob/master/dev-docs/requirements/module-iam-bidirectional-logout.md)

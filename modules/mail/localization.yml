@@ -1,7 +1,7 @@
 api_version: anas.module-localization/v1
 module: mail
 module_version: 0.1.0
-module_revision: 1
+module_revision: 2
 reviewed_at: 2026-10-26
 timezone:
   status: configured

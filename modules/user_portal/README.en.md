@@ -1,5 +1,7 @@
 # ANAS User Portal
 
+Profile, security, people and audit pages share the workbench palette. Quick search respects your access. Sensitive actions still require confirmation.
+
 An independent application directory, personal account and delegated LDAP administration portal. Profile editing, system-managed primary email, user creation and administrator operations are implemented; acceptance baselines are retained in the paired plan.
 
 ## Quick facts
@@ -8,7 +10,7 @@ An independent application directory, personal account and delegated LDAP admini
 | Item | Value |
 | --- | --- |
 | Module | `user_portal` |
-| Version / revision | `0.1.0-r1` |
+| Version / revision | `0.1.0-r2` |
 | Status | `release` |
 | Category | `identity` |
 | Runtime | `compose` |
@@ -26,6 +28,12 @@ modules:
 ```
 
 The default URL is `https://portal.<base_domain>`. Portal and IAM must share an HTTPS site. The registered ANAS administrator role is enabled by default; directory writes also require dedicated bindings and ACLs. Explicit delegation rules grant additional scoped roles.
+
+## Workbench
+
+Drag pinned apps to reorder them or use the move buttons in edit mode. Select a card to open the app in a new tab, use the star to pin or unpin it, and select Details for the description and documentation. Search and category filters apply only to the directory below the shortcuts. On phones, the bottom navigation provides account access and management links for authorized users.
+
+The workbench follows the system appearance or uses a fixed light or dark theme. The selected icon theme can override the default colors.
 
 ## Identity and user management
 

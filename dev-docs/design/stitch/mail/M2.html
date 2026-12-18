@@ -1,0 +1,289 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ANAS · 发信结果</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#0F5C58',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-hover': '#0A4643',
+        'light-primary-container': '#E0EFED',
+        'light-on-primary-container': '#093B38',
+        'light-secondary': '#243B55',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E3EAF2',
+        'light-on-secondary-container': '#182B40',
+        'light-surface': '#F6F4EF',
+        'light-surface-dim': '#EAE6DD',
+        'light-surface-bright': '#FAF9F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1EEE8',
+        'light-surface-container': '#EBE7DF',
+        'light-surface-container-high': '#E4DFD5',
+        'light-on-surface': '#182B40',
+        'light-on-surface-variant': '#4A5B70',
+        'light-outline': '#7D8896',
+        'light-outline-variant': '#DEDAD0',
+        'light-success': '#166534',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#14532D',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#78350F',
+        'light-error': '#B91C1C',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'dark-primary': '#2DD4BF',
+        'dark-on-primary': '#052925',
+        'dark-primary-hover': '#5EEAD4',
+        'dark-primary-container': '#113B3B',
+        'dark-on-primary-container': '#86EAE0',
+        'dark-secondary': '#93C5FD',
+        'dark-on-secondary': '#0B2239',
+        'dark-secondary-container': '#1E324B',
+        'dark-on-secondary-container': '#DCE8F8',
+        'dark-surface': '#0E1724',
+        'dark-surface-dim': '#0A111B',
+        'dark-surface-bright': '#162233',
+        'dark-surface-container-lowest': '#131E2E',
+        'dark-surface-container-low': '#192639',
+        'dark-surface-container': '#1F2E44',
+        'dark-surface-container-high': '#263750',
+        'dark-on-surface': '#EEF2F7',
+        'dark-on-surface-variant': '#9FB0C4',
+        'dark-outline': '#6F8299',
+        'dark-outline-variant': '#2A3B52',
+        'dark-success': '#4ADE80',
+        'dark-on-success': '#052E16',
+        'dark-success-container': '#113825',
+        'dark-on-success-container': '#BBF7D0',
+        'dark-warning': '#FBBF24',
+        'dark-on-warning': '#3B1D00',
+        'dark-warning-container': '#3D2810',
+        'dark-on-warning-container': '#FDE68A',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#3F1519',
+        'dark-on-error-container': '#FECACA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Noto Sans SC"', 'sans-serif'],
+        'headline': ['"Noto Sans SC"', 'sans-serif'],
+        'title': ['"Noto Sans SC"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Noto Sans SC"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 顶栏 -->
+    <header class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-b border-light-outline-variant dark:border-dark-outline-variant sticky top-0 z-20">
+      <div class="max-w-[1200px] mx-auto px-md md:px-xl h-16 flex items-center justify-between gap-md">
+        <div class="flex items-center gap-md min-w-0">
+          <a href="../my-mailboxes/MyMailboxes.html" class="inline-flex items-center gap-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-sm shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            <span data-design-text-token="label-sm">返回我的邮箱</span>
+          </a>
+          <span class="hidden sm:inline text-light-outline-variant dark:text-dark-outline-variant">|</span>
+          <div class="hidden sm:flex items-center gap-sm">
+            <svg width="24" height="24" viewBox="0 0 28 28" fill="none" class="shrink-0" aria-hidden="true">
+              <rect x="1" y="1" width="26" height="26" rx="6" fill="#0F5C58"></rect>
+              <path d="M14 6.5L7.5 21.5H10.4L11.8 18H16.2L17.6 21.5H20.5L14 6.5ZM12.7 15.6L14 12.1L15.3 15.6H12.7Z" fill="#FFFFFF"></path>
+            </svg>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">ANAS 邮件</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-sm shrink-0">
+          <button type="button" onclick="toggleTheme()" aria-label="切换浅色或深色外观" class="inline-flex items-center gap-xs px-sm py-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low cursor-pointer">
+            <span id="theme-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+            <span data-design-text-token="label-sm" class="hidden sm:inline font-label text-label-sm">外观</span>
+          </button>
+          <a href="../portal-workspace/PortalWorkspace.html" class="px-sm py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-sm">工作台</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[1200px] w-full mx-auto px-md md:px-xl py-lg flex flex-col gap-lg">
+
+      <!-- 当前邮箱与说明 -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">发信结果</h1>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-balance text-light-on-surface-variant dark:text-dark-on-surface-variant">仅记录本机与上游出站服务器的投递回执状态，不声称或推断收件方已读。</p>
+        </div>
+
+        <label class="flex flex-col gap-xs w-full md:w-72">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">当前查看邮箱</span>
+          <select class="w-full px-sm py-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-mono text-mono-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <option>lin@example.org（主邮箱，含 bills 别名）</option>
+            <option>studio@example.org（独立附加邮箱）</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- 发信记录列表（每封信按收件人逐条展示状态） -->
+      <div class="flex flex-col gap-md">
+
+        <!-- 邮件 1：多收件人，包含上游已接受 + 等待重试 -->
+        <article class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-md md:p-lg flex flex-col gap-md">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-xs pb-sm border-b border-light-outline-variant dark:border-dark-outline-variant">
+            <div class="flex flex-col gap-xs min-w-0">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">12 月工作区账单核对说明</h2>
+              <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant break-all">发件身份：bills@example.org（共用主邮箱） · 提交时间 2026-12-18 11:20:14</p>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant self-start shrink-0">2 位收件人</span>
+          </div>
+
+          <div class="flex flex-col divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+            <div class="py-sm flex flex-col sm:flex-row sm:items-center justify-between gap-sm">
+              <div class="flex flex-col gap-xs min-w-0">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface break-all">finance@partner-lab.org</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">上游中继返回 250 2.0.0 Ok: queued as 9F81A2 · 2026-12-18 11:20:17</span>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container self-start sm:self-center shrink-0">上游已接受</span>
+            </div>
+
+            <div class="py-sm flex flex-col sm:flex-row sm:items-center justify-between gap-sm">
+              <div class="flex flex-col gap-xs min-w-0">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface break-all">audit@external-mail.net</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">上游返回 451 4.7.1 Greylisting in action · 下次重试 11:35:00</span>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container self-start sm:self-center shrink-0">等待重试</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- 邮件 2：永久失败 + 证据缺失 -->
+        <article class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-md md:p-lg flex flex-col gap-md">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-xs pb-sm border-b border-light-outline-variant dark:border-dark-outline-variant">
+            <div class="flex flex-col gap-xs min-w-0">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">home-lab 证书续期通知转发</h2>
+              <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant break-all">发件身份：lin@example.org · 提交时间 2026-12-18 09:05:42</p>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant self-start shrink-0">2 位收件人</span>
+          </div>
+
+          <div class="flex flex-col divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+            <div class="py-sm flex flex-col sm:flex-row sm:items-center justify-between gap-sm">
+              <div class="flex flex-col gap-xs min-w-0">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface break-all">old-ops@deprecated.org</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">上游返回 550 5.1.1 User unknown · 2026-12-18 09:05:45</span>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container self-start sm:self-center shrink-0">永久失败</span>
+            </div>
+
+            <div class="py-sm flex flex-col sm:flex-row sm:items-center justify-between gap-sm">
+              <div class="flex flex-col gap-xs min-w-0">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface break-all">backup@relay-node.local</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">出站网关未返回结构化回执代码（连接超时）· 2026-12-18 09:06:15</span>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant self-start sm:self-center shrink-0">证据缺失</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- 邮件 3：本地排队 -->
+        <article class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-md md:p-lg flex flex-col gap-md">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-xs pb-sm border-b border-light-outline-variant dark:border-dark-outline-variant">
+            <div class="flex flex-col gap-xs min-w-0">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">存储快照周报归档</h2>
+              <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant break-all">发件身份：lin@example.org · 提交时间 2026-12-18 11:44:02</p>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant self-start shrink-0">1 位收件人</span>
+          </div>
+
+          <div class="py-sm flex flex-col sm:flex-row sm:items-center justify-between gap-sm">
+            <div class="flex flex-col gap-xs min-w-0">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface break-all">archive@example.org</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">已进入本地出站队列（Queue ID: 4C110E），等待出站通道调度 · 2026-12-18 11:44:02</span>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container self-start sm:self-center shrink-0">本地排队</span>
+          </div>
+        </article>
+
+      </div>
+
+      <!-- 按时间分页 -->
+      <nav aria-label="发信结果时间分页" class="flex flex-wrap items-center justify-between gap-sm pt-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">当前显示：2026-12-18 · 第 1 页（共 4 页）</span>
+        <div class="flex items-center gap-xs">
+          <button type="button" disabled class="px-md py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant opacity-50 font-label text-label-sm">上一页（更晚）</button>
+          <button type="button" class="px-md py-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-sm cursor-pointer">下一页（更早）</button>
+        </div>
+      </nav>
+
+    </main>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.getElementById('theme-icon').textContent = isDark ? 'light_mode' : 'dark_mode';
+    }
+  </script>
+
+
+</body></html>

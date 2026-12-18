@@ -1,0 +1,296 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ANAS · 部署收件</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#0F5C58',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-hover': '#0A4643',
+        'light-primary-container': '#E0EFED',
+        'light-on-primary-container': '#093B38',
+        'light-secondary': '#243B55',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E3EAF2',
+        'light-on-secondary-container': '#182B40',
+        'light-surface': '#F6F4EF',
+        'light-surface-dim': '#EAE6DD',
+        'light-surface-bright': '#FAF9F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1EEE8',
+        'light-surface-container': '#EBE7DF',
+        'light-surface-container-high': '#E4DFD5',
+        'light-on-surface': '#182B40',
+        'light-on-surface-variant': '#4A5B70',
+        'light-outline': '#7D8896',
+        'light-outline-variant': '#DEDAD0',
+        'light-success': '#166534',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#14532D',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#78350F',
+        'light-error': '#B91C1C',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'dark-primary': '#2DD4BF',
+        'dark-on-primary': '#052925',
+        'dark-primary-hover': '#5EEAD4',
+        'dark-primary-container': '#113B3B',
+        'dark-on-primary-container': '#86EAE0',
+        'dark-secondary': '#93C5FD',
+        'dark-on-secondary': '#0B2239',
+        'dark-secondary-container': '#1E324B',
+        'dark-on-secondary-container': '#DCE8F8',
+        'dark-surface': '#0E1724',
+        'dark-surface-dim': '#0A111B',
+        'dark-surface-bright': '#162233',
+        'dark-surface-container-lowest': '#131E2E',
+        'dark-surface-container-low': '#192639',
+        'dark-surface-container': '#1F2E44',
+        'dark-surface-container-high': '#263750',
+        'dark-on-surface': '#EEF2F7',
+        'dark-on-surface-variant': '#9FB0C4',
+        'dark-outline': '#6F8299',
+        'dark-outline-variant': '#2A3B52',
+        'dark-success': '#4ADE80',
+        'dark-on-success': '#052E16',
+        'dark-success-container': '#113825',
+        'dark-on-success-container': '#BBF7D0',
+        'dark-warning': '#FBBF24',
+        'dark-on-warning': '#3B1D00',
+        'dark-warning-container': '#3D2810',
+        'dark-on-warning-container': '#FDE68A',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#3F1519',
+        'dark-on-error-container': '#FECACA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Noto Sans SC"', 'sans-serif'],
+        'headline': ['"Noto Sans SC"', 'sans-serif'],
+        'title': ['"Noto Sans SC"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Noto Sans SC"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 顶栏 -->
+    <header class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-b border-light-outline-variant dark:border-dark-outline-variant sticky top-0 z-20">
+      <div class="max-w-[1280px] mx-auto px-md md:px-xl h-16 flex items-center justify-between gap-md">
+        <a href="../admin-console/AdminConsole.html" class="flex items-center gap-sm min-w-0">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none" class="shrink-0" aria-hidden="true">
+            <rect x="1" y="1" width="26" height="26" rx="6" fill="#0F5C58"></rect>
+            <path d="M14 6.5L7.5 21.5H10.4L11.8 18H16.2L17.6 21.5H20.5L14 6.5ZM12.7 15.6L14 12.1L15.3 15.6H12.7Z" fill="#FFFFFF"></path>
+          </svg>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface truncate">ANAS 邮件服务向导</span>
+        </a>
+
+        <div class="flex items-center gap-sm shrink-0">
+          <span data-design-text-token="mono-sm" class="hidden sm:inline font-mono text-mono-sm px-xs py-xs rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant">修订号 rev-14 · home-lab</span>
+          <button type="button" onclick="toggleTheme()" aria-label="切换浅色或深色外观" class="inline-flex items-center gap-xs px-sm py-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low cursor-pointer">
+            <span id="theme-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+            <span data-design-text-token="label-sm" class="hidden sm:inline font-label text-label-sm">外观</span>
+          </button>
+          <a href="../admin-console/AdminConsole.html" class="px-sm py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-sm">返回控制台</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[1280px] w-full mx-auto px-md md:px-xl py-lg flex flex-col gap-lg">
+
+      <!-- 六步向导条（第 4 步激活） -->
+      <nav aria-label="邮件服务配置步骤" class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-md">
+        <ol class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-sm">
+          <li class="flex items-center gap-xs p-xs rounded text-light-success dark:text-dark-success">
+            <span data-design-text-token="mono-sm" class="w-5 h-5 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container font-mono text-mono-sm inline-flex items-center justify-center shrink-0">✓</span>
+            <a href="../s1-inbound-plan/InboundPlan.html" data-design-text-token="label-sm" class="font-label text-label-sm truncate hover:underline">收件方案</a>
+          </li>
+          <li class="flex items-center gap-xs p-xs rounded text-light-success dark:text-dark-success">
+            <span data-design-text-token="mono-sm" class="w-5 h-5 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container font-mono text-mono-sm inline-flex items-center justify-center shrink-0">✓</span>
+            <a href="../s1b-domain-prerequisites/DomainPrerequisites.html" data-design-text-token="label-sm" class="font-label text-label-sm truncate hover:underline">域名与前置材料</a>
+          </li>
+          <li class="flex items-center gap-xs p-xs rounded text-light-success dark:text-dark-success">
+            <span data-design-text-token="mono-sm" class="w-5 h-5 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container font-mono text-mono-sm inline-flex items-center justify-center shrink-0">✓</span>
+            <a href="../s1c-quotas-notifications/QuotasNotifications.html" data-design-text-token="label-sm" class="font-label text-label-sm truncate hover:underline">限额与通知</a>
+          </li>
+          <li class="flex items-center gap-xs p-xs rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container">
+            <span data-design-text-token="mono-sm" class="w-5 h-5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-mono text-mono-sm inline-flex items-center justify-center shrink-0">4</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm truncate">部署收件</span>
+          </li>
+          <li class="flex items-center gap-xs p-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span data-design-text-token="mono-sm" class="w-5 h-5 rounded-full bg-light-surface-container dark:bg-dark-surface-container font-mono text-mono-sm inline-flex items-center justify-center shrink-0">5</span>
+            <a href="../s1e-outbound-service/OutboundService.html" data-design-text-token="label-sm" class="font-label text-label-sm truncate hover:underline">出站服务</a>
+          </li>
+          <li class="flex items-center gap-xs p-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span data-design-text-token="mono-sm" class="w-5 h-5 rounded-full bg-light-surface-container dark:bg-dark-surface-container font-mono text-mono-sm inline-flex items-center justify-center shrink-0">6</span>
+            <a href="../s1f-verify-enable/VerifyEnable.html" data-design-text-token="label-sm" class="font-label text-label-sm truncate hover:underline">核验与启用</a>
+          </li>
+        </ol>
+      </nav>
+
+      <!-- 直接收件必须经 ANAS 部署提示 -->
+      <div class="p-md rounded-lg bg-light-primary-container/50 dark:bg-dark-primary-container/50 border border-light-primary/25 dark:border-dark-primary/30 flex items-start gap-sm">
+        <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary shrink-0" aria-hidden="true">shield</span>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+          安全约束：即使采用 NAS 直收或转发云服务器等「直接收件」方式，也必须通过 ANAS 部署引擎统一下发路由与本地队列服务，不可在宿主手动修改配置。
+        </p>
+      </div>
+
+      <!-- 双区：检查已运行来源 vs 安装/部署来源 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-lg items-start">
+
+        <!-- 左栏：检查已运行来源 -->
+        <section class="lg:col-span-5 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-md md:p-lg flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">检查已运行来源</h1>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-xs py-xs rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant">只读探测</span>
+          </div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">当前线上来源：<span class="font-mono text-light-on-surface dark:text-dark-on-surface">nas-direct (rev-11)</span>。探测已发现 1 项版本差异，需先完成部署才能进入核验。</p>
+          <div class="p-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-xs font-mono text-mono-sm">
+            <span>• DNS MX 记录：指向旧直收入口</span>
+            <span>• 本地 Dovecot/Queue：运行中 (v2.3)</span>
+            <span>• Cloudflare Worker：尚未部署</span>
+          </div>
+          <button type="button" class="self-start px-md py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-sm cursor-pointer">重新检查已运行来源</button>
+        </section>
+
+        <!-- 右栏：安装与部署新来源（授权、变更摘要、真实进度、失败处理） -->
+        <section class="lg:col-span-7 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-md md:p-lg flex flex-col gap-md">
+          <div class="flex flex-wrap items-center justify-between gap-sm pb-sm border-b border-light-outline-variant dark:border-dark-outline-variant">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">安装来源：Cloudflare Worker + R2</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-xs py-xs rounded-sm bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container">第 3 步失败 · 待处理</span>
+          </div>
+
+          <!-- 变更摘要 -->
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">本次部署变更摘要（对照 rev-14 已保存草稿）</span>
+            <ul class="p-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-xs font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <li>1. 使用部署凭据 <span class="font-mono">sec://cf-deploy-token-2026</span> 创建 R2 桶与 Email Worker</li>
+              <li>2. 下发取信凭据 <span class="font-mono">sec://r2-mail-pull-key</span> 至本地 ANAS 拉取守护进程</li>
+              <li>3. 保持旧直收入口暂不关闭（由 S5 切换步骤统一控制）</li>
+            </ul>
+          </div>
+
+          <!-- 真实进度 -->
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">真实执行进度</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">2 / 4 步完成</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-light-surface-container dark:bg-dark-surface-container overflow-hidden">
+              <div class="h-full w-1/2 bg-light-error dark:bg-dark-error rounded-full"></div>
+            </div>
+          </div>
+
+          <!-- 失败处理区 -->
+          <div role="alert" class="p-md rounded bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container flex flex-col gap-sm">
+            <div class="flex items-start gap-sm">
+              <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">error</span>
+              <div class="flex flex-col gap-xs min-w-0">
+                <span data-design-text-token="title-sm" class="font-title text-title-sm">步骤 3 失败：Cloudflare Worker 绑定 R2 权限不足</span>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm">接口返回 10000 Authentication error，部署凭据缺少 Workers R2 Storage Write 权限。请更新凭据后重试，或回滚已创建的草稿资源。</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-xs">
+              <button type="button" class="px-sm py-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-sm cursor-pointer">重试失败步骤</button>
+              <button type="button" class="px-sm py-xs rounded border border-light-on-error-container/30 dark:border-dark-on-error-container/30 font-label text-label-sm cursor-pointer">回滚本次安装</button>
+            </div>
+          </div>
+
+          <!-- 授权与执行按钮 -->
+          <div class="flex flex-wrap items-center justify-between gap-sm pt-xs">
+            <label class="inline-flex items-center gap-sm cursor-pointer">
+              <input type="checkbox" checked class="rounded border-light-outline-variant dark:border-dark-outline-variant text-light-primary dark:text-dark-primary">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">授权 ANAS 使用已保存草稿执行实际部署</span>
+            </label>
+            <button type="button" class="px-md py-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-hover dark:hover:bg-dark-primary-hover font-label text-label-sm cursor-pointer">执行实际部署</button>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- 底部操作栏 -->
+      <footer class="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-sm pt-md border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <a href="../s1c-quotas-notifications/QuotasNotifications.html" class="px-md py-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-lg text-center">← 上一步：限额与通知</a>
+        <div class="flex flex-wrap items-center gap-sm">
+          <button type="button" class="px-md py-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-lg cursor-pointer">保存草稿</button>
+          <a href="../s1e-outbound-service/OutboundService.html" class="px-lg py-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-hover dark:hover:bg-dark-primary-hover font-label text-label-lg">下一步：出站服务 →</a>
+        </div>
+      </footer>
+
+    </main>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.getElementById('theme-icon').textContent = isDark ? 'light_mode' : 'dark_mode';
+    }
+  </script>
+
+
+</body></html>

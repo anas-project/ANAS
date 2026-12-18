@@ -10,6 +10,7 @@
 
 | 文档 | 范围 | 状态 |
 | --- | --- | --- |
+| [ANAS Web 前端改版](web-ui-redesign.md) | Stitch 画板交接、四入口试点、门户与邮件、控制台、配套应用、移动端和深色模式 | 实施中 |
 | [userdata 统一文件接入](userdata-file-access.md) | 原生Samba/Provider、真实AD/Winbind与LLNG/官方UI移组停用子集通过；完整发布、公共用途及目录恢复待完成 | 实施中 |
 | [应用图标与可导入主题](application-themes.md) | [主题指南](../../docs/guide/application-themes.md)、[机制](../../docs/architecture/application-themes.md)、finance主题29项及IAM外观41项验收 | 实施中 |
 | [发布状态与依赖验证](release-validation.md) | 既有发布分支的状态筛选、依赖审查门禁及本轮线上验证 | 实施中 |

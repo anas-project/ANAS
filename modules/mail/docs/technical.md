@@ -4,7 +4,7 @@
 后端不从任意 `X-Forwarded-For` 恢复人员身份或授权信息。Roundcube 的 IP 会话绑定和登录 IP 日志保持关闭。
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `0.1.0-r1` / `anas.module/v1`.
+> 状态：当前实现；对应 `0.1.0-r2` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 管理服务负责身份、地址和核验，DMS 负责邮件存储和协议，Roundcube 提供网页邮箱。需求见 `dev-docs/requirements/mail-integration.md`，验收结果见配套计划。 下文按实现阶段保留旧版本的限制与迁移条件。各阶段的待验收说明仅对应当时版本，当前判定见计划第 4 节。
@@ -150,10 +150,10 @@ Core 不向只读 `validate` 交付秘密值。`validateConfiguration` 使用 `s
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_mail` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail:0.1.0-r1` | `proxy, database, mail` | 6 |
-| `anas_mail_access_provision` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail:0.1.0-r1` | `database` | 1 |
-| `anas_mail_dms` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail-dms:0.1.0-r1` | `mail` | 6 |
-| `anas_mail_webmail` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail-webmail:0.1.0-r1` | `proxy, mail, webmail_database` | 3 |
+| `anas_mail` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail:0.1.0-r2` | `proxy, database, mail` | 6 |
+| `anas_mail_access_provision` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail:0.1.0-r2` | `database` | 1 |
+| `anas_mail_dms` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail-dms:0.1.0-r2` | `mail` | 6 |
+| `anas_mail_webmail` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail-webmail:0.1.0-r2` | `proxy, mail, webmail_database` | 3 |
 <!-- generated:compose-topology:end -->
 
 ## 配置契约

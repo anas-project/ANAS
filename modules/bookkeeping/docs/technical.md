@@ -1,7 +1,7 @@
 # 记账工具技术说明
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `0.1.0-r1` / `anas.module/v1`.
+> 状态：当前实现；对应 `0.1.0-r2` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 状态：内部实现候选，PostgreSQL 18.6 与 Dex v2.43.1 的隔离 HTTP 组合已验证；已有开发中的 Module 包装候选；隔离 AD／Casdoor 邮件配置浏览器闭环已验证，真实 Core 安装和完整业务界面尚未验收。
@@ -42,7 +42,7 @@
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_bookkeeping` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-bookkeeping:0.1.0-r1` | `proxy, database` | 2 |
+| `anas_bookkeeping` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-bookkeeping:0.1.0-r2` | `proxy, database` | 2 |
 <!-- generated:compose-topology:end -->
 
 Hook 的 `validate` 只检查声明配置，不依赖上游尚未计算的目录角色或未创建的 Resource；`calculate` 仍要求真实目录角色。Hook 不在环境补丁中返回数据库或 Mail 秘密；`render_env` 与 `runtime_restore` 均要求完整私有 Resource 投影，绑定不变时生成同一配置。登录使用公开 OIDC 客户端、PKCE、固定 anchor 声明和回调，并登记后台登出。生成 JSON 与独立部署共用严格配置读取器。镜像使用仓库 Go 工具链与已有依赖。健康探针通过 loopback 加公开 Host 检查既有 HTTP 进程和数据库；重定向、服务停止或数据库失败均返回失败，不触发 IAM discovery 或邮件请求。

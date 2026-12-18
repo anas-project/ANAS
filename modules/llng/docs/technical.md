@@ -3,7 +3,7 @@
 本文面向 Module 维护者，记录 `llng` 当前实现、安全边界和验证入口。用户操作见[中文 README](../README.md)。
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `2.23.4-r19` / `anas.module/v1`.
+> 状态：当前实现；对应 `2.23.4-r20` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 2026-10-23 上游升级到 2.23.4。服务器回归发现原启动脚本读取 `ping` 首行后提前关闭管道，
@@ -62,8 +62,8 @@ LDAPS 明确使用 `/certs/` 中受信任 CA 文件，保持证书验证，两�
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_llng` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r19` | `traefik, db` | 8 |
-| `anas_llng_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r19` | `traefik, db` | 4 |
+| `anas_llng` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r20` | `traefik, db` | 8 |
+| `anas_llng_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r20` | `traefik, db` | 4 |
 <!-- generated:compose-topology:end -->
 
 ## 配置契约

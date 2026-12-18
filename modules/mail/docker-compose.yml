@@ -1,6 +1,6 @@
 services:
   anas_mail:
-    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail:0.1.0-r1
+    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail:0.1.0-r2
     build:
       context: .
       dockerfile: service/Dockerfile
@@ -71,7 +71,7 @@ services:
       - "traefik.http.services.mail.loadbalancer.server.port=8080"
 
   anas_mail_access_provision:
-    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail:0.1.0-r1
+    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail:0.1.0-r2
     profiles: [provision]
     user: "0:0"
     read_only: true
@@ -95,7 +95,7 @@ services:
     networks: [database]
 
   anas_mail_dms:
-    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail-dms:0.1.0-r1
+    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail-dms:0.1.0-r2
     build:
       context: .
       dockerfile: dms/Dockerfile
@@ -149,7 +149,7 @@ services:
         aliases: ["${MAIL_DMS_HOST}"]
 
   anas_mail_webmail:
-    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail-webmail:0.1.0-r1
+    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-mail-webmail:0.1.0-r2
     build:
       context: .
       dockerfile: roundcube/Dockerfile

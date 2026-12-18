@@ -80,7 +80,7 @@ test('anonymous pages apply the cached theme before first paint and recovery use
     await page.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>{window.__firstTheme=document.documentElement.dataset.theme;window.__firstBackground=getComputedStyle(document.documentElement).backgroundColor;}));
     await page.goto(origin+'/#/recover');await ready(page,'recover');
     if(await page.evaluate(()=>window.__firstTheme)!=='dark')throw Error('cached theme applied late');
-    if(await page.evaluate(()=>window.__firstBackground)!=='rgb(15, 17, 21)')throw Error('first paint was not dark');
+    if(await page.evaluate(()=>window.__firstBackground)!=='rgb(14, 23, 36)')throw Error('first paint was not dark');
   }finally{await context.close();}
 });
 
@@ -392,22 +392,25 @@ test('application names, full summaries and details remain readable across scree
     try{
       await page.goto(origin+'/#/apps');await ready(page,'home');
       await expect(page.locator('.app-card')).toHaveCount(3);
-      for(const width of [320,390,600,720,768,980,1280]){
+      for(const width of [320,360,390,600,720,768,980,1280]){
         await page.setViewportSize({width,height:844});
         const problems=await page.evaluate(()=>{
           const failures=[];
           if(document.documentElement.scrollWidth>innerWidth)failures.push('page overflow');
           for(const card of document.querySelectorAll('.app-card')){
-            const text=card.querySelector('.app-text'),summary=card.querySelector('.app-summary');
-            const main=card.querySelector('.app-main').getBoundingClientRect(),actions=card.querySelector('.app-actions').getBoundingClientRect();
-            const textBox=text.getBoundingClientRect(),iconBox=card.querySelector('.app-icon').getBoundingClientRect(),box=card.getBoundingClientRect();
-            if(actions.left<textBox.right-1)failures.push('actions overlap content');
-            if(Math.abs((textBox.top+textBox.bottom-box.top-box.bottom)/2)>1)failures.push('text not vertically centered in card');
-            if(Math.abs((iconBox.top+iconBox.bottom-box.top-box.bottom)/2)>1)failures.push('icon not vertically centered in card');
-            if(text.getBoundingClientRect().width<140)failures.push('text squeezed');
-            if(summary.scrollHeight>summary.clientHeight+1)failures.push('summary clipped');
-            const name=card.querySelector('.app-name>span');
-            if(name.textContent==='Nextcloud'&&name.getBoundingClientRect().height>parseFloat(getComputedStyle(name).lineHeight)+1)failures.push('Nextcloud split');
+            const summary=card.querySelector('.app-summary'),name=card.querySelector('.app-name');
+            const box=card.getBoundingClientRect(),actions=card.querySelector('.app-actions').getBoundingClientRect();
+            const pin=card.querySelector('.pin').getBoundingClientRect(),icon=card.querySelector('.app-icon').getBoundingClientRect();
+            const title=name.getBoundingClientRect();
+            if(title.left<icon.right||title.right>pin.left+1)failures.push('title overlaps icon or pin');
+            if(summary.getBoundingClientRect().bottom>actions.top+1)failures.push('actions overlap summary');
+            if(summary.clientWidth<140||summary.scrollHeight>summary.clientHeight+1)failures.push('summary squeezed or clipped');
+            if(name.scrollHeight>name.clientHeight+1||card.scrollWidth>card.clientWidth+1)failures.push('content clipped');
+            if(name.textContent==='Nextcloud'&&title.width>=80&&title.height>parseFloat(getComputedStyle(name).lineHeight)+1)failures.push('Nextcloud split');
+            for(const button of card.querySelectorAll('button')){
+              const r=button.getBoundingClientRect();
+              if(r.width<44||r.height<44||r.right>box.right||r.bottom>box.bottom)failures.push('action outside card or too small');
+            }
           }
           return failures;
         });
@@ -465,25 +468,50 @@ test('a rejected pin save keeps the existing page and restores the star state',a
  }finally{await context.close();}
 });
 
-test('compact layout matches the approved preview with horizontal shortcuts and separate action columns',async()=>{
- const {context,page}=await portal({preferences:{language:'zh-CN',theme:'dark',show_categories:false,pinned:['alpha','gamma']}});
- try{
-  await page.goto(origin);await ready(page,'home');await expect(page.locator('.app-card')).toHaveCount(4);
-  for(const width of [1280,768,390,320]){
-   await page.setViewportSize({width,height:980});
-   const compact=await page.evaluate(()=>{
-    for(const card of document.querySelectorAll('.app-card')){
-     const box=card.getBoundingClientRect(),actions=card.querySelector('.app-actions').getBoundingClientRect(),text=card.querySelector('.app-text').getBoundingClientRect();
-     if(box.height<99||box.height>112||actions.left<text.right)return false;
+test('workbench uses a responsive shortcut grid and independent controls over a full-card link',async()=>{
+  const {context,page}=await portal({preferences:{language:'zh-CN',theme:'system',show_categories:false,pinned:['alpha','beta','gamma']}});
+  try{
+    await page.goto(origin);await ready(page,'home');
+    await expect(page.locator('.app-card')).toHaveCount(4);
+    for(const [width,columns,shortcuts] of [[1440,4,6],[768,2,4],[390,2,3],[320,1,3]]){
+      await page.setViewportSize({width,height:980});
+      const tracks=grid=>grid.evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length);
+      expect(await tracks(page.locator('.cards').first())).toBe(columns);
+      expect(await tracks(page.locator('.pinned-grid'))).toBe(shortcuts);
+      const card=page.locator('.app-card').first();
+      await card.scrollIntoViewIfNeeded();
+      const hits=await card.evaluate(article=>['.app-icon','.app-summary','.app-open','.pin','.info'].map(selector=>{
+        const r=article.querySelector(selector).getBoundingClientRect();
+        return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('a,button')?.matches(
+          selector==='.pin'||selector==='.info'?selector:'.app-main');
+      }));
+      expect(hits).toEqual([true,true,true,true,true]);
     }
-    for(const tile of document.querySelectorAll('.pin-tile')){
-     const box=tile.getBoundingClientRect(),icon=tile.querySelector('.app-icon').getBoundingClientRect(),name=tile.querySelector('.app-name').getBoundingClientRect();
-     if(box.height>75||name.left<icon.right||tile.querySelector('.app-summary'))return false;
-    }
-    return document.documentElement.scrollWidth<=innerWidth;
-   });
-   if(!compact)throw Error('compact card dimensions or shortcut alignment differ from preview at '+width);
-   if(width<=390){const boxes=await page.locator('.app-card').evaluateAll(cards=>cards.map(c=>c.getBoundingClientRect().x));if(new Set(boxes).size!==1)throw Error('narrow applications are not a single column');}
-  }
- }finally{await context.close();}
+    const last=page.locator('.app-card .info').last();
+    await last.focus();
+    const nav=await page.locator('.bottom-nav').boundingBox(),target=await last.boundingBox();
+    expect(target.y+target.height).toBeLessThanOrEqual(nav.y);
+    await page.emulateMedia({colorScheme:'dark'});
+    await expect(page.locator('body')).toHaveCSS('background-color','rgb(14, 23, 36)');
+    await page.emulateMedia({colorScheme:'light'});
+    await expect(page.locator('body')).toHaveCSS('background-color','rgb(246, 244, 239)');
+  }finally{await context.close();}
+});
+
+test('workbench keeps the validated base for partial themes and restores defaults on a mode change',async()=>{
+  const {context,page}=await portal({scheme:'dark',width:390});
+  try{
+    await page.route('**/api/themes*',route=>route.fulfill({json:{
+      default:'custom',themes:[{id:'custom',colors:{dark:{bg:'#111822'}}}]
+    }}));
+    await page.goto(origin);await ready(page,'home');
+    await expect(page.locator('body')).toHaveCSS('background-color','rgb(17, 24, 34)');
+    await expect(page.locator('.app-card').first()).toHaveCSS('background-color','rgb(23, 26, 32)');
+    await page.emulateMedia({colorScheme:'light'});
+    await expect(page.locator('body')).toHaveCSS('background-color','rgb(246, 244, 239)');
+    const category=page.getByRole('button',{name:'Files',exact:true});
+    await category.focus();await page.keyboard.press('Enter');
+    await expect(category).toHaveAttribute('aria-pressed','true');
+    await expect(category).toBeFocused();
+  }finally{await context.close();}
 });

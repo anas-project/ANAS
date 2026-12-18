@@ -1,12 +1,14 @@
 # Personal bookkeeping
 
+On phones the originals list groups source, time, size and reference count by file. Pages follow the system theme.
+
 Status: M1 foundation and the M2 original-upload subset verified; the product remains in development. Go entry point, data models, PostgreSQL storage and OIDC code exist; an isolated Linux/amd64 HTTP combination passed with PostgreSQL 18.6 and a real Dex v2.43.1 process. The isolated AD/Casdoor mail-configuration browser flow has also passed; complete business UI acceptance remains pending. A developing Module manifest, Hook, Compose entry and image build recipe now exist. A release image and real ANAS installation are not yet verified.
 
 <!-- generated:module-facts:start -->
 | Item | Value |
 | --- | --- |
 | Module | `bookkeeping` |
-| Version / revision | `0.1.0-r1` |
+| Version / revision | `0.1.0-r2` |
 | Status | `developing` |
 | Category | `app` |
 | Runtime | `compose` |

@@ -1,6 +1,6 @@
 services:
   anas_bookkeeping:
-    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-bookkeeping:0.1.0-r1
+    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-bookkeeping:0.1.0-r2
     build:
       context: .
       dockerfile: service/Dockerfile

@@ -2,12 +2,14 @@
 doc_type: plan
 status: implementing
 created: 2026-10-24
-updated: 2026-11-27
+updated: 2026-12-18
 ---
 
 # 管理控制台界面改版实施计划
 
 范围与验收依据见[要求](../requirements/console-redesign.md)，机制见[设计](../../docs/architecture/console-redesign.md)。
+
+> 2026-12-18 概览、十条深链和应急页已做受控回归，未执行真实部署或回滚。范围与证据见 [Web 改版计划 M6](web-ui-redesign.md)。既有验收结论保持原范围。
 
 ## 1. 当前基线与确认
 

@@ -1,6 +1,6 @@
 services:
   anas_user_portal:
-    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-user-portal:0.1.0-r1
+    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-user-portal:0.1.0-r2
     build:
       context: ./portal
       additional_contexts:

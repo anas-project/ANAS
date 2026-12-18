@@ -73,15 +73,15 @@ func (w *problemPageWriter) finish() {
 	writeProblemPage(w.ResponseWriter, w.request, w.status, parsed.Code)
 }
 
-const problemPageStyle = `:root{color-scheme:light dark;--bg:#f6f7f9;--fg:#1d2330;--muted:#5b6475;--card:#fff;--line:#d9dee7;--accent:#2f6fde}
-@media (prefers-color-scheme:dark){:root{--bg:#14171c;--fg:#e6e9ef;--muted:#9aa3b2;--card:#1d2128;--line:#2e343e;--accent:#7aa7ff}}
+const problemPageStyle = `:root{color-scheme:light dark;--bg:#f5f7fa;--fg:#172333;--muted:#506174;--card:#fff;--line:#dbe4ec;--accent:#0f5c58}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1623;--fg:#eff5fa;--muted:#bdccdc;--card:#152234;--line:#2b4058;--accent:#2dd4bf}}
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-main{box-sizing:border-box;width:min(560px,calc(100vw - 32px));padding:32px;background:var(--card);border:1px solid var(--line);border-radius:12px}
-.status{margin:0;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+main{box-sizing:border-box;width:min(560px,calc(100vw - 32px));padding:clamp(18px,5vw,32px);overflow-wrap:anywhere;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.status{margin:0;color:var(--accent);font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
 h1{margin:4px 0 12px;font-size:22px;line-height:1.3}
 p{margin:0 0 20px;color:var(--muted)}
 code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
-a{color:var(--accent);font-weight:600;text-decoration:none}
+a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-weight:600;text-decoration:none}
 a:hover{text-decoration:underline}`
 
 var problemPageStyleSource = func() string {

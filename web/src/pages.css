@@ -1,8 +1,7 @@
 /* Overview, Module list and detail, deployment steps and shared page parts.
    Colours come from theme.css tokens only. */
 
-.page-card,
-.overview {
+.page-card {
   margin-top: 1.25rem;
   border: 1px solid var(--border);
   border-radius: 1.25rem;
@@ -225,8 +224,20 @@
 }
 
 /* Overview */
+.overview {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.overview .page-header { align-items: center; }
+.overview code { white-space: normal; }
+.overview .status-badge { white-space: normal; }
 .attention {
-  margin: 1.25rem 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.85rem;
+  padding: 1rem;
+  background: var(--surface);
 }
 
 .attention h3 {
@@ -235,15 +246,19 @@
 }
 
 .attention-list {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.attention-arrow { margin-inline-start: auto; }
 .attention-list .status-badge {
+  width: 100%;
+  gap: 0.65rem;
+  min-height: 44px;
+  border-radius: 0.5rem;
   padding: 0.35rem 0.75rem;
   font-size: 0.88rem;
   white-space: normal;
@@ -251,7 +266,7 @@
 
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   gap: 1rem;
 }
 
@@ -268,7 +283,8 @@
 }
 
 .summary-card:hover {
-  border-color: var(--border-strong);
+  background: var(--surface-sunken);
+  border-color: var(--accent);
 }
 
 .summary-card h3,
@@ -276,13 +292,15 @@
   margin: 0;
 }
 
+.summary-card h3::after { content: "↗"; float: right; color: var(--accent); }
 .summary-card h3 {
-  color: var(--text-muted);
-  font-size: 0.85rem;
+  color: var(--text);
+  font-size: 1rem;
   font-weight: 600;
 }
 
 .summary-figure {
+  color: var(--accent);
   font-size: 1.8rem;
   font-weight: 700;
   line-height: 1.1;
@@ -756,7 +774,7 @@ a.secondary-button {
 }
 
 .module-provider-cards {
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
 }
 
 .module-category > h3 {
@@ -801,4 +819,65 @@ a.secondary-button {
   padding-left: 1.4rem;
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 0.85rem;
+}
+
+/* Workspace views share a single reading column and clear section boundaries. */
+.page { margin-inline: auto; min-width: 0; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.page > *, .config-heading > *, .filter-bar > *, .toolbar > * { min-width: 0; }
+.page :is(.page-card,.config-card,.deployment-card,.status-card),
+.entry-card.el-card {
+  border-color: var(--border-subtle);
+  border-radius: 0.9rem;
+  box-shadow: 0 2px 6px var(--shadow);
+}
+.page :is(.page-card,.config-card,.deployment-card) { padding: clamp(1rem, 2.5vw, 1.75rem); }
+.page :is(.config-heading,.page-header) { align-items: center; flex-wrap: wrap; gap: 0.85rem; }
+.page :is(.config-heading,.command-heading) h2 { margin-block: 0; }
+.page :is(.primary-button,.secondary-button,.config-actions button,.filter-bar select,.toolbar input) {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+}
+.first-run-steps { counter-reset: guide; }
+.first-run-steps li { counter-increment: guide; border-radius: 0.75rem; background: var(--surface-sunken); }
+.first-run-steps li::before {
+  content: counter(guide);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  color: var(--accent-soft-text);
+  background: var(--accent-soft);
+}
+.first-run-steps li.current::before { color: var(--on-accent); background: var(--accent); }
+.module-card { border-radius: 0.8rem; }
+.module-card.selected { box-shadow: inset 0 0 0 1px var(--accent); }
+.page .module-card-icon { border-radius: 0.75rem; }
+.page .settings .setting-changed { border-inline-start: 3px solid var(--accent); padding-inline-start: 0.75rem; }
+.page .settings .setting-conflict { border-inline-start-color: var(--warn-border); }
+.network-diagram-scroll,.command-item pre,.page .audit-scroll {
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  max-width: 100%;
+}
+.page .command-item pre { color: var(--text); padding: 1rem; }
+.page .audit-table,.page .data-table { background: var(--surface); }
+.page :is(.data-table,.audit-table) th { background: var(--surface-sunken); color: var(--text-muted); }
+.page :is(.data-table,.audit-table) tbody tr:not(.row-risky):is(:hover,:focus-within) { background: var(--accent-soft); }
+.page .maintenance-card .detail-grid { gap: 1rem; }
+.page .status-badge { max-width: 100%; white-space: normal; }
+@media (max-width: 767px) {
+  .page { padding: 1rem 0.75rem 2rem; }
+  .page .config-heading { flex-direction: column; align-items: stretch; }
+  .page :is(.config-actions,.filter-bar,.toolbar,.network-controls) { gap: 0.5rem; flex-wrap: wrap; }
+  .page :is(.toolbar,.filter-bar,.config-actions,.network-controls) > * { max-width: 100%; }
+  .page :is(.detail-grid,.network-facts,.module-cards,.first-run-steps) { grid-template-columns: minmax(0, 1fr); }
+  .page :is(code,.audit-table td) { white-space: normal; overflow-wrap: anywhere; }
+  .page pre code { white-space: pre-wrap; }
+  .page .audit-table td { padding-block: 0.45rem; }
+  .page .job-drawer { max-width: 100vw; }
+  .page .tabs a,.page .config-tabs a { min-height: 44px; }
+  .page .el-dialog { max-width: calc(100vw - 1.5rem); }
 }

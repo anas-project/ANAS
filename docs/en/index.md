@@ -6,7 +6,7 @@ titleTemplate: false
 hero:
   name: ANAS
   text: Composable NAS service launcher
-  tagline: From a first deployment through recovery, module development, and system design.
+  tagline: Create your first workspace, deploy applications, manage storage and configure backups.
   actions:
     - theme: brand
       text: Get started
@@ -21,12 +21,15 @@ hero:
 features:
   - title: New users
     details: Install ANAS, create a workspace, and complete the first deployment.
+    linkText: Start a deployment
     link: /en/getting-started/
   - title: Operators
     details: Manage configuration, services, storage, backups, and recovery.
+    linkText: Manage your server
     link: /en/operations/
   - title: Developers
     details: Understand the repository, module contracts, CLI interfaces, and architecture.
+    linkText: Build a module
     link: /en/developer/
 ---
 

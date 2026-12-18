@@ -62,12 +62,16 @@ shell profile is the easiest way to point one at the wrong deployment.
 
 ## 2. First run
 
+After sign-in, Overview lists items that need attention in the current workspace. Follow the cards to modules, deployments, jobs, backups or certificates. If the status is unknown, refresh and check the relevant service. On phones, open the menu at the top left to switch pages.
+
 ### First-time setup in the console
 
 When the console (anasd) was installed with `install.sh`, the first workspace can be created in the
 browser without a terminal. Run `sudo anas console token` on the server to create a one-time token,
 open the management port and enter it. While there is no workspace, the overview shows
-**First-time setup**:
+**First-time setup**.
+
+The wizard shows three steps for checking the server, creating the workspace and finishing setup. On phones, use the top bar to change language or theme and the menu to open console navigation. For fixable checks, you can review a repair plan without installing software.
 
 1. **Check the server**: first choose the owner, the ordinary login account that will own the
    workspace directory and run `anas` commands in a terminal (by default the user who ran `sudo`

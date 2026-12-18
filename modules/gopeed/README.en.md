@@ -1,5 +1,7 @@
 # Gopeed Module
 
+Status, access recovery and seeding management follow the system theme. Opening the seeding page does not start the engine. Load the service explicitly.
+
 > Latest tests: explicit per-user shared Downloads authorization now reaches the formal Hook, frozen personal/shared mounts and server-side target checks. Actual HTTP/ordinary single-file BT pass all four Samba sharing combinations, private-permission regression and a separate shared-volume low-water case. A real Core two-generation publication additionally passes official-page shared selection, read-only task refusal, ownership retention and bidirectional logout (plan section 62). The browser combination uses an explicit current-runtime test derivative with the original UI, not a complete release-image rebuild; the original-Dockerfile rebuild of the current source is not finished (section 64). Shared multi-file torrent/magnet pause, restart and resume passed functionally in an isolated VM, but that round failed its strict host-baseline gate and does not count as passed (section 65). Share-policy transitions/revocation, positive hard quotas and full recovery remain separate acceptance work.
 
 Status: internal integration candidate (developing). Current code implements `file_access/local_posix` directly, with no compatibility branch for the former private layout, shared engine UID or host private grants. Actual identity, file and managed-application subsets have passed; complete release installation and all Provider/resource/recovery combinations remain unaccepted. Bounded installed tests are not production acceptance.
@@ -52,7 +54,7 @@ See the [requirements](dev-docs/requirements/gopeed-module.md), [implementation 
 | Item | Value |
 | --- | --- |
 | Module | `gopeed` |
-| Version / revision | `0.1.0-r1` |
+| Version / revision | `0.1.0-r2` |
 | Status | `developing` |
 | Category | `app` |
 | Runtime | `compose` |

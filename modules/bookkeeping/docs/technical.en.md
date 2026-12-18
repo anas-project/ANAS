@@ -1,7 +1,7 @@
 # Bookkeeping technical notes
 
 <!-- generated:module-identity:start -->
-> Status: current implementation; based on `0.1.0-r1` / `anas.module/v1`.
+> Status: current implementation; based on `0.1.0-r2` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 Status: internal candidate with an isolated HTTP combination verified on PostgreSQL 18.6 and Dex v2.43.1. A developing Module packaging candidate exists; the isolated AD/Casdoor mail-configuration browser flow passed, while full Core installation and business UI acceptance remain pending.
@@ -42,7 +42,7 @@ Configuration status and redirects are available. Signed reception, full MIME pr
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_bookkeeping` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-bookkeeping:0.1.0-r1` | `proxy, database` | 2 |
+| `anas_bookkeeping` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-bookkeeping:0.1.0-r2` | `proxy, database` | 2 |
 <!-- generated:compose-topology:end -->
 
 The `validate` Hook checks declared configuration without requiring upstream calculated directory roles or uncreated Resources; `calculate` still requires the actual directory role. The Hook never returns database or Mail secrets in its environment patch. `render_env` and `runtime_restore` require the complete private Resource projection and produce identical configuration for unchanged bindings. Login uses the public OIDC client with PKCE, a fixed anchor claim, a fixed callback and registered back-channel logout. Startup validates the generated JSON using the same strict reader as standalone execution. The service image uses the repository Go toolchain and existing dependencies. The `/health` probe uses loopback with the public Host and checks the existing HTTP process/database; a redirect, stopped process or failed database returns failure. No IAM discovery or mail request is performed by the probe.

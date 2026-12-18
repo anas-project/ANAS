@@ -2,7 +2,7 @@
 // REQUIREMENTS: CONSOLE-R-070 CONSOLE-R-087 CONSOLE-R-088 CONSOLE-R-100 CONSOLE-R-101 CONSOLE-R-103 CONSOLE-R-104 CONSOLE-R-106 CONSOLE-R-114 CONSOLE-R-122 CONSOLE-R-123 CONSOLE-R-125 CONSOLE-R-126 CONSOLE-R-127 CONSOLE-R-129 CONSOLE-R-130 CONSOLE-R-131 CONSOLE-R-133 CONSOLE-R-150 CONSOLE-R-185 CONSOLE-R-186
 // REQUIREMENTS: CONSOLEUX-R-001 CONSOLEUX-R-007 CONSOLEUX-R-008 CONSOLEUX-R-009 CONSOLEUX-R-010 CONSOLEUX-R-011 CONSOLEUX-R-012 CONSOLEUX-R-013 CONSOLEUX-R-015 CONSOLEUX-R-016 CONSOLEUX-R-020 CONSOLEUX-R-022 CONSOLEUX-R-042 CONSOLEUX-R-043
 // REQUIREMENTS: CONSOLEUX-R-014 CONSOLEUX-R-027 CONSOLEUX-R-028
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 
 import {
   createInitialOwner,
@@ -136,6 +136,16 @@ const canDownloadCA = computed(() => {
   )
 })
 const workspaceIds = computed(() => system.value?.workspace_ids ?? [])
+const initialSetup = computed(() =>
+  page.value === "overview" && workspaceIds.value.length === 0 &&
+  (phase.value === "bootstrap-ready" || phase.value === "authenticated"),
+)
+watch(navOpen, async (open) => {
+  if (!initialSetup.value) return
+  await nextTick()
+  const selector = open ? ".sidebar-close" : ".menu-button"
+  document.querySelector<HTMLButtonElement>(`.initial-setup ${selector}`)?.focus()
+})
 // While re-signing in, pages stay listed and mounted so their input survives.
 const canConfigure = computed(
   () =>
@@ -720,7 +730,7 @@ onMounted(async () => {
 
 <template>
   <ElConfigProvider :locale="elementLocales[locale]">
-  <div :class="['app-shell', shellVisible ? 'with-nav' : 'entry']">
+  <div :class="['app-shell', shellVisible ? 'with-nav' : 'entry', { 'initial-setup': initialSetup }]">
     <a class="skip-link" href="#main-content" @click.prevent="($refs.main as HTMLElement | undefined)?.focus()">{{ text.skipToContent }}</a>
 
     <!-- Preferences reachable before and after sign-in. -->
@@ -888,9 +898,14 @@ onMounted(async () => {
       </aside>
       <div v-if="navOpen" class="sidebar-scrim" aria-hidden="true" @click="navOpen = false" />
 
-      <div class="workspace-area">
+      <div class="workspace-area" :inert="initialSetup && navOpen">
         <header class="topbar">
           <ElButton class="menu-button" text :aria-label="text.navMenu" :aria-expanded="navOpen" @click="navOpen = true">☰</ElButton>
+          <div v-if="initialSetup" class="setup-brand">
+            <span class="brand-mark" aria-hidden="true">A</span>
+            <strong>ANAS · {{ text.setupTitle }}</strong>
+            <span class="muted">{{ system?.build?.version }}</span>
+          </div>
           <label v-if="workspaceIds.length > 1" class="compact-select workspace-switcher">
             <span>{{ text.workspaceSwitcher }}</span>
             <ElSelect :model-value="workspace ?? ''" size="small" :aria-label="text.workspaceSwitcher" @update:model-value="switchWorkspaceTo">
@@ -968,7 +983,7 @@ onMounted(async () => {
           <template v-else-if="page === 'overview'">
             <!-- Without a workspace the setup wizard is the whole page. -->
             <SetupWizard
-              v-if="!system?.workspace_ids.length && (phase === 'bootstrap-ready' || phase === 'authenticated')"
+              v-if="initialSetup"
               :csrf="sessionCSRF"
               :locale="locale"
               :text="text"

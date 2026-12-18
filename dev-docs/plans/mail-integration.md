@@ -2,7 +2,7 @@
 doc_type: plan
 status: implementing
 created: 2026-10-24
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 
 # 邮件 Module 与目录集成计划
@@ -13,6 +13,8 @@ updated: 2026-12-17
 > 仍以 Casdoor 夹具建模的历史邮件脚本（`mail-access-install-prepare.py`、`server-mail-recycled-identity-e2e.py`、`server-mail-journal-recovery-e2e.py`、`server-mail-native-authorization-e2e.py`、`server-mail-outbound-*-e2e.py`、`server-mail-restore-faults-e2e.py`、`server-mail-directory-evolution-e2e.py`、`server-mail-access-*.py` 及对应 Playwright 驱动）引用已删除的 Casdoor 镜像，不能直接重跑；回归需要这些场景时先改为 LLNG 夹具（`test-env/scripts/mail-acceptance` 已只支持 LLNG）。
 
 本计划承接[正式要求](../requirements/mail-integration.md)，安排 Go + PostgreSQL + DMS + Roundcube 的 Module 实现。本主题覆盖邮件 Module 与 Samba/IAM/门户的协作，继续归根 dev-docs。当前保持 developing / implementing。2026-11-14 在 nan 的隔离环境中，以 `nan.hlong.wang` 完成了 Casdoor 和 LLNG 的真实 Core 安装、基本浏览器链路、应用读信授权、原生故障矩阵，以及正式停机备份到空工作区的恢复；R-029/R-030/R-031 的恢复和 R-034 的 AD 故障撤权取得完整判据证据。§4.228 对 72 项有效要求的冻结结论为 9 项完整通过、39 项尚未闭合、23 项受阻、R-072 实际 systemd 启动失败；这是上轮历史证据，不是实现完成百分比。续轮 §4.229 已关闭该启动缺陷并通过实际启动/收件/重启，增加绑定已保存修订的只读配置核验，并以四项正式 Core 停机故障补齐 R-035 整条验收。逐封逐收件人发送状态现已按原 R-074 单元与 e2e 判据完成验收；完整跨人员地址移交、最终正向启用/readiness 闭环及公网实测仍未完成，M1—M6 均保持实施中；续轮未把全部 72 项重新执行一遍。
+
+> 2026-12-18 0.1.0-r2 界面通过本地相关回归和 nans.lan 两项邮箱读取测试，尚未在 nans.lan 部署该候选版本。范围与证据见 [Web 改版计划 M6](web-ui-redesign.md)。既有验收结论保持原范围。
 
 ## 1. 已确认方向与证据基线
 

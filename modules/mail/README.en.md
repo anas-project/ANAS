@@ -1,10 +1,12 @@
 # ANAS Mail
 
+Sending results are grouped by recipient. Address management, subscription and service setup follow the system theme. On phones use the step navigation to review configuration.
+
 <!-- generated:module-facts:start -->
 | Item | Value |
 | --- | --- |
 | Module | `mail` |
-| Version / revision | `0.1.0-r1` |
+| Version / revision | `0.1.0-r2` |
 | Status | `release` |
 | Category | `app` |
 | Runtime | `compose` |
@@ -32,6 +34,8 @@ modules:
 After saving the configuration, verify receiving and final delivery separately in the setup wizard. Check the status of both paths before enabling mail.
 
 ## Personnel, mailboxes and administration
+
+Your mailboxes shows each local mailbox status and groups aliases with their mailbox. Aliases share folders and have no separate sign-in. Only ready mailboxes can open webmail and show sending results. Public delivery verification is separate. On phones, actions appear below each mailbox. Appearance follows the system by default. Light and dark overrides apply to this page without changing account preferences.
 
 Personnel log in with the IAM-verified anasIdentityAnchor and fresh AD application/all/administrator-group admission. Role anchors are pinned once; renamed groups retain identity and replacements at an old DN inherit nothing. Mailboxes, protocol logins, storage and Roundcube users have independent stable identities rather than public addresses.
 

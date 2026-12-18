@@ -1,5 +1,7 @@
 # LemonLDAP::NG
 
+The sign-in page uses the application catalogue palette. Authentication options wrap on small screens and LLNG handles verification and redirects.
+
 SSO portal, application launcher, and OIDC/SAML identity provider.
 
 ## Quick facts
@@ -8,7 +10,7 @@ SSO portal, application launcher, and OIDC/SAML identity provider.
 | Item | Value |
 | --- | --- |
 | Module | `llng` |
-| Version / revision | `2.23.4-r19` |
+| Version / revision | `2.23.4-r20` |
 | Status | `release` |
 | Category | `identity` |
 | Runtime | `compose` |

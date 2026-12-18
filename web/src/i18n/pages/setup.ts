@@ -4,7 +4,7 @@ import type { PageText } from "../types"
 
 const zhCN = {
   setupTitle: "首次初始化",
-  setupIntro: "这台服务器还没有工作区。工作区是保存一套部署的目录，包括配置、应用数据、用户文件和快照。可以在这里完成初始化：检查环境、安装缺少的软件、创建并登记工作区。每一步执行前都会先列出要做的事，确认后才执行。",
+  setupIntro: "工作区用于保存配置、应用数据、用户文件和快照。请先选择目录属主，检查服务器环境。安装软件或创建工作区前，你可以查看并确认计划。",
   setupStepEnvironment: "检查环境",
   setupStepWorkspace: "创建工作区",
   setupStepFinish: "完成",
@@ -89,7 +89,7 @@ const zhCN = {
   setupOwnerNotInDocker: "不在 docker 组",
   setupOwnerShort: "属主",
   setupChecksTitle: "检查结果",
-  setupFixable: "可在此修复",
+  setupFixable: "可修复",
   setupAllGood: "环境检查全部通过。",
   setupFixed: "修复已完成，服务器执行了：",
   setupDockerGroupRelogin: "{name} 需要重新登录服务器，终端中的 docker 组权限才会生效。",
@@ -112,7 +112,7 @@ const text: PageText<typeof zhCN> = {
   "zh-CN": zhCN,
   "zh-TW": {
     setupTitle: "首次初始化",
-    setupIntro: "這台伺服器還沒有工作區。工作區是存放一套部署的目錄，包含設定、應用資料、使用者檔案與快照。可以在這裡完成初始化：檢查環境、安裝缺少的軟體、建立並登記工作區。每一步執行前都會先列出要做的事，確認後才執行。",
+    setupIntro: "工作區用於儲存設定、應用程式資料、使用者檔案和快照。請先選擇目錄擁有者，檢查伺服器環境。安裝軟體或建立工作區前，你可以檢視並確認計畫。",
     setupStepEnvironment: "檢查環境",
     setupStepWorkspace: "建立工作區",
     setupStepFinish: "完成",
@@ -197,7 +197,7 @@ const text: PageText<typeof zhCN> = {
     setupOwnerNotInDocker: "不在 docker 群組",
     setupOwnerShort: "擁有者",
     setupChecksTitle: "檢查結果",
-    setupFixable: "可在此修復",
+    setupFixable: "可修復",
     setupAllGood: "環境檢查全部通過。",
     setupFixed: "修復已完成，伺服器執行了：",
     setupDockerGroupRelogin: "{name} 需要重新登入伺服器，終端機中的 docker 群組權限才會生效。",
@@ -217,7 +217,7 @@ const text: PageText<typeof zhCN> = {
   },
   "en": {
     setupTitle: "First-time setup",
-    setupIntro: "This server has no workspace yet. A workspace is the directory that holds one deployment: its configuration, application data, user files and snapshots. You can set it up here: check the server, install missing software, then create and register the workspace. Each step lists what it will do and runs only after you confirm.",
+    setupIntro: "A workspace stores configuration, app data, user files and snapshots. Choose its owner and check the server. Review and confirm each plan before installing software or creating the workspace.",
     setupStepEnvironment: "Check the server",
     setupStepWorkspace: "Create the workspace",
     setupStepFinish: "Finish",
@@ -322,7 +322,7 @@ const text: PageText<typeof zhCN> = {
   },
   "ja": {
     setupTitle: "初回セットアップ",
-    setupIntro: "このサーバーにはまだワークスペースがありません。ワークスペースは 1 つのデプロイを保存するディレクトリで、設定、アプリのデータ、ユーザーファイル、スナップショットを含みます。ここでセットアップできます：サーバーを確認し、不足しているソフトウェアをインストールし、ワークスペースを作成して登録します。各手順は実行内容を表示し、確認した後にだけ実行します。",
+    setupIntro: "ワークスペースには設定、アプリデータ、ユーザーファイル、スナップショットを保存します。所有者を選択してサーバーを確認してください。ソフトウェアのインストールやワークスペースの作成前に計画を確認し、承認します。",
     setupStepEnvironment: "サーバーの確認",
     setupStepWorkspace: "ワークスペースの作成",
     setupStepFinish: "完了",
@@ -427,7 +427,7 @@ const text: PageText<typeof zhCN> = {
   },
   "ko": {
     setupTitle: "첫 설정",
-    setupIntro: "이 서버에는 아직 작업 공간이 없습니다. 작업 공간은 하나의 배포를 저장하는 디렉터리로, 설정, 앱 데이터, 사용자 파일, 스냅샷을 포함합니다. 여기에서 설정할 수 있습니다: 서버를 확인하고, 없는 소프트웨어를 설치한 다음, 작업 공간을 만들고 등록합니다. 각 단계는 할 일을 먼저 보여 주고 확인한 뒤에만 실행합니다.",
+    setupIntro: "작업 공간에는 설정, 앱 데이터, 사용자 파일과 스냅샷이 저장됩니다. 소유자를 선택하고 서버를 점검하세요. 소프트웨어 설치 또는 작업 공간 생성 전에 계획을 검토하고 승인하세요.",
     setupStepEnvironment: "서버 확인",
     setupStepWorkspace: "작업 공간 만들기",
     setupStepFinish: "완료",
@@ -532,7 +532,7 @@ const text: PageText<typeof zhCN> = {
   },
   "fr": {
     setupTitle: "Configuration initiale",
-    setupIntro: "Ce serveur n’a pas encore d’espace de travail. Un espace de travail est le répertoire qui contient un déploiement : sa configuration, les données des applications, les fichiers des utilisateurs et les instantanés. Vous pouvez le préparer ici : vérifier le serveur, installer les logiciels manquants, puis créer et enregistrer l’espace de travail. Chaque étape indique ce qu’elle va faire et ne s’exécute qu’après votre confirmation.",
+    setupIntro: "L’espace de travail contient la configuration, les données des applications, les fichiers et les instantanés. Choisissez le propriétaire et vérifiez le serveur. Examinez et confirmez le plan avant toute installation ou création de l’espace.",
     setupStepEnvironment: "Vérifier le serveur",
     setupStepWorkspace: "Créer l’espace de travail",
     setupStepFinish: "Terminer",
@@ -637,7 +637,7 @@ const text: PageText<typeof zhCN> = {
   },
   "de": {
     setupTitle: "Ersteinrichtung",
-    setupIntro: "Dieser Server hat noch keinen Arbeitsbereich. Ein Arbeitsbereich ist das Verzeichnis, das eine Bereitstellung enthält: Konfiguration, Anwendungsdaten, Benutzerdateien und Snapshots. Sie können ihn hier einrichten: Server prüfen, fehlende Software installieren und dann den Arbeitsbereich anlegen und registrieren. Jeder Schritt zeigt zuerst, was er tun wird, und läuft erst nach Ihrer Bestätigung.",
+    setupIntro: "Der Arbeitsbereich enthält Konfiguration, App-Daten, Benutzerdateien und Snapshots. Wählen Sie den Eigentümer und prüfen Sie den Server. Prüfen und bestätigen Sie vor der Installation oder Erstellung des Arbeitsbereichs den jeweiligen Plan.",
     setupStepEnvironment: "Server prüfen",
     setupStepWorkspace: "Arbeitsbereich anlegen",
     setupStepFinish: "Abschließen",
@@ -742,7 +742,7 @@ const text: PageText<typeof zhCN> = {
   },
   "es": {
     setupTitle: "Configuración inicial",
-    setupIntro: "Este servidor aún no tiene un espacio de trabajo. Un espacio de trabajo es el directorio que guarda un despliegue: su configuración, los datos de las aplicaciones, los archivos de los usuarios y las instantáneas. Puede prepararlo aquí: comprobar el servidor, instalar el software que falte y luego crear y registrar el espacio de trabajo. Cada paso muestra lo que hará y solo se ejecuta después de que lo confirme.",
+    setupIntro: "El espacio de trabajo guarda la configuración, los datos de las aplicaciones, los archivos y las instantáneas. Elige al propietario y comprueba el servidor. Revisa y confirma cada plan antes de instalar software o crear el espacio.",
     setupStepEnvironment: "Comprobar el servidor",
     setupStepWorkspace: "Crear el espacio de trabajo",
     setupStepFinish: "Terminar",

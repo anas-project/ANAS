@@ -1,5 +1,7 @@
 # ANAS 用户门户
 
+个人资料、安全、人员管理和审计页面沿用工作台配色。可用快速搜索定位有权查看的页面，敏感操作仍需按提示确认。
+
 独立门户用于有权限的应用、本人账号、LDAP 改密与范围受限的用户管理。资料、系统主邮箱、建号与管理员扩展已实现，验收基线保留在配套计划。
 
 ## 快速信息
@@ -8,7 +10,7 @@
 | 项目 | 值 |
 | --- | --- |
 | Module | `user_portal` |
-| 版本 / revision | `0.1.0-r1` |
+| 版本 / revision | `0.1.0-r2` |
 | 状态 | `release` |
 | 类别 | `identity` |
 | 运行时 | `compose` |
@@ -26,6 +28,12 @@ modules:
 ```
 
 默认入口为 `https://portal.<base_domain>`。门户与 IAM 必须使用同站 HTTPS。ANAS 管理员角色默认启用；目录写入还需要单独配置专用绑定和 ACL。显式委派规则用于额外的范围受限角色。
+
+## 工作台
+
+首页上方的「常用」可以拖动排序，也可点「编辑」用前后移动按钮调整。点击应用卡片可在新标签页打开应用，星标用于加入或移出常用，「详情」显示说明和文档。搜索与分类筛选只作用于下方的应用目录。手机上可通过底部导航访问账号和获授权的管理入口。
+
+工作台支持跟随系统、浅色和深色。账号已选择的图标主题及其配色优先于默认外观。
 
 ## 身份与用户管理
 
@@ -117,7 +125,7 @@ OIDC Authorization Code + PKCE/S256。服务端验证签名、issuer、audience�
 
 > 本节由 `localization.yml` 生成；请勿手工编辑。 / Generated from `localization.yml`; do not edit manually.
 
-- Module version / 版本：`0.1.0-r1`（reviewed 2026-10-16）
+- Module version / 版本：`0.1.0-r2`（reviewed 2026-10-16）
 - Timezone / 时区：`container` — TZ is supplied to the process; audit timestamps use UTC and the browser displays local time.
 - Language scope / 语言范围：All portal pages and catalog presentation
 - Selection / 选择方式：`application`

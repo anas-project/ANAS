@@ -42,3 +42,16 @@ input[type=checkbox], input[type=radio] { min-height: auto; }
   .btn, .form-control { min-height: 44px; }
   .input-group { flex-wrap: wrap; }
 }
+
+/* Native LLNG forms and authentication methods retain the catalogue palette. */
+#logincontent { width: min(100%, 32rem); margin-inline: auto; overflow-wrap: anywhere; }
+#logincontent :is(.card, .panel) { border-color: var(--anas-accent-soft); box-shadow: 0 8px 30px color-mix(in srgb, var(--anas-text) 7%, transparent); }
+#logincontent :is(.card-body, .panel-body) { padding: clamp(16px, 4vw, 28px); }
+#authMenu .navbar-nav { flex-wrap: wrap; gap: 6px; }
+#authMenu .nav-link, #logincontent :is(.btn, .form-control, .form-select) { min-height: 44px; border-radius: 9px; }
+#logincontent .btn { white-space: normal; overflow-wrap: anywhere; }
+#logincontent .input-group > .form-control { min-width: 0; }
+@media (max-width: 540px) {
+  #logincontent .modal-footer { gap: 8px; flex-wrap: wrap; }
+  #logincontent button[type=submit] { width: 100%; }
+}

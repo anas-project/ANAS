@@ -1,7 +1,7 @@
 # 用户门户技术实现
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `0.1.0-r1` / `anas.module/v1`.
+> 状态：当前实现；对应 `0.1.0-r2` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 ## 依赖的 Module、Capability 与 Contract
@@ -17,7 +17,7 @@ LLNG 的实现和实机验收进度见 LLNG 上线计划。
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_user_portal` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-user-portal:0.1.0-r1` | `` | 6 |
+| `anas_user_portal` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-user-portal:0.1.0-r2` | `` | 6 |
 <!-- generated:compose-topology:end -->
 
 单个 Go 进程交付嵌入页面和 API，只有 Traefik 路由，无宿主发布端口。不挂 Docker socket。root 启动仅通过固定审计挂载的目录描述符初始化权限，再不可逆切换至 UID/GID 65532。应用 rootfs 只读。
@@ -85,9 +85,11 @@ Hook 仅发布自己的 ANAS_IAM_CLIENT__USER_PORTAL__ 注册，PUBLIC_CLIENT �
 
 前端是无构建步骤的原生 JavaScript：`theme.js` 在样式之前同步执行，先套用本浏览器上次的主题；`i18n.js` 保存 zh-CN、zh-TW、en、ja、ko、fr、de、es 八种界面文字；`app.js` 按 `#/apps`、`#/account/<profile|security|groups|mail|log>`、`#/admin/users[/<anchor>|/new]`、`#/admin/audit` 渲染页面，未知地址回到 `#/apps`。全部文本以 textContent 写入，CSP 仍只允许同源脚本和样式。语言匹配与目录文本回退由 internal/appcatalog 统一完成：繁体地区归 zh-TW 并先回退简体中文，其他新增语言回退英文；内置条目的名称与简介八种语言齐全，其余目录文本仍只要求中英文完整。打开 Module 提供的应用入口（应用卡片、详情“打开”、常用入口、快速搜索、Mail 地址维护按钮）时，链接追加门户当前语言 `lang=<八种语言代码之一>`，已有查询参数与 `#` 片段原样保留，已有 `lang` 则替换；`GET /api/apps` 以 `language_links` 列出这些当前已授权 Module 条目的名称，不暴露来源路径。外部条目是第三方地址，链接保持配置原样。Module 收到后作为“门户语言”，在 Module 内另选的语言仍优先。
 
-主题有跟随系统、浅色、深色三种，颜色全部是 CSS 变量，跟随系统时由 `prefers-color-scheme` 实时切换。工作台与管理模式分开；只有拥有人员查询动作的用户看到“管理”，管理侧栏只有人员与安全记录，不列应用（后台应用在工作台中）。应用卡片整块打开入口，右上角 ⓘ 打开页内详情（描述、分类、文档、加入常用）。⌘K / Ctrl+K 打开快速搜索：应用来自当前授权目录，页面按权限列出，人员结果只调用现有 `/api/users`。写操作只显示可确认的结果；改密成功提示使用新密码登录，不显示未跟踪的 IAM 同步和应用会话状态。内部 API/审计仍保留状态，失败和所有者移交的部分结果仍明确展示。重置密码与解锁位于危险操作区，确认与本人验证不变。
+主题有跟随系统、浅色、深色三种，颜色全部是 CSS 变量，跟随系统时由 `prefers-color-scheme` 实时切换。工作台与管理模式分开；只有拥有人员查询动作的用户看到“管理”，管理侧栏只有人员与安全记录，不列应用（后台应用在工作台中）。应用卡片整块打开入口，右上角星标切换常用，底部「详情」打开页内详情（描述、分类、文档、加入常用）。⌘K / Ctrl+K 打开快速搜索：应用来自当前授权目录，页面按权限列出，人员结果只调用现有 `/api/users`。写操作只显示可确认的结果；改密成功提示使用新密码登录，不显示未跟踪的 IAM 同步和应用会话状态。内部 API/审计仍保留状态，失败和所有者移交的部分结果仍明确展示。重置密码与解锁位于危险操作区，确认与本人验证不变。
 
-应用卡片采用紧凑横排：左侧40px图标，中间名称和简介，右侧32px操作窄列；卡片最小高100px，正文与操作区独立、整体垂直居中。普通卡片上下内边距14px，长内容自然增高；简介完整换行，不截成两行。移动端卡片不叠加通用卡片内边距。长名称、账号资料、表单与结果允许换行；详情弹窗按视口限高并可滚动，操作区保持可达。极窄屏的资料字段改为单列，密码复制行可换行。常用入口采用36px图标加名称的横向小卡片，最小高72px，不再显示重复分类；手机常用一般两列，360px以下一列，全部应用空间不足时转为单列。
+工作台的常用入口将图标置于名称上方。1440px 视口下常用六列、应用四列。手机常用三列，编辑时为前移、后移和移除按钮留出空间。360–720px 下应用双列，更窄时单列。名称与简介完整换行，操作按钮独立于整卡链接。详情弹窗按视口限高并可滚动。键盘聚焦时为顶栏和手机底栏预留空间。
+
+默认工作台采用暖灰和深墨蓝两套配色，使用 CSS `light-dark()` 跟随当前明暗模式。仅图标的主题继续使用工作台配色。当前模式有导入配色时，未指定的颜色沿用 `internal/apptheme.Defaults` 校验时的门户基色，防止将部分覆盖与另一套底色混合。
 
 近期认证有两种来源：OIDC 重新登录得到的已验证 `auth_time`，以及门户页内密码核验 `POST /api/reauth/password`。后者只接收 `{"password"}`，要求当前会话与 CSRF，按账号/IP/身份限流；门户重新读取本人目录对象，以本人身份做 LDAPS 绑定并核对 GUID、SID 与身份锚点，成功后把会话的 `VerifiedAt` 设为当前时间，在 `recent_window_seconds` 内有效。错误密码、停用、锁定、需改密一律返回同一 `authentication_rejected`；密码不记录、不缓存，成功与失败都写安全审计 `session.reauth`。界面在操作返回 `recent_authentication_required` 时弹出密码对话框，核验成功后自动重试该操作一次，取消则不执行。这条路径不经过 IAM，因此 IAM 将来启用多因素认证时不会要求第二因素，需要重新评审。
 

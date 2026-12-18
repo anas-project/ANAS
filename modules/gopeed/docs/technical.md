@@ -120,13 +120,13 @@ Flutter 构建工具链是新增的构建期依赖，不增加运行服务。202
 `runtime.limits_file` 与当前 file_access 个人写用途和受管实例一起冻结至 v5，不再接受 private grant 双轨输入。仅核对当前 Provider 授权的实际目录；不使用原 registry、创建子卷或改写现有文件归属。共享池、接口限制及启动证明仍须独立核验。
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `0.1.0-r1` / `anas.module/v1`.
+> 状态：当前实现；对应 `0.1.0-r2` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `gateway` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-gopeed:0.1.0-r1` | `` | 0 |
+| `gateway` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-gopeed:0.1.0-r2` | `` | 0 |
 <!-- generated:compose-topology:end -->
 
 ## 配置契约

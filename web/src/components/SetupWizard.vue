@@ -54,6 +54,10 @@ const props = defineProps<{ csrf: string; locale: Locale; text: Messages }>()
 
 type Stage = "loading" | "unavailable" | "environment" | "workspace" | "finish"
 const stage = ref<Stage>("loading")
+const stepHeading = ref<HTMLElement | null>(null)
+watch(stage, (_, previous) => {
+  if (previous !== "loading") stepHeading.value?.focus()
+}, { flush: "post" })
 const status = ref<SetupStatus | null>(null)
 const busy = ref(false)
 const failure = ref("")
@@ -299,27 +303,28 @@ onBeforeUnmount(() => {
 
 <template>
   <WorkspaceSetupHint v-if="stage === 'unavailable'" :text="text" :reason="status?.reason" />
-  <section v-else class="page-card setup-wizard" aria-labelledby="setup-title" data-setup-wizard>
-    <header class="setup-header">
-      <h2 id="setup-title">{{ t.setupTitle }}</h2>
-      <p class="muted">{{ t.setupIntro }}</p>
-    </header>
-
+  <section v-else class="setup-wizard" aria-labelledby="setup-title" data-setup-wizard>
     <ElSteps class="setup-steps" :active="stepIndex" finish-status="success" process-status="process" align-center>
-      <ElStep :title="t.setupStepEnvironment" :description="t.setupStepEnvironmentHelp" />
-      <ElStep :title="t.setupStepWorkspace" :description="t.setupStepWorkspaceHelp" />
-      <ElStep :title="t.setupStepFinish" :description="t.setupStepFinishHelp" />
+      <ElStep :aria-current="stepIndex === 0 ? 'step' : undefined" :title="t.setupStepEnvironment" :description="t.setupStepEnvironmentHelp" />
+      <ElStep :aria-current="stepIndex === 1 ? 'step' : undefined" :title="t.setupStepWorkspace" :description="t.setupStepWorkspaceHelp" />
+      <ElStep :aria-current="stepIndex === 2 ? 'step' : undefined" :title="t.setupStepFinish" :description="t.setupStepFinishHelp" />
     </ElSteps>
+
+    <header class="setup-header">
+      <h1 id="setup-title" ref="stepHeading" tabindex="-1">{{ stage === "workspace" ? t.setupStepWorkspace : stage === "finish" ? t.setupStepFinish : t.setupStepEnvironment }}</h1>
+      <p v-if="stepIndex === 0" class="muted">{{ t.setupIntro }}</p>
+    </header>
 
     <!-- Step 1: the server and the owner's Docker access. -->
     <div v-if="stage === 'environment' || stage === 'loading'" class="setup-body" data-setup-stage="environment">
-      <section class="setup-section" aria-labelledby="setup-owner-title">
+      <section class="setup-section setup-account" aria-labelledby="setup-owner-title">
         <h3 id="setup-owner-title">{{ t.setupOwner }}</h3>
         <p class="muted">{{ t.setupOwnerHelp }}</p>
         <ElAlert v-if="check && check.accounts.length === 0" type="error" :title="t.setupOwnerNone" :closable="false" show-icon />
         <ElSelect
           v-else
           class="setup-owner"
+          popper-class="setup-owner-options"
           :model-value="ownerUID ?? undefined"
           :disabled="busy || check === null"
           :placeholder="t.setupOwnerPlaceholder"
@@ -342,12 +347,14 @@ onBeforeUnmount(() => {
         <p v-if="check === null" class="muted" aria-live="polite">{{ busy ? t.setupChecking : t.setupNotChecked }}</p>
         <ul v-else class="setup-checks" data-setup-checks>
           <li v-for="c in check.checks" :key="c.id" :data-level="c.level" :data-check="c.id">
-            <ElTag :type="levelTag[c.level]" effect="light" disable-transitions>{{ t[`setupLevel_${c.level}`] }}</ElTag>
+            <span class="check-mark" aria-hidden="true">{{ c.level === "ok" ? "✓" : c.level === "note" ? "i" : "!" }}</span>
             <div>
               <span>{{ c.summary }}</span>
-              <ElTag v-if="c.install" class="setup-fixable" type="primary" size="small" effect="plain" disable-transitions>{{ t.setupFixable }}</ElTag>
-              <code v-else-if="manualFix(c)" class="setup-manual-fix">{{ c.fix }}</code>
+              <code v-if="manualFix(c)" class="setup-manual-fix">{{ c.fix }}</code>
             </div>
+            <ElTag :type="levelTag[c.level]" effect="light" disable-transitions>
+              {{ t[`setupLevel_${c.level}`] }}<template v-if="c.install"> · {{ t.setupFixable }}</template>
+            </ElTag>
           </li>
         </ul>
         <ElAlert v-if="check && missing.length === 0 && errors.length === 0 && !busy" type="success" :title="t.setupAllGood" :closable="false" show-icon />
@@ -523,10 +530,13 @@ onBeforeUnmount(() => {
 <style scoped>
 .setup-wizard {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 
-.setup-header h2 {
+.setup-header h1 {
+  scroll-margin-top: 9rem;
+  font-size: clamp(1.4rem, 3vw, 1.8rem);
   margin: 0 0 0.35rem;
 }
 
@@ -536,12 +546,12 @@ onBeforeUnmount(() => {
 }
 
 .setup-steps {
-  padding: 0.5rem 0 1rem;
-  border-bottom: 1px solid var(--border-subtle);
+  padding: 0.25rem 0;
 }
 
 .setup-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 
@@ -551,7 +561,7 @@ onBeforeUnmount(() => {
   padding: 1rem 1.1rem;
   border: 1px solid var(--border-subtle);
   border-radius: 10px;
-  background: var(--surface-sunken);
+  background: var(--surface);
 }
 
 .setup-section h3 {
@@ -584,7 +594,6 @@ onBeforeUnmount(() => {
 
 .setup-checks {
   display: grid;
-  gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -592,8 +601,10 @@ onBeforeUnmount(() => {
 
 .setup-checks li {
   display: grid;
-  grid-template-columns: 4.5rem 1fr;
-  align-items: start;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--border-subtle);
   gap: 0.75rem;
 }
 
@@ -601,9 +612,20 @@ onBeforeUnmount(() => {
   justify-content: center;
 }
 
-.setup-fixable {
-  margin-left: 0.5rem;
+.check-mark {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  font-weight: 700;
+  border-radius: 50%;
+  color: var(--warn-text);
+  background: var(--warn-bg);
 }
+
+[data-level="ok"] .check-mark { color: var(--ok-text); background: var(--ok-bg); }
+[data-level="error"] .check-mark { color: var(--danger-text); background: var(--danger-bg); }
+[data-level="note"] .check-mark { color: var(--accent); background: var(--accent-soft); }
 
 .setup-manual-fix {
   display: block;
@@ -647,7 +669,7 @@ onBeforeUnmount(() => {
 
 .setup-plan-list {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
   gap: 0.5rem 1rem;
   margin: 0;
 }
@@ -723,10 +745,72 @@ onBeforeUnmount(() => {
 }
 
 code {
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
+/* Keep plans, long paths and translated control labels inside their cards. */
+.setup-wizard :deep(.el-button),
+.setup-wizard :deep(.el-radio),
+.setup-wizard :deep(.el-checkbox),
+.setup-wizard :deep(.el-select__wrapper),
+.setup-wizard :deep(.el-input__wrapper) {
+  min-height: 44px;
+  height: auto;
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+.setup-wizard :deep(.el-button),
+.setup-wizard :deep(.el-radio__label),
+.setup-wizard :deep(.el-checkbox__label) {
+  white-space: normal;
+  line-height: 1.45;
+}
+
+.setup-wizard :deep(.el-button + .el-button) { margin-left: 0; }
+.setup-wizard :deep(.el-button > span) { min-width: 0; }
+.setup-wizard :deep(.el-form-item__content),
+.setup-section,
+.setup-plan,
+.setup-running { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.setup-steps :deep(.el-step__title) { line-height: 1.4; margin: 0.45rem 0 0.2rem; }
+.setup-steps :deep(.el-step__description) { color: var(--text-muted); }
+.setup-steps :deep(.el-step__title.is-success) { color: var(--ok-text); }
+.setup-steps :deep(.el-step__title.is-wait) { color: var(--text-muted); }
+.setup-steps :deep(.el-step__head.is-wait) { color: var(--text-muted); border-color: var(--border-strong); }
+.setup-steps :deep(.el-step__head.is-process .el-step__icon) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.setup-steps :deep(.el-step__title.is-process) { color: var(--accent); }
+.setup-steps :deep(.el-step__line) { background: var(--border); }
+.setup-plan { display: grid; gap: 1rem; }
+.setup-fix > .el-button { justify-self: end; }
+.setup-section-title { flex-wrap: wrap; gap: 0.25rem; }
+.setup-checks li .el-tag { height: auto; padding-block: 0.3rem; white-space: normal; line-height: 1.4; }
+.setup-wizard :deep(.el-radio) { margin: 0; }
+.setup-wizard :deep(.el-form-item__label) { height: auto; line-height: 1.45; }
+
+@media (min-width: 768px) {
+  .setup-account { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 2rem; }
+  .setup-account .el-alert { grid-column: 1 / -1; }
+  .setup-account .setup-owner { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+}
+
 @media (max-width: 767px) {
+  .setup-section { padding: 0.85rem; }
+  .setup-header p { font-size: 0.9rem; }
+  .setup-body, .setup-wizard { gap: 1rem; }
+  .setup-steps :deep(.el-step__description) { display: none; }
+  .setup-steps :deep(.el-step__title) { font-size: 0.85rem; padding-inline: 0.15rem; }
+  .setup-checks li { gap: 0.5rem; font-size: 0.9rem; }
+  .setup-checks li .el-tag { max-width: 32vw; text-align: center; }
+  .setup-fix > .el-button, .setup-footer .el-button, .setup-actions .el-button { width: 100%; }
+  .setup-wizard :deep(.el-result) { padding: 1rem 0; }
+  .setup-wizard :deep(.el-result__extra) { max-width: 100%; }
+
   .setup-plan-list {
     grid-template-columns: 1fr;
   }
