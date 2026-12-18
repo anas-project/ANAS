@@ -269,6 +269,8 @@ anas module update -w /srv/anas
 anas apply -w /srv/anas
 ```
 
+Without module names, `anas module update` updates modules selected directly in the configuration. If LLNG comes only from `identity.iam.provider`, its locked version stays in place. To update the login page too, explicitly include `modules.llng` in the imported configuration, preserve existing settings, and check version constraints before running the update and deployment steps above.
+
 `module update` is the normal command that may change locked releases; it also freezes capability
 bindings and host snapshot policy. Published deployments pull fixed images directly. Source builders
 use a local Module override and add `--build --update-lock`.

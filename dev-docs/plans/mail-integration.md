@@ -14,7 +14,7 @@ updated: 2026-12-18
 
 本计划承接[正式要求](../requirements/mail-integration.md)，安排 Go + PostgreSQL + DMS + Roundcube 的 Module 实现。本主题覆盖邮件 Module 与 Samba/IAM/门户的协作，继续归根 dev-docs。当前保持 developing / implementing。2026-11-14 在 nan 的隔离环境中，以 `nan.hlong.wang` 完成了 Casdoor 和 LLNG 的真实 Core 安装、基本浏览器链路、应用读信授权、原生故障矩阵，以及正式停机备份到空工作区的恢复；R-029/R-030/R-031 的恢复和 R-034 的 AD 故障撤权取得完整判据证据。§4.228 对 72 项有效要求的冻结结论为 9 项完整通过、39 项尚未闭合、23 项受阻、R-072 实际 systemd 启动失败；这是上轮历史证据，不是实现完成百分比。续轮 §4.229 已关闭该启动缺陷并通过实际启动/收件/重启，增加绑定已保存修订的只读配置核验，并以四项正式 Core 停机故障补齐 R-035 整条验收。逐封逐收件人发送状态现已按原 R-074 单元与 e2e 判据完成验收；完整跨人员地址移交、最终正向启用/readiness 闭环及公网实测仍未完成，M1—M6 均保持实施中；续轮未把全部 72 项重新执行一遍。
 
-> 2026-12-18 0.1.0-r2 界面通过本地相关回归和 nans.lan 两项邮箱读取测试，尚未在 nans.lan 部署该候选版本。范围与证据见 [Web 改版计划 M6](web-ui-redesign.md)。既有验收结论保持原范围。
+> 2026-12-18 0.1.0-r2 在 nans.lan 隔离虚拟机完成新装和地址移交，不改变 r1 冻结或发布状态。范围与证据见 [Web 改版计划 M6](web-ui-redesign.md)。既有验收结论保持原范围。
 
 ## 1. 已确认方向与证据基线
 
@@ -562,3 +562,9 @@ nans 的 `~/anas-mail-acceptance-evidence/` 保留九次运行的原始归档，
 - 链接工作树构建的 Hook 缺少 Git 信息，已弃用。从独立干净克隆用 `cmd/package-module --module mail --platform all` 打包两次，逐字节相同。nans 核对全部 11 个输入文件、包清单、两种 ELF 架构和干净提交信息。包 SHA256 `f14ec05d1312d6a812534c2ba9c3b406912a07d2b75b17d7e58b2f175ea75ecf`。ARM64 仅核对二进制，未在本轮实机运行。
 - nans 重新构建 Mail、DMS、Roundcube，管理服务和 DMS 二进制分别与复查基线 `99761b3d…`、`d38afa34…` 一致。R-001 安装 `20261217T093652Z-baseline-llng-da5e54aa12` 通过，归档 SHA256 `0773dfd0…`。从该磁盘冷启动的 R-068 移交 `20261217T094818Z-transfer-llng-da5e54aa12` 通过 15/15，归档 `9d369bad…`。未重新外发。两台虚机均正常关闭。
 - 证据位于 nans `~/anas-mail-acceptance-evidence/`，含同名运行归档、`mail-0.1.0-r1-da5e54aa129049c188e397fdaac38d04cf72bb28.tar.gz` 和检查汇总 `mail-release-da5e54aa129049c188e397fdaac38d04cf72bb28.tar.gz`（SHA256 `d7f61d51f9d7364b993fd8f2e8e216b1e9016cdfbff2e21a4b9e19a6862e31bd`）。
+
+### 2026-12-18 · Web UI 候选 0.1.0-r2
+
+- `e41a4a47`，Linux amd64、LLNG、nans.lan 独立 KVM。MAILMOD-R-001 新装通过，基线镜像 SHA-256 前 14 位 `9083ce615d3d24`。MAILMOD-R-068 在冷启动副本执行 MAILMOD-T-123，15/15 通过，含 Samba 账号投影、浏览器登录、投递到旧邮箱、移交确认、重试和内容隔离。两台虚机正常关机。
+- 运行编号和摘要见 [Web 改版计划](web-ui-redesign.md)，nans 归档在 `~/ui-e41a4a47/evidence/`。仅验证本轮隔离场景，未执行涉及公网资源的来源切换、投递或通知。
+- 在旧测试盘副本中显式指定 LLNG 2.23.4-r20，核对快照及运行版本。Mail、Portal、记账从 0.1.0-r1 升到 r2，LLNG 从 r19 升到 r20。首次升级后移交查询超时，换新副本增加临时交换空间后，运行 `20261218T081351Z-upgrade-llng-e41a4a4773` 的 MAILMOD-T-123 通过 15/15。仅适用于上述测试盘及配置，不作为正式发布升级结论。

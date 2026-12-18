@@ -132,3 +132,23 @@ test('service failure is visible and leaves no secret input',async()=>{
     await expect(f.page.locator('[data-credential]')).toHaveCount(0);
   }finally{await f.context.close();}
 });
+
+test('cancelling password verification on a narrow screen does not retry or reveal credentials',async()=>{
+  const f=await fixture({recent:false});
+  try{
+    await f.page.setViewportSize({width:390,height:844});
+    await f.page.getByRole('button',{name:'Get login details for Tool',exact:true}).click();
+    const dialog=f.page.locator('.reauth-dialog');
+    const password=dialog.getByLabel('Current password',{exact:true});
+    await expect(password).toBeFocused();
+    await password.fill('unused-test-value');
+    await password.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(f.page.locator('[data-credential],input[name=old_password]')).toHaveCount(0);
+    await expect(f.page.locator('.credentials-dialog')).toBeVisible();
+    await f.page.locator('.credentials-dialog').getByRole('button',{name:'Cancel',exact:true}).click();
+    await expect(f.page.locator('.credentials-dialog')).toHaveCount(0);
+    assert.equal(f.requests.length,1);
+    assert.deepEqual(await f.page.evaluate(()=>window.copied),[]);
+  }finally{await f.context.close();}
+});

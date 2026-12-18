@@ -9,7 +9,7 @@ updated: 2026-12-18
 
 范围与验收依据见[要求](../requirements/console-redesign.md)，机制见[设计](../../docs/architecture/console-redesign.md)。
 
-> 2026-12-18 概览、十条深链和应急页已做受控回归，未执行真实部署或回滚。范围与证据见 [Web 改版计划 M6](web-ui-redesign.md)。既有验收结论保持原范围。
+> 2026-12-18 概览、十条深链和应急页完成受控回归。nans.lan 的隔离虚机已验证真实控制台登录及深链，未在浏览器中发起部署或回滚。范围与证据见 [Web 改版计划 M6](web-ui-redesign.md)。既有验收结论保持原范围。
 
 ## 1. 当前基线与确认
 

@@ -229,6 +229,8 @@ anas module update -w /srv/anas
 anas apply -w /srv/anas
 ```
 
+未指定模块名时，`anas module update` 更新配置中直接选择的模块。若 LLNG 只通过 `identity.iam.provider` 引入，已有的锁定版本会保留。要一并更新登录页，请在要导入的配置中显式声明 `modules.llng`，保留已有配置并检查版本约束，再执行上述更新和部署步骤。
+
 `module update` 是普通流程中唯一改变已锁 Module release 的命令，同时固化能力绑定和宿主
 快照策略。正式发布用户直接拉取固定镜像；源码构建者才用本地 Module 覆盖并添加
 `--build --update-lock`。

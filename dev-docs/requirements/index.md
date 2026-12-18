@@ -30,7 +30,7 @@
 | [Samba 目录事件订阅与实时同步要求](directory-event-subscription.md) | IAM Provider 与所有 LDAP/LDAPS Module 的事件订阅、可靠消费、全量兜底、准入丧失会话撤销与 LDAP+OIDC 双接入验收 | 0/14 已完成 |
 | [目录身份键要求](directory-identity-key.md) | anchor 是唯一持久身份键,标签只用于登录/搜索/显示;主体标识符取 anchor、Module 与 Provider 两侧义务与缺口声明 | 7/13 已完成 |
 | [使用 OIDC/SAML 的 Module 双向登出要求](module-iam-bidirectional-logout.md) | RP/SP 发起登出、IAM 发起登出、通用注册、安全和真实会话 E2E | 3/12 已完成 |
-| [控制台首次初始化](console-initial-setup.md) | 无工作区时在 Web 完成环境检查、软件安装、建并登记工作区 | 1/20 已完成 |
+| [控制台首次初始化](console-initial-setup.md) | 无工作区时在 Web 完成环境检查、软件安装、建并登记工作区 | 2/20 已完成 |
 | [命令行经 anasd 执行](cli-via-anasd.md) | 终端 socket 与 `anas` 组授权、命令转发（输出、交互、取消）、参数边界、任务记录与直接模式 | 0/22 已完成 |
 | [Web API 与管理前端要求](web-api-admin-console.md) | 管理控制台的范围、访问与证书、认证与角色、安全和验收 | 155/155 已完成 |
 | [共享应用层迁移要求](application-layer-migration.md) | 把三个共享服务实现迁出 CLI 包、按类型而非运行时开关表达子进程边界 | 0/10 已完成 |
