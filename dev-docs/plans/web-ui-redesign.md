@@ -40,7 +40,7 @@ updated: 2026-12-18
 - [x] 完成 Mail「我的邮箱」M1 的桌面与手机布局、深浅色和本地回归，改动 `modules/mail/service/ui/{index.html,mail.css,mail.js}`。
 - [x] 完成 G2 首次初始化的三步布局、窄屏和深浅色适配。沿用属主、检查、修复和创建计划及终端回退。
 - [x] 复用相同语义配色和尺寸，完成 `web/src/overview/WorkspaceOverview.vue` 的 C1。浅色主色 #0F5C58，深色主色 #2DD4BF，映射到已有主题变量，复核实际对比度。
-- [ ] 分别对照四组手机稿检查导航收纳、长地址、主操作和键盘顺序。小屏与桌面共用数据和动作，不另建手机路由。先解决跨页面差异，再批量改动。
+- [x] 分别对照四组手机稿检查导航收纳、长地址、主操作和键盘顺序。小屏与桌面共用数据和动作，不另建手机路由。先解决跨页面差异，再批量改动。
 
 验收依据：[门户体验](../../modules/user_portal/dev-docs/requirements/portal-experience.md) PORTALUX-R-001–018、021、029 的有效条目，[主题](../requirements/application-themes.md)，[邮件](../requirements/mail-integration.md) MAILMOD-R-071，[初始化](../requirements/console-initial-setup.md) SETUP-R-001–006，[控制台](../requirements/console-redesign.md) CONSOLEUX-R-001–015。
 
@@ -83,7 +83,7 @@ Chrome 加载本次构建制品，`test-env/playwright/console-initial-setup.tes
 
 - [x] P2–P5、P4b 沿用现有搜索、本人资料、安全、改密和退出流程，更新布局及深浅色。沿用 Portal 哈希路由、登录检测和退出桥接。LLNG 改动限于现有主题目录。
 - [x] A1–A4、A4b 统一人员列表、建号、二次认证、危险操作、审计及图标主题样式。
-- [ ] 用普通用户、受限管理员和域级操作者回归。核验建号结果复制、冲突转 Mail、取消验证及授权刚失效的返回路径。
+- [x] 用普通用户、受限管理员和域级操作者回归。核验建号结果复制、冲突转 Mail、取消验证及授权刚失效的返回路径。
 
 验收依据：[门户矩阵](../../modules/user_portal/dev-docs/requirements/index.md) 中人员、会话和 PORTALUX-R-020–033 有效条目，[登录与退出](../requirements/auth-entry-and-signout.md) AUTHUX-R-001–007，[邮件](../requirements/mail-integration.md) MAILMOD-R-067–068。
 
@@ -102,7 +102,7 @@ Chrome 加载本次构建制品，`test-env/playwright/console-initial-setup.tes
 - [x] G1–G5 及分屏接入 `web/src/App.vue`、SetupWizard、FirstRunGuide 和 ModuleSelection。应急页保留 `web/emergency/` 独立包，错误页继续由 `internal/api/httpapi/error_page.go` 输出。
 - [ ] 覆盖初始化条件不符、失败恢复、主包不可用。
 - [x] C2–C5、C2b 先列表与详情，再做配置控件、部署差异与网络。O1–O5 对应 maintenance、jobs、audit 和 App 访问页。沿用 `web/src/nav.ts`、现有 API 类型、工作区深链、未保存保护及任务跟踪。
-- [ ] 复核计划过期、风险确认、断线重连和回滚预览。
+- [x] 复核计划过期、风险确认、断线后续查和回滚预览。使用受控接口验证浏览器行为，实机边界见 M6。
 - [x] 与[初始化计划](console-initial-setup.md)和[控制台计划](console-redesign.md)核对未完成项。先隔离已有 dist 改动，再用构建脚本生成嵌入资源，避免手改或覆盖他人工作。
 
 验收依据：[管理入口](../requirements/web-api-admin-console.md) CONSOLE-R-087 等安全与会话条目，[首次初始化](../requirements/console-initial-setup.md) SETUP-R-*，[控制台矩阵](../requirements/console-redesign.md) CONSOLEUX-R-007–029、036–046、053–057、066 及相关有效条目。
@@ -172,15 +172,36 @@ GPD-R-015、016、044 与 BOOK-R-079–083 相关的补充检查使用无外网�
 | 20261218T081916Z-book-llng-e41a4a4773 | 记账 ledger 10 项、service 1 项 PostgreSQL 测试全部通过，无跳过 | c575c13bced14b82 |
 | 20261218T081351Z-upgrade-llng-e41a4a4773 | 快照校验、升级、服务健康及升级后 MAILMOD-T-123 全部通过，15/15 | 401089b0b6e29004 |
 
-- PORTALUX-R-001–033 有效项、AUTHUX-R-001–007、MAILMOD-R-067–068。真实 LLNG 会话已覆盖建号、撤权和退出。另在本地 390 px 测试取消密码复核后输入消失，无自动重试、展示或复制，凭据套件通过 9/9。受限管理员和域级操作者尚未逐项验证。
+- PORTALUX-R-001–033 有效项、AUTHUX-R-001–007、MAILMOD-R-067–068。真实 LLNG 会话已覆盖建号、撤权和退出。另在本地 390 px 测试取消密码复核后输入消失，无自动重试、展示或复制，凭据套件通过 9/9。当时未验证受限管理员和域级操作者，后续结果见下方角色复测。
 - MAILMOD-R-071、CONSOLEUX-R-001–029、036–046、053–057、066 和 BOOK-R-079–083 涉及的页面使用候选模块和 `e21ae210` 控制台，补齐 Noto CJK。修正测试选择器和退出后读取状态的方式，保留早期失败。覆盖 LLNG、Portal、Mail 配置及来源切换页、控制台和记账 OIDC。每页测 320 浅色、390 和 1440 深浅色，160 组无整页横向溢出。手机宽度由 Chromium 模拟。原图索引在本机 `test-env/reports/redesign-m6/nans.html`，含 64 张应用截图和 9 张 G2 截图。
 - BOOK-R-079–083 对照现有行为，MAILACCESS-T-016 使用无外网容器内的 PostgreSQL 18.4 和 TLS 测试提供方。验证引用阻止删除、并发删除、用户隔离、分页游标、漏收恢复、拒绝后显式补取和原件保存。未验证外部真实提供方，未扩展记账草稿范围。
 - MAILMOD-R-001、068。使用旧测试盘 `9075f0eb-w681e128b6a01-llng`（SHA-256 前 16 位 `b88145dd02068565`）。仅更新直接选择的模块会保留隐式 LLNG 版本。已在双语指南说明如何显式选择版本。第二次运行出现内存压力和查询超时，因果未确认。第三次在全新副本中为客户机增加 3 GiB 临时交换空间，未改超时和断言。
 
 #### M6 余项
 
-- [ ] 继续核对四组移动稿的键盘顺序与触控操作，补齐实机手机、角色组合、控制台计划过期、风险确认、断线恢复和回滚预览。命令行升级及快照校验未覆盖控制台回滚。
+- [ ] 补齐实体手机触控操作和控制台真实部署中断恢复、回滚联调。命令行升级及快照校验未覆盖控制台回滚。
 - [ ] Gopeed 完整恢复和 BT 做种仍缺适配候选版本的双虚机测试流程。既有启动脚本仅适配旧发布场景。按仓库高复杂度确认规则，重建流程待确认。单项协议测试结果保留。
 - [ ] 按用户要求，Cloudflare Worker、R2、真实路由与外部投递继续待办。M6 保持实施中，不归档。
 
 本轮 19 次运行均正常关机，包含早期失败与重试。已校验归档并清理临时磁盘、镜像和构建缓存，宿主机前后 anasd 均 active，PID 2727585。nans.lan 的 `~/ui-e41a4a47/` 保留运行日志、evidence、fixed/evidence、final/evidence 和前后快照。`runs-summary.json`、`artifact-hashes.txt` 的 SHA-256 前 16 位分别为 `1b4d6822fb070aaf`、`fe56050fc0f7648e`。这些是测试机留存记录，尚未另行长期归档。
+
+#### 2026-12-18 控制台与角色复测
+
+基于 `c2453479` 加本轮控制台修复。嵌入 main.js、main.css、Linux amd64 anasd、Portal 的 SHA-256 前 16 位分别为 `bdefb71bfc295d00`、`fea4d7c84eb85f69`、`c12a47c5d4ae64c3`、`c2986993ef71bd70`。控制台构建、双语文档站和 internal/webui 嵌入资源检查通过，31 个测试文件共 170 项通过。Chrome 使用受控接口，G2 和控制台套件 7/7 通过。
+
+- CONSOLEUX-R-023、046。手机侧栏原先打开后仍聚焦外部按钮。修复后 Enter 打开，Tab 进入导航，Esc 退回触发按钮，切到 768 px 不会锁住工作区。C1 概览的八种语言在 390 深色和 1440 浅色下检查页面、卡片和主按钮宽度，16 组通过。未据此判定所有控制台页面通过。
+- CONSOLE-R-115、122、131 和 CONSOLEUX-R-017、018、026 的相关分支。原先 409 拒绝后仍显示可提交计划，连续选两个历史目标又可能丢失第二个预览。现已丢弃无效计划并忽略旧预览响应。校验重新生成、确认词区分大小写、取消无写入、事件流断开后读取原任务至完成及无重复提交。预览只提交目标 ID，未执行实际回滚。另对 CONSOLE-R-022、115、117、118 相关 HTTP 处理器运行 17 项测试，确认凭据、回滚影响校验、事件重放、连接恢复和撤权均通过，见 nav-http.log。
+- M1 四入口。对照 P1、M1、G2、C1 深色手机稿，复核导航、地址折行、主要动作和 390 px 键盘顺序。实际应用使用登录身份、权限及数据，工作台保留搜索与偏好，邮件展示投递状态，初始化按实际检查项生成计划，概览显示当前任务。G2 单选、复选按可见标签检查。证据见本机 Git 忽略目录 `test-env/reports/redesign-m6/` 的 review.png、keys.log、lang-check.log、nav-final-build.log、nav-final-browser.log、nav-before.log、nav-transition.log、deploy-before.log。
+
+nans.lan 使用 `9075f0eb` 旧测试盘的写时复制副本，通过只读挂载替换 Portal 程序，并替换客户机中的 anasd。目录、LLNG 与浏览器真实运行，未重新打包整套模块。与前次不同，本轮使用单独的委派组和显式启用域级操作的测试配置。未写入真实域级权限。
+
+| 运行编号 | 结果 |
+| --- | --- |
+| 20261218T103114Z-roles2-llng-c2453479e3 | 使用 APP_mail 无法构造预期的普通账号，改用单独的委派组 |
+| 20261218T103433Z-roles2-llng-c2453479e3 | 普通账号、受限查询和撤权通过。自动滚动使高级操作落在固定底栏下，点击被拦截 |
+| 20261218T103723Z-roles3-llng-c2453479e3 | 滚动到可见位置并核对点击命中，域级确认和取消通过。侧栏完全关闭后打开未聚焦，Chrome 本地复现。按钮继承了隐藏状态的过渡，已限制过渡属性 |
+| 20261218T104210Z-roles4-llng-c2453479e3 | 最终程序通过三种角色、撤权、域操作取消、手机侧栏焦点与 390 px 深色部署历史检查，归档 SHA-256 前 16 位为 `d05dfbc5bdfb59f9` |
+
+PORTALUX-R-022、030 和 PORTAL-R-075 相关分支。普通用户打开管理深链返回工作台，跨人查询返回 403。受限管理员仅能查询授权的一人，无建号、审计和主题入口。移出委派组后原会话无法继续读取详情。域级组操作显示目标并要求本人密码，按 Esc 取消后密码框消失。建号、复制、冲突转 Mail 和移交另见本节前面的 roles、transfer、upgrade 记录。手机宽度来自 Chromium 模拟，真实触控及底栏边缘点击仍待实体验机。
+
+四次运行均正常关机，校验了成功与失败证据，虚拟磁盘和测试程序均已清理。nans.lan 的 `~/ui-e41a4a47/roles-summary.json` 校验和前 16 位为 `2aafce15d2af2931`，宿主机快照见 after-nav.log，anasd 仍为 active，PID 2727585。

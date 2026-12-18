@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // REQUIREMENTS: CONSOLE-R-070 CONSOLE-R-087 CONSOLE-R-088 CONSOLE-R-100 CONSOLE-R-101 CONSOLE-R-103 CONSOLE-R-104 CONSOLE-R-106 CONSOLE-R-114 CONSOLE-R-122 CONSOLE-R-123 CONSOLE-R-125 CONSOLE-R-126 CONSOLE-R-127 CONSOLE-R-129 CONSOLE-R-130 CONSOLE-R-131 CONSOLE-R-133 CONSOLE-R-150 CONSOLE-R-185 CONSOLE-R-186
 // REQUIREMENTS: CONSOLEUX-R-001 CONSOLEUX-R-007 CONSOLEUX-R-008 CONSOLEUX-R-009 CONSOLEUX-R-010 CONSOLEUX-R-011 CONSOLEUX-R-012 CONSOLEUX-R-013 CONSOLEUX-R-015 CONSOLEUX-R-016 CONSOLEUX-R-020 CONSOLEUX-R-022 CONSOLEUX-R-042 CONSOLEUX-R-043
-// REQUIREMENTS: CONSOLEUX-R-014 CONSOLEUX-R-027 CONSOLEUX-R-028
+// REQUIREMENTS: CONSOLEUX-R-014 CONSOLEUX-R-023 CONSOLEUX-R-027 CONSOLEUX-R-028
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 
 import {
@@ -111,6 +111,12 @@ const configRevision = ref(0)
 const jobsRevision = ref(0)
 const jobsDrawerOpen = ref(false)
 const navOpen = ref(false)
+const navMedia = window.matchMedia("(max-width: 767px)")
+const narrowNav = ref(navMedia.matches)
+function syncNavLayout(): void {
+  narrowNav.value = navMedia.matches
+  if (!narrowNav.value && !initialSetup.value) navOpen.value = false
+}
 const offline = ref(!navigator.onLine)
 const unsavedDialogOpen = ref(false)
 const insecureTransport = window.location.protocol !== "https:"
@@ -141,10 +147,9 @@ const initialSetup = computed(() =>
   (phase.value === "bootstrap-ready" || phase.value === "authenticated"),
 )
 watch(navOpen, async (open) => {
-  if (!initialSetup.value) return
   await nextTick()
   const selector = open ? ".sidebar-close" : ".menu-button"
-  document.querySelector<HTMLButtonElement>(`.initial-setup ${selector}`)?.focus()
+  document.querySelector<HTMLButtonElement>(selector)?.focus()
 })
 // While re-signing in, pages stay listed and mounted so their input survives.
 const canConfigure = computed(
@@ -322,6 +327,7 @@ watch([requestedWorkspace, workspaceIds], ([requested, ids]) => {
 // whose routes they can no longer reach.
 guardPageAccess(page, pages, recoveringSession, () => notify("info", text.value.pageNotAvailable))
 
+navMedia.addEventListener("change", syncNavLayout)
 window.addEventListener("hashchange", onHashChange)
 window.addEventListener("beforeunload", beforeUnload)
 const setOnline = () => { offline.value = false }
@@ -329,6 +335,7 @@ const setOffline = () => { offline.value = true }
 window.addEventListener("online", setOnline)
 window.addEventListener("offline", setOffline)
 onBeforeUnmount(() => {
+  navMedia.removeEventListener("change", syncNavLayout)
   window.removeEventListener("hashchange", onHashChange)
   window.removeEventListener("beforeunload", beforeUnload)
   window.removeEventListener("online", setOnline)
@@ -731,7 +738,7 @@ onMounted(async () => {
 <template>
   <ElConfigProvider :locale="elementLocales[locale]">
   <div :class="['app-shell', shellVisible ? 'with-nav' : 'entry', { 'initial-setup': initialSetup }]">
-    <a class="skip-link" href="#main-content" @click.prevent="($refs.main as HTMLElement | undefined)?.focus()">{{ text.skipToContent }}</a>
+    <a class="skip-link" :inert="navOpen" href="#main-content" @click.prevent="($refs.main as HTMLElement | undefined)?.focus()">{{ text.skipToContent }}</a>
 
     <!-- Preferences reachable before and after sign-in. -->
     <template v-if="!shellVisible">
@@ -859,7 +866,7 @@ onMounted(async () => {
     </template>
 
     <template v-else>
-      <aside :class="['sidebar', { open: navOpen }]" :aria-label="text.navLabel" @keydown.esc="navOpen = false">
+      <aside :inert="narrowNav && !navOpen" :class="['sidebar', { open: navOpen }]" :aria-label="text.navLabel" @keydown.esc="navOpen = false">
         <div class="sidebar-brand">
           <span class="brand-mark" aria-hidden="true">A</span>
           <span>{{ text.product }}</span>
@@ -898,7 +905,7 @@ onMounted(async () => {
       </aside>
       <div v-if="navOpen" class="sidebar-scrim" aria-hidden="true" @click="navOpen = false" />
 
-      <div class="workspace-area" :inert="initialSetup && navOpen">
+      <div class="workspace-area" :inert="navOpen">
         <header class="topbar">
           <ElButton class="menu-button" text :aria-label="text.navMenu" :aria-expanded="navOpen" @click="navOpen = true">☰</ElButton>
           <div v-if="initialSetup" class="setup-brand">

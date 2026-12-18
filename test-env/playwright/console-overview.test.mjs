@@ -1,4 +1,5 @@
-// CONSOLEUX-R-004,014,021. Render the embedded build against a read-only fixture.
+// CONSOLEUX-R-004,014,017,018,021,023,026 and CONSOLE-R-115,122,131.
+// The overview is read-only. Deployment writes are intercepted in the browser.
 import { test } from 'node:test';
 import { chromium, expect } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
@@ -47,6 +48,19 @@ test('overview links to real workspace actions and stays usable when a source fa
     await expect(page.locator('.summary-card')).toHaveCount(5);
     await expect(page.locator('.attention-list a')).toHaveCount(3);
     await expect(page.locator('.attention-list a').first()).toHaveAttribute('href',/#\/w\/studio\/deployment/);
+    await page.setViewportSize({width:390,height:844});
+    await expect(page.locator('.sidebar')).toBeHidden();
+    const menu=page.locator('.menu-button');
+    await menu.press('Enter');
+    await expect(page.locator('.sidebar-close')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.sidebar :focus')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeFocused();
+    await menu.press('Enter');
+    await page.setViewportSize({width:768,height:900});
+    await expect(page.locator('.sidebar-scrim')).toHaveCount(0);
+    await expect(page.locator('.workspace-area')).not.toHaveAttribute('inert');
     for(const colorScheme of ['light','dark']){
       await page.emulateMedia({colorScheme});
       for(const width of [1440,768,767,390,320]){
@@ -95,4 +109,116 @@ test('overview links to real workspace actions and stays usable when a source fa
     expect(writes).toEqual([]);
     expect(errors).toEqual([]);
   }finally{await browser.close();}
+});
+
+async function deploymentPage(t, handle) {
+  const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({locale:'zh-CN',viewport:{width:390,height:844},colorScheme:'dark'});
+  page.setDefaultTimeout(5000);
+  await page.route('**/*',async route=>{
+    const req=route.request(), url=new URL(req.url()), path=url.pathname;
+    if(url.origin!==origin)return route.abort();
+    if(path==='/'||path.startsWith('/assets/')){
+      return route.fulfill({path:fileURLToPath(new URL('main/'+(path==='/'?'index.html':path.slice(1)),build))});
+    }
+    if(await handle(route,path,req))return;
+    if(req.method()!=='GET')throw new Error('Unexpected write '+path);
+    await route.fulfill({json:data[path]??{items:[]}});
+  });
+  await page.goto(origin+'/#/w/studio/deployment');
+  return page;
+}
+
+test('rollback preview follows the latest target even if the previous response is slow',async t=>{
+  const requests=[];
+  let release;
+  const held=new Promise(resolve=>{release=resolve;});
+  const page=await deploymentPage(t,async(route,path,req)=>{
+    if(path===root+'/deployments'){
+      await route.fulfill({json:{items:['first','second'].map(id=>({...data[path].items[0],id}))}});
+    }else if(path===root+'/actions/rollback'){
+      const body=req.postDataJSON();
+      requests.push(body);
+      if(body.deployment_id==='first')await held;
+      await route.fulfill({json:{workspace_id:workspace,preview:{
+        active_deployment:'active',target_deployment:body.deployment_id,guarded_changes:['check-'+body.deployment_id],
+      }}});
+    }else return false;
+    return true;
+  });
+  const buttons=page.locator('.history button');
+  await buttons.first().click();
+  await expect.poll(()=>requests.length).toBe(1);
+  await buttons.last().click();
+  release();
+  await expect(page.locator('[data-rollback-preview]')).toContainText('check-second');
+  expect(requests).toEqual([{deployment_id:'first'},{deployment_id:'second'}]);
+});
+
+test('expired plan, guarded replan and stream disconnect never replay an apply',async t=>{
+  let plans=0, disconnected=false;
+  const writes=[];
+  const page=await deploymentPage(t,async(route,path,req)=>{
+    const reply=json=>route.fulfill({json});
+    if(path==='/api/v1/auth/step-up')await reply({proof:'test-proof'});
+    else if(path===root+'/plans'){
+      const id='plan-'+(++plans);
+      await reply({workspace_id:workspace,job:{id},plan:{
+        config_validator:'cfg',digest:id,modules:['mail'],iam:{},dynamic_dns:{},dns_credential_compatibility:[],
+      },confirmation:{action:'deployment.apply',plan_job_id:id,config_validator:'cfg',plan_digest:id,
+        token:'token-'+id,expires_at:new Date(Date.now()+60000).toISOString()}});
+    }else if(path===root+'/actions/apply'){
+      writes.push(req.postDataJSON());
+      if(writes.length===1)await route.fulfill({status:409,json:{code:'confirmation_invalid'}});
+      else await reply({job:{id:'apply-'+plans}});
+    }else if(path==='/api/v1/jobs/apply-2'){
+      await reply({job:{id:'apply-2',status:'failed',progress:100,error:{
+        code:'guarded_changes',detail:{blocked:['global.base_domain']},
+      }}});
+    }else if(path==='/api/v1/jobs/apply-3/events'){
+      disconnected=true;
+      await route.abort();
+    }else if(path==='/api/v1/jobs/apply-3'){
+      await reply({job:{id:'apply-3',status:disconnected?'succeeded':'running',progress:disconnected?100:42}});
+    }else return false;
+    return true;
+  });
+  const panel=page.locator('[aria-labelledby=deployment-title]');
+  const apply=panel.locator('[aria-labelledby=plan-diff-title] button.primary-button');
+  async function plan(){
+    await panel.locator('.page-actions button').click();
+    await page.locator('input[type=password]:visible').fill('test-only');
+    await page.locator('.auth-form button[type=submit]:visible').click();
+    await expect(apply).toBeVisible();
+  }
+  async function confirm(){
+    await apply.click();
+    await expect(page.locator('[role=dialog]:visible .compact-list')).toContainText('mail');
+    await page.locator('.modal-actions:visible button').last().click();
+  }
+  await plan();
+  await confirm();
+  await expect(panel.locator('.error-message')).toContainText('过期');
+  await expect(apply).toHaveCount(0);
+  await plan();
+  await confirm();
+  await expect(panel.locator('.risk-confirmation')).toContainText('global.base_domain');
+  await expect(page.locator('.job-drawer')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.job-drawer')).toBeHidden();
+  await plan();
+  const word=page.locator('#risky-confirmation-word');
+  await word.fill('Studio');
+  await expect(apply).toBeDisabled();
+  await word.fill(workspace);
+  await apply.click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.modal-actions:visible')).toHaveCount(0);
+  expect(writes).toHaveLength(2);
+  await confirm();
+  await expect(panel.locator('.job-status')).toContainText('100%');
+  expect(disconnected).toBe(true);
+  expect(writes.map(w=>[w.plan_job_id,w.allow_risky])).toEqual([['plan-1',false],['plan-2',false],['plan-3',true]]);
+  expect(writes.every(w=>w.confirmation_token==='token-'+w.plan_job_id && w.step_up_proof==='test-proof')).toBe(true);
 });

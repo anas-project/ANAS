@@ -64,6 +64,8 @@ shell profile is the easiest way to point one at the wrong deployment.
 
 After sign-in, Overview lists items that need attention in the current workspace. Follow the cards to modules, deployments, jobs, backups or certificates. If the status is unknown, refresh and check the relevant service. On phones, open the menu at the top left to switch pages.
 
+On the deployment page, generate a new plan and review the changes if your confirmation expires or the plan changes. If you lose the connection after submitting a deployment, check the original job on the Jobs page first. To inspect the impact of a rollback, select a target in deployment history. The preview follows your latest selection and does not perform a rollback.
+
 ### First-time setup in the console
 
 When the console (anasd) was installed with `install.sh`, the first workspace can be created in the

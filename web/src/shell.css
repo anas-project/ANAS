@@ -502,7 +502,13 @@ main:focus-visible {
   }
 
   .sidebar.open {
+    transition-property: transform;
     transform: none;
+  }
+
+  /* The button must not animate inherited visibility while receiving focus. */
+  .sidebar.open .sidebar-close {
+    transition-property: color, background-color, border-color;
   }
 
   .sidebar-brand .sidebar-close,

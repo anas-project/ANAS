@@ -9,44 +9,34 @@ import TempSwitchNotice from "./TempSwitchNotice.vue"
 
 // The deployment history list picks the target; this panel previews it.
 const props = defineProps<{ workspace: string; target: string; csrf: string; locale: Locale }>()
-const target = ref(props.target)
 const preview = ref<components["schemas"]["RollbackPreview"] | null>(null)
 const busy = ref(false)
 const errorCode = ref<string | null>(null)
 const text = computed(() => messages[props.locale])
 const errorText = computed(() => errorCode.value === null ? "" : problemMessage(props.locale, errorCode.value))
 
-function invalidate(): void {
+watch([() => props.workspace, () => props.target.trim()], async ([workspace, deployment], _, onCleanup) => {
   preview.value = null
   errorCode.value = null
-}
+  busy.value = false
+  if (!workspace || !deployment) return
 
-async function loadPreview(): Promise<void> {
-  if (busy.value || props.workspace === "" || target.value.trim() === "") return
-  const workspace = props.workspace
-  const deployment = target.value.trim()
+  // A newer selection owns the result, including its loading and error states.
+  let current = true
+  onCleanup(() => { current = false })
   busy.value = true
-  invalidate()
   try {
     const response = await previewWorkspaceRollback(workspace, deployment, props.csrf)
-    if (workspace !== props.workspace || deployment !== target.value.trim()) return
+    if (!current) return
     if (response.workspace_id !== workspace || response.preview.target_deployment !== deployment) {
       throw new APIProblemError({ code: "rollback_response_invalid" })
     }
     preview.value = response.preview
   } catch (error) {
-    if (workspace === props.workspace && deployment === target.value.trim()) {
-      errorCode.value = error instanceof APIProblemError ? error.code : "request_failed"
-    }
+    if (current) errorCode.value = error instanceof APIProblemError ? error.code : "request_failed"
   } finally {
-    busy.value = false
+    if (current) busy.value = false
   }
-}
-
-watch(() => props.workspace, () => { target.value = ""; invalidate() })
-watch(() => props.target, (value) => {
-  target.value = value
-  void loadPreview()
 }, { immediate: true })
 </script>
 

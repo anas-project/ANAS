@@ -337,11 +337,16 @@ async function applyPlan(): Promise<void> {
     void loadHistory()
   } catch (error) {
     showError(error)
+    if (errorCode.value === "confirmation_invalid" || errorCode.value === "plan_changed") {
+      discardPlan()
+      riskyWord.value = ""
+    }
     activity.value = null
   }
 }
 
 watch(selectedWorkspace, () => {
+  rollbackTarget.value = ""
   invalidateForStateChange()
   void loadHistory()
 })
