@@ -201,6 +201,8 @@ oci.cnb.cool/anas.dev/anas/anas-module-<name>:<version>-r<revision>
 
 CNB 的 Module 包和 stable 目录使用 oci.cnb.cool，容器镜像仍用 docker.cnb.cool。旧版 Core 的国内源仍指向旧目录，更新 Core 后再刷新 Module。
 
+全量发布的 `modules` 仅列当前正式模块。历史条目留在同一目录的 `retained_modules` 供版本查询与恢复，避免旧契约进入新工作区。
+
 artifact type 为 `application/vnd.anas.module.v1`，唯一 layer type 为
 `application/vnd.anas.module.bundle.v1.tar+gzip`。发布后必须校验两边 artifact/layer type
 和 manifest digest 完全一致。

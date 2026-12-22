@@ -145,7 +145,7 @@ func TestWorkflowCatalogPreservesUnpublishedVersions(t *testing.T) {
 	}
 	dir := t.TempDir()
 	prior := filepath.Join(dir, "prior.json")
-	if err := os.WriteFile(prior, []byte(`{"api_version":"anas.module-catalog/v1","modules":[{"module":"stable","release":"1.0.0-r1"},{"module":"developing","release":"0.1.0-r2"}]}`), 0600); err != nil {
+	if err := os.WriteFile(prior, []byte(`{"api_version":"anas.module-catalog/v1","modules":[{"module":"stable","release":"1.0.0-r1"},{"module":"developing","release":"0.1.0-r2"}],"retained_modules":[{"module":"older","release":"0.1.0-r1"}]}`), 0600); err != nil {
 		t.Fatal(err)
 	}
 	bin := filepath.Join(dir, "bin")
@@ -166,21 +166,17 @@ func TestWorkflowCatalogPreservesUnpublishedVersions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	type entry struct{ Module, Release string }
 	var result struct {
-		Modules []struct {
-			Module  string
-			Release string
-		}
+		Modules  []entry
+		Retained []entry `json:"retained_modules"`
 	}
 	if err := json.Unmarshal(b, &result); err != nil {
 		t.Fatal(err)
 	}
-	got := map[string]string{}
-	for _, m := range result.Modules {
-		got[m.Module] = m.Release
-	}
-	if !reflect.DeepEqual(got, map[string]string{"stable": "1.0.0-r2", "developing": "0.1.0-r2"}) {
-		t.Fatal(got)
+	if !reflect.DeepEqual(result.Modules, []entry{{"stable", "1.0.0-r2"}}) ||
+		!reflect.DeepEqual(result.Retained, []entry{{"developing", "0.1.0-r2"}, {"older", "0.1.0-r1"}}) {
+		t.Fatal(result)
 	}
 }
 

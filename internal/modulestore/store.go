@@ -18,6 +18,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -55,6 +56,8 @@ type Catalog struct {
 	APIVersion   string          `json:"api_version"`
 	SourceCommit string          `json:"source_commit"`
 	Modules      []CatalogModule `json:"modules"`
+	// Historical releases remain addressable without loading obsolete contracts into new workspaces.
+	RetainedModules []CatalogModule `json:"retained_modules,omitempty"`
 }
 
 type CatalogModule struct {
@@ -541,7 +544,7 @@ func validateCatalog(catalog Catalog) error {
 		return fmt.Errorf("invalid Module catalog api_version or empty module list")
 	}
 	seen := map[string]bool{}
-	for _, module := range catalog.Modules {
+	for _, module := range slices.Concat(catalog.Modules, catalog.RetainedModules) {
 		if !moduleNamePattern.MatchString(module.Module) || !repositoryPattern.MatchString(module.Repository) || seen[module.Module] {
 			return fmt.Errorf("invalid or duplicate Module catalog entry %q", module.Module)
 		}
@@ -573,7 +576,7 @@ func ParseRelease(raw string) (Version, error) {
 }
 
 func catalogModule(catalog Catalog, name string) (CatalogModule, bool) {
-	for _, module := range catalog.Modules {
+	for _, module := range slices.Concat(catalog.Modules, catalog.RetainedModules) {
 		if module.Module == name {
 			return module, true
 		}

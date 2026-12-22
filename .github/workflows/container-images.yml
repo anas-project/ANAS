@@ -800,14 +800,7 @@ jobs:
           previous='[]'
           if [[ "$FIRST_PACKAGE_RELEASE" != "true" ]]; then
             ghcr_previous="$(oras resolve "${GHCR_REPOSITORY}:stable")"
-            # Only the verified last Docker catalog may seed the new OCI namespace.
-            if ! cnb_previous="$(oras resolve "${CNB_REPOSITORY}:stable" 2>resolve.err)"; then
-              cat resolve.err >&2
-              grep -Eiq 'not found|404|manifest unknown' resolve.err
-              test "$ghcr_previous" = sha256:2997468033d84ac40f8bc262e8188a8c5eb146bf36e17b1cc822b1c3e30a34fd
-              cnb_previous="$(oras resolve docker.cnb.cool/anas.dev/anas/anas-module-catalog:stable)"
-              migrate=true
-            fi
+            cnb_previous="$(oras resolve "${CNB_REPOSITORY}:stable")"
             if [[ "$ghcr_previous" != "$cnb_previous" ]]; then
               echo "Existing stable catalog differs between registries; resolve before publishing" >&2
               exit 1
@@ -815,30 +808,18 @@ jobs:
             mkdir previous-catalog
             oras pull "${GHCR_REPOSITORY}@${ghcr_previous}" --output previous-catalog
             jq -e '.api_version == "anas.module-catalog/v1" and (.modules | type == "array")' previous-catalog/module-catalog.json >/dev/null
-            previous="$(jq -c '.modules' previous-catalog/module-catalog.json)"
+            previous="$(jq -c '.modules + (.retained_modules // [])' previous-catalog/module-catalog.json)"
           fi
           modules="$(jq -c '[.include[] | . + {release: .tag} | del(.version, .revision, .tag)]' <<<"$PACKAGE_MATRIX")"
-          if [[ "${migrate:-false}" == true ]]; then
-            # Preserve already published versions outside this batch by digest.
-            retained="$(jq -r --argjson batch "$modules" '.[] | select(.module as $m | $batch | any(.module == $m) | not) | .repository + ":" + .release' <<<"$previous")"
-            while IFS= read -r ref; do
-              [[ -n "$ref" ]] || continue
-              src="${GHCR_REPOSITORY%/*}/$ref"
-              dst="${CNB_REPOSITORY%/*}/$ref"
-              digest="$(oras resolve "$src")"
-              if ! oras resolve "$dst" >/dev/null 2>&1; then
-                oras cp "${src%:*}@$digest" "$dst"
-              fi
-              test "$(oras resolve "$dst")" = "$digest"
-            done <<<"$retained"
-          fi
+          # Only complete batches finalize. Historical contracts must not enter new views.
           jq -n \
             --arg api_version anas.module-catalog/v1 \
             --arg source_commit "$RELEASE_SHA" \
             --argjson previous "$previous" \
             --argjson modules "$modules" \
             '{api_version: $api_version, source_commit: $source_commit,
-              modules: ([$previous[] | select(.module as $m | $modules | any(.module == $m) | not)] + $modules | sort_by(.module))}' \
+              modules: ($modules | sort_by(.module)),
+              retained_modules: ([$previous[] | select(.module as $m | $modules | any(.module == $m) | not)] | sort_by(.module))}' \
             >module-catalog.json
 
       - name: Publish immutable catalog and move the discovery pointer
@@ -902,6 +883,7 @@ jobs:
       - name: Record the successful release
         id: release_tag
         env:
+          BASE_SHA: ${{ needs.prepare.outputs.base_sha }}
           RELEASE_SHA: ${{ needs.prepare.outputs.release_sha }}
           PACKAGE_MATRIX: ${{ needs.prepare.outputs.package_matrix }}
         run: |
@@ -917,11 +899,17 @@ jobs:
             "refs/tags/${image_release_tag}:refs/tags/${image_release_tag}"
             "refs/tags/${module_release_tag}:refs/tags/${module_release_tag}"
           )
+          revisions="$(bash scripts/ci/module-revisions.sh --base "$BASE_SHA" --print)"
           while IFS=$'\t' read -r module tag; do
             [[ -z "$module" ]] && continue
             module_tag="module/${module}/${tag}"
             if git rev-parse --verify --quiet "refs/tags/${module_tag}" >/dev/null; then
               existing_sha="$(git rev-list -n1 "$module_tag")"
+              # An unchanged package keeps its original immutable source tag.
+              if grep -Fxq "$module"$'\t'"$tag"$'\tunchanged' <<<"$revisions" &&
+                 git merge-base --is-ancestor "$existing_sha" "$BASE_SHA"; then
+                continue
+              fi
               if [[ "$existing_sha" != "$RELEASE_SHA" ]]; then
                 echo "Immutable Module tag $module_tag already points to $existing_sha" >&2
                 exit 1

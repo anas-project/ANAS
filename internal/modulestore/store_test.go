@@ -466,3 +466,19 @@ func TestInstallReusesCatalogAndCachedPackage(t *testing.T) {
 		t.Fatalf("catalog fetched %d times (want once per Store), bundle %d times (want once): %v", catalogFetches, bundleFetches, counts)
 	}
 }
+
+func TestRetainedModulesAreAddressableOutsideActiveCatalog(t *testing.T) {
+	active := CatalogModule{Module: "demo", Repository: "anas-module-demo", Release: "1.0.0-r1", Platforms: []string{"linux/amd64"}}
+	old := CatalogModule{Module: "old", Repository: "anas-module-old", Release: "0.1.0-r1", Platforms: active.Platforms}
+	catalog := Catalog{APIVersion: CatalogAPIVersion, Modules: []CatalogModule{active}, RetainedModules: []CatalogModule{old}}
+	if err := validateCatalog(catalog); err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := catalogModule(catalog, "old"); !ok || got.Release != old.Release || len(catalog.Modules) != 1 {
+		t.Fatal(got)
+	}
+	catalog.RetainedModules = []CatalogModule{active}
+	if validateCatalog(catalog) == nil {
+		t.Fatal("accepted duplicate active and historical entry")
+	}
+}
