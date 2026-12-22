@@ -711,14 +711,14 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s' "$GHCR_TOKEN" | oras login ghcr.io --username "${{ github.actor }}" --password-stdin
-          printf '%s' "$CNB_REGISTRY_TOKEN" | oras login docker.cnb.cool --username cnb --password-stdin
+          printf '%s' "$CNB_REGISTRY_TOKEN" | oras login oci.cnb.cool --username cnb --password-stdin
 
       - name: Publish immutable Module artifact to GHCR and CNB
         if: github.event_name != 'pull_request'
         shell: bash
         env:
           GHCR_REF: ghcr.io/${{ github.repository_owner }}/${{ matrix.repository }}:${{ matrix.tag }}
-          CNB_REF: docker.cnb.cool/anas.dev/anas/${{ matrix.repository }}:${{ matrix.tag }}
+          CNB_REF: oci.cnb.cool/anas.dev/anas/${{ matrix.repository }}:${{ matrix.tag }}
           BUNDLE: dist/${{ matrix.module }}-${{ matrix.tag }}.tar.gz
         run: |
           set -euo pipefail
@@ -785,7 +785,7 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s' "$GHCR_TOKEN" | oras login ghcr.io --username "${{ github.actor }}" --password-stdin
-          printf '%s' "$CNB_REGISTRY_TOKEN" | oras login docker.cnb.cool --username cnb --password-stdin
+          printf '%s' "$CNB_REGISTRY_TOKEN" | oras login oci.cnb.cool --username cnb --password-stdin
 
       - name: Build Module discovery catalog
         shell: bash
@@ -794,13 +794,20 @@ jobs:
           PACKAGE_MATRIX: ${{ needs.prepare.outputs.package_matrix }}
           FIRST_PACKAGE_RELEASE: ${{ needs.prepare.outputs.first_package_release }}
           GHCR_REPOSITORY: ghcr.io/${{ github.repository_owner }}/anas-module-catalog
-          CNB_REPOSITORY: docker.cnb.cool/anas.dev/anas/anas-module-catalog
+          CNB_REPOSITORY: oci.cnb.cool/anas.dev/anas/anas-module-catalog
         run: |
           set -euo pipefail
           previous='[]'
           if [[ "$FIRST_PACKAGE_RELEASE" != "true" ]]; then
             ghcr_previous="$(oras resolve "${GHCR_REPOSITORY}:stable")"
-            cnb_previous="$(oras resolve "${CNB_REPOSITORY}:stable")"
+            # Only the verified last Docker catalog may seed the new OCI namespace.
+            if ! cnb_previous="$(oras resolve "${CNB_REPOSITORY}:stable" 2>resolve.err)"; then
+              cat resolve.err >&2
+              grep -Eiq 'not found|404|manifest unknown' resolve.err
+              test "$ghcr_previous" = sha256:2997468033d84ac40f8bc262e8188a8c5eb146bf36e17b1cc822b1c3e30a34fd
+              cnb_previous="$(oras resolve docker.cnb.cool/anas.dev/anas/anas-module-catalog:stable)"
+              migrate=true
+            fi
             if [[ "$ghcr_previous" != "$cnb_previous" ]]; then
               echo "Existing stable catalog differs between registries; resolve before publishing" >&2
               exit 1
@@ -811,6 +818,20 @@ jobs:
             previous="$(jq -c '.modules' previous-catalog/module-catalog.json)"
           fi
           modules="$(jq -c '[.include[] | . + {release: .tag} | del(.version, .revision, .tag)]' <<<"$PACKAGE_MATRIX")"
+          if [[ "${migrate:-false}" == true ]]; then
+            # Preserve already published versions outside this batch by digest.
+            retained="$(jq -r --argjson batch "$modules" '.[] | select(.module as $m | $batch | any(.module == $m) | not) | .repository + ":" + .release' <<<"$previous")"
+            while IFS= read -r ref; do
+              [[ -n "$ref" ]] || continue
+              src="${GHCR_REPOSITORY%/*}/$ref"
+              dst="${CNB_REPOSITORY%/*}/$ref"
+              digest="$(oras resolve "$src")"
+              if ! oras resolve "$dst" >/dev/null 2>&1; then
+                oras cp "${src%:*}@$digest" "$dst"
+              fi
+              test "$(oras resolve "$dst")" = "$digest"
+            done <<<"$retained"
+          fi
           jq -n \
             --arg api_version anas.module-catalog/v1 \
             --arg source_commit "$RELEASE_SHA" \
@@ -825,7 +846,7 @@ jobs:
         env:
           RELEASE_SHA: ${{ needs.prepare.outputs.release_sha }}
           GHCR_REPOSITORY: ghcr.io/${{ github.repository_owner }}/anas-module-catalog
-          CNB_REPOSITORY: docker.cnb.cool/anas.dev/anas/anas-module-catalog
+          CNB_REPOSITORY: oci.cnb.cool/anas.dev/anas/anas-module-catalog
         run: |
           set -euo pipefail
           immutable_tag="sha-${RELEASE_SHA}"

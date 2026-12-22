@@ -25,20 +25,20 @@ var builtins = []Profile{
 		Name:    Official,
 		Catalog: "oci://ghcr.io/anas-project/anas-module-catalog:stable",
 		CatalogMirrors: []string{
-			"oci://docker.cnb.cool/anas.dev/anas/anas-module-catalog:stable",
+			"oci://oci.cnb.cool/anas.dev/anas/anas-module-catalog:stable",
 		},
 		Repository: "oci://ghcr.io/anas-project/anas-module-{name}",
 		Mirrors: []string{
-			"oci://docker.cnb.cool/anas.dev/anas/anas-module-{name}",
+			"oci://oci.cnb.cool/anas.dev/anas/anas-module-{name}",
 		},
 	},
 	{
 		Name:    OfficialCN,
-		Catalog: "oci://docker.cnb.cool/anas.dev/anas/anas-module-catalog:stable",
+		Catalog: "oci://oci.cnb.cool/anas.dev/anas/anas-module-catalog:stable",
 		CatalogMirrors: []string{
 			"oci://ghcr.io/anas-project/anas-module-catalog:stable",
 		},
-		Repository: "oci://docker.cnb.cool/anas.dev/anas/anas-module-{name}",
+		Repository: "oci://oci.cnb.cool/anas.dev/anas/anas-module-{name}",
 		Mirrors: []string{
 			"oci://ghcr.io/anas-project/anas-module-{name}",
 		},

@@ -196,8 +196,10 @@ OCI 目标：
 
 ```text
 ghcr.io/anas-project/anas-module-<name>:<version>-r<revision>
-docker.cnb.cool/anas.dev/anas/anas-module-<name>:<version>-r<revision>
+oci.cnb.cool/anas.dev/anas/anas-module-<name>:<version>-r<revision>
 ```
+
+CNB 的 Module 包和 stable 目录使用 oci.cnb.cool，容器镜像仍用 docker.cnb.cool。旧版 Core 的国内源仍指向旧目录，更新 Core 后再刷新 Module。
 
 artifact type 为 `application/vnd.anas.module.v1`，唯一 layer type 为
 `application/vnd.anas.module.bundle.v1.tar+gzip`。发布后必须校验两边 artifact/layer type

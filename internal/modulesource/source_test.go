@@ -15,6 +15,9 @@ func TestBuiltinsKeepOfficialContentIdentityAcrossMirrors(t *testing.T) {
 	if !ok {
 		t.Fatal("cn source is missing")
 	}
+	if cn.Catalog != "oci://oci.cnb.cool/anas.dev/anas/anas-module-catalog:stable" || cn.Repository != "oci://oci.cnb.cool/anas.dev/anas/anas-module-{name}" {
+		t.Fatal("CNB Module artifacts require the OCI registry")
+	}
 	if official.ChineseDefaults {
 		t.Fatal("global source unexpectedly enables Chinese runtime defaults")
 	}

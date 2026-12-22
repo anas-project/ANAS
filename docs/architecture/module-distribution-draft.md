@@ -41,7 +41,7 @@ Registry repository 由 [`.github/modules.json`](../../.github/modules.json) 定
 
 ```text
 ghcr.io/anas-project/anas-module-nextcloud:34.0.2-r2
-docker.cnb.cool/anas.dev/anas/anas-module-nextcloud:34.0.2-r2
+oci.cnb.cool/anas.dev/anas/anas-module-nextcloud:34.0.2-r2
 ```
 
 Git tag 同时记录代码身份：
@@ -253,7 +253,7 @@ modules:
 
 ```text
 ghcr.io/anas-project/anas-module-catalog:stable
-docker.cnb.cool/anas.dev/anas/anas-module-catalog:stable
+oci.cnb.cool/anas.dev/anas/anas-module-catalog:stable
 ```
 
 每次完整发布还保留 `sha-<release-commit>` 不可变 catalog；`stable` 只是发现指针，lock

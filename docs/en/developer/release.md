@@ -176,8 +176,10 @@ Artifacts are published without `latest`:
 
 ```text
 ghcr.io/anas-project/anas-module-<name>:<version>-r<revision>
-docker.cnb.cool/anas.dev/anas/anas-module-<name>:<version>-r<revision>
+oci.cnb.cool/anas.dev/anas/anas-module-<name>:<version>-r<revision>
 ```
+
+CNB serves Module bundles and the stable catalog at oci.cnb.cool. Container images remain on docker.cnb.cool. Upgrade Core before refreshing Modules if the CN source still uses the old catalog.
 
 Both registries must expose the expected artifact/layer media types and the same manifest digest.
 The discovery catalog keeps an immutable `sha-<release-commit>` snapshot and a mutable `stable`
