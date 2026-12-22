@@ -286,7 +286,7 @@ compose)
  *" config --hash gateway "*) printf '%s\n' 'gateway ` + hash + `' ;;
  *" start engine_a "*) cp '` + binDir + `/running.json' '` + binDir + `/engine.json' ;;
  *" stop --timeout 10 engine_a "*|*" stop --timeout 1 engine_a "*) cp '` + binDir + `/exited.json' '` + binDir + `/engine.json' ;;
- *" exec --no-TTY --env ANAS_FILE_ACCESS_REQUEST files /fixture-inspect "*)
+ *" exec --no-TTY --interactive=false --env ANAS_FILE_ACCESS_REQUEST files /fixture-inspect "*)
  case "$ANAS_FILE_ACCESS_REQUEST" in *downloads_opaque_a*) cat '` + filepath.Join(root, "provider-opaque_a.json") + `' ;; *) cat '` + filepath.Join(root, "provider-opaque_b.json") + `' ;; esac ;;
  *) exit 51 ;;
  esac ;;
@@ -505,4 +505,47 @@ func configureManagedCurrentFileFixture(t *testing.T, manifest *deploymentManife
 	manifest.APIVersion = deployment.FileAccessManifestAPIVersion
 	manifest.Bindings = map[string]map[string]string{"demo": {fileaccess.Contract: "files", fileaccess.Contract + ".interface": fileaccess.Interface}}
 	manifest.Modules["files"] = deploymentModule{Name: "files", RuntimeType: "compose", ComposeFile: "compose.yml", Providers: []ContractProvider{{Name: fileaccess.Contract, Version: fileaccess.Version, Interface: fileaccess.Interface, Operations: map[string]ProviderOperation{"inspect": {Runtime: "compose_exec", Service: "files", Command: []string{"/fixture-inspect"}}}}}}
+}
+
+func TestManagedStartBlockedDuringMaintenance(t *testing.T) {
+	for _, scenario := range []string{"stopped", "configuration", "transaction"} {
+		t.Run(scenario, func(t *testing.T) {
+			workspace := newWorkspace(t)
+			base := stateDir(workspace)
+			status, code := "running", "managed_instance_maintenance"
+			var marker string
+			switch scenario {
+			case "stopped":
+				status, code = "stopped", "managed_instance_module_stopped"
+			case "configuration":
+				marker = configTransactionDirectory(workspace)
+			case "transaction":
+				marker = filepath.Join(transactionsDir(base), "pending")
+			}
+			if err := saveActiveState(base, &activeDeploymentState{ActiveDeployment: "current", RuntimeStatus: status}); err != nil {
+				t.Fatal(err)
+			}
+			if marker != "" {
+				if err := os.MkdirAll(marker, 0700); err != nil {
+					t.Fatal(err)
+				}
+			}
+			service := NewWorkspaceManagedInstanceService(workspace)
+			call := application.ManagedInstanceCall{
+				Request: application.ManagedInstanceRequest{Module: "demo", Instance: "opaque_a", Action: "start", DeploymentID: "current", RequestID: "request", TimeoutSeconds: 10, ExpectedGeneration: strings.Repeat("a", 64)},
+				Check:   func(context.Context) error { return nil },
+				Record:  func(context.Context, string) error { t.Fatal("unexpected managed action"); return nil },
+			}
+			_, err := service.ControlManagedInstance(t.Context(), call)
+			var problem *application.Error
+			if !errors.As(err, &problem) || problem.Code != code {
+				t.Fatalf("expected %s, got %v", code, err)
+			}
+			if marker != "" {
+				if _, err := os.Stat(marker); err != nil {
+					t.Fatal("start modified pending transaction", err)
+				}
+			}
+		})
+	}
 }

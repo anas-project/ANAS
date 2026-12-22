@@ -38,12 +38,12 @@ func newNative(t *testing.T) (*Client, *nativeFixture) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := &nativeFixture{tasks: []any{}, version: "1.9.3", extensions: nil, config: map[string]any{"webhook": map[string]any{"enable": false}, "script": map[string]any{"enable": false}, "archive": map[string]any{"autoExtract": false}, "autoTorrent": map[string]any{"enable": false}}}
+	f := &nativeFixture{tasks: []any{}, version: "2.0.0-beta.4", extensions: nil, config: map[string]any{"webhook": map[string]any{"enable": false}, "script": map[string]any{"enable": false}, "archive": map[string]any{"autoExtract": false}, "autoTorrent": map[string]any{"enable": false}}}
 	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		f.calls++
-		if (r.Method != "GET" && !(r.Method == "PUT" && r.URL.Path == "/api/v1/config")) || r.Header.Get("X-Api-Token") != strings.Repeat("a", 64) || r.Header.Get("Cookie") != "" {
+		if (r.Method != "GET" && !(r.Method == "PUT" && (r.URL.Path == "/api/v1/config" || r.URL.Path == "/api/v1/tasks/pause"))) || r.Header.Get("X-Api-Token") != strings.Repeat("a", 64) || r.Header.Get("Cookie") != "" {
 			t.Error("native authority or method changed")
 			w.WriteHeader(403)
 			return
@@ -70,6 +70,10 @@ func newNative(t *testing.T) (*Client, *nativeFixture) {
 			data = f.config
 		case "/api/v1/extensions":
 			data = f.extensions
+		case "/api/v1/tasks/pause":
+			if r.Method != "PUT" || r.ContentLength != 0 || r.URL.RawQuery != "" {
+				t.Error("invalid bulk pause")
+			}
 		case "/api/v1/tasks":
 			data = f.tasks
 		default:
@@ -202,5 +206,45 @@ func TestPrepareAppliesNativeConcurrencyAndPreservesProtocolConfig(t *testing.T)
 	f.mu.Unlock()
 	if err := c.Prepare(t.Context(), 1); err == nil {
 		t.Fatal("unapplied engine policy accepted")
+	}
+}
+
+func TestSpeedPolicyAndMeasuredRates(t *testing.T) {
+	c, f := newNative(t)
+	if c.PrepareLimited(t.Context(), 2, Rates{1024, 512}) == nil {
+		t.Fatal("missing limiter accepted")
+	}
+	f.mu.Lock()
+	f.config["downloadSpeedLimit"] = 0
+	f.config["uploadSpeedLimit"] = 0
+	f.tasks = []any{
+		map[string]any{"status": "running", "uploading": false, "progress": map[string]int{"speed": 42, "uploadSpeed": 3}},
+		map[string]any{"status": "done", "uploading": true, "progress": map[string]int{"speed": 90, "uploadSpeed": 10}},
+	}
+	f.mu.Unlock()
+	if err := c.PrepareLimited(t.Context(), 2, Rates{1024, 512}); err != nil {
+		t.Fatal(err)
+	}
+	got, active, err := c.TransferSummary(t.Context())
+	if err != nil || active != 1 || got != (Rates{42, 13}) {
+		t.Fatal(got, err)
+	}
+	f.mu.Lock()
+	f.ignoreWrite = true
+	f.mu.Unlock()
+	if c.PrepareLimited(t.Context(), 2, Rates{1024, 128}) == nil {
+		t.Fatal("stale upload policy accepted")
+	}
+}
+
+func TestPauseDownloadsDoesNotListTasks(t *testing.T) {
+	c, f := newNative(t)
+	if err := c.PauseDownloads(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.calls != 1 || f.puts != 0 {
+		t.Fatal("unexpected calls", f.calls, f.puts)
 	}
 }

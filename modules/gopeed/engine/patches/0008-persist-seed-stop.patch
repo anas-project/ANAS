@@ -1,0 +1,75 @@
+--- a/pkg/download/downloader.go
++++ b/pkg/download/downloader.go
+@@ -516,6 +516,10 @@
+ }
+ 
+ func (d *Downloader) saveTask(task *Task) error {
++	return d.persistTask(task, false)
++}
++
++func (d *Downloader) persistTask(task *Task, stopUpload bool) error {
+ 	data, err := task.fetcherManager.Store(task.fetcher)
+ 	if err != nil {
+ 		d.Logger.Error().Stack().Err(err).Msgf("serialize fetcher failed: %s", task.ID)
+@@ -532,13 +536,25 @@
+ 			return err
+ 		}
+ 	}
++	return d.persistStatus(task, stopUpload)
++}
++
++// Both Close and WaitUpload can finish the same upload. Publish idle only
++// after saving the stopped snapshot, keeping both writers serialized.
++func (d *Downloader) persistStatus(task *Task, stopUpload bool) error {
+ 	task.statusLock.Lock()
++	defer task.statusLock.Unlock()
+ 	snapshot := task.clone()
+-	task.statusLock.Unlock()
++	if stopUpload {
++		snapshot.Uploading = false
++	}
+ 	if err := d.storage.Put(bucketTask, task.ID, snapshot); err != nil {
+ 		d.Logger.Error().Stack().Err(err).Msgf("persist task failed: %s", task.ID)
+ 		return err
+ 	}
++	if stopUpload {
++		task.Uploading = false
++	}
+ 	return nil
+ }
+ 
+@@ -1032,7 +1048,7 @@
+ func (d *Downloader) stopSeeding(task *Task) (bool, error) {
+ 	task.lock.Lock()
+ 	task.statusLock.Lock()
+-	uploading := task.Status == base.DownloadStatusDone && task.Uploading
++	uploading := task.Protocol == "bt" && task.Status == base.DownloadStatusDone && task.Uploading
+ 	task.statusLock.Unlock()
+ 	if !uploading {
+ 		task.lock.Unlock()
+@@ -1047,11 +1063,9 @@
+ 		task.lock.Unlock()
+ 		return false, err
+ 	}
+-	task.statusLock.Lock()
+-	task.Uploading = false
+-	task.statusLock.Unlock()
++	err := d.persistTask(task, true)
+ 	task.lock.Unlock()
+-	if err := d.saveTask(task); err != nil {
++	if err != nil {
+ 		return false, err
+ 	}
+ 	d.emit(EventKeyPause, task)
+@@ -1937,8 +1951,9 @@
+ 
+ 				// Check if the task is deleted
+ 				if d.GetTask(task.ID) != nil {
+-					task.Uploading = false
+-					d.storage.Put(bucketTask, task.ID, task.clone())
++					task.lock.Lock()
++					_ = d.persistStatus(task, true)
++					task.lock.Unlock()
+ 				}
+ 			}()
+ 		}

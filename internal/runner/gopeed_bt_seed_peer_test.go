@@ -15,33 +15,42 @@ import (
 
 // TEST_CASES: GPD-T-017, GPD-T-018
 func TestBTSeedingPeerVerifiesActualPayload(t *testing.T) {
-	checkBTUploadedPayload(t, btFixtureNames[0])
+	checkBTUploadedPayload(t, btFixtureNames[0], false)
+	checkBTUploadedPayload(t, btFixtureNames[0], true)
 }
 
 // TEST_CASES: GPD-T-020
 func TestBTRatioPeerVerifiesActualPayload(t *testing.T) {
-	checkBTUploadedPayload(t, btRatioName)
+	checkBTUploadedPayload(t, btRatioName, true)
 }
 
-func checkBTUploadedPayload(t *testing.T, name string) {
+func checkBTUploadedPayload(t *testing.T, name string, inbound bool) {
 	t.Helper()
 	root := t.TempDir()
-	for _, name := range []string{"release", "leech"} {
-		if os.WriteFile(filepath.Join(root, name), nil, 0600) != nil {
-			t.Fatal("fixture marker")
-		}
+	if err := os.WriteFile(filepath.Join(root, "leech"), nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "release"), nil, 0600); err != nil {
+		t.Fatal(err)
 	}
 	source := &btFixtureSource{root: root, seeding: true}
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	go source.serve(ctx, listener)
-	conn, err := net.DialTimeout("tcp", listener.Addr().String(), time.Second)
-	if err != nil {
-		t.Fatal(err)
+	var conn net.Conn
+	if inbound {
+		var receiver net.Conn
+		conn, receiver = net.Pipe()
+		go source.peer(ctx, receiver, name)
+	} else {
+		listener, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		go source.serve(ctx, listener)
+		conn, err = net.DialTimeout("tcp", listener.Addr().String(), time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
 	defer conn.Close()
 	conn.SetDeadline(time.Now().Add(3 * time.Second))
@@ -49,18 +58,27 @@ func checkBTUploadedPayload(t *testing.T, name string) {
 	handshake := append([]byte("\x13BitTorrent protocol"), make([]byte, 8)...)
 	handshake = append(handshake, hash[:]...)
 	handshake = append(handshake, bytes.Repeat([]byte{'T'}, 20)...)
+	readHandshake := func() {
+		t.Helper()
+		response := make([]byte, 68)
+		if _, err := io.ReadFull(conn, response); err != nil || !bytes.Equal(response[28:48], hash[:]) {
+			t.Fatal("wrong handshake", err)
+		}
+	}
+	if inbound {
+		readHandshake()
+	}
 	if _, err := conn.Write(handshake); err != nil {
 		t.Fatal(err)
 	}
-	response := make([]byte, 68)
-	if _, err := io.ReadFull(conn, response); err != nil || !bytes.Equal(response[28:48], hash[:]) {
-		t.Fatal("wrong handshake", err)
+	if !inbound {
+		readHandshake()
 	}
-	for _, want := range [][]byte{{5, 0}, {2}} {
-		got, err := btReadMessage(conn)
-		if err != nil || !bytes.Equal(got, want) {
-			t.Fatal("leecher availability", got, err)
-		}
+	if got, err := btReadMessage(conn); err != nil || !bytes.Equal(got, []byte{5, 0}) {
+		t.Fatal("receiver bitfield", got, err)
+	}
+	if got, err := btReadMessage(conn); err != nil || !bytes.Equal(got, []byte{2}) {
+		t.Fatal("receiver interest", got, err)
 	}
 	send := func(kind byte, body []byte) {
 		t.Helper()

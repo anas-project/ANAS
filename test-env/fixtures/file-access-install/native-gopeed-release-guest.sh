@@ -74,7 +74,7 @@ nft list table inet anas_release_build >/fixture/logs/build-egress-policy.txt
 python3 /inputs/release-build-dns.py >/fixture/logs/build-dns.log 2>&1 &
 resolver_pid=$!
 rm /etc/resolv.conf
-printf 'nameserver 127.0.0.1\noptions timeout:3 attempts:2\n' >/etc/resolv.conf
+printf 'nameserver 127.0.0.1\noptions timeout:11 attempts:2\n' >/etc/resolv.conf
 python3 - <<'PY'
 from pathlib import Path
 import ipaddress,json,re,socket,time
@@ -141,13 +141,42 @@ buildctl --addr unix:///run/anas-release-buildkit.sock debug workers
 # Sequential builds keep a finite memory/CPU budget. The Dockerfiles are the
 # original bytes, not rewritten stages, imported rootfs or prebuilt programs.
 release_registry_retryable() {
-  test "$2" -lt 3 && grep -E '^error: failed to solve: failed to fetch anonymous token: Get "https://ghcr\.io/token\?.*unexpected EOF$' "$1" >/dev/null
+  test "$2" -lt 3 || return 1
+  if grep -Fxq 'error: failed to solve: alpine/git:2.49.1: failed to resolve source metadata for docker.io/alpine/git:2.49.1: failed to do request: Head "https://registry-1.docker.io/v2/alpine/git/manifests/2.49.1": EOF' "$1"; then
+    return 0
+  fi
+  if grep -Eq '(read|Get) "https://proxy\.golang\.org/[^" ]+/@v/[^" ]+\.(zip|mod|info)": unexpected EOF$' "$1"; then
+    grep -F 'error: failed to solve: process "/bin/sh -c CGO_ENABLED=0' "$1" |
+      grep -E ' go build (-mod=readonly )?-tags nosqlite,web ' |
+      grep -Fq './cmd/web" did not complete successfully: exit code: 1'
+    return
+  fi
+  # Flutter pub reports a truncated dependency fetch as exit 69. Require
+  # both the locked dependency and the interrupted Git transfer.
+  if grep -Fq 'git clone --mirror https://github.com/GopeedLab/flutter_inappwebview.git /root/.pub-cache/_temp/' "$1"; then
+    grep -Fq 'fetch-pack: unexpected disconnect while reading sideband packet' "$1" &&
+      grep -Fq 'fatal: early EOF' "$1" &&
+      grep -Fxq 'error: failed to solve: process "/bin/sh -c flutter pub get && flutter build web --no-web-resources-cdn && dart ../../.github/workflows/scripts/flutter_local_font.dart" did not complete successfully: exit code: 69' "$1"
+    return
+  fi
+  if grep -Fq "fatal: unable to access 'https://github.com/GopeedLab/gopeed.git/': Could not resolve host: github.com" "$1"; then
+    grep -F 'error: failed to solve: process "/bin/sh -c git init && git remote add origin https://github.com/GopeedLab/gopeed.git && git fetch --depth=1 origin refs/tags/v2.0.0-beta.4 && git checkout --detach FETCH_HEAD' "$1" |
+      grep -Fq 'ebfd113360cc72a0713dc660d26182ba79e0ac3d" did not complete successfully: exit code: 128'
+    return
+  fi
+  if grep -Eq '^error: failed to solve: failed to compute cache key: short read: expected [1-9][0-9]* bytes but got [0-9]+: unexpected EOF$' "$1"; then
+    # Require a matching failed Flutter pull, not just an EOF in a RUN step.
+    grep -Eq '^#[0-9]+ .*FROM ghcr\.io/cirruslabs/flutter:3\.41\.6@sha256:[0-9a-f]{64}' "$1" &&
+      grep -Eq '^#[0-9]+ sha256:[0-9a-f]{64} [0-9.]+[kMGT]?B / [0-9.]+[kMGT]?B ' "$1"
+    return
+  fi
+  grep -E '^error: failed to solve: failed to fetch anonymous token: Get "https://ghcr\.io/token\?[^"]+": (unexpected EOF|dial tcp: lookup ghcr\.io on 127\.0\.0\.1:53: read udp 127\.0\.0\.1:[0-9]+->127\.0\.0\.1:53: i/o timeout)$' "$1" >/dev/null
 }
 for module in traefik llng gopeed; do
   case "$module" in
     traefik) context=modules/traefik/traefik; dockerfile=Dockerfile; image=ghcr.io/anas-project/anas-traefik:3.7.10-r8 ;;
-    llng) context=modules/llng/llng; dockerfile=Dockerfile; image=ghcr.io/anas-project/anas-llng:2.23.4-r13 ;;
-    gopeed) context=modules/gopeed; dockerfile=service/Dockerfile; image=ghcr.io/anas-project/anas-gopeed:0.1.0-r1 ;;
+    llng) context=modules/llng/llng; dockerfile=Dockerfile; image=ghcr.io/anas-project/anas-llng:2.23.4-r20 ;;
+    gopeed) context=modules/gopeed; dockerfile=service/Dockerfile; image=ghcr.io/anas-project/anas-gopeed:0.1.0-r2 ;;
   esac
   printf 'RELEASE_BUILD_START=%s\n' "$module"
   build_command=(buildctl --addr unix:///run/anas-release-buildkit.sock build \
@@ -157,6 +186,10 @@ for module in traefik llng gopeed; do
     --opt platform=linux/amd64 --opt force-network-mode=host --allow network.host \
     --metadata-file "/fixture/artifacts/$module-build-metadata.json" \
     --output "type=docker,name=$image,dest=/fixture/artifacts/$module.tar")
+  if test "$module" = gopeed; then
+    # Retry interrupted module transfers within the same build layer.
+    build_command+=(--opt 'build-arg:GO_MODULE_PROXY=https://proxy.golang.org|https://proxy.golang.org|https://proxy.golang.org,direct')
+  fi
   built=false
   for attempt in 1 2 3; do
     attempt_log="/fixture/logs/$module-build-attempt-$attempt.log"
@@ -166,14 +199,14 @@ for module in traefik llng gopeed; do
       break
     fi
     cp "$attempt_log" "/fixture/logs/$module-build.log"
-    # Retry only the observed anonymous registry transport failure. Reuse
+    # Retry only recognized registry, Go module or pinned Git transport failures. Reuse
     # verified BuildKit content in this same disposable VM; keep every failed
     # attempt and the original outer build deadline. Compile/test failures,
     # certificate failures and other errors never qualify for this retry.
     if ! release_registry_retryable "$attempt_log" "$attempt"; then
       exit 1
     fi
-    printf 'RELEASE_REGISTRY_RETRY module=%s attempt=%s reason=anonymous-token-eof\n' "$module" "$attempt"
+    printf 'RELEASE_REGISTRY_RETRY module=%s attempt=%s reason=registry-transport\n' "$module" "$attempt"
     sleep 2
   done
   test "$built" = true

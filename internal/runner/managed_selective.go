@@ -12,7 +12,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/anas-project/ANAS/internal/compose"
 	"github.com/anas-project/ANAS/internal/deployment"
 	"github.com/anas-project/ANAS/internal/fileaccess"
 	"gopkg.in/yaml.v3"
@@ -40,12 +39,20 @@ func (a *app) freezeManagedInstanceOrigins(target *deploymentManifest) error {
 	if err != nil {
 		return err
 	}
-	oldApp, _, _, err := loadDeploymentApp(a.base, current.ID, compose.CLI{})
+	oldApp, _, _, err := loadDeploymentApp(a.base, current.ID, a.compose)
 	if err != nil {
 		return err
 	}
 	for name, next := range target.Modules {
 		previous, exists := current.Modules[name]
+		if exists && previous.UserInstance != nil && next.UserInstance != nil {
+			next.InstanceOrigins, err = oldApp.guardedOrigins(current, target, name, filepath.Join(a.base, "staging", target.ID, "modules", name))
+			if err != nil {
+				return err
+			}
+			target.Modules[name] = next
+			continue
+		}
 		if !exists || !selectiveManagedModule(next) || !selectiveManagedModule(previous) {
 			continue
 		}
@@ -72,7 +79,9 @@ func (a *app) freezeManagedInstanceOrigins(target *deploymentManifest) error {
 			next.InstanceOrigins[id] = origin
 		}
 		target.Modules[name] = next
-		target.APIVersion = deployment.SelectiveManagedManifestAPIVersion
+		if target.APIVersion != deployment.UserInstanceManifestAPIVersion {
+			target.APIVersion = deployment.SelectiveManagedManifestAPIVersion
+		}
 	}
 	return deployment.ValidateInstanceOrigins(target)
 }
@@ -204,7 +213,7 @@ func managedStaticAssets(dir, name string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	excluded := map[string]bool{".env": true, mod.ComposeFile: true, mod.InstancesFile: true, mod.RuntimeLimitsFile: true, mod.FileAccessFile: true}
+	excluded := map[string]bool{".env": true, mod.ComposeFile: true, mod.InstancesFile: true, mod.UserInstanceFile: true, mod.RuntimeLimitsFile: true, mod.FileAccessFile: true}
 	paths := []string{}
 	if err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
@@ -255,23 +264,34 @@ func (a *app) configureManagedPreservation(current, target *deploymentManifest, 
 		if !ok {
 			return managedApplyUnconfirmed(name)
 		}
-		ids, err := managedRetainCandidates(current, target, name, a.reg[name].SourceDir, candidate.reg[name].SourceDir)
-		if err != nil {
-			return managedApplyUnconfirmed(name)
-		}
-		permitted := map[string]bool{}
-		for _, id := range ids {
-			permitted[id] = true
-		}
 		keep := map[string]bool{}
-		for id, origin := range next.InstanceOrigins {
-			if !permitted[id] || origin != old.InstanceOrigin(current.ID, id) {
+		if next.UserInstance != nil {
+			expected, err := a.guardedOrigins(current, target, name, candidate.reg[name].SourceDir)
+			if err != nil || !reflect.DeepEqual(expected, next.InstanceOrigins) {
 				return managedApplyUnconfirmed(name)
 			}
-			if _, err := a.verifyFileAccessInstance(a.reg[name], id); err != nil {
+			for id := range expected {
+				keep[id] = true
+			}
+		} else {
+			ids, err := managedRetainCandidates(current, target, name, a.reg[name].SourceDir, candidate.reg[name].SourceDir)
+			if err != nil {
 				return managedApplyUnconfirmed(name)
 			}
-			keep[id] = true
+			permitted := map[string]bool{}
+			for _, id := range ids {
+				permitted[id] = true
+			}
+
+			for id, origin := range next.InstanceOrigins {
+				if !permitted[id] || origin != old.InstanceOrigin(current.ID, id) {
+					return managedApplyUnconfirmed(name)
+				}
+				if _, err := a.verifyFileAccessInstance(a.reg[name], id); err != nil {
+					return managedApplyUnconfirmed(name)
+				}
+				keep[id] = true
+			}
 		}
 		if a.managedPreserve == nil {
 			a.managedPreserve = map[string]map[string]bool{}
@@ -320,12 +340,20 @@ func (a *app) stopManagedSelection(name string) (bool, error) {
 		return true, err
 	}
 	retained := map[string]bool{}
-	for id := range keep {
-		retained[mod.ManagedInstances.Instances[id]] = true
+	var prepare string
+	if mod.UserInstance != nil {
+		if mod.UserInstance.Guard != nil {
+			prepare = mod.UserInstance.Guard.PreparationService
+		}
+	} else {
+		prepare = mod.FileAccess.PreparationService
+		for id := range keep {
+			retained[mod.ManagedInstances.Instances[id]] = true
+		}
 	}
 	selected := []string{}
 	for service := range services {
-		if !retained[service] && service != mod.FileAccess.PreparationService {
+		if !retained[service] && service != prepare {
 			selected = append(selected, service)
 		}
 	}

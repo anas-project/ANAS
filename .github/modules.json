@@ -141,6 +141,34 @@
     ]
   },
   {
+    "module": "hermes",
+    "repository": "anas-module-hermes",
+    "platforms": [
+      "linux/amd64"
+    ],
+    "shared_contexts": [
+      "go.mod",
+      "go.sum",
+      "internal/actionabi",
+      "internal/iamoidc",
+      "internal/securefs",
+      "internal/deployment",
+      "internal/privatefiles",
+      "internal/runtimequota",
+      "internal/runtimeguard",
+      "internal/appcatalog",
+      "internal/apptheme",
+      "internal/computeimage",
+      "internal/computeingress",
+      "internal/computeclient",
+      "internal/computenet",
+      "internal/configschema",
+      "internal/localization",
+      "internal/userinstance",
+      "internal/fileaccess"
+    ]
+  },
+  {
     "module": "immich",
     "repository": "anas-module-immich",
     "platforms": [

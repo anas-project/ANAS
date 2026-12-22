@@ -22,3 +22,12 @@ func TestRuntimeWriteProfileUsesOnlyExplicitRootRegistrations(t *testing.T) {
 		}
 	}
 }
+
+// TEST_CASES: FILEACCESS-T-020
+func TestRestoreProfileAllowsInitiallyAbsentUserdata(t *testing.T) {
+	c := consoleconfig.Config{HostActions: true, Workspaces: []consoleconfig.Workspace{{ID: "restored", Path: "/srv/restored", RuntimeFileAccessRoot: "/srv/restored/userdata"}}, BackupTargets: []consoleconfig.BackupTarget{{ID: "copy", Path: "/backup"}}}
+	v, err := RuntimeWriteProfile(c)
+	if err != nil || !strings.Contains(v, "BindPaths=-/srv/restored/userdata\n") || !strings.Contains(v, "BindReadOnlyPaths=/srv/restored\n") || strings.Contains(v, "BindPaths=-/srv/restored\n") {
+		t.Fatal(v, err)
+	}
+}

@@ -14,6 +14,7 @@ import SkeletonList from "../components/SkeletonList.vue"
 import StatusBadge from "../components/StatusBadge.vue"
 import { messages, type Locale } from "../i18n/messages"
 import { routeHref } from "../nav"
+import UserInstances from "./UserInstances.vue"
 import WorkspaceLifecycle from "../lifecycle/WorkspaceLifecycle.vue"
 import ModuleLifecycleActions from "./ModuleLifecycleActions.vue"
 import { moduleSummary, moduleTitle, pendingModuleChange } from "./model"
@@ -185,5 +186,6 @@ onMounted(() => void load())
       <summary>{{ text.lifecycleTitle }}</summary>
       <WorkspaceLifecycle :workspace-id="workspaceId" :csrf="csrf" :locale="locale" @job-created="emit('jobCreated', $event)" />
     </details>
+    <UserInstances v-if="snapshot?.active_deployment || errorCode === 'config_unavailable'" :key="workspaceId + (snapshot?.active_deployment ?? '')" :workspace-id="workspaceId" :csrf="csrf" :locale="locale" />
   </section>
 </template>

@@ -54,12 +54,52 @@ func TestReleaseRegistryRetryIsBoundedTransportOnly(t *testing.T) {
 		t.Fatal("missing bounded registry retry decision")
 	}
 	function = "release_registry_retryable() {" + function + "\n}\n"
+	alpineEOF := `error: failed to solve: alpine/git:2.49.1: failed to resolve source metadata for docker.io/alpine/git:2.49.1: failed to do request: Head "https://registry-1.docker.io/v2/alpine/git/manifests/2.49.1": EOF`
 	transient := `error: failed to solve: failed to fetch anonymous token: Get "https://ghcr.io/token?scope=repository%3Acirruslabs%2Fflutter%3Apull&service=ghcr.io": unexpected EOF`
+	short := "error: failed to solve: failed to compute cache key: short read: expected 752899859 bytes but got 354266368: unexpected EOF"
+	layer := "#29 [ui 1/4] FROM ghcr.io/cirruslabs/flutter:3.41.6@sha256:" + strings.Repeat("a", 64) + "\n#29 sha256:" + strings.Repeat("b", 64) + " 353.37MB / 752.90MB 445.5s\n" + short
+	pubEOF := `git clone --mirror https://github.com/GopeedLab/flutter_inappwebview.git /root/.pub-cache/_temp/dirtest
+fetch-pack: unexpected disconnect while reading sideband packet
+fatal: early EOF
+error: failed to solve: process "/bin/sh -c flutter pub get && flutter build web --no-web-resources-cdn && dart ../../.github/workflows/scripts/flutter_local_font.dart" did not complete successfully: exit code: 69`
+	gitDNS := `#32 10.15 fatal: unable to access 'https://github.com/GopeedLab/gopeed.git/': Could not resolve host: github.com
+error: failed to solve: process "/bin/sh -c git init && git remote add origin https://github.com/GopeedLab/gopeed.git && git fetch --depth=1 origin refs/tags/v2.0.0-beta.4 && git checkout --detach FETCH_HEAD && test \"$(git rev-parse HEAD)\" = ebfd113360cc72a0713dc660d26182ba79e0ac3d" did not complete successfully: exit code: 128`
+	moduleEOF := `read "https://proxy.golang.org/github.com/klauspost/compress/@v/v1.18.0.zip": unexpected EOF
+error: failed to solve: process "/bin/sh -c CGO_ENABLED=0 go build -tags nosqlite,web -o /out/gopeed ./cmd/web" did not complete successfully: exit code: 1`
+	moduleModEOF := strings.NewReplacer("read ", "Get ", ".zip", ".mod", "go build -tags", "go build -mod=readonly -tags").Replace(moduleEOF)
+	dnsTimeout := strings.Replace(transient, "unexpected EOF", "dial tcp: lookup ghcr.io on 127.0.0.1:53: read udp 127.0.0.1:37371->127.0.0.1:53: i/o timeout", 1)
 	for _, item := range []struct {
 		name, log, attempt string
 		retry              bool
 	}{
+		{"pinned manifest EOF", alpineEOF, "2", true},
+		{"manifest exhausted", alpineEOF, "3", false},
+		{"manifest certificate", strings.Replace(alpineEOF, "EOF", "certificate verification failed", 1), "1", false},
+		{"manifest unrelated registry", strings.Replace(alpineEOF, "registry-1.docker.io", "other.test", 1), "1", false},
+		{"module zip", moduleEOF, "1", true},
+		{"read-only module manifest", moduleModEOF, "2", true},
+		{"manifest other proxy", strings.Replace(moduleModEOF, "proxy.golang.org", "other.test", 1), "1", false},
+		{"manifest compile", strings.Replace(moduleModEOF, "unexpected EOF", "undefined: Foo", 1), "1", false},
+		{"module exhausted", moduleEOF, "3", false},
+		{"module certificate", strings.Replace(moduleEOF, "unexpected EOF", "certificate verification failed", 1), "1", false},
+		{"module host", strings.Replace(moduleEOF, "proxy.golang.org", "other.test", 1), "1", false},
+		{"module compile", strings.Replace(moduleEOF, "unexpected EOF", "undefined: Foo", 1), "1", false},
+		{"pub EOF", pubEOF, "1", true},
+		{"pub final", pubEOF, "3", false},
+		{"unrelated pub dependency", strings.Replace(pubEOF, "flutter_inappwebview", "other", 1), "1", false},
+		{"pub build error", strings.Replace(pubEOF, "code: 69", "code: 1", 1), "1", false},
+		{"pinned git DNS", gitDNS, "1", true},
+		{"git final attempt", gitDNS, "3", false},
+		{"wrong git tag", strings.Replace(gitDNS, "beta.4", "beta.5", 1), "2", false},
+		{"git TLS", strings.Replace(gitDNS, "Could not resolve host", "certificate verification failed", 1), "1", false},
 		{"first", transient, "1", true},
+		{"partial image layer", layer, "2", true},
+		{"partial image exhausted", layer, "3", false},
+		{"no layer evidence", short, "1", false},
+		{"wrong image", strings.Replace(layer, "ghcr.io", "other.test", 1), "1", false},
+		{"guest resolver timeout", dnsTimeout, "1", true},
+		{"guest resolver final attempt", dnsTimeout, "3", false},
+		{"other resolver", strings.ReplaceAll(dnsTimeout, "127.0.0.1", "192.0.2.5"), "1", false},
 		{"second", transient, "2", true},
 		{"last", transient, "3", false},
 		{"compile", "error: failed to solve: executor failed: go build exited 1", "1", false},
@@ -103,7 +143,10 @@ func TestPublicReleaseFixtureExtractsWithoutRuntimeSubstitution(t *testing.T) {
 		}
 	}
 	body, err = os.ReadFile(filepath.Join(root, "native-ad-llng-ui-guest.sh"))
-	if err != nil || !strings.Contains(string(body), "1:--public-release)") ||
+	if err != nil || !strings.Contains(string(body), "1:--public-release|1:--public-home|1:--public-rename|1:--public-copy|1:--public-owner)") ||
+		!strings.Contains(string(body), "--setenv=ANAS_RELEASE_COPY=1 --setenv=ANAS_RELEASE_HOME=1") ||
+		!strings.Contains(string(body), `docker create --network none "$llng"`) ||
+		!strings.Contains(string(body), `docker cp "$cid:/usr/share/perl5/$path" "/inputs/llng/$path"`) ||
 		!strings.Contains(string(body), "ANAS_GOPEED_PUBLIC_RELEASE_IMAGE=1") ||
 		!strings.Contains(string(body), "python3 /inputs/verify-public-release-image.py") {
 		t.Fatal("original-release branch is not explicitly selected", err)

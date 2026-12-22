@@ -126,6 +126,7 @@ func startFixtureBTPeer(t *testing.T) *btFixtureSource {
 	ctx, cancel := context.WithCancel(t.Context())
 	t.Cleanup(cancel)
 	source := &btFixtureSource{root: "/bt-source", seeding: btSeedingFixture()}
+	source.inbound = source.seeding && os.Getenv("ANAS_BT_INBOUND_PROBE") == "1"
 	go source.serve(ctx, listener)
 	return source
 }

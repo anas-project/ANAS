@@ -12,6 +12,7 @@ case "${1:-}" in
     rm -f /etc/samba/smb.conf
     mkdir -p /var/lib/samba/private/tls /var/log/samba
     openssl req -x509 -newkey rsa:2048 -nodes -keyout /var/lib/samba/private/tls/ca.key \
+      -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign" \
       -out /fixture-trust/ca.crt -days 2 -subj '/CN=ANAS disposable file fixture CA' >/dev/null 2>&1
     openssl req -newkey rsa:2048 -nodes -keyout /var/lib/samba/private/tls/server.key \
       -out /var/lib/samba/private/tls/server.csr -subj '/CN=dc.fileaccess.test' >/dev/null 2>&1

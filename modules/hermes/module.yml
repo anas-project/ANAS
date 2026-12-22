@@ -1,0 +1,190 @@
+api_version: anas.module/v1
+kind: Module
+name: hermes
+version: "0.1.0"
+revision: 1
+app_version: "0.22.6"
+abi:
+  supports: [anas.module-hook/v1]
+title: Hermes Agent
+description: Private Hermes dashboards with an independent OIDC session for each owner.
+category: app
+status: developing
+
+applications:
+  - name: hermes
+    display_name:
+      en: "Hermes Agent"
+      zh-CN: "Hermes Agent"
+      zh-TW: "Hermes Agent"
+      ja: "Hermes Agent"
+      ko: "Hermes Agent"
+      fr: "Hermes Agent"
+      de: "Hermes Agent"
+      es: "Hermes Agent"
+    summary:
+      en: "Private AI assistant for each user"
+      zh-CN: "每人独立的 AI 助手"
+      zh-TW: "每人獨立的 AI 助手"
+      ja: "ユーザー専用の AI アシスタント"
+      ko: "사용자별 개인 AI 도우미"
+      fr: "Assistant IA privé par utilisateur"
+      de: "Eigener KI-Assistent pro Benutzer"
+      es: "Asistente de IA privado por usuario"
+    description:
+      en: "Sign in with ANAS to access your own Hermes dashboard and private settings."
+      zh-CN: "使用 ANAS 登录，访问个人 Hermes 仪表盘与私有配置。"
+    documentation_url:
+      en: "https://github.com/anas-project/ANAS/tree/master/modules/hermes"
+      zh-CN: "https://github.com/anas-project/ANAS/tree/master/modules/hermes"
+    url_from: HERMES_URL
+    kind: user
+    categories: [other]
+    access:
+      mode: iam
+      client: hermes
+    visibility:
+      mode: access
+runtime:
+  type: "compose"
+  compose_file: "docker-compose.yml"
+  user_instance_file: "user-instance.json"
+dependencies:
+  contracts:
+    - name: file_access
+      version: ">=1.0.0 <2.0.0"
+      selected_by: file_access_interface
+      interfaces: [local_posix]
+      default: local_posix
+  requires:
+    - "traefik"
+  requires_capabilities:
+    -
+      name: "iam"
+      interface_selected_by: "iam_protocol"
+      interfaces:
+        any_of:
+          - "oidc"
+        prefer:
+          - "oidc"
+identity:
+  authentication:
+    capability: "iam"
+    selected_by: "iam_protocol"
+    interfaces:
+      any_of:
+        - "oidc"
+      prefer:
+        - "oidc"
+  application_group: true
+  require_application_group: true
+features:
+  domain: true
+  generated_secrets: false
+upgrade:
+  data_breaking: []
+config:
+  defaults:
+    file_access_interface: local_posix
+    domain_prefix: "hermes"
+    iam_protocol: "oidc"
+    idle_seconds: 600
+  input_required: [max_users, max_running, memory_mib, cpu_millis, controller_mib, budget_mib, revoke_seconds, service_api_url, service_api_workspace, service_api_credentials_dir]
+  types:
+    file_access_interface:
+      enum: [local_posix]
+    domain_prefix:
+      kind: "string"
+      constraints:
+        min_length: 1
+        max_length: 63
+        pattern: "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+    iam_protocol:
+      enum:
+        - "oidc"
+    max_users: {kind: int, constraints: {minimum: 1}}
+    max_running: {kind: int, constraints: {minimum: 1}}
+    memory_mib: {kind: int, constraints: {minimum: 1}}
+    cpu_millis: {kind: int, constraints: {minimum: 1}}
+    controller_mib: {kind: int, constraints: {minimum: 1}}
+    budget_mib: {kind: int, constraints: {minimum: 1}}
+    revoke_seconds: {kind: int, constraints: {minimum: 1}}
+    idle_seconds: {kind: int, constraints: {minimum: 1}}
+    service_api_url:
+      kind: "string"
+      constraints:
+        pattern: "^https://[^/?#]+/?$"
+        max_length: 2048
+    service_api_workspace:
+      kind: "string"
+      constraints:
+        pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+    service_api_credentials_dir:
+      kind: "string"
+      constraints:
+        pattern: "^/[^\\r\\n]*$"
+        max_length: 4096
+  exports:
+    - "ANAS_IAM_CLIENT__HERMES__*"
+  consumes:
+    - "ANAS_DEPLOYMENT_ID"
+    - "ANAS_IAM_BINDING__HERMES__*"
+    - "ANAS_TLS_CERTS_DIR"
+    - "ANAS_TLS_TRUST_BUNDLE_NAME"
+    - "SAMBA_DC_ADMIN_GROUP_NAME"
+    - "TRAEFIK_BASE_PORT"
+  changes:
+    max_users:
+      effect: container_recreate
+      description: "Recheck the application identity and resource limits before applying."
+    max_running:
+      effect: container_recreate
+      description: "Recheck the application identity and resource limits before applying."
+    memory_mib:
+      effect: container_recreate
+      description: "Recheck the application identity and resource limits before applying."
+    cpu_millis:
+      effect: container_recreate
+      description: "Recheck the application identity and resource limits before applying."
+    controller_mib:
+      effect: container_recreate
+      description: "Recheck the application identity and resource limits before applying."
+    budget_mib:
+      effect: container_recreate
+      description: "Recheck the application identity and resource limits before applying."
+    revoke_seconds:
+      effect: container_recreate
+      description: "Recheck the application identity and resource limits before applying."
+    service_api_url:
+      effect: container_recreate
+      description: "Recheck the application identity and resource limits before applying."
+    service_api_workspace:
+      effect: container_recreate
+      description: "Recheck the application identity and resource limits before applying."
+    service_api_credentials_dir:
+      effect: container_recreate
+      description: "Recheck the application identity and resource limits before applying."
+    idle_seconds:
+      effect: container_recreate
+      description: "Recheck the application identity and resource limits before applying."
+    domain_prefix:
+      effect: container_recreate
+      description: "Recheck the application identity and resource limits before applying."
+    file_access_interface:
+      effect: immutable
+      description: "Recheck the application identity and resource limits before applying."
+    iam_protocol:
+      effect: container_recreate
+      description: "Recheck the application identity and resource limits before applying."
+
+logic:
+  hook:
+    command:
+      - "go"
+      - "run"
+      - "./hook"
+    phases:
+      - "calculate"
+      - "validate"
+      - "render_env"
+      - "runtime_restore"

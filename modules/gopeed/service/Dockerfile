@@ -1,28 +1,37 @@
 ARG DOCKER_HUB_REGISTRY=docker.io
-ARG FLUTTER_IMAGE=ghcr.io/cirruslabs/flutter:3.41.2
+ARG FLUTTER_IMAGE=ghcr.io/cirruslabs/flutter:3.41.6
 FROM --platform=$BUILDPLATFORM alpine/git:2.49.1 AS source
 WORKDIR /src
-RUN git init && git remote add origin https://github.com/GopeedLab/gopeed.git && git fetch --depth=1 origin a5cd53f94c18ac65add684b1113fa5f0b47cc4da && git checkout --detach FETCH_HEAD && test "$(git rev-parse HEAD)" = a5cd53f94c18ac65add684b1113fa5f0b47cc4da
+RUN git init && git remote add origin https://github.com/GopeedLab/gopeed.git && git fetch --depth=1 origin refs/tags/v2.0.0-beta.4 && git checkout --detach FETCH_HEAD && test "$(git rev-parse HEAD)" = ebfd113360cc72a0713dc660d26182ba79e0ac3d
 COPY engine/patches /patches
 RUN git apply --check /patches/0001-unix-web-listener.patch && git apply /patches/0001-unix-web-listener.patch
 RUN git apply --check /patches/0003-explicit-completed-seed-stop.patch && git apply /patches/0003-explicit-completed-seed-stop.patch
-RUN git apply --check /patches/0004-persist-configuration-before-publication.patch && git apply /patches/0004-persist-configuration-before-publication.patch
-RUN git apply --check /patches/0005-verified-bt-completion.patch && git apply /patches/0005-verified-bt-completion.patch
+RUN git apply --check /patches/0007-speed-limits.patch && git apply /patches/0007-speed-limits.patch
+RUN git apply --check /patches/0008-persist-seed-stop.patch && git apply /patches/0008-persist-seed-stop.patch
+RUN git apply --check /patches/0009-check-download-directory.patch && git apply /patches/0009-check-download-directory.patch
+RUN git apply --check /patches/0010-torrent-storage-options.patch && git apply /patches/0010-torrent-storage-options.patch
+# Pub mirrors every ref by default. Fetch only the upstream lockfile commit
+# for this large dependency, keeping the package paths and lockfile intact.
+RUN revision=d579215760e1c1e58a4ff7601a6055b5e6adf8e8 && \
+    grep -Fq "resolved-ref: $revision" ui/flutter/pubspec.lock && \
+    git init --bare /inappwebview.git && \
+    git -C /inappwebview.git fetch --depth=1 https://github.com/GopeedLab/flutter_inappwebview.git "$revision:refs/heads/main" && \
+    git -C /inappwebview.git symbolic-ref HEAD refs/heads/main && \
+    test "$(git -C /inappwebview.git rev-parse HEAD)" = "$revision"
 FROM --platform=$BUILDPLATFORM ${FLUTTER_IMAGE} AS ui
 COPY --from=source /src /src
+COPY --from=source /inappwebview.git /inappwebview.git
+RUN git config --global url.file:///inappwebview.git.insteadOf https://github.com/GopeedLab/flutter_inappwebview.git
 WORKDIR /src/ui/flutter
 RUN flutter pub get && flutter build web --no-web-resources-cdn && dart ../../.github/workflows/scripts/flutter_local_font.dart
 FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS engine_build
-RUN apk add --no-cache patch
 COPY --from=source /src /src
 COPY --from=ui /src/ui/flutter/build/web /src/cmd/web/dist
-COPY engine/patches /patches
 WORKDIR /src
 ARG TARGETOS
 ARG TARGETARCH
 ARG GO_MODULE_PROXY=https://proxy.golang.org,direct
-RUN GOPROXY="$GO_MODULE_PROXY" sh /patches/prepare-bt-storage.sh
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH GOPROXY="$GO_MODULE_PROXY" go build -tags nosqlite,web -trimpath -ldflags="-s -w -X github.com/GopeedLab/gopeed/pkg/base.Version=1.9.3" -o /out/gopeed ./cmd/web
+RUN --mount=type=cache,id=gopeed-engine-modules,target=/go/pkg/mod,sharing=locked CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH GOPROXY="$GO_MODULE_PROXY" go build -mod=readonly -tags nosqlite,web -trimpath -ldflags="-s -w -X github.com/GopeedLab/gopeed/pkg/base.Version=2.0.0-beta.4" -o /out/gopeed ./cmd/web
 FROM --platform=$BUILDPLATFORM ${DOCKER_HUB_REGISTRY}/library/golang:1.26-alpine AS controller_build
 WORKDIR /src
 COPY --from=shared go.mod go.sum ./

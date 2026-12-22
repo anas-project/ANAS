@@ -24,7 +24,39 @@ func RebindRestored(ctx context.Context, dataRoot, stateRoot string) (int, error
 		return 0, preparationBlocked("ownership rebind requires root")
 	}
 	p := &DirectoryPreparer{config: PreparationConfig{DataRoot: dataRoot, StateRoot: stateRoot}}
-	s, err := p.openSession(ctx, false)
+	return p.rebind(ctx, openPreparationRoot, false)
+}
+
+// RebindStaged accepts only the two pinned restore trees. The workspace
+// owner controls their parents, so re-open the fixed roots beneath the
+// descriptors on every session check, never via the original pathname.
+func RebindStaged(ctx context.Context, data, userdata int) (int, error) {
+	if os.Geteuid() != 0 {
+		return 0, preparationBlocked("ownership rebind requires root")
+	}
+	const state = "samba_fs/var/anas-file-access"
+	p := &DirectoryPreparer{config: PreparationConfig{DataRoot: "samba_fs", StateRoot: state}}
+	open := func(name string, create bool) (*os.File, error) {
+		fd := userdata
+		if name == state {
+			fd = data
+		} else if name != "samba_fs" {
+			return nil, os.ErrInvalid
+		}
+		if create {
+			return nil, os.ErrInvalid
+		}
+		n, err := unix.Openat2(fd, name, &unix.OpenHow{Flags: unix.O_RDONLY | unix.O_CLOEXEC | unix.O_DIRECTORY, Resolve: unix.RESOLVE_NO_SYMLINKS | unix.RESOLVE_NO_XDEV | unix.RESOLVE_BENEATH})
+		if err != nil {
+			return nil, err
+		}
+		return os.NewFile(uintptr(n), name), nil
+	}
+	return p.rebind(ctx, open, true)
+}
+
+func (p *DirectoryPreparer) rebind(ctx context.Context, open func(string, bool) (*os.File, error), strict bool) (int, error) {
+	s, err := p.openWithRoots(ctx, false, open)
 	if err != nil {
 		return 0, err
 	}
@@ -47,6 +79,9 @@ func RebindRestored(ctx context.Context, dataRoot, stateRoot string) (int, error
 		return preparationObject{Device: uint64(st.Dev), Inode: st.Ino}, true, nil
 	}
 	for anchor, home := range store.catalog.Homes {
+		if home.RenameTo != "" {
+			return 0, preparationBlocked("incomplete Home rename")
+		}
 		claim := home.Claim
 		if path.Dir(claim.Relative) != "Home" {
 			return 0, preparationBlocked("recorded Home path is invalid")
@@ -58,6 +93,9 @@ func RebindRestored(ctx context.Context, dataRoot, stateRoot string) (int, error
 			return 0, err
 		}
 		if !found {
+			if strict {
+				return 0, preparationBlocked("missing restored Home")
+			}
 			continue // Not restored; the Provider keeps refusing it.
 		}
 		if claim.Device != object.Device || claim.Inode != object.Inode {
@@ -86,6 +124,9 @@ func RebindRestored(ctx context.Context, dataRoot, stateRoot string) (int, error
 			if err != nil {
 				return 0, err
 			}
+			if strict {
+				return 0, preparationBlocked("missing restored share")
+			}
 			continue
 		}
 		if share.Root != object {
@@ -101,6 +142,10 @@ func RebindRestored(ctx context.Context, dataRoot, stateRoot string) (int, error
 			if err != nil {
 				root.Close()
 				return 0, err
+			}
+			if strict && !found {
+				root.Close()
+				return 0, preparationBlocked("missing restored purpose")
 			}
 			if found && purpose != recorded {
 				share.Purposes[name] = purpose

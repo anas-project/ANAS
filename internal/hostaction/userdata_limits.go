@@ -44,19 +44,19 @@ type UserdataLimitParameters struct {
 // UserdataLimitResult reports what the kernel enforces. Supported is false on
 // a filesystem without Btrfs quotas; that is not "unlimited".
 type UserdataLimitResult struct {
-	Schema     string `json:"schema"`
-	Kind       string `json:"kind"`
-	Anchor     string `json:"anchor,omitempty"`
-	Share      string `json:"share,omitempty"`
-	Supported  bool   `json:"supported"`
+	Schema    string `json:"schema"`
+	Kind      string `json:"kind"`
+	Anchor    string `json:"anchor,omitempty"`
+	Share     string `json:"share,omitempty"`
+	Supported bool   `json:"supported"`
 	// Filesystem state, filled for every kind.
-	Btrfs        bool `json:"btrfs"`
-	QuotaEnabled bool `json:"quota_enabled"`
-	Rescanning   bool `json:"rescanning"`
-	UsageKnown   bool `json:"usage_known"`
-	UsedBytes  uint64 `json:"used_bytes"`
-	HasLimit   bool   `json:"has_limit"`
-	LimitBytes uint64 `json:"limit_bytes"`
+	Btrfs        bool   `json:"btrfs"`
+	QuotaEnabled bool   `json:"quota_enabled"`
+	Rescanning   bool   `json:"rescanning"`
+	UsageKnown   bool   `json:"usage_known"`
+	UsedBytes    uint64 `json:"used_bytes"`
+	HasLimit     bool   `json:"has_limit"`
+	LimitBytes   uint64 `json:"limit_bytes"`
 }
 
 func isUserdataLimitAction(action string) bool {
@@ -66,7 +66,7 @@ func isUserdataLimitAction(action string) bool {
 // isWorkspaceAction is the family a registered non-root daemon peer may call:
 // each request names one registered workspace that peer owns.
 func isWorkspaceAction(action string) bool {
-	return isRuntimeLimitsAction(action) || isUserdataLimitAction(action)
+	return action == ActionBackupCopy || isRuntimeLimitsAction(action) || isUserdataLimitAction(action)
 }
 
 // IsWorkspaceAction reports the workspace-scoped family a registered non-root
@@ -110,6 +110,10 @@ func DecodeUserdataLimitParameters(action string, body []byte) (UserdataLimitPar
 // workspaceOfAction returns the registered workspace a workspace-family
 // request names, for the invocation ledger and peer checks.
 func workspaceOfAction(action string, body []byte) (string, error) {
+	if action == ActionBackupCopy {
+		p, err := DecodeBackupCopyParameters(body)
+		return p.WorkspaceID, err
+	}
 	if isRuntimeLimitsAction(action) {
 		p, err := DecodeRuntimeLimitsParameters(body)
 		return p.WorkspaceID, err
@@ -143,7 +147,37 @@ func executeUserdataLimit(ctx context.Context, call *Invocation, journal AuditJo
 	if err != nil {
 		return actionabi.Event{}, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	return executeAuditedWorkspace(ctx, call, journal, "userdata_limit_failed", "Usage limit could not be confirmed", func(ctx context.Context) ([]byte, error) {
+		r, err := runUserdataLimit(ctx, call.request.Action, p)
+		if err != nil || r.Validate() != nil {
+			return nil, ErrActionFailed
+		}
+		return json.Marshal(r)
+	})
+}
+
+func executeRegisteredBackup(ctx context.Context, call *Invocation, journal AuditJournal) (actionabi.Event, error) {
+	if ctx == nil || call == nil || !call.peer.verified || journal == nil || call.request.Action != ActionBackupCopy || !call.used.CompareAndSwap(false, true) {
+		return actionabi.Event{}, ErrUnavailable
+	}
+	p, err := DecodeBackupCopyParameters(call.request.Parameters)
+	if err != nil {
+		return actionabi.Event{}, err
+	}
+	return executeAuditedWorkspace(ctx, call, journal, "backup_copy_failed", "Backup copy could not be confirmed", func(ctx context.Context) ([]byte, error) {
+		if err := executeBackupCopy(ctx, call.peer, p); err != nil {
+			return nil, err
+		}
+		return json.Marshal(p)
+	})
+}
+
+func executeAuditedWorkspace(ctx context.Context, call *Invocation, journal AuditJournal, code, message string, run func(context.Context) ([]byte, error)) (actionabi.Event, error) {
+	spec, ok := LookupAction(call.request.Action)
+	if !ok {
+		return actionabi.Event{}, ErrRequest
+	}
+	ctx, cancel := context.WithTimeout(ctx, time.Duration(spec.Timeout)*time.Second)
 	defer cancel()
 	if call.runtimeOnly {
 		ctx = context.WithValue(ctx, runtimePeerContextKey{}, call.peer)
@@ -154,19 +188,12 @@ func executeUserdataLimit(ctx context.Context, call *Invocation, journal AuditJo
 	if _, err := journal.AppendContext(ctx, auditEvent("host_action_started", "")); err != nil {
 		return actionabi.Event{}, ErrAudit
 	}
-	r, runErr := runUserdataLimit(ctx, call.request.Action, p)
-	if runErr == nil {
-		runErr = ctx.Err()
-	}
-	e := actionabi.Event{ABI: actionabi.Version, JobID: call.request.JobID, InvocationID: call.request.InvocationID, Type: "error", Error: &actionabi.Failure{Outcome: actionabi.Failed, Code: "userdata_limit_failed", Message: "Usage limit could not be confirmed"}}
+	body, runErr := run(ctx)
+	e := actionabi.Event{ABI: actionabi.Version, JobID: call.request.JobID, InvocationID: call.request.InvocationID, Type: "error", Error: &actionabi.Failure{Outcome: actionabi.Failed, Code: code, Message: message}}
 	outcome := actionabi.Failed
-	if runErr == nil && r.Validate() == nil {
-		body, err := json.Marshal(r)
-		if err == nil {
-			changed := call.request.Action == ActionUserdataLimitApply
-			e.Type, e.Error, e.Result = "result", nil, &actionabi.Result{Outcome: actionabi.Succeeded, Changed: &changed, Value: body}
-			outcome = actionabi.Succeeded
-		}
+	if runErr == nil && ctx.Err() == nil {
+		e.Type, e.Error, e.Result = "result", nil, &actionabi.Result{Outcome: actionabi.Succeeded, Changed: &spec.Mutating, Value: body}
+		outcome = actionabi.Succeeded
 	}
 	finish, done := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer done()

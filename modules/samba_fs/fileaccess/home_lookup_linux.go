@@ -44,5 +44,8 @@ func ReadHomeClaim(stateRoot, anchor string) (HomeClaim, error) {
 	if !ok || record.Claim.Anchor != anchor {
 		return HomeClaim{}, ErrHomeUnknown
 	}
+	if record.RenameTo != "" {
+		return HomeClaim{}, preparationBlocked("Home rename pending")
+	}
 	return record.Claim, nil
 }

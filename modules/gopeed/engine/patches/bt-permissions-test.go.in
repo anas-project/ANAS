@@ -1,4 +1,4 @@
-// TEST_CASES: GPD-T-016
+// TEST_CASES: GPD-T-016, GPD-T-035
 // Run in an isolated pinned upstream build tree as a non-root user. This is a
 // focused probe of production storage APIs, not the complete upstream suite.
 package main
@@ -12,7 +12,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 
+	g "github.com/anacrolix/generics"
 	"github.com/anacrolix/torrent/metainfo"
 	"github.com/anacrolix/torrent/storage"
 )
@@ -20,6 +22,18 @@ import (
 func run() error {
 	if os.Geteuid() == 0 || len(os.Args) != 2 || (os.Args[1] != "promotion" && os.Args[1] != "denied-write") {
 		return fmt.Errorf("non-root fixed probe case required")
+	}
+	infoBuild, ok := debug.ReadBuildInfo()
+	verified := false
+	if ok {
+		for _, dep := range infoBuild.Deps {
+			if dep.Path == "github.com/anacrolix/torrent" && dep.Version == "v1.66.2" && dep.Replace == nil {
+				verified = true
+			}
+		}
+	}
+	if !verified {
+		return errors.New("expected upstream torrent v1.66.2 without a local replacement")
 	}
 	root, err := os.MkdirTemp("", "anas-bt-permission-probe-")
 	if err != nil {
@@ -41,7 +55,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	client := storage.NewFileOpts(storage.NewFileClientOpts{ClientBaseDir: root})
+	client := storage.NewFileOpts(storage.NewFileClientOpts{ClientBaseDir: root, FilePerm: g.Some(os.FileMode(0o666)), DirPerm: g.Some(os.FileMode(0o777)), KeepFileModes: true})
 	defer client.Close()
 	torrent, err := client.OpenTorrent(context.Background(), &info, metainfo.Hash{})
 	if err != nil {

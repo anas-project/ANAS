@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"reflect"
 	"regexp"
 	"strconv"
@@ -77,28 +78,17 @@ func settings(e map[string]string, c config.Config) (map[string]string, error) {
 	if err != nil || port < 1 || port > 65535 {
 		return nil, errBinding
 	}
-	if e["SAMBA_DC_APP_FILTER"] != "true" && e["SAMBA_DC_APP_FILTER"] != "false" {
-		return nil, errBinding
-	}
 	domain := c.DomainPrefix + "." + e["BASE_DOMAIN"]
 	origin := "https://" + domain
 	if port != 443 {
 		origin += ":" + strconv.Itoa(port)
-	}
-	groups := ""
-	if e["SAMBA_DC_APP_FILTER"] == "true" {
-		admin := e["SAMBA_DC_ADMIN_GROUP_NAME"]
-		if admin == "" || strings.ContainsAny(admin, ",\x00\r\n") {
-			return nil, errBinding
-		}
-		groups = "APP_gopeed,APP_all," + admin
 	}
 	out := map[string]string{"GOPEED_DOMAIN": domain, "GOPEED_URL": origin, "GOPEED_SEEDING_URL": origin + "/_anas/seeding"}
 	const prefix = "ANAS_IAM_CLIENT__GOPEED__"
 	for key, value := range map[string]string{
 		"INTERFACE": "oidc", "CLIENT_ID": "anas-gopeed", "PUBLIC_CLIENT": "true",
 		"REDIRECT_URIS": origin + "/oidc/callback", "POST_LOGOUT_REDIRECT_URIS": origin + "/oidc/logout-callback",
-		"SCOPES": "openid profile email", "ATTRIBUTES": "sub:anasIdentityAnchor:1", "DOMAIN": domain, "ALLOW_GROUPS": groups,
+		"SCOPES": "openid profile email", "ATTRIBUTES": "sub:anasIdentityAnchor:1", "DOMAIN": domain,
 		"OIDC_LOGOUT_URI": origin + "/oidc/backchannel-logout", "OIDC_LOGOUT_METHODS": "backchannel", "OIDC_LOGOUT_SESSION_REQUIRED": "false", "OIDC_CAEP_EVENTS": "session-revoked",
 	} {
 		out[prefix+key] = value
@@ -115,24 +105,30 @@ func handle(r request) (response, error) {
 		return response{}, err
 	}
 	if r.Phase == "validate" {
-		// Private IAM bindings and role names are not available before upstream
-		// calculate. Validate only owned inputs at this phase.
-		e := make(map[string]string, len(r.Env)+1)
-		for k, v := range r.Env {
-			e[k] = v
-		}
-		if e["SAMBA_DC_APP_FILTER"] == "true" {
-			e["SAMBA_DC_ADMIN_GROUP_NAME"] = "validation-only"
-		}
-		_, err := settings(e, c)
+		_, err := settings(r.Env, c)
 		return response{}, err
 	}
 	e, err := settings(r.Env, c)
 	if err != nil {
 		return response{}, err
 	}
+	admin := strings.TrimSpace(r.Env["SAMBA_DC_ADMIN_GROUP_NAME"])
+	if admin == "" || strings.ContainsAny(admin, ",\x00\r\n") {
+		return response{}, errBinding
+	}
+	e["ANAS_IAM_CLIENT__GOPEED__ALLOW_GROUPS"] = "APP_gopeed,APP_all," + admin
 	switch r.Phase {
 	case "calculate":
+		if r.Env["ANAS_USER_INSTANCE_TEMPLATE"] == "1" {
+			// A legacy installation must retain its original identity bindings.
+			if raw := r.Secrets[bindingKey]; raw != "" && raw != "{}" {
+				return response{}, errBinding
+			}
+			if entries, err := os.ReadDir(filepath.Join(r.Env["DATA_PATH"], "gopeed", "instances")); len(entries) != 0 || err != nil && !os.IsNotExist(err) {
+				return response{}, errBinding
+			}
+			return response{Env: e}, nil
+		}
 		bindings, err := bindingsFor(r, c, true)
 		if err != nil {
 			return response{}, err

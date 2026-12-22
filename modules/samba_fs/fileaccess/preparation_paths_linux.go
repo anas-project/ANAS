@@ -19,17 +19,21 @@ type preparationSession struct {
 	data, homes, state *os.File
 	lock               *os.File
 	locked             bool
+	openRoot           func(string, bool) (*os.File, error)
 }
 
 func (p *DirectoryPreparer) openSession(ctx context.Context, create bool) (_ *preparationSession, result error) {
-	s := &preparationSession{preparer: p}
+	return p.openWithRoots(ctx, create, openPreparationRoot)
+}
+func (p *DirectoryPreparer) openWithRoots(ctx context.Context, create bool, openRoot func(string, bool) (*os.File, error)) (_ *preparationSession, result error) {
+	s := &preparationSession{preparer: p, openRoot: openRoot}
 	defer func() {
 		if result != nil {
 			s.close()
 		}
 	}()
 	var err error
-	s.data, err = openPreparationRoot(p.config.DataRoot, false)
+	s.data, err = s.openRoot(p.config.DataRoot, false)
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +59,7 @@ func (p *DirectoryPreparer) openSession(ctx context.Context, create bool) (_ *pr
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	s.state, err = openPreparationRoot(p.config.StateRoot, create)
+	s.state, err = s.openRoot(p.config.StateRoot, create)
 	if err != nil {
 		return nil, err
 	}
@@ -115,7 +119,7 @@ func (s *preparationSession) check(ctx context.Context) error {
 		name string
 		file *os.File
 	}{{s.preparer.config.DataRoot, s.data}, {s.preparer.config.StateRoot, s.state}} {
-		current, err := openPreparationRoot(item.name, false)
+		current, err := s.openRoot(item.name, false)
 		if err != nil {
 			return err
 		}

@@ -1,77 +1,180 @@
+diff --git a/pkg/download/downloader.go b/pkg/download/downloader.go
+index 3073c10..5339a2b 100644
 --- a/pkg/download/downloader.go
 +++ b/pkg/download/downloader.go
-@@ -541,20 +541,50 @@
- 		return d.pauseAll()
+@@ -1118,9 +1118,28 @@ func (d *Downloader) Pause(filter *TaskFilter) (err error) {
+ 			return ErrTaskNotFound
+ 		}
  	}
- 
 -	filter.NotStatuses = []base.Status{base.DownloadStatusPause, base.DownloadStatusError, base.DownloadStatusDone}
 +	filter.NotStatuses = []base.Status{base.DownloadStatusPause, base.DownloadStatusError}
  	pauseTasks := d.GetTasksByFilter(filter)
- 	if len(pauseTasks) == 0 {
- 		return ErrTaskNotFound
- 	}
- 
-+	handled := false
- 	for _, task := range pauseTasks {
--		if err = d.doPause(task); err != nil {
--			return
--		}
--	}
--	d.notifyRunning()
-+		if task.Status == base.DownloadStatusDone {
-+			// ANAS: a completed BT task may still upload. An explicit user
-+			// pause stops that upload without deleting or reclassifying data.
-+			stopped, stopErr := d.stopCompletedSeed(task)
-+			if stopErr != nil { return stopErr }
-+			handled = handled || stopped
++	// A done task can still be seeding. An explicit pause of that task stops
++	// its upload; a done task that is not uploading has nothing to pause.
++	seedStopped := false
++	running := pauseTasks[:0]
++	for _, task := range pauseTasks {
++		if d.taskStatus(task) != base.DownloadStatusDone {
++			running = append(running, task)
 +			continue
 +		}
-+		if err = d.doPause(task); err != nil { return }
-+		handled = true
-+		d.notifyRunning()
++		stopped, stopErr := d.stopSeeding(task)
++		if stopErr != nil {
++			return stopErr
++		}
++		seedStopped = seedStopped || stopped
 +	}
-+	if !handled { return ErrTaskNotFound }
- 
++	pauseTasks = running
+ 	if len(pauseTasks) == 0 {
++		if seedStopped {
++			return nil
++		}
+ 		return ErrTaskNotFound
+ 	}
+ 	d.lock.Lock()
+@@ -1147,6 +1166,39 @@ func (d *Downloader) Pause(filter *TaskFilter) (err error) {
  	return
-+}
-+
-+// stopCompletedSeed is used only by an explicit filtered Pause request.
-+// Ordinary process shutdown still preserves the existing seeding intention.
-+func (d *Downloader) stopCompletedSeed(task *Task) (bool, error) {
-+	task.statusLock.Lock()
-+	defer task.statusLock.Unlock()
-+	if task.Status != base.DownloadStatusDone || task.Protocol != "bt" || !task.Uploading { return false, nil }
+ }
+ 
++// stopSeeding stops the upload of a done task that is still seeding, without
++// changing its status or data. The stop is persisted, so the task does not
++// resume seeding after a restart. Process shutdown does not use this path and
++// keeps the seeding intention.
++func (d *Downloader) stopSeeding(task *Task) (bool, error) {
 +	task.lock.Lock()
-+	defer task.lock.Unlock()
-+	if task.fetcher == nil { return false, errors.New("seed worker unavailable") }
-+	if _, ok := task.fetcher.(fetcher.Uploader); !ok { return false, errors.New("seed worker unavailable") }
-+	if err := task.fetcher.Close(); err != nil { return false, err }
++	task.statusLock.Lock()
++	uploading := task.Status == base.DownloadStatusDone && task.Uploading
++	task.statusLock.Unlock()
++	if !uploading {
++		task.lock.Unlock()
++		return false, nil
++	}
++	f := task.fetcher
++	if _, ok := f.(fetcher.Uploader); !ok {
++		task.lock.Unlock()
++		return false, nil
++	}
++	if err := f.Close(); err != nil {
++		task.lock.Unlock()
++		return false, err
++	}
++	task.statusLock.Lock()
 +	task.Uploading = false
++	task.statusLock.Unlock()
++	task.lock.Unlock()
 +	if err := d.saveTask(task); err != nil {
-+		// Do not confirm an unpersisted manual stop; keep idle conservative.
-+		task.Uploading = true
 +		return false, err
 +	}
 +	d.emit(EventKeyPause, task)
 +	return true, nil
- }
- 
++}
++
  func (d *Downloader) pauseAll() (err error) {
-@@ -990,8 +1020,16 @@
- 
- 				// Check if the task is deleted
- 				if d.GetTask(task.ID) != nil {
-+					task.statusLock.Lock()
-+					wasUploading := task.Uploading
- 					task.Uploading = false
--					d.storage.Put(bucketTask, task.ID, task.clone())
-+					if err := d.storage.Put(bucketTask, task.ID, task.clone()); err != nil {
-+						// Do not let this asynchronous writer override a failed
-+						// explicit stop or publish an unpersisted idle fact.
-+						task.Uploading = wasUploading
-+						d.Logger.Warn().Msg("upload completion state was not persisted")
-+					}
-+					task.statusLock.Unlock()
- 				}
- 			}()
- 		}
+ 	func() {
+ 		d.lock.Lock()
+diff --git a/pkg/download/stop_seeding_test.go b/pkg/download/stop_seeding_test.go
+new file mode 100644
+index 0000000..b637c1d
+--- /dev/null
++++ b/pkg/download/stop_seeding_test.go
+@@ -0,0 +1,100 @@
++package download
++
++import (
++	"errors"
++	"testing"
++	"time"
++
++	"github.com/GopeedLab/gopeed/internal/fetcher"
++	"github.com/GopeedLab/gopeed/pkg/base"
++)
++
++type seedingTestFetcher struct {
++	fetcher.Fetcher
++	closed     int
++	closeErr   error
++	uploadDone chan struct{}
++}
++
++func (f *seedingTestFetcher) Close() error {
++	f.closed++
++	if f.closeErr != nil {
++		return f.closeErr
++	}
++	if f.closed == 1 {
++		close(f.uploadDone)
++	}
++	return nil
++}
++func (f *seedingTestFetcher) Progress() fetcher.Progress { return fetcher.Progress{1024} }
++func (f *seedingTestFetcher) Stats() *fetcher.Stats      { return &fetcher.Stats{} }
++func (f *seedingTestFetcher) Meta() *fetcher.FetcherMeta { return nil }
++func (f *seedingTestFetcher) Upload() error              { return nil }
++func (f *seedingTestFetcher) UploadedBytes() int64       { return 0 }
++func (f *seedingTestFetcher) WaitUpload() error {
++	<-f.uploadDone
++	return nil
++}
++
++type seedingTestManager struct{ fetcher.FetcherManager }
++
++func (*seedingTestManager) Store(fetcher.Fetcher) (any, error) { return nil, nil }
++
++func newSeedingTestDownloader(t *testing.T) (*Downloader, *Task, *seedingTestFetcher) {
++	t.Helper()
++	d := NewDownloader(&DownloaderConfig{Storage: NewMemStorage(), StorageDir: t.TempDir()})
++	if err := d.Setup(); err != nil {
++		t.Fatal(err)
++	}
++	t.Cleanup(func() { d.Clear() })
++	f := &seedingTestFetcher{uploadDone: make(chan struct{})}
++	task := NewTask()
++	task.ID = "seeding"
++	task.Protocol = "bt"
++	task.Status = base.DownloadStatusDone
++	task.Uploading = true
++	task.Meta = &fetcher.FetcherMeta{Req: &base.Request{URL: "magnet:?xt=urn:btih:test"}, Opts: &base.Options{Name: "a.bin"}}
++	task.Progress = &Progress{Downloaded: 1024}
++	initTask(task)
++	task.fetcher = f
++	task.fetcherManager = &seedingTestManager{}
++	d.lock.Lock()
++	d.tasks = append(d.tasks, task)
++	d.lock.Unlock()
++	return d, task, f
++}
++
++func TestDownloader_PauseStopsSeedingOfDoneTask(t *testing.T) {
++	d, task, f := newSeedingTestDownloader(t)
++	if err := d.Pause(&TaskFilter{IDs: []string{task.ID}}); err != nil {
++		t.Fatal(err)
++	}
++	if f.closed != 1 || task.Uploading || d.taskStatus(task) != base.DownloadStatusDone {
++		t.Fatalf("seeding not stopped: closed=%d uploading=%v status=%s", f.closed, task.Uploading, task.Status)
++	}
++	var saved Task
++	ok, err := d.storage.Get(bucketTask, task.ID, &saved)
++	if err != nil || !ok || saved.Uploading || saved.Status != base.DownloadStatusDone || saved.Progress.Downloaded != 1024 {
++		t.Fatalf("stop not persisted: ok=%v err=%v saved=%+v", ok, err, saved)
++	}
++	if err := d.Pause(&TaskFilter{IDs: []string{task.ID}}); !errors.Is(err, ErrTaskNotFound) || f.closed != 1 {
++		t.Fatalf("second pause: err=%v closed=%d", err, f.closed)
++	}
++}
++
++func TestDownloader_PauseSeedingCloseFailureKeepsUploading(t *testing.T) {
++	d, task, f := newSeedingTestDownloader(t)
++	f.closeErr = errors.New("close failed")
++	if err := d.Pause(&TaskFilter{IDs: []string{task.ID}}); err == nil || !task.Uploading {
++		t.Fatalf("failed stop reported as success: err=%v uploading=%v", err, task.Uploading)
++	}
++}
++
++func TestDownloader_PauseAllKeepsSeeding(t *testing.T) {
++	d, task, f := newSeedingTestDownloader(t)
++	_ = d.Pause(nil)
++	time.Sleep(10 * time.Millisecond)
++	if f.closed != 0 || !task.Uploading {
++		t.Fatalf("pause all changed seeding: closed=%d uploading=%v", f.closed, task.Uploading)
++	}
++}

@@ -53,7 +53,7 @@
 - 级别：`contract`
 - 覆盖需求：`FILEACCESS-R-002`、`FILEACCESS-R-003`
 - 需求复核摘要：`sha256:f55f0c255b97dd04e4537c3caa7d483039f21090d9a4364c22f64d8db60d7571`
-- 实现复核摘要：`sha256:02752f9eff3f60a345053e28eec1a197895f5ca98e785b429f0ac2e23d61b186`
+- 实现复核摘要：`sha256:e8cb0863d29b3cbebde83148ef467cb6996c972408b19a4a4b5b4856be5fde41`
 - Fixture：内存中的普通文件申请与仓库 file_access schema，不接触用户目录
 - 目标能力：`go`、`filesystem`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
@@ -70,7 +70,7 @@
 执行步骤：
 
 - 解析合法用途声明，逐项替换主体、用途、服务、target 和访问方式
-- 比较变更前后 spec digest，并核对 schema 必填字段与 Go wire 类型
+- 比较变更前后 spec digest，并核对文件申请和纯应用授权的 schema 必填字段与 Go wire 类型
 
 可观察断言：
 
@@ -255,7 +255,7 @@ go test ./internal/fileaccess -count=1 -run '^TestSourceMustBeCanonicalDescendan
 - 级别：`contract`
 - 覆盖需求：`FILEACCESS-R-001`、`FILEACCESS-R-002`、`FILEACCESS-R-003`
 - 需求复核摘要：`sha256:d694bcfb058a41051ee13af04c5d0ae272a4bb422fbdf6f60715f89dcef1439d`
-- 实现复核摘要：`sha256:9ac1e747e68074e399d2fe5578fed066830af846790b8c25fdd9520c2d45e089`
+- 实现复核摘要：`sha256:bddcbde913774d1af82c9f378443c711e4096ae05b6af79a05e4ead223198d0f`
 - Fixture：临时 workspace 中无 Gopeed 分支的 sample_editor/sample_files 与当前测试二进制模拟 Compose CLI
 - 目标能力：`go`、`filesystem`、`process`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
@@ -279,7 +279,7 @@ go test ./internal/fileaccess -count=1 -run '^TestSourceMustBeCanonicalDescendan
 
 - 物化保持通用资源声明，不生成或改写密码/租约，尚未实现 runtime 时不发布环境变量
 - 只接受受信声明；自报 UID、source、command、state/config/IPC 用途和各类 credential 字段被拒绝
-- compose_exec 仅允许 file_access，固定参数只转发 ANAS_FILE_ACCESS_REQUEST 名称
+- compose_exec 仅允许 file_access，固定参数显式关闭 TTY 和交互输入，只转发 ANAS_FILE_ACCESS_REQUEST 名称
 - exec 主服务保留在正常启动清单，只有 compose_run 准备服务进入 OperationSvcs 排除清单
 
 反例与故障路径：
@@ -308,7 +308,7 @@ go test ./internal/runner -count=1 -run '^TestFileAccess(SyntheticConsumer|Resou
 - 级别：`contract`
 - 覆盖需求：`FILEACCESS-R-015`
 - 需求复核摘要：`sha256:bc03097ff5a7fad524d8cc34276562e3d45f1cb1aa12130c88c73cab1aa47324`
-- 实现复核摘要：`sha256:6369b80d2762805d4e80f9d788fdd2a08c03d26b72123b669459d4aa997bd6ea`
+- 实现复核摘要：`sha256:961c8f2fb36d4d48ca1a3755ec5a6a615951115f626081a1114f79ae5a57daa8`
 - Fixture：临时 workspace、替换的 project owner 查询与固定测试二进制输出
 - 目标能力：`go`、`filesystem`、`process`
 - Oracle 来源：`filesystem`、`return-value`、`error-contract`
@@ -361,7 +361,7 @@ go test ./internal/runner -count=1 -run '^TestFileAccess(Observation|RejectsMism
 - 级别：`contract`
 - 覆盖需求：`FILEACCESS-R-005`
 - 需求复核摘要：`sha256:e6df4cfed921c6b66e86efa4304f70a7bd7b9fd350b0cb6a239945055a2c12c4`
-- 实现复核摘要：`sha256:94b25112a9036052bdd13a489858f70707fe030f93779dae147e9d16b021f72d`
+- 实现复核摘要：`sha256:0d710414c2eef5808718424e82a83e73aacd3dc8e9b510423e3a59c28f8e83af`
 - Fixture：固定 LDAP Entry/SearchResult、二进制 SID/GUID 和显式只读绑定环境
 - 目标能力：`go`
 - Oracle 来源：`return-value`、`error-contract`
@@ -465,7 +465,7 @@ go test ./modules/samba_fs/fileaccess -count=1 -run '^Test(Winbind|WBInfo)'
 - 级别：`contract`
 - 覆盖需求：`FILEACCESS-R-005`、`FILEACCESS-R-015`
 - 需求复核摘要：`sha256:c23117b33ea24a07efe3e938db1cb93f10bab2c3b748bb6851758b782ed13e49`
-- 实现复核摘要：`sha256:d6236514b34cc20ed6b06316feac687d2d98a6403efb6a9490156c12f46b1ed4`
+- 实现复核摘要：`sha256:47b9116fa6ad9396e3f12ba250c95ab11cdcb13a023af5893feb0bc38b8258be`
 - Fixture：注入的目录/Winbind resolver、临时 UID/GID map 文件及公共 Request/Result CLI 输入
 - 目标能力：`go`、`filesystem`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
@@ -476,21 +476,23 @@ go test ./modules/samba_fs/fileaccess -count=1 -run '^Test(Winbind|WBInfo)'
 
 前置条件：
 
-- 该用例只验证 inspect-identity；Provider 注册和 ensure/revoke 另由对应用例验证
-- 本用例只验证 inspect-identity；个人准备见 T013/T014，SMB/撤权确认见 T015，运行内核与投影子集见 T016—T018
+- 该用例验证 inspect-identity 和 inspect-application；Provider 注册和 ensure/revoke 另由对应用例验证
+- 个人准备见 T013/T014，SMB/撤权确认见 T015，运行内核与投影子集见 T016—T018
 
 执行步骤：
 
 - 比较前后两次目录与 Winbind 观察，并从实际临时文件读取映射
 - 分别从 stdin 与固定命名 env 提交公共请求并解析公共结果
 - 注入双输入、无效 JSON、未实现命令、目录失败和观察变化
+- 核对纯应用查询的授权、身份不符和撤权响应，检查平台管理员回执不能与应用授权互用
 
 可观察断言：
 
 - 前后账号、组或 UID 映射发生变化及复核失败时不返回稳定候选身份
 - 非恒等映射在查询目录前拒绝，缺失或超限映射文件失败关闭
-- CLI 只接受一种输入来源，结果绑定完整上下文且仅 identity_resolved，不输出 Binding/Home 路径
+- CLI 只接受一种输入来源，结果绑定完整上下文，身份查询仅返回 identity_resolved，不输出 Binding/Home 路径
 - 非法请求及未知命令在 resolver 构造前拒绝，失败不输出有效结果或假 secret
+- 纯应用授权不签发文件权限，组授权缺失或身份不符时拒绝
 
 反例与故障路径：
 
@@ -504,13 +506,13 @@ go test ./modules/samba_fs/fileaccess -count=1 -run '^Test(Winbind|WBInfo)'
 执行入口：
 
 ```bash
-go test ./modules/samba_fs/fileaccess/... -count=1 -run '^Test(Resolver|MappingObservation|CLIUsesShared|CLIRejectsMalformed|CLIFailureAndInvalid)'
+go test ./modules/samba_fs/fileaccess/... -count=1 -run '^Test(Resolver|MappingObservation|InspectApplicationAccess|InspectAdministratorAccess|CLIUsesShared|CLIRejectsMalformed|CLIFailureAndInvalid)'
 ```
 
 有效性验证入口：
 
 ```bash
-go test ./modules/samba_fs/fileaccess/... -count=1 -run '^Test(Resolver|MappingObservation|CLIUsesShared|CLIRejectsMalformed|CLIFailureAndInvalid)'
+go test ./modules/samba_fs/fileaccess/... -count=1 -run '^Test(Resolver|MappingObservation|InspectApplicationAccess|InspectAdministratorAccess|CLIUsesShared|CLIRejectsMalformed|CLIFailureAndInvalid)'
 ```
 
 ## `FILEACCESS-T-010` 个人 prepared 结果的稳定 Home 归属证据
@@ -570,7 +572,7 @@ go test ./modules/samba_fs/fileaccess -count=1 -run '^TestHomeClaim'
 - 级别：`contract`
 - 覆盖需求：`FILEACCESS-R-015`
 - 需求复核摘要：`sha256:bc03097ff5a7fad524d8cc34276562e3d45f1cb1aa12130c88c73cab1aa47324`
-- 实现复核摘要：`sha256:6e7ef5b93fa14a9beb2bac7bc8c757b62e2d6abccd4732d2041ff6e5ef8eaf45`
+- 实现复核摘要：`sha256:45220dfe96da1f55453ff320f876bad01d5d6ce2b2c242033e766a3cfa9cfaed`
 - Fixture：独立临时目录中的实际 Linux openat2、chown、xattr 与 flock；配置反例可在非 Linux 执行
 - 目标能力：`go`、`filesystem`
 - Oracle 来源：`filesystem`、`return-value`、`error-contract`
@@ -631,7 +633,7 @@ go test ./modules/samba_fs/fileaccess -count=1 -run '^Test(PreparationRejects|Di
 - 级别：`contract`
 - 覆盖需求：`FILEACCESS-R-015`
 - 需求复核摘要：`sha256:bc03097ff5a7fad524d8cc34276562e3d45f1cb1aa12130c88c73cab1aa47324`
-- 实现复核摘要：`sha256:3a5255e9514418cc12325c31ee4a571438b146b1c2955091952eeff660923222`
+- 实现复核摘要：`sha256:a5440753ee3a13739a2e4fa8b5734f42303c435c45f0bbc4fc50a90e4fa71ba0`
 - Fixture：固定 LDAP 查询响应及注入的账号、anchor、Winbind 观察序列
 - 目标能力：`go`
 - Oracle 来源：`return-value`、`error-contract`
@@ -795,7 +797,7 @@ go test ./modules/samba_fs/fileaccess/cmd -count=1 -run '^TestCLI(PrivatePrepara
 - 级别：`contract`
 - 覆盖需求：`FILEACCESS-R-001`、`FILEACCESS-R-005`
 - 需求复核摘要：`sha256:20b262a518fc17adf1f35a64c5bf6112bfc23c2491e29ff4ee2c884210b3f685`
-- 实现复核摘要：`sha256:ae552bd91151d9a49a1aef10537e481a915b8c32492be50e2d41281a92a3269f`
+- 实现复核摘要：`sha256:08b196660137b687af27d89f514433205cef4137605f623e01a51f1ee2e3340e`
 - Fixture：原生Home模板的强制入口，以及无需AD查询的公共revoke请求；会话token解析由T027覆盖
 - 目标能力：`go`、`filesystem`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
@@ -899,7 +901,7 @@ go test ./internal/fileaccess -count=1 -run '^TestRuntime'
 - 级别：`contract`
 - 覆盖需求：`FILEACCESS-R-003`、`FILEACCESS-R-015`
 - 需求复核摘要：`sha256:fbb7537b436bae3c5e827d2a59ee064984cf007011697a15fd8ce1db2685fc10`
-- 实现复核摘要：`sha256:b6b8e9ed8975c72a41c3b4a2766a71c8ca31c288cca06b5a9aa0877abb4a5179`
+- 实现复核摘要：`sha256:1e2a68bd499187673354acad3ee0b9ab0373315057c2003f313e54c5784decbb`
 - Fixture：固定 ApplicationPlan；全新纯内存 Linux VM 中三个准确目录对象及引擎/控制面/第三用户
 - 目标能力：`go`、`filesystem`、`process`、`linux`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`、`runtime`
@@ -917,6 +919,7 @@ go test ./internal/fileaccess -count=1 -run '^TestRuntime'
 
 - 拒绝任意路径、重复对象和冲突身份的准备声明
 - 准备准确 state/config/IPC，重试并保留任务内容，单独重建瞬时 IPC
+- 模拟恢复后目录编号变化，分别检查错误账号、权限不符和正确归属的重复恢复
 - 使用真实三个不同 UID 读写状态和配置，再运行非 root PID1 guard 与不同 UID 控制面客户端
 
 可观察断言：
@@ -938,13 +941,13 @@ go test ./internal/fileaccess -count=1 -run '^TestRuntime'
 执行入口：
 
 ```bash
-go test ./internal/fileaccess ./internal/runtimeguard -count=1 -run '^Test(Application|GuardNativeDistinctObserver)'
+go test ./internal/fileaccess ./internal/runtimeguard -count=1 -run '^Test(Application|RestoredApplication|GuardNativeDistinctObserver)'
 ```
 
 有效性验证入口：
 
 ```bash
-go test ./internal/fileaccess ./internal/runtimeguard -count=1 -run '^Test(Application|GuardNativeDistinctObserver)'
+go test ./internal/fileaccess ./internal/runtimeguard -count=1 -run '^Test(Application|RestoredApplication|GuardNativeDistinctObserver)'
 ```
 
 ## `FILEACCESS-T-018` Core 冻结声明、精确应用挂载与未准备实例拒绝启动
@@ -1005,7 +1008,7 @@ go test ./internal/runner -count=1 -run '^TestFileAccess'
 - 级别：`contract`
 - 覆盖需求：`FILEACCESS-R-002`、`FILEACCESS-R-003`、`FILEACCESS-R-015`
 - 需求复核摘要：`sha256:059c11d0bfe56c9d1544f0c8edb066f7752b4b4a975871825f963ecd4816cad2`
-- 实现复核摘要：`sha256:c5d537aef048821b1a9baf0229b76ff3de3bbaea72cc5502a87ba9543c9b8502`
+- 实现复核摘要：`sha256:24949d1174204ae3fe02ff4f44f0c1b7ea15fb89dc383f378729e6d3a9acada6`
 - Fixture：本机非 root Hook，两名虚构用户与临时 Secret Store/应用配置，不运行容器
 - 目标能力：`go`、`filesystem`
 - Oracle 来源：`return-value`、`filesystem`、`error-contract`
@@ -1058,7 +1061,7 @@ go test ./modules/gopeed/hook -count=1 -run '^TestHookRenderAndRestoreDeclareFil
 - 级别：`contract`
 - 覆盖需求：`FILEACCESS-R-002`、`FILEACCESS-R-015`
 - 需求复核摘要：`sha256:97e70e6d53d92c583376fd602d5293c7cc1ffda9e2173f9def641ba95ce6b84e`
-- 实现复核摘要：`sha256:c04a68526e9640f45504371d7a7349b4b4224873a8092f469811afd7da44e3f2`
+- 实现复核摘要：`sha256:4e451a42036a92f8de4314ced7cafda9f9d4e4352ffbf75882bd3b73450f3278`
 - Fixture：临时冻结声明与 root 登记；隔离 Linux tmpfs 中真实三身份目录/只读 receipt，Docker 容器元数据为独立固定夹具
 - 目标能力：`go`、`filesystem`、`linux`
 - Oracle 来源：`filesystem`、`return-value`、`error-contract`
@@ -1333,7 +1336,7 @@ go test ./internal/fileaccess -count=1 -run '^TestDockerInstalledPinnedGopeedHTT
 - 级别：`contract`
 - 覆盖需求：`FILEACCESS-R-005`、`FILEACCESS-R-015`
 - 需求复核摘要：`sha256:c23117b33ea24a07efe3e938db1cb93f10bab2c3b748bb6851758b782ed13e49`
-- 实现复核摘要：`sha256:994f8ce6ed84b78e1a72061bf61421ab6f9dcdc019af223f83284b12a3772fd9`
+- 实现复核摘要：`sha256:ddf6cbb963e0e38ebc42a037bf35692690d64678865cf38d1323629dcae65178`
 - Fixture：无网卡/宿主共享的新 ARM64 VM 内独立 Docker internal 网络、新建 Samba 4.23.6 测试域与成员，生产身份CLI、原生Home VFS与模板
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`
 - Oracle 来源：`api`、`runtime`、`filesystem`、`error-contract`、`return-value`
@@ -1390,7 +1393,7 @@ go test ./modules/samba_fs/fileaccess -count=1 -run '^TestSambaInstalledIdentity
 - 级别：`contract`
 - 覆盖需求：`FILEACCESS-R-003`、`FILEACCESS-R-005`、`FILEACCESS-R-015`
 - 需求复核摘要：`sha256:3f47f9fc8ea458a52c1e1af2b516ed3deb3df708925531222b610938ba12383c`
-- 实现复核摘要：`sha256:bc131fa613323808f59c48ffdcb42db027f3625f1df1bb44e2d51414f9534457`
+- 实现复核摘要：`sha256:21483825b6aa3626717fada4fed285b508d037455c4fc5ed36e1e0e5676d61a4`
 - Fixture：独立离线 VM 内新建真实 AD/Winbind 成员，生产 Provider ensure 的 root-only 原样结果与固定 Gopeed API 引擎
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`
 - Oracle 来源：`api`、`runtime`、`filesystem`、`error-contract`、`return-value`
@@ -1448,7 +1451,7 @@ go test ./internal/fileaccess -count=1 -run '^TestDockerInstalledGopeedFromSamba
 - 级别：`contract`
 - 覆盖需求：`FILEACCESS-R-005`、`FILEACCESS-R-015`
 - 需求复核摘要：`sha256:c23117b33ea24a07efe3e938db1cb93f10bab2c3b748bb6851758b782ed13e49`
-- 实现复核摘要：`sha256:8ca5e16382b8ee1f00647d010d3f6dec99022c5f5dad12eee28b99eb63e60cc4`
+- 实现复核摘要：`sha256:15e46fa1627b7dcfa96f03ba1bed1e4e9768acccf163f28943e843d5558787f9`
 - Fixture：二进制会话单元反例与独立离线VM实际Samba VFS编译/加载，原始SID和实际Unix token，真实临时域
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`
 - Oracle 来源：`runtime`、`filesystem`、`api`、`return-value`、`error-contract`
@@ -1677,7 +1680,7 @@ go test ./internal/runner -count=1 -run '^TestFileApplicationPreparationFailureI
 - 级别：`e2e`
 - 覆盖需求：`FILEACCESS-R-006`、`FILEACCESS-R-009`、`FILEACCESS-R-010`、`FILEACCESS-R-012`、`FILEACCESS-R-013`、`FILEACCESS-R-014`、`FILEACCESS-R-015`、`FILEACCESS-R-016`、`FILEACCESS-R-020`、`FILEACCESS-R-030`
 - 需求复核摘要：`sha256:403006b704dd0e3967b58a451f0c39307d300008748fc1bced73c965d848eb74`
-- 实现复核摘要：`sha256:1aa9ed8f4b77943742ae367e655bda0507f217845ae242d66112a2faafef0577`
+- 实现复核摘要：`sha256:442a9e4e71f779a73409d93e94926a10ec8bd8da5bb8d4045a70548e79a23361`
 - Fixture：本机封闭共享策略/LDAP反例及准确标记的新原生Linux客户机，通用Consumer的真实UID/组/RO bind和内核ACL
 - 目标能力：`go`、`linux`、`filesystem`、`process`
 - Oracle 来源：`filesystem`、`runtime`、`return-value`、`error-contract`
@@ -1733,7 +1736,7 @@ go test ./modules/samba_fs/fileaccess -race -count=1 -run '^TestShared(Policy|Pr
 - 级别：`e2e`
 - 覆盖需求：`FILEACCESS-R-004`、`FILEACCESS-R-005`、`FILEACCESS-R-006`、`FILEACCESS-R-007`、`FILEACCESS-R-012`、`FILEACCESS-R-013`、`FILEACCESS-R-014`、`FILEACCESS-R-016`、`FILEACCESS-R-017`、`FILEACCESS-R-030`
 - 需求复核摘要：`sha256:0b503bd8c9c9d76477cd06ac6d1915e45e0c4c5e3a68d61844c3f9392e67a13a`
-- 实现复核摘要：`sha256:28123c10dd76495fe943158d1848ccad4928ea0aca22a58a3cd18ed19102ba5f`
+- 实现复核摘要：`sha256:c84d493f1f0e376a5ac0c5f641ce06c5db928533e936b6a73f0cd859c8a2fc2b`
 - Fixture：新ln原生KVM和专用Docker、新合成AD/LDAPS及真实Winbind、生产smb.conf与fix_perm脚本、当前Provider CLI和不含Gopeed的实际挂载Consumer
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`
 - Oracle 来源：`filesystem`、`runtime`、`network`、`return-value`、`error-contract`

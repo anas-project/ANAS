@@ -11,9 +11,11 @@ import (
 	"github.com/anas-project/ANAS/internal/fileaccess"
 	"github.com/anas-project/ANAS/internal/groupcatalog"
 	"github.com/anas-project/ANAS/internal/privatefiles"
+	"github.com/anas-project/ANAS/internal/userinstance"
 )
 
 type Module struct {
+	engineOrigin             *userinstance.EngineOrigin
 	APIVersion               string
 	Name                     string
 	Version                  string
@@ -50,48 +52,51 @@ type Module struct {
 	// Types is what each parameter accepts, by config name.
 	Types map[string]ParamType
 	// Presentation is how consoles show each parameter, from presentation.yml.
-	Presentation           map[string]configschema.Presentation
+	Presentation map[string]configschema.Presentation
 	// Display is the Module's own title and summary in every interface
 	// language, from presentation.yml; nil when the package has none.
-	Display *configschema.ModulePresentation
-	Requires               []Dependency
-	RequiresOne            []AlternativeDependency
-	RequiresContracts      []ContractDependency
-	ContractProviders      []ContractProvider
-	Resources              []ResourceRequirement
-	Provides               []ProvidedCapability
-	RequiresCapabilities   []RequiredCapability
-	RunAfter               []string
-	IdentityInterfaces     []string
-	IdentityAppGroup       bool
-	IdentityRoles          map[string]string
-	IdentityGroupsFrom     string
-	IdentityGroups         []groupcatalog.Declaration
-	IdentityGroupCatalog   bool
-	IdentityProvisioning   *IdentityProvisioning
-	IdentityAuthentication *IdentityAuthentication
-	ManagementSurfaces     []ManagementSurface
-	LocalAccounts          []LocalAccount
-	CredentialProviders    []CredentialProvider
-	CredentialConsumers    []CredentialConsumer
-	CommandExecutor        CommandExecutor
-	Commands               []ModuleCommand
-	UseHostLAN             string
-	PublishesDomain        bool
-	AdditionalDomains      []string
-	Hook                   HookConfig
-	RuntimeType            string
-	ComposeFile            string
-	RuntimeLimitsFile      string
-	RuntimeLimits          *deployment.RuntimeLimits
-	PrivateFilesFile       string
-	PrivateFiles           *privatefiles.Declaration
-	FileAccessFile         string
-	FileAccess             *fileaccess.Declaration
-	InstancesFile          string
-	ManagedInstances       *deployment.ManagedInstances
-	InstanceOrigins        map[string]deployment.InstanceOrigin
-	TemporaryDirectories   []TemporaryDirectory
+	Display                 *configschema.ModulePresentation
+	Requires                []Dependency
+	RequiresOne             []AlternativeDependency
+	RequiresContracts       []ContractDependency
+	ContractProviders       []ContractProvider
+	Resources               []ResourceRequirement
+	Provides                []ProvidedCapability
+	RequiresCapabilities    []RequiredCapability
+	RunAfter                []string
+	IdentityInterfaces      []string
+	IdentityAppGroup        bool
+	IdentityRequireAppGroup bool
+	IdentityRoles           map[string]string
+	IdentityGroupsFrom      string
+	IdentityGroups          []groupcatalog.Declaration
+	IdentityGroupCatalog    bool
+	IdentityProvisioning    *IdentityProvisioning
+	IdentityAuthentication  *IdentityAuthentication
+	ManagementSurfaces      []ManagementSurface
+	LocalAccounts           []LocalAccount
+	CredentialProviders     []CredentialProvider
+	CredentialConsumers     []CredentialConsumer
+	CommandExecutor         CommandExecutor
+	Commands                []ModuleCommand
+	UseHostLAN              string
+	PublishesDomain         bool
+	AdditionalDomains       []string
+	Hook                    HookConfig
+	RuntimeType             string
+	ComposeFile             string
+	RuntimeLimitsFile       string
+	RuntimeLimits           *deployment.RuntimeLimits
+	PrivateFilesFile        string
+	PrivateFiles            *privatefiles.Declaration
+	FileAccessFile          string
+	FileAccess              *fileaccess.Declaration
+	UserInstanceFile        string
+	InstancesFile           string
+	UserInstance            *deployment.UserInstanceTemplate
+	ManagedInstances        *deployment.ManagedInstances
+	InstanceOrigins         map[string]deployment.InstanceOrigin
+	TemporaryDirectories    []TemporaryDirectory
 }
 
 // preHookRequirements preserves the original config.required check point while

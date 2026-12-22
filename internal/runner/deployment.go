@@ -699,7 +699,19 @@ func buildDeploymentManifest(a *app, id, cfgPath string, imagesBuilt bool) (*dep
 		if err != nil {
 			return nil, err
 		}
-		instances, err := readManagedInstances(mod, filepath.Join(a.base, "staging", id, "modules", name))
+		moduleDir := filepath.Join(a.base, "staging", id, "modules", name)
+		if mod.UserInstanceFile != "" {
+			mod.UserInstance, err = readInstanceTemplate(mod, moduleDir)
+			if err != nil {
+				return nil, err
+			}
+		}
+		if mod.UserInstance != nil {
+			if err := validateInstanceController(mod, moduleDir); err != nil {
+				return nil, err
+			}
+		}
+		instances, err := readManagedInstances(mod, moduleDir)
 		if err != nil {
 			return nil, err
 		}
@@ -747,6 +759,7 @@ func buildDeploymentManifest(a *app, id, cfgPath string, imagesBuilt bool) (*dep
 			ArtifactDeployment: id, RenderDigest: digest,
 			DataBreaking: cloneStringListPointer(mod.DataBreaking),
 			RuntimeType:  mod.RuntimeType, ComposeFile: mod.ComposeFile,
+			UserInstance:         mod.UserInstance.Clone(),
 			ManagedInstances:     instances.Clone(),
 			PrivateFiles:         privateBindings.Clone(),
 			FileAccess:           fileAccess.Clone(),
@@ -798,6 +811,13 @@ func buildDeploymentManifest(a *app, id, cfgPath string, imagesBuilt bool) (*dep
 		}
 	}
 	inheritUnchangedModuleArtifacts(a.base, manifest)
+	// Origin validation runs during upgrades and must see the final schema.
+	for _, m := range manifest.Modules {
+		if m.UserInstance != nil {
+			manifest.APIVersion = deployment.UserInstanceManifestAPIVersion
+			break
+		}
+	}
 	if err := a.freezeManagedInstanceOrigins(manifest); err != nil {
 		return nil, err
 	}
@@ -1155,6 +1175,7 @@ func startDeployment(a *app, modulesRoot string, selection []string, jsonMode bo
 // may have to ask. They are grouped rather than passed positionally because
 // three of the five are booleans that only differ by name at the call site.
 type activateOptions struct {
+	restoring  bool
 	allowRisky bool
 	rollback   bool
 	// snapshot forces a snapshot even when nothing triggers one.
@@ -1179,6 +1200,11 @@ func activateDeployment(base, id string, opts activateOptions) error {
 	if err != nil {
 		return preconditionErrorf("compose_missing", "%s", err.Error())
 	}
+	if !opts.restoring {
+		if err := requireNoPendingPublication(base); err != nil {
+			return err
+		}
+	}
 	if err := recoverTemporaryTransition(base, cli, opts); err != nil {
 		return preconditionErrorf("temp_recovery_failed", "%s", err.Error())
 	}
@@ -1189,6 +1215,9 @@ func activateDeployment(base, id string, opts activateOptions) error {
 	pending, err := postgresMaintenancePending(base, active.ActiveDeployment)
 	if err != nil {
 		return preconditionErrorf("state_unreadable", "%s", err.Error())
+	}
+	if opts.restoring && (active.RuntimeStatus != "stopped" || active.ActiveDeployment == id || opts.rollback || pending != "") {
+		return preconditionErrorf("restore_failed", "restore requires a stopped, fully verified source and a fresh candidate")
 	}
 	if pending != "" && (pending != id || opts.rollback) {
 		return postgresMaintenanceBlocked(pending)
@@ -1363,6 +1392,14 @@ func activateDeployment(base, id string, opts activateOptions) error {
 	if tempSwitch {
 		selection = append([]string{}, target.ModuleOrder...)
 	}
+	// The restored source may still refer to a foreign workspace. It is
+	// metadata for change checks, never a rollback or compensation target.
+	if opts.restoring {
+		if tempSwitch {
+			return preconditionErrorf("restore_failed", "temporary storage switch needs reconciliation before restore")
+		}
+		oldApp = nil
+	}
 	if oldApp != nil && (runtimeStatus != "stopped" || tempSwitch) {
 		stopSelection := changedOrRemovedModules(current, target)
 		if tempSwitch {
@@ -1437,7 +1474,7 @@ func activateDeployment(base, id string, opts activateOptions) error {
 		PreviousDeployments: previous, ActivatedAt: now, VerifiedAt: now,
 	}
 	if err := saveActiveState(base, active); err != nil {
-		if oldApp != nil {
+		if oldApp != nil || opts.restoring {
 			return failTemporaryActivation(base, id, "write_failed", err, newApp, newRoot, oldApp, oldRoot, opts.json)
 		}
 		return failuref("write_failed", "%s", err.Error())
@@ -2012,18 +2049,21 @@ func loadDeploymentApp(base, id string, cli compose.CLI) (*app, string, *deploym
 			Consumes: append([]string{}, module.Consumes...), Changes: module.Changes,
 			UseHostLAN: module.UseHostLAN, Hook: module.Hook,
 			RuntimeType: module.RuntimeType, ComposeFile: module.ComposeFile,
-			ManagedInstances:     module.ManagedInstances.Clone(),
-			InstanceOrigins:      deployment.CloneInstanceOrigins(module.InstanceOrigins),
-			PrivateFiles:         module.PrivateFiles.Clone(),
-			FileAccess:           module.FileAccess.Clone(),
-			RuntimeLimits:        module.RuntimeLimits.Clone(),
-			TemporaryDirectories: cloneTemporaryDirectories(module.TemporaryDirectories),
-			ContractProviders:    cloneContractProviders(module.Providers),
-			LocalAccounts:        append([]LocalAccount{}, module.LocalAccounts...),
-			CredentialProviders:  cloneCredentialProviders(module.CredentialProviders),
-			CredentialConsumers:  cloneCredentialConsumers(module.CredentialConsumers),
-			CommandExecutor:      module.CommandExecutor,
-			Commands:             cloneModuleCommands(module.Commands),
+			UserInstance:            module.UserInstance.Clone(),
+			IdentityAppGroup:        module.UserInstance != nil,
+			IdentityRequireAppGroup: module.UserInstance != nil,
+			ManagedInstances:        module.ManagedInstances.Clone(),
+			InstanceOrigins:         deployment.CloneInstanceOrigins(module.InstanceOrigins),
+			PrivateFiles:            module.PrivateFiles.Clone(),
+			FileAccess:              module.FileAccess.Clone(),
+			RuntimeLimits:           module.RuntimeLimits.Clone(),
+			TemporaryDirectories:    cloneTemporaryDirectories(module.TemporaryDirectories),
+			ContractProviders:       cloneContractProviders(module.Providers),
+			LocalAccounts:           append([]LocalAccount{}, module.LocalAccounts...),
+			CredentialProviders:     cloneCredentialProviders(module.CredentialProviders),
+			CredentialConsumers:     cloneCredentialConsumers(module.CredentialConsumers),
+			CommandExecutor:         module.CommandExecutor,
+			Commands:                cloneModuleCommands(module.Commands),
 		}
 		deps[name] = append([]string{}, module.Dependencies...)
 		if len(module.ValidationPlan) > 0 {
@@ -2120,6 +2160,9 @@ func validateDeploymentID(id string) error {
 }
 
 func loadDeploymentManifest(root string) (*deploymentManifest, error) {
+	return readDeploymentManifest(root, filepath.Base(root))
+}
+func readDeploymentManifest(root, expectedID string) (*deploymentManifest, error) {
 	var manifest deploymentManifest
 	if err := readYAML(filepath.Join(root, "deployment.yml"), &manifest); err != nil {
 		return nil, err
@@ -2130,7 +2173,7 @@ func loadDeploymentManifest(root string) (*deploymentManifest, error) {
 	if err := deployment.ValidateFileAccessManifest(&manifest); err != nil {
 		return nil, err
 	}
-	if manifest.ID == "" || filepath.Base(root) != manifest.ID {
+	if manifest.ID == "" || expectedID != manifest.ID {
 		return nil, fmt.Errorf("deployment manifest id %q does not match directory %s", manifest.ID, root)
 	}
 	return &manifest, nil

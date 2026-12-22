@@ -4,6 +4,8 @@
 > Status: current implementation; based on `0.1.0-r2` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
+The primary card of a per-user application may include `instance_console_url`. Core derives the same-origin `/_anas/instance` link from the application’s HTTPS URL. **My instance** appears in the details of authorized apps. The original icon still opens the app.
+
 ## Dependencies, capabilities and contracts
 
 Native OIDC binding supplies the issuer; provider self-account APIs supply current IAM facts; Samba AD supplies current users, groups and passwords. The LLNG account schema is supported. The portal uses neither SAML nor a database.

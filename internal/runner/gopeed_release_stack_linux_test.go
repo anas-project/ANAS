@@ -2,7 +2,7 @@
 
 package runner
 
-// TEST_CASES: GPD-T-032, GPD-T-036
+// TEST_CASES: GPD-T-032, GPD-T-036, GPD-T-039, GPD-T-037, GPD-T-040
 import (
 	"bytes"
 	"context"
@@ -36,6 +36,32 @@ const releaseCoreOrigin = "https://172.17.0.1:18446"
 const releaseIAMOrigin = "https://auth.fixture.test:18447/"
 const releaseTrustRoot = "/fixture/release-stack-trust"
 
+func hermesFixture() bool { return os.Getenv("ANAS_RELEASE_HERMES") == "1" }
+func releaseModules(names ...string) []string {
+	if hermesFixture() {
+		names = append(names, "hermes")
+	}
+	return names
+}
+func releaseCatalog() string {
+	if hermesFixture() {
+		return "Admins,APP_all,APP_gopeed,APP_hermes"
+	}
+	return "Admins,APP_all,APP_gopeed"
+}
+func releaseClientPath(path string) bool {
+	for _, app := range releaseModules("gopeed") {
+		for _, ws := range []string{"main", "restored"} {
+			if ws == "restored" && os.Getenv("ANAS_RELEASE_COPY") != "1" {
+				continue
+			}
+			if strings.HasPrefix(path, "/api/v1/service/workspaces/"+ws+"/applications/"+app+"/instances/") {
+				return true
+			}
+		}
+	}
+	return false
+}
 func releaseStackFixture() bool { return os.Getenv("ANAS_GOPEED_RELEASE_STACK") == "1" }
 
 func TestGopeedInstalledReleaseStack(t *testing.T) {
@@ -59,7 +85,7 @@ func prepareReleaseGopeedBundle(t *testing.T, workspace, root string, desired ma
 			t.Fatal(err)
 		}
 	}
-	for _, name := range []string{"traefik", "postgres", "llng"} {
+	for _, name := range releaseModules("traefik", "postgres", "llng") {
 		dir := filepath.Join(root, name)
 		if copyDir("/inputs/release-modules/"+name, dir) != nil || os.MkdirAll(filepath.Join(dir, "hook/bin/linux-amd64"), 0700) != nil ||
 			copyFileMode("/inputs/bin/"+name+"-hook", filepath.Join(dir, "hook/bin/linux-amd64/anas-hook"), 0700) != nil {
@@ -100,9 +126,11 @@ func prepareReleaseGopeedBundle(t *testing.T, workspace, root string, desired ma
 	bootstrap("lego", map[string]string{"LEGO_CERTS_PATH": releaseTrustRoot, "LEGO_CERT_NAME": "cert.pem", "LEGO_KEY_NAME": "key.pem",
 		"ANAS_TLS_CERTS_DIR": releaseTrustRoot, "ANAS_TLS_INTERNAL_CA_NAME": "directory-ca.crt", "ANAS_TLS_TRUST_BUNDLE_NAME": "trust.pem"})
 	bootstrap("samba_dc", map[string]string{
-		"SAMBA_DC_APP_FILTER": "true", "SAMBA_DC_ADMIN_GROUP_NAME": "Domain Admins",
-		"SAMBA_DC_APPLICATION_CATALOG_GROUPS": "Domain Admins,APP_all,APP_gopeed",
-		"SAMBA_DC_BASE_GROUPS_DN":             "CN=Users,DC=fileaccess,DC=test", "SAMBA_DC_BASE_GROUPS_ROLE_DN": "CN=Users,DC=fileaccess,DC=test",
+		"SAMBA_DC_APP_FILTER": "true", "SAMBA_DC_ADMIN_GROUP_NAME": "Admins",
+		"SAMBA_DC_APPLICATION_CATALOG_GROUPS": releaseCatalog(),
+		// The release fixture creates application groups under OU=Apps,OU=Groups.
+		// CN=Users contains only the standalone login fixture's legacy group.
+		"SAMBA_DC_BASE_GROUPS_DN": "OU=Groups,DC=fileaccess,DC=test", "SAMBA_DC_BASE_GROUPS_ROLE_DN": "OU=Role,OU=Groups,DC=fileaccess,DC=test",
 		"SAMBA_DC_BASE_USERS_DN": "OU=People,DC=fileaccess,DC=test", "SAMBA_DC_LDAPS_PORT": "636", "SAMBA_DC_LDAPS_SERVER_URL": "ldaps://dc.fileaccess.test",
 		"SAMBA_DC_PASSWORD_BIND_DN": "CN=svc_reader,OU=Service Accounts,DC=fileaccess,DC=test", "SAMBA_DC_PASSWORD_BIND_PASSWORD": "Only-Disposable-Fixture-2026!",
 		"SAMBA_DC_USER_CLASS_FILTER": "(objectClass=user)", "SAMBA_DC_USER_ENABLED_FILTER": "(!(userAccountControl:1.2.840.113556.1.4.803:=2))",
@@ -117,6 +145,9 @@ func prepareReleaseGopeedBundle(t *testing.T, workspace, root string, desired ma
 	mods["traefik"] = map[string]any{"config": map[string]any{"base_port": 18447, "domain_prefix": "proxy"}}
 	mods["postgres"] = map[string]any{"config": map[string]any{"adminer_enabled": false}}
 	mods["llng"] = map[string]any{"config": map[string]any{"enable_test": false, "workers": 2, "db_type": "postgres"}}
+	if hermesFixture() {
+		mods["hermes"] = map[string]any{"config": map[string]any{"max_users": 2, "max_running": 2, "memory_mib": 768, "cpu_millis": 1000, "controller_mib": 128, "budget_mib": 1664, "revoke_seconds": 300, "service_api_url": releaseCoreOrigin, "service_api_workspace": "main", "service_api_credentials_dir": "/fixture/http-credentials/dashboards"}}
+	}
 	cfg := mods["gopeed"].(map[string]any)["config"].(map[string]any)
 	cfg["domain_prefix"], cfg["service_api_url"] = "gopeed", releaseCoreOrigin
 	if publicTargetsFixture() {
@@ -138,7 +169,7 @@ func startReleaseStackTransport(t *testing.T) {
 	}
 	serverAuth, _ := asn1.Marshal([]asn1.ObjectIdentifier{{1, 3, 6, 1, 5, 5, 7, 3, 1}})
 	csr, err := x509.CreateCertificateRequest(rand.Reader, &x509.CertificateRequest{Subject: pkix.Name{CommonName: "Disposable release stack"},
-		DNSNames:    []string{"auth.fixture.test", "auth-manager.fixture.test", "auth-test.fixture.test", "gopeed.fixture.test", "proxy.fixture.test"},
+		DNSNames:    []string{"hermes.fixture.test", "auth.fixture.test", "auth-manager.fixture.test", "auth-test.fixture.test", "gopeed.fixture.test", "proxy.fixture.test"},
 		IPAddresses: []net.IP{net.ParseIP("172.17.0.1")}, ExtraExtensions: []pkix.Extension{{Id: asn1.ObjectIdentifier{2, 5, 29, 37}, Value: serverAuth}}}, key)
 	if err != nil {
 		t.Fatal(err)
@@ -182,18 +213,19 @@ func startReleaseStackTransport(t *testing.T) {
 	if err != nil || bytes.Contains(hosts, []byte("gopeed.fixture.test")) {
 		t.Fatal("guest name state")
 	}
-	if os.WriteFile("/etc/hosts", append(bytes.Clone(hosts), []byte("\n127.0.0.1 gopeed.fixture.test auth.fixture.test auth-manager.fixture.test proxy.fixture.test\n")...), 0644) != nil {
+	if os.WriteFile("/etc/hosts", append(bytes.Clone(hosts), []byte("\n127.0.0.1 hermes.fixture.test gopeed.fixture.test auth.fixture.test auth-manager.fixture.test proxy.fixture.test\n")...), 0644) != nil {
 		t.Fatal("guest application names")
 	}
 	t.Cleanup(func() { _ = os.WriteFile("/etc/hosts", hosts, 0644) })
 	adDocker(t, "exec", adFixtureDC, "samba-tool", "dns", "zonecreate", "127.0.0.1", "fixture.test", "-UAdministrator%Only-Disposable-Fixture-2026!")
-	for _, name := range []string{"auth", "auth-manager", "auth-test", "gopeed", "proxy"} {
+	for _, name := range releaseModules("auth", "auth-manager", "auth-test", "gopeed", "proxy") {
 		adDocker(t, "exec", adFixtureDC, "samba-tool", "dns", "add", "127.0.0.1", "fixture.test", name, "A", "172.17.0.1", "-UAdministrator%Only-Disposable-Fixture-2026!")
 	}
-	for _, group := range []string{"APP_gopeed", "APP_all"} {
-		adDocker(t, "exec", adFixtureDC, "samba-tool", "group", "add", group)
-	}
-	adDocker(t, "exec", adFixtureDC, "samba-tool", "group", "addmembers", "APP_gopeed", "alice,bob")
+	startReleaseRelay(t, tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key})
+}
+
+func startReleaseRelay(t *testing.T, cert tls.Certificate) {
+	t.Helper()
 	coreCert, err := os.ReadFile("/etc/anas/http-tls/cert.pem")
 	pool := x509.NewCertPool()
 	if err != nil || !pool.AppendCertsFromPEM(coreCert) {
@@ -205,21 +237,41 @@ func startReleaseStackTransport(t *testing.T) {
 	relay.Director = func(r *http.Request) { forward(r); r.Host = u.Host }
 	tr := &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}}
 	relay.Transport = tr
+	relay.ModifyResponse = func(resp *http.Response) error {
+		op := filepath.Base(resp.Request.URL.Path)
+		switch op {
+		case "start", "stop", "inspect", "preferences", "provision":
+			if resp.StatusCode >= 400 || op == "start" || op == "stop" || strings.Contains(resp.Request.URL.Path, "/applications/hermes/") {
+				t.Logf("RELEASE_CONTROL operation=%s status=%d", op, resp.StatusCode)
+			}
+		}
+		return nil
+	}
 	t.Cleanup(tr.CloseIdleConnections)
 	l, err := net.Listen("tcp", "172.17.0.1:18446")
 	if err != nil {
 		t.Fatal(err)
 	}
 	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Host != "172.17.0.1:18446" || !strings.HasPrefix(r.URL.Path, "/api/v1/service/workspaces/main/applications/gopeed/instances/") {
+		if r.Host != "172.17.0.1:18446" || !releaseClientPath(r.URL.Path) {
 			http.NotFound(w, r)
 			return
 		}
+		started := time.Now()
 		relay.ServeHTTP(w, r)
+		// Include canceled role checks, for which ModifyResponse never runs.
+		// Only fixed operation names are safe for this evidence.
+		switch op := filepath.Base(r.URL.Path); op {
+		case "administrator", "preferences", "usage", "inspect", "start", "stop", "provision":
+			elapsed := time.Since(started)
+			if op == "administrator" || elapsed >= 5*time.Second {
+				t.Logf("RELEASE_CONTROL_DURATION operation=%s elapsed_ms=%d canceled=%t", op, elapsed.Milliseconds(), r.Context().Err() != nil)
+			}
+		}
 	}))
 	srv.Listener.Close()
 	srv.Listener = l
-	srv.TLS = &tls.Config{Certificates: []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: key}}, MinVersion: tls.VersionTLS12}
+	srv.TLS = &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}
 	srv.StartTLS()
 	t.Cleanup(srv.Close)
 	t.Cleanup(func() {
@@ -244,7 +296,8 @@ func verifyReleaseStackArtifacts(t *testing.T, workspace, id string) {
 			t.Fatal("built image provenance")
 		}
 	}
-	for _, name := range []string{"traefik", "postgres", "llng", "gopeed"} {
+	modules := releaseModules("traefik", "postgres", "llng", "gopeed")
+	for _, name := range modules {
 		source := "/inputs/release-modules/" + name
 		if name == "gopeed" {
 			source = "/inputs/formal-gopeed"
@@ -263,20 +316,29 @@ func verifyReleaseStackArtifacts(t *testing.T, workspace, id string) {
 				t.Fatal("real Compose was substituted", name)
 			}
 		}
+		container := "admission_" + name
 		imageID := expected.Images[name].ImageID
+		if name == "hermes" {
+			container += "-gateway-1"
+			body, err := os.ReadFile("/inputs/release/gateway.id")
+			if err != nil {
+				t.Fatal(err)
+			}
+			imageID = strings.TrimSpace(string(body))
+		}
 		if name == "gopeed" && publicTargetsFixture() {
 			// This is an explicit test derivative: current controller/guard
 			// binaries and patched engine over the original UI filesystem. It is
 			// not relabeled as a newly built original release image.
 			imageID = publicRuntimeImageID(t)
 		}
-		raw, err := fileInstallDocker(t.Context(), nil, "inspect", "--format", "{{.Image}}", "admission_"+name)
+		raw, err := fileInstallDocker(t.Context(), nil, "inspect", "--format", "{{.Image}}", container)
 		if err != nil || strings.TrimSpace(string(raw)) != imageID || imageID == "" {
 			t.Fatal("running release image differs", name)
 		}
 	}
 	if publicReleaseFixture() {
-		t.Log("REAL_CORE_PUBLIC_ARTIFACTS_VERIFIED modules=4 original_compose=true original_release_images=true")
+		t.Logf("REAL_CORE_PUBLIC_ARTIFACTS_VERIFIED modules=%d original_compose=true original_release_images=true", len(modules))
 	} else if publicTargetsFixture() {
 		t.Log("REAL_CORE_PUBLIC_ARTIFACTS_VERIFIED modules=4 original_compose=true current_runtime_derivative=true")
 	} else {
@@ -349,20 +411,53 @@ func exerciseReleaseStackOrigin(t *testing.T, workspace string, api *engineRunti
 		t.Fatal("release UI provenance")
 	}
 	ready := map[string]any{"schema": publishedBrowserSchema, "origin": publishedGopeedOrigin, "issuer": releaseIAMOrigin, "spki": base64.StdEncoding.EncodeToString(spki[:]), "ui": ui.Files, "release_stack": true}
+	if hermesFixture() {
+		ready["hermes"] = true
+		ready["hermes_revocation"] = true
+		ready["hermes_accounts"] = os.Getenv("ANAS_HERMES_ACCOUNTS") == "1"
+	}
 	if publicTargetsFixture() {
 		ready["public_targets"] = true
+	}
+	if os.Getenv("ANAS_RELEASE_COPY") == "1" && publicReleaseFixture() {
+		adDocker(t, "exec", adFixtureDC, "samba-tool", "group", "addmembers", "Admins", "bob")
+		ready["verify_management"] = true
+		if gopeedHomeFixture() {
+			ready["verify_restore_sessions"] = true
+			ready["home_usage"] = gopeedHomeReading(t, workspace, 0, true)
+			gopeedHomeReading(t, workspace, 1, true)
+		}
+	}
+	if os.Getenv("ANAS_RELEASE_POLICY") == "1" {
+		ready["verify_policy"] = true
+	}
+	if os.Getenv("ANAS_RELEASE_STREAM") == "1" {
+		ready["verify_stream"] = true
+	}
+	if gopeedRemovalFixture() {
+		ready["verify_removal"] = true
+	}
+	httpsSource := gopeedHTTPSFixture() && publicReleaseFixture()
+	var httpsEngine string
+	if httpsSource {
+		ready["https_source"] = true
+		httpsEngine = publishedOwners(t, workspace)[0].Engine.Container
 	}
 	raw, _ = json.Marshal(ready)
 	if writeFileAtomic("/fixture/origin-ui-ready.json", raw, 0600) != nil {
 		t.Fatal("release browser checkpoint")
 	}
 	var result struct {
-		Schema string                              `json:"schema"`
-		Passed bool                                `json:"passed"`
-		Checks map[string]bool                     `json:"checks"`
-		Tasks  []struct{ Person, ID, Name string } `json:"tasks"`
+		CredentialDigests []string                            `json:"credential_digests"`
+		Schema            string                              `json:"schema"`
+		Passed            bool                                `json:"passed"`
+		Checks            map[string]bool                     `json:"checks"`
+		Tasks             []struct{ Person, ID, Name string } `json:"tasks"`
 	}
 	adRecoveryWait(t, "release stack browser", 300*time.Second, func() bool {
+		if httpsEngine != "" && pinGopeedHTTPS(t, httpsEngine) {
+			httpsEngine = ""
+		}
 		b, e := os.ReadFile("/fixture/origin-ui-browser-result.json")
 		if os.IsNotExist(e) {
 			return false
@@ -372,8 +467,42 @@ func exerciseReleaseStackOrigin(t *testing.T, workspace string, api *engineRunti
 		}
 		return true
 	})
+	if httpsSource && (httpsEngine != "" || !result.Checks["trusted_https_download"]) {
+		t.Fatal("missing verified HTTPS download")
+	}
 	if !result.Passed || result.Schema != publishedBrowserSchema || len(result.Tasks) != 2 {
-		t.Fatal("release stack browser failed")
+		for i, r := range publishedOwners(t, workspace) {
+			state, e := api.Control(t.Context(), r.ID, "inspect", "", 15)
+			t.Logf("RELEASE_BROWSER_FAILURE owner=%d state=%s ready=%t health=%s limits=%s manual=%t inspect_failed=%t", i, state.State, state.Ready(), state.Health, state.LimitsProblem, r.ManualStop, e != nil)
+		}
+		t.Error("release stack browser failed")
+		verifyBrowserCredentials(t, workspace, result.CredentialDigests)
+		t.FailNow()
+	}
+	verifyBrowserCredentials(t, workspace, result.CredentialDigests)
+	if os.Getenv("ANAS_RELEASE_POLICY") == "1" && (!result.Checks["instance_console"] || !result.Checks["official_sign_out"]) {
+		t.Fatal("missing browser policy test")
+	}
+	if os.Getenv("ANAS_RELEASE_STREAM") == "1" && (!result.Checks["file_stream_limits"] || !result.Checks["iam_stream_revoked"]) {
+		t.Fatal("missing browser Range or logout interruption proof")
+	}
+	if ready["verify_management"] == true {
+		adDocker(t, "exec", adFixtureDC, "samba-tool", "group", "removemembers", "Admins", "bob")
+		homeCheck := "home_usage_unavailable"
+		if gopeedHomeFixture() {
+			homeCheck = "home_usage_verified"
+			if !result.Checks["official_managed_concurrency"] {
+				t.Fatal("official UI configuration protection not verified")
+			}
+			if !result.Checks["sessions_before_backup"] {
+				t.Fatal("live sessions required before backup")
+			}
+		}
+		for _, k := range []string{homeCheck, "management_write_denials", "admin_private_limits", "self_limit_and_concurrency", "admin_pause_owner_continue", "admin_pause_stopped_no_wake"} {
+			if !result.Checks[k] {
+				t.Fatal("missing management check", k)
+			}
+		}
 	}
 	for _, k := range []string{"real_oidc_login", "official_ui", "two_users", "private_tasks", "verified_file_response", "ordinary_logout", "iam_backchannel_logout", "unauthenticated_denied", "credential_boundary"} {
 		if !result.Checks[k] {
@@ -388,10 +517,7 @@ func exerciseReleaseStackOrigin(t *testing.T, workspace string, api *engineRunti
 		}
 	}
 	for i, person := range []string{"alice", "bob"} {
-		id := httpFixtureInstance
-		if i == 1 {
-			id = multiHTTPInstance
-		}
+		id := publishedOwners(t, workspace)[i].ID
 		task := result.Tasks[i]
 		if task.Person != person || task.Name != "origin-"+person+".bin" || task.ID == "" {
 			t.Fatal("release task owner")
@@ -400,20 +526,20 @@ func exerciseReleaseStackOrigin(t *testing.T, workspace string, api *engineRunti
 		if e != nil || !state.Ready() {
 			t.Fatal("ordinary logout stopped release engine", e)
 		}
-		p := filepath.Join(workspace, "userdata/sample_files/Home", person, "Downloads", task.Name)
+		p := filepath.Join(workspace, gopeedFixtureData()+"/Home", person, "Downloads", task.Name)
 		body, e := os.ReadFile(p)
 		info, e2 := os.Stat(p)
-		binding := actualADBinding(t, workspace, id)
+		binding := publishedBinding(t, workspace, i)
 		if e != nil || e2 != nil || !bytes.Equal(body, admissionContent()) || info.Mode().Perm() != 0600 || info.Sys().(*syscall.Stat_t).Uid != binding.Result.Identity.UID || info.Sys().(*syscall.Stat_t).Gid != binding.Result.Identity.GID {
 			t.Fatal("release file identity or content")
 		}
 	}
 	if publicTargetsFixture() {
-		p := filepath.Join(workspace, "userdata/sample_files/CollectiveDownloads/Downloads/browser-public-alice.bin")
+		p := filepath.Join(workspace, gopeedFixtureData()+"/CollectiveDownloads/Downloads/browser-public-alice.bin")
 		body, err := os.ReadFile(p)
 		info, e := os.Stat(p)
 		parent, e2 := os.Stat(filepath.Dir(p))
-		alice := actualADBinding(t, workspace, httpFixtureInstance).Result.Identity
+		alice := publishedBinding(t, workspace, 0).Result.Identity
 		if err != nil || e != nil || e2 != nil || !bytes.Equal(body, admissionContent()) || info.Sys().(*syscall.Stat_t).Uid != alice.UID || info.Sys().(*syscall.Stat_t).Gid != parent.Sys().(*syscall.Stat_t).Gid || info.Mode().Perm()&0117 != 0 {
 			t.Fatal("browser public result identity/bytes/sharing mode")
 		}
@@ -458,6 +584,7 @@ func exerciseReleaseStackOrigin(t *testing.T, workspace string, api *engineRunti
 		proof["scope"] = "actual Core publication/current Hook/controller/guard/patched engine with original UI and real Traefik/LLNG; public target browser, filesystem and RO refusal; explicit test derivative image and directory/certificate bootstrap"
 	}
 	if publicReleaseFixture() {
+		verifyPublishedCredentialBoundary(t, workspace, log)
 		proof["real_module_images"] = true
 		proof["current_runtime_derivative"] = false
 		proof["original_release_image"] = true
@@ -468,4 +595,50 @@ func exerciseReleaseStackOrigin(t *testing.T, workspace string, api *engineRunti
 		t.Fatal("release proof write")
 	}
 	t.Log("REAL_CORE_RELEASE_STACK_VERIFIED native_auth=true browser_files=true bidirectional_logout=true engines_retained=true")
+}
+
+// Compare raw bytes only inside the disposable guest. Never include matched
+// data, command output or credentials in the failure message.
+func verifyPublishedCredentialBoundary(t *testing.T, workspace string, proxyLog []byte) {
+	t.Helper()
+	owners := publishedOwners(t, workspace)
+	tokens := [][]byte{[]byte(publishedEngineToken(t, workspace, owners[0])), []byte(publishedEngineToken(t, workspace, owners[1]))}
+	check := func(source string, data []byte) {
+		for _, token := range tokens {
+			if bytes.Contains(data, token) {
+				t.Fatal("instance credential exposed in", source)
+			}
+		}
+	}
+	check("proxy log", proxyLog)
+	for _, name := range []string{"admission_gopeed", "admission_llng"} {
+		data, err := fileInstallDocker(t.Context(), nil, "logs", name)
+		if err != nil {
+			t.Fatal("cannot verify service log", name)
+		}
+		check(name, data)
+	}
+	for _, owner := range owners {
+		if owner.Engine == nil {
+			t.Fatal("missing published engine")
+		}
+		data, err := fileInstallDocker(t.Context(), nil, "logs", owner.Engine.Container)
+		if err != nil {
+			t.Fatal("cannot verify engine log")
+		}
+		check("engine log", data)
+	}
+	for _, name := range []string{"anas-gopeed", "engine-guard", "file-access-guard", "file-access-prepare", "gopeed"} {
+		data, err := os.ReadFile(filepath.Join("/fixture/public-release-extraction", name))
+		if err != nil || len(data) == 0 {
+			t.Fatal("missing release executable", name)
+		}
+		check(name, data)
+	}
+	config, err := os.ReadFile("/fixture/artifacts/gopeed-inspect.json")
+	if err != nil || !json.Valid(config) {
+		t.Fatal("missing original image metadata")
+	}
+	check("image metadata", config)
+	t.Log("PUBLISHED_CREDENTIAL_BOUNDARY_VERIFIED owners=2 logs=5 binaries=5 image_metadata=true")
 }

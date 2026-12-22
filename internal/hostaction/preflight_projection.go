@@ -40,6 +40,9 @@ func ProjectActionEvent(action string, e actionabi.Event) (actionabi.Event, erro
 		if isRuntimeLimitsAction(action) && e.Error.Outcome == actionabi.Failed && e.Error.Code == "runtime_limits_failed" && e.Error.Message == "Runtime limits could not be confirmed" {
 			return e, nil
 		}
+		if action == ActionBackupCopy && e.Error.Outcome == actionabi.Failed && e.Error.Code == "backup_copy_failed" && e.Error.Message == "Backup copy could not be confirmed" {
+			return e, nil
+		}
 		if isUserdataLimitAction(action) && e.Error.Outcome == actionabi.Failed && e.Error.Code == "userdata_limit_failed" && e.Error.Message == "Usage limit could not be confirmed" {
 			return e, nil
 		}
@@ -65,6 +68,14 @@ func ProjectActionEvent(action string, e actionabi.Event) (actionabi.Event, erro
 		}
 		e.Result.Value = body
 		return e, nil
+	}
+	if action == ActionBackupCopy {
+		p, err := DecodeBackupCopyParameters(e.Result.Value)
+		if err != nil {
+			return actionabi.Event{}, ErrRequest
+		}
+		e.Result.Value, err = json.Marshal(p)
+		return e, err
 	}
 	if isUserdataLimitAction(action) {
 		var r UserdataLimitResult

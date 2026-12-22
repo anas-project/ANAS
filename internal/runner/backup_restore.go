@@ -13,9 +13,8 @@ package runner
 // while keeping the current data would leave keys that no longer match what
 // they authenticate against, so there is no flag for it.
 //
-// It never starts anything. The operator may well want to look at what came
-// back before putting it into service, and a restore that starts services is a
-// restore that cannot be inspected.
+// Installation leaves services stopped. The confirmed restore coordinator
+// publishes a new deployment only after verification and under the same lock.
 
 import (
 	"context"
@@ -98,6 +97,13 @@ func backupRestoreTargets(workspace string, manifest *backupManifest) []string {
 // restoreBackup installs a backup into an existing workspace. The caller must
 // already hold the exclusive lock.
 func restoreBackup(workspace, dest string, manifest *backupManifest, all []backupManifest, jsonMode bool) (*backupRestoreOutcome, error) {
+	return restoreBackupWithCopy(workspace, dest, manifest, all, jsonMode, nil, false)
+}
+
+func restoreBackupWithCopy(workspace, dest string, manifest *backupManifest, all []backupManifest, jsonMode bool, copier *registeredBackupCopy, publish bool) (*backupRestoreOutcome, error) {
+	if copier == nil && manifest.RegisteredVolumeDigest != "" {
+		return nil, preconditionErrorf("restore_failed", "registered userdata requires hostd restore")
+	}
 	base := stateDir(workspace)
 	emitProgress(jsonMode, "materialize", 0, 0, "bytes")
 	source, err := materializeBackup(workspace, dest, manifest, all, jsonMode)
@@ -116,11 +122,31 @@ func restoreBackup(workspace, dest string, manifest *backupManifest, all []backu
 		return nil, preconditionErrorf(problems[0].Code,
 			"backup %s is not restorable: %s", manifest.BackupID, problems[0].Message)
 	}
+	if publish {
+		if err := bindRestoreServices(workspace, copier, filepath.Join(source.root, "deployment"), manifest.DeploymentID, "preflight"); err != nil {
+			return nil, preconditionErrorf("restore_binding_failed", "controller authorization unavailable: %v", err)
+		}
+	}
 	if err := verifyMaterializedUserVolumes(source.root, manifest); err != nil {
 		return nil, preconditionErrorf("user_volumes_incomplete", "%v", err)
 	}
 	if err := preflightUserVolumeRestore(workspace, manifest.UserVolumes); err != nil {
 		return nil, preconditionErrorf("userdata_restore_limits_unavailable", "%v", err)
+	}
+	install := installBackupData
+	if copier != nil {
+		if workspaceLooksUsed(workspace) || exists(dataDir(workspace)) || exists(userDataDir(workspace)) {
+			return nil, preconditionErrorf("restore_failed", "registered tree restore requires an empty workspace")
+		}
+		if err := copier.stage(workspace, dest, manifest, source.root); err != nil {
+			return nil, failuref("restore_failed", "registered tree staging: %v", err)
+		}
+		install = func(src, ws, target string) error {
+			if ws != workspace || exists(target) || target != filepath.Join(ws, filepath.Base(src)) {
+				return os.ErrExist
+			}
+			return publishRegisteredTree(filepath.Join(ws, ".anas-restore-"+filepath.Base(src)), target)
+		}
 	}
 	active, err := loadActiveState(base)
 	if err != nil {
@@ -156,6 +182,13 @@ func restoreBackup(workspace, dest string, manifest *backupManifest, all []backu
 		}
 	}
 
+	if copier != nil {
+		if _, required := manifest.Modules["samba_fs"]; required || exists(filepath.Join(workspace, ".anas-restore-data", "samba_fs")) || exists(filepath.Join(workspace, ".anas-restore-userdata", "samba_fs")) {
+			if err := copier.copy(workspace, dest, manifest.BackupID, "rebind", "samba_fs"); err != nil {
+				return nil, failuref("restore_failed", "verify staged Samba ownership: %v", err)
+			}
+		}
+	}
 	restored := []string{}
 	emitProgress(jsonMode, "restore-metadata", 0, 5, "files")
 	metaDir := filepath.Join(source.root, "meta")
@@ -197,7 +230,7 @@ func restoreBackup(workspace, dest string, manifest *backupManifest, all []backu
 	restored = append(restored, "active_deployment")
 
 	emitProgress(jsonMode, "restore-data", 0, 0, "bytes")
-	if err := installBackupData(filepath.Join(source.root, "data"), workspace, dataDir(workspace)); err != nil {
+	if err := install(filepath.Join(source.root, "data"), workspace, dataDir(workspace)); err != nil {
 		return nil, failuref("restore_failed", "%s", err.Error())
 	}
 	restored = append(restored, "data")
@@ -213,21 +246,39 @@ func restoreBackup(workspace, dest string, manifest *backupManifest, all []backu
 		if len(manifest.UserVolumes) > 0 {
 			err = restoreUserVolumes(source.root, workspace, userDataDir(workspace), manifest.UserVolumes)
 		} else {
-			err = installBackupData(userSource, workspace, userDataDir(workspace))
+			err = install(userSource, workspace, userDataDir(workspace))
 		}
 		if err != nil {
 			return nil, failuref("restore_failed", "restore user data: %s", err.Error())
 		}
 		restored = append(restored, workspaceUserDataDir)
 	}
-	if err := rebindRestoredFileOwnership(context.Background(), workspace); err != nil {
-		return nil, failuref("restore_failed", "%s", err.Error())
+	if copier == nil {
+		if err := rebindBackupInstances(workspace); err != nil {
+			return nil, failuref("restore_failed", "verify restored instance ownership: %v", err)
+		}
+		if err := rebindRestoredFileOwnership(context.Background(), workspace); err != nil {
+			return nil, failuref("restore_failed", "%s", err.Error())
+		}
+	}
+	if err := resetRestoredInstances(workspace, manifest.DeploymentID); err != nil {
+		return nil, failuref("restore_failed", "verify restored user instances: %v", err)
 	}
 
 	if err := rebuildSnapshotIndex(workspace); err != nil {
 		return nil, err
 	}
-	if err := finishDataRestore(base, filepath.Join(metaDir, snapshotMetaStateName), manifest.DeploymentID, "backup:"+manifest.BackupID); err != nil {
+	key := ""
+	if publish {
+		if err = bindRestoreServices(workspace, copier, deploymentArtifactDir(base, manifest.DeploymentID), manifest.DeploymentID, "install"); err != nil {
+			return nil, failuref("restore_binding_failed", "bind controller: %v", err)
+		}
+		key, err = restorePublicationIdentity(workspace, dest, manifest)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if err := finishDataRestoreWithPublication(base, filepath.Join(metaDir, snapshotMetaStateName), manifest.DeploymentID, "backup:"+manifest.BackupID, key); err != nil {
 		return nil, failuref("restore_failed", "commit restored deployment state: %v", err)
 	}
 	restored = append(restored, "state")
@@ -540,6 +591,9 @@ func workspaceLooksUsed(workspace string) bool {
 }
 
 func describeRestoreSummary(outcome *backupRestoreOutcome) string {
+	if len(outcome.NextSteps) == 0 {
+		return fmt.Sprintf("restored %s (%s) and activated %s\n", outcome.BackupID, outcome.Mode, outcome.DeploymentID)
+	}
 	return fmt.Sprintf("restored %s (%s)\nactive deployment: %s\nrestored: %s\n\nnext:\n  %s\n",
 		outcome.BackupID, outcome.Mode, outcome.DeploymentID,
 		strings.Join(outcome.Restored, ", "), strings.Join(outcome.NextSteps, "\n  "))

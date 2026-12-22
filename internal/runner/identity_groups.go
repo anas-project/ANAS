@@ -138,40 +138,41 @@ func (a *app) prepareIdentityGroupCatalog() error {
 	}
 	// Application access names follow the already resolved identity topology.
 	// Titles come from each application's existing module declaration.
-	if a.env["SAMBA_DC_APP_FILTER"] == "true" {
-		for _, name := range catalogGroupList(a.env[envIdentityAppClients]) {
-			mod, ok := a.reg[name]
-			if !ok {
-				return fmt.Errorf("application group has no owning module")
-			}
-			title := appcatalog.Text{"en": mod.Title}
-			if title["en"] == "" {
-				title["en"] = name
-			}
-			for _, entry := range mod.Applications {
-				if entry.Kind == "user" {
-					title = entry.DisplayName
-					break
-				}
-			}
-			display, description := appcatalog.Text{}, appcatalog.Text{}
-			for _, lang := range []string{"en", "zh-CN"} {
-				label := title.Resolve(lang)
-				if lang == "en" {
-					display[lang] = label + " access"
-					description[lang] = "Allows entry to " + label + ". Application-specific permissions and administration are controlled separately."
-				} else {
-					display[lang] = label + " 访问"
-					description[lang] = "允许进入 " + label + "；应用内部权限与管理能力另行控制。"
-				}
-			}
-			d := groupcatalog.Declaration{ID: "application-access", Name: "APP_" + name, ParentDNFrom: "SAMBA_DC_BASE_APP_DN", Managed: true, Category: "applications", Order: 10, DisplayName: display, Description: description, Risk: "normal"}
-			groups, err := groupcatalog.Expand(name, d, a.env)
-			if err != nil {
-				return err
-			}
-			c.Groups = append(c.Groups, groups...)
+	for _, name := range catalogGroupList(a.env[envIdentityAppClients]) {
+		mod, ok := a.reg[name]
+		if !ok {
+			return fmt.Errorf("application group has no owning module")
 		}
+		if a.env["SAMBA_DC_APP_FILTER"] != "true" && !mod.IdentityRequireAppGroup {
+			continue
+		}
+		title := appcatalog.Text{"en": mod.Title}
+		if title["en"] == "" {
+			title["en"] = name
+		}
+		for _, entry := range mod.Applications {
+			if entry.Kind == "user" {
+				title = entry.DisplayName
+				break
+			}
+		}
+		display, description := appcatalog.Text{}, appcatalog.Text{}
+		for _, lang := range []string{"en", "zh-CN"} {
+			label := title.Resolve(lang)
+			if lang == "en" {
+				display[lang] = label + " access"
+				description[lang] = "Allows entry to " + label + ". Application-specific permissions and administration are controlled separately."
+			} else {
+				display[lang] = label + " 访问"
+				description[lang] = "允许进入 " + label + "；应用内部权限与管理能力另行控制。"
+			}
+		}
+		d := groupcatalog.Declaration{ID: "application-access", Name: "APP_" + name, ParentDNFrom: "SAMBA_DC_BASE_APP_DN", Managed: true, Category: "applications", Order: 10, DisplayName: display, Description: description, Risk: "normal"}
+		groups, err := groupcatalog.Expand(name, d, a.env)
+		if err != nil {
+			return err
+		}
+		c.Groups = append(c.Groups, groups...)
 	}
 	if err := c.Validate(); err != nil {
 		return err

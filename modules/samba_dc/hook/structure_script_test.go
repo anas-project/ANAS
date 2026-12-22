@@ -27,7 +27,7 @@ func runStructureCapabilityGroups(t *testing.T, environment []string) ([]byte, e
 	command := `set -euo pipefail
 python3(){ [ "$1" = /usr/local/bin/identity_groups.py ] && printf 'catalog\n'; }
 create_ou(){ :; }
-add_to_group(){ :; }
+add_to_group(){ if [[ "$1" == APP_* ]]; then echo "add $1 $2"; fi; }
 remove_from_group(){ :; }
 net(){ :; }
 ` + text[start:end] + "\nprintf 'continued\\n'\n"
@@ -122,6 +122,19 @@ samba-tool(){ printf 'native'; printf '\t%s' "$@"; printf '\n'; return "$FAILURE
 			} else if err != nil || !strings.HasSuffix(string(out), "continued\n") {
 				t.Fatalf("policy application failed: %s %v", out, err)
 			}
+		}
+	}
+}
+
+func TestMandatoryGroupIncludesAllApplicationsWithEitherFilter(t *testing.T) {
+	for _, filter := range []string{"true", "false"} {
+		out, err := runStructureCapabilityGroups(t, []string{"SAMBA_DC_APP_FILTER=" + filter, "SAMBA_DC_CREATE_STRUCTURE=false", "ANAS_IDENTITY_REQUIRED_APP_CLIENTS=demo", "ANAS_IDENTITY_APP_CLIENTS=demo,demo2", "SAMBA_DC_APP_ALL_NAME=APP_all"})
+		want := "catalog\nadd APP_demo APP_all\n"
+		if filter == "true" {
+			want += "add APP_demo2 APP_all\n"
+		}
+		if err != nil || string(out) != want+"continued\n" {
+			t.Fatalf("filter %s: %s %v", filter, out, err)
 		}
 	}
 }

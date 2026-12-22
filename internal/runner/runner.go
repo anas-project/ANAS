@@ -1216,7 +1216,7 @@ func (a *app) renderAll(work string) error {
 		env := a.scopedEnv(name)
 		env["MODULE_NAME"] = name
 		env["ANAS_MODULE_RUNTIME_STATE_PATH"] = a.moduleRuntimeStatePath(name)
-		if mod.PrivateFilesFile != "" || mod.PrivateFiles != nil || mod.FileAccessFile != "" || mod.FileAccess != nil {
+		if mod.PrivateFilesFile != "" || mod.PrivateFiles != nil || mod.FileAccessFile != "" || mod.FileAccess != nil || mod.UserInstanceFile != "" || mod.UserInstance != nil {
 			env["ANAS_MODULE_SHARED_RUNTIME_STATE_PATH"] = a.moduleSharedRuntimeStatePath(name)
 		}
 		a.catalogRenderEnvironment(mod, work, env)
@@ -1300,7 +1300,7 @@ func (a *app) moduleRuntimeStatePath(name string) string {
 }
 
 // Shared transient communication survives artifact changes but never enters
-// data snapshots. Only opted-in private-file consumers receive this binding.
+// data snapshots. Private files, file access and per-user engines opt into this binding.
 func (a *app) moduleSharedRuntimeStatePath(name string) string {
 	target := filepath.Join(a.base, "runtime-state", "shared", name)
 	rel, err := filepath.Rel(a.releaseDirFor(name), target)
@@ -1376,7 +1376,9 @@ func (a *app) startModuleContainers(run moduleRun) error {
 		return nil
 	}
 	args := append([]string{"up", "-d", "--remove-orphans"}, run.services...)
-	if len(a.managedPreserve[run.mod.Name]) > 0 {
+	// Dynamic services have their own Compose documents in the same project.
+	// Removing orphans here would delete previously enrolled engines.
+	if run.mod.UserInstance != nil || len(a.managedPreserve[run.mod.Name]) > 0 {
 		args = append([]string{"up", "-d", "--no-deps"}, run.services...)
 	}
 	return a.runCompose(run.dir, run.mod.Name, run.mod.ComposeFile, run.env, args...)
@@ -1482,7 +1484,9 @@ func (a *app) services(mod Module, dir string, env map[string]string) ([]string,
 	for _, provider := range mod.ContractProviders {
 		services = remove(services, provider.OperationSvcs...)
 	}
-	if mod.FileAccess != nil {
+	if u := mod.UserInstance; u != nil && u.Guard != nil {
+		services = remove(services, u.Guard.PreparationService)
+	} else if mod.FileAccess != nil {
 		services = remove(services, mod.FileAccess.PreparationService)
 	} else if mod.FileAccessFile != "" {
 		declaration, err := readFileAccessDeclaration(mod, dir, nil)

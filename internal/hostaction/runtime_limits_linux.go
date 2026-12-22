@@ -25,6 +25,7 @@ import (
 	"github.com/anas-project/ANAS/internal/runtimeguard"
 	"github.com/anas-project/ANAS/internal/runtimelimits"
 	"github.com/anas-project/ANAS/internal/runtimequota"
+	"github.com/anas-project/ANAS/internal/userinstance"
 	"golang.org/x/sys/unix"
 	"gopkg.in/yaml.v3"
 )
@@ -32,6 +33,9 @@ import (
 var runtimeServiceConfig = func() (consoleconfig.Config, error) { return consoleconfig.LoadService("/etc/anas/anasd.yml") }
 
 type runtimeScope struct {
+	engineOrigin        *userinstance.EngineOrigin
+	registration        []byte
+	anchor              string
 	root                *os.Root
 	workspace           string
 	uid                 uint32
@@ -146,12 +150,26 @@ func openRuntimeScope(ctx context.Context, p RuntimeLimitsParameters) (*runtimeS
 	}
 	s.manifest, err = s.read(filepath.Join(".anas/deployments", p.DeploymentID, "deployment.yml"), 4<<20, 0400)
 	var manifest deployment.Manifest
-	if err != nil || yaml.Unmarshal(s.manifest, &manifest) != nil || (manifest.APIVersion != deployment.FileAccessManifestAPIVersion && manifest.APIVersion != deployment.SelectiveManagedManifestAPIVersion) || deployment.ValidateFileAccessManifest(&manifest) != nil || manifest.ID != p.DeploymentID {
+	if err != nil || yaml.Unmarshal(s.manifest, &manifest) != nil || (manifest.APIVersion != deployment.FileAccessManifestAPIVersion && manifest.APIVersion != deployment.SelectiveManagedManifestAPIVersion && manifest.APIVersion != deployment.UserInstanceManifestAPIVersion) || deployment.ValidateFileAccessManifest(&manifest) != nil || manifest.ID != p.DeploymentID {
 		return nil, ErrDenied
 	}
 	m, exists := manifest.Modules[p.Module]
-	if !exists || m.Name != p.Module || m.RuntimeType != "compose" || m.ManagedInstances.Validate() != nil || m.FileAccess.Validate() != nil || m.RuntimeLimits.Validate() != nil {
+	if !exists || m.Name != p.Module || m.RuntimeType != "compose" {
 		return nil, ErrDenied
+	}
+	if m.UserInstance != nil {
+		if active.RuntimeStatus != "running" || s.bindRegisteredEngine(&m, p) != nil {
+			return nil, ErrDenied
+		}
+	} else {
+		if m.ManagedInstances.Validate() != nil || m.FileAccess.Validate() != nil || m.RuntimeLimits.Validate() != nil {
+			return nil, ErrDenied
+		}
+		for _, instance := range m.FileAccess.Instances {
+			if instance.ID == p.Instance {
+				s.fileInstance = instance
+			}
+		}
 	}
 	digest, err := m.RuntimeLimits.Digest()
 	limit, exists := m.RuntimeLimits.Instances[p.Instance]
@@ -159,11 +177,6 @@ func openRuntimeScope(ctx context.Context, p RuntimeLimitsParameters) (*runtimeS
 		return nil, ErrDenied
 	}
 	s.module, s.limit = m, limit
-	for _, instance := range m.FileAccess.Instances {
-		if instance.ID == p.Instance {
-			s.fileInstance = instance
-		}
-	}
 	if s.fileInstance.Service != limit.Service {
 		return nil, ErrDenied
 	}
@@ -209,9 +222,16 @@ func openRuntimeScope(ctx context.Context, p RuntimeLimitsParameters) (*runtimeS
 	if s.fileRoot != filepath.Join(workspace, "userdata") || s.uid == 0 {
 		return nil, ErrDenied
 	}
-	s.receiptPath = filepath.Join(workspace, "data", p.Module, "configs", p.Instance, "runtime-binding.json")
+	s.receiptPath = filepath.Join(s.instanceRoot(p), "configs", p.Instance, "runtime-binding.json")
 	s.fileSet, err = fileaccess.ReadRuntimeConfiguration(s.receiptPath)
-	if err != nil || deployment.ValidateRuntimeFileSet(&manifest, p.Module, p.Instance, s.fileSet, s.uid) != nil {
+	if err != nil {
+		return nil, ErrDenied
+	}
+	if m.UserInstance != nil {
+		if userinstance.VerifyFileReceipt(&manifest, p.Module, s.anchor, p.Instance, s.uid, s.fileSet) != nil || s.engineUID() == s.uid {
+			return nil, ErrDenied
+		}
+	} else if deployment.ValidateRuntimeFileSet(&manifest, p.Module, p.Instance, s.fileSet, s.uid) != nil {
 		return nil, ErrDenied
 	}
 	for _, binding := range s.fileSet.Bindings {
@@ -336,12 +356,19 @@ func (s *runtimeScope) unchanged(p RuntimeLimitsParameters) error {
 	if err != nil || !bytes.Equal(m, s.manifest) {
 		return ErrDenied
 	}
+	if s.module.UserInstance != nil {
+		current, err := s.readRegistration(p)
+		if err != nil || !bytes.Equal(current, s.registration) {
+			return ErrDenied
+		}
+	}
 	return s.verifyFileReceipt()
 }
 
 type runtimeContainer struct {
 	ID     string `json:"Id"`
 	Config struct {
+		Image       string            `json:"Image"`
 		Labels      map[string]string `json:"Labels"`
 		User        string            `json:"User"`
 		Entrypoint  []string          `json:"Entrypoint"`
@@ -351,6 +378,9 @@ type runtimeContainer struct {
 		} `json:"Healthcheck"`
 	} `json:"Config"`
 	HostConfig struct {
+		Memory         int64    `json:"Memory"`
+		NanoCPUs       int64    `json:"NanoCpus"`
+		PidsLimit      int64    `json:"PidsLimit"`
 		NetworkMode    string   `json:"NetworkMode"`
 		Privileged     bool     `json:"Privileged"`
 		PidMode        string   `json:"PidMode"`
@@ -425,6 +455,9 @@ func (s *runtimeScope) containers(ctx context.Context, p RuntimeLimitsParameters
 		origin := s.module.InstanceOrigin(p.DeploymentID, id)
 		expectedDir := filepath.Join(s.workspace, ".anas/deployments", origin.Artifact, "modules", p.Module)
 		if err != nil || c.Config.Labels["com.docker.compose.project"] != s.project || c.Config.Labels["com.docker.compose.service"] != service || c.Config.Labels["com.docker.compose.project.working_dir"] != expectedDir || c.HostConfig.RestartPolicy.Name != "no" {
+			return ErrDenied
+		}
+		if e := s.engineOrigin; e != nil && (c.ID != e.Container || c.Config.Labels["com.docker.compose.config-hash"] != e.Hash) {
 			return ErrDenied
 		}
 		if stopped && c.State.Status != "exited" && c.State.Status != "created" {

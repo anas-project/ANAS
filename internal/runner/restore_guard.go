@@ -61,6 +61,10 @@ func beginDataRestoreGuard(base, targetID, source string) error {
 // operation succeeded. A crash anywhere through this commit still finds a
 // guard, including after active.yml has switched to the restored deployment.
 func finishDataRestore(base, stateSource, targetID, source string) error {
+	return finishDataRestoreWithPublication(base, stateSource, targetID, source, "")
+}
+
+func finishDataRestoreWithPublication(base, stateSource, targetID, source, key string) error {
 	var restored deploymentState
 	if err := readYAML(stateSource, &restored); err != nil {
 		return err
@@ -72,6 +76,10 @@ func finishDataRestore(base, stateSource, targetID, source string) error {
 		restored.FailureDetail = map[string]any{}
 	}
 	restored.FailureDetail[dataRestoreGuardKey] = source
+	delete(restored.FailureDetail, restorePublicationKey)
+	if key != "" {
+		restored.FailureDetail[restorePublicationKey] = key
+	}
 	if err := saveDeploymentState(base, restored); err != nil {
 		return err
 	}

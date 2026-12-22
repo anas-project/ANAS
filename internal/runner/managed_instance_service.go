@@ -48,7 +48,7 @@ func boundLimitsProof(r hostaction.RuntimeLimitsResult, p hostaction.RuntimeLimi
 
 var managedContainerID = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
-const managedContainerFormat = `{"pid":{{json .State.Pid}},"id":{{json .Id}},"labels":{{json .Config.Labels}},"state":{{json .State.Status}},"started_at":{{json .State.StartedAt}},"health":{{with index .State "Health"}}{{json .Status}}{{else}}"none"{{end}}}`
+const managedContainerFormat = `{"image_id":{{json .Image}},"pid":{{json .State.Pid}},"id":{{json .Id}},"labels":{{json .Config.Labels}},"state":{{json .State.Status}},"started_at":{{json .State.StartedAt}},"health":{{with index .State "Health"}}{{json .Status}}{{else}}"none"{{end}}}`
 
 func managedInstanceError(kind application.ErrorKind, code string) error {
 	return maintenanceError(kind, code, "managed instance operation could not be confirmed", nil)
@@ -90,39 +90,12 @@ func (s *workspaceManagedInstances) ControlManagedInstance(ctx context.Context, 
 	if call.Check(ctx) != nil {
 		return empty, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_grant_changed")
 	}
-	if _, err := os.Lstat(configTransactionDirectory(s.workspace)); !os.IsNotExist(err) {
-		return empty, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_maintenance")
-	}
-	if entries, err := os.ReadDir(transactionsDir(base)); (err != nil && !os.IsNotExist(err)) || len(entries) > 0 {
-		return empty, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_maintenance")
-	}
-	if txn, err := unfinishedCredentialRotation(base); err != nil || txn != nil {
-		return empty, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_maintenance")
-	}
-	active, err := loadActiveState(base)
-	if err != nil || active.ActiveDeployment != r.DeploymentID {
-		return empty, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_deployment_changed")
-	}
-	if r.Action == "start" && active.RuntimeStatus != "running" {
-		return empty, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_module_stopped")
-	}
-	if pending, err := postgresMaintenancePending(base, active.ActiveDeployment); err != nil || pending != "" {
-		return empty, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_maintenance")
-	}
-	cli, err := detectComposeForExecution(ctx, true)
+	a, manifest, err := s.loadManagedDeployment(ctx, r.DeploymentID, r.Action == "start")
 	if err != nil {
-		return empty, managedInstanceError(application.ErrorKindInternal, "managed_instance_runtime_unavailable")
-	}
-	a, _, manifest, err := loadDeploymentApp(base, active.ActiveDeployment, cli)
-	if err != nil || manifest == nil || manifest.ID != r.DeploymentID {
-		return empty, managedInstanceError(application.ErrorKindInternal, "managed_instance_deployment_unavailable")
+		return empty, err
 	}
 	mod, ok := a.reg[r.Module]
-	if !ok || mod.RuntimeType != "compose" || mod.ManagedInstances.Validate() != nil {
-		return empty, managedInstanceError(application.ErrorKindNotFound, "managed_instance_not_found")
-	}
-	service, ok := mod.ManagedInstances.Instances[r.Instance]
-	if !ok {
+	if !ok || mod.RuntimeType != "compose" || mod.UserInstance == nil && mod.ManagedInstances.Validate() != nil {
 		return empty, managedInstanceError(application.ErrorKindNotFound, "managed_instance_not_found")
 	}
 	artifact := manifest.Modules[r.Module].ArtifactDeployment
@@ -130,18 +103,28 @@ func (s *workspaceManagedInstances) ControlManagedInstance(ctx context.Context, 
 		artifact = manifest.ID
 	}
 	digest, err := normalizedModuleDigest(mod.SourceDir, filepath.Join(base, "deployments", artifact))
-	if err != nil || digest == "" || digest != manifest.Modules[r.Module].RenderDigest || validateManagedCompose(mod, mod.SourceDir, mod.ManagedInstances) != nil || mod.RuntimeLimits != nil && validateRuntimeGuardCompose(mod, mod.SourceDir) != nil {
+	if err != nil || digest == "" || digest != manifest.Modules[r.Module].RenderDigest || mod.UserInstance == nil && (validateManagedCompose(mod, mod.SourceDir, mod.ManagedInstances) != nil || mod.RuntimeLimits != nil && validateRuntimeGuardCompose(mod, mod.SourceDir) != nil) {
 		return empty, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_artifact_changed")
 	}
-	a.commandContext = ctx
-	a.restrictedProcessEnvironment = true
-	a.suppressSensitiveOutput = true
+
 	env := a.moduleEnv(mod.SourceDir)
 	project, err := composeProjectName(r.Module, env)
 	if err != nil || a.ensureComposeProjectOwnerBounded(ctx, project) != nil {
 		return empty, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_owner_changed")
 	}
-	container, err := a.observeManagedContainer(ctx, mod, env, project, service)
+	var expectedHash string
+	var registeredUID uint32
+	if mod.UserInstance != nil {
+		expectedHash, registeredUID, err = s.resolveGuardedControl(ctx, a, manifest, &mod, r.Instance, project, r.Action == "start")
+		if err != nil {
+			return empty, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_file_access_invalid")
+		}
+	}
+	service, ok := mod.ManagedInstances.Instances[r.Instance]
+	if !ok {
+		return empty, managedInstanceError(application.ErrorKindNotFound, "managed_instance_not_found")
+	}
+	container, err := a.observeManagedContainerHash(ctx, mod, env, project, service, expectedHash)
 	if err != nil {
 		return empty, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_runtime_mismatch")
 	}
@@ -171,6 +154,16 @@ func (s *workspaceManagedInstances) ControlManagedInstance(ctx context.Context, 
 		controller, err := a.observeManagedContainer(ctx, mod, env, project, mod.ManagedInstances.ControllerService)
 		if err != nil || controller.State != "running" {
 			return empty, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_module_stopped")
+		}
+		if u := mod.UserInstance; u != nil && u.OIDC != nil && container.State != "running" {
+			b, err := dashboardBridges(r.Instance)
+			if err != nil {
+				return empty, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_runtime_mismatch")
+			}
+			rows, err := a.inspectDashboardBridges(ctx, env, b)
+			if err != nil || !b.safeToStart(rows, controller.ID) {
+				return empty, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_runtime_mismatch")
+			}
 		}
 	}
 	if call.Check(ctx) != nil || r.Action != "inspect" && call.Record(ctx, "admitted") != nil {
@@ -202,11 +195,19 @@ func (s *workspaceManagedInstances) ControlManagedInstance(ctx context.Context, 
 		if r.Action == "stop" {
 			args = []string{"stop", "--timeout", strconv.FormatInt(r.TimeoutSeconds, 10), service}
 		}
-		if a.runCompose(mod.SourceDir, mod.Name, mod.ComposeFile, env, args...) != nil {
+		if mod.UserInstance != nil {
+			// Dynamic services are absent from the static project file. Address
+			// only the immutable Docker ID whose generation was just admitted.
+			args[len(args)-1] = container.ID
+			_, err = a.managedDockerOutput(ctx, env, args...)
+		} else {
+			err = a.runCompose(mod.SourceDir, mod.Name, mod.ComposeFile, env, args...)
+		}
+		if err != nil {
 			_ = call.Record(ctx, "unknown")
 			return empty, managedInstanceError(application.ErrorKindInternal, "managed_instance_outcome_unknown")
 		}
-		updated, err := a.observeManagedContainer(ctx, mod, env, project, service)
+		updated, err := a.observeManagedContainerHash(ctx, mod, env, project, service, expectedHash)
 		if err != nil || updated.ID != container.ID {
 			_ = call.Record(ctx, "unknown")
 			return empty, managedInstanceError(application.ErrorKindInternal, "managed_instance_outcome_unknown")
@@ -240,7 +241,9 @@ func (s *workspaceManagedInstances) ControlManagedInstance(ctx context.Context, 
 		limitsProblem = "limits_unavailable"
 		if container.State == "running" && s.guardLimits != nil {
 			engineUID := uint32(os.Geteuid())
-			if mod.FileAccess != nil {
+			if mod.UserInstance != nil {
+				engineUID = registeredUID
+			} else if mod.FileAccess != nil {
 				receipt, err := a.loadFileAccessRuntime(mod)
 				if err != nil {
 					return empty, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_file_access_invalid")
@@ -264,10 +267,21 @@ func (s *workspaceManagedInstances) ControlManagedInstance(ctx context.Context, 
 		}
 
 	}
+	var endpoint string
+	if u := mod.UserInstance; u != nil && u.OIDC != nil && container.State == "running" {
+		gateway, e := a.observeManagedContainer(ctx, mod, env, project, u.Controller)
+		if e != nil || gateway.State != "running" {
+			return empty, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_module_stopped")
+		}
+		endpoint, e = a.dashboardEndpoint(ctx, env, r.Instance, container.ID, gateway.ID, u.Port, r.Action == "start")
+		if e != nil {
+			return empty, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_network_unverified")
+		}
+	}
 	if call.Check(ctx) != nil || r.Action != "inspect" && call.Record(ctx, "observed") != nil {
 		return empty, managedInstanceError(application.ErrorKindInternal, "managed_instance_outcome_unknown")
 	}
-	return application.ManagedInstanceResult{DeploymentID: r.DeploymentID, Instance: r.Instance, State: container.State, Health: container.Health, Generation: container.generation(), LimitsPrepared: limitsPrepared, LimitsReady: limitsReady, LimitsProblem: limitsProblem}, nil
+	return application.ManagedInstanceResult{DashboardEndpoint: endpoint, DeploymentID: r.DeploymentID, Instance: r.Instance, State: container.State, Health: container.Health, Generation: container.generation(), LimitsPrepared: limitsPrepared, LimitsReady: limitsReady, LimitsProblem: limitsProblem}, nil
 }
 
 // Failure cleanup uses only the immutable container ID selected before start.
@@ -290,6 +304,7 @@ func (a *app) stopAttemptedManagedContainer(ctx context.Context, env map[string]
 }
 
 type managedContainerObservation struct {
+	ImageID   string            `json:"image_id,omitempty"`
 	ID        string            `json:"id"`
 	PID       int               `json:"pid,omitempty"`
 	Labels    map[string]string `json:"labels"`
@@ -305,6 +320,10 @@ func (o managedContainerObservation) generation() string {
 // Observe only the selected Compose service. Config hash and daemon-observed
 // project/workspace ownership must agree with the sealed rendered artifact.
 func (a *app) observeManagedContainer(ctx context.Context, mod Module, env map[string]string, project, service string) (managedContainerObservation, error) {
+	return a.observeManagedContainerHash(ctx, mod, env, project, service, "")
+}
+
+func (a *app) observeManagedContainerHash(ctx context.Context, mod Module, env map[string]string, project, service, expectedHash string) (managedContainerObservation, error) {
 	var out managedContainerObservation
 	ids, err := a.managedDockerOutput(ctx, env, "ps", "--all", "--quiet", "--no-trunc", "--filter", "label=com.docker.compose.project="+project, "--filter", "label=com.docker.compose.service="+service)
 	values := strings.Fields(string(ids))
@@ -322,9 +341,23 @@ func (a *app) observeManagedContainer(ctx context.Context, mod Module, env map[s
 	if !ok || owner != filepath.Clean(a.workspace) {
 		return out, errors.New("managed container workspace mismatch")
 	}
-	hash, err := a.outputCompose(mod.SourceDir, mod.Name, mod.ComposeFile, env, "config", "--hash", service)
-	parts := strings.Fields(hash)
-	if err != nil || len(parts) != 2 || parts[0] != service || !managedContainerID.MatchString(parts[1]) || out.Labels["com.docker.compose.config-hash"] != parts[1] {
+	if expectedHash == "" {
+		hash, err := a.outputCompose(mod.SourceDir, mod.Name, mod.ComposeFile, env, "config", "--hash", service)
+		parts := strings.Fields(hash)
+		if err != nil || len(parts) != 2 || parts[0] != service {
+			return out, errors.New("managed container config unavailable")
+		}
+		expectedHash = parts[1]
+	} else if mod.engineOrigin != nil {
+		origin := mod.engineOrigin
+		dir := filepath.Join(stateDir(a.workspace), "deployments", origin.Artifact, "modules", mod.Name)
+		if out.ID != origin.Container || expectedHash != origin.Hash || out.Labels["com.docker.compose.project.working_dir"] != dir {
+			return out, errors.New("registered engine origin mismatch")
+		}
+	} else if out.Labels["com.docker.compose.project.working_dir"] != mod.SourceDir {
+		return out, errors.New("managed container deployment mismatch")
+	}
+	if !managedContainerID.MatchString(expectedHash) || out.Labels["com.docker.compose.config-hash"] != expectedHash {
 		return out, errors.New("managed container config mismatch")
 	}
 	switch out.State {
@@ -359,4 +392,41 @@ func (a *app) managedDockerOutput(ctx context.Context, env map[string]string, ar
 		return nil, errors.New("runtime observation failed")
 	}
 	return out.Bytes(), nil
+}
+
+// The caller holds the workspace lock. An empty expected ID selects the
+// current deployment for a first visit, never a caller-supplied artifact.
+func (s *workspaceManagedInstances) loadManagedDeployment(ctx context.Context, expected string, requireRunning bool) (*app, *deploymentManifest, error) {
+	base := stateDir(s.workspace)
+	if _, err := os.Lstat(configTransactionDirectory(s.workspace)); !os.IsNotExist(err) {
+		return nil, nil, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_maintenance")
+	}
+	if entries, err := os.ReadDir(transactionsDir(base)); (err != nil && !os.IsNotExist(err)) || len(entries) > 0 {
+		return nil, nil, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_maintenance")
+	}
+	if txn, err := unfinishedCredentialRotation(base); err != nil || txn != nil {
+		return nil, nil, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_maintenance")
+	}
+	active, err := loadActiveState(base)
+	if err != nil || active.ActiveDeployment == "" || expected != "" && active.ActiveDeployment != expected {
+		return nil, nil, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_deployment_changed")
+	}
+	if requireRunning && active.RuntimeStatus != "running" {
+		return nil, nil, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_module_stopped")
+	}
+	if pending, err := postgresMaintenancePending(base, active.ActiveDeployment); err != nil || pending != "" {
+		return nil, nil, managedInstanceError(application.ErrorKindFailedPrecondition, "managed_instance_maintenance")
+	}
+	cli, err := detectComposeForExecution(ctx, true)
+	if err != nil {
+		return nil, nil, managedInstanceError(application.ErrorKindInternal, "managed_instance_runtime_unavailable")
+	}
+	a, _, manifest, err := loadDeploymentApp(base, active.ActiveDeployment, cli)
+	if err != nil || manifest == nil || manifest.ID != active.ActiveDeployment {
+		return nil, nil, managedInstanceError(application.ErrorKindInternal, "managed_instance_deployment_unavailable")
+	}
+	a.commandContext = ctx
+	a.restrictedProcessEnvironment = true
+	a.suppressSensitiveOutput = true
+	return a, manifest, nil
 }

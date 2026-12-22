@@ -19,6 +19,8 @@ import (
 	"github.com/anas-project/ANAS/modules/gopeed/control"
 )
 
+const engineVersion = "2.0.0-beta.4"
+
 var ErrObservation = errors.New("Gopeed work observation unavailable")
 var tokenPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
@@ -102,6 +104,17 @@ func (c *Client) request(ctx context.Context, method, path string, payload []byt
 // Preserve protocol/default settings while applying administrator-owned fields
 // through the native API. Direct browser config writes remain denied.
 func (c *Client) Prepare(ctx context.Context, maxRunning int64) error {
+	return c.prepare(ctx, maxRunning, nil)
+}
+
+// PrepareLimited applies the entire policy under the same lock as seeding.
+func (c *Client) PrepareLimited(ctx context.Context, maxRunning int64, limit Rates) error {
+	if !limit.Valid() {
+		return ErrObservation
+	}
+	return c.prepare(ctx, maxRunning, &limit)
+}
+func (c *Client) prepare(ctx context.Context, maxRunning int64, limit *Rates) error {
 	c.configMu.Lock()
 	defer c.configMu.Unlock()
 	if maxRunning <= 0 {
@@ -113,7 +126,7 @@ func (c *Client) Prepare(ctx context.Context, maxRunning int64) error {
 	}
 	info, err := object(raw)
 	var version string
-	if err != nil || field(info, "version", &version) != nil || version != "1.9.3" {
+	if err != nil || field(info, "version", &version) != nil || version != engineVersion {
 		return ErrObservation
 	}
 	raw, err = c.get(ctx, "config")
@@ -126,8 +139,15 @@ func (c *Client) Prepare(ctx context.Context, maxRunning int64) error {
 	}
 	var current int64
 	var directory string
-	if field(cfg, "maxRunning", &current) == nil && field(cfg, "downloadDir", &directory) == nil && current == maxRunning && directory == "/downloads" {
+	if field(cfg, "maxRunning", &current) == nil && field(cfg, "downloadDir", &directory) == nil && current == maxRunning && directory == "/downloads" && limit == nil {
 		return nil
+	}
+	if limit != nil {
+		if !hasSpeedFields(cfg) {
+			return ErrObservation
+		}
+		cfg["downloadSpeedLimit"], _ = json.Marshal(limit.Download)
+		cfg["uploadSpeedLimit"], _ = json.Marshal(limit.Upload)
 	}
 	cfg["maxRunning"], _ = json.Marshal(maxRunning)
 	cfg["downloadDir"], _ = json.Marshal("/downloads")
@@ -143,7 +163,7 @@ func (c *Client) Prepare(ctx context.Context, maxRunning int64) error {
 		return err
 	}
 	cfg, err = object(raw)
-	if err != nil || field(cfg, "maxRunning", &current) != nil || current != maxRunning || field(cfg, "downloadDir", &directory) != nil || directory != "/downloads" {
+	if err != nil || field(cfg, "maxRunning", &current) != nil || current != maxRunning || field(cfg, "downloadDir", &directory) != nil || directory != "/downloads" || limit != nil && !limit.matches(cfg) {
 		return ErrObservation
 	}
 	return nil
@@ -161,7 +181,7 @@ func (c *Client) Observe(ctx context.Context) (control.Work, error) {
 	}
 	info, err := object(infoRaw)
 	var version string
-	if err != nil || field(info, "version", &version) != nil || version != "1.9.3" {
+	if err != nil || field(info, "version", &version) != nil || version != engineVersion {
 		return control.Work{}, ErrObservation
 	}
 	raw, err := c.get(ctx, "config")
@@ -277,4 +297,10 @@ func (c *Client) Observe(ctx context.Context) (control.Work, error) {
 		}
 	}
 	return work, nil
+}
+
+// PauseDownloads uses the engine's bulk operation without reading task content.
+func (c *Client) PauseDownloads(ctx context.Context) error {
+	_, err := c.request(ctx, http.MethodPut, "tasks/pause", nil)
+	return err
 }

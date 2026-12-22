@@ -1,6 +1,6 @@
 package runner
 
-// TEST_CASES: GPD-T-018, GPD-T-020
+// TEST_CASES: GPD-T-008, GPD-T-018, GPD-T-020, GPD-T-040
 
 import (
 	"bytes"
@@ -33,6 +33,7 @@ import (
 const btFixtureSize = 2 << 20
 const btFixturePiece = 256 << 10
 const btFixtureSourceRoot = "/fixture/bt-source"
+const btReceiverPort = 16883
 const btRatioName = "bt-ratio.bin"
 
 var btFixtureNames = []string{"bt-active.bin", "bt-paused.bin"}
@@ -137,11 +138,15 @@ func btFixtureInfo(name string) []byte {
 }
 
 func btFixtureURL(name string, magnet bool) string {
+	return btFixtureURLAt(name, magnet, "11.254.91.2")
+}
+
+func btFixtureURLAt(name string, magnet bool, host string) string {
 	info := btFixtureInfo(name)
-	tracker := "http://11.254.91.2:18080/bt/announce"
+	tracker := "http://" + host + ":18080/bt/announce"
 	if magnet {
 		hash := sha1.Sum(info)
-		return "magnet:?" + url.Values{"xt": {"urn:btih:" + hex.EncodeToString(hash[:])}, "dn": {name}, "tr": {tracker}, "x.pe": {"11.254.91.2:16881"}}.Encode()
+		return "magnet:?" + url.Values{"xt": {"urn:btih:" + hex.EncodeToString(hash[:])}, "dn": {name}, "tr": {tracker}, "x.pe": {host + ":16881"}}.Encode()
 	}
 	meta := append(btEncode(map[string]any{"announce": tracker})[:len(btEncode(map[string]any{"announce": tracker}))-1], btEncode("info")...)
 	meta = append(meta, info...)
@@ -150,10 +155,12 @@ func btFixtureURL(name string, magnet bool) string {
 }
 
 type btFixtureSource struct {
-	root    string
-	seeding bool
-	mu      sync.Mutex
-	next    atomic.Uint64
+	root                  string
+	seeding               bool
+	inbound               bool
+	activeOnce, ratioOnce sync.Once
+	mu                    sync.Mutex
+	next                  atomic.Uint64
 	// The ratio witness allows only 256 KiB across all connections before
 	// the guest explicitly releases the remaining upload requests.
 	ratioMu       sync.Mutex
@@ -218,17 +225,25 @@ func (s *btFixtureSource) tracker(w http.ResponseWriter, r *http.Request) {
 	valid := false
 	for _, name := range btServedNames {
 		h := sha1.Sum(btFixtureInfo(name))
-		valid = valid || r.URL.Query().Get("info_hash") == string(h[:])
+		if r.URL.Query().Get("info_hash") == string(h[:]) {
+			valid = true
+
+			break
+		}
 	}
 	if !valid {
 		http.Error(w, "unknown fixture torrent", 400)
 		return
 	}
+
 	if s.record(map[string]any{"kind": "announce", "released": s.released()}) != nil {
 		http.Error(w, "unavailable", 503)
 		return
 	}
-	peer := append([]byte{11, 254, 91, 2}, byte(16881>>8), byte(16881&255))
+	peer := binary.BigEndian.AppendUint16([]byte{11, 254, 91, 2}, 16881)
+	if os.Getenv("ANAS_RELEASE_SEED") == "1" {
+		peer[2] = 92
+	}
 	w.Header().Set("Content-Type", "text/plain")
 	w.Write(btEncode(map[string]any{"interval": 5, "min interval": 1, "complete": 1, "incomplete": 0, "peers": peer}))
 }
@@ -255,17 +270,53 @@ func (s *btFixtureSource) serve(ctx context.Context, listener net.Listener) {
 		if err != nil {
 			return
 		}
-		go s.peer(ctx, conn)
+		go s.peer(ctx, conn, "")
 	}
 }
 
-func (s *btFixtureSource) peer(parent context.Context, conn net.Conn) {
+// Connect only to the original engine on the internal test network. The
+// receiver joins after logout, without depending on tracker refresh timing.
+func (s *btFixtureSource) receive(ctx context.Context, ip net.IP, name string) {
+	v := ip.To4()
+	if v == nil || !bytes.Equal(v[:3], []byte{11, 254, 91}) || v[3] < 3 || v[3] == 255 {
+		return
+	}
+	tick := time.NewTicker(250 * time.Millisecond)
+	defer tick.Stop()
+	for !s.leeching() {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+	}
+	dial := net.Dialer{Timeout: 5 * time.Second}
+	conn, err := dial.DialContext(ctx, "tcp4", net.JoinHostPort(v.String(), strconv.Itoa(btReceiverPort)))
+	if err != nil {
+		s.record(map[string]any{"kind": "receiver-connect-failed", "target": name})
+		return
+	}
+	s.record(map[string]any{"kind": "receiver-connected", "target": name})
+	s.peer(ctx, conn, name)
+}
+
+func (s *btFixtureSource) peer(parent context.Context, conn net.Conn, target string) {
 	defer conn.Close()
 	ctx, cancel := context.WithCancel(parent)
 	defer cancel()
 	stop := context.AfterFunc(ctx, func() { conn.Close() })
 	defer stop()
 	conn.SetDeadline(time.Now().Add(10 * time.Minute))
+	receiver := target != ""
+	if receiver {
+		hash := sha1.Sum(btFixtureInfo(target))
+		request := append([]byte("\x13BitTorrent protocol"), make([]byte, 8)...)
+		request = append(request, hash[:]...)
+		request = append(request, "-ANBT01-000000000001"...)
+		if _, err := conn.Write(request); err != nil {
+			return
+		}
+	}
 	handshake := make([]byte, 68)
 	if _, err := io.ReadFull(conn, handshake); err != nil || !bytes.Equal(handshake[:20], []byte("\x13BitTorrent protocol")) {
 		return
@@ -279,8 +330,19 @@ func (s *btFixtureSource) peer(parent context.Context, conn net.Conn) {
 			name, info = candidate, raw
 		}
 	}
-	if name == "" {
+	if name == "" || receiver && target != name {
 		return
+	}
+	if !receiver && s.inbound {
+		if remote, ok := conn.RemoteAddr().(*net.TCPAddr); ok {
+			join := func() { go s.receive(parent, remote.IP, name) }
+			switch name {
+			case "bt-active.bin":
+				s.activeOnce.Do(join)
+			case btRatioName:
+				s.ratioOnce.Do(join)
+			}
+		}
 	}
 	id := s.next.Add(1)
 	record := func(kind string, more map[string]any) bool {
@@ -304,15 +366,18 @@ func (s *btFixtureSource) peer(parent context.Context, conn net.Conn) {
 	reply := append([]byte("\x13BitTorrent protocol"), make([]byte, 8)...)
 	reply[25] = 0x10
 	reply = append(reply, handshake[28:48]...)
-	reply = append(reply, []byte("-ANBT01-000000000000")...)
-	if len(reply) != 68 {
-		panic("fixture peer ID length")
+	if !receiver {
+		reply = append(reply, "-ANBT01-000000000000"...)
+		if _, err := conn.Write(reply); err != nil {
+			return
+		}
 	}
-	if _, err := conn.Write(reply); err != nil || !record("handshake", nil) {
+	if !record("handshake", map[string]any{"receiver": receiver}) {
 		return
 	}
 	released := s.released()
-	leeching := s.leeching()
+	switchRole := !s.inbound && !receiver
+	leeching := receiver || switchRole && s.leeching()
 	bits := byte(0xc0)
 	if released {
 		bits = 0xff
@@ -330,7 +395,7 @@ func (s *btFixtureSource) peer(parent context.Context, conn net.Conn) {
 	} else if send(1, nil) != nil {
 		return
 	}
-	if handshake[25]&0x10 != 0 {
+	if !receiver && handshake[25]&0x10 != 0 {
 		if send(20, append([]byte{0}, btEncode(map[string]any{"m": map[string]any{"ut_metadata": 1}, "metadata_size": len(info), "reqq": 32, "v": "ANAS isolated BT fixture"})...)) != nil {
 			return
 		}
@@ -346,11 +411,11 @@ func (s *btFixtureSource) peer(parent context.Context, conn net.Conn) {
 			case <-ctx.Done():
 				return
 			case <-tick.C:
-				if s.leeching() != leeching {
+				if (switchRole && s.leeching() != leeching) || (receiver && !s.leeching()) {
 					cancel()
 					return
 				}
-				if !released && s.released() {
+				if !receiver && !released && s.released() {
 					for i := 2; i < 8; i++ {
 						var p [4]byte
 						binary.BigEndian.PutUint32(p[:], uint32(i))
@@ -404,7 +469,7 @@ func (s *btFixtureSource) peer(parent context.Context, conn net.Conn) {
 		}
 		switch message[0] {
 		case 1:
-			if leeching && !uploadRequested {
+			if leeching && !uploadRequested && s.leeching() {
 				if requestUpload() != nil {
 					return
 				}
@@ -421,6 +486,13 @@ func (s *btFixtureSource) peer(parent context.Context, conn net.Conn) {
 				return
 			}
 			uploadOffset = (uploadOffset + 16384) % len(content)
+			// In the release rate test, request the next block immediately.
+			if os.Getenv("ANAS_RELEASE_SEED") == "1" {
+				if requestUpload() != nil {
+					return
+				}
+				continue
+			}
 			timer := time.NewTimer(100 * time.Millisecond)
 			select {
 			case <-ctx.Done():
@@ -443,7 +515,7 @@ func (s *btFixtureSource) peer(parent context.Context, conn net.Conn) {
 				return
 			}
 		case 6:
-			if len(message) != 13 {
+			if receiver || len(message) != 13 {
 				return
 			}
 			piece, begin, length := binary.BigEndian.Uint32(message[1:5]), binary.BigEndian.Uint32(message[5:9]), binary.BigEndian.Uint32(message[9:13])
@@ -476,6 +548,21 @@ func (s *btFixtureSource) peer(parent context.Context, conn net.Conn) {
 			} else if message[1] == 1 {
 				if fields["msg_type"] != 0 || fields["piece"] != 0 || n != len(message)-2 || metadataID < 1 || metadataID > 255 {
 					return
+				}
+				if _, err := os.Stat(filepath.Join(s.root, "hold-metadata")); err == nil {
+					if !record("metadata-wait", nil) {
+						return
+					}
+					timeout := time.After(35 * time.Second)
+					for !s.released() {
+						select {
+						case <-ctx.Done():
+							return
+						case <-timeout:
+							return
+						case <-time.After(50 * time.Millisecond):
+						}
+					}
 				}
 				body := append([]byte{byte(metadataID)}, btEncode(map[string]any{"msg_type": 1, "piece": 0, "total_size": len(info)})...)
 				body = append(body, info...)

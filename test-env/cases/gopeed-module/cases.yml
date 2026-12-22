@@ -3,15 +3,15 @@ topic: gopeed-module
 title: Gopeed 配置、受管准入与多用户隔离子集
 requirement_document: modules/gopeed/dev-docs/requirements/gopeed-module.md
 plan_document: modules/gopeed/dev-docs/plans/gopeed-module.md
-requirement_scope: [GPD-R-023, GPD-R-002, GPD-R-004, GPD-R-006, GPD-R-007, GPD-R-009, GPD-R-010, GPD-R-011, GPD-R-013, GPD-R-014, GPD-R-020, GPD-R-021, GPD-R-022, GPD-R-025, GPD-R-027, GPD-R-043, GPD-R-045, GPD-R-051, GPD-R-054, GPD-R-017, GPD-R-015, GPD-R-016, GPD-R-048, GPD-R-008, GPD-R-049, GPD-R-052, GPD-R-053, GPD-R-044, GPD-R-059]
+requirement_scope: [GPD-R-024, GPD-R-058, GPD-R-042, GPD-R-023, GPD-R-002, GPD-R-004, GPD-R-005, GPD-R-006, GPD-R-007, GPD-R-009, GPD-R-010, GPD-R-011, GPD-R-012, GPD-R-013, GPD-R-014, GPD-R-018, GPD-R-019, GPD-R-020, GPD-R-021, GPD-R-022, GPD-R-025, GPD-R-026, GPD-R-027, GPD-R-028, GPD-R-031, GPD-R-032, GPD-R-043, GPD-R-045, GPD-R-046, GPD-R-047, GPD-R-055, GPD-R-056, GPD-R-057, GPD-R-051, GPD-R-054, GPD-R-017, GPD-R-015, GPD-R-016, GPD-R-048, GPD-R-008, GPD-R-049, GPD-R-050, GPD-R-052, GPD-R-053, GPD-R-044, GPD-R-059, GPD-R-036, GPD-R-033, GPD-R-034, GPD-R-035, GPD-R-037]
 cases:
   - id: GPD-T-001
     title: Module 自有配置、明确容量与默认覆盖语义
     status: active
     level: unit
-    requirements: [GPD-R-045]
-    requirement_digest: sha256:a13a393f7a163d07941517ca32fd18ff638345a28da9a5191593877ade61c013
-    implementation_digest: sha256:8a88de9bcd5b5bdaa9f6ef57d989752aa0e54e7d6ba83018a7bfb01bdd9d383b
+    requirements: [GPD-R-031, GPD-R-045]
+    requirement_digest: sha256:da83f7dab7126c8d0708446546e60985eab5bd92f3ef8a3d57232e134c759137
+    implementation_digest: sha256:22317608347f356015c9238fc1b3146dd66958bfc7556a8b2b9eede0aa7a8295
     fixture: modules/gopeed/testdata/config.json；本机纯 Go，无 Docker/网络/宿主写入
     capabilities: [go]
     preconditions:
@@ -58,7 +58,7 @@ cases:
     level: contract
     requirements: [GPD-R-020, GPD-R-059]
     requirement_digest: sha256:9ba058186581c48f2582384efe357054568096cc22f3847065f1e02b33a27bdd
-    implementation_digest: sha256:b5794d6405d7dd68124b1845fbe6928a9a86986268beb95c293712c362917b18
+    implementation_digest: sha256:d25d6b975d5fef13909d2e47d143ca87188f511e393de5826469123ed5fb3ce1
     fixture: 临时冻结部署/当前file_access Provider观察、记录命令的假Docker、实际Go模板与纯网络程序生成
     capabilities: [go, filesystem, process]
     preconditions:
@@ -103,7 +103,7 @@ cases:
     level: e2e
     requirements: [GPD-R-020]
     requirement_digest: sha256:f3b4b1a68955b86560aebe1fa18508c18e735dff957539fbcfde32a734e2474f
-    implementation_digest: sha256:af6f60e739d4148bbfe1f1a3b6c2a16854715a1abcb3a3c93d2187fd406de09b
+    implementation_digest: sha256:38bb36f947da6c8c2438ad63939797da6a89998d9ac04b10c78aedb836abdf2f
     fixture: 新建无网卡/宿主共享ARM64 VM，合成人员加真实目录准备，非root Core与任务journal、实际激活hostd、Docker、内核网络隔离和固定Gopeed API引擎
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -153,7 +153,7 @@ cases:
     level: e2e
     requirements: [GPD-R-020]
     requirement_digest: sha256:f3b4b1a68955b86560aebe1fa18508c18e735dff957539fbcfde32a734e2474f
-    implementation_digest: sha256:a18a2f2bd1b46ce7dc31a173f93431de2f25e7ca1e2ddd1e16836b47d0b07ec2
+    implementation_digest: sha256:99552e2d9df03ba6787d9ae8b27621c92c7c6a22e66fde58dabc46c4a03c41b4
     fixture: 全新native x86 KVM、真实systemd PID1、仓库hostd服务模板/生成只读profile，独立Docker及Core任务/下载链
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -198,7 +198,7 @@ cases:
     level: contract
     requirements: [GPD-R-020]
     requirement_digest: sha256:f3b4b1a68955b86560aebe1fa18508c18e735dff957539fbcfde32a734e2474f
-    implementation_digest: sha256:c9b874ddc27cb8d364f63f8079f9a53b0c0c0388ac6151a73840da692d6ada16
+    implementation_digest: sha256:2aa5f99d6a5d609c1fc83fa8747a69e85600780cc60c7d9c2c70777fbd9b43cf
     fixture: 本机真实TLS OIDC签名验证、认证状态文件、Unix HTTP代理和生命周期；容器运行时明确为测试替身
     capabilities: [go, filesystem, process, network]
     preconditions:
@@ -206,9 +206,10 @@ cases:
       - 此用例覆盖授权到准确实例动作的契约子集，人数/内存/退出/撤权联动不代表对应完整e2e需求已经验收
     steps:
       - 通过签名ID token与nonce/PKCE完成真实认证中间件登录，访问固定个人Unix后端
+      - 已运行实例健康检查中断后验证名额保留，下一次访问重新观察并准备原实例，不额外启停
       - 在native preparation返回前改变有效准入，观察是否发布响应lease或访问实际后端
       - 分别限制运行人数和总内存预算，核对第二用户不产生start或后端命中
-      - 名额已满时，对在途响应、60秒内有请求、下载/排队/后处理/做种、未知或观察失败及正被锁定的他人实例逐一验证不回收；只有完全空闲且安静的实例被停止一次后新用户才启动
+      - 名额已满时，将已有用户的最后请求时间设为一小时前，验证新请求仍被拒绝且未停止已有实例
       - 完成普通退出与再次登录，发送签名CAEP撤权并观察真实长响应取消、持久停止待办及确认后的名额释放
     implementation:
       files:
@@ -217,13 +218,14 @@ cases:
         - internal/userinstance/control/external_generation_test.go
       commands:
         - go test ./modules/gopeed/auth ./internal/userinstance/control -count=1 -run '^Test(GatewayFreshOIDC|GatewayLoginCapacity|LifecycleRechecksAdmission)'
+        - go test ./internal/userinstance/control -race -count=1 -run '^TestLifecycleRechecksRecoveredRunningEngineAfterReadinessFailure$'
         - go test ./internal/userinstance/control -race -count=1 -run '^TestFullAdmission'
         - go test ./internal/userinstance/control -race -count=1 -run '^TestLifecycleObservesExternalGenerationBeforeWake$'
     assertions:
       - native设置成功不代表授权仍有效；发布前再次核对当前准入，拒绝返回lease，实际后端命中为零
       - 拒绝发布不释放未知运行名额，也不把普通会话退出等同策略停机；独立撤权确认退出后才释放
       - 伪造主体/token头不能选择他人后端，超出人数或内存预算不启动第二实例
-      - 满额回收只停止一个已核验、无在途响应、超过安静窗口且工作完整观察为空闲的他人实例；忙碌、做种、未知或被锁定者保留并返回容量不足，不排队、不抢占任务
+      - 名额不足时不为新请求停止其他用户的实例，即使对方已长时间没有请求
       - 普通退出不停止背景工作；已签名策略撤权取消实际Unix HTTP流并持久记录准确主体的停止待办
       - 只有确认对应实例退出才清除停止待办与占用；其他用户和旧cookie不能清除本人的撤权锁
     oracle:
@@ -290,7 +292,7 @@ cases:
     level: e2e
     requirements: [GPD-R-020]
     requirement_digest: sha256:f3b4b1a68955b86560aebe1fa18508c18e735dff957539fbcfde32a734e2474f
-    implementation_digest: sha256:4317538e2d11a93aefb75daa4d78daeedf32c4de9ed23992e3ba64c3fd8ffa86
+    implementation_digest: sha256:9ab40b7fae8545dbdc44bd15b7038f24d7adb4943dab912786969a699444a479
     fixture: ln的新原生x86 KVM内独立Docker、真实root anasd及服务token、非root网关进程、systemd hostd与固定API引擎；合成签名OIDC及人员
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -333,24 +335,37 @@ cases:
     title: 真实双用户网关容量、任务文件隔离与选择性撤权
     status: active
     level: e2e
-    requirements: [GPD-R-006, GPD-R-009, GPD-R-014, GPD-R-020, GPD-R-027, GPD-R-043, GPD-R-051, GPD-R-054]
-    requirement_digest: sha256:acee4a08e02ff44bae386bf0f699167fa47033d060ef58cf746a652fa14d1cb1
-    implementation_digest: sha256:7e03c2986c398dc9263ac48fe26370c9a378b67c850ecc6e7a20ffa31fa546f9
-    fixture: ln新建原生x86 KVM内两独立UID的真实引擎、实际anasd/网关/systemd hostd；OIDC人员和Provider目录身份明确合成
+    requirements: [GPD-R-004, GPD-R-006, GPD-R-008, GPD-R-009, GPD-R-013, GPD-R-014, GPD-R-015, GPD-R-016, GPD-R-018, GPD-R-020, GPD-R-027, GPD-R-028, GPD-R-042, GPD-R-043, GPD-R-050, GPD-R-051, GPD-R-054]
+    requirement_digest: sha256:c21bfc43c4a4aadaae48163cf0eaf0b883c90128d6f2cd3eb2ad55886f5b1734
+    implementation_digest: sha256:2adc42bbefffa140a9ec2342decc26830fb4df56eb211820692f6801be37fc9f
+    fixture: nans.lan 新建原生 x86 KVM 内两独立 UID 的真实引擎、实际anasd/网关/systemd hostd；OIDC人员和Provider目录身份明确合成
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
       - 仅在准确marker/cloud实例和独立Docker data-root的新VM执行；宿主容器/网络/volume/防火墙/路由均只读比对，不挂现有业务目录或Docker socket
       - 两个不同anchor/UID/私有目录/实例/凭据经当前Provider准备与Core冻结，不以共享引擎假装隔离；未宣称正式IAM/UI或真实AD同场通过
     steps:
+      - 两个真实任务传输期间停止引擎，将并发上限从二降到一。源端检查重启期间零请求，用户继续后检查排队和串行完成
+      - 记录首个引擎的空闲、并发下载、文件取回、下载校验解压各阶段资源计数及停机后唤醒时延
+      - 仅在标记客户机内核对两个独立引擎 cgroup，向第一个引擎的控制组分别加入短时 CPU、线程数和内存负载
+      - 合成 OIDC 签发用户名、邮箱和空 UUID 主体，回调均拒绝。错误签名、时间、受众和缺少范围不能退出任何人。核对 sid、sub、错配与事件重放，普通退出不停止引擎
       - 两人登录；同一用户四请求并发唤醒，读取真实Docker start事件和运行generation
+      - 撤权停机并重新准入后，并发读取本人原任务与停止旧代次，复核只有一次启动、原容器和任务保持，旧代次再次停止不影响新代次和另一人
+      - 直接提高引擎并发被拒绝，连续提交三个限速 HTTP 任务，核对两个传输和一个等待，普通退出后不续会话，逐字节确认三个文件完成
+      - 下载相同 ZIP 的两个副本，分别配置正确和错误的 SHA-256，均在传输时普通退出，使用独立引擎观察确认校验与自动解压结果
+      - 单独重启网关，在本人引擎套接字模拟健康检查持续失败，五秒内多次探测、任务请求不转发并返回 503，恢复后核验原任务、容器和代次，另一实例保持停止
+      - 隔离 BT 节点收到磁力链接元数据请求后暂停响应，普通退出并等待 6.5 秒，再放行元数据和全部分片
+      - 文件传输跨过四秒静默窗口，随后仅发匿名请求，核验完成任务自动停机、匿名不能唤醒、本人重新读取原任务及耗时
       - 分别设置人数满但内存充足、人数有余但内存不足，要求第二实例保持created且第一实例不被抢占
-      - 重启仅网关观察既有运行实例；普通退出不释放后台名额，增加真实配置预算后第二实例可启动
+      - 重启仅网关观察既有运行实例；普通退出不释放后台名额，两个引擎共 512 MiB、控制面 128 MiB，预算 639 MiB 时拒绝，增加至 640 MiB 后第二实例可启动
       - 两人各自提交HTTP任务，核对本人任务/文件可读、跨用户读取拒绝、伪造选择头无效以及跨用户删除不改变原资产
       - 已传输本人文件正文后发送签名策略撤权，检查响应中断和本人实例实际退出，另一实例generation和任务不变
       - 新认证需显式恢复且恢复本身不启动；后续唤醒读回原任务与两人的原始文件
     implementation:
       files:
         - internal/runner/gopeed_multi_http_linux_test.go
+        - internal/runner/gopeed_pressure_linux_test.go
+        - internal/runner/gopeed_capacity_linux_test.go
+        - internal/runner/gopeed_bt_source_test.go
         - internal/runner/gopeed_http_linux_test.go
         - internal/runner/gopeed_admission_docker_linux_test.go
         - internal/runner/file_access_docker_linux_test.go
@@ -358,13 +373,17 @@ cases:
       commands:
         - go test ./internal/runner -count=1 -run '^TestGopeedInstalledMultiUserHTTP$'
     assertions:
+      - 内核分别记录 CPU 节流、PID 拒绝和内存触限杀死测试进程。每次核验另一实例代次及文件，最后核验两人的原任务和文件
       - 同一用户四请求产生一个真实start事件；两独立容器/UID/任务库/凭据，未创建替代实例或泄露Docker/hostd socket
       - 人数与控制面加实例内存预算分别拒绝第二人，503附capacity_full提示；已运行人的generation不变，普通退出仍占名额
+      - 退出后旧会话返回 401，正确摘要任务完成并解压出逐字节一致的 4 MiB 文件，错误摘要任务失败且未解压，另一人的代次不变
+      - 等待磁力链接元数据时旧会话返回 401，跨过四秒静默窗口仍保持原代次，另一实例保持停止，放行后任务完成且文件逐字节一致
+      - 健康检查失败时观察到重复探测，任务转发计数为零，恢复原套接字后原任务仍为已完成
       - 网关重启不唤醒或重启引擎，不恢复旧cookie；实际现存实例继续计入额度
       - 两个下载内容/属主/0600权限真实验证，匿名及跨用户查询/文件读取不成功，伪造身份头不能选择他人后端
       - 对不匹配任务的幂等DELETE不能仅以200判断；独立原属主读取验证任务未变，额外本人DELETE正向对照必须实际移除对应任务
       - 在途文件响应在策略撤权后截断，本人确认退出，另一人的ready/generation/任务保留；显式恢复无预先启动
-      - 最终结果区分测试与清理，必须核对ln原有资源十项基线一致，不能以VM正常退出代替通过
+      - 最终结果区分测试与清理，必须核对 nans.lan 原有资源十项基线一致，不能以VM正常退出代替通过
     oracle:
       sources: [api, runtime, filesystem, network, error-contract]
     negative_cases:
@@ -421,7 +440,7 @@ cases:
     level: e2e
     requirements: [GPD-R-004, GPD-R-006, GPD-R-007, GPD-R-011, GPD-R-020, GPD-R-054]
     requirement_digest: sha256:0b4a24c3314c6e867cf70890bc8bcb24fcebacfb17975924f01a5308bce8a0dc
-    implementation_digest: sha256:32069e4ab7e0b84a378b68b5cc0a5fe14a5253a0a18ff098e0f0f1f8d4f8e5a7
+    implementation_digest: sha256:94fca550507541bc300df2f5a20b0f2172068c0bb6e4d5a8f1dbe39508ff2d78
     fixture: ln全新原生KVM内独立Docker/systemd、固定LLNG2.23.4原生Demo登录、同commit的Gopeed1.9.3官方UI和Unix补丁引擎、实际anasd/网关/hostd；浏览器仅经准确loopback转发
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -482,7 +501,7 @@ cases:
     level: e2e
     requirements: [GPD-R-004, GPD-R-009, GPD-R-021, GPD-R-022, GPD-R-025]
     requirement_digest: sha256:040e5227ecd0ee41e01cc3ca12bfe3939ba052afade4c060518f9b5aa8a8f099
-    implementation_digest: sha256:956d4bcb4d5a9e972546cc722a1d594c0cd6789a01bd932b5ae142f8f922ba70
+    implementation_digest: sha256:57a8b5991118eb2adc8a5789ac5dad7a734277d90a32778af571ba705d4482dc
     fixture: ln新原生x86 KVM内全新Samba域/成员、固定LLNG加当前插件与官方Gopeed UI；同场真实LDAP、文件身份、管理服务和下载器
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -537,7 +556,7 @@ cases:
     level: e2e
     requirements: [GPD-R-009, GPD-R-010, GPD-R-013, GPD-R-025, GPD-R-054]
     requirement_digest: sha256:c638ef14c84df7bc8871e5345e3f858856b68799850afbb3929ca06265db471d
-    implementation_digest: sha256:23f607e73546ff1b999951b05afef588b20ae81ef8c38dd34696c148e49c7567
+    implementation_digest: sha256:f6f89c0808e62da1847fcfd2c4fc4faef15ba39d07cf3d14e9080e90cf21fc2f
     fixture: 全新原生KVM内真实AD/Winbind、LLNG当前插件、独立原生会话库、官方UI与真实anasd/Core/hostd；浏览器分阶段恢复及准确回调路径的503故障注入
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -672,7 +691,7 @@ cases:
     level: e2e
     requirements: [GPD-R-009, GPD-R-010, GPD-R-013, GPD-R-017, GPD-R-021, GPD-R-022, GPD-R-025, GPD-R-054]
     requirement_digest: sha256:c6b1772bd34856996452ab09e1e7d9fd559ed946f28f394f29c5dceecb5a41b6
-    implementation_digest: sha256:25f7484c99cfa8803d7145f6fdd0be2da3db4a440b948d12ae170f712f63a0ba
+    implementation_digest: sha256:3511a9ddabe65ebcfd4e693b6461c23027c8308b396dded6ac43f213d4c6da28
     fixture: nans.lan 新建隔离 KVM 中的真实AD/Winbind/LLNG/官方UI/anasd/Core/systemd hostd，两条受控2MiB原生HTTP任务
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -721,7 +740,7 @@ cases:
     level: e2e
     requirements: [GPD-R-002, GPD-R-017, GPD-R-023, GPD-R-025, GPD-R-054]
     requirement_digest: sha256:9dd99076bd8c7cc8c56340309115007fcf9e04db1128a217959794d93c7e64dc
-    implementation_digest: sha256:8d7f410bc17c723d6ee4e165341f06c2d65524670a13fbbb50110bf656656757
+    implementation_digest: sha256:a2179b83000ee72cc8bd5be65eee162e72a53fa9ef85c54e0eab9c964242990d
     fixture: 新原生x86客户机、真实AD/Winbind及LLNG/官方UI/当前控制链；source容器内仅固定两份私有torrent与标准BT peer
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -738,7 +757,6 @@ cases:
     implementation:
       files:
         - modules/gopeed/engine/patches/bt-permissions-test.go.in
-        - modules/gopeed/engine/patches/prepare-bt-storage.sh
         - internal/runner/gopeed_bt_source_test.go
         - internal/runner/gopeed_bt_recovery_linux_test.go
         - internal/runner/gopeed_admission_docker_linux_test.go
@@ -774,24 +792,26 @@ cases:
     level: e2e
     requirements: [GPD-R-002, GPD-R-007, GPD-R-015, GPD-R-016, GPD-R-017, GPD-R-025, GPD-R-054]
     requirement_digest: sha256:cbf944c82428c4826b7f379a850cdb7c5fd53daab654170cfb952f4ea68c03c5
-    implementation_digest: sha256:648c435815ebea0f8847a166d28765a9efdfddff4307d6972fbe6b7bdc86ecfe
+    implementation_digest: sha256:5304a296aac02ac0c25ec249cd633b47da2f3285068affa4a55af09cb2e248b3
     fixture: nans.lan 新建隔离 KVM、真实AD/Winbind/LLNG/当前官方UI与anasd/Core/systemd hostd；准确source容器通过BT请求并校验用户实际上传
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
       - 只接受固定--bt-seeding及既有严格客户机标记、独立Docker作用域和输入摘要；禁止在宿主或已有容器执行
-      - 本次新引擎起初seedKeep=false并保留固定HTTP协议默认；用户在ANAS本人页面先验证有限时条件再选择持续做种；设置和浏览器阶段仍用3600秒idle，之后测试管理员只重启准确网关把观察窗口设为30秒，两个引擎代次不变；不放开用户config写入
+      - 隔离夹具关闭第三方 Tracker 订阅与自动更新，只使用本轮私有 Tracker。本次新引擎起初seedKeep=false并保留固定HTTP协议默认；用户在ANAS本人页面先验证有限时条件再选择持续做种；设置和浏览器阶段仍用3600秒idle，之后测试管理员只重启准确网关把观察窗口设为30秒，两个引擎代次不变；不放开用户config写入
       - 产品补丁仅扩展本人已认证公共Pause API对准确完成BT上传的处理，不删除记录/文件或把普通进程关闭变为停止做种
     steps:
+      - 只读采集本人引擎在零上传保活和受控接收方取回分片时的资源计数
       - 先以固定生产源码反例确认原版完成种子Pause拒绝、补丁接受；检查普通process close保留意图、保存/关闭失败及另一任务不受影响，并关闭重开原生Bolt库核对持久停止
       - 原生两用户经官方UI完成HTTP，Alice经本人页面选择停止条件及持续做种，再创建完整BT并普通退出；初始没有接收方请求上传
       - 完成浏览器阶段后只按准确控制面容器重启设置30秒观察窗，确认两个引擎代次保持；无浏览器请求超过两个窗口，做种实例保持而仅完成HTTP的对照实例自动停止
-      - 本次独占文件marker令原source成为leecher，逐块请求并逐字校验实际上传，不能以API上传计数代替
+      - 本轮专用文件标记出现后，接收端用独立节点编号主动连接原下载引擎的固定测试端口，仅限客户机内部网络，逐块请求并逐字校验实际上传，不能以API上传计数代替
       - 新真实AD登录后通过本人ANAS页面按钮及确认框调用受限停止接口，确认实际上传停止；原idle worker停止实例而原文件/任务保留
     implementation:
       files:
         - modules/gopeed/engine/patches/completed-seed-stop_test.go.in
         - internal/runner/gopeed_bt_seed_peer_test.go
         - internal/runner/gopeed_bt_seeding_linux_test.go
+        - internal/runner/gopeed_capacity_linux_test.go
         - internal/runner/gopeed_bt_source_test.go
         - internal/runner/gopeed_bt_recovery_linux_test.go
         - internal/runner/gopeed_admission_docker_linux_test.go
@@ -833,7 +853,7 @@ cases:
     level: e2e
     requirements: [GPD-R-015, GPD-R-017, GPD-R-025, GPD-R-054]
     requirement_digest: sha256:6f5aa1f69b00f4b6328f0ed3366c90aa145f37bbd84a4019b08a843f4026abdd
-    implementation_digest: sha256:eaf3e7e524838749806bffbdeffea376e587c0066e5657e40bf3fc257de5bdab
+    implementation_digest: sha256:103ccf9aa43e59474ef3f04b03d2ad2c5ae80e575f86f89b7b71939e278cb909
     fixture: 全新1GiB原生x86客户机中的固定补丁引擎、实际Bolt库和受控BT peer，身份为明确的合成UID，不运行AD/IAM/Core/hostd
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -881,7 +901,7 @@ cases:
     level: e2e
     requirements: [GPD-R-006, GPD-R-010, GPD-R-011, GPD-R-015, GPD-R-016, GPD-R-017, GPD-R-025, GPD-R-054]
     requirement_digest: sha256:5c04b3845531cf9ee1446f40396e60c1a5f4f81709fb4a6853be9b2df2342b41
-    implementation_digest: sha256:7578074b82f7e8a78ed1f767ec366ea0a9376b31d41aca42eea2c3d1524d090e
+    implementation_digest: sha256:6a2b60968faa93f9bdac5b48173b4d297e9fb7d01e49c8d97be5f618f449e525
     fixture: 本机严格输入/原生Unix客户端/OIDC与生命周期契约，以及 nans.lan 新建隔离 KVM 内真实AD/Winbind、原生LLNG、未修改官方UI和本人ANAS控制页
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -904,6 +924,7 @@ cases:
         - modules/gopeed/engine/patches/seeding-config_test.go.in
         - internal/runner/gopeed_admission_docker_linux_test.go
         - internal/runner/gopeed_bt_seeding_linux_test.go
+        - internal/runner/gopeed_capacity_linux_test.go
         - test-env/playwright/gopeed-llng-official-ui.mjs
         - test-env/playwright/gopeed-bt-seeding.mjs
       commands:
@@ -934,7 +955,7 @@ cases:
     level: e2e
     requirements: [GPD-R-015, GPD-R-016, GPD-R-017, GPD-R-025, GPD-R-054]
     requirement_digest: sha256:9187c3fb8afe3fcd4d683d61d3399b98b589c4b64e70ac8925b9203b1e167fb4
-    implementation_digest: sha256:b8ede3d49dd82a3b0731e90d589081360ea870df042006e75884d48e2765000f
+    implementation_digest: sha256:c5294b0e3f6043730534d8c8564219764a2c1a62779559ad248bc03dfeba5564
     fixture: 继承新原生KVM中实际AD/Winbind、LLNG、本人做种页及anasd/Core/systemd hostd；独立固定BT接收方和原生任务库
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -953,6 +974,7 @@ cases:
         - internal/runner/gopeed_bt_ratio_test.go
         - internal/runner/gopeed_bt_ratio_linux_test.go
         - internal/runner/gopeed_bt_seeding_linux_test.go
+        - internal/runner/gopeed_capacity_linux_test.go
         - internal/runner/gopeed_bt_seed_peer_test.go
         - internal/runner/gopeed_bt_source_test.go
         - test-env/playwright/gopeed-bt-seeding.mjs
@@ -1041,7 +1063,7 @@ cases:
     level: e2e
     requirements: [GPD-R-025, GPD-R-048, GPD-R-054]
     requirement_digest: sha256:7085bf3b19b61b06cc21e394986a40c100954f0f902f7418c827055f68b8bc18
-    implementation_digest: sha256:a28e2b256c748539bb0a5ef309832133ca26c022a69119e26dbbc651b825b53f
+    implementation_digest: sha256:4080f12ceda201dd260bfb0182c705936239fcc57ab7f0a59080fa4804e6e1fb
     fixture: 本机真实配置交易/计划/公共Apply边界与记录命令的Docker反例；另在新nans客户机运行真实AD/LLNG/官方UI双用户和实际Docker状态
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -1083,12 +1105,12 @@ cases:
     sensitive_data: 合成测试域、稳定不透明ID和固定文件；计划不输出路径/原配置，检查点只固定模式/序号/固定错误码，无token或Cookie
 
   - id: GPD-T-026
-    title: 封存候选真实物化激活与独立限流准备
+    title: 封存候选真实物化激活与引擎限速
     status: active
     level: e2e
     requirements: [GPD-R-025, GPD-R-048, GPD-R-054]
     requirement_digest: sha256:7085bf3b19b61b06cc21e394986a40c100954f0f902f7418c827055f68b8bc18
-    implementation_digest: sha256:c4b33377fba00478f142fc64c94d1d80625ef268d85882ec89fd03d79d2255df
+    implementation_digest: sha256:e927f7ee4257158f04f5b6305332b92bd0bb4b3ace259fc23a7057f0ab8662d0
     fixture: 新KVM客户机内真实AD/LLNG/官方UI及Core/materializer/hostd；明确使用固定网络的fixture Module renderer而非正式发布包
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -1096,10 +1118,10 @@ cases:
       - 可变active文件0600与封存manifest/env0400分别校验，不通过改回可写规避发布问题
     steps:
       - 原生校验sealed0400和mutable0600的正控与错误权限、owner、链接、尺寸反例
-      - 真实官方UI创建两名用户任务后，显式停止两个引擎
+      - 真实官方UI创建两名用户任务后，核对引擎下载和上传上限，双流超额供给，按完成字节差测量收敛和个人上限恢复
+      - 显式停止两个引擎
       - 真实config import和lock建立fixture bundle，从生产Plan/materialize/seal/Apply激活第一代
-      - apply返回释放生命周期锁后由原管理员任务队列prepare，普通服务start不得自行重建池
-      - CLI config set --defer降低全局额度并实际发布第二代，旧deployment和旧内核池不得授权新实例
+      - CLI config set --defer改变可用空间下限并实际发布第二代，旧部署和失效代次不得授权启动
       - 两代重新准入后读取原task并创建新HTTP下载，核对原文件对象、属主和0600及另一Module运行代次
     implementation:
       files:
@@ -1115,7 +1137,7 @@ cases:
       - frozen输入准确0400、可变状态准确0600，owner/nlink/命名对象/尺寸仍必须符合，不改变原权限
       - 运行时只读核验不替换部署者的资源记录，UID/inode/0600/内容保持，当前身份/组/source/对象变化仍拒绝
       - 两个成功deployment由真实物化及激活形成，不覆写旧manifest或伪造active成功状态
-      - 旧deployment和准备前旧池拒绝，payload只在管理员准确prepare后按需启动
+      - 旧部署和已变更的实例代次拒绝启动，当前部署通过隔离校验后按需启动
       - 原任务ID、进度及用途文件inode/真实UID/GID/0600/内容保持，第二代rate-only更新不重启独立Provider
     oracle:
       sources: [api, runtime, filesystem, network, return-value, error-contract]
@@ -1124,7 +1146,7 @@ cases:
       method: fault-injection
       commands:
         - go test ./internal/hostaction -count=1 -run '^TestRuntime(ScopeDistinguishesSealedArtifactAndMutableState|SealedReadRetainsObjectAndOwnerGuards)$'
-      evidence: 独立mode/文件对象反例调用真实读取边界；实机必须完成两次真实物化激活并独立prepare，新任务正文与原对象构成正控，不用手工manifest覆盖冒充发布
+      evidence: 独立mode/文件对象反例调用真实读取边界；实机必须完成两次真实物化激活并独立核对隔离和引擎速度，新任务正文与原对象构成正控，不用手工manifest覆盖冒充发布
     cleanup: [仅回收准确本次VM/磁盘/密钥/端口并保存失败与原始报告，不修改物理宿主现有Docker或网络]
     timeout: 20m
     sensitive_data: 固定合成身份和私有fixture凭据不写普通日志；仅保留布尔结论、模式和摘要，原始私有报告在Git外
@@ -1135,7 +1157,7 @@ cases:
     level: e2e
     requirements: [GPD-R-020, GPD-R-021, GPD-R-025, GPD-R-048, GPD-R-054]
     requirement_digest: sha256:e0489bd543fa3b76f8abd630b14bcf21e26278cf8c7fb919ec8d8b80ffc3082d
-    implementation_digest: sha256:881c5fa5fdeb192bb707beb4a088fc8a9be5d2e11af36090c61d174916a08e72
+    implementation_digest: sha256:2ad4e60b8e8d77d0ef42db73382af04f0be300234657b622614bd3e83b104f54
     fixture: 新KVM客户机内正式Gopeed manifest/Hook原字节及真实Core/文件Provider/hostd；依赖Module端点元数据与启动OIDC发现为固定替身，不签发token，运行镜像为当前制品离线组装
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -1143,10 +1165,10 @@ cases:
       - 初始真实AD/LLNG/官方UI与新正式Hook控制面启动分开核验，不将新域名登录、完整发行镜像或个人选择性apply记为已完成
     steps:
       - 读取正式module.yml经过Core.scopedEnv，确认必需部署ID与TLS/IAM字段保留而无关runner私有参数被过滤
-      - 初始两用户通过真实目录及官方UI建立原任务，固定绑定仅作为既有测试权威导入Secret Store
+      - 初始登记为空，两用户通过真实目录及官方UI首次开通和建立原任务，验证不同的实例编号和令牌摘要
       - 复制正式Gopeed Module和当前Hook二进制，不改其渲染输出，经真实Config/Plan/materialize/seal/Apply发布第一代
-      - 独立管理员队列prepare后按需唤醒，两人读取原任务并完成新下载
-      - 实际CLI config set --defer改变共享额度，再发布第二代；旧部署请求和未准备新内核池的start必须拒绝
+      - 按需唤醒，两人读取原任务并完成新下载，核对个人上下行限速和真实双人下载超额后的收敛
+      - 实际CLI config set --defer改变可用空间下限，再发布第二代，旧部署请求和失效代次的启动必须拒绝
       - 每代逐字比对封存manifest与Hook，检查实际正式gateway健康与只读受限配置，核对六份文件和Provider归属记录保留
     implementation:
       files:
@@ -1158,12 +1180,12 @@ cases:
     assertions:
       - 缺少部署ID的实际作用域反例必须失败，补声明不放开无关runner字段
       - 封存正式module.yml和Hook可执行文件与输入逐字一致，生成的用途/实例/策略/Compose由该Hook执行而非测试替代
-      - Apply不能隐式启动引擎，准确管理员准备完成后才可Ready；旧部署和旧限流池不授予新策略启动
+      - Apply不能隐式启动引擎，当前授权和网络隔离核验后才可就绪
       - 每代实际gateway健康且非privileged/只读根，原任务和新HTTP正文实际可用
-      - 六份文件对象、实际身份/0600/内容以及Home claim保持，第二代额度变更不重启文件Provider，root核验不改写部署者记录
+      - 六份文件对象、实际身份/0600/内容以及Home claim保持，第二代可用空间下限变更不重启文件Provider，root核验不改写部署者记录
     oracle:
       sources: [api, runtime, filesystem, network, return-value, error-contract]
-    negative_cases: [缺失部署ID声明、无关runner字段泄漏、Module或Hook替换、旧部署、旧池、隐式启动、控制面不健康、原任务或文件变化、Provider重启]
+    negative_cases: [缺失部署ID声明、无关runner字段泄漏、Module或Hook替换、旧部署、失效代次、隐式启动、控制面不健康、原任务或文件变化、Provider重启]
     validity:
       method: fault-injection
       commands:
@@ -1174,29 +1196,40 @@ cases:
     sensitive_data: 固定合成域及已有测试绑定不公开，日志只记录阶段/布尔值/制品摘要，不输出完整配置、Cookie或token
 
   - id: GPD-T-028
-    title: 单用户策略选择性发布、活跃旁观实例保持及无变化应用
+    title: 单用户策略选择性发布、无变化应用及双制品升级断电恢复
     status: active
     level: e2e
-    requirements: [GPD-R-025, GPD-R-048, GPD-R-054]
-    requirement_digest: sha256:7085bf3b19b61b06cc21e394986a40c100954f0f902f7418c827055f68b8bc18
-    implementation_digest: sha256:036479ea94bf37adbbbd25742984949ae4e85182a966e4b97d1926bf0cf11364
+    requirements: [GPD-R-025, GPD-R-031, GPD-R-032, GPD-R-048, GPD-R-054]
+    requirement_digest: sha256:543d35372b5110abb9de33a3d9d05d4adc923f2390a885c524444f7df19de878
+    implementation_digest: sha256:3d5721c8c42a3d9689a4716e4e0d9d5c96d0d44f536f5d268c0a6684b3c2d831
     fixture: 新隔离Linux客户机中正式Gopeed Module/Hook与真实Core/hostd、实际Samba身份及HTTP正文；IAM/代理依赖元数据仍为明确替身
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
-      - 只接受固定--selective及标记的新客户机、独占Docker、核验输入SHA，物理宿主十项基线不变
+      - 只接受固定--selective或--selective-power及标记的新客户机、独占Docker、核验输入SHA，物理宿主十项基线不变
       - 不增加用户操作权限、旧布局兼容或后台任务复制，不把初始登录等同于新正式入口登录
     steps:
       - 验证Hook本人有效策略摘要与稳定绑定，Core独立核对网络/服务/env/文件意图/Provider及共享上限
-      - 真实正式Hook两次Config/Plan/materialize/seal/Apply及管理员准备后，让Bob持续下载128MiB固定正文
+      - 正式 Hook 两次发布并核验动态登记和独立令牌后，让 Bob 持续下载 128 MiB 固定正文
+      - 两人运行时将开通与运行上限同时降为一，再单独将运行上限降为一，要求发布拒绝且不切换活动部署
+      - 通过配置命令拒绝重复身份、零任务数和未知覆盖字段，逐次确认配置未变。成功发布后改策略记录名，复核两人编号、令牌摘要与容器不变
       - 改Alice策略但未显式停她时必须拒绝且不修改两名用户对象；只停Alice后发布，Bob继续原任务
-      - 验证旧个人策略摘要拒绝Alice启动，再由原管理员队列准备后重新准入；宿主不再有个人限速规则
+      - 验证旧部署拒绝Alice启动，重新核验后按需启动；宿主不再有个人限速规则
       - Alice执行新下载，重复无变化apply保持两引擎，旧受保护receipt和Bob原任务持续有效
       - 完成Bob全部正文逐字验证，核对owner/0600、容器代次及原任务文件，定向停止并回收新VM
+      - 独立断电场景使用两套原始镜像与对应 Hook。两人任务完成并显式停机后，记录实例、令牌摘要、任务、文件对象和旁观容器，切换到新版包
+      - 在旧服务停止、新服务启动前等待，外部仅通过已核验名称的本次客户机专用 QMP 退出虚拟机。以同一磁盘重新启动，核对新启动编号和原活动部署，按原工作区身份重试 apply
+      - 重启后核验新网关、两个引擎的实际镜像 ID、原任务与用户文件，以及其他模块和旁观容器归属。只中止进程、重建磁盘或仅改标签不能计入通过
     implementation:
       files:
         - internal/deployment/managed_selective_test.go
         - internal/runner/managed_selective_test.go
         - internal/runner/gopeed_selective_linux_test.go
+        - internal/runner/gopeed_power_linux_test.go
+        - internal/runner/gopeed_apply_publish_linux_test.go
+        - internal/runner/gopeed_admission_docker_linux_test.go
+        - internal/runner/gopeed_formal_publish_linux_test.go
+        - test-env/fixtures/file-access-install/gopeed-power-barrier.sh
+        - test-env/fixtures/file-access-install/gopeed-power-reboot.sh
         - internal/hostaction/runtime_selective_linux_test.go
         - internal/runtimelimits/isolation_stability_test.go
         - modules/gopeed/hook/selective_test.go
@@ -1213,6 +1246,7 @@ cases:
       - 原root receipt、应用配置inode/owner/0600/字节不改，身份和目录仍实时复核
       - 管理员准备不改动旁观者的隔离规则；新策略准备完成前改变者不能启动
       - 无变化apply不重启两引擎，最终128MiB正文逐字正确且真实属主与私有权限保持
+      - 断电后原实例编号与令牌、原任务 ID、文件 inode、UID/GID、权限与摘要保持；升级不能替换其他模块容器。断电导致的客户机进程重启不等同于替换容器
     oracle:
       sources: [api, runtime, filesystem, network, return-value, error-contract]
     negative_cases: [改变者仍运行、共享额度变化、Provider变化、绑定/文件意图变化、镜像或Hook变化、网络/env偏离、外部配置、旧子类额度、未分类直通、其他子类偏离、旧代次请求、原任务中断或进度回退]
@@ -1231,7 +1265,7 @@ cases:
     level: e2e
     requirements: [GPD-R-004, GPD-R-006, GPD-R-007, GPD-R-008, GPD-R-010, GPD-R-011, GPD-R-013, GPD-R-021, GPD-R-048, GPD-R-049, GPD-R-054]
     requirement_digest: sha256:671a8b82047aba9b058faa2ffe5d07514404af0061a79db3d4c4b7f489cdfeba
-    implementation_digest: sha256:1e03c5edc9c2053bbcb4211282cf6ea0176d5f2da765ebdbd4170bdfaac1d244
+    implementation_digest: sha256:d013fd33f46e5478c28a9fc1bffe8a119c771acdb3ac9b677e0b690008770aa3
     fixture: nans新标记KVM客户机、正式Gopeed Module/Hook两代Core发布、独立真实LLNG2.23.4和AD；TLS传输及依赖声明仍为固定fixture，不等于完整Traefik或IAM发行安装
     capabilities: [go, linux, docker, filesystem, process, network, browser]
     preconditions:
@@ -1279,7 +1313,7 @@ cases:
     level: e2e
     requirements: [GPD-R-002, GPD-R-052, GPD-R-053, GPD-R-054]
     requirement_digest: sha256:03b9dbdbbe4ab01f6cb13d5c9702eec7cbcac9937f5a089344c603b028439e07
-    implementation_digest: sha256:a6b1dbbb248f4f375a2cf7e828cd11de64573a47be4aeb95223e566cd559358c
+    implementation_digest: sha256:6b111d674035a509af4ff96af4d0d8390ffadd56b652ea6c1e865457b2c136a6
     fixture: 用户授权nans的新标记AMD64 KVM客户机、独占Docker与固定BuildKit、原始源码上下文；构建公网HTTP(S)只在客户机出站，宿主既有资源不变
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -1331,7 +1365,7 @@ cases:
     level: e2e
     requirements: [GPD-R-004, GPD-R-053, GPD-R-054]
     requirement_digest: sha256:5259799694155d2ba856ea99cde650b9938e8f9fc679ed3c5a04d495b0f24a01
-    implementation_digest: sha256:44a811332dd5467a72abe15ddf0e97f40b21c9cad6b8376fff26315e64c914f2
+    implementation_digest: sha256:bebfa17487bd639c98ca9258ebe9bff22e5067cac5e8ac27ebc143ec16407ee7
     fixture: 新标记AMD64客户机、已核验原始发行镜像及实际Hook/Compose/入口、原PostgreSQL资源Provider和新Samba测试域；生命周期输入仍由fixture协调，不是Core安装器或Gopeed应用会话验收
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -1376,7 +1410,7 @@ cases:
     level: e2e
     requirements: [GPD-R-004, GPD-R-006, GPD-R-007, GPD-R-008, GPD-R-010, GPD-R-011, GPD-R-013, GPD-R-021, GPD-R-048, GPD-R-049, GPD-R-053, GPD-R-054]
     requirement_digest: sha256:6e1b07f98cc160aef78eb9b48c1d2dbdf72943c219937810d0246cbb95523a3a
-    implementation_digest: sha256:9146e52775a004b708279135ac66d65250d1ccd0d1738fb35acb49d77719b700
+    implementation_digest: sha256:7bdca34f3206fe35efdb78a1f969c14698f68b8c2392cc83ea736f41c452845a
     fixture: 新标记nans客户机和准确原发行镜像，真实Core发布四个Module、原数据库Provider与原生IAM；测试AD/证书bootstrap和Core loopback适配明确保留，非全套发行安装
     capabilities: [go, linux, docker, filesystem, network, browser]
     preconditions:
@@ -1385,21 +1419,28 @@ cases:
     steps:
       - 使用原AD与Winbind取得两用户原下载后，由真实Config/Plan/materialize/seal/Apply统一发布Gopeed/Traefik/PostgreSQL/LLNG两代
       - 核对封存Module/Hook与原输入、真实容器image ID，数据库资源由Core调用原Provider，LLNG原入口生成注册和会话存储
-      - 原管理员队列准备共享池，停止两引擎后由两个普通用户在新域名经原Traefik和真实LLNG/AD认证并唤醒本人实例
+      - 双人超额供给核对个人上限、总速收敛和恢复，停止两引擎后由两个普通用户在新域名经原Traefik和真实LLNG/AD认证并唤醒本人实例
       - 官方重建UI创建HTTP下载并取回完整文件，独立磁盘属主/权限/正文核对；匿名和跨用户访问拒绝
       - 直接IAM退出和应用发起退出分别撤销旧访问，另一用户与后台引擎保持，实际代理日志交叉核对成功令牌/公钥/后端注销路径
+      - 管理列表扩展在双用户开通后使用隔离隧道和客户机证书公钥摘要，核对 anasd 返回的两位所有者与页面一致。仅 --public-owner 新客户机启用管理写入，验证停止、收紧和解除策略、禁用与启用，再输入完整编号删除 Alice 的测试实例，核对重新开通和下载保留
       - 保存当前来源/制品/失败与回收原始证明，确认测试VM零残留、物理宿主十项状态保持
     implementation:
       files:
         - internal/runner/gopeed_release_stack_linux_test.go
+        - internal/runner/gopeed_reboot_linux_test.go
+        - internal/runner/gopeed_apply_publish_linux_test.go
+        - test-env/fixtures/file-access-install/gopeed-guest-boot.sh
+        - test-env/fixtures/file-access-install/gopeed_boot_owner.py
         - modules/gopeed/hook/provider_contract_test.go
         - test-env/fixtures/file-access-install/load-release-stack.py
         - test-env/playwright/gopeed-published-origin.mjs
+        - test-env/playwright/gopeed-owner-instances.mjs
       commands:
         - go test ./modules/gopeed/hook -race -count=1 -run '^TestHook(ConsumesActualProviderContract|StillRequiresProviderPolicyRevocation)$'
         - go test ./internal/runner -count=1 -run '^TestGopeedInstalledReleaseStack$'
         - python3 test-env/fixtures/file-access-install/load-release-stack.py
         - node test-env/playwright/gopeed-published-origin.mjs
+        - node test-env/playwright/gopeed-owner-instances.mjs
     assertions:
       - 四个原Module在同一真实Core发布，不用手工写active或固定Hook响应替代实际代理/IAM/数据库/Gopeed
       - 运行image ID和入口来自准确原构建，正式Compose与Module不改写；新UI摘要来自同一实际镜像
@@ -1408,12 +1449,12 @@ cases:
       - 直接IAM退出撤销原应用会话但不影响另一人，普通退出不停止引擎，不以不同测试轮次拼接整体成功
     oracle:
       sources: [ui, api, runtime, filesystem, network, report]
-    negative_cases: [错误归档或image ID、未标记客户机、旧部署/旧池启动、匿名资产/API/文件、跨用户任务/文件、后台token泄漏、IAM退出未撤销、普通退出误停引擎、宿主基线变化]
+    negative_cases: [错误归档或image ID、未标记客户机、旧部署/失效代次启动、匿名资产/API/文件、跨用户任务/文件、后台token泄漏、IAM退出未撤销、普通退出误停引擎、宿主基线变化]
     validity:
       method: fault-injection
       commands:
         - go test ./internal/runner -count=1 -run '^TestGopeedInstalledReleaseStack$'
-      evidence: 同一VM真实发布/文件与原生浏览器断言，匿名及跨用户负例、旧部署/旧池拒绝及退出正控共同观察；原始报告不足或缺失检查均阻止通过
+      evidence: 同一VM真实发布/文件与原生浏览器断言，匿名及跨用户负例、旧部署/失效代次拒绝及退出正控共同观察；原始报告不足或缺失检查均阻止通过
     cleanup: [新VM内准确项目/目录/凭据定向回收，外层核对原始宿主基线和VM盘密钥进程监听零残留，保留所有失败]
     timeout: 20m
     sensitive_data: 固定新测试域，所有私密日志Git外0600；不输出完整配置、Cookie、授权码、JWT或业务凭据
@@ -1424,7 +1465,7 @@ cases:
     level: e2e
     requirements: [GPD-R-021, GPD-R-022, GPD-R-023, GPD-R-054]
     requirement_digest: sha256:ec457543280a99946b7efb29fb52fe1b6f55444a06e91786e20cc04802c16035
-    implementation_digest: sha256:962d73933bf3513eec64b58bb0ce142af8ac284ecf3dcec1ef9e0f37af376e66
+    implementation_digest: sha256:64a0f188f611d66239a4090d7d452cc2215b6332e86fd0e870b354fe82bacb6c
     fixture: nans新标记AMD64客户机、固定原Gopeed发行镜像、真实AD/Winbind与共享Provider/SMB四组合；准确共享binding与原文件guard，native API/loopback数据源为固定fixture，不是正式Module公共选择或完整Web发布
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -1467,7 +1508,7 @@ cases:
     level: e2e
     requirements: [GPD-R-021, GPD-R-022, GPD-R-023, GPD-R-044, GPD-R-054]
     requirement_digest: sha256:fa112cb14de7d7b53695835825d25e185ca9d259321ee3e423e2970f32e67ab8
-    implementation_digest: sha256:db30c024dc40023d4dbf35859f6f747717c25f6f667be1ceabc3843f8d918aab
+    implementation_digest: sha256:7240b56c187f028aec2396d22313df78ede1026247338d3ff9c3894008f7e2d8
     fixture: 新标记nans客户机，真实AD/Winbind/Provider四组合，当前非root正式Hook与生产guard，原固定发行引擎；native API协调而非全平台Core/Web安装
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -1521,8 +1562,8 @@ cases:
     level: e2e
     requirements: [GPD-R-002, GPD-R-021, GPD-R-022, GPD-R-023, GPD-R-054]
     requirement_digest: sha256:0ce899556b8c9e18b7c415d09f0d51ba6a71bb47623b3ca96f99dc6fa4e2e0c3
-    implementation_digest: sha256:7e14088496c2fcb10cdf8351f5a8feaef053c3f47ece2c6f5b4f9e1e1a814086
-    fixture: 新隔离VM中的真实AD/Winbind共享绑定、原固定镜像外壳及当前固定源码/最小权限补丁构建的引擎、原官方UI资源；network=none内受控私有BT peer，非公网swarm或完整浏览器接线
+    implementation_digest: sha256:e2391ee0aea73faf95793ce40172d6675f4e749e1fdf441ae06ed256b42c94ac
+    fixture: 新隔离VM中的真实AD/Winbind共享绑定、原固定镜像外壳及固定源码和 torrent v1.66.2 权限选项构建的引擎、原官方UI资源；network=none内受控私有BT peer，非公网swarm或完整浏览器接线
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions: [准确镜像归档及image ID验证、当前引擎二进制与固定上游commit及补丁摘要核对、原文件guard核验实际身份/挂载、四模式独立共享根、物理宿主状态保持]
     steps:
@@ -1535,6 +1576,7 @@ cases:
       files:
         - modules/samba_fs/fileaccess/gopeed_shared_bt_linux_test.go
         - modules/gopeed/engine/patches/private-creation_test.go.in
+        - modules/gopeed/engine/patches/bt-permissions-test.go.in
         - test-env/fixtures/file-access-install/native-gopeed-public-integration-guest.sh
       commands:
         - go test ./modules/samba_fs/fileaccess -count=1 -run '^TestGopeedInstalledSharedBTDownloads$'
@@ -1563,7 +1605,7 @@ cases:
     level: e2e
     requirements: [GPD-R-004, GPD-R-006, GPD-R-007, GPD-R-008, GPD-R-010, GPD-R-011, GPD-R-013, GPD-R-021, GPD-R-022, GPD-R-023, GPD-R-048, GPD-R-054]
     requirement_digest: sha256:c5d45982dbbe2574ee90ccf18a6488c75cd7faabf505758d29bc1a6b3c206a6c
-    implementation_digest: sha256:4d31157b6811e5ed09e204b2dbba5186e8b743b10deb0b9bacabc99ee4a53760
+    implementation_digest: sha256:00e40069865fbfa2417406c18a495ac71d30c06073414c7d3757d57c962a0a45
     fixture: 新隔离nans客户机，当前正式Gopeed Hook/控制面/guard/修补引擎装入明确测试派生镜像；真实Core两代发布、原Traefik/LLNG/PostgreSQL、AD/Winbind及生产文件Provider；目录/证书bootstrap和Core服务适配保留
     capabilities: [go, linux, docker, filesystem, network, browser]
     preconditions:
@@ -1572,7 +1614,7 @@ cases:
       - Alice仅按原写入组获得read_write，普通Bob明确read_only，个人目录始终保留，不直接授权root或全员共享
     steps:
       - 真实Config/Plan/物化/封存/Apply发布四个Module两代，由原Provider按每份准确用途准备个人和公共目录及身份
-      - 原管理员prepare完成资源限制后普通用户通过实际代理和LLNG/AD登录，官方UI继续默认个人Downloads
+      - 检查引擎个人上限、双人下载总速收敛和网络隔离，普通用户通过实际代理和LLNG/AD登录，官方UI继续默认个人Downloads
       - 本人目标查询只返回准确容器侧个人/公共根和访问模式，普通用户修改授权拒绝，匿名无法读取
       - 官方创建页面明确选择shared-downloads，真实HTTP任务完成且认证响应与磁盘正文、真实UID/继承组/ACL核对
       - Bob的公共resolve和任务创建在服务端拒绝且原任务集合不变；公共文件可共享不等于可以访问Alice的私有任务API
@@ -1611,9 +1653,9 @@ cases:
     title: 原Dockerfile重建公共接入发行镜像与同场Core浏览器验收
     status: active
     level: e2e
-    requirements: [GPD-R-004, GPD-R-006, GPD-R-007, GPD-R-008, GPD-R-021, GPD-R-022, GPD-R-023, GPD-R-048, GPD-R-053, GPD-R-054]
-    requirement_digest: sha256:9e474c2dd73b23a2126a36bb85036297b322d03c6d503472fe81677d624ffe3f
-    implementation_digest: sha256:4a142fc1515575b64fb04f236bab93c2cea15f7e2cd9efc209a641a948b116df
+    requirements: [GPD-R-002, GPD-R-004, GPD-R-005, GPD-R-006, GPD-R-007, GPD-R-008, GPD-R-009, GPD-R-010, GPD-R-011, GPD-R-012, GPD-R-019, GPD-R-021, GPD-R-022, GPD-R-023, GPD-R-024, GPD-R-025, GPD-R-026, GPD-R-042, GPD-R-046, GPD-R-047, GPD-R-048, GPD-R-053, GPD-R-054, GPD-R-055, GPD-R-056, GPD-R-057, GPD-R-058]
+    requirement_digest: sha256:27fe36a2eb8f2cf208fd4684c94da2a0ffcb7b9ef4e92d917cb70b9185582aa6
+    implementation_digest: sha256:84ce215e4a5e624faf13cdaaebc039c40b59d91f375702703fecf54db164625d
     fixture: 新隔离构建VM执行原Gopeed/Traefik/LLNG多阶段Dockerfile，另一离线VM使用准确新镜像执行真实Core发布和公共目标浏览器；目录证书bootstrap与Core适配保留
     capabilities: [go, linux, docker, filesystem, network, browser]
     preconditions:
@@ -1621,17 +1663,45 @@ cases:
       - 原Dockerfile字节和当前执行源冻结，构建仅允许公共HTTP(S)依赖，不挂宿主Docker或修改已有业务
       - 运行镜像必须匹配新归档及构建image ID，不能通过测试复制程序或docker commit替代正式构建
     steps:
-      - 从固定上游源码及六份补丁重建Gopeed引擎、官方Flutter UI、控制面和guard，并按原Dockerfile重建代理及IAM
+      - 在带 https-source 标记的隔离客户机只转发 raw.githubusercontent.com 的 443 端口，在已登录的正式入口创建 go1.22.0/LICENSE 下载，保持引擎证书校验，从本人任务取回文件核对长度和完整摘要
+      - 在独立的 module-removal 客户机内先用新网络命名空间核验 TCP/UDP 对宿主与私网的隔离，再重新登录两个账号并开始文件传输。由工作区所有者停止 Gopeed，再从期望配置移除该模块并重新发布。每一步都尝试旧授权启动和重新开通
+      - 从固定上游源码及七份补丁重建Gopeed引擎、官方Flutter UI、控制面和guard，并按原Dockerfile重建代理及IAM
       - 在未启动无挂载的提取容器中只读回五个运行程序及补丁记录，逐份匹配原构建证据，保留原image ID
       - 新离线客户机由真实Core两代发布四Module，原Provider准备真实个人与公共文件用途
+      - 在改名场景先设置配置事务标记和单独停止网关，分别请求开通和按当前代次启动，再恢复并对照启动；登记式备份复制期间发起一次有限等待的开通请求
       - 官方UI本人默认个人目录、Alice选择获准公共目录完成真实下载，Bob只读公共解析和创建被拒绝
       - 检查原任务文件和Home登记、匿名跨用户边界、真实IAM及应用退出和后台引擎保留
+      - 客户机内核对两人实际引擎凭据与浏览器候选摘要，扫描代理、网关、IAM 和两台引擎的日志、镜像元数据及五个已核验程序，只记录命中来源类别
       - 从完整原代理日志独立复算协议计数，核对同一镜像UI及源码，逐轮严格宿主基线与VM回收
       - 另建2GiB原生矩阵客户机，四种HTTP和普通单文件BT直接使用同一原镜像，无程序覆盖挂载，核对ACL/正文/只读及两卷低水位
+      - 使用只读 Home 用量服务检查本人、跨用户、管理员和撤权后拒绝，普通文件系统报告统计不可用
+      - 用 --public-home 在官方设置页把并发数从 1 改为 2，核对真实 PUT 内容、拒绝状态、可访问性树内提示与配置读回
+      - 用 --public-home 按两个实际容器的 PID 核对独立 cgroup 的 CPU、内存和 PID 限额。退出验证后重新登录两人，保留浏览器上下文到目标网关健康，重新准入前用旧会话访问会话和任务接口
+      - 用 --public-home 在隔离客户机的两块全新 1 GiB Btrfs 测试盘上启用配额，核对两个不同的 Home 上限和实际用量、管理页与个人页读数，再核对恢复后的两份 Home 和共享目录上限
+      - 在管理场景核对伪造身份和实例头仍只返回本人任务，错误 CSRF 的个人设置写入及普通用户带有效 CSRF 的管理员写入均返回 403。
+      - 个人页超过上限与指定其他用户的请求均返回 400。合法设置写入返回 204，页面确认后核对生效值，手动刷新后等待新的 200 响应和刷新后的页面读数
+      - 在 --public-copy 用普通账号和管理员验证本人限速、并发、越权拒绝、暂停与继续。实例停止时管理页禁用暂停，直接调用返回 409 且不唤醒，手动启动保留暂停的任务。备份前暂停部分下载，恢复后检查两人旧任务、非零 Range 续传和最终内容
+      - 使用 --public-copy 依次查询 APP_all、添加和撤销平台管理员的结果，再复制到已登记的空工作区并自动发布，核对两位所有者的新目录与登记，分别临时移开令牌、登记和配置验证拒绝
+      - 用 --public-rename 在恢复后分别通过 visit 和 activity 触发两次账号改名，核对原文件、任务、编号、令牌和新挂载。新建另一域账号复用腾出的名字，核对独立编号、令牌与空下载目录。首次开通故意占用新目录并核对失败登记，解除冲突后并发重试两次，再重复请求，核对唯一编号和容器。第三个登记处于失败、已创建未启动和管理员禁用状态时，第四个已授权账号均须收到人数上限错误，原登记与下载内容保持不变。
+      - 联合用例额外装载 Hermes 正式网关和仪表盘。--hermes 检查移组，--hermes-accounts 检查停用、重新启用后本人确认和删除，--hermes-reboot 只重启带标记的客户机。保持 Gopeed 的两人下载和隔离断言。
     implementation:
       files:
         - modules/gopeed/service/release_build_test.go
+        - internal/runner/hermes_release_linux_test.go
+        - internal/runner/gopeed_reboot_linux_test.go
+        - test-env/playwright/hermes-instance.mjs
+        - test-env/fixtures/file-access-install/gopeed-ad-change.py
+        - test-env/fixtures/file-access-install/gopeed-ad-directory.sh
+        - test-env/fixtures/file-access-install/gopeed-guest-boot.sh
+        - test-env/fixtures/file-access-install/gopeed_boot_owner.py
+        - internal/runner/gopeed_home_usage_linux_test.go
         - internal/runner/gopeed_public_core_linux_test.go
+        - internal/runner/gopeed_apply_publish_linux_test.go
+        - internal/runner/gopeed_release_stack_linux_test.go
+        - internal/runner/gopeed_https_linux_test.go
+        - internal/runner/gopeed_removal_linux_test.go
+        - internal/runner/gopeed_admission_docker_linux_test.go
+        - internal/runner/gopeed_formal_publish_linux_test.go
         - test-env/fixtures/file-access-install/verify-public-release-image.py
         - test-env/fixtures/file-access-install/native-ad-llng-ui-guest.sh
         - test-env/playwright/gopeed-published-origin.mjs
@@ -1643,7 +1713,20 @@ cases:
         - python3 test-env/fixtures/file-access-install/verify-public-release-image.py
         - bash test-env/fixtures/file-access-install/native-ad-llng-ui-guest.sh --public-release
         - bash test-env/fixtures/file-access-install/native-gopeed-public-integration-guest.sh --original-release
+        - bash test-env/fixtures/file-access-install/native-ad-llng-ui-guest.sh --public-home
+        - bash test-env/fixtures/file-access-install/native-ad-llng-ui-guest.sh --public-copy
+        - bash test-env/fixtures/file-access-install/native-ad-llng-ui-guest.sh --hermes
+        - bash test-env/fixtures/file-access-install/native-ad-llng-ui-guest.sh --hermes-accounts
+        - bash test-env/fixtures/file-access-install/native-ad-llng-ui-guest.sh --hermes-reboot
+        - node test-env/playwright/hermes-instance.mjs
     assertions:
+      - HTTPS 下载完成，文件为 1479 字节，SHA-256 为 2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067
+      - 在 300 秒内停止两人引擎，原会话无法读取任务，已开始的响应被截断。停机及卸载后均不能重新唤醒，保留登记与持久状态，三份个人及公共文件和目录的属主、模式与 ACL 保持不变
+      - 两人登记凭据互异，浏览器候选摘要均未命中，两份原始令牌均未出现在上述日志、程序和镜像元数据中
+      - 配置事务期间开通返回 412 和 managed_instance_maintenance，网关停止时返回 503 和 managed_instance_unavailable，启动拒绝且两人停止代次不变，解除后正常启动。备份复制期间开通在工作区锁处超时且未进入授权
+      - 联合恢复时检查两应用原实例编号和个人数据。重启后 Gopeed 原任务可用且手动停止未解除，Hermes 双人常驻实例无须登录即可启动。两种退出均使对应会话失效。
+      - 管理员限速和本人低限额及并发读回匹配，普通用户不能越权、指定他人或提高上限。管理员可以暂停，用户自行继续后同一任务进度增加
+      - 两人编号、令牌和 Samba 身份保持，目录标识匹配新副本，旧引擎不再登记，缺失材料时检查失败且不补发。新工作区用专属服务凭据重新核验两人的授权并返回原编号，重启后旧任务存在，续传请求偏移大于零且成品与源一致。--public-home 中两人的会话与任务接口均从 200 变成 401，内核分别限制为一核、256 MiB 和 128 个 PID。管理员核验前后返回 403、200、403
       - 构建执行原多阶段Dockerfile，不用预编译程序或派生镜像假称发行重建，固定源码补丁和完整UI来源可核对
       - 新运行镜像image ID必须等于原构建ID，提取只读不能写回或启动容器，归档程序与许可证/补丁均一致
       - 全部GPD-T-036公共授权和浏览器正负检查保持，真实Core/Provider执行不替换成手工active或假绑定
@@ -1656,7 +1739,7 @@ cases:
       method: fault-injection
       commands:
         - go test ./modules/gopeed/service -race -count=1 -run '^TestPublicReleaseFixtureExtractsWithoutRuntimeSubstitution$'
-      evidence: 源guard仅验证限定提取路径，真实镜像另逐份核验五程序和六补丁；既有只读任务与匿名跨用户反例同轮执行，缺失或不匹配禁止通过
+      evidence: 源guard仅验证限定提取路径，真实镜像另逐份核验五程序和七份补丁；既有只读任务与匿名跨用户反例同轮执行，缺失或不匹配禁止通过
     cleanup: [构建及运行各独占新VM，停止本次服务并正常关机，独立核对VM盘密钥进程监听和原宿主基线；保留所有原始失败与制品]
     timeout: 80m
     sensitive_data: 公共构建依赖与合成测试域，私密协议日志Git外0600，不携带真实业务凭据，不推送镜像
@@ -1667,7 +1750,7 @@ cases:
     level: e2e
     requirements: [GPD-R-002, GPD-R-017, GPD-R-021, GPD-R-023, GPD-R-054]
     requirement_digest: sha256:f884c20180c00f043022a7adb99ef2d6a8f19938622d71e15cfb390bb0a65969
-    implementation_digest: sha256:e81b2e544eb88fb97de9be7f24041b42543afcd84678a17f5245d36919a3424d
+    implementation_digest: sha256:db9b79eb2e7debc5d0b7574d951a2604963672017c7a1f0a44734102a3dba804
     fixture: ln全新2GiB原生KVM客户机、独立Docker和真实Samba测试域/Provider；准确缓存引擎含已审阅六补丁，四共享模式各torrent与magnet的三文件跨分片数据
     capabilities: [go, linux, docker, filesystem, network, process]
     preconditions:
@@ -1708,3 +1791,93 @@ cases:
     cleanup: [只移除本次精确容器/网络及客户机内目录，外层owner正常关机回收独占盘密钥与端口，独立检查十项物理宿主基线及残留，保留失败与协议日志]
     timeout: 25m
     sensitive_data: 合成临时域/短期证书和固定测试正文，协议日志Git外0600；不读取生产凭据或用户数据
+
+  - id: GPD-T-039
+    title: 已登录用户并发取回文件的个人和全局限速
+    status: active
+    level: e2e
+    requirements: [GPD-R-036]
+    requirement_digest: sha256:5ee5ce0abc0ee58ba974cbdb0de71d92e3e6290d3e10e8793840f3cd4e2d0e58
+    implementation_digest: sha256:a3ea23d8839b736dc5580bc00fbb3bb0a13137fa0bb2f089242e61dc05c22b10
+    fixture: nans.lan 一次性隔离客户机，沿用 GPD-T-032 的发行镜像和发布流程。输入 gopeed-policy.json 将 global_file_serve_bps 和 default_user_policy.file_serve_bps 分别设为 98304 和 65536
+    capabilities: [go, linux, docker, filesystem, network, browser]
+    preconditions:
+      - 新建并标记独占客户机，核验输入和镜像摘要，仅允许客户机内的合成域账号和测试文件
+    steps:
+      - 通过真实入口完成两人登录、下载和文件全文核对
+      - 先让 Alice 并发发起四个 128 KiB Range 请求，再让两人分别同时发起四个请求，每段起点相差 1024 字节，禁用缓存
+      - 各轮从提交到全部正文接收完成计时，逐段比对响应与独立构造的预期内容
+      - Bob 在独立标签页再次取回四段，观察到 206 和已收到部分正文后，在 IAM 标签退出，保留原页面与读取器
+    implementation:
+      files:
+        - internal/runner/gopeed_release_stack_linux_test.go
+        - test-env/fixtures/file-access-install/native-ad-llng-ui-guest.sh
+        - test-env/playwright/gopeed-published-origin.mjs
+      commands:
+        - bash test-env/fixtures/file-access-install/native-ad-llng-ui-guest.sh --release-stream
+        - node test-env/playwright/gopeed-published-origin.mjs
+    assertions:
+      - 各响应均为 206，Content-Range 的起止位置及总长度准确，正文摘要逐段一致
+      - 两轮各自计入一次初始 32 KiB 突发，单人和双人总量分别不超过个人和全局额度。实收速度低于目标的 75% 时不能证明供给充足
+      - 未认证和跨用户取回失败，控制服务、原生 IAM 退出和磁盘内容正常
+      - 退出后至少一条已经收到部分数据的流异常结束，旧会话重新取回返回 401，Alice 的原任务仍可读
+    oracle:
+      sources: [ui, api, runtime, filesystem, network, report]
+    negative_cases: [跨用户取回、匿名请求、Range 被忽略、并发独占额度、两人合计超速、供给不足]
+    validity:
+      method: fault-injection
+      commands:
+        - go test ./modules/gopeed/gateway -race -count=1 -run '^Test(SharedFileBandwidth|PersonalLimit|FileBandwidth)'
+      evidence: 同一用户并发和两用户并发的实收时间、字节、范围与内容对照，明确拒绝低供给和无有效认证的结果
+    cleanup: [关机回收独占虚拟机和转发端口，保存宿主快照与失败诊断]
+    timeout: 25m
+    sensitive_data: 原始报告只存 Git 外私有目录，不输出令牌、身份凭据或 Cookie
+
+  - id: GPD-T-040
+    title: 正式入口双人下载与隔离 BT 接收端实测个人和全局限速
+    status: active
+    level: e2e
+    requirements: [GPD-R-033, GPD-R-034, GPD-R-035, GPD-R-037]
+    requirement_digest: sha256:9770b46bb5eff466f3765917b730d3a9d64d3631e5a97ece12229528a94314f3
+    implementation_digest: sha256:c89c3ac427351aa95ff80f031deb9f93c8252774ec0408e1b1b364da6c0fc369
+    fixture: 三个独立的 nans.lan 临时客户机，均沿用 GPD-T-032，私有种子限定客户机内的唯一 tracker 和接收端
+    capabilities: [go, linux, docker, filesystem, network, browser]
+    preconditions:
+      - 镜像和输入经摘要核验，专用客户机无其他用户或工作负载，原始引擎及网关不替换
+    steps:
+      - 三轮均回读个人限速，用双人并发 HTTP 下载验证总速超额后收敛，随后发布两代应用，浏览器验证登录、真实文件、隔离和退出
+      - 单人轮从 Bob 实例提交真实私有种子，完成后接收端切换为持续请求，校验每个 16 KiB 分片，预热后计时 12 秒，再停止并复查
+      - 双人轮各自完成不同内容的种子，接收端并发请求，按文件分开统计实收有效字节，间隔两秒读回引擎限速，停止两人后复查个人设置
+      - 运行中调速轮从模块私有配置把 Bob 下载上限改为 128 KiB 每秒，读回后以首个分片到完整下载的时间核验 2 MiB 文件，并恢复原上限
+      - 混合下载轮在收到 BT 首个分片时启动同一实例的 2 MiB HTTP 下载，检查两项任务进度同时增加并比对两份文件
+    implementation:
+      files:
+        - internal/runner/gopeed_bt_source_test.go
+        - internal/runner/gopeed_apply_publish_linux_test.go
+        - internal/runner/gopeed_formal_publish_linux_test.go
+        - internal/runner/gopeed_admission_docker_linux_test.go
+        - internal/runner/gopeed_http_linux_test.go
+        - internal/runner/gopeed_release_stack_linux_test.go
+        - test-env/fixtures/file-access-install/native-ad-llng-ui-guest.sh
+      commands:
+        - bash test-env/fixtures/file-access-install/native-ad-llng-ui-guest.sh --release-seed
+        - bash test-env/fixtures/file-access-install/native-ad-llng-ui-guest.sh --release-dual-upload
+        - bash test-env/fixtures/file-access-install/native-ad-llng-ui-guest.sh --release-bt-rate
+        - bash test-env/fixtures/file-access-install/native-ad-llng-ui-guest.sh --release-mixed-rate
+    assertions:
+      - 混合轮的个人下载限额为每秒 128 KiB，两份文件合计 4 MiB，从 BT 首个分片至两项均完成用时 30.5 至 38 秒
+      - 上传个人 512 KiB 每秒，稳态实收在预期的 80% 至 105% 内。停止后不再上传，保留原文件
+      - 并发上传个人上限 1024 和 512 KiB 每秒，总上限 960 KiB 每秒。实际峰值超出总上限 10% 以上，20 秒内连续三窗两人均有实收且合计在总上限的 70% 至 120% 内，较快用户被限速，停止后两个个人上限恢复
+      - HTTP 实收进度、总速收敛、磁盘文件属主和字节均符合预期。实际 BT 上传不能由 API 速度值代替
+    oracle:
+      sources: [api, runtime, filesystem, network, report]
+    negative_cases: [分片内容错误、供给不足、未降速、未恢复个人上限、停止后继续上传、身份错配、镜像替换]
+    validity:
+      method: fault-injection
+      commands:
+        - go test ./internal/runner -race -count=1 -run '^TestBTSeedingPeerVerifiesActualPayload$'
+        - go test ./modules/gopeed/service -race -count=1 -run '^TestRatePolicyAndConvergence$'
+      evidence: 由真实接收方独立计算已验证字节，故意错误内容的对照必须被拒绝，样本与引擎读回和文件检查共同判定
+    cleanup: [仅回收各轮临时虚拟机、转发端口及磁盘，保留快照与失败证据]
+    timeout: 45m
+    sensitive_data: 固定合成数据，原始日志与浏览器结果仅存 Git 外私有目录

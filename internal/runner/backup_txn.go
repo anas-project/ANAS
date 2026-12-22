@@ -366,6 +366,8 @@ func startModules(a *app, modulesRoot string, modules []string) error {
 		if declaration, err := readManagedInstances(a.reg[name], dir); err != nil {
 			failures = append(failures, fmt.Sprintf("%s managed instances: %v", name, err))
 			continue
+		} else if u := a.reg[name].UserInstance; u != nil && (u.Guard != nil || u.OIDC != nil) {
+			args = append(args, u.Controller)
 		} else if declaration != nil {
 			services, err := a.services(a.reg[name], dir, a.moduleEnv(dir))
 			if err != nil {

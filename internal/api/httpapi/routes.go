@@ -425,11 +425,34 @@ func (h *handler) routeSpecs() []routeSpec {
 			setupRoute(http.MethodPost, "/api/v1/setup/restart", h.restartForSetup),
 		)
 	}
+	if h.instanceAdmin != nil {
+		routes = append(routes, routeSpec{policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/workspaces/{ws}/user-instances", Permission: PermissionDeploymentLifecycle, Scope: ScopeWorkspace, Listeners: allListeners, Access: lifecycleAccess}, handler: h.administerInstances})
+	}
 	if h.serviceAPI != nil {
 		routes = append(routes, routeSpec{
 			policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/service/workspaces/{ws}/applications/{application}/instances/{instance}/actions/{action}", Permission: PermissionManagedInstanceControl, Scope: ScopeWorkspace, Listeners: directOnly,
 				Access: map[ConsoleState]RouteAccess{StateFull: {Authentication: AuthenticationService, Transports: []RequestTransport{TransportTLS}}}},
 			handler: h.controlServiceManagedInstance,
+		})
+		routes = append(routes, routeSpec{
+			policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/service/workspaces/{ws}/applications/{application}/instances/provision", Permission: PermissionManagedInstanceControl, Scope: ScopeWorkspace, Listeners: directOnly,
+				Access: map[ConsoleState]RouteAccess{StateFull: {Authentication: AuthenticationService, Transports: []RequestTransport{TransportTLS}}}},
+			handler: h.provisionServiceInstance,
+		})
+		routes = append(routes, routeSpec{
+			policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/service/workspaces/{ws}/applications/{application}/instances/preferences", Permission: PermissionManagedInstanceControl, Scope: ScopeWorkspace, Listeners: directOnly,
+				Access: map[ConsoleState]RouteAccess{StateFull: {Authentication: AuthenticationService, Transports: []RequestTransport{TransportTLS}}}},
+			handler: h.serviceInstancePreferences,
+		})
+		routes = append(routes, routeSpec{
+			policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/service/workspaces/{ws}/applications/{application}/instances/usage", Permission: PermissionManagedInstanceControl, Scope: ScopeWorkspace, Listeners: directOnly,
+				Access: map[ConsoleState]RouteAccess{StateFull: {Authentication: AuthenticationService, Transports: []RequestTransport{TransportTLS}}}},
+			handler: h.serviceInstanceUsage,
+		})
+		routes = append(routes, routeSpec{
+			policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/service/workspaces/{ws}/applications/{application}/instances/administrator", Permission: PermissionManagedInstanceControl, Scope: ScopeWorkspace, Listeners: directOnly,
+				Access: map[ConsoleState]RouteAccess{StateFull: {Authentication: AuthenticationService, Transports: []RequestTransport{TransportTLS}}}},
+			handler: h.serviceInstanceAdministrator,
 		})
 		routes = append(routes, routeSpec{
 			policy: RoutePolicy{Method: http.MethodPost, Pattern: "/api/v1/service/workspaces/{ws}/applications/{application}/credentials", Permission: PermissionApplicationCredentialRead, Scope: ScopeWorkspace, Listeners: directOnly,
@@ -681,7 +704,7 @@ func uniqueStrings(values []string) []string {
 func RouteInventory(registry *Registry, factory ServiceFactory) ([]RoutePolicy, error) {
 	// Inventory describes the complete production contract. Runtime handlers
 	// still omit deployment routes unless their audited dependencies validate.
-	h := &handler{registry: registry, factory: factory, serviceAPI: &ServiceAPIOptions{}, hostActions: &HostActionOptions{}, setup: &SetupOptions{}, jobs: &jobHTTPState{
+	h := &handler{instanceAdmin: inventoryInstanceAdmin, registry: registry, factory: factory, serviceAPI: &ServiceAPIOptions{}, hostActions: &HostActionOptions{}, setup: &SetupOptions{}, jobs: &jobHTTPState{
 		cancel: func(context.Context, string) (consolejobs.Job, error) { return consolejobs.Job{}, nil },
 	}, deploymentHTTP: &deploymentHTTPState{
 		stepUp:                routeInventoryStepUp{},

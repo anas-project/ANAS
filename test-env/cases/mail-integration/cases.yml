@@ -296,7 +296,7 @@
         "MAILMOD-R-034"
       ],
       "requirement_digest": "sha256:84ee4db268f110e81c0001484e497032379276fbbcff9db1be817105a718fde8",
-      "implementation_digest": "sha256:8047a697399b36218cd3849f0ea53ff817ac57d014044188ce059809ee626f69",
+      "implementation_digest": "sha256:b175221ce32794852c9573c974f4da840ee95dfcfbcbaccd03743ebdb3feb8ef",
       "fixture": "finance formal-runtime-26 正式隔离工作区、独立 Docker socket/data-root；当前运行制品须包含撤权先于在线授权初始化的修复",
       "capabilities": [
         "browser",
@@ -5897,7 +5897,7 @@
         "MAILMOD-R-035"
       ],
       "requirement_digest": "sha256:240cfe87748bc9f1110006dc5e0deb5688eab68d7225c55abcdf999f8c45e122",
-      "implementation_digest": "sha256:e702d5fe6623d0cd875671006046626944ea396ec6e330e6e2dad32292157a21",
+      "implementation_digest": "sha256:9357671371b9d5a16f2eacca8102e65c76e154b665ee8d7a47e631de4202ef2e",
       "fixture": "独立模拟 Compose 停机事务；明确启用时在 finance 专用 Docker daemon 的无网络临时容器验证",
       "capabilities": [
         "filesystem",
@@ -8256,7 +8256,7 @@
       ],
       "sensitive_data": "使用明确合成私有fixture和受控凭据；报告不输出receipt、真实Secret、值摘要或原始error。源码与公开制品SHA仅用于测试闭包和审查，不当作凭据证据。",
       "requirement_digest": "sha256:f035ec7ef4000ef0e1b538071fedade81a2f9e22ff31fa54684b7fcbc05ecb51",
-      "implementation_digest": "sha256:3106485db6dc9585d6d159f84a0a1009791141506f1b9d7d9cf892c9fdc03b4a"
+      "implementation_digest": "sha256:ceb949f2e8520c0f138761880afb38f832b8d04070a7935daf931a07406ea87a"
     },
     {
       "id": "MAILMOD-T-112",
@@ -8885,7 +8885,7 @@
       ],
       "sensitive_data": "真实DSN/role密码只在0600输入，机器票据/person session/CreateBind从不打印或跨端转发；公开审查只代码/文件SHA与安全分类计数。",
       "requirement_digest": "sha256:b47d081a1cb29f4e1110ebd339b5dccf7d3ed4cceb9ac2b02a87c1f1a225e65c",
-      "implementation_digest": "sha256:8428c0ee26047448f7e8a45e295718f4ab229929c294fb255deac8a4af019833"
+      "implementation_digest": "sha256:7cd25abf24df5bc79ddfa2a10789879fa346228796c48019a5abf95ba65a7a25"
     },
     {
       "id": "MAILMOD-T-114",

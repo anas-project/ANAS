@@ -19,6 +19,7 @@ import (
 	"github.com/anas-project/ANAS/internal/fileaccess"
 	"github.com/anas-project/ANAS/internal/iamoidc"
 	"github.com/anas-project/ANAS/internal/securefs"
+	"github.com/anas-project/ANAS/internal/userinstance"
 	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 	"github.com/anas-project/ANAS/modules/gopeed/config"
 	"github.com/anas-project/ANAS/modules/gopeed/gateway"
@@ -141,7 +142,19 @@ func render(r request, c config.Config, derived map[string]string) (response, er
 	if err != nil || issuer.Scheme != "https" || issuer.Hostname() == "" || issuer.User != nil || issuer.RawQuery != "" || issuer.Fragment != "" {
 		return response{}, errBinding
 	}
-	bindings, err := bindingsFor(r, c, false)
+	automatic := r.Env["ANAS_USER_INSTANCE_TEMPLATE"] == "1"
+	var template *deployment.UserInstanceTemplate
+	if automatic {
+		template, err = engineTemplate(c, r.Env["ANAS_IMAGE_REGISTRY"])
+		if err != nil {
+			return response{}, errBinding
+		}
+	}
+	legacy := c
+	if automatic {
+		legacy.Users = nil
+	}
+	bindings, err := bindingsFor(r, legacy, false)
 	if err != nil {
 		return response{}, err
 	}
@@ -155,13 +168,13 @@ func render(r request, c config.Config, derived map[string]string) (response, er
 			known[bindings[u.Anchor].ID] = true
 		}
 		for id, origin := range origins {
-			if !known[id] || deployment.ValidateID(origin.Deployment) != nil || deployment.ValidateID(origin.Artifact) != nil {
+			if automatic && !userinstance.ValidID(id) || !automatic && !known[id] || deployment.ValidateID(origin.Deployment) != nil || deployment.ValidateID(origin.Artifact) != nil {
 				return response{}, errBinding
 			}
 		}
 	}
 	users := make([]config.User, 0, len(c.Users))
-	for _, user := range c.Users {
+	for _, user := range legacy.Users {
 		users = append(users, user)
 	}
 	sort.Slice(users, func(i, j int) bool { return users[i].Anchor < users[j].Anchor })
@@ -179,10 +192,10 @@ func render(r request, c config.Config, derived map[string]string) (response, er
 		}
 		d.Instances = append(d.Instances, instance)
 	}
-	if d.Validate() != nil {
+	if !automatic && d.Validate() != nil {
 		return response{}, errBinding
 	}
-	if r.Phase == "runtime_restore" {
+	if !automatic && r.Phase == "runtime_restore" {
 		root, err := os.OpenRoot(r.Workdir)
 		if err != nil {
 			return response{}, errBinding
@@ -223,7 +236,7 @@ func render(r request, c config.Config, derived map[string]string) (response, er
 	limits := &deployment.RuntimeLimits{Schema: deployment.RuntimeLimitsSchema, MinFreeBytes: c.MinFreeBytes, Instances: map[string]deployment.InstanceLimits{}}
 	controllerVolumes := []any{bind("${DATA_PATH}/gopeed/controller", "/state", false), bind("${DATA_PATH}/gopeed/configs/controller", "/run/anas/gopeed/controller", true), bind("${ANAS_MODULE_SHARED_RUNTIME_STATE_PATH}/communications", "/run/anas/engines", true), bind("${GOPEED_SERVICE_API_CREDENTIALS_DIR}", "/run/anas/service", true), bind("${ANAS_TLS_CERTS_DIR}/"+ca, "/certs/"+ca, true)}
 	services["gateway"] = map[string]any{
-		"image":          "${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-gopeed:0.1.0-r1",
+		"image":          "${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/" + gopeedImage,
 		"build":          map[string]any{"context": ".", "dockerfile": "service/Dockerfile", "additional_contexts": map[string]string{"shared": "${ANAS_SHARED_BUILD_CONTEXT:-../..}"}},
 		"container_name": "${CONTAINER_PREFIX}gopeed",
 		"restart":        "unless-stopped",
@@ -239,11 +252,24 @@ func render(r request, c config.Config, derived map[string]string) (response, er
 		"labels":         []string{"traefik.enable=true", "anas.client-ip.mode=edge", "anas.traefik.instance=${NETWORK_PREFIX}traefik", "traefik.docker.network=${NETWORK_PREFIX}traefik", "traefik.http.routers.gopeed.entrypoints=https", "traefik.http.routers.gopeed.rule=Host(`${GOPEED_DOMAIN}`)", "traefik.http.routers.gopeed.tls=true", "traefik.http.services.gopeed.loadbalancer.server.port=8080"},
 	}
 	services[d.PreparationService] = map[string]any{
-		"image":      "${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-gopeed:0.1.0-r1",
+		"image":      "${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/" + gopeedImage,
 		"entrypoint": []string{"/file-access-prepare"}, "command": []string{},
 		"user": "0:0", "read_only": true, "restart": "no", "network_mode": "none",
 		"cap_drop": []string{"ALL"}, "cap_add": []string{"CHOWN", "DAC_OVERRIDE", "FOWNER"},
 		"security_opt": []string{"no-new-privileges:true"}, "pids_limit": 32, "mem_limit": 67108864,
+	}
+	if automatic {
+		cfg.Automatic = true
+		cfg.RetainedBindings = map[string]string{}
+		for id, origin := range origins {
+			cfg.RetainedBindings[id] = origin.Deployment
+		}
+		services["gateway"].(map[string]any)["image"] = template.Image
+		helper := services[d.PreparationService].(map[string]any)
+		helper["image"] = template.Image
+		helper["pull_policy"] = "never"
+		const root = "${DATA_PATH}/.user-instances/gopeed"
+		services["gateway"].(map[string]any)["volumes"] = append(controllerVolumes, bind(root+"/tokens", "/run/anas/instance-tokens", true), bind(root+"/configs", "/run/anas/file-bindings", true), bind(root+"/registry.json", "/run/anas/instance-registry.json", true))
 	}
 	sharedRoot := r.Env["ANAS_MODULE_SHARED_RUNTIME_STATE_PATH"]
 	if sharedRoot == "" || strings.ContainsAny(sharedRoot, "\x00\r\n$") {
@@ -268,7 +294,7 @@ func render(r request, c config.Config, derived map[string]string) (response, er
 		controller := services["gateway"].(map[string]any)
 		controller["volumes"] = append(controller["volumes"].([]any), bind("${DATA_PATH}/gopeed/configs/"+b.ID, "/run/anas/file-bindings/"+b.ID, true))
 		instances[b.ID] = service
-		cfg.Instances = append(cfg.Instances, gateway.Instance{Anchor: u.Anchor, ID: b.ID, Socket: "/run/anas/engines/" + b.ID + "/api.sock", Token: b.Token, BindingDeployment: origins[b.ID].Deployment})
+		cfg.Instances = append(cfg.Instances, gateway.Instance{Anchor: u.Anchor, ID: b.ID, Socket: "/run/anas/engines/" + b.ID + "/api.sock", TokenDigest: userinstance.TokenDigest(b.Token), BindingDeployment: origins[b.ID].Deployment})
 		policy := u.Overrides.Apply(c.DefaultUserPolicy)
 		shared := c
 		shared.Users, shared.DefaultUserPolicy = nil, config.Policy{}
@@ -289,7 +315,7 @@ func render(r request, c config.Config, derived map[string]string) (response, er
 		networks[network] = map[string]any{"driver": "bridge", "driver_opts": map[string]string{"com.docker.network.bridge.enable_icc": "false"}}
 		services[service] = map[string]any{
 			"healthcheck":    map[string]any{"disable": true},
-			"image":          "${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-gopeed:0.1.0-r1",
+			"image":          "${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/" + gopeedImage,
 			"build":          map[string]any{"context": ".", "dockerfile": "service/Dockerfile", "additional_contexts": map[string]string{"shared": "${ANAS_SHARED_BUILD_CONTEXT:-../..}"}},
 			"entrypoint":     []string{"/file-access-guard", "/engine-guard"},
 			"command":        []string{},
@@ -307,6 +333,9 @@ func render(r request, c config.Config, derived map[string]string) (response, er
 			"networks":       []string{network},
 		}
 		if r.Phase == "runtime_restore" {
+			if userinstance.ProjectToken(filepath.Join(stateRoot, "configs", "controller", "tokens"), "gopeed", u.Anchor, b.ID, b.Token) != nil {
+				return response{}, errBinding
+			}
 			raw, _ := json.Marshal(map[string]any{"storageDir": "/state", "whiteDownloadDirs": config.EngineWhitelist(u.DownloadTargets()), "apiToken": b.Token, "downloadConfig": map[string]any{"maxRunning": policy.MaxRunningTasks, "downloadDir": config.PersonalDownloadTarget}})
 			runtimeFiles["applications/"+b.ID+"/config.json"] = string(raw)
 		}
@@ -329,6 +358,13 @@ func render(r request, c config.Config, derived map[string]string) (response, er
 	compose, err := yaml.Marshal(map[string]any{"services": services, "networks": networks})
 	if err != nil {
 		return response{}, errBinding
+	}
+	if automatic {
+		raw, err := json.Marshal(template)
+		if err != nil || len(raw) > 64<<10 {
+			return response{}, errBinding
+		}
+		return response{Env: derived, Files: map[string]string{"docker-compose.yml": string(compose), "user-instance.json": string(raw)}}, nil
 	}
 	grantsRaw, err := d.Marshal()
 	if err != nil {

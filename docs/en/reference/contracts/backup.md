@@ -674,16 +674,15 @@ anas backup restore --from <src> -w <workspace> [--backup-id <id>] [--dry-run] [
   "ok": true,
   "workspace": "/srv/anas",
   "backup_id": "20260729T081504Z-4a1b2c3d",
-  "restored": ["config", "state", "secrets", "data", "active_deployment"],
+  "restored": ["config", "lock", "secrets", "local_admins", "active_deployment", "data", "state", "apply"],
   "verify": { "ok": true, "checked": 6, "problems": [] },
-  "next_steps": ["anas start -w /srv/anas"]
+  "next_steps": []
 }
 ```
 
-`next_steps` is an array of suggested command strings for the web layer to
-present directly. Restore **does not start services automatically**.
+Confirming `backup restore` also authorizes a fresh apply and service startup under the same workspace lock. Use `--dry-run` to inspect the target first. For each per-user application, register a dedicated enabled controller client for this workspace in the host service configuration. The restored workspace selects its own credential directory and workspace ID. Missing or ambiguous grants block publication. A different source workspace must be stopped separately before reusing its Compose project names. Imported metadata cannot stop or start the source. If publication fails after installation, repeat the same restore with the same backup and destination to retry without copying the data again. A changed binding or configuration prevents the retry.
 
-The example restores artifacts whose frozen binding still names this workspace. For another workspace, `next_steps` is `anas apply -w <workspace>`: the imported active record grants no authority over the source project or temporary leases. The first configuration apply retains diagnostic metadata, removes imported active authority, and creates a local deployment; its plan does not stop source Modules. Managed temporary artifacts with a missing or invalid frozen `DATA_PATH` binding cannot run. Direct lifecycle operations, `apply --deployment`, and historical rollback cannot bypass the check. Same-workspace snapshot restores and valid local leases retain their existing authority.
+On success `next_steps` is empty and `deployment_id` identifies the new local deployment.
 
 ### Deviation 4 from the first draft: restoring a `send` backup copies rather than sending again (unspecified in the draft)
 

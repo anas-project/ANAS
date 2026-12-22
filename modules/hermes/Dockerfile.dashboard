@@ -1,0 +1,19 @@
+# Hermes v0.22.6, Linux amd64. Reject source drift before patching.
+FROM nousresearch/hermes-agent@sha256:9a31a97e38540562142c52f439c124325355f671f31ad10f9ebd1c7b55dab7ea
+WORKDIR /opt/hermes
+USER root
+COPY patches/0001-bind-dashboard-owner.patch patches/0002-single-dashboard-provider.patch patches/0003-dashboard-startup.patch patches/0004-dashboard-secure-cookies.patch /tmp/anas-patches/
+RUN set -eu; \
+    printf '%s\n' \
+      'd086c0f6f10d9a14e676a8342753c4f069f16acafc7323f41882c5b5fdb455f5  hermes_cli/dashboard_auth/cookies.py' \
+      'ac7dbb8d06cd9579f699bf712586d1f414b22818f801d0b461e939eb2c78c5dc  hermes_cli/web_server.py' \
+      '445da06266065691d4936688812cd6787736cb4a4775dce196e15e62973ccb5b  plugins/dashboard_auth/self_hosted/__init__.py' \
+      '64f95fceb17febdbf34b75e7143419f9ffe2b5259a2aee8c8c23ae5fc4c73f33  hermes_cli/dashboard_auth/registry.py' | sha256sum -c -; \
+    git apply /tmp/anas-patches/*.patch; \
+    test -s hermes_cli/web_dist/index.html
+COPY --chmod=0555 patches/dashboard.py /opt/hermes/anas-dashboard.py
+ENV HOME=/opt/data HERMES_HOME=/opt/data PYTHONNOUSERSITE=1
+USER 1000:1000
+HEALTHCHECK --interval=5s --timeout=4s --start-period=60s --retries=3 CMD ["/opt/hermes/.venv/bin/python","/opt/hermes/anas-dashboard.py","--health"]
+ENTRYPOINT ["/opt/hermes/.venv/bin/python","/opt/hermes/anas-dashboard.py"]
+CMD []

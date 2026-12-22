@@ -22,7 +22,7 @@ func TestFileAccessCurrentGopeedManifestResolvesProvider(t *testing.T) {
 	if err != nil {
 		t.Fatal("real Provider manifest", err)
 	}
-	if consumer.FileAccessFile != "file-access.json" || consumer.PrivateFilesFile != "" {
+	if consumer.UserInstanceFile != "user-instance.json" || !consumer.IdentityRequireAppGroup || consumer.InstancesFile != "" || consumer.RuntimeLimitsFile != "" || consumer.FileAccessFile != "" || consumer.PrivateFilesFile != "" {
 		t.Fatal("wrong runtime declaration")
 	}
 	var dependency ContractDependency

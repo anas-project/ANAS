@@ -4,14 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"net"
 	"net/http"
 	"net/http/httputil"
-	"net/url"
 	"path"
 	"strings"
-	"time"
 
+	shared "github.com/anas-project/ANAS/internal/userinstance/gateway"
 	"github.com/anas-project/ANAS/modules/gopeed/auth"
 	"github.com/anas-project/ANAS/modules/gopeed/config"
 	"github.com/anas-project/ANAS/modules/gopeed/control"
@@ -48,37 +46,13 @@ func New(c Config, lifecycle *control.Lifecycle, enforce func(context.Context, s
 	}
 	g.bandwidth, _ = NewFileBandwidth(c.Policy)
 	for _, instance := range c.Instances {
-		transport := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-			var d net.Dialer
-			d.Timeout = 5 * time.Second
-			return d.DialContext(ctx, "unix", instance.Socket)
-		}, MaxIdleConnsPerHost: 2, IdleConnTimeout: 30 * time.Second, ResponseHeaderTimeout: 30 * time.Second}
-		g.proxies[instance.Anchor] = &httputil.ReverseProxy{
-			Rewrite: func(p *httputil.ProxyRequest) {
-				p.SetURL(&url.URL{Scheme: "http", Host: "gopeed.invalid"})
-				p.Out.Host = "gopeed.invalid"
-				for key := range p.Out.Header {
-					lower := strings.ToLower(key)
-					if lower == "authorization" || lower == "cookie" || lower == "forwarded" || strings.HasPrefix(lower, "x-forwarded-") || strings.HasPrefix(lower, "x-anas-") || lower == "x-api-token" || lower == "x-target-uri" {
-						p.Out.Header.Del(key)
-					}
+		g.proxies[instance.Anchor] = shared.NewProxy(shared.Backend{
+			Socket: instance.Socket, Host: "gopeed.invalid", Token: instance.Token,
+			Prepare: func(req *http.Request) {
+				if officialIndex(req) {
+					prepareIndexRequest(req)
 				}
-				p.Out.Header.Set("X-Api-Token", instance.Token)
-				if officialIndex(p.Out) {
-					prepareIndexRequest(p.Out)
-				}
-			}, Transport: transport,
-			ModifyResponse: func(r *http.Response) error {
-				r.Header.Set("Cache-Control", "no-store")
-				r.Header.Del("Set-Cookie")
-				for key := range r.Header {
-					lower := strings.ToLower(key)
-					if lower == "authorization" || lower == "x-api-token" || strings.HasPrefix(lower, "x-anas-") {
-						r.Header.Del(key)
-					}
-				}
-				r.Header.Del("Access-Control-Allow-Origin")
-				r.Header.Del("Access-Control-Allow-Credentials")
+			}, Modify: func(r *http.Response) error {
 				if officialIndex(r.Request) {
 					if err := injectShell(r); err != nil {
 						return err
@@ -94,24 +68,15 @@ func New(c Config, lifecycle *control.Lifecycle, enforce func(context.Context, s
 					}
 					r.Body = body
 				}
-				if location, err := r.Location(); err == nil && location.IsAbs() {
-					if location.Host == "gopeed.invalid" {
-						location.Scheme = ""
-						location.Host = ""
-						r.Header.Set("Location", location.String())
-					} else {
-						r.Header.Del("Location")
-					}
-				}
 				return nil
-			}, ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			}, OnError: func(w http.ResponseWriter, r *http.Request, err error) {
 				// A healthy engine with an unexpected index is not a runtime fault.
 				if g.lifecycle != nil && !errors.Is(err, errShell) {
 					g.lifecycle.Invalidate(instance.Anchor)
 				}
 				fail(w, r, 503, auth.StatusUnavailable, "Download service unavailable")
 			},
-		}
+		})
 	}
 	return g
 }

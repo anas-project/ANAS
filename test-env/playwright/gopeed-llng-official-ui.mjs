@@ -24,6 +24,26 @@ const result = {schema: ready.schema, passed: false, checks: {}, script_sha256: 
 const failures = [];
 const apiFailures = [];
 const assetChecks = new Set();
+// Match the randomly provisioned credentials inside the guest. No token
+// or response body leaves the browser in the evidence file.
+const credentialDigests = new Set();
+function observeCredentials(text) {
+  for (const [candidate] of text.matchAll(/[0-9a-f]{64}/g)) {
+    credentialDigests.add(createHash('sha256').update(candidate).digest('hex'));
+  }
+}
+// Flutter may replace its editing node while opening the dialog. Retry
+// only editing, before submitting anything, and require the complete URL.
+async function enterDownloadLink(page, url) {
+  const link = page.locator('textarea');
+  await expect(async () => {
+    await link.click({timeout: 3000});
+    await expect(link).toBeFocused({timeout: 1500});
+    await link.selectText();
+    await link.pressSequentially(url, {delay: 25});
+    await expect(link).toHaveValue(url, {timeout: 1000});
+  }).toPass({timeout: 18000, intervals: [300, 600]});
+}
 const browser = await chromium.launch({channel: 'chrome', headless: true, args: ['--ignore-certificate-errors-spki-list=' + ready.spki]});
 const contexts = [];
 let current;
@@ -40,12 +60,13 @@ try {
     });
     const page = await context.newPage(); current = page;
     page.setDefaultTimeout(35_000); page.setDefaultNavigationTimeout(90_000);
-    page.on('request', request => {
+    context.on('request', request => {
       if (new URL(request.url()).origin !== origin) return;
       const data = JSON.stringify(request.headers()) + (request.postData() ?? '');
+      observeCredentials(request.url() + ' ' + data);
       if (data.includes('a'.repeat(64)) || data.includes('b'.repeat(64))) failures.push('browser received a backend credential');
     });
-    page.on('response', async response => {
+    context.on('response', async response => {
       try {
         const url = new URL(response.url());
         if (url.origin !== origin) return;
@@ -66,11 +87,12 @@ try {
             body = Buffer.from(text.replace(SHELL_TAG, ''), 'utf8');
           }
           const hash = createHash('sha256').update(body).digest('hex');
-          if (hash !== ready.ui[name]) failures.push('UI asset content mismatch: ' + name);
+          if (hash !== ready.ui[name]) failures.push('UI asset content mismatch');
           else assetChecks.add(name);
         }
         if (url.pathname.startsWith('/api/')) {
           const body = await response.text();
+          observeCredentials(body);
           if (body.includes('a'.repeat(64)) || body.includes('b'.repeat(64))) failures.push('backend credential exposed');
           const value = JSON.parse(body);
           if (Number.isInteger(value.code) && value.code !== 0 && apiFailures.length < 12) apiFailures.push({path: boundedPath, status: 200, code: value.code});
@@ -103,14 +125,12 @@ try {
     if (await placeholder.count()) await placeholder.evaluate(element => element.click());
     const filename = index === 0 ? 'admission.bin' : 'bob-ui.bin';
     stage = 'task-link-input';
-    const link = page.getByRole('textbox', {name: /Download Link/i});
-    await link.fill('http://11.254.91.2:18080/' + filename);
-    await expect(link).toHaveValue('http://11.254.91.2:18080/' + filename);
-    await link.press('Tab');
+    await enterDownloadLink(page, 'http://11.254.91.2:18080/' + filename);
+    await page.screenshot({path: root + '/' + username + '-link.png'});
     stage = 'task-resolve-confirm';
     await page.getByRole('button', {name: 'Confirm', exact: true}).click();
     stage = 'task-create-download';
-    await page.getByRole('button', {name: 'Download', exact: true}).click();
+    await page.getByRole('button', {name: 'Create', exact: true}).click();
     stage = 'task-completion';
     let tasks;
     await expect.poll(async () => {
@@ -197,11 +217,28 @@ try {
       await expect(alice.page.locator('#status')).toContainText('Settings saved and read back');
       stage = 'personal-seeding-readback';
       const after = await alice.page.evaluate(async () => (await (await fetch('/api/v1/config')).json()).data);
+      if (!after?.protocolConfig?.bt) throw Error('missing seeding settings readback');
+      stage = 'personal-seeding-compare';
       const preserved = structuredClone(after);
       for (const key of ['seedKeep', 'seedRatio', 'seedTime']) preserved.protocolConfig.bt[key] = before.protocolConfig.bt[key];
       const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object'
         ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value;
-      if (JSON.stringify(canonical(preserved)) !== JSON.stringify(canonical(before)) || after.protocolConfig.bt.seedKeep !== false || after.protocolConfig.bt.seedRatio !== 0 || after.protocolConfig.bt.seedTime !== 5) throw Error('seeding edit changed managed configuration');
+      const bt = after.protocolConfig.bt;
+      result.seed_readback = {
+        keep: bt.seedKeep === false, ratio: bt.seedRatio === 0, time: bt.seedTime === 5,
+        unchanged: JSON.stringify(canonical(preserved)) === JSON.stringify(canonical(before)),
+      };
+      if (!result.seed_readback.unchanged) {
+        // Only report schema labels. Never persist config values or arbitrary keys.
+        const known = new Set(['protocolConfig','downloadDir','maxRunning','githubMirror','extra','proxy','webhook','script','autoTorrent','archive','categories','autoCategorize','api','autoStartTasks','autoDeleteMissingFileTasks','downloadSpeedLimit','uploadSpeedLimit']);
+        result.seed_changed = [...new Set([...Object.keys(before),...Object.keys(preserved)])]
+          .filter(k => JSON.stringify(canonical(before[k])) !== JSON.stringify(canonical(preserved[k])))
+          .map(k => known.has(k) ? k : 'other');
+        result.seed_protocol_changes = ['bt','http','ed2k'].filter(k =>
+          JSON.stringify(canonical(before.protocolConfig[k])) !== JSON.stringify(canonical(preserved.protocolConfig[k])));
+        result.seed_tracker_state_changed = JSON.stringify(canonical(before.protocolConfig.bt.state)) !== JSON.stringify(canonical(bt.state));
+      }
+      if (!Object.values(result.seed_readback).every(Boolean)) throw Error('seeding edit changed managed configuration');
       stage = 'personal-seeding-negative-authority';
       const negatives = await alice.page.evaluate(async () => {
         const session = await (await fetch('/_anas/session')).json();
@@ -277,34 +314,38 @@ try {
     }
   }
   stage = 'logout-request';
+  await alice.page.goto(origin+'/_anas/health');
   const logout = await alice.page.evaluate(async () => {
     const session = await (await fetch('/_anas/session')).json();
     const response = await fetch('/oidc/logout', {method: 'POST', headers: {'X-CSRF-Token': session.csrf_token}});
     return {status: response.status, body: await response.json()};
   });
   if (logout.status !== 200 || !logout.body.logout_url.startsWith(issuer)) throw Error('native RP logout not issued');
+  // Keep the running UI's 401 handler from navigating the logout tab.
+  const logoutPage = await alice.context.newPage();
+  current = logoutPage;
   stage = 'native-logout';
-  await alice.page.goto(logout.body.logout_url, {waitUntil: 'domcontentloaded'});
+  await logoutPage.goto(logout.body.logout_url, {waitUntil: 'domcontentloaded'});
   // LLNG 2.23.4 deliberately requires its own confirmation without an ID
   // token hint. Complete the native form; never put an ID/access token into
   // browser URLs or disable the provider's confirmation to satisfy a test.
-  if (new URL(alice.page.url()).origin === issuer.slice(0, -1)) {
-    await expect(alice.page.locator('form.confirm')).toBeVisible();
-    await alice.page.locator('form.confirm button.positive[type="submit"]').click();
+  if (new URL(logoutPage.url()).origin === issuer.slice(0, -1)) {
+    await expect(logoutPage.locator('form.confirm')).toBeVisible();
+    await logoutPage.locator('form.confirm button.positive[type="submit"]').click();
     result.checks.native_logout_confirmation = true;
   }
-  await alice.page.waitForURL(url => url.origin === origin && url.pathname === '/oidc/logout-callback');
-  await expect(alice.page.locator('h1')).toHaveText('Signed out');
+  await logoutPage.waitForURL(url => url.origin === origin && url.pathname === '/oidc/logout-callback');
+  await expect(logoutPage.locator('h1')).toHaveText('Signed out');
   stage = 'post-logout-denial';
-  const denied = await alice.page.evaluate(async () => (await fetch('/api/v1/tasks')).status);
+  const denied = await logoutPage.evaluate(async () => (await fetch('/api/v1/tasks')).status);
   if (denied !== 401) throw Error('logged-out browser retained access');
   const bobTasks = await users[1].page.evaluate(async () => (await (await fetch('/api/v1/tasks')).json()).data);
   if (!bobTasks.some(task => task.id === users[1].task)) throw Error('logout changed another user');
   // A fresh OIDC request must now require real IAM interaction, rather than
   // silently rebuilding the application session from a surviving IAM cookie.
-  await alice.page.goto(origin + '/oidc/login', {waitUntil: 'domcontentloaded'});
-  await expect(alice.page.locator('input[name="user"]')).toBeVisible();
-  if (!alice.page.url().startsWith(issuer)) throw Error('native IAM session was not removed');
+  await logoutPage.goto(origin + '/oidc/login', {waitUntil: 'domcontentloaded'});
+  await expect(logoutPage.locator('input[name="user"]')).toBeVisible();
+  if (!logoutPage.url().startsWith(issuer)) throw Error('native IAM session was not removed');
   result.checks.ordinary_logout = true;
   if (!['index.html','main.dart.js','flutter_bootstrap.js'].every(name => assetChecks.has(name))) throw Error('official UI assets not all observed');
   result.checks.official_ui = true;
@@ -314,6 +355,7 @@ try {
 } catch (error) {
   // Only bounded messages and origin/path diagnostics, never redirect queries,
   // authorization codes, cookies, JWTs, credentials or full browser traces.
+  result.boundary_failures = [...new Set(failures)];
   result.api_failures = apiFailures;
   result.error = stage + ': ' + (error.name === 'TimeoutError' ? 'timeout' : 'assertion failed');
   if (current) {
@@ -341,6 +383,7 @@ try {
 } finally {
   for (const context of contexts) await context.close();
   await browser.close();
+  result.credential_digests = [...credentialDigests];
   writeFileSync(root + '/browser-result.json', JSON.stringify(result, null, 2), {mode: 0o600});
 }
 console.log(JSON.stringify({passed:result.passed, checks:result.checks, error:result.error}));

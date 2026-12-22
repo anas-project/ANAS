@@ -137,6 +137,28 @@ func setupGopeedAD(t *testing.T) {
 		time.Sleep(400 * time.Millisecond)
 	}
 	t.Log("REAL_AD_LDAPS_STARTED")
+	if formalHookFixture() {
+		for _, ou := range []string{"OU=Groups", "OU=Apps,OU=Groups"} {
+			adDocker(t, "exec", adFixtureDC, "samba-tool", "ou", "create", ou+",DC=fileaccess,DC=test")
+		}
+		if releaseStackFixture() {
+			adDocker(t, "exec", adFixtureDC, "samba-tool", "ou", "create", "OU=Role,OU=Groups,DC=fileaccess,DC=test")
+			adDocker(t, "exec", adFixtureDC, "samba-tool", "group", "add", "Admins", "--groupou=OU=Role,OU=Groups")
+		}
+		if hermesFixture() {
+			adDocker(t, "exec", adFixtureDC, "samba-tool", "group", "add", "APP_hermes", "--groupou=OU=Apps,OU=Groups")
+			adDocker(t, "exec", adFixtureDC, "samba-tool", "group", "addmembers", "APP_hermes", "alice,bob")
+		}
+		for _, group := range []string{"APP_gopeed", "APP_all"} {
+			adDocker(t, "exec", adFixtureDC, "samba-tool", "group", "add", group, "--groupou=OU=Apps,OU=Groups")
+		}
+		if releaseStackFixture() && os.Getenv("ANAS_RELEASE_JOIN") == "1" {
+			adDocker(t, "exec", adFixtureDC, "samba-tool", "group", "addmembers", "Admins", "bob")
+			adDocker(t, "exec", adFixtureDC, "samba-tool", "group", "addmembers", "APP_gopeed", "APP_all,alice")
+		} else {
+			adDocker(t, "exec", adFixtureDC, "samba-tool", "group", "addmembers", "APP_gopeed", "APP_all,alice,bob")
+		}
+	}
 	// Prove the exact directory mutation client can bind and resolve the two
 	// newly created people before spending a full browser run on the fixture.
 	adDocker(t, "exec", adFixtureDC, "python3", "/fixture-input/change.py", "verify")
@@ -157,20 +179,26 @@ func configureGopeedADProvider(t *testing.T, workspace string, compose map[strin
 			"SAMBA_DC_LDAP_BIND_DN": "CN=svc_reader,OU=Service Accounts,DC=fileaccess,DC=test", "SAMBA_DC_LDAP_BIND_PASSWORD": "Only-Disposable-Fixture-2026!",
 			"SAMBA_DC_BASE_DN": "DC=fileaccess,DC=test", "SAMBA_DC_BASE_USERS_DN": "OU=People,DC=fileaccess,DC=test", "SAMBA_DC_WORKGROUP": "FACCESS",
 			"SAMBA_DC_IDENTITY_ANCHOR_ATTRIBUTE": "anasIdentityAnchor", "SAMBA_DC_IDENTITY_ANCHOR_BINARY_ATTRIBUTE": "mS-DS-ConsistencyGuid",
-			"SAMBA_FS_USERDATA_PATH": filepath.Join(workspace, "userdata/sample_files"),
+			"SAMBA_FS_USERDATA_PATH": filepath.Join(workspace, gopeedFixtureData()),
 		},
 		"volumes": []any{
 			fileInstallBind("/inputs/ad", "/fixture-input", true), fileInstallBind("/inputs/bin/anas-samba-file-access", "/usr/local/bin/anas-samba-file-access", true),
 			fileInstallBind("/run/anas-fileaccess-install/marker", "/run/fixture-marker", true), fileInstallBind(adFixtureRoot+"/trust", "/fixture-trust", true),
-			fileInstallBind(filepath.Join(workspace, "userdata/sample_files"), "/userdata", false),
+			fileInstallBind(filepath.Join(workspace, gopeedFixtureData()), "/userdata", false),
 		},
+	}
+	if releaseStackFixture() {
+		// The real samba_fs imports the platform role from samba_dc.
+		// The independent file Provider needs the same role as LLNG.
+		files := compose["services"].(map[string]any)["files"].(map[string]any)
+		files["environment"].(map[string]string)["SAMBA_DC_ADMIN_GROUP_NAME"] = "Admins"
 	}
 	if applyPublishFixture() {
 		// Ordinary IAM scenarios never recreate this member. Publication does;
 		// preserve its existing Home ownership catalog from the first ensure,
 		// as the real Samba FS Module's persistent /var/lib/samba does.
 		service := compose["services"].(map[string]any)["files"].(map[string]any)
-		service["volumes"] = append(service["volumes"].([]any), fileInstallBind(filepath.Join(workspace, "provider-state"), "/var/lib/samba/anas-file-access", false))
+		service["volumes"] = append(service["volumes"].([]any), fileInstallBind(filepath.Join(workspace, gopeedFixtureClaims()), "/var/lib/samba/anas-file-access", false))
 	}
 	if publicTargetsFixture() {
 		service := compose["services"].(map[string]any)["files"].(map[string]any)
@@ -178,6 +206,9 @@ func configureGopeedADProvider(t *testing.T, workspace string, compose map[strin
 		for key, value := range map[string]string{"ANAS_GOPEED_PUBLIC_TARGETS": "1", "SHARE_DIR_NAME": "CollectiveDownloads", "SHARE_ACCESS_MODE": "all_read_group_write", "SHARE_GUEST_READ_ONLY": "No", "SAMBA_DC_FS_SHARE_RW_GROUP_NAME": "File Writers", "SAMBA_DC_FS_ADMIN_GROUP_NAME": "File Admins"} {
 			env[key] = value
 		}
+	}
+	if formalHookFixture() {
+		operations["inspect_identity"] = ProviderOperation{Runtime: "compose_exec", Service: "files", Command: []string{"/usr/local/bin/anas-samba-file-access", "inspect-identity"}}
 	}
 	for _, action := range []string{"ensure", "inspect"} {
 		operations[action] = ProviderOperation{Runtime: "compose_exec", Service: "files", Command: []string{"/usr/local/bin/anas-samba-file-access", action}}
@@ -424,7 +455,7 @@ func verifyADRevocation(t *testing.T, workspace string, api *engineRuntime.Clien
 		t.Logf("REAL_AD_POLICY_STOP operation=%s elapsed_ms=%d event_seq=%d committed_cursor=%d pending=0", entry.operation, time.Since(started).Milliseconds(), eventSeq, committedCursor)
 	}
 	for _, entry := range []struct{ home, name string }{{"alice", "admission.bin"}, {"bob", "bob-ui.bin"}} {
-		body, e := os.ReadFile(filepath.Join(workspace, "userdata/sample_files/Home", entry.home, "Downloads", entry.name))
+		body, e := os.ReadFile(filepath.Join(workspace, gopeedFixtureData()+"/Home", entry.home, "Downloads", entry.name))
 		if e != nil || !bytes.Equal(body, admissionContent()) {
 			t.Fatal("directory revocation changed original user files")
 		}
@@ -452,4 +483,12 @@ func TestGopeedDirectoryCursorEncoding(t *testing.T) {
 			t.Errorf("cursor encoding accepted=%t expected=%t: %s", got, test.valid, test.input)
 		}
 	}
+}
+
+func initialDownloadBinding(t *testing.T, workspace string, index int, id string) fileaccess.RuntimeBinding {
+	t.Helper()
+	if formalHookFixture() {
+		return publishedBinding(t, workspace, index)
+	}
+	return actualADBinding(t, workspace, id)
 }

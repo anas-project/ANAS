@@ -2,7 +2,7 @@
 
 package runner
 
-// TEST_CASES: GPD-T-027
+// TEST_CASES: GPD-T-027, GPD-T-028, GPD-T-037, GPD-T-040
 import (
 	"bytes"
 	"context"
@@ -24,9 +24,12 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
+	"github.com/anas-project/ANAS/internal/fileaccess"
+	"github.com/anas-project/ANAS/internal/userinstance"
 	gopeedconfig "github.com/anas-project/ANAS/modules/gopeed/config"
 	"gopkg.in/yaml.v3"
 )
@@ -85,7 +88,7 @@ func prepareFormalGopeedBundle(t *testing.T, workspace, root string) string {
 			manifest["capabilities"] = map[string]any{"provides": []any{map[string]any{"name": "iam", "interfaces": []string{"oidc", "saml"}}}}
 			manifest["config"] = map[string]any{"defaults": map[string]any{"samba_dc_app_filter": true}, "types": map[string]string{"samba_dc_app_filter": "bool"}, "exports": []string{"ANAS_IAM_BINDING__GOPEED__*", "SAMBA_DC_APP_FILTER", "SAMBA_DC_ADMIN_GROUP_NAME"}}
 			out.Env = map[string]string{"SAMBA_DC_APP_FILTER": "true", "SAMBA_DC_ADMIN_GROUP_NAME": "Domain Admins"}
-			for suffix, value := range map[string]string{"INTERFACE": "oidc", "OIDC_ISSUER_URL": formalHookOrigin + "/", "OIDC_DISCOVERY_URL": formalHookOrigin + "/.well-known/openid-configuration", "OIDC_CAEP_EVENTS": "session-revoked"} {
+			for suffix, value := range map[string]string{"INTERFACE": "oidc", "OIDC_ISSUER_URL": formalHookOrigin + "/", "OIDC_DISCOVERY_URL": formalHookOrigin + "/.well-known/openid-configuration", "OIDC_CAEP_EVENTS": "session-revoked", "OIDC_LOGOUT_METHODS": "backchannel"} {
 				out.Env["ANAS_IAM_BINDING__GOPEED__"+suffix] = value
 			}
 		}
@@ -100,14 +103,22 @@ func prepareFormalGopeedBundle(t *testing.T, workspace, root string) string {
 	}
 	policy.ServiceAPIURL, policy.ServiceAPIWorkspace, policy.ServiceAPICredentialsDir = formalHookOrigin, "main", "/fixture/http-credentials/downloads"
 	policy.MaxUsers, policy.MaxRunningUsers = 2, 2
+	if os.Getenv("ANAS_RELEASE_RENAME") == "1" {
+		policy.MaxUsers = 3
+	}
 	policy.RuntimeMemoryBudgetBytes, policy.ControllerMemoryLimitBytes = 640<<20, 128<<20
-	policy.MinFreeBytes = 1 << 20
+	policy.MinFreeBytes = 4 << 20
 	policy.DefaultUserPolicy.MemoryLimitBytes, policy.DefaultUserPolicy.StorageQuotaBytes = 256<<20, 0
 	policy.IdleTimeoutSeconds = 3600
 	if formalOriginFixture() {
 		policy.DomainPrefix = "gopeed"
 	}
-	policy.Users = map[string]gopeedconfig.User{"alice": {Anchor: fileAccessTestAnchor, Enabled: true}, "bob": {Anchor: multiHTTPAnchor, Enabled: true}}
+	// Only the public-share tests need per-person permission overrides.
+	// Neither the overrides nor the bundle contain engine IDs or tokens.
+	policy.Users = map[string]gopeedconfig.User{}
+	if publicTargetsFixture() {
+		policy.Users = map[string]gopeedconfig.User{"alice": {Anchor: fileAccessTestAnchor, Enabled: true}, "bob": {Anchor: multiHTTPAnchor, Enabled: true}}
+	}
 	if policy.Validate() != nil {
 		t.Fatal("bounded formal policy")
 	}
@@ -142,19 +153,6 @@ func prepareFormalGopeedBundle(t *testing.T, workspace, root string) string {
 		prepareReleaseGopeedBundle(t, workspace, root, desired)
 	}
 	write(source, desired)
-	// The initial two-user fixture already owns these engine identities. Seed
-	// its exact authority once; do not let calculate adopt existing state or
-	// mint replacement tokens. Production receives this from its Secret Store.
-	store, err := loadSecretStore(stateDir(workspace))
-	if err != nil {
-		t.Fatal(err)
-	}
-	bindings := map[string]any{fileAccessTestAnchor: map[string]string{"id": httpFixtureInstance, "token": admissionToken}, multiHTTPAnchor: map[string]string{"id": multiHTTPInstance, "token": multiHTTPToken}}
-	raw, _ = json.Marshal(bindings)
-	store.mergeCanonicalHookSecrets("gopeed", map[string]string{"GOPEED_INSTANCE_BINDINGS": string(raw)})
-	if err := store.Save(); err != nil {
-		t.Fatal(err)
-	}
 	return source
 }
 
@@ -172,10 +170,13 @@ func startFormalHookTransport(t *testing.T) {
 		startFormalHookSource(t)
 		return
 	}
-	if _, err := fileInstallDocker(t.Context(), nil, "network", "create", "--subnet", "172.30.250.0/24", "--gateway", formalHookBridge, "admission_traefik"); err != nil {
-		t.Fatal("private formal edge", err)
+	recoverEdge := powerFixture() && os.Getenv("ANAS_POWER_EDGE") == "1"
+	if !recoverEdge {
+		if _, err := fileInstallDocker(t.Context(), nil, "network", "create", "--subnet", "172.30.250.0/24", "--gateway", formalHookBridge, "admission_traefik"); err != nil {
+			t.Fatal("private formal edge", err)
+		}
+		t.Cleanup(func() { _, _ = fileInstallDocker(context.Background(), nil, "network", "rm", "admission_traefik") })
 	}
-	t.Cleanup(func() { _, _ = fileInstallDocker(context.Background(), nil, "network", "rm", "admission_traefik") })
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
 		t.Fatal(err)
@@ -189,8 +190,31 @@ func startFormalHookTransport(t *testing.T) {
 		t.Fatal(err)
 	}
 	certificate := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
-	if os.Mkdir("/fixture/formal-transport", 0755) != nil || os.WriteFile("/fixture/formal-transport/cert.pem", certificate, 0644) != nil {
-		t.Fatal("test TLS trust")
+	if recoverEdge {
+		raw, e := os.ReadFile("/fixture/power-edge.key")
+		if e != nil {
+			t.Fatal(e)
+		}
+		key, e = x509.ParsePKCS1PrivateKey(raw)
+		if e != nil {
+			t.Fatal(e)
+		}
+		certificate, e = os.ReadFile("/fixture/formal-transport/cert.pem")
+		if e != nil {
+			t.Fatal(e)
+		}
+		block, _ := pem.Decode(certificate)
+		if block == nil {
+			t.Fatal("missing edge certificate")
+		}
+		der = block.Bytes
+	} else {
+		if powerFixture() && os.WriteFile("/fixture/power-edge.key", x509.MarshalPKCS1PrivateKey(key), 0600) != nil {
+			t.Fatal("persist private guest edge key")
+		}
+		if os.Mkdir("/fixture/formal-transport", 0755) != nil || os.WriteFile("/fixture/formal-transport/cert.pem", certificate, 0644) != nil {
+			t.Fatal("test TLS trust")
+		}
 	}
 	coreCert, err := os.ReadFile("/etc/anas/http-tls/cert.pem")
 	pool := x509.NewCertPool()
@@ -231,19 +255,13 @@ func startFormalHookTransport(t *testing.T) {
 	server.TLS = &tls.Config{Certificates: []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: key}}, MinVersion: tls.VersionTLS12}
 	server.StartTLS()
 	t.Cleanup(server.Close)
-	startFormalHookSource(t)
+	if !recoverEdge {
+		startFormalHookSource(t)
+	}
 }
 
-func startFormalHookSource(t *testing.T) {
+func enableGopeedGuestRouting(t *testing.T) {
 	t.Helper()
-	// The production engine deliberately blocks private/host destinations.
-	// Use a separate guest-only peer with a public-shaped address, as the
-	// existing network fixture does, rather than disabling that protection.
-	const sourceNetwork, sourceContainer = "anas-gopeed-formal-source", "anas-gopeed-formal-source"
-	if _, err := fileInstallDocker(t.Context(), nil, "network", "create", "--subnet", "11.254.92.0/24", sourceNetwork); err != nil {
-		t.Fatal("bounded source network", err)
-	}
-	t.Cleanup(func() { _, _ = fileInstallDocker(context.Background(), nil, "network", "rm", sourceNetwork) })
 	forwardPath := "/proc/sys/net/ipv4/ip_forward"
 	forward, err := os.ReadFile(forwardPath)
 	if err != nil || (string(forward) != "0\n" && string(forward) != "1\n") {
@@ -259,7 +277,44 @@ func startFormalHookSource(t *testing.T) {
 			}
 		})
 	}
-	if _, err := fileInstallDocker(t.Context(), nil, "run", "-d", "--name", sourceContainer, "--network", sourceNetwork, "--ip", "11.254.92.2", "--user", "1000:1000", "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true", "--memory", "134217728", "--pids-limit", "128", "--entrypoint", "/fixture-test", "anas-gopeed-admission:fixture", "-test.run=^TestGopeedAdmissionHTTPSource$"); err != nil {
+}
+
+func startFormalHookSource(t *testing.T) {
+	t.Helper()
+	// The production engine deliberately blocks private/host destinations.
+	// Use a separate guest-only peer with a public-shaped address, as the
+	// existing network fixture does, rather than disabling that protection.
+	const sourceNetwork, sourceContainer = "anas-gopeed-formal-source", "anas-gopeed-formal-source"
+	if _, err := fileInstallDocker(t.Context(), nil, "network", "create", "--subnet", "11.254.92.0/24", sourceNetwork); err != nil {
+		t.Fatal("bounded source network", err)
+	}
+	t.Cleanup(func() { _, _ = fileInstallDocker(context.Background(), nil, "network", "rm", sourceNetwork) })
+	args := []string{"run", "-d", "--name", sourceContainer, "--network", sourceNetwork, "--ip", "11.254.92.2", "--user", "1000:1000", "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true", "--memory", "134217728", "--pids-limit", "128"}
+	if gopeedHTTPSFixture() && publicReleaseFixture() {
+		fixedTLSRelay(t, "11.254.92.1:19443", "127.0.0.1:19443")
+		args = append(args, "--env=ANAS_GOPEED_TLS_SOURCE=1")
+	}
+	if releaseStackFixture() && os.Getenv("ANAS_RELEASE_SEED") == "1" {
+		if os.Mkdir(btFixtureSourceRoot, 0755) != nil || os.Chown(btFixtureSourceRoot, 1000, 1000) != nil || os.WriteFile(filepath.Join(btFixtureSourceRoot, "release"), nil, 0600) != nil {
+			t.Fatal("new BT source")
+		}
+		t.Cleanup(func() {
+			if body, err := os.ReadFile(filepath.Join(btFixtureSourceRoot, "requests.jsonl")); err == nil {
+				_ = os.WriteFile("/fixture/logs/bt-source-requests.jsonl", body, 0600)
+			}
+			_ = os.RemoveAll(btFixtureSourceRoot)
+		})
+		args = append(args, "--env=ANAS_GOPEED_BT_SEEDING=1", "--env=ANAS_RELEASE_SEED=1", "--mount", "type=bind,src="+btFixtureSourceRoot+",dst=/bt-source")
+	}
+	if os.Getenv("ANAS_RELEASE_COPY") == "1" {
+		if os.Mkdir(partialSourceRoot, 0755) != nil || os.Chown(partialSourceRoot, 1000, 1000) != nil {
+			t.Fatal("copy source")
+		}
+		t.Cleanup(func() { _ = os.RemoveAll(partialSourceRoot) })
+		args = append(args, "--mount", "type=bind,src="+partialSourceRoot+",dst=/partial-source")
+	}
+	args = append(args, "--entrypoint", "/fixture-test", "anas-gopeed-admission:fixture", "-test.run=^TestGopeedAdmissionHTTPSource$")
+	if _, err := fileInstallDocker(t.Context(), nil, args...); err != nil {
 		t.Fatal("bounded source", err)
 	}
 	t.Cleanup(func() { _, _ = fileInstallDocker(context.Background(), nil, "rm", "-f", sourceContainer) })
@@ -279,14 +334,23 @@ func startFormalHookSource(t *testing.T) {
 func verifyFormalGopeedArtifact(t *testing.T, workspace, id string) {
 	t.Helper()
 	dir := filepath.Join(deploymentArtifactDir(stateDir(workspace), id), "modules/gopeed")
-	for _, pair := range [][2]string{{"module.yml", "/inputs/formal-gopeed/module.yml"}, {hookBinaryName, "/inputs/bin/gopeed-hook"}} {
+	manifest, hook := "/inputs/formal-gopeed/module.yml", "/inputs/bin/gopeed-hook"
+	if powerFixture() && os.Getenv("ANAS_POWER_REBOOT") == "1" {
+		manifest, hook = "/inputs/upgrade/gopeed/module.yml", "/inputs/upgrade/hook"
+	}
+	for _, pair := range [][2]string{{"module.yml", manifest}, {hookBinaryName, hook}} {
 		got, e := os.ReadFile(filepath.Join(dir, pair[0]))
 		want, e2 := os.ReadFile(pair[1])
 		if e != nil || e2 != nil || !bytes.Equal(got, want) {
 			t.Fatal("formal Module/Hook substituted", pair[0])
 		}
 	}
-	for _, name := range []string{"managed-instances.json", "file-access.json", "runtime-limits.json", "docker-compose.yml"} {
+	for _, name := range []string{"managed-instances.json", "file-access.json", "runtime-limits.json"} {
+		if _, err := os.Lstat(filepath.Join(dir, name)); !os.IsNotExist(err) {
+			t.Fatal("unexpected preconfigured instance artifact", name)
+		}
+	}
+	for _, name := range []string{"user-instance.json", "docker-compose.yml"} {
 		body, err := os.ReadFile(filepath.Join(dir, name))
 		if err != nil || len(body) == 0 {
 			t.Fatal("formal output missing", name)
@@ -297,8 +361,19 @@ func verifyFormalGopeedArtifact(t *testing.T, workspace, id string) {
 		t.Fatal(err)
 	}
 	t.Logf("REAL_GOPEED_HOOK_ARTIFACT_VERIFIED sha256=%x", sha256.Sum256(body))
+	waitForPublishedGateway(t)
+}
+
+func waitForPublishedGateway(t *testing.T) {
+	t.Helper()
 	// Check the real gateway container, not the obsolete fixture service.
-	adRecoveryWait(t, "formal gateway health", 35*time.Second, func() bool {
+	// Core also checks Docker health before renewing owner receipts. The
+	// HTTP endpoint can be ready before the first 30-second container probe.
+	adRecoveryWait(t, "formal gateway health", 75*time.Second, func() bool {
+		health, err := fileInstallDocker(t.Context(), nil, "inspect", "--format", "{{.State.Health.Status}}", "admission_gopeed")
+		if err != nil || strings.TrimSpace(string(health)) != "healthy" {
+			return false
+		}
 		body, err := fileInstallDocker(t.Context(), nil, "inspect", "--format", "{{(index .NetworkSettings.Networks \"admission_traefik\").IPAddress}}", "admission_gopeed")
 		ip := strings.TrimSpace(string(body))
 		if err != nil || net.ParseIP(ip) == nil {
@@ -315,4 +390,77 @@ func verifyFormalGopeedArtifact(t *testing.T, workspace, id string) {
 	if data, err := fileInstallDocker(t.Context(), nil, "inspect", "--format", "{{.HostConfig.Privileged}} {{.HostConfig.ReadonlyRootfs}} {{json .Config.Entrypoint}}", "admission_gopeed"); err != nil || strings.TrimSpace(string(data)) != `false true ["/anas-gopeed"]` {
 		t.Fatal("formal gateway execution differs from Module", err)
 	}
+}
+
+// Read only the two expected directory anchors in this disposable guest.
+// Never obtain an engine number or a credential from the browser.
+func publishedOwners(t *testing.T, workspace string) [2]userinstance.Record {
+	t.Helper()
+	if !formalHookFixture() || workspace != dockerFileFixture+"/workspace" && !(os.Getenv("ANAS_RELEASE_COPY") == "1" && workspace == dockerFileFixture+"/empty-restore") {
+		t.Fatal("formal owner scope")
+	}
+	raw, err := os.ReadFile(filepath.Join(dataDir(workspace), ".user-instances", "gopeed", "registry.json"))
+	if err != nil {
+		t.Fatal("missing first-visit registrations")
+	}
+	reg, err := userinstance.DecodeRegistry(raw, "gopeed")
+	if err != nil || len(reg.People) != 2 {
+		t.Fatal("expected exactly two registrations")
+	}
+	var owners [2]userinstance.Record
+	for i, anchor := range []string{fileAccessTestAnchor, multiHTTPAnchor} {
+		r := reg.People[anchor]
+		owner, err := reg.ReadyOwner(r.ID, 2)
+		if err != nil || owner != anchor || r.Disabled {
+			t.Fatal("unexpected ownership or incomplete provisioning")
+		}
+		owners[i] = r
+	}
+	if owners[0].TokenDigest == owners[1].TokenDigest {
+		t.Fatal("shared engine credential")
+	}
+	return owners
+}
+
+func publishedBinding(t *testing.T, workspace string, i int) fileaccess.RuntimeBinding {
+	t.Helper()
+	r := publishedOwners(t, workspace)[i]
+	active, err := loadActiveState(stateDir(workspace))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := loadDeploymentManifest(deploymentArtifactDir(stateDir(workspace), active.ActiveDeployment))
+	if err != nil {
+		t.Fatal(err)
+	}
+	set, err := fileaccess.ReadRuntimeConfiguration(filepath.Join(instanceRoots(workspace, "gopeed", r.ID)[1], "runtime-binding.json"))
+	anchor := []string{fileAccessTestAnchor, multiHTTPAnchor}[i]
+	public := publicTargetsFixture() && active.ActiveDeployment != "dep-admission"
+	if err != nil || userinstance.VerifyFileReceipt(m, "gopeed", anchor, r.ID, 1000, set) != nil || len(set.Bindings) == 0 || set.Bindings[0].Request.Spec.Scope != "personal" || set.Bindings[0].Request.Spec.Target != "/downloads" || (public && len(set.Bindings) != 2) || (!public && len(set.Bindings) != 1) {
+		t.Fatal("published receipt does not match active owner")
+	}
+	return set.Bindings[0]
+}
+
+// Only the root test observer inside the disposable guest reads the engine
+// config to exercise its private socket. Neither the token nor its source
+// bytes are part of test output, command arguments or browser evidence.
+func publishedEngineToken(t *testing.T, workspace string, r userinstance.Record) string {
+	t.Helper()
+	if !formalHookFixture() || os.Geteuid() != 0 || workspace != dockerFileFixture+"/workspace" || !userinstance.ValidID(r.ID) {
+		t.Fatal("unexpected credential scope")
+	}
+	name := filepath.Join(instanceRoots(workspace, "gopeed", r.ID)[1], "config.json")
+	info, err := os.Lstat(name)
+	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0022 != 0 || info.Sys().(*syscall.Stat_t).Uid != 0 || info.Sys().(*syscall.Stat_t).Nlink != 1 || info.Size() > 65536 {
+		t.Fatal("untrusted engine configuration")
+	}
+	var cfg struct {
+		Token string `json:"apiToken"`
+	}
+	body, err := os.ReadFile(name)
+	if err != nil || json.Unmarshal(body, &cfg) != nil || len(cfg.Token) != 64 || userinstance.TokenDigest(cfg.Token) != r.TokenDigest {
+		t.Fatal("engine token does not match registration")
+	}
+	return cfg.Token
 }

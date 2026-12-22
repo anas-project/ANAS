@@ -1,0 +1,8 @@
+type: object
+additional_properties: false
+required: [query, allowed]
+properties:
+  query:
+    $ref: application-request.yml
+  allowed:
+    type: boolean

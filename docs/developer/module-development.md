@@ -563,6 +563,40 @@ README 和技术说明写明实际认证方式及原因，不得用 `access.mode
 
 状态：内部候选，已完成本机契约及隔离Docker/Core/hostd按需启动子集，正式服务安装与完整产品验收待执行。普通 Module 无此声明时行为不变。
 
+在 `identity.application_group: true` 下声明 `identity.require_application_group: true` 可强制要求应用组成员身份。每用户模板自动启用此规则。`ALLOW_GROUPS` 依次注册 `APP_<模块名>`、`APP_all` 和 `SAMBA_DC_ADMIN_GROUP_NAME` 指定的平台管理员组（默认 `Admins`），任一组均可授予本人实例使用权。关闭全局过滤本身不授予使用权。
+
+可选的 `runtime.user_instance.files` 列表逐项冻结 `scope`、`purpose`、`access` 和容器内 `target`，须绑定通过 `compose_exec` 实现 `inspect_identity`、`ensure` 和 `inspect` 的 `file_access.local_posix` 提供方。Core 填入已核验的用户身份和生成的服务名。目标路径不得相互覆盖或与私有、系统挂载重叠。删除策略固定为保留。
+
+新开通的停止实例只能按 Core 返回的绑定调用 `Lifecycle.RegisterProvisioned`。注册本身不授权转发，每次请求仍须调用 `Acquire`。
+
+每用户实例可在 `runtime.user_instance` 内声明固定模板，或通过 `runtime.user_instance_file` 指定 Hook 在渲染阶段生成的 JSON 文件。两者互斥。后者最多 64 KiB，支持带准备服务的令牌认证 Unix 套接字引擎，或使用独立私网端口和应用自带 OIDC 的仪表盘。Core 在 apply 时校验并将模板写进部署清单。首次访问只读取当前清单，不再调用 Hook。开通人数已满时，服务接口返回 HTTP 409 和 `instance_enrollment_limit`，客户端返回 `userinstance.ErrEnrollmentLimit`。它要求 Compose 和 `identity.application_group: true`，与固定的 `instances_file`、`private_files_file`、`file_access_file` 和 `limits_file` 互斥。声明网关服务 `controller`、模板服务 `service`、镜像 `image`、可选命令 `command`、容器内状态路径 `state_target`、`socket` 或 `port`、`health_path`、`auth`、`default_policy`、`policies`、`memory_bytes`、`cpu_millis`、正整数开通人数上限 `max_users` 及 `revoke_seconds`。策略为 `idle`、`background` 或 `always`。模板不接收宿主挂载或特权选项。含此声明的部署使用 `anas.deployment/v7`。
+
+应用自带 OIDC 的仪表盘须绑定提供 `inspect_application` 操作的 Samba 服务。每个 Module 使用一个客户端，分别登记网关和应用回调。应用在验证签名后还须核对 `sub` 与实例所有者。网关只为当前会话保存应用 Cookie，从任一层退出后都要清除。空的个人策略沿用部署模板的默认值。恢复授权后，应先完成新的 IAM 登录并由本人确认恢复，再访问原实例。
+
+渲染每用户模块时，Core 提供 `ANAS_MODULE_SHARED_RUNTIME_STATE_PATH`。网关只读挂载其下的 `communications` 目录以连接本模块实例的套接字。共享运行目录不会随数据备份恢复。文件准备服务须使用模板指定的镜像，并声明 `pull_policy: never`。发布时应先准备好镜像。首次开通时 Core 只使用本地镜像。
+
+应用目录为声明每用户实例的 Module 主用户应用生成 `instance_console_url`。应用名必须与 Module 同名，入口必须使用 HTTPS。门户在原应用详情中显示同源的 `/_anas/instance` 链接。外部目录条目和其他入口不生成此字段。
+
+Core 在工作区登记表保存运行策略、手动停止和管理员禁用状态。网关只允许当前用户修改本人策略。手动停止后，常驻策略也要等本人再次访问或启动。网关启动时先向 Core 查询策略并核验授权。管理控制台的 Module 页面可展开“每用户实例”，查看永久身份、权限、运行状态、运行策略、最近活动和内存。最近活动按唤醒请求及运行中每分钟至多一次的认证请求记录。无法核验时显示未知。管理员可停止、禁用或重新启用已就绪的实例，操作都保留数据。尚未开通完成的记录也可禁用或重新启用，禁用期间不重试。实例停止后，管理员可限定该实例只使用应用默认策略，原有自选策略随之清除。解除限制后用户可重新选择。
+
+删除请求须带上部署、记录版本及与实例编号相同的 `confirm_instance`。Core 先持久写入 `deleting`，再核对容器身份、配置摘要和停止状态。失败后只能重新确认删除。网关发现令牌文件消失时，必须获得 Core 返回的新编号及对应的授权回执才能更换路由。
+
+Core 按冻结模板、登记人员和编号重建文件请求。生成服务配置时先核对提供方根目录和控制器 UID，再写入已核验的 UID、GID、附加组与挂载读写权限。采用令牌认证时，每实例独立随机凭据位于 `data/.user-instances/<module>/tokens`，网关只读挂载该目录。Gopeed 还单独只读挂载登记文件用于启动时核对已就绪实例，运行期间只按 Core 返回的编号添加实例。不得挂载整个实例数据目录。
+
+附加组变化后，旧文件回执不能用于启动。再次开通时，若所有文件授权仅有附加组变化、当前目录身份仍获准且实例已停止，Core 重新准备授权和容器，复用原编号、令牌及数据。属主、身份映射、目录或权限不一致时拒绝按此路径更新。
+
+`guard.config_json` 是不含令牌的 JSON 对象字符串，最多 32 KiB。Core 拒绝重复字段和预填的 `guard.token_field`，开通时仅在对象顶层加入该字段并通过标准输入交付 `config.json`。可选的 `overrides` 按永久身份覆盖文件用途、配置、CPU、内存、进程和配额，不能更换镜像或入口。
+
+采用令牌认证和 Unix 套接字的引擎可声明 `runtime.user_instance.guard`，冻结准备服务 `preparation_service`、个人可写目录目标 `file_target`、最低剩余字节数 `min_free_bytes` 和进程上限 `pids_limit`。后两项必须为正。状态路径固定为 `/state`。套接字目录必须在 `/run` 下且不得与 `/run/anas` 重叠。模板不允许覆盖启动命令。准备服务使用引擎镜像，禁用网络，入口固定为 `/file-access-prepare`。
+
+apply 初始化登记表、令牌目录和套接字目录。网关启动时排除一次性准备服务，并保留其他 Compose 文件中定义的动态实例。Core 通过标准输入交付私有配置。准备完成后复核 root 持有的授权记录和提供方当前结果，再创建停止状态的容器。重复创建须核对 Compose 配置摘要、部署目录和不可变容器 ID。网关通过套接字访问，独立网桥只接入引擎。hostd 根据已就绪登记核对冻结服务、镜像、挂载、进程身份、资源上限和网络。未就绪或核验期间登记变化时拒绝放行。动态实例控制使用已核验的容器 ID。启动要求令牌一致且提供方当前授权有效。令牌丢失后，停止流程仍可定位原实例。Gopeed 网关已接入首次开通。
+
+跨部署发布时，Core 比较每位用户实际生效的模板、依赖和文件授权，并核对现有容器使用的镜像 ID 与本地目标镜像 ID。标签相同但镜像 ID 不同的容器不能复用。冻结清单的 `instance_origins` 逐实例指定可继续使用的授权来源。只有当前部署的服务凭据可发起控制请求。Core 仍须复查提供方权限，hostd 按登记的容器 ID、创建目录和配置摘要核验引擎。用户配置变化时，应先停止受影响的实例。发布不会替用户停止下载。新授权开通时，Core 只移除已核验、已停机且需要重建的容器，保留挂载目录、编号和令牌。中断后下次访问继续核验和创建。备份恢复清除容器来源，重新核验后才允许启动。
+
+已授权的 `POST /api/v1/service/workspaces/{ws}/applications/{application}/instances/provision` 使用 120 秒开通期限和 130 秒响应写入期限，保留时间用于授权复核和审计。调用方提前取消或更短的上下文期限仍然有效。若响应丢失，下次访问按同一身份核对已登记的阶段和实例编号。
+
+冻结时，`controller` 必须存在于渲染后的 Compose 服务中，`service` 不得作为普通服务随部署启动。开通接口契约只接收已验证的 `anchor`，未绑定开通处理函数时不注册路由。登记保存在工作区 `data/.user-instances/<module>/registry.json`。Linux 上，root 运行的 anasd 持有工作区锁，通过已核验的目录描述符让工作区属主子进程读写登记文件。子进程不继承服务环境或附加组。
+
 Compose Module 可声明 `runtime.instances_file: managed-instances.json`。文件由源码或现有 `render_env.files` 产生；路径须为 Module 内规范相对路径，不能是符号链接或越出 Module。Core 在管理员 apply 时读取最多 64 KiB 的严格 JSON，将映射冻结到 deployment 的 `managed_instances`，以后不读可变 Module 源来认领实例。启用该能力的部署使用 `anas.deployment/v2`，旧执行器会拒绝加载，避免忽略按需语义后启动全部实例；同时声明私有文件时使用 v3；未声明者继续使用 v1，当前读取器支持 v1/v2/v3/v4/v5。
 
 ```json

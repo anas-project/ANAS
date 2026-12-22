@@ -1,5 +1,7 @@
 # Samba domain controller and DNS 技术实现
 
+`APP_all` 嵌入各应用组。关闭全局过滤时仍创建 `APP_all` 和强制要求成员身份的应用组，维护两者的嵌套关系，保留直接成员。
+
 本文面向 Module 维护者，记录 `samba_dc` 当前实现、安全边界和验证入口。用户操作见[中文 README](../README.md)。
 
 <!-- generated:module-identity:start -->
@@ -296,6 +298,7 @@ r11 的当前 `anasIdentityAnchor` 使用 `attributeID=1.3.6.1.4.1.66678.1.2.1` 
 - `LEGO_CERT_NAME`
 - `LEGO_KEY_NAME`
 - `ANAS_IDENTITY_APP_CLIENTS`
+- `ANAS_IDENTITY_REQUIRED_APP_CLIENTS`
 - `ANAS_IDENTITY_CAPABILITY_GROUPS`
 
 依赖闭包不会自动授予全部环境变量。敏感值只有在所有权或 `config.consumes` 明确允许时才进入该 Module 的 Hook/容器作用域。

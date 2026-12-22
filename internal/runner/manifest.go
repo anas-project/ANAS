@@ -13,6 +13,7 @@ import (
 	"github.com/anas-project/ANAS/internal/appcatalog"
 	"github.com/anas-project/ANAS/internal/config"
 	"github.com/anas-project/ANAS/internal/configschema"
+	"github.com/anas-project/ANAS/internal/deployment"
 	"github.com/anas-project/ANAS/internal/groupcatalog"
 	"gopkg.in/yaml.v3"
 )
@@ -99,13 +100,15 @@ type manifestCredentialConsumer struct {
 }
 
 type manifestRuntime struct {
-	Type              string `yaml:"type"`
-	Compose           string `yaml:"compose"`
-	ComposeFile       string `yaml:"compose_file"`
-	InstancesFile     string `yaml:"instances_file"`
-	PrivateFilesFile  string `yaml:"private_files_file"`
-	FileAccessFile    string `yaml:"file_access_file"`
-	RuntimeLimitsFile string `yaml:"limits_file"`
+	Type              string                           `yaml:"type"`
+	Compose           string                           `yaml:"compose"`
+	ComposeFile       string                           `yaml:"compose_file"`
+	UserInstance      *deployment.UserInstanceTemplate `yaml:"user_instance"`
+	UserInstanceFile  string                           `yaml:"user_instance_file"`
+	InstancesFile     string                           `yaml:"instances_file"`
+	PrivateFilesFile  string                           `yaml:"private_files_file"`
+	FileAccessFile    string                           `yaml:"file_access_file"`
+	RuntimeLimitsFile string                           `yaml:"limits_file"`
 }
 
 type manifestDependencies struct {
@@ -330,14 +333,15 @@ type manifestFeatures struct {
 // such as LDAPS is declared here. AppGroup is deliberately explicit: a daemon
 // may query a directory without representing an interactive application.
 type manifestIdentity struct {
-	Groups         []groupcatalog.Declaration      `yaml:"groups"`
-	GroupCatalog   bool                            `yaml:"group_catalog"`
-	Roles          map[string]string               `yaml:"roles"`
-	GroupsFrom     string                          `yaml:"groups_from"`
-	Interfaces     []string                        `yaml:"interfaces"`
-	AppGroup       bool                            `yaml:"application_group"`
-	Provisioning   *manifestIdentityProvisioning   `yaml:"provisioning"`
-	Authentication *manifestIdentityAuthentication `yaml:"authentication"`
+	Groups          []groupcatalog.Declaration      `yaml:"groups"`
+	GroupCatalog    bool                            `yaml:"group_catalog"`
+	Roles           map[string]string               `yaml:"roles"`
+	GroupsFrom      string                          `yaml:"groups_from"`
+	Interfaces      []string                        `yaml:"interfaces"`
+	AppGroup        bool                            `yaml:"application_group"`
+	RequireAppGroup bool                            `yaml:"require_application_group"`
+	Provisioning    *manifestIdentityProvisioning   `yaml:"provisioning"`
+	Authentication  *manifestIdentityAuthentication `yaml:"authentication"`
 }
 
 type manifestIdentityProvisioning struct {
@@ -712,7 +716,7 @@ func registryReservedNamespaceKeys() []string {
 		"ANAS_RESOURCE_DATABASE", "ANAS_RESOURCE_USERNAME", "ANAS_RESOURCE_PASSWORD",
 		"ANAS_RESOURCE_BUCKET", "ANAS_RESOURCE_ACCESS_KEY_ID", "ANAS_RESOURCE_SECRET_ACCESS_KEY",
 		localAdminCandidateSecretKey, credentialDesiredSecretKey,
-		envIAMProvider, envIAMInterfaces, envIdentityClients, envIdentityAppClients,
+		envIAMProvider, envIAMInterfaces, envIdentityClients, envIdentityAppClients, envIdentityRequiredAppClients,
 	}
 	keys = append(keys, hostEnvKeys...)
 	return uniqueStrings(keys)
@@ -956,6 +960,16 @@ func loadModuleManifest(dir, dirname string) (Module, error) {
 	if err != nil || (fileAccessFile != "" && privateFilesFile != "") {
 		return Module{}, fmt.Errorf("module %q file_access_file: invalid or conflicting file ownership declarations", dirname)
 	}
+	if manifest.Identity.RequireAppGroup && !manifest.Identity.AppGroup {
+		return Module{}, fmt.Errorf("module %q requires identity.application_group", dirname)
+	}
+	instanceTemplateFile, err := normalizeInstancesFile(manifest.Runtime.Type, manifest.Runtime.UserInstanceFile)
+	if err != nil {
+		return Module{}, deployment.ErrUserInstance
+	}
+	if u := manifest.Runtime.UserInstance; (u != nil || instanceTemplateFile != "") && (u != nil && (u.Validate() != nil || instanceTemplateFile != "") || !manifest.Identity.AppGroup || manifest.Runtime.Type != "compose" || manifest.Runtime.InstancesFile != "" || limitsFile != "" || privateFilesFile != "" || fileAccessFile != "") {
+		return Module{}, fmt.Errorf("module %q: %w", dirname, deployment.ErrUserInstance)
+	}
 	instancesFile, err := normalizeInstancesFile(manifest.Runtime.Type, manifest.Runtime.InstancesFile)
 	if err != nil {
 		return Module{}, fmt.Errorf("module %q: %w", dirname, err)
@@ -1114,6 +1128,7 @@ func loadModuleManifest(dir, dirname string) (Module, error) {
 		RunAfter:                 append([]string{}, manifest.Dependencies.After...),
 		IdentityInterfaces:       identityInterfaces,
 		IdentityAppGroup:         manifest.Identity.AppGroup,
+		IdentityRequireAppGroup:  manifest.Identity.RequireAppGroup || manifest.Runtime.UserInstance != nil || instanceTemplateFile != "",
 		IdentityRoles:            manifest.Identity.Roles,
 		IdentityGroupsFrom:       manifest.Identity.GroupsFrom,
 		IdentityGroups:           manifest.Identity.Groups,
@@ -1132,6 +1147,8 @@ func loadModuleManifest(dir, dirname string) (Module, error) {
 		Hook:                     hook,
 		RuntimeType:              manifest.Runtime.Type,
 		ComposeFile:              composeFile,
+		UserInstance:             manifest.Runtime.UserInstance.Clone(),
+		UserInstanceFile:         instanceTemplateFile,
 		InstancesFile:            instancesFile,
 		PrivateFilesFile:         privateFilesFile,
 		FileAccessFile:           fileAccessFile,

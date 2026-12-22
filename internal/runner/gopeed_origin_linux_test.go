@@ -290,10 +290,11 @@ func exercisePublishedOrigin(t *testing.T, workspace string, api *engineRuntime.
 		t.Fatal("origin browser checkpoint")
 	}
 	var result struct {
-		Schema string                              `json:"schema"`
-		Passed bool                                `json:"passed"`
-		Checks map[string]bool                     `json:"checks"`
-		Tasks  []struct{ Person, ID, Name string } `json:"tasks"`
+		CredentialDigests []string                            `json:"credential_digests"`
+		Schema            string                              `json:"schema"`
+		Passed            bool                                `json:"passed"`
+		Checks            map[string]bool                     `json:"checks"`
+		Tasks             []struct{ Person, ID, Name string } `json:"tasks"`
 	}
 	adRecoveryWait(t, "published origin browser result", 300*time.Second, func() bool {
 		b, e := os.ReadFile("/fixture/origin-ui-browser-result.json")
@@ -306,8 +307,11 @@ func exercisePublishedOrigin(t *testing.T, workspace string, api *engineRuntime.
 		return true
 	})
 	if !result.Passed || result.Schema != publishedBrowserSchema || len(result.Tasks) != 2 {
-		t.Fatal("published browser failed")
+		t.Error("published browser failed")
+		verifyBrowserCredentials(t, workspace, result.CredentialDigests)
+		t.FailNow()
 	}
+	verifyBrowserCredentials(t, workspace, result.CredentialDigests)
 	for _, k := range []string{"real_oidc_login", "official_ui", "two_users", "private_tasks", "verified_file_response", "ordinary_logout", "iam_backchannel_logout", "unauthenticated_denied", "credential_boundary"} {
 		if !result.Checks[k] {
 			t.Fatal("missing published browser assertion", k)
@@ -321,18 +325,15 @@ func exercisePublishedOrigin(t *testing.T, workspace string, api *engineRuntime.
 		if task.Person != person || task.Name != "origin-"+person+".bin" || task.ID == "" {
 			t.Fatal("published task identity")
 		}
-		id := httpFixtureInstance
-		if i == 1 {
-			id = multiHTTPInstance
-		}
+		id := publishedOwners(t, workspace)[i].ID
 		state, e := api.Control(t.Context(), id, "inspect", "", 30)
 		if e != nil || !state.Ready() {
 			t.Fatal("ordinary logout stopped user instance", e)
 		}
-		path := filepath.Join(workspace, "userdata/sample_files/Home", person, "Downloads", task.Name)
+		path := filepath.Join(workspace, gopeedFixtureData()+"/Home", person, "Downloads", task.Name)
 		body, e := os.ReadFile(path)
 		info, e2 := os.Stat(path)
-		binding := actualADBinding(t, workspace, id)
+		binding := publishedBinding(t, workspace, i)
 		if e != nil || e2 != nil || !bytes.Equal(body, admissionContent()) || info.Mode().Perm() != 0600 || info.Sys().(*syscall.Stat_t).Uid != binding.Result.Identity.UID || info.Sys().(*syscall.Stat_t).Gid != binding.Result.Identity.GID {
 			t.Fatal("published browser file or owner")
 		}

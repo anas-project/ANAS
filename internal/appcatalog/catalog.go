@@ -123,6 +123,7 @@ type Icon struct {
 }
 
 type Application struct {
+	InstanceConsoleURL string `json:"instance_console_url,omitempty"`
 	Metadata
 	CredentialsAvailable bool            `json:"credentials_available,omitempty"`
 	Enabled              bool            `json:"enabled"`

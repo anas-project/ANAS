@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/anas-project/ANAS/internal/deployment"
+	"github.com/anas-project/ANAS/internal/userinstance"
 	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 )
 
@@ -21,7 +22,7 @@ type Admission func(context.Context, string) error
 // API readiness.
 type EnginePreparation func(context.Context, string) error
 
-// Binding is private administrator-frozen wiring. The instance ID is opaque;
+// Binding is private wiring supplied by Core. The instance ID is opaque;
 // neither configuration record names nor request headers select an instance.
 type Binding struct{ Anchor, Instance string }
 
@@ -29,6 +30,8 @@ type managedUser struct {
 	gate               chan struct{}
 	instance           string
 	enabled            bool
+	runPolicy          string
+	lastReport         time.Time // serialized by gate
 	activityMu         sync.Mutex
 	lastRequest        time.Time
 	observationStarted time.Time
@@ -41,6 +44,7 @@ type managedUser struct {
 }
 
 type Lifecycle struct {
+	preferences         PreferenceAccess
 	api                 engineRuntime.API
 	admit               Admission
 	users               map[string]*managedUser
@@ -51,19 +55,7 @@ type Lifecycle struct {
 	revocationVersion   map[string]uint64
 	changes             chan struct{}
 	prepare             EnginePreparation
-	observe             WorkObserver
 }
-
-// WorkObserver reads one person's application work through the trusted native
-// client. It is used only to find an idle peer when admission is full.
-type WorkObserver func(context.Context, string) (Work, error)
-
-// reclaimQuiet is how long a peer must have had no request (its page closed
-// or unused) before a full admission may stop it. Open pages keep polling.
-const reclaimQuiet = time.Minute
-
-// SetWorkObserver enables idle-peer reclamation. Call it before serving.
-func (l *Lifecycle) SetWorkObserver(observe WorkObserver) { l.observe = observe }
 
 // NewLifecycle inspects every registered instance before admitting traffic.
 // Failed observations reserve capacity as unknown, including disabled users.
@@ -82,12 +74,11 @@ func NewLifecycleWithEngine(ctx context.Context, c Settings, bindings []Binding,
 	seen := map[string]bool{}
 	for _, b := range bindings {
 		configured, exists := c.user(b.Anchor)
-		enabled := configured.Enabled
 		if !exists || l.users[b.Anchor] != nil || !deployment.ValidManagedInstanceID(b.Instance) || seen[b.Instance] {
 			return nil, ErrLifecycleConfig
 		}
 		seen[b.Instance] = true
-		l.users[b.Anchor] = &managedUser{gate: make(chan struct{}, 1), instance: b.Instance, enabled: enabled, leases: map[*Lease]context.CancelFunc{}, notify: l.changed}
+		l.users[b.Anchor] = l.newUser(configured, b.Instance)
 	}
 	anchors := make([]string, 0, len(l.users))
 	for anchor := range l.users {
@@ -123,13 +114,94 @@ func NewLifecycleWithEngine(ctx context.Context, c Settings, bindings []Binding,
 	return l, nil
 }
 
+func (l *Lifecycle) newUser(u User, id string) *managedUser {
+	return &managedUser{gate: make(chan struct{}, 1), instance: id, enabled: u.Enabled, runPolicy: u.RunPolicy, leases: map[*Lease]context.CancelFunc{}, notify: l.changed}
+}
+
+func (l *Lifecycle) lookup(anchor string) *managedUser {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.users[anchor]
+}
+
+// RegisterProvisioned adds a newly created, stopped instance from Core. No
+// traffic is admitted here. Acquire rechecks admission, runtime and health.
+// Repeated replies must never replace a live gate or clear a revocation.
+func (l *Lifecycle) RegisterProvisioned(u User, id string) error {
+	return l.register(u, id, nil)
+}
+
+// ReplaceDeleted requires a fresh, authenticated Core registration with a
+// different ID for the same owner. Missing local files alone never prove a
+// container has stopped and cannot release capacity.
+func (l *Lifecycle) ReplaceDeleted(ctx context.Context, u User, previous, id string) error {
+	old, unlock, err := l.lock(ctx, u.Anchor)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	if old.instance != previous || previous == id || ctx.Err() != nil {
+		return ErrTransition
+	}
+	return l.register(u, id, old)
+}
+
+func (l *Lifecycle) register(u User, id string, old *managedUser) error {
+	if !userinstance.ValidAnchor(u.Anchor) || !userinstance.ValidID(id) || !u.Enabled {
+		return ErrLifecycleConfig
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.revoked[u.Anchor] {
+		return ErrDenied
+	}
+	p := l.capacity
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !u.valid(p.budget - p.controller) {
+		return ErrLifecycleConfig
+	}
+	current := l.users[u.Anchor]
+	if old != nil && current != old {
+		return ErrTransition
+	}
+	if old == nil && current != nil {
+		if current.instance != id || p.users[u.Anchor] != u {
+			return ErrLifecycleConfig
+		}
+		return nil
+	}
+	for _, other := range l.users {
+		if other.instance == id {
+			return ErrLifecycleConfig
+		}
+	}
+	if old != nil {
+		old.activityMu.Lock()
+		for _, cancel := range old.leases {
+			cancel()
+		}
+		old.verified = false
+		old.activityMu.Unlock()
+		delete(p.active, u.Anchor)
+		l.changed()
+	}
+	p.users[u.Anchor] = u
+	l.users[u.Anchor] = l.newUser(u, id)
+	return nil
+}
+
 func (l *Lifecycle) lock(ctx context.Context, anchor string) (*managedUser, func(), error) {
-	u := l.users[anchor]
+	u := l.lookup(anchor)
 	if u == nil {
 		return nil, nil, ErrDenied
 	}
 	select {
 	case u.gate <- struct{}{}:
+		if l.lookup(anchor) != u {
+			<-u.gate
+			return nil, nil, ErrTransition
+		}
 		return u, func() { <-u.gate }, nil
 	case <-ctx.Done():
 		return nil, nil, ctx.Err()
@@ -137,10 +209,13 @@ func (l *Lifecycle) lock(ctx context.Context, anchor string) (*managedUser, func
 }
 
 func (l *Lifecycle) authorized(ctx context.Context, anchor string, u *managedUser) error {
+	return l.checkAdmission(ctx, anchor, u, l.admit)
+}
+func (l *Lifecycle) checkAdmission(ctx context.Context, anchor string, u *managedUser, admit Admission) error {
 	l.mu.Lock()
 	blocked := l.revoked[anchor]
 	l.mu.Unlock()
-	if !u.enabled || blocked || l.admit(ctx, anchor) != nil {
+	if !u.enabled || blocked || admit(ctx, anchor) != nil {
 		return ErrDenied
 	}
 	return nil
@@ -158,9 +233,18 @@ func (l *Lifecycle) inspect(ctx context.Context, u *managedUser) (engineRuntime.
 // The gateway must use Context for upstream I/O and defer Close. It must never
 // retain a lease as an authorization credential for a later browser request.
 type Lease struct {
-	ctx  context.Context
-	u    *managedUser
-	once sync.Once
+	dashboardEndpoint, generation string
+	ctx                           context.Context
+	u                             *managedUser
+	once                          sync.Once
+}
+
+// DashboardRoute is the immutable Core observation for this lease only.
+func (r *Lease) DashboardRoute() (string, string) {
+	if r == nil || r.ctx.Err() != nil {
+		return "", ""
+	}
+	return r.dashboardEndpoint, r.generation
 }
 
 func (r *Lease) Context() context.Context { return r.ctx }
@@ -186,7 +270,7 @@ func (r *Lease) Close() {
 // engine is currently verified. It only chooses between the cold-start page
 // and the official UI; Acquire remains the authority for every request.
 func (l *Lifecycle) Ready(anchor string) bool {
-	u := l.users[anchor]
+	u := l.lookup(anchor)
 	if u == nil {
 		return false
 	}
@@ -215,6 +299,9 @@ func (l *Lifecycle) Acquire(ctx context.Context, anchor string) (*Lease, error) 
 	r := &Lease{ctx: leaseCtx, u: u}
 	u.activityMu.Lock()
 	u.lastRequest = time.Now()
+	if u.verified && u.observed.Ready() {
+		r.dashboardEndpoint, r.generation = u.observed.DashboardEndpoint, u.observed.Generation
+	}
 	u.leases[r] = cancel
 	u.activityMu.Unlock()
 	l.changed()
@@ -222,6 +309,23 @@ func (l *Lifecycle) Acquire(ctx context.Context, anchor string) (*Lease, error) 
 }
 
 func (l *Lifecycle) wake(ctx context.Context, anchor string, u *managedUser) error {
+	ready := l.Ready(anchor)
+	if l.preferences != nil && (!ready || time.Since(u.lastReport) >= time.Minute) {
+		if l.authorized(ctx, anchor, u) != nil {
+			return ErrDenied
+		}
+		action := "visit"
+		if ready {
+			action = "activity"
+		}
+		if _, err := l.preference(ctx, anchor, u, action); err != nil {
+			return err
+		}
+		u.lastReport = time.Now()
+	}
+	return l.wakeWithAdmission(ctx, anchor, u, l.admit)
+}
+func (l *Lifecycle) wakeWithAdmission(ctx context.Context, anchor string, u *managedUser, admit Admission) error {
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(l.startup)*time.Second)
 	u.activityMu.Lock()
 	u.operationCancel = cancel
@@ -232,35 +336,28 @@ func (l *Lifecycle) wake(ctx context.Context, anchor string, u *managedUser) err
 		u.operationCancel = nil
 		u.activityMu.Unlock()
 	}()
-	if err := l.authorized(ctx, anchor, u); err != nil {
+	if err := l.checkAdmission(ctx, anchor, u, admit); err != nil {
 		return err
 	}
 	u.activityMu.Lock()
-	ready, r := u.verified, u.observed
+	ready := u.verified
 	u.activityMu.Unlock()
 	if ready {
 		return nil
 	}
-	// A stopped observation can predate an administrator's start/stop cycle.
-	// Reconcile once at this demand-driven wake boundary, before any mutation.
-	// Verified steady traffic still returns above without host polling; a lost
-	// mutation reply remains unknown and is never blindly replayed.
-	var err error
-	if !engineRuntime.ValidResult(r) || r.Stopped() {
-		r, err = l.reconcile(ctx, anchor, u)
-		if err != nil {
-			return err
-		}
+	// A cached running observation can predate a failed readiness check.
+	// Reconcile unverified instances before reserving capacity so an unknown
+	// slot stays occupied until we observe the actual engine again.
+	r, err := l.reconcile(ctx, anchor, u)
+	if err != nil {
+		return err
 	}
 	ticket, _, err := l.capacity.Reserve(anchor)
-	if errors.Is(err, ErrCapacity) && l.reclaimIdle(ctx, anchor) {
-		ticket, _, err = l.capacity.Reserve(anchor)
-	}
 	if err != nil {
 		return err
 	}
 	if r.Stopped() {
-		if err := l.authorized(ctx, anchor, u); err != nil {
+		if err := l.checkAdmission(ctx, anchor, u, admit); err != nil {
 			_ = l.capacity.MarkUnknown(ticket)
 			_ = l.capacity.ConfirmStopped(ticket)
 			return err
@@ -280,7 +377,7 @@ func (l *Lifecycle) wake(ctx context.Context, anchor string, u *managedUser) err
 	}
 	delay := 100 * time.Millisecond
 	for {
-		if err := l.authorized(ctx, anchor, u); err != nil {
+		if err := l.checkAdmission(ctx, anchor, u, admit); err != nil {
 			_ = l.capacity.MarkUnknown(ticket)
 			return err
 		}
@@ -288,7 +385,7 @@ func (l *Lifecycle) wake(ctx context.Context, anchor string, u *managedUser) err
 			// Applying native settings can involve network I/O. A healthy reply
 			// does not preserve the authorization that preceded that I/O. Recheck
 			// before publishing; retain the slot until exit is actually confirmed.
-			if err := l.authorized(ctx, anchor, u); err != nil {
+			if err := l.checkAdmission(ctx, anchor, u, admit); err != nil {
 				_ = l.capacity.MarkUnknown(ticket)
 				return err
 			}
@@ -331,75 +428,6 @@ func (l *Lifecycle) wake(ctx context.Context, anchor string, u *managedUser) err
 			return engineRuntime.ErrUnknown
 		}
 	}
-}
-
-// reclaimIdle runs only when admission is full. It stops at most one other
-// verified instance with no response in flight, no request for reclaimQuiet
-// and fully observed idle work: no queued, active or post-processing task and
-// no required seeding. Busy, unknown or concurrently locked peers are skipped,
-// so no task is preempted, nothing is queued and no user waits on another.
-func (l *Lifecycle) reclaimIdle(ctx context.Context, anchor string) bool {
-	if l.observe == nil {
-		return false
-	}
-	quiet := min(reclaimQuiet, time.Duration(l.idle)*time.Second)
-	type candidate struct {
-		anchor string
-		at     time.Time
-	}
-	var candidates []candidate
-	now := time.Now()
-	for _, other := range l.capacity.ActiveAnchors() {
-		u := l.users[other]
-		if other == anchor || u == nil {
-			continue
-		}
-		u.activityMu.Lock()
-		at := u.lastRequest
-		if u.observationStarted.After(at) {
-			at = u.observationStarted
-		}
-		quietPeer := u.verified && len(u.leases) == 0 && !at.IsZero() && now.Sub(at) >= quiet
-		u.activityMu.Unlock()
-		if quietPeer {
-			candidates = append(candidates, candidate{other, at})
-		}
-	}
-	// Least recently used first.
-	sort.Slice(candidates, func(i, j int) bool { return candidates[i].at.Before(candidates[j].at) })
-	for _, c := range candidates {
-		if ctx.Err() != nil {
-			return false
-		}
-		u := l.users[c.anchor]
-		// Never wait for another person's gate while holding our own.
-		select {
-		case u.gate <- struct{}{}:
-		default:
-			continue
-		}
-		stopped := l.stopIdlePeer(ctx, c.anchor, u, quiet)
-		<-u.gate
-		if stopped {
-			return true
-		}
-	}
-	return false
-}
-
-func (l *Lifecycle) stopIdlePeer(ctx context.Context, anchor string, u *managedUser, quiet time.Duration) bool {
-	work, err := l.observe(ctx, anchor)
-	if err != nil {
-		return false
-	}
-	u.activityMu.Lock()
-	a := Activity{LastAuthenticatedRequest: u.lastRequest, ObservationStartedAt: u.observationStarted, InflightResponses: int64(len(u.leases)), Work: work}
-	verified := u.verified
-	u.activityMu.Unlock()
-	if !verified || !EvaluateIdle(time.Now(), quiet, a).Stop {
-		return false
-	}
-	return l.stopUser(ctx, anchor, u) == nil
 }
 
 func (l *Lifecycle) reconcile(ctx context.Context, anchor string, u *managedUser) (engineRuntime.Result, error) {
@@ -453,13 +481,20 @@ func (l *Lifecycle) Reconcile(ctx context.Context, anchor string) error {
 // logout must not call Revoke. Readmission uses an explicit fresh-check action;
 // an ordinary old request cannot clear the stop latch.
 func (l *Lifecycle) Revoke(ctx context.Context, anchor string) error {
-	if l.users[anchor] == nil {
+	l.mu.Lock()
+	if !userinstance.ValidAnchor(anchor) {
+		l.mu.Unlock()
 		return ErrDenied
 	}
-	l.mu.Lock()
 	l.revoked[anchor] = true
 	l.revocationVersion[anchor]++
 	u := l.users[anchor]
+	if u == nil {
+		// During initial provisioning or restore Core can only create a
+		// stopped container. Block its late registration until fresh consent.
+		l.mu.Unlock()
+		return nil
+	}
 	u.activityMu.Lock()
 	for _, cancel := range u.leases {
 		cancel()
@@ -543,6 +578,12 @@ func (l *Lifecycle) StopIfIdle(ctx context.Context, anchor string, observe func(
 	u.operationCancel = cancel
 	u.activityMu.Unlock()
 	defer func() { cancel(); u.activityMu.Lock(); u.operationCancel = nil; u.activityMu.Unlock() }()
+	switch u.runPolicy {
+	case "always":
+		return IdleDecision{Reason: "always"}, nil
+	case "idle":
+		observe = func(context.Context) (Work, error) { return Work{Known: true}, nil }
+	}
 	if observe == nil {
 		return IdleDecision{Reason: "work_unknown"}, nil
 	}
@@ -585,12 +626,32 @@ func (l *Lifecycle) ActiveAnchors() []string { return l.capacity.ActiveAnchors()
 // check must validate the new OIDC session against the durable policy cutoff;
 // the ordinary acquisition check deliberately still rejects resume_required.
 func (l *Lifecycle) Readmit(ctx context.Context, anchor string, fresh Admission) error {
+	if !userinstance.ValidAnchor(anchor) || fresh == nil {
+		return ErrDenied
+	}
+	l.mu.Lock()
+	absent, observed := l.users[anchor] == nil, l.revocationVersion[anchor]
+	l.mu.Unlock()
+	if absent {
+		// The durable policy can outlive a gateway process and its in-memory latch.
+		if ctx.Err() != nil || fresh(ctx, anchor) != nil {
+			return ErrDenied
+		}
+		l.mu.Lock()
+		defer l.mu.Unlock()
+		if l.users[anchor] != nil || l.revocationVersion[anchor] != observed {
+			return ErrTransition
+		}
+		delete(l.revoked, anchor)
+		return nil
+	}
+
 	u, unlock, err := l.lock(ctx, anchor)
 	if err != nil {
 		return err
 	}
 	defer unlock()
-	if !u.enabled || fresh == nil {
+	if !u.enabled {
 		return ErrDenied
 	}
 	l.mu.Lock()
@@ -617,7 +678,7 @@ func (l *Lifecycle) Readmit(ctx context.Context, anchor string, fresh Admission)
 // Invalidate is called on a real backend failure, not by a periodic probe.
 // Capacity remains reserved until an explicit observation confirms exit.
 func (l *Lifecycle) Invalidate(anchor string) {
-	if u := l.users[anchor]; u != nil {
+	if u := l.lookup(anchor); u != nil {
 		u.activityMu.Lock()
 		u.verified = false
 		u.observed = engineRuntime.Result{}
@@ -626,7 +687,7 @@ func (l *Lifecycle) Invalidate(anchor string) {
 	}
 }
 func (l *Lifecycle) Generation(anchor string) string {
-	if u := l.users[anchor]; u != nil {
+	if u := l.lookup(anchor); u != nil {
 		u.activityMu.Lock()
 		defer u.activityMu.Unlock()
 		return u.observed.Generation
@@ -644,13 +705,13 @@ func (l *Lifecycle) Changes() <-chan struct{} { return l.changes }
 // IdleDelay schedules only instances that could become idle. In-flight
 // responses wait for Close, rather than waking a periodic scanner.
 func (l *Lifecycle) idleAt(anchor string) time.Time {
-	u := l.users[anchor]
+	u := l.lookup(anchor)
 	if u == nil || !u.enabled {
 		return time.Time{}
 	}
 	u.activityMu.Lock()
 	defer u.activityMu.Unlock()
-	if len(u.leases) > 0 {
+	if u.runPolicy == "always" || len(u.leases) > 0 {
 		return time.Time{}
 	}
 	reference := u.lastRequest

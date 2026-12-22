@@ -67,6 +67,7 @@ type backupPlan struct {
 }
 
 type backupOptions struct {
+	registered *registeredBackupCopy
 	dest       string
 	mode       string
 	snapshotID string
@@ -107,6 +108,14 @@ func buildBackupPlan(workspace string, opts backupOptions) (*backupPlan, error) 
 		return nil, usageErrorf("unknown backup mode %q; expected snapshot, send, send-file or copy", mode)
 	}
 	report, ok := backupModeReportFor(caps.Modes, mode)
+	if ok && mode == backupModeCopy && report.Reason == reasonInsufficientPrivilege && opts.registered != nil && opts.snapshotID == "" && opts.registered.workspace == workspace && opts.registered.dest == opts.dest {
+		report.Available = true
+		report.Reason = ""
+		if caps.Dest != nil && caps.Dest.FreeBytes != nil && caps.Estimate.TotalBytes > *caps.Dest.FreeBytes {
+			report.Available = false
+			report.Reason = reasonInsufficientSpace
+		}
+	}
 	if !ok || !report.Available {
 		return nil, preconditionErrorf(report.Reason,
 			"backup mode %s cannot run here: %s", mode, describeBackupReasonFor(mode, report.Reason))
@@ -406,7 +415,7 @@ func createBackup(workspace string, plan *backupPlan, opts backupOptions) (*back
 	id, destRoot := claim.id, claim.root
 
 	req := transferRequest{
-		source: source, dest: plan.Dest, destRoot: destRoot, mode: plan.Mode,
+		registered: opts.registered, backupID: id, source: source, dest: plan.Dest, destRoot: destRoot, mode: plan.Mode,
 		parent: plan.parentManifest, workspace: workspace, json: opts.json,
 	}
 	if plan.parentManifest != nil {
@@ -427,6 +436,13 @@ func createBackup(workspace string, plan *backupPlan, opts backupOptions) (*back
 		ConfigDigest: source.configDigest, Modules: source.modules,
 		Channels: result.channels, Complete: true,
 		UserVolumes: result.userVolumes,
+	}
+	if opts.registered != nil && plan.Mode == backupModeCopy && contains(result.channels, backupChannelUserData) {
+		manifest.RegisteredVolumeDigest, err = registeredVolumeDigest(destRoot)
+		if err != nil {
+			claim.discard()
+			return nil, err
+		}
 	}
 	// The rename inside publish is what makes this a backup. Until it happens
 	// the directory carries the temporary prefix and no listing will show it,
@@ -490,7 +506,10 @@ func prepareBackupSource(workspace, base string, plan *backupPlan, opts backupOp
 				var coverageErr error
 				if plan.useSnapshot {
 					coverageErr = a.validatePostgresRecoveryData(workspace)
-				} else {
+				} else if opts.registered == nil || plan.Mode != backupModeCopy {
+					// For registered copies hostd checks every entry while
+					// opening it, refusing even internal symlinks. The owner
+					// cannot traverse private service directories here.
 					// Copy traverses nested mounts/subvolumes as files, but an
 					// external symlink only carries the link, not its database.
 					coverageErr = validateRecoverySymlinks(dataDir(workspace))
@@ -538,9 +557,9 @@ func prepareBackupSource(workspace, base string, plan *backupPlan, opts backupOp
 		var source *backupSource
 		var err error
 		if plan.StopContainers {
-			source, err = workspaceBackupSourceWithUserData(workspace, !opts.skipUserData, images)
+			source, err = workspaceBackupSourceWithUserData(workspace, !opts.skipUserData, opts.registered != nil && plan.Mode == backupModeCopy, images)
 		} else {
-			source, err = workspaceBackupSourceWithUserData(workspace, !opts.skipUserData)
+			source, err = workspaceBackupSourceWithUserData(workspace, !opts.skipUserData, false)
 		}
 		if err != nil {
 			return nil, "", nil, err

@@ -30,3 +30,26 @@ func TestAccountPoliciesReferenceCurrentNativeAdmissionRules(t *testing.T) {
 		t.Fatal("group literal must preserve spaces and escape quotes")
 	}
 }
+
+func TestApplicationAdmissionIncludesPlatformAdminOnce(t *testing.T) {
+	e := map[string]string{"ANAS_IDENTITY_OIDC_CLIENTS": "demo,other", "SAMBA_DC_ADMIN_GROUP_NAME": "Admins"}
+	for _, name := range []string{"demo", "other"} {
+		prefix := iamClientPrefix + envName(name) + "__"
+		e[prefix+"CLIENT_ID"] = name
+		e[prefix+"PUBLIC_CLIENT"] = "true"
+		e[prefix+"REDIRECT_URIS"] = "https://" + name + ".example/oidc/callback"
+		e[prefix+"ALLOW_GROUPS"] = "APP_" + name
+		if name == "demo" {
+			e[prefix+"ALLOW_GROUPS"] += ",APP_all,Admins"
+		}
+	}
+	if err := applyClientRegistrations(e); err != nil {
+		t.Fatal(err)
+	}
+	if rule := e["OIDC_RP__DEMO__RULE"]; rule != clientAdmissionRule("APP_demo,APP_all", "Admins") || strings.Count(rule, "Admins") != 1 {
+		t.Fatal(rule)
+	}
+	if rule := e["OIDC_RP__OTHER__RULE"]; rule != clientAdmissionRule("APP_other", "Admins") {
+		t.Fatal(rule)
+	}
+}

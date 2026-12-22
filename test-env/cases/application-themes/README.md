@@ -163,7 +163,7 @@ go test ./modules/user_portal/portal -run Theme
 - 级别：`contract`
 - 覆盖需求：`APPTHEME-R-009`、`APPTHEME-R-011`、`APPTHEME-R-012`、`APPTHEME-R-015`
 - 需求复核摘要：`sha256:0967a2dfcbd21073828960c44427c0429f55ae734e629bbb9cc218078eef54dd`
-- 实现复核摘要：`sha256:9f667bba34519ccde2e84cf08294f0e95f344b32affccc6cc4922a69ea683736`
+- 实现复核摘要：`sha256:d56cb3bdfdb77179ca96bc02c3997606b0c5d721272129c9036f1277d66dd41f`
 - Fixture：生产代码、内置主题及隔离临时目录/模拟API；不修改线上数据
 - 目标能力：`go`
 - Oracle 来源：`return-value`、`filesystem`

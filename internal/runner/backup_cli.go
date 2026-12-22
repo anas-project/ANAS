@@ -14,6 +14,7 @@ package runner
 // of rules about what is possible, in one place.
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"os"
@@ -437,28 +438,26 @@ func runBackupRestore(args []string, jsonMode bool) error {
 				"api_version": cliAPIVersion, "ok": true, "dry_run": true,
 				"workspace": workspace, "backup_id": manifest.BackupID,
 				"mode": manifest.Mode, "deployment_id": manifest.DeploymentID,
-				"would_replace": targets,
+				"would_replace": targets, "automatic_apply": true,
 			})
 		}
-		fmt.Printf("restoring %s would replace:\n", manifest.BackupID)
+		fmt.Printf("restoring %s will apply and start services after replacing:\n", manifest.BackupID)
 		for _, target := range targets {
 			fmt.Printf("  %s\n", target)
 		}
 		return nil
 	}
-	if workspaceLooksUsed(workspace) {
-		if err := confirmDestructive(
-			fmt.Sprintf("Restore %s over %s, replacing its config, secrets and data",
-				manifest.BackupID, workspace), *yes); err != nil {
-			return err
-		}
+	if err := confirmDestructive(
+		fmt.Sprintf("Restore %s over %s, replacing its config, secrets and data, then apply and start services",
+			manifest.BackupID, workspace), *yes); err != nil {
+		return err
 	}
 	unlock, err := acquireRuntimeLock(stateDir(workspace))
 	if err != nil {
 		return failuref("lock_failed", "%s", err.Error())
 	}
 	defer unlock()
-	outcome, err := restoreBackup(workspace, dest, manifest, all, jsonMode)
+	outcome, err := restoreAndPublish(context.Background(), workspace, dest, manifest, all, jsonMode, nil, "")
 	if err != nil {
 		return err
 	}

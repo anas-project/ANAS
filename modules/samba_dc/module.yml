@@ -59,7 +59,6 @@ identity:
       name: APP_all
       parent_dn_from: SAMBA_DC_BASE_APP_DN
       managed: true
-      when: SAMBA_DC_APP_FILTER
       category: applications
       order: 0
       risk: normal
@@ -187,6 +186,7 @@ config:
     - LEGO_CERT_NAME
     - LEGO_KEY_NAME
     - ANAS_IDENTITY_APP_CLIENTS
+    - ANAS_IDENTITY_REQUIRED_APP_CLIENTS
     - ANAS_IDENTITY_CAPABILITY_GROUPS
   defaults:
     mail_directory_enabled: false

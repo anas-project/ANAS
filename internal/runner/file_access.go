@@ -59,6 +59,17 @@ func fileAccessRequest(request ResourceRequest, deploymentID string) (fileaccess
 	}, spec)
 }
 
+// Only Core selects the application-group check. The provider echoes the
+// context so a legacy implementation cannot silently omit the check.
+func (a *app) scopedFileAccessRequest(request ResourceRequest, deploymentID string) (fileaccess.Request, error) {
+	r, err := fileAccessRequest(request, deploymentID)
+	if err != nil {
+		return fileaccess.Request{}, err
+	}
+	r.Context.RequireApplicationGroup = a.reg[request.Consumer].UserInstance != nil
+	return r, nil
+}
+
 func fileAccessRuntimePending(request ResourceRequest) error {
 	return fmt.Errorf("resource %s.%s: file_access runtime identity and mount projection are not implemented; a Provider observation does not authorize Consumer access", request.Consumer, request.ID)
 }
@@ -81,7 +92,9 @@ func fileAccessOperationComposeArgs(operation ProviderOperation) ([]string, erro
 	case "compose_run":
 		args = []string{"run", "--rm", "--no-deps", "--no-TTY", "--env", fileAccessRequestEnv}
 	case "compose_exec":
-		args = []string{"exec", "--no-TTY", "--env", fileAccessRequestEnv}
+		// The request is environment-only. Disabling the TTY alone leaves
+		// stdin attached and a Provider checking for a second input can block.
+		args = []string{"exec", "--no-TTY", "--interactive=false", "--env", fileAccessRequestEnv}
 	default:
 		return nil, fmt.Errorf("file_access operation has unsupported runtime %q", operation.Runtime)
 	}
@@ -112,10 +125,15 @@ func (a *app) fileAccessResourceOperation(request ResourceRequest, modulesRoot, 
 }
 
 func (a *app) fileAccessResourceAtDeployment(request ResourceRequest, modulesRoot, operationName string, recordObservation bool, deploymentID string) (fileaccess.Result, error) {
-	if operationName != "inspect" && operationName != "ensure" {
+	identityOnly := operationName == "inspect_identity" || operationName == "reconcile_home"
+	if identityOnly {
+		if recordObservation || a.reg[request.Consumer].UserInstance == nil {
+			return fileaccess.Result{}, fileaccess.ErrInvalid
+		}
+	} else if operationName != "inspect" && operationName != "ensure" {
 		return fileaccess.Result{}, fileaccess.ErrInvalid
 	}
-	expected, err := fileAccessRequest(request, deploymentID)
+	expected, err := a.scopedFileAccessRequest(request, deploymentID)
 	if err != nil {
 		return fileaccess.Result{}, err
 	}
@@ -130,6 +148,9 @@ func (a *app) fileAccessResourceAtDeployment(request ResourceRequest, modulesRoo
 	operation, ok := provider.Operations[operationName]
 	if !ok {
 		return fileaccess.Result{}, fmt.Errorf("file_access provider %s has no %s operation", request.Provider, operationName)
+	}
+	if operationName == "reconcile_home" && (operation.Runtime != "compose_exec" || operation.Service != provider.Operations["inspect_identity"].Service || expected.Spec.Scope != "personal" || !expected.Context.RequireApplicationGroup) {
+		return fileaccess.Result{}, fileaccess.ErrInvalid
 	}
 	args, err := fileAccessOperationComposeArgs(operation)
 	if err != nil {
@@ -152,6 +173,9 @@ func (a *app) fileAccessResourceAtDeployment(request ResourceRequest, modulesRoo
 	observed, err := fileaccess.ParseResult(out, expected)
 	if err != nil {
 		return fileaccess.Result{}, fmt.Errorf("inspect file_access resource %s.%s returned an invalid observation: %w", request.Consumer, request.ID, err)
+	}
+	if identityOnly && observed.Stage != fileaccess.StageIdentityResolved {
+		return fileaccess.Result{}, fileaccess.ErrUnverified
 	}
 	// Source authorization applies to both read-only verification and stored
 	// administrative observations; skipping a write must not skip this check.
@@ -226,7 +250,7 @@ func (a *app) saveFileAccessObservation(request ResourceRequest, expected fileac
 	if _, err := validateFileAccessResourceRequest(request); err != nil {
 		return err
 	}
-	canonical, err := fileAccessRequest(request, expected.Context.DeploymentID)
+	canonical, err := a.scopedFileAccessRequest(request, expected.Context.DeploymentID)
 	if err != nil {
 		return err
 	}

@@ -197,6 +197,9 @@ func restoreSnapshot(workspace string, meta *snapshotMeta, restoreUserData, json
 	if err := rebindRestoredFileOwnership(context.Background(), workspace); err != nil {
 		return nil, failuref("restore_failed", "%s", err.Error())
 	}
+	if err := resetRestoredInstances(workspace, meta.DeploymentID); err != nil {
+		return nil, failuref("restore_failed", "verify restored user instances: %v", err)
+	}
 
 	if err := rebuildSnapshotIndex(workspace); err != nil {
 		return nil, err

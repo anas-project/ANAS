@@ -14,11 +14,12 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/anas-project/ANAS/internal/userinstance"
 )
 
 var (
 	ErrInvalid       = errors.New("invalid Gopeed configuration")
-	anchorPattern    = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 	recordPattern    = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 	labelPattern     = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`)
 	workspacePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$`)
@@ -217,7 +218,7 @@ func (c Config) Validate() error {
 }
 
 func ValidAnchor(value string) bool {
-	return anchorPattern.MatchString(value) && value != "00000000-0000-0000-0000-000000000000"
+	return userinstance.ValidAnchor(value)
 }
 
 func sortedKeys[V any](m map[string]V) []string {

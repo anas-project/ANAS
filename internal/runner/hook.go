@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -206,6 +207,11 @@ func (a *app) beforeStopModule(release, name string) (result error) {
 		return err
 	}
 	mod, ok := a.reg[name]
+	if ok && mod.UserInstance != nil && (mod.UserInstance.Guard != nil || mod.UserInstance.OIDC != nil) {
+		if err := a.stopGuardedEngines(mod); err != nil {
+			return err
+		}
+	}
 	if !ok || !hookSupportsPhase(mod.Hook, "before_stop") {
 		return nil
 	}
@@ -337,6 +343,10 @@ func (a *app) runHook(mod Module, phase, workdir string, env map[string]string) 
 		// Only the calculate phase is a privileged derivation stage; the other
 		// phases receive the module-scoped view.
 		secrets = a.scopedSecrets(mod.Name)
+	}
+	if mod.UserInstanceFile != "" || mod.UserInstance != nil {
+		env = maps.Clone(env)
+		env["ANAS_USER_INSTANCE_TEMPLATE"] = "1"
 	}
 	req := hookRequest{
 		ABI:     currentModuleABI,

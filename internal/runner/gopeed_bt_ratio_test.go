@@ -94,6 +94,8 @@ func TestBTRatioWitnessRequiresReceivedMatchingPayload(t *testing.T) {
 		invalid    bool
 	}{
 		{"valid", h + q + r, 16384, false},
+		{"connect-before-handshake", `{"kind":"receiver-connected","target":"bt-ratio.bin"}` + "\n" + h + q + r, 16384, false},
+		{"connect-is-not-handshake", `{"kind":"receiver-connected","target":"bt-ratio.bin"}` + "\n" + q + r, 0, true},
 		{"request-only", h + q, 0, false},
 		{"foreign", row("received-upload", btFixtureNames[0], 1, 0, 16384), 0, false},
 		{"missing-handshake", q + r, 0, true},

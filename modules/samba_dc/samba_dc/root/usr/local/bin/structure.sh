@@ -35,7 +35,7 @@ add_to_group() { # $1 group name, $2 object name
     echo "$2 already in $1"
   else
     echo "Add $2 to group $1"
-    echo $( samba-tool group addmembers "$1" "$2" )
+    samba-tool group addmembers "$1" "$2"
   fi
 }
 
@@ -70,8 +70,15 @@ create_ou "OU=Service Accounts" "$SAMBA_DC_BASE_DN" "Non-interactive service acc
 # source. The immutable shared catalog is mounted by the deployment runner.
 python3 /usr/local/bin/identity_groups.py
 
+# APP_all grants access through nested membership, including applications
+# which still enforce their own group when the global filter is disabled.
+app_clients=${ANAS_IDENTITY_REQUIRED_APP_CLIENTS:-}
 if [ "$SAMBA_DC_APP_FILTER" == "true" ]; then
-  for name in $(echo "$ANAS_IDENTITY_APP_CLIENTS" | tr "," "\n"); do
+  app_clients=$ANAS_IDENTITY_APP_CLIENTS
+fi
+if [ -n "$app_clients" ]; then
+  IFS=, read -ra apps <<< "$app_clients"
+  for name in "${apps[@]}"; do
     add_to_group "APP_$name" "$SAMBA_DC_APP_ALL_NAME"
   done
 fi

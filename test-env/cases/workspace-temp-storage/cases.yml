@@ -992,7 +992,7 @@ cases:
       - "TEMP-R-029"
       - "TEMP-R-030"
     requirement_digest: "sha256:f0d5a471485af22b34598c07adb9443bcfaf9094f7db0af3bf9d70b023bda88d"
-    implementation_digest: "sha256:5dfd1eb3bdf3a7e09a717074847a5a44c0568b343647547735de230cc0de3a3d"
+    implementation_digest: "sha256:9df40b9ace11efeabcda00c34a69cd8e968b3e666aace6855cb25c3160786932"
     fixture: "固定Collabora镜像和最小Nextcloud LLNG编辑栈"
     capabilities:
       - "go"

@@ -75,6 +75,11 @@ type resourceState struct {
 }
 
 func (a *app) ensureResourcesFor(consumer, modulesRoot string) error {
+	if mod, ok := a.reg[consumer]; ok && mod.UserInstance != nil && (mod.UserInstance.Guard != nil || mod.UserInstance.OIDC != nil) {
+		if err := a.prepareInstanceController(mod); err != nil {
+			return err
+		}
+	}
 	if mod, ok := a.reg[consumer]; ok && mod.FileAccess != nil {
 		if err := a.prepareFileAccessModule(mod, modulesRoot); err != nil {
 			return err

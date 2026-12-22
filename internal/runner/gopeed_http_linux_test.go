@@ -34,7 +34,9 @@ import (
 	"github.com/anas-project/ANAS/internal/consoleaudit"
 	"github.com/anas-project/ANAS/internal/consoleauth"
 	"github.com/anas-project/ANAS/internal/consolestate"
+	"github.com/anas-project/ANAS/internal/deployment"
 	"github.com/anas-project/ANAS/internal/iamoidc"
+	"github.com/anas-project/ANAS/internal/userinstance"
 	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 	"github.com/anas-project/ANAS/modules/gopeed/config"
 	"github.com/anas-project/ANAS/modules/gopeed/gateway"
@@ -47,7 +49,7 @@ const httpFixtureIssuer = "https://127.0.0.1:18444"
 const httpFixtureOrigin = "https://127.0.0.1:18445"
 const httpFixtureAPI = "https://127.0.0.1:18443"
 
-// TEST_CASES: GPD-T-007, GPD-T-008, GPD-T-010, GPD-T-011, GPD-T-012, GPD-T-017
+// TEST_CASES: GPD-T-007, GPD-T-008, GPD-T-010, GPD-T-011, GPD-T-012, GPD-T-017, GPD-T-040
 // Real anasd and gateway binaries, real TLS/HTTP, Docker and installed hostd.
 // The signed OIDC issuer and person are explicitly synthetic, not an IAM UI.
 func TestGopeedInstalledHTTPGateway(t *testing.T) {
@@ -62,7 +64,7 @@ func TestGopeedInstalledHTTPGateway(t *testing.T) {
 	runGopeedInstalledCoreHostdAdmission(t, true)
 }
 
-func configureHTTPGatewayCompose(t *testing.T, workspace string, compose map[string]any, ipc string) {
+func configureHTTPGatewayCompose(t *testing.T, workspace string, compose map[string]any, ipc string) *deployment.UserInstanceTemplate {
 	t.Helper()
 	raw, err := os.ReadFile("/inputs/gopeed-policy.json")
 	if err != nil {
@@ -94,6 +96,10 @@ func configureHTTPGatewayCompose(t *testing.T, workspace string, compose map[str
 	if bandwidthFixture() {
 		configureBandwidthPolicy(&policy)
 	}
+	if formalHookFixture() {
+		policy.Users = map[string]config.User{}
+		policy.MinFreeBytes = 4 << 20
+	}
 	if err := policy.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -109,9 +115,39 @@ func configureHTTPGatewayCompose(t *testing.T, workspace string, compose map[str
 	}
 	controllerDir := filepath.Join(workspace, ".anas/runtime-state/deployments/dep-admission/gopeed/controller")
 	stateDir := filepath.Join(workspace, "data/gopeed/control")
+	if formalHookFixture() {
+		stateDir = filepath.Join(workspace, "data/gopeed/controller")
+	}
 	for _, dir := range []string{controllerDir, stateDir} {
 		if os.MkdirAll(dir, 0700) != nil {
 			t.Fatal("gateway directories")
+		}
+	}
+	if formalHookFixture() {
+		c.Automatic = true
+		c.Instances = []gateway.Instance{}
+	} else {
+		// The synthetic preconfigured controller still uses the same read-only
+		// projections as the service. Its JSON contains only token digests.
+		dir := filepath.Join(controllerDir, "tokens")
+		if err := os.Mkdir(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+		for i, v := range c.Instances {
+			if err := userinstance.ProjectToken(dir, "gopeed", v.Anchor, v.ID, v.Token); err != nil {
+				t.Fatal("fixture projection", err)
+			}
+			c.Instances[i].TokenDigest = userinstance.TokenDigest(v.Token)
+		}
+	}
+	if applyPublishFixture() && !selectiveApplyFixture() {
+		upload := 2 << 20
+		if releaseStackFixture() && os.Getenv("ANAS_RELEASE_DUAL_UPLOAD") == "1" {
+			upload = dualUploadBudget
+		}
+		body, _ := json.Marshal(map[string]any{"global": map[string]int{"download": 6 << 20, "upload": upload}, "default": map[string]int{"download": 8 << 20, "upload": 1 << 20}, "users": map[string]any{multiHTTPAnchor: map[string]int{"download": 7 << 20, "upload": 512 << 10}}})
+		if err := os.WriteFile(filepath.Join(stateDir, "engine-rates.json"), body, 0600); err != nil {
+			t.Fatal(err)
 		}
 	}
 	body, _ := json.Marshal(c)
@@ -122,10 +158,39 @@ func configureHTTPGatewayCompose(t *testing.T, workspace string, compose map[str
 		"image": "anas-gopeed-admission:fixture", "user": "1000:1000", "network_mode": "host", "read_only": true, "cap_drop": []string{"ALL"}, "security_opt": []string{"no-new-privileges:true"}, "restart": "no", "entrypoint": []string{"/anas-gopeed"}, "command": []string{"/run/anas/gopeed/controller/config.json"},
 		"volumes": []any{fileInstallBind(stateDir, "/state", false), fileInstallBind(controllerDir, "/run/anas/gopeed/controller", true), fileInstallBind("/fixture/http-credentials/downloads", "/run/anas/service", true), fileInstallBind("/etc/anas/http-tls/cert.pem", "/run/anas/fixture-ca.pem", true), fileInstallBind(filepath.Join(workspace, "data/gopeed/configs", httpFixtureInstance), "/run/anas/file-bindings/"+httpFixtureInstance, true), fileInstallBind(ipc, "/run/anas/engines/"+httpFixtureInstance, true)},
 	}
+	if formalHookFixture() {
+		u := firstVisitTemplate(t, workspace, policy)
+		services := compose["services"].(map[string]any)
+		service := services["gateway"].(map[string]any)
+		root := filepath.Join(dataDir(workspace), ".user-instances/gopeed")
+		// The preliminary loopback issuer is distinct from the published
+		// LLNG issuer. Preserve both revocation journals independently.
+		loopbackAuth := filepath.Join(workspace, "data/gopeed/control/auth")
+		// Precreate the bind destination as well. Otherwise Docker leaves a
+		// root-owned mount point in the published controller state.
+		for _, dir := range []string{loopbackAuth, filepath.Join(stateDir, "auth")} {
+			if err := os.MkdirAll(dir, 0700); err != nil {
+				t.Fatal("issuer state", err)
+			}
+		}
+		service["volumes"] = append(service["volumes"].([]any)[:4],
+			fileInstallBind(loopbackAuth, "/state/auth", false),
+			fileInstallBind(filepath.Join(root, "tokens"), "/run/anas/instance-tokens", true),
+			fileInstallBind(filepath.Join(root, "configs"), "/run/anas/file-bindings", true),
+			fileInstallBind(filepath.Join(root, "registry.json"), "/run/anas/instance-registry.json", true),
+			fileInstallBind(filepath.Join(workspace, ".anas/runtime-state/shared/gopeed/communications"), "/run/anas/engines", true))
+		helper := services["prepare"].(map[string]any)
+		delete(services, "prepare")
+		helper["image"] = u.Image
+		helper["pull_policy"] = "never"
+		services[u.Guard.PreparationService] = helper
+		return u
+	}
 	if multiHTTPFixture() {
 		service := compose["services"].(map[string]any)["gateway"].(map[string]any)
 		service["volumes"] = append(service["volumes"].([]any), fileInstallBind(filepath.Join(workspace, "data/gopeed/configs", multiHTTPInstance), "/run/anas/file-bindings/"+multiHTTPInstance, true), fileInstallBind(filepath.Join(workspace, ".anas/runtime-state/shared/gopeed/communications", multiHTTPInstance), "/run/anas/engines/"+multiHTTPInstance, true))
 	}
+	return nil
 }
 
 func TestGopeedHTTPConsoleInitialize(t *testing.T) {
@@ -297,6 +362,21 @@ func exerciseGopeedHTTPProcesses(t *testing.T, workspace string, child *exec.Cmd
 	body := strings.Replace(string(original), "mode: loopback\n", "mode: loopback\nport: 18443\n", 1)
 	body = strings.Replace(body, "console_store: /fixture/admission-console", "console_store: /fixture/http-console", 1)
 	body += "tls:\n  temporary:\n    certificate: /etc/anas/http-tls/cert.pem\n    private_key: /etc/anas/http-tls/key.pem\n    ip_addresses: [127.0.0.1]\nservice_api:\n  credentials_dir: /fixture/http-credentials\n  clients:\n    - id: downloads\n      enabled: true\n      uid: 1000\n      gid: 1000\n      grants:\n        - permission: runtime.instances.control\n          workspace: main\n          resources: [gopeed]\n"
+	if os.Getenv("ANAS_RELEASE_COPY") == "1" {
+		body += "    - id: restored-downloads\n      enabled: true\n      uid: 1000\n      gid: 1000\n      grants:\n        - permission: runtime.instances.control\n          workspace: restored\n          resources: [gopeed]\n"
+	}
+	if hermesFixture() {
+		for _, ws := range []string{"main", "restored"} {
+			id := "dashboards"
+			if ws == "restored" {
+				if os.Getenv("ANAS_RELEASE_COPY") != "1" {
+					continue
+				}
+				id = "restored-dashboards"
+			}
+			body += "    - id: " + id + "\n      enabled: true\n      uid: 1000\n      gid: 1000\n      grants:\n        - permission: runtime.instances.control\n          workspace: " + ws + "\n          resources: [hermes]\n"
+		}
+	}
 	writeAuthority := func(enabled bool) {
 		t.Helper()
 		value := body
@@ -445,9 +525,18 @@ func exerciseGopeedHTTPProcesses(t *testing.T, workspace string, child *exec.Cmd
 		res.Body.Close()
 		return res.StatusCode == 200
 	})
-	state, err := runtimeClient.Control(t.Context(), httpFixtureInstance, "inspect", "", 60)
-	if err != nil || state.State != "created" {
-		t.Fatal("actual anasd service inspection", state, err)
+	var state engineRuntime.Result
+	if formalHookFixture() {
+		raw, e := os.ReadFile(filepath.Join(dataDir(workspace), ".user-instances/gopeed/registry.json"))
+		reg, decodeErr := userinstance.DecodeRegistry(raw, "gopeed")
+		if e != nil || decodeErr != nil || len(reg.People) != 0 {
+			t.Fatal("expected empty registry before IAM login")
+		}
+	} else {
+		state, err = runtimeClient.Control(t.Context(), httpFixtureInstance, "inspect", "", 60)
+		if err != nil || state.State != "created" {
+			t.Fatal("actual anasd service inspection", state, err)
+		}
 	}
 	if code, _, _ := call("GET", "/api/v1/tasks", nil, "", nil); code != 401 {
 		t.Fatal("anonymous engine access")
@@ -466,7 +555,7 @@ func exerciseGopeedHTTPProcesses(t *testing.T, workspace string, child *exec.Cmd
 		output, _ := os.ReadFile("/fixture/http-core.log")
 		return output, err
 	}
-	loginAs := func(anchor string, authTime int64) *http.Cookie {
+	exchangeSubject := func(anchor string, authTime int64, reject bool) *http.Cookie {
 		t.Helper()
 		code, _, headers := call("GET", "/oidc/login", nil, "", nil)
 		if code != 303 {
@@ -500,6 +589,17 @@ func exerciseGopeedHTTPProcesses(t *testing.T, workspace string, child *exec.Cmd
 			t.Fatal("flow cookie")
 		}
 		code, _, headers = call("GET", "/oidc/callback?"+url.Values{"state": {q.Get("state")}, "code": {value}}.Encode(), flow, "", nil)
+		if reject {
+			if code != 401 {
+				t.Fatal("invalid OIDC subject accepted", code)
+			}
+			for _, c := range (&http.Response{Header: headers}).Cookies() {
+				if c.Name == "__Host-gopeed-session" && c.Value != "" {
+					t.Fatal("session issued to an invalid subject")
+				}
+			}
+			return nil
+		}
 		if code != 303 {
 			t.Fatal("verified callback", code)
 		}
@@ -515,7 +615,12 @@ func exerciseGopeedHTTPProcesses(t *testing.T, workspace string, child *exec.Cmd
 		t.Fatal("no session")
 		return nil
 	}
+	loginAs := func(anchor string, authTime int64) *http.Cookie { return exchangeSubject(anchor, authTime, false) }
 	if multiHTTPFixture() {
+		for _, subject := range []string{"alice", "alice@example.test", "00000000-0000-0000-0000-000000000000"} {
+			exchangeSubject(subject, time.Now().Unix(), true)
+		}
+		t.Log("OIDC_INVALID_SUBJECTS_DENIED count=3")
 		exerciseGopeedMultiHTTP(t, workspace, fixture, client, runtimeClient, call, loginAs)
 		if os.WriteFile(filepath.Join(workspace, "http-finished"), []byte("multi-verified"), 0600) != nil {
 			t.Fatal("finish marker")
@@ -666,4 +771,41 @@ func exerciseGopeedHTTPProcesses(t *testing.T, workspace string, child *exec.Cmd
 	}
 	output, _ := os.ReadFile("/fixture/http-core.log")
 	return output, err
+}
+
+// Use the release Hook for the initial engines too. Only the test gateway's
+// loopback transport differs from the subsequently published deployment.
+func firstVisitTemplate(t *testing.T, workspace string, policy config.Config) *deployment.UserInstanceTemplate {
+	t.Helper()
+	env := map[string]string{"BASE_DOMAIN": "fixture.test", "TRAEFIK_BASE_PORT": "443", "SAMBA_DC_ADMIN_GROUP_NAME": "Admins", "DATA_PATH": dataDir(workspace), "USER_DATA_PATH": filepath.Join(workspace, "userdata"), "ANAS_DEPLOYMENT_ID": "dep-admission", "ANAS_MODULE_SHARED_RUNTIME_STATE_PATH": filepath.Join(stateDir(workspace), "runtime-state/shared/gopeed"), "ANAS_TLS_CERTS_DIR": "/etc/anas/http-tls", "ANAS_TLS_TRUST_BUNDLE_NAME": "cert.pem", "ANAS_IAM_BINDING__GOPEED__INTERFACE": "oidc", "ANAS_IAM_BINDING__GOPEED__OIDC_ISSUER_URL": "https://auth.fixture.test/", "ANAS_IAM_BINDING__GOPEED__OIDC_CAEP_EVENTS": "session-revoked", "ANAS_IAM_BINDING__GOPEED__OIDC_LOGOUT_METHODS": "backchannel", "ANAS_USER_INSTANCE_TEMPLATE": "1", "GOPEED_SERVICE_API_CREDENTIALS_DIR": "/fixture/http-credentials/downloads"}
+	raw, err := json.Marshal(policy)
+	var fields map[string]json.RawMessage
+	if err != nil || json.Unmarshal(raw, &fields) != nil {
+		t.Fatal("first visit policy")
+	}
+	for k, v := range fields {
+		value := string(v)
+		if v[0] == '"' && json.Unmarshal(v, &value) != nil {
+			t.Fatal(k)
+		}
+		env["GOPEED_"+strings.ToUpper(k)] = value
+	}
+	var u deployment.UserInstanceTemplate
+	for _, phase := range []string{"calculate", "render_env"} {
+		body, err := json.Marshal(hookRequest{ABI: currentModuleABI, Phase: phase, Module: "gopeed", Workdir: workspace, Env: env, Secrets: map[string]string{}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.CommandContext(t.Context(), "/inputs/bin/gopeed-hook")
+		cmd.Stdin = bytes.NewReader(body)
+		out, err := cmd.Output()
+		var r hookResponse
+		if err != nil || json.Unmarshal(out, &r) != nil || len(r.Secrets) != 0 {
+			t.Fatal("first visit Hook", phase)
+		}
+		if phase == "render_env" && (json.Unmarshal([]byte(r.Files["user-instance.json"]), &u) != nil || u.Validate() != nil || u.Guard == nil || len(u.Overrides) != 0) {
+			t.Fatal("first visit template")
+		}
+	}
+	return &u
 }

@@ -75,6 +75,8 @@ func executeRecorded(ctx context.Context, call *Invocation, journal AuditJournal
 		event, executionErr = executePreflight(ctx, call, journal)
 	} else if isRuntimeLimitsAction(call.request.Action) {
 		event, executionErr = executeRuntimeLimits(ctx, call, journal)
+	} else if call.request.Action == ActionBackupCopy {
+		event, executionErr = executeRegisteredBackup(ctx, call, journal)
 	} else if isUserdataLimitAction(call.request.Action) {
 		event, executionErr = executeUserdataLimit(ctx, call, journal)
 	} else if isSetupAction(call.request.Action) {

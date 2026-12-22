@@ -1,0 +1,28 @@
+--- a/hermes_cli/dashboard_auth/registry.py
++++ b/hermes_cli/dashboard_auth/registry.py
+@@ -33,8 +33,17 @@
+     _log.info("dashboard-auth: registered %s%r (%s)", kind, provider.name, provider.display_name)
+ 
+ 
++def _require_instance_provider(provider: DashboardAuthProvider) -> None:
++    # The ANAS dashboard must never issue an application session through a
++    # different provider that has not checked the signed subject.
++    from plugins.dashboard_auth.self_hosted import SelfHostedOIDCProvider
++    if type(provider) is not SelfHostedOIDCProvider or provider.name != "self-hosted":
++        raise ValueError("only the owner-bound dashboard provider is permitted")
++
++
+ def register_provider(provider: DashboardAuthProvider, *, scope: Optional[str] = None) -> None:
+     """Raises ``TypeError`` on protocol violation, ``ValueError`` on a duplicate name."""
++    _require_instance_provider(provider)
+     assert_protocol_compliance(type(provider))
+     with _lock:
+         scope = normalize_scope(scope)
+@@ -113,6 +122,7 @@
+ 
+     Pairs with ``unregister_global_provider`` for teardown of the exact object still current (#91701).
+     """
++    _require_instance_provider(provider)
+     assert_protocol_compliance(type(provider))
+     with _lock:
+         _providers[provider.name] = provider

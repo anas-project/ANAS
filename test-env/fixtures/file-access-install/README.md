@@ -30,6 +30,8 @@ Go 测试直接在普通环境运行会跳过这些安装用例。只有上述�
 
 ## 可选的实际 Gopeed API 子集
 
+以下 1.9.3 的引擎及 UI 步骤仅适用于历史基线。当前客户端要求 2.0.0-beta.4，构建按 modules/gopeed/service/Dockerfile 固定的标签、提交和补丁执行。
+
 另行从固定 commit `a5cd53f94c18ac65add684b1113fa5f0b47cc4da` 加仓库 `0001-unix-web-listener.patch` 构建 ARM64 引擎后，可给驱动增加 `--gopeed-binary /path/to/gopeed`。Go 构建使用 `nosqlite,web` 标签并标记版本 1.9.3。用于本子集的 `dist/index.html` 可以是明确的测试占位页；不能把它当成正式 Flutter UI。驱动只复制显式给出的二进制并记录 SHA-256，不拉取源码、下载依赖或自动信任一个版本名称。
 
 `FILEACCESS-T-024` 用当前准备入口及 file/engine guard 运行真实 Gopeed，loopback 提供固定 HTTP 内容。控制面 UID 1000 跨 UID 调用 Unix API，检查任务完成、下载字节、uid/gid/0600、初始配置，以及同一实例停止重启后任务和 socket。第三 UID 实际连接得到 EACCES，错误 API token 得到 401。测试使用明确的 fixture-only root guard release，**不代表 hostd 的网络/配额/完整准入已经通过**；也没有 AD、OIDC、UI、HTTPS/BT 或备份恢复结论。缺少二进制的普通测试会 skip 此项。
@@ -235,3 +237,17 @@ source对所有连接共用256KiB接收预算，达到该预算时原生0.125比
 它执行GPD-T-038：四种共享模式各自进行三文件torrent和magnet，源只广播两片、手动暂停、同容器正常重启、明确继续及缺片完成，逐文件核验原生权限和SMB协作。magnet走真实BEP9元数据，不以HTTP正文或task=done代替。原始peer事件限定epoch/连接/操作/片号，不存生产凭据。输入归档、CLI/测试和六补丁当前引擎逐份摘要留存；当前使用测试引擎覆盖，原发行镜像重建仍是独立阻塞项。
 
 客户机退出后外层须先确认关机，再定向删除本次磁盘、seed、密钥和转发监听，并独立比较宿主基线。目录校验、跳过测试或正常关机都不是功能通过，准确轮次结果集中于Gopeed计划§65。
+
+### Gopeed 原生客户机的触限、可信下载和模块移除
+
+以下检查只用于 nans.lan 上有独占磁盘、无宿主共享、启用受限网络的临时 KVM 客户机，沿用原生客户机引导、发行制品摘要、双人浏览器及宿主清理检查。
+
+- GPD-T-008 使用客户机现有的 /usr/bin/python3 作为有界负载进程。需要 cgroup v2 和支持直接在指定控制组创建子进程的内核。核对实例和限额后只在 Alice 引擎的控制组运行，不能退回到上级控制组。另用内核事件计数与 Bob 文件读取证明触限和隔离。
+- GPD-T-037 的 HTTPS 分支在 --public-home 输入内加入只含一行 raw.githubusercontent.com:443 的 https-source 文件。客户机所有者在启动 guest-run.sh 的同一条 SSH 连接上增加 -o ExitOnForwardFailure=yes -R 127.0.0.1:19443:raw.githubusercontent.com:443。临时文件源经隔离网桥转发原始 TLS 字节，只有 Alice 客户机容器的 hosts 文件加入该源映射。引擎使用原镜像的 CA 证书及原域名。只请求固定版本的 Go LICENSE。不要配置通用转发或关闭证书校验。
+- GPD-T-037 的移除分支使用另一台 --public-release 客户机，输入中加入只含一行 gopeed 的 module-removal 文件。两人重新登录并开始读取后，将浏览器 ordinary.json 作为第一阶段 origin-ui-browser-result.json 交给客户机。客户机内工作区所有者执行停止和移除。检测到 /fixture/removed-ready 后在浏览器证据目录创建 removed-ready，最后送回 browser-result.json 至 /fixture/removed-result.json。会话保留在浏览器内，拒绝未开始的流、完整读完且没有截断的流或缺少最终检查的结果。独立检查 MODULE_REMOVAL_VERIFIED 和客户机、宿主清理结果。
+
+### torrent 权限回归
+
+从 Gopeed v2.0.0-beta.4 的干净源码依次应用发行镜像中的补丁，包括 0010。保持原始模块缓存只读。在该临时源码树的独立测试子目录，将 private-creation_test.go.in 放为 private_test.go，使用 go test -c -mod=readonly -tags nosqlite 构建 bt-storage.test。将 bt-permissions-test.go.in 放为独立的 main.go，使用 go build -mod=readonly -tags nosqlite 构建 bt-permissions。两个程序均按客户机架构编译并进入输入包 bin 目录。公共共享测试先以非特权账号检查文件完成、拒绝写入与私有目录创建，再使用原发行镜像检查真实下载和共享 ACL。
+
+GPD-T-008 和 GPD-T-017 的 ENGINE_USAGE 记录来自隔离客户机内首个引擎容器。按 Compose 项目和服务定位唯一运行实例，再核对 PID 和 cgroup v2 路径。cpu_us 是区间 CPU 时间，memory 和 file_cache 是结束时的内存及文件缓存字节，缓存已计入内存。read、write 是块设备计数字节增量，rx、tx 是非回环网卡收发字节增量。页缓存、延迟回写和 Unix 套接字会使读数与任务字节不同。download-verify-extract 包含下载和校验解压全过程。读数仅用于对应制品、并发和限额下的观察。

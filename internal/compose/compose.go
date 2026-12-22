@@ -177,3 +177,12 @@ func (c CLI) outputFile(dir, project, composeFile string, env map[string]string,
 	}
 	return out.String(), nil
 }
+
+// RunFileInputContext pipes private input without exposing it in arguments or environment variables.
+func (c CLI) RunFileInputContext(ctx context.Context, dir, project, file string, environment []string, document []byte, stdout io.Writer, args ...string) error {
+	cmd := c.fileCommandContext(ctx, dir, project, file, environment, args...)
+	cmd.Stdin = bytes.NewReader(document)
+	cmd.Stdout = stdout
+	cmd.Stderr = io.Discard
+	return runCommand(cmd, project, args, false)
+}

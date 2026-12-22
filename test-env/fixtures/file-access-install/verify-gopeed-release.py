@@ -22,8 +22,8 @@ def main():
         raise SystemExit('wrong Docker root')
     root = Path('/fixture/artifacts')
     expected = {
-        'gopeed': ('ghcr.io/anas-project/anas-gopeed:0.1.0-r1', ['/anas-gopeed']),
-        'llng': ('ghcr.io/anas-project/anas-llng:2.23.4-r13', ['dumb-init', '--', '/usr/local/bin/anas-entrypoint.sh']),
+        'gopeed': ('ghcr.io/anas-project/anas-gopeed:0.1.0-r2', ['/anas-gopeed']),
+        'llng': ('ghcr.io/anas-project/anas-llng:2.23.4-r20', ['dumb-init', '--', '/usr/local/bin/anas-entrypoint.sh']),
         'traefik': ('ghcr.io/anas-project/anas-traefik:3.7.10-r8', ['/usr/local/bin/anas-entrypoint']),
     }
     images = {}
@@ -47,6 +47,10 @@ def main():
             body = (root/binary).read_bytes()
             if not body.startswith(b'\x7fELF'):
                 raise SystemExit('non-ELF release program')
+            if binary == 'gopeed':
+                dependency = b'dep\tgithub.com/anacrolix/torrent\tv1.66.2\th1:kBTHyb/XAU6V6Irdr3SD1Xul4j1p4cOsjYXTmqBotWg=\n'
+                if dependency not in body or body.count(dependency) != body.count(b'dep\tgithub.com/anacrolix/torrent\t'):
+                    raise SystemExit('release engine lacks the pinned upstream torrent dependency')
             images['gopeed'][binary+'_sha256'] = hashlib.sha256(body).hexdigest()
         run('cp', name+':/licenses/gopeed', str(root/'gopeed-license'))
         for original in Path('/inputs/source/modules/gopeed/engine/patches').iterdir():

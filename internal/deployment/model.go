@@ -25,6 +25,7 @@ const (
 	// V6 records exact retained instance authority. Older executors must not
 	// silently reprepare an unchanged running instance against a new receipt.
 	SelectiveManagedManifestAPIVersion = "anas.deployment/v6"
+	UserInstanceManifestAPIVersion     = "anas.deployment/v7"
 	StateAPIVersion                    = "anas.state/v2"
 )
 
@@ -106,6 +107,7 @@ type Module struct {
 	RuntimeLimits          *RuntimeLimits                            `yaml:"runtime_limits,omitempty" json:"runtime_limits,omitempty"`
 	PrivateFiles           *privatefiles.Declaration                 `yaml:"private_files,omitempty" json:"private_files,omitempty"`
 	FileAccess             *fileaccess.Declaration                   `yaml:"file_access,omitempty" json:"file_access,omitempty"`
+	UserInstance           *UserInstanceTemplate                     `yaml:"user_instance,omitempty" json:"user_instance,omitempty"`
 	ManagedInstances       *ManagedInstances                         `yaml:"managed_instances,omitempty" json:"managed_instances,omitempty"`
 	InstanceOrigins        map[string]InstanceOrigin                 `yaml:"instance_origins,omitempty" json:"instance_origins,omitempty"`
 	Hook                   HookConfig                                `yaml:"hook,omitempty" json:"hook,omitempty"`

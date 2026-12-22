@@ -45,9 +45,10 @@ type backupManifest struct {
 	// Channels records which transfer channels finished. Both have to be
 	// present for the backup to be complete, and naming them individually is
 	// what lets `verify` say which one is missing.
-	Channels    []string             `yaml:"channels,omitempty" json:"channels,omitempty"`
-	UserVolumes []snapshotUserVolume `yaml:"user_volumes,omitempty" json:"user_volumes,omitempty"`
-	Complete    bool                 `yaml:"complete" json:"complete"`
+	Channels               []string             `yaml:"channels,omitempty" json:"channels,omitempty"`
+	RegisteredVolumeDigest string               `yaml:"registered_volume_sha256,omitempty" json:"registered_volume_sha256,omitempty"`
+	UserVolumes            []snapshotUserVolume `yaml:"user_volumes,omitempty" json:"user_volumes,omitempty"`
+	Complete               bool                 `yaml:"complete" json:"complete"`
 	// ChainBroken is computed when listing rather than stored: whether an
 	// ancestor is still present is a property of the destination now, not of
 	// the moment this backup was written.
@@ -238,6 +239,10 @@ func verifyBackup(dest string, manifest backupManifest, present map[string]bool)
 	}
 	if !manifest.Complete {
 		add("incomplete_backup", "backup %s was interrupted and cannot be restored", manifest.BackupID)
+	}
+	if !validRegisteredVolumeIndex(root, manifest) {
+		add("user_volumes_incomplete", "registered userdata index does not match the backup")
+		return problems
 	}
 	if len(manifest.UserVolumes) > 0 || manifest.APIVersion == backupVolumesAPIVersion || exists(userVolumesPath(root)) || exists(snapshotUserDataPath(root)) {
 		checked := manifest

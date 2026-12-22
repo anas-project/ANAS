@@ -29,6 +29,8 @@ func TestFixedUnixProxyDropsIdentityHeadersAndPrivateResponses(t *testing.T) {
 		if r.Header.Get("X-Api-Token") != strings.Repeat("a", 64) || r.Header.Get("Cookie") != "" || r.Header.Get("Authorization") != "" || r.Header.Get("X-Target-Uri") != "" || r.Header.Get("X-Anas-User") != "" {
 			t.Error("client selected authority or backend")
 		}
+		w.Header().Set("Location", "/login?key="+r.Header.Get("X-Api-Token"))
+		w.Header().Set("X-Info", "token="+r.Header.Get("X-Api-Token"))
 		w.Header().Set("Cache-Control", "public")
 		w.Header().Set("Set-Cookie", "backend-secret")
 		w.Header().Set("X-Api-Token", strings.Repeat("a", 64))
@@ -53,7 +55,7 @@ func TestFixedUnixProxyDropsIdentityHeadersAndPrivateResponses(t *testing.T) {
 	r.Header.Set("X-Anas-User", "other")
 	w := httptest.NewRecorder()
 	g.proxies[policy.Users["record_a"].Anchor].ServeHTTP(w, r)
-	if w.Code != 200 || w.Body.String() != "private-file" || w.Header().Get("Cache-Control") != "no-store" || w.Header().Get("Set-Cookie") != "" || w.Header().Get("X-Api-Token") != "" {
+	if w.Header().Get("Location") != "" || w.Header().Get("X-Info") != "" || w.Code != 200 || w.Body.String() != "private-file" || w.Header().Get("Cache-Control") != "no-store" || w.Header().Get("Set-Cookie") != "" || w.Header().Get("X-Api-Token") != "" {
 		t.Fatal("private proxy boundary failed")
 	}
 }

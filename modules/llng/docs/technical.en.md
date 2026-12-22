@@ -1,5 +1,7 @@
 # LemonLDAP::NG technical implementation
 
+When an application restricts admission by group, LLNG also allows the platform administrator group and deduplicates group names.
+
 This page records the current implementation, security boundaries, and verification entry points for `llng`. User instructions are in the [English README](../README.en.md).
 
 <!-- generated:module-identity:start -->

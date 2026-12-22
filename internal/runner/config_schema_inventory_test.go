@@ -25,6 +25,9 @@ type bundledSourceEvidence struct {
 func TestBundledParameterSchemaEvidenceInventory(t *testing.T) {
 	inventory := loadBundledParameterMetadata(t)
 
+	if users := inventory["gopeed.users"]; users.inputRequired || !users.hasLiteralDefault {
+		t.Error("Gopeed must support first access without an explicit users map")
+	}
 	minimumOne := 1
 	maximumGopeedJSON := 1048576
 	maximumGopeedURL := 2048
@@ -54,12 +57,24 @@ func TestBundledParameterSchemaEvidenceInventory(t *testing.T) {
 	egressPattern := `^(?:[a-z0-9.*-]{1,253}(?::[0-9]{1,5})?(?:,[a-z0-9.*-]{1,253}(?::[0-9]{1,5})?)*)?$`
 	repositoryListPattern := `^(?:[A-Za-z0-9._-]{1,64}/[A-Za-z0-9._-]{1,100}(?:,[A-Za-z0-9._-]{1,64}/[A-Za-z0-9._-]{1,100})*)?$`
 	wantConstraints := map[string]configschema.Constraints{
+		"hermes.domain_prefix":                 {MinLength: &minimumDNSLabelLength, MaxLength: &maximumDNSLabelLength, Pattern: `^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`},
 		"gopeed.domain_prefix":                 {MinLength: &minimumDNSLabelLength, MaxLength: &maximumDNSLabelLength, Pattern: `^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`},
 		"gopeed.default_user_policy":           {Format: configschema.FormatJSONObject, MaxLength: &maximumGopeedJSON},
 		"gopeed.users":                         {Format: configschema.FormatJSONObject, MaxLength: &maximumGopeedJSON},
+		"hermes.service_api_url":               {Pattern: `^https://[^/?#]+/?$`, MaxLength: &maximumGopeedURL},
 		"gopeed.service_api_url":               {Pattern: `^https://[^/?#]+/?$`, MaxLength: &maximumGopeedURL},
+		"hermes.service_api_workspace":         {Pattern: `^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$`},
 		"gopeed.service_api_workspace":         {Pattern: `^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$`},
+		"hermes.service_api_credentials_dir":   {Pattern: `^/[^\r\n]*$`, MaxLength: &maximumGopeedPath},
 		"gopeed.service_api_credentials_dir":   {Pattern: `^/[^\r\n]*$`, MaxLength: &maximumGopeedPath},
+		"hermes.max_users":                     {Minimum: &minimumOne},
+		"hermes.max_running":                   {Minimum: &minimumOne},
+		"hermes.idle_seconds":                  {Minimum: &minimumOne},
+		"hermes.memory_mib":                    {Minimum: &minimumOne},
+		"hermes.controller_mib":                {Minimum: &minimumOne},
+		"hermes.budget_mib":                    {Minimum: &minimumOne},
+		"hermes.cpu_millis":                    {Minimum: &minimumOne},
+		"hermes.revoke_seconds":                {Minimum: &minimumOne},
 		"gopeed.max_users":                     {Minimum: &minimumOne},
 		"gopeed.max_running_users":             {Minimum: &minimumOne},
 		"gopeed.idle_timeout_seconds":          {Minimum: &minimumOne},
@@ -204,6 +219,16 @@ func TestBundledParameterSchemaEvidenceInventory(t *testing.T) {
 	}
 
 	wantInputRequired := map[string]bool{
+		"hermes.revoke_seconds":                true,
+		"hermes.cpu_millis":                    true,
+		"hermes.budget_mib":                    true,
+		"hermes.controller_mib":                true,
+		"hermes.memory_mib":                    true,
+		"hermes.max_running":                   true,
+		"hermes.max_users":                     true,
+		"hermes.service_api_credentials_dir":   true,
+		"hermes.service_api_workspace":         true,
+		"hermes.service_api_url":               true,
 		"gopeed.max_users":                     true,
 		"gopeed.max_running_users":             true,
 		"gopeed.revocation_max_seconds":        true,
@@ -212,7 +237,6 @@ func TestBundledParameterSchemaEvidenceInventory(t *testing.T) {
 		"gopeed.global_file_serve_bps":         true,
 		"gopeed.min_free_bytes":                true,
 		"gopeed.default_user_policy":           true,
-		"gopeed.users":                         true,
 		"gopeed.service_api_url":               true,
 		"gopeed.service_api_workspace":         true,
 		"gopeed.service_api_credentials_dir":   true,

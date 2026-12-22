@@ -236,3 +236,50 @@ func TestApplicationLinuxRecreatesOnlyEmptyTransientIPC(t *testing.T) {
 		t.Fatal("recreated IPC not idempotent", err)
 	}
 }
+
+// TEST_CASES: FILEACCESS-T-017
+func TestRestoredApplicationRequiresRecordedOwnerAndPermissions(t *testing.T) {
+	plan, roots := applicationLinuxFixture(t)
+	if err := prepareApplicationAt(t.Context(), plan, roots); err != nil {
+		t.Fatal(err)
+	}
+	state, err := os.Open(roots[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer state.Close()
+	config, err := os.Open(roots[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer config.Close()
+	record, ok, err := readApplicationRecord(config)
+	if err != nil || !ok {
+		t.Fatal("missing ownership record")
+	}
+	record.Config.Inode += 100
+	record.State.Inode += 200
+	if err := replaceApplicationFile(config, applicationRecordName, encode(t, record), nil); err != nil {
+		t.Fatal(err)
+	}
+	rebind := func(anchor string) error {
+		return RebindRestoredApplication(state, config, plan.Runtime.Consumer, plan.Instance, anchor, plan.Runtime.ControllerUID)
+	}
+	if prepareApplicationAt(t.Context(), plan, roots) == nil || rebind("another-owner") == nil {
+		t.Fatal("accepted stale objects or wrong owner")
+	}
+	if state.Chmod(0755) != nil || rebind(record.Anchor) == nil || state.Chmod(0700) != nil {
+		t.Fatal("accepted changed state permissions")
+	}
+	if got, _, err := readApplicationRecord(config); err != nil || got != record {
+		t.Fatal("failed validation rewrote ownership")
+	}
+	for i := 0; i < 2; i++ {
+		if err := rebind(record.Anchor); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := prepareApplicationAt(t.Context(), plan, roots); err != nil {
+		t.Fatal(err)
+	}
+}

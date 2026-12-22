@@ -16,3 +16,7 @@ func newDirectoryPreparer(PreparationConfig) (*DirectoryPreparer, error) {
 func (*DirectoryPreparer) prepare(context.Context, Candidate, string, bool) (DirectoryObservation, error) {
 	return DirectoryObservation{}, fmt.Errorf("%w: directory preparation requires Linux", access.ErrUnsupported)
 }
+
+func (*DirectoryPreparer) ReconcileHome(context.Context, Candidate) error {
+	return access.ErrUnsupported
+}

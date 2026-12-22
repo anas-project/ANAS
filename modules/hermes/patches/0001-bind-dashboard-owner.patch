@@ -1,0 +1,42 @@
+--- a/plugins/dashboard_auth/self_hosted/__init__.py
++++ b/plugins/dashboard_auth/self_hosted/__init__.py
+@@ -14,6 +14,8 @@
+ 
+ import base64
+ import logging
++import os
++import uuid
+ import threading
+ import time
+ import urllib.parse
+@@ -21,7 +23,7 @@
+ 
+ import httpx
+ 
+-from hermes_cli.dashboard_auth import LoginStart, ProviderError, Session
++from hermes_cli.dashboard_auth import InvalidCodeError, LoginStart, ProviderError, Session
+ from plugins.dashboard_auth._shared import (
+     DEFAULT_TOKEN_LEEWAY_SECONDS,
+     JSON_HEADERS,
+@@ -263,9 +265,20 @@
+ 
+     def _verify_id_token(self, id_token: str) -> dict[str, Any]:
+         issuer = self._get_discovery()["issuer"]
+-        return verify_jwt(
++        claims = verify_jwt(
+             id_token, self._get_jwks_client(), algorithms=list(_ALLOWED_ID_TOKEN_ALGS),
+             audience=self._client_id, issuer=issuer, label="ID token", leeway=self._id_token_leeway)
++
++        # Core supplies this value with the frozen instance environment.
++        # Apply the same check to callbacks, refresh and cookie validation.
++        owner = os.environ.get("ANAS_INSTANCE_OWNER", "")
++        try:
++            expected = uuid.UUID(owner)
++        except ValueError:
++            raise InvalidCodeError("Missing instance owner") from None
++        if not expected.int or str(expected) != owner or claims.get("sub") != owner:
++            raise InvalidCodeError("Wrong instance owner")
++        return claims
+ 
+     _claims_for = _verify_id_token
+ 

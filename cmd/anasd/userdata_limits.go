@@ -8,6 +8,7 @@ import (
 	"github.com/anas-project/ANAS/internal/audit"
 	"github.com/anas-project/ANAS/internal/consoleconfig"
 	"github.com/anas-project/ANAS/internal/runner"
+	"github.com/anas-project/ANAS/internal/userinstance"
 )
 
 // bindUserdataLimits serves Home and shared-directory limits through the
@@ -20,6 +21,9 @@ func bindUserdataLimits(api *httpapi.ServiceAPIOptions, config consoleconfig.Con
 	ids := map[string]string{}
 	for _, w := range config.Workspaces {
 		ids[w.Path] = w.ID
+	}
+	api.InstanceUsage = func(ctx context.Context, ws, module string, q userinstance.UsageRequest, grant func(context.Context) error) (userinstance.HomeUsage, error) {
+		return runner.ReadInstanceHomeUsage(ctx, ws, ids[ws], module, q, grant, executor)
 	}
 	api.UserdataLimit = func(ctx context.Context, call httpapi.ServiceUserdataLimitCall) (httpapi.ServiceUserdataUsage, error) {
 		if ids[call.WorkspacePath] != call.WorkspaceID {

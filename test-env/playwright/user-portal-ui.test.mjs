@@ -422,3 +422,21 @@ for(const authenticated of [true,false])test(`cached sign-out results respect a 
   }
  }finally{await context.close();}
 });
+
+test('the instance console appears in app details without an extra launcher',async()=>{
+ const {context,page}=await fixture();
+ const url='https://downloads.example.test/',consoleURL=url+'_anas/instance';
+ const app={name:'gopeed',display_name:'Gopeed',summary:'Downloads',description:'Downloads',url,instance_console_url:consoleURL,icons:{'48':{path:'/static/chevron-down.svg'},'128':{path:'/static/chevron-down.svg'}}};
+ const body={groups:[{id:'user',kind:'user',display_name:'user',categories:[{id:'c',display_name:'c',applications:[app]}]}]};
+ try{
+  await page.route('**/api/apps?*',route=>route.fulfill({contentType:'application/json',body:JSON.stringify(body)}));
+  await page.evaluate(()=>{location.hash='#/apps';});
+  await page.locator('#language').selectOption('zh-CN');
+  await expect(page.locator('.app-card')).toHaveCount(1);
+  await expect(page.locator('.app-card .app-main')).toHaveAttribute('href',url);
+  await page.locator('.app-card .info').click();
+  const dialog=page.locator('dialog.app-info');
+  await expect(dialog.getByRole('link',{name:'我的实例'})).toHaveAttribute('href',consoleURL);
+  await expect(dialog.locator('a.button.primary')).toHaveAttribute('href',url);
+ }finally{await context.close();}
+});

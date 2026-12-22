@@ -32,6 +32,9 @@ var viewPattern = regexp.MustCompile(`^[a-z]{1,32}$`)
 // Pages are the consuming Module's own pages around the shared session. Every
 // field is optional; without them the server answers with plain status text.
 type Pages struct {
+	Policy       ConsolePolicy
+	Console      ConsoleAction
+	SettingsView string
 	// Status renders a sign-in outcome (one of the Status constants).
 	Status func(w http.ResponseWriter, r *http.Request, code int, kind string)
 	// Public paths are served without a session. They must be static and
@@ -99,6 +102,9 @@ type Server struct {
 func New(ctx context.Context, options Options) (*Server, error) {
 	u, err := url.Parse(options.Origin)
 	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || options.OIDC.Callback != options.Origin+"/oidc/callback" || options.Enabled == nil || !modulePattern.MatchString(options.Module) {
+		return nil, ErrState
+	}
+	if options.Pages.Console != nil && (options.Pages.Views["instance"] != ConsolePath || options.Pages.SettingsView != "" && options.Pages.Views[options.Pages.SettingsView] == "") {
 		return nil, ErrState
 	}
 	for name, target := range options.Pages.Views {
@@ -357,6 +363,10 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request, v *session) {
 		deny(w, 403)
 		return
 	}
+	s.finishLogout(w, r, v, false)
+}
+
+func (s *Server) finishLogout(w http.ResponseWriter, r *http.Request, v *session, redirect bool) {
 	c, _ := r.Cookie(s.sessionCookie)
 	s.mu.Lock()
 	delete(s.sessions, digest(c.Value))
@@ -390,6 +400,10 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request, v *session) {
 	cookie(w, s.logoutCookie, binding, f.Expires)
 	// Local session is already gone. This response exposes only a standard
 	// provider logout URL, never an ID/access token or backend credential.
+	if redirect {
+		http.Redirect(w, r, target, http.StatusSeeOther)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"logout_url": target})
 }
@@ -542,6 +556,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		deny(w, 403)
+		return
+	}
+	if r.URL.Path == ConsolePath && s.options.Pages.Console != nil {
+		s.console(w, r.WithContext(ctx), v)
 		return
 	}
 	if s.options.Next == nil {

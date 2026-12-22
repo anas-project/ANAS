@@ -19,7 +19,7 @@ func TestManagedContainerHealthCanBeAbsentWithoutLosingIdentity(t *testing.T) {
 			if health != "" {
 				state["Health"] = map[string]any{"Status": health}
 			}
-			value := map[string]any{"Id": strings.Repeat("a", 64), "State": state, "Config": map[string]any{"Labels": map[string]string{"test": "fixture"}}}
+			value := map[string]any{"Image": "sha256:" + strings.Repeat("b", 64), "Id": strings.Repeat("a", 64), "State": state, "Config": map[string]any{"Labels": map[string]string{"test": "fixture"}}}
 			body := bytes.Buffer{}
 			tmpl := template.Must(template.New("docker-inspect").Option("missingkey=error").Funcs(template.FuncMap{"json": func(v any) string { b, _ := json.Marshal(v); return string(b) }}).Parse(managedContainerFormat))
 			if err := tmpl.Execute(&body, value); err != nil {
@@ -30,7 +30,7 @@ func TestManagedContainerHealthCanBeAbsentWithoutLosingIdentity(t *testing.T) {
 			if want == "" {
 				want = "none"
 			}
-			if json.Unmarshal(body.Bytes(), &result) != nil || result.Health != want || result.ID != strings.Repeat("a", 64) || result.Labels["test"] != "fixture" {
+			if json.Unmarshal(body.Bytes(), &result) != nil || result.ImageID != value["Image"] || result.Health != want || result.ID != strings.Repeat("a", 64) || result.Labels["test"] != "fixture" {
 				t.Fatal("observation lost identity", body.String())
 			}
 		})

@@ -9,18 +9,18 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
-	"github.com/anas-project/ANAS/internal/fileaccess"
-	"github.com/anas-project/ANAS/internal/runtimeguard"
 	"github.com/anas-project/ANAS/internal/securefs"
+	"github.com/anas-project/ANAS/internal/userinstance"
 	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
 	"github.com/anas-project/ANAS/modules/gopeed/auth"
+	"github.com/anas-project/ANAS/modules/gopeed/config"
 	"github.com/anas-project/ANAS/modules/gopeed/control"
 	native "github.com/anas-project/ANAS/modules/gopeed/engine/client"
 	"github.com/anas-project/ANAS/modules/gopeed/gateway"
-	"path/filepath"
 )
 
 func run(ctx context.Context, args []string) (result error) {
@@ -58,6 +58,11 @@ func run(ctx context.Context, args []string) (result error) {
 	if err != nil {
 		return err
 	}
+	stage = "engine-credentials"
+	enrollment := map[string]bool{}
+	if err := restoreInstances(&c, enrollment); err != nil {
+		return err
+	}
 	stage = "trust"
 	pool, err := x509.SystemCertPool()
 	if err != nil {
@@ -72,21 +77,26 @@ func run(ctx context.Context, args []string) (result error) {
 	if err != nil {
 		return err
 	}
-	stage = "file-bindings"
-	engineUIDs := map[string]uint32{}
-	for _, instance := range c.Instances {
-		receipt, err := fileaccess.ReadRuntimeConfiguration(filepath.Join("/run/anas/file-bindings", instance.ID, "runtime-binding.json"))
-		if err != nil || c.VerifyFileBindings(instance, receipt, uint32(os.Geteuid())) != nil {
-			return gateway.ErrConfig
-		}
-		engineUIDs[instance.Anchor] = receipt.Bindings[0].Result.Identity.UID
+	active := c.Policy
+	active.Users = map[string]config.User{}
+	var bindings []control.Binding
+	for _, v := range c.Instances {
+		active.Users[strings.ReplaceAll(v.ID, "-", "_")] = policyUser(c, v.Anchor)
+		bindings = append(bindings, control.Binding{Anchor: v.Anchor, Instance: v.ID})
+	}
+	if err := active.Validate(); err != nil {
+		return err
 	}
 	var lifecycle *control.Lifecycle
-	var proxy http.Handler
+	var proxy *instances
 	var authentication *auth.Server
-	options := auth.Options{Origin: c.Origin, StateDirectory: c.StateDirectory, OIDC: c.OIDC, HTTPClient: client, Enabled: func(anchor string) bool {
-		_, enabled, exists := c.Policy.EffectivePolicy(anchor)
-		return exists && enabled
+	options := auth.Options{Console: func(ctx context.Context, anchor, action string) (string, error) {
+		if proxy == nil {
+			return "", control.ErrTransition
+		}
+		return proxy.ownerAction(ctx, anchor, action)
+	}, Origin: c.Origin, StateDirectory: c.StateDirectory, OIDC: c.OIDC, HTTPClient: client, Enabled: func(anchor string) bool {
+		return policyUser(c, anchor).Enabled
 	}, Next: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if proxy == nil {
 			http.Error(w, "Download service unavailable", 503)
@@ -99,83 +109,97 @@ func run(ctx context.Context, args []string) (result error) {
 		}
 		return lifecycle.Readmit(ctx, anchor, authentication.CheckFresh)
 	}}
+	if c.Automatic {
+		options.Policy = func(ctx context.Context, anchor, action string) (userinstance.Preferences, error) {
+			if lifecycle == nil {
+				return userinstance.Preferences{}, control.ErrTransition
+			}
+			return lifecycle.OwnerPolicy(ctx, anchor, action)
+		}
+	}
 	stage = "authentication"
 	authentication, err = auth.New(ctx, options)
 	if err != nil {
 		return err
 	}
 	defer authentication.Close()
-	enrollment := map[string]bool{}
-	for _, user := range c.Policy.Users {
+	for _, user := range active.Users {
 		enrollment[user.Anchor] = user.Enabled
 	}
 	stage = "enrollment"
 	if err := authentication.ReconcileEnrollment(enrollment); err != nil {
 		return err
 	}
-	bindings := make([]control.Binding, 0, len(c.Instances))
-	for _, v := range c.Instances {
-		bindings = append(bindings, control.Binding{Anchor: v.Anchor, Instance: v.ID})
+	bandwidth, err := gateway.NewFileBandwidth(active)
+	if err != nil {
+		return err
 	}
-	observers := map[string]*native.Client{}
-	defer func() {
-		for _, observer := range observers {
-			observer.Close()
-		}
-	}()
-	stage = "engine-clients"
-	instanceIDs := map[string]string{}
-	for _, binding := range c.Instances {
-		observer, e := native.New(binding.Socket, binding.Token)
-		if e != nil {
-			return e
-		}
-		observers[binding.Anchor] = observer
-		instanceIDs[binding.Anchor] = binding.ID
-	}
+	routes := &instances{cfg: c, check: authentication.Check, provision: api.Provision, verifyAdmin: api.VerifyAdministrator, readHome: api.HomeUsage, bandwidth: bandwidth}
+	defer routes.close()
 	stage = "lifecycle"
-	lifecycle, err = control.NewLifecycleWithEngine(ctx, c.Policy, bindings, api, authentication.Check, func(ctx context.Context, anchor string) error {
-		policy, _, exists := c.Policy.EffectivePolicy(anchor)
-		if !exists {
+	lifecycle, err = control.NewLifecycleWithEngine(ctx, active, bindings, api, authentication.Check, func(ctx context.Context, anchor string) error {
+		r := routes.get(anchor)
+		if r == nil {
 			return control.ErrDenied
 		}
-		return observers[anchor].Prepare(ctx, policy.MaxRunningTasks)
+		return routes.prepareRates(ctx, anchor, r)
 	})
 	if err != nil {
 		return err
 	}
-	lifecycle.SetWorkObserver(control.AnchorObserver(func(ctx context.Context, anchor string) (control.Work, error) {
-		if observer := observers[anchor]; observer != nil {
-			return observer.Observe(ctx)
+	if c.Automatic {
+		lifecycle.SetPreferenceAccess(api.Preferences)
+	}
+	routes.lifecycle = lifecycle
+	stage = "file-bindings"
+	for _, v := range c.Instances {
+		if policyUser(c, v.Anchor).Enabled {
+			if err := routes.install(ctx, v, false); err != nil {
+				return err
+			}
 		}
-		return control.Work{}, control.ErrTransition
-	}))
-	proxy = gateway.New(c, lifecycle, func(ctx context.Context, anchor string) error {
-		// This demand-driven read is diagnostic. Only the host-verified startup
-		// action can grant authority; socket status cannot establish that proof.
-		path := filepath.Join("/run/anas/engines", instanceIDs[anchor], runtimeguard.SocketName)
-		status, e := runtimeguard.ReadStatus(ctx, path, engineUIDs[anchor])
-		if e != nil || status.Generation != lifecycle.Generation(anchor) || !status.Released || !status.SpaceKnown {
-			return control.ErrTransition
-		}
-		if !status.SpaceOK {
-			return gateway.ErrSpaceLow
-		}
-		if !status.Running {
-			return control.ErrTransition
-		}
-		return nil
-	}, observers)
+	}
+	proxy = routes
 	stage = "listener"
 	workerCtx, cancelWorker := context.WithCancel(ctx)
 	defer cancelWorker()
+	rateDone := make(chan struct{})
+	go func() { defer close(rateDone); routes.runRates(workerCtx) }()
+	defer func() { cancelWorker(); <-rateDone }()
+	restoreDone := make(chan struct{})
+	go func() {
+		defer close(restoreDone)
+		if !c.Automatic {
+			return
+		}
+		for _, v := range c.Instances {
+			if workerCtx.Err() != nil {
+				return
+			}
+			if routes.get(v.Anchor) == nil {
+				continue
+			}
+			if err := lifecycle.RestorePolicy(workerCtx, v.Anchor, authentication.AllowUnattended); err != nil && workerCtx.Err() == nil {
+				fmt.Fprintln(os.Stderr, "startup policy could not be applied")
+			}
+		}
+	}()
+	defer func() { cancelWorker(); <-restoreDone }()
 	workerDone := make(chan struct{})
 	go func() {
 		defer close(workerDone)
 		runPendingStops(workerCtx, authentication, lifecycle.Revoke, time.Duration(c.Policy.RevocationMaxSeconds)*time.Second)
 	}()
 	idleDone := make(chan struct{})
-	go func() { defer close(idleDone); runIdleStops(workerCtx, lifecycle, observers) }()
+	go func() {
+		defer close(idleDone)
+		runIdleStops(workerCtx, lifecycle, func(anchor string) *native.Client {
+			if r := routes.get(anchor); r != nil {
+				return r.observer
+			}
+			return nil
+		})
+	}()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/_anas/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")

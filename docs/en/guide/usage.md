@@ -501,12 +501,9 @@ destination need roughly synchronised clocks. The rules are in the
 ```bash
 anas init /srv/anas                 # the workspace must exist first
 anas backup restore --from /mnt/backup -w /srv/anas
-anas start -w /srv/anas
 ```
 
-The restored workspace carries its own artifact, so it starts without needing
-the module source tree. The target host must still be able to obtain the runtime
-images referenced by the frozen Compose files unless they are already local.
+Confirmation includes applying the restored configuration and starting services. Make the matching module packages and runtime images available on the target. For per-user applications, register the target workspace and dedicated controller grants before restoring. See [backup and restore](backup-and-restore.md).
 
 ---
 

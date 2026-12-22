@@ -73,7 +73,7 @@
 单个 Module 私有的实施计划放在该 Module 目录下（[文档写作标准](../../docs/developer/documentation-standard.md) §1 的归属规则），
 不进本索引，但同样受 `npm run docs:check-requirements` 覆盖：
 
-- [Gopeed Module](../../modules/gopeed/dev-docs/plans/gopeed-module.md)（实施中；统一文件契约/UID/挂载与跨UID准备见§22—§30，镜像及Core/systemd见§31—§35，真实HTTP/双用户及官方UI见§36—§38，真实AD/Winbind与目录移组停用链最终结果见§40；完整发布、公共共享、硬配额与恢复待验收）
+- [Gopeed Module](../../modules/gopeed/dev-docs/plans/gopeed-module.md)（0.1.0-r2 已完成 Linux amd64 验收，逐项结果见 §5，制品和证据见 §72.37—38）
 - [Immich Module](../../modules/immich/dev-docs/plans/immich-module.md)（实施中）
 - [AI Agent 编排](../../modules/ai_agent/dev-docs/plans/ai-agent.md)（实施中）
 - [Forgejo Module](../../modules/forgejo/dev-docs/plans/archived/forgejo-module.md)（已归档；首发amd64已完成，待发布包在ln）

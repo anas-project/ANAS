@@ -67,6 +67,12 @@ func (s Spec) Validate() error {
 	if !validAnchor(s.Actor) {
 		return fmt.Errorf("%w: actor must be a canonical nonzero identity anchor", ErrInvalid)
 	}
+	return s.ValidateIntent()
+}
+
+// ValidateIntent checks all non-identity fields before a user is known.
+// A concrete provider request must still pass Validate.
+func (s Spec) ValidateIntent() error {
 	if s.Scope != "personal" && s.Scope != "shared" {
 		return fmt.Errorf("%w: scope", ErrInvalid)
 	}
@@ -102,11 +108,12 @@ func (s Spec) Digest() (string, error) {
 // BindingVersion is a Core-selected SHA-256 version; it may initially be the
 // spec digest. It is not, by itself, evidence of a fresh directory lookup.
 type Context struct {
-	DeploymentID   string `json:"deployment_id" yaml:"deployment_id"`
-	Consumer       string `json:"consumer" yaml:"consumer"`
-	ResourceID     string `json:"resource_id" yaml:"resource_id"`
-	Provider       string `json:"provider" yaml:"provider"`
-	BindingVersion string `json:"binding_version" yaml:"binding_version"`
+	RequireApplicationGroup bool   `json:"require_application_group,omitempty" yaml:"require_application_group,omitempty"`
+	DeploymentID            string `json:"deployment_id" yaml:"deployment_id"`
+	Consumer                string `json:"consumer" yaml:"consumer"`
+	ResourceID              string `json:"resource_id" yaml:"resource_id"`
+	Provider                string `json:"provider" yaml:"provider"`
+	BindingVersion          string `json:"binding_version" yaml:"binding_version"`
 }
 
 func (c Context) Validate() error {
@@ -212,6 +219,7 @@ type Binding struct {
 }
 
 type Result struct {
+	HomeLabel  string             `json:"home_label,omitempty" yaml:"home_label,omitempty"`
 	APIVersion string             `json:"api_version" yaml:"api_version"`
 	Stage      string             `json:"stage" yaml:"stage"`
 	SpecDigest string             `json:"spec_digest" yaml:"spec_digest"`
@@ -248,6 +256,9 @@ func (r Result) Validate(expected Request) error {
 	}
 	if err := r.Mapping.Validate(); err != nil {
 		return err
+	}
+	if r.HomeLabel != "" && (r.Stage != StageIdentityResolved || !r.Context.RequireApplicationGroup || len(r.HomeLabel) > 255 || strings.Contains(r.HomeLabel, "/") || !validPath("/"+r.HomeLabel)) {
+		return fmt.Errorf("%w: invalid Home label", ErrInvalid)
 	}
 	switch r.Stage {
 	case StageIdentityResolved:

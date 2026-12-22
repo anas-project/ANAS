@@ -74,6 +74,14 @@ anas module update -w /srv/anas
 anas module sync -w /srv/anas
 ```
 
+### Per-user instances
+
+Open the application in the portal to access your instance. On first access, Core checks application membership and personal file permissions. If setup fails, opening the application again retries with the same instance ID. Open the instance link in the application details to check status, start or stop the instance, or choose an allowed policy. A manual stop lasts until you next visit or start the instance, even with the always-on policy.
+
+Workspace owners can expand per-user instances on the Modules page in the management console. If the workspace configuration is unavailable, the independent instance list still checks owner access and reports its own errors. Stopping preserves data. Disabling also blocks setup and startup. Re-enabling still requires authorization. To restrict an instance to the application default, stop it first. The restriction clears the previous choice. After you lift it, the user can choose again. If a status or action result is unknown, refresh and check the instance and its permissions before taking further action.
+
+To permanently delete a provisioned instance, disable it and wait until it is stopped. Select **Delete instance**, check the application and owner, then enter the full instance ID shown on screen. This removes private state, settings, token and registration. Personal and shared downloads remain. Interrupted deletion keeps the instance disabled. Refresh and confirm again to finish. An authorized owner gets a new instance on their next visit.
+
 ## Roll back
 
 A deployment rollback fixes a bad artifact or configuration. A snapshot restore fixes persistent data that has already changed:

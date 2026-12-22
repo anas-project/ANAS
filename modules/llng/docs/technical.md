@@ -1,5 +1,7 @@
 # LemonLDAP::NG 技术实现
 
+应用设置准入组时，LLNG 同时允许平台管理员组，重复的组名只生成一次匹配条件。
+
 本文面向 Module 维护者，记录 `llng` 当前实现、安全边界和验证入口。用户操作见[中文 README](../README.md)。
 
 <!-- generated:module-identity:start -->

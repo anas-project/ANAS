@@ -22,6 +22,7 @@ type Subgroup struct {
 }
 
 type Card struct {
+	InstanceConsoleURL   string          `json:"instance_console_url,omitempty"`
 	CredentialsAvailable bool            `json:"credentials_available,omitempty"`
 	Name                 string          `json:"name"`
 	DisplayName          string          `json:"display_name"`
@@ -75,8 +76,8 @@ func BuildView(categories []Category, authorized []Application, lang string, fil
 				}
 				seen[app.Name] = true
 				subgroup.Applications = append(subgroup.Applications, Card{
-					CredentialsAvailable: app.CredentialsAvailable,
-					Name:                 app.Name, DisplayName: app.DisplayName.Resolve(lang), URL: app.URL, Summary: app.Summary.Resolve(lang),
+					CredentialsAvailable: app.CredentialsAvailable, InstanceConsoleURL: app.InstanceConsoleURL,
+					Name: app.Name, DisplayName: app.DisplayName.Resolve(lang), URL: app.URL, Summary: app.Summary.Resolve(lang),
 					Description: app.Description.Resolve(lang), DocumentationURL: app.DocumentationURL.Resolve(lang),
 					Weight: Weight(app.Weight), Categories: append([]string{}, app.Categories...), Icons: app.Icons,
 				})

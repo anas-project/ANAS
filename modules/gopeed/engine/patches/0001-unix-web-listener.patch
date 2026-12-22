@@ -1,10 +1,14 @@
+diff --git a/cmd/web/main.go b/cmd/web/main.go
+index 28aef48..9cf8fce 100644
 --- a/cmd/web/main.go
 +++ b/cmd/web/main.go
-@@ -5,10 +5,10 @@
+@@ -4,11 +4,13 @@
+ package main
  
  import (
++	"crypto/rand"
  	"embed"
--	"fmt"
+ 	"fmt"
  	"io/fs"
  	"os"
  	"path/filepath"
@@ -12,7 +16,7 @@
  
  	"github.com/GopeedLab/gopeed/cmd"
  	"github.com/GopeedLab/gopeed/pkg/rest/model"
-@@ -18,6 +18,7 @@
+@@ -18,19 +20,19 @@ import (
  var dist embed.FS
  
  func main() {
@@ -20,9 +24,27 @@
  	sub, err := fs.Sub(dist, "dist")
  	if err != nil {
  		panic(err)
-@@ -44,8 +45,8 @@
  	}
  
+ 	args := parse()
+-	var webAuth *model.WebAuth
+-	if isNotBlank(args.Username) && isNotBlank(args.Password) {
+-		webAuth = &model.WebAuth{
+-			Username: *args.Username,
+-			Password: *args.Password,
+-		}
++	// ANAS injects only the per-instance API token. Keep native password
++	// authentication inaccessible, including across restarts.
++	if !isNotBlank(args.ApiToken) {
++		panic("missing instance token")
+ 	}
++	webAuth := &model.WebAuth{Username: "anas", Password: rand.Text()}
+ 
+ 	var storageDir string
+ 	if args.StorageDir != nil && *args.StorageDir != "" {
+@@ -48,8 +50,8 @@ func main() {
+ 		tempDir = *args.TempDir
+ 	}
  	cfg := &model.StartConfig{
 -		Network:           "tcp",
 -		Address:           fmt.Sprintf("%s:%d", *args.Address, *args.Port),
@@ -30,4 +52,4 @@
 +		Address:           "/run/gopeed/api.sock",
  		Storage:           model.StorageBolt,
  		StorageDir:        storageDir,
- 		WhiteDownloadDirs: args.WhiteDownloadDirs,
+ 		TempDir:           tempDir,

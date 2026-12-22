@@ -444,11 +444,9 @@ anas backup verify --to /mnt/backup        # 这个也挂 cron
 ```bash
 anas init /srv/anas                 # workspace 必须先存在
 anas backup restore --from /mnt/backup -w /srv/anas
-anas start -w /srv/anas
 ```
 
-恢复出的 workspace 自带制品，因此**不需要 module 源码树**就能启动。目标主机仍需
-能获取冻结 Compose 引用的运行镜像，除非这些镜像已经存在于本机。
+确认恢复后自动发布配置并启动服务。目标主机需要能找到对应的模块包和运行镜像。每用户应用还需预先登记目标工作区和控制服务的专用授权。详见[备份与恢复](backup-and-restore.md)。
 
 ---
 

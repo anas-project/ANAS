@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/anas-project/ANAS/modules/gopeed/config"
+	"github.com/anas-project/ANAS/modules/gopeed/control"
+	native "github.com/anas-project/ANAS/modules/gopeed/engine/client"
 )
 
 var ErrLimits = errors.New("Gopeed limits unavailable")
@@ -145,4 +147,28 @@ func (b *limitedBody) Read(p []byte) (int, error) {
 		return 0, contextErr
 	}
 	return n, err
+}
+
+// ForInstance shares the global bucket with every registered engine.
+// Repeated admission never replenishes an existing user's allowance.
+func (l *FileBandwidth) ForInstance(c Config, lifecycle *control.Lifecycle, enforce func(context.Context, string) error, engine *native.Client) (*Gateway, error) {
+	if len(c.Instances) != 1 || engine == nil || l == nil {
+		return nil, ErrConfig
+	}
+	anchor := c.Instances[0].Anchor
+	g := New(c, lifecycle, enforce, map[string]*native.Client{anchor: engine})
+	if g.bandwidth == nil {
+		return nil, ErrLimits
+	}
+	b, ok := g.bandwidth.users[anchor]
+	if !ok {
+		return nil, ErrConfig
+	}
+	l.mu.Lock()
+	if _, exists := l.users[anchor]; !exists {
+		l.users[anchor] = b
+	}
+	l.mu.Unlock()
+	g.bandwidth = l
+	return g, nil
 }

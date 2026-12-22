@@ -17,7 +17,8 @@ This page is generated from the current Module manifests. The checked-in page an
 | [Eturnal TURN](/en/reference/modules/eturnal/) | `1.12.2-r7` | `release` | `communication` | TURN service used by realtime communication modules. |
 | [Forgejo](/en/reference/modules/forgejo/) | `17.0.1-r3` | `release` | `app` | Self-hosted Git collaboration with HTTP/SSH access, Git LFS, packages, and OIDC authentication. |
 | [FreeRADIUS](/en/reference/modules/freeradius/) | `3.2.10-r5` | `developing` | `network` | RADIUS server module scaffold. |
-| [Gopeed](/en/reference/modules/gopeed/) | `0.1.0-r2` | `developing` | `app` | Gopeed candidate with ANAS OIDC and on-demand per-user containers. Engines start only after host-verified limit, network and space checks; formal release acceptance is pending. |
+| [Gopeed](/en/reference/modules/gopeed/) | `0.1.0-r2` | `release` | `app` | Gopeed with ANAS OIDC and on-demand per-user containers. Engines start after resource, network and space checks. |
+| [Hermes Agent](/en/reference/modules/hermes/) | `0.1.0-r1` | `developing` | `app` | Private Hermes dashboards with an independent OIDC session for each owner. |
 | [Immich](/en/reference/modules/immich/) | `3.2.4-r2` | `release` | `app` | Photo and video upload, mobile backup, albums, and search with OIDC-only accounts. |
 | [Incus compute provider](/en/reference/modules/incus/) | `7.3.0-r5` | `release` | `compute` | Provisions restricted Incus projects, quotas and per-consumer certificates for the compute contract. |
 | [LDAP Account Manager](/en/reference/modules/lam/) | `9.6.0-r9` | `release` | `identity` | Web UI for LDAP account administration. |

@@ -5,11 +5,11 @@ This reference distinguishes settings with a structured `config.yml` entry from 
 ## Summary
 
 <!-- generated:configuration-summary:start -->
-- Built-in Modules: `27`
-- Declared parameters: `261` total (`18` global and `243` Module-owned; `239` structured Module parameters and `4` bare `env.*` parameters)
-- Resolution phases: `input_required` `14`, `must_resolve` `48`, unknown types `0`
-- Type distribution: `bool` `29`, `enum` `34`, `int` `46`, `string` `152`
-- Default-source distribution: `generated` `12`, `host` `8`, `inherited` `11`, `none` `22`, `runtime` `5`, `static` `203`
+- Built-in Modules: `28`
+- Declared parameters: `275` total (`18` global and `257` Module-owned; `253` structured Module parameters and `4` bare `env.*` parameters)
+- Resolution phases: `input_required` `23`, `must_resolve` `57`, unknown types `0`
+- Type distribution: `bool` `29`, `enum` `36`, `int` `54`, `string` `156`
+- Default-source distribution: `generated` `12`, `host` `8`, `inherited` `11`, `none` `31`, `runtime` `5`, `static` `208`
 <!-- generated:configuration-summary:end -->
 - Control fields under `modules`, `administration`, `identity`, `dynamic_dns`, `rollback`, and `secrets` are structured but are not parameter-to-environment mappings, so they are not included in the parameter inventory.
 - Top-level `env:` is an intentionally open escape hatch for valid environment keys. Input is canonicalized to uppercase and must match `[A-Z_][A-Z0-9_]*`. The raw-only inventory below covers keys explicitly consumed by this repository, not every possible environment key.
@@ -229,7 +229,7 @@ selected on the console's selection page it writes `provider: auto`, and the nex
 `provider` can be saved, but `anas plan` refuses it and names the missing `dynamic_dns.dns_provider`.
 
 <!-- generated:configuration-constraints:start -->
-Current explicit portable constraints: `59`.
+Current explicit portable constraints: `71`.
 
 | Parameter path | Portable constraints |
 | --- | --- |
@@ -272,6 +272,18 @@ Current explicit portable constraints: `59`.
 | `gopeed.startup_timeout_seconds` | <code>minimum=1; maximum=300</code> |
 | `gopeed.stop_timeout_seconds` | <code>minimum=1; maximum=300</code> |
 | `gopeed.users` | <code>max_length=1048576; format=&#34;json_object&#34;</code> |
+| `hermes.budget_mib` | <code>minimum=1</code> |
+| `hermes.controller_mib` | <code>minimum=1</code> |
+| `hermes.cpu_millis` | <code>minimum=1</code> |
+| `hermes.domain_prefix` | <code>min_length=1; max_length=63; pattern=&#34;^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$&#34;</code> |
+| `hermes.idle_seconds` | <code>minimum=1</code> |
+| `hermes.max_running` | <code>minimum=1</code> |
+| `hermes.max_users` | <code>minimum=1</code> |
+| `hermes.memory_mib` | <code>minimum=1</code> |
+| `hermes.revoke_seconds` | <code>minimum=1</code> |
+| `hermes.service_api_credentials_dir` | <code>max_length=4096; pattern=&#34;^/[^\\r\\n]*$&#34;</code> |
+| `hermes.service_api_url` | <code>max_length=2048; pattern=&#34;^https://[^/?#]+/?$&#34;</code> |
+| `hermes.service_api_workspace` | <code>pattern=&#34;^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$&#34;</code> |
 | `immich.domain_prefix` | <code>min_length=1; max_length=63; pattern=&#34;^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$&#34;</code> |
 | `immich.job_concurrency` | <code>minimum=1; maximum=16</code> |
 | `immich.video_concurrency` | <code>minimum=1; maximum=8</code> |
@@ -306,6 +318,7 @@ Current explicit portable constraints: `59`.
 | `eturnal` | 2 | `eturnal.domain_prefix`<br>`eturnal.port` |
 | `forgejo` | 13 | `forgejo.actions_allowed_scopes`<br>`forgejo.actions_enabled`<br>`forgejo.actions_isolation`<br>`forgejo.actions_runner_image`<br>`forgejo.custom_git_hooks_enabled`<br>`forgejo.db_name`<br>`forgejo.db_type`<br>`forgejo.domain_prefix`<br>`forgejo.iam_protocol`<br>`forgejo.language`<br>`forgejo.local_path_import_enabled`<br>`forgejo.oidc_group_team_map`<br>`forgejo.ssh_port` |
 | `gopeed` | 18 | `gopeed.controller_memory_limit_bytes`<br>`gopeed.default_user_policy`<br>`gopeed.domain_prefix`<br>`gopeed.file_access_interface`<br>`gopeed.global_file_serve_bps`<br>`gopeed.iam_protocol`<br>`gopeed.idle_timeout_seconds`<br>`gopeed.max_running_users`<br>`gopeed.max_users`<br>`gopeed.min_free_bytes`<br>`gopeed.revocation_max_seconds`<br>`gopeed.runtime_memory_budget_bytes`<br>`gopeed.service_api_credentials_dir`<br>`gopeed.service_api_url`<br>`gopeed.service_api_workspace`<br>`gopeed.startup_timeout_seconds`<br>`gopeed.stop_timeout_seconds`<br>`gopeed.users` |
+| `hermes` | 14 | `hermes.budget_mib`<br>`hermes.controller_mib`<br>`hermes.cpu_millis`<br>`hermes.domain_prefix`<br>`hermes.file_access_interface`<br>`hermes.iam_protocol`<br>`hermes.idle_seconds`<br>`hermes.max_running`<br>`hermes.max_users`<br>`hermes.memory_mib`<br>`hermes.revoke_seconds`<br>`hermes.service_api_credentials_dir`<br>`hermes.service_api_url`<br>`hermes.service_api_workspace` |
 | `immich` | 8 | `immich.browser_logout_return_url`<br>`immich.db_name`<br>`immich.db_type`<br>`immich.domain_prefix`<br>`immich.iam_protocol`<br>`immich.job_concurrency`<br>`immich.machine_learning`<br>`immich.video_concurrency` |
 | `incus` | 7 | `incus.admin_certificate_b64`<br>`incus.admin_key_b64`<br>`incus.endpoint`<br>`incus.image_architecture`<br>`incus.lan_extra_subnets`<br>`incus.server_certificate_b64`<br>`incus.storage_pool` |
 | `lam` | 3 | `lam.admin_password`<br>`lam.domain_prefix`<br>`lam.language` |
@@ -357,11 +370,11 @@ For example, `anas config set samba_fs.share_guest_read_only Yes` accepts the lo
 <!-- generated:configuration-effects:start -->
 | Module parameter effect | Parameters | Change outcome |
 | --- | ---: | --- |
-| `container_recreate` | 171 | Re-render and recreate the affected container or Compose project |
+| `container_recreate` | 184 | Re-render and recreate the affected container or Compose project |
 | `credential_rotate` | 11 | Use a credential-rotation transaction to update application state and the Secret Store together |
 | `data_migrate` | 21 | Migrate persistent data, a database, or membership before activation |
 | `hot_reload` | 16 | Apply through the declared management command; the current executor may conservatively recreate the container |
-| `immutable` | 4 | Use a replacement or dedicated migration workflow |
+| `immutable` | 5 | Use a replacement or dedicated migration workflow |
 | `reconcile` | 20 | Reconcile application, API, or file state through the Module lifecycle |
 <!-- generated:configuration-effects:end -->
 

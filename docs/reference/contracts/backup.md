@@ -556,7 +556,7 @@ anas backup restore --from <src> -w <workspace> [--backup-id <id>] [--dry-run] [
 - **必须显式 `-w`**，不接受 `ANAS_WORKSPACE`，不接受 cwd 推导。
 - 目标必须是已有 workspace；新目标先执行 `anas init <workspace> -y`，空初始化不启动服务。
 - `--dry-run` 输出将要写入/覆盖的路径清单，不落盘。
-- 目标 workspace 非空时需要 `-y`。
+- 执行前需要交互确认或 `-y`。
 - 完成后自动执行一次结构校验与 `snapshot verify`，结果并入输出。
 - **恢复是全有或全无**：secret store 分代追加，恢复旧快照会丢弃其后的代次；这与 data
   一同回退是自洽的，但"只恢复 meta 保留当前 data"会造成密钥与数据错配，必须拒绝。
@@ -568,15 +568,15 @@ anas backup restore --from <src> -w <workspace> [--backup-id <id>] [--dry-run] [
   "ok": true,
   "workspace": "/srv/anas",
   "backup_id": "20260729T081504Z-4a1b2c3d",
-  "restored": ["config", "state", "secrets", "data", "active_deployment"],
+  "restored": ["config", "lock", "secrets", "local_admins", "active_deployment", "data", "state", "apply"],
   "verify": { "ok": true, "checked": 6, "problems": [] },
-  "next_steps": ["anas start -w /srv/anas"]
+  "next_steps": []
 }
 ```
 
-`next_steps` 是建议执行的命令字符串数组，供 web 端直接呈现。恢复**不自动启动服务**。
+确认 `backup restore` 同时授权在同一工作区锁内自动 apply 并启动服务。可先用 `--dry-run` 检查目标。每个采用每用户实例的应用需在目标主机的服务配置中登记一个已启用的专用控制客户端。恢复时按目标工作区选择凭据目录及工作区编号。缺失或存在多个匹配授权时拒绝发布。如果沿用另一工作区的 Compose 项目名，需先停用源工作区。导入的部署记录不能用于启停源服务。安装完成后发布失败时，使用相同备份和目标重复恢复可重试发布，不重复覆盖数据。绑定或配置变化时拒绝重试。
 
-上例为冻结制品仍绑定本 workspace 的恢复。恢复到另一 workspace 时，`next_steps` 为 `anas apply -w <workspace>`：导入的 active 记录不授予源 project 或源临时租约的运行权限。首次配置 apply 保留诊断记录、解除外来 active 授权并生成目标新 deployment；相应 plan 不停止源 Module。受管临时制品缺少有效冻结 `DATA_PATH` 绑定时拒绝运行。直接生命周期操作、`apply --deployment` 和历史回滚不能绕过此检查；同 workspace 快照恢复及有效本地租约保持原授权。
+成功时 `next_steps` 为空，`deployment_id` 指向已发布的本地新部署。
 
 ### 与初稿的偏差四：恢复 `send` 备份走复制而非再 send 一次（初稿未指明）
 

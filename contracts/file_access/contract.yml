@@ -10,6 +10,18 @@ resource:
     - consumer
     - resource_id
 operations:
+  inspect_application:
+    request_schema: schemas/application-request.yml
+    result_schema: schemas/application-result.yml
+    required: false
+  reconcile_home:
+    request_schema: schemas/request.yml
+    result_schema: schemas/identity-result.yml
+    required: false
+  inspect_identity:
+    request_schema: schemas/request.yml
+    result_schema: schemas/identity-result.yml
+    required: false
   ensure:
     request_schema: schemas/request.yml
     result_schema: schemas/observation-result.yml

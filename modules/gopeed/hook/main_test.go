@@ -146,8 +146,16 @@ func TestHookRenderAndRestoreDeclareFileAccessWithoutAdoptingUserdata(t *testing
 	if err != nil || len(cfg.Instances) != 2 {
 		t.Fatal("controller config", err)
 	}
+	dir := filepath.Join(filepath.Dir(controllerPath), "tokens")
+	if cfg.LoadTokens(dir) != nil {
+		t.Fatal("missing gateway credentials")
+	}
 	for _, instance := range cfg.Instances {
+		if instance.Token == "" || strings.Contains(string(body), instance.Token) {
+			t.Fatal("gateway secret exposure")
+		}
 		var config struct {
+			Token          string `json:"apiToken"`
 			DownloadConfig struct {
 				MaxRunning  int64  `json:"maxRunning"`
 				DownloadDir string `json:"downloadDir"`
@@ -155,7 +163,7 @@ func TestHookRenderAndRestoreDeclareFileAccessWithoutAdoptingUserdata(t *testing
 		}
 		body := restored.RuntimeFiles["applications/"+instance.ID+"/config.json"]
 		policy, _, _ := cfg.Policy.EffectivePolicy(instance.Anchor)
-		if json.Unmarshal([]byte(body), &config) != nil || config.DownloadConfig.MaxRunning != policy.MaxRunningTasks || config.DownloadConfig.DownloadDir != "/downloads" {
+		if json.Unmarshal([]byte(body), &config) != nil || config.Token != instance.Token || config.DownloadConfig.MaxRunning != policy.MaxRunningTasks || config.DownloadConfig.DownloadDir != "/downloads" {
 			t.Fatal("engine config does not preserve application policy")
 		}
 		for _, name := range []string{filepath.Join(r.Env["DATA_PATH"], "gopeed", "instances", instance.ID), filepath.Join(r.Env["DATA_PATH"], "gopeed", "configs", instance.ID)} {
@@ -163,6 +171,9 @@ func TestHookRenderAndRestoreDeclareFileAccessWithoutAdoptingUserdata(t *testing
 				t.Fatal("Hook prepared privileged instance objects itself")
 			}
 		}
+	}
+	if os.Remove(filepath.Join(dir, cfg.Instances[0].ID+".json")) != nil || cfg.LoadTokens(dir) == nil {
+		t.Fatal("accepted incomplete projection")
 	}
 	// Frozen intent mismatch cannot be repaired from mutable configuration.
 	declaration.Instances[0].Resources[0].Spec.Actor = "33333333-3333-4333-8333-333333333333"
@@ -196,5 +207,18 @@ func TestHookRefusesUnsafeServiceWiringAndKeepsDiagnosticsPrivate(t *testing.T) 
 	r.ABI = "other"
 	if _, err := handle(r); err == nil {
 		t.Fatal("wrong ABI accepted")
+	}
+}
+
+func TestPersonalInstanceAlwaysRequiresApplicationGroup(t *testing.T) {
+	for _, filter := range []string{"true", "false", ""} {
+		r := fixture(t)
+		r.Phase = "calculate"
+		r.Env["SAMBA_DC_APP_FILTER"] = filter
+		r.Env["SAMBA_DC_ADMIN_GROUP_NAME"] = "Admins"
+		out, err := handle(r)
+		if err != nil || out.Env["ANAS_IAM_CLIENT__GOPEED__ALLOW_GROUPS"] != "APP_gopeed,APP_all,Admins" {
+			t.Fatalf("filter %q: %v", filter, err)
+		}
 	}
 }

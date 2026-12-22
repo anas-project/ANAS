@@ -166,7 +166,7 @@ func (s *HostActionService) authorizeAction(ctx context.Context, actor, workspac
 		return hostaction.ErrDenied
 	}
 	if actor == SystemSyncActor {
-		if ctx == nil || ctx.Err() != nil || !s.workspaces[workspace] || (!hostaction.IsSyncAction(action) && action != hostaction.ActionRuntimeLimitsCheck && action != hostaction.ActionRuntimeGuard && !hostaction.IsUserdataLimitAction(action)) {
+		if ctx == nil || ctx.Err() != nil || !s.workspaces[workspace] || (!hostaction.IsSyncAction(action) && action != hostaction.ActionRuntimeLimitsCheck && action != hostaction.ActionRuntimeGuard && action != hostaction.ActionBackupCopy && !hostaction.IsUserdataLimitAction(action)) {
 			return hostaction.ErrDenied
 		}
 		return nil

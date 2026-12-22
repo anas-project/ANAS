@@ -34,6 +34,23 @@ func RuntimeWriteProfile(c consoleconfig.Config) (string, error) {
 		reads[w.Path] = true
 		paths[p] = true
 	}
+	// Backup jobs write only the registered destination and private restore staging.
+	if len(c.BackupTargets) > 0 {
+		for _, target := range c.BackupTargets {
+			if !runtimeWorkspaceID.MatchString(target.ID) || !safe.MatchString(target.Path) || filepath.Clean(target.Path) != target.Path || target.Path == "/" {
+				return "", ErrDenied
+			}
+			paths[target.Path] = true
+		}
+		for _, w := range c.Workspaces {
+			if !runtimeWorkspaceID.MatchString(w.ID) || !safe.MatchString(w.Path) || filepath.Clean(w.Path) != w.Path || w.Path == "/" {
+				return "", ErrDenied
+			}
+			reads[w.Path] = true
+			paths[filepath.Join(w.Path, ".anas-restore-data")] = true
+			paths[filepath.Join(w.Path, ".anas-restore-userdata")] = true
+		}
+	}
 	names := make([]string, 0, len(paths))
 	for p := range paths {
 		names = append(names, p)
@@ -52,12 +69,19 @@ func RuntimeWriteProfile(c consoleconfig.Config) (string, error) {
 	for _, p := range readNames {
 		fmt.Fprintf(&b, "BindReadOnlyPaths=%s\n", p)
 	}
-	// The registered userdata root is the one writable bind: Btrfs quota
+	// The registered userdata bind is writable for Btrfs quota
 	// ioctls (turning accounting on or off, writing a Home limit) need a
 	// writable mount even though no compiled action writes file content
-	// there. The rest of the workspace stays read-only.
+	// there. Optional backup binds may not yet exist at activation.
 	for _, p := range names {
-		fmt.Fprintf(&b, "BindPaths=%s\n", p)
+		prefix := ""
+		// A registered restore starts with neither data nor userdata. Each
+		// socket activation binds the exact path once installed. Missing
+		// files still fail descriptor-based admission inside hostd.
+		if len(c.BackupTargets) > 0 || !reads[filepath.Dir(p)] || filepath.Base(p) != "userdata" {
+			prefix = "-"
+		}
+		fmt.Fprintf(&b, "BindPaths=%s%s\n", prefix, p)
 	}
 	return b.String(), nil
 }

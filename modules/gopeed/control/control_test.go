@@ -99,9 +99,6 @@ func TestWorkReducesToSharedHoldReasons(t *testing.T) {
 	if Observer(nil) != nil {
 		t.Fatal("nil observer must stay nil so StopIfIdle keeps the instance")
 	}
-	if w, err := AnchorObserver(func(_ context.Context, anchor string) (Work, error) { return Work{Known: anchor == anchorA}, nil })(t.Context(), anchorA); err != nil || !w.Known {
-		t.Fatal(w, err)
-	}
 }
 
 type apiFunc func()

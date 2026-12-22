@@ -59,15 +59,20 @@ Core 在 Provider 就绪后调用 ensure，生成每服务 `anas.file-access-run
 | --- | --- | --- | --- |
 | `ensure` | `true` | `schemas/request.yml` | `schemas/observation-result.yml` |
 | `inspect` | `true` | `schemas/request.yml` | `schemas/observation-result.yml` |
+| `inspect_application` | `false` | `schemas/application-request.yml` | `schemas/application-result.yml` |
+| `inspect_identity` | `false` | `schemas/request.yml` | `schemas/identity-result.yml` |
+| `reconcile_home` | `false` | `schemas/request.yml` | `schemas/identity-result.yml` |
 | `revoke` | `true` | `schemas/request.yml` | `schemas/revoke-result.yml` |
 
 ### Schemas / 字段
 
 | Schema | Type | Required fields | All fields |
 | --- | --- | --- | --- |
+| `schemas/application-request.yml` | `object` | `schema`, `deployment`, `consumer`, `provider`, `anchor` | `anchor`, `consumer`, `deployment`, `provider`, `schema` |
+| `schemas/application-result.yml` | `object` | `query`, `allowed` | `allowed`, `query` |
 | `schemas/binding.yml` | `object` | `source`, `read_only`, `device`, `inode`, `acl_profile`, `acl_digest` | `acl_digest`, `acl_profile`, `device`, `inode`, `read_only`, `source` |
-| `schemas/context.yml` | `object` | `deployment_id`, `consumer`, `resource_id`, `provider`, `binding_version` | `binding_version`, `consumer`, `deployment_id`, `provider`, `resource_id` |
-| `schemas/identity-result.yml` | `object` | `api_version`, `stage`, `spec_digest`, `context`, `identity`, `mapping` | `api_version`, `context`, `identity`, `mapping`, `spec_digest`, `stage` |
+| `schemas/context.yml` | `object` | `deployment_id`, `consumer`, `resource_id`, `provider`, `binding_version` | `binding_version`, `consumer`, `deployment_id`, `provider`, `require_application_group`, `resource_id` |
+| `schemas/identity-result.yml` | `object` | `api_version`, `stage`, `spec_digest`, `context`, `identity`, `mapping` | `api_version`, `context`, `home_label`, `identity`, `mapping`, `spec_digest`, `stage` |
 | `schemas/identity.yml` | `object` | `anchor`, `authority`, `principal`, `uid`, `gid`, `groups` | `anchor`, `authority`, `gid`, `groups`, `principal`, `uid` |
 | `schemas/mapping-observation.yml` | `object` | `uid_map`, `gid_map` | `gid_map`, `uid_map` |
 | `schemas/observation-result.yml` | `object` | - | - |
@@ -82,4 +87,5 @@ Core 在 Provider 就绪后调用 ensure，生成每服务 `anas.file-access-run
 | --- | --- | --- | --- | --- |
 | provider | `samba_fs` | `1.0.0` | `local_posix` | `providers/file_access/provider.yml` |
 | consumer | `gopeed` | `>=1.0.0 <2.0.0` | `local_posix` | - |
+| consumer | `hermes` | `>=1.0.0 <2.0.0` | `local_posix` | - |
 <!-- generated:contract-reference:end -->

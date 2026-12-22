@@ -204,3 +204,23 @@ func TestCatalogHiddenIAMBrandStillRequiresItsOwnRegisteredClient(t *testing.T) 
 		t.Fatal("ungated visible IAM accepted")
 	}
 }
+
+func TestCatalogInstanceConsoleOnlyOnMainApplication(t *testing.T) {
+	mod := Module{Name: "cloud", EnvPrefix: "CLOUD", UserInstanceFile: "user-instance.json"}
+	a := &app{cfg: &config.File{}, reg: map[string]Module{"cloud": mod}, iamBindings: map[string]string{"cloud": "oidc"}, env: map[string]string{"CLOUD_URL": "https://cloud.example:8443/?ignored=yes#part", iamClientKey("cloud", "ALLOW_GROUPS"): "APP_cloud"}}
+	entry := catalogDeclaration()
+	for _, name := range []string{"cloud", "cloud_settings"} {
+		entry.Name = name
+		input, err := a.resolveApplicationInput(mod, entry, "", false, map[string]bool{"APP_cloud": true}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := ""
+		if name == "cloud" {
+			want = "https://cloud.example:8443/_anas/instance"
+		}
+		if input.Application.InstanceConsoleURL != want || input.Application.URL != a.env["CLOUD_URL"] {
+			t.Fatal("wrong instance link", name)
+		}
+	}
+}

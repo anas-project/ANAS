@@ -15,8 +15,8 @@ func TestEveryRouteDeclaresSecurityMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(inventory) != 79 {
-		t.Fatalf("route inventory contains %d routes, want 79", len(inventory))
+	if len(inventory) != 84 {
+		t.Fatalf("route inventory contains %d routes, want 83", len(inventory))
 	}
 	for _, policy := range inventory {
 		if err := validateRoutePolicy(policy); err != nil {

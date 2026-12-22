@@ -693,7 +693,9 @@ func TestBundledInputRequiredNeverClaimsADefault(t *testing.T) {
 		"gopeed.global_file_serve_bps",
 		"gopeed.max_running_users", "gopeed.max_users", "gopeed.min_free_bytes",
 		"gopeed.revocation_max_seconds", "gopeed.runtime_memory_budget_bytes",
-		"gopeed.service_api_credentials_dir", "gopeed.service_api_url", "gopeed.service_api_workspace", "gopeed.users",
+		"gopeed.service_api_credentials_dir", "gopeed.service_api_url", "gopeed.service_api_workspace",
+		"hermes.budget_mib", "hermes.controller_mib", "hermes.cpu_millis", "hermes.max_running", "hermes.max_users", "hermes.memory_mib", "hermes.revoke_seconds",
+		"hermes.service_api_credentials_dir", "hermes.service_api_url", "hermes.service_api_workspace",
 	}
 	if !reflect.DeepEqual(required, want) {
 		t.Fatalf("input-required paths = %v, want %v", required, want)

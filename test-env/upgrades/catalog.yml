@@ -29,9 +29,9 @@ modules:
     current: 0.1.0-r4
     baseline: {id: ai-agent-first-release-r4, version: 0.1.0-r4, reason: no_prior_release}
   - name: bookkeeping
-    current: 0.1.0-r1
+    current: 0.1.0-r2
     # First ANAS packaging candidate; this is not an installation/upgrade pass.
-    baseline: {id: bookkeeping-first-release-r1, version: 0.1.0-r1, reason: no_prior_release}
+    baseline: {id: bookkeeping-first-release-r1, version: 0.1.0-r2, reason: no_prior_release}
   - name: collabora
     current: 26.4.2-r7
     transitions:
@@ -58,10 +58,13 @@ modules:
     transitions:
       - {id: freeradius-r3-r4, from: 3.2.10-r3, to: 3.2.10-r5, suite: modules-base}
   - name: gopeed
-    current: 0.1.0-r1
+    current: 0.1.0-r2
     # Unreleased first-installation candidate, absent from image-release/46-2.
     # Catalog coverage only; not successful installation or upgrade evidence.
-    baseline: {id: gopeed-first-release-r1, version: 0.1.0-r1, reason: no_prior_release}
+    baseline: {id: gopeed-first-release-r2, version: 0.1.0-r2, reason: no_prior_release}
+  - name: hermes
+    current: 0.1.0-r1
+    baseline: {id: hermes-first-release-r1, version: 0.1.0-r1, reason: no_prior_release}
   - name: immich
     current: 3.2.4-r2
     # Developing first installation; no older ANAS Immich release exists.
@@ -81,12 +84,12 @@ modules:
     transitions:
       - {id: lego-r4-r5, from: 5.3.1-r4, to: 5.3.1-r6, suite: modules-ddns}
   - name: llng
-    current: 2.23.4-r19
+    current: 2.23.4-r20
     transitions:
-      - {id: llng-r9-r12, from: 2.23.2-r9, to: 2.23.4-r19, suite: modules-app}
+      - {id: llng-r9-r12, from: 2.23.2-r9, to: 2.23.4-r20, suite: modules-app}
   - name: mail
-    current: 0.1.0-r1
-    baseline: {id: mail-first-release-r1, version: 0.1.0-r1, reason: no_prior_release}
+    current: 0.1.0-r2
+    baseline: {id: mail-first-release-r1, version: 0.1.0-r2, reason: no_prior_release}
   - name: mariadb
     current: 12.3.2-r5
     transitions:
@@ -127,9 +130,9 @@ modules:
     transitions:
       - {id: traefik-r4-r6, from: 3.7.10-r4, to: 3.7.10-r8, suite: modules-app}
   - name: user_portal
-    current: 0.1.0-r1
+    current: 0.1.0-r2
     # Unreleased first installation; this is not upgrade or runtime evidence.
-    baseline: {id: user-portal-first-release-r1, version: 0.1.0-r1, reason: no_prior_release}
+    baseline: {id: user-portal-first-release-r1, version: 0.1.0-r2, reason: no_prior_release}
   - name: versitygw
     current: 1.7.0-r4
     baseline: {id: versitygw-first-release-r3, version: 1.7.0-r4, reason: no_prior_release}

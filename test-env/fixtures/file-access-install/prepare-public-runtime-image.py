@@ -23,7 +23,7 @@ root = Path('/fixture/public-runtime-build')
 root.mkdir(mode=0o700)
 base = json.loads(Path('/inputs/release/built-images.json').read_text())['images']['gopeed']['image_id']
 name = 'anas-public-runtime-assembly'
-tag = 'ghcr.io/anas-project/anas-gopeed:0.1.0-r1'
+tag = 'ghcr.io/anas-project/anas-gopeed:0.1.0-r2'
 sources = {n: Path('/inputs/bin')/n for n in (
     'anas-gopeed', 'engine-guard', 'file-access-guard', 'file-access-prepare')}
 sources['gopeed'] = Path('/inputs/bin/gopeed-current')

@@ -8,9 +8,12 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path"
+	"syscall"
 
 	access "github.com/anas-project/ANAS/internal/fileaccess"
+	"github.com/anas-project/ANAS/internal/runtimequota"
 	"golang.org/x/sys/unix"
 )
 
@@ -84,6 +87,9 @@ func (p *DirectoryPreparer) prepare(ctx context.Context, candidate Candidate, di
 func (s *preparationSession) ensureHome(ctx context.Context, candidate Candidate, store *preparationStore, create bool) (_ *os.File, result error) {
 	id := candidate.Identity
 	record, recorded := store.catalog.Homes[id.Anchor]
+	if record.RenameTo != "" {
+		return nil, preparationBlocked("Home rename pending")
+	}
 	var home *os.File
 	defer func() {
 		if result != nil && home != nil {
@@ -108,7 +114,7 @@ func (s *preparationSession) ensureHome(ctx context.Context, candidate Candidate
 			return nil, preparationBlocked("Home is unavailable")
 		}
 		for _, prior := range store.catalog.Homes {
-			if prior.Claim.Relative == candidate.HomeRelative {
+			if prior.Claim.Relative == candidate.HomeRelative || prior.RenameTo == candidate.HomeRelative {
 				return nil, preparationBlocked("Home name belongs to another recorded identity")
 			}
 		}
@@ -183,6 +189,31 @@ func (s *preparationSession) checkHome(ctx context.Context, candidate Candidate,
 	return err
 }
 
+// A rename from the root-controlled staging directory cannot cross the
+// Home subvolume boundary. Create as the owner, never chown a path inside
+// the writable Home. The caller rechecks the leaf, ACL and Home identity.
+func createPersonalAsOwner(ctx context.Context, home *os.File, directory string, uid, gid uint32) (*os.File, error) {
+	if uid == 0 || gid == 0 || uid == ^uint32(0) || gid == ^uint32(0) || (directory != "Downloads" && directory != "Documents" && directory != "Media") {
+		return nil, preparationBlocked("invalid personal directory identity or purpose")
+	}
+	cmd := exec.CommandContext(ctx, "/bin/mkdir", "-m", "0700", "--", "/proc/self/fd/3/"+directory)
+	cmd.ExtraFiles = []*os.File{home}
+	cmd.Env = []string{"LC_ALL=C"}
+	cmd.SysProcAttr = &syscall.SysProcAttr{Credential: &syscall.Credential{Uid: uid, Gid: gid, Groups: []uint32{}}, Pdeathsig: syscall.SIGKILL}
+	if cmd.Run() != nil {
+		return nil, preparationBlocked("personal directory creation as owner failed")
+	}
+	leaf, err := openPreparationDirectory(home, directory)
+	if err != nil {
+		return nil, err
+	}
+	if _, _, err = inspectPreparationPrivate(leaf, uid, gid, true); err != nil || leaf.Sync() != nil || home.Sync() != nil {
+		_ = leaf.Close()
+		return nil, preparationBlocked("personal directory created as owner is unverified")
+	}
+	return leaf, nil
+}
+
 func (s *preparationSession) ensurePersonal(ctx context.Context, candidate Candidate, home *os.File, directory string, store *preparationStore, create bool) (_ *os.File, result error) {
 	record := store.catalog.Homes[candidate.Identity.Anchor]
 	pending, hasPending := record.Pending[directory]
@@ -206,6 +237,13 @@ func (s *preparationSession) ensurePersonal(ctx context.Context, candidate Candi
 		}
 		if err := s.checkHome(ctx, candidate, home, record.Claim); err != nil {
 			return nil, err
+		}
+		btrfs, err := runtimequota.IsBtrfs(home)
+		if err != nil {
+			return nil, preparationBlocked("personal directory filesystem is unknown")
+		}
+		if btrfs {
+			return createPersonalAsOwner(ctx, home, directory, candidate.Identity.UID, candidate.Identity.GID)
 		}
 		name, err := preparationRandomName(preparationStageName)
 		if err != nil {

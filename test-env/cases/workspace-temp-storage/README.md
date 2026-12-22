@@ -1003,7 +1003,7 @@ python3 test-env/scripts/test-workspace-temp-storage-extended-e2e.py
 - 级别：`e2e`
 - 覆盖需求：`TEMP-R-029`、`TEMP-R-030`
 - 需求复核摘要：`sha256:f0d5a471485af22b34598c07adb9443bcfaf9094f7db0af3bf9d70b023bda88d`
-- 实现复核摘要：`sha256:5dfd1eb3bdf3a7e09a717074847a5a44c0568b343647547735de230cc0de3a3d`
+- 实现复核摘要：`sha256:9df40b9ace11efeabcda00c34a69cd8e968b3e666aace6855cb25c3160786932`
 - Fixture：固定Collabora镜像和最小Nextcloud LLNG编辑栈
 - 目标能力：`go`、`linux`、`isolated-docker`、`playwright`、`nextcloud`、`python`
 - Oracle 来源：`runtime`、`filesystem`、`report`、`ui`、`api`

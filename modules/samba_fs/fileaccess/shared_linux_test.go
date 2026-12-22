@@ -330,3 +330,31 @@ func TestSharedPreparationRejectsChangesWithoutRepair(t *testing.T) {
 		})
 	}
 }
+
+func TestSharedInheritedStage(t *testing.T) {
+	for _, mode := range []string{"all_rw", "all_read_group_write"} {
+		for _, guest := range []bool{false, true} {
+			f, policy := sharedKernelFixture(t, mode, guest)
+			root, e := os.Open(filepath.Join(f.config.DataRoot, policy.Directory))
+			if e != nil {
+				t.Fatal(e)
+			}
+			defer root.Close()
+			stage, e := preparationRandomName(preparationStageName)
+			if e != nil {
+				t.Fatal(e)
+			}
+			leaf, e := createInheritedStage(root, stage, policy)
+			if e != nil {
+				t.Fatal(mode, guest, e)
+			}
+			leaf.Close()
+			if _, e = createInheritedStage(root, stage, policy); e == nil {
+				t.Fatal("adopted existing object")
+			}
+			if _, e = createInheritedStage(root, "../escape", policy); e == nil {
+				t.Fatal("accepted invalid stage")
+			}
+		}
+	}
+}

@@ -252,7 +252,7 @@
       "timeout": "5m",
       "sensitive_data": "仅内存测试身份；无真实目录凭据",
       "requirement_digest": "sha256:0967a2dfcbd21073828960c44427c0429f55ae734e629bbb9cc218078eef54dd",
-      "implementation_digest": "sha256:9f667bba34519ccde2e84cf08294f0e95f344b32affccc6cc4922a69ea683736"
+      "implementation_digest": "sha256:d56cb3bdfdb77179ca96bc02c3997606b0c5d721272129c9036f1277d66dd41f"
     },
     {
       "id": "APPTHEME-T-005",

@@ -222,7 +222,7 @@ func TestFileAccessExecArgumentsAndProviderStartupSelection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"exec", "--no-TTY", "--env", "ANAS_FILE_ACCESS_REQUEST", "files_main", "/usr/local/bin/fixture-file-provider", "inspect"}
+	want := []string{"exec", "--no-TTY", "--interactive=false", "--env", "ANAS_FILE_ACCESS_REQUEST", "files_main", "/usr/local/bin/fixture-file-provider", "inspect"}
 	if !reflect.DeepEqual(args, want) {
 		t.Fatalf("exec boundary = %q, want %q", args, want)
 	}
@@ -464,7 +464,7 @@ func TestFileAccessProviderOutputBoundAndFailureRedaction(t *testing.T) {
 			os.Stderr = capture
 			defer func() { os.Stderr = previousStderr }()
 			out, err := a.runFileAccessProvider(filepath.Join(modulesRoot, "sample_files"), "sample_files", "compose.yml", a.env,
-				[]string{"exec", "--no-TTY", "--env", fileAccessRequestEnv, "files_main", "/usr/local/bin/fixture-file-provider", "inspect"})
+				[]string{"exec", "--no-TTY", "--interactive=false", "--env", fileAccessRequestEnv, "files_main", "/usr/local/bin/fixture-file-provider", "inspect"})
 			if mode == "exact_limit" {
 				if err != nil || len(out) != fileAccessOutputLimit {
 					t.Fatalf("exact output limit was rejected: len=%d err=%v", len(out), err)

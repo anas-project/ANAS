@@ -219,9 +219,10 @@ func exerciseInstalledLLNGUI(t *testing.T, workspace string, api *engineRuntime.
 	}
 	deadline := time.Now().Add(330 * time.Second)
 	var result struct {
-		Schema string          `json:"schema"`
-		Passed bool            `json:"passed"`
-		Checks map[string]bool `json:"checks"`
+		CredentialDigests []string        `json:"credential_digests"`
+		Schema            string          `json:"schema"`
+		Passed            bool            `json:"passed"`
+		Checks            map[string]bool `json:"checks"`
 	}
 	for {
 		body, err := os.ReadFile("/fixture/iam-ui-browser-result.json")
@@ -238,9 +239,9 @@ func exerciseInstalledLLNGUI(t *testing.T, workspace string, api *engineRuntime.
 	}
 	if result.Schema != "anas-isolated-llng-ui/v1" || !result.Passed {
 		if publicTargetsFixture() {
-			diagnosePublicInitialFiles(t, workspace)
+			ids := diagnosePublicInitialFiles(t, workspace)
 			states := []map[string]any{}
-			for _, id := range []string{httpFixtureInstance, multiHTTPInstance} {
+			for _, id := range ids {
 				v, e := api.Control(t.Context(), id, "inspect", "", 15)
 				states = append(states, map[string]any{"confirmed": e == nil, "state": v.State, "prepared": v.LimitsPrepared, "ready": v.LimitsReady, "problem": v.LimitsProblem})
 				service := "engine_" + strings.TrimPrefix(id, "u-")
@@ -250,22 +251,28 @@ func exerciseInstalledLLNGUI(t *testing.T, workspace string, api *engineRuntime.
 			body, _ := json.MarshalIndent(states, "", "  ")
 			_ = os.WriteFile("/fixture/logs/public-initial-states.json", body, 0600)
 		}
-		t.Fatal("actual browser failed; inspect bounded browser report")
+		t.Error("actual browser failed; inspect bounded browser report")
+		verifyBrowserCredentials(t, workspace, result.CredentialDigests)
+		t.FailNow()
 	}
+	verifyBrowserCredentials(t, workspace, result.CredentialDigests)
 	for _, key := range []string{"native_login", "official_ui", "two_users", "private_tasks", "download", "ordinary_logout", "credential_boundary"} {
 		if !result.Checks[key] {
 			t.Fatal("missing actual browser check", key)
 		}
 	}
-	for _, person := range []struct {
+	for index, person := range []struct {
 		home, id, file string
 		uid            uint32
 	}{{"alice", httpFixtureInstance, "admission.bin", 20001}, {"bob", multiHTTPInstance, "bob-ui.bin", 20003}} {
+		if formalHookFixture() {
+			person.id = publishedOwners(t, workspace)[index].ID
+		}
 		state, err := api.Control(t.Context(), person.id, "inspect", "", 60)
 		if err != nil || !state.Ready() {
 			t.Fatal("browser did not retain real engine", person.home, err)
 		}
-		path := filepath.Join(workspace, "userdata/sample_files/Home", person.home, "Downloads", person.file)
+		path := filepath.Join(workspace, gopeedFixtureData()+"/Home", person.home, "Downloads", person.file)
 		body, err := os.ReadFile(path)
 		info, e := os.Stat(path)
 		if err != nil || e != nil || !bytes.Equal(body, admissionContent()) {
@@ -274,7 +281,7 @@ func exerciseInstalledLLNGUI(t *testing.T, workspace string, api *engineRuntime.
 		st := info.Sys().(*syscall.Stat_t)
 		expectedUID, expectedGID := person.uid, uint32(20000)
 		if adUIFixture() {
-			binding := actualADBinding(t, workspace, person.id)
+			binding := initialDownloadBinding(t, workspace, index, person.id)
 			expectedUID, expectedGID = binding.Result.Identity.UID, binding.Result.Identity.GID
 			verifyADIdentity(t, binding)
 		}
@@ -314,5 +321,22 @@ func exerciseInstalledLLNGUI(t *testing.T, workspace string, api *engineRuntime.
 	}
 	if adRecoveryFixture() {
 		exerciseADRecovery(t, workspace, api, readyData, recovery)
+	}
+}
+
+func verifyBrowserCredentials(t *testing.T, workspace string, digests []string) {
+	t.Helper()
+	if !formalHookFixture() {
+		return
+	}
+	if digests == nil {
+		t.Fatal("missing browser credential observation")
+	}
+	for _, owner := range publishedOwners(t, workspace) {
+		for _, digest := range digests {
+			if owner.TokenDigest == digest {
+				t.Fatal("browser exposed an instance credential")
+			}
+		}
 	}
 }

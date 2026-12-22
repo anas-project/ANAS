@@ -45,11 +45,28 @@ func inspectPreparationPrivate(file *os.File, uid, gid uint32, allowDefault bool
 	return st, digest, err
 }
 
+var errPreparationTimeChanged = preparationBlocked("directory timestamp changed during inspection")
+
 func inspectPreparationACL(file *os.File, before unix.Stat_t, allowDefault bool) (string, error) {
-	return inspectPreparationACLProfile(file, before, func(accessACL, defaultACL []byte) bool {
+	accepts := func(accessACL, defaultACL []byte) bool {
 		return minimalPreparationACL(accessACL, before.Mode&0777) &&
 			(len(defaultACL) == 0 || allowDefault && minimalPreparationACL(defaultACL, 0700))
-	})
+	}
+	digest, err := inspectPreparationACLProfile(file, before, accepts)
+	// Concurrent creation of Home or store.lock changes its parent ctime.
+	// Repeat the full ACL check once on the same root-owned descriptor.
+	// Never retry a changed owner, mode, unsupported ACL or unreadable xattr.
+	if before.Uid == 0 && errors.Is(err, errPreparationTimeChanged) {
+		var current unix.Stat_t
+		if unix.Fstat(int(file.Fd()), &current) == nil && sameDirectoryPermissions(before, current) {
+			return inspectPreparationACLProfile(file, current, accepts)
+		}
+	}
+	return digest, err
+}
+
+func sameDirectoryPermissions(a, b unix.Stat_t) bool {
+	return a.Dev == b.Dev && a.Ino == b.Ino && a.Uid == b.Uid && a.Gid == b.Gid && a.Mode == b.Mode
 }
 
 func inspectPreparationACLProfile(file *os.File, before unix.Stat_t, accepts func([]byte, []byte) bool) (string, error) {
@@ -116,10 +133,11 @@ func inspectPreparationACLProfile(file *os.File, before unix.Stat_t, accepts fun
 		return "", fmt.Errorf("%w: directory ACL exceeds the verified basic profile", access.ErrUnsupported)
 	}
 	var after unix.Stat_t
-	if unix.Fstat(fd, &after) != nil || before.Dev != after.Dev || before.Ino != after.Ino ||
-		before.Uid != after.Uid || before.Gid != after.Gid || before.Mode != after.Mode ||
-		before.Ctim != after.Ctim {
+	if unix.Fstat(fd, &after) != nil || !sameDirectoryPermissions(before, after) {
 		return "", preparationBlocked("directory permissions changed during inspection")
+	}
+	if before.Ctim != after.Ctim {
+		return "", errPreparationTimeChanged
 	}
 	body, _ := json.Marshal(preparationPermissions{
 		UID: before.Uid, GID: before.Gid, Mode: before.Mode & 07777,

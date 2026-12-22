@@ -136,7 +136,7 @@ cases:
     level: "unit"
     requirements: ["PORTAL-R-045", "PORTAL-R-046", "PORTAL-R-048", "PORTAL-R-049", "PORTAL-R-050", "PORTAL-R-051", "PORTAL-R-052", "PORTAL-R-053", "PORTAL-R-055", "PORTAL-R-056", "PORTAL-R-057", "PORTAL-R-058", "PORTAL-R-059", "PORTAL-R-062", "PORTAL-R-063", "PORTAL-R-064", "PORTAL-R-065", "PORTAL-R-066", "PORTAL-R-067", "PORTAL-R-069", "PORTAL-R-073", "PORTAL-R-071", "PORTAL-R-072", "PORTAL-R-075", "PORTAL-R-077", "PORTAL-R-081"]
     requirement_digest: "sha256:57066333bf972c91ff1797b9be69b6ab32546f405299661c7a67f6edd9d377f9"
-    implementation_digest: "sha256:44458e38c657de7c5f57090dce8c39c49b1f6d0d92b68e8cb276c7a562b8002c"
+    implementation_digest: "sha256:58b1b371fdad4a2b4e0981796bd68318f952d20d5a7e74e30d06f309326bc38f"
     fixture: "内存目录与 HTTPS 服务、无 Samba 写入的配置守卫和生产静态资源配模拟 API；不使用真实账号"
     capabilities: ["go", "https-test-server", "python3", "playwright-chromium"]
     preconditions: ["安装锁定的 Playwright；浏览器使用默认 Chromium 或 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH 指定的独立测试进程"]
@@ -187,7 +187,7 @@ cases:
     level: "e2e"
     requirements: ["PORTAL-R-055", "PORTAL-R-057", "PORTAL-R-068"]
     requirement_digest: "sha256:343b85b4a48ed846aa64633ed4c545a54ac6fedae2b5b8d1cd50742d5d518b03"
-    implementation_digest: "sha256:92e0205f9c097f5506311dc183f51b963ae6d7162a83585a3a1d868d5c0f04d0"
+    implementation_digest: "sha256:2e32e815d63e32091cd5c68ea334f3c7bada9e684848a0d467e8a39bd9ada2a5"
     fixture: "完全断网的 owner.test 假域，无生产信任或现有目录凭据；使用本轮生产 Go 适配器"
     capabilities: ["go", "docker", "openssl", "python3", "ldaps"]
     preconditions: ["本地已有候选 Samba 镜像；PORTAL_OWNER_IMAGE、PORTAL_OWNER_BINARY、PORTAL_OWNER_EVIDENCE 指向专用输入/结果目录；测试二进制使用 portal_native 构建"]
@@ -213,7 +213,7 @@ cases:
     level: "contract"
     requirements: ["PORTAL-R-069", "PORTAL-R-073", "PORTAL-R-071", "PORTAL-R-072", "PORTAL-R-075"]
     requirement_digest: "sha256:bb64be25264c4ab7aaf1a7157482eb6c68898247fe5d89e8104a36985a083bbc"
-    implementation_digest: "sha256:ea2ec247deaf6cc3680881f564e58740358d0bbe0d2fbcc6c6776ff7600ccbd3"
+    implementation_digest: "sha256:18b7397960917dc6944e125cb8a4c8ed02a1ac19fadc016e79b0fd801ff4f9f5"
     fixture: "生产前端加隔离模拟 API 和 Go 目录替身"
     capabilities: ["go", "playwright"]
     preconditions: ["本机 Chrome 或 Playwright Chromium"]

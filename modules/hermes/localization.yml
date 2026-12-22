@@ -1,0 +1,21 @@
+api_version: anas.module-localization/v1
+module: hermes
+module_version: "0.1.0"
+module_revision: 1
+reviewed_at: "2026-12-20"
+timezone:
+  status: utc
+  mechanism: The gateway persists absolute revocation times.
+language:
+  status: fixed
+  scope: Gateway recovery confirmation
+  selection: fixed
+  global_default: not_consumed
+  global_locale: not_consumed
+  upstream_format: none
+  fallback: Recovery confirmation is currently in Simplified Chinese.
+  supported: [zh-CN]
+  evidence:
+    - version: "0.1.0"
+      url: https://github.com/anas-project/ANAS/blob/master/modules/hermes/service/main.go
+      path: modules/hermes/service/main.go

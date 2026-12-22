@@ -39,6 +39,10 @@ var (
 // Config is supplied by the Samba FS module's scoped environment, never by
 // the file resource request. BindPassword is the existing read-only account.
 type Config struct {
+	// ApplicationConsumer comes only from a validated Core request.
+	ApplicationConsumer                               string
+	AdministratorOnly                                 bool
+	PlatformAdminGroup                                string
 	LDAPURL, BindDN, BindPassword, BaseDN, UsersDN    string
 	Workgroup, AnchorAttribute, BinaryAnchorAttribute string
 	Shared                                            SharedSettings
@@ -66,6 +70,7 @@ func ConfigFromEnv(getenv func(string) string) (Config, error) {
 		}
 		*field.dst = value
 	}
+	config.PlatformAdminGroup = getenv("SAMBA_DC_ADMIN_GROUP_NAME")
 	config.Shared = SharedSettings{Directory: getenv("SHARE_DIR_NAME"), Mode: getenv("SHARE_ACCESS_MODE"), Guest: getenv("SHARE_GUEST_READ_ONLY"), Writers: getenv("SAMBA_DC_FS_SHARE_RW_GROUP_NAME"), Administrators: getenv("SAMBA_DC_FS_ADMIN_GROUP_NAME")}
 	if _, err := config.validate(); err != nil {
 		return Config{}, err
@@ -256,6 +261,37 @@ func (d *ldapDirectory) lookupSubject(ctx context.Context, filter, anchor, accou
 		}
 		seen[sid] = true
 		person.groupSIDs = append(person.groupSIDs, sid)
+	}
+	if consumer := d.config.ApplicationConsumer; consumer != "" {
+		// APP_all is nested in the application group. Platform administrators
+		// qualify separately, without acquiring another user's file permissions.
+		member := func(name, ou string) (bool, error) {
+			dn := "CN=" + ldap.EscapeDN(name) + ",OU=" + ou + ",OU=Groups," + d.config.BaseDN
+			filter := "(&(objectClass=group)(sAMAccountName=" + ldap.EscapeFilter(name) + ")(groupType:1.2.840.113556.1.4.803:=2147483648))"
+			rows, err := search(dn, ldap.ScopeBaseObject, filter, []string{"objectSid"})
+			if err != nil || len(rows) != 1 || rows[0] == nil || !strings.EqualFold(rows[0].DN, dn) {
+				return false, errors.New("required application group is unavailable")
+			}
+			raw, err := singleRaw(rows[0], "objectSid")
+			if err != nil {
+				return false, err
+			}
+			sid, err := decodeSID(raw)
+			if err != nil || !strings.HasPrefix(sid, domainSID+"-") {
+				return false, errors.New("application group authority is invalid")
+			}
+			return seen[sid], nil
+		}
+		allowed := false
+		if !d.config.AdministratorOnly {
+			allowed, err = member("APP_"+consumer, "Apps")
+		}
+		if err == nil && !allowed && d.config.PlatformAdminGroup != "" {
+			allowed, err = member(d.config.PlatformAdminGroup, "Role")
+		}
+		if err != nil || !allowed {
+			return directoryIdentity{}, errors.New("required application membership is unavailable")
+		}
 	}
 	slices.Sort(person.groupSIDs)
 	return person, nil

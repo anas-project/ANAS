@@ -1,5 +1,7 @@
 # Samba domain controller and DNS technical implementation
 
+Samba nests `APP_all` in each application group. With global filtering off, it still creates `APP_all` and required groups, maintains their nesting and preserves direct members.
+
 This page records the current implementation, security boundaries, and verification entry points for `samba_dc`. User instructions are in the [English README](../README.en.md).
 
 <!-- generated:module-identity:start -->
@@ -315,6 +317,7 @@ This module neither consumes nor provides a relational-database contract.
 - `LEGO_CERT_NAME`
 - `LEGO_KEY_NAME`
 - `ANAS_IDENTITY_APP_CLIENTS`
+- `ANAS_IDENTITY_REQUIRED_APP_CLIENTS`
 - `ANAS_IDENTITY_CAPABILITY_GROUPS`
 
 The dependency closure does not grant every environment value. Sensitive values enter this module's hook/container scope only through ownership or an explicit `config.consumes` claim.

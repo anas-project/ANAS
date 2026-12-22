@@ -31,7 +31,11 @@ func ReadRuntimeConfiguration(name string) (RuntimeSet, error) {
 		return RuntimeSet{}, ErrUnverified
 	}
 	defer unix.Close(root)
-	fd, err := unix.Openat2(root, strings.TrimPrefix(name, "/"), &unix.OpenHow{Flags: unix.O_RDONLY | unix.O_CLOEXEC | unix.O_NOFOLLOW | unix.O_NONBLOCK, Resolve: unix.RESOLVE_BENEATH | unix.RESOLVE_NO_SYMLINKS})
+	return readRuntimeAt(root, strings.TrimPrefix(name, "/"), 0)
+}
+
+func readRuntimeAt(root int, name string, extra uint64) (RuntimeSet, error) {
+	fd, err := unix.Openat2(root, name, &unix.OpenHow{Flags: unix.O_RDONLY | unix.O_CLOEXEC | unix.O_NOFOLLOW | unix.O_NONBLOCK, Resolve: unix.RESOLVE_BENEATH | unix.RESOLVE_NO_SYMLINKS | extra})
 	if err != nil {
 		return RuntimeSet{}, ErrUnverified
 	}

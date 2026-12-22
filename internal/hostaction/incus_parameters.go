@@ -64,6 +64,13 @@ func CanonicalParameters(action string, body []byte) (json.RawMessage, error) {
 	if isSetupAction(action) {
 		return canonicalSetupParameters(action, body)
 	}
+	if action == ActionBackupCopy {
+		p, err := DecodeBackupCopyParameters(body)
+		if err != nil {
+			return nil, err
+		}
+		return marshalCanonical(p)
+	}
 	if isUserdataLimitAction(action) {
 		p, err := DecodeUserdataLimitParameters(action, body)
 		if err != nil {

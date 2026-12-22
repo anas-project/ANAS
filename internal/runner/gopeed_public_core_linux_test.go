@@ -17,6 +17,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/anas-project/ANAS/internal/fileaccess"
+	"github.com/anas-project/ANAS/internal/userinstance"
 	gopeedconfig "github.com/anas-project/ANAS/modules/gopeed/config"
 )
 
@@ -133,7 +135,7 @@ func publicInitialCoreProxy(t *testing.T, transport http.RoundTripper) http.Hand
 	})
 }
 
-func diagnosePublicInitialFiles(t *testing.T, workspace string) {
+func diagnosePublicInitialFiles(t *testing.T, workspace string) (ids []string) {
 	t.Helper()
 	report := map[string]any{}
 	defer func() {
@@ -151,6 +153,42 @@ func diagnosePublicInitialFiles(t *testing.T, workspace string) {
 		return
 	}
 	mod := a.reg["gopeed"]
+	if mod.UserInstance != nil {
+		// Reobserve only the current registrations. A static runtime.json
+		// and the old preallocated IDs do not describe first visits.
+		reg, err := fixtureRegistry(workspace, mod.Name)
+		if err != nil {
+			report["stage"] = "registry"
+			return
+		}
+		report["services_verified"] = a.verifyGuardedServices(t.Context(), manifest, mod.Name) == nil
+		var rows []map[string]any
+		for anchor, r := range reg.People {
+			ids = append(ids, r.ID)
+			row := map[string]any{"stage": r.Stage, "id": r.ID, "manual_stop": r.ManualStop, "disabled": r.Disabled}
+			rows = append(rows, row)
+			set, e := fileaccess.ReadRuntimeConfiguration(filepath.Join(instanceRoots(workspace, mod.Name, r.ID)[1], "runtime-binding.json"))
+			row["binding_read"] = e == nil
+			if e != nil {
+				continue
+			}
+			req, e := a.instanceFileRequests(mod.Name, set.DeploymentID, anchor, r.ID)
+			row["requests_match_count"] = e == nil && len(req) == len(set.Bindings)
+			if e != nil || len(req) != len(set.Bindings) {
+				continue
+			}
+			for i, q := range req {
+				want := set.Bindings[i]
+				scoped, err := a.scopedFileAccessRequest(q, set.DeploymentID)
+				got, e := a.fileAccessResourceAtDeployment(q, a.artifactRoot, "inspect", false, set.DeploymentID)
+				row[q.ID] = map[string]bool{"request": err == nil && scoped == want.Request, "observed": e == nil, "same_groups": reflect.DeepEqual(got.Identity.Groups, want.Result.Identity.Groups), "same_result": reflect.DeepEqual(got, want.Result)}
+			}
+		}
+		report["stage"], report["instances"] = "registered", rows
+		return
+	}
+	ids = []string{httpFixtureInstance, multiHTTPInstance}
+
 	state, err := a.loadFileAccessRuntime(mod)
 	if err != nil {
 		report["stage"], report["private_error"], report["parsed_state"] = "runtime-projection", err.Error(), state
@@ -177,4 +215,18 @@ func diagnosePublicInitialFiles(t *testing.T, workspace string) {
 		}
 	}
 	report["stage"], report["resources"] = "observations", rows
+	return
+}
+
+// The VM observer runs as root, not as the registry owner. Like
+// publishedOwners it only decodes a fixed fixture file for diagnostics.
+func fixtureRegistry(workspace, module string) (userinstance.Registry, error) {
+	if (workspace != dockerFileFixture+"/workspace" && workspace != dockerFileFixture+"/empty-restore") || (module != "gopeed" && module != "hermes") {
+		return userinstance.Registry{}, errInstanceRegistry
+	}
+	raw, err := os.ReadFile(filepath.Join(dataDir(workspace), ".user-instances", module, "registry.json"))
+	if err != nil {
+		return userinstance.Registry{}, err
+	}
+	return userinstance.DecodeRegistry(raw, module)
 }

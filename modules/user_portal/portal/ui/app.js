@@ -466,6 +466,7 @@ function appInfo(a) {
   if(names.length){const chips=el('div',null,{class:'chip-list','aria-label':t('categoriesLabel')});for(const n of names)chips.append(el('span',n,{class:'badge'}));dialog.append(chips);}
   const foot=el('div',null,{class:'app-info-actions'});
   if(me?.administration&&a.credentials_available)foot.append(button(t('getCredentials'),()=>{finish();showCredentials(a);}));
+  if(a.instance_console_url)foot.append(safeLink(a.instance_console_url,t('instanceConsole'),{class:'button'}));
   if(a.documentation_url)foot.append(withIcon(safeLink(a.documentation_url,t('docs'),{class:'button'}),'external',14));
   const pinned=prefs.pinned.includes(a.name),pin=withIcon(button(t(pinned?'unpin':'pin'),async()=>{
     const list=pinned?prefs.pinned.filter(n=>n!==a.name):[...prefs.pinned,a.name].slice(0,24);

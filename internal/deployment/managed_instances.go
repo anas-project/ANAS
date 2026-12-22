@@ -10,7 +10,7 @@ import (
 const ManagedInstancesSchema = "anas.managed-instances/v1"
 
 func SupportedManifestVersion(version string) bool {
-	return version == ManifestAPIVersion || version == ManagedInstancesManifestAPIVersion || version == PrivateFilesManifestAPIVersion || version == RuntimeLimitsManifestAPIVersion || version == FileAccessManifestAPIVersion || version == SelectiveManagedManifestAPIVersion
+	return version == ManifestAPIVersion || version == ManagedInstancesManifestAPIVersion || version == PrivateFilesManifestAPIVersion || version == RuntimeLimitsManifestAPIVersion || version == FileAccessManifestAPIVersion || version == SelectiveManagedManifestAPIVersion || version == UserInstanceManifestAPIVersion
 }
 
 var ErrManagedInstances = errors.New("invalid managed Compose instance declaration")
@@ -82,6 +82,7 @@ func (d *ManagedInstances) Clone() *ManagedInstances {
 }
 
 var managedDigest = regexp.MustCompile(`^[0-9a-f]{64}$`)
+var dynamicOriginID = regexp.MustCompile(`^u-[0-9a-f]{32}$`)
 var originDeploymentID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$`)
 
 // InstanceOrigin is written only by Core into its sealed manifest, never
@@ -119,10 +120,24 @@ func ValidateInstanceOrigins(manifest *Manifest) error {
 		return ErrManagedInstances
 	}
 	for _, m := range manifest.Modules {
+		if m.UserInstance != nil && (manifest.APIVersion != UserInstanceManifestAPIVersion || m.RuntimeType != "compose" || m.UserInstance.Validate() != nil || m.ManagedInstances != nil || m.PrivateFiles != nil || m.RuntimeLimits != nil || m.FileAccess != nil) {
+			return ErrUserInstance
+		}
 		if len(m.InstanceOrigins) == 0 {
 			continue
 		}
-		if manifest.APIVersion != SelectiveManagedManifestAPIVersion || m.ManagedInstances.Validate() != nil || m.ManagedInstances.ConfigurationDigests == nil || m.FileAccess == nil || m.RuntimeLimits.Validate() != nil {
+		if u := m.UserInstance; u != nil {
+			if u.Guard == nil || len(m.InstanceOrigins) > u.MaxUsers {
+				return ErrUserInstance
+			}
+			for id, origin := range m.InstanceOrigins {
+				if !dynamicOriginID.MatchString(id) || !originDeploymentID.MatchString(origin.Deployment) || !originDeploymentID.MatchString(origin.Artifact) || origin.Deployment == manifest.ID {
+					return ErrUserInstance
+				}
+			}
+			continue
+		}
+		if (manifest.APIVersion != SelectiveManagedManifestAPIVersion && manifest.APIVersion != UserInstanceManifestAPIVersion) || m.ManagedInstances.Validate() != nil || m.ManagedInstances.ConfigurationDigests == nil || m.FileAccess == nil || m.RuntimeLimits.Validate() != nil {
 			return ErrManagedInstances
 		}
 		for id, origin := range m.InstanceOrigins {

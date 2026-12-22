@@ -69,7 +69,7 @@ def main():
             try:
                 status, _, raw = get('/api/v1/info')
                 info = json.loads(raw)
-                if status == 200 and info['code'] == 0 and info['data']['version'] == '1.9.3':
+                if status == 200 and info['code'] == 0 and info['data']['version'] == '2.0.0-beta.4':
                     return
             except (OSError, ValueError, KeyError, http.client.HTTPException):
                 pass
@@ -115,7 +115,7 @@ def main():
         if after['Id'] != before['Id'] or after['State']['StartedAt'] == before['State']['StartedAt']:
             raise RuntimeError('original release container was not restarted')
         stopped()
-        result.update(passed=True, api_version='1.9.3', wrong_token_refused=True,
+        result.update(passed=True, api_version='2.0.0-beta.4', wrong_token_refused=True,
                       official_ui_sha256=ui, restarted_original_container=True, normal_exit=True)
     finally:
         if created:

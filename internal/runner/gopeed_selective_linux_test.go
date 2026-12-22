@@ -25,10 +25,96 @@ import (
 	"testing"
 	"time"
 
+	"github.com/anas-project/ANAS/internal/application"
 	"github.com/anas-project/ANAS/internal/deployment"
 	"github.com/anas-project/ANAS/internal/runtimelimits"
+	"github.com/anas-project/ANAS/internal/userinstance"
 	engineRuntime "github.com/anas-project/ANAS/internal/userinstance/instanceclient"
+	gopeedconfig "github.com/anas-project/ANAS/modules/gopeed/config"
 )
+
+// Both engines are running, with no per-user overrides yet. Test a valid
+// pair of limits so static schema checks cannot mask overcommit at apply.
+func rejectSelectiveCapacityReduction(t *testing.T, workspace, bundle, deploymentID string) {
+	t.Helper()
+	set := func(key, value string) {
+		if err := runConfig([]string{"set", "gopeed." + key, value, "--defer", "-w", workspace, "--root", bundle}, false); err != nil {
+			t.Fatal("stage capacity", key, err)
+		}
+	}
+	set("max_running_users", "1")
+	for _, users := range []string{"1", "2"} {
+		set("max_users", users)
+		service := newCLIDeploymentPlanService(workspace, workspaceConfigPath(workspace), bundle, nil)
+		if plan, err := service.Plan(t.Context(), application.PlanRequest{}); err != nil || plan.Digest == "" {
+			t.Fatal("capacity plan", err)
+		}
+		_, err := service.Apply(t.Context(), application.ApplyRequest{Confirmed: true, NoSnapshot: true})
+		problem, ok := application.ErrorOf(err)
+		if !ok {
+			t.Fatalf("capacity reduction accepted or unclassified: enrolled=%s running=1 err=%v", users, err)
+		}
+		if users == "1" {
+			if problem.Code != "manifest_failed" || problem.Message != errInstanceRegistry.Error() {
+				t.Fatal("unexpected registration refusal", problem.Code)
+			}
+		} else if problem.Code != "managed_running_limit" {
+			t.Fatal("unexpected running limit refusal", problem.Code)
+		}
+		active, e := loadActiveState(stateDir(workspace))
+		if e != nil || active.ActiveDeployment != deploymentID || active.RuntimeStatus != "running" {
+			t.Fatal("capacity refusal changed deployment")
+		}
+		t.Logf("CAPACITY_REDUCTION_DENIED enrolled=%s running=1 code=%s", users, problem.Code)
+	}
+	set("max_running_users", "2")
+}
+
+func setSelectivePolicy(t *testing.T, workspace, bundle string, rename bool) {
+	t.Helper()
+	bob := gopeedconfig.User{Anchor: multiHTTPAnchor, Enabled: true}
+	set := func(key string, user any) error {
+		raw, err := json.Marshal(map[string]any{key: user, "bob": bob})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return runConfig([]string{"set", "gopeed.users", string(raw), "--defer", "-w", workspace, "--root", bundle}, false)
+	}
+	alice := gopeedconfig.User{Anchor: fileAccessTestAnchor, Enabled: true}
+	key := "alice"
+	if rename {
+		key = "record_renamed"
+	} else {
+		path := workspaceConfigPath(workspace)
+		before, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		zero := int64(0)
+		invalid := alice
+		invalid.Overrides.MaxRunningTasks = &zero
+		unknown := map[string]any{"anchor": alice.Anchor, "enabled": true, "overrides": map[string]int{"max_users": 3}}
+		for _, probe := range []struct {
+			name   string
+			person any
+		}{
+			{"duplicate", bob}, {"zero_tasks", invalid}, {"unknown", unknown},
+		} {
+			rejected := set(key, probe.person)
+			e, ok := rejected.(*CLIError)
+			after, readErr := os.ReadFile(path)
+			if !ok || e.Code != "config_invalid" || !strings.Contains(e.Message, "gopeed config validation") || readErr != nil || !bytes.Equal(before, after) {
+				t.Fatalf("policy rejection %s: %v", probe.name, rejected)
+			}
+			t.Log("PERSONAL_POLICY_DENIED", probe.name)
+		}
+	}
+	memory := int64(192 << 20)
+	alice.Overrides.MemoryLimitBytes = &memory
+	if err := set(key, alice); err != nil {
+		t.Fatal("personal configuration transaction", err)
+	}
+}
 
 func selectiveApplyFixture() bool { return os.Getenv("ANAS_GOPEED_SELECTIVE") == "1" }
 
@@ -43,15 +129,28 @@ func TestGopeedInstalledSelectiveApply(t *testing.T) {
 // small source container. It supports the actual engine's HEAD/Range requests.
 const selectiveContentSize int64 = 128 << 20
 
-type selectiveContent struct{ position int64 }
+type selectiveContent struct {
+	position int64
+	size     int64
+	observer bool
+}
+
+// Keep the observer's real HTTP transfer live across the two publishes.
+// Share this clock across Range requests. Rate probes use the unpaced URL.
+var observerSource sync.Mutex
 
 func (s *selectiveContent) Read(p []byte) (int, error) {
-	if s.position >= selectiveContentSize {
+	if s.position >= s.size {
 		return 0, io.EOF
 	}
 	n := len(p)
-	if int64(n) > selectiveContentSize-s.position {
-		n = int(selectiveContentSize - s.position)
+	if int64(n) > s.size-s.position {
+		n = int(s.size - s.position)
+	}
+	if s.observer {
+		observerSource.Lock()
+		time.Sleep(time.Duration(n) * time.Second / (1 << 20))
+		observerSource.Unlock()
 	}
 	for i := 0; i < n; i++ {
 		p[i] = byte((s.position + int64(i)) % 251)
@@ -66,7 +165,7 @@ func (s *selectiveContent) Seek(offset int64, whence int) (int64, error) {
 	case io.SeekCurrent:
 		next += s.position
 	case io.SeekEnd:
-		next += selectiveContentSize
+		next += s.size
 	default:
 		return 0, fmt.Errorf("invalid seek")
 	}
@@ -162,7 +261,7 @@ func selectiveNetworkObservation(t *testing.T, workspace, instance, name string,
 	return observation
 }
 
-func exerciseSelectiveGopeedApply(t *testing.T, workspace string, previous *engineRuntime.Client, step func(string) string) {
+func exerciseSelectiveGopeedApply(t *testing.T, workspace, originalTask string, previous *engineRuntime.Client, step func(string) string) {
 	t.Helper()
 	if !selectiveApplyFixture() || os.Geteuid() != 0 {
 		t.Fatal("selective observer scope")
@@ -180,24 +279,29 @@ func exerciseSelectiveGopeedApply(t *testing.T, workspace string, previous *engi
 		}
 		return strings.TrimSpace(string(raw))
 	}
-	bobName := "admission_gopeed-" + multiHTTPInstance
-	aliceName := "admission_gopeed-" + httpFixtureInstance
+	owners := publishedOwners(t, workspace)
+	aliceID, bobID := owners[0].ID, owners[1].ID
+	if owners[0].Engine == nil || owners[1].Engine == nil {
+		t.Fatal("missing registered engines")
+	}
+	bobName := owners[1].Engine.Container
+	aliceName := owners[0].Engine.Container
 	bobBefore := container(bobName)
 	aliceBefore := container(aliceName)
-	bobState, err := previous.Control(t.Context(), multiHTTPInstance, "inspect", "", 30)
+	bobState, err := previous.Control(t.Context(), bobID, "inspect", "", 30)
 	if err != nil || !bobState.Ready() {
 		t.Fatal("observer not actually ready", err)
 	}
-	client := selectiveEngineClient(t, workspace, multiHTTPInstance, multiHTTPToken)
+	client := selectiveEngineClient(t, workspace, bobID, publishedEngineToken(t, workspace, owners[1]))
 	var taskID string
-	if err := client.call(t.Context(), "POST", "tasks", map[string]any{"req": map[string]any{"url": formalHookSource + "selective-live.bin"}, "opts": map[string]any{"name": "selective-live.bin"}}, &taskID); err != nil {
+	if err := client.call(t.Context(), "POST", "tasks", map[string]any{"req": map[string]any{"url": formalHookSource + "selective-live.bin?observer=1"}, "opts": map[string]any{"name": "selective-live.bin"}}, &taskID); err != nil {
 		t.Fatal("live observer download", err)
 	}
 	var first bandwidthTask
 	adRecoveryWait(t, "observer starts actual payload", 15*time.Second, func() bool {
 		return client.call(t.Context(), "GET", "tasks/"+taskID, nil, &first) == nil && first.Progress.Downloaded > 1<<20 && first.Progress.Downloaded < selectiveContentSize/4
 	})
-	configRoot := filepath.Join(workspace, "data/gopeed/configs", multiHTTPInstance)
+	configRoot := instanceRoots(workspace, "gopeed", bobID)[1]
 	type witness struct {
 		info os.FileInfo
 		body []byte
@@ -257,8 +361,11 @@ func exerciseSelectiveGopeedApply(t *testing.T, workspace string, previous *engi
 	if e != nil {
 		t.Fatal(e)
 	}
-	priorLimits := priorManifest.Modules["gopeed"].RuntimeLimits
-	networkEvidence := map[string]any{"before": selectiveNetworkObservation(t, workspace, multiHTTPInstance, bobName, priorLimits)}
+	_, priorLimits, e := userinstance.GuardedInstance(priorManifest.Modules["gopeed"].UserInstance, multiHTTPAnchor, bobID)
+	if e != nil {
+		t.Fatal(e)
+	}
+	networkEvidence := map[string]any{"before": selectiveNetworkObservation(t, workspace, bobID, bobName, priorLimits)}
 	t.Cleanup(func() {
 		raw, _ := json.MarshalIndent(networkEvidence, "", "  ")
 		_ = os.WriteFile("/fixture/logs/selective-network.json", raw, 0600)
@@ -269,11 +376,11 @@ func exerciseSelectiveGopeedApply(t *testing.T, workspace string, previous *engi
 	if container(bobName) != bobBefore || container(aliceName) != aliceBefore {
 		t.Fatal("refused personal update mutated a user")
 	}
-	alice, err := previous.Control(t.Context(), httpFixtureInstance, "inspect", "", 30)
+	alice, err := previous.Control(t.Context(), aliceID, "inspect", "", 30)
 	if err != nil {
 		t.Fatal(err)
 	}
-	alice, err = previous.Control(t.Context(), httpFixtureInstance, "stop", alice.Generation, 30)
+	alice, err = previous.Control(t.Context(), aliceID, "stop", alice.Generation, 30)
 	if err != nil || !alice.Stopped() {
 		t.Fatal("explicit affected-user stop", err)
 	}
@@ -284,7 +391,7 @@ func exerciseSelectiveGopeedApply(t *testing.T, workspace string, previous *engi
 		t.Fatal(err)
 	}
 	m := manifest.Modules["gopeed"]
-	if manifest.APIVersion != deployment.SelectiveManagedManifestAPIVersion || len(m.InstanceOrigins) != 1 || m.InstanceOrigins[multiHTTPInstance].Deployment != activeBefore.ActiveDeployment {
+	if manifest.APIVersion != deployment.UserInstanceManifestAPIVersion || len(m.InstanceOrigins) != 1 || m.InstanceOrigins[bobID].Deployment != activeBefore.ActiveDeployment {
 		t.Fatal("candidate retained wrong instance authority")
 	}
 	if container(bobName) != bobBefore {
@@ -297,29 +404,32 @@ func exerciseSelectiveGopeedApply(t *testing.T, workspace string, previous *engi
 	}
 	httpClient := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}}, Timeout: 40 * time.Second}
 	defer httpClient.CloseIdleConnections()
+	refreshPublishedOwners(t, workspace, httpClient, []string{aliceID, bobID})
+	current := publishedOwners(t, workspace)
+	if current[0].Engine == nil || current[0].Engine.Container == aliceName || current[1].Engine == nil || *current[1].Engine != *owners[1].Engine || current[0].TokenDigest != owners[0].TokenDigest || current[1].TokenDigest != owners[1].TokenDigest {
+		t.Fatal("owner credential or engine replacement mismatch")
+	}
+	aliceName = current[0].Engine.Container
 	api, err := engineRuntime.NewClient(engineRuntime.Options{Module: "gopeed", Origin: httpFixtureAPI, Workspace: "main", DeploymentID: id, TokenFile: "/fixture/http-credentials/downloads/token", HTTPClient: httpClient})
 	if err != nil {
 		t.Fatal(err)
 	}
-	bob, err := api.Control(t.Context(), multiHTTPInstance, "inspect", "", 30)
+	bob, err := api.Control(t.Context(), bobID, "inspect", "", 30)
 	if err != nil || !bob.Ready() || bob.Generation != bobState.Generation {
 		t.Fatal("retained instance lost managed readiness", err)
 	}
-	alice, err = api.Control(t.Context(), httpFixtureInstance, "inspect", "", 30)
+	alice, err = api.Control(t.Context(), aliceID, "inspect", "", 30)
 	if err != nil || alice.State != "created" {
-		t.Fatal("affected instance not precreated stopped", err)
+		t.Fatal("affected instance not rebuilt stopped", err)
 	}
-	if _, err := api.Control(t.Context(), httpFixtureInstance, "start", alice.Generation, 30); err == nil {
-		t.Fatal("old child ceiling admitted changed policy")
+	if _, err := previous.Control(t.Context(), aliceID, "start", alice.Generation, 30); err == nil {
+		t.Fatal("previous deployment authorized affected engine")
 	}
-	networkEvidence["after_publication_before_prepare"] = selectiveNetworkObservation(t, workspace, multiHTTPInstance, bobName, priorLimits)
-	if step("prepare") != id {
-		t.Fatal("child preparation changed active generation")
+	networkEvidence["after_publication_before_start"] = selectiveNetworkObservation(t, workspace, bobID, bobName, priorLimits)
+	if step("observe") != id || container(bobName) != bobBefore {
+		t.Fatal("inspection changed active deployment or observer")
 	}
-	if container(bobName) != bobBefore {
-		t.Fatal("child preparation restarted observer")
-	}
-	alice, err = api.Control(t.Context(), httpFixtureInstance, "start", alice.Generation, 30)
+	alice, err = api.Control(t.Context(), aliceID, "start", alice.Generation, 30)
 	if err != nil || !alice.Ready() {
 		t.Fatal("changed instance failed safe readmission", err)
 	}
@@ -327,7 +437,12 @@ func exerciseSelectiveGopeedApply(t *testing.T, workspace string, previous *engi
 	if err != nil || strings.TrimSpace(string(mem)) != "201326592" {
 		t.Fatal("personal memory policy not applied", err)
 	}
-	aliceClient := selectiveEngineClient(t, workspace, httpFixtureInstance, admissionToken)
+	aliceClient := selectiveEngineClient(t, workspace, aliceID, publishedEngineToken(t, workspace, owners[0]))
+	adRecoveryWait(t, "changed engine serves original task", 20*time.Second, func() bool {
+		var task bandwidthTask
+		return aliceClient.call(t.Context(), "GET", "tasks/"+originalTask, nil, &task) == nil &&
+			task.ID == originalTask && task.Status == "done" && task.Progress.Downloaded == int64(len(admissionContent()))
+	})
 	var newTask string
 	if err := aliceClient.call(t.Context(), "POST", "tasks", map[string]any{"req": map[string]any{"url": formalHookSource + "published-selective-alice.bin"}, "opts": map[string]any{"name": "published-selective-alice.bin"}}, &newTask); err != nil {
 		t.Fatal(err)
@@ -336,18 +451,28 @@ func exerciseSelectiveGopeedApply(t *testing.T, workspace string, previous *engi
 		var v bandwidthTask
 		return aliceClient.call(t.Context(), "GET", "tasks/"+newTask, nil, &v) == nil && v.Status == "done" && v.Progress.Downloaded == int64(len(admissionContent()))
 	})
-	// A repeat apply with identical desired state must retain both engines and
-	// refresh only active-deployment metadata, not manufacture a global restart.
+	// Rename only the configuration key, then repeat the identical apply.
 	aliceReady := container(aliceName)
+	renamedID := step("publish")
+	renamed := publishedOwners(t, workspace)
+	if renamedID == id || container(bobName) != bobBefore || container(aliceName) != aliceReady {
+		t.Fatal("record rename replaced an engine")
+	}
+	for i, owner := range owners {
+		if renamed[i].Engine == nil || *renamed[i].Engine != *current[i].Engine || renamed[i].ID != owner.ID || renamed[i].TokenDigest != owner.TokenDigest {
+			t.Fatal("record rename changed ownership")
+		}
+	}
+	t.Log("PERSONAL_POLICY_RECORD_RENAMED")
 	noopID := step("publish")
-	if noopID == id || container(bobName) != bobBefore || container(aliceName) != aliceReady {
+	if noopID == renamedID || container(bobName) != bobBefore || container(aliceName) != aliceReady {
 		t.Fatal("no-op apply disturbed running users")
 	}
 	api, err = engineRuntime.NewClient(engineRuntime.Options{Module: "gopeed", Origin: httpFixtureAPI, Workspace: "main", DeploymentID: noopID, TokenFile: "/fixture/http-credentials/downloads/token", HTTPClient: httpClient})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, instance := range []string{httpFixtureInstance, multiHTTPInstance} {
+	for _, instance := range []string{aliceID, bobID} {
 		v, e := api.Control(t.Context(), instance, "inspect", "", 30)
 		if e != nil || !v.Ready() {
 			t.Fatal("unchanged deployment metadata broke readiness", e)
@@ -384,7 +509,7 @@ func exerciseSelectiveGopeedApply(t *testing.T, workspace string, previous *engi
 	}
 	defer f.Close()
 	info, err := f.Stat()
-	if err != nil || info.Size() != selectiveContentSize || info.Mode().Perm() != 0600 || info.Sys().(*syscall.Stat_t).Uid != actualADBinding(t, workspace, multiHTTPInstance).Result.Identity.UID {
+	if err != nil || info.Size() != selectiveContentSize || info.Mode().Perm() != 0600 || info.Sys().(*syscall.Stat_t).Uid != publishedBinding(t, workspace, 1).Result.Identity.UID {
 		t.Fatal("observer complete file identity")
 	}
 	buf := make([]byte, 64<<10)
@@ -407,7 +532,7 @@ func exerciseSelectiveGopeedApply(t *testing.T, workspace string, previous *engi
 	if container(bobName) != bobBefore {
 		t.Fatal("observer generation changed before completion")
 	}
-	for _, instance := range []string{httpFixtureInstance, multiHTTPInstance} {
+	for _, instance := range []string{aliceID, bobID} {
 		v, e := api.Control(t.Context(), instance, "inspect", "", 30)
 		if e != nil {
 			t.Fatal(e)

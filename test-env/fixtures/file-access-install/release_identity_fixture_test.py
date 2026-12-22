@@ -13,6 +13,13 @@ spec.loader.exec_module(identity)
 
 
 class ReleaseIdentityFixtureTests(unittest.TestCase):
+    def test_admission_groups_are_disjoint(self):
+        text = Path(identity.__file__).read_text()
+        self.assertIn("{'APP_gopeed': 'alice', 'APP_all': 'bob', 'Admins': 'o_brien'}", text)
+        self.assertIn("authenticate('o_brien', http.cookiejar.CookieJar(), True)", text)
+        self.assertIn("members.decode().splitlines() != [person]", text)
+        self.assertNotIn('Domain Admins', text)
+
     def test_nonroot_refused_before_any_command(self):
         with patch.object(identity.os, 'geteuid', return_value=1000), patch.object(identity.subprocess, 'run') as run:
             with self.assertRaises(SystemExit):

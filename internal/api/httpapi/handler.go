@@ -41,6 +41,7 @@ type QueryService interface {
 type ServiceFactory func(workspacePath string) QueryService
 
 type handler struct {
+	instanceAdmin  InstanceAdmin
 	registry       *Registry
 	factory        ServiceFactory
 	config         *configHTTPState
@@ -63,9 +64,10 @@ type handler struct {
 // routes whose dependencies it supplies and nothing else. It replaces a family
 // of positional constructors that had grown one parameter per milestone.
 type Options struct {
-	Registry *Registry
-	Factory  ServiceFactory
-	Security SecurityOptions
+	InstanceAdmin InstanceAdmin
+	Registry      *Registry
+	Factory       ServiceFactory
+	Security      SecurityOptions
 
 	// Auth supplies session authentication. Enrollment requires the narrower
 	// DirectAuthenticator; passing a plain ConsoleAuthenticator alongside
@@ -141,6 +143,13 @@ func New(options Options) (http.Handler, error) {
 		options.Enrollment, jobState, configState, deploymentState, auditState, systemState)
 	if err != nil {
 		return nil, err
+	}
+	if options.InstanceAdmin != nil {
+		h.instanceAdmin = options.InstanceAdmin
+		h.routes = h.routeSpecs()
+		if err := validateRouteSpecs(h.routes); err != nil {
+			return nil, err
+		}
 	}
 	if options.ServiceAPI != nil {
 		if options.ServiceAPI.Authenticate == nil || options.ServiceAPI.Factory == nil || options.ServiceAPI.Audit == nil {

@@ -313,3 +313,84 @@ func TestDeclaredPagesViewsAndStateHeader(t *testing.T) {
 		t.Fatal("recovery page reached by a non-GET request", w.Code)
 	}
 }
+
+func TestConsoleOwnerAndFormBoundary(t *testing.T) {
+	var calls []string
+	f := newFixture(t, "alpha", auth.Pages{Views: map[string]string{"instance": auth.ConsolePath, "extra": "/_anas/extra"}, SettingsView: "extra", Console: func(ctx context.Context, owner, action string) (string, error) {
+		identity, ok := auth.Current(ctx)
+		if !ok || identity.Anchor != anchor || owner != anchor {
+			t.Fatal("unverified owner")
+		}
+		calls = append(calls, action)
+		return "running", nil
+	}})
+	if w := f.request("GET", auth.ConsolePath, nil, "", nil); w.Code != 303 || w.Header().Get("Location") != "/oidc/login?view=instance" {
+		t.Fatal(w.Code)
+	}
+	signed := f.callback("/oidc/login?view=instance", time.Now().Add(-time.Minute))
+	if signed.Header().Get("Location") != auth.ConsolePath {
+		t.Fatal("wrong return path")
+	}
+	cookie := f.session(signed)
+	w := f.request("GET", auth.ConsolePath, cookie, "", nil)
+	if w.Code != 200 || w.Header().Get("Referrer-Policy") != "same-origin" || !strings.Contains(w.Body.String(), "/_anas/extra") || strings.Contains(w.Body.String(), anchor) {
+		t.Fatal("console status or settings")
+	}
+	var session struct {
+		CSRF string `json:"csrf_token"`
+	}
+	if json.Unmarshal(f.request("GET", "/_anas/session", cookie, "", nil).Body.Bytes(), &session) != nil || session.CSRF == "" {
+		t.Fatal("csrf")
+	}
+	h := map[string]string{"Origin": origin, "Content-Type": "application/x-www-form-urlencoded"}
+	body := "action=stop&csrf=" + url.QueryEscape(session.CSRF)
+	for _, invalidOrigin := range []string{"null", "https://other.example"} {
+		if f.request("POST", auth.ConsolePath, cookie, body, map[string]string{"Origin": invalidOrigin, "Content-Type": "application/x-www-form-urlencoded"}).Code != 403 {
+			t.Fatal("invalid origin allowed")
+		}
+	}
+	for _, bad := range []string{body + "&anchor=other", body + "&action=start", "action=stop&csrf=invalid", strings.Replace(body, "stop", "delete", 1)} {
+		if f.request("POST", auth.ConsolePath, cookie, bad, h).Code < 400 {
+			t.Fatal("unsafe form")
+		}
+	}
+	if f.request("POST", auth.ConsolePath, cookie, body, nil).Code != 403 || f.request("POST", auth.ConsolePath, cookie, body, h).Code != 303 || strings.Join(calls, ",") != "status,stop" {
+		t.Fatal("unexpected console operation", calls)
+	}
+}
+
+func TestApplicationSessionLifetime(t *testing.T) {
+	var life context.Context
+	var f *fixture
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var ok bool
+		life, ok = auth.SessionLifetime(r.Context())
+		if !ok {
+			t.Fatal("session not available")
+		}
+		if r.Method == "POST" {
+			f.server.EndApplicationSession(w, r)
+		}
+	})
+	f = newFixture(t, "sample", auth.Pages{Session: map[string]http.Handler{"/app/logout": h}})
+	a := f.session(f.callback("/oidc/login", time.Now()))
+	b := f.session(f.callback("/oidc/login", time.Now()))
+	f.request("GET", "/app/logout", a, "", nil)
+	first := life
+	f.request("GET", "/app/logout", b, "", nil)
+	second := life
+	if first == second || first.Err() != nil || second.Err() != nil {
+		t.Fatal("not isolated")
+	}
+	if w := f.request("POST", "/app/logout", a, "", map[string]string{"Origin": "https://other.example"}); w.Code != 403 || first.Err() != nil {
+		t.Fatal("foreign logout")
+	}
+	w := f.request("POST", "/app/logout", a, "", map[string]string{"Origin": origin})
+	if w.Code != 303 || !strings.HasPrefix(w.Header().Get("Location"), f.provider.URL+"/logout?") || first.Err() == nil || second.Err() != nil {
+		t.Fatal("application logout", w.Code)
+	}
+	f.revoke(time.Now().Add(time.Second))
+	if second.Err() == nil {
+		t.Fatal("IAM did not discard application session")
+	}
+}

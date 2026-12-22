@@ -46,6 +46,7 @@ func requestFixture(t *testing.T) (access.Request, []byte) {
 
 func providerEnvironment() map[string]string {
 	return map[string]string{
+		"SAMBA_DC_ADMIN_GROUP_NAME":      "Admins",
 		"SAMBA_DC_LDAPS_SERVER_URL_PORT": "ldaps://dc.example.test:636",
 		"SAMBA_DC_LDAP_BIND_DN":          "CN=svc_ldap,OU=Service Accounts,DC=example,DC=test",
 		"SAMBA_DC_LDAP_BIND_PASSWORD":    "never-print-provider-password",
@@ -69,6 +70,11 @@ func candidateFixture() samba.Candidate {
 // TEST_CASES: FILEACCESS-T-009
 func TestCLIUsesSharedRequestAndReturnsIdentityOnly(t *testing.T) {
 	request, raw := requestFixture(t)
+	request.Context.RequireApplicationGroup = true
+	raw, err := json.Marshal(request)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, source := range []string{"stdin", "environment"} {
 		t.Run(source, func(t *testing.T) {
 			env := providerEnvironment()
@@ -81,6 +87,9 @@ func TestCLIUsesSharedRequestAndReturnsIdentityOnly(t *testing.T) {
 			calls := 0
 			code := run(context.Background(), []string{"inspect-identity"}, func(key string) string { return env[key] },
 				bytes.NewReader(input), &output, &diagnostic, func(config samba.Config) (identityResolver, error) {
+					if config.ApplicationConsumer != request.Context.Consumer || config.PlatformAdminGroup != "Admins" {
+						t.Fatal("application group not propagated")
+					}
 					if config.BindPassword != env["SAMBA_DC_LDAP_BIND_PASSWORD"] {
 						t.Fatal("resolver did not receive the scoped bind credential")
 					}
@@ -187,5 +196,121 @@ func TestCLIProviderRevocationNeedsNoLiveIdentityOrDirectoryMutation(t *testing.
 	ack, err := access.ParseProviderRevocation(output.Bytes(), request)
 	if code != 0 || diagnostic.Len() != 0 || err != nil || ack.Stage != "provider_revoked" {
 		t.Fatalf("Provider acknowledgement: code=%d err=%v diagnostic=%q", code, err, diagnostic.String())
+	}
+}
+
+func TestInspectApplicationAccess(t *testing.T) {
+	q := access.ApplicationQuery{Schema: access.ApplicationAccessSchema, Deployment: "deploy-1", Consumer: "hermes", Provider: "samba_fs", Anchor: testAnchor}
+	raw, _ := json.Marshal(q)
+	for _, scenario := range []string{"allowed", "revoked", "wrong-owner", "wrong-operation"} {
+		t.Run(scenario, func(t *testing.T) {
+			var out, diag bytes.Buffer
+			op := "inspect-application"
+			if scenario == "wrong-operation" {
+				op = "ensure"
+			}
+			env := providerEnvironment()
+			code := run(context.Background(), []string{op}, func(k string) string { return env[k] }, bytes.NewReader(raw), &out, &diag, func(cfg samba.Config) (identityResolver, error) {
+				if cfg.ApplicationConsumer != "hermes" || op != "inspect-application" {
+					t.Fatal("wrong application")
+				}
+				return resolverFunc(func(_ context.Context, a string) (samba.Candidate, error) {
+					if a != testAnchor {
+						t.Fatal("wrong anchor")
+					}
+					c := candidateFixture()
+					if scenario == "revoked" {
+						return c, errors.New("revoked")
+					}
+					if scenario == "wrong-owner" {
+						c.Identity.Anchor = "22345678-1234-5678-9abc-def012345678"
+					}
+					return c, nil
+				}), nil
+			})
+			if scenario != "allowed" {
+				if code == 0 || out.Len() != 0 {
+					t.Fatal("authorized")
+				}
+				return
+			}
+			if code != 0 || q.Verify(out.Bytes()) != nil {
+				t.Fatal(diag.String())
+			}
+			other := q
+			other.Consumer = "gopeed"
+			if other.Verify(out.Bytes()) == nil || q.Verify(raw) == nil {
+				t.Fatal("accepted unrelated observation")
+			}
+		})
+	}
+}
+
+func TestInspectAdministratorAccess(t *testing.T) {
+	q := access.ApplicationQuery{Schema: access.AdministratorSchema, Deployment: "deploy-1", Consumer: "gopeed", Provider: "samba_fs", Anchor: testAnchor}
+	raw, _ := json.Marshal(q)
+	var out, diag bytes.Buffer
+	env := providerEnvironment()
+	code := run(context.Background(), []string{"inspect-application"}, func(k string) string { return env[k] }, bytes.NewReader(raw), &out, &diag, func(cfg samba.Config) (identityResolver, error) {
+		if !cfg.AdministratorOnly || cfg.ApplicationConsumer != "gopeed" {
+			t.Fatal("role downgraded")
+		}
+		return resolverFunc(func(context.Context, string) (samba.Candidate, error) { return candidateFixture(), nil }), nil
+	})
+	if code != 0 || q.Verify(out.Bytes()) != nil {
+		t.Fatal(code, diag.String())
+	}
+	ordinary := q
+	ordinary.Schema = access.ApplicationAccessSchema
+	plain, _ := json.Marshal(access.ApplicationAccess{Query: ordinary, Allowed: true})
+	if q.Verify(plain) == nil || ordinary.Verify(out.Bytes()) == nil {
+		t.Fatal("role and application receipts interchangeable")
+	}
+}
+
+type renameFixture struct{ cliDirectoryFixture }
+
+func (d *renameFixture) ReconcileHome(_ context.Context, c samba.Candidate) error {
+	d.calls = append(d.calls, c.AccountName)
+	return nil
+}
+
+// TEST_CASES: FILEACCESS-T-009
+func TestReconcileHomeScopeAndIdentityRecheck(t *testing.T) {
+	for _, mode := range []string{"no-group", "shared", "changed", "ok"} {
+		t.Run(mode, func(t *testing.T) {
+			r, _ := requestFixture(t)
+			r.Context.RequireApplicationGroup = mode != "no-group"
+			if mode == "shared" {
+				r.Spec.Scope = "shared"
+				r.Context.BindingVersion, _ = r.Spec.Digest()
+			}
+			raw, err := json.Marshal(r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			env := providerEnvironment()
+			var out, diag bytes.Buffer
+			d := &renameFixture{}
+			reads := 0
+			code := runWithPreparation(t.Context(), []string{"reconcile-home"}, func(k string) string { return env[k] }, bytes.NewReader(raw), &out, &diag, func(config samba.Config) (identityResolver, error) {
+				return resolverFunc(func(context.Context, string) (samba.Candidate, error) {
+					reads++
+					c := candidateFixture()
+					if mode == "changed" && reads > 1 {
+						c.Identity.UID++
+					}
+					return c, nil
+				}), nil
+			}, func(samba.PreparationConfig) (samba.DirectoryPreparation, error) { return d, nil })
+			if mode == "ok" {
+				v, e := access.ParseResult(out.Bytes(), r)
+				if code != 0 || e != nil || v.HomeLabel != "alice" || v.Binding != nil || reads != 2 || len(d.calls) != 1 {
+					t.Fatal("unverified rename response", diag.String(), e)
+				}
+			} else if code == 0 || out.Len() != 0 || mode == "changed" && (reads != 2 || len(d.calls) != 1) || mode != "changed" && len(d.calls) != 0 {
+				t.Fatal("invalid rename scope or identity change accepted")
+			}
+		})
 	}
 }

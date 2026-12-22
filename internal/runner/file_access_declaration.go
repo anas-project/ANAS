@@ -9,6 +9,7 @@ import (
 
 	"github.com/anas-project/ANAS/internal/deployment"
 	"github.com/anas-project/ANAS/internal/fileaccess"
+	"github.com/anas-project/ANAS/internal/userinstance"
 	"gopkg.in/yaml.v3"
 )
 
@@ -93,24 +94,30 @@ func readFileAccessDeclaration(mod Module, dir string, managed *deployment.Manag
 			return nil, fileaccess.ErrInvalid
 		}
 	}
-	helper := services[decl.PreparationService]
+	if err := validateFilePreparationService(services[decl.PreparationService]); err != nil {
+		return nil, err
+	}
+	return decl, nil
+}
+
+func validateFilePreparationService(helper *yaml.Node) error {
 	if helper == nil || !fileAccessSequence(helper, "entrypoint", []string{"/file-access-prepare"}) || !fileAccessSequence(helper, "cap_drop", []string{"ALL"}) || !fileAccessSequence(helper, "cap_add", []string{"CHOWN", "DAC_OVERRIDE", "FOWNER"}) {
-		return nil, fileaccess.ErrInvalid
+		return fileaccess.ErrInvalid
 	}
 	if !fileAccessSequence(helper, "security_opt", []string{"no-new-privileges:true"}) || !fileAccessSequence(helper, "command", []string{}) {
-		return nil, fileaccess.ErrInvalid
+		return fileaccess.ErrInvalid
 	}
 	for key, want := range map[string]string{"user": "0:0", "network_mode": "none", "restart": "no", "read_only": "true"} {
 		if node := temporaryMappingValue(helper, key); node == nil || node.Value != want {
-			return nil, fileaccess.ErrInvalid
+			return fileaccess.ErrInvalid
 		}
 	}
 	for _, key := range []string{"volumes", "devices", "privileged", "pid", "ipc", "userns_mode", "ports", "env_file", "extends", "<<", "scale", "deploy"} {
 		if temporaryMappingValue(helper, key) != nil {
-			return nil, fileaccess.ErrInvalid
+			return fileaccess.ErrInvalid
 		}
 	}
-	return decl, nil
+	return nil
 }
 
 func fileAccessSequence(node *yaml.Node, key string, want []string) bool {
@@ -162,4 +169,45 @@ func (a *app) fileAccessDeclaredRequests(mod Module, deploymentID string) ([]Res
 		}
 	}
 	return result, nil
+}
+
+// instanceFileRequests expands only the frozen file purposes. Provider,
+// writable scope and targets never come from the provisioning request.
+func (a *app) instanceFileRequests(module, deploymentID, anchor, id string) ([]ResourceRequest, error) {
+	u := a.reg[module].UserInstance.ForAnchor(anchor)
+	intent, err := userinstance.FileIntent(u, anchor, id)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]ResourceRequest, 0, len(intent.Resources))
+	for i, resource := range intent.Resources {
+		r, err := a.instanceFileRequest(module, deploymentID, anchor, intent.Service, resource.ID, u.Files[i])
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, r)
+	}
+	return result, nil
+}
+
+func (a *app) instanceFileRequest(module, deploymentID, anchor, service, resource string, f deployment.UserInstanceFile) (ResourceRequest, error) {
+	binding := a.resolvedBindings[module]
+	provider := binding[fileaccess.Contract]
+	if provider == "" || provider == module || binding[fileaccess.Contract+".interface"] != fileaccess.Interface {
+		return ResourceRequest{}, fileaccess.ErrUnverified
+	}
+	spec := f.Spec(anchor, service)
+	body, err := json.Marshal(spec)
+	if err != nil {
+		return ResourceRequest{}, err
+	}
+	r := ResourceRequest{Consumer: module, Provider: provider, Contract: fileaccess.Contract, ContractVersion: fileaccess.Version, Interface: fileaccess.Interface, ID: resource}
+	if json.Unmarshal(body, &r.Spec) != nil {
+		return ResourceRequest{}, fileaccess.ErrInvalid
+	}
+	expected, err := a.scopedFileAccessRequest(r, deploymentID)
+	if err != nil || !expected.Context.RequireApplicationGroup || expected.Spec != spec {
+		return ResourceRequest{}, fileaccess.ErrUnverified
+	}
+	return r, nil
 }

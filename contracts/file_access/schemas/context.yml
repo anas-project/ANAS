@@ -2,6 +2,8 @@ type: object
 additional_properties: false
 required: [deployment_id, consumer, resource_id, provider, binding_version]
 properties:
+  require_application_group:
+    type: boolean
   deployment_id:
     type: string
     pattern: '^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$'

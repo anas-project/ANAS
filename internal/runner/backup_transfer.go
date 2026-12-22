@@ -119,9 +119,9 @@ func capturedUserDataPath(root string, meta *snapshotMeta) string {
 // pattern — and impossible to get wrong in the direction that silently drops
 // the data.
 func workspaceBackupSource(workspace string, preparedImages ...*snapshotImageInventory) (*backupSource, error) {
-	return workspaceBackupSourceWithUserData(workspace, true, preparedImages...)
+	return workspaceBackupSourceWithUserData(workspace, true, false, preparedImages...)
 }
-func workspaceBackupSourceWithUserData(workspace string, includeUserData bool, preparedImages ...*snapshotImageInventory) (*backupSource, error) {
+func workspaceBackupSourceWithUserData(workspace string, includeUserData, registeredCopy bool, preparedImages ...*snapshotImageInventory) (*backupSource, error) {
 	base := stateDir(workspace)
 	active, err := loadActiveState(base)
 	if err != nil {
@@ -193,7 +193,17 @@ func workspaceBackupSourceWithUserData(workspace string, includeUserData bool, p
 	if !includeUserData {
 		source.userDataPath = ""
 	}
-	if err := prepareLiveUserVolumes(source); err != nil {
+	// Registered stopped copies use hostd's descriptor walk, including
+	// nested subvolumes. The caller cannot traverse private Home directories.
+	if registeredCopy && source.userDataPath != "" {
+		volumes, e := registeredSnapshotVolumes(source.userDataPath)
+		if e != nil {
+			return nil, e
+		}
+		if len(volumes) != 0 {
+			return nil, fmt.Errorf("registered copy cannot transfer separate private volumes")
+		}
+	} else if err := prepareLiveUserVolumes(source); err != nil {
 		return nil, err
 	}
 	return source, nil
@@ -230,11 +240,13 @@ func writeSynthesizedMeta(workspace, destRoot, deploymentID string) error {
 // ---------------------------------------------------------------- transfers
 
 type transferRequest struct {
-	source   *backupSource
-	dest     string
-	destRoot string
-	mode     string
-	parent   *backupManifest
+	registered *registeredBackupCopy
+	backupID   string
+	source     *backupSource
+	dest       string
+	destRoot   string
+	mode       string
+	parent     *backupManifest
 	// parentSnapshotData is the local subvolume `btrfs send -p` computes the
 	// difference against.
 	parentSnapshotData string
@@ -504,6 +516,25 @@ func transferByCopy(req transferRequest) (*transferResult, error) {
 		return nil, err
 	}
 	emitProgress(req.json, "copy_files", 0, 0, "bytes")
+	if req.registered != nil {
+		if req.source.root != "" || len(req.source.userVolumes) != 0 || req.destRoot != backupTempRoot(req.dest, req.backupID) || req.source.dataPath != dataDir(req.workspace) {
+			return nil, failuref("data_transfer_failed", "registered copy requires the live workspace without separate user volumes")
+		}
+		channels := []string{backupChannelData, backupChannelMetadata}
+		if req.source.userDataPath != "" {
+			if req.source.userDataPath != userDataDir(req.workspace) {
+				return nil, failuref("userdata_transfer_failed", "invalid user data root")
+			}
+			if err := req.registered.copy(req.workspace, req.dest, req.backupID, "save", "userdata"); err != nil {
+				return nil, failuref("userdata_transfer_failed", "registered user data copy: %v", err)
+			}
+			channels = append(channels, backupChannelUserData)
+		}
+		if err := req.registered.copy(req.workspace, req.dest, req.backupID, "save", "data"); err != nil {
+			return nil, failuref("data_transfer_failed", "registered data copy: %v", err)
+		}
+		return &transferResult{channels: channels, bytes: treeSize(backupDataPath(req.destRoot)) + treeSize(backupUserDataPath(req.destRoot))}, nil
+	}
 	if req.source.userDataPath != "" {
 		emitProgress(req.json, "copy_userdata", 0, 0, "bytes")
 		if err := copyUserDataParent(req.source, backupUserDataPath(req.destRoot)); err != nil {

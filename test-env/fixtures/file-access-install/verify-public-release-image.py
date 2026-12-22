@@ -25,7 +25,7 @@ def main():
     if metadata.get('passed') is not True:
         raise SystemExit('completed original build required')
     expected = metadata['images']['gopeed']
-    image = json.loads(run('image', 'inspect', 'ghcr.io/anas-project/anas-gopeed:0.1.0-r1'))[0]
+    image = json.loads(run('image', 'inspect', 'ghcr.io/anas-project/anas-gopeed:0.1.0-r2'))[0]
     if (image['Id'] != expected['image_id'] or image['Architecture'] != 'amd64' or
             image['Config']['Entrypoint'] != ['/anas-gopeed'] or image['Config']['User'] != '65532:65532'):
         raise SystemExit('release image metadata differs')

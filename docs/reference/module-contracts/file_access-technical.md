@@ -2,6 +2,16 @@
 
 # file_access 技术说明
 
+Core 调用文件授权提供方的 `compose_exec` 操作时，仅通过环境变量 `ANAS_FILE_ACCESS_REQUEST` 传递请求。使用 `--no-TTY --interactive=false` 关闭终端和标准输入转发，避免提供方检查第二份输入时等待管道关闭。提供方仍拒绝同时收到两份请求，复核超时仍拒绝启动。
+
+每用户实例改名时，Samba 的 `inspect_identity` 可在身份解析结果中返回 `home_label`。Core 从已核验的个人挂载发现登录名变化，核对永久身份、域和账号 SID、UID/GID、容器来源与配置，停机后再核验授权。只有独立操作 `reconcile_home` 能移动原 Home。目标来自目录服务，调用方不能指定路径。Samba 在锁内核对目录对象、权限与归属登记，先持久登记目标，再以禁止覆盖的方式改名，同步父目录并复核原对象。中断后只按原记录重试。普通 SMB 登录、目录准备、查询和恢复均不能接管待处理的 Home。已有实例在 visit 或 activity 核验发现挂载失效时也会检查改名，普通策略读取不移动目录。Core 复用原编号和令牌，重新准备挂载并核验新容器。
+
+`inspect_application` 的查询类型 `anas.platform-administrator/v1` 只接受当前域 Role 组织单元下的平台管理员安全组。应用组和 APP_all 均不能通过。结果必须回显原始查询和类型，不能复用普通应用授权结果。该查询不发放文件权限。
+
+可选操作 `inspect_identity` 在目录尚不存在时只读核验人员身份和应用准入。v7 每用户文件模板要求提供方通过 `compose_exec` 提供此操作、`ensure` 和 `inspect`。预检只接受身份解析阶段的结果。Core 在准备目录时复核身份，创建容器前重新核对实际目录。
+
+对每用户模板，Core 设置 `context.require_application_group`。Samba FS 比对账号当前 `tokenGroups` 与本域应用组（含嵌套的 `APP_all`）或 Role 组织单元下的平台管理员组 SID。文件仍按本人身份授权。查询失败时拒绝访问。账号删除后仍可撤权。
+
 > 状态：`partial`。个人目录准备、SMB 适配、Core 运行投影和 Gopeed Hook 已有候选实现与隔离 Linux 子集验证；完整安装、共享目录、事件撤权、恢复和 Gopeed 宿主门禁仍未整体验收。返回[Contract 概览](./file_access.md)。
 
 ## 1. 权威身份与准备
@@ -10,7 +20,7 @@
 
 Samba 查询使用 critical domain-scope control 保持域内唯一性，避免正常命名上下文转介被误判；未支持控制或异常转介仍拒绝。Winbind 本人 SID 的 GID 自映射经往返核验后不列为附加组，其余组必须由 AD tokenGroups/主组和 Winbind 共同确认，不放宽未知组或复制人员数据库。
 
-`DirectoryPreparer` 对打开的目录 fd 检查真实设备/inode、owner、mode、POSIX ACL 和已知 Samba/Windows 元数据。HomeClaim 保存在 `/var/lib/samba/anas-file-access`，与 userdata 分离。按需创建先写 pending 记录、再交付权限；用途目录从受保护暂存区无覆盖发布。未知旧 Home、换名、同名新账号和不完整恢复不能自动认领。
+`DirectoryPreparer` 对打开的目录 fd 检查真实设备/inode、owner、mode、POSIX ACL 和已知 Samba/Windows 元数据。HomeClaim 保存在 `/var/lib/samba/anas-file-access`，与 userdata 分离。按需创建先写 pending 记录、再交付权限；用途目录从受保护暂存区无覆盖发布。普通准备时，未知旧 Home、换名、同名新账号和不完整恢复不能自动认领。
 
 `[Home]` 使用原生 `anas_home` VFS 连接扩展，不再使用 `%U/%u/%D`、`valid users = %U` 或 root-preexec shell。模板只有 root 控制的 `/userdata/Home` 入口；扩展直接读取已认证会话的原始账号、域、SID、Unix UID/GID，以有长度边界的二进制请求调用固定 root-owned CLI 的 `ensure-smb-session`。SID/UID/GID 必须与当前 AD/Winbind 解析一致，准备前后都复核；然后才把连接路径设为准确本人 Home。未通过时不回退到父目录、旧 shell 或同名替代目录。
 
@@ -81,3 +91,7 @@ Provider 的 revoke 无独立凭据可吊销，不查已删除账号、不删文
 只改变另一名用户的策略，不应重新准备未变化人员的root receipt、私有配置或目录对象。通用受管生命周期的v6 manifest可以由Core冻结准确实例来源；文件Contract本身仍为v1，Consumer仍只声明用途与稳定主体。加载保留receipt时必须由当前manifest关联原deployment、Provider、资源、Spec及控制面UID，不能仅凭旧receipt存在就授予权限。
 
 保留分支只执行当前Provider的只读inspect并比较身份、组和目录，不改写部署者资源记录。需要更新的实例仍须明确停止、执行窄范围准备与内核挂载核验。准备后的失败诊断仅使用固定类别，不转发Provider原始错误、凭据或身份值。当前应用验证和共享四组合的独立结果见统一文件计划及Gopeed计划§56；不把它们解释为硬配额、完整备份或所有事件撤权均完成。
+
+### 从备份恢复实例目录
+
+复制会改变私有状态和配置目录的设备号、inode（文件系统对象编号）。恢复时从已打开的数据目录逐级读取登记表，禁止符号链接和跨挂载。仅当 root 保存的准备记录、旧文件授权中的账号和目录实际属主、权限及 ACL 全部相符时，才原子更新这两个目录编号。普通启动仍拒绝被替换的目录。旧授权只用于核对归属，首次开通请求还须取得新部署的授权。

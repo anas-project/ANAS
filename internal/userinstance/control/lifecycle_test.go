@@ -537,91 +537,7 @@ func TestRecoveryWaitsFullIdleWindowWithoutFabricatingRequest(t *testing.T) {
 	}
 }
 
-// A full admission may stop only a verified peer with no open response, no
-// request for the quiet window and fully observed idle work. Busy, seeding,
-// unknown, locked or recently used peers keep running and the newcomer gets
-// ErrCapacity; there is no queue and no task preemption.
-func TestFullAdmissionReclaimsOnlyQuietIdlePeer(t *testing.T) {
-	cfg := settings(t)
-	cfg.MaxRunningUsers = 1
-	f := fakeInstances()
-	l := lifecycle(t, cfg, f, admitted)
-	var mu sync.Mutex
-	work, observeErr, observed := Work{Known: true}, error(nil), 0
-	l.SetWorkObserver(func(_ context.Context, anchor string) (Work, error) {
-		mu.Lock()
-		defer mu.Unlock()
-		if anchor != a {
-			t.Errorf("observed the wrong peer")
-		}
-		observed++
-		return work, observeErr
-	})
-	lease, err := l.Acquire(t.Context(), a)
-	if err != nil {
-		t.Fatal(err)
-	}
-	quiet := func(age time.Duration) {
-		u := l.users[a]
-		u.activityMu.Lock()
-		u.lastRequest = time.Now().Add(-age)
-		u.observationStarted = u.lastRequest
-		u.activityMu.Unlock()
-	}
-	refused := func(reason string) {
-		t.Helper()
-		if _, err := l.Acquire(t.Context(), b); !errors.Is(err, ErrCapacity) {
-			t.Fatalf("%s: newcomer admitted or wrong error: %v", reason, err)
-		}
-		if f.count("stop") != 0 || !l.Ready(a) {
-			t.Fatalf("%s: peer was stopped", reason)
-		}
-	}
-	quiet(time.Hour)
-	refused("open response")
-	lease.Close()
-	quiet(30 * time.Second)
-	refused("recent request")
-	if observed != 0 {
-		t.Fatal("recently used peer was probed")
-	}
-	quiet(time.Hour)
-	for _, c := range []struct {
-		name string
-		work Work
-		err  error
-	}{
-		{"background work", Work{Known: true, Hold: "background_work"}, nil},
-		{"seeding", Work{Known: true, Hold: "seeding_required"}, nil},
-		{"unknown work", Work{}, nil},
-		{"observation failure", Work{Known: true}, errors.New("socket")},
-	} {
-		mu.Lock()
-		work, observeErr = c.work, c.err
-		mu.Unlock()
-		refused(c.name)
-	}
-	mu.Lock()
-	work, observeErr = Work{Known: true}, nil
-	mu.Unlock()
-	// A peer busy in its own transition is skipped, never waited for.
-	l.users[a].gate <- struct{}{}
-	refused("peer locked")
-	<-l.users[a].gate
-	acquire(t, l, b)
-	if f.count("stop") != 1 || l.Ready(a) || !l.Ready(b) || l.Snapshot().RunningUsers != 1 {
-		t.Fatal("quiet idle peer was not reclaimed exactly once")
-	}
-	f.mu.Lock()
-	stopped := f.state["private-1"].Stopped()
-	f.mu.Unlock()
-	if !stopped {
-		t.Fatal("reclaimed peer still running")
-	}
-}
-
-// Without a work observer nothing is reclaimed, even a long-idle peer.
-func TestFullAdmissionWithoutObserverRefuses(t *testing.T) {
+func TestFullAdmissionNeverStopsIdlePeer(t *testing.T) {
 	cfg := settings(t)
 	cfg.MaxRunningUsers = 1
 	f := fakeInstances()
@@ -637,6 +553,157 @@ func TestFullAdmissionWithoutObserverRefuses(t *testing.T) {
 	u.observationStarted = u.lastRequest
 	u.activityMu.Unlock()
 	if _, err := l.Acquire(t.Context(), b); !errors.Is(err, ErrCapacity) || f.count("stop") != 0 {
-		t.Fatalf("reclaimed without observation: %v", err)
+		t.Fatalf("full admission must refuse without stopping peers: %v", err)
+	}
+}
+
+func TestRegisterProvisionedSharesGateAndRetainsRevocation(t *testing.T) {
+	cfg := settings(t)
+	user := cfg.Users["record_a"]
+	cfg.Users = map[string]User{}
+	f := fakeInstances()
+	id := "u-" + strings.Repeat("a", 32)
+	r := f.state["private-1"]
+	r.Instance = id
+	f.state[id] = r
+	l, err := NewLifecycle(t.Context(), cfg, nil, f, admitted)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	for range 12 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := l.RegisterProvisioned(user, id); err != nil {
+				t.Error(err)
+				return
+			}
+			lease, err := l.Acquire(t.Context(), a)
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			defer lease.Close()
+		}()
+	}
+	wg.Wait()
+	if f.count("start") != 1 || !l.Ready(a) {
+		t.Fatal("concurrent registration replaced a gate")
+	}
+	other := user
+	other.Anchor = b
+	if l.RegisterProvisioned(other, id) == nil || l.RegisterProvisioned(user, "u-"+strings.Repeat("b", 32)) == nil {
+		t.Fatal("accepted a conflicting binding")
+	}
+	if err := l.Revoke(t.Context(), a); err != nil {
+		t.Fatal(err)
+	}
+	if !errors.Is(l.RegisterProvisioned(user, id), ErrDenied) {
+		t.Fatal("registration cleared revocation")
+	}
+}
+
+func TestRevocationBeforeEnrollmentOrRestore(t *testing.T) {
+	cfg := settings(t)
+	user := cfg.Users["record_a"]
+	cfg.Users = map[string]User{}
+	f := fakeInstances()
+	id := "u-" + strings.Repeat("c", 32)
+	l, err := NewLifecycle(t.Context(), cfg, nil, f, admitted)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := l.Revoke(t.Context(), a); err != nil {
+		t.Fatal(err)
+	}
+	if l.RegisterProvisioned(user, id) != ErrDenied {
+		t.Fatal("late registration bypassed cutoff")
+	}
+	if l.Readmit(t.Context(), a, func(context.Context, string) error { return ErrDenied }) != ErrDenied {
+		t.Fatal("stale session accepted")
+	}
+	if l.Readmit(t.Context(), a, func(ctx context.Context, anchor string) error { return l.Revoke(ctx, anchor) }) != ErrTransition {
+		t.Fatal("lost concurrent cutoff")
+	}
+	if l.RegisterProvisioned(user, id) != ErrDenied {
+		t.Fatal("newer cutoff cleared")
+	}
+	if err := l.Readmit(t.Context(), a, admitted); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.RegisterProvisioned(user, id); err != nil || len(f.calls) != 0 {
+		t.Fatal("resume should not run an engine operation", err)
+	}
+}
+
+func TestReplaceDeletedRequiresFreshRegistration(t *testing.T) {
+	cfg := settings(t)
+	user := cfg.Users["record_a"]
+	cfg.Users = map[string]User{}
+	f := fakeInstances()
+	old, next := "u-"+strings.Repeat("c", 32), "u-"+strings.Repeat("d", 32)
+	r := f.state["private-1"]
+	r.Instance = old
+	f.state[old] = r
+	ctx := t.Context()
+	l, err := NewLifecycle(ctx, cfg, nil, f, admitted)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = l.RegisterProvisioned(user, old); err != nil {
+		t.Fatal(err)
+	}
+	lease, err := l.Acquire(ctx, a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lease.Close()
+	if l.ReplaceDeleted(ctx, user, next, old) == nil || l.ReplaceDeleted(ctx, user, old, old) == nil || !l.Ready(a) {
+		t.Fatal("accepted stale replacement")
+	}
+	if err = l.ReplaceDeleted(ctx, user, old, next); err != nil {
+		t.Fatal(err)
+	}
+	if l.Ready(a) || len(l.ActiveAnchors()) != 0 || lease.Context().Err() == nil || l.lookup(a).instance != next {
+		t.Fatal("old registration survived")
+	}
+	l.mu.Lock()
+	l.revoked[a] = true
+	l.mu.Unlock()
+	if !errors.Is(l.ReplaceDeleted(ctx, user, next, old), ErrDenied) {
+		t.Fatal("revocation lost")
+	}
+}
+
+// TEST_CASES: GPD-T-005
+func TestLifecycleRechecksRecoveredRunningEngineAfterReadinessFailure(t *testing.T) {
+	f := fakeInstances()
+	f.set("private-1", "running", "healthy")
+	cfg := settings(t)
+	cfg.MaxRunningUsers = 1
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	var attempts atomic.Int32
+	l, err := NewLifecycleWithEngine(t.Context(), cfg, bindings(), f, admitted, func(context.Context, string) error {
+		if attempts.Add(1) == 1 {
+			cancel()
+			return context.Canceled
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if lease, err := l.Acquire(ctx, a); err == nil || lease != nil || l.Ready(a) {
+		t.Fatal("failed readiness published route")
+	}
+	if _, err := l.Acquire(t.Context(), b); !errors.Is(err, ErrCapacity) {
+		t.Fatal("uncertain engine lost capacity", err)
+	}
+	before := f.count("inspect")
+	acquire(t, l, a)
+	if attempts.Load() != 2 || f.count("inspect") != before+1 || f.count("start") != 0 || f.count("stop") != 0 {
+		t.Fatal("expected fresh observation and preparation without mutation")
 	}
 }

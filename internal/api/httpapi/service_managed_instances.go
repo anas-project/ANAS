@@ -11,6 +11,7 @@ import (
 	"github.com/anas-project/ANAS/internal/actionabi"
 	"github.com/anas-project/ANAS/internal/application"
 	"github.com/anas-project/ANAS/internal/deployment"
+	"github.com/anas-project/ANAS/internal/userinstance"
 )
 
 const PermissionManagedInstanceControl Permission = "runtime.instances.control"
@@ -95,7 +96,7 @@ func (h *handler) controlServiceManagedInstance(w http.ResponseWriter, r *http.R
 		}
 		return
 	}
-	if result.LimitsReady && (!result.LimitsPrepared || result.State != "running" || result.LimitsProblem != "") || result.LimitsProblem != "" && result.LimitsProblem != "space_low" && result.LimitsProblem != "limits_unavailable" || result.DeploymentID != request.DeploymentID || result.Instance != request.Instance || !managedResultState(result.State, result.Health) || !managedGeneration.MatchString(result.Generation) {
+	if result.DashboardEndpoint != "" && (!userinstance.ValidDashboardEndpoint(result.DashboardEndpoint) || result.State != "running" || result.LimitsPrepared || result.LimitsReady || result.LimitsProblem != "") || result.LimitsReady && (!result.LimitsPrepared || result.State != "running" || result.LimitsProblem != "") || result.LimitsProblem != "" && result.LimitsProblem != "space_low" && result.LimitsProblem != "limits_unavailable" || result.DeploymentID != request.DeploymentID || result.Instance != request.Instance || !managedResultState(result.State, result.Health) || !managedGeneration.MatchString(result.Generation) {
 		writeProblem(w, 503, "managed_instance_outcome_unknown", "managed instance operation could not be confirmed")
 		return
 	}

@@ -95,6 +95,12 @@ func (a *app) requireManagedApplyStopped(current, target *deploymentManifest, al
 	defer cancel()
 	for _, name := range names {
 		frozen, ok := current.Modules[name]
+		if ok && frozen.UserInstance != nil && (frozen.UserInstance.Guard != nil || frozen.UserInstance.OIDC != nil) {
+			if err := a.checkGuardedApply(ctx, current, name, target.Modules[name].UserInstance); err != nil {
+				return err
+			}
+			continue
+		}
 		if !ok || frozen.ManagedInstances == nil {
 			continue
 		}

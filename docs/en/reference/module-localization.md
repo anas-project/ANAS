@@ -15,6 +15,7 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 | [forgejo](#forgejo) | 17.0.1-r3 | configured | supported | application | fallback | not_consumed | 31 |
 | [freeradius](#freeradius) | 3.2.10-r5 | container | not_applicable | none | not_applicable | not_applicable | 0 |
 | [gopeed](#gopeed) | 0.1.0-r2 | utc | supported | application | not_consumed | not_consumed | 3 |
+| [hermes](#hermes) | 0.1.0-r1 | utc | fixed | fixed | not_consumed | not_consumed | 1 |
 | [immich](#immich) | 3.2.4-r2 | container | supported | browser | not_consumed | not_consumed | 88 |
 | [incus](#incus) | 7.3.0-r5 | not_applicable | not_applicable | none | not_consumed | not_consumed | 0 |
 | [lam](#lam) | 9.6.0-r9 | application | supported | deployment_default | applied | not_consumed | 15 |
@@ -129,6 +130,16 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 - **Supported / 支持语言：** `en`, `zh-CN`, `zh-TW`
 - **Notes / 说明：** Recovery and seeding text covers English and simplified/traditional Chinese, not every official Flutter page. Eight-language administrator metadata is separate.
 - **Evidence / 证据：** [0.1.0 — modules/gopeed/auth/recovery.go](https://github.com/anas-project/ANAS/blob/master/modules/gopeed/auth/recovery.go); [0.1.0 — modules/gopeed/gateway/seeding.go](https://github.com/anas-project/ANAS/blob/master/modules/gopeed/gateway/seeding.go)
+
+## hermes
+
+- **Version / 版本：** `0.1.0-r1`; reviewed 2026-12-20
+- **Timezone / 时区：** `utc` — The gateway persists absolute revocation times.
+- **Language / 语言：** `fixed`, `fixed` — Gateway recovery confirmation
+- **ANAS globals / 全局默认：** `default_language=not_consumed`; `default_locale=not_consumed`
+- **Fallback / 回退：** Recovery confirmation is currently in Simplified Chinese.
+- **Supported / 支持语言：** `zh-CN`
+- **Evidence / 证据：** [0.1.0 — modules/hermes/service/main.go](https://github.com/anas-project/ANAS/blob/master/modules/hermes/service/main.go)
 
 ## immich
 

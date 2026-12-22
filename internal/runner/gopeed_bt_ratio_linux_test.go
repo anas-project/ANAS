@@ -204,14 +204,24 @@ func exerciseBTSeedRatioRestart(t *testing.T, workspace string, api *engineRunti
 	}
 	adRecoveryWait(t, "ratio peer did not receive the below-threshold sample", 45*time.Second, func() bool { n, e := received(); return e == nil && n == 256<<10 })
 	time.Sleep(4 * time.Second)
-	var stats struct {
+	type seedSnapshot struct {
 		SeedBytes int64   `json:"seedBytes"`
 		SeedRatio float64 `json:"seedRatio"`
 		SeedTime  int64   `json:"seedTime"`
 	}
+	readStats := func() seedSnapshot {
+		var data struct {
+			Snapshot *seedSnapshot `json:"snapshot"`
+		}
+		if err := call("GET", "tasks/"+task+"/stats", nil, &data); err != nil || data.Snapshot == nil {
+			t.Fatal("native seed snapshot unavailable", err)
+		}
+		return *data.Snapshot
+	}
+	stats := readStats()
 	v, e := readTask()
 	held, pe := received()
-	if e != nil || !v.Uploading || pe != nil || held != 256<<10 || call("GET", "tasks/"+task+"/stats", nil, &stats) != nil || stats.SeedBytes != 256<<10 || stats.SeedRatio != 0.125 {
+	if e != nil || !v.Uploading || pe != nil || held != 256<<10 || stats.SeedBytes != 256<<10 || stats.SeedRatio != 0.125 {
 		t.Fatal("below-threshold seed did not remain active", held, stats)
 	}
 	proof["below_threshold_verified_bytes"] = held
@@ -224,7 +234,8 @@ func exerciseBTSeedRatioRestart(t *testing.T, workspace string, api *engineRunti
 		return e == nil && v.ID == task && v.Status == "done" && !v.Uploading && v.Progress.Downloaded == btFixtureSize
 	})
 	final, pe := received()
-	if pe != nil || final < btFixtureSize/4 || call("GET", "tasks/"+task+"/stats", nil, &stats) != nil || stats.SeedBytes < btFixtureSize/4 || stats.SeedRatio < 0.25 || math.Abs(stats.SeedRatio-float64(stats.SeedBytes)/btFixtureSize) > 1e-12 {
+	stats = readStats()
+	if pe != nil || final < btFixtureSize/4 || stats.SeedBytes < btFixtureSize/4 || stats.SeedRatio < 0.25 || math.Abs(stats.SeedRatio-float64(stats.SeedBytes)/btFixtureSize) > 1e-12 {
 		t.Fatal("stop did not have both peer and native ratio evidence", final, stats)
 	}
 	still := observe(httpFixtureInstance)

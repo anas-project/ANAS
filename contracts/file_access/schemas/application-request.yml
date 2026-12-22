@@ -1,0 +1,18 @@
+type: object
+additional_properties: false
+required: [schema, deployment, consumer, provider, anchor]
+properties:
+  schema:
+    enum: [anas.application-access/v1, anas.platform-administrator/v1]
+  deployment:
+    type: string
+    pattern: '^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$'
+  consumer:
+    type: string
+    pattern: '^[a-z][a-z0-9_]{0,62}$'
+  provider:
+    type: string
+    pattern: '^[a-z][a-z0-9_]{0,62}$'
+  anchor:
+    type: string
+    pattern: '^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$'

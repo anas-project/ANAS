@@ -287,6 +287,12 @@ func (service *workspaceDeploymentPlanApplication) Apply(ctx context.Context, re
 		return application.ApplyResult{}, deploymentApplicationError(code, err)
 	}
 	defer unlock()
+	return service.applyLocked(ctx, request, false)
+}
+
+// Restore already owns the workspace lock. It must not release it to apply.
+func (service *workspaceDeploymentPlanApplication) applyLocked(ctx context.Context, request application.ApplyRequest, restoring bool) (application.ApplyResult, error) {
+	base := stateDir(service.workspace)
 	if service.daemon {
 		plan, err := service.planLocked(ctx)
 		if err != nil {
@@ -353,7 +359,7 @@ func (service *workspaceDeploymentPlanApplication) Apply(ctx context.Context, re
 		}
 	}
 	if err := activateDeployment(base, deploymentID, activateOptions{
-		allowRisky: request.AllowRisky, snapshot: request.Snapshot, noSnapshot: request.NoSnapshot,
+		restoring: restoring, allowRisky: request.AllowRisky, snapshot: request.Snapshot, noSnapshot: request.NoSnapshot,
 		yes: request.Confirmed, json: service.jsonMode, ctx: ctx, events: service.events,
 		restrictedProcessEnvironment: service.daemon,
 	}); err != nil {
@@ -458,6 +464,9 @@ func (service *workspaceDeploymentPlanApplication) ExecuteLifecycle(ctx context.
 		active, err := loadActiveState(base)
 		if err != nil {
 			return application.LifecycleResult{}, deploymentApplicationErrorFromCLI(preconditionErrorf("state_unreadable", "%s", err.Error()))
+		}
+		if err := requireNoPendingPublication(base); err != nil {
+			return application.LifecycleResult{}, deploymentApplicationErrorFromCLI(err)
 		}
 		pending, err := postgresMaintenancePending(base, active.ActiveDeployment)
 		if err != nil {

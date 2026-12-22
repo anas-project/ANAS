@@ -69,3 +69,33 @@ func TestSettingsRejectUnboundedOrAmbiguousInput(t *testing.T) {
 		}
 	}
 }
+
+func TestRunPoliciesKeepBusyAndAlwaysRunning(t *testing.T) {
+	for _, policy := range []string{"always", "idle", "background"} {
+		t.Run(policy, func(t *testing.T) {
+			cfg := settings(t)
+			user := cfg.Users["record_a"]
+			user.RunPolicy = policy
+			cfg.Users["record_a"] = user
+			f := fakeInstances()
+			l := lifecycle(t, cfg, f, admitted)
+			lease := acquire(t, l, a)
+			if d, err := l.StopIfIdle(t.Context(), a, nil); err != nil || d.Stop {
+				t.Fatal(d, err)
+			}
+			lease.Close()
+			u := l.users[a]
+			u.activityMu.Lock()
+			u.lastRequest = time.Now().Add(-time.Hour)
+			u.observationStarted = u.lastRequest
+			u.activityMu.Unlock()
+			if l.IdleDue(a, time.Now()) != (policy != "always") {
+				t.Fatal("wrong idle schedule")
+			}
+			d, err := l.StopIfIdle(t.Context(), a, nil)
+			if err != nil || d.Stop != (policy == "idle") {
+				t.Fatal(d, err)
+			}
+		})
+	}
+}

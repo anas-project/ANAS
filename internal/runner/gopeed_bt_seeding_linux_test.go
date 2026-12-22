@@ -199,7 +199,7 @@ func exerciseBTSeeding(t *testing.T, workspace string, api *engineRuntime.Client
 		}
 		decision := control.EvaluateIdle(time.Now(), 30*time.Second, control.Activity{LastAuthenticatedRequest: time.Now().Add(-time.Hour), Work: work})
 		if seed && (decision.Stop || decision.Reason != "seeding_required") {
-			t.Fatal("zero-peer seed classified idle")
+			t.Fatal("zero-upload seed classified idle")
 		}
 	}
 	checkWork(true)
@@ -209,6 +209,7 @@ func exerciseBTSeeding(t *testing.T, workspace string, api *engineRuntime.Client
 	}
 	// No application/browser requests occur during this real idle interval.
 	// Direct native and management observations do not renew user activity.
+	finishQuiet := measureGopeedEngine(t, "seed-quiet")
 	timer := time.NewTimer(65 * time.Second)
 	select {
 	case <-t.Context().Done():
@@ -216,6 +217,7 @@ func exerciseBTSeeding(t *testing.T, workspace string, api *engineRuntime.Client
 		t.Fatal("fixture canceled")
 	case <-timer.C:
 	}
+	finishQuiet()
 	alice := observe(httpFixtureInstance)
 	bob := observe(multiHTTPInstance)
 	if !alice.Ready() || alice.Generation != aliceBefore.Generation || !bob.Stopped() || bob.Generation != bobBefore.Generation {
@@ -223,15 +225,17 @@ func exerciseBTSeeding(t *testing.T, workspace string, api *engineRuntime.Client
 	}
 	checkWork(true)
 	if n, ok := seedingReceivedBytes(); !ok || n != 0 {
-		t.Fatal("zero-peer control was not quiet")
+		t.Fatal("zero-upload control was not quiet")
 	}
-	t.Log("REAL_SEEDING_ZERO_PEER_IDLE_VERIFIED idle_seconds=30 quiet_seconds=65 ordinary_logout=true idle_other_stopped=true")
-	// The existing source changes to a leecher only via this guest-owned
+	t.Log("REAL_SEEDING_ZERO_UPLOAD_IDLE_VERIFIED idle_seconds=30 quiet_seconds=65 ordinary_logout=true idle_other_stopped=true")
+	// The receiver only requests pieces after this guest-owned
 	// marker. It verifies each block actually uploaded by the real engine.
+	finishUpload := measureGopeedEngine(t, "seed-upload")
 	if os.WriteFile(filepath.Join(btFixtureSourceRoot, "leech"), nil, 0600) != nil {
 		t.Fatal("bounded peer marker")
 	}
 	adRecoveryWait(t, "actual seed upload after logout", 50*time.Second, func() bool { n, ok := seedingReceivedBytes(); return ok && n >= 256<<10 })
+	finishUpload()
 	checkWork(true)
 	alice = observe(httpFixtureInstance)
 	if !alice.Ready() || alice.Generation != aliceBefore.Generation {

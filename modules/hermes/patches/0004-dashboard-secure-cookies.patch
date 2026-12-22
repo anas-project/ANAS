@@ -1,0 +1,10 @@
+--- a/hermes_cli/dashboard_auth/cookies.py
++++ b/hermes_cli/dashboard_auth/cookies.py
+@@ -247,3 +247,5 @@
+ def detect_https(request: Request) -> bool:
+-    """``Secure`` flag decision (honours ``X-Forwarded-Proto`` under uvicorn ``proxy_headers``)."""
+-    return request.url.scheme == "https"
++    # The ANAS launcher accepts only HTTPS public origins. The private
++    # HTTP hop must never downgrade cookies stored by the gateway or
++    # require trusting forwarded headers from a dynamic bridge address.
++    return True

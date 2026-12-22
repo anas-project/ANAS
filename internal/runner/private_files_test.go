@@ -137,4 +137,13 @@ func TestRuntimeRestoreUsesCurrentDeploymentForRetainedArtifact(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(runtimeDir, "projected.txt")); !os.IsNotExist(err) {
 		t.Fatal("starting service was redundantly restored")
 	}
+	mod.PrivateFiles = nil
+	mod.UserInstance = dashboardTestTemplate()
+	a.reg["demo"] = mod
+	if err := a.refreshPrivateFileProjections(nil); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := os.ReadFile(filepath.Join(runtimeDir, "projected.txt")); err != nil || string(b) != "dep-target" {
+		t.Fatal("retained dashboard needs current deployment ID")
+	}
 }

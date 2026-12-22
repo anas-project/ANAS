@@ -100,7 +100,7 @@ func (a *app) prepareFileAccessModule(mod Module, modulesRoot string) error {
 			if err != nil {
 				return err
 			}
-			expected, err := fileAccessRequest(request, bindingDeployment)
+			expected, err := a.scopedFileAccessRequest(request, bindingDeployment)
 			if err != nil {
 				return err
 			}
@@ -386,7 +386,7 @@ func (a *app) loadFileAccessRuntime(mod Module) (fileAccessRuntimeState, error) 
 			if set.DeploymentID != bindingDeployment {
 				return state, fileaccess.ErrUnverified
 			}
-			expected, err := fileAccessRequest(request, bindingDeployment)
+			expected, err := a.scopedFileAccessRequest(request, bindingDeployment)
 			if err != nil || set.Bindings[index].Request != expected {
 				return state, fileaccess.ErrUnverified
 			}

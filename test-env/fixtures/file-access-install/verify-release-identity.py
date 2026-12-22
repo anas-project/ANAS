@@ -181,9 +181,15 @@ def main():
         dc_created = True
         wait('fresh directory did not become ready', lambda: run('exec', dc, 'python3', '-c',
              "import socket; socket.create_connection(('127.0.0.1',636),1).close()", check=False).returncode == 0, 180)
-        for group in ['APP_gopeed', 'APP_all']:
+        # Use an ordinary platform group. No test user receives AD domain
+        # administrator rights. Each login relies on exactly one grant.
+        grants = {'APP_gopeed': 'alice', 'APP_all': 'bob', 'Admins': 'o_brien'}
+        for group, person in grants.items():
             run('exec', dc, 'samba-tool', 'group', 'add', group)
-        run('exec', dc, 'samba-tool', 'group', 'addmembers', 'APP_gopeed', 'alice,bob')
+            run('exec', dc, 'samba-tool', 'group', 'addmembers', group, person)
+            members = run('exec', dc, 'samba-tool', 'group', 'listmembers', group).stdout
+            if members.decode().splitlines() != [person]:
+                raise RuntimeError('unexpected application admission membership')
         phase = 'certificate-and-proxy'
         run('run', '--rm', '--network', 'none', '--entrypoint', 'openssl',
             '--mount', 'type=bind,src='+str(certs)+',dst=/work', images['traefik'],
@@ -228,7 +234,7 @@ def main():
                     LLNG_DB_USERNAME='lemonldap_ng', LLNG_DB_PASSWORD=resource_password, LLNG_NETWORK_DB=pgenv['POSTGRES_NETWORK_NAME'],
                     LLNG_LOG_LEVEL='warn', LLNG_ENABLE_TEST='false', LLNG_WORKERS='2',
                     ANAS_IDENTITY_OIDC_CLIENTS='gopeed', ANAS_IDENTITY_SAML_CLIENTS='', ANAS_IAM_BINDING__GOPEED__INTERFACE='oidc',
-                    SAMBA_DC_ADMIN_GROUP_NAME='Domain Admins', SAMBA_DC_BASE_GROUPS_DN='CN=Users,DC=fileaccess,DC=test',
+                    SAMBA_DC_ADMIN_GROUP_NAME='Admins', SAMBA_DC_BASE_GROUPS_DN='CN=Users,DC=fileaccess,DC=test',
                     SAMBA_DC_BASE_GROUPS_ROLE_DN='CN=Users,DC=fileaccess,DC=test', SAMBA_DC_BASE_USERS_DN='OU=People,DC=fileaccess,DC=test',
                     SAMBA_DC_LDAPS_PORT='636', SAMBA_DC_LDAPS_SERVER_URL='ldaps://dc.fileaccess.test',
                     SAMBA_DC_PASSWORD_BIND_DN='CN=svc_reader,OU=Service Accounts,DC=fileaccess,DC=test',
@@ -240,9 +246,12 @@ def main():
         hook('llng', 'calculate', llng)
         policy = json.loads(Path('/inputs/gopeed-policy.json').read_text())
         policy['domain_prefix'] = 'gopeed'
-        gpenv = dict(base, SAMBA_DC_APP_FILTER='true', SAMBA_DC_ADMIN_GROUP_NAME='Domain Admins')
+        policy['users'] = {}
+        gpenv = dict(base, ANAS_USER_INSTANCE_TEMPLATE='1', SAMBA_DC_APP_FILTER='true', SAMBA_DC_ADMIN_GROUP_NAME='Admins')
         gpenv.update({'GOPEED_'+k.upper(): v if isinstance(v, str) else json.dumps(v, separators=(',', ':')) for k, v in policy.items()})
         registered = hook('gopeed', 'calculate', gpenv)
+        if registered.get('secrets') or registered['env'].get('ANAS_IAM_CLIENT__GOPEED__ALLOW_GROUPS') != 'APP_gopeed,APP_all,Admins':
+            raise RuntimeError('unexpected enrollment bindings or admission groups')
         llng.update({k: v for k, v in registered['env'].items() if k.startswith('ANAS_IAM_CLIENT__GOPEED__')})
         hook('llng', 'render_env', llng)
         if llng['OIDC_RP__GOPEED__CLIENT_ID'] != 'anas-gopeed' or llng['OIDC_RP__GOPEED__PUBLIC_CLIENT'] != '1':
@@ -406,7 +415,8 @@ def main():
                 for name in paths:
                     (certs/name).unlink(missing_ok=True)
             audience = claims.get('aud')
-            subject = {'alice': '11111111-1111-4111-8111-111111111111', 'bob': '22222222-2222-4222-8222-222222222222'}[person]
+            subject = {'alice': '11111111-1111-4111-8111-111111111111', 'bob': '22222222-2222-4222-8222-222222222222',
+                       'o_brien': '55555555-5555-4555-8555-555555555555'}[person]
             if (claims.get('iss') != issuer or audience not in ('anas-gopeed', ['anas-gopeed']) or
                     claims.get('nonce') != nonce or claims.get('sub') != subject or
                     not isinstance(claims.get('exp'), int) or claims['exp'] <= time.time()):
@@ -462,6 +472,9 @@ def main():
         authenticate('alice', alice, True)
         authenticate('bob', bob, True)
         result.update(real_ad_login_two_users=True, native_pkce_and_signed_id_tokens=True)
+        phase = 'platform-admin-only'
+        authenticate('o_brien', http.cookiejar.CookieJar(), True)
+        result.update(application_group_only=True, app_all_only=True, platform_admin_only=True)
         phase = 'iam-restart'
         before = inspect(prefix+'llng')
         compose('llng', 'stop', '--timeout', '15', 'anas_llng')

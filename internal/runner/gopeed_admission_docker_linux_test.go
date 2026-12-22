@@ -1,6 +1,6 @@
 //go:build linux
 
-// TEST_CASES: GPD-T-019
+// TEST_CASES: GPD-T-019, GPD-T-028, GPD-T-037, GPD-T-040
 package runner
 
 import (
@@ -31,6 +31,7 @@ import (
 	"github.com/anas-project/ANAS/internal/fileaccess"
 	"github.com/anas-project/ANAS/internal/hostaction"
 	"github.com/anas-project/ANAS/internal/jobexecutor"
+	"github.com/anas-project/ANAS/internal/runtimequota"
 )
 
 const admissionToken = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -92,13 +93,32 @@ func runGopeedInstalledCoreHostdAdmission(t *testing.T, installedSystemd bool) {
 	if os.Mkdir(workspace, 0700) != nil || os.Chown(workspace, 1000, 1000) != nil {
 		t.Fatal("workspace")
 	}
-	for _, name := range []string{"userdata", "userdata/sample_files", "provider-state"} {
+	if os.Getenv("ANAS_RELEASE_COPY") == "1" {
+		if os.Mkdir(filepath.Join(workspace, "data"), 0700) != nil || os.Chown(filepath.Join(workspace, "data"), 1000, 1000) != nil || os.MkdirAll(filepath.Join(workspace, "data/samba_fs/var"), 0755) != nil {
+			t.Fatal("prepare Samba state parents")
+		}
+	}
+	for _, name := range []string{"userdata", gopeedFixtureData(), gopeedFixtureClaims()} {
 		if os.Mkdir(filepath.Join(workspace, name), 0755) != nil {
 			t.Fatal("file roots")
 		}
+		if name == "userdata" && gopeedHomeFixture() {
+			mountGopeedVolume(t, filepath.Join(workspace, name))
+		}
+		if name == gopeedFixtureData() && gopeedHomeFixture() {
+			parent, e := os.Open(filepath.Join(workspace, name))
+			if e != nil {
+				t.Fatal(e)
+			}
+			e = runtimequota.CreatePlainSubvolume(parent, "CollectiveDownloads")
+			parent.Close()
+			if e != nil {
+				t.Fatal(e)
+			}
+		}
 	}
 	if applyPublishFixture() {
-		if err := os.Chmod(filepath.Join(workspace, "provider-state"), 0700); err != nil {
+		if err := os.Chmod(filepath.Join(workspace, gopeedFixtureClaims()), 0700); err != nil {
 			t.Fatal("private persistent publication Provider state", err)
 		}
 	}
@@ -124,6 +144,20 @@ func runGopeedInstalledCoreHostdAdmission(t *testing.T, installedSystemd bool) {
 		t.Fatal("root peer enrollment")
 	}
 	config := "api_version: anas.console-config/v1\nmode: loopback\nconsole_store: /fixture/admission-console\nhost_actions: true\nworkspaces:\n  - id: main\n    path: " + workspace + "\n    runtime_file_access_root: " + workspace + "/userdata\n"
+	if os.Getenv("ANAS_RELEASE_COPY") == "1" {
+		for _, p := range []string{dockerFileFixture + "/empty-restore", dockerFileFixture + "/copy-destination"} {
+			if os.Mkdir(p, 0700) != nil || os.Chown(p, 1000, 1000) != nil {
+				t.Fatal("prepare registered backup roots")
+			}
+			if gopeedHomeFixture() && p == dockerFileFixture+"/empty-restore" {
+				mountGopeedVolume(t, p)
+				if os.Chown(p, 1000, 1000) != nil || os.Chmod(p, 0700) != nil {
+					t.Fatal("new Btrfs target owner")
+				}
+			}
+		}
+		config += "  - id: restored\n    path: " + dockerFileFixture + "/empty-restore\n    runtime_file_access_root: " + dockerFileFixture + "/empty-restore/userdata\nbackup_targets:\n  - id: fixture\n    path: " + dockerFileFixture + "/copy-destination\n"
+	}
 	if os.WriteFile("/etc/anas/anasd.yml", []byte(config), 0600) != nil {
 		t.Fatal("root workspace registration")
 	}
@@ -174,16 +208,27 @@ func runGopeedInstalledCoreHostdAdmission(t *testing.T, installedSystemd bool) {
 		t.Fatal(err, string(body))
 	}
 	if formalHookFixture() && !releaseStackFixture() {
-		const tag = "ghcr.io/anas-project/anas-gopeed:0.1.0-r1"
-		if _, err := fileInstallDocker(t.Context(), nil, "tag", image, tag); err != nil {
+		const tag = "ghcr.io/anas-project/anas-gopeed:0.1.0-r2"
+		tagImage := image
+		if powerFixture() {
+			tagImage = powerOld
+		}
+		if _, err := fileInstallDocker(t.Context(), nil, "tag", tagImage, tag); err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { _, _ = fileInstallDocker(context.Background(), nil, "image", "rm", tag) })
 	}
 	defer func() { _, _ = fileInstallDocker(context.Background(), nil, "image", "rm", image) }()
+	if formalHookFixture() {
+		// Both the initial and published engines use dedicated bridges.
+		enableGopeedGuestRouting(t)
+	}
 	setupBudget := 580 * time.Second
 	if adUIFixture() {
 		setupBudget = 1100 * time.Second
+		if os.Getenv("ANAS_RELEASE_RENAME") == "1" {
+			setupBudget = 2100 * time.Second
+		}
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), setupBudget)
 	defer cancel()
@@ -234,6 +279,18 @@ func runGopeedInstalledCoreHostdAdmission(t *testing.T, installedSystemd bool) {
 		}
 		if releaseStackFixture() {
 			child.Env = append(child.Env, "ANAS_GOPEED_RELEASE_STACK=1")
+			if hermesFixture() {
+				child.Env = append(child.Env, "ANAS_RELEASE_HERMES=1")
+			}
+			if os.Getenv("ANAS_RELEASE_COPY") == "1" {
+				child.Env = append(child.Env, "ANAS_RELEASE_COPY=1")
+				if os.Getenv("ANAS_RELEASE_RENAME") == "1" {
+					child.Env = append(child.Env, "ANAS_RELEASE_RENAME=1")
+				}
+			}
+			if os.Getenv("ANAS_RELEASE_DUAL_UPLOAD") == "1" {
+				child.Env = append(child.Env, "ANAS_RELEASE_DUAL_UPLOAD=1")
+			}
 		}
 		if publicTargetsFixture() {
 			child.Env = append(child.Env, "ANAS_GOPEED_PUBLIC_TARGETS=1")
@@ -243,6 +300,9 @@ func runGopeedInstalledCoreHostdAdmission(t *testing.T, installedSystemd bool) {
 		}
 		if selectiveApplyFixture() {
 			child.Env = append(child.Env, "ANAS_GOPEED_SELECTIVE=1")
+			if powerFixture() {
+				child.Env = append(child.Env, "ANAS_GOPEED_POWER=1")
+			}
 		}
 		output, err = exerciseGopeedHTTPProcesses(t, workspace, child)
 	} else {
@@ -265,7 +325,7 @@ func runGopeedInstalledCoreHostdAdmission(t *testing.T, installedSystemd bool) {
 		listing, _ := fileInstallDocker(t.Context(), nil, "ps", "-a", "--format", "{{.ID}} {{.Names}} {{.Status}}")
 		t.Fatalf("actual startup admission: %v\n%s", err, listing)
 	}
-	downloaded := filepath.Join(workspace, "userdata/sample_files/Home/alice/Downloads/admission.bin")
+	downloaded := filepath.Join(workspace, gopeedFixtureData()+"/Home/alice/Downloads/admission.bin")
 	body, err := os.ReadFile(downloaded)
 	if err != nil || !bytes.Equal(body, admissionContent()) {
 		t.Fatal("real download content", err)
@@ -276,8 +336,10 @@ func runGopeedInstalledCoreHostdAdmission(t *testing.T, installedSystemd bool) {
 	}
 	uid := st.Sys().(*syscall.Stat_t)
 	expectedUID, expectedGID := uint32(20001), uint32(20000)
-	if adUIFixture() {
-		binding := actualADBinding(t, workspace, httpFixtureInstance)
+	if gopeedRemovalFixture() {
+		expectedUID, expectedGID = removedDownloadOwner(t, workspace)
+	} else if adUIFixture() {
+		binding := initialDownloadBinding(t, workspace, 0, httpFixtureInstance)
 		expectedUID, expectedGID = binding.Result.Identity.UID, binding.Result.Identity.GID
 	}
 	if uid.Uid != expectedUID || uid.Gid != expectedGID || st.Mode().Perm() != 0600 {
@@ -301,6 +363,11 @@ func TestGopeedAdmissionController(t *testing.T) {
 	if workspace != dockerFileFixture+"/workspace" || os.Geteuid() != 1000 {
 		t.Fatal("non-root fixture scope")
 	}
+	if os.Getenv("ANAS_RELEASE_COPY") == "1" {
+		if err := ensureRuntimeLayout(stateDir(dockerFileFixture + "/empty-restore")); err != nil {
+			t.Fatal("initialize empty restore workspace", err)
+		}
+	}
 	instanceID, engineService := "person", "engine"
 	httpMode := os.Getenv("ANAS_GOPEED_HTTP_GATEWAY") == "1"
 	if httpMode {
@@ -321,7 +388,7 @@ func TestGopeedAdmissionController(t *testing.T) {
 			t.Fatal("module directories")
 		}
 	}
-	env := map[string]string{"DATA_PATH": filepath.Join(workspace, "data"), "USER_DATA_PATH": filepath.Join(workspace, "userdata"), "CONTAINER_PREFIX": "admission_", fileAccessProviderRootEnv: filepath.Join(workspace, "userdata/sample_files"), "ANAS_DEPLOYMENT_ID": dep, "ANAS_MODULE_SHARED_RUNTIME_STATE_PATH": filepath.Join(base, "runtime-state/shared/gopeed"), "ANAS_MODULE_RUNTIME_STATE_PATH": filepath.Join(base, "runtime-state/deployments", dep, "gopeed")}
+	env := map[string]string{"DATA_PATH": filepath.Join(workspace, "data"), "USER_DATA_PATH": filepath.Join(workspace, "userdata"), "CONTAINER_PREFIX": "admission_", fileAccessProviderRootEnv: filepath.Join(workspace, gopeedFixtureData()), "ANAS_DEPLOYMENT_ID": dep, "ANAS_MODULE_SHARED_RUNTIME_STATE_PATH": filepath.Join(base, "runtime-state/shared/gopeed"), "ANAS_MODULE_RUNTIME_STATE_PATH": filepath.Join(base, "runtime-state/deployments", dep, "gopeed")}
 	writeJSON := func(path string, v any) {
 		t.Helper()
 		body, err := json.Marshal(v)
@@ -334,7 +401,7 @@ func TestGopeedAdmissionController(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	providerCompose := map[string]any{"services": map[string]any{"files": map[string]any{"image": image, "network_mode": "none", "entrypoint": []string{"/fixture-test", "-test.run=^TestFileAccessDockerIdle$"}, "volumes": []string{env[fileAccessProviderRootEnv] + ":/userdata", filepath.Join(workspace, "provider-state") + ":/provider-state"}}}}
+	providerCompose := map[string]any{"services": map[string]any{"files": map[string]any{"image": image, "network_mode": "none", "entrypoint": []string{"/fixture-test", "-test.run=^TestFileAccessDockerIdle$"}, "volumes": []string{env[fileAccessProviderRootEnv] + ":/userdata", filepath.Join(workspace, gopeedFixtureClaims()) + ":/provider-state"}}}}
 	if multiHTTPFixture() {
 		providerCompose["services"].(map[string]any)["files"].(map[string]any)["environment"] = map[string]string{"ANAS_GOPEED_MULTI": "1"}
 	}
@@ -347,8 +414,15 @@ func TestGopeedAdmissionController(t *testing.T) {
 			fileInstallBind(filepath.Join(workspace, "data/gopeed/instances/"+instanceID), "/state", false), fileInstallBind(filepath.Join(workspace, "data/gopeed/configs/"+instanceID), "/run/anas/file-access", true), fileInstallBind(ipc, "/run/gopeed", false), fileInstallBind(ipc, "/run/anas/guard", false)}},
 		"prepare": map[string]any{"image": image, "user": "0:0", "entrypoint": []string{"/file-access-prepare"}, "command": []string{}, "network_mode": "none", "read_only": true, "restart": "no", "cap_drop": []string{"ALL"}, "cap_add": []string{"CHOWN", "DAC_OVERRIDE", "FOWNER"}, "security_opt": []string{"no-new-privileges:true"}},
 	}}
+	var template *deployment.UserInstanceTemplate
 	if httpMode {
-		configureHTTPGatewayCompose(t, workspace, consumerCompose, ipc)
+		template = configureHTTPGatewayCompose(t, workspace, consumerCompose, ipc)
+		if template != nil {
+			delete(consumerCompose["services"].(map[string]any), engineService)
+			// The guarded engine joins its own bridge. Match the guest-only
+			// routed peer used by the subsequent publication checks.
+			consumerCompose["networks"].(map[string]any)["downloads"].(map[string]any)["internal"] = false
+		}
 	}
 	if adRecoveryFixture() {
 		consumerCompose["services"].(map[string]any)["source"].(map[string]any)["volumes"] = []any{fileInstallBind(partialSourceRoot, "/partial-source", false)}
@@ -357,7 +431,7 @@ func TestGopeedAdmissionController(t *testing.T) {
 		source := consumerCompose["services"].(map[string]any)["source"].(map[string]any)
 		source["environment"] = map[string]string{"ANAS_GOPEED_BT_RECOVERY": "1"}
 		if btSeedingFixture() {
-			source["environment"] = map[string]string{"ANAS_GOPEED_BT_SEEDING": "1"}
+			source["environment"] = map[string]string{"ANAS_GOPEED_BT_SEEDING": "1", "ANAS_BT_INBOUND_PROBE": "1"}
 		}
 		existing, _ := source["volumes"].([]any)
 		source["volumes"] = append(existing, fileInstallBind(btFixtureSourceRoot, "/bt-source", false))
@@ -386,7 +460,14 @@ func TestGopeedAdmissionController(t *testing.T) {
 	json.Unmarshal(raw, &intent)
 	resource := ResourceRequest{Consumer: "gopeed", ID: "downloads", Contract: fileaccess.Contract, ContractVersion: fileaccess.Version, Provider: "sample_files", Interface: fileaccess.Interface, Spec: intent}
 	resources := []ResourceRequest{resource}
-	if multiHTTPFixture() {
+	if template != nil {
+		mod.ManagedInstances = nil
+		mod.RuntimeLimits = nil
+		mod.FileAccess = nil
+		mod.UserInstance = template
+		mod.IdentityAppGroup = true
+		resources = nil
+	} else if multiHTTPFixture() {
 		resources = append(resources, addGopeedMultiInstance(t, workspace, consumerCompose, &mod, resource))
 		writeJSON(filepath.Join(consumerDir, "compose.json"), consumerCompose)
 	}
@@ -405,42 +486,57 @@ func TestGopeedAdmissionController(t *testing.T) {
 	if adUIFixture() {
 		waitGopeedADMember(t)
 	}
-	downloadConfig := map[string]any{"maxRunning": 2, "downloadDir": "/downloads"}
-	if btSeedingFixture() || bandwidthFixture() {
-		// The pinned native Merge replaces a non-nil protocolConfig map as a
-		// whole. Retain its exact HTTP defaults when selecting fixture seed
-		// behavior, or the real Flutter resolve request loses its HTTP config.
-		// These are pinned test inputs, not administrator capacity defaults.
-		downloadConfig["protocolConfig"] = map[string]any{
-			"http": map[string]any{
-				"userAgent":   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36",
-				"connections": 16, "useServerCtime": false,
-			},
-			// The real user now chooses continuous seeding in the ANAS page.
-			// Do not pre-enable it and mistake fixture configuration for consent.
-			"bt": map[string]any{"seedKeep": bandwidthFixture(), "seedRatio": 1, "seedTime": 30, "trackers": []string{}},
+	if template != nil {
+		if err := validateInstanceController(mod, consumerDir); err != nil {
+			t.Fatal("first controller", err)
 		}
-		// Eliminate unrelated optional automation from this focused idle test.
-		downloadConfig["autoTorrent"] = map[string]any{"enable": false}
-		downloadConfig["archive"] = map[string]any{"autoExtract": false}
-	}
-	config, _ := json.Marshal(map[string]any{"storageDir": "/state", "whiteDownloadDirs": []string{"/downloads"}, "apiToken": admissionToken, "downloadConfig": downloadConfig})
-	applicationFiles := map[string]string{"applications/" + instanceID + "/config.json": string(config)}
-	if multiHTTPFixture() {
-		applicationFiles["applications/"+multiHTTPInstance+"/config.json"] = strings.Replace(string(config), admissionToken, multiHTTPToken, 1)
-	}
-	if applyHookRuntimeFiles(env["ANAS_MODULE_RUNTIME_STATE_PATH"], applicationFiles) != nil {
-		t.Fatal("application configuration")
-	}
-	if err := a.prepareFileAccessModule(mod, modules); err != nil {
-		t.Fatal("actual preparation", err)
-	}
-	if err := a.runCompose(consumerDir, mod.Name, mod.ComposeFile, env, "create", "--no-build", engineService); err != nil {
-		t.Fatal(err)
-	}
-	if multiHTTPFixture() {
-		if err := a.runCompose(consumerDir, mod.Name, mod.ComposeFile, env, "create", "--no-build", multiHTTPEngine); err != nil {
+		if err := a.prepareInstanceController(mod); err != nil {
+			t.Fatal("first registry", err)
+		}
+	} else {
+		downloadConfig := map[string]any{"maxRunning": 2, "downloadDir": "/downloads"}
+		if btSeedingFixture() || bandwidthFixture() {
+			// The pinned native Merge replaces a non-nil protocolConfig map as a
+			// whole. Retain its exact HTTP defaults when selecting fixture seed
+			// behavior, or the real Flutter resolve request loses its HTTP config.
+			// These are pinned test inputs, not administrator capacity defaults.
+			downloadConfig["protocolConfig"] = map[string]any{
+				"http": map[string]any{
+					"userAgent":   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36",
+					"connections": 16, "useServerCtime": false,
+				},
+				// The real user now chooses continuous seeding in the ANAS page.
+				// Do not pre-enable it and mistake fixture configuration for consent.
+				"bt": map[string]any{"seedKeep": bandwidthFixture(), "seedRatio": 1, "seedTime": 30,
+					// Pin the v2 tracker catalog. Background subscriptions can otherwise
+					// change the native protocol state during the whole-config comparison.
+					"trackerSubscribeUrls": []string{}, "autoUpdateTrackers": false, "customTrackers": []string{}},
+			}
+			if btSeedingFixture() {
+				downloadConfig["protocolConfig"].(map[string]any)["bt"].(map[string]any)["listenPort"] = btReceiverPort
+			}
+			// Eliminate unrelated optional automation from this focused idle test.
+			downloadConfig["autoTorrent"] = map[string]any{"enable": false}
+			downloadConfig["archive"] = map[string]any{"autoExtract": false}
+		}
+		config, _ := json.Marshal(map[string]any{"storageDir": "/state", "whiteDownloadDirs": []string{"/downloads"}, "apiToken": admissionToken, "downloadConfig": downloadConfig})
+		applicationFiles := map[string]string{"applications/" + instanceID + "/config.json": string(config)}
+		if multiHTTPFixture() {
+			applicationFiles["applications/"+multiHTTPInstance+"/config.json"] = strings.Replace(string(config), admissionToken, multiHTTPToken, 1)
+		}
+		if applyHookRuntimeFiles(env["ANAS_MODULE_RUNTIME_STATE_PATH"], applicationFiles) != nil {
+			t.Fatal("application configuration")
+		}
+		if err := a.prepareFileAccessModule(mod, modules); err != nil {
+			t.Fatal("actual preparation", err)
+		}
+		if err := a.runCompose(consumerDir, mod.Name, mod.ComposeFile, env, "create", "--no-build", engineService); err != nil {
 			t.Fatal(err)
+		}
+		if multiHTTPFixture() {
+			if err := a.runCompose(consumerDir, mod.Name, mod.ComposeFile, env, "create", "--no-build", multiHTTPEngine); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 	startServices := []string{"up", "-d", "gateway", "source"}
@@ -458,14 +554,39 @@ func TestGopeedAdmissionController(t *testing.T) {
 		"gopeed":       {Name: "gopeed", RuntimeType: "compose", ComposeFile: "compose.json", ManagedInstances: mod.ManagedInstances, FileAccess: declaration, RuntimeLimits: limits, ArtifactDeployment: dep, RenderDigest: digest},
 		"sample_files": {Name: "sample_files", RuntimeType: "compose", ComposeFile: "compose.json", Providers: provider.ContractProviders},
 	}}
-	for _, r := range resources[1:] {
-		manifest.Resources = append(manifest.Resources, deployment.Resource{Consumer: r.Consumer, ID: r.ID, Contract: r.Contract, ContractVersion: r.ContractVersion, Provider: r.Provider, Interface: r.Interface, Spec: r.Spec})
+	if template != nil {
+		manifest.APIVersion = deployment.UserInstanceManifestAPIVersion
+		manifest.Resources = nil
+		manifest.Modules["gopeed"] = deploymentModule{Name: "gopeed", RuntimeType: "compose", ComposeFile: "compose.json", UserInstance: template, ArtifactDeployment: dep, RenderDigest: digest}
+		pm := manifest.Modules["sample_files"]
+		pm.ArtifactDeployment = dep
+		pm.RenderDigest, err = normalizedModuleDigest(providerDir, root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		manifest.Modules["sample_files"] = pm
+		if err := deployment.ValidateFileAccessManifest(manifest); err != nil {
+			t.Fatal(err)
+		}
+	} else {
+		for _, r := range resources[1:] {
+			manifest.Resources = append(manifest.Resources, deployment.Resource{Consumer: r.Consumer, ID: r.ID, Contract: r.Contract, ContractVersion: r.ContractVersion, Provider: r.Provider, Interface: r.Interface, Spec: r.Spec})
+		}
 	}
 	if writeYAMLAtomic(filepath.Join(root, "deployment.yml"), manifest, 0600) != nil || saveActiveState(base, &activeDeploymentState{ActiveDeployment: dep, RuntimeStatus: "running"}) != nil {
 		t.Fatal("frozen deployment")
 	}
 	if err := sealDeployment(root); err != nil {
 		t.Fatal("seal actual deployment inputs", err)
+	}
+	if template != nil {
+		// This synthetic first deployment skips apply. Initialize the same
+		// private lock as the workspace owner before root anasd opens it.
+		unlock, err := acquireRuntimeLockModeContext(t.Context(), base, syscall.LOCK_EX)
+		if err != nil {
+			t.Fatal("initialize deployment lock", err)
+		}
+		unlock()
 	}
 	if err := hostaction.CheckHostActionClient(); err != nil {
 		t.Fatal("installed root activation boundary", err)
@@ -486,7 +607,11 @@ func TestGopeedAdmissionController(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer journal.Close()
-	queue, err := jobexecutor.NewHostActionService(jobexecutor.HostActionServiceOptions{RuntimeOnly: true, Store: store, Lease: lease, Release: hostaction.ReleaseIdentity{Version: buildinfo.Version, Commit: buildinfo.Commit}, Journal: journal, Workspaces: []string{"main"}, Authorize: func(_ context.Context, actor, workspace string) error {
+	workspaces := []string{"main"}
+	if os.Getenv("ANAS_RELEASE_COPY") == "1" {
+		workspaces = append(workspaces, "restored")
+	}
+	queue, err := jobexecutor.NewHostActionService(jobexecutor.HostActionServiceOptions{RuntimeOnly: true, Store: store, Lease: lease, Release: hostaction.ReleaseIdentity{Version: buildinfo.Version, Commit: buildinfo.Commit}, Journal: journal, Workspaces: workspaces, Authorize: func(_ context.Context, actor, workspace string) error {
 		if actor != "fixture-owner" || workspace != "main" {
 			return hostaction.ErrDenied
 		}
@@ -545,58 +670,70 @@ func TestGopeedAdmissionController(t *testing.T) {
 		}
 		return result, err
 	}
-	observed, err := control("inspect", "")
-	if err != nil || observed.State != "created" {
-		loaded, _, _, loadErr := loadDeploymentApp(base, dep, a.compose)
-		if loadErr == nil {
-			loaded.commandContext = t.Context()
-			lmod := loaded.reg["gopeed"]
-			lenv := loaded.moduleEnv(lmod.SourceDir)
-			project, _ := composeProjectName("gopeed", lenv)
-			observation, observationErr := loaded.observeManagedContainer(t.Context(), lmod, lenv, project, engineService)
-			t.Logf("loaded Core observation: %v; managed=%v guard=%v", observationErr, validateManagedCompose(lmod, lmod.SourceDir, lmod.ManagedInstances), validateRuntimeGuardCompose(lmod, lmod.SourceDir))
-			hash, hashErr := loaded.outputCompose(lmod.SourceDir, lmod.Name, lmod.ComposeFile, lenv, "config", "--hash", engineService)
-			t.Logf("fixture-only configuration hash readback: label=%q output=%q error=%v", observation.Labels["com.docker.compose.config-hash"], hash, hashErr)
-		} else {
-			t.Log("load diagnostic", loadErr)
+	var observed application.ManagedInstanceResult
+	var parameters hostaction.RuntimeLimitsParameters
+	if template == nil {
+		observed, err = control("inspect", "")
+		if err != nil || observed.State != "created" {
+			loaded, _, _, loadErr := loadDeploymentApp(base, dep, a.compose)
+			if loadErr == nil {
+				loaded.commandContext = t.Context()
+				lmod := loaded.reg["gopeed"]
+				lenv := loaded.moduleEnv(lmod.SourceDir)
+				project, _ := composeProjectName("gopeed", lenv)
+				observation, observationErr := loaded.observeManagedContainer(t.Context(), lmod, lenv, project, engineService)
+				t.Logf("loaded Core observation: %v; managed=%v guard=%v", observationErr, validateManagedCompose(lmod, lmod.SourceDir, lmod.ManagedInstances), validateRuntimeGuardCompose(lmod, lmod.SourceDir))
+				hash, hashErr := loaded.outputCompose(lmod.SourceDir, lmod.Name, lmod.ComposeFile, lenv, "config", "--hash", engineService)
+				t.Logf("fixture-only configuration hash readback: label=%q output=%q error=%v", observation.Labels["com.docker.compose.config-hash"], hash, hashErr)
+			} else {
+				t.Log("load diagnostic", loadErr)
+			}
+			t.Fatal("initial stopped instance", observed, err)
 		}
-		t.Fatal("initial stopped instance", observed, err)
+		still := observed
+		if !httpMode {
+			// hostd requires the frozen deployment to be read-only, even before the first start.
+			manifestPath := filepath.Join(root, "deployment.yml")
+			if err := os.Chmod(manifestPath, 0600); err != nil {
+				t.Fatal(err)
+			}
+			_, err = control("start", observed.Generation)
+			if restoreErr := os.Chmod(manifestPath, 0400); restoreErr != nil {
+				t.Fatal(restoreErr)
+			}
+			var problem *application.Error
+			if !errors.As(err, &problem) || problem.Code != "managed_instance_limits_unavailable" {
+				t.Fatal("writable deployment was not rejected by hostd", err)
+			}
+			still, err = control("inspect", "")
+			if err != nil || still.State != "created" || still.Generation != observed.Generation {
+				t.Fatal("failed preflight changed engine", still, err)
+			}
+		}
+		limitDigest, _ := limits.Digest()
+		parameters = hostaction.RuntimeLimitsParameters{Schema: hostaction.RuntimeLimitsActionSchema, WorkspaceID: "main", DeploymentID: dep, Module: "gopeed", Instance: instanceID, Generation: still.Generation, LimitsDigest: limitDigest}
+		if !applyPublishFixture() {
+			queued, err := queue.InvokeRuntimeLimits(t.Context(), "fixture-owner", "main", hostaction.ActionRuntimePrepare, parameters, "fixture-prepare")
+			if err != nil {
+				t.Fatal("enqueue preparation", err)
+			}
+			waitAdmissionJob(t, store, queued.Job.ID, true)
+			t.Log("REAL_ADMIN_PREREQUISITES_VERIFIED")
+		}
 	}
-	still := observed
-	if !httpMode {
-		// hostd requires the frozen deployment to be read-only, even before the first start.
-		manifestPath := filepath.Join(root, "deployment.yml")
-		if err := os.Chmod(manifestPath, 0600); err != nil {
-			t.Fatal(err)
-		}
-		_, err = control("start", observed.Generation)
-		if restoreErr := os.Chmod(manifestPath, 0400); restoreErr != nil {
-			t.Fatal(restoreErr)
-		}
-		var problem *application.Error
-		if !errors.As(err, &problem) || problem.Code != "managed_instance_limits_unavailable" {
-			t.Fatal("writable deployment was not rejected by hostd", err)
-		}
-		still, err = control("inspect", "")
-		if err != nil || still.State != "created" || still.Generation != observed.Generation {
-			t.Fatal("failed preflight changed engine", still, err)
-		}
-	}
-	limitDigest, _ := limits.Digest()
-	parameters := hostaction.RuntimeLimitsParameters{Schema: hostaction.RuntimeLimitsActionSchema, WorkspaceID: "main", DeploymentID: dep, Module: "gopeed", Instance: instanceID, Generation: still.Generation, LimitsDigest: limitDigest}
-	queued, err := queue.InvokeRuntimeLimits(t.Context(), "fixture-owner", "main", hostaction.ActionRuntimePrepare, parameters, "fixture-prepare")
-	if err != nil {
-		t.Fatal("enqueue preparation", err)
-	}
-	waitAdmissionJob(t, store, queued.Job.ID, true)
-	t.Log("REAL_ADMIN_PREREQUISITES_VERIFIED")
 	if httpMode {
-		if os.WriteFile(filepath.Join(workspace, "http-prepared"), []byte("current-binding-and-pool\n"), 0600) != nil {
+		if os.WriteFile(filepath.Join(workspace, "http-prepared"), []byte("controller-prepared\n"), 0600) != nil {
 			t.Fatal("ready marker")
 		}
 		deadline := time.Now().Add(450 * time.Second)
 		if adUIFixture() {
 			deadline = time.Now().Add(700 * time.Second)
+			if os.Getenv("ANAS_RELEASE_RENAME") == "1" {
+				deadline = time.Now().Add(2000 * time.Second)
+			}
+			if hermesFixture() {
+				deadline = time.Now().Add(1450 * time.Second)
+			}
 		}
 		for {
 			if _, err := os.Stat(filepath.Join(workspace, "http-service-ready")); err == nil {
@@ -619,7 +756,7 @@ func TestGopeedAdmissionController(t *testing.T) {
 				break
 			}
 			if applyPublishFixture() {
-				serviceGopeedPublication(t, workspace, &publication, queue, store)
+				serviceGopeedPublication(t, workspace, &publication, queue)
 			} else if applyPreflightFixture() {
 				serviceGopeedApplyPreflight(t, workspace, &applySequence)
 			} else if limitsPolicyFixture() {
@@ -784,6 +921,9 @@ func admissionContent() []byte {
 }
 
 func TestGopeedAdmissionHTTPSource(t *testing.T) {
+	if os.Args[0] == "/fixture-test" && os.Getenv("ANAS_GOPEED_TLS_SOURCE") == "1" {
+		fixedTLSRelay(t, "11.254.92.2:19443", "11.254.92.1:19443")
+	}
 	if os.Args[0] != "/fixture-test" {
 		return
 	}
@@ -801,8 +941,26 @@ func TestGopeedAdmissionHTTPSource(t *testing.T) {
 		btSource = startFixtureBTPeer(t)
 	}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/mixed-http.bin" {
+			http.ServeContent(w, r, "mixed-http.bin", time.Unix(1, 0), bytes.NewReader(bytes.Repeat([]byte("HTTP"), btFixtureSize/4)))
+			return
+		}
+		if r.URL.Path == "/logout.zip" {
+			http.ServeContent(w, r, "logout.zip", time.Unix(1, 0), archiveSource{bytes.NewReader(logoutArchive(t))})
+			return
+		}
+		if r.URL.Path == "/queue.bin" {
+			switch r.URL.Query().Get("item") {
+			case "restore-limit-0.bin":
+				fmt.Println("LIMIT_REQUEST_0")
+			case "restore-limit-1.bin":
+				fmt.Println("LIMIT_REQUEST_1")
+			}
+			http.ServeContent(w, r, "queue.bin", time.Unix(1, 0), &selectiveContent{size: queueContentSize, observer: true})
+			return
+		}
 		if r.URL.Path == "/selective-live.bin" {
-			http.ServeContent(w, r, "selective-live.bin", time.Unix(1, 0), &selectiveContent{})
+			http.ServeContent(w, r, "selective-live.bin", time.Unix(1, 0), &selectiveContent{size: selectiveContentSize, observer: r.URL.Query().Get("observer") == "1"})
 			return
 		}
 		if btSource != nil && r.URL.Path == "/bt/announce" {
@@ -887,4 +1045,17 @@ func admissionAPI(t *testing.T, socket, task string) string {
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
+}
+
+func gopeedFixtureData() string {
+	if os.Getenv("ANAS_RELEASE_COPY") == "1" {
+		return "userdata/samba_fs"
+	}
+	return "userdata/sample_files"
+}
+func gopeedFixtureClaims() string {
+	if os.Getenv("ANAS_RELEASE_COPY") == "1" {
+		return "data/samba_fs/var/anas-file-access"
+	}
+	return "provider-state"
 }

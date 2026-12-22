@@ -10,6 +10,7 @@ import (
 
 	"github.com/anas-project/ANAS/internal/application"
 	"github.com/anas-project/ANAS/internal/serviceauth"
+	"github.com/anas-project/ANAS/internal/userinstance"
 )
 
 // ServiceAPIOptions is independent of console user sessions. The calling
@@ -24,6 +25,10 @@ type ServiceAPIOptions struct {
 	MailPublication      func(context.Context, ServiceMailPublicationCall) (ServiceMailPublicationResult, error)
 	MailTransferIssue    func(context.Context, ServiceMailTransferCall) (serviceauth.MailTransferTicketResult, func(), error)
 	MailTransferConsume  func(context.Context, ServiceMailTransferCall) (serviceauth.MailTransferMachineBinding, error)
+	InstanceUsage        func(context.Context, string, string, userinstance.UsageRequest, func(context.Context) error) (userinstance.HomeUsage, error)
+	VerifyAdministrator  func(context.Context, string, string, string, string, func(context.Context) error) error
+	InstancePreferences  func(context.Context, string, string, userinstance.PreferenceRequest, func(context.Context) error) (userinstance.Preferences, error)
+	ProvisionInstance    func(context.Context, InstanceProvisionCall) (string, error)
 	ManagedInstances     func(string) application.ManagedInstanceService
 	ManagedInstanceAudit func(context.Context, ManagedInstanceAuditEvent) error
 	UserdataLimit        func(context.Context, ServiceUserdataLimitCall) (ServiceUserdataUsage, error)

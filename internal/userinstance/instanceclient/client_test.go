@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"errors"
+	"github.com/anas-project/ANAS/internal/userinstance"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
@@ -272,5 +273,81 @@ func TestClientAddressesOnlyTheConfiguredModule(t *testing.T) {
 	_, _ = c.Control(context.Background(), "private-1", "inspect", "", 5)
 	if len(paths) != 1 || paths[0] != "/api/v1/service/workspaces/main/applications/hermes_agent/instances/private-1/actions/inspect" {
 		t.Fatalf("paths = %q", paths)
+	}
+}
+
+func TestProvisionOnlyForAuthenticatedSubject(t *testing.T) {
+	const anchor = "11111111-1111-1111-1111-111111111111"
+	const id = "u-11111111111111111111111111111111"
+	calls := 0
+	client, err := NewClient(fixture(t, &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+		calls++
+		raw, err := io.ReadAll(r.Body)
+		if err != nil || string(raw) != `{"anchor":"`+anchor+`"}` || r.URL.Path != "/api/v1/service/workspaces/main/applications/gopeed/instances/provision" || r.Header.Get("Authorization") != "Bearer fixture-token-one" {
+			t.Fatal("wrong scope")
+		}
+		result := `{"instance":"` + id + `"}`
+		if calls > 1 {
+			result = `{"instance":"../other"}`
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(result))}, nil
+	})}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Provision(t.Context()); !errors.Is(err, ErrDenied) || calls != 0 {
+		t.Fatal("anonymous provisioning")
+	}
+	if got, err := client.provision(t.Context(), anchor); err != nil || got != id {
+		t.Fatal(got, err)
+	}
+	if _, err := client.provision(t.Context(), anchor); !errors.Is(err, ErrUnknown) {
+		t.Fatal("invalid service response")
+	}
+}
+
+func TestProvisionEnrollmentLimit(t *testing.T) {
+	for _, tc := range []struct {
+		body string
+		want error
+	}{
+		{`{"status":409,"code":"instance_enrollment_limit"}`, userinstance.ErrEnrollmentLimit},
+		{`{"status":409,"code":"other"}`, ErrUnknown},
+	} {
+		client, err := NewClient(fixture(t, &http.Client{Transport: roundTrip(func(*http.Request) (*http.Response, error) {
+			return &http.Response{StatusCode: 409, Body: io.NopCloser(strings.NewReader(tc.body))}, nil
+		})}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if id, err := client.provision(t.Context(), "11111111-1111-1111-1111-111111111111"); id != "" || !errors.Is(err, tc.want) {
+			t.Fatal(id, err)
+		}
+	}
+}
+
+func TestDashboardEndpointRequiresExplicitClient(t *testing.T) {
+	var response string
+	options := fixture(t, &http.Client{Transport: roundTrip(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(response))}, nil
+	})})
+	for _, dashboard := range []bool{false, true} {
+		options.Dashboard = dashboard
+		c, e := NewClient(options)
+		if e != nil {
+			t.Fatal(e)
+		}
+		for _, addr := range []string{"172.28.0.3:9119", "127.0.0.1:9119", "169.254.169.254:80", "[::1]:9119", "evil.test:9119", "172.28.0.3:0", "172.28.0.3:9119/path"} {
+			response = strings.Replace(resultJSON(), `"limits_prepared":true,"limits_ready":true`, `"dashboard_endpoint":"`+addr+`"`, 1)
+			r, err := c.Control(t.Context(), "private-1", "inspect", "", 10)
+			want := dashboard && addr == "172.28.0.3:9119"
+			if (err == nil) != want || r.Ready() != want {
+				t.Fatal("route", dashboard, addr, err)
+			}
+		}
+		response = resultJSON()
+		if _, err := c.Control(t.Context(), "private-1", "inspect", "", 10); (err == nil) == dashboard {
+			t.Fatal("wrong transport", dashboard)
+		}
 	}
 }

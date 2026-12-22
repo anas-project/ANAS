@@ -201,7 +201,7 @@ func TestGopeedInstalledSeedPersistence(t *testing.T) {
 		t.Helper()
 		adRecoveryWait(t, "native engine readiness", 30*time.Second, func() bool {
 			var info struct{ Version string }
-			return call("GET", "info", nil, &info) == nil && info.Version == "1.9.3"
+			return call("GET", "info", nil, &info) == nil && info.Version == "2.0.0-beta.4"
 		})
 	}
 	ready()

@@ -1,0 +1,51 @@
+--- a/pkg/download/downloader.go
++++ b/pkg/download/downloader.go
+@@ -2326,6 +2326,13 @@
+ 	if opts.SelectFiles == nil {
+ 		opts.SelectFiles = make([]int, 0)
+ 	}
++	// Reject an explicit out-of-scope path before allocating a task ID.
++	// The engine still checks the final directory on every start.
++	if d.cfg.ProductionMode && opts.Path != "" && len(d.cfg.WhiteDownloadDirs) != 0 {
++		if _, err := d.initDownloadPath(opts.Path); err != nil {
++			return nil, err
++		}
++	}
+ 	if opts.Path == "" {
+ 		cfg, err := d.GetConfig()
+ 		if err != nil {
+@@ -2366,6 +2373,10 @@
+ func (d *Downloader) isDownloadPathAllowed(path string) bool {
+ 	if len(d.cfg.WhiteDownloadDirs) == 0 {
+ 		return true
++	}
++	// filepath.Match treats dot segments as ordinary wildcard matches.
++	if !filepath.IsAbs(path) || filepath.Clean(path) != path {
++		return false
+ 	}
+ 	for _, dir := range d.cfg.WhiteDownloadDirs {
+ 		if match, err := filepath.Match(dir, path); match && err == nil {
+--- a/pkg/download/category_preparation_test.go
++++ b/pkg/download/category_preparation_test.go
+@@ -202,6 +202,21 @@
+ }
+ 
+ // A task that failed before it was prepared is prepared when it continues.
++func TestANASExplicitDownloadDirectory(t *testing.T) {
++	d := newSetupCategoryDownloader(t)
++	d.cfg.ProductionMode = true
++	d.cfg.WhiteDownloadDirs = []string{"/downloads", "/downloads/*", "/downloads/*/*"}
++	for _, path := range []string{"/state", "/downloads/../state", "/downloads/.", "/downloads//x", "/downloads-other"} {
++		id, err := d.CreateDirect(&base.Request{URL: "http://localhost/file"}, &base.Options{Path: path})
++		if err == nil || id != "" {
++			t.Fatalf("accepted directory %q", path)
++		}
++	}
++	if _, err := d.initOptions(&base.Options{Path: "/downloads/a/b"}, ""); err != nil {
++		t.Fatal(err)
++	}
++}
++
+ func TestDownloader_FailedTaskIsPreparedWhenItContinues(t *testing.T) {
+ 	url := startCategoryFileServer(t, "setup.data", []byte("0123456789"))
+ 	downloadDir := t.TempDir()

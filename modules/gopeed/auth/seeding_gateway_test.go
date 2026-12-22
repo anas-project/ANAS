@@ -68,7 +68,7 @@ func seedWorkflow(t *testing.T) (*fixture, *gatewayRuntime, [2]*seedBackend) {
 			code := 0
 			switch {
 			case r.URL.Path == "/api/v1/info":
-				data = map[string]any{"version": "1.9.3"}
+				data = map[string]any{"version": "2.0.0-beta.4"}
 			case r.URL.Path == "/api/v1/config":
 				if r.Method == "PUT" {
 					b.puts++

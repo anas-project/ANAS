@@ -2,7 +2,7 @@
 doc_type: architecture
 status: proposed
 created: 2026-11-03
-updated: 2026-11-07
+updated: 2026-12-21
 ---
 
 # Gopeed M0 运行时接入设计
@@ -50,6 +50,10 @@ Module 在 `runtime.instances_file` 指定受管相对路径，文件采用 `ana
 
 部署激活后失效的旧请求必须拒绝。启动只用既有停止容器的 `start`，不通过 `up` 隐式创建/重建；对象缺失显示需管理员重新 apply，不认领同名外部容器。每次写操作沿用 `ensureComposeProjectOwnerBounded` 一类的 daemon 观察，不只检查字符串前缀。对服务名和实际唯一容器 ID 做精确核对，歧义拒绝。端点、环境、命令取消与日志脱敏复用已有实现。
 
+### 健康检查失败后的再次访问
+
+网关只对已经核验的实例复用运行状态。健康检查超时或中断后，网关保留该实例的运行名额，拒绝转发。下一次获准访问时，网关先向 Core 查询原实例。确认仍在运行时重新检查应用接口和授权，确认已停止时才按准入规则启动。查询失败时继续保留名额。已通过检查的请求不增加逐次宿主查询。
+
 ### 与整个 Module 的生命周期协调
 
 现有 `DeploymentLifecycleService` 的输入只有 Module 列表，会展开依赖/被依赖范围；不能直接给入口此权限来启停所有人。新增入口按登记的单服务执行，不触发 Module 级依赖操作。启动前检查维护/备份/部署切换锁，不能越过冻结部署和恢复前置条件。
@@ -71,7 +75,7 @@ Module 在 `runtime.instances_file` 指定受管相对路径，文件采用 `ana
 - **硬配额**：Gopeed 正数个人额度必须由可靠后端落实，只计本人 Downloads，公共容量单列。原 private/Btrfs 候选使用独立子卷及已启用、一致的 qgroup，按 referenced bytes 约束，临时镜像内核验证不证明 Samba 布局已支持。其他文件系统明确额度为 0 时可继续基础访问，正数额度无后端则拒绝；不自动把 Home/Downloads 转子卷、开启全盘 quota、重挂载或用轮询冒充硬限。详见[资源设计](https://github.com/anas-project/ANAS/blob/master/modules/gopeed/docs/architecture/resources.md)。
 - **共享带宽**：代理只能限制浏览器取文件，无法限制引擎 BT。宿主整形只作用于本 Module 新建、受管的接口/队列，维护全局父额度及用户子额度；不得替换宿主物理网卡的现有 root qdisc 或清空防火墙。具体 tc/接口拓扑先做隔离验证，未通过前不发布带宽支持声明。
 - **userdata 文件**：平台声明用途并协调 `ensure/inspect/revoke`；Samba FS Provider 核验 anchor、域 SID/用户 objectSid、实际 UID/GID/组及 Home/Share 基础 ACL，runtime 绑定挂载和实际凭据。用途按需准备，不默认预建全 AD Home。state/config/IPC 由窄路径一次性任务独立准备，不放进 userdata；新接口和跨 UID 组合仍待实现，某个路径可写不等于授权。
-- **后端**：优先验证固定 v1.9.3 Web 启动入口的小补丁，以 Unix socket 提供 UI/API/文件，省去每人独立 relay。补丁与官方 UI 同基线重建；失败则评估历史私有 loopback relay 的额外成本。两者均不能将 TCP 后端暴露到用户下载网络。
+- **后端**：使用固定 v2.0.0-beta.4 Web 启动入口的小补丁，以 Unix socket 提供 UI/API/文件，省去每人独立 relay。补丁与官方 UI 同基线重建；失败则评估历史私有 loopback relay 的额外成本。两者均不能将 TCP 后端暴露到用户下载网络。
 
 配额、整形或 guard 确需宿主特权时，可复用已有 hostd 编译期动作；不能将 hostd 设为基本文件接入或 ownership/ACL 准备的统一前置条件。无论选择哪个受支持后端，Gopeed 已声明的网络、配额和启动保护必须有真实证明；旧 runtimeguard 的单 UID 授权不能直接复用于新凭据。实例启停接口不接受任意宿主写入参数，单独实现启停或挂载也不代表完整 GPD-R-020/资源验收通过。
 

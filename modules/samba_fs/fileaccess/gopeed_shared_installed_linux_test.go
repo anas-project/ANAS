@@ -286,7 +286,7 @@ func startConfiguredSharedEngine(t *testing.T, root, image, person string, set a
 		var info struct {
 			Version string `json:"version"`
 		}
-		return err == nil && json.Unmarshal(raw, &info) == nil && info.Version == "1.9.3"
+		return err == nil && json.Unmarshal(raw, &info) == nil && info.Version == "2.0.0-beta.4"
 	})
 	startSharedEngineSource(t, e)
 	return e

@@ -2,6 +2,9 @@ type: object
 additional_properties: false
 required: [api_version, stage, spec_digest, context, identity, mapping]
 properties:
+  home_label:
+    type: string
+    max_length: 255
   api_version:
     enum: [anas.file-access/v1]
   stage:

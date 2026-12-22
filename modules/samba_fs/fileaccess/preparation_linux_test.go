@@ -631,3 +631,141 @@ func TestDirectoryPreparationStoreRequiresExplicitCanonicalFields(t *testing.T) 
 		}
 	}
 }
+
+// TEST_CASES: FILEACCESS-T-011
+func TestDirectoryPreparationCreatesAsOwnerWithoutChangingExistingObjects(t *testing.T) {
+	f := newLinuxPreparationFixture(t)
+	ctx := t.Context()
+	if _, err := f.preparer.EnsureHome(ctx, f.candidate); err != nil {
+		t.Fatal(err)
+	}
+	home, err := os.Open(f.home())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer home.Close()
+	id := f.candidate.Identity
+	leaf, err := createPersonalAsOwner(ctx, home, "Downloads", id.UID, id.GID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	leaf.Close()
+	target := filepath.Join(f.home(), "Downloads")
+	assertPreparedPrivate(t, target, f.candidate)
+	before := linuxPreparationStat(t, target)
+	got, err := f.preparer.EnsurePersonal(ctx, f.candidate, "downloads")
+	if err != nil || got.Inode != before.Ino || got.Device != uint64(before.Dev) {
+		t.Fatal("retry changed the existing directory", err)
+	}
+	existing := filepath.Join(f.home(), "Media")
+	if err := os.Mkdir(existing, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("Media", filepath.Join(f.home(), "Documents")); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"Media", "Documents", "../escape", "Downloads"} {
+		if file, e := createPersonalAsOwner(ctx, home, name, id.UID, id.GID); e == nil {
+			file.Close()
+			t.Fatal("accepted existing or invalid directory", name)
+		}
+	}
+	if st := linuxPreparationStat(t, existing); st.Uid != 0 || st.Gid != 0 || st.Mode&07777 != 0700 {
+		t.Fatal("existing root-owned directory changed")
+	}
+}
+
+// TEST_CASES: FILEACCESS-T-011
+func TestReconcileHome(t *testing.T) {
+	for _, mode := range []string{"rename", "before-move", "after-move", "occupied", "symlink", "replaced", "sid", "domain", "gid", "uid", "anchor", "unrecorded"} {
+		t.Run(mode, func(t *testing.T) {
+			f := newLinuxPreparationFixture(t)
+			ctx := context.Background()
+			must := func(err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			_, err := f.preparer.EnsurePersonal(ctx, f.candidate, "downloads")
+			must(err)
+			old := f.home()
+			before := linuxPreparationStat(t, old)
+			file := filepath.Join("Downloads", "marker")
+			must(os.WriteFile(filepath.Join(old, file), []byte("retained"), 0600))
+			c := f.candidate
+			c.AccountName, c.HomeRelative = "renamed", "Home/renamed"
+			dest := filepath.Join(f.config.DataRoot, c.HomeRelative)
+			if _, err := f.preparer.EnsureHome(ctx, c); err == nil {
+				t.Fatal("ordinary ensure moved Home")
+			}
+			switch mode {
+			case "before-move", "after-move":
+				s, err := f.preparer.openSession(ctx, false)
+				must(err)
+				store, err := s.loadStore(false)
+				must(err)
+				r := store.catalog.Homes[c.Identity.Anchor]
+				r.RenameTo = c.HomeRelative
+				store.catalog.Homes[c.Identity.Anchor] = r
+				must(s.saveStore(ctx, store))
+				s.close()
+				if mode == "after-move" {
+					must(os.Rename(old, dest))
+				}
+				for _, candidate := range []Candidate{f.candidate, c} {
+					if _, err := f.preparer.EnsureHome(ctx, candidate); err == nil {
+						t.Fatal("ordinary ensure accepted pending Home")
+					}
+					candidate.Identity.Anchor = "22345678-1234-5678-9abc-def012345678"
+					if _, err := f.preparer.EnsureHome(ctx, candidate); err == nil {
+						t.Fatal("new owner claimed pending Home")
+					}
+				}
+			case "occupied":
+				must(os.Mkdir(dest, 0700))
+			case "symlink":
+				must(os.Symlink(old, dest))
+			case "replaced":
+				must(os.Rename(old, old+".prior"))
+				must(os.Mkdir(old, 0700))
+				must(os.Chown(old, int(c.Identity.UID), int(c.Identity.GID)))
+			case "unrecorded":
+				must(os.Rename(old, dest))
+			case "sid":
+				c.Identity.Principal = testDomain + "-1101"
+			case "domain":
+				c.Identity.Authority = testDomain + "1"
+			case "gid":
+				c.Identity.GID++
+			case "uid":
+				c.Identity.UID++
+			case "anchor":
+				c.Identity.Anchor = "22345678-1234-5678-9abc-def012345678"
+			}
+			err = f.preparer.ReconcileHome(ctx, c)
+			if mode != "rename" && mode != "before-move" && mode != "after-move" {
+				if err == nil {
+					t.Fatal("unsafe rename succeeded")
+				}
+				if mode != "unrecorded" {
+					linuxPreparationStat(t, old)
+				}
+				return
+			}
+			must(err)
+			must(f.preparer.ReconcileHome(ctx, c))
+			_, err = f.preparer.EnsurePersonal(ctx, c, "downloads")
+			must(err)
+			after := linuxPreparationStat(t, dest)
+			data, err := os.ReadFile(filepath.Join(dest, file))
+			must(err)
+			if string(data) != "retained" || before.Dev != after.Dev || before.Ino != after.Ino {
+				t.Fatal("Home object or data changed")
+			}
+			if _, err := os.Lstat(old); !os.IsNotExist(err) {
+				t.Fatal("old name retained")
+			}
+		})
+	}
+}

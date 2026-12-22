@@ -2,6 +2,16 @@
 
 # file_access technical guide
 
+Core sends each `compose_exec` file access request through `ANAS_FILE_ACCESS_REQUEST` alone. It passes `--no-TTY --interactive=false` so the Provider can check for a second input without waiting for an open pipe to close. The Provider still rejects duplicate input sources, and a verification timeout still blocks startup.
+
+For per-user instances, Samba can return `home_label` in an `inspect_identity` result. If the verified personal mount uses the previous login name, Core checks the permanent identity, domain and account SIDs, UID/GID, container origin and configuration. It stops the engine and rechecks access. Only `reconcile_home` moves the Home. The directory service supplies the destination. Under its lock, Samba verifies the directory object, permissions and ownership record, persists the intended name, performs a no-replace rename, syncs the parent and verifies the original object again. Interrupted moves resume only against that record. SMB login, ordinary preparation, inspection and restore cannot adopt a pending Home. An existing instance also checks for a rename after a failed mount check on visit or activity. Reading policy cannot move a directory. Core retains the instance ID and token, refreshes the mounts and verifies the replacement container.
+
+The `anas.platform-administrator/v1` variant of `inspect_application` requires the platform administrator security group in the current domain’s Role OU. Application groups and APP_all cannot authorize it. The reply must echo the exact query and type, preventing reuse of an application access response. No file grants are issued.
+
+The optional `inspect_identity` operation checks identity and application access before a directory exists. A v7 per-user file template requires this operation, `ensure` and `inspect` via `compose_exec`. Only an identity result is accepted during preflight. Core checks identity again during preparation and verifies the live directory before container creation.
+
+For per-user templates Core sets `context.require_application_group`. Samba FS verifies the account’s current `tokenGroups` against the managed application group (including nested `APP_all`) or the platform administrator group in the domain’s Role OU. File access remains bound to the same person. Failed lookups deny access. Revocation remains possible after account deletion.
+
 > Status: `partial`. Personal preparation, SMB adaptation, Core projection and the Gopeed Hook have candidate implementations and isolated Linux subset evidence. Complete installation, shared directories, event revocation, recovery and Gopeed host admission remain unaccepted. See the [Contract overview](./file_access.md).
 
 ## 1. Authoritative identity and preparation
@@ -10,7 +20,7 @@ Spec/Request/Result retain `anas.file-access/v1`, closed fields, 64 KiB bounds a
 
 Samba uses the critical domain-scope control for domain-local uniqueness without mistaking ordinary naming-context referrals for missing people; unsupported controls and unexpected referrals still fail. A Winbind GID mapping for the person's own SID is round-trip checked but omitted from supplementary group grants. Other groups require both AD tokenGroups/primary-group evidence and actual Winbind mapping; unknown groups are not allowed and no identity replica is added.
 
-DirectoryPreparer uses opened directory descriptors to check device/inode, owner, mode, POSIX ACLs and known Samba/Windows metadata. HomeClaim lives separately in `/var/lib/samba/anas-file-access`. Creation persists pending evidence before permission transfer and publishes purpose directories without overwriting a destination. Unknown old Homes, renames, recycled names and incomplete restores cannot be adopted automatically.
+DirectoryPreparer uses opened directory descriptors to check device/inode, owner, mode, POSIX ACLs and known Samba/Windows metadata. HomeClaim lives separately in `/var/lib/samba/anas-file-access`. Creation persists pending evidence before permission transfer and publishes purpose directories without overwriting a destination. During normal preparation, unknown old Homes, renames, recycled names and incomplete restores cannot be adopted automatically.
 
 Home uses the native anas_home VFS connect extension, not %U/%u/%D, a substituted valid-users list, or a root-preexec shell. The template has only the root-controlled /userdata/Home entry. The extension takes the original account/domain/SID and Unix UID/GID directly from the authenticated session and sends a bounded binary frame to the fixed root-owned CLI operation ensure-smb-session. SID/UID/GID must match current AD/Winbind observations before and after common Home preparation. Only then is the exact personal connection path installed. Failure does not fall back to the parent, an old shell adapter or a similarly named directory.
 
@@ -79,3 +89,7 @@ Application preparation failures expose only fixed classifications: deadline, ca
 Changing another user's policy must not re-prepare an unchanged person's root-protected receipt, private configuration or directory objects. The generic managed lifecycle can freeze exact instance origins in a Core-produced v6 deployment manifest; the file Contract remains v1 and Consumers still declare only purpose and stable actor. The current manifest must correlate any retained receipt with its original deployment, Provider, resource, Spec and controller UID. An old receipt's existence alone is not authorization.
 
 The retention branch performs a current read-only Provider inspection and compares identity, groups and directory evidence without rewriting lifecycle-owned resource records. An instance requiring change must still be explicitly stopped before narrow preparation and kernel mount verification. Post-preparation failures use fixed diagnostic categories rather than relaying raw Provider causes, credentials or identity values. The common file plan and Gopeed plan section 56 distinguish application testing from the independent four-mode sharing results; neither establishes hard quotas, complete backup or all event-revocation combinations.
+
+### Restoring instance directories
+
+A copy can change device and inode numbers for private state and configuration directories. Restore reads the registry through an open data directory and rejects symbolic links and nested mounts. It updates only those two object references atomically after checking the root-owned preparation record, account in the previous receipt, actual ownership, modes and ACLs. Ordinary startup still rejects replaced directories. The previous receipt only identifies the owner. Provisioning requires authorization for the new deployment.

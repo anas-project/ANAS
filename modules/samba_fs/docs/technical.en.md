@@ -1,5 +1,15 @@
 # Samba file server technical implementation
 
+For per-user instances, Samba can return `home_label` in an `inspect_identity` result. If the verified personal mount uses the previous login name, Core checks the permanent identity, domain and account SIDs, UID/GID, container origin and configuration. It stops the engine and rechecks access. Only `reconcile_home` moves the Home. The directory service supplies the destination. Under its lock, Samba verifies the directory object, permissions and ownership record, persists the intended name, performs a no-replace rename, syncs the parent and verifies the original object again. Interrupted moves resume only against that record. SMB login, ordinary preparation, inspection and restore cannot adopt a pending Home. An existing instance also checks for a rename after a failed mount check on visit or activity. Reading policy cannot move a directory. Core retains the instance ID and token, refreshes the mounts and verifies the replacement container.
+
+The `anas.platform-administrator/v1` variant of `inspect_application` requires the platform administrator security group in the current domain’s Role OU. Application groups and APP_all cannot authorize it. The reply must echo the exact query and type, preventing reuse of an application access response. No file grants are issued.
+
+The optional `inspect_application` operation resolves only the permanent account ID and checks the application group. It returns the exact query and a positive decision only after successful verification. It never prepares a directory or returns a mount. Registered restore verifies the two staging trees before publishing them. Home ownership and directory identity must match the recorded account. The catalog update preserves domain IDs and replaces device and inode numbers.
+
+The optional `inspect_identity` operation checks identity and application access before a directory exists. A v7 per-user file template requires this operation, `ensure` and `inspect` via `compose_exec`. Only an identity result is accepted during preflight. Core checks identity again during preparation and verifies the live directory before container creation.
+
+For per-user templates Core sets `context.require_application_group`. Samba FS verifies the account’s current `tokenGroups` against the managed application group (including nested `APP_all`) or the platform administrator group in the domain’s Role OU. File access remains bound to the same person. Failed lookups deny access. Revocation remains possible after account deletion.
+
 This page records the current implementation, security boundaries, and verification entry points for `samba_fs`. User instructions are in the [English README](../README.en.md).
 
 <!-- generated:module-identity:start -->
@@ -97,6 +107,12 @@ does not depend on Samba FS, so there is no DNS startup cycle. If the DC is not
 ready yet, the join helper waits and runs `testjoin` again. It returns as soon
 as the existing trust becomes reachable and joins only when the reachable
 trust is still invalid.
+
+Concurrent creation of Home or its lock file may change the parent directory ctime. For root-owned directories with unchanged identity, ownership and mode, the Provider repeats the full ACL check once. A second change blocks provisioning.
+
+## Private directories in Btrfs Homes
+
+Each Home is a subvolume. A rename from the parent directory would cross the subvolume boundary. After validating the Home record, the Provider runs the existing `/bin/mkdir` in the Samba container with the verified UID and GID, no supplementary groups and an inherited Home descriptor. It creates only the approved directory with mode `0700`, then checks the object, permissions, ACL and Home ownership before returning a binding. Retries validate any existing directory. The helper never changes ownership as root through a user-controlled path.
 
 ## Server-side copies on Btrfs
 
@@ -255,6 +271,6 @@ The complete current image on native x86 KVM passes original-entrypoint machine 
 
 An ordinary user under `all_read_group_write` may request read_only only. A read_write request fails rather than being silently downgraded. Writers and file administrators may request RW but still operate with their own actual UID/groups, not Samba's administrative root identity. Explicitly read-only requests remain kernel-enforced RO even for a writer.
 
-The share root must already have the original Samba initialization's root owner, actual writer GID, 2770 mode and exact access/default ACL. A missing purpose is prepared only through a new descriptor in a root-controlled staging area, then published by non-replacing rename. Root/role ownership, purpose inode and pending evidence reuse the existing protected preparation journal, not a second membership database. Unrecorded/replaced purposes, missing default ACLs, changed masks and Windows ACL metadata fail without adoption or recursive repair. A policy change that makes an old purpose's ACL incompatible remains closed; ordinary ensure does not migrate old permissions. Live event revocation remains separate work.
+The share root must already have the original Samba initialization's root owner, actual writer GID, 2770 mode and exact access/default ACL. On an ordinary filesystem the Provider sets permissions in a root-controlled staging area. On a Btrfs share it creates a random, exclusive staging directory inside the verified subvolume, then checks the inherited group and both ACLs without changing ownership or permissions. Both paths record the directory identity and publish with a non-replacing rename. Root/role ownership, purpose inode and pending evidence reuse the existing protected preparation journal, not a second membership database. Unrecorded/replaced purposes, missing default ACLs, changed masks and Windows ACL metadata fail without adoption or recursive repair. A policy change that makes an old purpose's ACL incompatible remains closed; ordinary ensure does not migrate old permissions. Live event revocation remains separate work.
 
 Core and the runtime guard continue to check exact source/target, device/inode, permission digest, actual UID/groups and RO mounts. Shared directories use a narrow root-owned 2770 profile; private 0700 rules remain unchanged. File creation must preserve the inherited collaborative ACL mask. Explicit 0600 creation is a narrowing counterexample: a default ACL alone does not prove every application's output remains collaboratively writable. [Shared plan section 32](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/userdata-file-access.md) records the real four-mode SMB/generic-Consumer results and failures, not Gopeed shared-target, full release-image or live-revocation acceptance.

@@ -3,14 +3,14 @@ kind: "Module"
 name: "gopeed"
 version: "0.1.0"
 revision: 2
-app_version: "1.9.3"
+app_version: "2.0.0-beta.4"
 abi:
   supports:
     - "anas.module-hook/v1"
 title: "Gopeed"
-description: "Gopeed candidate with ANAS OIDC and on-demand per-user containers. Engines start only after host-verified limit, network and space checks; formal release acceptance is pending."
+description: "Gopeed with ANAS OIDC and on-demand per-user containers. Engines start after resource, network and space checks."
 category: "app"
-status: "developing"
+status: release
 applications:
   - name: gopeed
     icons:
@@ -34,8 +34,8 @@ applications:
       de: "Private Downloads"
       es: "Descargas privadas"
     description:
-      en: "ANAS sign-in and one private download instance per user. Internal candidate; formal release acceptance is pending."
-      zh-CN: "ANAS 登录，每人独立下载实例。内部候选，正式发布验收尚未完成。"
+      en: "ANAS sign-in and one private download instance per user."
+      zh-CN: "ANAS 登录，每人独立下载实例。"
     documentation_url:
       en: "https://github.com/anas-project/ANAS/tree/master/modules/gopeed"
       zh-CN: "https://github.com/anas-project/ANAS/tree/master/modules/gopeed"
@@ -86,9 +86,7 @@ applications:
 runtime:
   type: "compose"
   compose_file: "docker-compose.yml"
-  instances_file: "managed-instances.json"
-  limits_file: "runtime-limits.json"
-  file_access_file: "file-access.json"
+  user_instance_file: "user-instance.json"
 dependencies:
   contracts:
     - name: file_access
@@ -117,6 +115,7 @@ identity:
       prefer:
         - "oidc"
   application_group: true
+  require_application_group: true
 features:
   domain: true
   generated_secrets: true
@@ -127,6 +126,7 @@ config:
     file_access_interface: local_posix
     domain_prefix: "downloads"
     iam_protocol: "oidc"
+    users: "{}"
     idle_timeout_seconds: 600
     startup_timeout_seconds: 60
     stop_timeout_seconds: 30
@@ -139,7 +139,6 @@ config:
     - "global_file_serve_bps"
     - "min_free_bytes"
     - "default_user_policy"
-    - "users"
     - "service_api_url"
     - "service_api_workspace"
     - "service_api_credentials_dir"
@@ -230,7 +229,6 @@ config:
     - "ANAS_IAM_BINDING__GOPEED__*"
     - "ANAS_TLS_CERTS_DIR"
     - "ANAS_TLS_TRUST_BUNDLE_NAME"
-    - "SAMBA_DC_APP_FILTER"
     - "SAMBA_DC_ADMIN_GROUP_NAME"
     - "TRAEFIK_BASE_PORT"
   changes:

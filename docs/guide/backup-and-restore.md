@@ -27,7 +27,11 @@ anas backup verify --to <destination>
 
 `rollback`、`snapshot restore` 和 `backup restore` 必须使用显式 `-w`。备份默认包含 `userdata/`；只有明确只备份部署状态时才使用 `backup create --skip-userdata`。恢复前先验证备份，再确认目标路径、空闲空间和文件系统能力。详细流程见[完整任务指南](usage.md)。
 
-新目标先执行 `anas init <workspace> -y`，再执行 `backup restore`；空初始化只建立 workspace 骨架，不启动容器。恢复到另一 workspace 或克隆后，冻结制品仍记录源路径，但不授予源容器的运行权限。先检查目标配置，在同一 Docker 中保留源实例时使用不同的 `global.container_prefix`，然后执行 `anas apply -w <workspace>`，生成目标的新 deployment。直接 `start`、`stop`、`restart`、`apply --deployment` 或回滚到外来制品会被拒绝并提示先配置 apply。
+新目标先执行 `anas init <workspace> -y`。确认 `backup restore` 同时授权在同一工作区锁内自动 apply 并启动服务。可先用 `--dry-run` 检查目标。每个采用每用户实例的应用需在目标主机的服务配置中登记一个已启用的专用控制客户端。恢复时按目标工作区选择凭据目录及工作区编号。缺失或存在多个匹配授权时拒绝发布。如果沿用另一工作区的 Compose 项目名，需先停用源工作区。导入的部署记录不能用于启停源服务。安装完成后发布失败时，使用相同备份和目标重复恢复可重试发布，不重复覆盖数据。绑定或配置变化时拒绝重试。
+
+使用文件接入的每用户应用还需要启用宿主操作，并将目标工作区的 `runtime_file_access_root` 登记为该工作区下的 `userdata`。替换数据前会核对登记。使用已登记备份目标时，宿主服务允许全新工作区尚无该目录。安装数据后，启动实例仍须核验实际目录和权限。
+
+> 通过 hostd 登记式 `copy` 备份用户数据时，保留备份目录中的 `registered-userdata.json` 及其 root 属主和只读权限。恢复含子卷的备份需要 Btrfs 目标，有正数上限时须先启用配额并完成重扫。源文件系统能报告文件空洞时，复制会跳过这些未写入的区段。恢复会核验原上限，核验失败不发布。不含索引的旧副本不用于此登记式恢复。
 
 在 Btrfs 上，每个用户的 Home 和公共目录都是独立子卷。快照和备份会逐个保存 userdata 里的嵌套子卷，恢复时按层级重建，并删除旧副本。恢复完成后，Samba FS 按记录的路径和属主重新核定每个 Home 和公共目录的归属（恢复会改变目录的设备号）；属主对不上时恢复命令报错，不会放行。用量上限保存在 Core 中，恢复后第一次读取用量时自动重新生效。
 

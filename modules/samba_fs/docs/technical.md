@@ -1,5 +1,15 @@
 # Samba file server 技术实现
 
+每用户实例改名时，Samba 的 `inspect_identity` 可在身份解析结果中返回 `home_label`。Core 从已核验的个人挂载发现登录名变化，核对永久身份、域和账号 SID、UID/GID、容器来源与配置，停机后再核验授权。只有独立操作 `reconcile_home` 能移动原 Home。目标来自目录服务，调用方不能指定路径。Samba 在锁内核对目录对象、权限与归属登记，先持久登记目标，再以禁止覆盖的方式改名，同步父目录并复核原对象。中断后只按原记录重试。普通 SMB 登录、目录准备、查询和恢复均不能接管待处理的 Home。已有实例在 visit 或 activity 核验发现挂载失效时也会检查改名，普通策略读取不移动目录。Core 复用原编号和令牌，重新准备挂载并核验新容器。
+
+`inspect_application` 的查询类型 `anas.platform-administrator/v1` 只接受当前域 Role 组织单元下的平台管理员安全组。应用组和 APP_all 均不能通过。结果必须回显原始查询和类型，不能复用普通应用授权结果。该查询不发放文件权限。
+
+可选操作 `inspect_application` 仅按永久身份编号核验账号和应用组。核验通过才原样返回查询及允许标记，不准备目录，也不返回挂载。登记式恢复在发布前验证两棵暂存目录树，要求 Home 的 UID 和 GID 与登记一致，保留域身份并更新设备号和 inode。
+
+可选操作 `inspect_identity` 在目录尚不存在时只读核验人员身份和应用准入。v7 每用户文件模板要求提供方通过 `compose_exec` 提供此操作、`ensure` 和 `inspect`。预检只接受身份解析阶段的结果。Core 在准备目录时复核身份，创建容器前重新核对实际目录。
+
+对每用户模板，Core 设置 `context.require_application_group`。Samba FS 比对账号当前 `tokenGroups` 与本域应用组（含嵌套的 `APP_all`）或 Role 组织单元下的平台管理员组 SID。文件仍按本人身份授权。查询失败时拒绝访问。账号删除后仍可撤权。
+
 本文面向 Module 维护者，记录 `samba_fs` 当前实现、安全边界和验证入口。用户操作见[中文 README](../README.md)。
 
 <!-- generated:module-identity:start -->
@@ -77,6 +87,12 @@ DNS server 与传输下一跳都是数值地址，Docker 安装 resolver 和路�
 Samba DC 是本 Module 的单向依赖且不依赖 Samba FS；若 DC 尚未 ready，join helper 会
 等待并再次执行 `testjoin`。DC 恢复后已有 trust 有效就直接返回，只有可达后 trust 仍无效
 才进入 join。
+
+并发创建 Home 或锁文件可能改变父目录的状态变更时间。仅 root 拥有的目录在对象、属主、组和模式一致时可完整复核一次 ACL。第二次仍发生变化时拒绝开通。
+
+## Btrfs Home 中的私人用途目录
+
+Home 是独立子卷，从上级目录向内重命名会跨越子卷边界。Provider 确认 Home 登记和真实 UID、GID 后，在已有 Samba 容器内以该用户身份运行一次系统自带的 `/bin/mkdir`，清空附加组，通过继承的 Home 描述符创建获准的私人目录，权限为 `0700`。随后复核目录对象、权限、ACL 和 Home 归属。失败不返回绑定。中断后只接受检查合格的已有目录，绝不对用户可替换的路径执行 root 改属主。
 
 ## Btrfs 上的服务器端复制
 
@@ -233,6 +249,6 @@ DNS 读回使用镜像已有的 Samba DNS 编解码库，不再依赖 `host` 进
 
 普通用户在`all_read_group_write`模式只能获得明确的read_only申请；read_write直接拒绝，不暗中降级。写入组和文件管理员可以申请RW，但仍按本人实际UID/组访问，不获得SMB管理员root身份。主动只读的写入者也必须通过内核RO挂载访问，底层ACL不能突破这一限制。
 
-共享根须已由原Samba初始化为root拥有、实际写入组、2770及准确访问/default ACL。新增用途只在root控制的新暂存描述符上设定该ACL，以无覆盖rename发布；根、角色归属、用途inode及pending信息放在现有root私有准备journal，不保存第二套成员名单。原用途无归属记录、被替换、默认ACL丢失、mask偏离或有Windows ACL元数据时拒绝，不接管或递归修权限。共享模式变化导致旧用途ACL不符时保持关闭，不以普通ensure自动迁移旧权限；已有正式事件撤权范围仍须独立完成。
+共享根须已由原Samba初始化为root拥有、实际写入组、2770及准确访问/default ACL。普通文件系统在 root 控制的暂存目录内设置权限。Btrfs 共享子卷则在已核验的共享根内以随机名称独占创建目录，继承写入组和访问、默认 ACL，只核验，不修改属主或补写权限。两种路径均登记目录对象，使用不覆盖目标的重命名发布；根、角色归属、用途inode及pending信息放在现有root私有准备journal，不保存第二套成员名单。原用途无归属记录、被替换、默认ACL丢失、mask偏离或有Windows ACL元数据时拒绝，不接管或递归修权限。共享模式变化导致旧用途ACL不符时保持关闭，不以普通ensure自动迁移旧权限；已有正式事件撤权范围仍须独立完成。
 
 Core和运行守护仍核验准确source/target、dev/inode、当前权限摘要、实际UID/组以及RO；共享目录owner允许root与实际共享组的2770基础profile，私人0700规则不变。新普通文件需用不会压缩共享mask的创建方式并继承默认ACL，显式0600是收窄权限的反例，不能把“有默认ACL”当成所有应用都能共同写。真实四组合、通用Consumer和SMB的结果与失败见[文件计划§32](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/userdata-file-access.md)；不代表Gopeed公共下载目标、完整镜像发布或运行中撤权已验收。

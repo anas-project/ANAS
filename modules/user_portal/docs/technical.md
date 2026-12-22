@@ -4,6 +4,8 @@
 > 状态：当前实现；对应 `0.1.0-r2` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
+每用户实例应用的主卡片可包含 `instance_console_url`。Core 根据应用的 HTTPS 地址生成同源的 `/_anas/instance` 链接。门户仅在已获授权的应用详情中显示“我的实例”，点击应用图标仍打开应用本身。
+
 ## 依赖的 Module、Capability 与 Contract
 
 原生 OIDC binding 负责发行者，Provider 的本人账户 API 用于当前 IAM 事实读取，Samba AD 用于当前状态、组和密码。支持 LLNG 账户格式；门户不使用 SAML 或数据库。

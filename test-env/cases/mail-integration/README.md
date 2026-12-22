@@ -322,7 +322,7 @@ node test-env/playwright/mail-formal-sso.mjs --company-directory
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-034`
 - 需求复核摘要：`sha256:84ee4db268f110e81c0001484e497032379276fbbcff9db1be817105a718fde8`
-- 实现复核摘要：`sha256:8047a697399b36218cd3849f0ea53ff817ac57d014044188ce059809ee626f69`
+- 实现复核摘要：`sha256:b175221ce32794852c9573c974f4da840ee95dfcfbcbaccd03743ebdb3feb8ef`
 - Fixture：finance formal-runtime-26 正式隔离工作区、独立 Docker socket/data-root；当前运行制品须包含撤权先于在线授权初始化的修复
 - 目标能力：`browser`、`ssh`、`oidc`、`ldaps`、`private-docker`、`https`
 - Oracle 来源：`ui`、`network`、`database`、`runtime`
@@ -4773,7 +4773,7 @@ go test ./modules/mail/service -run ^TestRoundcubeNativeMailProtocol$
 - 级别：`e2e`
 - 覆盖需求：`MAILMOD-R-035`
 - 需求复核摘要：`sha256:240cfe87748bc9f1110006dc5e0deb5688eab68d7225c55abcdf999f8c45e122`
-- 实现复核摘要：`sha256:e702d5fe6623d0cd875671006046626944ea396ec6e330e6e2dad32292157a21`
+- 实现复核摘要：`sha256:9357671371b9d5a16f2eacca8102e65c76e154b665ee8d7a47e631de4202ef2e`
 - Fixture：独立模拟 Compose 停机事务；明确启用时在 finance 专用 Docker daemon 的无网络临时容器验证
 - 目标能力：`filesystem`、`docker`、`ssh`
 - Oracle 来源：`filesystem`、`runtime`
@@ -6570,7 +6570,7 @@ npm run test:mail-outbound-results-ui
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`
 - 需求复核摘要：`sha256:f035ec7ef4000ef0e1b538071fedade81a2f9e22ff31fa54684b7fcbc05ecb51`
-- 实现复核摘要：`sha256:3106485db6dc9585d6d159f84a0a1009791141506f1b9d7d9cf892c9fdc03b4a`
+- 实现复核摘要：`sha256:ceb949f2e8520c0f138761880afb38f832b8d04070a7935daf931a07406ea87a`
 - Fixture：独立冻结的宿主绑定组件源码；临时私有workspace、实际本地共享flock、合成保留部署/Secret/身份配置、受控Docker读取替身、httptest与受控鉴权/审计依赖；不使用真实Docker、VM、PostgreSQL或公网
 - 目标能力：`go`、`filesystem`、`process`
 - Oracle 来源：`api`、`filesystem`、`runtime`
@@ -7046,7 +7046,7 @@ python3 test-env/scripts/mail-outbound-results-browser-handoff.py --binding "$MA
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-068`
 - 需求复核摘要：`sha256:b47d081a1cb29f4e1110ebd339b5dccf7d3ed4cceb9ac2b02a87c1f1a225e65c`
-- 实现复核摘要：`sha256:8428c0ee26047448f7e8a45e295718f4ab229929c294fb255deac8a4af019833`
+- 实现复核摘要：`sha256:7cd25abf24df5bc79ddfa2a10789879fa346228796c48019a5abf95ba65a7a25`
 - Fixture：冻结 schema37，现有目录接口模型、真实受控 TLS 及 net/http 权限边界、持久 Portal 私有 journal、受控浏览器；四 PG 顶层各 fresh model DB/独立 role。没有正式 AD/Portal/Mail 服务或公开来源实机。 上述schema37四PG为已保存历史子集；另有私有schema40 native receiving迁移/Union子集，正常基础产品仍schema32。Union独立使用SQL37旧source经正常Migrate38/39/40建立legacy-unverified，再登记受控deployment facts；生产missing-gate拒绝和原业务断言保持，不作为E activation或完整R068证明。 另登记schema43 NativeDirect零来源受控PG契约：fresh anas_mail_model_1025，管理员/Directory/Portal/Native为明确受控typed输入，仅验证实际PG持久化、当前策略/成员/epoch/CAS、原reservation fence和首次消费；不证明实际DMS、AD、Full、内容迁移或公网最终投递，执行状态由配对计划单列。
 - 目标能力：`go`、`database`、`filesystem`、`process`、`browser`
 - Oracle 来源：`api`、`database`、`error-contract`、`return-value`、`runtime`、`ui`

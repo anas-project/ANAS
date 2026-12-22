@@ -10,6 +10,7 @@ import (
 	"path"
 
 	access "github.com/anas-project/ANAS/internal/fileaccess"
+	"github.com/anas-project/ANAS/internal/runtimequota"
 	"golang.org/x/sys/unix"
 )
 
@@ -155,6 +156,30 @@ func (p *DirectoryPreparer) prepareShared(ctx context.Context, c Candidate, poli
 	return DirectoryObservation{Relative: relative, Source: path.Join(p.config.HostRoot, relative), Device: uint64(st.Dev), Inode: st.Ino, ACLDigest: digest}, nil
 }
 
+// A Btrfs share is a separate subvolume. A new directory inside the
+// verified setgid root inherits its writer group and both ACLs. Never
+// chown, chmod or repair an entry in this user-writable parent.
+func createInheritedStage(root *os.File, stage string, policy SharedPolicy) (*os.File, error) {
+	if !validPreparationStagingName(stage) {
+		return nil, preparationBlocked("invalid shared staging name")
+	}
+	if _, _, err := inspectSharedDirectory(root, policy); err != nil {
+		return nil, err
+	}
+	if err := unix.Mkdirat(int(root.Fd()), stage, 0770); err != nil {
+		return nil, err
+	}
+	f, e := openPreparationDirectory(root, stage)
+	if e != nil {
+		return nil, e
+	}
+	if _, _, e = inspectSharedDirectory(f, policy); e != nil || checkPreparationName(root, stage, f) != nil || f.Sync() != nil || root.Sync() != nil {
+		_ = f.Close()
+		return nil, preparationBlocked("shared stage did not inherit the verified profile")
+	}
+	return f, nil
+}
+
 func (s *preparationSession) sharedPurpose(ctx context.Context, root *os.File, policy SharedPolicy, name string, store *preparationStore, record preparationShare, create bool, checkRoot func() error) (_ *os.File, result error) {
 	leaf, leafErr := openPreparationDirectory(root, name)
 	defer func() {
@@ -172,6 +197,14 @@ func (s *preparationSession) sharedPurpose(ctx context.Context, root *os.File, p
 		}
 		return leaf, nil
 	}
+	stageRoot := s.data
+	btrfs, err := runtimequota.IsBtrfs(root)
+	if err != nil {
+		return nil, preparationBlocked("shared filesystem is unknown")
+	}
+	if btrfs {
+		stageRoot = root
+	}
 	pending, hasPending := record.Pending[name]
 	if !create {
 		return nil, preparationBlocked("shared purpose preparation is incomplete")
@@ -187,18 +220,23 @@ func (s *preparationSession) sharedPurpose(ctx context.Context, root *os.File, p
 		if err != nil {
 			return nil, err
 		}
-		staged, err := createPreparationDirectory(s.data, stage, 0700)
+		var staged *os.File
+		if btrfs {
+			staged, err = createInheritedStage(root, stage, policy)
+		} else {
+			staged, err = createPreparationDirectory(stageRoot, stage, 0700)
+		}
 		if err != nil {
 			return nil, err
 		}
 		defer staged.Close()
-		// Change only this new exclusively created descriptor, never a pathname
-		// selected by a writer in the shared parent, and never existing children.
-		fd := int(staged.Fd())
-		acl := policy.directoryACL()
-		if unix.Fchown(fd, 0, int(policy.Writers)) != nil || unix.Fchmod(fd, 02770) != nil ||
-			unix.Fsetxattr(fd, "system.posix_acl_access", acl, 0) != nil || unix.Fsetxattr(fd, "system.posix_acl_default", acl, 0) != nil || staged.Sync() != nil {
-			return nil, preparationBlocked("new shared purpose permissions could not be established")
+		if !btrfs {
+			fd := int(staged.Fd())
+			acl := policy.directoryACL()
+			if unix.Fchown(fd, 0, int(policy.Writers)) != nil || unix.Fchmod(fd, 02770) != nil ||
+				unix.Fsetxattr(fd, "system.posix_acl_access", acl, 0) != nil || unix.Fsetxattr(fd, "system.posix_acl_default", acl, 0) != nil || staged.Sync() != nil {
+				return nil, preparationBlocked("new shared purpose permissions could not be established")
+			}
 		}
 		if _, _, err := inspectSharedDirectory(staged, policy); err != nil {
 			return nil, err
@@ -214,7 +252,7 @@ func (s *preparationSession) sharedPurpose(ctx context.Context, root *os.File, p
 			return nil, err
 		}
 	}
-	staged, stageErr := openPreparationDirectory(s.data, pending.Staging)
+	staged, stageErr := openPreparationDirectory(stageRoot, pending.Staging)
 	if stageErr == nil {
 		defer staged.Close()
 		if !errors.Is(leafErr, unix.ENOENT) {
@@ -230,7 +268,7 @@ func (s *preparationSession) sharedPurpose(ctx context.Context, root *os.File, p
 		if err := checkRoot(); err != nil {
 			return nil, err
 		}
-		if checkPreparationName(s.data, pending.Staging, staged) != nil || unix.Renameat2(int(s.data.Fd()), pending.Staging, int(root.Fd()), name, unix.RENAME_NOREPLACE) != nil {
+		if checkPreparationName(stageRoot, pending.Staging, staged) != nil || unix.Renameat2(int(stageRoot.Fd()), pending.Staging, int(root.Fd()), name, unix.RENAME_NOREPLACE) != nil {
 			return nil, preparationBlocked("shared purpose could not be published exclusively")
 		}
 		leaf, leafErr = openPreparationDirectory(root, name)

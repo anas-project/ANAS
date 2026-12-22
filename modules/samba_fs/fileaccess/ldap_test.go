@@ -375,3 +375,106 @@ func TestLDAPAccountLookupRejectsAmbiguousOrUnavailablePeople(t *testing.T) {
 		})
 	}
 }
+
+func TestLDAPApplicationGroupRequiresCurrentDomainSID(t *testing.T) {
+	for _, tc := range []struct {
+		name, sid string
+		ok        bool
+	}{
+		{"member", testWriter, true}, {"revoked", testDomain + "-2001", false}, {"missing", "", false}, {"different domain", "S-1-5-21-111-222-444-2000", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			reader, conn := directoryFixture(personEntry())
+			reader.config.ApplicationConsumer = "gopeed"
+			search := conn.search
+			conn.search = func(q *ldap.SearchRequest) (*ldap.SearchResult, error) {
+				if q.BaseDN != "CN=APP_gopeed,OU=Apps,OU=Groups,"+reader.config.BaseDN {
+					return search(q)
+				}
+				if q.Scope != ldap.ScopeBaseObject || !strings.Contains(q.Filter, "(sAMAccountName=APP_gopeed)") || !strings.Contains(q.Filter, "groupType:") {
+					t.Fatal("wrong application group query")
+				}
+				r := &ldap.SearchResult{}
+				if tc.sid != "" {
+					r.Entries = []*ldap.Entry{ldap.NewEntry(q.BaseDN, map[string][]string{"objectSid": {string(sidBytes(tc.sid))}})}
+				}
+				return r, nil
+			}
+			_, err := reader.lookup(context.Background(), testAnchor, time.Now())
+			if (err == nil) != tc.ok || len(conn.requests) != 4 {
+				t.Fatalf("unexpected application membership result: %v", err)
+			}
+		})
+	}
+}
+
+func TestLDAPPlatformAdministratorAccess(t *testing.T) {
+	for _, tc := range []struct {
+		name, sid string
+		allowed   bool
+	}{
+		{"platform admin", testWriter, true}, {"removed", testDomain + "-2001", false}, {"foreign role", "S-1-5-21-111-222-444-2000", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			reader, conn := directoryFixture(personEntry())
+			reader.config.ApplicationConsumer = "gopeed"
+			reader.config.PlatformAdminGroup = "Admins"
+			search := conn.search
+			conn.search = func(q *ldap.SearchRequest) (*ldap.SearchResult, error) {
+				var sid string
+				switch q.BaseDN {
+				case "CN=APP_gopeed,OU=Apps,OU=Groups," + reader.config.BaseDN:
+					sid = testDomain + "-2002"
+				case "CN=Admins,OU=Role,OU=Groups," + reader.config.BaseDN:
+					if q.Scope != ldap.ScopeBaseObject || !strings.Contains(q.Filter, "(sAMAccountName=Admins)") || !strings.Contains(q.Filter, "groupType:") {
+						t.Fatal("wrong role lookup")
+					}
+					sid = tc.sid
+				default:
+					return search(q)
+				}
+				return &ldap.SearchResult{Entries: []*ldap.Entry{ldap.NewEntry(q.BaseDN, map[string][]string{"objectSid": {string(sidBytes(sid))}})}}, nil
+			}
+			person, err := reader.lookup(context.Background(), testAnchor, time.Now())
+			if (err == nil) != tc.allowed || tc.allowed && person.anchor != testAnchor {
+				t.Fatalf("unexpected admin admission: %v", err)
+			}
+		})
+	}
+}
+
+func TestLDAPAdministratorOnly(t *testing.T) {
+	for _, tc := range []struct {
+		name, sid string
+		allowed   bool
+	}{
+		{"platform admin", testWriter, true}, {"removed", testDomain + "-2001", false}, {"foreign role", "S-1-5-21-111-222-444-2000", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			reader, conn := directoryFixture(personEntry())
+			reader.config.ApplicationConsumer = "gopeed"
+			reader.config.PlatformAdminGroup = "Admins"
+			reader.config.AdministratorOnly = true
+			search := conn.search
+			conn.search = func(q *ldap.SearchRequest) (*ldap.SearchResult, error) {
+				var sid string
+				switch q.BaseDN {
+				case "CN=APP_gopeed,OU=Apps,OU=Groups," + reader.config.BaseDN:
+					t.Fatal("application membership must not authorize administration")
+				case "CN=Admins,OU=Role,OU=Groups," + reader.config.BaseDN:
+					if q.Scope != ldap.ScopeBaseObject || !strings.Contains(q.Filter, "(sAMAccountName=Admins)") || !strings.Contains(q.Filter, "groupType:") {
+						t.Fatal("wrong role lookup")
+					}
+					sid = tc.sid
+				default:
+					return search(q)
+				}
+				return &ldap.SearchResult{Entries: []*ldap.Entry{ldap.NewEntry(q.BaseDN, map[string][]string{"objectSid": {string(sidBytes(sid))}})}}, nil
+			}
+			person, err := reader.lookup(context.Background(), testAnchor, time.Now())
+			if (err == nil) != tc.allowed || tc.allowed && person.anchor != testAnchor {
+				t.Fatalf("unexpected admin admission: %v", err)
+			}
+		})
+	}
+}

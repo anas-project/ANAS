@@ -8,7 +8,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/anas-project/ANAS/internal/deployment"
 	"github.com/anas-project/ANAS/internal/fileaccess"
+	"github.com/anas-project/ANAS/internal/userinstance"
 )
 
 func (s *runtimeScope) engineUID() uint32 {
@@ -35,6 +37,11 @@ func (s *runtimeScope) verifyFileReceipt() error {
 func (s *runtimeScope) verifyContainerFiles(p RuntimeLimitsParameters, c runtimeContainer) error {
 	if s.fileSet.Validate() != nil || s.fileInstance.Service != s.limit.Service {
 		return ErrDenied
+	}
+	if u := s.module.UserInstance; u != nil {
+		if u.Guard == nil || c.Config.Image != u.Image || c.HostConfig.Memory != u.MemoryBytes || c.HostConfig.NanoCPUs != u.CPUMillis*1000000 || c.HostConfig.PidsLimit != u.Guard.PidsLimit || c.HostConfig.NetworkMode != s.project+"_network_"+strings.TrimPrefix(p.Instance, "u-") {
+			return ErrDenied
+		}
 	}
 	projection, err := s.fileSet.Bindings[0].Projection(s.fileRoot)
 	if err != nil || c.Config.User != projection.User ||
@@ -64,8 +71,8 @@ func (s *runtimeScope) verifyContainerFiles(p RuntimeLimitsParameters, c runtime
 		rw     bool
 	}
 	want := map[string]mount{
-		"/state":                {filepath.Join(s.workspace, "data", p.Module, "instances", p.Instance), true},
-		"/run/anas/file-access": {filepath.Join(s.workspace, "data", p.Module, "configs", p.Instance), false},
+		"/state":                {filepath.Join(s.instanceRoot(p), "instances", p.Instance), true},
+		"/run/anas/file-access": {filepath.Join(s.instanceRoot(p), "configs", p.Instance), false},
 	}
 	for _, target := range s.fileInstance.IPCTargets {
 		want[target] = mount{filepath.Join(s.workspace, ".anas/runtime-state/shared", p.Module, "communications", p.Instance), true}
@@ -93,4 +100,46 @@ func (s *runtimeScope) verifyContainerFiles(p RuntimeLimitsParameters, c runtime
 		return ErrDenied
 	}
 	return nil
+}
+
+func (s *runtimeScope) instanceRoot(p RuntimeLimitsParameters) string {
+	if s.module.UserInstance != nil {
+		return filepath.Join(s.workspace, "data", ".user-instances", p.Module)
+	}
+	return filepath.Join(s.workspace, "data", p.Module)
+}
+
+func (s *runtimeScope) readRegistration(p RuntimeLimitsParameters) ([]byte, error) {
+	return s.read(filepath.Join("data", ".user-instances", p.Module, "registry.json"), userinstance.RegistryLimit, 0600)
+}
+
+// Resolve only the requested, fully registered engine. The workspace registry
+// cannot supply service names, resource ceilings, or mount destinations.
+func (s *runtimeScope) bindRegisteredEngine(m *deployment.Module, p RuntimeLimitsParameters) error {
+	raw, err := s.readRegistration(p)
+	if err != nil {
+		return ErrDenied
+	}
+	reg, err := userinstance.DecodeRegistry(raw, p.Module)
+	if err != nil {
+		return ErrDenied
+	}
+	anchor, err := reg.ReadyOwner(p.Instance, m.UserInstance.MaxUsers)
+	if err != nil || !m.UserInstance.AllowsAnchor(anchor) || reg.People[anchor].Disabled || reg.People[anchor].ManualStop {
+		return ErrDenied
+	}
+	s.engineOrigin = reg.People[anchor].Engine
+	if s.engineOrigin == nil {
+		return ErrDenied
+	}
+	m.InstanceOrigins = map[string]deployment.InstanceOrigin{p.Instance: {Artifact: s.engineOrigin.Artifact, Deployment: p.DeploymentID}}
+	m.UserInstance = m.UserInstance.ForAnchor(anchor)
+	intent, limits, err := userinstance.GuardedInstance(m.UserInstance, anchor, p.Instance)
+	if err != nil {
+		return ErrDenied
+	}
+	s.anchor, s.registration, s.fileInstance = anchor, raw, intent
+	m.RuntimeLimits = limits
+	m.ManagedInstances = &deployment.ManagedInstances{Schema: deployment.ManagedInstancesSchema, ControllerService: m.UserInstance.Controller, Instances: map[string]string{p.Instance: intent.Service}}
+	return m.ManagedInstances.Validate()
 }

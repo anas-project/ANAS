@@ -2,7 +2,7 @@
 doc_type: plan
 status: implementing
 created: 2026-11-07
-updated: 2026-11-22
+updated: 2026-12-22
 ---
 
 # userdata 统一文件接入实施计划
@@ -1106,3 +1106,37 @@ nans 私有 loop 镜像实测 FILEACCESS-T-034 `TestRebindRestoredHomeOwnershipN
 
 证据（不入 Git）：nans `~/anas-portal-quota-gKYlncqM/reports/portal-usage-limits.json`（SHA-256 `0a461aa9…eb76`，passed=true，40/40）。
 
+
+### 2026-12-20 实例恢复后的目录归属
+
+FILEACCESS-R-003、015 的 FILEACCESS-T-017 分项在 nans.lan 独立临时目录验证。普通准备拒绝旧编号，恢复核验拒绝错误账号和状态目录权限变化，正确归属可重复更新，临时通信目录可单独重建。仅覆盖该项的三个 Linux 测试，未重跑完整矩阵。测试程序摘要与联合验收基线见 [Gopeed 计划 §72.18](../../modules/gopeed/dev-docs/plans/gopeed-module.md)。
+
+### 2026-12-21 实例查询本人 Home 用量
+
+Core 只读查询沿用 Home 登记和 hostd 的实际目录核验。未开启配额、统计缺失或正在重扫时不报告零用量或无限额。目标来自当前实例登记，浏览器不能指定目录。FILEACCESS-R-003、015 相关联合验收基线见 [Gopeed 计划 §72.19](../../modules/gopeed/dev-docs/plans/gopeed-module.md)。
+
+第 104 轮定位到私人目录从受控父目录重命名到 Btrfs 子卷失败。仅在 Btrfs 新建私人用途目录时，以已核验用户身份在 Home 描述符下创建，沿用已有目录验证。第 106 轮 FILEACCESS-R-011、015、031 的 Home 分项在 nans.lan 通过，含实际登录下载和 FILEACCESS-T-011 的 9 项 Linux 目录测试。FILEACCESS-R-037 登记式复制未通过。详见 [Gopeed 计划 §72.19](../../modules/gopeed/dev-docs/plans/gopeed-module.md)。
+
+FILEACCESS-R-037 第 112、113 轮在 nans.lan 通过独立共享子卷的目录准备与授权更新，恢复暂存超出原上限。复制已改为保留文件系统报告的空洞。第 115 轮 FILEACCESS-T-011 并发创建 Home 和个人目录时目录权限核验失败。根目录时间戳变化时只允许在同一对象上完整重查一次。证据和重测见 [Gopeed 计划 §72.20](../../modules/gopeed/dev-docs/plans/gopeed-module.md)。
+
+2026-12-21 nans.lan 第 116 轮 FILEACCESS-R-037 的 Gopeed 登记式复制分项通过。空目标恢复两份 Home 和一个共享子卷后，上限分别保持 256、320 和 192 MiB。两位用户的旧会话均被拒绝，重新准入后 HTTP 续传通过。证据及限制见 [Gopeed 计划 §72.20](../../modules/gopeed/dev-docs/plans/gopeed-module.md)。
+
+2026-12-21 FILEACCESS-R-008 增加独立的 reconcile_home 操作。在已确认的每用户开通路径核对原登记后可改名，普通 ensure、SMB 和未知旧目录继续拒绝。新增 TestReconcileHome 覆盖目标冲突、身份或对象变化以及移动前后中断。待验证 Linux 实机和域账号变化。
+
+第 158 轮 FILEACCESS-R-008 Linux 子项通过。在 nans.lan 隔离客户机执行 TestReconcileHome 的 12 个场景，核对正常改名、移动前后中断、目标占用或链接、原对象替换、域或账号 SID、GID、UID、永久身份变化和无记录移动。程序 SHA-256 f0917c34e9b96fb291b2c92edadfa46042546b5b4f9a69c455f2d062da389618。域改名实际访问 503，详见 Gopeed 计划 §72.24，不能关闭整项。
+
+第 161 轮 CyOWIHB9，FILEACCESS-R-008 真实 AD 改名、复用旧登录名和未知目录冲突分项通过。身份核验期间不手动清理缓存，首次 Winbind 名称与 UID 核对一致等候 273494 毫秒。归属、任务和文件证据见 Gopeed 计划 §72.25。未据此签署重建域等其余场景。
+
+第 162 轮 ABAh3Bre，FILEACCESS-R-008 联合改名复测在名称核验成功后出现 503，未确定目录移动阶段。保留第 161 轮历史通过记录，重新核验，见 Gopeed 计划 §72.26。
+
+第 164 轮 gf6i1OSK 在恢复后续期时失败，未进入改名。第 168 轮 L9pYErzH 的诊断程序通过 FILEACCESS-R-008 两人改名和新账号隔离分项，保留正式程序复测，见 Gopeed 计划 §72.26。
+
+第 170 轮 yN5xUAOS，使用未插桩程序复测。FILEACCESS-R-008 两人改名、同名新账号隔离与目录冲突恢复分项通过。保留早期间歇性 503 待查，证据见 Gopeed 计划 §72.27。
+
+第 174 轮 QfBVjTts 在新制品上复验 FILEACCESS-R-008，改名后原任务和文件保持，同名新账号未继承。第 176、177 轮 mICwejC3、ixpKiZJn 的四种共享组合、HTTP 和 BT 文件及断点续传结果见 Gopeed 计划 §72.28，未覆盖卸载留存。
+
+2026-12-22，FILEACCESS-T-005，第 202 轮复现 Compose 交互输入未关闭导致环境变量请求阻塞。仅对该执行方式增加 --interactive=false，保留助手双输入拒绝、超时和写入失败处理。第 204 轮保持父进程输入管道打开时 72 次调用通过，第 205 轮真实发布与恢复后文件访问通过。第 164、189 轮历史原因无法追溯确认。基线和证据见 Gopeed 计划 §72.33。
+
+FILEACCESS-R-037，第 210 轮 HKVgjuZb 在两个 Btrfs 测试盘之间完成登记式备份恢复，核验两人的 Home 与共享目录上限分别为 256、320、192 MiB，三份下载的访问控制列表均非空，重新准入后原任务继续下载。第 206 轮缺少测试盘、第 208 轮浏览器失败均未进入恢复，详见 Gopeed 计划 §72.33。
+
+2026-12-22，第 216、217 轮使用 torrent v1.66.2 复测四种共享权限与多文件断点续传，通过 24 份文件核验。第 218 轮移除模块保留个人及共享文件和权限。FILEACCESS-R-037 第 219 轮复验两份 Home 和共享目录配额恢复及非零 Range 续传。制品与原始证据位置见 Gopeed 计划 §72.35。

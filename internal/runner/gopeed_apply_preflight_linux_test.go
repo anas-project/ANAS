@@ -244,7 +244,7 @@ func exerciseGopeedApplyPreflight(t *testing.T, workspace string, api *engineRun
 	}
 	files := map[string]retainedFile{}
 	for _, v := range []struct{ user, name string }{{"alice", "admission.bin"}, {"bob", "bob-ui.bin"}} {
-		path := filepath.Join(workspace, "userdata/sample_files/Home", v.user, "Downloads", v.name)
+		path := filepath.Join(workspace, gopeedFixtureData()+"/Home", v.user, "Downloads", v.name)
 		info, e := os.Stat(path)
 		body, e2 := os.ReadFile(path)
 		if e != nil || e2 != nil || !bytes.Equal(body, admissionContent()) || info.Mode().Perm() != 0600 {

@@ -140,7 +140,7 @@
     status.setAttribute('role', 'status');
     status.textContent = text.failed;
     status.hidden = true;
-    menu.append(link('/', text.open), link('/_anas/seeding', text.seeding), out, status);
+    menu.append(link('/', text.open), link('/_anas/account', ({en:'Download settings','zh-CN':'下载设置','zh-TW':'下載設定'})[language()]), link('/_anas/seeding', text.seeding), out, status);
     // One notice at a time; the same state is not repeated within 30 s, so
     // the official UI's own polling cannot flood the page.
     const box = document.createElement('div');

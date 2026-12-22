@@ -4,6 +4,18 @@ contract: file_access
 contract_version: 1.0.0
 interface: local_posix
 operations:
+  inspect_application:
+    runtime: compose_exec
+    service: anas_samba_fs
+    command: [/usr/local/bin/anas-samba-file-access, inspect-application]
+  reconcile_home:
+    runtime: compose_exec
+    service: anas_samba_fs
+    command: [/usr/local/bin/anas-samba-file-access, reconcile-home]
+  inspect_identity:
+    runtime: compose_exec
+    service: anas_samba_fs
+    command: [/usr/local/bin/anas-samba-file-access, inspect-identity]
   ensure:
     runtime: compose_exec
     service: anas_samba_fs

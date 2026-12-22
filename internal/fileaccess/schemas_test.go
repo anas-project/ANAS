@@ -38,6 +38,7 @@ func TestSchemaRequiredFieldsMatchWireTypes(t *testing.T) {
 		{"resource.yml", Spec{}, ""},
 		{"context.yml", Context{}, ""},
 		{"request.yml", Request{}, ""},
+		{"application-request.yml", ApplicationQuery{}, ""}, {"application-result.yml", ApplicationAccess{}, ""},
 		{"identity.yml", Identity{}, ""},
 		{"mapping-observation.yml", MappingObservation{}, ""},
 		{"binding.yml", Binding{}, ""},
@@ -57,7 +58,7 @@ func TestSchemaRequiredFieldsMatchWireTypes(t *testing.T) {
 			typ := reflect.TypeOf(test.value)
 			for i := 0; i < typ.NumField(); i++ {
 				name := strings.Split(typ.Field(i).Tag.Get("json"), ",")[0]
-				if test.stage == StageIdentityResolved && name == "binding" {
+				if test.stage == StageIdentityResolved && name == "binding" || test.stage == StagePrepared && name == "home_label" {
 					continue
 				}
 				expected = append(expected, name)
@@ -69,9 +70,15 @@ func TestSchemaRequiredFieldsMatchWireTypes(t *testing.T) {
 			slices.Sort(expected)
 			slices.Sort(actual)
 			slices.Sort(schema.Required)
-			if !slices.Equal(expected, actual) || !slices.Equal(expected, schema.Required) {
-				t.Fatalf("schema fields/required differ from wire type: properties=%v required=%v want=%v",
-					actual, schema.Required, expected)
+			required := expected
+			if test.stage == StageIdentityResolved {
+				required = slices.DeleteFunc(slices.Clone(expected), func(k string) bool { return k == "home_label" })
+			}
+			if test.schema == "context.yml" {
+				required = slices.DeleteFunc(slices.Clone(expected), func(k string) bool { return k == "require_application_group" })
+			}
+			if !slices.Equal(expected, actual) || !slices.Equal(required, schema.Required) {
+				t.Fatalf("schema properties=%v required=%v want properties=%v required=%v", actual, schema.Required, expected, required)
 			}
 			if test.stage != "" {
 				field, ok := schema.Properties["stage"].(map[string]any)
@@ -86,7 +93,7 @@ func TestSchemaRequiredFieldsMatchWireTypes(t *testing.T) {
 
 // TEST_CASES: FILEACCESS-T-001
 func TestSchemaAnchorsAcceptCanonicalIdentityAndRejectLabels(t *testing.T) {
-	for file, field := range map[string]string{"resource.yml": "actor", "identity.yml": "anchor"} {
+	for file, field := range map[string]string{"resource.yml": "actor", "identity.yml": "anchor", "application-request.yml": "anchor"} {
 		var schema schemaFields
 		if err := yaml.Unmarshal(contractSchema(t, file), &schema); err != nil {
 			t.Fatal(err)

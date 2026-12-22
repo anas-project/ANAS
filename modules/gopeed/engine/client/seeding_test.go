@@ -34,7 +34,7 @@ func seedClient(t *testing.T) (*Client, *seedFixture) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := &seedFixture{version: "1.9.3", tasks: map[string]map[string]any{}, config: map[string]any{
+	f := &seedFixture{version: "2.0.0-beta.4", tasks: map[string]map[string]any{}, config: map[string]any{
 		"maxRunning": float64(2), "downloadDir": "/downloads", "webhook": map[string]any{"enable": false},
 		"protocolConfig": map[string]any{"http": map[string]any{"connections": float64(16)}, "bt": map[string]any{"seedKeep": true, "seedRatio": float64(1), "seedTime": float64(7200), "listenPort": float64(0), "trackers": []any{"fixed-tracker"}}},
 		"proxy":          map[string]any{"secret": "not-browser-data"},

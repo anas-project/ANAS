@@ -755,14 +755,15 @@ func (a *app) checkIAMProviders() error {
 // application) that the contract has to absorb. A singleton shape is a special
 // case of the per-consumer one, not the other way round.
 const (
-	envIAMProvider         = "ANAS_IAM_PROVIDER"
-	envIAMPortalURL        = "ANAS_IAM_PORTAL_URL"
-	envIAMInterfaces       = "ANAS_IAM_INTERFACES"
-	envIAMBindingPfx       = "ANAS_IAM_BINDING__"
-	envIdentityClients     = "ANAS_IDENTITY_CLIENTS"
-	envIdentityAppClients  = "ANAS_IDENTITY_APP_CLIENTS"
-	envIdentityClientsTmpl = "ANAS_IDENTITY_%s_CLIENTS"
-	envIdentityClientPfx   = "ANAS_IDENTITY_CLIENT__"
+	envIAMProvider                = "ANAS_IAM_PROVIDER"
+	envIAMPortalURL               = "ANAS_IAM_PORTAL_URL"
+	envIAMInterfaces              = "ANAS_IAM_INTERFACES"
+	envIAMBindingPfx              = "ANAS_IAM_BINDING__"
+	envIdentityClients            = "ANAS_IDENTITY_CLIENTS"
+	envIdentityAppClients         = "ANAS_IDENTITY_APP_CLIENTS"
+	envIdentityRequiredAppClients = "ANAS_IDENTITY_REQUIRED_APP_CLIENTS"
+	envIdentityClientsTmpl        = "ANAS_IDENTITY_%s_CLIENTS"
+	envIdentityClientPfx          = "ANAS_IDENTITY_CLIENT__"
 )
 
 // requiredEndpointSuffixes lists the per-binding endpoint variables a provider
@@ -842,6 +843,7 @@ func (a *app) publishIAMEnv(selected []string) {
 	// per-protocol client lists with one source of truth.
 	clientIfaces := map[string][]string{}
 	appClients := []string{}
+	requiredApps := []string{}
 	for _, name := range selected {
 		mod := a.reg[name]
 		for _, iface := range mod.IdentityInterfaces {
@@ -849,6 +851,9 @@ func (a *app) publishIAMEnv(selected []string) {
 		}
 		if mod.IdentityAppGroup {
 			appClients = appendUnique(appClients, name)
+			if mod.IdentityRequireAppGroup {
+				requiredApps = appendUnique(requiredApps, name)
+			}
 		}
 	}
 	for consumer, iface := range a.iamBindings {
@@ -865,6 +870,7 @@ func (a *app) publishIAMEnv(selected []string) {
 	}
 	sort.Strings(clients)
 	sort.Strings(appClients)
+	sort.Strings(requiredApps)
 	// The topology is a runner-owned cross-module contract rather than the output
 	// of any module, and unlike the deployment's global parameters it is not for
 	// everyone to read.
@@ -872,6 +878,7 @@ func (a *app) publishIAMEnv(selected []string) {
 	// only manifests that explicitly consume a key receive it in their .env.
 	set(envIdentityClients, strings.Join(clients, ","), runnerScope)
 	set(envIdentityAppClients, strings.Join(appClients, ","), runnerScope)
+	set(envIdentityRequiredAppClients, strings.Join(requiredApps, ","), runnerScope)
 	for iface, names := range byInterface {
 		sort.Strings(names)
 		set(fmt.Sprintf(envIdentityClientsTmpl, strings.ToUpper(iface)), strings.Join(names, ","), runnerScope)
@@ -980,6 +987,12 @@ func (a *app) validateIAMClientRegistrations() error {
 	for _, consumer := range a.iamConsumers() {
 		provider := a.iamProviderFor(consumer)
 		prefix := "ANAS_IAM_CLIENT__" + strings.ToUpper(strings.ReplaceAll(consumer, "-", "_")) + "__"
+		if a.reg[consumer].IdentityRequireAppGroup {
+			admin := strings.TrimSpace(a.env["SAMBA_DC_ADMIN_GROUP_NAME"])
+			if admin == "" || strings.ContainsAny(admin, ",\x00\r\n") || a.env[prefix+"ALLOW_GROUPS"] != "APP_"+consumer+",APP_all,"+admin {
+				return fmt.Errorf("iam client %s must allow its application group, APP_all and the platform administrator group", consumer)
+			}
+		}
 		switch a.iamBindings[consumer] {
 		case interfaceOIDC:
 			if err := rejectIAMClientFields(a.env, consumer, prefix, []string{"SAML_SLS_URL", "SAML_SLS_BINDINGS"}, interfaceOIDC); err != nil {

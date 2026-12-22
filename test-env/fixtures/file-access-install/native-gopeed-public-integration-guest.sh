@@ -21,8 +21,11 @@ sha256sum -c --strict checksums.sha256
 mkdir -p /run/anas-fileaccess-install /fixture/docker /fixture/logs
 printf 'ANAS_DISPOSABLE_FILEACCESS_INSTALL_V1\n' >/run/anas-fileaccess-install/marker
 chmod 0755 /inputs/bin/*
-# This is a Linux execution of the actual patched storage library as an
-# ordinary user, not a chmod-based simulation of private file creation.
+# Check the same upstream options as the engine, without root privileges.
+for scenario in promotion denied-write; do
+  setpriv --reuid=1000 --regid=1000 --clear-groups --no-new-privs \
+    /inputs/bin/bt-permissions "$scenario"
+done
 setpriv --reuid=1000 --regid=1000 --clear-groups --no-new-privs \
   /inputs/bin/bt-storage.test -test.v -test.run='^TestANASBTNewPrivateCreation$' -test.timeout=30s
 docker_pid=""

@@ -239,7 +239,7 @@ func (a *app) registerPrivateFiles(current *deploymentManifest) error {
 func (a *app) refreshPrivateFileProjections(starting []string) error {
 	for _, name := range a.order {
 		mod := a.reg[name]
-		if mod.PrivateFiles == nil || contains(starting, name) {
+		if (mod.PrivateFiles == nil && mod.UserInstance == nil) || contains(starting, name) {
 			continue
 		}
 		if err := a.restoreModuleRuntimeState(mod, mod.SourceDir, a.moduleEnv(mod.SourceDir)); err != nil {

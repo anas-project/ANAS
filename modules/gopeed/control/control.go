@@ -84,15 +84,6 @@ func Observer(observe func(context.Context) (Work, error)) func(context.Context)
 	}
 }
 
-// AnchorObserver adapts a per-person engine observation for
-// Lifecycle.SetWorkObserver.
-func AnchorObserver(observe func(context.Context, string) (Work, error)) shared.WorkObserver {
-	return func(ctx context.Context, anchor string) (shared.Work, error) {
-		w, err := observe(ctx, anchor)
-		return w.Shared(), err
-	}
-}
-
 // Settings derives the shared lifecycle input from validated Gopeed
 // configuration. The whole effective policy is the restart key: changing any
 // of it for a running engine requires stopping that engine first.

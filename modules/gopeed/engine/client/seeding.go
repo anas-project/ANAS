@@ -58,7 +58,7 @@ func (c *Client) seedingConfig(ctx context.Context) (map[string]json.RawMessage,
 	}
 	info, err := object(infoRaw)
 	var version string
-	if err != nil || field(info, "version", &version) != nil || version != "1.9.3" {
+	if err != nil || field(info, "version", &version) != nil || version != engineVersion {
 		return nil, nil, nil, SeedingSettings{}, ErrObservation
 	}
 	raw, err := c.get(ctx, "config")

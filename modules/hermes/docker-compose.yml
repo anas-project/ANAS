@@ -1,0 +1,78 @@
+services:
+  gateway:
+    image: ${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-hermes:0.1.0-r1
+    build:
+      context: .
+      dockerfile: service/Dockerfile
+      additional_contexts:
+        shared: ${ANAS_SHARED_BUILD_CONTEXT:-../..}
+    user: "${HERMES_GATEWAY_USER}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    mem_limit: "${HERMES_CONTROLLER_MIB}m"
+    networks: [proxy]
+    dns: ["${LOCAL_DNS_SERVER}"]
+    healthcheck:
+      test: [CMD, /gateway, healthcheck]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    environment:
+      ORIGIN: "${HERMES_URL}"
+      ISSUER: "${HERMES_ISSUER}"
+      SERVICE_URL: "${HERMES_SERVICE_API_URL}"
+      WORKSPACE: "${HERMES_SERVICE_API_WORKSPACE}"
+      DEPLOYMENT: "${ANAS_DEPLOYMENT_ID}"
+      MAX_USERS: "${HERMES_MAX_USERS}"
+      MAX_RUNNING: "${HERMES_MAX_RUNNING}"
+      MEMORY_MIB: "${HERMES_MEMORY_MIB}"
+      CONTROLLER_MIB: "${HERMES_CONTROLLER_MIB}"
+      BUDGET_MIB: "${HERMES_BUDGET_MIB}"
+      REVOKE_SECONDS: "${HERMES_REVOKE_SECONDS}"
+      IDLE_SECONDS: "${HERMES_IDLE_SECONDS}"
+    labels:
+      - traefik.enable=true
+      - anas.client-ip.mode=edge
+      - anas.traefik.instance=${NETWORK_PREFIX}traefik
+      - traefik.docker.network=${NETWORK_PREFIX}traefik
+      - traefik.http.routers.hermes.entrypoints=https
+      - traefik.http.routers.hermes.rule=Host(`${HERMES_DOMAIN}`)
+      - traefik.http.routers.hermes.tls=true
+      - traefik.http.services.hermes.loadbalancer.server.port=8080
+    volumes:
+      - type: bind
+        source: "${DATA_PATH}/hermes/configs/controller"
+        target: /run/anas/controller
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${DATA_PATH}/hermes/controller"
+        target: /state
+        read_only: false
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${HERMES_SERVICE_API_CREDENTIALS_DIR}"
+        target: /run/anas/service
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${ANAS_TLS_CERTS_DIR}/${ANAS_TLS_TRUST_BUNDLE_NAME}"
+        target: /run/anas/ca.pem
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${DATA_PATH}/.user-instances/hermes/tokens"
+        target: /run/anas/instance-tokens
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${DATA_PATH}/.user-instances/hermes/registry.json"
+        target: /run/anas/instance-registry.json
+        read_only: true
+        bind: {create_host_path: false}
+networks:
+  proxy:
+    external: true
+    name: "${NETWORK_PREFIX}traefik"

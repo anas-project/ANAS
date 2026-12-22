@@ -76,3 +76,14 @@ export async function configureWorkspaceModule(
   })
   return requireData(data, error)
 }
+
+type InstanceRequest = import("./schema").operations["administerUserInstances"]["requestBody"]["content"]["application/json"]
+
+export async function administerUserInstances(workspace: string, csrf: string, body: InstanceRequest) {
+  const { data, error } = await api.POST("/api/v1/workspaces/{ws}/user-instances", {
+    params: { path: { ws: workspace }, header: { Origin: origin() } },
+    headers: { "X-CSRF-Token": csrf },
+    body,
+  })
+  return requireData(data, error).instances
+}

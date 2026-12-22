@@ -1,0 +1,18 @@
+--- a/hermes_cli/web_server.py
++++ b/hermes_cli/web_server.py
+@@ -997,6 +997,15 @@
+ 
+     if app.state.auth_required:
+         # No escape hatch serves a gated dashboard without a provider.
++        # Core supplies the only public client. Do not depend on optional
++        # profile plugin discovery or on credentials in user-owned config.
++        from hermes_cli.dashboard_auth.registry import register_global_provider
++        from plugins.dashboard_auth.self_hosted import SelfHostedOIDCProvider
++        register_global_provider(SelfHostedOIDCProvider(
++            issuer=os.environ["ANAS_INSTANCE_OIDC_ISSUER"],
++            client_id=os.environ["ANAS_INSTANCE_OIDC_CLIENT_ID"],
++            scopes=os.environ["ANAS_INSTANCE_OIDC_SCOPES"],
++        ))
+         from hermes_cli.dashboard_auth import list_providers
+         if not list_providers():
+             raise SystemExit(_no_auth_provider_message(host))

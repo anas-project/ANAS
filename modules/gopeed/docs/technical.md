@@ -1,8 +1,30 @@
 # Gopeed 技术说明
 
+Gopeed 的 Hook 把 `max_running_users` 写入每用户实例模板。Core 在发布锁内核对 Docker 实际运行的实例数。新上限低于当前运行数时，发布返回 `managed_running_limit`，保留原部署和在途下载。管理员可先停止部分实例再发布。满足上限时，仅修改运行人数不会改变个人引擎配置。
+
+每用户实例改名时，Samba 的 `inspect_identity` 可在身份解析结果中返回 `home_label`。Core 从已核验的个人挂载发现登录名变化，核对永久身份、域和账号 SID、UID/GID、容器来源与配置，停机后再核验授权。只有独立操作 `reconcile_home` 能移动原 Home。目标来自目录服务，调用方不能指定路径。Samba 在锁内核对目录对象、权限与归属登记，先持久登记目标，再以禁止覆盖的方式改名，同步父目录并复核原对象。中断后只按原记录重试。普通 SMB 登录、目录准备、查询和恢复均不能接管待处理的 Home。已有实例在 visit 或 activity 核验发现挂载失效时也会检查改名，普通策略读取不移动目录。Core 复用原编号和令牌，重新准备挂载并核验新容器。
+
+共享网关将每个反向代理固定到本人的 Unix 套接字。转发前去掉客户端提交的身份、代理、后端选择和认证头，再注入该实例的令牌。返回浏览器前去掉后端 Cookie 和凭据头。
+
+管理页位于 `/_anas/admin`。每次读取页面、脚本、状态或提交限速和暂停时，网关从当前会话取得永久身份，调用 Core 的 `instances/administrator`。Core 在工作区锁内核对部署、服务授权和 Samba 平台管理员组。没有新增后台轮询。目录不可用或身份不符时拒绝。写入还要求同源及会话 CSRF 令牌。管理请求不触发实例开通或唤醒，只显示网关已登记的所有者、就绪状态、速率和限额，不返回任务内容。个人页读取本人 Home 用量，管理员可按登记账号点选查询。网关从会话读取当前身份，向 Core 的 `instances/usage` 提交当前部署和目标实例编号。Core 依据登记表、当前目录权限和文件授权核验归属，跨账号访问需要当前平台管理员身份。hostd 只读核对 Samba 的 Home 记录和内核配额。页面显示整个 Home 的已用字节及实际限制。非 Btrfs、未启用统计、重新扫描或无法核实时显示不可用。个人速率原子写入 `/state/engine-rates.json`，已有调速循环应用；暂停仅对已就绪的实例调用引擎批量暂停。
+
+个人下载设置位于 `/_anas/account`，可从实例控制台的应用设置或 Gopeed 账户菜单进入。读取和修改设置不会开通或唤醒引擎。账号取自当前会话，写入需要同源和防跨站请求令牌。个人可在管理员上限内设置下载速度、上传速度和并发数，速度填 0 跟随管理员上限。偏好和管理员速率保存在同一份策略文件中。就绪时页面显示活动下载数和实际速度，已保存的偏好与引擎读回值分开显示。只有打开任务页才会进入官方界面。
+
+首次开通使用的目录准备服务必须声明 `pull_policy: never`。Core 在启动前核对这项设置及镜像名称。部署时应准备好本地镜像，首次访问不会拉取镜像。
+
+当前网关从自身私有数据目录的 `engine-rates.json` 读取每秒字节数。字段 `global`、`default` 和 `users` 分别对应总速、默认个人上限和按永久身份指定的个人上限。每对上限都必须给出 `download` 和 `upload`，0 表示对应方向不限速。首次未配置时采用不限速。配置损坏时拒绝放行。引擎准备阶段串行写入并读回两个方向的上限，保留其他协议设置。控制服务每两秒按任务汇总实际下载与上传速度，超额时优先限制速度较高的实例，负载回落后恢复个人上限。浏览器文件取回仍独立限速。下文涉及共享带宽池的验证记录仅适用于历史版本。当前 hostd 负责隔离检查，不要求管理员准备带宽池。
+
+首次访问使用部署清单中的冻结模板。Hook 固定下载目录白名单、任务上限和资源限制。Core 按永久身份选取覆盖设置，生成独立的 256 位随机令牌，填入引擎私有的 `config.json`。网关以只读方式挂载凭据、授权记录和启动时的登记文件，核对身份、编号与授权后才允许唤醒引擎。失败时保留登记，下次访问重试。旧版非空绑定和旧实例目录会阻止直接覆盖。
+
+Gopeed 默认在后台任务结束且空闲后停止，也可选择常驻。Core 在工作区登记表保存运行策略、手动停止和管理员禁用状态。网关只允许当前用户修改本人策略。手动停止后，常驻策略也要等本人再次访问或启动。网关启动时先向 Core 查询策略并核验授权。管理控制台的 Module 页面可展开“每用户实例”，查看永久身份、权限、运行状态、运行策略、最近活动和内存。最近活动按唤醒请求及运行中每分钟至多一次的认证请求记录。无法核验时显示未知。管理员可停止、禁用或重新启用已就绪的实例，操作都保留数据。尚未开通完成的记录也可禁用或重新启用，禁用期间不重试。实例停止后，管理员可限定该实例只使用应用默认策略，原有自选策略随之清除。解除限制后用户可重新选择。
+
+`APP_gopeed`、`APP_all` 或平台管理员组（默认 `Admins`）均可准入本人实例。关闭全局过滤本身不授予使用权。成员可直接访问本人实例，`users` 中未配置的成员使用默认限制和个人下载目录。明确禁用的记录拒绝访问。
+
 服务镜像从共享构建上下文引入 internal/userinstance。
 
-状态：内部接线候选。当前 file_access、身份/挂载投影、窄范围准备与宿主启动检查已有源码及隔离内核验证；没有旧 private 授权兼容分支。完整镜像与真实部署尚未验收，见[需求](../dev-docs/requirements/gopeed-module.md)和[计划](../dev-docs/plans/gopeed-module.md)。
+本版使用 LLNG、Samba FS 和受管 Docker。部署版本、协议范围和验收记录见[计划 §72.37](../dev-docs/plans/gopeed-module.md)。
+
+通过门户应用详情或 `/_anas/instance` 查看本人实例。查看状态不会开通或唤醒引擎。启动、停止和重启需要同源表单及会话防伪令牌，操作对象取自当前会话。应用设置链接打开个人下载设置。恢复备份或快照时保留编号、凭据和进度，下次访问重新检查授权并准备引擎。尚未验证整机恢复。
 
 ## 配置解析
 
@@ -24,7 +46,7 @@
 
 当准入明确返回 `control.ErrCapacity` 时，网关返回 HTTP 503、`X-ANAS-Download-State: capacity_full` 和“待活跃实例停止后重试”的提示。该提示不暴露其他账号、实例、任务或占用数字，不把运行时不可观察等其他失败伪装成容量不足；没有新增持久排队、抢占或自动提高额度。
 
-名额已满时，准入先尝试回收一个其他人的空闲实例，再决定是否返回 `capacity_full`。候选必须已核验运行、没有在途响应、至少 60 秒（不超过空闲超时）没有请求，即页面已关闭或未在使用；按最久未使用排序。停止前经本人引擎客户端完整观察，必须没有排队、下载、解析、校验、后处理或必须保留的做种；观察失败、未知或忙碌都保留。对方正处于自己的启停过程时直接跳过，不等待其锁。最多停止一个实例，成功后重新准入；回收不抢占任何任务，不排队，也不改变名额或预算。
+名额或内存预算已满时，网关直接返回 `capacity_full`，不排队，也不会为新请求停止其他用户的实例。空闲检查仍按原定时间独立执行。
 
 配置更新先验证总预算和活跃数量。运行中的用户策略变更要求先停止并协调实际限制，模型不把未应用配置假报生效；禁用立即禁止新的唤醒，但保留现有名额以便执行撤权停机。模型拷贝有效策略，不持有调用方可变配置映射。它只是可信控制面的本地协调，不是宿主强制资源限制，也不代替真实目录撤权或维护锁。
 
@@ -34,7 +56,7 @@
 
 用户要求优先复用现有机制。具体提案见[运行时设计](https://github.com/anas-project/ANAS/blob/master/modules/gopeed/docs/architecture/runtime.md)：由现有 anasd 校验服务身份和当前冻结部署，再走已有 Compose endpoint、项目归属和 workspace 锁。通用已登记实例接口已由 Gopeed Hook/manifest 与 HTTPS 消费者接线，已有实际 Docker/Core/hostd、原生 LLNG 与官方 UI 的有限组合验证；完整发布验收仍未完成。`runtime.instances_file` 在 apply 冻结服务映射，服务 token 按 workspace/Module 授权，写操作校验 inspect 返回的运行版本标识，防止旧 stop 影响新一次启动；检查真实观察的项目归属和配置 hash，失败不假报停止。现有 Module start/stop 会展开范围，不能直接授权下载入口调用。独立宿主助手提案已撤回，复用既有 hostd，不新增产品守护进程。
 
-OIDC 协议复用和平台私有文件授权已有源码接线；真实 Provider、文件系统硬配额、HTTP/BT 共享限速、真实 Docker 启停与完整恢复仍待验收或实现。本轮没有新增 Go 依赖；复用标准库和已有包。Core 增加通用实例及私有文件冻结能力，没有 Gopeed 参数特判；Mail 保留共享协议兼容层。Flutter 是新增的构建期依赖，见下文。
+Core 通过通用实例、文件授权和宿主动作接口执行冻结模板。应用保存限速和任务并发偏好。
 
 
 ## 宿主网络：只保留隔离（2026-11-22）
@@ -44,7 +66,7 @@ OIDC 协议复用和平台私有文件授权已有源码接线；真实 Provider
 - 管理员准备动作 `runtime.limits.prepare` 只检查宿主上的 `ip`、`tc` 工具，不再加载 `ifb` 内核模块或重建共享池。
 - 部署冻结的 `runtime_limits` 只含剩余空间低水位和个人目录配额；单个实例的证明摘要只绑定本实例，增加或修改其他用户不会让运行中的实例失效。
 - Core 配置删除了 `global_download_bps`、`global_upload_bps` 和用户策略里的 `download_bps`、`upload_bps`。浏览器取回文件的 `file_serve_bps` 仍由网关执行。
-- 个人限速改由引擎执行（上游 [GopeedLab/gopeed#1684](https://github.com/GopeedLab/gopeed/pull/1684)），全局限速改由控制服务超额后收紧；两者在改用 v2 引擎并接入模块自己的限额存储后提供。在此之前没有下载/上传限速。
+- 引擎执行个人限速（[GopeedLab/gopeed#1684](https://github.com/GopeedLab/gopeed/pull/1684)）。总速超限时控制服务临时调低个人限额，负载回落后恢复。策略由模块持久保存。
 
 下文标注“历史”的 HTB 章节只记录当时的实现和证据，不再描述当前行为。
 
@@ -60,7 +82,7 @@ OIDC 协议复用和平台私有文件授权已有源码接线；真实 Provider
 
 `Revoke` 先禁止本人后续申请，并取消本人现有响应及正在等待的启动，再按当前运行 generation 停止本人实例；不操作其他用户。上层必须先持久撤销 IAM/本地会话，并对停止失败安排有限重试；普通退出只撤销会话，不能调用这个方法。本地运行时撤权锁在进程内；新的 auth 层持久保存撤权界线。显式恢复经 Readmit 的新认证和已停止核对，普通请求不能清除锁。`Reconcile` 只查询并收敛名额，不重放写动作；只有确认 created/exited 才释放，dead/removing/失败均保守保留。
 
-这些包已经接入实际控制服务和 HTTP 网关；该控制服务在必需资源后端缺失时拒绝下载，不是已上线服务。测试包含临时真实 TLS 服务与独立保存实际状态的内存运行时，不能代替 anasd/Docker 联调、Gopeed 真实健康/任务观测、OIDC 撤权、宿主资源限制或备份恢复验收。
+入口只有在核验授权并确认本人引擎健康后才转发。缺少执行证明时拒绝访问。
 
 
 ## OIDC 与账号状态
@@ -73,49 +95,31 @@ OIDC 协议复用和平台私有文件授权已有源码接线；真实 Provider
 
 撤权后的旧认证时间会触发一次 `prompt=login,max_age=0` 重新认证；Provider 仍返回旧时间则拒绝，不循环放宽。新登录后仍需 `POST /_anas/resume`（Origin+CSRF），确认本人实例已经停止后才能清除恢复锁；这个动作本身不启动容器。服务主循环读取持久停止待办并重试受限停机，成功才确认同一 cutoff。真实 Provider 传播时限、字节级流终止、用户恢复界面与完整双向登出仍未正式验收。
 
-## 统一 userdata 文件接入候选
+## 文件接入与跨 UID 通信
 
-Hook 已改为 `runtime.file_access_file: file-access.json` 并依赖 `file_access/local_posix`。每人仍保留不透明实例 ID，只声明本人 Downloads 的稳定 actor、service、target 和读写需求；不再分配 storage_id 或读取 private registry，也没有旧布局迁移链。
+Hook 通过 `runtime.user_instance_file` 声明 `user-instance.json`，使用 `file_access/local_posix`。Core 核验目录身份、组及挂载对象后准备本人的 Home/Downloads 和明确授权的共享 Downloads。共享目录可以只读，网关只接收目标名称和访问方式。
 
-Base Compose 不包含 userdata source，UID 使用不可用占位 `65534:65534`。Core 在 Provider ensure 后生成真实 UID/GID/必要附加组与准确下载 bind；只有 root-owned runtime receipt 和应用私有准备成功后才能 create/start。入口 `/file-access-guard /engine-guard` 在应用执行前核对实际进程身份、能力、只读根及 mounted device/inode/RO/ACL；单独 prepared 观察不能放行。镜像健康检查禁用，防止入口验证前产生文件 IO。
-
-`runtime_restore` 只把 `applications/<id>/config.json` 交给 Core 的私有 RuntimeFiles，不创建或改属主用户引擎的 state/config。一次性 `file_prepare` 仅有准确 `/state`、`/config`、`/ipc` 三个 bind，无网络，只配置 CHOWN/DAC_OVERRIDE/FOWNER，不取得 userdata、DATA_PATH 全树或 Docker socket。state 归引擎本人；config 为 root 所有，以命名 ACL 精确允许引擎/控制面只读；IPC 精确允许两者通信。新的空临时 IPC 可单独重建，state/config 不能借机换归属。
-
-### 跨 UID 通信与冻结部署
-
-文件声明冻结到 `anas.deployment/v5`，旧 v4 不允许携带该授权。唤醒前 Core 重新 inspect 身份、组和目录。引擎使用 `/run/anas/file-access/config.json`；gateway 通过每实例 `/run/anas/file-bindings/<id>` 只读 receipt 核对 deployment/service/actor，并以真实 engine UID 验证 guard peer，不再使用 workspace UID。guard socket 创建后重设精确 controller ACL：控制面只查状态，release/revoke 仍仅 root peer 可调用。
-
-实例 ID/API token 继续使用 Secret Store，控制面认证撤权数据保留在 DATA_PATH，派生配置放在应用私有目录，socket 保持瞬时路径。缺少旧秘密而仍有保留状态时不重新分配身份。
-
-API socket 由 `/engine-guard` 在负载启动前安装 inotify 观察，精确处理 `/run/gopeed/api.sock` 的创建、替换和 chmod。权限变更使用 O_PATH 固定 socket inode，再经内核 fd 路径写入命名控制面 ACL，复查路径仍指向同一对象；已有正确 ACL 不重复写入，避免事件自激。异常对象、watch 丢失或队列溢出取消 guard，停止本实例负载，不进行权限轮询。
-
-### 尚未完成的独立边界
-
-宿主 runtime limits/guard 已直接改为当前受保护文件绑定，不再读取 private registry、使用旧工作区引擎 UID 或接受 v4 私有授权。注册、冻结 Resource、Provider、主体与实际源目录逐项核对；运行放行还通过 pidfd 和目标 proc/root 核对真实进程 UID/组、userns、能力及已挂载对象。缺少网络/空间/guard 任一实际证明仍拒绝。
-
-正数硬配额在 Samba 个人目录上没有已证明后端时明确拒绝，示例值不改为 0，也不自动转换子卷。公共 Downloads、四种共享配置、事件撤权与备份恢复仍待完成。API socket 的创建/重建/chmod 已由精确 inotify 事件处理，完整上游镜像仍需验证。veth/tc/IFB 和网络预算归 Gopeed，不成为文件层通用前置条件。
-
-新建无磁盘/网卡/宿主共享的 Linux ARM64 VM 已验证 Home/ACL、跨 UID state/config、应用与宿主两侧真实进程/mount/RO、当前宿主 receipt/目录对象以及两代 API socket 的跨 UID 连接。宿主测试的 Docker 元数据为夹具，不是真实 Docker/网络验收。正式计数仍为 0/54，最新范围见[统一计划](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/userdata-file-access.md) §9 和本 Module 计划 §26。
+引擎按 Samba UID、GID 和附加组运行。配置以只读方式挂载，状态仅供本人引擎写入。启动时核验进程、挂载和当前授权。套接字建立及替换时只向控制账号授予必要权限。缺少原凭据时拒绝认领已有数据。
 
 ## 安装与构建边界
 
 `module.yml` 已声明完整显式人数/预算/配额/速率、JSON 默认/覆盖和 OIDC；CLI 与 Hook 复用同一配置解码器，20 个管理员参数的展示覆盖八语言。其中三个是既有 Service API 接线参数：`service_api_url`、`service_api_workspace`、`service_api_credentials_dir`。管理员须在现有 anasd 为服务身份登记 `runtime.instances.control`，限定该 workspace 和 resources=[gopeed]；挂载该身份专用目录，Manager 自动交付/轮换 token，不把 token 填入普通配置。
 
-控制面继续使用非 root 工作区 UID，用户引擎改用 Provider 核验的个人 UID；应用目录由固定窄范围 root 准备任务交付，不给引擎 root。跨 UID 挂载与 IPC/runtimeguard 已接线并有实机子集（计划 §25—§30）；当前源码的完整发行镜像、备份恢复及相关资源组合仍需验收，不据旧单元结果缩小原判据。
+控制面使用非 root 工作区账号。每个引擎使用 Samba 核验的个人身份。Core 在启动前准备获准的目录、状态和套接字权限。
 
-一个 `anas-gopeed:0.1.0-r1` 镜像包含控制入口、引擎及 PID 1 门控程序，共享只读镜像层。每用户容器先运行 `/file-access-guard /engine-guard`，宿主放行后启动 Gopeed；两者同受该容器的 CPU/内存/PID 预算约束。官方引擎/UI 固定 commit `a5cd53f94c18ac65add684b1113fa5f0b47cc4da`；`engine/patches/` 下 0001—0006 六个补丁按顺序精确应用：0001 把Web入口固定为`/run/gopeed/api.sock`并设置0077 umask，没有TCP回退；0002 只去掉BT存储两处主动chmod，保持既有文件权限；0003 增加已完成种子的显式停止；0004 先持久写入配置再发布；0005 等待原生校验与存储提交后才判定BT完成；0006 把固定 torrent 依赖的新建文件/目录请求模式改为 0666/0777，由已核验的父目录 default ACL 与 0077 umask 决定有效权限。各补丁的边界见本页对应小节。构建使用官方同版本 Flutter UI（SDK 3.41.2），镜像携带上游 GPL v3 LICENSE 与补丁；许可证/全部制品发布审阅仍是正式门禁。
+一个 `anas-gopeed:0.1.0-r2` 镜像包含控制入口、引擎及 PID 1 门控程序，共享只读镜像层。每用户容器先运行 `/file-access-guard /engine-guard`，宿主放行后启动 Gopeed；两者同受该容器的 CPU/内存/PID 预算约束。引擎和 UI 固定 v2.0.0-beta.4（`ebfd113360cc72a0713dc660d26182ba79e0ac3d`，Flutter 3.41.6）。0001 要求 API 令牌，每次启动随机生成不对外提供的 Web 密码，只监听 `/run/gopeed/api.sock`，umask 为 0077。0010 改用 torrent v1.66.2 的权限选项（[上游 #1255](https://github.com/anacrolix/torrent/pull/1255)），移除 0002、0006。创建文件和目录时分别请求 0666、0777，再由个人目录的 umask 或公共目录的默认 ACL 限制。KeepFileModes 保留已有权限。节点状态统计同步采用新版接口要求的 v2 位图类型。0003、0008 显式停止已完成种子，先持久化再报告空闲。0007 加入引擎限速。此标签已包含 0004、0005 所需修复。见[补丁来源](../dev-docs/plans/gopeed-module.md#712-应用组与引擎核验)。下文 v1 构建记录仅为历史证据。整体发布审阅仍未完成。0009 在生产模式创建任务前校验显式目标目录，启动时再次核对最终目录。目录白名单启用时只接受规范绝对路径。Flutter 构建仅浅拉取上游锁定的 flutter_inappwebview 提交 d579215760e1c1e58a4ff7601a6055b5e6adf8e8，核对提交号后供 Pub 在构建阶段读取，保留原锁文件。 0001 的私有通信适配与 0009 的下载目录预检由 ANAS 本地维护。升级 Gopeed 时重新检查这两项，上游提供等效保护后移除。
 
-Flutter 构建工具链是新增的构建期依赖，不增加运行服务。2026-11-13 已在隔离客户机用原 Dockerfile 完整构建 linux/amd64 镜像（含固定源码、补丁、官方 Flutter UI 与 Go 程序），并在断网客户机复验私有 Unix API、错误 token 拒绝、新 UI 资源和同容器重启，见计划 §58。其后加入公共 Downloads 目标的当前源码尚未完成同一原 Dockerfile 重建（计划 §64），因此 §58 镜像不代表当前源码，测试派生镜像也不算发行制品。原版 PoC 二进制摘要不能用于此重建制品。
+Flutter 是构建期依赖。原 Dockerfile 已构建包含官方 UI 和公共下载目标的 linux/amd64 镜像。隔离客户机中两名用户经 LLNG 登录并下载文件，正式入口的 HTTPS 任务使用原镜像证书库，取回的文件与独立核验的源文件一致。范围与限制见[验收记录](../dev-docs/plans/gopeed-module.md#7234-可信-https资源触限和模块停止移除2026-12-22)。
 
-`service/main.go` 已接通认证、anasd、实例协调、策略停止待办与实际执行证明。缺少配额、共享池、空间或本人启动证明时仍返回 503；后台引擎不依赖 ANAS 高频续期。健康探针只表示认证控制进程可用，不表示下载就绪。按空闲候选时间触发的后台检查已接线，并在真实引擎的做种/空闲链路中实测（计划 §46）；没有把配置值冒充实际限额。
+`service/main.go` 已接通认证、anasd、实例协调、策略停止待办与实际执行证明。缺少所需配额、空间或本人启动证明时仍返回 503；后台引擎不依赖 ANAS 高频续期。健康探针只表示认证控制进程可用，不表示下载就绪。按空闲候选时间触发的后台检查已接线，并在真实引擎的做种/空闲链路中实测（计划 §46）；没有把配置值冒充实际限额。
 
-## 管理员限额与真实观测候选
+## 管理员限额与实际用量
 
 人数、带宽、CPU/内存/PID 和文件配额继续只由管理员配置。已登录用户可 `GET /_anas/policy` 读取本人 `configured_policy`，其中速率合并个人与全局上限；这是配置上限，不是执行证明或保留带宽。写请求拒绝，不能通过 query/header 选择别人，也不返回人员清单、凭据或他人用量。
 
 `gateway.FileBandwidth` 在固定文件代理响应上执行全局共享桶及本人桶，所有设备、Range、并发文件流共用。按响应正文 bytes 计量，每桶突发最多 min(32 KiB, 一秒额度)，0 表示该层明确不限。取消/撤权会中断等待；不会为每个连接重新发放全局额度。它不限制引擎 HTTP/BT 上下行，不能据此开放缺少宿主执行的入口。
 
-`engine/client` 固定读取本人 Unix socket 的 info/config/extensions/tasks，版本必须为 1.9.3，响应严格限于 64 KiB，拒绝重复字段、缺失值与重定向。ready/wait、running（含解析/校验）和解压 queued/waitingParts/extracting 均保留实例；BT uploading=true 即使 done/零上传也保留。脚本、webhook、扩展或不可完整观测的自动后处理保持未知，失败不停止。后台扫描只覆盖占用名额的实例；探针不延长用户活动，撤权可以取消正在持锁的观测。恢复实例从观察开始重新等待完整空闲窗口，人工暂停不被继续。
+`engine/client` 固定读取本人 Unix socket 的 info/config/extensions/tasks，版本必须为 2.0.0-beta.4，响应严格限于 64 KiB，拒绝重复字段、缺失值与重定向。ready/wait、running（含解析/校验）和解压 queued/waitingParts/extracting 均保留实例；BT uploading=true 即使 done/零上传也保留。脚本、webhook、扩展或不可完整观测的自动后处理保持未知，失败不停止。后台扫描只覆盖占用名额的实例；探针不延长用户活动，撤权可以取消正在持锁的观测。恢复实例从观察开始重新等待完整空闲窗口，人工暂停不被继续。
 
 `runtime.limits_file` 与当前 file_access 个人写用途和受管实例一起冻结至 v5，不再接受 private grant 双轨输入。仅核对当前 Provider 授权的实际目录；不使用原 registry、创建子卷或改写现有文件归属。共享池、接口限制及启动证明仍须独立核验。
 
@@ -150,11 +154,11 @@ Flutter 构建工具链是新增的构建期依赖，不增加运行服务。202
 | `gopeed.service_api_workspace` | string | `pattern: ^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$` | — | — | `GOPEED_SERVICE_API_WORKSPACE` | 是 | 是 | 否 | 是 | `container_recreate` | anasd 工作区标识; 复用现有 anasd 对本工作区和 Gopeed 的服务授权。挂载受管凭据目录，不单独挂载 token 文件；此处不填写 token。 |
 | `gopeed.startup_timeout_seconds` | int | `1..300` | `60` | `static` | `GOPEED_STARTUP_TIMEOUT_SECONDS` | 否 | 否 | 否 | 是 | `container_recreate` | 启动超时（秒）; 等待启动和健康确认的最长秒数；失败不开放后端。 |
 | `gopeed.stop_timeout_seconds` | int | `1..300` | `30` | `static` | `GOPEED_STOP_TIMEOUT_SECONDS` | 否 | 否 | 否 | 是 | `container_recreate` | 停止超时（秒）; 运行时停止超时秒数；未确认退出仍占名额。 |
-| `gopeed.users` | string | `max length: 1048576`; `format: json_object` | — | — | `GOPEED_USERS` | 是 | 是 | 否 | 是 | `container_recreate` | 用户开通清单（JSON）; 管理员维护的 JSON；按稳定 anchor 绑定用户，省略的覆盖继承默认值，显式零遵守文档单位。 |
+| `gopeed.users` | string | `max length: 1048576`; `format: json_object` | `{}` | `static` | `GOPEED_USERS` | 否 | 否 | 否 | 是 | `container_recreate` | 个人设置（JSON）。未设置覆盖的授权成员使用默认额度和个人下载目录。 |
 
-`GOPEED_INSTANCE_BINDINGS` 的 owner 为 Gopeed，consumer 为共享网关和对应本人引擎，authority 为 ANAS Secret Store 及由它重建的私有运行配置。每用户后端 API token 当前轮换状态为 unsupported，尚无受管轮换流程；不能通过删除绑定 Secret Store 轮换凭据或认领保留状态。此项阻止发布，不影响既有 Manager 对 anasd 服务 token 的轮换。
+首次自动开通时，Core 为每个实例生成独立随机 API 令牌并填入冻结模板。网关只读挂载令牌目录。恢复时一并核对实例登记、令牌和持久文件。GOPEED_INSTANCE_BINDINGS 属于旧预配流程，不支持手工删除凭据或原地轮换。
 
-## hostd 资源准备与启动核验候选
+## hostd 资源准备与启动核验
 
 任务队列保留管理员共享池准备、额度核验与只读检查入口，服务启动另有受限 guard 放行。请求仅传 workspace/module/instance/deployment、generation 和 limits digest；目录、身份及限额来自当前冻结部署和 root-owned receipt。正数硬限没有 Provider 能力时返回不支持；显式零仅核验实际后端，不修改 quota 或归属记录，额度动作的 Changed 为 false。
 
@@ -164,10 +168,9 @@ Flutter 构建工具链是新增的构建期依赖，不增加运行服务。202
 非 root 接线采用管理员登记的固定服务 UID/主 GID。安装器可用
 `ANAS_RUNTIME_SERVICE_USER` 选择已存在的专用账号；默认 root 安装不变。登记账号只获
 已登记且归本人所有工作区的 runtime 动作与本人结果查询，不能调用 Incus/同步/确认。
-Gopeed 容器不挂 hostd socket。升级保留身份，拒绝隐式迁移非空控制状态；实际 systemd
-安装及完整下载组合尚未验收，不提供生产启用结论。
+Gopeed 容器不挂 hostd socket。升级保留身份，拒绝隐式迁移非空控制状态。
 
-## 启动与连续空间保护（内部候选）
+## 启动与连续空间保护
 
 root 管理员以 `workspaces[].runtime_file_access_root` 登记准确 `<workspace>/userdata`，旧字段不接受。`anas-hostd --runtime-write-profile` 只输出 systemd drop-in，不安装或重载；当前后端不修改用户文件，因此 workspace 和 userdata 均只读绑定，不添加 ReadWritePaths。网络写操作不意味着需要 user-data 写权限。
 
@@ -189,12 +192,11 @@ root 管理员以 `workspaces[].runtime_file_access_root` 登记准确 `<workspa
 
 anasd 每小时仅复用原存储清理完成至少一小时的内部 guard 历史，不观察用户实例，不生成检查作业。普通 inspect 不写动作 admitted/observed 审计；真实变更及异常审计保留。旧安全审计、未知、补偿未完成及普通管理任务不在删除范围。
 
-完整 Docker/真实 Gopeed/UI、镜像 digest、最终网络可达策略及资源开销仍需正式验收。
-隔离夹具的通过不等于已安装服务可上线，正式通过数仍为 0/54。
+并发上限由二降为一后，未完成的 HTTP 任务重启时保持暂停。用户点击继续后，最后选中的任务可能优先运行，另一项排队。见[重启与恢复实测](../dev-docs/plans/gopeed-module.md#7238-降低并发后的重启与恢复)。
 
-当前声明接本人 Home/Downloads，没有旧布局回退。公共用途尚未实现：未来获准写入者应可互改互删，不增加仅创建者可写规则；当前个人权限验证不能替代共享组合验收。
+## 历史验证记录
 
-恢复边界（未验收）：初次开通通过原生 downloadConfig 初始化并发与下载目录；已有 Bolt 状态恢复仍由上游先读取保存配置。唤醒后的 API 回读不能证明降低并发策略时恢复过程从未短暂超过新值；该组合必须补真实恢复/降并发验收，不能把本机配置回读记成 GPD-R-028 完整通过。
+以下各节保留不同开发阶段的测试范围。预配实例、旧版补丁及旧版运行限制仅适用于对应历史制品。当前部署使用本页开头的首次自动开通规则，验收结论见[实施计划](../dev-docs/plans/gopeed-module.md)。
 
 ## 实际 Docker/Compose 与固定引擎子集（2026-11-08）
 

@@ -3,6 +3,7 @@ package runner
 import (
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -288,7 +289,15 @@ func (a *app) resolveApplicationInput(mod Module, entry appcatalog.Declaration, 
 	if external {
 		source = appcatalog.Source{Kind: "config", Path: "application_catalog.entries"}
 	}
-	return appcatalog.Input{Application: appcatalog.Application{Metadata: metadata, CredentialsAvailable: entry.Credentials != nil, Enabled: enabled, Access: entry.Access, Visibility: entry.Visibility, Groups: groups, Source: source}, Icons: entry.Icons, Root: root, Builtin: !external, AllowHTTP: entry.AllowHTTP}, nil
+	var console string
+	if !external && entry.Kind == "user" && entry.Name == mod.Name && (mod.UserInstanceFile != "" || mod.UserInstance != nil) {
+		u, err := url.Parse(metadata.URL)
+		if err != nil || u.Scheme != "https" {
+			return appcatalog.Input{}, fmt.Errorf("instance console requires HTTPS")
+		}
+		console = u.ResolveReference(&url.URL{Path: "/_anas/instance"}).String()
+	}
+	return appcatalog.Input{Application: appcatalog.Application{Metadata: metadata, InstanceConsoleURL: console, CredentialsAvailable: entry.Credentials != nil, Enabled: enabled, Access: entry.Access, Visibility: entry.Visibility, Groups: groups, Source: source}, Icons: entry.Icons, Root: root, Builtin: !external, AllowHTTP: entry.AllowHTTP}, nil
 }
 
 func (a *app) prepareApplicationCatalog() error {

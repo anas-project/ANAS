@@ -13,14 +13,15 @@ type ManagedInstanceRequest struct {
 }
 
 type ManagedInstanceResult struct {
-	DeploymentID   string `json:"deployment_id"`
-	Instance       string `json:"instance"`
-	State          string `json:"state"`
-	Health         string `json:"health"`
-	Generation     string `json:"generation"`
-	LimitsPrepared bool   `json:"limits_prepared,omitempty"`
-	LimitsReady    bool   `json:"limits_ready,omitempty"`
-	LimitsProblem  string `json:"limits_problem,omitempty"`
+	DashboardEndpoint string `json:"dashboard_endpoint,omitempty"`
+	DeploymentID      string `json:"deployment_id"`
+	Instance          string `json:"instance"`
+	State             string `json:"state"`
+	Health            string `json:"health"`
+	Generation        string `json:"generation"`
+	LimitsPrepared    bool   `json:"limits_prepared,omitempty"`
+	LimitsReady       bool   `json:"limits_ready,omitempty"`
+	LimitsProblem     string `json:"limits_problem,omitempty"`
 }
 
 // Callbacks are trusted service wiring, never fields in an HTTP request.

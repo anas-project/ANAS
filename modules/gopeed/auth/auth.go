@@ -19,6 +19,8 @@ var (
 )
 
 type Options struct {
+	Policy                 shared.ConsolePolicy
+	Console                shared.ConsoleAction
 	Origin, StateDirectory string
 	OIDC                   iamoidc.OIDCConfig
 	HTTPClient             *http.Client
@@ -37,11 +39,11 @@ func New(ctx context.Context, o Options) (*Server, error) {
 		Module: "gopeed", Origin: o.Origin, StateDirectory: o.StateDirectory, OIDC: o.OIDC, HTTPClient: o.HTTPClient,
 		Enabled: o.Enabled, Next: o.Next, Resume: o.Resume,
 		Pages: shared.Pages{
-			Status:      WriteStatus,
-			Public:      map[string]http.Handler{"/_anas/status.css": http.HandlerFunc(serveStatusStyle)},
-			Session:     map[string]http.Handler{"/_anas/shell.js": shell, "/_anas/status.js": shell},
-			Recovery:    http.HandlerFunc(serveRecovery),
-			Views:       map[string]string{"seeding": "/_anas/seeding"},
+			Status:   WriteStatus,
+			Public:   map[string]http.Handler{"/_anas/status.css": http.HandlerFunc(serveStatusStyle)},
+			Session:  map[string]http.Handler{"/_anas/shell.js": shell, "/_anas/status.js": shell},
+			Recovery: http.HandlerFunc(serveRecovery),
+			Views:    map[string]string{"account": "/_anas/account", "admin": "/_anas/admin", "seeding": "/_anas/seeding", "instance": shared.ConsolePath}, Console: o.Console, Policy: o.Policy, SettingsView: "account",
 			StateHeader: "X-ANAS-Download-State",
 		},
 	})

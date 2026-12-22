@@ -15,6 +15,7 @@ var ErrSettings = errors.New("invalid user instance settings")
 type User struct {
 	Anchor           string
 	Enabled          bool
+	RunPolicy        string // Empty retains the existing probe-based behavior.
 	MemoryLimitBytes int64
 	// Restart is the Module's effective runtime policy for this person. It is
 	// opaque here and must be comparable: a different value while the instance
@@ -51,9 +52,7 @@ func (s Settings) Validate() error {
 	}
 	seen := map[string]bool{}
 	for _, u := range s.Users {
-		if u.Anchor == "" || seen[u.Anchor] || u.MemoryLimitBytes <= 0 ||
-			u.MemoryLimitBytes > s.RuntimeMemoryBudgetBytes-s.ControllerMemoryLimitBytes ||
-			(u.Restart != nil && !reflect.TypeOf(u.Restart).Comparable()) {
+		if seen[u.Anchor] || !u.valid(s.RuntimeMemoryBudgetBytes-s.ControllerMemoryLimitBytes) {
 			return ErrSettings
 		}
 		seen[u.Anchor] = true
@@ -68,4 +67,13 @@ func (s Settings) user(anchor string) (User, bool) {
 		}
 	}
 	return User{}, false
+}
+
+func (u User) valid(budget int64) bool {
+	switch u.RunPolicy {
+	case "", "idle", "background", "always":
+	default:
+		return false
+	}
+	return u.Anchor != "" && u.MemoryLimitBytes > 0 && u.MemoryLimitBytes <= budget && (u.Restart == nil || reflect.ValueOf(u.Restart).Comparable())
 }

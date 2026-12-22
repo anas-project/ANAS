@@ -14,11 +14,18 @@ func ValidateFileAccessManifest(manifest *Manifest) error {
 		return fileaccess.ErrInvalid
 	}
 	for name, module := range manifest.Modules {
-		if module.FileAccess == nil {
+		dynamic := module.UserInstance != nil
+		if dynamic {
+			for _, resource := range manifest.Resources {
+				if resource.Consumer == name && resource.Contract == fileaccess.Contract {
+					return fileaccess.ErrUnverified
+				}
+			}
+			if len(module.UserInstance.Files) == 0 && module.UserInstance.OIDC == nil {
+				continue
+			}
+		} else if module.FileAccess == nil {
 			continue
-		}
-		if (manifest.APIVersion != FileAccessManifestAPIVersion && manifest.APIVersion != SelectiveManagedManifestAPIVersion) || module.FileAccess.Validate() != nil || module.PrivateFiles != nil || module.ManagedInstances == nil || module.ManagedInstances.Validate() != nil || len(module.ManagedInstances.Instances) != len(module.FileAccess.Instances) {
-			return fmt.Errorf("%w: file intent requires an unambiguous v5 managed deployment", fileaccess.ErrInvalid)
 		}
 		binding := manifest.Bindings[name]
 		providerName := binding[fileaccess.Contract]
@@ -29,11 +36,31 @@ func ValidateFileAccessManifest(manifest *Manifest) error {
 		provided := false
 		for _, contract := range provider.Providers {
 			if contract.Name == fileaccess.Contract && contract.Interface == fileaccess.Interface && contract.Version == fileaccess.Version {
+				if dynamic {
+					operations := []string{"inspect_identity", "inspect", "ensure"}
+					if module.UserInstance.OIDC != nil {
+						operations = []string{"inspect_application"}
+					}
+					for _, key := range operations {
+						op, ok := contract.Operations[key]
+						if !ok || op.Runtime != "compose_exec" || op.Service == "" || len(op.Command) == 0 {
+							return fileaccess.ErrUnverified
+						}
+					}
+				}
 				provided = true
 			}
 		}
 		if !provided {
 			return fileaccess.ErrUnverified
+		}
+		if dynamic {
+			continue
+		}
+		if (manifest.APIVersion != FileAccessManifestAPIVersion && manifest.APIVersion != SelectiveManagedManifestAPIVersion && manifest.APIVersion != UserInstanceManifestAPIVersion) ||
+			module.FileAccess.Validate() != nil || module.PrivateFiles != nil || module.ManagedInstances == nil || module.ManagedInstances.Validate() != nil ||
+			len(module.ManagedInstances.Instances) != len(module.FileAccess.Instances) {
+			return fmt.Errorf("%w: file intent requires an unambiguous managed deployment", fileaccess.ErrInvalid)
 		}
 		declared := map[string]bool{}
 		for _, instance := range module.FileAccess.Instances {

@@ -35,9 +35,10 @@ type pendingPersonalDirectory struct {
 }
 
 type preparationHome struct {
-	Claim   HomeClaim                           `json:"claim"`
-	Phase   string                              `json:"phase"`
-	Pending map[string]pendingPersonalDirectory `json:"pending"`
+	RenameTo string                              `json:"rename_to,omitempty"`
+	Claim    HomeClaim                           `json:"claim"`
+	Phase    string                              `json:"phase"`
+	Pending  map[string]pendingPersonalDirectory `json:"pending"`
 }
 
 type preparationCatalog struct {
@@ -172,6 +173,13 @@ func canonicalPreparationCatalog(catalog preparationCatalog) ([]byte, error) {
 			return nil, preparationBlocked("ownership record binding is invalid")
 		}
 		paths[claim.Relative] = true
+		if home.RenameTo != "" {
+			name := strings.TrimPrefix(home.RenameTo, "Home/")
+			if home.Phase != "prepared" || len(home.Pending) != 0 || !validHomeLabel(name) || home.RenameTo != "Home/"+name || paths[home.RenameTo] || access.ValidateSourcePath("/userdata/"+home.RenameTo, "/userdata") != nil {
+				return nil, preparationBlocked("invalid pending Home rename")
+			}
+			paths[home.RenameTo] = true
+		}
 		for directory, pending := range home.Pending {
 			if (directory != "Downloads" && directory != "Documents" && directory != "Media") ||
 				pending.Object.Inode == 0 || !validPreparationStagingName(pending.Staging) {

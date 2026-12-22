@@ -12,8 +12,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"regexp"
 	"time"
+
+	"github.com/anas-project/ANAS/internal/userinstance"
 
 	"github.com/anas-project/ANAS/internal/iamoidc"
 	"github.com/anas-project/ANAS/internal/securefs"
@@ -22,12 +23,10 @@ import (
 var ErrDenied = errors.New("user instance authentication denied")
 var ErrState = errors.New("user instance authentication state unavailable")
 
-var anchorPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
-
 // ValidAnchor reports whether value is a permanent directory identity key in
 // canonical form. The all-zero key never names a person.
 func ValidAnchor(value string) bool {
-	return anchorPattern.MatchString(value) && value != "00000000-0000-0000-0000-000000000000"
+	return userinstance.ValidAnchor(value)
 }
 
 type policy struct {
@@ -309,6 +308,21 @@ func (s *Server) ReconcileEnrollment(users map[string]bool) error {
 			session.cancel()
 			delete(s.sessions, key)
 		}
+	}
+	return nil
+}
+
+// AllowUnattended checks only the local policy boundary. Core must separately
+// verify current membership and the registered engine before startup.
+func (s *Server) AllowUnattended(ctx context.Context, anchor string) error {
+	if ctx.Err() != nil || !ValidAnchor(anchor) || !s.options.Enabled(anchor) {
+		return ErrDenied
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p := s.state.Policies[anchor]
+	if s.failed || s.lock == nil || p.Pending || p.ResumeRequired {
+		return ErrDenied
 	}
 	return nil
 }

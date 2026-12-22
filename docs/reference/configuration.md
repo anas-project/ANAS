@@ -6,11 +6,11 @@
 ## 结论
 
 <!-- generated:configuration-summary:start -->
-- 内置 Module：`27`
-- 已声明参数：共 `261` 个（全局 `18` 个、Module 所有 `243` 个；结构化 Module 参数 `239` 个、裸 `env.*` 参数 `4` 个）
-- 解析阶段：`input_required` `14` 个、`must_resolve` `48` 个、未知类型 `0` 个
-- 类型分布：`bool` `29`、`enum` `34`、`int` `46`、`string` `152`
-- 默认值来源分布：`generated` `12`、`host` `8`、`inherited` `11`、`none` `22`、`runtime` `5`、`static` `203`
+- 内置 Module：`28`
+- 已声明参数：共 `275` 个（全局 `18` 个、Module 所有 `257` 个；结构化 Module 参数 `253` 个、裸 `env.*` 参数 `4` 个）
+- 解析阶段：`input_required` `23` 个、`must_resolve` `57` 个、未知类型 `0` 个
+- 类型分布：`bool` `29`、`enum` `36`、`int` `54`、`string` `156`
+- 默认值来源分布：`generated` `12`、`host` `8`、`inherited` `11`、`none` `31`、`runtime` `5`、`static` `208`
 <!-- generated:configuration-summary:end -->
 - `modules`、`administration`、`identity`、`dynamic_dns`、`rollback` 的控制字段
   和 `secrets` 也有结构化 schema，但它们不是“参数到环境变量”的映射，因此不计入
@@ -203,7 +203,7 @@ JSON 清单中的 `type` 取 `string`、`bool`、`int` 或 `enum`；`enum` 同�
 但 `anas plan` 会拒绝并指出缺少 `dynamic_dns.dns_provider`。
 
 <!-- generated:configuration-constraints:start -->
-当前显式可移植约束：`59` 项。
+当前显式可移植约束：`71` 项。
 
 | 参数路径 | 可移植约束 |
 | --- | --- |
@@ -246,6 +246,18 @@ JSON 清单中的 `type` 取 `string`、`bool`、`int` 或 `enum`；`enum` 同�
 | `gopeed.startup_timeout_seconds` | <code>minimum=1; maximum=300</code> |
 | `gopeed.stop_timeout_seconds` | <code>minimum=1; maximum=300</code> |
 | `gopeed.users` | <code>max_length=1048576; format=&#34;json_object&#34;</code> |
+| `hermes.budget_mib` | <code>minimum=1</code> |
+| `hermes.controller_mib` | <code>minimum=1</code> |
+| `hermes.cpu_millis` | <code>minimum=1</code> |
+| `hermes.domain_prefix` | <code>min_length=1; max_length=63; pattern=&#34;^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$&#34;</code> |
+| `hermes.idle_seconds` | <code>minimum=1</code> |
+| `hermes.max_running` | <code>minimum=1</code> |
+| `hermes.max_users` | <code>minimum=1</code> |
+| `hermes.memory_mib` | <code>minimum=1</code> |
+| `hermes.revoke_seconds` | <code>minimum=1</code> |
+| `hermes.service_api_credentials_dir` | <code>max_length=4096; pattern=&#34;^/[^\\r\\n]*$&#34;</code> |
+| `hermes.service_api_url` | <code>max_length=2048; pattern=&#34;^https://[^/?#]+/?$&#34;</code> |
+| `hermes.service_api_workspace` | <code>pattern=&#34;^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$&#34;</code> |
 | `immich.domain_prefix` | <code>min_length=1; max_length=63; pattern=&#34;^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$&#34;</code> |
 | `immich.job_concurrency` | <code>minimum=1; maximum=16</code> |
 | `immich.video_concurrency` | <code>minimum=1; maximum=8</code> |
@@ -280,6 +292,7 @@ JSON 清单中的 `type` 取 `string`、`bool`、`int` 或 `enum`；`enum` 同�
 | `eturnal` | 2 | `eturnal.domain_prefix`<br>`eturnal.port` |
 | `forgejo` | 13 | `forgejo.actions_allowed_scopes`<br>`forgejo.actions_enabled`<br>`forgejo.actions_isolation`<br>`forgejo.actions_runner_image`<br>`forgejo.custom_git_hooks_enabled`<br>`forgejo.db_name`<br>`forgejo.db_type`<br>`forgejo.domain_prefix`<br>`forgejo.iam_protocol`<br>`forgejo.language`<br>`forgejo.local_path_import_enabled`<br>`forgejo.oidc_group_team_map`<br>`forgejo.ssh_port` |
 | `gopeed` | 18 | `gopeed.controller_memory_limit_bytes`<br>`gopeed.default_user_policy`<br>`gopeed.domain_prefix`<br>`gopeed.file_access_interface`<br>`gopeed.global_file_serve_bps`<br>`gopeed.iam_protocol`<br>`gopeed.idle_timeout_seconds`<br>`gopeed.max_running_users`<br>`gopeed.max_users`<br>`gopeed.min_free_bytes`<br>`gopeed.revocation_max_seconds`<br>`gopeed.runtime_memory_budget_bytes`<br>`gopeed.service_api_credentials_dir`<br>`gopeed.service_api_url`<br>`gopeed.service_api_workspace`<br>`gopeed.startup_timeout_seconds`<br>`gopeed.stop_timeout_seconds`<br>`gopeed.users` |
+| `hermes` | 14 | `hermes.budget_mib`<br>`hermes.controller_mib`<br>`hermes.cpu_millis`<br>`hermes.domain_prefix`<br>`hermes.file_access_interface`<br>`hermes.iam_protocol`<br>`hermes.idle_seconds`<br>`hermes.max_running`<br>`hermes.max_users`<br>`hermes.memory_mib`<br>`hermes.revoke_seconds`<br>`hermes.service_api_credentials_dir`<br>`hermes.service_api_url`<br>`hermes.service_api_workspace` |
 | `immich` | 8 | `immich.browser_logout_return_url`<br>`immich.db_name`<br>`immich.db_type`<br>`immich.domain_prefix`<br>`immich.iam_protocol`<br>`immich.job_concurrency`<br>`immich.machine_learning`<br>`immich.video_concurrency` |
 | `incus` | 7 | `incus.admin_certificate_b64`<br>`incus.admin_key_b64`<br>`incus.endpoint`<br>`incus.image_architecture`<br>`incus.lan_extra_subnets`<br>`incus.server_certificate_b64`<br>`incus.storage_pool` |
 | `lam` | 3 | `lam.admin_password`<br>`lam.domain_prefix`<br>`lam.language` |
@@ -329,11 +342,11 @@ Nextcloud 管理员密码不属于配置参数，必须通过托管 `break_glass
 <!-- generated:configuration-effects:start -->
 | Module 参数 effect | 参数数 | 修改结果 |
 | --- | ---: | --- |
-| `container_recreate` | 171 | 重新渲染，并重建受影响容器或 Compose project |
+| `container_recreate` | 184 | 重新渲染，并重建受影响容器或 Compose project |
 | `credential_rotate` | 11 | 通过凭据轮换事务同步应用状态与 Secret Store |
 | `data_migrate` | 21 | 激活前迁移持久数据、数据库或成员身份 |
 | `hot_reload` | 16 | 通过声明的管理命令应用；当前执行器可能保守地重建容器 |
-| `immutable` | 4 | 使用替换或专用迁移流程 |
+| `immutable` | 5 | 使用替换或专用迁移流程 |
 | `reconcile` | 20 | 通过 Module 生命周期调和应用、API 或文件状态 |
 <!-- generated:configuration-effects:end -->
 

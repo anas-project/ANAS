@@ -30,6 +30,7 @@ import (
 	"github.com/anas-project/ANAS/internal/jobexecutor"
 	"github.com/anas-project/ANAS/internal/runner"
 	"github.com/anas-project/ANAS/internal/terminalrelay"
+	"github.com/anas-project/ANAS/internal/userinstance"
 )
 
 const defaultServiceConfigPath = "/etc/anas/anasd.yml"
@@ -41,6 +42,12 @@ type options struct {
 }
 
 func main() {
+	if len(os.Args) == 3 && os.Args[1] == runner.RegistryWorkerFlag {
+		if runner.RunRegistryWorker(os.Args[2]) != nil {
+			os.Exit(1)
+		}
+		return
+	}
 	logger := log.New(os.Stderr, "anasd: ", log.LstdFlags)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -392,6 +399,21 @@ func runConfiguredWithServiceReload(ctx context.Context, config consoleconfig.Co
 	// options; every surface below is identical, which is what keeps
 	// CONSOLE-R-100 (same capabilities at both gates) true by construction.
 	consoleSurfaces := httpapi.Options{
+		InstanceAdmin: func(ctx context.Context, workspace, workspaceID, actor string, q userinstance.AdminRequest) ([]userinstance.AdminEntry, error) {
+			record := func(outcome string) error {
+				_, err := auditWriter.AppendContext(ctx, audit.Event{Type: "console.instance." + q.Action, Actor: actor, WorkspaceID: workspaceID, Outcome: outcome, Details: map[string]any{"module": q.Module, "instance": q.Instance, "deployment_id": q.Deployment}})
+				return err
+			}
+			if err := record("requested"); err != nil {
+				return nil, err
+			}
+			rows, err := runner.AdministerWorkspaceInstances(ctx, workspace, q)
+			if err != nil {
+				_ = record("failed")
+				return nil, err
+			}
+			return rows, record("completed")
+		},
 		Registry: registry, Factory: queryFactory, Auth: authStore,
 		Enrollment: &enrollmentOptions, Jobs: &jobOptions, Config: &configOptions,
 		Deployment: &deploymentOptions, Audit: &auditOptions, System: &systemOptions,
