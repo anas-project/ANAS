@@ -155,7 +155,7 @@ Samba FS 现已登记 `file_access/local_posix` Provider。固定 ensure/inspect
 
 适配器通过固定可执行文件的已核验 fd 调用，不构造 shell 命令；请求上限2048字节、响应上限1024字节，整体35秒截止，取消或异常退出时回收该子进程。helper只返回已核验的本地Home路径及目录对象；原生侧再次以openat2拒绝链接/跨挂载并核对UID/GID、0700、device/inode。连接禁止guest、force-user和管理身份提权。旧Home没有可信记录仍失败，不自动导入、递归改权限或搬迁。
 
-原生扩展针对固定 Ubuntu Samba `2:4.23.6+dfsg-1ubuntu2.2` 和 SHA-256 固定的官方4.23.6源码编译，使用真实头文件，不复制私有结构体偏移。模块加载还检查完整运行版本字符串及 VFS 接口版本；升级 Samba 时必须同时重建与验证该扩展。编译器/开发包只存在于 Docker build stage，最终镜像只增加 `.so`，不增加常驻服务、用户数据库或后台权限扫描。Module revision 已升至 `4.23.6-r8`，不能使用缺少扩展的旧镜像代替。
+原生扩展针对固定 Ubuntu Samba `2:4.23.6+dfsg-1ubuntu2.8` 和 SHA-256 固定的官方4.23.6源码编译，使用真实头文件，不复制私有结构体偏移。模块加载还检查完整运行版本字符串及 VFS 接口版本；升级 Samba 时必须同时重建与验证该扩展。编译器/开发包只存在于 Docker build stage，最终镜像只增加 `.so`，不增加常驻服务、用户数据库或后台权限扫描。Module revision 已升至 `4.23.6-r8`，不能使用缺少扩展的旧镜像代替。
 
 独立离线VM已编译并加载原生扩展，真实AD/LDAPS、Winbind、SMB与Consumer验证覆盖普通、空格、单引号、下划线及字面`%U`用户名；`o'brien`与`o_brien`同时存在时目录和内容独立。普通及单引号人员的真实Provider绑定可运行固定Gopeed API下载/重启，并通过SMB读回同一下载文件。错误证书、跨用户、停用和同名目录对象替换继续拒绝。此结果不等于完整FS发布镜像、正式UI/OIDC、hostd网络/正数配额或完整撤权恢复通过；详细基线和最终回归见统一计划§13。
 

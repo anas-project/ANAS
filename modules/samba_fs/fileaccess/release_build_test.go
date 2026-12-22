@@ -103,7 +103,7 @@ func TestSMBReleaseBuildDeclaresRuntimeToolsAndPinnedNativeSource(t *testing.T) 
 	if !ok {
 		t.Fatal("missing separate native build stage")
 	}
-	for _, required := range []string{"krb5-user", "bind9-host", "http://ports.ubuntu.com", "samba=${SAMBA_PACKAGE_VERSION}", "SAMBA_PACKAGE_VERSION=2:4.23.6+dfsg-1ubuntu2.2"} {
+	for _, required := range []string{"krb5-user", "bind9-host", "http://ports.ubuntu.com", "samba=${SAMBA_PACKAGE_VERSION}", "SAMBA_PACKAGE_VERSION=2:4.23.6+dfsg-1ubuntu2.8"} {
 		if !strings.Contains(runtime, required) {
 			t.Fatalf("missing runtime input %q", required)
 		}

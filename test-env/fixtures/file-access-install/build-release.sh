@@ -104,7 +104,7 @@ for arch in "${architectures[@]}"; do
   docker --host unix:///run/docker.sock run --rm --network none --entrypoint /bin/bash "$image" -ec '
     for command in kinit kdestroy host net wbinfo samba-tool envsubst tini runsvdir ip setfacl; do command -v "$command" >/dev/null; done
     ! command -v gcc; test ! -e /native; test ! -e /build; test ! -e /out
-    test "$(dpkg-query -W -f="\${Version}" samba)" = "2:4.23.6+dfsg-1ubuntu2.2"
+    test "$(dpkg-query -W -f="\${Version}" samba)" = "2:4.23.6+dfsg-1ubuntu2.8"
     modules_dir=$(smbd -b | sed -n "s/^[[:space:]]*MODULESDIR: //p")
     test -f "$modules_dir/vfs/anas_home.so"
     smbd --version

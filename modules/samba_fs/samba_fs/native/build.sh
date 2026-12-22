@@ -11,7 +11,7 @@ grep -q '^SAMBA_VERSION_MAJOR=4$' VERSION
 grep -q '^SAMBA_VERSION_MINOR=23$' VERSION
 grep -q '^SAMBA_VERSION_RELEASE=6$' VERSION
 cp "$native/vfs_anas_home.c" source3/modules/vfs_anas_home.c
-test "$(dpkg-query -W -f='${Version}' samba)" = '2:4.23.6+dfsg-1ubuntu2.2'
+test "$(dpkg-query -W -f='${Version}' samba)" = '2:4.23.6+dfsg-1ubuntu2.8'
 runtime=$(smbd --version)
 case "$runtime" in 'Version 4.23.6-'*) ;; *) echo 'native adapter requires the exact Samba 4.23.6 runtime' >&2; exit 1 ;; esac
 version=${runtime#Version }

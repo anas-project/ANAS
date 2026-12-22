@@ -16,7 +16,7 @@ FROM ${DOCKER_HUB_REGISTRY}/library/ubuntu:resolute AS samba_runtime
 LABEL maintainer="Hailong"
 
 ENV DEBIAN_FRONTEND noninteractive
-ARG SAMBA_PACKAGE_VERSION=2:4.23.6+dfsg-1ubuntu2.2
+ARG SAMBA_PACKAGE_VERSION=2:4.23.6+dfsg-1ubuntu2.8
 
 ARG CHINESE_BUILD_SPEEDUP
 ARG APT_MIRROR_URL
