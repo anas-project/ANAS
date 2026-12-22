@@ -1,7 +1,7 @@
 # ANAS、Module 与容器发布
 
 ANAS 有两条发布链路：Core 二进制从专用 `anas-release` 分支按自动递增或人工指定的 SemVer 发布；Module bundle、
-派生容器镜像和上游 mirror 从 `image-release` 按变更上下文发布。Module 与容器属于同一
+派生容器镜像和上游 mirror 从 `image-release` 按 Module 的发布状态选择。Module 与容器属于同一
 事务，不能单独留下一个引用不存在镜像的 bundle。
 
 ## 变更记录
@@ -277,11 +277,10 @@ Module 的 Compose 活动 service 直接引用，或作为该 Module 已登记�
 ## CI 行为
 
 - 普通 `master` push：不发布 Module 或容器；
-- 目标为 `image-release` 的 PR：计算候选 revision、构建受影响镜像和 Module bundle，
+- 目标为 `image-release` 的 PR：计算候选 revision、校验全部 release 模块的镜像和 Module bundle，
   但不提交、不推 Registry；bundle 作为 Actions artifact 供检查；
-- `image-release` push：自动提交 revision 与全部持久生成文档，发布自上次成功 tag 以来变化的
-  Module；全部制品成功后安全快进 `master` 并同步 Git 到 CNB；
-- 首次没有成功 tag：发布全部 Module、派生镜像和 mirror；
+- `image-release` push：自动提交 revision 与全部持久生成文档，检查全部 `status: release` 模块及所需镜像，补齐两端缺失的制品，已存在的固定版本只核验；全部制品成功后安全快进 `master` 并同步 Git 到 CNB；
+- 首次没有成功 tag：仅发布 release Module、对应派生镜像和所需 mirror；
 - `workflow_dispatch module=all`：完成首次/失败发布，并允许 finalize；
 - `workflow_dispatch module=<name>`：只补发或恢复指定 Module，不推进全局成功基准；
 - 发布期间分支又前进：当前 commit 仍可完成并打成功 tag，排队的下一轮负责后续变化；

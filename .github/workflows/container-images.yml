@@ -224,33 +224,42 @@ jobs:
         run: |
           set -euo pipefail
 
+          # Every release checks both registries, including unchanged versions.
+          eligible_modules="$(go run ./cmd/check-release-modules --list)"
           if [[ "$EVENT_NAME" == "workflow_dispatch" && -n "$REQUESTED_MODULE" && "$REQUESTED_MODULE" != "all" ]] &&
-             ! jq -e --arg module "$REQUESTED_MODULE" 'any(.[]; .module == $module)' .github/modules.json >/dev/null; then
-            echo "Unknown Module: $REQUESTED_MODULE" >&2
+             ! jq -e --arg module "$REQUESTED_MODULE" 'index($module) != null' <<<"$eligible_modules" >/dev/null; then
+            echo "Module $REQUESTED_MODULE is not release; publication refused" >&2
             exit 1
           fi
 
-          jq -e 'type == "array" and length > 0' .github/images.json >/dev/null
-          actual="$(find modules -type f -name Dockerfile | LC_ALL=C sort)"
-          registered="$(jq -r '.[].dockerfile' .github/images.json | LC_ALL=C sort)"
+          if [[ -n "$REQUESTED_MODULE" && "$REQUESTED_MODULE" != "all" ]]; then
+            eligible_modules="$(jq -c --arg module "$REQUESTED_MODULE" '[.[] | select(. == $module)]' <<<"$eligible_modules")"
+          fi
+          echo "eligible=$(jq -c . <<<"$eligible_modules")" >>"$GITHUB_OUTPUT"
+          selected="$(jq -c --argjson eligible "$eligible_modules" '[.[] | select(.module as $m | $eligible | index($m))]' .github/images.json)"
+          actual="$(jq -r '.[]' <<<"$eligible_modules" | while IFS= read -r module; do
+            find "modules/$module" -type f -name Dockerfile
+          done | LC_ALL=C sort)"
+          registered="$(jq -r '.[].dockerfile' <<<"$selected" | LC_ALL=C sort)"
           if ! diff -u <(printf '%s\n' "$actual") <(printf '%s\n' "$registered"); then
-            echo "Every Dockerfile must appear exactly once in .github/images.json" >&2
+            echo "Every selected Dockerfile must appear exactly once in .github/images.json" >&2
             exit 1
           fi
 
           while IFS=$'\t' read -r module image; do
             manifest="modules/${module}/module.yml"
-            version="$(awk '$1 == "version:" { print $2; exit }' "$manifest")"
+            version="$(awk '/^version:/ { gsub(/["\047]/, "", $2); print $2; exit }' "$manifest")"
             revision="$(awk '$1 == "revision:" { print $2; exit }' "$manifest")"
             expected='${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/'"${image}:${version}-r${revision}"
             if ! grep -Fq "image: ${expected}" "modules/${module}/docker-compose.yml"; then
               echo "${module}/docker-compose.yml must reference ${expected}" >&2
               exit 1
             fi
-          done < <(jq -r '.[] | [.module, .image] | @tsv' .github/images.json)
+          done < <(jq -r '.[] | [.module, .image] | @tsv' <<<"$selected")
 
+          mirror_selected="$(jq -c --argjson eligible "$eligible_modules" '[.[] | .modules |= map(select(. as $m | $eligible | index($m))) | select(.modules | length > 0)]' .github/mirrors.json)"
           jq -e '
-            type == "array" and length > 0 and
+            type == "array" and
             all(.[ ];
               (.modules | type == "array" and length > 0) and
               (.image | test("^anas-mirror-[a-z0-9-]+$")) and
@@ -260,7 +269,7 @@ jobs:
               (.platforms | test("^linux/(amd64|arm64)(,linux/(amd64|arm64))*$"))
             ) and
             ([.[].image] | length == (unique | length))
-          ' .github/mirrors.json >/dev/null
+          ' <<<"$mirror_selected" >/dev/null
 
           mirror_is_dockerfile_base() {
             local module="$1" expected="$2" dockerfile
@@ -294,56 +303,27 @@ jobs:
               echo "${module} must reference ${expected} as a Compose image or ${dockerfile_expected} in a registered Dockerfile FROM" >&2
               exit 1
             done < <(jq -r '.modules[]' <<<"$item")
-          done < <(jq -c '.[]' .github/mirrors.json)
-
-          changed=''
-          if [[ "$EVENT_NAME" != "workflow_dispatch" ]]; then
-            changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
-          fi
-
-          selected='[]'
-          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
-            if [[ -z "$REQUESTED_MODULE" || "$REQUESTED_MODULE" == "all" ]]; then
-              selected="$(jq -c '.' .github/images.json)"
-            else
-              selected="$(jq -c --arg module "$REQUESTED_MODULE" '[.[] | select(.module == $module)]' .github/images.json)"
-            fi
-          elif [[ "$FIRST_RELEASE" == "true" ]]; then
-            selected="$(jq -c '.' .github/images.json)"
-          else
-            release_modules='[]'
-            while IFS=$'\t' read -r module release reason; do
-              if [[ "$reason" != "unchanged" ]]; then
-                release_modules="$(jq -c --arg module "$module" '. + [$module] | unique' <<<"$release_modules")"
-              fi
-            done < <(bash scripts/ci/module-revisions.sh --base "$BASE_SHA" --print)
-            selected="$(jq -c --argjson modules "$release_modules" '[.[] | select(.module as $module | $modules | index($module))]' .github/images.json)"
-          fi
-
-          eligible_modules="$(go run ./cmd/check-release-modules --list)"
-          selected="$(jq -c --argjson eligible "$eligible_modules" '[.[] | select(.module as $m | $eligible | index($m))]' <<<"$selected")"
-          if [[ "$EVENT_NAME" == "workflow_dispatch" && -n "$REQUESTED_MODULE" && "$REQUESTED_MODULE" != "all" ]] &&
-             ! jq -e --arg module "$REQUESTED_MODULE" 'index($module) != null' <<<"$eligible_modules" >/dev/null; then
-            echo "Module $REQUESTED_MODULE is not release; publication refused" >&2
-            exit 1
-          fi
+          done < <(jq -c '.[]' <<<"$mirror_selected")
 
           enriched='[]'
           while IFS= read -r item; do
             module="$(jq -r '.module' <<<"$item")"
             manifest="modules/${module}/module.yml"
-            version="$(awk '$1 == "version:" { print $2; exit }' "$manifest")"
+            version="$(awk '/^version:/ { gsub(/["\047]/, "", $2); print $2; exit }' "$manifest")"
             revision="$(awk '$1 == "revision:" { print $2; exit }' "$manifest")"
             if [[ -z "$version" || ! "$revision" =~ ^[1-9][0-9]*$ ]]; then
               echo "$manifest must contain a version and a positive integer revision" >&2
               exit 1
             fi
 
-            previous_version="$(git show "${BASE_SHA}:${manifest}" 2>/dev/null | awk '$1 == "version:" { print $2; exit }')"
-            previous_revision="$(git show "${BASE_SHA}:${manifest}" 2>/dev/null | awk '$1 == "revision:" { print $2; exit }')"
             previous_tag=''
-            if [[ -n "$previous_version" && "$previous_revision" =~ ^[1-9][0-9]*$ ]]; then
-              previous_tag="${previous_version}-r${previous_revision}"
+            previous_version=''
+            if previous_manifest="$(git show "${BASE_SHA}:${manifest}" 2>/dev/null)"; then
+              previous_version="$(awk '/^version:/ { gsub(/["\047]/, "", $2); print $2; exit }' <<<"$previous_manifest")"
+              previous_revision="$(awk '$1 == "revision:" { print $2; exit }' <<<"$previous_manifest")"
+              if [[ -n "$previous_version" && "$previous_revision" =~ ^[1-9][0-9]*$ ]]; then
+                previous_tag="${previous_version}-r${previous_revision}"
+              fi
             fi
 
             build_required=false
@@ -377,25 +357,6 @@ jobs:
             enriched="$(jq -c --argjson item "$item" '. + [$item]' <<<"$enriched")"
           done < <(jq -c '.[]' <<<"$selected")
 
-          mirror_selected='[]'
-          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
-            if [[ -z "$REQUESTED_MODULE" || "$REQUESTED_MODULE" == "all" ]]; then
-              mirror_selected="$(jq -c '.' .github/mirrors.json)"
-            else
-              mirror_selected="$(jq -c --arg module "$REQUESTED_MODULE" '[.[] | select(.modules | index($module))]' .github/mirrors.json)"
-            fi
-          elif [[ "$FIRST_RELEASE" == "true" ]]; then
-            mirror_selected="$(jq -c '.' .github/mirrors.json)"
-          else
-            if grep -Eq '^(\.github/mirrors\.json|\.github/workflows/container-images\.yml|scripts/ci/(runtime-image|install-crane)\.sh)$' <<<"$changed"; then
-              mirror_selected="$(jq -c '.' .github/mirrors.json)"
-            else
-              mirror_selected="$(jq -c --argjson modules "$release_modules" '[.[] | select(any(.modules[]; . as $module | $modules | index($module)))]' .github/mirrors.json)"
-            fi
-          fi
-
-          mirror_selected="$(jq -c --argjson eligible "$eligible_modules" '[.[] | select(any(.modules[]; . as $m | $eligible | index($m)))]' <<<"$mirror_selected")"
-
           matrix="$(jq -c '{include: .}' <<<"$enriched")"
           mirror_matrix="$(jq -c '{include: .}' <<<"$mirror_selected")"
           echo "matrix=$matrix" >>"$GITHUB_OUTPUT"
@@ -407,9 +368,7 @@ jobs:
         id: packages
         shell: bash
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_SHA: ${{ steps.release.outputs.base_sha }}
-          REQUESTED_MODULE: ${{ inputs.module }}
+          ELIGIBLE_MODULES: ${{ steps.matrix.outputs.eligible }}
         run: |
           set -euo pipefail
 
@@ -421,31 +380,12 @@ jobs:
             fi
           done < <(git for-each-ref --sort=-version:refname --format='%(refname:short)' 'refs/tags/module-release/*')
 
-          selected_modules='[]'
-          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
-            if [[ -z "$REQUESTED_MODULE" || "$REQUESTED_MODULE" == "all" ]]; then
-              selected_modules="$(jq -c '[.[].module]' .github/modules.json)"
-            else
-              selected_modules="$(jq -c --arg module "$REQUESTED_MODULE" '[.[] | select(.module == $module) | .module]' .github/modules.json)"
-            fi
-          elif [[ "$first_package_release" == true ]]; then
-            selected_modules="$(jq -c '[.[].module]' .github/modules.json)"
-          else
-            while IFS=$'\t' read -r module release reason; do
-              if [[ "$reason" != "unchanged" ]]; then
-                selected_modules="$(jq -c --arg module "$module" '. + [$module] | unique' <<<"$selected_modules")"
-              fi
-            done < <(bash scripts/ci/module-revisions.sh --base "$BASE_SHA" --print)
-          fi
-
-          eligible_modules="$(go run ./cmd/check-release-modules --list)"
-          selected_modules="$(jq -c --argjson eligible "$eligible_modules" '[.[] | select(. as $m | $eligible | index($m))]' <<<"$selected_modules")"
-          selected="$(jq -c --argjson modules "$selected_modules" '[.[] | select(.module as $module | $modules | index($module))]' .github/modules.json)"
+          selected="$(jq -c --argjson eligible "$ELIGIBLE_MODULES" '[.[] | select(.module as $m | $eligible | index($m))]' .github/modules.json)"
           enriched='[]'
           while IFS= read -r item; do
             module="$(jq -r '.module' <<<"$item")"
             manifest="modules/${module}/module.yml"
-            version="$(awk '$1 == "version:" { print $2; exit }' "$manifest")"
+            version="$(awk '/^version:/ { gsub(/["\047]/, "", $2); print $2; exit }' "$manifest")"
             revision="$(awk '$1 == "revision:" { print $2; exit }' "$manifest")"
             item="$(jq -c --arg version "$version" --argjson revision "$revision" --arg tag "${version}-r${revision}" '. + {version: $version, revision: $revision, tag: $tag}' <<<"$item")"
             enriched="$(jq -c --argjson item "$item" '. + [$item]' <<<"$enriched")"

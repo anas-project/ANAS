@@ -104,6 +104,8 @@ Core archives do not embed Modules; Modules have independent versions and OCI id
 - `.github/images.json`: ANAS-derived image builds;
 - `.github/mirrors.json`: unchanged upstream images pinned by digest.
 
+Every standard run selects all Modules marked `status: release`, including unchanged versions, and their images and mirrors. Existing fixed tags are verified and missing copies are restored. Targeted recovery accepts only a release Module.
+
 A pull request targeting `image-release` calculates candidate revisions and builds validation
 artifacts without publishing. A push to `image-release` commits generated metadata, publishes to
 GHCR and CNB, verifies both sides, creates successful-release tags, and fast-forwards the released

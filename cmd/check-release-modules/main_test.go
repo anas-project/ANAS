@@ -194,3 +194,51 @@ func TestTargetedPublicationDoesNotReviewUnrelatedReleaseRoots(t *testing.T) {
 		t.Fatal("targeted developing Module bypassed release status")
 	}
 }
+
+// REQUIREMENTS: RELPUB-R-002
+func TestWorkflowIncludesUnchangedReleasePackages(t *testing.T) {
+	if _, err := exec.LookPath("jq"); err != nil {
+		t.Skip("jq required for workflow shell")
+	}
+	body, err := os.ReadFile("../../.github/workflows/container-images.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var workflow struct {
+		Jobs map[string]struct {
+			Steps []struct {
+				Name string
+				Run  string
+				Env  map[string]string
+			}
+		}
+	}
+	if err := yaml.Unmarshal(body, &workflow); err != nil {
+		t.Fatal(err)
+	}
+	var packages string
+	for _, step := range workflow.Jobs["prepare"].Steps {
+		switch step.Name {
+		case "Select images":
+			if strings.Contains(step.Run, "module-revisions.sh") || !strings.Contains(step.Run, "check-release-modules --list") {
+				t.Fatal("use all eligible Modules regardless of revision changes")
+			}
+		case "Select Module packages":
+			if step.Env["ELIGIBLE_MODULES"] != "${{ steps.matrix.outputs.eligible }}" {
+				t.Fatal("packages and images must use the same selection")
+			}
+			packages = step.Run
+		}
+	}
+	output := filepath.Join(t.TempDir(), "outputs")
+	cmd := exec.Command("bash", "-c", packages)
+	cmd.Dir = "../.."
+	cmd.Env = append(os.Environ(), "GITHUB_OUTPUT="+output, "ELIGIBLE_MODULES=[\"gopeed\",\"postgres\"]")
+	if b, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, b)
+	}
+	b, err := os.ReadFile(output)
+	if err != nil || !strings.Contains(string(b), "count=2\n") || !strings.Contains(string(b), `"module":"gopeed"`) || strings.Contains(string(b), `\"`) || !strings.Contains(string(b), `"module":"postgres"`) {
+		t.Fatalf("unexpected package matrix: %v %s", err, b)
+	}
+}
