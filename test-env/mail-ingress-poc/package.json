@@ -3,5 +3,5 @@
   "private": true,
   "type": "module",
   "scripts": {"test": "node --test ingress.test.mjs"},
-  "devDependencies": {"miniflare": "4.20260730.0"}
+  "devDependencies": {"miniflare": "5.20261210.1"}
 }
