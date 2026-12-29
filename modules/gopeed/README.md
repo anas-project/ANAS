@@ -87,18 +87,18 @@ Evidence / 证据：
 
 | 路径 | 类型 | 约束 | 默认值 | 默认来源 | 环境变量 | 输入必填 | 必须解析 | 敏感 | 可编辑性 | 影响 | 作用 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `gopeed.controller_memory_limit_bytes` | int | `>= 1` | — | — | `GOPEED_CONTROLLER_MEMORY_LIMIT_BYTES` | 是 | 是 | 否 | 是 | `container_recreate` | 入口内存额度（字节）; 必须明确选择；零不是无限容量的缺省值。 |
-| `gopeed.default_user_policy` | string | `max length: 1048576`; `format: json_object` | — | — | `GOPEED_DEFAULT_USER_POLICY` | 是 | 是 | 否 | 是 | `container_recreate` | 默认用户策略（JSON）; 管理员维护的 JSON；按稳定 anchor 绑定用户，省略的覆盖继承默认值，显式零遵守文档单位。 |
+| `gopeed.controller_memory_limit_bytes` | int | `>= 1` | `268435456` | `static` | `GOPEED_CONTROLLER_MEMORY_LIMIT_BYTES` | 否 | 否 | 否 | 是 | `container_recreate` | 入口内存额度（字节）; 请根据主机容量调整，数值必须大于零。 |
+| `gopeed.default_user_policy` | string | `max length: 1048576`; `format: json_object` | `{"cpu_limit_millicores":1000,"file_serve_bps":4194304,"max_running_tasks":2,"memory_limit_bytes":536870912,"pids_limit":128,"storage_quota_bytes":107374182400}` | `static` | `GOPEED_DEFAULT_USER_POLICY` | 否 | 否 | 否 | 是 | `container_recreate` | 默认用户策略（JSON）; 管理员维护的 JSON；按稳定 anchor 绑定用户，省略的覆盖继承默认值，显式零遵守文档单位。 |
 | `gopeed.domain_prefix` | string | `length: 1..63`; `pattern: ^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$` | `downloads` | `static` | `GOPEED_DOMAIN_PREFIX` | 否 | 否 | 否 | 是 | `container_recreate` | 子域名前缀; 与应用基础域名组成 HTTPS 访问地址。 |
 | `gopeed.file_access_interface` | enum (`local_posix`) | — | `local_posix` | `static` | `GOPEED_FILE_ACCESS_INTERFACE` | 否 | 否 | 否 | 否：`` | `immutable` | 文件接入接口；固定 local_posix，由平台解析 Provider 并核验身份与挂载。 |
-| `gopeed.global_file_serve_bps` | int | `>= 0` | — | — | `GOPEED_GLOBAL_FILE_SERVE_BPS` | 是 | 是 | 否 | 是 | `container_recreate` | 共享文件取回速率（字节/秒）; 全体用户合计的字节/秒上限；明确填写零只取消这一层限制。 |
+| `gopeed.global_file_serve_bps` | int | `>= 0` | `8388608` | `static` | `GOPEED_GLOBAL_FILE_SERVE_BPS` | 否 | 否 | 否 | 是 | `container_recreate` | 共享文件取回速率（字节/秒）; 全体用户合计的字节/秒上限；明确填写零只取消这一层限制。 |
 | `gopeed.iam_protocol` | enum (`oidc`) | — | `oidc` | `static` | `GOPEED_IAM_PROTOCOL` | 否 | 否 | 否 | 是 | `container_recreate` | 登录协议; 本候选仅接入 OIDC，使用稳定 anchor 识别人。 |
 | `gopeed.idle_timeout_seconds` | int | `>= 1` | `600` | `static` | `GOPEED_IDLE_TIMEOUT_SECONDS` | 否 | 否 | 否 | 是 | `container_recreate` | 空闲等待（秒）; 单位为秒；停止还要求没有在途响应、后台任务或需要保留的做种。 |
-| `gopeed.max_running_users` | int | `>= 1` | — | — | `GOPEED_MAX_RUNNING_USERS` | 是 | 是 | 否 | 是 | `container_recreate` | 同时运行人数; 必须明确选择；零不是无限容量的缺省值。 |
-| `gopeed.max_users` | int | `>= 1` | — | — | `GOPEED_MAX_USERS` | 是 | 是 | 否 | 是 | `container_recreate` | 开通人数上限; 必须明确选择；零不是无限容量的缺省值。 |
-| `gopeed.min_free_bytes` | int | `>= 1` | — | — | `GOPEED_MIN_FREE_BYTES` | 是 | 是 | 否 | 是 | `container_recreate` | 剩余空间低水位（字节）; 必须明确选择；零不是无限容量的缺省值。 |
-| `gopeed.revocation_max_seconds` | int | `>= 1` | — | — | `GOPEED_REVOCATION_MAX_SECONDS` | 是 | 是 | 否 | 是 | `container_recreate` | 撤权时限（秒）; 要求的撤权传播时限（秒）；策略撤权会停止工作并保留文件。Provider 实测仍待执行。 |
-| `gopeed.runtime_memory_budget_bytes` | int | `>= 1` | — | — | `GOPEED_RUNTIME_MEMORY_BUDGET_BYTES` | 是 | 是 | 否 | 是 | `container_recreate` | 总内存预算（字节）; 必须明确选择；零不是无限容量的缺省值。 |
+| `gopeed.max_running_users` | int | `>= 1` | `2` | `static` | `GOPEED_MAX_RUNNING_USERS` | 否 | 否 | 否 | 是 | `container_recreate` | 同时运行人数; 请根据主机容量调整，数值必须大于零。 |
+| `gopeed.max_users` | int | `>= 1` | `8` | `static` | `GOPEED_MAX_USERS` | 否 | 否 | 否 | 是 | `container_recreate` | 开通人数上限; 请根据主机容量调整，数值必须大于零。 |
+| `gopeed.min_free_bytes` | int | `>= 1` | `2147483648` | `static` | `GOPEED_MIN_FREE_BYTES` | 否 | 否 | 否 | 是 | `container_recreate` | 剩余空间低水位（字节）; 请根据主机容量调整，数值必须大于零。 |
+| `gopeed.revocation_max_seconds` | int | `>= 1` | `300` | `static` | `GOPEED_REVOCATION_MAX_SECONDS` | 否 | 否 | 否 | 是 | `container_recreate` | 撤权时限（秒）; 要求的撤权传播时限（秒）；策略撤权会停止工作并保留文件。Provider 实测仍待执行。 |
+| `gopeed.runtime_memory_budget_bytes` | int | `>= 1` | `1342177280` | `static` | `GOPEED_RUNTIME_MEMORY_BUDGET_BYTES` | 否 | 否 | 否 | 是 | `container_recreate` | 总内存预算（字节）; 请根据主机容量调整，数值必须大于零。 |
 | `gopeed.service_api_credentials_dir` | string | `max length: 4096`; `pattern: ^/[^\r\n]*$` | — | — | `GOPEED_SERVICE_API_CREDENTIALS_DIR` | 是 | 是 | 否 | 是 | `container_recreate` | 受管凭据目录; 复用现有 anasd 对本工作区和 Gopeed 的服务授权。挂载受管凭据目录，不单独挂载 token 文件；此处不填写 token。 |
 | `gopeed.service_api_url` | string | `max length: 2048`; `pattern: ^https://[^/?#]+/?$` | — | — | `GOPEED_SERVICE_API_URL` | 是 | 是 | 否 | 是 | `container_recreate` | anasd HTTPS 地址; 复用现有 anasd 对本工作区和 Gopeed 的服务授权。挂载受管凭据目录，不单独挂载 token 文件；此处不填写 token。 |
 | `gopeed.service_api_workspace` | string | `pattern: ^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$` | — | — | `GOPEED_SERVICE_API_WORKSPACE` | 是 | 是 | 否 | 是 | `container_recreate` | anasd 工作区标识; 复用现有 anasd 对本工作区和 Gopeed 的服务授权。挂载受管凭据目录，不单独挂载 token 文件；此处不填写 token。 |

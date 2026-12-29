@@ -26,10 +26,9 @@ func (h *handler) consoleRoot(w http.ResponseWriter, r *http.Request, params map
 		return
 	}
 	if r.TLS == nil && state == StateEnrollment {
-		// The browser still holds the plaintext bootstrap cookie it used for the
-		// first apply. Only the redirect is served here, so the cookie is not
-		// read; refusing it would strand that browser on a 404.
-		h.redirectToCanonicalHTTPSIgnoringCookies(w, r)
+		// Refreshing before LAN DNS works must not strand the browser.
+		// Ignore any leftover cookie and serve only the static instructions.
+		h.enrollmentDNSPage(w, r)
 		return
 	}
 	if r.TLS == nil && state == StateFull {

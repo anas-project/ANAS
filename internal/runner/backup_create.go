@@ -512,7 +512,7 @@ func prepareBackupSource(workspace, base string, plan *backupPlan, opts backupOp
 					// cannot traverse private service directories here.
 					// Copy traverses nested mounts/subvolumes as files, but an
 					// external symlink only carries the link, not its database.
-					coverageErr = validateRecoverySymlinks(dataDir(workspace))
+					coverageErr = validateRecoveryTree(dataDir(workspace), false)
 				}
 				if coverageErr != nil {
 					return nil, "", nil, preconditionErrorf("postgres_recovery_coverage_incomplete", "%v", coverageErr)

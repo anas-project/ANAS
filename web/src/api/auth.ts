@@ -60,6 +60,18 @@ export async function issueEnrollmentHandoff(csrf: string): Promise<EnrollmentHa
   return requireData(data, error)
 }
 
+// The rules internal/consoleauth/password.go enforces: at least 8
+// Unicode code points and at most 1024 bytes of UTF-8. Returns the problem code
+// to show, or null.
+export const minimumOwnerPasswordCharacters = 8
+export const maximumOwnerPasswordBytes = 1024
+export function ownerPasswordIssue(password: string, confirmation: string): string | null {
+  if ([...password].length < minimumOwnerPasswordCharacters) return "owner_password_too_short"
+  if (password !== confirmation) return "password_mismatch"
+  if (new TextEncoder().encode(password).length > maximumOwnerPasswordBytes) return "owner_password_too_long"
+  return null
+}
+
 export async function createInitialOwner(password: string, csrf: string): Promise<EnrollmentOwner> {
   const { data, error } = await api.POST("/api/v1/auth/enrollment/owner", {
     params: { header: { Origin: requestOrigin() } },

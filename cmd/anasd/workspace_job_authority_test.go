@@ -116,3 +116,23 @@ func TestBootstrapTransactionMayRefreshTheModuleLock(t *testing.T) {
 		t.Fatal("transaction used owner authority")
 	}
 }
+
+type sessionExtensionFixture struct{ transactions []string }
+
+func (f *sessionExtensionFixture) ExtendBootstrapSession(_ context.Context, transaction string) error {
+	f.transactions = append(f.transactions, transaction)
+	return nil
+}
+
+func TestBootstrapSessionKeeperIgnoresOtherOwners(t *testing.T) {
+	fixture := &sessionExtensionFixture{}
+	keep := bootstrapSessionKeeper(fixture)
+	for _, actor := range []string{"local-owner", "local:admin", "oidc:subject", "enrollment:txn", "bootstrap:txn"} {
+		if err := keep(context.Background(), consolejobs.Job{CreatedBy: actor}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(fixture.transactions) != 1 || fixture.transactions[0] != "txn" {
+		t.Fatalf("extended transactions = %v", fixture.transactions)
+	}
+}

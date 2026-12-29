@@ -11,6 +11,7 @@ import (
 	"mime"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/anas-project/ANAS/internal/appcatalog"
@@ -66,13 +67,26 @@ func (function ConfigAuditSinkFunc) RecordConfigEvent(ctx context.Context, event
 	return function(ctx, event)
 }
 
+// GopeedSetup is prepared without side effects. It covers the console HTTPS
+// binding every first deployment needs and, when Gopeed is selected, its
+// service access. Without Gopeed the settled status is "available". Only a committed bootstrap
+// PUT may publish the host registration and arrange the daemon restart.
+type GopeedSetup struct {
+	Status string
+	Commit func() error
+}
+type PrepareGopeed func(workspace string, doc application.ConfigDocument, fill bool) (GopeedSetup, error)
+
 type ConfigOptions struct {
+	PrepareGopeed   PrepareGopeed
 	Factory         application.ConfigServiceFactory
 	Audit           ConfigAuditSink
 	MaxRequestBytes int64
 }
 
 type configHTTPState struct {
+	prepareGopeed   PrepareGopeed
+	bootstrapWrite  sync.Mutex
 	factory         application.ConfigServiceFactory
 	audit           ConfigAuditSink
 	maxRequestBytes int64
@@ -91,10 +105,11 @@ func newConfigHTTPState(options ConfigOptions) (*configHTTPState, error) {
 	if options.MaxRequestBytes == 0 {
 		options.MaxRequestBytes = defaultMaximumConfigRequestBytes
 	}
-	return &configHTTPState{factory: options.Factory, audit: options.Audit, maxRequestBytes: options.MaxRequestBytes}, nil
+	return &configHTTPState{prepareGopeed: options.PrepareGopeed, factory: options.Factory, audit: options.Audit, maxRequestBytes: options.MaxRequestBytes}, nil
 }
 
 type configSnapshotResponse struct {
+	GopeedSetup      string                     `json:"gopeed_setup,omitempty"`
 	APIVersion       string                     `json:"api_version"`
 	WorkspaceID      string                     `json:"workspace_id"`
 	Managed          bool                       `json:"managed"`
@@ -112,6 +127,7 @@ type configValidationResponse struct {
 }
 
 type configPutResponse struct {
+	GopeedSetup       string                     `json:"gopeed_setup,omitempty"`
 	APIVersion        string                     `json:"api_version"`
 	WorkspaceID       string                     `json:"workspace_id"`
 	PreviousValidator string                     `json:"previous_validator,omitempty"`
@@ -120,6 +136,45 @@ type configPutResponse struct {
 	AvailableModules  []string                   `json:"available_modules"`
 	Fields            []application.ConfigField  `json:"fields"`
 	Changes           []application.ConfigChange `json:"changes"`
+}
+
+// Only trusted server configuration can supply an origin or a credential
+// directory. Never infer either from a request Host or a workspace setting.
+func (h *handler) gopeedSetupValues(workspace string, fields []application.ConfigField) {
+	for i := range fields {
+		f := &fields[i]
+		if f.Module != "gopeed" || !f.Editable || f.Sensitive || !f.InputRequired {
+			continue
+		}
+		switch f.Parameter {
+		case "service_api_credentials_dir":
+			if h.serviceAPI != nil && h.serviceAPI.InstanceCredentialDir != nil {
+				f.SetupValue = h.serviceAPI.InstanceCredentialDir(workspace, f.Module)
+			}
+		case "service_api_url":
+			if h.systemHTTP != nil {
+				f.SetupValue = h.systemHTTP.canonicalHTTPSOrigin
+			}
+		}
+	}
+}
+
+func (h *handler) bootstrapGopeed(r *http.Request) PrepareGopeed {
+	state, _ := ConsoleStateFromContext(r.Context())
+	if state == StateBootstrap && h.config != nil {
+		return h.config.prepareGopeed
+	}
+	return nil
+}
+
+func writeGopeedSetupError(w http.ResponseWriter, err error) string {
+	if applicationError, ok := application.ErrorOf(err); ok {
+		writeApplicationError(w, err)
+		return applicationError.Code
+	}
+	const code = "gopeed_setup_unavailable"
+	writeProblem(w, http.StatusConflict, code, "Gopeed service registration is unavailable")
+	return code
 }
 
 func (h *handler) getConfig(w http.ResponseWriter, r *http.Request, params map[string]string) {
@@ -143,10 +198,19 @@ func (h *handler) getConfig(w http.ResponseWriter, r *http.Request, params map[s
 		}
 		w.Header().Set("ETag", etag)
 	}
-	writeJSON(w, http.StatusOK, configSnapshotResponse{
+	fields := localizedConfigFields(r, result.Fields)
+	h.gopeedSetupValues(params["ws"], fields)
+	var setup GopeedSetup
+	if prepare := h.bootstrapGopeed(r); prepare != nil {
+		setup, err = prepare(params["ws"], result.Config, false)
+		if err != nil {
+			setup.Status = "pending"
+		}
+	}
+	writeJSON(w, http.StatusOK, configSnapshotResponse{GopeedSetup: setup.Status,
 		APIVersion: APIVersion, WorkspaceID: params["ws"], Managed: result.Managed,
 		Config: nonNilConfigDocument(result.Config), AvailableModules: nonNilConfigModules(result.AvailableModules),
-		Fields: localizedConfigFields(r, result.Fields),
+		Fields: fields,
 	})
 }
 
@@ -161,6 +225,12 @@ func (h *handler) validateConfig(w http.ResponseWriter, r *http.Request, params 
 	candidate, ok := h.decodeConfigCandidate(w, r)
 	if !ok {
 		return
+	}
+	if prepare := h.bootstrapGopeed(r); prepare != nil {
+		if _, err := prepare(params["ws"], candidate.Document, true); err != nil {
+			writeGopeedSetupError(w, err)
+			return
+		}
 	}
 	result, err := service.ValidateConfig(r.Context(), candidate)
 	if err != nil {
@@ -238,6 +308,17 @@ func (h *handler) putConfig(w http.ResponseWriter, r *http.Request, params map[s
 		failureCode = "invalid_request"
 		return
 	}
+	var setup GopeedSetup
+	if prepare := h.bootstrapGopeed(r); prepare != nil {
+		h.config.bootstrapWrite.Lock()
+		defer h.config.bootstrapWrite.Unlock()
+		var setupErr error
+		setup, setupErr = prepare(params["ws"], candidate.Document, true)
+		if setupErr != nil {
+			failureCode = writeGopeedSetupError(w, setupErr)
+			return
+		}
+	}
 	result, err := service.PutConfig(r.Context(), application.ConfigPutRequest{
 		OperationID: operationID, Candidate: candidate, Precondition: precondition, ExpectedValidator: expectedValidator,
 	}, observer)
@@ -261,7 +342,14 @@ func (h *handler) putConfig(w http.ResponseWriter, r *http.Request, params map[s
 	}
 	finishStage = ConfigAuditSuccess
 	w.Header().Set("ETag", etag)
-	writeJSON(w, http.StatusOK, configPutResponse{
+	if setup.Commit != nil {
+		if err := setup.Commit(); err != nil {
+			setup.Status = "failed"
+		} else {
+			setup.Status = "restarting"
+		}
+	}
+	writeJSON(w, http.StatusOK, configPutResponse{GopeedSetup: setup.Status,
 		APIVersion: APIVersion, WorkspaceID: params["ws"], PreviousValidator: result.PreviousValidator,
 		Validator: result.Validator, Config: nonNilConfigDocument(result.Config),
 		AvailableModules: nonNilConfigModules(result.AvailableModules),
@@ -367,6 +455,8 @@ func (h *handler) decodeConfigCandidate(w http.ResponseWriter, r *http.Request) 
 	if candidate.Sensitive == nil {
 		candidate.Sensitive = map[string]application.ConfigSensitiveMutation{}
 	}
+	state, _ := ConsoleStateFromContext(r.Context())
+	candidate.Bootstrap = state == StateBootstrap
 	return candidate, true
 }
 

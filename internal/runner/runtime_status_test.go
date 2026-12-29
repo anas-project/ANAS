@@ -1,6 +1,8 @@
 package runner
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 
@@ -44,5 +46,28 @@ func TestSummarizeRuntimeUsesLiveContainersAndHealth(t *testing.T) {
 	degraded := summarizeDeploymentRuntime([]application.ModuleRuntimeStatus{healthy, partial, stopped})
 	if degraded.Status != "degraded" {
 		t.Fatalf("degraded deployment = %#v", degraded)
+	}
+}
+
+func TestRuntimeCompletedDependencies(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "compose.yml")
+	if err := os.WriteFile(path, []byte("services:\n  api:\n    depends_on:\n      init: {condition: service_completed_successfully}\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	zero, failed := 0, 1
+	for _, tc := range []struct {
+		service string
+		code    *int
+		want    string
+	}{
+		{"init", &zero, "running"}, {"init", &failed, "degraded"}, {"init", nil, "degraded"}, {"worker", &zero, "degraded"},
+		{"anas_forgejo_actions_controller", &zero, "running"}, {"anas_forgejo_actions_controller", &failed, "degraded"},
+	} {
+		rows := []composePSRecord{{Service: "api", State: "running"}, {Service: tc.service, State: "exited", ExitCode: tc.code}}
+		markCompletedServices("forgejo", path, map[string]string{"FORGEJO_ACTIONS_ENABLED": "false"}, rows)
+		got := summarizeModuleRuntime("forgejo", rows)
+		if got.Runtime != tc.want || len(got.ContainerEvents) != 2 || got.ContainerEvents[1].ExitCode != tc.code {
+			t.Fatalf("%+v: %+v", tc, got)
+		}
 	}
 }

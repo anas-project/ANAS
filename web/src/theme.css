@@ -23,6 +23,9 @@
   --accent-ring: rgb(15 92 88 / 18%);
   --focus-ring: #0f5c58;
   --warn-text: #3b2100;
+  --running-text: #913500;
+  --running-bg: #fff0de;
+  --running-accent: #d96000;
   --warn-bg: #fff0c8;
   --warn-border: #b8761b;
   --banner-bg: #ffd787;
@@ -61,6 +64,9 @@
     --accent-ring: rgb(45 212 191 / 24%);
     --focus-ring: #2dd4bf;
     --warn-text: #ffe6aa;
+    --running-text: #ffbf84;
+    --running-bg: #462307;
+    --running-accent: #ff983e;
     --warn-bg: #45370f;
     --warn-border: #a37c25;
     --banner-bg: #5a4510;
@@ -99,6 +105,9 @@
   --accent-ring: rgb(45 212 191 / 24%);
   --focus-ring: #2dd4bf;
   --warn-text: #ffe6aa;
+  --running-text: #ffbf84;
+  --running-bg: #462307;
+  --running-accent: #ff983e;
   --warn-bg: #45370f;
   --warn-border: #a37c25;
   --banner-bg: #5a4510;

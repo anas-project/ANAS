@@ -68,7 +68,7 @@ services:
       - "${ANAS_TLS_CERTS_DIR}:/certs:ro"
       - "${DATA_PATH}/user_portal:/var/lib/anas-user-portal"
       - type: bind
-        source: ${USER_PORTAL_SERVICE_API_CREDENTIALS_DIR:-${DATA_PATH}/user_portal/service-client}
+        source: ${USER_PORTAL_SERVICE_API_CREDENTIALS_DIR:-${ANAS_MODULE_RUNTIME_STATE_PATH}/disabled-client}
         target: /run/anas/service-client
         read_only: true
         bind:

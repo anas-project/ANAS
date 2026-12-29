@@ -370,7 +370,7 @@ func initializeWorkspace(ctx context.Context, policy SetupPolicy, r SetupWorkspa
 	}
 	ownerSpec := strconv.Itoa(owner.UID) + ":" + strconv.Itoa(owner.GID)
 	if plan.CreateDir {
-		if err := runTransient(ctx, log, nil, nil, "/bin/mkdir", "-p", "-m", "0755", "--", r.Path); err != nil {
+		if err := runTransient(ctx, log, nil, nil, "/bin/mkdir", "-p", "-m", "0700", "--", r.Path); err != nil {
 			return initializedWorkspace{}, failSetup(SetupDirectoryFailed, err)
 		}
 	}

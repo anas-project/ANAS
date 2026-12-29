@@ -1,6 +1,6 @@
 // REQUIREMENTS: CONSOLEUX-R-001 CONSOLEUX-R-043 CONSOLE-R-126
 // Interface preferences are the only values this console keeps in browser
-// storage. Both are closed vocabularies, never credentials, and every access
+// storage. Never persist configuration or credentials. Every access
 // tolerates storage that is absent or throws (private windows, blocked site data).
 import { isLocale, type Locale } from "./i18n/locales"
 
@@ -35,6 +35,27 @@ function write(key: string, value: string | null): void {
   } catch {
     // The choice still applies to this page; it is just not remembered.
   }
+}
+
+// Only module names and the configuration version may survive a tab close.
+const selectionKey = (workspace: string) => "anas.bootstrap.modules." + workspace
+
+export function rememberSelection(workspace: string, etag: string | null, names: Set<string> | null) {
+  write(selectionKey(workspace), names === null ? null : JSON.stringify({ etag, names: [...names] }))
+}
+
+export function rememberedSelection(workspace: string, etag?: string | null): string[] | null {
+  const raw = read(selectionKey(workspace))
+  if (!raw) return null
+  try {
+    const saved = JSON.parse(raw)
+    if ((etag === undefined || saved.etag === etag) && Array.isArray(saved.names) &&
+        saved.names.every((name: unknown) => typeof name === "string")) return saved.names
+  } catch {
+    // Discard invalid data alongside outdated selections.
+  }
+  write(selectionKey(workspace), null)
+  return null
 }
 
 export function isTheme(value: unknown): value is Theme {

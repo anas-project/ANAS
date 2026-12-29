@@ -9,7 +9,7 @@ import StatusBadge from "../components/StatusBadge.vue"
 import { APIProblemError, problemMessage } from "../api/problems"
 import { formatDateTime } from "../i18n/format"
 import { messages, type Locale } from "../i18n/messages"
-import { appendAuditPage, auditDateRange, nextAuditCursor, type VisibleAuditEvent } from "./model"
+import { appendAuditPage, auditActorLabel, auditDateRange, auditEventLabel, auditOutcome, auditOutcomeChoices, auditOutcomeFilter, nextAuditCursor, type VisibleAuditEvent } from "./model"
 
 const props = defineProps<{
   locale: Locale
@@ -19,6 +19,17 @@ const props = defineProps<{
 
 const pageSize = 50
 const events = ref<VisibleAuditEvent[]>([])
+const text = computed(() => messages[props.locale])
+const rows = computed(() => events.value.map((event) => {
+  const outcome = auditOutcome(text.value, event.outcome)
+  return {
+    event,
+    eventLabel: auditEventLabel(text.value, event),
+    actorLabel: auditActorLabel(text.value, event.actor),
+    outcome,
+    outcomeText: outcome.label === null ? text.value : { ...text.value, [`state_${outcome.state}`]: outcome.label },
+  }
+}))
 const cursor = ref<string | null>(null)
 const activity = ref<"load" | "more" | null>(null)
 const loaded = ref(false)
@@ -28,7 +39,6 @@ const errorCode = ref<string | null>(null)
 const form = reactive({ from: "", to: "", actor: "", type: "", outcome: "" })
 const applied = ref<AuditFilter>({})
 const filtered = computed(() => Object.keys(applied.value).length > 0)
-const outcomes = ["success", "failure", "authorized", "attempt", "denied", "indeterminate"]
 const actionPrefixes = ["local_owner.", "workspace.config.", "deployment.", "module.", "snapshot.", "backup.", "local_admin.", "host_action.", "console."]
 
 function showError(error: unknown): void {
@@ -55,7 +65,7 @@ function applyFilter(): void {
   const next: AuditFilter = { ...auditDateRange(form.from, form.to) }
   if (form.actor.trim()) next.actor = form.actor.trim()
   if (form.type.trim()) next.type = form.type.trim()
-  if (form.outcome) next.outcome = form.outcome
+  if (form.outcome) next.outcome = auditOutcomeFilter(form.outcome)
   applied.value = next
   cursor.value = null
   void load("load")
@@ -84,17 +94,6 @@ onMounted(() => {
       </button>
     </div>
 
-    <dl>
-      <div>
-        <dt>{{ messages[props.locale].auditAPIVersion }}</dt>
-        <dd><code>{{ props.apiVersion }}</code></dd>
-      </div>
-      <div>
-        <dt>{{ messages[props.locale].auditCLIVersion }}</dt>
-        <dd><code>{{ props.cliVersion }}</code></dd>
-      </div>
-    </dl>
-
     <p v-if="errorCode" class="error-message" role="alert">
       <strong>{{ messages[props.locale].errorTitle }}</strong> {{ problemMessage(props.locale, errorCode) }}
     </p>
@@ -111,7 +110,7 @@ onMounted(() => {
         <span>{{ messages[props.locale].auditOutcome }}</span>
         <select v-model="form.outcome">
           <option value="">{{ messages[props.locale].filterAll }}</option>
-          <option v-for="outcome in outcomes" :key="outcome" :value="outcome">{{ (messages[props.locale] as Record<string, string>)[`state_${outcome}`] ?? outcome }}</option>
+          <option v-for="outcome in auditOutcomeChoices" :key="outcome" :value="outcome">{{ (messages[props.locale] as Record<string, string>)[`state_${outcome}`] ?? outcome }}</option>
         </select>
       </label>
       <div class="filter-actions">
@@ -128,7 +127,7 @@ onMounted(() => {
     />
 
     <div v-else-if="events.length" class="audit-scroll">
-      <table class="audit-table">
+      <table class="audit-table audit-journal">
         <thead>
           <tr>
             <th scope="col">{{ messages[props.locale].auditSequence }}</th>
@@ -143,14 +142,22 @@ onMounted(() => {
         <tbody>
           <!-- Every cell is interpolated, never rendered as raw markup:
                journal text stays untrusted even after the writer redacts it. -->
-          <tr v-for="event in events" :key="event.sequence">
+          <tr v-for="{ event, eventLabel, actorLabel, outcome, outcomeText } in rows" :key="event.sequence">
             <td>{{ event.sequence }}</td>
             <td><time :datetime="event.timestamp">{{ formatDateTime(props.locale, event.timestamp) }}</time></td>
-            <td><code>{{ event.type }}</code></td>
-            <td>{{ event.actor }}</td>
+            <td><template v-if="eventLabel">{{ eventLabel }}</template><code :class="{ 'audit-raw': eventLabel }" :title="event.type">{{ event.type }}</code></td>
+            <td><template v-if="actorLabel">{{ actorLabel }}<code class="audit-raw" :title="event.actor">{{ event.actor }}</code></template><template v-else>{{ event.actor }}</template></td>
             <td>{{ event.workspace }}</td>
-            <td><StatusBadge v-if="event.outcome !== '—'" :state="event.outcome" :text="messages[props.locale]" /><template v-else>—</template></td>
-            <td class="audit-details">{{ event.details }}</td>
+            <td>
+              <template v-if="event.outcome !== '—'"><StatusBadge :state="outcome.state" :text="outcomeText" /><code v-if="outcome.raw" class="audit-raw" :title="outcome.raw">{{ outcome.raw }}</code></template>
+              <template v-else>—</template>
+            </td>
+            <td class="audit-details">
+              <ul v-if="event.details.length" class="audit-chips">
+                <li v-for="detail in event.details" :key="detail.key" :title="`${detail.key}: ${detail.value}`"><span>{{ detail.key }}</span> <code>{{ detail.value }}</code></li>
+              </ul>
+              <span v-if="event.redacted" class="audit-redacted">{{ text.auditRedacted.replace("{n}", String(event.redacted)) }}</span>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -165,5 +172,7 @@ onMounted(() => {
     >
       {{ activity === "more" ? messages[props.locale].auditLoading : messages[props.locale].auditLoadMore }}
     </button>
+
+    <p class="muted" data-audit-versions>{{ text.auditAPIVersion }} <code>{{ props.apiVersion }}</code> · {{ text.auditCLIVersion }} <code>{{ props.cliVersion }}</code></p>
   </section>
 </template>

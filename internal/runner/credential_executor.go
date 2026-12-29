@@ -114,6 +114,11 @@ func executeCredentialRotation(base string, cli compose.CLI, manifest *deploymen
 	}
 	candidateApp.suppressSensitiveOutput = true
 
+	// A rotation restarts every affected Module, which clears its manual stop.
+	if err := clearStoppedModules(base, active, txn.AffectedModules); err != nil {
+		return fail(abandonCredentialRotation(base, txn, err))
+	}
+
 	// Persist intent before the first container is stopped. A crash midway is
 	// therefore recovered as a conservative previous-deployment restore.
 	txn.Phase = credentialPhasePreviousStopped

@@ -121,7 +121,12 @@ PG entrypoint 已在 TCP 开放前迁移现有 HBA 和管理员 SCRAM，Consumer
 
 共享镜像变更影响同一实例的其他应用，包括 IAM。Runner 在现有 plan 中列出普通和扩展消费者；
 有 PostgreSQL Resource 绑定的 PG Provider 制品变化强制停全 workspace 并取得 ANAS Btrfs 恢复点，不接受
-`--no-snapshot` 绕过。Provider 每模块 `after_start` 屏障先完成维护，才执行 Consumer ensure/start。
+`--no-snapshot` 绕过；版本、修订和镜像不变且只有 `.env` 的 `TZ`、`ANAS_FORWARD_AUTH_MIDDLEWARE` 或 `POSTGRES_ADMINER_URL` 不同时除外（后两者只用于 Adminer 的 Traefik 标签和控制台链接）。Provider 每模块 `after_start` 屏障先完成维护，才执行 Consumer ensure/start。
+计划不渲染制品，只比较 Provider 的版本、修订、锁摘要、绑定和设置，差异明确时说明将停机。
+依赖的 Module、可向 Provider 的 `.env` 提供变量的 Module（按 `config.consumes` 与 `config.exports` 匹配）及其依赖
+增减、换版本或改设置时，只说明“可能”，因为默认值和 Hook 结果要到渲染时才能确定。只能提供上述三个变量的 Module 不计入，但 Provider 依赖的 Module 始终计入；
+当前部署使用本地构建的镜像时仍计入。
+计划不能预先说明的三种例外见需求 `RDBEXT-R-037`，应用时仍按完整保护执行。
 没有可验证恢复点时拒绝维护；PG 大版本迁移和制品降级要求匹配数据恢复。
 
 跨库维护可能部分成功。错误或中断后保留受影响服务停止状态，记录现有作业错误与恢复点；重试先查询

@@ -45,7 +45,8 @@ class Form(html.parser.HTMLParser):
     def handle_starttag(self, tag, attrs):
         item = dict(attrs)
         if tag == "form":
-            self.in_form = True
+            # The portal also renders a Passkey form with its own lmAuth and token.
+            self.in_form = item.get("id") == "lformAD"
         elif tag == "input" and self.in_form and item.get("name"):
             if item["name"] not in {
                 "user", "password", "oldpassword", "newpassword", "confirmpassword"
@@ -58,6 +59,8 @@ class Form(html.parser.HTMLParser):
 p = Form()
 with open(sys.argv[1], encoding="utf-8") as stream:
     p.feed(stream.read())
+if ("lmAuth", "1_Password") not in p.values:
+    sys.exit("LLNG password login form not found")
 print(urllib.parse.urlencode(p.values))
 PY
 }

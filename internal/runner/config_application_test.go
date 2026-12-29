@@ -1476,3 +1476,107 @@ func mustReadConfigApplicationFile(t *testing.T, path string) []byte {
 	}
 	return body
 }
+
+// REQUIREMENTS: CONSOLE-R-121 CONSOLEUX-R-038 CONSOLEUX-R-040
+func TestBootstrapApplicationDomainLocksOnlyAfterDeployment(t *testing.T) {
+	service, workspace := newConfigApplicationTestService(t, configApplicationTestBody, false)
+	ctx := context.Background()
+	before, err := service.GetConfig(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"global.base_domain", "global.virtual_domain"} {
+		if !fieldByPath(t, before.Fields, path).Editable {
+			t.Fatalf("%s locked before deployment", path)
+		}
+	}
+	candidate := candidateFromConfigSnapshot(t, before)
+	global := candidate.Document["global"].(map[string]any)
+	global["base_domain"] = "home.example.test"
+	global["virtual_domain"] = true
+	if _, err := service.ValidateConfig(ctx, candidate); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.PutConfig(ctx, application.ConfigPutRequest{
+		OperationID: configTransactionTestOperationID, Candidate: candidate,
+		Precondition: application.ConfigPreconditionMatch, ExpectedValidator: before.Validator,
+	}, &configApplicationTestObserver{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveAppliedConfig(stateDir(workspace), workspaceConfigPath(workspace)); err != nil {
+		t.Fatal(err)
+	}
+	after, err := service.GetConfig(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate = candidateFromConfigSnapshot(t, after)
+	global = candidate.Document["global"].(map[string]any)
+	if global["base_domain"] != "home.example.test" || global["virtual_domain"] != true {
+		t.Fatal("application domain and certificate mode did not round-trip")
+	}
+	if fieldByPath(t, after.Fields, "global.base_domain").Editable {
+		t.Fatal("base domain remained editable after deployment")
+	}
+	global["base_domain"] = "other.example.test"
+	_, err = service.ValidateConfig(ctx, candidate)
+	requireConfigApplicationError(t, err, application.ErrorKindInvalidArgument, "config_field_read_only")
+}
+
+// REQUIREMENTS: CONSOLE-R-121 CONSOLEUX-R-038
+// An apply records only the active deployment, never config-applied.yml, so
+// that pointer alone must lock guarded fields. This is also the on-disk state
+// of a workspace deployed before the lock read it.
+func TestGuardedFieldsLockOnActiveDeployment(t *testing.T) {
+	service, workspace := newConfigApplicationTestService(t, configApplicationTestBody, false)
+	ctx := context.Background()
+	base := stateDir(workspace)
+	editable := func() bool {
+		t.Helper()
+		snapshot, err := service.GetConfig(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return fieldByPath(t, snapshot.Fields, "global.base_domain").Editable
+	}
+	// A first apply that failed leaves a deployment record but no active one.
+	if err := saveDeploymentState(base, deploymentState{ID: "dep-failed", Status: "failed"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveActiveState(base, &activeDeploymentState{}); err != nil {
+		t.Fatal(err)
+	}
+	if !editable() {
+		t.Fatal("base domain locked without a successful deployment")
+	}
+	if err := saveActiveState(base, &activeDeploymentState{ActiveDeployment: "dep-first", RuntimeStatus: "running"}); err != nil {
+		t.Fatal(err)
+	}
+	if exists(appliedConfigPath(base)) {
+		t.Fatal("fixture must not contain the legacy snapshot")
+	}
+	snapshot, err := service.GetConfig(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	field := fieldByPath(t, snapshot.Fields, "global.base_domain")
+	if field.Editable || field.EditCommand != "migrate-service-domain" {
+		t.Fatalf("base domain after deployment: editable=%t edit_command=%q", field.Editable, field.EditCommand)
+	}
+	candidate := candidateFromConfigSnapshot(t, snapshot)
+	candidate.Document["global"].(map[string]any)["base_domain"] = "other.example.test"
+	_, err = service.ValidateConfig(ctx, candidate)
+	requireConfigApplicationError(t, err, application.ErrorKindInvalidArgument, "config_field_read_only")
+	for _, path := range []string{"demo.migrate", "demo.fixed"} {
+		candidate := candidateFromConfigSnapshot(t, snapshot)
+		candidate.Sensitive[path] = application.ConfigSensitiveMutation{Operation: application.ConfigSensitiveSet, Value: stringPointer("new")}
+		_, err := service.ValidateConfig(ctx, candidate)
+		requireConfigApplicationError(t, err, application.ErrorKindInvalidArgument, "config_field_read_only")
+	}
+	if err := os.WriteFile(activeStatePath(base), []byte("api_version: unknown\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if editable() {
+		t.Fatal("unreadable active state unlocked the base domain")
+	}
+}

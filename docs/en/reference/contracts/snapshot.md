@@ -891,7 +891,8 @@ At the command level:
 ## PostgreSQL extension recovery points
 
 A PostgreSQL Provider artifact change with bound PG Resources requires a full workspace stop and an ANAS
-Btrfs recovery point; `--no-snapshot` cannot bypass it. Nested subvolumes, external mounts and escaping data
+Btrfs recovery point; `--no-snapshot` cannot bypass it. The only exception is an artifact with the same version,
+revision and images that differs only in `TZ` in its `.env`; that is an ordinary setting change. Nested subvolumes, external mounts and escaping data
 symlinks are refused because the parent snapshot cannot capture their contents. Exact container image IDs and
 an integrity-checked Docker archive travel in `meta/compose-images.yml` and `meta/compose-images.tar` through
 the existing backup channel. Restore loads the archive and pins only the restored artifact's service images;

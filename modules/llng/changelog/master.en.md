@@ -1,11 +1,17 @@
 # Unreleased
 
+## Added
+
+- The console now links to the sign-in portal and to the LLNG Manager. The links appear after the next deployment.
+
 ## Changed
 
 - The sign-in page uses the application catalogue palette. Authentication options wrap on small screens and LLNG handles verification and redirects.
 - **Breaking (upgrading from 2.23.2-r9):** the OIDC `sub` changed from the username to the directory anchor `anasIdentityAnchor` (set through `oidcRPMetaDataOptionsUserIDAttr` since r12, mandatory since r15). After the upgrade, applications see a new subject; those that match accounts by `sub` (such as Vikunja) create a new account instead of reusing the old one. An administrator must re-link or merge the old accounts in each application. LLNG configuration, database, central sessions and signing keys are preserved. (User decision 2026-12-07)
 
 ## Fixed
+
+- LLNG r21: opening the LLNG Manager or test site while signed out no longer sends you to an unreachable `https://…:80` address after sign-in. The return address now uses the published HTTPS port and omits it when the port is 443. Existing configurations are corrected when the container starts.
 
 - LLNG r17: signing in directly at LLNG returns to the bound portal home; the password login page links to the portal password-change page; the login page follows OIDC `ui_locales`, falling back to English for unsupported languages. Fixed: a later login did not raise the policy-recipient flags, so a user who signed in before dirwatch saw an admin regrant got no revocation sent to CAEP applications such as Immich when demoted again. dirwatch now records a SAML SP (no background logout channel) or a pre-anchor session as a logged limitation after revoking the central session, instead of leaving a pending item that never completes and keeps the health check failing. LLNG now publishes `OIDC_END_SESSION_URL` (the discovery `end_session_endpoint`) for every OIDC consumer, so Immich renders under LLNG with `browser_logout_return_url` set.
 

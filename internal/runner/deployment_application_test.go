@@ -164,6 +164,10 @@ func TestCLIApplyRetriesFailedFrozenMaintenanceCandidateAfterHookFailure(t *test
 	if err != nil || active.ActiveDeployment != candidate || active.RuntimeStatus != "running" {
 		t.Fatal("maintenance retry did not commit the candidate", active, err)
 	}
+	state, err = loadDeploymentState(base, before)
+	if err != nil || state.Status != "previous" || state.Failure != "" || len(state.FailureDetail) != 0 {
+		t.Fatal("completed maintenance left its intent on the previous deployment", state, err)
+	}
 }
 
 func TestWorkspaceLifecyclePreviewExpandsFrozenDependenciesAndRejectsDrift(t *testing.T) {
@@ -479,5 +483,42 @@ func TestLifecyclePreservesPostgresAndRestorePreconditionsBeforeCompose(t *testi
 				}
 			})
 		}
+	}
+}
+
+// REQUIREMENTS: CONSOLE-R-121
+// The console's apply job and `anas apply` share this service. It writes the
+// active pointer only, which must be enough to lock guarded settings.
+func TestFirstApplyLocksGuardedSettings(t *testing.T) {
+	prepareApplyStorage(t)
+	service, workspace := newConfigApplicationTestService(t, configApplicationTestBody, false)
+	base, id := stateDir(workspace), "dep-first"
+	writeLifecycleDeploymentFixture(t, workspace, id)
+	if err := saveDeploymentState(base, deploymentState{ID: id, Status: "ready"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{globalEnvFile, "db/.env", "app/.env"} {
+		if err := writeEnv(filepath.Join(deploymentArtifactDir(base, id), "modules", path), map[string]string{"CONTAINER_PREFIX": "anas_test_"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "docker"), []byte("#!/bin/sh\nexit 0\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	if workspaceSettingsApplied(workspace) {
+		t.Fatal("settings locked before the first apply")
+	}
+	apply := newCLIDeploymentPlanService(workspace, workspaceConfigPath(workspace), "", nil)
+	if _, err := apply.Apply(context.Background(), application.ApplyRequest{DeploymentID: id, Confirmed: true}); err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := service.GetConfig(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fieldByPath(t, snapshot.Fields, "global.base_domain").Editable {
+		t.Fatal("base domain remained editable after the first apply")
 	}
 }

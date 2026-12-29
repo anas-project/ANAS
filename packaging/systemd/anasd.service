@@ -6,8 +6,8 @@ After=network-online.target docker.service
 
 [Service]
 Type=simple
-User=root
-Group=root
+# Use the system manager's default root identity. Explicit User= with
+# syscall filtering can drop CAP_SETUID before the owner worker starts.
 UMask=0077
 ExecStart=/usr/local/bin/anasd --config /etc/anas/anasd.yml
 Restart=on-failure

@@ -61,7 +61,7 @@
 | [anasd 服务授权与门户后台凭据](archived/service-api.md) | [服务 API](../../docs/architecture/service-api.md)、[Module 接入规范](../../docs/developer/module-development.md#门户后台凭据)、finance 13 项服务与 28 项浏览器验收 | 已完成（已归档） |
 | [分组共享清单](archived/identity-group-catalog.md) | [Module开发规范](../../docs/developer/module-development.md#分组介绍与共享清单)、Samba/门户技术文档及finance验收 | 已完成（已归档） |
 | [目录主邮箱与门户建号](archived/directory-primary-email.md) | [门户与邮箱设计](../../docs/architecture/portal-account-mail-administration.md)、[Samba技术文档](../../modules/samba_dc/docs/technical.md)；finance R7验收 | 已完成（已归档） |
-| [relational_database 扩展生命周期](archived/relational-database-extensions.md) | [扩展生命周期设计](../../docs/architecture/relational-database-extension-lifecycle.md)、Contract/Provider 文档及主机验收记录 | 已完成（已归档） |
+| [relational_database 扩展生命周期](archived/relational-database-extensions.md) | [扩展生命周期设计](../../docs/architecture/relational-database-extension-lifecycle.md)、Contract/Provider 文档及主机验收记录；维护触发范围与计划提示见[服务生命周期](../../docs/guide/service-lifecycle.md) | 已完成（已归档） |
 | [项目审查整改](archived/project-quality-hardening.md) | Agent 规则、文档一致性、补偿闭环与验证门禁 | 已完成（已归档） |
 | [内置 Module 与配置 Inventory](archived/builtin-inventory.md) | [需求矩阵](../requirements/builtin-inventory.md)、[Module 目录](../../docs/reference/modules.md)、[配置参考](../../docs/reference/configuration.md) | 已完成（已归档） |
 | [Workspace 临时存储](archived/workspace-temp-storage.md) | [需求及回归判据](../requirements/workspace-temp-storage.md)、[临时目录契约](../../docs/reference/contracts/commands.md#temp)；Source44 与测试机 B DOCX 通过基线保留在归档计划 | 已完成（已归档） |

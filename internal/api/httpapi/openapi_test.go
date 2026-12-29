@@ -535,9 +535,13 @@ func TestOpenAPIDeploymentContractBindsOneTimeConfirmationAndBootstrapApply(t *t
 	if objectAt(t, applyProperties, "step_up_proof")["writeOnly"] != true {
 		t.Error("apply step-up proof is not writeOnly")
 	}
+	rollbackProperties := objectAt(t, objectAt(t, schemas, "RollbackActionRequest"), "properties")
+	if objectAt(t, rollbackProperties, "step_up_proof")["writeOnly"] != true {
+		t.Error("rollback step-up proof is not writeOnly")
+	}
 	planRequestProperties := objectAt(t, objectAt(t, schemas, "DeploymentPlanRequest"), "properties")
-	if objectAt(t, planRequestProperties, "step_up_proof")["writeOnly"] != true {
-		t.Error("plan step-up proof is not writeOnly")
+	if _, exists := planRequestProperties["step_up_proof"]; exists {
+		t.Error("planning must not take a step-up proof")
 	}
 	assertRequiredNames(t, objectAt(t, schemas, "DeploymentApplyRequest"),
 		"plan_job_id", "confirmation_token", "expected_config_validator", "expected_plan_digest", "allow_risky")

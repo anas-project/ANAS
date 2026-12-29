@@ -88,11 +88,9 @@ var daemonReachableSubprocessInventory = map[string][]string{
 	"internal/hostsetup/doctor.go":   {"HostEnv exec.Command", "RunInstallPlan exec.Command"},
 	"internal/hostsetup/register.go": {"Systemctl exec.Command"},
 	"internal/runner/init_guided.go": {"sudoRun exec.Command"},
-	// After first-time setup registered the first workspace, anasd asks
-	// systemd to restart it so it loads that workspace. The fixed argv names
-	// anasd's own unit; the route requires the on-disk configuration to hold a
-	// workspace the running daemon does not have (SETUP-R-012).
-	"cmd/anasd/setup.go": {"setupOptions exec.Command"},
+	// Restart only the fixed anasd unit after first workspace registration
+	// or a confirmed bootstrap save that changed the Gopeed host binding.
+	"cmd/anasd/setup.go": {"restartConsoleService exec.Command"},
 	// Backup execution is terminal-only: §4.2 registers no backup create,
 	// restore, or verify write route, and MaintenanceService exposes none.
 	"internal/runner/backup_transfer.go": {

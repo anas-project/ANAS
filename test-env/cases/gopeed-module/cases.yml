@@ -501,7 +501,7 @@ cases:
     level: e2e
     requirements: [GPD-R-004, GPD-R-009, GPD-R-021, GPD-R-022, GPD-R-025]
     requirement_digest: sha256:040e5227ecd0ee41e01cc3ca12bfe3939ba052afade4c060518f9b5aa8a8f099
-    implementation_digest: sha256:57a8b5991118eb2adc8a5789ac5dad7a734277d90a32778af571ba705d4482dc
+    implementation_digest: sha256:3d48b6b6a980a35406a50c6cdc686818728baf4e721932acb9bd3691b29b4144
     fixture: ln新原生x86 KVM内全新Samba域/成员、固定LLNG加当前插件与官方Gopeed UI；同场真实LDAP、文件身份、管理服务和下载器
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -556,7 +556,7 @@ cases:
     level: e2e
     requirements: [GPD-R-009, GPD-R-010, GPD-R-013, GPD-R-025, GPD-R-054]
     requirement_digest: sha256:c638ef14c84df7bc8871e5345e3f858856b68799850afbb3929ca06265db471d
-    implementation_digest: sha256:f6f89c0808e62da1847fcfd2c4fc4faef15ba39d07cf3d14e9080e90cf21fc2f
+    implementation_digest: sha256:db151ad41c8806b5fea8556f3cb9ba3d492e8c3fc0aafcb5ff00c05651c78df1
     fixture: 全新原生KVM内真实AD/Winbind、LLNG当前插件、独立原生会话库、官方UI与真实anasd/Core/hostd；浏览器分阶段恢复及准确回调路径的503故障注入
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -740,7 +740,7 @@ cases:
     level: e2e
     requirements: [GPD-R-002, GPD-R-017, GPD-R-023, GPD-R-025, GPD-R-054]
     requirement_digest: sha256:9dd99076bd8c7cc8c56340309115007fcf9e04db1128a217959794d93c7e64dc
-    implementation_digest: sha256:a2179b83000ee72cc8bd5be65eee162e72a53fa9ef85c54e0eab9c964242990d
+    implementation_digest: sha256:6b3eeb97c8ea69c3f7fedbb53b1f023d67780867b59669b665d2d3593af6fdf9
     fixture: 新原生x86客户机、真实AD/Winbind及LLNG/官方UI/当前控制链；source容器内仅固定两份私有torrent与标准BT peer
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -792,7 +792,7 @@ cases:
     level: e2e
     requirements: [GPD-R-002, GPD-R-007, GPD-R-015, GPD-R-016, GPD-R-017, GPD-R-025, GPD-R-054]
     requirement_digest: sha256:cbf944c82428c4826b7f379a850cdb7c5fd53daab654170cfb952f4ea68c03c5
-    implementation_digest: sha256:5304a296aac02ac0c25ec249cd633b47da2f3285068affa4a55af09cb2e248b3
+    implementation_digest: sha256:ae1e37666445be319d55db2afe8e8b1b13fa0733d736e4125f47d20647e94d98
     fixture: nans.lan 新建隔离 KVM、真实AD/Winbind/LLNG/当前官方UI与anasd/Core/systemd hostd；准确source容器通过BT请求并校验用户实际上传
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -901,7 +901,7 @@ cases:
     level: e2e
     requirements: [GPD-R-006, GPD-R-010, GPD-R-011, GPD-R-015, GPD-R-016, GPD-R-017, GPD-R-025, GPD-R-054]
     requirement_digest: sha256:5c04b3845531cf9ee1446f40396e60c1a5f4f81709fb4a6853be9b2df2342b41
-    implementation_digest: sha256:6a2b60968faa93f9bdac5b48173b4d297e9fb7d01e49c8d97be5f618f449e525
+    implementation_digest: sha256:d7184b3e847369666ed7880d2ce6b0a6cd3ef4ec4b9868a14d4437299f189684
     fixture: 本机严格输入/原生Unix客户端/OIDC与生命周期契约，以及 nans.lan 新建隔离 KVM 内真实AD/Winbind、原生LLNG、未修改官方UI和本人ANAS控制页
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -1201,7 +1201,7 @@ cases:
     level: e2e
     requirements: [GPD-R-025, GPD-R-031, GPD-R-032, GPD-R-048, GPD-R-054]
     requirement_digest: sha256:543d35372b5110abb9de33a3d9d05d4adc923f2390a885c524444f7df19de878
-    implementation_digest: sha256:3d5721c8c42a3d9689a4716e4e0d9d5c96d0d44f536f5d268c0a6684b3c2d831
+    implementation_digest: sha256:db2ebe9045a8ab021c8b0f009ac5745329f7c9a17d7bffd22fa29d11c00f3402
     fixture: 新隔离Linux客户机中正式Gopeed Module/Hook与真实Core/hostd、实际Samba身份及HTTP正文；IAM/代理依赖元数据仍为明确替身
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -1313,7 +1313,7 @@ cases:
     level: e2e
     requirements: [GPD-R-002, GPD-R-052, GPD-R-053, GPD-R-054]
     requirement_digest: sha256:03b9dbdbbe4ab01f6cb13d5c9702eec7cbcac9937f5a089344c603b028439e07
-    implementation_digest: sha256:6b111d674035a509af4ff96af4d0d8390ffadd56b652ea6c1e865457b2c136a6
+    implementation_digest: sha256:8ca6b0cb0430d80a976d2d2675da4ee68eea9e4d2f00b48b318abb5907d2fedd
     fixture: 用户授权nans的新标记AMD64 KVM客户机、独占Docker与固定BuildKit、原始源码上下文；构建公网HTTP(S)只在客户机出站，宿主既有资源不变
     capabilities: [go, linux, docker, filesystem, process, network]
     preconditions:
@@ -1655,7 +1655,7 @@ cases:
     level: e2e
     requirements: [GPD-R-002, GPD-R-004, GPD-R-005, GPD-R-006, GPD-R-007, GPD-R-008, GPD-R-009, GPD-R-010, GPD-R-011, GPD-R-012, GPD-R-019, GPD-R-021, GPD-R-022, GPD-R-023, GPD-R-024, GPD-R-025, GPD-R-026, GPD-R-042, GPD-R-046, GPD-R-047, GPD-R-048, GPD-R-053, GPD-R-054, GPD-R-055, GPD-R-056, GPD-R-057, GPD-R-058]
     requirement_digest: sha256:27fe36a2eb8f2cf208fd4684c94da2a0ffcb7b9ef4e92d917cb70b9185582aa6
-    implementation_digest: sha256:84ce215e4a5e624faf13cdaaebc039c40b59d91f375702703fecf54db164625d
+    implementation_digest: sha256:8f9bcd7ef0095414c61ad51a2861982212ac7d9763e8f05b7d8f508b6de22f46
     fixture: 新隔离构建VM执行原Gopeed/Traefik/LLNG多阶段Dockerfile，另一离线VM使用准确新镜像执行真实Core发布和公共目标浏览器；目录证书bootstrap与Core适配保留
     capabilities: [go, linux, docker, filesystem, network, browser]
     preconditions:
@@ -1798,7 +1798,7 @@ cases:
     level: e2e
     requirements: [GPD-R-036]
     requirement_digest: sha256:5ee5ce0abc0ee58ba974cbdb0de71d92e3e6290d3e10e8793840f3cd4e2d0e58
-    implementation_digest: sha256:a3ea23d8839b736dc5580bc00fbb3bb0a13137fa0bb2f089242e61dc05c22b10
+    implementation_digest: sha256:723b9d154b265faa43331fbe8956316602a5b7abdb1cdf9b574dc5fde5a9810e
     fixture: nans.lan 一次性隔离客户机，沿用 GPD-T-032 的发行镜像和发布流程。输入 gopeed-policy.json 将 global_file_serve_bps 和 default_user_policy.file_serve_bps 分别设为 98304 和 65536
     capabilities: [go, linux, docker, filesystem, network, browser]
     preconditions:
@@ -1839,7 +1839,7 @@ cases:
     level: e2e
     requirements: [GPD-R-033, GPD-R-034, GPD-R-035, GPD-R-037]
     requirement_digest: sha256:9770b46bb5eff466f3765917b730d3a9d64d3631e5a97ece12229528a94314f3
-    implementation_digest: sha256:c89c3ac427351aa95ff80f031deb9f93c8252774ec0408e1b1b364da6c0fc369
+    implementation_digest: sha256:c0cf6e2a3c3ccec9a8396ca4a232f02e24c85a85f526253d4f50902bb4c047d4
     fixture: 三个独立的 nans.lan 临时客户机，均沿用 GPD-T-032，私有种子限定客户机内的唯一 tracker 和接收端
     capabilities: [go, linux, docker, filesystem, network, browser]
     preconditions:

@@ -13,6 +13,18 @@ export function formatNumber(locale: Locale, value: number): string {
   return new Intl.NumberFormat(locale).format(value)
 }
 
+// Joins names the way the language does. Chinese puts no space around its
+// conjunction, which runs into names written in Latin letters.
+export function formatList(locale: Locale, items: readonly string[]): string {
+  const parts = new Intl.ListFormat(locale, { style: "short", type: "conjunction" }).formatToParts(items)
+  return parts.map((part, index) => {
+    if (part.type !== "literal" || !/^\p{Script=Han}+$/u.test(part.value)) return part.value
+    const before = /[\p{Script=Latin}\p{N}]$/u.test(parts[index - 1]?.value ?? "") ? " " : ""
+    const after = /^[\p{Script=Latin}\p{N}]/u.test(parts[index + 1]?.value ?? "") ? " " : ""
+    return `${before}${part.value}${after}`
+  }).join("")
+}
+
 const byteUnits = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte", "petabyte"] as const
 
 // Binary steps with decimal unit names, matching how operating systems show sizes.
@@ -58,7 +70,7 @@ const durationUnits = { seconds: "second", minutes: "minute", hours: "hour", day
 // language's own unit word.
 export function unitLabel(locale: Locale, unit: string): string {
   if (unit === "B") return "B"
-  if (unit.length === 1) return `${unit}B`
+  if (unit.length === 1) return `${unit}iB`
   const name = durationUnits[unit as keyof typeof durationUnits]
   if (name === undefined) return unit
   const parts = new Intl.NumberFormat(locale, { style: "unit", unit: name, unitDisplay: "long" }).formatToParts(2)

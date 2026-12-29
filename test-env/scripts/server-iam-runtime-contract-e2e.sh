@@ -84,7 +84,7 @@ case "$provider" in
         iam-contract "$app" >/dev/null
     done
     "$docker_cmd" exec "$iam_container" sh -lc \
-      'file=$(find /var/lib/lemonldap-ng/conf -maxdepth 1 -name "lmConf-*.json" | sort -V | tail -n 1); jq -e '\''(.oidcRPMetaDataOptions.nextcloud.oidcRPMetaDataOptionsLogoutType == "back") and (.oidcRPMetaDataOptions.nextcloud.oidcRPMetaDataOptionsLogoutSessionRequired == 1) and (.oidcRPMetaDataOptions.nextcloud.oidcRPMetaDataOptionsLogoutUrl | endswith("/index.php/apps/user_oidc/backchannel-logout/anas"))'\'' "$file"' \
+      'file=$(find /var/lib/lemonldap-ng/conf -maxdepth 1 -name "lmConf-*.json" | sort -V | tail -n 1); jq -e '\''(.oidcRPMetaDataOptions.nextcloud.oidcRPMetaDataOptionsLogoutType == "back") and ((.oidcRPMetaDataOptions.nextcloud.oidcRPMetaDataOptionsLogoutSessionRequired | tostring) == "1") and (.oidcRPMetaDataOptions.nextcloud.oidcRPMetaDataOptionsLogoutUrl | endswith("/index.php/apps/user_oidc/backchannel-logout/anas"))'\'' "$file"' \
       >/dev/null
     ;;
 esac

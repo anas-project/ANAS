@@ -392,7 +392,16 @@ func runHostNetHelper(env map[string]string, args ...string) error {
 	return cmd.Run()
 }
 
+type ownerBridgeKey struct{}
+type ownerBridgeCall func([]string) error
+
 func runHostNetHelperContext(ctx context.Context, environment []string, env map[string]string, args ...string) error {
+	if relay, ok := ctx.Value(ownerBridgeKey{}).(ownerBridgeCall); ok {
+		if env["NETWORK_NAMESPACE_PATH"] != "" {
+			return os.ErrPermission
+		}
+		return relay(args)
+	}
 	commandArgs, err := hostNetHelperArgs(env["NETWORK_NAMESPACE_PATH"], args...)
 	if err != nil {
 		return err

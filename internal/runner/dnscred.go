@@ -145,6 +145,12 @@ func (a *app) materializeEngineCredentials(registry *dns.Registry, engine string
 			engine, a.resolvedValueForError(providerKey, platform.Name), strings.Join(missing, ", "),
 			strings.ToLower(missing[0]), strings.ToLower(prefix+"_"+missing[0]), engine)
 	}
+	for _, parameter := range platform.RequiredParameters(engine) {
+		if strings.TrimSpace(a.env[paramEnvKey(engine, prefix, parameter)]) == "" {
+			return fmt.Errorf("%s: dns_provider %q needs modules.%s.config.%s",
+				engine, a.resolvedValueForError(providerKey, platform.Name), engine, parameter)
+		}
+	}
 	return nil
 }
 

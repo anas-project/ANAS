@@ -2,7 +2,7 @@ api_version: anas.module/v1
 kind: Module
 name: llng
 version: 2.23.4
-revision: 20
+revision: 21
 app_version: 2.23.4
 abi:
   supports:
@@ -168,6 +168,16 @@ features:
   generated_secrets: true
   domain: true
   after_start: copy_portal_logos
+management:
+  surfaces:
+    - id: web
+      uri_from: LLNG_DOMAIN_FULL
+      authentication:
+        primary: iam
+    - id: manager
+      uri_from: LLNG_MANAGER_DOMAIN_FULL
+      authentication:
+        primary: iam
 logic:
   hook:
     command:

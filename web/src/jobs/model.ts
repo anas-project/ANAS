@@ -2,6 +2,7 @@
 import type { components } from "../api/schema"
 
 import { terminalJobStatus } from "../deployment/model"
+import type { Messages } from "../i18n/messages"
 
 type JobSummary = components["schemas"]["JobSummary"]
 type JobDetail = components["schemas"]["JobDetail"]
@@ -10,7 +11,41 @@ type JobEvent = components["schemas"]["JobEvent"]
 export interface VisibleJobEvent {
   id: number
   kind: string
+  timestamp: string
   text: string
+}
+
+// Names a server word (a job kind, an event kind or a progress phase) in the
+// interface language; a word this console does not know is shown as sent.
+function wordLabel(text: Messages, prefixes: readonly string[], word: string): string {
+  const key = word.replace(/[^a-z0-9]/g, "_")
+  for (const prefix of prefixes) {
+    const label = (text as Record<string, string>)[prefix + key]
+    if (label !== undefined) return label
+  }
+  return word
+}
+
+export function jobKindLabel(text: Messages, kind: string): string {
+  return wordLabel(text, ["jobKind_"], kind)
+}
+
+// First-time setup runs before there is a workspace, under a reserved name.
+export function jobWorkspaceLabel(text: Messages, workspace: string): string {
+  return workspace === "host:setup" ? text.jobWorkspaceSetup : workspace
+}
+
+// A progress step ends with the item it works on; when that is a Module whose
+// display name is known, the name leads and the ID follows.
+export function jobEventText(text: Messages, event: VisibleJobEvent, titles?: ReadonlyMap<string, string>): string {
+  const prefixes = ["jobPhase_", "setupPhase_"]
+  if (event.kind === "progress") {
+    return event.text.replace(/^\S+/, (phase) => wordLabel(text, prefixes, phase)).replace(/ · (\S+)$/, (whole, name: string) => {
+      const title = titles?.get(name)
+      return title && title !== name ? ` · ${title} (${name})` : whole
+    })
+  }
+  return event.text === event.kind ? wordLabel(text, prefixes, event.kind) : event.text
 }
 
 export function restoredJobID(items: readonly JobSummary[]): string | null {
@@ -55,7 +90,7 @@ export function visibleJobEvent(event: JobEvent): VisibleJobEvent {
       text = [typeof error.code === "string" ? error.code : "failed", reason].filter((part) => part !== "").join(" · ")
     }
   }
-  return { id: event.id, kind: event.kind, text }
+  return { id: event.id, kind: event.kind, timestamp: event.timestamp, text }
 }
 
 export function appendVisibleJobEvent(

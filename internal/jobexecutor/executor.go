@@ -43,6 +43,7 @@ const (
 	KindTerminalCommand  = "terminal.command"
 	defaultPollInterval  = 250 * time.Millisecond
 	terminalWriteTimeout = 10 * time.Second
+	sessionKeepInterval  = time.Minute
 )
 
 type Store interface {
@@ -78,6 +79,9 @@ type Options struct {
 	// Optional revalidation of the persisted actor. Called under jobs.lock;
 	// it must not reenter Store or invoke an application/host operation.
 	Authorize func(context.Context, consolejobs.Job) error
+	// Optional: called when a job starts executing and every minute until it
+	// ends, so the session that started it does not expire meanwhile.
+	KeepSession func(context.Context, consolejobs.Job) error
 	// Terminal runs a queued terminal command with its still-connected
 	// caller. Without it such jobs fail.
 	Terminal func(ctx context.Context, job consolejobs.Job, workspacePath string) (map[string]any, error)
@@ -98,6 +102,8 @@ type Executor struct {
 	runningMu            sync.Mutex
 	running              map[string]context.CancelFunc
 	authorize            func(context.Context, consolejobs.Job) error
+	keepSession          func(context.Context, consolejobs.Job) error
+	keepInterval         time.Duration
 	terminal             func(context.Context, consolejobs.Job, string) (map[string]any, error)
 }
 
@@ -135,8 +141,8 @@ func New(options Options) (*Executor, error) {
 		moduleCommandFactory: options.ModuleCommandFactory,
 		pollInterval:         options.PollInterval, onError: options.OnError, wake: wake,
 		running:   make(map[string]context.CancelFunc),
-		authorize: options.Authorize,
-		terminal:  options.Terminal,
+		authorize: options.Authorize, keepSession: options.KeepSession, keepInterval: sessionKeepInterval,
+		terminal: options.Terminal,
 	}, nil
 }
 
@@ -247,6 +253,32 @@ func (executor *Executor) runWorkspace(ctx context.Context, workspaceID, workspa
 	}
 }
 
+// startSessionKeeper returns the function that stops it. A failed renewal is
+// reported and retried; it never affects the job.
+func (executor *Executor) startSessionKeeper(ctx context.Context, job consolejobs.Job) func() {
+	if executor.keepSession == nil {
+		return func() {}
+	}
+	keepContext, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(executor.keepInterval)
+		defer ticker.Stop()
+		for {
+			if err := executor.keepSession(keepContext, job); err != nil && keepContext.Err() == nil {
+				executor.report(fmt.Errorf("extend session of job %s: %w", job.ID, err))
+			}
+			select {
+			case <-keepContext.Done():
+				return
+			case <-ticker.C:
+			}
+		}
+	}()
+	return func() { cancel(); <-done }
+}
+
 func (executor *Executor) execute(daemonContext context.Context, workspacePath string, job consolejobs.Job) {
 	// Re-read the durable claim immediately before invoking any factory. A
 	// successful queue precondition cannot authorize a substituted request.
@@ -260,6 +292,7 @@ func (executor *Executor) execute(daemonContext context.Context, workspacePath s
 		executor.report(err)
 		return // Retain the running job for explicit recovery.
 	}
+	defer executor.startSessionKeeper(daemonContext, job)()
 	jobContext, cancelJob := context.WithCancel(daemonContext)
 	defer cancelJob()
 	registered := false
@@ -590,8 +623,12 @@ func (executor *Executor) finishCanceled(ctx context.Context, workspacePath stri
 
 func (executor *Executor) finishFailed(ctx context.Context, job consolejobs.Job, cause error) {
 	jobError := publicJobError(cause, job.Kind)
+	event := map[string]any{"code": jobError.Code, "message": jobError.Message}
+	if jobError.Detail != nil && jobError.Detail.Reason != "" {
+		event["detail"] = map[string]any{"reason": jobError.Detail.Reason}
+	}
 	if _, err := executor.store.AppendEvent(ctx, job.ID, consolejobs.EventInput{
-		Kind: "failed", Data: map[string]any{"error": map[string]any{"code": jobError.Code, "message": jobError.Message}},
+		Kind: "failed", Data: map[string]any{"error": event},
 	}); err != nil {
 		executor.report(fmt.Errorf("persist job %s failure event: %w", job.ID, err))
 		return
@@ -909,11 +946,14 @@ func publicJobError(err error, kind string) *consolejobs.JobError {
 
 // explainedFailures are job error codes whose cause the operator must see to
 // act (a registry or cache problem during a Module update, a dependency the
-// selection misses). Their causes name Modules, registries and paths, not
+// selection misses, a host prerequisite of an apply). Their causes name Modules, registries and paths, not
 // secrets; other failures keep only their code (CONSOLEUX-R-067).
 var explainedFailures = map[string]bool{
 	"module_update_failed": true, "module_sync_failed": true, "module_cache_unavailable": true,
-	"resolution_failed": true, "lock_stale": true, "version_conflict": true,
+	"resolution_failed": true, "lock_stale": true, "version_conflict": true, "dns_credentials_invalid": true,
+	"temp_preflight_failed": true, "temp_reconcile_failed": true, "temp_recovery_failed": true, "temp_path_invalid": true,
+	"compose_missing": true, "owner_files_failed": true, "owner_unavailable": true, "postgres_restore_required": true,
+	"postgres_recovery_coverage_incomplete": true, "postgres_recovery_point_required": true,
 }
 
 func publicFailureReason(applicationError *application.Error) string {
@@ -981,6 +1021,7 @@ type durableEventSink struct {
 	jobID  string
 	mu     sync.Mutex
 	err    error
+	warned map[application.WarningEvent]bool
 }
 
 func (sink *durableEventSink) Progress(event application.ProgressEvent) {
@@ -1001,7 +1042,19 @@ func (sink *durableEventSink) Progress(event application.ProgressEvent) {
 	sink.fail(err)
 }
 
+// Warning records each distinct warning once per job: apply recomputes the plan
+// before materializing it, and both steps report the same configuration.
 func (sink *durableEventSink) Warning(event application.WarningEvent) {
+	sink.mu.Lock()
+	repeated := sink.warned[event]
+	if sink.warned == nil {
+		sink.warned = map[application.WarningEvent]bool{}
+	}
+	sink.warned[event] = true
+	sink.mu.Unlock()
+	if repeated {
+		return
+	}
 	data, err := jsonObject(event)
 	if err == nil {
 		err = sink.append("warning", data)

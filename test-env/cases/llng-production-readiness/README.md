@@ -370,8 +370,8 @@ npm run e2e:llng-recovery
 - 级别：`e2e`
 - 覆盖需求：`LLNG-READY-R-003`、`LLNG-READY-R-010`
 - 需求复核摘要：`sha256:256a75726d3037a83980aa24be0413bee17e6ae5f6bcfda30b094a4da7856838`
-- 实现复核摘要：`sha256:a08c7fa2be5da871b5a6602b2fa70906a3c790a57b240bbc6dce872e90456d0f`
-- Fixture：finance 独立 Docker 与 Samba 域；LLNG 2.23.4；实际 Nextcloud 34.0.2-r12 / user_oidc 8.11.0 / user_ldap
+- 实现复核摘要：`sha256:16a77fa60de27e8cb912d583e8e966ac0ffb6f71398771628fd7fb52b9d3a64e`
+- Fixture：finance 独立 Docker 与 Samba 域；LLNG 2.23.4；实际 Nextcloud 34.0.2-r13 / user_oidc 8.11.0 / user_ldap
 - 目标能力：`docker`、`ssh`、`browser`、`samba`、`llng`
 - Oracle 来源：`api`、`ui`、`filesystem`、`return-value`
 - 有效性证明：`counterexample`
@@ -400,9 +400,9 @@ npm run e2e:llng-recovery
 - 用户退出只撤销对应 session，其他 session/用户保留
 - 停用事件撤销该用户旧应用会话，重新启用 AD 后旧 Cookie 仍拒绝
 - 其他应用不支持通知时，Nextcloud 的通知仍执行且未删除原失败队列
-- 受管 Nextcloud RP 退出携带非空一次性 state；Secure/HttpOnly/SameSite cookie 与服务端 nonce 共同绑定回跳
+- 受管 Nextcloud RP 退出携带非空 state，回跳由 5 分钟有效的 Secure/HttpOnly/SameSite=Lax 签名 Cookie 绑定，成功后清除 Cookie
 - IAM 不可达时先撤销本地旧会话，其他用户保持；IAM 恢复后可限时重试
-- 错误 state、跨浏览器、篡改、重放及新登录后的旧流程均拒绝，且不撤销新登录
+- 错误 state、无签名 Cookie、篡改和新登录后的旧回调均拒绝；有效期内复制完整签名 Cookie 可跨浏览器重放回跳，但不能恢复登录或撤销新会话
 
 反例与故障路径：
 

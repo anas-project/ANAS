@@ -57,7 +57,8 @@ explicit `module_source` in the external configuration always wins.
 The initial service configuration uses `lan`, management port `8080`, `/var/lib/anas/console`, and an
 empty workspace registry. Set `ANAS_MANAGEMENT_PORT` during the first installation to select another
 port. Running the same installer upgrades the CLI, daemon, and unit without replacing an existing
-service configuration.
+service configuration. If the console already has its local administrator, sign in as usual after an
+upgrade; no one-time token is needed.
 
 After installation, create the first workspace in one of two ways:
 

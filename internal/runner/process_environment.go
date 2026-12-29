@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"sort"
+	"strings"
 
 	"github.com/anas-project/ANAS/internal/compose"
 )
@@ -33,7 +34,13 @@ func restrictedBaseProcessEnvironment() []string {
 
 func (a *app) commandEnvironment(deployment map[string]string) []string {
 	if a == nil || !a.restrictedProcessEnvironment {
-		result := append([]string(nil), os.Environ()...)
+		result := []string{}
+		for _, assignment := range os.Environ() {
+			// Temporary mount sources come only from the current Module's lease.
+			if !strings.HasPrefix(assignment, "ANAS_TEMP_") {
+				result = append(result, assignment)
+			}
+		}
 		keys := sortedEnvironmentKeys(deployment)
 		for _, key := range keys {
 			if !dockerSelectionVariable(key) {

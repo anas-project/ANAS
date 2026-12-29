@@ -14,7 +14,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"slices"
 	"sort"
 	"strings"
 
@@ -385,10 +384,14 @@ func ensureManagedConfigValidator(workspace string) error {
 }
 
 // workspaceSettingsApplied reports whether a deployment has enacted the
-// workspace's settings, the same baseline the deployment guards compare
-// against. An unreadable record counts as applied, so guarded fields stay
-// locked when in doubt.
+// workspace's settings. The active deployment is the baseline the deployment
+// guards compare against; config-applied.yml only exists in workspaces last
+// started by the older release/ flow. An unreadable record counts as applied,
+// so guarded fields stay locked when in doubt.
 func workspaceSettingsApplied(workspace string) bool {
+	if active, err := WorkspaceHasActiveDeployment(workspace); err != nil || active {
+		return true
+	}
 	state, err := loadAppliedConfig(stateDir(workspace))
 	return err != nil || state.AppliedAt != ""
 }
@@ -469,6 +472,11 @@ func (service *workspaceConfigApplication) prepareCandidate(ctx context.Context,
 	_ = currentDoc
 	if err != nil {
 		return preparedConfigCandidate{}, err
+	}
+	if candidate.Bootstrap && !current.applied {
+		if err := prepareBootstrapMail(service.workspace, candidate.Document); err != nil {
+			return preparedConfigCandidate{}, configPreconditionError("mail_bootstrap_unavailable", "mail requires an empty new directory and valid limits", err)
+		}
 	}
 	candidateRoot, err := candidateYAMLRoot(candidate.Document)
 	if err != nil {
@@ -631,6 +639,20 @@ func (service *workspaceConfigApplication) prepareCandidate(ctx context.Context,
 	fields, err := buildConfigFieldsFromBytes(result.Normalized, reg, store, current.applied)
 	if err != nil {
 		return preparedConfigCandidate{}, err
+	}
+	// The host page does not exist before the first deployment, so a Module
+	// that needs it is rejected before anything is saved. Later the workspace
+	// may be configured first and the host prepared before the plan.
+	if candidate.Bootstrap && !current.applied {
+		selected, err := configModuleSelection(result.Normalized)
+		if err != nil {
+			return preparedConfigCandidate{}, configInternalError("config_projection_unavailable", err)
+		}
+		for name := range selected {
+			if moduleHostPrerequisite(name, incusEndpointSet(fields)) != "" {
+				return preparedConfigCandidate{}, configPreconditionError(hostNotPreparedCode, hostNotPreparedMessage(name), nil)
+			}
+		}
 	}
 	return preparedConfigCandidate{
 		normalized: result.Normalized, secretBytes: secretBytes, secretStore: store,
@@ -806,9 +828,12 @@ func buildConfigFieldsFromBytes(body []byte, reg map[string]Module, store *secre
 		field.Units = append([]string(nil), presentation.Units...)
 		field.Options = configFieldOptions(target.Module, target.Parameter, allowed, presentation, reg[target.Module].EnvPrefix,
 			func(key string) bool { return storedSecrets[config.EnvKey(key)] })
+		if !effectiveSensitive {
+			field.InheritsFrom = configInheritsFrom(target.Module, target.Parameter, entry.HasDefault, entry.DefaultSource)
+		}
 		// A DNS engine's provider inherits the deployment's domain DNS
 		// provider when it has none of its own (CONSOLEUX-R-061).
-		if target.Parameter == dnsProviderParameter && slices.Contains(dns.Engines(), target.Module) && deploymentDNSProvider != "" && !entry.Set {
+		if field.InheritsFrom == strings.Join(deploymentDNSProviderPath, ".") && deploymentDNSProvider != "" && !entry.Set {
 			field.Default, field.DefaultSource = deploymentDNSProvider, "inherited"
 		}
 		if effectiveSensitive {
@@ -1071,12 +1096,18 @@ func validateHTTPModuleTree(modules, currentModules *yaml.Node, reg map[string]M
 		if rawName != name {
 			return fmt.Errorf("module %q must use its canonical name %q", rawName, name)
 		}
-		moduleSpec, ok := reg[name]
-		if !ok {
-			return fmt.Errorf("unknown module %q", name)
-		}
 		module := modules.Content[index+1]
 		currentModule := canonicalHTTPMappingValue(currentModules, name)
+		disabled := moduleNodeDisabled(module)
+		moduleSpec, ok := reg[name]
+		if !ok {
+			// A disabled Module that left the Module view must not block
+			// every other configuration change.
+			if disabled && currentModule != nil {
+				continue
+			}
+			return fmt.Errorf("unknown module %q", name)
+		}
 		if module.Kind != yaml.MappingNode {
 			return fmt.Errorf("modules.%s must be an object", name)
 		}
@@ -1086,7 +1117,11 @@ func validateHTTPModuleTree(modules, currentModules *yaml.Node, reg map[string]M
 			switch key {
 			case "version", "enabled", "depends_on":
 			case "config":
-				if err := validateHTTPModuleParameterMap(name, value, allowedParameters[name]); err != nil {
+				var kept *yaml.Node
+				if disabled {
+					kept = mappingValue(currentModule, "config")
+				}
+				if err := validateHTTPModuleParameterMap(name, value, kept, allowedParameters[name]); err != nil {
 					return err
 				}
 			case "identity":
@@ -1117,7 +1152,9 @@ func canonicalHTTPMappingValue(mapping *yaml.Node, canonicalKey string) *yaml.No
 	return nil
 }
 
-func validateHTTPModuleParameterMap(module string, node *yaml.Node, allowed map[string]bool) error {
+// validateHTTPModuleParameterMap accepts declared parameters, plus those already
+// stored in kept: a disabled Module may hold one its newer release dropped.
+func validateHTTPModuleParameterMap(module string, node, kept *yaml.Node, allowed map[string]bool) error {
 	if node.Kind != yaml.MappingNode {
 		return fmt.Errorf("modules.%s.config must be an object", module)
 	}
@@ -1127,7 +1164,7 @@ func validateHTTPModuleParameterMap(module string, node *yaml.Node, allowed map[
 		if rawParameter != parameter {
 			return fmt.Errorf("modules.%s.config.%s must use its canonical name %s", module, rawParameter, parameter)
 		}
-		if !allowed[parameter] {
+		if !allowed[parameter] && mappingValue(kept, parameter) == nil {
 			return fmt.Errorf("modules.%s.config.%s is not a registered configuration field", module, parameter)
 		}
 	}
@@ -1358,9 +1395,12 @@ func buildCandidateChanges(currentBytes, candidateBytes []byte, reg map[string]M
 		moduleNames[name] = true
 	}
 	orderedModules := make([]string, 0, len(moduleNames))
+	// The modules.<name> row already reports a selection change.
+	reported := map[string]bool{}
 	for name := range moduleNames {
 		if currentModules[name] != nextModules[name] {
 			orderedModules = append(orderedModules, name)
+			reported["modules."+name+".enabled"] = true
 		}
 	}
 	sort.Strings(orderedModules)
@@ -1380,6 +1420,9 @@ func buildCandidateChanges(currentBytes, candidateBytes []byte, reg map[string]M
 		})
 	}
 	for _, key := range ordered {
+		if reported[key] {
+			continue
+		}
 		entry, declared := byYAMLPath[key]
 		policy := policyForTarget(targetForSettingPath(key, reg), reg)
 		path := key
@@ -1410,7 +1453,7 @@ func buildCandidateChanges(currentBytes, candidateBytes []byte, reg map[string]M
 }
 
 func configModuleSelection(body []byte) (map[string]bool, error) {
-	selected := map[string]bool{}
+	selected, seen := map[string]bool{}, map[string]bool{}
 	if len(body) == 0 {
 		return selected, nil
 	}
@@ -1430,12 +1473,22 @@ func configModuleSelection(body []byte) (map[string]bool, error) {
 	}
 	for index := 0; index+1 < len(modules.Content); index += 2 {
 		name := canonicalConfigName(modules.Content[index].Value)
-		if name == "" || selected[name] {
+		if name == "" || seen[name] {
 			return nil, errors.New("modules contains an empty or duplicate name")
 		}
-		selected[name] = true
+		seen[name] = true
+		if !moduleNodeDisabled(modules.Content[index+1]) {
+			selected[name] = true
+		}
 	}
 	return selected, nil
+}
+
+// moduleNodeDisabled reads modules.<name>.enabled the way config.Load does.
+func moduleNodeDisabled(module *yaml.Node) bool {
+	enabled := mappingValue(module, "enabled")
+	value := true
+	return enabled != nil && enabled.Decode(&value) == nil && !value
 }
 
 func allowedHTTPStructuralSetting(path string, reg map[string]Module) bool {

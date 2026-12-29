@@ -7,9 +7,9 @@ This reference distinguishes settings with a structured `config.yml` entry from 
 <!-- generated:configuration-summary:start -->
 - Built-in Modules: `28`
 - Declared parameters: `275` total (`18` global and `257` Module-owned; `253` structured Module parameters and `4` bare `env.*` parameters)
-- Resolution phases: `input_required` `23`, `must_resolve` `57`, unknown types `0`
+- Resolution phases: `input_required` `15`, `must_resolve` `49`, unknown types `0`
 - Type distribution: `bool` `29`, `enum` `36`, `int` `54`, `string` `156`
-- Default-source distribution: `generated` `12`, `host` `8`, `inherited` `11`, `none` `31`, `runtime` `5`, `static` `208`
+- Default-source distribution: `generated` `12`, `host` `8`, `inherited` `11`, `none` `23`, `runtime` `5`, `static` `216`
 <!-- generated:configuration-summary:end -->
 - Control fields under `modules`, `administration`, `identity`, `dynamic_dns`, `rollback`, and `secrets` are structured but are not parameter-to-environment mappings, so they are not included in the parameter inventory.
 - Top-level `env:` is an intentionally open escape hatch for valid environment keys. Input is canonicalized to uppercase and must match `[A-Z_][A-Z0-9_]*`. The raw-only inventory below covers keys explicitly consumed by this repository, not every possible environment key.
@@ -41,7 +41,7 @@ This reference distinguishes settings with a structured `config.yml` entry from 
 | `rollback.snapshot.root` | Snapshot root | used |
 | `rollback.snapshot.keep_auto` | Automatic snapshot retention | used |
 | `secrets.<name>` | User secret distributed to declared consumers | used; dynamic keys |
-| `modules.<module>.enabled` | Enable or disable a service | used |
+| `modules.<module>.enabled` | Whether the Module is enabled; enabled when omitted. With `false` it is not deployed, and its settings are kept but neither validated nor visible to other Modules; the configuration is rejected while an enabled Module still needs it. **Disable** in the console writes `false`, **Enable** removes the entry | used |
 | `modules.<module>.version` | Exact Module release such as `34.0.2-r4` | `module update` resolves it to an immutable OCI digest |
 | `modules.<module>.depends_on[]` | User-added dependencies | used |
 | `modules.<module>.identity.login_protocol` | `auto`, `oidc`, or `saml` | used |
@@ -222,6 +222,17 @@ ddns_go and ddns_updater inherit it whenever they set no `dns_provider` of their
 own and support that provider. Its credentials live once in the shared
 `secrets.<KEY>`; the console offers the field and its credential inputs in the
 global settings and shows Module `dns_provider` values as inherited.
+Some providers also need a parameter of the Module itself. With Cloudflare, set on the Module or inherited,
+`ddns_updater` requires `ddns_updater.zone_identifier`: the zone ID on the domain's overview page in Cloudflare.
+It is not derived from the domain or the API token; use `ddns_go` to avoid it. While it is missing the settings
+page marks it required, the review page lists it, and `anas plan` fails with `dns_credentials_invalid`.
+
+In the `anasd` configuration API, the optional `inherits_from` gives the path of the field that applies when a
+field has no value of its own: `lego.dns_provider` names `dynamic_dns.dns_provider`, and Module `language`
+fields name `global.default_language`. It is sent even before that field is saved, so the console can show the
+value inherited from an unsaved draft. Fields derived some other way, such as `samba_dc.realm`, omit it.
+`options[].required_parameters` lists parameters of the same Module that must be set while that option applies;
+the parameters themselves stay `input_required: false`.
 
 `dynamic_dns.provider` may be written before `dynamic_dns.dns_provider`: when ddns_go or ddns_updater is
 selected on the console's selection page it writes `provider: auto`, and the next step asks for the

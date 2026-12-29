@@ -9,14 +9,19 @@ import { formatDateTime } from "../i18n/format"
 
 import { getJob, listJobs } from "../api/deployment"
 import { openJobEventStream, type JobEvent } from "../api/job-events"
+import { getWorkspaceModules } from "../api/modules"
 import { APIProblemError, jobFailureMessage, problemMessage } from "../api/problems"
 import type { components } from "../api/schema"
 import { reportSession } from "../api/session"
 import { terminalJobStatus } from "../deployment/model"
 import { messages, type Locale } from "../i18n/messages"
+import { moduleTitle } from "../modules/model"
 import { ElAlert, ElButton, ElCollapse, ElCollapseItem, ElDescriptions, ElDescriptionsItem, ElRadioButton, ElRadioGroup } from "../ui"
 import {
   appendVisibleJobEvent,
+  jobEventText,
+  jobKindLabel,
+  jobWorkspaceLabel,
   replaceJobSummary,
   restoredJobID,
   type VisibleJobEvent,
@@ -49,6 +54,21 @@ const activity = ref<"load" | "more" | null>(null)
 const followingJobID = ref<string | null>(null)
 const errorCode = ref<string | null>(null)
 const events = ref<VisibleJobEvent[]>([])
+const displayedEvents = computed(() => events.value.map(event => ({ ...event, text: jobEventText(messages[props.locale], event, moduleTitles.value) })))
+// Module display names for the log. Without them the log shows Module IDs.
+const moduleTitles = ref<ReadonlyMap<string, string>>(new Map())
+watch(() => [selected.value?.workspace_id, selected.value?.id, props.locale] as const, async ([workspace, job, locale], _previous, onCleanup) => {
+  let stale = false
+  onCleanup(() => { stale = true })
+  moduleTitles.value = new Map()
+  if (!workspace || !job || workspace === "host:setup") return
+  try {
+    const { data } = await getWorkspaceModules(workspace, locale)
+    if (!stale) moduleTitles.value = new Map(data.modules.map((module) => [module.name, moduleTitle(module)]))
+  } catch {
+    // The names are optional; the job itself reports its own errors.
+  }
+})
 const shownJobs = computed(() => jobs.value.filter((job) => {
   if (statusFilter.value === "active") return !terminalJobStatus(job.status)
   if (statusFilter.value === "failed") return job.status === "failed" || job.status === "interrupted"
@@ -77,7 +97,6 @@ async function refreshJobDetail(jobID: string, generation: number): Promise<bool
   const terminal = terminalJobStatus(response.job.status)
   if (terminal) {
     followingJobID.value = null
-    closeEventStream()
   }
   return terminal
 }
@@ -104,13 +123,13 @@ async function followJob(jobID: string, generation: number): Promise<void> {
   followingJobID.value = jobID
   events.value = []
   try {
-    if (await refreshJobDetail(jobID, generation)) return
+    const replay = await refreshJobDetail(jobID, generation)
     if (generation !== followGeneration) return
     eventStream = openJobEventStream(jobID, {
       onEvent(event: JobEvent) {
         if (generation !== followGeneration) return
         events.value = appendVisibleJobEvent(events.value, event)
-        void queueJobDetailRefresh(jobID, generation)
+        if (!replay && followingJobID.value !== null) void queueJobDetailRefresh(jobID, generation)
       },
       onProblem(code: string) {
         if (generation !== followGeneration) return
@@ -123,7 +142,9 @@ async function followJob(jobID: string, generation: number): Promise<void> {
         closeEventStream()
       },
       onDisconnect() {
-        if (generation === followGeneration) void queueJobDetailRefresh(jobID, generation)
+        if (generation !== followGeneration) return
+        if (replay || followingJobID.value === null) closeEventStream()
+        else void queueJobDetailRefresh(jobID, generation)
       },
     })
   } catch (error) {
@@ -234,16 +255,16 @@ onBeforeUnmount(() => {
       <ElCollapseItem v-for="job in shownJobs" :key="job.id" :name="job.id" :data-job="job.id">
         <template #title>
           <div class="job-summary" :aria-current="selected?.id === job.id ? 'true' : undefined">
-            <span><strong>{{ job.kind }}</strong> · {{ job.workspace_id }}</span>
-            <span><StatusBadge :state="job.status" :text="messages[locale]" /> · {{ job.progress }}% · <time :datetime="job.created_at">{{ formatDateTime(locale, job.created_at) }}</time></span>
+            <span><strong>{{ jobKindLabel(messages[locale], job.kind) }}</strong> · {{ jobWorkspaceLabel(messages[locale], job.workspace_id) }}</span>
+            <span><StatusBadge job :state="job.status" :text="messages[locale]" /> · {{ job.progress }}% · <time :datetime="job.created_at">{{ formatDateTime(locale, job.created_at) }}</time></span>
           </div>
         </template>
         <div v-if="selected?.id === job.id" class="job-status" role="status">
           <ElDescriptions :column="2" size="small" border>
             <ElDescriptionsItem :label="messages[locale].jobID"><code>{{ selected.id }}</code></ElDescriptionsItem>
-            <ElDescriptionsItem :label="messages[locale].jobStatus"><StatusBadge :state="selected.status" :text="messages[locale]" /></ElDescriptionsItem>
+            <ElDescriptionsItem :label="messages[locale].jobStatus"><StatusBadge job :state="selected.status" :text="messages[locale]" /></ElDescriptionsItem>
             <ElDescriptionsItem :label="messages[locale].jobProgress">{{ selected.progress }}%</ElDescriptionsItem>
-            <ElDescriptionsItem :label="messages[locale].jobWorkspace">{{ selected.workspace_id }}</ElDescriptionsItem>
+            <ElDescriptionsItem :label="messages[locale].jobWorkspace">{{ jobWorkspaceLabel(messages[locale], selected.workspace_id) }}</ElDescriptionsItem>
           </ElDescriptions>
           <p v-if="followingJobID === selected.id" class="muted">{{ messages[locale].followingJob }}</p>
           <ElAlert v-if="selected.error" type="error" :title="messages[locale].jobError" :description="jobFailureMessage(locale, selected.error)" :closable="false" show-icon />
@@ -255,8 +276,9 @@ onBeforeUnmount(() => {
           <div v-if="events.length" class="job-warnings">
             <strong>{{ messages[locale].jobEvents }}</strong>
             <ol>
-              <li v-for="event in events" :key="event.id">
-                <code>{{ event.kind }}</code> <span class="job-event-text">{{ event.text }}</span>
+              <li v-for="event in displayedEvents" :key="event.id">
+                <time :datetime="event.timestamp">{{ formatDateTime(locale, event.timestamp) }}</time>{{ " · " }}
+                <span class="job-event-text">{{ event.text }}</span>
               </li>
             </ol>
           </div>

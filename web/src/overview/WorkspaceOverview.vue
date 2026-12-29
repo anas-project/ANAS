@@ -14,7 +14,7 @@ import type { components } from "../api/schema"
 import { listDeployments, type DeploymentState } from "../api/workspace"
 import SkeletonList from "../components/SkeletonList.vue"
 import StatusBadge from "../components/StatusBadge.vue"
-import { terminalJobStatus } from "../deployment/model"
+import { currentDeployment, deploymentDisplayState, terminalJobStatus } from "../deployment/model"
 import { formatDateTime } from "../i18n/format"
 import { messages, type Locale } from "../i18n/messages"
 import { pendingModuleChange } from "../modules/model"
@@ -68,6 +68,12 @@ const pendingModules = computed(() => (modules.value ?? []).filter((module) => p
 const workspaceJobs = computed(() => (jobs.value ?? []).filter((job) => job.workspace_id === workspace.value))
 const runningJobs = computed(() => workspaceJobs.value.filter((job) => !terminalJobStatus(job.status)))
 const failedJobs = computed(() => workspaceJobs.value.filter((job) => job.status === "failed" || job.status === "interrupted"))
+// A bootstrap session cannot read deployments or runtime status; its own jobs
+// still tell that the first deployment finished. The certificate read when the
+// page opened is then out of date, so it is not shown.
+const certificateKnown = computed(() => props.full ||
+  !["none", "temporary"].includes(props.system.certificate_issuer) ||
+  !workspaceJobs.value.some((job) => job.kind === "deployment.apply" && job.status === "succeeded"))
 const certificateDays = computed(() => {
   const expires = props.system.certificate_expires_at
   if (!expires) return null
@@ -84,6 +90,7 @@ const attention = computed<Attention[]>(() => {
   // The workspace aggregate still reports trouble when the Module list is
   // unavailable or its per-Module states look fine.
   else if (status.value?.runtime_status === "degraded") out.push({ key: "runtime", text: `${text.value.moduleRuntime} ${text.value.state_degraded}`, href: href("modules"), tone: "warn" })
+  if (!certificateKnown.value) return out
   if (props.system.certificate_issuer === "temporary") {
     out.push({ key: "certificate", text: text.value.overviewCertificateTemporary, href: href("access"), tone: "warn" })
   } else if (props.system.certificate_issuer === "none") {
@@ -133,11 +140,11 @@ async function load(): Promise<void> {
   }
   // Runtime status probes containers and can take seconds on a busy host; the
   // deployment card shows it once it arrives.
-  void settle(getWorkspaceRuntime(ws), (value) => { status.value = value })
+  if (props.full) void settle(getWorkspaceRuntime(ws), (value) => { status.value = value })
   await Promise.allSettled([
     props.full ? settle(getWorkspaceModules(ws, props.locale), (value) => { modules.value = value?.data.modules ?? null }) : Promise.resolve(),
     settle(listJobs(50), (value) => { jobs.value = value?.items ?? null }),
-    settle(listDeployments(ws, 1), (value) => { deployment.value = value?.items[0] ?? null }),
+    props.full ? settle(listDeployments(ws, 100), (value) => { deployment.value = currentDeployment(value?.items ?? []) }) : Promise.resolve(),
   ])
   loading.value = false
   if (current()) loaded.value = true
@@ -162,7 +169,7 @@ onMounted(() => void load())
     <template v-else>
       <section class="attention" :aria-label="text.overviewAttention">
         <h3>{{ text.overviewAttention }} <span v-if="attention.length" class="count-badge">{{ attention.length }}</span></h3>
-        <p v-if="!attention.length && (!jobs || (full && !modules) || !status)" class="muted" role="status">{{ text.state_unknown }}</p>
+        <p v-if="!attention.length && (!jobs || (full && (!modules || !status)))" class="muted" role="status">{{ text.state_unknown }}</p>
         <p v-else-if="attention.length === 0" class="status-badge tone-ok"><span aria-hidden="true">●</span> {{ text.overviewAllClear }}</p>
         <ul v-else class="attention-list">
           <li v-for="item in attention" :key="item.key">
@@ -182,11 +189,11 @@ onMounted(() => void load())
           </p>
         </a>
 
-        <a class="summary-card" :href="href('deployment')">
+        <a v-if="full" class="summary-card" :href="href('deployment')" data-deployment-card>
           <h3>{{ text.overviewLastDeployment }}</h3>
           <template v-if="deployment">
             <p><code>{{ deployment.id }}</code></p>
-            <p class="badge-stack"><StatusBadge :state="deployment.failure ? 'failed' : deployment.status || 'unknown'" :text="text" /></p>
+            <p class="badge-stack"><StatusBadge :state="deploymentDisplayState(deployment)" :text="text" /></p>
             <p class="muted"><time :datetime="deployment.activated_at ?? deployment.created_at">{{ formatDateTime(locale, deployment.activated_at ?? deployment.created_at) }}</time></p>
           </template>
           <p v-else class="muted">{{ text.overviewNoDeployment }}</p>
@@ -195,9 +202,9 @@ onMounted(() => void load())
 
         <a v-if="jobs" class="summary-card" :href="href('jobs')">
           <h3>{{ text.navJobs }}</h3>
-          <p class="summary-figure">{{ runningJobs.length }}</p>
+          <p class="summary-figure" data-job-count>{{ full ? runningJobs.length : workspaceJobs.length }}</p>
           <p class="badge-stack">
-            <span class="status-badge tone-info"><span aria-hidden="true">◆</span> {{ text.state_running }} {{ runningJobs.length }}</span>
+            <span :class="['status-badge', runningJobs.length ? 'job-running' : 'tone-muted']"><span aria-hidden="true">◷</span> {{ text.state_running }} {{ runningJobs.length }}</span>
             <span :class="['status-badge', failedJobs.length ? 'tone-danger' : 'tone-muted']"><span aria-hidden="true">{{ failedJobs.length ? "✕" : "○" }}</span> {{ text.state_failed }} {{ failedJobs.length }}</span>
           </p>
         </a>
@@ -218,7 +225,7 @@ onMounted(() => void load())
           </p>
         </a>
 
-        <a class="summary-card" :href="href('access')">
+        <a v-if="certificateKnown" class="summary-card" :href="href('access')" data-certificate-card>
           <h3>{{ text.certificate }}</h3>
           <p>{{ text[`certificateIssuer_${system.certificate_issuer}`] }}</p>
           <p v-if="system.certificate_expires_at" class="muted">

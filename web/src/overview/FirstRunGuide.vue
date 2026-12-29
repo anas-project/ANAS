@@ -1,16 +1,14 @@
 <script setup lang="ts">
 // REQUIREMENTS: CONSOLEUX-R-057
-// First deployment on the overview: where the bootstrap session stands in
-// "choose Modules → fill in settings → deploy", and one button for the next
-// step, so the overview never leaves a new owner guessing.
+// First deployment follows the same five steps as the bootstrap pages.
 import { computed, onMounted, ref, toRef, watch } from "vue"
 
-import { getWorkspaceConfig } from "../api/config"
+import { bootstrapDraft, getBootstrapConfig } from "../config/bootstrapDraft"
 import { listJobs } from "../api/deployment"
 import { getWorkspaceModules } from "../api/modules"
 import type { components } from "../api/schema"
 import { credentialFields, missingRequired } from "../config/controls"
-import { fieldModuleSelected } from "../config/model"
+import { documentValue, fieldModuleSelected, selectedModuleNames } from "../config/model"
 import { messages, type Locale } from "../i18n/messages"
 import { routeHref } from "../nav"
 import { missingCapabilities, moduleCardTitle, moduleGroups, moduleIndex, type ModuleState } from "../modules/selection"
@@ -31,25 +29,34 @@ const missing = ref<{ module: string; label: string }[]>([])
 // Capabilities such as iam that a selected Module needs and no selected
 // Module provides; step 1 is not done until a provider is chosen.
 const missingProviders = ref<string[]>([])
+// Selected Modules whose host is not prepared yet (Incus).
+const unprepared = ref<string[]>([])
+const domain = ref("")
+const firstModule = ref<string | null>(null)
+const globalMissing = computed(() => missing.value.filter(item => item.module === "global"))
+const moduleMissing = computed(() => missing.value.filter(item => item.module !== "global"))
 const lastApply = ref<JobSummary | null>(null)
 
 async function load(): Promise<void> {
   try {
     const [config, modules, jobs] = await Promise.all([
-      getWorkspaceConfig(workspace.value, props.locale),
+      getBootstrapConfig(workspace.value, props.locale),
       getWorkspaceModules(workspace.value, props.locale).catch(() => null),
       listJobs(25).catch(() => null),
     ])
     const document = config.data.config
     const states = new Map((modules?.data.modules ?? []).map((module: ModuleState) => [module.name, module]))
     const groups = moduleGroups([...states.values()])
+    const chosen = new Set(selectedModuleNames(document))
     applications.value = [...states.values()]
-      .filter((module) => groups.get(module.name)?.kind !== "infrastructure" && module.configuration_state === "selected")
+      .filter((module) => groups.get(module.name)?.kind !== "infrastructure" && chosen.has(module.name))
       .map((module) => moduleCardTitle(module))
-    const chosen = new Set([...states.values()].filter((module) => module.configuration_state === "selected").map((module) => module.name))
     missingProviders.value = missingCapabilities(chosen, moduleIndex([...states.values()])).map((item) => item.capability)
-    const fields = credentialFields(config.data.fields, document, () => "").filter((field) => fieldModuleSelected(document, field))
-    missing.value = missingRequired(document, fields, {}).map((field) => ({ module: field.module, label: field.label || field.parameter }))
+    unprepared.value = [...states.values()].filter((module) => chosen.has(module.name) && module.host_prerequisite).map((module) => moduleCardTitle(module))
+    const fields = credentialFields(config.data.fields.filter(field => fieldModuleSelected(document, field)), document, () => "")
+    domain.value = String(documentValue(document, ["global", "base_domain"]).value ?? "")
+    firstModule.value = fields.find(field => field.module !== "global")?.module ?? null
+    missing.value = missingRequired(document, fields, bootstrapDraft()?.operations ?? {}).map((field) => ({ module: field.module, label: field.label || field.parameter }))
     lastApply.value = (jobs?.items ?? []).find((job) => job.kind === "deployment.apply" && job.workspace_id === workspace.value) ?? null
   } catch {
     // The rest of the overview reports load errors.
@@ -58,12 +65,13 @@ async function load(): Promise<void> {
   }
 }
 
-type Step = "modules" | "settings" | "deploy"
+type Step = "modules" | "global" | "settings" | "review" | "deploy"
 
 const next = computed<Step>(() => {
-  if (applications.value.length === 0 || missingProviders.value.length > 0) return "modules"
-  if (missing.value.length > 0) return "settings"
-  return "deploy"
+  if (applications.value.length === 0 || missingProviders.value.length > 0 || unprepared.value.length > 0) return "modules"
+  if (globalMissing.value.length || !domain.value || domain.value === "example.test") return "global"
+  if (moduleMissing.value.length) return "settings"
+  return lastApply.value ? "deploy" : "review"
 })
 
 const applyState = computed(() => {
@@ -78,6 +86,8 @@ const nextHref = computed(() => {
   switch (next.value) {
     case "modules":
       return routeHref({ page: "modules", workspace: workspace.value })
+    case "global":
+      return routeHref({ page: "config", workspace: workspace.value })
     case "settings": {
       const module = missing.value[0]?.module
       return routeHref({ page: "config", workspace: workspace.value, tab: module && module !== "global" ? module : null })
@@ -89,7 +99,8 @@ const nextHref = computed(() => {
 
 const nextLabel = computed(() => {
   if (next.value === "modules") return missingProviders.value.length > 0 ? text.value.firstRunChooseProvider : text.value.firstRunStartModules
-  if (next.value === "settings") return text.value.firstRunContinueSettings
+  if (next.value === "review") return text.value.reviewConfig
+  if (next.value === "settings" || next.value === "global") return text.value.firstRunContinueSettings
   return lastApply.value?.status === "failed" ? text.value.firstRunRetryDeploy : text.value.firstRunDeploy
 })
 
@@ -114,17 +125,25 @@ watch([workspace, () => props.refreshRevision, () => props.locale], load)
       <li :class="{ current: next === 'modules', done: next !== 'modules' }">
         <a :href="routeHref({ page: 'modules', workspace })"><strong>{{ text.firstRunStepModules }}</strong></a>
         <span>{{ applications.length === 0 ? text.firstRunModulesNone : fill(text.firstRunModulesChosen, applications.join(" · ")) }}</span>
+        <span v-for="name in unprepared" :key="name" class="warning-text">▲ {{ name }} · {{ text.selectHostPrepare }}</span>
         <span v-for="capability in missingProviders" :key="capability" class="warning-text">
           ▲ {{ fill(text.firstRunMissingProvider, text[`capability_${capability}` as keyof typeof text] ?? capability) }}
         </span>
       </li>
-      <li :class="{ current: next === 'settings', done: next === 'deploy' }">
-        <a :href="routeHref({ page: 'config', workspace })"><strong>{{ text.firstRunStepSettings }}</strong></a>
-        <span>{{ missing.length === 0 ? text.firstRunSettingsDone : fill(text.firstRunSettingsMissing, missing.map((item) => item.label).join(", ")) }}</span>
+      <li :class="{ current: next === 'global', done: !['modules', 'global'].includes(next) }">
+        <a :href="routeHref({ page: 'config', workspace })"><strong>{{ text.settingsGlobalTitle }}</strong></a>
+        <span>{{ globalMissing.length ? fill(text.firstRunSettingsMissing, globalMissing.map(item => item.label).join(", ")) : domain }}</span>
+      </li>
+      <li :class="{ current: next === 'settings', done: next === 'review' || next === 'deploy' }">
+        <a :href="routeHref({ page: 'config', workspace, tab: moduleMissing[0]?.module ?? firstModule })"><strong>{{ text.settingsModuleTitle }}</strong></a>
+        <span>{{ moduleMissing.length ? fill(text.firstRunSettingsMissing, moduleMissing.map(item => item.label).join(", ")) : next === 'modules' ? text.firstRunSettingsPending : text.firstRunSettingsDone }}</span>
+      </li>
+      <li :class="{ current: next === 'review', done: next === 'deploy' }">
+        <a :href="routeHref({ page: 'deployment', workspace })"><strong>{{ text.reviewConfig }}</strong></a>
       </li>
       <li :class="{ current: next === 'deploy' }">
         <a :href="routeHref({ page: 'deployment', workspace })"><strong>{{ text.firstRunStepDeploy }}</strong></a>
-        <span>{{ applyState }}</span>
+        <span :class="{ 'job-running': lastApply?.status === 'running' }">{{ applyState }}</span>
       </li>
     </ol>
   </section>

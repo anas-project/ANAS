@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -147,12 +148,14 @@ func (h *handler) canReadAuditEvent(state ConsoleState, principal Principal, eve
 	return registered
 }
 
+const maximumAuditOutcomes = 16
+
 // auditFilter narrows the visible events before pagination (CONSOLEUX-R-029),
 // so a page and its cursor mean the same thing for the same filters.
 type auditFilter struct {
 	typePrefix string
 	actor      string
-	outcome    string
+	outcomes   []string
 	since      time.Time
 	until      time.Time
 }
@@ -164,7 +167,7 @@ func (f auditFilter) matches(event audit.Event) bool {
 	if f.actor != "" && !strings.Contains(strings.ToLower(event.Actor), f.actor) {
 		return false
 	}
-	if f.outcome != "" && event.Outcome != f.outcome {
+	if len(f.outcomes) > 0 && !slices.Contains(f.outcomes, event.Outcome) {
 		return false
 	}
 	if !f.since.IsZero() && event.Timestamp.Before(f.since) {
@@ -214,8 +217,12 @@ func parseAuditQuery(w http.ResponseWriter, r *http.Request) (int, *auditCursor,
 		return 0, nil, auditFilter{}, false
 	}
 	filter.actor = strings.ToLower(actor)
-	if filter.outcome, ok = single("outcome", 64); !ok {
-		return 0, nil, auditFilter{}, false
+	if values, present := query["outcome"]; present {
+		if len(values) > maximumAuditOutcomes || slices.ContainsFunc(values, func(value string) bool { return value == "" || len(value) > 64 }) {
+			writeProblem(w, http.StatusBadRequest, "invalid_audit_filter", "outcome must be 1 to 16 non-empty values")
+			return 0, nil, auditFilter{}, false
+		}
+		filter.outcomes = values
 	}
 	if filter.since, ok = instant("since"); !ok {
 		return 0, nil, auditFilter{}, false

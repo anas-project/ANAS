@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest"
 
 import type { components } from "../api/schema"
-import { createJobTracker } from "./jobs"
+import { APIProblemError } from "../api/problems"
+import { createJobTracker, extendsBootstrapSession } from "./jobs"
 
 type JobDetail = components["schemas"]["JobDetail"]
 
@@ -52,7 +53,7 @@ describe("job tracker", () => {
 
   it("stops following a job it can no longer read", async () => {
     const tracker = createJobTracker({
-      getJob: async () => { throw new Error("gone") },
+      getJob: async () => { throw new APIProblemError({ code: "job_not_found" }) },
       listJobs: async () => [],
       follow: () => ({ close() {} }),
       finished: () => { throw new Error("must not report") },
@@ -60,5 +61,36 @@ describe("job tracker", () => {
     tracker.track("x")
     await settle()
     expect(tracker.running.size).toBe(0)
+  })
+
+  it("keeps following across a network failure", async () => {
+    let answer: () => Promise<JobDetail> = async () => { throw new TypeError("network") }
+    let changed = () => {}
+    const finished: string[] = []
+    const tracker = createJobTracker({
+      getJob: () => answer(),
+      listJobs: async () => [],
+      follow: (_id, onChange) => { changed = onChange; return { close() {} } },
+      finished: (job) => finished.push(job.id),
+    })
+    tracker.track("x")
+    await settle()
+    expect(extendsBootstrapSession(tracker.running)).toBe(false)
+    answer = async () => detail("x", "running")
+    changed()
+    await settle()
+    expect(extendsBootstrapSession(tracker.running)).toBe(true)
+    answer = async () => detail("x", "failed")
+    changed()
+    await settle()
+    expect(finished).toEqual(["x"])
+    expect(extendsBootstrapSession(tracker.running)).toBe(false)
+  })
+
+  it("extends the session only for running deployment jobs", () => {
+    const running = (job: JobDetail) => extendsBootstrapSession(new Map([[job.id, job]]))
+    expect(running(detail("a", "queued"))).toBe(false)
+    expect(running({ ...detail("a", "running"), kind: "module.update" })).toBe(true)
+    expect(running({ ...detail("a", "running"), kind: "snapshot.create" })).toBe(false)
   })
 })

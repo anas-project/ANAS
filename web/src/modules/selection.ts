@@ -51,6 +51,12 @@ export function selectModule(selected: ReadonlySet<string>, name: string, index:
   return next
 }
 
+// Modules this one would add, itself included, whose host preparation is
+// missing (Incus). They cannot be deployed yet, so they cannot be selected.
+export function unpreparedModules(name: string, index: ReadonlyMap<string, ModuleState>, selected: ReadonlySet<string> = new Set()): string[] {
+  return requirementClosure(name, index, selected).filter((item) => index.get(item)?.host_prerequisite)
+}
+
 // Selected Modules, other than the Module itself, that need it.
 export function neededBy(name: string, selected: ReadonlySet<string>, index: ReadonlyMap<string, ModuleState>): string[] {
   return [...selected]
@@ -63,6 +69,25 @@ export function deselectModule(selected: ReadonlySet<string>, name: string, inde
   const next = new Set(selected)
   next.delete(name)
   return next
+}
+
+// A saved selection can outlive a catalog change. Verify the actual selection,
+// including mandatory contract providers, without validating any parameters.
+export function missingDependencies(selected: ReadonlySet<string>, index: ReadonlyMap<string, ModuleState>): string[] {
+  const missing = new Set<string>()
+  for (const name of selected) {
+    const module = index.get(name)
+    if (!module) missing.add(name)
+    for (const dependency of module?.requires ?? []) {
+      if (!selected.has(dependency) || !index.has(dependency)) missing.add(dependency)
+    }
+    for (const contract of module?.contracts ?? []) {
+      if (contract.optional) continue
+      const provider = contractProvider(contract, selected, index)
+      if (!provider || !selected.has(provider)) missing.add(provider ?? contract.name)
+    }
+  }
+  return [...missing].sort()
 }
 
 export interface MissingCapability {

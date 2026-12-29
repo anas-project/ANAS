@@ -2,7 +2,7 @@
 doc_type: requirement
 status: current
 created: 2026-11-03
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # Gopeed Module 正式接入要求
@@ -91,21 +91,21 @@ Home 与 Downloads 通过 Provider 统一 `ensure` 按需核验准备，复用 S
 | 参数 | 含义与配置规则 |
 | --- | --- |
 | `domain_prefix`、`iam_protocol` | 应用域名与 OIDC binding，沿用 Module 规则；新接入仅 OIDC |
-| `max_users` | 必填正整数：已开通实例总数上限；包括停止、故障和已停用但尚未取消开通的实例，不是在线会话数 |
-| `max_running_users` | 必填正整数且 ≤ max_users：同时占用运行名额的用户数；starting/running/stopping 都占名额，确认进程已退出后才释放 |
+| `max_users` | 默认 8，正整数：已开通实例总数上限；包括停止、故障和已停用但尚未取消开通的实例，不是在线会话数 |
+| `max_running_users` | 默认 2，正整数且 ≤ max_users：同时占用运行名额的用户数；starting/running/stopping 都占名额，确认进程已退出后才释放 |
 | `idle_timeout_seconds` | 用户请求静默时长，建议初值 600 秒，允许管理员调整；无后台工作才生效，不是任务运行超时 |
 | `startup_timeout_seconds`、`stop_timeout_seconds` | 建议初值 60/30 秒，运行时边界为 1—300 秒；失败显示原因，超时强停须记录，不能假报正常退出 |
-| `revocation_max_seconds` | 目录准入丧失到访问撤销/实例停止的最大传播时限；在固定 Provider 真实验收中验证，初值由设计评审明确 |
-| `runtime_memory_budget_bytes` | 必填：Gopeed 活跃实例和常驻接入控制面的总预算；不是瞬时 free 内存，不自动启用超卖 |
-| `controller_memory_limit_bytes` | 必填：共享接入控制面单列内存上限；不包含在某用户额度里 |
+| `revocation_max_seconds` | 目录准入丧失到访问撤销/实例停止的最大传播时限；在固定 Provider 真实验收中验证，默认 300 秒 |
+| `runtime_memory_budget_bytes` | 默认 1.25 GiB：Gopeed 活跃实例和常驻接入控制面的总预算；不是瞬时 free 内存，不自动启用超卖 |
+| `controller_memory_limit_bytes` | 默认 256 MiB：共享接入控制面单列内存上限；不包含在某用户额度里 |
 | （已移除）`global_download_bps`、`global_upload_bps` | 2026-11-22 起不在 Core 配置：个人与全局下载/上传限速由模块自己保存，个人限速由引擎执行，全局限速由控制服务超额后收紧（§0） |
-| `global_file_serve_bps` | 必填：浏览器取回已下载文件的共享限速；与引擎上行单列，0 需管理员明确选择 |
-| `min_free_bytes` | 必填正数：下载所在文件系统的剩余空间低水位；阻止新下载/扩展写入并报告，不等于硬预留空间 |
-| `default_user_policy` | 必填结构化对象：所有用户默认的任务/资源/文件配额和带宽限制 |
+| `global_file_serve_bps` | 默认 8 MiB/s：浏览器取回已下载文件的共享限速；与引擎上行单列，0 需管理员明确选择 |
+| `min_free_bytes` | 默认 2 GiB，正数：下载所在文件系统的剩余空间低水位；阻止新下载/扩展写入并报告，不等于硬预留空间 |
+| `default_user_policy` | 默认采用下述结构化对象：所有用户默认的任务/资源/文件配额和带宽限制 |
 | `users` | 管理员维护的结构化开通清单：配置记录编号 → `{anchor, enabled, overrides}`，另可选 `shared_downloads`（省略/`none`、`read_only`、`read_write`）申请 §4 的公共 Downloads 用途，仍由 Provider 核验分享上限与 ACL；UI 从目录选人并保存 anchor，不让普通用户填宿主路径 |
 | `service_api_url`、`service_api_workspace`、`service_api_credentials_dir` | 已有 anasd HTTPS origin、工作区标识与该 Gopeed 服务身份专用的受管凭据目录；只有管理员可配置，不接收明文 bearer token，不授予其他 Module 权限 |
 
-人数、总内存、带宽和存储额度均没有经过生产验证的容量默认值，安装/配置引导要求管理员显式选择；不能自动用实验值或 `0=无限` 填充。时间参数初值是可调整的产品建议，不是启动性能或撤权 SLA 已通过的声明。
+未指定时采用模块默认值。开通 8 人，同时运行 2 人，总预算 1.25 GiB，控制面 256 MiB，撤权时限 300 秒，全局取回 8 MiB/s，剩余空间低水位 2 GiB。每人 2 个任务、512 MiB 内存、1000 毫核、128 个 PID、100 GiB 存储、4 MiB/s 取回。工作区标识采用当前工作区，在支持宿主操作的 root LAN 控制台初始化时，由宿主自动配置 HTTPS 地址、专用凭据目录和最小授权。只在确认并保存后登记，已有授权必须唯一匹配且启用。已有值保留。以上为初始化建议，未验证生产容量，不能隐式填入无限额度。CLI 和 Module 校验合并默认值后的配置。时间参数初值是可调整的产品建议，不是启动性能或撤权 SLA 已通过的声明。
 
 ### 5.2 用户默认与覆盖
 

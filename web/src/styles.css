@@ -198,11 +198,14 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  margin-bottom: 0.85rem;
 }
 
 .module-entry-points a {
-  border-radius: 999px;
-  padding: 0.45rem 0.7rem;
+  display: grid;
+  gap: 0.1rem;
+  border-radius: 0.7rem;
+  padding: 0.45rem 0.8rem;
   color: var(--accent-soft-text);
   background: var(--accent-soft);
   text-decoration: none;

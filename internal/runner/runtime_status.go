@@ -8,9 +8,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"gopkg.in/yaml.v3"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
+	"time"
 
 	"github.com/anas-project/ANAS/internal/application"
 	"github.com/anas-project/ANAS/internal/compose"
@@ -25,9 +28,12 @@ func NewWorkspaceQueryService(workspace string) *application.Service {
 type workspaceRuntimeProbe struct{}
 
 type composePSRecord struct {
-	Service string `json:"Service"`
-	State   string `json:"State"`
-	Health  string `json:"Health"`
+	ID        string `json:"ID"`
+	ExitCode  *int   `json:"ExitCode"`
+	completed bool
+	Service   string `json:"Service"`
+	State     string `json:"State"`
+	Health    string `json:"Health"`
 }
 
 func (workspaceRuntimeProbe) InspectRuntime(ctx context.Context, workspace, deploymentID string) (application.RuntimeSummary, error) {
@@ -58,21 +64,9 @@ func (workspaceRuntimeProbe) InspectRuntime(ctx context.Context, workspace, depl
 			})
 			continue
 		}
-		dir := filepath.Join(moduleRoot, name)
-		if module.SourceDir != "" {
-			dir = module.SourceDir
-		}
-		output, outputErr := app.outputCompose(dir, name, app.releaseComposeFile(name), app.moduleEnv(dir), "ps", "--all", "--format", "json")
-		summary := application.ModuleRuntimeStatus{Module: name, Runtime: "unknown", Health: "none"}
-		if outputErr != nil {
-			inspectionErrors = append(inspectionErrors, fmt.Errorf("inspect module %s containers: %w", name, outputErr))
-		} else {
-			records, parseErr := parseComposePSRecords([]byte(output))
-			if parseErr != nil {
-				inspectionErrors = append(inspectionErrors, fmt.Errorf("parse module %s container status: %w", name, parseErr))
-			} else {
-				summary = summarizeModuleRuntime(name, records)
-			}
+		summary, inspectErr := app.inspectModuleContainers(ctx, moduleRoot, name)
+		if inspectErr != nil {
+			inspectionErrors = append(inspectionErrors, inspectErr)
 		}
 		summary.TempStorage = summarizeModuleTemporaryStorage(module, temporary, temporaryErr)
 		if summary.TempStorage != nil && summary.TempStorage.State != "ok" && summary.TempStorage.State != "not_applicable" {
@@ -81,6 +75,93 @@ func (workspaceRuntimeProbe) InspectRuntime(ctx context.Context, workspace, depl
 		modules = append(modules, summary)
 	}
 	return summarizeDeploymentRuntime(modules), errors.Join(inspectionErrors...)
+}
+
+// inspectModuleContainers reads one Compose Module's live container state.
+func (a *app) inspectModuleContainers(ctx context.Context, moduleRoot, name string) (application.ModuleRuntimeStatus, error) {
+	dir := filepath.Join(moduleRoot, name)
+	if source := a.reg[name].SourceDir; source != "" {
+		dir = source
+	}
+	env := a.moduleEnv(dir)
+	unknown := application.ModuleRuntimeStatus{Module: name, Runtime: "unknown", Health: "none"}
+	output, err := a.outputCompose(dir, name, a.releaseComposeFile(name), env, "ps", "--all", "--no-trunc", "--format", "json")
+	if err != nil {
+		return unknown, fmt.Errorf("inspect module %s containers: %w", name, err)
+	}
+	records, err := parseComposePSRecords([]byte(output))
+	if err != nil {
+		return unknown, fmt.Errorf("parse module %s container status: %w", name, err)
+	}
+	markCompletedServices(name, filepath.Join(dir, a.releaseComposeFile(name)), env, records)
+	summary := summarizeModuleRuntime(name, records)
+	a.containerHistory(ctx, records, summary.ContainerEvents)
+	return summary, nil
+}
+
+// activationRuntimeCheckTimeout bounds the whole check, not each Module.
+const activationRuntimeCheckTimeout = 15 * time.Second
+
+// warnUnstableModules reports Modules whose containers are failing right after
+// activation. It is one observation, not a readiness gate: the deployment stays
+// active, and a container still starting or not observable is not reported.
+func (a *app) warnUnstableModules(moduleRoot string, jsonMode bool) {
+	ctx, cancel := context.WithTimeout(a.subprocessContext(), activationRuntimeCheckTimeout)
+	defer cancel()
+	// The copy keeps this activation's Docker endpoint; the restricted mode is
+	// what makes Compose queries honour the deadline.
+	probe := *a
+	probe.commandContext = ctx
+	probe.restrictedProcessEnvironment = true
+	var unstable, unchecked []string
+	running := a.order
+	if active, err := loadActiveState(a.base); err == nil {
+		running, _ = splitStoppedModules(a.order, active.StoppedModules)
+	}
+	for _, name := range running {
+		if a.reg[name].RuntimeType != "compose" {
+			continue
+		}
+		summary, err := probe.inspectModuleContainers(ctx, moduleRoot, name)
+		if err != nil {
+			unchecked = append(unchecked, name)
+			continue
+		}
+		if problem := unstableContainers(summary.ContainerEvents); problem != "" {
+			unstable = append(unstable, name+": "+problem)
+		}
+	}
+	if len(unchecked) > 0 && a.events != nil {
+		// Raw Docker errors can carry deployment values, so only name Modules.
+		a.events.Log(application.LogEvent{Level: "info", Message: "container state could not be checked after activation: " + strings.Join(unchecked, ", ")})
+	}
+	if len(unstable) > 0 {
+		deploymentWarning(a.events, jsonMode, "module_containers_unstable",
+			"the deployment is active, but these Modules have failing containers:\n  %s\n"+
+				"they may be unavailable. Check the container logs, then restart the Module or deploy again.",
+			strings.Join(unstable, "\n  "))
+	}
+}
+
+// unstableContainers describes containers that are restarting, unhealthy, or
+// gave up after restarting. A one-shot container that simply exited is normal.
+func unstableContainers(events []application.ContainerEvent) string {
+	var problems []string
+	for _, event := range events {
+		problem := ""
+		switch {
+		case event.State == "restarting":
+			problem = "restarting"
+		case event.State == "exited" && event.Restarts > 0 && event.ExitCode != nil && *event.ExitCode != 0:
+			problem = "exited after repeated restarts"
+		case event.State == "running" && event.Health == "unhealthy":
+			problem = "unhealthy"
+		default:
+			continue
+		}
+		problems = append(problems, event.Service+" ("+problem+")")
+	}
+	return strings.Join(problems, ", ")
 }
 
 // Runtime queries use the operator's Docker endpoint while keeping ambient
@@ -203,9 +284,26 @@ func summarizeModuleRuntime(module string, records []composePSRecord) applicatio
 	if len(records) == 0 {
 		return result
 	}
-	running := 0
+	running, completed := 0, 0
+	restarting := false
 	healthSeen, healthy, starting, unhealthy := false, 0, 0, 0
 	for _, record := range records {
+		event := application.ContainerEvent{Service: record.Service, State: record.State, Health: record.Health}
+		switch record.State {
+		case "restarting":
+			restarting = true
+			fallthrough
+		case "exited", "dead":
+			event.ExitCode = record.ExitCode
+		}
+		if record.completed {
+			event.State = "completed"
+			completed++
+		}
+		result.ContainerEvents = append(result.ContainerEvents, event)
+		if record.completed {
+			continue
+		}
 		if strings.EqualFold(strings.TrimSpace(record.State), "running") {
 			running++
 		}
@@ -219,7 +317,11 @@ func summarizeModuleRuntime(module string, records []composePSRecord) applicatio
 		}
 	}
 	switch {
-	case running == len(records):
+	case completed == len(records):
+		result.Runtime = "not_applicable"
+	case restarting:
+		result.Runtime = "degraded"
+	case running+completed == len(records):
 		result.Runtime = "running"
 	case running == 0:
 		result.Runtime = "stopped"
@@ -274,4 +376,76 @@ func summarizeDeploymentRuntime(modules []application.ModuleRuntimeStatus) appli
 		result.Healthy = &value
 	}
 	return result
+}
+
+// Only a declared completion dependency or an explicitly disabled controller
+// may exit successfully without reducing availability.
+func markCompletedServices(module, path string, env map[string]string, records []composePSRecord) {
+	var file struct {
+		Services map[string]struct {
+			Depends yaml.Node `yaml:"depends_on"`
+		}
+	}
+	var tasks map[string]bool
+	for i, r := range records {
+		if r.State != "exited" || r.ExitCode == nil || *r.ExitCode != 0 {
+			continue
+		}
+		if tasks == nil {
+			tasks = map[string]bool{}
+			if b, err := os.ReadFile(path); err == nil && yaml.Unmarshal(b, &file) == nil {
+				for _, s := range file.Services {
+					var deps map[string]struct{ Condition string }
+					if s.Depends.Kind != yaml.MappingNode || s.Depends.Decode(&deps) != nil {
+						continue
+					}
+					for key, d := range deps {
+						if d.Condition == "service_completed_successfully" {
+							tasks[key] = true
+						}
+					}
+				}
+			}
+		}
+		records[i].completed = tasks[r.Service] || (module == "forgejo" && r.Service == "anas_forgejo_actions_controller" && env["FORGEJO_ACTIONS_ENABLED"] == "false")
+	}
+}
+
+var runtimeContainerID = regexp.MustCompile("^[0-9a-f]{64}$")
+
+// Fetch only lifecycle metadata. Never read container logs, health output,
+// arguments or environment variables into a console response.
+func (a *app) containerHistory(ctx context.Context, records []composePSRecord, events []application.ContainerEvent) {
+	args := []string{"inspect", "--type", "container", "--format", "{{.Id}} {{.State.StartedAt}} {{.State.FinishedAt}} {{.RestartCount}} {{.State.OOMKilled}}"}
+	byID := map[string]*application.ContainerEvent{}
+	for i, r := range records {
+		if runtimeContainerID.MatchString(r.ID) {
+			args = append(args, r.ID)
+			byID[r.ID] = &events[i]
+		}
+	}
+	if len(byID) == 0 {
+		return
+	}
+	data, _ := a.managedDockerOutput(ctx, nil, args...)
+	for _, line := range strings.Split(string(data), "\n") {
+		var id, start, end string
+		var count int
+		var oom bool
+		if _, err := fmt.Sscan(line, &id, &start, &end, &count, &oom); err != nil {
+			continue
+		}
+		e := byID[id]
+		if e == nil {
+			continue
+		}
+		e.Restarts = count
+		e.OOMKilled = oom
+		if t, err := time.Parse(time.RFC3339Nano, start); err == nil && !t.IsZero() {
+			e.StartedAt = start
+		}
+		if t, err := time.Parse(time.RFC3339Nano, end); err == nil && !t.IsZero() {
+			e.FinishedAt = end
+		}
+	}
 }

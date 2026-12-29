@@ -241,7 +241,7 @@ fi
 if "$release_inputs"; then
   # Use the original image files for the initial browser fixture as well.
   llng=$(python3 -c 'import json;print(json.load(open("/inputs/release/built-images.json"))["images"]["llng"]["image_id"])')
-  test "$(docker image inspect -f '{{.Id}}' ghcr.io/anas-project/anas-llng:2.23.4-r20)" = "$llng"
+  test "$(docker image inspect -f '{{.Id}}' ghcr.io/anas-project/anas-llng:2.23.4-r21)" = "$llng"
   python3 /inputs/verify-public-release-image.py
   python3 /inputs/verify-release-engine.py
   for bin in gopeed anas-gopeed file-access-guard engine-guard file-access-prepare; do

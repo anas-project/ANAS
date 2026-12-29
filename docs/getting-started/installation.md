@@ -52,7 +52,7 @@ global:
 
 默认服务配置使用 `lan`、管理端口 `8080`、`/var/lib/anas/console`，且初始 workspace 清单为空。
 首次安装时可用 `ANAS_MANAGEMENT_PORT` 选择其他端口。同一安装命令可升级 CLI、daemon 和 unit，
-但不会覆盖已有服务配置。
+但不会覆盖已有服务配置。控制台已创建本地管理员时，升级结束后照常登录，不需要一次性令牌。
 
 安装完成后有两种方式创建第一个 workspace：
 

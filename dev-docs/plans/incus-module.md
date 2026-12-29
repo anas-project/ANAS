@@ -2,7 +2,7 @@
 doc_type: plan
 status: implementing
 created: 2026-08-23
-updated: 2026-12-06
+updated: 2026-12-17
 ---
 
 # Incus compute Provider 实施计划
@@ -1919,3 +1919,29 @@ LXC 校验文件和 `source.json`；不含密钥或 VM 磁盘。实验 VM、磁�
 ## 2026-12-06 晋升 release
 
 M6 在当前上游（Zabbly Incus 7.0.2）上按用户 2026-12-06 选定的配额方案重验通过（见 §18.3），M8 按用户决定拆到后续计划，ARM64 按决定暂缓（发布清单只保留 amd64）。`modules/incus/module.yml` 改为 `status: release`、revision 5（含 `projectDiskLimit` 镜像余量改动）。实测镜像构建自同一源码但标签仍为 r4；发布批次的制品 ID 在发布记录中登记。
+
+## 2026-12-17 mm2 ARM64 控制程序与 nans KVM 联合复验
+
+`c947780b` 的正式 Dockerfile 在 mm2 构建 ARM64 镜像 `7.3.0-r5`（ID
+`sha256:c5e4926959c88512ef4e5f9145e4f720cea52c26594b4b758db888409602c0a4`）。
+从该镜像提取的 Provider 在 mm2 原生执行，SHA-256
+`14e048775de5f0c8500621c5901aaee40d42984c8bb259163fa7545075c82af6`。
+临时测试脚本在虚拟机中通过私有 Unix 套接字和 SSH 转交调用，Provider 通过回环隧道访问测试 Incus。
+50 次调用包括预期拒绝。轮换夹具校验的是转发脚本，实际 ARM64 文件启动前和测试后另验摘要。
+消费者测试和实例在 nans 的一次性 amd64 QEMU 虚拟机中，Debian 13、Incus 7.0.2、3 vCPU、3584 MiB。
+未验证 ARM64 虚拟机宿主、ARM64 客体或完整 ARM64 Runner。
+
+| 需求 | 本轮结果 |
+| --- | --- |
+| INCUS-R-029—INCUS-R-033 | 容器 23 项、VM 21 项通过，含双项目隔离、限制、证书轮换与取消回收 |
+| INCUS-R-034 | 典型容器就绪 532 ms、执行 69 ms、回收 947 ms、总计 1549 ms。VM 分别为 25627、128、776、26532 ms，首次两租约就绪为 34903、24144 ms |
+| INCUS-R-044 | 7 项网络检查通过，含双栈、仅 IPv4、伪造源与正向对照 |
+| INCUS-R-166 | 12 项持久卷检查通过 |
+
+四阶段退出码均为 0，虚拟机正常关机，临时磁盘与密钥删除，10 项宿主快照比对一致。
+nans 证据 `/srv/anas-armtest17/arm17-evidence.tgz`，SHA-256
+`f918abc9993dba2fffbbaa42cee2edd9c742ac8182d2104f9125ba78cb195fa3`。
+其中 `lifecycle-evidence.tgz` 摘要 `efcf5b046dedb9d135c3e25e34abca688ed6ad7a93ebab9589867304062c513f`。
+mm2 目录 `/home/ubuntu/anas-arm-1217.OtnMUxge/` 下的 `relay2.log` 摘要
+`6dda0c95794c6108f99dd8b35156bafbb6c3cc9eba27706c85c9649cd2e11935`。
+后续仍需对 ARM64 正式包及 Runner 组合补验。保留原 amd64 发布范围。

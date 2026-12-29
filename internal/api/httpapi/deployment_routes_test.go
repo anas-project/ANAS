@@ -305,6 +305,19 @@ func TestFullLocalStepUpBindsPlanAndIsConsumedWithApply(t *testing.T) {
 		ID: consolejobs.PrincipalLocalOwner, Role: "owner", Source: "local",
 	}, service, &recordingDeploymentAuditSink{}, func(string) {}, stepUp)
 
+	planResponse := fullDeploymentRequest(handler, http.MethodPost, "/api/v1/workspaces/main/plans", `{}`, "")
+	if planResponse.Code != http.StatusOK {
+		t.Fatalf("plan response = %d, %s", planResponse.Code, planResponse.Body.String())
+	}
+	var planned deploymentPlanResponse
+	decodeResponse(t, planResponse, &planned)
+	if stepUp.issueCalls != 0 || stepUp.authenticateCalls != 0 || planned.Confirmation.PlanJobID != planned.Job.ID {
+		t.Fatalf("plan = %#v, step-up calls = %d/%d", planned, stepUp.issueCalls, stepUp.authenticateCalls)
+	}
+	if left := time.Until(planned.Confirmation.ExpiresAt); left <= consoleauth.LocalStepUpTTL || left > maximumConfirmationTTL {
+		t.Fatalf("confirmation expires in %s", left)
+	}
+
 	stepUpResponse := fullDeploymentRequest(handler, http.MethodPost, "/api/v1/auth/step-up",
 		`{"password":"owner-password","action":"deployment.apply","workspace_id":"main"}`, "")
 	if stepUpResponse.Code != http.StatusOK {
@@ -316,16 +329,6 @@ func TestFullLocalStepUpBindsPlanAndIsConsumedWithApply(t *testing.T) {
 		t.Fatalf("step-up response = %#v, calls = %d", issued, stepUp.issueCalls)
 	}
 
-	planResponse := fullDeploymentRequest(handler, http.MethodPost, "/api/v1/workspaces/main/plans",
-		`{"step_up_proof":"`+issued.Proof+`"}`, "")
-	if planResponse.Code != http.StatusOK {
-		t.Fatalf("plan response = %d, %s", planResponse.Code, planResponse.Body.String())
-	}
-	var planned deploymentPlanResponse
-	decodeResponse(t, planResponse, &planned)
-	if stepUp.authenticateCalls != 1 || planned.Confirmation.PlanJobID != planned.Job.ID {
-		t.Fatalf("plan = %#v, step-up authenticate calls = %d", planned, stepUp.authenticateCalls)
-	}
 	applyBody, err := json.Marshal(map[string]any{
 		"plan_job_id": planned.Job.ID, "confirmation_token": planned.Confirmation.Token, "step_up_proof": issued.Proof,
 		"expected_config_validator": planned.Plan.ConfigValidator, "expected_plan_digest": planned.Plan.Digest, "allow_risky": false,
@@ -341,12 +344,53 @@ func TestFullLocalStepUpBindsPlanAndIsConsumedWithApply(t *testing.T) {
 	if second.Code != http.StatusConflict || !strings.Contains(second.Body.String(), `"code":"step_up_consumed"`) {
 		t.Fatalf("second apply = %d, %s", second.Code, second.Body.String())
 	}
+	// A retry after a lost response carries a new proof and finds the same job.
+	retryBody := strings.Replace(string(applyBody), issued.Proof, "sup_"+base64.RawURLEncoding.EncodeToString(bytes.Repeat([]byte{8}, 32)), 1)
+	retry := fullDeploymentRequest(handler, http.MethodPost, "/api/v1/workspaces/main/actions/apply", retryBody, "full-apply")
+	if retry.Code != http.StatusAccepted || !strings.Contains(retry.Body.String(), `"existing":true`) {
+		t.Fatalf("retried apply = %d, %s", retry.Code, retry.Body.String())
+	}
 	journal, err := os.ReadFile(filepath.Join(jobDirectory, consolejobs.JournalFilename))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if bytes.Contains(journal, []byte(issued.Proof)) {
 		t.Fatal("job journal contains raw step-up proof")
+	}
+}
+
+func TestFullApplyRejectsProofForAnotherPlan(t *testing.T) {
+	registry, workspacePaths := testRegistry(t, "main")
+	store := openHTTPJobStore(t, consolejobs.Options{})
+	stepUp := &fakeDeploymentStepUp{}
+	service := &fakeDeploymentPlanService{result: application.PlanResult{
+		Workspace: workspacePaths[0], ConfigValidator: deploymentTestValidator, Digest: deploymentTestDigest,
+	}}
+	handler := newDeploymentRouteHandlerWithStepUp(t, registry, store, StateFull, Principal{
+		ID: consolejobs.PrincipalLocalOwner, Role: "owner", Source: "local",
+	}, service, &recordingDeploymentAuditSink{}, func(string) {}, stepUp)
+	var planned deploymentPlanResponse
+	decodeResponse(t, fullDeploymentRequest(handler, http.MethodPost, "/api/v1/workspaces/main/plans", "", ""), &planned)
+
+	// The plan changes while the operator reviews it: the proof is bound to the
+	// new plan, so the reviewed one can no longer be applied.
+	service.result.Digest = strings.Repeat("1", 64)
+	var issued localStepUpResponse
+	decodeResponse(t, fullDeploymentRequest(handler, http.MethodPost, "/api/v1/auth/step-up",
+		`{"password":"owner-password","action":"deployment.apply","workspace_id":"main"}`, ""), &issued)
+	body, _ := json.Marshal(map[string]any{
+		"plan_job_id": planned.Job.ID, "confirmation_token": planned.Confirmation.Token, "step_up_proof": issued.Proof,
+		"expected_config_validator": planned.Plan.ConfigValidator, "expected_plan_digest": planned.Plan.Digest, "allow_risky": false,
+	})
+	response := fullDeploymentRequest(handler, http.MethodPost, "/api/v1/workspaces/main/actions/apply", string(body), "drifted")
+	if response.Code != http.StatusConflict || !strings.Contains(response.Body.String(), `"code":"step_up_invalid"`) {
+		t.Fatalf("drifted apply = %d, %s", response.Code, response.Body.String())
+	}
+	// Naming the new digest does not help: the confirmation is for the old one.
+	swapped := strings.Replace(string(body), planned.Plan.Digest, service.result.Digest, 1)
+	response = fullDeploymentRequest(handler, http.MethodPost, "/api/v1/workspaces/main/actions/apply", swapped, "swapped")
+	if response.Code != http.StatusConflict || !strings.Contains(response.Body.String(), `"code":"confirmation_invalid"`) {
+		t.Fatalf("swapped apply = %d, %s", response.Code, response.Body.String())
 	}
 }
 
@@ -382,7 +426,7 @@ func TestFullProxyStepUpUsesRecentOIDCIdentityAndSameDeploymentCapabilities(t *t
 	if stepUp.proxyIssueCalls != 1 || stepUp.proxyIdentity.Subject != "subject-123" {
 		t.Fatalf("proxy step-up calls=%d identity=%#v", stepUp.proxyIssueCalls, stepUp.proxyIdentity)
 	}
-	planResponse := fullProxyDeploymentRequest(handler, http.MethodPost, "/api/v1/workspaces/main/plans", `{"step_up_proof":"`+issued.Proof+`"}`, "")
+	planResponse := fullProxyDeploymentRequest(handler, http.MethodPost, "/api/v1/workspaces/main/plans", `{}`, "")
 	if planResponse.Code != http.StatusOK {
 		t.Fatalf("proxy plan = %d, %s", planResponse.Code, planResponse.Body.String())
 	}
@@ -403,17 +447,13 @@ func TestFullProxyStepUpUsesRecentOIDCIdentityAndSameDeploymentCapabilities(t *t
 	}
 }
 
-func TestFullDeploymentRequiresStepUpBeforePlanOrApply(t *testing.T) {
+func TestFullDeploymentRequiresStepUpBeforeApply(t *testing.T) {
 	registry, _ := testRegistry(t, "main")
 	store := openHTTPJobStore(t, consolejobs.Options{})
 	stepUp := &fakeDeploymentStepUp{}
 	handler := newDeploymentRouteHandlerWithStepUp(t, registry, store, StateFull, Principal{
 		ID: consolejobs.PrincipalLocalOwner, Role: "owner", Source: "local",
 	}, &fakeDeploymentPlanService{}, &recordingDeploymentAuditSink{}, func(string) {}, stepUp)
-	plan := fullDeploymentRequest(handler, http.MethodPost, "/api/v1/workspaces/main/plans", `{}`, "")
-	if plan.Code != http.StatusPreconditionRequired || !strings.Contains(plan.Body.String(), `"code":"step_up_required"`) {
-		t.Fatalf("plan without step-up = %d, %s", plan.Code, plan.Body.String())
-	}
 	apply := fullDeploymentRequest(handler, http.MethodPost, "/api/v1/workspaces/main/actions/apply", `{}`, "apply")
 	if apply.Code != http.StatusPreconditionRequired || !strings.Contains(apply.Body.String(), `"code":"step_up_required"`) {
 		t.Fatalf("apply without step-up = %d, %s", apply.Code, apply.Body.String())

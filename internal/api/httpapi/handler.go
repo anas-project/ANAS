@@ -587,10 +587,11 @@ func writeApplicationError(w http.ResponseWriter, err error) {
 
 func publicErrorDetail(err *application.Error, status int) string {
 	switch err.Code {
-	case "resolution_failed", "config_iam_provider_conflict":
-		// Dependency resolution names Modules, capabilities and config keys
-		// only (sensitive selector values are redacted by the runner), and the
-		// owner needs it to fix the selection (CONSOLEUX-R-063).
+	case "resolution_failed", "config_iam_provider_conflict", "dns_credentials_invalid":
+		// Dependency resolution and the DNS provider check name Modules,
+		// capabilities and config keys only (sensitive selector values are
+		// redacted by the runner), and the owner needs it to fix the selection
+		// (CONSOLEUX-R-063).
 		return boundedPublicText(err.Message, 1024)
 	case "invalid_deployment_id":
 		return "deployment ID is invalid"

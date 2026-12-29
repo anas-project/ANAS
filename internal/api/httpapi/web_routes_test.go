@@ -21,9 +21,9 @@ func TestConsoleBundlesAreServedUnderExplicitStateAndTransportPolicy(t *testing.
 		wantLocation string
 	}{
 		{name: "bootstrap plaintext root", state: StateBootstrap, path: "/", wantStatus: http.StatusOK, wantType: "text/html", wantBody: "data-lan-risk-banner"},
-		{name: "enrollment plaintext root redirects", state: StateEnrollment, path: "/", wantStatus: http.StatusPermanentRedirect, wantLocation: "https://anas.example:8443/"},
+		{name: "enrollment plaintext DNS guide", state: StateEnrollment, path: "/", wantStatus: http.StatusOK, wantType: "text/html", wantBody: "data-dns-guide"},
 		// The browser that ran the first apply still holds its bootstrap cookie.
-		{name: "enrollment plaintext root redirects with bootstrap cookie", state: StateEnrollment, path: "/", cookie: true, wantStatus: http.StatusPermanentRedirect, wantLocation: "https://anas.example:8443/"},
+		{name: "enrollment plaintext DNS guide with bootstrap cookie", state: StateEnrollment, path: "/", cookie: true, wantStatus: http.StatusOK, wantType: "text/html", wantBody: "data-dns-guide"},
 		{name: "full plaintext root with cookie hidden", state: StateFull, path: "/", cookie: true, wantStatus: http.StatusNotFound},
 		{name: "full TLS root", state: StateFull, path: "/", tls: true, wantStatus: http.StatusOK, wantType: "text/html", wantBody: "ANAS Console"},
 		{name: "bootstrap main script", state: StateBootstrap, path: consoleMainScriptPath, wantStatus: http.StatusOK, wantType: "text/javascript", wantBody: "ANAS"},

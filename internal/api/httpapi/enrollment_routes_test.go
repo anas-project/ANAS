@@ -25,9 +25,17 @@ func TestEnrollmentHTTPFlowBindsServerTargetAndCreatesOwner(t *testing.T) {
 	target := EnrollmentTarget{Origin: "https://anas.example", SPKISHA256: enrollmentRouteTestSPKI}
 	handler := newEnrollmentTestHandler(t, store, &state, target)
 
+	preview := httptest.NewRequest(http.MethodGet, "http://nas.example/api/v1/auth/session", nil)
+	preview.AddCookie(&http.Cookie{Name: consoleauth.BootstrapSessionCookieName, Value: bootstrap.Token})
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, preview)
+	var session authSessionResponse
+	if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &session) != nil || session.EnrollmentOrigin != target.Origin || strings.Contains(rec.Body.String(), "handoff") {
+		t.Fatalf("invalid authenticated enrollment preview: %d", rec.Code)
+	}
 	issue := httptest.NewRequest(http.MethodPost, "http://nas.example"+consoleauth.EnrollmentHandoffRoute, nil)
 	issue.Header.Set("Origin", "http://nas.example")
-	issue.Header.Set(csrfHeaderName, bootstrap.CSRFToken)
+	issue.Header.Set(csrfHeaderName, session.CSRFToken)
 	issue.AddCookie(&http.Cookie{Name: consoleauth.BootstrapSessionCookieName, Value: bootstrap.Token})
 	issueRecorder := httptest.NewRecorder()
 	handler.ServeHTTP(issueRecorder, issue)
@@ -89,6 +97,19 @@ func TestEnrollmentHTTPFlowBindsServerTargetAndCreatesOwner(t *testing.T) {
 		t.Fatalf("enrollment CSRF cookie = %#v", csrfCookie)
 	}
 	assertHTTPFileOmits(t, filepath.Join(store.Directory(), "bootstrap.json"), handoff.Handoff, enrollmentCookie.Value, csrfCookie.Value)
+
+	// A rejected password must leave the enrollment session usable.
+	short := httptest.NewRequest(http.MethodPost, target.Origin+consoleauth.EnrollmentOwnerRoute, strings.NewReader(`{"password":"密码密码密码密"}`))
+	short.Header.Set("Content-Type", "application/json")
+	short.Header.Set("Origin", target.Origin)
+	short.Header.Set(csrfHeaderName, csrfCookie.Value)
+	short.AddCookie(enrollmentCookie)
+	short.AddCookie(csrfCookie)
+	shortRecorder := httptest.NewRecorder()
+	handler.ServeHTTP(shortRecorder, short)
+	if shortRecorder.Code != http.StatusBadRequest || !strings.Contains(shortRecorder.Body.String(), `"owner_password_too_short"`) || state != StateEnrollment {
+		t.Fatalf("short owner password = %d body=%s state=%s", shortRecorder.Code, shortRecorder.Body.String(), state)
+	}
 
 	ownerBody := []byte(`{"password":"correct horse battery staple"}`)
 	owner := httptest.NewRequest(http.MethodPost, target.Origin+consoleauth.EnrollmentOwnerRoute, bytes.NewReader(ownerBody))
@@ -343,7 +364,7 @@ func prepareHTTPEnrollmentBootstrapAt(t *testing.T, store *consoleauth.Store, tr
 	t.Helper()
 	issued, err := store.IssueBootstrapToken(context.Background(), consoleauth.IssueBootstrapTokenRequest{
 		TransactionID: transactionID, State: consoleauth.StateBootstrap,
-		AllowedRoutes: []string{consoleauth.EnrollmentHandoffRoute},
+		AllowedRoutes: consoleauth.EnrollmentRecoveryRoutePatterns(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -354,7 +375,7 @@ func prepareHTTPEnrollmentBootstrapAt(t *testing.T, store *consoleauth.Store, tr
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := store.PromoteBootstrapToEnrollment(context.Background(), transactionID, []string{consoleauth.EnrollmentHandoffRoute}); err != nil {
+	if err := store.PromoteBootstrapToEnrollment(context.Background(), transactionID, consoleauth.EnrollmentRecoveryRoutePatterns()); err != nil {
 		t.Fatal(err)
 	}
 	return session

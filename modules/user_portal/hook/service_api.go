@@ -3,7 +3,6 @@ package main
 import (
 	"errors"
 	"net/url"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -29,17 +28,10 @@ func validateServiceAPI(env map[string]string) error {
 	return nil
 }
 
-// The disabled deployment needs only an empty mount. Never create the enabled
-// client's directory: anasd owns its permissions, marker and token lifecycle.
-func prepareDisabledServiceAPIDirectory(env map[string]string) error {
-	if env["USER_PORTAL_SERVICE_API_URL"] != "" || env["DATA_PATH"] == "" {
-		return nil
+// Keep the disabled mount outside the portal data root. The container
+// initializes that root and rejects directories owned by the render user.
+func prepareDisabledServiceAPIDirectory(env, files map[string]string) {
+	if env["USER_PORTAL_SERVICE_API_URL"] == "" {
+		files["disabled-client/disabled"] = ""
 	}
-	if !filepath.IsAbs(env["DATA_PATH"]) {
-		return errors.New("portal data path must be absolute")
-	}
-	if err := os.MkdirAll(filepath.Join(env["DATA_PATH"], "user_portal", "service-client"), 0700); err != nil {
-		return errors.New("cannot prepare disabled service API mount")
-	}
-	return nil
 }

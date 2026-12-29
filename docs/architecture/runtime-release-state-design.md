@@ -213,6 +213,9 @@ verified_at: 2026-07-20T08:16:18Z
 transaction: apply-20260720T081530Z
 ```
 
+`start`、`stop`、`restart` 只更新其中的运行状态。按名称停止的 Module 记在可选字段 `stopped_modules`，
+激活、回滚和失败恢复跳过它们；显式启动或重启时清除，激活时丢弃已不在部署中的名称。
+
 这样可以连续回滚任意仍在保留期内的 deployment，不再需要
 `.module.lock.snapshot`。`state/`、`staging/`、`deployments/` 必须位于同
 一文件系统，晋升和状态提交才能用原子 rename 完成；`data/` 可以单独

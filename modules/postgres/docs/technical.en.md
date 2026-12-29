@@ -125,6 +125,20 @@ failure records to block unsafe rollback. Retry with `anas apply --deployment <o
 the original complete recovery point and matching images remain required. Other failed candidates cannot
 cross that guard. Removing a request never drops extensions; uninstall retains data. A retained PostgreSQL
 provider artifact change still requires maintenance protection after every consumer is removed.
+
+Exception: when version and revision are unchanged, neither the current nor the target deployment built images
+locally, and the two rendered artifacts differ only in allowlisted `.env` keys, the container is recreated like any
+other setting change. No recovery point is taken and `after_start` only runs `inspect`. The allowlist has three
+entries. `TZ`: PostgreSQL takes its time zone settings from the `postgresql.conf` written by `initdb`, so the container
+variable does not affect existing data, extensions or the server binary. `ANAS_FORWARD_AUTH_MIDDLEWARE` is used only
+in Adminer's Traefik label and `POSTGRES_ADMINER_URL` only for the console's link to Adminer; neither the database
+entrypoint nor PostgreSQL reads them. The comparison reads both artifacts from
+disk; a missing artifact or one that does not match its recorded digest still means maintenance. Backup restore does
+not use the exception. A plan has no rendered artifact, so it predicts from versions, lock digests, bindings and
+settings and reports the result in `postgres_maintenance`. A changed setting of a Module the provider depends on is
+only reported as possible, including the Traefik port, which affects only `POSTGRES_ADMINER_URL`, and changes in detected host network values cannot be predicted. Apply always decides
+from the rendered artifact.
+
 Ordinary `start`/`restart` checks persistent guards before Compose detection or restart stopping. It
 preserves the `postgres_recovery_required` or `data_restore_incomplete` precondition instead of wrapping
 it as a generic startup failure. PG major-version migration is unsupported.
@@ -134,7 +148,11 @@ treat retained data as a fresh database. Before any container start or resource 
 existing resource records and `PreviousDeployments` artifacts. Prior PG, recorded PG resources, or missing
 history that cannot be qualified require an ANAS restore containing the provider, matching images, and
 complete data first. `--allow-risky`, `--no-snapshot`, and a different provider name cannot bypass this check.
-A first installation without PG history or resource records remains allowed. This is conservative startup
+A first installation without PG history or resource records remains allowed. A workspace that never had an
+active deployment has no recovery point, so a failed first deployment may be retried: every recorded PG
+resource must be declared by a failed deployment artifact, with the same provider name and major version
+and a release no older than any failed attempt. The retry gets no extension upgrade authority and still only
+runs `inspect`. Anything else returns `postgres_restore_required`. This is conservative startup
 admission protection; it does not establish acceptance for manually replaced data or other recovery scopes.
 
 Upstream evidence: [pgvector 0.8.2 changes](https://github.com/pgvector/pgvector/blob/v0.8.2/CHANGELOG.md),

@@ -1,6 +1,8 @@
 package runner
 
 import (
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -102,7 +104,46 @@ func TestInitUsesInstalledCNSourceForNewWorkspace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if got := cfg.BaseEnv()["SAMBA_DC_DOMAIN"]; got != "" {
+		t.Fatalf("new workspace pins the Samba AD domain to %q", got)
+	}
 	if got := cfg.BaseEnv()["ANAS_IMAGE_REGISTRY"]; got != "docker.cnb.cool/anas.dev/anas" {
 		t.Fatalf("ANAS_IMAGE_REGISTRY = %q", got)
+	}
+}
+
+// REQUIREMENTS: CONSOLEUX-R-037 CONSOLEUX-R-053
+func TestInitDomainInheritance(t *testing.T) {
+	workspace := t.TempDir()
+	if err := writeConfigSkeleton(workspace); err != nil {
+		t.Fatal(err)
+	}
+	body, err := os.ReadFile(workspaceConfigPath(workspace))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg, err := loadRegistry(repoRoot(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, _ := newConfigApplicationTestServiceWithRegistry(t, string(body), false, reg)
+	ctx := context.Background()
+	snapshot, err := service.GetConfig(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ad := fieldByPath(t, snapshot.Fields, "samba_dc.domain")
+	if !ad.Editable || ad.DefaultSource != "inherited" {
+		t.Fatalf("AD domain not editable and inherited: %+v", ad)
+	}
+	candidate := publicCandidateFromConfigSnapshot(t, snapshot)
+	candidate.Document["global"].(map[string]any)["base_domain"] = "home.example.test"
+	result, err := service.ValidateConfig(ctx, candidate)
+	if err != nil {
+		t.Fatalf("%v (cause: %v)", err, errors.Unwrap(err))
+	}
+	modules := result.Config["modules"].(map[string]any)
+	if entry, ok := modules["samba_dc"].(map[string]any); !ok || len(entry) != 0 {
+		t.Fatalf("expected Samba selection without a pinned domain, got %v", entry)
 	}
 }

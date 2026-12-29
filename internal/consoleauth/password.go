@@ -9,6 +9,7 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/argon2"
 )
@@ -20,7 +21,13 @@ const (
 	argonSaltBytes              = 16
 	argonKeyBytes               = 32
 	maximumPasswordBytes        = 1024
+	// minimumPasswordCharacters counts Unicode code points and applies only
+	// when a password is set, so an older shorter password can still sign in.
+	minimumPasswordCharacters = 8
 )
+
+// ErrPasswordTooShort reports a new owner password below the minimum length.
+var ErrPasswordTooShort = errors.New("password must have at least 8 characters")
 
 // HashPassword creates an Argon2id PHC record using the package's fixed,
 // reviewable parameters and crypto/rand salt.
@@ -57,12 +64,13 @@ func VerifyPassword(encoded, password string) (bool, error) {
 	return subtle.ConstantTimeCompare(candidate, expected) == 1, nil
 }
 
+// validatePasswordInput checks a password being set, never one used to sign in.
 func validatePasswordInput(password string) error {
-	if password == "" {
-		return errors.New("password must not be empty")
-	}
 	if len(password) > maximumPasswordBytes {
 		return errors.New("password is too long")
+	}
+	if utf8.RuneCountInString(password) < minimumPasswordCharacters {
+		return ErrPasswordTooShort
 	}
 	return nil
 }

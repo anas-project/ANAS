@@ -44,6 +44,7 @@ type rollbackHTTPRequest struct {
 	AllowRisky               *bool     `json:"allow_risky,omitempty"`
 	ConfirmedDeploymentID    string    `json:"confirmed_deployment_id,omitempty"`
 	ConfirmedGuardedChanges  *[]string `json:"confirmed_guarded_changes,omitempty"`
+	StepUpProof              string    `json:"step_up_proof,omitempty"`
 }
 
 type rollbackPreviewResponse struct {
@@ -189,12 +190,16 @@ func (h *handler) rollbackDeployment(w http.ResponseWriter, r *http.Request, par
 	if !h.decodeDeploymentJSON(w, r, &request) {
 		return
 	}
+	stepUpProof := request.StepUpProof
+	// Every submission carries a fresh one-use proof, so the proof is not part
+	// of the request identity: a retry after a lost response finds its job.
+	request.StepUpProof = ""
 	if request.DeploymentID == "" {
 		writeProblem(w, http.StatusBadRequest, "rollback_request_invalid", "deployment_id must explicitly identify the rollback target")
 		return
 	}
 	bound := request.ExpectedActiveDeployment != "" || request.ExpectedDigest != "" || request.AllowRisky != nil ||
-		request.ConfirmedDeploymentID != "" || request.ConfirmedGuardedChanges != nil
+		request.ConfirmedDeploymentID != "" || request.ConfirmedGuardedChanges != nil || stepUpProof != ""
 	if !bound {
 		preview, err := service.PreviewRollback(r.Context(), application.RollbackPreviewRequest{DeploymentID: request.DeploymentID})
 		if err != nil {
@@ -209,6 +214,17 @@ func (h *handler) rollbackDeployment(w http.ResponseWriter, r *http.Request, par
 	if request.ExpectedActiveDeployment == "" || !validSHA256Hex(request.ExpectedDigest) || request.AllowRisky == nil ||
 		request.ConfirmedDeploymentID == "" || request.ConfirmedGuardedChanges == nil {
 		writeProblem(w, http.StatusPreconditionRequired, "rollback_confirmation_required", "rollback requires a complete impact confirmation")
+		return
+	}
+	// The kernel authenticates each terminal socket request and the peer has no
+	// console password, so only console sessions re-authenticate.
+	stepUpRequired := principal.Source != LocalPeerSource
+	if stepUpRequired && stepUpProof == "" {
+		writeProblem(w, http.StatusPreconditionRequired, "step_up_required", "deployment rollback requires a step-up proof")
+		return
+	}
+	if stepUpRequired && !validDeploymentStepUpProof(stepUpProof) || !stepUpRequired && stepUpProof != "" {
+		writeProblem(w, http.StatusBadRequest, "step_up_invalid", "step-up proof format is invalid for this request")
 		return
 	}
 	idempotencyKey, ok := deploymentIdempotencyKey(w, r)
@@ -242,6 +258,10 @@ func (h *handler) rollbackDeployment(w http.ResponseWriter, r *http.Request, par
 		writeProblem(w, http.StatusConflict, "rollback_preview_changed", "active deployment or rollback impact changed after preview")
 		return
 	}
+	if stepUpRequired && !h.consumeActionStepUp(w, r, deploymentaudit.ActionRollback, workspaceID, preview.TargetDeployment,
+		rollbackStepUpStateDigest(workspaceID, preview), stepUpProof) {
+		return
+	}
 	execution := application.RollbackRequest{
 		DeploymentID: preview.TargetDeployment, ExpectedActiveDeployment: preview.ActiveDeployment,
 		ExpectedDigest: preview.Digest, AllowRisky: *request.AllowRisky,
@@ -266,6 +286,16 @@ func (h *handler) rollbackDeployment(w http.ResponseWriter, r *http.Request, par
 		h.deploymentHTTP.notify(workspaceID)
 	}
 	writeLifecycleJob(w, created.Job, created.Existing)
+}
+
+// rollbackStepUpStateDigest binds a proof to the target and the exact impact
+// that was current when it was issued.
+func rollbackStepUpStateDigest(workspaceID string, preview application.RollbackPreviewResult) string {
+	body, _ := json.Marshal([]any{
+		deploymentaudit.ActionRollback, workspaceID, preview.TargetDeployment, preview.ActiveDeployment,
+		preview.Digest, nonNilStrings(preview.GuardedChanges),
+	})
+	return consolejobs.DigestRequest(body)
 }
 
 func writeLifecycleJob(w http.ResponseWriter, job consolejobs.Job, existing bool) {

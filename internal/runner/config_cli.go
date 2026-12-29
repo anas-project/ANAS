@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/anas-project/ANAS/internal/application"
 	"github.com/anas-project/ANAS/internal/config"
 )
 
@@ -385,11 +386,18 @@ func effectExecutor(effect string) string {
 }
 
 func applyManagedConfigChangeLocked(workspace, base, cfgPath, moduleRoot string, policy ChangePolicy, updateLock, jsonMode bool) (string, error) {
+	build := policy.Effect == "image_rebuild"
+	if cfg, err := config.Load(cfgPath); err == nil && hasModule(cfg.Modules.Values, ownerModule) {
+		service := newCLIDeploymentPlanService(workspace, cfgPath, moduleRoot, moduleCommandCLISink{jsonMode: jsonMode})
+		service.moduleRoot = func() (string, error) { return moduleRoot, nil }
+		result, err := service.applyAsOwner(context.Background(), application.ApplyRequest{Build: build, UpdateLock: updateLock})
+		return result.DeploymentID, applicationCLIError(err)
+	}
 	opts := prepareOptions{
 		workspace: workspace, base: base, cfgPath: cfgPath,
 		moduleRoot: moduleRoot, updateLock: updateLock,
 	}
-	id, err := materializeDeployment(opts, policy.Effect == "image_rebuild", jsonMode)
+	id, err := materializeDeployment(opts, build, jsonMode)
 	if err != nil {
 		return "", err
 	}

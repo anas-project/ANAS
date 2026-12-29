@@ -268,7 +268,9 @@ type applySnapshotTrigger struct {
 // deploymentSnapshotTrigger decides whether an apply is one the operator cannot
 // take back by editing config.yml and applying again.
 //
-// Two things qualify. A module upgrade that crosses a declared break point, since
+// PostgreSQL maintenance always qualifies; the caller determines it.
+//
+// Two other things qualify. A module upgrade that crosses a declared break point, since
 // after it the old artifact can no longer read the data. And a changed setting
 // whose effect is not automatically reversible — data_migrate rewrites what is
 // there, credential_rotate changes state inside the service that putting the old
@@ -279,13 +281,13 @@ type applySnapshotTrigger struct {
 // evict the pre-breaking snapshot that is the entire reason the mechanism
 // exists. reconcile is idempotent by contract and the restart-family effects do
 // not touch data, so neither is worth a slot.
-func deploymentSnapshotTrigger(current, target *deploymentManifest) *applySnapshotTrigger {
+func deploymentSnapshotTrigger(current, target *deploymentManifest, maintenance map[string]bool) *applySnapshotTrigger {
 	if current == nil || target == nil {
 		return nil
 	}
-	if providers := postgresMaintenanceProviders(current, target); len(providers) > 0 {
+	if len(maintenance) > 0 {
 		return &applySnapshotTrigger{reason: snapshotReasonModuleUpgradeBreaking,
-			detail: "PostgreSQL provider change requires extension maintenance; consumers=" + strings.Join(postgresMaintenanceConsumers(current, target, providers), ",") + "; stop/restart=full workspace"}
+			detail: "PostgreSQL provider change requires extension maintenance; consumers=" + strings.Join(postgresMaintenanceConsumers(current, target, maintenance), ",") + "; stop/restart=full workspace"}
 	}
 	// The upgrade case is reported first: it is the more severe of the two, and
 	// only one snapshot is taken either way.

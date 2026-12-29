@@ -261,9 +261,10 @@ service_install() {
     ANAS_HELPER_DIR="$fixture/service/helper" \
     ANAS_SOURCE_CONFIG="$service_preference" \
     SUDO_USER="${FIXTURE_SUDO_USER:-}" \
-    sh "$repo_root/install.sh" "$@" >/dev/null
+    sh "$repo_root/install.sh" "$@" >"$fixture/service/install.log"
 }
 FIXTURE_SUDO_USER=nan service_install
+grep -Fqx 'Next: open http://<this host>:7788/ and sign in with the one-time token from: sudo anas console token' "$fixture/service/install.log"
 [[ -x "$service_target/anas" && -x "$service_target/anasd" && -x "$fixture/service/helper/anas-helper" && -x "$fixture/service/helper/anas-hostd" ]]
 [[ ! -e "$relay_service_unit" && ! -e "$fixture/service/helper/anas-incus-control-relay" ]]
 grep -qx 'disable --now anas-incus-control-relay-fixture.service' "$systemctl_log"
@@ -279,7 +280,10 @@ grep -Fqx "CacheDirectory=anas" "$service_unit"
 grep -Fqx "Environment=ANAS_MODULE_CACHE=/var/cache/anas/modules" "$service_unit"
 # Reboot recovery is installed without restarting Docker.
 grep -Fqx "ExecStartPost=-$fixture/service/helper/anas-helper restore-macvlan" "$fixture/service/systemd/docker.service.d/anas-macvlan.conf"
-grep -qx 'User=root' "$service_unit"
+if grep -Eq '^[[:space:]]*(User|Group|AmbientCapabilities)=' "$service_unit"; then
+  echo "anasd requires the system manager default identity without ambient capabilities" >&2
+  exit 1
+fi
 grep -qx 'ProtectSystem=strict' "$service_unit"
 grep -qx 'RuntimeDirectory=anas/confirmations' "$service_unit"
 grep -qx 'RuntimeDirectory=anas/cli' "$service_unit"
@@ -321,8 +325,19 @@ grep -qx '# preserve-running-version' "$service_target/anas"
 unset ANAS_FIXTURE_STOP_FAILURE
 sed -i.bak 's/^port: 7788$/port: 7789/' "$service_config"
 rm -f "$service_config.bak"
+# The closing message follows the configured port and the console state.
+printf '{\n  "api_version": "anas.console-state/v1",\n  "state": "enrollment"\n}\n' >"$console_store/capability-state.json"
 service_install
 grep -qx 'port: 7789' "$service_config"
+grep -Fq 'Next: open http://<this host>:7789/' "$fixture/service/install.log"
+printf '{\n  "api_version": "anas.console-state/v1",\n  "state": "full"\n}\n' >"$console_store/capability-state.json"
+service_install
+grep -Fqx 'The console was upgraded and is already set up. Sign in as usual at its existing address.' "$fixture/service/install.log"
+if grep -q 'console token' "$fixture/service/install.log"; then echo 'upgrade of a set-up console suggested a token' >&2; exit 1; fi
+printf '{"Workspace":{"ID":"main"},"Domain":"home.example.test"}\n' >"$console_store/gopeed-bootstrap.json"
+service_install
+grep -Fqx 'The console was upgraded and is already set up. Sign in as usual at https://anas.home.example.test:7789/' "$fixture/service/install.log"
+rm "$console_store/capability-state.json" "$console_store/gopeed-bootstrap.json"
 grep -qx 'daemon-reload' "$systemctl_log"
 grep -qx 'enable anas-hostd-fixture.socket' "$systemctl_log"
 grep -qx 'restart anas-hostd-fixture.socket' "$systemctl_log"

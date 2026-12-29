@@ -11,6 +11,7 @@ import {
   parseFieldValue,
   removeDocumentValue,
   setDocumentValue,
+  selectedModuleNames,
   setModuleSelected,
   validatorFromETag,
 } from "./model"
@@ -75,6 +76,15 @@ describe("configuration draft model", () => {
     expect(moduleSelected(document, "demo")).toBe(true)
     setModuleSelected(document, "existing", false)
     expect(document).toEqual({ modules: { demo: {} } })
+  })
+
+  it("treats a disabled module as unselected and keeps its settings when selected again", () => {
+    const document = { modules: { demo: { enabled: false, config: { port: 80 } } } }
+    expect(moduleSelected(document, "demo")).toBe(false)
+    expect(selectedModuleNames(document)).toEqual([])
+    setModuleSelected(document, "demo", true)
+    expect(document).toEqual({ modules: { demo: { config: { port: 80 } } } })
+    expect(selectedModuleNames(document)).toEqual(["demo"])
   })
 
   it("builds explicit sensitive mutations without persisting unchanged values", () => {

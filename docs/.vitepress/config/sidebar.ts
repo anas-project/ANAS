@@ -153,6 +153,7 @@ export const zhSidebar: DefaultTheme.Sidebar = {
     {
       text: '应用与产品选型',
       items: [
+        { text: '邮件 Module 免费与低成本托管', link: '/research/mail-low-cost-hosting' },
         { text: 'agentes.chat 功能与接入', link: '/research/agentes-chat-integration' },
         { text: '个人 AI Agent 与 ANAS 接入', link: '/research/personal-ai-agent-anas-integration' },
         { text: 'Web 下载器与用户隔离', link: '/research/web-downloader-anas-integration' },
@@ -323,6 +324,7 @@ export const enSidebar: DefaultTheme.Sidebar = {
       text: 'Research',
       items: [
         { text: 'Overview', link: '/en/research/' },
+        { text: 'Low-cost hosting for ANAS Mail (Chinese)', link: '/research/mail-low-cost-hosting' },
         { text: 'agentes.chat integration (Chinese)', link: '/research/agentes-chat-integration' },
         { text: 'Personal AI agents and ANAS integration (Chinese)', link: '/research/personal-ai-agent-anas-integration' },
         { text: 'Web downloaders and user isolation (Chinese)', link: '/research/web-downloader-anas-integration' },

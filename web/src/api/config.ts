@@ -18,6 +18,18 @@ export interface ConfigPutResult {
   etag: string
 }
 
+// Old Gopeed releases omitted B from byte-based fields and treated the
+// stored value as MiB. Normalize the presentation on both GET and PUT.
+function normalizeSizeUnits(fields: ConfigSnapshot["fields"]) {
+  for (const field of fields) {
+    if (field.module !== "gopeed" || field.type !== "int") continue
+    if (!["runtime_memory_budget_bytes", "controller_memory_limit_bytes", "min_free_bytes", "global_file_serve_bps"].includes(field.parameter)) continue
+    field.format_hint = "size"
+    field.units = ["B", "K", "M", "G"]
+    if (field.label) field.label = field.label.replace(/\s*[（(](?:字节|位元組|バイト|바이트|[Bb]ytes|octets)(?:\/(?:s|秒|초))?[）)]$/, "")
+  }
+}
+
 function requestOrigin(): string {
   return window.location.origin
 }
@@ -38,6 +50,7 @@ export async function getWorkspaceConfig(workspace: string, language: string): P
     headers: { "Accept-Language": language },
   })
   const snapshot = requireData(data, error)
+  normalizeSizeUnits(snapshot.fields)
   const etag = response.headers.get("ETag")
   if (snapshot.managed && etag === null) throw new APIProblemError({ code: "config_response_invalid" })
   return { data: snapshot, etag }
@@ -81,5 +94,6 @@ export async function putWorkspaceConfig(
     body: candidate,
   })
   const saved = requireData(data, error)
+  normalizeSizeUnits(saved.fields)
   return { data: saved, etag: response.headers.get("ETag") ?? validatorETag(saved.validator) }
 }

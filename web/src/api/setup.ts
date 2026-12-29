@@ -194,6 +194,13 @@ export function jobValue<T>(job: JobDetail): T | undefined {
   return ("value" in result ? result.value : result) as T
 }
 
+// The workspace path offered before the operator edits it: a separate btrfs
+// disk when there is one.
+export function suggestedWorkspacePath(mounts: readonly SetupFilesystem[]): string {
+  const btrfs = mounts.find((mount) => mount.btrfs && mount.mount !== "/")
+  return btrfs === undefined ? "/srv/anas" : `${btrfs.mount}/anas`
+}
+
 // defaultWorkspaceID mirrors hostsetup.DefaultWorkspaceID:
 // "/srv/anas" -> "anas", "/data/My NAS" -> "my-nas".
 export function defaultWorkspaceID(path: string): string {

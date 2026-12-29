@@ -12,7 +12,7 @@ export type AuditEvent = components["schemas"]["AuditEvent"]
 export interface AuditFilter {
   type?: string
   actor?: string
-  outcome?: string
+  outcome?: string[]
   since?: string
   until?: string
 }
@@ -22,10 +22,11 @@ export interface AuditFilter {
 export async function listAuditEvents(limit: number, cursor?: string, filter: AuditFilter = {}): Promise<AuditEventList> {
   const query: AuditFilter & { limit: number; cursor?: string } = { limit }
   if (cursor !== undefined) query.cursor = cursor
-  for (const key of ["type", "actor", "outcome", "since", "until"] as const) {
+  for (const key of ["type", "actor", "since", "until"] as const) {
     const value = filter[key]?.trim()
     if (value) query[key] = value
   }
+  if (filter.outcome?.length) query.outcome = filter.outcome
   const { data, error } = await api.GET("/api/v1/audit-events", { params: { query } })
   if (error || data === undefined) throw new APIProblemError(error)
   return data

@@ -1,5 +1,7 @@
 # Research
 
+- [Free and low-cost hosting for ANAS Mail](/research/mail-low-cost-hosting) — Chinese research, evidence as of 2026-12-13. Compares Cloudflare and Resend for separate inbound and outbound service, Oracle Cloud and Google Compute Engine for VM hosting, AWS SES plus Lambda for an alternate inbound path, and Zoho for hosted mailboxes. No cloud deployment or delivery tests were performed.
+
 - [Authelia as an IAM Module](/research/authelia-iam-feasibility) — Chinese research, evidence as of 2026-12-02. Covers the module inventory, split protocol selection, upstream issues, the official identifier CLI and the directory subject patch.
 
 - [agentes.chat features and ANAS integration](/research/agentes-chat-integration) — Chinese research, evidence as of 2026-11-13. Inspects pinned source for Claude Code, Codex app-server, Antigravity CLI and direct model APIs; distinguishes inbound MCP access from subscription execution. Recommends an isolated trial, Full pinned-source inspection finds no generic OIDC, LDAP or trusted-header login; proposes adapting Better Auth for OIDC through the existing IAM, with directory authentication behind it. Runner isolation and credential recovery remain unverified. No deployment or model-account testing was performed.

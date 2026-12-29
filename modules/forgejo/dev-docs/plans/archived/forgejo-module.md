@@ -2,7 +2,7 @@
 doc_type: plan
 status: done
 created: 2026-08-21
-updated: 2026-11-11
+updated: 2026-12-18
 ---
 
 # Forgejo Module 实施计划
@@ -1399,3 +1399,60 @@ Forgejo 侧实现基线，不重开本计划已通过的首发范围。
   全包通过（含新增 `TestAnasRPInitiatedLogout` 与既有 `TestAnasBackchannelLogout`）。未构建正式镜像。
 - 待执行：nans.lan 上 LLNG × Forgejo 真实浏览器 E2E（本地先失效、中央会话结束、一次性 state、原 Cookie 不能静默恢复、
   另一浏览器会话保留、IAM 不可用时仍本地退出且无统一完成提示）。
+
+## 2026-12-17 ARM64 增补验收
+
+保留此前 amd64 结论。基线 `c947780b`，Actions Controller 另含本次 Dockerfile 修复
+（文件 SHA-256 `09e7ca9791603b4b21ea73c38d61f235361eb55c57918cfe1234cf3478ada31a`）。
+原先从 amd64 交叉构建在设置 GOBIN 的 go install 处失败，改用 go build 指定目标文件。
+第一次辅助构建的 dockerd 使用了宿主 containerd，发现后已停止。后续重建使用专用 containerd、
+独立存储与套接字。下载中断后重取 Forgejo 源码并核对固定摘要，TLS 超时后重试构建成功。
+
+- nans 两份正式 Dockerfile 生成 linux/arm64，mm2 加载的 Forgejo 配置摘要为
+  `sha256:f9a79a71b5e87470af2efd7e1f92f6cc8caafe10aa2dda1958dc57460b3ccfa9`，
+  Controller 为 `sha256:41f8b7cc3ecb3e9015c6ceafc973351eab956f0e4750ecfbf11639d6a9084435`。
+  原生版本为 Forgejo 17.0.1 和 Incus 7.3，Controller 镜像默认用户 65532。
+  首次版本探针误传不支持的 `version --client`，改用 `--version` 通过。
+- mm2 上 entrypoint 14、OIDC 退出 10、Controller 48 项顶层测试通过。Controller 的真实
+  scoped runner API、PostgreSQL 恢复、单作业进程 3 项需要独立夹具，已跳过。FORGEJO-R-052/053 未结算。
+- 构建证据见 nans `/srv/anas-armtest17/arm17-evidence.tgz`，运行证据见 mm2
+  `/home/ubuntu/anas-arm-1217.OtnMUxge/`。两份归档的校验信息汇总在发布验证计划。
+
+### 2026-12-17 mm2 PostgreSQL 与 LLNG 联合部署
+
+首轮 `20261217T101702Z-ae1fdc1d` 在 Forgejo OIDC 配置失败后自动停止。第二次 apply
+拒绝沿用有 Resource 记录的 PostgreSQL 数据。换空工作区只部署 Forgejo 及依赖，仍在
+OIDC 配置失败，容器中对发现地址的请求超时。独立 Docker 网络中添加仅匹配测试入口
+`10.254.0.2:9000` 的转发和源地址转换规则后，两个测试网络均通过内部 CA 验证并读取
+正确 issuer。BusyBox wget 默认 CA 仍报错，单列为工具诊断。未关闭产品证书校验。
+新工作区九模块普通 apply 通过，部署为 `20261217T103902Z-6ee536d7`，禁用 Actions
+的预检与清理容器均退出 0。FORGEJO-R-050 托管部分 5 组通过，包含受信 TLS、无多余
+控制器账号、HTTPS 与 SSH 双向提交和克隆、LFS 和 Package 字节比对。
+
+FORGEJO-R-051、R-060 通过。首轮完成降权与映射移除后，mm2 旧 Docker CLI
+不识别 stop 的长参数 `--timeout`，改为同值的 `-t`，完整重跑 `forgejo2` 14 项通过。
+含真实浏览器正常登录、不可变目录标识、管理员映射、组拒绝、管理员降权、映射团队移除
+且手工团队保留、IAM 不可用时新登录失败、恢复后账号 ID 保持及托管回归。
+`dual1` 退出 0，共 12 项通过，详见根双向登出计划第 14 节。测试控制只操作本轮专属
+LLNG 与 Forgejo 容器。脚本适配专用套接字、隔离网络、ARM64 镜像配置 ID、浏览器与旧 Git。
+
+重复 apply 到 `20261217T111415Z-e4372065`，`fj10.log` 验证原有两条分支提交 ID、
+LFS 与包内容一致。FORGEJO-R-050 未完成，联合备份在导出镜像时因根盘容量中止，
+未执行恢复。须补验备份恢复并核对已有发布版本的升级回滚适用性。R-054 允许分开判断，
+目前 ARM64 托管与 Actions 均不放行，保留已归档 amd64 基线。证据与清理见根发布验证计划。
+
+### 2026-12-18 whlspad ARM64 续验
+
+FORGEJO-R-050 的 PostgreSQL 首次部署、TLS、Git HTTP 与 SSH 交叉读写、LFS 和包
+字节比对在 199 通过。沿用上节 Forgejo 与控制器镜像，关闭 Actions，两项一次性容器
+退出 0。按 `.github/workflows/container-images.yml` 的正式发布标签规则核对 origin
+和 CNB，均返回 128 条模块引用，均无 `module/forgejo/*`。据此本轮没有可用于升级回滚的
+已发布旧版本。匿名 GHCR 标签查询返回 403，未作为无旧版的证据。后续有正式旧版时
+须执行升级回滚。R-054 允许单独评估托管，199 无 KVM，未覆盖 Actions 执行面。
+
+FORGEJO-R-050 本轮 ARM64 托管验收通过。重复 apply、Nextcloud 重启和联合备份后
+均复读两条分支提交、LFS 与包字节。备份后从 main 创建并读回 `after-backup-199`，
+恢复后该分支返回 404，main 和 ssh-acceptance 提交 ID、LFS 与包均与备份前一致。
+证据见根发布验证计划 2026-12-18 记录及 199 的 `full/branch12.json`、
+`llng-verify-probe/result.json`。结合 mm2 的 R-051、060，纯托管可进入 ARM64
+发布评审。未更改发布平台，未将 R-052、053 的 Actions 执行面计为通过。

@@ -11,6 +11,7 @@ import { APIProblemError, problemMessage } from "../api/problems"
 import type { components } from "../api/schema"
 import ConfirmDialog from "../components/ConfirmDialog.vue"
 import { messages, type Locale } from "../i18n/messages"
+import { moduleTitle } from "./model"
 
 type LifecyclePreview = components["schemas"]["LifecyclePreviewResponse"]
 type LifecycleAction = components["schemas"]["LifecyclePreview"]["action"]
@@ -87,19 +88,23 @@ async function confirm(): Promise<void> {
 </script>
 
 <template>
+  <!-- The caller's own controls for the Module share this one row. -->
   <div class="row-actions">
+    <slot name="before" />
     <button
       v-for="action in actions"
       :key="action"
       type="button"
-      class="text-button"
+      class="secondary-button button-small"
+      :class="{ 'button-danger': action === 'stop' }"
       :disabled="busy"
       @click="ask(action)"
     >{{ label(action) }}</button>
+    <slot />
     <p v-if="errorCode" class="inline-error" role="alert">{{ problemMessage(locale, errorCode) }}</p>
     <ConfirmDialog
       :open="preview !== null"
-      :title="preview ? `${label(preview.preview.action)} · ${module.name}` : ''"
+      :title="preview ? `${label(preview.preview.action)} · ${moduleTitle(module)}` : ''"
       :help="text.lifecycleDialogHelp"
       :impact-label="text.lifecycleActualChain"
       :impact="preview?.preview.affected_modules ?? []"

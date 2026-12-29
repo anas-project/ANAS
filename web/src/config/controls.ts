@@ -3,6 +3,9 @@
 // derived from the field the server sends; the server still validates every
 // value against the parameter's own type and constraints, so a control only
 // has to produce a value the Module already accepts.
+import { unitLabel } from "../i18n/format"
+import type { Messages } from "../i18n/messages"
+import type { Locale } from "../i18n/locales"
 import {
   documentValue,
   parseFieldValue,
@@ -211,6 +214,40 @@ export function fieldValue(document: ConfigDocument, field: ConfigField): { pres
   return { present: current.present, text: current.present ? storedText(current.value) : "" }
 }
 
+// Validate supplied values on the current page. Missing inputs and rules
+// spanning fields or Modules are checked during the final review.
+export function constraintIssue(field: ConfigField, raw: string): string {
+  if (!raw.trim() || fieldReadOnly(field)) return ""
+  const c = field.constraints
+  if (field.type === "int") {
+    const n = Number(raw)
+    if (!Number.isSafeInteger(n)) return "123"
+    if (c.minimum !== undefined && n < c.minimum) return "≥ " + c.minimum
+    if (c.maximum !== undefined && n > c.maximum) return "≤ " + c.maximum
+  }
+  if (field.type === "enum" && !field.allowed_values.includes(raw)) return field.allowed_values.join(" / ")
+  if (field.type !== "string") return ""
+  const value = c.format ? raw.trim() : raw
+  const length = [...value].length
+  if (c.min_length !== undefined && length < c.min_length) return "length ≥ " + c.min_length
+  if (c.max_length !== undefined && length > c.max_length) return "length ≤ " + c.max_length
+  if (c.format === "dns_name") {
+    const domain = value.replace(/\.$/, "")
+    const labels = domain.split(".")
+    if (domain.length > 253 || labels.some(s => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(s)) ||
+        (labels.length === 4 && labels.every(s => /^\d+$/.test(s) && Number(s) <= 255))) return "nas.example.test"
+  }
+  if (c.format === "ipv4" && (value.split(".").length !== 4 ||
+      value.split(".").some(s => !/^(0|[1-9]\d{0,2})$/.test(s) || Number(s) > 255))) return "IPv4"
+  if (c.pattern) {
+    // Some Go expressions have no JavaScript equivalent. Leave those to the server.
+    try {
+      if (!new RegExp(c.pattern, "u").test(value)) return c.pattern
+    } catch { return "" }
+  }
+  return ""
+}
+
 export type DefaultDisplay = "static" | "inherited" | "resolved" | "generated" | "required" | "none"
 
 export function defaultDisplay(field: ConfigField): DefaultDisplay {
@@ -227,6 +264,31 @@ export function defaultDisplay(field: ConfigField): DefaultDisplay {
     default:
       return field.input_required ? "required" : "none"
   }
+}
+
+// The value that applies when a field is not set. An inherited value comes
+// from the server without has_default, which marks literal defaults only.
+export function unsetValue(field: ConfigField): string {
+  return field.has_default || field.default_source === "inherited" ? field.default ?? "" : ""
+}
+
+// Fills in what each field with inherits_from falls back to, read from the
+// draft so an unsaved change of the source shows at once. The value stays empty
+// when the source is empty or this field cannot take it.
+export function inheritedFields(fields: readonly ConfigField[], draft: ConfigDocument): ConfigField[] {
+  const byPath = new Map(fields.map((field) => [field.path, field]))
+  return fields.map((field) => {
+    const source = field.inherits_from === undefined ? undefined : byPath.get(field.inherits_from)
+    if (source === undefined) return field
+    const current = fieldValue(draft, source)
+    let value = current.present ? current.text.trim() : source.default ?? ""
+    // An unset locale follows an explicit default language before the host.
+    if (!current.present && source.path === "global.default_locale" &&
+        documentValue(draft, ["global", "default_language"]).value) value = ""
+    // A DNS engine does not inherit a provider it does not support.
+    if (field.options?.length && !field.options.some((option) => option.value === value)) value = ""
+    return { ...field, default: value, default_source: "inherited" }
+  })
 }
 
 export type EffectMark = "sync" | "restart" | "rebuild" | "migrate" | "rotate" | "locked"
@@ -251,7 +313,7 @@ export function effectMark(field: { effect: string }): EffectMark | null {
 }
 
 export function fieldReadOnly(field: ConfigField): boolean {
-  return !field.editable || field.effect === "credential_rotate" || field.effect === "immutable"
+  return !field.editable || field.effect === "credential_rotate"
 }
 
 // A required field counts as missing until it has a value in the draft or,
@@ -297,21 +359,30 @@ export function matchesQuery(field: ConfigField, query: string): boolean {
 // folded (2026-11-13 user decision; CONSOLEUX-R-040).
 export function primaryField(field: ConfigField): boolean {
   if (field.input_required && !field.has_default) return true
-  if (field.effect === "immutable") return true
+  if (field.effect === "immutable" || field.path === "global.virtual_domain") return true
   if (field.path.startsWith("secrets.")) return true
   // A Module's DNS provider that inherits the domain DNS provider is set in
   // the global settings; only the global field leads (CONSOLEUX-R-061).
-  if (field.default_source === "inherited") return false
+  if (field.default_source === "inherited" && field.default) return false
+  return offersCredentials(field)
+}
+
+function offersCredentials(field: ConfigField): boolean {
   return field.options?.some((option) => (option.credentials?.length ?? 0) > 0) ?? false
 }
 
-export function fieldSections(fields: readonly ConfigField[], query: string): FieldSection[] {
+// saved is the configuration the form started from: a DNS provider a Module
+// already sets for itself leads, next to its credentials.
+export function fieldSections(fields: readonly ConfigField[], query: string, saved: ConfigDocument = {}): FieldSection[] {
   const sections = new Map<FieldGroup, FieldSection>()
   for (const field of fields) {
+    if (field.path === "gopeed.file_access_interface" && field.allowed_values.length === 1 &&
+        field.default === field.allowed_values[0] && !field.input_required) continue
     if (!matchesQuery(field, query)) continue
     const group = groupOrder.includes(field.group) ? field.group : "other"
     const section = sections.get(group) ?? { group, fields: [], advanced: [] }
-    ;(primaryField(field) ? section.fields : section.advanced).push(field)
+    const lead = primaryField(field) || (offersCredentials(field) && fieldValue(saved, field).text !== "")
+    ;(lead ? section.fields : section.advanced).push(field)
     sections.set(group, section)
   }
   // A DNS credential sorts right after the provider field that asks for it.
@@ -333,6 +404,16 @@ export interface PendingChange {
   before: { present: boolean; text: string }
   after: { present: boolean; text: string }
   secret?: SensitiveOperation
+}
+
+// An opened secret input that is still blank changes nothing: the stored value,
+// if any, is kept.
+export function settledOperations(
+  operations: Readonly<Record<string, SensitiveOperation>>,
+  values: Readonly<Record<string, string>>,
+): Record<string, SensitiveOperation> {
+  return Object.fromEntries(Object.entries(operations).filter(([path, operation]) =>
+    operation === "unset" || (operation === "set" && (values[path] ?? "") !== "")))
 }
 
 // Lists the fields whose draft differs from the saved configuration, in form
@@ -438,6 +519,26 @@ export function optionLabel(field: ConfigField, value: string, locale: string, a
   return productNames[value] ?? value
 }
 
+export function displayUnit(field: ConfigField, unit: FieldUnit, locale: Locale): string {
+  const label = unitLabel(locale, unit)
+  return field.parameter === "global_file_serve_bps" ? label + "/s" : label
+}
+
+// A stored value the way its control shows it: a choice by name, a switch as
+// on or off, a size or duration with its unit.
+export function valueLabel(field: ConfigField, value: string, locale: Locale, text: Messages): string {
+  const kind = controlKind(field)
+  if (kind === "toggle" && (value === "true" || value === "false")) {
+    if (field.path === "global.virtual_domain") return value === "true" ? text.domainInternal : text.domainPublic
+    return value === "true" ? text.toggleOn : text.toggleOff
+  }
+  if (value === "") return ""
+  if (["segmented", "select", "suggest"].includes(kind)) return optionLabel(field, value, locale, text.optionAuto)
+  if (kind !== "duration" && kind !== "size") return value
+  const split = splitUnitValue(field, value)
+  return split === null ? value : `${split.amount} ${displayUnit(field, split.unit, locale)}`
+}
+
 // ---- DNS provider credentials ----------------------------------------------
 
 // credentialFields turns the credentials of each DNS provider currently chosen
@@ -446,21 +547,35 @@ export function optionLabel(field: ConfigField, value: string, locale: string, a
 // parameter. Changing the provider shows that provider's credentials instead.
 const credentialProvider = new WeakMap<ConfigField, ConfigField>()
 
+// Paths of the parameters that the choices in effect require.
+function chosenParameters(fields: readonly ConfigField[], draft: ConfigDocument): Set<string> {
+  const paths = new Set<string>()
+  for (const field of inheritedFields(fields, draft)) {
+    const value = fieldValue(draft, field).text.trim() || unsetValue(field)
+    const option = field.options?.find((item) => item.value === value)
+    for (const parameter of option?.required_parameters ?? []) paths.add(`${field.module}.${parameter}`)
+  }
+  return paths
+}
+
+// It also marks required the parameters the chosen provider needs (Cloudflare's
+// zone ID in ddns_updater), whether the provider is the Module's own or inherited.
 export function credentialFields(
   fields: readonly ConfigField[],
   draft: Parameters<typeof fieldValue>[0],
   help: (provider: string, key: string) => string,
 ): ConfigField[] {
   const out: ConfigField[] = []
+  const needed = chosenParameters(fields, draft)
   for (const field of fields) {
-    out.push(field)
-    if (!field.options?.some((option) => (option.credentials?.length ?? 0) > 0)) continue
+    out.push(needed.has(field.path) && !field.has_default ? { ...field, input_required: true } : field)
+    if (!offersCredentials(field)) continue
     const chosen = fieldValue(draft, field)
     // An inherited provider's credentials are entered with the domain DNS
     // provider in the global settings, not again on each Module.
     if (!chosen.present && field.default_source === "inherited") continue
     const value = chosen.present ? chosen.text : field.default ?? ""
-    const option = field.options.find((item) => item.value === value)
+    const option = field.options?.find((item) => item.value === value)
     for (const credential of option?.credentials ?? []) {
       const secret: ConfigField = {
         path: credential.path,

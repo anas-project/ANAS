@@ -33,7 +33,7 @@ function initial(): string {
 <template>
   <button
     type="button"
-    :class="['module-card', { selected, locked }]"
+    :class="['module-card', { selected, locked, unavailable: disabled }]"
     :aria-pressed="selected"
     :aria-disabled="locked || disabled"
     :data-module-card="module.name"

@@ -105,6 +105,10 @@ secrets:
         - {key: TENCENTCLOUD_SECRET_KEY, role: secret}
 ```
 
+engine 还可以用 `parameters` 列出这个平台必需的 Module 参数（如 `ddns_updater` 使用 Cloudflare 时的
+`zone_identifier`）。它与凭据一起在 Hook 运行前检查，控制台也据此标出必填项；其他平台不需要，因此
+`module.yml` 中仍是可选参数。
+
 规范平台名取 lego 的 CLI provider 代码，因为 lego 覆盖的厂商远多于两个 DDNS 引擎，
 最少产生歧义。engine 的 provider 代码自动成为别名，所以用户写 ddns-go 界面里看到的
 `name_com`、`nsone`，或 lego 的 `namedotcom`、`ns1`，都能解析到同一个平台；
@@ -222,7 +226,7 @@ capability_bindings:
 顺序写死在代码里而不是靠目录枚举，否则新增一个 module 就可能改变已有部署的解析结果。
 `ddns_go` 在前的理由是它会探测宿主 IPv6，而这正是家用部署真正需要的场景。
 
-锁定的实现不再支持所选厂商时会重新解析，而不是硬保留。
+锁定的实现不再支持所选厂商时会重新解析，而不是硬保留。锁定的实现被禁用时，只改用用户已启用的另一个实现；没有则报错，不自动添加。
 
 ### 4.3 重叠是警告，不是拒绝
 

@@ -382,7 +382,7 @@ def main():
         record('real-IAM-team-removal', mapped and not member('reviewers', 'user'), elapsed=round(time.monotonic()-started, 2))
         record('manual-team-preserved', member('manual', 'user'))
         owned(prefix + args.provider)
-        d('stop', '--timeout', '30', prefix + args.provider)
+        d('stop', '-t', '30', prefix + args.provider)
         provider_stopped = True
         assert not owned(prefix + args.provider)['State']['Running']
         browser('iam-down', 'user', 'unavailable')

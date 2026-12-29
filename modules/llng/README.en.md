@@ -10,7 +10,7 @@ SSO portal, application launcher, and OIDC/SAML identity provider.
 | Item | Value |
 | --- | --- |
 | Module | `llng` |
-| Version / revision | `2.23.4-r20` |
+| Version / revision | `2.23.4-r21` |
 | Status | `release` |
 | Category | `identity` |
 | Runtime | `compose` |

@@ -115,6 +115,12 @@ config:
     max_original_bytes:
       effect: container_recreate
       description: Sets the maximum size of a newly uploaded original; existing originals remain readable.
+management:
+  surfaces:
+    - id: web
+      uri_from: BOOKKEEPING_URL
+      authentication:
+        primary: iam
 logic:
   hook:
     command: [go, run, ./hook]

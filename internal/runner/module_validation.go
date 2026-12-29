@@ -76,6 +76,9 @@ func (a *app) validateModules() error {
 	if err := normalizeConfiguredParameterEnvWithSensitive(a.env, a.reg, a.sensitiveEnvKeySet()); err != nil {
 		return fmt.Errorf("resolved deployment config: %w", err)
 	}
+	if err := a.checkMailBaseline(); err != nil {
+		return err
+	}
 	// Normalization can make a public alias equal to a sensitive value (for
 	// example after enum case-folding or DNS-name canonicalization). Rebuild
 	// the cached set from the normalized environment before scoping any Hook.

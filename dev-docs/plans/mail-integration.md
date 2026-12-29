@@ -2,7 +2,7 @@
 doc_type: plan
 status: implementing
 created: 2026-10-24
-updated: 2026-12-18
+updated: 2026-12-24
 ---
 
 # 邮件 Module 与目录集成计划
@@ -15,6 +15,10 @@ updated: 2026-12-18
 本计划承接[正式要求](../requirements/mail-integration.md)，安排 Go + PostgreSQL + DMS + Roundcube 的 Module 实现。本主题覆盖邮件 Module 与 Samba/IAM/门户的协作，继续归根 dev-docs。当前保持 developing / implementing。2026-11-14 在 nan 的隔离环境中，以 `nan.hlong.wang` 完成了 Casdoor 和 LLNG 的真实 Core 安装、基本浏览器链路、应用读信授权、原生故障矩阵，以及正式停机备份到空工作区的恢复；R-029/R-030/R-031 的恢复和 R-034 的 AD 故障撤权取得完整判据证据。§4.228 对 72 项有效要求的冻结结论为 9 项完整通过、39 项尚未闭合、23 项受阻、R-072 实际 systemd 启动失败；这是上轮历史证据，不是实现完成百分比。续轮 §4.229 已关闭该启动缺陷并通过实际启动/收件/重启，增加绑定已保存修订的只读配置核验，并以四项正式 Core 停机故障补齐 R-035 整条验收。逐封逐收件人发送状态现已按原 R-074 单元与 e2e 判据完成验收；完整跨人员地址移交、最终正向启用/readiness 闭环及公网实测仍未完成，M1—M6 均保持实施中；续轮未把全部 72 项重新执行一遍。
 
 > 2026-12-18 0.1.0-r2 在 nans.lan 隔离虚拟机完成新装和地址移交，不改变 r1 冻结或发布状态。范围与证据见 [Web 改版计划 M6](web-ui-redesign.md)。既有验收结论保持原范围。
+
+## 2026-12-24 首次部署计划回归
+
+MAILMOD-R-065 相关的部署前置配置已在 nans.lan:18080 通过。用户确认首次独立新域允许空目录基线和示例配额。Chrome 确认页展示四项配额，未手填 Samba 邮件参数，计划包含 Mail、Samba DC 和用户门户。测试包、失败重试及清理记录见[控制台计划](console-redesign.md)。本次未执行 apply，目录实际写入、Tutorial 与邮件收发仍按原验收范围核验。
 
 ## 1. 已确认方向与证据基线
 

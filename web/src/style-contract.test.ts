@@ -60,6 +60,7 @@ const pairs: [string, string, number][] = [
   ["--warn-text", "--warn-bg", 4.5],
   ["--warn-text", "--banner-bg", 4.5],
   ["--danger-text", "--danger-bg", 4.5],
+  ["--danger-text", "--surface", 4.5],
   ["--on-danger", "--danger-strong", 4.5],
   ["--ok-text", "--ok-bg", 4.5],
   ["--code-text", "--code-bg", 4.5],

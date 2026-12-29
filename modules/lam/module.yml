@@ -113,6 +113,12 @@ identity:
   application_group: true
 features:
   domain: true
+management:
+  surfaces:
+    - id: web
+      uri_from: LAM_APPLICATION_URL
+      authentication:
+        primary: local
 logic:
   hook:
     command:

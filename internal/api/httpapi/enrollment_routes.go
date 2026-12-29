@@ -277,6 +277,8 @@ func writeEnrollmentError(w http.ResponseWriter, err error) {
 	case errors.Is(err, consoleauth.ErrSessionUnauthorized), errors.Is(err, consoleauth.ErrCredentialExpired),
 		errors.Is(err, consoleauth.ErrHandoffUnauthorized):
 		writeProblem(w, http.StatusUnauthorized, "enrollment_unauthorized", "enrollment credential is invalid or expired")
+	case errors.Is(err, consoleauth.ErrPasswordTooShort):
+		writeProblem(w, http.StatusBadRequest, "owner_password_too_short", "the password must have at least 8 characters")
 	case errors.Is(err, consoleauth.ErrRecoveryRequired), errors.Is(err, consoleauth.ErrAuditUnavailable):
 		writeProblem(w, http.StatusServiceUnavailable, "enrollment_unavailable", "enrollment state is unavailable")
 	default:

@@ -20,7 +20,7 @@ afterEach(() => {
 })
 
 describe("deployment API", () => {
-  it("binds full-state step-up and plan to the same workspace and origin", async () => {
+  it("plans without a password and binds step-up to the same workspace and origin", async () => {
     const fetch = vi
       .fn()
       .mockResolvedValueOnce(
@@ -44,8 +44,8 @@ describe("deployment API", () => {
     vi.stubGlobal("window", { location: { origin: "https://nas.example" } })
     vi.stubGlobal("fetch", fetch)
 
-    const stepUp = await issueDeploymentStepUp("main", "owner-password", "csrf")
-    await planWorkspaceDeployment("main", "csrf", stepUp.proof)
+    await issueDeploymentStepUp("main", "owner-password", "csrf")
+    await planWorkspaceDeployment("main", "csrf")
 
     const stepRequest = fetch.mock.calls[0]?.[0] as Request
     expect(stepRequest.headers.get("Origin")).toBe("https://nas.example")
@@ -57,7 +57,7 @@ describe("deployment API", () => {
     })
     const planRequest = fetch.mock.calls[1]?.[0] as Request
     expect(planRequest.headers.get("X-CSRF-Token")).toBe("csrf")
-    expect(await planRequest.clone().json()).toEqual({ step_up_proof: stepUp.proof })
+    expect(await planRequest.clone().json()).toEqual({})
   })
 
   it("sends the explicit risk decision, confirmation binding, and idempotency key", async () => {

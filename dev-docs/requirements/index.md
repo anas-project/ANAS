@@ -18,7 +18,7 @@
 | [应用图标与可导入主题](application-themes.md) | 全部内置应用图标、两套内置主题、管理员导入、个人选择与全站默认 | 13/16 已完成 |
 | [分组共享清单](identity-group-catalog.md) | Module 声明、共享只读清单、Samba 同源建组与门户介绍 | 6/6 已完成 |
 | [目录主邮箱与门户建号](directory-primary-email.md) | 系统生成主邮箱、独立邮箱后缀、指定人员 OU、原生创建与已有地址迁移 | 7/7 已完成 |
-| [relational_database 扩展生命周期要求](relational-database-extensions.md) | 最小 PostgreSQL 扩展声明、固定版本、权限和就绪、受控升级与 ANAS 恢复 | 19/19 已完成 |
+| [relational_database 扩展生命周期要求](relational-database-extensions.md) | 最小 PostgreSQL 扩展声明、固定版本、权限和就绪、受控升级与 ANAS 恢复 | 20/20 已完成 |
 | [项目审查整改要求](project-quality-hardening.md) | 共享 Agent 规则、补偿失败、索引语义与前端门禁 | 6/6 已完成 |
 | [应用目录要求](app-catalog.md) | 非 IAM/多入口、用户与管理两级分组、中英文展示、七档图标与共享制品、外部配置、权限过滤、Adminer、LLNG 适配与独立门户交付 | 0/41 已完成 |
 | [新 IAM Provider 准入与实施要求](iam-provider.md) | 目录、OIDC/SAML、身份锚点、安全和 E2E 验收 | 无矩阵（未采用 ID） |
@@ -49,7 +49,7 @@
 | [每用户实例框架要求](user-instances.md) | 无多用户隔离的应用每人一个容器：声明与模板、应用组授权、首次访问开通、运行策略、撤权、两个控制台、接入规则；Gopeed 与 Hermes Agent 为消费者 | 44/44 已完成 |
 | [版本升级 E2E 测试要求](upgrade-testing.md) | Core、Web 与全部内置 Module 的真实旧版升级、数据往返和发布门禁 | 13/30 已完成 |
 | [Workspace 临时存储要求](workspace-temp-storage.md) | Module 临时目录、切换、清理与恢复；各项验收基线见[归档计划](../plans/archived/workspace-temp-storage.md) | 40/40 已完成 |
-| [管理控制台界面改版要求](console-redesign.md) | 主题与暗色、分组导航与 workspace 地址、任务与危险操作交互、Module 参数八语言元数据与设置页、内置应用目录名称与简介八语言、八种界面语言与文档 | 0/68 已完成 |
+| [管理控制台界面改版要求](console-redesign.md) | 主题与暗色、分组导航与 workspace 地址、任务与危险操作交互、Module 参数八语言元数据与设置页、内置应用目录名称与简介八语言、八种界面语言与文档 | 0/70 已完成 |
 | [Module 资源运行方式要求](module-resource-profiles.md) | 下一版本：全部 Module 的资源声明、内存预算、显式选择、统一生命周期及容量验收；不阻塞本版 Immich 接入 | 0/34 已完成 |
 
 > [!IMPORTANT]

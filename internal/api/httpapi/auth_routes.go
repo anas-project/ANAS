@@ -89,12 +89,13 @@ type csrfResponse struct {
 }
 
 type authSessionResponse struct {
-	APIVersion    string    `json:"api_version"`
-	CSRFToken     string    `json:"csrf_token"`
-	ExpiresAt     time.Time `json:"expires_at"`
-	IdleExpiresAt time.Time `json:"idle_expires_at"`
-	State         string    `json:"state"`
-	TransactionID string    `json:"transaction_id,omitempty"`
+	EnrollmentOrigin string    `json:"enrollment_origin,omitempty"`
+	APIVersion       string    `json:"api_version"`
+	CSRFToken        string    `json:"csrf_token"`
+	ExpiresAt        time.Time `json:"expires_at"`
+	IdleExpiresAt    time.Time `json:"idle_expires_at"`
+	State            string    `json:"state"`
+	TransactionID    string    `json:"transaction_id,omitempty"`
 }
 
 type localStepUpRequest struct {
@@ -228,6 +229,14 @@ func (h *handler) refreshAuthSession(w http.ResponseWriter, r *http.Request, _ m
 			APIVersion: APIVersion, CSRFToken: credential.CSRFToken,
 			ExpiresAt: credential.ExpiresAt, IdleExpiresAt: credential.IdleExpiresAt,
 			State: string(credential.State), TransactionID: credential.TransactionID,
+		}
+		// Show the verified destination before the user requests a short-lived handoff.
+		if state == StateEnrollment && h.enrollment != nil {
+			target, ok := h.currentEnrollmentTarget(w, r)
+			if !ok {
+				return
+			}
+			response.EnrollmentOrigin = target.Origin
 		}
 	case StateFull:
 		if principal.Role != "owner" {
@@ -478,6 +487,29 @@ func (h *handler) issueLocalStepUp(w http.ResponseWriter, r *http.Request, _ map
 			return
 		}
 		stateDigest = deploymentStepUpStateDigest(body.WorkspaceID, body.DeploymentID, plan.ConfigValidator, plan.Digest)
+	case deploymentaudit.ActionRollback:
+		if body.DeploymentID == "" {
+			body.Password = ""
+			writeProblem(w, http.StatusBadRequest, "step_up_request_invalid", "rollback step-up requires a target deployment")
+			return
+		}
+		var service application.DeploymentService
+		if h.deploymentHTTP.serviceFactory != nil {
+			service = h.deploymentHTTP.serviceFactory(workspacePath)
+		}
+		if service == nil {
+			body.Password = ""
+			writeProblem(w, http.StatusServiceUnavailable, "deployment_unavailable", "deployment rollback is unavailable")
+			return
+		}
+		preview, previewErr := service.PreviewRollback(r.Context(), application.RollbackPreviewRequest{DeploymentID: body.DeploymentID})
+		if previewErr != nil {
+			body.Password = ""
+			writeApplicationError(w, previewErr)
+			return
+		}
+		targetID = preview.TargetDeployment
+		stateDigest = rollbackStepUpStateDigest(body.WorkspaceID, preview)
 	case deploymentaudit.ActionLocalAdminReveal:
 		if body.DeploymentID != "" || body.TargetID == "" || len(body.TargetID) > 256 {
 			body.Password = ""
@@ -585,7 +617,7 @@ func (h *handler) issueLocalStepUp(w http.ResponseWriter, r *http.Request, _ map
 		APIVersion: APIVersion, Proof: credential.Token, ExpiresAt: credential.ExpiresAt,
 		Action: credential.Action, WorkspaceID: credential.WorkspaceID,
 	}
-	if body.Action == deploymentaudit.ActionApply {
+	if body.Action == deploymentaudit.ActionApply || body.Action == deploymentaudit.ActionRollback {
 		response.DeploymentID = credential.TargetID
 	} else {
 		response.TargetID = credential.TargetID

@@ -14,7 +14,13 @@ anas status -w /srv/anas
 lock，不会升级 Module。只有源码开发使用本地 Module 覆盖时才按需添加
 `--build --update-lock`。
 
+部署激活后，ANAS 会查询一次各 Module 的容器状态。有容器正在重启、健康检查失败或多次重启后退出时，
+控制台任务和命令行会显示警告并列出 Module 和容器，部署仍算成功，也不会回滚。仍在启动的容器不会触发警告，
+查询失败也不影响部署。这只是激活时的一次检查，之后的状态请看概览或 `anas status`。
+
 ## 按需实例的更新保护
+
+包含 PostgreSQL 的工作区，如果应用需要停止全部 Module 并创建恢复点，计划会事先说明，`module_plans` 中对应提供者带有 `postgres_maintenance`。以下 Module 新增、移除、升级或修改设置时，计划只能提示“可能”，实际应用时也可能不需要维护：PostgreSQL 依赖的 Module（目前是 Traefik 和 lego），可向 PostgreSQL 提供其他变量的 Module（官方 Module 中目前没有），以及后者依赖的 Module。只改变全局时区、`ANAS_FORWARD_AUTH_MIDDLEWARE` 或 `POSTGRES_ADMINER_URL` 不需要恢复点，但配置受影响的容器（包括 PostgreSQL）仍会重新创建。`ANAS_FORWARD_AUTH_MIDDLEWARE` 是 `oauth2_proxy` 提供的登录保护名称，只用于 Adminer 的访问入口，因此增减或升级 `oauth2_proxy` 不会触发维护。`POSTGRES_ADMINER_URL` 是控制台打开 Adminer 的链接，包含 Traefik 的端口：只改 Traefik 端口时，计划仍提示“可能”，应用时不会触发维护。有三种情况计划不会提示，应用时仍按维护处理：主机网络自动探测值变化；使用 `anas apply --build` 重建镜像并同时改变上述三项之一；改变上述三项之一时，当前部署的 PostgreSQL 制品与记录摘要不符。
 
 声明受管按需实例的 Module 会在部署计划的 `module_plans` 中显示 `managed_update_mode=explicit_stop_before_changed_module`、当前登记的实例范围和前驱摘要。这是条件性提示：若最终候选确实改变或移除该 Module，管理员需要先明确停止其登记实例；计划本身不代表已经核验进程退出。
 
@@ -33,6 +39,16 @@ anas deployments inspect <id> -w /srv/anas
 ```
 
 对具名 Module 执行生命周期命令时，Runner 会自动扩展依赖或被依赖关系，并按照安全顺序处理整个链。
+
+按名称停止的 Module（包括随之停止的依赖方）会一直保持停止，`apply`、回滚和部署失败后的恢复都不会启动它们。
+`apply` 仍会为它们生成新制品，并在任务和命令行中列出跳过的 Module；下次启动时使用新配置。
+用 `start` 或 `restart` 启动它们后，恢复正常处理。启动应用会同时启动它依赖的 Module，重启 Module 会同时重启依赖它的 Module，
+包括已停止的，确认框会列出完整范围。以下情况需要注意：
+
+- 新增或仍在运行的 Module 依赖已停止的 Module 时，`apply` 在改动容器前以 `module_dependency_stopped` 拒绝，需先启动被依赖的 Module。
+  PostgreSQL 已停止而本次变更需要数据库维护时也是如此。
+- 不带名称的 `anas stop` 停止整个部署，之后的 `apply` 会重新启动其中未按名称停止的 Module。
+- Module 移出配置并应用后，停止记录随之清除。恢复数据快照或备份、轮换涉及该 Module 的托管凭据也会清除记录。
 
 声明 `before_stop` 的 Module 会先执行原部署的清理钩子，再停止容器和移除网络。Forgejo
 使用它先停止原 Actions controller，等待运行作业及 Runner 注册的清理完成，让 API 与
@@ -56,7 +72,10 @@ compute 连接在清理期间继续可用。清理钩子只接收原部署的私
 完整级管理控制台的「Module」列表与 Module 详情页（`#/w/<workspace>/modules/<module>`）把四类状态放在一起展示：期望配置中的选择状态、不可变 Module
 视图中的安装版本、活动 deployment 冻结的版本与入口地址，以及实时 Compose 运行态、健康和容器数。
 管理入口来自活动 deployment 物化时冻结的公开 HTTP(S) 地址；页面不会从当前配置重新推导地址，也不
-暴露宿主机路径。
+暴露宿主机路径。列表行的“打开”在新标签页进入 Module 的网页界面，详情页列出全部入口及其主机名，其中
+“应急登录”供单点登录不可用时使用。只有在 `management.surfaces` 中声明了入口的 Module 才显示这些链接。可选开启的
+数据库管理页 Adminer 不在其中，请从用户门户打开。
+详情页的依赖按 Module 名称显示，点击进入对应详情页；“容器状态”列出各容器的最近启停记录，不是应用日志。
 
 “启用/禁用”只通过强配置 ETag 修改期望配置，不会隐式 apply；配置在任务执行前已变化时，旧操作会被
 拒绝。目录更新和按 lock 同步同样创建持久、幂等、每 workspace 串行的任务。更新完成后仍需单独生成
@@ -67,6 +86,10 @@ anas module list -w /srv/anas
 anas module update -w /srv/anas
 anas module sync -w /srv/anas
 ```
+
+控制台生成部署计划不需要密码。确认提交应用后才要求输入本地管理员密码，每次提交都要重新输入；密码错误或取消时计划仍保留，
+可以重试。计划确认 15 分钟内有效，过期或计划已变化时重新生成即可。通过身份服务登录时不输入密码，但提交应用前 5 分钟内须
+完成过身份服务认证。
 
 ### 每用户实例
 
@@ -85,7 +108,11 @@ anas rollback <deployment-id> -w /srv/anas
 anas snapshot restore <snapshot-id> -w /srv/anas
 ```
 
-这类替换操作只接受显式 `-w`，以降低命令指向错误 workspace 的风险。执行前先阅读[备份与恢复](backup-and-restore.md)。
+完整级管理控制台也可以回滚。在“部署”页的部署历史中，对曾经生效的部署选择“预览回滚影响”，在打开的对话框中核对影响，
+输入工作区名称并点击“回滚部署”，再输入本地管理员密码提交。密码框会显示目标部署和当前生效的部署。预览不需要密码；密码错误或取消时预览仍保留，可以重试；当前部署或影响已变化时须重新预览。通过身份服务登录时
+不输入密码，但提交前 5 分钟内须完成过身份服务认证。命令行回滚不要求控制台密码。
+
+这类替换操作的命令行只接受显式 `-w`，以降低命令指向错误 workspace 的风险。执行前先阅读[备份与恢复](backup-and-restore.md)。
 
 ## 临时存储与路径切换
 

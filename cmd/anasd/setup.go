@@ -70,15 +70,7 @@ func setupOptions(config consoleconfig.Config, reload func() (consoleconfig.Conf
 		Confirm:        service.IssueSetupConfirmation,
 		InvokeApproved: service.InvokeSetupConfirmed,
 		Restart: func(context.Context) error {
-			once.Do(func() {
-				// Let the response reach the browser first. --no-block hands
-				// the restart to systemd, which stops this process.
-				time.AfterFunc(time.Second, func() {
-					if err := exec.Command("systemctl", "restart", "--no-block", "anasd.service").Run(); err != nil {
-						logger.Printf("restart after first-time setup failed: %v", err)
-					}
-				})
-			})
+			once.Do(func() { restartConsoleService(logger) })
 			return nil
 		},
 	}
@@ -105,4 +97,13 @@ func setupJobAuthorizer(auth *consoleauth.Store, current func(context.Context) (
 		}
 		return nil
 	}
+}
+
+// Flush the successful response before asking systemd to replace this process.
+func restartConsoleService(logger *log.Logger) {
+	time.AfterFunc(time.Second, func() {
+		if err := exec.Command("systemctl", "restart", "--no-block", "anasd.service").Run(); err != nil && logger != nil {
+			logger.Printf("restart after setup failed: %v", err)
+		}
+	})
 }

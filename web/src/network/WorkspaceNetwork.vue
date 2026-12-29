@@ -85,7 +85,7 @@ onMounted(() => void load())
     </p>
     <SkeletonList v-if="loading && snapshot === null" :label="text.networkLoading" />
     <EmptyState v-else-if="snapshot && snapshot.active_deployment === null" :title="text.networkNoDeployment" />
-    <EmptyState v-else-if="snapshot && snapshot.leases.length === 0" :title="text.networkEmpty" />
+    <EmptyState v-else-if="snapshot && snapshot.leases.length === 0" :title="text.networkEmpty" :help="text.networkEmptyHelp" />
     <template v-else-if="snapshot">
       <div class="toolbar">
         <div class="segmented" role="tablist" :aria-label="text.networkTitle">

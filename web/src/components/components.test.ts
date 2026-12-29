@@ -1,14 +1,15 @@
 // @vitest-environment vue-host
-// REQUIREMENTS: CONSOLEUX-R-004 CONSOLEUX-R-016 CONSOLEUX-R-017 CONSOLEUX-R-018 CONSOLEUX-R-021
+// REQUIREMENTS: CONSOLEUX-R-004 CONSOLEUX-R-016 CONSOLEUX-R-017 CONSOLEUX-R-018 CONSOLEUX-R-019 CONSOLEUX-R-021
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createSSRApp } from "vue"
 import { renderToString } from "vue/server-renderer"
 
-import { dismissNotice, notices, notify } from "../shell/notify"
+import { dismissNotice, dismissErrorNotices, notices, notify } from "../shell/notify"
 import { stateTone, toneMarks } from "../shell/status"
 import ConfirmDialog from "./ConfirmDialog.vue"
 import EmptyState from "./EmptyState.vue"
 import StatusBadge from "./StatusBadge.vue"
+import StepUpDialog from "./StepUpDialog.vue"
 
 afterEach(() => {
   vi.useRealTimers()
@@ -25,6 +26,9 @@ describe("status badges", () => {
     expect(await renderToString(createSSRApp(StatusBadge, { state: "paused", text: {} }))).toContain("paused")
     expect(new Set(Object.values(toneMarks)).size).toBe(Object.keys(toneMarks).length)
     expect(stateTone("running")).toBe("ok")
+    const renderJob = (state: string) => renderToString(createSSRApp(StatusBadge, { job: true, state, text: {} }))
+    expect(await renderJob("running")).toContain("job-running")
+    expect(await renderJob("succeeded")).toContain("tone-ok")
     expect(stateTone("failed")).toBe("danger")
   })
 })
@@ -61,6 +65,21 @@ describe("confirmation levels", () => {
     expect(html).toContain("<code>main</code>")
     expect(html).toMatch(/<button[^>]*el-button--danger[^>]*disabled/)
   })
+
+  it("keeps an action disabled while its impact is still being read", async () => {
+    const html = await renderDialog(ConfirmDialog, { ...base, disabled: true, danger: true })
+    expect(html).toMatch(/<button[^>]*el-button--danger[^>]*disabled/)
+  })
+})
+
+describe("password dialog", () => {
+  it("states the action and target above the password", async () => {
+    const html = await renderDialog(StepUpDialog, {
+      open: true, title: "Roll back", action: "Rolls back to dep-1", help: "Help", passwordLabel: "Password", confirmLabel: "Roll back", cancelLabel: "Cancel",
+    })
+    expect(html).toContain("Rolls back to dep-1")
+    expect(html.indexOf("Rolls back to dep-1")).toBeLessThan(html.indexOf('type="password"'))
+  })
 })
 
 describe("notices and empty states", () => {
@@ -70,6 +89,9 @@ describe("notices and empty states", () => {
     notify("error", "failed")
     vi.advanceTimersByTime(60_000)
     expect(notices.map((notice) => notice.kind)).toEqual(["error"])
+    notify("info", "kept")
+    dismissErrorNotices()
+    expect(notices.map((notice) => notice.kind)).toEqual(["info"])
   })
 
   it("says what to do next", async () => {

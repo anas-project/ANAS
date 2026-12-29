@@ -397,3 +397,16 @@ func TestApplyCalculatePatchRejectsInvalidEnvKeysAtomically(t *testing.T) {
 		})
 	}
 }
+
+// CONSOLEUX-R-067: the console shows a Hook's own error text without secrets.
+func TestRedactSensitiveValuesKeepsTheReason(t *testing.T) {
+	a := &app{
+		env:     map[string]string{"DEMO_TOKEN_COPY": "stored-secret"},
+		secrets: &secretStore{values: map[string]string{"DEMO_TOKEN": "stored-secret", "DEMO_LONG": "stored-secret-and-more", "DEMO_FLAG": "a"}},
+	}
+	got := a.redactSensitiveValues("demo hook calculate: exit status 1: demo: stored-secret-and-more or stored-secret rejected; set modules.demo.config.zone_identifier")
+	want := "demo hook calculate: exit status 1: demo: <redacted> or <redacted> rejected; set modules.demo.config.zone_identifier"
+	if got != want {
+		t.Fatalf("redacted = %q", got)
+	}
+}

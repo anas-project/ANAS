@@ -231,14 +231,15 @@ type ConfirmationInput struct {
 	StepUp          *StepUpInput
 }
 
-// StepUpInput carries the raw proof only across the in-memory authorization
-// boundary. CreateOrGetConfirmed persists its digest and consumes it in the
+// StepUpInput carries the raw proof, already authenticated by the caller with
+// its recorded expiry, only across the in-memory authorization boundary. CreateOrGetConfirmed persists its digest and consumes it in the
 // same jobs.lock transaction as the confirmation and apply job.
 type StepUpInput struct {
 	Token         string
 	SessionDigest string
 	TargetID      string
 	StateDigest   string
+	ExpiresAt     time.Time
 }
 
 const (

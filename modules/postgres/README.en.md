@@ -127,7 +127,7 @@ own SCRAM password. Wrong/empty passwords, administrator impersonation, and cros
 Both ensure and inspect make an actual application-role connection and exercise the extensions. Inspect
 creates no objects and changes no passwords.
 
-A PostgreSQL artifact update affects the shared instance. ANAS stops workspace writers, takes a consistent
+A PostgreSQL artifact update affects the shared instance (a change of only the global time zone does not count). ANAS stops workspace writers, takes a consistent
 recovery point, starts the provider, and completes fixed extension maintenance before consumers start.
 Ordinary ensure/start/restart never upgrade extensions and reject version drift. The supported fixed path is
 pgvector `0.8.1 → 0.8.2`; unknown sources fail, and a partial run retries from actual installed versions.

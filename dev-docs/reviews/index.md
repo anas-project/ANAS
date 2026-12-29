@@ -6,6 +6,7 @@
 
 | 文档 | 基线 | 类型 |
 | --- | --- | --- |
+| [非 Mail 模块发布复核](2026-12-18-non-mail-module-release-readiness.md) | 2026-12-18，`844f4dd1` 加工作树 | 26 个模块的发布筛选、实机证据、升级组阻塞与 ARM64 范围 |
 | [邮件验收流程简化方案](2026-12-02-mail-acceptance-simplification.md) | 2026-12-02，`b3f4a806` 加当前工作树，邮件计划至 R192 | R192 停滞源于验收控制框架而非产品缺陷；提出 Git 跟踪运行器、VM 快照分组和可重试的验收方案，需求判据不变；待用户确认，未实施 |
 | [nans 上 sy.hlong.wang 干净部署记录](2026-11-23-nans-sy-hlong-wang-deployment.md) | 2026-11-23，`b3f4a806` 加当前工作树，nans 真实安装 | 控制台已装到 9000 并停在首次配置前；记录明文引导暴露、工作区写权限等 6 个部署问题；2026-11-26 新增引导式 init、doctor、console register 处理其中两项 |
 | [AI Agent Module 发布标准审计](../../modules/ai_agent/dev-docs/reviews/2026-11-22-ai-agent-release-readiness.md) | 2026-11-22，`79ec664f` 加当前工作树，本机单元与文档门禁 | 不达发布标准：执行面与模型调用未实现，预算/出网仅解析未生效，manifest 拓扑与 Forgejo 基线漂移；仅审计，未改实现 |

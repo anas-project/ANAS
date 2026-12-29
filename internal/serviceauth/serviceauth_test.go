@@ -395,3 +395,33 @@ func TestRunRetriesAndStops(t *testing.T) {
 		t.Fatal("maintenance did not stop")
 	}
 }
+
+func TestDedicatedInstanceCredentialDir(t *testing.T) {
+	grant := Grant{Workspace: "main", Permission: "runtime.instances.control", Resources: []string{"gopeed"}}
+	client := Client{ID: "downloads", Enabled: true, UID: 1001, GID: 1001, Grants: []Grant{grant}}
+	cfg := Config{Directory: "/var/lib/anas/clients", Clients: []Client{client}}
+	m, err := New(Options{LoadConfig: func() (Config, error) { return cfg, nil }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.directory = cfg.Directory
+	check := func(want string) {
+		t.Helper()
+		if got := m.InstanceCredentialDir("main", "gopeed"); got != want {
+			t.Fatalf("dir = %q, want %q", got, want)
+		}
+	}
+	check("")
+	m.tokens[client.ID] = credential{uid: client.UID, gid: client.GID, expires: time.Now().Add(time.Minute)}
+	check("/var/lib/anas/clients/downloads")
+	cfg.Clients[0].Enabled = false
+	check("")
+	cfg.Clients[0] = client
+	cfg.Clients[0].Grants = []Grant{grant, {Workspace: "other", Permission: grant.Permission, Resources: grant.Resources}}
+	check("")
+	cfg.Clients[0] = client
+	other := client
+	other.ID = "second"
+	cfg.Clients = append(cfg.Clients, other)
+	check("")
+}

@@ -114,7 +114,7 @@ func configFieldOptions(module, parameter string, allowed []string, presentation
 		options := []application.ConfigOption{}
 		for _, name := range registry.NamesFor(module) {
 			platform, _ := registry.Lookup(name)
-			option := application.ConfigOption{Value: name, Labels: map[string]string{"en": platform.Title}}
+			option := application.ConfigOption{Value: name, Labels: map[string]string{"en": platform.Title}, RequiredParameters: platform.RequiredParameters(module)}
 			required := platform.RequiredKeys(module)
 			for _, key := range platform.AllKeys(module) {
 				state := "unset"
@@ -147,6 +147,37 @@ func configFieldOptions(module, parameter string, allowed []string, presentation
 // deploymentDNSProviderPath is where the deployment names the DNS provider
 // hosting its domain (config: dynamic_dns.dns_provider).
 var deploymentDNSProviderPath = []string{"dynamic_dns", "dns_provider"}
+
+// inheritedGlobalParameters names the global parameter behind a Module
+// parameter declared with default_source: inherited. Module manifests declare
+// that a value is inherited but not where from; a parameter that is not listed
+// (samba_dc.realm, samba_dc.mail_domain) derives its value some other way.
+var inheritedGlobalParameters = map[string]string{
+	"domain":   "base_domain",
+	"language": "default_language",
+	"locale":   "default_locale",
+}
+
+// configInheritsFrom returns the config path a parameter falls back to when it
+// has no value of its own, or "" when there is none. It depends only on the
+// schema, so the console can show a value that is still an unsaved draft
+// (CONSOLEUX-R-061).
+func configInheritsFrom(module, parameter string, hasDefault bool, defaultSource string) string {
+	if module == globalModuleName || hasDefault {
+		return ""
+	}
+	// A DNS engine's provider falls back to the domain DNS provider; see
+	// materializeEngineCredentials.
+	if parameter == dnsProviderParameter && slices.Contains(dns.Engines(), module) {
+		return strings.Join(deploymentDNSProviderPath, ".")
+	}
+	if defaultSource == string(configschema.DefaultSourceInherited) {
+		if source, ok := inheritedGlobalParameters[parameter]; ok {
+			return globalModuleName + "." + source
+		}
+	}
+	return ""
+}
 
 // deploymentDNSProviderField offers the deployment's domain DNS provider on
 // the global settings: set once, certificate issuance (lego) and dynamic DNS

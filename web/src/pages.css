@@ -524,6 +524,11 @@ main.page > * {
   cursor: default;
 }
 
+.module-card.unavailable {
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
 .module-card-icon {
   display: grid;
   place-items: center;
@@ -838,6 +843,41 @@ a.secondary-button {
   max-width: 100%;
   white-space: normal;
 }
+/* Row and panel actions: one smaller size, and the danger colours for what
+   stops or removes a service. Labels stay on one line so a narrow table column
+   cannot break them apart. */
+.page :is(.primary-button,.secondary-button).button-small {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.85rem;
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+.secondary-button.button-danger { border-color: var(--danger); color: var(--danger-text); }
+.secondary-button.button-danger:hover:not(:disabled) { background: var(--danger-bg); }
+.row-actions .inline-error { flex-basis: 100%; margin: 0; }
+.page .toolbar { align-items: center; }
+.page .toolbar input[type="checkbox"] { min-height: 0; }
+.link-list { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; }
+.link-list a { color: var(--accent); }
+.page-card > .plan-details { margin-top: 1rem; }
+.plan-details > summary + .secondary-button { margin-block: 0.85rem; }
+
+/* Start, stop or restart several Modules (CONSOLE-R-034). */
+.lifecycle-panel { display: grid; gap: 1rem; margin-top: 0.85rem; }
+.lifecycle-panel > :is(p, .filter-bar, .plan-preview) { margin: 0; }
+.option-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 0.6rem 1rem;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.8rem;
+  padding: 0.75rem 0.9rem 0.9rem;
+}
+.option-group legend { padding-inline: 0.35rem; font-weight: 700; }
+.option-group code { color: var(--text-muted); font-size: 0.8rem; font-weight: 400; }
+.lifecycle-panel .filter-bar .field { flex: 0 1 14rem; }
 .first-run-steps { counter-reset: guide; }
 .first-run-steps li { counter-increment: guide; border-radius: 0.75rem; background: var(--surface-sunken); }
 .first-run-steps li::before {
@@ -880,4 +920,110 @@ a.secondary-button {
   .page .job-drawer { max-width: 100vw; }
   .page .tabs a,.page .config-tabs a { min-height: 44px; }
   .page .el-dialog { max-width: calc(100vw - 1.5rem); }
+}
+
+.first-run-steps .job-running,
+.status-badge.job-running,
+.jobs-badge .el-badge__content {
+  background: var(--running-bg);
+  color: var(--running-text);
+  border-color: var(--running-accent);
+  font-weight: 700;
+}
+.setup-running-status { color: var(--running-text); font-weight: 600; }
+.notice .el-alert__title, .banner .el-alert__title { font-weight: 700; }
+.dns-confirm { display: grid; gap: 1rem; line-height: 1.6; min-width: 0; }
+.dns-confirm :is(h2, p, ul) { margin: 0; }
+.dns-confirm ul { padding-inline-start: 1.35rem; }
+.dns-confirm li + li { margin-top: .65rem; }
+.dns-records { display: grid; gap: .25rem; margin-top: .5rem; }
+.dns-records code { font-weight: 700; overflow-wrap: anywhere; user-select: all; }
+.dns-target {
+  padding: .75rem 1rem;
+  border-radius: .6rem;
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.dns-warning { color: var(--warn-text); background: var(--warn-bg); padding: .75rem; }
+.dns-confirm .el-button + .el-button { margin-inline-start: 0; }
+
+[data-bootstrap-review] { display: grid; gap: 1rem; margin-bottom: 1.25rem; }
+[data-bootstrap-review] :is(h3, .callout, .compact-list) { margin: 0; }
+[data-bootstrap-review] summary { cursor: pointer; }
+[data-bootstrap-review] .facts { grid-template-columns: 1fr; gap: 0.5rem; margin: 0; }
+[data-bootstrap-review] .facts > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; align-items: baseline; }
+[data-bootstrap-review] .facts dd { margin: 0; }
+.job-status dd:has(.status-badge) { font-weight: 600; }
+
+/* Audit journal (CONSOLEUX-R-029): columns keep their width and the table
+   scrolls sideways inside .audit-scroll. */
+.page .audit-table .status-badge { max-width: none; white-space: nowrap; }
+.audit-raw {
+  display: block;
+  max-width: 9.5rem;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+.audit-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.audit-chips li {
+  max-width: min(100%, 22rem);
+  overflow: hidden;
+  border-radius: 0.4rem;
+  padding: 0.1rem 0.45rem;
+  background: var(--surface-sunken);
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.page .audit-chips code { font-weight: 400; white-space: nowrap; }
+.audit-chips span, .audit-redacted { color: var(--text-muted); }
+.audit-redacted { display: block; margin-top: 0.25rem; font-size: 0.78rem; }
+@media (min-width: 768px) {
+  .audit-journal .audit-details { min-width: 16rem; }
+}
+@media (max-width: 767px) {
+  .audit-chips li, .page .audit-chips code { white-space: normal; }
+}
+
+/* Incus host page. */
+.incus-actions .maintenance-form-row :is(select, input[type="number"]) {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.7rem;
+  padding: 0.55rem 0.8rem;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-weight: 400;
+}
+.maintenance-card .plan-preview > button { justify-self: start; }
+
+/* Certificates and access: one labelled row per fact, so a long address list
+   leaves no blank block beside the certificate. */
+.access-facts { grid-template-columns: minmax(0, 1fr); }
+.access-facts > div {
+  display: grid;
+  grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr);
+  gap: 0.35rem 1.5rem;
+  align-items: baseline;
+}
+.access-facts dd { margin: 0; font-size: 1rem; font-weight: 600; }
+.access-facts .access-origins { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+.access-more { margin-top: 0.6rem; font-weight: 400; }
+.access-more summary { color: var(--accent); cursor: pointer; }
+@media (max-width: 767px) {
+  .access-facts > div { grid-template-columns: minmax(0, 1fr); }
 }

@@ -7,7 +7,9 @@ import (
 	"testing"
 
 	"github.com/anas-project/ANAS/internal/application"
+	"github.com/anas-project/ANAS/internal/config"
 	"github.com/anas-project/ANAS/internal/modulestore"
+	"gopkg.in/yaml.v3"
 )
 
 func TestModuleManagementEnableDisableUsesManagedConfigCAS(t *testing.T) {
@@ -17,7 +19,7 @@ func TestModuleManagementEnableDisableUsesManagedConfigCAS(t *testing.T) {
 	}
 	body := []byte(`module_source: official
 modules:
-  traefik:
+  lego:
     config: {}
 global:
   base_domain: nas.test
@@ -59,7 +61,7 @@ global:
 	}
 	observer := &configApplicationTestObserver{}
 	enabled, err := service.SetModuleEnabled(context.Background(), application.ModuleEnabledRequest{
-		Module: "lego", Enabled: true, ExpectedConfigValidator: listed.ConfigValidator,
+		Module: "traefik", Enabled: true, ExpectedConfigValidator: listed.ConfigValidator,
 		OperationID: "cfg-0123456789abcdef0123456789abcdef",
 	}, observer)
 	if err != nil {
@@ -72,12 +74,12 @@ global:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if state := moduleConfigurationState(afterEnable.Modules, "lego"); state != "selected" {
-		t.Fatalf("lego state after enable = %q", state)
+	if state := moduleConfigurationState(afterEnable.Modules, "traefik"); state != "selected" {
+		t.Fatalf("traefik state after enable = %q", state)
 	}
 
 	disabled, err := service.SetModuleEnabled(context.Background(), application.ModuleEnabledRequest{
-		Module: "lego", Enabled: false, ExpectedConfigValidator: enabled.ConfigValidator,
+		Module: "traefik", Enabled: false, ExpectedConfigValidator: enabled.ConfigValidator,
 		OperationID: "cfg-fedcba9876543210fedcba9876543210",
 	}, &configApplicationTestObserver{})
 	if err != nil {
@@ -90,15 +92,169 @@ global:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if state := moduleConfigurationState(afterDisable.Modules, "lego"); state != "available" {
-		t.Fatalf("lego state after disable = %q", state)
+	if state := moduleConfigurationState(afterDisable.Modules, "traefik"); state != "available" {
+		t.Fatalf("traefik state after disable = %q", state)
 	}
 
 	_, err = service.SetModuleEnabled(context.Background(), application.ModuleEnabledRequest{
-		Module: "lego", Enabled: true, ExpectedConfigValidator: listed.ConfigValidator,
+		Module: "traefik", Enabled: true, ExpectedConfigValidator: listed.ConfigValidator,
 		OperationID: "cfg-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 	}, &configApplicationTestObserver{})
 	assertDeploymentApplicationCode(t, err, application.ErrorKindFailedPrecondition, "config_precondition_failed")
+}
+
+// Disabling keeps settings and credentials in place, so enabling the Module
+// again can be planned without entering anything.
+func TestModuleManagementDisableKeepsSettingsForReenable(t *testing.T) {
+	workspace := t.TempDir()
+	if err := ensureRuntimeLayout(stateDir(workspace)); err != nil {
+		t.Fatal(err)
+	}
+	body := []byte(`module_source: official
+modules:
+  samba_dc: {}
+  llng: {}
+  traefik: {}
+  lego:
+    config:
+      dns_provider: cloudflare
+  ddns_updater:
+    config:
+      dns_provider: cloudflare
+      zone_identifier: 0123456789abcdef0123456789abcdef
+global:
+  base_domain: nas.test
+  email: admin@nas.test
+  timezone: UTC
+identity:
+  iam:
+    provider: llng
+secrets:
+  CLOUDFLARE_DNS_API_TOKEN: fixture-dns-token
+  DDNS_UPDATER_CLOUDFLARE_DNS_API_TOKEN: fixture-engine-token
+`)
+	if err := os.WriteFile(workspaceConfigPath(workspace), body, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeManagedConfigState(workspace, "test"); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveWorkspaceModuleView(workspace, modulestore.View{
+		APIVersion: "anas.module-view/v1", Digest: "sha256:test", ModuleRoot: repoRoot(t) + "/modules",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	service := NewWorkspaceModuleManagementService(workspace, application.NopEventSink{})
+	planned := func() bool {
+		t.Helper()
+		plan, err := NewWorkspaceDeploymentPlanService(workspace).Plan(ctx, application.PlanRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return contains(plan.Modules, "ddns_updater")
+	}
+	toggle := func(module string, enabled bool, operation string) (application.ModuleEnabledResult, error) {
+		t.Helper()
+		listed, err := service.ListModules(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return service.SetModuleEnabled(ctx, application.ModuleEnabledRequest{
+			Module: module, Enabled: enabled, ExpectedConfigValidator: listed.ConfigValidator, OperationID: operation,
+		}, &configApplicationTestObserver{})
+	}
+	if !planned() {
+		t.Fatal("ddns_updater is not in the initial plan")
+	}
+
+	disabled, err := toggle("ddns_updater", false, "cfg-00000000000000000000000000000001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(disabled.Changes) != 1 || disabled.Changes[0].Path != "modules.ddns_updater" || disabled.Changes[0].Change != "remove" {
+		t.Fatalf("disable changes = %#v", disabled.Changes)
+	}
+	saved, err := config.Load(workspaceConfigPath(workspace))
+	if err != nil {
+		t.Fatal(err)
+	}
+	module := saved.Modules.Values["ddns_updater"]
+	if module.IsEnabled() || module.Config["zone_identifier"] != "0123456789abcdef0123456789abcdef" {
+		t.Fatalf("disabled Module = %#v", module)
+	}
+	if len(saved.Secrets) != 2 {
+		t.Fatalf("disable changed the stored secret keys: %d", len(saved.Secrets))
+	}
+	listed, err := service.ListModules(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state := moduleConfigurationState(listed.Modules, "ddns_updater"); state != "available" {
+		t.Fatalf("state after disable = %q", state)
+	}
+	if planned() {
+		t.Fatal("disabled Module is still planned")
+	}
+
+	if _, err := toggle("ddns_updater", true, "cfg-00000000000000000000000000000002"); err != nil {
+		t.Fatal(err)
+	}
+	if !planned() {
+		t.Fatal("re-enabled Module is not planned")
+	}
+
+	// A Module others need cannot be disabled, and the job says why.
+	_, err = toggle("lego", false, "cfg-00000000000000000000000000000003")
+	assertDeploymentApplicationCode(t, err, application.ErrorKindInvalidArgument, "config_candidate_invalid")
+	failure, _ := application.ErrorOf(err)
+	if reason, _ := failure.Detail[application.PublicReasonDetailKey].(string); !strings.Contains(reason, `"lego" is disabled but required`) {
+		t.Fatalf("reason = %q", reason)
+	}
+}
+
+// Kept settings that no longer satisfy the schema, or whose Module is gone,
+// do not block the rest of the configuration until the Module is enabled.
+func TestDisabledModuleSettingsAreNotValidated(t *testing.T) {
+	reg, err := loadRegistryDir(repoRoot(t) + "/modules")
+	if err != nil {
+		t.Fatal(err)
+	}
+	document := func(enabled string) []byte {
+		return []byte(`modules:
+  samba_dc: {}
+  ddns_updater:
+    enabled: ` + enabled + `
+    config:
+      ttl: not-a-number
+      dropped_parameter: x
+global:
+  base_domain: nas.test
+  email: admin@nas.test
+`)
+	}
+	if err := validateNormalizedImportedConfigWithLockAndTaint(document("false"), reg, nil, nil); err != nil {
+		t.Fatalf("disabled Module settings were validated: %v", err)
+	}
+	if err := validateNormalizedImportedConfigWithLockAndTaint(document("true"), reg, nil, nil); err == nil {
+		t.Fatal("enabled Module settings were not validated")
+	}
+
+	parse := func(body string) *yaml.Node {
+		var node yaml.Node
+		if err := yaml.Unmarshal([]byte(body), &node); err != nil {
+			t.Fatal(err)
+		}
+		return node.Content[0]
+	}
+	current := parse("{ddns_updater: {enabled: false, config: {dropped_parameter: x}}, gone: {enabled: false}}")
+	if err := validateHTTPModuleTree(current, current, reg, nil); err != nil {
+		t.Fatalf("kept settings were rejected: %v", err)
+	}
+	added := parse("{ddns_updater: {enabled: false, config: {new_unknown: x}}}")
+	if err := validateHTTPModuleTree(added, current, reg, nil); err == nil {
+		t.Fatal("a new undeclared parameter was accepted")
+	}
 }
 
 func TestFreezeManagementSurfacesPublishesOnlySafeHTTPAddresses(t *testing.T) {

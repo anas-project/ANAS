@@ -175,7 +175,7 @@ release_registry_retryable() {
 for module in traefik llng gopeed; do
   case "$module" in
     traefik) context=modules/traefik/traefik; dockerfile=Dockerfile; image=ghcr.io/anas-project/anas-traefik:3.7.10-r8 ;;
-    llng) context=modules/llng/llng; dockerfile=Dockerfile; image=ghcr.io/anas-project/anas-llng:2.23.4-r20 ;;
+    llng) context=modules/llng/llng; dockerfile=Dockerfile; image=ghcr.io/anas-project/anas-llng:2.23.4-r21 ;;
     gopeed) context=modules/gopeed; dockerfile=service/Dockerfile; image=ghcr.io/anas-project/anas-gopeed:0.1.0-r2 ;;
   esac
   printf 'RELEASE_BUILD_START=%s\n' "$module"

@@ -367,6 +367,12 @@ type ModuleConfig struct {
 	Config         map[string]any       `yaml:"config"`
 }
 
+// IsEnabled reports whether the Module is selected. A disabled Module keeps its
+// settings in config.yml, but they take no part in validation or deployment.
+func (m ModuleConfig) IsEnabled() bool {
+	return m.Enabled == nil || *m.Enabled
+}
+
 type ModuleIdentity struct {
 	// LoginProtocol is the human-facing spelling of the IAM protocol selector.
 	// It maps to the module's existing <PREFIX>_IAM_PROTOCOL contract so old env
@@ -582,6 +588,9 @@ func (f *File) baseEnvWithOwners(moduleKey func(module, parameter string) string
 		owners[key] = ""
 	}
 	for name, module := range f.Modules.Values {
+		if !module.IsEnabled() {
+			continue
+		}
 		prefix := strings.ToUpper(strings.ReplaceAll(name, "-", "_"))
 		if protocol := strings.ToLower(strings.TrimSpace(module.Identity.LoginProtocol)); protocol != "" {
 			key := prefix + "_IAM_PROTOCOL"

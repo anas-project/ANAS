@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { readCookie, refreshAuthSession, validateEnrollmentHandoff } from "./auth"
+import { ownerPasswordIssue, readCookie, refreshAuthSession, validateEnrollmentHandoff } from "./auth"
 
 const validHandoff = {
   api_version: "anas.dev/api/v1" as const,
@@ -15,6 +15,20 @@ afterEach(() => {
 })
 
 describe("authentication helpers", () => {
+  it("checks a new owner password by the server's rules", () => {
+    expect(ownerPasswordIssue("12345678", "12345679")).toBe("password_mismatch")
+    expect(ownerPasswordIssue("1234567", "1234567")).toBe("owner_password_too_short")
+    expect(ownerPasswordIssue("12345678", "12345678")).toBeNull()
+    // The minimum counts code points, neither bytes nor UTF-16 units.
+    expect(ownerPasswordIssue("密".repeat(7), "密".repeat(7))).toBe("owner_password_too_short")
+    expect(ownerPasswordIssue("😀".repeat(7), "😀".repeat(7))).toBe("owner_password_too_short")
+    expect(ownerPasswordIssue("😀".repeat(8), "😀".repeat(8))).toBeNull()
+    expect(ownerPasswordIssue("a".repeat(1024), "a".repeat(1024))).toBeNull()
+    // The limit counts UTF-8 bytes, not characters.
+    expect(ownerPasswordIssue("密".repeat(341), "密".repeat(341))).toBeNull()
+    expect(ownerPasswordIssue("密".repeat(342), "密".repeat(342))).toBe("owner_password_too_long")
+  })
+
   it("reads only the named same-origin cookie", () => {
     expect(readCookie("csrf", "session=hidden; csrf=url%2Dsafe; other=value")).toBe("url-safe")
     expect(readCookie("missing", "session=hidden")).toBeNull()

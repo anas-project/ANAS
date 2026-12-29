@@ -19,6 +19,7 @@ import {
   planPackages,
   planWorkspace,
   restartConsole,
+  suggestedWorkspacePath,
   waitForJob,
   type SetupCheck,
   type SetupCheckResult,
@@ -69,6 +70,8 @@ const fixed = ref<string[] | null>(null)
 const continueAnyway = ref(false)
 const ownerUID = ref<number | null>(null)
 const path = ref("/srv/anas")
+// A path the operator typed or picked is never replaced by a later check.
+const pathTouched = ref(false)
 const workspaceID = ref("anas")
 const idTouched = ref(false)
 const report = ref<SetupPathReport | null>(null)
@@ -116,6 +119,7 @@ const reportType = computed(() => {
 const levelTag: Record<SetupCheck["level"], "success" | "info" | "warning" | "danger"> = { ok: "success", note: "info", warning: "warning", error: "danger" }
 
 watch(path, (value) => {
+  report.value = null
   if (!idTouched.value) workspaceID.value = defaultWorkspaceID(value)
   useNonEmpty.value = false
   acceptNonBtrfs.value = false
@@ -201,12 +205,16 @@ function runCheck(candidate = "") {
           if (again !== undefined) check.value = again
         }
       }
-      const btrfs = result.mounts.find((m) => m.btrfs && m.mount !== "/")
-      if (btrfs !== undefined && path.value === "/srv/anas") path.value = `${btrfs.mount}/anas`
+      if (!pathTouched.value) path.value = suggestedWorkspacePath(result.mounts)
     } else {
       report.value = result.path ?? null
     }
   })
+}
+
+function choosePath(mount: string) {
+  pathTouched.value = true
+  path.value = mount === "/" ? "/srv/anas" : `${mount}/anas`
 }
 
 function chooseOwner(uid: number) {
@@ -426,7 +434,7 @@ onBeforeUnmount(() => {
             <span>{{ owner?.name }} (UID {{ owner?.uid }})</span>
           </ElFormItem>
           <ElFormItem :label="t.setupPath">
-            <ElInput v-model.trim="path" spellcheck="false" autocomplete="off" :disabled="busy" data-setup-path />
+            <ElInput v-model.trim="path" spellcheck="false" autocomplete="off" :disabled="busy" data-setup-path @input="pathTouched = true" />
             <p class="setup-help muted">{{ t.setupPathHelp }}</p>
           </ElFormItem>
           <ElFormItem v-if="check.mounts.length" :label="t.setupDisks">
@@ -438,7 +446,7 @@ onBeforeUnmount(() => {
                 :type="path.startsWith(m.mount === '/' ? '/srv/' : `${m.mount}/`) ? 'primary' : 'default'"
                 plain
                 :disabled="busy"
-                @click="path = m.mount === '/' ? '/srv/anas' : `${m.mount}/anas`"
+                @click="choosePath(m.mount)"
               >
                 {{ m.mount }} · {{ m.type }} · {{ fill(t.setupDiskFree, { free: formatBytes(locale, m.free_bytes) }) }}
               </ElButton>
@@ -447,7 +455,8 @@ onBeforeUnmount(() => {
           <ElFormItem :label="t.setupWorkspaceID">
             <ElInput v-model.trim="workspaceID" spellcheck="false" autocomplete="off" :disabled="busy" @input="idTouched = true" />
           </ElFormItem>
-          <ElButton :loading="busy" :disabled="busy || path === ''" data-setup-check-path @click="runCheck(path)">{{ t.setupCheckPath }}</ElButton>
+          <ElAlert v-if="!report && !busy" id="setup-check-hint" class="setup-report" type="info" :title="t.setupCheckRequired" :closable="false" show-icon role="status" data-setup-check-hint />
+          <ElButton :type="!report ? 'primary' : 'default'" :aria-describedby="!report && !busy ? 'setup-check-hint' : undefined" :loading="busy" :disabled="busy || path === ''" data-setup-check-path @click="runCheck(path)">{{ t.setupCheckPath }}</ElButton>
         </ElForm>
 
         <ElAlert v-if="report && report.path === path" class="setup-report" :type="reportType" :closable="false" show-icon :title="t.setupPathReportTitle" data-setup-report>
@@ -475,7 +484,7 @@ onBeforeUnmount(() => {
 
         <footer class="setup-footer">
           <ElButton :disabled="busy" @click="stage = 'environment'">{{ t.setupBack }}</ElButton>
-          <ElButton type="primary" :disabled="busy || !pathReady || owner === null || workspaceID === ''" data-setup-plan-workspace @click="planCreate">
+          <ElButton :type="pathReady ? 'primary' : 'default'" :disabled="busy || !pathReady || owner === null || workspaceID === ''" data-setup-plan-workspace @click="planCreate">
             {{ t.setupPlanWorkspace }}
           </ElButton>
         </footer>
@@ -507,7 +516,7 @@ onBeforeUnmount(() => {
       data-setup-stage="finish"
     >
       <template #extra>
-        <ElProgress v-if="restarting" class="setup-progress" :percentage="100" :indeterminate="true" :show-text="false" :duration="2" />
+        <ElProgress color="var(--running-accent)" v-if="restarting" class="setup-progress" :percentage="100" :indeterminate="true" :show-text="false" :duration="2" />
         <ElButton v-else type="primary" :loading="busy" :disabled="busy" data-setup-restart @click="restart">{{ t.setupRestart }}</ElButton>
       </template>
     </ElResult>
@@ -515,7 +524,7 @@ onBeforeUnmount(() => {
     <!-- The step running on the server and its output. -->
     <section v-if="running" class="setup-running" aria-live="polite" data-setup-running>
       <div v-if="!running.done" class="setup-running-status">
-        <ElProgress class="setup-progress" :percentage="100" :indeterminate="true" :show-text="false" :duration="2" />
+        <ElProgress color="var(--running-accent)" class="setup-progress" :percentage="100" :indeterminate="true" :show-text="false" :duration="2" />
         <span>{{ running.phase ? fill(t.setupCurrentStep, { step: phaseLabel(running.phase) }) : t.setupWorking }}</span>
       </div>
       <ElCollapse v-if="running.log" v-model="outputOpen">

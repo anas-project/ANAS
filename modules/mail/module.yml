@@ -184,6 +184,12 @@ config:
     service_api_socket_dir:
       effect: container_recreate
       description: Optional dedicated anasd mail installation socket directory mounted read-only.
+management:
+  surfaces:
+    - id: web
+      uri_from: MAIL_URL
+      authentication:
+        primary: iam
 logic:
   hook:
     command: [go, run, ./hook]

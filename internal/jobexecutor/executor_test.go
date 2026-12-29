@@ -285,6 +285,8 @@ func TestExecutorRunsApplyFromDaemonContextAndPersistsEventsBeforeSuccess(t *tes
 				}
 				events.Progress(application.ProgressEvent{Phase: "activate", Current: 1, Total: 2, Unit: "modules"})
 				events.Warning(application.WarningEvent{Code: "test_warning", Message: "safe warning"})
+				// Plan and apply report the same warning; the job keeps one.
+				events.Warning(application.WarningEvent{Code: "test_warning", Message: "safe warning"})
 				return application.ApplyResult{
 					Workspace: "/registered/main", DeploymentID: "dep-1", ActivatedAt: "2026-08-31T00:00:00Z",
 					DeploymentPath: "/registered/main/.anas/deployments/dep-1",
@@ -978,6 +980,18 @@ func TestPublicJobErrorExplainsModuleUpdateFailures(t *testing.T) {
 	if projected.Detail == nil || !strings.Contains(projected.Detail.Reason, "read-only file system") {
 		t.Fatalf("module update failure = %#v", projected)
 	}
+	postgres := publicJobError(&application.Error{
+		Kind: application.ErrorKindFailedPrecondition, Code: "postgres_restore_required", Message: "PostgreSQL resource photos.database remains recorded",
+	}, KindDeploymentApply)
+	if postgres.Detail == nil || !strings.Contains(postgres.Detail.Reason, "photos.database") {
+		t.Fatalf("PostgreSQL admission failure = %#v", postgres)
+	}
+	for _, code := range []string{"postgres_recovery_coverage_incomplete", "postgres_recovery_point_required", "owner_unavailable"} {
+		recovery := publicJobError(&application.Error{Kind: application.ErrorKindFailedPrecondition, Code: code, Message: "data contains a nested Btrfs subvolume"}, KindDeploymentApply)
+		if recovery.Detail == nil || !strings.Contains(recovery.Detail.Reason, "nested Btrfs subvolume") {
+			t.Fatalf("%s = %#v", code, recovery)
+		}
+	}
 	other := publicJobError(&application.Error{Kind: application.ErrorKindInternal, Code: "start_failed", Message: "x", Cause: errors.New("PASSWORD=secret")}, KindDeploymentApply)
 	if other.Detail != nil && other.Detail.Reason != "" {
 		t.Fatalf("start failure exposed its cause: %#v", other)
@@ -991,5 +1005,106 @@ func TestPublicJobErrorShowsPublicReasonDetail(t *testing.T) {
 	}, KindDeploymentApply)
 	if projected.Detail == nil || !strings.Contains(projected.Detail.Reason, "APPS_LIST") {
 		t.Fatalf("calculate failure = %#v", projected)
+	}
+	started := publicJobError(&application.Error{
+		Kind: application.ErrorKindInternal, Code: "start_failed", Message: "private",
+		Detail: map[string]any{
+			"primary":                         map[string]any{"module": "postgres", "message": "private"},
+			application.PublicReasonDetailKey: "postgres hook credential_probe failed for credential postgres.superuser",
+		},
+	}, KindDeploymentApply)
+	if started.Detail == nil || started.Detail.Module != "postgres" || !strings.Contains(started.Detail.Reason, "postgres.superuser") {
+		t.Fatalf("credential barrier failure = %#v", started)
+	}
+}
+
+// CONSOLEUX-R-067: the stored job and its failed event both carry the reason.
+func TestExecutorStoresPreflightFailureReason(t *testing.T) {
+	const reason = "module collabora temporary directory documents: operation not permitted"
+	store := openExecutorStore(t)
+	job := createApplyJob(t, store, "main", "preflight-fails", application.ApplyRequest{})
+	executor, err := New(Options{
+		Store: store, Audit: &recordingDeploymentAudit{}, Workspaces: []Workspace{{ID: "main", Path: "/main"}}, PollInterval: 5 * time.Millisecond,
+		DeploymentFactory: func(string, application.EventSink) application.DeploymentService {
+			return &fakeDeploymentService{apply: func(context.Context, application.ApplyRequest) (application.ApplyResult, error) {
+				return application.ApplyResult{}, &application.Error{Kind: application.ErrorKindFailedPrecondition, Code: "temp_preflight_failed", Message: reason}
+			}}
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- executor.Run(ctx) }()
+	executor.Notify("main")
+	failed := waitForJobStatus(t, store, job.ID, consolejobs.StatusFailed)
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if failed.Error == nil || failed.Error.Detail == nil || failed.Error.Detail.Reason != reason {
+		t.Fatalf("failed job = %#v", failed.Error)
+	}
+	events, err := store.Replay(context.Background(), job.ID, consolejobs.ReplayOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := json.Marshal(events)
+	if err != nil || !bytes.Contains(body, []byte(reason)) {
+		t.Fatalf("events lack the reason: %s, %v", body, err)
+	}
+}
+
+// CONSOLEUX-R-066: the owning session is renewed only while the job runs.
+func TestExecutorKeepsSessionOnlyWhileJobRuns(t *testing.T) {
+	store := openExecutorStore(t)
+	job := createApplyJob(t, store, "main", "keep-session", application.ApplyRequest{})
+	renewed := make(chan string, 1000)
+	executor, err := New(Options{
+		Store: store, Audit: &recordingDeploymentAudit{}, Workspaces: []Workspace{{ID: "main", Path: "/main"}}, PollInterval: 5 * time.Millisecond,
+		KeepSession: func(_ context.Context, job consolejobs.Job) error {
+			select {
+			case renewed <- job.ID:
+			default:
+			}
+			return errors.New("fixture renewal failure")
+		},
+		DeploymentFactory: func(string, application.EventSink) application.DeploymentService {
+			return &fakeDeploymentService{apply: func(context.Context, application.ApplyRequest) (application.ApplyResult, error) {
+				for range 3 {
+					select {
+					case id := <-renewed:
+						if id != job.ID {
+							t.Errorf("renewed job %s, want %s", id, job.ID)
+						}
+					case <-time.After(2 * time.Second):
+						t.Error("running job did not renew its session")
+					}
+				}
+				return application.ApplyResult{}, nil
+			}}
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	executor.keepInterval = 5 * time.Millisecond
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- executor.Run(ctx) }()
+	executor.Notify("main")
+	waitForJobStatus(t, store, job.ID, consolejobs.StatusSucceeded)
+	time.Sleep(20 * time.Millisecond) // Let execute return and stop the keeper.
+	for len(renewed) > 0 {
+		<-renewed
+	}
+	time.Sleep(50 * time.Millisecond)
+	if len(renewed) != 0 {
+		t.Fatal("session was renewed after the job ended")
+	}
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatal(err)
 	}
 }

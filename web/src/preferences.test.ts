@@ -1,7 +1,7 @@
 // REQUIREMENTS: CONSOLEUX-R-001 CONSOLEUX-R-043
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { applyTheme, saveLocale, saveTheme, storedLocale, storedTheme } from "./preferences"
+import { rememberSelection, rememberedSelection, applyTheme, saveLocale, saveTheme, storedLocale, storedTheme } from "./preferences"
 
 function memoryStorage(): Storage {
   const values = new Map<string, string>()
@@ -18,6 +18,16 @@ function memoryStorage(): Storage {
 afterEach(() => vi.unstubAllGlobals())
 
 describe("interface preferences", () => {
+  it("isolates module choices by workspace and discards stale versions", () => {
+    vi.stubGlobal("localStorage", memoryStorage())
+    rememberSelection("one", "v1", new Set(["gopeed"]))
+    expect(JSON.parse(localStorage.getItem("anas.bootstrap.modules.one")!)).toEqual({ etag: "v1", names: ["gopeed"] })
+    expect(rememberedSelection("two", "v1")).toBeNull()
+    expect(rememberedSelection("one", "v1")).toEqual(["gopeed"])
+    expect(rememberedSelection("one", "v2")).toBeNull()
+    expect(localStorage.length).toBe(0)
+  })
+
   it("follows the system until a theme is chosen, and forgets the choice when system is chosen again", () => {
     vi.stubGlobal("localStorage", memoryStorage())
     expect(storedTheme()).toBe("system")

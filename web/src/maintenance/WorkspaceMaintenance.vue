@@ -24,16 +24,18 @@ import {
   type TerminalActionDescriptor,
   type TerminalActionRequest,
 } from "../api/maintenance"
+import { getWorkspaceModules } from "../api/modules"
 import { APIProblemError, problemMessage } from "../api/problems"
 import { formatBytes } from "../i18n/format"
 import { messages, type Locale } from "../i18n/messages"
-import { beginCredentialExposure, type MaintenancePart } from "./model"
+import { beginCredentialExposure, incusEnabled, type MaintenancePart } from "./model"
 import IncusHostActions from "./IncusHostActions.vue"
 import StepUpDialog from "../components/StepUpDialog.vue"
 import ModalDialog from "../components/ModalDialog.vue"
 import StatusBadge from "../components/StatusBadge.vue"
 import { formatDateTime } from "../i18n/format"
 import EmptyState from "../components/EmptyState.vue"
+import { ElAlert } from "../ui"
 import SkeletonList from "../components/SkeletonList.vue"
 
 type BackupMode = NonNullable<BackupPlanRequest["mode"]>
@@ -77,6 +79,8 @@ const queuedJobID = ref("")
 const busy = ref(false)
 const loading = ref(false)
 const errorCode = ref<string | null>(null)
+// null until the Module list is known; only a certain "no" shows the notice.
+const incusSelected = ref<boolean | null>(null)
 let stopCredentialExposure: (() => void) | null = null
 
 const text = computed(() => messages[props.locale])
@@ -133,6 +137,18 @@ async function load(): Promise<void> {
     showError(error)
   } finally {
     loading.value = false
+  }
+}
+
+async function loadIncusSelection(): Promise<void> {
+  if (!shows("host")) return
+  const workspace = selectedWorkspace.value
+  incusSelected.value = null
+  try {
+    const { data } = await getWorkspaceModules(workspace, props.locale)
+    if (workspace === selectedWorkspace.value) incusSelected.value = incusEnabled(data.modules)
+  } catch {
+    // The notice only adds advice; a failed read leaves it hidden.
   }
 }
 
@@ -329,13 +345,17 @@ watch(() => props.backupTargetIds, (ids) => {
 watch(selectedWorkspace, () => {
   clearSensitiveViews()
   void load()
+  void loadIncusSelection()
 })
 watch(selectedBackupTarget, () => {
   descriptor.value = null
   backupPlan.value = null
   void loadBackupList().catch(showError)
 })
-onMounted(() => void load())
+onMounted(() => {
+  void load()
+  void loadIncusSelection()
+})
 onBeforeUnmount(clearCredential)
 </script>
 
@@ -347,6 +367,14 @@ onBeforeUnmount(clearCredential)
         <p>{{ text.maintenanceHelp }}</p>
       </div>
     </div>
+
+    <div v-if="shows('host')" class="config-heading" data-host-heading>
+      <div>
+        <h2>{{ text.navHost }}</h2>
+        <p>{{ text.hostPageHelp }}</p>
+      </div>
+    </div>
+    <ElAlert v-if="shows('host') && incusSelected === false" type="info" :title="text.hostIncusNotEnabledTitle" :description="text.hostIncusNotEnabledHelp" :closable="false" show-icon role="status" data-incus-not-enabled />
 
     <div v-if="!shows('host')" class="config-actions">
       <button type="button" class="secondary-button" :disabled="busy || loading" @click="load">
@@ -481,6 +509,7 @@ onBeforeUnmount(clearCredential)
       <StepUpDialog
         :open="revealTarget !== null"
         :title="revealTarget ? `${text.localAdminReveal} · ${revealTarget.module} / ${revealTarget.account}` : ''"
+        :action="revealTarget ? text.localAdminRevealAction.replace('{v}', `${revealTarget.module} / ${revealTarget.account}`) : ''"
         :help="text.stepUpDialogHelp"
         :password-label="text.stepUpPassword"
         :confirm-label="text.localAdminReveal"

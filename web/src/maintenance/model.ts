@@ -38,3 +38,9 @@ export function beginCredentialExposure(
 
 // Sections of the maintenance view; the shell shows them on separate pages.
 export type MaintenancePart = "host" | "snapshots" | "backups" | "localAdmins"
+
+// Whether the workspace uses the Incus Module, chosen directly or as a
+// dependency.
+export function incusEnabled(modules: readonly { name: string; configuration_state: string }[]): boolean {
+  return modules.some((module) => module.name === "incus" && module.configuration_state !== "available")
+}

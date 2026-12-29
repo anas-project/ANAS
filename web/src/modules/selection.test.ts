@@ -13,6 +13,7 @@ import {
   setDocumentPathValue,
   selectExclusive,
   missingCapabilities,
+  missingDependencies,
   moduleCardSummary,
   moduleCardTitle,
   moduleIndex,
@@ -43,6 +44,12 @@ const index = moduleIndex([
 ])
 
 describe("Module selection", () => {
+  it("checks missing dependencies even for a previously saved selection", () => {
+    expect(missingDependencies(new Set(["forgejo"]), index)).toEqual(["postgres", "traefik"])
+    expect(missingDependencies(new Set(["unknown"]), index)).toEqual(["unknown"])
+    expect(missingDependencies(selectModule(new Set(), "forgejo", index), index)).toEqual([])
+  })
+
   it("selects a Module together with everything it requires", () => {
     expect([...selectModule(new Set(), "forgejo", index)].sort()).toEqual(["forgejo", "postgres", "traefik"])
   })
@@ -110,6 +117,13 @@ describe("contracts", () => {
     module("postgres", { category: "database", provides_contracts: [{ name: "relational_database", interface: "postgres" }] }),
     module("mariadb", { category: "database", provides_contracts: [{ name: "relational_database", interface: "mariadb" }] }),
   ])
+
+  it("requires a compatible provider for mandatory contracts only", () => {
+    expect(missingDependencies(new Set(["nextcloud"]), catalog)).toEqual(["postgres"])
+    expect(missingDependencies(new Set(["nextcloud", "mariadb"]), catalog)).toEqual([])
+    const optional = moduleIndex([module("app", { contracts: [{ ...database, optional: true }] })])
+    expect(missingDependencies(new Set(["app"]), optional)).toEqual([])
+  })
 
   it("adds the default provider unless a selected Module already provides the contract", () => {
     expect([...selectModule(new Set(), "nextcloud", catalog)].sort()).toEqual(["nextcloud", "postgres"])

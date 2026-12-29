@@ -1,7 +1,10 @@
+import { bootstrapDraft, clearBootstrapDraft, inheritInitialDomain, stageBootstrapConfig, setupFields, applySetupValues } from "./bootstrapDraft"
 import { describe, expect, it } from "vitest"
 
 import {
+  constraintIssue,
   credentialFields,
+  inheritedFields,
   primaryField,
   optionLabel,
   controlKind,
@@ -16,6 +19,7 @@ import {
   missingRequired,
   pendingChanges,
   replayChanges,
+  settledOperations,
   splitJSONObject,
   splitList,
   splitPair,
@@ -113,7 +117,9 @@ describe("settings controls", () => {
     expect(defaultDisplay(field({ default_source: "none", input_required: true }))).toBe("required")
     expect(effectMark({ effect: "hot_reload" })).toBeNull()
     expect(effectMark({ effect: "data_migrate" })).toBe("migrate")
-    expect(fieldReadOnly(field({ effect: "immutable" }))).toBe(true)
+    expect(fieldReadOnly(field({ effect: "immutable", editable: false }))).toBe(true)
+    expect(fieldReadOnly(field({ effect: "immutable", editable: true }))).toBe(false)
+    expect(primaryField(field({ path: "global.virtual_domain", has_default: true }))).toBe(true)
     expect(fieldReadOnly(field({ editable: false }))).toBe(true)
     expect(fieldReadOnly(field())).toBe(false)
 
@@ -210,5 +216,140 @@ describe("domain DNS provider", () => {
     const overridden = { modules: { lego: { config: { dns_provider: "cloudflare" } } } }
     expect(credentialFields([inherited], overridden, () => "").map((item) => item.path)).toEqual(["lego.dns_provider", "secrets.CLOUDFLARE_DNS_API_TOKEN"])
   })
+
+  it("resolves what a field inherits from the draft before the saved value", () => {
+    const options = [{ value: "cloudflare", label: "Cloudflare", credentials: [{ key: "TOKEN", path: "secrets.TOKEN", optional: false, state: "unset" as const }] }]
+    const domain = field({ path: "dynamic_dns.dns_provider", document_path: ["dynamic_dns", "dns_provider"], module: "global", default_source: "none" })
+    const lego = field({
+      path: "lego.dns_provider", document_path: ["modules", "lego", "config", "dns_provider"], module: "lego", parameter: "dns_provider",
+      default_source: "none", inherits_from: "dynamic_dns.dns_provider", options,
+    })
+    const resolve = (draft: Record<string, unknown>, target = lego) => inheritedFields([domain, target], draft)[1] as ConfigField
+    const chosen = { dynamic_dns: { dns_provider: "cloudflare" } }
+    expect(resolve(chosen)).toMatchObject({ default: "cloudflare", default_source: "inherited" })
+    expect(primaryField(resolve(chosen))).toBe(false)
+    expect(credentialFields([resolve(chosen)], chosen, () => "")).toHaveLength(1)
+    // Clearing the global provider also drops the value the server had resolved.
+    expect(resolve({}, { ...lego, default: "cloudflare", default_source: "inherited" }).default).toBe("")
+    // The engine does not inherit a provider it does not support.
+    expect(resolve({ dynamic_dns: { dns_provider: "other" } }).default).toBe("")
+    // With nothing to inherit the provider stays in view, and so does a saved override.
+    expect(primaryField(resolve({}))).toBe(true)
+    const own = { ...chosen, modules: { lego: { config: { dns_provider: "cloudflare" } } } }
+    expect(fieldSections([resolve(own)], "", chosen)[0]?.advanced).toHaveLength(1)
+    expect(fieldSections([resolve(own)], "", own)[0]?.fields).toHaveLength(1)
+  })
+
+  it("requires the parameters the provider in effect needs", () => {
+    const options = [
+      { value: "cloudflare", label: "Cloudflare", required_parameters: ["zone_identifier"] },
+      { value: "alidns", label: "Alibaba Cloud DNS" },
+    ]
+    const fields = [
+      field({ path: "dynamic_dns.dns_provider", document_path: ["dynamic_dns", "dns_provider"], module: "global", default_source: "none" }),
+      field({
+        path: "ddns_updater.dns_provider", document_path: ["modules", "ddns_updater", "config", "dns_provider"], module: "ddns_updater",
+        parameter: "dns_provider", default_source: "none", inherits_from: "dynamic_dns.dns_provider", options,
+      }),
+      field({
+        path: "ddns_updater.zone_identifier", document_path: ["modules", "ddns_updater", "config", "zone_identifier"], module: "ddns_updater",
+        parameter: "zone_identifier", default_source: "none", advanced: true,
+      }),
+    ]
+    const missing = (draft: Record<string, unknown>) => missingRequired(draft, credentialFields(fields, draft, () => ""), {}).map((item) => item.path)
+    const global = { dynamic_dns: { dns_provider: "cloudflare" } }
+    const module = (config: Record<string, unknown>) => ({ ...global, modules: { ddns_updater: { config } } })
+    expect(missing({})).toEqual([])
+    expect(missing(global)).toEqual(["ddns_updater.zone_identifier"])
+    expect(missing(module({ zone_identifier: "zone" }))).toEqual([])
+    // The Module's own provider wins over the inherited one.
+    expect(missing(module({ dns_provider: "alidns" }))).toEqual([])
+    // It leads the form instead of being folded away.
+    expect(primaryField(credentialFields(fields, global, () => "")[2] as ConfigField)).toBe(true)
+  })
+
+  it("inherits host defaults, except a locale that follows the chosen language", () => {
+    const global = (name: string, value: string) => field({ path: `global.${name}`, document_path: ["global", name], module: "global", default: value, default_source: "host" })
+    const child = (name: string, source: string) => field({ path: `demo.${name}`, default_source: "inherited", inherits_from: `global.${source}` })
+    const fields = [global("default_language", "en"), global("default_locale", "en-US"), child("language", "default_language"), child("locale", "default_locale")]
+    const values = (draft: Record<string, unknown>) => inheritedFields(fields, draft).slice(2).map((item) => item.default)
+    expect(values({})).toEqual(["en", "en-US"])
+    expect(values({ global: { default_language: "zh-CN" } })).toEqual(["zh-CN", ""])
+    expect(values({ global: { default_language: "zh-CN", default_locale: "zh-CN" } })).toEqual(["zh-CN", "zh-CN"])
+  })
 })
 
+
+// REQUIREMENTS: CONSOLEUX-R-053
+it("keeps staged credentials across tabs and drops them with the removed Module", () => {
+  const fields = [field({ sensitive: true, input_required: true })]
+  const config = { modules: { demo: {} } }
+  try {
+    stageBootstrapConfig("ws", "v1", config, fields, { "demo.value": "set" }, { "demo.value": "secret" })
+    stageBootstrapConfig("ws", "v1", config, fields)
+    expect(bootstrapDraft()?.values["demo.value"]).toBe("secret")
+    expect(bootstrapDraft()?.config).toEqual(config)
+    expect(() => stageBootstrapConfig("ws", "v2", {}, fields)).toThrow("config_precondition_failed")
+    stageBootstrapConfig("ws", "v1", {}, fields)
+    expect(bootstrapDraft()?.values).toEqual({})
+    expect(bootstrapDraft()?.operations).toEqual({})
+  } finally {
+    clearBootstrapDraft()
+  }
+})
+
+it("checks supplied values but defers missing inputs until review", () => {
+  const count = field({ type: "int", input_required: true, constraints: { minimum: 1, maximum: 8 } })
+  expect(constraintIssue(count, "")).toBe("")
+  expect(constraintIssue(count, "0")).toBe("≥ 1")
+  expect(constraintIssue(count, "9")).toBe("≤ 8")
+  expect(constraintIssue(count, "2")).toBe("")
+  const dns = field({ constraints: { format: "dns_name" } })
+  for (const value of ["https://test", "192.0.2.1", "a..test", "-bad.test"]) expect(constraintIssue(dns, value)).not.toBe("")
+  expect(constraintIssue(dns, "Home.example.test.")).toBe("")
+  expect(constraintIssue(field({ constraints: { pattern: "^/" } }), "relative")).toBe("^/")
+})
+
+it("inherits only the editable legacy Samba template and keeps the Module selected", () => {
+  const ad = field({ path: "samba_dc.domain", document_path: ["modules", "samba_dc", "config", "domain"] })
+  const config = { global: { base_domain: "example.test", email: "admin@example.test" }, modules: { samba_dc: { config: { domain: "ad.test" } } } }
+  inheritInitialDomain(config, [ad])
+  expect(config.modules.samba_dc.config.domain).toBe("ad.test")
+  config.modules.samba_dc.config.domain = "example.test"
+  inheritInitialDomain(config, [{ ...ad, editable: false }])
+  expect(config.modules.samba_dc.config.domain).toBe("example.test")
+  inheritInitialDomain(config, [ad])
+  expect(config.modules.samba_dc).toEqual({})
+})
+
+it("uses Gopeed defaults only when needed by an older manifest and preserves overrides", () => {
+  const fields = ["max_users", "max_running_users", "service_api_workspace", "service_api_url", "default_user_policy"].map(parameter =>
+    field({ module: "gopeed", parameter, type: parameter.startsWith("max_") ? "int" : "string",
+      input_required: true, document_path: ["modules", "gopeed", "config", parameter] }))
+  const config = { modules: { gopeed: { config: { max_users: 5 } } } }
+  const legacy = setupFields("studio", fields)
+  expect(missingRequired(config, legacy, {}).map(f => f.parameter)).toEqual(["service_api_url"])
+  expect(legacy.filter(primaryField).map(f => f.parameter)).toEqual(["service_api_url"])
+  applySetupValues(config, legacy)
+  expect(config.modules.gopeed.config).toEqual({
+    max_users: 5, max_running_users: 2, service_api_workspace: "studio",
+    default_user_policy: expect.stringContaining('"storage_quota_bytes":107374182400'),
+  })
+  const current = { modules: { gopeed: {} } }
+  applySetupValues(current, setupFields("studio", fields.map(f => ({ ...f, input_required: false, has_default: true }))))
+  expect(current.modules.gopeed).toEqual({})
+  const absent = { modules: {} }
+  applySetupValues(absent, legacy)
+  expect(absent.modules).toEqual({})
+})
+
+it("does not count an opened but blank secret input as a change", () => {
+  const secret = field({ path: "demo.token", sensitive: true, input_required: true })
+  const pending = (operation: "set" | "unset", value: string) => {
+    const operations = settledOperations({ "demo.token": operation }, { "demo.token": value })
+    return [pendingChanges({}, {}, [secret], operations).length, missingRequired({}, [secret], operations).length]
+  }
+  expect(pending("set", "")).toEqual([0, 1])
+  expect(pending("set", "x")).toEqual([1, 0])
+  expect(pending("unset", "")).toEqual([1, 1])
+})

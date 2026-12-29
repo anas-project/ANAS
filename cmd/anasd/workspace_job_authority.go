@@ -66,3 +66,17 @@ func workspaceJobAuthorizer(authority workspaceJobAuthority, current func(contex
 		return ctx.Err()
 	}
 }
+
+// bootstrapSessionKeeper extends the one-time-token session whose transaction
+// owns a running job. Other sessions keep their normal idle timeout.
+func bootstrapSessionKeeper(auth interface {
+	ExtendBootstrapSession(context.Context, string) error
+}) func(context.Context, consolejobs.Job) error {
+	return func(ctx context.Context, job consolejobs.Job) error {
+		kind, transaction, scoped := consolejobs.ParseTransactionPrincipal(job.CreatedBy)
+		if !scoped || kind != consolejobs.PrincipalBootstrap {
+			return nil
+		}
+		return auth.ExtendBootstrapSession(ctx, transaction)
+	}
+}

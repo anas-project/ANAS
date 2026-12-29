@@ -80,8 +80,11 @@ export function expiresAt(lifetime: SessionLifetime): number {
   return Math.min(lifetime.absoluteExpiresAt, lifetime.lastActivityAt + lifetime.idleWindowMs)
 }
 
-export function remainingMs(lifetime: SessionLifetime, now: number): number {
-  return Math.max(0, expiresAt(lifetime) - now)
+// While `extended`, the server keeps sliding the idle window by itself (a
+// deployment started by a bootstrap session), so only the absolute deadline
+// ends the session.
+export function remainingMs(lifetime: SessionLifetime, now: number, extended = false): number {
+  return Math.max(0, (extended ? lifetime.absoluteExpiresAt : expiresAt(lifetime)) - now)
 }
 
 export function formatCountdown(remaining: number): string {

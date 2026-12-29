@@ -43,6 +43,7 @@ type ModuleState struct {
 	Runtime            string                    `json:"runtime"`
 	Health             string                    `json:"health"`
 	Containers         int                       `json:"containers"`
+	ContainerEvents    []ContainerEvent          `json:"container_events,omitempty"`
 	Dependencies       []string                  `json:"dependencies"`
 	EntryPoints        []ModuleManagementSurface `json:"entry_points"`
 	// Applications are the Module's application-catalog entries. Only the
@@ -65,6 +66,9 @@ type ModuleState struct {
 	RequiredCapabilities []string `json:"required_capabilities"`
 	Provides             []string `json:"provides"`
 	HasIcon              bool     `json:"has_icon"`
+	// HostPrerequisite names the host preparation still missing before this
+	// Module can be deployed ("incus"), or is empty.
+	HostPrerequisite string `json:"host_prerequisite,omitempty"`
 	// Lifecycle is the package's release quality: release, or developing
 	// and similar for Modules not ready for production.
 	Lifecycle string `json:"lifecycle"`

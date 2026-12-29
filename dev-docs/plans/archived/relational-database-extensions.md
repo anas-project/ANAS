@@ -2,14 +2,15 @@
 doc_type: plan
 status: done
 created: 2026-10-03
-updated: 2026-10-03
+updated: 2026-12-27
 ---
 
 # relational_database 扩展生命周期实施计划
 
 验收见[需求矩阵](../../requirements/relational-database-extensions.md)，实现边界见
 [设计](../../../docs/architecture/relational-database-extension-lifecycle.md)。
-当前状态：M1、M2、M3 已完成。固定组合与真实应用角色在本机及 finance 专用主机通过，
+当前状态：M1、M2、M3 已完成；2026-12-26 因新增 R-037 重新打开，2026-12-27 M4 完成，见 §8。
+以下 M1—M3 结论为 2026-10-03 的历史基线。固定组合与真实应用角色在本机及 finance 专用主机通过，
 ANAS 新装、重复 apply、重启、真实扩展升级、维护失败后的匹配旧/新恢复、维护成功后的真实
 SIGKILL 与原冻结候选重试均通过。全 workspace 恢复已核对媒体、身份、配置/Secret、匹配镜像
 和另一共享 PG Consumer。Immich 浏览器/移动端与目录验收在其私有计划单独跟踪。
@@ -30,8 +31,9 @@ M1 → M2 → M3。M2 的安全前置工作由[凭据轮换计划 M4](../credent
 | M1：最小字段、传参与固定镜像 | R-002、R-005、R-007—R-008、R-014 | 已完成 |
 | M2：认证、初始化与实际就绪 | R-012—R-013、R-017—R-018、R-023、R-026 | 已完成 |
 | M3：受控升级与 ANAS 恢复 | R-022、R-024、R-028—R-030、R-032—R-034 | 已完成 |
+| M4：维护触发范围与计划说明 | R-037 | 已完成 |
 
-19 项有效要求各归属一个里程碑；17 项已废弃条目不分配，不计为完成。
+20 项有效要求各归属一个里程碑；17 项已废弃条目不分配，不计为完成。
 
 ## 3. M1：最小字段、传参与固定镜像
 
@@ -129,7 +131,7 @@ npm run docs:check-status
 npm run docs:build
 ```
 
-本主题当前无未完成验收项。finance 的主机/源码授权、隔离执行和逐轮失败/接续证据见实施记录；
+本主题当前无未完成验收项，M4 见 §8。finance 的主机/源码授权、隔离执行和逐轮失败/接续证据见实施记录；
 不把原failed报告改写为单轮全绿。扩展升级的匹配旧/新两方向恢复在r7通过；r10维护成功后实际
 CLI -9、四项postgres_recovery_required及精确冻结candidate重试通过，原恢复点/二进制/镜像摘要
 不变、普通角色与业务数据正确。后续共享消费者目录与真实手机验收归Immich私有计划。
@@ -172,3 +174,43 @@ MD5存储，再以新Provider迁移到全SCRAM。真实vector0.8.1→0.8.2、旧
 镜像新sha256:339c4dd98a38d35ef9ad4c9164231c9905c4cbd046287813fb8170f5f3ddd362，
 旧测试fixture sha256:cf0a375028906623b41276dc65ae5b7a190585e197e687c535c0f6da259c1ce8。
 完整workspace restore CLI返回ok并verify7项；恢复后普通角色、媒体/HNSW、身份、相册、共享消费者标记、配置/Secret字节与实际镜像通过。接续r7维护失败后的四项屏障及匹配旧snapshot/new backup两方向恢复通过；维护成功后的真实SIGKILL/原冻结candidate重试已通过，原恢复点与镜像摘要不变。
+
+## 8. M4：维护触发范围与计划说明
+
+2026-12-26 用户确认新增 R-037。源码为未提交工作树，实现与真机记录见
+[控制台改版计划](../console-redesign.md)“只改时区不再触发 PostgreSQL 维护”和“nans.lan 真机复验”两节。
+
+- [x] 版本、修订和镜像不变且渲染制品只有 `.env` 的 `TZ` 不同时，不要求全部停机或恢复点。允许列表目前只有 `TZ`。
+  单元测试 `TestPostgresMaintenanceAndPlanFollowRenderedChanges`、`TestPostgresTimeZoneExceptionNeedsProvenPackages` 通过。
+- [x] nans.lan 真机只改时区，部署 `20261226T090232Z-ab8a8182` 未产生快照，容器逐个重建。
+- [x] 其他全局设置、Provider 设置、修订或镜像变化时，计划说明停机与恢复点；只改 Provider 所依赖 Module 的设置时说明“可能”。
+  单元测试通过，未在真机执行。
+- [x] 主机网络探测值变化，以及命令行 `apply --build` 同时改时区时，计划不能预先说明，应用时仍按完整保护执行。
+  2026-12-27 用户确认为 R-037 的例外，已写入需求。
+- [x] 2026-12-27 核对又发现三种计划没有提示、应用时却要求维护的情况。用户决定前两种由计划提示，第三种列为例外：
+  - PostgreSQL 依赖的 Module 换版本后默认值或派生值改变；
+  - 提供 `config.consumes` 所声明变量的 Module 增减或换版本。官方 Module 中只有 `oauth2_proxy`（`ANAS_FORWARD_AUTH_MIDDLEWARE`）；
+  - 改时区时，当前部署的 PostgreSQL 制品与记录摘要不符，已写入 R-037。
+- [x] 计划提示的判定：取 PostgreSQL 的依赖闭包，加上可向其 `.env` 提供变量的 Module 及其依赖闭包，与当前部署比较。
+  集合不同，或其中任一 Module 的版本、修订、锁摘要或设置不同，且没有更明确的差异时，提示“可能”。
+  不渲染制品，也不运行 Hook，因此会误报：启用 `oauth2_proxy` 时，升级或设置 IAM、目录等其依赖的 Module 也会提示。
+  - `TestPostgresPlanAnnouncesChangesInItsInputs`：两种情况在计划和渲染后的判定；无关 Module 增减、升级不提示。
+  - `TestOfficialPostgresPlanInputsStayNarrow`：官方 Module 中的变量来源只有 `oauth2_proxy`。
+  - `TestPostgresPlanDoesNotAnnounceTamperedPackage`：第三种情况计划不提示，应用时仍要求维护。
+
+结论：R-037 的验证方式为单元，2026-12-27 在 macOS 本机对未提交工作树运行 `internal/runner` 全量测试通过。
+nans.lan 只复验过“只改时区”；“可能”提示未上真机，不属于本条验收方式。
+
+2026-12-27 追加：用户确认把 `ANAS_FORWARD_AUTH_MIDDLEWARE` 列入允许列表，R-037 已同步。上文“只有 `TZ`”和 `oauth2_proxy` 误报的记录是此前状态。
+
+- 前提核实：用官方 Module 在本机实际渲染。Adminer 关闭时增减 `oauth2_proxy`，以及 Adminer 开启时改变该变量的值，
+  PostgreSQL 制品都只有 `.env` 的这一行不同；计划不提示，应用判定不维护，PostgreSQL 仍列入重建范围。这是一次性检查，未保留为自动测试。
+- 只能提供允许列表内变量的 Module 及仅因它纳入的依赖不再提示“可能”；当前部署使用本地构建的镜像时仍提示。
+  PostgreSQL 直接依赖的 Traefik 及其依赖 lego 会影响 `.env` 的其他值，仍提示。
+- `TestPostgresPlanAnnouncesChangesInItsInputs`、`TestPostgresPlanAnnouncesHarmlessSourceAfterImageBuild`、
+  `TestOfficialPostgresPlanInputsStayNarrow`、`TestPostgresPlanDoesNotAnnounceTamperedPackage` 覆盖上述规则。
+
+未提交工作树上 `internal/runner` 全量测试在 macOS 本机通过，R-037 仍满足，计划保持归档；未上真机。
+
+2026-12-27 再追加：用户确认把 `POSTGRES_ADMINER_URL` 列入允许列表，R-037 已同步。只改 Traefik 端口时应用不再维护，计划仍提示“可能”。
+`TestPostgresPlanAnnouncesChangesInItsInputs` 覆盖依赖只改变无害变量的情况；未上真机。

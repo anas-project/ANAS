@@ -192,7 +192,16 @@ func selectTemporaryLease(registry *temporaryRegistry, a *app, module, name, roo
 	return nil
 }
 
-func (a *app) verifyDeploymentTemporaryStorage() error { return a.verifyTemporaryStorageFor(a.order) }
+// Manually stopped Modules have released their leases and mount nothing.
+func (a *app) verifyDeploymentTemporaryStorage() error {
+	active, err := loadActiveState(a.base)
+	if err != nil {
+		return err
+	}
+	running, _ := splitStoppedModules(a.order, active.StoppedModules)
+	return a.verifyTemporaryStorageFor(running)
+}
+
 func (a *app) verifyModuleTemporaryStorage(module string) error {
 	return a.verifyTemporaryStorageFor([]string{module})
 }

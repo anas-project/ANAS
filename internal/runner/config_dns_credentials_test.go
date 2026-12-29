@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"maps"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -110,6 +111,11 @@ func TestWorkspaceConfigDomainDNSProvider(t *testing.T) {
 	if domain.Module != "global" || len(domain.Options) == 0 || !domain.Editable {
 		t.Fatalf("domain DNS field = %+v", domain)
 	}
+	// Nothing is saved yet, but the console must still learn where lego's
+	// provider comes from to show an unsaved global choice.
+	if lego := fieldByPath(t, snapshot.Fields, "lego.dns_provider"); lego.DefaultSource != "none" || lego.InheritsFrom != domain.Path {
+		t.Fatalf("lego provider before = source %q inherits_from %q", lego.DefaultSource, lego.InheritsFrom)
+	}
 	candidate := publicCandidateFromConfigSnapshot(t, snapshot)
 	candidate.Document["dynamic_dns"] = map[string]any{"dns_provider": "cloudflare"}
 	candidate.Sensitive = map[string]application.ConfigSensitiveMutation{}
@@ -123,6 +129,59 @@ func TestWorkspaceConfigDomainDNSProvider(t *testing.T) {
 	lego := fieldByPath(t, result.Fields, "lego.dns_provider")
 	if lego.DefaultSource != "inherited" || lego.Default != "cloudflare" {
 		t.Fatalf("lego provider = %q from %q, want inherited cloudflare", lego.Default, lego.DefaultSource)
+	}
+	if lego.InheritsFrom != domain.Path {
+		t.Fatalf("lego inherits_from = %q", lego.InheritsFrom)
+	}
+}
+
+// CONSOLEUX-R-061: every bundled field that falls back to a global field names
+// it, and the named field exists.
+func TestWorkspaceConfigInheritsFrom(t *testing.T) {
+	reg, err := loadRegistryDir(filepath.Join("..", "..", "modules"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// ddns_go has its own provider, which still names what it overrides.
+	body := "module_source: official\nmodules:\n  lego: {}\n  ddns_go:\n    config:\n      dns_provider: cloudflare\nglobal:\n  base_domain: nas.test\n  email: admin@nas.test\n"
+	service, _ := newConfigApplicationTestServiceWithRegistry(t, body, false, reg)
+	snapshot, err := service.GetConfig(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, field := range snapshot.Fields {
+		if field.InheritsFrom != "" {
+			got[field.Path] = field.InheritsFrom
+			fieldByPath(t, snapshot.Fields, field.InheritsFrom)
+		}
+	}
+	want := map[string]string{
+		"lego.dns_provider":         "dynamic_dns.dns_provider",
+		"ddns_go.dns_provider":      "dynamic_dns.dns_provider",
+		"ddns_updater.dns_provider": "dynamic_dns.dns_provider",
+		"ai_agent.language":         "global.default_language",
+		"forgejo.language":          "global.default_language",
+		"lam.language":              "global.default_language",
+		"mail.language":             "global.default_language",
+		"nextcloud.language":        "global.default_language",
+		"nextcloud.locale":          "global.default_locale",
+		"user_portal.language":      "global.default_language",
+		"vikunja.language":          "global.default_language",
+		"samba_dc.domain":           "global.base_domain",
+	}
+	if !maps.Equal(got, want) {
+		t.Fatalf("inherits_from = %v, want %v", got, want)
+	}
+	document, err := json.Marshal(fieldByPath(t, snapshot.Fields, "lego.dns_provider"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(document, []byte(`"inherits_from":"dynamic_dns.dns_provider"`)) {
+		t.Fatalf("field document lacks inherits_from: %s", document)
+	}
+	if document, err = json.Marshal(fieldByPath(t, snapshot.Fields, "samba_dc.realm")); err != nil || bytes.Contains(document, []byte("inherits_from")) {
+		t.Fatalf("samba_dc.realm names a source: %s, %v", document, err)
 	}
 }
 

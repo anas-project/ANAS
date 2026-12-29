@@ -169,3 +169,22 @@ func TestTemporaryTextCapacityShowsBtrfsInodesNotApplicable(t *testing.T) {
 		t.Fatal(text)
 	}
 }
+
+// The workspace owner's apply process keeps the registry owned by root. The
+// check stays exact: one expected owner, never "root or the current user".
+func TestTemporaryRegistryAcceptsOnlyTheHostStateOwner(t *testing.T) {
+	a, _ := temporaryTestApp(t)
+	if err := a.prepareModuleTemporaryStorage(a.reg["demo"]); err != nil {
+		t.Fatal(err)
+	}
+	previous := hostStateUID
+	t.Cleanup(func() { hostStateUID = previous })
+	hostStateUID = func() int { return os.Geteuid() + 1 }
+	if _, err := a.loadTemporaryRegistry(false); err == nil || !strings.Contains(err.Error(), "owner-only") {
+		t.Fatalf("registry owned by another identity = %v", err)
+	}
+	hostStateUID = previous
+	if _, err := a.loadTemporaryRegistry(false); err != nil {
+		t.Fatal(err)
+	}
+}

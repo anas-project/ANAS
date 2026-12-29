@@ -110,6 +110,12 @@ identity:
 features:
   generated_secrets: true
   domain: true
+management:
+  surfaces:
+    - id: web
+      uri_from: NETBIRD_DOMAIN_FULL
+      authentication:
+        primary: iam
 logic:
   hook:
     command:

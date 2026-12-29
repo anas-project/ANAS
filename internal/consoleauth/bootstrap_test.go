@@ -402,3 +402,48 @@ func assertFileOmits(t *testing.T, path string, values ...string) {
 		}
 	}
 }
+
+// CONSOLEUX-R-066: a running deployment keeps its session, never past the
+// absolute lifetime and never by reviving an expired one.
+func TestExtendBootstrapSessionSlidesOnlyALiveSessionWithinAbsoluteLifetime(t *testing.T) {
+	clock := newTestClock()
+	store := openTestStore(t, filepath.Join(t.TempDir(), "auth"), &memoryAudit{}, clock)
+	session := exchangeTestBootstrap(t, store, issueTestBootstrap(t, store, "txn-extend").Token)
+	observe := func() (BootstrapPrincipal, error) {
+		return store.AuthenticateBootstrap(context.Background(), BootstrapAuthenticationRequest{
+			SessionToken: session.Token, Origin: session.Origin, TransactionID: "txn-extend",
+			State: StateBootstrap, Route: "/api/v1/bootstrap/status", ObserveOnly: true,
+		})
+	}
+	extend := func(transaction string) {
+		t.Helper()
+		if err := store.ExtendBootstrapSession(context.Background(), transaction); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for elapsed := time.Duration(0); elapsed < 100*time.Minute; elapsed += 20 * time.Minute {
+		clock.Advance(20 * time.Minute)
+		extend("txn-extend")
+	}
+	principal, err := observe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !principal.ExpiresAt.Equal(session.ExpiresAt) || !principal.IdleExpiresAt.Equal(session.ExpiresAt) {
+		t.Fatalf("extended expiry = %s / %s, want both %s", principal.IdleExpiresAt, principal.ExpiresAt, session.ExpiresAt)
+	}
+	clock.Advance(20 * time.Minute)
+	extend("txn-extend")
+	if _, err := observe(); !errors.Is(err, ErrCredentialExpired) {
+		t.Fatalf("absolute expiry error = %v", err)
+	}
+
+	session = exchangeTestBootstrap(t, store, issueTestBootstrap(t, store, "txn-extend").Token)
+	clock.Advance(20 * time.Minute)
+	extend("txn-other")
+	clock.Advance(10 * time.Minute)
+	extend("txn-extend")
+	if _, err := observe(); !errors.Is(err, ErrCredentialExpired) {
+		t.Fatalf("idle session was extended by another transaction or revived: %v", err)
+	}
+}

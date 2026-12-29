@@ -57,6 +57,10 @@ type Credential struct {
 type EngineSupport struct {
 	Provider    string       `yaml:"provider"`
 	Credentials []Credential `yaml:"credentials"`
+	// Parameters are the engine Module's own config parameters this platform
+	// cannot work without. They are optional for every other platform, so the
+	// Module's schema cannot mark them required.
+	Parameters []string `yaml:"parameters"`
 }
 
 type Platform struct {
@@ -229,6 +233,12 @@ func (p *Platform) AllKeys(engine string) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// RequiredParameters lists the engine Module's config parameters that this
+// platform needs besides its credentials.
+func (p *Platform) RequiredParameters(engine string) []string {
+	return append([]string{}, p.Engines[engine].Parameters...)
 }
 
 // IsCredentialKey reports whether any engine of any platform reads this

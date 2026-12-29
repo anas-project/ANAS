@@ -24,10 +24,11 @@ export async function issueDeploymentStepUp(
   password: string | undefined,
   csrf: string,
   deploymentID?: string,
+  action: "deployment.apply" | "deployment.rollback" = "deployment.apply",
 ): Promise<LocalStepUp> {
   const body: components["schemas"]["LocalStepUpRequest"] = {
 	...(password === undefined ? {} : { password }),
-    action: "deployment.apply",
+    action,
     workspace_id: workspace,
     ...(deploymentID === undefined || deploymentID === "" ? {} : { deployment_id: deploymentID }),
   }
@@ -42,11 +43,9 @@ export async function issueDeploymentStepUp(
 export async function planWorkspaceDeployment(
   workspace: string,
   csrf: string,
-  stepUpProof?: string,
   deploymentID?: string,
 ): Promise<DeploymentPlan> {
   const body: components["schemas"]["DeploymentPlanRequest"] = {
-    ...(stepUpProof === undefined || stepUpProof === "" ? {} : { step_up_proof: stepUpProof }),
     ...(deploymentID === undefined || deploymentID === "" ? {} : { deployment_id: deploymentID }),
   }
   const { data, error } = await api.POST("/api/v1/workspaces/{ws}/plans", {

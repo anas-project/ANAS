@@ -369,6 +369,13 @@ owned-credential probe/reconcile/verify, `after_start` Hook, and local-administr
 Technical documentation must not describe `after_start` as an asynchronous
 notification sent after every container is already running.
 
+The Hook's identity is not fixed: it normally runs as root, and as the workspace
+owner when Gopeed is selected. In `render_env`, do not pre-create a directory
+under `DATA_PATH` that the container initializes and checks for ownership. It
+would belong to the workspace owner and the container would refuse to start.
+When a read-only mount only needs an empty directory, use `runtime_files` to
+create it under `ANAS_MODULE_RUNTIME_STATE_PATH`.
+
 `validate` runs in effective-topology dependency order and only inspects desired
 state. Its request has `phase: "validate"`; `env` is the Module-scoped view with
 sensitive keys and known equal-value aliases removed, `secrets` is always an

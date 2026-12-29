@@ -186,6 +186,33 @@ func TestAdvanceToEnrollmentNarrowsActiveBootstrapSession(t *testing.T) {
 	}
 }
 
+// A first deployment restarts anasd, which may advance to enrollment before it
+// listens. The browser's session must outlive both, on its own origin only.
+func TestBootstrapSessionSurvivesRestartThatEntersEnrollment(t *testing.T) {
+	directory := filepath.Join(t.TempDir(), "auth")
+	audit, clock := &memoryAudit{}, newTestClock()
+	store := openTestStore(t, directory, audit, clock)
+	session := exchangeTestBootstrap(t, store, issueTestBootstrap(t, store, "txn-restart").Token)
+
+	restarted := openTestStore(t, directory, audit, clock)
+	if err := restarted.AdvanceToEnrollment(context.Background(), session.TransactionID, EnrollmentRecoveryRoutePatterns(), func(context.Context) error {
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	request := BootstrapSessionRefreshRequest{
+		SessionToken: session.Token, Origin: session.Origin, TransactionID: session.TransactionID,
+		State: StateEnrollment, Route: "/api/v1/auth/session",
+	}
+	if _, err := restarted.RefreshBootstrapSession(context.Background(), request); err != nil {
+		t.Fatalf("session after restart = %v", err)
+	}
+	request.Origin = "https://anas.example.test"
+	if _, err := restarted.RefreshBootstrapSession(context.Background(), request); !errors.Is(err, ErrOriginMismatch) {
+		t.Fatalf("session on another origin = %v", err)
+	}
+}
+
 func TestAdvanceToEnrollmentAllowsNoActiveCredential(t *testing.T) {
 	directory := filepath.Join(t.TempDir(), "auth")
 	store := openTestStore(t, directory, &memoryAudit{}, newTestClock())

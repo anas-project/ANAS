@@ -21,6 +21,16 @@ type ConfigServiceFactory func(workspacePath string) ConfigService
 // excludes transport envelope fields such as ETag and workspace ID.
 type ConfigDocument map[string]any
 
+// ModuleSelected reports whether the document selects the Module. A disabled
+// Module keeps its settings under modules.<name> with enabled: false.
+func (document ConfigDocument) ModuleSelected(name string) bool {
+	modules, _ := document["modules"].(map[string]any)
+	raw, present := modules[name]
+	module, _ := raw.(map[string]any)
+	enabled, set := module["enabled"].(bool)
+	return present && (!set || enabled)
+}
+
 type ConfigSensitiveOperation string
 
 const (
@@ -35,6 +45,8 @@ type ConfigSensitiveMutation struct {
 }
 
 type ConfigCandidate struct {
+	// Bootstrap is set by the authenticated console, never the request body.
+	Bootstrap bool                               `json:"-"`
 	Document  ConfigDocument                     `json:"config"`
 	Sensitive map[string]ConfigSensitiveMutation `json:"sensitive"`
 }
@@ -66,8 +78,10 @@ type ConfigField struct {
 	Type           string                   `json:"type"`
 	AllowedValues  []string                 `json:"allowed_values"`
 	Default        string                   `json:"default,omitempty"`
+	SetupValue     string                   `json:"setup_value,omitempty"`
 	HasDefault     bool                     `json:"has_default"`
 	DefaultSource  string                   `json:"default_source"`
+	InheritsFrom   string                   `json:"inherits_from,omitempty"`
 	InputRequired  bool                     `json:"input_required"`
 	MustResolve    bool                     `json:"must_resolve"`
 	Constraints    configschema.Constraints `json:"constraints"`
@@ -106,6 +120,9 @@ type ConfigOption struct {
 	// engine. The console writes them through the sensitive operation map
 	// under secrets.<KEY>; values never leave the server.
 	Credentials []ConfigCredential `json:"credentials,omitempty"`
+	// RequiredParameters are parameters of the same Module that must be set
+	// while this choice applies, chosen here or inherited.
+	RequiredParameters []string `json:"required_parameters,omitempty"`
 }
 
 // ConfigCredential is one secret a choice needs and whether it is stored.

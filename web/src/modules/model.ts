@@ -1,5 +1,6 @@
 // REQUIREMENTS: CONSOLEUX-R-014 CONSOLEUX-R-026 CONSOLEUX-R-051
 import type { components } from "../api/schema"
+import { moduleCardTitle } from "./selection"
 
 type ModuleState = components["schemas"]["ModuleState"]
 
@@ -18,12 +19,48 @@ export function pendingModuleChange(module: ModuleState): ModuleChange | null {
   return null
 }
 
-export function moduleTitle(module: ModuleState): string {
-  return module.applications[0]?.display_name || module.name
-}
+// Every page names a Module the way the selection page does.
+export const moduleTitle = moduleCardTitle
 
 export function moduleSummary(module: ModuleState): string {
-  return module.applications.find((app) => app.summary !== "")?.summary ?? ""
+  return module.description || (module.applications.find((app) => app.summary !== "")?.summary ?? "")
+}
+
+// Dependencies, targets and instances arrive as Module keys; the Module list
+// carries the name to show. An unknown key is shown as it is.
+export function moduleTitleOf(name: string, modules: readonly ModuleState[]): string {
+  const module = modules.find((item) => item.name === name)
+  return module === undefined ? name : moduleTitle(module)
+}
+
+type EntryPoint = ModuleState["entry_points"][number]
+
+// Emergency sign-in pages bypass single sign-on, so they are never the address
+// a list row opens.
+const recoverySurface = "local_recovery"
+
+// The address "Open" leads to: the page declared as "web", else the first one
+// that is not an emergency sign-in (Traefik only declares "dashboard").
+export function primaryEntryPoint(module: ModuleState): EntryPoint | null {
+  return module.entry_points.find((entry) => entry.id === "web")
+    ?? module.entry_points.find((entry) => entry.id !== recoverySurface)
+    ?? null
+}
+
+export function entryPointLabel(id: string, text: { entryPointWeb: string; entryPointLocalRecovery: string; entryPointDashboard: string; entryPointManager: string }): string {
+  if (id === "web") return text.entryPointWeb
+  if (id === recoverySurface) return text.entryPointLocalRecovery
+  if (id === "dashboard") return text.entryPointDashboard
+  if (id === "manager") return text.entryPointManager
+  return id
+}
+
+export function entryPointHost(uri: string): string {
+  try {
+    return new URL(uri).host
+  } catch {
+    return uri
+  }
 }
 
 export interface ModuleDiffRow {

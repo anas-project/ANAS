@@ -8,9 +8,9 @@
 <!-- generated:configuration-summary:start -->
 - 内置 Module：`28`
 - 已声明参数：共 `275` 个（全局 `18` 个、Module 所有 `257` 个；结构化 Module 参数 `253` 个、裸 `env.*` 参数 `4` 个）
-- 解析阶段：`input_required` `23` 个、`must_resolve` `57` 个、未知类型 `0` 个
+- 解析阶段：`input_required` `15` 个、`must_resolve` `49` 个、未知类型 `0` 个
 - 类型分布：`bool` `29`、`enum` `36`、`int` `54`、`string` `156`
-- 默认值来源分布：`generated` `12`、`host` `8`、`inherited` `11`、`none` `31`、`runtime` `5`、`static` `208`
+- 默认值来源分布：`generated` `12`、`host` `8`、`inherited` `11`、`none` `23`、`runtime` `5`、`static` `216`
 <!-- generated:configuration-summary:end -->
 - `modules`、`administration`、`identity`、`dynamic_dns`、`rollback` 的控制字段
   和 `secrets` 也有结构化 schema，但它们不是“参数到环境变量”的映射，因此不计入
@@ -47,7 +47,7 @@
 | `rollback.snapshot.root` | 快照根路径 | 已使用 |
 | `rollback.snapshot.keep_auto` | 自动快照保留数 | 已使用 |
 | `secrets.<name>` | 用户提供的敏感值；按消费者声明分发 | 已使用，键集合动态 |
-| `modules.<module>.enabled` | 启用或禁用服务 | 已使用 |
+| `modules.<module>.enabled` | 是否启用，省略时为启用。`false` 时该 Module 不部署，原有设置保留但不参与校验，也不对其他 Module 生效；仍被其他已启用 Module 需要时配置会被拒绝。控制台“禁用”写入 `false`，“启用”删除此项 | 已使用 |
 | `modules.<module>.version` | 精确 Module release，例如 `34.0.2-r4` | `module update` 解析为不可变 OCI digest |
 | `modules.<module>.depends_on[]` | 用户追加的依赖 | 已使用 |
 | `modules.<module>.identity.login_protocol` | `auto`、`oidc` 或 `saml` | 已使用 |
@@ -197,6 +197,14 @@ JSON 清单中的 `type` 取 `string`、`bool`、`int` 或 `enum`；`enum` 同�
 `dynamic_dns.dns_provider` 也是部署的“域名 DNS 服务商”：lego、ddns_go、ddns_updater 自己没有设置
 `dns_provider` 时一律继承它（只要该引擎支持这个服务商），凭据写在共享的 `secrets.<KEY>` 中，填一次即可；
 控制台在全局设置中提供该字段及其凭据输入，Module 的 `dns_provider` 显示为“继承全局”。
+个别服务商还需要 Module 自己的参数：`ddns_updater` 使用 Cloudflare 时（自行设置或继承）必须填写
+`ddns_updater.zone_identifier`，值为 Cloudflare 域名概述页上的区域 ID。它不会从域名或 API Token 自动推导；
+不想填写时可改用 `ddns_go`。缺少时设置页标为必填，确认页列为缺项，`anas plan` 以 `dns_credentials_invalid` 拒绝。
+
+`anasd` 配置 API 用可选的 `inherits_from` 给出一个字段没有自己的值时所取的来源字段路径，例如
+`lego.dns_provider` 的来源是 `dynamic_dns.dns_provider`，各 Module 的 `language` 来自 `global.default_language`。
+来源尚未保存时也会给出，控制台据此显示草稿中的继承值。`samba_dc.realm` 等由其他值推导的字段不含它。
+`options[].required_parameters` 列出选用该项时同一 Module 必须填写的参数，这些参数自身仍为 `input_required: false`。
 
 `dynamic_dns.provider` 可以先于 `dynamic_dns.dns_provider` 写入：控制台选择页选了 ddns_go 或 ddns_updater 时写入
 `provider: auto`，下一步在全局设置中选择“域名 DNS 服务商”（此时该字段显示为必填）。只有 `provider` 时配置可以保存，

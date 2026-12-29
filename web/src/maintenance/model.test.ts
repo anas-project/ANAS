@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 
-import { beginCredentialExposure } from "./model"
+import { messages } from "../i18n/messages"
+import { beginCredentialExposure, incusEnabled } from "./model"
 
 function environment() {
   const windowTarget = new EventTarget()
@@ -55,5 +56,18 @@ describe("credential exposure", () => {
     disposed.runTimer()
     disposed.windowTarget.dispatchEvent(new Event("blur"))
     expect(clearDisposed).not.toHaveBeenCalled()
+  })
+})
+
+describe("backup and host pages", () => {
+  it("recognises Incus chosen directly or as a dependency", () => {
+    expect(incusEnabled([{ name: "incus", configuration_state: "selected" }])).toBe(true)
+    expect(incusEnabled([{ name: "incus", configuration_state: "dependency" }])).toBe(true)
+    expect(incusEnabled([{ name: "incus", configuration_state: "available" }])).toBe(false)
+    expect(incusEnabled([{ name: "forgejo", configuration_state: "selected" }])).toBe(false)
+  })
+
+  it("names the snapshot button the same in the empty-list hint", () => {
+    for (const text of Object.values(messages)) expect(text.snapshotEmptyHelp).toContain(text.snapshotCreate)
   })
 })

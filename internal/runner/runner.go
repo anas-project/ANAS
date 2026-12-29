@@ -144,8 +144,11 @@ func (a *app) warning(code, format string, args ...any) {
 }
 
 func (a *app) progress(jsonMode bool, phase string, current, total int64, unit string) {
+	a.itemProgress(jsonMode, phase, current, total, unit, "")
+}
+func (a *app) itemProgress(jsonMode bool, phase string, current, total int64, unit, item string) {
 	if a != nil && a.events != nil {
-		a.events.Progress(application.ProgressEvent{Phase: phase, Current: current, Total: total, Unit: unit})
+		a.events.Progress(application.ProgressEvent{Phase: phase, Current: current, Total: total, Unit: unit, Item: item})
 		return
 	}
 	emitProgress(jsonMode, phase, current, total, unit)

@@ -6,3 +6,4 @@
 
 - Preserve the discovered logout endpoint and remove per-user TokenSet mutation and sensitive configuration/logout URL logs; fail the build on source drift.
 - Explicitly declare the directory anchor as the OIDC `sub`; fixes Casdoor refusing to render without that claim (reproduced and verified by a real render on nans on 2026-12-05).
+- Fix OIDC sign-in staying disabled and the container staying unhealthy after PostgreSQL and the IAM are recreated together: the server process now exits and retries when discovery keeps failing, and recovers once the IAM is ready.

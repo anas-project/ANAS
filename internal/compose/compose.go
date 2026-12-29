@@ -109,7 +109,10 @@ func (c CLI) fileCommandContext(ctx context.Context, dir, project, composeFile s
 	cmd := exec.CommandContext(ctx, full[0], full[1:]...)
 	processgroup.Configure(cmd)
 	cmd.Dir = dir
-	cmd.Env = c.Environment(environment, nil)
+	// The caller supplies the complete environment, including this Module's
+	// temporary mount sources. Dropping one makes Compose bind the project
+	// directory instead: an empty source resolves to ".".
+	cmd.Env = c.selectEndpoint(environment, nil)
 	return cmd
 }
 

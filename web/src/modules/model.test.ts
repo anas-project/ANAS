@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { components } from "../api/schema"
-import { moduleSummary, moduleTitle, pendingModuleChange, planModuleDiff } from "./model"
+import { entryPointHost, entryPointLabel, moduleSummary, moduleTitle, moduleTitleOf, pendingModuleChange, planModuleDiff, primaryEntryPoint } from "./model"
 
 type ModuleState = components["schemas"]["ModuleState"]
 
@@ -30,6 +30,32 @@ describe("Module state", () => {
     const named = { ...plain, applications: [{ name: "demo", display_name: "Demo", summary: "" }, { name: "demo-admin", display_name: "Admin", summary: "Tools" }] }
     expect(moduleTitle(named)).toBe("Demo")
     expect(moduleSummary(named)).toBe("Tools")
+    // The Module's own localized name wins over the title of its admin page.
+    const titled = { ...named, title: "示例模块", description: "模块简介" }
+    expect(moduleTitle(titled)).toBe("示例模块")
+    expect(moduleSummary(titled)).toBe("模块简介")
+  })
+
+  it("opens the web page, then any other address, but never the emergency sign-in", () => {
+    const entry = (id: string) => ({ id, uri: `https://${id}.example.test/`, authentication: "iam" })
+    const withEntries = (...ids: string[]) => ({ ...module("demo", "selected", null, null), entry_points: ids.map(entry) })
+    expect(primaryEntryPoint(withEntries("local_recovery", "admin", "web"))?.id).toBe("web")
+    expect(primaryEntryPoint(withEntries("local_recovery", "dashboard"))?.id).toBe("dashboard")
+    expect(primaryEntryPoint(withEntries("local_recovery"))).toBeNull()
+    expect(primaryEntryPoint(withEntries())).toBeNull()
+    expect(entryPointHost("https://demo.example.test:8443/admin")).toBe("demo.example.test:8443")
+    expect(entryPointHost("not a url")).toBe("not a url")
+  })
+
+  it("labels the known addresses and shows an unknown id as it is", () => {
+    const text = { entryPointWeb: "Web", entryPointLocalRecovery: "Recovery", entryPointDashboard: "Dashboard", entryPointManager: "Manager" }
+    expect(["web", "local_recovery", "dashboard", "manager", "other"].map((id) => entryPointLabel(id, text)))
+      .toEqual(["Web", "Recovery", "Dashboard", "Manager", "other"])
+  })
+
+  it("shows an unknown Module key as it is", () => {
+    expect(moduleTitleOf("demo", [{ ...module("demo", "selected", null, null), title: "Demo" }])).toBe("Demo")
+    expect(moduleTitleOf("gone", [])).toBe("gone")
   })
 
   it("groups a plan by Module with removals first", () => {

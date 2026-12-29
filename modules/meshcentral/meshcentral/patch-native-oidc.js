@@ -7,6 +7,13 @@ function replace(source, needle, replacement, expected = 1) {
   if (source.split(needle).length - 1 !== expected) throw Error("MeshCentral OIDC source anchor changed; review the pinned upstream source");
   return source.split(needle).join(replacement);
 }
+// MeshCentral restarts its server process inside the container, bypassing
+// wait-for-oidc.js. Upstream then disables OIDC permanently after three failed
+// discoveries. Exit instead so its own launcher keeps retrying every 5 seconds.
+function exitOnDiscoveryFailure(web) {
+  return replace(web, "                        parent.addServerWarning(`OIDC: Discovery failed. OIDC has been disabled for this domain. Error: ${err.message}`);\n                        return authStrategyFlags;",
+    "                        console.log(`OIDC: Discovery failed after ${maxAttempts} attempts. Restarting MeshCentral to retry. Error: ${err.message}`);\n                        process.exit(1);");
+}
 function patchSources(input) {
   const files = Object.fromEntries(Object.entries(input).map(([k, v]) => [k, v.replace(/\r\n/g, "\n")]));
   if (Object.values(files).some(v => v.includes("// ANAS native OIDC sessions"))) throw Error("MeshCentral native OIDC patch already applied");
@@ -34,6 +41,7 @@ function patchSources(input) {
   web = replace(web, logout, `        if (require('./anas-oidc/oidc-session').oidcSubject(req.session.userid) !== null) { obj.anasOIDC.logout(req, res); return; }
 ` + logout);
   web = replace(web, "            strategy.obj.client = client", "            strategy.obj.client = client\n            await obj.anasOIDC.configure(strategy.issuer);");
+  web = exitOnDiscoveryFailure(web);
   const identity = "                user.emailVerified = profile && profile.email_verified ? profile.email_verified : obj.common.validateEmail(user.email);";
   web = replace(web, identity, `                try {
                     const identity = obj.anasOIDC.identity(tokenset, profile);
@@ -110,4 +118,4 @@ function main() {
   for (const name of names) fs.writeFileSync(path.join(directory, name), result[name]);
 }
 if (require.main === module) { try { main(); } catch (error) { console.error(error.message); process.exit(1); } }
-module.exports = { patchSources };
+module.exports = { exitOnDiscoveryFailure, patchSources };

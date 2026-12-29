@@ -114,11 +114,20 @@ PG `after_start` 是消费者启动前的 Provider barrier：等待有上限的�
 重试时仍验证原完整恢复点及匹配镜像；其他失败候选不能跨越该保护。移除请求不会 DROP 扩展，卸载仍 retain；
 即使所有消费者已移除，保留的 PostgreSQL Provider 制品变化仍须维护保护。PG 大版本迁移不支持。
 
+例外：版本和修订不变、当前与目标部署都没有本地构建镜像，且两个已渲染制品只有 `.env` 中允许列表内的键不同，此时按普通配置变化
+重建容器，不取恢复点，`after_start` 只执行 `inspect`。允许列表目前有三项。`TZ`：PostgreSQL 的时区设置来自 `initdb` 写入的
+`postgresql.conf`，容器变量不影响已有数据、扩展或服务端程序。`ANAS_FORWARD_AUTH_MIDDLEWARE` 只用于 Adminer 的 Traefik 标签，
+`POSTGRES_ADMINER_URL` 只用于控制台打开 Adminer 的链接，数据库入口脚本和 PostgreSQL 都不读取这两项。比较使用磁盘上的两个制品，制品缺失或与记录的摘要不符时仍按维护处理；
+备份恢复过程不适用此例外。plan 尚未渲染制品，因此按版本、锁摘要、绑定和设置预判，并在 `postgres_maintenance` 中说明；
+Provider 所依赖 Module 的设置变化只提示“可能”（包括只影响 `POSTGRES_ADMINER_URL` 的 Traefik 端口），主机网络探测值的变化无法预判。apply 始终以渲染结果为准。
+
 若 Provider 本身已从当前部署移除，再加入 PG Provider 时不能把 retain 数据视为新装空库。
 Runner 在任何容器启动或 Resource ensure 前检查既有 Resource 记录及 `PreviousDeployments` 制品；
 发现先前 PG、保留 PG 资源，或无法核对的缺失历史时，会要求先恢复包含该 Provider、匹配镜像及完整数据的
 ANAS 恢复点。`--allow-risky`、`--no-snapshot` 和更换 Provider 名称不能绕过；没有 PG 历史或资源记录的
-首次安装仍可正常进行。这是保守的容器启动保护，不证明任意手工替换数据或其他恢复范围已经过验收。
+首次安装仍可正常进行。从未有过活动部署的 workspace 没有恢复点，因此允许重试失败的首次部署：每条 PG 资源记录都必须
+由失败部署的制品声明，Provider 名称和大版本不变，且版本不低于此前各次失败部署。重试不取得扩展升级授权，仍只执行 `inspect`。
+其他情况返回 `postgres_restore_required`。这是保守的容器启动保护，不证明任意手工替换数据或其他恢复范围已经过验收。
 
 上游证据：[pgvector 0.8.2 变更](https://github.com/pgvector/pgvector/blob/v0.8.2/CHANGELOG.md)、
 [固定升级 SQL](https://github.com/pgvector/pgvector/blob/v0.8.2/sql/vector--0.8.1--0.8.2.sql)。

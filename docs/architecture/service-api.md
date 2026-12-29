@@ -31,7 +31,13 @@ sequenceDiagram
 
 ## 宿主配置和权限
 
-服务授权位于 root 管理的 `anasd.yml`，不能放在 workspace 配置中。下面是追加到已有[服务配置](/reference/anasd-service-configuration)的片段；`main` 必须已在 `workspaces` 中登记。
+首次引导的例外是 Gopeed。以 root 运行、开启宿主操作的 LAN 控制台在最终确认前只计算参数。工作区配置成功保存后，控制台在 `console_store/gopeed-bootstrap.json` 原子登记一个工作区，文件归 root 所有，权限为 0600。登记绑定该工作区的路径、非 root UID/GID 和域名。初始引导取消勾选并再次确认时撤销自动登记的授权。手工管理的授权不随之删除。
+
+未选择 Gopeed 时，同一文件只登记工作区和域名，供控制台加载 Lego 证书，不授予任何服务权限，也不要求工作区所有者为非 root。
+
+优先复用已配置的 Lego 地址和唯一匹配的专用身份。缺省地址使用 `https://anas.<应用基础域名>:<控制台端口>`（443 省略端口），证书从工作区 `data/lego/certs/certificates` 加载。凭据根目录沿用已有设置，缺省为 `console_store/gopeed-clients`，自动创建的客户端 ID 为 `gopeed`。权限仅限该工作区资源 `gopeed` 的 `runtime.instances.control`。停用、身份不符、冲突或权限过宽的授权不能自动复用。修改绑定或撤销前，应先停止服务，核对自动登记和宿主配置，移除失效的登记后重启。切勿将令牌复制到工作区。服务登记就绪表示授权已加载，实际 HTTPS 连接还需要 Lego 证书与 DNS。
+
+其他服务授权位于 root 管理的 `anasd.yml`，不能放在 workspace 配置中。下面是追加到已有[服务配置](/reference/anasd-service-configuration)的片段；`main` 必须已在 `workspaces` 中登记。
 
 ```yaml
 service_api:

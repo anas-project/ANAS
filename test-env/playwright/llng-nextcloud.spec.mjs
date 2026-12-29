@@ -179,7 +179,7 @@ test('Samba event sends real Nextcloud OIDC background logout and preserves anot
   } finally {directory('enable', 'portalnormal'); await affected.context.close(); await peer.context.close();}
 });
 
-test('Nextcloud signs out locally during IAM failure and validates one-time browser state', async ({browser}) => {
+test('Nextcloud signs out locally during IAM failure and validates signed browser state', async ({browser}) => {
   const first = await login(browser, 'portalnormal');
   const peer = await login(browser, 'portalother');
   let paused = false;
@@ -214,7 +214,6 @@ test('Nextcloud signs out locally during IAM failure and validates one-time brow
     expect(flow.expires).toBeLessThanOrEqual(Date.now() / 1000 + 300);
     const invalid = new URL(callback); invalid.searchParams.set('state', 'A'.repeat(64));
     expect((await first.page.goto(invalid.href)).status()).toBe(403);
-    await foreign.addCookies([flow]);
     const foreignPage = await foreign.newPage();
     expect((await foreignPage.goto(callback.href)).status()).toBe(403);
     await first.context.addCookies([{...flow, value: flow.value.slice(0, -1) + (flow.value.endsWith('a') ? 'b' : 'a')}]);
@@ -238,10 +237,13 @@ test('Nextcloud signs out locally during IAM failure and validates one-time brow
       expect([302, 303]).toContain(returnedStatus);
     } finally {first.page.off('response', captureReturn);}
     expect((await first.context.cookies(cloud)).some(c => c.name === flow.name)).toBe(false);
-    // Restore the original signed browser context to distinguish server-side
-    // nonce consumption from mere cookie expiry in the browser.
-    await first.context.addCookies(cookies);
-    expect((await first.page.goto(callback.href)).status()).toBe(403);
+    // r13 has no server-side nonce. A copied, unexpired signed cookie can
+    // complete the redirect again, even in a different browser, but cannot log in.
+    const replay = await foreign.request.get(callback.href.replace(cloud, `https://${entryIP}:18443`), {
+      headers: {Host: cloudURL.host, Cookie: flow.name + '=' + flow.value}, maxRedirects: 0,
+    });
+    expect(replay.status()).toBe(303);
+    expect(await current(foreign)).toBe('');
     expect(await current(first.context, first.cookie)).toBe('');
     expect(await current(peer.context, peer.cookie)).toBe(peer.anchor);
     console.log('Real local revocation, IAM outage/retry, cookie attributes, wrong state, cross-browser, HMAC and replay checks passed');

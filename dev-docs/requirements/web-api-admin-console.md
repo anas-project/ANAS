@@ -2,7 +2,7 @@
 doc_type: requirement
 status: current
 created: 2026-08-16
-updated: 2026-11-11
+updated: 2026-12-26
 ---
 
 # ANAS Web API 与管理前端要求
@@ -312,10 +312,8 @@ owner role 与非空 identity source；响应只投影 writer 已脱敏的 seque
 
 1. `bootstrap`：尚无可信证书，也无持久管理员；默认经 LAN 明文 HTTP 完成首次配置与 apply。
 2. `enrollment`：已发现并验证 lego 的内部 CA 或 ACME 证书；HTTP 只保留状态、内部 CA 下载、
-   一次性 HTTPS handoff 与跳转指引，配置写入和 apply 不再接受。明文根路径此后只跳转 HTTPS，且忽略
-   浏览器仍持有的 bootstrap Cookie（只跳转、不读取），因此首次 apply 成功后，仍在明文页面上的控制台
-   提示证书已就绪及签发方，由操作员点击后在该页签发 handoff 转入 HTTPS；签发方仍是内部 CA 时提示可
-   等待公共证书或先信任内部 CA。
+   一次性 HTTPS handoff 与跳转指引，配置写入和 apply 不再接受。明文根路径返回 200 只读 DNS 指引，忽略旧 Cookie，不加载控制台脚本，不提供表单，不自动跳转。用户确认后通过固定链接前往规范 HTTPS 源。首次 apply 成功后，仍在原页面上的控制台
+   在 enrollment 阶段通过已认证的会话刷新接口读取 enrollment_origin。显示局域网 DNS 指引，用户确认可访问后才申请一次性 handoff 并以表单 POST 转入相同的 HTTPS 目标。未就绪或签发失败时提供手动重试。内部 CA 仍需客户端信任。
 3. `full`：管理员在 HTTPS 源上使用 handoff 创建首个持久 `owner`；只有这一步成功后才永久关闭
    bootstrap token、session、handoff 与引导端点。
 
@@ -352,7 +350,7 @@ origin 的跳转外全部返回 404，不接受 Cookie、Authorization 或请求
 bootstrap token 只能由 CLI 生成，至少 256 bit、只用去掉易混字符的字母数字（不含 `-`、`_`，双击即可整段选中）、服务端只存摘要，默认 TTL 20 分钟且可配置范围为
 15—30 分钟；它只能原子地成功兑换一次，并发兑换最多一个成功。兑换结果是服务端随机、可跨刷新与
 `anasd` 重启、绑定当前 origin、bootstrap transaction 与引导端点 allowlist 的 bootstrap session；
-session 默认绝对期限 2 小时、空闲期限 30 分钟，多次 validate、首次 apply 与 SSE 使用该 session，
+session 默认绝对期限 2 小时、空闲期限 30 分钟；该 session 发起的任务运行期间可延长空闲期限，不超过 2 小时绝对上限。多次 validate、首次 apply 与 SSE 使用该 session，
 而不是重复使用原 token。session 过期不取消已运行任务；CLI 可重新签发 token 接回同一 transaction。
 若已进入 `enrollment`，新 token 只能兑换受限的恢复 session，用于该 transaction 的 job/events、CA 与
 handoff，不能重新开放配置或 apply。
@@ -390,7 +388,7 @@ token/session、篡改 Module 与初始配置、劫持首次 apply 或抢先完�
 - 安装文档明写“引导窗口不具备机密性”，不得含糊成“建议使用可信网络”；
 - 到达完整级后提示管理员轮换引导期输入过的 DNS 凭据——这是唯一能真正消除该暴露的动作。
 
-**升级到完整级**：不存在“把证书放进后端”这个动作，`GetCertificate` 回调在下一次握手就用上新证书，管理面只需发现证书、进入 `enrollment` 并提示跳转。跳转是跨源的（`http://<ip>:<port>` → `https://anas.<base_domain>:<port>`），bootstrap session 不跨 origin，授权由一次性 handoff 承接；管理员在新源创建持久账户后才进入 `full`。**证书门槛是“由受支持签发者签发且本地校验通过”而非“ACME 成功”**：`virtual_domain=true` 部署永远没有 ACME 证书，但 `apply` 后有内部 CA 签发的通配证书，管理员可在跳转前下载并安装 `anas-internal-ca.crt`；这是一等公民模式，必须能到达完整级。判定数据源是 `.issuer` 加证书自身校验，由 `GET /api/v1/system` 返回，界面如实显示签发者，不得把内部 CA 说成“证书有问题”。
+**升级到完整级**：不存在“把证书放进后端”这个动作，`GetCertificate` 回调在下一次握手就用上新证书，管理面只需发现证书、进入 `enrollment` 并在用户确认局域网 DNS 后跳转。跳转是跨源的（`http://<ip>:<port>` → `https://anas.<base_domain>:<port>`），bootstrap session 不跨 origin，授权由一次性 handoff 承接；管理员在新源创建持久账户后才进入 `full`。**证书门槛是“由受支持签发者签发且本地校验通过”而非“ACME 成功”**：`virtual_domain=true` 部署永远没有 ACME 证书，但 `apply` 后有内部 CA 签发的通配证书，管理员可在跳转前下载并安装 `anas-internal-ca.crt`；这是一等公民模式，必须能到达完整级。判定数据源是 `.issuer` 加证书自身校验，由 `GET /api/v1/system` 返回，界面如实显示签发者，不得把内部 CA 说成“证书有问题”。
 
 **引导期的临时证书是丢弃品**，lego 的内部 CA 一旦出现即弃用，**不得**提升为 lego 的 CA（理由见 §9）。
 
@@ -460,7 +458,7 @@ Traefik 运行时**可以额外**提供 `https://anas.<base_domain>/`，与直�
 `POST /api/v1/auth/step-up`，请求携带当前本地 owner 密码以及 OpenAPI 枚举的 action、已注册 workspace ID
 与该 action 对应的类型化目标 ID；服务端重新验证密码、从当前会话和服务端状态计算绑定，返回不超过
 5 分钟且只能消费一次的 proof。proof 原值只在该次响应返回，服务端只持久化摘要；密码、proof
-都不得进入 URL、日志或 job。客户端不得提交任意路径、argv 或自造状态摘要来扩大绑定。
+都不得进入 URL、日志或 job。计划确认最长 15 分钟，StepUpProof 最长 5 分钟。客户端不得提交任意路径、argv 或自造状态摘要来扩大绑定。
 
 OIDC 会话必须提交由受信 forward-auth 路径产生、绑定同一稳定 subject 且带近期认证时间的一次性 step-up assertion。在该 assertion 契约落地前，经 Traefik 的入口不得开放需要 step-up 的操作，不能静默退化成普通 OIDC 会话或要求用户输入不属于他的本地密码。preview 返回的 confirmation token 必须短时、单次，并绑定 actor、认证来源、action、workspace、目标 ID 与当前状态摘要；执行端点校验 token 与 step-up，状态变化后返回冲突。唯一没有既有密码可重新验证的场景是 bootstrap 首次 apply：它的 confirmation 改为绑定 bootstrap session、transaction、候选配置和 plan 摘要，不伪造一个不存在的 owner/OIDC proof。前端确认词只是交互层，不是授权凭据。
 
@@ -499,7 +497,7 @@ OIDC 会话必须提交由受信 forward-auth 路径产生、绑定同一稳定 
 ### 6.2 关键交互
 
 - 配置编辑流程为“编辑草稿 → 服务端 validate → 展示变更效果/依赖/风险 → 保存 → 可选 apply”；改一个输入框**不得**立即改变运行环境。字段必须使用服务端投影的规范 `document_path` 修改公开文档；任意后续编辑都使既有 validate 结果失效，保存只能提交最近一次验证通过的规范化候选，并按托管状态携带 GET 的强 ETag 或 `If-None-Match: *`。
-- **`credential_rotate`、`data_migrate`、`immutable` 三类字段在 Web 上同样不可写入。** `config set` 对它们直接拒绝（usage 错误），没有绕过开关；能绕过的是 apply 阶段的 `--allow-risky`（`guarded_changes`，退出码 4）。这是两个不同的闸门：配置页对这三类字段只读并显示其 `apply` 指向的迁移流程，二次确认只出现在 apply 的 `allow_risky` 上。若 Web 允许重新认证后写入 immutable 值，Web 适配器就比 CLI 权限更大，推翻 §1.1 的共享服务层前提。
+- **配置写入遵循 CLI 与 Web 共用的可编辑性判定。** 初次部署前，`data_migrate`、`immutable` 可按服务端 `editable` 设置。已有部署记录或记录不可读时保持锁定。`credential_rotate` 始终只读。应用阶段的 `allow_risky` 不改变配置写入权限。
 - `allow_risky` 确认需要输入简短确认词并提交服务端 confirmation token，不得只用普通确认框，并须原样展示 `error.detail.blocked` 每一项；bootstrap 首次 apply 使用 §5.5 的 transaction 绑定确认，full 状态使用认证来源感知 step-up。
 - 快照恢复、备份恢复与删除先展示 workspace、目标 ID、是否触碰 `data/`、是否触碰 `userdata/`、是否可撤销。
 - Module 启停先显示 runner 展开的依赖 chain；用户确认的是“实际将操作的 Module”，不是最初点选项。
@@ -595,7 +593,7 @@ OIDC 会话必须提交由受信 forward-auth 路径产生、绑定同一稳定 
 | `platform_admin` 映射成什么角色 | MVP 单角色，`platform_admin` 映射 `owner`；当前 Samba 将其解析为 `Admins`。这扩大了该语义角色的既有含义，作为知情取舍记录；handler 层仍显式声明权限以便将来分层（§5.5） |
 | 是否允许 Web 读取 secret | 普通 API 绝不读取；凭据 reveal 是单独、重认证、短时、`no-store` 的高危操作（§4.2、§6.2） |
 | 凭据轮换是否支持自定义密码 | 不。CLI 要求真实 TTY 无回显输入，Web 提供输入框会绕开该规则并把明文送进请求体与日志（§4.2） |
-| 守卫字段能否在 Web 上写入 | 不能。`credential_rotate`/`data_migrate`/`immutable` 在 CLI 是直接拒绝；能绕过的只有 apply 期的 `allow_risky`。否则 Web 适配器权限大于 CLI（§6.2） |
+| 守卫字段能否在 Web 上写入 | 与 CLI 一致，按首次部署状态与服务端可编辑性判定（§6.2） |
 | REST 与 CLI 命令的关系 | 查询以资源建模，长耗时变更以 action + job 建模，不暴露任意命令字符串（§4.1） |
 | 是否立即支持取消 | 先让核心调用链接受 `context`，只对明确安全的阶段开放取消（§4.3） |
 | `anasd` 的能力集 | 首版只做不需要 `CAP_SYS_ADMIN` 的子集；是否授予 ambient capability 作为独立决策（§7.4） |
@@ -707,7 +705,7 @@ ID 一经分配即固定，章节重排、措辞修改都不改动它；废弃�
 | `CONSOLE-R-082` | 首个 owner 创建与进入 `full` 的同一事务撤销全部 bootstrap/enrollment session、handoff 与未兑换 token；任一撤销失败则整体不提交；WAL 持久化后以脱离请求取消的有界 context 收敛，publish 超时后的仲裁使用新的有界预算；成功响应同时删除 enrollment session、enrollment CSRF 与 bootstrap session Cookie | 单元 |
 | `CONSOLE-R-083` | 建立持久管理员账户后引导级端点永久返回 `404`，重开只能从 CLI 且需先移除管理员 | 单元 |
 | `CONSOLE-R-084` | 删除或损坏证书文件不得使服务回退引导级 | 单元 |
-| `CONSOLE-R-085` | 提供过 HTTPS 后不得恢复明文 bootstrap/config/job 能力；enrollment 明文侧仅保留过渡 allowlist，full 明文侧仅保留无凭据健康检查/跳转；证书异常继续 last-known-good 并告警 | 单元 |
+| `CONSOLE-R-085` | 提供过 HTTPS 后不得恢复明文 bootstrap/config/job 能力；enrollment 明文侧仅保留过渡 allowlist，明文根路径只读显示管理域名和通配子域名，用户确认后才导航到 HTTPS。full 明文侧仅保留无凭据健康检查/跳转；证书异常继续 last-known-good 并告警 | 单元 |
 | `CONSOLE-R-086` | 无任何证书时启用 HTTPS 必须经显式 `anas console tls --self-signed` | 审阅 |
 | `CONSOLE-R-087` | 明文引导页持续显示不可关闭的风险横幅，明确 wildcard 可能含非 LAN 接口且主动攻击者可劫持首次配置，并提供防火墙责任、`ssh -L` 与临时自签 TLS 替代路径 | 单元 |
 | `CONSOLE-R-088` | 到达完整级后提示管理员轮换引导期输入过的 DNS 凭据 | 审阅 |
@@ -736,9 +734,9 @@ ID 一经分配即固定，章节重排、措辞修改都不改动它；废弃�
 | `CONSOLE-R-112` | 每个路由注册时声明权限与对象作用域，未声明默认拒绝；job/audit/SSE 校验 workspace 与主体范围；SSE 在每个 batch/poll/heartbeat 边界以当前 state 重做同一路由、session 与对象授权且不刷新 idle TTL，撤销、过期、改密、state 改变或失权后静默关闭 | 单元 |
 | `CONSOLE-R-113` | 应急 UI 是独立的小型嵌入包，主 SPA 无法渲染时仍可用 | e2e |
 | `CONSOLE-R-114` | 高危操作使用不超过 5 分钟、单次且动作绑定的 StepUpProof：本地重新验密，OIDC 使用受信代理的近期认证证明；不得接收 IdP 密码 | e2e |
-| `CONSOLE-R-115` | 高危 preview 签发短时单次 confirmation；full 状态绑定 StepUpProof，bootstrap 按 R-118 绑定引导授权；两者都绑定主体/session/workspace/action/target/状态摘要，缺失返回 `428`，过期/已用/漂移返回 `409` | 契约 |
+| `CONSOLE-R-115` | 高危 preview 签发短时单次 confirmation；full 状态的 confirmation 必须与执行时新签发、绑定同一主体/session/workspace/action/target/状态摘要的 StepUpProof 一并提交并原子消费，生成计划本身不要求 StepUpProof；bootstrap 按 R-118 绑定引导授权；两者都绑定主体/session/workspace/action/target/状态摘要，缺失返回 `428`，过期/已用/漂移返回 `409`。回滚的做法不同（用户已确认）：回滚预览不签发一次性 confirmation，控制台会话执行回滚时提交完整影响确认与执行时新签发的 StepUpProof；服务端重新计算影响并核对，StepUpProof 在创建任务前消费，与任务创建不是原子的，任务创建失败时该 proof 作废、需重新验证，不会误执行 | 契约 |
 | `CONSOLE-R-116` | 持久会话 token 至少 256 bit且只存摘要，默认 idle 30 分钟/absolute 12 小时；退出、改密、删管理员或撤权立即失效 | 单元 |
-| `CONSOLE-R-117` | full 状态的直连高危操作通过重新验证当前本地密码取得不超过 5 分钟、单次且动作绑定的 StepUpProof | 单元 |
+| `CONSOLE-R-117` | full 状态的直连高危操作（含提交部署应用与回滚）通过重新验证当前本地密码取得不超过 5 分钟、单次且动作绑定的 StepUpProof | 单元 |
 | `CONSOLE-R-118` | bootstrap 首次 apply 的 confirmation 绑定当前 bootstrap session、transaction、opaque config validator 与服务端完整类型化 plan 摘要；不得使用内部内容摘要、本机路径或客户端自造摘要，配置 generation/计划变化后旧 confirmation 失效，且不要求尚不存在的 owner 密码或 OIDC proof | 单元 |
 | `CONSOLE-R-119` | 每条路由注册时声明权限、对象作用域与允许状态，未声明默认拒绝；该注册门禁在 LAN wildcard 开放前生效 | 单元 |
 
@@ -746,8 +744,8 @@ ID 一经分配即固定，章节重排、措辞修改都不改动它；废弃�
 
 | ID | 要求 | 验证 |
 | --- | --- | --- |
-| `CONSOLE-R-120` | 配置编辑按服务端 `document_path` 走内存草稿 → validate → 展示变更计划 → 保存（2026-11-11 改措辞：Module 的选择由 Module 页的启用/停用承担，见 `CONSOLE-R-032`、`CONSOLEUX-R-008`）；任意后续编辑使旧验证结果失效，保存只提交最近验证通过的规范化候选并使用 GET 强 ETag/首次 `If-None-Match: *`；改输入框不得即时改变运行环境 | e2e |
-| `CONSOLE-R-121` | `credential_rotate`/`data_migrate`/`immutable` 三类字段在 Web 上只读，不可写入 | 单元 |
+| `CONSOLE-R-120` | 配置编辑按服务端 `document_path` 走内存草稿 → validate → 展示变更计划 → 保存（2026-11-11 改措辞：Module 的选择由 Module 页的启用/停用承担，见 `CONSOLE-R-032`、`CONSOLEUX-R-008`）；任意后续编辑使旧验证结果失效，保存只提交最近验证通过的规范化候选并使用 GET 强 ETag/首次 `If-None-Match: *`；改输入框不得即时改变运行环境。引导期 `gopeed_setup` 表示宿主管理的 Gopeed 登记状态。由服务端确定地址、工作区和受管目录，校验不产生授权，保存失败不得发布授权。仅在本工作区授予 Gopeed 实例控制权限 | e2e |
+| `CONSOLE-R-121` | `credential_rotate`/`data_migrate`/`immutable` 在首次部署后只读，首次部署前仅允许写入后两类中服务端标记可编辑的字段 | 单元 |
 | `CONSOLE-R-122` | `allow_risky` 需认证来源感知 step-up、确认词与服务端 confirmation，并原样展示 `error.detail.blocked` 每一项 | e2e |
 | `CONSOLE-R-123` | 快照/备份恢复与删除前展示 workspace、目标 ID、是否触碰 `data/`、是否触碰 `userdata/`、是否可撤销 | 审阅 |
 | `CONSOLE-R-124` | Module 启停先展示 runner 展开的依赖 chain，用户确认的是实际将操作的 Module | e2e |

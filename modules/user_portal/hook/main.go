@@ -40,6 +40,9 @@ func handle(r request) (response, error) {
 	out := response{Env: map[string]string{}}
 	if r.Phase == "runtime_restore" {
 		files, projected, err := mailManagementBinding(r.Env)
+		if err == nil {
+			prepareDisabledServiceAPIDirectory(r.Env, files)
+		}
 		return response{Env: projected, RuntimeFiles: files}, err
 	}
 	if r.Phase != "calculate" && r.Phase != "render_env" && r.Phase != "validate" {
@@ -124,9 +127,7 @@ func handle(r request) (response, error) {
 	}
 	if r.Phase == "render_env" {
 		out.RuntimeFiles = mailFiles
-		if err := prepareDisabledServiceAPIDirectory(e); err != nil {
-			return out, err
-		}
+		prepareDisabledServiceAPIDirectory(e, out.RuntimeFiles)
 		catalog, err := appcatalog.FromEnvironment(e)
 		if err != nil {
 			return out, err

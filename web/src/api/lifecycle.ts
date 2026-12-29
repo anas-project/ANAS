@@ -1,4 +1,4 @@
-// REQUIREMENTS: CONSOLE-R-034 CONSOLE-R-054 CONSOLE-R-124
+// REQUIREMENTS: CONSOLE-R-034 CONSOLE-R-054 CONSOLE-R-117 CONSOLE-R-124
 import { api } from "./client"
 import { APIProblemError } from "./problems"
 import type { components } from "./schema"
@@ -67,5 +67,33 @@ export async function previewWorkspaceRollback(
     body: { deployment_id: deployment },
   })
   if (error || data === undefined || !("preview" in data)) throw new APIProblemError(error ?? { code: "rollback_response_invalid" })
+  return data
+}
+
+// Executes exactly the previewed impact with a fresh one-use step-up proof.
+export async function executeWorkspaceRollback(
+  workspace: string,
+  preview: components["schemas"]["RollbackPreview"],
+  proof: string,
+  csrf: string,
+  idempotencyKey: string,
+): Promise<LifecycleJob> {
+  const { data, error } = await api.POST("/api/v1/workspaces/{ws}/actions/rollback", {
+    params: {
+      path: { ws: workspace },
+      header: { Origin: origin(), "Idempotency-Key": idempotencyKey },
+    },
+    headers: { "X-CSRF-Token": csrf },
+    body: {
+      deployment_id: preview.target_deployment,
+      expected_active_deployment: preview.active_deployment,
+      expected_digest: preview.digest,
+      allow_risky: preview.guarded_changes.length > 0,
+      confirmed_deployment_id: preview.target_deployment,
+      confirmed_guarded_changes: preview.guarded_changes,
+      step_up_proof: proof,
+    },
+  })
+  if (error || data === undefined || !("job" in data)) throw new APIProblemError(error ?? { code: "rollback_response_invalid" })
   return data
 }

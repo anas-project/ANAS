@@ -177,6 +177,12 @@ config:
       effect: container_recreate
       description: "Recheck the application identity and resource limits before applying."
 
+management:
+  surfaces:
+    - id: web
+      uri_from: HERMES_URL
+      authentication:
+        primary: iam
 logic:
   hook:
     command:

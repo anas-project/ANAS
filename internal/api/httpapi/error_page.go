@@ -149,6 +149,10 @@ func writeProblemPage(w http.ResponseWriter, r *http.Request, status int, code s
 		page.Reset()
 		page.WriteString(http.StatusText(status))
 	}
+	writeStaticPage(w, r, status, &page)
+}
+
+func writeStaticPage(w http.ResponseWriter, r *http.Request, status int, page *bytes.Buffer) {
 	header := w.Header()
 	header.Set("Content-Type", "text/html; charset=utf-8")
 	header.Set("Content-Security-Policy", "default-src 'none'; style-src "+problemPageStyleSource+"; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")

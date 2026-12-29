@@ -5,7 +5,7 @@ When an application restricts admission by group, LLNG also allows the platform 
 This page records the current implementation, security boundaries, and verification entry points for `llng`. User instructions are in the [English README](../README.en.md).
 
 <!-- generated:module-identity:start -->
-> Status: current implementation; based on `2.23.4-r20` / `anas.module/v1`.
+> Status: current implementation; based on `2.23.4-r21` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 The upstream version was updated to 2.23.4 on 2026-10-23. Host testing exposed a startup race:
@@ -77,8 +77,8 @@ directory watcher explicitly consumes Lego's `ANAS_TLS_TRUST_BUNDLE_NAME` for it
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_llng` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r20` | `traefik, db` | 8 |
-| `anas_llng_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r20` | `traefik, db` | 4 |
+| `anas_llng` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r21` | `traefik, db` | 8 |
+| `anas_llng_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r21` | `traefik, db` | 4 |
 <!-- generated:compose-topology:end -->
 
 ## Configuration contract
@@ -140,6 +140,13 @@ without imposing a second factor. Per-process and local session caches are disab
 registrations across workers cannot overwrite a new device using an old list, and deleted sessions
 take effect immediately. Resource measurements include the additional database reads. The default
 is two workers, adjustable with `workers`.
+
+### Return address of protected sites
+
+The LLNG handler protects the Manager and the test site and builds the address to return to after
+sign-in. Nginx listens only on port 80 inside the container and `HTTP_HOST` carries no port, so on
+every start `authentication.jq` takes the public HTTPS port from `LLNG_DOMAIN_FULL` and writes it to
+the native `port` option, or 443 when the address has none. Port 443 is omitted from the return address.
 
 ### Configuration-cache reload
 

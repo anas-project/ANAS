@@ -120,6 +120,12 @@ config:
       description: The value is injected into the container environment.
 features:
   domain: true
+management:
+  surfaces:
+    - id: web
+      uri_from: COLLABORA_ADMIN_URL
+      authentication:
+        primary: local
 logic:
   hook:
     command:

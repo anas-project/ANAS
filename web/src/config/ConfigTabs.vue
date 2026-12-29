@@ -5,7 +5,7 @@
 // apply needs. After enrollment the Module tabs live on each Module's page.
 import { computed, onMounted, ref, toRef, watch } from "vue"
 
-import { getWorkspaceConfig } from "../api/config"
+import { getBootstrapConfig } from "../config/bootstrapDraft"
 import { getWorkspaceModules } from "../api/modules"
 import { messages, type Locale } from "../i18n/messages"
 import { moduleCardTitle, type ModuleState } from "../modules/selection"
@@ -36,7 +36,7 @@ const next = computed(() => {
   return position >= 0 && position < order.value.length - 1 ? (order.value[position + 1] as string) : null
 })
 const saveLabel = computed(() =>
-  next.value === null ? undefined : text.value.configTabsSaveNext.replace("{next}", titles.value.get(next.value) ?? next.value),
+  text.value.configTabsSaveNext.replace("{next}", next.value === null ? text.value.reviewConfig : titles.value.get(next.value) ?? next.value),
 )
 
 function saved(id: string): void {
@@ -47,7 +47,7 @@ function saved(id: string): void {
 async function load(): Promise<void> {
   try {
     const [config, modules] = await Promise.all([
-      getWorkspaceConfig(workspace.value, props.locale),
+      getBootstrapConfig(workspace.value, props.locale),
       getWorkspaceModules(workspace.value, props.locale).catch(() => null),
     ])
     const withFields = new Set(config.data.fields.filter((field) => field.module !== "global").map((field) => field.module))

@@ -91,6 +91,8 @@ dynamic_dns:
 modules:
   ddns_updater:
     config:
+      # Required with Cloudflare: the zone ID on the domain overview page
+      zone_identifier: YOUR_ZONE_ID
       publicip_fetchers: http
       publicip_ipv4_providers: "url:https://api.ipify.org,ipify"
 ```

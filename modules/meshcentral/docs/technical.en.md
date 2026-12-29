@@ -37,6 +37,16 @@ policy retries. This prevents an unavailable IAM Provider from exhausting
 MeshCentral's own three discovery attempts and disabling OIDC for the lifetime
 of that process.
 
+This wait runs only at container startup. When the server child process exits
+at runtime, for example after losing its database connection, MeshCentral's own
+parent process relaunches it inside the container without going through the
+entrypoint or restarting the container. `patch-native-oidc.js` therefore also
+changes upstream's "disable OIDC after three failed discoveries" into an exit
+with status 1, and the parent relaunches the process every 5 seconds until the
+Provider is ready. The health check fails meanwhile and recovers on its own.
+`patch-native-oidc.test.js` covers this branch; a changed upstream anchor fails
+the build.
+
 ### OIDC-only enforcement
 
 The generated configuration fixes `showPasswordLogin=false` and

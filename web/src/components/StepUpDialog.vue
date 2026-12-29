@@ -12,6 +12,8 @@ import ModalDialog from "./ModalDialog.vue"
 const props = defineProps<{
   open: boolean
   title: string
+  // What the password authorizes and on which target.
+  action: string
   help: string
   passwordLabel: string
   confirmLabel: string
@@ -35,6 +37,7 @@ function submit(): void {
 <template>
   <ModalDialog :open="open" :title="title" :close-label="cancelLabel" @close="emit('cancel')">
     <form class="auth-form" @submit.prevent="submit">
+      <p class="callout" data-step-up-action>{{ action }}</p>
       <p>{{ help }}</p>
       <label class="field">
         <span>{{ passwordLabel }}</span>

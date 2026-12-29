@@ -25,8 +25,11 @@ type bundledSourceEvidence struct {
 func TestBundledParameterSchemaEvidenceInventory(t *testing.T) {
 	inventory := loadBundledParameterMetadata(t)
 
-	if users := inventory["gopeed.users"]; users.inputRequired || !users.hasLiteralDefault {
-		t.Error("Gopeed must support first access without an explicit users map")
+	for _, name := range []string{"users", "max_users", "max_running_users", "revocation_max_seconds", "runtime_memory_budget_bytes",
+		"controller_memory_limit_bytes", "global_file_serve_bps", "min_free_bytes", "default_user_policy"} {
+		if meta := inventory["gopeed."+name]; meta.inputRequired || !meta.hasLiteralDefault {
+			t.Errorf("Gopeed %s must have a default and not require input", name)
+		}
 	}
 	minimumOne := 1
 	maximumGopeedJSON := 1048576
@@ -219,27 +222,20 @@ func TestBundledParameterSchemaEvidenceInventory(t *testing.T) {
 	}
 
 	wantInputRequired := map[string]bool{
-		"hermes.revoke_seconds":                true,
-		"hermes.cpu_millis":                    true,
-		"hermes.budget_mib":                    true,
-		"hermes.controller_mib":                true,
-		"hermes.memory_mib":                    true,
-		"hermes.max_running":                   true,
-		"hermes.max_users":                     true,
-		"hermes.service_api_credentials_dir":   true,
-		"hermes.service_api_workspace":         true,
-		"hermes.service_api_url":               true,
-		"gopeed.max_users":                     true,
-		"gopeed.max_running_users":             true,
-		"gopeed.revocation_max_seconds":        true,
-		"gopeed.runtime_memory_budget_bytes":   true,
-		"gopeed.controller_memory_limit_bytes": true,
-		"gopeed.global_file_serve_bps":         true,
-		"gopeed.min_free_bytes":                true,
-		"gopeed.default_user_policy":           true,
-		"gopeed.service_api_url":               true,
-		"gopeed.service_api_workspace":         true,
-		"gopeed.service_api_credentials_dir":   true,
+		"hermes.revoke_seconds":              true,
+		"hermes.cpu_millis":                  true,
+		"hermes.budget_mib":                  true,
+		"hermes.controller_mib":              true,
+		"hermes.memory_mib":                  true,
+		"hermes.max_running":                 true,
+		"hermes.max_users":                   true,
+		"hermes.service_api_credentials_dir": true,
+		"hermes.service_api_workspace":       true,
+		"hermes.service_api_url":             true,
+
+		"gopeed.service_api_url":             true,
+		"gopeed.service_api_workspace":       true,
+		"gopeed.service_api_credentials_dir": true,
 
 		"global.base_domain": true,
 		"global.email":       true,

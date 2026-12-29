@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import type { components } from "../api/schema"
-import { appendVisibleJobEvent, replaceJobSummary, restoredJobID, visibleJobEvent } from "./model"
+import { messages } from "../i18n/messages"
+import { appendVisibleJobEvent, jobEventText, jobKindLabel, jobWorkspaceLabel, replaceJobSummary, restoredJobID, visibleJobEvent } from "./model"
 
 type JobSummary = components["schemas"]["JobSummary"]
 
@@ -61,5 +62,30 @@ describe("job events as a log", () => {
       .toBe("module-update 2/18 · nextcloud")
     expect(visibleJobEvent({ api_version: "anas.dev/api/v1", id: 2, job_id: "j", timestamp: "t", kind: "failed", data: { error: { code: "module_update_failed", message: "x", detail: { reason: "read-only file system" } } } } as never).text)
       .toBe("module_update_failed · read-only file system")
+  })
+})
+
+describe("job words", () => {
+  // REQUIREMENTS: CONSOLEUX-R-067
+  it("names kinds, events and phases, and shows unknown words as sent", () => {
+    const text = messages["zh-CN"]
+    const event = (kind: string, value: string) => jobEventText(text, { id: 1, kind, timestamp: "t", text: value })
+    expect(jobKindLabel(text, "deployment.apply")).toBe("部署")
+    expect(jobKindLabel(text, "module_command.invoke")).toBe("执行 Module 命令")
+    expect(jobKindLabel(text, "future.kind")).toBe("future.kind")
+    expect(jobWorkspaceLabel(text, "host:setup")).toBe("首次设置")
+    expect(jobWorkspaceLabel(text, "main")).toBe("main")
+    expect(event("started", "started")).toBe("已开始")
+    expect(event("progress", "calculate 0/8")).toBe("计算配置 0/8")
+    expect(event("progress", "activate-modules 1/2 · lego")).toBe("启动模块 1/2 · lego")
+    expect(event("progress", "apt-update")).toBe("更新软件包索引")
+    expect(event("progress", "future 1/2")).toBe("future 1/2")
+    // A known Module is named as on the Module pages, with its ID after it.
+    const titles = new Map([["samba_dc", "Samba 域控制器与 DNS"]])
+    const step = (value: string) => jobEventText(text, { id: 1, kind: "progress", timestamp: "t", text: value }, titles)
+    expect(step("activate-modules 2/8 · samba_dc")).toBe("启动模块 2/8 · Samba 域控制器与 DNS (samba_dc)")
+    expect(step("activate-modules 3/8 · other")).toBe("启动模块 3/8 · other")
+    // Server messages are never rewritten.
+    expect(event("log", "started")).toBe("started")
   })
 })

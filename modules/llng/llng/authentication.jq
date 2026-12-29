@@ -4,6 +4,9 @@
 if (env.SAMBA_DC_USER_CLASS_FILTER // "") == "" or (env.SAMBA_DC_USER_ENABLED_FILTER // "") == "" then
   error("Samba user class and enabled filters are required for Passkey")
 else . end
+# The handler builds return URLs from this public port. Without it, LLNG uses
+# the container's own port 80, which no browser can reach over HTTPS.
+| .port = ((env.LLNG_DOMAIN_FULL // "") | (capture(":(?<port>[0-9]+)/?$").port // "443") | tonumber)
 | .authentication = "Choice"
 | .userDB = "Same"
 | .passwordDB = "Choice"

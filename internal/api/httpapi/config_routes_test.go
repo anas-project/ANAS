@@ -628,3 +628,76 @@ func TestGetConfigLocalizesFieldPresentationFromAcceptLanguage(t *testing.T) {
 		}
 	}
 }
+
+func TestGopeedSetupValuesUseConfiguredService(t *testing.T) {
+	fields := []application.ConfigField{
+		{Module: "gopeed", Parameter: "service_api_url", Editable: true, InputRequired: true},
+		{Module: "gopeed", Parameter: "service_api_credentials_dir", Editable: true, InputRequired: true},
+		{Module: "gopeed", Parameter: "service_api_credentials_dir", Editable: true, InputRequired: true, Sensitive: true},
+	}
+	h := &handler{}
+	h.gopeedSetupValues("ws", fields)
+	if fields[0].SetupValue != "" || fields[1].SetupValue != "" {
+		t.Fatal("unconfigured service produced defaults")
+	}
+	h.systemHTTP = &systemHTTPState{canonicalHTTPSOrigin: "https://anas.home.test:18080"}
+	h.gopeedSetupValues("ws", fields)
+	if fields[0].SetupValue != h.systemHTTP.canonicalHTTPSOrigin || fields[1].SetupValue != "" {
+		t.Fatal("HTTPS detection must be independent of credential discovery")
+	}
+	h.serviceAPI = &ServiceAPIOptions{InstanceCredentialDir: func(ws, mod string) string { return "/managed/" + ws + "/" + mod }}
+	h.gopeedSetupValues("ws", fields)
+	if fields[0].SetupValue != "https://anas.home.test:18080" || fields[1].SetupValue != "/managed/ws/gopeed" || fields[2].SetupValue != "" {
+		t.Fatalf("wrong service projection: %+v", fields)
+	}
+}
+
+func TestConsoleBindingReportsInvalidDomainAsConfigError(t *testing.T) {
+	h := newConfigRouteHandler(t, StateBootstrap, ListenerDirect, &fakeConfigService{}, &recordingConfigAuditSink{}, 0).(*handler)
+	h.config.prepareGopeed = func(string, application.ConfigDocument, bool) (GopeedSetup, error) {
+		return GopeedSetup{}, &application.Error{Kind: application.ErrorKindInvalidArgument, Code: "config_candidate_invalid", Message: "invalid"}
+	}
+	response := configRequest(h, http.MethodPost, "/api/v1/workspaces/main/config/validate", `{"config":{},"sensitive":{}}`, false)
+	if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), "config_candidate_invalid") {
+		t.Fatal(response.Code, response.Body.String())
+	}
+}
+
+func TestGopeedRegistrationRequiresCommittedBootstrapConfig(t *testing.T) {
+	service := &fakeConfigService{}
+	h := newConfigRouteHandler(t, StateBootstrap, ListenerDirect, service, &recordingConfigAuditSink{}, 0).(*handler)
+	commits := 0
+	h.config.prepareGopeed = func(ws string, doc application.ConfigDocument, fill bool) (GopeedSetup, error) {
+		if ws != "main" {
+			t.Fatal(ws)
+		}
+		return GopeedSetup{Status: "pending", Commit: func() error {
+			if !service.committed {
+				t.Fatal("early grant")
+			}
+			commits++
+			return nil
+		}}, nil
+	}
+	const path = "/api/v1/workspaces/main/config"
+	const body = `{"config":{},"sensitive":{}}`
+	configRequest(h, http.MethodGet, path, "", false)
+	configRequest(h, http.MethodPost, path+"/validate", body, false)
+	put := func() *httptest.ResponseRecorder {
+		request := httptest.NewRequest(http.MethodPut, path, strings.NewReader(body))
+		request.Header.Set("Content-Type", "application/json")
+		request.Header.Set("If-Match", `"`+testManagedConfigValidator+`"`)
+		response := httptest.NewRecorder()
+		h.ServeHTTP(response, request)
+		return response
+	}
+	service.putErr = errors.New("write failure")
+	if put().Code == 200 || commits != 0 {
+		t.Fatal("registered before a successful save")
+	}
+	service.putErr = nil
+	response := put()
+	if response.Code != 200 || commits != 1 || !strings.Contains(response.Body.String(), `"gopeed_setup":"restarting"`) {
+		t.Fatal(response.Body.String())
+	}
+}

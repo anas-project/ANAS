@@ -42,6 +42,12 @@ type options struct {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == runner.OwnerApplyFlag {
+		if runner.RunOwnerApply() != nil {
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) == 3 && os.Args[1] == runner.RegistryWorkerFlag {
 		if runner.RunRegistryWorker(os.Args[2]) != nil {
 			os.Exit(1)
@@ -99,6 +105,24 @@ func runConfiguredWithListener(ctx context.Context, config consoleconfig.Config,
 }
 
 func runConfiguredWithServiceReload(ctx context.Context, config consoleconfig.Config, logger *log.Logger, listen consolelistener.ListenFunc, reload func() (consoleconfig.Config, error)) (result error) {
+	var gopeed *gopeedBootstrap
+	if reload != nil && config.HostActions && config.Mode == consoleconfig.ModeLAN && os.Geteuid() == 0 && len(config.Workspaces) > 0 {
+		baseReload := reload
+		effective, active, err := loadGopeedRegistration(config)
+		if err != nil {
+			return fmt.Errorf("load console workspace registration: %w", err)
+		}
+		gopeed = &gopeedBootstrap{base: config, active: active, reload: baseReload, logger: logger, restart: func() { restartConsoleService(logger) }}
+		config = effective
+		reload = func() (consoleconfig.Config, error) {
+			c, err := baseReload()
+			if err != nil {
+				return c, err
+			}
+			updated, _, err := loadGopeedRegistration(c)
+			return updated, err
+		}
+	}
 	if err := validateHostActionDaemon(config); err != nil {
 		return err
 	}
@@ -276,11 +300,17 @@ func runConfiguredWithServiceReload(ctx context.Context, config consoleconfig.Co
 	executor, err := jobexecutor.New(jobexecutor.Options{
 		Terminal: terminal.Run,
 		Store:    jobStore, Audit: deploymentAudit, Workspaces: executorWorkspaces,
-		DeploymentFactory:    runner.NewWorkspaceDeploymentServiceWithEvents,
+		DeploymentFactory: func(path string, events application.EventSink) application.DeploymentService {
+			if gopeed != nil && gopeed.active.Workspace.Path == path {
+				return runner.NewOwnerDeploymentService(path, events, gopeed.active.UID, gopeed.active.GID)
+			}
+			return runner.NewWorkspaceDeploymentServiceWithEvents(path, events)
+		},
 		ModuleFactory:        runner.NewWorkspaceModuleManagementService,
 		MaintenanceFactory:   maintenanceFactory,
 		ModuleCommandFactory: application.NewModuleCommandServiceFactory(),
 		Authorize:            workspaceJobAuthorizer(authStore, currentAuthState, jobIssuer, jobGroup),
+		KeepSession:          bootstrapSessionKeeper(authStore),
 		OnError: func(err error) {
 			if logger != nil {
 				logger.Printf("console job executor: %v", err)
@@ -364,6 +394,9 @@ func runConfiguredWithServiceReload(ctx context.Context, config consoleconfig.Co
 		return cancelConsoleJob(ctx, id, jobStore, hostService, executor.Cancel)
 	}}
 	configOptions := httpapi.ConfigOptions{Factory: runner.NewWorkspaceConfigService, Audit: configAuditSink{writer: auditWriter, logger: logger}}
+	if gopeed != nil {
+		configOptions.PrepareGopeed = gopeed.prepare
+	}
 	deploymentOptions := httpapi.DeploymentOptions{
 		PlanFactory: runner.NewWorkspaceDeploymentPlanService, ServiceFactory: runner.NewWorkspaceDeploymentService,
 		ModuleFactory:         runner.NewWorkspaceModuleManagementService,

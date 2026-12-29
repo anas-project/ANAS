@@ -180,16 +180,6 @@ func (h *handler) redirectToCanonicalHTTPS(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusPermanentRedirect)
 }
 
-func (h *handler) redirectToCanonicalHTTPSIgnoringCookies(w http.ResponseWriter, r *http.Request) {
-	if h.systemHTTP == nil || h.systemHTTP.canonicalHTTPSOrigin == "" || r.URL.RawQuery != "" ||
-		len(r.Header.Values("Authorization")) != 0 || r.ContentLength != 0 || len(r.TransferEncoding) != 0 {
-		writeProblem(w, http.StatusNotFound, "not_found", "resource was not found")
-		return
-	}
-	w.Header().Set("Location", h.systemHTTP.canonicalHTTPSOrigin+"/")
-	w.WriteHeader(http.StatusPermanentRedirect)
-}
-
 func plaintextCarriesCredentialOrBody(r *http.Request) bool {
 	return r != nil && (len(r.Header.Values("Cookie")) != 0 || len(r.Header.Values("Authorization")) != 0 ||
 		r.ContentLength != 0 || len(r.TransferEncoding) != 0)

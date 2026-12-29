@@ -133,6 +133,18 @@ func TestCreateOrGetConfirmedConsumesStepUpWithConfirmation(t *testing.T) {
 	})); !errors.Is(err, auditErr) {
 		t.Fatalf("failed observed step-up create = %v", err)
 	}
+	missing := confirmation
+	missing.StepUp = nil
+	if _, err := store.CreateOrGetConfirmed(context.Background(), spec, missing); !errors.Is(err, ErrStepUpInvalid) {
+		t.Fatalf("missing step-up error = %v, want ErrStepUpInvalid", err)
+	}
+	expired := confirmation
+	expiredStepUp := *confirmation.StepUp
+	expiredStepUp.ExpiresAt = time.Now().UTC().Add(-time.Second)
+	expired.StepUp = &expiredStepUp
+	if _, err := store.CreateOrGetConfirmed(context.Background(), spec, expired); !errors.Is(err, ErrStepUpInvalid) {
+		t.Fatalf("expired step-up error = %v, want ErrStepUpInvalid", err)
+	}
 	created, err := store.CreateOrGetConfirmed(context.Background(), spec, confirmation)
 	if err != nil {
 		t.Fatal(err)
@@ -145,7 +157,7 @@ func TestCreateOrGetConfirmedConsumesStepUpWithConfirmation(t *testing.T) {
 	drifted := confirmation
 	drifted.StepUp = &StepUpInput{
 		Token: stepUpToken, SessionDigest: strings.Repeat("b", 64), TargetID: confirmation.StepUp.TargetID,
-		StateDigest: confirmation.StepUp.StateDigest,
+		StateDigest: confirmation.StepUp.StateDigest, ExpiresAt: confirmation.StepUp.ExpiresAt,
 	}
 	if _, err := store.CreateOrGetConfirmed(context.Background(), driftedSpec, drifted); !errors.Is(err, ErrStepUpInvalid) {
 		t.Fatalf("step-up drift error = %v, want ErrStepUpInvalid", err)
@@ -1257,6 +1269,7 @@ func createStepUpConfirmationPlanForTest(t *testing.T, store *Store, workspaceID
 	planDigest := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 	stepUp := &StepUpInput{
 		Token: stepUpToken, SessionDigest: strings.Repeat("a", 64), TargetID: "deployment-a", StateDigest: strings.Repeat("c", 64),
+		ExpiresAt: expiresAt,
 	}
 	planSpec := testCreateSpec("step-up-plan-"+DigestRequest([]byte(token)), workspaceID, false)
 	planSpec.Kind = "deployment.plan"
@@ -1272,9 +1285,9 @@ func createStepUpConfirmationPlanForTest(t *testing.T, store *Store, workspaceID
 			"proof_digest": DigestRequest([]byte(token)), "actor": "operator", "identity_source": "local",
 			"transaction_id": "", "action": "deployment.apply", "workspace_id": workspaceID,
 			"config_validator": validator, "plan_digest": planDigest, "expires_at": expiresAt.Format(time.RFC3339Nano),
-			"step_up_digest": DigestRequest([]byte(stepUpToken)), "step_up_principal_digest": stepUp.SessionDigest,
-			"step_up_action": "deployment.apply", "step_up_workspace_id": workspaceID, "step_up_target_id": stepUp.TargetID,
-			"step_up_state_digest": stepUp.StateDigest, "step_up_expires_at": expiresAt.Format(time.RFC3339Nano),
+			"step_up_principal_digest": stepUp.SessionDigest,
+			"step_up_action":           "deployment.apply", "step_up_workspace_id": workspaceID, "step_up_target_id": stepUp.TargetID,
+			"step_up_state_digest": stepUp.StateDigest,
 		}},
 	}); err != nil {
 		t.Fatal(err)

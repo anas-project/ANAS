@@ -159,7 +159,7 @@ func TestInternalCADownloadIsHiddenWithoutValidatedMaterial(t *testing.T) {
 	}
 }
 
-func TestPlaintextRedirectUsesOnlyConfiguredHTTPSOrigin(t *testing.T) {
+func TestPlaintextEnrollmentGuideAndRedirectUseOnlyConfiguredHTTPSOrigin(t *testing.T) {
 	options := SystemOptions{CanonicalHTTPSOrigin: "https://anas.example.test:8080"}
 	for _, state := range []ConsoleState{StateEnrollment, StateFull} {
 		handler := newSystemRouteTestHandler(t, state, options)
@@ -167,6 +167,17 @@ func TestPlaintextRedirectUsesOnlyConfiguredHTTPSOrigin(t *testing.T) {
 		request.Host = "attacker.invalid"
 		response := httptest.NewRecorder()
 		handler.ServeHTTP(response, request)
+		if state == StateEnrollment {
+			body := response.Body.String()
+			if response.Code != http.StatusOK || response.Header().Get("Location") != "" ||
+				!strings.Contains(body, `href="https://anas.example.test:8080/"`) ||
+				!strings.Contains(body, "<strong>anas.example.test</strong>") ||
+				!strings.Contains(body, "<strong>*.example.test</strong>") ||
+				strings.Contains(body, "attacker.invalid") || strings.Contains(body, "<script") || strings.Contains(body, "<form") {
+				t.Fatalf("unexpected enrollment guide: %d %s", response.Code, body)
+			}
+			continue
+		}
 		if response.Code != http.StatusPermanentRedirect || response.Header().Get("Location") != "https://anas.example.test:8080/" || response.Body.Len() != 0 {
 			t.Fatalf("%s redirect = %d, location %q, body %q", state, response.Code, response.Header().Get("Location"), response.Body.String())
 		}
@@ -187,6 +198,8 @@ func TestConsoleRootServesAllowedStatesAndRejectsUnsafeRedirectInputs(t *testing
 		{name: "bootstrap plaintext UI", state: StateBootstrap, path: "/", wantStatus: http.StatusOK},
 		{name: "enrollment TLS UI", state: StateEnrollment, path: "/", tls: true, wantStatus: http.StatusOK},
 		{name: "query", state: StateEnrollment, path: "/?next=https://attacker.invalid", wantStatus: http.StatusBadRequest},
+		{name: "enrollment body", state: StateEnrollment, path: "/", body: "secret", wantStatus: http.StatusNotFound},
+		{name: "enrollment authorization", state: StateEnrollment, path: "/", apply: func(r *http.Request) { r.Header.Set("Authorization", "Bearer secret") }, wantStatus: http.StatusNotFound},
 		{name: "body", state: StateFull, path: "/", body: "secret", wantStatus: http.StatusNotFound},
 		{name: "cookie", state: StateFull, path: "/", apply: func(r *http.Request) { r.Header.Add("Cookie", "session=secret") }, wantStatus: http.StatusNotFound},
 		{name: "authorization", state: StateFull, path: "/", apply: func(r *http.Request) { r.Header.Add("Authorization", "Bearer secret") }, wantStatus: http.StatusNotFound},

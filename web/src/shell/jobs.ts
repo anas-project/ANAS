@@ -8,12 +8,12 @@
 // request and keep sliding the session's idle window.
 import { reactive } from "vue"
 
+import { APIProblemError } from "../api/problems"
 import type { components } from "../api/schema"
 import { terminalJobStatus } from "../deployment/model"
 
 type JobDetail = components["schemas"]["JobDetail"]
 type JobSummary = components["schemas"]["JobSummary"]
-type JobStatus = components["schemas"]["JobStatus"]
 
 export interface JobTrackerDeps {
   getJob(id: string): Promise<JobDetail>
@@ -23,14 +23,15 @@ export interface JobTrackerDeps {
 }
 
 export interface JobTracker {
-  readonly running: ReadonlyMap<string, JobStatus>
+  /** Jobs that have not ended; null until the first read answers. */
+  readonly running: ReadonlyMap<string, JobDetail | null>
   track(id: string): void
   restore(): Promise<void>
   stop(): void
 }
 
 export function createJobTracker(deps: JobTrackerDeps): JobTracker {
-  const running = reactive(new Map<string, JobStatus>())
+  const running = reactive(new Map<string, JobDetail | null>())
   const streams = new Map<string, { close(): void }>()
   let generation = 0
 
@@ -44,9 +45,11 @@ export function createJobTracker(deps: JobTrackerDeps): JobTracker {
     let job: JobDetail
     try {
       job = await deps.getJob(id)
-    } catch {
-      // The job may be gone or the session ended; stop following silently.
-      if (owner === generation) release(id)
+    } catch (error) {
+      // The job may be gone or the session ended; stop following silently. A
+      // network failure says nothing about the job: the event stream reconnects
+      // and asks again.
+      if (owner === generation && error instanceof APIProblemError) release(id)
       return
     }
     if (owner !== generation || !running.has(id)) return
@@ -55,13 +58,13 @@ export function createJobTracker(deps: JobTrackerDeps): JobTracker {
       deps.finished(job)
       return
     }
-    running.set(id, job.status)
+    running.set(id, job)
   }
 
   function track(id: string): void {
     if (id === "" || running.has(id)) return
     const owner = generation
-    running.set(id, "queued")
+    running.set(id, null)
     streams.set(id, deps.follow(id, () => void refresh(id, owner)))
     void refresh(id, owner)
   }
@@ -85,4 +88,11 @@ export function createJobTracker(deps: JobTrackerDeps): JobTracker {
   }
 
   return { running, track, restore, stop }
+}
+
+// Mirrors the daemon: it extends a bootstrap session while one of these jobs,
+// the only ones such a session may start in a workspace, is running.
+export function extendsBootstrapSession(running: ReadonlyMap<string, JobDetail | null>): boolean {
+  return [...running.values()].some((job) =>
+    job?.status === "running" && (job.kind === "deployment.apply" || job.kind === "module.update"))
 }

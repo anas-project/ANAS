@@ -116,6 +116,9 @@ func validateConfiguredParameterDeclarations(cfg *config.File, reg map[string]Mo
 		return err
 	}
 	for module, selected := range cfg.Modules.Values {
+		if !selected.IsEnabled() {
+			continue
+		}
 		if strings.TrimSpace(selected.Identity.LoginProtocol) != "" {
 			if _, ok := moduleIdentityLoginParameter(module, reg); !ok {
 				return fmt.Errorf("modules.%s.identity.login_protocol is not declared by the Module identity contract", module)
@@ -170,7 +173,7 @@ func validateConfiguredRuntimeKeySyntax(cfg *config.File, reg map[string]Module)
 	}
 	for module, selected := range cfg.Modules.Values {
 		mod, known := reg[module]
-		if !known {
+		if !known || !selected.IsEnabled() {
 			continue
 		}
 		for parameter := range selected.Config {
@@ -267,6 +270,9 @@ func validateConfigRuntimeKeyCollisions(path string, reg map[string]Module) erro
 	seen := map[string]string{}
 	for _, settingPath := range paths {
 		parts := strings.Split(settingPath, ".")
+		if len(parts) > 2 && parts[0] == "modules" && !loaded.Modules.Values[strings.ToLower(strings.TrimSpace(parts[1]))].IsEnabled() {
+			continue
+		}
 		keys := []string{}
 		switch {
 		case len(parts) == 2 && (parts[0] == "env" || parts[0] == "secrets"):

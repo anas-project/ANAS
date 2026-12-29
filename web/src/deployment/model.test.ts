@@ -4,6 +4,7 @@ import type { components } from "../api/schema"
 import {
   confirmsRiskyApply,
   guardedChangeBlockers,
+  postgresMaintenance,
   sortedNestedEntries,
   terminalJobStatus,
 } from "./model"
@@ -27,6 +28,14 @@ function job(error?: JobDetail["error"]): JobDetail {
 }
 
 describe("deployment UI model", () => {
+  it("tells certain PostgreSQL maintenance from possible maintenance", () => {
+    const required = { postgres_maintenance: "all Modules will be stopped and a recovery point created" }
+    const possible = { postgres_maintenance: "all Modules may be stopped and a recovery point created" }
+    expect(postgresMaintenance({ postgres: { extension_upgrade: "always listed" } })).toBeNull()
+    expect(postgresMaintenance({ traefik: {}, postgres: possible })).toBe("possible")
+    expect(postgresMaintenance({ a: possible, b: required })).toBe("required")
+  })
+
   it("requires the exact short risky confirmation word", () => {
     expect(confirmsRiskyApply("main", "main")).toBe(true)
     expect(confirmsRiskyApply(" main ", "main")).toBe(true)

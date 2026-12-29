@@ -58,7 +58,7 @@ func (e *Error) Unwrap() error {
 }
 
 // PublicReasonDetailKey marks an Error.Detail entry written for the operator:
-// text that names Modules, keys or registries but no values, which a console
+// text free of secret values (known ones are redacted), which a console
 // may show for any failure code.
 const PublicReasonDetailKey = "public_reason"
 
@@ -151,12 +151,24 @@ type ModuleTemporaryStorageStatus struct {
 	FreeInodes *uint64                       `json:"free_inodes,omitempty"`
 }
 
+type ContainerEvent struct {
+	Service    string `json:"service"`
+	State      string `json:"state"`
+	Health     string `json:"health,omitempty"`
+	ExitCode   *int   `json:"exit_code,omitempty"`
+	StartedAt  string `json:"started_at,omitempty"`
+	FinishedAt string `json:"finished_at,omitempty"`
+	Restarts   int    `json:"restarts,omitempty"`
+	OOMKilled  bool   `json:"oom_killed,omitempty"`
+}
+
 type ModuleRuntimeStatus struct {
-	TempStorage *ModuleTemporaryStorageStatus `json:"temp_storage,omitempty"`
-	Module      string                        `json:"module"`
-	Runtime     string                        `json:"runtime"`
-	Health      string                        `json:"health"`
-	Containers  int                           `json:"containers"`
+	TempStorage     *ModuleTemporaryStorageStatus `json:"temp_storage,omitempty"`
+	Module          string                        `json:"module"`
+	Runtime         string                        `json:"runtime"`
+	Health          string                        `json:"health"`
+	Containers      int                           `json:"containers"`
+	ContainerEvents []ContainerEvent              `json:"container_events,omitempty"`
 }
 
 type ListDeploymentsRequest struct {

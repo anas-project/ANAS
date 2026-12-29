@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const build = new URL('../../internal/webui/dist/', import.meta.url);
 const origin = 'https://console.example.test';
+const enrollmentOrigin = 'https://anas.home.example.test:18080';
 const workspace = 'studio';
 const root = '/api/v1/workspaces/' + workspace;
 const system = {
@@ -111,14 +112,14 @@ test('overview links to real workspace actions and stays usable when a source fa
   }finally{await browser.close();}
 });
 
-async function deploymentPage(t, handle) {
+async function deploymentPage(t, handle, start = 'deployment') {
   const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
   t.after(()=>browser.close());
   const page=await browser.newPage({locale:'zh-CN',viewport:{width:390,height:844},colorScheme:'dark'});
   page.setDefaultTimeout(5000);
   await page.route('**/*',async route=>{
     const req=route.request(), url=new URL(req.url()), path=url.pathname;
-    if(url.origin!==origin)return route.abort();
+    if(url.origin!==origin && url.href!==enrollmentOrigin+'/api/v1/auth/enrollment/exchange')return route.abort();
     if(path==='/'||path.startsWith('/assets/')){
       return route.fulfill({path:fileURLToPath(new URL('main/'+(path==='/'?'index.html':path.slice(1)),build))});
     }
@@ -126,9 +127,31 @@ async function deploymentPage(t, handle) {
     if(req.method()!=='GET')throw new Error('Unexpected write '+path);
     await route.fulfill({json:data[path]??{items:[]}});
   });
-  await page.goto(origin+'/#/w/studio/deployment');
+  await page.goto(origin+'/#/w/studio/'+start);
   return page;
 }
+
+test('jobs distinguish running work from success in both themes',async t=>{
+  const jobs=['running','succeeded'].map((status,i)=>({...data['/api/v1/jobs'].items[0],id:'j'+i,status,progress:i?100:28}));
+  const page=await deploymentPage(t,async(route,path)=>{
+    if(path==='/api/v1/jobs')await route.fulfill({json:{items:jobs}});
+    else if(path==='/api/v1/jobs/j0')await route.fulfill({json:{job:jobs[0]}});
+    else if(path.endsWith('/events'))await route.abort();
+    else return false;
+    return true;
+  },'jobs');
+  for(const colorScheme of ['dark','light']){
+    await page.emulateMedia({colorScheme});
+    const running=page.locator('[data-job=j0] .job-running').first();
+    const succeeded=page.locator('[data-job=j1] .tone-ok').first();
+    await expect(running).toContainText('运行中');
+    await expect(succeeded).toContainText('成功');
+    const colors=await Promise.all([running,succeeded].map(el=>el.evaluate(node=>getComputedStyle(node).color)));
+    expect(colors[0]).not.toBe(colors[1]);
+    const [red,green,blue]=colors[0].match(/\d+/g).map(Number);
+    expect(red>green && green>blue).toBe(true);
+  }
+});
 
 test('rollback preview follows the latest target even if the previous response is slow',async t=>{
   const requests=[];
@@ -277,4 +300,205 @@ test('emergency UI checks health independently when the main script returns 503'
   expect(healthRequests).toBe(2);
   expect(mainRequests).toBe(1);
   expect(unexpected).toEqual([]);
+});
+
+// CONSOLEUX-R-038,040,053,057,066. Never issue a real deployment.
+test('bootstrap saves the domain before updating Modules and waits for a successful lock', async t => {
+  const validator='cfgv-'+'a'.repeat(64);
+  const fields=['base_domain','virtual_domain'].map((parameter,i)=>({
+    parameter, path:'global.'+parameter, module:'global', document_path:['global',parameter],
+    editable:true, group:'access', type:i?'bool':'string', effect:i?'reconcile':'immutable',
+    input_required:!i, allowed_values:[], constraints:{}, default_source:'none',
+  }));
+  fields[0].constraints={format:'dns_name'};
+  fields.push({...fields[0],type:'int',constraints:{minimum:1},module:'demo',path:'demo.limit',parameter:'limit',document_path:['modules','demo','config','limit']});
+  fields.push({...fields[0],type:'int',effect:'container_recreate',constraints:{minimum:1},module:'gopeed',path:'gopeed.max_users',parameter:'max_users',document_path:['modules','gopeed','config','max_users']});
+  fields.push({...fields[0],path:'global.email',parameter:'email',document_path:['global','email'],constraints:{}});
+  for (const parameter of ['runtime_memory_budget_bytes','controller_memory_limit_bytes','min_free_bytes','global_file_serve_bps']) {
+    fields.push({...fields[0],module:'gopeed',type:'int',parameter,path:'gopeed.'+parameter,document_path:['modules','gopeed','config',parameter],
+      constraints:{minimum:1},effect:'container_recreate',format_hint:'size',units:['M','G']});
+  }
+  fields.push({...fields[0],module:'gopeed',parameter:'service_api_credentials_dir',path:'gopeed.service_api_credentials_dir',
+    document_path:['modules','gopeed','config','service_api_credentials_dir'],effect:'container_recreate',constraints:{},setup_value:'/managed/gopeed'});
+  fields.push({...fields[0],module:'samba_dc',path:'samba_dc.domain',parameter:'domain',document_path:['modules','samba_dc','config','domain'],default_source:'inherited',input_required:false});
+  fields.push({...fields[0],module:'gopeed',parameter:'file_access_interface',path:'gopeed.file_access_interface',
+    document_path:['modules','gopeed','config','file_access_interface'],type:'enum',allowed_values:['local_posix'],
+    default:'local_posix',has_default:true,input_required:false,label:'File interface',constraints:{}});
+  let config={global:{base_domain:'example.test',email:'admin@example.test'},modules:{samba_dc:{config:{domain:'example.test'}}}};
+  const names=['demo','gopeed','samba_dc','llng'];
+  const writes=[];
+  let updates=0, reconnects=0, applied=false, polls=0;
+  const page=await deploymentPage(t,async(route,path,req)=>{
+    const reply=json=>route.fulfill({json,headers:{etag:'"'+validator+'"'}});
+    if(req.method()!=='GET')writes.push(path.startsWith(root)?path.slice(root.length):path);
+    if(path==='/api/v1/system')await reply({...system,console_state:applied && ++polls>1?'enrollment':'bootstrap'});
+    else if(path===root+'/actions/apply'){
+      const body=req.postDataJSON();
+      expect(body.plan_job_id).toBe('plan');
+      expect(body.confirmation_token).toBe('test');
+      expect(body.allow_risky).toBe(false);
+      await reply({job:{id:'initial'}});
+    }else if(path==='/api/v1/jobs/initial'){
+      applied=true;
+      await reply({job:{id:'initial',kind:'deployment.apply',status:'succeeded',progress:100}});
+    }else if(path==='/api/v1/auth/enrollment/handoffs'){
+      await reply({target_origin:enrollmentOrigin,form_action:enrollmentOrigin+'/api/v1/auth/enrollment/exchange',handoff:'one-time'});
+    }else if(path==='/api/v1/auth/enrollment/exchange'){
+      expect(req.url()).toBe(enrollmentOrigin+'/api/v1/auth/enrollment/exchange');
+      expect(req.method()).toBe('POST');
+      expect(req.postData()).toBe('handoff=one-time');
+      await route.fulfill({contentType:'text/html',body:'HTTPS registration'});
+    }
+    else if(path==='/api/v1/auth/session')await reply({...data[path],state:applied?'enrollment':'bootstrap',enrollment_origin:applied?enrollmentOrigin:undefined});
+    else if(path===root+'/modules')await reply({capabilities:[],modules:names.map(name=>({
+      ...modules[0],name,category:name==='gopeed'?'storage':'app',configuration_state:'available',requires:name==='demo'?['gopeed']:[],
+      provides:name==='llng'?['iam']:[],required_capabilities:name==='demo'?['iam']:[],contracts:[],provides_contracts:[],
+    }))});
+    else if(path===root+'/config/validate'){
+      const candidate=req.postDataJSON().config;
+      expect(candidate.modules.gopeed.config.service_api_credentials_dir).toBeUndefined();
+      candidate.modules.gopeed.config.service_api_credentials_dir='/managed/gopeed';
+      await reply({config:candidate,
+      base_validator:validator,changes:[{path:'modules.demo',apply:'update-modules-then-apply'}]});
+    }else if(path===root+'/config'){
+      const saving=req.method()==='PUT';
+      if(saving)config=req.postDataJSON().config;
+      else if(config.modules.gopeed && ++reconnects===1){await route.abort();return true;}
+      await reply({managed:true,config,fields,available_modules:names,
+        gopeed_setup:saving?'restarting':config.modules.gopeed?'ready':'available'});
+    }else if(path===root+'/actions/update-modules')await reply({job:{id:'update-'+(++updates)}});
+    else if(path.startsWith('/api/v1/jobs/update-'))await reply({job:{
+      id:path.split('/').pop(),kind:'module.update',status:updates===1?'failed':'succeeded',progress:100,
+    }});
+    else if(path===root+'/plans')await reply({workspace_id:workspace,job:{id:'plan'},plan:{
+      config_validator:validator,digest:'digest',modules:['demo'],iam:{},dynamic_dns:{},dns_credential_compatibility:[],
+    },confirmation:{action:'deployment.apply',plan_job_id:'plan',config_validator:validator,plan_digest:'digest',
+      token:'test',expires_at:new Date(Date.now()+60000).toISOString()}});
+    else return false;
+    return true;
+  },'modules');
+  await page.locator('[data-module-card="demo"]').click();
+  const proceed=page.locator('[data-selection-bar] .primary-button');
+  await expect(proceed).toBeDisabled();
+  await expect(page.locator('[data-missing-capability]')).toBeVisible();
+  await page.locator('[data-module-components] summary').click();
+  await page.reload();
+  await expect(page.locator('[data-module-card="demo"]')).toHaveAttribute('aria-pressed','true');
+  await expect(proceed).toBeDisabled();
+  await page.locator('[data-module-components] summary').click();
+  await page.locator('[data-module-card="llng"]').click();
+  await proceed.click();
+  await expect(page.locator('[id="setting-global.base_domain"]')).toHaveValue('');
+  await page.reload();
+  await expect(proceed).toBeEnabled();
+  await proceed.click();
+  const email=page.locator('[id="setting-global.email"]');
+  await expect(email).toHaveValue('');
+  await email.fill('owner@home.example.test');
+  await page.locator('[id="setting-global.base_domain"]').fill('invalid..name');
+  await page.locator('.save-bar .primary-button').click();
+  await expect(page.locator('.inline-error')).toBeVisible();
+  await page.locator('[id="setting-global.base_domain"]').fill('home.example.test');
+  await page.getByRole('radio',{name:/内部域名/}).click();
+  await page.locator('.save-bar .primary-button').click();
+  await expect(page.locator('[id="setting-demo.limit"]')).toBeVisible();
+  await page.locator('.save-bar .primary-button').click();
+  const finishTabs=async()=>{
+    const users=page.locator('[id="setting-gopeed.max_users"]');
+    await expect(page.locator('[data-settings-advanced] summary')).toBeVisible();
+    await expect(users).toBeHidden();
+    await page.locator('[data-settings-advanced] summary').click();
+    await expect(page.getByText('File interface')).toHaveCount(0);
+    await expect(page.locator('[id*="gopeed.service_api_"]')).toHaveCount(0);
+    await expect(users).toHaveAttribute('placeholder','8');
+    await expect(page.locator('.badge-required')).toHaveCount(0);
+    for (const [key,n,unit] of [['runtime_memory_budget_bytes','1280','M'],['controller_memory_limit_bytes','256','M'],['min_free_bytes','2','G'],['global_file_serve_bps','8','M']]) {
+      const input=page.locator('[id="setting-gopeed.'+key+'"]');
+      await expect(input).toHaveValue(n);
+      await expect(input.locator('..').locator('select')).toHaveValue(unit);
+    }
+    await expect(page.locator('.setting-source').filter({hasText:'8 MiB/s'})).toHaveCount(1);
+    await page.locator('.save-bar .primary-button').click();
+    await expect(page.locator('.setting-source').first()).toContainText('home.example.test');
+    await page.locator('.save-bar .primary-button').click();
+    await expect(page.locator('[data-bootstrap-review]')).toContainText('home.example.test');
+  };
+  await finishTabs();
+  const confirm=page.getByRole('button',{name:/确认配置并部署/});
+  await expect(confirm).toBeDisabled();
+  await expect(page.locator('[data-bootstrap-review]')).toContainText('demo.limit');
+  await page.locator('[data-bootstrap-review] a').filter({hasText:/^demo$/}).click();
+  await page.locator('[id="setting-demo.limit"]').fill('0');
+  await page.locator('.save-bar .primary-button').click();
+  await expect(page.locator('.inline-error')).toContainText('≥ 1');
+  await page.locator('[id="setting-demo.limit"]').fill('5');
+  await page.locator('.save-bar .primary-button').click();
+  await finishTabs();
+  await expect(confirm).toBeEnabled();
+  expect(writes).toEqual([]);
+  await confirm.click();
+  await expect(page.locator('.error-message').first()).toBeVisible();
+  expect(reconnects).toBeGreaterThanOrEqual(2);
+  expect(config.global.virtual_domain).toBe(true);
+  expect(config.modules.demo.config.limit).toBe(5);
+  expect(config.modules.samba_dc).toEqual({});
+  expect(await page.evaluate(()=>localStorage.getItem('anas.bootstrap.modules.studio'))).toBeNull();
+  expect(config.global.email).toBe('owner@home.example.test');
+  expect(config.modules.gopeed.config.runtime_memory_budget_bytes).toBe(1342177280);
+  expect(config.modules.gopeed.config.service_api_credentials_dir).toBe('/managed/gopeed');
+  expect(writes).toEqual(['/config/validate','/config','/actions/update-modules']);
+  await confirm.click();
+  const dns=page.locator('[data-enrollment-ready-banner]');
+  await expect(dns.locator('.dns-target')).toHaveAttribute('href',enrollmentOrigin,{timeout:10000});
+  await expect(dns.locator('.dns-records code')).toHaveText(['anas.home.example.test','*.anas.home.example.test']);
+  await expect(dns).toContainText('hosts 不支持通配符');
+  await expect(dns).toContainText('路由器');
+  await expect(dns).toContainText('等待 DNS 缓存失效');
+  await expect(page.locator('.notice.success').last()).toHaveText('任务已完成');
+  expect(writes.slice(2)).toEqual(['/actions/update-modules','/actions/update-modules','/plans','/actions/apply']);
+  await page.reload();
+  await expect(dns.locator('[data-confirm-dns]')).toBeEnabled();
+  expect(writes.at(-1)).toBe('/actions/apply');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await dns.locator('[data-confirm-dns]').click();
+  await expect(page.getByText('HTTPS registration')).toBeVisible({timeout:10000});
+  expect(writes.slice(2)).toEqual(['/actions/update-modules','/actions/update-modules','/plans','/actions/apply',
+    '/api/v1/auth/enrollment/handoffs','/api/v1/auth/enrollment/exchange']);
+});
+
+test('completed jobs replay named activation events after reload', async t => {
+  const job = {...data['/api/v1/jobs'].items[0],status:'succeeded',progress:100,kind:'deployment.apply',warnings:[]};
+  const event = {api_version:'anas.dev/api/v1',id:1,job_id:job.id,timestamp:job.created_at,kind:'progress',
+    data:{phase:'activate-modules',current:1,total:2,item:'gopeed',unit:'modules'}};
+  const page=await deploymentPage(t,async(route,path)=>{
+    if(path==='/api/v1/jobs')await route.fulfill({json:{items:[job]}});
+    else if(path==='/api/v1/jobs/sync')await route.fulfill({json:{job}});
+    else if(path==='/api/v1/jobs/sync/events')await route.fulfill({contentType:'text/event-stream',body:'event: job\nid: 1\ndata: '+JSON.stringify(event)+'\n\n'});
+    else return false;
+    return true;
+  },'jobs');
+  const expectLog=()=>expect(page.locator('.job-event-text')).toHaveText('启动模块 1/2 · gopeed');
+  await expectLog();
+  await page.reload();
+  await expectLog();
+});
+
+test('module list and detail explain abnormal service status', async t => {
+  const mail={...modules[0],runtime:'degraded',container_events:[
+    {service:'mail_init',state:'completed',exit_code:0},
+    {service:'mail_worker',state:'restarting',exit_code:137,oom_killed:true,restarts:3,started_at:'2026-12-18T04:01:00Z'},
+  ]};
+  const page=await deploymentPage(t,async(route,path)=>{
+    if(path==='/api/v1/catalog/modules')await route.fulfill({status:503,json:{code:'unavailable'}});
+    else if(path===root+'/status')await route.fulfill({json:{module_runtime:[{module:'mail',...mail}]}});
+    else if(path===root+'/modules')await route.fulfill({headers:{ETag:'"modules"'},json:{workspace_id:workspace,modules:[mail]}});
+    else return false;
+    return true;
+  },'modules');
+  await expect(page.locator('.container-entry')).toContainText('mail_worker');
+  await expect(page.locator('.container-entry')).toContainText('退出码 137');
+  await page.locator('a.row-title').first().click();
+  await expect(page.getByText('容器运行日志')).toBeVisible();
+  await expect(page.locator('.container-entry').last()).toContainText('内存不足');
+  await expect(page.locator('.container-entry').first()).toContainText('已完成');
 });

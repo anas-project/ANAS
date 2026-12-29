@@ -75,7 +75,7 @@ go test ./internal/runner -run TestServerIdentityFixturesUsePublicConfiguration
 - 级别：`e2e`
 - 覆盖需求：`MCO-R-002`、`MCO-R-004`、`MCO-R-005`
 - 需求复核摘要：`sha256:aa969952c23b4ad2a8ba3a4aaa5c451eaf4edc589e7678a20bfe9cfafa9c1fc6`
-- 实现复核摘要：`sha256:a49e9047bacb0f656cfb251c32c6ee1b95cac5d95d323275559409acdc4aa6d5`
+- 实现复核摘要：`sha256:b21e8a1705ea99cabfb1c71af2f057e3933f5e0ce3f845253c5011f7f5996feb`
 - Fixture：finance 专用 Docker daemon 中的 Samba AD、PostgreSQL、LLNG、MeshCentral 与 Traefik
 - 目标能力：`docker`、`llng`、`oidc`、`postgres`
 - Oracle 来源：`api`、`database`、`runtime`

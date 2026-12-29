@@ -84,9 +84,9 @@ modules:
     transitions:
       - {id: lego-r4-r5, from: 5.3.1-r4, to: 5.3.1-r6, suite: modules-ddns}
   - name: llng
-    current: 2.23.4-r20
+    current: 2.23.4-r21
     transitions:
-      - {id: llng-r9-r12, from: 2.23.2-r9, to: 2.23.4-r20, suite: modules-app}
+      - {id: llng-r9-r12, from: 2.23.2-r9, to: 2.23.4-r21, suite: modules-app}
   - name: mail
     current: 0.1.0-r2
     baseline: {id: mail-first-release-r1, version: 0.1.0-r2, reason: no_prior_release}

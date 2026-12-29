@@ -148,6 +148,9 @@ LDAPS 只用于后端 provisioning，不能作为浏览器登录或 IAM 故障�
 端点可用；Provider 暂未就绪时不会让 MeshCentral 启动后静默禁用 OIDC。持续不可用时
 容器退出并由 Compose restart policy 重试。
 
+运行中丢失数据库连接时，MeshCentral 会在容器内自行重启。若此时 Provider 也未就绪，
+MeshCentral 会持续重启重试，两者恢复后自动恢复登录和健康状态，无需重启 Module。
+
 ## 技术文档
 
 密码存储、环境作用域、Hook、网络、Resource 和测试细节见[技术文档](docs/technical.md)。

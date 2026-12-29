@@ -4,8 +4,9 @@
 // tab. It edits an in-memory draft of the whole configuration document, shows
 // only the fields in its scope, and saves through validate → review → PUT with
 // the snapshot's version so a concurrent change is detected, not overwritten.
-import { computed, onBeforeUnmount, ref, toRef, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, ref, toRef, watch } from "vue"
 
+import { bootstrapDraft, getBootstrapConfig, stageBootstrapConfig } from "./bootstrapDraft"
 import { getWorkspaceConfig, putWorkspaceConfig, validateWorkspaceConfig } from "../api/config"
 import { APIProblemError, problemMessage } from "../api/problems"
 import type { components } from "../api/schema"
@@ -16,13 +17,17 @@ import { notify } from "../shell/notify"
 import { trackUnsavedChanges } from "../shell/unsaved"
 import ConfigFieldControl from "./ConfigFieldControl.vue"
 import {
+  constraintIssue,
   credentialFields,
   effectMark,
   fieldSections,
   fieldValue,
+  inheritedFields,
   missingRequired,
   pendingChanges,
   replayChanges,
+  settledOperations,
+  unsetValue,
   type FieldGroup,
   type PendingChange,
 } from "./controls"
@@ -53,8 +58,7 @@ const props = defineProps<{
   module?: string
   // Replaces "save and plan" when saving leads somewhere else first.
   saveLabel?: string | undefined
-  // A step-by-step flow may move on without changes once nothing required is
-  // missing; the form then emits saved without writing.
+  // Bootstrap tabs stage changes until final confirmation.
   allowContinue?: boolean
 }>()
 const emit = defineEmits<{ saved: [workspace: string] }>()
@@ -80,8 +84,11 @@ const conflicts = ref<string[]>([])
 const text = computed(() => messages[props.locale])
 // DNS provider credentials appear as secret fields after the provider field.
 const fields = computed(() =>
-  credentialFields(snapshot.value?.fields ?? [], draft.value, (provider, key) =>
-    text.value.credentialHelp.replace("{provider}", provider).replace("{key}", key)),
+  credentialFields(inheritedFields(snapshot.value?.fields ?? [], draft.value), draft.value, (provider, key) =>
+    text.value.credentialHelp.replace("{provider}", provider).replace("{key}", key)).map(field => {
+      const operation = props.allowContinue && bootstrapDraft()?.operations[field.path]
+      return operation === "set" || operation === "unset" ? { ...field, sensitive_state: operation } : field
+    }),
 )
 // A credential of a provider no longer chosen is not sent.
 watch(fields, (current) => {
@@ -112,18 +119,66 @@ const scopedFields = computed(() =>
   fields.value.filter((field) =>
     props.scope === "global" ? field.module === "global" : field.module === selectedModule.value),
 )
-const sections = computed(() => fieldSections(scopedFields.value, query.value))
+const missingGopeedService = computed(() => props.allowContinue && selectedModule.value === "gopeed" &&
+  scopedFields.value.some(field => field.input_required && field.parameter.startsWith("service_api_") && !fieldValue(draft.value, field).text))
+const sections = computed(() => {
+  const autoMail = props.allowContinue && selectedModule.value === "samba_dc" &&
+    documentValue(draft.value, ["modules", "mail"]).present
+  const fields = autoMail ? scopedFields.value.filter(field =>
+    !["mail_directory_enabled", "mail_initial_source_domain", "mail_initial_snapshot_id"].includes(field.parameter)) : scopedFields.value
+  return fieldSections(fields, query.value, snapshot.value?.config)
+})
 const advancedCount = computed(() => sections.value.reduce((count, section) => count + section.advanced.length, 0))
-const required = computed(() => missingRequired(draft.value, scopedFields.value, sensitiveOperations.value))
+const operations = computed(() => settledOperations(sensitiveOperations.value, sensitiveValues.value))
+const required = computed(() => props.allowContinue ? [] : missingRequired(draft.value, scopedFields.value, operations.value))
 const changes = computed<PendingChange[]>(() =>
-  snapshot.value === null ? [] : pendingChanges(snapshot.value.config, draft.value, fields.value, sensitiveOperations.value),
+  snapshot.value === null ? [] : pendingChanges(snapshot.value.config, draft.value, fields.value, operations.value),
 )
 const dirty = computed(() => changes.value.length > 0)
-const canSubmit = computed(() => dirty.value || (props.allowContinue === true && required.value.length === 0))
+const pageErrors = ref<Record<string, string>>({})
+function fieldError(path: string): string {
+  const code = fieldErrors.value[path]
+  return code ? problemMessage(props.locale, code) : pageErrors.value[path] ?? ""
+}
+
+function checkPage(): boolean {
+  const errors: Record<string, string> = {}
+  for (const field of scopedFields.value) {
+    const value = field.sensitive ? sensitiveValues.value[field.path] : fieldValue(draft.value, field).text
+    const issue = constraintIssue(field, value ?? "")
+    if (issue) errors[field.path] = text.value.settingsConstraint.replace("{v}", () => issue)
+  }
+  pageErrors.value = errors
+  const first = scopedFields.value.find(field => fieldError(field.path))
+  if (!first) return true
+  query.value = ""
+  void nextTick(() => {
+    const label = document.querySelector('label[for="' + CSS.escape("setting-" + first.path) + '"]')
+    const fold = label?.closest("details")
+    if (fold) fold.open = true
+    label?.scrollIntoView({ block: "center" })
+    document.getElementById("setting-" + first.path)?.focus({ preventScroll: true })
+  })
+  return false
+}
+
+const canSubmit = computed(() => dirty.value || props.allowContinue)
 
 function submit(): void {
-  if (dirty.value) void review()
-  else if (props.allowContinue) emit("saved", workspace.value)
+  if (!props.allowContinue) return void review()
+  if (!snapshot.value) return
+  if (!checkPage()) return
+  if (dirty.value) {
+    try {
+      stageBootstrapConfig(workspace.value, etag.value, draft.value, snapshot.value.fields, operations.value, sensitiveValues.value)
+    } catch (error) {
+      showError(error)
+      return
+    }
+    snapshot.value.config = cloneConfig(draft.value)
+    clearSecrets()
+  }
+  emit("saved", workspace.value)
 }
 trackUnsavedChanges(dirty)
 
@@ -190,8 +245,9 @@ async function load(): Promise<void> {
   clearSecrets()
   discardValidation()
   fieldErrors.value = {}
+  pageErrors.value = {}
   try {
-    const result = await getWorkspaceConfig(workspace.value, props.locale)
+    const result = await (props.allowContinue ? getBootstrapConfig : getWorkspaceConfig)(workspace.value, props.locale)
     acceptSnapshot(result.data, result.etag)
   } catch (error) {
     showError(error)
@@ -204,6 +260,7 @@ function edited(field: ConfigField): void {
   discardValidation()
   errorCode.value = null
   delete fieldErrors.value[field.path]
+  delete pageErrors.value[field.path]
 }
 
 function setField(field: ConfigField, value: unknown): void {
@@ -233,6 +290,7 @@ function discard(): void {
   clearSecrets()
   discardValidation()
   fieldErrors.value = {}
+  pageErrors.value = {}
   errorCode.value = null
 }
 
@@ -246,7 +304,7 @@ async function review(): Promise<void> {
   errorCode.value = null
   discardValidation()
   try {
-    const candidate = buildConfigCandidate(draft.value, sensitiveOperations.value, sensitiveValues.value)
+    const candidate = buildConfigCandidate(draft.value, operations.value, sensitiveValues.value)
     const result = await validateWorkspaceConfig(workspace.value, candidate, props.csrf)
     const current = validatorFromETag(etag.value)
     if (snapshot.value.managed && (current === null || result.base_validator !== current)) {
@@ -292,7 +350,7 @@ async function save(): Promise<void> {
     clearSecrets()
     discardValidation()
     conflicts.value = []
-    notify("success", text.value.savedTitle, text.value.savedNext)
+    if (!props.allowContinue) notify("success", text.value.savedTitle, text.value.savedNext)
     emit("saved", workspace.value)
   } catch (error) {
     if (error instanceof APIProblemError && error.code === "config_precondition_failed") conflictOpen.value = true
@@ -329,6 +387,12 @@ function changeFor(change: PendingChange): ConfigChange | undefined {
   return validation.value?.changes.find((item) => item.path === change.field.path)
 }
 
+// The field as it read before this edit: what it inherited may change too.
+function savedField(field: ConfigField): ConfigField {
+  if (snapshot.value === null) return field
+  return inheritedFields(snapshot.value.fields, snapshot.value.config).find((item) => item.path === field.path) ?? field
+}
+
 function shownValue(change: PendingChange, side: "before" | "after"): string {
   const value = change[side]
   if (change.secret !== undefined) {
@@ -336,8 +400,7 @@ function shownValue(change: PendingChange, side: "before" | "after"): string {
     return value.present ? text.value.reviewSecretSet : text.value.reviewSecretUnset
   }
   if (!value.present) {
-    const fallback = change.field.has_default ? change.field.default ?? "" : ""
-    return `${fallback} ${text.value.reviewDefault}`.trim()
+    return `${unsetValue(side === "before" ? savedField(change.field) : change.field)} ${text.value.reviewDefault}`.trim()
   }
   return value.text === "" ? "\"\"" : value.text
 }
@@ -349,7 +412,7 @@ function impactText(effect: string): string {
     case "rebuild": return text.value.effectRebuild
     case "migrate": return text.value.effectMigrate
     case "rotate": return text.value.effectRotate
-    case "locked": return text.value.effectLocked
+    case "locked": return text.value.lockAfterDeploy
     default: return "—"
   }
 }
@@ -367,7 +430,7 @@ const otherChanges = computed(() =>
 async function reloadFieldText(): Promise<void> {
   if (snapshot.value === null || activity.value !== null) return
   try {
-    const result = await getWorkspaceConfig(workspace.value, props.locale)
+    const result = await (props.allowContinue ? getBootstrapConfig : getWorkspaceConfig)(workspace.value, props.locale)
     if (snapshot.value !== null) snapshot.value = { ...snapshot.value, fields: result.data.fields }
   } catch (error) {
     showError(error)
@@ -405,6 +468,7 @@ onBeforeUnmount(() => {
       <p v-else-if="scopedFields.length === 0" class="empty-state">{{ text.settingsNoFields }}</p>
 
       <template v-else>
+        <aside v-if="missingGopeedService" class="callout callout-warning" role="note">{{ text.gopeedServiceHelp }}</aside>
         <aside v-if="required.length" class="callout callout-warning" role="note">
           <strong>{{ text.requiredTitle }}</strong>
           <span>{{ required.map((field) => field.label || field.parameter).join(", ") }}</span>
@@ -436,7 +500,7 @@ onBeforeUnmount(() => {
               :secret-operation="sensitiveOperations[field.path] ?? 'unchanged'"
               :secret-value="sensitiveValues[field.path] ?? ''"
               :conflict="conflicts.includes(field.path)"
-              :error="fieldErrors[field.path] ? problemMessage(locale, fieldErrors[field.path] as string) : ''"
+              :error="fieldError(field.path)"
               @set="setField(field, $event)"
               @unset="unsetField(field)"
               @invalid="invalidField(field, $event)"
@@ -459,7 +523,7 @@ onBeforeUnmount(() => {
                 :secret-operation="sensitiveOperations[field.path] ?? 'unchanged'"
                 :secret-value="sensitiveValues[field.path] ?? ''"
                 :conflict="conflicts.includes(field.path)"
-                :error="fieldErrors[field.path] ? problemMessage(locale, fieldErrors[field.path] as string) : ''"
+                :error="fieldError(field.path)"
                 @set="setField(field, $event)"
                 @unset="unsetField(field)"
                 @invalid="invalidField(field, $event)"
@@ -489,7 +553,7 @@ onBeforeUnmount(() => {
 
     <ModalDialog :open="reviewOpen" :title="text.reviewTitle" :close-label="text.reviewBack" variant="drawer" @close="reviewOpen = false">
       <p>{{ text.reviewHelp }}</p>
-      <p v-if="lockRefresh" class="callout callout-warning">{{ text.lockRefreshHint }}</p>
+      <p v-if="lockRefresh && !allowContinue" class="callout callout-warning">{{ text.lockRefreshHint }}</p>
       <div class="table-wrap">
         <table class="review-table">
           <thead>

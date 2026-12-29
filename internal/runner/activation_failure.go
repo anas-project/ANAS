@@ -3,6 +3,7 @@ package runner
 import (
 	"errors"
 	"fmt"
+	"github.com/anas-project/ANAS/internal/application"
 	"github.com/anas-project/ANAS/internal/compose"
 	"strings"
 )
@@ -69,6 +70,7 @@ func recordActivationFailure(base, id, code string, cause error, recover func() 
 			detail["recovery"] = outcomes
 		}
 	}
+	addPublicActivationReason(detail, cause)
 	parts := []string{cause.Error()}
 	for _, r := range outcomes {
 		parts = append(parts, fmt.Sprintf("recovery %s: %s", r["phase"], r["status"]))
@@ -86,3 +88,31 @@ type moduleActivationError struct {
 
 func (e *moduleActivationError) Error() string { return e.err.Error() }
 func (e *moduleActivationError) Unwrap() error { return e.err }
+
+// publicActivationError carries a reason a console job may show. Only the
+// credential barrier uses it: runCredentialHook discards Hook stderr and
+// response values, so the text names Modules, phases and credential IDs.
+// Compose and other Hook failures quote command output and must not use it.
+type publicActivationError struct {
+	error
+	reason string
+}
+
+func (e *publicActivationError) Unwrap() error { return e.error }
+
+func addPublicActivationReason(detail map[string]any, cause error) {
+	var public *publicActivationError
+	if errors.As(cause, &public) {
+		detail[application.PublicReasonDetailKey] = public.reason
+	}
+}
+
+func startFailure(cause error) *CLIError {
+	failure := failuref("start_failed", "%s", cause.Error())
+	detail := map[string]any{}
+	addPublicActivationReason(detail, cause)
+	if len(detail) > 0 {
+		failure.Detail = detail
+	}
+	return failure
+}

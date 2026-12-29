@@ -65,7 +65,7 @@ func (service *workspaceModuleManagementApplication) ListModules(ctx context.Con
 		return application.ModuleListResult{}, moduleApplicationError(application.ErrorKindInternal, "state_unreadable", "active deployment state is unavailable", err)
 	}
 
-	configured, desiredRelease := configuredModuleState(configSnapshot.Config)
+	configured, disabled, desiredRelease := configuredModuleState(configSnapshot.Config)
 	iconTheme := workspaceIconTheme(configSnapshot.Config)
 	names := make(map[string]bool, len(configSnapshot.AvailableModules)+len(view.Installations))
 	for _, name := range configSnapshot.AvailableModules {
@@ -75,6 +75,9 @@ func (service *workspaceModuleManagementApplication) ListModules(ctx context.Con
 		names[name] = true
 	}
 	for name := range configured {
+		names[name] = true
+	}
+	for name := range disabled {
 		names[name] = true
 	}
 
@@ -114,7 +117,7 @@ func (service *workspaceModuleManagementApplication) ListModules(ctx context.Con
 		configurationState := "available"
 		if configured[name] {
 			configurationState = "selected"
-		} else if _, ok := deployed[name]; ok {
+		} else if _, ok := deployed[name]; ok && !disabled[name] {
 			configurationState = "dependency"
 		}
 		item := application.ModuleState{
@@ -123,6 +126,7 @@ func (service *workspaceModuleManagementApplication) ListModules(ctx context.Con
 			Applications: moduleApplications(reg[name]),
 		}
 		describeModule(&item, reg[name], iconTheme)
+		item.HostPrerequisite = moduleHostPrerequisite(name, incusEndpointSet(configSnapshot.Fields))
 		if release := desiredRelease[name]; release != "" {
 			item.DesiredRelease = applicationString(release)
 		}
@@ -140,6 +144,7 @@ func (service *workspaceModuleManagementApplication) ListModules(ctx context.Con
 			item.Runtime, item.Health = "unknown", "unknown"
 		}
 		if runtime, ok := runtimeByModule[name]; ok {
+			item.ContainerEvents = runtime.ContainerEvents
 			item.Runtime, item.Health, item.Containers = runtime.Runtime, runtime.Health, runtime.Containers
 		}
 		items = append(items, item)
@@ -270,17 +275,23 @@ func moduleApplications(module Module) []application.ModuleApplication {
 	return out
 }
 
-func configuredModuleState(document application.ConfigDocument) (map[string]bool, map[string]string) {
-	configured := map[string]bool{}
+// configuredModuleState splits modules.* into selected Modules and disabled
+// ones, whose settings are kept but not used.
+func configuredModuleState(document application.ConfigDocument) (map[string]bool, map[string]bool, map[string]string) {
+	configured, disabled := map[string]bool{}, map[string]bool{}
 	releases := map[string]string{}
 	modules, _ := document["modules"].(map[string]any)
 	for name, raw := range modules {
+		if !document.ModuleSelected(name) {
+			disabled[name] = true
+			continue
+		}
 		configured[name] = true
 		module, _ := raw.(map[string]any)
 		release, _ := module["version"].(string)
 		releases[name] = strings.TrimSpace(release)
 	}
-	return configured, releases
+	return configured, disabled, releases
 }
 
 func (service *workspaceModuleManagementApplication) CatalogModules(ctx context.Context, request application.ModuleCatalogRequest) (application.ModuleCatalogResult, error) {
@@ -417,7 +428,7 @@ func (service *workspaceModuleManagementApplication) UpdateModules(ctx context.C
 	targets := map[string]bool{}
 	if len(request.Modules) == 0 {
 		for _, name := range cfg.Modules.Order {
-			targets[name] = true
+			targets[name] = cfg.Modules.Values[name].IsEnabled()
 		}
 	} else {
 		for _, raw := range request.Modules {
@@ -425,7 +436,7 @@ func (service *workspaceModuleManagementApplication) UpdateModules(ctx context.C
 			if raw != name {
 				return application.ModuleUpdateResult{}, moduleApplicationError(application.ErrorKindInvalidArgument, "module_name_invalid", "Module name is not canonical", nil)
 			}
-			if _, exists := cfg.Modules.Values[name]; !exists {
+			if selected, exists := cfg.Modules.Values[name]; !exists || !selected.IsEnabled() {
 				return application.ModuleUpdateResult{}, moduleApplicationError(application.ErrorKindInvalidArgument, "module_not_selected", "Module is not selected in config.yml", nil)
 			}
 			targets[name] = true
@@ -561,14 +572,21 @@ func (service *workspaceModuleManagementApplication) SetModuleEnabled(ctx contex
 			modules = map[string]any{}
 			document["modules"] = modules
 		}
-		if _, exists := modules[name]; !exists {
-			modules[name] = map[string]any{}
+		module, _ := modules[name].(map[string]any)
+		if module == nil {
+			module = map[string]any{}
+			modules[name] = module
 		}
-	} else if modules != nil {
-		delete(modules, name)
-		if len(modules) == 0 {
-			delete(document, "modules")
+		delete(module, "enabled")
+	} else if raw, exists := modules[name]; exists {
+		// Keep the settings, sensitive ones included, where they are: removing
+		// the entry would make the user enter everything again.
+		module, _ := raw.(map[string]any)
+		if module == nil {
+			module = map[string]any{}
+			modules[name] = module
 		}
+		module["enabled"] = false
 	}
 	result, err := configService.PutConfig(ctx, application.ConfigPutRequest{
 		OperationID:  request.OperationID,
@@ -576,6 +594,13 @@ func (service *workspaceModuleManagementApplication) SetModuleEnabled(ctx contex
 		Precondition: application.ConfigPreconditionMatch, ExpectedValidator: request.ExpectedConfigValidator,
 	}, observer)
 	if err != nil {
+		// A selection is usually rejected because another Module needs this
+		// one or a disabled one; without the cause nobody can act on it.
+		if failure, ok := application.ErrorOf(err); ok && failure.Code == "config_candidate_invalid" && failure.Cause != nil {
+			explained := *failure
+			explained.Detail = map[string]any{application.PublicReasonDetailKey: failure.Cause.Error()}
+			err = &explained
+		}
 		return application.ModuleEnabledResult{}, err
 	}
 	return application.ModuleEnabledResult{

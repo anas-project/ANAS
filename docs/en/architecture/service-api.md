@@ -31,7 +31,13 @@ The submitted `actor` is a user identifier declared by the calling service and u
 
 ## Host configuration and permissions
 
-Service grants belong in root-managed `anasd.yml`, outside workspace configuration. Add this fragment to the existing [service configuration](/en/reference/anasd-service-configuration); `main` must already be registered in `workspaces`.
+During bootstrap on a root LAN console with host actions enabled, Gopeed registration occurs only after a confirmed workspace save. The root-owned 0600 file `console_store/gopeed-bootstrap.json` binds one workspace, its path, non-root UID/GID and domain. Deselecting Gopeed and confirming again during bootstrap removes the automatic grant. Manual grants are retained.
+
+Without Gopeed, the same file records only the workspace and domain so the console can load the Lego certificate. It grants no service access and does not require a non-root workspace owner.
+
+Setup reuses an existing Lego origin and a uniquely matching dedicated identity. Otherwise it uses `https://anas.<application-base-domain>:<console-port>` (omitting port 443) with certificates under the workspace’s `data/lego/certs/certificates`. The default credential root is `console_store/gopeed-clients` unless configured. The generated client ID is `gopeed`. Its only grant is `runtime.instances.control` for resource `gopeed` in this workspace. Disabled, conflicting, mismatched or broader grants cannot be reused. Before changing or revoking the binding, stop the service, check the registration and host configuration, remove obsolete registration and restart. Keep tokens outside workspace configuration. Registration readiness does not imply DNS or certificate readiness.
+
+Other service grants belong in root-managed `anasd.yml`, outside workspace configuration. Add this fragment to the existing [service configuration](/en/reference/anasd-service-configuration); `main` must already be registered in `workspaces`.
 
 ```yaml
 service_api:

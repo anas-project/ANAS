@@ -277,7 +277,7 @@ func TestDeploymentSnapshotTrigger(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := deploymentSnapshotTrigger(tc.current, tc.target)
+			got := deploymentSnapshotTrigger(tc.current, tc.target, nil)
 			if tc.want == "" {
 				if got != nil {
 					t.Fatalf("expected no snapshot, got %s (%s)", got.reason, got.detail)
@@ -307,7 +307,7 @@ func TestDeploymentSnapshotTriggerIgnoresAddedModules(t *testing.T) {
 	target := &deploymentManifest{Modules: map[string]deploymentModule{
 		"nextcloud": {Name: "nextcloud", Version: "31.0.0", DataBreaking: declared("31.0.0")},
 	}}
-	if got := deploymentSnapshotTrigger(current, target); got != nil {
+	if got := deploymentSnapshotTrigger(current, target, nil); got != nil {
 		t.Fatalf("adding a module triggered %s", got.reason)
 	}
 }

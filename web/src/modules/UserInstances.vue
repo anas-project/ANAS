@@ -3,11 +3,12 @@ import { computed, ref } from "vue"
 import { administerUserInstances } from "../api/modules"
 import type { components } from "../api/schema"
 import { messages, type Locale } from "../i18n/messages"
+import { moduleTitleOf } from "./model"
 
 type Row = components["schemas"]["UserInstanceEntry"]
 type Action = "stop" | "enable" | "disable" | "restrict" | "unrestrict" | "delete"
 
-const props = defineProps<{ workspaceId: string; csrf: string; locale: Locale }>()
+const props = defineProps<{ workspaceId: string; csrf: string; locale: Locale; modules: components["schemas"]["ModuleState"][] }>()
 const text = computed(() => messages[props.locale])
 const rows = ref<Row[]>([])
 const busy = ref(false)
@@ -21,6 +22,10 @@ const labels = computed(() => ({
   enable: text.value.moduleEnable,
   disable: text.value.moduleDisable,
 }))
+
+function dangerous(action: Action): boolean {
+  return action === "stop" || action === "disable" || action === "delete"
+}
 
 function state(value: string) {
   const t = text.value
@@ -64,7 +69,7 @@ function toggle(event: Event) {
 <template>
   <details class="plan-details" @toggle="toggle">
     <summary>{{ text.instanceTitle }}</summary>
-    <button type="button" class="text-button" :disabled="busy" @click="refresh()">{{ text.refresh }}</button>
+    <button type="button" class="secondary-button button-small" :disabled="busy" @click="refresh()">{{ text.refresh }}</button>
     <p v-if="failed" role="alert">{{ text.instanceError }}</p>
     <p v-else-if="busy" role="status">{{ text.moduleLoading }}</p>
     <p v-else-if="!rows.length">{{ text.none }}</p>
@@ -78,7 +83,7 @@ function toggle(event: Event) {
         </tr></thead>
         <tbody>
           <tr v-for="row in rows" :key="row.module + '/' + row.instance">
-            <td>{{ row.module }}</td>
+            <td>{{ moduleTitleOf(row.module, modules) }}</td>
             <td><code>{{ row.owner }}</code></td>
             <td>{{ row.access === "allowed" ? text.state_authorized : row.access === "denied" ? text.state_denied : text.state_unknown }}</td>
             <td>{{ state(row.state) }} <span v-if="row.manual_stop">· {{ text.instanceManual }}</span></td>
@@ -86,21 +91,23 @@ function toggle(event: Event) {
             <td>{{ row.last_visit ? new Date(row.last_visit * 1000).toLocaleString(locale) : "—" }}</td>
             <td>{{ row.memory || "—" }}</td>
             <td>
+              <div class="row-actions">
               <template v-if="pending?.row === row">
                 <label v-if="pending.action === 'delete'">
                   {{ text.instanceDeleteWarning }} <code>{{ row.instance }}</code>
                   <input v-model="pending.confirmation" autocomplete="off" />
                 </label>
-                <button type="button" :disabled="pending.action === 'delete' && pending.confirmation !== row.instance" class="secondary-button" @click="refresh(true)">{{ text.confirm }} · {{ labels[pending.action] }}</button>
-                <button type="button" class="text-button" @click="pending = undefined">{{ text.cancel }}</button>
+                <button type="button" :disabled="pending.action === 'delete' && pending.confirmation !== row.instance" class="secondary-button button-small" :class="{ 'button-danger': dangerous(pending.action) }" @click="refresh(true)">{{ text.confirm }} · {{ labels[pending.action] }}</button>
+                <button type="button" class="secondary-button button-small" @click="pending = undefined">{{ text.cancel }}</button>
               </template>
               <template v-else-if="row.generation">
-                <button v-if="row.state === 'running'" type="button" class="text-button" @click="pending = { row, action: 'stop' }">{{ labels.stop }}</button>
-                <button v-if="row.disabled && row.manual_stop && ['created', 'exited', 'deleting'].includes(row.state)" type="button" class="text-button" @click="pending = { row, action: 'delete' }">{{ labels.delete }}</button>
-                <button v-if="row.state !== 'deleting'" type="button" class="text-button" @click="pending = { row, action: row.disabled ? 'enable' : 'disable' }">{{ row.disabled ? labels.enable : labels.disable }}</button>
-                <button v-if="row.state === 'created' || row.state === 'exited'" type="button" class="text-button" @click="pending = { row, action: row.default_only ? 'unrestrict' : 'restrict' }">{{ row.default_only ? labels.unrestrict : labels.restrict }}</button>
+                <button v-if="row.state === 'running'" type="button" class="secondary-button button-small button-danger" @click="pending = { row, action: 'stop' }">{{ labels.stop }}</button>
+                <button v-if="row.disabled && row.manual_stop && ['created', 'exited', 'deleting'].includes(row.state)" type="button" class="secondary-button button-small button-danger" @click="pending = { row, action: 'delete' }">{{ labels.delete }}</button>
+                <button v-if="row.state !== 'deleting'" type="button" class="secondary-button button-small" :class="{ 'button-danger': !row.disabled }" @click="pending = { row, action: row.disabled ? 'enable' : 'disable' }">{{ row.disabled ? labels.enable : labels.disable }}</button>
+                <button v-if="row.state === 'created' || row.state === 'exited'" type="button" class="secondary-button button-small" @click="pending = { row, action: row.default_only ? 'unrestrict' : 'restrict' }">{{ row.default_only ? labels.unrestrict : labels.restrict }}</button>
               </template>
               <template v-else>—</template>
+              </div>
             </td>
           </tr>
         </tbody>

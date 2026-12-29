@@ -91,6 +91,8 @@ dynamic_dns:
 modules:
   ddns_updater:
     config:
+      # Cloudflare 必填：域名概述页上的区域 ID
+      zone_identifier: YOUR_ZONE_ID
       publicip_fetchers: http
       publicip_ipv4_providers: "url:https://api.ipify.org,ipify"
 ```

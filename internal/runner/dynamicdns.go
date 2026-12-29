@@ -95,6 +95,13 @@ func (a *app) resolveDynamicDNS() (string, error) {
 			return "", fmt.Errorf("locked dynamic DNS provider %q is not an available module", locked)
 		}
 		if !a.moduleEnabled(locked) {
+			// Only an implementation the user also selected may take over;
+			// disabling one must not add another.
+			for _, name := range dynamicDNSPreference {
+				if platform.Supports(name) && contains(a.cfg.Modules.Order, name) && a.moduleEnabled(name) {
+					return name, nil
+				}
+			}
 			return "", fmt.Errorf("locked dynamic DNS provider %q is disabled", locked)
 		}
 		return locked, nil

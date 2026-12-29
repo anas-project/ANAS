@@ -214,6 +214,44 @@ func (store *Store) AuthenticateBootstrap(ctx context.Context, request Bootstrap
 	}, nil
 }
 
+// ExtendBootstrapSession slides the idle expiry of the transaction's session
+// while one of its jobs runs. It authenticates nothing: an expired, revoked or
+// replaced session stays unusable, and the absolute lifetime never moves.
+func (store *Store) ExtendBootstrapSession(ctx context.Context, transactionID string) error {
+	if err := validateTransactionID(transactionID); err != nil {
+		return ErrTransactionMismatch
+	}
+	unlock, err := store.lock(ctx)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	state, err := store.loadBootstrapState()
+	if err != nil {
+		return err
+	}
+	now := store.currentTime()
+	changed := false
+	for digest, record := range state.Sessions {
+		if record.TransactionID != transactionID || !now.Before(record.ExpiresAt) || !now.Before(record.IdleExpiresAt) {
+			continue
+		}
+		next := nextIdleExpiry(now, record.ExpiresAt, BootstrapSessionIdleTTL)
+		if next.After(record.IdleExpiresAt) {
+			record.IdleExpiresAt = next
+			state.Sessions[digest] = record
+			changed = true
+		}
+	}
+	if !changed {
+		return nil
+	}
+	if err := store.writeBootstrapState(state); err != nil {
+		return fmt.Errorf("persist bootstrap session extension: %w", err)
+	}
+	return nil
+}
+
 // RefreshBootstrapSession atomically rotates the CSRF credential while
 // preserving the HttpOnly session token and its absolute lifetime. The caller
 // still has to pass every server-owned binding because this method is a

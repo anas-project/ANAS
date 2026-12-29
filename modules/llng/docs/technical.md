@@ -5,7 +5,7 @@
 本文面向 Module 维护者，记录 `llng` 当前实现、安全边界和验证入口。用户操作见[中文 README](../README.md)。
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `2.23.4-r20` / `anas.module/v1`.
+> 状态：当前实现；对应 `2.23.4-r21` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 2026-10-23 上游升级到 2.23.4。服务器回归发现原启动脚本读取 `ping` 首行后提前关闭管道，
@@ -64,8 +64,8 @@ LDAPS 明确使用 `/certs/` 中受信任 CA 文件，保持证书验证，两�
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_llng` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r20` | `traefik, db` | 8 |
-| `anas_llng_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r20` | `traefik, db` | 4 |
+| `anas_llng` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r21` | `traefik, db` | 8 |
+| `anas_llng_dirwatch` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-llng:2.23.4-r21` | `traefik, db` | 4 |
 <!-- generated:compose-topology:end -->
 
 ## 配置契约
@@ -161,6 +161,12 @@ r19 起补丁 `0002-ad-change-form-bind-codes.patch` 只在 Bind 错误为 532�
 额外数据库读取计入资源测量。默认两个 worker，可通过 `workers` 调整。
 丢失全部认证器时可用有效 AD 密码登录并撤销旧设备、重新登记；密码也不可用时先通过既有
 AD 管理流程恢复密码，不提供独立本地恢复管理员。生产验收进度见[上线计划](../dev-docs/plans/llng-production-readiness.md)。
+
+### 受保护站点的返回地址
+
+Manager 和测试站点由 LLNG handler 保护，未登录时 handler 生成登录后的返回地址。容器内 Nginx 只监听 80，
+而 `HTTP_HOST` 不带端口，因此 `authentication.jq` 每次启动都从 `LLNG_DOMAIN_FULL` 取公开 HTTPS 端口，
+写入原生配置项 `port`；地址未带端口时使用 443。443 不会出现在返回地址中。
 
 ### 配置缓存刷新
 

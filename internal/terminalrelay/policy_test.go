@@ -5,6 +5,15 @@ import (
 	"testing"
 )
 
+// Rolling back from the terminal runs the forwarded command, not the console
+// API, so the console's re-authentication (CONSOLE-R-117) never applies to it.
+func TestRollbackIsForwardedAsATerminalCommand(t *testing.T) {
+	decision, err := check(t, "/data/anas", nil, "rollback", "dep-previous", "-w", "/data/anas")
+	if err != nil || !IsForwarded("rollback") || !decision.Mutating || decision.Workspace.ID != "data" {
+		t.Fatalf("rollback decision = %#v, %v", decision, err)
+	}
+}
+
 func identity(path string) string { return path }
 
 func check(t *testing.T, cwd string, env map[string]string, argv ...string) (Decision, error) {

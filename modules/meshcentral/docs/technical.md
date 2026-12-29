@@ -34,6 +34,12 @@ authorization、token 和 JWKS 端点时才继续启动。默认最多等待 300
 超时后进程失败，由 Compose restart policy 重试。这避免 IAM Provider 尚未就绪时触发
 MeshCentral 自身的三次 discovery 失败保护，并在该进程生命周期内永久禁用 OIDC。
 
+该等待只在容器启动时执行。运行中服务子进程因数据库断开等原因退出时，MeshCentral 自带的
+父进程在容器内直接重新拉起它，不经过 entrypoint，容器也不会重启。因此 `patch-native-oidc.js`
+还把上游“三次 discovery 失败后禁用 OIDC”改为以状态 1 退出，由父进程每 5 秒重新拉起，
+直到 Provider 就绪。期间健康检查返回失败，恢复后自动转为健康。
+`patch-native-oidc.test.js` 覆盖该分支；上游锚点变化时构建失败。
+
 ### OIDC-only 强制策略
 
 生成配置固定 `showPasswordLogin=false` 和

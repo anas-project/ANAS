@@ -459,8 +459,8 @@ main() {
     ' "$packaged_config" >"$rendered_config"
     rendered_unit="$work_dir/anasd.service"
     awk -v binary="$daemon_target" -v config="$service_config" -v store="$console_store" -v uid="$runtime_uid" -v gid="$runtime_gid" '
-      /^User=/ && uid != 0 { print "User=" uid; next }
-      /^Group=/ && uid != 0 { print "Group=" gid; next }
+      /^\[Service\]$/ && uid != 0 { print; print "User=" uid; print "Group=" gid; next }
+      /^(User|Group)=/ { next }
       /^RuntimeDirectory/ && uid != 0 { next }
       /^ExecStart=/ { print "ExecStart=" binary " --config " config; next }
       # /var/lib/anas stays writable for documented siblings of the console
@@ -575,8 +575,25 @@ main() {
     run_as_root "$systemctl_command" restart "$hostd_socket_name"
     run_as_root "$systemctl_command" enable "$service_name" >/dev/null
     run_as_root "$systemctl_command" restart "$service_name"
-    printf 'Installed and started %s on management port %s.\n' "$service_name" "$management_port"
-    printf 'Next: open http://<this host>:%s/ and sign in with the one-time token from: sudo anas console token\n' "$management_port"
+    # An existing configuration is kept, so its port and store are the real ones.
+    active_port="$(run_as_root sed -n 's/^port: \([0-9][0-9]*\)$/\1/p' "$service_config")"
+    active_store="$(run_as_root sed -n 's/^console_store: \([A-Za-z0-9_./@-]*\)$/\1/p' "$service_config")"
+    active_port="${active_port:-$management_port}"
+    active_store="${active_store:-$console_store}"
+    printf 'Installed and started %s on management port %s.\n' "$service_name" "$active_port"
+    # State "full" means the local administrator exists; tokens are refused then.
+    if run_as_root grep -q '"state": *"full"' "$active_store/capability-state.json" 2>/dev/null; then
+      # The domain is in tls.lego or in the record saved by first-time setup.
+      console_domain="$(run_as_root sed -n 's/^ *base_domain: \([A-Za-z0-9.-]*\)$/\1/p' "$service_config")"
+      [ -n "$console_domain" ] || console_domain="$(run_as_root sed -n 's/.*"Domain":"\([A-Za-z0-9.-]*\)".*/\1/p' "$active_store/gopeed-bootstrap.json" 2>/dev/null || true)"
+      if [ -n "$console_domain" ]; then
+        printf 'The console was upgraded and is already set up. Sign in as usual at https://anas.%s:%s/\n' "$console_domain" "$active_port"
+      else
+        printf 'The console was upgraded and is already set up. Sign in as usual at its existing address.\n'
+      fi
+    else
+      printf 'Next: open http://<this host>:%s/ and sign in with the one-time token from: sudo anas console token\n' "$active_port"
+    fi
   elif [ -f "$daemon" ]; then
     printf 'Installed %s without a system service.\n' "$daemon_target"
   fi

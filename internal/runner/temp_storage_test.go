@@ -175,6 +175,77 @@ func temporaryTestContainer(a *app, lease TemporaryLease) temporaryDockerContain
 	return container
 }
 
+// startTemporaryTestContainer starts the demo Module through a scripted Docker
+// and reports the container it would create: like Compose, an empty bind source
+// resolves to the project directory.
+func startTemporaryTestContainer(t *testing.T, a *app, bin string) {
+	t.Helper()
+	launched, dir := filepath.Join(bin, "launched-path"), filepath.Join(a.artifactRoot, "demo")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	script := "#!/bin/sh\ncase \"$*\" in *' up '*) printf '%s' \"${ANAS_TEMP_DOCUMENTS:-$PWD}\" > '" + launched + "';; esac\n"
+	if err := os.WriteFile(filepath.Join(bin, "docker"), []byte(script), 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	var err error
+	if a.compose, err = detectComposeForExecution(t.Context(), a.restrictedProcessEnvironment); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.runCompose(dir, "demo", "docker-compose.yml", a.env, "up", "-d"); err != nil {
+		t.Fatal(err)
+	}
+	source, err := os.ReadFile(launched)
+	if err != nil {
+		t.Fatal(err)
+	}
+	container := temporaryTestContainer(a, TemporaryLease{Path: string(source), Target: a.reg["demo"].TemporaryDirectories[0].Target})
+	temporaryDockerObservation = func(*app) (temporaryDockerSnapshot, error) {
+		return temporaryDockerSnapshot{DaemonID: "daemon-one", Containers: []temporaryDockerContainer{container}}, nil
+	}
+}
+
+// anasd runs Compose with a restricted environment. Both modes must mount the
+// registered directory, also when a failed deployment left a released lease.
+func TestTemporaryDirectoryReachesComposeOnFirstAttemptAndRetry(t *testing.T) {
+	for name, restricted := range map[string]bool{"cli": false, "service": true} {
+		t.Run(name, func(t *testing.T) {
+			a, observation := temporaryTestApp(t)
+			empty := temporaryDockerObservation
+			a.restrictedProcessEnvironment = restricted
+			t.Setenv("ANAS_TEMP_DOCUMENTS", "/another/module")
+			bin, seen := t.TempDir(), map[string]bool{}
+			for attempt, id := range []string{"deployment-one", "deployment-two"} {
+				a.artifactRoot = filepath.Join(a.base, "deployments", id, "modules")
+				if err := a.prepareModuleTemporaryStorage(a.reg["demo"]); err != nil {
+					t.Fatal(err)
+				}
+				startTemporaryTestContainer(t, a, bin)
+				if err := a.verifyModuleTemporaryStorage("demo"); err != nil {
+					t.Fatalf("attempt %d: %v", attempt+1, err)
+				}
+				registry, err := a.loadTemporaryRegistry(false)
+				if err != nil || len(registry.Leases) != attempt+1 {
+					t.Fatalf("attempt %d: %+v, %v", attempt+1, registry, err)
+				}
+				seen[registry.Leases[attempt].Path] = true
+				// The failed deployment's containers are removed.
+				temporaryDockerObservation = empty
+				if len(observation.Containers) != 0 {
+					t.Fatal("fixture kept a container")
+				}
+				if err := a.releaseDeploymentTemporaryStorage(id); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if len(seen) != 2 {
+				t.Fatalf("retry reused the failed deployment's directory: %v", seen)
+			}
+		})
+	}
+}
+
 func TestTemporaryMountVerificationAndStoppedContainerReference(t *testing.T) {
 	a, observation := temporaryTestApp(t)
 	if err := a.prepareModuleTemporaryStorage(a.reg["demo"]); err != nil {

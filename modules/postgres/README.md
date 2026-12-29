@@ -116,7 +116,7 @@ anas config secret get POSTGRES_PASSWORD -w /srv/anas
 普通应用角色由 Resource ensure 写入自己的 SCRAM 口令。错误/空口令、冒用管理员及跨库访问必须失败。
 ensure 和 inspect 都以应用角色真实连接并执行扩展检查；inspect 不创建对象或改口令。
 
-PostgreSQL 制品更新涉及共享实例：ANAS 停止 workspace 写入、取得一致恢复点，启动 Provider 并完成固定
+PostgreSQL 制品更新涉及共享实例（只修改全局时区不算）：ANAS 停止 workspace 写入、取得一致恢复点，启动 Provider 并完成固定
 扩展维护后再启动消费者。普通 ensure/start/restart 不升级扩展，版本不符时阻断。当前固定升级路径为
 pgvector `0.8.1 → 0.8.2`；未知来源拒绝，部分完成后按实际版本重试。不能用旧镜像直接打开未知的新数据，
 应恢复 ANAS 的数据库、耦合媒体、配置/Secret 及匹配镜像集合。

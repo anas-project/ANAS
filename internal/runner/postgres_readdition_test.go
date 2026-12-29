@@ -64,7 +64,7 @@ func testPostgresReadditionAdmission(t *testing.T, history string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(postgresMaintenanceProviders(current, target)) != 0 || len(deploymentPostgresProviders(newManifest)) == 0 {
+	if len(postgresMaintenanceProviders("", current, target)) != 0 || len(deploymentPostgresProviders(newManifest)) == 0 {
 		t.Fatal("fixture does not exercise absent-from-current provider admission")
 	}
 	if history == "history-only" || history == "missing-history" {
@@ -175,6 +175,147 @@ func TestCLIApplyAllowsFirstPostgresWithNoPriorPostgresRecords(t *testing.T) {
 				t.Fatal("repeated apply with PG still active was rejected", result, err)
 			}
 		})
+	}
+}
+
+// A first deployment that fails after provisioning PostgreSQL leaves resource
+// records behind. Its retry reuses that data; anything else stays blocked.
+func TestCLIApplyRetriesFailedFirstPostgresDeployment(t *testing.T) {
+	prepareApplyStorage(t)
+	const retry = "dep-first-retry"
+	for _, tc := range []struct {
+		name  string
+		retry int // PostgreSQL Module revision of the retry; the failed one is 5
+		alter func(t *testing.T, base string)
+		allow bool
+	}{
+		{name: "same release", retry: 5, allow: true},
+		{name: "newer revision", retry: 6, allow: true},
+		{name: "older revision", retry: 4},
+		{name: "other major", retry: 5, alter: func(t *testing.T, base string) {
+			alterReadditionManifest(t, base, retry, func(m *deploymentManifest) {
+				module := m.Modules["database"]
+				module.Version = "19.0.0"
+				m.Modules["database"] = module
+			})
+		}},
+		{name: "unexplained resource", retry: 5, alter: func(t *testing.T, base string) {
+			if err := writeYAMLAtomic(filepath.Join(base, "state", "resources", "other.database.yml"), resourceState{
+				APIVersion: resourceStateAPIVersion, Consumer: "other", ResourceID: "database", Contract: "relational_database", Provider: "database", Interface: "postgres", Status: "ready",
+			}, 0600); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{name: "attempt not recorded as failed", retry: 5, alter: func(t *testing.T, base string) {
+			if err := saveDeploymentState(base, deploymentState{ID: "dep-first-failed", Status: "ready"}); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{name: "failed artifact missing", retry: 5, alter: func(t *testing.T, base string) {
+			if err := os.RemoveAll(deploymentArtifactDir(base, "dep-first-failed")); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{name: "earlier successful deployment", retry: 5, alter: func(t *testing.T, base string) {
+			if err := saveDeploymentState(base, deploymentState{ID: "dep-old", Status: "previous", ActivatedAt: "2026-10-01T00:00:00Z"}); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{name: "unfinished restore", retry: 5, alter: func(t *testing.T, base string) {
+			if err := saveDeploymentState(base, deploymentState{ID: "dep-first-failed", Status: "failed", FailureDetail: map[string]any{dataRestoreGuardKey: "backup"}}); err != nil {
+				t.Fatal(err)
+			}
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			workspace := newWorkspace(t)
+			base := stateDir(workspace)
+			bin, log, broken := t.TempDir(), filepath.Join(t.TempDir(), "compose.log"), filepath.Join(t.TempDir(), "broken")
+			docker := "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '" + log + "'\ncase \"$PWD:$*\" in\n*'config --services'*) printf 'server\\nprovision\\n' ;;\n*/late:*'up -d'*) test ! -f '" + broken + "' ;;\nesac\n"
+			if err := os.WriteFile(filepath.Join(bin, "docker"), []byte(docker), 0700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(broken, nil, 0600); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+			store, err := loadSecretStore(base)
+			if err != nil {
+				t.Fatal(err)
+			}
+			store.SetWithMetadata("PHOTOS_DATABASE_PASSWORD", "fixture-application-password", secretMetadata{Owner: "photos", Kind: "generated", Generation: 1})
+			if err := store.Save(); err != nil {
+				t.Fatal(err)
+			}
+			service := newCLIDeploymentPlanService(workspace, workspaceConfigPath(workspace), "", nil)
+			apply := func(id string) error {
+				_, err := service.Apply(context.Background(), application.ApplyRequest{DeploymentID: id, Confirmed: true, NoSnapshot: true})
+				return err
+			}
+			// The last Module fails, as Collabora did after PostgreSQL was ready.
+			addLate := func(id string) {
+				alterReadditionManifest(t, base, id, func(m *deploymentManifest) {
+					m.ModuleOrder = append(m.ModuleOrder, "late")
+					m.Modules["late"] = deploymentModule{Name: "late", Version: "1.0.0", RuntimeType: "compose", ComposeFile: "docker-compose.yml", RenderDigest: "late"}
+				})
+				if err := os.CopyFS(filepath.Join(deploymentArtifactDir(base, id), "modules", "late"), os.DirFS(filepath.Join(deploymentArtifactDir(base, id), "modules", "database"))); err != nil {
+					t.Fatal(err)
+				}
+			}
+			writePostgresReadditionArtifact(t, base, "dep-first-failed", "2026-10-03T01:00:00Z", true, 5)
+			addLate("dep-first-failed")
+			if err := apply("dep-first-failed"); err == nil {
+				t.Fatal("fixture deployment did not fail")
+			}
+			state, err := loadDeploymentState(base, "dep-first-failed")
+			if err != nil || state.Status != "failed" || !exists(filepath.Join(base, "state", "resources", "photos.database.yml")) {
+				t.Fatal("fixture did not fail after provisioning", state, err)
+			}
+			if err := os.Remove(broken); err != nil {
+				t.Fatal(err)
+			}
+			writePostgresReadditionArtifact(t, base, retry, "2026-10-03T02:00:00Z", true, tc.retry)
+			addLate(retry)
+			if tc.alter != nil {
+				tc.alter(t, base)
+			}
+			if err := os.WriteFile(log, nil, 0600); err != nil {
+				t.Fatal(err)
+			}
+			err = apply(retry)
+			active, activeErr := loadActiveState(base)
+			if activeErr != nil {
+				t.Fatal(activeErr)
+			}
+			if tc.allow {
+				if err != nil || active.ActiveDeployment != retry {
+					t.Fatal("retry of a failed first deployment was refused", active, err)
+				}
+				return
+			}
+			if err == nil || active.ActiveDeployment != "" {
+				t.Fatal("unsafe retry was accepted", active)
+			}
+			if tc.name != "unfinished restore" { // data_restore_incomplete is checked first
+				assertDeploymentApplicationCode(t, err, application.ErrorKindFailedPrecondition, "postgres_restore_required")
+			}
+			calls, readErr := os.ReadFile(log)
+			if readErr != nil || strings.Contains(string(calls), "up -d") || strings.Contains(string(calls), "run --rm") {
+				t.Fatal("refused retry touched containers", string(calls), readErr)
+			}
+		})
+	}
+}
+
+func alterReadditionManifest(t *testing.T, base, id string, alter func(*deploymentManifest)) {
+	t.Helper()
+	manifest, err := loadDeploymentManifest(deploymentArtifactDir(base, id))
+	if err != nil {
+		t.Fatal(err)
+	}
+	alter(manifest)
+	if err := writeYAMLAtomic(filepath.Join(deploymentArtifactDir(base, id), "deployment.yml"), manifest, 0600); err != nil {
+		t.Fatal(err)
 	}
 }
 

@@ -12,6 +12,7 @@ import { newIdempotencyKey } from "../api/deployment"
 import { APIProblemError, problemMessage } from "../api/problems"
 import type { components } from "../api/schema"
 import { messages, type Locale } from "../i18n/messages"
+import { moduleTitleOf } from "../modules/model"
 
 type LifecyclePreview = components["schemas"]["LifecyclePreviewResponse"]
 type LifecycleAction = components["schemas"]["LifecyclePreview"]["action"]
@@ -20,6 +21,8 @@ const props = defineProps<{
   workspaceId: string
   csrf: string
   locale: Locale
+  // The page's Module list, for the names shown beside the keys.
+  modules?: components["schemas"]["ModuleState"][]
 }>()
 const emit = defineEmits<{ jobCreated: [jobID: string] }>()
 
@@ -39,6 +42,10 @@ const text = computed(() => messages[props.locale])
 const errorText = computed(() => errorCode.value === null ? "" : problemMessage(props.locale, errorCode.value))
 const canPreview = computed(() => selectedWorkspace.value !== "" && !busy.value)
 const canExecute = computed(() => preview.value !== null && !busy.value)
+
+function title(module: string): string {
+  return moduleTitleOf(module, props.modules ?? [])
+}
 
 function invalidatePreview(): void {
   preview.value = null
@@ -134,40 +141,36 @@ onMounted(() => void loadModules())
 </script>
 
 <template>
-  <section class="deployment-card" aria-live="polite" data-module-lifecycle>
-    <div class="config-heading">
-      <div>
-        <h2>{{ text.lifecycleTitle }}</h2>
-        <p>{{ text.lifecycleHelp }}</p>
-      </div>
-    </div>
+  <!-- The disclosure around this panel already carries its title. -->
+  <section class="lifecycle-panel" aria-live="polite" :aria-label="text.lifecycleTitle" data-module-lifecycle>
+    <p class="muted">{{ text.lifecycleHelp }}</p>
 
-    <button type="button" class="secondary-button" :disabled="busy || loadingStatus" @click="loadModules(false)">
-      {{ text.tempStorageRefresh }}
-    </button>
-    <TemporaryStorageStatus :modules="runtimeModules" :locale="locale" />
-
-    <label>
-      <span>{{ text.lifecycleAction }}</span>
-      <select v-model="action" :disabled="busy">
-        <option value="start">{{ text.lifecycleStart }}</option>
-        <option value="stop">{{ text.lifecycleStop }}</option>
-        <option value="restart">{{ text.lifecycleRestart }}</option>
-      </select>
-    </label>
-
-    <fieldset :disabled="busy">
+    <fieldset class="option-group" :disabled="busy">
       <legend>{{ text.lifecycleTargets }}</legend>
-      <p class="muted">{{ text.lifecycleTargetsHelp }}</p>
-      <label v-for="module in availableModules" :key="module" class="module-option">
+      <label v-for="module in availableModules" :key="module" class="checkbox-line">
         <input v-model="selectedModules" type="checkbox" :value="module" />
-        <span>{{ module }}</span>
+        <span>{{ title(module) }} <code v-if="title(module) !== module">{{ module }}</code></span>
       </label>
     </fieldset>
 
-    <button type="button" class="secondary-button" :disabled="!canPreview" @click="generateLifecyclePreview">
-      {{ busy ? text.working : text.lifecyclePreviewAction }}
-    </button>
+    <div class="filter-bar">
+      <label class="field">
+        <span>{{ text.lifecycleAction }}</span>
+        <select v-model="action" :disabled="busy">
+          <option value="start">{{ text.lifecycleStart }}</option>
+          <option value="stop">{{ text.lifecycleStop }}</option>
+          <option value="restart">{{ text.lifecycleRestart }}</option>
+        </select>
+      </label>
+      <div class="filter-actions">
+        <button type="button" class="secondary-button" :disabled="!canPreview" @click="generateLifecyclePreview">
+          {{ busy ? text.working : text.lifecyclePreviewAction }}
+        </button>
+        <button type="button" class="secondary-button" :disabled="busy || loadingStatus" @click="loadModules(false)">
+          {{ text.tempStorageRefresh }}
+        </button>
+      </div>
+    </div>
 
     <p v-if="errorCode" class="error-message" role="alert">
       <strong>{{ text.errorTitle }}</strong> {{ errorText }}
@@ -177,7 +180,7 @@ onMounted(() => void loadModules())
       <h3>{{ text.lifecycleActualChain }}</h3>
       <p>{{ text.lifecycleDeployment }} <code>{{ preview.preview.deployment_id }}</code></p>
       <ol class="compact-list">
-        <li v-for="module in preview.preview.affected_modules" :key="module">{{ module }}</li>
+        <li v-for="module in preview.preview.affected_modules" :key="module">{{ title(module) }} <code v-if="title(module) !== module">{{ module }}</code></li>
       </ol>
       <p class="muted">{{ text.lifecycleConfirmHelp }}</p>
       <button type="button" class="primary-button" :disabled="!canExecute" @click="confirmLifecycle">
@@ -188,5 +191,7 @@ onMounted(() => void loadModules())
     <p v-if="queuedJobID" role="status">
       {{ text.lifecycleQueued }} <code>{{ queuedJobID }}</code>
     </p>
+
+    <TemporaryStorageStatus :modules="runtimeModules" :locale="locale" />
   </section>
 </template>

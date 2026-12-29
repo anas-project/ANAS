@@ -164,6 +164,7 @@ func TestAuditListFiltersByTypeActorOutcomeAndTimeBeforePagination(t *testing.T)
 		{Sequence: 3, Timestamp: base.Add(2 * time.Minute), Type: "workspace.config.put", Actor: "owner", WorkspaceID: "main", Outcome: "success"},
 		{Sequence: 4, Timestamp: base.Add(3 * time.Minute), Type: "workspace.config.put", Actor: "proxy:alice", WorkspaceID: "main", Outcome: "success"},
 		{Sequence: 5, Timestamp: base.Add(4 * time.Minute), Type: "deployment.apply", Actor: "owner", WorkspaceID: "main", Outcome: "success"},
+		{Sequence: 6, Timestamp: base.Add(5 * time.Minute), Type: "workspace.deployment", Actor: "owner", WorkspaceID: "main", Outcome: "job_succeeded_authorized"},
 	}}
 	handler := newAuditTestHandler(t, registry, store, StateFull, Principal{ID: "local-owner", Role: "owner", Source: "local"}, ListenerDirect)
 	sequences := func(path string) []uint64 {
@@ -184,6 +185,8 @@ func TestAuditListFiltersByTypeActorOutcomeAndTimeBeforePagination(t *testing.T)
 		"/api/v1/audit-events?type=workspace.config.":                                            {4, 3, 2},
 		"/api/v1/audit-events?type=workspace.config.&actor=OWNER":                                {3, 2},
 		"/api/v1/audit-events?outcome=success&actor=alice":                                       {4},
+		"/api/v1/audit-events?outcome=job_succeeded_authorized":                                  {6},
+		"/api/v1/audit-events?outcome=failure&outcome=job_succeeded_authorized":                  {6, 2},
 		"/api/v1/audit-events?since=2026-08-31T01:01:00Z&until=2026-08-31T01:03:00Z":             {3, 2},
 		"/api/v1/audit-events?type=workspace.config.&outcome=success&until=2026-09-01T00:00:00Z": {4, 3},
 	}
@@ -212,6 +215,8 @@ func TestAuditListFiltersByTypeActorOutcomeAndTimeBeforePagination(t *testing.T)
 	for _, path := range []string{
 		"/api/v1/audit-events?since=yesterday",
 		"/api/v1/audit-events?outcome=",
+		"/api/v1/audit-events?outcome=success&outcome=",
+		"/api/v1/audit-events?outcome=a" + strings.Repeat("&outcome=a", 16),
 		"/api/v1/audit-events?actor=a&actor=b",
 	} {
 		if response := serveTLSRequest(handler, path); response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), "invalid_audit_filter") {

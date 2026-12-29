@@ -2,7 +2,7 @@
 doc_type: plan
 status: implementing
 created: 2026-11-27
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # 控制台首次初始化实施计划
@@ -118,3 +118,17 @@ Web 全流程含装软件、仅首次、属主默认是安装用户、路径任�
 - 证据在 nans.lan 的 `~/ui-e41a4a47/fixed/evidence/`，同名归档 SHA-256 `2b0fd18c326d1e7493ff35c37b97d6e4aa9285269679e53651d7f3b262df92b1`。虚机正常关机，临时磁盘与密钥已清理。SETUP-R-001、004、005、008、010–013、020 覆盖上述正常路径。未据此判定全部分支通过。后续修正 Element Plus 警告说明的颜色继承，并验证 HTTP 引导的深浅色正文与标题颜色一致。
 
 再次从无 Docker 镜像启动，`e21ae210` 在 `20261218T075352Z-setup-llng-e21ae21023` 复测 SETUP-R-017 通过，安装后刷新不再请求安装。重启后告警标题和正文均为 #FFE6AA。证据在 nans.lan 的 `~/ui-e41a4a47/final/evidence/`，归档摘要见 [Web 改版计划](web-ui-redesign.md)。刷新发生在安装完成后，未模拟安装中断。
+
+## 2026-12-19 · Google Chrome 首次初始化复测
+
+基线为 `152d0c0b` 加本地工作树及现有内嵌 Web 产物，Linux amd64 包 SHA-256 `5eb398939bf3f7949b417d1cb4f0baadb84ea52a4b33a9e124f77372a7fb80e0`。nans.lan 独立 Debian 13 KVM，预装 Btrfs 工具，未装 Docker。install.sh 使用本地候选包代替发布下载。本机 Google Chrome 159.0.8154.112 经隧道保留虚机 IP 和端口访问。宿主机 anasd PID 保持 2727585。截图和包在本机 `/tmp/anas-chrome.ZzGhzw/`，仅作临时诊断。
+
+- SETUP-R-017 正常路径通过。一次性令牌登录，选择发行版 Docker，确认执行后刷新，自动复查通过。创建并登记 /srv/anas，重启后 PID 从 9239 变为 10324，自动进入工作区概览。属主 anas-test 属于 docker 和 anas 组，data 和 userdata 均为子卷。
+- SETUP-R-019 成功路径通过。可见进度、当前 Module 和执行记录，18 个定义下载后自动显示列表，刷新仍可用。未注入失败或测试重试。
+- 后续首次部署有阻碍。概览显示必填项已填完，全局设置及 Samba 设置分别将 global.base_domain 和 samba_dc.domain 以 example.test 锁定，浏览器无法换成实际域名。默认值可生成 lego、samba_dc 计划，未提交应用。需核对首次部署前的修改规则和示例值提示。修复清单另有未翻译的 anas-group。未据此判定全部验收通过。
+
+### 2026-12-23 目录检查提示与首次选择模块排查
+
+基线为 25518b22 加本地工作树，前端 main.js SHA-256 `7f46ef9ad9f1c875dbad30f3eb43f9e8af63028f86a3080d4904032135881fe2`。SETUP-R-008、SETUP-R-009 的目录提示交互通过 Google Chrome 模拟接口回归，未检查时突出检查按钮并禁用后续操作，修改路径后重新提示。类型检查通过，console-initial-setup 4 项通过。本次未重跑真机创建、非空目录与非 Btrfs 验收。临时日志在本机 /tmp/anas-directory-chrome.log。
+
+nans.lan:18080 的 0.0.0-ui.25518b22 在 Chrome 选择 17 个模块后，配置校验连续三次返回 400。用仓库模块定义和相同选择在本地复现，Gopeed 的 11 个 input_required 参数未填写，仅去掉 Gopeed 后校验通过。临时证据在本机 /tmp/anas-repro.log。当时首次保存前没有这些参数的填写入口。后续已改为确认页统一检查并在测试虚机复测，见[控制台改版计划](console-redesign.md)。

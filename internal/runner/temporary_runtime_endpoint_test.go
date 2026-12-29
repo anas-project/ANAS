@@ -72,14 +72,20 @@ func TestTemporaryRuntimeProbeKeepsProcessDockerEndpoint(t *testing.T) {
 					script.WriteString("[ \"${" + key + "+x}\" = '' ] || exit 93\n")
 				}
 			}
-			composePS := "compose --project-name anas_demo --env-file .env --file docker-compose.yml ps --all --format json"
-			script.WriteString("printf '%s\\n' \"$*\" >> '" + calls + "'\ncase \"$*\" in\n  'compose version') exit 0 ;;\n  'context inspect') printf '%s\\n' '[{\"Endpoints\":{\"docker\":{\"Host\":\"unix:///run/operator-context.sock\"}}}]' ;;\n  'info --format {{json .}}') printf '%s\\n' '{\"ID\":\"operator-daemon\",\"OSType\":\"linux\"}' ;;\n  'ps --all --quiet --no-trunc') exit 0 ;;\n  '" + composePS + "') printf '%s\\n' '[{\"Service\":\"app\",\"State\":\"running\",\"Health\":\"healthy\"}]' ;;\n  *) exit 94 ;;\nesac\n")
+			composePS := "compose --project-name anas_demo --env-file .env --file docker-compose.yml ps --all --no-trunc --format json"
+			containerID := strings.Repeat("a", 64)
+			inspect := "inspect --type container --format {{.Id}} {{.State.StartedAt}} {{.State.FinishedAt}} {{.RestartCount}} {{.State.OOMKilled}} " + containerID
+			script.WriteString("printf '%s\\n' \"$*\" >> '" + calls + "'\ncase \"$*\" in\n  'compose version') exit 0 ;;\n  'context inspect') printf '%s\\n' '[{\"Endpoints\":{\"docker\":{\"Host\":\"unix:///run/operator-context.sock\"}}}]' ;;\n  'info --format {{json .}}') printf '%s\\n' '{\"ID\":\"operator-daemon\",\"OSType\":\"linux\"}' ;;\n  'ps --all --quiet --no-trunc') exit 0 ;;\n  '" + composePS + "') printf '%s\\n' '[{\"ID\":\"" + containerID + "\",\"Service\":\"app\",\"State\":\"running\",\"Health\":\"healthy\"}]' ;;\n  '" + inspect + "') echo '" + containerID + " 2026-12-18T04:00:00Z 0001-01-01T00:00:00Z 3 false' ;;\n  *) exit 94 ;;\nesac\n")
 			if err := os.WriteFile(filepath.Join(bin, "docker"), []byte(script.String()), 0700); err != nil {
 				t.Fatal(err)
 			}
 			result, err := (workspaceRuntimeProbe{}).InspectRuntime(context.Background(), workspace, id)
 			if err != nil || result.Status != "running" || result.Healthy == nil || !*result.Healthy || len(result.Modules) != 1 || result.Modules[0].Containers != 1 {
 				t.Fatalf("query did not inspect the operator endpoint: %+v, %v", result, err)
+			}
+			events := result.Modules[0].ContainerEvents
+			if len(events) != 1 || events[0].Restarts != 3 || events[0].StartedAt != "2026-12-18T04:00:00Z" || events[0].FinishedAt != "" {
+				t.Fatalf("invalid lifecycle events: %+v", events)
 			}
 			observed, err := os.ReadFile(calls)
 			if err != nil {
@@ -95,7 +101,7 @@ func TestTemporaryRuntimeProbeKeepsProcessDockerEndpoint(t *testing.T) {
 				}
 				want = append(want, "info --format {{json .}}", "ps --all --quiet --no-trunc")
 			}
-			want = append(want, composePS)
+			want = append(want, composePS, inspect)
 			if !slices.Equal(lines, want) {
 				t.Fatalf("unexpected status subprocesses: %q", observed)
 			}

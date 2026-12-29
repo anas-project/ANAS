@@ -23,7 +23,7 @@ def main():
     root = Path('/fixture/artifacts')
     expected = {
         'gopeed': ('ghcr.io/anas-project/anas-gopeed:0.1.0-r2', ['/anas-gopeed']),
-        'llng': ('ghcr.io/anas-project/anas-llng:2.23.4-r20', ['dumb-init', '--', '/usr/local/bin/anas-entrypoint.sh']),
+        'llng': ('ghcr.io/anas-project/anas-llng:2.23.4-r21', ['dumb-init', '--', '/usr/local/bin/anas-entrypoint.sh']),
         'traefik': ('ghcr.io/anas-project/anas-traefik:3.7.10-r8', ['/usr/local/bin/anas-entrypoint']),
     }
     images = {}

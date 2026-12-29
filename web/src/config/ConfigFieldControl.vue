@@ -5,11 +5,11 @@
 // Module stores and handed to the form, which owns the draft.
 import { computed, ref, watch } from "vue"
 
-import { unitLabel } from "../i18n/format"
 import { locales, type Locale, type Messages } from "../i18n/messages"
 import {
   controlKind,
   defaultDisplay,
+  displayUnit,
   effectMark,
   fieldReadOnly,
   joinJSONObject,
@@ -22,7 +22,9 @@ import {
   splitPair,
   splitUnitValue,
   storedText,
+  unsetValue,
   validJSONObject,
+  valueLabel,
   type FieldUnit,
   type JSONEntries,
 } from "./controls"
@@ -53,7 +55,7 @@ const mark = computed(() => effectMark(props.field))
 const source = computed(() => defaultDisplay(props.field))
 const id = computed(() => `setting-${props.field.path}`)
 const label = computed(() => props.field.label || props.field.parameter)
-const defaultText = computed(() => (props.field.has_default ? props.field.default ?? "" : ""))
+const defaultText = computed(() => unsetValue(props.field))
 // The value the service will use: the explicit one, or else the default.
 const effective = computed(() => (props.value.present ? props.value.text : defaultText.value))
 
@@ -122,7 +124,7 @@ const markText = computed(() => {
     case "rebuild": return props.text.effectRebuild
     case "migrate": return props.text.effectMigrate
     case "rotate": return props.text.effectRotate
-    case "locked": return props.text.effectLocked
+    case "locked": return readOnly.value ? props.text.effectLocked : props.text.lockAfterDeploy
     default: return ""
   }
 })
@@ -134,22 +136,14 @@ const readOnlyReason = computed(() => {
 })
 
 // A size or duration default reads in the same units as the control.
-const defaultShown = computed(() => {
-  if (kind.value === "toggle" && (defaultText.value === "true" || defaultText.value === "false")) {
-    return defaultText.value === "true" ? props.text.toggleOn : props.text.toggleOff
-  }
-  if (defaultText.value !== "" && ["segmented", "select", "suggest"].includes(kind.value)) return choiceLabel(defaultText.value)
-  if (defaultText.value === "" || (kind.value !== "duration" && kind.value !== "size")) return defaultText.value
-  const split = splitUnitValue(props.field, defaultText.value)
-  return split === null ? defaultText.value : `${split.amount} ${unitLabel(props.locale, split.unit)}`
-})
+const defaultShown = computed(() => valueLabel(props.field, defaultText.value, props.locale, props.text))
 
 const sourceText = computed(() => {
   switch (source.value) {
     case "static":
       return defaultText.value === "" ? props.text.defaultEmpty : fill(props.text.defaultIs, defaultShown.value)
     case "inherited":
-      return fill(props.text.inheritedFrom, defaultText.value || "—")
+      return defaultText.value === "" ? props.text.inheritedUnknown : fill(props.text.inheritedFrom, defaultShown.value)
     case "resolved":
       return defaultText.value === "" ? props.text.resolvedUnknown : fill(props.text.resolvedAt, defaultText.value)
     default:
@@ -434,7 +428,13 @@ function onSecretValue(event: Event): void {
       </div>
 
       <template v-else>
-        <label v-if="kind === 'toggle'" class="switch">
+        <div v-if="field.path === 'global.virtual_domain'" class="segmented" role="radiogroup" :aria-label="label">
+          <button v-for="internal in [true, false]" :key="String(internal)" type="button" role="radio"
+            :aria-checked="(effective === 'true') === internal" :class="{ selected: (effective === 'true') === internal }"
+            :disabled="disabled" @click="commit(internal)"
+          >{{ internal ? text.domainInternal : text.domainPublic }}</button>
+        </div>
+        <label v-else-if="kind === 'toggle'" class="switch">
           <input :id="id" type="checkbox" role="switch" :checked="effective === 'true'" :disabled="disabled" @change="onToggle" />
           <span>{{ effective === "true" ? text.toggleOn : text.toggleOff }}</span>
         </label>
@@ -453,7 +453,7 @@ function onSecretValue(event: Event): void {
         </div>
 
         <select v-else-if="kind === 'select'" :id="id" :value="value.present ? value.text : ''" :disabled="disabled" @change="onSelect">
-          <option value="">{{ defaultText === "" ? text.defaultEmpty : `${choiceLabel(defaultText)} ${text.reviewDefault}` }}</option>
+          <option value="">{{ defaultText === "" ? (source === "inherited" ? text.inheritedUnknown : text.defaultEmpty) : `${choiceLabel(defaultText)} ${text.reviewDefault}` }}</option>
           <option v-for="option in choices" :key="option" :value="option">{{ choiceLabel(option) }}</option>
         </select>
 
@@ -484,7 +484,7 @@ function onSecretValue(event: Event): void {
             @input="onUnitAmount"
           />
           <select :value="unitDraft.unit" :aria-label="label" :disabled="disabled" @change="onUnitChoice">
-            <option v-for="unit in field.units" :key="unit" :value="unit">{{ unitLabel(locale, unit) }}</option>
+            <option v-for="unit in field.units" :key="unit" :value="unit">{{ displayUnit(field, unit, locale) }}</option>
           </select>
         </div>
 

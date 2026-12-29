@@ -222,3 +222,39 @@ func TestPersonalInstanceAlwaysRequiresApplicationGroup(t *testing.T) {
 		}
 	}
 }
+
+func TestManifestDefaultsPassValidation(t *testing.T) {
+	var manifest struct {
+		Config struct {
+			Defaults map[string]string `yaml:"defaults"`
+			Required []string          `yaml:"input_required"`
+		} `yaml:"config"`
+	}
+	data, err := os.ReadFile("../module.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := yaml.Unmarshal(data, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	r := fixture(t)
+	for key := range r.Env {
+		if strings.HasPrefix(key, "GOPEED_") && !strings.HasPrefix(key, "GOPEED_SERVICE_API_") {
+			delete(r.Env, key)
+		}
+	}
+	if len(manifest.Config.Defaults) != 15 || len(manifest.Config.Required) != 3 {
+		t.Fatal("expected 15 defaults and three service inputs")
+	}
+	for _, key := range manifest.Config.Required {
+		if r.Env["GOPEED_"+strings.ToUpper(key)] == "" {
+			t.Fatalf("unexpected required input %s", key)
+		}
+	}
+	for key, value := range manifest.Config.Defaults {
+		r.Env["GOPEED_"+strings.ToUpper(key)] = value
+	}
+	if _, err := handle(r); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -2,7 +2,7 @@
 doc_type: plan
 status: implementing
 created: 2026-08-21
-updated: 2026-12-06
+updated: 2026-12-17
 ---
 
 # VersityGW S3 兼容 Module 实施计划
@@ -18,7 +18,7 @@ M1、M1.1 Capability 与 M1.2 Resource 扩展已完成；M2 的 amd64 真实 SDK
 | M1：Module、Hook、安全入口、文档与静态门禁 | R-001—R-013 | 已完成 |
 | M1.1：`object_storage/s3` Capability、统一输出与隔离 | R-016—R-023 | 已完成 |
 | M1.2：`object_storage` Contract、per-Module bucket/凭据与 lifecycle | R-024—R-028、R-030—R-032 | 已完成 |
-| M2：真实 S3 客户端、恢复与发布验收 | R-014—R-015、R-029 | 已完成；amd64，2026-12-06 nans 当前源码完整复验通过，首发无旧版升级起点；ARM64 模拟结果保留为后续基线，本版不验收 |
+| M2：真实 S3 客户端、恢复与发布验收 | R-014—R-015、R-029 | 已完成；amd64，2026-12-06 nans 当前源码完整复验通过，首发无旧版升级起点；2026-12-17 mm2 ARM64 追加实测通过，发布平台清单未改 |
 
 ## 2. M1 检查表
 
@@ -286,3 +286,22 @@ r3 结果按需求：
 （154 项，909,875 字节，SHA-256 `cefd849f8a8dc01f5ccaf09817e18de2677724af39aa0945d6d50fc755e0318a`，与 PostgreSQL、Incus 同包），
 `s3/` 下含三轮报告与日志（r3 日志 SHA-256 `dd2781e3a48666256ccbbddc0f7f854d0e414f82067af9f95d2c5d2c23e01fd8`），不含 Secret 或 fixture 副本。
 测试 workspace、独立引擎、网络命名空间和 iptables 规则已全部清理。
+
+### 2026-12-17 mm2 原生 ARM64 增补验收
+
+`S3-T-001` 全部 11 组检查通过。以 `c947780b` 的正式 Dockerfile 在 nans 独立构建引擎生成
+ARM64 镜像，在 mm2 原生执行。mm2 初次构建遇到隔离网络解析失败，修复临时测试接口转发后可下载，
+本机重复编译在 nans 构建成功后取消。构建阶段 Go 测试在 amd64 上执行，实际服务、ANAS CLI、Hook
+和 SDK 均为 ARM64。独立网络、Docker、containerd 与真实 Btrfs，临时 Compose v2.39.4。
+镜像 `1.7.0-r4` 的配置 ID 为 `sha256:0412e6ab8301c31d489f981ff24af11b558e43d2ebc930ddf54e9723d666f696`。
+
+| 需求 | 结果 |
+| --- | --- |
+| S3-R-014 | 通过，AWS SDK 验证桶和对象读写、列举、范围下载、分段上传、预签名、错误凭据与跨账号拒绝，重复部署和重启后对象保留 |
+| S3-R-015 | 通过，备份 `20261217T101441Z-4bfe6e67` 校验后恢复到空工作区，凭据、IAM、对象与配置校验通过 |
+| S3-R-029 | 通过，重复 ensure、inspect、桶归属冲突及另一账号不受影响，单账号轮换后旧密钥拒绝，恢复受管密钥 |
+
+mm2 `/home/ubuntu/anas-arm-1217.OtnMUxge/s3report.json` 的 SHA-256 为
+`7b1dba90e8f243abc7a4174a48f67a23a8843b7a1d551b9e6e5428f3746d29a1`，含 CLI、SDK 摘要。
+构建日志在 nans `/srv/anas-armtest17/arm17-evidence.tgz` 的 `evidence/s3cross.log`。
+本轮 ARM64 业务验收通过，正式发布目录、打包及上传另行处理。

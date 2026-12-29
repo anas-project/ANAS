@@ -628,6 +628,10 @@ func normalizeImportedParameterNodes(root *yaml.Node, reg map[string]Module, pri
 	for i := 0; i+1 < len(modules.Content); i += 2 {
 		module := strings.ToLower(strings.TrimSpace(modules.Content[i].Value))
 		moduleNode := modules.Content[i+1]
+		// Kept settings of a disabled Module are checked when it is enabled.
+		if moduleNodeDisabled(moduleNode) {
+			continue
+		}
 		if identity := mappingValue(moduleNode, "identity"); identity != nil && identity.Kind == yaml.MappingNode {
 			if login := mappingValue(identity, "login_protocol"); login != nil {
 				parameter, ok := moduleIdentityLoginParameter(module, reg)

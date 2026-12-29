@@ -286,9 +286,12 @@ type ActiveState struct {
 	ActiveDeployment    string   `yaml:"active_deployment,omitempty" json:"active_deployment,omitempty"`
 	RuntimeStatus       string   `yaml:"runtime_status,omitempty" json:"runtime_status,omitempty"`
 	PreviousDeployments []string `yaml:"previous_deployments,omitempty" json:"previous_deployments"`
-	ActivatedAt         string   `yaml:"activated_at,omitempty" json:"activated_at,omitempty"`
-	VerifiedAt          string   `yaml:"verified_at,omitempty" json:"verified_at,omitempty"`
-	Transaction         string   `yaml:"transaction,omitempty" json:"transaction,omitempty"`
+	// StoppedModules are the Modules an operator stopped by name and has not
+	// started since. Activation leaves them down.
+	StoppedModules []string `yaml:"stopped_modules,omitempty" json:"stopped_modules,omitempty"`
+	ActivatedAt    string   `yaml:"activated_at,omitempty" json:"activated_at,omitempty"`
+	VerifiedAt     string   `yaml:"verified_at,omitempty" json:"verified_at,omitempty"`
+	Transaction    string   `yaml:"transaction,omitempty" json:"transaction,omitempty"`
 }
 
 type State struct {

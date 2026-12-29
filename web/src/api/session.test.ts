@@ -41,6 +41,14 @@ afterEach(() => {
 })
 
 describe("session lifetime", () => {
+  it("counts to the absolute deadline while the server extends the session", () => {
+    const lifetime = sessionLifetime(instants, 0, receivedAt)!
+    const later = receivedAt + 45 * 60 * 1000
+    expect(remainingMs(lifetime, later)).toBe(0)
+    expect(remainingMs(lifetime, later, true)).toBe(Date.parse(instants.expires_at) - later)
+    expect(remainingMs(lifetime, Date.parse(instants.expires_at), true)).toBe(0)
+  })
+
   it("expires at the earlier of the absolute deadline and the idle window", () => {
     const lifetime = sessionLifetime(instants, 0, receivedAt)
     expect(lifetime).not.toBeNull()

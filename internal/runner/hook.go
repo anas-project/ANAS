@@ -387,6 +387,9 @@ func (a *app) runHook(mod Module, phase, workdir string, env map[string]string) 
 		if phase == "before_stop" {
 			return hookResponse{}, fmt.Errorf("%s before_stop did not confirm cleanup", mod.Name)
 		}
+		if mod.Name == ownerModule && processUID() == 0 && (phase == "render_env" || phase == "runtime_restore") {
+			return hookResponse{}, fmt.Errorf("%s hook %s: %w: this Module must be prepared by the non-root workspace owner, but this command runs as root; deploy with `anas apply` or the console instead", mod.Name, phase, err)
+		}
 		if !a.suppressSensitiveOutput && stderr.Len() > 0 {
 			return hookResponse{}, fmt.Errorf("%s hook %s: %w: %s", mod.Name, phase, err, stderr.String())
 		}
@@ -582,7 +585,11 @@ func (a *app) ensureHookBinary(mod Module, pkg string) (string, error) {
 	if bin, ok := a.hookBins[mod.Name]; ok {
 		return bin, nil
 	}
-	dir, err := filepath.Abs(filepath.Join(a.base, "hook-bin"))
+	cacheName := "hook-bin"
+	if os.Geteuid() != 0 {
+		cacheName = fmt.Sprintf("hook-bin-%d", os.Geteuid())
+	}
+	dir, err := filepath.Abs(filepath.Join(a.base, cacheName))
 	if err != nil {
 		return "", err
 	}

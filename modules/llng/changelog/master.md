@@ -1,11 +1,17 @@
 # Unreleased
 
+## Added
+
+- 控制台现在提供登录门户和 LLNG 管理后台两个链接。链接在下次部署后出现。
+
 ## Changed
 
 - 登录页沿用应用目录配色。手机上可切换登录方式，验证和跳转仍由 LLNG 处理。
 - **不兼容（从 2.23.2-r9 升级）**：OIDC `sub` 已由用户名改为目录锚点 `anasIdentityAnchor`（r12 起设置 `oidcRPMetaDataOptionsUserIDAttr`，r15 起强制）。升级后应用看到新主体，按 `sub` 匹配账号的应用（如 Vikunja）会新建账号而不复用旧账号；管理员须在应用内手工重新关联或合并旧账号。LLNG 的配置、数据库、中央会话与签名公钥保留。（2026-12-07 用户确认）
 
 ## Fixed
+
+- LLNG r21：修复未登录访问 LLNG 管理界面或测试站点时，登录后跳回 `https://…:80` 而打不开的问题。返回地址现在使用实际的 HTTPS 发布端口，端口为 443 时不带端口号。已有配置在容器启动时自动更正。
 
 - LLNG r17：直接登录 LLNG 后回到绑定的门户首页；密码登录页增加转到门户改密页的入口；按 OIDC `ui_locales` 显示登录页语言，不支持的语言回落英语。修复再次登录不提升策略接收对象标志，导致在 dirwatch 观察到重新授予管理员之前登录的用户之后降权时不向 Immich 等 CAEP 应用发撤权。dirwatch 对没有后台退出通道的 SAML SP 和旧版无锚点会话，在撤销中央会话后记为限制并写日志，不再留下永不完成的待办使健康检查一直失败。LLNG 现为每个 OIDC Consumer 发布 `OIDC_END_SESSION_URL`（discovery 的 `end_session_endpoint`），Immich 配置 `browser_logout_return_url` 后可在 LLNG 下渲染。
 

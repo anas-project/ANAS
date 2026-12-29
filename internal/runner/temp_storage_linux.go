@@ -53,7 +53,7 @@ func temporaryFileIdentity(info os.FileInfo) string {
 
 func temporaryFileOwned(info os.FileInfo) bool {
 	stat, ok := info.Sys().(*syscall.Stat_t)
-	return ok && int(stat.Uid) == os.Geteuid() && stat.Nlink == 1
+	return ok && int(stat.Uid) == hostStateUID() && stat.Nlink == 1
 }
 
 func inspectTemporaryFilesystem(path string) (TemporaryFilesystem, uint64, uint64, error) {
@@ -321,7 +321,7 @@ func temporaryRemoveAt(parent int, name, expectedInode string, preserveMarker bo
 			if openErr == nil {
 				markerFile := os.NewFile(uintptr(markerFD), "ownership-marker")
 				_, writeErr := markerFile.Write(marker)
-				syncErr := markerFile.Sync()
+				syncErr := errors.Join(claimHostStateFile(markerFile), markerFile.Sync())
 				markerFile.Close()
 				err = errors.Join(err, writeErr, syncErr)
 			} else {

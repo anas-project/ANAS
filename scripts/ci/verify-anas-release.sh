@@ -85,8 +85,10 @@ verify_go_metadata "$binary" github.com/anas-project/ANAS/cmd/anas
 verify_go_metadata "$daemon" github.com/anas-project/ANAS/cmd/anasd
 verify_go_metadata "$helper" github.com/anas-project/ANAS/cmd/anas-helper
 
-grep -Fq 'User=root' "$work_dir/$archive_dir/anasd.service"
-grep -Fq 'Group=root' "$work_dir/$archive_dir/anasd.service"
+if grep -Eq '^[[:space:]]*(User|Group|AmbientCapabilities)=' "$work_dir/$archive_dir/anasd.service"; then
+  echo "anasd requires the system manager default identity without ambient capabilities" >&2
+  exit 1
+fi
 grep -Fq 'ProtectSystem=strict' "$work_dir/$archive_dir/anasd.service"
 grep -Fq 'ReadWritePaths=' "$work_dir/$archive_dir/anasd.service"
 grep -Fq 'api_version: anas.console-config/v1' "$work_dir/$archive_dir/anasd.yml"

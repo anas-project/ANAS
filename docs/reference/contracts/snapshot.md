@@ -743,7 +743,7 @@ coverage:
 ## PostgreSQL 扩展恢复点
 
 有 PostgreSQL Resource 绑定的 Provider 制品变化必须停全 workspace 并取得 ANAS Btrfs 恢复点，
-不能用 `--no-snapshot` 绕过。嵌套子卷、外部挂载和逃出 data 的符号链接会被拒绝，因为父快照
+不能用 `--no-snapshot` 绕过。唯一例外是版本、修订和镜像不变且制品只有 `.env` 中 `TZ` 不同，此时按普通配置变化处理。嵌套子卷、外部挂载和逃出 data 的符号链接会被拒绝，因为父快照
 无法完整覆盖其内容。真实容器镜像 ID 与经过完整性校验的 Docker archive 进入
 `meta/compose-images.yml`、`meta/compose-images.tar`，沿既有备份 metadata 通道传输。
 恢复加载 archive，并仅将恢复制品的 service 镜像固定为原 ID，不重打其他部署的镜像标签。

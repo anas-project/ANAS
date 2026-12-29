@@ -465,10 +465,8 @@ func materializeDeployment(opts prepareOptions, build, jsonMode bool) (string, e
 			return "", resourceError
 		}
 		failure := failuref("calculate_failed", "%s", err.Error())
-		var contract *hookEnvContractError
-		if errors.As(err, &contract) {
-			failure.Detail = map[string]any{application.PublicReasonDetailKey: contract.Error()}
-		}
+		// Usually a Hook naming a missing setting or host prerequisite.
+		failure.Detail = map[string]any{application.PublicReasonDetailKey: a.redactSensitiveValues(err.Error())}
 		return "", failure
 	}
 	if err := a.prepareComputeIngress(id); err != nil {
@@ -512,7 +510,7 @@ func materializeDeployment(opts prepareOptions, build, jsonMode bool) (string, e
 		done := int64(0)
 		if err := a.eachOf(stagingModules, selection, func(run moduleRun) error {
 			done++
-			a.progress(jsonMode, "build-images", done, total, "modules")
+			a.itemProgress(jsonMode, "build-images", done, total, "modules", run.mod.Name)
 			if run.mod.RuntimeType != "compose" {
 				return nil
 			}
@@ -845,6 +843,12 @@ func freezeManagementSurfaces(module Module, env map[string]string) ([]deploymen
 // immutable deployment IDs would look changed and Compose would be invoked
 // for every module on every apply.
 func normalizedModuleDigest(root, deploymentRoot string) (string, error) {
+	return normalizedModuleDigestIgnoring(root, deploymentRoot, nil)
+}
+
+// normalizedModuleDigestIgnoring also leaves the named variables of the
+// rendered .env out. writeEnv puts every variable on exactly one line.
+func normalizedModuleDigestIgnoring(root, deploymentRoot string, ignoredEnv map[string]bool) (string, error) {
 	h := sha256.New()
 	paths := []string{}
 	if err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
@@ -864,6 +868,15 @@ func normalizedModuleDigest(root, deploymentRoot string) (string, error) {
 		body, err := os.ReadFile(path)
 		if err != nil {
 			return "", err
+		}
+		if len(ignoredEnv) > 0 && rel == ".env" {
+			kept := []byte{}
+			for _, line := range bytes.SplitAfter(body, []byte("\n")) {
+				if key, _, found := bytes.Cut(line, []byte("=")); !found || !ignoredEnv[string(key)] {
+					kept = append(kept, line...)
+				}
+			}
+			body = kept
 		}
 		body = bytes.ReplaceAll(body, []byte(deploymentRoot), []byte("$ANAS_DEPLOYMENT"))
 		runtimeState := filepath.ToSlash(filepath.Join("runtime-state", "deployments", filepath.Base(deploymentRoot)))
@@ -1090,18 +1103,23 @@ func startDeployment(a *app, modulesRoot string, selection []string, jsonMode bo
 		}
 		selection = filtered
 	}
-	if a.base != "" && len(a.postgresMaintenance) == 0 {
+	if a.base != "" {
 		active, err := loadActiveState(a.base)
 		if err != nil {
 			return err
 		}
-		pending, err := postgresMaintenancePending(a.base, active.ActiveDeployment)
-		if err != nil {
-			return err
+		if len(a.postgresMaintenance) == 0 {
+			pending, err := postgresMaintenancePending(a.base, active.ActiveDeployment)
+			if err != nil {
+				return err
+			}
+			if pending != "" {
+				return postgresMaintenanceBlocked(pending)
+			}
 		}
-		if pending != "" {
-			return postgresMaintenanceBlocked(pending)
-		}
+		var skipped []string
+		selection, skipped = splitStoppedModules(selection, active.StoppedModules)
+		a.announceSkippedModules(skipped, jsonMode)
 	}
 	if err := a.requireTemporaryCleanupConfirmed(); err != nil {
 		return err
@@ -1142,7 +1160,7 @@ func startDeployment(a *app, modulesRoot string, selection []string, jsonMode bo
 	done := int64(0)
 	if err := a.eachOf(modulesRoot, selection, func(run moduleRun) (err error) {
 		done++
-		a.progress(jsonMode, "activate-modules", done, total, "modules")
+		a.itemProgress(jsonMode, "activate-modules", done, total, "modules", run.mod.Name)
 		defer func() {
 			if err != nil {
 				err = &moduleActivationError{module: run.mod.Name, err: err}
@@ -1158,7 +1176,8 @@ func startDeployment(a *app, modulesRoot string, selection []string, jsonMode bo
 			return fmt.Errorf("module %s temporary mounts: %w", run.mod.Name, err)
 		}
 		if err := a.coordinateModuleCredentials(run.mod, run.dir, run.env); err != nil {
-			return fmt.Errorf("deployment module %s credential barrier: %w", run.mod.Name, err)
+			err = fmt.Errorf("deployment module %s credential barrier: %w", run.mod.Name, err)
+			return &publicActivationError{error: err, reason: a.redactSensitiveValues(err.Error())}
 		}
 		// The after-start Hook and local-account reconciliation are the current
 		// Module ready barrier together with credential convergence. Running them here, rather than after every
@@ -1261,17 +1280,21 @@ func activateDeployment(base, id string, opts activateOptions) error {
 	if err := postgresProviderReadditionAllowed(base, active, current, target); err != nil {
 		return err
 	}
+	if err := newApp.requireStoppedDependenciesUnused(active.StoppedModules); err != nil {
+		return err
+	}
 	if active.ActiveDeployment == id {
 		if err := startDeployment(newApp, newRoot, newApp.order, opts.json); err != nil {
-			return failuref("start_failed", "%s", err.Error())
+			return startFailure(err)
 		}
 		if err := newApp.commitTemporaryStorage(); err != nil {
 			return failuref("temp_state_failed", "%s", err.Error())
 		}
-		active.RuntimeStatus = "running"
+		active.RuntimeStatus = activatedRuntimeStatus(target.ModuleOrder, active.StoppedModules)
 		if err := saveActiveState(base, active); err != nil {
 			return failuref("write_failed", "record runtime status: %s", err.Error())
 		}
+		newApp.warnUnstableModules(newRoot, opts.json)
 		return nil
 	}
 	var oldApp *app
@@ -1294,9 +1317,21 @@ func activateDeployment(base, id string, opts activateOptions) error {
 		if err := oldApp.requireManagedApplyStopped(current, target, tempSwitch); err != nil {
 			return err
 		}
-		newApp.postgresMaintenance = postgresMaintenanceProviders(current, target)
+		maintenanceBase := base
+		if opts.restoring {
+			// Restored data gets no exception for harmless changes.
+			maintenanceBase = ""
+		}
+		newApp.postgresMaintenance = postgresMaintenanceProviders(maintenanceBase, current, target)
 		if err := postgresMaintenanceTransitionAllowed(current, target, newApp.postgresMaintenance); err != nil {
 			return err
+		}
+		// The extension upgrade runs in the provider's own start, so it cannot be
+		// deferred to a later explicit start.
+		for provider := range newApp.postgresMaintenance {
+			if contains(active.StoppedModules, provider) {
+				return stoppedModuleRequired(fmt.Sprintf("this change needs PostgreSQL maintenance, but %s was stopped manually; start %s and try again", provider, provider))
+			}
 		}
 		if opts.rollback && len(newApp.postgresMaintenance) > 0 {
 			return preconditionErrorf("postgres_restore_required", "a PostgreSQL provider artifact with extensions cannot be rolled back over current shared data; restore the matching ANAS recovery point")
@@ -1353,7 +1388,7 @@ func activateDeployment(base, id string, opts activateOptions) error {
 			}
 			quiesced = true
 		} else if !opts.rollback {
-			quiesced, err = snapshotBeforeApply(base, opts, oldApp, oldRoot, current, target)
+			quiesced, err = snapshotBeforeApply(base, opts, oldApp, oldRoot, current, target, newApp.postgresMaintenance)
 			if err != nil {
 				if tempSwitch {
 					failure := recordActivationFailure(base, id, "temp_snapshot_failed", err, func() []map[string]any {
@@ -1468,10 +1503,13 @@ func activateDeployment(base, id string, opts activateOptions) error {
 		oldState.DeactivatedAt = now
 		_ = saveDeploymentState(base, oldState)
 	}
+	// A Module that left the deployment loses its record.
+	_, stillStopped := splitStoppedModules(target.ModuleOrder, active.StoppedModules)
 	active = &activeDeploymentState{
 		APIVersion: activeStateVersion, ActiveDeployment: id,
-		RuntimeStatus:       "running",
+		RuntimeStatus:       activatedRuntimeStatus(target.ModuleOrder, stillStopped),
 		PreviousDeployments: previous, ActivatedAt: now, VerifiedAt: now,
+		StoppedModules: stillStopped,
 	}
 	if err := saveActiveState(base, active); err != nil {
 		if oldApp != nil || opts.restoring {
@@ -1491,6 +1529,9 @@ func activateDeployment(base, id string, opts activateOptions) error {
 	if err := saveDeploymentState(base, state); err != nil {
 		return failuref("write_failed", "%s", err.Error())
 	}
+	// The deployment is active; a leftover record blocks nothing and the next
+	// activation clears it.
+	_ = clearCompletedPostgresMaintenance(base, id)
 	if err := newApp.commitTemporaryStorage(); err != nil {
 		return failuref("temp_state_failed", "deployment is running; recording temporary storage failed: %s", err.Error())
 	}
@@ -1504,6 +1545,7 @@ func activateDeployment(base, id string, opts activateOptions) error {
 	if err := newApp.reconcilePrivateFiles(oldApp); err != nil {
 		return failuref("private_files_reconcile_failed", "deployment is active; private-file grant reconciliation failed")
 	}
+	newApp.warnUnstableModules(newRoot, opts.json)
 	// Retention runs only after active is committed, so a failed apply never
 	// spends a keep_auto slot and never reclaims the snapshot that would have
 	// been the way back from it.
@@ -1538,8 +1580,8 @@ func restoreAfterConfirmedCleanup(cause error, restore func() error) error {
 // Every path that ends up not taking a snapshot asks first. Continuing quietly
 // would leave the operator believing they had a way back at the one moment they
 // do not.
-func snapshotBeforeApply(base string, opts activateOptions, oldApp *app, oldRoot string, current, target *deploymentManifest) (bool, error) {
-	trigger := deploymentSnapshotTrigger(current, target)
+func snapshotBeforeApply(base string, opts activateOptions, oldApp *app, oldRoot string, current, target *deploymentManifest, maintenance map[string]bool) (bool, error) {
+	trigger := deploymentSnapshotTrigger(current, target, maintenance)
 	if trigger == nil {
 		if !opts.snapshot {
 			return false, nil
@@ -1547,7 +1589,7 @@ func snapshotBeforeApply(base string, opts activateOptions, oldApp *app, oldRoot
 		trigger = &applySnapshotTrigger{reason: snapshotReasonPreApply, detail: "--snapshot was requested"}
 	}
 	workspace := workspaceOf(base)
-	if len(postgresMaintenanceProviders(current, target)) > 0 {
+	if len(maintenance) > 0 {
 		if opts.noSnapshot {
 			return false, preconditionErrorf("postgres_recovery_point_required", "PostgreSQL extension maintenance cannot skip its ANAS recovery point")
 		}
@@ -1575,7 +1617,7 @@ func snapshotBeforeApply(base string, opts activateOptions, oldApp *app, oldRoot
 	if err := oldApp.requireManagedApplyStopped(current, target, true); err != nil {
 		return false, err
 	}
-	images, err := prepareSnapshotImageInventory(deploymentArtifactDir(base, current.ID), oldApp.compose, oldApp.subprocessContext(), oldApp.restrictedProcessEnvironment, len(postgresMaintenanceProviders(current, target)) > 0)
+	images, err := prepareSnapshotImageInventory(deploymentArtifactDir(base, current.ID), oldApp.compose, oldApp.subprocessContext(), oldApp.restrictedProcessEnvironment, len(maintenance) > 0)
 	if err != nil {
 		return false, preconditionErrorf("postgres_recovery_images_missing", "cannot capture the active deployment's exact images: %v", err)
 	}

@@ -14,7 +14,15 @@ anas status -w /srv/anas
 `apply` uses that lock and never upgrades a Module. Only source development with a local Module
 override normally adds `--build --update-lock`.
 
+After activating a deployment, ANAS checks the container state of each Module once. If a container is restarting,
+unhealthy, or has exited after repeated restarts, the console job and the CLI show a warning naming the Module and
+container. The deployment still succeeds and is not rolled back. Containers that are still starting do not cause a
+warning, and a failed check does not affect the deployment. For the state at any later time, see the overview or
+`anas status`.
+
 ## Protecting on-demand instances during updates
+
+In a workspace with PostgreSQL, the plan says beforehand when applying must stop all Modules and create a recovery point; the provider then has `postgres_maintenance` in `module_plans`. The plan can only say that this may happen, and applying may turn out not to need it, when one of these Modules is added, removed, upgraded or has a changed setting: a Module that PostgreSQL depends on (currently Traefik and lego), a Module that can supply other variables to PostgreSQL (currently no official Module), or a dependency of the latter. Changing only the global time zone, `ANAS_FORWARD_AUTH_MIDDLEWARE` or `POSTGRES_ADMINER_URL` needs no recovery point, but containers whose configuration is affected, including PostgreSQL, are still recreated. `ANAS_FORWARD_AUTH_MIDDLEWARE` is the name of the sign-in protection supplied by `oauth2_proxy` and is used only for access to Adminer, so adding, removing or upgrading `oauth2_proxy` does not trigger maintenance. `POSTGRES_ADMINER_URL` is the console's link to Adminer and contains the Traefik port: when only that port changes, the plan still says maintenance may happen, but applying does not trigger it. In three cases applying is maintenance although the plan does not say so: automatically detected host network values changed; `anas apply --build` rebuilds images together with a change of any of these three values; or any of them changes while the deployed PostgreSQL package does not match its recorded digest.
 
 A Module declaring managed on-demand instances exposes `managed_update_mode=explicit_stop_before_changed_module`, its current registered instance scope and a predecessor digest in deployment `module_plans`. This is a conditional notice: if the final candidate changes or removes that Module, the administrator must explicitly stop its registered instances first. The plan itself does not establish that processes have exited.
 
@@ -33,6 +41,19 @@ anas deployments inspect <id> -w /srv/anas
 ```
 
 For named modules, the runner expands prerequisites or dependants and processes the complete chain in dependency-safe order.
+
+A Module stopped by name, including the dependants stopped with it, stays stopped: `apply`, rollback, and recovery
+from a failed deployment do not start it. `apply` still generates its new artifact and lists the skipped Modules in the
+job and the CLI; the next start uses the new configuration. After `start` or `restart`, the Module is handled normally
+again. Starting an application also starts the Modules it depends on, and restarting a Module also restarts the Modules
+that depend on it, including stopped ones; the confirmation dialog lists the full scope. Note the following:
+
+- If a new or still running Module depends on a stopped Module, `apply` is refused with `module_dependency_stopped`
+  before any container changes. Start the required Module first. The same applies when PostgreSQL is stopped and the
+  change needs database maintenance.
+- `anas stop` without names stops the whole deployment. The next `apply` starts its Modules again, except those stopped by name.
+- Removing a Module from the configuration and applying clears its stop record. Restoring a data snapshot or backup,
+  or rotating managed credentials that affect the Module, also clears it.
 
 A Module declaring `before_stop` runs its original deployment's cleanup Hook before containers or networks
 are removed. Forgejo uses it to stop the original Actions controller and wait for workload and registration
@@ -62,6 +83,11 @@ The full administration console’s Modules list and Module detail page (`#/w/<w
 installed release in the immutable Module view, the release and entry points frozen in the active deployment,
 and live Compose runtime, health, and container counts. Entry points are public HTTP(S) addresses frozen while
 the deployment is materialized; the page does not re-derive them from current configuration or expose host paths.
+“Open” in a list row opens the Module's web interface in a new tab. The detail page lists every entry point with
+its host name; “Emergency sign-in” is for when single sign-on is unavailable. Only Modules that declare
+`management.surfaces` have these links. The optional Adminer database pages are not among them; open those from
+the user portal. The detail page shows dependencies by Module name, each linking to its own
+detail page, and “Container status” lists recent starts and exits per container rather than application logs.
 
 Enable and disable use the strong configuration ETag and update desired configuration only; they never apply
 implicitly. A stale action is rejected if configuration changes before its durable job executes. Catalog update
@@ -73,6 +99,11 @@ anas module list -w /srv/anas
 anas module update -w /srv/anas
 anas module sync -w /srv/anas
 ```
+
+Generating a deployment plan in the console needs no password. The local administrator password is requested only after
+you confirm applying, and again for every submission; a wrong or canceled password keeps the plan so you can retry. A
+plan confirmation is valid for 15 minutes; generate a new plan if it expires or the plan changes. When signed in through
+the identity service you enter no password, but must have authenticated there within five minutes before applying.
 
 ### Per-user instances
 
@@ -91,7 +122,15 @@ anas rollback <deployment-id> -w /srv/anas
 anas snapshot restore <snapshot-id> -w /srv/anas
 ```
 
-Replacement operations require an explicit `-w` to reduce the risk of targeting the wrong workspace. Read [backup and restore](backup-and-restore.md) first.
+The full-state console can roll back too. In the deployment history on the Deployment page, select **Preview rollback impact**
+for a deployment that was in effect before. Review the impact in the dialog that opens, type the workspace name, select
+**Roll back deployment**, then enter the local administrator password to submit. The password dialog shows the target
+deployment and the one in effect. The preview needs no password. A wrong or canceled password
+keeps the preview so you can retry; preview again if the active deployment or the impact changed. When signed in through the
+identity service you enter no password, but must have authenticated there within five minutes before submitting. Rolling back
+from the command line does not ask for the console password.
+
+On the command line, replacement operations require an explicit `-w` to reduce the risk of targeting the wrong workspace. Read [backup and restore](backup-and-restore.md) first.
 
 ## Temporary storage and root changes
 

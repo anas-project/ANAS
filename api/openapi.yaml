@@ -1817,8 +1817,9 @@ paths:
       summary: Serve the console shell or redirect an enrolled plaintext request
       description: |
         M0/bootstrap plaintext and all allowed TLS requests receive the embedded
-        main console shell. Enrollment/full plaintext requests are redirected to
-        the canonical HTTPS origin from root-owned service configuration.
+        main console shell. Enrollment plaintext requests receive a read-only LAN
+        DNS guide with an explicit link to the configured HTTPS origin. Full
+        plaintext requests redirect to the configured canonical HTTPS origin.
         Credentialed/body-carrying full plaintext requests remain hidden with
         404, and no query or user-controlled host value is propagated.
       tags: [Console]
@@ -1833,7 +1834,7 @@ paths:
         full: {authentication: none, transports: [plaintext, tls]}
       responses:
         "200":
-          description: Embedded main console HTML.
+          description: Embedded main console HTML or static enrollment DNS guide.
           content:
             text/html:
               schema:
@@ -2519,10 +2520,11 @@ paths:
       description: |
         Full-state direct-listener only. Re-verifies the current local-owner
         password, resolves the registered workspace, and computes the current
-        deployment-plan state binding on the server. The returned 256-bit proof
+        deployment-plan or rollback-impact state binding on the server. The returned 256-bit proof
         expires within five minutes and is bound to the current session,
-        action, workspace, optional deployment ID, config validator, and plan
-        digest. Only its digest and binding are persisted. The password and raw
+        action, workspace, deployment ID, and that state: config validator and
+        plan digest for apply, active deployment, preview digest, and guarded
+        changes for rollback. Only its digest and binding are persisted. The password and raw
         proof never enter audit or job records. Trusted-proxy identities cannot
         use this route and must wait for the recent-auth assertion contract.
       tags: [Authentication]
@@ -2880,7 +2882,9 @@ paths:
         and every lifecycle transition are durably audited before commit. The
         response contains a 256-bit one-use confirmation proof; only its digest
         and exact actor/source/transaction/workspace/config/plan binding are
-        persisted. Host paths and internal content digests are never returned.
+        persisted. Planning needs no step-up proof in any state; in full state
+        the confirmation lasts 15 minutes and is usable only together with a
+        fresh step-up proof at apply. Host paths and internal content digests are never returned.
       tags: [Deployments]
       parameters:
         - $ref: "#/components/parameters/Origin"
@@ -2942,13 +2946,14 @@ paths:
       summary: Consume a plan confirmation and enqueue deployment apply
       description: |
         Bootstrap uses its transaction-bound plan confirmation. Full-state
-        direct sessions must additionally send the local step-up proof used to
-        obtain that plan confirmation. Step-up and confirmation consumption,
+        sessions must additionally send a fresh step-up proof, requested after
+        the plan was reviewed and bound to that same session, target, and plan
+        state. Step-up and confirmation consumption,
         apply-job creation, and idempotency registration are one jobs.lock
         transaction preceded by a durable audit intent. Raw proofs are never
         persisted. An identical Idempotency-Key retry returns the original job
-        without consuming either proof again; a changed request or a second key
-        returns 409. Trusted-proxy full apply remains hidden.
+        without consuming either proof again, even when the retry carries a new
+        step-up proof; any other changed field or a second key returns 409. Trusted-proxy full apply remains hidden.
       tags: [Deployments]
       parameters:
         - $ref: "#/components/parameters/Origin"
@@ -3414,6 +3419,10 @@ paths:
         the strong ETag returned by the Module list. The durable job performs a
         second CAS check and writes fail-closed audit immediately before the
         existing configuration WAL publishes the new desired state.
+        Disabling sets `modules.<module>.enabled` to false and keeps the
+        Module's settings; enabling removes that entry. The job fails with
+        `config_candidate_invalid` and a reason when an enabled Module still
+        needs a disabled one.
       tags: [Modules]
       parameters:
         - $ref: "#/components/parameters/Origin"
@@ -3491,6 +3500,12 @@ paths:
         changes and confirms that data is not touched. To execute, repeat the
         active deployment, preview digest, target deployment, and exact guarded
         change list, select allow_risky explicitly, and supply Idempotency-Key.
+        Console sessions must also send a fresh step-up proof issued for
+        deployment.rollback and bound to the same session, target, and impact;
+        a missing proof returns 428. The preview needs no proof. The proof is
+        consumed before the job is created and is not part of the idempotent
+        request, so an identical retry with a new proof returns the original
+        job. Requests over the host terminal socket carry no proof.
         The job revalidates that impact under the runtime lock.
       tags: [Deployments]
       parameters:
@@ -4856,8 +4871,10 @@ components:
       name: outcome
       in: query
       required: false
-      description: Keep only events with exactly this outcome.
-      schema: {type: string, minLength: 1, maxLength: 64}
+      description: Keep only events with exactly one of these outcomes. Repeat the parameter to give several.
+      style: form
+      explode: true
+      schema: {type: array, minItems: 1, maxItems: 16, items: {type: string, minLength: 1, maxLength: 64}}
     AuditSinceFilter:
       name: since
       in: query
@@ -5939,15 +5956,10 @@ components:
       type: object
       additionalProperties: false
       properties:
-        step_up_proof:
-          type: string
-          pattern: "^sup_[A-Za-z0-9_-]{43}$"
-          writeOnly: true
-          description: Required in full state and forbidden during bootstrap.
         deployment_id:
           type: string
           maxLength: 255
-          description: Optional existing ready deployment target bound into the full-state step-up proof.
+          description: Optional existing ready deployment target. Full state only; apply and its step-up proof must name the same target.
     PlanDigest:
       type: string
       description: Stable SHA-256 digest of the complete typed plan and opaque config validator.
@@ -6267,6 +6279,11 @@ components:
           items:
             type: string
           description: Required only for execution and must exactly equal preview.guarded_changes in order.
+        step_up_proof:
+          type: string
+          pattern: "^sup_[A-Za-z0-9_-]{43}$"
+          writeOnly: true
+          description: Required for execution from a console session; not needed for the preview.
     RollbackPreviewResponse:
       type: object
       additionalProperties: false
@@ -6337,8 +6354,9 @@ components:
       properties:
         password:
           type: string
-          minLength: 1
+          minLength: 8
           format: password
+          description: At least 8 Unicode code points and at most 1024 bytes of UTF-8. A shorter value returns 400 `owner_password_too_short`.
           writeOnly: true
     LocalLoginRequest:
       type: object
@@ -6363,7 +6381,7 @@ components:
           description: Required only for the direct local-owner source; forbidden on the trusted-proxy source.
         action:
           type: string
-          enum: [deployment.apply, local_admin.reveal]
+          enum: [deployment.apply, deployment.rollback, local_admin.reveal]
         workspace_id:
           type: string
           minLength: 1
@@ -6371,7 +6389,7 @@ components:
         deployment_id:
           type: string
           maxLength: 255
-          description: Optional target for deployment.apply; mutually exclusive with target_id.
+          description: Optional target for deployment.apply, required target for deployment.rollback; mutually exclusive with target_id.
         target_id:
           type: string
           minLength: 1
@@ -6394,7 +6412,7 @@ components:
           format: date-time
         action:
           type: string
-          enum: [deployment.apply, local_admin.reveal]
+          enum: [deployment.apply, deployment.rollback, local_admin.reveal]
         workspace_id:
           type: string
           minLength: 1
@@ -6442,6 +6460,10 @@ components:
         transaction_id:
           type: string
           minLength: 1
+        enrollment_origin:
+          type: string
+          format: uri
+          description: HTTPS destination for LAN DNS confirmation on authenticated session refresh during enrollment.
     EnrollmentHandoffResponse:
       type: object
       additionalProperties: false
@@ -6735,11 +6757,18 @@ components:
         default:
           type: string
           description: Omitted for sensitive fields and when no public literal default is available.
+        setup_value:
+          type: string
+          description: Optional host-derived non-secret input for first setup. Never contains a service token. An explicit workspace value takes precedence.
         has_default:
           type: boolean
         default_source:
           type: string
           enum: [none, static, host, runtime, inherited, generated]
+        inherits_from:
+          type: string
+          minLength: 1
+          description: Path of the field whose value applies while this one has none of its own, for example `dynamic_dns.dns_provider`. Sent even when that field has no saved value. Omitted when there is no such field.
         input_required:
           type: boolean
         must_resolve:
@@ -6826,6 +6855,13 @@ components:
                     state:
                       type: string
                       enum: [set, unset]
+              required_parameters:
+                type: array
+                description: Parameters of the same Module that must be set while this choice applies, whether set on the field or inherited, for example `zone_identifier` for Cloudflare in ddns_updater. They stay `input_required` false because other choices do not need them.
+                items:
+                  type: string
+                  minLength: 1
+                uniqueItems: true
     ConfigChange:
       type: object
       additionalProperties: false
@@ -6851,6 +6887,10 @@ components:
       additionalProperties: false
       required: [api_version, workspace_id, managed, config, available_modules, fields]
       properties:
+        gopeed_setup:
+          description: Bootstrap-only status of the host-managed first-deployment registration. It records the workspace's HTTPS certificate paths and management host and, when Gopeed is selected, its service authorization.
+          type: string
+          enum: [available, pending, ready]
         api_version:
           $ref: "#/components/schemas/APIVersion"
         workspace_id:
@@ -6894,6 +6934,10 @@ components:
       additionalProperties: false
       required: [api_version, workspace_id, validator, config, available_modules, fields, changes]
       properties:
+        gopeed_setup:
+          description: Bootstrap-only status of the host-managed first-deployment registration. It records the workspace's HTTPS certificate paths and management host and, when Gopeed is selected, its service authorization.
+          type: string
+          enum: [available, ready, restarting, failed]
         api_version:
           $ref: "#/components/schemas/APIVersion"
         workspace_id:
@@ -7090,7 +7134,7 @@ components:
     JobErrorDetail:
       type: object
       additionalProperties: false
-      description: Either the guarded changes that blocked an apply, or where a deployment activation failed (Module and Compose step). Command output is never included. Failures whose cause the operator must act on (Module update or sync, dependency resolution, a stale lock) also carry that cause as reason.
+      description: Either the guarded changes that blocked an apply, or where a deployment activation failed (Module and Compose step). Command output is never included. Failures whose cause the operator must act on (Module update or sync, dependency resolution, a stale lock, settings calculation, temporary directory checks) also carry that cause as reason.
       minProperties: 1
       properties:
         module:
@@ -7104,7 +7148,7 @@ components:
         reason:
           type: string
           maxLength: 1024
-          description: The failure's own explanation, for module_update_failed, module_sync_failed, module_cache_unavailable, resolution_failed, lock_stale and version_conflict.
+          description: The failure's own explanation, for module_update_failed, module_sync_failed, module_cache_unavailable, resolution_failed, lock_stale, version_conflict, dns_credentials_invalid, calculate_failed, temp_preflight_failed, temp_reconcile_failed, temp_recovery_failed, temp_path_invalid, compose_missing, owner_files_failed, postgres_restore_required, postgres_recovery_coverage_incomplete and postgres_recovery_point_required. Known secret values are redacted.
         blocked:
           type: array
           minItems: 1
@@ -7255,6 +7299,19 @@ components:
           type: array
           items:
             type: string
+    ContainerEvent:
+      type: object
+      additionalProperties: false
+      required: [service, state]
+      properties:
+        service: { type: string }
+        state: { type: string }
+        health: { type: string }
+        exit_code: { type: integer }
+        started_at: { type: string }
+        finished_at: { type: string }
+        restarts: { type: integer }
+        oom_killed: { type: boolean }
     ModuleRuntimeStatus:
       type: object
       additionalProperties: false
@@ -7270,6 +7327,10 @@ components:
           enum: [healthy, unhealthy, starting, none, not_applicable]
         temp_storage:
           $ref: "#/components/schemas/ModuleTemporaryStorageStatus"
+        container_events:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContainerEvent'
         containers:
           type: integer
           minimum: 0
@@ -7694,6 +7755,10 @@ components:
         health:
           type: string
           minLength: 1
+        container_events:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContainerEvent'
         containers:
           type: integer
           minimum: 0
@@ -7739,6 +7804,14 @@ components:
         has_icon:
           type: boolean
           description: Whether GET .../modules/{module}/icon returns an icon.
+        host_prerequisite:
+          type: string
+          enum: [incus]
+          description: |
+            Host preparation this Module still needs before it can be deployed.
+            `incus` means this host has no Incus connection yet and the
+            configuration names no other daemon; plans that include the Module
+            fail with `module_host_not_prepared`. Omitted when nothing is missing.
         contracts:
           type: array
           description: Interchangeable dependencies such as relational_database, met by any Module that provides one of the interfaces; optional ones are switched on by a Module parameter.

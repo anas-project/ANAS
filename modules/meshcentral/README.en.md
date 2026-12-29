@@ -163,6 +163,11 @@ waits for the issuer, authorization, token, and JWKS endpoints. If the Provider
 is not ready, MeshCentral is not allowed to start and silently disable OIDC. A
 persistent failure exits the container so the Compose restart policy can retry.
 
+If MeshCentral loses its database connection while running, it restarts itself
+inside the container. If the Provider is also unavailable at that point,
+MeshCentral keeps restarting and retrying; sign-in and health recover on their
+own once both are back, without restarting the Module.
+
 ## Technical documentation
 
 See [technical documentation](docs/technical.en.md) for password storage, environment scope, hooks, networks, resources, and tests.

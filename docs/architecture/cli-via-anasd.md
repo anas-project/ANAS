@@ -102,6 +102,9 @@ anasd 运行前检查（`internal/terminalrelay/policy.go`）：
   需要 sudo，配置与状态应通过 `anas config`、`anas status` 等命令查看。`userdata/` 由容器写入，与现在相同。
 - 升级迁移：已有工作区不需要改动；之前属主创建的文件 root 照样能写。
 
+- 例外：选择 Gopeed 时，`config set`、`apply`、`start`、`restart`、`rollback` 由 root 命令持锁，再以工作区目录
+  所有者启动同一程序执行部署，与控制台一致，因为 Gopeed 拒绝以 root 部署。
+
 ## 8. 分期
 
 1. socket 监听、UID 授权、`anas` 组、审计来源；`anas console ping` 检查终端到 anasd 的整条路径。已实现。

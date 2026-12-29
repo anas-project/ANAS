@@ -65,6 +65,33 @@ type Manager struct {
 	tokens    map[string]credential
 }
 
+// InstanceCredentialDir returns only a unique, dedicated controller mount.
+// Do not reuse a client with broader permissions or an expired token.
+func (m *Manager) InstanceCredentialDir(workspace, module string) string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	config, err := m.load()
+	if err != nil || config.Directory != m.directory {
+		return ""
+	}
+	dir := ""
+	for _, client := range config.Clients {
+		if !client.Enabled || len(client.Grants) != 1 {
+			continue
+		}
+		g := client.Grants[0]
+		if g.Workspace != workspace || g.Permission != "runtime.instances.control" || len(g.Resources) != 1 || g.Resources[0] != module {
+			continue
+		}
+		token, ok := m.tokens[client.ID]
+		if dir != "" || !ok || !m.now().Before(token.expires) || token.uid != client.UID || token.gid != client.GID {
+			return ""
+		}
+		dir = filepath.Join(config.Directory, client.ID)
+	}
+	return dir
+}
+
 func New(options Options) (*Manager, error) {
 	if options.LoadConfig == nil {
 		return nil, errors.New("service authentication requires a configuration loader")

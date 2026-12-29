@@ -16,6 +16,7 @@ import { listModuleCommands, type ModuleCommand } from "../api/workspace"
 import ConfirmDialog from "../components/ConfirmDialog.vue"
 import EmptyState from "../components/EmptyState.vue"
 import SkeletonList from "../components/SkeletonList.vue"
+import ModuleRuntimeLog from "./ModuleRuntimeLog.vue"
 import StatusBadge from "../components/StatusBadge.vue"
 import SettingsForm from "../config/SettingsForm.vue"
 import { messages, type Locale } from "../i18n/messages"
@@ -25,7 +26,7 @@ import { routeHref, type ModuleTab } from "../nav"
 import WorkspaceNetwork from "../network/WorkspaceNetwork.vue"
 import ModuleCommands from "./ModuleCommands.vue"
 import ModuleLifecycleActions from "./ModuleLifecycleActions.vue"
-import { moduleSummary, moduleTitle, pendingModuleChange } from "./model"
+import { entryPointHost, entryPointLabel, moduleSummary, moduleTitle, moduleTitleOf, pendingModuleChange } from "./model"
 
 type ModuleState = components["schemas"]["ModuleState"]
 type ModuleRuntime = components["schemas"]["ModuleRuntimeStatus"]
@@ -45,6 +46,7 @@ const emit = defineEmits<{ jobCreated: [jobID: string]; saved: [workspace: strin
 
 const workspace = toRef(props, "workspaceId")
 const state = ref<ModuleState | null>(null)
+const modules = ref<ModuleState[]>([])
 const etag = ref("")
 const catalogRelease = ref<string | null>(null)
 const runtime = ref<ModuleRuntime[]>([])
@@ -79,23 +81,29 @@ function tabHref(target: ModuleTab): string {
   return routeHref({ page: "modules", workspace: workspace.value, tab: props.module, sub: target })
 }
 
+function moduleHref(name: string): string {
+  return routeHref({ page: "modules", workspace: workspace.value, tab: name })
+}
+
 function showError(error: unknown): void {
   errorCode.value = error instanceof APIProblemError ? error.code : "request_failed"
 }
 
 // Tab discovery reads are independent; one failing (for example no active
-// deployment for commands) only hides that tab.
+// deployment for commands) only hides that tab. The page is filled in one step
+// once all of them have answered, so no tab or value appears late.
 async function load(): Promise<void> {
   if (loading.value) return
   loading.value = true
   errorCode.value = null
   try {
-    const modules = await getWorkspaceModules(workspace.value, props.locale)
-    const found = modules.data.modules.find((item) => item.name === props.module) ?? null
+    const list = await getWorkspaceModules(workspace.value, props.locale)
+    const found = list.data.modules.find((item) => item.name === props.module) ?? null
     missing.value = found === null
-    state.value = found
-    etag.value = modules.etag
-    if (found === null) return
+    if (found === null) {
+      state.value = null
+      return
+    }
     const name = found.name
     const [catalog, status, config, commandList, admins, leases] = await Promise.allSettled([
       getModuleCatalog(workspace.value),
@@ -105,6 +113,9 @@ async function load(): Promise<void> {
       listLocalAdmins(workspace.value),
       found.deployed_release === null ? Promise.reject(new Error("skip")) : getWorkspaceLeaseNetworks(workspace.value),
     ])
+    modules.value = list.data.modules
+    state.value = found
+    etag.value = list.etag
     catalogRelease.value = catalog.status === "fulfilled" ? (catalog.value.catalog.modules.find((item) => item.module === name)?.release ?? null) : null
     runtime.value = status.status === "fulfilled" ? status.value.module_runtime.filter((item) => item.module === name) : []
     hasSettings.value = config.status === "fulfilled" && found.configuration_state === "selected" && config.value.data.fields.some((field) => field.module === name)
@@ -165,6 +176,8 @@ onMounted(() => void load())
     <SkeletonList v-if="loading && state === null && !missing" :label="text.moduleLoading" />
     <EmptyState v-else-if="missing" :title="text.moduleMissing" :help="text.moduleMissingHelp" />
 
+    <p v-else-if="state === null && errorCode" class="error-message" role="alert"><strong>{{ text.errorTitle }}</strong> {{ problemMessage(locale, errorCode) }}</p>
+
     <template v-else-if="state">
       <header class="page-header">
         <div>
@@ -192,7 +205,12 @@ onMounted(() => void load())
             <div><dt>{{ text.moduleInstalled }}</dt><dd>{{ state.installed_release ?? "—" }}</dd></div>
             <div><dt>{{ text.moduleCatalog }}</dt><dd>{{ catalogRelease ?? "—" }}</dd></div>
             <div><dt>{{ text.moduleContainers }}</dt><dd>{{ state.containers }}</dd></div>
-            <div><dt>{{ text.moduleDependencies }}</dt><dd>{{ state.dependencies.join(", ") || text.none }}</dd></div>
+            <div><dt>{{ text.moduleDependencies }}</dt><dd>
+              <span v-if="state.dependencies.length" class="link-list" data-module-dependencies>
+                <a v-for="name in state.dependencies" :key="name" :href="moduleHref(name)">{{ moduleTitleOf(name, modules) }}</a>
+              </span>
+              <template v-else>{{ text.none }}</template>
+            </dd></div>
           </dl>
           <p v-if="pending" class="callout callout-warning" role="note">
             <strong>{{ text[`change_${pending}`] }}</strong>
@@ -203,21 +221,24 @@ onMounted(() => void load())
 
         <section class="detail-panel">
           <h3>{{ text.moduleActionsTitle }}</h3>
-          <ModuleLifecycleActions :workspace-id="workspaceId" :csrf="csrf" :locale="locale" :module="state" @job-created="emit('jobCreated', $event)" />
-          <div class="page-actions">
-            <button type="button" :class="enabled ? 'secondary-button' : 'primary-button'" :disabled="busy || etag === '' || state.configuration_state === 'dependency'" @click="confirmToggle = true">
-              {{ enabled ? text.moduleDisable : text.moduleEnable }}
-            </button>
-            <button v-if="updateAvailable" type="button" class="secondary-button" :disabled="busy" @click="updateRelease">
+          <nav v-if="state.entry_points.length" class="module-entry-points" :aria-label="text.moduleEntryPoints">
+            <a v-for="entry in state.entry_points" :key="entry.id" :href="entry.uri" target="_blank" rel="noopener noreferrer">
+              <span>{{ entryPointLabel(entry.id, text) }} <span aria-hidden="true">↗</span></span>
+              <small>{{ entryPointHost(entry.uri) }}</small>
+            </a>
+          </nav>
+          <ModuleLifecycleActions :workspace-id="workspaceId" :csrf="csrf" :locale="locale" :module="state" @job-created="emit('jobCreated', $event)">
+            <button v-if="updateAvailable" type="button" class="secondary-button button-small" :disabled="busy" @click="updateRelease">
               {{ text.moduleUpdateTo }} {{ catalogRelease }}
             </button>
-          </div>
+            <button type="button" class="button-small" :class="enabled ? 'secondary-button button-danger' : 'primary-button'" :disabled="busy || etag === '' || state.configuration_state === 'dependency'" @click="confirmToggle = true">
+              {{ enabled ? text.moduleDisable : text.moduleEnable }}
+            </button>
+          </ModuleLifecycleActions>
           <p class="muted">{{ text.moduleToggleHelp }}</p>
-          <nav v-if="state.entry_points.length" class="module-entry-points" :aria-label="text.moduleEntryPoints">
-            <a v-for="entry in state.entry_points" :key="entry.id" :href="entry.uri" target="_blank" rel="noopener noreferrer">{{ entry.id }}</a>
-          </nav>
         </section>
 
+        <ModuleRuntimeLog :events="state.container_events" :locale="locale" />
         <TemporaryStorageStatus :modules="runtime" :locale="locale" />
       </div>
 

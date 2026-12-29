@@ -100,7 +100,14 @@ export function configModuleNames(
 
 export function moduleSelected(document: ConfigDocument, module: string): boolean {
   const modules = document.modules
-  return isRecord(modules) && Object.prototype.hasOwnProperty.call(modules, module)
+  if (!isRecord(modules) || !Object.prototype.hasOwnProperty.call(modules, module)) return false
+  // A disabled Module keeps its settings with enabled: false.
+  const entry = modules[module]
+  return !(isRecord(entry) && entry.enabled === false)
+}
+
+export function selectedModuleNames(document: ConfigDocument): string[] {
+  return Object.keys(document.modules ?? {}).filter((name) => moduleSelected(document, name))
 }
 
 export function setModuleSelected(document: ConfigDocument, module: string, selected: boolean): void {
@@ -109,6 +116,7 @@ export function setModuleSelected(document: ConfigDocument, module: string, sele
     if (!isRecord(document.modules)) document.modules = {}
     const modules = document.modules as Record<string, unknown>
     if (!isRecord(modules[module])) modules[module] = {}
+    delete (modules[module] as Record<string, unknown>).enabled
     return
   }
   if (!isRecord(document.modules)) return

@@ -17,13 +17,17 @@ import (
 )
 
 type workspaceDeploymentPlanApplication struct {
-	workspace  string
-	configPath string
-	moduleRoot func() (string, error)
-	events     application.EventSink
-	lockCode   string
-	daemon     bool
-	jsonMode   bool
+	workspace          string
+	configPath         string
+	moduleRoot         func() (string, error)
+	events             application.EventSink
+	lockCode           string
+	daemon             bool
+	jsonMode           bool
+	ownerUID, ownerGID int
+	// terminal marks the owner's process of a terminal command: a daemon
+	// environment without a console plan or preview to compare against.
+	terminal bool
 }
 
 var _ application.DeploymentPlanService = (*workspaceDeploymentPlanApplication)(nil)
@@ -71,6 +75,13 @@ func NewWorkspaceDeploymentServiceWithEvents(workspace string, events applicatio
 		lockCode: "runtime_lock_unavailable",
 		daemon:   true,
 	}
+}
+
+// NewOwnerDeploymentService pins the identity from the root-owned registration.
+func NewOwnerDeploymentService(workspace string, events application.EventSink, uid, gid int) application.DeploymentService {
+	s := NewWorkspaceDeploymentServiceWithEvents(workspace, events).(*workspaceDeploymentPlanApplication)
+	s.ownerUID, s.ownerGID = uid, gid
+	return s
 }
 
 func newCLIDeploymentPlanService(workspace, configPath, explicitModuleRoot string, events application.EventSink) *workspaceDeploymentPlanApplication {
@@ -189,12 +200,20 @@ func (service *workspaceDeploymentPlanApplication) planLocked(ctx context.Contex
 	if err := a.materializeDNSCredentials(); err != nil {
 		return application.PlanResult{}, deploymentApplicationErrorFromCLI(preconditionErrorf("dns_credentials_invalid", "%s", err.Error()))
 	}
+	for _, name := range a.order {
+		if moduleHostPrerequisite(name, strings.TrimSpace(a.env[a.envPrefixFor(incusModule)+"_ENDPOINT"]) != "") != "" {
+			return application.PlanResult{}, deploymentApplicationErrorFromCLI(preconditionErrorf(hostNotPreparedCode, "%s", hostNotPreparedMessage(name)))
+		}
+	}
 	a.reportDynamicDNSOverlaps()
 	current, err := readManagedConfigSnapshot(service.workspace)
 	if err != nil {
 		return application.PlanResult{}, configServiceBoundaryError("config_state_invalid", err)
 	}
 	result := deploymentPlanResult(a)
+	if err := a.announcePostgresMaintenance(result.ModulePlans); err != nil {
+		return application.PlanResult{}, deploymentApplicationErrorFromCLI(preconditionErrorf("deployment_unreadable", "%s", err.Error()))
+	}
 	result.ApplicationCatalogDigest, err = a.planApplicationCatalog()
 	if err != nil {
 		return application.PlanResult{}, deploymentApplicationErrorFromCLI(preconditionErrorf("application_catalog_invalid", "%s", err.Error()))
@@ -287,13 +306,13 @@ func (service *workspaceDeploymentPlanApplication) Apply(ctx context.Context, re
 		return application.ApplyResult{}, deploymentApplicationError(code, err)
 	}
 	defer unlock()
-	return service.applyLocked(ctx, request, false)
+	return service.applyAsOwner(ctx, request)
 }
 
 // Restore already owns the workspace lock. It must not release it to apply.
 func (service *workspaceDeploymentPlanApplication) applyLocked(ctx context.Context, request application.ApplyRequest, restoring bool) (application.ApplyResult, error) {
 	base := stateDir(service.workspace)
-	if service.daemon {
+	if service.daemon && !service.terminal {
 		plan, err := service.planLocked(ctx)
 		if err != nil {
 			return application.ApplyResult{}, err
@@ -457,6 +476,11 @@ func (service *workspaceDeploymentPlanApplication) ExecuteLifecycle(ctx context.
 		return application.LifecycleResult{}, deploymentApplicationError(service.applicationLockCode(), err)
 	}
 	defer unlock()
+	return service.executeLifecycleLocked(ctx, request)
+}
+
+func (service *workspaceDeploymentPlanApplication) executeLifecycleLocked(ctx context.Context, request application.LifecycleRequest) (application.LifecycleResult, error) {
+	base := stateDir(service.workspace)
 	// Check persistent data safety before preview/Compose or restart's stop.
 	// Wrapping startDeployment's precondition as start_failed hides the
 	// actionable recovery cause from both CLI and HTTP callers.
@@ -480,11 +504,24 @@ func (service *workspaceDeploymentPlanApplication) ExecuteLifecycle(ctx context.
 	if err != nil {
 		return application.LifecycleResult{}, err
 	}
-	if service.daemon && (preview.DeploymentID != request.ExpectedDeploymentID || preview.Digest != request.ExpectedDigest || !equalStringSlices(preview.AffectedModules, request.ExpectedModules)) {
+	if service.daemon && !service.terminal && (preview.DeploymentID != request.ExpectedDeploymentID || preview.Digest != request.ExpectedDigest || !equalStringSlices(preview.AffectedModules, request.ExpectedModules)) {
 		return application.LifecycleResult{}, &application.Error{
 			Kind: application.ErrorKindFailedPrecondition, Code: "lifecycle_preview_changed",
 			Message: "active deployment or lifecycle dependency chain changed after confirmation",
 		}
+	}
+	// Decided before anything stops: root cannot start the owner's Module again.
+	if uid, gid, err := service.ownerFor(request.Action != application.LifecycleStop && contains(preview.AffectedModules, ownerModule)); err != nil {
+		return application.LifecycleResult{}, err
+	} else if uid != 0 {
+		event, err := ownerOperation(service, ctx, uid, gid, ownerApplyInput{Lifecycle: &request, Confirmed: request.Confirmed})
+		if err != nil {
+			return application.LifecycleResult{}, err
+		}
+		if event.Lifecycle == nil {
+			return application.LifecycleResult{}, ownerResultMissing()
+		}
+		return *event.Lifecycle, nil
 	}
 	cli, err := detectComposeForExecution(ctx, service.daemon)
 	if err != nil {
@@ -516,19 +553,35 @@ func (service *workspaceDeploymentPlanApplication) ExecuteLifecycle(ctx context.
 		}
 		return a.stopRelease(root, service.jsonMode)
 	}
+	// Cleared before the start, which would otherwise skip these Modules.
+	clearStopped := func() error {
+		names := preview.AffectedModules
+		if wholeDeployment {
+			names = active.StoppedModules
+		}
+		if err := clearStoppedModules(base, active, names); err != nil {
+			return failuref("write_failed", "clear manually stopped Modules: %s", err.Error())
+		}
+		return nil
+	}
 	switch request.Action {
 	case application.LifecycleStart:
+		if err = clearStopped(); err != nil {
+			break
+		}
 		err = startDeployment(a, root, preview.AffectedModules, service.jsonMode)
 		if err != nil {
-			err = failuref("start_failed", "%s", err.Error())
+			err = startFailure(err)
 		}
 	case application.LifecycleRestart:
 		if err = a.preflightTemporaryStorage(preview.AffectedModules); err != nil {
 			err = preconditionErrorf("temp_preflight_failed", "%s", err.Error())
 		} else if err = stop(); err != nil {
 			err = failuref("stop_failed", "%s", err.Error())
+		} else if err = clearStopped(); err != nil {
+			break
 		} else if err = startDeployment(a, root, preview.AffectedModules, service.jsonMode); err != nil {
-			err = failuref("start_failed", "%s", err.Error())
+			err = startFailure(err)
 		}
 	case application.LifecycleStop:
 		if err = stop(); err != nil {
@@ -543,12 +596,25 @@ func (service *workspaceDeploymentPlanApplication) ExecuteLifecycle(ctx context.
 			return application.LifecycleResult{}, deploymentApplicationError("temp_state_failed", err)
 		}
 	}
+	recordStopped := false
+	if partial && request.Action == application.LifecycleStop {
+		// While PostgreSQL maintenance is pending everything is already down and
+		// only its candidate may start; a record here would block that retry.
+		pending, err := postgresMaintenancePending(base, active.ActiveDeployment)
+		if err != nil {
+			return application.LifecycleResult{}, deploymentApplicationErrorFromCLI(preconditionErrorf("state_unreadable", "%s", err.Error()))
+		}
+		if recordStopped = pending == ""; recordStopped {
+			recordStoppedModules(active, preview.AffectedModules)
+		}
+	}
 	if wholeDeployment {
+		active.RuntimeStatus = "running"
 		if request.Action == application.LifecycleStop {
 			active.RuntimeStatus = "stopped"
-		} else {
-			active.RuntimeStatus = "running"
 		}
+	}
+	if wholeDeployment || recordStopped {
 		if err := saveActiveState(base, active); err != nil {
 			return application.LifecycleResult{}, deploymentApplicationErrorFromCLI(failuref("write_failed", "record runtime status: %s", err.Error()))
 		}
@@ -641,15 +707,33 @@ func (service *workspaceDeploymentPlanApplication) Rollback(ctx context.Context,
 		return application.RollbackResult{}, deploymentApplicationError(service.applicationLockCode(), err)
 	}
 	defer unlock()
+	return service.rollbackLocked(ctx, request)
+}
+
+func (service *workspaceDeploymentPlanApplication) rollbackLocked(ctx context.Context, request application.RollbackRequest) (application.RollbackResult, error) {
+	base := stateDir(service.workspace)
 	preview, err := service.previewRollbackLocked(application.RollbackPreviewRequest{DeploymentID: request.DeploymentID})
 	if err != nil {
 		return application.RollbackResult{}, err
 	}
-	if service.daemon && (preview.ActiveDeployment != request.ExpectedActiveDeployment || preview.Digest != request.ExpectedDigest) {
+	if service.daemon && !service.terminal && (preview.ActiveDeployment != request.ExpectedActiveDeployment || preview.Digest != request.ExpectedDigest) {
 		return application.RollbackResult{}, &application.Error{
 			Kind: application.ErrorKindFailedPrecondition, Code: "rollback_preview_changed",
 			Message: "active deployment or rollback impact changed after confirmation",
 		}
+	}
+	// A failed rollback starts the active deployment again, so either counts.
+	if uid, gid, err := service.ownerFor(deploymentIncludesOwnerModule(base, preview.TargetDeployment) || deploymentIncludesOwnerModule(base, preview.ActiveDeployment)); err != nil {
+		return application.RollbackResult{}, err
+	} else if uid != 0 {
+		event, err := ownerOperation(service, ctx, uid, gid, ownerApplyInput{Rollback: &request, Confirmed: request.Confirmed})
+		if err != nil {
+			return application.RollbackResult{}, err
+		}
+		if event.Rollback == nil {
+			return application.RollbackResult{}, ownerResultMissing()
+		}
+		return *event.Rollback, nil
 	}
 	targetID := preview.TargetDeployment
 	if preview.TempSwitch != nil && preview.TempSwitch.Required {
@@ -963,6 +1047,12 @@ func planResultCLIText(result application.PlanResult) string {
 	out.WriteByte('\n')
 	if result.TempSwitch != nil && result.TempSwitch.Required {
 		fmt.Fprintf(&out, "\ntemporary storage switch: stop %s; start %s\nactive sessions will be interrupted\n", strings.Join(result.TempSwitch.StopModules, ", "), strings.Join(result.TempSwitch.StartModules, ", "))
+	}
+	for _, plan := range result.ModulePlans {
+		if text := plan["postgres_maintenance"]; text != "" {
+			fmt.Fprintf(&out, "\npostgresql maintenance: %s; this requires Btrfs snapshots\n", text)
+			break
+		}
 	}
 	if len(result.IAM.Consumers) != 0 {
 		if result.IAM.Provider != nil {

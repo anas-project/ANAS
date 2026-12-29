@@ -225,3 +225,20 @@ func TestDynamicDNSWithoutDNSProviderNamesTheMissingSetting(t *testing.T) {
 		t.Fatal("config validation defers a missing DNS provider; planning does not")
 	}
 }
+
+// Disabling the recorded implementation hands over to the other one only when
+// the user selected it.
+func TestDynamicDNSDisabledLockedImplementation(t *testing.T) {
+	disabled := false
+	lock := &moduleLock{Bindings: map[string]map[string]string{deploymentBindingKey: {capabilityDynamicDNS: "ddns_updater"}}}
+	cfg := dynamicDNSConfig("auto", "cloudflare", "ddns_updater", "ddns_go")
+	cfg.Modules.Values["ddns_updater"] = config.ModuleConfig{Enabled: &disabled}
+	if provider, err := dynamicDNSApp(cfg, lock).resolveDynamicDNS(); err != nil || provider != "ddns_go" {
+		t.Fatalf("provider = %q, err = %v", provider, err)
+	}
+	cfg = dynamicDNSConfig("auto", "cloudflare", "ddns_updater")
+	cfg.Modules.Values["ddns_updater"] = config.ModuleConfig{Enabled: &disabled}
+	if _, err := dynamicDNSApp(cfg, lock).resolveDynamicDNS(); err == nil || !strings.Contains(err.Error(), "is disabled") {
+		t.Fatalf("err = %v, want the disabled implementation named", err)
+	}
+}

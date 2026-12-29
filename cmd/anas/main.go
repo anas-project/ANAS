@@ -7,6 +7,12 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == runner.OwnerApplyFlag {
+		if runner.RunOwnerApply() != nil {
+			os.Exit(1)
+		}
+		return
+	}
 	if err := runner.Main(os.Args[1:]); err != nil {
 		// A command that speaks the JSON contract has already written its
 		// failure document to stdout. Printing the message again on stderr

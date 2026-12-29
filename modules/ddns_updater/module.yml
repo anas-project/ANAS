@@ -117,6 +117,12 @@ config:
     - ANAS_FORWARD_AUTH_MIDDLEWARE
 features:
   domain: true
+management:
+  surfaces:
+    - id: web
+      uri_from: DDNS_UPDATER_APPLICATION_URL
+      authentication:
+        primary: forward_auth
 logic:
   hook:
     command:

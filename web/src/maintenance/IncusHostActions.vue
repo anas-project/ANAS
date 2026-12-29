@@ -99,6 +99,7 @@ onBeforeUnmount(() => { flow.dispose(); pruneFlow.dispose() })
     </template>
     <div v-if="imagePruneAvailable" class="plan-preview">
       <h4>{{ text.incusImagePruneTitle }}</h4>
+      <p class="muted">{{ text.incusImagePruneHelp }}</p>
       <button type="button" class="secondary-button" :disabled="disabled || pruneBusy || !workspace" @click="preparePrune">{{ text.incusImagePrunePlanRun }}</button>
       <p v-if="pruneBusy" role="status">{{ text.incusPlanning }}</p>
       <p v-if="pruneError" class="error-message" role="alert">{{ problemMessage(locale, pruneError) }}</p>

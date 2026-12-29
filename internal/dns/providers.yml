@@ -25,6 +25,9 @@
 # lego consumes its credentials as environment variables under the listed keys
 # and has no slots, so the role is informational there.
 #
+# `parameters` names config parameters of the engine's own Module that this
+# platform cannot work without, although other platforms ignore them.
+#
 # Every entry below was checked against the engine's own documentation or
 # source. Do not add a platform from memory: a wrong key name surfaces as an
 # authentication failure at runtime, which is expensive to trace back here.
@@ -119,6 +122,7 @@ platforms:
         provider: cloudflare
         credentials:
           - {key: CLOUDFLARE_DNS_API_TOKEN, role: secret}
+        parameters: [zone_identifier]
 
   - name: huaweicloud
     title: Huawei Cloud DNS

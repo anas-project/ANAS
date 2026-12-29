@@ -1707,6 +1707,34 @@ func matchEnvPattern(patterns []string, key string) bool {
 	return false
 }
 
+// envPatternsOverlap reports whether some environment key can match both lists.
+func envPatternsOverlap(left, right []string) bool {
+	for _, a := range left {
+		for _, b := range right {
+			aStem, bStem := strings.Trim(a, "*"), strings.Trim(b, "*")
+			switch {
+			case a == aStem:
+				if matchEnvPattern([]string{b}, a) {
+					return true
+				}
+			case b == bStem:
+				if matchEnvPattern([]string{a}, b) {
+					return true
+				}
+			case strings.HasPrefix(a, "*") != strings.HasPrefix(b, "*"):
+				return true
+			case strings.HasPrefix(a, "*"):
+				if strings.HasSuffix(aStem, bStem) || strings.HasSuffix(bStem, aStem) {
+					return true
+				}
+			case strings.HasPrefix(aStem, bStem) || strings.HasPrefix(bStem, aStem):
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // moduleParamEnvKey maps a module's manifest parameter name to the env key it
 // produces. A module's parameters normally acquire its prefix; one whose bare env
 // name the module lists in `config.exports` keeps that bare name instead. That is

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // REQUIREMENTS: CONSOLEUX-R-017 CONSOLEUX-R-018
 // Two confirmation levels: an impact level that lists what changes, and a
-// danger level that also requires typing the target name.
+// danger level that also requires typing the target name. The default slot
+// holds further details, such as an impact that is still being read.
 import { computed, ref, watch } from "vue"
 
 import { ElButton, ElInput } from "../ui"
@@ -13,23 +14,26 @@ const props = defineProps<{
   help?: string
   impactLabel?: string
   impact?: readonly string[]
-  typedName?: string
+  typedName?: string | undefined
   typedNameLabel?: string
   confirmLabel: string
   cancelLabel: string
   danger?: boolean
+  disabled?: boolean
+  busy?: boolean
 }>()
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
 
 const typed = ref("")
 const ready = computed(() => props.typedName === undefined || typed.value === props.typedName)
 
-watch(() => props.open, () => { typed.value = "" })
+watch([() => props.open, () => props.typedName], () => { typed.value = "" })
 </script>
 
 <template>
   <ModalDialog :open="open" :title="title" :close-label="cancelLabel" @close="emit('cancel')">
     <p v-if="help" class="dialog-help">{{ help }}</p>
+    <slot />
     <template v-if="impact && impact.length">
       <h3 class="modal-subtitle">{{ impactLabel }}</h3>
       <ul class="compact-list">
@@ -42,7 +46,7 @@ watch(() => props.open, () => { typed.value = "" })
     </label>
     <template #actions>
       <ElButton @click="emit('cancel')">{{ cancelLabel }}</ElButton>
-      <ElButton :type="danger ? 'danger' : 'primary'" :disabled="!ready" @click="emit('confirm')">{{ confirmLabel }}</ElButton>
+      <ElButton :type="danger ? 'danger' : 'primary'" :loading="busy" :disabled="!ready || disabled || busy" @click="emit('confirm')">{{ confirmLabel }}</ElButton>
     </template>
   </ModalDialog>
 </template>

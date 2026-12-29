@@ -1008,7 +1008,7 @@ go test ./internal/runner -count=1 -run '^TestFileAccess'
 - 级别：`contract`
 - 覆盖需求：`FILEACCESS-R-002`、`FILEACCESS-R-003`、`FILEACCESS-R-015`
 - 需求复核摘要：`sha256:059c11d0bfe56c9d1544f0c8edb066f7752b4b4a975871825f963ecd4816cad2`
-- 实现复核摘要：`sha256:24949d1174204ae3fe02ff4f44f0c1b7ea15fb89dc383f378729e6d3a9acada6`
+- 实现复核摘要：`sha256:b20e82cfa52f29bd48083f352796a7b0b4f7cbb394f2f1cc7e6159f39a1bfe65`
 - Fixture：本机非 root Hook，两名虚构用户与临时 Secret Store/应用配置，不运行容器
 - 目标能力：`go`、`filesystem`
 - Oracle 来源：`return-value`、`filesystem`、`error-contract`
@@ -1451,7 +1451,7 @@ go test ./internal/fileaccess -count=1 -run '^TestDockerInstalledGopeedFromSamba
 - 级别：`contract`
 - 覆盖需求：`FILEACCESS-R-005`、`FILEACCESS-R-015`
 - 需求复核摘要：`sha256:c23117b33ea24a07efe3e938db1cb93f10bab2c3b748bb6851758b782ed13e49`
-- 实现复核摘要：`sha256:15e46fa1627b7dcfa96f03ba1bed1e4e9768acccf163f28943e843d5558787f9`
+- 实现复核摘要：`sha256:7814c197157e049bd6209c8e9dae00300565e9ab4391ae421ec3d31790ce9aa4`
 - Fixture：二进制会话单元反例与独立离线VM实际Samba VFS编译/加载，原始SID和实际Unix token，真实临时域
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`
 - Oracle 来源：`runtime`、`filesystem`、`api`、`return-value`、`error-contract`
@@ -1509,7 +1509,7 @@ go test ./modules/samba_fs/fileaccess -count=1 -run '^Test(SMBSession|SMBTemplat
 - 级别：`contract`
 - 覆盖需求：`FILEACCESS-R-005`、`FILEACCESS-R-015`
 - 需求复核摘要：`sha256:c23117b33ea24a07efe3e938db1cb93f10bab2c3b748bb6851758b782ed13e49`
-- 实现复核摘要：`sha256:3884989a8d9046e7799e6686f71cbb6ae03d36bc2586f50a6c99710205580c0e`
+- 实现复核摘要：`sha256:437bcbd4d8b9f835dffc590799bf2f49bcce9d867526851eed811a79044803ae`
 - Fixture：无网卡/宿主共享的新VM；原始OCI和签名APT离线输入，实际BuildKit多阶段构建与镜像自己的入口/CLI/Native
 - 目标能力：`go`、`linux`、`docker`、`filesystem`、`process`、`network`
 - Oracle 来源：`runtime`、`filesystem`、`api`、`return-value`、`error-contract`
@@ -1570,7 +1570,7 @@ python3 test-env/fixtures/file-access-install/release_server_test.py
 - 级别：`contract`
 - 覆盖需求：`FILEACCESS-R-005`、`FILEACCESS-R-015`
 - 需求复核摘要：`sha256:c23117b33ea24a07efe3e938db1cb93f10bab2c3b748bb6851758b782ed13e49`
-- 实现复核摘要：`sha256:104e66bc6989f2297c1745e47ed142fb9e61a37e0e35133b76d32eb16c477c17`
+- 实现复核摘要：`sha256:b710fe1370e0465b2fe5db645189af8fd1444680102109187bc81aa939504fdf`
 - Fixture：命令故障注入与独立离线VM内AMD64真实runtime阶段、新建AD；不在已有域执行
 - 目标能力：`go`、`filesystem`、`process`、`linux`、`docker`、`network`
 - Oracle 来源：`filesystem`、`runtime`、`return-value`、`error-contract`

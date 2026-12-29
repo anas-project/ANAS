@@ -12,9 +12,12 @@ import {
   issuePreAuthCSRF,
   loginLocalOwner,
   logoutLocalOwner,
+  minimumOwnerPasswordCharacters,
+  ownerPasswordIssue,
   readCookie,
   refreshAuthSession,
   submitEnrollmentHandoff,
+  validateEnrollmentHandoff,
 } from "./api/auth"
 import { api } from "./api/client"
 import { APIProblemError, jobFailureMessage, problemMessage } from "./api/problems"
@@ -80,13 +83,15 @@ import {
   type ModuleTab,
   type NavGroup,
 } from "./nav"
-import { applyTheme, saveLocale, saveTheme, storedLocale, storedTheme, themes, type Theme } from "./preferences"
-import { createJobTracker } from "./shell/jobs"
-import { notify } from "./shell/notify"
+import { rememberedSelection, applyTheme, saveLocale, saveTheme, storedLocale, storedTheme, themes, type Theme } from "./preferences"
+import { createJobTracker, extendsBootstrapSession } from "./shell/jobs"
+import { dismissErrorNotices, notify } from "./shell/notify"
+import { groupRecoveryOrigins } from "./shell/origins"
+import { bootstrapDraft, clearBootstrapDraft } from "./config/bootstrapDraft"
 import { forgetUnsavedChanges, hasUnsavedChanges } from "./shell/unsaved"
 
 type SystemResponse = components["schemas"]["SystemResponse"]
-type Phase = EntryPhase | "bootstrap-ready" | "authenticated" | "proxy-auth"
+type Phase = EntryPhase | "dns" | "bootstrap-ready" | "authenticated" | "proxy-auth"
 
 const locale = ref<Locale>(initialLocale(navigator.languages, storedLocale()))
 const theme = ref<Theme>(storedTheme())
@@ -125,8 +130,9 @@ const insecureTransport = window.location.protocol !== "https:"
 const sessionWarningMs = 5 * 60 * 1000
 const text = computed(() => messages[locale.value])
 const errorText = computed(() => (errorCode.value === null ? "" : problemMessage(locale.value, errorCode.value)))
+const sessionExtended = computed(() => sessionKind.value === "bootstrap" && extendsBootstrapSession(jobTracker.running))
 const sessionRemaining = computed(() =>
-  sessionExpiry.value === null ? null : remainingMs(sessionExpiry.value, clockTick.value),
+  sessionExpiry.value === null ? null : remainingMs(sessionExpiry.value, clockTick.value, sessionExtended.value),
 )
 const sessionExpiring = computed(
   () => sessionRemaining.value !== null && sessionRemaining.value <= sessionWarningMs,
@@ -134,13 +140,13 @@ const sessionExpiring = computed(
 const sessionCountdown = computed(() => formatCountdown(sessionRemaining.value ?? 0))
 const directListener = computed(() => system.value?.listener !== "trusted_proxy")
 const authenticationSource = computed(() => (directListener.value ? "local" : "oidc_proxy"))
-const canDownloadCA = computed(() => {
-  const issuer = system.value?.certificate_issuer
-  return (
-    (issuer === "internal" || issuer === "acme") &&
-    (system.value?.console_state === "enrollment" || phase.value === "authenticated")
-  )
-})
+// With a public (ACME) certificate no device has to trust the internal CA, so
+// neither the download nor the install guide is offered.
+const canDownloadCA = computed(() =>
+  system.value?.certificate_issuer === "internal" &&
+  (system.value.console_state === "enrollment" || phase.value === "authenticated"),
+)
+const recoveryOrigins = computed(() => groupRecoveryOrigins(system.value?.direct_recovery_urls ?? []))
 const workspaceIds = computed(() => system.value?.workspace_ids ?? [])
 const initialSetup = computed(() =>
   page.value === "overview" && workspaceIds.value.length === 0 &&
@@ -207,6 +213,16 @@ let shownHash = window.location.hash
 if (window.location.hash !== "" && initialRoute === null) queueMicrotask(() => notify("info", text.value.pageNotAvailable))
 
 const workspace = computed(() => resolveWorkspace(requestedWorkspace.value, workspaceIds.value))
+watch([workspace, phase], clearBootstrapDraft, { flush: "sync" })
+// After a reload the provider choices need to be checked again before configuration.
+watch(shellVisible, visible => {
+  if (visible && phase.value === "bootstrap-ready" && workspace.value &&
+      (page.value === "config" || page.value === "deployment") && rememberedSelection(workspace.value)) {
+    const hash = hrefFor("modules")
+    history.replaceState(null, "", hash)
+    applyHash(hash)
+  }
+})
 const pages = computed(() =>
   visiblePages({
     session: sessionKind.value,
@@ -300,7 +316,7 @@ function switchWorkspaceTo(value: string | number | boolean | (string | number |
 }
 
 function beforeUnload(event: BeforeUnloadEvent) {
-  if (hasUnsavedChanges.value) event.preventDefault()
+  if (hasUnsavedChanges.value || bootstrapDraft()) event.preventDefault()
 }
 
 // Keep the address canonical (it always names the workspace) without adding a
@@ -337,6 +353,7 @@ window.addEventListener("offline", setOffline)
 onBeforeUnmount(() => {
   navMedia.removeEventListener("change", syncNavLayout)
   window.removeEventListener("hashchange", onHashChange)
+  clearBootstrapDraft()
   window.removeEventListener("beforeunload", beforeUnload)
   window.removeEventListener("online", setOnline)
   window.removeEventListener("offline", setOffline)
@@ -383,53 +400,90 @@ const jobTracker = createJobTracker({
     // configRevision only, so a finished plan job never discards its plan.
     jobsRevision.value += 1
     if (job.kind === "deployment.apply" && job.status === "succeeded" && phase.value === "bootstrap-ready") {
-      void checkEnrollmentReady(6)
+      jobsDrawerOpen.value = false
+      void prepareDNS(16)
     }
-    if (job.status === "succeeded") notify("success", text.value.jobSucceededToast, `${job.kind} · ${job.id}`)
-    else if (job.status === "canceled") notify("info", text.value.jobCanceledToast, `${job.kind} · ${job.id}`)
-    else notify("error", text.value.jobFailedToast, `${job.kind} · ${job.error ? jobFailureMessage(locale.value, job.error) : job.id}`)
+    if (job.status === "succeeded") notify("success", text.value.jobSucceededToast)
+    else if (job.status === "canceled") notify("info", text.value.jobCanceledToast)
+    else notify("error", text.value.jobFailedToast, job.error ? jobFailureMessage(locale.value, job.error) : undefined)
   },
 })
 const runningJobCount = computed(() => jobTracker.running.size)
 onBeforeUnmount(() => jobTracker.stop())
 watch(sessionKind, (kind, previous) => {
-  if (kind === "none") jobTracker.stop()
-  else if (previous === "none" || previous === undefined) void jobTracker.restore()
+  if (kind === "none") {
+    jobTracker.stop()
+    dismissErrorNotices()
+  } else if (previous === "none" || previous === undefined) void jobTracker.restore()
 }, { immediate: true })
 
-// The first apply that issues a certificate moves the daemon to enrollment.
-// The plaintext page cannot be reloaded from then on (its root only redirects),
-// so this loaded page carries the bootstrap session over to HTTPS. Leaving is
-// the operator's click: an internal-CA certificate may still be replaced by a
-// public one within minutes, and a handoff is bound to the certificate key.
-const enrollmentReady = ref(false)
-// The service leaves bootstrap a moment after the apply succeeds: it checks
-// for the lego certificate and a finished deployment every two seconds. A
-// successful apply therefore asks a few times before giving up.
-async function checkEnrollmentReady(attempts = 1) {
-  for (let attempt = 0; attempt < attempts; attempt++) {
-    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 2000))
-    try {
-      const { data } = await api.GET("/api/v1/system")
-      if (!data) continue
+// The registration credential is short lived. Only request it after DNS confirmation.
+const enrollmentURL = ref<URL | null>(null)
+const currentHost = window.location.hostname
+// The console left bootstrap right after a save, before that configuration
+// was deployed.
+const undeployedConfig = ref(false)
+
+function onLeftBootstrap() {
+  undeployedConfig.value = true
+  void prepareDNS(16)
+}
+
+async function prepareDNS(attempts = 1, restored?: Awaited<ReturnType<typeof refreshAuthSession>>) {
+  phase.value = "dns"
+  enrollmentURL.value = null
+  busy.value = true
+  errorCode.value = null
+  let leaving = false
+  await nextTick()
+  document.getElementById("dns-heading")?.focus()
+  try {
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 2000))
+      if (phase.value !== "dns") return
+      const { data } = await api.GET("/api/v1/system", { signal: AbortSignal.timeout(10_000) })
+      if (phase.value !== "dns") return
+      if (!data || data.console_state !== "enrollment") continue
       system.value = data
-      enrollmentReady.value = data.console_state === "enrollment" && phase.value === "bootstrap-ready"
-      if (enrollmentReady.value) return
-    } catch {
-      // The banner appears on the next finished job or refresh.
+      const session = restored ?? await refreshAuthSession()
+      if (phase.value !== "dns") return
+      if (session.state !== "enrollment" || !("enrollment_origin" in session) || !session.enrollment_origin) break
+      sessionCSRF.value = session.csrf_token
+      adoptSession(session)
+      const target = new URL(session.enrollment_origin)
+      if (target.protocol !== "https:" || target.origin !== session.enrollment_origin) break
+      // Being served from that address already proves it is reachable.
+      if (target.origin === window.location.origin) leaving = await handOffTo(target)
+      else enrollmentURL.value = target
+      return
     }
+    errorCode.value = "enrollment_certificate_not_ready"
+  } catch (error) {
+    showError(error)
+  } finally {
+    // Stay busy while the browser follows the submitted handoff.
+    if (!leaving) busy.value = false
   }
 }
 
+async function handOffTo(target: URL): Promise<boolean> {
+  const handoff = await issueEnrollmentHandoff(sessionCSRF.value)
+  if (phase.value !== "dns") return false
+  if (validateEnrollmentHandoff(handoff).origin !== target.origin) {
+    enrollmentURL.value = null
+    errorCode.value = "enrollment_target_invalid"
+    return false
+  }
+  submitEnrollmentHandoff(document, handoff)
+  return true
+}
+
 async function continueToHTTPS() {
-  if (busy.value) return
+  if (busy.value || phase.value !== "dns" || !enrollmentURL.value) return
   busy.value = true
   errorCode.value = null
   try {
-    await checkEnrollmentReady()
-    if (!enrollmentReady.value) return
-    const handoff = await issueEnrollmentHandoff(sessionCSRF.value)
-    submitEnrollmentHandoff(document, handoff)
+    await handOffTo(enrollmentURL.value)
   } catch (error) {
     showError(error)
   } finally {
@@ -445,7 +499,7 @@ function onJobRecorded(jobID: string) {
 function onJobCreated(jobID: string) {
   jobsRevision.value += 1
   jobTracker.track(jobID)
-  notify("info", text.value.jobCreatedToast, jobID)
+  notify("info", text.value.jobCreatedToast)
   if (page.value !== "jobs") jobsDrawerOpen.value = true
 }
 
@@ -555,7 +609,7 @@ watch(sessionExpiry, (lifetime) => {
   if (sessionTicker !== null) return
   sessionTicker = setInterval(() => {
     clockTick.value = Date.now()
-    if (sessionExpiry.value !== null && remainingMs(sessionExpiry.value, clockTick.value) === 0) endSession()
+    if (sessionExpiry.value !== null && remainingMs(sessionExpiry.value, clockTick.value, sessionExtended.value) === 0) endSession()
   }, 1000)
 })
 
@@ -603,8 +657,7 @@ async function submitBootstrapToken() {
     const csrf = await issuePreAuthCSRF()
     const session = await exchangeBootstrapToken(token, csrf)
     if (session.state === "enrollment") {
-      const handoff = await issueEnrollmentHandoff(session.csrf_token)
-      submitEnrollmentHandoff(document, handoff)
+      await prepareDNS()
       return
     }
     sessionCSRF.value = session.csrf_token
@@ -618,11 +671,12 @@ async function submitBootstrapToken() {
   }
 }
 
+const ownerPasswordTooShort = computed(() => [...password.value].length < minimumOwnerPasswordCharacters)
+
 async function submitOwner() {
   if (busy.value || password.value === "") return
-  errorCode.value = null
-  if (password.value !== passwordConfirmation.value) {
-    errorCode.value = "password_mismatch"
+  errorCode.value = ownerPasswordIssue(password.value, passwordConfirmation.value)
+  if (errorCode.value !== null) {
     password.value = ""
     passwordConfirmation.value = ""
     return
@@ -715,8 +769,7 @@ onMounted(async () => {
           adoptSession(session)
           phase.value = "authenticated"
         } else if (session.state === "enrollment") {
-          const handoff = await issueEnrollmentHandoff(session.csrf_token)
-          submitEnrollmentHandoff(document, handoff)
+          await prepareDNS(1, session)
         }
       } catch (error) {
         if (data.listener === "trusted_proxy") phase.value = "proxy-auth"
@@ -761,6 +814,30 @@ onMounted(async () => {
               <p>{{ text.m0Help }}</p>
             </div>
 
+            <section v-else-if="phase === 'dns'" class="dns-confirm" data-enrollment-ready-banner>
+              <h2 id="dns-heading" tabindex="-1">{{ enrollmentURL || insecureTransport ? text.dnsTitle : text.enrollmentRecoveryTitle }}</h2>
+              <ElAlert v-if="undeployedConfig" type="info" :title="text.dnsUndeployedConfig" :closable="false" show-icon role="status" data-undeployed-config />
+              <template v-if="enrollmentURL">
+                <p>{{ text.dnsIntro }}</p>
+                <a class="dns-target" :href="enrollmentURL.origin" target="_blank" rel="noopener noreferrer"><strong>{{ enrollmentURL.origin }}</strong></a>
+                <p>{{ text.dnsCurrent }} <strong>{{ currentHost }}</strong></p>
+                <ul>
+                  <li><strong>{{ text.dnsNetwork }}</strong> {{ text.dnsRecord }}
+                    <div class="dns-records">
+                      <code>{{ enrollmentURL.hostname }}</code>
+                      <code>*.{{ enrollmentURL.hostname.replace(/^anas\./, '') }}</code>
+                    </div>
+                  </li>
+                  <li><strong>{{ text.dnsDevice }}</strong> {{ text.dnsHosts }}</li>
+                </ul>
+                <p><strong>{{ text.dnsVerify }}</strong> {{ text.dnsCheck }}</p>
+                <p v-if="system?.certificate_issuer === 'internal'" class="dns-warning">{{ text.enrollmentReadyInternal }}</p>
+                <ElButton type="primary" :disabled="busy" data-confirm-dns @click="continueToHTTPS">{{ text.dnsContinue }}</ElButton>
+              </template>
+              <p v-else-if="busy" role="status">{{ text.dnsWaiting }}</p>
+              <ElButton v-if="!busy" @click="prepareDNS()">{{ text.enrollmentReadyRefresh }}</ElButton>
+            </section>
+
             <form
               v-else-if="phase === 'bootstrap' || phase === 'enrollment-recovery'"
               class="auth-form"
@@ -787,16 +864,20 @@ onMounted(async () => {
             <form v-else-if="phase === 'owner'" class="auth-form" @submit.prevent="submitOwner">
               <h2>{{ text.ownerTitle }}</h2>
               <p>{{ text.ownerHelp }}</p>
+              <p data-owner-account-help>{{ text.ownerAccountHelp }}</p>
               <label for="owner-password">{{ text.newPassword }}</label>
               <ElInput
                 id="owner-password"
                 v-model="password"
+                aria-describedby="owner-password-help"
                 name="owner-password"
                 type="password"
                 show-password
                 autocomplete="new-password"
                 :disabled="busy"
               />
+              <p id="owner-password-help" class="muted">{{ text.ownerPasswordHelp }}</p>
+              <p v-if="password !== '' && ownerPasswordTooShort" class="error-message" data-owner-password-short>{{ problemMessage(locale, "owner_password_too_short") }}</p>
               <label for="owner-password-confirmation">{{ text.confirmPassword }}</label>
               <ElInput
                 id="owner-password-confirmation"
@@ -807,7 +888,7 @@ onMounted(async () => {
                 autocomplete="new-password"
                 :disabled="busy"
               />
-              <ElButton type="primary" native-type="submit" :loading="busy" :disabled="busy || password === ''">
+              <ElButton type="primary" native-type="submit" :loading="busy" :disabled="busy || ownerPasswordTooShort">
                 {{ busy ? text.working : text.createOwner }}
               </ElButton>
             </form>
@@ -927,7 +1008,7 @@ onMounted(async () => {
               </ElButton>
             </ElBadge>
             <ElTag v-if="sessionRemaining !== null" class="session-chip" :type="sessionExpiring ? 'warning' : 'info'" effect="plain" disable-transitions>
-              {{ text.sessionRemaining }} <time data-session-countdown>{{ sessionCountdown }}</time>
+              {{ sessionExtended ? text.sessionExtended : text.sessionRemaining }} <time data-session-countdown>{{ sessionCountdown }}</time>
             </ElTag>
             <ElSelect v-model="locale" class="topbar-preference" size="small" :aria-label="text.languageLabel">
               <ElOption v-for="code in locales" :key="code" :value="code" :label="localeLabels[code]" />
@@ -950,16 +1031,6 @@ onMounted(async () => {
             <span>{{ text.sessionExpiring }} <time>{{ sessionCountdown }}</time></span>
             <div class="banner-actions">
               <ElButton size="small" :disabled="busy" @click="extendSession">{{ text.sessionExtend }}</ElButton>
-            </div>
-          </ElAlert>
-          <ElAlert v-if="enrollmentReady" class="banner" type="info" :title="text.enrollmentReadyTitle" :closable="false" show-icon role="status" data-enrollment-ready-banner>
-            <span>
-              {{ text.certificate }}: {{ system ? text[`certificateIssuer_${system.certificate_issuer}`] : "—" }}.
-              {{ system?.certificate_issuer === "internal" ? text.enrollmentReadyInternal : text.enrollmentReadyHelp }}
-            </span>
-            <div class="banner-actions">
-              <ElButton size="small" :disabled="busy" @click="checkEnrollmentReady()">{{ text.enrollmentReadyRefresh }}</ElButton>
-              <ElButton size="small" type="primary" :disabled="busy" @click="continueToHTTPS">{{ text.enrollmentReadyContinue }}</ElButton>
             </div>
           </ElAlert>
           <ElAlert v-if="offline" class="banner" type="error" :title="text.offlineTitle" :description="text.offline" :closable="false" show-icon role="alert" data-offline-banner />
@@ -1040,6 +1111,7 @@ onMounted(async () => {
               :config-revision="configRevision"
               @job-created="onJobCreated"
               @job-recorded="onJobRecorded"
+              @left-bootstrap="onLeftBootstrap"
             />
           </template>
 
@@ -1050,7 +1122,6 @@ onMounted(async () => {
               :csrf="sessionCSRF"
               :locale="locale"
               @saved="onModulesSelected"
-              @job-created="onJobCreated"
             />
           </template>
 
@@ -1121,7 +1192,7 @@ onMounted(async () => {
                 <p>{{ text.accessHelp }}</p>
               </div>
             </div>
-            <dl>
+            <dl class="access-facts">
               <div>
                 <dt>{{ text.certificate }}</dt>
                 <dd>{{ system ? text[`certificateIssuer_${system.certificate_issuer}`] : "—" }}</dd>
@@ -1134,8 +1205,15 @@ onMounted(async () => {
                 <dt>{{ text.directRecovery }}</dt>
                 <dd>
                   <ul class="access-origins" data-direct-recovery-origins>
-                    <li v-for="origin in system.direct_recovery_urls" :key="origin"><code>{{ origin }}</code></li>
+                    <li v-for="origin in recoveryOrigins.primary" :key="origin"><code>{{ origin }}</code></li>
                   </ul>
+                  <details v-if="recoveryOrigins.other.length" class="access-more" data-direct-recovery-other>
+                    <summary>{{ text.directRecoveryMore.replace("{n}", String(recoveryOrigins.other.length)) }}</summary>
+                    <p class="muted">{{ text.directRecoveryMoreHelp }}</p>
+                    <ul class="access-origins">
+                      <li v-for="origin in recoveryOrigins.other" :key="origin"><code>{{ origin }}</code></li>
+                    </ul>
+                  </details>
                 </dd>
               </div>
               <div v-if="system?.proxy_url">

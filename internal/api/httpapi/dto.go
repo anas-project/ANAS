@@ -70,11 +70,12 @@ type statusResponse struct {
 }
 
 type moduleRuntimeDTO struct {
-	TempStorage *application.ModuleTemporaryStorageStatus `json:"temp_storage,omitempty"`
-	Module      string                                    `json:"module"`
-	Runtime     string                                    `json:"runtime"`
-	Health      string                                    `json:"health"`
-	Containers  int                                       `json:"containers"`
+	TempStorage     *application.ModuleTemporaryStorageStatus `json:"temp_storage,omitempty"`
+	Module          string                                    `json:"module"`
+	Runtime         string                                    `json:"runtime"`
+	Health          string                                    `json:"health"`
+	Containers      int                                       `json:"containers"`
+	ContainerEvents []application.ContainerEvent              `json:"container_events,omitempty"`
 }
 
 type deploymentListResponse struct {
@@ -214,7 +215,7 @@ func newStatusResponse(workspaceID string, result application.StatusResult) stat
 	moduleRuntime := make([]moduleRuntimeDTO, 0, len(result.ModuleRuntime))
 	for _, module := range result.ModuleRuntime {
 		moduleRuntime = append(moduleRuntime, moduleRuntimeDTO{
-			Module: module.Module, Runtime: module.Runtime, Health: module.Health, Containers: module.Containers,
+			Module: module.Module, Runtime: module.Runtime, Health: module.Health, Containers: module.Containers, ContainerEvents: module.ContainerEvents,
 			TempStorage: normalizeModuleTemporaryStorage(module.TempStorage),
 		})
 	}

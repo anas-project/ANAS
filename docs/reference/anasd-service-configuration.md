@@ -85,13 +85,17 @@ trusted_proxy:
 
 `backup_targets` 的路径会在启动时清理并检查可解析的符号链接边界；直接路径或解析后的路径只要与控制面、workspace 或另一备份目标互相包含，服务就拒绝启动。HTTP 的 capability、plan、list 与终端 descriptor 响应公开目标 ID，不把 root 配置路径当作请求输入；只有执行 CLI 所必需的服务器生成 descriptor `argv` 会包含已注册的规范路径。
 
-`allowed_dns_hosts` 不会从 `tls.lego.base_domain` 自动派生。完整级直连应使用 `anas.<base_domain>`，管理员必须同时把该名字加入 `allowed_dns_hosts`，并确保客户端 DNS 能解析到 NAS。lego leaf 必须同时覆盖 `<base_domain>` 与 `anas.<base_domain>`；长期 CA/ACME 流程不得为管理面向 `ca.sh` 增加 `IP:` SAN。需要按 IP 使用 TLS 时，只能在 `tls.temporary` 中显式声明短期自签证书的具体地址。
+以 root 运行、开启 `host_actions` 且 `anasd.yml` 未配置 `tls.lego` 的 LAN 控制台，会在首次部署的配置保存成功后登记工作区和应用基础域名并重启一次。登记写入 `console_store/gopeed-bootstrap.json`，不修改 `anasd.yml`，是否选择 Gopeed 都会执行。此后每次启动都从 `<workspace>/data/lego/certs/certificates` 加载 Lego 证书，并接受 `anas.<base_domain>`。请保持 `host_actions` 开启，否则登记不生效。之后在 `anasd.yml` 配置 `tls.lego` 时，以该配置为准。
+
+手工配置 `tls.lego` 时，`allowed_dns_hosts` 不会从 `tls.lego.base_domain` 自动派生。完整级直连应使用 `anas.<base_domain>`，管理员必须同时把该名字加入 `allowed_dns_hosts`，并确保客户端 DNS 能解析到 NAS。lego leaf 必须同时覆盖 `<base_domain>` 与 `anas.<base_domain>`；长期 CA/ACME 流程不得为管理面向 `ca.sh` 增加 `IP:` SAN。需要按 IP 使用 TLS 时，只能在 `tls.temporary` 中显式声明短期自签证书的具体地址。
 
 所有 TLS 制品都必须是 root-owned 普通文件且不能是符号链接。私钥不得对 group/others 开放，其他证书、issuer、trust bundle、internal CA 与 marker 不得由 group/others 写入，任何制品都不得带执行位；CLI 生成的临时 cert/key 均为 `0600`。issuer marker 只接受精确的 `internal` 或 `acme`（可带一个换行）。内部 CA 必须是当前有效的单个自签 CA，并包含在 trust bundle 中；服务证书切换为 ACME 后仍保留它供客户端下载。
 
 last-known-good 只保存在当前 `anasd` 进程内；服务重启后仍必须从磁盘验证出至少一个候选证书。没有有效候选时 TLS 握手失败，但明文 HTTP 仍只按当前 console state 和路由 allowlist 处理，不会因此开放额外能力。
 
 ## systemd 权限边界
+
+初始化新工作区时使用 `0700`。每用户实例管理要求工作区归非 root 工作区用户所有。部署器以 root 身份创建的 `.anas/state/lock` 只允许是 root:root、`0600`、单链接的空普通文件。其他受管文件仍须通过工作区属主检查。不要递归更改业务数据目录的属主。
 
 ### 宿主动作队列（代码已接线，实机验收待完成）
 
@@ -133,7 +137,9 @@ TLS、已认证 owner 下可见，直连与受信代理使用同一队列；沿�
 
 ### 当前默认服务
 
-正式 Release 的 `anasd.service` 显式使用 `User=root`/`Group=root`，设置 `UMask=0077`、
+Linux 系统服务使用 systemd 默认的 root 身份。不要额外指定 User 和 Group。在测试机上，显式指定 root 并启用系统调用过滤会导致服务无法切换部署账户。启用 Gopeed 自动登记的工作区由 anasd 持锁，使用登记的非 root 所有者执行包含 Gopeed 的 apply。该进程及其 Hook 保留 `CAP_CHOWN`、`CAP_DAC_OVERRIDE` 和 `CAP_FOWNER`，用于创建 Module 声明的其他属主目录，以及读写此前由 root 部署留下的文件。临时目录登记文件始终归 root 所有。该账户必须已有 Docker 组权限。部署进程读取临时只读模块副本，重新核验计划，完成后清除副本。配置与私有状态文件使用工作区账户，保留原有私有权限。
+
+正式 Release 的 `anasd.service` 设置 `UMask=0077`、
 `NoNewPrivileges=true`、`ProtectSystem=strict`，并把默认可写范围限制为控制面状态、标准
 workspace 与备份根：`/var/lib/anas`、`/srv/anas`、`/srv/anas-backups`。其他 workspace 或
 backup target 用 `sudo anas console register WORKSPACE` 登记时，ANAS 按 `workspaces` 与
@@ -164,7 +170,7 @@ deployment、快照与备份制品，并可连接 Docker socket。Docker socket 
 
 `lan` 会绑定 `0.0.0.0`，并在系统支持时绑定 `[::]`。它表示全部接口，不是“识别出的局域网”：Wi-Fi、VPN、容器网桥和公网接口都可能被包含。首次引导明文 HTTP 不具备机密性或抗主动劫持能力；接口隔离和防火墙由管理员负责。这是 NAS 启动后可立即从同网设备访问的已接受产品边界。
 
-管理界面随 `anasd` 二进制嵌入，不需要单独部署 Web 服务。`bootstrap` 状态下，根路径可从直连明文 HTTP 或 TLS 加载主界面；`enrollment`/`full` 的明文根路径只跳转到规范 HTTPS origin，TLS 根路径加载主界面。固定的 `/emergency` 页面使用不依赖 Vue 的独立小包，可在主 SPA 损坏时执行最小健康检查；它遵循相同的 state、transport 与直连 listener 限制，不是认证绕过入口。
+管理界面随 `anasd` 二进制嵌入，不需要单独部署 Web 服务。`bootstrap` 状态下，根路径可从直连明文 HTTP 或 TLS 加载主界面；`enrollment` 的 HTTP 根路径显示只读 DNS 指引，点击确认后进入 HTTPS。仅 `full` 的无凭据 HTTP 根路径直接跳转到规范 HTTPS origin。TLS 根路径加载主界面。固定的 `/emergency` 页面使用不依赖 Vue 的独立小包，可在主 SPA 损坏时执行最小健康检查；它遵循相同的 state、transport 与直连 listener 限制，不是认证绕过入口。
 
 不接受该边界时，把 `mode` 设为 `loopback`，仅绑定 `127.0.0.1`/`[::1]`，并使用 `ssh -L`。也可在当前 SSH 会话显式执行：
 
@@ -172,9 +178,9 @@ deployment、快照与备份制品，并可连接 Docker socket。Docker socket 
 sudo anas console tls --self-signed
 ```
 
-该命令只使用 `tls.temporary` 中声明的 SAN，打印临时证书与 SPKI 的 SHA-256 指纹，并同时签发一个默认 20 分钟的 bootstrap token。也可单独执行 `sudo anas console token --ttl 20m`；允许范围是 15—30 分钟。原 token 只显示一次，服务端只保存 SHA-256 摘要，重新签发会撤销旧 token 和旧 bootstrap session。进入 `enrollment` 后，该命令只能签发同一 transaction 的恢复 token，路由仅含 system/CA、job/events 与 handoff；不会重新开放 config、plan 或 apply。进入 `full` 后拒绝再签发 bootstrap token。
+该命令只使用 `tls.temporary` 中声明的 SAN，打印临时证书与 SPKI 的 SHA-256 指纹，并同时签发一个默认 20 分钟的 bootstrap token。也可单独执行 `sudo anas console token --ttl 20m`；允许范围是 15—30 分钟。原 token 只显示一次，服务端只保存 SHA-256 摘要，重新签发会撤销旧 token 和旧 bootstrap session。`anasd` 重启不会撤销 bootstrap session。会话最长 2 小时，空闲 30 分钟后失效。由该会话发起的 Module 更新或部署运行期间，`anasd` 每分钟自动延长空闲期限，关闭页面也有效；任务结束后重新按 30 分钟计时。从兑换 token 起 2 小时的上限不变，到期后任务继续运行，可重新签发 token 接回。会话只在兑换 token 的来源地址有效。改用其他 IP、主机名或 HTTPS 地址时，须由原页面跳转，或重新签发 token。进入 `enrollment` 后，该命令只能签发同一 transaction 的恢复 token，路由仅含 system/CA、job/events 与 handoff；不会重新开放 config、plan 或 apply。进入 `full` 后拒绝再签发 bootstrap token。
 
-`anasd` 已持久化 `bootstrap → enrollment → full` 单向状态。验证通过的 lego `internal` 或 `acme` 证书会把 `bootstrap` 原子推进到 `enrollment`；临时自签证书不会改变 capability state。浏览器在旧 origin 用受限 bootstrap session 签发一次性 handoff，再以顶层 form POST 到 `https://anas.<base_domain>:<port>` 兑换 Secure enrollment session；服务端把 handoff 绑定到源/目标 origin 和该 TLS 连接握手时实际选中的证书 SPKI。直连管理 TLS 禁用 session resumption，确保每条连接都实际选择证书并记录该 SPKI。exchange 成功时设置 HttpOnly session Cookie 和同源 SPA 可读的独立 CSRF Cookie，并以 `303` 回到目标 origin 根路径，不在 URL 或 JSON 暴露 CSRF。创建首个 owner 时，CSRF Cookie 必须与 `X-CSRF-Token` 精确相等且通过服务端 session digest 校验；成功响应删除 enrollment session、CSRF 和 bootstrap Cookie。创建首个本地 owner 与撤销全部引导凭据、进入 `full` 使用可恢复事务；WAL 持久化后，即使浏览器断开也会在独立有界 context 中完成提交或回滚仲裁。整个流程不开放 CORS。enrollment 明文/TLS 可下载已验证的公开 `anas-internal-ca.crt`，enrollment/full 明文根路径只跳到上述规范 HTTPS origin；跳转不使用请求 Host、query、Cookie、Authorization 或 body。首次 config/plan/apply 与 full 直连本地 step-up HTTP 路由已经开放；完整级受信代理 listener 通过 mTLS、精确源 IP、固定身份头和 OIDC session 提供同一能力。本地登录、引导、注册与应急 UI 在受信代理源始终返回 `404`。
+`anasd` 已持久化 `bootstrap → enrollment → full` 单向状态。验证通过的 lego `internal` 或 `acme` 证书会把 `bootstrap` 原子推进到 `enrollment`；临时自签证书不会改变 capability state。首次部署成功后，浏览器通过已认证的会话获取目标 HTTPS 地址，显示 DNS 指引，用户确认可以访问后才在旧 origin 用受限 bootstrap session 签发一次性 handoff，再以顶层 form POST 到 `https://anas.<base_domain>:<port>` 兑换 Secure enrollment session；服务端把 handoff 绑定到源/目标 origin 和该 TLS 连接握手时实际选中的证书 SPKI。直连管理 TLS 禁用 session resumption，确保每条连接都实际选择证书并记录该 SPKI。exchange 成功时设置 HttpOnly session Cookie 和同源 SPA 可读的独立 CSRF Cookie，并以 `303` 回到目标 origin 根路径，不在 URL 或 JSON 暴露 CSRF。创建首个 owner 时，CSRF Cookie 必须与 `X-CSRF-Token` 精确相等且通过服务端 session digest 校验；成功响应删除 enrollment session、CSRF 和 bootstrap Cookie。创建首个本地 owner 与撤销全部引导凭据、进入 `full` 使用可恢复事务；WAL 持久化后，即使浏览器断开也会在独立有界 context 中完成提交或回滚仲裁。整个流程不开放 CORS。enrollment 明文/TLS 可下载已验证的公开 `anas-internal-ca.crt`，enrollment/full 明文根路径只跳到上述规范 HTTPS origin；跳转不使用请求 Host、query、Cookie、Authorization 或 body。首次 config/plan/apply 与 full 直连本地 step-up HTTP 路由已经开放；完整级受信代理 listener 通过 mTLS、精确源 IP、固定身份头和 OIDC session 提供同一能力。本地登录、引导、注册与应急 UI 在受信代理源始终返回 `404`。
 
 ## Traefik / OIDC 受信入口
 

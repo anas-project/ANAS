@@ -44,7 +44,7 @@ func temporaryFileOwned(info os.FileInfo) bool {
 		return false
 	}
 	uid, links := value.FieldByName("Uid"), value.FieldByName("Nlink")
-	return uid.IsValid() && uid.CanUint() && links.IsValid() && links.CanUint() && int(uid.Uint()) == os.Geteuid() && links.Uint() == 1
+	return uid.IsValid() && uid.CanUint() && links.IsValid() && links.CanUint() && int(uid.Uint()) == hostStateUID() && links.Uint() == 1
 }
 
 func inspectTemporaryFilesystem(string) (TemporaryFilesystem, uint64, uint64, error) {

@@ -94,7 +94,13 @@ func openManagedWorkspaceFile(workspace, path string) (*managedWorkspaceFile, er
 		current = filepath.Join(current, name)
 		f.files = append(f.files, os.NewFile(uintptr(fd), current))
 		f.names = append(f.names, current)
-		if unix.Fstat(fd, &st) != nil || st.Uid != f.uid {
+		if unix.Fstat(fd, &st) != nil {
+			return nil, fileaccess.ErrUnverified
+		}
+		// anasd creates the empty deployment lock as root. Keep the owner
+		// requirement for all state files and every parent directory.
+		daemonLock := leaf && path == filepath.Join(stateDir(workspace), "state/lock") && st.Uid == 0 && st.Gid == 0 && st.Size == 0
+		if st.Uid != f.uid && !daemonLock {
 			return nil, fileaccess.ErrUnverified
 		}
 		if leaf {

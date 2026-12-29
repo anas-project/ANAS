@@ -31,11 +31,21 @@ func freezeEndpoint(environment []string) *Endpoint {
 
 // Environment returns a copy with one assignment per key. Selection variables
 // can only come from the process context, never the deployment overlay.
+// Temporary mount sources in base belong to another command and are dropped.
 func (c CLI) Environment(base []string, deployment map[string]string) []string {
+	inherited := make([]string, 0, len(base))
+	for _, item := range base {
+		if !strings.HasPrefix(item, "ANAS_TEMP_") {
+			inherited = append(inherited, item)
+		}
+	}
+	return c.selectEndpoint(inherited, deployment)
+}
+
+func (c CLI) selectEndpoint(base []string, deployment map[string]string) []string {
 	values := map[string]string{}
 	for _, item := range base {
-		key, value, ok := strings.Cut(item, "=")
-		if ok && !strings.HasPrefix(key, "ANAS_TEMP_") {
+		if key, value, ok := strings.Cut(item, "="); ok {
 			values[key] = value
 		}
 	}

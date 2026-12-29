@@ -217,7 +217,7 @@ ANAS 管理员角色组（含嵌套继承该角色的组）的加入和移出需
 | `service_api_workspace` | anasd 已授权的工作区 ID |
 | `service_api_credentials_dir` | 宿主上该门户客户端的专用令牌目录，与 anasd 登记的交付目录一致；只能挂客户端目录，不能挂整个 `/run` |
 
-首次启用前由 anasd 创建客户端专用目录及其权限；Compose 禁止自动创建已配置的目录，避免 Docker 抢先创建后与 anasd 的安全检查冲突。Compose 将专用目录只读挂载到 `/run/anas/service-client`；`token` 是完整服务令牌，服务端每次调用时重新读取。未启用时由 `render_env` hook 准备并只读挂载空的 `${DATA_PATH}/user_portal/service-client` 目录。配置的目录及文件必须允许门户 UID/GID 65532 读取，并拒绝其他用户读取；令牌由 anasd 维护，门户不写入。目录已存在但令牌尚未发布时不影响门户启动：获取请求暂时失败，后续请求自动读取新发布文件。服务令牌不进入浏览器、应用目录、偏好、审计或模块环境变量。
+首次启用前由 anasd 创建客户端专用目录及其权限；Compose 禁止自动创建已配置的目录，避免 Docker 抢先创建后与 anasd 的安全检查冲突。Compose 将专用目录只读挂载到 `/run/anas/service-client`；`token` 是完整服务令牌，服务端每次调用时重新读取。未启用时只读挂载 `${ANAS_MODULE_RUNTIME_STATE_PATH}/disabled-client`，其中仅有空的 disabled 标记文件。渲染和恢复均由运行文件机制生成标记，门户数据目录交给容器初始化。配置的目录及文件必须允许门户 UID/GID 65532 读取，并拒绝其他用户读取；令牌由 anasd 维护，门户不写入。目录已存在但令牌尚未发布时不影响门户启动：获取请求暂时失败，后续请求自动读取新发布文件。服务令牌不进入浏览器、应用目录、偏好、审计或模块环境变量。
 
 门户通过现有 CA 信任包验证 anasd TLS，向 `POST /api/v1/service/workspaces/{workspace}/applications/{application}/credentials` 发送 Bearer 服务令牌、当前操作者 anchor 和随机请求 ID。禁止跟随重定向；仅在 401 后重新读取到不同令牌时重试一次。网络、TLS、服务拒绝或文件不可读均返回不含后台错误正文的不可用提示，不缓存后台账号密码。anasd 决定该服务可用的 API 和资源范围，门户决定具体用户权限。
 

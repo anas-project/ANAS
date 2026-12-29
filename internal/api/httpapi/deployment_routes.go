@@ -27,7 +27,10 @@ const (
 	maximumDeploymentRequestBytes        int64 = 1 << 20
 	defaultConfirmationTTL                     = 5 * time.Minute
 	maximumConfirmationTTL                     = 15 * time.Minute
-	deploymentTerminalTimeout                  = 10 * time.Second
+	// A full-state confirmation cannot be used without a separate step-up
+	// proof of at most five minutes, so it leaves time to review the plan.
+	fullConfirmationTTL       = maximumConfirmationTTL
+	deploymentTerminalTimeout = 10 * time.Second
 )
 
 var errDeploymentAuditUnavailable = errors.New("deployment audit unavailable")
@@ -162,7 +165,6 @@ type deploymentPlanResponse struct {
 }
 
 type deploymentPlanHTTPRequest struct {
-	StepUpProof  string `json:"step_up_proof"`
 	DeploymentID string `json:"deployment_id,omitempty"`
 }
 
@@ -199,7 +201,6 @@ func (h *handler) planDeployment(w http.ResponseWriter, r *http.Request, params 
 	if !ok {
 		return
 	}
-	defer func() { request.StepUpProof = "" }()
 	principal, _, ok := h.jobRequestPrincipal(w, r)
 	if !ok {
 		return
@@ -270,69 +271,18 @@ func (h *handler) planDeployment(w http.ResponseWriter, r *http.Request, params 
 		writeProblem(w, http.StatusInternalServerError, "plan_binding_invalid", "deployment plan is unavailable")
 		return
 	}
-	var stepUpBinding *consoleauth.LocalStepUpBinding
+	sessionDigest := ""
 	if state == StateFull {
-		if h.deploymentHTTP.stepUp == nil {
-			if err := h.deploymentHTTP.failPlanJob(terminalContext, job, principal, &consolejobs.JobError{Code: "step_up_source_invalid", Message: "deployment plan failed"}); err != nil {
+		sessionToken, cookieOK := uniqueCookieValue(r, deploymentSessionCookie(principal))
+		if !cookieOK {
+			if err := h.deploymentHTTP.failPlanJob(terminalContext, job, principal, &consolejobs.JobError{Code: "unauthenticated", Message: "deployment plan failed"}); err != nil {
 				writeDeploymentStoreError(w, err)
 				return
 			}
-			writeProblem(w, http.StatusForbidden, "step_up_source_invalid", "this authentication source cannot use step-up")
+			writeProblem(w, http.StatusUnauthorized, "unauthenticated", "authentication is required")
 			return
 		}
-		cookieName := localSessionCookie
-		if principal.Source == "oidc_proxy" {
-			cookieName = proxySessionCookie
-		}
-		sessionToken, cookieOK := uniqueCookieValue(r, cookieName)
-		origin, originErr := canonicalRequestOrigin(r)
-		if !cookieOK || originErr != nil {
-			if err := h.deploymentHTTP.failPlanJob(terminalContext, job, principal, &consolejobs.JobError{Code: "step_up_invalid", Message: "deployment plan failed"}); err != nil {
-				writeDeploymentStoreError(w, err)
-				return
-			}
-			writeProblem(w, http.StatusConflict, "step_up_invalid", "step-up proof is invalid, expired, or no longer matches the plan")
-			return
-		}
-		stateDigest := deploymentStepUpStateDigest(workspaceID, request.DeploymentID, plan.ConfigValidator, plan.Digest)
-		var binding consoleauth.LocalStepUpBinding
-		var authErr error
-		switch principal.Source {
-		case "local":
-			if principal.ID != consolejobs.PrincipalLocalOwner {
-				authErr = consoleauth.ErrStepUpUnauthorized
-				break
-			}
-			binding, authErr = h.deploymentHTTP.stepUp.AuthenticateLocalStepUp(r.Context(), consoleauth.LocalStepUpAuthenticationRequest{
-				SessionToken: sessionToken, Origin: origin, Token: request.StepUpProof, Action: deploymentaudit.ActionApply,
-				WorkspaceID: workspaceID, TargetID: request.DeploymentID, StateDigest: stateDigest,
-			})
-		case "oidc_proxy":
-			proxyStepUp, available := h.deploymentHTTP.stepUp.(ProxyDeploymentStepUpAuthenticator)
-			if !available {
-				authErr = errors.New("proxy step-up authentication is unavailable")
-				break
-			}
-			binding, authErr = proxyStepUp.AuthenticateProxyStepUp(r.Context(), consoleauth.ProxyStepUpAuthenticationRequest{
-				SessionToken: sessionToken, Origin: origin, Identity: proxyIdentityFromPrincipal(principal), Token: request.StepUpProof,
-				Action: deploymentaudit.ActionApply, WorkspaceID: workspaceID, TargetID: request.DeploymentID, StateDigest: stateDigest,
-			})
-		default:
-			authErr = consoleauth.ErrStepUpUnauthorized
-		}
-		if authErr != nil {
-			if err := h.deploymentHTTP.failPlanJob(terminalContext, job, principal, &consolejobs.JobError{Code: "step_up_invalid", Message: "deployment plan failed"}); err != nil {
-				writeDeploymentStoreError(w, err)
-				return
-			}
-			if errors.Is(authErr, consoleauth.ErrStepUpUnauthorized) {
-				writeProblem(w, http.StatusConflict, "step_up_invalid", "step-up proof is invalid, expired, or no longer matches the plan")
-			} else {
-				writeProblem(w, http.StatusServiceUnavailable, "authentication_unavailable", "step-up authentication is unavailable")
-			}
-			return
-		}
-		stepUpBinding = &binding
+		sessionDigest = consolejobs.DigestRequest([]byte(sessionToken))
 	}
 	token, err := newDeploymentConfirmationToken()
 	if err != nil {
@@ -343,10 +293,11 @@ func (h *handler) planDeployment(w http.ResponseWriter, r *http.Request, params 
 		writeProblem(w, http.StatusServiceUnavailable, "confirmation_unavailable", "deployment confirmation is unavailable")
 		return
 	}
-	expiresAt := h.deploymentHTTP.now().UTC().Add(h.deploymentHTTP.confirmationTTL)
-	if stepUpBinding != nil && stepUpBinding.ExpiresAt.Before(expiresAt) {
-		expiresAt = stepUpBinding.ExpiresAt
+	confirmationTTL := h.deploymentHTTP.confirmationTTL
+	if state == StateFull {
+		confirmationTTL = fullConfirmationTTL
 	}
+	expiresAt := h.deploymentHTTP.now().UTC().Add(confirmationTTL)
 	publicPlan := newDeploymentPlanDTO(plan)
 	planPayload, err := deploymentJSONMap(publicPlan)
 	if err != nil {
@@ -362,14 +313,15 @@ func (h *handler) planDeployment(w http.ResponseWriter, r *http.Request, params 
 		"transaction_id": principal.TransactionID, "action": deploymentaudit.ActionApply, "workspace_id": workspaceID,
 		"config_validator": plan.ConfigValidator, "plan_digest": plan.Digest, "expires_at": expiresAt.Format(time.RFC3339Nano),
 	}
-	if stepUpBinding != nil {
-		confirmationBinding["step_up_digest"] = stepUpBinding.Digest
-		confirmationBinding["step_up_principal_digest"] = stepUpBinding.SessionDigest
-		confirmationBinding["step_up_action"] = stepUpBinding.Action
-		confirmationBinding["step_up_workspace_id"] = stepUpBinding.WorkspaceID
-		confirmationBinding["step_up_target_id"] = stepUpBinding.TargetID
-		confirmationBinding["step_up_state_digest"] = stepUpBinding.StateDigest
-		confirmationBinding["step_up_expires_at"] = stepUpBinding.ExpiresAt.Format(time.RFC3339Nano)
+	if state == StateFull {
+		// Planning changes nothing, so it needs no proof. These fields make the
+		// confirmation unusable without one: apply must present a fresh proof
+		// for this session, action, workspace, target, and plan.
+		confirmationBinding["step_up_principal_digest"] = sessionDigest
+		confirmationBinding["step_up_action"] = deploymentaudit.ActionApply
+		confirmationBinding["step_up_workspace_id"] = workspaceID
+		confirmationBinding["step_up_target_id"] = request.DeploymentID
+		confirmationBinding["step_up_state_digest"] = deploymentStepUpStateDigest(workspaceID, request.DeploymentID, plan.ConfigValidator, plan.Digest)
 	}
 	if _, err := h.deploymentHTTP.store.AppendEvent(terminalContext, job.ID, consolejobs.EventInput{
 		Kind: "succeeded", Data: map[string]any{"config_validator": plan.ConfigValidator, "plan_digest": plan.Digest},
@@ -444,7 +396,11 @@ func (h *handler) applyDeployment(w http.ResponseWriter, r *http.Request, params
 	if !ok {
 		return
 	}
-	canonicalBody, err := json.Marshal(request)
+	// Every submission carries a fresh one-use proof, so the proof is not part
+	// of the request identity: a retry after a lost response finds its job.
+	identity := request
+	identity.StepUpProof = ""
+	canonicalBody, err := json.Marshal(identity)
 	if err != nil {
 		writeProblem(w, http.StatusBadRequest, "invalid_json", "request body must be one valid JSON object")
 		return
@@ -460,7 +416,10 @@ func (h *handler) applyDeployment(w http.ResponseWriter, r *http.Request, params
 		writeProblem(w, http.StatusBadRequest, "invalid_json", "request body must be one valid JSON object")
 		return
 	}
-	canonicalPath := "/api/v1/workspaces/" + workspaceID + "/actions/apply"
+	idempotency := consolejobs.IdempotencyInput{
+		Principal: principal.ID, Method: http.MethodPost, CanonicalPath: "/api/v1/workspaces/" + workspaceID + "/actions/apply",
+		Key: idempotencyKey, RequestDigest: consolejobs.DigestRequest(canonicalBody),
+	}
 	confirmation := consolejobs.ConfirmationInput{
 		PlanJobID: request.PlanJobID, PlanKind: deploymentaudit.ActionPlan, Token: request.ConfirmationToken,
 		Actor: principal.ID, IdentitySource: principal.Source, TransactionID: principal.TransactionID,
@@ -472,27 +431,29 @@ func (h *handler) applyDeployment(w http.ResponseWriter, r *http.Request, params
 			writeProblem(w, http.StatusForbidden, "step_up_source_invalid", "this authentication source cannot use step-up")
 			return
 		}
-		cookieName := localSessionCookie
-		if principal.Source == "oidc_proxy" {
-			cookieName = proxySessionCookie
+		existing, found, err := h.deploymentHTTP.store.LookupIdempotency(r.Context(), workspaceID, idempotency)
+		if err != nil {
+			writeDeploymentStoreError(w, err)
+			return
 		}
-		sessionToken, cookieOK := uniqueCookieValue(r, cookieName)
-		if !cookieOK {
-			writeProblem(w, http.StatusUnauthorized, "unauthenticated", "authentication is required")
+		if found {
+			w.Header().Set("Location", "/api/v1/jobs/"+existing.ID)
+			writeJSON(w, http.StatusAccepted, deploymentApplyResponse{APIVersion: APIVersion, Job: newJobSummaryDTO(existing), Existing: true})
+			return
+		}
+		binding, ok := h.authenticateDeploymentStepUp(w, r, principal, workspaceID, request)
+		if !ok {
 			return
 		}
 		confirmation.StepUp = &consolejobs.StepUpInput{
-			Token: request.StepUpProof, SessionDigest: consolejobs.DigestRequest([]byte(sessionToken)), TargetID: request.DeploymentID,
-			StateDigest: deploymentStepUpStateDigest(workspaceID, request.DeploymentID, request.ExpectedConfigValidator, request.ExpectedPlanDigest),
+			Token: request.StepUpProof, SessionDigest: binding.SessionDigest, TargetID: binding.TargetID,
+			StateDigest: binding.StateDigest, ExpiresAt: binding.ExpiresAt,
 		}
 		defer func() { confirmation.StepUp.Token = "" }()
 	}
 	created, err := h.deploymentHTTP.store.CreateOrGetConfirmedObserved(r.Context(), consolejobs.CreateSpec{
 		Kind: deploymentaudit.ActionApply, WorkspaceID: workspaceID, Mutating: true, Request: requestPayload,
-		Idempotency: consolejobs.IdempotencyInput{
-			Principal: principal.ID, Method: http.MethodPost, CanonicalPath: canonicalPath,
-			Key: idempotencyKey, RequestDigest: consolejobs.DigestRequest(canonicalBody),
-		},
+		Idempotency: idempotency,
 	}, confirmation, h.deploymentHTTP.auditObserver(withDeploymentPrincipal(deploymentaudit.Event{
 		Stage: deploymentaudit.StageConfirmationConsumeAndCreateAuthorized, IdentitySource: principal.Source,
 		TransactionID: principal.TransactionID, PlanJobID: request.PlanJobID,
@@ -509,6 +470,62 @@ func (h *handler) applyDeployment(w http.ResponseWriter, r *http.Request, params
 	writeJSON(w, http.StatusAccepted, deploymentApplyResponse{
 		APIVersion: APIVersion, Job: newJobSummaryDTO(created.Job), Existing: created.Existing,
 	})
+}
+
+func deploymentSessionCookie(principal Principal) string {
+	if principal.Source == "oidc_proxy" {
+		return proxySessionCookie
+	}
+	return localSessionCookie
+}
+
+// authenticateDeploymentStepUp checks the proof against the session and the
+// exact plan being applied. The job store consumes it together with the
+// confirmation when it creates the apply job.
+func (h *handler) authenticateDeploymentStepUp(w http.ResponseWriter, r *http.Request, principal Principal, workspaceID string, request deploymentApplyHTTPRequest) (consoleauth.LocalStepUpBinding, bool) {
+	if h.deploymentHTTP.stepUp == nil {
+		writeProblem(w, http.StatusForbidden, "step_up_source_invalid", "this authentication source cannot use step-up")
+		return consoleauth.LocalStepUpBinding{}, false
+	}
+	sessionToken, ok := uniqueCookieValue(r, deploymentSessionCookie(principal))
+	if !ok {
+		writeProblem(w, http.StatusUnauthorized, "unauthenticated", "authentication is required")
+		return consoleauth.LocalStepUpBinding{}, false
+	}
+	origin, ok := requireSameRequestOrigin(w, r)
+	if !ok {
+		return consoleauth.LocalStepUpBinding{}, false
+	}
+	stateDigest := deploymentStepUpStateDigest(workspaceID, request.DeploymentID, request.ExpectedConfigValidator, request.ExpectedPlanDigest)
+	var binding consoleauth.LocalStepUpBinding
+	var err error
+	if principal.Source == "oidc_proxy" {
+		proxyStepUp, available := h.deploymentHTTP.stepUp.(ProxyDeploymentStepUpAuthenticator)
+		if !available {
+			writeProblem(w, http.StatusServiceUnavailable, "authentication_unavailable", "step-up authentication is unavailable")
+			return consoleauth.LocalStepUpBinding{}, false
+		}
+		binding, err = proxyStepUp.AuthenticateProxyStepUp(r.Context(), consoleauth.ProxyStepUpAuthenticationRequest{
+			SessionToken: sessionToken, Origin: origin, Identity: proxyIdentityFromPrincipal(principal), Token: request.StepUpProof,
+			Action: deploymentaudit.ActionApply, WorkspaceID: workspaceID, TargetID: request.DeploymentID, StateDigest: stateDigest,
+		})
+	} else {
+		binding, err = h.deploymentHTTP.stepUp.AuthenticateLocalStepUp(r.Context(), consoleauth.LocalStepUpAuthenticationRequest{
+			SessionToken: sessionToken, Origin: origin, Token: request.StepUpProof, Action: deploymentaudit.ActionApply,
+			WorkspaceID: workspaceID, TargetID: request.DeploymentID, StateDigest: stateDigest,
+		})
+	}
+	switch {
+	case err == nil:
+		return binding, true
+	case errors.Is(err, consoleauth.ErrSessionUnauthorized), errors.Is(err, consoleauth.ErrCredentialExpired):
+		writeProblem(w, http.StatusUnauthorized, "unauthenticated", "authentication is required")
+	case errors.Is(err, consoleauth.ErrStepUpUnauthorized):
+		writeProblem(w, http.StatusConflict, "step_up_invalid", "step-up proof is invalid, expired, or no longer matches the plan")
+	default:
+		writeProblem(w, http.StatusServiceUnavailable, "authentication_unavailable", "step-up authentication is unavailable")
+	}
+	return consoleauth.LocalStepUpBinding{}, false
 }
 
 func (state *deploymentHTTPState) auditObserver(events ...deploymentaudit.Event) consolejobs.JobCommitObserver {
@@ -568,15 +585,10 @@ func (h *handler) decodeDeploymentPlanRequest(w http.ResponseWriter, r *http.Req
 		return deploymentPlanHTTPRequest{}, h.decodeEmptyDeploymentRequest(w, r)
 	}
 	var request deploymentPlanHTTPRequest
+	if r.Body == nil || r.ContentLength == 0 {
+		return request, true
+	}
 	if !h.decodeDeploymentJSON(w, r, &request) {
-		return deploymentPlanHTTPRequest{}, false
-	}
-	if request.StepUpProof == "" {
-		writeProblem(w, http.StatusPreconditionRequired, "step_up_required", "deployment plan requires a step-up proof")
-		return deploymentPlanHTTPRequest{}, false
-	}
-	if !validDeploymentStepUpProof(request.StepUpProof) {
-		writeProblem(w, http.StatusBadRequest, "step_up_invalid", "step-up proof format is invalid")
 		return deploymentPlanHTTPRequest{}, false
 	}
 	if request.DeploymentID != "" && (utf8.RuneCountInString(request.DeploymentID) > 255 || deployment.ValidateID(request.DeploymentID) != nil) {

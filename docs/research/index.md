@@ -10,6 +10,7 @@
 
 | 文档 | 范围 | 创建 | 证据截至 |
 | --- | --- | --- | --- |
+| [ANAS 邮件 Module 的免费和低成本托管](./mail-low-cost-hosting.md) | 比较 Cloudflare、Resend、Oracle Cloud、AWS SES/Lambda、Google Cloud 和托管邮箱，涵盖整套迁移、收件暂存及发件出口 | 2026-12-13 | 2026-12-13 |
 | [agentes.chat 功能与 ANAS 接入](./agentes-chat-integration.md) | Claude Code、Codex、Antigravity 与 API/MCP；完整源码确认未接通 OIDC/LDAP，评估 OIDC 改造与 IAM 转接 LDAP；未部署 | 2026-11-13 | 2026-11-13 |
 | [个人 AI Agent 与 ANAS 接入](./personal-ai-agent-anas-integration.md) | OpenClaw、Hermes、nanobot 等七项比较；单人实例、多用户隔离、OIDC/MCP、持久化及与现有编程编排的边界；未实施 | 2026-11-03 | 2026-11-03 |
 | [Web 下载器与 ANAS 用户隔离](./web-downloader-anas-integration.md) | Gopeed 等选型、UI 复用与两用户隔离；六阶段资源/做种及四实例对单实例四 BT 的等预算 ABBA 实测；正式 IAM/Module 未实施 | 2026-11-03 | 2026-11-03 |

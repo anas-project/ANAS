@@ -63,7 +63,7 @@ func (a *app) prepareComputeHTTPRequestDir(request ResourceRequest) error {
 	if err := os.Chmod(dir, 0700); err != nil {
 		return err
 	}
-	if os.Geteuid() == 0 {
+	if hostStateUID() == 0 {
 		return os.Lchown(dir, uid, gid)
 	}
 	return nil

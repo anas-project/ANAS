@@ -180,7 +180,7 @@ if [[ ",$apps," == *,nextcloud,* ]]; then
     session_json=$(curl_login -H 'OCS-APIRequest: true' "$nextcloud_url/ocs/v2.php/cloud/user?format=json")
     test "$(printf '%s' "$session_json" | jq -r '.ocs.data.id // empty')" = "$anchor"
     ldap_mapping_anchor=$("$docker_cmd" exec "${prefix}postgres" sh -lc \
-      'psql -U "$POSTGRES_USER" -d nextcloud -A -t -F "|" -c "select owncloud_name, directory_uuid from oc_ldap_user_mapping"' \
+      'PGPASSWORD="$POSTGRES_PASSWORD" psql -U "$POSTGRES_USER" -d nextcloud -A -t -F "|" -c "select owncloud_name, directory_uuid from oc_ldap_user_mapping"' \
       | grep -F "$anchor|" | head -n 1 | cut -d'|' -f2)
     test "$ldap_mapping_anchor" = "$anchor"
     user_json=$("$docker_cmd" exec -u www-data "${prefix}nextcloud" php occ user:info "$anchor" --output=json)
@@ -211,7 +211,7 @@ if [[ ",$apps," == *,meshcentral,* ]]; then
     mesh_account=
     for attempt in $(seq 1 30); do
       mesh_account=$("$docker_cmd" exec "${prefix}postgres" sh -lc \
-        'psql -U "$POSTGRES_USER" -d meshcentral -A -t -F "|" -c "select id, doc from main where type = chr(117) || chr(115) || chr(101) || chr(114)"' \
+        'PGPASSWORD="$POSTGRES_PASSWORD" psql -U "$POSTGRES_USER" -d meshcentral -A -t -F "|" -c "select id, doc from main where type = chr(117) || chr(115) || chr(101) || chr(114)"' \
         | grep -F "user//~oidc:$anchor|" | head -n 1 || true)
       [ -n "$mesh_account" ] && break
       sleep 1

@@ -371,11 +371,8 @@ func writeConfigSkeleton(workspace string) error {
 module_source: %s
 
 modules:
-  samba_dc:
-    config:
-      # The AD DNS domain is explicit for new workspaces. It may differ from
-      # global.base_domain, but cannot be renamed after directory provision.
-      domain: example.test
+  # Samba AD inherits global.base_domain unless config.domain is set.
+  samba_dc: {}
 
 global:
   # The application and Web-entry namespace.

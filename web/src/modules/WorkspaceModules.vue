@@ -11,13 +11,14 @@ import { APIProblemError, problemMessage } from "../api/problems"
 import type { components } from "../api/schema"
 import EmptyState from "../components/EmptyState.vue"
 import SkeletonList from "../components/SkeletonList.vue"
+import ModuleRuntimeLog from "./ModuleRuntimeLog.vue"
 import StatusBadge from "../components/StatusBadge.vue"
 import { messages, type Locale } from "../i18n/messages"
 import { routeHref } from "../nav"
 import UserInstances from "./UserInstances.vue"
 import WorkspaceLifecycle from "../lifecycle/WorkspaceLifecycle.vue"
 import ModuleLifecycleActions from "./ModuleLifecycleActions.vue"
-import { moduleSummary, moduleTitle, pendingModuleChange } from "./model"
+import { moduleSummary, moduleTitle, pendingModuleChange, primaryEntryPoint } from "./model"
 
 type ModuleList = components["schemas"]["ModuleListResponse"]
 type ModuleCatalog = components["schemas"]["ModuleCatalogResponse"]
@@ -129,7 +130,7 @@ onMounted(() => void load())
       <label v-if="hiddenCount" class="checkbox-line">
         <input v-model="showAvailable" type="checkbox" /> {{ text.modulesShowAvailable }} ({{ hiddenCount }})
       </label>
-      <button type="button" class="text-button" :disabled="loading" @click="load">{{ text.refresh }}</button>
+      <button type="button" class="secondary-button" :disabled="loading" @click="load">{{ text.refresh }}</button>
     </div>
 
     <p v-if="errorCode" class="error-message" role="alert"><strong>{{ text.errorTitle }}</strong> {{ problemMessage(locale, errorCode) }}</p>
@@ -163,13 +164,26 @@ onMounted(() => void load())
                 <StatusBadge :state="module.runtime" :text="text" />
                 <StatusBadge v-if="module.deployed_release !== null" :state="module.health" :text="text" />
               </span>
+              <ModuleRuntimeLog compact :events="module.container_events" :locale="locale" />
             </td>
             <td :data-label="text.modulesColumnPending">
               <span v-if="changeLabel(module)" class="status-badge tone-warn"><span aria-hidden="true">▲</span> {{ changeLabel(module) }}</span>
               <span v-else class="muted">{{ module.configuration_state === "available" ? text.moduleConfigStateAvailable : "—" }}</span>
             </td>
             <td>
-              <ModuleLifecycleActions :workspace-id="workspaceId" :csrf="csrf" :locale="locale" :module="module" @job-created="emit('jobCreated', $event)" />
+              <ModuleLifecycleActions :workspace-id="workspaceId" :csrf="csrf" :locale="locale" :module="module" @job-created="emit('jobCreated', $event)">
+                <template #before>
+                  <a
+                    v-if="primaryEntryPoint(module)"
+                    class="secondary-button button-small"
+                    :href="primaryEntryPoint(module)?.uri"
+                    :aria-label="`${text.moduleOpen} · ${moduleTitle(module)}`"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-module-open
+                  >{{ text.moduleOpen }}</a>
+                </template>
+              </ModuleLifecycleActions>
             </td>
           </tr>
         </tbody>
@@ -184,8 +198,8 @@ onMounted(() => void load())
     <!-- Several Modules at once, with temporary-storage status per Module. -->
     <details v-if="snapshot?.active_deployment" class="plan-details">
       <summary>{{ text.lifecycleTitle }}</summary>
-      <WorkspaceLifecycle :workspace-id="workspaceId" :csrf="csrf" :locale="locale" @job-created="emit('jobCreated', $event)" />
+      <WorkspaceLifecycle :workspace-id="workspaceId" :modules="snapshot.modules" :csrf="csrf" :locale="locale" @job-created="emit('jobCreated', $event)" />
     </details>
-    <UserInstances v-if="snapshot?.active_deployment || errorCode === 'config_unavailable'" :key="workspaceId + (snapshot?.active_deployment ?? '')" :workspace-id="workspaceId" :csrf="csrf" :locale="locale" />
+    <UserInstances v-if="snapshot?.active_deployment || errorCode === 'config_unavailable'" :key="workspaceId + (snapshot?.active_deployment ?? '')" :workspace-id="workspaceId" :csrf="csrf" :locale="locale" :modules="snapshot?.modules ?? []" />
   </section>
 </template>

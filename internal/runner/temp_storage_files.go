@@ -12,6 +12,19 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// hostStateUID owns the temporary registry and its ownership markers. It is
+// the current identity, except in the workspace owner's apply process: that
+// one works for the root daemon, whose later commands read the same files.
+var hostStateUID = os.Geteuid
+
+// claimHostStateFile gives a file this process just created to hostStateUID.
+func claimHostStateFile(file *os.File) error {
+	if uid := hostStateUID(); uid != os.Geteuid() {
+		return file.Chown(uid, -1)
+	}
+	return nil
+}
+
 type temporaryDirectoryHandle struct {
 	path string
 	root *os.Root
@@ -170,7 +183,7 @@ func createTemporaryLeaseDirectory(lease *TemporaryLease, mode os.FileMode) erro
 	if err != nil {
 		return err
 	}
-	if err = markerFile.Sync(); err != nil {
+	if err = errors.Join(claimHostStateFile(markerFile), markerFile.Sync()); err != nil {
 		markerFile.Close()
 		return err
 	}
@@ -204,7 +217,10 @@ func writeTemporaryStateFile(path string, body []byte) error {
 		return err
 	}
 	defer handle.root.Remove(name)
-	if _, err = file.Write(body); err == nil {
+	if err = claimHostStateFile(file); err == nil {
+		_, err = file.Write(body)
+	}
+	if err == nil {
 		err = file.Sync()
 	}
 	err = errors.Join(err, file.Close())

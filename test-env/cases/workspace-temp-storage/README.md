@@ -87,7 +87,7 @@ go test ./internal/config -run TestTemporary -count=1
 - 级别：`unit`
 - 覆盖需求：`TEMP-R-001`、`TEMP-R-003`、`TEMP-R-004`、`TEMP-R-005`、`TEMP-R-006`、`TEMP-R-007`
 - 需求复核摘要：`sha256:a023d2a3b639395d51c107ccde1dc932d555f93d548a801abdaf4b2b99fb82c2`
-- 实现复核摘要：`sha256:42da8633c82aa809fbd2f7d3089a7ad76666945c9cbb15f2f56341f912571834`
+- 实现复核摘要：`sha256:5ac71496c90b60c4c77f17e26c419aa91a6f426b55e197f7edec74fe17649a63`
 - Fixture：临时workspace与文件系统探针，Linux描述符删除实测
 - 目标能力：`go`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
@@ -134,7 +134,7 @@ go test ./internal/runner -run TestTemporary -count=1
 - 级别：`contract`
 - 覆盖需求：`TEMP-R-008`、`TEMP-R-009`、`TEMP-R-040`
 - 需求复核摘要：`sha256:54a8dc0ad1e9bef9429f8bde134974e89807dcdd0b299ef0a106c098a6bb2121`
-- 实现复核摘要：`sha256:f010620a79bd5365ac11c2b5fc283bc6a3f4d5ffa8565c674f255a7e314ff470`
+- 实现复核摘要：`sha256:88562acd16ead8ababff29c6d5366a27de16d14b1880c7d50ef6cc607f1e9fad`
 - Fixture：合成Module manifest和渲染Compose
 - 目标能力：`go`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
@@ -184,7 +184,7 @@ go test ./internal/compose -run TestTemporary -count=1
 - 级别：`unit`
 - 覆盖需求：`TEMP-R-010`、`TEMP-R-011`、`TEMP-R-012`、`TEMP-R-023`、`TEMP-R-035`、`TEMP-R-043`
 - 需求复核摘要：`sha256:c9fe3a45177acd7ff7ca31af6907e654c6c6e2e30ec521674074e016a7f83767`
-- 实现复核摘要：`sha256:7a459a44b0c7b44195c24e2be6599dcf2f31abb128022595c657f00f24ddbd62`
+- 实现复核摘要：`sha256:ed58d7f5304e6aab67ba2a4f203fe2324bed891fcd8db807ee0b763af149160a`
 - Fixture：持久registry和Docker观察替身、真实目录权限
 - 目标能力：`go`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
@@ -232,7 +232,7 @@ go test ./internal/runner -run TestTemporary -count=1
 - 级别：`unit`
 - 覆盖需求：`TEMP-R-017`、`TEMP-R-019`、`TEMP-R-020`、`TEMP-R-022`、`TEMP-R-039`
 - 需求复核摘要：`sha256:d757887644110801539512c0c1789e6c1668dab956c8027bf946cf34e3d5b5cc`
-- 实现复核摘要：`sha256:386c72d401321c0631ff8d3e287469a89e08304cca02b849e47b21d403f2f30e`
+- 实现复核摘要：`sha256:294ea415006eedb0e0aff7136629848491d599cda65208a99d3dfa8264e3eee4`
 - Fixture：运行/停止容器inventory、host mount和Linux目录FD
 - 目标能力：`go`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
@@ -281,7 +281,7 @@ go test ./internal/runner -run TestTemporary -count=1
 - 级别：`contract`
 - 覆盖需求：`TEMP-R-021`、`TEMP-R-023`、`TEMP-R-024`、`TEMP-R-025`
 - 需求复核摘要：`sha256:703635d6fc38345b42924152c78a2a6634ad131952da94f16434e5765bf9ccd9`
-- 实现复核摘要：`sha256:db13ce39e794bbed07efc59da10abceddb70ec52c80c9cb6f8ff9220ace92599`
+- 实现复核摘要：`sha256:242ac673c0d20d912ceb2e0455c99749d5a767b20d7584829f81b0fecaf1e723`
 - Fixture：容量探针可切换与真实registry、文本formatter
 - 目标能力：`go`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`
@@ -424,7 +424,7 @@ python3 test-env/scripts/review-workspace-temp-stop.py
 - 级别：`contract`
 - 覆盖需求：`TEMP-R-021`、`TEMP-R-024`、`TEMP-R-038`
 - 需求复核摘要：`sha256:7af4176adcc00e48caae128097f81bcb4e32005dae13d790c5dffbc20fdd96cb`
-- 实现复核摘要：`sha256:f9b1b75a16bc2194f63144a46135e898e51e781a833696f0c6532880f6d87d9e`
+- 实现复核摘要：`sha256:b94ac7d3df20ec1496df0e8b63c9cd63acd4d86140dae2cf57583601e47f84dc`
 - Fixture：DTO与Vue实际渲染、真实InspectRuntime冻结制品及Docker endpoint子进程、部分runtime probe失败
 - 目标能力：`go`、`node`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`

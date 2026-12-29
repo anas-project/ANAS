@@ -57,9 +57,10 @@ func configureServiceAPI(ctx context.Context, config consoleconfig.Config, reloa
 	mailBindings := runner.NewMailVerificationBindingService()
 	mailPublications := runner.NewMailPublicationBindingService(mailBindings)
 	return &httpapi.ServiceAPIOptions{Authenticate: manager.Authenticate, Factory: runner.NewWorkspaceApplicationCredentialService,
-		ManagedInstances:    runner.NewWorkspaceManagedInstanceService,
-		InstancePreferences: runner.WorkspaceInstancePreferences,
-		VerifyAdministrator: runner.VerifyInstanceAdministrator,
+		InstanceCredentialDir: manager.InstanceCredentialDir,
+		ManagedInstances:      runner.NewWorkspaceManagedInstanceService,
+		InstancePreferences:   runner.WorkspaceInstancePreferences,
+		VerifyAdministrator:   runner.VerifyInstanceAdministrator,
 		ProvisionInstance: func(ctx context.Context, call httpapi.InstanceProvisionCall) (string, error) {
 			return runner.ProvisionWorkspaceInstance(ctx, call.Workspace, call.Module, call.Anchor, call.Check)
 		},

@@ -313,6 +313,10 @@ admission 拒绝。要接收 `validate` 请求，Module 必须在非空列表中
 probe/reconcile/verify、`after_start` 和本地管理员协调全部成功后，Runner 才会启动下游 Module。
 技术文档不得把 `after_start` 描述成“全部容器启动后异步执行”的通知。
 
+Hook 进程的身份不固定：通常为 root，选择 Gopeed 时为工作区所有者。`render_env` 不要在
+`DATA_PATH` 下预建由容器初始化并核对属主的目录，否则目录会归工作区所有者，容器拒绝启动。
+只为满足只读挂载的空目录，用 `runtime_files` 生成到 `ANAS_MODULE_RUNTIME_STATE_PATH`。
+
 `before_stop` 是必须显式声明的停止前清理阶段。Core 使用被停止 deployment 的冻结
 Hook 和原 `.env`，先验证 Compose 项目属于当前 workspace，再调用 Hook；缺少原投影
 不会回退使用新配置。该阶段的 `secrets` 映射固定为空，不读取或附带当前 Secret Store，

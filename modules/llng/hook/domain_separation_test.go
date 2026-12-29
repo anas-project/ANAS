@@ -73,3 +73,20 @@ func TestLLNGSeparatedDomainContract(t *testing.T) {
 		t.Fatal("LLNG LDAP configuration must not derive directory identity from BASE_DOMAIN")
 	}
 }
+
+func TestHandlerReturnPortFollowsPublicAddress(t *testing.T) {
+	for address, want := range map[string]float64{
+		"https://auth.example.test:9000": 9000,
+		"https://auth.example.test:443":  443,
+		"https://auth.example.test":      443,
+	} {
+		t.Setenv("LLNG_DOMAIN_FULL", address)
+		// A fresh template has no port; persisted configurations hold the
+		// upstream default or the port of an earlier deployment.
+		for _, input := range []string{`{}`, `{"port":-1}`, `{"port":8443}`} {
+			if got := nativeAuthenticationConfig(t, input)["port"]; got != want {
+				t.Errorf("%s from %s: port = %v, want %v", address, input, got, want)
+			}
+		}
+	}
+}

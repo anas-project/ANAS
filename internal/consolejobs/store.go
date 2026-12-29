@@ -538,14 +538,14 @@ func (store *Store) validateConfirmationLocked(input ConfirmationInput) (string,
 		}
 	}
 	if input.StepUp == nil {
-		if binding["step_up_digest"] != "" {
+		if binding["step_up_state_digest"] != "" {
 			return "", fmt.Errorf("%w: confirmation requires step-up", ErrStepUpInvalid)
 		}
 	} else {
 		stepUpDigest := DigestRequest([]byte(input.StepUp.Token))
 		stepUpWant := map[string]string{
-			"step_up_digest": stepUpDigest, "step_up_principal_digest": input.StepUp.SessionDigest,
-			"step_up_action": input.Action, "step_up_workspace_id": input.WorkspaceID,
+			"step_up_principal_digest": input.StepUp.SessionDigest,
+			"step_up_action":           input.Action, "step_up_workspace_id": input.WorkspaceID,
 			"step_up_target_id": input.StepUp.TargetID, "step_up_state_digest": input.StepUp.StateDigest,
 		}
 		for key, value := range stepUpWant {
@@ -553,8 +553,7 @@ func (store *Store) validateConfirmationLocked(input ConfirmationInput) (string,
 				return "", fmt.Errorf("%w: step-up binding changed", ErrStepUpInvalid)
 			}
 		}
-		expiresAt, err := time.Parse(time.RFC3339Nano, binding["step_up_expires_at"])
-		if err != nil || !expiresAt.After(store.now().UTC()) {
+		if !input.StepUp.ExpiresAt.After(store.now().UTC()) {
 			return "", fmt.Errorf("%w: step-up proof expired", ErrStepUpInvalid)
 		}
 		for _, job := range store.state.jobs {

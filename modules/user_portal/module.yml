@@ -138,6 +138,12 @@ config:
     - TRAEFIK_BASE_PORT
     - TRAEFIK_HOSTNAME
     - TRAEFIK_FORWARDED_HEADERS_TRUSTED_IPS
+management:
+  surfaces:
+    - id: web
+      uri_from: USER_PORTAL_URL
+      authentication:
+        primary: iam
 logic:
   hook:
     command: [go, run, ./hook]

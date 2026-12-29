@@ -130,15 +130,15 @@ config:
     idle_timeout_seconds: 600
     startup_timeout_seconds: 60
     stop_timeout_seconds: 30
+    max_users: 8
+    max_running_users: 2
+    revocation_max_seconds: 300
+    runtime_memory_budget_bytes: 1342177280
+    controller_memory_limit_bytes: 268435456
+    global_file_serve_bps: 8388608
+    min_free_bytes: 2147483648
+    default_user_policy: '{"max_running_tasks":2,"memory_limit_bytes":536870912,"cpu_limit_millicores":1000,"pids_limit":128,"storage_quota_bytes":107374182400,"file_serve_bps":4194304}'
   input_required:
-    - "max_users"
-    - "max_running_users"
-    - "revocation_max_seconds"
-    - "runtime_memory_budget_bytes"
-    - "controller_memory_limit_bytes"
-    - "global_file_serve_bps"
-    - "min_free_bytes"
-    - "default_user_policy"
     - "service_api_url"
     - "service_api_workspace"
     - "service_api_credentials_dir"
@@ -286,6 +286,12 @@ config:
     service_api_credentials_dir:
       effect: "container_recreate"
       description: "Review affected instance and gateway changes before applying; retained ownership and files are not deleted."
+management:
+  surfaces:
+    - id: web
+      uri_from: GOPEED_URL
+      authentication:
+        primary: iam
 logic:
   hook:
     command:

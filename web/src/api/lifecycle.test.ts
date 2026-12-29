@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { executeModuleLifecycle, previewModuleLifecycle, previewWorkspaceRollback } from "./lifecycle"
+import { executeModuleLifecycle, executeWorkspaceRollback, previewModuleLifecycle, previewWorkspaceRollback } from "./lifecycle"
 
 function response(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -30,6 +30,23 @@ describe("lifecycle API", () => {
     expect(await request.clone().json()).toEqual({ deployment_id: "dep-old" })
     expect(request.headers.get("Idempotency-Key")).toBeNull()
     expect(request.headers.get("X-CSRF-Token")).toBe("csrf")
+  })
+
+  // REQUIREMENTS: CONSOLE-R-117
+  it("submits the previewed rollback impact with its step-up proof", async () => {
+    const fetch = vi.fn().mockResolvedValue(response({ api_version: "anas.dev/api/v1", job: { id: "job-rollback" }, existing: false }, 202))
+    vi.stubGlobal("window", { location: { origin: "https://nas.example" } })
+    vi.stubGlobal("fetch", fetch)
+    const proof = `sup_${"A".repeat(43)}`
+    await executeWorkspaceRollback("main", {
+      active_deployment: "dep-active", target_deployment: "dep-old", guarded_changes: [], data_touched: false, digest: "a".repeat(64),
+    }, proof, "csrf", "web-rollback")
+    const request = fetch.mock.calls[0]?.[0] as Request
+    expect(request.headers.get("Idempotency-Key")).toBe("web-rollback")
+    expect(await request.clone().json()).toEqual({
+      deployment_id: "dep-old", expected_active_deployment: "dep-active", expected_digest: "a".repeat(64),
+      allow_risky: false, confirmed_deployment_id: "dep-old", confirmed_guarded_changes: [], step_up_proof: proof,
+    })
   })
 
   it("previews targets without submitting a client-expanded chain", async () => {

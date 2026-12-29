@@ -2,12 +2,16 @@ package consoleauth
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"golang.org/x/crypto/argon2"
 )
 
 func TestPasswordPHCAndVerification(t *testing.T) {
@@ -391,5 +395,30 @@ func TestConsumeLocalStepUpIsAtomicAndSingleUse(t *testing.T) {
 	restarted := openTestStore(t, directory, &memoryAudit{}, newTestClock())
 	if _, err := restarted.AuthenticateLocalStepUp(context.Background(), request); !errors.Is(err, ErrStepUpUnauthorized) {
 		t.Fatalf("consumed proof survived restart: %v", err)
+	}
+}
+
+func TestOwnerPasswordMinimumAppliesOnlyWhenSetting(t *testing.T) {
+	for _, password := range []string{"", "1234567", "密码密码密码密"} {
+		if _, err := HashPassword(password); !errors.Is(err, ErrPasswordTooShort) {
+			t.Fatalf("HashPassword(%q) = %v", password, err)
+		}
+	}
+	for _, password := range []string{"12345678", "密码密码密码密码", strings.Repeat("a", 1024)} {
+		if _, err := HashPassword(password); err != nil {
+			t.Fatalf("HashPassword(%d bytes) = %v", len(password), err)
+		}
+	}
+	if _, err := HashPassword(strings.Repeat("a", 1025)); err == nil || errors.Is(err, ErrPasswordTooShort) {
+		t.Fatalf("overlong password = %v", err)
+	}
+
+	// A record stored before the minimum existed still verifies.
+	salt := make([]byte, argonSaltBytes)
+	digest := argon2.IDKey([]byte("short"), salt, argonIterations, argonMemoryKiB, argonParallelism, argonKeyBytes)
+	stored := fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s", argon2.Version, argonMemoryKiB, argonIterations, argonParallelism,
+		base64.RawStdEncoding.EncodeToString(salt), base64.RawStdEncoding.EncodeToString(digest))
+	if ok, err := VerifyPassword(stored, "short"); err != nil || !ok {
+		t.Fatalf("stored short password = %v, %v", ok, err)
 	}
 }

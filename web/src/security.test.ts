@@ -21,8 +21,7 @@ describe("browser security and recovery boundaries", () => {
   })
 
   it("has no persistent secret storage, telemetry sink, or raw HTML rendering", () => {
-    // preferences.ts is the one browser-storage user and holds only the theme
-    // and language choices (preferences.test.ts pins its vocabulary).
+    // preferences.ts alone stores theme, language and versioned module choices.
     const body = Object.entries(sourceModules)
       .filter(([path]) => !path.endsWith(".test.ts") && !path.endsWith("/preferences.ts"))
       .map(([, source]) => source)
