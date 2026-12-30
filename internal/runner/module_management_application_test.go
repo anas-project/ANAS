@@ -2,12 +2,15 @@ package runner
 
 import (
 	"context"
+	"errors"
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/anas-project/ANAS/internal/application"
 	"github.com/anas-project/ANAS/internal/config"
+	"github.com/anas-project/ANAS/internal/modulesource"
 	"github.com/anas-project/ANAS/internal/modulestore"
 	"gopkg.in/yaml.v3"
 )
@@ -280,4 +283,52 @@ func moduleConfigurationState(modules []application.ModuleState, name string) st
 		}
 	}
 	return ""
+}
+
+// Every Module page asks for the catalog; only the first request may wait for
+// the registry until the cached copy is due for renewal.
+func TestConsoleCatalogIsReusedUntilItExpires(t *testing.T) {
+	now := time.Unix(0, 0)
+	cache := &catalogCache{now: func() time.Time { return now }, entries: map[string]cachedCatalog{}}
+	official := modulesource.Profile{Catalog: "oci://a/catalog", CatalogMirrors: []string{"oci://b/catalog"}}
+	if _, ok := cache.get(official); ok {
+		t.Fatal("empty cache returned a catalog")
+	}
+	cache.put(official, modulestore.CatalogResult{OCIDigest: "sha256:one"})
+	now = now.Add(catalogCacheTTL - time.Second)
+	if got, ok := cache.get(official); !ok || got.OCIDigest != "sha256:one" {
+		t.Fatalf("cached catalog = %+v, %t", got, ok)
+	}
+	if _, ok := cache.get(modulesource.Profile{Catalog: "oci://b/catalog"}); ok {
+		t.Fatal("another source got the cached catalog")
+	}
+	now = now.Add(time.Second)
+	if _, ok := cache.get(official); ok {
+		t.Fatal("an expired catalog was reused")
+	}
+}
+
+func TestConsoleCatalogRequestUsesTheCachedCopy(t *testing.T) {
+	previousCache, previousFactory := consoleCatalogs, createModuleStore
+	t.Cleanup(func() { consoleCatalogs, createModuleStore = previousCache, previousFactory })
+	consoleCatalogs = &catalogCache{now: time.Now, entries: map[string]cachedCatalog{}}
+	profile, ok := lookupModuleSourceProfile(modulesource.Official)
+	if !ok {
+		t.Fatal("official source is missing")
+	}
+	consoleCatalogs.put(profile, modulestore.CatalogResult{OCIDigest: "sha256:cached"})
+	contacted := false
+	createModuleStore = func(string) (*modulestore.Store, error) {
+		contacted = true
+		return nil, errors.New("no registry in this test")
+	}
+	request := application.ModuleCatalogRequest{Source: modulesource.Official}
+	got, err := NewWorkspaceModuleManagementService(t.TempDir(), nil).CatalogModules(context.Background(), request)
+	if err != nil || got.CatalogDigest != "sha256:cached" || contacted {
+		t.Fatalf("console catalog = %+v, %v, contacted=%t", got, err, contacted)
+	}
+	// The command line always asks the registry.
+	if _, err := newCLIModuleManagementService(t.TempDir(), nil).CatalogModules(context.Background(), request); err == nil || !contacted {
+		t.Fatalf("command line used the console cache: %v", err)
+	}
 }

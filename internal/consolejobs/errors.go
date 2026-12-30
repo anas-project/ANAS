@@ -17,6 +17,8 @@ var (
 	ErrCompensationRequired = errors.New("workspace compensation check required")
 	ErrCapacity             = errors.New("console job capacity reached")
 	ErrConfirmationInvalid  = errors.New("console job confirmation is invalid")
+	// ErrConfirmationExpired also matches ErrConfirmationInvalid.
+	ErrConfirmationExpired  = fmt.Errorf("%w: it has expired", ErrConfirmationInvalid)
 	ErrConfirmationConsumed = errors.New("console job confirmation was already consumed")
 	ErrStepUpInvalid        = errors.New("console job step-up proof is invalid")
 	ErrStepUpConsumed       = errors.New("console job step-up proof was already consumed")

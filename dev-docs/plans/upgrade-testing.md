@@ -2,7 +2,7 @@
 doc_type: plan
 status: implementing
 created: 2026-09-03
-updated: 2026-12-06
+updated: 2026-12-30
 ---
 
 # 版本升级 E2E 测试实施计划
@@ -27,8 +27,9 @@ updated: 2026-12-06
 
 - [x] `test-env/upgrades/catalog.yml` 登记 Core、Web 和 `.github/modules.json` 的全部 Module。
 - [x] `cmd/check-upgrade-tests` 严格解析 catalog，校验文件、ID、Module 完整性和 manifest 当前版本。
-- [x] `--base-ref --scope modules` 精确比较历史 manifest；新 Module 只允许当前版本的
-      `no_prior_release`，既有 Module 变化必须匹配旧/新 `version-rN`。
+- [x] `--base-ref --scope modules` 以基线可达的 `module/<name>/<version>-rN` 标签确定已发布旧端；从未发布的
+      Module 只允许当前版本的 `no_prior_release`，已发布 Module 变化必须匹配旧/新 `version-rN`。没有任何
+      Module 标签时按基线 manifest 从严判断。
 - [x] `--base-ref --scope core,web` 解析 Git commit 身份；已有产品必须从同一 commit 建 transition，
       历史树不存在 Web 时才允许首次发布 baseline。
 - [x] `scripts/ci/core-upgrade-e2e.sh` 从 tag 构建旧 CLI，创建旧 workspace/deployment，再由当前 CLI
@@ -514,3 +515,51 @@ r5 镜像在隔离 daemon 中按 `.github/images.json` 重新构建，ID `sha256
 - UPGRADE-R-014、R-016、R-019：本轮再次通过。
 
 M3 其余组（`modules-app` 等）状态不变。
+
+### 2026-12-30 `image-release/50-1` 之后的发布批次：登记升级边界
+
+用户决定本批先发布、后做实机升级。以下只是登记状态，**没有执行任何实机升级 suite，不计为通过**。
+
+| Module | 升级边界 | suite | 状态 |
+| --- | --- | --- | --- |
+| collabora | 26.4.2-r7 → r8 | `modules-app` | 已登记 suite、未执行 |
+| lam | 9.6.0-r9 → r10 | `modules-app` | 已登记 suite、未执行 |
+| llng | 2.23.4-r20 → r21 | `modules-app` | 已登记 suite、未执行 |
+| meshcentral | 1.2.4-r9 → r10 | `modules-app` | 已登记 suite、未执行 |
+| netbird（developing） | 0.76.1-r4 → r8 | `modules-app` | 已登记 suite、未执行；r5—r7 从未发布，旧端仍是 r4 |
+| ddns_updater | 2.10.0-r5 → r6 | `modules-ddns` | 已登记 suite、未执行 |
+| mail | 0.1.0-r2 → r3 | `modules-mail`（新增） | 已登记 suite、未执行 |
+| user_portal | 0.1.0-r2 → r3 | `modules-mail`（新增） | 已登记 suite、未执行 |
+| bookkeeping、hermes（developing） | 从未发布 | 无 | 首次发布登记 `no_prior_release`，不涉及升级 |
+| forgejo | 17.0.1-r3 → r4 | 无 | 本批不发布，r4 改动已撤回待补测试 |
+| gopeed（2026-12-30 改为 developing） | 0.1.0-r2 → r3 | 无 | 本批不发布，线上保持 r2；改回 release 前必须登记 r2 起的升级用例，见下 |
+
+`modules-mail` 部署 Traefik、Samba DC、PostgreSQL、LLNG、用户门户和 Mail，只把 Mail 与用户门户换成新版。沿用共用
+runner、持久标记和 PostgreSQL 查询脚本。旧端在 Mail 从目录创建的真实邮箱里存一封信，在用户门户数据目录写标记；
+升级、回退、再升级后各核对一次：服务健康、邮箱仍启用、该信恰好一封、标记原值、两个应用的登录都跳转到 LLNG。
+它不覆盖公网收发、Webmail 页面操作、完整登录，以及依赖 anasd 的服务接口。`test-upgrade-mail-suite.sh` 用假的
+docker 和 curl 检查脚本判定，不是升级证据。
+
+两项都没有可用的 suite，本批都不发布。gopeed 的共享上下文 `internal/deployment` 有变化，无法靠撤回 Module 内容保持 r2，
+经用户确认（2026-12-30）改为 `status: developing`；门禁对当前不是 release 的 Module 不要求升级用例（UPGRADE-R-004）。
+用户同时确认按下面做法 1 补 gopeed suite（含 UPGRADE-R-026 的按需用户引擎例外），尚未实施：
+
+- **forgejo**（本批不发布）：Actions 默认关闭时，`forgejo_actions_preflight` 与 `forgejo_actions_controller` 会正常退出；UPGRADE-R-026
+  只接受名称以 `_init` 结尾且 restart policy 为 `no` 的容器退出，suite 必然失败。放宽判据需要确认。另外，r4 相对 r3 的
+  变化只在 Actions 控制器镜像的构建方式，关闭 Actions 的 suite 不会用到它；要真正覆盖须同时部署 Incus。
+- **gopeed**：按当前代码核实，仅把 runner 改为非 root 并启动 anasd 还不够，因此没有登记 transition，也没有新增 suite：
+  - 非 root 与 anasd 不是硬障碍。r2 同源 CLI（`image-release/50-1`）以工作区所有者身份运行时，不会因 root 检查被拒绝；
+    runner 自己启动的 anasd 可用独立配置登记工作区和服务授权。这条路径未实际运行。
+  - 用户首次访问后，Core 为其创建 `<前缀>gopeed-engine_<编号>-1` 容器，状态为 `created`，空闲停止后为 `exited`。
+    部署新版时，Core 有意保留已有的用户引擎（`internal/runner/runner.go` 的 `startModuleContainers`）。
+    `server-upgrade-verify-services.sh` 会拒绝这两种状态（2026-12-30 用假的 docker 复现，引擎为 `running` 时通过），
+    UPGRADE-R-026 也没有写明按需启动的容器如何判定。为通过检查而在测试中删除引擎，会跳过“新版接管已有引擎”这一步，不采用。
+  - 让引擎真正运行还需要 anas-hostd。它只认固定的系统路径和 systemd 激活，并连接 `/var/run/docker.sock`，不能放进
+    现有的“独立 Docker + 网络命名空间”环境，只能在一次性虚拟机中完整安装。
+
+  可选做法（用户已选 1）：
+  1. 在 UPGRADE-R-026 写明按需用户引擎的停止状态可接受，并限定条件（只认 Core 登记的引擎容器、退出码为 0）。
+     suite 复杂度中等，可核对真实登录、实例编号、本人下载目录和文件；不启动引擎，不能证明 r3 能读取 r2 的下载任务。
+  2. 在一次性虚拟机中安装两端的 Core、anasd 和 anas-hostd，创建真实下载任务并往返。无需改 R-026，覆盖最完整；
+     复杂度高，涉及虚拟机、两端安装切换、runner 的非 root 模式、登录与下载脚本，以及隔离门禁的适配。
+  3. 本批不发布 gopeed，r3 改动撤回到 r2，待 suite 补齐后再发布。

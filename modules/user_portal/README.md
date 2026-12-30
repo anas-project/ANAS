@@ -10,7 +10,7 @@
 | 项目 | 值 |
 | --- | --- |
 | Module | `user_portal` |
-| 版本 / revision | `0.1.0-r2` |
+| 版本 / revision | `0.1.0-r3` |
 | 状态 | `release` |
 | 类别 | `identity` |
 | 运行时 | `compose` |
@@ -125,7 +125,7 @@ OIDC Authorization Code + PKCE/S256。服务端验证签名、issuer、audience�
 
 > 本节由 `localization.yml` 生成；请勿手工编辑。 / Generated from `localization.yml`; do not edit manually.
 
-- Module version / 版本：`0.1.0-r2`（reviewed 2026-10-16）
+- Module version / 版本：`0.1.0-r3`（reviewed 2026-10-16）
 - Timezone / 时区：`container` — TZ is supplied to the process; audit timestamps use UTC and the browser displays local time.
 - Language scope / 语言范围：All portal pages and catalog presentation
 - Selection / 选择方式：`application`

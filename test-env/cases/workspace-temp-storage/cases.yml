@@ -420,7 +420,7 @@ cases:
       - "TEMP-R-024"
       - "TEMP-R-038"
     requirement_digest: "sha256:7af4176adcc00e48caae128097f81bcb4e32005dae13d790c5dffbc20fdd96cb"
-    implementation_digest: "sha256:b94ac7d3df20ec1496df0e8b63c9cd63acd4d86140dae2cf57583601e47f84dc"
+    implementation_digest: "sha256:a9477763d8229ac76709cc9f6add6ec99c030a75362616d35220c30d1dbb837e"
     fixture: "DTO与Vue实际渲染、真实InspectRuntime冻结制品及Docker endpoint子进程、部分runtime probe失败"
     capabilities:
       - "go"

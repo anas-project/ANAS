@@ -7,31 +7,31 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 | Module | Version | Timezone | Language | Selection | Global language | Global locale | Count |
 | --- | --- | --- | --- | --- | --- | --- | ---: |
 | [ai_agent](#ai_agent) | 0.1.0-r4 | configured | supported | deployment_default | applied | not_consumed | 2 |
-| [bookkeeping](#bookkeeping) | 0.1.0-r2 | configured | supported | application | applied | not_consumed | 8 |
-| [collabora](#collabora) | 26.4.2-r7 | container | supported | integration | not_consumed | not_consumed | 43 |
+| [bookkeeping](#bookkeeping) | 0.1.0-r3 | configured | supported | application | applied | not_consumed | 8 |
+| [collabora](#collabora) | 26.4.2-r8 | container | supported | integration | not_consumed | not_consumed | 43 |
 | [ddns_go](#ddns_go) | 6.17.4-r7 | container | supported | application | not_consumed | not_consumed | 2 |
-| [ddns_updater](#ddns_updater) | 2.10.0-r5 | application | fixed | fixed | not_consumed | not_consumed | 1 |
+| [ddns_updater](#ddns_updater) | 2.10.0-r6 | application | fixed | fixed | not_consumed | not_consumed | 1 |
 | [eturnal](#eturnal) | 1.12.2-r7 | container | not_applicable | none | not_applicable | not_applicable | 0 |
 | [forgejo](#forgejo) | 17.0.1-r3 | configured | supported | application | fallback | not_consumed | 31 |
 | [freeradius](#freeradius) | 3.2.10-r5 | container | not_applicable | none | not_applicable | not_applicable | 0 |
-| [gopeed](#gopeed) | 0.1.0-r2 | utc | supported | application | not_consumed | not_consumed | 3 |
-| [hermes](#hermes) | 0.1.0-r1 | utc | fixed | fixed | not_consumed | not_consumed | 1 |
+| [gopeed](#gopeed) | 0.1.0-r3 | utc | supported | application | not_consumed | not_consumed | 3 |
+| [hermes](#hermes) | 0.1.0-r2 | utc | fixed | fixed | not_consumed | not_consumed | 1 |
 | [immich](#immich) | 3.2.4-r2 | container | supported | browser | not_consumed | not_consumed | 88 |
 | [incus](#incus) | 7.3.0-r5 | not_applicable | not_applicable | none | not_consumed | not_consumed | 0 |
-| [lam](#lam) | 9.6.0-r9 | application | supported | deployment_default | applied | not_consumed | 15 |
+| [lam](#lam) | 9.6.0-r10 | application | supported | deployment_default | applied | not_consumed | 15 |
 | [lego](#lego) | 5.3.1-r6 | container | not_applicable | none | not_applicable | not_applicable | 0 |
 | [llng](#llng) | 2.23.4-r21 | container | supported | browser | not_consumed | not_consumed | 17 |
-| [mail](#mail) | 0.1.0-r2 | configured | supported | application | applied | not_consumed | 8 |
+| [mail](#mail) | 0.1.0-r3 | configured | supported | application | applied | not_consumed | 8 |
 | [mariadb](#mariadb) | 12.3.2-r5 | container | supported | browser | not_consumed | not_consumed | 47 |
-| [meshcentral](#meshcentral) | 1.2.4-r9 | container | supported | browser | not_consumed | not_consumed | 30 |
-| [netbird](#netbird) | 0.76.1-r7 | partial | fixed | fixed | not_consumed | not_consumed | 1 |
+| [meshcentral](#meshcentral) | 1.2.4-r10 | container | supported | browser | not_consumed | not_consumed | 30 |
+| [netbird](#netbird) | 0.76.1-r8 | partial | fixed | fixed | not_consumed | not_consumed | 1 |
 | [nextcloud](#nextcloud) | 34.0.2-r13 | partial | supported | browser | fallback | fallback | 58 |
 | [oauth2_proxy](#oauth2_proxy) | 7.15.3-r6 | container | fixed | fixed | not_consumed | not_consumed | 1 |
 | [postgres](#postgres) | 18.4.0-r5 | container | supported | browser | not_consumed | not_consumed | 47 |
 | [samba_dc](#samba_dc) | 4.23.6-r13 | system | not_applicable | none | not_applicable | not_applicable | 0 |
 | [samba_fs](#samba_fs) | 4.23.6-r8 | container | not_applicable | client | not_applicable | not_applicable | 0 |
 | [traefik](#traefik) | 3.7.10-r8 | container | fixed | fixed | not_consumed | not_consumed | 1 |
-| [user_portal](#user_portal) | 0.1.0-r2 | container | supported | application | applied | not_consumed | 2 |
+| [user_portal](#user_portal) | 0.1.0-r3 | container | supported | application | applied | not_consumed | 2 |
 | [versitygw](#versitygw) | 1.7.0-r4 | container | not_applicable | none | not_consumed | not_consumed | 0 |
 | [vikunja](#vikunja) | 2.8.0-r1 | configured | supported | application | fallback | not_consumed | 32 |
 
@@ -48,7 +48,7 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 
 ## bookkeeping
 
-- **Version / 版本：** `0.1.0-r2`; reviewed 2026-11-11
+- **Version / 版本：** `0.1.0-r3`; reviewed 2026-11-11
 - **Timezone / 时区：** `configured` — Inherits TZ; persistent timestamps use PostgreSQL timestamptz and UTC. No user timezone selector exists yet.
 - **Language / 语言：** `supported`, `application` — Bookkeeping pages (sign-in, home, originals, Mail settings and error pages); JSON API error codes stay language-neutral
 - **ANAS globals / 全局默认：** `default_language=applied`; `default_locale=not_consumed`
@@ -59,7 +59,7 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 
 ## collabora
 
-- **Version / 版本：** `26.4.2-r7`; reviewed 2026-08-13
+- **Version / 版本：** `26.4.2-r8`; reviewed 2026-08-13
 - **Timezone / 时区：** `container` — The Collabora service receives TZ through the module .env.
 - **Language / 语言：** `supported`, `integration` — Collabora Online editor UI and document locale
 - **ANAS globals / 全局默认：** `default_language=not_consumed`; `default_locale=not_consumed`
@@ -81,7 +81,7 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 
 ## ddns_updater
 
-- **Version / 版本：** `2.10.0-r5`; reviewed 2026-08-13
+- **Version / 版本：** `2.10.0-r6`; reviewed 2026-08-13
 - **Timezone / 时区：** `application` — Upstream officially accepts the IANA TZ environment variable for Web UI and log timestamps.
 - **Language / 语言：** `fixed`, `fixed` — DDNS Updater Web UI
 - **ANAS globals / 全局默认：** `default_language=not_consumed`; `default_locale=not_consumed`
@@ -122,7 +122,7 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 
 ## gopeed
 
-- **Version / 版本：** `0.1.0-r2`; reviewed 2026-11-15
+- **Version / 版本：** `0.1.0-r3`; reviewed 2026-11-15
 - **Timezone / 时区：** `utc` — Controller revocation timestamps use absolute time. Engine timezone integration has not been accepted.
 - **Language / 语言：** `supported`, `application` — ANAS recovery confirmation and seeding control pages only; generic API diagnostics and upstream Flutter language selection remain independent
 - **ANAS globals / 全局默认：** `default_language=not_consumed`; `default_locale=not_consumed`
@@ -133,7 +133,7 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 
 ## hermes
 
-- **Version / 版本：** `0.1.0-r1`; reviewed 2026-12-20
+- **Version / 版本：** `0.1.0-r2`; reviewed 2026-12-20
 - **Timezone / 时区：** `utc` — The gateway persists absolute revocation times.
 - **Language / 语言：** `fixed`, `fixed` — Gateway recovery confirmation
 - **ANAS globals / 全局默认：** `default_language=not_consumed`; `default_locale=not_consumed`
@@ -164,7 +164,7 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 
 ## lam
 
-- **Version / 版本：** `9.6.0-r9`; reviewed 2026-08-13
+- **Version / 版本：** `9.6.0-r10`; reviewed 2026-08-13
 - **Timezone / 时区：** `application` — ANAS writes the IANA TZ value to the LAM profile timeZone setting.
 - **Language / 语言：** `supported`, `deployment_default` — LDAP Account Manager Web UI
 - **ANAS globals / 全局默认：** `default_language=applied`; `default_locale=not_consumed`
@@ -196,7 +196,7 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 
 ## mail
 
-- **Version / 版本：** `0.1.0-r2`; reviewed 2026-10-26
+- **Version / 版本：** `0.1.0-r3`; reviewed 2026-10-26
 - **Timezone / 时区：** `configured` — The foundation inherits TZ; database timestamps are stored as timestamptz and diagnostics use RFC 3339 UTC.
 - **Language / 语言：** `supported`, `application` — Optional candidate Go mail home and handoff/logout pages; formal module UI deployment remains pending.
 - **ANAS globals / 全局默认：** `default_language=applied`; `default_locale=not_consumed`
@@ -217,7 +217,7 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 
 ## meshcentral
 
-- **Version / 版本：** `1.2.4-r9`; reviewed 2026-08-21
+- **Version / 版本：** `1.2.4-r10`; reviewed 2026-08-21
 - **Timezone / 时区：** `container` — MeshCentral receives TZ through the module .env for process and log timestamps.
 - **Language / 语言：** `supported`, `browser` — MeshCentral Web UI
 - **ANAS globals / 全局默认：** `default_language=not_consumed`; `default_locale=not_consumed`
@@ -228,7 +228,7 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 
 ## netbird
 
-- **Version / 版本：** `0.76.1-r7`; reviewed 2026-08-13
+- **Version / 版本：** `0.76.1-r8`; reviewed 2026-08-13
 - **Timezone / 时区：** `partial` — Dashboard, signal, and management receive the module environment; the relay service does not currently receive TZ.
 - **Language / 语言：** `fixed`, `fixed` — NetBird Dashboard v2.90.9
 - **ANAS globals / 全局默认：** `default_language=not_consumed`; `default_locale=not_consumed`
@@ -300,7 +300,7 @@ When omitted, timezone and language inherit the host. Locale uses an explicit re
 
 ## user_portal
 
-- **Version / 版本：** `0.1.0-r2`; reviewed 2026-10-16
+- **Version / 版本：** `0.1.0-r3`; reviewed 2026-10-16
 - **Timezone / 时区：** `container` — TZ is supplied to the process; audit timestamps use UTC and the browser displays local time.
 - **Language / 语言：** `supported`, `application` — All portal pages and catalog presentation
 - **ANAS globals / 全局默认：** `default_language=applied`; `default_locale=not_consumed`

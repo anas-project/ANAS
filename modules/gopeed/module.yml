@@ -2,7 +2,7 @@ api_version: "anas.module/v1"
 kind: "Module"
 name: "gopeed"
 version: "0.1.0"
-revision: 2
+revision: 3
 app_version: "2.0.0-beta.4"
 abi:
   supports:
@@ -10,7 +10,7 @@ abi:
 title: "Gopeed"
 description: "Gopeed with ANAS OIDC and on-demand per-user containers. Engines start after resource, network and space checks."
 category: "app"
-status: release
+status: developing
 applications:
   - name: gopeed
     icons:

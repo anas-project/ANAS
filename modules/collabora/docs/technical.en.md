@@ -6,7 +6,7 @@ It uses the calculated HTTPS domain and port plus `/browser/dist/admin/admin.htm
 This page records the current implementation, security boundaries, and verification entry points for `collabora`. User instructions are in the [English README](../README.en.md).
 
 <!-- generated:module-identity:start -->
-> Status: current implementation; based on `26.4.2-r7` / `anas.module/v1`.
+> Status: current implementation; based on `26.4.2-r8` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 ## Required modules, capabilities, and contracts

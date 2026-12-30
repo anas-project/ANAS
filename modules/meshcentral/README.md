@@ -11,7 +11,7 @@
 | 项目 | 值 |
 | --- | --- |
 | Module | `meshcentral` |
-| 版本 / revision | `1.2.4-r9` |
+| 版本 / revision | `1.2.4-r10` |
 | 状态 | `release` |
 | 类别 | `app` |
 | 运行时 | `compose` |
@@ -160,7 +160,7 @@ MeshCentral 会持续重启重试，两者恢复后自动恢复登录和健康�
 
 > 本节由 `localization.yml` 生成；请勿手工编辑。 / Generated from `localization.yml`; do not edit manually.
 
-- Module version / 版本：`1.2.4-r9`（reviewed 2026-08-21）
+- Module version / 版本：`1.2.4-r10`（reviewed 2026-08-21）
 - Timezone / 时区：`container` — MeshCentral receives TZ through the module .env for process and log timestamps.
 - Language scope / 语言范围：MeshCentral Web UI
 - Selection / 选择方式：`browser`

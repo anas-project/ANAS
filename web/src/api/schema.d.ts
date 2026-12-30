@@ -1284,6 +1284,10 @@ export interface paths {
          *     persisted. An identical Idempotency-Key retry returns the original job
          *     without consuming either proof again, even when the retry carries a new
          *     step-up proof; any other changed field or a second key returns 409. Trusted-proxy full apply remains hidden.
+         *     A confirmation used after its `expires_at` returns 409 with code
+         *     `plan_expired`. One that no longer matches the plan returns 409 with
+         *     `confirmation_invalid`, or `step_up_invalid` when the step-up proof was
+         *     issued for a different current plan. Each needs a new plan.
          */
         post: operations["applyWorkspaceDeployment"];
         delete?: never;
@@ -1514,6 +1518,9 @@ export interface paths {
          *     consumed before the job is created and is not part of the idempotent
          *     request, so an identical retry with a new proof returns the original
          *     job. Requests over the host terminal socket carry no proof.
+         *     Both the preview and the execution refuse a target that was never
+         *     active, such as a failed or unapplied deployment, with 412 and code
+         *     `rollback_target_not_activated`.
          *     The job revalidates that impact under the runtime lock.
          */
         post: operations["rollbackWorkspaceDeployment"];
@@ -3761,7 +3768,7 @@ export interface components {
     };
     parameters: {
         SetupStep: "packages" | "workspace";
-        /** @description Keep only events whose type starts with this prefix, for example `config.` or `deployment.apply`. */
+        /** @description Keep only events whose type contains this text, ignoring case, for example `config` or `deployment.apply`. */
         AuditTypeFilter: string;
         /** @description Keep only events whose actor contains this text, ignoring case. */
         AuditActorFilter: string;
@@ -5762,7 +5769,7 @@ export interface operations {
                 limit?: components["parameters"]["Limit"];
                 /** @description Opaque cursor returned as `next_cursor` by the preceding page. */
                 cursor?: components["parameters"]["Cursor"];
-                /** @description Keep only events whose type starts with this prefix, for example `config.` or `deployment.apply`. */
+                /** @description Keep only events whose type contains this text, ignoring case, for example `config` or `deployment.apply`. */
                 type?: components["parameters"]["AuditTypeFilter"];
                 /** @description Keep only events whose actor contains this text, ignoring case. */
                 actor?: components["parameters"]["AuditActorFilter"];
@@ -6394,6 +6401,7 @@ export interface operations {
             405: components["responses"]["PostMethodNotAllowedProblem"];
             408: components["responses"]["RequestCanceledProblem"];
             409: components["responses"]["ConflictProblem"];
+            412: components["responses"]["PreconditionProblem"];
             413: components["responses"]["PayloadTooLargeProblem"];
             415: components["responses"]["UnsupportedMediaTypeProblem"];
             428: components["responses"]["PreconditionRequiredProblem"];

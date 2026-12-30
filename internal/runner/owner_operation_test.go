@@ -104,6 +104,9 @@ func TestLifecycleAndRollbackRunGopeedAsWorkspaceOwner(t *testing.T) {
 		}
 	}
 	*got = nil
+	if err := saveDeploymentState(base, deploymentState{ID: "dep-two", Status: "previous", ActivatedAt: "2026-12-01T00:00:00Z"}); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := service.Rollback(ctx, application.RollbackRequest{DeploymentID: "dep-two", AllowRisky: true}); err != nil {
 		t.Fatal(err)
 	}

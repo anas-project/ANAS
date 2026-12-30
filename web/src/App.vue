@@ -115,6 +115,10 @@ const clockTick = ref(Date.now())
 const configRevision = ref(0)
 const jobsRevision = ref(0)
 const jobsDrawerOpen = ref(false)
+// anasd was replaced while this page was open, so the page still runs the
+// scripts of the previous version.
+const consoleOutdated = ref(false)
+let loadedBuild = ""
 const navOpen = ref(false)
 const navMedia = window.matchMedia("(max-width: 767px)")
 const narrowNav = ref(navMedia.matches)
@@ -223,6 +227,8 @@ watch(shellVisible, visible => {
     applyHash(hash)
   }
 })
+// The jobs drawer belongs to the page it was opened on.
+watch([page, requestedWorkspace, tab, sub], () => { jobsDrawerOpen.value = false })
 const pages = computed(() =>
   visiblePages({
     session: sessionKind.value,
@@ -499,8 +505,8 @@ function onJobRecorded(jobID: string) {
 function onJobCreated(jobID: string) {
   jobsRevision.value += 1
   jobTracker.track(jobID)
+  // The drawer is never opened by itself: it would cover the page being used.
   notify("info", text.value.jobCreatedToast)
-  if (page.value !== "jobs") jobsDrawerOpen.value = true
 }
 
 // ---- Session -----------------------------------------------------------------
@@ -747,6 +753,27 @@ function reloadPage() {
   window.location.reload()
 }
 
+// The page comes from the anasd binary, so the build reported at load is the
+// build of this page. /system is public and does not keep the session alive;
+// it is read again when the page is shown or the address changes, not on a
+// timer.
+async function checkConsoleBuild(): Promise<void> {
+  if (loadedBuild === "" || consoleOutdated.value || document.visibilityState === "hidden") return
+  try {
+    const { data } = await api.GET("/api/v1/system")
+    if (data) consoleOutdated.value = JSON.stringify(data.build) !== loadedBuild
+  } catch {
+    // The next check asks again.
+  }
+}
+const onVisible = () => void checkConsoleBuild()
+document.addEventListener("visibilitychange", onVisible)
+window.addEventListener("hashchange", onVisible)
+onBeforeUnmount(() => {
+  document.removeEventListener("visibilitychange", onVisible)
+  window.removeEventListener("hashchange", onVisible)
+})
+
 onMounted(async () => {
   try {
     const { data, error } = await api.GET("/api/v1/system")
@@ -755,6 +782,7 @@ onMounted(async () => {
       return
     }
     system.value = data
+    loadedBuild = JSON.stringify(data.build)
     phase.value = entryPhase()
     status.value = "ready"
     if (data.console_state === "bootstrap" || data.console_state === "full" || data.console_state === "enrollment") {
@@ -1034,6 +1062,13 @@ onMounted(async () => {
             </div>
           </ElAlert>
           <ElAlert v-if="offline" class="banner" type="error" :title="text.offlineTitle" :description="text.offline" :closable="false" show-icon role="alert" data-offline-banner />
+          <ElAlert v-if="consoleOutdated" class="banner" type="info" :title="text.consoleUpdatedTitle" :closable="false" show-icon role="status" data-console-updated-banner>
+            <span>{{ text.consoleUpdatedHelp }}</span>
+            <div class="banner-actions">
+              <ElButton size="small" @click="reloadPage">{{ text.reload }}</ElButton>
+            </div>
+          </ElAlert>
+          <NoticeRegion docked :dismiss-label="text.dismiss" />
           <ElAlert v-for="account in terminalOwnersOutside" :key="account" class="banner" type="warning" :title="text.terminalGroupTitle" :closable="false" show-icon role="status" data-terminal-group-banner>
             <p>{{ text.terminalGroupHelp }}</p>
             <code>sudo usermod -aG anas {{ account }}</code>

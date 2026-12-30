@@ -1,7 +1,7 @@
 # 记账工具技术说明
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `0.1.0-r2` / `anas.module/v1`.
+> 状态：当前实现；对应 `0.1.0-r3` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 状态：内部实现候选，PostgreSQL 18.6 与 Dex v2.43.1 的隔离 HTTP 组合已验证；已有开发中的 Module 包装候选；隔离 AD／Casdoor 邮件配置浏览器闭环已验证，真实 Core 安装和完整业务界面尚未验收。

@@ -29,6 +29,11 @@ export function confirmsRiskyApply(value: string, workspace: string): boolean {
   return workspace !== "" && value.trim() === workspace
 }
 
+export function confirmationExpired(expiresAt: string, serverNow: number): boolean {
+  const expiry = Date.parse(expiresAt)
+  return Number.isFinite(expiry) && serverNow >= expiry
+}
+
 export function terminalJobStatus(status: JobStatus): boolean {
   return status === "succeeded" || status === "failed" || status === "canceled" || status === "interrupted"
 }

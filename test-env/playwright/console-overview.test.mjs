@@ -211,14 +211,14 @@ test('expired plan, guarded replan and stream disconnect never replay an apply',
   const apply=panel.locator('[aria-labelledby=plan-diff-title] button.primary-button');
   async function plan(){
     await panel.locator('.page-actions button').click();
-    await page.locator('input[type=password]:visible').fill('test-only');
-    await page.locator('.auth-form button[type=submit]:visible').click();
     await expect(apply).toBeVisible();
   }
   async function confirm(){
     await apply.click();
     await expect(page.locator('[role=dialog]:visible .compact-list')).toContainText('mail');
     await page.locator('.modal-actions:visible button').last().click();
+    await page.locator('input[type=password]:visible').fill('test-only');
+    await page.locator('.auth-form button[type=submit]:visible').click();
   }
   await plan();
   await confirm();
@@ -227,9 +227,7 @@ test('expired plan, guarded replan and stream disconnect never replay an apply',
   await plan();
   await confirm();
   await expect(panel.locator('.risk-confirmation')).toContainText('global.base_domain');
-  await expect(page.locator('.job-drawer')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('.job-drawer')).toBeHidden();
+  await expect(page.locator('.job-drawer')).toHaveCount(0);
   await plan();
   const word=page.locator('#risky-confirmation-word');
   await word.fill('Studio');

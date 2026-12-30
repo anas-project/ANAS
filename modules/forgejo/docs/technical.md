@@ -103,8 +103,6 @@ Go 构建层和 Alpine 运行层均使用 `DOCKER_HUB_REGISTRY`，显式 `GO_BUI
 `7.3`，不能把这个展示值与 Go 模块 tag 的末尾 `.0` 混淆。CLI 在独立构建模块中保留
 该上游版本，并将 HTTP/SSH 依赖固定到上述安全版本；这些工具依赖不进入 ANAS 模块。传输设置不进入业务环境，不关闭
 Go checksum database，也不传入代理凭据。
-交叉编译时，构建阶段按目标平台用 `go build -o /out/incus` 生成客户端。Go 不允许在设置
-`GOBIN` 后用 `go install` 安装其他架构的程序。
 
 `check-shared-build --json` 只校验和描述构建输入，不执行 Docker，不读取运行时 `.env`。
 独立 VM 的六次源码/staging 构建门禁见仓库 `test-env/fixtures/incus-shared-build/README.md`；

@@ -2,8 +2,8 @@
 // REQUIREMENTS: CONSOLEUX-R-023 CONSOLEUX-R-068
 // Dialogs and the side drawer use Element Plus, which keeps focus inside
 // while open and closes on Escape. Focus returns to the element focused
-// when the dialog opened; a dialog opened after an async action (the jobs
-// drawer) finds focus on <body>, because the triggering button was disabled
+// when the dialog opened; a dialog opened after an async action (a lifecycle
+// preview) finds focus on <body>, because the triggering button was disabled
 // while its request ran, so the last element focused outside any dialog is
 // remembered and focused on close.
 import { nextTick, watch } from "vue"

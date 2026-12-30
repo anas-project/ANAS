@@ -394,6 +394,54 @@ func TestFullApplyRejectsProofForAnotherPlan(t *testing.T) {
 	}
 }
 
+// expiredConfirmationStore stands in for a store whose plan confirmation ran
+// out; the store's own expiry rule is tested in consolejobs.
+type expiredConfirmationStore struct{ *consolejobs.Store }
+
+func (expiredConfirmationStore) CheckConfirmation(context.Context, consolejobs.ConfirmationInput) error {
+	return consolejobs.ErrConfirmationExpired
+}
+
+// An expired confirmation is reported as expired even when the plan changed
+// meanwhile and the fresh proof is therefore bound to another plan.
+func TestFullApplyReportsExpiredConfirmation(t *testing.T) {
+	registry, workspacePaths := testRegistry(t, "main")
+	store := openHTTPJobStore(t, consolejobs.Options{})
+	service := &fakeDeploymentPlanService{result: application.PlanResult{
+		Workspace: workspacePaths[0], ConfigValidator: deploymentTestValidator, Digest: deploymentTestDigest,
+	}}
+	stepUp := &fakeDeploymentStepUp{}
+	handler, err := NewHandlerWithDeployment(registry, func(string) QueryService { return &fakeQueryService{} }, SecurityOptions{
+		InitialState: StateFull, HostAllowed: func(*http.Request) bool { return true }, Listener: ListenerDirect,
+		Authorize: func(*http.Request, AuthorizationRequest) (Principal, error) {
+			return Principal{ID: consolejobs.PrincipalLocalOwner, Role: "owner", Source: "local"}, nil
+		},
+	}, DeploymentOptions{
+		PlanFactory: func(string) application.DeploymentPlanService { return service },
+		Store:       expiredConfirmationStore{store}, Audit: &recordingDeploymentAuditSink{}, StepUp: stepUp, Notify: func(string) {},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var planned deploymentPlanResponse
+	decodeResponse(t, fullDeploymentRequest(handler, http.MethodPost, "/api/v1/workspaces/main/plans", "", ""), &planned)
+	service.result.Digest = strings.Repeat("1", 64)
+	var issued localStepUpResponse
+	decodeResponse(t, fullDeploymentRequest(handler, http.MethodPost, "/api/v1/auth/step-up",
+		`{"password":"owner-password","action":"deployment.apply","workspace_id":"main"}`, ""), &issued)
+	body, _ := json.Marshal(map[string]any{
+		"plan_job_id": planned.Job.ID, "confirmation_token": planned.Confirmation.Token, "step_up_proof": issued.Proof,
+		"expected_config_validator": planned.Plan.ConfigValidator, "expected_plan_digest": planned.Plan.Digest, "allow_risky": false,
+	})
+	response := fullDeploymentRequest(handler, http.MethodPost, "/api/v1/workspaces/main/actions/apply", string(body), "expired")
+	if response.Code != http.StatusConflict || !strings.Contains(response.Body.String(), `"code":"plan_expired"`) {
+		t.Fatalf("expired apply = %d, %s", response.Code, response.Body.String())
+	}
+	if stepUp.authenticateCalls != 0 {
+		t.Fatal("an expired confirmation still checked the step-up proof")
+	}
+}
+
 func TestFullProxyStepUpUsesRecentOIDCIdentityAndSameDeploymentCapabilities(t *testing.T) {
 	registry, workspacePaths := testRegistry(t, "main")
 	store := openHTTPJobStore(t, consolejobs.Options{})

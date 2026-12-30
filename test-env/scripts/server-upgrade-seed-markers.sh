@@ -24,6 +24,7 @@ while IFS= read -r container; do
     *netbird_management) path=/var/lib/netbird/anas-upgrade-e2e-marker ;;
     *ddns-go|*ddns_go) path=/root/anas-upgrade-e2e-marker ;;
     *lego) path=/certs/anas-upgrade-e2e-marker ;;
+    *user_portal) path=/var/lib/anas-user-portal/anas-upgrade-e2e-marker ;;
   esac
   [[ -n "$path" ]] || continue
   parent=${path%/*}

@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/anas-project/ANAS/internal/application"
@@ -26,6 +27,10 @@ func NewWorkspaceQueryService(workspace string) *application.Service {
 }
 
 type workspaceRuntimeProbe struct{}
+
+// runtimeInspectionConcurrency bounds the Docker CLI processes one status
+// query runs at the same time.
+const runtimeInspectionConcurrency = 8
 
 type composePSRecord struct {
 	ID        string `json:"ID"`
@@ -54,26 +59,33 @@ func (workspaceRuntimeProbe) InspectRuntime(ctx context.Context, workspace, depl
 	app.commandContext = ctx
 	app.restrictedProcessEnvironment = true
 	temporary, temporaryErr := app.temporaryStorageStatus()
-	modules := make([]application.ModuleRuntimeStatus, 0, len(app.order))
-	var inspectionErrors []error
-	for _, name := range app.order {
+	// Every Module needs its own Compose and Docker process, so asking one after
+	// another made the console wait for the sum of all of them. The inspections
+	// only read app and each writes its own slot.
+	modules := make([]application.ModuleRuntimeStatus, len(app.order))
+	inspectionErrors := make([]error, len(app.order))
+	slots := make(chan struct{}, runtimeInspectionConcurrency)
+	var inspections sync.WaitGroup
+	for index, name := range app.order {
 		module := app.reg[name]
 		if module.RuntimeType != "compose" {
-			modules = append(modules, application.ModuleRuntimeStatus{
-				Module: name, Runtime: "not_applicable", Health: "not_applicable",
-			})
+			modules[index] = application.ModuleRuntimeStatus{Module: name, Runtime: "not_applicable", Health: "not_applicable"}
 			continue
 		}
-		summary, inspectErr := app.inspectModuleContainers(ctx, moduleRoot, name)
-		if inspectErr != nil {
-			inspectionErrors = append(inspectionErrors, inspectErr)
-		}
-		summary.TempStorage = summarizeModuleTemporaryStorage(module, temporary, temporaryErr)
-		if summary.TempStorage != nil && summary.TempStorage.State != "ok" && summary.TempStorage.State != "not_applicable" {
-			summary.Health = "unhealthy"
-		}
-		modules = append(modules, summary)
+		inspections.Add(1)
+		go func() {
+			defer inspections.Done()
+			slots <- struct{}{}
+			defer func() { <-slots }()
+			summary, err := app.inspectModuleContainers(ctx, moduleRoot, name)
+			summary.TempStorage = summarizeModuleTemporaryStorage(module, temporary, temporaryErr)
+			if summary.TempStorage != nil && summary.TempStorage.State != "ok" && summary.TempStorage.State != "not_applicable" {
+				summary.Health = "unhealthy"
+			}
+			modules[index], inspectionErrors[index] = summary, err
+		}()
 	}
+	inspections.Wait()
 	return summarizeDeploymentRuntime(modules), errors.Join(inspectionErrors...)
 }
 

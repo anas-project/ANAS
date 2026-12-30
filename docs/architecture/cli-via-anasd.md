@@ -53,7 +53,7 @@ anasd 用 `SO_PEERCRED` 取得连接方的 UID，不使用 token 或会话 cooki
   §4 允许的参数。`install.sh` 安装 root anasd 时创建 `anas` 系统组；初始化向导与 `anas doctor --install`
   检查属主是否在组内（检查项 `anas_access`），修复步骤 `usermod -aG anas <用户>` 列在计划里、确认后执行。
 - 终端里的高危操作沿用命令自己的确认（输入 `y` 或目标名），不要求控制台密码。
-- 任务与审计记录身份 `local:<uid>/<用户名>`、来源 `local_socket`；`/api/v1/system` 的 `listener` 字段
+- 任务与审计记录身份 `local:<uid>/<用户名>`、来源 `local_socket`；只读命令不产生这两种记录（见 §5）；`/api/v1/system` 的 `listener` 字段
   为 `local`。
 
 ## 4. 转发哪些命令、允许哪些参数
@@ -81,8 +81,11 @@ anasd 运行前检查（`internal/terminalrelay/policy.go`）：
   与直接执行一致；调用者收到 SIGINT 时发送中断帧，anasd 向命令的进程组发 SIGINT。
 - **断开**：调用者断开时，anasd 向进程组发 SIGTERM，5 秒后 SIGKILL。退出状态原样返回；被信号结束时为
   128 加信号编号。
-- **任务**：每条命令记为 `terminal.command` 任务，只记录命令名与工作区，不记录参数值（可能含密码）。
-  `status`、`deployments`、`issues`、`plan` 立即执行；其余命令进入工作区的修改队列，由任务执行器在前面的
+- **只读命令**：`status`、`deployments`、`issues`、`plan` 通过同样的身份与参数检查后立即执行，不产生任务和
+  审计记录，响应中也没有 `X-Anas-Job` 头。命令无法运行时，终端直接显示原因，anasd 日志也会记录。
+- **任务**：其余命令都按会修改工作区处理，包括 `config`、`module`、`backup`、`snapshot` 等命令组中的只读子
+  命令。每条记为 `terminal.command` 任务并写入审计，只记录命令名与工作区，不记录参数值（可能含密码）；响应头
+  `X-Anas-Job` 给出任务 ID。任务进入工作区的修改队列，由任务执行器在前面的
   修改完成后运行，等待超过 1 秒时终端会显示正在等待哪个工作区。还在排队时断开，任务被取消；控制台取消
   正在运行的任务时，命令进程被中止。
 - **协议**（`internal/terminalrelay/protocol.go`）：帧由类型字节、4 字节长度和内容组成。终端发出输入、

@@ -6,7 +6,7 @@ Sending results are grouped by recipient. Address management, subscription and s
 | Item | Value |
 | --- | --- |
 | Module | `mail` |
-| Version / revision | `0.1.0-r2` |
+| Version / revision | `0.1.0-r3` |
 | Status | `release` |
 | Category | `app` |
 | Runtime | `compose` |

@@ -134,8 +134,8 @@ docker 组成员等同于 root，所以计划会写明；加入后要重新登�
 （检查项 `anas_access`），修复计划包含 `usermod -aG anas 用户名`；初始化完成后属主仍不在组内时，控制台顶部会显示提示和加入命令。`anas` 组成员可以通过 anasd 的终端
 socket（`/run/anas/cli/anasd.sock`）以 root 身份执行任意 anas 操作，所以计划同样会写明。终端里的
 `anas` 命令会交给 anasd 执行（见[命令行经 anasd 执行](/architecture/cli-via-anasd)）：输出、确认提示和退出码
-与直接执行相同，每条命令在控制台任务列表中记为 `terminal.command`，会修改工作区的命令排在控制台的修改任务
-之后。这样工作区里新建的文件都归 root，属主之后再运行命令也不会遇到权限错误。没有登记到 anasd 的工作区
+与直接执行相同。会修改工作区的命令在控制台任务列表中记为 `terminal.command`，排在控制台的修改任务之后；
+`status`、`deployments`、`issues`、`plan` 只读取信息，立即执行，不产生任务和审计记录。这样工作区里新建的文件都归 root，属主之后再运行命令也不会遇到权限错误。没有登记到 anasd 的工作区
 仍以当前用户直接执行。`-c` 和路径参数必须在工作区内，`--root`、`--module-root`、`--cache-dir` 只能用
 `sudo anas`。anasd 不应答时，普通用户的命令被拒绝，`sudo anas` 会提示后直接执行。`anas console ping`
 检查这条路径：anasd 是否应答、当前账号能否使用、已登记的 workspace。撤销：`sudo gpasswd -d 用户名 anas`。

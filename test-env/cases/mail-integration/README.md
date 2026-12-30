@@ -6570,7 +6570,7 @@ npm run test:mail-outbound-results-ui
 - 级别：`unit`
 - 覆盖需求：`MAILMOD-R-065`、`MAILMOD-R-070`
 - 需求复核摘要：`sha256:f035ec7ef4000ef0e1b538071fedade81a2f9e22ff31fa54684b7fcbc05ecb51`
-- 实现复核摘要：`sha256:3f3d908b26becb7622753f0363393e854c046e7c1d1a04271e9d1c943c089c1c`
+- 实现复核摘要：`sha256:cb31b634a38d11bd50f9a4ec7311838be65c7f67efa99f9b5c920ea7aba6c71a`
 - Fixture：独立冻结的宿主绑定组件源码；临时私有workspace、实际本地共享flock、合成保留部署/Secret/身份配置、受控Docker读取替身、httptest与受控鉴权/审计依赖；不使用真实Docker、VM、PostgreSQL或公网
 - 目标能力：`go`、`filesystem`、`process`
 - Oracle 来源：`api`、`filesystem`、`runtime`
@@ -7046,7 +7046,7 @@ python3 test-env/scripts/mail-outbound-results-browser-handoff.py --binding "$MA
 - 级别：`contract`
 - 覆盖需求：`MAILMOD-R-068`
 - 需求复核摘要：`sha256:b47d081a1cb29f4e1110ebd339b5dccf7d3ed4cceb9ac2b02a87c1f1a225e65c`
-- 实现复核摘要：`sha256:0d7fef860a23b0a6086bd39f31480926282b00f99465c9d177c5d0428f9fb63d`
+- 实现复核摘要：`sha256:33859b07cd667aaa615e1d5ada7108980139b3feaf2c59a77651f9093c65c952`
 - Fixture：冻结 schema37，现有目录接口模型、真实受控 TLS 及 net/http 权限边界、持久 Portal 私有 journal、受控浏览器；四 PG 顶层各 fresh model DB/独立 role。没有正式 AD/Portal/Mail 服务或公开来源实机。 上述schema37四PG为已保存历史子集；另有私有schema40 native receiving迁移/Union子集，正常基础产品仍schema32。Union独立使用SQL37旧source经正常Migrate38/39/40建立legacy-unverified，再登记受控deployment facts；生产missing-gate拒绝和原业务断言保持，不作为E activation或完整R068证明。 另登记schema43 NativeDirect零来源受控PG契约：fresh anas_mail_model_1025，管理员/Directory/Portal/Native为明确受控typed输入，仅验证实际PG持久化、当前策略/成员/epoch/CAS、原reservation fence和首次消费；不证明实际DMS、AD、Full、内容迁移或公网最终投递，执行状态由配对计划单列。
 - 目标能力：`go`、`database`、`filesystem`、`process`、`browser`
 - Oracle 来源：`api`、`database`、`error-contract`、`return-value`、`runtime`、`ui`

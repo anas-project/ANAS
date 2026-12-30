@@ -8,7 +8,7 @@ import (
 	"github.com/anas-project/ANAS/modules/gopeed/config"
 )
 
-const gopeedImage = "anas-gopeed:0.1.0-r2"
+const gopeedImage = "anas-gopeed:0.1.0-r3"
 
 func engineProfile(c config.Config, u config.User) deployment.InstanceOverride {
 	p := u.Overrides.Apply(c.DefaultUserPolicy)

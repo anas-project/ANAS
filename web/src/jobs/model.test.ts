@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import type { components } from "../api/schema"
 import { messages } from "../i18n/messages"
-import { appendVisibleJobEvent, jobEventText, jobKindLabel, jobWorkspaceLabel, replaceJobSummary, restoredJobID, visibleJobEvent } from "./model"
+import { appendVisibleJobEvent, jobEventText, jobKindLabel, jobProgressText, jobWorkspaceLabel, replaceJobSummary, restoredJobID, visibleJobEvent } from "./model"
 
 type JobSummary = components["schemas"]["JobSummary"]
 
@@ -62,6 +62,18 @@ describe("job events as a log", () => {
       .toBe("module-update 2/18 · nextcloud")
     expect(visibleJobEvent({ api_version: "anas.dev/api/v1", id: 2, job_id: "j", timestamp: "t", kind: "failed", data: { error: { code: "module_update_failed", message: "x", detail: { reason: "read-only file system" } } } } as never).text)
       .toBe("module_update_failed · read-only file system")
+  })
+})
+
+describe("job progress", () => {
+  // The server's percentage covers one phase and starts over with the next.
+  it("shows the current step while running and the percentage once ended", () => {
+    const text = messages["zh-CN"]
+    const steps = ["render 8/8", "activate-modules 1/8 · lego"].map((value, id) => ({ id, kind: "progress", timestamp: "t", text: value }))
+    expect(jobProgressText(text, { status: "running", progress: 99 }, steps.slice(0, 1))).toBe("生成部署文件 8/8")
+    expect(jobProgressText(text, { status: "running", progress: 12 }, steps)).toBe("启动模块 1/8 · lego")
+    expect(jobProgressText(text, { status: "running", progress: 99 })).toBe("")
+    expect(jobProgressText(text, { status: "succeeded", progress: 100 }, steps)).toBe("100%")
   })
 })
 

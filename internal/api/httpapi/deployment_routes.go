@@ -37,6 +37,7 @@ var errDeploymentAuditUnavailable = errors.New("deployment audit unavailable")
 
 type DeploymentJobStore interface {
 	LookupIdempotency(context.Context, string, consolejobs.IdempotencyInput) (consolejobs.Job, bool, error)
+	CheckConfirmation(context.Context, consolejobs.ConfirmationInput) error
 	CreateOrGetObserved(context.Context, consolejobs.CreateSpec, consolejobs.JobCommitObserver) (consolejobs.CreateResult, error)
 	CreateOrGetConfirmedObserved(context.Context, consolejobs.CreateSpec, consolejobs.ConfirmationInput, consolejobs.JobCommitObserver) (consolejobs.CreateResult, error)
 	StartObserved(context.Context, string, consolejobs.JobCommitObserver) (consolejobs.Job, error)
@@ -441,6 +442,12 @@ func (h *handler) applyDeployment(w http.ResponseWriter, r *http.Request, params
 			writeJSON(w, http.StatusAccepted, deploymentApplyResponse{APIVersion: APIVersion, Job: newJobSummaryDTO(existing), Existing: true})
 			return
 		}
+		// Expiry is reported first. The proof is bound to the plan as it is now,
+		// so checking it first would call an expired confirmation a changed plan.
+		if err := h.deploymentHTTP.store.CheckConfirmation(r.Context(), confirmation); errors.Is(err, consolejobs.ErrConfirmationExpired) {
+			writeDeploymentStoreError(w, err)
+			return
+		}
 		binding, ok := h.authenticateDeploymentStepUp(w, r, principal, workspaceID, request)
 		if !ok {
 			return
@@ -695,8 +702,10 @@ func writeDeploymentStoreError(w http.ResponseWriter, err error) {
 		writeProblem(w, http.StatusConflict, "idempotency_conflict", "Idempotency-Key belongs to a different request")
 	case errors.Is(err, consolejobs.ErrConfirmationConsumed):
 		writeProblem(w, http.StatusConflict, "confirmation_consumed", "deployment confirmation was already consumed")
+	case errors.Is(err, consolejobs.ErrConfirmationExpired):
+		writeProblem(w, http.StatusConflict, "plan_expired", "deployment plan confirmation has expired; generate a new plan")
 	case errors.Is(err, consolejobs.ErrConfirmationInvalid):
-		writeProblem(w, http.StatusConflict, "confirmation_invalid", "deployment confirmation is invalid, expired, or no longer matches the plan")
+		writeProblem(w, http.StatusConflict, "confirmation_invalid", "deployment confirmation is invalid or no longer matches the plan")
 	case errors.Is(err, consolejobs.ErrStepUpConsumed):
 		writeProblem(w, http.StatusConflict, "step_up_consumed", "step-up proof was already consumed")
 	case errors.Is(err, consolejobs.ErrStepUpInvalid):

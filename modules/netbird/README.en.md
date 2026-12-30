@@ -13,7 +13,7 @@ LLNG, the only current IAM provider, rejects NetBird registration. The r7 review
 | Item | Value |
 | --- | --- |
 | Module | `netbird` |
-| Version / revision | `0.76.1-r7` |
+| Version / revision | `0.76.1-r8` |
 | Status | `developing` |
 | Category | `network` |
 | Runtime | `compose` |

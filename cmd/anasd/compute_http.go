@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
@@ -61,6 +62,9 @@ func (m *computeHTTPMediator) pass(ctx context.Context) {
 		cancel()
 		message := ""
 		switch {
+		case errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil:
+			// Expected during every apply, which holds the lock for minutes.
+			message = "HTTP publication is waiting for another workspace operation, such as an apply, to finish; published routes stay as they are"
 		case err != nil && ctx.Err() == nil:
 			message = "HTTP publication paused: " + err.Error()
 		case len(result.Rejected) > 0:

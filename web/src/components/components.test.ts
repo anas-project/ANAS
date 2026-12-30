@@ -8,6 +8,7 @@ import { dismissNotice, dismissErrorNotices, notices, notify } from "../shell/no
 import { stateTone, toneMarks } from "../shell/status"
 import ConfirmDialog from "./ConfirmDialog.vue"
 import EmptyState from "./EmptyState.vue"
+import NoticeRegion from "./NoticeRegion.vue"
 import StatusBadge from "./StatusBadge.vue"
 import StepUpDialog from "./StepUpDialog.vue"
 
@@ -83,12 +84,17 @@ describe("password dialog", () => {
 })
 
 describe("notices and empty states", () => {
-  it("keeps failures until dismissed and fades the rest", () => {
+  it("keeps failures until dismissed, out of the corner, and fades the rest", async () => {
     vi.useFakeTimers()
     notify("success", "done")
     notify("error", "failed")
+    const render = (docked: boolean) => renderToString(createSSRApp(NoticeRegion, { dismissLabel: "Dismiss", docked }))
+    expect(await render(false)).toContain("failed")
+    expect(await render(true)).not.toContain("failed")
     vi.advanceTimersByTime(60_000)
     expect(notices.map((notice) => notice.kind)).toEqual(["error"])
+    expect(await render(false)).not.toContain("failed")
+    expect(await render(true)).toContain("failed")
     notify("info", "kept")
     dismissErrorNotices()
     expect(notices.map((notice) => notice.kind)).toEqual(["info"])

@@ -1,14 +1,15 @@
 <script setup lang="ts">
-// REQUIREMENTS: CONSOLE-R-032 CONSOLEUX-R-004 CONSOLEUX-R-021 CONSOLEUX-R-051
+// REQUIREMENTS: CONSOLE-R-032 CONSOLEUX-R-004 CONSOLEUX-R-017 CONSOLEUX-R-021 CONSOLEUX-R-051
 // Module list: name from the application catalog, versions, live state and
-// what the next apply would change. Start/stop/restart are row actions; every
-// other Module operation lives on the Module's own page.
+// what the next apply would change. Start/stop/restart and enable/disable are
+// row actions; every other Module operation lives on the Module's own page.
 import { computed, onMounted, ref, toRef, watch } from "vue"
 
 import { newIdempotencyKey } from "../api/deployment"
 import { getModuleCatalog, getWorkspaceModules, updateWorkspaceModules } from "../api/modules"
 import { APIProblemError, problemMessage } from "../api/problems"
 import type { components } from "../api/schema"
+import ConfirmDialog from "../components/ConfirmDialog.vue"
 import EmptyState from "../components/EmptyState.vue"
 import SkeletonList from "../components/SkeletonList.vue"
 import ModuleRuntimeLog from "./ModuleRuntimeLog.vue"
@@ -18,6 +19,7 @@ import { routeHref } from "../nav"
 import UserInstances from "./UserInstances.vue"
 import WorkspaceLifecycle from "../lifecycle/WorkspaceLifecycle.vue"
 import ModuleLifecycleActions from "./ModuleLifecycleActions.vue"
+import ModuleToggle from "./ModuleToggle.vue"
 import { moduleSummary, moduleTitle, pendingModuleChange, primaryEntryPoint } from "./model"
 
 type ModuleList = components["schemas"]["ModuleListResponse"]
@@ -34,9 +36,11 @@ const emit = defineEmits<{ jobCreated: [jobID: string] }>()
 
 const workspace = toRef(props, "workspaceId")
 const snapshot = ref<ModuleList | null>(null)
+const etag = ref("")
 const catalog = ref<ModuleCatalog | null>(null)
 const loading = ref(false)
 const busy = ref(false)
+const confirmUpdate = ref(false)
 const query = ref("")
 const showAvailable = ref(false)
 const errorCode = ref<string | null>(null)
@@ -68,6 +72,14 @@ function updateAvailable(module: ModuleState): boolean {
   return module.configuration_state === "selected" && release !== undefined && module.installed_release !== null && release !== module.installed_release
 }
 
+// What "update selected" covers: every Module selected in the configuration.
+const updateImpact = computed(() => (snapshot.value?.modules ?? [])
+  .filter((module) => module.configuration_state === "selected")
+  .map((module) => {
+    const newer = updateAvailable(module) ? ` · ${text.value.modulesCatalogNewer} ${catalogReleases.value.get(module.name)}` : ""
+    return `${moduleTitle(module)} (${module.name})${newer}`
+  }))
+
 function changeLabel(module: ModuleState): string {
   const change = pendingModuleChange(module)
   return change === null ? "" : text.value[`change_${change}`]
@@ -84,6 +96,7 @@ async function load(): Promise<void> {
     ])
     if (modules.data.workspace_id !== workspace.value) throw new APIProblemError({ code: "module_response_invalid" })
     snapshot.value = modules.data
+    etag.value = modules.etag
     catalog.value = catalogResult
   } catch (error) {
     snapshot.value = null
@@ -94,6 +107,7 @@ async function load(): Promise<void> {
 }
 
 async function queueRefresh(mode: "sync" | "update"): Promise<void> {
+  confirmUpdate.value = false
   if (busy.value) return
   busy.value = true
   errorCode.value = null
@@ -121,7 +135,7 @@ onMounted(() => void load())
       </div>
       <div class="page-actions">
         <button type="button" class="secondary-button" :disabled="busy || loading" @click="queueRefresh('sync')">{{ text.moduleSync }}</button>
-        <button type="button" class="primary-button" :disabled="busy || loading" @click="queueRefresh('update')">{{ text.moduleUpdate }}</button>
+        <button type="button" class="primary-button" :disabled="busy || loading || updateImpact.length === 0" data-modules-update @click="confirmUpdate = true">{{ text.moduleUpdate }}</button>
       </div>
     </header>
 
@@ -183,6 +197,7 @@ onMounted(() => void load())
                     data-module-open
                   >{{ text.moduleOpen }}</a>
                 </template>
+                <ModuleToggle :workspace-id="workspaceId" :csrf="csrf" :locale="locale" :module="module" :etag="etag" @job-created="emit('jobCreated', $event)" />
               </ModuleLifecycleActions>
             </td>
           </tr>
@@ -201,5 +216,16 @@ onMounted(() => void load())
       <WorkspaceLifecycle :workspace-id="workspaceId" :modules="snapshot.modules" :csrf="csrf" :locale="locale" @job-created="emit('jobCreated', $event)" />
     </details>
     <UserInstances v-if="snapshot?.active_deployment || errorCode === 'config_unavailable'" :key="workspaceId + (snapshot?.active_deployment ?? '')" :workspace-id="workspaceId" :csrf="csrf" :locale="locale" :modules="snapshot?.modules ?? []" />
+    <ConfirmDialog
+      :open="confirmUpdate"
+      :title="text.moduleUpdate"
+      :help="text.moduleUpdateHelp"
+      :impact-label="text.commandAffects"
+      :impact="updateImpact"
+      :confirm-label="text.moduleUpdate"
+      :cancel-label="text.cancel"
+      @confirm="queueRefresh('update')"
+      @cancel="confirmUpdate = false"
+    />
   </section>
 </template>

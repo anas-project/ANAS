@@ -337,6 +337,7 @@ anas rollback [DEPLOYMENT_ID] -w WORKSPACE [--allow-risky] [--json]
 | --- | --- | --- |
 | `no_previous_deployment` | 4 | 没有可回滚的目标 |
 | `already_active` | 4 | 指定的部署已经是活跃的 |
+| `rollback_target_not_activated` | 4 | 指定的部署从未成功激活过，例如部署失败或尚未应用 |
 | `rollback_data_breaking` | 4 | 目标 module 声明了这次降级会重写磁盘数据；`--allow-risky` **不能**绕过 |
 | `rollback_guarded_changes` | 4 | 跨越守卫变更；`--allow-risky` 可以绕过 |
 | `credential_store_mismatch` | 4 | 目标 deployment 的凭据代次/authority 与 Store 不一致；`--allow-risky` 不能绕过，需恢复匹配快照 |

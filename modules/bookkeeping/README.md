@@ -8,7 +8,7 @@
 | 项目 | 值 |
 | --- | --- |
 | Module | `bookkeeping` |
-| 版本 / revision | `0.1.0-r2` |
+| 版本 / revision | `0.1.0-r3` |
 | 状态 | `developing` |
 | 类别 | `app` |
 | 运行时 | `compose` |
@@ -84,7 +84,7 @@ OIDC 测试使用本机临时 TLS 端口和合成 RSA 令牌，不访问真实 I
 
 > 本节由 `localization.yml` 生成；请勿手工编辑。 / Generated from `localization.yml`; do not edit manually.
 
-- Module version / 版本：`0.1.0-r2`（reviewed 2026-11-11）
+- Module version / 版本：`0.1.0-r3`（reviewed 2026-11-11）
 - Timezone / 时区：`configured` — Inherits TZ; persistent timestamps use PostgreSQL timestamptz and UTC. No user timezone selector exists yet.
 - Language scope / 语言范围：Bookkeeping pages (sign-in, home, originals, Mail settings and error pages); JSON API error codes stay language-neutral
 - Selection / 选择方式：`application`

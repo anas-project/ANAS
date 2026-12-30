@@ -8,7 +8,7 @@ Web administration for Samba AD users, groups, and computer objects.
 | Item | Value |
 | --- | --- |
 | Module | `lam` |
-| Version / revision | `9.6.0-r9` |
+| Version / revision | `9.6.0-r10` |
 | Status | `release` |
 | Category | `identity` |
 | Runtime | `compose` |

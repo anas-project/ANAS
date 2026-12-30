@@ -69,7 +69,7 @@ const planned = () => ({
   workspace_id: "main", job: { id: "plan-a" },
   plan: { config_validator: "cfgv-a", digest: "d".repeat(64), modules: ["demo"], module_plans: {}, capability_bindings: {}, dns_platforms: {},
     dns_credential_compatibility: [], module_lifecycles: [], iam: { consumers: [] }, dynamic_dns: { self_managed: [] } },
-  confirmation: { token: "cnf_a", expires_at: "2026-12-27T00:15:00Z", action: "deployment.apply", plan_job_id: "plan-a",
+  confirmation: { token: "cnf_a", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), action: "deployment.apply", plan_job_id: "plan-a",
     config_validator: "cfgv-a", plan_digest: "d".repeat(64) },
 })
 
@@ -158,6 +158,28 @@ describe("deployment re-authentication", () => {
     expect(content(page.root)).toContain(problemMessage("zh-CN", "plan_changed"))
   })
 
+  it("says an expired confirmation expired, before asking for the password", async () => {
+    const expired = planned()
+    expired.confirmation.expires_at = new Date(Date.now() - 1000).toISOString()
+    vi.mocked(planWorkspaceDeployment).mockResolvedValueOnce(expired as never)
+    const page = await open()
+    await page.confirm()
+    expect(page.stepUp().props.open).toBe(false)
+    expect(issueDeploymentStepUp).not.toHaveBeenCalled()
+    expect(applyWorkspaceDeployment).not.toHaveBeenCalled()
+    expect(page.planShown()).toBe(false)
+    expect(content(page.root)).toContain(problemMessage("zh-CN", "plan_expired"))
+  })
+
+  it("says the confirmation expired when it runs out during the request", async () => {
+    const page = await open()
+    await page.confirm()
+    vi.mocked(applyWorkspaceDeployment).mockRejectedValueOnce(new APIProblemError({ code: "plan_expired" }))
+    await call(page.stepUp(), "onSubmit", "owner-password")
+    expect(page.planShown()).toBe(false)
+    expect(content(page.root)).toContain(problemMessage("zh-CN", "plan_expired"))
+  })
+
   it("applies without a password dialog through the identity service", async () => {
     const page = await open("oidc_proxy")
     vi.mocked(issueDeploymentStepUp).mockRejectedValueOnce(new APIProblemError({ code: "recent_auth_required" }))
@@ -168,6 +190,18 @@ describe("deployment re-authentication", () => {
     expect(page.stepUp().props.open).toBe(false)
     expect(issueDeploymentStepUp).toHaveBeenLastCalledWith("main", undefined, "csrf")
     expect(applyWorkspaceDeployment).toHaveBeenCalledOnce()
+  })
+})
+
+describe("deployment history", () => {
+  it("offers a rollback only for deployments that were in effect", async () => {
+    vi.mocked(listDeployments).mockResolvedValue({ items: [
+      { id: "dep-active", status: "active" }, { id: "dep-ready", status: "ready" }, { id: "dep-failed", status: "failed", failure: { code: "start_failed" } },
+      { id: "dep-previous", status: "previous" },
+    ].map((item) => ({ ...item, created_at: "2026-12-26T00:00:00Z" })) } as never)
+    const page = await open()
+    const rows = find(page.root, "tr").filter((row) => content(row).includes(text.rollbackPreviewAction))
+    expect(rows.map((row) => content(find(row, "code")[0]!))).toEqual(["dep-previous"])
   })
 })
 

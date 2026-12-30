@@ -22,7 +22,7 @@ Run `docker build -f modules/hermes/Dockerfile.dashboard modules/hermes` from th
 | Item | Value |
 | --- | --- |
 | Module | `hermes` |
-| Version / revision | `0.1.0-r1` |
+| Version / revision | `0.1.0-r2` |
 | Status | `developing` |
 | Category | `app` |
 | Runtime | `compose` |

@@ -8,7 +8,37 @@
 
 - The console can now open the web interface of more Modules: LAM, LLNG (sign-in portal and Manager), the user portal, Mail, the Collabora admin page, DDNS Updater, Gopeed, Hermes, NetBird and Bookkeeping. Existing workspaces show the links after updating these Modules and deploying again.
 
+## Changed
+
+- The console no longer opens the jobs drawer by itself after creating a job; it shows a short notice instead. Select **Jobs** in the top bar to follow progress. The drawer closes when you change pages.
+
+- Each row of the Modules list can now enable or disable its Module. **Update selected Modules** first lists the Modules it covers and asks for confirmation instead of creating the job at once.
+
+- The Deployment page and related messages now use plain, consistent wording in all eight languages instead of mixing in internal terms such as “typed” and `apply`; the button now reads **Confirm and apply**.
+
+- A console page left open while `anasd` is updated now asks for a reload instead of running the old page indefinitely. This takes effect from the first update after this version.
+
 ## Fixed
+
+- The Module detail page opens faster. The console now checks the containers of all Modules at the same time instead of one by one, and reuses the Module catalog for five minutes, so a newly published release can appear up to five minutes later. Updating a Module still reads the latest catalog.
+
+- Filtering the audit page by actor or action now matches text anywhere and ignores case. Previously an action matched only from its beginning and was case-sensitive.
+
+- Running `anas status`, `deployments`, `issues` or `plan` in a terminal no longer creates a terminal command job or audit records in the console. All other commands are still recorded.
+
+- A deployment that was never active, for example because it failed or was not applied, can no longer be a rollback target. The console, the API and `anas rollback` refuse it with `rollback_target_not_activated` and say why. A deployment that was in effect before and whose last rollback failed can still be chosen again.
+
+- Applying a plan more than 15 minutes after it was generated now returns `plan_expired` from the API instead of the error for a changed plan. Scripts that call the API directly need to handle the new code.
+
+- When two dynamic DNS Modules manage the same domain, the warning now states that they overwrite each other's records and that you should enable only one, or have them manage different domains. The earlier wording understated the effect.
+
+- While a deployment is being applied, the anasd log no longer shows `HTTP publication paused: context deadline exceeded`; it now says that it is waiting for another workspace operation and that published routes stay as they are.
+
+- Failure notices in the console no longer stay in the bottom-right corner covering buttons such as **Save and plan**. After a few seconds they move to the top of the page, where the reason stays until dismissed.
+
+- Fixed console job progress showing 99% and then falling back. A running job now shows its current step, such as “Start module 3/12”, and the percentage once it has ended.
+
+- When a deployment plan's confirmation is older than 15 minutes, the console now says that it has expired, before asking for the password, instead of saying that the configuration or plan changed.
 
 - Fixed MeshCentral sign-in staying disabled and its container staying unhealthy after a deployment recreated PostgreSQL and LLNG. MeshCentral now keeps retrying and recovers once LLNG is ready, without a manual restart.
 

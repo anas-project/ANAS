@@ -89,9 +89,10 @@ its host name; “Emergency sign-in” is for when single sign-on is unavailable
 the user portal. The detail page shows dependencies by Module name, each linking to its own
 detail page, and “Container status” lists recent starts and exits per container rather than application logs.
 
-Enable and disable use the strong configuration ETag and update desired configuration only; they never apply
-implicitly. A stale action is rejected if configuration changes before its durable job executes. Catalog update
-and lock-based sync are also durable, idempotent, per-workspace serialized jobs. Generate a plan and explicitly
+Enable and disable are available in each list row and on the detail page. After confirmation they use the strong
+configuration ETag and update desired configuration only; they never apply implicitly. A Module deployed only as a
+dependency cannot be enabled or disabled on its own. A stale action is rejected if configuration changes before its durable job executes. **Update selected Modules** first lists the
+Modules it covers and asks for confirmation. Catalog update and lock-based sync are also durable, idempotent, per-workspace serialized jobs. Generate a plan and explicitly
 confirm apply after an update to change the runtime. The corresponding CLI workflow remains available:
 
 ```bash

@@ -10,7 +10,7 @@ An independent application directory, personal account and delegated LDAP admini
 | Item | Value |
 | --- | --- |
 | Module | `user_portal` |
-| Version / revision | `0.1.0-r2` |
+| Version / revision | `0.1.0-r3` |
 | Status | `release` |
 | Category | `identity` |
 | Runtime | `compose` |

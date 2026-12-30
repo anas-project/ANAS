@@ -184,6 +184,9 @@ func TestAuditListFiltersByTypeActorOutcomeAndTimeBeforePagination(t *testing.T)
 	cases := map[string][]uint64{
 		"/api/v1/audit-events?type=workspace.config.":                                            {4, 3, 2},
 		"/api/v1/audit-events?type=workspace.config.&actor=OWNER":                                {3, 2},
+		"/api/v1/audit-events?type=CONFIG":                                                       {4, 3, 2},
+		"/api/v1/audit-events?type=apply":                                                        {5},
+		"/api/v1/audit-events?type=deployment":                                                   {6, 5},
 		"/api/v1/audit-events?outcome=success&actor=alice":                                       {4},
 		"/api/v1/audit-events?outcome=job_succeeded_authorized":                                  {6},
 		"/api/v1/audit-events?outcome=failure&outcome=job_succeeded_authorized":                  {6, 2},

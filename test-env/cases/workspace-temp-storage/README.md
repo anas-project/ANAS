@@ -424,7 +424,7 @@ python3 test-env/scripts/review-workspace-temp-stop.py
 - 级别：`contract`
 - 覆盖需求：`TEMP-R-021`、`TEMP-R-024`、`TEMP-R-038`
 - 需求复核摘要：`sha256:7af4176adcc00e48caae128097f81bcb4e32005dae13d790c5dffbc20fdd96cb`
-- 实现复核摘要：`sha256:b94ac7d3df20ec1496df0e8b63c9cd63acd4d86140dae2cf57583601e47f84dc`
+- 实现复核摘要：`sha256:a9477763d8229ac76709cc9f6add6ec99c030a75362616d35220c30d1dbb837e`
 - Fixture：DTO与Vue实际渲染、真实InspectRuntime冻结制品及Docker endpoint子进程、部分runtime probe失败
 - 目标能力：`go`、`node`
 - Oracle 来源：`return-value`、`error-contract`、`filesystem`

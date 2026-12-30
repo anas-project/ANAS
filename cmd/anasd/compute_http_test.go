@@ -3,7 +3,10 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/anas-project/ANAS/internal/runner"
 )
@@ -33,6 +36,22 @@ func TestComputeHTTPMediatorReconcilesEveryWorkspaceAndLogsChangesOnce(t *testin
 	m.pass(context.Background())
 	if len(logs) != 2 {
 		t.Fatalf("a recurring failure was not reported again after recovery: %v", logs)
+	}
+}
+
+// An apply holds the Core lock for minutes; waiting for it is not a failure.
+func TestComputeHTTPMediatorExplainsWaitingForTheLock(t *testing.T) {
+	var logs []string
+	m := newComputeHTTPMediator([]string{"/srv/a"}, func(format string, args ...any) { logs = append(logs, fmt.Sprintf(format, args...)) })
+	m.timeout = time.Millisecond
+	m.reconcile = func(ctx context.Context, _ string) (runner.ComputeHTTPReconcileResult, error) {
+		<-ctx.Done()
+		return runner.ComputeHTTPReconcileResult{}, ctx.Err()
+	}
+	m.pass(context.Background())
+	m.pass(context.Background())
+	if len(logs) != 1 || !strings.Contains(logs[0], "waiting for another workspace operation") || strings.Contains(logs[0], "deadline") {
+		t.Fatalf("logs = %q", logs)
 	}
 }
 

@@ -56,8 +56,8 @@ See the [requirements](dev-docs/requirements/gopeed-module.md), [implementation 
 | Item | Value |
 | --- | --- |
 | Module | `gopeed` |
-| Version / revision | `0.1.0-r2` |
-| Status | `release` |
+| Version / revision | `0.1.0-r3` |
+| Status | `developing` |
 | Category | `app` |
 | Runtime | `compose` |
 <!-- generated:module-facts:end -->

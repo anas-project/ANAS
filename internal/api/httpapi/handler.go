@@ -614,6 +614,8 @@ func publicErrorDetail(err *application.Error, status int) string {
 		return "deployment metadata is invalid"
 	case "state_unreadable":
 		return "workspace state could not be read"
+	case "rollback_target_not_activated":
+		return "the target deployment was never active, so it cannot be rolled back to"
 	default:
 		if status >= 500 {
 			return "internal server error"

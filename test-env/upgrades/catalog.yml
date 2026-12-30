@@ -29,42 +29,46 @@ modules:
     current: 0.1.0-r4
     baseline: {id: ai-agent-first-release-r4, version: 0.1.0-r4, reason: no_prior_release}
   - name: bookkeeping
-    current: 0.1.0-r2
+    current: 0.1.0-r3
     # First ANAS packaging candidate; this is not an installation/upgrade pass.
-    baseline: {id: bookkeeping-first-release-r1, version: 0.1.0-r2, reason: no_prior_release}
+    baseline: {id: bookkeeping-first-release-r1, version: 0.1.0-r3, reason: no_prior_release}
   - name: collabora
-    current: 26.4.2-r7
+    current: 26.4.2-r8
     transitions:
-      - {id: collabora-r4-r6, from: 26.4.2-r4, to: 26.4.2-r7, suite: modules-app}
+      - {id: collabora-r4-r6, from: 26.4.2-r4, to: 26.4.2-r8, suite: modules-app}
+      - {id: collabora-r7-r8, from: 26.4.2-r7, to: 26.4.2-r8, suite: modules-app}
   - name: ddns_go
     current: 6.17.4-r7
     transitions:
       - {id: ddns-go-r5-r6, from: 6.17.4-r5, to: 6.17.4-r7, suite: modules-ddns}
   - name: ddns_updater
-    current: 2.10.0-r5
+    current: 2.10.0-r6
     transitions:
-      - {id: ddns-updater-r3-r4, from: 2.10.0-r3, to: 2.10.0-r5, suite: modules-ddns}
+      - {id: ddns-updater-r3-r4, from: 2.10.0-r3, to: 2.10.0-r6, suite: modules-ddns}
+      - {id: ddns-updater-r5-r6, from: 2.10.0-r5, to: 2.10.0-r6, suite: modules-ddns}
   - name: eturnal
     current: 1.12.2-r7
     transitions:
       - {id: eturnal-r5-r6, from: 1.12.2-r5, to: 1.12.2-r7, suite: modules-app}
   - name: forgejo
     current: 17.0.1-r3
-    # Still developing: this records the next first-release baseline, not a
-    # successful native upgrade.
+    # Published with image-release/50-1. The pending r4 change is held back
+    # until a suite can run r3 -> r4: see dev-docs/plans/upgrade-testing.md,
+    # 2026-12-30.
     baseline: {id: forgejo-first-release-r3, version: 17.0.1-r3, reason: no_prior_release}
   - name: freeradius
     current: 3.2.10-r5
     transitions:
       - {id: freeradius-r3-r4, from: 3.2.10-r3, to: 3.2.10-r5, suite: modules-base}
   - name: gopeed
-    current: 0.1.0-r2
-    # Unreleased first-installation candidate, absent from image-release/46-2.
-    # Catalog coverage only; not successful installation or upgrade evidence.
-    baseline: {id: gopeed-first-release-r2, version: 0.1.0-r2, reason: no_prior_release}
+    current: 0.1.0-r3
+    # 0.1.0-r2 was published with image-release/50-1. r3 is held at
+    # status: developing, so it is not published and needs no case yet. An
+    # r2 -> rN transition is required before it returns to release: see
+    # dev-docs/plans/upgrade-testing.md, 2026-12-30.
   - name: hermes
-    current: 0.1.0-r1
-    baseline: {id: hermes-first-release-r1, version: 0.1.0-r1, reason: no_prior_release}
+    current: 0.1.0-r2
+    baseline: {id: hermes-first-release-r1, version: 0.1.0-r2, reason: no_prior_release}
   - name: immich
     current: 3.2.4-r2
     # Developing first installation; no older ANAS Immich release exists.
@@ -76,9 +80,10 @@ modules:
     # successful native upgrade or permission to bypass Incus acceptance.
     baseline: {id: incus-first-release-r2, version: 7.3.0-r5, reason: no_prior_release}
   - name: lam
-    current: 9.6.0-r9
+    current: 9.6.0-r10
     transitions:
-      - {id: lam-r7-r8, from: 9.6.0-r7, to: 9.6.0-r9, suite: modules-app}
+      - {id: lam-r7-r8, from: 9.6.0-r7, to: 9.6.0-r10, suite: modules-app}
+      - {id: lam-r9-r10, from: 9.6.0-r9, to: 9.6.0-r10, suite: modules-app}
   - name: lego
     current: 5.3.1-r6
     transitions:
@@ -87,21 +92,27 @@ modules:
     current: 2.23.4-r21
     transitions:
       - {id: llng-r9-r12, from: 2.23.2-r9, to: 2.23.4-r21, suite: modules-app}
+      # Boundary from image-release/50-1: names the suite that must run; not a pass.
+      - {id: llng-r20-r21, from: 2.23.4-r20, to: 2.23.4-r21, suite: modules-app}
   - name: mail
-    current: 0.1.0-r2
-    baseline: {id: mail-first-release-r1, version: 0.1.0-r2, reason: no_prior_release}
+    current: 0.1.0-r3
+    transitions:
+      # Registered boundary; the suite has not been executed yet.
+      - {id: mail-r2-r3, from: 0.1.0-r2, to: 0.1.0-r3, suite: modules-mail}
   - name: mariadb
     current: 12.3.2-r5
     transitions:
       - {id: mariadb-r3-r4, from: 12.3.2-r3, to: 12.3.2-r5, suite: modules-base}
   - name: meshcentral
-    current: 1.2.4-r9
+    current: 1.2.4-r10
     transitions:
-      - {id: meshcentral-r6-r8, from: 1.2.4-r6, to: 1.2.4-r9, suite: modules-app}
+      - {id: meshcentral-r6-r8, from: 1.2.4-r6, to: 1.2.4-r10, suite: modules-app}
+      - {id: meshcentral-r9-r10, from: 1.2.4-r9, to: 1.2.4-r10, suite: modules-app}
   - name: netbird
-    current: 0.76.1-r7
+    current: 0.76.1-r8
     transitions:
-      - {id: netbird-r4-r5, from: 0.76.1-r4, to: 0.76.1-r7, suite: modules-app}
+      # r5-r7 were never published, so r4 stays the old end.
+      - {id: netbird-r4-r5, from: 0.76.1-r4, to: 0.76.1-r8, suite: modules-app}
   - name: nextcloud
     current: 34.0.2-r13
     transitions:
@@ -130,9 +141,10 @@ modules:
     transitions:
       - {id: traefik-r4-r6, from: 3.7.10-r4, to: 3.7.10-r8, suite: modules-app}
   - name: user_portal
-    current: 0.1.0-r2
-    # Unreleased first installation; this is not upgrade or runtime evidence.
-    baseline: {id: user-portal-first-release-r1, version: 0.1.0-r2, reason: no_prior_release}
+    current: 0.1.0-r3
+    transitions:
+      # Registered boundary; the suite has not been executed yet.
+      - {id: user-portal-r2-r3, from: 0.1.0-r2, to: 0.1.0-r3, suite: modules-mail}
   - name: versitygw
     current: 1.7.0-r4
     baseline: {id: versitygw-first-release-r3, version: 1.7.0-r4, reason: no_prior_release}
@@ -183,3 +195,12 @@ suites:
     verify: test-env/scripts/server-upgrade-verify-postgres-sql.sh
     report: test-env/scripts/server-upgrade-write-report.sh
     modules: [postgres]
+  - id: modules-mail
+    kind: module
+    runner: test-env/scripts/server-module-upgrade-e2e.sh
+    config: test-env/upgrades/configs/modules-mail.yml
+    targets: test-env/upgrades/configs/modules-mail.targets
+    seed: test-env/scripts/server-upgrade-seed-mail.sh
+    verify: test-env/scripts/server-upgrade-verify-mail.sh
+    report: test-env/scripts/server-upgrade-write-report.sh
+    modules: [mail, user_portal]

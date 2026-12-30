@@ -8,7 +8,7 @@ Status: M1 foundation and the M2 original-upload subset verified; the product re
 | Item | Value |
 | --- | --- |
 | Module | `bookkeeping` |
-| Version / revision | `0.1.0-r2` |
+| Version / revision | `0.1.0-r3` |
 | Status | `developing` |
 | Category | `app` |
 | Runtime | `compose` |

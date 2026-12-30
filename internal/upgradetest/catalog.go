@@ -416,7 +416,7 @@ func (v *validator) validateModules() {
 				v.add("%s transition %s must not declare from_ref", owner, transition.ID)
 			}
 		}
-		if module.Baseline == nil && len(module.Transitions) == 0 {
+		if module.Baseline == nil && len(module.Transitions) == 0 && v.published(module.Name) {
 			v.add("%s needs a first-release baseline or an upgrade transition", owner)
 		}
 	}
@@ -544,20 +544,33 @@ func (v *validator) validateBase(base string) {
 	if !v.inScope("modules") {
 		return
 	}
+	published, err := v.publishedReleases(commit)
+	if err != nil {
+		v.add("list Module releases published before %s: %v", base, err)
+		return
+	}
 	for name, module := range v.moduleCase {
-		body, showErr := v.git("show", base+":modules/"+name+"/module.yml")
-		if showErr != nil {
+		oldRelease, released := published[name]
+		if len(published) == 0 {
+			// Without release tags (a shallow clone) nothing proves that a Module
+			// was never published, so treat every Module in the base as released.
+			body, showErr := v.git("show", base+":modules/"+name+"/module.yml")
+			if showErr == nil {
+				var parseErr error
+				if oldRelease, parseErr = decodeModuleRelease([]byte(body)); parseErr != nil {
+					v.add("module %s at %s: %v", name, base, parseErr)
+					continue
+				}
+				released = true
+			}
+		}
+		if !released {
 			if module.Baseline == nil || module.Baseline.Version != module.Current {
-				v.add("module %s is new since %s but has no current first-release baseline", name, base)
+				v.add("module %s has no release published before %s and no current first-release baseline", name, base)
 			}
 			continue
 		}
-		oldRelease, parseErr := decodeModuleRelease([]byte(body))
-		if parseErr != nil {
-			v.add("module %s at %s: %v", name, base, parseErr)
-			continue
-		}
-		if oldRelease == module.Current {
+		if oldRelease == module.Current || !v.published(name) {
 			continue
 		}
 		matched := false
@@ -571,6 +584,56 @@ func (v *validator) validateBase(base string) {
 			v.add("module %s changed %s -> %s since %s without an exact upgrade transition", name, oldRelease, module.Current, base)
 		}
 	}
+}
+
+// published reports whether the release workflow publishes the Module from the
+// worktree. Only status: release Modules are built and uploaded, so a Module
+// held at any other status keeps its last published release and needs no
+// upgrade case until it returns to release; the release tag stays, so the
+// requirement comes back with it.
+func (v *validator) published(name string) bool {
+	data, err := os.ReadFile(filepath.Join(v.root, "modules", name, "module.yml"))
+	if err != nil {
+		return true
+	}
+	var manifest struct {
+		Status string `yaml:"status"`
+	}
+	if err := yaml.Unmarshal(data, &manifest); err != nil {
+		return true
+	}
+	// Fixtures and older manifests without a status are treated as release.
+	return manifest.Status == "" || manifest.Status == "release"
+}
+
+// publishedReleases returns the newest release of each Module published at or
+// before commit. The release workflow creates module/<name>/<version>-rN only
+// after a fully successful publication, so a manifest that is merely present in
+// the base tree (a developing Module, for example) does not count.
+func (v *validator) publishedReleases(commit string) (map[string]string, error) {
+	output, err := v.git("for-each-ref", "--merged="+commit, "--format=%(refname)", "refs/tags/module/")
+	if err != nil {
+		return nil, err
+	}
+	newest := map[string]string{}
+	for _, ref := range strings.Fields(output) {
+		name, release, ok := strings.Cut(strings.TrimPrefix(ref, "refs/tags/module/"), "/")
+		if !ok {
+			return nil, fmt.Errorf("invalid Module release tag %s", ref)
+		}
+		version, revision, err := parseRelease(release)
+		if err != nil {
+			return nil, fmt.Errorf("invalid Module release tag %s: %w", ref, err)
+		}
+		if previous, exists := newest[name]; exists {
+			previousVersion, previousRevision, _ := parseRelease(previous) // parsed above
+			if comparison := version.Compare(previousVersion); comparison < 0 || comparison == 0 && revision < previousRevision {
+				continue
+			}
+		}
+		newest[name] = release
+	}
+	return newest, nil
 }
 
 func (v *validator) git(args ...string) (string, error) {

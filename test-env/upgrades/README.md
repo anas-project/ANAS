@@ -92,8 +92,18 @@ JSON, JUnit, and Markdown evidence remains in
 `/srv/anas-upgrade-RUN_ID.reports`, including a failure phase and cleanup result
 when the suite fails.
 
-`no_prior_release` is only for a Module absent from the release base. Once the
-base contains it, any release identity change requires a transition. The Module
+A Module whose current `status` is not `release` is not published, so the
+checker asks it for neither a baseline nor a transition; the requirement returns
+when it goes back to `release`.
+
+`no_prior_release` is only for a Module that was never published. The checker
+reads the `module/<name>/<version>-rN` tags reachable from the base, which the
+release workflow creates only after a fully successful publication. A developing
+Module whose manifest is in the base tree but has no such tag remains a first
+release. Once a Module has a tag, any release identity change requires a
+transition from its newest published release, even if the base tree holds a later
+unpublished revision. When no Module tag is reachable at all (a shallow clone),
+every Module in the base tree counts as published. The Module
 artifact workflow checks this after revision calculation and before any image
 or package build.
 

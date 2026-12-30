@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/anas-project/ANAS/internal/application"
 	"github.com/anas-project/ANAS/internal/apptheme"
@@ -294,18 +295,65 @@ func configuredModuleState(document application.ConfigDocument) (map[string]bool
 	return configured, disabled, releases
 }
 
+// catalogCacheTTL is how long console pages may reuse a downloaded catalog.
+// Every Module page asks for it, and a registry round trip takes seconds.
+// Only this read-only list uses it: updating resolves the live catalog.
+const catalogCacheTTL = 5 * time.Minute
+
+type catalogCache struct {
+	mu      sync.Mutex
+	now     func() time.Time
+	entries map[string]cachedCatalog
+}
+
+type cachedCatalog struct {
+	result  modulestore.CatalogResult
+	expires time.Time
+}
+
+var consoleCatalogs = &catalogCache{now: time.Now, entries: map[string]cachedCatalog{}}
+
+func catalogCacheKey(profile modulesource.Profile) string {
+	return strings.Join(append([]string{profile.Catalog}, profile.CatalogMirrors...), "\x00")
+}
+
+func (cache *catalogCache) get(profile modulesource.Profile) (modulestore.CatalogResult, bool) {
+	cache.mu.Lock()
+	defer cache.mu.Unlock()
+	entry, ok := cache.entries[catalogCacheKey(profile)]
+	if !ok || !cache.now().Before(entry.expires) {
+		return modulestore.CatalogResult{}, false
+	}
+	return entry.result, true
+}
+
+func (cache *catalogCache) put(profile modulesource.Profile, result modulestore.CatalogResult) {
+	cache.mu.Lock()
+	defer cache.mu.Unlock()
+	cache.entries[catalogCacheKey(profile)] = cachedCatalog{result: result, expires: cache.now().Add(catalogCacheTTL)}
+}
+
 func (service *workspaceModuleManagementApplication) CatalogModules(ctx context.Context, request application.ModuleCatalogRequest) (application.ModuleCatalogResult, error) {
 	profile, _, err := resolveModuleSourceForApplication(ctx, request.Source, service.workspace, false)
 	if err != nil {
 		return application.ModuleCatalogResult{}, deploymentApplicationErrorFromCLI(err)
 	}
-	store, err := newModuleStore(moduleRequestCacheDir(request.CacheDir, service.daemon))
-	if err != nil {
-		return application.ModuleCatalogResult{}, deploymentApplicationErrorFromCLI(err)
+	result, cached := modulestore.CatalogResult{}, false
+	if service.daemon {
+		result, cached = consoleCatalogs.get(profile)
 	}
-	result, err := store.FetchCatalog(ctx, profile)
-	if err != nil {
-		return application.ModuleCatalogResult{}, moduleApplicationError(application.ErrorKindFailedPrecondition, "module_source_unavailable", "Module catalog is unavailable", err)
+	if !cached {
+		store, err := newModuleStore(moduleRequestCacheDir(request.CacheDir, service.daemon))
+		if err != nil {
+			return application.ModuleCatalogResult{}, deploymentApplicationErrorFromCLI(err)
+		}
+		result, err = store.FetchCatalog(ctx, profile)
+		if err != nil {
+			return application.ModuleCatalogResult{}, moduleApplicationError(application.ErrorKindFailedPrecondition, "module_source_unavailable", "Module catalog is unavailable", err)
+		}
+		if service.daemon {
+			consoleCatalogs.put(profile, result)
+		}
 	}
 	modules := make([]application.ModuleCatalogEntry, 0, len(result.Catalog.Modules))
 	for _, module := range result.Catalog.Modules {

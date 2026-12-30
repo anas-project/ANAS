@@ -21,6 +21,7 @@ import {
   appendVisibleJobEvent,
   jobEventText,
   jobKindLabel,
+  jobProgressText,
   jobWorkspaceLabel,
   replaceJobSummary,
   restoredJobID,
@@ -256,14 +257,14 @@ onBeforeUnmount(() => {
         <template #title>
           <div class="job-summary" :aria-current="selected?.id === job.id ? 'true' : undefined">
             <span><strong>{{ jobKindLabel(messages[locale], job.kind) }}</strong> · {{ jobWorkspaceLabel(messages[locale], job.workspace_id) }}</span>
-            <span><StatusBadge job :state="job.status" :text="messages[locale]" /> · {{ job.progress }}% · <time :datetime="job.created_at">{{ formatDateTime(locale, job.created_at) }}</time></span>
+            <span><StatusBadge job :state="job.status" :text="messages[locale]" /> · <template v-if="jobProgressText(messages[locale], job)">{{ jobProgressText(messages[locale], job) }} · </template><time :datetime="job.created_at">{{ formatDateTime(locale, job.created_at) }}</time></span>
           </div>
         </template>
         <div v-if="selected?.id === job.id" class="job-status" role="status">
           <ElDescriptions :column="2" size="small" border>
             <ElDescriptionsItem :label="messages[locale].jobID"><code>{{ selected.id }}</code></ElDescriptionsItem>
             <ElDescriptionsItem :label="messages[locale].jobStatus"><StatusBadge job :state="selected.status" :text="messages[locale]" /></ElDescriptionsItem>
-            <ElDescriptionsItem :label="messages[locale].jobProgress">{{ selected.progress }}%</ElDescriptionsItem>
+            <ElDescriptionsItem :label="messages[locale].jobProgress">{{ jobProgressText(messages[locale], selected, events, moduleTitles) || "—" }}</ElDescriptionsItem>
             <ElDescriptionsItem :label="messages[locale].jobWorkspace">{{ jobWorkspaceLabel(messages[locale], selected.workspace_id) }}</ElDescriptionsItem>
           </ElDescriptions>
           <p v-if="followingJobID === selected.id" class="muted">{{ messages[locale].followingJob }}</p>

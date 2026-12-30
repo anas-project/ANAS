@@ -8,12 +8,11 @@ import { getWorkspaceConfig } from "../api/config"
 import { newIdempotencyKey } from "../api/deployment"
 import { getWorkspaceRuntime } from "../api/lifecycle"
 import { listLocalAdmins } from "../api/maintenance"
-import { configureWorkspaceModule, getModuleCatalog, getWorkspaceModules, updateWorkspaceModules } from "../api/modules"
+import { getModuleCatalog, getWorkspaceModules, updateWorkspaceModules } from "../api/modules"
 import { getWorkspaceLeaseNetworks } from "../api/network"
 import { APIProblemError, problemMessage } from "../api/problems"
 import type { components } from "../api/schema"
 import { listModuleCommands, type ModuleCommand } from "../api/workspace"
-import ConfirmDialog from "../components/ConfirmDialog.vue"
 import EmptyState from "../components/EmptyState.vue"
 import SkeletonList from "../components/SkeletonList.vue"
 import ModuleRuntimeLog from "./ModuleRuntimeLog.vue"
@@ -26,6 +25,7 @@ import { routeHref, type ModuleTab } from "../nav"
 import WorkspaceNetwork from "../network/WorkspaceNetwork.vue"
 import ModuleCommands from "./ModuleCommands.vue"
 import ModuleLifecycleActions from "./ModuleLifecycleActions.vue"
+import ModuleToggle from "./ModuleToggle.vue"
 import { entryPointHost, entryPointLabel, moduleSummary, moduleTitle, moduleTitleOf, pendingModuleChange } from "./model"
 
 type ModuleState = components["schemas"]["ModuleState"]
@@ -57,7 +57,6 @@ const hasLeases = ref(false)
 const loading = ref(false)
 const busy = ref(false)
 const missing = ref(false)
-const confirmToggle = ref(false)
 const errorCode = ref<string | null>(null)
 
 const text = computed(() => messages[props.locale])
@@ -126,24 +125,6 @@ async function load(): Promise<void> {
     showError(error)
   } finally {
     loading.value = false
-  }
-}
-
-async function toggle(): Promise<void> {
-  const current = state.value
-  confirmToggle.value = false
-  if (current === null || busy.value || etag.value === "") return
-  busy.value = true
-  errorCode.value = null
-  try {
-    const result = await configureWorkspaceModule(
-      workspace.value, current.name, enabled.value ? "disable" : "enable", etag.value, props.csrf, newIdempotencyKey(),
-    )
-    emit("jobCreated", result.job.id)
-  } catch (error) {
-    showError(error)
-  } finally {
-    busy.value = false
   }
 }
 
@@ -231,9 +212,7 @@ onMounted(() => void load())
             <button v-if="updateAvailable" type="button" class="secondary-button button-small" :disabled="busy" @click="updateRelease">
               {{ text.moduleUpdateTo }} {{ catalogRelease }}
             </button>
-            <button type="button" class="button-small" :class="enabled ? 'secondary-button button-danger' : 'primary-button'" :disabled="busy || etag === '' || state.configuration_state === 'dependency'" @click="confirmToggle = true">
-              {{ enabled ? text.moduleDisable : text.moduleEnable }}
-            </button>
+            <ModuleToggle :workspace-id="workspaceId" :csrf="csrf" :locale="locale" :module="state" :etag="etag" @job-created="emit('jobCreated', $event)" />
           </ModuleLifecycleActions>
           <p class="muted">{{ text.moduleToggleHelp }}</p>
         </section>
@@ -269,19 +248,6 @@ onMounted(() => void load())
         @job-created="emit('jobCreated', $event)"
       />
       <WorkspaceNetwork v-else-if="active === 'leases'" :key="`${workspaceId}:${module}:leases`" :workspace-id="workspaceId" :locale="locale" :consumer="module" />
-
-      <ConfirmDialog
-        :open="confirmToggle"
-        :title="`${enabled ? text.moduleDisable : text.moduleEnable} · ${moduleTitle(state)}`"
-        :help="enabled ? text.moduleDisableHelp : text.moduleEnableHelp"
-        :impact-label="text.commandAffects"
-        :impact="[state.name]"
-        :confirm-label="enabled ? text.moduleDisable : text.moduleEnable"
-        :cancel-label="text.cancel"
-        :danger="enabled"
-        @confirm="toggle"
-        @cancel="confirmToggle = false"
-      />
     </template>
   </section>
 </template>

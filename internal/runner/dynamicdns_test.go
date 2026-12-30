@@ -173,9 +173,8 @@ func TestDynamicDNSBindingDoesNotOverrideAnExplicitVendor(t *testing.T) {
 	}
 }
 
-// An overlap is reported but not refused: both updaters usually agree on the
-// address and leave the record alone, so blocking the deployment would be
-// stricter than the hazard warrants.
+// An overlap is reported but not refused: the operator may be switching from
+// one updater to the other. The warning says the records get overwritten.
 func TestDynamicDNSOverlapIsReported(t *testing.T) {
 	a := dynamicDNSApp(dynamicDNSConfig("auto", "cloudflare"), nil)
 	a.order = []string{"core", "ddns_go", "ddns_updater"}
@@ -192,6 +191,13 @@ func TestDynamicDNSOverlapIsReported(t *testing.T) {
 		if !strings.Contains(joined, want) {
 			t.Errorf("report %q does not mention %q", joined, want)
 		}
+	}
+	events := &runtimeWarningEvents{}
+	a.events = events
+	a.reportDynamicDNSOverlaps()
+	if len(events.warnings) != 1 || events.warnings[0].Code != "dynamic_dns_overlap" ||
+		!strings.Contains(events.warnings[0].Message, "overwrite each other's records") || strings.Contains(events.warnings[0].Message, "agree") {
+		t.Errorf("warnings = %+v", events.warnings)
 	}
 	// Each record is reported once, not once per claiming engine.
 	if len(overlaps) != 2 {

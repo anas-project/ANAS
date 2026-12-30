@@ -30,9 +30,9 @@ import (
 )
 
 // terminalService runs terminal anas commands for root and anas group
-// members (docs/architecture/cli-via-anasd.md). Each command is a job: a
-// changing one waits in the workspace queue and the executor runs it through
-// Run; a read-only one runs at once in the request.
+// members (docs/architecture/cli-via-anasd.md). A changing command is a job: it
+// waits in the workspace queue and the executor runs it through Run. A
+// read-only one runs at once in the request, without a job or an audit event.
 type terminalService struct {
 	store         *consolejobs.Store
 	audit         deploymentaudit.Sink
@@ -106,10 +106,15 @@ func (s *terminalService) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeTerminalProblem(w, http.StatusForbidden, "terminal_refused", strings.TrimPrefix(err.Error(), terminalrelay.ErrRefused.Error()+": "))
 		return
 	}
-	job, err := s.createJob(r.Context(), peer, request, decision)
-	if err != nil {
-		writeTerminalProblem(w, http.StatusServiceUnavailable, "job_unavailable", "anasd could not record the command as a job: "+err.Error())
-		return
+	var job consolejobs.Job
+	jobHeader := ""
+	if decision.Mutating {
+		job, err = s.createJob(r.Context(), peer, request, decision)
+		if err != nil {
+			writeTerminalProblem(w, http.StatusServiceUnavailable, "job_unavailable", "anasd could not record the command as a job: "+err.Error())
+			return
+		}
+		jobHeader = "X-Anas-Job: " + job.ID + "\r\n"
 	}
 	hijacker, ok := w.(http.Hijacker)
 	if !ok {
@@ -122,7 +127,7 @@ func (s *terminalService) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	defer conn.Close()
 	_ = conn.SetDeadline(time.Time{})
-	if _, err := buffered.WriteString("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: " + terminalrelay.Upgrade + "\r\nX-Anas-Job: " + job.ID + "\r\n\r\n"); err != nil {
+	if _, err := buffered.WriteString("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: " + terminalrelay.Upgrade + "\r\n" + jobHeader + "\r\n"); err != nil {
 		return
 	}
 	if err := buffered.Flush(); err != nil {
@@ -136,7 +141,7 @@ func (s *terminalService) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	go session.readInput(buffered.Reader)
 
 	if !decision.Mutating {
-		s.runReadOnly(job, session)
+		s.runReadOnly(session)
 		return
 	}
 	s.mu.Lock()
@@ -216,27 +221,18 @@ func commandResult(code int, err error) (map[string]any, error) {
 	return map[string]any{"exit_code": code}, nil
 }
 
-func (s *terminalService) runReadOnly(job consolejobs.Job, session *terminalSession) {
+// runReadOnly runs a command that changes nothing, without a job or an audit
+// event (TERMINAL-R-013). No job records why it could not run, so the caller
+// and the log are told here.
+func (s *terminalService) runReadOnly(session *terminalSession) {
 	defer close(session.finished)
-	ctx := context.Background()
-	if _, err := s.store.StartObserved(ctx, job.ID, deploymentaudit.ObserveJobCommit(s.audit, deploymentaudit.Event{Stage: deploymentaudit.StageJobStartAuthorized})); err != nil {
-		_ = session.frames.Write(terminalrelay.FrameStderr, []byte("anas: anasd could not start the command: "+err.Error()+"\n"))
-		_ = session.frames.Exit(1)
-		return
-	}
-	result, err := commandResult(s.run(ctx, session))
-	if err != nil {
-		jobError := &consolejobs.JobError{Code: "terminal_command_failed", Message: "terminal command failed"}
-		if applicationError, ok := application.ErrorOf(err); ok && applicationError.Code != "" {
-			jobError.Code = applicationError.Code
+	if _, err := s.run(context.Background(), session); err != nil {
+		if s.logger != nil {
+			s.logger.Printf("terminal command %s could not run: %v", session.request.Argv[0], err)
 		}
-		_, _ = s.store.TransitionObserved(ctx, job.ID, consolejobs.StatusFailed, consolejobs.TransitionInput{Error: jobError},
-			deploymentaudit.ObserveJobCommit(s.audit, deploymentaudit.Event{Stage: deploymentaudit.StageJobFailedAuthorized, FailureCode: jobError.Code}))
-		return
+		_ = session.frames.Write(terminalrelay.FrameStderr, []byte("anas: anasd could not run the command: "+err.Error()+"\n"))
+		_ = session.frames.Exit(1)
 	}
-	progress := 100
-	_, _ = s.store.TransitionObserved(ctx, job.ID, consolejobs.StatusSucceeded, consolejobs.TransitionInput{Progress: &progress, Result: result},
-		deploymentaudit.ObserveJobCommit(s.audit, deploymentaudit.Event{Stage: deploymentaudit.StageJobSucceededAuthorized}))
 }
 
 func (session *terminalSession) readInput(r *bufio.Reader) {

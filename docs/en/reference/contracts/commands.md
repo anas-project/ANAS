@@ -397,6 +397,7 @@ it would leave callers inferring from the command name whether data was touched.
 | --- | --- | --- |
 | `no_previous_deployment` | 4 | There is nothing to roll back to |
 | `already_active` | 4 | The named deployment is already active |
+| `rollback_target_not_activated` | 4 | The named deployment was never active, for example because it failed or was not applied |
 | `rollback_data_breaking` | 4 | The target module declared that this downgrade rewrites on-disk data; `--allow-risky` **cannot** bypass it |
 | `rollback_guarded_changes` | 4 | A guarded change would be crossed; `--allow-risky` can bypass it |
 | `credential_store_mismatch` | 4 | The target deployment's credential generation/authority disagrees with the store; `--allow-risky` cannot bypass it and a matching snapshot must be restored |

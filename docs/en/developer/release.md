@@ -216,7 +216,12 @@ and records OCI/content digests in the lock. Local Module roots remain developme
 ## First publication
 
 The upgrade catalog validates `no_prior_release` against the successful release
-baseline. The config fixture gate always tests the current endpoint. It marks
+baseline. A Module counts as never published when no `module/<name>/<version>-rN`
+tag is reachable from that baseline, even if its manifest is already in the
+baseline tree. A published Module must register an upgrade from its newest
+published release. A published Module whose current `status` is not `release`
+is not published: the catalog keeps its last published release and the gate
+asks for no upgrade case until it returns to `release`. The config fixture gate always tests the current endpoint. It marks
 the old endpoint as not applicable only when every target in a suite is absent
 from that exact baseline and its first-release entry validates; this is never
 an upgrade pass. Mixed new/existing targets still require the old CLI import.

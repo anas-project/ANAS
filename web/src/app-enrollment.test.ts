@@ -11,13 +11,17 @@ import { messages } from "./i18n/messages"
 import { notices, notify } from "./shell/notify"
 
 const target = "https://anas.home.test:18080"
-const state = vi.hoisted(() => ({ console: "enrollment", issuer: "internal", origins: [] as string[], csrf: null as string | null }))
+const state = vi.hoisted(() => ({ console: "enrollment", issuer: "internal", origins: [] as string[], csrf: null as string | null, version: "1" }))
+const listeners = vi.hoisted(() => new Map<string, Set<() => void>>())
 const location = vi.hoisted(() => {
   const value = { protocol: "https:", origin: "", hostname: "", hash: "", pathname: "/", reload: () => {} }
-  const listen = { addEventListener: () => {}, removeEventListener: () => {} }
+  const listen = {
+    addEventListener: (type: string, run: () => void) => { listeners.set(type, (listeners.get(type) ?? new Set()).add(run)) },
+    removeEventListener: (type: string, run: () => void) => { listeners.get(type)?.delete(run) },
+  }
   Object.assign(globalThis, {
     window: { location: value, matchMedia: () => ({ matches: false, ...listen }), ...listen },
-    document: { createElement: () => ({ setAttribute() {}, appendChild() {} }), createTextNode: () => ({}), head: { appendChild() {} }, documentElement: { dataset: {}, setAttribute() {}, removeAttribute() {} }, getElementById: () => null, querySelector: () => null, cookie: "" },
+    document: { ...listen, visibilityState: "visible", createElement: () => ({ setAttribute() {}, appendChild() {} }), createTextNode: () => ({}), head: { appendChild() {} }, documentElement: { dataset: {}, setAttribute() {}, removeAttribute() {} }, getElementById: () => null, querySelector: () => null, cookie: "" },
     history: { replaceState: () => {} },
   })
   Object.defineProperty(globalThis, "navigator", { configurable: true, value: { languages: ["zh-CN"], onLine: true } })
@@ -25,7 +29,7 @@ const location = vi.hoisted(() => {
 })
 
 vi.mock("./api/client", () => ({ api: { GET: vi.fn(async (path: string) => ({ data: path === "/api/v1/system"
-  ? { console_state: state.console, listener: "direct", workspace_ids: ["main"], capabilities: {}, certificate_issuer: state.issuer, backup_target_ids: [], direct_recovery_urls: state.origins }
+  ? { build: { version: state.version }, console_state: state.console, listener: "direct", workspace_ids: ["main"], capabilities: {}, certificate_issuer: state.issuer, backup_target_ids: [], direct_recovery_urls: state.origins }
   : { items: [] } })) } }))
 vi.mock("./api/auth", () => ({
   enrollmentCSRFCookieName: "csrf", readCookie: () => state.csrf, minimumOwnerPasswordCharacters: 8, refreshAuthSession: vi.fn(),
@@ -50,10 +54,13 @@ vi.mock("./ui", async () => {
 })
 vi.mock("./deployment/WorkspaceDeployment.vue", async () => {
   const { defineComponent, h } = await import("vue")
-  return { default: defineComponent({ emits: ["leftBootstrap"], setup: (_, { emit }) => () => h("deployment", { onLeave: () => emit("leftBootstrap") }) }) }
+  return { default: defineComponent({ emits: ["leftBootstrap", "jobCreated"], setup: (_, { emit }) => () => h("deployment", { onLeave: () => emit("leftBootstrap"), onJob: () => emit("jobCreated", "job-a") }) }) }
 })
 vi.mock("./components/SetupWizard.vue", async () => ({ default: await passthrough() }))
-vi.mock("./components/ModalDialog.vue", () => ({ default: { render: () => null } }))
+vi.mock("./components/ModalDialog.vue", async () => {
+  const { h } = await import("vue")
+  return { default: { inheritAttrs: false, render(this: { $attrs: Record<string, unknown> }) { return h("dialog", this.$attrs) } } }
+})
 vi.mock("./components/ConfirmDialog.vue", () => ({ default: { render: () => null } }))
 vi.mock("./components/NoticeRegion.vue", () => ({ default: { render: () => null } }))
 
@@ -99,6 +106,8 @@ beforeEach(() => {
   state.issuer = "internal"
   state.origins = []
   state.csrf = null
+  state.version = "1"
+  listeners.clear()
   vi.mocked(refreshAuthSession).mockImplementation(async () => session(state.console) as never)
 })
 
@@ -186,4 +195,39 @@ it("shows the extended session while a deployment runs and drops old failures wh
   expect(content(root)).toContain(text.bootstrapTitle)
   expect(notices.filter((notice) => notice.kind === "error")).toEqual([])
   vi.unstubAllGlobals()
+})
+
+it("does not cover the page with the jobs drawer and closes it on navigation", async () => {
+  state.console = "full"
+  vi.stubGlobal("EventSource", class { addEventListener() {} close() {} })
+  vi.mocked(getJob).mockResolvedValue({ job: { id: "job-a", kind: "deployment.apply", status: "running" } } as never)
+  const root = await open("https://192.168.1.20:18080", "#/w/main/deployment")
+  const drawer = () => find(root, (node) => node.tag === "dialog" && node.props.variant === "drawer")[0]!.props.open
+  ;(find(root, (node) => node.tag === "deployment")[0]!.props.onJob as () => void)()
+  await settle()
+  expect(drawer()).toBe(false)
+  expect(notices.map((notice) => notice.text)).toContain(text.jobCreatedToast)
+  expect(find(root, (node) => node.props.class === "jobs-badge")[0]!.props.value).toBe(1)
+
+  ;(find(root, (node) => node.props.class === "jobs-button")[0]!.props.onClick as () => void)()
+  await settle()
+  expect(drawer()).toBe(true)
+  location.hash = "#/w/main/access"
+  listeners.get("hashchange")!.forEach((run) => run())
+  await settle()
+  expect(drawer()).toBe(false)
+  vi.unstubAllGlobals()
+})
+
+it("asks for a reload once anasd was updated behind an open page", async () => {
+  state.console = "full"
+  const root = await open("https://192.168.1.20:18080", "#/w/main/access")
+  const shown = () => find(root, (node) => node.props["data-console-updated-banner"] !== undefined).length > 0
+  const show = async () => { listeners.get("visibilitychange")!.forEach((run) => run()); await settle() }
+  await show()
+  expect(shown()).toBe(false)
+  state.version = "2"
+  await show()
+  expect(shown()).toBe(true)
+  expect(content(root)).toContain(text.consoleUpdatedTitle)
 })

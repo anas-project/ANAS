@@ -2,7 +2,7 @@
 doc_type: requirement
 status: current
 created: 2026-09-03
-updated: 2026-09-05
+updated: 2026-12-30
 ---
 
 # 版本升级 E2E 测试要求
@@ -14,8 +14,10 @@ updated: 2026-09-05
 ## 1. 版本边界
 
 Core 与 Web 以不可变 Git 发布 tag 为旧端、待发布工作树为新端。Module 以独立的
-`version-rN` 发布身份为两端，并以最近一次成功 `image-release/*` 所含 manifest 为发布基线。
-发布基线存在时，不能用“首次发布”跳过升级；没有历史发布的全新组件只能登记
+`version-rN` 发布身份为两端，并以最近一次成功 `image-release/*` 为发布基线。Module 是否发布过、
+旧端是哪个版本，以该基线可达的 `module/<name>/<version>-rN` 标签为准；这些标签只在发布全部成功后
+创建。基线目录树里只有 manifest、没有标签的 Module（例如仍在 developing）不算发布过。
+已发布过的组件不能用“首次发布”跳过升级；没有历史发布的全新组件只能登记
 `no_prior_release`，它进入第一次成功发布后，下一次变更就必须提供升级用例。
 
 每个升级用例必须实际构建或取得旧端产物。只运行当前实现再替换旧 lock、旧版本号或 fixture
@@ -46,7 +48,7 @@ workspace。Module 测试必须在隔离 Docker daemon 上用旧二进制和旧 
 | `UPGRADE-R-001` | 必须有一份严格、机器可读且版本化的升级测试 catalog，统一登记 Core、Web、全部内置 Module、升级边界和执行 suite | 单元 + CI |
 | `UPGRADE-R-002` | Core/Web transition 必须引用可解析的不可变 Git 基线；Module transition 必须使用精确 `version-rN` 端点，to 必须严格晚于 from | 单元 + CI |
 | `UPGRADE-R-003` | `.github/modules.json` 中每个 Module 必须恰好出现一次，catalog 中也不得登记未注册 Module | 单元 + CI |
-| `UPGRADE-R-004` | 无历史发布的组件只能以当前版本登记 `no_prior_release`；基线一旦已包含该组件，后续版本变化必须有精确 transition，不能继续按首次发布绕过 | 单元 + CI |
+| `UPGRADE-R-004` | 无历史发布的组件只能以当前版本登记 `no_prior_release`；组件一旦发布过，后续版本变化必须有精确 transition，不能继续按首次发布绕过。Module 以基线可达的 `module/<name>/<version>-rN` 标签判断是否发布过，旧端取其中最新版本；基线中一个 Module 标签都没有时，改按基线目录树中的 manifest 从严判断。当前 `status` 不是 `release` 的 Module 不会被发布，线上保持最近一次已发布版本，不要求 transition；它改回 `release` 时按发布标签重新要求 | 单元 + CI |
 | `UPGRADE-R-005` | suite、transition 和 baseline ID 必须全局唯一；引用的 runner、config、seed、verify、report 必须位于仓库内且存在，脚本必须可执行 | 单元 + CI |
 | `UPGRADE-R-006` | catalog 的 Module 当前版本必须与各 `module.yml` 顶层 `version` 和 `revision` 完全一致；嵌套 compatibility/version 字段不得误判为发布版本 | 单元 + CI |
 | `UPGRADE-R-007` | Core E2E 必须从 Git 基线提取并构建真实旧 CLI，不能用当前 CLI 伪装旧版本 | e2e |

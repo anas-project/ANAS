@@ -39,8 +39,8 @@ RUN export GOPROXY="$GO_MODULE_PROXY" \
     && go mod init anas.local/incus-cli-build \
     && go get github.com/lxc/incus/v7/cmd/incus@v7.3.0 \
         golang.org/x/net@v0.60.0 golang.org/x/crypto@v0.57.0 \
-    && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-        go build -trimpath -o /out/incus github.com/lxc/incus/v7/cmd/incus
+    && GOBIN=/out CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
+        go install github.com/lxc/incus/v7/cmd/incus
 
 FROM ${DOCKER_HUB_REGISTRY}/library/alpine:3.22.1
 RUN apk add --no-cache ca-certificates \

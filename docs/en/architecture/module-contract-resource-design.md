@@ -228,7 +228,7 @@ a placeholder contract that has not been migrated.
 | [`eturnal`](/en/reference/modules/eturnal/) | `communication` | `release` | TURN service used by realtime communication modules. |
 | [`forgejo`](/en/reference/modules/forgejo/) | `app` | `release` | Self-hosted Git collaboration with HTTP/SSH access, Git LFS, packages, and OIDC authentication. |
 | [`freeradius`](/en/reference/modules/freeradius/) | `network` | `developing` | RADIUS server module scaffold. |
-| [`gopeed`](/en/reference/modules/gopeed/) | `app` | `release` | Gopeed with ANAS OIDC and on-demand per-user containers. Engines start after resource, network and space checks. |
+| [`gopeed`](/en/reference/modules/gopeed/) | `app` | `developing` | Gopeed with ANAS OIDC and on-demand per-user containers. Engines start after resource, network and space checks. |
 | [`hermes`](/en/reference/modules/hermes/) | `app` | `developing` | Private Hermes dashboards with an independent OIDC session for each owner. |
 | [`immich`](/en/reference/modules/immich/) | `app` | `release` | Photo and video upload, mobile backup, albums, and search with OIDC-only accounts. |
 | [`incus`](/en/reference/modules/incus/) | `compute` | `release` | Provisions restricted Incus projects, quotas and per-consumer certificates for the compute contract. |

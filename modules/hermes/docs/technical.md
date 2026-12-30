@@ -11,7 +11,7 @@ Core 为每个仪表盘使用部署时确定的 DNS 服务器，将网关使用�
 跨部署保留网关时，Core 在工作区锁内重新执行 `runtime_restore`，将当前部署编号原子写入 `data/hermes/configs/controller/deployment-id`。网关只读挂载其父目录，每次查询策略或操作实例时重新读取。编号文件缺失或无效时拒绝操作。
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `0.1.0-r1` / `anas.module/v1`.
+> 状态：当前实现；对应 `0.1.0-r2` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 <!-- generated:compose-topology:start -->

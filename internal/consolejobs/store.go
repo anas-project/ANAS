@@ -517,15 +517,27 @@ func validStepUpProof(value string) bool {
 	return err == nil && len(raw) == 32
 }
 
-func (store *Store) validateConfirmationLocked(input ConfirmationInput) (string, error) {
+// CheckConfirmation reports whether a plan confirmation still matches its plan
+// and is in time, without consuming it. ErrConfirmationExpired is returned only
+// to a caller that presents the exact token and binding.
+func (store *Store) CheckConfirmation(ctx context.Context, input ConfirmationInput) error {
+	return store.withState(ctx, func() error {
+		_, _, err := store.currentConfirmationLocked(input)
+		return err
+	})
+}
+
+// currentConfirmationLocked returns the digest of the token and the binding
+// stored with the plan.
+func (store *Store) currentConfirmationLocked(input ConfirmationInput) (string, map[string]string, error) {
 	plan, exists := store.state.jobs[input.PlanJobID]
 	if !exists || plan.Kind != input.PlanKind || plan.Status != StatusSucceeded || plan.WorkspaceID != input.WorkspaceID {
-		return "", fmt.Errorf("%w: plan job is unavailable", ErrConfirmationInvalid)
+		return "", nil, fmt.Errorf("%w: plan job is unavailable", ErrConfirmationInvalid)
 	}
 	tokenDigest := DigestRequest([]byte(input.Token))
 	binding, ok := nestedStringMap(plan.Result, "confirmation")
 	if !ok {
-		return "", fmt.Errorf("%w: plan job has no confirmation", ErrConfirmationInvalid)
+		return "", nil, fmt.Errorf("%w: plan job has no confirmation", ErrConfirmationInvalid)
 	}
 	want := map[string]string{
 		"proof_digest": tokenDigest, "actor": input.Actor, "identity_source": input.IdentitySource,
@@ -534,8 +546,23 @@ func (store *Store) validateConfirmationLocked(input ConfirmationInput) (string,
 	}
 	for key, value := range want {
 		if binding[key] != value {
-			return "", fmt.Errorf("%w: confirmation binding changed", ErrConfirmationInvalid)
+			return "", nil, fmt.Errorf("%w: confirmation binding changed", ErrConfirmationInvalid)
 		}
+	}
+	expiresAt, err := time.Parse(time.RFC3339Nano, binding["expires_at"])
+	if err != nil {
+		return "", nil, fmt.Errorf("%w: confirmation expiry is unreadable", ErrConfirmationInvalid)
+	}
+	if !expiresAt.After(store.now().UTC()) {
+		return "", nil, ErrConfirmationExpired
+	}
+	return tokenDigest, binding, nil
+}
+
+func (store *Store) validateConfirmationLocked(input ConfirmationInput) (string, error) {
+	tokenDigest, binding, err := store.currentConfirmationLocked(input)
+	if err != nil {
+		return "", err
 	}
 	if input.StepUp == nil {
 		if binding["step_up_state_digest"] != "" {
@@ -561,10 +588,6 @@ func (store *Store) validateConfirmationLocked(input ConfirmationInput) (string,
 				return "", ErrStepUpConsumed
 			}
 		}
-	}
-	expiresAt, err := time.Parse(time.RFC3339Nano, binding["expires_at"])
-	if err != nil || !expiresAt.After(store.now().UTC()) {
-		return "", fmt.Errorf("%w: confirmation expired", ErrConfirmationInvalid)
 	}
 	for _, job := range store.state.jobs {
 		if digest, _ := job.Request[ConfirmationDigestRequestKey].(string); digest == tokenDigest {

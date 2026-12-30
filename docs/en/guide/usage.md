@@ -162,8 +162,9 @@ check that the owner is in it (check `anas_access`); the fix plan includes `user
 Members of the `anas` group can run any anas operation as root through anasd's terminal socket
 (`/run/anas/cli/anasd.sock`), which the plan says as well. Terminal `anas` commands
 are handed to anasd (see [Command line through anasd](/architecture/cli-via-anasd)): output, confirmation
-prompts and exit codes are the same as a direct run, each command shows up in the console job list as
-`terminal.command`, and commands that change the workspace queue behind the console's changes. Files
+prompts and exit codes are the same as a direct run. Commands that change the workspace show up in the
+console job list as `terminal.command` and queue behind the console's changes; `status`, `deployments`,
+`issues` and `plan` only read, so they run at once and leave no job or audit record. Files
 created in the workspace therefore all belong to root, and the owner hits no permission errors later.
 A workspace not registered with anasd still runs directly as the current user. `-c` and path arguments
 must stay inside the workspace; `--root`, `--module-root` and `--cache-dir` need `sudo anas`. When anasd

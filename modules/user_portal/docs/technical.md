@@ -1,7 +1,7 @@
 # 用户门户技术实现
 
 <!-- generated:module-identity:start -->
-> 状态：当前实现；对应 `0.1.0-r2` / `anas.module/v1`.
+> 状态：当前实现；对应 `0.1.0-r3` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 每用户实例应用的主卡片可包含 `instance_console_url`。Core 根据应用的 HTTPS 地址生成同源的 `/_anas/instance` 链接。门户仅在已获授权的应用详情中显示“我的实例”，点击应用图标仍打开应用本身。
@@ -19,7 +19,7 @@ LLNG 的实现和实机验收进度见 LLNG 上线计划。
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_user_portal` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-user-portal:0.1.0-r2` | `` | 6 |
+| `anas_user_portal` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-user-portal:0.1.0-r3` | `` | 6 |
 <!-- generated:compose-topology:end -->
 
 单个 Go 进程交付嵌入页面和 API，只有 Traefik 路由，无宿主发布端口。不挂 Docker socket。root 启动仅通过固定审计挂载的目录描述符初始化权限，再不可逆切换至 UID/GID 65532。应用 rootfs 只读。

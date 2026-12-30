@@ -11,7 +11,7 @@ Core configures each dashboard with the deployment DNS server and mounts the gat
 When a deployment retains a gateway, Core runs `runtime_restore` under the workspace lock and atomically writes the active deployment ID to `data/hermes/configs/controller/deployment-id`. The gateway mounts its parent directory read-only and rereads the ID for each preference or control request. A missing or invalid ID blocks the operation.
 
 <!-- generated:module-identity:start -->
-> Status: current implementation; based on `0.1.0-r1` / `anas.module/v1`.
+> Status: current implementation; based on `0.1.0-r2` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 <!-- generated:compose-topology:start -->

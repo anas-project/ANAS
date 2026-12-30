@@ -254,9 +254,8 @@ func (a *app) reportDynamicDNSOverlaps() {
 	}
 	a.warning("dynamic_dns_overlap",
 		"more than one dynamic DNS updater maintains these records:\n  %s\n"+
-			"they will usually agree and leave the record alone, but they poll different\n"+
-			"endpoints, so a host with several global IPv6 addresses can see them disagree\n"+
-			"and the record flap. Give them different vendors, or run only one.",
+			"dynamic DNS Modules that manage the same domain overwrite each other's records.\n"+
+			"Enable only one of them, or have them manage different domains.",
 		strings.Join(overlaps, "\n  "))
 }
 

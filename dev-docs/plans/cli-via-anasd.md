@@ -2,7 +2,7 @@
 doc_type: plan
 status: implementing
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-30
 ---
 
 # 命令行经 anasd 执行实施计划
@@ -45,6 +45,10 @@ e2e 在 nans 上的一次性 QEMU VM 中执行（`~/anas-lab/nans-lab.py`），�
 | R-010 | `r4-check.sh`、`jobs-check.py`（实验机临时脚本） | nans VM r4，`0.0.0-native.20261128.15`，`bootstrap` 状态 | 2026-11-28 | 通过：对运行中的 `anas module update` 发 SIGINT，退出码 130；断开与 SIGTERM 另有 Linux 单元测试 |
 | R-020 | `r4-check.sh`、`jobs-check.py`（实验机临时脚本） | nans VM r4，`0.0.0-native.20261128.15`，`bootstrap` 状态 | 2026-11-28 | 通过：以上命令均在 `bootstrap` 状态执行；`full` 状态未测 |
 | R-021 | `r4-check.sh`、`jobs-check.py`（实验机临时脚本） | nans VM r4，`0.0.0-native.20261128.15`，`bootstrap` 状态 | 2026-11-28 | 通过：删除 `config.lock.yml` 后经终端 `anas lock` 重建，文件为 `root:root 600`；属主随后 `anas plan` 退出码 0、无权限错误 |
+
+2026-12-30 用户确认修订 R-013，并在 R-004 注明例外：`status`、`deployments`、`issues`、`plan` 不再产生任务和
+审计记录。上表 R-004、R-006 的记录是修订前的历史结果。修订后的行为已有单元测试，尚未做 e2e；M4 需复验只读命令
+不产生任务和审计记录、会修改工作区的命令仍有记录。
 
 ## 4. 文档同步
 

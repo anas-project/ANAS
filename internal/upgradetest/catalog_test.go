@@ -46,6 +46,66 @@ func TestValidateCatalogAndExactModuleTransition(t *testing.T) {
 	}
 }
 
+// REQUIREMENTS: UPGRADE-R-004, UPGRADE-R-015
+func TestValidateBaseUsesPublishedModuleReleases(t *testing.T) {
+	baseline := strings.Replace(catalogFixture("1.0.0-r12", "1.0.0-r9"), `    transitions:
+      - id: demo-test
+        from: 1.0.0-r9
+        to: 1.0.0-r12
+        suite: module-suite
+`, "    baseline: {id: demo-first, version: 1.0.0-r12, reason: no_prior_release}\n", 1)
+	baseline = baseline[:strings.Index(baseline, "  - id: module-suite")]
+	for _, test := range []struct {
+		name    string
+		tags    []string
+		catalog string
+		want    string
+	}{
+		{"never published stays a first release", []string{"module/other/1.0.0-r1"}, baseline, ""},
+		{"never published needs a baseline", []string{"module/other/1.0.0-r1"}, catalogFixture("1.0.0-r12", "1.0.0-r11"), "has no release published before"},
+		{"published cannot use a baseline", []string{"module/demo/1.0.0-r9"}, baseline, "changed 1.0.0-r9 -> 1.0.0-r12"},
+		{"newest published release is the old end", []string{"module/demo/1.0.0-r9", "module/demo/1.0.0-r10"}, catalogFixture("1.0.0-r12", "1.0.0-r10"), ""},
+		{"older published release is not enough", []string{"module/demo/1.0.0-r9", "module/demo/1.0.0-r10"}, catalogFixture("1.0.0-r12", "1.0.0-r9"), "changed 1.0.0-r10 -> 1.0.0-r12"},
+		{"unpublished base revision is not an old end", []string{"module/demo/1.0.0-r9"}, catalogFixture("1.0.0-r12", "1.0.0-r11"), "changed 1.0.0-r9 -> 1.0.0-r12"},
+		{"no release tags falls back to the base manifest", nil, baseline, "changed 1.0.0-r11 -> 1.0.0-r12"},
+		{"malformed release tag is rejected", []string{"module/demo/latest"}, baseline, "invalid Module release tag"},
+		{"developing Module is not published and needs no transition", []string{"module/demo/1.0.0-r9"}, "developing", ""},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			root := t.TempDir()
+			write(t, root, ".github/modules.json", `[{"module":"demo","repository":"anas-module-demo","platforms":["linux/amd64"]}]`, 0o644)
+			write(t, root, "modules/demo/module.yml", "name: demo\nversion: 1.0.0\nrevision: 11\n", 0o644)
+			write(t, root, "test-env/config.yml", "modules: {demo: {}}\n", 0o644)
+			write(t, root, "test-env/config.targets", "demo\n", 0o644)
+			for _, script := range []string{"runner", "seed", "verify"} {
+				write(t, root, "test-env/"+script+".sh", "#!/bin/sh\nexit 0\n", 0o755)
+			}
+			git(t, root, "init", "-q")
+			git(t, root, "config", "user.email", "upgrade-test@example.invalid")
+			git(t, root, "config", "user.name", "Upgrade Test")
+			git(t, root, "add", ".")
+			git(t, root, "commit", "-qm", "base")
+			for _, tag := range test.tags {
+				git(t, root, "tag", tag)
+			}
+			// A release published after the base is not evidence for it.
+			git(t, root, "commit", "-q", "--allow-empty", "-m", "later")
+			git(t, root, "tag", "module/demo/1.0.0-r12")
+			write(t, root, "modules/demo/module.yml", "name: demo\nversion: 1.0.0\nrevision: 12\n", 0o644)
+			if test.catalog == "developing" {
+				write(t, root, "modules/demo/module.yml", "name: demo\nversion: 1.0.0\nrevision: 12\nstatus: developing\n", 0o644)
+				test.catalog = baseline[:strings.Index(baseline, "    baseline:")] + baseline[strings.Index(baseline, "suites:"):]
+			}
+			write(t, root, "test-env/upgrades/catalog.yml", test.catalog, 0o644)
+
+			_, err := Validate(Options{Root: root, BaseRef: "HEAD~1", Scopes: map[string]bool{"modules": true}})
+			if test.want == "" && err != nil || test.want != "" && (err == nil || !strings.Contains(err.Error(), test.want)) {
+				t.Fatalf("error = %v, want %q", err, test.want)
+			}
+		})
+	}
+}
+
 func TestValidateRequiresEveryRegisteredModule(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, ".github/modules.json", `[{"module":"demo","repository":"anas-module-demo","platforms":["linux/amd64"]},{"module":"missing","repository":"anas-module-missing","platforms":["linux/amd64"]}]`, 0o644)

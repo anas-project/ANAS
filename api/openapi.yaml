@@ -2954,6 +2954,10 @@ paths:
         persisted. An identical Idempotency-Key retry returns the original job
         without consuming either proof again, even when the retry carries a new
         step-up proof; any other changed field or a second key returns 409. Trusted-proxy full apply remains hidden.
+        A confirmation used after its `expires_at` returns 409 with code
+        `plan_expired`. One that no longer matches the plan returns 409 with
+        `confirmation_invalid`, or `step_up_invalid` when the step-up proof was
+        issued for a different current plan. Each needs a new plan.
       tags: [Deployments]
       parameters:
         - $ref: "#/components/parameters/Origin"
@@ -3506,6 +3510,9 @@ paths:
         consumed before the job is created and is not part of the idempotent
         request, so an identical retry with a new proof returns the original
         job. Requests over the host terminal socket carry no proof.
+        Both the preview and the execution refuse a target that was never
+        active, such as a failed or unapplied deployment, with 412 and code
+        `rollback_target_not_activated`.
         The job revalidates that impact under the runtime lock.
       tags: [Deployments]
       parameters:
@@ -3561,6 +3568,8 @@ paths:
           $ref: "#/components/responses/RequestCanceledProblem"
         "409":
           $ref: "#/components/responses/ConflictProblem"
+        "412":
+          $ref: "#/components/responses/PreconditionProblem"
         "413":
           $ref: "#/components/responses/PayloadTooLargeProblem"
         "415":
@@ -4859,7 +4868,7 @@ components:
       name: type
       in: query
       required: false
-      description: Keep only events whose type starts with this prefix, for example `config.` or `deployment.apply`.
+      description: Keep only events whose type contains this text, ignoring case, for example `config` or `deployment.apply`.
       schema: {type: string, minLength: 1, maxLength: 128}
     AuditActorFilter:
       name: actor

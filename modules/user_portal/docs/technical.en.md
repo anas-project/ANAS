@@ -1,7 +1,7 @@
 # User portal implementation
 
 <!-- generated:module-identity:start -->
-> Status: current implementation; based on `0.1.0-r2` / `anas.module/v1`.
+> Status: current implementation; based on `0.1.0-r3` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 The primary card of a per-user application may include `instance_console_url`. Core derives the same-origin `/_anas/instance` link from the application’s HTTPS URL. **My instance** appears in the details of authorized apps. The original icon still opens the app.
@@ -19,7 +19,7 @@ issuer validation use the original value. Other issuer paths remain unsupported.
 <!-- generated:compose-topology:start -->
 | Service | Image/build | Networks | Volumes |
 | --- | --- | --- | --- |
-| `anas_user_portal` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-user-portal:0.1.0-r2` | `` | 6 |
+| `anas_user_portal` | `${ANAS_IMAGE_REGISTRY:-ghcr.io/anas-project}/anas-user-portal:0.1.0-r3` | `` | 6 |
 <!-- generated:compose-topology:end -->
 
 One Go process embeds UI/API. Traefik is the only ingress; no host ports or Docker socket. Root bootstrap initializes only the fixed audit mount through directory descriptors, then irreversibly switches to UID/GID 65532. Application rootfs is read-only.

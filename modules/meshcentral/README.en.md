@@ -11,7 +11,7 @@ Remote device management with OIDC-only authentication and LDAPS directory provi
 | Item | Value |
 | --- | --- |
 | Module | `meshcentral` |
-| Version / revision | `1.2.4-r9` |
+| Version / revision | `1.2.4-r10` |
 | Status | `release` |
 | Category | `app` |
 | Runtime | `compose` |

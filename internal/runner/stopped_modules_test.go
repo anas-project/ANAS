@@ -257,3 +257,38 @@ func TestStoppedModuleIsNotCheckedAfterActivation(t *testing.T) {
 		}
 	}
 }
+
+// Only a deployment that was in effect is a rollback target, whether it is
+// previewed or executed.
+func TestRollbackRejectsDeploymentsThatWereNeverActive(t *testing.T) {
+	service, base, write, log, _ := stoppedModulesFixture(t)
+	ctx := context.Background()
+	write("dep-two", "web")
+	refuse := func(status string) {
+		t.Helper()
+		log()
+		_, err := service.PreviewRollback(ctx, application.RollbackPreviewRequest{DeploymentID: "dep-two"})
+		assertDeploymentApplicationCode(t, err, application.ErrorKindFailedPrecondition, "rollback_target_not_activated")
+		if !strings.Contains(err.Error(), status) {
+			t.Fatalf("error does not name status %q: %v", status, err)
+		}
+		_, err = service.Rollback(ctx, application.RollbackRequest{DeploymentID: "dep-two", AllowRisky: true, Confirmed: true})
+		assertDeploymentApplicationCode(t, err, application.ErrorKindFailedPrecondition, "rollback_target_not_activated")
+		if output := log(); strings.Contains(output, " up ") || strings.Contains(output, " down") {
+			t.Fatalf("a refused rollback changed containers:\n%s", output)
+		}
+	}
+	refuse("ready")
+	if err := saveDeploymentState(base, deploymentState{ID: "dep-two", Status: "failed"}); err != nil {
+		t.Fatal(err)
+	}
+	refuse("failed")
+
+	// A formerly active deployment whose last rollback failed can be retried.
+	if err := saveDeploymentState(base, deploymentState{ID: "dep-two", Status: "failed", ActivatedAt: "2026-12-01T00:00:00Z"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.PreviewRollback(ctx, application.RollbackPreviewRequest{DeploymentID: "dep-two"}); err != nil {
+		t.Fatal(err)
+	}
+}

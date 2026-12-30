@@ -30,12 +30,15 @@ import {
   planWorkspaceDeployment,
 } from "../api/deployment"
 import { openJobEventStream } from "../api/job-events"
+import { clockSkewMs } from "../api/session"
+import { appendVisibleJobEvent, jobProgressText, type VisibleJobEvent } from "../jobs/model"
 import { APIProblemError, problemMessage, jobFailureMessage } from "../api/problems"
 import type { components } from "../api/schema"
 import { formatDateTime, formatList } from "../i18n/format"
 import { messages, type Locale } from "../i18n/messages"
 import {
   canPreviewRollback,
+  confirmationExpired,
   confirmsRiskyApply,
   deploymentDisplayState,
   guardedChangeBlockers,
@@ -56,8 +59,8 @@ const props = defineProps<{
 	authenticationSource: "local" | "oidc_proxy"
   configRevision: number
 }>()
-// A plan comes back already computed; its job is only recorded, so the jobs
-// drawer is not opened over the changes the operator is about to review.
+// A plan comes back already computed; its job is only recorded, without a
+// notice asking the operator to follow it.
 const emit = defineEmits<{ jobCreated: [jobID: string]; jobRecorded: [jobID: string]; leftBootstrap: [] }>()
 
 const selectedWorkspace = toRef(props, "workspaceId")
@@ -71,6 +74,7 @@ const idempotencyKey = ref("")
 const riskyWord = ref("")
 const blockedChanges = ref<string[]>([])
 const job = ref<JobDetail | null>(null)
+const jobEvents = ref<VisibleJobEvent[]>([])
 const activity = ref<"plan" | "apply" | "job" | null>(null)
 const errorCode = ref<string | null>(null)
 // Why dependency resolution failed, as the server explains it.
@@ -198,6 +202,19 @@ function startPlan(): void {
   void generatePlan()
 }
 
+// Checked before asking for the password; the server refuses an expired
+// confirmation with the same code.
+function planExpired(): boolean {
+  return planResponse.value !== null && confirmationExpired(planResponse.value.confirmation.expires_at, Date.now() + clockSkewMs())
+}
+
+function rejectExpiredPlan(): void {
+  stepUpOpen.value = false
+  discardPlan()
+  errorCode.value = "plan_expired"
+  errorDetail.value = ""
+}
+
 // Only applying changes the environment, so only applying asks for the
 // password (CONSOLE-R-117). A canceled or wrong password keeps the plan.
 async function confirmApply(): Promise<void> {
@@ -206,6 +223,7 @@ async function confirmApply(): Promise<void> {
   // password dialog can return it there too.
   await nextTick()
   if (!canApply.value) return
+  if (planExpired()) return rejectExpiredPlan()
   errorCode.value = null
   if (fullState.value && localAuthentication.value) stepUpOpen.value = true
   else void applyPlan()
@@ -387,6 +405,7 @@ async function generatePlan(): Promise<void> {
 
 async function waitForJob(jobID: string, generation: number): Promise<JobDetail | null> {
   activity.value = "job"
+  jobEvents.value = []
   try {
     await new Promise<void>((resolve) => {
       let settled = false
@@ -442,8 +461,10 @@ async function waitForJob(jobID: string, generation: number): Promise<JobDetail 
         await refresh()
         if (settled || generation !== pollGeneration) return
         jobEventStream = openJobEventStream(jobID, {
-          onEvent() {
-            if (generation === pollGeneration) void refresh()
+          onEvent(event) {
+            if (generation !== pollGeneration) return
+            jobEvents.value = appendVisibleJobEvent(jobEvents.value, event)
+            void refresh()
           },
           onProblem(code: string) {
             if (generation === pollGeneration) errorCode.value = code
@@ -464,6 +485,7 @@ async function waitForJob(jobID: string, generation: number): Promise<JobDetail 
 async function applyPlan(password?: string): Promise<void> {
   const planned = planResponse.value
   if (!canApply.value || planned === null) return
+  if (planExpired()) return rejectExpiredPlan()
   activity.value = "apply"
   errorCode.value = null
   let proof = ""
@@ -518,7 +540,7 @@ async function applyPlan(password?: string): Promise<void> {
     // The proof was issued a moment ago for the current plan, so a mismatch
     // means the plan changed after it was reviewed.
     if (errorCode.value === "step_up_invalid") errorCode.value = "plan_changed"
-    if (!fullState.value || ["confirmation_invalid", "confirmation_consumed", "plan_changed"].includes(errorCode.value ?? "")) {
+    if (!fullState.value || ["confirmation_invalid", "confirmation_consumed", "plan_changed", "plan_expired"].includes(errorCode.value ?? "")) {
       discardPlan()
       riskyWord.value = ""
     }
@@ -533,9 +555,6 @@ async function followRollback(jobID: string): Promise<void> {
   discardPlan()
   errorCode.value = null
   const generation = ++pollGeneration
-  // The closing preview first returns focus to the page, so that closing the
-  // jobs drawer can return it there too.
-  await nextTick()
   emit("jobCreated", jobID)
   await waitForJob(jobID, generation)
   if (generation === pollGeneration) void loadHistory()
@@ -740,7 +759,7 @@ onBeforeUnmount(() => {
       <dl>
         <div><dt>{{ text.jobID }}</dt><dd><code>{{ job.id }}</code></dd></div>
         <div><dt>{{ text.jobStatus }}</dt><dd><StatusBadge job :state="job.status" :text="text" /></dd></div>
-        <div><dt>{{ text.jobProgress }}</dt><dd><strong>{{ job.progress }}%</strong></dd></div>
+        <div><dt>{{ text.jobProgress }}</dt><dd><strong>{{ jobProgressText(text, job, jobEvents) || "—" }}</strong></dd></div>
       </dl>
       <p v-if="activity === 'job'" class="muted">{{ text.followingJob }}</p>
     </section>

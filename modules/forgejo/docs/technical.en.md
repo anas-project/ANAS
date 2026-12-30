@@ -121,8 +121,6 @@ these tool dependencies do not enter the ANAS module. It also uses `GO_MODULE_PR
 `GOPROXY_URL` and the official source. That CLI reports `7.3`; its display version must not be
 confused with the Go module tag's trailing `.0`. Transport settings do not enter the runtime
 environment, disable Go checksum verification or carry proxy credentials.
-The build stage uses `go build -o /out/incus` for the target platform. Go rejects
-cross-compilation with `go install` when `GOBIN` is set.
 
 `check-shared-build --json` validates and describes inputs only: it neither executes Docker nor reads
 runtime `.env`. The isolated VM gate in `test-env/fixtures/incus-shared-build/README.md` runs six

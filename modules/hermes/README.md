@@ -22,7 +22,7 @@ PYTHONPATH="$HERMES_SRC:$HERMES_SRC/tests/plugins/dashboard_auth" python -m pyte
 | 项目 | 值 |
 | --- | --- |
 | Module | `hermes` |
-| 版本 / revision | `0.1.0-r1` |
+| 版本 / revision | `0.1.0-r2` |
 | 状态 | `developing` |
 | 类别 | `app` |
 | 运行时 | `compose` |
@@ -33,7 +33,7 @@ PYTHONPATH="$HERMES_SRC:$HERMES_SRC/tests/plugins/dashboard_auth" python -m pyte
 
 > 本节由 `localization.yml` 生成；请勿手工编辑。 / Generated from `localization.yml`; do not edit manually.
 
-- Module version / 版本：`0.1.0-r1`（reviewed 2026-12-20）
+- Module version / 版本：`0.1.0-r2`（reviewed 2026-12-20）
 - Timezone / 时区：`utc` — The gateway persists absolute revocation times.
 - Language scope / 语言范围：Gateway recovery confirmation
 - Selection / 选择方式：`fixed`

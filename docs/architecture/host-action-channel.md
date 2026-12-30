@@ -853,7 +853,7 @@ UID/主 GID 与 release。策略 root:登记组 0640、socket root:登记组 066
 
 `userdata.limit.apply`/`userdata.limit.read`（2026-11-22）按 samba_fs 的 Home 归属记录定位本人 Home（或按名称定位公共目录），核对设备号、inode 和子卷后只写入或读取该子卷的 Btrfs 配额；`kind: quota` 只开启或关闭整个 userdata 文件系统的配额统计并报告是否正在统计。不创建或删除目录。为执行配额 ioctl，hostd 的 systemd 沙箱以 `BindPaths=` 可写绑定 userdata 根（只读绑定会返回 EROFS），工作区仍为 `BindReadOnlyPaths=`；因此 hostd 进程对 userdata 有写权限，限制来自动作白名单与路径核对，而不是挂载只读。
 
-工作区属主通过内部队列请求 `backup.copy` 时指定工作区 ID、目的地 ID、备份编号、方向和登记树。恢复 userdata 时必须传入备份清单记录的子卷索引 SHA-256。hostd 只在已打开的备份目录下读取 root 拥有、只读、单链接的 registered-userdata.json，核对摘要和备份编号。索引只含相对路径的摘要与引用字节上限。备份和恢复通过 SEEK_DATA 和 SEEK_HOLE 分段复制普通文件，保留逻辑长度和文件系统报告的空洞。不支持查询时完整复制，仍须通过原上限核验。恢复时在目标暂存树内按实际遍历顺序重建子卷并读回上限。遗漏子卷、目标不支持原限额、配额重扫或数据异常均拒绝发布。hostd 从自己的登记表解析位置。备份写入已有的临时认领目录，恢复写入空工作区的暂存目录，工作区属主负责发布。启用备份目标时，systemd 配置另外绑定登记目标及工作区暂存目录。此路径目前只接入复制验收流程，尚未覆盖在线 CLI 和控制台的统一提交。权限和失败处置见[备份执行计划](../../dev-docs/plans/backup-execution.md)。
+工作区属主通过内部队列请求 `backup.copy` 时指定工作区 ID、目的地 ID、备份编号、方向和登记树。恢复 userdata 时必须传入备份清单记录的子卷索引 SHA-256。hostd 只在已打开的备份目录下读取 root 拥有、只读、单链接的 registered-userdata.json，核对摘要和备份编号。索引只含相对路径的摘要与引用字节上限。备份和恢复通过 SEEK_DATA 和 SEEK_HOLE 分段复制普通文件，保留逻辑长度和文件系统报告的空洞。不支持查询时完整复制，仍须通过原上限核验。恢复时在目标暂存树内按实际遍历顺序重建子卷并读回上限。遗漏子卷、目标不支持原限额、配额重扫或数据异常均拒绝发布。hostd 从自己的登记表解析位置。备份写入已有的临时认领目录，恢复写入空工作区的暂存目录，工作区属主负责发布。启用备份目标时，systemd 配置另外绑定登记目标及工作区暂存目录。此路径目前只接入复制验收流程，尚未覆盖在线 CLI 和控制台的统一提交。权限和失败处置见[备份执行计划](https://github.com/anas-project/ANAS/blob/master/dev-docs/plans/backup-execution.md)。
 
 升级保留服务身份，拒绝未知策略、身份变化与非空状态目录隐式迁移；默认安装仍 root/root。
 该服务账号内的进程共享权限，不声称验证 systemd 单元身份。Gopeed 容器不接触 socket。

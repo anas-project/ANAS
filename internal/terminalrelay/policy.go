@@ -16,8 +16,10 @@ var Forwarded = []string{
 	"credential", "module",
 }
 
-// readOnly commands run at once; the rest queue behind the workspace's other
-// changes (TERMINAL-R-014).
+// readOnly commands run at once and leave no job or audit event
+// (TERMINAL-R-013); the rest queue behind the workspace's other changes
+// (TERMINAL-R-014). A command belongs here only if none of its subcommands and
+// options changes anything.
 var readOnly = []string{"status", "deployments", "issues", "plan"}
 
 // IsForwarded reports whether a command goes to anasd.

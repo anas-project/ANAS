@@ -153,15 +153,16 @@ const maximumAuditOutcomes = 16
 // auditFilter narrows the visible events before pagination (CONSOLEUX-R-029),
 // so a page and its cursor mean the same thing for the same filters.
 type auditFilter struct {
-	typePrefix string
-	actor      string
-	outcomes   []string
-	since      time.Time
-	until      time.Time
+	// eventType and actor are lower case and match anywhere in the value.
+	eventType string
+	actor     string
+	outcomes  []string
+	since     time.Time
+	until     time.Time
 }
 
 func (f auditFilter) matches(event audit.Event) bool {
-	if f.typePrefix != "" && !strings.HasPrefix(event.Type, f.typePrefix) {
+	if f.eventType != "" && !strings.Contains(strings.ToLower(event.Type), f.eventType) {
 		return false
 	}
 	if f.actor != "" && !strings.Contains(strings.ToLower(event.Actor), f.actor) {
@@ -209,9 +210,11 @@ func parseAuditQuery(w http.ResponseWriter, r *http.Request) (int, *auditCursor,
 		return parsed, true
 	}
 	var filter auditFilter
-	if filter.typePrefix, ok = single("type", 128); !ok {
+	eventType, ok := single("type", 128)
+	if !ok {
 		return 0, nil, auditFilter{}, false
 	}
+	filter.eventType = strings.ToLower(eventType)
 	actor, ok := single("actor", 256)
 	if !ok {
 		return 0, nil, auditFilter{}, false

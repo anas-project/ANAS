@@ -56,8 +56,8 @@ go run ./modules/gopeed/cmd/gopeed-config < modules/gopeed/testdata/config.json
 | 项目 | 值 |
 | --- | --- |
 | Module | `gopeed` |
-| 版本 / revision | `0.1.0-r2` |
-| 状态 | `release` |
+| 版本 / revision | `0.1.0-r3` |
+| 状态 | `developing` |
 | 类别 | `app` |
 | 运行时 | `compose` |
 <!-- generated:module-facts:end -->
@@ -67,7 +67,7 @@ go run ./modules/gopeed/cmd/gopeed-config < modules/gopeed/testdata/config.json
 
 > 本节由 `localization.yml` 生成；请勿手工编辑。 / Generated from `localization.yml`; do not edit manually.
 
-- Module version / 版本：`0.1.0-r2`（reviewed 2026-11-15）
+- Module version / 版本：`0.1.0-r3`（reviewed 2026-11-15）
 - Timezone / 时区：`utc` — Controller revocation timestamps use absolute time. Engine timezone integration has not been accepted.
 - Language scope / 语言范围：ANAS recovery confirmation and seeding control pages only; generic API diagnostics and upstream Flutter language selection remain independent
 - Selection / 选择方式：`application`

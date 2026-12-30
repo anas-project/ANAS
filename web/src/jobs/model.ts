@@ -48,6 +48,17 @@ export function jobEventText(text: Messages, event: VisibleJobEvent, titles?: Re
   return event.text === event.kind ? wordLabel(text, prefixes, event.kind) : event.text
 }
 
+// The server's percentage restarts with every phase of a job (a finished
+// "render" reads 99% before Modules start), so a running job shows its current
+// step instead and the percentage only once it has ended.
+export function jobProgressText(
+  text: Messages, job: Pick<JobSummary, "status" | "progress">, events: readonly VisibleJobEvent[] = [], titles?: ReadonlyMap<string, string>,
+): string {
+  if (terminalJobStatus(job.status)) return `${job.progress}%`
+  const step = [...events].reverse().find((event) => event.kind === "progress")
+  return step === undefined ? "" : jobEventText(text, step, titles)
+}
+
 export function restoredJobID(items: readonly JobSummary[]): string | null {
   return items.find((item) => !terminalJobStatus(item.status))?.id ?? items[0]?.id ?? null
 }

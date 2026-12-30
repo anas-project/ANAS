@@ -1,7 +1,7 @@
 # Bookkeeping technical notes
 
 <!-- generated:module-identity:start -->
-> Status: current implementation; based on `0.1.0-r2` / `anas.module/v1`.
+> Status: current implementation; based on `0.1.0-r3` / `anas.module/v1`.
 <!-- generated:module-identity:end -->
 
 Status: internal candidate with an isolated HTTP combination verified on PostgreSQL 18.6 and Dex v2.43.1. A developing Module packaging candidate exists; the isolated AD/Casdoor mail-configuration browser flow passed, while full Core installation and business UI acceptance remain pending.

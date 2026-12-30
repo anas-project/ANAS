@@ -473,6 +473,20 @@ main:focus-visible {
   overflow-wrap: anywhere;
 }
 
+/* Failures that have left the corner; they take up space instead of covering. */
+.docked-notices {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.docked-notices:empty {
+  display: none;
+}
+
+.docked-notices .notice.el-alert {
+  box-shadow: none;
+}
+
 /* Cards inside the shell sit on the page grid instead of stacking margins. */
 .page .status-card,
 .page .config-card,

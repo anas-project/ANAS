@@ -660,6 +660,9 @@ func (service *workspaceDeploymentPlanApplication) previewRollbackLocked(request
 	if target == active.ActiveDeployment {
 		return application.RollbackPreviewResult{}, deploymentApplicationErrorFromCLI(preconditionErrorf("already_active", "deployment %s is already active", target))
 	}
+	if err := requireActivatedRollbackTarget(base, active, target); err != nil {
+		return application.RollbackPreviewResult{}, deploymentApplicationErrorFromCLI(err)
+	}
 	targetManifest, err := loadDeploymentManifest(filepath.Join(base, "deployments", target))
 	if err != nil {
 		return application.RollbackPreviewResult{}, deploymentApplicationErrorFromCLI(preconditionErrorf("deployment_unreadable", "%s", err.Error()))
@@ -689,6 +692,30 @@ func (service *workspaceDeploymentPlanApplication) previewRollbackLocked(request
 		return application.RollbackPreviewResult{}, deploymentApplicationError("rollback_digest_failed", err)
 	}
 	return result, nil
+}
+
+// requireActivatedRollbackTarget accepts only deployments that have been in
+// effect. A failed or merely prepared artifact was never proven to run, so it
+// is no recovery target. The current status alone cannot decide: a rollback
+// that fails to start marks a formerly active deployment as failed, and it
+// must stay available for another attempt.
+func requireActivatedRollbackTarget(base string, active *activeDeploymentState, target string) error {
+	if contains(active.PreviousDeployments, target) {
+		return nil
+	}
+	state, err := loadDeploymentState(base, target)
+	if err != nil {
+		return preconditionErrorf("state_unreadable", "%s", err.Error())
+	}
+	if state.ActivatedAt != "" {
+		return nil
+	}
+	status := state.Status
+	if status == "" {
+		status = "unknown"
+	}
+	return preconditionErrorf("rollback_target_not_activated",
+		"deployment %s has status %q and was never active; roll back only to a deployment that was in effect before", target, status)
 }
 
 func (service *workspaceDeploymentPlanApplication) Rollback(ctx context.Context, request application.RollbackRequest) (application.RollbackResult, error) {

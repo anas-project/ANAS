@@ -96,15 +96,27 @@ func TestCreateOrGetConfirmedRejectsBindingDriftAndExpiry(t *testing.T) {
 
 	drifted := confirmation
 	drifted.ConfigValidator += "changed"
-	if _, err := store.CreateOrGetConfirmed(context.Background(), spec, drifted); !errors.Is(err, ErrConfirmationInvalid) {
+	if _, err := store.CreateOrGetConfirmed(context.Background(), spec, drifted); !errors.Is(err, ErrConfirmationInvalid) || errors.Is(err, ErrConfirmationExpired) {
 		t.Fatalf("binding drift error = %v, want ErrConfirmationInvalid", err)
 	}
 
 	expired := createConfirmationPlanForTest(t, store, "workspace-a", "cnf_2222222222222222222222222222222222222222222222222222222222222222", time.Now().UTC().Add(-time.Second))
 	expiredSpec := testCreateSpec("expired", "workspace-a", true)
 	expiredSpec.Kind = "deployment.apply"
-	if _, err := store.CreateOrGetConfirmed(context.Background(), expiredSpec, expired); !errors.Is(err, ErrConfirmationInvalid) {
-		t.Fatalf("expired confirmation error = %v, want ErrConfirmationInvalid", err)
+	if _, err := store.CreateOrGetConfirmed(context.Background(), expiredSpec, expired); !errors.Is(err, ErrConfirmationExpired) {
+		t.Fatalf("expired confirmation error = %v, want ErrConfirmationExpired", err)
+	}
+	if err := store.CheckConfirmation(context.Background(), expired); !errors.Is(err, ErrConfirmationExpired) {
+		t.Fatalf("expired check = %v, want ErrConfirmationExpired", err)
+	}
+	// Expiry is only told to a caller holding the exact binding.
+	expiredDrifted := expired
+	expiredDrifted.PlanDigest = strings.Repeat("f", 64)
+	if err := store.CheckConfirmation(context.Background(), expiredDrifted); !errors.Is(err, ErrConfirmationInvalid) || errors.Is(err, ErrConfirmationExpired) {
+		t.Fatalf("expired and drifted check = %v, want only ErrConfirmationInvalid", err)
+	}
+	if err := store.CheckConfirmation(context.Background(), confirmation); err != nil {
+		t.Fatalf("current confirmation check = %v", err)
 	}
 
 	wrongActor := confirmation
